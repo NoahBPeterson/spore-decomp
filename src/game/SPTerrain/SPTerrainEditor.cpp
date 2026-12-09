@@ -233,7 +233,8 @@ struct QuadNode {                   // intrusive list node; the sentinel embeds 
     void*     mpRes1dc;             // +0x1dc intrusive resource pointer (counter at -4)
     void FreeAll();                 // 0x00f6b7c0  (called on the sentinel)
 };
-extern QuadNode g_15b0e48;          // 0x015b0e48
+// Sentinel of the editor's quad node list: an empty list points at itself (retail initial value).
+QuadNode gQuadNodeList = { &gQuadNodeList, &gQuadNodeList };
 struct QuadMgr {
     uint32_t  pad000[0x08 / 4];
     void*     mpHandler08;          // +0x08  EA::Messaging handler
@@ -3094,9 +3095,9 @@ void QuadMgr::Destroy()
         operator_delete(viewer);
     }
     mpViewer1c = 0;
-    g_15b0e48.FreeAll();
-    g_15b0e48.mpNext = &g_15b0e48;
-    g_15b0e48.mpPrev = &g_15b0e48;
+    gQuadNodeList.FreeAll();
+    gQuadNodeList.mpNext = &gQuadNodeList;
+    gQuadNodeList.mpPrev = &gQuadNodeList;
     FUN_00f672b0(mp200);
     mp200 = 0;
     FUN_00f672b0(mp204);

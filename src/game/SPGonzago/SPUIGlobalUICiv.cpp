@@ -155,7 +155,7 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 // ---- items of slice s00baa930 end
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Key { uint32_t a, b, c; };                       // EA::ResourceMan::Key, 12 bytes
+#include "SP/SpeciesManagerTypes.h"
 void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>
     Key* mBegin;                                        // +0x00
@@ -176,9 +176,7 @@ SpeciesManager* FUN_00b3d420();                         // 0xb3d420
 struct Random { uint32_t FUN_00a68fb0(uint32_t max); }; // 0xa68fb0
 extern Random g_mathRandom;                             // 0x1601760
 static inline uint32_t Rnd(uint32_t max) { return g_mathRandom.FUN_00a68fb0(max); }
-struct Profile { char pad[0x608]; int m608; };          // cSpeciesProfile, flag at +0x608
-struct ProfileMgr { Profile* FUN_004df550(const Key& k); };            // 0x4df550
-ProfileMgr* FUN_00401090();                             // 0x401090
+SP::cSPEditorSpeciesManager_s004d_f2d0* FUN_00401090();  // 0x401090
 struct Obj10a0 { char pad[0x504]; Key mKey; };          // key at +0x504
 struct Obj3d450 { Obj10a0* FUN_00ac10a0(); };           // 0xac10a0 (this = b3d450 result)
 Obj3d450* FUN_00b3d450(uint32_t k);                     // 0xb3d450
@@ -378,7 +376,6 @@ float __cdecl cPlanet_GetOrbitRadius(void* pPlanet, int32_t nIndex,
 void __cdecl SetVisible(void* pObject, int32_t nOne);                   // 0x00c70f90
 float __cdecl VectorLength(const Vector3* pVector);                     // 0x0040ae50
 uint32_t __cdecl RandomUint32Uniform(uint32_t nRange);                  // 0x00a68fb0
-void* __cdecl ChildGetSomething(uint32_t nPrompt);                      // 0x00401090
 void* __cdecl AddRefObject(void* pObject);                              // 0x00801920
 void* __cdecl FUN_006b42e0(void* pObject);                              // 0x006b42e0
 uint32_t __cdecl FUN_00b8d8f0(void);                                    // 0x00b8d8f0
@@ -395,7 +392,6 @@ void __cdecl FUN_00bb9ad0(int32_t nA);                                  // 0x00b
 void __cdecl FUN_00bb9b00(int32_t nA, int32_t nB);                      // 0x00bb9b00
 void* __cdecl FUN_00bbaa60(int32_t nA);                                 // 0x00bbaa60
 void __cdecl FUN_00c86e50();                                            // 0x00c86e50
-void __cdecl FUN_004df3e0(void* pObject);                               // 0x004df3e0
 void __cdecl CopyImpl_0(void* pFirst, void* pLast, void* pOut);         // 0x006782c0
 void __cdecl RBTreeErase(FeedbackNode* pNode, void* pAnchor);           // 0x00921880
 template <class T>
@@ -1766,7 +1762,7 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int param_2, int param_3,
 void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, int p5, KeyVec_s00ba_c830* out)
 {
     out->clear();
-    ProfileMgr* mgr = FUN_00401090();
+    SP::cSPEditorSpeciesManager_s004d_f2d0* mgr = FUN_00401090();
 
     int bound;
     if (p3 < p2) { bound = p4 + p3 * 2; p2 = (bound / 2 - p3) * p5 + p3; }
@@ -1776,9 +1772,9 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
     KeyVec_s00ba_c830 vNon = { 0, 0, 0 };      // profile +0x608 != 0
 
     for (Key* it = inList->mBegin; it != inList->mEnd; ++it) {
-        Profile* pr = mgr->FUN_004df550(*it);
+        SP::cSpeciesProfile_s004d_f2d0* pr = mgr->GetProfile(*it);
         if (!pr) continue;
-        if (pr->m608 == 0) vZero.push_back(*it);
+        if (pr->herbivore_level == 0) vZero.push_back(*it);
         else vNon.push_back(*it);
     }
 
@@ -1819,7 +1815,7 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
         out->push_back(tmp);
     }
 
-    for (Key* it = out->mBegin; it != out->mEnd; ++it) mgr->FUN_004df550(*it);
+    for (Key* it = out->mBegin; it != out->mEnd; ++it) mgr->GetProfile(*it);
 }
 
 // @ 0x00bad080
@@ -1830,7 +1826,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
     if (local) { RefCount* t = local; local = 0; t->Release(); }
 
     KeyVec_s00ba_c830 ml = { 0, 0, 0 };
-    pm->LookupRefs(base->a, base->c, &ml);
+    pm->LookupRefs(base->mInstance, base->mGroup, &ml);
 
     if ((int)(ml.mEnd - ml.mBegin) > 0) {
         for (Key* p = ml.mBegin; p != ml.mEnd; ++p) out->push_back(*p);
@@ -1907,12 +1903,12 @@ void Self440::FUN_00bad440(Obj440* param_1, Cfg440* param_2)
         Key tmp = base;
         PropMgr* pm = PropertyManager();
         RefCount* ref = 0;
-        bool ok = pm->Lookup(base.a, base.c, &ref);
+        bool ok = pm->Lookup(base.mInstance, base.mGroup, &ref);
         if (!ok) {
-            tmp.c = 0x4184a100;
+            tmp.mGroup = 0x4184a100;
             if (ref) { RefCount* r = ref; ref = 0; r->Release(); }
-            ok = pm->Lookup(base.a, 0x4184a100, &ref);
-            if (!ok) tmp.c = 0x4184ac00;
+            ok = pm->Lookup(base.mInstance, 0x4184a100, &ref);
+            if (!ok) tmp.mGroup = 0x4184ac00;
         }
         FUN_00bad080(&tmp, &vout);
         if (ref) ref->Release();
@@ -2059,10 +2055,10 @@ void cStarManager::LoadFromObject(void* pObject)
     if (pName != &pAgent->mName)
         pAgent->mName.Assign(pName->mpBegin, pName->mpEnd);
 
-    void* pConfig = *(void**)((uint8_t*)pObject + 0x48);
+    SP::cSpeciesProfile_s004d_f2d0* pConfig = *(SP::cSpeciesProfile_s004d_f2d0**)((uint8_t*)pObject + 0x48);
     if (pConfig != nullptr) {
-        FUN_00bb9b90((uint8_t*)pConfig + 0x504);
-        FUN_004df3e0(ChildGetSomething((uint32_t)(size_t)pConfig));
+        FUN_00bb9b90(&pConfig->mSpeciesKey);
+        FUN_00401090()->SetAvatarProfile(pConfig);
     }
 
     FUN_00bb9ad0(*(int32_t*)((uint8_t*)pObject + 0xa4));

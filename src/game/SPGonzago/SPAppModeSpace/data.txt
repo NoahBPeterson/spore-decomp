@@ -1,0 +1,9 @@
+015b4148 gAppModeSpaceSerializerList
+015b7328 gSpaceCheatName
+015b732c gRaidCheatName
+015b7334 gAriCheatName
+015b7338 gEgsCheatName
+015b733c gBadgeCheatName
+015b7340 gMissionCheatName
+015b7344 gForcePlanetCheatName
+015b7348 gCommUICheatName

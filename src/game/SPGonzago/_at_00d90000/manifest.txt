@@ -35,7 +35,7 @@
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9d940@@YAXPAXI0@Z  00d9d940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?CancelBehaviorTask@@YAXPAVcSimCreature@@PAX111PAUcBehaviorCallback@@@Z  00d9eb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9b2d0@@YA_NPAUBehaviorMgr@@PAH@Z  00d9b2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9dc80@@YAXPAXHHHH0@Z  00d9dc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9dc80@@YAXPAUcSPCreatureBase_s00d9_bee0@@HHHHPAX@Z  00d9dc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d9a9c0@@YA_NPAX0@Z  00d9a9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?StartFindTargetBehavior@@YADPAVcSimCreature@@PAX111PAUcFoundTarget@@@Z  00d9ea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d90000.cpp  ?FUN_00d90a60@SP@@YAMPAVcSPCreatureCitizen_s00d9_0640@@@Z  00d90a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

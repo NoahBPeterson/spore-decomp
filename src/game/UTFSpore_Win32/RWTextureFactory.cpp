@@ -8,6 +8,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ebcdc[];
@@ -18,7 +19,6 @@ extern "C" char g_14469f0[];
 extern "C" char g_1446a3c[];
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d); // operator new
 extern "C" void* g_16c8b44;
 extern "C" void* FUN_011f0220(void* out, int w, int h, int a, int b, int fmt);   // cdecl, descriptor builder
 extern "C" void* FUN_011efeb0(void* raster, int w, int h, int a, int b, int fmt); // rw::graphics::Raster::Initialize
@@ -32,7 +32,6 @@ extern "C" char g_14469dc[];
 extern "C" char g_14469f0[];
 extern "C" char g_1446a3c[];
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d); // operator new
 extern "C" void* g_16c8b44;
 struct Inner { void f11eff60(); };
 struct Mgr   { void f_009276c0(void* p); };
@@ -104,7 +103,6 @@ struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   /
 // ---- items of slice s00997f50 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void  FUN_00f47380(void* p);                                 // operator delete
 extern "C" unsigned g_rwTypes[];      // 0x14469c4
 extern "C" void* FUN_011e073e(void* dst, int v, unsigned n);   // memset
 extern "C" void  FUN_00957c20_(void* t, int v);
@@ -304,12 +302,12 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
     if (wr.Init(b, 1)) {
         int bits = hdr.bpp * hdr.h * hdr.w;
         unsigned size = (unsigned)(bits + ((bits >> 31) & 7)) >> 3;
-        void* buf = FUN_00f473a0(size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
+        void* buf = operator new[](size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
         FUN_011e073e(buf, 0, size);
         ((SpriteTex*)d)->Fill(buf, size, 0);
         int rb = hdr.bpp * hdr.w;
         char r = wr.Write(&hdr, buf, (rb + ((rb >> 31) & 7)) >> 3);
-        FUN_00f47380(buf);
+        operator delete[](buf);
         wr.Finish();
         if (closeIt)
             VF(c, 0x14, void(__thiscall*)(void*))(c);
@@ -357,7 +355,7 @@ static void __cdecl TexResourceCtor(char* a)
 bool RWTexFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
     char* self = (char*)this;
-    char* obj = (char*)FUN_00f473a0(0x30, "UTFWin/RWTextureResource", 0, 0, 0, 0);
+    char* obj = (char*)operator new[](0x30, "UTFWin/RWTextureResource", 0, 0, 0, 0);
     if (obj != 0)
         TexResourceCtor(obj);
     (*(void(__thiscall**)(char*))*(void**)obj)(obj);

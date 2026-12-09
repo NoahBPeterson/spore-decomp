@@ -10,6 +10,7 @@
 #include "SP/cObjectDatabase.h"
 #include "EA/COM/IRefCount.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/ResourceMan/Record.h"
 #include "SP/cEmpire.h"
 #include "SP/cMarker.h"
 #include "SP/cPlanet.h"
@@ -482,15 +483,8 @@ void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x0
 // ---- items of slice s00c43810 end
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-char gLocomotiveObjectVarList[0x398];   // zero-initialised; filled at runtime
-namespace SP {
-struct IOStream;
-}
-namespace SP {
-struct cVarListSerializer_s00c4_3c10 {
-    uint32_t mStorage[0xa14 / 4];   // not a char array: a byte array would arm /GS
-};
-}
+namespace SP { struct cDataSerializerGeneric; }
+extern SP::cDataSerializerGeneric gLocomotiveObjectVarList[];   // filled at runtime
 namespace SP {
 struct cRefCounted {
     virtual int AddRef();
@@ -498,41 +492,11 @@ struct cRefCounted {
 };
 }
 namespace SP {
-struct cObjectDatabase_s00c4_3c10;
-}
-namespace SP {
-struct cObjectDatabaseVt {
-virtual void vf00();
-virtual void vf04();
-virtual void vf08();
-virtual void vf0c();
-virtual void vf10();
-virtual void vf14();
-    virtual IOStream* GetStream();                                 // slot 6, +0x18
-};
-}
-namespace SP {
-struct cObjectDatabase_s00c4_3c10 : cObjectDatabaseVt {};
-}
-namespace SP {
-struct cIObjectDatabaseIStream_s00c4_3c10 {
-virtual void vf00();
-virtual void vf04();
-virtual void vf08();
-virtual void vf0c();
-virtual void vf10();
-virtual void vf14();
-virtual void vf18();
-virtual void vf1c();
-    virtual cObjectDatabase_s00c4_3c10* GetDatabase();                        // slot 8, +0x20
-};
-}
-namespace SP {
 struct cLocomotiveObject_s00c4_3c10 {
     uint32_t mPad00[0x4cc / 4];                                    // +0x00 .. +0x4cb
     cRefCounted* mpRef4cc;                                         // +0x4cc
 
-    bool Read(cIObjectDatabaseIStream_s00c4_3c10& stream);
+    bool Read(cIObjectDatabaseIStream& stream);
 };
 }
 namespace SP {
@@ -540,12 +504,6 @@ bool __cdecl ReadInt32(void* pStream, int32_t* pValue, unsigned int count, int e
 }
 namespace SP {
 void FUN_00c88b00();                                               // 0xc88b00 cSpatialObject::Read (this, stream)
-}
-namespace SP {
-void FUN_00692f90();                                               // 0x692f90 cVarListSerializer ctor (this, obj, data, sig)
-}
-namespace SP {
-bool FUN_00693e10();                                               // 0x693e10 cVarListSerializer::Serialize (this, stream)
 }
 namespace SP {
 void* __cdecl FUN_00b3d310();                                      // 0xb3d310
@@ -1047,20 +1005,16 @@ void** FUN_00c43810(void** first, void** last, Pred pred)
 
 // @ 0x00c43c10
 namespace SP {
-bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream_s00c4_3c10& stream)
+bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
 {
     int version;
-    IOStream* pStream = stream.GetDatabase()->GetStream();
+    EA::IO::IStream* pStream = stream.GetRecord()->GetStream();
     ReadInt32(pStream, &version, 1, 0);
 
-    ((void (__thiscall*)(cLocomotiveObject_s00c4_3c10*, cIObjectDatabaseIStream_s00c4_3c10*))FUN_00c88b00)(this, &stream);
+    ((void (__thiscall*)(cLocomotiveObject_s00c4_3c10*, cIObjectDatabaseIStream*))FUN_00c88b00)(this, &stream);
 
-    cVarListSerializer_s00c4_3c10 serializer;
-    ((void (__thiscall*)(cVarListSerializer_s00c4_3c10*, void*, void*, unsigned int))FUN_00692f90)(
-        &serializer, this, (void*)gLocomotiveObjectVarList, 0x1a80d26u);
-
-    bool ok = ((bool (__thiscall*)(cVarListSerializer_s00c4_3c10*, cIObjectDatabaseIStream_s00c4_3c10*))FUN_00693e10)(
-        &serializer, &stream);
+    cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
+    bool ok = serializer.Serialize(stream);
 
     cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(FUN_00b3d310());
     cRefCounted* pOld = mpRef4cc;

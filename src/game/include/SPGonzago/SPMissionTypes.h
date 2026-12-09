@@ -146,27 +146,10 @@ static inline const int& max_ref(const int& a, const int& b) { return (a < b) ? 
 // ---- items of slice s00c44080 end
 
 // ---- items of slice s00c44a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char DAT_015745f0[];
-struct ResourceKey {
-  uint32_t instance, type, group;
-  ResourceKey() : instance(0), type(0), group(0) {}
-};
-struct Resource {
-  char pad[0x504];
-  ResourceKey key;
-  void FUN_004da330(void* p);
-};
-struct ResourceManager {
-  Resource* FUN_004df550(const ResourceKey* key);
-};
-ResourceManager* FUN_00401090();
-struct LocalSerializer {
-  uint32_t buf[0xa14 / 4];
-  LocalSerializer(void* owner, const void* table, uint32_t id);
-  bool FUN_00692900(void* stream);
-  bool FUN_00693e10(void* stream);
-  void FUN_00695960(void* stream);
-};
+#include "SP/cDataSerializerGeneric.h"
+extern SP::cDataSerializerGeneric DAT_015745f0[];
+#include "SP/cSPEditorSpeciesManager.h"
+SP::cSPEditorSpeciesManager* FUN_00401090();
 #define PV(n) virtual void pv##n();
 class GameObj {
 public:
@@ -191,19 +174,19 @@ public:
   bool FUN_00b18590(void* stream);
   bool FUN_00b18600(void* stream);
 
-  int Read_c44a20(void* stream);
-  bool Write_c44ad0(void* stream);
-  void Serialize_c44b40(void* stream);
+  int Read_c44a20(SP::cIObjectDatabaseOStream* stream);
+  bool Write_c44ad0(SP::cIObjectDatabaseIStream* stream);
+  void Serialize_c44b40(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields);
   void RegisterIds_c44b80();
   void UnregisterIds_c44bd0();
-  void ForwardToResource_c44c40(void* p);
+  void ForwardToResource_c44c40(eastl::basic_string<wchar_t, eastl::allocator>& name);
   int CallV48_c44c60(int a);
   bool CallV42_c44c90();
   uint32_t GetTypeId_c44cb0();
 
   char pad[0x16c - 4];
-  Resource* mpResource;  // 0x16C
-  ResourceKey mKey;      // 0x170
+  const SP::cSpeciesProfile* mpResource;  // 0x16C
+  EA::ResourceMan::Key mKey;              // 0x170
 };
 struct Thing {
   char pad[0x2c];

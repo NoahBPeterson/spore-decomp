@@ -1,4 +1,4 @@
 016df524 sRegNode
 016df538 sRegNodeInitFlags
-016df53c gOrigin
+016df53c gTradeOrigin
 016df56c kNoKey

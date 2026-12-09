@@ -30,6 +30,8 @@
 #include "EA/Stopwatch.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPUICredits.h"
+#include "SP/EditorBaseHelpers.h"
+#include "Spui/F4.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -239,7 +241,6 @@ struct cRefCounted {
   PV(2)
   virtual void Close(int a);  // +0xc
 };
-void ReleaseObject(void* p, int a);        // FUN_00572020
 void DestroyWindowTree(void* p);           // FUN_008076f0
 uint32_t CreateSoundHandle();              // 0x435e90 (GetRecorderState)
 void PlayUISound(uint32_t soundID, uint32_t handle);  // 0x435ed0
@@ -1644,7 +1645,7 @@ void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI
 }
 IWin* __stdcall GetLayoutManager(uint32_t id);          // 0x00805070 (SPUIHelpers::GetLayoutManager)
 struct cSPUILayoutManager_s0060_2940 { IWin* GetWorldMainWindow(); };  // 0x00810620
-const float* __cdecl FUN_00805260(IWin* w);             // 0x00805260 -> float[4]
+F4* AttrP1c(IWin* p);                                   // 0x00805260 (Spui/SPUIHelpers.h, whose IWin conflicts with this file's view)
 struct IMsgListener;
 struct IMsgServer {
   PV5 PV1 PV1 PV1 PV1
@@ -2165,7 +2166,7 @@ void cTimedObject::RestartTimer()
 void SP::cAudioTab::Shutdown()
 {
   if (mInitialSoundQuality) {
-    ReleaseObject((void*)mInitialSoundQuality, 0);
+    PostSoundMessage(mInitialSoundQuality, 0);
     mInitialSoundQuality = 0;
   }
   mLayout.Shutdown(true);
@@ -2442,7 +2443,7 @@ bool SP::cAudioTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Me
       if (window) {
         ISlider* slider = (ISlider*)window->Cast(0xf00a8a0);
         if (slider && slider->ToWindow()->IsMessageFrom(message) && mhSound) {
-          ReleaseObject((void*)mhSound, 0);
+          PostSoundMessage(mhSound, 0);
           mhSound = 0;
         }
       }
@@ -2972,8 +2973,8 @@ bool cSPUISettings_s0060_2940::Init(int a)
   IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager(0x5b598f7))->GetWorldMainWindow();
   float rot[4];
   rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
-  const float* cur = FUN_00805260(main);
-  if (cur[0] != 0.0f || cur[1] != 0.0f || cur[2] != gF1485720 || cur[3] != 0.0f) {
+  const F4* cur = AttrP1c(main);
+  if (cur->x != 0.0f || cur->y != 0.0f || cur->z != gF1485720 || cur->w != 0.0f) {
     SPUIHelpers::SetRotation(win, rot);
     rotated = true;
   }

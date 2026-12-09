@@ -22,6 +22,7 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cObstacleManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cActionCircle;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -35,7 +36,7 @@ extern "C" void FUN_00b1e500();
 
 // ---- items of slice s00d90640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVN(n) virtual void pv##n();
-struct Vec3 { float x, y, z; };
+typedef V3 Vec3;
 namespace nSPBehaviorTree {
 struct behavior_stimuli_s00d9_0640 {
     int   Play(int a, int b);                           // 0x00bc96a0
@@ -245,7 +246,8 @@ extern "C" extern float DAT_0169f2f4;    // 0x0169f2f4
 extern "C" extern float DAT_0169f2a4;    // 0x0169f2a4
 extern "C" extern float DAT_0169f2a8;    // 0x0169f2a8
 extern "C" extern float DAT_0169f2ac;    // 0x0169f2ac
-extern "C" extern float DAT_0169f300;    // 0x0169f300
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+extern "C" extern const Matrix33 DAT_0169f300;    // 0x0169f300
 extern "C" extern float DAT_01471064;    // 0x01471064 (0.5f)
 extern "C" extern void* DAT_016c7aa4;    // 0x016c7aa4
 typedef unsigned int uint;
@@ -257,13 +259,12 @@ void* CastCreature(void* obj);                         // 0x00ae66f0
 struct C41Obj { char* Method(); };                     // 0x00c41ec0 (__thiscall)
 void  FUN_0059aed0(void* dst, const void* src, int a); // 0x0059aed0
 void* FUN_00b3d240(...);                               // 0x00b3d240 (query builder)
-void* FUN_00b3d3c0(...);                               // 0x00b3d3c0 (scan context getter)
+cObstacleManager* FUN_00b3d3c0();                     // 0x00b3d3c0 (obstacle manager getter)
 void* FUN_00b3d350(...);                               // 0x00b3d350 (planet model / query context)
 struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
 float FUN_00b7e390(...);                               // 0x00b7e390 (distance/radius)
 void  FUN_0059c190(...);                               // 0x0059c190
-void  FUN_0041cb40(...);                               // 0x0041cb40 (matrix ctor)
 bool  FUN_006989d0(...);                               // 0x006989d0 (ray/segment test)
 void* __fastcall FUN_00af9ff0(void* self, void* dummy, int i);  // 0x00af9ff0 (ret 4)
 void  __fastcall FUN_00afa070(void* self, void* dummy, int kind); // 0x00afa070 (ret 4)
@@ -371,8 +372,6 @@ typedef void  (__fastcall *PFN_Sort)(void* self, void* dummy, Vec3* centre, floa
 typedef float (__thiscall *PFN_Radius)(void*);          // vtable +0x74
 typedef float*(__thiscall *PFN_Point)(void*);           // vtable +0x2c
 typedef void  (__thiscall *PFN_Release)(void*);         // vtable +0xc0
-void  __fastcall FUN_00b79c30(void* self, void* dummy, Vec3* centre, void* a,
-                              int b, float c, void* d, void* e);   // 0x00b79c30 (ret 0x18)
 void* __fastcall FUN_00b815a0(void* self, void* dummy, void* dst, float* p); // 0x00b815a0 (ret 8)
 struct PM {
     float FUN_00b7e390();                       // 0x00b7e390 water height (thiscall)
@@ -721,7 +720,6 @@ extern "C" void* __cdecl FUN_00449c20(void* out, float* v, float a, float b); //
 extern "C" char  __cdecl FUN_00c42e20(void* x);                    // IsNearGoal
 extern "C" void  __cdecl FUN_00c12310(void* creature, int a, int b, int c);   // InterruptAnimation
 extern "C" char  __cdecl FUN_00c123f0(void* creature, int x);      // AnimationFinished
-extern "C" void  __cdecl FUN_00bc98f0(void* tree, int a, int b);   // ClearAll
 extern "C" void  __fastcall FUN_00bcb430(void* self);               // 0x00bcb430
 extern "C" char  __cdecl FUN_00ac0730(void* a, void* b);           // 0x00ac0730
 extern "C" void  __cdecl FUN_00d9b950(void* arr, void* a, int n, float f1, float f2,
@@ -1729,7 +1727,7 @@ Vec3* FUN_00d9a4a0(Vec3* out, void* a2, void* obj)
         ((float*)xf)[0x06] = DAT_0169f2a8;
         ((float*)xf)[0x07] = DAT_0169f2ac;
         ((float*)xf)[0x08] = 1.0f;
-        FUN_0041cb40(&((float*)xf)[0x18], &DAT_0169f300);
+        ((Matrix33*)&xf[0x18])->Assign(DAT_0169f300);
         ((TransformObj*)o)->FUN_00c897e0(xf);
 
         void* u = ((PFN_NoArg)(*(void***)o)[0x68 / 4])(o);
@@ -1802,16 +1800,16 @@ void FUN_00d9aa20(void* self)
 
     // Nearby-object list produced by the scan context, and the sorted candidate
     // vector produced by the query helper.  Both are EASTL vectors in the original.
-    void*  nearStore[64];
-    void** nearBegin = nearStore;
-    void** nearEnd   = nearStore;
+    PointerVec nearList;
+    nearList.begin = 0;
+    nearList.end   = 0;
+    nearList.cap   = 0;
     void*  candStore[64];
     void** candBegin = candStore;
     void** candEnd   = candStore;
 
-    // 0x00b3d3c0 returns the scan context (ecx); 0x00b79c30 filters by tag and
-    // pops its six stack arguments itself (LTCG ABI).
-    FUN_00b79c30(FUN_00b3d3c0(), 0, centre, &nearBegin, 0x1f, tag, 0, 0);
+    // The obstacle manager lists the nearby obstacles within `tag` of the centre.
+    FUN_00b3d3c0()->Query(centre, &nearList, 0x1f, tag, 0, 0);
 
     void* sorter = FUN_00b3d240();
     // The query fills the sorted candidate vector using the interaction predicate
@@ -1850,7 +1848,7 @@ void FUN_00d9aa20(void* self)
         }
 
         // first pass: nearby objects (bounds position + radius)
-        for (void** it = nearBegin; it != nearEnd; ++it) {
+        for (int* it = nearList.begin; it != nearList.end; ++it) {
             ScanObj* o = (ScanObj*)*it;
             float rad = o->mRadius + radius;
             float dx = px - o->mX, dy = py - o->mY, dz = pz - o->mZ;
@@ -2467,16 +2465,15 @@ void __cdecl FUN_00d9db30(void* src, void* end, void* dst)
 }
 
 // @ 0x00d9dc80
-void __cdecl FUN_00d9dc80(void* self0, int a, int b, int c, int d, void* block)
+void __cdecl FUN_00d9dc80(cSPCreatureBase_s00d9_bee0* self, int a, int b, int c, int d, void* block)
 {
-  char* self = (char*)self0;
   char* blk = (char*)block;
-  bool busy = (((*(unsigned*)(self + 0xb58) >> 9) & 1) != 0);
+  bool busy = ((self->mFlags_b58 >> 9) & 1) != 0;
   if (!busy)
-    ((void (__thiscall*)(void*, void*, void*, void*))VFn(self, 0x84))(self, 0, 0, 0);
-  ((void (__thiscall*)(void*, int, int))FUN_00bc98f0)((void*)(*(int*)(self + 0xb4c) + 8), 0x10000000, 0);
+    self->FUN_84(0, 0, 0);
+  self->mpTree_b4c->mStimuli_08.ClearAll(0x10000000, 0);
   ((void (__thiscall*)(void*))FUN_00c0ba10)(self);
-  *(unsigned*)(self + 0xb58) &= 0xffffffdfu;
+  self->mFlags_b58 &= 0xffffffdfu;
   if (blk != 0) {
     int* q = *(int**)(blk + 4);
     if (q != 0) {

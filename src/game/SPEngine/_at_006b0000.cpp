@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cJob.h"
+#include "SP/LoadSaveHelp.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t g_16046d8;
@@ -58,15 +59,15 @@ struct ISteamApps {
 struct CSink {
     uint32_t mField0;        // +0x0
     uint32_t mField4;        // +0x4
-    uint32_t mField8;        // +0x8
-    uint32_t mFieldC;        // +0xc
+    EA::IO::IStream* mpStream;  // +0x8
+    int      mEndian;        // +0xc
     bool     mField10;       // +0x10
     char     mPad11;         // +0x11
 
-    CSink(uint32_t a, uint32_t b);
+    CSink(EA::IO::IStream* stream, int endian);
     void FUN_006b4f90(bool b);
-    void FUN_006b4fa0(const void* arg);
-    void FUN_006b4fd0(const void* arg);
+    void FUN_006b4fa0(EA::Variant* v);
+    void FUN_006b4fd0(EA::Variant* v);
     void FUN_006b5000();
 };
 // ---- items of slice s006b47a0 end
@@ -560,12 +561,12 @@ bool __cdecl FUN_006b4f40(const char* p)
 }
 
 // @ 0x006b4f60
-CSink::CSink(uint32_t a, uint32_t b)
+CSink::CSink(EA::IO::IStream* stream, int endian)
 {
     mField0 = 0;
     mField4 = 0;
-    mField8 = a;
-    mFieldC = b;
+    mpStream = stream;
+    mEndian = endian;
     mField10 = true;
 }
 
@@ -576,20 +577,18 @@ void CSink::FUN_006b4f90(bool b)
 }
 
 // @ 0x006b4fa0
-void CSink::FUN_006b4fa0(const void* arg)
+void CSink::FUN_006b4fa0(EA::Variant* v)
 {
     if (mField10) {
-        bool __cdecl FUN_00693390(uint32_t src, const void* arg, uint32_t placeholder);
-        mField10 = mField10 & FUN_00693390(mField8, arg, mFieldC);
+        mField10 = mField10 & WriteVariant(mpStream, v, mEndian);
     }
 }
 
 // @ 0x006b4fd0
-void CSink::FUN_006b4fd0(const void* arg)
+void CSink::FUN_006b4fd0(EA::Variant* v)
 {
     if (mField10) {
-        bool __cdecl FUN_00694440(uint32_t src, const void* arg, uint32_t placeholder);
-        mField10 = mField10 & FUN_00694440(mField8, arg, mFieldC);
+        mField10 = mField10 & ReadVariant(mpStream, v, mEndian);
     }
 }
 
@@ -600,7 +599,7 @@ void CSink::FUN_006b5000()
         ((IRefCountedStub*)mField4)->v9();
         ((IRefCountedStub*)mField4)->v2();
         mField4 = 0;
-        mField8 = 0;
+        mpStream = 0;
     }
 }
 

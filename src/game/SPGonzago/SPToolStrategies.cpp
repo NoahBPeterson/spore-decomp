@@ -35,6 +35,7 @@
 #include "SP/cSPPlanetaryArtifact.h"
 #include "SP/cCombatant.h"
 #include "SP/cCityVisualizer.h"
+#include "SP/cSPPieMenu.h"
 using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1159,7 +1160,7 @@ cMessageServer* __cdecl MessageServer();                          // 0x0067dcc0
 cBehaviorManager* __cdecl BehaviorManager();                      // 0x00b3d260
 void* __cdecl FUN_00b3d420();                                     // 0x00b3d420
 void* __cdecl FUN_00b3d450();                                     // 0x00b3d450
-void* __cdecl FUN_00c463d0(void* pStack);                         // 0x00c463d0
+void** __fastcall ReleaseRefMember(void** self);
 void* __cdecl FUN_00c77bf0(cTerrainEditor* pEditor, uint32_t id); // 0x00c77bf0
 void* __cdecl FUN_00c878d0(void* pObject);                        // 0x00c878d0
 void* __cdecl FUN_00ad2620(cArtifact* pArtifact, void* pOut);     // 0x00ad2620
@@ -1584,16 +1585,16 @@ struct tErasedCityRecord {                         // 0x14-byte element of the l
     float   mEffectHeight;                         // +0x0c
     uint32_t mPad10;                               // +0x10
 };
-struct tErasedCityList {
+struct BubbleVec {
     tErasedCityRecord* mpBegin;                    // +0x00
     tErasedCityRecord* mpEnd;                      // +0x04
     tErasedCityRecord* mpCapacity;                 // +0x08
-    void FUN_00bdf3e0();                           // 0x00bdf3e0 (append a default element)
+    void push_back();                              // 0x00bdf3e0 (append a default element)
 };
 class cErasedCityObject {
 public:
     uint32_t pad00[0x2b8 / 4];
-    tErasedCityList mRecords;                      // +0x2b8
+    BubbleVec mRecords;                      // +0x2b8
 };
 class cSPMindEraseToolStrategy : public cSPToolStrategy_s0105_b960 {
 public:
@@ -1789,7 +1790,6 @@ int __fastcall GetTextAt_4c4f0(void* node);
 void* __fastcall FUN_00ff3f10(void* self);
 void __fastcall FUN_00b3d510(void* self);
 void __fastcall FUN_00c389c0(void* self, int a, int b);
-void __fastcall FUN_00bc3110(void* self);
 void* __fastcall FUN_01050640(void* self);
 void __fastcall FUN_00c75630(void* self);
 void __fastcall FUN_00c73cf0(void* self, int a);
@@ -1802,8 +1802,7 @@ Vec3* __fastcall FUN_00b81630(void* self, Vec3* pOut);
 void* __fastcall FUN_00b894a0(void* self, Vec3* pOut);
 bool __fastcall FUN_00bd9c00(void* self, Vec3* pOut);
 void* __stdcall FUN_00b3d390(int v);
-int __fastcall FUN_0104c4f0(void* node);// 0x00bc3130 cSPTimer::Restart(void* self)
-void __fastcall FUN_00bc3130(void* self);
+int __fastcall FUN_0104c4f0(void* node);
 void __fastcall FUN_00bfc470(void* self, int a);
 void __fastcall FUN_00b71fb0(void* a, int b);
 void* __fastcall MessageServer_s0105_6160();
@@ -2412,13 +2411,7 @@ namespace SP {
 void __stdcall CreatePanicBubbleForTool(cSPToolStrategy_s0105_93e0* self, Vector3_s0105_93e0 position);           // 0x01059170
 }
 namespace SP {
-class cGlobalManager_s0105_93e0 {
-public:
-    void FUN_00b7c160(int value);                                   // 0x00b7c160
-};
-}
-namespace SP {
-cGlobalManager_s0105_93e0* FUN_00b3d3c0_s0105_93e0();                                     // 0x00b3d3c0
+cSPPieMenu* FUN_00b3d3c0_s0105_93e0();                                     // 0x00b3d3c0
 }
 namespace SP {
 class cSPDefaultAoETool_s0105_93e0 : public cSPToolStrategy_s0105_93e0 {
@@ -3736,7 +3729,7 @@ bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, in
         int obj = (int)self->mpTargetItem->vb8((const void*)0xb033b403);
         if (obj != 0) {
             FUN_00c389c0((void*)obj, 1, 0);
-            FUN_00bc3110((void*)(obj + 0x6f0));
+            ((SP::cSPTimer*)(obj + 0x6f0))->Stop();
         }
     }
 
@@ -3789,7 +3782,7 @@ bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, in
             int obj = (int)self->mpTargetItem->vb8((const void*)0xb033b403);
             if (obj != 0) {
                 FUN_00c389c0((void*)obj, 1, 1);
-                FUN_00bc3130((void*)(obj + 0x6f0));
+                ((SP::cSPTimer*)(obj + 0x6f0))->Restart();
                 return true;
             }
         } else {
@@ -3797,7 +3790,7 @@ bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, in
                 int obj = (int)self->mpTargetItem->vb8((const void*)0xb033b403);
                 if (obj != 0) {
                     FUN_00bfc470((void*)obj, 1);
-                    FUN_00bc3130((void*)(obj + 0x6d0));
+                    ((SP::cSPTimer*)(obj + 0x6d0))->Restart();
                     return true;
                 }
             } else if (*(int*)self->GetToolKey() == (int)g_16e1d90) {
@@ -4675,7 +4668,7 @@ bool cSPDefaultBeamTool_s0105_93e0::StartTool(cSPToolStrategy_s0105_93e0* self, 
             v48(self, &positionCopy);
             pTarget = self->mBeamTarget;
             if (self->FUN_0104cd50())
-                FUN_00b3d3c0_s0105_93e0()->FUN_00b7c160(7);
+                FUN_00b3d3c0_s0105_93e0()->SetSomething(7);
         }
         pTarget->mb154 = 1;
     }
@@ -4789,7 +4782,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
 
                         int bHas = FUN_00c0c380(pSpatial) != 0;
                         void* pSpecies = pBuilding->FUN_00c0bc00(1, bHas);
-                        void* pList = FUN_00c463d0(0);
+                        void* pList = ReleaseRefMember(0);
                         void* pMgr = FUN_00b3d450();
                         FUN_00ac0cb0(pList, pSpecies, 1, bHas);
                         if (pUFO->field714 == 0)
@@ -4821,7 +4814,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                     void* pSpeciesObj = FUN_00b90410(pSpeciesMgr, pSpecies);
                     AutoRefCountIWinText ref;
                     ref.mpText = 0;
-                    void* pProp = FUN_00c463d0(&ref);
+                    void* pProp = ReleaseRefMember(&ref.mpText);
                     ((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj)->v14(pProp);
                     uint8_t bOk = pInventory->v80((cSPSpaceInventoryItem_s0105_a110*)pSpeciesObj, 0, 0);
                     if (!bOk) {
@@ -4832,7 +4825,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                     else {
                         bResult = 1;
                     }
-                    FUN_00c463d0(&ref);
+                    ReleaseRefMember(&ref.mpText);
                 }
 
                 if (bResult && !pCreature) {
@@ -4882,13 +4875,13 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                 if (pKey != (void*)0x16e1b20 && pArtifact->field638 != 0) {
                     AutoRefCountIWinText ref;
                     ref.mpText = 0;
-                    void* pProp = FUN_00c463d0(&ref);
+                    void* pProp = ReleaseRefMember(&ref.mpText);
                     ResourceKey key2;
                     void* pKey2 = pArtifact->FUN_00ad2620(&key2);
                     void* pMgr = FUN_00b3d390();
                     if (((cToolManager*)pMgr)->CreateToolFromToolID(pProp))
                         bResult = 1;
-                    FUN_00c463d0(&ref);
+                    ReleaseRefMember(&ref.mpText);
                 }
                 bPickUp = bResult != 0;
                 break;
@@ -4917,9 +4910,9 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                 void* pKey = pArtifact->FUN_00ad2620(&key);
                 AutoRefCountIWinText ref;
                 ref.mpText = 0;
-                void* pProp = FUN_00c463d0(&ref);
+                void* pProp = ReleaseRefMember(&ref.mpText);
                 FUN_00c878d0(pKey);
-                FUN_00c463d0(&ref);
+                ReleaseRefMember(&ref.mpText);
                 break;
             }
             case 7:
@@ -5260,7 +5253,7 @@ bool cSPMindEraseToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, co
         cErasedCityObject* city =
             (cErasedCityObject*)FUN_00ac9310((void**)&cities->mpBegin, position, false);
         if (city) {
-            city->mRecords.FUN_00bdf3e0();
+            city->mRecords.push_back();
             tErasedCityRecord* record = city->mRecords.mpEnd - 1;
             record->mPosition = position;
             city->mRecords.mpEnd[-1].mEffectHeight = height;

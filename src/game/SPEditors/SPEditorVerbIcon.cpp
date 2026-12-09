@@ -17,6 +17,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "cSPVerbIconRollover.h"
+#include "Spui/SPUIHelpers.h"
 #include <xmmintrin.h>
 #include <new>
 
@@ -804,20 +805,20 @@ struct UIMsg {
   uint32_t pad14;
   IWindow_s005e_4190* src;      // +0x18 (source window; a RenderContext* for the draw message)
 };
-struct SPImageObj {
+struct TextureInfo {
   virtual int AddRef();   // +0x00
   virtual int Release();  // +0x04
   uint32_t pad[6];        // +0x04..0x1b
   int mWidth;             // +0x1c
   int mHeight;            // +0x20
 };
-struct Painter {
+struct ICanvas2D {
   PV(0) PV(1) PV(2)
   virtual bool GetState(void* buf);          // +0x0c
   virtual void SetState(bool v, void* buf);  // +0x10
 };
 struct RenderContext_s005e_4190 {
-  Painter* Begin2D(int flag);  // 0x0095bc10
+  ICanvas2D* Begin2D(int flag);  // 0x0095bc10
   void End2D();                // 0x0095bb20
 };
 struct DrawTarget {
@@ -825,7 +826,6 @@ struct DrawTarget {
   virtual void PrepareDraw(UIMsg* m);  // +0x20
 };
 double __cdecl iat_floor(double x);  // 0x011e0906
-void FUN_00805940(void* p, float a, float b, float c, int d, int e, float f, float g, void* img, float h);  // 0x00805940
 namespace SP {
 class cString_s005e_4190 {
  public:
@@ -1004,7 +1004,7 @@ class cSPEditorVerbIcon_s005e_4190 : public EA::UTFWin::IWinProc_s005e_4190, pub
   EA::AutoRefCount_s005e_4190<IWindow_s005e_4190> mWinFlashingGlow;              // +0x28
   EA::AutoRefCount_s005e_4190<IWindow_s005e_4190> mWinChargeDial;                // +0x2c
   EA::AutoRefCount_s005e_4190<IWindow_s005e_4190> mWinLevelPips[5];              // +0x30
-  SPImageObj* mpImage44;                                   // +0x44
+  TextureInfo* mpImage44;                                   // +0x44
   EA::ResourceMan::Key_s005e_4190 mNormalKey;                         // +0x48
   uint32_t pad54[3];
   uint32_t mRolloverLayout;                                // +0x60
@@ -1653,10 +1653,10 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
         DrawTarget* dt = c ? (DrawTarget*)((char*)c - 0x20c) : 0;
         RenderContext_s005e_4190* ctx = (RenderContext_s005e_4190*)m->src;
         dt->PrepareDraw(m);
-        Painter* p = ctx->Begin2D(0);
+        ICanvas2D* p = ctx->Begin2D(0);
         Math::Rectangle_s005e_4190 buf;
         bool saved = p->GetState(&buf);
-        SPImageObj* img = mpImage44;
+        TextureInfo* img = mpImage44;
         if (img)
           img->AddRef();
         Math::Rectangle_s005e_4190 r;
@@ -1676,7 +1676,7 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
         float fc = v - g_0151a184;
         double fl = iat_floor((double)((fc + 0.01f) / g_015f0090));
         if (v - ((float)fl * g_015f0090 + g_0151a184) > 1.52587890625e-05f)
-          FUN_00805940(p, hw, hh, mn * 0.95f, g_0151a040, g_0151a040, g_0151a184,
+          DrawRadialWedge(p, hw, hh, mn * 0.95f, g_0151a040, g_0151a040, g_0151a184,
                        (g_0151a184 - fc) + g_015f0090, img, g_015f00e0);
         p->SetState(saved, &buf);
         ctx->End2D();

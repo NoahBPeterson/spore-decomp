@@ -249,7 +249,7 @@ extern cPropertyList* g_AppProperties;
 
 // ---- items of slice s007819d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultDirection[3] = {0.0f, 0.0f, 1.0f};
-float gZeroVector[3];
+float gModelZeroVector[3];
 extern float g_1470f1c, g_1485720, g_1486110;
 extern float g_13ef61c, g_13ec4d0, g_13eb1bc, g_1488874;
 struct IRefObj {
@@ -654,11 +654,11 @@ cShadowWorld_s0078_19d0* cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)
 
     p->f16c = gDefaultDirection[0];  p->f170 = gDefaultDirection[1];  p->f174 = gDefaultDirection[2];
     p->f178 = gDefaultDirection[0];  p->f17c = gDefaultDirection[1];  p->f180 = gDefaultDirection[2];
-    p->f184 = gZeroVector[0];  p->f188 = gZeroVector[1];  p->f18c = gZeroVector[2];
+    p->f184 = gModelZeroVector[0];  p->f188 = gModelZeroVector[1];  p->f18c = gModelZeroVector[2];
     p->f190 = gDefaultDirection[0];  p->f194 = gDefaultDirection[1];  p->f198 = gDefaultDirection[2];
-    p->f19c = gZeroVector[0];  p->f1a0 = gZeroVector[1];  p->f1a4 = gZeroVector[2];
+    p->f19c = gModelZeroVector[0];  p->f1a0 = gModelZeroVector[1];  p->f1a4 = gModelZeroVector[2];
     p->f1a8 = g_1470f1c;  p->f1ac = g_1485720;
-    p->f1b0 = gZeroVector[0];  p->f1b4 = gZeroVector[1];  p->f1b8 = gZeroVector[2];
+    p->f1b0 = gModelZeroVector[0];  p->f1b4 = gModelZeroVector[1];  p->f1b8 = gModelZeroVector[2];
     p->i1bc = 0;
     p->i1c0 = 0;
     p->b1c4 = false;

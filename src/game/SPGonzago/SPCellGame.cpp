@@ -749,7 +749,7 @@ void __cdecl CreateEffectSafe(IEffectsWorld* world, uint32_t effectId, int a, AR
 // ---- items of slice s00e5dba0 end
 
 // ---- items of slice s00e61000 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gTwoPi;                        // 0x016b3dd0, 2*pi, set at startup
+float gCellTwoPi;                        // 0x016b3dd0, 2*pi, set at startup
 extern float  g_1485720;
 extern float  g_1485548;
 extern float  g_15a7c28;
@@ -5085,7 +5085,7 @@ void FUN_00e61370(float* out, cSPTransform_s00e6_1000* p, float s)
 {
     Matrix33 tmp;
     Matrix33 m;
-    m = *(Matrix33*)f453b20(&tmp, g_15a7c40, gTwoPi * s);
+    m = *(Matrix33*)f453b20(&tmp, g_15a7c40, gCellTwoPi * s);
     float f0 = (m.x[0] * g_15a7c28 + m.y[0] * g_15a7c2c + m.z[0] * g_15a7c30) * g_1485548;
     float f1 = (m.x[1] * g_15a7c28 + m.y[1] * g_15a7c2c + m.z[1] * g_15a7c30) * g_1485548;
     float f2 = (m.x[2] * g_15a7c28 + m.y[2] * g_15a7c2c + m.z[2] * g_15a7c30) * g_1485548;

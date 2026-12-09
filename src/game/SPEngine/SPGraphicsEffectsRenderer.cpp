@@ -17,6 +17,7 @@ extern "C" char g_13ef094[];
 #include <stdlib.h>
 #include <stddef.h>
 #include "SP/cDirectPropertyList.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/GlobalState.h"
 #include "SP/cEffectsCameraManager.h"
@@ -5279,7 +5280,6 @@ void  FUN_006e94a0(void* a, void* b, void* c);        // 0x006E94A0
 void  FUN_006ebb40(void* a, void* b, void* c);        // 0x006EBB40
 void* FUN_006eba70(void* a, void* b, void* c);        // 0x006EBA70
 void  FUN_006e94f0(void* a, void* b, void* c);        // 0x006E94F0
-void  FUN_00f47380(void* p);                          // 0x00F47380
 struct vectorCTex {
     cTextureParticleSet* mpBegin; cTextureParticleSet* mpEnd; cTextureParticleSet* mpCapacity;
     void DoInsertValue(cTextureParticleSet* pos, const cTextureParticleSet& v);  // 6ed5b0
@@ -5320,7 +5320,7 @@ void vectorCTex::DoInsertValue(cTextureParticleSet* pos, const cTextureParticleS
         cTextureParticleSet* newEnd = (cTextureParticleSet*)FUN_006e9460(pos, end, mid + 1);
         FUN_006e94a0(pos, end, mid + 1);
         if (begin && ((int*)begin)[-1] != 0)
-            FUN_00f47380(begin);
+            operator delete[](begin);
         mpBegin = mem;
         mpEnd = newEnd;
         mpCapacity = mem + n;
@@ -5359,7 +5359,7 @@ void vectorCMod::DoInsertValue(cModelParticleSet* pos, const cModelParticleSet& 
         cModelParticleSet* newEnd = (cModelParticleSet*)FUN_006eba70(pos, end, mid + 1);
         FUN_006e94f0(pos, end, mid + 1);
         if (begin && ((int*)begin)[-1] != 0)
-            FUN_00f47380(begin);
+            operator delete[](begin);
         mpBegin = mem;
         mpEnd = newEnd;
         mpCapacity = mem + n;
