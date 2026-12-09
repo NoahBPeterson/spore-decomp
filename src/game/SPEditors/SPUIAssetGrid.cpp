@@ -2070,25 +2070,24 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
             void* pv = ((void*(__thiscall*)(void*, int))FUN_0065f810)(me0, 0);
             char* pBegin = *(char**)pv;
             char* pEnd = *((char**)pv + 1);
+            bool all = true;
             if (pBegin != pEnd) {
-                bool all = true;
                 int n = (int)(pEnd - pBegin) / 0x34;
                 for (int i = 0; i < n; ++i) {
                     if (FUN_004bb860(*(uint32_t*)(pBegin + i * 0x34)) != 0x2b978c46u)
                         all = false;
                 }
-                if (!all)
-                    goto AFTER;
             }
-            f1.mFlags[13] = 1;
-            f1.mFlags[14] = 1;
-            f1.mFlags[15] = 1;
-            f1.mFlags[16] = 1;
-            f1.mFlags[17] = 1;
+            if (all) {
+                f1.mFlags[13] = 1;
+                f1.mFlags[14] = 1;
+                f1.mFlags[15] = 1;
+                f1.mFlags[16] = 1;
+                f1.mFlags[17] = 1;
+            }
         }
     }
 
-AFTER:
     int idx = FUN_0066a5c0(f1.mValue);
     if (idx == 0x18 || !f1.mFlags[idx]) {
         idx = FUN_0066a5c0(f2.mValue);
@@ -3890,13 +3889,10 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
     UpdateScrollRegion();
     int shown = mNumShown;
     int enabledCount = mNumEnabled;
-    IWindow_s0065_53b0* w;
-    bool flag;
+    IWindow_s0065_53b0* w = 0;
+    bool flag = false;
     if (shown == enabledCount) {
         w = mWinMessagePrimary.mpObject;
-        if (!w)
-            goto done;
-        flag = false;
     } else {
         int idx = enabledCount;
         if (mpViewState == 0) {
@@ -3905,28 +3901,28 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
         } else if (m1b8 && mpViewState->f16) {
             idx = enabledCount + 1;
         }
-        if (idx >= (int)(mGridEntries.mpEnd - mGridEntries.mpBegin)
-            || !mGridEntries.mpBegin[idx].mHasData
-            || !mWinMessagePrimary.mpObject)
-            goto done;
-        if (mWinMessageSecondary.mpObject) {
-            g_pStats->mFilteredOut = shown - enabledCount;
-            cString_s0065_53b0 s;
-            s.Load(0x21671745, 0x30007, L"*Filtered out items*");
-            IWindow_s0065_53b0* w2 = mWinMessageSecondary.mpObject;
-            w2->SetText(s.GetText());
+        if (idx < (int)(mGridEntries.mpEnd - mGridEntries.mpBegin)
+            && mGridEntries.mpBegin[idx].mHasData
+            && mWinMessagePrimary.mpObject) {
+            if (mWinMessageSecondary.mpObject) {
+                g_pStats->mFilteredOut = shown - enabledCount;
+                cString_s0065_53b0 s;
+                s.Load(0x21671745, 0x30007, L"*Filtered out items*");
+                IWindow_s0065_53b0* w2 = mWinMessageSecondary.mpObject;
+                w2->SetText(s.GetText());
+            }
+            int price = 5;
+            if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+                price = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0x86cf5fc5, 5);
+            GridEntry_s0065_53b0* e = mGridEntries.mpBegin + idx;
+            mWinMessagePrimary.mpObject->SetPos(e->mX + (float)price, e->mY + (float)price);
+            mWinMessagePrimary.mpObject->SetSize(mCardWidth - (float)(price * 2), mCardHeight - (float)(price * 2));
+            w = mWinMessagePrimary.mpObject;
+            flag = true;
         }
-        int price = 5;
-        if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
-            price = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0x86cf5fc5, 5);
-        GridEntry_s0065_53b0* e = mGridEntries.mpBegin + idx;
-        mWinMessagePrimary.mpObject->SetPos(e->mX + (float)price, e->mY + (float)price);
-        mWinMessagePrimary.mpObject->SetSize(mCardWidth - (float)(price * 2), mCardHeight - (float)(price * 2));
-        w = mWinMessagePrimary.mpObject;
-        flag = true;
     }
-    w->SetVisible(true, flag);
-done:
+    if (w)
+        w->SetVisible(true, flag);
     if (mNeedsFocus) {
         int first = FindFirstVisibleEntry();
         if (first >= 0) {
@@ -3948,17 +3944,20 @@ bool cSPUIAssetGrid_s0065_53b0::SelectKey(const Key* key, bool a, bool b, const 
     if (key->a == 0 && key->b == 0 && key->c == 0)
         return false;
     if (mLoadingFeed) {
+        bool skipPending = false;
         if (a) {
-            if (!mpFeed)
-                goto lookup;
-            KeyIter it;
-            KeyMap* m = &mpFeed->mMap;
-            KeyIter endIt;
-            endIt.mpNode = (char*)m + 4;
-            if (!(*m->find(&it, key) == endIt))
-                goto lookup;
+            if (!mpFeed) {
+                skipPending = true;
+            } else {
+                KeyIter it;
+                KeyMap* m = &mpFeed->mMap;
+                KeyIter endIt;
+                endIt.mpNode = (char*)m + 4;
+                if (!(*m->find(&it, key) == endIt))
+                    skipPending = true;
+            }
         }
-        if (mpFeed && mpFeed->FUN_6442e0(key)) {
+        if (!skipPending && mpFeed && mpFeed->FUN_6442e0(key)) {
             mPendingKey = *key;
             mPendingA = a;
             mPendingB = b;
@@ -3976,24 +3975,24 @@ bool cSPUIAssetGrid_s0065_53b0::SelectKey(const Key* key, bool a, bool b, const 
             return true;
         }
     }
-lookup:
     AssetData* data = 0;
     AssetView_s0065_53b0* view = 0;
     int count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
     for (int i = 0; i < count; ++i) {
         AssetData* d = mGridEntries.mpBegin[i].mData.mpObject;
+        bool found = false;
         if (d) {
             const Key* k = d->GetKey();
             if (k->a == key->a && k->b == key->b && k->c == key->c)
-                goto found;
+                found = true;
         }
-        {
+        if (!found) {
             const GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
             if (e->mKey.a == key->a && e->mKey.b == key->b && e->mKey.c == key->c)
-                goto found;
+                found = true;
         }
-        continue;
-    found:
+        if (!found)
+            continue;
         d = mGridEntries.mpBegin[i].mData.mpObject;
         if (d) {
             d->AddRef();
@@ -4046,7 +4045,7 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
             Key* key = keys->mpBegin + i;
             KeyIter it;
             if (mpFeed->mMap.find(&it, key)->mpNode == (char*)&mpFeed->mMap + 4)
-                goto next;
+                continue;
             {
                 AssetData* data = *(AssetData**)((char*)it.mpNode + 0x1c);
                 if (data->IsReady()) {
@@ -4066,7 +4065,7 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
                     if (!match) {
                         const Key* dk = data->GetKey();
                         if (!(cur->a == dk->a && cur->b == dk->b && cur->c == dk->c))
-                            goto next;
+                            continue;
                     }
                     bool pa = mPendingA;
                     if (pa) {
@@ -4080,7 +4079,6 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
                     }
                 }
             }
-        next:;
         }
     }
     if (!mpFeed->FUN_642910())
