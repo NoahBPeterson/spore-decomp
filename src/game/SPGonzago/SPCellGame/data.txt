@@ -7,3 +7,4 @@
 016b4494 sHashInitFlags
 016b4488 sHerbivoreStateId
 016b4490 sMoveStateId
+015a7c4c gCellDefaultTransform

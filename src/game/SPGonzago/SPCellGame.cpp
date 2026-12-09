@@ -10,6 +10,9 @@
 #include "sse_helpers.h"
 #include <math.h>
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
+#include "SP/cLocalInputState.h"
+extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  operator delete[] (MemoryMan.cpp; the C++ spelling binds ??3 here)
 #include "SP/cIApp.h"
 #include "SP/cCellGame.h"
 #include "SP/cCellGfx.h"
@@ -185,8 +188,6 @@ void* SP_EffectsManager();                              // 0x0067ddd0
 void* FUN_00b3d400();                                   // 0x00b3d400
 void* FUN_00b3d410();                                   // 0x00b3d410
 void* SPUIHelpers_GetLayoutManager();                   // 0x00805070
-char  FUN_00810760(int id);                             // 0x00810760
-void  FUN_00810660(int id, int v);                      // 0x00810660
 void  FUN_00e3e350(int a, void* b, int c);              // 0x00e3e350
 void  cLocalInputState_Reset(void* self);               // 0x00697980
 void  cUIMissionCardPanel_Refresh(void* self);          // 0x00e17df0
@@ -1101,7 +1102,6 @@ extern "C" void* FUN_006f43e0(void* a, void* b, void* c);   // 0x006f43e0  intru
 extern "C" void  FUN_0070f520(void* a, void* b);            // 0x0070f520  DestroyRange (thiscall)
 extern "C" void* FUN_011e0744(void* begin, void* end, int v);// 0x011e0744  eastl vector DoInsertValue
 extern "C" void  FUN_009a9600(void* tree, void* node);      // 0x009a9600  DoNukeSubtree (thiscall)
-extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  operator delete
 extern "C" void* memcpy(void* dst, const void* src, unsigned n);
 typedef uint8_t  u8;
 typedef uint16_t u16;
@@ -2505,7 +2505,7 @@ struct cSpawnCell {
 extern cCellGame_s00e7_77a0* gspCellGame_s00e7_77a0;    // 0x016b3c04
 extern CellState* gspCellState_s00e7_77a0;   // 0x016b3c0c
 extern Vector3_s00e7_77a0 gCellWorldCenter_s00e7_77a0;  // 0x016b3c28
-extern Vector3_s00e7_77a0 gDefaultTransform; // 0x015a7c4c
+extern Vector3_s00e7_77a0 gCellDefaultTransform; // 0x015a7c4c
 int  sGetSourceLevel();                          // 0x00e4ee60
 void FUN_00e86980(int a, int b);                 // 0x00e86980
 void FUN_00bbbde0(int grid, int obstacle);       // 0x00bbbde0 (thunk to 0x00bbb210)
@@ -3390,12 +3390,7 @@ void FUN_00e54d10()
 // @ 0x00e552f0
 extern "C" char g_1654c00[];
 struct EditorObj_e552f0 { void FUN_00e3e350(char a, const void* b, char c); };
-struct LayoutMgr_e552f0 {
-    bool FUN_00810760(unsigned id);
-    void FUN_00810660(unsigned id, bool v);
-};
 struct Panel_e552f0 { void FUN_00e17df0(); };
-struct InputState_e552f0 { void FUN_00697980(); };
 struct IEffectsMgr_e552f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -3423,7 +3418,7 @@ bool cCellMode::Activate()
     fa = 0;
     *(char*)((char*)g_16b3c04 + 0x5169) = 0;
     *(char*)((char*)g_16b3c0c + 0x937) = 0;
-    ((InputState_e552f0*)g_16b3c0c)->FUN_00697980();
+    ((SP::cLocalInputState*)g_16b3c0c)->Reset();
     SP_sActivateGfx();
     FUN_00e4f550_();
     ((IEffectsMgr_e552f0*)SP_EffectsManager())->SetLayer(7, 1);
@@ -3431,9 +3426,9 @@ bool cCellMode::Activate()
         g_16b3c00 = 0;
         ((EditorObj_e552f0*)FUN_00b3d410())->FUN_00e3e350(0, g_1654c00, 0);
     }
-    LayoutMgr_e552f0* lm = (LayoutMgr_e552f0*)SPUIHelpers_GetLayoutManager();
-    if (lm->FUN_00810760(0x614de4c))
-        lm->FUN_00810660(0x614de4c, false);
+    cSPUILayoutManager* lm = (cSPUILayoutManager*)SPUIHelpers_GetLayoutManager();
+    if (lm->GetWorldVisibility(0x614de4c))
+        lm->SetWorldVisibility(0x614de4c, false);
     if (FUN_00b3d400())
         ((Panel_e552f0*)FUN_00b3d400())->FUN_00e17df0();
     return true;
@@ -9151,7 +9146,7 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
     int uv3 = FUN_00e4cce0(0xb);
     int uv4 = FUN_00e4cce0(0xc);
     int lvl0 = GetStageLevel(gspCellGame_s00e7_77a0->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultTransform, -1);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gCellDefaultTransform, -1);
     cSpawnCell* cp;
     { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; cp = (cSpawnCell*)cells.Get(cell); }
     if (count < lvl0)
@@ -9183,7 +9178,7 @@ int sCreatePlant_Type1(int a1, int a2, int a3, int count)
     int uv3 = FUN_00e4cce0(0xe);
     int uv4 = FUN_00e4cce0(0xf);
     int lvl0 = GetStageLevel(gspCellGame_s00e7_77a0->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultTransform, -1);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gCellDefaultTransform, -1);
     cSpawnCell* cp;
     { ObjectPool_s00e7_77a0& cells = gspCellGame_s00e7_77a0->mCells; cp = (cSpawnCell*)cells.Get(cell); }
     if (count >= lvl0) {
@@ -9213,7 +9208,7 @@ int sCreatePlant_Type2(int a1, int a2, int a3, int count)
     int n = count;
     int uv3 = FUN_00e4cce0(0xe);
     int lvl0 = GetStageLevel(gspCellGame_s00e7_77a0->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv3, count, 1.0f, 0.0f, 1, &gDefaultTransform, -1);
+    int cell = FUN_00e74a20(a1, a2, 0.0f, uv3, count, 1.0f, 0.0f, 1, &gCellDefaultTransform, -1);
     if (lvl0 <= count) {
         int remaining = 8;
         int cur = cell;
