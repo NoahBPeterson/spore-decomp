@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include <stddef.h>
@@ -26,7 +27,6 @@ extern void* g_vtbl_1446078;   // 0x01446078  WatchGraph::vftable
 extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subobject)
 #pragma intrinsic(fabs)
 double __cdecl iat_floor(double x);                       // 0x011e0906
-void __cdecl FUN_00f47380(void* p);                       // 0x00f47380  operator delete
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void __cdecl FUN_011e0744(void* dst, void* src, unsigned int n);   // 0x011e0744 memset/memmove
 void* __fastcall FUN_00962a10(void* p);                         // 0x00962a10  base Window ctor (this in ecx)
@@ -174,7 +174,7 @@ void EA::UTFWinControls::WatchGraph::Clear()
     eastl::intrusive_list_node_s0099_13d0* anchor = &mChannels;
     while (anchor->mpPrev != anchor) {
         eastl::intrusive_list_node_s0099_13d0* obj = anchor->mpNext ? (eastl::intrusive_list_node_s0099_13d0*)((char*)anchor->mpNext - 4) : 0;
-        FUN_00f47380(*(void**)((char*)obj + 0x14));
+        operator delete[](*(void**)((char*)obj + 0x14));
         eastl::intrusive_list_node_s0099_13d0* first = anchor->mpNext;
         first->mpNext->mpPrev = anchor;
         anchor->mpNext = anchor->mpNext->mpNext;
@@ -217,7 +217,7 @@ void EA::UTFWinControls::WatchGraph::SetHistorySize(unsigned int n)
         eastl::intrusive_list_node_s0099_13d0* cur = it;
         it = it->mpNext;
         if (*(void**)((char*)cur + 0x14) != 0)
-            FUN_00f47380(*(void**)((char*)cur + 0x14));
+            operator delete[](*(void**)((char*)cur + 0x14));
         if (n == 0) {
             *(void**)((char*)cur + 0x14) = 0;
         } else {

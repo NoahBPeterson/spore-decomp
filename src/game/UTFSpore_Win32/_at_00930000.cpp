@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "eastl/string.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/StreamAdapter.h"
@@ -369,8 +371,6 @@ struct WStrCtor : public WStr {
 
 // ---- items of slice s0093d740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_fn154eb48;                       // 0x0154eb48: EA::Variant type-proc
-extern "C" void* __cdecl FUN_00f473a0(unsigned, const char*, int, int, const char*, int); // 0x00f473a0 allocator
-extern "C" void  __cdecl FUN_00f47380(void*);                                            // 0x00f47380 deallocator
 extern "C" void* __cdecl FUN_011e0744(void*, const void*, unsigned);  // 0x011e0744 memcpy thunk
 extern "C" wchar_t WSTR_01667bac[];                                       // 0x01667bac EASTL empty wide string
 typedef void* (__cdecl* MoveFn)(void*, const void*, unsigned);
@@ -451,20 +451,13 @@ struct HashTable {
     }
     void Insert(void** out, int* key);             // 0x0093E470
 };
-struct WStr_s0093_d740 {
-    wchar_t* mpBegin;   // +0x00
-    wchar_t* mpEnd;     // +0x04
-    wchar_t* mpEndCap;  // +0x08
-    void*    mpAlloc;   // +0x0c
-};
+typedef eastl::string16 WStr_s0093_d740;
 struct WStrVec {
     WStr_s0093_d740* mpBegin;      // +0x00
     WStr_s0093_d740* mpEnd;        // +0x04
     WStr_s0093_d740* mpEndCap;     // +0x08
 };
 extern void __fastcall FUN_00553e60(WStrVec* self, int, unsigned n);      // 0x00553e60 vector<WStr>::resize
-extern void __fastcall FUN_00423650(WStr_s0093_d740* self, int, const wchar_t* b, const wchar_t* e); // 0x00423650 WStr::Assign
-extern void __fastcall FUN_00429520(WStr_s0093_d740* self, int, unsigned n);         // 0x00429520 WStr::Resize
 static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n);  // 0x0093df20 (defined below; used by a stub's inline body)
 static void WStr_StripQuotes(WStr_s0093_d740* t) {
     if (t->mpBegin != t->mpEnd && t->mpBegin[0] == 0x22 && t->mpEnd[-1] == 0x22) {
@@ -482,9 +475,6 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl _ltow(long value, wchar_t* buf
 extern "C" __declspec(dllimport) wchar_t* __cdecl _ultow(unsigned long value, wchar_t* buffer, int base);
 extern char gEmptyString[];                                    // 0x01667bac (EASTL empty-string storage)
 typedef unsigned int eastl_size_t;
-void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags,
-                     const char* pFile, int line);              // 0x00f473a0
-void operator delete[](void* p);                               // 0x00f47380
 namespace eastl {
 class allocator_s0093_e5f0 { public:};
 }
@@ -1677,7 +1667,7 @@ int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, voi
     wchar_t* buf;
     bool allocated = (len + 1 > 1);
     if (allocated) {
-        buf = (wchar_t*)FUN_00f473a0((unsigned)((len + 1) * 2), (const char*)0x13ebb38, 0, 0, (const char*)0x13f2150, 0xd1);
+        buf = (wchar_t*)operator new[]((unsigned)((len + 1) * 2), (const char*)0x13ebb38, 0, 0, (const char*)0x13f2150, 0xd1);
     } else {
         buf = WSTR_01667bac;
     }
@@ -1701,12 +1691,12 @@ int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, voi
                 if ((unsigned)(out->mpEnd - out->mpBegin) / 16 <= (unsigned)count)
                     FUN_00553e60(out, 0, (unsigned)(count + 1));
                 WStr_s0093_d740* t = &out->mpBegin[count];
-                FUN_00423650(t, 0, buf + start, buf + i);
+                t->assign(buf + start, buf + i);
                 if (sep != 0x20) {
                     int tlen = (int)(t->mpEnd - t->mpBegin);
                     int k = tlen - 1;
                     while (k >= 0 && (t->mpBegin[k] == 0x20 || t->mpBegin[k] == 9)) --k;
-                    if (k < tlen - 1) FUN_00429520(t, 0, (unsigned)(k + 1));
+                    if (k < tlen - 1) t->resize((unsigned)(k + 1));
                 }
                 WStr_StripQuotes(t);
                 ++count;
@@ -1732,14 +1722,14 @@ int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, voi
             if ((unsigned)(out->mpEnd - out->mpBegin) / 16 <= (unsigned)count)
                 FUN_00553e60(out, 0, (unsigned)(count + 1));
             WStr_s0093_d740* t = &out->mpBegin[count];
-            FUN_00423650(t, 0, buf + start, buf + i);
+            t->assign(buf + start, buf + i);
             WStr_StripQuotes(t);
             ++count;
         }
     }
 
     (void)byteOffset;
-    if (allocated) FUN_00f47380(buf);
+    if (allocated) operator delete[](buf);
     return count;
 }
 
@@ -1764,7 +1754,7 @@ Variant_s0093_d740* Variant_s0093_d740::SetVariant8(const unsigned short* p)
 void HashTable::Rehash(unsigned n)
 {
     unsigned int size = n * 4;
-    char* buckets = (char*)FUN_00f473a0(size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    char* buckets = (char*)operator new[](size + 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
     buckets[size] = (char)0xff;
     *(unsigned int*)(buckets + size) = 0xffffffff;
     for (unsigned i = 0; i < mnBucketCount; ++i) {
@@ -1777,7 +1767,7 @@ void HashTable::Rehash(unsigned n)
             node = (int*)mpBuckets[i];
         }
     }
-    if (mnBucketCount > 1) FUN_00f47380(mpBuckets);
+    if (mnBucketCount > 1) operator delete[](mpBuckets);
     mpBuckets = (unsigned int*)buckets;
     mnBucketCount = n;
 }
@@ -1944,7 +1934,7 @@ void HashTable::Insert(void** out, int* key)
         }
         node = (int*)node[3];
     }
-    int* fresh = (int*)FUN_00f473a0(0x10, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    int* fresh = (int*)operator new[](0x10, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
     if (fresh) { fresh[0] = key[0]; fresh[1] = key[1]; fresh[2] = key[2]; }
     fresh[3] = 0;
     fresh[3] = *(int*)&mpBuckets[u];

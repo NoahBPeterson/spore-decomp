@@ -84,7 +84,6 @@ public:
     void FUN_00901480(int a, int b, int c);    // 0x901480
     bool FUN_00901df0();                       // 0x901df0
     bool FUN_00901e40();                       // 0x901e40
-    char FUN_00901340();                       // 0x901340 Read
     void FUN_00901220();                       // 0x901220 InitParser
     char FUN_00900a30(int a, int b);           // 0x900a30
     char FUN_00900610(int a, int b, int c);    // 0x900610
