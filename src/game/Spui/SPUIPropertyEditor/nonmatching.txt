@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00820bb0 193 complete eastl::vector<T*>::DoInsertValue (generic ptr vec); register assignment esi/edi swapped, ebp save placement
-00826960 1311 (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast) complete: every type branch incl. the dead 0x8000xxxx array branches, same 146 call sites in the same order, same vcall slots and pushed constants, size 4737 vs 4737; not byte-exact: /O2 stack packing (frame 0xac vs 0xb0, locals at shifted offsets), ids[i] addressing [base+index] operand order, float-branch arg scheduling, bool-array loop register choice

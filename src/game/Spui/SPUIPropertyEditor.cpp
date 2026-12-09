@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIPropertyEditor.obj.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cSPUIPropertyEditor.h"
 #include "SP/cPropertyUI.h"
 #include "SP/cPropertyList.h"
@@ -258,6 +259,41 @@ struct UIntVecNoGS {
   }
 };
 
+struct sp_vector_allocator_nogs {
+  const char* mpName;
+  unsigned int mPad;
+};
+
+struct ManagedUIntVectorNoGS : public eastl::vector<unsigned int, sp_vector_allocator_nogs> {
+  ManagedUIntVectorNoGS() {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+  }
+  eastl::vector<unsigned int, eastl::sp_vector_allocator>* AsVec() {
+    return reinterpret_cast<eastl::vector<unsigned int, eastl::sp_vector_allocator>*>(this);
+  }
+};
+
+template <>
+inline eastl::vector<unsigned int, sp_vector_allocator_nogs>::~vector()
+{
+  if (mpBegin && ((int*)mpBegin)[-1] != 0)
+    operator delete[](mpBegin);
+}
+
+struct ResourceManagerSlot31 {
+  virtual void _s0();  virtual void _s1();  virtual void _s2();  virtual void _s3();
+  virtual void _s4();  virtual void _s5();  virtual void _s6();  virtual void _s7();
+  virtual void _s8();  virtual void _s9();  virtual void _s10(); virtual void _s11();
+  virtual void _s12(); virtual void _s13(); virtual void _s14(); virtual void _s15();
+  virtual void _s16(); virtual void _s17(); virtual void _s18(); virtual void _s19();
+  virtual void _s20(); virtual void _s21(); virtual void _s22(); virtual void _s23();
+  virtual void _s24(); virtual void _s25(); virtual void _s26(); virtual void _s27();
+  virtual void _s28(); virtual void _s29(); virtual void _s30();
+  virtual void GetNameFromKey(const Key&, eastl::string16&);  // slot 31 (+0x7c)
+};
+
 // Property variant type IDs and helper methods extending canonical EA::Variant
 enum PropertyTypeId {
   kPropTypeBool = EA::Variant::kTypeBool,
@@ -343,17 +379,18 @@ struct PropertyVariant : public EA::Variant {
   const bool* GetBoolUnchecked() const {
     return (mFlags & (kfCArray | kfRawPointer)) ? static_cast<const bool*>(mPointer.mpData) : &mBool;
   }
+  const void* GetDataPtrInline() const {
+    if (mFlags & (kfCArray | kfRawPointer))
+      return mPointer.mpData;
+    return mTypeId ? static_cast<const void*>(this) : 0;
+  }
   const int* GetInt32Value() const {
-    if (mTypeId == kPropTypeInt32 || mTypeId == kTypeVoid) {
-      return (mFlags & (kfCArray | kfRawPointer)) ? static_cast<const int*>(mPointer.mpData) : &mInt32;
-    }
-    return &kDefaultInt32;
+    return (mTypeId == kPropTypeInt32 || mTypeId == kTypeVoid)
+        ? static_cast<const int*>(GetDataPtrInline()) : &kDefaultInt32;
   }
   const uint32_t* GetUInt32Value() const {
-    if (mTypeId == kPropTypeUInt32 || mTypeId == kTypeVoid) {
-      return (mFlags & (kfCArray | kfRawPointer)) ? static_cast<const uint32_t*>(mPointer.mpData) : &mUint32;
-    }
-    return &kDefaultUInt32;
+    return (mTypeId == kPropTypeUInt32 || mTypeId == kTypeVoid)
+        ? static_cast<const uint32_t*>(GetDataPtrInline()) : &kDefaultUInt32;
   }
 };
 
@@ -470,7 +507,16 @@ template <typename Map, typename V>
 void HashMapSet(Map& map, unsigned int key, V value);
 
 template <typename Map>
-void HashMapClear(Map& map);
+struct HashMapClearView : public Map {
+  void DoFreeNodes(typename Map::node_type** pBucketArray, unsigned int n);  // 0x00693230
+};
+
+template <typename Map>
+static inline void HashMapClear(Map& map)
+{
+  static_cast<HashMapClearView<Map>&>(map).DoFreeNodes(map.mpBucketArray, map.mnBucketCount);
+  map.mnElementCount = 0;
+}
 
 static inline float ParseFloatText(const ManagedString16& text)
 {
@@ -2495,39 +2541,60 @@ void SP::cPropertyUI::ClearAllPropertyControls()
   ClearControlVectors();
 }
 
+struct KeyString16 : public eastl::string16 {
+  KeyString16() {
+    mpBegin = gEmptyString16;
+    mpEnd = gEmptyString16;
+    mpCapacity = gEmptyString16 + 1;
+  }
+  ~KeyString16() { DeallocateSelf(); }
+  void DeallocateSelf();  // 0x00933960
+};
+KeyString16 ConvertToKeyString16(const eastl::string8& src);  // 0x0093c6d0
+
+inline void SP::cPropertyUI::AddNewLine()
+{
+  mCurrentX = 0.0f;
+  mCurrentY += 30.0f;
+}
+
 // @ 0x00826960
 void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID, bool refresh)
 {
-  mCurrentGroupID = groupID;
+  unsigned int za2 = groupID, za3 = groupID;
+  mCurrentGroupID = za2;
   mCurrentInstanceID = instanceID;
   ClearAllPropertyControls();
   mSpinnerButtonID = 0;
 
   ScopedRef<SP::cPropertyList> propList;
-  ManagedUIntVector ids;
+  ManagedUIntVectorNoGS ids;
   cSPVector2 vector2;
   cSPVector3 vector3;
   cSPVector4 vector4;
   cSPColorRGB colorRGB;
   cSPColorRGBA colorRGBA;
   SP::cPropertyManager* propManager = SP::PropertyManager();
-  propManager->GetPropertyList(instanceID, groupID, propList.AsPPTypeParam());
+  propManager->GetPropertyList(instanceID, za3, propList.AsPPTypeParam());
 
-  HashMapClear(mPropToTextEditMap);
   HashMapClear(mSpinnerToTextEditMap);
+  HashMapClear(mPropToTextEditMap);
   HashMapClear(mPropToToggleButtonMap);
 
   if (propList) {
-    propList->GetPropertyIDs(&ids);
+    propList->GetPropertyIDs(ids.AsVec());
     if (!ids.empty()) {
-      unsigned int count = ids.size();
-      for (unsigned int i = 0; i < count; i++) {
+      int count = static_cast<int>(ids.size());
+      for (int i = 0; i < count; i++) {
         const char* name = propManager->GetNameFromID(ids[i]);
         const PropertyVariant* prop = AsPropertyVariant(propList->GetProperty(ids[i]));
         uint16_t type = prop->mTypeId;
 
         if (type == kPropTypeBool) {
-          AddBool(ids[i], *prop->GetBoolUnchecked(), mHolderWindow);
+          if (*prop->GetBoolUnchecked())
+            AddBool(ids[i], true, mHolderWindow);
+          else
+            AddBool(ids[i], false, mHolderWindow);
           AddLabel(name);
           AddNewLine();
         } else if (type == kPropTypeInt32) {
@@ -2540,20 +2607,20 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           AddNewLine();
         } else if (type == kPropTypeFloat) {
           AddLabel(name);
-          AddFloat(ids[i], *prop->GetFloatValue(), mHolderWindow);
+          AddFloat(ids.AsVec()->mpBegin[i], prop->GetFloatValue()[(za2 + za3) - 2 * groupID], mHolderWindow.mpObject);
           AddNewLine();
         } else if (type == kPropTypeString8) {
           AddLabel(name);
-          AddString(ids[i], EA::ConvertToString16(*prop->GetString8()).c_str(), mHolderWindow);
+          AddString(ids[i], ConvertToKeyString16(*prop->GetString8()).c_str(), mHolderWindow);
           AddNewLine();
         } else if (type == kPropTypeString16) {
           AddLabel(name);
           AddString(ids[i], prop->GetString16()->c_str(), mHolderWindow);
           AddNewLine();
         } else if (type == kPropTypeKey) {
-          EA::ResourceMan::Manager* resourceManager = EA::ResourceMan::GetManager();
+          ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(EA::ResourceMan::GetManager());
           const Key* key = prop->GetKey();
-          ManagedString16 keyName;
+          KeyString16 keyName;
           resourceManager->GetNameFromKey(*key, keyName);
           AddLabel(name);
           AddKey(ids[i], keyName.c_str(), mHolderWindow);
@@ -2562,7 +2629,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           vector2 = *prop->GetVector2();
           AddLabel(name);
           AddNewLine();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddFloat(1, vector2.x, mSubWindow[window]);
           AddFloat(2, vector2.y, mSubWindow[window]);
           AddNewLine();
@@ -2570,7 +2637,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           vector3 = *prop->GetVector3();
           AddLabel(name);
           AddNewLine();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddFloat(1, vector3.x, mSubWindow[window]);
           AddFloat(2, vector3.y, mSubWindow[window]);
           AddFloat(3, vector3.z, mSubWindow[window]);
@@ -2579,26 +2646,37 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           vector4 = *prop->GetVector4();
           AddLabel(name);
           AddNewLine();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddFloat(1, vector4.x, mSubWindow[window]);
           AddFloat(2, vector4.y, mSubWindow[window]);
           AddFloat(2, vector4.z, mSubWindow[window]);  // sic: retail passes 2 twice
           AddFloat(4, vector4.w, mSubWindow[window]);
           AddNewLine();
         } else if (type == kPropTypeColorRGB) {
-          colorRGB = *prop->GetColorRGB();
+          {
+            const cSPColorRGB* pColor = prop->GetColorRGB();
+            colorRGB.x = pColor->x;
+            colorRGB.y = pColor->y;
+            colorRGB.z = pColor->z;
+          }
           AddLabel(name);
           AddNewLine();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddFloat(1, colorRGB.x, mSubWindow[window]);
           AddFloat(2, colorRGB.y, mSubWindow[window]);
           AddFloat(3, colorRGB.z, mSubWindow[window]);
           AddNewLine();
         } else if (type == kPropTypeColorRGBA) {
-          colorRGBA = *prop->GetColorRGBA();
+          {
+            const cSPColorRGBA* pColor = prop->GetColorRGBA();
+            colorRGBA.x = pColor->x;
+            colorRGBA.y = pColor->y;
+            colorRGBA.z = pColor->z;
+            colorRGBA.w = pColor->w;
+          }
           AddLabel(name);
           AddNewLine();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddFloat(1, colorRGBA.x, mSubWindow[window]);
           AddFloat(2, colorRGBA.y, mSubWindow[window]);
           AddFloat(3, colorRGBA.z, mSubWindow[window]);
@@ -2609,15 +2687,23 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           const bool* values = prop->GetDataPointer<const bool>();
           AddLabel(name);
           AddNewLine();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           for (int j = 0; j < n; j++) {
-            AddBool(j + 1, values[j], mSubWindow[window]);
-            AddNewLine();
+            if (values[j])
+              AddBool(j + 1, true, mSubWindow[window]);
+            else
+              AddBool(j + 1, false, mSubWindow[window]);
+            if (values == 0)
+              AddNewLine();
+            else if (values == reinterpret_cast<const bool*>(1))
+              AddNewLine();
+            else
+              AddNewLine();
           }
         } else if (type == (kPropTypeArray | kPropTypeInt32)) {
           int n = prop->GetItemCount();
           const int* values = prop->GetDataPointer<const int>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2627,7 +2713,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeUInt32)) {
           int n = prop->GetItemCount();
           const uint32_t* values = prop->GetDataPointer<const uint32_t>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2637,7 +2723,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeFloat)) {
           int n = prop->GetItemCount();
           const float* values = prop->GetDataPointer<const float>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2647,17 +2733,17 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeString8)) {
           int n = prop->GetItemCount();
           const eastl::string8* values = prop->GetDataPointer<const eastl::string8>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
-            AddString(j + 1, EA::ConvertToString16(values[j]).c_str(), mSubWindow[window]);
+            AddString(j + 1, ConvertToKeyString16(values[j]).c_str(), mSubWindow[window]);
             AddNewLine();
           }
         } else if (type == (kPropTypeArray | kPropTypeString16)) {
           int n = prop->GetItemCount();
           const eastl::string16* values = prop->GetDataPointer<const eastl::string16>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2665,13 +2751,13 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
             AddNewLine();
           }
         } else if (type == (kPropTypeArray | kPropTypeKey)) {
-          EA::ResourceMan::Manager* resourceManager = EA::ResourceMan::GetManager();
+          ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(EA::ResourceMan::GetManager());
           int n = prop->GetItemCount();
           const Key* values = prop->GetDataPointer<const Key>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
-          ManagedString16 keyName;
+          KeyString16 keyName;
           for (int j = 0; j < n; j++) {
             resourceManager->GetNameFromKey(values[j], keyName);
             AddKey(j + 1, keyName.c_str(), mSubWindow[window]);
@@ -2680,7 +2766,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeVector2)) {
           int n = prop->GetItemCount();
           const cSPVector2* values = prop->GetDataPointer<const cSPVector2>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2692,7 +2778,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeVector3)) {
           int n = prop->GetItemCount();
           const cSPVector3* values = prop->GetDataPointer<const cSPVector3>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2705,7 +2791,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeVector4)) {
           int n = prop->GetItemCount();
           const cSPVector4* values = prop->GetDataPointer<const cSPVector4>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2719,7 +2805,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeColorRGB)) {
           int n = prop->GetItemCount();
           const cSPVector3* values = prop->GetDataPointer<const cSPVector3>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2732,7 +2818,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
         } else if (type == (kPropTypeArray | kPropTypeColorRGBA)) {
           int n = prop->GetItemCount();
           const cSPVector4* values = prop->GetDataPointer<const cSPVector4>();
-          unsigned int window = AddGroup(ids[i]);
+          int window = static_cast<int>(AddGroup(ids[i]));
           AddLabel(name);
           AddNewLine();
           for (int j = 0; j < n; j++) {
@@ -2749,10 +2835,11 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
       mScrollRatio = mCurrentY / mScrollHeight;
       if (mScrollRatio > 1.0f) {
         float visibleRange = static_cast<float>(mScrollbar->GetMaximumValue()) / mScrollRatio;
-        mScrollbar->SetVisibleRange(RoundFloatToInt(visibleRange), true);
+        int newMax = SseRoundToInt(visibleRange);
+        mScrollbar->SetVisibleRange(newMax, true);
       }
       if (refresh) {
-        mScrollbar->SetValue(RoundFloatToInt(mRefreshScrollVal), true);
+        mScrollbar->SetValue(SseRoundToInt(mRefreshScrollVal), true);
       }
       ManuallyClipControls();
     }
