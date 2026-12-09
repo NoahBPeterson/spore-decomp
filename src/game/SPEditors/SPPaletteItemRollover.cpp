@@ -118,47 +118,47 @@ uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
     return initResult;
 
   cSPUILayout* layout = (cSPUILayout*)mLayout;   // embedded layout at +0x0c
-  if ((mWinPrice = layout->FindWindowByID(0x5011ad2, 1)) == 0)
-    goto cleanup;
+  mWinPrice = layout->FindWindowByID(0x5011ad2, 1);
+  if (mWinPrice != 0) {
+    vslot<void (__thiscall*)(void*, int)>(mWinPrice, 0x5c)(mWinPrice, -1);
+    ((cSPUIPropertyLayout*)this)->SetFlag(0);
 
-  vslot<void (__thiscall*)(void*, int)>(mWinPrice, 0x5c)(mWinPrice, -1);
-  ((cSPUIPropertyLayout*)this)->SetFlag(0);
+    mWinVerbIcons = layout->FindWindowByID(0x125f2c4f, 1);
+    mWinAbilityLines = layout->FindWindowByID(0x325f2c75, 1);
+    mWinName = layout->FindWindowByID(0xb33c8204, 1);
+    mAbilities = layout->FindWindowByID(0x70524f6b, 1);
+    mWinHeader = layout->FindWindowByID(0x23288a3, 1);
+    mInitFlags = (int)layout->FindWindowByID(0x666b472, 1);
+    mField9c = layout->FindWindowByID(0x5c89991, 1);
+    mInfo = layout->FindWindowByID(0x4c01a78, 1);
 
-  mWinVerbIcons = layout->FindWindowByID(0x125f2c4f, 1);
-  mWinAbilityLines = layout->FindWindowByID(0x325f2c75, 1);
-  mWinName = layout->FindWindowByID(0xb33c8204, 1);
-  mAbilities = layout->FindWindowByID(0x70524f6b, 1);
-  mWinHeader = layout->FindWindowByID(0x23288a3, 1);
-  mInitFlags = (int)layout->FindWindowByID(0x666b472, 1);
-  mField9c = layout->FindWindowByID(0x5c89991, 1);
-  mInfo = layout->FindWindowByID(0x4c01a78, 1);
+    if (mInfo != 0) {
+      float* price = (float*)vslot<void* (__thiscall*)(void*)>(mWinPrice, 0x38)(mWinPrice);
+      const float x0 = price[0];
+      const float y0 = price[1];
+      const float x1 = price[2];
+      const float y1 = price[3];
+      float* info = (float*)vslot<void* (__thiscall*)(void*)>(mInfo, 0x38)(mInfo);
+      const float ix0 = info[0];
+      const float iy1 = info[3];
+      const float ix1 = info[2];
+      mFieldBc = (y1 - y0) - iy1;
+      mFieldC0 = (x1 - x0) - (ix1 - ix0);
+    }
 
-  if (mInfo != 0) {
-    float* price = (float*)vslot<void* (__thiscall*)(void*)>(mWinPrice, 0x38)(mWinPrice);
-    const float x0 = price[0];
-    const float y0 = price[1];
-    const float x1 = price[2];
-    const float y1 = price[3];
-    float* info = (float*)vslot<void* (__thiscall*)(void*)>(mInfo, 0x38)(mInfo);
-    const float ix0 = info[0];
-    const float iy1 = info[3];
-    const float ix1 = info[2];
-    mFieldBc = (y1 - y0) - iy1;
-    mFieldC0 = (x1 - x0) - (ix1 - ix0);
+    mIconImageGroup = layout->FindWindowByID(0x64a8a83, 1);
+    mFieldA4 = (int)layout->FindWindowByID(0x64a7e23, 1);
+    mFieldA8 = (int)layout->FindWindowByID(0x685d26a, 1);
+    mFieldAc = (int)layout->FindWindowByID(0x440b6b8, 1);
+
+    if (vslot<int (__thiscall*)(void*)>(mWinPrice, 0x10)(mWinPrice) == 0) {
+      void* mgr = SPUIHelpers_GetLayoutManager(0x5b598f6);
+      void* world = cSPUILayoutManager_GetWorldMainWindow(mgr);
+      vslot<void (__thiscall*)(void*, void*)>(world, 0xd8)(world, mWinPrice);
+    }
+
   }
 
-  mIconImageGroup = layout->FindWindowByID(0x64a8a83, 1);
-  mFieldA4 = (int)layout->FindWindowByID(0x64a7e23, 1);
-  mFieldA8 = (int)layout->FindWindowByID(0x685d26a, 1);
-  mFieldAc = (int)layout->FindWindowByID(0x440b6b8, 1);
-
-  if (vslot<int (__thiscall*)(void*)>(mWinPrice, 0x10)(mWinPrice) == 0) {
-    void* mgr = SPUIHelpers_GetLayoutManager(0x5b598f6);
-    void* world = cSPUILayoutManager_GetWorldMainWindow(mgr);
-    vslot<void (__thiscall*)(void*, void*)>(world, 0xd8)(world, mWinPrice);
-  }
-
-cleanup:
   if (mFieldB4) {
     int obj = mFieldB4;
     mFieldB4 = 0;
