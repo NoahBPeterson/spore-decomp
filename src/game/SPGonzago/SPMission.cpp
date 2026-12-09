@@ -117,35 +117,35 @@ void Clue::Read(GenParams* src, int count, float value)
 }
 
 // @ 0x00c44a20
-int GameObj::Read_c44a20(void* stream)
+int GameObj::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
 {
   if (mpResource)
-    mKey = mpResource->key;
+    mKey = mpResource->animatedCreatureKey;
   else
-    mKey = ResourceKey();
+    mKey = EA::ResourceMan::Key();
   bool ok = FUN_00b18590(stream);
-  LocalSerializer s(this, DAT_015745f0, 0x1a80d26);
-  if (s.FUN_00692900(stream) && ok)
+  SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
+  if (s.Serialize(*stream) && ok)
     return 1;
   return 0;
 }
 
 // @ 0x00c44ad0
-bool GameObj::Write_c44ad0(void* stream)
+bool GameObj::Write_c44ad0(SP::cIObjectDatabaseIStream* stream)
 {
   bool ok = FUN_00b18600(stream);
-  LocalSerializer s(this, DAT_015745f0, 0x1a80d26);
-  ok &= s.FUN_00693e10(stream);
-  if (mKey.instance != 0)
-    mpResource = FUN_00401090()->FUN_004df550(&mKey);
+  SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
+  ok &= s.Serialize(*stream);
+  if (mKey.mInstance != 0)
+    mpResource = FUN_00401090()->GetProfile(mKey);
   return ok;
 }
 
 // @ 0x00c44b40
-void GameObj::Serialize_c44b40(void* stream)
+void GameObj::Serialize_c44b40(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
 {
-  LocalSerializer s(this, DAT_015745f0, 0x1a80d26);
-  s.FUN_00695960(stream);
+  SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
+  s.GetFields(*fields);
 }
 
 // @ 0x00c44b80
@@ -171,10 +171,10 @@ int Obj00c44c30::Get()
 { return value; }
 
 // @ 0x00c44c40
-void GameObj::ForwardToResource_c44c40(void* p)
+void GameObj::ForwardToResource_c44c40(eastl::basic_string<wchar_t, eastl::allocator>& name)
 {
   if (mpResource)
-    mpResource->FUN_004da330(p);
+    mpResource->GetUiName(name);
 }
 
 // @ 0x00c44c60
