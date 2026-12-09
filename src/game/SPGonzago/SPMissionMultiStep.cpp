@@ -21,10 +21,8 @@ typedef signed int     i32;
 typedef float          f32;
 static inline void** vtbl(const void* p) { return *(void***)p; }
 struct CMissionOps {
-    u32   FUN_00a68fb0(u32 n);                 // 0xa68fb0 RandomUint32Uniform
     void* FUN_00c451e0();                      // 0xc451e0 GetOwnerEmpire
     u32   FUN_00c31b50(int a);                 // 0xc31b50 GetRandomAlly
-    void* FUN_00b8de30();                      // 0xb8de30 BioProtectorSort::operator()
     f32   FUN_00c45b80();                      // 0xc45b80 ReadMinRange
     f32   FUN_00c45bd0();                      // 0xc45bd0 ReadMaxRange
     u32   FUN_00c45c20();                      // 0xc45c20 ReadNumJumps
@@ -36,18 +34,12 @@ struct CMissionOps {
     void  FUN_00bb4af0(void* a, u32 b);        // 0xbb4af0 ActivatePlanetRecordsForQuery
     void* FUN_00bb5ae0();                      // 0xbb5ae0
     i32   FUN_00b8d9b0();                      // 0xb8d9b0
-    void  FUN_00c58310(void* a);               // 0xc58310
     void  FUN_00c58360(void* a);               // 0xc58360
     void* FUN_00bb59b0(void* a);               // 0xbb59b0 GetOrActivatePlanet
     void* FUN_00c58600(void* a);               // 0xc58600
     void* FUN_01046fc0(int a);                 // 0x1046fc0
-    void* FUN_01045a60(u32 a, int b);          // 0x1045a60
-    void  FUN_00c58b70(void* a, void* b, u32 c); // 0xc58b70
-    void* FUN_0041e990();                      // 0x41e990 Property::GetInt
     u32   FUN_00c58030();                      // 0xc58030 GetMaxNumItems
     u32   FUN_00c57ff0();                      // 0xc57ff0 GetMinNumItems
-    u8    FUN_00c59240(u32 a, u32 b);          // 0xc59240
-    u8    FUN_00c56fe0();                      // 0xc56fe0
     void  FUN_00c485e0();                      // 0xc485e0
     void  FUN_00c46b80();                      // 0xc46b80
     void  FUN_00c485d0();                      // 0xc485d0
