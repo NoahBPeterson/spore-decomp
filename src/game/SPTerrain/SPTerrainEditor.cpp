@@ -1086,18 +1086,16 @@ class cTerrainEditor_s00f6_7e70 { public:
 
 // ---- items of slice s00f69a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float C_148f63c;    // 0x0148f63c  = 0.017453292f
-extern float       g_16c9824[11];
-extern float       g_16c990c;
-extern float       g_16c9910;
-extern float       g_16c9914;
+float gBrushShaderConstants[11];         // uploaded as vertex shader constant block 0x23c
+float gBrushDefaultTranslation[3];       // zero translation for the brush transform
 extern void*       g_015b0e40;   // 0x015b0e40
 #pragma intrinsic(_InterlockedExchangeAdd)
 #undef V
 struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} };
 extern const u8    T_148f624[];  // 0x0148f624  ping id table (6 dwords)
 extern const u32   D_148f614;    // 0x0148f614  AutoHandler id array
-extern u8          g_16c998c[];  // 0x016c998c
-extern u8          g_16c9858[];  // 0x016c9858
+float gBrushDefaultRotation[9];          // initial rotation of the brush transform
+float gBrushBasisMatrix[16];             // basis built from the brush transform, shader constant 0x241
 extern u32         g_16c9898;
 void* __cdecl FUN_00f672f0(const char* fmt, int a, int b);                      // 0x00f672f0
 void* __cdecl FUN_0067dda0();                                                   // 0x0067dda0
@@ -2749,35 +2747,35 @@ void cTerrainEditor_s00f6_9a30::SetBrushShaderData(cBrushShaderParams* p, cBrush
         g_16c9898 |= 1;
         EA::Swarm::cTransform xform;
         xform.mFlags = 0;
-        xform.mTranslation.x = g_16c990c;
-        xform.mTranslation.y = g_16c9910;
+        xform.mTranslation.x = gBrushDefaultTranslation[0];
+        xform.mTranslation.y = gBrushDefaultTranslation[1];
         xform.mModificationCount = 0;
-        xform.mTranslation.z = g_16c9914;
+        xform.mTranslation.z = gBrushDefaultTranslation[2];
         xform.mScale = C_1485720;
-        ((tfn1)Matrix3_Assign)(&xform.mRotation, g_16c998c);
+        ((tfn1)Matrix3_Assign)(&xform.mRotation, gBrushDefaultRotation);
         ((tfnf)cXform_PreRotateX)(&xform, p->mRotX * C_148f63c);
         ((tfnf)cXform_RotateY)(&xform, p->mRotY * C_148f63c);
         ((tfnf)cTransform_PreRotateY)(&xform, p->mRotZ * C_148f63c);
-        ((tfn1)Basis3_Build)(&xform, g_16c9858);
-        out = g_16c9858;
+        ((tfn1)Basis3_Build)(&xform, gBrushBasisMatrix);
+        out = gBrushBasisMatrix;
     } else {
         out = 0;
     }
     FUN_00777ae0(0x241, out, 0);
 
     if (p->mEnabled) {
-        g_16c9824[0] = p->mF04;
-        g_16c9824[1] = p->mF0c;
-        g_16c9824[2] = p->mF1c;
-        g_16c9824[3] = p->mRotY;
-        g_16c9824[4] = p->mF08;
-        g_16c9824[5] = p->mF10;
-        g_16c9824[6] = p->mF18;
-        g_16c9824[7] = p->mRotX;
-        g_16c9824[8] = p->mF14;
-        g_16c9824[9] = p->mRotZ;
-        g_16c9824[10] = 0.001953125f;
-        out = g_16c9824;
+        gBrushShaderConstants[0] = p->mF04;
+        gBrushShaderConstants[1] = p->mF0c;
+        gBrushShaderConstants[2] = p->mF1c;
+        gBrushShaderConstants[3] = p->mRotY;
+        gBrushShaderConstants[4] = p->mF08;
+        gBrushShaderConstants[5] = p->mF10;
+        gBrushShaderConstants[6] = p->mF18;
+        gBrushShaderConstants[7] = p->mRotX;
+        gBrushShaderConstants[8] = p->mF14;
+        gBrushShaderConstants[9] = p->mRotZ;
+        gBrushShaderConstants[10] = 0.001953125f;
+        out = gBrushShaderConstants;
     } else {
         out = 0;
     }
