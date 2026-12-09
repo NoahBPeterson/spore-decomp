@@ -6300,45 +6300,43 @@ bool EcxStub9a::FUN_005609a0(void* pKey, char flag)
     params.mpBegin = 0;
     params.mpEnd = 0;
     params.mpCap = 0;
-    if (!FUN_0055cd90(&key, &params, 0))
-        goto cleanup;
-
-    ((DBLookup54*)this_)->FUN_0055d790(index, &params);
-    {
-        void* mgr = *(void**)0x015e3f00;
-        const void* res = ((const void* (__thiscall*)(void*, const void*))
-                           (*(void***)mgr)[0x58 / 4])(mgr, &key);
-        if (res != 0) {
-            int resFlags = ((int (__thiscall*)(void*))(*(void***)res)[0x20 / 4])((void*)res);
-            if ((resFlags & 2) != 0) {
-                ((void (__thiscall*)(void*, const void*))
-                 (*(void***)res)[0x40 / 4])((void*)res, &key);
+    if (FUN_0055cd90(&key, &params, 0)) {
+        ((DBLookup54*)this_)->FUN_0055d790(index, &params);
+        {
+            void* mgr = *(void**)0x015e3f00;
+            const void* res = ((const void* (__thiscall*)(void*, const void*))
+                               (*(void***)mgr)[0x58 / 4])(mgr, &key);
+            if (res != 0) {
+                int resFlags = ((int (__thiscall*)(void*))(*(void***)res)[0x20 / 4])((void*)res);
+                if ((resFlags & 2) != 0) {
+                    ((void (__thiscall*)(void*, const void*))
+                     (*(void***)res)[0x40 / 4])((void*)res, &key);
+                }
+            }
+        }
+        {
+            ResourceKey54 key2 = *(ResourceKey54*)pKey;
+            key2.mTypeID = 0x2d5c9af;
+            void* ref = 0;
+            if (ref != 0) {
+                void* old = ref;
+                ref = 0;
+                ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
+            }
+            void* mgr = *(void**)0x015e3f00;
+            bool got = ((GetRes0cFn)(*(void***)mgr)[0x14 / 4])(mgr, &key2, &ref, 0, 0, 0, 0);
+            if (got && ref != 0) {
+                ((void (__thiscall*)(void*, void*, int))(*(void***)mgr)[0x6c / 4])(mgr, ref, 0);
+            }
+            ((FeatVec54*)(asset + 0x10))->clear();
+            if (ref != 0) {
+                void* old = ref;
+                ref = 0;
+                ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
             }
         }
     }
-    {
-        ResourceKey54 key2 = *(ResourceKey54*)pKey;
-        key2.mTypeID = 0x2d5c9af;
-        void* ref = 0;
-        if (ref != 0) {
-            void* old = ref;
-            ref = 0;
-            ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
-        }
-        void* mgr = *(void**)0x015e3f00;
-        bool got = ((GetRes0cFn)(*(void***)mgr)[0x14 / 4])(mgr, &key2, &ref, 0, 0, 0, 0);
-        if (got && ref != 0) {
-            ((void (__thiscall*)(void*, void*, int))(*(void***)mgr)[0x6c / 4])(mgr, ref, 0);
-        }
-        ((FeatVec54*)(asset + 0x10))->clear();
-        if (ref != 0) {
-            void* old = ref;
-            ref = 0;
-            ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
-        }
-    }
 
-cleanup:
     char result = 1;
     for (char* p = (char*)params.mpBegin; p < (char*)params.mpEnd; p += 0xc) {
     }
