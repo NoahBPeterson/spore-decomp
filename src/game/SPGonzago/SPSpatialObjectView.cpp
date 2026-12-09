@@ -355,7 +355,6 @@ struct ToolData {
     ToolRef  m38;   // 0x38
 
     ToolData(const ToolData& src);
-    ToolData& operator=(const ToolData& src);
 };
 struct SPVec3 { float x, y, z; };
 struct CamInfo {
@@ -526,25 +525,31 @@ ToolData::ToolData(const ToolData& src)
 }
 
 // @ 0x00c88c30
-ToolData& ToolData::operator=(const ToolData& src)
+tEffectInfo& tEffectInfo::operator=(const tEffectInfo& other)
 {
-    f00 = src.f00;
-    f04 = src.f04;
-    b08 = src.b08;
-    b09 = src.b09;
-    b0a = src.b0a;
-    f0c = src.f0c;
-    b10 = src.b10;
-    f14 = src.f14;
-    f18 = src.f18;
-    f1c.i = src.f1c.i;
-    f20.i = src.f20.i;
-    f24.i = src.f24.i;
-    b28 = src.b28;
-    f2c.i = src.f2c.i;
-    f30.i = src.f30.i;
-    f34.i = src.f34.i;
-    m38 = src.m38;
+    mId = other.mId;
+    mOwner = other.mOwner;
+    mFlag8 = other.mFlag8;
+    mFlag9 = other.mFlag9;
+    mFlagA = other.mFlagA;
+    mF0c = other.mF0c;
+    mFlag10 = other.mFlag10;
+    mF14 = other.mF14;
+    mF18 = other.mF18;
+    mI1c = other.mI1c;
+    mI20 = other.mI20;
+    mI24 = other.mI24;
+    mFlag28 = other.mFlag28;
+    mPad2c = other.mPad2c;
+    mPad30 = other.mPad30;
+    mPad34 = other.mPad34;
+    Effect* pNew = other.mpEffect;
+    Effect* pOld = mpEffect;
+    if (pNew != pOld) {
+        if (pNew) pNew->e00();
+        mpEffect = pNew;
+        if (pOld) pOld->e04();
+    }
     return *this;
 }
 
