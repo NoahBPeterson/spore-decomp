@@ -8,6 +8,7 @@ extern "C" char g_1465d54[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/GameMode.h"
+#include "SP/cSPTimer.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -62,12 +63,6 @@ struct NounMgrStub {
     CStub* FUN_00b25f40(int id);                       // 0x00b25f40 ret 4
     CivList* FUN_00b25ca0();                           // 0x00b25ca0 GetCivilizationList ret 0
     CStub* FUN_00b25fb0();                             // 0x00b25fb0 GetPlayerCivilization ret 0
-};
-struct TimerStub {
-    char pad00[0x20];                                  // the object is 0x20 bytes (array stride)
-    void      FUN_00bc3130();                          // 0x00bc3130 cSPTimer::Restart
-    void      FUN_00bc3170();                          // 0x00bc3170 reset
-    long long FUN_00bc3190();                          // 0x00bc3190 GetElapsedTime
 };
 struct CommMgrStub {
     u8    FUN_00ae9f10(void* a);                       // 0x00ae9f10 SpaceTool::MatchesCiv ret 4
@@ -165,7 +160,7 @@ struct CStub {
     float mcc;                                         // +0xcc
     char pad_d0[0xd4 - 0xd0];
     char md4[0xe8 - 0xd4];                             // +0xd4
-    TimerStub mTimers[12];                             // +0xe8 cGonzagoTimer array
+    SP::cSPTimer mTimers[12];                             // +0xe8 cGonzagoTimer array
     char pad268[0x274 - 0x268];
     RefObj* m274;                                      // +0x274
     char* m278;                                        // +0x278 small vector begin
@@ -180,31 +175,31 @@ struct CStub {
     RefObj* m2a4;                                      // +0x2a4
     RefObj* m2a8;                                      // +0x2a8
     RefObj* m2ac;                                      // +0x2ac
-    TimerStub m2b0;                                // +0x2b0 cSPTimer
+    SP::cSPTimer m2b0;                                // +0x2b0 cSPTimer
     RefObj* m2d0;                                      // +0x2d0
     char    pad2d4[0x2d8 - 0x2d4];
-    TimerStub m2d8;                                // +0x2d8 cSPTimer
+    SP::cSPTimer m2d8;                                // +0x2d8 cSPTimer
     RefObj* m2f8;                                      // +0x2f8
     char    pad2fc[0x300 - 0x2fc];
-    TimerStub m300;                                // +0x300 cSPTimer
+    SP::cSPTimer m300;                                // +0x300 cSPTimer
     char    m320;                                      // +0x320
     char    pad321[0x328 - 0x321];
-    TimerStub m328;                                // +0x328 cSPTimer
+    SP::cSPTimer m328;                                // +0x328 cSPTimer
     char    m348;                                      // +0x348
     char    pad349[0x350 - 0x349];
-    TimerStub m350;                                // +0x350 cSPTimer
+    SP::cSPTimer m350;                                // +0x350 cSPTimer
     char    m370;                                      // +0x370
     char    pad371[0x378 - 0x371];
-    TimerStub m378;                                // +0x378 cSPTimer
+    SP::cSPTimer m378;                                // +0x378 cSPTimer
     char    m398;                                      // +0x398
     char    pad399[0x3a0 - 0x399];
-    TimerStub m3a0;                                // +0x3a0 cSPTimer
+    SP::cSPTimer m3a0;                                // +0x3a0 cSPTimer
     char    m3c0;                                      // +0x3c0
     char    pad3c1[0x3c8 - 0x3c1];
-    TimerStub m3c8;                                // +0x3c8 cSPTimer
+    SP::cSPTimer m3c8;                                // +0x3c8 cSPTimer
     char    m3e8;                                      // +0x3e8
     char    pad3e9[0x3f0 - 0x3e9];
-    TimerStub m3f0;                                // +0x3f0 cSPTimer
+    SP::cSPTimer m3f0;                                // +0x3f0 cSPTimer
     char m410[0x0c];                                   // +0x410 keyed map
     void* volatile m41c;                               // +0x41c map root
     char pad420[0x42c - 0x420];
@@ -1142,8 +1137,6 @@ void  FUN_00aeb760(void* self, void* a, void* b, u32 c, u32 d, u32 e);  // 0x00a
 int   FUN_00ae9390_s00bf_6cb0();                       // 0x00ae9390  CommScreen::IsActive
 u8_s00bf_6cb0    FUN_00ae2e20(void* self, u32 a);      // 0x00ae2e20  relationship/empire test
 int   FUN_00d00a70(void* self, u32 a);         // 0x00d00a70  relationship level
-u32   FUN_00bc3190(void* self, u32* hi);    // 0x00bc3190  SP::cSPTimer::GetElapsedTime
-void  FUN_00bc3130(void* self);             // 0x00bc3130  SP::cSPTimer::Restart
 int   FUN_00bf4170(void* self, void* a, int n, void* val);   // 0x00bf4170
 void* FUN_00bf51d0(void* self, void* a, void* b);   // 0x00bf51d0
 void  FUN_00bf5220(void* self, void* a, int n, void* val);  // 0x00bf5220
@@ -1182,7 +1175,8 @@ struct AI {
   void** mVehBegin;                         // +0xb0
   void** mVehEnd;                           // +0xb4
   char padb8[0x1e8 - 0xb8];
-  char mTimer1e8[0x470 - 0x1e8];            // +0x1e8 SP::cSPTimer (embedded)
+  SP::cSPTimer mTimer1e8;                   // +0x1e8
+  char pad208[0x470 - 0x208];
   void** mToolBegin;                        // +0x470
   void** mToolEnd;                          // +0x474
   char pad478[0x4ac - 0x478];
@@ -1630,8 +1624,6 @@ struct C_THISCALL {
   int   __thiscall FUN_00c88a90(void* stream);                   // 0xc88a90 cSpatialObject::Write
   bool __thiscall FUN_00c8a550(void* arg);              // 0xc8a550 cSpatialObject::LoadModel
   void  __thiscall FUN_00c899a0(void* a);                        // 0xc899a0 cSpatialObject::func7Ch
-  void  __thiscall FUN_00bc3130();                               // 0xbc3130 cSPTimer::Restart
-  long long __thiscall FUN_00bc3190();                           // 0xbc3190 cSPTimer::GetElapsedTime (edx:eax)
   void  __thiscall FUN_00b63890();                               // 0xb63890 cGonzagoTimer ctor
   void  __thiscall FUN_00b638b0();                               // 0xb638b0 cGonzagoTimer dtor
   void  __thiscall FUN_00c8b2e0();                               // 0xc8b2e0
@@ -1683,7 +1675,7 @@ struct cCommunity_s00bf_d9f0 : public RCObject {
   unsigned char m1e4;              // +0x1e4 scenery-init guard
   char pad1e5[0x1ec - 0x1e5];
   int m1ec;                        // +0x1ec timer state byte
-  TimerStub m1f0;                  // +0x1f0 cSPTimer
+  SP::cSPTimer m1f0;                  // +0x1f0 cSPTimer
   int m210;                        // +0x210
   int m214;                        // +0x214
   char pad218[0x230 - 0x218];
@@ -1872,7 +1864,7 @@ void CStub::FUN_00bf02b0(int id, int b, int c, int d)
 
     if (this == player) {
         src->m398 = 1;
-        src->m3a0.FUN_00bc3130();
+        src->m3a0.Restart();
         return;
     }
     if (src == player)
@@ -2049,7 +2041,7 @@ void CStub::FUN_00bf0810()
     case 2:
         what = (int)0x2ab3e3ad;
         m3e8 = 0;
-        m3f0.FUN_00bc3170();
+        m3f0.Reset();
         break;
     default:
         pa = (RefObj*)this;
@@ -2067,61 +2059,61 @@ void CStub::FUN_00bf08b0()
 {
     long long t;
 
-    t = m2b0.FUN_00bc3190();
+    t = m2b0.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         RefObj* vm2ac = m2ac; if (vm2ac) { m2ac = 0; vm2ac->Release(); }
-        m2b0.FUN_00bc3170();
+        m2b0.Reset();
     }
 
-    t = m2d8.FUN_00bc3190();
+    t = m2d8.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         RefObj* vm2d0 = m2d0; if (vm2d0) { m2d0 = 0; vm2d0->Release(); }
-        m2d8.FUN_00bc3170();
+        m2d8.Reset();
     }
 
-    t = m300.FUN_00bc3190();
+    t = m300.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         RefObj* vm2f8 = m2f8; if (vm2f8) { m2f8 = 0; vm2f8->Release(); }
-        m300.FUN_00bc3170();
+        m300.Reset();
     }
 
-    t = m328.FUN_00bc3190();
+    t = m328.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m320 = 0;
-        m328.FUN_00bc3170();
+        m328.Reset();
     }
 
-    t = m350.FUN_00bc3190();
+    t = m350.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m348 = 0;
-        m350.FUN_00bc3170();
+        m350.Reset();
     }
 
-    t = m378.FUN_00bc3190();
+    t = m378.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m370 = 0;
-        m378.FUN_00bc3170();
+        m378.Reset();
     }
 
-    t = m3a0.FUN_00bc3190();
+    t = m3a0.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m398 = 0;
-        m3a0.FUN_00bc3170();
+        m3a0.Reset();
     }
 
-    t = m3c8.FUN_00bc3190();
+    t = m3c8.GetElapsedTime();
     if ((unsigned)(t >> 32) != 0 || (unsigned)t > 0x927c0) {
         m3c0 = 0;
-        m3c8.FUN_00bc3170();
+        m3c8.Reset();
     }
 
     if (m3e8 == 0 || m2a0 == 2) {
-        t = m3f0.FUN_00bc3190();
+        t = m3f0.GetElapsedTime();
         if ((unsigned)(t >> 32) == 0 && (unsigned)t <= 0x927c0)
             return;
     }
     m3e8 = 0;
-    m3f0.FUN_00bc3170();
+    m3f0.Reset();
 }
 
 // @ 0x00bf0a60
@@ -2130,17 +2122,17 @@ void CStub::FUN_00bf0a60(RefObj* p)
     if (m2ac == p) {
         RefObj* v = m2ac;
         if (v) { m2ac = 0; v->Release(); }
-        m2b0.FUN_00bc3170();
+        m2b0.Reset();
     }
     if (m2d0 == p) {
         RefObj* v = m2d0;
         if (v) { m2d0 = 0; v->Release(); }
-        m2d8.FUN_00bc3170();
+        m2d8.Reset();
     }
     if (m2f8 == p) {
         RefObj* v = m2f8;
         if (v) { m2f8 = 0; v->Release(); }
-        m300.FUN_00bc3170();
+        m300.Reset();
     }
 }
 
@@ -2159,7 +2151,7 @@ void CStub::FUN_00bf0b00(RefObj* p)
         m2ac = p;
         if (old) old->Release();
     }
-    m2b0.FUN_00bc3130();
+    m2b0.Restart();
 }
 
 // @ 0x00bf0b70
@@ -2177,7 +2169,7 @@ void CStub::FUN_00bf0b70(RefObj* p)
         m2d0 = p;
         if (old) old->Release();
     }
-    m2d8.FUN_00bc3130();
+    m2d8.Restart();
 }
 
 // @ 0x00bf1d90
@@ -4795,12 +4787,11 @@ u32 AI::FUN_00bf74a0()
   int round = t18 / 100 * 100;                      // MSVC emits imul 0x51eb851f; sar 5
   if (round < 100) return (u32)t18 * 0x51eb851f;    // low 32 bits, as the original returns eax
   {
-    u32 hiw;
-    u32 el = FUN_00bc3190(PS(this, 0x1e8), &hiw);
-    if (hiw == 0 && el <= 0x11170) return el;
+    unsigned __int64 el = mTimer1e8.GetElapsedTime();
+    if (el <= 0x11170) return (u32)el;
   }
   void* cm = FUN_00b3d4a0();
-  if (FUN_00ae9390_s00bf_6cb0() != 0) { FUN_00bc3130(PS(this, 0x1e8)); return 0; }
+  if (FUN_00ae9390_s00bf_6cb0() != 0) { mTimer1e8.Restart(); return 0; }
   int span = 1;
   int mode = ((ThObj*)civ)->FUN_00bf0f40();
   if (mode == 0) span = 0x10;
@@ -4823,7 +4814,7 @@ u32 AI::FUN_00bf74a0()
     void* ctx = FUN_00ce6950(*(void**)PS(planet, 0x13c), 0xdbf385bf, 0x6eeceef0, 0);
     FUN_00aeb760(cm2, ctx, ctx, 0xdbf385bf, 0x6eeceef0, 0);
   }
-  FUN_00bc3130(PS(this, 0x1e8));
+  mTimer1e8.Restart();
   return 0;
 }
 
@@ -5655,7 +5646,7 @@ void cCommunity_s00bf_d9f0::SetState(int v)
 {
   if (this->m1ec != v) {
     this->m1ec = v;
-    m1f0.FUN_00bc3130();
+    m1f0.Restart();
   }
   NodeShared* s = this->m288;
   if (s) s->mState = v;
@@ -5664,7 +5655,7 @@ void cCommunity_s00bf_d9f0::SetState(int v)
 // @ 0x00bfdff0
 float cCommunity_s00bf_d9f0::GetProgress()
 {
-  unsigned long long t = (unsigned long long)((C_THISCALL*)((char*)this + 0x1f0))->FUN_00bc3190();
+  unsigned long long t = this->m1f0.GetElapsedTime();
   double frac = (double)t / (float)(unsigned)this->m210;
   _ReadWriteBarrier();
   float lo = 0.0f;
@@ -5738,7 +5729,7 @@ void cCommunity_s00bf_d9f0::Activate(int a, RefObj* b)
     this->m1e0 = b;
     if (old) ((void(__thiscall*)(void*))(((void**)*(void**)old)[1]))(old);
   }
-  if (this->m1ec != 1) { this->m1ec = 1; ((C_THISCALL*)(s + 0x1f0))->FUN_00bc3130(); }
+  if (this->m1ec != 1) { this->m1ec = 1; this->m1f0.Restart(); }
   void* sh = this->m288;
   if (sh) *(int*)((char*)sh + 4) = 1;
 }
@@ -5752,7 +5743,7 @@ void cCommunity_s00bf_d9f0::Deactivate()
   _ReadWriteBarrier();
   RefObj* e = this->m1e0;
   if (e) { this->m1e0 = 0; ((void(__thiscall*)(void*))(((void**)*(void**)e)[1]))(e); }
-  if (this->m1ec != 0) { this->m1ec = 0; ((C_THISCALL*)(s + 0x1f0))->FUN_00bc3130(); }
+  if (this->m1ec != 0) { this->m1ec = 0; this->m1f0.Restart(); }
   void* sh = this->m288;
   if (sh) *(int*)((char*)sh + 4) = 0;
 }
