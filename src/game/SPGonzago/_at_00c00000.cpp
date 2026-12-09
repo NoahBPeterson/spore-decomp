@@ -9,6 +9,8 @@
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
 #include "rw/math/vpu/Quaternion.h"
+#include "SPGonzago/NodePool.h"
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
@@ -71,7 +73,6 @@ struct CreatureBase {
   void  func3EC0(float f);
   void  func3F90();
   float GetBaseMaxHitPoints();
-  float func4140(int boolFlag);
   bool  Write(void* stream);
   void  func42E0();
 };
@@ -110,39 +111,6 @@ struct Vec3 { float x, y, z; };
 static __forceinline bool GetBit(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
 // 0xc0c0e0 is C_s00c0_bd70::Flag388 (defined in SPGonzago/SPCreatureBase.cpp); retail calls it out of line.
 struct C_s00c0_bd70 { bool __thiscall Flag388(); };
-struct CreatureBase_s00c0_45a0 {
-  void*    mpVtbl;          // +0x000
-  char     pad004[0xb20-0x004];
-  void*    mpSpeciesProfile;// +0xb20
-  char     padb24[0xb34-0xb24];
-  int      mB34;            // +0xb34
-  char     padb38[0xb58-0xb38];
-  unsigned mFlags0b58;      // +0xb58
-  char     padb5c[0xe84-0xb5c];
-  void*    mpE84;           // +0xe84
-  char     pade88[0x1674-0xe88];
-  void*    mpHerd1674;      // +0x1674
-  char     pad1678[0x1688-0x1678];
-  int      mState1688;      // +0x1688
-  char     pad168c[0x1690-0x168c];
-  float    mDepth1690;      // +0x1690
-
-  bool  Flag388();
-  bool  __declspec(noinline) SubB770();
-  void  Sub4dd0(int);
-  void  Sub4e50(float);
-  __declspec(noinline) void* Sub4750();  // 0x00c04750 (CreatureBase::Sub4750)
-  int   Sub4790();  // 0x00c04790 (CreatureBase::Sub4790)
-  int   Sub47d0();  // 0x00c047d0 (CreatureBase::Sub47d0)
-  bool  Flag04710();  // 0x00c04710 (CreatureBase::Flag04710)
-  void  SetHerd(void*);  // 0x00c045a0 (CreatureBase::SetHerd)
-  int   GetAbilitiesCount();  // 0x00c045f0 (CreatureBase::GetAbilitiesCount)
-  int   GetAbility(unsigned);  // 0x00c04670 (CreatureBase::GetAbility)
-  float CalculateScale(char, float);  // 0x00c049f0 (CreatureBase::CalculateScale)
-  void  OnJumpLand();
-  void  OnStartSwimming();  // 0x00c14e10 (CreatureBase::OnStartSwimming)
-  void  Sub50b0();
-};
 NOINLINE bool  __thiscall CreatureBase_s00c0_45a0::Flag388()
 {
   void* p = *(void**)((char*)this + 0xe84);
@@ -285,24 +253,6 @@ struct CB {
     void func6500();                            // 0x00c06500
     float GetRankThunk(int param_2);            // 0x00c06320
 };
-struct NodePool {
-    uint32_t*  mpBlocksBegin;    // 0x00
-    int        mBlockCount;      // 0x04
-    uint8_t*   mpPoolCur;        // 0x08
-    uint8_t*   mpPoolAllocEnd;   // 0x0c
-    uint8_t*   mpPoolEnd;        // 0x10
-    uint32_t** mppFreeListCur;   // 0x14
-    uint8_t*   mpPoolBegin;      // 0x18
-    uint8_t*   mpBlockCur;       // 0x1c
-    uint8_t*   mpBlockEnd;       // 0x20
-    uint32_t** mppFreeListEnd;   // 0x24
-
-    void Free();                 // 0x00c05df0
-    void Pop();                  // 0x00c05ea0
-    void Reset();                // 0x00c05ee0
-    uint8_t* Cur();              // 0x00c05e80
-    void AllocChunk(void* key);  // 0x00c06070
-};
 static void ReleaseRef(void* p)
 {
     if (p) ((void(__thiscall*)(void*))((*(void***)p)[1]))(p);
@@ -399,10 +349,10 @@ void CreatureBase::func3EC0(float f)
 }
 
 // @ 0x00c04140
-float CreatureBase::func4140(int boolFlag)
+float CreatureBase_s00c0_45a0::func4140(int boolFlag)
 {
   float local = 100.0f;
-  char* herd = *(char**)((char*)this + 0x1674);
+  char* herd = (char*)mpHerd1674;
   if (herd != 0 && *(int*)(herd + 0x88) != 0) {
     char* arch = (char*)FUN_004e0050(FUN_00401090(), *(int*)(herd + 0x88),
                                      *(int*)(herd + 0xf0));
@@ -413,9 +363,9 @@ float CreatureBase::func4140(int boolFlag)
         local = *(float*)(arch + 0x320);
     }
   }
-  if (!FUN_00c0b770())
+  if (!SubB770())
     local = local * g_1582e28;
-  else if ((*(unsigned char*)((char*)this + 0xb58) & 1) != 0)
+  else if ((mFlags0b58 & 1) != 0)
     local = local * g_1582e2c;
   float x = FUN_00c03440(FUN_00c0b8d0());
   float r = x * local;
@@ -424,16 +374,16 @@ float CreatureBase::func4140(int boolFlag)
 }
 
 // @ 0x00c045a0
-void __thiscall CreatureBase_s00c0_45a0::SetHerd(void* p)
+void __thiscall CreatureBase_s00c0_45a0::SetHerd(SP::cHerd* herd)
 {
   AutoRef<HerdObj>& slot = *(AutoRef<HerdObj>*)((char*)this + 0x1674);
   if (slot.mpObject)
     slot.mpObject->OnAnimalRemoved(this);
   HerdObj* old = slot.mpObject;
-  if ((HerdObj*)p != old) {
-    if (p)
-      ((HerdObj*)p)->AddRef();
-    slot.mpObject = (HerdObj*)p;
+  if ((HerdObj*)herd != old) {
+    if (herd)
+      ((HerdObj*)herd)->AddRef();
+    slot.mpObject = (HerdObj*)herd;
     if (old)
       old->Release();
   }
