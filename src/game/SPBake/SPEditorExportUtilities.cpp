@@ -1416,10 +1416,7 @@ struct cMeshGroupRefVec {
 bool DumpZPR(cMeshGroupRefVec models, rw::graphics::Raster* tex, const wchar_t* name); // 0x0046f2a0
 
 // ---- 0x00472520..0x00473370 types ----
-struct cThreadedRefObj { void Release(); };        // 0x00404f90
-struct cDefaultRefObj  { void Release(); };        // 0x00453540
-struct RefHolderA { cThreadedRefObj* p; ~RefHolderA(); };
-struct RefHolderB { cDefaultRefObj* p; ~RefHolderB(); };
+// cThreadedRefObj, cDefaultRefObj, RefHolderA, RefHolderB: SP/EditorUtils/EditorExportUtilities.h
 
 struct ShaderDataInit {
     void* vt;
