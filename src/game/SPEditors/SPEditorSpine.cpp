@@ -375,7 +375,7 @@ float* FUN_004a5d10(void* out, SP::SpineNode* n);
 float FUN_004a5bd0(SP::SpineNode* n);
 void FUN_0049d6b0(SP::Block* b, SP::V3 c, SP::V3 d, int a4, int flag, float mx);
 void FUN_0069b650(SP::Vec2* out, const SP::Vec2* p, const SP::Vec2* a, const SP::Vec2* b);
-char FUN_005d4ff0(const SP::Vec2* p, const SP::Vec2* q, const SP::Vec2* r);
+__declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
 int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::V3 circ, float* out4);
 template <class T> inline const T& MaxRef(const T& a, const T& b) { return (b < a) ? a : b; }
 template <class T> inline const T& MinRef(const T& a, const T& b) { return (a < b) ? a : b; }
@@ -1806,7 +1806,7 @@ int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px
       SP::Vec2 cc;
       cc.x = cur->x;
       cc.y = cur->y;
-      char c = FUN_005d4ff0(&cc, &pt, &q);
+      char c = CrossSideCcw(&cc.x, &pt.x, &q.x);
       if ((char)flag == 0) c = (c == 0);
       if (c) {
         float a2 = acosf(nx * rx + ny * ry);
@@ -1906,7 +1906,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
     FUN_0069b650(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d <= 0.001f) break;
-    if (FUN_005d4ff0(&P, &B, &A)) lo = mid;
+    if (CrossSideCcw(&P.x, &B.x, &A.x)) lo = mid;
     else hi = mid;
     if (hi - lo < 1e-5f) break;
     mid = (hi + lo) * 0.5f;

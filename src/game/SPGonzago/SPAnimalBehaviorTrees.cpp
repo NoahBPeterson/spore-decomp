@@ -9218,7 +9218,7 @@ float __cdecl FUN_00d7d720(cCreatureBase_s00d7_d370* pCreature)
 
 // @ 0x00d7d740
 namespace SP {
-float __cdecl FUN_00d7d740(int* pCreature, behavior_stimuli_s00d7_d370* pStimuli)
+float __cdecl IsFarFromLeader(int* pCreature, behavior_stimuli_s00d7_d370* pStimuli)
 {
     cCommunity_s00d7_d370* pCommunity = (cCommunity_s00d7_d370*)FUN_00b23a40(NounManager());
     if (!pCommunity)
@@ -9411,7 +9411,7 @@ float __cdecl FUN_00d7ddd0(cCreatureBase_s00d7_d370* pCreature)
 
 // @ 0x00d7df00
 namespace SP {
-float __cdecl FUN_00d7df00(cCreatureBase_s00d7_d370* pCreature, int* pContext)
+float __cdecl IsTouchingHolder(cCreatureBase_s00d7_d370* pCreature, int* pContext)
 {
     if (!pCreature || pCreature->mbDead)
         return 0.0f;

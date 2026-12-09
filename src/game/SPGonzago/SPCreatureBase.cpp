@@ -15193,7 +15193,6 @@ void __cdecl FUN_00c11030(void);   // 0x00c11030  speed boost stop
 void __cdecl FUN_00c11090(void);   // 0x00c11090  manage speed boost
 void __cdecl FUN_00c19ee0(void);   // 0x00c19ee0  update animation target
 void __cdecl FUN_00c1a270(void);   // 0x00c1a270  set animation event control
-void __cdecl FUN_00c148a0(void);   // 0x00c148a0  apply damage over time
 void __cdecl FUN_00c110e0(void);   // 0x00c110e0  disable animation overlay
 void __cdecl FUN_013c3550(void);   // 0x013c3550  action-array destructor
 
@@ -15219,7 +15218,7 @@ void FUN_01334f10(void)
     ((ActionRecord*)(g_ActionRecords + 0x110))->SetupAction(FLT_MAX, 0,
         0, (void*)&FUN_00c1a270, "SetAnimEventControl");
     ((ActionRecord*)(g_ActionRecords + 0x154))->SetupAction(FLT_MAX, 0,
-        (void*)&FUN_00c148a0, (void*)&FUN_00c110e0, "DisableAnimationOverlay");
+        (void*)&ReleaseEffectRef, (void*)&FUN_00c110e0, "DisableAnimationOverlay");
     atexit(&FUN_013c3550);
 }
 
