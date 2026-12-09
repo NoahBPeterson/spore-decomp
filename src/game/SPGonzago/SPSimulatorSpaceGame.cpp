@@ -411,7 +411,7 @@ bool  f53a0();
 
 // ---- items of slice s01005800 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01485720;    // _HK_REAL_ONE = 1.0f
-extern const float kDegreesToRadians = 0.0174532924f;    // degrees->radians
+extern const float kDegreesToRadians;    // 0.0174532924f, degrees->radians (a defined const would fold into the code)
 
 typedef          int   s32;
 void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
