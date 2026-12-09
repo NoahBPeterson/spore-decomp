@@ -171,7 +171,6 @@ virtual void s3f();
     bool   IsLeader();                                    // 0x00c232d0 (citizen)
     bool   IsAnimFinished(void* h);                       // 0x00c12400 (ret 0x1c)
     uint   InterruptAnim(uint a, int b, int c);           // 0x00c12310
-    void   FUN_00c14750(bool v);                          // 0x00c14750
     int    FUN_00c0c1a0();                                // 0x00c0c1a0
 };
 struct Loco {
@@ -253,7 +252,6 @@ void*  EA_Audio_GetSystemAT();                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
 void*  FUN_00d37cb0();                                    // 0x00d37cb0
 void   FUN_00f1d430(Creature* c);                         // 0x00f1d430
-void   FUN_00c77bf0(int a);                               // 0x00c77bf0
 void   FUN_00c756a0(float f, int a);                      // 0x00c756a0
 void   SetGlobalProperty(uint key, float v);              // 0x005ca880
 void   NotifyEventFull(float f, int a);                   // 0x00d2e8a0 (2-arg form)
@@ -2151,9 +2149,7 @@ struct X {
     void  FUN_00c0ba10();
     void  FUN_00bcb430();
     void  FUN_00c17350(int, int);
-    void  FUN_00bcafe0(int);
     void  FUN_00bc98f0(int, int);
-    void  FUN_00b453a0();
     void  FUN_00bc3130();   // 0x00bc3130 (cSPTimer::Restart)
     void  FUN_0067c8c0();
     void  FUN_00d9ff00();
