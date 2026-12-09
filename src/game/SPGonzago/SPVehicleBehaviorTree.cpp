@@ -18,9 +18,6 @@ extern "C" char g_147c4d8[];
 // unnamed retail callees and globals (address in the comment)
 extern float   DAT_013ec4d0;   // 0x013ec4d0
 extern float   DAT_01473c70;   // 0x01473c70
-extern float   DAT_0169fa68;   // 0x0169fa68
-extern float   DAT_0169fa6c;   // 0x0169fa6c
-extern float   DAT_0169fa70;   // 0x0169fa70
 extern void* __stdcall SP_PlanetModel(void* a);  // 0xb3d350
 extern void* SP_PlanetModel();                   // 0xb3d350
 #include <math.h>
@@ -332,7 +329,7 @@ struct cActionCircle {
 struct cTicker {
     double RandomDoubleUniform();                                  // 0x009360d0
 };
-extern Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
+Vector3 gUnsetPosition;  // all-zero position meaning "no target"
 void* __cdecl SP_GetCurrentGameMode();                             // 0x00b5b800
 void __cdecl operator delete(void*);                               // 0x00f47380
 void Start3dSoundByName(void* name, void* sys, float x, float y, float z);   // 0x00571f80
@@ -2544,7 +2541,7 @@ char FUN_00dc4d40(Obj* self, Obj* ctx)
         v[0] = p[0];
         v[1] = p[1];
         v[2] = p[2];
-        if (v[0] != DAT_0169fa68 || v[1] != DAT_0169fa6c || v[2] != DAT_0169fa70)
+        if (v[0] != gUnsetPosition.x || v[1] != gUnsetPosition.y || v[2] != gUnsetPosition.z)
             return self->C9e960(v);
         return 0;
     }
@@ -2656,14 +2653,14 @@ void FUN_00dc5050(Obj* self, Obj* ctx)
         v[0] = p[0];
         v[1] = p[1];
         v[2] = p[2];
-        if (v[0] == DAT_0169fa68 && v[1] == DAT_0169fa6c && v[2] == DAT_0169fa70)
+        if (v[0] == gUnsetPosition.x && v[1] == gUnsetPosition.y && v[2] == gUnsetPosition.z)
             return;
         ((VfnF3)self->mSub34.mpVtbl->mSlots[kVtE8])(&self->mSub34, v, DAT_0147c368, DAT_0147c36c);
     } else {
         void* o = (void*)((VfnPI)self->mSub34.mpVtbl->mSlots[kVt2C])(&self->mSub34, state);
         void* r = (void*)((VfnVV)ctx->mpVtbl->mSlots[kVt6C])(ctx, v, o);
         ((Bec660*)r)->Run(v, o);
-        if (v[0] == DAT_0169fa68 && v[1] == DAT_0169fa6c && v[2] == DAT_0169fa70)
+        if (v[0] == gUnsetPosition.x && v[1] == gUnsetPosition.y && v[2] == gUnsetPosition.z)
             return;
         ((VfnF3)self->mSub34.mpVtbl->mSlots[kVtE8])(&self->mSub34, v, DAT_0147c368, DAT_0147c36c);
     }
@@ -2681,7 +2678,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
         start[0] = p[0];
         start[1] = p[1];
         start[2] = p[2];
-        if (start[0] == DAT_0169fa68 && start[1] == DAT_0169fa6c && start[2] == DAT_0169fa70)
+        if (start[0] == gUnsetPosition.x && start[1] == gUnsetPosition.y && start[2] == gUnsetPosition.z)
             return;
         float step = DAT_013eecd8;
         for (;;) {
@@ -3071,7 +3068,7 @@ bool Node7080(cVehicle* self, int, int, int, int, NodeState7080* st)
     }
     if (!st->mpObj)
         return false;
-    st->mPos = g_169fa68;
+    st->mPos = gUnsetPosition;
     if (SP_GetCurrentGameMode() == &g_1654c10)
         FUN_00dc4610(self);
     return true;
@@ -3136,9 +3133,9 @@ bool Node7150(cVehicle* self, int, NodeState7150* st)
         temp.m14 = 0.0f;
         temp.m18 = 0.0f;
         temp.m1c = 0.0f;
-        temp.m20 = g_169fa68.x;
-        temp.m24 = g_169fa68.y;
-        temp.m28 = g_169fa68.z;
+        temp.m20 = gUnsetPosition.x;
+        temp.m24 = gUnsetPosition.y;
+        temp.m28 = gUnsetPosition.z;
         temp.m2c = *(float*)0x1485720;
         temp.m30 = 0;
         temp.m34 = 0;
