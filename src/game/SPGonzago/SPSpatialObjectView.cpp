@@ -687,13 +687,15 @@ bool GameData::HasEffect(int id)
 {
     char* p = mpBegin;
     char* end = mpEnd;
-    while (p != end) {
+    do {
+        if (p == end) {
+            p = 0;
+            break;
+        }
         if (*(int*)p == id)
-            goto found;
+            break;
         p += 0x3c;
-    }
-    p = 0;
-found:
+    } while (true);
     return p != 0;
 }
 
@@ -703,16 +705,15 @@ int Effects::F40(int id)
     char* p = mpBegin;
     char* end = mpEnd;
     if (p == end)
-        goto none;
+        return 0;
     do {
         if (*(int*)p == id) {
             if (p[8] == 0)
-                goto none;
+                break;
             return 1;
         }
         p += 0x3c;
     } while (p != end);
-none:
     return 0;
 }
 
@@ -946,6 +947,7 @@ void EffectVec::push_back_default()
 Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
 {
     Effect* local = 0;
+    bool resolved = true;
     if (*(u8*)0x1695244 == 0) {
         EffectsMgr* mgr = (EffectsMgr*)EffectsManager();
         if (local) {
@@ -953,11 +955,10 @@ Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, vo
             local = 0;
             old->e04();
         }
-        if (!mgr->Resolve(p2, p3, &local))
-            goto done;
+        resolved = mgr->Resolve(p2, p3, &local);
     }
 
-    {
+    if (resolved) {
         EffectInfo_s00c8_aa60* it = mEffects.pBegin;
         EffectInfo_s00c8_aa60* end = mEffects.pEnd;
         while (it != end && it->mId != (int)p4)
@@ -1030,7 +1031,6 @@ Effect* cSpatialObjectView_s00c8_aa60::CreateEffectInternal(void* p2, int p3, vo
         }
     }
 
-done:
     Effect* result = local;
     if (local)
         local->e04();

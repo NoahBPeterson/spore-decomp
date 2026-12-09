@@ -371,14 +371,14 @@ float FUN_01034630(int index, float value, char reuse)
 {    extern float g_16df330[];
     extern char g_16df3d8[];
     extern float g_1485378;
-    float cached;
-    if (reuse == 0)
-        goto recompute;
-    cached = g_16df330[index];
-    if (cached == g_1485378) {
-recompute:
-        return FUN_01043150(g_16df3d8 + index * 0x14, value);
+    float cached = 0;
+    bool recompute = true;
+    if (reuse != 0) {
+        cached = g_16df330[index];
+        recompute = (cached == g_1485378);
     }
+    if (recompute)
+        return FUN_01043150(g_16df3d8 + index * 0x14, value);
     return cached;
 }
 

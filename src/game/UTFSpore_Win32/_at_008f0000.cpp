@@ -577,9 +577,7 @@ void StackingContext::CollapseMargin(float margin)
         mf55c += (margin < pending || margin == pending) ? margin : pending;
     } else {
         if (margin <= pending) {
-            if (0.0f <= margin)
-                goto Ldone;
-            {
+            if (!(0.0f <= margin)) {
                 float neg = -pending;
                 mf55c += (neg < margin) ? margin : neg;
             }
@@ -587,7 +585,6 @@ void StackingContext::CollapseMargin(float margin)
             mf55c += margin - pending;
         }
     }
-Ldone:
     mf560 = 0.0f;
 }
 

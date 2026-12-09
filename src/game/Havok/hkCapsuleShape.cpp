@@ -267,7 +267,10 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 		const float dx = from.x - pt.x, dy = from.y - pt.y, dz = from.z - pt.z;
 		const float dist = (float)sqrt((double)(dx * dx + dz * dz + dy * dy));
 		if (dist < m_radius)
-			goto fail;
+			{
+				hkTimerCommand(hkMonitorTimerEndTag);
+				return false;
+			}
 	}
 
 	{
@@ -283,7 +286,10 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 
 		const float r2 = m_radius * m_radius;
 		if (distSq > r2)
-			goto fail;
+			{
+				hkTimerCommand(hkMonitorTimerEndTag);
+				return false;
+			}
 
 		// unit axis a and its length
 		float ax, ay, az, len;
@@ -358,7 +364,10 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 			const float ex = from.x - cp.x, ey = from.y - cp.y, ez = from.z - cp.z;
 			const float cd = (float)sqrt((double)(ez * ez + ey * ey + ex * ex));
 			if (cd > m_radius && f < 0.0f)
-				goto fail;
+				{
+					hkTimerCommand(hkMonitorTimerEndTag);
+					return false;
+				}
 
 			hkShapeRayCastInput sin;
 			sin.m_filterInfo = 0;
@@ -372,7 +381,6 @@ hkBool_s010c_2890 hkCapsuleShape::castRay(const hkShapeRayCastInput& input, hkSh
 		}
 	}
 
-fail:
 	hkTimerCommand(hkMonitorTimerEndTag);
 	return false;
 }

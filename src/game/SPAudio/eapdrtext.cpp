@@ -574,49 +574,47 @@ void rtext_retext(t_rtext* x)
 
     freebytes(x->rt_buf, x->rt_bufsize);
     binbuf_gettext(ob->te_binbuf, &x->rt_buf, &x->rt_bufsize);
-    if ((short)ob->te_width < 1 || (ob->te_type & 3) != 3 ||
-        x->rt_bufsize <= (short)ob->te_width)
-        goto done;
+    if ((short)ob->te_width >= 1 && (ob->te_type & 3) == 3 &&
+        x->rt_bufsize > (short)ob->te_width) {
+        len = x->rt_bufsize;
+        {
+            int* atoms = binbuf_getvec(ob->te_binbuf);
+            int natom = binbuf_getnatom(ob->te_binbuf);
+            int limit = len - (short)ob->te_width;
 
-    len = x->rt_bufsize;
-    {
-        int* atoms = binbuf_getvec(ob->te_binbuf);
-        int natom = binbuf_getnatom(ob->te_binbuf);
-        int limit = len - (short)ob->te_width;
-
-        if (natom == 1 && atoms[0] == 1) {
-            /* A single float: keep only a signed mantissa. */
-            char* p = x->rt_buf;
-            char* end = p + len;
-            while (p < end && *p != '.')
-                p++;
-            if (p < end) {
-                char* q = p + 1;
-                while (q < end && *q >= '0' && *q <= '9')
-                    q++;
-                if ((int)(q - 1 - p) < limit) {
-                    x->rt_buf[0] = (0.0f < (float)atoms[1]) ? '+' : '-';
-                    x->rt_buf = (char*)resizebytes(x->rt_buf, len, 1, "EAPd/char");
-                    len = 1;
-                } else {
-                    char* dst = q - limit;
-                    char* src = q;
-                    while (src < end)
-                        *dst++ = *src++;
-                    x->rt_buf = (char*)resizebytes(x->rt_buf, len,
-                                                   (short)ob->te_width, "EAPd/char");
-                    len = (short)ob->te_width;
+            if (natom == 1 && atoms[0] == 1) {
+                /* A single float: keep only a signed mantissa. */
+                char* p = x->rt_buf;
+                char* end = p + len;
+                while (p < end && *p != '.')
+                    p++;
+                if (p < end) {
+                    char* q = p + 1;
+                    while (q < end && *q >= '0' && *q <= '9')
+                        q++;
+                    if ((int)(q - 1 - p) < limit) {
+                        x->rt_buf[0] = (0.0f < (float)atoms[1]) ? '+' : '-';
+                        x->rt_buf = (char*)resizebytes(x->rt_buf, len, 1, "EAPd/char");
+                        len = 1;
+                    } else {
+                        char* dst = q - limit;
+                        char* src = q;
+                        while (src < end)
+                            *dst++ = *src++;
+                        x->rt_buf = (char*)resizebytes(x->rt_buf, len,
+                                                       (short)ob->te_width, "EAPd/char");
+                        len = (short)ob->te_width;
+                    }
                 }
+            } else if ((short)ob->te_width < len) {
+                x->rt_buf[(short)ob->te_width - 1] = '>';
+                x->rt_buf = (char*)resizebytes(x->rt_buf, len,
+                                               (short)ob->te_width, "EAPd/char");
+                len = (short)ob->te_width;
             }
-        } else if ((short)ob->te_width < len) {
-            x->rt_buf[(short)ob->te_width - 1] = '>';
-            x->rt_buf = (char*)resizebytes(x->rt_buf, len,
-                                           (short)ob->te_width, "EAPd/char");
-            len = (short)ob->te_width;
+            x->rt_bufsize = len;
         }
-        x->rt_bufsize = len;
     }
-done:
     rtext_senditup(x, 2, &dummyw, &dummyh, &dummyc);
 }
 }}}  // namespace EA::Audio::Eapd

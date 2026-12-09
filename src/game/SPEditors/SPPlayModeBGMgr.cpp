@@ -548,12 +548,8 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
     uint32_t target;
     switch (id) {
     case 0x445b018:
-        if (mCurrBkgEffectID == base)
-            return result;
-        if (mBG.size() <= base)
-            return result;
-        mCurrBkgEffectID = base;
-        goto hilite;
+        target = base;
+        break;
     case 0x445b318: target = base + 1; break;
     case 0x445b340: target = base + 2; break;
     case 0x445b388: target = base + 3; break;
@@ -583,7 +579,6 @@ bool cSPPlayModeBGMgr_s0062_f6e0::HandleButton(uint32_t id)
     if (mBG.size() <= target)
         return result;
     mCurrBkgEffectID = target;
-hilite:
     result = true;
     SetBGHilite(id);
     FUN_0062f610();
