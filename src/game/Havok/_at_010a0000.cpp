@@ -482,7 +482,12 @@ extern const char* const g_monitorStreamEndMarker;      // 0x0143CD94
 // ---- items of slice s010a22b0 end
 
 // ---- items of slice s010a32c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void _hkAgentNnMachine_GetAgentType(const void* a, const void* b, void* world, void* agentTypeOut, void* flippedOut);   // 0x010fb8f0
+#include "hkAgentNnEntry.h"
+#include "hkLinkedCollidable.h"
+#include "hkProcessCollisionInput.h"
+#include "hkCollisionDispatcher.h"
+#include "hkWorldAgentUtil.h"
+extern "C" void _hkAgentNnMachine_GetAgentType(const hkLinkedCollidable* collA, const hkLinkedCollidable* collB, const hkProcessCollisionInput* input, void* agentTypeOut, int* flippedOut);   // 0x010fb8f0
 typedef int8_t hkInt8;
 class hkBool_s010a_32c0
 {
@@ -695,29 +700,25 @@ public:
     int                               m_broadPhaseUpdateSize;       // +0x2e8
     hkInt8                            m_contactPointGeneration;     // +0x2ec
 };
-class hkCollidable_s010a_32c0
-{ public:
-    virtual ~hkCollidable_s010a_32c0();
-    void* m_broadPhaseHandle;                  // +0x04
-    void* m_shape;                             // +0x08
-    void* m_motion;                            // +0x0c
-    void* m_entity;                            // +0x10
-};
-class hkLinkedCollidable_s010a_32c0 : public hkCollidable_s010a_32c0 { public:
-    void* m_pairInfo[2];                       // +0x14
-};
-struct hkAgentNnEntry_s010a_32c0                                          // 0x1c bytes (retail)
+// hkContactMgr: only its vtable is needed; removeAgent tail-calls slot 6 (vtable+0x18).
+class hkContactMgr
 {
-    uint8_t m_streamCommand;       // +0
-    uint8_t m_agentType;           // +1
-    uint8_t m_numContactPoints;    // +2
-    uint8_t m_size;                // +3
-    uint32_t m_userData;           // +4
-    uint8_t m_collisionQualityIndex;   // +8
-    uint8_t m_padding[3];          // +9
-    uint16_t m_agentIndexOnCollidable[2];   // +0xc
-    uint32_t m_contactMgr;         // +0x10
-    hkLinkedCollidable_s010a_32c0* m_collidable[2];    // +0x14
+public:
+    virtual void c0();
+    virtual void c1();
+    virtual void c2();
+    virtual void c3();
+    virtual void c4();
+    virtual void c5();
+    virtual void destroy();          // +0x18
+};
+// hkContactMgrFactory: addAgent calls slot 2 (vtable+8) on the dispatcher's factory for the two response types.
+class hkContactMgrFactory
+{
+public:
+    virtual void c0();
+    virtual void c1();
+    virtual hkContactMgr* createContactMgr(hkLinkedCollidable* collA, hkLinkedCollidable* collB, const hkProcessCollisionInput& input);   // +0x8
 };
 class hkBroadPhaseHandle_s010a_32c0
 { public:
@@ -746,7 +747,7 @@ struct hkAgentNnTrack_s010a_32c0                                          // 0x1
     unsigned short m_agentSize;    // +0x14
     unsigned short m_sectorSize;   // +0x16
 };
-class hkMaterial_s010a_32c0 { public: uint32_t m_data[3]; };
+class hkMaterial_s010a_32c0 { public: hkInt8 m_responseType; hkReal m_friction; hkReal m_restitution; };
 class hkEntity_s010a_32c0
 {
 public:
@@ -760,7 +761,7 @@ virtual void _v6();
 
     // the virtuals above put the compiler's vfptr at +0; only the reference-count word that follows it belongs here
     uint32_t m_memSizeAndFlags;                 // +4
-    void* m_broadPhaseHandle;                   // +8
+    hkWorld_s010a_32c0* m_world;                // +8
     uint8_t m_pad0c[0x10 - 0xc];
     uintptr_t m_0x10;                           // +0x10
     uint8_t m_pad14[0x58 - 0x14];
@@ -829,18 +830,16 @@ public:
     uint16_t m_objectQualityType;       // +6
     hkWorld_s010a_32c0* m_world;                   // +8
 };
-extern "C" void _hkAgentNnMachine_CreateAgent(hkAgentNnTrack_s010a_32c0* track, const void* a, const void* b, void* agentType, void* world, void* createArg);   // 0x010fbdb0
-extern "C" void _hkAgentNnMachine_DestroyAgent(hkAgentNnTrack_s010a_32c0* track, hkAgentNnEntry_s010a_32c0* entry, hkCollisionDispatcher_s010a_32c0* dispatcher);   // 0x010fbf80
+extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack_s010a_32c0* track, hkLinkedCollidable* collA, hkLinkedCollidable* collB, void* agentType, const hkProcessCollisionInput* input, hkContactMgr* mgr);   // 0x010fbdb0
+extern "C" void _hkAgentNnMachine_DestroyAgent(hkAgentNnTrack_s010a_32c0* track, hkAgentNnEntry* entry, hkCollisionDispatcher_s010a_32c0* dispatcher);   // 0x010fbf80
 void hkWorld_integrateIslandsEntityMotion(hkWorld_s010a_32c0* world, hkReal startTime, hkReal endTime, hkReal invDeltaTime);     // 0x01099690
 void hkWorld_performBroadphaseAndCollisionDetection(hkWorld_s010a_32c0* world, hkReal startTime, hkReal endTime, hkReal invDeltaTime);   // 0x0109a200
 void hkWorldCallbackUtil_firePostSimulationCallback(hkWorld_s010a_32c0* world, hkReal startTime, hkReal endTime, hkReal invDeltaTime);   // 0x0109f5a0
-void hkWorld_markIslandDirtyThreadSafe(hkWorld_s010a_32c0* world, hkSimulationIsland_s010a_32c0* islandA, hkSimulationIsland_s010a_32c0* islandB);   // 0x010a1170
+void FUN_010a1170(hkWorld_s010a_32c0* world, hkEntity_s010a_32c0* entityA, hkEntity_s010a_32c0* entityB);   // hkWorldOperationUtil::mergeIslands
 int  hkWorld_calcMaxIslandSizeEstimate(const hkWorld_s010a_32c0* world);   // 0x01082ca0
 int  hkMemoryWatchdog_getUsedMemory();                          // 0x01083060
 int  hkMemoryWatchdog_getMaxAllowedMemory();                    // 0x01083080
 void hkWorld_integrateIslandsAtPsi(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo, hkReal invDeltaTime);   // hkWorld.inl (through m_dynamicsStepInfo)
-void hkWorldAgentUtil_addAgent(hkAgentNnEntry_s010a_32c0* entryA, hkAgentNnEntry_s010a_32c0* entryB, hkCollisionDispatcher_s010a_32c0* dispatcher);   // 0x010a3920
-void hkWorldAgentUtil_removeAgent(hkAgentNnEntry_s010a_32c0* entry);   // 0x010a39f0
 struct hkConstraintInfo
 {
     int m_maxSizeOfJacobians;      // +0x00
@@ -1541,6 +1540,25 @@ __forceinline void setRotatedInverseDirNeg(hkVector4_s010a_bb90& d, const hkRota
 
 // ---- items of slice s010aed40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct hkVector4_s010a_ed40 { hkReal x, y, z, w; };
+#include "hkPoweredChain.h"
+// hkVector8: a linear and an angular velocity, 0x20 bytes.
+class hkVector8 { public: hkVector4_s010a_ed40 m_lin; hkVector4_s010a_ed40 m_ang; };
+// hkPoweredChainSolverInfo: the powered-chain solver state (0x30 bytes); the same layout _at_010b0000.cpp writes.
+struct hkPoweredChainSolverInfo
+{
+    const void* m_params;               // +0x00
+    int m_numConstraints;               // +0x04
+    hkReal m_tau;                       // +0x08
+    hkReal m_damping;                   // +0x0c
+    void* m_linearJacobians;            // +0x10
+    void* m_angularJacobians;           // +0x14
+    const int* m_accumulatorOffsets;    // +0x18
+    char* m_accumulatorsBase;           // +0x1c
+    const hkReal* m_matrices;           // +0x20 (read here as rows of 8 floats)
+    void* m_motorInfo;                  // +0x24
+    hkVector8* m_velocities;            // +0x28 (numConstraints + 1 entries)
+    hkVector8* m_rhs;                   // +0x2c
+};
 // ---- items of slice s010aed40 end
 
 // ---- items of slice s0109f870 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2260,8 +2278,8 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
 void hkEntityEntityBroadPhaseListener::addCollisionPair(const hkBroadPhasePair& pair)
 {
     // Each handle's ownerOffset (a signed byte at +5) shifts it to an hkLinkedCollidable; +0 is its entity.
-    hkLinkedCollidable_s010a_32c0* collA = (hkLinkedCollidable_s010a_32c0*)((const char*)pair.m_a + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_a)->m_ownerOffset);
-    hkLinkedCollidable_s010a_32c0* collB = (hkLinkedCollidable_s010a_32c0*)((const char*)pair.m_b + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_b)->m_ownerOffset);
+    hkLinkedCollidable* collA = (hkLinkedCollidable*)((const char*)pair.m_a + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_a)->m_ownerOffset);
+    hkLinkedCollidable* collB = (hkLinkedCollidable*)((const char*)pair.m_b + ((hkTypedBroadPhaseHandle_s010a_32c0*)pair.m_b)->m_ownerOffset);
 
     // The original walks world->m_collisionInput (+0x78); its first member is the dispatcher whose tail holds
     // the quality table. The material index is the 16-bit layer at collidable+0x1a, and the selected agent type
@@ -2274,8 +2292,7 @@ void hkEntityEntityBroadPhaseListener::addCollisionPair(const hkBroadPhasePair& 
     {
         const char* agentTypes = dispatcher->m_agentTypeForCombination;
         ((char*)input)[0xc] = agentTypes[quality * 0x3c];
-        hkWorldAgentUtil_addAgent((hkAgentNnEntry_s010a_32c0*)collA, (hkAgentNnEntry_s010a_32c0*)collB,
-                                  (hkCollisionDispatcher_s010a_32c0*)input);
+        hkWorldAgentUtil::addAgent(collA, collB, *(const hkProcessCollisionInput*)input);
     }
 }
 
@@ -2307,59 +2324,44 @@ hkSimulationIsland_s010a_32c0* hkWorldAgentUtil_getIslandFromAgentEntry(void* en
 }
 
 // @ 0x010a3920
-void hkWorldAgentUtil_addAgent(hkAgentNnEntry_s010a_32c0* entryA, hkAgentNnEntry_s010a_32c0* entryB, hkCollisionDispatcher_s010a_32c0* dispatcher)
+hkAgentNnEntry* hkWorldAgentUtil::addAgent(hkLinkedCollidable* collA, hkLinkedCollidable* collB, const hkProcessCollisionInput& input)
 {
-    hkEntity_s010a_32c0* entityA = (hkEntity_s010a_32c0*)entryA;
-    hkEntity_s010a_32c0* entityB = (hkEntity_s010a_32c0*)entryB;
+    // A collidable's m_ownerOffset is the byte distance to the entity that owns it.
+    hkEntity_s010a_32c0* entityA = (hkEntity_s010a_32c0*)((char*)collA + collA->m_ownerOffset);
+    hkEntity_s010a_32c0* entityB = (hkEntity_s010a_32c0*)((char*)collB + collB->m_ownerOffset);
 
     if (!entityA->m_fixed && !entityB->m_fixed && entityA->m_simulationIsland != entityB->m_simulationIsland)
-        hkWorld_markIslandDirtyThreadSafe((hkWorld_s010a_32c0*)dispatcher, entityA->m_simulationIsland, entityB->m_simulationIsland);
+        FUN_010a1170(entityA->m_world, entityA, entityB);
 
-    hkSimulationIsland_s010a_32c0* islandA = entityA->m_simulationIsland;
-    hkSimulationIsland_s010a_32c0* islandB = entityB->m_simulationIsland;
-    hkSimulationIsland_s010a_32c0* island = islandB;
-    if ((uint16_t)0xffff == islandA->m_storageIndex)   // errors on the uninitialized (0xffff) island
-        island = islandA;
+    // the agent goes into an island that is in the world (storage index 0xffff: not added yet)
+    hkSimulationIsland_s010a_32c0* island = entityA->m_simulationIsland;
+    if (island->m_storageIndex == 0xffff && entityB->m_simulationIsland->m_storageIndex != 0xffff)
+        island = entityB->m_simulationIsland;
 
-    void* agentType = 0;
-    uint32_t flipped = 0;
-    _hkAgentNnMachine_GetAgentType(entryA, entryB, dispatcher, &agentType, &flipped);
-
-    hkAgentNnEntry_s010a_32c0* first = entryA;
-    hkAgentNnEntry_s010a_32c0* second = entryB;
-    if (flipped != 0)
+    void* agentType;
+    int flipped;
+    _hkAgentNnMachine_GetAgentType(collA, collB, &input, &agentType, &flipped);
+    if (flipped)
     {
-        first = entryB;
-        second = entryA;
+        hkLinkedCollidable* swap = collA;
+        collA = collB;
+        collB = swap;
     }
 
-    void* agent = (*(void* (**)(void*, hkAgentNnEntry_s010a_32c0*, hkAgentNnEntry_s010a_32c0*))((char*)agentType + 8))(dispatcher, first, second);
-    _hkAgentNnMachine_CreateAgent(&island->m_agentTrack, first, second, agentType, dispatcher, agent);
+    hkContactMgrFactory* factory = input.m_dispatcher->m_contactMgrFactory[entityA->m_material.m_responseType][entityB->m_material.m_responseType];
+    hkContactMgr* mgr = factory->createContactMgr(collA, collB, input);
+    return _hkAgentNnMachine_CreateAgent(&island->m_agentTrack, collA, collB, agentType, &input, mgr);
 }
 
-// hkContactMgr: only its vtable is needed; the original tail-calls slot 6 (vtable+0x18).
-class hkContactMgr_s010a_32c0
-{
-public:
-    virtual void c0();
-    virtual void c1();
-    virtual void c2();
-    virtual void c3();
-    virtual void c4();
-    virtual void c5();
-    virtual void destroy();          // +0x18
-};
-
 // @ 0x010a39f0
-void hkWorldAgentUtil_removeAgent(hkAgentNnEntry_s010a_32c0* entry)
+void hkWorldAgentUtil::removeAgent(hkAgentNnEntry* entry)
 {
-    hkLinkedCollidable_s010a_32c0* collA = entry->m_collidable[0];
-    hkLinkedCollidable_s010a_32c0* collB = entry->m_collidable[1];
-    // m_entity is a byte offset from the collidable in this build: the original adds it to the collidable pointer.
-    hkEntity_s010a_32c0* entityA = (hkEntity_s010a_32c0*)((char*)collA + (intptr_t)collA->m_entity);
-    hkEntity_s010a_32c0* entityB = (hkEntity_s010a_32c0*)((char*)collB + (intptr_t)collB->m_entity);
+    hkLinkedCollidable* collA = entry->m_collidable[0];
+    hkLinkedCollidable* collB = entry->m_collidable[1];
+    // A collidable's m_ownerOffset is the byte distance to the entity that owns it.
+    hkEntity_s010a_32c0* entityA = (hkEntity_s010a_32c0*)((char*)collA + collA->m_ownerOffset);
+    hkEntity_s010a_32c0* entityB = (hkEntity_s010a_32c0*)((char*)collB + collB->m_ownerOffset);
 
-    // X87? no: the compiled class places m_simulationIsland at +0x5c; the original reads +0x5c too.
     hkSimulationIsland_s010a_32c0* islandA = entityA->m_simulationIsland;
     hkSimulationIsland_s010a_32c0* islandB = entityB->m_simulationIsland;
     hkSimulationIsland_s010a_32c0* island;
@@ -2384,8 +2386,7 @@ void hkWorldAgentUtil_removeAgent(hkAgentNnEntry_s010a_32c0* entry)
     }
 
     _hkAgentNnMachine_DestroyAgent(&island->m_agentTrack, entry, island->m_world->m_collisionDispatcher);
-    // tail call: entry->m_contactMgr->vtable[6](), with m_contactMgr as `this`
-    ((hkContactMgr_s010a_32c0*)(uintptr_t)entry->m_contactMgr)->destroy();
+    entry->m_contactMgr->destroy();
 }
 
 // @ 0x010a3a90
@@ -4640,36 +4641,38 @@ void _hkPoweredChain_RestoreVelocityValue(int i, int k, const unsigned char* d, 
 }
 
 // @ 0x010aef10
-void _hkPoweredChain_AccumulateConstraintVelocities(const unsigned char* chain, hkVector4_s010a_ed40* out)
+void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo* info, hkVector8* velocities)
 {
-    const int    n     = *(const int*)(chain + 4);
-    const hkReal* basis = (const hkReal*)*(const unsigned char* const*)(chain + 0x20);
-    const hkReal* pos   = (const hkReal*)(*(const unsigned char* const*)(chain + 0x28) + 0x20);
+    const int     n     = info->m_numConstraints;
+    const hkReal* basis = info->m_matrices;
+    const hkVector8* pivots = info->m_velocities + 1;
 
-    out[0].x = out[0].y = out[0].z = out[0].w = 0.0f;
-    out[1].x = out[1].y = out[1].z = out[1].w = 0.0f;
+    hkVector4_s010a_ed40& lin = velocities->m_lin;
+    hkVector4_s010a_ed40& ang = velocities->m_ang;
+    lin.x = lin.y = lin.z = lin.w = 0.0f;
+    ang.x = ang.y = ang.z = ang.w = 0.0f;
 
     for (int i = n - 1; i >= 0; --i)
     {
-        const hkReal* m  = basis + i * 8;           // 0x20 bytes per row
-        const hkReal* v  = pos + i * 8;             // constraint pivot/velocity
+        const hkReal* m = basis + i * 8;                    // 0x20 bytes per row
+        const hkVector4_s010a_ed40& v = pivots[i].m_lin;    // constraint pivot/velocity
 
         // Rotate the constraint's pivot velocity into chain space.
         hkVector4_s010a_ed40 r;
-        r.x = v[0] * m[0x10] + v[1] * m[4] + v[2] * m[0];
-        r.y = v[0] * m[0x14] + v[1] * m[5] + v[2] * m[1];
-        r.z = v[0] * m[0x18] + v[1] * m[6] + v[2] * m[2];
+        r.x = v.x * m[0x10] + v.y * m[4] + v.z * m[0];
+        r.y = v.x * m[0x14] + v.y * m[5] + v.z * m[1];
+        r.z = v.x * m[0x18] + v.y * m[6] + v.z * m[2];
         r.w = 0.0f;
 
         hkVector4_s010a_ed40 s;
-        s.x = v[0] * m[0x40] + v[1] * m[0x50] + v[2] * m[0x30];
-        s.y = v[0] * m[0x44] + v[1] * m[0x54] + v[2] * m[0x34];
-        s.z = v[0] * m[0x48] + v[1] * m[0x58] + v[2] * m[0x38];
+        s.x = v.x * m[0x40] + v.y * m[0x50] + v.z * m[0x30];
+        s.y = v.x * m[0x44] + v.y * m[0x54] + v.z * m[0x34];
+        s.z = v.x * m[0x48] + v.y * m[0x58] + v.z * m[0x38];
         s.w = 0.0f;
 
-        out[0].x += r.x; out[0].y += r.y; out[0].z += r.z;
-        out[1].x += s.x; out[1].y += s.y; out[1].z += s.z;
-        out[1].w += m[0x154] * m[0x178] + m[0x168] * m[0x158];
+        lin.x += r.x; lin.y += r.y; lin.z += r.z;
+        ang.x += s.x; ang.y += s.y; ang.z += s.z;
+        ang.w += m[0x154] * m[0x178] + m[0x168] * m[0x158];
     }
 }
 
