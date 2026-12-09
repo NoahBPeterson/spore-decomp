@@ -49,6 +49,7 @@ using SP::cCommunity;
 using SP::cPropertyList;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -160,7 +161,6 @@ int           FUN_00700c80(float* a, float* b, float* c, float d, int e); // 0x0
 float*        __fastcall FUN_0041ea70(void* prop);             // 0x0041ea70
 float*        __fastcall FUN_0041e920(void* prop);             // 0x0041e920
 uint32_t      FUN_00458a40(void* p);                          // 0x00458a40
-void*         FUN_00f473a0(int size, const char* tag, int b, int c, int d, int e); // 0x00f473a0  EAAllocate
 struct CWinMgr { void* FindWindowByID(int id); };              // 0x00e012b0
 void*         FUN_00920090();                                 // 0x00920090
 void*         SimTicker();                                    // 0x00b3d330
@@ -732,7 +732,6 @@ namespace SP {
 void* __cdecl FUN_005ecf80(void* in, uint32_t id);      // 0x005ecf80
 }
 namespace SP {
-void __cdecl FUN_00f47380(void* p);                     // 0x00f47380 operator delete[]
 }
 namespace SP {
 bool __cdecl FUN_0064f350(uint32_t group, uint32_t id, int mode);  // 0x0064f350
@@ -1030,8 +1029,6 @@ void* __cdecl FUN_00b6f0c0(u32);                    // 0x00b6f0c0
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
 void  __cdecl FUN_00cd9660(void*);                  // 0x00cd9660
-void  __cdecl FUN_00f47380(void*);                  // 0x00f47380 operator_delete_array
-void* __cdecl FUN_00f473a0(u32, const char*, u32, u32, const char*, u32); // 0x00f473a0 operator_new
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
 s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
@@ -1626,7 +1623,8 @@ void* FUN_00b3d410();                                       // 0x00b3d410
 void* FUN_00b3d440();                                       // 0x00b3d440
 void* FUN_00b3d480();                                       // 0x00b3d480
 void* FUN_00b3d4f0(int);                                    // 0x00b3d4f0
-void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld
+void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld (the goto function 0x00cde660 still calls it so)
+void* __cdecl SP_GonzagoModelWorld();                       // 0x00b3d520 (defined in SPGonzagoAccessor.cpp)
 void* FUN_0067dcc0();                                       // 0x0067dcc0  MessageServer
 void* FUN_0067ddd0();                                       // 0x0067ddd0  EffectsManager
 void* FUN_0067dd00();                                       // 0x0067dd00  AppSystem
@@ -5266,7 +5264,7 @@ NOINLINE void cTribeModeStrategy::FUN_00cd53e0()
     if (((!ts || ts->mTests.mpNext == &ts->mTests) ||
          mp_230 != (void*)0x1654c08) &&
         mp_254 == 0) {
-        void* p = FUN_00f473a0(0x34, "Simulator", 0, 0, 0, 0);
+        void* p = operator new[](0x34, "Simulator", 0, 0, 0, 0);
         cRefBase* tp = p ? (cRefBase*)((CTexPreload*)p)->ctor(-1) : 0;
         cRefBase* old = mp_254;
         if (tp != old) {
@@ -6479,7 +6477,7 @@ void __fastcall FUN_00cd8e70(cTribeModeStrategy_s00cd_8e70* self)
             FUN_004010a0(tmp, 0x51aa76bb);
             uint32_t* s = (uint32_t*)FUN_005ecf80(tmp, 0x51aa76bb);
             s[1] = s[0];                       // eastl::wstring::assign(begin, end)
-            if (tmp[0] != 0) FUN_00f47380((void*)tmp[0]);
+            if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
         }
     }
 
@@ -6565,7 +6563,7 @@ uint8_t __fastcall FUN_00cd92f0(void** self, void* range, const uint32_t* str)
             ok = 0;
         }
         ((void (__thiscall*)(void*, void*))(*(void***)self)[1])(self, text);
-        if (tmp[0] != 0) FUN_00f47380((void*)tmp[0]);
+        if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
     }
     return ok;
 }
@@ -6623,7 +6621,7 @@ void Vec16::InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v)
     }
     Elem16_s00cd_8e70* q = (Elem16_s00cd_8e70*)FUN_00cd5a40(pos, mpEnd, p + 1);
     FUN_00cd4540(pos, mpEnd, p + 1);
-    if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin);
+    if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpBegin = buf;
     mpEnd = q;
     mpCapacity = buf + cap;
@@ -6665,7 +6663,7 @@ void __fastcall FUN_00cd98e0(uint32_t index)
     if (!GetPropertyAsUint32Array(0x01581288, 0x895b917a, &count, &list)) return;
     if (count == 0 || index >= count) return;
     for (uint32_t n = *(uint32_t*)(list + index * 4); n != 0; --n) {
-        FUN_00f47380((void*)n);
+        operator delete[]((void*)n);
     }
 }
 }  // namespace SP
@@ -6990,7 +6988,7 @@ void cVec1c::FUN_00cdb1f0(Rec1c* pos, Rec1c* src)
     }
     u32 oldCount = (u32)((u8*)end - (u8*)mpBegin) / 0x1c;
     u32 newCap = oldCount == 0 ? 1 : oldCount * 2;
-    Rec1c* buf = (Rec1c*)FUN_00f473a0(newCap * 0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
+    Rec1c* buf = (Rec1c*)operator new[](newCap * 0x1c, "Simulator", 0, 0, "allocator.h", 0xd1);
     Rec1c* mid = (Rec1c*)FUN_00cd70c0(mpBegin, pos, buf);
     FUN_00cd6710(mpBegin, pos, buf);
     if (mid != 0)
@@ -6998,7 +6996,7 @@ void cVec1c::FUN_00cdb1f0(Rec1c* pos, Rec1c* src)
     Rec1c* newEnd = (Rec1c*)FUN_00cd70c0(pos, end, mid + 1);
     FUN_00cd6710(pos, end, mid + 1);
     if (mpBegin != 0 && *(u32*)((u8*)mpBegin - 4) != 0)
-        FUN_00f47380(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = newEnd;
     mpBegin = buf;
     mpCap = (Rec1c*)((u8*)buf + newCap * 0x1c);
@@ -7046,7 +7044,7 @@ void cVec1c::FUN_00cdb430()
         FUN_00cdb1f0(end, &tmp);
         s32 rem = (s32)((u32)((u8*)tmp.mpCap - (u8*)tmp.mpBegin) & 0xfffffffe);
         if (rem > 2 && tmp.mpBegin != 0)
-            FUN_00f47380(tmp.mpBegin);
+            operator delete[](tmp.mpBegin);
     }
 }
 
@@ -7123,7 +7121,7 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
             newSize = newCap;
         cSPVector3_s00cd_ab10* buf = 0;
         if (newSize != 0)
-            buf = (cSPVector3_s00cd_ab10*)FUN_00f473a0(newSize * 0x14, "Simulator", 0, 0, "allocator.h", 0xd1);
+            buf = (cSPVector3_s00cd_ab10*)operator new[](newSize * 0x14, "Simulator", 0, 0, "allocator.h", 0xd1);
         u32 pre = (u32)((u8*)pos - (u8*)mpBegin);
         FUN_011e0744(buf, mpBegin, pre);
         cSPVector3_s00cd_ab10* mid = (cSPVector3_s00cd_ab10*)((u8*)buf + pre);
@@ -7131,7 +7129,7 @@ void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00c
         u32 post = (u32)((u8*)mpEnd - (u8*)pos);
         FUN_011e0744((u8*)mid + count * 0x14, pos, post);
         if (mpBegin != 0 && *(u32*)((u8*)mpBegin - 4) != 0)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = buf;
         mpEnd = (cSPVector3_s00cd_ab10*)((u8*)mid + post + count * 0x14);
         mpCap = (cSPVector3_s00cd_ab10*)((u8*)buf + newSize * 0x14);
@@ -8247,8 +8245,8 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
         }
         else
         {
-            if (FUN_00b3d520())
-                ((cVtV18*)FUN_00b3d520())->v18(0, 3);
+            if (SP_GonzagoModelWorld())
+                ((cVtV18*)SP_GonzagoModelWorld())->v18(0, 3);
 
             cMode* mode = (cMode*)((cModeHdr*)this - 1);
             ((cSelf*)mode)->FUN_00cd54c0();
