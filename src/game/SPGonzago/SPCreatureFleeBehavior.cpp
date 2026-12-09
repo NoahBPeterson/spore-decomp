@@ -1036,14 +1036,17 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         }
             break;
         }
-        goto settle;
+        st->mB14 = true;
+        st->mFreakOut = SP::FreakOut(self, freakFlag);
+        st->mState = 3;
+        self->Hover(1);
+        break;
     }
 
     case 2:
         if (!self->WaitForAnimEventOrEnd(0x81d12704, &jumpTime, -1, 0, 1) && !self->AnimationFinished2(0))
             break;
         self->FUN_00c19940(0);
-    settle:
         st->mB14 = true;
         st->mFreakOut = SP::FreakOut(self, freakFlag);
         st->mState = 3;
