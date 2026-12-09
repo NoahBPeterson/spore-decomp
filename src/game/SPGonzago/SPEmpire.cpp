@@ -21,7 +21,6 @@ extern float g_fMilliToSeconds;  // 0x013f9428  0.001f
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall FUN_00401090(void*);  // species profile lookup (setting)
-extern "C" void* FUN_004df550(void*);            // species profile lookup
 extern "C" void* __fastcall GetCurrentTerrainSphere(void*); // 0x00f67d90 ecx=obj, returns [ecx+0x74]
 struct ThiscallStub {
     void FUN_00c2ed20(int*, int*);      // 0x00c2ed20 load two AutoRefCount slots
@@ -31,10 +30,7 @@ struct ThiscallStub {
     char FUN_00c905a0();
     void FUN_00c7bbc0(int member, int param);
     void FUN_00c7a7d0(int member);
-    void FUN_00ac9480(int* src);
-    void* FUN_004df550();
     void FUN_00401090();
-    void FUN_00ac9480();
     int  FUN_00d2e490();
 };
 extern "C" void* SP_NounManager_s00c2_f830();
