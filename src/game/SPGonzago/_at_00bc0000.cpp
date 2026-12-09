@@ -1446,7 +1446,7 @@ struct RefObj {
 };
 struct Vec3f { float x, y, z; };
 Vec3f gGridCenter;
-extern const float kFloatMax = 3.402823466e+38f;
+extern const float g_146697c = 3.402823466e+38f;
 struct cHierGrid {
     char b[0x84];
 
@@ -5819,7 +5819,7 @@ void State1c::Update(float dt)
 Rec1c* State1c::Add(uint32_t id, float duration, IRefCounted* obj, uint32_t field8)
 {
 	Rec1c* chosen = 0;
-	float best = kFloatMax;
+	float best = g_146697c;
 	uint32_t i = 0;
 	Rec1c* r = rec;
 	do
@@ -6281,7 +6281,7 @@ bool FUN_00bca7e0(void* a1, void** slot)
 // @ 0x00bca810
 u32 cAgentOrderManager::Activate(int tmplIdx, int type, IRefCount_s00bc_a040* p1, float timeLeft, void* header, IRefCount_s00bc_a040* p2)
 {
-    float best = kFloatMax;
+    float best = g_146697c;
     u32 idx = 0;
     u32 chosen = 0;
     AgentSlot* f = mSlots;
