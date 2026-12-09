@@ -6,6 +6,7 @@
 
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
+#include "SP/cSPTimer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGonzagoSubsystem.h"
@@ -136,7 +137,9 @@ public:
     void FUN_00fda9f0();
     bool FUN_00fdab40(void* arg);
     void FUN_00fdabf0();
-    uint8_t             pad000[0x158];                   // +0x000 .. +0x157
+    uint8_t             pad000[0xa8];                    // +0x000 .. +0x0a7
+    SP::cSPTimer        mTimerA8;                        // +0x0a8
+    uint8_t             pad0c8[0x158 - 0xc8];            // +0x0c8 .. +0x157
     bool                mFlag158;                        // +0x158
     uint8_t             pad159[0x3];                     // +0x159 .. +0x15b
     cSPSpaceGameState*  mpSpaceState;                    // +0x15c
@@ -3855,7 +3858,6 @@ void* __cdecl FUN_00b3d450();                       // 0x00b3d450
 void* __cdecl FUN_00b3d470();                       // 0x00b3d470 (entry manager)
 void  __fastcall FUN_00b6c280(void* pObject);       // 0x00b6c280
 void  __fastcall FUN_00c2e4e0(void* pObject);       // 0x00c2e4e0
-void  __fastcall FUN_00bc3110(void* pTimer);        // 0x00bc3110 (stopwatch stop)
 // cheat keywords the space game registers; Deactivate removes them
 const char* gSpaceCheatName = "space";
 const char* gAriCheatName = "ari";
@@ -3890,7 +3892,7 @@ void __thiscall cAppModeSpace::Deactivate()
     ((V1cArg*)pCheat)->RemoveCheat(gCommUICheatName);
     ((V1cArg*)pCheat)->RemoveCheat(DAT_015b734c);
 
-    FUN_00bc3110((char*)this + 0xa8);
+    mTimerA8.Stop();
 }
 }  // namespace SP
 
