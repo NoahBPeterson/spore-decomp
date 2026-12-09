@@ -1,0 +1,6 @@
+013fdcf4 kTooltipWindowWidth
+013fdcf8 kTooltipWindowHeight
+0164f44c gTooltipShowDelaySeconds
+0164f45c gTooltipRecentWindowSeconds
+0164f46c gTooltipTimeoutSeconds
+0164f47c gTooltipDetailDelaySeconds

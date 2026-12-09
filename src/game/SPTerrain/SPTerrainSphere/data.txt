@@ -1,0 +1,13 @@
+015b1150 gPassMaterialsType1
+015b115c gPassMaterialsType2
+015b1168 gPassMaterialsType4
+015b14c0 gScatterMaxLengthChange
+015b14c4 gScatterMaxMoveDistance
+015b14c8 gScatterTextureSize
+015b14e8 gClearAfterLayerRTT
+016c9e78 gWantedVertexDescriptor
+016ca0d8 gTerrainSphereViewer
+016ca590 gWaterRect
+016ca5a0 gWaterRectGuard
+016ca5a5 gScatterTrackingEnabled
+016f6ee0 gpLayerRenderedFlags

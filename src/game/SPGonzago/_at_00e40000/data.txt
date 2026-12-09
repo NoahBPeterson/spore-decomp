@@ -1,0 +1,2 @@
+015a5b54 gWindowRotationAngle
+015a5b58 gWindowRotationOffset

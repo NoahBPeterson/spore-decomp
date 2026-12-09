@@ -7,7 +7,6 @@ extern "C" void FUN_00acdff0();
 extern "C" void FUN_00b1e500();
 extern "C" void FUN_00cd7d10();
 extern "C" void FUN_00d3d420();
-extern "C" char g_169d2c8[];
 
 #include "game/types.h"
 #include "SP/cCity.h"
@@ -941,7 +940,7 @@ struct cCivModeStrategyRaw {
     uint8_t pad0[0xe8];
     struct { uint8_t pad[0x134]; bool mbFlag; }* mpInputStrategy;   // +0xe8
 };
-extern cCivModeStrategyRaw* gCivModeStrategy;   // 0x0169d2c8
+cCivModeStrategyRaw* gCivModeStrategy;   // singleton pointer: read by the hint and message code
 namespace SP {
 class cGonzagoSubsystem_s00cf_d3a0 { public:
     virtual void s00();
@@ -2230,7 +2229,7 @@ void __cdecl FUN_00cfa360()
     gtm->DecPauseGate(0x4bf38a7);
     Cfg* cfg = (Cfg*)SP_ConfigManager();
     if (cfg->GetFlag(0x4ea96cb) != 0) {
-        ((Strat*)*(void**)g_169d2c8)->CheckEvents();
+        ((Strat*)gCivModeStrategy)->CheckEvents();
         return;
     }
     ((SubObj_s00cf_9ba0*)FUN_00b3d4f0_1())->Rel(0);
@@ -2250,7 +2249,7 @@ void __cdecl FUN_00cfa3b0()
         city->Rebuild();
         return;
     }
-    ((Strat*)*(void**)g_169d2c8)->UpdateHintFlags();
+    ((Strat*)gCivModeStrategy)->UpdateHintFlags();
 }
 
 // @ 0x00cfa410
