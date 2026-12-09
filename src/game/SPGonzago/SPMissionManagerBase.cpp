@@ -7,6 +7,7 @@
 #include "SP/cVarListSerializer.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
+#include "SP/MissionMgr.h"
 #include <math.h>
 #include <xmmintrin.h>
 using SP::cVarListSerializer;
@@ -24,55 +25,6 @@ void  __cdecl opdel(void* p);                                                   
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define SPORE_NEW(n) opnew((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
-struct IRefLite {
-    virtual int  AddRef();                 // 0x00
-    virtual int  Release();                // 0x04
-    virtual void g2();                     // 0x08
-    virtual void* Cast(unsigned id);       // 0x0c
-virtual void g4();
-virtual void g5();
-    virtual void g6();                     // 0x18
-    virtual void Notify(unsigned a);       // 0x1c
-virtual void f8();
-virtual void f9();
-virtual void f10();
-virtual void f11();
-virtual void f12();
-virtual void f13();
-virtual void f14();
-virtual void f15();
-virtual void f16();
-virtual void f17();
-virtual void f18();
-virtual void f19();
-virtual void f20();
-virtual void f21();
-virtual void f22();
-virtual void f23();
-virtual void f24();
-virtual void f25();
-virtual void f26();
-virtual void f27();
-virtual void f28();
-virtual void f29();
-virtual void f30();
-virtual void f31();
-virtual void f32();
-virtual void f33();
-virtual void f34();
-virtual void f35();
-virtual void f36();
-virtual void f37();
-virtual void f38();
-virtual void f39();
-virtual void f40();
-virtual void f41();
-virtual void f42();
-virtual void f43();
-virtual void f44();
-virtual void f45();
-    virtual void NotifyB8();               // 0xb8
-};
 struct ARCObj { IRefLite* p; };
 struct MMgr {
     void NotifyAll();               // 0x00b6f7d0
@@ -92,49 +44,12 @@ struct SmallE {
     void* p0; void* p4; void* p8; IRefLite* pC; int p10;
 };
 struct TripleKey { unsigned k0, k1, k2; };
-struct NodeUIntARC {              // node of the +0x28 hashtable
-    unsigned  key;                // +0x00
-    IRefLite* value;              // +0x04  (AutoRefCount payload)
-    NodeUIntARC* next;            // +0x08
-};
-struct NodeTripleARC {            // node of the +0x48 hashtable
-    unsigned  k0, k1, k2;         // +0x00..+0x08
-    IRefLite* value;              // +0x0c
-    NodeTripleARC* next;          // +0x10
-};
-struct HashUIntARC {              // +0x28 hashtable header
-    void*         mAlloc;         // +0x00
-    NodeUIntARC** mpBucket;       // +0x04
-    unsigned      mnBucketCount;  // +0x08
-    unsigned      mnElementCount; // +0x0c
-    void*         mHashPolicy;    // +0x10
-};
-struct HashTripleARC {
-    void*           mAlloc;         // +0x00
-    NodeTripleARC** mpBucket;       // +0x04
-    unsigned        mnBucketCount;  // +0x08
-    unsigned        mnElementCount; // +0x0c
-    void*           mHashPolicy;    // +0x10
-};
-struct HashIt { void* node; void* bucket; };
 struct InsIt  { void* node; void* bucket; unsigned char flag; };
-struct IStreamHandle;             // EA::IO stream (opaque, passed to the Read/Write helpers)
-struct ISerializerStream {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-    virtual IStreamHandle* GetStream();               // slot 6 (+0x18)
-};
 namespace SP {
+// local stand-in: the slots this file calls on the object-database output stream
 class cIObjectDatabaseOStream {
-    virtual void v0();
-};
-struct cDataSerializerGeneric {};
-}
-struct ISerializer : SP::cIObjectDatabaseOStream {
+public:
+virtual void v0();
 virtual void v1();
 virtual void v2();
 virtual void v3();
@@ -147,9 +62,9 @@ virtual void v6();
     virtual IRefLite* ReadObject(unsigned classid, IRefLite** out, int flags); // slot 10 (+0x28)
     virtual void WriteObject(IRefLite* obj);          // slot 11 (+0x2c)
 };
-struct HashFind {
-    HashIt* find(HashIt* out, const unsigned* key);                                  // 0x00645ed0
-};
+struct cDataSerializerGeneric {};
+}
+typedef SP::cIObjectDatabaseOStream ISerializer;
 struct HashOps {
     void DoFreeNodes(void** bucket, unsigned count);                                 // 0x00961d60
 };
@@ -220,39 +135,6 @@ virtual void v18();
 virtual void v19();
                    virtual void AddTicker(void* obj);       // slot 0x50
                    virtual void RemoveTicker(void* obj); }; // slot 0x54
-struct MissionStrategy {              // AutoRefCount payload of the +0x28 map
-    virtual int  AddRef();            // +0x00
-    virtual void Release();           // +0x04
-    virtual void g08();               // +0x08
-    virtual void* Cast(unsigned id);  // +0x0c
-virtual void g10();
-virtual void g14();
-virtual void g18();
-    virtual void Notify(unsigned a);  // +0x1c
-virtual void g20();
-virtual void g24();
-virtual void g28();
-virtual void g2c();
-virtual void g30();
-virtual void g34();
-virtual void g38();
-virtual void g3c();
-virtual void g40();
-virtual void g44();
-virtual void g48();
-virtual void g4c();
-virtual void g50();
-virtual void g54();
-virtual void g58();
-virtual void g5c();
-virtual void g60();
-virtual void g64();
-virtual void g68();
-virtual void g6c();
-virtual void g70();
-virtual void g74();
-    virtual void Step();              // +0x78
-};
 struct InsUIntARC {
     void Ins(InsIt* out, NodeUIntARC* value, int flags);                             // 0x00b6f940
 };
@@ -262,48 +144,8 @@ struct InsTripleARC {
 struct TriOps {
     void __thiscall FreeNodes(void** bucket, unsigned count);                        // 0x00b6fdf0
 };
-struct MissionMgr {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-    virtual unsigned g28(int a);                   // slot 10 (+0x28)
-    virtual void g2c();                            // slot 11 (+0x2c)
-
-    char            mPad00[0x14 - 4];               // vptr at 0, so four bytes are consumed
-    IRefLite**      mObjectsBegin;                 // +0x14
-    IRefLite**      mObjectsEnd;                   // +0x18
-    IRefLite**      mObjectsCapacity;              // +0x1c
-    char            mPad20[0x28 - 0x20];
-    HashUIntARC     mStrategyMap;                  // +0x28
-    char            mPad3c[0x48 - 0x28 - sizeof(HashUIntARC)];
-    HashTripleARC   mTripleMap;                    // +0x48
-    char            mPad5c[0x68 - 0x48 - sizeof(HashTripleARC)];
-    IRefLite*       mCard68;                       // +0x68
-    IRefLite*       mCard6c;                       // +0x6c
-    unsigned char   mFlag70;                       // +0x70
-
-    void __thiscall Write(ISerializer* s);              // 0x00b6f570
-    void __thiscall RefreshAll(int a, int b);           // 0x00b6f650
-    void __thiscall RefreshCards();                     // 0x00b6f760
-    IRefLite* __thiscall LookupStrategy(unsigned key);  // 0x00b6fa60
-    void __thiscall Shutdown();                         // 0x00b70070
-    void __thiscall OnStrategyGone(unsigned id);        // 0x00b700f0
-    void __thiscall Dtor();                             // 0x00b705a0
-    IRefLite* __thiscall Hint(unsigned key);            // 0x00b706a0
-    unsigned __thiscall HintClear(unsigned id);         // 0x00b707a0
-};
 struct StratMapErase {
     int __thiscall Erase(unsigned* key);                // 0x00b6faa0
-};
-struct StratMapEntry {
-    IRefLite** __thiscall Lookup(unsigned* key);        // 0x00b6ff20
 };
 // ---- items of slice s00b6f4f0 end
 
@@ -387,7 +229,6 @@ struct cColorSet {
   cColorSet();
   void clear();
   void LoadNames(wstr* out);
-  void NotifyTicker();
   unsigned int GetARGB();
 };
 // ---- items of slice s00b6e3d0 end
@@ -575,7 +416,7 @@ extern Attribute sMissionAttributes[5];    // 0x0156b198  creature / species mis
 // ---- items of slice s01320f20 end
 
 // @ 0x00b6f4c0
-void cColorSet::NotifyTicker()
+void __thiscall MissionMgr::NotifyTicker()
 {
   GetSimTicker()->Notify(this);
 }
@@ -764,7 +605,7 @@ SmallE* __stdcall FUN_00b6f8e0(SmallE* src)
 }
 
 // @ 0x00b6fa60
-IRefLite* __thiscall MissionMgr::LookupStrategy(unsigned key)
+IRefLite* __thiscall MissionMgr::GetMissionByID(unsigned key)
 {
     HashUIntARC* map = &mStrategyMap;
     HashIt it;
@@ -939,9 +780,9 @@ bool __cdecl FUN_00b6fd80(unsigned a, HashTripleARC* map)
 }
 
 // @ 0x00b6ff20
-IRefLite** __thiscall StratMapEntry::Lookup(unsigned* key)
+IRefLite** __thiscall HashUIntARC::Lookup(unsigned* key)
 {
-    HashUIntARC* self = (HashUIntARC*)this;
+    HashUIntARC* self = this;
     HashIt it;
     ((HashFind*)self)->find(&it, key);
     if (it.node != self->mpBucket[self->mnBucketCount])
@@ -1122,7 +963,7 @@ void __thiscall MissionMgr::Dtor()
 }
 
 // @ 0x00b706a0
-IRefLite* __thiscall MissionMgr::Hint(unsigned key)
+IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
 {
     unsigned keyLocal = key;
     HashIt it;
@@ -1148,7 +989,7 @@ IRefLite* __thiscall MissionMgr::Hint(unsigned key)
     }
     if (noun) noun->Release();
 
-    IRefLite** slot = ((StratMapEntry*)&mStrategyMap)->Lookup(&key);
+    IRefLite** slot = mStrategyMap.Lookup(&key);
     IRefLite* old = *slot;
     if (noun != old) {
         if (noun) noun->AddRef();
