@@ -8,6 +8,7 @@ extern "C" char g_13ef094[];
 extern "C" char g_140c460[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <xmmintrin.h>
 #include <string.h>
 #include <float.h>
@@ -19,7 +20,6 @@ const unsigned kDestroyFreeThis = 1;
 
 // Unnamed retail callees (address in the comment).
 void* __cdecl FUN_011e073e(void* p, int value, unsigned size);     // 0x011e073e (memset)
-void  __cdecl FUN_00f47410(int a);                                 // 0x00f47410
 void  __cdecl FUN_00762a00(int a);                                 // 0x00762a00
 void  __cdecl FUN_00762a30(int a);                                 // 0x00762a30
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
@@ -290,7 +290,7 @@ void cCellList::Clear()
 {
     int n = (int)((char*)v018.end - (char*)v018.begin) >> 2;
     for (int i = 0; i < n; i++)
-        FUN_00f47410(*(int*)(v018.begin + i * 4));
+        f_47410((void*)*(int*)(v018.begin + i * 4), 0);
     ErasePtrRange(v018);
 
     n = (int)((char*)v068.end - (char*)v068.begin) >> 2;
