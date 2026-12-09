@@ -627,8 +627,9 @@ extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWor
 extern "C" void   FUN_0109ae60(void* self);             // 0x0109ae60 removeReference
 extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPointCollector::sortPoints
 extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWorld::removePhantom
-char gSymmetryEnabled = 1;
-float gConvexRadius = 0.05f;
+extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
+extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
+extern float g_convexRadius;                                             // 0x015ba104
 extern "C" float  DAT_01471064;                         // 0x01471064  one half
 extern "C" float  DAT_01461294;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
@@ -713,7 +714,7 @@ virtual void* m44();
     void   d8ae0();
 };
 extern HT HT_167ed58, HT_16801a8, HT_1682a48, HT_16852e8, HT_1569cb8;
-CObj* gEditorCallbackObject;
+extern CObj* g_167ecdc;
 struct EIt12 { int a, b, c; };
 struct S12   { uint key; int b, c; };
 struct HT12  { EIt12 find(const uint& k) const; void** add(const S12* k); };
@@ -1121,6 +1122,7 @@ struct HkRefOwner {
     HkRefMap m_map;    // +0x04
     void Remove(HkRangeSource* range);
 };
+uint32_t g_167ecdc_s00b5_6fe0;  // 0x0167ecdc
 void* __cdecl FUN_00b53940_s00b5_6fe0(void* obj);  // 0x00b53940
 struct HkWorld {
     void AddPair(void* a, void* b, float t);  // 0x00b54b40
@@ -1216,6 +1218,8 @@ void  FUN_00b54890(void*, void*, void*);     // 0x00b54890
 void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
 void  FUN_010834f0(void*, void*);            // 0x010834f0
 #define DAT_0167ecd0 (*(void**)g_167ecd0)      // hkWorld*
+#define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
+#define DAT_0156b6ec (*(float*)0x0156b6ec)
 #define DAT_016e4178 (*(void**)0x016e4178)      // hkMemory::s_instance
 #define DAT_01569a94 (*(uint8_t*)0x01569a94)
 #define DAT_01569a98 (*(float*)0x01569a98)
@@ -1583,7 +1587,6 @@ struct PhantomVector {
 };
 extern hkWorld_s00b5_a750* sWorld;                  // 0x0167ecd0
 Vector3 sZeroVector;
-float gBroadPhaseWorldSize = 1000.0f;
 extern BodyMap sBuildingBodies;          // 0x01683e98
 extern BodyVector sPlanetBodies;         // 0x01569b68
 extern PhantomVector sPlanetPhantoms;    // 0x01569c00
@@ -3094,7 +3097,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternion_s00b5_2690* 
 
     HkShapeObj* shape = (HkShapeObj*)hkMemory_s00b5_2690::getInstance().allocateChunk(0x20, 0x24);
     shape->m_memSizeAndFlags = 0x20;
-    float convexRadius = gConvexRadius;
+    float convexRadius = g_convexRadius;
     shape->construct(&half, convexRadius);
 
     hkTransform_s00b5_2690 transform;
@@ -3417,7 +3420,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     origin[0] = a3[0]; origin[1] = a3[1]; origin[2] = a3[2];
 
     void* shape;                                        // local_1e0 result
-    if (gSymmetryEnabled != 0) {
+    if (DAT_01569aba != 0) {
         float* bb = (float*)p->m26();                   // body AABB
         float size[4];                                  // +0x60
         size[0] = bb[3] - bb[0];
@@ -3427,7 +3430,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
 
         void* boxMem = ((HkMemory*)HKMEM_S_INSTANCE)->alloc(0x20, 0x24);
         *(unsigned short*)((char*)boxMem + 4) = 0x20;
-        void* box = FUN_010c05d0(size, gConvexRadius);   // hkBoxShape
+        void* box = FUN_010c05d0(size, DAT_015ba104);   // hkBoxShape
 
         float offset[4];                                // +0x20
         offset[0] = 0.0f; offset[1] = 0.0f; offset[2] = 0.0f; offset[3] = 0.0f;
@@ -3494,7 +3497,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     }
 
     FUN_01083400(HKWORLD_S_INSTANCE, phantom);
-    if (gSymmetryEnabled != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
+    if (DAT_01569aba != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
         (*(unsigned short*)((char*)shape + 6) -= 1) == 0)
         (**(void (***)(int))shape)(1);
 
@@ -3580,12 +3583,12 @@ extern "C" char FUN_00b54200(void* p)
 // @ 0x00b54300
 extern "C" void FUN_00b54300(void* a, void* b)
 {
-    if (gEditorCallbackObject == 0)
+    if (g_167ecdc == 0)
         return;
     int x = FUN_00b53940(a);
     int y = FUN_00b53940(b);
     if (x != 0 && y != 0)
-        gEditorCallbackObject->d1df0((void*)x, (void*)y);
+        g_167ecdc->d1df0((void*)x, (void*)y);
 }
 
 // @ 0x00b54340
@@ -4109,12 +4112,12 @@ void HkRefOwner::Remove(HkRangeSource* range)
 // @ 0x00b57bf0
 void __cdecl FUN_00b57bf0(void* a, void* b, float t)
 {
-    if (gEditorCallbackObject == 0)
+    if (g_167ecdc_s00b5_6fe0 == 0)
         return;
     void* ra = FUN_00b53940_s00b5_6fe0(a);
     void* rb = FUN_00b53940_s00b5_6fe0(b);
     if (ra != 0 && rb != 0)
-        ((HkWorld*)gEditorCallbackObject)->AddPair(ra, rb, t);
+        ((HkWorld*)g_167ecdc_s00b5_6fe0)->AddPair(ra, rb, t);
 }
 
 // @ 0x00b5a260
@@ -4172,7 +4175,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
     cinfo.f1c = 0.0f;
     cinfo.b94 = 1;
     cinfo.b95 = DAT_01569a94;
-    cinfo.setBroadPhaseWorldSize(gBroadPhaseWorldSize * DAT_013eb95c);
+    cinfo.setBroadPhaseWorldSize(DAT_0156b6ec * DAT_013eb95c);
     cinfo.f70 = DAT_01569aa0;
     cinfo.f68 = DAT_01569a98;
     cinfo.f6c = DAT_01569a9c;
@@ -4236,7 +4239,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
         FUN_00b54890((void*)((uint8_t*)obj + 4), buf, buf);
         FUN_00b54970((void*)((uint8_t*)obj + 0x1858), buf, buf);
     }
-    gEditorCallbackObject = (CObj*)obj;
+    DAT_0167ecdc = obj;
     FUN_010834f0(DAT_0167ecd0, obj);
 }
 
