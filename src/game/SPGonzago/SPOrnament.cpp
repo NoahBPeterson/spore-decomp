@@ -18,6 +18,8 @@ extern "C" char g_146c56c[];
 
 #include "game/types.h"
 #include "SP/cGameData.h"
+#include "SP/DirtyState.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cHitSphere.h"
 #include "SP/cInteractableObject.h"
@@ -219,8 +221,6 @@ extern "C" f64 g_1447a10;            // 0x01447a10
 extern "C" u8  g_168e65c;            // 0x0168e65c
 void* __cdecl   FUN_00f21760(void* obj, void* arg);                       // 0x00f21760
 void* __stdcall SP_NounManager(void* arg);                                // 0x00b3d300 (ret 4)
-void  __cdecl   FUN_00f47380(void* p);                                    // 0x00f47380 operator delete[]
-void  __cdecl   FUN_00571d90(void* self);                                 // 0x00571d90
 extern "C" f64 pow(f64 base, f64 exp);
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
@@ -255,18 +255,12 @@ struct cCombatant {
     void Ctor_00bfd4e0();                                     // 0x00bfd4e0
     void Dtor_00bfcd00();                                     // 0x00bfcd00
 };
-struct OrnModelImpl;
-typedef void (__thiscall *OrnModelFn)(OrnModelImpl* self, void* model, i32 flag);
-struct OrnModelImpl { void** mVtbl_00; };                     // +0x00 = vtable
-struct OrnModel {
-    OrnModelImpl* mpImpl_00;                                  // +0x00
+struct OrnModel : OwnerHandle {
     u32           mFlags_04;                                  // +0x04
     u8            pad_08[0x58 - 0x08];
     f32           mAlpha_58;                                  // +0x58
-    void Notify_16c(void* owner, i32 flag) {
-        OrnModelImpl* impl = mpImpl_00;
-        OrnModelFn fn = (OrnModelFn)(*(void**)((u8*)impl->mVtbl_00 + 0x16c));
-        fn(impl, owner, flag);
+    void Notify_16c(OwnerHandle* owner, i32 flag) {
+        mpTarget->Notify(owner, flag);
     }
 };
 static __forceinline f32 Clamp(f32 value, f32 lo, f32 hi)
@@ -884,7 +878,7 @@ void cInteractiveOrnament_s00c4_04c0::Dtor_00c40720()
     mVtbl_130 = g_146cbb8;
     *(void**)pCombat->mBytes_00 = g_146cb50;
     if (mKeys_24c != 0 && ((u32*)mKeys_24c)[-1] != 0)
-        FUN_00f47380(mKeys_24c);
+        operator delete[](mKeys_24c);
     pCombat->Dtor_00bfcd00();
     mVtbl_130 = g_146c56c;
     _ReadWriteBarrier();
@@ -988,7 +982,7 @@ void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
         mByte_a9 = 0;
         OrnModel* m = mpModel_d0;
         if (m != 0)
-            FUN_00571d90(m);
+            m->Notify();
     } else {
         void* nm = SP_NounManager(this);
         (**(void (__thiscall**)(void*, void*))(*(void***)nm + 0xd))(nm, this);
