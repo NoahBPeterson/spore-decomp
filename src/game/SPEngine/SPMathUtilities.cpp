@@ -10,24 +10,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 
-// ---- items of slice s00697c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-struct Vector3 {
-  float x, y, z;
-};
-}
-namespace SP {
-struct Quaternion {
-  float x, y, z, w;
-};
-}
-namespace SP {
-struct Matrix3 {
-  float m[9];
-};
-}
-// ---- items of slice s00697c40 end
-
 // ---- items of slice s00699a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class CurveSlopes {
  public:
@@ -207,15 +189,15 @@ RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from,
 
 // @ 0x006983a0
 namespace SP {
-void MatrixFromDirection(Matrix3* out, const Vector3* dir)
+void PositionToCanonicalOrientation(const RwVector3& position, RwMatrix33* out)
 {
-  float s = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + 1e-8f);
-  float x = dir->x * s;
-  float y = dir->y * s;
-  float z = dir->z * s;
-  out->m[6] = x;
-  out->m[7] = y;
-  out->m[8] = z;
+  float s = 1.0f / sqrtf(position.x * position.x + position.y * position.y + position.z * position.z + 1e-8f);
+  float x = position.x * s;
+  float y = position.y * s;
+  float z = position.z * s;
+  out->zAxis.x = x;
+  out->zAxis.y = y;
+  out->zAxis.z = z;
   float v0, v1, v2, v3, v4, v5;
   if (!(fabsf(z) < 0.999)) {
     float k = 1.0f / sqrtf(x * x + z * z + 1e-8f);
@@ -234,13 +216,13 @@ void MatrixFromDirection(Matrix3* out, const Vector3* dir)
     v4 = v0 * z - v2 * x;
     v5 = v1 * x - v0 * y;
   }
-  out->m[0] = v0;
-  out->m[1] = v1;
-  out->m[2] = v2;
-  out->m[3] = v3;
-  out->m[4] = v4;
-  out->m[5] = v5;
-  (void)*(volatile unsigned int*)&out->m[5];
+  out->xAxis.x = v0;
+  out->xAxis.y = v1;
+  out->xAxis.z = v2;
+  out->yAxis.x = v3;
+  out->yAxis.y = v4;
+  out->yAxis.z = v5;
+  (void)*(volatile unsigned int*)&out->yAxis.z;
 }
 }  // namespace SP
 

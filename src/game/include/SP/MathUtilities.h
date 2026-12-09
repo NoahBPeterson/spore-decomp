@@ -20,6 +20,8 @@ namespace SP {
 rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromDirections(rw::math::fpu::QuaternionTemplate<float, 0>* out,
                                                                       const rw::math::fpu::Vector3Template<float, 0>& from,
                                                                       const rw::math::fpu::Vector3Template<float, 0>& to);
+// 0x006983a0: orientation whose zAxis is the normalized position (a point on a sphere around the origin).
+void PositionToCanonicalOrientation(const rw::math::fpu::Vector3Template<float, 0>& position, rw::math::fpu::Matrix33Template<float, 0>* out);
 // 0x006985b0: a vector orthogonal to v (not normalized).
 rw::math::fpu::Vector3Template<float, 0>* FindOrthoVector(rw::math::fpu::Vector3Template<float, 0>* out,
                                                           const rw::math::fpu::Vector3Template<float, 0>& v);
