@@ -18,6 +18,15 @@
 #include "checkerlib/matrix_3x3.h"
 #include <xmmintrin.h>
 
+// Data owned by this file (retail .data / .rdata; names from how the code uses them).
+namespace CA { float kWorkspaceDirEps = 1e-06f; }
+float gMaxExtentAngle = 1.5707964f;
+float gExtentAngleScaleZ = -0.0125f;
+float gExtentAngleScaleX = 0.005f;
+float gExtentAngleScaleY = -0.0111f;
+int gApplyBoneGoals = 1;
+int gEnableGoalUpdate = 1;
+
 // ---- items of slice s009b3180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim {
 struct TargetFrame {
@@ -1992,7 +2001,6 @@ void NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
 // ---- items of slice s009b3e40 end
 
 // ---- items of slice s009b4e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_14471fc;  // 0.0f (or small)  0x014471fc
 extern const float g_1550b04;  // int  0x01550b04 (global gate)
 extern const float g_1550d3c;  // float 0x01550d3c
 extern const float g_1550d40;  // float 0x01550d40
@@ -2115,7 +2123,6 @@ extern "C" int DAT_01550d64;      // 0x01550d64  (float)
 extern "C" int DAT_01448874;      // 0x01448874  (float 1e-06f)
 extern "C" int DAT_013eb960;      // 0x013eb960  (float 0.01f)
 extern "C" int DAT_01485544;      // 0x01485544  (0.75f)
-extern "C" int DAT_014471fc;      // 0x014471fc  (0.0f)
 extern "C" int DAT_01550d6c;      // 0x01550d6c  (float)
 extern "C" int DAT_01550d68;      // 0x01550d68  (float)
 extern "C" int DAT_01550d70;      // 0x01550d70  (float)
@@ -2130,8 +2137,8 @@ extern "C" int DAT_01550d1c;      // 0x01550d1c  (float)
 extern "C" int DAT_01550d20;      // 0x01550d20  (float)
 extern "C" int DAT_01550d24;      // 0x01550d24  (float)
 extern "C" int DAT_01550d28;      // 0x01550d28  (float)
-extern "C" int DAT_015509e0;      // 0x015509e0
-extern "C" int DAT_015509ec;      // 0x015509ec
+extern "C" int gApplyBoneGoals;      // 0x015509e0
+extern "C" int gEnableGoalUpdate;      // 0x015509ec
 void  __fastcall FUN_0099c4a0(int this_, int dummy, int a, int b, float c, float d); // 0x0099c4a0
 void  __fastcall Bone_IntegrateVelocity(int this_, int dummy, float f, float* a, float* b); // 0x009b5ab0
 int   __fastcall FUN_00c37030(int this_);                          // 0x00c37030  (GetFootprintRadius)
@@ -2362,10 +2369,6 @@ extern const float g_1550d38;  // angle scale        0x01550d38
 extern const float g_1550d14;  // axis x             0x01550d14
 extern const float g_1550d18;  // axis y             0x01550d18
 extern const float g_1550d1c;  // axis z             0x01550d1c
-extern const float g_1550d04;  // clamp high         0x01550d04
-extern const float g_1550d7c;  // scale x            0x01550d7c
-extern const float g_1550d80;  // scale y            0x01550d80
-extern const float g_1550d84;  // scale z            0x01550d84
 extern int g_15509e4;          // root-update enable 0x015509e4
 extern int g_15509e8;          // extra-update enable 0x015509e8
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
@@ -3855,7 +3858,7 @@ int nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
     /* Both epsilons are the global 0x014471fc (1e-06f); when the measured value
        is at least the epsilon the address of the local is used instead. */
     float denom = self->mSizeA;
-    float* pDenom = (float*)&g_14471fc;
+    const float* pDenom = &CA::kWorkspaceDirEps;
     if (!(denom < *pDenom))
         pDenom = &denom;
     int result = 1;
@@ -3866,7 +3869,7 @@ int nSPCreatureAnim::Solver::IsDeeperRatio(Bone** a, Bone** b)
         float dy = ba->mOffsetY - bb->mOffsetY;
         float absdz = fabsf(ba->mOffsetZ - bb->mOffsetZ);
         float len = sqrtf(fsq(dy) + fsq(dx));
-        float* pLen = (float*)&g_14471fc;
+        const float* pLen = &CA::kWorkspaceDirEps;
         if (!(len < *pLen))
             pLen = &len;
         if (self->mSizeB / *pDenom < absdz / *pLen)
@@ -4951,7 +4954,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8e40(float para
             float local_8 = p->vy * requested_scale;
             float local_4 = p->vz * requested_scale;
             bone->Bone_IntegrateVelocity(fVar1, &local_c, (float*)p->f24_0);
-            if (DAT_015509e0 != 0) {
+            if (gApplyBoneGoals != 0) {
                 bone->hA0.FUN_0099c4a0(
                     (int)p->i44, (int)p->i48, p->f4c, p->f54);
             }
@@ -4962,7 +4965,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8e40(float para
 // @ 0x009b8f40
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8f40(float param_2)
 {
-    if (DAT_015509ec != 0 && *(char*)(*(int*)this + 0x3f5) == 0) {
+    if (gEnableGoalUpdate != 0 && *(char*)(*(int*)this + 0x3f5) == 0) {
         Vector30* v = anim_15b8.FUN_00ad2800();
         if (v != 0 && 3u <= (unsigned)(((char*)v->end - (char*)v->begin) / 0x30)) {
             Vector104* g = anim_15b8.GetPoliticalID();
@@ -5040,7 +5043,7 @@ float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* p
     param_2[1] = 0.0f;
     param_2[0] = 0.0f;
     float len = (float)sqrt(px * px + py * py);
-    if (len <= *(float*)&DAT_014471fc) {
+    if (len <= CA::kWorkspaceDirEps) {
         param_2[0] = 0.0f;
         param_2[1] = 0.0f;
         param_2[2] = 0.0f;
@@ -5179,16 +5182,16 @@ int* BuildOrientation(int* out, int* inst, char* so, void* self, float scale)
     float px, py, pz;
     FUN_009d0a40((void*)&px, so);
     (void)py;
-    ext.x = ((ext.x * g_1550d80) * k) * ext.x;
-    ext.y = ((ext.y * g_1550d84) * k) * ext.y;
-    ext.z = ((ext.z * g_1550d7c) * k) * ext.z;
-    float lo = -g_1550d04;
+    ext.x = ((ext.x * gExtentAngleScaleX) * k) * ext.x;
+    ext.y = ((ext.y * gExtentAngleScaleY) * k) * ext.y;
+    ext.z = ((ext.z * gExtentAngleScaleZ) * k) * ext.z;
+    float lo = -gMaxExtentAngle;
     if (ext.x < lo) ext.x = lo;
-    if (g_1550d04 < ext.x) ext.x = g_1550d04;
+    if (gMaxExtentAngle < ext.x) ext.x = gMaxExtentAngle;
     if (ext.y < lo) ext.y = lo;
-    if (g_1550d04 < ext.y) ext.y = g_1550d04;
+    if (gMaxExtentAngle < ext.y) ext.y = gMaxExtentAngle;
     if (ext.z < lo) ext.z = lo;
-    if (g_1550d04 < ext.z) ext.z = g_1550d04;
+    if (gMaxExtentAngle < ext.z) ext.z = gMaxExtentAngle;
     out[0] = (int)0;
     out[0] = 0;
     return out;
@@ -5274,7 +5277,7 @@ void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
 // @ 0x009ba040
 void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unused, float dt, float scale)
 {
-    if (g_14471fc > dt)
+    if (CA::kWorkspaceDirEps > dt)
         return;
     if (self->reset_262 == 0)
         return;
