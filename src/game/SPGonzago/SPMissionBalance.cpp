@@ -310,9 +310,7 @@ bool cMissionBalance::Init()
             cPlanetRecord* pRecord = GetPlanetRecordFromTargetType(ReadTargetPlanetType());
             if (pRecord) {
                 SetTargetPlanet(pRecord);
-                goto havePlanet;
-            }
-            {
+            } else {
                 cPlanetSearch search;
                 search.mKind = 0x20;
                 void* pPlanet = PickPlanet(&search);
@@ -329,7 +327,6 @@ bool cMissionBalance::Init()
             SetTargetPlanet(pPlanet);
         }
     }
-havePlanet:
     if (!CheckTargetValid())
         return false;
     SetInitialized();
