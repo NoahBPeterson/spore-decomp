@@ -34,6 +34,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpatialObject.h"
 #include "SP/cCity.h"
 #include "SP/cSpeciesProfile.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Random::RandomLinearCongruential;
@@ -176,7 +177,6 @@ extern "C" void* FUN_00bd8750(void* out, void* pos);             // 0x00bd8750
 extern "C" int   FUN_00ae2e40(int* self, int* stream);           // 0x00ae2e40
 extern "C" int   EA_IO_WriteUint32(void* s, void* p, int n, int z); // 0x0093aa70
 extern "C" int   EA_IO_StreamWrite(void* s, void* p, int n);     // 0x0093a9a0
-extern "C" void  FUN_00f47380(void* p);                          // 0x00f47380
 extern "C" void  SP_GetPropertyAsKey(void* obj, int key, void* out3); // 0x006a1250
 extern "C" void* FUN_006bb5e0();                                 // 0x006bb5e0
 extern "C" int   FUN_00b90b10(int* arr, int top, int index, int* elem,
@@ -2798,7 +2798,7 @@ void BucketArray::FUN_00b939f0(int param_2)
     int* old = (int*)self[1];
     if ((u32)self[2] > 1 && old != (int*)self[0x30 / 4]) {
         if (old < (int*)self[0x24 / 4] || old >= (int*)self[0x28 / 4]) {
-            FUN_00f47380(old);
+            operator delete[](old);
         } else {
             *old = self[0x1c / 4];
             self[0x1c / 4] = (int)old;
@@ -4984,7 +4984,7 @@ void TObj::FUN_00b9c5c0(void)
     }
     void* a = mArr;
     if (a != 0 && *(int*)((char*)a - 4) != 0) {
-        FUN_00f47380(a);
+        operator delete[](a);
     }
 }
 

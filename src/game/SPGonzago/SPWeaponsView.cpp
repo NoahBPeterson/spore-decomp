@@ -98,8 +98,7 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* operator_new(size_t nSize, const char* pName, int a);
 void* operator_new(size_t nSize, const char* pName, int a, int b);
-cGameNounManager* NounManager();
-void* NounManager(uint32_t id);
+namespace SP { cGameNounManager* NounManager(uint32_t id); }
 uint32_t GetHitEffectIdA();
 uint32_t GetHitEffectIdB();
 uint32_t GetHitEffectIdC();
@@ -133,8 +132,6 @@ u8    __cdecl FUN_00c8e7c0();                                         // 0x00c8e
 void  __cdecl FUN_00c8b130(u32 kind, int a, int b);                   // 0x00c8b130
 void  __cdecl FUN_00c88a00(u32 a, float b);                           // 0x00c88a00
 void  __cdecl FUN_00c8ad30(int a, int b);                             // 0x00c8ad30
-int   __cdecl FUN_00b25f40(u32 a);                                    // 0x00b25f40
-void  __cdecl NounManager_s00cc_3220(u32 a);                                     // 0x00b3d300
 u32   __cdecl FUN_00c9c2b0();                                         // 0x00c9c2b0
 int   __cdecl FUN_00cb37c0();                                         // 0x00cb37c0
 void  __cdecl FUN_00434040();                                         // 0x00434040
@@ -788,7 +785,7 @@ cSpatialObjectView* MakeDefaultAoEAreaView(void* pObject)
     uint32_t nNounId = ((cSpaceProjectile*)pArea)->GetEffectId();
     if (nNounId != 0xffffffffu) {
         uint32_t nId = ((cSpaceProjectile*)pArea)->GetEffectId();
-        NounManager(nId);
+        SP::NounManager(nId);
         if (FindNounFromId(nId) != nullptr) {
             void* pEffect = FindEffect(0x4178e6eu);
             if (pEffect != nullptr)
@@ -820,7 +817,7 @@ cSpatialObjectView* cCulturalProjectileView::MakeView(void* pObject)
     void* pEffect = FindEffect(0);
     if (pEffect != nullptr) {
         uint32_t nColor = ((cSpaceProjectile*)pObject)->GetEffectId();
-        NounManager(nColor);
+        SP::NounManager(nColor);
         if (FindNounFromId(nColor) != nullptr)
             UpdateBeamEffect(pEffect, &nColor, 5);
     }
@@ -886,8 +883,7 @@ void* cResourceProjectileView::MakeView(cSpatialObject* p)
     void* e = ((cSpatialObject*)v)->GetEffectObject(0);
     if (e) {
         int id = VT_4C_0(p);
-        NounManager_s00cc_3220(id);
-        if (FUN_00b25f40(id)) {
+        if (SP::NounManager(id)->GetCivilizationById(id)) {
             EffectUpdate blk;
             blk.mFlags = 0;
             blk.mCount = 0;
@@ -1030,8 +1026,7 @@ void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
     FUN_00c8b130(kind, 0, 0);
     if (VT_4C_0(sub) != -1) {
         u32 id = VT_4C_0(sub);
-        NounManager_s00cc_3220(id);
-        cNounObject* obj = (cNounObject*)FUN_00b25f40(id);
+        cNounObject* obj = (cNounObject*)SP::NounManager(id)->GetCivilizationById(id);
         if (obj) {
             EffectUpdate blk;
             blk.mFlags = obj->mEffectParam;
