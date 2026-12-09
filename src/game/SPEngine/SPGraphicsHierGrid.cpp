@@ -6,6 +6,7 @@
 #include "SP/cHierGrid.h"
 #include "SP/cGrid.h"
 #include "SP/cFrustumCull.h"
+#include "SP/HierGridHelpers.h"
 
 namespace {
 
