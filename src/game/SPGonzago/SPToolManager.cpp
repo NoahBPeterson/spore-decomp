@@ -1487,28 +1487,12 @@ struct PropDesc {
     int         p3, p4, p5;
     int         z0, z1;
     fp          f[7];
-    PropDesc() {}
     PropDesc(const char* n, unsigned h, int o, fp f0, fp a, fp b, fp c, fp d, fp e, fp ff)
         : name(n), hash(h), z0(0), z1(0) {
         f[0] = f0; f[1] = a; f[2] = b; f[3] = c; f[4] = d; f[5] = e; f[6] = ff; off = o;
     }
 };
-PropDesc gPropCurrentAmmoCount;
-PropDesc gPropRechargeTimer;
-PropDesc gPropAutoFireTimer;
-PropDesc gPropChargeTimer;
-PropDesc gPropMissCheckTimer;
-PropDesc gPropToolOwner;
-PropDesc gPropToolTarget;
-PropDesc gPropTargetDamagePointId;
-PropDesc gPropArea;
-PropDesc gPropBeam;
-PropDesc gPropAppTarget;
-PropDesc gPropInterruptedByDamage;
-PropDesc gPropDamageMultiplier;
-PropDesc gPropRangeMultiplier;
-PropDesc gPropProjectileScale;
-PropDesc gPropIsInUse;
+extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
 // ---- items of slice s013ac650 end
 
 
@@ -3891,36 +3875,36 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 // @ 0x013ac650
 void FUN_013ac650()
 {
-    gPropCurrentAmmoCount = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)0x00692ca0,
+    g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)0x00692ca0,
         (fp)0x00572810, (fp)0x00572840, (fp)0x00692ff0, (fp)0x00694ee0, (fp)0x00b1fbf0, (fp)0x0057cde0);
-    gPropRechargeTimer = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)0x00692ca0,
+    g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)0x00692ca0,
         (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    gPropAutoFireTimer = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)0x00692ca0,
+    g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)0x00692ca0,
         (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    gPropChargeTimer = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)0x00692ca0,
+    g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)0x00692ca0,
         (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    gPropMissCheckTimer = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)0x00692ca0,
+    g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)0x00692ca0,
         (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    gPropToolOwner = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)0x00692ca0,
+    g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)0x00692ca0,
         (fp)0x00bdc650, (fp)0x00bdd350, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    gPropToolTarget = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)0x00692ca0,
+    g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)0x00692ca0,
         (fp)0x00bdc650, (fp)0x00bdd350, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    gPropTargetDamagePointId = PropDesc("mTargetDamagePointId", 0x063fc849u, 284, (fp)0x00692ca0,
+    g_015b89f4 = PropDesc("mTargetDamagePointId", 0x063fc849u, 284, (fp)0x00692ca0,
         (fp)0x00572810, (fp)0x00572840, (fp)0x00692ff0, (fp)0x00694ee0, (fp)0x00b1fbf0, (fp)0x0057cde0);
-    gPropArea = PropDesc("mpArea", 0x03850926u, 288, (fp)0x00692ca0,
+    g_015b8a30 = PropDesc("mpArea", 0x03850926u, 288, (fp)0x00692ca0,
         (fp)0x0104e750, (fp)0x00bca960, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    gPropBeam = PropDesc("mpBeam", 0x03850927u, 292, (fp)0x00692ca0,
+    g_015b8a6c = PropDesc("mpBeam", 0x03850927u, 292, (fp)0x00692ca0,
         (fp)0x0104e780, (fp)0x00bca960, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    gPropAppTarget = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)0x00692ca0,
+    g_015b8aa8 = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)0x00692ca0,
         (fp)0x00bca770, (fp)0x00bca960, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00bca7e0, (fp)0x00ac8050);
-    gPropInterruptedByDamage = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)0x00692ca0,
+    g_015b8ae4 = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)0x00692ca0,
         (fp)0x00ac8750, (fp)0x00ac8780, (fp)0x00693090, (fp)0x00694fa0, (fp)0x00b1fbf0, (fp)0x0057ce00);
-    gPropDamageMultiplier = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)0x00692ca0,
+    g_015b8b20 = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)0x00692ca0,
         (fp)0x00572810, (fp)0x00ac88f0, (fp)0x006930b0, (fp)0x00694fc0, (fp)0x00b1fbf0, (fp)0x00acbb80);
-    gPropRangeMultiplier = PropDesc("mRangeMultiplier", 0x038509d5u, 328, (fp)0x00692ca0,
+    g_015b8b5c = PropDesc("mRangeMultiplier", 0x038509d5u, 328, (fp)0x00692ca0,
         (fp)0x00572810, (fp)0x00ac88f0, (fp)0x006930b0, (fp)0x00694fc0, (fp)0x00b1fbf0, (fp)0x00acbb80);
-    gPropProjectileScale = PropDesc("mProjectileScale", 0x039fb1a8u, 332, (fp)0x00692ca0,
+    g_015b8b98 = PropDesc("mProjectileScale", 0x039fb1a8u, 332, (fp)0x00692ca0,
         (fp)0x00572810, (fp)0x00ac88f0, (fp)0x006930b0, (fp)0x00694fc0, (fp)0x00b1fbf0, (fp)0x00acbb80);
-    gPropIsInUse = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)0x00692ca0,
+    g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)0x00692ca0,
         (fp)0x00ac8750, (fp)0x00ac8780, (fp)0x00693090, (fp)0x00694fa0, (fp)0x00b1fbf0, (fp)0x0057ce00);
 }
