@@ -355,27 +355,25 @@ extern float kTwoPow32;        // 0x013f4fd0  4.2949673e+09f (int -> float, nega
 extern float kFloatMax;        // 0x0147a528  3.402823466e+38F
 extern float kRealOne;         // 0x01485720  _HK_REAL_ONE
 extern float kRealZero;        // 0x01485378  _HK_REAL_ZERO
+extern float gCollisionRadiusSq;
 extern float kTier0Height;     // 0x01582e38
 extern float kTier1Height;     // 0x01582e3c
 extern float kTier2Height;     // 0x01582e40
 extern float kTier3Height;     // 0x01582e44
 extern float kTierMaxHeight;   // 0x01582e54  clamp ceiling for mClampedValue
-extern float kViewScale1;      // 0x01582fc4
-extern float kViewScale2;      // 0x01582fc8
-extern float kViewScale3;      // 0x01582fcc
-extern float kViewScale4;      // 0x01582fd0
-extern float kViewScale5;      // 0x01582fd4
-extern unsigned int g_0145f8d4;    // 0x0145f8d4  serialized blob version
-extern unsigned int g_0145f8d8;    // 0x0145f8d8  serialized blob sub-version
+extern int   kViewScale1;      // 0x01582fc4
+extern int   kViewScale2;      // 0x01582fc8
+extern int   kViewScale3;      // 0x01582fcc
+extern int   kViewScale4;      // 0x01582fd0
+extern int   kViewScale5;      // 0x01582fd4
 extern unsigned char g_015829b8;   // 0x015829b8  var-list descriptor table
 extern char g_01654c10;            // 0x01654c10  "space" game-mode record
 extern char g_01654c01;            // 0x01654c01  "creature" game-mode record
-extern float g_0169e13c;   // 0x0169e13c  last-seen avatar x
-extern float g_0169e140;   // 0x0169e140  last-seen avatar y
-extern float g_0169e144;   // 0x0169e144  last-seen avatar z
 #pragma pack(push, 4)
 #pragma pack(pop)
 struct Vector3_s00d2_dd20 { float x, y, z; };
+extern unsigned int g_0145f8d4;    // 0x0145f8d4  serialized blob version
+extern unsigned int g_0145f8d8;    // 0x0145f8d8  serialized blob sub-version
 struct CreatureModeState {
     int           mSelectedIndex;   // +0x00
     float         mZoom;            // +0x04
@@ -391,6 +389,37 @@ struct CreatureModeState {
     float         mPrevZ;           // +0x4c
 };
 extern CreatureModeState g_0169e370;   // 0x0169e370
+extern int   gSelectedPlanetIndex;                               // DAT_0169e370
+extern int g_169e370;                                                 // 0x0169e370
+extern float g_0169e13c;   // 0x0169e13c  last-seen avatar x
+extern float g_0169e140;   // 0x0169e140  last-seen avatar y
+extern float g_0169e144;   // 0x0169e144  last-seen avatar z
+// ---- data defined here (the only file that uses it); initial values are retail's
+float kTier0Height = 1000.0f;
+float kTier1Height = 2000.0f;
+float kTier2Height = 3000.0f;
+float kTier3Height = 4000.0f;
+float kTierMaxHeight = 9999.0f;
+int kViewScale1 = 1;
+int kViewScale2 = 2;
+int kViewScale3 = 3;
+int kViewScale4 = 4;
+int kViewScale5 = 5;
+float kSearchRadius0 = 0.5f;
+float kSearchRadius1 = 0.5f;
+float kSlotRadius0 = 0.5f;
+float kSlotRadius1 = 0.5f;
+float kChanceNear = 1.0f;
+float kChanceFar = 0.3f;
+float kTimerLimit = 20.0f;
+float gCollisionRadiusSq = 25.0f;
+float kForageRadiusScale3 = 10.0f;
+float kForageRadiusScale4 = 50.0f;
+float kForageRadiusScale5 = 10.0f;
+float kForageRadiusScale6 = 1.0f;
+float kForageRadiusScale7 = 1.5f;
+float kForageRadiusScale8 = 3.0f;
+float kForageRadiusMode9 = 20.0f;
 class cAvatar;
 class cTerrainSphere {
 public:
@@ -979,7 +1008,6 @@ struct CScatterMgr {
   void PlaceIndexed(void* node, int idx, int zero);       // 0x00b09b80 (ret 0xC)
 };
 CScatterMgr* FUN_00b3d440();                               // 0x00b3d440
-float g_collisionRadiusSq;                                 // 0x01582f38
 // ---- items of slice s00d38930 end
 
 // ---- items of slice s00d3a830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1469,14 +1497,9 @@ extern float g_01582e28;
 extern float g_01582e2c;
 extern float g_01582e30;
 extern float g_01582e34;
-extern float g_01582e38;
-extern float g_01582e3c;
-extern float g_01582e40;
-extern float g_01582e44;
 extern float g_01582e48;
 extern float g_01582e4c;
 extern float g_01582e50;
-extern float g_01582e54;
 extern int g_01582e58;
 extern float g_01582e60;
 extern float g_01582e64;
@@ -1520,7 +1543,6 @@ extern float g_01582f28;
 extern float g_01582f2c;
 extern float g_01582f30;
 extern int g_01582f34;
-extern float g_01582f38;
 extern float g_01582f3c;
 extern float g_01582f40;
 extern float g_01582f44;
@@ -1532,14 +1554,7 @@ extern float g_01582f58;
 extern float g_01582f5c;
 extern float g_01582f60;
 extern float g_01582f64;
-extern float g_01582f68;
-extern float g_01582f6c;
-extern float g_01582f70;
-extern float g_01582f74;
-extern float g_01582f78;
-extern float g_01582f7c;
 extern float g_01582f80;
-extern float g_01582f84;
 extern float g_01582f88;
 extern float g_01582f8c;
 extern float g_01582f90;
@@ -1555,11 +1570,6 @@ extern int g_01582fb4;
 extern float g_01582fb8;
 extern float g_01582fbc;
 extern float g_01582fc0;
-extern int g_01582fc4;
-extern int g_01582fc8;
-extern int g_01582fcc;
-extern int g_01582fd0;
-extern int g_01582fd4;
 extern float g_01582fd8;
 extern float g_01582fdc;
 extern float g_01582fe0;
@@ -1575,7 +1585,6 @@ extern float g_0169e280;
 extern float g_0169e284;
 extern float g_0169e288;
 extern float g_0169e28c;
-extern bool g_0169e290;
 extern bool g_0169e291;
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
@@ -1922,7 +1931,6 @@ struct Scenario {
 // ---- items of slice s00d3f9e0 end
 
 // ---- items of slice s00d40930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   gSelectedPlanetIndex;                               // DAT_0169e370
 extern float gAvatarHerdPosX;                                    // DAT_0167ea30
 extern float gAvatarHerdPosY;                                    // DAT_0167ea34
 extern float gAvatarHerdPosZ;                                    // DAT_0167ea38
@@ -2007,7 +2015,6 @@ struct cDOMNode { void* GetParent(); };                          // 0x00ff0420
 
 // ---- items of slice s00d425f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
-extern int g_169e370;                                                 // 0x0169e370
 extern void* __cdecl FUN_00cd7d10();
 extern void* __cdecl FUN_00d3d420();
 extern void* __cdecl FUN_00bbf9b0();
@@ -2540,6 +2547,7 @@ extern "C" void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, unsign
 extern int* Fn_00d3b3c0(int* pSrcBegin, int* pSrcEnd, int* pDst);          // 0x00d3b3c0
 extern void Fn_00f47380(void* p);                                          // 0x00f47380
 extern unsigned char g_bUnlockFlag;                     // 0x0169e290
+extern bool g_0169e290;
 extern float g_fUnlockX;                                // 0x0169e298
 extern float g_fUnlockY;                                // 0x0169e29c
 extern float g_fUnlockZ;                                // 0x0169e2a0
@@ -3235,14 +3243,14 @@ AppObj* __cdecl App_s00d4_1a70();                // 0x0067dd10
 // ---- items of slice s00d41a70 end
 
 // ---- items of slice s00d48010 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kSearchRadius0;                   // 0x01582f68
-extern const float kSearchRadius1;                   // 0x01582f6c
-extern const float kSlotRadius0;                     // 0x01582f70
-extern const float kSlotRadius1;                     // 0x01582f74
-extern const float kChanceNear;                      // 0x01582f78
-extern const float kChanceFar;                       // 0x01582f7c
+extern float kSearchRadius0;                   // 0x01582f68
+extern float kSearchRadius1;                   // 0x01582f6c
+extern float kSlotRadius0;                     // 0x01582f70
+extern float kSlotRadius1;                     // 0x01582f74
+extern float kChanceNear;                      // 0x01582f78
+extern float kChanceFar;                       // 0x01582f7c
 extern const float kMsToSec;                        // 0x013f9428 (0.001f)
-extern const float kTimerLimit;                      // 0x01582f84
+extern float kTimerLimit;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
 struct ItemPair { uint32_t a, b; };
 struct ItemVector
@@ -3352,13 +3360,6 @@ extern cUILayoutManager* gUILayoutManager;   // 0x016c7aa4
 
 // ---- items of slice s00d38a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720;   // 0x01485720  _HK_REAL_ONE = 1.0f
-extern float g_1582e90;   // 0x01582e90  10.0f
-extern float g_1582e94;   // 0x01582e94  50.0f
-extern float g_1582e98;   // 0x01582e98  10.0f
-extern float g_1582e9c;   // 0x01582e9c   1.0f
-extern float g_1582ea0;   // 0x01582ea0   1.5f
-extern float g_1582ea4;   // 0x01582ea4   3.0f
-extern float g_1582eac;   // 0x01582eac  20.0f
 struct cForageRadiusSource {
     char  mPad_0000[0x358];
     float mRadius;                                        // +0x358
@@ -4351,6 +4352,9 @@ void __stdcall FUN_00d389d0(int param_1, int param_2)
   SP::GetTriggerMgr()->PostTrigger(param_1, 1, 1, 0, 0, 0);
 }
 
+extern float kForageRadiusScale3, kForageRadiusScale4, kForageRadiusScale5;
+extern float kForageRadiusScale6, kForageRadiusScale7, kForageRadiusScale8;
+extern float kForageRadiusMode9;
 // @ 0x00d38a30
 float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature)
 {
@@ -4368,19 +4372,19 @@ float __cdecl FUN_00d38a30(int mode, cSPCreatureBase* creature)
     case 2:
         return radius;
     case 3:
-        return g_1582e90 * radius;
+        return kForageRadiusScale3 * radius;
     case 4:
-        return g_1582e94 * radius;
+        return kForageRadiusScale4 * radius;
     case 5:
-        return g_1582e98 * radius;
+        return kForageRadiusScale5 * radius;
     case 6:
-        return g_1582e9c * radius;
+        return kForageRadiusScale6 * radius;
     case 7:
-        return g_1582ea0 * radius;
+        return kForageRadiusScale7 * radius;
     case 8:
-        return g_1582ea4 * radius;
+        return kForageRadiusScale8 * radius;
     case 9:
-        return g_1582eac;
+        return kForageRadiusMode9;
     default:
         return 1.0f;
     }
@@ -4502,7 +4506,7 @@ void FUN_00d38d80(char param_1)
 // @ 0x00d38dd0
 void FUN_00d38dd0(int param_1, CCollisionNoun* param_2, int param_3, int param_4, int param_5, int param_6, float* param_7)
 {
-  if (param_7[0] * param_7[0] + param_7[1] * param_7[1] + param_7[2] * param_7[2] > g_collisionRadiusSq) {
+  if (param_7[0] * param_7[0] + param_7[1] * param_7[1] + param_7[2] * param_7[2] > gCollisionRadiusSq) {
     if (param_2->mSlot20() == 0x2C9CC91) {
       CCollisionEntry* entry = (CCollisionEntry*)param_2->mSlot0c(0x2C9CC8E);
       if (entry != 0 && entry->mField16c == 0) {
@@ -5980,15 +5984,15 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0xb67c4f9au, g_01582f88);
         GetFloat(pl, 0xf5c2bf12u, g_01582f8c);
         GetFloat(pl, 0x3964a33du, g_01582f90);
-        GetFloat(pl, 0x11074694u, g_01582e38);
-        GetFloat(pl, 0x2c73027u, g_01582e3c);
-        GetFloat(pl, 0x2c73028u, g_01582e40);
-        GetFloat(pl, 0x2c73029u, g_01582e44);
+        GetFloat(pl, 0x11074694u, kTier0Height);
+        GetFloat(pl, 0x2c73027u, kTier1Height);
+        GetFloat(pl, 0x2c73028u, kTier2Height);
+        GetFloat(pl, 0x2c73029u, kTier3Height);
         GetFloat(pl, 0x12292735u, g_0169e27c);
         GetFloat(pl, 0x32292736u, g_01582e48);
         GetFloat(pl, 0x92292737u, g_01582e4c);
         GetFloat(pl, 0x12292738u, g_01582e50);
-        GetFloat(pl, 0x8c248961u, g_01582e54);
+        GetFloat(pl, 0x8c248961u, kTierMaxHeight);
         GetInt(pl, 0xf15cd7e4u, g_01582e58);
         GetInt(pl, 0x51cbead0u, g_01582e5c);
         g_01582e58 *= 1000;
@@ -6037,8 +6041,8 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetPropertyAsVector2(pl, 0xd0fc1cacu, g_01583330);
         GetFloat(pl, 0xe11cb6ccu, g_01582f30);
         GetInt(pl, 0xdb370fb5u, g_01582f34);
-        GetFloat(pl, 0xbf5e5d72u, g_01582f38);
-        g_01582f38 = g_01582f38 * g_01582f38;
+        GetFloat(pl, 0xbf5e5d72u, gCollisionRadiusSq);
+        gCollisionRadiusSq = gCollisionRadiusSq * gCollisionRadiusSq;
         GetFloat(pl, 0x65525b4eu, g_01582f3c);
         GetFloat(pl, 0x6459830bu, g_01582f40);
         GetFloat(pl, 0xfd87b588u, g_01582f44);
@@ -6057,14 +6061,14 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetBool(pl, 0xf7e9bdeeu, g_01582df6);
         GetFloat(pl, 0x5e352b93u, g_01582f64);
         GetFloat(pl, 0xa6a4f0bu, g_0169e28c);
-        GetFloat(pl, 0x41752dd5u, g_01582f68);
-        GetFloat(pl, 0xda14d908u, g_01582f6c);
-        GetFloat(pl, 0x90c1b65cu, g_01582f70);
-        GetFloat(pl, 0xa3e580f3u, g_01582f74);
-        GetFloat(pl, 0x4e229d3eu, g_01582f78);
-        GetFloat(pl, 0x832f6d3du, g_01582f7c);
+        GetFloat(pl, 0x41752dd5u, kSearchRadius0);
+        GetFloat(pl, 0xda14d908u, kSearchRadius1);
+        GetFloat(pl, 0x90c1b65cu, kSlotRadius0);
+        GetFloat(pl, 0xa3e580f3u, kSlotRadius1);
+        GetFloat(pl, 0x4e229d3eu, kChanceNear);
+        GetFloat(pl, 0x832f6d3du, kChanceFar);
         GetFloatOutOfLine(pl, 0x553c6e30u, g_01582f80);
-        GetFloatOutOfLine(pl, 0x4d5f54b6u, g_01582f84);
+        GetFloatOutOfLine(pl, 0x4d5f54b6u, kTimerLimit);
         GetFloatOutOfLine(pl, 0x5933f8f4u, g_01582fa4);
         GetFloatOutOfLine(pl, 0x397b295au, g_01582fa8);
         GetBoolOutOfLine(pl, 0x42b6c4b6u, g_0169e291);
@@ -6074,11 +6078,11 @@ void LoadCreatureGameplayTuning(uint32_t groupID, uint32_t instanceID)
         GetFloat(pl, 0x94a76e85u, g_01582fb8);
         GetFloat(pl, 0x196c4280u, g_01582fbc);
         GetFloat(pl, 0xdcbc7c1eu, g_01582fc0);
-        GetInt(pl, 0xbcfd2a42u, g_01582fc4);
-        GetInt(pl, 0xbcfd2a41u, g_01582fc8);
-        GetInt(pl, 0xbcfd2a40u, g_01582fcc);
-        GetInt(pl, 0xbcfd2a47u, g_01582fd0);
-        GetInt(pl, 0xbcfd2a46u, g_01582fd4);
+        GetInt(pl, 0xbcfd2a42u, kViewScale1);
+        GetInt(pl, 0xbcfd2a41u, kViewScale2);
+        GetInt(pl, 0xbcfd2a40u, kViewScale3);
+        GetInt(pl, 0xbcfd2a47u, kViewScale4);
+        GetInt(pl, 0xbcfd2a46u, kViewScale5);
         GetFloat(pl, 0x9efa4612u, g_01582fd8);
         GetFloat(pl, 0x7195edf1u, g_01582eb0);
         GetUInt(pl, 0xac640ba9u, g_01582eb4);
