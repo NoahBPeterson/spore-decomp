@@ -20,6 +20,10 @@ extern "C" char g_1475ff8[];
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP {
+extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
+}
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cDataSerializationInfo.h"
@@ -359,7 +363,6 @@ struct COps {
     u8    FUN_00b35d30(u32, f32, void*, u32);         // 0x00b35d30
     void* FUN_00b7f250();                             // 0x00b7f250 SP::BuildSurfaceOrientation2
     void  FUN_00b184c0();                             // 0x00b184c0 SP::cGameData::~cGameData
-    u32   FUN_00a68fb0(u32);                          // 0x00a68fb0 RandomUint32Uniform
 };
 void* __cdecl FUN_00b7e560(void*);                    // 0x00b7e560 SP::RandomDirection3
 void* __stdcall FUN_00b3d350(void*, void*, void*);    // 0x00b3d350 SP::PlanetModel
@@ -2178,8 +2181,6 @@ public:
     int GetCommContext();                            // 0x00ce6950 ([this+0x184])
     float GetSpeed();                                // 0x0104be50 ([this+0x1d8])
 };
-class RandomLC { public: unsigned RandomUint32Uniform(unsigned n); };   // 0x00a68fb0 (thiscall)
-extern RandomLC sMathRandom;                                          // 0x01601760
 struct Member {                                       // tribe member (type 0x1a55e4d)
 virtual void v00();
 virtual void v04();
@@ -3797,7 +3798,7 @@ void __cdecl FUN_00cb59b0(void* self, f32* pos, f32 f1, f32 f2, s32 mode, s32 id
     f32 v = f1;
     if (mode != 3) {
         s32 n = (s32)f2;
-        u32 r = MOPS((void*)0x01601760)->FUN_00a68fb0((u32)n);
+        u32 r = SP::sMathRandom.RandomUint32Uniform((u32)n);
         v = (f32)((s32)r + (s32)f1);
     }
 
@@ -6666,7 +6667,7 @@ bool cAttackTick::Update()
                                             for (int i = 0; i < n; ++i) {
                                                 member = members->mpBegin[i];
                                                 if (member->GetTypeId() == 0x1a55e4d && member->flag289 &&
-                                                    sMathRandom.RandomUint32Uniform(4) == 0) {
+                                                    SP::sMathRandom.RandomUint32Uniform(4) == 0) {
                                                     Projectile* proj = GetNounManager()->GetProjectile();
                                                     proj->SetOwnerId(city->GetOwnerId());
                                                     proj->sub34.SetPosition(member->sub34.GetPosition());
