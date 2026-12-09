@@ -4056,9 +4056,12 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
         name = (mode == (void*)0x01654c10) ? kLayout_ScenarioVehicle : kLayout_CivVehicle;
         break;
     case 7:
-        if (mode != (void*)0x01654c05)
-            goto default_case;
-        flags = 0x5b598f6;  name = kLayout_CityMinimap;           break;
+        if (mode == (void*)0x01654c05) {
+            flags = 0x5b598f6;  name = kLayout_CityMinimap;
+        } else {
+            flags = 0xe9f70df9;  name = kLayout_SharedHealthBar;
+        }
+        break;
     case 8:
         flags = 0xe9f70df9;
         name = (mode == (void*)0x01654c05) ? kLayout_SpaceCity : kLayout_SharedHealthBar;
@@ -4066,13 +4069,12 @@ int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
     case 9:  flags = 0xe9f70df9; name = kLayout_Building;         break;
     case 11: flags = 0xe9f70df9; name = kLayout_UFO;              break;
     case 12:
-        if (mode != (void*)0x01654c01 && mode != (void*)0x01654c10)
-            goto default_case;
-        flags = 0xe9f70df9;  name = kLayout_Creature;             break;
+        flags = 0xe9f70df9;
+        name = (mode == (void*)0x01654c01 || mode == (void*)0x01654c10) ? kLayout_Creature : kLayout_SharedHealthBar;
+        break;
     case 14: flags = 0x5b598f6;  name = kLayout_CRGMinimap;       break;
     case 16: flags = 0xe9f70df9; name = kLayout_FixedObject;      break;
     default:
-    default_case:
         flags = 0xe9f70df9;  name = kLayout_SharedHealthBar;      break;
     }
 
@@ -5017,7 +5019,7 @@ EStr* FUN_00b6b810(EStr* result, void* obj)
         t->v30(&s, &key, 1);
         result->Construct(s.GetText());
     } else {
-        u32 sub;
+        u32 sub = 0;
         switch (creature->FUN_00c22dc0()) {
         case 1: sub = 0x567d1d3; break;
         case 2: sub = 0x567d1d2; break;
@@ -5028,11 +5030,10 @@ EStr* FUN_00b6b810(EStr* result, void* obj)
         case 7: sub = 0x567d1d5; break;
         case 8: sub = 0x567d1d4; break;
         case 9: sub = 0x567d1d0; break;
-        default:
-            result->Construct(name.mBegin);
-            goto epilogue;
         }
-        {
+        if (sub == 0) {
+            result->Construct(name.mBegin);
+        } else {
             cString_s00b6_b1a0 s(0xf71fa311, sub, name.mBegin);
             cTextObj* t = FUN_0067de40()->r20();
             t->v30(&s, &key, 1);
@@ -5040,7 +5041,6 @@ EStr* FUN_00b6b810(EStr* result, void* obj)
         }
     }
 
-epilogue:
     return result;
 }
 
@@ -5081,8 +5081,9 @@ cVar ResolveVar(VObj* obj)
             return cVar(v.mpBegin);
     }
 
-    Named* x;
-    int key;
+    Named* x = 0;
+    int key = 0;
+    bool checkNamed = true;
     switch (obj->GetVarID())
     {
         case 0xd0036e08:
@@ -5104,11 +5105,11 @@ cVar ResolveVar(VObj* obj)
 
         case 0xee9b2232:
             x = CastEE9B(obj);
-            goto chk;
+            break;
 
         case 0xee02c7:
             x = CastEE02(obj)->GetNamed();
-            goto chk;
+            break;
 
         case 0x116d858:
         {
@@ -5124,19 +5125,21 @@ cVar ResolveVar(VObj* obj)
             obj->Cast(0x137e8e0);
             if (n)
                 return cVar(n->sub.GetName());
-            goto dflt;
+            break;
         }
 
         case 0x1a55e4d:
             key = 9;
-            goto lookup;
+            break;
 
         case 0x1b92b27:
         {
             Creature* c = CastB92(obj);
-            if (!c) goto dflt;
+            if (!c)
+                break;
             Herd* h = c->m128;
-            if (!h) goto dflt;
+            if (!h)
+                break;
             if (h->ma4 == GetSetting9()->GetAvatarProfile())
             {
                 uint32_t k;
@@ -5157,7 +5160,7 @@ cVar ResolveVar(VObj* obj)
 
         case 0x436f315:
             key = 0xa;
-            goto lookup;
+            break;
 
         case 0x4e3faaf:
             return ResolveB6BA50(obj);
@@ -5165,17 +5168,18 @@ cVar ResolveVar(VObj* obj)
         case 0x70704db:
         {
             VObj* p = CastE9CB(obj);
-            if (!p) goto dflt;
+            if (!p)
+                break;
             return cVar(p->GetText());
         }
 
         case 0xff10521:
             key = 7;
-            goto lookup;
+            break;
 
         case 0xecade42:
             key = 8;
-            goto lookup;
+            break;
 
         case 0x1007ae63:
             if (GetCurrentGameMode_s00b6_baf0() == 0x1654c05)
@@ -5184,31 +5188,33 @@ cVar ResolveVar(VObj* obj)
                 if (a)
                 {
                     x = (Named*)a->Get84();
-                    goto nochk;
+                    checkNamed = false;
+                    break;
                 }
                 key = 0xc;
             }
             else
                 key = 6;
-            goto lookup;
+            break;
 
         case 0x4f176642:
             return ResolveB6B810(obj);
 
         case 0x4f396a66:
             x = CheckType(obj, 0x18c6d19);
-            goto chk;
+            break;
 
         default:
-            goto dflt;
+            break;
     }
 
-chk:
-    if (!x) goto dflt;
-nochk:
-    return cVar(x->sub.GetName());
+    if (key == 0)
+    {
+        if (checkNamed && !x)
+            return cVar(gEmptyStr);
+        return cVar(x->sub.GetName());
+    }
 
-lookup:
     {
         VObj* bld = obj->Cast(0xe9cb8ba);
         VObj* oth = obj->Cast(0x436f315);
@@ -5218,19 +5224,19 @@ lookup:
         switch (mode)
         {
             case 4:
-            cityPath:
-                if (bld)
-                    city = (City*)bld->Get84();
-                else if (oth)
-                    city = oth->GetCityMember();
-                else
-                    break;
-                civ = city->GetCivilization();
-                break;
             case 5:
             {
-                if (!GetUniverseContext() && GetActivePlanet()->GetState() == 4)
-                    goto cityPath;
+                if (mode == 4 || (!GetUniverseContext() && GetActivePlanet()->GetState() == 4))
+                {
+                    if (bld)
+                        city = (City*)bld->Get84();
+                    else if (oth)
+                        city = oth->GetCityMember();
+                    else
+                        break;
+                    civ = city->GetCivilization();
+                    break;
+                }
                 int id = -1;
                 if (bld)
                     id = bld->GetID();
@@ -5254,9 +5260,6 @@ lookup:
         }
         return cVar(text);
     }
-
-dflt:
-    return cVar(gEmptyStr);
 }
 
 // @ 0x00b6c180

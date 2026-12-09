@@ -785,69 +785,60 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
         FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
         return;
     }
+    enum { kDefault, kIncrement, kCompare, kAddThenCompare };
+    int action = kIncrement;
     if (msg == 0xf46092d4u) {
         u32 key = *(u32*)((char*)arg + 8);
         if (FUN_00c4db00(ecx_this, key))
             return;  // fallthrough to HandleMessage
         FUN_00c4dbe0((char*)ecx_this + 0x1cc, &key);   // push_back
-        goto LAB_INC;
-    }
-    if (msg == 0xf46092dau) {
+    } else if (msg == 0xf46092dau) {
         int v = *(int*)((char*)arg + 8);
-        if (v < 1) {
-            FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
-            return;
+        action = kDefault;
+        if (v >= 1) {
+            self->mCounter1c8 += v;
+            action = kCompare;
         }
-        self->mCounter1c8 += v;
-        goto LAB_COMPARE;
-    }
-    if (msg == 0xf46092dbu) {
-        if (FUN_01021080() != 0)
-            goto LAB_CASE_DEFAULT;
-        if (FUN_010212a0() == 0)
-            goto LAB_CASE_DEFAULT;
-        int ctx = (int)FUN_010212a0();
-        u32 found = FUN_00ce6950(ctx);
-        (void)found;
-        if (FUN_00c4db00(ecx_this, found))
-            goto LAB_CASE_DEFAULT;
-        FUN_00c4dbe0((char*)ecx_this + 0x1cc, &found);
-        goto LAB_INC;
-    }
-    if (msg == 0xf46092c1u) {
+    } else if (msg == 0xf46092dbu) {
+        action = kDefault;
+        if (FUN_01021080() == 0 && FUN_010212a0() != 0) {
+            int ctx = (int)FUN_010212a0();
+            u32 found = FUN_00ce6950(ctx);
+            if (!FUN_00c4db00(ecx_this, found)) {
+                FUN_00c4dbe0((char*)ecx_this + 0x1cc, &found);
+                action = kIncrement;
+            }
+        }
+    } else if (msg == 0xf46092c1u) {
         int a0 = *(int*)((char*)arg + 0x20);
         int a1 = *(int*)((char*)arg + 0x28);
         if (*(int*)((char*)arg + 8) == 0) {
             int ctx = (int)FUN_01021300();
             int found = FUN_00ce6950(ctx);
             if (a1 != found)
-                goto LAB_ADD_A0;
-            goto LAB_INC;
+                action = kAddThenCompare;
+        } else {
+            int v = *(int*)((char*)arg + 0x10);
+            if (v == (int)0xb978c47a || v == 0x7ecbe6f5)
+                self->mCounter1c8 -= a0;
+            action = kDefault;
         }
-        int v = *(int*)((char*)arg + 0x10);
-        if (v == (int)0xb978c47a || v == 0x7ecbe6f5)
-            self->mCounter1c8 -= a0;
-        goto LAB_CASE_DEFAULT;
     }
-LAB_INC:
-    FUN_00c4db30(ecx_this, 1);
-    self->mCounter1c8 += 1;
-LAB_COMPARE:
-    if ((u32)self->mField1c4 > (u32)self->mCounter1c8) {
-        FUN_00c47d80(ecx_this);          // TriggerUIUpdate
-        FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
-        return;
-    }
-    FUN_00c4b760(ecx_this);
-    FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
-    return;
-LAB_ADD_A0:
-    {
+    if (action == kAddThenCompare) {
         int a0 = *(int*)((char*)arg + 0x20);
         self->mCounter1c8 += a0;
+        action = kCompare;
+    } else if (action == kIncrement) {
+        FUN_00c4db30(ecx_this, 1);
+        self->mCounter1c8 += 1;
+        action = kCompare;
     }
-    goto LAB_COMPARE;
-LAB_CASE_DEFAULT:
+    if (action == kCompare) {
+        if ((u32)self->mField1c4 > (u32)self->mCounter1c8)
+            FUN_00c47d80(ecx_this);          // TriggerUIUpdate
+        else
+            FUN_00c4b760(ecx_this);
+    }
     FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
 }
 
@@ -938,110 +929,106 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
     SP::ThisStubs* self = (SP::ThisStubs*)ecx_this;
     u32* p = a;
     void* chosen = 0;
-    if (*(u32*)((char*)ecx_this + 0x78) != 0x398aca5eu)
-        goto LAB_PICK;
+    if (*(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
+        float minR = self->ReadMinRange();
+        float maxR = self->ReadMaxRange();
+        int numJumps = self->ReadNumJumps();
+        u32 r1 = p[1];
 
-    float minR = self->ReadMinRange();
-    float maxR = self->ReadMaxRange();
-    int numJumps = self->ReadNumJumps();
-    u32 r1 = p[1];
+        // query block (0x1ff1 / r1 / 4 / -1,-1,-1 / jumps)
+        int   q0 = 0x1ff1;
+        u32   q1 = r1;
+        int   q2 = 4;
+        float qmin = gNegOneF, qmax = gNegOneF, qtravel = gNegOneF;
+        int   qjumps = 0;
+        (void)qjumps;
+        if (0.0f <= minR)
+            qmin = minR;
+        if (maxR > gZeroF)
+            qmax = maxR;
+        FUN_00ffbe50();
+        qtravel = (float)FUN_00ffbfc0();
+        qjumps = numJumps;
 
-    // query block (0x1ff1 / r1 / 4 / -1,-1,-1 / jumps)
-    int   q0 = 0x1ff1;
-    u32   q1 = r1;
-    int   q2 = 4;
-    float qmin = gNegOneF, qmax = gNegOneF, qtravel = gNegOneF;
-    int   qjumps = 0;
-    (void)qjumps;
-    if (0.0f <= minR)
-        qmin = minR;
-    if (maxR > gZeroF)
-        qmax = maxR;
-    FUN_00ffbe50();
-    qtravel = (float)FUN_00ffbfc0();
-    qjumps = numJumps;
+        float hostPos[3];      // esp+0x30/34/38
+        void* civ = (void*)self->GetPlanetRec(0);      // esp+0x54
+        (void)civ;
+        float* cp = (float*)FUN_00c5c5e0x((int)p);     // GetCities -> float[3]
+        hostPos[0] = cp[0];
+        hostPos[1] = cp[1];
+        hostPos[2] = cp[2];
 
-    float hostPos[3];      // esp+0x30/34/38
-    void* civ = (void*)self->GetPlanetRec(0);      // esp+0x54
-    (void)civ;
-    float* cp = (float*)FUN_00c5c5e0x((int)p);     // GetCities -> float[3]
-    hostPos[0] = cp[0];
-    hostPos[1] = cp[1];
-    hostPos[2] = cp[2];
+        // build the star-record vector
+        struct Vec { void* b; void* e; void* c; };
+        Vec planetVec;
+        planetVec.b = 0; planetVec.e = 0; planetVec.c = 0;
+        FUN_00b3d2a0x(hostPos, &q0, &planetVec);
+        FUN_00bb1080x(hostPos, &q0, &planetVec);
 
-    // build the star-record vector
-    struct Vec { void* b; void* e; void* c; };
-    Vec planetVec;
-    planetVec.b = 0; planetVec.e = 0; planetVec.c = 0;
-    FUN_00b3d2a0x(hostPos, &q0, &planetVec);
-    FUN_00bb1080x(hostPos, &q0, &planetVec);
-
-    void** pv = (void**)planetVec.b;
-    void** endv = (void**)planetVec.e;
-    int n = (int)((char*)endv - (char*)pv) / 4;
-    float bestTravel = gHugeF;
-    float bestDist = gNegOneF;
-    void* bestStar = 0;
-    for (int i = 0; i < n; ++i) {
-        void* star = pv[i];
-        if (FUN_00bb9af0x(1))
-            continue;
-        int bit = FUN_00bb9ae0x((int)star) & 0x1f;
-        if ((p[1] & (1u << bit)) == 0)
-            continue;
-        if (bestStar == star)
-            continue;
-        float* sp = (float*)FUN_00c5c5e0x((int)star);
-        float dx = hostPos[0] - sp[0];
-        float dy = hostPos[1] - sp[1];
-        float dz = hostPos[2] - sp[2];
-        float dist = dz * dz + dy * dy + dx * dx;
-        if (!FUN_00bb9c90x(star)) {
-            FUN_00b3d2a0y(star, p);
-            FUN_00bb4af0x(star, p);
-        }
-        void** pl = (void**)FUN_00bba790x((int)star);
-        int m = (int)((char*)pl[1] - (char*)pl[0]) / 4;
-        for (int j = 0; j < m; ++j) {
-            int planet = *(int*)((char*)pl[0] + j * 4);
-            int pb = (*(int*)(planet + 0x28)) & 0x1f;
-            if ((*p & (1u << pb)) == 0)
+        void** pv = (void**)planetVec.b;
+        void** endv = (void**)planetVec.e;
+        int n = (int)((char*)endv - (char*)pv) / 4;
+        float bestTravel = gHugeF;
+        float bestDist = gNegOneF;
+        void* bestStar = 0;
+        for (int i = 0; i < n; ++i) {
+            void* star = pv[i];
+            if (FUN_00bb9af0x(1))
                 continue;
-            int pb2 = FUN_00b8dab0x(planet) & 0x1f;
-            if ((p[2] & (1u << pb2)) == 0)
+            int bit = FUN_00bb9ae0x((int)star) & 0x1f;
+            if ((p[1] & (1u << bit)) == 0)
                 continue;
-            int t1 = 0, t2 = 0;
-            float travel = (*(float(__thiscall**)(void*, int, void*))(*(char**)ecx_this + 0x184))(ecx_this, planet, &t1);
-            (void)t2;
-            if (travel <= 0.0f)
+            if (bestStar == star)
                 continue;
-            bool better;
-            if (travel == bestDist)
-                better = (dist < bestTravel);
-            else
-                better = (bestDist < travel);
-            if (better) {
-                bestTravel = dist;
-                bestDist = travel;
-                bestStar = star;
+            float* sp = (float*)FUN_00c5c5e0x((int)star);
+            float dx = hostPos[0] - sp[0];
+            float dy = hostPos[1] - sp[1];
+            float dz = hostPos[2] - sp[2];
+            float dist = dz * dz + dy * dy + dx * dx;
+            if (!FUN_00bb9c90x(star)) {
+                FUN_00b3d2a0y(star, p);
+                FUN_00bb4af0x(star, p);
+            }
+            void** pl = (void**)FUN_00bba790x((int)star);
+            int m = (int)((char*)pl[1] - (char*)pl[0]) / 4;
+            for (int j = 0; j < m; ++j) {
+                int planet = *(int*)((char*)pl[0] + j * 4);
+                int pb = (*(int*)(planet + 0x28)) & 0x1f;
+                if ((*p & (1u << pb)) == 0)
+                    continue;
+                int pb2 = FUN_00b8dab0x(planet) & 0x1f;
+                if ((p[2] & (1u << pb2)) == 0)
+                    continue;
+                int t1 = 0, t2 = 0;
+                float travel = (*(float(__thiscall**)(void*, int, void*))(*(char**)ecx_this + 0x184))(ecx_this, planet, &t1);
+                (void)t2;
+                if (travel <= 0.0f)
+                    continue;
+                bool better;
+                if (travel == bestDist)
+                    better = (dist < bestTravel);
+                else
+                    better = (bestDist < travel);
+                if (better) {
+                    bestTravel = dist;
+                    bestDist = travel;
+                    bestStar = star;
+                }
             }
         }
-    }
 
-    // tear down the vector
-    for (void** it = pv; it < endv; ++it) {
-        if (*it)
-            (*(void(__thiscall**)(void*))(*(char**)*it + 4))(*it);
-    }
-    if (planetVec.b && *((int*)planetVec.b - 1) != 0)
-        FUN_00f47380(planetVec.b);
+        // tear down the vector
+        for (void** it = pv; it < endv; ++it) {
+            if (*it)
+                (*(void(__thiscall**)(void*))(*(char**)*it + 4))(*it);
+        }
+        if (planetVec.b && *((int*)planetVec.b - 1) != 0)
+            FUN_00f47380(planetVec.b);
 
-    chosen = bestStar;
-    if (chosen)
-        goto LAB_TAIL;
-LAB_PICK:
-    chosen = self->PickPlanet(a);
-LAB_TAIL:
+        chosen = bestStar;
+    }
+    if (!chosen)
+        chosen = self->PickPlanet(a);
     if (*(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu && chosen) {
         u32 keys[13];
         keys[0] = 0xb4fe6c1d; keys[1] = 0xef9a0e5d; keys[2] = 0x6c836e17; keys[3] = 0x6fbf28c4;
@@ -1101,42 +1088,40 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
 void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, void* out)
 {
     void* textPtr = (char*)ecx_this + 0x14c;
-    if (*(void**)((char*)ecx_this + 0x14c) != *(void**)((char*)ecx_this + 0x150) ||
-        *(int*)((char*)ecx_this + 0x1f0) != 0 ||
-        *(u32*)((char*)ecx_this + 0x78) != 0x398aca5eu)
-        goto LAB_DEFAULT;
-
-    if (FUN_01021080() == 1) {
-        void* rec = FUN_010212a0();
-        if (rec) {
-            void* tp = ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
-            int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
-            if ((int)rec == tpv) {
-                FUN_00c487d0(ecx_this, (int)0x791cfa76, out);
+    if (*(void**)((char*)ecx_this + 0x14c) == *(void**)((char*)ecx_this + 0x150) &&
+        *(int*)((char*)ecx_this + 0x1f0) == 0 &&
+        *(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
+        if (FUN_01021080() == 1) {
+            void* rec = FUN_010212a0();
+            if (rec) {
+                void* tp = ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
+                int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
+                if ((int)rec == tpv) {
+                    FUN_00c487d0(ecx_this, (int)0x791cfa76, out);
+                    FUN_0057cb60(textPtr, out);
+                    return;
+                }
+            }
+            int isArchived = FUN_01021240();
+            void* tp2 = ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
+            int tpv2 = tp2 ? FUN_00b8de30(*(int*)((char*)tp2 + 0x13c)) : 0;
+            if (isArchived != 0 && isArchived == tpv2) {
+                FUN_00c487d0(ecx_this, (int)0x639f0b00, out);
                 FUN_0057cb60(textPtr, out);
                 return;
             }
-        }
-        int isArchived = FUN_01021240();
-        void* tp2 = ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
-        int tpv2 = tp2 ? FUN_00b8de30(*(int*)((char*)tp2 + 0x13c)) : 0;
-        if (isArchived != 0 && isArchived == tpv2) {
-            FUN_00c487d0(ecx_this, (int)0x639f0b00, out);
-            FUN_0057cb60(textPtr, out);
-            return;
-        }
-    } else if (FUN_01021080() == 0) {
-        void* rec = FUN_010212a0();
-        if (rec) {
-            void* tp = ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
-            int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
-            if ((int)rec == tpv) {
-                FUN_00c487d0(ecx_this, (int)0x6f9c8bf3, out);
-                FUN_0057cb60(textPtr, out);
-                return;
+        } else if (FUN_01021080() == 0) {
+            void* rec = FUN_010212a0();
+            if (rec) {
+                void* tp = ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
+                int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
+                if ((int)rec == tpv) {
+                    FUN_00c487d0(ecx_this, (int)0x6f9c8bf3, out);
+                    FUN_0057cb60(textPtr, out);
+                    return;
+                }
             }
         }
     }
-LAB_DEFAULT:
     FUN_00c48d40(ecx_this, out);
 }
