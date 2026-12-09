@@ -115,12 +115,6 @@ struct ScopedRef : public EA::AutoRefCount<T> {
   using EA::AutoRefCount<T>::operator=;
 };
 
-template <typename T>
-struct RefAssign : public EA::AutoRefCount<T> {
-  RefAssign& operator=(T* p);
-};
-template struct RefAssign<EA::UTFWinControls::IWinText>;
-
 typedef EA::UTFWin::IWindow UTFWinWindow;
 static inline UTFWinWindow* NodeToWindow(eastl::intrusive_list_node* node)
 {
@@ -2946,14 +2940,6 @@ bool SP::cPropertyUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::M
 }
 
 // @ 0x00b5f950
-template <typename T>
-RefAssign<T>& RefAssign<T>::operator=(T* p)
-{
-  T* old = this->mpObject;
-  if (p != old) {
-    if (p != 0) p->AddRef();
-    this->mpObject = p;
-    if (old != 0) old->Release();
-  }
-  return *this;
-}
+// EA::AutoRefCount<IWinText>::operator=(IWinText*): retail keeps it out of line; the body is the header's.
+template EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);
