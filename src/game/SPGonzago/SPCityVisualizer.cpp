@@ -1046,12 +1046,11 @@ public:
 void* __cdecl operator_new(size_t nSize, const char* pName, int32_t nA,
                            int32_t nB, const char* pFile, int32_t nLine);   // 0x00f473a0
 IGameObject* __cdecl EffectsManager();              // 0x0067ddd0
-IGameObject* __cdecl NounManager_s00d5_d880();                 // 0x00b25f40 region
+SP::cGameNounManager* __cdecl NounManager_s00d5_d880();        // 0x00b3d300
 IGameObject* __cdecl PlanetModel_s00d5_d880(Vector3_s00d5_d880* pOut, IGameObject* pTarget);       // 0x00b81630
 bool __cdecl FUN_00cf74c0();                        // 0x00cf74c0
 bool __cdecl FUN_00cf7a90();                        // 0x00cf7a90
 void __cdecl FUN_00bdf750(IntVector* pIds);         // 0x00bdf750
-IGameObject* __cdecl FUN_00b25f40(void* pNoun);     // 0x00b25f40
 void* __cdecl FUN_00d5d430(void* pKey);             // 0x00d5d430
 bool __cdecl FUN_00bec0f0(IGameObject* pOwner);     // 0x00bec0f0
 IGameObject* __cdecl FUN_00bd7f50();                // 0x00bd7f50
@@ -7609,8 +7608,8 @@ void cCityVisualizer_s00d5_d880::AllegianceUpdate()
         FixedVector3s positions;
         FixedVector3s targets;
         for (int32_t i = 0; i < (int32_t)((uint8_t*)sirenIds.mpEnd - (uint8_t*)sirenIds.mpBegin) / 8; ++i) {
-            void* pNoun = (void*)((int32_t*)sirenIds.mpBegin)[i * 2];
-            IGameObject* pObject = FUN_00b25f40(pNoun);
+            uint32_t civID = ((uint32_t*)sirenIds.mpBegin)[i * 2];
+            SP::cCivilization* pObject = NounManager_s00d5_d880()->GetCivilizationById(civID);
             if (pObject != nullptr) {
                 Vector3_s00d5_d880* pPoint = (Vector3_s00d5_d880*)FUN_00d5d430((uint8_t*)sirenIds.mpBegin + i * 8);
                 pPoint->x = *(float*)((uint8_t*)pObject + 0xc4);
