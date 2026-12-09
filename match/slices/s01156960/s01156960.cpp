@@ -220,13 +220,13 @@ public:
         while (mCnt < n) {
             u8 b = *mRead;
             mBits |= (u32)b << (0x18 - mCnt);
-            mCnt = mCnt + 8;
             mRead = mRead + 1;
+            mCnt = mCnt + 8;
         }
-        u32 v = mBits;
-        mBits = v << n;
         mCnt -= n;
-        return v >> (0x20 - n);
+        u32 result = mBits >> (0x20 - n);
+        mBits <<= n;
+        return result;
     }
     int  FUN_01156dd0();                 // 0x01156dd0
     int  FUN_01156d70(int a, int b, int c);

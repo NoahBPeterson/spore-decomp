@@ -326,12 +326,10 @@ void ActiveState::SetTexture(u32 stage, const Raster* raster) {
 // ===================================================================================
 void FUN_011f12e0(u32 stage, const Raster* raster) {
   ActiveState::m_softStateUpdated |= 0x400000;
-  if (raster != 0) {
+  if (raster != 0)
     DeviceSetTexture(ActiveState::m_d3d9Device, stage, raster->m_d3dTexture);
-    ActiveState::m_rasterShadow[stage] = raster;
-    return;
-  }
-  DeviceSetTexture(ActiveState::m_d3d9Device, stage, 0);
+  else
+    DeviceSetTexture(ActiveState::m_d3d9Device, stage, 0);
   ActiveState::m_rasterShadow[stage] = raster;
 }
 

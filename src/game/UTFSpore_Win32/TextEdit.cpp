@@ -1091,7 +1091,7 @@ int EA::UTFWinControls::TextEditIface::CopyTextRange(void* dst, unsigned idx, un
     if (idx >= len)
         return 0;
     const unsigned& c = MinVal(n, len - idx);
-    w->mText.CopyTo(idx, dst, c * 2);
+    memcpy(dst, &w->mText.mpBegin[idx], c * 2);
     return static_cast<int>(c);
 }
 

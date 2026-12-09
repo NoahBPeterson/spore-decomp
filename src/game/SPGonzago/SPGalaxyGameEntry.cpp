@@ -11217,12 +11217,13 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4c20(char bFlag)
 // @ 0x00de4c80
 void __cdecl FUN_00de4c80(tArchive* pSer, tRBTree* pTree)
 {
+    struct W { static void Put(void* s, uint32_t v) { FUN_0093aa70(s, &v, 1, 0); } };
     uint32_t nCount = pTree->mCount;
-    FUN_0093aa70(pSer->v20()->v18(), &nCount, 1, 0);
+    W::Put(pSer->v20()->v18(), nCount);
+    tRBNode* pNode = (tRBNode*)pTree->mBegin;
     tRBNode* pEnd = (tRBNode*)&pTree->mEnd;
-    for (tRBNode* pNode = pTree->mBegin; pNode != pEnd; pNode = (tRBNode*)FUN_00921580(pNode)) {
-        uint32_t nKey = pNode->mKey;
-        FUN_0093aa70(pSer->v20()->v18(), &nKey, 1, 0);
+    for (; pNode != pEnd; pNode = (tRBNode*)FUN_00921580(pNode)) {
+        W::Put(pSer->v20()->v18(), pNode->mKey);
         pSer->v1c();
     }
     pSer->v1c();
@@ -11231,10 +11232,12 @@ void __cdecl FUN_00de4c80(tArchive* pSer, tRBTree* pTree)
 // @ 0x00de4d90
 void __cdecl FUN_00de4d90(tArchive* pSer, tRBTree* pTree)
 {
+    struct W { static void Put(void* s, uint32_t v) { FUN_0093aa70(s, &v, 1, 0); } };
     uint32_t nCount = pTree->mCount;
-    FUN_0093aa70(pSer->v20()->v18(), &nCount, 1, 0);
+    W::Put(pSer->v20()->v18(), nCount);
+    tRBNode* pNode = (tRBNode*)pTree->mBegin;
     tRBNode* pEnd = (tRBNode*)&pTree->mEnd;
-    for (tRBNode* pNode = pTree->mBegin; pNode != pEnd; pNode = (tRBNode*)FUN_00921580(pNode)) {
+    for (; pNode != pEnd; pNode = (tRBNode*)FUN_00921580(pNode)) {
         FUN_00ae2e40(pSer, &pNode->mKey);
         pSer->v1c();
         FUN_00ae2e40(pSer, &pNode->mValue);

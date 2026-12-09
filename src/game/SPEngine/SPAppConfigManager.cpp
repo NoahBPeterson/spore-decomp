@@ -667,8 +667,7 @@ struct EastlFixedVector : EastlVector<T, EastlFixedVectorAllocator<sizeof(T), N,
     EastlFixedVector() {
         T* p = buffer();
         this->mAllocator.mpPoolBegin = p;
-        this->mpBegin = p;
-        this->mpEnd = p;
+        this->mpBegin = this->mpEnd = p;
         this->mpCapacity = p + N;
     }
     EastlFixedVector(const EastlFixedVector& x);
@@ -2557,8 +2556,9 @@ void cOptionVec::push_back()
     if (this->mpEnd < this->mpCapacity) {
         ::new (this->mpEnd++) cOptionRetail();
     } else {
+        cOptionRetail* position = this->mpEnd;
         cOptionRetail value;
-        DoInsertValue(this->mpEnd, value);
+        DoInsertValue(position, value);
     }
 }
 

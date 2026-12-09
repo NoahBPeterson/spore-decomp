@@ -487,8 +487,16 @@ void __cdecl FUN_011f7de0(void)
             FUN_011f6110();
             FUN_011f77d0();
             FUN_011f68c0();
-            ((RasterReceiver*)g_rasterA)->FUN_011eff60();
-            ((RasterReceiver*)g_rasterB)->FUN_011eff60();
+            {
+                void* r = g_rasterA;
+                void* o = *(void**)((char*)r + 8);
+                ((void(__stdcall*)(void*))VTD(o)[2])(o);
+            }
+            {
+                void* r = g_rasterB;
+                void* o = *(void**)((char*)r + 8);
+                ((void(__stdcall*)(void*))VTD(o)[2])(o);
+            }
             first = 0;
         }
 
