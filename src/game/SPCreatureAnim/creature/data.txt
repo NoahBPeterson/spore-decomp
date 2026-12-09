@@ -1,0 +1,14 @@
+014470a0 kReciprocalEpsilon
+015509e4 gRootUpdateEnabled
+015509e8 gExtraUpdateEnabled
+015509f8 gBoneGoalRadius
+01550ab4 nSPCreatureAnim::gWiggleTimerMax
+01550b04 gAutoJiggleDisabled
+01550b18 gDeltaSquaredEpsilon
+01550b1c gGoalBlendWeight
+01550c30 nSPCreatureAnim::gWiggleTickInterval
+01550d08 gAniDynAxes
+01550d2c gAniDynIdentityQuat
+01550d3c gSolverDeepBoneClamp
+01550d64 gAniDynGains
+0166c018 nSPCreatureAnim::gHitWiggleFadeWindow

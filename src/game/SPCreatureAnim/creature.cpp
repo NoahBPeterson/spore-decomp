@@ -27,6 +27,25 @@ float gExtentAngleScaleX = 0.005f;
 float gExtentAngleScaleY = -0.0111f;
 int gApplyBoneGoals = 1;
 int gEnableGoalUpdate = 1;
+int gRootUpdateEnabled = 1;                  // 0x015509e4 gate on the per-bone root update pass
+int gExtraUpdateEnabled = 1;                 // 0x015509e8 gate on the extra (goal) update pass
+extern const double kReciprocalEpsilon;   // 0x014470a0 added to a timestep before inverting it
+float gBoneGoalRadius = 0.04f;               // 0x015509f8 goal within this distance snaps to the bone
+int gAutoJiggleDisabled = 1;                 // 0x01550b04 nonzero: bones keep their jiggle flag
+float gGoalBlendWeight = 0.5f;               // 0x01550b1c
+float gDeltaSquaredEpsilon = 0.001f;         // 0x01550b18 minimum squared displacement
+float gAniDynAxes[3][3] = { { 0.0f, 0.0f, 1.0f }, { 0.0f, -1.0f, 0.0f }, { -1.0f, 0.0f, 0.0f } };  // 0x01550d08
+float gAniDynIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };   // 0x01550d2c
+float gSolverDeepBoneClamp[4] = { 0.5f, 0.05f, 0.2f, 0.25f };  // 0x01550d3c max, min, base, slope
+struct AniDynGains {                         // 0x01550d64
+    float falloffScale, lateralGain, forwardGain, sideGain, upGain, extentCoupling;
+};
+AniDynGains gAniDynGains = { 1.0f, 0.25f, 50.0f, 50.0f, 10.0f, 0.01f };
+namespace nSPCreatureAnim {
+float gWiggleTimerMax = 0.1f;                // 0x01550ab4
+float gWiggleTickInterval = 1.0f / 60.0f;    // 0x01550c30
+float gHitWiggleFadeWindow;                  // 0x0166c018
+}
 
 // ---- items of slice s009b3180 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim {
@@ -293,7 +312,6 @@ static const float kMaxFloat = 3.402823466e+38F;
 // ---- items of slice s009b6b10 end
 
 // ---- items of slice s009b77a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int DAT_01550b1c;      // 0x01550b1c  (float)
 extern "C" double sqrt(double);
 extern "C" void* FUN_0099c310(void* out, void* a, void* b);      // 0x0099c310
 extern "C" void  FUN_009b4ba0(void* out, void* q, void* v);      // 0x009b4ba0
@@ -1999,11 +2017,6 @@ void NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
 // ---- items of slice s009b3e40 end
 
 // ---- items of slice s009b4e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1550b04;  // int  0x01550b04 (global gate)
-extern const float g_1550d3c;  // float 0x01550d3c
-extern const float g_1550d40;  // float 0x01550d40
-extern const float g_1550d44;  // float 0x01550d44
-extern const float g_1550d48;  // float 0x01550d48
 #pragma intrinsic(fabs)
 void* __cdecl FUN_0099c1a0(void* out, void* quat, void* pos);   // 0x0099c1a0 QuaternionVectorTransform
 int  __cdecl FUN_009b4d90();                                     // 0x009b4d90
@@ -2112,29 +2125,11 @@ static inline float fsq(float v) { return v * v; }
 // ---- items of slice s009b4e00 end
 
 // ---- items of slice s009b8720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int DAT_014470a0;      // 0x014470a0  (double 1e-08)
 extern "C" int DAT_01485720;      // 0x01485720  (_HK_REAL_ONE = 1.0f)
 extern "C" int DAT_014853e0;      // 0x014853e0  (float 2.0f)
-extern "C" int DAT_015509f8;      // 0x015509f8  (float)
-extern "C" int DAT_01550b18;      // 0x01550b18  (float eps)
-extern "C" int DAT_01550d64;      // 0x01550d64  (float)
 extern "C" int DAT_01448874;      // 0x01448874  (float 1e-06f)
 extern "C" int DAT_013eb960;      // 0x013eb960  (float 0.01f)
 extern "C" int DAT_01485544;      // 0x01485544  (0.75f)
-extern "C" int DAT_01550d6c;      // 0x01550d6c  (float)
-extern "C" int DAT_01550d68;      // 0x01550d68  (float)
-extern "C" int DAT_01550d70;      // 0x01550d70  (float)
-extern "C" int DAT_01550d74;      // 0x01550d74  (float)
-extern "C" int DAT_01550d78;      // 0x01550d78  (float)
-extern "C" int DAT_01550d08;      // 0x01550d08  (float)
-extern "C" int DAT_01550d0c;      // 0x01550d0c  (float)
-extern "C" int DAT_01550d10;      // 0x01550d10  (float)
-extern "C" int DAT_01550d14;      // 0x01550d14  (float)
-extern "C" int DAT_01550d18;      // 0x01550d18  (float)
-extern "C" int DAT_01550d1c;      // 0x01550d1c  (float)
-extern "C" int DAT_01550d20;      // 0x01550d20  (float)
-extern "C" int DAT_01550d24;      // 0x01550d24  (float)
-extern "C" int DAT_01550d28;      // 0x01550d28  (float)
 extern "C" int gApplyBoneGoals;      // 0x015509e0
 extern "C" int gEnableGoalUpdate;      // 0x015509ec
 void  __fastcall FUN_0099c4a0(int this_, int dummy, int a, int b, float c, float d); // 0x0099c4a0
@@ -2360,15 +2355,6 @@ using nSPCreatureAnim::SpatialObject;
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1485720;  // 1.0f               0x01485720
-extern const float g_1550d2c;  // quat w             0x01550d2c
-extern const float g_1550d30;  // quat x             0x01550d30
-extern const float g_1550d34;  // quat y             0x01550d34
-extern const float g_1550d38;  // angle scale        0x01550d38
-extern const float g_1550d14;  // axis x             0x01550d14
-extern const float g_1550d18;  // axis y             0x01550d18
-extern const float g_1550d1c;  // axis z             0x01550d1c
-extern int g_15509e4;          // root-update enable 0x015509e4
-extern int g_15509e8;          // extra-update enable 0x015509e8
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
@@ -2499,15 +2485,6 @@ struct creature_instance_data_s009b_b360 {
     void UpdateWiggles(float dt, float t);  // 0x009bb4f0 (nSPCreatureAnim::creature_instance_data::UpdateWiggles)
     void HitBody(unsigned long bidx, const vector_3_s009b_b360& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
 };
-}
-namespace nSPCreatureAnim {
-extern float g_01550ab4;   // 0x01550ab4 wiggle timer clamp
-}
-namespace nSPCreatureAnim {
-extern float g_01550c30;   // 0x01550c30 wiggle tick interval
-}
-namespace nSPCreatureAnim {
-extern float g_0166c018;   // 0x0166c018 hit-wiggle fade window
 }
 // ---- items of slice s009bb360 end
 
@@ -3805,11 +3782,11 @@ void nSPCreatureAnim::Solver::BuildOrderPairs()
 void nSPCreatureAnim::Solver::MarkDeepBones()
 {
     Solver* self = this;
-    float f = (self->mSizeA / self->mSizeB - 1.0f) * g_1550d48 + g_1550d44;
-    if (f <= g_1550d40)
-        f = g_1550d40;
-    if (g_1550d3c < f)
-        f = g_1550d3c;
+    float f = (self->mSizeA / self->mSizeB - 1.0f) * gSolverDeepBoneClamp[3] + gSolverDeepBoneClamp[2];
+    if (f <= gSolverDeepBoneClamp[1])
+        f = gSolverDeepBoneClamp[1];
+    if (gSolverDeepBoneClamp[0] < f)
+        f = gSolverDeepBoneClamp[0];
     float limit = f * self->mSizeB;
     unsigned int count = (unsigned int)((int)((char*)self->mOrderPairsEnd - (char*)self->mOrderPairs) >> 3);
     unsigned int i = 0;
@@ -4035,7 +4012,7 @@ void nSPCreatureAnim::Solver::UpdateAvgSegLen()
         do {
             Solver* b = (Solver*)((char*)self->mBones + off);
             b->mAvgSegLen = (float)FUN_009f9c60(b);
-            if (*(int*)&g_1550b04 == 0)
+            if (gAutoJiggleDisabled == 0)
                 b->mJiggle = nSPCreatureAnim_ShouldJiggle(b) ? 1 : 0;
             if (b->mSizeA <= 0.001f && b->mSizeA != 0.001f)
                 b->mJiggle = 0;
@@ -4767,7 +4744,7 @@ void __fastcall FUN_009b83b0(int param_1, int dummy, float param_2)
         iVar8 = *(int*)(param_1 + 0x2e4);
         if (param_2 <= 1e-06f) fVar10 = 0.0f;
         else fVar10 = fVar9 / param_2;
-        fVar10 = (1.0f - fVar10) * *(float*)&DAT_01550b1c + (1.0f - *(float*)&DAT_01550b1c);
+        fVar10 = (1.0f - fVar10) * gGoalBlendWeight + (1.0f - gGoalBlendWeight);
         fVar11 = *(float*)(iVar8 + 0x48) * fVar10;
         *(float*)(iVar8 + 0x48) = fVar11;
         *(float*)(iVar8 + 0x4c) = param_2 - fVar11;
@@ -4786,7 +4763,7 @@ void __fastcall FUN_009b83b0(int param_1, int dummy, float param_2)
                     iVar2 = *(int*)(uVar6 * 0x30 + 4 + *piVar4);
                     if (param_2 <= 1e-06f) fVar10 = 0.0f;
                     else fVar10 = fVar9 / param_2;
-                    fVar10 = (1.0f - fVar10) * *(float*)&DAT_01550b1c + (1.0f - *(float*)&DAT_01550b1c);
+                    fVar10 = (1.0f - fVar10) * gGoalBlendWeight + (1.0f - gGoalBlendWeight);
                     fVar11 = *(float*)(iVar2 + 0x48) * fVar10;
                     *(float*)(iVar2 + 0x48) = fVar11;
                     *(float*)(iVar2 + 0x4c) = param_2 - fVar11;
@@ -4845,7 +4822,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8720(float para
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8760(float param_2)
 {
     float fVar1 = f_194;
-    float fVar9 = (float)(1.0 / ((double)param_2 + *(double*)&DAT_014470a0));
+    float fVar9 = (float)(1.0 / ((double)param_2 + kReciprocalEpsilon));
     float fVar2 = f_154;
     float fVar3 = f_198;
     float fVar4 = f_158;
@@ -4904,10 +4881,10 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8760(float para
     float d_x = s_x - f_100 * fVar10d;
     float d_y = s_y - f_104 * fVar10d;
     int result;
-    if ((d_x * d_x + d_y * d_y) + d_z * d_z > *(float*)&DAT_01550b18) {
+    if ((d_x * d_x + d_y * d_y) + d_z * d_z > gDeltaSquaredEpsilon) {
         result = 1;
     } else if ((float)fabs(((((fB * fD + fA * fC) * 2.0f) * m1[0] + fVar13) + fVar11) *
-                         (m1[2] * fVar9)) > *(float*)&DAT_01550b18) {
+                         (m1[2] * fVar9)) > gDeltaSquaredEpsilon) {
         result = 1;
     } else {
         result = 0;
@@ -4985,7 +4962,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8fd0(float* par
     *param_2 = f_10c;
     float t = 1.0f - ((fVar2 - f_10c) /
                       (*(float*)(*(int*)this + 0x36c) * requested_scale)) *
-                         *(float*)&DAT_01550d64;
+                         gAniDynGains.falloffScale;
     float lo = 0.0f;
     float* p = (t > lo) ? &t : &lo;
     *param_3 = *p;
@@ -5010,15 +4987,15 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9090()
                 float ddx = bone->goal_x - bone->cur_x;
                 float ddy = bone->goal_y - bone->cur_y;
                 float d2 = ddy * ddy + ddz * ddz + ddx * ddx;
-                float l2 = *(float*)&DAT_015509f8 * *(float*)&DAT_015509f8;
+                float l2 = gBoneGoalRadius * gBoneGoalRadius;
                 if (d2 <= l2 * *(float*)&DAT_014853e0) {
                     if (l2 >= d2) {
                         bone->goal_x = bone->cur_x;
                         bone->goal_y = bone->cur_y;
                         bone->goal_z = bone->cur_z;
                     } else {
-                        float t = (float)sqrt(d2) - *(float*)&DAT_015509f8;
-                        t = t / *(float*)&DAT_015509f8;
+                        float t = (float)sqrt(d2) - gBoneGoalRadius;
+                        t = t / gBoneGoalRadius;
                         float u = *(float*)&DAT_01485720 - t;
                         bone->goal_x = bone->cur_x * u + bone->goal_x * t;
                         bone->goal_y = bone->cur_y * u + bone->goal_y * t;
@@ -5050,12 +5027,12 @@ float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* p
     FUN_009b3970(&len);
     float s = (float)sin(len);
     float c = (float)cos(len);
-    float k = *(float*)&DAT_01550d68;
+    float k = gAniDynGains.lateralGain;
     if (param_3[1] < 0.0f)
         k = *(float*)&DAT_01485720;
     float f1 = *(float*)&DAT_01485720;
     float inv = f1 / len;
-    param_2[0] = (inv * param_3[0]) * *(float*)&DAT_01550d68 * s;
+    param_2[0] = (inv * param_3[0]) * gAniDynGains.lateralGain * s;
     param_2[1] = (inv * param_3[1] * k) * s;
     param_2[2] = (c - f1) * inv;
     return param_2;
@@ -5097,16 +5074,16 @@ float* nSPCreatureAnim::AniDyn::FUN_009b9340(float* param_1, int** param_2, Spat
     FUN_009d00a0(&lc, param_3);
     float dt = factor * param_4;
 
-    float a = ((lc * *(float*)&DAT_01550d74) * l4) * ext_lx;
-    float b = ((l8 * *(float*)&DAT_01550d70) * sel) * ext_ux;
-    float c = ((ext_lz * *(float*)&DAT_01550d78 + l4 * orient_w) * *(float*)&DAT_01550d6c) * sel;
+    float a = ((lc * gAniDynGains.upGain) * l4) * ext_lx;
+    float b = ((l8 * gAniDynGains.sideGain) * sel) * ext_ux;
+    float c = ((ext_lz * gAniDynGains.extentCoupling + l4 * orient_w) * gAniDynGains.forwardGain) * sel;
 
-    param_1[0] = ((*(float*)&DAT_01550d08 * c + *(float*)&DAT_01550d14 * l8 * ext_lx) +
-                  *(float*)&DAT_01550d20 * a) * dt;
-    param_1[1] = ((*(float*)&DAT_01550d0c * c + *(float*)&DAT_01550d18 * b +
-                   *(float*)&DAT_01550d24 * a)) * dt;
-    param_1[2] = ((*(float*)&DAT_01550d10 * c + *(float*)&DAT_01550d1c * b +
-                   *(float*)&DAT_01550d28 * a)) * dt;
+    param_1[0] = ((gAniDynAxes[0][0] * c + gAniDynAxes[1][0] * l8 * ext_lx) +
+                  gAniDynAxes[2][0] * a) * dt;
+    param_1[1] = ((gAniDynAxes[0][1] * c + gAniDynAxes[1][1] * b +
+                   gAniDynAxes[2][1] * a)) * dt;
+    param_1[2] = ((gAniDynAxes[0][2] * c + gAniDynAxes[1][2] * b +
+                   gAniDynAxes[2][2] * a)) * dt;
     return param_1;
 }
 
@@ -5198,18 +5175,18 @@ int* BuildOrientation(int* out, int* inst, char* so, void* self, float scale)
 // @ 0x009b9a00
 float* QuatFromAxisAngle(float angle, float out[4], float unused)
 {
-    out[0] = g_1550d2c;
-    out[1] = g_1550d30;
-    out[2] = g_1550d34;
-    out[3] = g_1550d38;
+    out[0] = gAniDynIdentityQuat[0];
+    out[1] = gAniDynIdentityQuat[1];
+    out[2] = gAniDynIdentityQuat[2];
+    out[3] = gAniDynIdentityQuat[3];
     if (fabsf(angle) > 1e-06f) {
         FUN_009b39e0(angle);
-        float s = g_1550d38 * 0.5f;
+        float s = gAniDynIdentityQuat[3] * 0.5f;
         float sn = (float)sin((double)s);
         float cs = (float)cos((double)s);
-        out[0] = g_1550d14 * sn;
-        out[1] = g_1550d18 * sn;
-        out[2] = g_1550d1c * sn;
+        out[0] = gAniDynAxes[1][0] * sn;
+        out[1] = gAniDynAxes[1][1] * sn;
+        out[2] = gAniDynAxes[1][2] * sn;
         out[3] = cs;
     }
     return out;
@@ -5300,9 +5277,9 @@ void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unuse
                         if (0.0f < *(float*)(node + 0x4c)) {
                             unsigned short alt = (unsigned short)((*(unsigned int*)(*(int*)(node) + 0x150) >> 4) & 1);
                             if (alt == 0) {
-                                if (g_15509e4 != 0)
+                                if (gRootUpdateEnabled != 0)
                                     self->FUN_009b95d0((void*)ptr, owner, scale, 1.0f);
-                                if (g_15509e8 != 0)
+                                if (gExtraUpdateEnabled != 0)
                                     self->FUN_009b9ac0((void*)ptr, owner, scale);
                             }
                         }
@@ -5658,16 +5635,16 @@ void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
     if (!wiggles_enabled) return;
     if (t == 0.0f) return;
     wiggle_timer += dt;
-    const float& m = wiggle_timer > g_01550ab4 ? g_01550ab4 : wiggle_timer;
+    const float& m = wiggle_timer > gWiggleTimerMax ? gWiggleTimerMax : wiggle_timer;
     float clamped = m;
     wiggle_timer = clamped;
     int count;
     float step;
     if (0.0f < dt) {
-        if (g_01550c30 <= clamped) {
-            step = g_01550c30;
-            count = (int)(clamped / g_01550c30);
-            wiggle_timer = (float)fmod((double)clamped, (double)g_01550c30);
+        if (gWiggleTickInterval <= clamped) {
+            step = gWiggleTickInterval;
+            count = (int)(clamped / gWiggleTickInterval);
+            wiggle_timer = (float)fmod((double)clamped, (double)gWiggleTickInterval);
         } else {
             step = clamped;
             count = 1;
@@ -5678,8 +5655,8 @@ void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
         count = 0;
     }
     float weight = 1.0f;
-    if (0.0f < hit_time && hit_time < g_0166c018)
-        weight = 1.0f - (g_0166c018 - hit_time) / g_0166c018;
+    if (0.0f < hit_time && hit_time < gHitWiggleFadeWindow)
+        weight = 1.0f - (gHitWiggleFadeWindow - hit_time) / gHitWiggleFadeWindow;
     UpdateHitWiggles(count, step, t, weight);
     if (static_data->dead) return;
     if (hit_time <= 0.0f) return;
