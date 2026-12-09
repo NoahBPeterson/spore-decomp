@@ -2407,8 +2407,10 @@ utf8_toUtf16(const ENCODING *enc,
     case BT_LEAD4:
       {
         unsigned long n;
-        if (to + 1 == toLim)
-          goto after;
+        if (to + 1 == toLim) {
+          fromLim = from;  // no room for a surrogate pair: end the loop
+          continue;
+        }
         n = ((from[0] & 0x7) << 18) | ((from[1] & 0x3f) << 12)
             | ((from[2] & 0x3f) << 6) | (from[3] & 0x3f);
         n -= 0x10000;
@@ -2423,7 +2425,6 @@ utf8_toUtf16(const ENCODING *enc,
       break;
     }
   }
-after:
   *fromP = from;
   *toP = to;
 }

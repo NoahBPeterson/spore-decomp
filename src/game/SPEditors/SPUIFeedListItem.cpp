@@ -1239,8 +1239,15 @@ void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
         int loc18 = *(int*)((char*)e + 4);
         void** puVar7 = node + 2;
         int next = idx;
-        if (loc1c == 0) {
-        use:
+        bool use = (loc1c == 0);
+        if (!use) {
+            void* mgr = EA_GetManager();
+            char ok = ((char(__thiscall*)(void*, void*, int, int, int, int, int))VT(mgr)[3])
+                          (mgr, &loc1c, 0, 0, 0, 0, 0);
+            next = idx;
+            use = ok != 0;
+        }
+        if (use) {
             {
                 int m28 = *(int*)((char*)(node[5]) + 0x28);
                 Item tmp;
@@ -1262,12 +1269,6 @@ void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
                     FUN_006431b0(this, &tmp, end);
                 }
             }
-        } else {
-            void* mgr = EA_GetManager();
-            char ok = ((char(__thiscall*)(void*, void*, int, int, int, int, int))VT(mgr)[3])
-                          (mgr, &loc1c, 0, 0, 0, 0, 0);
-            next = idx;
-            if (ok) goto use;
         }
         idx = next;
         node = (void**)*node;

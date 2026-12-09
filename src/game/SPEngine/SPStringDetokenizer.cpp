@@ -415,7 +415,8 @@ bool App::cStringDetokenizer::ProcessStringEx(const wchar16* pStr, eastl::string
                 } else {
                     name.assign(pStr, pStr + (tilde - pStr));
                     result.clear();
-                    bool found;
+                    bool found = false;
+                    bool inTable = false;
                     if (table) {
                         uint32_t h = FNV1_String16(name.mpBegin, 0x811c9dc5, 1);
                         App::TokenEntry* e = table;
@@ -424,12 +425,13 @@ bool App::cStringDetokenizer::ProcessStringEx(const wchar16* pStr, eastl::string
                                 if (&e->str != &result)
                                     result.assign(e->str.mpBegin, e->str.mpEnd);
                                 found = true;
-                                goto appended;
+                                inTable = true;
+                                break;
                             }
                         }
                     }
-                    found = FindTokenTranslation(name.mpBegin, result);
-                appended:
+                    if (!inTable)
+                        found = FindTokenTranslation(name.mpBegin, result);
                     dst.append(result.mpBegin, result.mpEnd);
                     if (!found)
                         break;

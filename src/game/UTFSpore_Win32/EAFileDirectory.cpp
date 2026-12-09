@@ -346,9 +346,12 @@ unsigned __stdcall DirectoryIteratorRead(const wchar_t* dir, Deque* list, const 
     EntryFindData* e = EntryFindFirst(dir, pattern, &scratch, wantTimes);
     if (!e)
         return 0;
+    bool full = false;
     do {
-        if (n >= maxCount)
-            goto done;
+        if (n >= maxCount) {
+            full = true;
+            break;
+        }
         if (wcscmp(e->mName, kDot) != 0 && wcscmp(e->mName, kDotDot) != 0) {
             if (e->mIsDirectory) {
                 if (flags & 1) {
@@ -371,8 +374,8 @@ unsigned __stdcall DirectoryIteratorRead(const wchar_t* dir, Deque* list, const 
             }
         }
     } while (EntryFindNext(e, wantTimes));
-    EntryFindFinish(e);
-done:
+    if (!full)
+        EntryFindFinish(e);
     if ((flags & 4) && n < maxCount) {
         n++;
         list->push_back();
@@ -406,7 +409,7 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDir, void* pLis
         }
     }
     if ((flags & 2) != 0 && (c6 != 0 || newIndex > 1)) {
-        if (mnListSize >= maxDepth) goto done;
+        if (mnListSize < maxDepth) {
         int n = FillEntries(pDir, 0, 0, 2, maxDepth - mnListSize, p9);
         // iterate a deque<Entry> whose live range is pList[0x18] .. pList[0x20]
         int* pFirst = *(int**)((char*)pList + 0x18);
@@ -439,6 +442,7 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDir, void* pLis
                     pLast = (int*)((char*)pFirst + 0xc0);
                 }
             } while ((char*)pFirst != (char*)*(int**)((char*)pList + 0x18));
+        }
         }
     }
     if (mnListSize < maxDepth) {
@@ -486,7 +490,6 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDir, void* pLis
         }
         FUN_005f96c0(localDeque);
     }
-done:
     uint32_t r = mnListSize;
     mnRecursionIndex--;
     return r;

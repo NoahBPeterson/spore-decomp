@@ -566,6 +566,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         }
     }
 
+    enum { TailNone, TailUse, TailAttack } tail = TailNone;
     switch (type) {
     // ---- 0x28 : interact / use ------------------------------------------
     case 0x28: {
@@ -629,7 +630,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             return;
         }
         if (self->mB137 != 0 || (self->mFlags110 & 0x1000) != 0)
-            goto useAbility;
+            tail = TailUse;
         break;
     }
 
@@ -643,7 +644,8 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             self->FUN_00c13650();
             return;
         }
-        goto useAbility;
+        tail = TailUse;
+        break;
     }
 
     // ---- 0x12, 0x51 ------------------------------------------------------
@@ -664,8 +666,10 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
 
     // ---- 0x1d : attack ---------------------------------------------------
     case 0x1d: {
-        if (((self->mB58 >> 9) & 1) == 0)
-            goto attack;
+        if (((self->mB58 >> 9) & 1) == 0) {
+            tail = TailAttack;
+            break;
+        }
         ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))->FUN_00c03c20(index);
         return;
     }
@@ -717,23 +721,22 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
                         ->FUN_00c03c20(index);
                     return;
                 }
-                goto attack;
+                tail = TailAttack;
+                break;
             }
         }
-        if (g_1582df5 != 0)
-            goto labAttack;
-        if (entry2->GetBound((int)((self->mB58 >> 9) & 1)) > result)
-            goto labAttack;
-        if (result > (entry2->mF0f4 + entry2->mF0a8) * rangeFactor)
-            goto labAttack;
-        if (((self->mB58 >> 9) & 1) == 0)
-            break;
-        if (!(entry2->GetBound(1) > result))
-            break;
-        if (SP_GetCurrentGameMode() == (void*)&g_1654c01)
-            ((cUIHints*)FUN_0067cac0())->FUN_0067c830(0xc30cd054);
-        return;
-    labAttack:
+        bool inRange = g_1582df5 == 0
+            && !(entry2->GetBound((int)((self->mB58 >> 9) & 1)) > result)
+            && !(result > (entry2->mF0f4 + entry2->mF0a8) * rangeFactor);
+        if (inRange) {
+            if (((self->mB58 >> 9) & 1) == 0)
+                break;
+            if (!(entry2->GetBound(1) > result))
+                break;
+            if (SP_GetCurrentGameMode() == (void*)&g_1654c01)
+                ((cUIHints*)FUN_0067cac0())->FUN_0067c830(0xc30cd054);
+            return;
+        }
         if (entry2->mMode == 1)
             self->mB5c = 1;
         ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
@@ -765,15 +768,10 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         break;
     }
 
-    return;
-
-useAbility:
-    self->FUN_00c1b020((int)entry->mF104);
-    return;
-
-attack:
-    self->Attack(index, 0);
-    return;
+    if (tail == TailUse)
+        self->FUN_00c1b020((int)entry->mF104);
+    else if (tail == TailAttack)
+        self->Attack(index, 0);
 }
 
 // @ 0x00d1f650

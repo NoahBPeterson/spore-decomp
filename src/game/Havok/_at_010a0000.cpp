@@ -2188,7 +2188,7 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
         if (m_simulationStep == 0)
         {
             if (world->m_timeOfNextFrame > world->m_timeOfNextPsi)
-                goto postSimulate;
+                break;
 
             const int islandSizeEstimate = hkWorld_calcMaxIslandSizeEstimate(world);
             const hkThreadMemory_s010a_32c0* threadMemory = hkThreadMemory_s010a_32c0::getInstance();
@@ -2240,7 +2240,6 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
         world->m_currentTime = (world->m_timeOfLastPsi + world->m_timeOfNextPsi) * 0.5f;
     }
 
-postSimulate:
     world->m_currentTime = world->m_timeOfNextFrame;
 
     stream.startTimer("TtPostSimulateCb");       // 0x014a1f60
@@ -3082,19 +3081,14 @@ int FUN_010a8b90(Ctx* pCtx)
         {
             Feature* kb = q->m_p[1];
             Feature* ka = p->m_p[1];
-            if (ka->m_id < kb->m_id)
-                goto next;
-            if (ka->m_id == kb->m_id)
-            {
-                if (LenSq(ka) < LenSq(kb))
-                    goto next;
-            }
+            const bool inOrder = ka->m_id < kb->m_id
+                || (ka->m_id == kb->m_id && LenSq(ka) < LenSq(kb));
+            if (!inOrder)
             {
                 Rec tmp = *p;
                 *p = *q;
                 *q = tmp;
             }
-        next:
             ++j;
             ++q;
         } while (j < pCtx->m_count);
