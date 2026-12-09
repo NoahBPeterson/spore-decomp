@@ -6266,13 +6266,12 @@ void __thiscall V32::insert(E32* pos, E32* val)
         return;
     }
     int n = (int)(end - mpBegin);
-    int cap;
-    E32* buf;
-    if (n <= 0) { cap = 1; }
-    else { cap = n * 2; if (cap == 0) { buf = 0; goto haveBuf; } }
-    buf = (E32*)operator_new(cap << 5, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-haveBuf:
+    int cap = (n <= 0) ? 1 : n * 2;
+    E32* buf = 0;
+    if (cap != 0) {
+        buf = (E32*)operator_new(cap << 5, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
     E32* r = FUN_00c033a0(mpBegin, pos, buf);
     if (r) *r = *val;
     E32* r2 = FUN_00c033a0(pos, mpEnd, r + 1);
@@ -7949,24 +7948,33 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   AnimCreatureExec* ac = o->mB54;
   ((Object1734*)((char*)ac->m17c + 0x15b8))->FUN_009ce720(&a0, &a1);
   void* f98 = o->mF98;
+  bool pickRandom = false;
   if (a0 == 2 && f98 == 0) {
     float* vel = ((LocomotiveObject*)subc0)->GetVelocity();
     float tmp[3];
     float* q = (*(float*(__thiscall*)(void*, void*))((*(void***)subc0)[0x5c/4]))(subc0, tmp);
     float dot = q[2]*vel[2] + q[1]*vel[1] + q[0]*vel[0];
-    if (!(dot <= gF_1572040)) goto LRand;
+    if (!(dot <= gF_1572040)) pickRandom = true;
   }
-  if (ac->IsOrientStopAnim((uint32_t)*p3)) {
+  if (!pickRandom && ac->IsOrientStopAnim((uint32_t)*p3)) {
     if (bparam == 0) {
       if (!ac->FUN_00a04940(ac->m188)) {
-        if (f98 == 0) goto LRand;
+        if (f98 == 0) pickRandom = true;
       }
     }
   }
-  if (bVar3) goto L957;
-  if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
-  if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
-L957:
+  if (pickRandom) {
+    if (ac->IsOrientStopAnim((uint32_t)*p3)) { *p4 = *p3; return; }
+    uint32_t rr = ((RandomLCG*)0x1601760)->RandomUint32Uniform(3);
+    if (rr == 1) *p4 = 0x4866dcb;
+    else if (rr == 2) *p4 = 0x4866dd4;
+    else *p4 = 0x4866dc3;
+    return;
+  }
+  if (!bVar3) {
+    if (((C_s00c0_bd70*)this)->C0bb90()) { *p4 = 0x2481deb; return; }
+    if (o->mB48->FindSlot(0, 0, this, 0) != -1) { *p4 = 0x4adc8db; return; }
+  }
   if (cVar4 != 0 && gF_1687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
   {
     Global169e370* r = (Global169e370*)FUN_00d2e340();
@@ -7977,15 +7985,6 @@ L957:
       *p4 = 0x4866d8e;
       *p5 = 0x4866dab;
     }
-  }
-  return;
-LRand:
-  if (ac->IsOrientStopAnim((uint32_t)*p3)) { *p4 = *p3; return; }
-  {
-    uint32_t rr = ((RandomLCG*)0x1601760)->RandomUint32Uniform(3);
-    if (rr == 1) *p4 = 0x4866dcb;
-    else if (rr == 2) *p4 = 0x4866dd4;
-    else *p4 = 0x4866dc3;
   }
 }
 
@@ -8318,23 +8317,26 @@ void __thiscall CCB_s00c0_ce80::UpdateHunger(float param)
     if (((G32((char*)this + 0xb58) >> 8) & 1) != 0) return;
     if (SP_GetCurrentGameMode() == (void*)0x1654c10) return;
     F_timer* pcVar1 = (F_timer*)((char*)this + 0xb90);
-    float fVar6;
+    float hunger = 0.0f;
+    bool setHunger = true;
+    bool holdTimer = false;
     if (pcVar1->IsRunning()) {
         long long u = pcVar1->GetElapsedTime();
         if ((int)((unsigned long long)u >> 32) == 0 && G32((char*)this + 0xb8c) > (uint32_t)u) {
-            fVar6 = GF(0x1687a00);
-        } else goto LAB_d4b5;
-    } else {
-    LAB_d4b5:
+            hunger = GF(0x1687a00);
+            holdTimer = true;
+        }
+    }
+    if (!holdTimer) {
         if (!pcVar1->IsRunning() && GF((char*)this + 0xbbc) == GF(0x1687a00)) {
             if (*(int*)((char*)this + 0xb34) == 1) pcVar1->Restart();
-            goto LAB_d511;
+            setHunger = false;
+        } else {
+            pcVar1->Stop();
+            hunger = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
         }
-        pcVar1->Stop();
-        fVar6 = GF((char*)this + 0xbb8) * param + GF((char*)this + 0xbbc);
     }
-    ((F_c0b9d0*)this)->f(fVar6);
-LAB_d511:
+    if (setHunger) ((F_c0b9d0*)this)->f(hunger);
     if (GF((char*)this + 0xbbc) < 1.0f) {
         void* vt = *(void**)((char*)this + 0x5a8);
         float x = GF(0x1687a1c) * param;
@@ -11479,12 +11481,12 @@ void __thiscall cSPCreatureBase_s00c1_5310::func64h(s32 a2, float a3)
       words[2] = pBits[2];
       u32 idx = 0;
       // first: check recharging words for set bits
-      for (;;) {
-        if (words[idx] != 0)
-          break;
+      while (words[idx] == 0) {
         idx++;
-        if (idx >= 3) goto checkDirty;
+        if (idx >= 3) break;
       }
+      if (idx >= 3)
+        break;
       while (idx < count) {
         if (idx < 0x58) {
           u32 bit = 1u << (idx & 0x1f);
@@ -11509,7 +11511,6 @@ void __thiscall cSPCreatureBase_s00c1_5310::func64h(s32 a2, float a3)
     pBits++;
   } while (n < 3);
 
-checkDirty:
   n = 0;
   u32* pDirty = this->mAbilityDirty_c04;
   do {
@@ -12253,105 +12254,104 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
 
     vTarget = SP::kNoDirection;
 
+    bool bFoundTarget = false;
     if (mbLookAtEnabled)
     {
         if (mpNounManager)
         {
             cSPCreatureBase_s00c1_7de0* pFound = mpNounManager->FindCreature(0xce9f6639);
-            if (pFound)
+            if (pFound && pFound->mpAnimTarget)
             {
-                if (pFound->mpAnimTarget)
+                if (pFound->mbHasPartFlag)
+                    SetLookAt(pFound, pFound->mpAnimTarget->GetBodyPartIndex(1, 0));
+                else
+                    SetLookAt(pFound, pFound->mpAnimTarget->GetBodyPartIndex(2, 0));
+                bFoundTarget = true;
+            }
+        }
+    }
+
+    if (!bFoundTarget)
+    {
+        if (mLocomotion.IsFacingValid())
+        {
+            if ((mFlags & 0x200) != 0)
+            {
+                if (gUseGroundMotion)
                 {
-                    if (pFound->mbHasPartFlag)
-                        SetLookAt(pFound, pFound->mpAnimTarget->GetBodyPartIndex(1, 0));
-                    else
-                        SetLookAt(pFound, pFound->mpAnimTarget->GetBodyPartIndex(2, 0));
-                    goto UpdateState;
+                    cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
+                    vScale.x = pForward->x * kLookAtScale;
+                    vScale.y = pForward->y * kLookAtScale;
+                    vScale.z = pForward->z * kLookAtScale;
+                    cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+                    vPos.x = pPosition->x + vScale.x;
+                    vPos.y = pPosition->y + vScale.y;
+                    vPos.z = pPosition->z + vScale.z;
+                    cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
+                    vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
+                }
+                else
+                {
+                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)FUN_00b3d240_s00c1_7de0();
+                    cVector3_s00c1_7de0 vOffset = SP::kNoDirection;
+                    vTarget = *pModel->GetSurfaceOffset(&vPos, 1, vOffset);
+                }
+
+                if (Vector3Equal(&vTarget, &SP::kNoDirection))
+                {
+                    cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
+                    vScale.x = pForward->x * kLookAtScale;
+                    vScale.y = pForward->y * kLookAtScale;
+                    vScale.z = pForward->z * kLookAtScale;
+                    cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+                    vPos.x = pPosition->x + vScale.x;
+                    vPos.y = pPosition->y + vScale.y;
+                    vPos.z = pPosition->z + vScale.z;
+                    cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
+                    vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
+                }
+            }
+            else if (mLocomotion.IsOrientationLocked())
+            {
+                cAnimData* pData = mLocomotion.GetAnimData();
+                if (pData->mpTarget)
+                {
+                    vTarget = pData->mOffset;
+                }
+                else
+                {
+                    cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
+                    vScale.x = pForward->x * kLookAtScale;
+                    vScale.y = pForward->y * kLookAtScale;
+                    vScale.z = pForward->z * kLookAtScale;
+                    cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
+                    vPos.x = pPosition->x + vScale.x;
+                    vPos.y = pPosition->y + vScale.y;
+                    vPos.z = pPosition->z + vScale.z;
+                    cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
+                    vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
+                }
+            }
+        }
+        else
+        {
+            ClearLookAt();
+
+            if (FUN_00ac80d0(this, 0x18eb45e))
+            {
+                cAnimData* pData = mpAnimPlayer->Play(0x4000000, 0);
+                if (pData)
+                {
+                    cSPCreatureBase_s00c1_7de0* pCreature = (cSPCreatureBase_s00c1_7de0*)WatchMemoryBlock(pData);
+                    if (pCreature)
+                    {
+                        if (pCreature->mpAnimTarget)
+                            pCreature->mpAnimTarget->GetBodyPartPosition(&vTarget, 2, 1, -1);
+                    }
                 }
             }
         }
     }
-
-    if (mLocomotion.IsFacingValid())
-    {
-        if ((mFlags & 0x200) != 0)
-        {
-            if (gUseGroundMotion)
-            {
-                cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
-                vScale.x = pForward->x * kLookAtScale;
-                vScale.y = pForward->y * kLookAtScale;
-                vScale.z = pForward->z * kLookAtScale;
-                cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
-                vPos.x = pPosition->x + vScale.x;
-                vPos.y = pPosition->y + vScale.y;
-                vPos.z = pPosition->z + vScale.z;
-                cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
-                vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
-            }
-            else
-            {
-                cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)FUN_00b3d240_s00c1_7de0();
-                cVector3_s00c1_7de0 vOffset = SP::kNoDirection;
-                vTarget = *pModel->GetSurfaceOffset(&vPos, 1, vOffset);
-            }
-
-            if (Vector3Equal(&vTarget, &SP::kNoDirection))
-            {
-                cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
-                vScale.x = pForward->x * kLookAtScale;
-                vScale.y = pForward->y * kLookAtScale;
-                vScale.z = pForward->z * kLookAtScale;
-                cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
-                vPos.x = pPosition->x + vScale.x;
-                vPos.y = pPosition->y + vScale.y;
-                vPos.z = pPosition->z + vScale.z;
-                cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
-                vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
-            }
-        }
-        else if (mLocomotion.IsOrientationLocked())
-        {
-            cAnimData* pData = mLocomotion.GetAnimData();
-            if (pData->mpTarget)
-            {
-                vTarget = pData->mOffset;
-            }
-            else
-            {
-                cVector3_s00c1_7de0* pForward = mLocomotion.GetForward();
-                vScale.x = pForward->x * kLookAtScale;
-                vScale.y = pForward->y * kLookAtScale;
-                vScale.z = pForward->z * kLookAtScale;
-                cVector3_s00c1_7de0* pPosition = mLocomotion.GetPosition();
-                vPos.x = pPosition->x + vScale.x;
-                vPos.y = pPosition->y + vScale.y;
-                vPos.z = pPosition->z + vScale.z;
-                cPlanetModel_s00c1_7de0* pModel = PlanetModel_s00c1_7de0();
-                vTarget = *pModel->DirectionToSurfacePosition(&vPos, &vForward);
-            }
-        }
-    }
-    else
-    {
-        ClearLookAt();
-
-        if (FUN_00ac80d0(this, 0x18eb45e))
-        {
-            cAnimData* pData = mpAnimPlayer->Play(0x4000000, 0);
-            if (pData)
-            {
-                cSPCreatureBase_s00c1_7de0* pCreature = (cSPCreatureBase_s00c1_7de0*)WatchMemoryBlock(pData);
-                if (pCreature)
-                {
-                    if (pCreature->mpAnimTarget)
-                        pCreature->mpAnimTarget->GetBodyPartPosition(&vTarget, 2, 1, -1);
-                }
-            }
-        }
-    }
-
-UpdateState:
     switch (mpAnimTarget->mState)
     {
     case 0:
@@ -12843,34 +12843,29 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
 // @ 0x00c196a0
 uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 {
-    uint32 result = 0xffffffffu;
     uint32* mask = a2 ? mRechargingAbilityBits : mInUseAbilityBits;
     if (index < 0x58) {
         bool inUse = (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
         if (inUse)
-            goto done;
+            return 0xffffffffu;
     }
     if (mCurrentAttackIdx != 0xffffffffu)
-        goto done;
+        return 0xffffffffu;
     if (index >= GetAbilityCount())
-        goto done;
-    {
-        AbilityState* st = &mpAbilityStates[index];
-        Ability_s00c1_8b40* ab = GetAbility(index);
-        if (st->chargeLevel < 1.0f)
-            goto done;
-        if (index < 0x58)
-            mask[index >> 5] |= 1u << (index & 0x1f);
-        if (a2 || a3) {
-            st->chargeLevel = 0.0f;
-            FUN_00c15dc0(ab->mCost);
-        }
-        st->applied = false;
-        mpAnimCreature->mField170 = 0;
-        result = index;
+        return 0xffffffffu;
+    AbilityState* st = &mpAbilityStates[index];
+    Ability_s00c1_8b40* ab = GetAbility(index);
+    if (st->chargeLevel < 1.0f)
+        return 0xffffffffu;
+    if (index < 0x58)
+        mask[index >> 5] |= 1u << (index & 0x1f);
+    if (a2 || a3) {
+        st->chargeLevel = 0.0f;
+        FUN_00c15dc0(ab->mCost);
     }
-done:
-    return result;
+    st->applied = false;
+    mpAnimCreature->mField170 = 0;
+    return index;
 }
 
 // @ 0x00c197a0
@@ -12942,21 +12937,13 @@ void cSPCreatureBase_s00c1_8b40::FUN_00c19940(bool a)
     InventoryItem* it = mpItemBegin;
     int i = 0;
     do {
-        if (a != 0) {
-            if (i >= (int)(mpItemEnd - mpItemBegin))
-                goto docall;
-            if (it->mpObject == 0)
-                goto docall;
+        bool keep = false;
+        if (a != 0 && i < (int)(mpItemEnd - mpItemBegin) && it->mpObject != 0) {
             InventoryObject* o = (InventoryObject*)it->mpObject;
-            if (o->Query(0x398420d) == 0)
-                goto docall;
-            if (o->mKind != 3)
-                goto docall;
-            goto next;
+            keep = o->Query(0x398420d) != 0 && o->mKind == 3;
         }
-    docall:
-        FUN_00c15bd0(i, 0, 0);
-    next:
+        if (!keep)
+            FUN_00c15bd0(i, 0, 0);
         ++i;
         ++it;
     } while (i < count);
@@ -13130,15 +13117,16 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                         float dx = p->x - center.x;
                         if (!(thr > (dz * dz + dy * dy) + dx * dx)) {
                             bool bLeaping = mbLeaping;
-                            float range;
+                            float range = 0.0f;
+                            bool bCanLeap = true;
                             if (bLeaping) {
                                 range = sp->mLeapRangeAir;
+                            } else if (mFlags & 0x1000) {
+                                bCanLeap = false;
                             } else {
-                                if (mFlags & 0x1000)
-                                    goto L_submit;
                                 range = sp->mLeapRange;
                             }
-                            if (range > 0.0f) {
+                            if (bCanLeap && range > 0.0f) {
                                 bool bBig;
                                 if (sp->m61c > 0u || sp->mLeapRange > 0.0f)
                                     bBig = true;
@@ -13230,7 +13218,6 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                             }
                         }
                     }
-                L_submit:
                     me->Submit(cLocomotionRequest(ob->GetPos(), 1.0f, 2.0f));
                     return;
                 }
@@ -13488,53 +13475,51 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* pOwner, Vec3_s
     u8* pCurve = mCurve;                               // SpVector<cCurvePoint>
     tNavigationWaypoint* pGoal = mpGoal_bf4;
 
-    if (!bPlan)
-        goto clear;
-
-    if (*(void**)pCurve == *(void**)(pCurve + 4))
-        goto clear;
-
+    if (bPlan && *(void**)pCurve != *(void**)(pCurve + 4))
     {
         Vec3_s00c1_bad0* pCur = (Vec3_s00c1_bad0*)VCall((u8*)this + 0xc0, 0x2c);
         f32 dy = pCur->y - mLastGoalPos.y;
         f32 dx = pCur->x - mLastGoalPos.x;
         f32 dz = pCur->z - mLastGoalPos.z;
         f32 d2 = (dy * dy + dx * dx) + dz * dz;
-        if (_Tolerance <= d2)
-            goto clear;
+        bool bNear = !(_Tolerance <= d2);
 
-        Vec3_s00c1_bad0* pLast = (Vec3_s00c1_bad0*)((u8*)*(void**)(pCurve + 4) - 0x3c);
-        f32 gy = pLast->y - pPos->y;
-        f32 gx = pLast->x - pPos->x;
-        f32 gz = pLast->z - pPos->z;
-        f32 g2 = (gy * gy + gx * gx) + gz * gz;
-        if (_Tolerance <= g2)
-            goto clear;
+        if (bNear)
+        {
+            Vec3_s00c1_bad0* pLast = (Vec3_s00c1_bad0*)((u8*)*(void**)(pCurve + 4) - 0x3c);
+            f32 gy = pLast->y - pPos->y;
+            f32 gx = pLast->x - pPos->x;
+            f32 gz = pLast->z - pPos->z;
+            f32 g2 = (gy * gy + gx * gx) + gz * gz;
+            bNear = !(_Tolerance <= g2);
+        }
 
-        // Accept the new destination: move the tail curve point, update the goal speed,
-        // clear the 0x4 path-plan bit and re-issue the goal.
-        Vec3_s00c1_bad0* pTail = (Vec3_s00c1_bad0*)((u8*)*(void**)(pCurve + 4) - 0x3c);
-        *pTail = *pPos;
-        *(f32*)((u8*)*(void**)(pCurve + 4) - 0x30) = f0;
-        mdw_330 &= 0xfffffffb;
+        if (bNear)
+        {
+            // Accept the new destination: move the tail curve point, update the goal speed,
+            // clear the 0x4 path-plan bit and re-issue the goal.
+            Vec3_s00c1_bad0* pTail = (Vec3_s00c1_bad0*)((u8*)*(void**)(pCurve + 4) - 0x3c);
+            *pTail = *pPos;
+            *(f32*)((u8*)*(void**)(pCurve + 4) - 0x30) = f0;
+            mdw_330 &= 0xfffffffb;
 
-        tNavigationWaypoint local;
-        FUN_00c1bad0(&local, pCurve);
-        (*(void(__thiscall**)(void*, void*))((u8*)*(void**)((u8*)this + 0xc0) + 0xdc))
-            ((u8*)this + 0xc0, &local);
-        if (local.mpNext && *(int*)((u8*)local.mpNext - 4) != 0)
-            EASTL_deallocate(local.mpNext);
+            tNavigationWaypoint local;
+            FUN_00c1bad0(&local, pCurve);
+            (*(void(__thiscall**)(void*, void*))((u8*)*(void**)((u8*)this + 0xc0) + 0xdc))
+                ((u8*)this + 0xc0, &local);
+            if (local.mpNext && *(int*)((u8*)local.mpNext - 4) != 0)
+                EASTL_deallocate(local.mpNext);
 
-        void* pR = FUN_00c41ec0();
-        *(f32*)((u8*)pR + 0x20) = f0;
-        pR = FUN_00c41ec0();
-        *(f32*)((u8*)pR + 0x60) = (f32)flags;
+            void* pR = FUN_00c41ec0();
+            *(f32*)((u8*)pR + 0x20) = f0;
+            pR = FUN_00c41ec0();
+            *(f32*)((u8*)pR + 0x60) = (f32)flags;
 
-        FUN_00c0cff0(this, flags, f0, &local, pGoal, 4);
-        return;
+            FUN_00c0cff0(this, flags, f0, &local, pGoal, 4);
+            return;
+        }
     }
 
-clear:
     FUN_00ac4570(*(void**)pCurve, *(void**)(pCurve + 4));
     {
         Vec3_s00c1_bad0* pCur = (Vec3_s00c1_bad0*)VCall((u8*)this + 0xc0, 0x2c);
@@ -14517,6 +14502,7 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
         int nVariant;
         IQueryTarget* pTarget = mpTargetHolder;
         cCreatureAbility* pAbility = GetAbility(nAbilityIndex);
+        bool bCheckTribe = true;
 
         if (pAbility->mRangeF4 > ::kZero && pAbility->mAnimationID != (unsigned int)-1) {
             mCurrentAttackAnimId = pAbility->mAnimationID;
@@ -14526,17 +14512,17 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
             mRushDistanceLeft += g_1582ef4;
             mbFlags5c = pAbility->mbFlags100;
         } else if (pAbility->mType == 0x2b) {
-            if (pTarget == NULL)
-                goto done;
-            {
+            if (pTarget == NULL) {
+                bCheckTribe = false;
+            } else {
                 void* pSpatial = pTarget->ToSpatialObject();
                 float fDistance = FUN_00d99ac0(&mBody, pSpatial, true);
                 if (FUN_00d38a30(0, this) * pAbility->mRangeF4 < fDistance) {
                     mCurrentAttackAnimId = kAnimNone;
-                    goto done;
+                    bCheckTribe = false;
                 }
             }
-            {
+            if (bCheckTribe) {
                 unsigned int nCount =
                     (unsigned int)(pAbility->mAnimIds.mpEnd - pAbility->mAnimIds.mpBegin);
                 if (nCount > 0) {
@@ -14550,18 +14536,17 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
         } else {
             if (mpOverride != NULL && mpOverride->mbFlags388 != 0) {
                 mCurrentAttackAnimId = FUN_00c0b380(this, pAbility);
-                goto done;
-            }
-            {
+                bCheckTribe = false;
+            } else {
                 unsigned int nCount =
                     (unsigned int)(pAbility->mAnimIds.mpEnd - pAbility->mAnimIds.mpBegin);
                 unsigned int nIndex = (nCount > 0) ? ::sMathRandom.RandomUint32Uniform(nCount) : 0;
                 mCurrentAttackAnimId = pAbility->GetAnimationID(nIndex);
+                if (pTarget == NULL)
+                    bCheckTribe = false;
             }
-            if (pTarget == NULL)
-                goto done;
         }
-        {
+        if (bCheckTribe) {
             cGameData* pGameData = pTarget->ToGameData();
             unsigned int nNounID = pGameData->GetNounID();
             if ((nNounID == kNounTribeTool || nNounID == kNounTribeHut)
@@ -14569,7 +14554,6 @@ unsigned int cSPCreatureBase::Attack(unsigned int nAttackIndex, unsigned int* pn
                 mCurrentAttackAnimId = pAbility->mTribeAnimationID;
         }
 
-    done:
         {
             nVariant = -1;
             if (mBody.CanAttack() && mAttackState == 2) {

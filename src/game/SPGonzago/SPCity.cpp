@@ -6809,14 +6809,15 @@ int CStub::FUN_00bdb590(int* key, int* out)
     int flag = 0;
     for (;;) {
         void* slot = m3ec.FUN_00af9ff0((u32)slotIdx);
+        bool skipSlot = false;
         if (slot != 0) {
             void* prop = ((SlotObjStub*)slot)->FUN_00fcc210();
             if (prop != 0) {
                 void* sub = (**(void*(__thiscall**)(void*, int))(vpt(prop) + 0xc))(prop, 0xe9cb8ba);
                 if (sub != 0 && ((DamageStub*)((char*)sub + 0x120))->FUN_008e7f80() != 2)
-                    goto nextSlot;
+                    skipSlot = true;
             }
-            if (FUN_00bda000(this, slotIdx)) {
+            if (!skipSlot && FUN_00bda000(this, slotIdx)) {
                 int score = 0;
                 for (u32 j = 0; j < 0xe; ++j) {
                     int cur = score;
@@ -6831,32 +6832,22 @@ int CStub::FUN_00bdb590(int* key, int* out)
                                     if (sub2 != 0) {
                                         int mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
                                         if (key == (int*)0x18ea2cc) {
-                                            if (mt != 0x18eb106) {
-                                                mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
-                                                if (mt != 0x18ea1eb) {
-                                                    mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
-                                                    if (mt == 0x1a56aba)
-                                                        cur = score - 10;
-                                                    goto store;
-                                                }
+                                            if (mt == 0x18eb106 || (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x18ea1eb) {
+                                                if (FUN_00bd8b80(this))
+                                                    cur = score + 50;
+                                                else
+                                                    cur = score + 80;
+                                            } else if ((**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x1a56aba) {
+                                                cur = score - 10;
                                             }
-                                            if (FUN_00bd8b80(this))
-                                                cur = score + 50;
-                                            else
-                                                cur = score + 80;
                                         } else if (key == (int*)0x1a56aba) {
-                                            if (mt != 0x18eb106) {
-                                                mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
-                                                if (mt != 0x18ea1eb) {
-                                                    mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
-                                                    if (mt == 0x18ea2cc)
-                                                        cur = score - 10;
-                                                    goto store;
-                                                }
+                                            if (mt == 0x18eb106 || (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x18ea1eb) {
+                                                cur = score + (0x5a - (int)m304);
+                                                if (FUN_00bd7e20(this))
+                                                    cur += 0x14;
+                                            } else if ((**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x18ea2cc) {
+                                                cur = score - 10;
                                             }
-                                            cur = score + (0x5a - (int)m304);
-                                            if (FUN_00bd7e20(this))
-                                                cur += 0x14;
                                         } else if (key == (int*)0x18eb106) {
                                             if (mt == 0x18ea2cc) {
                                                 if (FUN_00bd8b80(this))
@@ -6879,7 +6870,6 @@ int CStub::FUN_00bdb590(int* key, int* out)
                             }
                         }
                     }
-                store:
                     score = cur;
                 }
                 if (bestScore < score) {
@@ -8559,11 +8549,9 @@ uint32_t __fastcall DamageCombatantsInRadius(void* self, void* entity, void* out
     void** begin = slotVec;
     void** end = slotVec;
 
+    uint32_t result = 0;
     uint32_t slot = (uint32_t)FUN_00afad30((char*)self + 0x3ec, entity);
-    if (slot == 0xffffffff) {
-        goto cleanup_false;
-    }
-    {
+    if (slot != 0xffffffff) {
         uint32_t i = 0;
         do {
             if (i != slot &&
@@ -8587,10 +8575,7 @@ uint32_t __fastcall DamageCombatantsInRadius(void* self, void* entity, void* out
             i++;
         } while (i < 0xe);
     }
-    if (begin == end) {
-        goto cleanup_false;
-    }
-    {
+    if (slot != 0xffffffff && begin != end) {
         float* p = (float*)((void* (*)(void*))((void**)*(void**)entity)[0x2c / 4])(entity);
         // The original reads *entity's sub-object at +0x34, vt[0x2c]() -> Vec3.
         float base[3];
@@ -8615,15 +8600,11 @@ uint32_t __fastcall DamageCombatantsInRadius(void* self, void* entity, void* out
         out[1] = *(uint32_t*)&m[1];
         out[2] = *(uint32_t*)&m[2];
         out[3] = *(uint32_t*)&m[3];
+        result = 1;
     }
     if (begin != 0 && begin != slotVec)
         operator_delete2(begin);
-    return 1;
-
-cleanup_false:
-    if (begin != 0 && begin != slotVec)
-        operator_delete2(begin);
-    return 0;
+    return result;
 }
 
 // @ 0x00bdfd30
@@ -8693,28 +8674,25 @@ void cCombatLinks::BuildLinks()
             uint32_t tb = hb->GetType();
             bool ba = (ta == 0x18ea1eb || ta == 0x18eb106);
             bool bb = (tb == 0x18ea1eb || tb == 0x18eb106);
-            if (ta == 0x18ea2cc) {
-                if (bb) {
-                    f0 = 1.0f;
-                    goto L224;
-                }
-                if (tb != 0x1a56aba)
-                    goto L224;
+            if (ta == 0x18ea2cc && !bb && tb == 0x1a56aba) {
                 f2 = 1.0f;
-            L24e:
                 if (ba)
                     f4 = 1.0f;
             } else {
-                if (ta == 0x1a56aba && bb)
+                if (ta == 0x18ea2cc) {
+                    if (bb)
+                        f0 = 1.0f;
+                } else if (ta == 0x1a56aba && bb) {
                     f1 = 1.0f;
-            L224:
+                }
                 if (tb == 0x18ea2cc) {
                     if (ba)
                         f3 = 1.0f;
                     else if (ta == 0x1a56aba)
                         f5 = 1.0f;
                 } else if (tb == 0x1a56aba) {
-                    goto L24e;
+                    if (ba)
+                        f4 = 1.0f;
                 }
             }
 
@@ -9215,20 +9193,22 @@ void cSPPlanetNoun::PushVec340(void* r, int flag)
     if (r != 0)
         addref(r);
     void** end = mVec340.mpEnd;
+    bool release = true;
     if (end < mVec340.mpCapacity) {
         mVec340.mpEnd = end + 1;
         if (end != 0) {
             *end = r;
             if (r == 0)
-                goto done;
-            addref(r);
+                release = false;
+            else
+                addref(r);
         }
     } else {
         mVec340.DoInsertPtr(end, tmp);
         tmp = r;
     }
-    relref(tmp);
-done:
+    if (release)
+        relref(tmp);
     mFlag6c = 1;
     if (r != 0) {
         HolderObj* holder = (HolderObj*)(void*)vt1p(r, 3, (void*)0x135b1e8);
@@ -11062,15 +11042,15 @@ void Sim_s00be_a930::sub_beb1c0(int idx, int p)
     if (0 < extra) l2c -= extra;
     int flag = 0;
     if (sl->w[3] == 0) {
-        if (l2c < 1) goto L;
-        sl->t50.FUN_bc3130();
+        if (l2c >= 1)
+            sl->t50.FUN_bc3130();
     } else {
         unsigned __int64 t2 = sl->t50.FUN_bc3190();
-        if (t2 <= (unsigned __int64)(long long)DAT_0169cbe0) goto L;
-        flag = 1;
-        sl->t50.FUN_bc3130();
+        if (t2 > (unsigned __int64)(long long)DAT_0169cbe0) {
+            flag = 1;
+            sl->t50.FUN_bc3130();
+        }
     }
-L:
     sl->w[6]   = fi;
     sl->w[7]   = l2c;
     sl->w[3]  += l2c - flag;
