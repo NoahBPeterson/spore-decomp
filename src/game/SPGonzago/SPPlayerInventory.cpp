@@ -10,7 +10,6 @@ extern "C" char g_1579ed8[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl FUN_00f47380(void* p);        // operator delete[]
 extern "C" void* __cdecl FUN_00b3d390();               // global tool manager (0x0167eb08)
 extern "C" void* __cdecl FUN_0102f810();               // SP::GetSpaceEconomyTuning()
 extern "C" void* __cdecl FUN_0067dcc0();               // MessageServer() -> global singleton
@@ -29,6 +28,11 @@ extern "C" void* __cdecl FUN_0067dcc0();               // MessageServer() -> glo
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/NoOp.h"
 #include <string.h>
 using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
@@ -417,28 +421,22 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_99700[7];   // 0x15b5ed8  (stride 0x3c)
-void FUN_00692ca0();
-void ClearBuffer(signed char** p);  // 0x00692fb0
-void FUN_00692ff0();
-void ParseULong(const char** src, unsigned long* out);  // 0x00693090
 void FUN_00572810();
-void FUN_00572840();
 void FUN_0057cde0();
 void FUN_0057ce00();
-void FUN_00694ee0();
-void FUN_00694fa0();
 void FUN_00ac8050();
 void FUN_00ac8750();
 void FUN_00ac8780();
-void FUN_00b1fbf0();
 void FUN_00bceb00();
 void FUN_00bd1780();
-void FUN_00c2e4e0();
 void FUN_00c6adc0();
 void FUN_00c6c390();
 void FUN_00c6c4e0();
-void FUN_00c87090();
-void FUN_00c875f0();
+// defined in SPSpaceInventory.cpp (no header)
+class cSpaceInventoryItem;
+struct RawPtrVec;
+bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
+bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
 void FUN_00c87630();
 void FUN_00c87c00();
 void FUN_00c87f80();
@@ -637,7 +635,7 @@ void __fastcall FUN_00ff3ff0(Inv* ecx_this)
     void* buf = ecx_this->m74;
     if (buf != 0) {
         if (*(int*)((char*)buf - 4) != 0) {
-            FUN_00f47380(buf);
+            operator delete[](buf);
         }
     }
     ecx_this->m60.Destroy();
@@ -1160,63 +1158,63 @@ void PropTableInit_99700()
     PropDesc d;
     d.name = "mUnlockableTools"; d.hash = 0x3851188u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c87f80;
-    d.f28 = (void*)&FUN_00c87c00; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c875f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87f80;
+    d.f28 = (void*)&FUN_00c87c00; d.f2c = (void*)&NoOp;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteItemList;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x4cu;
     g_props_99700[0] = d;
 
     d.name = "mUpgradedToolIds"; d.hash = 0x6786ec4u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c95780;
-    d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c95780;
+    d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&NoOp;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_00c6c4e0;
     d.offset = 0x74u;
     g_props_99700[1] = d;
 
     d.name = "mpDropCargoTool"; d.hash = 0x61c7e21u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00bceb00;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00bceb00;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x88u;
     g_props_99700[2] = d;
 
     d.name = "mpActiveTool"; d.hash = 0x61c7e4au;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00bceb00;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00bceb00;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x8cu;
     g_props_99700[3] = d;
 
     d.name = "mpActiveCargoItem"; d.hash = 0x61c7e5du;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c87630;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87630;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x90u;
     g_props_99700[4] = d;
 
     d.name = "mMaxItemCountPerItem"; d.hash = 0x649014bu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&FUN_00572840; d.f2c = (void*)&FUN_00692ff0;
-    d.f30 = (void*)&FUN_00694ee0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
+    d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_0057cde0;
     d.offset = 0x48u;
     g_props_99700[5] = d;
 
     d.name = "mbHasAddedItem"; d.hash = 0x68398c2u;
     d.f18 = 0; d.f1c = &FUN_00ff3cf0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00ac8750;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00ac8750;
     d.f28 = (void*)&FUN_00ac8780; d.f2c = (void*)&ParseULong;
-    d.f30 = (void*)&FUN_00694fa0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f30 = (void*)&FormatBool8; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_0057ce00;
     d.offset = 0x94u;
     g_props_99700[6] = d;
