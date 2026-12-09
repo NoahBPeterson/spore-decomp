@@ -30,6 +30,7 @@
 #include "EA/Stopwatch.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPUICredits.h"
+#include "SP/EditorBaseHelpers.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -239,7 +240,6 @@ struct cRefCounted {
   PV(2)
   virtual void Close(int a);  // +0xc
 };
-void ReleaseObject(void* p, int a);        // FUN_00572020
 void DestroyWindowTree(void* p);           // FUN_008076f0
 uint32_t CreateSoundHandle();              // 0x435e90 (GetRecorderState)
 void PlayUISound(uint32_t soundID, uint32_t handle);  // 0x435ed0
@@ -2165,7 +2165,7 @@ void cTimedObject::RestartTimer()
 void SP::cAudioTab::Shutdown()
 {
   if (mInitialSoundQuality) {
-    ReleaseObject((void*)mInitialSoundQuality, 0);
+    PostSoundMessage(mInitialSoundQuality, 0);
     mInitialSoundQuality = 0;
   }
   mLayout.Shutdown(true);
@@ -2442,7 +2442,7 @@ bool SP::cAudioTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Me
       if (window) {
         ISlider* slider = (ISlider*)window->Cast(0xf00a8a0);
         if (slider && slider->ToWindow()->IsMessageFrom(message) && mhSound) {
-          ReleaseObject((void*)mhSound, 0);
+          PostSoundMessage(mhSound, 0);
           mhSound = 0;
         }
       }
