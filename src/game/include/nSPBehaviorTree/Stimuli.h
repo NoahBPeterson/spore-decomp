@@ -54,7 +54,7 @@ struct Stimuli
 // The record 0x00d997e0 resets: the leading 0x28 bytes of a stimulus slot, with the default offset vector.
 struct behavior_stimuli {
     int32_t mStimulusID;                                              // +0x00
-    int32_t mField04;                                                 // +0x04
+    void* mField04;                                                   // +0x04 (an object reached through its vtable)
     int32_t mDuration;                                                // +0x08
     rw::math::fpu::Vector3Template<float, 0> mOffset;                 // +0x0c
     int32_t mField18;                                                 // +0x18
