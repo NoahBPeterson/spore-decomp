@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGonzagoSubsystem.h"
 #include <math.h>
@@ -1129,7 +1130,6 @@ class cTerraformingManager;
 class cGameNounManager_s00fd_f9f0;
 extern f32  DAT_013ec4d0;              // 0x013ec4d0  planet-grid scale
 extern u8   DAT_018c43e8;              // 0x018c43e8
-extern "C" void* FUN_00f473a0(u32 size, const char* tag, int a, int b, int c, int d); // 0x00f473a0 operator_new
 extern "C" i32   FUN_01021230_s00fd_f9f0();                                               // 0x01021230
 extern "C" void  FUN_00fdc340(Vec3_s00fd_f9f0 const* v, f32 scale);                       // 0x00fdc340 UpdateSpaceGrid
 extern "C" void* FUN_00fdb280(void* begin, Vec3_s00fd_f9f0 const* v, u32 flags);          // 0x00fdb280
@@ -6028,7 +6028,7 @@ void cAppModeSpace_s00fd_eac0::ExitPlanetTransition()
 void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
 {
     if (mp_15c->mp_54 == 0) {
-        cSPSimPlanetHighLOD* p = (cSPSimPlanetHighLOD*)FUN_00f473a0(0x1e8, "Simulator", 0, 0, 0, 0);
+        cSPSimPlanetHighLOD* p = (cSPSimPlanetHighLOD*)operator new[](0x1e8, "Simulator", 0, 0, 0, 0);
         cSPSimPlanetHighLOD* np = (p != 0) ? p->FUN_00ff8970() : 0;
 
         cSPSimPlanetHighLOD** slot = &mp_15c->mp_54;
