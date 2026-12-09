@@ -36,7 +36,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?IsWithinRadius@cCity_s00bd_91e0@@QAE_NABV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00bd9c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?GetCenter@cCity_s00bd_91e0@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@@Z  00bd9ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?GetPlayerTerrainSphere@cCity_s00bd_91e0@@QAEPAXXZ  00bd9cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCity.cpp  ?CreateCityObject@@YAPAXPAX0@Z  00bd9d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?CreateCityObject@SP@@YAPAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  00bd9d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?ClearCreature@cCity_s00bd_91e0@@QAEXXZ  00bd9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?NotifySectionObject@cCity_s00bd_91e0@@QAEXXZ  00bd9e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?IsCultureActive@cCity_s00bd_91e0@@QAEHXZ  00bd9fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
