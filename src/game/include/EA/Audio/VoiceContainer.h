@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "eastl/fixed_vector.h"
+#include "eastl/fixed_vector_no_overflow.h"
 #include "rw/audio/core/PlugInConfig.h"
 
 namespace rw { namespace audio { namespace core { class PlugIn; class Voice; struct PlugInConfig; } } }
@@ -49,7 +50,7 @@ struct VoiceContainer {
   void MaskPluginBindings(unsigned int *, unsigned int);                 // 0x00a340b0
   unsigned int FindPluginIndex(unsigned int) const;                      // 0x00a341e0
   rw::audio::core::PlugIn * FindPlugin(unsigned int) const;              // 0x00a34230
-  unsigned int FindPluginIndexById(unsigned int) const;                  // 0x00a34260
+  rw::audio::core::PlugIn * FindPluginIndexById(unsigned int) const;     // 0x00a34260
   bool Create(unsigned char);                                            // 0x00a342c0
   void Destroy();                                                        // 0x00a343e0
   bool ConnectToMasteringVoice(rw::audio::core::PlugIn *);               // 0x00a34440
@@ -78,7 +79,7 @@ struct VoiceContainer {
   bool mbConnected;                                            // 0x95d (dev 0x94d) relaid
 };
 #pragma pack(pop)
-// sizeof(VoiceContainer) expected 0x960 (unverified)
+typedef char sizeof_check_EA_Audio_VoiceContainer[(sizeof(VoiceContainer) == 0x960) ? 1 : -1];
 
 }  // namespace Audio
 }  // namespace EA
