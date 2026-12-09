@@ -374,8 +374,6 @@ public:
     void*  __thiscall FUN_00f67d90();                              // 0x00f67d90 GetCurrentTerrainSphere
     void   __thiscall FUN_00c77bf0(uint32_t key);                  // 0x00c77bf0
     void   __thiscall FUN_00c3c190(void* pPlanet);                 // 0x00c3c190 SetDestination
-    void   __thiscall FUN_00bc3130();                              // 0x00bc3130 cSPTimer::Restart
-    void   __thiscall FUN_00bc3170();                              // 0x00bc3170
     void   __thiscall FUN_00b5cde0(uint32_t key);                  // 0x00b5cde0
     void   __thiscall FUN_01017000();                              // 0x01017000
     void   __thiscall FUN_010170e0();                              // 0x010170e0
@@ -402,10 +400,9 @@ public:
     float   mf610;            // +0x610
     float   mf614;            // +0x614
     uint8_t mPad618[0x30];    // +0x618
-    uint8_t mTimer648[0x1c];  // +0x648 cSPTimer
-    uint8_t mPad664[0x04];    // +0x664
-    uint8_t mTimer668[0x1c];  // +0x668 cSPTimer
-    uint8_t mPad684[0xac];    // +0x684
+    SP::cSPTimer mTimer648;   // +0x648
+    SP::cSPTimer mTimer668;   // +0x668
+    uint8_t mPad688[0xa8];    // +0x688
     float   mf730[4];         // +0x730 quaternion
     uint8_t mPad740[0x08];    // +0x740
 };
@@ -1985,10 +1982,10 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
     pData->mf5f8 = vFacing[1];
     pData->mf5fc = vFacing[2];
 
-    ((tHost*)&pData->mTimer648)->FUN_00bc3130();
+    pData->mTimer648.Restart();
     pData->mf604 = 0.0f;
     pData->mf5ec = 0.0f;
-    ((tHost*)&pData->mTimer668)->FUN_00bc3170();
+    pData->mTimer668.Reset();
     pData->mf60c = kBaseX;
     pData->mf610 = kBaseY;
     pData->mf614 = kBaseZ;
@@ -2205,7 +2202,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
     void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
     if (((bool(__thiscall*)(void*, uint32_t))VFN(pInv, 0x74))(pInv, (uint32_t)&kInterplanetaryDrive)) {
         ((tHost*)mpGameDataUFO)->FUN_00c3c190(pPlanet);
-        ((tHost*)&((cSPGameDataUFO*)mpGameDataUFO)->mTimer648)->FUN_00bc3170();
+        ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Reset();
         ((tHost*)((tHost*)NounManager_s00ff_d220())->FUN_00f67d90())->FUN_00c77bf0(0x56e2b88);
 
         uint32_t nKey = FUN_00932e80(g_szReticleGotoScreen, 0x811c9dc5, 1);
