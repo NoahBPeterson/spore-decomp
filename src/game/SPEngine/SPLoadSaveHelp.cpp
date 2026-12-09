@@ -3,7 +3,13 @@
 
 #include "game/types.h"
 #include "SP/cDataSerializationInfo.h"
+#include "SP/cDataSerializerGeneric.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "SP/LoadSaveHelp.h"
+#include "EA/IO/IStream.h"
+#include "EA/ResourceMan/Record.h"
 #include "EA/Variant.h"
 #include "EA/Thread/Mutex.h"
 #include "eastl/allocator.h"
@@ -61,160 +67,33 @@ extern "C" bool WriteFloat64(void* io, double v, int p);                      //
 extern "C" bool WriteBlob32IO(void* io, void* v);                             // 0x00692e00
 extern "C" bool WriteBlob16IO(void* io, void* v);                             // 0x00692e50
 
-// Stream interfaces
-class cStreamPos {
- public:
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual void Reserved5();
-  virtual void Reserved6();
-  virtual void Reserved7();
-  virtual void Reserved8();
-  virtual int Tell(int);
-  virtual void Seek(int, int);
-};
 
-class cStreamWriter {
- public:
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual void Reserved5();
-  virtual cStreamPos* GetStream();
-};
+#define READ_I32(dst) do { EA::IO::IStream* rs_ = stream.GetRecord()->GetStream(); EA_IO_ReadInt32(rs_, &(dst), 1, 0); } while (0)
 
-class cOutStream {
- public:
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual void Reserved5();
-  virtual void Reserved6();
-  virtual bool IsOk();
-  virtual cStreamWriter* GetWriter();
-};
-
-static inline void WriteU32(cOutStream* s, unsigned int v) {
-  unsigned int t = v;
-  cStreamPos* st = s->GetWriter()->GetStream();
-  EA_IO_WriteUint32(st, &t, 1, 0);
-}
-
-struct IStreamPos {
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual void Reserved5();
-  virtual void Reserved6();
-  virtual void Reserved7();
-  virtual void Reserved8();
-  virtual int GetPosition(int whence);                                        // +0x24
-  virtual void SetPosition(int pos, int whence);                              // +0x28
-};
-
-struct IStreamMid {
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual void Reserved5();
-  virtual IStreamPos* GetStream();                                            // +0x18
-};
-
-struct ISerialStream {
-  virtual void Reserved0();
-  virtual void Reserved1();
-  virtual void Reserved2();
-  virtual void Reserved3();
-  virtual void Reserved4();
-  virtual void Reserved5();
-  virtual void Reserved6();
-  virtual bool IsOk();                                                        // +0x1c
-  virtual IStreamMid* GetMid();                                               // +0x20
-};
-
-struct VStream {
-  virtual void Reserved00(); virtual void Reserved04(); virtual void Reserved08(); virtual void Reserved0c();
-  virtual void Reserved10(); virtual void Reserved14(); virtual void Reserved18(); virtual void Reserved1c();
-  virtual void Reserved20(); virtual void Reserved24(); virtual void Reserved28(); virtual void Reserved2c();
-  virtual int Read(void* buf, int size);                                      // +0x30
-};
-
-#define READ_I32(dst) do { IStreamPos* rs_ = stream->GetMid()->GetStream(); EA_IO_ReadInt32(rs_, &(dst), 1, 0); } while (0)
-
-static inline bool WriteU16(void* io, unsigned int v, int param) {
+static inline bool WriteU16(EA::IO::IStream* io, unsigned int v, int param) {
   return EA_IO_WriteUint16(io, &v, 1, param);
 }
-static inline bool WriteU32Val(void* io, unsigned int v, int param) {
+static inline bool WriteU32Val(EA::IO::IStream* io, unsigned int v, int param) {
   return EA_IO_WriteUint32(io, &v, 1, param);
 }
 
-// Retail cDataSerializerGeneric is 0x3c bytes (header SP/cDataSerializerGeneric.h is 0x34 bytes)
-struct DataSerializerEntry {
-  const char* mpStaticFieldName;                                              // +0x00
-  unsigned int mId;                                                           // +0x04
-  unsigned int mData[4];                                                      // +0x08
-  void* mpBinderContext;                                                      // +0x18
-  void (*mpUnloadFunc)(void*);                                                // +0x1c
-  void* (*mpDataBinderFunc)(DataSerializerEntry*);                            // +0x20
-  bool (*mpReadFunc)(void*, void*);                                           // +0x24
-  void* mpWriteFunc;                                                          // +0x28
-  void* mpReadStringFunc;                                                     // +0x2c
-  void (*mpWriteStringFunc)(void*, void*);                                    // +0x30
-  void (*mpWriteWideFunc)(void*, void*);                                      // +0x34
-  void* mpReserved38;                                                         // +0x38
-};
-
-struct SerializationInfo {
-  unsigned int mId;                                                           // +0x00
-  unsigned int mDataSize;                                                     // +0x04
-  bool mbSerialized;                                                          // +0x08
-  void* mpBinderContext;                                                      // +0x0c
-  DataSerializerEntry* mpSerializer;                                          // +0x10
-};
-
-SerializationInfo* __cdecl LowerBoundInfo(
-    SerializationInfo* first, SerializationInfo* last,
-    const SerializationInfo& value, cDataSerializationInfoLessCompare comp);  // 0x00e0e9f0
+SP::cDataSerializationInfo* __cdecl LowerBoundInfo(
+    SP::cDataSerializationInfo* first, SP::cDataSerializationInfo* last,
+    const SP::cDataSerializationInfo& value, cDataSerializationInfoLessCompare comp);  // 0x00e0e9f0
 
 struct FieldVec;
 struct FieldReport;
 
-class VarListSerializer {
- public:
-  SerializationInfo mDataSerializationInfos[128];                             // +0x000
-  int mSerializableVarCount;                                                  // +0xa00
-  int mSerializedVarCount;                                                    // +0xa04
-  unsigned int mSignature;                                                    // +0xa08
-  void* mpObject;                                                             // +0xa0c
-  DataSerializerEntry* mpSerializerList;                                      // +0xa10
-
-  VarListSerializer(void* object, DataSerializerEntry* list, unsigned int sig); // 0x00692880/0x00692f90
-  void Init(void* obj, DataSerializerEntry* list, unsigned int sig);          // 0x00692880
-  bool Serialize(cOutStream* stream);                                         // 0x00692900
-  bool Serialize(ISerialStream* stream);                                      // 0x00693e10
-  void Unload();                                                              // 0x00692c50
+// Retail methods of cVarListSerializer that the generated header does not declare (the dev build has no such functions).
+struct VarListSerializer : SP::cVarListSerializer {
+  VarListSerializer(const void* object, SP::cDataSerializerGeneric* list, unsigned int signature)
+      : SP::cVarListSerializer(object, list, signature) {}
   int Execute(FieldReport* report);                                           // 0x00695770
   int GetFields(FieldVec& out);                                               // 0x00695960
 };
 
-struct VarListCtorHost : VarListSerializer {
-  VarListSerializer* Construct(void* obj, DataSerializerEntry* list, unsigned int sig); // 0x00692f90
-};
-
 // Sort / Blob / RegList helpers
 struct SortRec { unsigned int f[15]; };
-struct BlobRange { void* mpBegin; void* mpEnd; };
 struct cRegNode {
   void* mpVtbl;
   cRegNode* mpNext;
@@ -354,15 +233,15 @@ struct C3ObjB {
 };
 
 // Variant I/O helpers
-extern "C" bool ReadUInt16IO(VStream* io, void* p, int n, int endian);        // 0x0093a700
-extern "C" bool ReadInt32IO(VStream* io, void* p, int n, int endian);         // 0x0093a780
-extern "C" bool ReadBoolIO(VStream* io, void* v);                             // 0x0093ac80
-extern "C" bool ReadUint8IO(VStream* io, void* v);                            // 0x00593840
-extern "C" bool ReadUint16Val(VStream* io, void* v, int endian);              // 0x00692720
-extern "C" bool ReadUint32Val(VStream* io, void* v, int endian);              // 0x00692740
-extern "C" bool ReadUint64Val(VStream* io, void* v, int endian);              // 0x00692760
-extern "C" bool ReadString8IO(VStream* io, void* v);                          // 0x00693c70
-extern "C" bool ReadString16IO(VStream* io, void* v);                         // 0x00693890
+extern "C" bool ReadUInt16IO(EA::IO::IStream* io, void* p, int n, int endian);        // 0x0093a700
+extern "C" bool ReadInt32IO(EA::IO::IStream* io, void* p, int n, int endian);         // 0x0093a780
+extern "C" bool ReadBoolIO(EA::IO::IStream* io, void* v);                             // 0x0093ac80
+extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
+extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
+extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
+extern "C" bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692760
+extern "C" bool ReadString8IO(EA::IO::IStream* io, void* v);                          // 0x00693c70
+extern "C" bool ReadString16IO(EA::IO::IStream* io, void* v);                         // 0x00693890
 
 struct Big2 {
   u32 f0;
@@ -394,12 +273,8 @@ inline size_t CharStrlen(const char* p) {
 }
 }  // namespace eastl
 
-struct CharStringBuf {
-  char* mpBegin;
-  char* mpEnd;
-  char* mpCapacity;
-  eastl::allocator mAllocator;
-  CharStringBuf() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+struct CharStringBuf : eastl::string8 {
+  CharStringBuf() { AllocateSelf(); }
   ~CharStringBuf() { DeallocateSelf(); }
   void AllocateSelf() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
   void DeallocateSelf() {
@@ -411,16 +286,16 @@ struct CharStringBuf {
   }
 };
 
-void* DefaultDataBinder(DataSerializerEntry*);                                // 0x011874d0
+void* DefaultDataBinder(SP::cDataSerializerGeneric*);                                // 0x011874d0
 
-struct FieldEntryBase : DataSerializerEntry {
+struct FieldEntryBase : SP::cDataSerializerGeneric {
   FieldEntryBase() {
     mpStaticFieldName = "field_name";
     mId = 0xffffffff;
     mData[0] = 0;
     mpBinderContext = 0;
-    mpUnloadFunc = 0;
-    mpDataBinderFunc = (void* (*)(DataSerializerEntry*))DefaultDataBinder;
+    mpSetDefaultValueFunc = 0;
+    mpDataBinderFunc = DefaultDataBinder;
     mpReadFunc = 0; mpWriteFunc = 0; mpReadStringFunc = 0; mpWriteStringFunc = 0;
     mpWriteWideFunc = 0; mpReserved38 = 0;
   }
@@ -579,7 +454,7 @@ extern ProfileNodeTable gNodeTable;                                           //
 
 // @ 0x00692720
 void IO_Fwd_A(void* a, void* b, void* c)
-{ ReadUInt16IO((VStream*)a, b, 1, (int)c); }
+{ ReadUInt16IO((EA::IO::IStream*)a, b, 1, (int)c); }
 
 // @ 0x00692740
 void IO_ReadInt32(void* a, void* b, void* c)
@@ -606,42 +481,42 @@ void IO_Fwd_C(void* a, void* b, void* c, void* d)
 { EA_IO_WriteUint64(a, &b, (void*)1, d); }
 
 // @ 0x00692880
-void VarListSerializer::Init(void* obj, DataSerializerEntry* list, unsigned int sig)
+void SP::cVarListSerializer::Init(const void* obj, SP::cDataSerializerGeneric* list, unsigned int sig)
 {
-  mpObject = obj;
+  mpObject = const_cast<void*>(obj);
   mpSerializerList = list;
   mSerializableVarCount = 0;
   mSerializedVarCount = 0;
   mSignature = sig;
-  DataSerializerEntry* p = list;
+  SP::cDataSerializerGeneric* p = list;
   while (p->mpWriteFunc != 0 && p->mpReadFunc != 0) {
     if (mSerializableVarCount >= 0x80) break;
-    SerializationInfo* info = &mDataSerializationInfos[mSerializableVarCount];
+    SP::cDataSerializationInfo* info = &mDataSerializationInfos[mSerializableVarCount];
     info->mpSerializer = p;
     info->mbSerialized = false;
     info->mDataSize = 0;
     info->mId = p->mId;
     info->mpBinderContext = p->mpBinderContext;
     mSerializableVarCount = mSerializableVarCount + 1;
-    p = (DataSerializerEntry*)((char*)p + sizeof(DataSerializerEntry));
+    ++p;
   }
 }
 
 #define WRITE_U32(s, v) do { \
-  cStreamWriter* __restrict w_ = (s)->GetWriter(); \
+  EA::ResourceMan::Record* __restrict w_ = (s).GetRecord(); \
   unsigned int t_ = (v); \
-  cStreamPos* st_ = w_->GetStream(); \
+  EA::IO::IStream* st_ = w_->GetStream(); \
   EA_IO_WriteUint32(st_, &t_, 1, 0); \
 } while (0)
 
 // @ 0x00692900
-bool VarListSerializer::Serialize(cOutStream* stream)
+bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseOStream& stream)
 {
-  cStreamPos* pos = stream->GetWriter()->GetStream();
+  EA::IO::IStream* pos = stream.GetRecord()->GetStream();
   bool ok = true;
   WRITE_U32(stream, mSignature);
   WRITE_U32(stream, 0);
-  int startPos = pos->Tell(0);
+  int startPos = pos->GetPosition(EA::IO::kPositionTypeBegin);
   WRITE_U32(stream, 0);
   for (int i = 0; i < mSerializableVarCount; ++i) {
     WRITE_U32(stream, 0);
@@ -649,53 +524,53 @@ bool VarListSerializer::Serialize(cOutStream* stream)
   }
   for (mSerializedVarCount = 0; mSerializedVarCount < mSerializableVarCount; ++mSerializedVarCount) {
     int idx = mSerializedVarCount;
-    SerializationInfo* info = &mDataSerializationInfos[idx];
-    DataSerializerEntry* ser = info->mpSerializer;
-    int before = pos->Tell(0);
+    SP::cDataSerializationInfo* info = &mDataSerializationInfos[idx];
+    SP::cDataSerializerGeneric* ser = info->mpSerializer;
+    int before = pos->GetPosition(EA::IO::kPositionTypeBegin);
     if (ser->mpBinderContext == 0) ser->mpBinderContext = mpObject;
     void* value = ser->mpDataBinderFunc(ser);
-    bool r = ((bool (*)(cOutStream*, void*))ser->mpWriteFunc)(stream, value);
-    info->mbSerialized = (r && stream->IsOk()) ? 1 : 0;
+    bool r = ser->mpWriteFunc(stream, value);
+    info->mbSerialized = (r && stream.IsGood()) ? 1 : 0;
     ser->mpBinderContext = info->mpBinderContext;
     if (!info->mbSerialized) {
       __debugbreak();
       info->mDataSize = 0;
       ok = false;
-      pos->Seek(before, 0);
+      pos->SetPosition(before, EA::IO::kPositionTypeBegin);
       break;
     }
-    info->mDataSize = pos->Tell(0) - before;
+    info->mDataSize = pos->GetPosition(EA::IO::kPositionTypeBegin) - before;
   }
-  int endPos = pos->Tell(0);
-  pos->Seek(startPos - 4, 0);
+  int endPos = pos->GetPosition(EA::IO::kPositionTypeBegin);
+  pos->SetPosition(startPos - 4, EA::IO::kPositionTypeBegin);
   WRITE_U32(stream, endPos - startPos);
   WRITE_U32(stream, mSerializedVarCount);
   for (int i = 0; i < mSerializedVarCount; ++i) {
     WRITE_U32(stream, mDataSerializationInfos[i].mId);
     WRITE_U32(stream, mDataSerializationInfos[i].mDataSize);
   }
-  pos->Seek(endPos, 0);
-  return ok && stream->IsOk();
+  pos->SetPosition(endPos, EA::IO::kPositionTypeBegin);
+  return ok && stream.IsGood();
 }
 
 // @ 0x00692c50
-void VarListSerializer::Unload()
+void SP::cVarListSerializer::apply_default_values()
 {
   for (int i = 0; i < mSerializableVarCount; ++i) {
-    SerializationInfo& info = mDataSerializationInfos[i];
+    SP::cDataSerializationInfo& info = mDataSerializationInfos[i];
     if (info.mbSerialized) continue;
-    DataSerializerEntry* p = info.mpSerializer;
-    if (p->mpUnloadFunc == 0) continue;
+    SP::cDataSerializerGeneric* p = info.mpSerializer;
+    if (p->mpSetDefaultValueFunc == 0) continue;
     if (p->mpBinderContext == 0) p->mpBinderContext = mpObject;
-    p->mpUnloadFunc(p);
+    p->mpSetDefaultValueFunc(p);
     p->mpBinderContext = info.mpBinderContext;
   }
 }
 
 // @ 0x00692ca0
-int Info_AddOffset(void* p)
+void* Info_AddOffset(SP::cDataSerializerGeneric* pSerializer)
 {
-  return *(int*)((char*)p + 0x18) + *(int*)((char*)p + 8);
+  return (char*)pSerializer->mpBinderContext + pSerializer->mData[0];
 }
 
 // @ 0x00692cb0
@@ -750,29 +625,29 @@ void SortRecords_C(SortRec* base, int top, int hole, SortRec value)
 }
 
 // @ 0x00692e00
-unsigned char WriteBlob32(void* writer, BlobRange* range)
+bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value)
 {
-  int size = (int)((char*)range->mpEnd - (char*)range->mpBegin);
+  int size = (int)(value.mpEnd - value.mpBegin);
   int tmp = size;
-  if (!EA_IO_WriteUint32(writer, &tmp, 1, 0)) return 0;
+  if (!EA_IO_WriteUint32(pStream, &tmp, 1, 0)) return false;
   if (size != 0) {
-    char* begin = (char*)range->mpBegin;
-    return (unsigned char)EA_IO_WriteBytes(writer, begin, size);
+    const char* begin = value.mpBegin;
+    return EA_IO_WriteBytes(pStream, begin, size);
   }
-  return 1;
+  return true;
 }
 
 // @ 0x00692e50
-unsigned char WriteBlob16(void* writer, BlobRange* range)
+bool WriteBlob16(EA::IO::IStream* pStream, const eastl::string16& value)
 {
-  int size = (int)((char*)range->mpEnd - (char*)range->mpBegin) >> 1;
+  int size = (int)(value.mpEnd - value.mpBegin);
   int tmp = size;
-  if (!EA_IO_WriteUint32(writer, &tmp, 1, 0)) return 0;
+  if (!EA_IO_WriteUint32(pStream, &tmp, 1, 0)) return false;
   if (size != 0) {
-    char* begin = (char*)range->mpBegin;
-    return (unsigned char)EA_IO_WriteUint16(writer, begin, size, 1);
+    const wchar_t* begin = value.mpBegin;
+    return EA_IO_WriteUint16(pStream, begin, size, 1);
   }
-  return 1;
+  return true;
 }
 
 // @ 0x00692ee0
@@ -818,77 +693,77 @@ cRegNode* cRegNode::Construct(void* data)
 }
 
 // @ 0x00692f90
-VarListSerializer* VarListCtorHost::Construct(void* obj, DataSerializerEntry* list, unsigned int sig)
+SP::cVarListSerializer::cVarListSerializer(const void* obj, SP::cDataSerializerGeneric* list, unsigned int sig)
 {
   Init(obj, list, sig);
-  return this;
 }
 
 // @ 0x00692fb0
-void ClearBuffer(signed char** p)
+void ClearBuffer(eastl::string8& dest, void*)
 {
-  if (*p != (signed char*)p[1]) {
-    **p = 0;
-    p[1] = *p;
+  if (dest.mpBegin != dest.mpEnd) {
+    *dest.mpBegin = 0;
+    dest.mpEnd = dest.mpBegin;
   }
 }
 
 // @ 0x00692fd0
-void ParseInt64(const char** src, long long* out)
+void ParseInt64(eastl::string8& source, void* pData)
 {
-  const char* s = src[0];
-  out[0] = ParseInt64Str(s, 0, 10);
+  const char* s = source.c_str();
+  *static_cast<long long*>(pData) = ParseInt64Str(s, 0, 10);
 }
 
 // @ 0x00692ff0
-void ParseLong(const char** src, long* out)
-{ const char* s = src[0]; out[0] = atol(s); }
+void ParseLong(eastl::string8& source, void* pData)
+{ const char* s = source.c_str(); *static_cast<long*>(pData) = atol(s); }
 
 // @ 0x00693010
-void ParseShort(const char** src, short* out)
-{ const char* s = src[0]; out[0] = (short)atol(s); }
+void ParseShort(eastl::string8& source, void* pData)
+{ const char* s = source.c_str(); *static_cast<short*>(pData) = (short)atol(s); }
 
 // @ 0x00693030
-void ParseUShort(const char** src, unsigned short* out)
-{ const char* s = src[0]; out[0] = (unsigned short)strtoul(s, 0, 10); }
+void ParseUShort(eastl::string8& source, void* pData)
+{ const char* s = source.c_str(); *static_cast<unsigned short*>(pData) = (unsigned short)strtoul(s, 0, 10); }
 
 // @ 0x00693050
-void ParseChar(const char** src, signed char* out)
-{ const char* s = src[0]; out[0] = (signed char)atol(s); }
+void ParseChar(eastl::string8& source, void* pData)
+{ const char* s = source.c_str(); *static_cast<signed char*>(pData) = (signed char)atol(s); }
 
 // @ 0x00693070
-void ParseUChar(const char** src, unsigned char* out)
-{ const char* s = src[0]; out[0] = (unsigned char)strtoul(s, 0, 10); }
+void ParseUChar(eastl::string8& source, void* pData)
+{ const char* s = source.c_str(); *static_cast<unsigned char*>(pData) = (unsigned char)strtoul(s, 0, 10); }
 
 // @ 0x00693090
-void ParseULong(const char** src, unsigned long* out)
-{ const char* s = src[0]; out[0] = strtoul(s, 0, 10); }
+void ParseULong(eastl::string8& source, void* pData)
+{ const char* s = source.c_str(); *static_cast<unsigned long*>(pData) = strtoul(s, 0, 10); }
 
 // @ 0x006930b0
-void ParseFloat(const eastl::string8& source, void* out)
+void ParseFloat(eastl::string8& source, void* pData)
 {
   char* end;
   const char* text = source.c_str();
   double value = strtod(text, &end);
-  *static_cast<float*>(out) = (float)value;
+  *static_cast<float*>(pData) = (float)value;
 }
 
 // @ 0x006930d0
-void ParseVector2(const char** src, float* out)
-{ sscanf(*src, "%f,%f", out, out + 1); }
+void ParseVector2(eastl::string8& source, void* pData)
+{ float* out = static_cast<float*>(pData); sscanf(source.c_str(), "%f,%f", out, out + 1); }
 
 // @ 0x006930f0
-void ParseVector3(const char** src, float* out)
-{ sscanf(*src, "%f,%f,%f", out, out + 1, out + 2); }
+void ParseVector3(eastl::string8& source, void* pData)
+{ float* out = static_cast<float*>(pData); sscanf(source.c_str(), "%f,%f,%f", out, out + 1, out + 2); }
 
 // @ 0x00693120
-void ParseVector4(const char** src, float* out)
-{ sscanf(*src, "%f,%f,%f", out, out + 1, out + 2, out + 3); }
+void ParseVector4(eastl::string8& source, void* pData)
+{ float* out = static_cast<float*>(pData); sscanf(source.c_str(), "%f,%f,%f", out, out + 1, out + 2, out + 3); }
 
 // @ 0x00693150
-void ParseColorRGB(const char** src, unsigned int* out)
+void ParseColorRGB(eastl::string8& source, void* pData)
 {
-  sscanf(*src, "0x%08x,0x%08x,0x%08x", out, out + 2, out + 1);
+  unsigned int* out = static_cast<unsigned int*>(pData);
+  sscanf(source.c_str(), "0x%08x,0x%08x,0x%08x", out, out + 2, out + 1);
 }
 
 // @ 0x00693280
@@ -919,7 +794,7 @@ extern "C" __declspec(noinline) void SortHeapPop(Elem* first, Elem* last, int cm
 }
 
 // @ 0x00693390
-extern "C" bool WriteVariant(void* io, EA::Variant* info, int param)
+bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
 {
   bool ok = WriteU16(io, info->mTypeId, param) && WriteU16(io, info->mFlags, param);
 
@@ -941,7 +816,7 @@ extern "C" bool WriteVariant(void* io, EA::Variant* info, int param)
     case 18: if (ok && WriteBlob32IO(io, p)) return true; break;
     case 19: if (ok && WriteBlob16IO(io, p)) return true; break;
     case 17: break;
-    default: if (ok && ((bool (__thiscall*)(void*, unsigned char*, int))VTABLE(io)[0x38 / 4])(io, p, 0x10)) return true; break;
+    default: if (ok && io->Write(p, 0x10)) return true; break;
     }
     return false;
   }
@@ -969,9 +844,9 @@ extern "C" bool WriteVariant(void* io, EA::Variant* info, int param)
     case 14: ok = ok && WriteFloat64(io, *(double*)p, param); break;
     case 18: ok = ok && WriteBlob32IO(io, p); break;
     case 19: ok = ok && WriteBlob16IO(io, p); break;
-    case 16: ok = ok && ((bool (__thiscall*)(void*, unsigned char*, int))VTABLE(io)[0x38 / 4])(io, p, stride); break;
+    case 16: ok = ok && io->Write(p, stride); break;
     case 17: ok = false; break;
-    default: ok = ok && ((bool (__thiscall*)(void*, unsigned char*, int))VTABLE(io)[0x38 / 4])(io, p, stride); break;
+    default: ok = ok && io->Write(p, stride); break;
     }
   }
   return ok;
@@ -1111,58 +986,58 @@ extern "C" void __fastcall DestroyObjPairStrings(char* self)
 }
 
 // @ 0x00693e10
-bool VarListSerializer::Serialize(ISerialStream* stream)
+bool SP::cVarListSerializer::Serialize(SP::cIObjectDatabaseIStream& stream)
 {
-  IStreamPos* io = stream->GetMid()->GetStream();
+  EA::IO::IStream* io = stream.GetRecord()->GetStream();
   int signature;
   int blockSize;
   READ_I32(signature);
   READ_I32(blockSize);
-  int endPos = io->GetPosition(0) + blockSize;
+  int endPos = io->GetPosition(EA::IO::kPositionTypeBegin) + blockSize;
   if ((unsigned int)signature != mSignature) {
-    io->SetPosition(endPos, 0);
-    Unload();
+    io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
+    apply_default_values();
     return false;
   }
   unsigned int count = 0;
   READ_I32(count);
-  SerializationInfo infos[128];
+  SP::cDataSerializationInfo infos[128];
   for (unsigned int i = 0; i < count; ++i) {
     READ_I32(infos[i].mId);
     READ_I32(infos[i].mDataSize);
   }
-  SerializationInfo* last = mDataSerializationInfos + mSerializableVarCount;
+  SP::cDataSerializationInfo* last = mDataSerializationInfos + mSerializableVarCount;
   mSerializedVarCount = 0;
   for (unsigned int i = 0; i < count; ++i) {
     if (infos[i].mDataSize != 0) {
-      int pos = io->GetPosition(0);
-      SerializationInfo key;
+      int pos = io->GetPosition(EA::IO::kPositionTypeBegin);
+      SP::cDataSerializationInfo key;
       key.mId = infos[i].mId;
-      SerializationInfo* it = LowerBoundInfo(mDataSerializationInfos, last, key,
+      SP::cDataSerializationInfo* it = LowerBoundInfo(mDataSerializationInfos, last, key,
                                              cDataSerializationInfoLessCompare());
       if (it->mId == infos[i].mId) {
-        DataSerializerEntry* ser = it->mpSerializer;
+        SP::cDataSerializerGeneric* ser = it->mpSerializer;
         if (ser->mpBinderContext == 0)
           ser->mpBinderContext = mpObject;
-        it->mbSerialized = ser->mpReadFunc(stream, ser->mpDataBinderFunc(ser)) && stream->IsOk();
+        it->mbSerialized = ser->mpReadFunc(stream, ser->mpDataBinderFunc(ser)) && stream.IsGood();
         ser->mpBinderContext = it->mpBinderContext;
         if (!it->mbSerialized) {
-          io->SetPosition(endPos, 0);
-          Unload();
+          io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
+          apply_default_values();
           return false;
         }
         ++mSerializedVarCount;
       } else {
-        io->SetPosition(infos[i].mDataSize + pos, 0);
+        io->SetPosition(infos[i].mDataSize + pos, EA::IO::kPositionTypeBegin);
       }
     }
   }
-  Unload();
-  if (endPos != io->GetPosition(0)) {
-    io->SetPosition(endPos, 0);
+  apply_default_values();
+  if (endPos != io->GetPosition(EA::IO::kPositionTypeBegin)) {
+    io->SetPosition(endPos, EA::IO::kPositionTypeBegin);
     return false;
   }
-  return stream->IsOk();
+  return stream.IsGood();
 }
 
 // @ 0x006940d0
@@ -1240,7 +1115,7 @@ extern "C" Obj60* CopyBackwardObj60(Obj60* first, Obj60* last, Obj60* out)
 }
 
 // @ 0x00694440
-bool ReadVariant(VStream* io, EA::Variant* v, int endian)
+bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
 {
   if (v->mTypeId != 0) {
     EA::Variant tmp;
@@ -1415,56 +1290,56 @@ Big2* Big2::init(void* a)
 }
 
 // @ 0x00694ec0
-extern "C" void FormatUInt64(void* dst, unsigned __int64* p)
-{ EA_sprintf(dst, "%I64u", *p); }
+void FormatUInt64(eastl::string8& dest, void* pData)
+{ unsigned __int64* p = static_cast<unsigned __int64*>(pData); EA_sprintf(&dest, "%I64u", *p); }
 
 // @ 0x00694ee0
-extern "C" void FormatUInt32(void* dst, unsigned int* p)
-{ EA_sprintf(dst, "%u", *p); }
+void FormatUInt32(eastl::string8& dest, void* pData)
+{ unsigned int* p = static_cast<unsigned int*>(pData); EA_sprintf(&dest, "%u", *p); }
 
 // @ 0x00694f00
-extern "C" void FormatInt32(void* dst, int* p)
-{ EA_sprintf(dst, "%d", *p); }
+void FormatInt32(eastl::string8& dest, void* pData)
+{ int* p = static_cast<int*>(pData); EA_sprintf(&dest, "%d", *p); }
 
 // @ 0x00694f20
-extern "C" void FormatInt16(void* dst, short* p)
-{ EA_sprintf(dst, "%d", (int)*p); }
+void FormatInt16(eastl::string8& dest, void* pData)
+{ short* p = static_cast<short*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
 
 // @ 0x00694f40
-extern "C" void FormatUInt16(void* dst, unsigned short* p)
-{ EA_sprintf(dst, "%d", (int)*p); }
+void FormatUInt16(eastl::string8& dest, void* pData)
+{ unsigned short* p = static_cast<unsigned short*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
 
 // @ 0x00694f60
-extern "C" void FormatInt8(void* dst, signed char* p)
-{ EA_sprintf(dst, "%d", (int)*p); }
+void FormatInt8(eastl::string8& dest, void* pData)
+{ signed char* p = static_cast<signed char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
 
 // @ 0x00694f80
-extern "C" void FormatUInt8(void* dst, unsigned char* p)
-{ EA_sprintf(dst, "%d", (int)*p); }
+void FormatUInt8(eastl::string8& dest, void* pData)
+{ unsigned char* p = static_cast<unsigned char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
 
 // @ 0x00694fa0
-extern "C" void FormatBool8(void* dst, unsigned char* p)
-{ EA_sprintf(dst, "%d", (int)*p); }
+void FormatBool8(eastl::string8& dest, void* pData)
+{ unsigned char* p = static_cast<unsigned char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
 
 // @ 0x00694fc0
-extern "C" void FormatFloat(void* dst, float* p)
-{ EA_sprintf(dst, "%f", (double)*p); }
+void FormatFloat(eastl::string8& dest, void* pData)
+{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f", (double)*p); }
 
 // @ 0x00694fe0
-extern "C" void FormatVector2(void* dst, float* p)
-{ EA_sprintf(dst, "%f,%f", (double)p[0], (double)p[1]); }
+void FormatVector2(eastl::string8& dest, void* pData)
+{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f", (double)p[0], (double)p[1]); }
 
 // @ 0x00695010
-extern "C" void FormatVector3(void* dst, float* p)
-{ EA_sprintf(dst, "%f,%f,%f", (double)p[0], (double)p[1], (double)p[2]); }
+void FormatVector3(eastl::string8& dest, void* pData)
+{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f,%f", (double)p[0], (double)p[1], (double)p[2]); }
 
 // @ 0x00695040
-extern "C" void FormatVector4(void* dst, float* p)
-{ EA_sprintf(dst, "%f,%f,%f,%f", (double)p[0], (double)p[1], (double)p[2], (double)p[3]); }
+void FormatVector4(eastl::string8& dest, void* pData)
+{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f,%f,%f", (double)p[0], (double)p[1], (double)p[2], (double)p[3]); }
 
 // @ 0x00695080
-extern "C" void FormatColorRGB(void* dst, unsigned int* p)
-{ EA_sprintf(dst, "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
+void FormatColorRGB(eastl::string8& dest, void* pData)
+{ unsigned int* p = static_cast<unsigned int*>(pData); EA_sprintf(&dest, "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
 
 static inline int Log2_006950b0(int n)
 {
@@ -1589,8 +1464,8 @@ int VarListSerializer::Execute(FieldReport* report)
     report->mTexts.Reserve(mSerializableVarCount);
   report->mFields.Reserve(mSerializableVarCount);
   for (int i = 0; i < mSerializableVarCount; ++i) {
-    SerializationInfo& info = mDataSerializationInfos[i];
-    DataSerializerEntry* ser = info.mpSerializer;
+    SP::cDataSerializationInfo& info = mDataSerializationInfos[i];
+    SP::cDataSerializerGeneric* ser = info.mpSerializer;
     if (ser->mpBinderContext == 0)
       ser->mpBinderContext = mpObject;
     if (ser->mpWriteWideFunc && ser->mpDataBinderFunc)
@@ -1599,7 +1474,7 @@ int VarListSerializer::Execute(FieldReport* report)
       const char* name = ser->mpStaticFieldName;
       CharString value;
       if (ser->mpWriteStringFunc && ser->mpDataBinderFunc) {
-        ser->mpWriteStringFunc(&value, ser->mpDataBinderFunc(ser));
+        ser->mpWriteStringFunc(value, ser->mpDataBinderFunc(ser));
         if (value.mpBegin != value.mpEnd) {
           CharString tagged;
           tagged.sprintf("<%s>%s</%s>", name, value.mpBegin, name);
@@ -1617,16 +1492,16 @@ int VarListSerializer::GetFields(FieldVec& out)
 {
   out.reserve(mSerializableVarCount);
   for (int i = 0; i < mSerializableVarCount; ++i) {
-    SerializationInfo& info = mDataSerializationInfos[i];
-    DataSerializerEntry* ser = info.mpSerializer;
+    SP::cDataSerializationInfo& info = mDataSerializationInfos[i];
+    SP::cDataSerializerGeneric* ser = info.mpSerializer;
     if (ser->mpBinderContext == 0)
       ser->mpBinderContext = mpObject;
     FieldEntry entry;
     entry.mName.assign(ser->mpStaticFieldName);
     entry.mpObject = mpObject;
-    *static_cast<DataSerializerEntry*>(&entry) = *ser;
+    *static_cast<SP::cDataSerializerGeneric*>(&entry) = *ser;
     if (ser->mpWriteStringFunc && ser->mpDataBinderFunc)
-      ser->mpWriteStringFunc(&entry.mValue, ser->mpDataBinderFunc(ser));
+      ser->mpWriteStringFunc(entry.mValue, ser->mpDataBinderFunc(ser));
     ser->mpBinderContext = info.mpBinderContext;
     out.push_back(entry);
   }
@@ -1639,7 +1514,7 @@ bool ProfileParent::AddChild(unsigned obj, const void* desc, const wchar_t* name
   HashIter it = gNodeTable.find(obj);
   if (it == gNodeTable.end()) {
     ProfileNode* node = GetOrCreate(obj, name);
-    VarListSerializer local((void*)obj, (DataSerializerEntry*)desc, 0x1a80d26);
+    VarListSerializer local((void*)obj, (SP::cDataSerializerGeneric*)desc, 0x1a80d26);
     return local.Execute((FieldReport*)node) != 0;
   }
   HashPair* entry = (HashPair*)it.mpNode;

@@ -7,15 +7,15 @@
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 
-namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; }
+namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; struct cDataSerializerGeneric; }
 
 namespace SP {
 
-// dev size 0x34 -> retail size 0x34 (re-laid from the PDB, unverified in retail)
+// dev size 0x34 -> retail size 0x3c (override: retail tables stride 0x3c; see overrides/SP/cDataSerializerGeneric.json)
 #pragma pack(push, 4)
 struct cDataSerializerGeneric {
  public:
-  cDataSerializerGeneric(unsigned int, bool (__cdecl *)(SP::cIObjectDatabaseIStream &, void *), bool (__cdecl *)(SP::cIObjectDatabaseOStream &, void *), void (__cdecl *)(eastl::basic_string<char, eastl::allocator> &, void *), void (__cdecl *)(eastl::basic_string<char, eastl::allocator> &, void *), void * (__cdecl *)(SP::cDataSerializerGeneric *), void *, void *, void (__cdecl *)(SP::cDataSerializerGeneric *), char const *); // dev only
+  cDataSerializerGeneric() {}                                            // retail: no constructor call, SPLoadSaveHelp FieldEntryBase fills the members
   bool IsValid();                                                        // dev only
   bool ReadFromString(eastl::basic_string<char, eastl::allocator> &);    // dev only
   bool WriteToString(eastl::basic_string<char, eastl::allocator> &);     // dev only
@@ -24,17 +24,19 @@ struct cDataSerializerGeneric {
  public:  // data (retail offsets)
   char* mpStaticFieldName;                                     // 0x000 relaid
   unsigned int mId;                                            // 0x004 relaid
-  unsigned char mData[16];                                     // 0x008 relaid
+  unsigned int mData[4];                                       // 0x008 relaid
   void* mpBinderContext;                                       // 0x018 relaid
-  void (*mpSetDefaultValueFunc)();                             // 0x01c relaid
-  void (*mpDataBinderFunc)();                                  // 0x020 relaid
-  void (*mpReadFunc)();                                        // 0x024 relaid
-  void (*mpWriteFunc)();                                       // 0x028 relaid
-  void (*mpReadStringFunc)();                                  // 0x02c relaid
-  void (*mpWriteStringFunc)();                                 // 0x030 relaid
+  void (__cdecl *mpSetDefaultValueFunc)(SP::cDataSerializerGeneric *); // 0x01c relaid
+  void * (__cdecl *mpDataBinderFunc)(SP::cDataSerializerGeneric *); // 0x020 relaid
+  bool (__cdecl *mpReadFunc)(SP::cIObjectDatabaseIStream &, void *); // 0x024 relaid
+  bool (__cdecl *mpWriteFunc)(SP::cIObjectDatabaseOStream &, void *); // 0x028 relaid
+  void (__cdecl *mpReadStringFunc)(eastl::basic_string<char, eastl::allocator> &, void *); // 0x02c relaid
+  void (__cdecl *mpWriteStringFunc)(eastl::basic_string<char, eastl::allocator> &, void *); // 0x030 relaid
+  void (__cdecl *mpWriteWideFunc)(void *, void *);              // 0x034 override (report, value)
+  void* mpReserved38;                                          // 0x038 override
 };
 #pragma pack(pop)
-// sizeof(cDataSerializerGeneric) expected 0x34 (unverified)
+// sizeof(cDataSerializerGeneric) expected 0x3c
 
 }  // namespace SP
 
