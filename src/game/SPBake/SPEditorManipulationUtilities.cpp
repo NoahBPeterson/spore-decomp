@@ -6031,7 +6031,6 @@ class cSPEditorModel_s004a_c610 { public:
     cSPEditorBlock_s004a_c610* GetUnmatchedSpine();
     void RemoveBlock(cSPEditorBlock_s004a_c610* block, bool recursive, bool notify);
     bool DeleteBlock(cSPEditorBlock_s004a_c610* block, bool recursive);
-    cSPEditorBlock_s004a_c610* GetBlock(uint32_t index);
     uint32_t GetBlockCount();                                // @ 0x4accf0
     void GetStats(int* cost, int* complexity, int* count, float* weight, int* parts);
     bool IsAnyBlockAnimating();
@@ -12786,7 +12785,7 @@ cSPEditorBlock_s004a_b690* cSPEditorModel_s004a_b690::FindNearestFlag7Block(cSPV
 
 // @ 0x004accb0
 namespace SP {
-cSPEditorBlock_s004a_c610* cSPEditorModel_s004a_c610::GetBlock(uint32_t index)
+cSPEditorBlock* cSPEditorModel::GetBlock(unsigned int index)
 {
     if (index < GetBlockCount()) return mBlockList[index];
     return 0;
