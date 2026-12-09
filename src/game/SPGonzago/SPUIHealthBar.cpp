@@ -468,8 +468,6 @@ struct Meter_s00e0_77d0 {
 // ---- items of slice s00e077d0 end
 
 // ---- items of slice s00e079e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned char g_0147f51c[];
-extern "C" unsigned char g_0147f548[];
 struct IFace {
     virtual void AddRef();                              // +0x00
     virtual void Release();                             // +0x04
@@ -977,7 +975,7 @@ void cSPUILoyaltyMeter_s00e0_6d90::Hide()
 
 // @ 0x00e079e0
 cSPUILoyaltyMeter_s00e0_79e0::cSPUILoyaltyMeter_s00e0_79e0()
-: cSPUIMeter_s00e0_79e0(0x26f1f20, 0x26e0df0, (const wchar_t*)g_0147f548, 0xe9f70df9)
+: cSPUIMeter_s00e0_79e0(0x26f1f20, 0x26e0df0, L"CivSpiceMeter", 0xe9f70df9)
     , mpMeterWindow(0)
     , mpOwnerWindow(0)
 {
@@ -996,7 +994,7 @@ cSPUILoyaltyMeter_s00e0_79e0::cSPUILoyaltyMeter_s00e0_79e0()
                 pOld->Release();
             }
 
-            IFace* pNew = CreateMeterWidget((const void*)g_0147f51c, 0.0f, 0.0f, 1.0f,
+            IFace* pNew = CreateMeterWidget((const void*)L"RolloverFrameGeneric", 0.0f, 0.0f, 1.0f,
                                             1.0f, &mpCreated, 1, 1, 0.0f,
                                             (uint32_t)0xe9f70df9);
             IFace* pOldOwner = mpOwnerWindow;
