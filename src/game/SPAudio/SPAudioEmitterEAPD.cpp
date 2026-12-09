@@ -12,6 +12,7 @@
 #include "EA/Audio/Sound.h"
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
+#include "SP/EditorBaseHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
@@ -29,7 +30,6 @@ struct SASystem;       // SP::Audio::cSystem
 AudioSystem* GetSystemAT();                 // 0x00a206f0
 EapdSystem*  EapdGetSingletonPtr();         // 0x00a67c60
 SASystem*    SPGetSystem();                 // 0x00a421f0
-void FUN_00572020(void*, int);              // 0x00572020
 extern "C" char  g_gme_refcount;  // 0x013ef094  (GmeRefCount base)
 extern "C" float g_se_one;     // 0x01485720
 struct SoundEffect {
@@ -44,7 +44,7 @@ struct SoundEffect {
     bool  b1d;        // +0x1d
     bool  b1e;        // +0x1e
     bool  b1f;        // +0x1f
-    void* m20;        // +0x20
+    u32   m20;        // +0x20
     float m24;        // +0x24
     float m28;        // +0x28
     float m2c;        // +0x2c
@@ -62,11 +62,11 @@ void SoundEffect::Stop(int a)
     if (b1f) {
         b1f = false;
         if (((*(u32*)((char*)m0c + 8) >> 3) & 1) && m20)
-            FUN_00572020(m20, a == 1);
-        void* h = m20;
+            PostSoundMessage(m20, a == 1);
+        u32 h = m20;
         AudioSystem* s = GetSystemAT();
         if (s)
-            ((void (__thiscall*)(void*, void*))((*(void***)s)[0x2c / 4]))(s, h);
+            ((void (__thiscall*)(void*, u32))((*(void***)s)[0x2c / 4]))(s, h);
         m20 = 0;
     }
 }

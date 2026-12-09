@@ -172,7 +172,6 @@ virtual void v10();
 // ---- items of slice s004575d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern void  FUN_00811ad0(void* layout, int one);   // cSPUILayout::Shutdown
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 unsigned int ColorRGBAToU32(const float* c);  // 0x004580c0 (stays in the slice: not this object's)
