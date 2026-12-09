@@ -12,6 +12,7 @@ extern "C" char g_1601760[];
 #include <math.h>
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
+#include "SP/SpeciesManagerTypes.h"
 
 // ---- items of slice s00d65250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gRandomMax;        // 0x01582ec8
@@ -1461,9 +1462,6 @@ namespace SP {
 bool     FUN_00da6270(cSPCreatureBase_s00d6_97a0* c, int id);
 }
 namespace SP {
-float    FUN_004df2d0(const void* tuning);
-}
-namespace SP {
 float    FUN_00d38a30(int which, cSPCreatureBase_s00d6_97a0* c);
 }
 namespace SP {
@@ -1515,13 +1513,13 @@ namespace SP {
 extern int   DAT_01581288;
 }
 namespace SP {
-extern char  DAT_01581254[];
+extern TuningRange DAT_01581254;
 }
 namespace SP {
-extern char  DAT_0158124c[];
+extern TuningRange DAT_0158124c;
 }
 namespace SP {
-extern char  DAT_01581244[];
+extern TuningRange DAT_01581244;
 }
 namespace SP {
 extern Vec3  DAT_0169ecbc;
@@ -3100,7 +3098,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     if (!st->mB24) {
         st->mB24 = (FUN_00d998f0(targetObj) == 0);
         if (st->mB24) {
-            st->mTimer0 = FUN_004df2d0(DAT_01581254) + 2.0f;
+            st->mTimer0 = RandomInRange(DAT_01581254) + 2.0f;
             st->mTimer2 = 0.0f;
         }
     }
@@ -3143,7 +3141,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     if (st->mRef.mp == 0) {
         if (mode == 9) return FUN_00da6270(self, st->mId);
         if (self->mActiveTarget == -1 && (st->mTimer2 <= 0.0f || !inRange)) {
-            st->mTimer2 = FUN_004df2d0(DAT_01581254) + 1.0f;
+            st->mTimer2 = RandomInRange(DAT_01581254) + 1.0f;
             if (!st->mNoRetarget) {
                 Obj* newT = CheckForNewTarget(self, targetObj, st->mHintArg);
                 if (newT) {
@@ -3287,7 +3285,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 || *(float*)(self->mNeighbors + tid * 16 + 4) < 1.0f) {
                 // not ready to attack: keep positioning
                 if (st->mTimer1 < 0.0f) {
-                    st->mTimer1 = FUN_004df2d0(DAT_0158124c);
+                    st->mTimer1 = RandomInRange(DAT_0158124c);
                     if (mode == 3) {
                         self->MoveToPointAtSpeed(2, tpos, approach, rngOuter);
                         loco->GetState()->mMoveFlags |= 1;
@@ -3355,7 +3353,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 st->mAttackTimer = st->mAttackReset;
                 self->Attack(tid, 0);
                 st->mTarget = -1;
-                st->mTimer0 = FUN_004df2d0(DAT_01581244);
+                st->mTimer0 = RandomInRange(DAT_01581244);
                 st->mB25 = true;
                 break;
             }

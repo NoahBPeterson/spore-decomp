@@ -33,6 +33,7 @@ struct cWString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    uint32_t mAllocator;                          // the allocator word: retail strings are 16 bytes (0x00cd0950's frame)
     cWString& assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650
     const wchar_t* c_str() const { return mpBegin; }
     void AllocateSelf(uint32_t n);                // 0x00429760

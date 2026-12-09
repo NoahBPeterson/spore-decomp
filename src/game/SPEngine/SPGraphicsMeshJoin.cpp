@@ -14,6 +14,7 @@
 #include "SP/cEltArrayRef.h"
 #include "SP/cEltArrayRefT.h"
 #include "SP/cFaceCluster.h"
+#include "SP/EastlStandIns.h"
 #include "SP/cHeap.h"
 #include "SP/cHeapEntry.h"
 #include "SP/cIndexArrayRef.h"
@@ -704,7 +705,6 @@ extern "C" void FUN_00735a90(void* p);
 extern "C" void FUN_00737ef0(void* p);
 extern "C" void FUN_00733070(int n, void* alloc);
 extern "C" void FUN_0047c800(void** srcPtr, void* begin, void* end, void* dst, void* src);
-extern "C" void FUN_004d04f0(void* dst, void* end, void* src);
 extern "C" void FUN_00723af0(void* dst, void* end, void* src);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
@@ -717,8 +717,6 @@ extern "C" void* FUN_00723c20(void* begin, void* pos, void* dst);
 extern "C" void FUN_00720c20(void* begin, void* pos, void* dst);
 extern "C" int  FUN_0071ddc0(void* p, int a, int b, int c, int d);
 extern "C" int  FUN_0071e040(void* p, int idx, int id);
-extern "C" void FUN_004cd3c0(void* vec, int n);
-extern "C" void FUN_004cea40(void* end, int n, void* tag);
 void Obj15_copyAssign(const Obj15* src, Obj15* dst);  // 0x007201d0
 extern "C" void FUN_004558a0(void* vec, void* pos, void* val);
 extern "C" void FUN_0071ee10(void* p, void* out, int idx, int a, int b);
@@ -761,9 +759,9 @@ struct ClusterVec {
 struct UVGenJobInfo {
     void* mVtbl0; void* mVtbl1; int mRefCount;
     void* mField0C; void* mField10; void* mField14; void* mField18; void* mField1C;
-    int mField20; void* mField24; int mField28; int mField2C;
-    void* mField30; void* mField34; void* mField38; void* mField3C; void* mField40;
-    UVGenJobInfo* Init(void* src, int mode, void* p4, void* p5);
+    int mField20; eastl::vector_s004c_f770<eastl::Word32> mWords; void* mField34;  // +0x24 (the stand-in has a 4-byte allocator; retail's is 8)
+    void* mField38; void* mField3C; void* mField40;
+    UVGenJobInfo* Init(void* src, int mode, const eastl::Word32* p4, void* p5);
     void Destroy();
 };
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
@@ -3154,7 +3152,7 @@ void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
 }
 
 // @ 0x007280b0
-UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, void* p4, void* p5)
+UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, void* p5)
 {
     int* s = (int*)src;
     mVtbl0 = 0;
@@ -3164,15 +3162,15 @@ UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, void* p4, void* p5)
     FUN_0047c800((void**)&src, *(void**)src, ((void**)src)[1], mField0C, src);
     mField10 = src;
     mField20 = mode;
-    mField24 = 0;
-    mField28 = 0;
-    mField2C = 0;
+    mWords.mpBegin = 0;
+    mWords.mpEnd = 0;
+    mWords.mpCapacity = 0;
     mField38 = 0;
     mField3C = 0;
     mField40 = 0;
     int count = (int)((char*)mField10 - (char*)mField0C) >> 2;
     if (p4)
-        FUN_004d04f0(p4, (char*)p4 + count * 4, src);
+        mWords.DoAssignFromIterator(p4, p4 + count, eastl::random_access_iterator_tag());
     if (p5)
         FUN_00723af0(p5, (char*)p5 + count * 0x38, src);
     return this;

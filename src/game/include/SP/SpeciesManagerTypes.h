@@ -28,7 +28,9 @@ public:
     Key mSpeciesKey;          // 0x504
     char pad510[0x53C - 0x510];
     int mbLoaded;             // 0x53C
-    char pad540[0xA18 - 0x540];
+    char pad540[0x608 - 0x540];
+    unsigned int herbivore_level;  // 0x608 (SP::cSpeciesProfile::herbivore_level)
+    char pad60c[0xA18 - 0x60C];
 };
 }
 namespace SP {

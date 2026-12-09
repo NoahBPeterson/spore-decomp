@@ -22,6 +22,9 @@ extern "C" char g_13ef094[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/COM/IRefCount.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "SP/cPlayerViews.h"
+#include "SP/SlotMessage.h"
 using EA::COM::IRefCount;
 using SP::cString;
 
@@ -406,11 +409,8 @@ struct TribeMode {                              // SP::cTribeModeStrategy single
     char TerrainHasKey(uint32_t key);           // 0x00cd4460
     void SignalTribeEvent(uint32_t key);        // 0x00cd6980
 };
-struct TerrainSphere {
-    char FUN_00c772c0(uint32_t key);            // 0x00c772c0
-};
 struct TerrainEditor {                          // object returned by SP::NounManager()
-    TerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
+    cHashTableD* GetCurrentTerrainSphere();     // 0x00f67d90
 };
 struct EntitySub {                              // sub-object embedded at entity+0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -455,7 +455,6 @@ void  KillSetiEffects(uint32_t id, void* recorder);   // 0x00435ed0
 // ---- items of slice s00cc9e20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100)
 void* __cdecl FUN_009512d0(u32 size, u32 align, const char* what);   // 0x009512d0
-void* __cdecl op_new(u32 size, const char* file, int a, int b, const char* what, int line); // 0xf473a0
 struct CCitizenOps {
     char  FUN_00c0b770();                             // 0x00c0b770
     u32   FUN_00c22dc0();                             // 0x00c22dc0
@@ -486,10 +485,10 @@ void  __cdecl FUN_00e10580(void* minimap, void* a, void* b, int c, int d); // 0x
 struct S00e25710 { void* __thiscall FUN_00e25710(); };                  // cSPUIPosse ctor (0x00e25710)
 struct TreeFind { void find(void* out, void* key); };               // 0x00e5c780 rbtree::find
 void* __cdecl FUN_00921580(void* node);                              // 0x00921580 RBTreeIncrement
+void* GetImageFromLayout(cSPUILayout* layout, int id);              // 0x008061c0 (Spui/SPUIHelpers.h; that header's own AutoRef/Rect/Msg clash with this file's)
 void* __cdecl FUN_00bca2c0();                                        // 0x00bca2c0 FirstPending
 void* __cdecl FUN_00cca0c0(void* p);                                 // 0x00cca0c0
 void* __cdecl FUN_00c9cec0(u32 id);                                  // 0x00c9cec0
-void* __cdecl FUN_008061c0(void* layout, u32 id);                    // 0x008061c0 GetImageFromLayout
 void* __cdecl FUN_00b3d300();                                        // 0x00b3d300 NounManager
 void* __cdecl FUN_00bfc5f0(void* nounManager);                       // 0x00bfc5f0 GetPlayerTribe
 bool  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
@@ -581,7 +580,7 @@ extern float g1471064;
 extern float g13ef53c;
 extern float g13ebc5c;
 extern float g1485720;
-extern uint8_t g169b160[0x24];   // a Matrix3
+extern rw::math::fpu::Matrix33Template<float, 0> g169b160;
 struct Vertex3D { float f[6]; };
 struct IObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
@@ -590,11 +589,8 @@ inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 void* __cdecl FUN_0067dcc0();                                     // MessageServer
 void* __cdecl FUN_0067ddd0();                                     // EffectsManager
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
-void* __cdecl FUN_00f473a0(uint32_t size, uint32_t alloc, int a, int b, int c, int d); // operator_new
-void  __cdecl FUN_00f47380(void* p);                              // operator_delete_array
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
-void* __cdecl FUN_00421c80(void* p, int a);                       // SlotMessage::Construct
 void  __cdecl FUN_0061df40(void* p);
 void  __cdecl FUN_00c99c30(void* tribe);                          // cTribe::ChooseNewHutModel
 struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
@@ -614,7 +610,6 @@ struct S00cd6980 { void __thiscall FUN_00cd6980(uint32_t e); };       // SignalT
 struct S00bfc5e0 { void __thiscall FUN_00bfc5e0(bool b); };           // on key+0x5a8
 void* __cdecl FUN_006985b0(Vector3* out, const Vector3* in);     // OrthogonalVector
 void* __cdecl FUN_0069b440(void* out, const Vector3* f, const Vector3* u); // Matrix3FromFacingAndUp
-void* __cdecl FUN_0041cb40(void* dst, void* src);                 // Matrix3::Assign
 void* __cdecl FUN_00b3d350();                                     // PlanetModel
 void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
@@ -641,6 +636,7 @@ struct MemberNode : RBNode {
     void* mpStrategy;   // +0x10
     void* mpCreature;   // +0x14
 };
+RBNode* RBTreeIncrement(RBNode* n);                               // 0x00921580 (UTFSpore_Win32/red_black_tree.cpp)
 struct Vec3D {
     Vertex3D* mpBegin;      // +0x00
     Vertex3D* mpEnd;        // +0x04
@@ -778,7 +774,6 @@ typedef Vec3*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
-void* op_new(u32 size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void  TimerOwner_Ctor(void* self);                                     // 0x00af14b0
 void  TimerOwner_Dtor(void* self);                                     // 0x00af1430
 void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Messaging::RemoveHandler
@@ -1682,8 +1677,8 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
     if (m85 != 0) {
         TribeMode* mode = (TribeMode*)SP::cTribeModeStrategy::Instance();
         TerrainEditor* editor = (TerrainEditor*)SP::NounManager();
-        TerrainSphere* sphere = editor->GetCurrentTerrainSphere();
-        if (!sphere->FUN_00c772c0(0x56d1871)) {
+        cHashTableD* sphere = editor->GetCurrentTerrainSphere();
+        if (!sphere->Contains(0x56d1871)) {
             if (mode->TerrainHasKey(0x64be5ff)) {
                 if (!mode->TerrainHasKey(0x53203528) && camera->FUN_00cc8810()) {
                     mode->SignalTribeEvent(0x53203528);
@@ -1934,7 +1929,7 @@ GenericIter_cca110<Pair_cca110> FUN_00cca110_impl(
 // @ 0x00cca170
 void* CPool::FUN_00cca170(void* payload)
 {
-    u8* mem = (u8*)op_new(0x20, "Simulator", 0, 0,
+    u8* mem = (u8*)operator new[](0x20, "Simulator", 0, 0,
                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                           0xd1);
     u8* node = mem + 0x10;
@@ -2215,13 +2210,13 @@ void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
         return;
     }
     if (CIT(c)->FUN_00c232d0() != 0 && kind == 0) {
-        void* img = FUN_008061c0(*(void**)((char*)p + 0x74), 0xc37a78d7);
+        void* img = GetImageFromLayout(*(cSPUILayout**)((char*)p + 0x74), 0xc37a78d7);
         (*(void(__thiscall**)(void*, void*, int))((char*)vtbl(pose) + 0x94))(pose, img, 0);
     } else if ((int)kind >= 1) {
         void* o = FUN_00c9cec0(kind);
         void* img = *(void**)((char*)o + 0x20);
         if (img != 0) {
-            void* im = FUN_008061c0(*(void**)((char*)p + 0x74), (u32)img);
+            void* im = GetImageFromLayout(*(cSPUILayout**)((char*)p + 0x74), (int)img);
             (*(void(__thiscall**)(void*, void*, int))((char*)vtbl(pose) + 0x94))(pose, im, 0);
         } else {
             STRAT(p)->FUN_00cc8a30(pose, c);
@@ -2370,7 +2365,7 @@ void* CPool::FUN_00ccad10(u8* payload)
     } else {
         u32 sz = *(u32*)(self + 0x2c);
         _ReadWriteBarrier();
-        node = (u8*)op_new(sz, "Simulator", 0, 0,
+        node = (u8*)operator new[](sz, "Simulator", 0, 0,
                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                            0xd1);
     }
@@ -2446,7 +2441,7 @@ void cTDS::SendSelectMessage(void* key, uint32_t kind)
     ReleaseOf(key);
     if (it.mpNode == (RBNode*)((uint8_t*)this + 0x98))
         return;
-    void* m = FUN_00f473a0(0x40, 0x13f6b3c, 0, 0, 0, 0);
+    void* m = operator new[](0x40, "UI", 0, 0, 0, 0);
     if (m) {
         *(uint32_t*)((uint8_t*)m + 0x30) = 0x3e41916;
         *(void**)m = (void*)0x13eb90c;
@@ -2589,7 +2584,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                     (*(void (__thiscall*)(void*))VF(cur, 0xc8))(cur);
                 }
             }
-            it = (MemberNode*)FUN_00921580(it);
+            it = (MemberNode*)RBTreeIncrement(it);
         } while (it != mpMemberEnd);
         return true;
     }
@@ -2604,7 +2599,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                 void* inst = (void*)FUN_00cd40b0();
                 (*(void (__thiscall*)(void*, int))VF((uint8_t*)inst, 0))((uint8_t*)inst, 0);
             }
-            it = (MemberNode*)FUN_00921580(it);
+            it = (MemberNode*)RBTreeIncrement(it);
         } while (it != mpMemberEnd);
         return true;
     }
@@ -2617,10 +2612,10 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
         void* tribe = ((S00bfc5f0*)mgr)->FUN_00bfc5f0();
         if (!tribe || tribe != r) break;
         if (!f8) {
-            void* m = FUN_00f473a0(0x40, 0x13ebc58, 0, 0, 0, 0);
-            m = m ? FUN_00421c80(m, 0) : 0;
+            SlotMessage* m = static_cast<SlotMessage*>(operator new[](0x40, "App", 0, 0, 0, 0));
+            m = m ? m->Construct(0) : 0;
             FUN_0061df40(m);
-            *(uint32_t*)((uint8_t*)m + 0x30) = 0x68b2082;
+            m->body[(0x30 - 0x08) / 4] = 0x68b2082;
             *(void**)((uint8_t*)m + 8) = base;
             void* ms = FUN_0067dcc0();
             (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(ms, 0x68b2082, m, 0, 0);
@@ -2676,7 +2671,7 @@ Vec3D* Vec3D::Assign(Vec3D* other)
     if (n > (uint32_t)((char*)mpCapacity - (char*)tb) / 0x18u) {
         Vertex3D* nb = Grow(n, ob, other->mpEnd);
         if (mpBegin)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpCapacity = (Vertex3D*)((char*)nb + (n + n * 2) * 8);
         mpBegin = nb;
         mpEnd = (Vertex3D*)((char*)nb + (n + n * 2) * 8);
@@ -2731,7 +2726,9 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
     }
     b = 0;
     if (cap2 != 0)
-        b = (Vertex3D*)FUN_00f473a0((cap2 + cap2 * 2) * 8, 0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
+        b = (Vertex3D*)operator new[]((cap2 + cap2 * 2) * 8, "Simulator", 0, 0,
+                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                                       0xd1);
     b = FUN_00cca1d0(mpBegin, pos, b);
     if (b) {
         ((uint32_t*)b)[0] = ((uint32_t*)val)[0];
@@ -2742,7 +2739,7 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
     }
     Vertex3D* ne = FUN_00cca1d0(pos, mpEnd, b + 1);
     if (mpBegin)
-        FUN_00f47380(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = b;
     mpEnd = ne;
     mpCapacity = (Vertex3D*)((char*)b + (cap2 + cap2 * 2) * 8);
@@ -2887,7 +2884,7 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
     pos = *p;
     n4 = n4 & ~4u;
     (void)n8;
-    FUN_0041cb40(g169b160, g169b160);
+    g169b160.Assign(g169b160);
     Vector3 src = *p;
     Vector3 normal;
     void* pm = FUN_00b3d350();
@@ -3184,7 +3181,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                 // Make sure the Simulator singleton exists, then drive it.
                 if (FUN_00c0b760(observer) == 0) {
                     if (g_SimSingleton == 0) {
-                        void* mem = op_new(0x100, g_simName, 0, 0, 0, 0);
+                        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
                         g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
                     }
                     if (g_SimSingleton != 0) {
@@ -3472,7 +3469,7 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 
     // Global tribe-UI singleton.
     if (g_TribeUIInstance == 0) {
-        void* mem = op_new(0x20, g_simTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x20, g_simTag, 0, 0, 0, 0);
         void* made = mem ? FUN_00ce6610(mem) : 0;
         g_TribeUIInstance = made;
         if (made != 0)
@@ -3490,17 +3487,17 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 
     // Two cSelectionEffectStreamer helpers.
     {
-        void* mem = op_new(0x18, g_streamerTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperA = mem ? FUN_00ce97b0(mem) : 0;
     }
     {
-        void* mem = op_new(0x18, g_streamerTag, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperB = mem ? FUN_00ce97b0(mem) : 0;
     }
 
     // Ensure the Simulator singleton exists for later frames.
     if (g_SimSingleton == 0) {
-        void* mem = op_new(0x100, g_simName, 0, 0, 0, 0);
+        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
         g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
     }
 }

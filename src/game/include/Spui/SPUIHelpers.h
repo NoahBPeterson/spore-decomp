@@ -14,10 +14,7 @@ struct IParentContainer;
 struct cButtonWin;
 struct SFV;
 
-struct F4 {
-    float x, y, z, w;
-    void Bounds(F4* a, F4* b);                                      // 0x00805530 (this = out)
-};
+#include "Spui/F4.h"
 
 struct Vec4 {
     float x, y, z, w;

@@ -1387,7 +1387,7 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_markerAngle;      // 0x01593470
 extern uint32_t g_vtxInit[3];    // 0x0169f32c
-extern const float kFloatMax;                          // 0x0147c190
+extern const float kBehaviorFloatMax;                          // 0x0147c190
 extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0
@@ -2629,7 +2629,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         if ((c->mFlags_b58 >> 9) & 1) {
             c->ApplyWave(ab->mFloat_104);
             cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-            tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, kFloatMax, 0);
+            tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, kBehaviorFloatMax, 0);
             void* np = tt->mStimuli_08.Play(0x10000000, 0);
             *(int*)((u8*)np + 0xc) = 1;
             *(int*)((u8*)np + 0x10) = ab->mField_08;
@@ -2657,7 +2657,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
         if (c->AnimationFinished(b->mAnimHandle)) {
             if ((c->mFlags_b58 >> 9) & 1) {
                 cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-                tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, kFloatMax, 0);
+                tt->mStimuli_08.FUN_00bc97f0(0x10000000, 0, kBehaviorFloatMax, 0);
                 void* np = tt->mStimuli_08.Play(0x10000000, 0);
                 *(int*)((u8*)np + 0xc) = 2;
                 *(int*)((u8*)np + 0x10) = b->mAbilityType;
@@ -3716,7 +3716,7 @@ bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
     c->mTribe->FUN_00bcb480(node, c, res, fn);
     SocialBand* band = (SocialBand*)g_socialBandPool.GetObject(node->mBandId);
     band->AddOther(c);
-    c->mTribe->anim.PlayWait(0, 0x2000000, kFloatMax, 0);
+    c->mTribe->anim.PlayWait(0, 0x2000000, kBehaviorFloatMax, 0);
     ((ReactRunner*)res)->FUN_00d9d100(c, band);
     c->UpdateLocomotion(1);
     res->f0 = 0;

@@ -18,6 +18,7 @@
 #include "SP/cSPEditorShoppingTokenTranslator.h"
 #include "SP/cString.h"
 #include "hkRigidBody.h"
+#include "SP/cSPEditorBlockSpine.h"
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -165,7 +166,6 @@ class cInterp {
 // ---- items of slice s005ccc90 end
 
 // ---- items of slice s005cdd00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_004a5970(void*, ...);
 struct __declspec(align(16)) hkVector4_s005c_dd00 {
   float x, y, z, w;
   hkVector4_s005c_dd00() {}
@@ -258,10 +258,11 @@ class cSPEditorSpine_s005c_dd00 {
 };
 }
 namespace SP {
+typedef cSPEditorBlock_s004a_5970 cSpineBlock;  // the spine block the helper tracks
 class cSpineHelper {
  public:
   char pad00[0xe8];
-  void* mFieldE8;   // +0xe8
+  cSpineBlock* mFieldE8;   // +0xe8
   void* mFieldEC;   // +0xec
   char padF0[0xf4 - 0xf0];
   cHandleish* mFieldF4;  // +0xf4
@@ -1656,8 +1657,8 @@ void SP::cSpineHelper::SetEnabled(int enabled)
 // @ 0x005ce250
 void SP::cSpineHelper::ReleaseE8()
 {
-  void* block = *(void* volatile*)&mFieldE8;
-  ::FUN_004a5970(block);
+  cSpineBlock* block = *(cSpineBlock* volatile*)&mFieldE8;
+  EditorUtils::FindSymmetricSpine(block);
   _ReadWriteBarrier();
 }
 
