@@ -22,9 +22,9 @@ using EA::COM::IRefCount;
 uint32_t gNextEventInstanceId;   // next instance id
 float gDefaultEventPosition[3];  // default position x, y, z
 float gAlphaFadeDuration;        // animation duration
-extern float g_016a0a5c;         // iconic-mode lead time
+float gEventFadeDuration;         // shade-alpha animation length
 extern float g_016a0adc;         // iconic-mode threshold
-extern float g_016a0afc;         // fade-in delay
+float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
 extern float g_013eb1bc;         // -1.0f
 extern float g_01477fbc;         // 100.0f
@@ -588,7 +588,7 @@ void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
     SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, iconic ? 0xff : 0, now, dur, 0, ev, key);
     mpAnimator->Append(&tmp, ev, key);
     if (iconic) {
-        float start = g_016a0a5c + now;
+        float start = gEventFadeDuration + now;
         SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, 0, start, now, 0, ev, key);
         mpAnimator->Append(&tmp, ev, key);
         }
@@ -600,12 +600,12 @@ void cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
 {
     if (ev->m90 > g_016a0adc) {
         char helper[0x20];
-        FUN_007f60d0(helper, g_016a0afc, 0.5f, 0.5f, 0.0f, 0.0f);
+        FUN_007f60d0(helper, gEventFadeDelay, 0.5f, 0.5f, 0.0f, 0.0f);
         IWindow* win = ev->mpItemLayout->FindWindowByID(0x35ee914, 1);
         IWindow* a = win->FindWindowByID(0x2b7a911, 1);
         IWindow* c = win->FindWindowByID(0x47d4388, 1);
         if (b)
-            ev->mTimeAnimStarted = g_016a0afc + SPUIHelpers::GetElapsedSeconds();
+            ev->mTimeAnimStarted = gEventFadeDelay + SPUIHelpers::GetElapsedSeconds();
         else
             ev->mTimeAnimStarted = 0.0f;
         float h = c->GetRealArea()[3] - c->GetRealArea()[1];
@@ -837,7 +837,7 @@ void cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
         duration = 0.0f;
     } else {
         alpha = ev->mAlphaByte;
-        duration = g_016a0a5c;
+        duration = gEventFadeDuration;
     }
     uint32_t key = ((uint32_t)item << 8) ^ 0x2b7a911;
     AnimRaw tmp;

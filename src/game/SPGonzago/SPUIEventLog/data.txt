@@ -1,3 +1,5 @@
 016a0958 gNextEventInstanceId
-016a09ac gAlphaFadeDuration
 016a0960 gDefaultEventPosition
+016a09ac gAlphaFadeDuration
+016a0a5c gEventFadeDuration
+016a0afc gEventFadeDelay
