@@ -12,10 +12,10 @@ static const uint32_t kFnvPrime = 0x01000193;
 
 // The int value of a property's Variant (EA::Variant::GetInt), as the retail-only typed accessors are written:
 // stored in place, or behind mPointer.mpData when the value is an array or raw pointer.
-static inline void* VariantStorage(const EA::Variant* v)
+static inline const void* VariantStorage(const EA::Variant* v)
 {
     if (v->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) { return v->mPointer.mpData; }
-    else if (v->mTypeId) return (void*)v;
+    else if (v->mTypeId) return v;
     return 0;
 }
 
