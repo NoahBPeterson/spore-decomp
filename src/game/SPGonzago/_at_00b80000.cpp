@@ -522,7 +522,6 @@ struct cPlanetModel_s00b8_d190 {
     uint32_t mField1AC;                                   // +0x1ac
 
     void  UpdateMinimap(int32_t a, int32_t b, int32_t c);  // 0x00b8c330
-    void  FUN_00b8c0f0();                                  // 0x00b8c0f0
     bool  HandleMessage(uint32_t id, void* msg);           // 0x00b8d2a0
     void  FUN_00b8d2f0();                                  // 0x00b8d2f0
     bool  FUN_00b8d750(uint32_t a, uint32_t b);            // 0x00b8d750
@@ -824,7 +823,6 @@ extern "C" void  __cdecl FUN_00b8eaa0(void* p);                                 
 extern "C" void  __cdecl FUN_00b8db70(void* p);                                            // 0x00b8db70
 extern "C" char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c);   // 0x00b8f230
 extern "C" char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
-extern "C" void FUN_00b5b960();   // 0x00b5b960 (stand-in ctor cannot be placement-new'd: the null check changes the bytes)
 extern "C" void FUN_00b8fd90();                                                    // 0x00b8fd90
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct RCObj { virtual void AddRef(); virtual void Release(); };
@@ -1874,7 +1872,7 @@ void S::FUN_00b8ff60()
 void* S::FUN_00b8ff90()
 {
   char* self = (char*)this;
-  ((void (__thiscall*)(void*))FUN_00b5b960)(self);       // SP::cGonzagoSubsystem ctor
+  ((::cGonzagoSubsystem*)self)->::cGonzagoSubsystem::cGonzagoSubsystem();
   *(void**)(self + 0x00) = (void*)g_1465858;
   *(void**)(self + 0x04) = (void*)g_1465850;
   _ReadWriteBarrier();
