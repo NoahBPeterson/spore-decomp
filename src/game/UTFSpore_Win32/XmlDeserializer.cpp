@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1446c44[];
 extern "C" char g_14613b8[];
-extern "C" char g_15503d0[];
 
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
@@ -303,13 +302,35 @@ extern "C" unsigned __int64 __cdecl StrtoU6416(const wchar_t*, wchar_t**, int);
 namespace EA {
 namespace UTFWinTools {
 namespace UTFWinToolsInternal {
-namespace {
 struct NameEntry {
     const wchar_t* name;
     int value;
 };
-const NameEntry* const kNameTable = (const NameEntry*)0x15503d0;
-} // namespace
+// XML property type keywords and their type ids, sorted by name for the binary search in FUN_0099a380
+NameEntry gXmlTypeNameTable[22] = {
+    { L"bool", 2 },
+    { L"double", 12 },
+    { L"float", 11 },
+    { L"hitmask", 1023 },
+    { L"image", 1021 },
+    { L"int16", 4 },
+    { L"int32", 5 },
+    { L"int64", 6 },
+    { L"int8", 3 },
+    { L"object", 19 },
+    { L"point", 15 },
+    { L"pointf", 17 },
+    { L"rect", 14 },
+    { L"rectf", 16 },
+    { L"string", 18 },
+    { L"struct", 20 },
+    { L"texture", 1022 },
+    { L"transform", 13 },
+    { L"uint16", 8 },
+    { L"uint32", 9 },
+    { L"uint64", 10 },
+    { L"uint8", 7 },
+};
 }  // namespace EA
 }
 }
@@ -538,16 +559,14 @@ uint32_t cSPUIDeserializer::Read(IStream* stream, int a1, void* output, int a3, 
 namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal {
 unsigned FUN_0099a380(const wchar_t* key)
 {
-    struct NameEntry { const wchar_t* name; int value; };
-    const NameEntry* const kNameTable = (const NameEntry*)g_15503d0;
     int lo;
     lo = 0;
     int hi = 0x16;
     do {
         int mid = (hi + lo) / 2;
-        int c = wcscmp(key, kNameTable[mid].name);
+        int c = wcscmp(key, gXmlTypeNameTable[mid].name);
         if (c == 0)
-            return (unsigned)kNameTable[mid].value;
+            return (unsigned)gXmlTypeNameTable[mid].value;
         if (c < 0)
             hi = mid;
         else
