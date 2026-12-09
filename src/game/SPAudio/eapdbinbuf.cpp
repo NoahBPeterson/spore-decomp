@@ -539,7 +539,8 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
     va_list ap;
 
     va_start(ap, fmt);
-    for (;;) {
+    bool more = true;
+    while (more) {
         char c;
         if (n >= 100)
             break;
@@ -566,11 +567,12 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
             av[n].a_w.w_symbol = va_arg(ap, t_symbol);
             break;
         default:
-            goto done;
+            more = false;
+            break;
         }
-        n++;
+        if (more)
+            n++;
     }
-done:
     binbuf_add(b, n, av);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -811,27 +813,29 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
             }
             if (!n)
                 break;
+            bool skipMessage = false;
             if (ap->a_type == A_DOLLAR)
             {
                 int i = ap->a_w.w_index;
                 if (i <= 0 || i > argc || argv[i - 1].a_type != A_SYMBOL)
-                    goto skipmessage;
-                s = argv[i - 1].a_w.w_symbol;
+                    skipMessage = true;
+                else
+                    s = argv[i - 1].a_w.w_symbol;
             }
             else if (ap->a_type == A_DOLLSYM)
             {
                 if (!binbuf_realizedollsym(ap->a_w.w_symbol, argc, argv, 0, &s))
-                    goto skipmessage;
+                    skipMessage = true;
             }
             else
             {
                 t_symbol* sp = atom_getsymbol(&tmp, ap);
                 s = *sp;
             }
-            target = EapdBindRemove(s);
+            if (!skipMessage)
+                target = EapdBindRemove(s);
             if (target == 0)
             {
-            skipmessage:
                 do {
                     n--;
                     ap++;
@@ -851,11 +855,15 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
             int nargs = 0;
             t_pd* rcv = target;
             t_atom_s00a4_78b0* out = gEvalBuf;
+            enum { kContinue, kDispatch, kAbort } state = kContinue;
 
-            for (;;)
+            while (state == kContinue)
             {
                 if (out >= gEvalBufEnd)
-                    goto done;
+                {
+                    state = kAbort;
+                    break;
+                }
                 switch (ap->a_type)
                 {
                 case A_FLOAT:
@@ -866,14 +874,18 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
                     if (target != &pd_objectmaker)
                     {
                         rcv = 0;
-                        goto dispatch;
+                        state = kDispatch;
+                        break;
                     }
                     out->a_type = A_SYMBOL;
                     out->a_w.w_symbol = *gensym(&gsemi, ";");
                     break;
                 case A_COMMA:
                     if (target != &pd_objectmaker)
-                        goto dispatch;
+                    {
+                        state = kDispatch;
+                        break;
+                    }
                     out->a_type = A_SYMBOL;
                     out->a_w.w_symbol = *gensym(&gcomma, ",");
                     break;
@@ -895,13 +907,19 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
                 case A_DOLLSYM:
                     if (!binbuf_realizedollsym(ap->a_w.w_symbol, argc, argv,
                                                target == &pd_objectmaker, &ds))
-                        goto done;
+                    {
+                        state = kAbort;
+                        break;
+                    }
                     out->a_type = A_SYMBOL;
                     out->a_w.w_symbol = ds;
                     break;
                 default:
-                    goto done;
+                    state = kAbort;
+                    break;
                 }
+                if (state != kContinue)
+                    break;
                 out++;
                 gEvalBuf = out;
                 n--;
@@ -910,7 +928,8 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
                 if (!n)
                     break;
             }
-        dispatch:
+            if (state == kAbort)
+                break;
             if (nargs != 0)
             {
                 if (savbuf->a_type == A_FLOAT)
@@ -931,7 +950,6 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
             ap++;
         }
     }
-done:
     gEvalBuf = savbuf;
 }
 }}}  // namespace EA::Audio::Eapd
