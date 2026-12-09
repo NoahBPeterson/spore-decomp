@@ -2238,7 +2238,7 @@ struct EditorSnapshot {
 // ---- items of slice s00406ac0 end
 
 // ---- items of slice s004098a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kFloatMax;     // 0x013EB258
+extern const float kBoundsFloatMax;     // 0x013eb258
 #pragma intrinsic(fabs)
 struct Vec3Data {
     float x, y, z;
@@ -7779,8 +7779,8 @@ Vector3& BoundingBox::GetCenter(Vector3& out) const
 // @ 0x00409c00
 void BoundingBox::Reset()
 {
-    min = Vector3(kFloatMax, kFloatMax, kFloatMax);
-    max = Vector3(-kFloatMax, -kFloatMax, -kFloatMax);
+    min = Vector3(kBoundsFloatMax, kBoundsFloatMax, kBoundsFloatMax);
+    max = Vector3(-kBoundsFloatMax, -kBoundsFloatMax, -kBoundsFloatMax);
 }
 
 // @ 0x00409ce0
