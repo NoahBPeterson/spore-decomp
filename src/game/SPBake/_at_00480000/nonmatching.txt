@@ -5,7 +5,5 @@
 004873d0 113 /Od; complete. Abs() x87 temp placement and extra frame slots differ
 004874c0 311 /Od; complete. SignOf helper inlining and frame slot order differ
 004876b0 238 /Od; complete. SignOf helper inlining and frame slot order differ
-004878e0 1195 /Od; complete. mode switch over lower-joint direction; /Od frame slot layout not reproduced [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]
 00487e90 500 /Od; complete. mode switch over upper-joint direction; frame slot layout not reproduced [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 edi]
-0048c610 138 /Od; complete. GetLimbOriginalPosition: mEndBlock/mLastBone cases; /Od frame slot layout differs; samecode SAME as s0048c0f0
 0048c8d0 196 /Od; complete. GetSymmetricBlocks AddRef/push/Release; frame slot layout differs; samecode SAME as s0048c0f0

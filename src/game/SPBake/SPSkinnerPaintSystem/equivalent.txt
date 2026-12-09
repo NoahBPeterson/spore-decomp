@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPBake/SPSkinnerPaintSystem.cpp  ?ResolveBlockIndex@@YAIPAVcSkinObject@SP@@I@Z  00520110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

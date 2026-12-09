@@ -2743,7 +2743,7 @@ void FUN_004f3650(void* a, void* b, void* c)
     (void)a; (void)b; (void)c;
 }
 
-// @ 0x004f3b40
+// 0x004f3b40 (byte-exact lifted version: match/slices/s004f3b40/s004f3b40.cpp)
 int FUN_004f3b40(Bits128 a, Bits128 b)
 {
     int best = -1;

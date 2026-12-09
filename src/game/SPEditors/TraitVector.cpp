@@ -345,7 +345,7 @@ float cFeatureVector::add(const Key12& key, float value)
     return *pf;
 }
 
-// @ 0x00571840
+// 0x00571840 (byte-exact lifted version: match/slices/s00571840/s00571840.cpp)
 InsertResult cFeatureVector::insertValue(const Key12& value)
 {
     Key12* pBegin = mpBegin;

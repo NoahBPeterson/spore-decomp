@@ -102,7 +102,7 @@ cSPEditorLimbJoint* cSPEditorLimbJoint::FindFirstLimbLowerJoint()
     return 0;
 }
 
-// @ 0x4878e0
+// 0x004878e0 (byte-exact lifted version: match/slices/s004878e0/s004878e0.cpp)
 cSPVector3 cSPEditorLimbJoint::GetLowerDirection(int mode)
 {
     if (mLowerJoints.empty()) {

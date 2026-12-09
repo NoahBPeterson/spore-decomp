@@ -8,7 +8,6 @@
 004ee560 47 complete; /Od slot order: GetMgr401010 result must sit at ebp-0x34 (below the nested pv slots), name search found no spelling; difftest WEAK (301 valid, 55% coverage, no mismatch) after splitting PropVal so the GetFloat // 0x41ea70 annotation is read
 004ee9b0 1613 complete (SP::cSPEditorModelValidity::TestLimbs); /Od frame-slot layout (name-hash order of 5+ scoped locals, inline temp holes) not reproduced
 004ef190 1503 complete (SP::cSPEditorModelValidity::TestBounds); /Od frame-slot layout not reproduced
-004f3b40 209 complete; bitset-test /Od expansion and signedness differ
 004f5720 1100 complete: /Od frame-slot order (hash of local names) and some inline-arg temps differ
 004f5c60 1791 complete: /Od frame-slot order (hash of local names) and some inline-arg temps differ; 2113 vs 2156 bytes
 004ef880  -  complete draft carried over from s004ef880 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 686, retail 671
