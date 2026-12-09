@@ -1,3 +1,4 @@
 # 0x00abfcb0: c2's choices that make cl 15.00 build retail's bytes from _at_00ab0000.cpp (tools/c2force/c2force.py)
-reg ?destroy@tBlockVector16@@QAEXXZ pBlockEnd ebp
-order ?destroy@tBlockVector16@@QAEXXZ 0 8 < 7
+# c2force-format 1
+reg ??1?$deque@V?$basic_string@DVallocator@eastl@@@eastl@@Vallocator@2@$0BA@@eastl@@QAE@XZ pBlockEnd ebp
+order ??1?$deque@V?$basic_string@DVallocator@eastl@@@eastl@@Vallocator@2@$0BA@@eastl@@QAE@XZ 0 8 < 7
