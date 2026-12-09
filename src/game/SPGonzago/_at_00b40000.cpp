@@ -1360,6 +1360,8 @@ extern void __cdecl operator_delete__(void* p);                  // 0x00f47380
 #pragma intrinsic(sqrt)
 typedef unsigned int  uint;
 typedef unsigned char uchar;
+extern uint  g_167ecc0;      // 0x0167ecc0  "useGameplayPhantom" once-guard
+extern uint  g_167ecbc;      // 0x0167ecbc  cached FNV hash
 struct cGameObject {
     char  mPad00[0x75];                                          // +0x00
     uchar mFlag76;                                               // +0x76
@@ -2014,6 +2016,8 @@ extern uchar  g_167eb75;        // 0x0167eb75
 extern uint   g_167eb88;        // 0x0167eb88
 extern uchar  g_1569ab8;        // 0x01569ab8
 extern uchar  g_15acb40;        // 0x015acb40
+extern uint   g_167eccc;        // 0x0167eccc
+extern uint   g_167ecc8;        // 0x0167ecc8
 struct HT {
     void*  pBegin;              // +0x00
     void** arr;                 // +0x04
@@ -2614,7 +2618,7 @@ struct ObjFFB0 {
 
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13f9428;         // 0x013f9428  per-tick scale (0.001f)
-float gForceScale = 5.0f;         // force scale
+extern float g_1569698;         // 0x01569698  force scale
 extern int   g_167ecd0;         // 0x0167ecd0
 extern void* g_164dc58;         // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_15d9c68;         // 0x015d9c68  default target constant address
@@ -4907,7 +4911,10 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
         pRec = 0;
     }
 
-    static uint sUseGameplayPhantomId = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+    if ((g_167ecc0 & 1) == 0) {
+        g_167ecc0 |= 1;
+        g_167ecbc = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+    }
 
     uint  id    = vtGetId(pObj);
     void* key   = GetMsgSource(id);
@@ -4915,7 +4922,7 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
     if (!pNode)
         return;
     if (!FUN_0064f350(pNode, 0xcf3b981du, 1) &&
-        !FUN_0064f350(pNode, sUseGameplayPhantomId, 0))
+        !FUN_0064f350(pNode, g_167ecbc, 0))
         return;
 
     cGameObject* pStored = vtGetSubTag(pObj, 0x01186577);
@@ -5818,12 +5825,15 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
                 if (ref != 0)
                     ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(ref, 0xc0))(ref, 0);
             }
-            static uint sUseGameplayPhantomId = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+            if ((g_167eccc & 1) == 0) {
+                g_167eccc |= 1;
+                g_167ecc8 = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+            }
             void* key = FUN_00b532f0((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
             void* node = FUN_00b41ee0(obj, key);
             if (node != 0 &&
                 (FUN_0064f350(node, 0xcf3b981du, 1) ||
-                 FUN_0064f350(node, sUseGameplayPhantomId, 0))) {
+                 FUN_0064f350(node, g_167ecc8, 0))) {
                 if (*(int*)(s + 0x20) == 0) {
                     FUN_00b56090(obj, p1, p2, key);
                 } else if (*(int*)(s + 0x20) == 1 && *(char*)((char*)p1 + 0x75) != 0) {
@@ -6436,10 +6446,10 @@ void __cdecl FUN_00b4c850(void* obj, void* arg2)
 
         char* subA = e + 0x34;
         int   a    = (int)((VSub34*)subA)->v2c();
-        float f1   = ((VSub34*)subA)->v34() * gForceScale;
+        float f1   = ((VSub34*)subA)->v34() * g_1569698;
 
         char* subB = (char*)t + 0x34;
-        float f2   = ((VSub34b*)subB)->v34(a, f1) * gForceScale;
+        float f2   = ((VSub34b*)subB)->v34(a, f1) * g_1569698;
 
         FUN_00b48f20(arg2, f2);
     }
