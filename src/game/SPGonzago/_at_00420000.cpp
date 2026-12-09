@@ -7,17 +7,12 @@
 #include <intrin.h>
 #include "EA/Variant.h"
 #include "SPGonzago/VectorOperators.h"
+#include "SP/EditorSlotMap.h"
 #include <stdarg.h>
 
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-struct SubIter {
-    uint a, b, c, d;
-    SubIter() {}
-    SubIter(const SubIter& o);
-    void Next();                        // 0x004253c0
-    bool operator!=(const SubIter& o) const { return a != o.a; }
-};
+typedef EditorSlotDequeIterator SubIter;
 struct Node { ~Node(); };               // 0x00401f20
 struct IterOwner {
     uint pad[2];
@@ -29,31 +24,6 @@ struct IterOwner {
 struct Wrapper {
     void Init(int a, int b);            // 0x00425860
     Wrapper(int b);
-};
-struct Iter {
-    uint cur;
-    SubIter sub;
-    uint x, y;
-    Iter(uint c, void* beg, void* end, uint pos);                     // 0x004258b0
-    void Normalize();                                                  // 0x004258f0
-};
-struct ConstIter {                      // converting copy of Iter
-    uint cur;
-    SubIter sub;
-    uint x, y;
-    ConstIter(const Iter& i) : cur(i.cur), sub(i.sub), x(i.x), y(i.y) {}
-};
-struct Bucket {                         // 0x2c bytes
-    uint pad[11];
-    uint Probe(SubIter* out);                                      // 0x00565740
-    uint ProbeEnd(SubIter* out);                                   // 0x00565760
-};
-struct Ring {
-    Bucket mBuckets[8];                 // 0x160 bytes
-    Iter IterAt(int idx);               // 0x00420120
-    Iter IterAtEnd(int idx);            // 0x00420270
-    Iter IterBegin();                   // 0x00420200
-    ConstIter IterFirst();              // 0x004201a0
 };
 // ---- items of slice s0041f940 end
 
@@ -100,27 +70,6 @@ struct HashSet {
     RangeIter MakeEnd();                     // 0x00420350
     RangeIter MakeIter();                    // 0x004202f0
     RangeIter Build(SlotIter it, Key16 key, int a, int b);  // 0x00420390
-};
-struct PoolEntry {
-    char data[0x2c];
-    void Reset();           // 0x004256e0
-    int  Size();            // 0x00425450
-    void SetA(int v);       // 0x00425530
-    void SetB(int v);       // 0x004254c0
-    bool IsEmpty();         // 0x00425430
-    void Activate();        // 0x004255a0
-    int  Process();         // 0x00501e20
-};
-struct Pool {
-    PoolEntry e[8];
-
-    void ResetAll();
-    int TotalSize();
-    void SetA(int v, int index);
-    void SetB(int v, int index);
-    bool AllEmpty();
-    void ActivateFirstNonEmpty();
-    int ProcessFirstNonEmpty();
 };
 struct RefVector {
     intrusive_ptr<AtomicRefCounted>* mpBegin;
@@ -851,7 +800,7 @@ struct LocaleMessage : NamedMessage {
 // forward declarations: helpers defined later in VA order (rewrite.py forward_protos)
 
 // @ 0x00420050
-SubIter::SubIter(const SubIter& o)
+EditorSlotDequeIterator::EditorSlotDequeIterator(const EditorSlotDequeIterator& o)
 {
     a = o.a;
     b = o.b;
@@ -875,37 +824,37 @@ void IterOwner::Destroy()
 }
 
 // @ 0x00420120
-Iter Ring::IterAt(int idx)
+EditorSlotIterator EditorSlotMap::IterAt(int idx)
 {
-    SubIter tmp;
-    uint r = mBuckets[idx].Probe(&tmp);
-    Iter it((uint)&mBuckets[idx], this, (char*)this + 0x160, r);
+    EditorSlotDequeIterator tmp;
+    uint32_t r = mDeques[idx].Probe(&tmp);
+    EditorSlotIterator it(&mDeques[idx], mDeques, mDeques + 8, r);
     it.Normalize();
     return it;
 }
 
 // @ 0x004201a0
-ConstIter Ring::IterFirst()
+EditorSlotConstIterator EditorSlotMap::IterFirst()
 {
     return IterBegin();
 }
 
 // @ 0x00420200
-Iter Ring::IterBegin()
+EditorSlotIterator EditorSlotMap::IterBegin()
 {
-    SubIter tmp;
-    uint r = mBuckets[0].Probe(&tmp);
-    Iter it((uint)this, this, (char*)this + 0x160, r);
+    EditorSlotDequeIterator tmp;
+    uint32_t r = mDeques[0].Probe(&tmp);
+    EditorSlotIterator it(mDeques, mDeques, mDeques + 8, r);
     it.Normalize();
     return it;
 }
 
 // @ 0x00420270
-Iter Ring::IterAtEnd(int idx)
+EditorSlotIterator EditorSlotMap::IterAtEnd(int idx)
 {
-    SubIter tmp;
-    uint r = mBuckets[idx].ProbeEnd(&tmp);
-    Iter it((uint)&mBuckets[idx], this, (char*)this + 0x160, r);
+    EditorSlotDequeIterator tmp;
+    uint32_t r = mDeques[idx].ProbeEnd(&tmp);
+    EditorSlotIterator it(&mDeques[idx], mDeques, mDeques + 8, r);
     it.Normalize();
     return it;
 }
@@ -935,60 +884,60 @@ RangeIter HashSet::Build(SlotIter it, Key16 key, int a, int b)
 }
 
 // @ 0x00420440
-void Pool::ResetAll()
+void EditorSlotMap::ResetAll()
 {
     for (int i = 0; i < 8; i++)
-        e[i].Reset();
+        mDeques[i].Reset();
 }
 
 // @ 0x00420480
-int Pool::TotalSize()
+int EditorSlotMap::TotalSize()
 {
     int total = 0;
     for (int i = 0; i < 8; i++)
-        total += e[i].Size();
+        total += mDeques[i].Size();
     return total;
 }
 
 // @ 0x004204d0
-void Pool::SetA(int v, int index)
+void EditorSlotMap::SetA(const EditorSlotRecord& rec, int index)
 {
-    e[index].SetA(v);
+    mDeques[index].SetA(rec);
 }
 
 // @ 0x004204f0
-void Pool::SetB(int v, int index)
+void EditorSlotMap::SetB(const EditorSlotRecord& rec, int index)
 {
-    e[index].SetB(v);
+    mDeques[index].SetB(rec);
 }
 
 // @ 0x00420510
-bool Pool::AllEmpty()
+bool EditorSlotMap::AllEmpty()
 {
     for (int i = 0; i < 8; i++) {
-        if (!e[i].IsEmpty())
+        if (!mDeques[i].IsEmpty())
             return false;
     }
     return true;
 }
 
 // @ 0x00420560
-void Pool::ActivateFirstNonEmpty()
+void EditorSlotMap::ActivateFirstNonEmpty()
 {
     for (int i = 0; i < 8; i++) {
-        if (!e[i].IsEmpty()) {
-            e[i].Activate();
+        if (!mDeques[i].IsEmpty()) {
+            mDeques[i].Activate();
             return;
         }
     }
 }
 
 // @ 0x004205b0
-int Pool::ProcessFirstNonEmpty()
+int EditorSlotMap::ProcessFirstNonEmpty()
 {
     for (int i = 0; i < 8; i++) {
-        if (!e[i].IsEmpty())
-            return e[i].Process();
+        if (!mDeques[i].IsEmpty())
+            return mDeques[i].Process();
     }
     return 0;
 }
