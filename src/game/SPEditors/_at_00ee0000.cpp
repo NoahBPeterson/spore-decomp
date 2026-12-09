@@ -2631,7 +2631,6 @@ struct NounMgr_s00ee_de20 {
     Herd* CreateHerd(const Vector3* p, SpeciesProfile* prof, int size, bool owned, int pers, int nest);  // ret 0x18
     void* GetAvatar();                                                                        // 0x00b1fdb0
     Noun* FUN_00bbd160();
-    void FUN_00b22960();
 };
 struct IPropList_s00ee_de20 {
     virtual void v0();
@@ -2689,7 +2688,7 @@ struct ListRange { ListEntry_s00ee_de20* pBegin; ListEntry_s00ee_de20* pEnd; };
 struct AssetRef { void* p0; void* type; void* p2; };
 struct ResKey3 { void* a; uint32_t b; void* c; };
 struct ExtCall {
-    void FUN_00423650(const wchar_t* first, const wchar_t* last);  // 0x00423650 basic_string::assign
+    void FUN_00423650(const wchar_t* first, const wchar_t* last);  // 0x00423650 basic_string<wchar_t>::assign (needs append(const T*) 0x005c3d90 in eastl/string.h to use the real string)
     void FUN_005c3d90(const wchar_t* s);                           // 0x005c3d90 basic_string::append
     const wchar_t* FUN_00414e10();                                 // 0x00414e10 cAssetMetadata::GetName
 };
@@ -7581,7 +7580,7 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         if (tail && result->FUN_00b18530() && ((ObjTail*)result->FUN_00b18530())->FUN_00f25330())
             tail->FUN_00f924e0(FUN_00eec5c0(result));
     }
-    NounManager_s00ee_de20()->FUN_00b22960();
+    ((SP::cGameNounManager*)NounManager_s00ee_de20())->OnIdle();
     return result;
 }
 

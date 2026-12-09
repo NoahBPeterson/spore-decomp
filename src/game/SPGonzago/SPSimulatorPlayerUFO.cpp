@@ -373,9 +373,6 @@ public:
     void*  __thiscall FUN_005c65e0();                              // 0x005c65e0 cCivData::GetCities
     void*  __thiscall FUN_00f67d90();                              // 0x00f67d90 GetCurrentTerrainSphere
     void   __thiscall FUN_00c77bf0(uint32_t key);                  // 0x00c77bf0
-    void   __thiscall FUN_00c3c190(void* pPlanet);                 // 0x00c3c190 SetDestination
-    void   __thiscall FUN_00bc3130();                              // 0x00bc3130 cSPTimer::Restart
-    void   __thiscall FUN_00bc3170();                              // 0x00bc3170
     void   __thiscall FUN_00b5cde0(uint32_t key);                  // 0x00b5cde0
     void   __thiscall FUN_01017000();                              // 0x01017000
     void   __thiscall FUN_010170e0();                              // 0x010170e0
@@ -384,7 +381,6 @@ public:
     void   __thiscall FUN_00ffc6d0();                              // 0x00ffc6d0
     float  __thiscall FUN_00ffc7f0(void* pCities);                 // 0x00ffc7f0
     void   __thiscall FUN_00434040();                              // 0x00434040 XformMsg::XformMsg
-    void   __thiscall FUN_0041cb40(const void* pSrc);              // 0x0041cb40 Matrix3::Assign
 };
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 class cSPGameDataUFO {
@@ -402,10 +398,9 @@ public:
     float   mf610;            // +0x610
     float   mf614;            // +0x614
     uint8_t mPad618[0x30];    // +0x618
-    uint8_t mTimer648[0x1c];  // +0x648 cSPTimer
-    uint8_t mPad664[0x04];    // +0x664
-    uint8_t mTimer668[0x1c];  // +0x668 cSPTimer
-    uint8_t mPad684[0xac];    // +0x684
+    SP::cSPTimer mTimer648;   // +0x648
+    SP::cSPTimer mTimer668;   // +0x668
+    uint8_t mPad688[0xa8];    // +0x688
     float   mf730[4];         // +0x730 quaternion
     uint8_t mPad740[0x08];    // +0x740
 };
@@ -424,7 +419,7 @@ struct tXformMsg {
         tXformVec mOffset;
     };
     float    mf10;     // +0x10
-    float    mMat[9];  // +0x14 Matrix3 (9 floats)
+    rw::math::fpu::Matrix33Template<float, 0> mMat;  // +0x14
 };
 class cSPSimulatorPlayerUFO_s00ff_d220 {
 public:
@@ -461,7 +456,7 @@ public:
     float __thiscall CalculateMaxHealth();  // 0x00ffd8e0 (cSPSimulatorPlayerUFO::CalculateMaxHealth)
     float __thiscall CalculateMaxEnergy();  // 0x00ffda80 (cSPSimulatorPlayerUFO::CalculateMaxEnergy)
     bool  __thiscall FUN_00ffdbb0();  // 0x00ffdbb0 (cSPSimulatorPlayerUFO::FUN_00ffdbb0)
-    void  __thiscall FlyToPlanet(void* pPlanet);  // 0x00ffdc20 (cSPSimulatorPlayerUFO::FlyToPlanet)
+    void  __thiscall FlyToPlanet(SP::cPlanet* pPlanet);  // 0x00ffdc20 (cSPSimulatorPlayerUFO::FlyToPlanet)
     void  __thiscall FUN_00ffdde0(int nKind, float fX, float fY, float fZ);  // 0x00ffdde0 (cSPSimulatorPlayerUFO::FUN_00ffdde0)
 };
 static void* InventoryFind(void* pInv, const uint32_t* pKey)
@@ -649,7 +644,7 @@ extern float gCameraDistanceScale;
 extern unsigned char gForceStarUpdate;
 extern void* gStarRecordUnderMouse;
 extern int gLastHudInfoB, gLastHudInfoA;
-struct UFOEffectTransform { float mRotation[9]; float mX, mY, mZ; };
+struct UFOEffectTransform { rw::math::fpu::Matrix33Template<float, 0> mRotation; float mX, mY, mZ; };
 extern UFOEffectTransform gUFOEffectTransform;
 #define VFN_s00ff_f8e0(p, slot) (((void**)*(void**)p)[(slot)/4])
 void* GetUniverseContext();                       // 0x01021080
@@ -1985,10 +1980,10 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
     pData->mf5f8 = vFacing[1];
     pData->mf5fc = vFacing[2];
 
-    ((tHost*)&pData->mTimer648)->FUN_00bc3130();
+    pData->mTimer648.Restart();
     pData->mf604 = 0.0f;
     pData->mf5ec = 0.0f;
-    ((tHost*)&pData->mTimer668)->FUN_00bc3170();
+    pData->mTimer668.Reset();
     pData->mf60c = kBaseX;
     pData->mf610 = kBaseY;
     pData->mf614 = kBaseZ;
@@ -2200,12 +2195,12 @@ haveRecord:
 }
 
 // @ 0x00ffdc20
-void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
+void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(SP::cPlanet* pPlanet)
 {
     void* pInv = ((tHost*)SpaceGameGet())->FUN_00a1ad60();
     if (((bool(__thiscall*)(void*, uint32_t))VFN(pInv, 0x74))(pInv, (uint32_t)&kInterplanetaryDrive)) {
-        ((tHost*)mpGameDataUFO)->FUN_00c3c190(pPlanet);
-        ((tHost*)&((cSPGameDataUFO*)mpGameDataUFO)->mTimer648)->FUN_00bc3170();
+        ((SP::cSPGameDataUFO*)mpGameDataUFO)->SetDestination(pPlanet);
+        ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Reset();
         ((tHost*)((tHost*)NounManager_s00ff_d220())->FUN_00f67d90())->FUN_00c77bf0(0x56e2b88);
 
         uint32_t nKey = FUN_00932e80(g_szReticleGotoScreen, 0x811c9dc5, 1);
@@ -2227,7 +2222,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(void* pPlanet)
             msg.mf08 = gUFOEffectTransform.mY;
             msg.mf0c = gUFOEffectTransform.mZ;
             msg.mf10 = kRealOne;
-            ((tHost*)msg.mMat)->FUN_0041cb40(gUFOEffectTransform.mRotation);
+            msg.mMat.Assign(gUFOEffectTransform.mRotation);
 
             void* pPos = ((void*(__thiscall*)(void*))VFN(pPlanet, 0x2c))(pPlanet);
             msg.mOffset = *(tXformVec*)pPos;
@@ -2302,7 +2297,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffdde0(int nKind, float 
     msgA.mf0c = gUFOEffectTransform.mZ;
     msgA.mCount = 0;
     msgA.mf10 = kRealOne;
-    ((tHost*)msgA.mMat)->FUN_0041cb40(gUFOEffectTransform.mRotation);
+    msgA.mMat.Assign(gUFOEffectTransform.mRotation);
     msgA.mFlags = 0;
     msgA.mf08 = fX;
     msgA.mFlags |= 4;
@@ -2652,7 +2647,7 @@ void FUN_00fffdd0(void* self, int p1, int p2)
         m[5] = gUFOEffectTransform.mY;
         m[6] = gUFOEffectTransform.mZ;
         m[7] = 1.0f;
-        Matrix3_Assign(&m[7], gUFOEffectTransform.mRotation);
+        Matrix3_Assign(&m[7], &gUFOEffectTransform.mRotation);
         void* e = *(void**)(t + 0x40);
         void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0((char*)e + 0x34, 0x2c))((char*)e + 0x34);
         m[4] = ((float*)q)[0];
