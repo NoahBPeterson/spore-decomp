@@ -2396,58 +2396,59 @@ void cCubeGrid::GrowRegion(const int* seed, Region* r)
   int iy = ym;
   int top, bot, ix;
 
-X_TOP:
-  if (L || R) {
-    if (iy <= yhi) {
+  for (;;) {
+    if (L || R) {
+      if (iy <= yhi) {
+        bool ok;
+        if (L) {
+          ok = !Owned(face, xlo - 1, iy) && CheckCell(face, xlo - 1, iy);
+        } else {
+          ok = false;
+        }
+        L = L & ok;
+        if (R) {
+          if (!Owned(face, xhi + 1, iy) && CheckCell(face, xhi + 1, iy)) {
+            iy++;
+            continue;
+          }
+        }
+        R = false;
+        iy++;
+        continue;
+      }
+      if (L) xlo--;
+      if (R) xhi++;
+    }
+
+    top = ylo - 1;
+    bot = yhi + 1;
+    ix = xlo;
+    bool finished = false;
+    for (;;) {
+      if (!T && !B) { finished = true; break; }
+      if (xhi < ix) break;
       bool ok;
-      if (L) {
-        ok = !Owned(face, xlo - 1, iy) && CheckCell(face, xlo - 1, iy);
+      if (T) {
+        ok = !Owned(face, ix, top) && Open(face, ix, top);
       } else {
         ok = false;
       }
-      L = L & ok;
-      if (R) {
-        if (!Owned(face, xhi + 1, iy) && CheckCell(face, xhi + 1, iy)) {
-          iy++;
-          goto X_TOP;
-        }
+      T = T & ok;
+      if (B) {
+        ok = !Owned(face, ix, bot) && Open(face, ix, bot);
+      } else {
+        ok = false;
       }
-      R = false;
-      iy++;
-      goto X_TOP;
+      B = B & ok;
+      ix++;
     }
-    if (L) xlo--;
-    if (R) xhi++;
+    if (finished) break;
+    if (T) ylo = top;
+    if (B) yhi = bot;
+    iy = ylo;
+    if ((!T || (!L && !R)) && (!B || (!L && !R))) break;
   }
 
-  top = ylo - 1;
-  bot = yhi + 1;
-  ix = xlo;
-  for (;;) {
-    if (!T && !B) goto FINAL;
-    if (xhi < ix) break;
-    bool ok;
-    if (T) {
-      ok = !Owned(face, ix, top) && Open(face, ix, top);
-    } else {
-      ok = false;
-    }
-    T = T & ok;
-    if (B) {
-      ok = !Owned(face, ix, bot) && Open(face, ix, bot);
-    } else {
-      ok = false;
-    }
-    B = B & ok;
-    ix++;
-  }
-  if (T) ylo = top;
-  if (B) yhi = bot;
-  iy = ylo;
-  if ((!T || (!L && !R)) && (!B || (!L && !R))) goto FINAL;
-  goto X_TOP;
-
-FINAL:
   r->face = (char)face;
   r->x0 = (short)xlo;
   r->valid = 1;
@@ -3808,17 +3809,14 @@ void S96600::fn(undefined4* param_2, undefined4* param_3)
     }
     local_4 = (int)puVar1 - *param_1 >> 2;
     void* _Dst;
-    if (local_4 == 0) {
+    if (local_4 == 0)
         local_4 = 1;
-    } else {
+    else
         local_4 = local_4 * 2;
-        if (local_4 == 0) {
-            _Dst = 0;
-            goto LAB_00b966a0;
-        }
-    }
-    _Dst = (void*)operator_new(local_4 * 4, "Simulator", 0, 0, kAllocFile, 0xd1);
-LAB_00b966a0:
+    if (local_4 == 0)
+        _Dst = 0;
+    else
+        _Dst = (void*)operator_new(local_4 * 4, "Simulator", 0, 0, kAllocFile, 0xd1);
     size_t sVar4 = (size_t)((int)param_2 - *param_1);
     void* pvVar5 = VectorInsert(_Dst, (void*)*param_1, (unsigned)sVar4);
     puVar1 = (undefined4*)((int)pvVar5 + ((int)sVar4 >> 2) * 4);
@@ -3858,17 +3856,14 @@ void S96710::fn(undefined4* param_2, undefined4* param_3)
     }
     int iVar1 = (int)puVar3 - *param_1 >> 4;
     int iVar2;
-    if (iVar1 == 0) {
+    if (iVar1 == 0)
         iVar1 = 1;
-    } else {
+    else
         iVar1 = iVar1 * 2;
-        if (iVar1 == 0) {
-            iVar2 = 0;
-            goto LAB_00b967ba;
-        }
-    }
-    iVar2 = operator_new(iVar1 << 4, "Simulator", 0, 0, kAllocFile, 0xd1);
-LAB_00b967ba:
+    if (iVar1 == 0)
+        iVar2 = 0;
+    else
+        iVar2 = operator_new(iVar1 << 4, "Simulator", 0, 0, kAllocFile, 0xd1);
     puVar3 = (undefined4*)FUN_00c7ea30(*param_1, param_2, iVar2);
     if (puVar3 != 0) {
         *puVar3 = *param_3;
@@ -4749,12 +4744,10 @@ int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
             node[0] != 0) {
             chosen = *(int*)((char*)node[0] + 8);
             flag = *(unsigned char*)((char*)node[0] + 0xc);
-            if (chosen != 0)
-                goto done;
         }
     }
 
-    {
+    if (chosen == 0) {
         int storage = 0;
         int* vec = 0;
         int key2[2];
@@ -4788,7 +4781,6 @@ int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
         (void)vec;
     }
 
-done:
     if (outFlag != 0)
         *outFlag = flag;
     if (chosen != 0)
