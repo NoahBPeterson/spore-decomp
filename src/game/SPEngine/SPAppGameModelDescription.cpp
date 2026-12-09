@@ -24,7 +24,7 @@ using EA::ArgScript::cCommandBase;
 using EA::IO::IStream;
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_1636ef4, g_1636ef8, g_1636efc;
+float gDefaultModelCenter[3];   // x, y, z of a new model description
 extern char g_empty1[];   // 0x01667bac
 extern char g_empty2[];   // 0x01667bad
 extern float kFX2Pi;      // 0x0163703c
@@ -706,9 +706,9 @@ cGameModelDescription::cGameModelDescription()
     *(uint32_t*)this = (uint32_t)s_vt_1411f04;
     mFlags = 0;
     mSize = g_1485720;
-    mCX = g_1636ef4;
-    mCY = g_1636ef8;
-    mCZ = g_1636efc;
+    mCX = gDefaultModelCenter[0];
+    mCY = gDefaultModelCenter[1];
+    mCZ = gDefaultModelCenter[2];
     mAlpha = g_1485720;
     mInstanceID = 0;
     mGroupID = 0;

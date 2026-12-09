@@ -48,10 +48,7 @@ extern "C" int   __cdecl atexit(void (*)());                                    
 extern "C" void __cdecl   FUN_00762a30(int);                       // 0x00762a30
 extern "C" void  __cdecl FUN_013c9d50(void);                                                    // 0x013c9d50
 extern "C" int   __cdecl FUN_00762c60(void* pool, unsigned a, unsigned b, int c, int d, int e); // 0x00762c60
-unsigned        DAT_016d66c0;               // 0x016d66c0  "static-init done" flag
-unsigned short* DAT_016d66ac;               // 0x016d66ac  vector<unsigned short>::begin
-unsigned short* DAT_016d66b0;               // 0x016d66b0  vector<unsigned short>::end
-unsigned short* DAT_016d66b4;               // 0x016d66b4  vector<unsigned short>::cap
+unsigned        sScratchIndicesGuard;       // function-local static guard bit for sScratchIndices
 char            DAT_015d07b0;               // 0x015d07b0  index-buffer pool
 struct UShortVec {
     unsigned short* begin;
@@ -59,6 +56,7 @@ struct UShortVec {
     unsigned short* cap;
     void grow(unsigned short* pos, const unsigned short* value);       // 0x006f5bc0
 };
+UShortVec sScratchIndices;  // scratch index list rebuilt for every quad
 namespace SP {
 struct cTerrainSphereDecal_s00fb_39b0 {
     char GetBBoxForFace(int face, float* out);                     // 0x00fad140
@@ -142,16 +140,16 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
         return 0;
     }
 
-    if ((DAT_016d66c0 & 1) == 0) {
-        DAT_016d66c0 = DAT_016d66c0 | 1;
-        DAT_016d66ac = 0;
-        DAT_016d66b0 = 0;
-        DAT_016d66b4 = 0;
+    if ((sScratchIndicesGuard & 1) == 0) {
+        sScratchIndicesGuard = sScratchIndicesGuard | 1;
+        sScratchIndices.begin = 0;
+        sScratchIndices.end = 0;
+        sScratchIndices.cap = 0;
         atexit(FUN_013c9d50);
     }
 
     {
-        UShortVec* vec = (UShortVec*)&DAT_016d66ac;
+        UShortVec* vec = &sScratchIndices;
         unsigned short* first = vec->begin;
         unsigned short* last  = vec->end;
         if (first != last) {
@@ -176,7 +174,7 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
                     bbox[1] < morph / res + b && b < bbox[3]) {
                     unsigned int v0 = (unsigned int)(base + iCol);
                     unsigned int v1 = v0 + 1;
-                    UShortVec* vec = (UShortVec*)&DAT_016d66ac;
+                    UShortVec* vec = &sScratchIndices;
                     unsigned short v;
 
                     v = (unsigned short)v1;
@@ -238,9 +236,9 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
         }
     }
 
-    if ((unsigned short*)DAT_016d66ac != DAT_016d66b0) {
+    if (sScratchIndices.begin != sScratchIndices.end) {
         int idxBuf = (int)param_2[1];
-        unsigned count = (unsigned)((int)DAT_016d66b0 - (int)DAT_016d66ac) >> 1;
+        unsigned count = (unsigned)((int)sScratchIndices.end - (int)sScratchIndices.begin) >> 1;
 
         if (idxBuf != 0 && *(int*)(idxBuf + 8) != (int)count) {
             FUN_00762a30(idxBuf);
@@ -254,8 +252,8 @@ unsigned char __thiscall SP::cTerrainSphereQuad_s00fb_39b0::RebuildDecalIndices(
             if (((IndexBuffer*)param_2[1])->Lock(2, locked) == 0) {
                 return 0;
             }
-            memcpy((void*)locked[0], DAT_016d66ac,
-                   (unsigned)((int)DAT_016d66b0 - (int)DAT_016d66ac) >> 1 << 1);
+            memcpy((void*)locked[0], sScratchIndices.begin,
+                   (unsigned)((int)sScratchIndices.end - (int)sScratchIndices.begin) >> 1 << 1);
             ((IndexBuffer*)param_2[1])->Unlock(locked);
             return 1;
         }

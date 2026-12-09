@@ -79,7 +79,7 @@ struct S_9677d0 { uint32_t* __thiscall m(uint32_t); };
 // ---- items of slice s00966b20 end
 
 // ---- items of slice s00968da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_166b1bc;            // 0x166b1bc
+float gComboAlpha;
 // ---- items of slice s00968da0 end
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -380,7 +380,7 @@ uint32_t* S_9677d0::m(uint32_t param_2)
 void SetComboAlpha(float v)
 {
     if (v >= 0.0f && v <= 1.0f)
-        g_166b1bc = v;
+        gComboAlpha = v;
 }
 
 // @ 0x0096e540

@@ -124,7 +124,6 @@ extern uint32_t g_arr157f528[];                               // 0x0157f528
 extern uint32_t g_arr14774d8[];                               // 0x014774d8
 extern uint8_t  g_157f524;                                    // 0x0157f524
 extern uint8_t  g_157f525;                                    // 0x0157f525
-extern float    g_169b2cc, g_169b2d0, g_169b2d4;              // 0x0169b2cc Vector3
 extern const float g_1485548;                                 // 0x01485548  1.5f
 extern const float g_14774d0;                                 // 0x014774d0  2500.0f
 extern const float g_1485720;                                 // 0x01485720
@@ -250,9 +249,9 @@ extern const float   g_flt_1473c70;    // 0x01473c70
 extern const float   g_flt_1486110;    // 0x01486110
 extern const float   g_flt_15812dc;    // 0x015812dc
 extern float         g_1559bdc[];      // 0x01559bdc float table (stride 2 floats)
-extern void*         g_169b054;        // 0x0169b054 SimSingleton
-extern unsigned char g_rand_1601760[];  // 0x01601760 random LCG
+void*                gpSimSingleton;   // 0x0169b054 SimSingleton
 extern void*         g_157f290;        // 0x0157f290
+extern unsigned char g_rand_1601760[];  // 0x01601760 random LCG
 extern const char    g_StrSimulator[];     // 0x013f09b4 "Simulator"
 extern const char    g_StrSimSingleton[];  // 0x0145f924 "Simulator/SimSingleton"
 struct Stream;                      // EA::IO::IStream-like, slots 0x18/0x1c/0x20
@@ -308,7 +307,7 @@ struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helpe
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
 struct cTribeDisplayStrategy { void Deactivate(); };   // 0x00ccd050
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
-void* FUN_0067cac0(void);                            // 0x0067cac0  returns g_15fcc54
+void* FUN_0067cac0(void);                            // 0x0067cac0  returns the UI hints manager singleton
 void  FUN_0067c830(void* self, uint32_t hash);       // 0x0067c830  thiscall, ret 4
 void* SP_GetCamRotateTrigger();                      // 0x00cd3e60
 void  FUN_00b706a0(void* self, uint32_t hash);       // 0x00b706a0 (thiscall ret 4)
@@ -1485,7 +1484,7 @@ struct cPlanetModel {
                      this, 0x00)(this, pStart, fMaxDistance, pOut, fScale, nFlagsA, nFlagsB);
     }
 };
-extern Vec3 gDefaultOrigin;                                      // 0x0169b2cc
+Vec3 gDefaultOrigin;                                              // 0x0169b2cc
 extern Mat3 gDefaultRotation;                                    // 0x0169b378
 extern const u8 gPrimeToolLabel;                                 // 0x0157ef54
 void RefreshUITooltips();  // 0x00b6c280
@@ -3617,7 +3616,7 @@ extern "C" cCameraCtl*         GetCameraCtl_s00cd_6800();             // 0x00b3d
 extern "C" cConfigManager_s00cd_6800*     ConfigManager();            // 0x0067dd30
 extern "C" cUIHints_s00cd_6800*           FUN_0067cac0_s00cd_6800();             // 0x0067cac0
 extern "C" cUIWindow* __stdcall FUN_00b3d4f0_s00cd_6800(int flag);    // 0x00b3d4f0
-extern "C" cModeObject*        DAT_0169b2c8;               // 0x0169b2c8
+cModeObject*                   gpTribeModeObject;          // 0x0169b2c8
 // ---- items of slice s00cd6800 end
 
 // ---- items of slice s00cd68d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4869,9 +4868,9 @@ NOINLINE int FUN_00cd4770(char* self, void* other)
         float* pf5 = (float*)(*(void*(__fastcall**)(char*))(*(int*)(od + 0x120) + 0x2c))(od + 0x120);
         float* pf6 = (float*)((CActor_s00cd_45c0*)self)->GetPosition();
         float* pf7 = (float*)((CActor_s00cd_45c0*)self)->FUN_00c6bdc0();
-        if ((pf7[0] != g_169b2cc || pf7[1] != g_169b2d0 || pf7[2] != g_169b2d4) &&
+        if ((pf7[0] != gDefaultOrigin.x || pf7[1] != gDefaultOrigin.y || pf7[2] != gDefaultOrigin.z) &&
             FUN_00700c80(pf6, pf7, pf5, f1, 0))
-            ((CActor_s00cd_45c0*)self)->FUN_00c69ff0(&g_169b2cc);
+            ((CActor_s00cd_45c0*)self)->FUN_00c69ff0(&gDefaultOrigin);
         unsigned int kept = 0;
         if (((*(int*)(self + 0x6c) - *(int*)(self + 0x68)) / 0xc) != 0) {
             int off = 0;
@@ -5598,11 +5597,11 @@ bool cTribeModeStrategy::F_cd5e40()
     }
     if (mb_228 != 0) {
         mb_228 = 0;
-        if (g_169b054 == 0) {
+        if (gpSimSingleton == 0) {
             void* p = EA_operator_new(0x100, g_StrSimSingleton, 0, 0, 0, 0);
-            g_169b054 = p ? ((SimSingleton*)p)->Init() : 0;
+            gpSimSingleton = p ? ((SimSingleton*)p)->Init() : 0;
         }
-        ((void(__thiscall*)(void*)) (*(void***)g_169b054)[0x20 / 4])(g_169b054);
+        ((void(__thiscall*)(void*)) (*(void***)gpSimSingleton)[0x20 / 4])(gpSimSingleton);
         if (mp_23c != 0) {
             ((void(__thiscall*)(void*)) (*(void***)mp_23c)[8 / 4])(mp_23c);
             if (mp_23c != 0) {
@@ -5938,13 +5937,13 @@ void cTribeModeStrategy::FUN_00cd6800()
     case 1:
         if (ConfigManager()->GetConfigU32(0x4ea96cbu) != 0) {
             if (ConfigManager()->GetConfigU32(0x5b5bb5eu) != 0) {
-                DAT_0169b2c8->F_cd6390(1);
+                gpTribeModeObject->F_cd6390(1);
                 FUN_00b3d4f0_s00cd_6800(1)->FUN_00e2f270();
                 cGameInputManager_s00cd_6800* input = GameInputManager_s00cd_6800();
                 input->mField110++;
                 if (GetCameraCtl_s00cd_6800() != 0)
                     GetCameraCtl_s00cd_6800()->mFlag390 = true;
-                DAT_0169b2c8->mTimer.Restart();
+                gpTribeModeObject->mTimer.Restart();
             }
         }
         break;

@@ -104,7 +104,7 @@ extern "C" __declspec(dllimport) BOOL __stdcall PostMessageA(HWND, UINT, WPARAM,
 
 // ---- items of slice s00847200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int);
-extern unsigned g_01650384;        // 0x01650384
+unsigned gTrackMouseEventResolved;
 extern char* g_01650388;           // 0x01650388
 typedef void* HDC;
 typedef void* HBRUSH;
@@ -146,7 +146,7 @@ extern "C" __declspec(dllimport) BOOL __stdcall ClientToScreen(HWND, POINT*);
 extern "C" __declspec(dllimport) DWORD __stdcall SetThreadExecutionState(DWORD);
 extern "C" __declspec(dllimport) int __stdcall GetLocaleInfoW(DWORD, DWORD, WCHAR*, int);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const WCHAR*, WCHAR**, int);
-extern FARPROC g_01650380;         // 0x01650380
+FARPROC gpfnTrackMouseEvent;
 struct Canvas_s0084_7200;
 struct CanvasEvent_s0084_7200 {
     unsigned mType;      // +0x00
@@ -553,12 +553,12 @@ void Canvas_s0084_7200::OnMouseEnter(HWND hwnd)
     if (mbMouseInClientArea)
         return;
     FARPROC proc;
-    if (!(g_01650384 & 1)) {
-        g_01650384 |= 1;
+    if (!(gTrackMouseEventResolved & 1)) {
+        gTrackMouseEventResolved |= 1;
         proc = GetProcAddress(GetModuleHandleA("user32.dll"), "TrackMouseEvent");
-        g_01650380 = proc;
+        gpfnTrackMouseEvent = proc;
     } else {
-        proc = g_01650380;
+        proc = gpfnTrackMouseEvent;
     }
     if (!proc)
         return;

@@ -1,0 +1,3 @@
+015aeb58 gScenarioClassVarList
+015aff90 gTextObjVarList
+015b52b0 gOrnamentDataVarList

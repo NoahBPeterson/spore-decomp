@@ -1,0 +1,7 @@
+01565198 g_fBoundsInit
+01565424 gQuarterPi
+0167601c mpConstruct
+01676038 mpRegisterVtables
+016787b0 gpSwarmVtbl
+01678f38 gWiggleFrequency
+01678fe8 gWiggleWrapScale

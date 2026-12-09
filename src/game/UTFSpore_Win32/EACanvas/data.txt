@@ -1,0 +1,2 @@
+01650380 gpfnTrackMouseEvent
+01650384 gTrackMouseEventResolved

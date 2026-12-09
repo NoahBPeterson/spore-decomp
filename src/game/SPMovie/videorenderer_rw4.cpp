@@ -18,8 +18,6 @@ extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
 extern float DAT_016077c4;
 extern float DAT_016077c8;
-extern u8    DAT_01493dcc[];  // "VideoRenderable data buffer"
-extern char  DAT_01493dc0[];  // "Generic2D"
 void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
 void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
@@ -144,7 +142,6 @@ void  f9750(int, int, int);
 extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
-extern u8    DAT_01493dcc[];  // "VideoRenderable data buffer"
 
 // @ 0x00fd9460
 void Vid::f9460(void* p)
@@ -290,7 +287,7 @@ void Vid::f9750(int param_2, int param_3, int param_4)
     *(int*)(s + 0x34) = param_3;
     *(int*)(s + 0x38) = param_4;
     MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)FUN_0067dd70();
-    u32 h = FNV1_String8(DAT_01493dc0, 0x811c9dc5, 1);
+    u32 h = FNV1_String8("Generic2D", 0x811c9dc5, 1);
     void* r = mat->Find(h);
     *(void**)(s + 4) = r;
 }
@@ -402,7 +399,7 @@ void Vid::f9b70(int param_2, int param_3, int param_4, int param_5, u32 param_6)
     for (u32 i = 0; i < param_6; ++i) {
         VidResDesc desc(sizes[i], 4);
         VidResource out;
-        ((VidBufAllocator*)mPartAllocator)->Alloc(&out, &desc, (const char*)DAT_01493dcc);
+        ((VidBufAllocator*)mPartAllocator)->Alloc(&out, &desc, "VideoRenderable data buffer");
         b->mData[i] = out.mpData[0];
         b->mSize[i] = sizes[i];
     }

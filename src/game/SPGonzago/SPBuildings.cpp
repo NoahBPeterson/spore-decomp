@@ -4,8 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1485544[];
-extern "C" char g_156d770[];
-extern "C" char g_156dab8[];
+char gVehicleVarDescs[0x348];
+char gVehicleVarDescsV1[0xb4];
 extern "C" char g_156db6c[];
 extern "C" char g_156dba8[];
 extern "C" char g_156dbe4[];
@@ -179,7 +179,7 @@ class cToolExtra {
 // ---- items of slice s00bce1e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_f169c1b0;   // 0x0169c1b0
 extern float g_f169c1b4;   // 0x0169c1b4
-extern float g_f15d9c6c;   // 0x015d9c6c
+float gDefaultFloatValue;   // 0x015d9c6c
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -416,11 +416,12 @@ extern void*  PTR_s_field_name_0156deb4;   // 0x156deb4  serializer field-name r
 extern void*  DAT_01570858;                // 0x1570858  set-class payload
 extern void*  DAT_01601760;                // 0x1601760  cRandomGlobal
 extern void*  DAT_01654c05;                // 0x1654c05  SPACE game-mode tag
-extern float  DAT_0168b66c, DAT_0168b670, DAT_0168b674;  // default offset triplet
+struct LocoOffset { float x, y, z; };
+LocoOffset gDefaultOffset;  // 0x0168b66c default offset triplet
 extern float  DAT_0169c0fc, DAT_0169c100;  // wrapper constants (a)
 extern float  DAT_0169c07c, DAT_0169c080;  // wrapper constants (b)
 extern float  DAT_0169c0a8, DAT_0169c0ac;  // wrapper constants (c)
-extern float  DAT_0156def0;                // model direction scale
+float gModelDirectionScale = 8.0f;   // 0x0156def0 model direction scale
 extern void*  PTR_FUN_01466c14;
 extern void*  vtbl_Simulator_cTurret;      // 0x1466e90
 extern void*  PTR_FUN_01466e7c;            // 0x1466e7c
@@ -1461,14 +1462,11 @@ void FUN_00bd40a0(void* p);   // 0x00bd40a0
 // ---- items of slice s00bce740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef signed int     i32;
 typedef float          f32;
-extern "C" u8  g_156dc20;    // 0x0156dc20  serializer descriptor
 extern "C" u8  g_1466ee4;    // 0x01466ee4  allocation tag
+u8  gTurretVarDescs[0x2d0];   // 0x0156dc20  serializer descriptor
 extern "C" u8  g_13ec458;    // 0x013ec458  base vtable stored by the ctor
 extern "C" u8  g_1466c50;    // 0x01466c50  primary vtable of the new object
 extern "C" u8  g_1475114;    // 0x01475114  second vtable of the new object
-extern "C" f32 g_168b66c;    // 0x0168b66c
-extern "C" f32 g_168b670;    // 0x0168b670
-extern "C" f32 g_168b674;    // 0x0168b674
 bool __cdecl EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags); // 0x0093a780
 void* __cdecl EAAllocate(u32 size, const char* name, i32 a, i32 b,
                          const char* file, i32 line);                  // 0x00f473a0
@@ -1604,7 +1602,7 @@ char __thiscall cSerializableNoun::ReadBase(void* s)
     bool ok = ((cSpatialObject*)((char*)this + 0x34))->Read(s) != 0 &&
               ((cCombatant*)((char*)this + 0x120))->Read(s) != 0;
     cVarListSerializer vl;
-    vl.Construct(this, (int)g_156d770, 0x1a80d26);
+    vl.Construct(this, (int)gVehicleVarDescs, 0x1a80d26);
     ok = ok && vl.Deserialize(s) != 0;
     if (ok) {
         SpatialSetter_bcc400* sub = (SpatialSetter_bcc400*)((char*)this + 0x34);
@@ -1768,7 +1766,7 @@ void __thiscall cVehicle::Read1(void* s)
     EA::IO::ReadInt32(w, &ver, 1, 0);
     ((cSerializableNoun*)this)->ReadBase(s);
     cVarListSerializer vl;
-    vl.Construct(this, (int)g_156dab8, 0x1a80d26);
+    vl.Construct(this, (int)gVehicleVarDescsV1, 0x1a80d26);
     vl.Deserialize(s);
 }
 
@@ -1924,7 +1922,7 @@ void __thiscall cVehicle::WriteAsText(void* s)
     v1.GetFields(s);
     v1.Construct((char*)this + 0x120, (int)&DAT_01570858, 0x1a80d26);
     v1.GetFields(s);
-    v2.Construct(this, (int)g_156d770, 0x1a80d26);
+    v2.Construct(this, (int)gVehicleVarDescs, 0x1a80d26);
     v2.GetFields(s);
 }
 
@@ -2174,9 +2172,9 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
         count = 5;
     }
 
-    float ox = DAT_0168b66c;
-    float oy = DAT_0168b670;
-    float oz = DAT_0168b674;
+    float ox = gDefaultOffset.x;
+    float oy = gDefaultOffset.y;
+    float oz = gDefaultOffset.z;
     float px = ox, py = oy, pz = oz;
 
     if (mode != 1 && *(u32*)((u8*)this + 0x308) != *(u32*)((u8*)this + 0x30c)) {
@@ -2320,9 +2318,9 @@ void cOwnerT::RefreshModelKeys()
         float az = n2.z + n.z;
         float inv2 = 1.0f / (float)sqrt((double)(ax * ax + ay * ay + az * az + 1e-8f));
         Vec3 dir;
-        dir.x = (ax * inv2) * DAT_0156def0;
-        dir.y = (ay * inv2) * DAT_0156def0;
-        dir.z = (az * inv2) * DAT_0156def0;
+        dir.x = (ax * inv2) * gModelDirectionScale;
+        dir.y = (ay * inv2) * gModelDirectionScale;
+        dir.z = (az * inv2) * gModelDirectionScale;
         dir.w = 0.0f;
         FUN_00b3d310(t, &dir, 0);
         FUN_00b452f0(t, &dir, 0);
@@ -2636,7 +2634,7 @@ bool cTurret_s00bc_e740::Read(void* stream)
               && mCombat.Read(stream);
 
     cVarListSerializer_s00bc_e740 ser;
-    ser.Ctor(this, &g_156dc20, 0x1a80d26);
+    ser.Ctor(this, gTurretVarDescs, 0x1a80d26);
 
     ok = ok && ser.Read(stream);
     if (ok)
@@ -2653,9 +2651,9 @@ bool cTurret_s00bc_e740::Read(void* stream)
         loco->m08 = &g_1475114;
         loco->m10 = 1;
         loco->m14 = 0;
-        loco->x = g_168b66c;
-        loco->y = g_168b670;
-        loco->z = g_168b674;
+        loco->x = gDefaultOffset.x;
+        loco->y = gDefaultOffset.y;
+        loco->z = gDefaultOffset.z;
     } else {
         loco = 0;
     }
@@ -2764,7 +2762,7 @@ float FUN_00bcea30(u32 a, u32 b, u32 c, float def)
                 else
                     pf = (t != 0) ? (float*)out : 0;
             } else {
-                pf = &g_f15d9c6c;
+                pf = &gDefaultFloatValue;
             }
             float f = *pf;
             if (local != 0)

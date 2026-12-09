@@ -1,0 +1,3 @@
+0169b054 gpSimSingleton
+0169b2c8 gpTribeModeObject
+0169b2cc gDefaultOrigin

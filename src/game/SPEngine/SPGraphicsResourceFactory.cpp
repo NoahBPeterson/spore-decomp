@@ -83,7 +83,7 @@ extern void* g_sAppProperties;              // 0x015fd918
 extern void* g_arena16303f0;                // 0x016303f0
 extern void* g_arena16303f4;                // 0x016303f4
 extern int g_word160077c;                   // 0x0160077c
-extern char g_140e00c[];                    // 0x0140e00c
+extern const char kZeroPadding[0x20] = {};   // 0x0140e00c
 extern void* g_dev16f89d0;                  // 0x016f89d0
 extern void* g_texStageRaster0;             // 0x016303f8
 extern void* g_texStageRaster1;             // 0x016303fc
@@ -343,7 +343,7 @@ struct ArenaExportRec { uint32_t type; void* obj; };
 struct ArenaView {
     int GetNumExportedObjects();                                                // 0x011e23a0
     void GetExportedObjectByIndex(uint32_t i, ArenaExportRec* out);             // 0x011e28e0
-    unsigned char WriteToStream(void* addr, unsigned n);
+    unsigned char WriteToStream(const void* addr, unsigned n);
 };
 
 struct EmbeddedStateView {
@@ -1541,7 +1541,7 @@ unsigned char __cdecl ArenaWrite(void* buf, int n, unsigned total)
             unsigned chunk = total;
             if (total > 0x20)
                 chunk = 0x20;
-            ok = ((ArenaView*)g_arena16303f0)->WriteToStream(g_140e00c, chunk);
+            ok = ((ArenaView*)g_arena16303f0)->WriteToStream(kZeroPadding, chunk);
             total -= chunk;
             if (!ok)
                 return 0;

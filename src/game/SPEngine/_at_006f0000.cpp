@@ -101,12 +101,12 @@ extern "C" void* SP_App();                              // 0x0067dd10 SP::App
 extern "C" void* SP_LightingManager();                  // 0x0067dd90 SP::LightingManager
 extern "C" void  cSPMatrix3_Assign(void* self, const void* src);   // 0x0041cb40
 extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
-extern float g_16194f8;   // 0x16194f8  camera position x
-extern float g_16194fc;   // 0x16194fc  camera position y
-extern float g_1619500;   // 0x1619500  camera position z
-extern float g_1619638[9]; // 0x1619638  Matrix33 data (row-major, 9 floats)
+float g_CameraPosX;   // camera position x
+float g_CameraPosY;   // camera position y
+float g_CameraPosZ;   // camera position z
+float g_CameraMat3[9]; // camera orientation, row-major Matrix33
 extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
-extern float g_13eecd4;   // 0x13eecd4  0.003921569f
+float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
 extern float g_16077c4;   // 0x16077c4  (small int bit pattern, treated as float)
 extern float g_16077c8;   // 0x16077c8  (small int bit pattern, treated as float)
@@ -152,18 +152,18 @@ struct ResourceHashtable : HashtableHead {
 };
 struct CamVec { float x, y, z; float w; };   // 4 floats; w doubles as the homogeneous term
 static void Camera_FetchPositions(CamVec* pos, float* light) {
-    pos->x = g_16194f8;
-    pos->y = g_16194fc;
-    pos->z = g_1619500;
+    pos->x = g_CameraPosX;
+    pos->y = g_CameraPosY;
+    pos->z = g_CameraPosZ;
     pos->w = 0.0f;
 
     float mat[9];
-    cSPMatrix3_Assign(mat, g_1619638);
-    for (int i = 0; i < 9; ++i) mat[i] = g_1619638[i];
+    cSPMatrix3_Assign(mat, g_CameraMat3);
+    for (int i = 0; i < 9; ++i) mat[i] = g_CameraMat3[i];
 
-    pos->x = g_16194f8;
-    pos->y = g_16194fc;
-    pos->z = g_1619500;
+    pos->x = g_CameraPosX;
+    pos->y = g_CameraPosY;
+    pos->z = g_CameraPosZ;
     pos->w = g_1485720;
 
     void* app = SP_App();
@@ -415,7 +415,6 @@ extern "C" char g_140b7b8[];
 extern float g1619524, g1619528, g161952c;
 extern float g13f1160, g1477fbc, g1485720, g1485544;
 extern float g1534250, g1534254, g1534258;
-extern float g16194f8, g16194fc, g1619500;
 #pragma intrinsic(_ReadWriteBarrier)
 class cShaderDataCustom {
 public:
@@ -1182,10 +1181,10 @@ void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float
         *(float*)&base->d[0x58 / 4] = 1.0f;
         *(float*)&base->d[0x5c / 4] = 1.0f;
 
-        col[0] = b * g_13eecd4;
-        col[1] = c * g_13eecd4;
-        col[2] = d * g_13eecd4;
-        col[3] = e * g_13eecd4;
+        col[0] = b * kByteToUnitFloat;
+        col[1] = c * kByteToUnitFloat;
+        col[2] = d * kByteToUnitFloat;
+        col[3] = e * kByteToUnitFloat;
         unsigned packed = SP_ColorRGBAToU32(col);
         base->d[0x00 / 4] = packed;   // placeholder overwritten below by rgba store
         // The original writes the packed colour to 0x00,0x24,0x3c,0x54 of the state block.
@@ -1697,9 +1696,9 @@ cFilterChain::cFilterChain()
   m188 = g1534250;
   m18c = g1534254;
   m190 = g1534258;
-  m194 = g16194f8;
-  m198 = g16194fc;
-  m19c = g1619500;
+  m194 = g_CameraPosX;
+  m198 = g_CameraPosY;
+  m19c = g_CameraPosZ;
   m1a0 = 0.0f;
   m1a4 = 0;
   m1a8 = 0.5f;      // orig keeps xmm1 = [0x1471064] (0.5f) alive and stores it here

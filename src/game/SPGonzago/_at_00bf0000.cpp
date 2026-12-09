@@ -1596,7 +1596,7 @@ extern float g_168cb74;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 extern unsigned char g_168d181;                                  // 0x168d181
 extern float g_13ec4d0;                                          // 0x13ec4d0
-extern float g_169cc08;                                          // 0x169cc08
+float gPhaseAdvanceRate;
 extern float g_14007f4;                                          // 0x14007f4
 extern unsigned char g_13ebb38;                                  // 0x13ebb38 allocator
 extern char g_13f09b4;                                           // 0x13f09b4 "Simulator"
@@ -5628,7 +5628,7 @@ float cCommunity_s00bf_d9f0::GetScaledFloat()
 // @ 0x00bfdf20
 void cCommunity_s00bf_d9f0::AdvancePhase(float dt)
 {
-  float v = g_169cc08 * dt + this->m1d0;
+  float v = gPhaseAdvanceRate * dt + this->m1d0;
   this->m1d0 = v;
   if (v > this->m1d4) this->m1d0 = this->m1d4;
 }

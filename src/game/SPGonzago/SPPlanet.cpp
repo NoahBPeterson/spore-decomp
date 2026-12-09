@@ -492,11 +492,14 @@ void  GridRebuildProxy(void* self);                                      // 0x00
 struct CTransformAssignOps {
     void* Assign(const void* src);                    // 0x00537dc0
 };
-static f32 g_1567398 = 0.0f;             // 0x01567398
-static f32 g_156739c = 0.0f;             // 0x0156739c
-static f32 g_15673a0 = 0.0f;             // 0x015673a0
-static u32 g_15673c0 = 0, g_15673c4 = 0; // 0x015673c0 / 0x015673c4
-static u32 g_15673c8 = 0, g_15673cc = 0; // 0x015673c8 / 0x015673cc
+float gRangeMin = 10.0f;                 // 0x01567398
+float gRangeMax = 20.0f;                 // 0x0156739c
+float gElementTimerBase = 70.0f;         // 0x015673a0
+struct EffectKey { u32 instanceId, groupId; };
+EffectKey gPlanetBeamEffectKey = { 0x86326e2c, 0 };   // 0x015673a8
+u32 gBeamItemReserve = 25;               // 0x015673b0
+u32 gMinPlanetItemCount = 20;            // 0x015673b4
+EffectKey gPlanetEffectKeys[2] = { { 0xb490e2ec, 0 }, { 0xb490e2ec, 0 } };   // 0x015673c0
 static inline void** vtbl(const void* p) { return *(void***)p; }
 static inline u8*    at(void* p, int o)  { return (u8*)p + o; }
 static inline void  vcall0(void* obj, int off) { (*(void(__thiscall**)(void*))((char*)vtbl(obj) + off))(obj); }
@@ -839,10 +842,6 @@ struct cFruitGroup {
     void*  m1d0;             // +0x1d0  attached object handle
     void FillSlots(cFruitGroup* group);   // 0x00b033b0 (thiscall: ecx=this)
 };
-extern uint32 g_kResA0;    // 0x015673c0
-extern uint32 g_kResA1;    // 0x015673c4
-extern uint32 g_kResB0;    // 0x015673c8
-extern uint32 g_kResB1;    // 0x015673cc
 struct cSPTransform_s00b0_2830 {
     uint16 flags;         // +0x00
     uint16 modCount;      // +0x02
@@ -1592,7 +1591,7 @@ class cKeyChangeNotifier : public cMessageHandler
 // ---- items of slice s00b0c190 end
 
 // ---- items of slice s00c72c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_01693efc, g_01693f00, g_01693f04;
+uint32_t gZeroVec3[3];                    // 0x01693efc
 extern void* vtbl_CPlanet_014725d8;
 extern void* vtbl_CPlanet_gd_01472580;
 extern void* vtbl_CPlanet_d8_01472570;
@@ -2475,8 +2474,6 @@ struct cBigVector {
 // ---- items of slice s00b06e10 end
 
 // ---- items of slice s00b07980 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_15673a8;     // 0x015673a8
-extern uint32_t g_15673ac;     // 0x015673ac
 template<class T> inline T& At_s00b0_7980(void* p, int off) { return *(T*)((char*)p + off); }
 struct Req            // param_2 (spawn request)
 {
@@ -3159,8 +3156,6 @@ struct cEffectPool
 // ---- items of slice s00b08670 end
 
 // ---- items of slice s00b0a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_15673b0;   // 0x015673b0
-extern uint32_t g_15673b4;   // 0x015673b4
 extern "C" void*     EAAlloc(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 struct FVec3 : Vector3 {
     FVec3() {}
@@ -3782,8 +3777,7 @@ struct PaintMgr {
 
 // ---- items of slice s00c6f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int    DAT_01578890;
-extern int    DAT_01578ba0;
-extern void*  DAT_015b4500;                            // default cEllipticalOrbit
+int gVisiblePlanetReadWriteSerializers[30];            // 0x01578ba0
 extern void*  DAT_015787f0;                            // default rotation axis
 typedef unsigned char  uchar;
 void* __cdecl FUN_00c884f0(void* id);                 // 0xc884f0  Simulator::cSpatialObject::Cast
@@ -3798,6 +3792,7 @@ void* __cdecl FUN_00693e10(void* a, void* b);         // 0x693e10 cVarListSerial
 void* __cdecl FUN_00c884f0(void* self, unsigned type); // 0xc884f0  Simulator::cSpatialObject::Cast
 void* __cdecl FUN_00b18460(void* self, unsigned type); // 0xb18460  cGameData::Cast
 struct Orbit { uint w[0x1a]; void Recalc(); };   // cEllipticalOrbit, 0x68 bytes
+Orbit gDefaultOrbit = { { 1 } };                     // 0x015b4500
 struct WorldObj { void Func70860(); };           // the b8de30 result
 struct NameRow { void* col0; void* col1; void* col2; };
 extern NameRow g_NameRows[];                     // 0x01578750 (0xc-byte rows)
@@ -4127,8 +4122,6 @@ void SP::cSpatialObjectView::Update(uint32_t nA, uint32_t nB)
 float RandomRange()
 {
     extern double RandomUniform();      // 0x009360d0
-    extern float gRangeMin;             // 0x01567398
-    extern float gRangeMax;             // 0x0156739c
     if (gRangeMin == -1.0f || gRangeMax == -1.0f)
         return -1.0f;
     return RandomUniform() * (gRangeMax - gRangeMin) + gRangeMin;
@@ -4945,7 +4938,7 @@ void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
             *slot = 0;
             (*(void(__thiscall**)(void*))((char*)vtbl(cur) + 4))(cur);
         }
-        (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, g_15673c0, g_15673c4, slot);
+        (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, slot);
     } else if (*(u32*)(self + 0x1cc) == 2) {
         void* em = SP_EffectsManager();
         void* cur = (void*)*slot;
@@ -4953,7 +4946,7 @@ void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
             *slot = 0;
             (*(void(__thiscall**)(void*))((char*)vtbl(cur) + 4))(cur);
         }
-        (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, g_15673c8, g_15673cc, slot);
+        (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, slot);
     }
     if (*slot != 0) {
         u8 msg[0x38];
@@ -5108,12 +5101,12 @@ void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
         u32 out5;
         if ((*(bool(__thiscall**)(void*, u32*, u32))((char*)vtbl(inst) + 0x24))(inst, &out5, 0x302aa89)
             && *(u16*)(out5 + 0x12) == 0xd) {
-            g_1567398 = *(f32*)cProperty_GetFloat((void*)out5);
+            gRangeMin = *(f32*)cProperty_GetFloat((void*)out5);
         }
         u32 out6;
         if ((*(bool(__thiscall**)(void*, u32*, u32))((char*)vtbl(inst) + 0x24))(inst, &out6, 0x302aa8f)
             && *(u16*)(out6 + 0x12) == 0xd) {
-            g_156739c = *(f32*)cProperty_GetFloat((void*)out6);
+            gRangeMax = *(f32*)cProperty_GetFloat((void*)out6);
         }
         u32 out7;
         if ((*(bool(__thiscall**)(void*, u32*, u32))((char*)vtbl(inst) + 0x24))(inst, &out7, 0x302aa93)
@@ -5130,7 +5123,7 @@ void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
         u32 out9;
         if ((*(bool(__thiscall**)(void*, u32*, u32))((char*)vtbl(inst) + 0x24))(inst, &out9, 0x302aa97)
             && *(u16*)(out9 + 0x12) == 0xd) {
-            g_15673a0 = *(f32*)cProperty_GetFloat((void*)out9);
+            gElementTimerBase = *(f32*)cProperty_GetFloat((void*)out9);
         }
     }
     if (flagEnter) {
@@ -5338,22 +5331,22 @@ struct DefaultTransform {
     f32 mScale;                  // +0x10
     char mRotation[0x24];        // +0x14 (Matrix3)
 };
-extern "C" u32 g_167bb88;                               // 0x0167bb88
-extern "C" DefaultTransform g_167bb50;       // 0x0167bb50
+u32 gDefaultTransformInitFlags;                          // 0x0167bb88
+DefaultTransform gDefaultTransform;                      // 0x0167bb50
 // @ 0x00b024a0
 void* GetDefaultValue_A(void)
 {
-    if ((g_167bb88 & 1) == 0) {
-        g_167bb88 |= 1;
-        g_167bb50.mPosition[0] = g_167af5c.x;
-        g_167bb50.mFlags = 0;
-        g_167bb50.mFlags2 = 0;
-        g_167bb50.mPosition[1] = g_167af5c.y;
-        g_167bb50.mPosition[2] = g_167af5c.z;
-        g_167bb50.mScale = 1.0f;
-        M3(g_167bb50.mRotation)->Assign(&g_167b554);
+    if ((gDefaultTransformInitFlags & 1) == 0) {
+        gDefaultTransformInitFlags |= 1;
+        gDefaultTransform.mPosition[0] = g_167af5c.x;
+        gDefaultTransform.mFlags = 0;
+        gDefaultTransform.mFlags2 = 0;
+        gDefaultTransform.mPosition[1] = g_167af5c.y;
+        gDefaultTransform.mPosition[2] = g_167af5c.z;
+        gDefaultTransform.mScale = 1.0f;
+        M3(gDefaultTransform.mRotation)->Assign(&g_167b554);
     }
-    return &g_167bb50;
+    return &gDefaultTransform;
 }
 
 // @ 0x00b02520
@@ -5603,7 +5596,7 @@ void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
                 ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
             }
             ((void(__thiscall*)(void*, uint32, uint32, void*))*(void**)(*(int*)em + 0x2c))
-                (em, g_kResA0, g_kResA1, &self->m1d0);
+                (em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
         } else if (mode == 2) {
             void* em = FUN_0067ddd0();
             void* q = self->m1d0;
@@ -5612,7 +5605,7 @@ void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
                 ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
             }
             ((void(__thiscall*)(void*, uint32, uint32, void*))*(void**)(*(int*)em + 0x2c))
-                (em, g_kResB0, g_kResB1, &self->m1d0);
+                (em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, &self->m1d0);
         }
     }
     if (self->m1d0 != 0) {
@@ -7510,7 +7503,7 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
     vfx.p = 0;
     if (flag && model && model->GetCount() != 0 && count != 0) {
         EffectsManager* em = GetEffectsManager();
-        if (em->CreateEffect(g_15673a8, g_15673ac, vfx.AsPPTypeParam())) {
+        if (em->CreateEffect(gPlanetBeamEffectKey.instanceId, gPlanetBeamEffectKey.groupId, vfx.AsPPTypeParam())) {
             EffectRec_s00b0_7980 rec;
             rec.z14 = 0; rec.z18 = 0;
             rec.vfx.p = 0;
@@ -8371,7 +8364,7 @@ void Mgr::UpdateFruit(int period)
                 float f = (float)(RandomDoubleUniform() * 2.0 - 1.0);
                 if (f > 1.0f) f = 1.0f;
                 if (f < -1.0f) f = -1.0f;
-                *(float *)(e + 0x150) = f + *(float *)0x015673a0;
+                *(float *)(e + 0x150) = f + gElementTimerBase;
                 int *pVec = (RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
                                                            : (int *)(e + 0x9c);
                 if (*pVec != pVec[1]) {
@@ -8616,7 +8609,7 @@ void BeamMgr2::UpdateState()
         state = 0;
     RemoveAllNouns();
     if (state == 0) {
-        items.F06d90(g_15673b0);
+        items.F06d90(gBeamItemReserve);
         uint32_t n = items.size();
         for (; i < n; ++i) {
             if (items[i].mpObject == 0) {
@@ -8715,11 +8708,11 @@ void BeamMgr2::Init()
             GetPropertyAsKey(id, 0x463d9ba, &g_1567410_s00b0_a590);
             uint32_t tmp = 0;
             GetPropertyAsKeyInstance(id, 0x463cdb4, &tmp);
-            g_15673a8 = tmp;
-            g_15673ac = 0;
+            gPlanetBeamEffectKey.instanceId = tmp;
+            gPlanetBeamEffectKey.groupId = 0;
         }
         uint32_t n = items2.size();
-        while (n < g_15673b4) {
+        while (n < gMinPlanetItemCount) {
             ItemObj* it = CreateItem();
             RefElem ref(it);
             items2.push_back(ref);
@@ -9057,7 +9050,7 @@ void* VisiblePlanet::Cast2(unsigned type)
 bool VisiblePlanet::Write2(void* pArchive)
 {
     bool b = ((GameDataPart*)mGameData_d4)->Write(pArchive) && ((SpatialObjPart*)this)->Write(pArchive);
-    VarListSerializer ser(this, &DAT_01578ba0, 0x1a80d26);
+    VarListSerializer ser(this, gVisiblePlanetReadWriteSerializers, 0x1a80d26);
     if (b && ser.Serialize(pArchive)) return true;
     return false;
 }
@@ -9066,7 +9059,7 @@ bool VisiblePlanet::Write2(void* pArchive)
 bool VisiblePlanet::Read(void* pArchive)
 {
     bool b = ((GameDataPart*)mGameData_d4)->Read(pArchive) && ((SpatialObjPart*)this)->Read(pArchive);
-    VarListSerializer ser(this, &DAT_01578ba0, 0x1a80d26);
+    VarListSerializer ser(this, gVisiblePlanetReadWriteSerializers, 0x1a80d26);
     if (b && ser.Read(pArchive)) return true;
     return false;
 }
@@ -9099,7 +9092,7 @@ int SimPlanet::GetPlanetType() const
 void* SimPlanet::GetOrbit() const
 {
     if (mRecord_13c) return (uchar*)mRecord_13c + 0x30;
-    return &DAT_015b4500;
+    return &gDefaultOrbit;
 }
 
 // @ 0x00c708c0
@@ -9426,9 +9419,9 @@ void PlanetCls::FUN_00c733b0()
         mPData = 0;
         ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
     }
-    m148 = g_01693efc;
-    m14c = g_01693f00;
-    m150 = g_01693f04;
+    m148 = gZeroVec3[0];
+    m14c = gZeroVec3[1];
+    m150 = gZeroVec3[2];
     p = mPData;
     if (p != 0) {
         mPData = 0;
