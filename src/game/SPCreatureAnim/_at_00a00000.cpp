@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
+#include "nSPCreatureAnim/creature_body_passes.h"
 
 // ---- items of slice s009ffa00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct GoalObj {                 // refcounted payload of AnimGoal::field_00
@@ -170,7 +171,7 @@ struct QueuedBlender_s00a0_0980 {
     uint        mPadFb0;            // +0xfb0
     uint        mPadFb4;            // +0xfb4
     float       mEaseTime;          // +0xfb8
-    void*       mCreature;          // +0xfbc
+    nSPCreatureAnim::creature_instance_data* mCreature; // +0xfbc
     void*       mBakedMgr;          // +0xfc0
     uint        mPadFc4;            // +0xfc4
     uint        mPadFc8;            // +0xfc8
@@ -214,10 +215,8 @@ void  __cdecl FUN_009bcab0(void*, float, float);
 void  __cdecl FUN_009bd2b0(void*);
 void  __cdecl FUN_009bcc70(void*, float);
 void  __cdecl FUN_009a6cc0(uint, void*);
-void  __cdecl FUN_009bd550(float, float, void*, int);
 void  __cdecl FUN_009bd6f0(void*);
 void  __cdecl FUN_009cb760(void*);
-void  __cdecl FUN_009be150(void*);
 void  __cdecl FUN_009a7f10(uint, void*, void*, uint, float);
 void  __cdecl FUN_009ff880(void*, void*);
 char  __cdecl FUN_009ffa00(void*, void*);
@@ -568,7 +567,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
             } while (n != 0);
         }
         {
-            void* cr = mCreature;
+            nSPCreatureAnim::creature_instance_data* cr = mCreature;
             if (*(char*)((char*)cr + 0x260))
                 FUN_009bd2b0(cr);
             FUN_009bcc70(cr, a3);
@@ -599,11 +598,11 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                 *(char*)((char*)cr + 0x260) && (a7 & DAT_0166cbe8))
                 FUN_009a6cc0(a2, cr);
             if (DAT_015509dc)
-                FUN_009bd550(a3, a4, cr, 1);
+                nSPCreatureAnim::BlendBodyPoses(a3, a4, cr, true);
             if (DAT_015509f4 && *(char*)((char*)cr + 0x168c))
                 FUN_009bd6f0(cr);
             FUN_009cb760(cr);
-            FUN_009be150(cr);
+            nSPCreatureAnim::UpdateDeforms(cr);
         }
     }
     // L_a3

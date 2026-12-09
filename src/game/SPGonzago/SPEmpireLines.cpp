@@ -1,22 +1,18 @@
 #include "game/types.h"
 #include <stddef.h>
 #include <math.h>
+#include "SP/cViewer.h"
+#include "cSPVector3.h"
 
-void* AllocateBlocks(uint32_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 void FreeArray(void* p);                                                                          // 0x00f47380
 void* GetPlayerEmpire();                          // 0x01021300
 void GetPlayerEmpireID();                               // 0x01021090
 struct IUniverseCtx { bool FUN_010449e0(); };
 IUniverseCtx* __stdcall FUN_01046fc0(int which);          // 0x01046fc0
-struct cViewer {
-    cViewer* FUN_007c3f70();                            // 0x007c3f70
-    bool Init(bool flag);                               // 0x007c4dd0
-    void FUN_007c3ba0();                                // 0x007c3ba0
-    void FUN_007c4000();                                // 0x007c4000
-};
 struct ViewerHolder {
-    void* mpUnk0;     // +0x00
-    void* mpViewer;   // +0x04
+    void* mpUnk0;          // +0x00
+    SP::cViewer* mpViewer; // +0x04
 };
 
 typedef unsigned char      u8;
@@ -39,7 +35,6 @@ struct COps
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
-    void FUN_007c3d30(float* a, float* b, int c, int d); // 0x007c3d30
     void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00bef6c0();                  // 0x00bef6c0
     float* FUN_005c65e0();                 // 0x005c65e0
@@ -48,7 +43,7 @@ class cEmpireLayer
 {
 public:
     u8    pad0[0x04];                  // +0x00
-    void* mpViewer;                    // +0x04
+    SP::cViewer* mpViewer;             // +0x04
 
     void DrawEmpire(void* empire, void* mesh);
 };
@@ -81,16 +76,13 @@ struct COps_s00fe_b120
     u8  FUN_00c31bc0();                    // 0x00c31bc0
     u8  FUN_00e18c70();                    // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
-    u8  FUN_007c4fd0();                    // 0x007c4fd0
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
-    void FUN_007c3d30(float* a, float* b, int c, int d); // 0x007c3d30
     void FUN_007c3c10();                   // 0x007c3c10
-    void FUN_007c50b0(void* src, u8 a, u8 b); // 0x007c50b0
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
@@ -112,10 +104,10 @@ class cEmpireLayer_s00fe_b120
 {
 public:
     u8    pad0[0x04];                  // +0x00
-    void* mpViewer;                    // +0x04
+    SP::cViewer* mpViewer;             // +0x04
 
     void DrawEmpire(void* empire, void* mesh);  // 0x00feb510 (cEmpireLayer::DrawEmpire)
-    void DrawLayer(void* arg1, u32 layer, u32* viewer, void* mesh);
+    void DrawLayer(void* arg1, u32 layer, SP::cViewer** viewer, void* mesh);
 };
 struct SpaceQuery
 {
@@ -133,12 +125,7 @@ struct SpaceQuery
 void __fastcall FUN_00feb060(ViewerHolder* self)
 {
     // cViewer is sizeof 0x174 (SP::cViewer), allocated from the "Simulator" pool.
-    void* mem = AllocateBlocks(0x174, "Simulator", 0, 0, 0, 0);
-    cViewer* viewer;
-    if (mem)
-        viewer = ((cViewer*)mem)->FUN_007c3f70();
-    else
-        viewer = 0;
+    SP::cViewer* viewer = new ("Simulator", 0, 0, 0, 0) SP::cViewer();
     self->mpViewer = viewer;
     viewer->Init(false);
 }
@@ -160,10 +147,10 @@ bool __stdcall FUN_00feb0b0(uint32_t empireID)
 void __fastcall FUN_00feb0f0(ViewerHolder* self)
 {
     if (self->mpViewer) {
-        ((cViewer*)self->mpViewer)->FUN_007c3ba0();
-        void* viewer = self->mpViewer;
+        self->mpViewer->Shutdown();
+        SP::cViewer* viewer = self->mpViewer;
         if (viewer) {
-            ((cViewer*)viewer)->FUN_007c4000();
+            viewer->~cViewer();
             FreeArray(viewer);
         }
     }
@@ -286,24 +273,24 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
     if (MOPS_s00fe_b120(empire)->FUN_00c31c50() != 0)
         return;
 
-    float posA[3];
-    float posB[3];
+    cSPVector3 posA;
+    cSPVector3 posB;
     float dir[3];
-    posA[0] = *(float*)0x16dac14;
-    posA[1] = *(float*)0x16dac18;
-    posA[2] = *(float*)0x16dac1c;
-    posB[0] = *(float*)0x16dac14;
-    posB[1] = *(float*)0x16dac18;
-    posB[2] = *(float*)0x16dac1c;
+    posA.x = *(float*)0x16dac14;
+    posA.y = *(float*)0x16dac18;
+    posA.z = *(float*)0x16dac1c;
+    posB.x = *(float*)0x16dac14;
+    posB.y = *(float*)0x16dac18;
+    posB.z = *(float*)0x16dac1c;
     if (mpViewer != 0)
-        MOPS_s00fe_b120(mpViewer)->FUN_007c3d30(posA, posB, 0, 0);
+        mpViewer->GetCameraLocationInfo(&posA, &posB, 0, 0);
 
-    double len2 = (double)posB[2] * posB[2] +
-                  ((double)posB[1] * posB[1] + (double)posB[0] * posB[0]);
+    double len2 = (double)posB.z * posB.z +
+                  ((double)posB.y * posB.y + (double)posB.x * posB.x);
     float inv = (float)(1.0 / sqrt(len2 + 1e-08));
-    dir[0] = inv * posB[0];
-    dir[1] = inv * posB[1];
-    dir[2] = inv * posB[2];
+    dir[0] = inv * posB.x;
+    dir[1] = inv * posB.y;
+    dir[2] = inv * posB.z;
 
     void* playerEmpire = FUN_01021300();
     u8 colorEnabled = MOPS_s00fe_b120(playerEmpire)->FUN_00c31bc0();
@@ -345,13 +332,13 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
 }
 
 // @ 0x00feb770
-void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, u32* viewer, void* mesh)
+void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** viewer, void* mesh)
 {
     if (layer != 0x17)
         return;
 
-    MOPS_s00fe_b120(mpViewer)->FUN_007c50b0((void*)*viewer, 0, 0);
-    if (!MOPS_s00fe_b120(mpViewer)->FUN_007c4fd0())
+    mpViewer->Copy(*viewer, false, false);
+    if (!mpViewer->BeginUpdate())
         return;
 
     u32* guard = (u32*)0x16dac10;
