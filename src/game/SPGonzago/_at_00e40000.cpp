@@ -531,7 +531,7 @@ extern "C" void* PTR_FUN_01482398;      // 0x1482398
 extern "C" void* PTR_AddRef_013ec458;   // 0x13ec458
 extern "C" void* PTR_AddRef_013eb938;   // 0x13eb938
 extern "C" float  DAT_013f4fd0;         // 0x13f4fd0
-extern const float kTimelineProgressPerStep = 0.008f;
+extern "C" float  DAT_013f6a30;         // 0x13f6a30
 extern "C" float  DAT_01485720;         // 0x1485720
 extern "C" float  DAT_01471064;         // 0x1471064
 extern "C" unsigned short gEmptyString16;       // 0x1667bac
@@ -2717,8 +2717,8 @@ void Timeline::FUN_00e46880(int param_2)
     if (param_2 < 0)
         fVar1 = fVar1 + DAT_013f4fd0;
     float local_10 = 0.0f;
-    if (0.0f <= fVar1 * kTimelineProgressPerStep)
-        local_10 = fVar1 * kTimelineProgressPerStep;
+    if (0.0f <= fVar1 * DAT_013f6a30)
+        local_10 = fVar1 * DAT_013f6a30;
     if (DAT_01485720 <= local_10)
         local_10 = DAT_01485720;
     fStack_34 = (this->ff8 - fStack_34) * local_10 + fStack_34;
