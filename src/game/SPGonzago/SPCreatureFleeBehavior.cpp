@@ -226,7 +226,7 @@ namespace SP {
 extern float DAT_013ec4b4;                                // 0x013ec4b4
 }
 namespace SP {
-extern float DAT_0147bc40;                                // 0x0147bc40
+extern const float kMaxFloat;
 }
 namespace SP {
 TargetRef* FUN_00d998f0(void* x);                         // 0x00d998f0 (cdecl)
@@ -572,6 +572,7 @@ extern SP::CreatureModeStrategy_s00d6_b020* gCreatureModeStrategy;        // 0x0
 extern SP::RandomLCG_s00d6_b020 sMathRandom;                              // 0x01601760
 extern SP::Vec3 DAT_0169ed0c;
 extern SP::Vec3 DAT_0169ed58;
+extern const float SP::kMaxFloat = 3.402823466e+38F;
 // ---- items of slice s00d6b020 end
 
 // @ 0x00d6aa30
@@ -769,7 +770,7 @@ bool FUN_00d6ad60(cSPCreatureBase_s00d6_aa30* p, int a2, int a3, unsigned a4, un
     s.f5c = 0;
     s.f60 = 2.0f;
     s.f64 = DAT_013ec4b4;
-    s.f68 = DAT_0147bc40;
+    s.f68 = kMaxFloat;
     s.f6c = 0.0f;
     s.f70 = 0;
     p->mLoco.vDC(&s);
