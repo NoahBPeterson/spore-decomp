@@ -62,10 +62,10 @@ struct VoiceContainer {
   void ResetProperty(unsigned int);                                      // dev only
   void RemovePropertyBinding(unsigned int);                              // dev only
   rw::audio::core::PlugIn * FindPluginById(unsigned int) const;          // dev only
-  ~VoiceContainer();                                                     // dev only
-  bool DisconnectFromSubmix(unsigned int, rw::audio::core::PlugIn *);    // dev only
-  bool Connect();                                                        // dev only
-  bool AddPropertyBinding(unsigned int, unsigned int, unsigned int, int, float *); // dev only
+  ~VoiceContainer();                                                     // 0x00a34620
+  bool DisconnectFromSubmix(unsigned int, rw::audio::core::PlugIn *);    // 0x00a347f0
+  bool Connect();                                                        // 0x00a34bf0
+  bool AddPropertyBinding(unsigned int, unsigned int, unsigned int, int, float *); // 0x00a34cb0
   void SetLastSend(unsigned int);                                        // dev only
 
  public:  // data (retail offsets)
