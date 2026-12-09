@@ -1,0 +1,22 @@
+{
+  "SP::cSPEditorModel": {
+    "extra_methods": [
+      {
+        "decl": "void StopAnimations()",
+        "va": "004ad110",
+        "evidence": "retail 0x004ad110 (byte-exact, src/game/SPBake/_at_004a0000.cpp) is a thiscall member that walks mBlockList (+0x18) and calls the block's IsPlaying 0x0043e920 / StopAnimation 0x0043e9c0 on each; no dev PDB name"
+      },
+      {
+        "decl": "void ClearBlocks()",
+        "va": "004ad280",
+        "evidence": "retail 0x004ad280 (byte-exact) calls vtable slots 0 and 2 (SetName/SetDescription) with the empty string 0x013ec468, OnDeleted 0x00451400 on every block in mBlockList (+0x18), then erases the whole vector; no dev PDB name"
+      },
+      {
+        "decl": "void Clear()",
+        "va": "004ad330",
+        "evidence": "retail 0x004ad330 (byte-exact) calls 0x004ad280 (ClearBlocks) on this, then mPhysicsWorld (+0x30)->RemoveModel(this) (0x004b9570) when it is set; no dev PDB name"
+      }
+    ],
+    "evidence": "retail-only member functions of SP::cSPEditorModel, declared so callers can name them instead of FUN_<address>"
+  }
+}

@@ -455,6 +455,9 @@ class cSPEditorBlock : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   SP::cSPEditorHandleRotationBall * GetRotationBallHandle();             // dev only
   cSPVector3 GetRotationBallHandleOffset();                              // dev only
   char const * GetRotationSoundString() const;                           // dev only
+  void OnDeleted();                                                      // 0x00451400
+  bool IsPlaying();                                                      // 0x0043e920
+  void StopAnimation();                                                  // 0x0043e9c0
 
  public:  // data (retail offsets)
   EA::AutoRefCount<SP::cPropertyList> mPropList;               // 0x00c relaid

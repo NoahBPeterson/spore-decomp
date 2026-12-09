@@ -113,6 +113,9 @@ class cSPEditorModel : public SP::cISPEditorNameProvider /* +0x0 */, public EA::
   bool IsChanged();                                                      // dev only
   void SetModelType(SP::eModelType);                                     // dev only
   void SetZCorpScore(unsigned int);                                      // dev only
+  void StopAnimations();                                                 // 0x004ad110
+  void ClearBlocks();                                                    // 0x004ad280
+  void Clear();                                                          // 0x004ad330
 
  public:  // data (retail offsets)
   EA::ResourceMan::Key mKey;                                   // 0x00c relaid
