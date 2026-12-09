@@ -168,10 +168,6 @@ extern u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
 extern char  g_layerCatalog[];      // 0x015a7584
 extern char  g_15a758c[];           // 0x015a758c
 extern char  g_15a774c[];           // 0x015a774c
-extern int   g_16b39a4;             // 0x016b39a4
-extern char  g_16b3998[];           // 0x016b3998
-extern char  g_16b399c[];           // 0x016b399c
-extern char  g_16b39a0[];           // 0x016b39a0 ResourceKey
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_13eb938[], vtbl_1482d38[], vtbl_1482d24[];
 static inline void** Vt(void* p) { return *(void***)p; }
@@ -284,17 +280,17 @@ void* FUN_00e4cce0(int idx)
     return *(void**)(g_15a758c + (idx << 4));
 }
 
+struct LayerResourceKey {
+    unsigned mInstance, mType, mGroup;
+    LayerResourceKey(unsigned i, unsigned t, unsigned g) : mInstance(i), mType(t), mGroup(g) {}
+};
+
 // @ 0x00e4ccf0
 bool SP_sIsLayerDataPacked()
 {
     void* rm = EA_ResourceMan_GetManager();
-    if ((g_16b39a4 & 1) == 0) {
-        g_16b39a4 |= 1;
-        *(unsigned*)g_16b3998 = 0xc7ee8594;
-        *(unsigned*)g_16b399c = 0x4805684;
-        *(unsigned*)g_16b39a0 = 0;
-    }
-    void* o = (*(void*(__thiscall**)(void*, void*))((char*)Vt(rm) + 0x58))(rm, g_16b3998);
+    static LayerResourceKey sLayerDataKey(0xc7ee8594, 0x4805684, 0);
+    void* o = (*(void*(__thiscall**)(void*, void*))((char*)Vt(rm) + 0x58))(rm, &sLayerDataKey);
     int r = ((cLayerRes*)o)->GetLayerType();
     bool b = (r != 0x34728492);
     return b;
