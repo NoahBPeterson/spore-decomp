@@ -327,7 +327,6 @@ class cSPSwatchPlannerReal : public cSPPaletteItemUI, public IHandler {
   IWindow* FindActiveButton();  // 0x005f14a0
   void SetImage(const Key* key);   // 0x005f1500
   void SetModelHelper();
-  void FUN_005f10b0();
   void SetModel(cPropertyList*& out);
   ARC<cSPUILayout> mLayout;     // +0x24
   ARC<cSPPaletteSwatch> mSwatch;  // +0x28
@@ -3502,7 +3501,6 @@ SwatchMgr_005f0ca0* __cdecl FUN_00401020();
 int* __cdecl FUN_0113ae10();
 int* __cdecl SP_WindowManager();
 void __cdecl cSPUIPropertyLayout_SetPositionAndOffset(void* self, float a, float b, float c, float d);
-void __cdecl FUN_005f0ca0(void* a);
 int* __fastcall FUN_01137690(void* self);   // 0x01137690
 void* __fastcall FUN_005f33f0(void* self);  // 0x005f33f0
 void __cdecl FUN_005f7380();
