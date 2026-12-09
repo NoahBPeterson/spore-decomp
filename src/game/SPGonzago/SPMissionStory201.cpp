@@ -104,8 +104,6 @@ struct Mission {
   void* GetAnimalSpeciesFromType(int t);      // 0x00c47610
   void* GetTargetPlanet(void* p, int a, int b); // 0x00970b30 (3-arg)
   void* PickPlanet(void* filter); // 0x00c47e20
-  int   FUN_00c45b40();           // 0x00c45b40 (alias: ReadTargetPlanetType)
-  void  FUN_00c4a0c0();           // 0x00c4a0c0
   char  FUN_00c5ea60();           // 0x00c5ea60 (see body)
 
   void  FUN_00c5ed90(int v);      // 0x00c5ed90
@@ -470,14 +468,10 @@ public:
     void FUN_00c47180(void* pRecord);                   // 0x00c47180
     cPlanet_s00c6_02b0* GetTargetPlanet();                         // 0x00970b30
     cPlanet_s00c6_02b0* PickPlanet(const cPlanetPickParams* pParams);   // 0x00c47e20
-    void FUN_00c4a0c0();                                // 0x00c4a0c0
     void TriggerUIUpdate();                             // 0x00c47d80
     void GetText(uint32_t id, wstring_s00c6_02b0* pOut);           // 0x00c487d0
     void GetUITitle(wstring_s00c6_02b0* pOut);                     // 0x00c48d40
     bool GetTagString(uint32_t tag, wstring_s00c6_02b0* pOut);     // 0x00c491c0
-    float FUN_00c44d00(cPlanet_s00c6_02b0* pPlanet, void* arg);    // 0x00c44d00
-    void FUN_00c44b80();                                // 0x00c44b80
-    void FUN_00c44bd0();                                // 0x00c44bd0
     cMissionVtbl* Vtbl() { return (cMissionVtbl*)this; }
 };
 class cSPMissionStory201Mission : public cSPMission_s00c6_02b0 {
