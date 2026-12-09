@@ -1,1 +1,3 @@
+016f8afc gActiveIndexBuffer
+016f9138 gStream0Source
 016f9144 gStreamSourceCache
