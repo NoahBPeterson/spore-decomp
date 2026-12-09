@@ -3573,7 +3573,6 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063de20(int dt)
 bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
 {
     IAuthManager* auth = GetAuthManager();
-    bool callout = false;
     switch (id) {
     case 0x3f434ac:
     case 0x3fc1740:
@@ -3676,7 +3675,6 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             CheckYouTubeRegistration();
             return true;
         }
-        callout = true;
         break;
     case 0x5b5ef52:
         mUI->HideMovieSavedDialogCustom();
@@ -3686,24 +3684,24 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             mUI->HideMovieSavedDialogCustom();
             mDialogInProgress = 0xd;
             CalloutMessageBox(&gCalloutWhere, &gKey1524810);
-            callout = true;
             break;
         }
         OpenBrowser(L"http://youtube.com/t/terms", 1);
-        break;
+        return true;
     case 0x5baefc8:
         if (!IsLocaleEnglish()) {
             mUI->HideYouTubeLoginDialog();
             mDialogInProgress = 0xc;
             CalloutMessageBox(&gCalloutWhere, &gKey1524810);
-            callout = true;
             break;
         }
         OpenBrowser(L"http://www.youtube.com/signup", 1);
-        break;
+        return true;
+    default:
+        return true;
     }
-    if (callout)
-        BeginProfScope(0, 1)->End();
+    // the dialogs above that open a callout box all end here
+    BeginProfScope(0, 1)->End();
     return true;
 }
 
