@@ -1182,9 +1182,7 @@ void FUN_00659ec0(void* pSelf)
     bool bAny = false;
 
     void* pModel = *(void**)(self + 0x90);
-    if (pModel == 0)
-        goto hide;
-
+    if (pModel != 0)
     {
         // The model exposes an array of asset entries via vtable+0x8c into a local vector.
         void* pBegin = 0;
@@ -1228,7 +1226,6 @@ void FUN_00659ec0(void* pSelf)
             operator_delete_(pBegin);
     }
 
-hide:
     void* pRollover = *(void**)(self + 0x64);
     if (pRollover)
         ((void (*)(void*, int, int))(*(void***)pRollover)[0x7c / 4])(pRollover, 1, 0);
