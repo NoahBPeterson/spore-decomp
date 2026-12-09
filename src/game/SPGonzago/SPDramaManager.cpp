@@ -9,6 +9,7 @@ extern "C" char g_147b090[];
 extern "C" char g_147b278[];
 
 #include "game/types.h"
+#include "SP/NoOp.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cSPCreatureAnimal.h"
 #include "EA/Variant.h"
@@ -1041,7 +1042,6 @@ extern "C" void FUN_00ba7450();
 extern "C" void FUN_00ba94e0();
 extern "C" void FUN_00baa2b0();
 extern "C" void FUN_00bca960();
-extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c78ff0();
 extern "C" void FUN_00cd5980();
 extern "C" void FUN_00cd92f0();
@@ -4006,7 +4006,7 @@ void init_15836c8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00cdb4c0;
     a.mpFn28   = (void*)&FUN_00cd5980;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_00cd92f0;
@@ -4020,7 +4020,7 @@ void init_15836c8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00d4ebe0;
     a.mpFn28   = (void*)&FUN_00d4cce0;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)(void(*)())FUN_00d4b390;
     a.mpFn38   = (void*)&FUN_00c78ff0;
@@ -4040,7 +4040,7 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00ae3470;
     a.mpFn28   = (void*)&FUN_00ae3490;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00ae3310;
     a.mpFn38   = (void*)&FUN_00ac8050;
@@ -4054,7 +4054,7 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00b20510;
     a.mpFn28   = (void*)&FUN_00bca960;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00b6f550;
     a.mpFn38   = (void*)&FUN_00ac8050;
@@ -4068,7 +4068,7 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00b20510;
     a.mpFn28   = (void*)&FUN_00bca960;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00b6f550;
     a.mpFn38   = (void*)&FUN_00ac8050;
@@ -4124,7 +4124,7 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)(void(*)())FUN_00d4d7f0;
     a.mpFn28   = (void*)&FUN_00ba94e0;
-    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00ba7450;
     a.mpFn38   = (void*)&FUN_00baa2b0;

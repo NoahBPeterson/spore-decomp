@@ -51,6 +51,7 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/NoOp.h"
+#include "SP/GameMode.h"
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 using SP::cString;
@@ -220,7 +221,6 @@ extern "C" void* FUN_00b3d2c0(int);     // 0x00b3d2c0 SP::RelationshipManager ac
 extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (this in ECX, stack stream)
 extern "C" void FUN_00692f90();         // 0x00692f90 SP::cVarListSerializer ctor
 extern "C" void FUN_00693e10();         // 0x00693e10 SP::cVarListSerializer Read
-extern "C" void* __cdecl FUN_00b5b800();          // 0x00b5b800 SP::GetCurrentGameMode
 extern "C" void* FUN_00d37cb0();                  // 0x00d37cb0
 extern "C" void* FUN_00cd3440();                  // 0x00cd3440
 extern "C" void* FUN_00d004b0();                  // 0x00d004b0
@@ -450,10 +450,10 @@ void MissionStub::FUN_00c2e520()
         {
             timer->Stop();
             MissionListener* obj;
-            switch ((int)FUN_00b5b800()) {
-            case 0x1654c01: obj = (MissionListener*)FUN_00d37cb0(); break;
-            case 0x1654c02: obj = (MissionListener*)FUN_00cd3440(); break;
-            case 0x1654c04: obj = (MissionListener*)FUN_00d004b0(); break;
+            switch (SP::GetCurrentGameMode()) {
+            case SP::kCreatureMode: obj = (MissionListener*)FUN_00d37cb0(); break;
+            case SP::kTribeMode: obj = (MissionListener*)FUN_00cd3440(); break;
+            case SP::kCivMode: obj = (MissionListener*)FUN_00d004b0(); break;
             default: return;
             }
             if (obj != 0)
@@ -472,11 +472,11 @@ void MissionStub::FUN_00c2e5a0()
     char* self = (char*)this;
     ((void(__thiscall*)(void*))FUN_00c449c0)(self);
     void* obj;
-    switch ((int)FUN_00b5b800())
+    switch (SP::GetCurrentGameMode())
     {
-    case 0x1654c01: obj = FUN_00d37cb0(); break;
-    case 0x1654c02: obj = FUN_00cd3440(); break;
-    case 0x1654c04: obj = FUN_00d004b0(); break;
+    case SP::kCreatureMode: obj = FUN_00d37cb0(); break;
+    case SP::kTribeMode: obj = FUN_00cd3440(); break;
+    case SP::kCivMode: obj = FUN_00d004b0(); break;
     default: return;
     }
 
