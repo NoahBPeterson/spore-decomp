@@ -1,0 +1,13 @@
+015b14c0 gScatterRadiusChangeThreshold
+015b14c4 gScatterMoveThreshold
+015b14c8 gScatterTextureSize
+015b14e8 gClearViewerAfterLayerRTT
+016c9e68 gBaseLayerResource
+016c9e78 gMultipleStreamsVertexDesc
+016c9e8c gZeroVec
+016ca0d8 gLayerRTTViewer
+016ca590 gWaterViewRect
+016ca5a0 gWaterViewRectInitGuard
+016ca5a5 gScatterUpdateEnabled
+016f6ee0 gpLayerRTTFlags
+016f9674 gCurrentRaster
