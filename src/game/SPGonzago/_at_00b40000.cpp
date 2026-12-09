@@ -9,7 +9,8 @@
 extern bool  g_defaultBool;    // 0x015d9c70
 extern int   g_defaultInt;     // 0x015d9c68
 extern float g_defaultFloat;   // 0x015d9c6c
-extern const float kHugeExtent, kNegHugeExtent, kFltMax;
+extern const float kFltMax;
+extern float g_146113c, g_14611c0;   // +-1e20f, read only by the unmatched 0x00b489d0
 extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sCollisionPhantomKey;
 extern float gForceScale;
 extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
@@ -4907,9 +4908,9 @@ bool cSim_s00b4_8110::Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNorma
     int  kindB = pB->mKind;
 
     Vec3 vBest;
-    vBest.x = kHugeExtent;
-    vBest.y = kHugeExtent;
-    vBest.z = kHugeExtent;
+    vBest.x = g_146113c;
+    vBest.y = g_146113c;
+    vBest.z = g_146113c;
     bool bMask = true;
 
     int nA1 = SampleCount(kindA);
@@ -4918,8 +4919,8 @@ bool cSim_s00b4_8110::Fn_00b489d0(cSurfaceObj* pA, cSurfaceObj* pB, Vec3* pNorma
     int nB2 = SampleCount(kindB);
 
     *pOutT = fLimit;
-    float fMin = kNegHugeExtent;
-    float fMax = kHugeExtent;
+    float fMin = g_14611c0;
+    float fMax = g_146113c;
     Vec3  vNeg;
     vNeg.x = g_167eb8c;
     vNeg.y = g_167eb90;
@@ -7525,8 +7526,6 @@ void* __thiscall ObjFFB0::ctor(RC* param)
 }
 
 // retail constants and state of this file's functions
-extern const float kHugeExtent = 1e20f;        // initial "no hit yet" extent of the surface sweep
-extern const float kNegHugeExtent = -1e20f;
 extern const float kFltMax = 3.402823466e+38f;    // initial lower corner of a bounding box
 unsigned int sPhantomKeyGuard;                 // once-guard of the cached "useGameplayPhantom" key (0x00b48770)
 unsigned int sPhantomKey;
