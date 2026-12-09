@@ -1,0 +1,12 @@
+{
+  "cSPMatrix4": {
+    "decl_overrides": [
+      {
+        "decl": "cSPMatrix4()",
+        "replace": "cSPMatrix4() {}",
+        "evidence": "retail inlines it as nothing: SP::cViewer::cViewer (0x007c3f70) default-constructs five cSPMatrix4 members (mCameraToWorldTransform .. mClipToWorldTransform) and makes no call and no store to them; its only stores are the clear colour, render type, LODs, tile flag and camera pointer"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

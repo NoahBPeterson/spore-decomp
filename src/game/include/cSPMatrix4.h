@@ -14,7 +14,7 @@ struct cSPVector4;
 struct cSPMatrix4 : public rw::math::fpu::Matrix44Template<float,0> /* +0x0 */ {
  public:
   cSPMatrix4(cSPMatrix4 const &);                                        // dev only
-  cSPMatrix4();                                                          // dev only
+  cSPMatrix4() {}                                                        // dev only
   cSPMatrix4(rw::math::fpu::Matrix44Template<float, 0> const &);         // dev only
   cSPVector4 & operator[](int);                                          // dev only
   cSPMatrix4 & operator=(rw::math::fpu::Matrix44Template<float, 0> const &); // dev only
