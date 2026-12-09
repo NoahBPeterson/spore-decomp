@@ -53,6 +53,7 @@ extern int    g_15716d8[];
 #include "SP/cCivilization.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameMode.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cHerd.h"
 #include "SP/cPollinator.h"
@@ -3157,7 +3158,6 @@ public:
 extern "C" void* __cdecl FUN_00921340(int which);
 extern "C" void          __cdecl FUN_00c0d3a0(void* p);           // 0x00c0d3a0
 extern "C" void*         __cdecl FUN_00c0ff80(void* a, void* b, void* c); // 0x00c0ff80
-extern "C" void          __cdecl FUN_00572020(void* p, int flag); // 0x00572020
 extern "C" void          __cdecl FUN_00c29b00(void* p);           // 0x00c29b00
 extern wchar_t gEmptyString16[];        // 0x01667bac (eastl's empty 16-bit string)
 extern float   gField13f1cac;           // 0x013f1cac
@@ -3465,18 +3465,6 @@ public:
     float mCombat38;         // +0x38   (combat strength)
     char  mPad3c[0x8c];      // +0x3c -> 0xc8
 };
-class cGonzagoTimer {
-public:
-    cGonzagoTimer();
-    virtual void gt00();
-    void FUN_00bc3170();     // 0x00bc3170
-
-    char  mPad04[0x1c];      // +0x04
-    float mField20;          // +0x20
-    int   mField24;          // +0x24
-    float mField28;          // +0x28
-    float mField2c;          // +0x2c   (100.0f)
-};
 class cField670 {
 public:
     cField670();
@@ -3508,7 +3496,7 @@ public:
     unsigned char mByte4f8;        // +0x4f8
     unsigned char mByte4f9;        // +0x4f9
     char          mPad4fa[2];      // +0x4fa
-    void*         mpField4fc;      // +0x4fc
+    uint32_t      mSoundObjectId;  // +0x4fc
     int           mField500;       // +0x500
     int           mField504;       // +0x504
     char          mPad508[4];      // +0x508
@@ -3536,7 +3524,11 @@ public:
     cInteractionTarget mTarget590;     // +0x590
     cCombatant_s00c1_f580         mCombatant5a8;  // +0x5a8
     cField670          mField670;      // +0x670
-    cGonzagoTimer      mTimerB90;      // +0xb90
+    SP::cGonzagoTimer  mTimerB90;      // +0xb90
+    float              mFieldBb0;      // +0xbb0
+    int                mFieldBb4;      // +0xbb4
+    float              mFieldBb8;      // +0xbb8
+    float              mFieldBbc;      // +0xbbc  (100.0f)
     cCurvePointVector  mCurvesBc0;     // +0xbc0
     char               mPadBd0[0x10];  // +0xbd0
     float              mFieldBe0;      // +0xbe0
@@ -14779,7 +14771,7 @@ cSPCreatureBase_s00c1_f580::cSPCreatureBase_s00c1_f580()
     mField670.mBytes4f5[2] = 0;             // +0xb67
     mField670.mByte4f8 = 1;                 // +0xb68
     mField670.mByte4f9 = 0;                 // +0xb69
-    mField670.mpField4fc = 0;               // +0xb6c
+    mField670.mSoundObjectId = 0;               // +0xb6c
     mField670.mField500 = 0;                // +0xb70
     mField670.mField504 = 0;                // +0xb74
     mField670.mField50c = gHKRealOne;       // +0xb7c  (standard speed = 1)
@@ -14788,10 +14780,10 @@ cSPCreatureBase_s00c1_f580::cSPCreatureBase_s00c1_f580()
     mField670.mField518 = 5;                // +0xb88
 
     // ---- goal / timer block ----------------------------------------------
-    mTimerB90.mField20 = 0.0f;              // +0xbb0
-    mTimerB90.mField24 = 0;                 // +0xbb4
-    mTimerB90.mField28 = 0.0f;              // +0xbb8
-    mTimerB90.mField2c = 100.0f;            // +0xbbc  (v2 = (100,0,0))
+    mFieldBb0 = 0.0f;                       // +0xbb0
+    mFieldBb4 = 0;                          // +0xbb4
+    mFieldBb8 = 0.0f;                       // +0xbb8
+    mFieldBbc = 100.0f;                     // +0xbbc  (v2 = (100,0,0))
 
     mFieldBe0 = gVecBe0;                    // +0xbe0  (goal.facing)
     mFieldBe4 = gVecBe4;                    // +0xbe4  (movementMode)
@@ -14908,7 +14900,7 @@ cSPCreatureBase_s00c1_f580::cSPCreatureBase_s00c1_f580()
     mSampleC0.mField1e4 = mFieldFb0;        // +0x2a4  (copy of the middle value)
 
     mField670.mField51c = 0;                // +0xb8c
-    mTimerB90.FUN_00bc3170();
+    mTimerB90.Reset();
 
     cPropertyBag* bag = FUN_00b3d310_s00c1_f580();
     mSampleC0.FUN_00c421b0(bag->FUN_00c14350());
@@ -14949,9 +14941,9 @@ void cSPCreatureBase_s00c1_f580::FUN_00c1fe80()
 
     mField670.mField4e8 = 0;
 
-    if (mField670.mpField4fc != 0) {
-        FUN_00572020(mField670.mpField4fc, 0);
-        mField670.mpField4fc = 0;
+    if (mField670.mSoundObjectId != 0) {
+        PostSoundMessage(mField670.mSoundObjectId, 0);
+        mField670.mSoundObjectId = 0;
     }
 
     mFieldE3c = -1;
