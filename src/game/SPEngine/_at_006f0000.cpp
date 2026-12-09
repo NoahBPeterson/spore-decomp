@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_006f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
 
@@ -637,8 +638,6 @@ extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x00
 extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
 extern "C" void  FUN_006fd250(void*, void*, void*);                      // 0x006fd250
 extern "C" void  FUN_006fd140(void*, void*, void*);                      // 0x006fd140
-extern "C" int __cdecl FUN_0093a9a0(void* io, const void* p, int n);     // 0x0093a9a0 write block
-extern "C" int __cdecl FUN_0093aa70(void* io, const void* p, int n, int f); // 0x0093aa70 write uint32
 struct IO;
 extern "C" IO* IOPut(IO* io, const void* p, int n);          // operator<<
 extern "C" IO* IOGetB(IO* io, const void* p, int n);         // byte read
@@ -691,9 +690,7 @@ struct CellVector {
     void erase(void* first, void* last);  // 0x00d73090
     void insert(void* pos, unsigned n, void* value);  // 0x006fd330
 };
-void  __cdecl FUN_0093a6c0(void* stream, const void* data, int n);
-void  __cdecl FUN_0093a780(void* stream, void* data, int n, int flag);
-bool  __cdecl FUN_00777840(void* stream, unsigned flag, void* arg);
+bool  __cdecl FUN_00777840(EA::IO::IStream* stream, unsigned flag, void* arg);
 void  __cdecl FUN_006fd990(void* self);
 struct Vec1c {
     char* begin;   // +0x00
@@ -715,13 +712,13 @@ struct Elem1c {
     Elem1c() : a(0), b(0), c(0), d(0), e(0), f(0), g(0), h(0), i(0) {}
     // cVertDecl::WriteBinary (0x006fcdc0): emits the leading name byte(s) of
     // this declaration element plus its stream field into `stream`.
-    void WriteBinary(void* stream, void* arg);
+    void WriteBinary(EA::IO::IStream* stream, void* arg);
 };
 struct StreamCtx {
     char pad00[0x48];
     // two arrays of 0x14-byte vertex-declaration vectors (ElementVec), at
     // +0x48 and +0x188; each holds 0x1c-byte cVertDecl elements.
-    bool ReadDecls(void* stream, unsigned flag, void* arg);
+    bool ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg);
 };
 // ---- items of slice s006fd520 end
 
@@ -735,10 +732,6 @@ extern char*      g_vs_begin;      // 0x1628c20
 extern char*      g_vs_end;        // 0x1628c24
 void __cdecl FUN_00777720(void* p, unsigned n, void* out);
 unsigned __cdecl FUN_00777740(void* p);
-int __cdecl FUN_0093a9d0(void* io, const void* p, int n, int f); // 0x0093a9d0 write uint16
-int __cdecl FUN_0093a6c0(void* io, void* p, int n);              // 0x0093a6c0 read block
-int __cdecl FUN_0093a780_s006f_f170(void* io, void* p, int n, int f);       // 0x0093a780 read uint32
-int __cdecl FUN_0093a700(void* io, void* p, int n, int f);       // 0x0093a700 read uint16
 void __cdecl FUN_006fc480(void* vec, unsigned n);   // 0x006fc480 vector<cFragmentDecl>::resize
 void __cdecl FUN_004c10e0();                        // 0x004c10e0 vector<u8>::DoInsertValues
 struct FragElem {                   // 0x1c
@@ -785,12 +778,6 @@ struct VecU8 {
             FUN_00f47380(mpBegin);
     }
 };
-struct IO_s006f_f170 {
-    int Put(unsigned short v) { return FUN_0093a9d0(this, &v, 1, 0); }
-    int Put(unsigned v)       { return FUN_0093aa70(this, &v, 1, 0); }
-    int Put(const unsigned* p, int n) { return FUN_0093aa70(this, p, n, 0); }
-    int Write(const void* p, int n)   { return FUN_0093a9a0(this, p, n); }
-};
 struct EStr {                       // 0x10 eastl::basic_string<char>
     char* mpBegin;                  // +0x00
     char* mpEnd;                    // +0x04
@@ -817,7 +804,7 @@ struct CFragDeclBase {              // 0x1c element of the record's region vecto
     unsigned short mField12;        // +0x12
     unsigned short mField14;        // +0x14
     unsigned short mField16;        // +0x16
-    unsigned       mField18;        // +0x18
+    int32_t        mField18;        // +0x18
 };
 struct RegionVec {                  // 0x14
     CFragDeclBase* mpBegin;         // +0x00
@@ -827,12 +814,12 @@ struct RegionVec {                  // 0x14
     int            mField10;        // +0x10
 };
 struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
-    unsigned    mField00;           // +0x00
+    int32_t     mField00;           // +0x00
     EStr        mName;              // +0x04
     EStr        mUniform;           // +0x14
     RegionVec   mRegions;           // +0x24
-    unsigned    mField38;           // +0x38
-    unsigned    mField3C;           // +0x3c
+    int32_t     mField38;           // +0x38
+    int32_t     mField3C;           // +0x3c
     unsigned char mField40;         // +0x40
     unsigned char mField41;         // +0x41
     unsigned char mField42;         // +0x42
@@ -861,9 +848,9 @@ struct TempString {
             FUN_00f47380(mpBegin);
     }
 };
-static void ReadIntoEStr(void* io, EStr& s, unsigned n) {
+static void ReadIntoEStr(EA::IO::IStream* io, EStr& s, unsigned n) {
     s.resize(n);
-    FUN_0093a6c0(io, s.mpBegin, (int)n);
+    EA::IO::ReadBytes(io, s.mpBegin, n);
 }
 struct VertexCtx {
     void SubClip(float d);
@@ -2046,14 +2033,14 @@ void Vec1c::Resize(unsigned n)
 }
 
 // @ 0x006fd5d0
-bool StreamCtx::ReadDecls(void* stream, unsigned flag, void* arg)
+bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 {
     if (!FUN_00777840(stream, flag, arg))
         return false;
-    FUN_0093a6c0(stream, &flag, 1);
+    EA::IO::ReadBytes(stream, &flag, 1);
     while ((unsigned char)flag != 0xff) {
-        unsigned count;
-        FUN_0093a780(stream, &count, 1, 0);
+        int32_t count;
+        EA::IO::ReadInt32(stream, &count, 1, 0);
         Vec1c* v0 = (Vec1c*)((char*)this + 0x48 + (flag & 0xff) * 0x14);
         v0->Resize(count);
         if ((int)count > 0) {
@@ -2062,11 +2049,11 @@ bool StreamCtx::ReadDecls(void* stream, unsigned flag, void* arg)
             unsigned n = count;
             do {
                 e->WriteBinary(stream, arg);
-                FUN_0093a6c0(stream, e, 1);
+                EA::IO::ReadBytes(stream, e, 1);
                 ++e;
             } while (--n != 0);
         }
-        FUN_0093a780(stream, &count, 1, 0);
+        EA::IO::ReadInt32(stream, &count, 1, 0);
         Vec1c* v1 = (Vec1c*)((char*)this + 0x188 + (flag & 0xff) * 0x14);
         v1->Resize(count);
         if ((int)count > 0) {
@@ -2075,11 +2062,11 @@ bool StreamCtx::ReadDecls(void* stream, unsigned flag, void* arg)
             unsigned n = count;
             do {
                 e->WriteBinary(stream, arg);
-                FUN_0093a6c0(stream, e, 1);
+                EA::IO::ReadBytes(stream, e, 1);
                 ++e;
             } while (--n != 0);
         }
-        FUN_0093a6c0(stream, &flag, 1);
+        EA::IO::ReadBytes(stream, &flag, 1);
     }
     FUN_006fd990(this);
     return true;
@@ -2105,12 +2092,12 @@ void __cdecl FUN_006fd990(void* self)
 }
 
 // @ 0x006ff170
-void __cdecl FUN_006ff170(void* stream)
+void __cdecl FUN_006ff170(EA::IO::IStream* io)
 {
-    IO_s006f_f170* io = (IO_s006f_f170*)stream;
-    io->Put(0u);
-    unsigned count = (unsigned)((g_vs_end - g_vs_begin) / 0x130);
-    io->Put(count);
+    uint32_t zero = 0;
+    EA::IO::WriteUint32(io, &zero, 1, 0);
+    uint32_t count = (uint32_t)((g_vs_end - g_vs_begin) / 0x130);
+    EA::IO::WriteUint32(io, &count, 1, 0);
     VecU8 buf;
     buf.mpBegin = 0;
     buf.mpEnd = 0;
@@ -2120,77 +2107,79 @@ void __cdecl FUN_006ff170(void* stream)
         unsigned n = count;
         do {
             VsRecord* r = (VsRecord*)(g_vs_begin + off);
-            io->Write(r->mBlob, 0x20);
+            EA::IO::StreamWrite(io, r->mBlob, 0x20);
             if (r->mpShader == 0) {
-                io->Put(0u);
+                uint32_t none = 0;
+                EA::IO::WriteUint32(io, &none, 1, 0);
             } else {
-                unsigned sz = FUN_00777740(r->mpShader);
+                uint32_t sz = FUN_00777740(r->mpShader);
                 buf.resize(sz);
                 FUN_00777720(r->mpShader, (int)sz, buf.mpBegin);
-                io->Put(sz);
-                io->Write(buf.mpBegin, (int)sz);
+                EA::IO::WriteUint32(io, &sz, 1, 0);
+                EA::IO::StreamWrite(io, buf.mpBegin, sz);
             }
-            io->Put((unsigned)r->mCount);
+            uint32_t nElems = (uint32_t)r->mCount;
+            EA::IO::WriteUint32(io, &nElems, 1, 0);
             for (int i = 0; i < r->mCount; ++i) {
                 FragElem* e = r->mpElems[i];
-                io->Put(e->mField10);
-                io->Put(e->mField12);
-                io->Put(e->mField14);
-                io->Put(e->mField16);
-                io->Put(e->mField18);
+                EA::IO::WriteUint16(io, &e->mField10, 1, 0);
+                EA::IO::WriteUint16(io, &e->mField12, 1, 0);
+                EA::IO::WriteUint16(io, &e->mField14, 1, 0);
+                EA::IO::WriteUint16(io, &e->mField16, 1, 0);
+                EA::IO::WriteUint32(io, &e->mField18, 1, 0);
             }
-            io->Put(r->mFieldAC, r->mCount);
-            io->Put((unsigned)r->mField12C);
+            EA::IO::WriteUint32(io, r->mFieldAC, r->mCount, 0);
+            uint32_t tail = (uint32_t)r->mField12C;
+            EA::IO::WriteUint32(io, &tail, 1, 0);
             off += 0x130;
         } while (--n != 0);
     }
 }
 
 // @ 0x006ff750
-void __cdecl FUN_006ff750(void* stream)
+void __cdecl FUN_006ff750(EA::IO::IStream* io)
 {
-    IO_s006f_f170* io = (IO_s006f_f170*)stream;
     VsTableRec* rec = &g_fragTable[1];
     for (; rec < &g_fragTable[0x100]; ++rec) {
-        FUN_0093a780_s006f_f170(io, &rec->mField38, 1, 0);
-        FUN_0093a780_s006f_f170(io, &rec->mField3C, 1, 0);
-        FUN_0093a6c0(io, &rec->mField41, 1);
-        FUN_0093a6c0(io, &rec->mField42, 1);
-        FUN_0093a6c0(io, &rec->mField40, 1);
-        FUN_0093a780_s006f_f170(io, &rec->mField00, 1, 0);
+        EA::IO::ReadInt32(io, &rec->mField38, 1, 0);
+        EA::IO::ReadInt32(io, &rec->mField3C, 1, 0);
+        EA::IO::ReadBytes(io, &rec->mField41, 1);
+        EA::IO::ReadBytes(io, &rec->mField42, 1);
+        EA::IO::ReadBytes(io, &rec->mField40, 1);
+        EA::IO::ReadInt32(io, &rec->mField00, 1, 0);
 
-        unsigned n1;
-        if (FUN_0093a780_s006f_f170(io, &n1, 1, 0) != 0)
+        int32_t n1;
+        if (EA::IO::ReadInt32(io, &n1, 1, 0) != 0)
             ReadIntoEStr(io, rec->mName, n1);
-        unsigned n2;
-        if (FUN_0093a780_s006f_f170(io, &n2, 1, 0) != 0)
+        int32_t n2;
+        if (EA::IO::ReadInt32(io, &n2, 1, 0) != 0)
             ReadIntoEStr(io, rec->mUniform, n2);
 
-        unsigned cnt;
-        FUN_0093a780_s006f_f170(io, &cnt, 1, 0);
+        int32_t cnt;
+        EA::IO::ReadInt32(io, &cnt, 1, 0);
         ((void(__thiscall*)(void*, unsigned))FUN_006fc480)(&rec->mRegions, cnt);
         if ((int)cnt > 0) {
             unsigned k = cnt;
             CFragDeclBase* e = rec->mRegions.mpBegin;
             do {
-                unsigned ln;
-                if (FUN_0093a780_s006f_f170(io, &ln, 1, 0) != 0)
+                int32_t ln;
+                if (EA::IO::ReadInt32(io, &ln, 1, 0) != 0)
                     ReadIntoEStr(io, e->mName, ln);
-                FUN_0093a700(io, &e->mField10, 1, 0);
-                FUN_0093a700(io, &e->mField12, 1, 0);
-                FUN_0093a700(io, &e->mField14, 1, 0);
-                FUN_0093a700(io, &e->mField16, 1, 0);
-                FUN_0093a780_s006f_f170(io, &e->mField18, 1, 0);
+                EA::IO::ReadUint16(io, &e->mField10, 1, 0);
+                EA::IO::ReadUint16(io, &e->mField12, 1, 0);
+                EA::IO::ReadUint16(io, &e->mField14, 1, 0);
+                EA::IO::ReadUint16(io, &e->mField16, 1, 0);
+                EA::IO::ReadInt32(io, &e->mField18, 1, 0);
                 ++e;
             } while (--k != 0);
         }
 
         if ((rec->mField00 & 2) != 0) {
-            unsigned hl;
-            FUN_0093a780_s006f_f170(io, &hl, 1, 0);
+            int32_t hl;
+            EA::IO::ReadInt32(io, &hl, 1, 0);
             TempString s;
             s.assignFill(hl);
-            FUN_0093a6c0(io, s.mpBegin, (int)hl);
+            EA::IO::ReadBytes(io, s.mpBegin, (int)hl);
         }
     }
 }
