@@ -208,5 +208,5 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?NotifySequence@cInterfaceState@@QAEXXZ  00de0890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dddbd0@@YGXMM@Z  00dddbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de3c70@@YAXPAXPAM1@Z  00de3c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4c80@@YAXPAVtArchive@@PAVtRBTree@@@Z  00de4c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4d90@@YAXPAVtArchive@@PAVtRBTree@@@Z  00de4d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4c80@@YAXPAVcIObjectDatabaseOStream@SP@@PAVtRBTree@@@Z  00de4c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de4d90@@YAXPAVcIObjectDatabaseOStream@SP@@PAVtRBTree@@@Z  00de4d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
