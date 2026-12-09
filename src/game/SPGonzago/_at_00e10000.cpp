@@ -617,26 +617,14 @@ extern "C" void  __fastcall FUN_00eada10(void* list, int, void* a); // 0x00eada1
 int RemapTypeId(int id);  // 0x00432f10 RemapTypeId
 extern "C" void* __fastcall FUN_00a16f40(void* x);              // 0x00a16f40 AsPPTypeParam (ecx)
 extern "C" void  __fastcall FUN_008283a0(void* self, int, float a, float b, float c, float d); // 0x008283a0 SetPositionAndOffset
-extern "C" void* __cdecl FUN_00e1e240(void* dst, void* src, void* end); // 0x00e1e240 uninitialized_move
 extern "C" void* __cdecl FUN_00e1e290(void* dst, void* src, void* end); // 0x00e1e290 destroy range
-extern "C" void* __cdecl FUN_00e1e390(void* begin, void* end, void* val); // 0x00e1e390 lower_bound
-extern "C" void  __cdecl FUN_00e1e3f0(void* a, void* b, void* c);       // 0x00e1e3f0 move_backward
-extern "C" void  __cdecl FUN_00e1e450(void* a, void* b);                // 0x00e1e450 iter_swap
-extern "C" void  __cdecl FUN_00e1e6d0(void* a, void* b, void* c);       // 0x00e1e6d0 heap/insertion
-extern "C" void  __cdecl FUN_00e1e7d0(void* a, void* b, void* c);       // 0x00e1e7d0 heap/insertion
-extern "C" void  __cdecl FUN_00e1f330(void* a, void* b, void* c); // 0x00e1f330 insertion sort
+extern "C" void  __cdecl FUN_00e1e6d0(void* a, void* b, int c);       // 0x00e1e6d0 heap/insertion
+extern "C" void  __cdecl FUN_00e1e7d0(void* a, void* b, int c);       // 0x00e1e7d0 heap/insertion
+extern "C" void  __cdecl FUN_00e1f330(void* a, void* b, int c); // 0x00e1f330 insertion sort
 extern "C" void  __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d); // 0x00e1f5c0 partial sort
 #pragma warning(disable : 4100)
 typedef unsigned short u16;
 typedef          int   s32;
-class RefObj_s00e1_eab0
-{
-  public:
-    virtual void v00();            // +0x00
-    virtual void AddRef();         // +0x04
-    virtual void Release();        // +0x08
-};
-struct ListRec { u32 key; u8 flag; u8 pad[3]; RefObj_s00e1_eab0* ref; };   // 0xc
 extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
 uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
@@ -647,7 +635,6 @@ extern "C" void  __cdecl FUN_006a12a0(void* obj, u32 key, void* out); // 0x006a1
 extern "C" void* __fastcall FUN_0059f030(void* self, int, u32 rk0, u32 rk1, u32 rk2, u32 key, u32 a, u32 b, u32 c); // 0x0059f030 ctor
 extern "C" void  __fastcall FUN_005ee480(void* self, int, void* rec, void* holder, void* veh, u32 flag); // 0x005ee480 SetItem
 void RecordEvent2(uint32_t a, uint32_t b);                       // 0x00435ed0 (SP/SPUISpaceFuncs.h)
-extern "C" void* __cdecl FUN_00e1e8c0(void* a, int b, int c, int d, u32 key, u8 flag, RefObj_s00e1_eab0* ref, void* cmp); // 0x00e1e8c0 heap adjust
 class PanelBase
 {
   public:
@@ -658,14 +645,14 @@ class PanelBase
     u32   mKey14;                  // 0x14 player tribe type key
     cSPUILayout* mLayout18;        // 0x18 UI layout
     unsigned char pad01c[0x40 - 0x1c];
-    RefObj_s00e1_eab0* mpRef40;               // 0x40
-    RefObj_s00e1_eab0* mpRef44;               // 0x44
-    RefObj_s00e1_eab0* mpRef48;               // 0x48
+    RefObj* mpRef40;               // 0x40
+    RefObj* mpRef44;               // 0x44
+    RefObj* mpRef48;               // 0x48
     unsigned char pad04c[0xbc - 0x4c];
-    RefObj_s00e1_eab0* mpRefBC;               // 0xbc
+    RefObj* mpRefBC;               // 0xbc
     unsigned char pad0c0[0xd4 - 0xc0];
-    ListRec* mListBegin;           // 0xc0
-    ListRec* mListEnd;             // 0xc4  (see note: helpers use +0xc0/+0xc4 as raw list)
+    Pair* mListBegin;           // 0xc0
+    Pair* mListEnd;             // 0xc4  (see note: helpers use +0xc0/+0xc4 as raw list)
     unsigned char pad0c8[0xd4 - 0xc8];
     u32 mPropD4;                   // 0xd4
     u32 mPropD8;                   // 0xd8
@@ -2031,27 +2018,27 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
     if (self->mpRefBC == 0) {
         void* mem = operator new[](0xc8, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
         void* n = mem ? FUN_005ed360(mem, 0, 1) : 0;
-        RefObj_s00e1_eab0* old = self->mpRefBC;
+        RefObj* old = self->mpRefBC;
         if (n != old) {
             if (n)
                 (*(void (__thiscall**)(void*))(*(char**)n + 0))(n);
-            self->mpRefBC = (RefObj_s00e1_eab0*)n;
+            self->mpRefBC = (RefObj*)n;
             if (old)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)old + 4))(old);
+                (*(void (__thiscall**)(RefObj*))(*(char**)old + 4))(old);
         }
     }
-    (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)self->mpRefBC + 0x1c))(self->mpRefBC);
+    (*(void (__thiscall**)(RefObj*))(*(char**)self->mpRefBC + 0x1c))(self->mpRefBC);
 
     if (self->mPropDC != 0) {
         void* mem = operator new[](0x6c, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
         void* n = mem ? FUN_00663040(mem) : 0;
-        RefObj_s00e1_eab0* old = self->mpRef48;
+        RefObj* old = self->mpRef48;
         if (n != old) {
             if (n)
                 (*(void (__thiscall**)(void*))(*(char**)n + 0))(n);
-            self->mpRef48 = (RefObj_s00e1_eab0*)n;
+            self->mpRef48 = (RefObj*)n;
             if (old)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)old + 4))(old);
+                (*(void (__thiscall**)(RefObj*))(*(char**)old + 4))(old);
         }
         EA::UTFWin::IWindow* w = self->mLayout18->FindWindowByID(0x5e95451, 1);
         FUN_00663860(self->mpRef48, 0, w, self->mPropDC, 0, 0);
@@ -2172,21 +2159,21 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
 }
 
 // @ 0x00e1f2c0
-int __cdecl FUN_00e1f2c0(ListRec* first, ListRec* last, void* cmp)
+int __cdecl FUN_00e1f2c0(Pair* first, Pair* last, int cmp)
 {
     int n = (int)(((char*)last - (char*)first) / 0xc);
     int r = (int)(u32)(0x2aaaaaabu * (u32)((char*)last - (char*)first));
     if (n > 1) {
         int i = ((n - 2) >> 1) + 1;
-        ListRec* p = first + i;
+        Pair* p = first + i;
         do {
-            u32 key = p[-1].key;
-            u8 flag = p[-1].flag;
-            RefObj_s00e1_eab0* ref = p[-1].ref;
+            u32 key = p[-1].mKey;
+            u8 flag = p[-1].mFlag;
+            RefObj* ref = p[-1].mpObj;
             --i;
             if (ref)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)ref + 4))(ref);
-            r = (int)(size_t)FUN_00e1e8c0(first, i, n, i, key, flag, ref, cmp);
+                (*(void (__thiscall**)(RefObj*))(*(char**)ref + 4))(ref);
+            pairSiftDown(first, i, n, i, key, flag, ref, cmp);
             --p;
         } while (i != 0);
     }
@@ -2228,19 +2215,19 @@ void __fastcall FUN_00e1f420(void* self)
     *(void**)((char*)self + 0xc) = (void*)g_1480388;
     FUN_00e1e120(self);
     FUN_00e1f280((char*)self + 0xc0);
-    RefObj_s00e1_eab0* r1 = *(RefObj_s00e1_eab0**)((char*)self + 0xbc);
+    RefObj* r1 = *(RefObj**)((char*)self + 0xbc);
     if (r1)
-        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r1 + 4))(r1);
+        (*(void (__thiscall**)(RefObj*))(*(char**)r1 + 4))(r1);
     FUN_00e0a400((char*)self + 0x4c);
-    RefObj_s00e1_eab0* r2 = *(RefObj_s00e1_eab0**)((char*)self + 0x48);
+    RefObj* r2 = *(RefObj**)((char*)self + 0x48);
     if (r2)
-        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r2 + 4))(r2);
-    RefObj_s00e1_eab0* r3 = *(RefObj_s00e1_eab0**)((char*)self + 0x44);
+        (*(void (__thiscall**)(RefObj*))(*(char**)r2 + 4))(r2);
+    RefObj* r3 = *(RefObj**)((char*)self + 0x44);
     if (r3)
-        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r3 + 8))(r3);
-    RefObj_s00e1_eab0* r4 = *(RefObj_s00e1_eab0**)((char*)self + 0x40);
+        (*(void (__thiscall**)(RefObj*))(*(char**)r3 + 8))(r3);
+    RefObj* r4 = *(RefObj**)((char*)self + 0x40);
     if (r4)
-        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r4 + 8))(r4);
+        (*(void (__thiscall**)(RefObj*))(*(char**)r4 + 8))(r4);
     FUN_00e18980(self);
 }
 
@@ -2306,73 +2293,75 @@ void __stdcall FUN_00e1f500(void* head, E1fIter first, E1fIter last, void* extra
 }
 
 // @ 0x00e1f570
-void* __cdecl FUN_00e1f570(void* first, void* last, u32 key, u8 flag, RefObj_s00e1_eab0* ref, void* cmp)
-{    char* f = (char*)first;
-    char* l = (char*)last;
+Pair* __cdecl FUN_00e1f570(Pair* first, Pair* last, u32 key, u8 flag, RefObj* ref, int cmp)
+{
+    Pair* f = first;
+    Pair* l = last;
     u32 pivot = *(volatile u32*)&key;
     for (;;) {
-        if (*(u32*)f < pivot) {
-            f += 0xc;
+        if (f->mKey < pivot) {
+            ++f;
             continue;
         }
-        l -= 0xc;
-        while (pivot < *(u32*)l)
-            l -= 0xc;
+        --l;
+        while (pivot < l->mKey)
+            --l;
         if (f >= l)
             break;
-        FUN_00e1e450(f, l);
-        f += 0xc;
+        pairSwap(f, l);
+        ++f;
         pivot = *(volatile u32*)&key;
     }
     if (ref)
-        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)ref + 8))(ref);
+        ref->Release();
     (void)flag;
     (void)cmp;
-    return f;}
+    return f;
+}
 
 // @ 0x00e1f5c0
-void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d)
+void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, int d)
 {
-    ListRec* first  = (ListRec*)a;
-    ListRec* middle = (ListRec*)b;
+    Pair* first  = (Pair*)a;
+    Pair* middle = (Pair*)b;
     char*    last   = (char*)c;
-    void*    cmp    = d;
+    int      cmp    = d;
 
     FUN_00e1f2c0(first, middle, cmp);
 
     if ((char*)middle < last) {
         u32      count = ((u32)(last - (char*)middle) - 1) / 0xc + 1;
-        ListRec* it    = middle;
+        Pair* it    = middle;
 
         do {
-            if (it->key < first->key) {
-                ListRec tmp;                       // displaced record, holds its own reference
-                RefObj_s00e1_eab0* old;
+            if (it->mKey < first->mKey) {
+                Pair tmp;                       // displaced record, holds its own reference
+                RefObj* old;
 
-                tmp.key  = it->key;
-                tmp.flag = it->flag;
-                tmp.ref  = it->ref;
-                if (tmp.ref != 0)
-                    (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)tmp.ref + 4))(tmp.ref);
+                tmp.mKey  = it->mKey;
+                tmp.mFlag = it->mFlag;
+                tmp.mpObj  = it->mpObj;
+                if (tmp.mpObj != 0)
+                    (*(void (__thiscall**)(RefObj*))(*(char**)tmp.mpObj + 4))(tmp.mpObj);
 
-                old      = it->ref;
-                it->key  = first->key;
-                it->flag = first->flag;
-                if (first->ref != old) {
-                    if (first->ref != 0)
-                        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)first->ref + 4))(first->ref);
-                    it->ref = first->ref;
+                old      = it->mpObj;
+                it->mKey  = first->mKey;
+                it->mFlag = first->mFlag;
+                if (first->mpObj != old) {
+                    if (first->mpObj != 0)
+                        (*(void (__thiscall**)(RefObj*))(*(char**)first->mpObj + 4))(first->mpObj);
+                    it->mpObj = first->mpObj;
                     if (old != 0)
-                        (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)old + 8))(old);
+                        (*(void (__thiscall**)(RefObj*))(*(char**)old + 8))(old);
                 }
 
                 // tmp is handed to adjust_heap by value, so the parameter carries a reference
-                if (tmp.ref != 0)
-                    (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)tmp.ref + 4))(tmp.ref);
-                FUN_00e1e8c0(first, 0, (int)(((char*)middle - (char*)first) / 0xc), 0,
-                              tmp.key, tmp.flag, tmp.ref, cmp);
-                if (tmp.ref != 0)
-                    (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)tmp.ref + 8))(tmp.ref);
+                if (tmp.mpObj != 0)
+                    (*(void (__thiscall**)(RefObj*))(*(char**)tmp.mpObj + 4))(tmp.mpObj);
+                pairSiftDown(first, 0, (int)(((char*)middle - (char*)first) / 0xc), 0,
+                              tmp.mKey, tmp.mFlag, tmp.mpObj, cmp);
+                if (tmp.mpObj != 0)
+                    (*(void (__thiscall**)(RefObj*))(*(char**)tmp.mpObj + 8))(tmp.mpObj);
             }
             ++it;
         } while (--count != 0);
@@ -2382,21 +2371,21 @@ void __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d)
 }
 
 // @ 0x00e1f700
-void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
+void* __fastcall FUN_00e1f700(void* self, int, Pair* a, Pair* b)
 {
     // eastl vector<12-byte element>::erase(a, b): move the tail down, release what is left past the new end
-    char* oldEnd = *(char**)((char*)self + 4);
-    char* pos = (char*)FUN_00e1e390((char*)b, oldEnd, (char*)a);
-    char* end = *(char**)((char*)self + 4);
+    Pair* oldEnd = *(Pair**)((char*)self + 4);
+    Pair* pos = pairAssign(b, oldEnd, a);
+    Pair* end = *(Pair**)((char*)self + 4);
     if (pos < end) {
-        unsigned int bytes = (unsigned int)(end - pos);
-        char* p = pos + 8;
+        unsigned int bytes = (unsigned int)((char*)end - (char*)pos);
+        RefObj** p = &pos->mpObj;
         unsigned int n = (bytes - 1) / 0xc + 1;
         do {
-            RefObj_s00e1_eab0* r = *(RefObj_s00e1_eab0**)p;
+            RefObj* r = *p;
             if (r)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r + 8))(r);
-            p += 0xc;
+                r->Release();
+            p += 3;
             --n;
         } while (n != 0);
     }
@@ -2405,41 +2394,41 @@ void* __fastcall FUN_00e1f700(void* self, int, void* a, void* b)
 }
 
 // @ 0x00e1f780
-void __fastcall FUN_00e1f780(void* self, int, void* pos, void* val)
+void __fastcall FUN_00e1f780(void* self, int, Pair* pos, Pair* val)
 {
-    char* begin = *(char**)((char*)self);
-    char* end = *(char**)((char*)self + 4);
-    char* cap = *(char**)((char*)self + 8);
+    Pair* begin = *(Pair**)((char*)self);
+    Pair* end = *(Pair**)((char*)self + 4);
+    Pair* cap = *(Pair**)((char*)self + 8);
     if (end != cap) {
         if (pos <= val && val < end)
-            val = (char*)val + 0xc;
+            ++val;
         if (end) {
-            *(u32*)end = *(u32*)(end - 0xc);
-            *(u8*)(end + 4) = *(u8*)(end - 8);
-            RefObj_s00e1_eab0* r = *(RefObj_s00e1_eab0**)(end - 4);
-            *(RefObj_s00e1_eab0**)(end + 8) = r;
+            end->mKey = end[-1].mKey;
+            end->mFlag = end[-1].mFlag;
+            RefObj* r = end[-1].mpObj;
+            end->mpObj = r;
             if (r)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r + 4))(r);
+                r->AddRef();
         }
-        FUN_00e1e3f0(pos, end - 0xc, end);
-        *(u32*)pos = *(u32*)val;
-        *(u8*)((char*)pos + 4) = *(u8*)((char*)val + 4);
-        RefObj_s00e1_eab0* rn = *(RefObj_s00e1_eab0**)((char*)val + 8);
-        RefObj_s00e1_eab0* ro = *(RefObj_s00e1_eab0**)((char*)pos + 8);
+        pairAssignBackward(pos, end - 1, end);
+        pos->mKey = val->mKey;
+        pos->mFlag = val->mFlag;
+        RefObj* rn = val->mpObj;
+        RefObj* ro = pos->mpObj;
         if (rn != ro) {
             if (rn)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)rn + 4))(rn);
-            *(RefObj_s00e1_eab0**)((char*)pos + 8) = rn;
+                rn->AddRef();
+            pos->mpObj = rn;
             if (ro)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)ro + 8))(ro);
+                ro->Release();
         }
-        *(char**)((char*)self + 4) = end + 0xc;
+        *(Pair**)((char*)self + 4) = end + 1;
         return;
     }
 
-    int count = (int)((end - begin) / 0xc);
+    int count = (int)(end - begin);
     int newcap;
-    char* mem;
+    Pair* mem;
     if (count == 0) {
         newcap = 1;
     } else {
@@ -2447,57 +2436,57 @@ void __fastcall FUN_00e1f780(void* self, int, void* pos, void* val)
     }
     mem = 0;
     if (newcap != 0) {
-        mem = (char*)operator new[](newcap * 0xc, "Simulator", 0, 0,
+        mem = (Pair*)operator new[](newcap * 0xc, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     }
     {
-        char* mid = (char*)FUN_00e1e240(begin, pos, mem);
+        Pair* mid = pairCopyConstruct(begin, pos, mem);
         FUN_00e1e290(begin, pos, mem);
         if (mid) {
-            *(u32*)mid = *(u32*)val;
-            *(u8*)(mid + 4) = *(u8*)((char*)val + 4);
-            RefObj_s00e1_eab0* r = *(RefObj_s00e1_eab0**)((char*)val + 8);
-            *(RefObj_s00e1_eab0**)(mid + 8) = r;
+            mid->mKey = val->mKey;
+            mid->mFlag = val->mFlag;
+            RefObj* r = val->mpObj;
+            mid->mpObj = r;
             if (r)
-                (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)r + 4))(r);
+                r->AddRef();
         }
-        char* tailEnd = (char*)FUN_00e1e240(pos, end, mid + 0xc);
-        FUN_00e1e290(pos, end, mid + 0xc);
-        if (begin && *(int*)(begin - 4) != 0)
+        Pair* tailEnd = pairCopyConstruct(pos, end, mid + 1);
+        FUN_00e1e290(pos, end, mid + 1);
+        if (begin && *(int*)((char*)begin - 4) != 0)
             operator delete[](begin);
-        *(char**)((char*)self + 4) = tailEnd;
-        *(char**)((char*)self) = mem;
-        *(char**)((char*)self + 8) = mem + newcap * 0xc;
+        *(Pair**)((char*)self + 4) = tailEnd;
+        *(Pair**)((char*)self) = mem;
+        *(Pair**)((char*)self + 8) = mem + newcap;
     }
 }
 
 // @ 0x00e1f920
-void __cdecl FUN_00e1f920(char* first, char* last, int depth, void* cmp)
+void __cdecl FUN_00e1f920(Pair* first, Pair* last, int depth, int cmp)
 {
-    while (0x1c < (int)((last - first) / 0xc) && depth > 0) {
-        int n = (int)((last - first) / 0x18);
-        char* mid = first + n * 0xc;
-        u32 ukFirst = *(u32*)first;
-        u32 ukMid = *(u32*)mid;
-        u32 ukLast = *(u32*)(last - 0xc);
-        char* med;
+    while (0x1c < (int)(last - first) && depth > 0) {
+        int n = (int)((last - first) / 2);
+        Pair* mid = first + n;
+        u32 ukFirst = first->mKey;
+        u32 ukMid = mid->mKey;
+        u32 ukLast = last[-1].mKey;
+        Pair* med;
         if (ukFirst >= ukMid) {
             if (ukFirst >= ukLast)
-                med = (ukMid >= ukLast) ? mid : last - 0xc;
+                med = (ukMid >= ukLast) ? mid : last - 1;
             else
                 med = first;
         } else {
             if (ukMid < ukLast)
                 med = mid;
             else
-                med = (ukFirst >= ukLast) ? first : last - 0xc;
+                med = (ukFirst >= ukLast) ? first : last - 1;
         }
 
-        ListRec pivot = *(ListRec*)med;
-        if (pivot.ref)
-            (*(void (__thiscall**)(RefObj_s00e1_eab0*))(*(char**)pivot.ref + 4))(pivot.ref);
-        char* p = (char*)FUN_00e1f570(first, last, pivot.key, pivot.flag, pivot.ref, cmp);
+        Pair pivot = *med;
+        if (pivot.mpObj)
+            pivot.mpObj->AddRef();
+        Pair* p = FUN_00e1f570(first, last, pivot.mKey, pivot.mFlag, pivot.mpObj, cmp);
         --depth;
         FUN_00e1f920(p, last, depth, cmp);
         last = p;
@@ -2533,7 +2522,7 @@ void* __fastcall FUN_00e1fa20(void* self, int, void* other)
 }
 
 // @ 0x00e1fa90
-void __cdecl FUN_00e1fa90(char* first, char* last, void* cmp)
+void __cdecl FUN_00e1fa90(Pair* first, Pair* last, volatile int cmp)
 {
     struct Bits {
         static int Log2(int x) {
@@ -2544,12 +2533,12 @@ void __cdecl FUN_00e1fa90(char* first, char* last, void* cmp)
         }
     };
     if (first != last) {
-        FUN_00e1f920(first, last, 2 * Bits::Log2((int)((last - first) / 0xc)), *(void* volatile*)&cmp);
-        if ((last - first) / 0xc > 0x1c) {
-            FUN_00e1e6d0(first, first + 0x150, *(void* volatile*)&cmp);
-            FUN_00e1e7d0(first + 0x150, last, *(void* volatile*)&cmp);
+        FUN_00e1f920(first, last, 2 * Bits::Log2((int)(last - first)), cmp);
+        if (last - first > 0x1c) {
+            FUN_00e1e6d0(first, first + 0x1c, cmp);
+            FUN_00e1e7d0(first + 0x1c, last, cmp);
         } else {
-            FUN_00e1e6d0(first, last, *(void* volatile*)&cmp);
+            FUN_00e1e6d0(first, last, cmp);
         }
     }
 }
