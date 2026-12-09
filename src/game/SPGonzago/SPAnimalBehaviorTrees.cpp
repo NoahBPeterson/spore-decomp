@@ -51,6 +51,7 @@ using SP::cPropertyList;
 #include "EA/ResourceMan/Resource.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -1326,9 +1327,6 @@ namespace SP {
 void*    __cdecl FUN_00c0ee90();
 }
 namespace SP {
-void*    __cdecl FUN_00436ce0(void* a, void* b);
-}
-namespace SP {
 void     __cdecl MoveToPointAtSpeed(cCreatureBase_s00d7_d370* pCreature, int mode, float* pPos, float speed, float turn);
 }
 namespace SP {
@@ -2523,7 +2521,6 @@ virtual void* v1c();
 class cGameNounManager_s00d8_4c50 {
 public:
     void* GetAvatar();                  // 0x00b1fdb0
-    void* FUN_00b25f40(uint32_t nId);   // 0x00b25f40
 };
 class cPlanetModel_s00d8_4c50 {
 public:
@@ -9230,12 +9227,12 @@ void StayBetween(cCreatureBase_s00d7_d370* pCreature, float distance, int* pFrom
     if (distance * distance < dist)
         return;
 
-    float target[3];
-    target[0] = pLeaderPos->x;
-    target[1] = pLeaderPos->y;
-    target[2] = pLeaderPos->z;
-    FUN_00436ce0(target, target);
-    MoveToPointAtSpeed(pCreature, 2, target, 1.0f, 2.0f);
+    ::cSPVector3 target;
+    target.x = pLeaderPos->x;
+    target.y = pLeaderPos->y;
+    target.z = pLeaderPos->z;
+    ::Vector3_Normalize(&target, &target);
+    MoveToPointAtSpeed(pCreature, 2, &target.x, 1.0f, 2.0f);
 }
 }  // namespace SP
 
@@ -11283,7 +11280,7 @@ bool __cdecl FUN_00d84ec0(cSPCreatureBase_s00d8_4c50* pCreature)
     int32_t nIdx = pBehavior->v10();
     pCreature->v48((void*)nIdx);
 
-    void* pObj = ((cGameNounManager_s00d8_4c50*)NounManager())->FUN_00b25f40(nIdx);
+    void* pObj = ((SP::cGameNounManager*)NounManager())->GetCivilizationById(nIdx);
     if (pObj != 0)
     {
         pCreature->ve4(((char*)pObj + 0xc4));
@@ -11302,7 +11299,7 @@ bool __cdecl FUN_00d85000(cSPCreatureBase_s00d8_4c50* pCreature)
     int32_t nIdx = pBehavior->v10();
     pCreature->v48((void*)nIdx);
 
-    void* pObj = ((cGameNounManager_s00d8_4c50*)NounManager())->FUN_00b25f40(nIdx);
+    void* pObj = ((SP::cGameNounManager*)NounManager())->GetCivilizationById(nIdx);
     if (pObj != 0)
     {
         pCreature->ve4(((char*)pObj + 0xc4));
