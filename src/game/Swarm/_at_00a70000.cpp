@@ -451,13 +451,6 @@ using EA::Swarm::cAttractor;
 using EA::Swarm::cRWState;
 using EA::Swarm::cTransform;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-struct KeyList { Rec7* begin; Rec7* end; };
-struct State {                                                    // key state record
-    int   unk0;                   // +0x00
-    float g;                      // +0x04
-    Vec3  a;                      // +0x08
-    Vec3  b;                      // +0x14
-};
 struct KeyRec {                                                   // 0x1c stream record
     float f0;                     // +0x00
     Vec3  a;                      // +0x04
@@ -2067,18 +2060,20 @@ bool ApplyAttractor(const cAttractor& attractor, const Vector3& offset, float st
 } }
 
 // @ 0x00a79660
-bool ReadState(State* dst, const KeyList* src)
+namespace EA { namespace Swarm {
+bool InitFromPath(cParticleBase* particle, const eastl::vector<cPathPoint, eastl::sp_vector_allocator>& path)
 {
-    if (src->begin != src->end && src->begin->f[6] == 0.0f) {
-        dst->a = *(Vec3*)&src->begin->f[0];
-        dst->b = *(Vec3*)&src->begin->f[3];
-        float last = src->end[-1].f[6];
-        if (0.0f < last)
-            dst->g = last;
+    if (path.mpBegin != path.mpEnd && path.mpBegin->mTime == 0.0f) {
+        particle->mPosition = path.mpBegin->mPosition;
+        particle->mVelocity = path.mpBegin->mVelocity;
+        float lastTime = path.mpEnd[-1].mTime;
+        if (0.0f < lastTime)
+            particle->mLife = lastTime;
         return true;
     }
     return false;
 }
+} }
 
 // @ 0x00a796d0
 void ReadRec(IStream_s00a7_8ce0* s, KeyRec* r)

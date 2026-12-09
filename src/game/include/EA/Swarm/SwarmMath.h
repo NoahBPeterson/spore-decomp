@@ -31,6 +31,21 @@ struct cAttractor {
   float mKillRange;                                                 // 0x18
 };
 
+// One key of a particle path (0x1c, dev and retail).
+struct cPathPoint {
+  rw::math::fpu::Vector3Template<float, 0> mPosition;  // 0x00
+  rw::math::fpu::Vector3Template<float, 0> mVelocity;  // 0x0c
+  float mTime;                                         // 0x18
+};
+
+// Kinematic part of a particle (0x20, dev and retail).
+struct cParticleBase {
+  float mAge;                                          // 0x00
+  float mLife;                                         // 0x04
+  rw::math::fpu::Vector3Template<float, 0> mPosition;  // 0x08
+  rw::math::fpu::Vector3Template<float, 0> mVelocity;  // 0x14
+};
+
 // Per-particle random-walk state (0x18, dev and retail).
 struct cRWState {
   float mNextTime;        // 0x00
@@ -57,6 +72,8 @@ struct cHaltonSequence2 {
 void sincosf_fast(float angle, float* outSin, float* outCos);                         // 0x00a78ce0
 double RandomRangeAboutZero(float range);                                             // 0x00a78f80
 void PolarAnglesFromVector(const rw::math::fpu::Vector3Template<float, 0>& v, float* outTheta, float* outGamma);  // 0x00a78fd0
+bool InitFromPath(cParticleBase* particle,
+                  const eastl::vector<cPathPoint, eastl::sp_vector_allocator>& path);  // 0x00a79660
 bool ApplyAttractor(const cAttractor& attractor, const rw::math::fpu::Vector3Template<float, 0>& offset,
                     float strength, rw::math::fpu::Vector3Template<float, 0>* force);    // 0x00a79500
 
