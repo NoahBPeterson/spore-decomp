@@ -2729,13 +2729,10 @@ void Vec3D::InsertAt(Vertex3D* pos, Vertex3D* val)
         cap2 = 1;
     } else {
         cap2 = n + n;
-        if (cap2 == 0) {
-            b = 0;
-            goto alloc_done;
-        }
     }
-    b = (Vertex3D*)FUN_00f473a0((cap2 + cap2 * 2) * 8, 0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
-alloc_done:
+    b = 0;
+    if (cap2 != 0)
+        b = (Vertex3D*)FUN_00f473a0((cap2 + cap2 * 2) * 8, 0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
     b = FUN_00cca1d0(mpBegin, pos, b);
     if (b) {
         ((uint32_t*)b)[0] = ((uint32_t*)val)[0];
@@ -2824,22 +2821,22 @@ Vertex3D* Vec3D::Insert(Vertex3D* pos, Vertex3D* val)
 void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
 {
     (void)a;
-    bool bVar4;
-    uint8_t bVar5;
-    if (g1582ff0 < f) {
-        bVar4 = false;
-        if (g1582ff4 < f) goto after_range;
-        bVar5 = 1;
-    } else {
+    bool bVar4 = false;
+    uint8_t bVar5 = 0;
+    if (!(g1582ff0 < f))
         bVar4 = true;
-after_range:
-        bVar5 = 0;
-    }
+    else if (!(g1582ff4 < f))
+        bVar5 = 1;
     uint32_t hash;
     switch (kind) {
     case 0:
-        if (b) goto case3;
-        hash = bVar4 ? 0x4ccc8e63u : ((uint32_t)(-(int)bVar5) & 0x60e181dc) + 0x8fbc1ed7;
+        if (!b) {
+            hash = bVar4 ? 0x4ccc8e63u : ((uint32_t)(-(int)bVar5) & 0x60e181dc) + 0x8fbc1ed7;
+            break;
+        }
+        // fall through: a flagged kind 0 uses the kind 3 effect
+    case 3:
+        hash = bVar4 ? 0xb490e2ecu : ((uint32_t)(-(int)bVar5) & 0x2917cb66) + 0x59861ae4;
         break;
     case 1:
         if (!b)
@@ -2849,10 +2846,6 @@ after_range:
         break;
     case 2:
         hash = bVar4 ? 0x3751cceau : ((uint32_t)(-(int)bVar5) & 0x22551592) + 0x2f2e0a4e;
-        break;
-    case 3:
-case3:
-        hash = bVar4 ? 0xb490e2ecu : ((uint32_t)(-(int)bVar5) & 0x2917cb66) + 0x59861ae4;
         break;
     default:
         return;
@@ -2868,8 +2861,11 @@ case3:
     HashNode* e = mEffectCache.FUN_00ccbc00((uint32_t*)&tmp);
     void* h = e->mpValue;
     *(uint8_t*)((uint8_t*)e + 8) = 1;
-    if (h == 0) {
-newh:
+    if (h == 0 || h != (void*)*(uint32_t*)e) {
+        if (h != 0) {
+            (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
+            h = 0;
+        }
         void* em = FUN_0067ddd0();
         if (e->mpValue) {
             void* old = e->mpValue;
@@ -2886,10 +2882,6 @@ newh:
         }
         if (h == 0)
             return;
-    } else if (h != (void*)*(uint32_t*)e) {
-        (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
-        h = 0;
-        goto newh;
     }
     uint32_t n8 = 0, n4 = 0;
     Vector3 pos;
@@ -3166,10 +3158,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
 
     void* end  = m_tree.mEnd;
     void* node = m_tree.mAnchor;
-    if (node == end)
-        goto sweep;
-
-    for (;;) {
+    for (; node != end; node = FUN_00921580(node)) {
         {
             void* observer = *(void**)((char*)node + 0x10);
             void* posseSet = m_posse;
@@ -3219,7 +3208,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
 
             // Only live, visible citizens are advanced.
             if (((Fn_c_v)VTSLOT(At(observer, 0xc0), 0x50))(At(observer, 0xc0)) == 0)
-                goto next;
+                continue;
 
             bool wanted = false;
             {
@@ -3249,7 +3238,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
             (void)actor;
 
             if (!wanted)
-                goto next;
+                continue;
 
             // Swept-vocal marker: world position plus the actor's transform.
             {
@@ -3315,13 +3304,8 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
             }
         }
 
-    next:
-        node = FUN_00921580(node);
-        if (node == end)
-            break;
     }
 
-sweep:
     // Sweep the ornament pool's open-hash free list.
     {
         u8* pool = m_pool.raw;
