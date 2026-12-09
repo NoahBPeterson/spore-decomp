@@ -6,12 +6,13 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_153415c;   // 0x153415c
 #include <math.h>
+#include <float.h>
+float gBoundsInitExtent = FLT_MAX;   // 0x153415c, FLT_MAX: initial box corner in cModelInstanceSet::Update
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                  // 0xf47380
-extern float g_153415c;   // 0x153415c
+extern float gBoundsInitExtent;
 struct IVertexSink {
     virtual int  Lock(int wanted, char** pDst, int* pStride);   // returns how many it granted
     virtual void Unlock();
@@ -74,8 +75,8 @@ void cModelInstanceSet::Update()
 {
     if (mSetID < 0) return;
     float b[6];
-    b[0] = g_153415c; b[1] = g_153415c; b[2] = g_153415c;
-    b[3] = -g_153415c; b[4] = -g_153415c; b[5] = -g_153415c;
+    b[0] = gBoundsInitExtent; b[1] = gBoundsInitExtent; b[2] = gBoundsInitExtent;
+    b[3] = -gBoundsInitExtent; b[4] = -gBoundsInitExtent; b[5] = -gBoundsInitExtent;
     float radius = 0.0f;
     float* p = (float*)mTransforms.mpBegin;
     int n = (int)(((char*)mTransforms.mpEnd - (char*)mTransforms.mpBegin) / 0x38);
