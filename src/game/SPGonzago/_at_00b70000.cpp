@@ -710,7 +710,7 @@ struct Iter2 {
 extern const float kObstacleYawRotation = -0.349066f;
 extern char g_1601760;                                          // +0x1601760 RNG global object
 extern int g_13f6254;
-extern const float kRandomChoiceProbability = 0.5f;
+extern const float kRandomChoiceProbability;   // 0.5f; no initializer: cl would fold it into an immediate
 struct Vec3_s00b7_5f70 {
     float x, y, z;
     Vec3_s00b7_5f70() {}
