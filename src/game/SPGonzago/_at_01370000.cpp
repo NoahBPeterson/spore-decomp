@@ -132,14 +132,13 @@ extern InitObj g_016b0c3c;                  // 0x16b0c3c
 
 // ---- items of slice s0137ea70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_f_015a7b98;   // 0x015a7b98
-extern float g_f_016b39cc;   // 0x016b39cc
+float gSmoothingRadiusCubed;
 // ---- items of slice s0137ea70 end
 
 // ---- items of slice s0137ea90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_16b39cc;   // 0x016b39cc
-extern const float g_15a7b88;   // 0x015a7b88
-extern const float g_140f334;   // 0x0140f334
-extern const float g_140f32c;   // 0x0140f32c
+extern float kPi;
+extern float kPoly6Denominator;
+extern float kPoly6Numerator;
 extern float g_16b39d0;         // 0x016b39d0
 // ---- items of slice s0137ea90 end
 
@@ -308,13 +307,13 @@ void InitObject()
 void FUN_0137ea70()
 {
     float v = g_f_015a7b98;
-    g_f_016b39cc = v * v * v;
+    gSmoothingRadiusCubed = v * v * v;
 }
 
 // @ 0x0137ea90
 void FUN_0137ea90()
 {
-    g_16b39d0 = g_140f32c / (g_140f334 * g_15a7b88 * g_16b39cc);
+    g_16b39d0 = kPoly6Numerator / (kPoly6Denominator * kPi * gSmoothingRadiusCubed);
 }
 
 // @ 0x0137ec20
@@ -328,3 +327,8 @@ void FUN_0137ec40(void)
 // @ 0x0137ec60
 void FUN_0137ec60(void)
 { gAngleScale = 315.0f / ((gRadiusCb * gAngleUnit) * 64.0f); }
+
+// Retail values of the constants read above (defined last so the compiler loads them from memory).
+extern float kPi = 3.14159274f;
+extern float kPoly6Numerator = 315.0f;
+extern float kPoly6Denominator = 64.0f;
