@@ -430,15 +430,10 @@ extern PoolAllocator sPool;                                 // 0x016c9b58
 // ---- items of slice s00f76000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void __fastcall FUN_00a7d6b0(void* self, int, float* v);
 static inline float InlineSqrt(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
-static float g_a0;   // DAT_016c9ba0
-static float g_a4;   // DAT_016c9ba4
-static float g_a8;   // DAT_016c9ba8
-static float g_ac;   // DAT_016c9bac
-static float g_b0;   // DAT_016c9bb0
-static float g_b4;   // DAT_016c9bb4
-static float g_b8;   // DAT_016c9bb8
-static float g_bc;   // DAT_016c9bbc
-static float g_c0;   // DAT_016c9bc0
+// Reference axis BuildDrawParams2 crosses with an effect's centre to build its tangent frame.
+float gReferenceAxis[3];
+// Tangent frame BuildDrawParams2 falls back to when the centre is parallel to gReferenceAxis.
+float gDegenerateFrame[6];
 struct DrawParams {
     float v0, v1, v2;
     float v3, v4, v5;
@@ -3252,14 +3247,14 @@ extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
             FUN_00a7d6b0((char*)param_1 + 0xb0, 0, &cx);
             FUN_00a7d6b0((char*)param_1 + 0xe8, 0, &cx);
         }
-        float d = cy * g_a8 - cz * g_a4;
-        float e = cz * g_a0 - cx * g_a8;
-        float f = cx * g_a4 - cy * g_a0;
+        float d = cy * gReferenceAxis[2] - cz * gReferenceAxis[1];
+        float e = cz * gReferenceAxis[0] - cx * gReferenceAxis[2];
+        float f = cx * gReferenceAxis[1] - cy * gReferenceAxis[0];
         float len = InlineSqrt(f * f + e * e + d * d);
         if (len <= 0.0001f) {
-            out->v0 = g_ac; out->v1 = g_b0; out->v2 = g_b4;
-            out->v3 = g_b8; out->v4 = g_bc;
-            len = g_c0;
+            out->v0 = gDegenerateFrame[0]; out->v1 = gDegenerateFrame[1]; out->v2 = gDegenerateFrame[2];
+            out->v3 = gDegenerateFrame[3]; out->v4 = gDegenerateFrame[4];
+            len = gDegenerateFrame[5];
         } else {
             float inv = 1.0f / len;
             float nx = inv * d;
@@ -3268,9 +3263,9 @@ extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
             float nz = f * inv;
             o[1] = ny;
             o[2] = nz;
-            float bx = o[2] * g_a4 - o[1] * g_a8;
-            float by = o[0] * g_a8 - o[2] * g_a0;
-            float bz = o[1] * g_a0 - o[0] * g_a4;
+            float bx = o[2] * gReferenceAxis[1] - o[1] * gReferenceAxis[2];
+            float by = o[0] * gReferenceAxis[2] - o[2] * gReferenceAxis[0];
+            float bz = o[1] * gReferenceAxis[0] - o[0] * gReferenceAxis[1];
             o[3] = bx;
             o[4] = by;
             len = bz;
@@ -3286,7 +3281,7 @@ extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
     }
     case 6: {
         float* b = o + 3;
-        b[0] = g_a0; b[1] = g_a4; b[2] = g_a8;
+        b[0] = gReferenceAxis[0]; b[1] = gReferenceAxis[1]; b[2] = gReferenceAxis[2];
         FUN_00a7d6b0((char*)param_1 + 0xb0, 0, b);
         FUN_00a7d6b0((char*)param_1 + 0xe8, 0, b);
         float* pa = *(float**)((char*)param_1 + 0x30);
