@@ -54,6 +54,7 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/GameMode.h"
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/MissionMgr.h"
 using SP::cString;
 extern SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 
@@ -75,7 +76,6 @@ struct ThiscallStub {
     int  FUN_00d00780();
     void FUN_00c8f3a0();
     char FUN_00c905a0();
-    void FUN_00c7bbc0(int member, int param);
     void FUN_00c7a7d0(int member);
     void FUN_00ac9480(int* src);
     void* FUN_004df550();
@@ -222,12 +222,11 @@ extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (t
 extern "C" void FUN_00692f90();         // 0x00692f90 SP::cVarListSerializer ctor
 extern "C" void FUN_00693e10();         // 0x00693e10 SP::cVarListSerializer Read
 extern "C" void* FUN_00d37cb0();                  // 0x00d37cb0
-extern "C" void* FUN_00cd3440();                  // 0x00cd3440
+extern "C" MissionMgr* FUN_00cd3440();            // 0x00cd3440
 extern "C" void* FUN_00d004b0();                  // 0x00d004b0
 extern "C" void  FUN_00d2e8a0(float);             // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
 extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
 extern "C" void  FUN_00ba58e0(int, int);          // 0x00ba58e0
-extern "C" void  FUN_00b707a0();                  // 0x00b707a0 (thiscall, 1 stack arg)
 extern "C" void  FUN_00cdb3a0();                  // 0x00cdb3a0 (thiscall, 2 stack args)
 extern "C" void  FUN_00cdab10();                  // 0x00cdab10 (thiscall, no args)
 extern "C" void* FUN_00cd40b0();                  // 0x00cd40b0 cTribeModeStrategy::Instance
@@ -1100,8 +1099,8 @@ char MissionStub::FUN_00c2f690()
         code = 1;
     }
 
-    void* s1 = FUN_00cd3440();
-    ((void(__thiscall*)(void*, unsigned int))FUN_00b707a0)(s1, 0xdcdf2f2f);
+    MissionMgr* s1 = FUN_00cd3440();
+    s1->HintClear(0xdcdf2f2f);
 
     void* s2 = FUN_00cd40b0();
     ((void(__thiscall*)(void*, int, int))FUN_00cdb3a0)(s2, code, *(int*)(self + 0x80));
