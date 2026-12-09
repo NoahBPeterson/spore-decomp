@@ -8,7 +8,7 @@
 typedef unsigned int uint32_t;
 
 // ---------------------------------------------------------------------------
-// @ 0x00505170
+// 0x00505170 (byte-exact lifted version: match/slices/s00505170/s00505170_lifted.cpp)
 // bool __cdecl RayTri(const float* orig, const float* dir, const float* v0,
 //                     const float* v1, const float* v2, float* t, float* u,
 //                     float* v, char cull)

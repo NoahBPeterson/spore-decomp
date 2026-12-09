@@ -289,7 +289,7 @@ void cSPEditorPaintTheme::InitClosestRegions(int a, int b)
     }
 }
 
-// @ 0x004b3910
+// 0x004b3910 (byte-exact lifted version: match/slices/s004b3910/s004b3910.cpp)
 char cSPEditorPaintTheme::FUN_004b3910(int* out, int key, int arg3)
 {
     if (out == 0)
@@ -318,7 +318,7 @@ char cSPEditorPaintTheme::FUN_004b3910(int* out, int key, int arg3)
     return 0;
 }
 
-// @ 0x004b3a50
+// 0x004b3a50 (byte-exact lifted version: match/slices/s004b3a50/s004b3a50.cpp)
 char cSPEditorPaintTheme::FUN_004b3a50(int out, int key, int arg3)
 {
     int local_8 = 0;

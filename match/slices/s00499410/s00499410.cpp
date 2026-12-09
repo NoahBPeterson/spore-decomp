@@ -196,7 +196,7 @@ Block* FUN_00499410(Entity* e, Vector3 org, Vector3 dir, AutoRefCountSkinMgr ski
     return p30;
 }
 
-// @ 0x00499b40
+// 0x00499b40 (byte-exact lifted version: match/slices/s00499b40/s00499b40.cpp)
 // Barycentric weights of point p in triangle (a, b, c).
 Vector3 FUN_00499b40(Vector3 a, Vector3 b, Vector3 c, Vector3 p)
 {

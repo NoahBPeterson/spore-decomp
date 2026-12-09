@@ -163,7 +163,7 @@ int FUN_004f3c40(int i)
 }
 
 // ===========================================================================
-// @ 0x004f3b40  (complete; not byte-exact)
+// 0x004f3b40 (byte-exact lifted version: match/slices/s004f3b40/s004f3b40.cpp)
 // Picks the entry with the largest metric among indices set in both bit masks
 // (28 indices); 0x1c when none.
 // ===========================================================================

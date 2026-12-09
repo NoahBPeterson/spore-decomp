@@ -208,7 +208,7 @@ cSPEditorLimbJoint* cSPEditorLimbStructure::BuildJoints(cSPEditorBlock* block, c
     return joint;
 }
 
-// @ 0x48c610
+// 0x0048c610 (byte-exact lifted version: match/slices/s0048c610/s0048c610.cpp)
 void cSPEditorLimbStructure::GetLimbOriginalPosition(cSPVector3* out)
 {
     if (mEndBlock != 0) {

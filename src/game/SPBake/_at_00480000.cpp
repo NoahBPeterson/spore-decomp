@@ -1445,7 +1445,7 @@ cSPEditorLimbJoint_s0048_7850* cSPEditorLimbJoint_s0048_7850::FindFirstLimbLower
 }
 }  // namespace SP
 
-// @ 0x004878e0
+// 0x004878e0 (byte-exact lifted version: match/slices/s004878e0/s004878e0.cpp)
 namespace SP {
 cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetLowerDirection(int mode)
 {
@@ -1839,7 +1839,7 @@ cSPEditorLimbJoint_s0048_a4e0* cSPEditorLimbStructure_s0048_a4e0::FindJoint(cSPE
 }
 }  // namespace SP
 
-// @ 0x0048c610
+// 0x0048c610 (byte-exact lifted version: match/slices/s0048c610/s0048c610.cpp)
 namespace SP {
 void cSPEditorLimbStructure_s0048_c0f0::GetLimbOriginalPosition(cSPVector3_s0048_c0f0* out)
 {

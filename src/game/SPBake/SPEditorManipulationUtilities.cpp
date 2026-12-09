@@ -9695,7 +9695,7 @@ Block* FUN_00499410(Entity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, A
     return p30;
 }
 
-// @ 0x00499b40
+// 0x00499b40 (byte-exact lifted version: match/slices/s00499b40/s00499b40.cpp)
 Vector3_s0049_9410 FUN_00499b40(Vector3_s0049_9410 a, Vector3_s0049_9410 b, Vector3_s0049_9410 c, Vector3_s0049_9410 p)
 {
     Vector3_s0049_9410 n5, t15, t24;

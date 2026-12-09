@@ -936,7 +936,7 @@ void ComputeTargetDir(int attraction, const Vec3F& target, nSPSkinner::cMeshPosi
     outDir = result;
 }
 
-// @ 0x00520110
+// 0x00520110 (byte-exact lifted version: match/slices/s00520110/s00520110.cpp)
 unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node)
 {
     if (node & 0x80000000u)

@@ -15,7 +15,7 @@ void  FUN_00520220(int p, float* outA, float* outB);
 extern float g_1485720;   // 1.0f
 extern float g_1485378;   // 0.0f
 
-// @ 0x00520110
+// 0x00520110 (byte-exact lifted version: match/slices/s00520110/s00520110.cpp)
 unsigned FUN_00520110(int p, unsigned v)
 {
     if (v & 0x80000000u)

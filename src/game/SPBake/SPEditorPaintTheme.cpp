@@ -1350,7 +1350,7 @@ void SP::cSPEditorPaintThemeRetail::InitClosestRegions(uint32_t sourceType, uint
     }
 }
 
-// @ 0x004b3910
+// 0x004b3910 (byte-exact lifted version: match/slices/s004b3910/s004b3910.cpp)
 bool SP::cSPEditorPaintThemeRetail::GetPaintInternal(SP::tSPEditorPaint* out, int regionKey, uint32_t blockInstance)
 {
     if (out == 0)
@@ -1376,7 +1376,7 @@ bool SP::cSPEditorPaintThemeRetail::GetPaintInternal(SP::tSPEditorPaint* out, in
     return false;
 }
 
-// @ 0x004b3a50
+// 0x004b3a50 (byte-exact lifted version: match/slices/s004b3a50/s004b3a50.cpp)
 bool SP::cSPEditorPaintThemeRetail::GetBestPaint(SP::tSPEditorPaint* out, int regionKey, uint32_t blockInstance)
 {
     int closestCount = 0;
