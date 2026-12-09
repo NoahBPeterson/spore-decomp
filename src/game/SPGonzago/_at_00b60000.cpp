@@ -942,7 +942,8 @@ extern float DAT_01464980;                              // FLT_MAX sentinel
 extern float DAT_01485378;                              // 0.0f sentinel
 extern float DAT_01473c70;                              // subtract constant in FUN_00b6a720
 extern float DAT_013f2100;                              // 255.0f
-extern int   DAT_0156ae80, DAT_0156ae84, DAT_0156ae88, DAT_0156ae8c, DAT_0156ae90;
+// default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
+int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
 extern int   DAT_0158133c;
 #undef VS
 #define VS(n) virtual void vs##n();
@@ -4658,7 +4659,7 @@ void FUN_00b6a530(void)
     g_pMgr = p;
     p->InitPool(0x130, 0x20);
     struct FiveInts { int a, b, c, d, e; };
-    *(FiveInts*)&g_pMgr->g1c = *(FiveInts*)&DAT_0156ae80;
+    *(FiveInts*)&g_pMgr->g1c = *(FiveInts*)gLabelMgrDefaults;
     g_pMgr->b30 = 1;
     Stopwatch tmp;
     Stopwatch* src = tmp.Init(4, 0);
