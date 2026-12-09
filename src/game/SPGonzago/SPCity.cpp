@@ -38,6 +38,7 @@ extern "C" char g_168bd4c[];
 #include "SP/cSpatialObject.h"
 #include "SP/cStarManager.h"
 #include "SP/cTurret.h"
+#include "SP/CityHelpers.h"
 #include <math.h>
 #include "SP/cCombatant.h"
 #include "SP/cSPTimer.h"
@@ -6229,14 +6230,14 @@ void* cCity_s00bd_91e0::GetPlayerTerrainSphere()
 }
 
 // @ 0x00bd9d70
-void* __cdecl CreateCityObject(void* pPosition, void* pParams)
+void* __cdecl SP::CreateCityObject(const Vector3* pPosition, void* pParams)
 {
     cGameNounManager_s00bd_91e0* pNouns = NounManager();
-    cGameData* pNoun = pNouns->CreateNoun(0x18c43e8);
+    ::cGameData* pNoun = pNouns->CreateNoun(0x18c43e8);
     cCityObject* pCity = pNoun ? (cCityObject*)pNoun->Cast(0xee9b2232) : 0;
     if (pParams)
         pCity->mObject34.v00(pParams);
-    pCity->mSpatial120.SetPosition((const Vector3*)pPosition);
+    pCity->mSpatial120.SetPosition(pPosition);
     return pCity;
 }
 
