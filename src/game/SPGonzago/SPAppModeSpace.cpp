@@ -3487,10 +3487,10 @@ struct Inventory {
     bool FUN_00ff3bf0();
 };
 typedef bool (__thiscall *VfnBUI)(void* self, uint32_t arg);
-extern "C" char g_16dfbc4[];  // 0x016dfbc4: wormhole item key
+char gWormholeItemKey[4];  // wormhole item key
 inline bool InvHasWormhole(Inventory* inv)
 {
-    return ((VfnBUI)(*(void***)inv)[0x74 / 4])(inv, (uint32_t)g_16dfbc4);
+    return ((VfnBUI)(*(void***)inv)[0x74 / 4])(inv, (uint32_t)gWormholeItemKey);
 }
 typedef int (__thiscall *VfnIUI)(void* self, uint32_t arg);
 inline bool InTerrainSphere(uint32_t id)

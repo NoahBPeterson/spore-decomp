@@ -17,11 +17,6 @@ extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int  tolower(int c);
 extern "C" __declspec(dllimport) int  isprint(int c);
 extern "C" __declspec(dllimport) unsigned long strtoul(const char* s, char** end, int base);
-extern char g_142ef10[];
-extern char g_142ef0c[];
-extern char g_142ef08[];
-extern char g_14365d8[];
-extern char g_14365d4[];
 extern char g_1667a80[];
 typedef unsigned char uint8;
 typedef signed char int8;
@@ -78,7 +73,7 @@ extern "C" uint FUN_00894e30(TokenReader* t, const char* s);    // 0x00894e30  S
 extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
 extern "C" uint FUN_008951c0(TokenReader* t, const char* s);    // 0x008951c0  SkipUntil<n>
 extern "C" void FUN_00895770(TokenReader* t, const char* s);    // 0x00895770  Match<Alternative>
-extern "C" uint32 g_1667a78;
+uint32 gStaticInitFlags;
 // ---- items of slice s008d4520 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -161,9 +156,9 @@ extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
 // @ 0x008d4ef0
 uint8 TokenReader::Advance()
 {
-    if ((g_1667a78 & 1) == 0) g_1667a78 |= 1;
-    if ((g_1667a78 & 2) == 0) g_1667a78 |= 2;
-    if ((g_1667a78 & 4) == 0) g_1667a78 |= 4;
+    if ((gStaticInitFlags & 1) == 0) gStaticInitFlags |= 1;
+    if ((gStaticInitFlags & 2) == 0) gStaticInitFlags |= 2;
+    if ((gStaticInitFlags & 4) == 0) gStaticInitFlags |= 4;
 
     mTokenLine = currentLine;
 
@@ -174,13 +169,13 @@ uint8 TokenReader::Advance()
             break;
     }
 
-    if (FUN_00894e30(this, g_142ef10)) {
+    if (FUN_00894e30(this, "//")) {
         FUN_008950b0(this);
         mToken = 1;
         return 1;
     }
-    if (FUN_00894e30(this, g_142ef0c)) {
-        FUN_008951c0(this, g_142ef08);
+    if (FUN_00894e30(this, "/*")) {
+        FUN_008951c0(this, "*/");
         mToken = 1;
         return 1;
     }
@@ -234,7 +229,7 @@ uint8 TokenReader::Advance()
         }
     }
 
-    if (MatchCStr(g_14365d8) || MatchCStr(g_14365d4)) {
+    if (MatchCStr("0x") || MatchCStr("0X")) {
         if (matchText.mpBegin != matchText.mpEnd) {
             *matchText.mpBegin = '\0';
             matchText.mpEnd = matchText.mpBegin;

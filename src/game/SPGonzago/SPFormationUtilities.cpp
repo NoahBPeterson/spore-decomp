@@ -193,7 +193,7 @@ extern float    g_fVec80;           // 0x01567380
 extern float    g_fVec84;           // 0x01567384
 extern float    g_fVec88;           // 0x01567388
 extern float    g_f8c5448;          // 0x01485548
-extern float    g_f3eb1bc;          // 0x013eb1bc
+extern const float kUnsetFloat = -1.0f;   // 0x013eb1bc
 extern int32_t  g_nSlots;           // 0x0156734c
 extern void*    g_pSlotVtable;      // 0x0154df28
 extern float    g_f1_48;            // 0x01485720  (1.0f)
@@ -1374,15 +1374,15 @@ cActionCircle::cActionCircle()
     mf84 = g_f1_48;
     mf88 = g_f1_48;
     mf8c = g_f8c5448;
-    mf90 = g_f3eb1bc;
+    mf90 = kUnsetFloat;
     mf94 = g_f8a0;
     mb98 = 0;
     mf9c = g_f1_48;
     mfa0 = g_fSpace;
     mfa4 = g_fSpaceB;
     mfa8 = g_fSpaceC;
-    mfac = g_f3eb1bc;
-    mfb0 = g_f3eb1bc;
+    mfac = kUnsetFloat;
+    mfb0 = kUnsetFloat;
     mfb4 = g_fSpace;
     mfb8 = g_fSpaceB;
     mfbc = g_fSpaceC;
@@ -1401,8 +1401,8 @@ cActionCircle::cActionCircle()
     mf104 = g_fSpace;
     mf108 = g_fSpaceB;
     mf10c = g_fSpaceC;
-    mf110 = g_f3eb1bc;
-    mf114 = g_f3eb1bc;
+    mf110 = kUnsetFloat;
+    mf114 = kUnsetFloat;
     mf118 = g_fSpace;
     mf11c = g_fSpaceB;
     mf120 = g_fSpaceC;

@@ -68,7 +68,7 @@ float            g_147bc8c;    // 0x0147bc8c
 float            g_147bc88;    // 0x0147bc88
 float            g_1470f1c;    // 0x01470f1c
 float            g_1473c70;    // 0x01473c70
-float            g_147bc98;    // 0x0147bc98
+extern const float kMaxSearchDistance = 3.402823466e+38f;  // FLT_MAX
 unsigned char    g_1582df6;    // 0x01582df6
 struct Vec3 { float x, y, z; };
 struct Spatial {
@@ -793,7 +793,7 @@ float __cdecl FUN_00d6f090(Creature* self)
             {
                 void* r = TCS(void*, (void*, int, int, float, void*), FUN_00bc97f0)
                               ((void*)((char*)self->mpB4C + 8), 0, 0x40000,
-                               g_147bc98, (void*)owner);
+                               kMaxSearchDistance, (void*)owner);
                 if (r != 0) {
                     *(int*)((char*)r + 0xc) = 6;
                     *(int*)((char*)r + 0x10) = TC0(uint32_t, FUN_00c0f780)((void*)self);

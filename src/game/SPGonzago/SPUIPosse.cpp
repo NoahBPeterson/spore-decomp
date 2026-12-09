@@ -635,7 +635,7 @@ struct cSPUIPosse_s00e2_2860 {
 // ---- items of slice s00e22860 end
 
 // ---- items of slice s00e23710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DAT_016ac278;
+void* gPosseUIPropertyList;
 typedef void   (__thiscall *TFv)(void*);
 typedef void   (__thiscall *TFvi)(void*, int);
 typedef void   (__thiscall *TFvp)(void*, void*);
@@ -811,7 +811,7 @@ struct EaVec8 {
     void* grow(size_t n, void* first, void* last);            // 0x00e25ee0
 };
 char     g_1654c02;              // 0x01654c02  game-mode tag compared by pointer
-float    g_016ac288;             // 0x016ac288  minimum window height
+float    gMinWindowHeight;             // 0x016ac288  minimum window height
 void* SP_GetCurrentGameMode();               // 0x00b5b800
 void* SP_cTribeModeStrategy_Instance();      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
@@ -1255,8 +1255,8 @@ struct RefPtr {
 // ---- items of slice s00e24d10 end
 
 // ---- items of slice s00e24f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_015a547c;
-extern float g_016ac2cc;
+extern float kHalfPi = 1.5707964f;
+float gControlSweepScale;
 struct cSPUIVtbl_s00e2_4f10 { void (*slot[128])(); };
 #define VT_s00e2_4f10(p) (*(cSPUIVtbl_s00e2_4f10**)(p))
 typedef void     (__thiscall* FnVoid0_s00e2_4f10)(void*);
@@ -1351,7 +1351,7 @@ extern "C" char g_13fa72c[];
 extern "C" char g_148058c[];
 extern "C" char g_148059c[];
 extern "C" char g_14805b8[];
-extern "C" char g_16ac238[];
+u32 gNextItemId;
 typedef void (__thiscall* TFv_s00e2_5460)(void*);
 struct LayoutCtorC { void ctor(); };                    // 0x00810000  embedded layout constructor
 struct cSPUIPosse_s00e25460 {
@@ -2457,14 +2457,14 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 {
   (void)dummy;
   void* pm = FUN_0067de30();
-  if (DAT_016ac278) {
-    void* old = DAT_016ac278;
-    DAT_016ac278 = 0;
+  if (gPosseUIPropertyList) {
+    void* old = gPosseUIPropertyList;
+    gPosseUIPropertyList = 0;
     ((TFv)(*(void***)old)[1])(old);
   }
-  u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &DAT_016ac278);
+  u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &gPosseUIPropertyList);
   if (ok) {
-    ((CopyImplC*)sPosseUIProperties)->Copy(DAT_016ac278);
+    ((CopyImplC*)sPosseUIProperties)->Copy(gPosseUIPropertyList);
   }
   u8 r = ((SPUILayoutC*)((char*)self + 0x1bc))->Init(id, 1, 0x8d0f4fb);
   if (r) {
@@ -2478,14 +2478,14 @@ s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
 {
   (void)dummy;
   void* pm = FUN_0067de30();
-  if (DAT_016ac278) {
-    void* old = DAT_016ac278;
-    DAT_016ac278 = 0;
+  if (gPosseUIPropertyList) {
+    void* old = gPosseUIPropertyList;
+    gPosseUIPropertyList = 0;
     ((TFv)(*(void***)old)[1])(old);
   }
-  u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &DAT_016ac278);
+  u8 ok = ((TFuii)(*(void***)pm)[0x30 / 4])(pm, 0x5c770db7, &gPosseUIPropertyList);
   if (ok) {
-    ((CopyImplC*)sPosseUIProperties)->Copy(DAT_016ac278);
+    ((CopyImplC*)sPosseUIProperties)->Copy(gPosseUIPropertyList);
   }
   u8 r = ((SPUILayoutC*)((char*)self + 0x1bc))->InitStr(name, id, 1, 0x8d0f4fb);
   if (r) {
@@ -3099,8 +3099,8 @@ char cSPUIPosseItemTribeBaby_s00e2_4f10::DoMessage(void* win, MsgIn_s00e2_4f10* 
       float w = bottomRight.mX - topLeft.mX;
       float h = bottomRight.mY - topLeft.mY;
 
-      FUN_00e23340(batch, w * 0.5f, h * 0.5f, w, h, -1, -1, g_015a547c,
-                   (1.0f - mControlValue01) * g_016ac2cc + g_015a547c, image, 0.05f);
+      FUN_00e23340(batch, w * 0.5f, h * 0.5f, w, h, -1, -1, kHalfPi,
+                   (1.0f - mControlValue01) * gControlSweepScale + kHalfPi, image, 0.05f);
 
       ((RenderContext_s00e2_4f10*)ctx)->End2D();
       ((FnVoid0_s00e2_4f10)VT_s00e2_4f10(image)->slot[1])(image);
@@ -3200,7 +3200,7 @@ void* cSPUIPosse_s00e25460::ctor(void* pOwner, const u32* pKey)
   ((LayoutCtorC*)((char*)this + 0x7c))->ctor();
 
   *(u32*)((char*)this + 0x94) = 0;
-  *(u32*)((char*)this + 0x98) = ++*(u32*)g_16ac238;    // global monotonic id
+  *(u32*)((char*)this + 0x98) = ++gNextItemId;    // global monotonic id
   *(u32*)((char*)this + 0x9c) = 0;
   *(u8*) ((char*)this + 0xa1) = 0;
   *(u8*) ((char*)this + 0xa2) = 0;
@@ -3283,7 +3283,7 @@ void* cSPUIPosseItem_s00e255c0::ctor(void* pOwner, const void* pName, u32 typeId
   ((LayoutCtorC*)((char*)this + 0x7c))->ctor();
 
   *(u32*)((char*)this + 0x94) = 0;
-  *(u32*)((char*)this + 0x98) = ++*(u32*)g_16ac238;    // global monotonic id
+  *(u32*)((char*)this + 0x98) = ++gNextItemId;    // global monotonic id
   *(u32*)((char*)this + 0x9c) = 0;
   *(u8*) ((char*)this + 0xa1) = 0;
   *(u8*) ((char*)this + 0xa2) = 0;
@@ -3660,7 +3660,7 @@ void cSPUISpace::UpdateCaption()
     if (w1 == 0 || w2 == 0)
         return;
 
-    float textH = g_016ac288;
+    float textH = gMinWindowHeight;
     if ((int)(((char*)mp1fc - (char*)mp1f8) >> 1) != 0) {
         void* o = (void*)((uint32_t(__thiscall*)(void*)) (*(void***)w1)[0x10 / 4])(w1);
         ((void(__thiscall*)(void*, void*)) (*(void***)o)[0x80 / 4])(o, mp1f8);
@@ -3710,8 +3710,8 @@ void cSPUISpace::UpdateCaption()
         ((void(__thiscall*)(void*, float*, float*)) (*(void***)b3)[0x58 / 4])(b3, &qa, &qb);
 
         f12 = ((f12 + rowH) + on) + qc;
-        if (f12 < g_016ac288)
-            f12 = g_016ac288;
+        if (f12 < gMinWindowHeight)
+            f12 = gMinWindowHeight;
 
         float hh = textH - (f12 - (on2 - textH));
         ((void(__thiscall*)(void*, float, float)) (*(void***)w3)[0x70 / 4])(w3, hh, on2);
