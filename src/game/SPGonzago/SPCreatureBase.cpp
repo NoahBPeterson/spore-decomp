@@ -52,6 +52,8 @@ extern int    g_15716d8[];
 #include "SP/cCameraManager.h"
 #include "SP/cCivilization.h"
 #include "SP/cGameNounManager.h"
+#include "SP/GameMode.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cHerd.h"
 #include "SP/cPollinator.h"
 #include "SP/cRelationshipManager.h"
@@ -434,7 +436,6 @@ struct CCM : SP::cSPCreatureBase {
 // ---- items of slice s00c0fa70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl FUN_00c0b030(void*, void*);            // 0x00c0b030
 void* __cdecl FUN_0067de30();                        // 0x0067de30 SP::PropertyManager
-void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int); // 0x00f473a0 operator_new
 void  __cdecl FUN_00c10050(uint32_t, int, int, int, char); // 0x00c10050
 void  __cdecl FUN_00c10230(int, int, int, int);      // 0x00c10230
 struct F_a01f10 { void  __thiscall f(int, int); };   // 0x00a01f10
@@ -1869,7 +1870,6 @@ float       FUN_004885d0(const void* v);                          // 0x004885d0 
 void*       FUN_00449c20(void* out, const void* v);               // 0x00449c20 normalized_safe
 void        FUN_00c446d0(const void* v, int a);                   // 0x00c446d0
 void        FUN_00c12310(void* self, int anim, int a, int b);      // 0x00c12310 InterruptAnimation
-void*       FUN_00b5b800();                                        // 0x00b5b800 SP::GetCurrentGameMode
 void*       FUN_00ae66f0(void* creature);                          // 0x00ae66f0 CastCreature
 void*       FUN_00d38840();                                        // 0x00d38840 cCreatureModeStrategy::Instance
 float       FUN_004e1c70(int a, int key, float def);               // 0x004e1c70 SP::GetPropertyT<float>
@@ -3691,7 +3691,6 @@ public:
 extern EA::Random::RandomLinearCongruential_s00c2_2010 sMathRandom;  // 0x01601760
 int     FUN_009b2340_s00c2_2010(void* pOut, int nMax, void* pObj, void* pFlags, int, int);   // 0x009b2340
 void    FUN_00c1f6d0(int* pPos, int a, int b, int value); // 0x00c1f6d0  fixed_vector append
-void    FUN_00f47380(void* p);                            // 0x00f47380  operator delete[]
 class cSpeciesProfile_s00c2_2010;
 class cSPCreatureBase_s00c2_2010;
 class cInteractionTarget_s00c2_2010;
@@ -5420,7 +5419,7 @@ struct GameModeObj {
     virtual bool vf7();
     virtual bool vf8();
     virtual bool vf9(int id, void** out);
-    GameModeObj* Fn1(void* mode, int flag);
+    GameModeObj* Fn1(SP::eGameMode mode, int flag);
 };
 struct PropObj {
     float* GetFloat();
@@ -5430,7 +5429,6 @@ struct TerrainObj {
     float f_e58;
     void ApplyWave(float v);                                             // 0x00c15dc0
 };
-extern "C" GameModeObj* __cdecl FUN_00b5b800_s00c1_6340();                          // SP::GetCurrentGameMode
 extern "C" GameModeObj* __cdecl FUN_00b3d320_s00c1_6340();                          // global game-mode getter
 // ---- items of slice s00c16340 end
 
@@ -7074,11 +7072,11 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	if (isFlag388 != 0)
 	{
 		*(float*)((char*)pObject + 0x2a8) = g_015d96b8;
-		int gm = (int)FUN_00b5b800();
+		int gm = SP::GetCurrentGameMode();
 		int key = 0;
 		if (gm == 0x1654c01)
 			key = 0xf3ff72ef;
-		else if ((gm = (int)FUN_00b5b800()) == 0x1654c02)
+		else if ((gm = SP::GetCurrentGameMode()) == 0x1654c02)
 			key = 0x4f84bd4;
 		if (key != 0)
 		{
@@ -7134,7 +7132,7 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 		float randomScale = RandomRange(g_01687a54, g_01687a58);
 		((M*)((char*)pObject + 0x5a8))->FUN_00f924e0(randomScale * baseValue);
 		if (pProfileSlot != 0 && *(int*)(p2 + 0x660) != 1 &&
-			(int)FUN_00b5b800() != 0x1654c10)
+			SP::GetCurrentGameMode() != 0x1654c10)
 		{
 			int pSpecies = (int)((M*)pObject)->FUN_00c0c1a0();
 			float durationScale = FUN_00c033d0((void*)pSpecies);
@@ -9833,7 +9831,7 @@ void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t cou
 // @ 0x00c103f0
 void __cdecl FUN_00c103f0(void)
 {
-    void* a = FUN_00f473a0(0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
+    void* a = operator new[](0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
     G32(0x168d900) = (uint32_t)(uintptr_t)a;
     if (a != 0) {
         for (int i = 0; i < 8; ++i) *(int*)((char*)a + i * 4) = 0;
@@ -10704,8 +10702,8 @@ uint8_t __fastcall FUN_00c13c60(CCreature* self, void* edx, int* target, uint8_t
 {
     (void)edx;
     uint8_t result = 0;
-    void* gameMode = FUN_00b5b800();
-    uint8_t isStrategy = (gameMode == (void*)0x01654c10);
+    SP::eGameMode gameMode = SP::GetCurrentGameMode();
+    uint8_t isStrategy = (gameMode == 0x01654c10);
     int count = (int)(self->mpRecsEnd - self->mpRecsBegin) / 0x24;
 
     if (count <= 0)
@@ -11929,7 +11927,7 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2)
 // @ 0x00c16340
 double FUN_00c16340(float amount, TerrainObj* creature)
 {
-    GameModeObj* p = FUN_00b3d320_s00c1_6340()->Fn1(FUN_00b5b800_s00c1_6340(), 1);
+    GameModeObj* p = FUN_00b3d320_s00c1_6340()->Fn1(SP::GetCurrentGameMode(), 1);
     float f = 100.0f;
     if (p != 0) {
         PropObj* out;
@@ -15104,7 +15102,7 @@ int cCombatant_s00c2_2010::FUN_00c22010()
         int nCount = (int)(vec.mpEnd - vec.mpBegin);
         nResult = vec.mpBegin[sMathRandom.RandomUint32Uniform((uint32_t)nCount)];
         if (vec.mpBegin != 0 && vec.mpBegin != vec.mBuffer)
-            FUN_00f47380(vec.mpBegin);
+            operator delete[](vec.mpBegin);
     }
     return nResult;
 }
