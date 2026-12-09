@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16ca0d8[];
-extern "C" char g_16ca404[];
 
 #include "game/types.h"
 #include <math.h>
@@ -894,7 +892,7 @@ struct RasterView {
 };
 extern cDirectPropertyList_s00fa_3860* gAppProperties;       // 0x15fd918
 extern cViewer_s00fa_3860 g_viewer16c9f60;                   // 0x16c9f60
-extern cViewer_s00fa_3860 g_viewer16ca0d8;                   // 0x16ca0d8
+cViewer_s00fa_3860 gTerrainSphereViewer;                    // 0x16ca0d8
 void* FUN_0067ddb0();                             // 0x0067ddb0
 void  D3D9Sync();                                 // 0x011f21a0
 // ---- items of slice s00fa3860 end
@@ -2002,8 +2000,8 @@ struct cGridTool {
 
 // ---- items of slice s00f977c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Rect4 { uint32_t v[4]; };     // 16-byte rect returned by the state manager
-extern Rect4 g_16ca590;              // 0x016ca590
-extern uint32_t g_16ca5a0;           // 0x016ca5a0  static-init guard
+Rect4 gWaterRect;                    // 0x016ca590
+uint32_t gWaterRectGuard;            // 0x016ca5a0  static-init guard
 extern uint32_t g_16f65a0;           // 0x016f65a0  active vertex descriptor
 uint32_t gWantedVertexDescriptor;    // 0x016c9e78
 extern uint32_t g_16f9110;           // 0x016f9110  soft-state-dirty flags
@@ -5011,12 +5009,12 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 {
     cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
 
-    if ((g_16ca5a0 & 1) == 0)
-        g_16ca5a0 |= 1;
+    if ((gWaterRectGuard & 1) == 0)
+        gWaterRectGuard |= 1;
 
-    g_16ca590 = ((StateMgr*)mpStateMgr)->GetRect();
+    gWaterRect = ((StateMgr*)mpStateMgr)->GetRect();
 
-    FUN_00777ae0(0x250, &g_16ca590, 0);
+    FUN_00777ae0(0x250, &gWaterRect, 0);
     FUN_00777ae0(0x255, (const void*)1, 0);
 
     uint32_t type;
@@ -6897,7 +6895,7 @@ void cScatterHost::RebuildEffects()
     mpSensorMgr = (cScatterMgr*)EffectsManagerPtr()->V4c(0xd0a45522u, 0);
     mpEffectMgr = FUN_006eea10();
     mpEffectMgr->V78(7);
-    mpEffectMgr->V84((unsigned)g_16ca0d8, GetAppHost()->V50());
+    mpEffectMgr->V84((unsigned)&gTerrainSphereViewer, GetAppHost()->V50());
     mpSensorMgr->V1c(mpEffectMgr.p);
     mpSensorMgr->V24(2);
     mpSensorMgr->GetProbe(0x8ebc7a73u, 0, (void**)mpProbe.AsOutParam());
@@ -7233,7 +7231,7 @@ void ShutdownRTTSphere()
         *h = 0;
         n += 2;
         ++h;
-    } while ((int)n < (int)g_16ca404);
+    } while ((int)n < (int)&g_rttNames[6][0]);
     mgr->FreeRTT(g_colorMap[0], g_colorMap[1]);
     g_texTerrain = 0;
     g_viewer.Shutdown();
@@ -7256,7 +7254,7 @@ void InitRTTSphere()
         *h = mgr->MakeTexFromRes2(n[0], n[1]);
         n += 2;
         ++h;
-    } while ((int)n < (int)g_16ca404);
+    } while ((int)n < (int)&g_rttNames[6][0]);
     cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
     props->GetDescription(0x201a4e50);
     bool refl = props->GetDescription(0xf1a9135a);
@@ -8109,8 +8107,8 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         void* m = app->v50();
         viewer = ((ModeVt*)m)->v1c();
     }
-    g_viewer16ca0d8.Copy((cViewer_s00fa_3860*)viewer, false, false);
-    g_viewer16ca0d8.SetRaster(&g_15b1200, true);
+    gTerrainSphereViewer.Copy((cViewer_s00fa_3860*)viewer, false, false);
+    gTerrainSphereViewer.SetRaster(&g_15b1200, true);
     SphereData* d2 = (SphereData*)((TerrainVt*)this)->v10();
     const float* c2 = d2->mColor;
     float r2 = c2[0];
@@ -8121,17 +8119,17 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     col2.g = g2;
     col2.b = b2;
     col2.a = 0.0f;
-    g_viewer16ca0d8.SetClearColor(col2);
-    g_viewer16ca0d8.Clear(7);
+    gTerrainSphereViewer.SetClearColor(col2);
+    gTerrainSphereViewer.Clear(7);
     b = props->GetDescription(0x2be0cf8e);
     if (b)
-        DrawAtmoQuads(&g_viewer16ca0d8, a3);
+        DrawAtmoQuads(&gTerrainSphereViewer, a3);
     b = props->GetDescription(0xe13ce337);
     if (b) {
         if (mpFaceQuads == 0)
             FUN_00f9e3a0();
         g_16fa3a0 |= 2;
-        void* local = &g_viewer16ca0d8;
+        void* local = &gTerrainSphereViewer;
         g_16f9480 = 7;
         D3D9Sync();
         void* q = ((FaceQuadVt*)mpFaceQuads)->vA0();
@@ -8144,7 +8142,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     }
     b = props->GetDescription(0x3dcdb1d1);
     if (b)
-        RefractionMapRender(&g_viewer16ca0d8, a3);
+        RefractionMapRender(&gTerrainSphereViewer, a3);
     b = gAppProperties->GetDescription(0x552b4af);
     if (b) {
         void* m = FUN_0067ddb0();
