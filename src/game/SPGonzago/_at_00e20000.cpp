@@ -568,11 +568,14 @@ extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HMODULE h);
 extern "C" char* __stdcall GetCommandLineA();
 extern "C" unsigned long __stdcall GetCurrentProcessId();
 extern "C" double __cdecl sqrt(double);
-extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
-extern float DAT_016ac214[9];                            // rotation
-extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
-extern float DAT_016a0d80;                               // divisor
-extern float DAT_0148054c;                               // 2*pi
+struct BaseTransformData {
+  float mTranslation[3];
+  float mRotation[9];
+};
+BaseTransformData gBaseTransform;
+float gModelPairOffset[3];
+float gFramesPerRevolution;
+extern const float kTwoPi = 6.2831855f;
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -656,13 +659,13 @@ struct LayeredTriple {
   LayeredLocal* p2;   // +0x08
 };
 static void BuildBaseTransform(cSPTransform_s00e2_0860* t) {
-  t->mTx = DAT_016ac208;
-  t->mTy = DAT_016ac20c;
-  t->mTz = DAT_016ac210;
+  t->mTx = gBaseTransform.mTranslation[0];
+  t->mTy = gBaseTransform.mTranslation[1];
+  t->mTz = gBaseTransform.mTranslation[2];
   t->mModCount = 0;
   t->mFlags = 0;
   t->mScale = 1.0f;
-  FUN_0041cb40(t->mRot, DAT_016ac214);   // Matrix3::Assign
+  FUN_0041cb40(t->mRot, gBaseTransform.mRotation);   // Matrix3::Assign
 }
 struct cInstallItem {
   float  f00;        // +0x00
@@ -1342,16 +1345,16 @@ void __fastcall FUN_00e20d30(SwModelPair* self, s32, float angle)
 void __fastcall FUN_00e20d60(SwModelPair* self, s32)
 {
   if (self->p0) {
-    self->p0->mPosX += DAT_016a0dd0;
-    self->p0->mPosY += DAT_016a0dd4;
-    self->p0->mPosZ += DAT_016a0dd8;
+    self->p0->mPosX += gModelPairOffset[0];
+    self->p0->mPosY += gModelPairOffset[1];
+    self->p0->mPosZ += gModelPairOffset[2];
     self->p0->mFlags |= 4;
     self->p0->mRefCount++;
   }
   if (self->p1) {
-    self->p1->mPosX += DAT_016a0dd0;
-    self->p1->mPosY += DAT_016a0dd4;
-    self->p1->mPosZ += DAT_016a0dd8;
+    self->p1->mPosX += gModelPairOffset[0];
+    self->p1->mPosY += gModelPairOffset[1];
+    self->p1->mPosZ += gModelPairOffset[2];
     self->p1->mFlags |= 4;
     self->p1->mRefCount++;
   }
@@ -1418,12 +1421,12 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
 
   cSPTransform_s00e2_0860 xf;
   xf.mFlags = 0;
-  xf.mTx = DAT_016ac208;
-  xf.mTy = DAT_016ac20c;
-  xf.mTz = DAT_016ac210;
+  xf.mTx = gBaseTransform.mTranslation[0];
+  xf.mTy = gBaseTransform.mTranslation[1];
+  xf.mTz = gBaseTransform.mTranslation[2];
   xf.mModCount = 0;
   xf.mScale = 1.0f;
-  FUN_0041cb40(xf.mRot, DAT_016ac214);           // Matrix3::Assign
+  FUN_0041cb40(xf.mRot, gBaseTransform.mRotation);           // Matrix3::Assign
 
   float n[3];
   n[0] = x * inv;
@@ -1441,11 +1444,11 @@ void __fastcall FUN_00e21040(SwModelPair* self, s32, s32 frame)
 {
   if (!self->p0)
     return;
-  float f = (float)(u32)frame / DAT_016a0d80 * DAT_0148054c;
+  float f = (float)(u32)frame / gFramesPerRevolution * kTwoPi;
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p0 + 8, f);
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p1 + 8, f);
-  FUN_00e20f10(self->p0, (float*)&DAT_016a0dd0);
-  FUN_00e20f10(self->p1, (float*)&DAT_016a0dd0);
+  FUN_00e20f10(self->p0, gModelPairOffset);
+  FUN_00e20f10(self->p1, gModelPairOffset);
 }
 
 // @ 0x00e210b0
