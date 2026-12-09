@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <float.h>
 #include "nSPCreatureAnim/creature_instance_data.h"
+#include "nSPCreatureAnim/creature_body_passes.h"
 #include <math.h>
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_body_instance_data.h"
@@ -1775,9 +1776,6 @@ struct M3 { float f[9]; void FUN_0099ce40(); };             // 0x0099ce40
 }
 namespace nSPCreatureAnim {
 void FUN_009e3f70(void* self, int a, int b);                // 0x009e3f70
-}
-namespace nSPCreatureAnim {
-void FUN_009bd340(creature_instance_data* c);                          // 0x009bd340
 }
 namespace nSPCreatureAnim {
 void* FUN_011e073e(void* p, int a, int b);                  // 0x011e073e
@@ -5930,7 +5928,7 @@ void __cdecl FUN_009bd2b0(creature_instance_data_s009b_c580* c)
 
 // @ 0x009bd340
 namespace nSPCreatureAnim {
-void ResetBodies(creature_instance_data_s009b_d340* c)
+void ResetBodies(creature_instance_data* c)
 {
     int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
     if (count != 0) {
@@ -5971,47 +5969,47 @@ void ResetBodies(creature_instance_data_s009b_d340* c)
         } while (remaining != 0);
     }
 
-    c->reset_114 = 0.0f;
-    c->reset_110 = 0.0f;
-    c->reset_floats[0] = 0.0f;
-    c->reset_floats[1] = 0.0f;
-    c->reset_floats[2] = 0.0f;
-    c->reset_floats[3] = 0.0f;
-    c->reset_floats[4] = 0.0f;
-    c->reset_floats[5] = 0.0f;
-    c->reset_floats[6] = 0.0f;
-    c->reset_floats[7] = 0.0f;
-    c->reset_floats[8] = 0.0f;
-    c->reset_floats[9] = 0.0f;
-    c->reset_floats[10] = 0.0f;
-    c->reset_floats[11] = 0.0f;
-    c->reset_floats[12] = 0.0f;
-    c->reset_floats[13] = 0.0f;
-    c->reset_floats[14] = 0.0f;
-    c->reset_floats[15] = 0.0f;
-    c->reset_floats[16] = 0.0f;
-    c->reset_floats[17] = 0.0f;
-    c->reset_floats[18] = 0.0f;
-    c->reset_floats[19] = 0.0f;
-    c->reset_floats[20] = 0.0f;
-    c->reset_floats[21] = 0.0f;
-    c->reset_floats[22] = 0.0f;
-    c->reset_floats[23] = 0.0f;
-    c->reset_floats[24] = 0.0f;
-    c->reset_floats[25] = 0.0f;
+    c->anim_speed_weight = 0.0f;
+    c->anim_speed = 0.0f;
+    c->body_goal.pos.x = 0.0f;
+    c->body_goal.pos.y = 0.0f;
+    c->body_goal.pos.z = 0.0f;
+    c->body_goal.pos_weight = 0.0f;
+    c->body_goal.rot.x = 0.0f;
+    c->body_goal.rot.y = 0.0f;
+    c->body_goal.rot.z = 0.0f;
+    c->body_goal.rot.w = 0.0f;
+    c->body_goal.rot_weight = 0.0f;
+    c->walk_goal.pos.x = 0.0f;
+    c->walk_goal.pos.y = 0.0f;
+    c->walk_goal.pos.z = 0.0f;
+    c->walk_goal.pos_weight = 0.0f;
+    c->walk_goal.rot.x = 0.0f;
+    c->walk_goal.rot.y = 0.0f;
+    c->walk_goal.rot.z = 0.0f;
+    c->walk_goal.rot.w = 0.0f;
+    c->walk_goal.rot_weight = 0.0f;
+    c->walk_goal_delta.pos.x = 0.0f;
+    c->walk_goal_delta.pos.y = 0.0f;
+    c->walk_goal_delta.pos.z = 0.0f;
+    c->walk_goal_delta.pos_weight = 0.0f;
+    c->walk_goal_delta.rot.x = 0.0f;
+    c->walk_goal_delta.rot.y = 0.0f;
+    c->walk_goal_delta.rot.z = 0.0f;
+    c->walk_goal_delta.rot.w = 0.0f;
     const unsigned int maskSize = ((unsigned int)(count * 2 + 7)) >> 3;
     _ReadWriteBarrier();
-    c->reset_floats[26] = 0.0f;
+    c->walk_goal_delta.rot_weight = 0.0f;
     _ReadWriteBarrier();
-    memset((c->reset_1a8 = 0, c->reset_1a9 = 0, c->reset_262 = 1, &c->reset_mask),
+    memset((c->mbGoalPosReset = 0, c->mbGoalRotReset = 0, c->WalkInPlace = 1, c->mBodyGoalBits),
            0, maskSize);
-    c->reset_counter++;
+    c->mUpdatePhase++;
 }
 }  // namespace nSPCreatureAnim
 
 // @ 0x009bd550
 namespace nSPCreatureAnim {
-void BlendBodyPoses(float dt, float blend, creature_instance_data_s009b_d340* c, bool keep_pose)
+void BlendBodyPoses(float dt, float blend, creature_instance_data* c, bool keep_pose)
 {
     int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
     if (count == 0)
@@ -6229,7 +6227,7 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
 
 // @ 0x009be150
 namespace nSPCreatureAnim {
-void UpdateDeforms(creature_instance_data_s009b_d340* c)
+void UpdateDeforms(creature_instance_data* c)
 {
     int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
     if (count == 0)
@@ -8509,7 +8507,7 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
         *(float*)(e + 0x160) = 0.0f;
     }
 
-    FUN_009bd340(inst);
+    ResetBodies(inst);
     inst->mGroundSamplerData = (creature_ground_sampler_data*)arg10;
     inst->mbWalkStateReset = false;
     inst->mNumFeet = 0;
