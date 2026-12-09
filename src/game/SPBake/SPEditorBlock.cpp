@@ -7,6 +7,7 @@
 #include "sse_helpers.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "SP/cSPEditorBlock.h"
+#include "SP/SPEditorBlockMath.h"
 #include "SP/cMWModel.h"
 #include "SP/cPropertyList.h"
 #include "cSPBoundingBox.h"
@@ -3146,14 +3147,11 @@ Bounds::Bounds(const Bounds& o)
     m18 = o.m18;
     m1c = o.m1c;
 }
-struct Xform_s0044_d4f0 {
-    uint16_t flags;     // +0x00
-    uint16_t count;     // +0x02
-    V3_s0044_d4f0 pos;             // +0x04
-    float scale;        // +0x10
-    Mat3 rot;           // +0x14
-    void Apply(V3_s0044_d4f0* v);
-};
+cSPVector3 operator*(const cSPVector3& v, const cSPMatrix3& m);   // 0x0041daf0
+cSPVector3& operator*=(cSPVector3& v, const float& s);              // 0x0041dba0
+cSPVector3& operator+=(cSPVector3& v, const cSPVector3& o);         // 0x0041ddb0
+// cSPVector3's member-wise float copy (its assignment as retail inlines it: three fld/fstp pairs).
+inline void CopyVector(cSPVector3& dst, const cSPVector3& src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
 struct BVec {
     Bounds* mBeg;   // +0x234
     Bounds* mEnd;   // +0x238
@@ -7993,12 +7991,12 @@ void Blk_s0044_bcf0::C5a0(int)
 }
 
 // @ 0x0044d4f0
-void Xform_s0044_d4f0::Apply(V3_s0044_d4f0* v)
+void cSPTransform::TransformPoint(cSPVector3& v) const
 {
-    if (flags & 2)
-        *v = *v * rot;
-    *v *= scale;
-    *v += pos;
+    if (mFlags & kHasRotation)
+        CopyVector(v, v * mRotation);
+    v *= mScale;
+    v += mTranslation;
 }
 
 // @ 0x0044d570
@@ -8136,9 +8134,9 @@ V4::V4(float a, float b, float c, float d)
 }
 
 // @ 0x0044e460
-Vec3_s0044_e460* Cross(Vec3_s0044_e460* out, const Vec3_s0044_e460* a, const Vec3_s0044_e460* b)
+cSPVector3* Cross(cSPVector3* out, const cSPVector3* a, const cSPVector3* b)
 {
-    Vec3_s0044_e460 t;
+    cSPVector3 t;
     t.x = a->y * b->z - a->z * b->y;
     t.y = a->z * b->x - a->x * b->z;
     t.z = a->x * b->y - a->y * b->x;
