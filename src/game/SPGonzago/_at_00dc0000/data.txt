@@ -1,5 +1,5 @@
-00473c70 kFlagellaTurnSpeed
-0047c308 kSpawnOffsetMin
+01473c70 kFlagellaTurnSpeed
+0147c308 kSpawnOffsetMin
 0169fa30 gSpecialModeInitDone
 0169fa31 gDefaultModeInitDone
-003eb1bc kRingWeightA
+013eb1bc kRingWeightA

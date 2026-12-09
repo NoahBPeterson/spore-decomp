@@ -3,4 +3,4 @@
 0162991c gSkyShBand1Weight
 01629ad8 gSkyShBand2Weight
 01629928 gSkyShBand3Weight
-f140c6e4 kDefaultRiseSetScale
+0140c6e4 kDefaultRiseSetScale

@@ -41,37 +41,40 @@ using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
+extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
+extern const char g_1477758[];                // 0x01477758 "TriggerConfigWASD_fr-fr"
+extern const char g_1477770[];                // 0x01477770 "TriggerConfigWASD"
+extern const char g_148bfb0[];                // 0x0148bfb0 "UIMachineScenarioMode"
 extern const wchar_t g_1403c98[];             // 0x01403c98 L"fr-fr"
+extern const wchar_t g_147a7d4[];             // "cursor-target"
+extern const wchar_t g_1476df0[];             // "cursor-mate"
+extern const wchar_t g_1476ef8[];             // "cursor-heal"
+extern const wchar_t g_1476eac[];             // "cursor-eat-fruit"
+extern const wchar_t g_1476ed0[];             // "cursor-eat-carcass"
+extern const wchar_t g_1476e24[];             // "cursor_atk"
+extern const wchar_t g_147a7b8[];             // "cursor-evolve"
+extern const wchar_t g_147a798[];             // "cursor-validate"
+extern const wchar_t g_1476d30[];             // "cursor_social"
+extern const wchar_t g_147a77c[];             // "cursor_friend"
+extern const wchar_t g_147a75c[];             // "cursor_socialNo"
+extern const wchar_t g_147a734[];             // "cursor-crg-addposse"
+extern const wchar_t g_13fecec[];             // "cursor-crg-pickup"
+extern const wchar_t g_147a70c[];             // "cursor-crg-putdown"
+extern const wchar_t g_147a6f0[];             // "cur_ClaimNest"
+extern const wchar_t g_147a6d0[];             // "cursor-crg-give"
+extern const wchar_t g_13fecc8[];             // "cursor-crg-throw"
+extern const wchar_t g_147a6a0[];             // "cursor-target-creature"
+extern const wchar_t g_147a67c[];             // "cursor_skeleton2"
+extern const wchar_t g_148bf94[];             // "cursor-talkto"
+extern const wchar_t g_148bf70[];             // "cursor-talktoGoal"
+extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
+extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern "C" void FUN_00efcae0();                       // ScenarioTutorials_CloseWindow
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
 extern "C" bool FUN_006ab760(void* obj, const wchar_t* tag);
 
 // ---- items of slice s00f114a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
-
-// Tuning values and tables this file owns (initial values from retail).
-extern const u32 kCreatureInputMessageIds[26] = {   // messages cCreatureModeInputStrategy registers for
-    0x017daefb, 0xd02dcc68, 0x019edcf3, 0x019d5174,
-    0x05f629ec, 0x051893a3, 0x01c41da1, 0x01c38e3b,
-    0x03c7560d, 0x53c4bde7, 0x940666d2, 0x064d50e0,
-    0x13cdf6fa, 0x02c4bfda, 0x02c4bfde, 0xb332763d,
-    0xf3327645, 0x0639939b, 0x537f0b4c, 0x044eaa93,
-    0x0452e0ca, 0x0620222b, 0x0620271c, 0x062663dc,
-    0x062663dd, 0xd33b6aa2
-};
-extern const float kInitialNearestGoalDistance = 3.402823466e+38f;   // FLT_MAX
-float gObjectSizeScaleMinSize = 0.5f;
-float gObjectSizeScaleMaxSize = 1.0f;
-float gFlaggedScaleAtMinSize = 0.5f;
-float gFlaggedScaleAtMaxSize = 0.5f;
-float gUnflaggedScaleAtMinSize = 6.0f;
-float gUnflaggedScaleAtMaxSize = 6.0f;
-float gInteractionRangeSlack = 6.0f;
-float gTargetSearchRange = 12.0f;
-float gAvatarFadeInDuration = 3000.0f;
-unsigned int gEndEffectStartDelay = 200;
-unsigned int gEndPauseDelay = 200;
-unsigned int gEndSequenceDuration = 2000;
 typedef unsigned char u8;
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -202,7 +205,35 @@ struct cScenarioUnlockItemUI : cSPPaletteItemUI {
     cScenarioUnlockItemUI* FUN_00f12b00(unsigned flags);        // 0x00f12b00
     void SetPaletteItem(cSPPaletteItem* item);                  // 0x00f12b50
 };
+extern u32   g_148be90[];                     // 0x0148be90 26 registered message ids
+extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
+extern const char g_1477758[];                // 0x01477758 "TriggerConfigWASD_fr-fr"
+extern const char g_1477770[];                // 0x01477770 "TriggerConfigWASD"
+extern const char g_148bfb0[];                // 0x0148bfb0 "UIMachineScenarioMode"
 extern const wchar_t g_1403c98[];             // 0x01403c98 L"fr-fr"
+extern const wchar_t g_147a7d4[];             // "cursor-target"
+extern const wchar_t g_1476df0[];             // "cursor-mate"
+extern const wchar_t g_1476ef8[];             // "cursor-heal"
+extern const wchar_t g_1476eac[];             // "cursor-eat-fruit"
+extern const wchar_t g_1476ed0[];             // "cursor-eat-carcass"
+extern const wchar_t g_1476e24[];             // "cursor_atk"
+extern const wchar_t g_147a7b8[];             // "cursor-evolve"
+extern const wchar_t g_147a798[];             // "cursor-validate"
+extern const wchar_t g_1476d30[];             // "cursor_social"
+extern const wchar_t g_147a77c[];             // "cursor_friend"
+extern const wchar_t g_147a75c[];             // "cursor_socialNo"
+extern const wchar_t g_147a734[];             // "cursor-crg-addposse"
+extern const wchar_t g_13fecec[];             // "cursor-crg-pickup"
+extern const wchar_t g_147a70c[];             // "cursor-crg-putdown"
+extern const wchar_t g_147a6f0[];             // "cur_ClaimNest"
+extern const wchar_t g_147a6d0[];             // "cursor-crg-give"
+extern const wchar_t g_13fecc8[];             // "cursor-crg-throw"
+extern const wchar_t g_147a6a0[];             // "cursor-target-creature"
+extern const wchar_t g_147a67c[];             // "cursor_skeleton2"
+extern const wchar_t g_148bf94[];             // "cursor-talkto"
+extern const wchar_t g_148bf70[];             // "cursor-talktoGoal"
+extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
+extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern Key g_15ad898;                         // 0x015ad898 layout key
 extern Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" InputManager* FUN_00b3d250();
@@ -230,6 +261,7 @@ struct KeyForwarder {
 // ---- items of slice s00f114a0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
+extern u32   g_148be90[];                     // 0x0148be90 26 registered message ids
 extern Key g_15ad898;                         // 0x015ad898 layout key
 extern Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" InputManager* FUN_00b3d250();
@@ -2123,7 +2155,7 @@ struct PBEl {
     char pad35[0x1ac - 0x35];
 };
 struct PB_s00f1_ae10;
-Vec3    gOriginPosition;               // zero vector: position stand-in when there is no object
+extern Vec3    g_16c826c;
 struct AvMgr {
     Ctr* GetAvatar();               // 0x00b1fdb0
 };
@@ -2611,6 +2643,8 @@ static inline bool GETPROP(void* obj, int id, void** out)
 
 // ---- items of slice s00f1faa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00ef73c0();
+extern uint32_t g_015ad94c, g_015ad950, g_015ad954;
+extern float g_015ad948;
 struct Stopwatch_s00f1_faa0 {
     uint64_t start;
     uint64_t elapsed;
@@ -2772,6 +2806,14 @@ struct ScenarioEffectTarget {
 
 // ---- items of slice s00f19e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1471064;      // 0.5f           0x01471064
+extern float g_15ad940;      // 0x015ad940
+extern float g_15ad93c;      // 0x015ad93c
+extern float g_15ad938;      // 0x015ad938
+extern float g_15ad934;      // 0x015ad934
+extern float g_15ad930;      // 0x015ad930
+extern float g_15ad92c;      // 0x015ad92c
+extern float g_15ad928;      // 0x015ad928
+extern float g_15ad924;      // 0x015ad924
 extern uint32_t g_15ada60;   // 0x015ada60
 extern uint32_t g_15ada6c;   // 0x015ada6c
 
@@ -3442,8 +3484,12 @@ static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* 
 
 // ---- items of slice s00f1ef90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   DAT_016c7aa4;
+extern float   DAT_016c826c;
+extern float   DAT_016c8270;
+extern float   DAT_016c8274;
 extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
+extern float   DAT_0148c2b8;                    // FLT_MAX
 extern uint8_t DAT_01601760;                    // EA::Random RNG
 extern const char STR_0148c304[];               // "0 1 1 1"
 using UI::Vector3;
@@ -3559,48 +3605,48 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
     DevMgr* dm = FUN_00b3d230();
     dm->AddSub(sub, 1);
 
-    im->SetTriggerConfig("TriggerConfigScenarioMode", 0, 1);
+    im->SetTriggerConfig(g_148bfc8, 0, 1);
 
     const char* cfg = FUN_006ab760(FUN_0067de40()->FUN_slot14(), g_1403c98)
-                          ? "TriggerConfigWASD_fr-fr" : "TriggerConfigWASD";
+                          ? g_1477758 : g_1477770;
     im->SetTriggerConfig(cfg, 0, 0);
-    im->SetUIMachine("UIMachineScenarioMode");
+    im->SetUIMachine(g_148bfb0);
 
     CursorTable* ct = FUN_0067cab0();
-    ct->AddCursor((void*)0x514ab7b0u, L"cursor-target", 1, 0, 0);
-    ct->AddCursor((void*)0x314ab7b1u, L"cursor-mate", 1, 0, 0);
-    ct->AddCursor((void*)0xf14ab7b3u, L"cursor-heal", 1, 0, 0);
-    ct->AddCursor((void*)0xb14ab7b6u, L"cursor-eat-fruit", 1, 0, 0);
-    ct->AddCursor((void*)0x514ab7b7u, L"cursor-eat-carcass", 1, 0, 0);
-    ct->AddCursor((void*)0xb14ab7b9u, L"cursor_atk", 1, 0, 0);
-    ct->AddCursor((void*)0x114ab7bau, L"cursor-evolve", 1, 0, 0);
-    ct->AddCursor((void*)0x514abe0bu, L"cursor-validate", 1, 0, 0);
-    ct->AddCursor((void*)0x71664d85u, L"cursor_social", 1, 0, 0);
-    ct->AddCursor((void*)0x755c4eb5u, L"cursor_friend", 1, 0, 0);
-    ct->AddCursor((void*)0xf4f6c345u, L"cursor_socialNo", 1, 0, 0);
-    ct->AddCursor((void*)0x3b360d8u, L"cursor-crg-addposse", 1, 0, 0);
-    ct->AddCursor((void*)0x3b360dcu, L"cursor-crg-pickup", 1, 0, 0);
-    ct->AddCursor((void*)0x3b360dfu, L"cursor-crg-putdown", 1, 0, 0);
-    ct->AddCursor((void*)0x7542cdb5u, L"cur_ClaimNest", 1, 0, 0);
-    ct->AddCursor((void*)0x3b360e2u, L"cursor-crg-give", 1, 0, 0);
-    ct->AddCursor((void*)0x3b360e4u, L"cursor-crg-throw", 1, 0, 0);
-    ct->AddCursor((void*)0xf36a0c84u, L"cursor-target-creature", 1, 0, 0);
-    ct->AddCursor((void*)0x342d221fu, L"cursor_skeleton2", 1, 0, 0);
-    ct->AddCursor((void*)0x7a2a419u, L"cursor-talkto", 1, 0, 0);
-    ct->AddCursor((void*)0x8054deau, L"cursor-talktoGoal", 1, 0, 0);
-    ct->AddCursor((void*)0x7e849beu, L"cursor-target-creature-friend", 1, 0, 0);
-    ct->AddCursor((void*)0x7e849c5u, L"cursor-target-creature-enemy", 1, 0, 0);
+    ct->AddCursor((void*)0x514ab7b0u, g_147a7d4, 1, 0, 0);
+    ct->AddCursor((void*)0x314ab7b1u, g_1476df0, 1, 0, 0);
+    ct->AddCursor((void*)0xf14ab7b3u, g_1476ef8, 1, 0, 0);
+    ct->AddCursor((void*)0xb14ab7b6u, g_1476eac, 1, 0, 0);
+    ct->AddCursor((void*)0x514ab7b7u, g_1476ed0, 1, 0, 0);
+    ct->AddCursor((void*)0xb14ab7b9u, g_1476e24, 1, 0, 0);
+    ct->AddCursor((void*)0x114ab7bau, g_147a7b8, 1, 0, 0);
+    ct->AddCursor((void*)0x514abe0bu, g_147a798, 1, 0, 0);
+    ct->AddCursor((void*)0x71664d85u, g_1476d30, 1, 0, 0);
+    ct->AddCursor((void*)0x755c4eb5u, g_147a77c, 1, 0, 0);
+    ct->AddCursor((void*)0xf4f6c345u, g_147a75c, 1, 0, 0);
+    ct->AddCursor((void*)0x3b360d8u, g_147a734, 1, 0, 0);
+    ct->AddCursor((void*)0x3b360dcu, g_13fecec, 1, 0, 0);
+    ct->AddCursor((void*)0x3b360dfu, g_147a70c, 1, 0, 0);
+    ct->AddCursor((void*)0x7542cdb5u, g_147a6f0, 1, 0, 0);
+    ct->AddCursor((void*)0x3b360e2u, g_147a6d0, 1, 0, 0);
+    ct->AddCursor((void*)0x3b360e4u, g_13fecc8, 1, 0, 0);
+    ct->AddCursor((void*)0xf36a0c84u, g_147a6a0, 1, 0, 0);
+    ct->AddCursor((void*)0x342d221fu, g_147a67c, 1, 0, 0);
+    ct->AddCursor((void*)0x7a2a419u, g_148bf94, 1, 0, 0);
+    ct->AddCursor((void*)0x8054deau, g_148bf70, 1, 0, 0);
+    ct->AddCursor((void*)0x7e849beu, g_148bf34, 1, 0, 0);
+    ct->AddCursor((void*)0x7e849c5u, g_148bef8, 1, 0, 0);
 
     MsgServer* srv = FUN_00883860();
     m108 = srv;
     m10c = (u32)((char*)this + 0x48);
-    m110 = (void*)kCreatureInputMessageIds;
+    m110 = (void*)g_148be90;
     m114 = 0x1a;
     m118 = 0;
     if (srv && (char*)this + 0x48) {
         u32 off = 0;
         do {
-            srv->AddHandler((char*)this + 0x48, *(u32*)((char*)kCreatureInputMessageIds + off));
+            srv->AddHandler((char*)this + 0x48, *(u32*)((char*)g_148be90 + off));
             off += 4;
         } while (off < 0x68);
     }
@@ -6524,7 +6570,7 @@ void __cdecl FUN_00f19e70(void* target, bool* outA, bool* outB)
     float d = dist - avatar->mSpatial.GetRadius();
     d = d - targetSp->GetRadius();
 
-    if (gTargetSearchRange > d)
+    if (g_15ad940 > d)
     {
         int selected = 0;
         void* mgr = FUN_00b3d240();
@@ -6535,7 +6581,7 @@ void __cdecl FUN_00f19e70(void* target, bool* outA, bool* outB)
             && (void*)selected == target)
         {
             *outA = true;
-            *outB = d < gInteractionRangeSlack;
+            *outB = d < g_15ad93c;
             if (selected)
             {
                 void* obj = (void*)selected;
@@ -6571,7 +6617,7 @@ bool __stdcall FUN_00f1a070(ObjHdr* target)
     float dy = ap->y - tp->y;
     float dz = ap->z - tp->z;
     return sqrtf((dz * dz + dx * dx) + dy * dy)
-           < avatar->mSpatial.GetRadius() + targetSp->GetRadius() + gInteractionRangeSlack;
+           < avatar->mSpatial.GetRadius() + targetSp->GetRadius() + g_15ad93c;
 }
 
 // @ 0x00f1a120
@@ -6970,22 +7016,22 @@ float __stdcall FUN_00f1aa10(char flag, ObjHdr* obj)
         float a, b;
         if (flag)
         {
-            a = gFlaggedScaleAtMinSize;
-            b = gFlaggedScaleAtMaxSize;
+            a = g_15ad92c;
+            b = g_15ad930;
         }
         else
         {
-            a = gUnflaggedScaleAtMinSize;
-            b = gUnflaggedScaleAtMaxSize;
+            a = g_15ad934;
+            b = g_15ad938;
         }
         BBox* box = ((ISpatial*)obj)->GetBBoxAt68();
         float dx = box->mMax.x - box->mMin.x;
         float dy = box->mMax.y - box->mMin.y;
         float dz = box->mMax.z - box->mMin.z;
         float dist = sqrtf(dz * dz + (dx * dx + dy * dy));
-        float t = __max(dist, gObjectSizeScaleMinSize);
-        t = __min(t, gObjectSizeScaleMaxSize);
-        return (t - gObjectSizeScaleMinSize) / (gObjectSizeScaleMaxSize - gObjectSizeScaleMinSize) * (b - a) + a;
+        float t = __max(dist, g_15ad924);
+        t = __min(t, g_15ad928);
+        return (t - g_15ad924) / (g_15ad928 - g_15ad924) * (b - a) + a;
     }
     return 0.0f;
 }
@@ -7151,14 +7197,14 @@ void PB_s00f1_ae10::Add(PBEl* e, void* a, void* b)
         pb = *Pos(b);
         tb = Scalar(b);
     } else {
-        pb = gOriginPosition;
+        pb = g_16c826c;
         tb = 0.0f;
     }
     ++e->count;
     int th = e->threshold;
     if (e->type == 7 && e->flag34) {
         void* o = FUN_00b3d240();
-        ((PFnSpawn)((void**)*(void**)o)[0x17])(o, 0x7b11813, &pa, &gOriginPosition, -1, -1, ta);
+        ((PFnSpawn)((void**)*(void**)o)[0x17])(o, 0x7b11813, &pa, &g_16c826c, -1, -1, ta);
     }
     if (e->count >= th) {
         Setup(VP(pb.x, pb.y, pb.z, tb), VP(pa.x, pa.y, pa.z, ta), e);
@@ -8904,10 +8950,10 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
     if (mState != 3 ||
         mpGoalsBegin == mpGoalsEnd)
         return;
-    mNearestDist = kInitialNearestGoalDistance;
-    mNearestPos.x = gOriginPosition.x;
-    mNearestPos.y = gOriginPosition.y;
-    mNearestPos.z = gOriginPosition.z;
+    mNearestDist = DAT_0148c2b8;
+    mNearestPos.x = DAT_016c826c;
+    mNearestPos.y = DAT_016c8270;
+    mNearestPos.z = DAT_016c8274;
     int count = (mpGoalsEnd - mpGoalsBegin);
     bool flag = false;
     if (count != 0)
@@ -9086,7 +9132,7 @@ void Ctl::Update(uint32_t dt)
             Avatar* av = FUN_00b3d300()->GetAvatar();
             if (av) {
                 if (ff8 > 0.0f) {
-                    av->comp->f80 = (1.0f / gAvatarFadeInDuration) * (float)dt + av->comp->f80;
+                    av->comp->f80 = (1.0f / g_015ad948) * (float)dt + av->comp->f80;
                     return;
                 }
                 av->comp->f80 = 1.0f;
@@ -9147,7 +9193,7 @@ void Ctl::Update(uint32_t dt)
     case 5: {
         if (f94 == 0) {
             cGameTimeManager* gtm = FUN_00b3d380();
-            if (sw.GetElapsedTime() > (uint64_t)gEndEffectStartDelay && eff.p == 0) {
+            if (sw.GetElapsedTime() > (uint64_t)g_015ad94c && eff.p == 0) {
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;
                 if (c) c->SetVisible(0);
@@ -9155,11 +9201,11 @@ void Ctl::Update(uint32_t dt)
                 if (em->GetEffect(0x63ef90d9, 0, eff.AsPPTypeParam()))
                     eff.p->v2(1);
             }
-            if (sw.GetElapsedTime() > (uint64_t)gEndPauseDelay) {
+            if (sw.GetElapsedTime() > (uint64_t)g_015ad950) {
                 if (!gtm->FUN_00f18ff0())
                     gtm->IncPauseGate(0x4bf38a7);
             }
-            if (sw.GetElapsedTime() > (uint64_t)gEndSequenceDuration) {
+            if (sw.GetElapsedTime() > (uint64_t)g_015ad954) {
                 gtm->DecPauseGate(0x4bf38a7);
                 if (eff.p) {
                     eff.p->v3(0);
@@ -9184,7 +9230,7 @@ void Ctl::Update(uint32_t dt)
     case 6: {
         if (f94 == 0) {
             cGameTimeManager* gtm = FUN_00b3d380();
-            if (sw.GetElapsedTime() > (uint64_t)gEndEffectStartDelay && eff.p == 0) {
+            if (sw.GetElapsedTime() > (uint64_t)g_015ad94c && eff.p == 0) {
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;
                 if (c) c->SetVisible(0);
@@ -9192,11 +9238,11 @@ void Ctl::Update(uint32_t dt)
                 if (em->GetEffect(0x63ef90d9, 0, eff.AsPPTypeParam()))
                     eff.p->v2(1);
             }
-            if (sw.GetElapsedTime() > (uint64_t)gEndPauseDelay) {
+            if (sw.GetElapsedTime() > (uint64_t)g_015ad950) {
                 if (!gtm->FUN_00f18ff0())
                     gtm->IncPauseGate(0x4bf38a7);
             }
-            if (sw.GetElapsedTime() > (uint64_t)gEndSequenceDuration) {
+            if (sw.GetElapsedTime() > (uint64_t)g_015ad954) {
                 gtm->DecPauseGate(0x4bf38a7);
                 if (eff.p) {
                     eff.p->v3(0);

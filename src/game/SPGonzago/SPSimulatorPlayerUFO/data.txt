@@ -3,4 +3,5 @@
 016dc0f8 gStarRecordUnderMouse
 015b7434 gForceStarUpdate
 015b624c gLastHudInfoA
-016dc018 mRotation
+015b6220 gUFOTuning
+016dc018 gUFOEffectTransform

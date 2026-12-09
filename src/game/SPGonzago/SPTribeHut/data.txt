@@ -4,7 +4,3 @@
 0157c4fc gHitSpherePropDesc
 0157c3d0 gTribePropDesc
 0157c40c gUndamagedModelPropDesc
-01474598 mDestructModelHi
-01474584 mDestructModelLo
-01474570 mDestructModelMd
-014745ac mUndamagedModel
