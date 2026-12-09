@@ -867,7 +867,7 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
 }
 
 template <>
-__declspec(noinline) void eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd) {
+__declspec(noinline) eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* pBegin, const wchar_t* pEnd) {
   size_t n = (size_t)(pEnd - pBegin);
   if (n > (size_t)(mpCapacity - mpBegin)) {
     wchar_t* pNew = static_cast<wchar_t*>(operator new[]((n + 1) * sizeof(wchar_t)));
@@ -878,6 +878,7 @@ __declspec(noinline) void eastl::basic_string<wchar_t, eastl::allocator>::assign
   if (n) memmove(mpBegin, pBegin, n * sizeof(wchar_t));
   mpEnd = mpBegin + n;
   *mpEnd = 0;
+  return *this;
 }
 
 inline cSPVector2::cSPVector2() {}

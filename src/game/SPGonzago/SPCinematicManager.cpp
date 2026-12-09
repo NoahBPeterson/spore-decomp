@@ -29,6 +29,11 @@
 #include "SP/cSPPaletteUI.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+#include "eastl/string.h"
+#include "SP/SlotMessage.h"
+#include "SP/DirtyState.h"
+#include "SP/GlobalProperty.h"
+#include "EA/Messaging/HandlerHelpers.h"
 
 struct WStr {
     const wchar_t* mBegin;
@@ -50,14 +55,6 @@ struct Holder {
     void Set(uint32_t a, uint32_t b);
 };
 struct MessageHeader { uint32_t data[10]; uint32_t arg; };
-struct SlotMessage {
-    const void* vptr;          // +0x00
-    volatile long refCount;    // +0x04
-    uint32_t body[0x2c];       // +0x08 .. : 32 slots of 8 bytes; arg lives at +0x30, listener mask at +0x38
-
-    SlotMessage* Construct(uint32_t arg);
-    void Destruct();
-};
 
 struct WString {
     wchar_t* mpBegin;
@@ -72,7 +69,6 @@ struct WString {
     unsigned remaining() { return (unsigned)(mpCapacity - mpEnd); }
 
     WString& AppendSprintfVa(const wchar_t* fmt, va_list args);   // 0x004234b0
-    WString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     unsigned Find(const wchar_t* s, unsigned pos, unsigned n);    // 0x00423700
     void FreeBuffer();                                            // 0x004237d0
     void AllocateSelf(const wchar_t* first, const wchar_t* last); // 0x00423820
@@ -159,44 +155,11 @@ inline uint16_t* UninitializedCopy16(const uint16_t* first, const uint16_t* last
 }
 
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
-#define PVCAT2(a, b) a##b
-#define PVCAT(a, b) PVCAT2(a, b)
-#define PV virtual void PVCAT(pv_, __COUNTER__)();
-#define PV2 PV PV
-#define PV4 PV2 PV2
-#define PV8 PV4 PV4
-#define PV16 PV8 PV8
-struct Key12 {
-    uint32_t mA;
-    uint32_t mB;
-    uint32_t mC;
-    bool operator<(const Key12& rhs) const;      // 0x5715d0
-};
-struct Block36 { uint32_t mData[9]; };
-struct DirtyState {
-    uint16_t mDirtyFlags;
-    uint16_t mRevision;
-    Key12 mKey;            // +0x04
-    uint32_t mPad10;       // +0x10
-    Block36 mBlock;        // +0x14
-
-    void SetBlock(const Block36& b);
-    void SetKey(const Key12& k);
-};
 struct Vec3 { float x, y, z; };
 struct VecPair {
     Vec3 mA;
     Vec3 mB;
     VecPair& operator=(const VecPair& o);
-};
-struct OwnerHandle;
-struct OwnerTarget {
-    PV16 PV16 PV16 PV16 PV16 PV8 PV2 PV
-    virtual void Notify(OwnerHandle* h, int arg);   // +0x16c
-};
-struct OwnerHandle {
-    OwnerTarget* mpTarget;
-    void Notify();
 };
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -204,76 +167,6 @@ void  operator delete[](void* p);
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
-namespace eastl {
-class allocator_s0057_bfb0 { public:
-    void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, 0, 0); }
-    void deallocate(void* p) { operator delete[](p); }
-};
-}
-namespace eastl {
-extern wchar_t gEmptyString16[2];   // 0x01667BAC
-}
-namespace eastl {
-template <typename T> struct EmptyStr;
-}
-namespace eastl {
-template <> struct EmptyStr<wchar_t> { static wchar_t* Get() { return gEmptyString16; } };
-}
-namespace eastl {
-template <> struct EmptyStr<char>    { static char*    Get() { return (char*)gEmptyString16; } };
-}
-namespace eastl {
-template <typename T>
-inline T* CharStringUninitializedCopy(const T* pSource, const T* pEnd, T* pDest)
-{
-    memcpy(pDest, pSource, (size_t)(pEnd - pSource) * sizeof(T));
-    return pDest + (pEnd - pSource);
-}
-}
-namespace eastl {
-template <typename T, typename Allocator = allocator_s0057_bfb0>
-class basic_string_s0057_bfb0 {
-public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    Allocator mAllocator;
-
-    basic_string_s0057_bfb0() : mpBegin(EmptyStr<T>::Get()), mpEnd(EmptyStr<T>::Get()), mpCapacity(EmptyStr<T>::Get() + 1) {}
-    basic_string_s0057_bfb0(const basic_string_s0057_bfb0& x);
-    struct CtorDoNotInitialize {};
-    basic_string_s0057_bfb0(CtorDoNotInitialize, size_t n) : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(n + 1); *mpEnd = 0; }
-    basic_string_s0057_bfb0(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
-    ~basic_string_s0057_bfb0() { DeallocateSelf(); }
-
-    basic_string_s0057_bfb0& operator=(const basic_string_s0057_bfb0& x);
-
-    bool empty() const { return mpBegin == mpEnd; }
-    const T* c_str() const { return mpBegin; }
-    T* data() { return mpBegin; }
-    size_t size() const { return (size_t)(mpEnd - mpBegin); }
-
-    void AllocateSelf(size_t n);
-    void RangeInitialize(const T* pBegin, const T* pEnd)
-    {
-        const size_t n = (size_t)(pEnd - pBegin);
-        AllocateSelf(n + 1);
-        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
-        *mpEnd = 0;
-    }
-    void RangeInitialize(const T* pBegin);
-    void DeallocateSelf()
-    {
-        if ((mpCapacity - mpBegin) > 1)
-            DoFree(mpBegin);
-    }
-    void DoFree(T* p) { if (p) mAllocator.deallocate(p); }
-    basic_string_s0057_bfb0& assign(const T* pBegin, const T* pEnd);
-    basic_string_s0057_bfb0& append(const T* pBegin, const T* pEnd);
-    int sprintf(const char* fmt, ...);
-};
-}
-
 #define PV_s005c_a070(n) virtual void pv##n();
 class cAudioSystem {
  public:
@@ -523,14 +416,14 @@ WStr::WStr(const wchar_t* s, int unused)
 }
 
 // @ 0x0041e050
-WStr* __cdecl WStr_Format(WStr* s, const wchar_t* fmt, ...)
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::sprintf(const wchar_t* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    s->mEnd = s->mBegin;
-    s->AppendVPrintf(fmt, args);
+    mpEnd = mpBegin;
+    append_sprintf_va(fmt, args);
     va_end(args);
-    return s;
+    return *this;
 }
 
 // @ 0x00421c80
@@ -584,15 +477,15 @@ WString& WString::AppendSprintfVa(const wchar_t* fmt, va_list args)
 }
 
 // @ 0x00423650
-WString& WString::Assign(const wchar_t* first, const wchar_t* last)
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last)
 {
     const unsigned n = (unsigned)(last - first);
     if (n <= (unsigned)(mpEnd - mpBegin)) {
         memcpy(mpBegin, first, n * 2);
-        Erase(mpBegin + n, mpEnd);
+        erase(mpBegin + n, mpEnd);
     } else {
         memcpy(mpBegin, first, (mpEnd - mpBegin) * 2);
-        Append(first + (mpEnd - mpBegin), last);
+        append(first + (mpEnd - mpBegin), last);
     }
     return *this;
 }
@@ -648,11 +541,11 @@ void ByteFixedBuf::ReleaseHeap()
 }
 
 // @ 0x00429520
-void WStr_s0042_92a0::Resize(uint32_t n)
+template <> void eastl::basic_string<wchar_t>::resize(uint32_t n)
 {
-    uint32_t sz = mEnd - mBegin;
-    if (n < sz) Erase(mBegin + n, mEnd);
-    else if (n > sz) AppendFill(n - sz, 0);
+    uint32_t sz = mpEnd - mpBegin;
+    if (n < sz) erase(mpBegin + n, mpEnd);
+    else if (n > sz) append(n - sz, 0);
 }
 
 // @ 0x00429580
@@ -927,7 +820,7 @@ uint64_t __cdecl GetStopwatchCycle()
 }
 
 // @ 0x0057cb60
-template <> eastl::basic_string_s0057_bfb0<wchar_t>& eastl::basic_string_s0057_bfb0<wchar_t>::operator=(const basic_string_s0057_bfb0<wchar_t>& x)
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::operator=(const basic_string<wchar_t>& x)
 {
     if (&x != this)
         assign(x.mpBegin, x.mpEnd);
