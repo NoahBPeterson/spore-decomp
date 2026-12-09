@@ -5,6 +5,8 @@
 #include "EA/Point2DT.h"
 #include "game/types.h"
 #include "cSPUIAnimator.h"
+#include "cISPUIBehaviorTimeFunction.h"
+#include "Spui/SPUIAnimation.h"
 #include "cSPUIAnimationSequence.h"
 #include "cSPUIBehaviorTimeFunction.h"
 #include "cSPUIObjectAnimation.h"
@@ -72,24 +74,8 @@ class IWindowMethods : public EA::COM::IUnknown32 {
   virtual void SetPhysicalSize(float, float);               // slot 29 (+0x74)
 };
 
-// Interface mirror of cISPUIBehaviorTimeFunction vtable slots 6..18 (from cSPUIBehaviorTimeFunction.h),
-// since cISPUIBehaviorTimeFunction.h declares unnamed slot_0..slot_18 which shifts derived virtuals by +0x48.
-class ITimeFunctionMethods : public EA::UTFWin::ISerializable {
- public:
-  virtual float GetCurrentValue() const;                    // slot 6  (+0x18)
-  virtual float GetEndValue() const;                        // slot 7  (+0x1c)
-  virtual float GetStartValue() const;                      // slot 8  (+0x20)
-  virtual void ResetTime();                                 // slot 9  (+0x24)
-  virtual float GetTime() const;                            // slot 10 (+0x28)
-  virtual void UpdateTime(float);                           // slot 11 (+0x2c)
-  virtual void SetNegated(bool);                            // slot 12 (+0x30)
-  virtual bool IsNegated() const;                           // slot 13 (+0x34)
-  virtual bool CanExpire() const;                           // slot 14 (+0x38)
-  virtual bool IsExpired() const;                           // slot 15 (+0x3c)
-};
-
-// Concrete time function helpers inheriting ITimeFunctionMethods (headers omit subclasses).
-class RampTimeFunction : public ITimeFunctionMethods {
+// Concrete time function helpers inheriting cISPUIBehaviorTimeFunction (headers omit subclasses).
+class RampTimeFunction : public cISPUIBehaviorTimeFunction {
  public:
   RampTimeFunction* Construct();                            // 0x007fd460
   void SetParams(float duration, float preDelay, float postDelay); // 0x007fd4a0
@@ -100,7 +86,7 @@ class SmoothRampTimeFunction : public RampTimeFunction {
   SmoothRampTimeFunction* Construct(float easeIn, float easeOut); // 0x007fd570
 };
 
-class DampedPeriodicTimeFunction : public ITimeFunctionMethods {
+class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
  public:
   DampedPeriodicTimeFunction* Construct(float damping);     // 0x007fd610
   void SetParams(float duration, float preDelay, float postDelay,
@@ -162,7 +148,7 @@ inline T ReadVolatile(T& value)
 struct AnimationTimerStorage {
     void* vptr;
     union {
-        ITimeFunctionMethods* mpTimeFunction;
+        cISPUIBehaviorTimeFunction* mpTimeFunction;
         void* mpTimeFunctionRaw;
     };
 };
@@ -367,9 +353,6 @@ extern "C" void __cdecl UninitializedCopyAnimInfoIter(
 // Forward declarations for internal callers within SPUIAnimation.cpp.
 AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
     AnimationTimerStorage* out, float duration, float preDelay, float postDelay);
-AnimationTimerStorage* __cdecl SPUICreateAnimationTimerSmoothRamp(
-    AnimationTimerStorage* out, float duration, float easeIn, float easeOut,
-    float preDelay, float postDelay);
 AnimationTimerStorage* __cdecl SPUICreateAnimationTimerDampedPeriodic(
     AnimationTimerStorage* out, float duration, float freq, float amp,
     float damping, float phase, float preDelay, float postDelay);
@@ -451,7 +434,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
     void* alloc = GetUIAllocator();
     void* mem = AllocUIAligned(0x48, 4, "SPUICreateAnimationTimerRamp", alloc);
     RampTimeFunction* obj = mem ? static_cast<RampTimeFunction*>(mem)->Construct() : 0;
-    ITimeFunctionMethods* old = out->mpTimeFunction;
+    cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
         if (obj)
             obj->AddRef();
@@ -464,25 +447,16 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerRamp(
 }
 
 // @ 0x007f60d0
-AnimationTimerStorage* __cdecl SPUICreateAnimationTimerSmoothRamp(
-    AnimationTimerStorage* out, float duration, float easeIn, float easeOut,
-    float preDelay, float postDelay)
+cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(
+    float duration, float easeIn, float easeOut, float preDelay, float postDelay)
 {
-    out->vptr = &g_cAnimationTimerVtable;
-    out->mpTimeFunction = 0;
+    cSPUIAnimator::cAnimationTimer timer;
     void* alloc = GetUIAllocator();
     void* mem = AllocUIAligned(0x48, 4, "cSPUIBehaviorTimeFunctionSmoothRamp", alloc);
     SmoothRampTimeFunction* obj = mem ? static_cast<SmoothRampTimeFunction*>(mem)->Construct(easeIn, easeOut) : 0;
-    ITimeFunctionMethods* old = out->mpTimeFunction;
-    if (obj != old) {
-        if (obj)
-            obj->AddRef();
-        out->mpTimeFunction = obj;
-        if (old)
-            old->Release();
-    }
+    timer.mpTimeFunction = obj;
     obj->SetParams(duration, preDelay, postDelay);
-    return out;
+    return timer;
 }
 
 // 0x007f6170: not byte-exact; the byte-exact version is the lifted one in match/slices/s007f6170/s007f6170.cpp
@@ -495,7 +469,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerDampedPeriodic(
     void* alloc = GetUIAllocator();
     void* mem = AllocUIAligned(0x50, 4, "cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
     DampedPeriodicTimeFunction* obj = mem ? static_cast<DampedPeriodicTimeFunction*>(mem)->Construct(damping) : 0;
-    ITimeFunctionMethods* old = out->mpTimeFunction;
+    cISPUIBehaviorTimeFunction* old = out->mpTimeFunction;
     if (obj != old) {
         if (obj)
             obj->AddRef();
@@ -549,7 +523,7 @@ bool cSPUIAnimator::Empty()
     for (uint32_t i = 0; i < count; ++i) {
         cAnimationInfo* entry = &mAnimationInfos.mpBegin[i];
         if (entry->mpObject.mpObject != 0) {
-            ITimeFunctionMethods* timer = static_cast<ITimeFunctionMethods*>(
+            cISPUIBehaviorTimeFunction* timer = static_cast<cISPUIBehaviorTimeFunction*>(
                 static_cast<EA::UTFWin::ISerializable*>(entry->mAnimation.mTimer.mpTimeFunction.mpObject));
             if (timer == 0)
                 return false;
@@ -609,7 +583,7 @@ bool WindowTargetPositionUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         float y = (anim->mData.mTargetPos.y - anim->mData.mFromPos.y) * t + anim->mData.mFromPos.y;
@@ -646,7 +620,7 @@ bool WindowTargetOffsetUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         float y = (anim->mData.mTargetPos.y - anim->mData.mFromPos.y) * t + anim->mData.mFromPos.y;
@@ -682,7 +656,7 @@ bool WindowTargetScaleUpdate(AnimationInstance<WindowScaleAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         float sy = (anim->mData.mTargetScaleY - anim->mData.mFromScaleY) * t + anim->mData.mFromScaleY;
@@ -721,7 +695,7 @@ bool WindowTargetSizeUpdate(AnimationInstance<WindowPositionAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         float h = (anim->mData.mTargetPos.y - anim->mData.mFromPos.y) * t + anim->mData.mFromPos.y;
@@ -759,7 +733,7 @@ bool WindowTargetAreaUpdate(AnimationInstance<WindowAreaAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         EA::RectT<float> area;
@@ -798,7 +772,7 @@ bool WindowTargetShadeAlphaUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         uint32_t cur = anim->mData.mpWin->GetShadeColor();
@@ -830,7 +804,7 @@ bool WindowTargetShadeUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         anim->mData.mpWin->GetShadeColor();
@@ -866,7 +840,7 @@ bool ObjectAnimationUpdate(AnimationInstance<ObjectAnimData>* anim,
             return anim->mData.mpObject != 0;
         }
     } else if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         anim->mData.mpSetterFunc(
@@ -909,7 +883,7 @@ AnimationInfoStorage* AnimationInfoStorage::CopyConstruct(const AnimationInfoSto
     mAnimation.vptr = &g_cAnimationVtable;
     mAnimation.mActionFunc = src->mAnimation.mActionFunc;
     mAnimation.mTimer.vptr = &g_cAnimationTimerVtable;
-    ITimeFunctionMethods* timer = src->mAnimation.mTimer.mpTimeFunction;
+    cISPUIBehaviorTimeFunction* timer = src->mAnimation.mTimer.mpTimeFunction;
     mAnimation.mTimer.mpTimeFunction = timer;
     if (timer)
         timer->AddRef();
@@ -924,7 +898,7 @@ AnimInfoStorage* AnimInfoStorage::CopyConstruct(const AnimInfoStorage* src)
     mAnimation.vptr = &g_cAnimationVtable;
     mAnimation.mActionFunc = src->mAnimation.mActionFunc;
     mAnimation.mTimer.vptr = &g_cAnimationTimerVtable;
-    ITimeFunctionMethods* timer = src->mAnimation.mTimer.mpTimeFunction;
+    cISPUIBehaviorTimeFunction* timer = src->mAnimation.mTimer.mpTimeFunction;
     mAnimation.mTimer.mpTimeFunction = timer;
     if (timer)
         timer->AddRef();
@@ -952,7 +926,7 @@ void UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
             dst->mAnimation.vptr = &g_cAnimationVtable;
             dst->mAnimation.mActionFunc = first->mAnimation.mActionFunc;
             dst->mAnimation.mTimer.vptr = &g_cAnimationTimerVtable;
-            ITimeFunctionMethods* timer = first->mAnimation.mTimer.mpTimeFunction;
+            cISPUIBehaviorTimeFunction* timer = first->mAnimation.mTimer.mpTimeFunction;
             dst->mAnimation.mTimer.mpTimeFunction = timer;
             if (timer)
                 timer->AddRef();
@@ -973,7 +947,7 @@ struct IntrusivePtr_007f6f80 {
 };
 
 struct AnimTimer_007f6f80 {
-    IntrusivePtr_007f6f80<ITimeFunctionMethods> mpTimeFunction;
+    IntrusivePtr_007f6f80<cISPUIBehaviorTimeFunction> mpTimeFunction;
     virtual ~AnimTimer_007f6f80() {}
 };
 
@@ -1007,9 +981,9 @@ AnimationStorage* AnimationStorage::Assign(const AnimationStorage* src)
     // Preserve the field-store/old-reference-load order.
     AnimationActionFn volatile& actionSlot = mActionFunc;
     actionSlot = src->mActionFunc;
-    ITimeFunctionMethods* volatile& timerSlot = mTimer.mpTimeFunction;
-    ITimeFunctionMethods* old = timerSlot;
-    ITimeFunctionMethods* next = src->mTimer.mpTimeFunction;
+    cISPUIBehaviorTimeFunction* volatile& timerSlot = mTimer.mpTimeFunction;
+    cISPUIBehaviorTimeFunction* old = timerSlot;
+    cISPUIBehaviorTimeFunction* next = src->mTimer.mpTimeFunction;
     if (next != old) {
         if (next)
             next->AddRef();
@@ -1070,7 +1044,7 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
         return anim->mData.mpWin != 0;
     }
     if (action == cSPUIAnimator::cAnimation::kUpdate) {
-        ITimeFunctionMethods* timer = anim->mTimer.mpTimeFunction;
+        cISPUIBehaviorTimeFunction* timer = anim->mTimer.mpTimeFunction;
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         float rot[4];
@@ -1095,7 +1069,7 @@ AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRota
     AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* target,
     cSPVector4 rotation, AnimationTimerStorage* timer)
 {
-    ITimeFunctionMethods* tf = timer->mpTimeFunction;
+    cISPUIBehaviorTimeFunction* tf = timer->mpTimeFunction;
     out->vptr = &g_cAnimationVtable;
     out->mTimer.vptr = &g_cAnimationTimerVtable;
     out->mTimer.mpTimeFunction = 0;
@@ -1261,7 +1235,7 @@ AnimationInstance<ObjectEventAnimData>* SPUICreateObjectEventAnimation(
     out->vptr = &g_cAnimationVtable;
     void** timerVptr = &out->mTimer.vptr;
     *timerVptr = &g_cAnimationTimerVtable;
-    ITimeFunctionMethods** tf = &out->mTimer.mpTimeFunction;
+    cISPUIBehaviorTimeFunction** tf = &out->mTimer.mpTimeFunction;
     *tf = 0;
     ObjectEventAnimData* data = new (&out->mData) ObjectEventAnimData();
     data->mpEventFunc = eventFunc;
@@ -1400,17 +1374,14 @@ AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
     dest->vptr = &g_cAnimationTimerVtable;
     dest->mpTimeFunction = 0;
     if (type == 1) {
-        AnimationTimerStorage tmp;
-        SPUICreateAnimationTimerSmoothRamp(&tmp, total, 0.5f, 0.0f, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction);
+        cSPUIAnimator::cAnimationTimer tmp = SPUICreateAnimationTimerSmoothRamp(total, 0.5f, 0.0f, ratio, 0.0f);
+        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction.mpObject);
     } else if (type == 2) {
-        AnimationTimerStorage tmp;
-        SPUICreateAnimationTimerSmoothRamp(&tmp, total, 0.0f, 0.5f, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction);
+        cSPUIAnimator::cAnimationTimer tmp = SPUICreateAnimationTimerSmoothRamp(total, 0.0f, 0.5f, ratio, 0.0f);
+        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction.mpObject);
     } else if (type == 3) {
-        AnimationTimerStorage tmp;
-        SPUICreateAnimationTimerSmoothRamp(&tmp, total, 0.5f, 0.5f, ratio, 0.0f);
-        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction);
+        cSPUIAnimator::cAnimationTimer tmp = SPUICreateAnimationTimerSmoothRamp(total, 0.5f, 0.5f, ratio, 0.0f);
+        RefAssign(dest->mpTimeFunction, tmp.mpTimeFunction.mpObject);
     } else {
         AnimationTimerStorage tmp;
         SPUICreateAnimationTimerRamp(&tmp, total, ratio, 0.0f);

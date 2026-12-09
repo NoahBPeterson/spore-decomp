@@ -2,7 +2,7 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?DestroyAnimInfoRange@@YGXPAUcAnimInfo@cSPUIAnimationSequence@@0@Z  007f5f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?ScalarDeletingDtor@AnimInfoStorage@@QAEPAXD@Z  007f5ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateAnimationTimerRamp@@YAPAUAnimationTimerStorage@@PAU1@MMM@Z  007f6040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateAnimationTimerSmoothRamp@@YAPAUAnimationTimerStorage@@PAU1@MMMMM@Z  007f60d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateAnimationTimerSmoothRamp@@YA?AUcAnimationTimer@cSPUIAnimator@@MMMMM@Z  007f60d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?Update@cSPUIAnimator@@QAEXXZ  007f63b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?WindowTargetOffsetUpdate@@YA_NPAU?$AnimationInstance@UWindowPositionAnimData@@@@MMH@Z  007f65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?WindowTargetScaleUpdate@@YA_NPAU?$AnimationInstance@UWindowScaleAnimData@@@@MMH@Z  007f66f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
