@@ -106,6 +106,9 @@ class cSPUIChoiceDialog : public EA::UTFWin::IWinProc_s005f_e1d0, public EA::Ref
   virtual uint32_t GetEventFlags() const;
   virtual bool HandleUIMessage(IWindow_s005f_e1d0* pWindow, const EA::UTFWin::Message_s005f_e1d0& message);
 
+  bool FUN_005fe5f0();
+  uint32_t GetAccessFlags();
+  uint32_t FUN_006c0200();
   void Close();
   void Show();
   bool IsButtonChecked(uint32_t id);
