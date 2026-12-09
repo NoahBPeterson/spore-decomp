@@ -622,9 +622,6 @@ public:
     void  FUN_01067e70(void* p1, Key* key);
     Blk28* FUN_01067ef0(u32 id);
     void  FUN_01067f60(u32 on);
-    u8    ToggleSlotsUI();  // 0x01067fb0 (cSPUISpace::ToggleSlotsUI)
-    u8    ToggleMinimapUI();  // 0x01068080 (cSPUISpace::ToggleMinimapUI)
-    u8    UpdateStarMapFilters();  // 0x01068140 (cSPUISpace::UpdateStarMapFilters)
     void  FUN_010681e0(int a, int b);
     void  FUN_01068230();
     void  FUN_010682a0(u32 id);
@@ -5427,7 +5424,9 @@ public:
     uint8_t        pad00[0x10];
     void*          mpCommandDeleteCargoButtonState;        // +0x10
     uint32_t       mDeleteButtonWindow;                    // +0x14
-    uint8_t        pad18[0x224 - 0x18];
+    uint8_t        pad18[0x1fc - 0x18];
+    ::cString      mMinimapOffTip;                         // +0x1fc
+    ::cString      mMinimapOnTip;                          // +0x210
     cSPUIGlobalUI_s0107_27e0* mpGlobalUI;                             // +0x224
     uint8_t        pad228[0x258 - 0x228];
     cSPUILayout*   mpLayout;                               // +0x258
@@ -5444,10 +5443,10 @@ public:
     void     FUN_010666b0();                                 // 0x010666b0
     void*    FUN_01067ef0(uint32_t arg);                     // 0x01067ef0
     void     FUN_0106f1a0(void* blk, char mode);             // 0x0106f1a0
-    uint8_t  FUN_01067fb0();                                 // 0x01067fb0  ToggleSlotsUI
+    uint8_t  ToggleSlotsUI();                                // 0x01067fb0
     uint8_t  FUN_01066570();                                 // 0x01066570
-    uint8_t  FUN_01068080();                                 // 0x01068080  ToggleMinimapUI
-    uint8_t  FUN_01068140();                                 // 0x01068140  UpdateStarMapFilters
+    uint8_t  ToggleMinimapUI();                              // 0x01068080
+    uint8_t  UpdateStarMapFilters();                         // 0x01068140
     uint8_t  FUN_01068350();                                 // 0x01068350
     uint32_t FUN_01066150(uint32_t id);                      // 0x01066150
     void     FUN_0106e3e0(uint32_t index);                   // 0x0106e3e0  ToggleToolUI
@@ -7583,7 +7582,7 @@ void cSPUISpace_s0106_78e0::FUN_01067f60(u32 on)
 }
 
 // @ 0x01067fb0
-u8 cSPUISpace_s0106_78e0::ToggleSlotsUI()
+u8 SP::cSPUISpace_s0107_27e0::ToggleSlotsUI()
 {
     void* w0 = mpGlobalUI->FindWindowByID(0x4359752);
     void* btn = 0;
@@ -7598,13 +7597,13 @@ u8 cSPUISpace_s0106_78e0::ToggleSlotsUI()
     VCallV2(winA, 0x7c, 1, (u32)on);
     void* rec = SP_GetActivePlanetRecord();
     u8 has = 0;
-    if (rec != 0 && (((cPlanetRecord*)rec)->mFlags & 0x800) != 0) has = 1;
+    if (rec != 0 && (((::cPlanetRecord*)rec)->mFlags & 0x800) != 0) has = 1;
     VCallV2(winB, 0x7c, 1, (u32)has);
     return on;
 }
 
 // @ 0x01068080
-u8 cSPUISpace_s0106_78e0::ToggleMinimapUI()
+u8 SP::cSPUISpace_s0107_27e0::ToggleMinimapUI()
 {
     void* w0 = mpGlobalUI->FindWindowByID(0x562a141);
     void* btn = 0;
@@ -7616,14 +7615,14 @@ u8 cSPUISpace_s0106_78e0::ToggleMinimapUI()
         if ((VCallU8(p, 0x28) & 1) != 0) on = 1;
     }
     VCallV2(pw, 0x7c, 2, (u32)on);
-    cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
+    ::cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
     void* host = (void*)VCallU32(btn, 0x10);
     SetTooltipText(host, tip->GetText(), -1, 1);
     return on;
 }
 
 // @ 0x01068140
-u8 cSPUISpace_s0106_78e0::UpdateStarMapFilters()
+u8 SP::cSPUISpace_s0107_27e0::UpdateStarMapFilters()
 {
     void* w0 = mpGlobalUI->FindWindowByID(0x453ef531);
     void* btn = 0;
@@ -7632,7 +7631,7 @@ u8 cSPUISpace_s0106_78e0::UpdateStarMapFilters()
     u32 flags = VCallU32(btn, 0x20);
     u8 on = (u8)((flags >> 2) & 1);
     VCallV2(pw, 0x7c, 2, (u32)on);
-    cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
+    ::cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
     void* host = (void*)VCallU32(btn, 0x10);
     SetTooltipText(host, tip->GetText(), -1, 1);
     return on;
@@ -11285,7 +11284,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
         if (msg[2] != 0x287259f6u)
             return true;
         mb5d0 = (msg[5] != 0) ? 1 : 0;
-        FUN_01067fb0();
+        ToggleSlotsUI();
         RecordEvent2(0xefaaa0c7u, GetRecorderState());
         return true;
     }
@@ -11304,7 +11303,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
     if (id == 0x562a141u) {
         if (msg[2] != 0x287259f6u)
             return false;
-        uint8_t b = FUN_01068080();
+        uint8_t b = ToggleMinimapUI();
         RecordEvent2(0x98b8139du + (b ? 0x6c491d1au : 0), GetRecorderState());
         return true;
     }
@@ -11393,7 +11392,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
     if (id == 0x453ef531u) {
         if (msg[2] != 0x287259f6u)
             return false;
-        uint8_t b = FUN_01068140();
+        uint8_t b = UpdateStarMapFilters();
         RecordEvent2(0x98b8139du + (b ? 0x6c491d1au : 0), GetRecorderState());
         return true;
     }
