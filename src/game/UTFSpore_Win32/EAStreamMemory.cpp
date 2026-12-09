@@ -256,32 +256,30 @@ void __fastcall FUN_0093bde0(EA::IO::GraphicsFactoryAsyncRequest* self)
 bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type nSize, unsigned char copy, unsigned char freeData, void* alloc)
 {
     bool result = false;
-    do {
-        if (pData == 0 && nSize == 0) {
-            SharedRelease(mpSharedPointer);
-            mpSharedPointer = 0;
-            result = true;
-            break;
-        }
+    if (pData == 0 && nSize == 0) {
+        SharedRelease(mpSharedPointer);
+        mpSharedPointer = 0;
+        result = true;
+    } else {
         if (alloc == 0)
             alloc = DefaultAllocator();
         void* data = pData;
         if (copy == 0)
             data = ((void*(__thiscall*)(void*, size_type, int, int))((void**)alloc)[2])(alloc, nSize, 0, 0);
-        if (data == 0)
-            break;
-        SharedRelease(mpSharedPointer);
-        SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
-        if (sp != 0)
-            sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
-        mpSharedPointer = sp;
-        if (sp == 0)
-            break;
-        _InterlockedIncrement(&sp->base2.mnRefCount);
-        if (pData != 0 && nSize != 0 && copy == 0)
-            MemCpyThunk(data, pData, nSize);
-        result = true;
-    } while (0);
+        if (data != 0) {
+            SharedRelease(mpSharedPointer);
+            SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
+            if (sp != 0)
+                sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
+            mpSharedPointer = sp;
+            if (sp != 0) {
+                _InterlockedIncrement(&sp->base2.mnRefCount);
+                if (pData != 0 && nSize != 0 && copy == 0)
+                    MemCpyThunk(data, pData, nSize);
+                result = true;
+            }
+        }
+    }
     if (mpSharedPointer == 0) {
         mnCapacity = 0;
         mnPosition = 0;
