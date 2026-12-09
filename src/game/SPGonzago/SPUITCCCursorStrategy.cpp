@@ -914,20 +914,17 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             if (count > 0) {
 
                 if (selectionMode == 1 && (anyColonists || anyMilitary)) {
-                    cGameObject* target;
+                    cGameObject* target = 0;
                     if (building && !building->mSpatial.IsPlayerOwned() && building->mCombatant.GetDamageState() != 2)
                         target = building->GetOwner();
                     else if (turret && !turret->mSpatial.IsPlayerOwned() && turret->mCombatant.GetDamageState() != 2)
                         target = turret->GetTarget();
-                    else
-                        goto noTarget;
                     if (target) {
                         bool moved = Vector3NotEqual(((cTarget*)target)->GetPosition(), gInvalidScreenPos);
                         if (anyNotLand || moved)
                             cursorMgr->SetLocalCursor(0x3570021);
                     }
                 }
-        noTarget:
                 CastGameBundle(obj);
                 if (!building || !building->mSpatial.IsPlayerOwned()) {
                     Vector3 pos;
