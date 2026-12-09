@@ -10,6 +10,7 @@ using EA::IO::IStream;
 using SP::cFaceCluster;
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
+#include "SP/MeshDataFunctions.h"
 
 // ---- items of slice s0071e390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_PrimTab5c[10];         // 0x0140cf5c
@@ -26,24 +27,6 @@ int*  CopyInts(int* first, int* last, int* dest);                 // 0x007eb060 
 int*  CopyBackwardInts(int* first, int* last, int* destEnd);      // 0x00c16090 (copy_backward)
 void  FillInt(int* first, int* last, const int* value);           // 0x0071e5e0
 void  FillNInt(int* first, unsigned n, const int* value);         // 0x0071e7a0
-struct VecInt {
-    int* mpBegin; int* mpEnd; int* mpCapacity; int mAllocPad; int* mpFixed;
-    void DoInsertValues(int* position, unsigned n, const int* value);   // 0x0071e870
-    void DoInsertValue(int* position, const int& value);               // 0x004558a0
-    void reserve(unsigned n);                                          // 0x004e0880
-    void resize(unsigned n);                                           // 0x0071ef50
-    int* erase(int* first, int* last);                                 // 0x004ce270
-    void push_back(const int& v)
-    {
-        if (mpEnd < mpCapacity) {
-            int* p = mpEnd++;
-            if (p)
-                *p = v;
-        } else {
-            DoInsertValue(mpEnd, v);
-        }
-    }
-};
 struct RefCounted {                 // EA::AutoRefCount target with inline interlocked refcount
     virtual void* Destroy(int flag);
     long mRefCount;
@@ -138,11 +121,6 @@ struct VecKeyPair {
         }
     }
 };
-struct MeshPrims {
-    char pad_00[0x30];
-    Prim14* mpPrimBegin;            // +0x30
-    Prim14* mpPrimEnd;              // +0x34
-};
 cFaceCluster* UninitCopyFC(cFaceCluster** out, cFaceCluster* first, cFaceCluster* last,
                            cFaceCluster* dest, cFaceCluster* ref);                   // 0x008f05f0
 cFaceCluster* UninitFillNFC(cFaceCluster* dest, unsigned n, const cFaceCluster* v,
@@ -214,12 +192,6 @@ struct Obj13 {
     char* mBase;        // +0x1c
     bool func_dc90(int idx);
     int  findShort(int idx, int key);
-};
-struct VecDescr {
-    char pad_00[8];
-    char* mpBegin;          // +0x08
-    char* mpEnd;            // +0x0c
-    char* mpCapacity;       // +0x10
 };
 struct Rend {
     virtual void v0() = 0;                          // +0x00
@@ -335,16 +307,16 @@ int Model::sumSection()
 }
 
 // @ 0x0071dd80
-int Vec20_find(const VecDescr* v, uint32_t key)
+int SP::GetEltCount(const SP::cMeshData* meshData, SP::tMDElementClass eltClass)
 {
-    int n = (int)((v->mpEnd - v->mpBegin) >> 5);
+    int n = meshData->mEltArrays.mpEnd - meshData->mEltArrays.mpBegin;
     int i = 0;
     if (n > 0) {
         _ReadWriteBarrier();
-        const char* begin = v->mpBegin;
+        const SP::cMDElementArray* arrays = meshData->mEltArrays.mpBegin;
         do {
-            if (*(const uint32_t*)(begin + i * 0x20 + 0xc) == key)
-                return *(const int*)(begin + i * 0x20 + 0x10);
+            if (arrays[i].mClass == eltClass)
+                return arrays[i].mArray.mNumElts;
             ++i;
         } while (i < n);
     }
@@ -352,19 +324,20 @@ int Vec20_find(const VecDescr* v, uint32_t key)
 }
 
 // @ 0x0071ddc0
-int __cdecl FindStreamEntry(const Model* m, int semantic, int usageIdx, int number, int type)
+int SP::FindEltArrayIndex(const SP::cMeshData* meshData, SP::tMDSemantic semantic, int number,
+                          SP::tMDDataType type, SP::tMDElementClass eltClass)
 {
-    int n = (int)(m->mStreamsEnd - m->mStreamsBegin);
+    int n = meshData->mEltArrays.mpEnd - meshData->mEltArrays.mpBegin;
     if (n > 0) {
-        const ModelStreamEntry* e = m->mStreamsBegin;
+        const SP::cMDElementArray* e = meshData->mEltArrays.mpBegin;
         int i = 0;
         do {
-            if ((semantic == 0 || e->semantic == semantic) &&
-                (usageIdx == -1 || e->usageIdx == usageIdx) &&
-                (number == 0 || e->number == number)) {
-                if (type == 0xe)
+            if ((semantic == SP::kMDSemanticNA || e->mSemantic == semantic) &&
+                (number == -1 || e->mNumber == number) &&
+                (type == SP::kMDDataTypeNA || e->mType == type)) {
+                if (eltClass == SP::kMDElementClassNA)
                     return i;
-                if (e->type == type)
+                if (e->mClass == eltClass)
                     return i;
             }
             ++i;
@@ -434,13 +407,13 @@ bool __cdecl SelectStreams(const Model* m, int count, int* out, const int* seman
 }
 
 // @ 0x0071e040
-int Obj13_findShort(Obj13* self, int idx, int key)
+int SP::GetFormatIndex(const SP::cMeshData* meshData, int section, int eltArray)
 {
-    int* p = (int*)(self->mBase + idx * 0x8c + 0x14);
-    const short* q = (const short*)p[0];
-    const short* ps = q;
-    for (int i = 0; i < ((int)((p[1] - (int)q) >> 2)); ++i, ps += 2)
-        if (*ps == key)
+    const eastl::fixed_vector<SP::cMDFormatEntry, 6, 1>& format = meshData->mSections.mpBegin[section].mFormat;
+    const SP::cMDFormatEntry* begin = format.mpBegin;
+    const SP::cMDFormatEntry* entry = begin;
+    for (int i = 0; i < format.mpEnd - begin; ++i, ++entry)
+        if (entry->mElts == eltArray)
             return i;
     return -1;
 }
@@ -903,13 +876,14 @@ void MergeKeys(VecKeyPair* vec, int n, const int* keys)
 }
 
 // @ 0x0071ee10
-void FindPrimitives(MeshPrims* mesh, VecInt* out, int typeEntry, int start, int aux)
-{    out->reserve((unsigned)(mesh->mpPrimEnd - mesh->mpPrimBegin));
-    if (start == 0 && aux < 0) {
+void SP::FindPrimitives(const SP::cMeshData* meshData, VecInt* out, int section, SP::tMDPrimType primType, int subset)
+{
+    out->reserve(meshData->mPrimitives.size());
+    if (primType == SP::kMDPrimTypeNA && subset < 0) {
         int i = 0;
-        int n = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
+        int n = meshData->mPrimitives.mpEnd - meshData->mPrimitives.mpBegin;
         for (; i < n; ++i) {
-            if (mesh->mpPrimBegin[i].mEntry == typeEntry) {
+            if (meshData->mPrimitives.mpBegin[i].mSection == section) {
                 if (out->mpEnd < out->mpCapacity) {
                     int* __restrict p = out->mpEnd++;
                     if (p)
@@ -921,11 +895,11 @@ void FindPrimitives(MeshPrims* mesh, VecInt* out, int typeEntry, int start, int 
         }
     } else {
         int i = 0;
-        int n = (int)(mesh->mpPrimEnd - mesh->mpPrimBegin);
+        int n = meshData->mPrimitives.mpEnd - meshData->mPrimitives.mpBegin;
         for (; i < n; ++i) {
-            if ((typeEntry == -1 || mesh->mpPrimBegin[i].mEntry == typeEntry)
-                && (start == 0 || mesh->mpPrimBegin[i].mType == start)
-                && (aux == -1 || mesh->mpPrimBegin[i].mAux == aux)) {
+            if ((section == -1 || meshData->mPrimitives.mpBegin[i].mSection == section)
+                && (primType == SP::kMDPrimTypeNA || meshData->mPrimitives.mpBegin[i].mPrimType == primType)
+                && (subset == -1 || meshData->mPrimitives.mpBegin[i].mSubset == subset)) {
                 if (out->mpEnd < out->mpCapacity) {
                     int* __restrict p = out->mpEnd++;
                     if (p)
@@ -935,4 +909,5 @@ void FindPrimitives(MeshPrims* mesh, VecInt* out, int typeEntry, int start, int 
                 }
             }
         }
-    }}
+    }
+}

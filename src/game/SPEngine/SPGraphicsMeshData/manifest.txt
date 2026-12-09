@@ -5,11 +5,11 @@
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Obj13_e320@@YADPAX0@Z  0071e320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FillInt@@YAXPAH0PBH@Z  0071e5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FillNInt@@YAXPAHIPBH@Z  0071e7a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Obj13_findShort@@YAHPAUObj13@@HH@Z  0071e040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?GetFormatIndex@SP@@YAHPBUcMeshData@1@HH@Z  0071e040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?WriteStream@@YA_NPAURend@@PBUStream@@@Z  0071dbf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshData.cpp  ?Vec20_find@@YAHPBUVecDescr@@I@Z  0071dd80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?GetEltCount@SP@@YAHPBUcMeshData@1@W4tMDElementClass@1@@Z  0071dd80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?CollectVertexIndices@@YAXPBUMesh20@@PAUVecInt@@HHH@Z  0071ec20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindPrimitives@@YAXPAUMeshPrims@@PAUVecInt@@HHH@Z  0071ee10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshData.cpp  ?FindPrimitives@SP@@YAXPBUcMeshData@1@PAUVecInt@@HW4tMDPrimType@1@H@Z  0071ee10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?CollectVertexIndicesByKey@@YAXPBUMesh20@@PAUVecInt@@H@Z  0071ecc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?MergeKeys@@YAXPAUVecKeyPair@@HPBH@Z  0071ed30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshData.cpp  ?sumSection@Model@@QAEHXZ  0071dcc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
