@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_167c988[];
 extern "C" char g_145ea00[];
 extern "C" char g_145ea48[];
 extern "C" char g_145ea80[];
@@ -2678,6 +2677,7 @@ struct NounFactory {                  // the object 0x00920090 returns; slot 8 b
 // @ 0x00b20c60
 SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
 {
+    extern "C" char g_167c988[];   // 0x0167c988
     ((SysGui*)g_167c988)->SetSerializer();
     SP::cGameData* obj = ((NounFactory*)FUN_00920090())->Create(id, 0x17f243b, 0, 0);
     if (obj) obj->AddRef();
@@ -2983,6 +2983,7 @@ void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
 // @ 0x00b22960
 void SP::cGameNounManager::OnIdle()
 {
+    extern "C" char g_167c988[];   // 0x0167c988
     ((SysGui*)g_167c988)->SetSerializer();
     IRefCount* ctx = GetModelManager()->Lookup(0xeb9968);
     if (ctx) ctx->AddRef();
