@@ -1826,15 +1826,6 @@ class dynamics_walking_s009c_4a30 { public:
 };
 }
 namespace nSPCreatureAnim {
-struct body_vec {                                           // object at instance+0x2e4
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    uint32 mAllocator;
-    void FUN_009c3040(int n);                               // 0x009c3040
-};
-}
-namespace nSPCreatureAnim {
 struct sub_2f8;
 }
 namespace nSPCreatureAnim {
@@ -8433,7 +8424,7 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
     inst->speed_scale = 1.0f;
     inst->requested_scale = 1.0f;
 
-    ((body_vec*)&inst->Bodies.mpBegin)->FUN_009c3040((int)count);
+    ((WiggleVec*)&inst->Bodies.mpBegin)->Resize((unsigned)count);
     inst->root = inst->Bodies.mpBegin;
     inst->mPositionVelocity.x = 0.0f; inst->mPositionVelocity.y = 0.0f;
     inst->mPositionVelocity.z = 0.0f; inst->mAngleVelocity = 0.0f;

@@ -322,7 +322,7 @@ public:
     uint32_t m380[0x40]; // tail to 0x480
 
     void Method7110(int);                                    // 0x006e7110
-    void Method7270(void*, void*);                           // 0x006e7270
+    void Method7270(void*, int);                             // 0x006e7270
     void DispatchList(unsigned char* list, int arg);         // 0x006e73d0
     char Method7450(unsigned char flags);                    // 0x006e7450
     void Method7880(int arg);                                // 0x006e7880
@@ -354,7 +354,6 @@ typedef char  (__thiscall* VFnB)(void*, unsigned, void**); // property fetch
 typedef void  (__thiscall* VFnS)(void*, void*, int, int);  // viewer setup
 typedef void  (__thiscall* VFnM)(void*, int, int, void*);  // material create
 typedef void  (__thiscall* VFnP)(void*, void*, unsigned);  // message register
-void __fastcall FUN_006e7270(void* self, int dummy, void* a, int arg);  // 0x006e7270
 // ---- items of slice s006e7110 end
 
 // ---- items of slice s006e80d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1950,7 +1949,6 @@ extern "C" void  FUN_006eca50(void* first, void* last);                     // v
 extern "C" void  FUN_006ec1f0(void* self);                                  // +0x48 subobject
 extern "C" void  FUN_006ebcb0(void* self);                                  // +0x1b8 subobject
 extern "C" void  FUN_006ebc50(void* self);                                  // +0x174 subobject
-extern "C" void  FUN_006e9990(void* self);                                  // subobject at +0x1c
 extern "C" void  FUN_006ec730(void* out);                                   // temp build into [esp+4]
 extern "C" void  FUN_006ecfc0(void* dst, void* src);                        // temp assign
 extern "C" void  FUN_006ecb40(void* end, unsigned extra, const void* val);  // vector<bool> grow
@@ -2563,7 +2561,7 @@ void Host3::Method7110(int arg)
 }
 
 // @ 0x006e7270
-void Host3::Method7270(void* boxState, void* arg)
+void Host3::Method7270(void* boxState, int arg)
 {
     (void)arg;
     Record12* it = (Record12*)m08;
@@ -2614,7 +2612,7 @@ void Host3::DispatchList(unsigned char* list, int arg)
         int i = 0;
         unsigned char* p = list;
         do {
-            FUN_006e7270(this, 0, *(void**)(p + 4), arg);
+            Method7270(*(void**)(p + 4), arg);
             ++i;
             p += 4;
         } while (i < (int)(unsigned char)*list);
@@ -5627,7 +5625,7 @@ cEffectsRendererMain::~cEffectsRendererMain()
 
     if (p40) p40->Release();                   // vtable+4
 
-    FUN_006e9990(&vptr1c);
+    ((C9990*)&vptr1c)->C9990::~C9990();
 
     // Final vtable re-base to most-derived bases.
     vptr18 = (void*)0x13eb938;
