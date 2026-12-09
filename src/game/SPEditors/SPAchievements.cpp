@@ -794,7 +794,7 @@ char Container::ModifyBool(Elem* elem)
             }
         }
     }
-    int result = 1;
+    char result = 1;
     do {
     bool toTail = false;
     if (elem->mX == -1.0f && elem->mY == -1.0f && elem->mpRef1 == 0) {
@@ -929,7 +929,7 @@ char Container::ModifyBool(Elem* elem)
     }
     } while (0);
     if (pProp) ((TC0)VS(pProp, 4))(pProp);
-    return (char)result;
+    return result;
 }
 
 // @ 0x00679b40

@@ -233,7 +233,7 @@ void FUN_00a6e6e0(void* self, void* out, int* key)
     if (!doInsert) {
         if (bVar9)
             puVar4 = (char*)v009215c0(puVar8);
-        doInsert = v00812210(puVar4 + 0x10, key) != 0;
+        doInsert = v00812210(puVar4 + 0x10, key);
     }
     if (doInsert) {
         v00a6e570(&key, puVar8, key, 0);
