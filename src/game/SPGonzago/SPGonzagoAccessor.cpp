@@ -9,6 +9,12 @@
 #include "SP/cLocomotiveObject.h"
 #include <math.h>
 #include "EA/ResourceMan/DatabasePackedFile_v2.h"
+#include "SP/GameMode.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/cCollidable.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cRelationshipManager.h"
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 using EA::Text::Typesetter;
 
@@ -298,14 +304,11 @@ extern void* g_167eae4;              // 0x0167eae4
 #define G41 G40 virtual void z41();
 #define G42 G41 virtual void z42();
 #define G43 G42 virtual void z43();
-struct V00 { virtual void      f00(); };
-struct V04 { G0  virtual void      f04(); };
-struct V1C { G6  virtual void*     f1C(unsigned id); };
+struct V1C { G6  virtual SP::cIModelWorld* f1C(unsigned id); };
 struct V70 { G27 virtual float     f70(); };
 struct VAC { G42 virtual void*     fAC(void* a); };
 struct VB0 { G43 virtual void*     fB0(); };
-void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
-void* __cdecl SP_ModelManager();              // 0x0067dd80
+namespace SP { cIModelManager* ModelManager(); }   // 0x0067dd80
 bool  __cdecl IsFinite(float f);              // 0x0059ab10
 // zero or a normal float (not denormal, inf or NaN)
 inline bool IsNormalOrZero(float f)
@@ -314,8 +317,9 @@ inline bool IsNormalOrZero(float f)
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
 void* __cdecl FUN_00b3d3c0(void* p);          // 0x00b3d3c0
-void* __cdecl FUN_010212f0();                 // 0x010212f0
-struct Obj40 {
+SP::cRelationshipManager* __cdecl FUN_010212f0();   // 0x010212f0
+// The object behind SP::cCollidable::pObject, as the methods below read it.
+struct SP::cCollidable::Object {
     char pad0[0x44];
     float f44;                       // +0x44
     char pad48[0x70 - 0x48];
@@ -325,49 +329,9 @@ struct Obj40 {
     unsigned char b75;               // +0x75
     char pad76[0x1f0 - 0x76];
     int  n1f0;                       // +0x1f0
-
-    float* GetVelocity();            // 0x00d20610
-    float* GetBounding();            // 0x00c41d50
-};
-struct C101 {
-    char  pad0[4];
-    int   nMode;                     // +0x04
-    char  pad8[0xc - 8];
-    int   nC;                        // +0x0c
-    float f10;                       // +0x10
-    float f14;                       // +0x14
-    float f18;                       // +0x18
-    float f1c, f20, f24;             // +0x1c
-    float f28, f2c, f30;             // +0x28
-    unsigned char b34, b35, b36, b37;// +0x34
-    char  pad38[0x40 - 0x38];
-    Obj40* p40;                      // +0x40
-    char  pad44[0x68 - 0x44];
-    int   n68, n6c;                  // +0x68
-    char  pad70[0xe0 - 0x70];
-    float e0, e4, e8;                // +0xe0
-    float ec, f0, f4;                // +0xec
-    char  padf8[0x1f8 - 0xf8];
-    float arr;                       // +0xf8 (base of per-index vec3 array)
-
-    float M_cf00();
-    void  M_cf40();
-    bool  M_d5f0();
-    float M_d630();
-    void* M_d6a0();
-    void  M_d730();
-    void  M_d7a0();
-    void* M_d8c0();
-    void  M_d9c0(float* out);
-    void  M_da90(float* out, int idx, C101* other);
-    void  M_dbb0();
-    float M_dcd0();
-    bool  M_dd40();
-    void  M_dda0(float* a, float* b);
-    void  M_dec0(float* v);
 };
 struct C7C   { void* f360(void*); void* f480(void*); }; // 0xb7c360 / 0xb7c480
-struct C4F { void* f(); };                        // 0x00c4f030 (ecx = g_167eae4)
+struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
 
 // @ 0x00959640
@@ -407,28 +371,28 @@ bool __thiscall WM::SendMsgFull(IWin* src, IWin* win, Msg* m, bool a4, bool a5)
 }
 
 // @ 0x00b3d2c0
-void* __cdecl SP_RelationshipManager()
+SP::cRelationshipManager* SP::RelationshipManager()
 {
-    switch ((int)SP_GetCurrentGameMode()) {
-    case 0x01654c02:
-    case 0x01654c04:
+    switch (GetCurrentGameMode()) {
+    case kTribeMode:
+    case kCivMode:
     case 0x01654c10:
         return FUN_010212f0();
-    case 0x01654c05:
-    case 0x02ccd1d2:
+    case kSpaceMode:
+    case kMainMenuMode:
         return ((C4F*)g_167eae4)->f();
     }
     return 0;
 }
 
 // @ 0x00b3d520
-void* __cdecl SP_GonzagoModelWorld()
+SP::cIModelWorld* SP::GonzagoModelWorld()
 {
-    void* mm = SP_ModelManager();
-    void* p = ((V1C*)mm)->f1C(0x00eb9968u);
+    cIModelManager* mm = ModelManager();
+    cIModelWorld* p = ((V1C*)mm)->f1C(0x00eb9968u);
     if (p) {
-        ((V00*)p)->f00();
-        ((V04*)p)->f04();
+        p->AddRef();
+        p->Release();
     }
     return p;
 }
@@ -442,16 +406,16 @@ int __cdecl FUN_00b3d550(float* v)
 }
 
 // @ 0x00b3d5f0
-bool C101::M_d5f0()
+bool SP::cCollidable::GetIsEnabled()
 {
-    switch (nMode) {
+    switch (mType) {
     case 0: {
-        Obj40* o = p40;
-        return o->b75 != 0 && (o->b70 != 0 || b35 != 0);
+        Object* o = pObject;
+        return o->b75 != 0 && (o->b70 != 0 || mbIgnoreTangible != 0);
     }
     case 1: {
-        Obj40* o = p40;
-        return o->b75 != 0 && (o->b70 != 0 || b35 != 0);
+        Object* o = pObject;
+        return o->b75 != 0 && (o->b70 != 0 || mbIgnoreTangible != 0);
     }
     case 2:
         return true;
@@ -460,45 +424,45 @@ bool C101::M_d5f0()
 }
 
 // @ 0x00b3d630
-float C101::M_d630()
+float SP::cCollidable::GetRadius()
 {
     float local = 0.0f;
-    if (f18 > 0.0f)
-        return f18;
-    switch (nMode) {
+    if (mFixedRadius > 0.0f)
+        return mFixedRadius;
+    switch (mType) {
     case 0: {
-        float r = ((V70*)p40)->f70();
-        return r * f10;
+        float r = ((V70*)pObject)->f70();
+        return r * mRadiusMultiplier;
     }
     case 1: {
-        float r = ((V70*)p40)->f70();
-        return r * f10;
+        float r = ((V70*)pObject)->f70();
+        return r * mRadiusMultiplier;
     }
     case 2:
-        local = p40->f44;
+        local = pObject->f44;
         break;
     }
-    return (*(volatile float*)&local) * f10;
+    return (*(volatile float*)&local) * mRadiusMultiplier;
 }
 
 // @ 0x00b3d6a0
-void* C101::M_d6a0()
+void* SP::cCollidable::M_d6a0()
 {
-    switch (nMode) {
+    switch (mType) {
     case 0: {
-        Obj40* o = p40;
+        Object* o = pObject;
         void* a = ((VB0*)o)->fB0();
         void* b = ((VAC*)o)->fAC(a);
         return ((C7C*)FUN_00b3d3c0(b))->f360(b);
     }
     case 1: {
-        Obj40* o = p40;
+        Object* o = pObject;
         void* a = ((VB0*)o)->fB0();
         void* b = ((VAC*)o)->fAC(a);
         return ((C7C*)FUN_00b3d3c0(b))->f360(b);
     }
     case 2:
-        return ((C7C*)FUN_00b3d3c0(p40))->f480(p40);
+        return ((C7C*)FUN_00b3d3c0(pObject))->f480(pObject);
     }
     return 0;
 }

@@ -36,6 +36,8 @@ extern "C" char g_16ac2c8[];
 #include <intrin.h>
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/Trace/LogReporterVector.h"
+#include "SPGonzago/cSPUIPosseItemBase.h"
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_013ec4d0;                               // 1.0f clamp
@@ -95,7 +97,7 @@ struct IWindow {
     virtual uint32_t  GetTypeID();                          // +0x1c
     virtual uint32_t  GetFlags();                           // +0x20
     virtual void      v024();
-    virtual void      v028(int32_t nSlot, void* pValue);    // +0x28
+    virtual void      v028(int32_t nSlot, bool bValue);     // +0x28
     virtual void      v02c();
     virtual void      v030();
     virtual void      v034();
@@ -405,7 +407,15 @@ struct cSPUIPosse {
     float       mField1dc;                                  // +0x1dc
     char        mPad1e0[0xc];                               // +0x1e0 .. +0x1eb
     uint8_t     mField1ec;                                  // +0x1ec
+    char        mPad1ed[3];                                 // +0x1ed .. +0x1ef
+    int         m1f0;                                       // +0x1f0  total count
+    int         m1f4;                                       // +0x1f4  current count
+    void*       mp1f8;                                      // +0x1f8  caption text begin
+    void*       mp1fc;                                      // +0x1fc  caption text end
 
+    cSPUIPosse* PosseCtor();                                // 0x00e25710
+    void ToggleSelectedButton(bool flag);                   // 0x00e26a90
+    void UpdateCaption();                                   // 0x00e26680
     void SetCaptionIcon(void* pImage);                      // 0x00e21880
     void SetItemIcon(void* pImage);                         // 0x00e218b0
     void SetPosseMemberCount(float fCount);                 // 0x00e218e0
@@ -413,7 +423,7 @@ struct cSPUIPosse {
     void SetPlacement(float fX, float fY, int32_t nUnused, bool bVisible); // 0x00e22830
     static bool CompareWith(cSPUIPosseSortable* pA, cSPUIPosseSortable* pB);   // 0x00e22760
     bool GetItemFlag();                                     // 0x00e226c0
-    void SetItemFlag(void* pValue);                         // 0x00e22700
+    void SetItemFlag(bool bValue);                          // 0x00e22700
 };
 struct cPosseItemEntry {
     uint32_t         mIndex;                                // +0x00
@@ -625,7 +635,6 @@ struct cSPUIPosse_s00e2_2860 {
     bool  SetVisibility(void* window);     // 0x00e231a0
     void  SetScale(int scale);             // 0x00e23200
     int   GetAudioCount();                 // 0x00e23250
-    void  SetWindowImages(void* image);    // 0x00e235e0
     int   GetWindowImageCount();           // 0x00e23670
     void  GetWindowImageRange(int* out);   // 0x00e23680
     void  ClearToolWindow(int a, int b);   // 0x00e236a0
@@ -817,24 +826,6 @@ void* SP_cTribeModeStrategy_Instance();      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
 void  EA_Audio_GetSystem();                  // 0x00e23250  thiscall, returns uint
-struct cSPUILayout_s00e2_6680 {
-    void* FindWindowByID(uint32_t id, int a3);      // 0x008105b0
-};
-struct cSPUISpace {
-    char        _p000[0x0a4];
-    void*       mpBeginA4;               // +0x0a4
-    void*       mpEndA8;                 // +0x0a8
-    char        _p0ac[0x1bc - 0x0ac];
-    cSPUILayout_s00e2_6680 mLayout;                 // +0x1bc
-    char        _p1c0[0x1f0 - 0x1c0];
-    int         m1f0;                    // +0x1f0  total count
-    int         m1f4;                    // +0x1f4  current count
-    void*       mp1f8;                   // +0x1f8  caption text begin
-    void*       mp1fc;                   // +0x1fc  caption text end
-
-    void ToggleSelectedButton(bool flag);       // 0x00e26a90
-    void UpdateCaption();                       // 0x00e26680
-};
 void  FUN_004c0530(void*, const wchar_t*, ...);   // 0x004c0530  swprintf-style helper
 void  FUN_0057cb80(void*);                        // 0x0057cb80  eastl::fixed_string<wchar_t,16,1> dtor
 void  SPUIHelpers_AnchorWindowToWindow(void*, void*);  // 0x00807340
@@ -1076,23 +1067,15 @@ extern "C" void  __cdecl FUN_00bbea40(void*, int, int, int);
 extern "C" void* __cdecl FUN_00bbc7c0(void*, void*, void*, void*, void*);
 extern "C" void* __cdecl FUN_00b95480(void*, void*);
 extern "C" void* __cdecl FUN_00829110(void*, void*, void*, void*);
-extern "C" void* __cdecl FUN_006782c0(void*, void*, void*);
+extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::AutoRefCount<EA::Trace::ILogReporter>* first,
+    EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl operator_delete__(void*);
 extern "C" void  __cdecl FUN_00e255c0_dlg(void*);
 extern "C" void* __cdecl FUN_007f83e0(void*);
-struct cSPUIPosseItemBase {
-  char pad0[0x98];
-  int  mState;            // +0x98
-  char pad9c[0x14c - 0x9c];
-  float f14c;             // +0x14c
-  void ctor(int a, const wchar_t* name, unsigned flags);   // 0x00e255c0
-};
 class cSPUIPosseItemTribe_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemTribeBaby_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemCiv : public cSPUIPosseItemBase { public: void* ctor(int a2); };
-class cSPUIPosseItemSpace_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
-struct cSPUIPosseItemTribeGhostShell : cSPUIPosseItemBase { void* ctor(); };
 struct cScenarioEditPosseItemBase {
   char pad0[0x148];
   void ctor(int a, int b);   // 0x00e25460
@@ -1103,8 +1086,6 @@ typedef void (__thiscall *ReleaseFn)(void*);
 static inline void RefRelease(void* p) {
   if (p) ((ReleaseFn*)*(void**)p)[1](p);
 }
-struct cUIPosse15 { char pad[0x210]; void* ctor(); };
-struct cVec15 { void* f(void** First, void** Last); };
 struct cVec15b { int f(void* pos, unsigned n, void* src); };
 struct cPosseItem15 {
   char pad0[0xb4];
@@ -1960,7 +1941,7 @@ bool cSPUIPosse::GetItemFlag()
 }
 
 // @ 0x00e22700
-void cSPUIPosse::SetItemFlag(void* pValue)
+void cSPUIPosse::SetItemFlag(bool bValue)
 {
     IWindow* pWindow = mpField13c->FindWindowByID(0x7c4b4a0, true);
     if (!pWindow)
@@ -1968,7 +1949,7 @@ void cSPUIPosse::SetItemFlag(void* pValue)
     IWindow* pProperty = (IWindow*)pWindow->Cast(0x8ed27e7a);
     if (!pProperty)
         return;
-    pProperty->v028(4, pValue);
+    pProperty->v028(4, bValue);
 }
 
 // @ 0x00e22740
@@ -2248,21 +2229,21 @@ void cSPUIPosse_s00e2_2860::SetScale(int scale)
 }
 
 // @ 0x00e235e0
-void cSPUIPosse_s00e2_2860::SetWindowImages(void* image)
+void cSPUIPosseItemBase::SetWindowImages(int nImage)
 {
-    cSPUIWindow* window = mLayout7c.FindWindowByID(0x3d99184, 1);
+    EA::UTFWin::IWindow* window = mLayout7c.FindWindowByID(0x3d99184, true);
     if (window != 0) {
         void* holder = VT_F0_2(window, 0x56bd1b8, 1);
         if (holder != 0) {
             void* obj = VT_0C_1(holder, 0x105a93d);
             if (obj != 0)
-                VT_14_1(obj, (int)image);
+                VT_14_1(obj, nImage);
         }
-        cSPUIWindow* window2 = mLayout7c.FindWindowByID(0x3d99185, 1);
+        EA::UTFWin::IWindow* window2 = mLayout7c.FindWindowByID(0x3d99185, true);
         if (window2 != 0) {
             void* obj = VT_0C_1(window2, 0x105a93d);
             if (obj != 0)
-                VT_14_1(obj, (int)image);
+                VT_14_1(obj, nImage);
         }
     }
 }
@@ -3330,7 +3311,7 @@ void* cSPUIPosseItem_s00e255c0::ctor(void* pOwner, const void* pName, u32 typeId
 }
 
 // @ 0x00e25710
-void* cUIPosse15::ctor()
+cSPUIPosse* cSPUIPosse::PosseCtor()
 {
   char* s = (char*)this;
   *(void**)(s + 4) = (void*)0x13fa72c;
@@ -3442,22 +3423,25 @@ void* cSPUIPosseItemTribeGhostShell::ctor()
 }
 
 // @ 0x00e25bd0
-void* cVec15::f(void** First, void** Last)
+namespace eastl {
+template <>
+vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::iterator
+vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::erase(iterator first, iterator last)
 {
-  char* s = (char*)this;
-  void** oldEnd = *(void***)(s + 4);
-  void** p = (void**)FUN_006782c0(Last, oldEnd, First);
-  void** end = *(void***)(s + 4);
-  void** it = p;
-  if (p < end) {
+  iterator oldEnd = this->mpEnd;
+  iterator position = FUN_006782c0(last, oldEnd, first);
+  iterator end = this->mpEnd;
+  iterator it = position;
+  if (position < end) {
     do {
-      RefRelease(*it);
+      it->~value_type();
       ++it;
     } while (it < end);
   }
-  *(void***)(s + 4) -= Last - First;
-  return First;
+  this->mpEnd -= last - first;
+  return first;
 }
+}  // namespace eastl
 
 // @ 0x00e25c30
 int cVec15b::f(void* pos, unsigned n, void* src)
@@ -3643,7 +3627,7 @@ void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred)
 }
 
 // @ 0x00e26680
-void cSPUISpace::UpdateCaption()
+void cSPUIPosse::UpdateCaption()
 {
     void* w1 = mLayout.FindWindowByID(0x064a90a0, 1);
     if (w1 != 0)
@@ -3735,7 +3719,7 @@ void cSPUISpace::UpdateCaption()
 }
 
 // @ 0x00e26a90
-void cSPUISpace::ToggleSelectedButton(bool flag)
+void cSPUIPosse::ToggleSelectedButton(bool flag)
 {
     if (flag && SP_GetCurrentGameMode() == (void*)&g_1654c02) {
         void* s = SP_cTribeModeStrategy_Instance();
@@ -3764,7 +3748,7 @@ void cSPUISpace::ToggleSelectedButton(bool flag)
             cond = ((char(__thiscall*)(void*)) FUN_00cca090)(r);
         }
     } else {
-        uint32_t n = (uint32_t)(((char*)mpEndA8 - (char*)mpBeginA4) >> 3);
+        uint32_t n = (uint32_t)(mpItemsA8 - mpItemsA4);
         cond = (char)(((uint32_t(__thiscall*)(void*)) EA_Audio_GetSystem)(this) == n);
     }
 

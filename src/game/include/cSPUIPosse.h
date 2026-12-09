@@ -1,7 +1,8 @@
 // cSPUIPosse -- one posse bar of the civilization stage (military, religious, economic, harvester).  Size 0x20c (the
 // allocation in SPCityDisplayStrategy.cpp's DestroyAndRecreateCivUI asks for 0x20c).  Only the members the display
 // strategy reads are named; the gaps are padding named by their range.  Another TU (SPUIPosse.cpp) still carries its
-// own partial copy of this class from the other side of the layout; the two agree on +0xa4/+0xa8.
+// own partial copy of this class from the other side of the layout; the two agree on +0xa4/+0xa8, and the methods
+// declared here are defined there (PosseCtor, SetItemFlag, UpdateCaption, ToggleSelectedButton).
 #ifndef GAME_CSPUIPOSSE_H
 #define GAME_CSPUIPOSSE_H
 #include "game/types.h"
@@ -29,5 +30,8 @@ struct cSPUIPosse : public cRefObject {
     void SetMode(int32_t nMode);                                             // +0x094
     void SetText(const wchar_t* pText);                                      // +0x0b8
     cSPUIPosse* PosseCtor();                                                 // 0x00e25710
+    void SetItemFlag(bool bValue);                                           // 0x00e22700
+    void UpdateCaption();                                                    // 0x00e26680
+    void ToggleSelectedButton(bool flag);                                    // 0x00e26a90
 };
 #endif  // GAME_CSPUIPOSSE_H

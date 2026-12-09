@@ -17,6 +17,7 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/COM/IRefCount.h"
+#include "SPEditors/SPUIAssetGridHelpers.h"
 using EA::COM::IRefCount;
 inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement new (restore: the <new> suite is hidden by the guard)
 
@@ -2194,26 +2195,24 @@ bool SP::cSPUIAssetGrid_s0064_eb60::CheckFlag()
     return m1b8 && ((ViewState*)m19c)->f16;
 }
 
+extern const bool gVariantDefaultBool;   // returned by EA::Variant's bool accessor for a non-bool value
+
 // @ 0x0064f350
-unsigned char ParseHelper(void* obj, int a, unsigned char def)
+bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def)
 {
-    if (obj) {
-        bool ok = ((bool(__thiscall*)(void*, int, void**))VT(obj)[0x24 / 4])(obj, a, &obj);
-        if (ok) {
-            unsigned short w = *(unsigned short*)((char*)obj + 0x12);
-            if (w == 1 || w == 0x10) {
-                // Retail's byte return keeps the high bits of the pointer it read through
-                // in eax (the caller-visible return value is 16-bit compared by the
-                // harness), so each arm reproduces that leftover explicitly.
-                if (*(unsigned char*)((char*)obj + 0x10) & 0x30) {
-                    unsigned int p = *(unsigned int*)obj;
-                    return (unsigned char)((p & 0xffffff00u) | *(unsigned char*)p);
-                }
-                unsigned int q = w ? (unsigned int)obj : 0;
-                return (unsigned char)((q & 0xffffff00u) | *(unsigned char*)q);
-            }
-            return (unsigned char)(0x15d9c00u | *(unsigned char*)0x15d9c70);
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value)) {
+        // EA::Variant's bool accessor, inlined
+        const bool* pValue;
+        if (value->mTypeId == EA::Variant::kTypeBool || value->mTypeId == EA::Variant::kTypeVoid) {
+            if (value->mFlags & (EA::Variant::kfRawPointer | EA::Variant::kfCArray))
+                pValue = static_cast<const bool*>(value->mPointer.mpData);
+            else
+                pValue = value->mTypeId ? &value->mBool : 0;
+        } else {
+            pValue = &gVariantDefaultBool;
         }
+        return *pValue;
     }
     return def;
 }

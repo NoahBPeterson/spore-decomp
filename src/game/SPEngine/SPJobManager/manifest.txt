@@ -13,9 +13,9 @@
 ../src/game/SPEngine/SPJobManager.cpp  ??1cJobManagerDtorView@@QAE@XZ  0068fc60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ??0cJobDataCtorView@@QAE@XZ  0068fbe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?ScheduleJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?Queue@cJobExt@@QAEXXZ  006909b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Resume@cJob@SP@@QAEXXZ  006909b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?GetMaxDependentPriority@@YGIPAVcJobData@SP@@@Z  0068ffb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?ContinueJob@cJobExt@@QAEHXZ  0068f970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?GetStatus@cJob@SP@@QBE?AW4tJobStatus@2@XZ  0068f970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?AddDependency@cJob@SP@@QAEXPAV12@@Z  00691380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?AddWeakDependency@cJob@SP@@QAEXPAV12@@Z  006913c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?InsertJobByPriority@cJobManager@SP@@QAEXAAV?$intrusive_list@VcJobData@SP@@@eastl@@AAVcJobData@2@@Z  0068fff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

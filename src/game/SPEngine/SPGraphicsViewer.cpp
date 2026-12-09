@@ -5,11 +5,13 @@
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "SP/cShaderDataRenderType.h"
+#include "SP/cRenderTargetRectID.h"
 #include "SP/cISPEditorNameProvider.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/graphics/Camera.h"
 #include "rw/core/arena/Arena.h"
+#include "cSPMatrix3.h"
 #include "cSPMatrix4.h"
 #include "cSPVector3.h"
 #include "hkVector4.h"
@@ -50,11 +52,6 @@ extern "C" void  _ReadWriteBarrier(void);
 
 // ---- Local helpers and retail-vtable views
 
-struct Matrix44View {
-    cSPVector4 xAxis, yAxis, zAxis, wAxis;
-    void CopyBasis(float* dst); // 0x007c3da0
-};
-
 struct CameraOps : public Camera {
     void  AssignTo(void* out);                   // 0x007779e0
     int   Check();                               // 0x011f3f20
@@ -62,30 +59,13 @@ struct CameraOps : public Camera {
     void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
 };
 
+// SP::cViewer methods with no dev-build name at these addresses (or a name another address claims) stay here
 struct cViewerOps : public cViewer {
-    bool ShutdownViewer();       // 0x007c3ba0
-    cViewerOps* Ctor();          // 0x007c3f70
-    void Dtor();                 // 0x007c4000
-    void GetViewportRect(unsigned* out); // 0x007c4010
     float GetFovH();             // 0x007c4050
-    float GetFovV();             // 0x007c40a0
-    void GetViewWindowPair(float* a, float* b); // 0x007c40c0
-    float GetAspect();           // 0x007c40e0
-    void UpdateTransformsStub(); // 0x007c4940
-    void BuildTransforms(); // 0x007c43e0
-    void SetViewportPtr(uint16_t* p); // 0x007c4a60
     void SetViewOffsetArgs(float a, float b); // 0x007c4ad0
     void SetViewWindowArgs(float a, float b); // 0x007c4b00
-    void SetAspectArgs(float a); // 0x007c4b50
-    void SetNearClipArg(float a); // 0x007c4ba0
-    void SetFarClipArg(float a); // 0x007c4bc0
-    void SetRasterHandle(int* handle, bool setViewport); // 0x007c4be0
-    void SetCameraToWorldMatrix(float* m); // 0x007c4c40
     void SetBasisPtr(void* basis); // 0x007c4d00
     void SetCameraToWorldFromBasis(float* p); // 0x007c4d20
-    bool InitViewer(bool windowed); // 0x007c4dd0
-    bool UpdateViewer(); // 0x007c4fd0
-    bool CopyViewer(cViewerOps* src, bool copyZBuffer, bool keepRaster); // 0x007c50b0
     void CopyFromViewer(cViewerOps* src); // 0x007c5240
 };
 
@@ -96,9 +76,9 @@ struct VBi {
 struct Renderer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
-    virtual int  v18(int a, int b);
+    virtual rw::graphics::Raster* v18(int pageID, int allocID);
     virtual void v1c();
-    virtual void v20(int a, int b, int* out);
+    virtual void v20(int pageID, int allocID, EA::RectT<int>* out);
 };
 extern Renderer* GetRenderer();          // 0x0067dda0
 struct Basis3 { void Build(void* owner); };  // 0x006b9440
@@ -434,13 +414,13 @@ void SP::cViewer::GetCameraLocationInfo(cSPVector3 * w, cSPVector3 * y, cSPVecto
 }
 
 // @ 0x007c3da0
-void Matrix44View::CopyBasis(float* dst)
+void SP::cViewer::GetCameraRotationInfo(cSPMatrix3* out) const
 {
     struct Vec3 { float x, y, z; };
-    Vec3* d = (Vec3*)dst;
-    d[0] = *(const Vec3*)&xAxis;
-    d[1] = *(const Vec3*)&yAxis;
-    d[2] = *(const Vec3*)&zAxis;
+    Vec3* d = (Vec3*)out;
+    d[0] = *(const Vec3*)&mCameraToWorldTransform.xAxis;
+    d[1] = *(const Vec3*)&mCameraToWorldTransform.yAxis;
+    d[2] = *(const Vec3*)&mCameraToWorldTransform.zAxis;
 }
 
 // @ 0x007c3de0
@@ -448,7 +428,7 @@ void FUN_007c3de0(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x007c3f70
-cViewerOps* cViewerOps::Ctor()
+SP::cViewer::cViewer()
 {
     mClearColor.x = g_clearColorR;
     mClearColor.y = g_clearColorG;
@@ -465,28 +445,29 @@ cViewerOps* cViewerOps::Ctor()
     mMaterialLODs.w = lod;
     mTileRender = true;
     mCamera = 0;
-    return this;
 }
 
 // @ 0x007c4000
-void cViewerOps::Dtor()
+SP::cViewer::~cViewer()
 {
     if (mCamera != 0)
-        ShutdownViewer();
+        Shutdown();
 }
 
 // @ 0x007c4010
-void cViewerOps::GetViewportRect(unsigned* out)
+EA::RectT<int> SP::cViewer::GetViewport() const
 {
     Camera* c = mCamera;
     unsigned short x = (unsigned short)c->m_viewport.X;
     unsigned short y = (unsigned short)c->m_viewport.Y;
     unsigned short w = (unsigned short)c->m_viewport.Width;
     unsigned short h = (unsigned short)c->m_viewport.Height;
-    out[2] = (unsigned)w + (unsigned)x;
-    out[1] = (unsigned)y;
-    out[0] = (unsigned)x;
-    out[3] = (unsigned)h + (unsigned)y;
+    EA::RectT<int> r;
+    r.mRight = (unsigned)w + (unsigned)x;
+    r.mTop = (unsigned)y;
+    r.mLeft = (unsigned)x;
+    r.mBottom = (unsigned)h + (unsigned)y;
+    return r;
 }
 
 // @ 0x007c4050
@@ -499,20 +480,20 @@ float cViewerOps::GetFovH()
 }
 
 // @ 0x007c40a0
-float cViewerOps::GetFovV()
+float SP::cViewer::GetFieldOfView() const
 {
     return (360.0f / g_tanScaleA) * atan2f(mCamera->m_viewWindow.y, 1.0f);
 }
 
 // @ 0x007c40c0
-void cViewerOps::GetViewWindowPair(float* a, float* b)
+void SP::cViewer::GetViewWindow(float* a, float* b)
 {
     *a = mCamera->m_viewWindow.x;
     *b = mCamera->m_viewWindow.y;
 }
 
 // @ 0x007c40e0
-float cViewerOps::GetAspect()
+float SP::cViewer::GetAspectRatio() const
 {
     return mCamera->m_viewWindow.x / mCamera->m_viewWindow.y;
 }
@@ -550,7 +531,7 @@ void FUN_007c4900(void* a, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007c4940
-__declspec(noinline) void cViewerOps::UpdateTransformsStub()
+__declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
 { g_UpdateTransforms_body(); }
 
 static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
@@ -564,17 +545,16 @@ static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsign
     c->m_viewport.MaxZ = 1.0f;
 }
 
-static inline void Viewer_SetViewport_7c4a60(cViewerOps* self, unsigned short x, unsigned short y,
+static inline void Viewer_SetViewport_7c4a60(cViewer* self, unsigned short x, unsigned short y,
                                              unsigned short w, unsigned short h)
 {
     Camera_SetViewport_7c4a60(self->mCamera, x, y, w, h);
-    self->UpdateTransformsStub();
+    self->UpdateTransformsInternal();
 }
 
 // @ 0x007c4a60
-void cViewerOps::SetViewportPtr(uint16_t* p)
+void SP::cViewer::SetViewport(EA::RectT<int> const & r)
 {
-    const EA::RectT<int>& r = *(const EA::RectT<int>*)p;
     Viewer_SetViewport_7c4a60(this,
                               (unsigned short)r.mLeft,
                               (unsigned short)r.mTop,
@@ -588,7 +568,7 @@ void cViewerOps::SetViewOffsetArgs(float a, float b)
     Camera* c = mCamera;
     c->m_viewOffset.x = a;
     c->m_viewOffset.y = b;
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
 }
 
 // @ 0x007c4b00
@@ -599,11 +579,11 @@ void cViewerOps::SetViewWindowArgs(float a, float b)
     c->m_viewWindow.y = b;
     c->m_recipViewWindow.x = 1.0f / a;
     c->m_recipViewWindow.y = 1.0f / b;
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
 }
 
 // @ 0x007c4b50
-void cViewerOps::SetAspectArgs(float a)
+void SP::cViewer::SetAspectRatio(float a)
 {
     Camera* c = mCamera;
     float h = c->m_viewWindow.y;
@@ -614,34 +594,34 @@ void cViewerOps::SetAspectArgs(float a)
     c->m_viewWindow.y = h;
     c->m_recipViewWindow.x = invW;
     c->m_recipViewWindow.y = invH;
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
 }
 
 // @ 0x007c4ba0
-void cViewerOps::SetNearClipArg(float a)
-{ Camera* c = mCamera; c->m_nearPlane = a; UpdateTransformsStub(); }
+void SP::cViewer::SetNearClip(float a)
+{ Camera* c = mCamera; c->m_nearPlane = a; UpdateTransformsInternal(); }
 
 // @ 0x007c4bc0
-void cViewerOps::SetFarClipArg(float a)
-{ Camera* c = mCamera; c->m_farPlane = a; UpdateTransformsStub(); }
+void SP::cViewer::SetFarClip(float a)
+{ Camera* c = mCamera; c->m_farPlane = a; UpdateTransformsInternal(); }
 
 // @ 0x007c4be0
-__declspec(noinline) void cViewerOps::SetRasterHandle(int* handle, bool setViewport)
+__declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID const & id, bool setViewport)
 {
     Renderer* r = GetRenderer();
-    int v = r->v18(handle[0], handle[1]);
-    mCamera->m_raster[0] = (rw::graphics::Raster*)v;
+    mCamera->m_raster[0] = r->v18(id.mPageID, id.mAllocID);
     if (setViewport) {
-        int rect[4];
+        EA::RectT<int> rect;
         Renderer* r2 = GetRenderer();
-        r2->v20(handle[0], handle[1], rect);
-        SetViewportPtr((uint16_t*)rect);
+        r2->v20(id.mPageID, id.mAllocID, &rect);
+        SetViewport(rect);
     }
 }
 
 // @ 0x007c4c40
-__declspec(noinline) void cViewerOps::SetCameraToWorldMatrix(float* m)
+__declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform)
 {
+    const float* m = &transform.xAxis.x;
     float* c2w = &mCameraToWorldTransform.xAxis.x;
     for (int i = 0; i < 16; i++) c2w[i] = m[i];
     float* d = (float*)&mCamera->m_transform;
@@ -649,29 +629,29 @@ __declspec(noinline) void cViewerOps::SetCameraToWorldMatrix(float* m)
     d[4] =  m[8]; d[5] =  m[9]; d[6] =  m[10]; d[7] =  m[8];
     d[8] =  m[4]; d[9] =  m[5]; d[10] = m[6]; d[11] = m[4];
     d[12] = m[12]; d[13] = m[13]; d[14] = m[14]; d[15] = m[12];
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
 }
 
 // @ 0x007c4d00
 __declspec(noinline) void cViewerOps::SetBasisPtr(void* basis)
 {
     ((Basis3*)basis)->Build(this);
-    SetCameraToWorldMatrix(&mCameraToWorldTransform.xAxis.x);
+    SetTransform(mCameraToWorldTransform);
 }
 
 // @ 0x007c4d20
 __declspec(noinline) void cViewerOps::SetCameraToWorldFromBasis(float* p)
 {
-    float m[16];
-    m[0] = -p[0]; m[1] = -p[1]; m[2] = -p[2]; m[3] = 0.0f;
-    m[4] =  p[8]; m[5] =  p[9]; m[6] =  p[10]; m[7] = 0.0f;
-    m[8] =  p[4]; m[9] =  p[5]; m[10] = p[6]; m[11] = 0.0f;
-    m[12] = p[12]; m[13] = p[13]; m[14] = p[14]; m[15] = 1.0f;
-    SetCameraToWorldMatrix(m);
+    cSPMatrix4 m;
+    m.xAxis.x = -p[0]; m.xAxis.y = -p[1]; m.xAxis.z = -p[2]; m.xAxis.w = 0.0f;
+    m.yAxis.x =  p[8]; m.yAxis.y =  p[9]; m.yAxis.z =  p[10]; m.yAxis.w = 0.0f;
+    m.zAxis.x =  p[4]; m.zAxis.y =  p[5]; m.zAxis.z =  p[6]; m.zAxis.w = 0.0f;
+    m.wAxis.x = p[12]; m.wAxis.y = p[13]; m.wAxis.z = p[14]; m.wAxis.w = 1.0f;
+    SetTransform(m);
 }
 
 // @ 0x007c4dd0
-__declspec(noinline) bool cViewerOps::InitViewer(bool windowed)
+__declspec(noinline) bool SP::cViewer::Init(bool windowed)
 {
     if (mCamera != 0) return false;
     mCamera = (Camera*)DefaultCameraInit_00761380();
@@ -723,12 +703,12 @@ __declspec(noinline) bool cViewerOps::InitViewer(bool windowed)
         cam->m_recipViewWindow.y = 1.0f;
         cam->m_recipViewWindow.x = 1.0f;
     }
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
     return true;
 }
 
 // @ 0x007c4fd0
-__declspec(noinline) bool cViewerOps::UpdateViewer()
+__declspec(noinline) bool SP::cViewer::BeginUpdate() const
 {
     Camera* cam = mCamera;
     if (cam->m_raster[0] == 0) return false;
@@ -737,10 +717,10 @@ __declspec(noinline) bool cViewerOps::UpdateViewer()
     double cur = cam->m_viewWindow.x / cam->m_viewWindow.y;
     double diff = cur - aspect;
     if (fabs(diff) > g_aspectEps && g_forceAspect != 0 && mTileRender)
-        SetAspectArgs(aspect);
+        const_cast<cViewer*>(this)->SetAspectRatio(aspect);
 
     if (!((CameraOps*)mCamera)->Check()) return false;
-    BuildTransforms();
+    const_cast<cViewer*>(this)->UpdateTransforms();
 
     bool changed;
     if ((int)mShaderDataRT->mRenderType == mRenderType) {
@@ -757,7 +737,7 @@ __declspec(noinline) bool cViewerOps::UpdateViewer()
 }
 
 // @ 0x007c50b0
-__declspec(noinline) bool cViewerOps::CopyViewer(cViewerOps* src, bool copyZBuffer, bool keepRaster)
+__declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZBuffer, bool keepRaster)
 {
     if (this == src) return true;
     if (src == 0 || src->mCamera == 0 || mCamera == 0) return false;
@@ -777,7 +757,7 @@ __declspec(noinline) bool cViewerOps::CopyViewer(cViewerOps* src, bool copyZBuff
     ((CameraOps*)mCamera)->SetTexture(local);
 
     float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
+    const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
     for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
     mCamera->m_raster[0] = sc->m_raster[0];
     if (!copyZBuffer)
@@ -785,9 +765,8 @@ __declspec(noinline) bool cViewerOps::CopyViewer(cViewerOps* src, bool copyZBuff
     if (!keepRaster && sc->m_raster[1] != 0)
         ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)sc->m_raster[1]);
 
-    int r[4];
-    src->GetViewportRect((unsigned*)r);
-    ((CameraOps*)mCamera)->SetSize(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+    EA::RectT<int> r = src->GetViewport();
+    ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
 
     float vx = sc->m_viewWindow.x;
     float vy = sc->m_viewWindow.y;
@@ -796,7 +775,7 @@ __declspec(noinline) bool cViewerOps::CopyViewer(cViewerOps* src, bool copyZBuff
     dc->m_viewWindow.y = vy;
     dc->m_recipViewWindow.x = 1.0f / vx;
     dc->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
     return true;
 }
 
@@ -822,5 +801,5 @@ __declspec(noinline) void cViewerOps::CopyFromViewer(cViewerOps* src)
     d->m_viewWindow.y = vy;
     d->m_recipViewWindow.x = 1.0f / vx;
     d->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsStub();
+    UpdateTransformsInternal();
 }

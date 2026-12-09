@@ -23,6 +23,7 @@
 #include "SP/cMWGroupInternal.h"
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
+#include "SPEngine/RefPtr.h"
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new (moved out of the s00743b20 block by hand: rewrite.py drops it as a <new> duplicate)
 struct Vec3 { float x, y, z; };   // hand-placed before all slice blocks: rewrite.py emitted it after the s00745ac0 DrawRecord that uses it (C2146)
@@ -168,7 +169,6 @@ struct cModelWorld : IModelWorld {
     int   GetBoneIDs(Model*, void*);
     int   GetBoneParents(Model*, void*);
     bool  IsVecEmpty(int);
-    void* VecClear();
     bool  CallOnLoad(Model*, void*, void*);
 };
 struct RefCounted { virtual void AddRef(); virtual void Release(); };
@@ -334,7 +334,6 @@ struct cModelWorld_s0074_4ad0 : IModelWorld_s0074_4ad0 {
     int   GetBoneIDs(Model_s0074_4ad0*, void*);  // 0x00744a70 (cModelWorld::GetBoneIDs)
     int   GetBoneParents(Model_s0074_4ad0*, void*);  // 0x00744aa0 (cModelWorld::GetBoneParents)
     bool  IsVecEmpty(int);
-    void* VecClear();  // 0x00743b50 (cModelWorld::VecClear)
     bool  CallOnLoad(Model_s0074_4ad0*, void*, void*);  // 0x007445b0 (cModelWorld::CallOnLoad)
 
     void  SetBoneTable(Model_s0074_4ad0*, int, int);  // 0x00744ad0 (cModelWorld::SetBoneTable)
@@ -360,7 +359,6 @@ struct cModelWorld_s0074_4ad0 : IModelWorld_s0074_4ad0 {
     void  ReleaseRefs();
     void* DequeInsert(int, int);
 };
-void* cModelWorld_s0074_4ad0::VecClear() { *(uint32_t*)this = 0; return this; }
 struct RangeDtor { void Destroy(void**, void**); };
 struct RCObj_s0074_4ad0 {
     virtual int AddRef();
@@ -3114,10 +3112,9 @@ uint32_t Getb20(Model* model)
 }
 
 // @ 0x00743b50
-void* cModelWorld::VecClear()
+RefPtr::RefPtr()
+    : mpObject(0)
 {
-    *(uint32_t*)this = 0;
-    return this;
 }
 
 // @ 0x00743bb0
@@ -7569,9 +7566,20 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
 void helper_50180(void* self)
 { (void)self; }
 
+template <>
+inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vector()
+{
+    if (mpBegin && ((uint32_t*)mpBegin)[-1])
+        operator delete(mpBegin);
+}
+
+void __fastcall ListDestroyWithEh(void** p);   // 0x00702500 (SPGraphicsHierGrid.cpp): frees the object-info slot deque
+
 // @ 0x00750310
-void dtor_50310(void* self)
-{ (void)self; }
+SP::cHierGrid::~cHierGrid()
+{
+    ListDestroyWithEh(reinterpret_cast<void**>(mObjInfoSlots));
+}
 
 // @ 0x007503a0
 void dtor_503a0(void* self)

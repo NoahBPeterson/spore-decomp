@@ -23,9 +23,10 @@ struct gait_record_instance_data {
  public:  // data (retail offsets)
   nSPCreatureAnim::step_length mStepLength;                    // 0x000 relaid
   nSPCreatureAnim::group_gait mGroupGait;                      // 0x008 relaid
+  unsigned char mRetail_0a8[0xc];                              // 0x0a8 retail only (override): retail size 0xb4
 };
 #pragma pack(pop)
-// sizeof(gait_record_instance_data) expected 0x8c (unverified)
+// sizeof(gait_record_instance_data) 0xb4 (retail: gait_record::mGaitData stride)
 
 }  // namespace nSPCreatureAnim
 

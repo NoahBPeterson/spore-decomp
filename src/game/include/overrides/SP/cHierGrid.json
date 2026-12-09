@@ -1,0 +1,12 @@
+{
+  "SP::cHierGrid": {
+    "retype": [
+      {
+        "name": "mOutOfGridObjects",
+        "type": "struct:SP::cOutOfGridList",
+        "size": 12
+      }
+    ],
+    "evidence": "retail SP::cHierGrid::~cHierGrid (0x00750310) frees the slot deque at +0x60 (call 0x00702500), the cell-stack vector at +0x4c inline, then walks the list at +0x38 freeing every node with operator delete (0x00f47380) inline, then destroys the grid vector at +0x24 (call 0x00703c50); its unwind state starts at 2 (three members with destructors). eastl/list.h's list has no destructor, so the member is SP::cOutOfGridList (src/game/include/SP/cOutOfGridList.h, hand-written), the same 12-byte eastl::list<void *,eastl::allocator> with that destructor; byte-exact in SPGraphicsModelManager.cpp."
+  }
+}

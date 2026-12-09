@@ -62,6 +62,8 @@ class fixed_vector<int, 16, true, allocator> : public fixed_vector_base_int<int>
 #include "SP/cSPEditorExportCreatureModel.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSkinPart.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
+#include "SP/EditorUtils/ExportContainers.h"
 #include "SP/cSerializedEditorBlock.h"
 #include "SP/cTextureInstance.h"
 #include "SP/tMDUByte4.h"
@@ -234,10 +236,6 @@ template <int N> inline void ScratchSlots() { uint32_t s[N]; (void)s; }
 template <> inline void ScratchSlots<0>() {}
 
 // ---- Retail globals ----
-extern "C" char kEditorResourceVtbl[];             // 0x013eb938
-extern "C" char kRefCountBaseVtbl[];               // 0x013ef094
-extern "C" char kIntVecRefVtbl[];                  // 0x013ef098
-extern "C" char kIntVecObjVtbl[];                  // 0x013ef09c
 extern int kShaderDataVtbl[];                      // 0x013ef0a0 (vtbl60)
 
 extern const char* kBoneTypeNames[];               // 0x0150c4ac
@@ -352,14 +350,8 @@ struct AllocCopy {
     AllocCopy* Copy(const AllocTag& o);            // 0x00429360
 };
 
-void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); // 0x0042dee0
-void  EASTL_Deallocate(void* p);                   // 0x00f47380
 char* UninitCopyChar(char* first, char* last, char* dest); // 0x00475bd0
 
-struct VectorAlloc {
-    uint32_t mDummy;
-    void deallocate(void* p, uint32_t) { void* q = p; EASTL_Deallocate(q); }
-};
 
 struct EasyWString {
     wchar_t* mpBegin;
@@ -813,7 +805,6 @@ struct cRetailSkinPart {
 // Retail SP::cEditorExportCreatureBlock is 0x29c bytes (dev header is 0x28c)
 struct cExportCapEntry { const char* name; int value; };
 struct cExportDeformEntry { uint32_t id; float value; };
-struct cCountedModel { int Release(); };           // 0x0040f360
 
 struct cRetailExportCreatureBlock {                // size 0x29c
     cRetailExportCreatureBlock();                  // 0x00475880
@@ -1394,7 +1385,7 @@ struct cMeshRef {
     cMesh* operator->() const { return p; }
 };
 struct cPaintSystemZPR {
-    void BuildMeshes(cRetailSkinPart* src, cMesh** ppMesh); // 0x00525360
+    void BuildMeshes(SP::cSPEditorSkinPart* src, cMesh** ppMesh); // 0x00525360
 };
 cPaintSystemZPR* GetPaintSystemZPR();              // 0x00401080
 
@@ -1415,10 +1406,7 @@ struct cMeshGroupRefVec {
 bool DumpZPR(cMeshGroupRefVec models, rw::graphics::Raster* tex, const wchar_t* name); // 0x0046f2a0
 
 // ---- 0x00472520..0x00473370 types ----
-struct cThreadedRefObj { void Release(); };        // 0x00404f90
-struct cDefaultRefObj  { void Release(); };        // 0x00453540
-struct RefHolderA { cThreadedRefObj* p; ~RefHolderA(); };
-struct RefHolderB { cDefaultRefObj* p; ~RefHolderB(); };
+// cThreadedRefObj, cDefaultRefObj, RefHolderA, RefHolderB: SP/EditorUtils/EditorExportUtilities.h
 
 struct ShaderDataInit {
     void* vt;
@@ -1426,62 +1414,7 @@ struct ShaderDataInit {
     void* self;
 };
 
-struct cObjBase {
-    void* mVtbl;
-    cObjBase() { mVtbl = (void*)kEditorResourceVtbl; }
-    ~cObjBase() { mVtbl = (void*)kEditorResourceVtbl; }
-};
-struct cRefCountedBase {
-    void* mVtbl;
-    volatile long mRefCount;
-    cRefCountedBase()
-    {
-        mVtbl = (void*)kRefCountBaseVtbl;
-        long volatile* pRef = &mRefCount;
-        _InterlockedExchange(pRef, 0);
-    }
-    ~cRefCountedBase() { mVtbl = (void*)kRefCountBaseVtbl; }
-};
-struct cIntVec {
-    int* mpBegin;
-    int* mpEnd;
-    int* mpCapacity;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void FreeBase();                               // 0x00425990
-    ~cIntVec()
-    {
-        ScratchSlots<3>();
-        for (int* p = mpBegin; p < mpEnd; ++p) {}
-        FreeBase();
-    }
-    int size() const { return (int)(mpEnd - mpBegin); }
-};
-struct cRefTarget { virtual void AddRef(); };
-struct cRefPtr {
-    cRefTarget* mPtr;
-    cRefPtr& operator=(void* p)
-    {
-        mPtr = (cRefTarget*)p;
-        if (mPtr != 0)
-            mPtr->AddRef();
-        return *this;
-    }
-};
-struct cBufView {
-    int count;
-    char* data;
-    unsigned short maskIdx;
-    unsigned short stride;
-    cRefPtr ref;
-};
-struct IntVecObj : cObjBase, cRefCountedBase {
-    cIntVec mVec;                                  // +0x0c
-    uint32_t mAllocWords[2];                       // +0x18..+0x1f
-    int mField20;                                  // +0x20
-    IntVecObj();                                   // 0x00472860
-    ~IntVecObj();
-    cBufView* GetView(cBufView* pView);            // 0x004728e0
-};
+// cObjBase .. IntVecObj: SP/EditorUtils/ExportContainers.h
 
 struct FixedVecInt1 : public eastl::fixed_vector<int, 1, true> {
     void ResizeFill(int n, const int& value);      // 0x00474840
@@ -1492,53 +1425,7 @@ struct CharVec : public eastl::VectorBase<char, sp_vector_allocator> {
     CharVec(const CharVec& x);                     // 0x00473140
 };
 
-struct CountedRef {
-    cCountedModel* mpObject;
-    CountedRef() : mpObject(0) {}
-    ~CountedRef() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_Deallocate(p); }
-};
-template <class T> struct ResizeHoles { enum { N = 6 }; };
-template <> struct ResizeHoles<CountedRef> { enum { N = 15 }; };
-template <class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest);
-template <class T> inline void DestructRange(T* first, T* last)
-{
-    for (; first < last; ++first)
-        first->~T();
-}
-template <class T> inline T* CopyRefRange(T* first, T* last, T* dest)
-{
-    const bool from = false, left = false, pos = false;
-    (void)from; (void)left; (void)pos;
-    { uint32_t unused[2]; (void)unused; }
-    T* pSource = first;
-    T* pDest = dest;
-    for (; pSource != last; ++pSource, ++pDest)
-        *pDest = *pSource;
-    return pDest;
-}
-template <class T, int A>
-struct RefCountVector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    VectorAlloc mAllocator;
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), A, 0) : 0; }
-    void DoFree(T* p, uint32_t n) { if (p && ((int*)p)[-1]) mAllocator.deallocate(p, n); }
-    void DoInsertValues(T* pos, uint32_t n, const T& v);
-    void erase(T* first, T* last);                 // 0x00621f50
-    void insert(T* pos, uint32_t n, const T& v) { DoInsertValues(pos, n, v); }
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void resize(uint32_t n)
-    {
-        if (n > size()) {
-            insert(mpEnd, n - size(), T());
-            ScratchSlots<ResizeHoles<T>::N>();
-        } else {
-            erase(mpBegin + n, mpEnd);
-        }
-    }
-};
+// CountedRef, RefCountVector: SP/EditorUtils/ExportContainers.h
 
 // ---- Helpers for cSerializedEditorBlock copy ctor (0x004721e0) ----
 struct Float8 { float v[8]; };
@@ -1603,7 +1490,7 @@ void OffsetBoneSubtree(cRetailCreatureBlock* bones, int count, int root, Vec3Cop
 const char* LookupCapabilityName(int key);                                               // 0x00461520
 void RegisterCreatureModels(int a, unsigned int flags, int c, int d, int e);             // 0x004615e0
 bool BlockOrAncestorHasFlag(cRetailEditorBlock* b);                                      // 0x0046b7b0
-Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int flags); // 0x0046b8e0
+cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags); // 0x0046b8e0
 float MaxVec4Component(Vec4Box* p);                                                      // 0x00470f20
 Vec2Copy* ComputeBoundsHeightSlice(Vec2Copy* out, cSPBoundingBox* a, int na, cSPBoundingBox* b, int nb, float z); // 0x00470bd0
 void DumpZPR_M0(FILE* f, cMeshGroupRefVec meshesIn, int& numPrimTris,
@@ -3627,7 +3514,7 @@ Vec3Expr operator/(const cSPVector3& a, const float& s); // 0x00453880
 Vec3Expr operator-(const Vec3Copy& a);                   // 0x00422020
 
 // @ 0x0046b8e0
-Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int flags)
+cSPVector3* ComputeEditorModelOffset(cSPVector3* out, SP::cSPEditorModel* model, int flags)
 {
     float vSum = kFloatZero;
     cSPVector3 sumC(*(const cSPVector3*)&kZeroVec3);
@@ -3701,7 +3588,7 @@ Vec3Copy* ComputeEditorModelOffset(Vec3Copy* out, SP::cSPEditorModel* model, int
 }
 
 // @ 0x0046bfd0
-Vec3Copy* GetEditorModelTranslationOffset(Vec3Copy* out, SP::cSPEditorModel* model)
+cSPVector3* GetEditorModelTranslationOffset(cSPVector3* out, SP::cSPEditorModel* model)
 {
     ComputeEditorModelOffset(out, model, (int)model->GetTranslationOptions());
     return out;
@@ -4079,7 +3966,7 @@ void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureMode
 
 // @ 0x0046eae0
 namespace SP { namespace EditorUtils {
-void DumpEditorModelZPR(cRetailSkinPart* src, const wchar_t* name)
+void ExportCurrentCreatureToZPR(SP::cSPEditorSkinPart* src, const wchar_t* name)
 {
     cMeshRef offset;
     GetPaintSystemZPR()->BuildMeshes(src, offset.Reset());
@@ -4103,7 +3990,7 @@ void DumpEditorModelZPR(cRetailSkinPart* src, const wchar_t* name)
     hi->mRanges.push_back(cPrimRange(4, 0, 0, owner, 0));
     cMeshGroupRefVec g((AllocTag()));
     g.push_back(hi);
-    DumpZPR(g, src->GetTexture()->GetRasterForRender(), name);
+    DumpZPR(g, src->mDiffuseTex->GetRasterForRender(), name);
 }
 }}
 

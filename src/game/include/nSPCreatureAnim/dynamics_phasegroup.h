@@ -78,38 +78,40 @@ class dynamics_phasegroup {
   float mMaxYawAngle;                                          // 0x030 relaid
   float mMaxPitchAngle;                                        // 0x034 relaid
   float mMaxRollAngle;                                         // 0x038 relaid
-  nSPCreatureAnim::dynamics_walking* mWalking;                 // 0x03c relaid
-  eastl::vector<nSPCreatureAnim::dynamics_root,eastl::sp_vector_allocator> mRoots; // 0x040 relaid
-  float mStepHeight;                                           // 0x054 (dev 0x050) relaid
-  float mDownRatio;                                            // 0x058 (dev 0x054) relaid
-  float mFootTilt;                                             // 0x05c (dev 0x058) relaid
-  float mTiltPoint;                                            // 0x060 (dev 0x05c) relaid
-  float mToeCurlMax;                                           // 0x064 (dev 0x060) relaid
-  float mToeCurlBegin;                                         // 0x068 (dev 0x064) relaid
-  float mToeCurlEnd;                                           // 0x06c (dev 0x068) relaid
-  float mSwayAmplitude;                                        // 0x070 (dev 0x06c) relaid
-  float mSwayPhase;                                            // 0x074 (dev 0x070) relaid
-  float mTrackWidth;                                           // 0x078 (dev 0x074) relaid
-  float mGallop;                                               // 0x07c (dev 0x078) relaid
-  float mGalfact;                                              // 0x080 (dev 0x07c) relaid
-  float mFiltPhaseBiash;                                       // 0x084 (dev 0x080) relaid
-  float mFiltPhaseBiasv;                                       // 0x088 (dev 0x084) relaid
-  float mSkew;                                                 // 0x08c (dev 0x088) relaid
-  float mPhase;                                                // 0x090 (dev 0x08c) relaid
-  float mDeltaPhase;                                           // 0x094 (dev 0x090) relaid
-  float mPhaseVelocity;                                        // 0x098 (dev 0x094) relaid
-  checkerlib::vector_3 mPhaseDistance;                         // 0x09c (dev 0x098) relaid
-  float mPhaseTurn;                                            // 0x0a8 (dev 0x0a4) relaid
-  unsigned long mIdx;                                          // 0x0ac (dev 0x0a8) relaid
-  eastl::vector<unsigned long,eastl::sp_vector_allocator> mFeetIdcs; // 0x0b0 (dev 0x0ac) relaid
-  float mHarmonic;                                             // 0x0c4 (dev 0x0bc) relaid
-  float mWalkPhaseBiash;                                       // 0x0c8 (dev 0x0c0) relaid
-  float mWalkPhaseBiasv;                                       // 0x0cc (dev 0x0c4) relaid
-  float mZeroSpeed;                                            // 0x0d0 (dev 0x0c8) relaid
-  checkerlib::vector_3 mAvgPosition;                           // 0x0d4 (dev 0x0cc) relaid
+  unsigned char mRetail_03c[0xc];                              // 0x03c retail only (override): retail mWalking is at +0x48
+  nSPCreatureAnim::dynamics_walking* mWalking;                 // 0x048 retail
+  eastl::vector<nSPCreatureAnim::dynamics_root,eastl::sp_vector_allocator> mRoots; // 0x04c retail
+  float mStepHeight;                                           // 0x060 retail
+  float mDownRatio;                                            // 0x064 retail
+  float mFootTilt;                                             // 0x068 retail
+  float mTiltPoint;                                            // 0x06c retail
+  float mToeCurlMax;                                           // 0x070 retail
+  float mToeCurlBegin;                                         // 0x074 retail
+  float mToeCurlEnd;                                           // 0x078 retail
+  float mSwayAmplitude;                                        // 0x07c retail
+  float mSwayPhase;                                            // 0x080 retail
+  float mTrackWidth;                                           // 0x084 retail
+  float mGallop;                                               // 0x088 retail
+  float mGalfact;                                              // 0x08c retail
+  float mFiltPhaseBiash;                                       // 0x090 retail
+  float mFiltPhaseBiasv;                                       // 0x094 retail
+  float mSkew;                                                 // 0x098 retail
+  float mPhase;                                                // 0x09c retail
+  float mDeltaPhase;                                           // 0x0a0 retail
+  float mPhaseVelocity;                                        // 0x0a4 retail
+  checkerlib::vector_3 mPhaseDistance;                         // 0x0a8 retail
+  float mPhaseTurn;                                            // 0x0b4 retail
+  unsigned long mIdx;                                          // 0x0b8 retail
+  eastl::vector<unsigned long,eastl::sp_vector_allocator> mFeetIdcs; // 0x0bc retail
+  float mHarmonic;                                             // 0x0d0 retail
+  float mWalkPhaseBiash;                                       // 0x0d4 retail
+  float mWalkPhaseBiasv;                                       // 0x0d8 retail
+  float mZeroSpeed;                                            // 0x0dc retail
+  checkerlib::vector_3 mAvgPosition;                           // 0x0e0 retail
+  unsigned char mRetail_0ec[0x18];                             // 0x0ec retail only (override): retail size 0x104
 };
 #pragma pack(pop)
-// sizeof(dynamics_phasegroup) expected 0xe0 (unverified)
+// sizeof(dynamics_phasegroup) 0x104 (retail: dynamics_walking::mGroups stride)
 
 }  // namespace nSPCreatureAnim
 

@@ -1,0 +1,27 @@
+{
+  "EA::UTFWinExtras::cXHTMLFrameSet": {
+    "evidence": "retail cXHTMLFrameSet is 0x64, not the dev 0x48/0x4c: its constructor (0x00996cc0) and destructor (0x009968a0) write an IWinProc vtable at +0x00 and an ISerializable vtable at +0x04 by hand (0x014467bc / 0x014467ac, then 0x013eb938 / 0x013ec458 on teardown), clear a reference count at +0x08, keep the frame vector_map at +0x0c (0x18 bytes), the JobEntry deque at +0x24 (0x28 bytes plus its allocator at +0x4c), the frame factory at +0x50 and four cursor IDs at +0x54..+0x60 (SetCursors 0x00996280, DoMessage 0x00996410, HandleLocationChange 0x00997730). The frame factory is a thiscall callback taking the frame set (ReplaceWithXHTML 0x009973e0). The vector_map and deque are written as the nested FrameMapVector / JobDeque with the out-of-line members retail calls (DoInsertValue 0x00996bb0, Insert 0x009970e0, DoInit 0x009966b0, DoPushBack 0x009968f0, Destroy 0x00996640, Clear 0x00996460, erase 0x00996f10, iterator += 0x009964c0). The method declarations are the signatures of the byte-exact definitions in UTFSpore_Win32/XHTMLFrameSet.cpp; the class has no virtual functions of its own in retail (no vtable slot for ~cXHTMLFrameSet was located). The header body is the hand-written retail layout from that file.",
+    "remove": ["mFrameMap", "mJobQueue", "mpFrameFactory"],
+    "insert": [
+      {"name": "mVftable", "size": 4, "desc": "ptr:void"},
+      {"after": "mVftable", "name": "mVftable2", "size": 4, "desc": "ptr:void"},
+      {"after": "mVftable2", "name": "mRefCount", "size": 4, "desc": "prim:uint"},
+      {"after": "mRefCount", "name": "mFrameMap", "size": 24, "desc": "struct:EA::UTFWinExtras::cXHTMLFrameSet::FrameMapVector"},
+      {"after": "mFrameMap", "name": "mJobQueue", "size": 40, "desc": "struct:EA::UTFWinExtras::cXHTMLFrameSet::JobDeque"},
+      {"after": "mJobQueue", "name": "mJobQueueAllocator", "size": 4, "desc": "prim:uint"},
+      {"after": "mJobQueueAllocator", "name": "mpFrameFactory", "size": 4, "desc": "ptr:fn:EA::UTFWinExtras::WinXHTML*(EA::UTFWinExtras::cXHTMLFrameSet*)"},
+      {"after": "mpFrameFactory", "name": "mNormalDefaultCursor", "size": 4, "desc": "prim:uint"},
+      {"after": "mNormalDefaultCursor", "name": "mNormalLinkCursor", "size": 4, "desc": "prim:uint"},
+      {"after": "mNormalLinkCursor", "name": "mLoadingDefaultCursor", "size": 4, "desc": "prim:uint"},
+      {"after": "mLoadingDefaultCursor", "name": "mLoadingLinkCursor", "size": 4, "desc": "prim:uint"}
+    ],
+    "decl_overrides": [
+      {"decl": "virtual ~cXHTMLFrameSet()", "replace": "~cXHTMLFrameSet()", "evidence": "the retail destructor 0x009968a0 is called directly and restores the base vtables itself; no retail vtable slot points at it"},
+      {"decl": "cXHTMLFrameSet(EA::UTFWinExtras::WinXHTML * (__cdecl *)(void))", "replace": "cXHTMLFrameSet(FrameFactoryFn frameFactory)", "evidence": "ReplaceWithXHTML 0x009973e0 calls the factory with ecx = the frame set"},
+      {"decl": "EA::UTFWinExtras::WinXHTML * GetJobInfo(unsigned int, bool &)", "replace": "EA::UTFWinExtras::WinXHTML* GetJobInfo(uint32_t jobId, bool* outWasReload)", "evidence": "byte-exact definition 0x00997210"},
+      {"decl": "void LoadRequestCallback(EA::XHTML::Resource::JobInfo const *)", "replace": "void LoadRequestCallback(ResourceJobInfo* job)", "evidence": "byte-exact definition 0x009972a0"},
+      {"decl": "EA::UTFWin::IWindow * ReplaceWithXHTML(EA::UTFWin::IWindow *)", "replace": "WindowOps* ReplaceWithXHTML(WindowOps* src)", "evidence": "byte-exact definition 0x009973e0"},
+      {"decl": "bool Attach(EA::UTFWin::IWindow *, unsigned int)", "replace": "bool Attach(WindowOps* root, uint32_t id)", "evidence": "definition 0x009979f0"}
+    ]
+  }
+}

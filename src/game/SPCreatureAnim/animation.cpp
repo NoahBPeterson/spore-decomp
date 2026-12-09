@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
+#include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
 
@@ -43,10 +44,6 @@ struct BlendAccum {
     BlendAccum() : pos(0.0f, 0.0f, 0.0f), posWeight(0.0f), rot(0.0f, 0.0f, 0.0f, 0.0f), rotWeight(0.0f) {}
     void Unitize();         // @ 0x0099ce40 (divide by the weights, normalize rot)
 };
-struct ChannelAccum {
-    bool Add(uint32_t key, uint32_t val, float f0, float f1);              // @ 0x0099c4a0
-    bool Add(uint32_t key, uint32_t val, float f0, float f1, float f2);    // @ 0x0099c540
-};
 struct BoneStatic {                 // skeleton bone data
     char pad0[0x10c];
     Vector3 restPos;                // +0x10c
@@ -81,8 +78,8 @@ struct BodyState {                  // 0x2bc bytes
     float mPosWeight2;              // +0x88
     Quaternion mRotAccum2;          // +0x8c
     float mRotWeight2;              // +0x9c
-    ChannelAccum mChannels;         // +0xa0
-    char pada1[0x2bc - 0xa1];
+    nSPCreatureAnim::ChannelAccum mChannels;   // +0xa0
+    char pad144[0x2bc - 0x144];
 };
 struct AnimChannel {                // 0x20 bytes
     uint32_t mFlags;                // +0x00 (bits 0-3 type, 0x40 phase, 0x80 ..)
@@ -303,14 +300,6 @@ struct AnimHeader_s0099_f0b0 {                             // 0x200 bytes
 struct FreedBlockHeader {
     uint32_t mFlags;                  // at buffer[-1]
 };
-struct RefBlock {
-    char       pad00[0x1c];
-    void*      mpBuffer;              // +0x1c
-    char       pad20[0x10];
-    int        mRefCount;             // +0x30
-
-    int Release();                    // 0x0099f0b0
-};
 void __cdecl FreeRawBlock(void* p);   // 0x00f47380
 struct PaintSource {
     struct PaintRec {
@@ -449,14 +438,6 @@ extern const float g_negone; // 0x013eb1bc
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 #pragma intrinsic(sqrt)
 #pragma intrinsic(acos, sin)
-struct S99c4a0 {
-  uint mCount;   // +0x00
-  bool Add(uint key, uint val, float f0, float f1);
-};
-struct S99c540 {
-  uint mCount;   // +0x00
-  bool Add(uint key, uint val, float f0, float f1, float f2);
-};
 static inline int WrapIndex99(int v, int n) {
   if (v < 0) {
     int r = -v % n;
@@ -707,7 +688,6 @@ struct S9a1b00 {
 };
 struct S9a3c40 { void f(void*); };
 struct S9a1770 { void f(int); };
-struct S9a3080 { void f(char); };
 struct S99f0b0 {
   void f();                                                      // 0x99f0b0
 };
@@ -715,28 +695,6 @@ struct S9c4cc0 {
   void f();                                                      // 0x9c4cc0
 };
 struct S9a35b0 { void f(); };
-struct SAnim {
-  void*         p00;        // +0x00
-  void*         p04;        // +0x04
-  void*         p08;        // +0x08
-  int           f0c;        // +0x0c
-  int           f10;        // +0x10
-  int           f14;        // +0x14
-  int           vBegin;     // +0x18
-  int           vEnd;       // +0x1c
-  int           vCap;       // +0x20
-  int           pad24[2];   // +0x24
-  float         fv[32];     // +0x2c..+0xab
-  unsigned char bAc;        // +0xac
-  unsigned char bAd;        // +0xad
-  unsigned char padAe[2];   // +0xae
-  double        dB0;        // +0xb0
-  double        dB8;        // +0xb8
-  int           c0;         // +0xc0
-  int           c4;         // +0xc4
-  unsigned char helper[0x14]; // +0xc8
-  int           fDc;        // +0xdc
-};
 // ---- items of slice s009a2c90 end
 
 // @ 0x0099c0b0
@@ -761,16 +719,16 @@ float* FUN_0099c0b0(float* out, const float* a, const float* b)
 }
 
 // @ 0x0099c1a0
-void FUN_0099c1a0(float* out, const float* q, const float* v)
+cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
 {
-  float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
-  float vx = v[0], vy = v[1], vz = v[2];
-  out[0] = (((-(qz * qz) + -(qy * qy)) * vx + (qz * qx + qy * qw) * vz) +
-            (qy * qx - qz * qw) * vy) * g_two + vx;
-  out[1] = (((qy * qx + qz * qw) * vx + (qz * qy - qx * qw) * vz) +
-            (-(qz * qz) + -(qx * qx)) * vy) * g_two + vy;
-  out[2] = (((qz * qx - qy * qw) * vx + (-(qy * qy) + -(qx * qx)) * vz) +
-            (qz * qy + qx * qw) * vy) * g_two + vz;
+  float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+  float vx = v.x, vy = v.y, vz = v.z;
+  return cSPVector3((((-(qz * qz) + -(qy * qy)) * vx + (qz * qx + qy * qw) * vz) +
+                     (qy * qx - qz * qw) * vy) * g_two + vx,
+                    (((qy * qx + qz * qw) * vx + (qz * qy - qx * qw) * vz) +
+                     (-(qz * qz) + -(qx * qx)) * vy) * g_two + vy,
+                    (((qz * qx - qy * qw) * vx + (-(qy * qy) + -(qx * qx)) * vz) +
+                     (qz * qy + qx * qw) * vy) * g_two + vz);
 }
 
 // @ 0x0099c310
@@ -787,68 +745,58 @@ void FUN_0099c310(float* out, const float* q, const float* v)
 }
 
 // @ 0x0099c4a0
-bool S99c4a0::Add(uint key, uint val, float f0, float f1)
+bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float value, float weight)
 {
-  uint count = mCount;
-  uint i = 0xffffffff;
-  if (count > 0) {
-    char* p = (char*)this + 4;
-    for (uint k = 0; k < count; ++k, p += 0x14) {
-      if (*(uint*)p == key) {
-        i = k;
-        break;
-      }
+  uint32_t count = mCount;
+  uint32_t i = 0xffffffff;
+  for (uint32_t k = 0; k < count; ++k) {
+    if (mEntries[k].mKey == key) {
+      i = k;
+      break;
     }
   }
   if (i < count) {
-    char* e = (char*)this + i * 0x14;
-    *(float*)(e + 0xc) = f0 + *(float*)(e + 0xc);
-    *(uint*)(e + 8) = val;
-    *(float*)(e + 0x14) = f1 + *(float*)(e + 0x14);
+    mEntries[i].mValue = value + mEntries[i].mValue;
+    mEntries[i].mFlags = flags;
+    mEntries[i].mWeight = weight + mEntries[i].mWeight;
     return true;
   }
   if (count < 8) {
     mCount = count + 1;
-    char* e = (char*)this + count * 0x14;
-    *(uint*)(e + 4) = key;
-    *(float*)(e + 0xc) = f0;
-    *(uint*)(e + 8) = val;
-    *(float*)(e + 0x14) = f1;
+    mEntries[count].mKey = key;
+    mEntries[count].mValue = value;
+    mEntries[count].mFlags = flags;
+    mEntries[count].mWeight = weight;
     return true;
   }
   return false;
 }
 
 // @ 0x0099c540
-bool S99c540::Add(uint key, uint val, float f0, float f1, float f2)
+bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float value, float value2, float weight)
 {
-  uint count = mCount;
-  uint i = 0xffffffff;
-  if (count > 0) {
-    char* p = (char*)this + 4;
-    for (uint k = 0; k < count; ++k, p += 0x14) {
-      if (*(uint*)p == key) {
-        i = k;
-        break;
-      }
+  uint32_t count = mCount;
+  uint32_t i = 0xffffffff;
+  for (uint32_t k = 0; k < count; ++k) {
+    if (mEntries[k].mKey == key) {
+      i = k;
+      break;
     }
   }
   if (i < count) {
-    char* e = (char*)this + i * 0x14;
-    *(float*)(e + 0xc) = f0 + *(float*)(e + 0xc);
-    *(float*)(e + 0x10) = f1 + *(float*)(e + 0x10);
-    *(uint*)(e + 8) = val;
-    *(float*)(e + 0x14) = f2 + *(float*)(e + 0x14);
+    mEntries[i].mValue = value + mEntries[i].mValue;
+    mEntries[i].mValue2 = value2 + mEntries[i].mValue2;
+    mEntries[i].mFlags = flags;
+    mEntries[i].mWeight = weight + mEntries[i].mWeight;
     return true;
   }
   if (count < 8) {
     mCount = count + 1;
-    char* e = (char*)this + count * 0x14;
-    *(float*)(e + 0xc) = f0;
-    *(uint*)(e + 4) = key;
-    *(float*)(e + 0x10) = f1;
-    *(uint*)(e + 8) = val;
-    *(float*)(e + 0x14) = f2;
+    mEntries[count].mValue = value;
+    mEntries[count].mKey = key;
+    mEntries[count].mValue2 = value2;
+    mEntries[count].mFlags = flags;
+    mEntries[count].mWeight = weight;
     return true;
   }
   return false;
@@ -977,35 +925,35 @@ void FUN_0099cc70(float* out, float* a, float* b, float t)
 }
 
 // @ 0x0099ce40
-void __fastcall FUN_0099ce40(float* p)
+void __fastcall nSPCreatureAnim::Unitize(goal_pos_rot* goal)
 {
-  if (0.0f < p[3]) {
-    float inv = 1.0f / p[3];
-    p[0] = inv * p[0];
-    p[1] = p[1] * inv;
-    p[2] = p[2] * inv;
-    p[3] = 1.0f;
+  if (0.0f < goal->pos_weight) {
+    float inv = 1.0f / goal->pos_weight;
+    goal->pos.x = inv * goal->pos.x;
+    goal->pos.y = goal->pos.y * inv;
+    goal->pos.z = goal->pos.z * inv;
+    goal->pos_weight = 1.0f;
   }
-  if (0.0f < p[8]) {
-    float w = p[7];
-    float z = p[6];
-    float y = p[5];
-    float x = p[4];
+  if (0.0f < goal->rot_weight) {
+    float w = goal->rot.w;
+    float z = goal->rot.z;
+    float y = goal->rot.y;
+    float x = goal->rot.x;
     float len = (float)sqrt(((x * x + y * y) + z * z) + w * w);
     if (len != 0.0f) {
       float inv = 1.0f / len;
-      p[4] = x * inv;
-      p[5] = y * inv;
-      p[6] = z * inv;
-      p[7] = w * inv;
+      goal->rot.x = x * inv;
+      goal->rot.y = y * inv;
+      goal->rot.z = z * inv;
+      goal->rot.w = w * inv;
     }
-    p[8] = 1.0f;
+    goal->rot_weight = 1.0f;
     return;
   }
-  p[4] = 0.0f;
-  p[5] = 0.0f;
-  p[6] = 0.0f;
-  p[7] = 1.0f;
+  goal->rot.x = 0.0f;
+  goal->rot.y = 0.0f;
+  goal->rot.z = 0.0f;
+  goal->rot.w = 1.0f;
 }
 
 // @ 0x0099d060
@@ -1100,8 +1048,12 @@ void DisableUnusedDeforms(latest_version::animation_static_data * self)
 }
 }  // namespace nSPCreatureAnim
 
+namespace nSPCreatureAnim {
+void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature, AnimSet* set, float scaledFactor);
+}
+
 // @ 0x0099d460
-void __cdecl EvaluateAnimationBodyState(float weight, CreatureInstance* creature, AnimSet* set, float scaledFactor)
+void __cdecl nSPCreatureAnim::EvaluateAnimationBodyState(float weight, CreatureInstance* creature, AnimSet* set, float scaledFactor)
 {
     if (weight <= 0.0f)
         return;
@@ -1500,7 +1452,7 @@ S99f090* S99f090::f()
 }
 
 // @ 0x0099f0b0
-int RefBlock::Release()
+int nSPCreatureAnim::RefBlock::Release()
 {
     int local[2];
     local[0] = mRefCount - 1;
@@ -2415,9 +2367,9 @@ done:
 }  // namespace nSPCreatureAnim
 
 // @ 0x009a3080
-__declspec(noinline) void S9a3080::f(char p2)
+__declspec(noinline) void nSPCreatureAnim::SAnim::Reset(char clearInstances)
 {
-  SAnim* self = (SAnim*)this;
+  SAnim* self = this;
   if (self->p00) {
     void* p = self->p00;
     self->p00 = 0;
@@ -2429,9 +2381,9 @@ __declspec(noinline) void S9a3080::f(char p2)
     ((S9c4cc0*)p)->f();
   }
   if (self->p08) {
-    void* p = self->p08;
+    RefBlock* p = self->p08;
     self->p08 = 0;
-    ((S99f0b0*)p)->f();
+    p->Release();
   }
   self->fv[0] = 0.0f;  self->fv[1] = 0.0f;  self->fv[2] = 0.0f;  self->fv[3] = 0.0f;
   self->fv[4] = 0.0f;  self->fv[5] = 0.0f;  self->fv[6] = 0.0f;  self->fv[7] = 0.0f;
@@ -2449,7 +2401,7 @@ __declspec(noinline) void S9a3080::f(char p2)
   self->f10 = g_15504e0;
   g_15504e0 += 1;
   self->f14 = 0;
-  if (p2) {
+  if (clearInstances) {
     int* vec = &self->vBegin;
     int b = vec[0];
     int e = vec[1];
@@ -2471,7 +2423,7 @@ __declspec(noinline) void S9a3080::f(char p2)
 __declspec(noinline) void S9a35b0::f()
 {
   char* self = (char*)this;
-  ((S9a3080*)self)->f(1);
+  ((nSPCreatureAnim::SAnim*)self)->Reset(1);
   int v = *(int*)(self + 0xc8);
   if (v && *(int*)(v - 4)) FUN_f47380((void*)v);
   char* sub = self + 0x18;

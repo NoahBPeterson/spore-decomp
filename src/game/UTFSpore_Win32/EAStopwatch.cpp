@@ -16,30 +16,15 @@ extern "C" float mfStopwatchCyclesToSecondsCoefficient;      // 0x1669980
 extern "C" float mfStopwatchCyclesToMinutesCoefficient;      // 0x166995c
 #pragma intrinsic(__rdtsc)
 
-// Local stand-ins.  The canonical EA::Stopwatch declares neither SetElapsedCycles nor
-// GetElapsedTime with these signatures; no header declares cSPUILayerManager; the class
-// named here cDirectPropertyList is a timing helper wrongly named after SP::cDirectPropertyList.
+// Local stand-in for 0x0093a380, whose signed 64-bit argument the canonical
+// EA::Stopwatch::SetElapsedTime(unsigned __int64) does not have.
 struct Stopwatch {
     uint64_t mnStartTime;                         // 0x00
     uint64_t mnTotalElapsedTime;                  // 0x08
     int      mnUnits;                             // 0x10
     float    mfStopwatchCyclesToUnitsCoefficient; // 0x14
 
-    int64_t GetElapsedTimeFloat();
-    int64_t GetElapsedTime();
     void SetElapsedCycles(int64_t cycles);
-};
-class cSPUILayerManager { public:
-    char    pad00[0x14];
-    float   mfCoeff;    // 0x14
-    int64_t mnTime;     // 0x18
-    int64_t GetDelta();
-};
-struct cDirectPropertyList {
-    int64_t mnStart;     // 0x00
-    int64_t mnAccum;     // 0x08
-    int32_t mGroup;      // 0x10
-    void SetBoolProperty();
 };
 
 // @ 0x0093a1a0
@@ -75,24 +60,20 @@ void EA::Stopwatch::SetUnits(int units)
 }
 
 // @ 0x0093a2e0
-void cDirectPropertyList::SetBoolProperty()
+void EA::Stopwatch::Stop()
 {
-    if (mnStart != 0) {
+    if (mnStartTime != 0) {
         int64_t now = 0;
-        if (mGroup == 1)
+        if (mnUnits == kUnitsCPUCycles)
             now = (int64_t)__rdtsc();
         else
             QueryPerformanceCounter(&now);
-        uint64_t elapsed = (uint64_t)(now - mnStart);
-        if (elapsed > mnStopwatchCycleReadingOverhead) {
-            uint64_t c = elapsed - mnStopwatchCycleReadingOverhead;
-            uint64_t old = (uint64_t)mnAccum;
-            mnAccum = (int64_t)(old + c);
-        } else {
-            uint64_t old = (uint64_t)mnAccum;
-            mnAccum = (int64_t)(old + 1);
-        }
-        mnStart = 0;
+        uint64_t elapsed = (uint64_t)now - mnStartTime;
+        if (elapsed > mnStopwatchCycleReadingOverhead)
+            mnTotalElapsedTime += elapsed - mnStopwatchCycleReadingOverhead;
+        else
+            mnTotalElapsedTime += 1;
+        mnStartTime = 0;
     }
 }
 
@@ -140,11 +121,11 @@ void EA::LimitStopwatch::SetTimeLimit(unsigned int ms, bool start)
 }
 
 // @ 0x0093a510
-int64_t cSPUILayerManager::GetDelta()
+__int64 EA::LimitStopwatch::GetTimeRemaining()
 {
     int64_t now;
     QueryPerformanceCounter(&now);
-    return (int64_t)((double)(mnTime - now) * mfCoeff);
+    return (int64_t)((double)(int64_t)(mnEndTime - now) * mfStopwatchCyclesToUnitsCoefficient);
 }
 
 // @ 0x0093a560
@@ -167,7 +148,7 @@ EA::Stopwatch::Stopwatch(int units, bool start)
 }
 
 // @ 0x0093a5e0
-int64_t Stopwatch::GetElapsedTime()
+unsigned __int64 EA::Stopwatch::GetElapsedTime() const
 {
-    return (int64_t)(GetElapsedTimeFloat() * mfStopwatchCyclesToUnitsCoefficient + kfStopwatchRoundConstant);
+    return (int64_t)(GetElapsedTimeCycles() * mfStopwatchCyclesToUnitsCoefficient + kfStopwatchRoundConstant);
 }

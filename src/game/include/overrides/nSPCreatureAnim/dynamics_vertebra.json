@@ -1,0 +1,12 @@
+{
+  "nSPCreatureAnim::dynamics_vertebra": {
+    "append": [
+      {
+        "name": "mRetail_028",
+        "size": 8,
+        "type": "unsigned char[0x8]"
+      }
+    ],
+    "evidence": "retail dynamics_walking::mVertebrae strides 0x30 bytes, not dev 0x28: byte-exact 0x009d3170 Classify and the walking code of SPCreatureAnim/_at_009d0000.cpp divide the vertebra span by 0x30"
+  }
+}

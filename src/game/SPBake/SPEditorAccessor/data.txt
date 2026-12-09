@@ -1,0 +1,5 @@
+015d0c0c sAssetBrowser
+015d0c10 sSporeGuide
+015d0c14 sEditorEffects
+015d0c18 sEditorTactilityManager
+015d0c1c sEditorTuning

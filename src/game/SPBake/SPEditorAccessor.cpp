@@ -1,40 +1,47 @@
-// src/game/SPBake/SPEditorAccessor.cpp -- editor tuning accessors (slice s00401000).
-// Each function keeps its '// @ 0xVA' marker.
+// src/game/SPBake/SPEditorAccessor.cpp -- SP editor singleton accessors (slice s00401000).
+// Each function keeps its '// @ 0xVA' marker. Names and return types follow the development build;
+// callers include SP/EditorAccessors.h.
 
-// Setting globals read by the accessors below. No canonical header declares them yet,
-// so these names are guesses taken from the slice.
-int g_Setting3;
-int g_Setting4;
-int g_Setting5;
-int g_Setting6;
-int g_Setting7;
+#include "SP/EditorAccessors.h"
+
+// The singletons the accessors return (the development build keeps them in an unnamed namespace;
+// sAssetBrowser, sSporeGuide and sEditorTuning are named after their accessors).
+SP::cSPUIAssetBrowser* sAssetBrowser;
+SP::cSPUIAssetBrowser* sSporeGuide;
+SP::cSPEditorEffects* sEditorEffects;
+SP::cISPEditorTactilityManager* sEditorTactilityManager;
+SP::cSPEditorTuning* sEditorTuning;
+
+namespace SP {
 
 // @ 0x00401030
-int GetSetting3()
+cSPUIAssetBrowser* AssetBrowser()
 {
-    return g_Setting3;
+    return sAssetBrowser;
 }
 
 // @ 0x00401040
-int GetSetting4()
+cSPUIAssetBrowser* SporeGuide()
 {
-    return g_Setting4;
+    return sSporeGuide;
 }
 
 // @ 0x00401050
-int GetSetting5()
+cSPEditorEffects* EditorEffects()
 {
-    return g_Setting5;
+    return sEditorEffects;
 }
 
 // @ 0x00401060
-int GetSetting6()
+cISPEditorTactilityManager* EditorTactilityManager()
 {
-    return g_Setting6;
+    return sEditorTactilityManager;
 }
 
 // @ 0x00401070
-int GetSetting7()
+cSPEditorTuning* EditorTuning()
 {
-    return g_Setting7;
+    return sEditorTuning;
 }
+
+} // namespace SP

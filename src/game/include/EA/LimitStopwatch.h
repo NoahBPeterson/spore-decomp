@@ -16,7 +16,7 @@ class LimitStopwatch : public EA::Stopwatch /* +0x0 */ {
   LimitStopwatch(int units, unsigned int limit, bool startImmediately) : Stopwatch(units, false) { SetTimeLimit(limit, startImmediately); } // dev only
   bool IsTimeUp();                                                       // dev only
   ~LimitStopwatch() {}                                                   // dev only
-  __int64 GetTimeRemaining();                                            // dev only
+  __int64 GetTimeRemaining();                                            // 0x0093a510
   float GetTimeRemainingFloat();                                         // dev only
 
  public:  // data (retail offsets)

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "SP/cGrid.h"
+#include "SP/cOutOfGridList.h"
 #include "cSPVector3.h"
 #include "eastl/allocator.h"
 #include "eastl/list.h"
@@ -37,7 +38,7 @@ class cHierGrid {
   bool Shutdown();                                                       // 0x00704060
   bool Init(cSPVector3 const &, float, int, int);                        // 0x00704260
   bool IsActive();                                                       // dev only
-  ~cHierGrid();                                                          // dev only
+  ~cHierGrid();                                                          // 0x00750310
   unsigned int PointToCellID(cSPVector3, int);                           // dev only, protected
   bool CellInSphere(float, cSPVector3 const &, unsigned int, int);       // dev only, protected
   void SphereRangeQueryCellDown(float, cSPVector3 const &, unsigned int, int); // dev only, protected
@@ -67,7 +68,7 @@ class cHierGrid {
   int mLeafLevel;                                              // 0x01c relaid
   int mNumObjects;                                             // 0x020 relaid
   eastl::vector<SP::cGrid,eastl::sp_vector_allocator> mGrids;  // 0x024 relaid
-  eastl::list<void *,eastl::allocator> mOutOfGridObjects;      // 0x038 (dev 0x034) relaid
+  SP::cOutOfGridList mOutOfGridObjects;                        // 0x038 (dev 0x034) relaid
   void** mQueryListIt;                                         // 0x044 (dev 0x040) relaid
   void** mQueryListEnd;                                        // 0x048 (dev 0x044) relaid
   eastl::vector<SP::cHierGrid::cCellRef,eastl::sp_vector_allocator> mCellStack; // 0x04c (dev 0x048) relaid

@@ -19,6 +19,12 @@ extern float g_half;   // 0x01471064 = 0.5f
 #include <new>
 #include "checkerlib/vector_3.h"
 using checkerlib::vector_3;
+#include "nSPCreatureAnim/dynamics_walking.h"
+#include "nSPCreatureAnim/gait_record.h"
+typedef char gait_record_size_check[(sizeof(nSPCreatureAnim::gait_record) == 0x12c0) ? 1 : -1];
+typedef char dynamics_walking_size_check[(sizeof(nSPCreatureAnim::dynamics_walking) == 0x88) ? 1 : -1];
+typedef char dynamics_phasegroup_size_check[(sizeof(nSPCreatureAnim::dynamics_phasegroup) == 0x104) ? 1 : -1];
+typedef char dynamics_vertebra_size_check[(sizeof(nSPCreatureAnim::dynamics_vertebra) == 0x30) ? 1 : -1];
 
 // ---- items of slice s009cfd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -453,13 +459,9 @@ struct Locomotion {
 
     bool IsPointUnique(LimbPoint* p);                          // 0x9d3020
     void RefreshPoints();                                      // 0x9d30b0
-    void ClassifyLimbs();                                      // 0x9d3170
-    void Integrate(Vec3* vel, float speed);                    // 0x9d3200
-    void UpdatePhases();                                       // 0x9d32d0
     void ComputeLimbs(LimbParams* p);                          // 0x9d33a0
     Limb* FindLimbAboveThreshold(float threshold);             // 0x9d3410
     void ComputeRatios();                                      // 0x9d34a0
-    float GetMaxSpeed();                                       // 0x9d3530
     float GetStepScale(float f);                               // 0x9d3580
     float GetAmplitude(MoveObj* o, float angle);               // 0x9d3610
     float GetStepRate(MoveObj* o, float f, float angle);       // 0x9d3710
@@ -1231,23 +1233,6 @@ struct BlendQ {
     float q[4];             // +0x08
     float r[4][4];          // +0x18, only the first two floats of every row blend
     void All(const BlendQ* a, float t, const BlendQ* b);
-};
-struct Track {
-    struct Chan {
-        float val;
-        char pad[0xb0];
-    };
-    void* vtbl;             // +0x00
-    int count;              // +0x04
-    char pad0[0x74];        // +0x08 .. +0x7b
-    float w[0x31];          // +0x7c .. +0x13f
-    Chan ch[1];             // +0x140
-    float Total();
-};
-struct Grid {
-    char pad[0x1c];
-    void* m[4][4];          // +0x1c
-    void* Set(void* value, int row, int col);
 };
 struct Path104 {            // 0xa4
     char pad0[0x10];
@@ -2356,60 +2341,62 @@ void Locomotion::RefreshPoints()
 }
 
 // @ 0x009d3170
-void Locomotion::ClassifyLimbs()
+void nSPCreatureAnim::dynamics_walking::Classify()
 {
-    uint32_t nLimbs = (uint32_t)(mLimbsEnd - mLimbsBegin);
-    uint32_t nWaypoints = (uint32_t)(mWaypointsEnd - mWaypointsBegin);
-    for (uint32_t i = 0; i < nLimbs; ++i) {
-        Limb* limb = &mLimbsBegin[i];
-        if (nWaypoints != 0) {
-            limb->mCount = 0;
-        } else if ((uint32_t)(limb->mIdsEnd - limb->mIdsBegin) < 7) {
-            limb->mCount = (uint32_t)(Reload(limb->mIdsEnd) - limb->mIdsBegin);
+    uint32_t nGroups = mGroups.size();
+    uint32_t nVertebrae = mVertebrae.size();
+    for (uint32_t i = 0; i < nGroups; ++i) {
+        dynamics_phasegroup* group = &mGroups.begin()[i];
+        if (nVertebrae != 0) {
+            group->mTaxon = APOD;
+        } else if (group->mFeetIdcs.size() < 7) {
+            group->mTaxon = (eTaxon)group->mFeetIdcs.size();
         } else {
-            limb->mCount = 7;
+            group->mTaxon = HEPTAPOD;
         }
     }
 }
 
 // @ 0x009d3200
-void Locomotion::Integrate(Vec3* vel, float speed)
+void nSPCreatureAnim::dynamics_walking::UpdateVelocities(checkerlib::vector_3 const& velocity, float angleVelocity)
 {
-    mPrevVelocity.x = mVelocity.x;
-    mPrevVelocity.y = mVelocity.y;
-    mPrevVelocity.z = mVelocity.z;
-    mVelocity.x = vel->x;
-    mVelocity.y = vel->y;
-    mVelocity.z = vel->z;
-    mVelocity.z = 0.0f;
-    mSmoothedTurn = mSmoothedTurn * kSmooth + (1.0f - kSmooth) * speed;
-    mSmoothedSpeed = mSmoothedSpeed * kSmooth +
-        Sqrt(mVelocity.x * mVelocity.x + mVelocity.y * mVelocity.y + mVelocity.z * mVelocity.z) * (1.0f - kSmooth);
-    mPrevSpeed = mSpeed;
-    mSpeed = speed;
-    if (mSmoothedSpeed < kTiny)
-        mSmoothedSpeed = 0.0f;
-    if (Fabs(mSmoothedTurn) < kTiny)
-        mSmoothedTurn = 0.0f;
+    mPrevPositionVelocity.x = mPositionVelocity.x;
+    mPrevPositionVelocity.y = mPositionVelocity.y;
+    mPrevPositionVelocity.z = mPositionVelocity.z;
+    mPositionVelocity.x = velocity.x;
+    mPositionVelocity.y = velocity.y;
+    mPositionVelocity.z = velocity.z;
+    mPositionVelocity.z = 0.0f;
+    mFilteredAngVel = mFilteredAngVel * kSmooth + (1.0f - kSmooth) * angleVelocity;
+    mFilteredLenPosVel = mFilteredLenPosVel * kSmooth +
+        Sqrt(mPositionVelocity.x * mPositionVelocity.x + mPositionVelocity.y * mPositionVelocity.y +
+             mPositionVelocity.z * mPositionVelocity.z) * (1.0f - kSmooth);
+    mPrevAngleVelocity = mAngleVelocity;
+    mAngleVelocity = angleVelocity;
+    if (mFilteredLenPosVel < kTiny)
+        mFilteredLenPosVel = 0.0f;
+    if (Fabs(mFilteredAngVel) < kTiny)
+        mFilteredAngVel = 0.0f;
 }
 
 // @ 0x009d32d0
-void Locomotion::UpdatePhases()
+void nSPCreatureAnim::dynamics_walking::WidenTrackWidth()
 {
-    uint32_t nLimbs = (uint32_t)(mLimbsEnd - mLimbsBegin);
-    for (uint32_t i = 0; i < nLimbs; ++i) {
-        Limb* limb = &mLimbsBegin[i];
-        float v = (Fabs(mSpeed) * kEpsK) /
-                  (Sqrt(mVelocity.y * mVelocity.y + mVelocity.z * mVelocity.z + mVelocity.x * mVelocity.x) * kEpsSq + 1.0f) +
-                  limb->mAccum;
-        limb->mAccum = v;
+    uint32_t nGroups = mGroups.size();
+    for (uint32_t i = 0; i < nGroups; ++i) {
+        dynamics_phasegroup* group = &mGroups.begin()[i];
+        float v = (Fabs(mAngleVelocity) * kEpsK) /
+                  (Sqrt(mPositionVelocity.y * mPositionVelocity.y + mPositionVelocity.z * mPositionVelocity.z +
+                        mPositionVelocity.x * mPositionVelocity.x) * kEpsSq + 1.0f) +
+                  group->mTrackWidth;
+        group->mTrackWidth = v;
         if (0.0f < v) {
             if (2.0f < v)
                 v = 2.0f;
         } else {
             v = 0.0f;
         }
-        limb->mAccum = v;
+        group->mTrackWidth = v;
     }
 }
 
@@ -2453,10 +2440,11 @@ void Locomotion::ComputeRatios()
 }
 
 // @ 0x009d3530
-float Locomotion::GetMaxSpeed()
+float nSPCreatureAnim::dynamics_walking::GetSpeed()
 {
-    float a = Fabs(mSpeed) * kSpeedBlend;
-    float b = Sqrt(mVelocity.x * mVelocity.x + mVelocity.y * mVelocity.y + mVelocity.z * mVelocity.z);
+    float a = Fabs(mAngleVelocity) * kSpeedBlend;
+    float b = Sqrt(mPositionVelocity.x * mPositionVelocity.x + mPositionVelocity.y * mPositionVelocity.y +
+                   mPositionVelocity.z * mPositionVelocity.z);
     return Max(b, a);
 }
 
@@ -4264,18 +4252,18 @@ void Blend9::Pos(const Blend9* a, float t, const Blend9* b)
 }
 
 // @ 0x009dbd50
-float Track::Total()
+float nSPCreatureAnim::gait_record::CalcGaitStepLength()
 {
     float sum = 0.0f;
-    for (int i = 0; i < count; ++i)
-        sum += ch[i].val * w[i];
+    for (int i = 0; i < mNumStyles[0]; ++i)
+        sum += mGaitData[0][i].mStepLength.mStepLength * mStyleWeight[0][i];
     return sum;
 }
 
 // @ 0x009dbe10
-void* Grid::Set(void* value, int row, int col)
+nSPCreatureAnim::gait_record_static_data* nSPCreatureAnim::gait_record::Set(gait_record_static_data* data, int group, int style)
 {
-    return m[row][col] = value;
+    return mGaitStaticData[group][style] = data;
 }
 
 // @ 0x009dc410

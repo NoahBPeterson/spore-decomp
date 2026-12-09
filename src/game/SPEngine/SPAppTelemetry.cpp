@@ -188,14 +188,6 @@ struct TelemetryItemMapNodeAlloc {
   TelemetryItemMapNode* DoAllocateNode(const TelemetryItemMapInsertPair& val);  // 0x007eb8d0
 };
 
-// Kept for 0x007eb820 proved-equivalent hash preservation
-struct IntVector {
-  int64_t mSystemTime;  // +0x0
-  uint32_t mType;       // +0x8
-  IntVecBase mData;     // +0xc
-  void resize(uint32_t n);  // 0x007eb820 (EQUIV)
-};
-
 struct TelemetryItemMapOwner : TelemetryItemMap {
   TelemetryItemMapOwner() {
     mfMaxLoadFactor = 1.0f;
@@ -911,14 +903,16 @@ void SP::TelemetryItemList::CopyRange(TelemetryItemListNode* dst, iterator first
 }
 
 // @ 0x007eb820
-void SP::IntVector::resize(uint32_t n)
+void SP::cTelemetryItem::SetDataSize(int n)
 {
-  uint32_t cur = (uint32_t)(mData.mpEnd - mData.mpBegin);
-  if (n > cur) {
+  // eastl::vector<tData>::resize(n), inlined; its out-of-line helpers are written for the int view
+  IntVecBase* data = (IntVecBase*)&mData;
+  uint32_t size = data->mpEnd - data->mpBegin;
+  if (n > size) {
     int zero = 0;
-    mData.DoInsertValues(mData.mpEnd, n - cur, zero);
+    data->DoInsertValues(data->mpEnd, n - (data->mpEnd - data->mpBegin), zero);
   } else {
-    mData.copyDown(mData.mpBegin + n, mData.mpEnd);
+    data->copyDown(data->mpBegin + n, data->mpEnd);
   }
 }
 

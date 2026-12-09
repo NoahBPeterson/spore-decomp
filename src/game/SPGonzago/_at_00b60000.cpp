@@ -12,6 +12,9 @@ extern "C" char g_14613b8[];
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cModelInstance.h"
 #include <math.h>
 #include <intrin.h>
@@ -26,6 +29,9 @@ extern "C" char g_14613b8[];
 #include "SP/cCivData.h"
 #include "SP/cEmpire.h"
 #include "SP/cStringTokenTranslator.h"
+#include "SP/SPIdentityColors.h"
+#include "SP/SPSimulatorUI.h"
+#include "SP/SPShapeBuilder.h"
 #include "sse_helpers.h"
 #include <string.h>
 using SP::cGonzagoTimer;
@@ -1705,7 +1711,7 @@ extern const wchar_t kEmptyStr[];                               // 0x013ec468
 extern uint32_t g_slot01687968;                                 // 0x01687968 (last handed out slot id)
 extern char g_slots0168795c[];                                  // 0x0168795c (occupied flags, 12 entries)
 extern int g_flag0156b0cc;                                      // 0x0156b0cc
-extern int g_dataset0156b0d8;                                   // 0x0156b0d8
+extern SP::cDataSerializerGeneric g_dataset0156b0d8;            // 0x0156b0d8 (cSPIdentity's serialized fields)
 #undef PV
 #define PV(n) virtual void pv##n();
 struct SubD {                                                   // embedded at ObjD+0x34
@@ -1886,27 +1892,6 @@ extern SimState_s00b6_d3c0* g_pSimState;                                   // 0x
 struct cSimUIObject {
     void* GetInterface(uint32_t id);                            // 0x00b6e210
 };
-struct IStreamObj {
-    PVQ PVQ PVQ PVQ PVQ PVQ
-    virtual void* V6();                                         // +0x18
-};
-struct IStreamHost {
-    PVQ8
-    virtual IStreamObj* V8();                                   // +0x20
-};
-struct cVarListSerializer {                                     // 0xa14-byte serializer, built on the stack
-    uint8_t mData[0xa14];
-    void Init(void* owner, void* dataset, uint32_t tag);         // 0x00692f90
-    void Serialize(void* obj);                                  // 0x00692900
-};
-namespace EA {
-namespace IO {
-void WriteUint32(void* stream, const uint32_t* value, int count, int mode);   // 0x0093aa70
-}
-}
-struct cSimulatorUIStore {
-    void Save(IStreamHost* owner);                              // 0x00b6e2d0
-};
 // ---- items of slice s00b6d3c0 end
 
 // ---- items of slice s00b6e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1949,7 +1934,7 @@ struct cString_s00b6_e3d0 {
 };
 struct ColorNode : rbtree_node_base {
   unsigned int key;  // +0x10
-  Vec3 val;          // +0x14
+  cSPColorRGB val;   // +0x14
 };
 struct ColorIter { ColorNode* n; ColorIter(ColorNode* p) : n(p) {} };
 struct ColorMap {
@@ -1957,7 +1942,7 @@ struct ColorMap {
   rbtree_node_base mAnchor;  // +4
   unsigned int mnSize;       // +0x14
   void DoNukeSubtree(ColorNode* p);                                        // @ 0x9a9600
-  Vec3& Index(const unsigned int& key);   // original 0xb6ee40 map::operator[] (named so the checker can find it)
+  cSPColorRGB& Index(const unsigned int& key);   // original 0xb6ee40 map::operator[] (named so the checker can find it)
   ColorNode** DoInsertValueImpl(ColorNode** out, ColorNode* parent, const void* v, bool left);  // @ 0xb6eb30
   void DoInsertValue(ColorNode** out, ColorIter parent, const void* v, bool left);       // @ 0xb6ed20
   void reset() {
@@ -2085,12 +2070,11 @@ struct cColorSet {
   void clear();
   void LoadNames(wstr* out);
   void NotifyTicker();
-  unsigned int GetARGB();
 };
 static __forceinline int F2IS(const float* p) {
   return _mm_cvtt_ss2si(_mm_mul_ss(_mm_load_ss(p), _mm_set_ss(255.0f)));
 }
-static __forceinline unsigned int PackARGB(const Vec3& c) {
+static __forceinline unsigned int PackARGB(const cSPColorRGB& c) {
   return (((F2IS(&c.x) | 0xffffff00u) << 8 | (F2IS(&c.y) & 0xff)) << 8) | (F2IS(&c.z) & 0xff);
 }
 // ---- items of slice s00b6e3d0 end
@@ -5787,24 +5771,23 @@ int FUN_00b6e2b0(int value)
 }
 
 // @ 0x00b6e2d0
-void cSimulatorUIStore::Save(IStreamHost* owner)
+bool SP::cSPIdentity::Write(SP::cIObjectDatabaseOStream& stream) const
 {
-    IStreamObj* __restrict streamObj = owner->V8();
+    EA::ResourceMan::Record* __restrict record = stream.GetRecord();
     uint32_t id = 0x5593a1a;
-    void* stream = streamObj->V6();
-    EA::IO::WriteUint32(stream, &id, 1, 0);
-    cVarListSerializer ser;
-    ser.Init(this, &g_dataset0156b0d8, 0x1a80d26);
-    ser.Serialize(owner);
+    EA::IO::IStream* pStream = record->GetStream();
+    EA::IO::WriteUint32(pStream, &id, 1, 0);
+    SP::cVarListSerializer serializer(this, &g_dataset0156b0d8, SP::cVarListSerializer::kSignature);
+    return serializer.Serialize(stream);
 }
 
 // @ 0x00b6e3d0
-unsigned int FindNearestColorKey(const Vec3* c)
+unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
 {
   static const unsigned int kMaxBits = 0x7f7fffff;
   float best = *(const float*)&kMaxBits;
   unsigned int bestKey = 0x53dbcf3;
-  float x = c->x, y = c->y, z = c->z;
+  float x = c.x, y = c.y, z = c.z;
   for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = RBTreeIncrement(n)) {
     ColorNode* cn = (ColorNode*)n;
     Vec3 d;
@@ -5821,7 +5804,7 @@ unsigned int FindNearestColorKey(const Vec3* c)
 }
 
 // @ 0x00b6e4b0
-Vec3* AdjustColor(Vec3* out, float r, float g, float b, float minS, float minL)
+cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
 {
   out->x = r;
   out->y = g;
@@ -5852,7 +5835,10 @@ Vec3* AdjustColor(Vec3* out, float r, float g, float b, float minS, float minL)
   if (l <= minL) l = minL;
   if (1.0f <= l) l = 1.0f;
   Vec3 tmp;
-  *out = *HSLToRGB(&tmp, h, s, l);
+  const Vec3* hsl = HSLToRGB(&tmp, h, s, l);
+  out->x = hsl->x;
+  out->y = hsl->y;
+  out->z = hsl->z;
   return out;
 }
 
@@ -5963,7 +5949,7 @@ void cColorSet::clear()
 { mNames.clear(); }
 
 // @ 0x00b6ee40
-Vec3& ColorMap::Index(const unsigned int& key)
+cSPColorRGB& ColorMap::Index(const unsigned int& key)
 {
   ColorNode* parent = (ColorNode*)&mAnchor;
   ColorNode* n = (ColorNode*)mAnchor.mpNodeParent;
@@ -6020,7 +6006,10 @@ void InitColorManager()
       for (unsigned int i = 0; i < count; i++) {
         Vec3 v = d[i];
         unsigned int k = 0x53dbcf1 + i;
-        g_colorMap.Index(k) = v;
+        cSPColorRGB& c = g_colorMap.Index(k);
+        c.x = v.x;
+        c.y = v.y;
+        c.z = v.z;
       }
     }
     g_x1687968 = 0x53dbcf2;
@@ -6041,23 +6030,23 @@ void InitColorManager()
 }
 
 // @ 0x00b6f0c0
-Vec3& GetColor(unsigned int key)
+const cSPColorRGB& SP::cSPIdentity::GetIDColor(unsigned int key)
 {
   return g_colorMap.Index(key);
 }
 
 // @ 0x00b6f0d0
-unsigned int GetColorARGB(unsigned int key)
+unsigned int SP::cSPIdentity::GetPackARGBFromColorID(unsigned int key)
 {
   return PackARGB(g_colorMap.Index(key));
 }
 
 // @ 0x00b6f140
-void SetBaseColor(Vec3 col)
+void SetBaseColor(cSPColorRGB col)
 {
   if (g_translator && g_colorMap.mnSize) {
     unsigned int k = 0x53dbcf1;
-    Vec3& c = g_colorMap.Index(k);
+    cSPColorRGB& c = g_colorMap.Index(k);
     c = col;
   }
 }
@@ -6072,7 +6061,7 @@ void MarkNearestColors()
   *(unsigned int*)&g_used[4] = 0;
   *(unsigned int*)&g_used[8] = 0;
   unsigned int k0 = 0x53dbcf1;
-  const Vec3& base = g_colorMap.Index(k0);
+  const cSPColorRGB& base = g_colorMap.Index(k0);
   for (int n = 2; n != 0; n--) {
     unsigned int found = 0xffffffff;
     float best = 0.25f;
@@ -6080,7 +6069,7 @@ void MarkNearestColors()
       unsigned int k = i + 0x53dbcf3;
       if (!g_used[i]) {
         if (i > 0xb) k = 0x53dbcf3;
-        const Vec3& c = g_colorMap.Index(k);
+        const cSPColorRGB& c = g_colorMap.Index(k);
         float d = (c.x - base.x) * (c.x - base.x) + (c.y - base.y) * (c.y - base.y) + (c.z - base.z) * (c.z - base.z);
         if (d < best) {
           found = i;
@@ -6099,9 +6088,9 @@ cColorSet::cColorSet()
 }
 
 // @ 0x00b6f310
-unsigned int cColorSet::GetARGB()
+unsigned int SP::cSPIdentity::GetIDColorAsPackARGB() const
 {
-  unsigned int k = mKey;
+  unsigned int k = mIDColorID;
   return PackARGB(g_colorMap.Index(k));
 }
 

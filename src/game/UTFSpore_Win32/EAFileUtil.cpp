@@ -3,6 +3,7 @@
 // Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/IO/FileUtil.h"
 
 #include <windows.h>
 #include <direct.h>
@@ -28,11 +29,6 @@ const int kMaskUnsupportedB = 0x10;          // returns false
 const int kMaskArchive = 0x20;               // guess: FILE_ATTRIBUTE_ARCHIVE
 const int kMaskHidden = 0x40;                // guess: FILE_ATTRIBUTE_HIDDEN
 const int kMaskSystem = 0x80;                // guess: FILE_ATTRIBUTE_SYSTEM
-
-// GetTime selector. The names are guesses from the stat fields read.
-const int kTimeCreate = 1;                   // st_ctime
-const int kTimeModify = 2;                   // st_mtime
-const int kTimeAccess = 4;                   // st_atime
 }  // namespace
 
 // @ 0x00931fa0
@@ -116,32 +112,30 @@ bool SetAttributes(wchar_t const * path, int mask, bool set)
     return SetFileAttributesW(path, a) != 0;
 }
 
-}  // namespace File
-}  // namespace IO
-}  // namespace EA
-
 // @ 0x00932030
-namespace File {
 bool Copy(const wchar_t* from, const wchar_t* to, bool overwrite)
 {
     return CopyFileW(from, to, !overwrite) != 0;
 }
 
 // @ 0x00932130
-int64_t GetTime(const wchar_t* path, int type)
+int64_t GetTime(const wchar_t* path, FileTimeType type)
 {
     struct _stat64i32 st;
     if (_wstat64i32(path, &st) == 0) {
-        if (type == kTimeCreate)
+        if (type == kFileTimeTypeCreation)
             return st.st_ctime;
-        if (type == kTimeModify)
+        if (type == kFileTimeTypeLastModification)
             return st.st_mtime;
-        if (type == kTimeAccess)
+        if (type == kFileTimeTypeLastAccess)
             return st.st_atime;
     }
     return 0;
 }
+
 }  // namespace File
+}  // namespace IO
+}  // namespace EA
 
 // @ 0x00932190
 int GetTempDirectoryPath(wchar_t* out)
@@ -199,6 +193,8 @@ int GetCurrentWorkingDirectory(wchar_t * out)
 }  // namespace EA
 
 // @ 0x009322b0
+namespace EA {
+namespace IO {
 namespace Directory {
 bool Exists(const wchar_t* path)
 {
@@ -208,6 +204,8 @@ bool Exists(const wchar_t* path)
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) != 0;
 }
 }  // namespace Directory
+}  // namespace IO
+}  // namespace EA
 
 // @ 0x009322e0
 bool DirectoryCreate(const wchar_t* path)
