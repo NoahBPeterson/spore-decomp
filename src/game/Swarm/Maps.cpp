@@ -3,10 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_14575d4[];
-extern "C" char g_14575d8[];
 
 #include "game/types.h"
+// shared blank 2x2 pixel block a failed map load points at (one object; the second user starts one pixel in)
+extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -429,7 +429,7 @@ void cMapInfo::InitA(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, u
     if (!mbValid34) {
         m20 = 2;
         m24 = 2;
-        mpPixels40 = (uint32_t*)g_14575d4;
+        mpPixels40 = (uint32_t*)&kBlankMapPixels[0];
         mScaleX = 1.0f / (mMaxX - mMinX);
         mScaleY = 1.0f / (mMaxY - mMinY);
     }
@@ -455,7 +455,7 @@ void cMapInfo::InitB(const float* rect, int p2, int p3, uint8_t a, IcOwner* b, i
     }
     m20 = 2;
     m24 = 2;
-    mpPixels40 = (uint32_t*)g_14575d4;
+    mpPixels40 = (uint32_t*)&kBlankMapPixels[0];
     mScaleX = 1.0f / (mMaxX - mMinX);
     mScaleY = 1.0f / (mMaxY - mMinY);
 }
@@ -477,7 +477,7 @@ void cMapInfo_s00a7_5dd0::Init11(const float* rect, int a2, int a3, uint8_t a4, 
     if (!ok) {
         m20 = 2;
         m24 = 2;
-        mpPixels40 = (uint32_t*)g_14575d8;
+        mpPixels40 = (uint32_t*)&kBlankMapPixels[1];
         mScaleX = 1.0f / (mMaxX - mMinX);
         mScaleY = 1.0f / (mMaxY - mMinY);
     }
@@ -500,7 +500,7 @@ void cMapInfo_s00a7_5dd0::Init9(const float* rect, int a2, int a3, uint8_t a4, I
     if (!ok) {
         m20 = 2;
         m24 = 2;
-        mpPixels40 = (uint32_t*)g_14575d4;
+        mpPixels40 = (uint32_t*)&kBlankMapPixels[0];
         mScaleX = 1.0f / (mMaxX - mMinX);
         mScaleY = 1.0f / (mMaxY - mMinY);
     }
@@ -521,7 +521,7 @@ void cMapInfo_s00a7_5dd0::Init12(const float* rect, int a2, int a3, uint8_t a4, 
     if (!ok) {
         m20 = 2;
         m24 = 2;
-        mpPixels40 = (uint32_t*)g_14575d4;
+        mpPixels40 = (uint32_t*)&kBlankMapPixels[0];
         mScaleX = 1.0f / (mMaxX - mMinX);
         mScaleY = 1.0f / (mMaxY - mMinY);
     }
@@ -542,7 +542,7 @@ void cMapInfo_s00a7_5dd0::Init13(const float* rect, int a2, int a3, uint8_t a4, 
     if (!ok) {
         m20 = 2;
         m24 = 2;
-        mpPixels40 = (uint32_t*)g_14575d4;
+        mpPixels40 = (uint32_t*)&kBlankMapPixels[0];
         mScaleX = 1.0f / (mMaxX - mMinX);
         mScaleY = 1.0f / (mMaxY - mMinY);
     }

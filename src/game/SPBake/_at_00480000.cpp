@@ -513,9 +513,6 @@ class cSPEditorLimbJoint_s0048_6910 { public:
 // ---- items of slice s00486910 end
 
 // ---- items of slice s00487850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_015d5f68;                                   // @ 0x15d5f68
-extern float DAT_015d5f6c;                                   // @ 0x15d5f6c
-extern float DAT_015d5f70;                                   // @ 0x15d5f70
 struct Vector3T_s0048_7850 {                               // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
     Vector3T_s0048_7850() {}
@@ -523,6 +520,7 @@ struct Vector3T_s0048_7850 {                               // rw::math::fpu::Vec
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
+struct { float x, y, z; } gJointFallbackDirection;           // @ 0x15d5f68
 struct Matrix33T_s0048_7850 {
     Vector3T_s0048_7850 xAxis, yAxis, zAxis;
 };
@@ -1470,7 +1468,7 @@ cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetLowerDirection(int mode)
     if (mode == 2) return mJointBlock->mPosition;
     if (mode == 0) return mTargetPosition;
     cSPVector3_s0048_7850 d;
-    d.x = DAT_015d5f68; d.y = DAT_015d5f6c; d.z = DAT_015d5f70;
+    d.x = gJointFallbackDirection.x; d.y = gJointFallbackDirection.y; d.z = gJointFallbackDirection.z;
     return d;
 }
 }  // namespace SP
@@ -1492,7 +1490,7 @@ cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetUpperDirection(int mode)
         else return mJointBlock->mPosition;
     }
     cSPVector3_s0048_7850 d;
-    d.x = DAT_015d5f68; d.y = DAT_015d5f6c; d.z = DAT_015d5f70;
+    d.x = gJointFallbackDirection.x; d.y = gJointFallbackDirection.y; d.z = gJointFallbackDirection.z;
     return d;
 }
 }  // namespace SP
