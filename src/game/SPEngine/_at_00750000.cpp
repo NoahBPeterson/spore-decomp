@@ -9,14 +9,15 @@ using rw::oldanimation::Controller;
 using rw::BaseResourceDescriptor;
 #include "rw/ResourceDescriptor.h"
 using rw::ResourceDescriptor;
+#include "SP/cJob.h"
+using SP::cJob;
+#include "SP/MeshDataFunctions.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
-extern "C" long __stdcall _InterlockedExchange(volatile long*, long);
 
 // ---- items of slice s007553c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
-extern "C" long __stdcall _InterlockedExchange(volatile long*, long);
 char FUN_007559a0(int, int, char);
 char FUN_006b4b60(void*, void*, int, int);
 void* GetManager_755d40();
@@ -112,7 +113,6 @@ extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
 void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
-int   FUN_0071ddc0(void* self, int a, int b, int c, int d);
 void* FUN_0067dd70();                          // SP::MaterialManager
 void  FUN_0067dcd0();                          // EA::ResourceMan::GetManager
 void  FUN_007387f0(void* p);
@@ -124,7 +124,7 @@ void  FUN_00733f20(void* p);
 void  FUN_007345c0(void* p);
 void  FUN_00755d20();
 void  FUN_00755d30();
-void  FUN_00753fb0();
+bool  FUN_00753fb0(cJob& job, void* data);
 struct Ext {
   void   FUN_0041ee90(unsigned int);           // RefVector::resize
   void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
@@ -134,18 +134,11 @@ struct Ext {
   void   FUN_0041f320(void*);                  // Vec_Elem7c_operator_assign
   void*  FUN_007552e0(void*);                  // GlyphVec::Assign
   void   FUN_0041f7d0(void*);                  // Vec_Elem20_push_back
-  void*  FUN_004728e0(void*);
   void   FUN_00424f70(void*);                  // Handle_Assign
-  int    FUN_00690120();                       // cJob::Release
-  int    FUN_0068f950();                       // cJob::AddRef
-  int    FUN_006909b0();                       // cJob::GetStatus
   int    FUN_00768530();                       // CB24::AddRef (refcount at +8)
   int    FUN_0067da30();                       // CB24::Release
-  int    FUN_00432be0();                       // Obj140::AddRef (refcount at +4)
   int    FUN_00763250();                       // Obj140::Release
   void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
-  void   FUN_006913c0(void*);                  // cJob::AddWeakDependency
-  bool   FUN_0068f9f0(void*, void*);           // cJob::Continuation
   void   FUN_0059c410(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
 };
 struct IObject {
@@ -190,36 +183,29 @@ struct CB24Ref {
   CB24Ref(CB24* o) : p(o) { if (p) ((void(__thiscall*)(void*))(*(void***)p)[0])(p); }
   ~CB24Ref() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[1])(p); }
 };
-struct cJob {
-  void (*mpCallback)(void*);    // +0x00
-  void* mpCallbackData;         // +0x04
-  char pad_08[0x10];
-  int mFlags;                   // +0x18
-  int mSlot;                    // +0x1c
-};
 struct cJobRef {
   cJob* p;
   cJobRef() : p(0) {}
   cJobRef(cJobRef const& o) {
     p = o.p;
-    if (p) ((Ext*)p)->FUN_0068f950();
+    if (p) p->AddRef();
   }
-  ~cJobRef() { if (p) ((Ext*)p)->FUN_00690120(); }
+  ~cJobRef() { if (p) p->Release(); }
   cJob** Out() {
     if (p) {
       cJob* o = p;
       p = 0;
-      ((Ext*)o)->FUN_00690120();
+      o->Release();
     }
     return &p;
   }
   cJobRef& operator=(const cJobRef& o) {
     cJob* t = o.p;
     if (t != p) {
-      if (t) ((Ext*)t)->FUN_0068f950();
+      if (t) t->AddRef();
       cJob* old = p;
       p = t;
-      if (old) ((Ext*)old)->FUN_00690120();
+      if (old) old->Release();
     }
     return *this;
   }
@@ -286,13 +272,6 @@ struct CModelRegion {
   bool FUN_00756b50(cJob* job);
   bool FUN_00756c70(cJob* job);
   bool FUN_00756d80(cJob* job);
-};
-struct RegionSrc {
-  char pad_00[8];
-  void* mRecords;      // +0x08 (stride 0x20)
-  char pad_0c[0x30 - 0x0c];
-  void* mVec30;        // +0x30
-  void* mVec34;        // +0x34
 };
 struct RefVector {
   void* mBegin;   // +0
@@ -424,9 +403,9 @@ bool X_7565a0::FUN_007564b0(cJobRef* out)
     return false;
   }
   cJob* j = job.p;
-  j->mpCallback = (void (*)(void*))&FUN_00755d20;
+  j->mpCallback = &FUN_00755d20;
   j->mpCallbackData = this;
-  job.p->mFlags = 1;
+  job.p->mThreadAffinity = 1;
   ((Ext*)job.p)->FUN_0068f9b0(this);
   out->p = job.p;
   job.p = 0;
@@ -445,11 +424,11 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
   if (!mgr->CreateJob((void**)&job)) {
     return false;
   }
-  job.p->mpCallback = (void (*)(void*))&FUN_00755d30;
+  job.p->mpCallback = &FUN_00755d30;
   job.p->mpCallbackData = this;
-  job.p->mFlags = (int)0x80000000;
+  job.p->mThreadAffinity = 0x80000000u;
   ((Ext*)job.p)->FUN_0068f9b0(this);
-  ((Ext*)job.p)->FUN_006909b0();
+  job.p->Resume();
   cJobRef tmp(job);
   *out = tmp;
   return true;
@@ -465,9 +444,9 @@ bool FUN_00756790(cJobRef* out, void* b, int c, void* d)
 }
 
 // @ 0x00756860
-bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, RegionSrc* src)
+bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
 {
-  int idx = FUN_0071ddc0(src, 0x15, 0, 6, 0xe);
+  int idx = SP::FindEltArrayIndex(src, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
   if (idx < 0) return false;
   char* rec = (char*)(*(int*)((char*)src + 8)) + idx * 0x20;
   int f14 = *(int*)(rec + 0x14);
@@ -519,9 +498,9 @@ bool CModelRegion::FUN_00756a20(cJob* job)
     mgr->Unlock();
     return false;
   }
-  ((Ext*)newJob.p)->FUN_006909b0();
-  ((Ext*)job)->FUN_006913c0(newJob.p);
-  bool r = ((Ext*)job)->FUN_0068f9f0((void*)&FUN_00753fb0, this);
+  newJob.p->Resume();
+  job->AddWeakDependency(newJob.p);
+  bool r = job->Continuation(&FUN_00753fb0, this);
   mgr->Unlock();
   return r;
 }
