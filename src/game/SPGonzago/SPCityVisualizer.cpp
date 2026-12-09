@@ -1597,12 +1597,13 @@ template <class T> struct SpVector {
     void DoInsertValue(T* pos, const T& value);
     SpVector& operator=(const SpVector& x);
 };
+struct IRefCounted : StimulusTarget {};
 struct cTribeEntry {                                  // 0x18 bytes
-    AutoRefCount<StimulusTarget> mpTribe;                // +0x00
-    SpVector<AutoRefCount<StimulusTarget> > mMembers;    // +0x04
+    AutoRefCount<IRefCounted> mpTribe;                // +0x00
+    SpVector<AutoRefCount<IRefCounted> > mMembers;    // +0x04
 };
-template <> SpVector<AutoRefCount<StimulusTarget> >&
-    SpVector<AutoRefCount<StimulusTarget> >::operator=(const SpVector<AutoRefCount<StimulusTarget> >& x);   // 0x1011cc0
+template <> SpVector<AutoRefCount<IRefCounted> >&
+    SpVector<AutoRefCount<IRefCounted> >::operator=(const SpVector<AutoRefCount<IRefCounted> >& x);   // 0x1011cc0
 cTribeEntry* __cdecl FUN_00acaab0(cTribeEntry* first, cTribeEntry* last, cTribeEntry* dst);   // 0xacaab0
 void         __cdecl FUN_00acab70(cTribeEntry* first, cTribeEntry* last, cTribeEntry* dst);   // 0xacab70
 int*         __cdecl FUN_00acc330(int* dstEnd, int* srcEnd, int* srcBegin);                   // 0xacc330
