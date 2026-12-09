@@ -28,6 +28,7 @@ extern "C" char g_1667bae[];
 #include "SP/cTribe.h"
 #include <intrin.h>
 #include "sse_helpers.h"
+#include "EA/Allocator/GlobalOperators.h"
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
 typedef cSPUIPropertyLayout::cProperty cProperty;
@@ -281,7 +282,6 @@ extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
 extern "C" int   __cdecl FUN_00c17350(void* creature, int eff, int one);
 extern "C" void  __cdecl FUN_00aca360(void* p);            // (reached through cCargoManager::FUN_00aca360)
-extern "C" void  __cdecl FUN_00f47380(void* p);            // operator delete
 extern "C" void  __cdecl FUN_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_00feff80(void* species, int n, int a, int b, int c, int eff, void* herds);
 extern "C" void* __cdecl FUN_00ae33b0(void* p);            // OnAbduction helper
@@ -756,11 +756,11 @@ void* __fastcall FUN_00c4c450(cSPMissionBiosphere_s00c4_cb90* this_, int unused,
     int bytes = (int)((char*)this_->mVector_238.mpCapacity - (char*)this_->mVector_238.mpBegin);
     bytes &= ~1;
     if (bytes > 2 && this_->mVector_238.mpBegin != 0)
-        FUN_00f47380(this_->mVector_238.mpBegin);
+        operator delete[](this_->mVector_238.mpBegin);
     this_->mTimer_218.FUN_00b638b0();
     this_->FUN_00c47680();
     if (flags & 1)
-        FUN_00f47380(this_);
+        operator delete[](this_);
     return this_;
 }
 }  // namespace SP
@@ -908,7 +908,7 @@ char cSPMissionBiosphere_s00c4_cb90::FindClosestDiseasedAnimal(void* outHerd, Ve
         *outPos = *r;
     }
     if (out.mpBegin && ((tAllocHeader*)out.mpBegin - 1)->mCount != 0)
-        FUN_00f47380(out.mpBegin);
+        operator delete[](out.mpBegin);
     return found;
 }
 
