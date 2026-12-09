@@ -717,8 +717,6 @@ extern "C" void* FUN_00723c20(void* begin, void* pos, void* dst);
 extern "C" void FUN_00720c20(void* begin, void* pos, void* dst);
 extern "C" int  FUN_0071ddc0(void* p, int a, int b, int c, int d);
 extern "C" int  FUN_0071e040(void* p, int idx, int id);
-extern "C" void FUN_004cd3c0(void* vec, int n);
-extern "C" void FUN_004cea40(void* end, int n, void* tag);
 void Obj15_copyAssign(const Obj15* src, Obj15* dst);  // 0x007201d0
 extern "C" void FUN_004558a0(void* vec, void* pos, void* val);
 extern "C" void FUN_0071ee10(void* p, void* out, int idx, int a, int b);
