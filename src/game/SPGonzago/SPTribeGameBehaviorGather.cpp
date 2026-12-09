@@ -10,6 +10,7 @@
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cTribe.h"
+#include "SPGonzago/SPBlobShadow.h"
 
 // _ReadWriteBarrier (SP_BindFruitNode) keeps the second read of m68 apart from the branch that compared it.
 #include <intrin.h>
@@ -249,7 +250,7 @@ extern float g_f158129c;      // 0x158129C
 extern float g_f15812a0;      // 0x15812A0
 extern float g_f1687a10;      // 0x1687A10
 extern float g_f1687a14;      // 0x1687A14
-struct Vec3 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 #define V4(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
 struct IRefObj { virtual void v0(); virtual void Release(); void __thiscall FUN_00b00080(int a, int b); };  // ret 8      // slot at +4
 struct Spatial {
@@ -400,7 +401,6 @@ Mgr2* __cdecl FUN_00b3d440();
 Mgr3* __cdecl FUN_00af13b0();
 unsigned __cdecl FUN_00ac8fa0(void* props, unsigned id, int n);
 float __cdecl GetPropertyFloat(void* props, unsigned id, float def);   // 0x004e1c70 SP::GetPropertyT<float>
-bool __cdecl FUN_0041dd30(const Vec3* a, const Vec3* b);
 void __cdecl FUN_00da6270(SP::cSPCreatureCitizen_s00d7_6000* c, int a);
 bool __cdecl FUN_00d75f40(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
 void __cdecl FUN_00d75700(SP::cSPCreatureCitizen_s00d7_6000* c, TribeGatherState* st);
@@ -1098,7 +1098,7 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         Vec3 v = g_v169ef40;
         if (st->mpResource)
             st->mpResource->GetSpotPosition(&v, st->mSpotIndex);
-        if (!FUN_0041dd30(&v, &g_v169ef40))
+        if (!(v != g_v169ef40))
             c->PlayAnimation(0x2df4b0a, 1, -1);
         else
             c->PlayAnimationWithTarget(0x2df4b0a, &v, -1);
