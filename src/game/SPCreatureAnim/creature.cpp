@@ -4520,19 +4520,20 @@ char __fastcall FUN_009b78c0(int param_1, int dummy, int param_2, int param_3, i
         Sprintf8(local_1a0, "default");
         local_1a4 = FUN_009e5b40(param_1 + 0x2f8, 0, local_1a0, (int)piVar2, param_4);
     } else {
+        local_1a4 = 0;
         char cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, param_3);
         if (cVar1 != 0) {
             int uVar3 = FUN_009ce410((int)piVar2);
             local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
-            if (local_1a4 != 0) goto LAB_009b79ca;
         }
-        cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, 0);
-        if (cVar1 == 0) return 0;
-        int uVar3 = FUN_009ce410((int)piVar2);
-        local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
+        if (local_1a4 == 0) {
+            cVar1 = FUN_009b3850(param_1, 0, local_1a0, local_1a8, 0);
+            if (cVar1 == 0) return 0;
+            int uVar3 = FUN_009ce410((int)piVar2);
+            local_1a4 = FUN_009e18c0(param_1 + 0x2f8, 0, local_1a0, uVar3, param_4);
+        }
     }
     if (local_1a4 == 0) return 0;
-LAB_009b79ca:
     {
         int iVar5 = *(int*)(param_1 + param_2 * 4 + 0x2fc);
         if (param_4 == iVar5) *(int*)(param_1 + param_2 * 4 + 0x2fc) = iVar5 + 1;
@@ -6239,32 +6240,24 @@ void UpdateDeforms(creature_instance_data_s009b_d340* c)
 
         if ((b->static_data->field_154 & 0x20) != 0) {
             uint32_t n = b->field_0a0;
-            uint32_t first = 0;
-            if (n != 0) {
-                creature_deform* p = &b->deforms[0];
-                do {
-                    if (p->key == 0x4d5bf589)
-                        goto found_first;
-                    first++;
-                    p++;
-                } while (first < n);
+            uint32_t first = 0xffffffffu;
+            creature_deform* p = &b->deforms[0];
+            for (uint32_t i = 0; i < n; i++, p++) {
+                if (p->key == 0x4d5bf589) {
+                    first = i;
+                    break;
+                }
             }
-            first = 0xffffffffu;
-        found_first:
             if (first < n) {
                 creature_deform* src = &b->deforms[first];
-                uint32_t second = 0;
-                if (n != 0) {
-                    creature_deform* p = &b->deforms[0];
-                    do {
-                        if (p->key == 0x89e06a31)
-                            goto found_second;
-                        second++;
-                        p++;
-                    } while (second < n);
+                uint32_t second = 0xffffffffu;
+                p = &b->deforms[0];
+                for (uint32_t i = 0; i < n; i++, p++) {
+                    if (p->key == 0x89e06a31) {
+                        second = i;
+                        break;
+                    }
                 }
-                second = 0xffffffffu;
-            found_second:
                 if (second < n) {
                     creature_deform* dst = &b->deforms[second];
                     dst->value8 = src->value8 + dst->value8;
