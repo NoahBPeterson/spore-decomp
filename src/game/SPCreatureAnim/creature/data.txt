@@ -1,3 +1,4 @@
+014470a0 kReciprocalEpsilon
 015509e4 gRootUpdateEnabled
 015509e8 gExtraUpdateEnabled
 015509f8 gBoneGoalRadius

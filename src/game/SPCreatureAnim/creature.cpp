@@ -29,6 +29,7 @@ int gApplyBoneGoals = 1;
 int gEnableGoalUpdate = 1;
 int gRootUpdateEnabled = 1;                  // 0x015509e4 gate on the per-bone root update pass
 int gExtraUpdateEnabled = 1;                 // 0x015509e8 gate on the extra (goal) update pass
+extern const double kReciprocalEpsilon = 1e-8;   // 0x014470a0 added to a timestep before inverting it
 float gBoneGoalRadius = 0.04f;               // 0x015509f8 goal within this distance snaps to the bone
 int gAutoJiggleDisabled = 1;                 // 0x01550b04 nonzero: bones keep their jiggle flag
 float gGoalBlendWeight = 0.5f;               // 0x01550b1c
@@ -2124,7 +2125,6 @@ static inline float fsq(float v) { return v * v; }
 // ---- items of slice s009b4e00 end
 
 // ---- items of slice s009b8720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int DAT_014470a0;      // 0x014470a0  (double 1e-08)
 extern "C" int DAT_01485720;      // 0x01485720  (_HK_REAL_ONE = 1.0f)
 extern "C" int DAT_014853e0;      // 0x014853e0  (float 2.0f)
 extern "C" int DAT_01448874;      // 0x01448874  (float 1e-06f)
@@ -4822,7 +4822,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8720(float para
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8760(float param_2)
 {
     float fVar1 = f_194;
-    float fVar9 = (float)(1.0 / ((double)param_2 + *(double*)&DAT_014470a0));
+    float fVar9 = (float)(1.0 / ((double)param_2 + kReciprocalEpsilon));
     float fVar2 = f_154;
     float fVar3 = f_198;
     float fVar4 = f_158;
