@@ -18,6 +18,7 @@ extern "C" double __cdecl fabs(double);
 #include <new>
 #include <xmmintrin.h>
 #include "SP/cSPEditorBlock.h"
+#include "SP/SPEditorManipulationUtilities.h"
 #include "cSPBoundingBox.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorSnapVector.h"
@@ -6501,11 +6502,11 @@ Vector3_s0043_64a0::Vector3_s0043_64a0(float ax, float ay, float az) throw()
 }
 
 // @ 0x00436ce0
-Vector3_s0043_64a0* Vector3_Normalize(Vector3_s0043_64a0* out, const Vector3_s0043_64a0* v)
+cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v)
 {
     float lenSq = v->x * v->x + v->y * v->y + v->z * v->z;
     float len = sqrtf(lenSq);
-    *out = Vector3_Div(*v, len);
+    *out = *v / len;
     return out;
 }
 
@@ -6660,10 +6661,11 @@ int DefaultRefCounted_s0045_3250::Release()
 }
 
 // @ 0x00453880
-Vector3_s0045_3250 operator/(const Vector3_s0045_3250& v, const float& s)
+cSPVector3 operator/(const cSPVector3& v, const float& s)
 {
     float inv = 1.0f / s;
-    Vector3_s0045_3250 r(v.x * inv, v.y * inv, v.z * inv);
+    cSPVector3 r;
+    r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
     return r;
 }
 
@@ -7063,7 +7065,7 @@ cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetUpVector(bool b)
 
 // @ 0x004885d0
 namespace SP {
-float Dot3(const Vector3T_s0048_7850& v)
+float Dot3(const rw::math::fpu::Vector3Template<float, 0>& v)
 {
     return (v.x * v.x + v.y * v.y) + v.z * v.z;
 }
@@ -12356,10 +12358,10 @@ Matrix33T_s004a_9920& QuaternionToMatrix(Matrix33T_s004a_9920& mat, const Quater
 
 // @ 0x004a9d20
 namespace SP {
-Vector3T_s004a_9920& operator/=(Vector3T_s004a_9920& v, const float& s)
+rw::math::fpu::Vector3Template<float, 0>& operator/=(rw::math::fpu::Vector3Template<float, 0>& v, const float& s)
 {
     float inv = 1.0f / s;
-    Vector3T_s004a_9920 r;
+    rw::math::fpu::Vector3Template<float, 0> r;
     r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
     v.x = r.x; v.y = r.y; v.z = r.z;
     return v;

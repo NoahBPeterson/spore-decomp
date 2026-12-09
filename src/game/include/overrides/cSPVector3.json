@@ -10,6 +10,16 @@
         "decl": "cSPVector3()",
         "replace": "cSPVector3() {}",
         "evidence": "retail inlines it as nothing: 0x00f931f0 (SPTerrainResourceManager GetVector) stores 0.5f into x, y, z of a stack cSPVector3 with no constructor call and no zeroing"
+      },
+      {
+        "decl": "cSPVector3(cSPVector3 const &)",
+        "replace": "cSPVector3(cSPVector3 const & o) { x = o.x; y = o.y; z = o.z; }",
+        "evidence": "retail inlines it as three float load/store pairs (fld/fstp): 0x00436ce0 (Vector3_Normalize) copies the returned cSPVector3 temporary of the 0x00453880 divide component by component, with no call"
+      },
+      {
+        "decl": "cSPVector3 & operator=(rw::math::fpu::Vector3Template<float, 0> const &)",
+        "replace": "cSPVector3 & operator=(rw::math::fpu::Vector3Template<float, 0> const & o) { x = o.x; y = o.y; z = o.z; return *this; } cSPVector3 & operator=(cSPVector3 const & o) { x = o.x; y = o.y; z = o.z; return *this; }",
+        "evidence": "retail inlines it as three float load/store pairs (fld/fstp) through the reference it was given: 0x00436ce0 (Vector3_Normalize) assigns the 0x00453880 result (a cSPVector3) to *out with no call; the same-type overload makes that assignment resolve here instead of the implicit memberwise copy"
       }
     ],
     "evidence": "declaration overrides only; layout is the PDB layout"
