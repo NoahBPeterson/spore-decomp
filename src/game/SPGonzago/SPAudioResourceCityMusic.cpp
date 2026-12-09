@@ -4,6 +4,7 @@
 
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 
@@ -115,8 +116,8 @@ class cGameCinematicsAppMode { public:
     bool ReadResource(void* a1, void* a2, int a3, int a4); // 0x00eb20d0
 };
 }
-int   FUN_00f473a0(int sz, const char* name, int a, int b, int c, int d);
-void  FUN_00f47380(void* p);
+extern "C" char g_13f09b4[];  // "Simulator" allocator name
+extern "C" char g_13ebb38[];  // EASTL allocator file path
 struct VectorI {
     float* begin;
     float* end;
@@ -227,7 +228,7 @@ void VectorI::insert(float* pos, unsigned n, const float* val)
         if (newCap <= size + n) newCap = size + n;
         float* buf = 0;
         if (newCap != 0)
-            buf = (float*)FUN_00f473a0((int)(newCap * 4), (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
+            buf = (float*)operator new[](newCap * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
         unsigned off = (unsigned)((char*)pos - (char*)begin);
         memcpy(buf, begin, off);
         float v = *val;
@@ -235,7 +236,7 @@ void VectorI::insert(float* pos, unsigned n, const float* val)
         for (unsigned i = 0; i < n; ++i) mid[i] = v;
         memcpy(mid + n, pos, (unsigned)((char*)e - (char*)pos));
         float* newEnd = (float*)((char*)mid + n * 4 + ((char*)e - (char*)pos));
-        if (begin) FUN_00f47380(begin);
+        if (begin) operator delete[](begin);
         begin = buf;
         end = newEnd;
         cap = buf + newCap;

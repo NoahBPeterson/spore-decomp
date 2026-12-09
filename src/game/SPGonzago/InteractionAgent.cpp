@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include <stdarg.h>
 #include <new>
@@ -423,7 +424,6 @@ struct Elem16Iter_s0047_9830 { P16* mIterator; Elem16Iter_s0047_9830(P16* p) : m
 // ---- items of slice s00479830 end
 
 // ---- items of slice s0047a5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  FUN_00f47380(void* p);                                           // @ 0x00f47380
 struct Matrix44 {
     float m[16];
     Matrix44() {}
@@ -471,7 +471,6 @@ struct Vec32_s0047_a5a0
 Matrix44* CopyM44Range(Matrix44* first, Matrix44* last, Matrix44* dest);   // defined at 0x0047a9a0, called earlier in the TU
 
 // ---- items of slice s0047b480 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl FUN_0041cb40(void* dst, const void* src); // cSPMatrix3::Assign
 template <int N> inline void ScratchSlots_s0047_b480() { unsigned int slots[N]; }
 struct Counted_s0047_b480 {
     char pad[0x40];
@@ -1169,7 +1168,7 @@ void VM44::Insert(Matrix44* position, uint n, const Matrix44& value)
         Matrix44* pNewEnd = CopyM44Range(position, mpEnd, p + n);
         // deallocate through the shared allocator, only when the block header dword is set
         // (0x0047a941: `cmp dword [eax-4],0 / je skip`, then call 0x00f47380)
-        if (mpBegin && ((uint*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin);
+        if (mpBegin && ((uint*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
@@ -1298,7 +1297,7 @@ void Vec32_s0047_a5a0::DoInsertValues(Elem32* position, uint n, const Elem32& va
         Elem32* p = UninitMove32(mpBegin, position, pNew);
         Construct32(p, n, value);
         p = UninitMove32(position, mpEnd, p + n);
-        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = p;
         mpCapacity = pNew + newSize;
