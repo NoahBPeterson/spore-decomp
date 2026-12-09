@@ -29,6 +29,8 @@ extern float g_f1569648;   // 0x01569648
 #include <xmmintrin.h>
 #include <new>
 #include "SP/cLocomotiveObject.h"
+#include "SP/cGonzagoPhysics.h"
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include <intrin.h>
 #include <stddef.h>
 
@@ -270,21 +272,6 @@ struct RaycastFanCaster {
     int CastFanTriangle(const float* fan, void* a2, void* a3, void* a4, Vector3* out,
                         const Vector3* contacts);
 };
-struct NearFilter {
-    bool __thiscall IsValid(void* p);     // 0x00c02600
-};
-struct NearRange {
-    void** mpBegin;                       // +0
-    void** mpEnd;                         // +4
-};
-struct NearIter {
-    void** mpCurrent;                     // +0
-    void** mpEnd;                         // +4
-    NearFilter mFilter;                   // +8
-
-    __thiscall NearIter(const NearRange& range, bool bAuto);
-    void Advance();            // 0x00b3d850
-};
 struct PoolNode {
     void* mpObject;       // +0
     PoolNode* mpNext;     // +4
@@ -376,10 +363,6 @@ struct HashTable {
     __thiscall HashTable(const HashTable& other);
 };
 extern HNode* g_emptyBucketArray;   // 0x0154df28
-struct KeyPair {
-    int mKey;       // +0
-    int mValue;     // +4
-};
 struct MsgTableNode {
     uint32_t mKey;          // +0x0
     uint32_t mValue;        // +0x4
@@ -678,9 +661,9 @@ struct cIface2c;
 extern "C" cIface2c* FUN_0067dcc0();
 extern "C" void     FUN_00b4d720();
 extern "C" void     FUN_00b5a390();
-extern "C" void     FUN_00b54340(void* a, void* b, void* c);
-extern "C" void     FUN_00b544c0(void* a, void* b);
-extern "C" void     FUN_00b544f0(void* a, void* b);
+extern "C" void     FUN_00b54340(SP::cSpatialObject* pObject, const cSPVector3* pImpulse, bool bFlag);
+extern "C" void     FUN_00b544c0(SP::cSpatialObject* pObject, void* b);
+extern "C" void     FUN_00b544f0(SP::cSpatialObject* pObject, void* b);
 extern "C" void     FUN_00b3f260(void** outEnd, void* first, void* last, void* mem, void* src);
 extern "C" unsigned FUN_00b54520(void* a);
 extern void*         gHashOwner;      // 0x0167eb70
@@ -723,10 +706,10 @@ struct cVal {
     int           mField38;   // 0x38
     int           mField3c;   // 0x3c
 
-    void SetValue(void* p);                // 0x00b3dec0
+    void SetValue(const cSPVector3* p);    // 0x00b3dec0
 };
 struct cValH {
-    void Register(void* a, void* b);       // 0x00c446d0
+    void Register(const cSPVector3* a, void* b); // 0x00c446d0
 };
 struct cRehash16 {
     int mPad00;               // 0x00
@@ -851,9 +834,6 @@ struct cObj452xx {
     char mPad00[0x20];        // 0x00 .. 0x1f
     int  mMode20;             // 0x20
 
-    void     Dispatch(void* p2, void* p3, void* p4);   // 0x00b452f0
-    void     Mode0A(void* p2);                         // 0x00b453a0
-    void     Mode0B(void* p2);                         // 0x00b45410
     unsigned GetFlag(void* p2);                        // 0x00b45480
 };
 struct cFOut {
@@ -2110,7 +2090,6 @@ struct HkObj {
     void  hkAddOverlapping(char* c);                         // 0x0108c620
     i32   hk104fa0(int a, int b, int c);                     // 0x01084fa0
 };
-struct Blk50 { float f[0x14]; void* copyFrom(const void* src); };   // 0x50 bytes, holes at +8,+0xc
 // ---- items of slice s00b4d220 end
 
 // ---- items of slice s00b4e1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2412,63 +2391,12 @@ extern RenderCfg gRenderCfg;                    // 0x01569af8
 struct FlagWord { char pad00[4]; unsigned int mFlags; };    // +0x04
 int __cdecl FUN_00b65250(void* obj, int mode, float value, int index);   // 0x00b65250
 int __cdecl FUN_00b653d0(void* obj, int mode, float value, int index);   // 0x00b653d0
-struct Node90 {
-    unsigned int mKey0;                         // +0x00
-    unsigned int mKey4;                         // +0x04
-    char pad08[0x88];
-    Node90* mNext;                              // +0x90
-};
 struct LinkNode {
     unsigned int mKey0;                         // +0x00
     unsigned int mKey4;                         // +0x04
     unsigned int mKey8;                         // +0x08
     char pad0c[0x84];
     LinkNode* mNext;                            // +0x90
-};
-struct Bucket90 { Node90* mHead; };
-struct It90 { Node90* mNode; Bucket90* mBucket; };
-class Table90 {
-public:
-    char pad00[0xc];
-    int mCount;                                 // +0x0c
-    It90 erase(Node90* node, Bucket90* bucket);
-};
-struct Node10 {
-    unsigned int mKey0;                         // +0x00    unsigned int mKey4;                         // +0x04
-    unsigned int mKey8;                         // +0x08
-    unsigned int mKeyC;                         // +0x0c
-    Node10* mNext;                              // +0x10
-};
-struct Bucket10 { Node10* mHead; };
-struct It10 { Node10* mNode; Bucket10* mBucket; };
-class Table10 {
-public:
-    char pad00[0xc];
-    int mCount;                                 // +0x0c
-    It10 erase(Node10* node, Bucket10* bucket);
-};
-struct NodeB {
-    unsigned int mHash0;                        // +0x00
-    unsigned int mHash4;                        // +0x04
-    char pad08[4];
-    NodeB* mNext;                               // +0x0c
-};
-class TableB {
-public:
-    char pad00[4];
-    NodeB** mBuckets;                           // +0x04
-    unsigned int mNumBuckets;                   // +0x08
-    int mCount;                                 // +0x0c
-    char pad10[0xc];
-    NodeB* mFreeList;                           // +0x1c
-    char pad20[4];
-    char* mHeapLo;                              // +0x24
-    char* mHeapHi;                              // +0x28
-    char pad2c[4];
-    void* mStatic;                              // +0x30
-
-    NodeB** reserveBuckets(unsigned int n);     // 0x00c763d0
-    void rehash(unsigned int n);
 };
 struct PropHolder_s00b4_ed50 {
     char pad00[0x80];
@@ -2687,7 +2615,7 @@ struct Recv {
 };
 extern void  __stdcall FUN_00b4a720(void* obj, uint param, uchar b30, int flag);
 extern void* __fastcall FUN_00c41ec0_s00b4_c270(void* self);   // 0xc41ec0  __fastcall(this) -> this+0x1f4
-extern void  __cdecl FUN_00b57bf0(uint a, uint b, float c);
+extern void  __cdecl FUN_00b57bf0(SP::cSpatialObject* pA, SP::cSpatialObject* pB, float time);
 extern int   __cdecl FUN_004e1c30(void* obj, uint id, int z);   // SP::cTribeTool::GetTutorialToolPrice
 struct RefObj_s00b4_c270 {
     virtual void  AddRef();     // slot 0 == byte offset 0x00
@@ -2891,7 +2819,6 @@ struct Sim_s00b4_c270 {
     int   mReentry;             // +0x14d4
     void  tick(uint param);                             // 0x00b4c270
     void  fwd(int unused, uint n);                      // 0x00b4c5e0
-    void  cmd(uint key1, uint key2, float f);           // 0x00b4c600
     void* alloc(void* src);                             // 0x00b4c6d0
     void  cbf0(void* obj, int mode);                    // 0x00b4cbf0
     void* caf0(const void* key);                        // 0x00b4caf0
@@ -3206,7 +3133,7 @@ void Pool::FreeBuckets(PoolNode** buckets, uint32_t count)
 }
 
 // @ 0x00b41ea0
-KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const int* pKey)
+KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const int* pKey, KeyPairCompare)
 {
     int count = (int)(end - begin);
     if (count > 0) {
@@ -3757,52 +3684,52 @@ void cObj452b0::F()
 }
 
 // @ 0x00b452f0
-void cObj452xx::Dispatch(void* p2, void* p3, void* p4)
+void SP::cGonzagoPhysics::ApplyImpulse(SP::cSpatialObject* pObject, const cSPVector3& impulse, bool bFlag)
 {
-    if (this->mMode20 == 0)
+    if (mPhysicsMode == 0)
     {
-        FUN_00b54340(p2, p3, p4);
+        FUN_00b54340(pObject, &impulse, bFlag);
         return;
     }
 
-    if (p2 != 0)
+    if (pObject != 0)
     {
-        void* r = ((cIfaceB8*)p2)->Get(0x116dd1b);
+        void* r = ((cIfaceB8*)pObject)->Get(0x116dd1b);
         if (r != 0)
         {
-            ((cValH*)r)->Register(p3, 0);
+            ((cValH*)r)->Register(&impulse, 0);
             return;
         }
     }
 
-    if (mMode20 == 1)
+    if (mPhysicsMode == 1)
     {
         cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
         void* node = 0;
-        ht->Find(&node, &p2);
+        ht->Find(&node, &pObject);
         if (node != ht->mBuckets[ht->mBucketCount])
         {
             cVal* v = (cVal*)((cValNode*)node)->mValue;
-            v->SetValue(p3);
+            v->SetValue(&impulse);
             v->mFlag34 = 0;
         }
     }
 }
 
 // @ 0x00b453a0
-void cObj452xx::Mode0A(void* p2)
+void SP::cGonzagoPhysics::EnableCreatureCollisions(SP::cSpatialObject* pObject)
 {
-    switch (mMode20)
+    switch (mPhysicsMode)
     {
     case 0:
-        FUN_00b544c0(p2, 0);
+        FUN_00b544c0(pObject, 0);
         return;
 
     case 1:
         {
             cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
             void* node[2];
-            void* key = p2;
+            SP::cSpatialObject* key = pObject;
             ht->Find(node, &key);
             if (node[0] != ht->mBuckets[ht->mBucketCount])
             {
@@ -3815,19 +3742,19 @@ void cObj452xx::Mode0A(void* p2)
 }
 
 // @ 0x00b45410
-void cObj452xx::Mode0B(void* p2)
+void SP::cGonzagoPhysics::DisableCreatureCollisions(SP::cSpatialObject* pObject)
 {
-    switch (mMode20)
+    switch (mPhysicsMode)
     {
     case 0:
-        FUN_00b544f0(p2, 0);
+        FUN_00b544f0(pObject, 0);
         return;
 
     case 1:
         {
             cHash16* ht = (cHash16*)((char*)gHashOwner + 0x58);
             void* node[2];
-            void* key = p2;
+            SP::cSpatialObject* key = pObject;
             ht->Find(node, &key);
             if (node[0] != ht->mBuckets[ht->mBucketCount])
             {
@@ -6330,24 +6257,24 @@ void Sim_s00b4_c270::fwd(int /*unused*/, uint n)
 }
 
 // @ 0x00b4c600
-void Sim_s00b4_c270::cmd(uint key1, uint key2, float f)
+void SP::cGonzagoPhysics::IgnoreCollisions(SP::cSpatialObject* pA, SP::cSpatialObject* pB, float time)
 {
-    if (mMode == 0) {
-        FUN_00b57bf0(key1, key2, f);
+    if (mPhysicsMode == 0) {
+        FUN_00b57bf0(pA, pB, time);
         return;
     }
-    if (mMode != 1) return;
+    if (mPhysicsMode != 1) return;
 
     World70_s00b4_c270* w = g_167eb70_s00b4_c270;
     Iter i1, i2;
-    w->ht58.find(&i1, &key1);
-    w->ht58.find(&i2, &key2);
+    w->ht58.find(&i1, &pA);
+    w->ht58.find(&i2, &pB);
     if (i1.node == w->ht58.arr[w->ht58.count]) return;
     if (i2.node == w->ht58.arr[w->ht58.count]) return;
 
-    key2 = FUN_00b3d700(*(uint*)(*(uint*)((char*)i1.node + 4)),
-                        *(uint*)(*(uint*)((char*)i2.node + 4)));
-    *(float*)((Recv*)&w->ht78)->FUN_00b4b880(&key2) = *(float*)&key2;
+    uint pairKey = FUN_00b3d700(*(uint*)(*(uint*)((char*)i1.node + 4)),
+                                *(uint*)(*(uint*)((char*)i2.node + 4)));
+    *(float*)((Recv*)&w->ht78)->FUN_00b4b880(&pairKey) = *(float*)&pairKey;
 }
 
 // @ 0x00b4c6d0
