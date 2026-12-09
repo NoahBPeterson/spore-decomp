@@ -1,0 +1,4 @@
+0148be90 kRegisteredMessageIds
+015ad924 gScenarioInteract
+015ad948 gScenarioTimings
+016c826c gOriginPos
