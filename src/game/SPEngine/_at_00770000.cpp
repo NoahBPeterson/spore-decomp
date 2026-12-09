@@ -935,7 +935,7 @@ struct cShaderBase_s0077_76f0 {
 
 // ---- items of slice s00778fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_pDevice;  // 0x16f89d0
-extern const float kPi = 3.14159274f;   // 0x1539ef8: pi, 360 / pi converts the projector angle
+float gPi = 3.14159274f;   // 0x1539ef8: pi, 360 / pi converts the projector angle
 extern float g_1470f1c;   // 0x1470f1c = 2.0f
 extern int*   g_178fd0;   // 0x16f6e68
 extern float* g_179030;   // 0x16f6e6c
@@ -2732,7 +2732,7 @@ void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, i
             v[7] = 1.0f / ph;
             v[8] = *(float*)(obj + 0x70);
             v[9] = *(float*)(obj + 0x74);
-            v[10] = (360.0f / kPi) * angle;
+            v[10] = (360.0f / gPi) * angle;
         }
         v[11] = 1.0f;
     } else {

@@ -1132,13 +1132,18 @@ public:
 // ---- items of slice s00e3b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned int  gInitGuardMask;                            // 0x016acc84  one-time-init bits of the point statics below
 float gTransformedPoint[4][2];   // 0x016acc64  the four points FUN_00e3be20 maps through the transform, last one first
-unsigned int  gState3Duration, gState4Duration, gState5Duration, gState6Duration, gState7Duration;  // 0x016acd90.. durations of the intro states
+// durations of the intro states
+unsigned int  gState3Duration;  // 0x016acd90
+unsigned int  gState4Duration;  // 0x016acda0
+unsigned int  gState5Duration;  // 0x016acdb0
+unsigned int  gState6Duration;  // 0x016acdc0
+unsigned int  gState7Duration;  // 0x016acdd0
 extern "C" float         DAT_016acecc;                       // 0x016acecc
 extern "C" float         DAT_016acde0;                       // 0x016acde0
 extern "C" float         DAT_016acf0c;                       // 0x016acf0c
-extern const float kHalfPi = 1.57079637f;  // 0x015a5890
-unsigned int  gModeHintKeys[12] = {   // 0x015a5984: a resource key (id, type, group) per game mode
-    0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };
+float          gHalfPi = 1.57079637f;  // 0x015a5890
+// a resource key (id, type, group) per game mode
+unsigned int  gModeHintKeys[12] = { 0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };  // 0x015a5984
 extern "C" unsigned int  PTR_PTR_015a59b4;                   // 0x015a59b4
 extern "C" unsigned int  DAT_013eb844;                       // 0x013eb844  vtable
 struct U3 { u32 x, y, z; };                                 // 12-byte uint triple (by value)
@@ -1178,8 +1183,8 @@ struct cUIManager
 // ---- items of slice s00e40700 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EA_Alloc(uint32_t size, const char* tag, int a, int b, int c, int d);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
-extern const char kTimelineLayoutKey[12] = { 0x6c, 0x9d, 0x50, 0x8c, 0x5b, (char)0xa9, 0x10, 0x05, 0, 0, 0, 0 };  // 0x015a59b8
-extern const char kAtlasedLayoutKey[12] = { 0x56, 0x0b, 0x52, 0x7b, 0x5b, (char)0xa9, 0x10, 0x05, 0, 0, 0, 0 };  // 0x015a59c4
+extern "C" const char g_key_timeline[];               // DAT_015a59b8
+extern "C" const char g_key_atlased[];                // DAT_015a59c4
 extern "C" int* g_appProperties;                      // _sAppProperties
 struct Object_s00e4_0700 {
     virtual int  AddRef();                 // +0x00
@@ -3963,7 +3968,7 @@ bool Timeline_s00e3_7f90::StepBack()
             float fTime = SPUIHelpers_GetElapsedSeconds(m_f450, 0, pTrack, 1);
             AnimRaw anim;
             void* pAnim = SPUICreateWindowAnimationRotation(
-                &anim, pTrack, 0.0f, 1.0f, 0.0f, kHalfPi, fTime);
+                &anim, pTrack, 0.0f, 1.0f, 0.0f, gHalfPi, fTime);
             m_pAnimator->AddAnimation(pAnim, nullptr, 1);
             m_sw438.Restart();
         }
@@ -5049,7 +5054,7 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
             float fVar10b = DAT_016acecc * p9;
             if (fVar1 != local_a8)
             {
-                double ang = kHalfPi - atan(fabs((fVar2 - local_a4) / (fVar1 - local_a8)));
+                double ang = gHalfPi - atan(fabs((fVar2 - local_a4) / (fVar1 - local_a8)));
                 fVar10b = fVar10b / (float)sin(ang);
             }
             float fStack_80 = local_a4 + fVar10b;
@@ -5899,11 +5904,11 @@ void TimelineView::Setup()
 
     Assign(mLayout, (cSPUILayout_s00e4_0700*)SPUI_CenterWindowInRect(
                         EANew(0x18, "UI/cUITimeline/mTimelineLayout")));
-    mLayout->Init(kTimelineLayoutKey, 1, 0x8c509d6c);
+    mLayout->Init(g_key_timeline, 1, 0x8c509d6c);
 
     Assign(mAtlasedLayout, (cSPUILayout_s00e4_0700*)SPUI_CenterWindowInRect(
                                EANew(0x18, "UI/cUITimeline/mAtlasedIconsLayout")));
-    mAtlasedLayout->Init(kAtlasedLayoutKey, 1, 0x8c509d6c);
+    mAtlasedLayout->Init(g_key_atlased, 1, 0x8c509d6c);
     mAtlasedLayout->SetVisibility(0);
 
     Assign(mWin30, mLayout->FindWindowByID(0xffffffff, true));
