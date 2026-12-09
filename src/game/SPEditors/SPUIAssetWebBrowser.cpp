@@ -18,8 +18,8 @@ extern "C" char g_13ec458[], g_13eb394[], g_13eb938[];                // teardow
 extern "C" char g_1667bac[];                                          // 0x01667bac eastl empty string storage
 extern "C" void FUN_00623f40();                                       // 0x00623f40 frameset callback
 extern "C" unsigned int __cdecl strlen(const char* p);
-extern uint32_t g_152685c;
-extern void* g_152657c;
+uint32_t gWebBrowserLayoutGroup = 0x41464100;   // resource group the browser layout is loaded from
+const wchar_t* gWebFrameName = L"WebFrame";      // frame the browser content window is taken from
 extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, int, int);
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -476,7 +476,7 @@ void cSPUIAssetWebBrowser::FUN_0065b380()
   ((ILayoutObj*)w)->a65(this);
   SPUIHelpers_SetWindowAreaToParent(w);
   if (mFrameSet.FUN_009979f0(w, 0x61c8dc0)) {
-    void* frame = mFrameSet.GetFrame((uint32_t)g_152657c);
+    void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
     mContentRef.Assign(frame ? (char*)frame + 4 : 0);
   }
   m18 = true;
@@ -579,7 +579,7 @@ void cSPUIAssetWebBrowser::FUN_0065b5f0()
     EA::ResourceMan::Key key;
     key.mInstance = 0xfcd77c3b;
     key.mType = 0x510a95b;
-    key.mGroup = g_152685c;
+    key.mGroup = gWebBrowserLayoutGroup;
     mpLayout->Init(key, true, 0x5b598fa);
   }
   mpLayout->SetParentWin((EA::UTFWin::IWindow*)mpParentWin, true, 0x5b598fa);
@@ -738,7 +738,7 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
   ((ILayoutObj*)parent)->a65(this);
   if (!FUN_009979f0c(&mFrameSet, 0x5406873))
     return false;
-  void* frame = mFrameSet.GetFrame((uint32_t)g_152657c);
+  void* frame = mFrameSet.GetFrame((uint32_t)gWebFrameName);
   void* p = frame ? (char*)frame + 4 : 0;
   AutoRef_assign_0xb5f950(&mpContentWin, p);
   return mpContentWin != 0;
