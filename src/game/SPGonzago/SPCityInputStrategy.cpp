@@ -22,6 +22,10 @@ extern "C" char g_14771e0[];
 #include "SP/cVehicle.h"
 #include "SP/cPollinator.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/GameMode.h"
+#include "SP/cGameNounManager.h"
+#include "Simulator/cCityDisplayStrategy.h"
+#include "EA/Allocator/GlobalOperators.h"
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00cf0cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -42,9 +46,9 @@ void  __cdecl FUN_00435ed0(void* a, u32 b);                       // 0x00435ed0
 void* __cdecl FUN_00b3d250();                                     // 0x00b3d250
 void* __cdecl FUN_00b3d380();                                     // 0x00b3d380
 void* __cdecl FUN_00cf74c0();                                     // 0x00cf74c0
-void* __cdecl FUN_00ce8cf0();                                     // 0x00ce8cf0
+Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0();                                     // 0x00ce8cf0
 void* __cdecl FUN_00b30d70();                                     // 0x00b30d70
-void* __cdecl FUN_00b3d300();                                     // 0x00b3d300
+SP::cGameNounManager* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 void* __cdecl FUN_00b3d280();                                     // 0x00b3d280
 u8    __cdecl FUN_00ac0730(void* a, void* b);                     // 0x00ac0730
 struct CityElemKey;
@@ -55,7 +59,6 @@ void* __cdecl FUN_00b3d230();                                     // 0x00b3d230
 void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
 void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
 void* __cdecl FUN_00883860();                                     // 0x00883860
-u32   __cdecl FUN_00b5b800();                                     // 0x00b5b800
 void  __cdecl FUN_008d2f30(void* a, void* b);                     // 0x008d2f30
 void* __cdecl FUN_00b3d240();                                     // 0x00b3d240
 void* __cdecl FUN_00b3d350();                                     // 0x00b3d350
@@ -71,22 +74,18 @@ struct COps
 {
     void  FUN_00e352c0();                              // 0x00e352c0
     void* FUN_00cf74f0();                              // 0x00cf74f0
-    void* FUN_00cf7500();                              // 0x00cf7500
-    void  FUN_00ce8ee0(u32 a);                         // 0x00ce8ee0
+    Simulator::cCityDisplayStrategy* FUN_00cf7500();   // 0x00cf7500
     void  FUN_00e34ea0(void* a);                       // 0x00e34ea0
     void  FUN_00571e80();                              // 0x00571e80
     u32   FUN_00b2fa60();                              // 0x00b2fa60
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
     void  FUN_00cf7470(u32 a);                         // 0x00cf7470
-    void  FUN_00cec7a0(u32 a);                         // 0x00cec7a0
-    void* FUN_00b25fb0();                              // 0x00b25fb0
     void  FUN_00b10c40(u32 a);                         // 0x00b10c40
     u32   FUN_00c44f10();                              // 0x00c44f10
     void  FUN_00b5f950(void* a);                       // 0x00b5f950
     void  FUN_00b2fba0(u32 a);                         // 0x00b2fba0
     u8    FUN_00d09660();                              // 0x00d09660
     void  FUN_00b146a0(u32 a);                         // 0x00b146a0
-    void  FUN_00ce96b0(u32 a);                         // 0x00ce96b0
     void  FUN_00b32250(u32 a);                         // 0x00b32250
     u8    FUN_00bf8a00(u32 a);                         // 0x00bf8a00
     void  FUN_00bf8a70(u32 a, void* b);                // 0x00bf8a70
@@ -192,14 +191,12 @@ extern "C" void  __cdecl FUN_00cf1ee0(int* a, int* b, float f, float g, float h)
 extern "C" void* __cdecl FUN_00cf7500(void* o);                   // 0x00cf7500
 extern "C" void* __cdecl FUN_00579a90(const wchar_t* s);          // 0x00579a90 RangeInitialize
 extern "C" void* __cdecl FUN_0067cab0(int id);                    // 0x0067cab0
-extern "C" void  __cdecl FUN_00f47380(void* p);                   // ??3 operator delete
 extern "C" void  __cdecl FUN_00e25bd0(void* vec, void* first, void* last);  // vector::erase
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern float gZeroF;              // 0x01485378  0.0f
 #pragma warning(disable : 4100)
 extern "C" void  __cdecl FUN_00b11870(void* cam, u32 id);         // 0x00b11870
 extern "C" char  __cdecl FUN_00801bb0(void* mgr, u32 id);         // 0x00801bb0 CurMgr::FindLocal
-extern "C" void* __cdecl FUN_00f473a0(u32 size, const char* file, int a, int b, int c, int d);  // EAAllocate
 struct Vec3_s00cf_1ca0 { float x, y, z; };
 extern Vec3_s00cf_1ca0  gSurfaceDir;         // 0x0169d2ac
 namespace SP {
@@ -227,7 +224,7 @@ class WStr
         int cnt = (int)((char*)mEnd - (char*)mBegin);
         cnt &= 0xfffffffe;
         if (cnt > 2 && mBegin != 0) {
-            FUN_00f47380(mBegin);
+            operator delete[](mBegin);
         }
     }
 };
@@ -1006,11 +1003,11 @@ u32 __stdcall FUN_00cf0f80(void* param_1, void* param_2)
     MOPS(FUN_00cf74c0())->FUN_00cf7470(1);
     if (FUN_00ce8cf0())
     {
-        MOPS(FUN_00ce8cf0())->FUN_00cec7a0(1);
+        FUN_00ce8cf0()->DestroyAndRecreateCivUI(1);
     }
     void* cur = FUN_00b30d70();
     u8* base = (u8*)*(void**)cur;
-    u32 v = MOPS(MOPS(FUN_00b3d300())->FUN_00b25fb0())->FUN_00b2fa60();
+    u32 v = MOPS(FUN_00b3d300()->GetPlayerCivilization())->FUN_00b2fa60();
     ((void (__thiscall*)(void*, u32))*(void**)(base + 0x58))(cur, v);
     ((cCityGameTuning*)&gCityTuning)->FUN_00cf0cf0();
     return 0;
@@ -1303,10 +1300,10 @@ void cCityInputStrategy::FUN_00cf14d0()
 // @ 0x00cf1500
 void cCityInputStrategy::FUN_00cf1500(u32 param_1)
 {
-    if (FUN_00b5b800() == 0x01654c04u)
+    if (SP::GetCurrentGameMode() == 0x01654c04u)
     {
         MOPS(mFielde4)->FUN_00e34ea0((void*)param_1);
-        MOPS(MOPS(FUN_00cf74c0())->FUN_00cf7500())->FUN_00ce8ee0(param_1);
+        MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetVisibility(param_1);
     }
 }
 
@@ -1569,8 +1566,8 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
 {
     if (mField140 == param_1)
         return;
-    void* noun = FUN_00b3d300();
-    void* civ = MOPS(noun)->FUN_00b25fb0();
+    SP::cGameNounManager* noun = FUN_00b3d300();
+    void* civ = noun->GetPlayerCivilization();
     if (!civ)
         return;
     if (!MOPS(civ)->FUN_00bf8a00((u32)param_1))
@@ -1595,7 +1592,7 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
         }
         break;
     }
-    MOPS(MOPS(FUN_00cf74c0())->FUN_00cf7500())->FUN_00ce96b0(0);
+    MOPS(FUN_00cf74c0())->FUN_00cf7500()->SetReticlesVisible(0);
 }
 
 // @ 0x00cf1ca0
@@ -1652,7 +1649,7 @@ bool cCityInputStrategy_s00cf_1ca0::RestoreCommunityEditorOrShopping(int id)
     if (mAutoHandlerPriority == 0 || id == -1) {
         return mpCreatureSelected != 0;
     }
-    BehaviorMessage* msg = (BehaviorMessage*)FUN_00f473a0(0x40, "App", 0, 0, 0, 0);
+    BehaviorMessage* msg = (BehaviorMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
     if (msg != 0) {
         *(u32*)((char*)msg + 0x30) = 0;
         *(u32*)((char*)msg + 0x00) = 0x013eb90c;
@@ -1748,7 +1745,7 @@ struct WStr_00cf2330 {
     WStr_00cf2330(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(s); }
     ~WStr_00cf2330() {
         if ((int)(((u32)mpCapacity - (u32)mpBegin) & 0xfffffffeu) > 2 && mpBegin != 0)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CamMgr_00cf2330 {

@@ -2,3 +2,5 @@
 01694c08 gBullseyeTolerance
 01694c0c gBullseyeToleranceGuard
 01579a10 gTerraformCheckDelay
+01694c00 gLowLODRandom
+01601760 sMathRandom

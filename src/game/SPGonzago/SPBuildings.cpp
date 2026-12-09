@@ -41,6 +41,7 @@ extern "C" char g_157a1f8[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPSpaceEconomyTuning.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cGonzagoTimer;
@@ -75,10 +76,9 @@ extern SP::cDataSerializerGeneric gBuildingGatedSerializerList[]; // 0x0156deb4
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
 void  __cdecl FUN_00be2440(void* a, int b, int c);             // 0x00be2440
 void* __cdecl FUN_00b3d240();                                  // 0x00b3d240
-void* __cdecl FUN_00b5b800();                                  // 0x00b5b800 SP::GetCurrentGameMode
 void* __cdecl FUN_00cf74c0();                                  // 0x00cf74c0 SP::cCivModeStrategy::Get
 struct CCivStrat { void __thiscall M7480(); };                 // 0x00cf7480 thiscall
-void* __cdecl FUN_00b3d300();                                 // 0x00b3d300 SP_NounManager
+SP::cGameNounManager* __cdecl FUN_00b3d300();                                 // 0x00b3d300 SP_NounManager
 struct cVarListSerializer {
     uint32_t mData[0xa14 / 4];
     void __thiscall Construct(void* obj, int idA, int idB);    // 0x00692f90 ret 0xc
@@ -225,7 +225,6 @@ struct Sub504 { u8 d[0x18]; void FUN_00ac0450(); };         // +0x504
 struct Sub51C { u8 d[0x6c]; void FUN_00abf710(); };         // +0x51c
 struct Sub588 {                                             // +0x588
     u8   d[0xf8];
-    bool FUN_00bfc540(void* stream);                         // 0x00bfc540
     void FUN_00bfc720();                                     // 0x00bfc720
 };
 struct cToolData {
@@ -414,8 +413,7 @@ extern AttrSlot sBuildingWeaponsAttributes[10];
 // ---- items of slice s00bcd2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  PTR_s_field_name_0156deb4;   // 0x156deb4  serializer field-name row
 extern void*  DAT_01570858;                // 0x1570858  set-class payload
-extern void*  DAT_01601760;                // 0x1601760  cRandomGlobal
-extern void*  DAT_01654c05;                // 0x1654c05  SPACE game-mode tag
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 struct LocoOffset { float x, y, z; };
 LocoOffset gDefaultOffset;  // 0x0168b66c default offset triplet
 extern float  DAT_0169c0fc, DAT_0169c100;  // wrapper constants (a)
@@ -441,9 +439,6 @@ struct WaterBody {                               // 0x14-stride element of the w
     u32   mField_10;
 };
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-void*  __cdecl FUN_00692f90(void* a, void* b, void* c, void* d); // 0x692f90 cVarListSerializer ctor
-void*  __cdecl FUN_00692900(void* a, void* b);                   // 0x692900 cVarListSerializer::Serialize
-void*  __cdecl FUN_00693e10(void* a, void* b);                   // 0x693e10 cVarListSerializer::Read
 void*  __cdecl FUN_00bcc350(void* a);                            // 0xbcc350 ISimulatorSerializable Write helper
 void*  __cdecl FUN_00bcc400(void* a);                            // 0xbcc400 ISimulatorSerializable Read helper
 struct cCommunityBase { void func5Ch(float v); };
@@ -451,8 +446,7 @@ void*  __cdecl FUN_00695b40(void* a, void* b, void* c);          // 0x695b40 set
 void*  __cdecl FUN_01021090();                                   // 0x1021090 GetPlayerEmpireID
 void*  __cdecl FUN_01021260();                                   // 0x1021260 cSPLivingUniverse::GetActivePlanet
 void*  __cdecl FUN_01021370();                                   // 0x1021370 cSPLivingUniverse::GetPlayerHomePlanet
-void*  __cdecl FUN_0102f810();                                   // 0x102f810 economy tuning singleton
-void*  __cdecl FUN_0102fb70(void* a);                            // 0x102fb70 GetHomeWorldBuildingMultiplier
+SP::cSPSpaceEconomyTuning* __cdecl FUN_0102f810();                                   // 0x102f810 economy tuning singleton
 void*  __cdecl FUN_00c88810(void* a, void* b);                   // 0xc88810 Simulator::cSpatialObject::SetModelKey
 void*  __cdecl FUN_00bd9e50(void* a);                            // 0xbd9e50 model-key refresh
 void*  __cdecl FUN_00b18550(void* a, void* b);                   // 0xb18550 SP::cGameData::SetGameDataOwner2
@@ -460,9 +454,7 @@ void*  __cdecl FUN_00bfc720(void* a);                            // 0xbfc720
 void*  __cdecl FUN_00ac0450(void* a);                            // 0xac0450
 void*  __cdecl FUN_00c8b2e0(void* a);                            // 0xc8b2e0 Simulator::cSpatialObject
 void*  __cdecl FUN_00bd9bf0(void* a);                            // 0xbd9bf0 SP::cCity::GetCivilization
-void*  __cdecl FUN_00b25f40(void* a, void* b);                   // 0xb25f40 cGameNounManager lookup
 double RandomRange(float range);  // 0x59da80 RandomRange
-void*  __cdecl FUN_00a68fb0(void* a, u32 b);                     // 0xa68fb0 RandomUint32Uniform
 void*  __cdecl FUN_00b3d480(float a, float b, float c, float d, float e, float f); // 0xb3d480
 void*  __cdecl FUN_00d5cfd0(void* a, void* b, void* c, void* d, void* e, void* f); // 0xd5cfd0
 void*  __cdecl FUN_00b3d350(void* a);                            // 0xb3d350 SP::PlanetModel
@@ -475,7 +467,6 @@ void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
 void*  __cdecl FUN_00b3d310(void* a, void* b, void* c);          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
-void*  __cdecl FUN_00b225d0(void* a, void* b);                   // 0xb225d0 cGameNounManager::RemoveNoun
 void*  __cdecl FUN_00b18660(void* a);                            // 0xb18660 SP::cGameData::cGameData
 void*  __cdecl FUN_00b184c0(void* a);                            // 0xb184c0 SP::cGameData::~cGameData
 void*  __cdecl FUN_00c43860(void* a);                            // 0xc43860
@@ -1308,7 +1299,6 @@ virtual void v47();
 void* __cdecl SP_ObjectTemplateDB();                         // 0x0067cb40
 void* __cdecl SP_NounManager(int id);                        // 0x00b3d300
 void* __cdecl SP_ResourceMan_GetManager();                   // 0x0067dcd0
-void* __cdecl FUN_00b25f40(void* nounMgr, uint id);          // 0x00b25f40
 void  __cdecl FUN_00ba5df0(void* a, void* b);                // 0x00ba5df0
 bool  __cdecl FUN_00bf2c80(void* a, void* b);                // 0x00bf2c80
 void* __cdecl FUN_00bf9700(void* a, void* b);                // 0x00bf9700
@@ -1634,7 +1624,7 @@ void* __thiscall cTribeTool::bcc500(int iid)
 // @ 0x00bcc570
 char __thiscall cSpatialObject::bcc570()
 {
-    if (FUN_00b5b800() == (void*)0x1654c10) return 1;
+    if (SP::GetCurrentGameMode() == 0x1654c10) return 1;
     char* obj = (char*)this - 0x34;
     void* a = ((void*(__thiscall*)(void*))VF(obj, 12))(obj);
     if (a != 0) {
@@ -2049,12 +2039,12 @@ bool __cdecl FUN_00bcd450(u32 param_1, u32* param_2)
 // @ 0x00bcd480
 float __cdecl FUN_00bcd480_(int empireID, float fallback, float value)
 {
-    if (FUN_00b5b800() == (void*)&DAT_01654c05) {
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
         if (empireID == (int)FUN_01021090()) {
             int divisor = 1;
             int activePlanet = *(int*)((u8*)FUN_01021260() + 0x13c);
             if ((int)FUN_01021370() == activePlanet) {
-                divisor = ((int (__thiscall*)(void*))FUN_0102fb70)(FUN_0102f810());
+                divisor = FUN_0102f810()->GetHomeWorldBuildingMultiplier();
             }
             return value / (float)divisor;
         }
@@ -2152,7 +2142,7 @@ void* cOwnerT::GetOwnerCivilization()
         return ((void* (__thiscall*)(void*))FUN_00bd9bf0)(pCity);
     }
     int id2 = ((int (__thiscall*)(void*))((void**)*(void**)this)[0x4c / 4])(this);
-    return ((void* (__thiscall*)(void*, void*))FUN_00b25f40)(FUN_00b3d300(), (void*)id2);
+    return FUN_00b3d300()->GetCivilizationById(id2);
 }
 
 // @ 0x00bcd690
@@ -2179,7 +2169,7 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
 
     if (mode != 1 && *(u32*)((u8*)this + 0x308) != *(u32*)((u8*)this + 0x30c)) {
         u32 span = *(u32*)((u8*)this + 0x30c) - *(u32*)((u8*)this + 0x308);
-        u32 i = (u32)FUN_00a68fb0(&DAT_01601760, span / 0x38);
+        u32 i = sMathRandom.RandomUint32Uniform(span / 0x38);
         u8* e = (u8*)(*(u32*)((u8*)this + 0x308) + i * 0x38);
         px = *(float*)(e + 4);
         py = *(float*)(e + 8);
@@ -2335,7 +2325,7 @@ void cOwnerT::RefreshModelKeys()
 void cOwnerT::RemoveOwnerFull()
 {
     if (*(void**)((u8*)this + 0x344) != 0) {
-        ((void (__thiscall*)(void*, void*))FUN_00b225d0)(FUN_00b3d300(), *(void**)((u8*)this + 0x344));
+        FUN_00b3d300()->RemoveNoun(*(SP::cGameData**)((u8*)this + 0x344));
         void* n2 = *(void**)((u8*)this + 0x344);
         *(void**)((u8*)this + 0x344) = 0;
         if (n2 != 0) {
@@ -3435,7 +3425,7 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
 
   uint nounId = self->GetNounKey();
   SP_NounManager(nounId);
-  FUN_00b25f40(SP_NounManager(nounId), nounId);
+  FUN_00b3d300()->GetCivilizationById(nounId);
 
   ConstraintVector constraints;
   uint prop = 0x4e3f7777;

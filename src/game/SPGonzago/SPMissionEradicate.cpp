@@ -296,9 +296,7 @@ extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d ra
 extern "C" void  __cdecl FUN_00b93c60(int n, void* p);
 extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, void* d, void* e);
 extern "C" void  __cdecl FUN_00fefbb0(void* ctx, void* animal, int n, void* herd, int eff);
-extern "C" void  __cdecl FUN_00e25bd0(void* begin, void* end);  // vector erase
 extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
-extern "C" void  __cdecl FUN_006a1250(void* a, int key, void* out);           // 0x006a1250 SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
 extern "C" void  __cdecl FUN_00829110(void* out, void* a, void* b, void* c, void* d);  // 0x00829110
 extern "C" void* __cdecl FUN_00c23e40d(void* p);                // 0x00c23e40 cSPCreatureCitizen::GetCity

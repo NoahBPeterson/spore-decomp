@@ -584,7 +584,7 @@ extern float g_014854c8;                                                 // 0x01
 extern float g_013ec434;                                                 // 0x013ec434
 extern const float kSkinPartRadiusBias = 0.08f;                          // 0x013ef550
 extern const float kSkinUVChartPadding = 0.006f;                         // 0x013f059c
-extern "C" void     FUN_00921df0(const int* pTime);                      // 0x921df0 EA::Thread::ThreadSleep
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const& pMilliseconds); } }  // 0x00921df0
 extern uint32_t     g_01600778;                                          // 0x1600778 render-thread TEB id
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
@@ -629,8 +629,8 @@ extern "C" Vector3* FUN_0041db10(Vector3* out, Vector3* a, Vector3* b);  // 0x00
 extern "C" float    FUN_0040ae50(Vector3* v);                            // 0x0040ae50 VectorLength
 static inline void RenderThreadYield() {
     if (g_01600778 != __readfsdword(0x18)) {
-        int zero = 0;
-        FUN_00921df0(&zero);
+        unsigned int zero = 0;
+        EA::Thread::ThreadSleep(zero);
     }
 }
 struct VectorU32 {

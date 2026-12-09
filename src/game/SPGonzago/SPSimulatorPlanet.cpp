@@ -905,7 +905,6 @@ struct PlanetRecord {                   // GetActivePlanetRecord()
 };
 }
 namespace SP {
-struct RandomLCG { float FUN_009360d0(); };                         // 0x009360d0
 }
 namespace SP {
 struct cSPSpaceCombatTuning { float GetLootCityMoneyChance(); };    // 0x0102a310
@@ -980,7 +979,7 @@ namespace SP {
 extern uint32_t gKey_016db5cc;  // 0x016db5cc
 }
 namespace SP {
-extern RandomLCG gRand_1601760; // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom; // 0x01601760
 }
 namespace SP {
 cGameNounManager_s00ff_a2c0* NounManager();          // 0x00b3d300
@@ -3333,7 +3332,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
 
     ((Entity*)city)->FUN_00bdc050();
     if (((Entity*)city)->m74c == empId) {
-        float r = gRand_1601760.FUN_009360d0();
+        float r = sMathRandom.RandomDoubleUniform();
         float chance = GetSpaceCombatTuning()->GetLootCityMoneyChance();
         if (r <= chance) {
             Vec3_s00ff_a2c0* p = ((Entity*)city)->Slot64();

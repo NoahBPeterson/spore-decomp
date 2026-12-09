@@ -39,6 +39,7 @@ using EA::UTFWin::Image;
 #include "EA/Messaging/IHandlerRC.h"
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
+#include "EA/Allocator/GlobalOperators.h"
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2258,9 +2259,6 @@ class XformMsg {
     float    mScale_10;                                          // +0x10
     float    mMatrix_14[9];                                      // +0x14
 };
-void* FUN_00f473a0(uint32_t size, const char* name, int a, uint32_t b,
-                   const char* file, int line);                  // 0x00f473a0
-void  FUN_00f47380(void* p);                                     // 0x00f47380
 void  FUN_00da61e0(void* a, int b);                              // 0x00da61e0
 void  FUN_00da6240(void* a, uint32_t b, int c);                  // 0x00da6240
 float GetPropertyT_float(void* mgr, uint32_t id, float def);     // 0x004e1c70
@@ -5903,7 +5901,7 @@ struct ClusterMap_s00db7d60 {
     // unwind frame, only the two inlined copies of this check.
     void Destroy() {
         if (mpBegin != 0 && mpBegin != mpBuffer)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct ReservationGrid_s00db7d60 {
@@ -10453,7 +10451,7 @@ int __cdecl FUN_00db1c10(Citizen_s00db_10d0* c, int, int, int, int, StEat* st)
     {
         void* p = *(void**)&loc;
         if (p != 0 && *(int*)((char*)p - 4) != 0)
-            FUN_00f47380(p);
+            operator delete[](p);
     }
     c->mpOrderMgr->mStimuli.ClearAll(0x1d3fbffa, 0x81240a0);
     c->ForceOrdersUpdate();
@@ -10474,7 +10472,7 @@ char __cdecl FUN_00db1d20(Citizen_s00db_10d0* c, int, int, int, int, StTool* st,
     {
         void* p = *(void**)&loc;
         if (p != 0 && *(int*)((char*)p - 4) != 0)
-            FUN_00f47380(p);
+            operator delete[](p);
     }
     c->FUN_00c26c80();
     void* tool = c->GetTribe()->GetToolOfType(st->m0cTool);
@@ -11449,7 +11447,7 @@ cPoolFind* cResizableObjectPoolT::FindFreeSlot(cPoolFind* out, cPoolNode* node, 
             mCount_0c--;
             return out;
         }
-        FUN_00f47380(node);
+        operator delete[](node);
     }
     mCount_0c--;
     return out;
@@ -11465,7 +11463,7 @@ void cResizableObjectPoolT::AllocNode(cPoolNode* src)
     else
     {
         uint32_t size = mNodeSize_2c;
-        node = (cPoolNode*)FUN_00f473a0(size, kAllocTag, 0, 0, kAllocFile, 0xd1);
+        node = (cPoolNode*)operator new[](size, kAllocTag, 0, 0, kAllocFile, 0xd1);
     }
 
     if (node != 0)
@@ -12231,11 +12229,11 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
                                         *(u32*)(stimuli_ + 0x1c) = 0x55172d5;
                                         *flag_ = 1;
                                         if (vec.mBegin != 0 && vec.mBegin != vec.mInline)
-                                            FUN_00f47380(vec.mBegin);
+                                            operator delete[](vec.mBegin);
                                         return 1.0f;
                                     }
                                     if (vec.mBegin != 0 && vec.mBegin != vec.mInline)
-                                        FUN_00f47380(vec.mBegin);
+                                        operator delete[](vec.mBegin);
                                 }
                             }
                         }
@@ -12465,11 +12463,11 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
                         *(u32*)(stimuli_ + 0x20) = evt;
                         *flag_ = 1;
                         if (vec.mBegin != 0 && vec.mBegin != vec.mInline)
-                            FUN_00f47380(vec.mBegin);
+                            operator delete[](vec.mBegin);
                         return 1.0f;
                     }
                     if (vec.mBegin != 0 && vec.mBegin != vec.mInline)
-                        FUN_00f47380(vec.mBegin);
+                        operator delete[](vec.mBegin);
                 }
             }
         }
@@ -12538,7 +12536,7 @@ void __fastcall FUN_00db6db0(cGroupMovement_s00db_6e60* self)
     map.mnElementCount = 0;
     if (map.mnBucket > 1 && buckets != map.mpInlineBuckets) {
         if (buckets < map.mpPoolBegin || buckets >= map.mpPoolEnd) {
-            FUN_00f47380(buckets);
+            operator delete[](buckets);
         } else {
             buckets->mpNext = map.mpFreeList;
             map.mpFreeList = buckets;
@@ -12548,7 +12546,7 @@ void __fastcall FUN_00db6db0(cGroupMovement_s00db_6e60* self)
     self->mEntities.FUN_00ad92d0();
     cCurvePoint* points = self->mCurve.mpBegin;
     if (points != 0 && ((uint32_t*)points)[-1] != 0)
-        FUN_00f47380(points);
+        operator delete[](points);
     ((ObjV*)self)->FUN_00ac5430();
 }
 

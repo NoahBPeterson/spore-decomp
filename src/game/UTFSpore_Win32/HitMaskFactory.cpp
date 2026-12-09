@@ -25,13 +25,12 @@ extern "C" char g_14468e0[];
 #include "EA/UTFWinTools/SerScope.h"
 #include "EA/ResourceMan/Key.h"
 #include "eastl/vector.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FUN_00f47380(void* p);                                 // operator delete
-extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d);
 extern "C" void  FUN_0087cde0(void* a);                                 // 0x87cde0
 extern "C" char  FUN_0087ce00(void* a);                                 // 0x87ce00
 extern "C" char  FUN_0087d0b0(void* a, void* b);                        // 0x87d0b0
@@ -48,8 +47,6 @@ extern "C" long _InterlockedDecrement(volatile long*);
 // ---- items of slice s00996f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FUN_00f47380(void* p);                                 // operator delete
-extern "C" void* FUN_00f473a0(unsigned size, const char* cat, int a, int b, int c, int d);
 extern "C" void  FUN_0087cde0(void* a);                                 // 0x87cde0
 extern "C" char  FUN_0087ce00(void* a);                                 // 0x87ce00
 extern "C" char  FUN_0087d0b0(void* a, void* b);                        // 0x87d0b0
@@ -309,14 +306,14 @@ bool ReadResource(char* self, char* p2, void* p3)
     int w = *(int*)(img + 0x10);
     int row = ((*(int*)(img + 0x18) + (*(int*)(img + 0x18) >> 31 & 7)) >> 3) * w;
     int h = *(int*)(img + 0x14);
-    unsigned char* buf = (unsigned char*)FUN_00f473a0(h * row, "UTFWin/HitMaskImage", 0, 0, 0, 0);
+    unsigned char* buf = (unsigned char*)operator new[](h * row, "UTFWin/HitMaskImage", 0, 0, 0, 0);
     if (FUN_0087cf00(img, buf, row)) {
         if (*(int*)(img + 0x18) == 0x20)
             FUN_00957300(local, w, buf);
         else if (*(int*)(img + 0x18) == 8)
             FUN_00957230(local, w, buf);
     }
-    FUN_00f47380(buf);
+    operator delete[](buf);
     FUN_0087cef0(img);
     FUN_0087d070();
     (void)cb;
@@ -387,11 +384,11 @@ void* Obj34::ScalarDtor(unsigned flags)
     _ReadWriteBarrier();
     unsigned short* runs = mpRunData14;
     if (runs != 0 && ((const int*)runs)[-1] != 0)
-        FUN_00f47380(runs);
+        operator delete[](runs);
     mpRefCountVtbl04 = (void*)g_13ef094;
     mpPrimaryVtbl00 = (void*)g_13eb938;
     if (flags & 1)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
@@ -399,7 +396,7 @@ void* Obj34::ScalarDtor(unsigned flags)
 bool HMFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
     char* self = (char*)this;
-    char* obj = (char*)FUN_00f473a0(0x3c, "UTFWin/HitMaskResource", 0, 0, 0, 0);
+    char* obj = (char*)operator new[](0x3c, "UTFWin/HitMaskResource", 0, 0, 0, 0);
     if (obj == 0) {
         // fall through as 0
     } else {

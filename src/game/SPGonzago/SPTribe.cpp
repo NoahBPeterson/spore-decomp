@@ -10,6 +10,7 @@ extern "C" char g_1695460[];
 
 #include <intrin.h>
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cTotemPole.h"
@@ -1445,10 +1446,8 @@ struct cSpear {
 // ---- items of slice s00c91ca0 end
 
 // ---- items of slice s00c92a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);                                                              // operator delete[]
 extern "C" const char FUN_00_ALLOC_FILE[];                                                                   // EASTL allocator.h path string
 extern int DAT_0157b7d0;                                              // type descriptor handed to the serializer
-extern "C" void* __cdecl FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int line); // operator new
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
 struct Vec3_s00c9_2a90 {
     float x; // @0x00
@@ -1537,9 +1536,8 @@ extern const char g_SimulatorName[];           // 0x013f09b4
 extern "C" void* __cdecl FUN_00cd40b0();                                 // 0x00cd40b0
 extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
                                       void* dst, void* ctx);             // 0x00829110
-extern "C" void* __cdecl FUN_00b3d2c0();                                 // 0x00b3d2c0
+void* __cdecl SP_RelationshipManager();                                 // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00b3d300
-extern "C" void* __cdecl FUN_00b5b800();                                 // 0x00b5b800
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
 extern "C" void* __cdecl FUN_00d026d0();                                 // 0x00d026d0
 extern "C" void  __cdecl FUN_00472fe0(void* out, const char* fmt, ...);  // 0x00472fe0
@@ -5779,7 +5777,7 @@ void __thiscall Deque::FUN_00c92b70(void)
         if (v)
             ((void(__thiscall*)(int*))VF(v, 4))(v);
         if (mp0c)
-            FUN_00f47380(mp0c);
+            operator delete[](mp0c);
         int** arr = (int**)((char*)mpp14 + 4);
         mpp14 = arr;
         mp0c = (int*)*arr;
@@ -5797,7 +5795,7 @@ void __thiscall Deque::FUN_00c92bd0(int** p)
         ((void(__thiscall*)(int*))VF(v, 0))(v);
     if ((((int)((char*)mp24 - (char*)mp00) >> 2) + 1) >= mn04)
         FUN_01044f80(1, 1);
-    void* blk = FUN_00f473a0(0x100, "Simulator", 0, 0, FUN_00_ALLOC_FILE, 0xd1);
+    void* blk = operator new[](0x100, "Simulator", 0, 0, FUN_00_ALLOC_FILE, 0xd1);
     *(void**)((char*)mp24 + 4) = blk;
     if (mpp18 != 0) {
         *mpp18 = v;
@@ -5913,7 +5911,7 @@ char* __cdecl FUN_00c92f80(char* first, char* last, char* out)
         do {
             void* a = *(void**)(p + 4);
             if (a != 0 && *(int*)((char*)a - 4) != 0)
-                FUN_00f47380(a);
+                operator delete[](a);
             void* b = *(void**)p;
             if (b)
                 ((void(__thiscall*)(void*))VF(b, 4))(b);
@@ -5958,7 +5956,7 @@ void __stdcall FUN_00c93690(uint32_t first, uint32_t last)
         do {
             void* a = *(void**)(p + 4);
             if (a != 0 && *(int*)((char*)a - 4) != 0)
-                FUN_00f47380(a);
+                operator delete[](a);
             void* b = *(void**)p;
             if (b)
                 ((void(__thiscall*)(void*))VF(b, 4))(b);
@@ -5982,7 +5980,7 @@ void __stdcall FUN_00c93700(uint32_t array, uint32_t count)
         while (p != 0) {
             char* next = *(char**)(p + 0x68);
             ((ActionCircle*)(p + 4))->dtor();
-            FUN_00f47380(p);
+            operator delete[](p);
             p = next;
         }
         *(uint32_t*)(array + i * 4) = 0;
@@ -6254,9 +6252,6 @@ cFishingHotSpot* findHotSpot(u32 key)
   return 0;
 }
 
-extern u8 g_GameModeTribe;    // 0x01654c02
-extern u8 g_GameModeCiv;      // 0x01654c04
-extern u8 g_GameModeSpace;    // 0x01654c05
 // @ 0x00c94470
 void cSpatialView::GetDebugToolTip(cString* out)
 {
@@ -6265,12 +6260,13 @@ void cSpatialView::GetDebugToolTip(cString* out)
   cString text;
   text.ctor();
 
-  void* relMgr = FUN_00b3d2c0();
-  void* mode = FUN_00b5b800();
+  void* relMgr = SP_RelationshipManager();
+  SP::eGameMode mode = SP::GetCurrentGameMode();
 
   char* selected = 0;
   char* selectedEnd = 0;
-  if (mode == &g_GameModeTribe) {
+  switch (mode) {
+  case SP::kTribeMode: {
     void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerTribe();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
@@ -6278,7 +6274,9 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
-  } else if (mode == &g_GameModeCiv) {
+    break;
+  }
+  case SP::kCivMode: {
     void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerCivilization();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
@@ -6286,7 +6284,9 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
-  } else if (mode == &g_GameModeSpace) {
+    break;
+  }
+  case SP::kSpaceMode: {
     void* empire = FUN_01021300();
     void* player = *(void**)((char*)empire + 0x84);
     u32 id = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
@@ -6295,6 +6295,10 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
+    break;
+  }
+  default:
+    break;
   }
 
   if (selectedEnd - selected > 1 && selected != 0)
@@ -6311,7 +6315,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
   u32 food = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0xa4))(tribe);
   FUN_00472fe0(out, "Tribe\n%s\nPopulation = %d\nFood = %d", &text, count, food);
 
-  if (mode == &g_GameModeTribe) {
+  if (mode == SP::kTribeMode) {
     bool valid = ((bool(__thiscall*)(cSpatialView*))VF(this, 0x58))(this);
     if (!valid) {
       out->Append("\nRelationship Events:", "");
@@ -6323,7 +6327,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
       void* playerTribe = ((cGameNounManager*)nouns)->GetPlayerTribe();
       u32 a = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
       u32 b = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-      relMgr = FUN_00b3d2c0();
+      relMgr = SP_RelationshipManager();
       float f = ((cRelationshipManager*)relMgr)->GetRelationship((void*)a);
       FUN_005f9450(out, "\n  This Tribe Feelings for Player [%.3f]:", (double)f);
 
@@ -6332,7 +6336,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
         u32 ev = (u32)*p;
         u32 c = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
         u32 d = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-        relMgr = FUN_00b3d2c0();
+        relMgr = SP_RelationshipManager();
         float val = ((cRelationshipManager*)relMgr)->CalculateRelationshipEvent((void*)c, (void*)d);
         float absVal = val < 0 ? -val : val;
         if (absVal >= 0.1f) {
@@ -6346,7 +6350,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
         u32 ev = (u32)*p;
         u32 c = ((u32(__thiscall*)(void*))VF(tribe, 0x4c))(tribe);
         u32 d = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
-        relMgr = FUN_00b3d2c0();
+        relMgr = SP_RelationshipManager();
         float val = ((cRelationshipManager*)relMgr)->CalculateRelationshipEvent((void*)c, (void*)d);
         float absVal = val < 0 ? -val : val;
         if (absVal >= 0.1f) {
@@ -7009,7 +7013,7 @@ u32 CHash::FUN_00c96a00(void* pKey)
             break;
         *link = cur->pNext;
         SELF(&cur->mGap04[0x00])->FUN_00abf900();
-        FUN_00f47380(cur);
+        operator delete[](cur);
         --mW0c;
     }
     return before - mW0c;
@@ -7759,7 +7763,7 @@ cTribe_s00c9_9140* __cdecl CreatePlayerTribe(int a, int b, int c, cSpeciesProfil
 
     if (((unsigned)name.mpCap - (unsigned)name.mpBegin & 0xfffffffe) > 2 &&
         name.mpBegin != 0)
-        FUN_00f47380(name.mpBegin);
+        operator delete[](name.mpBegin);
 
     return tribe;
 }

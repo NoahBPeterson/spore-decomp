@@ -459,7 +459,6 @@ extern "C" void  __cdecl FUN_00ae6970(void* p);
 extern "C" void  __cdecl FUN_00c344f0();
 extern "C" void  __cdecl FUN_00c4dbe0(void* vec, void* val);        // eastl push_back
 extern "C" void  __cdecl FUN_00c4db30(void* self, int a);
-extern "C" void  __cdecl FUN_0041e050(void* out, void* fmt, int val);   // WStr_Format
 extern "C" int   __cdecl FUN_01021080();
 extern "C" int   __cdecl FUN_00ce6950(int ctx);
 extern "C" int   __cdecl FUN_00c4a6b0(void* self, int a, int b);
@@ -488,7 +487,6 @@ extern "C" void  __cdecl FUN_00c5ed90(void* self, int a);
 extern "C" int   __cdecl FUN_00c70b20(int a, int b);
 extern "C" int   __cdecl FUN_00c487d0(void* self, int key, void* out);
 extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
-extern "C" void  __cdecl FUN_0057cb60(void* a, void* b);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
 extern float gPosOneF;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
@@ -843,10 +841,10 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
 }
 
 // @ 0x00c4deb0
-bool __fastcall FUN_00c4deb0(void* ecx_this, void* edx, int tag, void* out)
+bool __fastcall FUN_00c4deb0(void* ecx_this, void* edx, int tag, eastl::basic_string<wchar_t>* out)
 {    if (tag == 0x649ad9de) {
         SP::cMission* self = (SP::cMission*)ecx_this;
-        FUN_0041e050(out, (void*)L"%d", self->mCount1f8 - self->mCount1fc);
+        out->sprintf(L"%d", self->mCount1f8 - self->mCount1fc);
         return true;
     }
     return ((SP::ThisStubs*)ecx_this)->GetTagString(tag, out);
@@ -1085,9 +1083,9 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
 }
 
 // 0x00c4ea70: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c4ea70/s00c4ea70.cpp
-void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, void* out)
+void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, eastl::basic_string<wchar_t>* out)
 {
-    void* textPtr = (char*)ecx_this + 0x14c;
+    eastl::basic_string<wchar_t>* textPtr = (eastl::basic_string<wchar_t>*)((char*)ecx_this + 0x14c);
     if (*(void**)((char*)ecx_this + 0x14c) == *(void**)((char*)ecx_this + 0x150) &&
         *(int*)((char*)ecx_this + 0x1f0) == 0 &&
         *(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
@@ -1098,7 +1096,7 @@ void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, void* out)
                 int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
                 if ((int)rec == tpv) {
                     FUN_00c487d0(ecx_this, (int)0x791cfa76, out);
-                    FUN_0057cb60(textPtr, out);
+                    textPtr->assign(*out);
                     return;
                 }
             }
@@ -1107,7 +1105,7 @@ void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, void* out)
             int tpv2 = tp2 ? FUN_00b8de30(*(int*)((char*)tp2 + 0x13c)) : 0;
             if (isArchived != 0 && isArchived == tpv2) {
                 FUN_00c487d0(ecx_this, (int)0x639f0b00, out);
-                FUN_0057cb60(textPtr, out);
+                textPtr->assign(*out);
                 return;
             }
         } else if (FUN_01021080() == 0) {
@@ -1117,7 +1115,7 @@ void __fastcall FUN_00c4ea70(void* ecx_this, void* edx, void* out)
                 int tpv = tp ? *(int*)((char*)tp + 0x13c) : 0;
                 if ((int)rec == tpv) {
                     FUN_00c487d0(ecx_this, (int)0x6f9c8bf3, out);
-                    FUN_0057cb60(textPtr, out);
+                    textPtr->assign(*out);
                     return;
                 }
             }

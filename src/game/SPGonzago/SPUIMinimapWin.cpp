@@ -16,6 +16,7 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -1812,7 +1813,6 @@ void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d);     // 0x00e2e8d0
 bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
 void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
 void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
-void  __cdecl FUN_00571db0(void* a, void* b, void* c, void* d, void* e);      // 0x00571db0
 void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
 void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
 void  __cdecl FUN_00b25f40(void* p);                            // 0x00b25f40
@@ -1836,11 +1836,11 @@ struct CMinimapWin {
     unsigned char mPad000[4];
     void*        mpWinIface;            // +0x004
     unsigned char mPad008[0x224 - 8];
-    IRefcount*   mpHandlerTarget;       // +0x224
-    void*        mHandlerArg228;        // +0x228
-    void*        mHandlerArg22c;        // +0x22c
-    void*        mHandlerArg230;        // +0x230
-    void*        mHandlerArg234;        // +0x234
+    EA::Messaging::Server*   mpHandlerTarget;   // +0x224
+    EA::Messaging::IHandler* mHandlerArg228;    // +0x228
+    unsigned const*          mHandlerArg22c;    // +0x22c
+    unsigned                 mHandlerArg230;    // +0x230
+    int                      mHandlerArg234;    // +0x234
     unsigned char mPad238[0x244 - 0x238];
     IRefcount*   mpRef244;              // +0x244
     IRefcount*   mpRef248;              // +0x248
@@ -3574,9 +3574,9 @@ cRec14_s00e1_00e0__g7* VecRec14::insert(cRec14_s00e1_00e0__g7* pos, const cRec14
 void CMinimapWin::Shutdown()
 {
     if (mpHandlerTarget != 0) {
-        IRefcount* h = mpHandlerTarget;
+        EA::Messaging::Server* h = mpHandlerTarget;
         mpHandlerTarget = 0;
-        FUN_00571db0(h, mHandlerArg228, mHandlerArg22c, mHandlerArg230, mHandlerArg234);
+        EA::Messaging::RemoveHandler(h, mHandlerArg228, mHandlerArg22c, mHandlerArg230, mHandlerArg234);
     }
     if (mpRef24c != 0) { IRefcount* p = mpRef24c; mpRef24c = 0; p->Release(); }
     if (mpRef250 != 0) { IRefcount* p = mpRef250; mpRef250 = 0; p->Release(); }

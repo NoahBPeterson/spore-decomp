@@ -30,6 +30,8 @@ using eastl::rbtree_node_base;
 #include "EA/ResourceMan/Record.h"
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
+#include "SP/GameMode.h"
+#include "EA/Allocator/GlobalOperators.h"
 using SP::cVarListSerializer;
 using EA::IO::IStream;
 
@@ -945,7 +947,6 @@ struct VecElem {
 int __cdecl FUN_00b21340(...);                              // 0x00b21340 (thiscall, 5 args)
 void __cdecl FUN_00b93c60(...);                             // 0x00b93c60
 void __cdecl FUN_00829110(...);                             // 0x00829110
-void __cdecl FUN_00f47380(void* p);                      // 0x00f47380  operator delete
 int __cdecl SP_GetCurrentGameMode_s00ba_47b0();                     // 0x00b5b800
 int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
 void* __cdecl FUN_00675250(uint, int);                   // 0x00675250
@@ -981,7 +982,6 @@ extern float g_1459c40;                                // 0x1459c40 64
 extern float g_156c638;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
 void*    __cdecl FUN_005c65e0(void*);                  // 0x5c65e0 cCivData::GetCities
-void*    __cdecl FUN_00b5b800();                       // 0xb5b800 GetCurrentGameMode
 void*    __cdecl FUN_01021300();                       // 0x1021300 GetPlayerEmpire
 void*    __cdecl FUN_00921580(void*);                  // 0x921580 RBTreeIncrement
 unsigned char __cdecl FUN_00692e00(void* w, void* range); // 0x692e00 WriteBlob32
@@ -2869,7 +2869,7 @@ void CModeObj::Update(int* key)
             ((void(__thiscall*)(void*))((void**)*obj)[1])(obj);
     }
     if (base && base[-1])
-        FUN_00f47380(base);
+        operator delete[](base);
 }
 
 // @ 0x00ba4c70
@@ -2909,7 +2909,7 @@ void GoalVec::Insert(char* pos, char* src)
     char* last = (char*)FUN_00ba3ea0(pos, oldEnd, mid + 0xb0);
     FUN_00ba36f0(pos, oldEnd, mid + 0xb0);
     if (self->begin)
-        FUN_00f47380(self->begin);
+        operator delete[](self->begin);
     self->begin = mem;
     self->end = last;
     self->cap = mem + n * 0xb0;
@@ -3376,7 +3376,7 @@ int FUN_00ba6f20(BannerList* self, int obj)
 // @ 0x00ba7050
 void GMStub::M50(int a, int b)
 {
-  if ((void*)FUN_00b5b800() == &g_1654c05) {
+  if ((void*)SP::GetCurrentGameMode() == &g_1654c05) {
     void* o = *(void**)((char*)this + 0x204);
     int* vt = *(int**)o;
     ((void(__thiscall*)(void*, int, int))vt[3])(o, a, b);

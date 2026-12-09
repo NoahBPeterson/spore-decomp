@@ -38,6 +38,8 @@ using SP::cSPPaletteUI;
 using SP::cGameNounManager;
 using SP::cSPEditorBudget;
 #include "EA/ResourceMan/Key.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -261,7 +263,6 @@ typedef void  (__thiscall* Fn3S)(void*, u32, const char*);
 extern "C" u32   __cdecl SP_GetCurrentGameMode();                    // 0x00b5b800
 extern "C" void* __cdecl GameTimeManager_s00d0_84d0();                          // 0x00b3d380
 extern "C" void* __cdecl FUN_0067cac0_s00d0_84d0();                             // 0x0067cac0
-extern "C" void  __cdecl FUN_00572020(void*, u32);                   // 0x00572020
 extern "C" u32   __cdecl SP_GetPlayerEmpireID();                     // 0x01021090
 extern "C" float __cdecl FUN_00bcde40(u32);                          // 0x00bcde40
 extern "C" float __cdecl FUN_00bcde70(u32);                          // 0x00bcde70
@@ -295,7 +296,7 @@ struct LaunchInit {
 };
 struct Obj8A70 {
     u8    mPad00[0x2b8];
-    void* mp2B8;                        // +0x2b8
+    uint32_t mp2B8;                     // +0x2b8
     u32   Do(u32 a, u32 b);
 };
 struct Req8D80 {
@@ -2491,7 +2492,7 @@ void* GlobalManagerA();                                                      // 
 void* GlobalManagerB();                                                      // 0x00b3d240
 void* GlobalManagerC();                                                      // 0x00b3d280
 void* GlobalManagerD();                                                      // 0x00b3d250
-void* GlobalManagerE();                                                      // 0x00b3d300
+SP::cGameNounManager* GlobalManagerE();                                      // 0x00b3d300
 u32   FUN_00b5b800();                                                        // 0x00b5b800
 void* PropertyServer();                                                      // 0x0067de30
 void  FUN_006a12a0(void* pSelf, u32 key, void* pArg);                        // 0x006a12a0
@@ -2522,11 +2523,9 @@ struct CalleeSet {
     void  FUN_00d0d570(void* a);                      // 0x00d0d570
     void  FUN_005ca980(void* a);                      // 0x005ca980
     void  FUN_005cb240(void* a);                      // 0x005cb240
-    void  FUN_005a7840();                             // 0x005a7840
     void  FUN_004582b0(void* a);                      // 0x004582b0
     void  FUN_00bdde70(void* a);                      // 0x00bdde70
     void  FUN_00ea13e0();                             // 0x00ea13e0
-    void* FUN_00b25fb0();                             // 0x00b25fb0
     void* FUN_00bef6c0();                             // 0x00bef6c0
     void  FUN_00b10c40(int b);                        // 0x00b10c40
     void  FUN_00b0f210();                             // 0x00b0f210
@@ -2538,7 +2537,6 @@ struct CalleeSet {
     void* FUN_00b3d350(void* a);                      // 0x00b3d350
     void* FUN_0059c190(void* a);                      // 0x0059c190
     void* FUN_00705b0(void* a, void* b);              // 0x008105b0
-    void  FUN_00811ad0(void* a);                      // 0x00811ad0
 };
 #define SELF(o) ((CalleeSet*)(o))
 struct BaseView {
@@ -2578,13 +2576,13 @@ struct Class12 {
     void*   mp40;
     void*   mp44;
     u8      mGap48[0x20];
-    void*   mp68;
+    SP::cSPEditorEconomy* mp68;
     void*   mp6c;
     u8      mGap70[0x04];
     void*   mp74;
     u8      mGap78[0x0c];
     void*   mp84;
-    u8      mGap88[0x18];
+    cSPUILayout mLayout;                 // +0x88
     void*   mpA0;
     u8      mGapA4[0x08];
     void*   mpAc;
@@ -4381,7 +4379,7 @@ int FUN_00d089d0(u32 modelType, u32 subType)
 u32 Obj8A70::Do(u32 a, u32 b)
 {
     if (mp2B8 != 0) {
-        FUN_00572020(mp2B8, 0);
+        PostSoundMessage(mp2B8, 0);
         mp2B8 = 0;
     }
     return 0;
@@ -7187,7 +7185,7 @@ void Class12::FUN_00d124e0(void* pArg)
     if (mp68) {
         void* eax = VRet1(mp68, 0x04, 0);
         if (mp74 != eax) {
-            SELF(mp68)->FUN_005a7840();
+            mp68->SendChangedMessage();
             eax = VRet1(mp68, 0x04, 0);
             mp74 = eax;
         }
@@ -7519,7 +7517,7 @@ u8 Class12::FUN_00d12d00(void* pMsg, int nType)
         if (ebx == 0)
             return 0;
         {
-            void* h = SELF(GlobalManagerE())->FUN_00b25fb0();
+            SP::cCivilization* h = GlobalManagerE()->GetPlayerCivilization();
             if (h == 0) return 0;
             void* v = SELF(h)->FUN_00bef6c0();
             void* beg = *(void**)v;
@@ -7579,8 +7577,7 @@ void Class12::FUN_00d12fc0()
         }
     }
     {
-        void* edi = (u8*)this + 0x88;
-        void* q = SELF(edi)->FUN_00705b0((void*)-1, (void*)1);
+        void* q = mLayout.FindWindowByID(-1, true);
         if (q) {
             void* c = mp2f8 ? (u8*)mp2f8 + 4 : 0;
             VCall1(q, 0xdc, c);
@@ -7590,7 +7587,7 @@ void Class12::FUN_00d12fc0()
                 RefRelease(old);
             }
         }
-        SELF(edi)->FUN_00811ad0((void*)1);
+        mLayout.Shutdown(true);
     }
     if (mp44) {
         _ReadWriteBarrier();
