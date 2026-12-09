@@ -4,6 +4,13 @@ void ClearBuffer(signed char** p);  // 0x00692fb0
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
+extern "C" const char g_13ec47c[];
+extern "C" const char g_14669f8[];
+extern "C" const char g_147342c[];
+extern "C" const char g_1474f08[];
+extern "C" const char g_1474f14[];
+extern "C" const char g_1474f20[];
+extern "C" const char g_1474f28[];
 
 #include <string.h>
 #pragma intrinsic(strlen)
@@ -21,7 +28,7 @@ extern "C" void FUN_00cd44e0();
 extern float  g_1485720;                               // 0x01485720 (1.0f)
 extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
 extern float  g_1485548;                               // 0x01485548 (1.5f)
-extern const float kSpeedToPlaybackRate = 0.0375f;
+extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
 extern float  g_157c70c;                               // 0x0157c70c
 extern float  g_14749a8;                               // 0x014749a8 (FLT_MAX)
 extern void*  g_1699ab8;                               // 0x01699ab8
@@ -715,8 +722,8 @@ extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d31
 extern float g_0169a280;     // 2pi (runtime init)
 extern float g_0169a288;     // quarter-sine scale
 extern float g_0169a284;     // quarter step
-float gCachedVectorProp48f5b53[3] = { -1.0f, -1.0f, -1.0f };
-float gCachedVectorProp48f5b54[3] = { -1.0f, -1.0f, -1.0f };
+extern float g_0157c908;     // cached vector (init -1.0f)
+extern float g_0157c914;     // cached vector (init -1.0f)
 extern const float g_13eb1bc;   // -1.0f
 extern const float g_14749b0;   // 12582912.0f
 extern const float g_1471064;   // 0.5f
@@ -2957,10 +2964,10 @@ struct PropDesc {
     void (*mFn38)();   // +0x38
 };
 extern "C" PropDesc g_1579c58;
-PropDesc gFieldDescMpTarget;
-PropDesc gFieldDescMAction;
-PropDesc gFieldDescMMovePoint;
-PropDesc gFieldDescMPlayerID;
+extern "C" PropDesc g_157c920;
+extern "C" PropDesc g_157c95c;
+extern "C" PropDesc g_157c998;
+extern "C" PropDesc g_157c9d4;
 extern "C" PropDesc g_157ca50;
 // ---- items of slice s01351ae0 end
 
@@ -3880,7 +3887,7 @@ void CStub::FUN_00c9fc60(void* p)
         float* vel = FUN_00d20610();
         float lo = g_1485720;
         float hi = g_1485548;
-        float spd = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]) * kSpeedToPlaybackRate;
+        float spd = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]) * g_1474a84;
         spd = SseClamp(spd, lo, hi);
         volatile float factor = spd;
         float m = ((float(__thiscall*)(void*))((void**)*(void***)this)[0x70 / 4])(this);
@@ -4493,29 +4500,29 @@ void __cdecl FUN_00ca1010(void** a, void** b)
 // @ 0x00ca10a0
 float* __cdecl FUN_00ca10a0()
 {
-    if (gCachedVectorProp48f5b53[0] == g_13eb1bc) {
+    if (g_0157c908 == g_13eb1bc) {
         void* local = 0;
         void* pm = SP_PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
-        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b53, gCachedVectorProp48f5b53);
+        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b53, &g_0157c908);
         if (local) (*(TFnV)VTFN(local, 1))(local);
     }
-    return gCachedVectorProp48f5b53;
+    return &g_0157c908;
 }
 
 // @ 0x00ca1130
 float* __cdecl FUN_00ca1130()
 {
-    if (gCachedVectorProp48f5b54[0] == g_13eb1bc) {
+    if (g_0157c914 == g_13eb1bc) {
         void* local = 0;
         void* pm = SP_PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
-        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b54, gCachedVectorProp48f5b54);
+        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b54, &g_0157c914);
         if (local) (*(TFnV)VTFN(local, 1))(local);
     }
-    return gCachedVectorProp48f5b54;
+    return &g_0157c914;
 }
 
 // @ 0x00ca11c0
@@ -5540,8 +5547,8 @@ void StringOwner::FUN_00ca7250(char* text)
         char* end = text + strlen(text);
         ((EastlString*)&mString)->Assign(text, end);
     } else {
-        ((EastlString*)&mString)->Assign("",
-                                         "");
+        ((EastlString*)&mString)->Assign(g_13ec47c,
+                                         g_13ec47c);
     }
 }
 
@@ -7122,7 +7129,7 @@ void Sim34d0::FUN_00cb34d0(NavObj* obj)
 void FUN_01352460(void)
 {
     PropDesc d;
-    d.mName = "mWaterStatus";
+    d.mName = g_147342c;
     d.mHash = 0x603498b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7416,7 +7423,7 @@ void FUN_01357d00(void)
 {
     PropDesc d;
 
-    d.mName = "mpTarget";
+    d.mName = g_14669f8;
     d.mHash = 0x3b0990b;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7428,9 +7435,9 @@ void FUN_01357d00(void)
     d.mFn34 = E607_1_34;
     d.mFn38 = E607_1_38;
     d.mType = 0x0;
-    gFieldDescMpTarget = d;
+    g_157c920 = d;
 
-    d.mName = "mAction";
+    d.mName = g_1474f20;
     d.mHash = 0x3b0990c;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7442,9 +7449,9 @@ void FUN_01357d00(void)
     d.mFn34 = E607_2_34;
     d.mFn38 = E607_2_38;
     d.mType = 0x10;
-    gFieldDescMAction = d;
+    g_157c95c = d;
 
-    d.mName = "mMovePoint";
+    d.mName = g_1474f14;
     d.mHash = 0x5135515;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7456,9 +7463,9 @@ void FUN_01357d00(void)
     d.mFn34 = E607_3_34;
     d.mFn38 = E607_3_38;
     d.mType = 0x4;
-    gFieldDescMMovePoint = d;
+    g_157c998 = d;
 
-    d.mName = "mPlayerID";
+    d.mName = g_1474f08;
     d.mHash = 0x3b0990e;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -7470,7 +7477,7 @@ void FUN_01357d00(void)
     d.mFn34 = E607_4_34;
     d.mFn38 = E607_4_38;
     d.mType = 0x14;
-    gFieldDescMPlayerID = d;
+    g_157c9d4 = d;
 }
 
 // @ 0x01357eb0
@@ -7478,7 +7485,7 @@ void FUN_01357eb0(void)
 {
     PropDesc d;
 
-    d.mName = "mTool";
+    d.mName = g_1474f28;
     d.mHash = 0x4179882;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;

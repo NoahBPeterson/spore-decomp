@@ -1,1 +1,5 @@
 01572b60 Simulator::cEmpire_sAttributes
+015b7436 gDebugAlwaysPick
+0140f330 kDefaultAngleDegrees
+0146b79c kDefaultCosThreshold
+0146b688 kDegreesToRadians

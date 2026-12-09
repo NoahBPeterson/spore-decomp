@@ -9,16 +9,20 @@
 #include "SP/cPlanetModel.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" char g_13fc890[];
 extern "C" char g_14799b0[];
 extern "C" char g_1479a6c[];
+extern "C" char g_1479aac[];
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
 extern const char* kCommandName;                            // 0x015825e0
 #include <stddef.h>
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" char g_13fc890[];
 extern "C" char g_14799b0[];
 extern "C" char g_1479a6c[];
+extern "C" char g_1479aac[];
 struct cVec3 {
     float x;                                                // +0x00
     float y;                                                // +0x04
@@ -500,7 +504,7 @@ void* cCommandGameplayMarker::Init()
     mpGameplayMarker = 0;
     ArgScript_ConstructSpec(&mArgSpec, "Creates a gameplay marker",
                             "<type:int>", &mType, "type",
-                            "<id:int>", &mID, "id",
+                            "<id:int>", &mID, (const char*)g_13fc890,
                             "<definitionId:int>", &mDefinitionID, "definitionId",
                             "<group:int>", &mGroupID, "group id",
                             "[position:vector3]", &mPosition, "position",
@@ -536,11 +540,11 @@ void* cCommandGameplayMarkerTemplate::Init(const cVec3* pAlpha, const cVec3* pBe
     mBetaVector.z = pBeta->z;
     ArgScript_ConstructSpec(&mArgSpec, "Creates a gameplay marker",
                             "<type:int>", &mType, "type",
-                            "<id:int>", &mID, "id",
+                            "<id:int>", &mID, (const char*)g_13fc890,
                             "<definitionId:int>", &mDefinitionID, "definitionId",
                             "<group:int>", &mGroupID, "group id",
                             "<alpha:float>", &mAlpha, "alpha",
-                            "<beta:float>", &mBeta, "beta",
+                            "<beta:float>", &mBeta, (const char*)g_1479aac,
                             0);
     return this;
 }

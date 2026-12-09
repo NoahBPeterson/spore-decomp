@@ -1,5 +1,0 @@
-01474a84 kSpeedToPlaybackRate
-0157c920 gFieldDescMpTarget
-0157c95c gFieldDescMAction
-0157c998 gFieldDescMMovePoint
-0157c9d4 gFieldDescMPlayerID

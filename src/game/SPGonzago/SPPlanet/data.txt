@@ -8,3 +8,5 @@
 0167bb50 gDefaultTransform
 0167bb88 gDefaultTransformInitFlags
 01693efc gZeroVec3
+015673a8 gPlanetBeamEffectKey
+015673c0 gPlanetEffectKeys

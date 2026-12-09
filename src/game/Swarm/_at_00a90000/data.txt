@@ -5,3 +5,10 @@
 016787b0 gpSwarmVtbl
 01678f38 gWiggleFrequency
 01678fe8 gWiggleWrapScale
+01678860 gDefaultLODScale
+0167889c gDefaultPosition
+01676030 gSwarmEffectRegistration
+01676018 gSwarmStreamRegistration
+01454410 kInitialInverseRateCurveTime
+01676028 mEnabled
+0167602c mEnabledCopy

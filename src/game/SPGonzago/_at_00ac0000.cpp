@@ -9,6 +9,8 @@ extern "C" char g_1459c98[];
 extern "C" char g_145a158[];
 extern "C" char g_145a164[];
 extern "C" char g_145a184[];
+extern "C" char g_1566000[];
+extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
@@ -618,6 +620,7 @@ extern "C" char  DAT_015d8b54;
 extern "C" char  DAT_015d8b56;
 extern "C" char  DAT_015d8b59;
 extern "C" unsigned short DAT_01667bac[];                              // 0x01667bac L""
+extern "C" unsigned short DAT_013f36bc[];                              // 0x013f36bc L"type"
 #define FSQRT(v) _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v)))
 typedef unsigned int uint;
 typedef unsigned char uchar;
@@ -690,6 +693,7 @@ struct FourVecDtorStub { void* FUN_00acb150(uchar flags); };
 
 // ---- items of slice s00acb1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const wchar_t DAT_013f6254[];   // L"map"
+extern "C" const wchar_t DAT_013f5890[];   // L"int32_t"
 extern "C" void* const DAT_0145a158;       // Element vtable for the 0xc-stride container
 void* __cdecl FUN_00ac96b0(void* a, void* b, void* c);
 void* __cdecl FUN_00f9b050(void* a, void* b, void* c);
@@ -1163,7 +1167,7 @@ struct IPos_ac0730 {
     virtual float* GetPosition();   // +0x2c
 };
 extern "C" float g_13eb960;   // 0x013eb960  +0.01
-extern const float kNegativeTolerance = -0.01f;
+extern "C" float g_140ced4;   // 0x0140ced4  -0.01
 
 // @ 0x00ac0730
 int ThiscallStub::FUN_00ac0730(void* a, void* b)
@@ -1182,22 +1186,19 @@ int ThiscallStub::FUN_00ac0730(void* a, void* b)
     float db  = dzb * dzb + dyb * dyb + dxb * dxb;
 
     float diff = db - da;
-    if (diff < g_13eb960 && kNegativeTolerance < diff)
+    if (diff < g_13eb960 && g_140ced4 < diff)
         return (int)(a < b);
     if (da < db)
         return 1;
     return 0;
 }
 
-extern const float kSortTieTolerance = 1.5258789e-05f;
-int gCastInfoVarList;
-int gAnimalStageVarList;
-
 // @ 0x00ac0810
 int ThiscallStub::FUN_00ac0810(void* a, void* b)
 {
     float* self = (float*)this;
     extern float* __fastcall cCivData_GetCities(void*); // 0x5c65e0
+    extern float g_1459c48; // +1.5258789e-05
     extern float g_13f89b8; // -1.5258789e-05
     float* pa = cCivData_GetCities(a);
     float dxa = self[0] - pa[0];
@@ -1212,7 +1213,7 @@ int ThiscallStub::FUN_00ac0810(void* a, void* b)
     float db  = dzb * dzb + dyb * dyb + dxb * dxb;
 
     float diff = db - da;
-    if (diff < kSortTieTolerance && g_13f89b8 < diff)
+    if (diff < g_1459c48 && g_13f89b8 < diff)
         return (int)(a < b);
     if (da < db)
         return 1;
@@ -1531,7 +1532,7 @@ void FUN_00ac9040(int* self, int** arr)
         WriteUint32v(stream2, it, 1, 0);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
         SP_cVarListSerializer srl;
-        SP_cVarListSerializer_ctor(&srl, (uchar*)it + 4, (void*)&gCastInfoVarList, 0x1a80d26);
+        SP_cVarListSerializer_ctor(&srl, (uchar*)it + 4, (void*)g_1566000, 0x1a80d26);
         SP_cVarListSerializer_Serialize(&srl, self);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
         it += 8;
@@ -1545,7 +1546,7 @@ bool FUN_00ac9110(void* a, int* arr)
     int end = arr[1];
     for (int it = arr[0]; it != end; it += 0x20) {
         if (it != -4) {
-            ((CSC*)a)->FUN_00695b40((void*)(it + 4), (void*)&gCastInfoVarList, L"cCastInfo");
+            ((CSC*)a)->FUN_00695b40((void*)(it + 4), (void*)g_1566000, L"cCastInfo");
         }
     }
     return 1;
@@ -1990,7 +1991,7 @@ bool FUN_00ac9ef0(void* a, int* p)
     int end = root[*(int*)((char*)p + 8)];
     while (node != end) {
         if (node + 4 != 0) {
-            ((CSC*)a)->FUN_00695b40((void*)(node + 4), (void*)&gAnimalStageVarList, L"tAnimalStage");
+            ((CSC*)a)->FUN_00695b40((void*)(node + 4), (void*)g_15661a8, L"tAnimalStage");
         }
         node = *(int*)(node + 0x68);
         while (!node) {
@@ -2434,7 +2435,7 @@ char FUN_00acabe0(void* pSave, const char* pFileName, const void* pValue, const 
         } else {
             ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, name.mpBegin);
             if (DAT_015d8b54 && ok)
-                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, L"type", pArg);
+                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, DAT_013f36bc, pArg);
         }
         if (ok)
             ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0xc))(pSave, typedName.mpBegin);
@@ -2479,7 +2480,7 @@ char FUN_00acadb0(void* pSave, const char* pFileName, const void* pValue, const 
         } else {
             ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, name.mpBegin);
             if (DAT_015d8b56 && ok)
-                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, L"type", pArg);
+                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, DAT_013f36bc, pArg);
         }
         if (ok)
             ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0xc))(pSave, typedName.mpBegin);
@@ -2524,7 +2525,7 @@ char FUN_00acaf80(void* pSave, const char* pFileName, const void* pValue, const 
         } else {
             ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0))(pSave, name.mpBegin);
             if (DAT_015d8b59 && ok)
-                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, L"type", pArg);
+                ok = ((char (__thiscall*)(void*, const void*, const void*))vc(pSave, 8))(pSave, DAT_013f36bc, pArg);
         }
         if (ok)
             ok = ((char (__thiscall*)(void*, const void*))vc(pSave, 0xc))(pSave, typedName.mpBegin);
@@ -2824,7 +2825,7 @@ char FUN_00acbc10(int* obj, int p2, int p3)
     while (node != endNode) {
         if (ok) {
             ok = 1;
-            if (!FUN_0057c770(ar, 0, node + 1, L"int32_t")) ok = 0;
+            if (!FUN_0057c770(ar, 0, node + 1, DAT_013f5890)) ok = 0;
         } else {
             ok = 0;
         }

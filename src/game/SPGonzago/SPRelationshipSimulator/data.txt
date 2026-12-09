@@ -1,0 +1,2 @@
+01581f8c gEmpiresToDecayPendingMemberDesc
+01581f50 gRelationshipsMemberDesc
