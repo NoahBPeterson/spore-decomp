@@ -6,12 +6,15 @@
 #include "rw/graphics/Raster.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern float g_16f8bec, g_16f8be8, g_16f8bfc, g_16f8bf8;
+extern float g_16f8c0c, g_16f8c08, g_16f8c1c, g_16f8c18;
+extern float g_16f8c90, g_16f8c94, g_16f8c98, g_16f8c9c;
+extern float g_140dea0;
 #include <new>
 #include <stdlib.h>
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <string.h>
-#include <float.h>
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/cGraphicsResourceFactory.h"
@@ -21,13 +24,6 @@
 using SP::cRenderTargetRectID;
 using EA::Messaging::IHandlerRC;
 
-// Projection matrix (row r, column c at [r][c]) and its transpose, adjusted in place for the render-target
-// half-pixel offset and the depth bias.
-float gProjectionMatrix[4][4];
-float gProjectionMatrixT[4][4];
-// Translation and rotation of the transform that orients a snapshot capture.
-float gDefaultTransformTranslation[3];
-float gDefaultTransformRotation[9];
 // ---- items of slice s00760ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Alloc16c8b44 {
     void  Free(void* p);                                           // @ 0x9276c0
@@ -35,6 +31,10 @@ struct Alloc16c8b44 {
 };
 extern Alloc16c8b44* g_alloc;          // 0x16c8b44
 struct Pair2 { unsigned int x; unsigned int y; };
+extern float g_16f8bec, g_16f8be8, g_16f8bfc, g_16f8bf8;
+extern float g_16f8c0c, g_16f8c08, g_16f8c1c, g_16f8c18;
+extern float g_16f8c90, g_16f8c94, g_16f8c98, g_16f8c9c;
+extern float g_140dea0;
 // ---- items of slice s00760ea0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -48,6 +48,11 @@ extern "C" void* __cdecl FUN_011f1120();
 extern "C" void* __cdecl FUN_006ddcc0(int a, int b, int c, int d);
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
 extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
+extern float g_16f8bec, g_16f8be0, g_16f8bfc, g_16f8bf0;
+extern float g_16f8c0c, g_16f8c00, g_16f8c1c, g_16f8c10;
+extern float g_16f8c70, g_16f8c74, g_16f8c78, g_16f8c7c;
+extern float g_16f8be4, g_16f8bf4, g_16f8c04, g_16f8c14;
+extern float g_16f8c80, g_16f8c84, g_16f8c88, g_16f8c8c;
 extern float g_13eb1bc, g_1485720;
 extern int g_15fd918, g_16fa5b8;
 extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
@@ -55,7 +60,7 @@ extern float g_16077c4, g_16077c8, g_13eb1bcb;
 extern float g_neg1;         // 0x013eb1bc  == -1.0f
 extern float g_two;          // 0x01470f1c  ==  2.0f
 extern float g_one;          // 0x01485720  ==  1.0f
-extern float g_1538fe8b;
+extern float g_1538fe8b, g_140de58b;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate
 extern void __cdecl FUN_00921440(void* out, unsigned int bucketCount, unsigned int count, int one); // 0x00921440
 extern void __cdecl FUN_006f1ab0(unsigned int newBucketCount);                   // 0x006f1ab0
@@ -472,6 +477,10 @@ extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          /
 extern "C" void  __cdecl Basis3Build(void* out, void* a, void* b);                    // 0x6b9440
 extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
 float farDist, void* dir, int flags);          // 0x6e4210
+extern "C" extern float g_f1630698;                                         // 0x01630698
+extern "C" extern float g_f163069c;                                         // 0x0163069c
+extern "C" extern float g_f16306a0;                                         // 0x016306a0
+extern "C" extern float g_m16307d8;                                         // 0x016307d8
 extern "C" extern char vtbl_13ec458[];
 extern "C" extern char vtbl_140e254[];
 extern "C" extern char vtbl_140e244[];
@@ -779,6 +788,10 @@ cRTTCapture::~cRTTCapture()
 
 // ---- items of slice s0076cc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  EASTL_allocator_allocate(uint32_t n, const char* name, int a, int b, const char* f, int line); // 0x00f473a0
+extern float g_01630698;              // 0x01630698
+extern float g_0163069c;              // 0x0163069c
+extern float g_016306a0;              // 0x016306a0
+extern float g_016307d8;              // 0x016307d8
 extern void __cdecl FUN_0075d870();                                                     // 0x0075d870
 extern char g_emptyStr;                                                                 // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
@@ -1061,15 +1074,15 @@ void __stdcall FUN_00761cc0(void** arr)
 // @ 0x00761cf0
 void __cdecl FUN_00761cf0(int n)
 {
-    float f = (float)(-n) * 1.1920929e-7f;
-    gProjectionMatrix[0][2] = gProjectionMatrix[0][3] * f + gProjectionMatrix[0][2];
-    gProjectionMatrix[1][2] = gProjectionMatrix[1][3] * f + gProjectionMatrix[1][2];
-    gProjectionMatrix[2][2] = gProjectionMatrix[2][3] * f + gProjectionMatrix[2][2];
-    gProjectionMatrix[3][2] = gProjectionMatrix[3][3] * f + gProjectionMatrix[3][2];
-    gProjectionMatrixT[2][0] = gProjectionMatrix[0][3] * f + gProjectionMatrixT[2][0];
-    gProjectionMatrixT[2][1] = gProjectionMatrix[1][3] * f + gProjectionMatrixT[2][1];
-    gProjectionMatrixT[2][2] = gProjectionMatrix[2][3] * f + gProjectionMatrixT[2][2];
-    gProjectionMatrixT[2][3] = gProjectionMatrix[3][3] * f + gProjectionMatrixT[2][3];
+    float f = (float)(-n) * g_140dea0;
+    g_16f8be8 = g_16f8bec * f + g_16f8be8;
+    g_16f8bf8 = g_16f8bfc * f + g_16f8bf8;
+    g_16f8c08 = g_16f8c0c * f + g_16f8c08;
+    g_16f8c18 = g_16f8c1c * f + g_16f8c18;
+    g_16f8c90 = g_16f8bec * f + g_16f8c90;
+    g_16f8c94 = g_16f8bfc * f + g_16f8c94;
+    g_16f8c98 = g_16f8c0c * f + g_16f8c98;
+    g_16f8c9c = g_16f8c1c * f + g_16f8c9c;
 }
 
 // @ 0x00761dc0
@@ -1079,22 +1092,22 @@ void __cdecl FUN_00761dc0()
         *(int*)(g_16fa5b8 + 0x40) != 0) {
         float f1 = g_13eb1bc / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xc);
         float f2 = g_1485720 / (float)*(unsigned short*)(*(int*)(g_16fa5b8 + 0x40) + 0xe);
-        gProjectionMatrix[0][0] = gProjectionMatrix[0][3] * f1 + gProjectionMatrix[0][0];
-        gProjectionMatrixT[0][0] = gProjectionMatrix[0][3] * f1 + gProjectionMatrixT[0][0];
-        gProjectionMatrix[1][0] = gProjectionMatrix[1][3] * f1 + gProjectionMatrix[1][0];
-        gProjectionMatrixT[0][1] = gProjectionMatrix[1][3] * f1 + gProjectionMatrixT[0][1];
-        gProjectionMatrix[2][0] = gProjectionMatrix[2][3] * f1 + gProjectionMatrix[2][0];
-        gProjectionMatrixT[0][2] = gProjectionMatrix[2][3] * f1 + gProjectionMatrixT[0][2];
-        gProjectionMatrix[3][0] = gProjectionMatrix[3][3] * f1 + gProjectionMatrix[3][0];
-        gProjectionMatrixT[0][3] = gProjectionMatrix[3][3] * f1 + gProjectionMatrixT[0][3];
-        gProjectionMatrix[0][1] = gProjectionMatrix[0][3] * f2 + gProjectionMatrix[0][1];
-        gProjectionMatrixT[1][0] = gProjectionMatrix[0][3] * f2 + gProjectionMatrixT[1][0];
-        gProjectionMatrix[1][1] = gProjectionMatrix[1][3] * f2 + gProjectionMatrix[1][1];
-        gProjectionMatrixT[1][1] = gProjectionMatrix[1][3] * f2 + gProjectionMatrixT[1][1];
-        gProjectionMatrix[2][1] = gProjectionMatrix[2][3] * f2 + gProjectionMatrix[2][1];
-        gProjectionMatrixT[1][2] = gProjectionMatrix[2][3] * f2 + gProjectionMatrixT[1][2];
-        gProjectionMatrix[3][1] = gProjectionMatrix[3][3] * f2 + gProjectionMatrix[3][1];
-        gProjectionMatrixT[1][3] = gProjectionMatrix[3][3] * f2 + gProjectionMatrixT[1][3];
+        g_16f8be0 = g_16f8bec * f1 + g_16f8be0;
+        g_16f8c70 = g_16f8bec * f1 + g_16f8c70;
+        g_16f8bf0 = g_16f8bfc * f1 + g_16f8bf0;
+        g_16f8c74 = g_16f8bfc * f1 + g_16f8c74;
+        g_16f8c00 = g_16f8c0c * f1 + g_16f8c00;
+        g_16f8c78 = g_16f8c0c * f1 + g_16f8c78;
+        g_16f8c10 = g_16f8c1c * f1 + g_16f8c10;
+        g_16f8c7c = g_16f8c1c * f1 + g_16f8c7c;
+        g_16f8be4 = g_16f8bec * f2 + g_16f8be4;
+        g_16f8c80 = g_16f8bec * f2 + g_16f8c80;
+        g_16f8bf4 = g_16f8bfc * f2 + g_16f8bf4;
+        g_16f8c84 = g_16f8bfc * f2 + g_16f8c84;
+        g_16f8c04 = g_16f8c0c * f2 + g_16f8c04;
+        g_16f8c88 = g_16f8c0c * f2 + g_16f8c88;
+        g_16f8c14 = g_16f8c1c * f2 + g_16f8c14;
+        g_16f8c8c = g_16f8c1c * f2 + g_16f8c8c;
     }
 }
 
@@ -1214,7 +1227,7 @@ int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p
         *(float*)(o + 8) = 1.0f / p7;
     } else {
         *(float*)(o + 4) = 0.0f;
-        *(float*)(o + 8) = FLT_MAX;
+        *(float*)(o + 8) = g_140de58b;
     }
     return o;
 }
@@ -1787,11 +1800,11 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         cSPTransform_s0076_acd0 xf;                       // orientation basis for the capture
         xf.mFlags = 0;
         xf.mModificationCount = 0;
-        xf.mTranslation.x = gDefaultTransformTranslation[0];
-        xf.mTranslation.y = gDefaultTransformTranslation[1];
-        xf.mTranslation.z = gDefaultTransformTranslation[2];
+        xf.mTranslation.x = g_f1630698;
+        xf.mTranslation.y = g_f163069c;
+        xf.mTranslation.z = g_f16306a0;
         xf.mScale = 1.0f;
-        ((Matrix33*)xf.mRotation)->Assign(gDefaultTransformRotation);
+        ((Matrix33*)xf.mRotation)->Assign(&g_m16307d8);
         int* app = (int*)App6740();
         int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
         (*(void(__thiscall**)(int*, cSPTransform_s0076_acd0*))(*ctx + 0x1c))(ctx, &xf);
@@ -2285,11 +2298,11 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
     if (a7) {
         xf.mFlags = 0;
         xf.mModificationCount = 0;
-        xf.mTranslation.x = gDefaultTransformTranslation[0];
-        xf.mTranslation.y = gDefaultTransformTranslation[1];
-        xf.mTranslation.z = gDefaultTransformTranslation[2];
+        xf.mTranslation.x = g_01630698;
+        xf.mTranslation.y = g_0163069c;
+        xf.mTranslation.z = g_016306a0;
         xf.mScale = 1.0f;
-        ((Matrix33_s0076_cc00*)xf.mRotation)->FUN_0041cb40(gDefaultTransformRotation);
+        ((Matrix33_s0076_cc00*)xf.mRotation)->FUN_0041cb40(&g_016307d8);
         AppCtx50* ctx = FUN_0067dd10()->GetCtx50();
         ((RecordThunk*)ctx->GetTransform())->FUN_007c40f0((unsigned short*)&xf);
     }
