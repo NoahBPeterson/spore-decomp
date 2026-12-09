@@ -347,6 +347,7 @@ typedef Obj* (__thiscall *Fn_p_p)(void*);
 typedef Obj* (__thiscall *Fn_p_pi)(void*, int);
 typedef bool  (__thiscall *Fn_b_p)(void*);
 typedef bool  (__thiscall *Fn_b_pui)(void*, u32, void**);
+extern "C" wchar_t DAT_01479b30[] = L"LevelEditor";// 0x01479b30  tuning set name
 struct cMarkerSet { void* mpOwner; int* mpEntriesBegin; int* mpEntriesEnd; };
 cMarkerSet gMarkerSet;                             // 0x0169dc64  current marker owner and its entry vector
 extern "C" float DAT_013ec4b8 = 1e-08f;            // 0x013ec4b8  normalisation epsilon
@@ -355,9 +356,9 @@ extern "C" float DAT_01470f1c = 2.0f;              // 0x01470f1c  squared-scale 
 extern "C" float DAT_014763b8 = 0.0f;              // 0x014763b8  label area (w)
 extern "C" float DAT_013ebc4c = 0.0f;              // 0x013ebc4c  label area (h)
 extern const float kLabelXAdvance = 160.0f;        // 0x013f08e8
-extern const float kComboBoxWidth = 250.0f;       // 0x01486ebc
+extern "C" float DAT_01486ebc = 250.0f;            // 0x01486ebc  combo box width
 extern "C" float DAT_013eecd8 = 20.0f;             // 0x013eecd8  combo box height
-extern const float kComboBoxYAdvance = 270.0f;    // 0x01479c0c
+extern "C" float DAT_01479c0c = 270.0f;            // 0x01479c0c  combo box y advance
 struct Obj {
     void* m_slot30();                       // vftable slot 0x30
     Vec3* m_position();                     // vftable slot 0x2c
@@ -2648,12 +2649,12 @@ float SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15780(void* a1, float* pX, f
     float rect[4];
     rect[0] = *pX;
     rect[1] = *pY;
-    rect[2] = *pX + kComboBoxWidth;
+    rect[2] = *pX + DAT_01486ebc;
     rect[3] = *pY + DAT_013eecd8;
 
     c = ((Fn_p_p)VTSLOT(combo, 0x10))(combo); ((Fn_v_pp)VTSLOT(c, 0x60))(c, rect);
 
-    *pX += kComboBoxYAdvance;
+    *pX += DAT_01479c0c;
 
     Obj* t = ((Fn_p_p)VTSLOT(combo, 0x10))(combo);
     ((Fn_v_pp)VTSLOT(mpFieldA8, 0xd8))(mpFieldA8, t);
@@ -2765,7 +2766,7 @@ u32 __cdecl GetGameplayMarkerClassId(u32 classId)
     Obj* pm = SP_PropertyManager();
     (void)pm;
 
-    u32 h = EA_Hash_FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
+    u32 h = EA_Hash_FNV1_String16(DAT_01479b30, 0x811c9dc5, 1);
 
     if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
         Obj* table = (Obj*)((Fn_p_pi)VTSLOT(prop, 0x28))(prop, 0x69623444);
@@ -2884,7 +2885,7 @@ u32 SP::cGameEditInputStrategy_s00d1_5440::GetGameplayMarkerTypeFromUI()
     Obj* pm = SP_PropertyManager();
     (void)pm;
 
-    u32 h = EA_Hash_FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
+    u32 h = EA_Hash_FNV1_String16(DAT_01479b30, 0x811c9dc5, 1);
 
     if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
         Obj* win = mLayout.FindWindowByID((int)0xabc0fff8, 1);

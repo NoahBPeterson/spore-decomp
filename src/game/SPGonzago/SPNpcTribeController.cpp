@@ -641,7 +641,7 @@ float    gRelationshipResetValue;     // 0x01581378  relationship reset value
 extern uint64_t g_t15812c0;     // 0x015812c0  elapsed-time threshold (64-bit)
 extern void DoInsertKey4(void* v, uint32_t* where, const uint32_t& value);   // 0x00b96600
 extern void FillEntryPushBack(void* v, const void* value);                   // 0x004e19a0
-extern const float kMillisecondsToSeconds = 0.001f;   // 0x013f9428
+extern float g_f13f9428;        // 0x013f9428  seconds->milliseconds scale
 struct Vec3 { float x, y, z; };
 class cSpatial
 {
@@ -853,10 +853,8 @@ virtual void v21();
 };
 cObjectTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
 uint32_t* FUN_00c8ea70(uint32_t n);
-namespace SP {
-struct cTribeTuningData { uint32_t GetDefault(); char pad[0x18]; };
-cTribeTuningData gTribeTuningData;
-}
+struct cG1581208 { uint32_t GetDefault(); };
+extern cG1581208 g_1581208;
 cTribe* CreateTribe(const Vec3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
 void ValidateHerdLocationsForTribe(cTribe* t);          // 0x00cc5850
 void FUN_00cd4770(cNearNoun* n, cTribe* t);             // cdecl
@@ -1739,7 +1737,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     uint32_t sel2 = table[nTribes * 2 - 2];
     FUN_00c8ea70(sel2);
     uint32_t v0 = 5;
-    uint32_t v1 = SP::gTribeTuningData.GetDefault();
+    uint32_t v1 = g_1581208.GetDefault();
     if (sel2 > 0)
     {
         uint32_t* rec = FUN_00c8ea70(sel2);
@@ -1860,7 +1858,7 @@ void cNpcTribeControllerW::OnTick(uint64_t dt)
     (void)trib;
 
     float scale = g_fTribeScale;
-    float seconds = (float)(__int64)dt * kMillisecondsToSeconds;
+    float seconds = (float)(__int64)dt * g_f13f9428;
     scale = scale - seconds;
     g_fTribeScale = scale;
 
