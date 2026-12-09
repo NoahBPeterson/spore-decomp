@@ -598,11 +598,11 @@ VoiceContainer::VoiceContainer()
     mSendIds.mpPoolBegin = mSendIds.mBuffer;
     mSendIds.mpEnd = mSendIds.mBuffer;
     mSendIds.mpBegin = mSendIds.mBuffer;
-    mSendIds.mpCapacity = mSendIds.mBuffer + 5;
+    mSendIds.mpCapacity = mSendIds.mpBegin + 5;
     mPluginIds.mpPoolBegin = mPluginIds.mBuffer;
     mPluginIds.mpEnd = mPluginIds.mBuffer;
     mPluginIds.mpBegin = mPluginIds.mBuffer;
-    mPluginIds.mpCapacity = mPluginIds.mBuffer + 30;
+    mPluginIds.mpCapacity = mPluginIds.mpBegin + 30;
     mbCreated = false;
     mbConnected = false;
 }
