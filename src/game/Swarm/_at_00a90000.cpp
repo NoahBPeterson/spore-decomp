@@ -17,6 +17,7 @@ extern "C" char g_14586d4[];
 extern "C" char g_14586d8[];
 extern "C" char g_1458714[];
 
+#include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cIVisualEffect.h"
@@ -178,10 +179,8 @@ extern float g_13f11c8;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
 typedef signed   int   i32;
-struct IoObj;
 void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
 void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
-void __cdecl FUN_0093a6c0(void* io, void* dst, int a);          // 0x0093a6c0 ret-c
 void __cdecl FUN_007d27d0(void* io, void* dst);                 // 0x007d27d0 ret-c
 void __cdecl FUN_007ed920(void* io, void* dst);                 // 0x007ed920 ret-c
 void __cdecl FUN_00a85b00(void* io, void* dst);                 // 0x00a85b00 ret-c
@@ -190,21 +189,6 @@ float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 fl
 void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
 struct MatCtor { void FUN_0041cb40(void* src); };
 struct TransformOps { void* FUN_00537dc0(void* src); };
-struct IoObj {
-    void FUN_0041cb00();                                        // vtable +0x00 placeholder
-    void FUN_0041cb00b();                                       // vtable +0x04 placeholder
-    void FUN_0041cb00c();                                       // vtable +0x08 placeholder
-    void FUN_0041cb00d();                                       // vtable +0x0c placeholder
-    void FUN_0041cb00e();                                       // vtable +0x10 placeholder
-    void FUN_0041cb00f();                                       // vtable +0x14 placeholder
-    void FUN_0041cb00g();                                       // vtable +0x18 placeholder
-    void FUN_0041cb00h();                                       // vtable +0x1c placeholder
-    void FUN_0041cb00i();                                       // vtable +0x20 placeholder
-    void FUN_0041cb00j();                                       // vtable +0x24 placeholder
-    void FUN_0041cb00k();                                       // vtable +0x28 placeholder
-    void FUN_0041cb00l();                                       // vtable +0x2c placeholder
-    void FUN_00a93d30(void* dst, int size);                     // vtable +0x30 read raw (ret 8)
-};
 #define VS(obj, off) (*(void**)(*(char**)(obj) + (off)))
 extern unsigned g_1678948;
 extern unsigned g_1454410[2];                                     // -1.0 double
@@ -1045,14 +1029,13 @@ struct cElemVec {
 };
 extern "C" cElem* __cdecl FUN_00a99190(const cElem* first, const cElem* last,
                                        cElem* dst);                          // 0xa99190
-struct cStream;
-extern "C" void __cdecl ReadInt32(cStream* s, void* out, int n, int a4);     // 0x93a780
-extern "C" void __cdecl FUN_0093a800(cStream* s, void* out, int n, int a4);  // 0x93a800
-extern "C" void __cdecl FUN_00a87f50(cStream* s, void* out);                 // 0xa87f50
-extern "C" void __cdecl FUN_00a7b9a0(cStream* s, void* out);                 // 0xa7b9a0
-extern "C" void __cdecl FUN_00a7ba10(cStream* s, void* out);                 // 0xa7ba10
-extern "C" void __cdecl FUN_00a9a870(cStream* s, void* out);                 // 0xa9a870
-extern "C" void __cdecl FUN_00a9a8d0(cStream* s, void* out);                 // 0xa9a8d0
+extern "C" void __cdecl ReadInt32(EA::IO::IStream* s, void* out, int n, int a4);     // 0x93a780
+extern "C" void __cdecl FUN_0093a800(EA::IO::IStream* s, void* out, int n, int a4);  // 0x93a800
+extern "C" void __cdecl FUN_00a87f50(EA::IO::IStream* s, void* out);                 // 0xa87f50
+extern "C" void __cdecl FUN_00a7b9a0(EA::IO::IStream* s, void* out);                 // 0xa7b9a0
+extern "C" void __cdecl FUN_00a7ba10(EA::IO::IStream* s, void* out);                 // 0xa7ba10
+extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);                 // 0xa9a870
+extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
 struct cRWState {
     void Update(void* p);       // 0xa790a0
 };
@@ -1824,26 +1807,26 @@ void cSampleRange::Erase(const Vector3& v)
 }
 
 // @ 0x00a93cf0
-void FUN_00a93cf0(IoObj* io, void* mgr, EA::Swarm::cFastParticlesDescription* desc)
+void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescription* desc)
 {
     char* o = (char*)desc;
     int tmp;
-    FUN_0093a780(io, &tmp, 1, 0);
+    EA::IO::ReadInt32(io, &tmp, 1, 0);
     *(i32*)(o + 8) = tmp & 0x7ff;
 
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0xc, 8);
+    io->Read(o + 0xc, 8);
     FUN_0093a780(io, o + 0x14, 1, 0);
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0x18, 8);
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0x20, 8);
+    io->Read(o + 0x18, 8);
+    io->Read(o + 0x20, 8);
     char* p = o + 0x28;
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
+    io->Read(p, 0xc);
     p += 0xc;
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0x40, 8);
+    io->Read(p, 0xc);
+    io->Read(o + 0x40, 8);
     p = o + 0x48;
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
+    io->Read(p, 0xc);
     p += 0xc;
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, p, 0xc);
+    io->Read(p, 0xc);
     FUN_007d27d0(io, o + 0x60);
     FUN_0093a780(io, o + 0x74, 1, 0);
     FUN_0093a700(io, o + 0x78, 1, 0);
@@ -1852,12 +1835,12 @@ void FUN_00a93cf0(IoObj* io, void* mgr, EA::Swarm::cFastParticlesDescription* de
     FUN_007ed920(io, o + 0x94);
     FUN_007d27d0(io, o + 0xa8);
     FUN_00a85b00(io, o + 0xc0);
-    FUN_0093a6c0(io, o + 0xe0, 1);
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0xe4, 0xc);
+    EA::IO::ReadBytes(io, o + 0xe0, 1);
+    io->Read(o + 0xe4, 0xc);
     FUN_0093a780(io, o + 0xf0, 1, 0);
     FUN_0093a780(io, o + 0xf4, 1, 0);
     FUN_0093a780(io, o + 0xf8, 1, 0);
-    ((void (__thiscall*)(void*, void*, int))VS(io, 0x30))(io, o + 0xfc, 0xc);
+    io->Read(o + 0xfc, 0xc);
     o += 0x108;
     FUN_0093a780(io, o, 1, 0);
     (void)mgr;
@@ -3356,74 +3339,74 @@ have:
 }
 
 // @ 0x00a9a930
-void __cdecl FUN_00a9a930(cStream* s, int version, void* obj)
+void __cdecl FUN_00a9a930(EA::IO::IStream* s, int version, void* obj)
 {
     char* o = (char*)obj;
     int   tmp;
 
-    ReadInt32(s, &tmp, 1, 0);
+    EA::IO::ReadInt32(s, &tmp, 1, 0);
     *(int*)(o + 0x8) = 0;
     *(unsigned int*)(o + 0xc) = tmp & 0xff;
-    ReadInt32(s, &tmp, 1, 0);
+    EA::IO::ReadInt32(s, &tmp, 1, 0);
     *(unsigned int*)(o + 0x8) |= tmp;
 
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x10, 8);
-    ReadInt32(s, o + 0x18, 1, 0);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x1c, 8);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x24, 8);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x2c, 0xc);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x38, 0xc);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x44, 8);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x4c, 0xc);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x58, 0xc);
-    ReadInt32(s, o + 0x64, 1, 0);
+    s->Read(o + 0x10, 8);
+    ::ReadInt32(s, o + 0x18, 1, 0);
+    s->Read(o + 0x1c, 8);
+    s->Read(o + 0x24, 8);
+    s->Read(o + 0x2c, 0xc);
+    s->Read(o + 0x38, 0xc);
+    s->Read(o + 0x44, 8);
+    s->Read(o + 0x4c, 0xc);
+    s->Read(o + 0x58, 0xc);
+    ::ReadInt32(s, o + 0x64, 1, 0);
     FUN_007d27d0(s, o + 0x68);
-    ReadInt32(s, o + 0x7c, 1, 0);
-    ReadInt32(s, o + 0x80, 1, 0);
+    ::ReadInt32(s, o + 0x7c, 1, 0);
+    ::ReadInt32(s, o + 0x80, 1, 0);
     FUN_007d27d0(s, o + 0x84);
-    ReadInt32(s, o + 0x98, 1, 0);
+    ::ReadInt32(s, o + 0x98, 1, 0);
     FUN_007d27d0(s, o + 0x9c);
     FUN_007d27d0(s, o + 0xb0);
     FUN_007d27d0(s, o + 0xc4);
-    ReadInt32(s, o + 0xd8, 1, 0);
-    ReadInt32(s, o + 0xdc, 1, 0);
-    ReadInt32(s, o + 0xe0, 1, 0);
-    ReadInt32(s, o + 0xe4, 1, 0);
-    ReadInt32(s, o + 0xe8, 1, 0);
-    ReadInt32(s, o + 0xec, 1, 0);
+    ::ReadInt32(s, o + 0xd8, 1, 0);
+    ::ReadInt32(s, o + 0xdc, 1, 0);
+    ::ReadInt32(s, o + 0xe0, 1, 0);
+    ::ReadInt32(s, o + 0xe4, 1, 0);
+    ::ReadInt32(s, o + 0xe8, 1, 0);
+    ::ReadInt32(s, o + 0xec, 1, 0);
     FUN_007ed920(s, o + 0xf0);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x104, 0xc);
+    s->Read(o + 0x104, 0xc);
     FUN_007d27d0(s, o + 0x110);
-    ReadInt32(s, o + 0x124, 1, 0);
-    ReadInt32(s, o + 0x128, 1, 0);
+    ::ReadInt32(s, o + 0x124, 1, 0);
+    ::ReadInt32(s, o + 0x128, 1, 0);
     if (version > 1)
-        ReadInt32(s, o + 0x12c, 1, 0);
-    ReadInt32(s, o + 0x130, 1, 0);
-    FUN_0093a6c0(s, o + 0x134, 1);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x138, 0xc);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x144, 0xc);
-    ReadInt32(s, o + 0x150, 1, 0);
-    ReadInt32(s, o + 0x154, 1, 0);
-    ReadInt32(s, o + 0x158, 1, 0);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x15c, 0xc);
-    ReadInt32(s, o + 0x168, 1, 0);
-    ReadInt32(s, o + 0x16c, 1, 0);
+        ::ReadInt32(s, o + 0x12c, 1, 0);
+    ::ReadInt32(s, o + 0x130, 1, 0);
+    EA::IO::ReadBytes(s, o + 0x134, 1);
+    s->Read(o + 0x138, 0xc);
+    s->Read(o + 0x144, 0xc);
+    ::ReadInt32(s, o + 0x150, 1, 0);
+    ::ReadInt32(s, o + 0x154, 1, 0);
+    ::ReadInt32(s, o + 0x158, 1, 0);
+    s->Read(o + 0x15c, 0xc);
+    ::ReadInt32(s, o + 0x168, 1, 0);
+    ::ReadInt32(s, o + 0x16c, 1, 0);
     FUN_00a9a870(s, o + 0x170);
-    FUN_0093a6c0(s, o + 0x184, 1);
-    FUN_0093a6c0(s, o + 0x185, 1);
-    FUN_0093a6c0(s, o + 0x186, 1);
-    FUN_0093a6c0(s, o + 0x187, 1);
+    EA::IO::ReadBytes(s, o + 0x184, 1);
+    EA::IO::ReadBytes(s, o + 0x185, 1);
+    EA::IO::ReadBytes(s, o + 0x186, 1);
+    EA::IO::ReadBytes(s, o + 0x187, 1);
     FUN_007ed920(s, o + 0x188);
     FUN_007d27d0(s, o + 0x19c);
     FUN_00a87f50(s, o + 0x1b0);
-    ReadInt32(s, o + 0x1c4, 1, 0);
-    ReadInt32(s, o + 0x1c8, 1, 0);
-    ReadInt32(s, o + 0x1cc, 1, 0);
-    ReadInt32(s, o + 0x1d0, 1, 0);
-    ReadInt32(s, o + 0x1d4, 1, 0);
-    ReadInt32(s, o + 0x1d8, 1, 0);
-    ReadInt32(s, o + 0x1dc, 1, 0);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x1e0, 8);
+    ::ReadInt32(s, o + 0x1c4, 1, 0);
+    ::ReadInt32(s, o + 0x1c8, 1, 0);
+    ::ReadInt32(s, o + 0x1cc, 1, 0);
+    ::ReadInt32(s, o + 0x1d0, 1, 0);
+    ::ReadInt32(s, o + 0x1d4, 1, 0);
+    ::ReadInt32(s, o + 0x1d8, 1, 0);
+    ::ReadInt32(s, o + 0x1dc, 1, 0);
+    s->Read(o + 0x1e0, 8);
     FUN_0093a800(s, o + 0x1e8, 1, 0);
     FUN_0093a800(s, o + 0x1f0, 1, 0);
     FUN_0093a800(s, o + 0x1f8, 1, 0);
@@ -3432,14 +3415,14 @@ void __cdecl FUN_00a9a930(cStream* s, int version, void* obj)
         FUN_00a7b9a0(s, p);
         p += 0x34;
     }
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x268, 0xc);
-    ReadInt32(s, o + 0x274, 1, 0);
-    ReadInt32(s, o + 0x278, 1, 0);
-    ReadInt32(s, o + 0x27c, 1, 0);
-    (*(void (__thiscall**)(void*, void*, int))((char*)*(void**)s + 0x30))(s, o + 0x280, 0xc);
+    s->Read(o + 0x268, 0xc);
+    ::ReadInt32(s, o + 0x274, 1, 0);
+    ::ReadInt32(s, o + 0x278, 1, 0);
+    ::ReadInt32(s, o + 0x27c, 1, 0);
+    s->Read(o + 0x280, 0xc);
     FUN_00a7ba10(s, o + 0x28c);
     FUN_00a9a8d0(s, o + 0x2a8);
-    ReadInt32(s, o + 0x2bc, 1, 0);
+    ::ReadInt32(s, o + 0x2bc, 1, 0);
 }
 
 // @ 0x00a9ae00

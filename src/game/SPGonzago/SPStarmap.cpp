@@ -9,6 +9,9 @@ extern "C" char g_16e0688[];
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cStarRecord.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include <math.h>
 #include <string.h>
 #include "SP/cEmpire.h"
@@ -124,7 +127,7 @@ virtual void s08();
 virtual void s0c();
 virtual void s10();
 virtual void s14();
-  virtual void* Handle();                     // +0x18
+  virtual EA::IO::IStream* Handle();          // +0x18
 };
 class SeqReader {
  public:
@@ -249,7 +252,6 @@ void   FUN_01044f80(Deque64<cStarRecord*>* d, int a, int b);// 0x01044f80
 void*  operator_new(uint32_t size, const char* name, int a, int b,
                     const char* file, int line);          // 0x00f473a0
 void   operator_delete__(void* p);                        // 0x00f47380
-int32_t EA_IO_ReadInt32(void* stream, void* dst, int a, int b); // 0x0093a780
 void   RBTreeInsert(void* node, RBNode* parent, RBNode** anchor, int side); // 0x009216a0
 RBNode* RBTreeIncrement(RBNode* node);                    // 0x00921580
 void   RBTreeErase(RBNode* node, RBNode** anchor);        // 0x00921880
@@ -316,7 +318,6 @@ void*  __cdecl FUN_0067dd50();                                        // 0x0067d
 void   __cdecl FUN_01045b90(void* a, int b, int c);                   // 0x01045b90
 void   __cdecl FUN_01045a60(void* a, void* b, int c);                 // 0x01045a60
 void*  __cdecl FUN_00996460(void* a);                                 // 0x00996460
-void*  __cdecl FUN_0093a780(void* a, void* b, int c, int d);          // 0x0093a780
 void   __cdecl FUN_00692f90(void* a, void* b, int c, int d);          // 0x00692f90
 void   __cdecl FUN_00693e10(void* a, void* b);                        // 0x00693e10
 bool   __cdecl FUN_00bb9af0(void* a, int b);                          // 0x00bb9af0
@@ -391,7 +392,10 @@ struct cSub1 {
     void Zero() { for (int i = 0; i < 10; ++i) mData[i] = 0; }
 };
 struct cFillLocal {
-    V3       mValue;            // +0x0000
+    union {
+        V3       mValue;        // +0x0000
+        int32_t  mFirst;
+    };
     uint8_t  mPad[0x0a18 - 12]; // +0x000c
 };
 struct cIntList {
@@ -432,7 +436,7 @@ public:
     void Pump_01046160(uint32_t key);                   // 0x01046160
     void Pump_010463b0(uint32_t key);                   // 0x010463b0
     void Pump_010468f0(uint32_t key);                   // 0x010468f0
-    void Fill_01046f30(void* arg);                      // 0x01046f30
+    void Fill_01046f30(SP::cIObjectDatabaseIStream* arg);                   // 0x01046f30
     void Bind(void* cand, uint32_t key, uint32_t propKey);
 
     uint8_t   mFlag0;           // +0x00
@@ -790,8 +794,8 @@ struct cIOStream {
 namespace SP {
 struct cSink {
     void* mpVtable;                                        // +0x00
-    void* GetStream() {
-        return ((void* (__thiscall*)(cSink*))((void**)mpVtable)[0x18 / 4])(this);
+    EA::IO::IStream* GetStream() {
+        return ((EA::IO::IStream* (__thiscall*)(cSink*))((void**)mpVtable)[0x18 / 4])(this);
     }
 };
 }
@@ -799,7 +803,7 @@ namespace SP {
 struct StarMapStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // +0x18
+    virtual EA::IO::IStream* GetStream(); // +0x18
 };
 struct StarMapOutputStream {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
@@ -919,10 +923,6 @@ cBannerList* __cdecl StarManager_s0104_4360();                        // 0x00b3d
 }
 namespace SP {
 float __cdecl FUN_00c8c5d0(int index, float* out);         // 0x00c8c5d0
-}
-namespace SP {
-void __cdecl WriteUint32(void* stream, const uint32_t* value,
-                         int count, int flags);            // 0x0093aa70
 }
 namespace SP {
 struct cSPSimulatorSpaceGame {
@@ -1171,8 +1171,8 @@ void cStarMap_s0104_4360::SerializeSlots(cIOStream* stream)
         StarMapStreamHolder* __restrict holder =
             reinterpret_cast<StarMapOutputStream*>(stream)->GetStreamHolder();
         uint32_t value = slot;
-        void* output = holder->GetStream();
-        WriteUint32(output, &value, 1, 0);
+        EA::IO::IStream* output = holder->GetStream();
+        EA::IO::WriteUint32(output, &value, 1, 0);
     }
     cVarListSerializer serializer(this,
         (cDataSerializerGeneric*)&gSerializerList, cVarListSerializer::kSignature);
@@ -1331,11 +1331,11 @@ void __cdecl SerializeFlagGrid(cIOStream* stream, const cFlagGrid* grid)
 {
     int cols = ((int)grid->mpEnd - (int)grid->mpEndCap) >> 2;
     cSink* sink = stream->GetSink();
-    void* out = sink->GetStream();
+    EA::IO::IStream* out = sink->GetStream();
     int rows = (((int)grid->mpLastRowEnd - (int)grid->mpRowBase) >> 2) - 1;
     int width = ((int)grid->mpRowEnd - (int)grid->mpBegin) >> 2;
     uint32_t index = (uint32_t)(rows * 0x40 + cols + width);
-    WriteUint32(out, &index, 1, 0);
+    EA::IO::WriteUint32(out, &index, 1, 0);
 
     int* it = grid->mpBegin;
     int* rowEnd = grid->mpRowEnd;
@@ -1548,10 +1548,10 @@ void FUN_010453f0(SeqReader* reader, Deque64<cStarRecord*>* d)
 {
   Deque64<cStarRecord*>& q = *d;
   DequeClear(d);
-  uint32_t& count = (uint32_t&)d;
+  int32_t& count = (int32_t&)d;
   count = 0;
-  void* handle = reader->Stream()->Handle();
-  EA_IO_ReadInt32(handle, &count, 1, 0);
+  EA::IO::IStream* handle = reader->Stream()->Handle();
+  EA::IO::ReadInt32(handle, &count, 1, 0);
 
   for (uint32_t i = 0; i < count; ++i) {
     cStarRecord* rec;
@@ -2418,7 +2418,7 @@ cPropView::~cPropView()
 }
 
 // @ 0x01046f30
-void cPropView::Fill_01046f30(void* arg)
+void cPropView::Fill_01046f30(SP::cIObjectDatabaseIStream* arg)
 {
     ((void(__thiscall*)(void*, int, int))FUN_01045b90)(this, 4, 0);
     ((void(__thiscall*)(void*))FUN_00996460)(&mSub1);
@@ -2426,9 +2426,9 @@ void cPropView::Fill_01046f30(void* arg)
     cFillLocal local;
 
     for (int i = 0; i < 7; ++i) {
-        void* p = ((void*(__thiscall*)(void*))VF(arg, 0x20))(arg);
-        void* q = ((void*(__thiscall*)(void*))VF(p, 0x18))(p);
-        FUN_0093a780(q, &local.mValue, 1, 0);
+        EA::ResourceMan::Record* p = arg->GetRecord();
+        EA::IO::IStream* q = p->GetStream();
+        EA::IO::ReadInt32(q, &local.mFirst, 1, 0);
         mArray[i] = *(void**)&local.mValue;
     }
 

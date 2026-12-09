@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioResourceCityMusic.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
@@ -97,9 +98,7 @@ extern "C" void  __fastcall FUN_00478930(void* self, int dummy, int n);         
 extern "C" void  __fastcall FUN_00530670(void* self, int dummy);                    // 0x00530670 ~string
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* d, const void* s, unsigned n);
 extern "C" void* __cdecl memcpy(void* d, const void* s, unsigned n);
-int  FUN_0093a780(void* s, void* d, int n, int z);   // 0x0093a780 EA::IO::ReadInt32
-int  FUN_0093a6c0(void* s, void* b, int n);          // 0x0093a6c0 read raw bytes
-void FUN_0093a800(void* s, void* b, int n, int z);   // 0x0093a800
+int  FUN_0093a780(void* s, void* d, int n, int z);   // 0x0093a780 EA::IO::ReadInt32 (destination is a raw offset)
 namespace SP {
 class cGameCinematicsAppMode { public:
     char pad[0x100];
@@ -290,27 +289,27 @@ bool cGameCinematicsAppMode::ReadResource(void* a1, void* a2, int a3, int a4)
     if (chunk == 0) return false;
     bool ok = true;
 
-    void* stream = (void*)((FP0)VT(a1)[0x18 / 4])(a1);
+    EA::IO::IStream* stream = (EA::IO::IStream*)((FP0)VT(a1)[0x18 / 4])(a1);
     int hdr = 0, ver = 0, cnt = 0;
-    ok = ok && FUN_0093a780(stream, &hdr, 1, 0);
-    ok = ok && FUN_0093a780(stream, &ver, 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &hdr, 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &ver, 1, 0);
     if (!ok || hdr != 0x20434d50 || (unsigned)ver > 1u) return false;
 
-    ok = ok && FUN_0093a780(stream, (char*)chunk + 0x14, 1, 0);
-    ok = ok && FUN_0093a780(stream, (char*)chunk + 0x18, 1, 0);
-    ok = ok && FUN_0093a780(stream, &cnt, 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &chunk[5], 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &chunk[6], 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
     if (ok) {
         FUN_00eb0230((char*)chunk + 0x1c, 0, cnt);
         ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x1c), cnt, 0);
         ((VectorI*)((char*)chunk + 0x30))->resize((unsigned)cnt);
         ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x30), cnt, 0);
     }
-    ok = ok && FUN_0093a780(stream, &cnt, 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
     if (ok) {
         FUN_00eb0230((char*)chunk + 0x44, 0, cnt);
         ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x44), cnt, 0);
     }
-    ok = ok && FUN_0093a780(stream, &cnt, 1, 0);
+    ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
     if (ok) {
         ((VectorI*)((char*)chunk + 0x58))->resize((unsigned)cnt);
         ok = ok && FUN_0093a780(stream, *(void**)((char*)chunk + 0x58), cnt, 0);
@@ -320,23 +319,23 @@ bool cGameCinematicsAppMode::ReadResource(void* a1, void* a2, int a3, int a4)
         str.mpBegin = (char*)0x1667bac;
         str.mpEnd   = (char*)0x1667bac;
         str.mpCap   = (char*)0x1667bad;
-        ok = ok && FUN_0093a780(stream, &cnt, 1, 0);
+        ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
         if (ok) {
             FUN_00478930(&str, 0, cnt);
-            ok = ok && FUN_0093a6c0(stream, str.mpBegin, cnt + 1);
+            ok = ok && EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
         }
-        ok = ok && FUN_0093a780(stream, &cnt, 1, 0);
+        ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
         if (ok) {
             FUN_00478930(&str, 0, cnt);
-            ok = ok && FUN_0093a6c0(stream, str.mpBegin, cnt + 1);
+            ok = ok && EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
         }
-        ok = ok && FUN_0093a780(stream, &cnt, 1, 0);
+        ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
         if (ok) {
             FUN_00478930(&str, 0, cnt);
-            FUN_0093a6c0(stream, str.mpBegin, cnt + 1);
+            EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
         }
-        int tmp = 0;
-        FUN_0093a800(stream, &tmp, 1, 0);
+        uint64_t tmp = 0;
+        EA::IO::ReadUint64(stream, &tmp, 1, 0);
         FUN_00530670(&str, 0);
     }
     return ok;

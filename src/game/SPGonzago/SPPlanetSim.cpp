@@ -10,6 +10,8 @@ extern "C" char g_13f09b4[];
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "SP/cVarListSerializer.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cCityData.h"
 #include "SP/cBuildingData.h"
 #include "SP/cCivData.h"
@@ -102,7 +104,6 @@ extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
 extern "C" char g_015aff90;
 extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
-void  FUN_0093aa70(void* io, const void* src, uint n, int byteOrder); // EA::IO::WriteUint32
 int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
 int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type);
 bool  FUN_00eeea50(void* self, void* out);
@@ -121,15 +122,6 @@ struct ListSer {
   char Read(void* stream);                                           // 0x00693e10
   void Serialize(void* ser);                                         // 0x00692900
 };
-struct IOut {
-  virtual void o0();
-  virtual void o1();
-  virtual void o2();
-  virtual void o3();
-  virtual void o4();
-  virtual void o5();
-  virtual void* o6();
-};
 struct ISer {
   virtual void s0(const wchar_t*);
   virtual void s1(const wchar_t*);
@@ -139,7 +131,7 @@ struct ISer {
   virtual void s5();
   virtual void s6();
   virtual void s7();
-  virtual IOut* s8();
+  virtual EA::ResourceMan::Record* s8();
 };
 struct CS_s00f2_8680 {
   int r0;                       // +0x00
@@ -230,26 +222,6 @@ struct Vec38_s00f2_8680 {
 // ---- items of slice s00f28680 end
 
 // ---- items of slice s00feff80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace IO {
-class IStream_s00fe_ff80;
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint16(IStream_s00fe_ff80* pStream, const uint32_t* pValue, uint32_t nCount, int nFlags);     // 0x0093a9d0
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint16Raw(IStream_s00fe_ff80* pStream, const uint16_t* pValue, uint32_t nCount, int nFlags);  // 0x0093a700
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint32(IStream_s00fe_ff80* pStream, const uint32_t* pValue, uint32_t nCount, int nFlags);     // 0x0093aa70
-}
-}
 namespace SP {
 struct Vec3 { float x, y, z; };
 }
@@ -318,18 +290,6 @@ static inline int CountBits(uint32_t bits)
 }
 }
 namespace SP {
-class cStreamWriter {
-public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-    virtual void v5();
-    virtual EA::IO::IStream_s00fe_ff80* GetStream();                     // +0x18
-};
-}
-namespace SP {
 class cOutStream {
 public:
 virtual void v0();
@@ -340,14 +300,14 @@ virtual void v4();
 virtual void v5();
 virtual void v6();
     virtual bool End();                                       // +0x1c
-    virtual cStreamWriter* GetWriter();                       // +0x20
+    virtual EA::ResourceMan::Record* GetWriter();                       // +0x20
 };
 }
 namespace SP {
 static inline void WriteStreamCount(cOutStream* pStream, uint32_t nCount)
 {
-    cStreamWriter* pWriter = pStream->GetWriter();
-    EA::IO::IStream_s00fe_ff80* pPos = pWriter->GetStream();
+    EA::ResourceMan::Record* pWriter = pStream->GetWriter();
+    EA::IO::IStream* pPos = pWriter->GetStream();
     EA::IO::WriteUint32(pPos, &nCount, 1, 0);
 }
 }
@@ -695,7 +655,6 @@ struct cCivData {
 // ---- items of slice s00ff11c0 end
 
 // ---- items of slice s00ff21d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_0093a780(void* stream, void* dst, int count, int a);  // EA::IO::ReadInt32
 extern "C" void* __cdecl memcpy(void* d, const void* s, unsigned n);
 #pragma warning(disable : 4100)
 typedef unsigned int  u32;
@@ -935,16 +894,6 @@ struct SlotObject
 {
     CityVehicle* ToVehicle();                               // 0x00fcc210
 };
-struct SerObj
-{
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void* Channel();                                    // +0x18
-};
 struct SerHost
 {
 virtual void v00();
@@ -955,7 +904,7 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
 virtual void Close();                                       // +0x1c
-virtual SerObj* Stream();                                   // +0x20
+virtual EA::ResourceMan::Record* Stream();                                   // +0x20
 };
 struct EntitySpatial
 {
@@ -2102,9 +2051,9 @@ void fn28ce0(ISer* ser, int* vec)
   else pos = end;
 
   uint count = (uint)FUN_00ef1990(pos, end);
-  IOut* out = ser->s8();
-  void* io = out->o6();
-  FUN_0093aa70(io, &count, 1, 0);
+  EA::ResourceMan::Record* out = ser->s8();
+  EA::IO::IStream* io = out->GetStream();
+  EA::IO::WriteUint32(io, &count, 1, 0);
 
   char* p;
   if ((uint)vec[5] < 0x3fffffff) p = (char*)vec[0] + vec[5] * 0x238;
@@ -2175,9 +2124,9 @@ void cCityData_s00fe_ff80::SetKey(const cInt3* pKey)
 }  // namespace SP
 
 namespace SP {
-static inline void WriteCityNameWord(cStreamWriter* pWriter, uint32_t nWord)
+static inline void WriteCityNameWord(EA::ResourceMan::Record* pWriter, uint16_t nWord)
 {
-    EA::IO::IStream_s00fe_ff80* pPos = pWriter->GetStream();
+    EA::IO::IStream* pPos = pWriter->GetStream();
     EA::IO::WriteUint16(pPos, &nWord, 1, 0);
 }
 }
@@ -2187,7 +2136,7 @@ namespace SP {
 void cCityData_s00fe_ff80::Write(cOutStream* pStream)
 {
     for (int i = 0; i < 14; ++i) {
-        cStreamWriter* pWriter = pStream->GetWriter();
+        EA::ResourceMan::Record* pWriter = pStream->GetWriter();
         WriteCityNameWord(pWriter, mName[i]);
     }
     cVarListSerializer_s00fe_ff80 serializer(this, gCityVarList, 0x1a80d26);
@@ -2200,9 +2149,9 @@ namespace SP {
 void cCityData_s00fe_ff80::WriteRaw(cOutStream* pStream)
 {
     for (int i = 0; i < 14; ++i) {
-        cStreamWriter* pWriter = pStream->GetWriter();
-        EA::IO::IStream_s00fe_ff80* pPos = pWriter->GetStream();
-        EA::IO::WriteUint16Raw(pPos, &mName[i], 1, 0);
+        EA::ResourceMan::Record* pWriter = pStream->GetWriter();
+        EA::IO::IStream* pPos = pWriter->GetStream();
+        EA::IO::ReadUint16(pPos, &mName[i], 1, 0);
     }
     cVarListSerializer_s00fe_ff80 serializer(this, gCityVarList, 0x1a80d26);
     serializer.SerializeAlt(pStream);
@@ -2213,9 +2162,9 @@ void cCityData_s00fe_ff80::WriteRaw(cOutStream* pStream)
 namespace SP {
 bool sWriteUint16(cOutStream* pStream, const uint16_t* pValue)
 {
-    cStreamWriter* pWriter = pStream->GetWriter();
-    uint32_t nWord = *pValue;
-    EA::IO::IStream_s00fe_ff80* pPos = pWriter->GetStream();
+    EA::ResourceMan::Record* pWriter = pStream->GetWriter();
+    uint16_t nWord = *pValue;
+    EA::IO::IStream* pPos = pWriter->GetStream();
     EA::IO::WriteUint16(pPos, &nWord, 1, 0);
     return true;
 }
@@ -2400,9 +2349,9 @@ void cCivData_s00fe_ff80::Write(cOutStream* pStream)
 }  // namespace SP
 
 namespace SP {
-static inline void WriteWriterUint32(cStreamWriter* pWriter, uint32_t nVal)
+static inline void WriteWriterUint32(EA::ResourceMan::Record* pWriter, uint32_t nVal)
 {
-    EA::IO::IStream_s00fe_ff80* pPos = pWriter->GetStream();
+    EA::IO::IStream* pPos = pWriter->GetStream();
     EA::IO::WriteUint32(pPos, &nVal, 1, 0);
 }
 }  // namespace SP
@@ -2412,7 +2361,7 @@ namespace SP {
 bool WriteSTLSequenceT(cOutStream* pStream, const cBuildingList* pBuildings)
 {
     uint32_t nCount = (uint32_t)(pBuildings->mpEnd - pBuildings->mpBegin);
-    cStreamWriter* pWriter = pStream->GetWriter();
+    EA::ResourceMan::Record* pWriter = pStream->GetWriter();
     WriteWriterUint32(pWriter, nCount);
     const cBuildingData_s00fe_ff80* pData = pBuildings->mpBegin;
     const cBuildingData_s00fe_ff80* pEnd = pBuildings->mpEnd;
@@ -2685,10 +2634,10 @@ void __cdecl FUN_00ff21d0(SerHost* host, VecOrn* vec)
 {
     vec->Erase(vec->mBegin, vec->mEnd);
 
-    u32 count = 0;
-    SerObj* s = host->Stream();
-    void* stream = s->Channel();
-    FUN_0093a780(stream, &count, 1, 0);
+    int32_t count = 0;
+    EA::ResourceMan::Record* s = host->Stream();
+    EA::IO::IStream* stream = s->GetStream();
+    EA::IO::ReadInt32(stream, &count, 1, 0);
     vec->Resize(count);
 
     u32 i = 0;

@@ -12,6 +12,7 @@ extern "C" char g_156dbe4[];
 extern "C" char g_157a1f8[];
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cCity.h"
 #include "SP/cCombatant.h"
 #include "SP/cGameData.h"
@@ -48,7 +49,7 @@ using SP::cGonzagoTimer;
 struct BuildingArchiveStreamHolder {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // +0x18
+    virtual EA::IO::IStream* GetStream(); // +0x18
 };
 struct BuildingArchive {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
@@ -72,8 +73,6 @@ extern SP::cDataSerializerGeneric gBuildingGatedSerializerList[]; // 0x0156deb4
 
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
-void  __cdecl FUN_0093aa70(void* w, void* p, int n, int b);    // 0x0093aa70 EA::IO::WriteUint32
-void  __cdecl FUN_0093a780(void* r, void* p, int n, int b);    // 0x0093a780 EA::IO::ReadInt32
 void  __cdecl FUN_00be2440(void* a, int b, int c);             // 0x00be2440
 void* __cdecl FUN_00b3d240();                                  // 0x00b3d240
 void* __cdecl FUN_00b5b800();                                  // 0x00b5b800 SP::GetCurrentGameMode
@@ -441,8 +440,6 @@ struct WaterBody {                               // 0x14-stride element of the w
     u32   mField_10;
 };
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-void*  __cdecl FUN_0093aa70(void* a, void* b, void* c, void* d); // 0x93aa70 EA::IO::WriteUint32
-void*  __cdecl FUN_0093a780(void* a, void* b, void* c, void* d); // 0x93a780 EA::IO::ReadInt32
 void*  __cdecl FUN_00692f90(void* a, void* b, void* c, void* d); // 0x692f90 cVarListSerializer ctor
 void*  __cdecl FUN_00692900(void* a, void* b);                   // 0x692900 cVarListSerializer::Serialize
 void*  __cdecl FUN_00693e10(void* a, void* b);                   // 0x693e10 cVarListSerializer::Read
@@ -1543,9 +1540,9 @@ struct NewLoco {
 char __thiscall cSerializableNoun::WriteBase(void* s)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(s)->GetStreamHolder();
-    int   ver = 0xe9cb8ba;
-    void* w = holder->GetStream();
-    FUN_0093aa70(w, &ver, 1, 0);
+    uint32_t ver = 0xe9cb8ba;
+    EA::IO::IStream* w = holder->GetStream();
+    EA::IO::WriteUint32(w, &ver, 1, 0);
     ((cGameData*)this)->Write(s);
     bool ok = ((cSpatialObject*)((char*)this + 0x34))->Write(s) != 0 &&
               ((cCombatant*)((char*)this + 0x120))->Write(s) != 0;
@@ -1600,9 +1597,9 @@ struct SpatialSetter_bcc400 {
 char __thiscall cSerializableNoun::ReadBase(void* s)
 {
     void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
-    void* w = ((void*(__thiscall*)(void*))VF(x, 6))(x);
+    EA::IO::IStream* w = ((EA::IO::IStream*(__thiscall*)(void*))VF(x, 6))(x);
     int   ver;
-    FUN_0093a780(w, &ver, 1, 0);
+    EA::IO::ReadInt32(w, &ver, 1, 0);
     ((cGameData*)this)->Read(s);
     bool ok = ((cSpatialObject*)((char*)this + 0x34))->Read(s) != 0 &&
               ((cCombatant*)((char*)this + 0x120))->Read(s) != 0;
@@ -1754,8 +1751,8 @@ bool SP::cBuildingCityHall::Write(SP::cIObjectDatabaseOStream& stream) const
 {
     BuildingArchiveStreamHolder* __restrict holder = reinterpret_cast<BuildingArchive*>(&stream)->GetStreamHolder();
     uint32_t version = 0x1007ae63;
-    void* output = holder->GetStream();
-    FUN_0093aa70(output, &version, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
     ((cSerializableNoun*)this)->WriteBase(&stream);
     SP::cVarListSerializer serializer(this, gBuildingCityHallSerializerList,
                                      SP::cVarListSerializer::kSignature);
@@ -1766,9 +1763,9 @@ bool SP::cBuildingCityHall::Write(SP::cIObjectDatabaseOStream& stream) const
 void __thiscall cVehicle::Read1(void* s)
 {
     void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
-    void* w = ((void*(__thiscall*)(void*))VF(x, 6))(x);
+    EA::IO::IStream* w = ((EA::IO::IStream*(__thiscall*)(void*))VF(x, 6))(x);
     int   ver;
-    FUN_0093a780(w, &ver, 1, 0);
+    EA::IO::ReadInt32(w, &ver, 1, 0);
     ((cSerializableNoun*)this)->ReadBase(s);
     cVarListSerializer vl;
     vl.Construct(this, (int)g_156dab8, 0x1a80d26);
@@ -1780,8 +1777,8 @@ void __thiscall cVehicle::Write2(void* s)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(s)->GetStreamHolder();
     uint32_t version = 0xecade42;
-    void* output = holder->GetStream();
-    FUN_0093aa70(output, &version, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
     ((cSerializableNoun*)this)->WriteBase(s);
     SP::cVarListSerializer serializer(this, gBuildingWrite2SerializerList,
                                      SP::cVarListSerializer::kSignature);
@@ -1792,9 +1789,9 @@ void __thiscall cVehicle::Write2(void* s)
 void __thiscall cVehicle::Read2(void* s)
 {
     void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
-    void* w = ((void*(__thiscall*)(void*))VF(x, 6))(x);
+    EA::IO::IStream* w = ((EA::IO::IStream*(__thiscall*)(void*))VF(x, 6))(x);
     int   ver;
-    FUN_0093a780(w, &ver, 1, 0);
+    EA::IO::ReadInt32(w, &ver, 1, 0);
     ((cSerializableNoun*)this)->ReadBase(s);
     cVarListSerializer vl;
     vl.Construct(this, (int)g_156db6c, 0x1a80d26);
@@ -1806,8 +1803,8 @@ void __thiscall cVehicle::Write3(void* s)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(s)->GetStreamHolder();
     uint32_t version = 0xff10521;
-    void* output = holder->GetStream();
-    FUN_0093aa70(output, &version, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
     ((cSerializableNoun*)this)->WriteBase(s);
     SP::cVarListSerializer serializer(this, gBuildingWrite3SerializerList,
                                      SP::cVarListSerializer::kSignature);
@@ -1818,9 +1815,9 @@ void __thiscall cVehicle::Write3(void* s)
 void __thiscall cVehicle::Read3(void* s)
 {
     void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
-    void* w = ((void*(__thiscall*)(void*))VF(x, 6))(x);
+    EA::IO::IStream* w = ((EA::IO::IStream*(__thiscall*)(void*))VF(x, 6))(x);
     int   ver;
-    FUN_0093a780(w, &ver, 1, 0);
+    EA::IO::ReadInt32(w, &ver, 1, 0);
     ((cSerializableNoun*)this)->ReadBase(s);
     cVarListSerializer vl;
     vl.Construct(this, (int)g_156dba8, 0x1a80d26);
@@ -1831,9 +1828,9 @@ void __thiscall cVehicle::Read3(void* s)
 bool __thiscall cVehicle::Write4(void* s)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(s)->GetStreamHolder();
-    int   ver = 0x1a55e4d;
-    void* w = holder->GetStream();
-    FUN_0093aa70(w, &ver, 1, 0);
+    uint32_t ver = 0x1a55e4d;
+    EA::IO::IStream* w = holder->GetStream();
+    EA::IO::WriteUint32(w, &ver, 1, 0);
     bool ok = ((cSerializableNoun*)this)->WriteBase(s) != 0 &&
               ((cSerializableNoun*)this)->WriteBase(s) != 0;
     SP::cVarListSerializer vl(this, gBuildingWrite4SerializerList, SP::cVarListSerializer::kSignature);
@@ -1846,9 +1843,9 @@ bool __thiscall cVehicle::Write4(void* s)
 bool __thiscall cVehicle::Read4(void* s)
 {
     void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
-    void* w = ((void*(__thiscall*)(void*))VF(x, 6))(x);
+    EA::IO::IStream* w = ((EA::IO::IStream*(__thiscall*)(void*))VF(x, 6))(x);
     int   ver;
-    FUN_0093a780(w, &ver, 1, 0);
+    EA::IO::ReadInt32(w, &ver, 1, 0);
     bool ok = ((cSerializableNoun*)this)->ReadBase(s) != 0 &&
               ((cSerializableNoun*)this)->ReadBase(s) != 0;
     cVarListSerializer vl;
@@ -1905,9 +1902,9 @@ void __thiscall cVehicle::bccf20()
 bool __thiscall cVehicle::Write5(void* s)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(s)->GetStreamHolder();
-    int   ver = 0x436f315;
-    void* w = holder->GetStream();
-    FUN_0093aa70(w, &ver, 1, 0);
+    uint32_t ver = 0x436f315;
+    EA::IO::IStream* w = holder->GetStream();
+    EA::IO::WriteUint32(w, &ver, 1, 0);
     ((cGameData*)this)->Write(s);
     bool ok = ((cLocomotiveObject*)((char*)this + 0x34))->Write(s) != 0 &&
               ((cCombatant*)((char*)this + 0x588))->Write(s) != 0;
@@ -2007,8 +2004,8 @@ bool cGameData_s00bc_d2a0::Write(void* pArchive)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(pArchive)->GetStreamHolder();
     uint32_t version = 0x070704db;
-    void* stream = holder->GetStream();
-    FUN_0093aa70(stream, &version, 1, 0);
+    EA::IO::IStream* stream = holder->GetStream();
+    EA::IO::WriteUint32(stream, &version, 1, 0);
     bool ok = ((cSerializableNoun*)this)->WriteBase(pArchive) != 0 &&
               ((cSerializableNoun*)this)->WriteBase(pArchive) != 0;
     SP::cVarListSerializer serializer(this, gBuildingGatedSerializerList, SP::cVarListSerializer::kSignature);
@@ -2021,9 +2018,9 @@ bool cGameData_s00bc_d2a0::Write(void* pArchive)
 bool cGameData_s00bc_d2a0::Read(void* pArchive)
 {
     BuildingArchiveStreamHolder* __restrict holder = static_cast<BuildingArchive*>(pArchive)->GetStreamHolder();
-    uint32_t version;
-    void* stream = holder->GetStream();
-    FUN_0093a780(stream, &version, 1, 0);
+    int32_t version;
+    EA::IO::IStream* stream = holder->GetStream();
+    EA::IO::ReadInt32(stream, &version, 1, 0);
     bool ok = ((cSerializableNoun*)this)->ReadBase(pArchive) != 0 &&
               ((cSerializableNoun*)this)->ReadBase(pArchive) != 0;
     SP::cVarListSerializer serializer(this, gBuildingGatedSerializerList, SP::cVarListSerializer::kSignature);

@@ -27,7 +27,7 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?Elem1C_write_vector2@@YAPAXPAXPAUElem1CVec@@@Z  00a992f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Erase@cSampleRange@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a93c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?SetObject@cField@@QAEXPAU1@@Z  00a9b410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a93cf0@@YAXPAUIoObj@@PAXPAVcFastParticlesDescription@Swarm@EA@@@Z  00a93cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a93cf0@@YAXPAVIStream@IO@EA@@PAXPAVcFastParticlesDescription@Swarm@3@@Z  00a93cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Elem1C_fill@@YAXPAUElem1C@@IPBU1@@Z  00a991f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Elem1C_fill_off14@@YAXPAUElem1C@@IPBU1@@Z  00a99240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Start@cFastParticlesEffect@Swarm@EA@@UAEXH@Z  00a94130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

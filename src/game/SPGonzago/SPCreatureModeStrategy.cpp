@@ -23,6 +23,9 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include <math.h>
 #include <string.h>
 #include "SP/cSPCreatureBase.h"
@@ -2182,7 +2185,6 @@ typedef u8     (__thiscall *TFbeff)(void*, void*, s32, void*);
 typedef u8     (__thiscall *TFbmsg)(void*, u32, void*);
 typedef void   (__thiscall *TFmsg)(void*, void*);
 typedef void   (__thiscall *TFmsgv)(void*, s32);
-void  __cdecl FUN_0093a780(void* stream, void* out, s32 count, s32 flag); // 0x0093a780 EA::IO::ReadInt32
 void* __cdecl FUN_00f473a0(void* alloc, const char* name, s32 a, s32 b, const char* file, s32 line); // 0x00f473a0 operator_new
 void* __cdecl FUN_00b3d3e0(void);             // 0x00b3d3e0 SP::EventLog
 void* __cdecl FUN_00d67dd0(void);             // 0x00d67dd0 SP::EffectsManagerPtr
@@ -2250,7 +2252,7 @@ struct BigC {
   u32      f184;    // +0x184
   BigC*    CopyCtor(void* src);                       // 0x00d47320
 };
-struct UVec3 { u32 x, y, z; };
+struct UVec3 { s32 x, y, z; };
 struct SpVec3 {
   UVec3* mBegin;  // +0x00
   UVec3* mEnd;    // +0x04
@@ -2329,9 +2331,8 @@ struct GlobInstC {
 struct EventLogC {
   void PostFeedbackEvent(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5); // 0x00dd8640
 };
-__forceinline void* GetStream(void* reader) {
-  void* o = ((TFp)(*(void***)reader)[0x20 / 4])(reader);
-  return ((TFp)(*(void***)o)[0x18 / 4])(o);
+__forceinline EA::IO::IStream* GetStream(SP::cIObjectDatabaseIStream* reader) {
+  return reader->GetRecord()->GetStream();
 }
 struct HashMap2C {
   u8     pad0[4];
@@ -6986,44 +6987,44 @@ void __cdecl sUpdateMinimap(float dt)
 }
 
 // @ 0x00d463a0
-u8 __fastcall FUN_00d463a0(void* self, void* dummy, void* reader)
+u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream* reader)
 {
   (void)dummy;
-  u32 version = 0;
-  FUN_0093a780(GetStream(reader), &version, 1, 0);
+  s32 version = 0;
+  EA::IO::ReadInt32(GetStream(reader), &version, 1, 0);
   cVarListSerializer ser;
   ser.Ctor((char*)self - 8, (void*)0x15833f0, 0x1a80d26);
   if (version != 0x12191ca) return 0;
   if (!ser.Serialize(reader)) return 0;
-  u32 count = 0;
-  FUN_0093a780(GetStream(reader), &count, 1, 0);
+  s32 count = 0;
+  EA::IO::ReadInt32(GetStream(reader), &count, 1, 0);
   GridVec* gv = (GridVec*)((char*)self + 0x44);
-  gv->Resize((s32)count);
-  u32 ver = ((TFu)(*(void***)reader)[0x3c / 4])(reader);
+  gv->Resize(count);
+  u32 ver = reader->GetGameSerializationVersion();
   if (ver < 0x1e0001) {
-    for (u32 i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
       char* e = (char*)gv->mBegin + i * 0x18;
       SpVec3* v = (SpVec3*)(e + 4);
       *(float*)e = 1.0f;
-      u32 n = 0;
-      FUN_0093a780(GetStream(reader), &n, 1, 0);
-      v->Resize((s32)n);
-      for (u32 j = 0; j < n; j++) {
-        FUN_0093a780(GetStream(reader), (char*)v->mBegin + j * 0xc, 3, 0);
+      s32 n = 0;
+      EA::IO::ReadInt32(GetStream(reader), &n, 1, 0);
+      v->Resize(n);
+      for (s32 j = 0; j < n; j++) {
+        EA::IO::ReadInt32(GetStream(reader), &v->mBegin[j].x, 3, 0);
       }
     }
   } else {
-    for (u32 i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
       char* e = (char*)gv->mBegin + i * 0x18;
       SpVec3* v = (SpVec3*)(e + 4);
-      u32 n = 0;
-      u32 val = 0;
-      FUN_0093a780(GetStream(reader), &n, 1, 0);
-      FUN_0093a780(GetStream(reader), &val, 1, 0);
-      v->Resize((s32)n);
-      *(u32*)e = val;
-      for (u32 j = 0; j < n; j++) {
-        FUN_0093a780(GetStream(reader), (char*)v->mBegin + j * 0xc, 3, 0);
+      s32 n = 0;
+      s32 val = 0;
+      EA::IO::ReadInt32(GetStream(reader), &n, 1, 0);
+      EA::IO::ReadInt32(GetStream(reader), &val, 1, 0);
+      v->Resize(n);
+      *(s32*)e = val;
+      for (s32 j = 0; j < n; j++) {
+        EA::IO::ReadInt32(GetStream(reader), &v->mBegin[j].x, 3, 0);
       }
     }
   }

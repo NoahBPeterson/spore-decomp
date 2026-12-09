@@ -17,6 +17,10 @@ extern "C" char g_1590b30[];
 extern "C" char g_15aa9e8[];
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPGameDataUFO.h"
@@ -1915,7 +1919,7 @@ struct OrderOutputResource {
     virtual void slot0c();
     virtual void slot10();
     virtual void slot14();
-    virtual void* GetStream(); // +0x18
+    virtual EA::IO::IStream* GetStream(); // +0x18
 };
 struct cOutStream {
     virtual void slot00();
@@ -2069,7 +2073,6 @@ struct cSerializer {
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-int   FUN_0093aa70(void*, unsigned*, int, int);        // 0x0093aa70 EA::IO::WriteUint32
 void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
 extern void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 extern void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
@@ -2266,7 +2269,6 @@ struct cSpatialObjectPart {     // 0xd4 bytes, cAnimalTrap +0x34..+0x107
     uint32_t m9c[0x38 / 4];     // +0x9c..+0xd3
 };
 struct cVarListSerializer;                                                      // 0xa14 bytes
-bool __cdecl WriteUint32_93aa70(void* stream, const uint32_t* p, unsigned n, int flags); // 0x0093aa70
 struct cVarListSerializer {
     uint32_t mData[0xa14 / 4];
     cVarListSerializer* Construct(void* obj, void* generic, unsigned sig); // 0x00692f90
@@ -2287,7 +2289,7 @@ struct cAnimalTrap {
     cAnimalTrap* __fastcall Construct();                                        // 0x00bcb980
     void SetState(int s);                                                       // 0x00bcb960
     void __fastcall Destroy();                                                  // 0x00bcba80
-    bool Write(void* stream);                                                   // 0x00bcbad0
+    bool Write(SP::cIObjectDatabaseOStream* stream);                            // 0x00bcbad0
     void Update();                                                              // 0x00bcbc80
     cAnimalTrap* ScalarDeletingDtor(unsigned flags);                            // 0x00bcbc30
 };
@@ -2317,7 +2319,6 @@ struct ListRecord {             // 0x90 bytes
     ListRecord() : mIndex(-1), m38(0) {}
 };
 extern Vector3f g_readVecSeed;                                                  // 0x0168b580
-bool __cdecl ReadInt32_93a780(void* stream, void* dst, int count, int flags);   // 0x0093a780
 struct Matrix3 { float m[9]; };
 struct PtrVec { void** mpBegin; void** mpEnd; void** mpCap; };
 struct EffectParams {           // 0x14 bytes
@@ -6370,9 +6371,9 @@ bool FUN_00bca960(void* a1, void** slot)
     return true;
 }
 
-static __forceinline void WriteOrderCount(void* stream, unsigned count)
+static __forceinline void WriteOrderCount(EA::IO::IStream* stream, unsigned count)
 {
-    FUN_0093aa70(stream, &count, 1, 0);
+    EA::IO::WriteUint32(stream, &count, 1, 0);
 }
 
 // @ 0x00bca990
@@ -6915,16 +6916,16 @@ void __cdecl DestroyVarList()
 }
 
 // @ 0x00bcb730
-void __cdecl ReadListProperty(void* stream, RawList* list)
+void __cdecl ReadListProperty(SP::cIObjectDatabaseIStream* stream, RawList* list)
 {
     list->Clear();
     list->mpNext = (ListNode*)list;
     list->mpPrev = (ListNode*)list;
-    uint32_t count = 0;
-    void* a = ((void* (__thiscall*)(void*))(*(void***)stream)[8])(stream);
-    void* s = ((void* (__thiscall*)(void*))(*(void***)a)[6])(a);
-    ReadInt32_93a780(s, &count, 1, 0);
-    for (uint32_t i = 0; i < count; i++) {
+    int32_t count = 0;
+    EA::ResourceMan::Record* a = stream->GetRecord();
+    EA::IO::IStream* s = a->GetStream();
+    EA::IO::ReadInt32(s, &count, 1, 0);
+    for (int32_t i = 0; i < count; i++) {
         ListRecord rec;
         rec.mVec.x = g_readVecSeed.x;
         rec.mVec.y = g_readVecSeed.y;
@@ -7000,21 +7001,12 @@ void cAnimalTrap::Destroy()
     ((CSpatialOps*)&mSpatial)->Destroy();
 }
 
-struct TrapChannel_bcbad0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void* GetStream();  // slot 6 (+0x18)
-};
-struct TrapOStream_bcbad0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void v6(); virtual void v7();
-    virtual TrapChannel_bcbad0* GetChannel();  // slot 8 (+0x20)
-};
-static __forceinline void TrapWriteUint32_bcbad0(void* s, uint32_t value) { WriteUint32_93aa70(s, &value, 1, 0); }
+static __forceinline void TrapWriteUint32_bcbad0(EA::IO::IStream* s, uint32_t value) { EA::IO::WriteUint32(s, &value, 1, 0); }
 
 // @ 0x00bcbad0
-bool cAnimalTrap::Write(void* stream)
+bool cAnimalTrap::Write(SP::cIObjectDatabaseOStream* stream)
 {
-    TrapWriteUint32_bcbad0(((TrapOStream_bcbad0*)stream)->GetChannel()->GetStream(), 0x61494bd);
+    TrapWriteUint32_bcbad0(stream->GetRecord()->GetStream(), 0x61494bd);
     bool ok = ((CGameDataOps*)this)->Write(stream)
            && ((CSpatialOps*)&mSpatial)->Write(stream);
     cVarListSerializer ser;

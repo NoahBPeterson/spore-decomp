@@ -14,7 +14,6 @@ extern "C" void  __cdecl FUN_00f47380(void* p);        // operator delete[]
 extern "C" void* __cdecl FUN_00b3d390();               // global tool manager (0x0167eb08)
 extern "C" void* __cdecl FUN_0102f810();               // SP::GetSpaceEconomyTuning()
 extern "C" void* __cdecl FUN_0067dcc0();               // MessageServer() -> global singleton
-extern "C" void  __cdecl FUN_0093aa70(void* stream, const void* src, int count, int a); // EA::IO::WriteUint32
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -26,6 +25,10 @@ extern "C" void  __cdecl FUN_0093aa70(void* stream, const void* src, int count, 
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include <string.h>
 using SP::cDataSerializationInfo;
 #pragma warning(disable : 4100)
@@ -338,10 +341,6 @@ extern u32 gCargoKey[3];                // 0x016daedc
 extern char g_15b5ed8;      // [0x015b5ed8] variable-list table used when reading
 extern void* g_vtbl_cPlayerInventory;    // [0x01494d68]
 extern void* g_vtbl_cPlayerInventoryI;   // [0x01494d54]
-struct VObj { void** vt; };
-typedef void* (__thiscall *FnVp0)(void*);
-struct IStream;
-bool __cdecl EA_IO_ReadInt32(void* s, void* p, uint32_t n, int endian);         // 0x0093a780
 class cVarListSerializer_s00ff_4d50 {
 public:
     cDataSerializationInfo mInfos[128];  // +0x0000
@@ -352,15 +351,9 @@ public:
     void*    mpSerializerList;           // +0x0a10
 
     cVarListSerializer_s00ff_4d50(void* obj, void* list, uint32_t sig); // 0x00692f90
-    bool __thiscall Serialize(IStream* s);                   // 0x00692900
-    bool __thiscall SerializeRead(IStream* s);               // 0x00693e10
+    bool __thiscall Serialize(SP::cIObjectDatabaseIStream* s);                   // 0x00692900
+    bool __thiscall SerializeRead(SP::cIObjectDatabaseIStream* s);               // 0x00693e10
 };
-static inline void* StreamWriter(IStream* s) {
-    return ((FnVp0)((VObj*)s)->vt[0x20 / 4])(s);
-}
-static inline void* WriterValue(void* w) {
-    return ((FnVp0)((VObj*)w)->vt[0x18 / 4])(w);
-}
 struct cRefCounted;
 struct ToolVector {
     cRefCounted* mpBegin;                                    // +0x00
@@ -407,9 +400,9 @@ struct cPlayerInventory_s00ff_4d50 {
 
     cPlayerInventory_s00ff_4d50* __thiscall ctor();          // 0x00ff5190
     void __thiscall LoadToolData();               // 0x00ff4d50
-    bool __thiscall Read(IStream* s);             // 0x00ff50f0
+    bool __thiscall Read(SP::cIObjectDatabaseIStream* s);             // 0x00ff50f0
     void __thiscall BaseCtor();                   // 0x00c87b20
-    char __thiscall ReadBase(IStream* s);         // 0x00c883d0
+    char __thiscall ReadBase(SP::cIObjectDatabaseIStream* s);         // 0x00c883d0
 };
 // ---- items of slice s00ff4d50 end
 
@@ -477,16 +470,7 @@ struct IObj_s00ff3d40 {
 };
 struct Item_s00ff3d40 : ItemBase_s00ff3d40, IObj_s00ff3d40 {};
 static inline void* ObjCast_s00ff3d40(Item_s00ff3d40* p, u32 type) { return p ? ((IObj_s00ff3d40*)p)->Cast(type) : 0; }
-struct InvStreamCh_ff3f20 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void* GetStream();  // slot 6 (+0x18)
-};
-struct InvHost_ff3f20 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void v6(); virtual void v7();
-    virtual InvStreamCh_ff3f20* GetChannel();  // slot 8 (+0x20)
-};
-static __forceinline void InvWriteUint32_ff3f20(void* stream, u32 value) { FUN_0093aa70(stream, &value, 1, 0); }
+static __forceinline void InvWriteUint32_ff3f20(EA::IO::IStream* stream, u32 value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
 // ---- items of slice s01399700 end
 
 // @ 0x00ff3b30
@@ -616,9 +600,9 @@ void __fastcall FUN_00ff3e80(Inv* ecx_this)
 }
 
 // @ 0x00ff3f20
-bool __fastcall FUN_00ff3f20(Inv* ecx_this, void* edx, void* host)
+bool __fastcall FUN_00ff3f20(Inv* ecx_this, void* edx, SP::cIObjectDatabaseOStream* host)
 {
-    InvWriteUint32_ff3f20(((InvHost_ff3f20*)host)->GetChannel()->GetStream(), 0x9073163b);
+    InvWriteUint32_ff3f20(host->GetRecord()->GetStream(), 0x9073163b);
 
     char ok = ecx_this->BaseWrite(host);
     cVarListSerializer ser;
@@ -1137,7 +1121,7 @@ void __thiscall cPlayerInventory_s00ff_4d50::LoadToolData()
 }
 
 // @ 0x00ff50f0
-bool __thiscall cPlayerInventory_s00ff_4d50::Read(IStream* s)
+bool __thiscall cPlayerInventory_s00ff_4d50::Read(SP::cIObjectDatabaseIStream* s)
 {
     int id;
     ToolVector* tools = &mUnlockableTools;
@@ -1145,9 +1129,9 @@ bool __thiscall cPlayerInventory_s00ff_4d50::Read(IStream* s)
     cRefCounted* last = tools->mpEnd;
     tools->erase(first, last);
 
-    void* stream = StreamWriter(s);
-    void* value = WriterValue(stream);
-    EA_IO_ReadInt32(value, &id, 1, 0);
+    EA::ResourceMan::Record* stream = s->GetRecord();
+    EA::IO::IStream* value = stream->GetStream();
+    EA::IO::ReadInt32(value, &id, 1, 0);
 
     char ok = ReadBase(s);
     cVarListSerializer_s00ff_4d50 ser(this, &g_15b5ed8, 0x1a80d26);

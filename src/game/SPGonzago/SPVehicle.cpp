@@ -49,6 +49,9 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cString.h"
 #include "SP/cTribeTool.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "EA/ResourceMan/Record.h"
 #include <new>
@@ -699,7 +702,6 @@ cPlanetModel* PlanetModel();                // 0x00b3d350
 cConfigManager* ConfigManager();            // 0x0067dd30
 cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
-void WriteUint32(uint32_t handle, uint32_t* pValue, int count, int flags);  // 0x0093aa70
 // ---- items of slice s00c9de50 end
 
 // ---- items of slice s00c9ffd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1077,7 +1079,7 @@ public:
     cGameDataSub mSub;                           // +0x508 (0x500 bytes)
     uint8_t pad_a08[0xaf0 - 0xa08];
     uint32_t mpFlagHolder;                       // +0xaf0
-    uint32_t mReadValue;                         // +0xaf4
+    int32_t  mReadValue;                         // +0xaf4
     uint8_t pad_af8[0xb20 - 0xaf8];
     uint32_t mSubFlag618;                        // +0xb20
     uint32_t mMode;                              // +0xb24
@@ -1095,7 +1097,7 @@ public:
     void FUN_00ca31f0();                         // 0x00ca31f0
     void FUN_00ca3350(char enable);              // 0x00ca3350
     void FUN_00ca33b0(const Vector3* p);         // 0x00ca33b0
-    uint8_t FUN_00ca3660(void* stream);          // 0x00ca3660
+    uint8_t FUN_00ca3660(SP::cIObjectDatabaseIStream* stream);          // 0x00ca3660
     void FUN_00c9fb40(float x, float y, float z, float zero, float radius);   // 0x00c9fb40
     void FUN_00c9fb40(Vector3 pos, float zero, float radius);                 // 0x00c9fb40
     void FUN_00c9f6c0();                         // 0x00c9f6c0
@@ -1137,7 +1139,6 @@ void MatOwner_SetB(void* self, const Vector3* p, const Vector3* q);   // 0x006ba
 Vector3* DirectionToSurfacePosition(cPlanetModel_s00ca_3030* pm, Vector3* out, const Vector3* in);  // 0x00b815a0
 void cNavigationGoal_InitToward(void* goal, const Vector3* p, const Vector3* dir, float a, float b);  // 0x00ad2a50
 struct cGroundLayer { void addInterpolated(const void* desc, float blend); };   // 0x00ac7680
-bool ReadInt32(void* stream, int* value);                       // 0x0093a780
 bool cGameData_Read(cGameData_s00ca_3030* self, void* stream);             // 0x00b18600
 bool FUN_00bfc540(void* stream);                                // 0x00bfc540
 bool FUN_00c43c10(void* self, void* stream);                    // 0x00c43c10
@@ -1678,8 +1679,6 @@ struct Self72a0 {
 
 // ---- items of slice s00ca75e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0 operator_new
-extern "C" void  __cdecl FUN_0093a780(void* stream, void* out, int n, int b);                          // 0x0093a780 ReadInt32
-extern "C" void  __cdecl FUN_0093aa70(void* stream, void* out, int n, int b);                          // 0x0093aa70 WriteUint32
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int value, int unused);                               // 0x0093c5a0 EA::ConvertToString16
 extern "C" char  __cdecl FUN_00ac8050(void* archive, int key, void* elem);                             // 0x00ac8050 read list element
 extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                                             // 0x00b3d290
@@ -1782,7 +1781,7 @@ public:
     virtual void  v14();                     // +0x14
     virtual void* v18();                     // +0x18
     virtual void* v1c();                     // +0x1c
-    virtual void* v20();                     // +0x20
+    virtual EA::ResourceMan::Record* v20();  // +0x20
     virtual void  v24();                     // +0x24
     virtual void  v28();                     // +0x28
     virtual void  v2c(void* v);              // +0x2c
@@ -3268,10 +3267,9 @@ bool cVehicle::CanOccupyTerrain(int data)
 }
 
 extern SP::cDataSerializerGeneric gVehicleSerializationFields[]; // 0x0157cac8
-bool __cdecl WriteVehicleType(EA::IO::IStream*, const uint32_t*, int, int); // 0x0093aa70
 static inline void WriteVehicleType(EA::IO::IStream* stream, uint32_t type)
 {
-    WriteVehicleType(stream, &type, 1, 0);
+    EA::IO::WriteUint32(stream, &type, 1, 0);
 }
 
 // @ 0x00c9e9e0
@@ -5101,11 +5099,11 @@ void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b,
 }
 
 // @ 0x00ca3660
-uint8_t cGameData_s00ca_3030::FUN_00ca3660(void* stream)
+uint8_t cGameData_s00ca_3030::FUN_00ca3660(SP::cIObjectDatabaseIStream* stream)
 {
-    void* s1 = (*(void*(__thiscall**)(void*))*(void**)stream)(stream);
-    void* s2 = (*(void*(__thiscall**)(void*))*(void**)s1)(s1);
-    ReadInt32(s2, (int*)&mReadValue);
+    EA::ResourceMan::Record* s1 = stream->GetRecord();
+    EA::IO::IStream* s2 = s1->GetStream();
+    EA::IO::ReadInt32(s2, &mReadValue, 1, 0);
     uint8_t ok = 0;
     if (cGameData_Read(this, stream)) {
         if (FUN_00bfc540(stream)) {
@@ -5651,16 +5649,16 @@ void SpatialObject::FUN_00ca7520(ModelKey* key)
 void* __cdecl FUN_00ca75e0(cListArchive* mgr, UIntDeque* q)
 {
     q->FUN_00996460();
-    uint32_t count;
+    int32_t count;
     count = 0;
-    void* s0 = mgr->v20();
-    void* stream0 = ((cListArchive*)s0)->v18();
-    FUN_0093a780(stream0, &count, 1, 0);
-    for (uint32_t k = 0; k < count; ++k) {
-        void* s1 = mgr->v20();
-        void* stream1 = ((cListArchive*)s1)->v18();
-        uint32_t v;
-        FUN_0093a780(stream1, &v, 1, 0);
+    EA::ResourceMan::Record* s0 = mgr->v20();
+    EA::IO::IStream* stream0 = s0->GetStream();
+    EA::IO::ReadInt32(stream0, &count, 1, 0);
+    for (int32_t k = 0; k < count; ++k) {
+        EA::ResourceMan::Record* s1 = mgr->v20();
+        EA::IO::IStream* stream1 = s1->GetStream();
+        int32_t v;
+        EA::IO::ReadInt32(stream1, &v, 1, 0);
         q->push_back(v);
     }
     return mgr->v1c();
@@ -5674,10 +5672,10 @@ struct PtrVec {
 void __cdecl FUN_00ca7690(cListArchive* a, PtrVec* vec)
 {
     uint32_t count = vec->mpEnd - vec->mpBegin;
-    cListArchive* __restrict s0 = (cListArchive*)a->v20();
+    EA::ResourceMan::Record* __restrict s0 = a->v20();
     uint32_t n = count;
-    void* stream0 = s0->v18();
-    FUN_0093aa70(stream0, &n, 1, 0);
+    EA::IO::IStream* stream0 = s0->GetStream();
+    EA::IO::WriteUint32(stream0, &n, 1, 0);
     void** p = vec->mpBegin;
     void** e = vec->mpEnd;
     for (; p != e; ++p) {

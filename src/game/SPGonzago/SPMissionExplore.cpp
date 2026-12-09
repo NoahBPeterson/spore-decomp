@@ -6,6 +6,10 @@
 #include "SP/cEmpire.h"
 #include "SP/cPlanet.h"
 #include "SP/cSPMission.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_010666a0();                        // get minimap provider
@@ -14,10 +18,6 @@ extern "C" int   __cdecl FUN_00e31100d();                       // 0x00e31100 UT
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_0093ac80(void* stream, void* p);   // 0x0093ac80 ReadBool
-extern "C" void  __cdecl FUN_0093a780(void* stream, void* p, int n, int f);   // 0x0093a780
-extern "C" char  __cdecl FUN_0093a9a0v(void* s, void* p, int n);          // 0x0093a9a0 WriteBool-ish
-extern "C" void  __cdecl FUN_0093aa70v(void* s, void* p, int n, int f);    // 0x0093aa70 WriteUint32
 typedef unsigned int u32;
 typedef unsigned char u8;
 class Mob
@@ -70,42 +70,25 @@ class Ref
   public:
     void* Assign(void* p);                // 0x00b5f950 AutoRefCount<IWinText>::operator=
 };
-class IOutStream
-{
-  public:
-virtual void* s0();
-virtual void* s1();
-virtual void* s2();
-virtual void* s3();
-virtual void* s4();
-virtual void* s5();
-virtual void* s6();
-    virtual void  Finish_1c();      // slot 7 (0x1c)
-    virtual void* GetWriter_20();   // slot 8 (0x20)
-virtual void* s9();
-virtual void* s10();
-virtual void* s11();
-virtual void* s12();
-virtual void* s13();
-virtual void* s14();
-    virtual u32   GetVersion_3c();  // slot 15 (0x3c)
-};
-class IWriter
-{
-  public:
-virtual void* w0();
-virtual void* w1();
-virtual void* w2();
-virtual void* w3();
-virtual void* w4();
-virtual void* w5();
-    virtual void* GetStream_18();   // slot 6 (0x18)
-};
 static inline int  ld32(void* p, int off) { return *(int*)((char*)p + off); }
 static inline u8   ldb(void* p, int off) { return *(u8*)((char*)p + off); }
 static inline void** vtbl(void* p) { return *(void***)p; }
 struct Rec20 { u32 a, b, c, d, e; };
-struct Rec20f { float x, y, z; u8 b; float w; };
+struct Rec20f {
+    union {
+        struct { float x, y, z; };
+        float v[3];
+        int32_t iv[3];
+        uint32_t uv[3];
+    };
+    bool b;
+    union {
+        float w;
+        int32_t wi;
+        uint32_t wu;
+    };
+};
+struct Rec20fVec { Rec20f* mpBegin; Rec20f* mpEnd; };
 // ---- items of slice s00c4fe60 end
 
 // ---- items of slice s00c5b9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -225,32 +208,29 @@ Rec20* __cdecl FUN_00c50ad0(Rec20* first, Rec20* last, Rec20* dstEnd)
 }
 
 // @ 0x00c50b10
-void* __cdecl FUN_00c50b10(IOutStream* stream, char* rec)
+void* __cdecl FUN_00c50b10(SP::cIObjectDatabaseIStream* stream, Rec20f* rec)
 {
-    IWriter* w = (IWriter*)stream->GetWriter_20();
-    FUN_0093ac80(w->GetStream_18(), rec + 0xc);
-    IWriter* w2 = (IWriter*)stream->GetWriter_20();
-    void* s2 = w2->GetStream_18();
-    FUN_0093a780(s2, rec + 0x10, 1, 0);
-    if (stream->GetVersion_3c() >= 0x21000eu) {
-        IWriter* w3 = (IWriter*)stream->GetWriter_20();
-        void* s3 = w3->GetStream_18();
-        FUN_0093a780(s3, rec, 3, 0);
+    EA::ResourceMan::Record* w = stream->GetRecord();
+    EA::IO::ReadBool8(w->GetStream(), &rec->b);
+    EA::ResourceMan::Record* w2 = stream->GetRecord();
+    EA::IO::IStream* s2 = w2->GetStream();
+    EA::IO::ReadInt32(s2, &rec->wi, 1, 0);
+    if (stream->GetGameSerializationVersion() >= 0x21000eu) {
+        EA::ResourceMan::Record* w3 = stream->GetRecord();
+        EA::IO::IStream* s3 = w3->GetStream();
+        EA::IO::ReadInt32(s3, rec->iv, 3, 0);
     }
     return stream;
 }
 
 // @ 0x00c50ba0
-void* __cdecl FUN_00c50ba0(IOutStream* self, char* rec)
+void* __cdecl FUN_00c50ba0(SP::cIObjectDatabaseOStream* self, Rec20f* rec)
 {
-    bool b = rec[0xc] != 0;
-    IWriter* w = (IWriter*)self->GetWriter_20();
-    FUN_0093a9a0v(w->GetStream_18(), &b, 1);
-    IWriter* w2 = (IWriter*)self->GetWriter_20();
-    float f = *(float*)(rec + 0x10);
-    FUN_0093aa70v(w2->GetStream_18(), &f, 1, 0);
-    IWriter* w3 = (IWriter*)self->GetWriter_20();
-    FUN_0093aa70v(w3->GetStream_18(), rec, 3, 0);
+    bool b = rec->b != 0;
+    EA::IO::StreamWrite(self->GetRecord()->GetStream(), &b, 1);
+    uint32_t f = rec->wu;
+    EA::IO::WriteUint32(self->GetRecord()->GetStream(), &f, 1, 0);
+    EA::IO::WriteUint32(self->GetRecord()->GetStream(), rec->uv, 3, 0);
     return self;
 }
 
@@ -333,21 +313,20 @@ void __fastcall FUN_00c50dd0(void* ecx_this, void* edx, void* out)
 }
 
 // @ 0x00c50e00
-void __cdecl FUN_00c50e00(IOutStream* self, void* vec)
+void __cdecl FUN_00c50e00(SP::cIObjectDatabaseOStream* self, Rec20fVec* vec)
 {
-    char** bounds = (char**)vec;
-    int elementCount = (bounds[1] - bounds[0]) / 0x14;
-    IWriter* __restrict w = (IWriter*)self->GetWriter_20();
-    int n = elementCount;
-    void* stream = w->GetStream_18();
-    FUN_0093aa70v(stream, &n, 1, 0);
-    char* p = bounds[0];
-    char* e = bounds[1];
+    int elementCount = vec->mpEnd - vec->mpBegin;
+    EA::ResourceMan::Record* __restrict w = self->GetRecord();
+    uint32_t n = elementCount;
+    EA::IO::IStream* stream = w->GetStream();
+    EA::IO::WriteUint32(stream, &n, 1, 0);
+    Rec20f* p = vec->mpBegin;
+    Rec20f* e = vec->mpEnd;
     while (p != e) {
         FUN_00c50ba0(self, p);
-        p += 0x14;
+        p++;
     }
-    self->Finish_1c();
+    self->IsGood();
 }
 
 // @ 0x00c50e70

@@ -41,6 +41,9 @@ extern "C" char g_1667bae[];
 #include "SP/cPlanetRecord.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "cSPVector3.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
@@ -4960,7 +4963,6 @@ extern cPropertyList_s00de_23a0* gScriptProperties;   // 0x015a2df8
 extern "C" void  __cdecl FUN_00f47380(void* pBlock);                                       // 0x00f47380 operator delete
 extern "C" void  __cdecl FUN_00806e40(void* pWindow, int nA, int nB);                      // 0x00806e40 AutoSizeWindowForText
 extern "C" void  __cdecl FUN_00806ee0(void* pWindow, float fDelta);                        // 0x00806ee0
-extern "C" void  __cdecl FUN_0093aa70(void* pStream, void* pValue, int nCount, int nEndian); // 0x0093aa70 EA::IO::WriteUint32
 extern "C" void  __cdecl FUN_00ae2e40(void* pStream, void* pValue);                        // 0x00ae2e40
 extern "C" void* __cdecl FUN_00921580(void* pNode);                                        // 0x00921580 RBTreeIncrement
 extern "C" bool  __cdecl FUN_00685520(int nFlag);                                          // 0x00685520 IsWorldLayoutFlagSet
@@ -5215,18 +5217,6 @@ public:
     tRBNode*  mBegin;                                   // +0x08
     uint32_t  m0c, m10;
     uint32_t  mCount;                                   // +0x14
-};
-class tArchive {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-    virtual void* v18();                                // +0x18
-    virtual void  v1c();                                // +0x1c
-    virtual tArchive* v20();                            // +0x20
 };
 class tSimData {
 public:
@@ -11214,35 +11204,35 @@ void __thiscall cGalaxyGameEntryImpl_s00de_41b0::FUN_00de4c20(char bFlag)
 }
 
 // @ 0x00de4c80
-void __cdecl FUN_00de4c80(tArchive* pSer, tRBTree* pTree)
+void __cdecl FUN_00de4c80(SP::cIObjectDatabaseOStream* pSer, tRBTree* pTree)
 {
-    struct W { static void Put(void* s, uint32_t v) { FUN_0093aa70(s, &v, 1, 0); } };
+    struct W { static void Put(EA::IO::IStream* s, uint32_t v) { EA::IO::WriteUint32(s, &v, 1, 0); } };
     uint32_t nCount = pTree->mCount;
-    W::Put(pSer->v20()->v18(), nCount);
+    W::Put(pSer->GetRecord()->GetStream(), nCount);
     tRBNode* pNode = (tRBNode*)pTree->mBegin;
     tRBNode* pEnd = (tRBNode*)&pTree->mEnd;
     for (; pNode != pEnd; pNode = (tRBNode*)FUN_00921580(pNode)) {
-        W::Put(pSer->v20()->v18(), pNode->mKey);
-        pSer->v1c();
+        W::Put(pSer->GetRecord()->GetStream(), pNode->mKey);
+        pSer->IsGood();
     }
-    pSer->v1c();
+    pSer->IsGood();
 }
 
 // @ 0x00de4d90
-void __cdecl FUN_00de4d90(tArchive* pSer, tRBTree* pTree)
+void __cdecl FUN_00de4d90(SP::cIObjectDatabaseOStream* pSer, tRBTree* pTree)
 {
-    struct W { static void Put(void* s, uint32_t v) { FUN_0093aa70(s, &v, 1, 0); } };
+    struct W { static void Put(EA::IO::IStream* s, uint32_t v) { EA::IO::WriteUint32(s, &v, 1, 0); } };
     uint32_t nCount = pTree->mCount;
-    W::Put(pSer->v20()->v18(), nCount);
+    W::Put(pSer->GetRecord()->GetStream(), nCount);
     tRBNode* pNode = (tRBNode*)pTree->mBegin;
     tRBNode* pEnd = (tRBNode*)&pTree->mEnd;
     for (; pNode != pEnd; pNode = (tRBNode*)FUN_00921580(pNode)) {
         FUN_00ae2e40(pSer, &pNode->mKey);
-        pSer->v1c();
+        pSer->IsGood();
         FUN_00ae2e40(pSer, &pNode->mValue);
-        pSer->v1c();
+        pSer->IsGood();
     }
-    pSer->v1c();
+    pSer->IsGood();
 }
 
 // @ 0x00de4e20
