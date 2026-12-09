@@ -19,10 +19,10 @@
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@CreatureEffect@nSPCreatureAnim@@QAEXPAVcIVisualEffect@Swarm@EA@@KK@Z  009caa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Init@CreatureEffect@nSPCreatureAnim@@QAEXKKK@Z  009caa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ??0CreatureEffect@nSPCreatureAnim@@QAE@XZ  009caac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?LookupEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEPAUCreatureEffect@2@K@Z  009cab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?FindFirstEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEPAUCreatureEffect@2@K@Z  009cab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?DeleteCreatureEffect@@YAXPAUCreatureEffect@nSPCreatureAnim@@@Z  009cabb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ??4CreatureEffect@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009cabd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/creature_spore.cpp  ?RemoveEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEXPAUCreatureEffect@2@@Z  009cb460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/creature_spore.cpp  ?DeleteEffect@RetailCreatureInstanceData@nSPCreatureAnim@@QAEXPAUCreatureEffect@2@@Z  009cb460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?resize@WiggleStaticVec@nSPCreatureAnim@@QAEXK@Z  009cb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cNumBlocksCommand@?A0x626422d7@@UAEXAAVcArguments@ArgScript@EA@@@Z  009cb9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature_spore.cpp  ?Execute@cParentIndexCommand@nSPCreatureAnim@@UAEXAAVcArguments@ArgScript@EA@@@Z  009ccfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
