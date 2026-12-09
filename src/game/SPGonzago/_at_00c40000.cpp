@@ -25,6 +25,7 @@ extern "C" char g_146dfc8[];
 #include "SP/cGameNounManager.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cTribe.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include <new>
 using SP::cGameData;
@@ -448,7 +449,6 @@ struct cMissionKeys {
 // ---- items of slice s00c4cb90 end
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   __cdecl FUN_00f47380(void* p);                     // operator delete
 extern "C" void* __cdecl FUN_01021300();
 extern "C" int   __cdecl FUN_01021240();
 extern "C" void* __cdecl FUN_010212a0();
@@ -754,10 +754,10 @@ void* __fastcall FUN_00c4dca0(void* ecx_this, void* edx, u8 flags)
 {
     void* p = *(void**)((char*)ecx_this + 0x200);
     if (p && *(int*)((char*)p - 4) != 0)
-        FUN_00f47380(p);
+        operator delete[](p);
     ((SP::ThisStubs*)ecx_this)->B();
     if (flags & 1)
-        FUN_00f47380(ecx_this);
+        operator delete[](ecx_this);
     return ecx_this;
 }
 
@@ -1023,7 +1023,7 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
                 (*(void(__thiscall**)(void*))(*(char**)*it + 4))(*it);
         }
         if (planetVec.b && *((int*)planetVec.b - 1) != 0)
-            FUN_00f47380(planetVec.b);
+            operator delete[](planetVec.b);
 
         chosen = bestStar;
     }

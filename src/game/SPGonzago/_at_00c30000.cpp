@@ -23,6 +23,7 @@ extern "C" char g_157a1f8[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameBundle.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -123,7 +124,6 @@ uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
 uint32_t __cdecl FUN_00c34ee0(void* a, uint32_t b);  // 0x00c34ee0
 uint32_t __cdecl FUN_00c316c0(void* self, void* planet); // 0x00c316c0
 uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
-void*    __cdecl FUN_00f473a0(uint32_t size, const char* tag, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00f473a0 operator new
 void*    __cdecl FUN_0067ddd0();                      // 0x0067ddd0 (EffectsManagerPtr)
 void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
 class cEmpire {
@@ -354,8 +354,6 @@ typedef unsigned char  u8;
 typedef          int   s32;
 extern u32*        g_pBucketArr;   // 0x0152d6a0
 extern u32         g_nBuckets;     // 0x0152d6a4
-void*  __cdecl FUN_00f473a0(u32 size, const char* name, u32 a, u32 b, u32 c, u32 d);
-void   __cdecl FUN_00f47380(void* p);
 struct WStr {
   u32* mBegin;   // +0x00
   u32* mEnd;     // +0x04
@@ -821,7 +819,7 @@ void FF359A0::Setup(void* star, uint8_t flag)
         }
         else
         {
-            void* p = FUN_00f473a0(0x220, "Simulator", 0, 0, 0, 0);
+            void* p = operator new[](0x220, "Simulator", 0, 0, 0, 0);
             if (p)
                 picked = ((C0EB0EA0*)p)->Ctor();
         }
@@ -831,13 +829,13 @@ void FF359A0::Setup(void* star, uint8_t flag)
         void* pl = ((StarMgr*)FUN_00b3d2a0())->GetPlayerStar();
         if (pl == *(void**)((char*)this + 0x84))
         {
-            void* p = FUN_00f473a0(0x28, "Simulator", 0, 0, 0, 0);
+            void* p = operator new[](0x28, "Simulator", 0, 0, 0, 0);
             if (p)
                 picked = ((C0EAB410*)p)->Ctor(4);
         }
         else
         {
-            void* p = FUN_00f473a0(0x28, "Simulator", 0, 0, 0, 0);
+            void* p = operator new[](0x28, "Simulator", 0, 0, 0, 0);
             if (p)
                 picked = ((C0EAB410*)p)->Ctor(3);
         }
@@ -1285,7 +1283,7 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
   EAIter it = ((EAHash*)0x0152d69c)->find(key);
   if (it.p0 == g_pBucketArr[g_nBuckets]) {
     GroundContainer* gc;
-    Big2* raw = (Big2*)FUN_00f473a0(0x74, "Simulator", 0, 0, 0, 0);
+    Big2* raw = (Big2*)operator new[](0x74, "Simulator", 0, 0, 0, 0);
     if (raw == 0) gc = 0;
     else gc = (GroundContainer*)raw->init(self);
 
@@ -1310,9 +1308,9 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
       gc->name.assign(picked->mBegin, picked->mEnd);
     }
     if ((((u32)path.mEnd - (u32)path.mBegin) & ~1u) > 2 && path.mBegin)
-      FUN_00f47380(path.mBegin);
+      operator delete[](path.mBegin);
     if ((((u32)name.mEnd - (u32)name.mBegin) & ~1u) > 2 && name.mBegin)
-      FUN_00f47380(name.mBegin);
+      operator delete[](name.mBegin);
 
     u32 v = (u32)param;
     if (gc->list.mEnd < gc->list.mCap) {
@@ -1331,7 +1329,7 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
     }
 
     if ((((u32)fmt.mEnd - (u32)fmt.mBegin) & ~1u) > 2 && fmt.mBegin)
-      FUN_00f47380(fmt.mBegin);
+      operator delete[](fmt.mBegin);
   } else {
     u32* slot = (u32*)it.p0 + 1;
     u32 a = *slot;
@@ -1420,7 +1418,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
         void* p = (void*)*it;
         if (p != 0) ((TFv0)(*(void***)p)[0x0c0 / 4])(p);
       }
-      if (vec.mBegin != 0 && buf[-1] != 0) FUN_00f47380(vec.mBegin);
+      if (vec.mBegin != 0 && buf[-1] != 0) operator delete[](vec.mBegin);
     }
   }
 }
