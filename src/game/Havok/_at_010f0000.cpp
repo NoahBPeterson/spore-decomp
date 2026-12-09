@@ -3375,6 +3375,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
                 result.m_potentialContacts->m_firstFreeRepresentativeContact =
                     (hkProcessCdPoint_s010f_f9e0**)((char*)result.m_potentialContacts->m_firstFreeRepresentativeContact + 4);
             }
+        }
     } while (0);
 
     entry->m_numContactPoints = manifold[2];
