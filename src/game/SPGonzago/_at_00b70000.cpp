@@ -17,6 +17,7 @@ extern "C" char g_13ebb38[];
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cGonzagoSubsystem.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "SP/cHierGrid.h"
@@ -1280,7 +1281,7 @@ void* FUN_00b3d320();                            // 0x00b3d320
 void* FUN_00b2b1e0(void* x);                     // 0x00b2b1e0
 int   FUN_00b8f860();                            // 0x00b8f860
 void* FUN_00b1de80();                            // 0x00b1de80
-u32   FUN_00b5b800();                            // 0x00b5b800  SP::GetCurrentGameMode
+u32   FUN_00b5b800();                            // 0x00b5b800  SP::GetCurrentGameMode (caller has gotos)
 void* FUN_00b3d300(u32 id);                      // 0x00b3d300  SP::NounManager
 void  FUN_00b225d0(void* mgr, u32 id);           // 0x00b225d0  cGameNounManager::RemoveNoun
 u8    SP_cPropertyList_GetDescription(void* self, u32 id);  // 0x006a25a0 thiscall ret 4
@@ -1610,7 +1611,6 @@ struct Ext {
     void   FUN_00a24480(uint32 a, uint32 b);               // 0x00a24480
     void   FUN_00a1b6c0(uint32 a, uint32 b);               // 0x00a1b6c0  hashtable::DoFreeNodes
     void   FUN_00ae6970();                                 // 0x00ae6970  ~vector<AutoRefCount<cStarRecord>>
-    void   FUN_00b5b9a0();                                 // 0x00b5b9a0  ~cGonzagoSubsystem
     void   FUN_00b77780(const void* hasher, const void* equal);  // 0x00b77780  SpawnTable ctor
     void   FUN_00b74f80(void* node, float a, float b);     // 0x00b74f80  per-node effect update
     void   FUN_00b74590(void* node);                       // 0x00b74590  per-node effect release
@@ -6826,7 +6826,7 @@ void Mgr::Destroy()
         FUN_00571db0(v, *(int*)(self + 0x28), *(int*)(self + 0x2c), *(int*)(self + 0x30),
                      *(int*)(self + 0x34));
     }
-    ((Ext*)(self + 4))->FUN_00b5b9a0();
+    ((::cGonzagoSubsystem*)(self + 4))->~cGonzagoSubsystem();
     *(void**)self = (void*)DAT_013eb394;
 }
 
