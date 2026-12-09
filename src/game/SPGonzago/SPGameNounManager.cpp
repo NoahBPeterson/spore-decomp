@@ -2979,10 +2979,10 @@ void SP::cGameNounManager::RemoveHerd(SP::cHerd* herd)
     if (mAvatarHerd == herd) mAvatarHerd = 0;
 }
 
-// @ 0x00b22960
 // a node of the pending list at mPendingDataNode: eastl::list<AutoRefCount<cGameData>>
 struct PendingNode : eastl::ListNodeBase { IRefCount* value; };
 
+// @ 0x00b22960
 void SP::cGameNounManager::OnIdle()
 {
     g_167c988.SetSerializer();
