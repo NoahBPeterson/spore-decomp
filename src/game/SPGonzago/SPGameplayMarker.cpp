@@ -16,6 +16,10 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/UTFWin/ISerializer.h"
 using EA::UTFWin::ISerializer;
 
@@ -25,8 +29,6 @@ extern "C" char g_146c44c[];
 extern "C" char g_146c460[];
 struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
 struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
-bool  __cdecl FUN_0093aa70(void*, void*, int, int);            // 0x0093aa70 WriteUint32
-bool  __cdecl FUN_0093a9d0(void*, void*, int, int);            // 0x0093a9d0 WriteUint16
 struct Fn88670 { void __thiscall f(void*); };                 // 0x00c88670
 struct Fn886d0 { void __thiscall f(void*); };                 // 0x00c886d0
 struct C3ebd0 { void f(int* p); };                             // 0x00c3ebd0
@@ -67,16 +69,11 @@ public:
     virtual void ReadBlock(void* pDest, uint nCount);   // 0x34
 };
 void ReadInt32(IOStream* pStream, void* pDest, int nCount, int bFlag);
-struct GameplayStreamHolder {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // +0x18
-};
 struct GameplayArchive {
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
     virtual void slot6(); virtual void slot7();
-    virtual GameplayStreamHolder* GetStreamHolder(); // +0x20
+    virtual EA::ResourceMan::Record* GetStreamHolder(); // +0x20
     virtual void slot9(); virtual void slot10(); virtual void slot11(); virtual void slot12();
     virtual void TransferBlock(void* data, unsigned size); // +0x34
 };
@@ -98,8 +95,6 @@ struct GameplayMarkerState {
     bool needsRecreation; // +0x1c4
 };
 struct FnC8b2e0 { void __thiscall f(); };                     // 0x00c8b2e0 cSpatialObject teardown
-void __cdecl GameplayReadInt32(void*, void*, int, int); // 0x0093a780
-void __cdecl GameplayReadUint16(void*, void*, int, int); // 0x0093a700
 struct GameplaySpatialReader {
     bool Read(SP::cIObjectDatabaseIStream&); // 0x00c88b00
 };
@@ -258,10 +253,10 @@ bool cGameplayMarker::Write(void* stream)
 {
     GameplayArchive* archive = static_cast<GameplayArchive*>(stream);
     {
-        GameplayStreamHolder* __restrict holder = archive->GetStreamHolder();
+        EA::ResourceMan::Record* __restrict holder = archive->GetStreamHolder();
         uint32_t tag = 0x36be278;
-        void* output = holder->GetStream();
-        FUN_0093aa70(output, &tag, 1, 0);
+        EA::IO::IStream* output = holder->GetStream();
+        EA::IO::WriteUint32(output, &tag, 1, 0);
     }
     SP::cIObjectDatabaseOStream& outputArchive =
         *static_cast<SP::cIObjectDatabaseOStream*>(stream);
@@ -284,10 +279,10 @@ bool cGameplayMarker::Write(void* stream)
         SP::cVarListSerializer::kSignature);
     result &= serializer.Serialize(outputArchive);
     {
-        GameplayStreamHolder* __restrict holder = archive->GetStreamHolder();
-        uint32_t size = 0x88;
-        void* output = holder->GetStream();
-        FUN_0093a9d0(output, &size, 1, 0);
+        EA::ResourceMan::Record* __restrict holder = archive->GetStreamHolder();
+        uint16_t size = 0x88;
+        EA::IO::IStream* output = holder->GetStream();
+        EA::IO::WriteUint16(output, &size, 1, 0);
     }
     archive->TransferBlock(state->nounData, 0x88);
     return result;
@@ -297,9 +292,9 @@ bool cGameplayMarker::Write(void* stream)
 bool cGameplayMarker::Read(void* pData)
 {
     GameplayArchive* archive = static_cast<GameplayArchive*>(pData);
-    void* input = archive->GetStreamHolder()->GetStream();
-    uint32_t tag;
-    GameplayReadInt32(input, &tag, 1, 0);
+    EA::IO::IStream* input = archive->GetStreamHolder()->GetStream();
+    int32_t tag;
+    EA::IO::ReadInt32(input, &tag, 1, 0);
     SP::cIObjectDatabaseIStream& inputArchive =
         *static_cast<SP::cIObjectDatabaseIStream*>(pData);
     bool result = true;
@@ -309,12 +304,11 @@ bool cGameplayMarker::Read(void* pData)
         reinterpret_cast<SP::cDataSerializerGeneric*>(&sGameplayMarkerFields),
         SP::cVarListSerializer::kSignature);
     result &= serializer.Serialize(inputArchive);
-    uint32_t size = 0x88;
-    void* blockInput = archive->GetStreamHolder()->GetStream();
-    GameplayReadUint16(blockInput, &size, 1, 0);
-    uint32_t maxSize = 0x88;
-    const uint16_t* chosen = (uint16_t)maxSize < (uint16_t)size ?
-        reinterpret_cast<const uint16_t*>(&maxSize) : reinterpret_cast<const uint16_t*>(&size);
+    uint16_t size = 0x88;
+    EA::IO::IStream* blockInput = archive->GetStreamHolder()->GetStream();
+    EA::IO::ReadUint16(blockInput, &size, 1, 0);
+    uint16_t maxSize = 0x88;
+    const uint16_t* chosen = maxSize < size ? &maxSize : &size;
     archive->TransferBlock(reinterpret_cast<GameplayMarkerState*>(this)->nounData, *chosen);
     return result;
 }

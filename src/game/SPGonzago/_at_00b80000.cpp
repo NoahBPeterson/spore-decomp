@@ -10,17 +10,10 @@ extern "C" char g_1465858[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cSPSpaceInventoryItem.h"
 #include "SP/cSPEditorSpeciesManager.h"
-struct PlantArchiveStreamHolder {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // +0x18
-};
-struct PlantArchive {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void slot6(); virtual void slot7();
-    virtual PlantArchiveStreamHolder* GetStreamHolder(); // +0x20
-};
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 extern SP::cDataSerializerGeneric gPlantCargoSerializerList[]; // 0x0156bd78
 SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 
@@ -583,7 +576,6 @@ struct PtrVec {
 #define PtrVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
 void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
                          int c, int d);                                       // 0x00f473a0
-void __cdecl ReadInt32(void* s, unsigned* dst, unsigned n, int z);            // 0x0093a780
 struct PushVec {
     void* begin;   // +0
     void* end;     // +4
@@ -697,41 +689,21 @@ struct LayoutElem {
     void SetSerializer();                                                  // 0x00c2e4e0
 };
 #define ElemDtor(p) ((LayoutElem*)(p))->SetSerializer()
-struct ISerialStream {
-virtual void vt00();
-virtual void vt04();
-virtual void vt08();
-virtual void vt0c();
-virtual void vt10();
-virtual void vt14();
-virtual void vt18();
-virtual void vt1c();
-    virtual void* GetSerializer();            // slot +0x20 -> index 8
-};
-struct ISerializer {
-virtual void vt00();
-virtual void vt04();
-virtual void vt08();
-virtual void vt0c();
-virtual void vt10();
-virtual void vt14();
-    virtual void* GetReader();                // slot +0x18 -> index 6
-};
-static void* Reader(ISerialStream* s);  // 0x00b8eaa0 (defined below; used by a stub's inline body)
+static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s);  // 0x00b8eaa0 (defined below; used by a stub's inline body)
 bool cPropertyList::Serialize(void* stream)
 {
     int* a = (int*)this;
-    ISerialStream* s = (ISerialStream*)stream;
-    unsigned count;
+    SP::cIObjectDatabaseIStream* s = (SP::cIObjectDatabaseIStream*)stream;
+    int32_t count;
 
     // --- civ data (0x50-byte cCivData*) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     {
         int* ve = a + 0x15c / 4;                 // {begin,end,cap}
         VectorInsert((void*)ve[0], (void*)ve[1], 0);
         ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
     }
-    for (unsigned i = 0; i < count; i++) {
+    for (int32_t i = 0; i < count; i++) {
         void* o = EAAllocate(0x50, "Simulator/cCivData", 0, 0, 0, 0);
         void* v = o ? (CIV_CTOR(o), o) : 0;
         CIV_FROM(v, s);
@@ -746,7 +718,7 @@ bool cPropertyList::Serialize(void* stream)
     }
 
     // --- tribe data (0x18-byte cTribeData*) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     {
         int* ve = a + 0x170 / 4;
         VectorInsert((void*)ve[0], (void*)ve[1], 0);
@@ -767,7 +739,7 @@ bool cPropertyList::Serialize(void* stream)
     }
 
     // --- rules (0x2c-byte) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     PtrVec* rv = (PtrVec*)(a + 0x134 / 4);
     rv->eraseRange(rv->begin, rv->end);
     for (unsigned i = 0; i < count; i++) {
@@ -790,7 +762,7 @@ bool cPropertyList::Serialize(void* stream)
     }
 
     // --- commodity node data (8-byte) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     {
         int* ve = a + 0xe4 / 4;
         VectorInsert((void*)ve[0], (void*)ve[1], 0);
@@ -844,7 +816,6 @@ extern "C" void  __cdecl FUN_00693900(void);                                    
 extern "C" void* __cdecl FUN_00ac0d80(void* first, void* last, void* key);                 // 0x00ac0d80
 extern "C" void* __cdecl FUN_010212a0(void);                                               // 0x010212a0
 extern "C" void* __cdecl FUN_0093aa70(void* stream, void* data, int n, int a);             // 0x0093aa70
-extern "C" void* __cdecl FUN_0093a780(void* stream, void* data, int n, int a);             // 0x0093a780
 extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b);            // 0x00b8fc10 (thiscall-ish; ECX=tree)
 extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
 extern "C" void* __cdecl FUN_00b8e180(void);                                               // 0x00b8e180
@@ -1467,10 +1438,10 @@ void cPropertyList::Dtor()
 }
 
 // @ 0x00b8eaa0
-static void* Reader(ISerialStream* s)
+static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s)
 {
-    ISerializer* ser = (ISerializer*)s->GetSerializer();
-    return ser->GetReader();
+    EA::ResourceMan::Record* ser = s->GetRecord();
+    return ser->GetStream();
 }
 
 // @ 0x00b8ef40
@@ -1556,14 +1527,13 @@ cPropertyList& cPropertyList::AssignCopy(const cPropertyList& o)
 }
 
 // @ 0x00b8f230
-char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c)
+char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void* c)
 {
   (void)a; (void)b; (void)c;
   void* buf = EastlNew(50000, "Simulator", 0, 0, 0, 0);
-  char* stream = (char*)param;
-  char* io = (char*)((void* (*)(void*))VFn(stream, 0x18))(stream);   // param->vfn[0x18]() -> stream
-  unsigned readv = 0;
-  FUN_0093a780(io, &readv, 1, 0);         // ReadInt32(io, &local, 1, 0)
+  EA::IO::IStream* io = param->GetStream();
+  int32_t readv = 0;
+  EA::IO::ReadInt32(io, &readv, 1, 0);
   int len = (int)((int (*)(void*))VFn(io, 0x1c))(io);
   ((void (*)(void*, int))VFn(io, 0x30))(io, len);
 
@@ -1571,7 +1541,7 @@ char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c)
   void* mem = EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
   if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
 
-  int l2 = (int)((int (*)(void*))VFn(stream, 0x1c))(stream);
+  int l2 = (int)((int (*)(void*))VFn(param, 0x1c))(param);
   FUN_0093b8e0(buf, l2);
   ((void (*)(void*, int))VFn(mem, 0x28))(mem, 0);
   zu = 0;
@@ -1761,10 +1731,10 @@ void S::FUN_00b8f9b0(int* out)
 // @ 0x00b8fa40
 bool S::FUN_00b8fa40(void* stream)
 {
-    PlantArchiveStreamHolder* __restrict holder = static_cast<PlantArchive*>(stream)->GetStreamHolder();
+    EA::ResourceMan::Record* __restrict holder = static_cast<SP::cIObjectDatabaseOStream*>(stream)->GetRecord();
     uint32_t version = 0x70a2863c;
-    void* output = holder->GetStream();
-    FUN_0093aa70(output, &version, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
     bool baseResult = reinterpret_cast<SP::cSPSpaceInventoryItem*>((char*)this - 0xc)->SP::cSPSpaceInventoryItem::Write(
         *static_cast<SP::cIObjectDatabaseOStream*>(stream));
     SP::cVarListSerializer serializer((char*)this - 0xc, gPlantCargoSerializerList,
@@ -1778,9 +1748,9 @@ bool S::FUN_00b8fa40(void* stream)
 // @ 0x00b8fad0
 bool S::FUN_00b8fad0(void* stream)
 {
-    void* input = static_cast<PlantArchive*>(stream)->GetStreamHolder()->GetStream();
-    uint32_t version;
-    FUN_0093a780(input, &version, 1, 0);
+    EA::IO::IStream* input = static_cast<SP::cIObjectDatabaseIStream*>(stream)->GetRecord()->GetStream();
+    int32_t version;
+    EA::IO::ReadInt32(input, &version, 1, 0);
     bool baseResult = reinterpret_cast<SP::cSPSpaceInventoryItem*>((char*)this - 0xc)->SP::cSPSpaceInventoryItem::Read(
         *static_cast<SP::cIObjectDatabaseIStream*>(stream));
     SP::cVarListSerializer serializer((char*)this - 0xc, gPlantCargoSerializerList,

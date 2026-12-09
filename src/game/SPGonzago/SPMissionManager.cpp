@@ -20,6 +20,10 @@ extern "C" char g_16dac54[];
 #include "SP/cSPMission.h"
 #include "SP/cSPTimer.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
@@ -34,8 +38,6 @@ static inline void** vtbl(const void* p) { return *(void***)p; }
 void* FUN_01021300();                                  // 0x01021300
 void* __stdcall FUN_01002bd0(u32 key);                 // 0x01002bd0
 void* __stdcall FUN_00b3d3e0();                        // 0x00b3d3e0
-void  __cdecl   FUN_0093aa70(void* stream, u32* v, int n, int m); // 0x0093aa70
-void  __cdecl   FUN_0093a9a0(void* stream, void* v, int n);       // 0x0093a9a0
 void  __stdcall FUN_00c47b10(u32 arg);                 // 0x00c47b10
 struct COps
 {
@@ -156,7 +158,6 @@ void*  __cdecl PropertyManager();                               // 0x0067de30
 bool   __cdecl GetPropertyAsKey(void* pProp, uint32_t nKey, void* pOut);   // 0x006a1250
 bool   __cdecl GetPropertyAsUint32Array(void* pProp, uint32_t nKey, int32_t* pnCount, uint32_t** ppArray);  // 0x006a0840
 bool   __cdecl GetPropertyAsKeyArray(void* pProp, uint32_t nKey, int32_t* pnCount, void** ppArray);         // 0x006a0ae0
-bool   __cdecl WriteUint32(void* pStream, const uint32_t* pValue, uint32_t nCount, int32_t nFlag);          // 0x0093aa70
 bool   __cdecl IsWorldLayoutFlagSet(uint32_t nFlag);            // 0x00685520
 void   __cdecl operator_delete_array(void* pBlock);             // 0x00f47380
 void*  __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
@@ -356,7 +357,7 @@ public:
     virtual void* v14();
     virtual void* v18();            // +0x18 write handle
     virtual void  v1c();            // +0x1c
-    virtual cOutStream* v20();      // +0x20
+    virtual EA::ResourceMan::Record* v20();   // +0x20
 };
 class cVarListSerializer_s00fe_c590 {
 public:
@@ -728,19 +729,6 @@ void  __stdcall SetSerializer(void* parser, int zero);  // 0x00c2e4e0
 struct cSerializerParser { void SetSerializer(); };     // 0x00c2e4e0 (thiscall, no args)
 void  operator delete(void* p);                         // 0x00f47380 (scalar deleting dtor helper)
 void* EAAllocate(int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-void ReadInt32(void* reader, void* dst, int count, int flag);   // 0x0093a780
-struct cSerialStream
-{
-virtual void  v00();
-virtual void  v04();
-virtual void  v08();
-virtual void  v0c();
-virtual void  v10();
-virtual void  v14();
-    virtual void* v18();      // +0x18
-    virtual void  v1c();      // +0x1c
-    virtual void* v20();      // +0x20
-};
 struct cVarListSerializer_s00fe_d430
 {
     void* mpValue;
@@ -1378,10 +1366,10 @@ extern SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
 // @ 0x00febb90
 u8 cSPMissionManager::Write(void* stream)
 {
-    cOutStream* __restrict holder = ((cOutStream*)stream)->v20();
+    EA::ResourceMan::Record* __restrict holder = ((SP::cIObjectDatabaseOStream*)stream)->GetRecord();
     u32 key = 0x2aa56c7;
-    void* output = holder->v18();
-    FUN_0093aa70(output, &key, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &key, 1, 0);
     SP::cVarListSerializer serializer((char*)this - 8, gMissionManagerSerializerList, 0x1a80d26);
     return serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
@@ -1621,24 +1609,13 @@ i32 FUN_00fec010(int* v)
 }
 
 // @ 0x00fec3c0
-struct StreamIO_fec3c0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14();
-    virtual void* GetStream();                       // +0x18
-};
-struct StreamOwner_fec3c0 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual StreamIO_fec3c0* GetIO();                // +0x20
-};
-static inline void WriteU32_fec3c0(void* s, u32 v) { FUN_0093aa70(s, &v, 1, 0); }
-static inline void WriteBool_fec3c0(void* s, bool v) { FUN_0093a9a0(s, &v, 1); }
-void* FUN_00fec3c0(void* obj, u8* value)
+static inline void WriteU32_fec3c0(EA::IO::IStream* s, u32 v) { EA::IO::WriteUint32(s, &v, 1, 0); }
+static inline void WriteBool_fec3c0(EA::IO::IStream* s, bool v) { EA::IO::StreamWrite(s, &v, 1); }
+void* FUN_00fec3c0(SP::cIObjectDatabaseOStream* obj, u8* value)
 {
-    StreamOwner_fec3c0* o = (StreamOwner_fec3c0*)obj;
-    WriteU32_fec3c0(o->GetIO()->GetStream(), 1);
+    WriteU32_fec3c0(obj->GetRecord()->GetStream(), 1);
     u8 flag = (u8)(*value & 1);
-    void* s2 = o->GetIO()->GetStream();
+    EA::IO::IStream* s2 = obj->GetRecord()->GetStream();
     WriteBool_fec3c0(s2, flag != 0);
     return obj;
 }
@@ -1875,10 +1852,10 @@ void __cdecl FUN_00feca80(cOutStream* pOut, tSerializeNode* pList)
         for (tSerializeNode* p = pList->mpNext; p != pList; p = p->mpNext)
             ++nCount;
 
-        cOutStream* __restrict pStream = pOut->v20();
+        EA::ResourceMan::Record* __restrict pStream = pOut->v20();
         uint32_t nValue = nCount;
-        void* pHandle = pStream->v18();
-        WriteUint32(pHandle, &nValue, 1, 0);
+        EA::IO::IStream* pHandle = pStream->GetStream();
+        EA::IO::WriteUint32(pHandle, &nValue, 1, 0);
 
         for (tSerializeNode* p = pList->mpNext; p != pList; p = p->mpNext) {
             SP::cVarListSerializer serializer(&p->mPayload, gMissionNodeSerializerList, 0x1a80d26);
@@ -2448,24 +2425,23 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
 }
 
 // @ 0x00feda00
-void RecentListRead(void* stream, ListAnchor* anchor)
+void RecentListRead(SP::cIObjectDatabaseIStream* stream, ListAnchor* anchor)
 {
     anchor->Ctor();
     anchor->mpNext = anchor;
     anchor->mpPrev = anchor;
 
-    uint32_t count = 0;
-    cSerialStream* s = (cSerialStream*)stream;
-    cSerialStream* strm = (cSerialStream*)s->v20();
-    void* reader = strm->v18();
-    ReadInt32(reader, &count, 1, 0);
+    int32_t count = 0;
+    EA::ResourceMan::Record* strm = stream->GetRecord();
+    EA::IO::IStream* reader = strm->GetStream();
+    EA::IO::ReadInt32(reader, &count, 1, 0);
 
-    for (uint32_t i = 0; i < count; ++i)
+    for (int32_t i = 0; i < count; ++i)
     {
         tRecentMission value;
 
         SP::cVarListSerializer ser(&value, (SP::cDataSerializerGeneric*)&kSerializerStream, 0x1a80d26);
-        ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+        ser.Serialize(*stream);
 
         RecentNode* node = (RecentNode*)EAAllocate(
             0x40, "Simulator", 0, 0,
@@ -2482,7 +2458,7 @@ void RecentListRead(void* stream, ListAnchor* anchor)
         }
     }
 
-    s->v1c();
+    stream->IsGood();
 }
 
 // @ 0x00fedb50

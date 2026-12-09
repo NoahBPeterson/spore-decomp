@@ -10,6 +10,10 @@ extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cCommunity.h"
@@ -252,15 +256,6 @@ extern void*         g_157f290;        // 0x0157f290
 extern const char    g_StrSimulator[];     // 0x013f09b4 "Simulator"
 extern const char    g_StrSimSingleton[];  // 0x0145f924 "Simulator/SimSingleton"
 struct Stream;                      // EA::IO::IStream-like, slots 0x18/0x1c/0x20
-struct StreamInner {                // result of slot 0x20, slot 0x18 gives the write target
-virtual void a0();
-virtual void a1();
-virtual void a2();
-virtual void a3();
-virtual void a4();
-virtual void a5();
-    virtual void* Write_18();       // 0x18
-};
 struct Stream {
 virtual void k0();
 virtual void k1();
@@ -270,7 +265,7 @@ virtual void k4();
 virtual void k5();
 virtual void k6();
     virtual void End_1c();          // 0x1c
-    virtual StreamInner* Get_20();  // 0x20
+    virtual EA::ResourceMan::Record* Get_20();  // 0x20
 };
 struct RefObj {                     // simple refcounted: AddRef slot 0, Release slot 1
 virtual void AddRef();
@@ -294,7 +289,6 @@ struct cSPVector3_s00cd_5550 { float x, y, z; };
 extern unsigned char g_vt14774c4_s00cd_5550;      // 0x014774c4 element vtable
 extern const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
 extern const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
-bool  EA_IO_WriteUint32(void* inner, const uint32_t* p, int count, int flags); // 0x0093aa70
 void* EA_operator_new(uint32_t size, const char* tag, int a, int b, int c, int d); // 0x00f473a0
 void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 void* PropertyManager();                             // 0x0067de30
@@ -541,7 +535,6 @@ struct HashElem {
 // ---- items of slice s00cd5550 end
 
 // ---- items of slice s00cd6680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void ReadInt32Stream(void* stream, void* out, int count, int flag);
 typedef unsigned char u8;
 typedef unsigned int  u32;
 void __cdecl operator_delete_array(void* p);   // 0x00f47380
@@ -559,21 +552,9 @@ struct cPosseInfo {
     int      mField14;             // 0x14
     int      mField18;             // 0x18
 };
-struct cStream;
 struct cEntry {
     virtual void Destroy();      // 0x00
     virtual void Release();      // 0x04
-};
-struct cInner {
-    virtual void v00();          // 0x00
-    virtual void v01();          // 0x04
-    virtual void v02();          // 0x08
-    virtual void v03();          // 0x0c
-    virtual void v04();          // 0x10
-    virtual void v05();          // 0x14
-    virtual cStream* GetStream();// 0x18
-    virtual void v07();          // 0x1c
-    virtual void v08();          // 0x20
 };
 struct cOwner {
     virtual void v00();                     // 0x00
@@ -584,7 +565,7 @@ struct cOwner {
     virtual void v05();                     // 0x14
     virtual void v06();                     // 0x18
     virtual void v07();                     // 0x1c
-    virtual cInner* GetInner();             // 0x20
+    virtual EA::ResourceMan::Record* GetInner();             // 0x20
     virtual void v09();                     // 0x24
     virtual void SetProperty(u32 id, void* value, int flags);  // 0x28
 };
@@ -1054,7 +1035,6 @@ void  __cdecl FUN_00f47380(void*);                  // 0x00f47380 operator_delet
 void* __cdecl FUN_00f473a0(u32, const char*, u32, u32, const char*, u32); // 0x00f473a0 operator_new
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
 s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
-void  __cdecl FUN_0093a780(void*, void*, u32, u32); // 0x0093a780 ReadInt32
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
 void* __cdecl FUN_011e0744(void*, const void*, u32); // 0x011e0744 memcpy
 void  __cdecl FUN_00cd7010(void*);                  // 0x00cd7010
@@ -1168,7 +1148,6 @@ struct Vec3 { float x, y, z; };
 struct Quat4 { float x, y, z, w; };
 struct Mat3 { float m[9]; };
 #define VTABLE_SLOT_CALL(fnptr, obj, off) ((fnptr)((obj)->mpVtbl_00[(off) / 4]))
-void ReadInt32(u32 h, void* pDst, s32 nCount, s32 nFlags);            // 0x0093a780
 inline bool BlockIsAllocated(const void* p)
 {
     return p != 0 && ((const u32*)p)[-1] != 0;
@@ -1581,9 +1560,9 @@ struct cTribeModeStrategy_s00cd_d500 {
 };
 struct cIOReader {
     void** mpVtbl_00;
-    u32 GetHandle()
+    EA::IO::IStream* GetHandle()
     {
-        return VTABLE_SLOT_CALL(u32 (__thiscall*)(cIOReader*), this, 0x18)(this);
+        return VTABLE_SLOT_CALL(EA::IO::IStream* (__thiscall*)(cIOReader*), this, 0x18)(this);
     }
 };
 struct cIOStream {
@@ -1593,14 +1572,15 @@ struct cIOStream {
         return VTABLE_SLOT_CALL(cIOReader* (__thiscall*)(cIOStream*), this, 0x20)(this);
     }
 };
-inline u32 StreamHandle(cIOStream* pStream)
+inline EA::IO::IStream* StreamHandle(cIOStream* pStream)
 {
     return pStream->GetReader()->GetHandle();
 }
+struct cRowPoint { int32_t x, y, z; };
 struct cPlayerRow {
-    Vec3* mpBegin;
-    Vec3* mpEnd;
-    Vec3* mpCap;
+    cRowPoint* mpBegin;
+    cRowPoint* mpEnd;
+    cRowPoint* mpCap;
     u32 mField_0c;
     u32 mField_10;
 
@@ -3000,7 +2980,6 @@ void*         GetGameInputManager();                         // 0x00b3d250
 void*         GetTriggerMgr();                               // 0x00b3d4d0
 int           FNV1_String8(const char* s, uint32_t h, int a); // 0x00932e80
 unsigned char GetPropertyAsUint32Array(void* a, int b, void* c, void* d); // 0x006a0840
-void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
 void*         GetCursorTable();                              // 0x0067cab0
 void*         AchievementsController();                      // 0x00675250
 struct CActTarget_s00cd_3480 {
@@ -3124,7 +3103,7 @@ struct TM {
     bool F_cd4490();
     unsigned int F_cd4460(int a);
     bool F_cd44a0();
-    static bool F_cd44e0(void* a, void* b);
+    static bool F_cd44e0(SP::cIObjectDatabaseOStream* a, void* b);
     // PostTerrainAction is a free cdecl function (see below).
     void F_cd3e60();
 
@@ -3788,16 +3767,6 @@ unsigned char __cdecl GetTribeProperty(void* object, int property, unsigned char
 // ---- items of slice s00cd6ef0 end
 
 // ---- items of slice s00cd6f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace IO {
-class IStream_s00cd_6f60;
-}
-}
-namespace EA {
-namespace IO {
-bool __cdecl WriteUint32(IStream_s00cd_6f60*, const unsigned int*, int, int); // 0x0093aa70
-}
-}
 // ---- items of slice s00cd6f60 end
 
 // ---- items of slice s00cd7100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4825,27 +4794,17 @@ bool TM::F_cd44a0()
     return (char)hasKey == 0;
 }
 
-struct IStreamHolder_cd44e0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5();
-    virtual void* GetStream();   // +0x18
-};
-struct ISerializer_cd44e0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void* GetHolder();   // +0x20
-};
-static __forceinline void WriteUint32Value_cd44e0(void* s, uint32_t value)
+static __forceinline void WriteUint32Value_cd44e0(EA::IO::IStream* s, uint32_t value)
 {
-    WriteUint32(s, &value, 1, 0);
+    EA::IO::WriteUint32(s, &value, 1, 0);
 }
 
 // @ 0x00cd44e0
-bool TM::F_cd44e0(void* a, void* b)
+bool TM::F_cd44e0(SP::cIObjectDatabaseOStream* a, void* b)
 {
     uint32_t v = *(uint32_t*)b;
-    void* p = ((ISerializer_cd44e0*)a)->GetHolder();
-    WriteUint32Value_cd44e0(((IStreamHolder_cd44e0*)p)->GetStream(), v);
+    EA::ResourceMan::Record* p = a->GetRecord();
+    WriteUint32Value_cd44e0(p->GetStream(), v);
     return true;
 }
 
@@ -5376,14 +5335,14 @@ bool cTribeModeStrategy::Write(Stream* s)
 {
     unsigned char* w = (unsigned char*)this - 0xc;   // cVarList base subobject (object-0x0c)
     uint32_t tag = 0x116dd1b;
-    StreamInner* inner = s->Get_20();
-    EA_IO_WriteUint32(inner->Write_18(), &tag, 1, 0);
+    EA::ResourceMan::Record* inner = s->Get_20();
+    EA::IO::WriteUint32(inner->GetStream(), &tag, 1, 0);
     cVarListSerializer ser(w, &g_157f290, 0x1a80d26);
     bool ok = ser.Serialize(s);
     if (ok) {
         uint32_t nPaths = (uint32_t)((mTribePathsEnd - mTribePathsBegin) / 0x14);
         inner = s->Get_20();
-        EA_IO_WriteUint32(inner->Write_18(), &nPaths, 1, 0);
+        EA::IO::WriteUint32(inner->GetStream(), &nPaths, 1, 0);
         if (nPaths != 0) {
             uint32_t off = 0;
             uint32_t cnt = nPaths;
@@ -5391,13 +5350,13 @@ bool cTribeModeStrategy::Write(Stream* s)
                 TribePath* path = (TribePath*)(mTribePathsBegin + off);
                 uint32_t nPts = (uint32_t)((path->mpEnd - path->mpBegin) / 0xc);
                 inner = s->Get_20();
-                EA_IO_WriteUint32(inner->Write_18(), &nPts, 1, 0);
+                EA::IO::WriteUint32(inner->GetStream(), &nPts, 1, 0);
                 if (nPts != 0) {
                     uint32_t j = 0;
                     uint32_t c = nPts;
                     for (;;) {
                         inner = s->Get_20();
-                        EA_IO_WriteUint32(inner->Write_18(),
+                        EA::IO::WriteUint32(inner->GetStream(),
                                           (const uint32_t*)(path->mpBegin + j), 3, 0);
                         j += 0xc;
                         if (--c == 0) break;
@@ -5476,11 +5435,11 @@ void* SP_FindClosest(const TribeVec* v, const cSPVector3_s00cd_5550* pos, TribeP
 // @ 0x00cd58d0
 void WriteSTLSequenceT(Stream* s, unsigned char* vec)
 {
-    StreamInner* inner = s->Get_20();
+    EA::ResourceMan::Record* inner = s->Get_20();
     unsigned char* begin = *(unsigned char**)vec;
     unsigned char* end = *(unsigned char**)(vec + 4);
     uint32_t n = (uint32_t)((end - begin) >> 4);
-    EA_IO_WriteUint32(inner->Write_18(), &n, 1, 0);
+    EA::IO::WriteUint32(inner->GetStream(), &n, 1, 0);
     unsigned char* p = begin;
     while (p != end) {
         (*(Elem16**)p)->Write_4(s);
@@ -5495,15 +5454,15 @@ void WritePairsT(Stream* s, unsigned char* vec)
     unsigned char* begin = *(unsigned char**)vec;
     unsigned char* end = *(unsigned char**)(vec + 4);
     uint32_t n = (uint32_t)((end - begin) >> 3);
-    StreamInner* inner = s->Get_20();
-    EA_IO_WriteUint32(inner->Write_18(), &n, 1, 0);
+    EA::ResourceMan::Record* inner = s->Get_20();
+    EA::IO::WriteUint32(inner->GetStream(), &n, 1, 0);
     unsigned char* p = begin;
     while (p != end) {
         inner = s->Get_20();
-        EA_IO_WriteUint32(inner->Write_18(), (const uint32_t*)p, 1, 0);
+        EA::IO::WriteUint32(inner->GetStream(), (const uint32_t*)p, 1, 0);
         s->End_1c();
         inner = s->Get_20();
-        EA_IO_WriteUint32(inner->Write_18(), (const uint32_t*)(p + 4), 1, 0);
+        EA::IO::WriteUint32(inner->GetStream(), (const uint32_t*)(p + 4), 1, 0);
         s->End_1c();
         p += 8;
     }
@@ -5901,11 +5860,11 @@ void HashElem::Clear()
 // @ 0x00cd6680
 bool ClearEntryBlock(cOwner* owner, cEntry** entries)
 {
-    cInner*  inner  = owner->GetInner();
-    cStream* stream = inner->GetStream();
+    EA::ResourceMan::Record* inner = owner->GetInner();
+    EA::IO::IStream* stream = inner->GetStream();
 
-    int count;
-    ReadInt32Stream(stream, &count, 1, 0);
+    int32_t count;
+    EA::IO::ReadInt32(stream, &count, 1, 0);
 
     const int maxEntries = 20;
     int n = MinInt(count, maxEntries);
@@ -6198,10 +6157,10 @@ bool __cdecl WriteTribeObjectArray(SP::cIObjectDatabaseOStream* stream, void* co
 {
     void* record = ((void* (__thiscall*)(void*))(*(void***)stream)[8])(stream);
     void** recordVtable = *(void***)record;
-    EA::IO::IStream_s00cd_6f60* output;
+    EA::IO::IStream* output;
     {
         unsigned int count = 20;
-        output = ((EA::IO::IStream_s00cd_6f60* (__thiscall*)(void*))recordVtable[6])(record);
+        output = ((EA::IO::IStream* (__thiscall*)(void*))recordVtable[6])(record);
         EA::IO::WriteUint32(output, &count, 1, 0);
     }
     unsigned int remaining = 20;
@@ -6986,18 +6945,18 @@ void cVec16::FUN_00cdafb0(Rec16* src)
 }
 
 // @ 0x00cdb000
-void __cdecl FUN_00cdb000(void* a1, void* a2)
+void __cdecl FUN_00cdb000(SP::cIObjectDatabaseIStream* a1, void* a2)
 {
     cVec16* v = (cVec16*)a2;
     v->FUN_00cd9440(v->mpBegin, v->mpEnd);
 
-    u32 count = 0;
-    void* reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-    void* stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-    FUN_0093a780(stream, &count, 1, 0);
+    int32_t count = 0;
+    EA::ResourceMan::Record* reader = a1->GetRecord();
+    EA::IO::IStream* stream = reader->GetStream();
+    EA::IO::ReadInt32(stream, &count, 1, 0);
     v->FUN_00cd7c70(count);
 
-    for (u32 i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         Rec16 tmp;
         tmp.mpVtbl = (void*)0x14774c4;
         tmp.mU_04 = 0;
@@ -7009,7 +6968,7 @@ void __cdecl FUN_00cdb000(void* a1, void* a2)
         if (tmp.mpObj != 0)
             ((void (__thiscall*)(void*))VT(tmp.mpObj)[1])(tmp.mpObj);
     }
-    ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
+    a1->IsGood();
 }
 
 // @ 0x00cdb1f0
@@ -7093,35 +7052,35 @@ void cVec1c::FUN_00cdb430()
 }
 
 // @ 0x00cdb4c0
-void __cdecl FUN_00cdb4c0(void* a1, void* a2)
+void __cdecl FUN_00cdb4c0(SP::cIObjectDatabaseIStream* a1, void* a2)
 {
     cVec16* v = (cVec16*)a2;
     v->FUN_00cd9440(v->mpBegin, v->mpEnd);
 
-    void* reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-    void* stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-    u32 count = 0;
-    FUN_0093a780(stream, &count, 1, 0);
+    EA::ResourceMan::Record* reader = a1->GetRecord();
+    EA::IO::IStream* stream = reader->GetStream();
+    int32_t count = 0;
+    EA::IO::ReadInt32(stream, &count, 1, 0);
 
     u32* begin = *(u32**)a2;
-    for (u32 i = 0; i < count; i++) {
-        u32 key = 0, val = 0;
-        reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-        stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-        FUN_0093a780(stream, &key, 1, 0);
-        ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
+    for (s32 i = 0; i < count; i++) {
+        int32_t key = 0, val = 0;
+        reader = a1->GetRecord();
+        stream = reader->GetStream();
+        EA::IO::ReadInt32(stream, &key, 1, 0);
+        a1->IsGood();
 
-        reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-        stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-        FUN_0093a780(stream, &val, 1, 0);
-        ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
+        reader = a1->GetRecord();
+        stream = reader->GetStream();
+        EA::IO::ReadInt32(stream, &val, 1, 0);
+        a1->IsGood();
 
         u32* end = *(u32**)((u8*)a2 + 4);
         u32* lo = begin;
         u32 n = (u32)(end - begin) / 2;
         while (n > 0) {
             u32 half = n >> 1;
-            if ((s32)lo[half * 2] < (s32)key) {
+            if ((s32)lo[half * 2] < key) {
                 lo += half * 2 + 2;
                 n -= half + 1;
             } else {
@@ -7148,7 +7107,7 @@ void __cdecl FUN_00cdb4c0(void* a1, void* a2)
         }
         begin = *(u32**)a2;
     }
-    ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
+    a1->IsGood();
 }
 
 // @ 0x00cdb6a0
@@ -7911,24 +7870,24 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
 // @ 0x00cde160
 bool cPlayer::Read(cIOStream* pStream)
 {
-    u32 nVersion = 0;
-    ReadInt32(StreamHandle(pStream), &nVersion, 1, 0);
+    int32_t nVersion = 0;
+    EA::IO::ReadInt32(StreamHandle(pStream), &nVersion, 1, 0);
 
     cVarListSerializer_s00cd_d500 serializer((const cVarListOwner*)this - 1, 0x157f290, 0x1a80d26);
     if (nVersion != 0x116dd1b || !serializer.Serialize(pStream))
         return false;
 
-    u32 nRows = 0;
-    ReadInt32(StreamHandle(pStream), &nRows, 1, 0);
+    int32_t nRows = 0;
+    EA::IO::ReadInt32(StreamHandle(pStream), &nRows, 1, 0);
     ResizePlayerRows(&mpRows_020, nRows);
 
-    for (u32 i = 0; i < nRows; ++i) {
+    for (int32_t i = 0; i < nRows; ++i) {
         cPlayerRow* pRow = mpRows_020 + i;
-        u32 nPoints = 0;
-        ReadInt32(StreamHandle(pStream), &nPoints, 1, 0);
-        pRow->Resize((s32)nPoints);
-        for (u32 j = 0; j < nPoints; ++j)
-            ReadInt32(StreamHandle(pStream), &pRow->mpBegin[j], 3, 0);
+        int32_t nPoints = 0;
+        EA::IO::ReadInt32(StreamHandle(pStream), &nPoints, 1, 0);
+        pRow->Resize(nPoints);
+        for (int32_t j = 0; j < nPoints; ++j)
+            EA::IO::ReadInt32(StreamHandle(pStream), &pRow->mpBegin[j].x, 3, 0);
     }
 
     if (mpInventory_190 != 0)

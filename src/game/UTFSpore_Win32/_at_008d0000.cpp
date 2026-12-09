@@ -14,6 +14,7 @@ extern "C" char g_1436968[];
 extern "C" char g_1436a00[];
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
@@ -887,7 +888,6 @@ extern "C" void* __cdecl FUN_00931a70(void* self);                          // 0
 extern "C" void* __cdecl FUN_00931b70(void* self);                          // 0x931b70 GetDatabase
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
 extern "C" void* __cdecl FUN_008dcbf0(void* self);                          // 0x8dcbf0
-extern "C" char  __cdecl FUN_0093a780(void* a, void* out, int n, void* b);  // 0x93a780
 extern "C" void*    __cdecl memmove(void* d, const void* s, unsigned n);
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
@@ -2227,10 +2227,10 @@ extern "C" int FUN_008dd510(const wchar_t* path)
 }
 
 // @ 0x008ddde0
-extern "C" int FUN_008ddde0(void* a1, void* a2)
+extern "C" int FUN_008ddde0(EA::IO::IStream* a1, int a2)
 {
-    int local;
-    if (FUN_0093a780(a1, &local, 1, a2))
+    int32_t local;
+    if (EA::IO::ReadInt32(a1, &local, 1, a2))
         return local;
     return -1;
 }

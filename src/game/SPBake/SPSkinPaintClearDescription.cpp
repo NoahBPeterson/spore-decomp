@@ -8,6 +8,7 @@
 #include "EA/ArgScript/cICommand.h"
 #include <stdarg.h>
 #include "rw/math/vpu/Vector3.h"
+#include "EA/IO/StreamAdapter.h"
 using rw::math::vpu::Vector3;
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
@@ -131,58 +132,21 @@ namespace EA {
 template struct RefCountTemplate_s0052_e1f0<int>;
 }
 namespace EA {
-namespace IO {
- struct IStream_s0052_e1f0 {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-    virtual bool Write(const void* data, uint32_t size);     // +0x38
-};
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint32(IStream_s0052_e1f0* s, const uint32_t* v, uint32_t count, int endian);   // 0x0093aa70
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint64(IStream_s0052_e1f0* s, const uint64_t* v, uint32_t count, int endian);   // 0x0093ab10
-}
-}
-namespace EA {
-namespace IO {
-bool WriteBool8(IStream_s0052_e1f0* s, const bool* v, uint32_t count);                    // 0x0093a9a0
-}
-}
-namespace EA {
 namespace Swarm {
 class cDescription_s0052_e1f0 : public RefCountTemplate_s0052_e1f0<int> { public:
     cDescription_s0052_e1f0() {}
 };
 }
 }
-using EA::IO::IStream_s0052_e1f0;
-inline bool WriteValue32(IStream_s0052_e1f0* s, uint32_t value) { return EA::IO::WriteUint32(s, &value, 1, 0); }
-inline bool Write(IStream_s0052_e1f0* s, uint32_t value) { return WriteValue32(s, value); }
-inline bool Write(IStream_s0052_e1f0* s, int value) { return WriteValue32(s, (uint32_t)value); }
-inline bool WriteFloat32(IStream_s0052_e1f0* s, float value) { return EA::IO::WriteUint32(s, (uint32_t*)&value, 1, 0); }
-inline bool Write(IStream_s0052_e1f0* s, float value) { return WriteFloat32(s, value); }
-inline bool WriteValue64(IStream_s0052_e1f0* s, uint64_t value) { return EA::IO::WriteUint64(s, &value, 1, 0); }
-inline bool Write(IStream_s0052_e1f0* s, uint64_t value) { return WriteValue64(s, value); }
-inline bool WriteBool(IStream_s0052_e1f0* s, uint8_t value) { return EA::IO::WriteBool8(s, (const bool*)&value, 1); }
-inline bool Write(IStream_s0052_e1f0* s, bool value) { return WriteBool(s, value ? 1 : 0); }
+inline bool WriteValue32(EA::IO::IStream* s, uint32_t value) { return EA::IO::WriteUint32(s, &value, 1, 0); }
+inline bool Write(EA::IO::IStream* s, uint32_t value) { return WriteValue32(s, value); }
+inline bool Write(EA::IO::IStream* s, int value) { return WriteValue32(s, (uint32_t)value); }
+inline bool WriteFloat32(EA::IO::IStream* s, float value) { return EA::IO::WriteUint32(s, (uint32_t*)&value, 1, 0); }
+inline bool Write(EA::IO::IStream* s, float value) { return WriteFloat32(s, value); }
+inline bool WriteValue64(EA::IO::IStream* s, uint64_t value) { return EA::IO::WriteUint64(s, &value, 1, 0); }
+inline bool Write(EA::IO::IStream* s, uint64_t value) { return WriteValue64(s, value); }
+inline bool WriteBool(EA::IO::IStream* s, uint8_t value) { return EA::IO::StreamWrite(s, &value, 1); }
+inline bool Write(EA::IO::IStream* s, bool value) { return WriteBool(s, value ? 1 : 0); }
 struct cSPSkinPaintClearDescription_s0052_e1f0 : EA::Swarm::cDescription_s0052_e1f0 {   // 0x70
     int mDiffuseUserColor;          // +0x08
     Vector3_s0052_e1f0 mDiffuse;               // +0x0c
@@ -212,24 +176,6 @@ extern void*   DAT_01667bac;
 int  Vsnprintf8(char* buf, uint32_t n, const char* fmt, ...);          // 0x00938400
 struct EastlString {
     void Assign(const char* first, const char* last);                  // 0x00454cb0
-};
-int  ReadInt32(void* self, void* dst, int count, int flags);   // EA::IO::ReadInt32
-void FUN_0093ac80(void* self, void* dst);                      // 0x0093ac80
-void FUN_0093a800(void* self, void* dst, int count, int flags); // 0x0093a800
-struct IStream_s0052_d460 {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-    virtual void v12(int*, int);   // +0x30
 };
 // ---- items of slice s0052d460 end
 
@@ -270,33 +216,35 @@ int* ErrorStringCtor(int* out, const char* fmt, ...)
     return out;}
 
 // @ 0x0052e030
-void ReadSkinPaintData(IStream_s0052_d460* self, int version, int data)
+inline bool ReadFloat32(EA::IO::IStream* s, float* p) { return EA::IO::ReadInt32(s, (int32_t*)p, 1, 0); }
+inline bool ReadBits32(EA::IO::IStream* s, uint32_t* p) { return EA::IO::ReadInt32(s, (int32_t*)p, 1, 0); }
+void ReadSkinPaintData(EA::IO::IStream* self, int version, cSPSkinPaintClearDescription_s0052_e1f0* data)
 {
-    ReadInt32(self, (void*)(data + 8), 1, 0);
-    self->v12((int*)(data + 0xc), 0xc);
-    self->v12((int*)(data + 0x18), 0xc);
+    EA::IO::ReadInt32(self, &data->mDiffuseUserColor, 1, 0);
+    self->Read(&data->mDiffuse, 0xc);
+    self->Read(&data->mSpecBump, 0xc);
     if (version >= 2)
-        ReadInt32(self, (void*)(data + 0x24), 1, 0);
+        ReadFloat32(self, &data->mGlossFactor);
     if (version >= 3)
-        ReadInt32(self, (void*)(data + 0x28), 1, 0);
-    ReadInt32(self, (void*)(data + 0x2c), 1, 0);
-    ReadInt32(self, (void*)(data + 0x30), 1, 0);
-    ReadInt32(self, (void*)(data + 0x34), 1, 0);
-    ReadInt32(self, (void*)(data + 0x38), 1, 0);
-    ReadInt32(self, (void*)(data + 0x3c), 1, 0);
-    ReadInt32(self, (void*)(data + 0x40), 1, 0);
-    ReadInt32(self, (void*)(data + 0x44), 1, 0);
-    ReadInt32(self, (void*)(data + 0x48), 1, 0);
-    ReadInt32(self, (void*)(data + 0x4c), 1, 0);
-    ReadInt32(self, (void*)(data + 0x50), 1, 0);
-    FUN_0093ac80(self, (void*)(data + 0x54));
-    FUN_0093a800(self, (void*)(data + 0x58), 1, 0);
-    FUN_0093a800(self, (void*)(data + 0x60), 1, 0);
-    ReadInt32(self, (void*)(data + 0x68), 1, 0);
+        ReadFloat32(self, &data->mPhongFactor);
+    ReadFloat32(self, &data->mPartBumpScale);
+    ReadFloat32(self, &data->mPartSpecScale);
+    ReadFloat32(self, &data->mHairAngle);
+    ReadFloat32(self, &data->mHairLength);
+    ReadFloat32(self, &data->mHairWidth);
+    ReadFloat32(self, &data->mHairTaper);
+    ReadFloat32(self, &data->mHairCurl);
+    ReadFloat32(self, &data->mHairWave);
+    ReadFloat32(self, &data->mHairMessiness);
+    ReadFloat32(self, &data->mHairDensity);
+    EA::IO::ReadBool8(self, &data->mHairFaceCamera);
+    EA::IO::ReadUint64(self, &data->mHairTextureInstance, 1, 0);
+    EA::IO::ReadUint64(self, &data->mHairPrintGeomInstance, 1, 0);
+    ReadBits32(self, &data->mBitFlags);
 }
 
 // @ 0x0052e1f0
-void WriteClearDescription(IStream_s0052_e1f0* s, cSPSkinPaintClearDescription_s0052_e1f0* d)
+void WriteClearDescription(EA::IO::IStream* s, cSPSkinPaintClearDescription_s0052_e1f0* d)
 {
     Write(s, d->mDiffuseUserColor);
     s->Write(&d->mDiffuse, 12);

@@ -21,6 +21,8 @@ extern "C" char g_1494d08[];
 #include "SP/cTribe.h"
 #include "SP/cTribeData.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cVehicleData.h"
 #include <math.h>
 #include <intrin.h>
@@ -32,11 +34,6 @@ extern "C" char g_1494d08[];
 #include "SP/cPropertyList.h"
 
 // ---- items of slice s00feff80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace IO {
-class IStream_s00fe_ff80;
-}
-}
 namespace SP {
 struct Vec3 { float x, y, z; };
 }
@@ -56,7 +53,7 @@ virtual void v2();
 virtual void v3();
 virtual void v4();
     virtual void v5();
-    virtual EA::IO::IStream_s00fe_ff80* GetStream();                     // +0x18
+    virtual EA::IO::IStream* GetStream();                     // +0x18
 };
 }
 namespace SP {
@@ -133,7 +130,6 @@ public:
 
 // ---- items of slice s00ff21d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00f47380(void* p);                     // ??3 operator delete
-extern "C" void  __cdecl FUN_0093a780(void* stream, void* dst, int count, int a);  // EA::IO::ReadInt32
 #pragma warning(disable : 4100)
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -245,16 +241,6 @@ struct cCitySummary
     // 0x00ff2e30 -- release everything plus the three owning vectors.
     void Destroy();
 };
-struct SerObj
-{
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-    void* Channel();                                        // +0x18
-};
 struct SerHost
 {
 virtual void v00();
@@ -265,7 +251,7 @@ virtual void v10();
 virtual void v14();
 virtual void v18();
     void Close();                                           // +0x1c
-    SerObj* Stream();                                       // +0x20
+    EA::ResourceMan::Record* Stream();                                       // +0x20
 };
 // ---- items of slice s00ff21d0 end
 
@@ -464,12 +450,12 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
     cVarListSerializer ser;
     ser.Ctor(ecx_this, (void*)0x015b59c0, 0x1a80d26);
 
-    SerObj* s = ((SerHost*)stream)->Stream();
-    void* str = s->Channel();
-    u32 count = 0;
-    FUN_0093a780(str, &count, 1, 0);
+    EA::ResourceMan::Record* s = ((SerHost*)stream)->Stream();
+    EA::IO::IStream* str = s->GetStream();
+    int32_t count = 0;
+    EA::IO::ReadInt32(str, &count, 1, 0);
 
-    for (u32 i = 0; i < count; ++i) {
+    for (int32_t i = 0; i < count; ++i) {
         cCityData* rec = (cCityData*)FUN_00f473a0(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
         if (rec != 0) {
             rec->Init();
@@ -489,12 +475,12 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
         }
     }
 
-    SerObj* s2 = ((SerHost*)stream)->Stream();
-    void* str2 = s2->Channel();
-    u32 count2 = 0;
-    FUN_0093a780(str2, &count2, 1, 0);
+    EA::ResourceMan::Record* s2 = ((SerHost*)stream)->Stream();
+    EA::IO::IStream* str2 = s2->GetStream();
+    int32_t count2 = 0;
+    EA::IO::ReadInt32(str2, &count2, 1, 0);
 
-    for (u32 i = 0; i < count2; ++i) {
+    for (int32_t i = 0; i < count2; ++i) {
         cVehicleData* rec = (cVehicleData*)FUN_00f473a0(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
         void* pv = 0;
         if (rec != 0) {
@@ -537,13 +523,13 @@ void __cdecl FUN_00ff3090(SerHost* host, VecU32* vec)
     }
     vec->mEnd = (char*)vec->mEnd + -(((int)((char*)end - (char*)vec->mBegin) >> 2) * 4);
 
-    SerObj* s = host->Stream();
-    void* str = s->Channel();
-    u32 count = 0;
-    FUN_0093a780(str, &count, 1, 0);
+    EA::ResourceMan::Record* s = host->Stream();
+    EA::IO::IStream* str = s->GetStream();
+    int32_t count = 0;
+    EA::IO::ReadInt32(str, &count, 1, 0);
     vec->Resize(count);
 
-    for (u32 i = 0; i < count; ++i) {
+    for (int32_t i = 0; i < count; ++i) {
         u32 val = 0;
         cVarListSerializer ser;
         ser.Ctor((void*)0x015b5458, &val, 0x1a80d26);
