@@ -1509,7 +1509,6 @@ public:
     bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
-    bool FUN_00558bf0(int a, int b);
 };
 }
 namespace SP {
@@ -4326,7 +4325,6 @@ public:
     bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
-    bool FUN_00558bf0(int a, int b);
 };
 }
 namespace SP {
@@ -5895,7 +5893,7 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055d9e0(void* pObj, int count, void* p
     if (!flag) {
         int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
         int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-        add = FUN_00558bf0(b, a);
+        add = IsPillRecordStale(b, a);
     }
     for (int i = 0; i < count; ++i) {
         uint32_t item = ((uint32_t*)pItems)[i];
@@ -5929,7 +5927,7 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055db30(void* pObj)
     }
     int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
     int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-    char add = FUN_00558bf0(b, a);
+    char add = IsPillRecordStale(b, a);
     int n = ((IRefObj_s0055_ce80*)pObj)->GetCount();
     result = (n != 0);
     for (int i = 0; i < n; ++i) {
