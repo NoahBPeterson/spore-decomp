@@ -1,8 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@Matrix3_s0041_cb40@@QAEAAU1@ABU1@@Z  0041cb40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ??0VirtualRefPtr@@QAE@PAUVirtualRefObject@@@Z  0041cc20  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@TargetPtr@@QAEAAU1@PAUDefaultRefCounted_s0041_cb40@@@Z  0041cc60  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ?Init@TargetPtr@@QAEAAU1@PAUDefaultRefCounted_s0041_cb40@@@Z  0041ccc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@?$Matrix33Template@M$0A@@fpu@math@rw@@QAEAAV1234@ABV1234@@Z  0041cb40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$AutoRefCount@VcRefObject@@@EA@@QAE@PAVcRefObject@@@Z  0041cc20  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@TargetPtr@@QAEAAU1@PAUDefaultRefCounted@@@Z  0041cc60  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$AutoRefCount@UDefaultRefCounted@@@EA@@QAE@PAUDefaultRefCounted@@@Z  0041ccc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@SharedPtr@@QAEAAU1@PAUSharedObject@@@Z  0041cd10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedVector@$0MA@@@QAE@XZ  0041cf00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedVector@$0DIA@@@QAE@XZ  0041cf70  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -34,11 +34,11 @@
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Init@FixedVec1536@@QAEXXZ  0041da70  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Init@FixedVec896@@QAEXXZ  0041dab0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Unchecked_idl0@@YAHHHH@Z  0041daf0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ??G@YA?AUVector3@@ABU0@0@Z  0041db10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??Gfpu@math@rw@@YA?AUVector3Value@012@ABV?$Vector3Template@M$0A@@012@0@Z  0041db10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?ScaleInPlace@@YAPAUVector3@@PAU1@PBM@Z  0041dba0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ??H@YA?AUVector3@@ABU0@0@Z  0041dc10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??Hfpu@math@rw@@YA?AUVector3Value@012@ABV?$Vector3Template@M$0A@@012@0@Z  0041dc10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??D@YA?AUVector3@@ABU0@ABM@Z  0041dca0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ??9@YA_NABUVector3@@0@Z  0041dd30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??9fpu@math@rw@@YA_NABV?$Vector3Template@M$0A@@012@0@Z  0041dd30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?NotEqual@@YA_NPBX0@Z  0041dd90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Matrix3_Transposed@@YAPAUMat3Target@@PAU1@PBUMatrix3@@@Z  0041ded0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?IsUsable@Host_00537ea0@@QAE_NXZ  00537ea0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
