@@ -42,10 +42,8 @@ __declspec(align(16)) struct hkVector4 { float x, y, z, w; };
 // ---- items of slice s010f3460 end
 
 // ---- items of slice s010f7100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_015ba360;
-extern float DAT_015ba364;
-extern float DAT_015ba368;
-extern float DAT_015ba36c;
+// Upper clamp of an AABB coordinate before it is quantised to 16 bits.
+hkVector4 gAabbMaxValue = { 65532.0f, 65532.0f, 65532.0f, 65532.0f };
 typedef unsigned short ushort;
 typedef unsigned int   uint;
 typedef unsigned int   undefined4;
@@ -539,17 +537,17 @@ void hk3AxisSweep::updateAabbs(undefined4 *param_2, float *param_3, int param_4,
             local_6c = (param_3[1] + *(float *)(param_1 + 0x14)) * *(float *)(param_1 + 0x34);
             local_68 = (param_3[2] + *(float *)(param_1 + 0x18)) * *(float *)(param_1 + 0x38);
             local_64 = (param_3[3] + *(float *)(param_1 + 0x1c)) * *(float *)(param_1 + 0x3c);
-            if (DAT_015ba360 <= local_70) {
-                local_70 = DAT_015ba360;
+            if (gAabbMaxValue.x <= local_70) {
+                local_70 = gAabbMaxValue.x;
             }
-            if (DAT_015ba364 <= local_6c) {
-                local_6c = DAT_015ba364;
+            if (gAabbMaxValue.y <= local_6c) {
+                local_6c = gAabbMaxValue.y;
             }
-            if (DAT_015ba368 <= local_68) {
-                local_68 = DAT_015ba368;
+            if (gAabbMaxValue.z <= local_68) {
+                local_68 = gAabbMaxValue.z;
             }
-            if (DAT_015ba36c <= local_64) {
-                local_64 = DAT_015ba36c;
+            if (gAabbMaxValue.w <= local_64) {
+                local_64 = gAabbMaxValue.w;
             }
             if (local_70 <= 0.0f) {
                 local_70 = 0.0f;
@@ -574,17 +572,17 @@ void hk3AxisSweep::updateAabbs(undefined4 *param_2, float *param_3, int param_4,
             local_5c = (param_3[5] + *(float *)(param_1 + 0x24)) * *(float *)(param_1 + 0x34);
             local_58 = (param_3[6] + *(float *)(param_1 + 0x28)) * *(float *)(param_1 + 0x38);
             local_54 = (param_3[7] + *(float *)(param_1 + 0x2c)) * *(float *)(param_1 + 0x3c);
-            if (DAT_015ba360 <= local_60) {
-                local_60 = DAT_015ba360;
+            if (gAabbMaxValue.x <= local_60) {
+                local_60 = gAabbMaxValue.x;
             }
-            if (DAT_015ba364 <= local_5c) {
-                local_5c = DAT_015ba364;
+            if (gAabbMaxValue.y <= local_5c) {
+                local_5c = gAabbMaxValue.y;
             }
-            if (DAT_015ba368 <= local_58) {
-                local_58 = DAT_015ba368;
+            if (gAabbMaxValue.z <= local_58) {
+                local_58 = gAabbMaxValue.z;
             }
-            if (DAT_015ba36c <= local_54) {
-                local_54 = DAT_015ba36c;
+            if (gAabbMaxValue.w <= local_54) {
+                local_54 = gAabbMaxValue.w;
             }
             if (local_60 <= 0.0f) {
                 local_60 = 0.0f;

@@ -75,7 +75,6 @@ public:
     u8   mF90;                  // +0xf90
 
     // direct (non-virtual) members -------------------------------------------
-    bool FUN_00c8b220(u32 a, u32 b, u32 c, u32 d);   // 0x00c8b220
     void FUN_00c88a00(u32 a, float f);               // 0x00c88a00
     void FUN_00c8a020(u32 a, float f);               // 0x00c8a020
     void FUN_00c88a30(u32 a, void* b);               // 0x00c88a30

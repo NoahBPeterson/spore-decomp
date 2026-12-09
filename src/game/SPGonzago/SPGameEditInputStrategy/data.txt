@@ -1,0 +1,6 @@
+013ebc4c kLabelAreaHeight
+013ec478 kRotateStepAngle
+013f08e8 kLabelAdvanceX
+01479b30 kLevelEditorTuningSetName
+01479c0c kComboBoxAdvanceY
+01486ebc kComboBoxWidth

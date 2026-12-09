@@ -19,6 +19,7 @@
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "SPGonzago/LayoutTables.h"
 using EA::Random::RandomLinearCongruential;
 using SP::cCombatant;
 
@@ -641,7 +642,7 @@ struct cTribePlanner_s00ce_2330 {
     unsigned char Write(int* pSerializer);  // 0x00ce2420 (cTribePlanner::Write)
 };
 struct cTribePlannerContext_s00ce_2330 {                           // size 0x24 (2008 PDB layout)
-    cTribe* mpTribe;                                    // +0x00
+    SP::cTribe* mpTribe;                                  // +0x00
     cTribePlanner_s00ce_2330* mpTribePlanner;                      // +0x04
     uint32_t mToolsMask;                                // +0x08
     uint32_t mNumAdults;                                // +0x0c
@@ -673,12 +674,10 @@ int  __cdecl WStr_Format(void* pDest, const wchar_t* pFormat, ...);          // 
 void __cdecl ReadInt32(void* pStream, void* pData, int nCount, int nArg);           // 0x0093a9e0
 PlannerGroup* __cdecl LowerBound(const PlannerGroup* pFirst, const PlannerGroup* pLast,
                                  const uint32_t* pKey, uint8_t uCompare);            // 0x00612db0
-void* __stdcall FUN_00af13b0(cTribe* pTribe, int nKind, int nArg);                    // 0x00af13b0
-bool  __fastcall FUN_00af0c90(void* pLayoutManager);                                 // 0x00af0c90
 bool  __fastcall FUN_00c8e850(void* pObject);                                        // 0x00c8e850
 bool  __fastcall FUN_00c8e870(void* pObject);                                        // 0x00c8e870
-bool  __fastcall FUN_00b1fbf0(cTribe* pTribe);                                       // 0x00b1fbf0
-float* __fastcall GetClosestWater(cTribe* pTribe);                                   // 0x00c8fe20
+bool  __fastcall FUN_00b1fbf0(SP::cTribe* pTribe);                                      // 0x00b1fbf0
+float* __fastcall GetClosestWater(SP::cTribe* pTribe);                                  // 0x00c8fe20
 float __fastcall FUN_00cee380(void* pValue);                                        // 0x00cee380
 void  __fastcall GetAny(behavior_stimuli* pStimuli);                                 // 0x00d997e0
 void* __cdecl PropertyManager();                                                     // 0x0067de30
@@ -2341,9 +2340,9 @@ float FUN_00ce3120(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 // @ 0x00ce3170
 float FUN_00ce3170(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
-    cTribe* pTribe = pContext->mpTribe;
+    SP::cTribe* pTribe = pContext->mpTribe;
     if (FUN_00c8e870(pTribe)) {
-        if (FUN_00af0c90(FUN_00af13b0(pTribe, 3, 0))) {
+        if (CreateLayoutManager()->LookupC(pTribe, 3, 0)) {
             uint32_t uStep = FUN_00ce2f00(pContext, 3, 0);
             if (uStep != 0xffffffffu) {
                 if (pStimuli != 0)
@@ -2361,9 +2360,9 @@ float FUN_00ce3170(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 // @ 0x00ce31e0
 float FUN_00ce31e0(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
-    cTribe* pTribe = pContext->mpTribe;
+    SP::cTribe* pTribe = pContext->mpTribe;
     if (FUN_00c8e850(pTribe)) {
-        if (FUN_00af0c90(FUN_00af13b0(pTribe, 4, 0))) {
+        if (CreateLayoutManager()->LookupC(pTribe, 4, 0)) {
             uint32_t uStep = FUN_00ce2f00(pContext, 4, 0);
             if (uStep != 0xffffffffu) {
                 if (pStimuli != 0)
@@ -2381,12 +2380,12 @@ float FUN_00ce31e0(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 // @ 0x00ce3250
 float FUN_00ce3250(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
-    cTribe* pTribe = pContext->mpTribe;
+    SP::cTribe* pTribe = pContext->mpTribe;
     if (FUN_00b1fbf0(pTribe)) {
         float* pWater = GetClosestWater(pTribe);
         if (pWater[0] != g_closestWaterZero[0] || pWater[1] != g_closestWaterZero[1]
             || pWater[2] != g_closestWaterZero[2]) {
-            if (FUN_00af0c90(FUN_00af13b0(pTribe, 5, 0))) {
+            if (CreateLayoutManager()->LookupC(pTribe, 5, 0)) {
                 uint32_t uStep = FUN_00ce2f00(pContext, 5, 0);
                 if (uStep != 0xffffffffu) {
                     if (pStimuli != 0)
@@ -2405,7 +2404,7 @@ float FUN_00ce3250(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
 // @ 0x00ce3300
 float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
-    cTribe* pTribe = pContext->mpTribe;
+    SP::cTribe* pTribe = pContext->mpTribe;
     if (pContext->mpTarget != 0) {
         void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
         if (pTarget != 0) {

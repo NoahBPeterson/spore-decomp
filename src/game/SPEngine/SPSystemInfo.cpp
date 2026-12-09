@@ -12,7 +12,7 @@ extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 extern "C" bool __cdecl FUN_006b82a0(char, uint32_t*);
-extern uint8_t DAT_01605ab4;
+uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 extern "C" __declspec(dllimport) void* __stdcall LocalFree(void*);
 #include <intrin.h>
@@ -35,7 +35,7 @@ extern "C" void* __cdecl memset(void*, int, unsigned int);
 extern "C" bool __cdecl FUN_006b82a0(char, uint32_t*);
 struct CBig;
 void __cdecl FUN_006b8680(CBig*);
-extern uint8_t DAT_01605ab4;
+extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 struct EStr {
     const char* mpBegin;
@@ -108,7 +108,7 @@ extern CBig g_SystemInfoCache;   // 0x1605c98
 // @ 0x006b8680
 void __cdecl FUN_006b8680(CBig* out)
 {
-    if (DAT_01605ab4) {
+    if (gSystemInfoCached) {
         *out = g_SystemInfoCache;
         return;
     }
@@ -208,13 +208,13 @@ void __cdecl FUN_006b8680(CBig* out)
         }
     }
     g_SystemInfoCache = *out;
-    DAT_01605ab4 = 1;
+    gSystemInfoCached = 1;
 }
 
 // @ 0x006b8ca0
 uint32_t __cdecl FUN_006b8ca0(uint32_t drive)
 {
-    if (DAT_01605ab4 == 0) {
+    if (gSystemInfoCached == 0) {
         CBig temp;
         FUN_006b8680(&temp);
     }

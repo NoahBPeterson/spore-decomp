@@ -27,7 +27,21 @@ struct Stimulus
 	uint32_t     id;          // +0x00
 	uint32_t     mask;        // +0x04
 	float        duration;    // +0x08
-	uint32_t     pad0c[8];    // +0x0c
+	// +0x0c..+0x2b is a payload whose meaning depends on the stimulus kind.  Retail writes it both ways after Add():
+	// 0x00d5fb60 (kind 4) stores a float position, a radius and an id; the creature and vehicle callers (kinds 0x800,
+	// 0x40000, 0x10000000) store small integers in the first one or two words.
+	union
+	{
+		struct
+		{
+			float        x;           // +0x0c target position
+			float        y;           // +0x10
+			float        z;           // +0x14
+			float        radius;      // +0x18
+			uint32_t     targetId;    // +0x1c (a city item id or the player empire id)
+		};
+		uint32_t     pad0c[8];    // +0x0c the same words as integers
+	};
 	StimulusTarget* volatile object;      // +0x2c
 	uint32_t     pad30[2];    // +0x30
 };
@@ -49,7 +63,7 @@ struct Stimuli
 // The record 0x00d997e0 resets: the leading 0x28 bytes of a stimulus slot, with the default offset vector.
 struct behavior_stimuli {
     int32_t mStimulusID;                                              // +0x00
-    int32_t mField04;                                                 // +0x04
+    void* mField04;                                                   // +0x04 (an object reached through its vtable)
     int32_t mDuration;                                                // +0x08
     rw::math::fpu::Vector3Template<float, 0> mOffset;                 // +0x0c
     int32_t mField18;                                                 // +0x18

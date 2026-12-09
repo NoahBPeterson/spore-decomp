@@ -42,6 +42,9 @@
 #include "sse_helpers.h"
 #include <float.h>    // FLT_MAX
 #include "SP/cCity.h"
+#include "SP/MathHelpers.h"
+#include "SP/PropertyHelpers.h"
+#include "SPEditors/SPUIAssetGridHelpers.h"
 using SP::cCity;
 #include "SP/cILocomotion.h"
 using SP::cILocomotion;
@@ -2667,7 +2670,7 @@ extern const char  gModeCreatureA;  // 0x01654c10  (creature-mode sentinel)
 extern const char  gModeCreatureB;  // 0x01654c01
 extern const char  gModeCreatureC;  // 0x01654c02
 extern const char  gSpecMatrix;     // 0x0169f0b0  (Matrix33 source)
-extern void*       gPropertyList;   // 0x01581288
+extern SP::cPropertyList* gPropertyList;   // 0x01581288
 class cInteractableObject_s00d8_5ad0;
 class cObj {
 public:
@@ -2764,7 +2767,7 @@ public:
     uint32_t pad0c[0x100 / 4];                    // +0x0c..+0x10b
     float    mf10c;                               // +0x10c  freshness / value
     uint32_t pad110[8];                           // +0x110..+0x12f
-    void*    mpProps130;                          // +0x130
+    SP::cPropertyList* mpProps130;               // +0x130
 };
 class Citizen {
 public:
@@ -2845,8 +2848,6 @@ cObj* __cdecl FUN_00d998d0_s00d8_5ad0(cAnimNode* node, unsigned id); // 0x00d998
 cObj* __cdecl FUN_00d7cf70(void* holder);                 // 0x00d7cf70, ret 4
 cObj* __cdecl FUN_00d7cf90(void* holder);                 // 0x00d7cf90, ret 4
 void  __cdecl FUN_00d2e8a0(float value);                  // 0x00d2e8a0
-float __cdecl FUN_004e1c70(void* props, unsigned id, float def);  // 0x004e1c70
-bool  __cdecl FUN_0064f350(void* props, unsigned id, int unused);  // 0x0064f350
 bool  __fastcall FUN_00c8e870(void* p);            // 0x00c8e870
 class cPlanetModel_s00d8_5ad0 {
 public:
@@ -3960,7 +3961,7 @@ extern const float  gHalfF_1471064;        // 0x01471064 (0.5f)
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
-struct float3 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> float3;
 struct Loco_s00d8_d820 {
     PV8 PV2 PAD_VFUNC                                   // 0x00..0x28
     virtual float3* Slot2c();                    // 0x2c  (current position)
@@ -4044,7 +4045,6 @@ struct RandomLCG_s00d8_d820 {
 void*  __cdecl FUN_00401090_s00d8_d820();                          // 0x00401090  (setting point lookup)
 void*  __cdecl FUN_00d82040(void* creature, int onlyGuard); // 0x00d82040  FindGuardOrLoungeGroup
 PlanetObj* __cdecl FUN_00b3d350(const float3* a, ...);  // 0x00b3d350  (variadic PlanetModel)
-float3* __cdecl FUN_00449c20(float3* out, const float3* in); // 0x00449c20  normalized_safe
 unsigned char __cdecl FUN_00d88c10(void* p1);          // callback stored at group+0x224
 extern RandomLCG_s00d8_d820    gRandomLCG_1601760;    // 0x01601760
 // ---- items of slice s00d8d820 end
@@ -11571,8 +11571,8 @@ void __cdecl EatFood(Citizen* c, float amount, unsigned id, bool flag)
     for (; it != end; ++it) {
         cFoodTarget* t = (cFoodTarget*)*it;
         if (t->mType08 == 0x1b) {
-            bool hasA = FUN_0064f350(t->mpProps130, 0x23705bcc, 0);
-            bool hasB = FUN_0064f350(t->mpProps130, 0x3d9ae5b3, 0);
+            bool hasA = ParseHelper(t->mpProps130, 0x23705bcc, false);
+            bool hasB = ParseHelper(t->mpProps130, 0x3d9ae5b3, false);
             bool ok = true;
             if (id == 0x333b8596)
                 ok = hasA;
@@ -11607,9 +11607,9 @@ bool __cdecl DEATH_Activate(Citizen* c, void*, void*, void*, void*, StateDeath* 
         if (tribe == 0)
             st->mf0 = kFifteen;
         else if (FUN_00c8e870(tribe) && c->vf4c() == -1)
-            st->mf0 = FUN_004e1c70(gPropertyList, 0x7c399e92, kSixty);
+            st->mf0 = SP::GetPropertyFloat(gPropertyList, 0x7c399e92, kSixty);
         else
-            st->mf0 = FUN_004e1c70(gPropertyList, 0xdef7dd75, kPropDefault);
+            st->mf0 = SP::GetPropertyFloat(gPropertyList, 0xdef7dd75, kPropDefault);
     } else if (mode == &gModeCreatureB) {
         st->mf0 = kSixty;
     } else if (mode == &gModeCreatureA) {
@@ -14808,7 +14808,7 @@ bool __cdecl FUN_00d8db70(void* p1, void* p2, void* p3, void* p4, int onlyGuard,
                 float r = loco->Slot74();
                 float speed = r * gHalfF_1471064;
                 float3 out;
-                float3* n = FUN_00449c20(&out, &d);
+                float3* n = SP::normalized_safe(&out, &d);
                 cr->MoveToPointAndFacingAtSpeed(2, &block->mMyPosition, n, speed, r);
                 return true;
             }

@@ -388,19 +388,6 @@ typedef void  (__thiscall* FnP)(void*);
 static inline void* Vslot(void* o, int off) {
     return ((void**)(*(void**)o))[off / 4];
 }
-struct cXHTMLFrameSet {
-    void  FUN_00996cc0(void*);                         // 0x00996cc0  cXHTMLFrameSet::cXHTMLFrameSet
-    void  FUN_00996280(int, int, int, int);            // 0x00996280  configure
-    void  FUN_00997140();                              // 0x00997140  ClearJobs
-    void  FUN_009968a0();                              // 0x009968a0  ~cXHTMLFrameSet
-    void* FUN_00996d40(unsigned int);                  // 0x00996d40  GetFrame
-    bool  FUN_00997730(void*, const void*, void*, int); // 0x00997730  HandleLocationChange
-    bool  FUN_009978b0(void*, void*);                  // 0x009978b0  HandleFormSubmit
-    bool  FUN_009979f0(void*, unsigned int);           // 0x009979f0  Attach
-};
-static cXHTMLFrameSet* FrameAt(void* base, int off) {
-    return (cXHTMLFrameSet*)((char*)base + off);
-}
 struct WString16 {
     unsigned int* mpBegin;      // +0x00
     unsigned int* mpEnd;        // +0x04
@@ -408,7 +395,7 @@ struct WString16 {
 };
 struct cOnlineTab {
     unsigned char mPad00[0x10];
-    unsigned char mFrameSet[0x64];  // +0x10  embedded cXHTMLFrameSet
+    EA::UTFWinExtras::cXHTMLFrameSet mFrameSet;  // +0x10
     void* mpFrame74;                // +0x74
     void* mpFrame78;                // +0x78
     WString16 mUrl;                 // +0x7c
@@ -929,7 +916,7 @@ void cOnlineTab::FUN_00f46c00()
     p = mpFrame74;
     if (p) (*(FnP)Vslot(p, 4))(p);
 
-    FrameAt(this, 0x10)->FUN_009968a0();
+    mFrameSet.~cXHTMLFrameSet();
     *(void**)((char*)this + 8) = (void*)g_13ec458;
     *(void**)((char*)this + 4) = (void*)g_13eb394;
     *(void**)((char*)this + 0) = (void*)g_13eb938;

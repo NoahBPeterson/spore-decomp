@@ -12,7 +12,7 @@ struct t_symbol_00a3d380 {
 
 // unnamed retail callees and globals (address in the comment)
 static t_symbol_00a3d380 s_mixer;
-static t_symbol_00a3d380 DAT_0166ee98;
+static t_symbol_00a3d380 s_use;
 extern int spMixerClass;
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -57,11 +57,11 @@ bool SP_Audio_Mixer_Register(void)
 {
     t_symbol_00a3d380 buf;
     s_mixer = *EA::Audio::Eapd::gensym(&buf, "mixer");
-    DAT_0166ee98 = *EA::Audio::Eapd::gensym(&buf, "use");
+    s_use = *EA::Audio::Eapd::gensym(&buf, "use");
     spMixerClass = EA::Audio::Eapd::class_new(s_mixer,
                                               (void*)FUN_00a3d2a0, (void*)FUN_00a3d360,
                                               0x30, 0, 9, 0);
-    EA::Audio::Eapd::class_addmethod(spMixerClass, (void*)FUN_00a3ced0, DAT_0166ee98, 2, 0);
+    EA::Audio::Eapd::class_addmethod(spMixerClass, (void*)FUN_00a3ced0, s_use, 2, 0);
     EA::Audio::Eapd::class_addanything(spMixerClass, (void*)FUN_00a3d120);
     return true;
 }
