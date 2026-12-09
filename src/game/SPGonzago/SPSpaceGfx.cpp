@@ -20,6 +20,7 @@
 #include "SP/cSolarSystem.h"
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
+#include "rw/math/fpu/VectorTemplates.h"
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
@@ -45,11 +46,7 @@ extern const float kViewAngle;                         // 0x014998d4
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 struct Vec3 { float x, y, z; };
-struct Matrix3 {
-    float m[9];
-    Matrix3() {}
-    Matrix3(const Matrix3& src);              // 0x0041cb40
-};
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
 struct Transform {
     uint16_t mFlags;                          // +0x00
     uint16_t mnChangeCount;                   // +0x02
@@ -91,7 +88,6 @@ virtual void _v3c();
     virtual void _v40();
     virtual void Apply(int a, void* p, int b);         // +0x44
 };
-struct Matrix3Ctor_s0103_6830 { void __thiscall FUN_0041cb40(const void* src); };
 struct PositionOwner_s0103_6830 { Vec3* __thiscall FUN_00c8b360(); };
 struct cEffectsManager {
 virtual void _v00();
@@ -220,7 +216,6 @@ void* SpaceApp();                                      // 0x0067dd10  SP::App
 void* GetResourceManager();                            // 0x0067dcd0  EA::ResourceMan::GetManager
 void* RBTreeIncrement(void* pNode);                    // 0x00921580
 void* operator_delete_array(void* p);                  // 0x00f47380
-void Matrix3Assign(Matrix3& dst, const void* src);     // 0x0041cb40
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 class cGonzagoTimer {
@@ -1059,7 +1054,7 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
         xform.mPosition.y = kGalaxyOffsetB;
         xform.mPosition.z = kGalaxyOffsetC;
         xform.mfScale = kOne;
-        ((Matrix3Ctor_s0103_6830*)&xform.mOrientation)->FUN_0041cb40(&kIdentityMatrix);
+        xform.mOrientation.Assign(kIdentityMatrix);
 
         Vec3* pPos = ((PositionOwner_s0103_6830*)FUN_01021230())->FUN_00c8b360();
         xform.mPosition = *pPos;
@@ -1148,7 +1143,7 @@ void FUN_01036af0()
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    ((Matrix3Ctor_s0103_6830*)&xform.mOrientation)->FUN_0041cb40(&kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix);
 
     Vec3* pPos = ((cEffectByKey*)pGfx->mpEffectBC)->GetPosition();
     xform.mPosition = *pPos;
@@ -1238,7 +1233,7 @@ void cSPSpaceGfx::SetEffectTransform(Vec3 position)
     xform.mPosition.y = kGalaxyOffsetB;
     xform.mPosition.z = kGalaxyOffsetC;
     xform.mfScale = kOne;
-    Matrix3Assign(xform.mOrientation, &kIdentityMatrix);
+    xform.mOrientation.Assign(kIdentityMatrix);
 
     xform.mPosition = position;
     xform.mFlags |= 4;
