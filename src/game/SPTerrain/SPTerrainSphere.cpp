@@ -8311,10 +8311,11 @@ void cTerrainSphere_s00fa_3860::FUN_00fa42e0(void* key)
     int n = (int)(mVec8b0.end - mVec8b0.begin);
     if (n <= 0)
         return;
+    void* k = *(void* volatile*)&key;
     _ReadWriteBarrier();
     Entry8* p = mVec8b0.begin;
     do {
-        if (p->obj == key) {
+        if (p->obj == k) {
             Entry8* q = mVec8b0.begin + i;
             if (q + 1 < mVec8b0.end)
                 FUN_00f9ae80(q + 1, mVec8b0.end, q);
@@ -8336,10 +8337,11 @@ void cTerrainSphere_s00fa_3860::FUN_00fa4360(void* key)
     int n = (int)(mVec8c4.end - mVec8c4.begin);
     if (n <= 0)
         return;
+    void* k = *(void* volatile*)&key;
     _ReadWriteBarrier();
     Entry8* p = mVec8c4.begin;
     do {
-        if (p->obj == key) {
+        if (p->obj == k) {
             Entry8* q = mVec8c4.begin + i;
             if (q + 1 < mVec8c4.end)
                 FUN_00f9ae80(q + 1, mVec8c4.end, q);
