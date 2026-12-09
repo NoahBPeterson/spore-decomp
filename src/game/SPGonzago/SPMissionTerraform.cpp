@@ -160,6 +160,10 @@ public:
     void GetUITitle(wstring* pOut);                     // 0x00c48d40
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c491c0
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
+    void* FUN_00c451e0();                               // 0x00c451e0
+    void FUN_00c461d0();                                // 0x00c461d0
+    void FUN_00c46250();                                // 0x00c46250
+    int FUN_00c478b0(int deltaMs);                      // 0x00c478b0
     cMissionVtbl* Vtbl() { return (cMissionVtbl*)this; }
 };
 class cSPMissionTerraform : public cSPMission {
@@ -187,6 +191,9 @@ public:
     float ScoreTerraformStep(cPlanet* pPlanet, void* arg);  // 0x00c60fa0
     void GetUITitle(wstring* pOut);                     // 0x00c61070
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c61300
+    void FUN_00c61390(int arg);                         // 0x00c61390
+    void FUN_00c61570();                                // 0x00c61570
+    int FUN_00c615c0(int deltaMs);                      // 0x00c615c0
 };
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
 cTerraformingManager* __cdecl TerraformingManager();    // 0x00b3d430
@@ -206,7 +213,6 @@ struct Mission {
     void  FUN_00c61450(int msg, int arg);
     void  FUN_00c61550();
     void  FUN_00c61570();
-    int   FUN_00c615c0(int param);
     void* FUN_00c61bb0();
     char  FUN_00c61d70();
     int   FUN_00c61dd0(int param);
@@ -230,36 +236,20 @@ struct Mission {
     void* FUN_00b21340(int a, int b, int c, int d, int e);
     void  FUN_00ba95a0(void* src);
     void  FUN_00bdc4a0(int arg);
-    void* FUN_00bbc870(void* out, int score, int id, int zero);
-    void* FUN_00bbc950(void* out, int score, int id, int zero);
-    void* FUN_00bbca30(void* out, int score, int id);
-    int   FUN_00c478b0(int arg);
-    void  FUN_00c47d80();
-    void  FUN_00c461d0();
-    void  FUN_00c46250();
     void  FUN_00c471c0();
     void  FUN_00c472e0();
-    void  FUN_00c4b760();
     void* FUN_00bfc5f0();
-    int   FUN_00fe6770(int id);
-    int   FUN_00fe66f0(int id);
     char  FUN_00fe4180(int id);
-    void* FUN_00c451e0();
     int   FUN_00ff0420();
     int   FUN_00ff0870();
     void  FUN_00ff0760();
     char  FUN_00c308e0(int arg);
     int   FUN_00c70fb0();
-    int   FUN_00c60ab0();
-    char  FUN_00c60af0();
-    char  FUN_00c60cc0();
-    char  FUN_00c609d0();
     void* FUN_005c65e0();
     char  FUN_00ae9390();
     void  FUN_00dd8640(int a, int b, int c, int d, int e, int f);
     void* FUN_008414c0();
     void* FUN_00ba6dc0(int arg);
-    void* FUN_00b8de30();
     void* FUN_00b1fdb0();
 };
 void* FUN_01021260();
@@ -478,9 +468,9 @@ bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
 }
 
 // @ 0x00c615c0
-int Mission::FUN_00c615c0(int param)
+int cSPMissionTerraform::FUN_00c615c0(int deltaMs)
 {
-    int rc = this->FUN_00c478b0(param);
+    int rc = FUN_00c478b0(deltaMs);
     int st;
     bool needRefresh = false;
 
@@ -488,88 +478,88 @@ int Mission::FUN_00c615c0(int param)
         return rc;
 
     if (VTC(this, 0xf8) == 0) {
-        void* planet = this->FUN_0970b30();
+        void* planet = GetTargetPlanet();
         if (FUN_01021260() == planet) {
-            int f = ((Mission*)this->FUN_0970b30())->FUN_00c70fb0();
-            int score = this->FUN_00c60ab0();
+            int f = ((Mission*)GetTargetPlanet())->FUN_00c70fb0();
+            int score = GetTargetTerraformScore();
             st = *(int*)((char*)this + 0x1f0);
             if (st != 0 && score > f) {
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    this->FUN_00c61390(0);
+                    FUN_00c61390(0);
                 *(int*)((char*)this + 0x1f0) = 0;
-                this->FUN_00c47d80();
-            } else if (st != 1 && this->FUN_00c60af0()) {
+                TriggerUIUpdate();
+            } else if (st != 1 && IsStageOneComplete()) {
                 if (*(int*)((char*)this + 0x1f0) != 1) {
                     if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        this->FUN_00c61390(0);
+                        FUN_00c61390(0);
                     *(int*)((char*)this + 0x1f0) = 1;
-                    this->FUN_00c47d80();
+                    TriggerUIUpdate();
                 }
-                this->FUN_00c461d0();
+                FUN_00c461d0();
             } else if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
-                       st != 2 && this->FUN_00c60cc0()) {
+                       st != 2 && IsStageTwoComplete()) {
                 if (*(int*)((char*)this + 0x1f0) != 2) {
                     if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        this->FUN_00c61390(0);
+                        FUN_00c61390(0);
                     *(int*)((char*)this + 0x1f0) = 2;
-                    this->FUN_00c47d80();
+                    TriggerUIUpdate();
                 }
-                this->FUN_00c46250();
+                FUN_00c46250();
             }
         }
     }
 
     switch (*(int*)((char*)this + 0x1f0)) {
     case 0: {
-        void* planet = this->FUN_0970b30();
+        void* planet = GetTargetPlanet();
         if (FUN_01021260() == planet && FUN_01021080() == 0) {
-            int f = ((Mission*)this->FUN_0970b30())->FUN_00c70fb0();
-            int score = this->FUN_00c60ab0();
+            int f = ((Mission*)GetTargetPlanet())->FUN_00c70fb0();
+            int score = GetTargetTerraformScore();
             if (score > f) {
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
                     *(uint8*)((char*)this + 0x1f4) == 0) {
-                    if (!this->FUN_00c609d0()) {
-                        void* body = ((Mission*)this->FUN_0970b30())->FUN_008414c0();
+                    if (!HasAnyRequiredTool()) {
+                        void* body = ((Mission*)GetTargetPlanet())->FUN_008414c0();
                         if (body != 0 &&
                             *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd4) &&
                             *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd8)) {
                             *(uint8*)((char*)this + 0x1f4) = 1;
-                            this->FUN_00c47d80();
+                            TriggerUIUpdate();
                         }
                     }
                 }
             } else {
                 if (*(int*)((char*)this + 0x1f0) != 1) {
                     if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        this->FUN_00c61390(0);
+                        FUN_00c61390(0);
                     *(int*)((char*)this + 0x1f0) = 1;
-                    this->FUN_00c47d80();
+                    TriggerUIUpdate();
                 }
-                this->FUN_00c461d0();
+                FUN_00c461d0();
             }
         }
-        if (*(uint8*)((char*)this + 0x1f4) != 0 && this->FUN_00c609d0()) {
+        if (*(uint8*)((char*)this + 0x1f4) != 0 && HasAnyRequiredTool()) {
             *(uint8*)((char*)this + 0x1f4) = 0;
-            this->FUN_00c47d80();
+            TriggerUIUpdate();
         }
         break;
     }
     case 1: {
-        void* planet = this->FUN_0970b30();
+        void* planet = GetTargetPlanet();
         if (FUN_01021260() != planet)
             break;
-        int score = this->FUN_00c60ab0();
-        int k1[3], k2[3], k3[3];
+        int score = GetTargetTerraformScore();
+        ResourceKey k1, k2, k3;
         if (!FUN_005f78f0(
-                ((Mission*)FUN_00b3d430())->FUN_00bbc870(k1, score, 0x6d60a1cc, 0),
+                TerraformingManager()->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                ((Mission*)FUN_00b3d430())->FUN_00bbc870(k2, score, 0x029c388a, 0),
+                TerraformingManager()->QueryLevelValues(&k2, score, 0x029c388a, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                ((Mission*)FUN_00b3d430())->FUN_00bbc870(k3, score, 0x3a8be428, 0),
+                TerraformingManager()->QueryLevelValues(&k3, score, 0x3a8be428, 0),
                 (void*)0x01693170))
             break;
 
@@ -578,42 +568,42 @@ int Mission::FUN_00c615c0(int param)
             break;
         }
         if (*(int*)((char*)this + 0x1f0) != 2) {
-            this->FUN_00c61390(0);
+            FUN_00c61390(0);
             *(int*)((char*)this + 0x1f0) = 2;
-            this->FUN_00c47d80();
+            TriggerUIUpdate();
         }
-        this->FUN_00c46250();
+        FUN_00c46250();
         break;
     }
     case 2: {
-        void* planet = this->FUN_0970b30();
+        void* planet = GetTargetPlanet();
         if (FUN_01021260() != planet)
             break;
-        int score = this->FUN_00c60ab0();
-        int k1[3], k2[3], k3[3];
+        int score = GetTargetTerraformScore();
+        ResourceKey k1, k2, k3;
         if (!FUN_005f78f0(
-                ((Mission*)FUN_00b3d430())->FUN_00bbc950(k1, score, 0, 0),
+                TerraformingManager()->QueryFaceValues(&k1, score, 0, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                ((Mission*)FUN_00b3d430())->FUN_00bbc950(k2, score, 1, 0),
+                TerraformingManager()->QueryFaceValues(&k2, score, 1, 0),
                 (void*)0x01693170))
             break;
         if (!FUN_005f78f0(
-                ((Mission*)FUN_00b3d430())->FUN_00bbca30(k3, score, 0),
+                TerraformingManager()->QueryValue(&k3, score, 0),
                 (void*)0x01693170))
             break;
 
         if (*(int*)((char*)this + 0x78) == (int)0xd85005e9) {
-            void* p = this->FUN_0970b30();
+            void* p = GetTargetPlanet();
             int civs = *(int*)((char*)p + 0x13c);
             if (((Mission*)FUN_01021300())->FUN_00c308e0(civs)) {
                 if (*(int*)((char*)this + 0x1f0) == 3)
                     break;
                 if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    this->FUN_00c61390(1);
+                    FUN_00c61390(1);
                 *(int*)((char*)this + 0x1f0) = 3;
-                this->FUN_00c47d80();
+                TriggerUIUpdate();
                 break;
             }
         }
@@ -621,32 +611,32 @@ int Mission::FUN_00c615c0(int param)
         break;
     }
     case 3: {
-        void* planet = this->FUN_0970b30();
+        void* planet = GetTargetPlanet();
         if (FUN_01021260() != planet)
             break;
-        void* tp = this->FUN_0970b30();
+        void* tp = GetTargetPlanet();
         if (*(uint8*)((char*)this + 0x1f5) == 0) {
             void* civs = (void*)*(int*)((char*)tp + 0x13c);
-            void* owner = this->FUN_00c451e0();
+            void* owner = FUN_00c451e0();
             if (FUN_00c70150(civs, owner, 0) != 0) {
                 *(uint8*)((char*)this + 0x1f5) = 1;
-                this->FUN_00c47d80();
+                TriggerUIUpdate();
             }
             break;
         }
         {
             char* civVec = (char*)*(int*)((char*)tp + 0x13c);
-            void* owner = this->FUN_00c451e0();
+            void* owner = FUN_00c451e0();
             if (FUN_00c70150(civVec, owner, 0) == 0) {
                 *(uint8*)((char*)this + 0x1f5) = 0;
-                this->FUN_00c47d80();
+                TriggerUIUpdate();
                 break;
             }
             int n = (*(int*)(civVec + 0x160) - *(int*)(civVec + 0x15c)) >> 2;
             char found = 0;
             for (int i = 0; i < n; i++) {
                 Mission* civ = *(Mission**)(*(int*)(civVec + 0x15c) + i * 4);
-                void* owner2 = this->FUN_00c451e0();
+                void* owner2 = FUN_00c451e0();
                 int eid = *(int*)((char*)owner2 + 0x84);
                 if (civ->FUN_00ff0420() == eid) {
                     int* cities = (int*)civ->FUN_005c65e0();
@@ -671,6 +661,6 @@ int Mission::FUN_00c615c0(int param)
     }
 
     if (needRefresh)
-        this->FUN_00c61570();
+        FUN_00c61570();
     return rc;
 }
