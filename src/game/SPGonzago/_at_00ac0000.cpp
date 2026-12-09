@@ -22,6 +22,9 @@ extern "C" char g_15661a8[];
 #include <string.h>
 #include <xmmintrin.h>
 #include "SP/cInteractionAgent.h"
+#include "SP/GameMode.h"
+#include "SP/LoadSaveHelp.h"
+#include "EA/Allocator/GlobalOperators.h"
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
 
@@ -442,7 +445,6 @@ extern "C" void  WriteBool3(void* stream, void* pValue, int one);         // 0x9
 extern "C" void  WriteUint32(void* stream, void* pValue, int one, int zero); // 0x93aa70
 extern "C" int   WriteUint32v(void* stream, void* pValue, int one, int zero); // 0x93aa70, result ignored
 extern "C" void  FUN_00693890(void* a, int b);                            // 0x693890
-extern "C" void  FUN_00692e50(void* a, int b);                            // 0x692e50
 struct Stream {
 virtual void s00();
 virtual void s04();
@@ -450,7 +452,7 @@ virtual void s08();
 virtual void s0c();
 virtual void s10();
 virtual void s14();
-    virtual void* s18();                       // +0x18
+    virtual EA::IO::IStream* s18();            // +0x18
 };
 struct SerObj {
 virtual void a00();
@@ -506,7 +508,6 @@ extern "C" void* FUN_006bb5d0(void);                          // 0x6bb5d0
 extern int DAT_0164dc58;
 extern "C" void SP_cVarListSerializer_ctor(void* self, void* a, void* b, int c);  // 0x692f90
 extern "C" char SP_cVarListSerializer_Serialize(void* self, void* p);              // 0x692900
-extern "C" void FUN_00695b40(void* a, void* b, const wchar_t* c);   // 0x695b40
 extern "C" char FUN_00ac0730(void* a, void* b);               // 0xac0730
 extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
 extern int   DAT_01565ce0, DAT_01565ce4, DAT_01565ce8;
@@ -553,7 +554,6 @@ struct CT {
     bool  FUN_00ac8df0(float* p);
     void  FUN_00ac8e90();
 };
-struct CSC { void FUN_00695b40(void* a, void* b, const wchar_t* c); };  // 0x695b40
 struct S28 {
     int   a;          // +0x00
     float b;          // +0x04
@@ -625,7 +625,6 @@ extern "C" unsigned short DAT_013f36bc[];                              // 0x013f
 typedef unsigned int uint;
 typedef unsigned char uchar;
 static void* vc(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
-void  __cdecl FUN_00f47380(void* p);            // 0x00f47380 free
 void  __cdecl FUN_00829110(void* a, void* b, void* c, void* d, void* e);
 struct VecObj {                       // EASTL vector header {begin, end, capacity}
   int* mpBegin;
@@ -643,7 +642,6 @@ void  __cdecl FUN_00d576d0(void* p);
 void  __fastcall FUN_00d5f780(void* self, int, void* p);          // 0x00d5f780 (thiscall, ret 4)
 void* __fastcall FUN_00c8e820(void* self, int, void* p);          // 0x00c8e820 (thiscall, ret 4)
 void  __fastcall FUN_00c96e80(void* self, int, void* p);          // 0x00c96e80 (thiscall, ret 4)
-unsigned __cdecl FUN_00b5b800(void);                              // 0x00b5b800 current game mode
 void* __fastcall FUN_00c0bbd0(void* self, int);                   // 0x00c0bbd0
 void  __fastcall FUN_00645ed0(void* self, int, void* out, void* in);  // 0x00645ed0 (thiscall, ret 8)
 void  __fastcall FUN_01068380(void* self, int, void* a, void* b);     // 0x01068380 (thiscall, ret 8)
@@ -661,11 +659,11 @@ void  __cdecl FUN_00695010(cWideString* out, const void* value);       // 0x0069
 void  __cdecl FUN_00694c10(cWideString* out, const void* value);       // 0x00694c10
 #define WSTR_FREE(s) do { \
     if ((((unsigned)((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) & ~1u) > 2) && (s).mpBegin) \
-        FUN_00f47380((s).mpBegin); \
+        operator delete[]((s).mpBegin); \
 } while (0)
 #define WSTR_FREE_CMDLINE(s) do { \
     if (((char*)(s).mpCapacityEnd - (char*)(s).mpBegin) > 1 && (s).mpBegin) \
-        FUN_00f47380((s).mpBegin); \
+        operator delete[]((s).mpBegin); \
 } while (0)
 #define WSTR_SET_EMPTY_ODD(s) do { \
     (s).mpBegin = DAT_01667bac; (s).mpEnd = DAT_01667bac; \
@@ -1370,10 +1368,10 @@ bool FUN_00ac87c0(SerObj* p, int value)
 }
 
 // @ 0x00ac87f0
-bool FUN_00ac87f0(SerObj* p, int value)
+bool FUN_00ac87f0(SerObj* p, const eastl::string16& value)
 {
     Stream* s = p->a20();
-    FUN_00692e50(s->s18(), value);
+    WriteBlob16(s->s18(), value);
     return true;
 }
 
@@ -1541,12 +1539,12 @@ void FUN_00ac9040(int* self, int** arr)
 }
 
 // @ 0x00ac9110
-bool FUN_00ac9110(void* a, int* arr)
+bool FUN_00ac9110(ProfileParent* a, int* arr)
 {
     int end = arr[1];
     for (int it = arr[0]; it != end; it += 0x20) {
         if (it != -4) {
-            ((CSC*)a)->FUN_00695b40((void*)(it + 4), (void*)g_1566000, L"cCastInfo");
+            a->AddChild(it + 4, g_1566000, L"cCastInfo");
         }
     }
     return 1;
@@ -1978,7 +1976,7 @@ void FUN_00ac9df0(int* self, int* p)
 }
 
 // @ 0x00ac9ef0
-bool FUN_00ac9ef0(void* a, int* p)
+bool FUN_00ac9ef0(ProfileParent* a, int* p)
 {
     int* root = *(int**)((char*)p + 4);
     int node = *root;
@@ -1991,7 +1989,7 @@ bool FUN_00ac9ef0(void* a, int* p)
     int end = root[*(int*)((char*)p + 8)];
     while (node != end) {
         if (node + 4 != 0) {
-            ((CSC*)a)->FUN_00695b40((void*)(node + 4), (void*)g_15661a8, L"tAnimalStage");
+            a->AddChild(node + 4, g_15661a8, L"tAnimalStage");
         }
         node = *(int*)(node + 0x68);
         while (!node) {
@@ -2151,7 +2149,7 @@ void GameCreature::FUN_00aca360(void* other)
             }
         }
     } else if (tag == 0x18eb4b7) {
-        if (FUN_00b5b800() == 0x1654c02) return;
+        if (SP::GetCurrentGameMode() == SP::kTribeMode) return;
 
         uchar* mgr = *(uchar**)(self + 0xa4);
         uchar* c = mgr ? *(uchar**)(mgr + 0xaf0) : 0;
