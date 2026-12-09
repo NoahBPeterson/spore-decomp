@@ -24,6 +24,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/COM/IRefCount.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlayerViews.h"
+#include "SP/SlotMessage.h"
 using EA::COM::IRefCount;
 using SP::cString;
 
@@ -590,7 +591,6 @@ void* __cdecl FUN_0067ddd0();                                     // EffectsMana
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
-void* __cdecl FUN_00421c80(void* p, int a);                       // SlotMessage::Construct
 void  __cdecl FUN_0061df40(void* p);
 void  __cdecl FUN_00c99c30(void* tribe);                          // cTribe::ChooseNewHutModel
 struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
@@ -2612,10 +2612,10 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
         void* tribe = ((S00bfc5f0*)mgr)->FUN_00bfc5f0();
         if (!tribe || tribe != r) break;
         if (!f8) {
-            void* m = operator new[](0x40, "App", 0, 0, 0, 0);
-            m = m ? FUN_00421c80(m, 0) : 0;
+            SlotMessage* m = static_cast<SlotMessage*>(operator new[](0x40, "App", 0, 0, 0, 0));
+            m = m ? m->Construct(0) : 0;
             FUN_0061df40(m);
-            *(uint32_t*)((uint8_t*)m + 0x30) = 0x68b2082;
+            m->body[(0x30 - 0x08) / 4] = 0x68b2082;
             *(void**)((uint8_t*)m + 8) = base;
             void* ms = FUN_0067dcc0();
             (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(ms, 0x68b2082, m, 0, 0);
