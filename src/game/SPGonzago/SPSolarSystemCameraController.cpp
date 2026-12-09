@@ -8,6 +8,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "SP/cSPTimer.h"
 #include "SP/cGameNounManager.h"
@@ -110,7 +111,6 @@ extern void* __cdecl FUN_00b3d350();
 extern void* __cdecl FUN_00c37360();
 extern void* __cdecl FUN_00b3d380();
 extern void* __cdecl FUN_0067ddd0();
-extern void __cdecl FUN_00f47380(void* p);
 typedef float f32;
 #define VT(p) (*(void***)(p))
 struct cSPVector3_s0101_75b0 {
@@ -1920,7 +1920,7 @@ void cEditorTraceObject::FUN_01018060()
     if (arr != 0) {
         ArrayHeader* hdr = ((ArrayHeader*)arr) - 1;
         if (hdr->count != 0)
-            FUN_00f47380(arr);
+            operator delete[](arr);
     }
 
     u32 h = this->m18;

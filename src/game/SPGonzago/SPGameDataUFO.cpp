@@ -8,6 +8,7 @@ extern "C" char g_146be9c[];
 extern "C" char g_1570858[];
 
 #include "EA/ResourceMan/Key.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cBehaviorTreeData.h"
@@ -83,7 +84,6 @@ float  __fastcall FUN_00b7e4d0(void* planet);  // 0x00b7e4d0
 float  __fastcall FUN_0104be20(void* t);       // 0x0104be20
 float  __fastcall FUN_0104be30(void* t);       // 0x0104be30
 u8     __fastcall FUN_0104fff0(void* t);       // 0x0104fff0
-void*  __cdecl FUN_00f473a0(u32 size, const char* name, u32 a, u32 b, u32 c, u32 d);
 bool   __cdecl WriteUint32(void* stream, const u32* v, u32 n, s32 f);
 bool   __cdecl StreamWrite(void* stream, const void* data, s32 n);
 struct PlanetModelC {
@@ -2308,7 +2308,7 @@ void __fastcall FUN_00c37230(Ufo* self, void* dummy, u32* out, u8* outFlag)
 void __fastcall FUN_00c37270(Ufo* self, void* dummy)
 {
   (void)dummy;
-  void* o = FUN_00f473a0(0x1c, "Simulator", 0, 0, 0, 0);
+  void* o = operator new[](0x1c, "Simulator", 0, 0, 0, 0);
   void* u = (o != 0) ? ((Big28*)o)->Init() : 0;
   self->loco.Set(u);
   self->timer.Restart();

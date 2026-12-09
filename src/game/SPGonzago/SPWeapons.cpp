@@ -19,6 +19,11 @@ extern "C" char g_1475fe4[];
 extern "C" char g_1475ff8[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP {
+extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
+}
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cDataSerializationInfo.h"
@@ -358,7 +363,6 @@ struct COps {
     u8    FUN_00b35d30(u32, f32, void*, u32);         // 0x00b35d30
     void* FUN_00b7f250();                             // 0x00b7f250 SP::BuildSurfaceOrientation2
     void  FUN_00b184c0();                             // 0x00b184c0 SP::cGameData::~cGameData
-    u32   FUN_00a68fb0(u32);                          // 0x00a68fb0 RandomUint32Uniform
 };
 void* __cdecl FUN_00b7e560(void*);                    // 0x00b7e560 SP::RandomDirection3
 void* __stdcall FUN_00b3d350(void*, void*, void*);    // 0x00b3d350 SP::PlanetModel
@@ -488,7 +492,6 @@ u8 FUN_00cb64c0(void*);                        // 0x00cb64c0 default callback
 void  FUN_00cb64e0();                        // 0x00cb64e0 alt callback
 u8 FUN_00cb63c0(void*);                        // 0x00cb63c0 default callback
 void  FUN_00cb63e0();                        // 0x00cb63e0 alt callback
-void  FUN_00f47380(void*);                   // 0x00f47380 cdecl operator delete[]
 void  FUN_00c421b0();                        // 0x00c421b0 thiscall
 void  FUN_00b184c0();                        // 0x00b184c0 thiscall cGameData dtor
 char     g_169a408;   // 0x0169a408  byte flag store
@@ -688,7 +691,6 @@ struct ProjSub {                     // view from the +0x504 sub-object
 // ---- items of slice s00cb7310 end
 
 // ---- items of slice s00cb91d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int);    // operator_new
 extern "C" void  __cdecl FUN_009216a0(void*, void*, void*, int);                // eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_00b3d350(void);                                    // SP::PlanetModel
 extern "C" void  __cdecl FUN_00bff2d0(void*, int);
@@ -2179,8 +2181,6 @@ public:
     int GetCommContext();                            // 0x00ce6950 ([this+0x184])
     float GetSpeed();                                // 0x0104be50 ([this+0x1d8])
 };
-class RandomLC { public: unsigned RandomUint32Uniform(unsigned n); };   // 0x00a68fb0 (thiscall)
-extern RandomLC sMathRandom;                                          // 0x01601760
 struct Member {                                       // tribe member (type 0x1a55e4d)
 virtual void v00();
 virtual void v04();
@@ -3798,7 +3798,7 @@ void __cdecl FUN_00cb59b0(void* self, f32* pos, f32 f1, f32 f2, s32 mode, s32 id
     f32 v = f1;
     if (mode != 3) {
         s32 n = (s32)f2;
-        u32 r = MOPS((void*)0x01601760)->FUN_00a68fb0((u32)n);
+        u32 r = SP::sMathRandom.RandomUint32Uniform((u32)n);
         v = (f32)((s32)r + (s32)f1);
     }
 
@@ -4561,7 +4561,7 @@ GameObject* GameObject::_virtual_dtor(unsigned char flags)
     ((void(__thiscall*)(void*)) FUN_00b184c0)(this);
 
     if ((flags & 1) != 0)
-        FUN_00f47380(this);
+        operator delete[](this);
 
     return this;
 }
@@ -4575,7 +4575,7 @@ void GameObject::SetBallistic(const uint32_t* src)
     m224  = 4;
 
     BallisticLocomotion* o = (BallisticLocomotion*)
-        FUN_00f473a0(0x10, "Simulator/cBallisticLocomotion", 0, 0, 0, 0);
+        operator new[](0x10, "Simulator/cBallisticLocomotion", 0, 0, 0, 0);
     if (o != 0) {
         o->mpVt8 = (void*)g_vft_13ec458;
         _ReadWriteBarrier();
@@ -4739,7 +4739,7 @@ FlakProjectile* FlakProjectile::_virtual_dtor(unsigned char flags)
     ((void(__thiscall*)(void*)) FUN_00b184c0)(this);
 
     if ((flags & 1) != 0)
-        FUN_00f47380(this);
+        operator delete[](this);
 
     return this;
 }
@@ -4750,7 +4750,7 @@ void FlakProjectile::SetVerticalRocket(const uint32_t* src, float value)
     m224 = 5;
 
     BallisticLocomotion* o = (BallisticLocomotion*)
-        FUN_00f473a0(0x10, "Simulator/cVerticalRocketLocomotion", 0, 0, 0, 0);
+        operator new[](0x10, "Simulator/cVerticalRocketLocomotion", 0, 0, 0, 0);
     if (o != 0) {
         o->mpVt8 = (void*)g_vft_13ec458;
         _ReadWriteBarrier();
@@ -4775,7 +4775,7 @@ void FlakProjectile::SetStraightLine(const uint32_t* src, char flag)
     m224 = (flag == 0) + 4;
 
     BallisticLocomotion* o = (BallisticLocomotion*)
-        FUN_00f473a0(0x10, "Simulator/cStraightLineLocomotion", 0, 0, 0, 0);
+        operator new[](0x10, "Simulator/cStraightLineLocomotion", 0, 0, 0, 0);
     if (o != 0) {
         o->mpVt8 = (void*)g_vft_13ec458;
         _ReadWriteBarrier();
@@ -5302,7 +5302,7 @@ void* TObj::_virtual_dtor(uint8_t deleteFlags)
     sub->F_c432e0();
     ((TObj*)this)->F_184c0();
     if ((deleteFlags & 1) != 0) {
-        FUN_00f47380(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -5408,8 +5408,8 @@ TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLef
     } else {
         side = 0;
     }
-    void* node = FUN_00f473a0(0x14, "Simulator", 0, 0,
-        (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    void* node = operator new[](0x14, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     void** slot = (void**)((char*)node + 0x10);
     if (slot != 0) {
         void* val = *pValue;
@@ -5518,7 +5518,7 @@ void TObj::FUN_00cb9810()
         }
     }
     if (vec.mpBegin != 0 && ((uint32_t*)vec.mpBegin)[-1] != 0) {
-        FUN_00f47380(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     }
 }
 
@@ -5527,12 +5527,12 @@ void* TObj::FUN_00cb9b90(uint8_t deleteFlags)
 {
     uint32_t p = *(uint32_t*)((char*)this + 0x10);
     if (p != 0 && *(uint32_t*)(p - 4) != 0) {
-        FUN_00f47380((void*)p);
+        operator delete[]((void*)p);
     }
     *(uint32_t*)((char*)this + 0x08) = (int)g_13ec458;
     *(uint32_t*)((char*)this + 0x00) = (int)g_13eb938;
     if ((deleteFlags & 1) != 0) {
-        FUN_00f47380(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -5651,7 +5651,7 @@ void TObj::FUN_00cb9bd0()
         }
     }
     if (vec.mpBegin != 0 && ((uint32_t*)vec.mpBegin)[-1] != 0) {
-        FUN_00f47380(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     }
 }
 
@@ -5677,17 +5677,17 @@ struct Vec20_00cba560 {
 
 static __declspec(noinline) void FUN_00cb59b0(void* pos, void* target, float f1, float f2, int a3, int a4, void* a5, void* a6, int a7)
 {
-    FUN_00f47380(pos);
-    FUN_00f47380(target);
-    FUN_00f47380(pos);
-    FUN_00f47380(target);
-    FUN_00f47380(&f1);
-    FUN_00f47380(&f2);
-    FUN_00f47380(&a3);
-    FUN_00f47380(&a4);
-    FUN_00f47380(&a5);
-    FUN_00f47380(&a6);
-    FUN_00f47380(&a7);
+    operator delete[](pos);
+    operator delete[](target);
+    operator delete[](pos);
+    operator delete[](target);
+    operator delete[](&f1);
+    operator delete[](&f2);
+    operator delete[](&a3);
+    operator delete[](&a4);
+    operator delete[](&a5);
+    operator delete[](&a6);
+    operator delete[](&a7);
 }
 
 // @ 0x00cba560
@@ -5726,7 +5726,7 @@ static __declspec(noinline) void FUN_00cba560(void* pos, float radius, float f1,
         }
     }
     if (vec.mpBegin != 0 && ((uint32_t*)vec.mpBegin)[-1] != 0) {
-        FUN_00f47380(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     }
 }
 void Keep_FUN_00cba560(void* pos, float radius, float f1, float f2, int a3, int a4, void* a5, void* a6, int a7)
@@ -6667,7 +6667,7 @@ bool cAttackTick::Update()
                                             for (int i = 0; i < n; ++i) {
                                                 member = members->mpBegin[i];
                                                 if (member->GetTypeId() == 0x1a55e4d && member->flag289 &&
-                                                    sMathRandom.RandomUint32Uniform(4) == 0) {
+                                                    SP::sMathRandom.RandomUint32Uniform(4) == 0) {
                                                     Projectile* proj = GetNounManager()->GetProjectile();
                                                     proj->SetOwnerId(city->GetOwnerId());
                                                     proj->sub34.SetPosition(member->sub34.GetPosition());
