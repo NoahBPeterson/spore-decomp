@@ -6011,7 +6011,7 @@ void ResetBodies(creature_instance_data* c)
 
 // @ 0x009bd550
 namespace nSPCreatureAnim {
-void BlendBodyPoses(float dt, float blend, creature_instance_data_s009b_d340* c, bool keep_pose)
+void BlendBodyPoses(float dt, float blend, creature_instance_data* c, bool keep_pose)
 {
     int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
     if (count == 0)
@@ -6229,7 +6229,7 @@ void FloorBodies(creature_instance_data_s009b_d340* c)
 
 // @ 0x009be150
 namespace nSPCreatureAnim {
-void UpdateDeforms(creature_instance_data_s009b_d340* c)
+void UpdateDeforms(creature_instance_data* c)
 {
     int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
     if (count == 0)
