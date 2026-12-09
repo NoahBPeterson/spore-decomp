@@ -35,7 +35,11 @@ extern "C" void  __cdecl FUN_00ae5ea0();
 extern "C" void  __cdecl FUN_00b1e500();
 extern "C" void  __cdecl FUN_00bbd2a0(void*, float, void*);     // 0xbbd2a0
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-extern uint32_t DAT_0168a488, DAT_0168a48c, DAT_0168a490;
+uint32_t gEmptyKey[3];   // 0x0168a488, the key a failed lookup returns
+// 0x014665e0: for each pair of cube faces, the three axes (x, y, z slots) a face's direction is built on, 4 bytes each
+extern const unsigned char kCubeFaceAxes[24] = {
+    0, 1, 2, 0,  1, 2, 0, 0,  2, 0, 1, 0,  0, 1, 2, 0,  2, 0, 1, 0,  1, 2, 0, 0
+};
 class TObj {
 public:
     // ---- reused __thiscall callees (addresses in comments) -------------------
@@ -86,9 +90,6 @@ static inline int CountFaces(int p) {
 // ---- items of slice s00bbd730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_010212a0();   // GetActivePlanetRecord
 extern "C" int   TerraDistClass(float x, float y);        // 0xfc2080
-extern "C" extern unsigned char DAT_014665e0[];
-extern "C" extern unsigned char DAT_014665e1[];
-extern "C" extern unsigned char DAT_014665e2[];
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
 typedef unsigned char byte;
@@ -105,9 +106,6 @@ struct DebugDrawObj {
 };
 extern "C" PlanetModelObj* FUN_00b3d350();   // SP::PlanetModel
 extern "C" DebugDrawObj* FUN_00b3d3b0_s00bb_d730();     // debug-draw singleton
-extern "C" extern int DAT_0168a488_s00bb_d730;
-extern "C" extern int DAT_0168a48c_s00bb_d730;
-extern "C" extern int DAT_0168a490_s00bb_d730;
 struct PlanetSceneObj {
     int  field_38;                 // +0x38
 };
@@ -262,10 +260,7 @@ struct SimSaveGame { void* FUN_00bbf1f0(); };
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
 extern "C" int   FUN_01021080();                                                               // 0x01021080 GetUniverseContext
 extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
-extern "C" uint  g_0168a478;   // 0x0168a478
-extern "C" uint  g_0168a488;   // 0x0168a488
-extern "C" uint  g_0168a48c;   // 0x0168a48c
-extern "C" uint  g_0168a490;   // 0x0168a490
+uint gLastEntryId;   // 0x0168a478, bumped for each new entry
 struct AutoRef {
     virtual void AddRef();     // vtable +0x00
     virtual void Release();    // vtable +0x04
@@ -511,7 +506,7 @@ int __fastcall TerraVectorCount(void* self)
 void TObj::FUN_00bbcb10(void* key, void* planet)
 {
     uint32_t* k = (uint32_t*)key;
-    if (k[0] != DAT_0168a488 || k[1] != DAT_0168a48c || k[2] != DAT_0168a490) {
+    if (k[0] != gEmptyKey[0] || k[1] != gEmptyKey[1] || k[2] != gEmptyKey[2]) {
         if (planet == 0) {
             planet = FUN_01021260();
         }
@@ -849,9 +844,9 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
         if ((st[2] & 1) != 0)
             s = -inv;
 
-        unsigned char b0 = DAT_014665e0[idx];
-        unsigned char b1 = DAT_014665e1[idx];
-        unsigned char b2 = DAT_014665e2[idx];
+        unsigned char b0 = kCubeFaceAxes[idx + 0];
+        unsigned char b1 = kCubeFaceAxes[idx + 1];
+        unsigned char b2 = kCubeFaceAxes[idx + 2];
         float dir[4];
         dir[b0] = s * gx;
         dir[b1] = inv * gy;
@@ -954,9 +949,9 @@ void __stdcall FUN_00bbdff0(float* param_1, float param_2)
         if ((st[2] & 1) != 0)
             s = -inv;
 
-        unsigned char b0 = DAT_014665e0[idx];
-        unsigned char b1 = DAT_014665e1[idx];
-        unsigned char b2 = DAT_014665e2[idx];
+        unsigned char b0 = kCubeFaceAxes[idx + 0];
+        unsigned char b1 = kCubeFaceAxes[idx + 1];
+        unsigned char b2 = kCubeFaceAxes[idx + 2];
         float dir[4];
         dir[b0] = s * gx;
         dir[b1] = inv * gy;
@@ -996,11 +991,11 @@ bool TerraformingManager::check_requirements(int param)
 
     int key[3];
     int* a = query(key, dist, 0x6d60a1cc, param);
-    if (a[0] == DAT_0168a488_s00bb_d730 && a[1] == DAT_0168a48c_s00bb_d730 && a[2] == DAT_0168a490_s00bb_d730) {
+    if (a[0] == gEmptyKey[0] && a[1] == gEmptyKey[1] && a[2] == gEmptyKey[2]) {
         a = query(key, dist, 0x29c388a, param);
-        if (a[0] == DAT_0168a488_s00bb_d730 && a[1] == DAT_0168a48c_s00bb_d730 && a[2] == DAT_0168a490_s00bb_d730) {
+        if (a[0] == gEmptyKey[0] && a[1] == gEmptyKey[1] && a[2] == gEmptyKey[2]) {
             a = query(key, dist, 0x3a8be428, param);
-            if (a[0] == DAT_0168a488_s00bb_d730 && a[1] == DAT_0168a48c_s00bb_d730 && a[2] == DAT_0168a490_s00bb_d730)
+            if (a[0] == gEmptyKey[0] && a[1] == gEmptyKey[1] && a[2] == gEmptyKey[2])
                 return false;
         }
     }
@@ -1596,14 +1591,14 @@ int* SimHash::FUN_00bbf630(const int* key)
 // @ 0x00bbf730
 int SimSelf_s00bb_f630::FUN_00bbf730(const int* src, float f)
 {
-    ++g_0168a478;
-    int* p = mHash.FUN_00bbf630((const int*)&g_0168a478);
+    ++gLastEntryId;
+    int* p = mHash.FUN_00bbf630((const int*)&gLastEntryId);
     p[0] = src[0];
     p[1] = src[1];
     p[2] = src[2];
     *(float*)(p + 3) = f;
     mb3c = 1;
-    return (int)g_0168a478;
+    return (int)gLastEntryId;
 }
 
 // @ 0x00bbf860
@@ -1648,12 +1643,12 @@ void SimSelf_s00bb_f630::FUN_00bbf860()
     }
     mVec.mpEnd = (void**)begin;
 
-    m7c = g_0168a488;
-    m80 = g_0168a48c;
-    m84 = g_0168a490;
-    m88 = g_0168a488;
-    m8c = g_0168a48c;
-    m90 = g_0168a490;
+    m7c = gEmptyKey[0];
+    m80 = gEmptyKey[1];
+    m84 = gEmptyKey[2];
+    m88 = gEmptyKey[0];
+    m8c = gEmptyKey[1];
+    m90 = gEmptyKey[2];
 }
 
 // @ 0x00bbfa30
