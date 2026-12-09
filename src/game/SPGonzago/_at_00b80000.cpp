@@ -7,6 +7,8 @@ extern "C" char g_1465850[];
 extern "C" char g_1465858[];
 
 #include "game/types.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
+#include "SP/NoOp.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cSPSpaceInventoryItem.h"
 #include "SP/cSPEditorSpeciesManager.h"
@@ -462,7 +464,6 @@ struct cOwnedElem {
     void FUN_00ff2e30();                                  // 0x00ff2e30
 };
 struct cOwnedElem2 {
-    void FUN_00c2e4e0();                                  // 0x00c2e4e0
 };
 struct cKey3 {                                            // three-word property key
     uint32_t m0;                                          // +0x00
@@ -823,9 +824,8 @@ extern "C" void  __cdecl FUN_00b8eaa0(void* p);                                 
 extern "C" void  __cdecl FUN_00b8db70(void* p);                                            // 0x00b8db70
 extern "C" char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c);   // 0x00b8f230
 extern "C" char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
+extern "C" void FUN_00b5b960();   // 0x00b5b960 (stand-in ctor cannot be placement-new'd: the null check changes the bytes)
 extern "C" void FUN_00b8fd90();                                                    // 0x00b8fd90
-extern "C" void FUN_00b5b960();                                                    // 0x00b5b960
-extern "C" void FUN_00b5b9a0();                                                    // 0x00b5b9a0
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct RCObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRef(void* o) { if (o) ((RCObj*)o)->AddRef(); }
@@ -1131,7 +1131,7 @@ void cPlanetModel_s00b8_d190::FUN_00b8df20()
         cOwnedElem2* element = ((OwnedVec*)&mField170)->back();
         ((OwnedVec*)&mField170)->pop_back();
         if (element != 0) {
-            element->FUN_00c2e4e0();
+            ((void (__thiscall*)(cOwnedElem2*))NoOp)(element);
             FUN_00f47380(element);
         }
     }}
@@ -1162,7 +1162,7 @@ void cPlanetModel_s00b8_d190::FUN_00b8dfe0(int32_t index)
         return;
     cOwnedElem2* element = ((OwnedVec2_b8dfe0*)&mField170)->mpBegin[index];
     if (element != 0) {
-        element->FUN_00c2e4e0();
+        ((void (__thiscall*)(cOwnedElem2*))NoOp)(element);
         FUN_00f47380(element);
     }
     ((OwnedVec2_b8dfe0*)&mField170)->mpBegin[index] = ((OwnedVec2_b8dfe0*)&mField170)->back();
@@ -1900,7 +1900,7 @@ void* S::FUN_00b8ffd0(char del)
   *(void**)(self + 0x04) = (void*)g_1465850;
   char* p = *(char**)(ecx + 0xc);
   ((void (__thiscall*)(char*, char*))FUN_00b8fd90)(ecx, p);
-  ((void (__thiscall*)(void*))FUN_00b5b9a0)(self);       // SP::cGonzagoSubsystem dtor
+  ((::cGonzagoSubsystem*)self)->~cGonzagoSubsystem();
   if (del & 1) EastlDelete(self);
   return self;
 }
