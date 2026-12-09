@@ -1,1 +1,2 @@
 0169d2c8 gCivModeStrategy
+015fd918 SP::sAppProperties

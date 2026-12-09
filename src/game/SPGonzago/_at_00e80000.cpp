@@ -15,6 +15,7 @@ extern "C" cObjectPool g_16c45b4;
 using SP::cSpatialObject;
 #include "SP/cAnimatingCreature.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cAnimatingCreature;
 
@@ -99,7 +100,6 @@ inline Vector3_s00e8_5dc0 operator*(const Vector3_s00e8_5dc0& v, const Matrix3& 
 extern const Vector3_s00e8_5dc0 kZeroVector;   // 0x016c4584
 void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center);   // 0x00e853c0
 void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal);                 // 0x00e851c0
-void __cdecl FUN_00f47380(void* p);                                                     // 0xf47380
 struct NodePos {
   int x, y, z;
 };
@@ -280,7 +280,7 @@ int* FUN_00e82420(int param_1, int param_2)
 // @ 0x00e82490
 void FUN_00e82490()
 {
-    int* p = (int*)FUN_00f473a0(0xc, "Simulator", 0, 0, 0, 0);
+    int* p = (int*)operator new[](0xc, "Simulator", 0, 0, 0, 0);
     if (p != 0) {
         *p = (int)p;
         p[1] = (int)p;
@@ -527,7 +527,7 @@ void FUN_00e86ae0()
     SpherePool* pool = (SpherePool*)e->value;
     if (pool != 0) {
       free(pool->base);
-      FUN_00f47380(pool);
+      operator delete[](pool);
     }
     g_16c45b4.Free(e->key);
     e = (SimEntry*)g_16c45b4.Next(&priority);

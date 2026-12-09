@@ -37,6 +37,8 @@ extern "C" char g_148be14[];
 #include <math.h>
 #include <stdlib.h>
 #include "EA/ResourceMan/Key.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SPEditors/EditorHelpers.h"
 using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
@@ -157,7 +159,6 @@ struct cCreatureModeInputStrategy {
     void   FUN_00f11ac0(int arg);
     bool   FUN_00f11b10(u32 msg, u32 arg);
     bool   HandleMessage(u32 msg, u32 arg);       // 0x00d35190
-    void   FUN_00d32fb0(int arg);                 // 0x00d32fb0
     void   FUN_00d342d0();                        // 0x00d342d0
     void   SetInputPriorityStrategy(int s);       // 0x00d33ec0
 };
@@ -580,11 +581,7 @@ extern "C" void  FUN_00f46920(void*, void*);// 0x00f46920  cOnlineTab::Shutdown
 extern "C" void* EA_ResourceMan_GetManager();  // 0x0067dcd0
 extern "C" void  FUN_00f12700(void*, void*);// 0x00f12700
 extern "C" void* FUN_00f46b50(void*);        // 0x00f46b50
-extern "C" int   FUN_008105b0(void*, int, int); // 0x008105b0  cSPUILayout::FindWindowByID
-extern "C" int   FUN_008120d0(void*, void*, int, int); // 0x008120d0  cSPUILayout::Init
-extern "C" int   FUN_00810590(void*, int);   // 0x00810590  cSPUILayout::SetVisibility
 extern "C" void  FUN_00806e40(void*, int, int); // 0x00806e40  SPUIHelpers::AutoSizeWindowForText
-extern "C" void* FUN_00810000(void*);        // 0x00810000  cConnectionDialog ctor
 extern "C" void* FUN_0054e530(void*, void*, void*, int); // 0x0054e530  GetServerId
 extern "C" void* memmove(void*, const void*, unsigned int);  // msvcr90!memmove
 typedef void  (__thiscall *FnV)(void*);
@@ -913,7 +910,6 @@ struct cSPCreatureBase {
 IWindowManager* __cdecl WindowManager();                                 // 0x0067caa0
 int*   __cdecl EA_Hash_FNV1_String8();                                   // 0x0041e990
 int    __cdecl FUN_00eec540(int key);                                    // 0x00eec540
-int    __cdecl FUN_00eec580(int value);                                  // 0x00eec580
 int    __cdecl FUN_00eec570();                                           // 0x00eec570
 float  __cdecl FUN_00eec5b0();                                           // 0x00eec5b0
 bool   __cdecl FUN_00552450(void* owner, void** out);                    // 0x00552450
@@ -3035,7 +3031,6 @@ struct IControlObj
 void* __cdecl FUN_00b3d240();                          // 0x00b3d240
 bool __cdecl cScenarioPlayProgressBar_Pred(void*);     // 0x00f19e00
 void __cdecl ScenarioTutorials_CloseWindow();          // 0x00efcae0
-void __cdecl FUN_00572020(void* p, int b);             // 0x00572020
 int  __cdecl GetRecorderState_s00f1_9e70();                       // 0x00435e90
 void __cdecl KillSetiEffects(uint32_t id, int state);  // 0x00435ed0
 void __cdecl CalloutMessageBox(void* a, void* b);      // 0x00809db0
@@ -3098,7 +3093,7 @@ public:
     /* D4h */ int   mCurrentDialogBoxIndex;
     /* D8h */ int   field_D8;
     /* DCh */ char  paddc[0x14];
-    /* F0h */ void* field_F0;
+    /* F0h */ uint32_t field_F0;
     /* F4h */ void* field_F4;
     /* F8h */ float mIntroFadeinTimer;
     /* FCh */ bool  mIsIntroFadeinActive;
@@ -4569,7 +4564,7 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
     // --- create the connection dialog and store at +0x18 ---
     void* nd = operator_new(0x18, "Simulator", 0, 0, 0, 0);
     if (nd)
-        nd = FUN_00810000(nd);
+        nd = new (nd) cSPUILayout;
     void* oldd = *(void**)(s + 0x18);
     if (nd != oldd) {
         if (nd)
@@ -4579,25 +4574,25 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
             ((FnV)(*(void***)oldd)[8 / 4])(oldd);
     }
 
-    if (!FUN_008120d0(*(void**)(s + 0x18), (void*)0x15ad8d8, 1, 0x5b598f7))
+    if (!(*(cSPUILayout**)(s + 0x18))->Init(*(const EA::ResourceMan::Key*)0x15ad8d8, true, 0x5b598f7))
         return 1;
 
-    FUN_00810590(*(void**)(s + 0x18), 0);
+    (*(cSPUILayout**)(s + 0x18))->SetVisibility(false);
     {
-        void* w = (void*)FUN_008105b0(*(void**)(s + 0x18), -1, 1);
+        void* w = (*(cSPUILayout**)(s + 0x18))->FindWindowByID(-1, true);
         if (w)
             ((FnVI)(*(void***)w)[0x104 / 4])(w, (int)s);
     }
 
     static const uint32_t tabIds4[4] = { 0x7c79918, 0x7db8991, 0x7db8990, 0x7c66c00 };
     for (int i = 0; i < 4; ++i) {
-        void* w = (void*)FUN_008105b0(*(void**)(s + 0x18), (int)tabIds4[i], 1);
+        void* w = (*(cSPUILayout**)(s + 0x18))->FindWindowByID(tabIds4[i], true);
         if (w)
             ((FnVII)(*(void***)w)[0x7c / 4])(w, 1, 0);
     }
     static const uint32_t showIds2[2] = { 0x7e098d0, 0x7e09668 };
     for (int i = 0; i < 2; ++i) {
-        void* w = (void*)FUN_008105b0(*(void**)(s + 0x18), (int)showIds2[i], 1);
+        void* w = (*(cSPUILayout**)(s + 0x18))->FindWindowByID(showIds2[i], true);
         if (w)
             ((FnVII)(*(void***)w)[0x7c / 4])(w, 1, 1);
     }
@@ -4605,7 +4600,7 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
     static const uint32_t pageIds[2] = { 0x7c796d0, 0x7c79820 };
     static const uint32_t subIds[2] = { 0x7c79d78, 0x7e09670 };
     for (int page = 0; page < 2; ++page) {
-        void* w = (void*)FUN_008105b0(*(void**)(s + 0x18), (int)pageIds[page], 1);
+        void* w = (*(cSPUILayout**)(s + 0x18))->FindWindowByID(pageIds[page], true);
         if (w)
             ((FnVII)(*(void***)w)[0x7c / 4])(w, 1, 0);
         for (int j = 0; j < 2; ++j) {
@@ -4640,7 +4635,7 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
                 ((FnV)(*(void***)oldp)[4 / 4])(oldp);
         }
     }
-    FUN_00f46920(*(void**)(s + 0x20), (void*)FUN_008105b0(*(void**)(s + 0x18), 0x7c7e188, 1));
+    FUN_00f46920(*(void**)(s + 0x20), (*(cSPUILayout**)(s + 0x18))->FindWindowByID(0x7c7e188, true));
 
     // --- cContentValidationSummarizer (0x24 bytes) at +0xb4 ---
     {
@@ -4666,7 +4661,7 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
                 ((FnV)(*(void***)oldp)[4 / 4])(oldp);
         }
     }
-    FUN_00f12700(*(void**)(s + 0xb4), (void*)FUN_008105b0(*(void**)(s + 0x18), -1, 1));
+    FUN_00f12700(*(void**)(s + 0xb4), (*(cSPUILayout**)(s + 0x18))->FindWindowByID(-1, true));
 
     // --- reward-UI sub-object (0x5c bytes) at +0x24 ---
     {
@@ -4700,11 +4695,11 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
         }
     }
 
-    FUN_00e0a4c0((void*)FUN_008105b0(*(void**)(s + 0x18), 0x7c7e1b0, 1), (void*)0x15ad8c0, 0);
+    FUN_00e0a4c0((*(cSPUILayout**)(s + 0x18))->FindWindowByID(0x7c7e1b0, true), (void*)0x15ad8c0, 0);
 
     FUN_00f135b0(s, 0);
     {
-        void* w = (void*)FUN_008105b0(*(void**)(s + 0x18), 0x7e20437, 1);
+        void* w = (*(cSPUILayout**)(s + 0x18))->FindWindowByID(0x7e20437, true);
         if (w)
             ((FnVII)(*(void***)w)[0x7c / 4])(w, 1, 0);
     }
@@ -5149,8 +5144,8 @@ void cSPCreatureBase::OnPathCompleted()
         }
 
         mD0 = FUN_00eec540(nKey);
-        mC4 = (float)FUN_00eec580(mD0);
-        mCc = (float)FUN_00eec580(mD0 + 1);
+        mC4 = (float)f_00eec580(mD0);
+        mCc = (float)f_00eec580(mD0 + 1);
         mC0 = (float)nKey;
         mC8 = (float)nTotal + (float)nKey;
 
@@ -7065,7 +7060,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
         }
         if (field_F0)
         {
-            FUN_00572020(field_F0, 0);
+            PostSoundMessage(field_F0, 0);
             field_F0 = 0;
             field_F4 = 0;
         }
@@ -7091,7 +7086,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
                 avatar->SetSprinting(0);
             if (field_F0)
             {
-                FUN_00572020(field_F0, 0);
+                PostSoundMessage(field_F0, 0);
                 field_F0 = 0;
                 field_F4 = 0;
             }

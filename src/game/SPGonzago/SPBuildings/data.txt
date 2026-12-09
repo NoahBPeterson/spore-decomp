@@ -3,4 +3,5 @@
 0156dc20 gTurretVarDescs
 0156def0 gModelDirectionScale
 015d9c6c gDefaultFloatValue
+01601760 sMathRandom
 0168b66c gDefaultOffset

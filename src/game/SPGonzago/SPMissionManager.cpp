@@ -8,7 +8,6 @@ extern "C" char g_13eb90c[];
 extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
-extern "C" char g_1601760[];
 
 #include "game/types.h"
 #include <math.h>
@@ -18,6 +17,8 @@ extern "C" char g_1601760[];
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPTimer.h"
+#include "EA/Random/RandomLinearCongruential.h"
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cIObjectDatabaseIStream.h"
@@ -45,33 +46,22 @@ struct COps
     u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
-    u8  FUN_00e18c70();                    // 0x00e18c70
-    u8  FUN_00feba90();                    // 0x00feba90
-    u8  FUN_007c4fd0();                    // 0x007c4fd0
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
     void FUN_00c47d80();                   // 0x00c47d80
-    void FUN_00c32cd0(float* out);         // 0x00c32cd0
-    void FUN_007c3d30(float* a, float* b, int c, int d); // 0x007c3d30
     void FUN_007c3c10();                   // 0x007c3c10
-    void FUN_007c50b0(void* src, u8 a, u8 b); // 0x007c50b0
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
-    void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
-    void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
     u32  FUN_00b1fdb0();                   // 0x00b1fdb0
-    u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00bef6c0();                  // 0x00bef6c0
     void* FUN_00c8b360();                  // 0x00c8b360
     float* FUN_005c65e0();                 // 0x005c65e0
     float FUN_00ffbfd0();                  // 0x00ffbfd0
-    double FUN_009360d0();                 // 0x009360d0
-    u64  FUN_00bc3190();                   // 0x00bc3190
 };
 struct cMissionRequisite
 {
@@ -128,8 +118,6 @@ class cVarListSerializer
 public:
     u32 pad[0x285];
 
-    void FUN_00692f90(void* a, void* b, u32 c);   // 0x00692f90
-    u8   FUN_00692900(void* stream);              // 0x00692900
 };
 // ---- items of slice s00feb120 end
 
@@ -1129,8 +1117,6 @@ struct spVecF {
     u32    mAlloc;                                       // +0x0c
     u32    mExtra;                                       // +0x10
 
-    void* FUN_004aa350(int count, u32* alloc);           // 0x004aa350 (ret 8)  allocate
-    void  FUN_0050d4e0(spVecF* src);                     // 0x0050d4e0 (ret 4)  operator=
     void  FUN_00fecc40(void* a, void* b);                // 0x00fecc40 (ret 8)
     void* FUN_00fef570(void* a, void* b);                // 0x00fef570 (ret 8)  our target
 };
@@ -1587,7 +1573,7 @@ i32 FUN_00fec010(int* v)
 
         if (0.0 < sum)
         {
-            double r = MOPS((void*)g_1601760)->FUN_009360d0() * sum;
+            double r = sMathRandom.RandomDoubleUniform() * sum;
             if (r < sum)
             {
                 double acc = 0.0;
@@ -1664,12 +1650,12 @@ void cSPMissionManager::FUN_00fec4e0()
         u8* item = n + 8;
         if (item != 0)
         {
-            void* timer = item + 8;
-            if (MOPS(timer)->FUN_00feba90())
+            cSPTimer* timer = (cSPTimer*)(item + 8);
+            if (timer->IsRunning())
             {
-                u64 elapsed = MOPS(timer)->FUN_00bc3190();
+                u64 elapsed = timer->GetElapsedTime();
                 if (elapsed > (u64)mNPCMissionTimeLimit)
-                    MOPS(timer)->FUN_00bc3110();
+                    timer->Stop();
             }
         }
     }
@@ -1679,12 +1665,12 @@ void cSPMissionManager::FUN_00fec4e0()
         u8* item = n2 + 8;
         if (item != 0)
         {
-            void* timer = item + 8;
-            if (MOPS(timer)->FUN_00feba90())
+            cSPTimer* timer = (cSPTimer*)(item + 8);
+            if (timer->IsRunning())
             {
-                u64 elapsed = MOPS(timer)->FUN_00bc3190();
+                u64 elapsed = timer->GetElapsedTime();
                 if (elapsed > (u64)mColonyMissionTimeLimit)
-                    MOPS(timer)->FUN_00bc3110();
+                    timer->Stop();
             }
         }
     }

@@ -6,6 +6,7 @@
 extern "C" char g_13ebb38[];
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cObjectPool.h"
 #include "SP/cFlagObject.h"
 #include "SP/ButtonVec.h"
@@ -136,9 +137,6 @@ struct cTuning_b708d0 {
     void SerializeObject(void* object);
 };
 void __fastcall FUN_00b5b6c0(void* self);                 // SP::cGonzagoSimulator ctor
-void* __cdecl FUN_00f473a0(int size, const char* file, int line,
-                           int flags, const char* name, int allocatorFlags);
-void __cdecl FUN_00f47380(void* node);
 void* __cdecl FUN_00921580(void* node);                   // RBTreeIncrement
 void __cdecl FUN_00921880(void* node, void* anchor);      // RBTreeErase
 #define VTFN(obj, slot) (*(void***)(obj))[slot]
@@ -1687,7 +1685,7 @@ struct Mgr {
         *(uint32*)((char*)(C) + 0xc) = 0; \
         if (*(uint32*)((char*)(C) + 8) > 1 && blk_ != *(uint32**)((char*)(C) + 0x30)) { \
             if (blk_ < *(uint32**)((char*)(C) + 0x24) || *(uint32**)((char*)(C) + 0x28) <= blk_) { \
-                FUN_00f47380(blk_); \
+                operator delete[](blk_); \
             } else { \
                 *blk_ = *(uint32*)((char*)(C) + 0x1c); \
                 *(uint32*)((char*)(C) + 0x1c) = (uint32)blk_; \
@@ -2664,7 +2662,7 @@ bool __cdecl FUN_00b71570(void* arg, MapView* map)
 // @ 0x00b715c0
 void* NodeFactory::newNode(RefPair* pair)
 {
-    NewNode* node = (NewNode*)FUN_00f473a0(
+    NewNode* node = (NewNode*)operator new[](
         0x18, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
@@ -2725,7 +2723,7 @@ FeedbackIterator MotiveMap::erase(FeedbackIterator position)
     if (ref)
         ((void (__thiscall*)(void*))VTFN(ref, 0xc0 / 4))(ref);
 
-    FUN_00f47380(erased);
+    operator delete[](erased);
     return position;
 }
 
@@ -2743,7 +2741,7 @@ void MotiveMap::deleteTree(TreeNode* node)
         if (ref10 != 0)
             ((void (__thiscall*)(void*))VTFN(ref10, 0xc0 / 4))(ref10);
 
-        FUN_00f47380(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -6722,7 +6720,7 @@ void Mgr::Sample(float* camPos, float* entry)
         }
     }
     if (v.begin != 0 && *(int*)((char*)v.begin - 4) != 0) {
-        FUN_00f47380(v.begin);
+        operator delete[](v.begin);
     }
 }
 
@@ -6792,19 +6790,19 @@ void Mgr::Destroy()
     *(void**)(self + 8)  = (void*)DAT_014650c8;
     if (v != 0) {
         ((Ext*)v)->FUN_00750310();
-        FUN_00f47380((void*)v);
+        operator delete[]((void*)v);
     }
     RELEASE(self + 0x56c0, FUN_00b73070);
 
     ((Ext*)(self + 0x55a8))->FUN_005f3680(*(uint32*)(self + 0x55a8), *(uint32*)(self + 0x55ac));
     bv = *(uint32*)(self + 0x55a8);
     if (bv != 0 && *(int*)(bv - 4) != 0) {
-        FUN_00f47380((void*)bv);
+        operator delete[]((void*)bv);
     }
     ((Ext*)(self + 0x5508))->FUN_005f3680(*(uint32*)(self + 0x5508), *(uint32*)(self + 0x550c));
     bv = *(uint32*)(self + 0x5508);
     if (bv != 0 && *(int*)(bv - 4) != 0) {
-        FUN_00f47380((void*)bv);
+        operator delete[]((void*)bv);
     }
     RELEASE(self + 0x54e8, FUN_00b75bf0);
     RELEASE(self + 0x54c8, FUN_00b75bf0);
@@ -6814,7 +6812,7 @@ void Mgr::Destroy()
 
     bv = *(uint32*)(self + 0x4908);
     if (bv != 0 && *(int*)(bv - 4) != 0) {
-        FUN_00f47380((void*)bv);
+        operator delete[]((void*)bv);
     }
     ((Ext*)(self + 0x40f0))->FUN_00ae6970();
     RELEASE(self + 0x2094, FUN_00b759b0);

@@ -269,7 +269,6 @@ struct NounManagerStub {
     void FUN_00b225d0_RemoveNoun(int noun);                             // 0x00b225d0
     int  FUN_00b21000(int type, int id);                               // 0x00b21000
     int  FUN_00b23650(int type, int id, void* o1, void* o2, void* o3);  // 0x00b23650
-    int  FUN_00b20c60(int type);                                       // 0x00b20c60
 };
 struct AutoRefCountStub{ void Assign(int p); };                          // 0x00b5f950
 typedef void (__thiscall *TCV)(void*);                                   // ret 0

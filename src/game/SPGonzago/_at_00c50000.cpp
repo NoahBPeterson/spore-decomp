@@ -267,7 +267,6 @@ public:
     uint8_t       pad000[0x15c];
     tCivDataList  mCivDataList;                        // +0x15c
     bool    FUN_00b8e040(uint32_t key);                // 0x00b8e040 loyalty booster present
-    int32_t FUN_00b8de30();                            // 0x00b8de30 star record handle
     bool    FUN_00b8d970();                            // 0x00b8d970
     int32_t FUN_00b8dab0();                            // 0x00b8dab0
     void*   GetCommContext(void* pData);               // 0x00ce6950
@@ -405,8 +404,6 @@ public:
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
-    bool   FUN_00c45d80(void* pStarRecord);            // 0x00c45d80
-    void   FUN_00c466d0();                             // 0x00c466d0
     void   FUN_00c46b80();                             // 0x00c46b80
     void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
     void   FUN_00c4a0c0();                             // 0x00c4a0c0
@@ -672,12 +669,9 @@ struct Mission {
   // base helpers (addresses from the shipped binary)
   void  TriggerUIUpdate();        // 0x00c47d80
   void* GetTargetPlanet();        // 0x00970b30
-  void  FUN_00c44b80();           // 0x00c44b80
-  void  FUN_00c44bd0();           // 0x00c44bd0
   void  FUN_00c49f90();           // 0x00c49f90
   void  FUN_00c472e0();           // 0x00c472e0
   void  FUN_00c471c0();           // 0x00c471c0
-  int   FUN_00c44cb0();           // 0x00c44cb0
   bool  IsActive();               // 0x00c44c80
   void  GetText(int id, int arg); // 0x00c487d0
   void  SetSerializer();          // 0x00c2e4e0
@@ -975,7 +969,7 @@ void TerrainSphereMission::cMission::AcceptFromTerrainSphere()
     }
 }
 
-void FUN_0102c0c0(SP::cPlanet* planet);                          // 0x0102c0c0
+void ReleaseCreaturePosse(void* pNoun);                          // 0x0102c0c0
 
 class cMissionPlanetRefresher : public SP::cSPMission {
 public:
@@ -985,11 +979,10 @@ public:
 // @ 0x00c5b130
 void cMissionPlanetRefresher::RefreshTargetPlanet()
 {
-    FUN_0102c0c0(GetTargetPlanet());
+    ReleaseCreaturePosse(GetTargetPlanet());
     SP::cSPMission::OnComplete();
 }
 
-void FUN_0102c0c0(SP::cPlanet* planet);                          // 0x0102c0c0
 
 class cMissionPlanetConditional : public SP::cSPMission {
 public:
@@ -999,7 +992,7 @@ public:
 // @ 0x00c5b150
 void cMissionPlanetConditional::RefreshTargetPlanetConditional()
 {
-    FUN_0102c0c0(GetTargetPlanet());
+    ReleaseCreaturePosse(GetTargetPlanet());
     if (GetUniverseContext() == SP::kUniverseContextPlanet) {
         SP::cPlanet* target = GetTargetPlanet();
         if (target == GetActivePlanet()) {

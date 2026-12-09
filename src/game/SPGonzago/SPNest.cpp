@@ -22,6 +22,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cInteractionTarget.h"
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoTimer.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // ---- items of slice s00c69300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -87,15 +88,9 @@ extern "C" void* __cdecl FUN_00c0bbd0(void* creature);                // GetSpec
 extern "C" void* __cdecl FUN_00b1fdb0(void* nounManager);             // GetAvatar
 extern "C" void  __cdecl FUN_00c09fa0(void* pos, int key, int count, float f, void* herd);  // SpawnHerdAnimals
 extern "C" char  __cdecl FindClosestWater(void* planet, const void* pos, float dist, void* out);  // 0xb8bb70
-extern "C" void* __cdecl FUN_00b815a0(void* planet, void* out, const void* dir);  // DirectionToSurfacePosition
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern "C" void* __cdecl FUN_00b7f250(void* planet, void* out, const void* p1, const void* p2);  // BuildSurfaceOrientation2
 extern "C" void  __cdecl FUN_00449c20(void* out, const void* in);     // normalized_safe
-extern "C" int   __cdecl FUN_00b18590(void* gd, void* stream);        // cGameData::Write
-extern "C" int   __cdecl FUN_00c88a90(void* so, void* stream);        // cSpatialObject::Write
-extern "C" int   __cdecl FUN_00bfc4a0(void* cb, void* stream);        // cCombatant::Write
-extern "C" void  __cdecl FUN_00692f90(void* ser, void* obj, void** list, int sig);  // cVarListSerializer ctor
-extern "C" int   __cdecl FUN_00692900(void* ser, void* stream);       // cVarListSerializer::Serialize
 extern "C" void* __cdecl FUN_0067dd10();                              // SP::App
 extern "C" void  __cdecl FUN_007c3d30(void* viewer, void* a, void* b, void* c, void* d);  // GetCameraLocationInfo
 extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
@@ -402,7 +397,6 @@ extern const u8 kAxisPermutations[24] = {0,1,2,0, 1,2,0,0, 2,0,1,0, 0,1,2,0, 2,0
 
 // ---- items of slice s00c6b660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __fastcall FUN_00c6b5b0(void* ecxHerd);            // 0x00c6b5b0 SP::cHerd::FindWateringHole
-extern "C" void  __cdecl FUN_00f47380(void* p);                     // 0x00f47380 operator delete
 extern "C" float __cdecl FUN_00694fe0(void* out, const void* vec2); // 0x00694fe0 cTypedValueToStringT<Vector2>::Write
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int name, int n);  // 0x0093c5a0 EA::ConvertToString16
 extern "C" void* __cdecl FUN_0093c6d0(void* out, const void* in);   // 0x0093c6d0 EA::ConvertToString16
@@ -1921,9 +1915,7 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
     A.end   = (wchar_t*)0x1667bac;
     A.cap   = (wchar_t*)0x1667bad;
     FUN_00694fe0(&A, vec2);
-    if (A.begin == A.end)
-        goto done;
-    {
+    if (A.begin != A.end) {
         WStr B;
         bool noName = (name == 0);
         if (noName) {
@@ -1936,9 +1928,9 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
         WStr C;
         FUN_0056e2d0(&C, &B);
         if (noName && ((char*)B.cap - (char*)B.begin & ~1) > 2 && B.begin)
-            FUN_00f47380(B.begin);
+            operator delete[](B.begin);
         if (!noName && ((char*)B.cap - (char*)B.begin & ~1) > 2 && B.begin)
-            FUN_00f47380(B.begin);
+            operator delete[](B.begin);
 
         WStr D;
         FUN_0093c6d0(&D, &A);
@@ -1963,17 +1955,16 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
             }
         }
         if (((char*)D.cap - (char*)D.begin & ~1) > 2 && D.begin)
-            FUN_00f47380(D.begin);
+            operator delete[](D.begin);
         if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-            FUN_00f47380(C.begin);
+            operator delete[](C.begin);
         u8 r = ok ? 1 : 0;
         if (((char*)A.cap - (char*)A.begin) > 1 && A.begin)
-            FUN_00f47380(A.begin);
+            operator delete[](A.begin);
         return r;
     }
-done:
     if (((char*)A.cap - (char*)A.begin) > 1 && A.begin)
-        FUN_00f47380(A.begin);
+        operator delete[](A.begin);
     return 1;
 }
 
@@ -1995,9 +1986,9 @@ u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
     WStr C;
     FUN_0056e2d0(&C, &N);
     if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        FUN_00f47380(N.begin);
+        operator delete[](N.begin);
     if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        FUN_00f47380(N.begin);
+        operator delete[](N.begin);
 
     (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
         (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
@@ -2011,7 +2002,7 @@ u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
     (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
         (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
     if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-        FUN_00f47380(C.begin);
+        operator delete[](C.begin);
     return ok;
 }
 
@@ -2033,9 +2024,9 @@ u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
     WStr C;
     FUN_0056e2d0(&C, &N);
     if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        FUN_00f47380(N.begin);
+        operator delete[](N.begin);
     if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-        FUN_00f47380(N.begin);
+        operator delete[](N.begin);
 
     (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
         (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
@@ -2049,7 +2040,7 @@ u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
     (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
         (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
     if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-        FUN_00f47380(C.begin);
+        operator delete[](C.begin);
     return ok;
 }
 
@@ -2072,9 +2063,9 @@ u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
         WStr C;
         ((void(__thiscall*)(void*, const void*))FUN_0056e2d0)(&C, &N);
         if ((flags & 2) && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-            FUN_00f47380(N.begin);
+            operator delete[](N.begin);
         if ((flags & 1) && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
-            FUN_00f47380(N.begin);
+            operator delete[](N.begin);
 
         (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer))
             (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
@@ -2086,7 +2077,7 @@ u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
         (*(void(__thiscall**)(void**, wchar_t*))(*(char**)serializer + 4))
             (serializer, (C.begin == C.end) ? (wchar_t*)0x13f58ac : C.begin);
         if (((char*)C.cap - (char*)C.begin & ~1) > 2 && C.begin)
-            FUN_00f47380(C.begin);
+            operator delete[](C.begin);
     }
     return ok;
 }

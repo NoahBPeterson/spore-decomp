@@ -9,6 +9,11 @@ extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
 
+#include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Stopwatch.h"
+#include <new>
+#include "SP/GameMode.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
@@ -390,11 +395,8 @@ char      FUN_00e00a40();                              // 0x00e00a40
 char      FUN_00e00c40();                              // 0x00e00c40
 char      FUN_00e00d20();                              // 0x00e00d20
 void*     FUN_00b3d380();                              // 0x00b3d380  GameTimeManager
-void*     FUN_00b5b800();                              // 0x00b5b800  GetCurrentGameMode
 void*     FUN_01021080();                              // 0x01021080  GetUniverseContext
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
-void*     FUN_00f473a0(uint32 n, const char* file, uint32 a, uint32 b, uint32 c, uint32 d);
-void      FUN_00f47380(void* p);                       // 0x00f47380  operator delete[]
 void      FUN_00e02040(void* a);                       // 0x00e02040  ShowContextSensitiveSporepedia
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
 void*     FUN_0067cae0();                              // 0x0067cae0
@@ -697,7 +699,6 @@ extern "C" void* __cdecl FUN_0067cab0_s00e0_33d0(int);                     // 0x
 extern "C" void  __cdecl FUN_00571db0_s00e0_33d0(void*, void*, int, int, int); // 0x00571db0 RemoveHandler
 static unsigned char& g_bPaused_s00e0_33d0        = *(unsigned char*)0x016a1890;
 static void*&         g_pTranslator_s00e0_33d0    = *(void**)0x0169e3e8;
-static const unsigned kGameModeBase    = 0x01654c00;
 static const unsigned kUIStrings       = 0x0147f238;
 static inline void  GameTime_Dec(unsigned gate) { ((TC_VI)0x00b32250)(FUN_00b3d380(), (int)gate); }
 static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(FUN_00b3d380(), (int)gate); }
@@ -720,9 +721,6 @@ extern "C" void* __cdecl FUN_00810620();
 extern "C" float __cdecl FUN_00805080();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
-extern "C" void  __cdecl FUN_00571db0(void*, void*, void*, void*, void*);
-extern "C" void  __cdecl FUN_0093a560();
-extern "C" void  __cdecl FUN_0093a1a0();
 extern "C" void  __cdecl FUN_00808230(void* obj, void* p);   // 0x808230 (cdecl, 2 args)
 extern "C" double __cdecl cos(double);
 extern "C" void* __stdcall FUN_00805070(uint32_t tag);     // 0x00805070 curator lookup
@@ -763,7 +761,22 @@ struct OptLayout {
     void*   mWin1c;      // +0x1c
     void*   mWin20;      // +0x20
 };
-struct WinObj { void* Ctor(void* arg); void Dtor(); };
+struct WinObj {
+    void* Ctor(void* arg);
+    void Dtor();
+    void*                     mpVtable;         // +0x00
+    void*                     mpHandlerVtable;  // +0x04 the IHandler base (mpHandler points here)
+    void*                     mpVtable8;        // +0x08 a second interface base
+    int                       mRefCount;        // +0x0c
+    EA::Messaging::Server*    mpHandlerServer;  // +0x10 AutoHandler: server, handler, ids, id count, priority
+    EA::Messaging::IHandler*  mpHandler;        // +0x14
+    const unsigned int*       mpHandlerIds;     // +0x18
+    unsigned int              mHandlerIdCount;  // +0x1c
+    int                       mHandlerPriority; // +0x20
+    void*                     mpArg24;          // +0x24
+    EA::Stopwatch             mStopwatch28;     // +0x28
+    EA::Stopwatch             mStopwatch40;     // +0x40
+};
 struct PodObj { void* Copy(void* o); };
 struct NetObj {
     void* Ctor();
@@ -787,14 +800,6 @@ struct SPUILayout {
     void* FindWindowByID(void* id, int a);
     void  SetVisibility(void* v);
     char  IsVisible();
-};
-struct StopwatchObj {
-    void  FUN_0093a560(int units, int start);   // EA::Stopwatch::Stopwatch
-    void  FUN_0093a1a0(int units);              // EA::Stopwatch::SetUnits
-    uint64_t mnStartTime;                       // +0x00
-    uint64_t mnTotalElapsedTime;                // +0x08
-    int      mnUnits;                           // +0x10
-    float    mfCyclesToUnitsCoefficient;        // +0x14
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
 struct RefObj2 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release = vtable+8
@@ -1102,13 +1107,13 @@ void* WinObj::Ctor(void* arg)
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)((char*)self + 0x20) = 0;
     *(void**)((char*)self + 0x24) = 0;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a560(0, 0);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a560(0, 0);
+    new (&mStopwatch28) EA::Stopwatch(0, false);
+    new (&mStopwatch40) EA::Stopwatch(0, false);
     *(void**)((char*)self + 0x58) = 0;
     *(void**)((char*)self + 0x5c) = arg;
     sWinProcInstance = self;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a1a0(4);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a1a0(4);
+    mStopwatch28.SetUnits(4);
+    mStopwatch40.SetUnits(4);
     void* ms = SP_MessageServer();
     *(void**)((char*)self + 0x10) = ms;
     *(void**)((char*)self + 0x14) = (char*)self + 4;
@@ -1129,26 +1134,26 @@ void WinObj::Dtor()
     *(void**)((char*)self + 4) = g_147f1b8;
     *(void**)((char*)self + 8) = g_147f1a8;
     _ReadWriteBarrier();
-    void* h = *(void**)((char*)self + 0x10);
-    if (h != 0) {
-        void* a1 = *(void**)((char*)self + 0x14);
-        void* a2 = *(void**)((char*)self + 0x18);
-        void* a3 = *(void**)((char*)self + 0x1c);
-        void* a4 = *(void**)((char*)self + 0x20);
-        *(void**)((char*)self + 0x10) = 0;
-        FUN_00571db0(h, a1, a2, a3, a4);
+    EA::Messaging::Server* pServer = mpHandlerServer;
+    if (pServer != 0) {
+        EA::Messaging::IHandler* pHandler = mpHandler;
+        const unsigned int* pIds = mpHandlerIds;
+        unsigned int count = mHandlerIdCount;
+        int priority = mHandlerPriority;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
     }
     sWinProcInstance = 0;
     // The compiler could not prove the callee leaves +0x10 zeroed, so the original has a
     // second identical teardown block; keep it so a callee that writes +0x10 behaves alike.
-    h = *(void**)((char*)self + 0x10);
-    if (h != 0) {
-        void* a1 = *(void**)((char*)self + 0x14);
-        void* a2 = *(void**)((char*)self + 0x18);
-        void* a3 = *(void**)((char*)self + 0x1c);
-        void* a4 = *(void**)((char*)self + 0x20);
-        *(void**)((char*)self + 0x10) = 0;
-        FUN_00571db0(h, a1, a2, a3, a4);
+    pServer = mpHandlerServer;
+    if (pServer != 0) {
+        EA::Messaging::IHandler* pHandler = mpHandler;
+        const unsigned int* pIds = mpHandlerIds;
+        unsigned int count = mHandlerIdCount;
+        int priority = mHandlerPriority;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
     }
     *(void**)((char*)self + 8) = g_vtblContentValidationSummarizer;
     *(void**)((char*)self + 4) = g_13eb394;
@@ -1756,7 +1761,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
     }
     if (m18 != 0)
         ((VF2)(*(void***)m18)[0x7c / 4])(m18, 1, enable);
-    if (FUN_00b5b800() != (void*)0x01654c00) {
+    if (SP::GetCurrentGameMode() != SP::kCellMode) {
         GameTimeManager* gm = (GameTimeManager*)FUN_00b3d380();
         if (enable == 0)
             gm->DecPauseGate(0x4bf38a4);
@@ -1788,19 +1793,19 @@ void UIThing::FUN_00e02580(unsigned char enable)
     void* w2 = ((Layout*)m10)->FindWindowByID(0x44ea79e, 1);
     void* w3 = ((Layout*)m10)->FindWindowByID(0x62025f9, 1);
     void* w4 = ((Layout*)m10)->FindWindowByID(0x447060a, 1);
-    if (FUN_00b5b800() == (void*)0x01654c05)
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         FUN_01002bd0();
     char cVar3 = FUN_00e00c40();
     char bVar1;
-    if (FUN_00b5b800() == (void*)0x01654c04 &&
+    if (SP::GetCurrentGameMode() == SP::kCivMode &&
         *(char*)((char*)FUN_00cf74c0() + 0x148) == 1)
         bVar1 = 1;
-    else if (FUN_00b5b800() == (void*)0x01654c02 && FUN_00cd44a0(FUN_00cd40b0()) == 1)
+    else if (SP::GetCurrentGameMode() == SP::kTribeMode && FUN_00cd44a0(FUN_00cd40b0()) == 1)
         bVar1 = 1;
-    else if (FUN_00b5b800() == (void*)0x01654c05 &&
+    else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
              FUN_01065e20(FUN_010666a0()) == 1)
         bVar1 = 1;
-    else if (FUN_00b5b800() == (void*)0x01654c05 &&
+    else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
              *(char*)((char*)FUN_00bfc5f0(FUN_01002bd0()) + 0xa0) != 0)
         bVar1 = 1;
     else
@@ -1814,7 +1819,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
         ((VF2)(*(void***)w4)[0x7c / 4])(w4, 2, !bVar1);
     if (w2 != 0) {
         uint32 v;
-        if (cVar3 != 0 || FUN_00b5b800() == (void*)0x01654c00)
+        if (cVar3 != 0 || SP::GetCurrentGameMode() == SP::kCellMode)
             v = 0;
         else
             v = 1;
@@ -1833,11 +1838,11 @@ void UIThing::FUN_00e02580(unsigned char enable)
     if (w1 != 0) {
         ((VF2)(*(void***)w1)[0x7c / 4])(w1, 2, cVar2);
         if (cVar2 == 0) {
-            if (FUN_00b5b800() == (void*)0x01654c10) {
+            if (SP::GetCurrentGameMode() == 0x01654c10) {
                 void* g = g16c7aa4;
                 if (*(int*)((char*)g + 0xcc) == 2 && *(int*)((char*)g + 0xd0) == 2)
                     ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
-            } else if (FUN_00b5b800() != (void*)0x01654c05) {
+            } else if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
                 ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m54);
             } else {
                 ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
@@ -1896,7 +1901,7 @@ void UIThing::FUN_00e02950()
         return;
     if (obj->m1c != 0)
         ((VF2)(*(void***)obj->m1c)[0x7c / 4])(obj->m1c, 1, 0);
-    if (FUN_00b5b800() != (void*)0x01654c00)
+    if (SP::GetCurrentGameMode() != SP::kCellMode)
         FUN_00809c50((void*)obj->m14, 0, 0);
     if (obj->m24 != 0) {
         ((VF1)(*(void***)obj->m24)[0xc / 4])(obj->m24, 0);
@@ -1934,7 +1939,7 @@ void UIThing::FUN_00e02a20()
         return;
     if (obj->m1c != 0)
         ((VF2)(*(void***)obj->m1c)[0x7c / 4])(obj->m1c, 1, 0);
-    if (FUN_00b5b800() != (void*)0x01654c00)
+    if (SP::GetCurrentGameMode() != SP::kCellMode)
         FUN_00809c50((void*)obj->m14, 0, 0);
     if (obj->m24 != 0) {
         ((VF1)(*(void***)obj->m24)[0xc / 4])(obj->m24, 0);
@@ -1954,14 +1959,14 @@ char UIThing::FUN_00e02af0()
     if (m08 != 0) {
         piVar2 = (ObjB*)((Layout*)m08)->FindWindowByID(0xffffffff, 1);
         if (piVar2 != 0) {
-            void* pv = FUN_00f473a0(0x60, gRootWinProcName, 0, 0, 0, 0);
+            void* pv = operator new[](0x60, gRootWinProcName, 0, 0, 0, 0);
             void* obj = 0;
             if (pv != 0)
                 obj = ((WinProc*)pv)->ctor(this);
             ((VF1)(*(void***)piVar2)[0x104 / 4])(piVar2, (int)obj);
             bool hasOptionsWindow = m08 != 0 && ((Layout*)m08)->FindWindowByID(0x10ed874, 1) != 0;
             if (!hasOptionsWindow) {
-                void* g = FUN_00f473a0(0x58, gGlobalOptionsName, 0, 0, 0, 0);
+                void* g = operator new[](0x58, gGlobalOptionsName, 0, 0, 0, 0);
                 if (g != 0)
                     piVar4 = (GlobalOptions*)FUN_00e00ec0(g);
                 GlobalOptions* piVar1 = (GlobalOptions*)m04;
@@ -1981,7 +1986,7 @@ char UIThing::FUN_00e02af0()
     }
     ((HintsSink*)FUN_0067cac0())->Set(&g15a4ae0);
     {
-        void* r = FUN_00f473a0(0x30, gSimulatorName, 0, 0, 0, 0);
+        void* r = operator new[](0x30, gSimulatorName, 0, 0, 0, 0);
         void* gp;
         if (r == 0)
             gp = 0;
@@ -2010,10 +2015,10 @@ void __stdcall FUN_00e02c60(Elem24* begin, Elem24* end)
     for (; begin < end; begin += 1) {
         if (((int)((begin->s2.cap - begin->s2.begin) & 0xfffffffeu) > 2) &&
             begin->s2.begin != 0)
-            FUN_00f47380((void*)begin->s2.begin);
+            operator delete[]((void*)begin->s2.begin);
         if (((int)((begin->s1.cap - begin->s1.begin) & 0xfffffffeu) > 2) &&
             begin->s1.begin != 0)
-            FUN_00f47380((void*)begin->s1.begin);
+            operator delete[]((void*)begin->s1.begin);
     }
 }
 
@@ -2024,10 +2029,10 @@ Elem24* FUN_00e02cc0(Elem24* begin, Elem24* end, Elem24* dst)
         do {
             if (((int)((begin->s2.cap - begin->s2.begin) & 0xfffffffeu) > 2) &&
                 begin->s2.begin != 0)
-                FUN_00f47380((void*)begin->s2.begin);
+                operator delete[]((void*)begin->s2.begin);
             if (((int)((begin->s1.cap - begin->s1.begin) & 0xfffffffeu) > 2) &&
                 begin->s1.begin != 0)
-                FUN_00f47380((void*)begin->s1.begin);
+                operator delete[]((void*)begin->s1.begin);
             begin += 1;
             dst += 1;
         } while (begin != end);
@@ -2145,14 +2150,14 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e009f0();
             FUN_00572020(&g147f0a8, 1);
             FUN_00435ed0(0x6d719e97, &g147f0a8);
-            switch ((uint32)FUN_00b5b800()) {
+            switch (SP::GetCurrentGameMode()) {
             case 0x01654c10:
                 m24 = 1; FUN_00e00bb0();
                 return 0;
-            case 0x01654c01:
-            case 0x01654c02:
-            case 0x01654c04:
-            case 0x01654c05:
+            case SP::kCreatureMode:
+            case SP::kTribeMode:
+            case SP::kCivMode:
+            case SP::kSpaceMode:
                 if (m5c->m04->m0c != 0) {
                     if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
                         m24 = 3; FUN_00e00bd0();
@@ -2171,7 +2176,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e009f0();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
-            if (FUN_00b5b800() == (void*)0x01654c05 && FUN_01021080() == 0) {
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode && FUN_01021080() == 0) {
                 FUN_00dd8640(FUN_00b3d3e0(0x6251278c, 0x131a9f54, 0, 0, 1, 0));
                 return 0;
             }
@@ -2185,7 +2190,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e009f0();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
-            if (FUN_00b5b800() != (void*)0x01654c10) {
+            if (SP::GetCurrentGameMode() != 0x01654c10) {
                 if (m5c->m04->m0c == 0) {
                     m24 = 10; FUN_00e01d00();
                     return 0;
@@ -2206,13 +2211,13 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             FUN_00e02900();
             return 0;
         case 0x44827b8:
-            if (FUN_00b5b800() == (void*)0x01654c04 &&
+            if (SP::GetCurrentGameMode() == SP::kCivMode &&
                 *(char*)((char*)FUN_00cf74c0() + 0x148) != 0)
                 return 0;
-            if (FUN_00b5b800() == (void*)0x01654c02 &&
+            if (SP::GetCurrentGameMode() == SP::kTribeMode &&
                 FUN_00cd44a0(FUN_00cd40b0()) != 0)
                 return 0;
-            if (FUN_00b5b800() == (void*)0x01654c05 &&
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
                 FUN_01065e20(FUN_010666a0()) != 0)
                 return 0;
             ((GameTimeManager*)FUN_00b3d380())->IncPauseGate(0x4bf38a4);
@@ -2520,7 +2525,7 @@ bool cSPUIGlobalOptions_s00e0_33d0::HandleMessage(int arg, UIMessage* msg)
     } else if (msg->miType == 0x287259f6) {
         if (msg->miId == 0x10ed852 || msg->miId == 0x595e0a8) {
             this->Reactivate();
-            if (FUN_00b5b800() != (void*)kGameModeBase)
+            if (SP::GetCurrentGameMode() != SP::kCellMode)
                 return true;
         }
     }
@@ -2776,7 +2781,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
             }
         } else if (msg < 0x05120263) {
             if (msg == 0x05120262) {
-                if (FUN_00b5b800() != (void*)0x01654c10) {
+                if (SP::GetCurrentGameMode() != 0x01654c10) {
                     FUN_00e01620(1, arg);
                     return true;
                 }

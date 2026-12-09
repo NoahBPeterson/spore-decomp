@@ -24,6 +24,7 @@ extern "C" char g_13f6b3c[];
 #include <stddef.h>
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
+#include "EA/Allocator/GlobalOperators.h"
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IRenderable;
 extern const float gRotationAngle;
@@ -214,7 +215,6 @@ extern f32 g1477fc0;
 extern f32 g13ec4d0;
 extern f32 g15a5790;
 extern f32 g13eb1bc;
-void  __cdecl FUN_00f47380(void*);                 // 0x00f47380 operator delete[]
 void* __cdecl FUN_00e232b0(void*);                 // 0x00e232b0 sGetWindowImage
 void  __cdecl FUN_00808230(void*, f32*);           // 0x00808230
 void* __cdecl FUN_00805ea0(void*);                 // 0x00805ea0 GetMainWindowArea
@@ -809,7 +809,7 @@ struct cSideDtor_00e32c80 {
         void* obj = m.mObj;
         if (obj) ((void (__thiscall*)(void*))VT(obj)[1])(obj);
         if (m.mBegin && m.mBegin != m.mBase)
-            FUN_00f47380(m.mBegin);
+            operator delete[](m.mBegin);
     }
 };
 struct cSidePair_00e32c80 {
@@ -832,7 +832,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32c80()
     reinterpret_cast<cSidePair_00e32c80*>(&mSide0)->cSidePair_00e32c80::~cSidePair_00e32c80();
 
     if (m88 && ((u32*)m88)[-1] != 0)
-        FUN_00f47380(m88);
+        operator delete[](m88);
     if (m84) ((void (__thiscall*)(void*))VT(m84)[1])(m84);
     if (m80) ((void (__thiscall*)(void*))VT(m80)[1])(m80);
     if (m7c) ((void (__thiscall*)(void*))VT(m7c)[1])(m7c);

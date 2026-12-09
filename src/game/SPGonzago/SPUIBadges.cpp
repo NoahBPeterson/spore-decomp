@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -59,7 +60,6 @@ struct BadgeResKey { u32 instanceID; u32 typeID; u32 groupID; };
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __fastcall FUN_01064080(void* self, void* /*edx*/);  // 0x01064080 (stays in the slice: not this object's)
 
-void __cdecl FUN_00f47380(void* p);  // 0x00f47380 operator delete
 extern wchar_t gEmptyString16[];     // 0x01667bac
 
 struct BadgeStr16 {
@@ -69,7 +69,7 @@ struct BadgeStr16 {
   int mAlloc;
   BadgeStr16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   ~BadgeStr16() {
-    if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin);
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
   }
 };
 

@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPEditorBaker.cpp  ?ConvertObjectIdsToIndices@@YAXPAUBlockContainer@@@Z  00401990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?IsOutsideReservedRange@@YA_NPBUPackedIdHolder@@@Z  00401d90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?IsOutsideReservedRange@@YA_NPBUResourceKey@@@Z  00401d90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1ReferenceHolder@@QAE@XZ  00401f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0ResourceCollector@@QAE@XZ  00401ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1ResourceCollector@@QAE@XZ  004020e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include

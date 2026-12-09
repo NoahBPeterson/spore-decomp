@@ -21,6 +21,8 @@ char gLanePayloadVarList[0xb8];
 #include "SP/cSPTimer.h"
 #include <intrin.h>
 #include "SP/cGameData.h"
+#include "SP/cGameNounManager.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "SP/cISPEditorNameProvider.h"
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
@@ -357,15 +359,13 @@ typedef unsigned int u32;
 typedef unsigned __int64 u64;
 u32  SP_GetCurrentGameMode();                        // 0x00b5b800
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
-void* SP_NounManager();                              // 0x00b3d300
+SP::cGameNounManager* SP_NounManager();              // 0x00b3d300
 void* SP_GameTimeManager();                          // 0x00b3d380
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 void* SP_GetSpaceCombatTuning();                     // 0x01029940
 void* SP_ConfigManager();                            // 0x0067dd30
 void* SP_GetAudioSystem();                           // 0x00a206f0
 u32   FNV1_String16(const wchar_t*, u32, int);       // 0x00932f30
-void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0 (audio event post)
-u32   FUN_00435e90();                                // 0x00435e90
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
 void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
@@ -381,8 +381,6 @@ void  FUN_00ad7a30();                                // 0x00ad7a30, thiscall cto
 void  FUN_00ad7ad0();                                // 0x00ad7ad0, thiscall dtor
 void FUN_00b316c0();   // GameTimeManager::Ticks -> u64
 int GetPlayerEmpireOrMinus1();  // noun manager -> player civilization
-void FUN_00b25f40();   // noun manager -> noun for an id
-void FUN_00b25fb0();   // noun manager -> player civilization noun
 void FUN_00b8dab0();   // active planet record -> type
 void FUN_00f67d90();   // noun manager -> terrain object
 void FUN_00bd9b40();   // cCity::GetCityHall
@@ -894,10 +892,9 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP_NounManager());
         if (((int (__thiscall*)(void*))VSLOT(self, 0x4c))(self) == playerCiv) {
             if (mPlayerWarningTimer.GetElapsedTime() > 15000) {
-                void* attacker = ((void* (__thiscall*)(void*, u32))FUN_00b25f40)
-                    (SP_NounManager(), attackerId);
+                SP::cCivilization* attacker = SP_NounManager()->GetCivilizationById(attackerId);
                 if (attacker == 0) {
-                    attacker = ((void* (__thiscall*)(void*))FUN_00b25fb0)(SP_NounManager());
+                    attacker = SP_NounManager()->GetPlayerCivilization();
                 }
 
                 float communityPos[3];
@@ -972,7 +969,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                 FUN_0040cf10(*sub, 0x5c2cbea, &limit);
                 if (*field + now > limit) {
                     *field = now;
-                    RecordEvent2(0xe00c599au, FUN_00435e90());
+                    RecordEvent2(0xe00c599au, GetRecorderState());
                 }
             }
         }

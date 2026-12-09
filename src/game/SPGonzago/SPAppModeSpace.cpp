@@ -4,6 +4,10 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "EA/Messaging/HandlerHelpers.h"
+#include "SP/GameMode.h"
+#include "SP/cSPTimer.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGonzagoSubsystem.h"
 #include <math.h>
@@ -44,7 +48,6 @@ using EA::ResourceMan::Key;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
-extern void* DAT_01654c05;
 
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -56,7 +59,6 @@ void* __cdecl  FUN_00b3d2c0();                       // SP::RelationshipManager
 void* __cdecl  FUN_00b3d4a0();                       // CommManager
 void* __stdcall FUN_00b3d3f0(int);                   // 0x00b3d3f0 -> void*
 void* __stdcall FUN_00b3d470(void*);                 // 0x00b3d470 -> void*
-void* __cdecl  FUN_00b5b800();                       // SP::GetCurrentGameMode
 int   __stdcall FUN_01021230(int);                   // 0x01021230
 int   __stdcall FUN_01021230_0();                    // 0x01021230 (no-arg call site)
 void  __cdecl  FUN_010213b0(int);                    // 0x010213b0
@@ -135,7 +137,9 @@ public:
     void FUN_00fda9f0();
     bool FUN_00fdab40(void* arg);
     void FUN_00fdabf0();
-    uint8_t             pad000[0x158];                   // +0x000 .. +0x157
+    uint8_t             pad000[0xa8];                    // +0x000 .. +0x0a7
+    SP::cSPTimer        mTimerA8;                        // +0x0a8
+    uint8_t             pad0c8[0x158 - 0xc8];            // +0x0c8 .. +0x157
     bool                mFlag158;                        // +0x158
     uint8_t             pad159[0x3];                     // +0x159 .. +0x15b
     cSPSpaceGameState*  mpSpaceState;                    // +0x15c
@@ -875,7 +879,6 @@ void* FUN_0105c3d0(void* a, void* b, float f);                 // 0x0105c3d0
 void* FUN_00b3d280();                                          // 0x00b3d280
 void* __stdcall FUN_01002bd0ii(int a, int b);                  // 0x01002bd0  (2 args)
 void** FUN_00fdb230(void** out, uint32_t* begin, uint32_t* end, const uint32_t* key);  // 0x00fdb230
-void  FUN_00571db0(void* a, void* b, void* c, void* d, void* e);  // 0x00571db0
 void* FUN_00fdd200();                                          // 0x00fdd200
 typedef void* (__fastcall* FUN_00fdd200_fastcall_t)(void*);     // 0x00fdd200 mode in ecx
 struct cSelf_s00fd_cd40
@@ -1048,11 +1051,11 @@ public:
 
     uint8_t   pad000[4];                                  // +0x000
     uint8_t   mSub04[0x80];                               // +0x004 embedded event-target sub-object
-    void*     mp84;                                       // +0x084
-    void*     mp88;                                       // +0x088
-    void*     mp8c;                                       // +0x08c
-    void*     mp90;                                       // +0x090
-    void*     mp94;                                       // +0x094
+    EA::Messaging::Server*   mpHandlerServer;              // +0x084 AutoHandler: server, handler, ids, id count, priority
+    EA::Messaging::IHandler* mpHandler;                    // +0x088
+    const unsigned int*      mpHandlerIds;                 // +0x08c
+    unsigned int             mHandlerIdCount;              // +0x090
+    int                      mHandlerPriority;             // +0x094
     uint8_t   pad98[0x10];
     cSPTimer_s00fd_cd40  mTimerA8;                                   // +0x0a8  (entry timer)
     uint8_t   pad0c0[0x50];
@@ -1129,7 +1132,6 @@ class cTerraformingManager;
 class cGameNounManager_s00fd_f9f0;
 extern f32  DAT_013ec4d0;              // 0x013ec4d0  planet-grid scale
 extern u8   DAT_018c43e8;              // 0x018c43e8
-extern "C" void* FUN_00f473a0(u32 size, const char* tag, int a, int b, int c, int d); // 0x00f473a0 operator_new
 extern "C" i32   FUN_01021230_s00fd_f9f0();                                               // 0x01021230
 extern "C" void  FUN_00fdc340(Vec3_s00fd_f9f0 const* v, f32 scale);                       // 0x00fdc340 UpdateSpaceGrid
 extern "C" void* FUN_00fdb280(void* begin, Vec3_s00fd_f9f0 const* v, u32 flags);          // 0x00fdb280
@@ -1671,9 +1673,6 @@ struct cWarSystem { void Update(); };       // 0x100d9f0
 extern cWarSystem* g_WarSystem;             // 0x16dc798
 namespace SP {
 cSpaceSim_s00fe_2ec0* GetUFOSimulator();               // 0xffbe50
-}
-namespace SP {
-void* GetCurrentGameMode();                 // 0xb5b800
 }
 namespace SP {
 IGameInputManager_s00fe_2ec0* GameInputManager_s00fe_2ec0();      // 0xb3d250
@@ -3681,8 +3680,8 @@ int AppMode::f9d00()
 // @ 0x00fd9d30
 void AppMode::f9d30()
 {
-    void* gm = FUN_00b5b800();
-    if (gm != &DAT_01654c05) return;
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm != SP::kSpaceMode) return;
     int u = FUN_01021080();
     if (u == 1) {
         void* star = (void*)FUN_01021230(0);
@@ -3701,8 +3700,8 @@ void AppMode::f9d30()
 // @ 0x00fd9d90
 void AppMode::f9d90()
 {
-    void* gm = FUN_00b5b800();
-    if (gm != &DAT_01654c05) return;
+    SP::eGameMode gm = SP::GetCurrentGameMode();
+    if (gm != SP::kSpaceMode) return;
     int u = FUN_01021080();
     if (u == 1) {
         void* star = (void*)FUN_01021230(1);
@@ -3859,7 +3858,6 @@ void* __cdecl FUN_00b3d450();                       // 0x00b3d450
 void* __cdecl FUN_00b3d470();                       // 0x00b3d470 (entry manager)
 void  __fastcall FUN_00b6c280(void* pObject);       // 0x00b6c280
 void  __fastcall FUN_00c2e4e0(void* pObject);       // 0x00c2e4e0
-void  __fastcall FUN_00bc3110(void* pTimer);        // 0x00bc3110 (stopwatch stop)
 // cheat keywords the space game registers; Deactivate removes them
 const char* gSpaceCheatName = "space";
 const char* gAriCheatName = "ari";
@@ -3894,7 +3892,7 @@ void __thiscall cAppModeSpace::Deactivate()
     ((V1cArg*)pCheat)->RemoveCheat(gCommUICheatName);
     ((V1cArg*)pCheat)->RemoveCheat(DAT_015b734c);
 
-    FUN_00bc3110((char*)this + 0xa8);
+    mTimerA8.Stop();
 }
 }  // namespace SP
 
@@ -5210,14 +5208,14 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         break;
     }
 
-    if (mp84 != 0) {
-        void* a = mp84;
-        void* b = mp88;
-        void* c = mp8c;
-        void* d = mp90;
-        void* e2 = mp94;
-        mp84 = 0;
-        FUN_00571db0(a, b, c, d, e2);
+    if (mpHandlerServer != 0) {
+        EA::Messaging::Server* pServer = mpHandlerServer;
+        EA::Messaging::IHandler* pHandler = mpHandler;
+        const unsigned int* pIds = mpHandlerIds;
+        unsigned int count = mHandlerIdCount;
+        int priority = mHandlerPriority;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
     }
 
     if (msg == -1 || msg == 0x2ccd1d2) {
@@ -6028,7 +6026,7 @@ void cAppModeSpace_s00fd_eac0::ExitPlanetTransition()
 void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
 {
     if (mp_15c->mp_54 == 0) {
-        cSPSimPlanetHighLOD* p = (cSPSimPlanetHighLOD*)FUN_00f473a0(0x1e8, "Simulator", 0, 0, 0, 0);
+        cSPSimPlanetHighLOD* p = (cSPSimPlanetHighLOD*)operator new[](0x1e8, "Simulator", 0, 0, 0, 0);
         cSPSimPlanetHighLOD* np = (p != 0) ? p->FUN_00ff8970() : 0;
 
         cSPSimPlanetHighLOD** slot = &mp_15c->mp_54;
@@ -6756,8 +6754,8 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
 
     case 0x3795725: {
         cEmpire_s00fe_2ec0* empire = GetPlayerEmpire();
-        void* mode = GetCurrentGameMode();
-        if (!empire || mode == (void*)0x1654c10)
+        SP::eGameMode mode = SP::GetCurrentGameMode();
+        if (!empire || mode == 0x1654c10)
             return false;
         empire->SetSpecies(SpeciesManager()->GetProfile(KeyTriple(msg->p10, msg->p8, msg->p18)));
         MessageServer()->PostMSG(0x490d429, 0, 0, 0);
@@ -6826,7 +6824,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         return true;
 
     case 0x452e0ca:
-        if (GetCurrentGameMode() != (void*)0x1654c05)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return false;
         if (Fn5df0()->IsBusy())
             return false;
@@ -6836,7 +6834,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         return false;
 
     case 0x44eaa93: {
-        if (GetCurrentGameMode() != (void*)0x1654c05)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return false;
         if (Fn5df0()->IsBusy())
             return false;
@@ -6913,7 +6911,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         return false;
 
     case 0x620222b: {
-        if (GetCurrentGameMode() != (void*)0x1654c05)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return false;
         if (Fn5df0()->IsBusy())
             return false;
@@ -6935,7 +6933,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
     }
 
     case 0x620271c:
-        if (GetCurrentGameMode() != (void*)0x1654c05)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return false;
         if (Fn5df0()->IsBusy())
             return false;
@@ -6949,7 +6947,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         return false;
 
     case 0x679c40d:
-        if (GetCurrentGameMode() != (void*)0x1654c05)
+        if (SP::GetCurrentGameMode() != SP::kSpaceMode)
             return false;
         LoadStateMachine(ConfigManager()->GetPropertyList(0x679b880));
         return false;

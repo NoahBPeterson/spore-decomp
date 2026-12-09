@@ -24,6 +24,7 @@ extern const float kNodeRatioThreshold;
 #include "Simulator/cSelectionEffectStreamer.h"
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Allocator/GlobalOperators.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -237,7 +238,6 @@ void __stdcall StartEffect(float* position, float* quaternion);  // 0x00ae4810 (
 typedef unsigned int uint;
 typedef unsigned char u8;
 typedef unsigned int u32;
-void* __cdecl FUN_00f473a0(uint, const char*, int, int, const char*, int); // 0x00f473a0 operator new
 void  __cdecl FUN_00ce8d00(void*, void*, void*);                   // 0x00ce8d00
 void* __cdecl FUN_00cf74c0();                                      // 0x00cf74c0 cCivModeStrategy::Get
 void  __cdecl FUN_00cf74d0();                                      // 0x00cf74d0
@@ -344,11 +344,8 @@ struct EffectDesc {
 // ---- items of slice s00ce90c0 end
 
 // ---- items of slice s00cea090 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_00f473a0(uint, const char*, int, int, int, int); // 0x00f473a0 EAAllocate
-void  __cdecl FUN_00f47380(void*);                                 // 0x00f47380 operator delete
 void* __cdecl FUN_00cf74f0(void*);                                 // 0x00cf74f0 GetState
-void* __cdecl FUN_00b3d300();                                      // 0x00b3d300 NounManager
-void* __cdecl FUN_00b25fb0(void*);                                 // 0x00b25fb0 GetPlayerCivilization
+SP::cGameNounManager* __cdecl FUN_00b3d300();                      // 0x00b3d300 NounManager
 void* __cdecl FUN_00bda200(void*, int, int*);                      // 0x00bda200
 void* __cdecl FUN_0067dcc0();                                      // 0x0067dcc0 MessageServer
 void* __cdecl FUN_00b3d3e0();                                      // 0x00b3d3e0 EventLog
@@ -2080,7 +2077,7 @@ void Simulator::cSelectionEffectStreamer::BuildEffectDesc(int type, int variant)
 void* __fastcall FUN_00cea030(void* unused1, void* unused2, void** src)
 {
     (void)unused1; (void)unused2;
-    char* obj = (char*)FUN_00f473a0(0x18, "Simulator", 0, 0, "c:\\BuildAgent", 0xd1);
+    char* obj = (char*)operator new[](0x18, "Simulator", 0, 0, "c:\\BuildAgent", 0xd1);
     char* base = obj + 0x10;
     if (base != 0) {
         void* p0 = src[0];
@@ -2100,7 +2097,7 @@ void* __fastcall FUN_00cea030(void* unused1, void* unused2, void** src)
 // @ 0x00cea090
 void Simulator::cCityDisplayStrategy::Init()
 {
-    void* obj = FUN_00f473a0(0x18, "Simulator/PosseItemCivIcons", 0, 0, 0, 0);
+    void* obj = operator new[](0x18, "Simulator/PosseItemCivIcons", 0, 0, 0, 0);
     void* pNew;
     if (obj != 0) {
         pNew = ((LayoutObj*)obj)->ctor0();
@@ -2301,8 +2298,8 @@ void Simulator::cCityDisplayStrategy::RefreshCivUI()
             (void)r; (void)r2;
         }
     }
-    void* nm = FUN_00b3d300();
-    void* civ = FUN_00b25fb0(nm);
+    SP::cGameNounManager* nm = FUN_00b3d300();
+    void* civ = nm->GetPlayerCivilization();
     Update();
     if (mpGlobalCivUI != 0 && civ != 0) {
         float f = *(float*)((char*)civ + 0x98);
@@ -2342,7 +2339,7 @@ void* Simulator::VehiclePosseMap::RemoveVehicle(void* out, Node* node)
         typedef void(__thiscall* Rel)(void*);
         ((Rel)(*(void**)(*(char**)p1 + 4)))(p1);
     }
-    FUN_00f47380(node);
+    operator delete[](node);
     void** result = *(void** volatile*)&out;
     *result = next;
     return result;
@@ -2532,12 +2529,12 @@ struct FixedAlloc_00ceaf70 {
     int mPad;
     Elem_00ceaf70* mpPoolBegin;
     void* allocate(uint n) {
-        return FUN_00f473a0(n, "Simulator", 0, 0,
+        return operator new[](n, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     void deallocate(void* p, uint) {
         if (p != mpPoolBegin)
-            FUN_00f47380(p);
+            operator delete[](p);
     }
 };
 struct FixedVecBase_00ceaf70 {

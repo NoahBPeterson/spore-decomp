@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPVehicleView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cSPTimer.h"
@@ -290,10 +291,8 @@ void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i);      
 extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x01601760
 
 // ---- items of slice s00e94b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00f473a0(int size, const char* file, int a, int b, int c, int d); // 0x00f473a0 operator_new
 extern "C" void* __cdecl FUN_00b5b800(void);                            // 0x00b5b800 SP::GetCurrentGameMode
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
-extern       void* __cdecl FUN_00f47380(void* p);                       // 0x00f47380 operator_delete_array
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
 extern       const char aSimulatorCVehicleView[];                       // 0x01460cdc "Simulator/cVehicleView"
 extern float  DAT_014853e0;                    // 0x014853e0 tether angle bias
@@ -1131,7 +1130,7 @@ cVehicleView_s00e9_4b60::~cVehicleView_s00e9_4b60()
 // @ 0x00e94d10
 void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
 {
-    cVehicleView_s00e9_4b60* pNew = (cVehicleView_s00e9_4b60*)FUN_00f473a0(0xd0, aSimulatorCVehicleView, 0, 0, 0, 0);
+    cVehicleView_s00e9_4b60* pNew = (cVehicleView_s00e9_4b60*)operator new[](0xd0, aSimulatorCVehicleView, 0, 0, 0, 0);
     if (pNew != 0) {
         pNew = new (pNew) cVehicleView_s00e9_4b60();       // cVehicleView::cVehicleView
     }
@@ -1356,7 +1355,7 @@ void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(int param_2, void*
     ((void(__thiscall*)(void*, int, void*, int))VFN(param_3, 0x44))(param_3, 0xd, pts, 0x33);
 
     if (fStack_114 != 0.0f) {
-        FUN_00f47380((void*)0);
+        operator delete[]((void*)0);
     }
 }
 

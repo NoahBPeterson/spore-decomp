@@ -45,6 +45,8 @@ extern void* g_vt_13ec458;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteUI.h"
+#include "SP/GameMode.h"
+#include "SP/cObstacleManager.h"
 #include <math.h>
 #include "nSPSkinner/cPaintVarEvalList.h"
 #include "EA/UTFWin/IWindow.h"
@@ -1655,7 +1657,7 @@ struct S_5508a0 {
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
 void* __cdecl SP_CheatManager(void);                           // 0x67de20
-void* __cdecl FUN_00b3d3c0(void);
+cObstacleManager* __cdecl FUN_00b3d3c0(void);
 void* __cdecl FUN_00b3d310(void);
 void  __cdecl FUN_00efc8c0(int);
 void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
@@ -1673,7 +1675,6 @@ struct S_e277b0 {
 void  __cdecl FUN_00571db0(int, int, int, int, int);            // EA::Messaging::RemoveHandler
 void  __cdecl FUN_006447c0(char flag, void** out);              // 0x006447c0
 void  __cdecl FUN_0064a990(void* launch);                       // 0x0064a990
-int   __cdecl FUN_00b5b800(void);                               // 0x00b5b800
 void* __cdecl FUN_008de1a0(void);                               // 0x008de1a0
 void* __cdecl FUN_00607a60(void);                               // 0x00607a60
 typedef void  (__thiscall *FV_v)(void*);
@@ -3976,7 +3977,6 @@ struct Ctl_ed4b70 {
     void FUN_00b781d0();
     void FUN_00b5a390();
     void FUN_00b515e0();
-    void FUN_00b79aa0();
     void FUN_00f190a0();
     char FUN_00f46630(void*);
 };
@@ -4006,7 +4006,7 @@ void Obj4b70::f()
         ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b781d0();
         ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b5a390();
         ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b515e0();
-        ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b79aa0();
+        FUN_00b3d3c0()->Destroy();
         FUN_00efc8c0(0);
         (*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x78))->FUN_00f190a0();
         if ((*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x74))->FUN_00f46630(s + 0x48))
@@ -4155,7 +4155,7 @@ char Obj5020::f(void* a1, void* a2, void* a3, void* a4, void* a5)
         AssetBrowserLaunch b;
         ((S_644b10*)&b)->f();
         b.m_pVtbl = (void*)0xf25aef31;
-        b.m_gameMode = FUN_00b5b800();
+        b.m_gameMode = SP::GetCurrentGameMode();
         b.m_pOwner38 = (void*)&m_pLaunchArg;
         b.m_v18 = v0;
         b.m_pFn30 = (void*)&FUN_00ad0e52;

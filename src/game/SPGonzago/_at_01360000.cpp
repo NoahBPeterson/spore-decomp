@@ -54,23 +54,25 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 
 #include "SP/EditorBaseHelpers.h"
 #include "SP/NoOp.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/GameNounManagerHelpers.h"
+struct StrBuf;
+struct Reader;
+struct WorldMap;
+struct FeedbackWriter;
+struct FeedbackMap;
+void AssignVariantString8(StrBuf* dst, void* v);                                    // 0x00694c10
+void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
+bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);  // 0x00de7330
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 extern "C" void FUN_00572810();
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_00675ca0();
-int Info_AddOffset(void* p);  // 0x00692ca0
-void ClearBuffer(signed char** p);  // 0x00692fb0
-extern "C" void FUN_00692ff0();
-extern "C" void FUN_00693090();
-extern "C" void FUN_00694c10();
 extern "C" void FUN_00694c80();
-extern "C" void FUN_00694ee0();
-extern "C" void FUN_00694f00();
 extern "C" void FUN_00ac8050();
 extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
 extern "C" void FUN_00acbbc0();
-extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00d011e0();
 extern "C" void FUN_00de46a0();
 extern "C" void FUN_00de4c80();
@@ -79,8 +81,6 @@ extern "C" void FUN_00de4d50();
 extern "C" void FUN_00de4d90();
 extern "C" void FUN_00de6840();
 extern "C" void FUN_00de70a0();
-extern "C" void FUN_00de7200();
-extern "C" void FUN_00de7330();
 extern const float kStimulusMaxRange;                      // 0x0147c030 FLT_MAX
 extern void        FUN_013c5790();                         // 0x013c5790 atexit destructor
 extern float g_halfPi;                                     // 0x015a303c
@@ -198,8 +198,8 @@ void init_15a38b8()
     a.mpFn24   = (void*)&FUN_00ac87c0;
     a.mpFn28   = (void*)&FUN_00ac87f0;
     a.mpFn2c   = (void*)&FUN_00694c80;
-    a.mpFn30   = (void*)&FUN_00694c10;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn30   = (void*)&AssignVariantString8;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00acbbc0;
     a.mLocation = 0xd0;
     g_spaceGameDataAttributes[1] = a;
@@ -211,9 +211,9 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&FUN_00692ff0;
-    a.mpFn30   = (void*)&FUN_00694ee0;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn2c   = (void*)&ParseLong;
+    a.mpFn30   = (void*)&FormatUInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_spaceGameDataAttributes[2] = a;
@@ -225,9 +225,9 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&FUN_00693090;
-    a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x1f8;
     g_spaceGameDataAttributes[3] = a;
@@ -239,9 +239,9 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&FUN_00693090;
-    a.mpFn30   = (void*)&FUN_00694f00;
-    a.mpFn34   = (void*)&FUN_00b1fbf0;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatInt32;
+    a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x1fc;
     g_spaceGameDataAttributes[4] = a;
@@ -273,12 +273,12 @@ void init_15a3a60()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00de7200;
+    a.mpFn24   = (void*)&ReadWorldMap;
     a.mpFn28   = (void*)&FUN_00de4d90;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&FUN_00de7330;
+    a.mpFn38   = (void*)&SerializeFeedback;
     a.mLocation = 0x38;
     g_scenarioTerrainAttributes[0] = a;
 
@@ -287,12 +287,12 @@ void init_15a3a60()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00de7200;
+    a.mpFn24   = (void*)&ReadWorldMap;
     a.mpFn28   = (void*)&FUN_00de4d90;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&FUN_00de7330;
+    a.mpFn38   = (void*)&SerializeFeedback;
     a.mLocation = 0x54;
     g_scenarioTerrainAttributes[1] = a;
 
@@ -301,12 +301,12 @@ void init_15a3a60()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&FUN_00de7200;
+    a.mpFn24   = (void*)&ReadWorldMap;
     a.mpFn28   = (void*)&FUN_00de4d90;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&FUN_00de7330;
+    a.mpFn38   = (void*)&SerializeFeedback;
     a.mLocation = 0x70;
     g_scenarioTerrainAttributes[2] = a;
 

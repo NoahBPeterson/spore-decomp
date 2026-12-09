@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cEmpire.h"
@@ -892,7 +893,6 @@ using SP::cSPSpaceTrading_s0103_e8e0;
 
 // ---- items of slice s0103fe90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067de30(void);                       // 0x0067de30 SP::PropertyManager
-extern "C" void  __cdecl FUN_00f47380(void* p);                    // 0x00f47380 operator_delete_array
 extern "C" void  __cdecl FUN_006a1250(void* obj, int key, void* out); // 0x006a1250 SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_0011e07ef(void* fn);                  // 0x011e07ef lib_crt::atexit
 extern "C" void* __cdecl FUN_01021260(void);                       // 0x01021260 cSPLivingUniverse::GetActivePlanet
@@ -900,7 +900,7 @@ extern "C" void  __cdecl FUN_0103fc10(void* a, void* b);           // 0x0103fc10
 extern "C" void* __cdecl FUN_0103c8a0(void* a, void* b, void* c);  // 0x0103c8a0
 extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 SP::NounManager
 extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
-extern "C" void* __cdecl FUN_00b3d2c0(void* a);                    // 0x00b3d2c0 SP::RelationshipManager
+void* __cdecl SP_RelationshipManager();                    // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 SP::EventLog
 extern "C" void* __cdecl FUN_00b8dad0(void);                       // 0x00b8dad0
 extern "C" void* __cdecl FUN_00675250(int a, int b);               // 0x00675250 Achievements::Controller
@@ -4541,7 +4541,7 @@ void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* p
             char cVar3 = ((tHost*)sphere)->FUN_00c75650();
             if (cVar3 == 0) {
                 void* uVar10 = ((void*(__thiscall*)(void*, int))VFN(piVar7, 0x4c))(piVar7, 0x526e5d8);
-                void* rel = FUN_00b3d2c0(uVar10);
+                void* rel = SP_RelationshipManager();
                 float fVar13 = *(float*)&uVar10;
                 fVar13 = *(float*)&uVar10;
                 (void)rel;
@@ -4700,7 +4700,7 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040610()
     }
     FUN_01040220();
     if (local[0] != 0 && *(int*)((char*)local[0] - 4) != 0) {
-        FUN_00f47380(local[0]);
+        operator delete[](local[0]);
     }
 }
 
