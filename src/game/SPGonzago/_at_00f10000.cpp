@@ -3471,7 +3471,7 @@ static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* 
 extern void*   DAT_016c7aa4;
 extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
-extern float   DAT_0148c2b8;                    // FLT_MAX
+extern const float kFloatMax = 3.402823466e+38F;   // 0x0148c2b8
 extern uint8_t DAT_01601760;                    // EA::Random RNG
 extern const char STR_0148c304[];               // "0 1 1 1"
 using UI::Vector3;
@@ -8932,7 +8932,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
     if (mState != 3 ||
         mpGoalsBegin == mpGoalsEnd)
         return;
-    mNearestDist = DAT_0148c2b8;
+    mNearestDist = kFloatMax;
     mNearestPos.x = gOriginPos.x;
     mNearestPos.y = gOriginPos.y;
     mNearestPos.z = gOriginPos.z;
