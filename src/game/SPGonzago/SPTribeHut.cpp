@@ -4,18 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 int Info_AddOffset(void* p);  // 0x00692ca0
-extern "C" char g_145a45c[];
-extern "C" char g_1467dac[];
-extern "C" char g_1474570[];
-extern "C" char g_1474584[];
-extern "C" char g_1474598[];
-extern "C" char g_14745ac[];
-extern "C" char g_157c3d0[];
-extern "C" char g_157c40c[];
-extern "C" char g_157c448[];
-extern "C" char g_157c484[];
-extern "C" char g_157c4c0[];
-extern "C" char g_157c4fc[];
 
 #include "game/types.h"
 #include <new>
@@ -125,6 +113,13 @@ struct PropDesc {
     void* mFn38;          // +0x38
 };
 // ---- items of slice s01355f90 end
+PropDesc gTribePropDesc;
+PropDesc gUndamagedModelPropDesc;
+PropDesc gDestructModelHiPropDesc;
+PropDesc gDestructModelLoPropDesc;
+PropDesc gDestructModelMdPropDesc;
+PropDesc gHitSpherePropDesc;
+
 
 // ---- items of slice s00c9afb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t g_TribeGameMode;                                  // 0x01654c02
@@ -1324,7 +1319,7 @@ void FUN_01356230(void)
 {
     PropDesc d;
 
-    d.mName = (const char*)g_145a45c;
+    d.mName = "mpTribe";
     d.mHash = 0x33e0b60;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1336,9 +1331,9 @@ void FUN_01356230(void)
     d.mFn34 = (void*)E209_1_34;
     d.mFn38 = (void*)E209_1_38;
     d.mType = 0x230;
-    *(PropDesc*)g_157c3d0 = d;
+    gTribePropDesc = d;
 
-    d.mName = (const char*)g_14745ac;
+    d.mName = "mUndamagedModel";
     d.mHash = 0x33e0b61;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1350,9 +1345,9 @@ void FUN_01356230(void)
     d.mFn34 = (void*)E209_F34;
     d.mFn38 = (void*)E209_F38;
     d.mType = 0x20c;
-    *(PropDesc*)g_157c40c = d;
+    gUndamagedModelPropDesc = d;
 
-    d.mName = (const char*)g_1474598;
+    d.mName = "mDestructModelHi";
     d.mHash = 0x33e0b62;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1364,9 +1359,9 @@ void FUN_01356230(void)
     d.mFn34 = (void*)E209_F34;
     d.mFn38 = (void*)E209_F38;
     d.mType = 0x200;
-    *(PropDesc*)g_157c448 = d;
+    gDestructModelHiPropDesc = d;
 
-    d.mName = (const char*)g_1474584;
+    d.mName = "mDestructModelLo";
     d.mHash = 0x33e0b63;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1378,9 +1373,9 @@ void FUN_01356230(void)
     d.mFn34 = (void*)E209_F34;
     d.mFn38 = (void*)E209_F38;
     d.mType = 0x1e8;
-    *(PropDesc*)g_157c484 = d;
+    gDestructModelLoPropDesc = d;
 
-    d.mName = (const char*)g_1474570;
+    d.mName = "mDestructModelMd";
     d.mHash = 0x33e0b64;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1392,9 +1387,9 @@ void FUN_01356230(void)
     d.mFn34 = (void*)E209_F34;
     d.mFn38 = (void*)E209_F38;
     d.mType = 0x1f4;
-    *(PropDesc*)g_157c4c0 = d;
+    gDestructModelMdPropDesc = d;
 
-    d.mName = (const char*)g_1467dac;
+    d.mName = "mpHitSphere";
     d.mHash = 0x5651e69;
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
@@ -1406,5 +1401,5 @@ void FUN_01356230(void)
     d.mFn34 = (void*)E209_6_34;
     d.mFn38 = (void*)E209_6_38;
     d.mType = 0x234;
-    *(PropDesc*)g_157c4fc = d;
+    gHitSpherePropDesc = d;
 }
