@@ -598,6 +598,17 @@ struct NounVec {
     void erase(cNoun** first, cNoun** last);
 };
 extern cNoun** __cdecl do_copy(cNoun** last, cNoun** end, cNoun** first);   // 0x006782c0
+typedef eastl::vector<EA::AutoRefCount<SP::cGameData>, eastl::sp_vector_allocator> tNounRefVector;
+extern EA::AutoRefCount<SP::cGameData>* __cdecl do_copy_006782c0(EA::AutoRefCount<SP::cGameData>* last, EA::AutoRefCount<SP::cGameData>* end, EA::AutoRefCount<SP::cGameData>* first);   // 0x006782c0 (do_copy of the above)
+// thiscall(pVector) with two stack arguments: vector<AutoRefCount<cGameData>>::DoInsertValue(pos, value); the unused edx is the fastcall's second register
+extern void __fastcall DoInsertValue_00aea5d0(tNounRefVector* pVector, int unusedEdx, EA::AutoRefCount<SP::cGameData>* pPos, const EA::AutoRefCount<SP::cGameData>* pValue);   // 0x00aea5d0
+// vector::erase(first, last) of the vector above, as NounVec::erase compiles it
+static void EraseNouns(tNounRefVector* pVector, EA::AutoRefCount<SP::cGameData>* first, EA::AutoRefCount<SP::cGameData>* last)
+{
+    EA::AutoRefCount<SP::cGameData>* pos = do_copy_006782c0(last, pVector->mpEnd, first);
+    for (EA::AutoRefCount<SP::cGameData>* q = pos; q < pVector->mpEnd; q++) if (q->mpObject) q->mpObject->Release();
+    pVector->mpEnd -= (last - first);
+}
 void NounVec::erase(cNoun** first, cNoun** last)
 {
     cNoun** pos = do_copy(last, end, first);
@@ -2928,7 +2939,7 @@ void SP::cGameNounManager::RemoveNoun(SP::cGameData* n)
         EA::AutoRefCount<SP::cGameData>* p = mTempNouns.mpEnd++;
         if (p) { p->mpObject = a.mpObject; if (a.mpObject) a.mpObject->AddRef(); }
     } else {
-        mTempNouns.DoInsertValue(mTempNouns.mpEnd, a);
+        DoInsertValue_00aea5d0(&mTempNouns, 0, mTempNouns.mpEnd, &a);
     }
     RemoveFromNounList(n);
     DirtyGameDataVectorMap(n);
@@ -3039,7 +3050,7 @@ void SP::cGameNounManager::OnIdle()
         node = next;
     }
     ClearDeletedGameDataVectorMap();
-    mTempNouns.erase(mTempNouns.mpBegin, mTempNouns.mpEnd);
+    EraseNouns(&mTempNouns, mTempNouns.mpBegin, mTempNouns.mpEnd);
     if (ctx) ctx->Release();
 }
 
