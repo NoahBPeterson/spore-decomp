@@ -305,9 +305,8 @@ bool StreamCompressionZLib::InitPointers()
         mnOutputBufferSize, "StreamCompressionZLib/OutputBuffer", 0, 0, 0, 0);
     result = (p != 0);
     mpOutputBuffer = p;
-    if (!result) goto done;
   }
-  if (mpZLibStream == 0) {
+  if (result && mpZLibStream == 0) {
     result = false;
     if (!mbInited) {
       mpZLibStream = (z_stream_s*)eaAlloc(
@@ -324,7 +323,6 @@ bool StreamCompressionZLib::InitPointers()
       }
     }
   }
-done:
   mbInited = result;
   return result;
 }
@@ -390,9 +388,8 @@ bool StreamDecompressionZLib::InitPointers()
         mnInputBufferSize, "StreamCompressionZLib/InputBuffer", 0, 0, 0, 0);
     result = (p != 0);
     mpInputBuffer = p;
-    if (!result) goto done;
   }
-  if (mpZLibStream == 0) {
+  if (result && mpZLibStream == 0) {
     result = false;
     if (!mbInited) {
       mpZLibStream = (z_stream_s*)eaAlloc(
@@ -409,7 +406,6 @@ bool StreamDecompressionZLib::InitPointers()
       }
     }
   }
-done:
   mbInited = result;
   return result;
 }
