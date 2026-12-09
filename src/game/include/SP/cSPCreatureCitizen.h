@@ -305,6 +305,10 @@ class cSPCreatureCitizen : public SP::cSPCreatureBase /* +0x0 */ {
   void SetCurrentToolEffect(SP::cSPCreatureCitizen::eToolEffect, unsigned int); // 0x00c24f40
   bool IsWaitingForTool(SP::eTribeToolType);                             // 0x00c26380
   void ForceOrdersUpdate();                                              // 0x00c26450
+  void RebuildCitizenOrderList(int);                                     // 0x00c26310, retail only
+  void RebuildCitizenOrderListDefault();                                 // 0x00c26c80, retail only
+  bool ApplyOrder(unsigned int, bool);                                   // 0x00c25480, retail only
+  bool ApplyToolOrder(unsigned int, bool);                               // 0x00c26c90, retail only
   SP::cAgentOrder * GiveOrder(unsigned int, EA::COM::IUnknown32 *, EA::Variant const *); // 0x00c275b0
   void AttachBundle(SP::cGameBundle *);
   SP::cSPCreatureCitizen::cTribeActivity GetLastChattableActivity() const; // dev only
@@ -358,28 +362,28 @@ class cSPCreatureCitizen : public SP::cSPCreatureBase /* +0x0 */ {
   void ResetAwarenessRecharge();                                         // dev only
 
  public:  // data (retail offsets)
-  SP::cCityVisualizer* mpVisualizer;                           // 0x9f0 (dev 0x9c0) relaid
-  bool mbOnStage;                                              // 0x9f4 (dev 0x9c4) relaid
-  int mMood;                                                   // 0x9f8 (dev 0x9c8) relaid
-  unsigned int mFavoredGrasperlikeAppendage;                   // 0x9fc (dev 0x9cc) relaid
-  int mAllegiance;                                             // 0xa00 (dev 0x9d0) relaid
-  int mSelectionGroup;                                         // 0xa04 (dev 0x9d4) relaid
-  int mGateIndex;                                              // 0xa08 (dev 0x9d8) relaid
-  SP::cSPCreatureCitizen::eToolEffect mCurrentToolEffect;      // 0xa0c (dev 0x9dc) relaid
-  SP::cSPCreatureCitizen::eTribeThought mCurrentThoughtEffect; // 0xa10 (dev 0x9e0) relaid
-  SP::cSPCreatureCitizen::eTribeThought mLastChattedThought;   // 0xa14 (dev 0x9e4) relaid
-  SP::cSPCreatureCitizen::cTribeActivity mLastChattableActivity; // 0xa18 (dev 0x9e8) relaid
-  bool mbUpdateThoughtEffect;                                  // 0xa24 (dev 0x9f4) relaid
-  bool mAffectedByRecruiting;                                  // 0xa25 (dev 0x9f5) relaid
-  bool mbShowOverheadEffect;                                   // 0xa26 (dev 0x9f6) relaid
-  bool mBundleAttach;                                          // 0xa27 (dev 0x9f7) relaid
-  cSPVector3 mBundleOffset;                                    // 0xa28 (dev 0x9f8) relaid
-  EA::AutoRefCount<SP::cCity> mpOwnerCity;                     // 0xa34 (dev 0xa04) relaid
-  EA::AutoRefCount<SP::cTribe> mpOwnerTribe;                   // 0xa38 (dev 0xa08) relaid
-  SP::cGonzagoTimer mWaveTimer;                                // 0xa40 (dev 0xa10) relaid
-  eastl::vector<EA::AutoRefCount<SP::cSPCreatureCitizen>,eastl::sp_vector_allocator> mNearbyCitizens; // 0xa60 (dev 0xa30) relaid
-  SP::eTribeToolType mSpecializedTool;                         // 0xa74 (dev 0xa40) relaid
-  EA::AutoRefCount<SP::cHitSphere> mpHitSphere;                // 0xa78 (dev 0xa44) relaid
+  SP::cCityVisualizer* mpVisualizer;                           // 0xfb8 (dev 0x9c0) relaid
+  bool mbOnStage;                                              // 0xfbc (dev 0x9c4) relaid
+  int mMood;                                                   // 0xfc0 (dev 0x9c8) relaid
+  unsigned int mFavoredGrasperlikeAppendage;                   // 0xfc4 (dev 0x9cc) relaid
+  int mAllegiance;                                             // 0xfc8 (dev 0x9d0) relaid
+  int mSelectionGroup;                                         // 0xfcc (dev 0x9d4) relaid
+  SP::cGonzagoTimer mWaveTimer;                                // 0xfd0 (dev 0xa10) relaid
+  int mGateIndex;                                              // 0xff0 (dev 0x9d8) relaid
+  SP::cSPCreatureCitizen::eTribeThought mCurrentThoughtEffect; // 0xff4 (dev 0x9e0) relaid
+  SP::cSPCreatureCitizen::eTribeThought mLastChattedThought;   // 0xff8 (dev 0x9e4) relaid
+  SP::cSPCreatureCitizen::eToolEffect mCurrentToolEffect;      // 0xffc (dev 0x9dc) relaid
+  bool mbUpdateThoughtEffect;                                  // 0x1000 (dev 0x9f4) relaid
+  bool mAffectedByRecruiting;                                  // 0x1001 (dev 0x9f5) relaid
+  bool mBundleAttach;                                          // 0x1002 (dev 0x9f7) relaid
+  bool mbShowOverheadEffect;                                   // 0x1003 (dev 0x9f6) relaid
+  cSPVector3 mBundleOffset;                                    // 0x1004 (dev 0x9f8) relaid
+  EA::AutoRefCount<SP::cCity> mpOwnerCity;                     // 0x1010 (dev 0xa04) relaid
+  EA::AutoRefCount<SP::cTribe> mpOwnerTribe;                   // 0x1014 (dev 0xa08) relaid
+  eastl::vector<EA::AutoRefCount<SP::cSPCreatureCitizen>,eastl::sp_vector_allocator> mNearbyCitizens; // 0x1018 (dev 0xa30) relaid
+  SP::eTribeToolType mSpecializedTool;                         // 0x102c (dev 0xa40) relaid
+  EA::AutoRefCount<SP::cHitSphere> mpHitSphere;                // 0x1030 (dev 0xa44) relaid
+  SP::cSPCreatureCitizen::cTribeActivity mLastChattableActivity; // 0x1034 (dev 0x9e8) relaid
 };
 #pragma pack(pop)
 // sizeof(cSPCreatureCitizen) expected 0xa80 (unverified)
