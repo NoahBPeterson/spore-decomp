@@ -152,9 +152,23 @@ def _load_verdicts():
 
 
 VERDICT_OF, VERDICT_WHEN = _load_verdicts()
+
+
+def _verdicts_text():
+    """"2026-12-09T14:20 (refreshed from the repository; last test sweep 2026-10-30T00:39)"."""
+    try:
+        sweep = json.load(open(W("docs", "equiv_verdicts.json"))).get("sweep_when")
+    except (OSError, ValueError):
+        sweep = None
+    if not sweep:
+        return "the equivalence sweep at %s" % (VERDICT_WHEN or "- (none yet)")
+    return "the repository's at %s (last test sweep %s)" % (VERDICT_WHEN, sweep)
+
+
 equiv_by = collections.defaultdict(set)
 for _a in equiv:
     equiv_by[_VMAP.get(VERDICT_OF.get(_a), "untested")].add(_a)
+_shown = byte_exact | proven | equiv_by["pass"]
 GB_MB = GB / 2**20
 def pctb(items):
     return pct(mb(items), GB_MB)
@@ -168,8 +182,7 @@ rows = [
     ("Partial (incomplete)",              len(part),             pct(len(part), G),             mb(part),             pctb(part)),
     ("No source yet",                     len(nosrc),            pct(len(nosrc), G),            mb(nosrc),            pctb(nosrc)),
     ("TOTAL WITH COMPILABLE SOURCE",      len(exact_total),      pct(len(exact_total), G),      mb(exact_total),      pctb(exact_total)),
-    ("SHOWN CORRECT (byte-exact + PASS)", len(byte_exact | equiv_by["pass"]), pct(len(byte_exact | equiv_by["pass"]), G),
-     mb(byte_exact | equiv_by["pass"]), pctb(byte_exact | equiv_by["pass"])),
+    ("SHOWN CORRECT (byte-exact + proven + PASS)", len(_shown), pct(len(_shown), G), mb(_shown), pctb(_shown)),
     ("Game functions (denominator)",      G,                     "100.00%",                     GB_MB,                "100.00%"),
 ]
 # --treemap prints only its own two-line summary (as mountandblade-decomp's does), not the report tables
@@ -1008,6 +1021,7 @@ def pctb_f(items):
 # Ported from mountandblade-decomp's tools/progress.py (2026-10-29). Okabe-Ito colours (colour-blind safe), one hue per
 # verdict. The verdicts are the latest equivalence sweep's (docs/equiv_verdicts.json, see VERDICT_CATS above).
 TREE_CATS = (("byte-exact", "Byte-exact", "#0072B2"),                                  # blue
+             ("proved", "Proven equivalent (a proof, or c2force)", "#4B3F9E"),         # indigo
              ("pass", "Equivalent: test PASS (every branch ran)", "#009E73"),          # bluish green
              ("weak", "Probably equivalent: WEAK (some branch never ran)", "#E69F00"), # orange
              ("inputs", "Untestable: random inputs invalid", "#CC79A7"),               # reddish purple
@@ -1116,6 +1130,8 @@ def _tree_rows():
             group, box = UNPLACED, _component_of(a)
         if a in byte_exact:
             cat = "byte-exact"
+        elif a in proven:
+            cat = "proved"
         elif a in equiv:
             cat = _VMAP.get(VERDICT_OF.get(a), "untested")
         elif a in part:
@@ -1327,15 +1343,15 @@ def treemap(path):
              "\"object not known yet\" box; the rest are under \"Not placed\" by kind.\nRight: %s functions (%.2f MB, %.1f%% "
              "byte-exact) of startup and exit code for global variables, at the same scale; their globals are still "
              "placeholders, not yet defined in their own source files. Third-party libraries (OpenSSL, libpng, zlib, "
-             "libjpeg, CRT) are excluded,\nas in docs/STATUS.md. Verdicts: the equivalence sweep at %s "
+             "libjpeg, CRT) are excluded,\nas in docs/STATUS.md. Verdicts: %s "
              "(tools/difftest/verdicts.py)." % (human(len(gen)), gen_b / 2**20, 100.0 * gen_ok / max(1, gen_b),
-                                                VERDICT_WHEN or "- (none yet)"), fontsize=8.2, color=MUTED, va="top")
+                                                _verdicts_text()), fontsize=8.2, color=MUTED, va="top")
     fig.savefig(path, facecolor=SURFACE)
-    print("verdicts: the treemap uses the sweep at %s" % (VERDICT_WHEN or "- (none yet)"))
+    print("verdicts: the treemap uses %s" % _verdicts_text())
     # functions by status over every row (both treemaps, cells too small to draw included), as mountandblade-decomp
     # prints it; proved = proven equivalent (equivalent.txt, prove.py), counted apart from a sweep PASS
-    st = collections.Counter("proved" if r[4] != "byte-exact" and r[2] in proven else r[4] for r in every)
-    names = [("byte-exact", "byte-exact"), ("proved", "proved"), ("pass", "equivalent (test PASS)"), ("weak", "weak"),
+    st = collections.Counter(r[4] for r in every)
+    names = [("byte-exact", "byte-exact"), ("proved", "proved (c2force included)"), ("pass", "equivalent (test PASS)"), ("weak", "weak"),
              ("inputs", "untestable (inputs)"), ("harness", "untestable (harness)"), ("untested", "untested"),
              ("fail", "fail"), ("partial", "partial"), ("nosource", "no source")]
     print("wrote %s (%s functions in %d objects, %d labels; %s)" % (

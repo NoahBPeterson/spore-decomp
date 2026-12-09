@@ -3,6 +3,7 @@
 
 usage: verdicts.py --from DIR [DIR ...]      # write docs/equiv_verdicts.json + one docs/equiv_history.json point
        verdicts.py --backfill DIR [DIR ...]  # one history point per sweep directory (time = its newest result)
+       verdicts.py --from-repo               # bring docs/equiv_verdicts.json up to date without running any test
        verdicts.py                           # print the current breakdown
 
 A sweep directory holds equiv.py --json results named <id>_<va>.json (tools/difftest/sweep_nonmatching.py --out DIR).
@@ -24,8 +25,13 @@ when a case FAILs, PASS when every case PASSes, WEAK otherwise. Categories (each
               match, so its bytes are not verified either
   funclet     no callable symbol and no COMDAT verdict yet (not yet run through comdat_check.py)
   not_run     no result (timeout, crash, or never swept)
+
+--from-repo trusts what the repository already records (seconds, no compiler): a row that is no longer in any
+nonmatching.txt (it became byte-exact, say) goes; a row whose note records a newer test verdict or a refuted proof
+("equiv REFUTED") takes that; a row never tested takes a stored result from work/difftest/equiv_cache; every other row
+keeps its last test's verdict. Proven and byte-exact functions need no row: progress.py and the site read those live.
 """
-import argparse, datetime, glob, json, os, sys
+import argparse, collections, datetime, glob, io, json, os, re, subprocess, sys, tarfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -158,11 +164,108 @@ def newest(d):
     return datetime.datetime.fromtimestamp(max(ts)).astimezone().isoformat(timespec="seconds")
 
 
+# A verdict a note records: "equiv REFUTED 2026-11-13", "difftest WEAK", "[equiv: PASS]", "equivalence FAIL"
+_NOTE_VERDICT = re.compile(r"\b(?:equiv(?:alence|\.py)?|difftest)\W{1,3}(?:verdict\W{1,3})?"
+                           r"(PASS|WEAK|FAIL|UNSUPPORTED|REFUTED)(?:-FP)?\b(?!-)", re.I)
+# Several new verdicts in one note: the worst counts (the order notes are written in does not say which is newest)
+_NOTE_CATS = (("REFUTED", "fail"), ("FAIL", "fail"), ("WEAK", "weak"), ("PASS", "pass"), ("UNSUPPORTED", "harness"))
+
+
+def _notes(files):
+    """va -> (file, [note, ...]) over (path, text) of nonmatching.txt files."""
+    out = {}
+    for path, text in files:
+        for line in text.splitlines():
+            m = re.match(r"([0-9a-f]{8})\s+(.*)", line)
+            if m:
+                out.setdefault(m.group(1), (path, []))[1].append(m.group(2))
+    return out
+
+
+def _note_files(commit=None):
+    """(path, text) of every nonmatching.txt: the working tree's, or those of a commit."""
+    if commit is None:
+        for path in sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "nonmatching.txt"), recursive=True)
+                           + glob.glob(os.path.join(ROOT, "match", "slices", "*", "nonmatching.txt"))):
+            yield os.path.relpath(path, ROOT), open(path, errors="replace").read()
+        return
+    tar = subprocess.run(["git", "-C", ROOT, "archive", commit, "src/game", "match/slices"],
+                         stdout=subprocess.PIPE, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+        for m in t:
+            if m.name.endswith("/nonmatching.txt"):
+                yield m.name, t.extractfile(m).read().decode(errors="replace")
+
+
+def note_category(now, before):
+    """The category a note's new verdicts give, or None: verdicts `before` (the notes at the last sweep) already had
+    do not count."""
+    def most(notes):   # the most times one note says each verdict (a function's note can be in two files)
+        out = collections.Counter()
+        for x in notes:
+            out |= collections.Counter(m.group(1).upper() for m in _NOTE_VERDICT.finditer(x))
+        return out
+    new, old = most(x for x in now if x not in before), most(before)
+    for word, cat in _NOTE_CATS:
+        if new[word] > old[word]:
+            return word, cat
+    return None
+
+
+def stored_results():
+    """va -> the newest finished result in work/difftest/equiv_cache (equiv.py's own store)."""
+    best = {}
+    for path in glob.glob(os.path.join(ROOT, "work", "difftest", "equiv_cache", "*.json")):
+        d = load(path)
+        if not d or not d.get("va") or category(d) == "not_run" or d.get("stopped_early"):
+            continue
+        va, when = str(d["va"]).lower(), os.path.getmtime(path)
+        if va not in best or when > best[va][0]:
+            best[va] = (when, d)
+    return {va: d for va, (_w, d) in best.items()}
+
+
+def from_repo():
+    doc = json.load(open(CUR))
+    sweep = doc.get("sweep_when") or doc["when"]
+    base = doc.get("sweep_commit") or doc["commit"]
+    old, stored = _notes(_note_files(base)), stored_results()
+    rows, n = {}, collections.Counter()
+    for va, (path, notes) in sorted(_notes(_note_files()).items()):
+        was = doc["rows"].get(va)
+        module = os.path.basename(os.path.dirname(path))
+        row = dict(was or {"module": module, "verdict": None, "category": "not_run", "size": size_of(None, va)},
+                   file=path)
+        got = note_category(notes, old.get(va, ("", []))[1])
+        if got:
+            row.update(verdict=got[0], category=got[1], source="note")
+            n["from a newer note"] += 1
+        elif row["category"] == "not_run" and va in stored:
+            row.update(verdict=stored[va].get("verdict"), category=category(stored[va]), source="stored")
+            n["from a stored result"] += 1
+        else:
+            n["last test kept" if was and row["category"] != "not_run" else "never tested"] += 1
+        rows[va] = row
+    n["rows gone"] = len(set(doc["rows"]) - set(rows))
+    when = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    head = os.popen("git -C '%s' rev-parse --short HEAD" % ROOT).read().strip()
+    doc = {"when": when, "commit": head, "sweep_when": sweep, "sweep_commit": base, "sources": ["repository"],
+           "summary": summarize((r["category"], r["size"]) for r in rows.values()), "rows": rows}
+    with open(CUR, "w") as f:
+        json.dump(doc, f, indent=0, sort_keys=False)
+        f.write("\n")
+    add_history(dict(doc["summary"], when=when, source="repository", rows=len(rows)))
+    print("refreshed from the repository: " + ", ".join("%s %d" % kv for kv in n.most_common()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="src", nargs="+")
     ap.add_argument("--backfill", nargs="+")
+    ap.add_argument("--from-repo", action="store_true")
     a = ap.parse_args()
+    if a.from_repo:
+        from_repo()
     if a.backfill:
         for d in a.backfill:
             items = []
