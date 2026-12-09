@@ -869,10 +869,8 @@ virtual void m24();
 virtual void m28();
     virtual u8   m2c(u32 id, u32 a, void* out);
 };
-class cSPUISpace_s0106_a0a0 {
+class cSPUISpace_s0106_a0a0 : public cSPUISpace {
 public:
-    u8            pad00[0x224];
-    cGlobalUI*    mpGlobalUI;      // +0x224
     u8            pad228[0x238 - 0x228];
     cObj238*      m238;            // +0x238
     u8            pad23c[0x258 - 0x23c];
@@ -902,7 +900,6 @@ public:
     u8    ToggleMinimapUI();       // 0x01068080
     u8    UpdateStarMapFilters();  // 0x01068140
     void  FUN_01066230(u32 on);    // 0x01066230
-    u8    FUN_01065b30();          // 0x01065b30
     void  FUN_01068800(u32 a, void* b, u32 c);  // 0x01068800
     void* GetDominantSpeciesThumbnailKey(u32* out, u32 planet); // 0x01065f00
 };
@@ -8675,7 +8672,7 @@ void cSPUISpace_s0106_a0a0::UpdateCommButtons(void* outState, void* outColor)
             void* avatar = gnm->GetAvatar();
             u8 gameBusy;
             if (((cGameInputManager_s0106_a0a0*)SP_GetSystemNounManager())->FUN_00e393b0() != 0) gameBusy = 1;
-            else if (FUN_01065b30() != 0) gameBusy = 1;
+            else if (IsBakeSplashShown_01065b30()) gameBusy = 1;
             else if (((cTriggerManager*)SP_GetTriggerManager())->FUN_00ac80f0() != 0) gameBusy = 1;
             else if (avatar != 0 && ((cAvatar*)avatar)->FUN_00ff6360() != 0) gameBusy = 1;
             else gameBusy = 0;
