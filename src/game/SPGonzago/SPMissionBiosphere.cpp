@@ -482,14 +482,13 @@ class cSPMission_s00c4_cb90 : public IMission6 {
     void     UnkC790(void* p);                               // 0x00c4c790
     void     UnkC610(int v);                                 // 0x00c4c610
     void     FUN_00c48d40(void* p);                          // 0x00c48d40
-    int      FUN_00c4bd60(void* pArg);                       // 0x00c4bd60
     void     UnkC2e4e0();                                    // 0x00c2e4e0
     void     UnkC471c0();                                    // 0x00c471c0
     void     UnkC472e0();                                    // 0x00c472e0
     void     UnkC46b80();                                    // 0x00c46b80
     void     UnkC44b80();                                    // 0x00c44b80
     void     UnkC44bd0();                                    // 0x00c44bd0
-    int      GetDiseaseEffectID();                           // 0x00c4bd60 (see FUN_00c4bd60)
+    int      GetDiseaseEffectID();                           // 0x00c4bd60 (SP::cSPMissionEradicate::GetDiseaseEffectID)
 };
 class cSPMissionBiosphere_s00c4_cb90 : public cSPMission_s00c4_cb90 {
   public:

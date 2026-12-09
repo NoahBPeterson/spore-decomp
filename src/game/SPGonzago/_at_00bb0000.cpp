@@ -71,7 +71,6 @@ public:
     void  FUN_00bbcb10(void* key, void* planet);           // 0xbbcb10
     char  FUN_00bbcb90(int param_1, int param_2);          // 0xbbcb90
     void  FUN_00bbcf00(void* planet, float f2, float f3, int param_4);  // 0xbbcf00
-    void  FUN_00bbd0a0(int delta);                         // 0xbbd0a0
     int*  FUN_00bbd0e0(int* node, int param_3, int** param_4);  // 0xbbd0e0
 };
 bool __cdecl FUN_00bbcd40(int param_1, int param_2);       // 0xbbcd40
@@ -405,7 +404,6 @@ struct PlanetRecord_s00bb_f630 {
     int    FUN_00c710c0();       // 0x00c710c0
     WNode* FUN_00c71030(int i);  // 0x00c71030
     void   FUN_00c72dd0(void* node);  // 0x00c72dd0
-    void*  FUN_00b8de30();       // 0x00b8de30
 };
 struct SimSelf_s00bb_f630 {
     uint8_t  pad00[0x1c];
