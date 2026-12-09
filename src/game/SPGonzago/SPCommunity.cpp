@@ -22,6 +22,7 @@ char gLanePayloadVarList[0xb8];
 #include <intrin.h>
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "SP/cISPEditorNameProvider.h"
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
@@ -365,8 +366,6 @@ void* SP_GetSpaceCombatTuning();                     // 0x01029940
 void* SP_ConfigManager();                            // 0x0067dd30
 void* SP_GetAudioSystem();                           // 0x00a206f0
 u32   FNV1_String16(const wchar_t*, u32, int);       // 0x00932f30
-void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0 (audio event post)
-u32   FUN_00435e90();                                // 0x00435e90
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
 void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
@@ -970,7 +969,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                 FUN_0040cf10(*sub, 0x5c2cbea, &limit);
                 if (*field + now > limit) {
                     *field = now;
-                    RecordEvent2(0xe00c599au, FUN_00435e90());
+                    RecordEvent2(0xe00c599au, GetRecorderState());
                 }
             }
         }
