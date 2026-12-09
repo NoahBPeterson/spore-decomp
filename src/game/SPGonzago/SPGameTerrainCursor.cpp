@@ -9,8 +9,8 @@
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
-extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
+void* gCursorMessageHandler;
+void* gGameTerrainCursor;
 
 // ---- items of slice s00b308f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define G0  virtual void z00();
@@ -78,8 +78,6 @@ struct VTCC { G50 virtual void fCC(int); };
 void* __cdecl SP_MessageServer();                     // 0x0067dcc0
 void* __cdecl FUN_00b3d300(void* key);                // 0x00b3d300  SP::NounManager
 void* __cdecl FUN_00f473a0(unsigned sz, const char* name, int a, int b, int c, int d); // operator new
-extern void* g_167e898;        // 0x0167e898  cCursorMessageHandler singleton
-extern void* g_167e7a4;        // 0x0167e7a4  cursor object singleton
 struct PtrVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct Vec3_00b30e80 { float x, y, z; };
 struct cGameTerrainCursor {
@@ -317,7 +315,7 @@ namespace Simulator {
 // @ 0x00b30d70
 void* __cdecl SP_GetGameTerrainCursor()
 {
-    if (g_167e898 == 0) {
+    if (gCursorMessageHandler == 0) {
         void* p = FUN_00f473a0(0xc, "Simulator/cCursorMessageHandler", 0, 0, 0, 0);
         if (p) {
             *(void**)((char*)p + 4) = (void*)0x013ef094;
@@ -325,30 +323,30 @@ void* __cdecl SP_GetGameTerrainCursor()
             *(void**)p = (void*)0x01460104;
             *(void**)((char*)p + 4) = (void*)0x01460100;
         }
-        void* old = g_167e898;
-        if (p != g_167e898) {
+        void* old = gCursorMessageHandler;
+        if (p != gCursorMessageHandler) {
             if (p) ((VT08*)p)->f08();
-            g_167e898 = p;
+            gCursorMessageHandler = p;
             if (old) ((VT0C*)old)->f0C();
         }
         void* ms = SP_MessageServer();
-        ((VT20A*)ms)->f20A((unsigned)g_167e898, 0x01a0219e);
+        ((VT20A*)ms)->f20A((unsigned)gCursorMessageHandler, 0x01a0219e);
     }
-    if (g_167e7a4 == 0) {
+    if (gGameTerrainCursor == 0) {
         void* mgr = FUN_00b3d300((void*)0x018c40bc);
         void* res = 0;
         if (mgr)
             res = ((VT0Cp*)mgr)->f0C((void*)0x014a4edc);
-        void* old = g_167e7a4;
-        if (res != g_167e7a4) {
+        void* old = gGameTerrainCursor;
+        if (res != gGameTerrainCursor) {
             if (res) ((VT00*)res)->f00();
-            g_167e7a4 = res;
+            gGameTerrainCursor = res;
             if (old) ((VT01*)old)->f01();
         }
-        if (g_167e7a4)
-            ((VTCC*)g_167e7a4)->fCC(0);
+        if (gGameTerrainCursor)
+            ((VTCC*)gGameTerrainCursor)->fCC(0);
     }
-    return g_167e7a4;
+    return gGameTerrainCursor;
 }
 
 // @ 0x00b30e80

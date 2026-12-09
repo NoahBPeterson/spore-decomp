@@ -226,8 +226,8 @@ public:
     void SetNoteSounds(bool enabled);       // 0x00ea4330
 };
 }}
-extern const EA::ResourceMan::Key g_015a8bfc;
-extern const EA::ResourceMan::Key g_015a8c08;
+EA::ResourceMan::Key kSaveDialogLayoutKey(0x3d96118dULL, 0x0510a95bu, 0x40464100u);
+EA::ResourceMan::Key kThumbnailLayoutKey(0xb5ab82d3ULL, 0x0510a95bu, 0x40464100u);
 extern "C" EA::Messaging::Server* FUN_0067dcc0();
 
 // Retail constructor 00ea2170 installs callback bases at +8, +0xc and +0x10.
@@ -349,8 +349,8 @@ void* cCityMusicLoadSave::QueryKey(uint32_t nKey)
 bool RetailCityMusic::cCityMusicLoadSave::Init()
 {
     bool initialized = false;
-    if (mpSaveDialogLayout->Init(g_015a8bfc, true, 0x5b598fau) &&
-        mpThumbnailLayout->Init(g_015a8c08, true, 0x5b598fau) &&
+    if (mpSaveDialogLayout->Init(kSaveDialogLayoutKey, true, 0x5b598fau) &&
+        mpThumbnailLayout->Init(kThumbnailLayoutKey, true, 0x5b598fau) &&
         mpViewer->Init_00ea4f00(mpThumbnailLayout))
     {
         mpSaveDialogLayout->SetVisibility(false);
