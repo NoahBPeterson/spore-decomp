@@ -31,6 +31,7 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include <new>
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
+#include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Stopwatch.h"
 #include <float.h>
 #include "SP/cHerd.h"
@@ -107,7 +108,6 @@ extern "C" void  FUN_009cb4f0(void* p);                              // 0x9cb4f0
 extern "C" void  FUN_00acc9b0(int n);                                // 0xacc9b0
 extern "C" void  SP_cVarListSerializer_ctor(void* s, void* a, void* b, int c); // 0x692f90
 extern "C" char  SP_cVarListSerializer_Serialize(void* s, void* p);   // 0x693e10
-extern "C" void  SP_cGonzagoSubsystem_dtor(void* p);                 // 0xb5b9a0
 extern "C" int   FUN_00ac9310(int a, void* b, bool c);               // 0xac9310
 extern "C" int   FUN_00acbed0(int* a, int* b);                       // 0xacbed0
 extern "C" int   FUN_00acbf30(int* a, int n, void* v);               // 0xacbf30
@@ -1646,7 +1646,7 @@ struct Publication { IRefCounted* mpObj; };
 void __fastcall FUN_00e1c7f0(void* pVector, void* unused, IRefCounted** ppRef);   // 0x00e1c7f0 (thiscall ret 4)
 struct RawVec3 { uint32_t x, y, z; };
 extern RawVec3 g_NoPosition;                          // 0x0167a39c
-struct CtorNoArg { void FUN_00b5b960(); void FUN_00b95050(); };             // 0x00b5b960 / 0x00b95050
+struct CtorNoArg { void FUN_00b95050(); };             // 0x00b95050
 struct VisCtor   { CityVis* FUN_00d5e730(); AbandonedVisualizer* FUN_00d59580(); };           // 0x00d5e730 / 0x00d59580
 struct NounManagerSpawn {
     NounObj3* CreateNoun(float* pPos, void* profile, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00b23940
@@ -2612,7 +2612,7 @@ void GonzagoSub2::FUN_00ace320()
     void* e = *(void**)((char*)this + 0x20);
     if (e && *(int*)((char*)e - 4)) operator_delete(e);
     *(void**)((char*)this + 0x1c) = (void*)0x13eb394;
-    (*((void (__thiscall*)(void*))SP_cGonzagoSubsystem_dtor))(this);
+    ((cGonzagoSubsystem*)this)->~cGonzagoSubsystem();
 }
 
 // @ 0x00ace4e0
@@ -2973,7 +2973,7 @@ template <> void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cT
 // @ 0x00acf230
 cCastingManager* cCastingManager::Construct()
 {
-    ((CtorNoArg*)this)->FUN_00b5b960();
+    ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
     mpVtbl1c = (void*)0x13eb394;
     mpVtbl0  = (void*)0x145a1c8;
     mpVtbl4  = (void*)0x145a1c4;
