@@ -114,10 +114,8 @@ struct ArtifactResObj { void* GetKey(int mode); };
 // ---- items of slice s00c73cb0 end
 
 // ---- items of slice s00c7c0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_01694b24;                    // 0x01694b24
-extern float g_01694b28;                    // 0x01694b28
-extern float g_01694b2c;                    // 0x01694b2c
 struct Vec3 { float x, y, z; };
+Vec3 gDefaultRockPosition;
 class  cRock;
 class  cSpatialObject;
 class  cSpatialObjectF;
@@ -277,7 +275,7 @@ public:
 extern float g_13ec4b8;     // 0x013ec4b8  1e-08f
 extern float g_13ef61c;     // 0x013ef61c  -2.0f
 extern float g_13f7344;     // 0x013f7344  ~0.7f
-extern void* g_1694b70;     // 0x01694b70  current selection / query filter
+void* gQueryExcludedObject;     // object the target query must skip while a trace runs
 extern char g_castIdSpatial;   // 0x013f94d4  type-id object passed to Cast
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -627,9 +625,9 @@ cRock::cRock()
     mpVtbl00 = (void*)0x14732a8;
     mpVtbl04 = (void*)0x1473294;
     mSpatial.mpVtbl = (void*)0x14731d0;
-    mOriginalPosition.x = g_01694b24;
-    mOriginalPosition.y = g_01694b28;
-    mOriginalPosition.z = g_01694b2c;
+    mOriginalPosition.x = gDefaultRockPosition.x;
+    mOriginalPosition.y = gDefaultRockPosition.y;
+    mOriginalPosition.z = gDefaultRockPosition.z;
     mp13C = 0;
     mField140 = 0xffffffff;
     FUN_00c3f9a0(5);
@@ -769,7 +767,7 @@ bool __cdecl IsTargetable(void* self)
     void* o = *(void**)((char*)self + 0x64);
     if (o) {
         void* c = RefCast2(o, (void*)0x17f243b);
-        if (c && c != g_1694b70)
+        if (c && c != gQueryExcludedObject)
             if (((u32 (__thiscall*)(void*))(*(void***)c)[0x20 / 4])(c) == 0x70703b3)
                 return true;
     }
@@ -813,7 +811,7 @@ bool cTargetList::UpdateTarget(void* target)
     if (!spatial)
         return true;
 
-    g_1694b70 = ((void* (__thiscall*)(void*))((*(void***)this)[0x10 / 4]))(this);
+    gQueryExcludedObject = ((void* (__thiscall*)(void*))((*(void***)this)[0x10 / 4]))(this);
     p2.x += cr.x * travel; p2.y += cr.y * travel; p2.z += cr.z * travel;
 
     void* hit = 0;
@@ -829,12 +827,12 @@ bool cTargetList::UpdateTarget(void* target)
         mgr = ((void* (__cdecl*)(void))0x00b3d240)();
         ((void (__thiscall*)(void*, void*, void*, void*, void*, void*, int))
          ((*(void***)mgr)[0x50 / 4]))(mgr, &p2, &p1m, (void*)IsTargetable, &hit, &hit, 1);
-        g_1694b70 = 0;
+        gQueryExcludedObject = 0;
         if (hit)
             ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
         return false;
     }
-    g_1694b70 = 0;
+    gQueryExcludedObject = 0;
     if (hit)
         ((void (__thiscall*)(void*))((*(void***)hit)[0x04 / 4]))(hit);
     return true;
