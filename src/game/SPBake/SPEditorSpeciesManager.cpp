@@ -64,9 +64,7 @@ struct false_type {};
 namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
-namespace eastl {
-struct random_access_iterator_tag { random_access_iterator_tag() {} };
-}
+#include "SP/EastlStandIns.h"
 namespace eastl {
 struct Vector3F {
     float x, y, z;
@@ -1662,48 +1660,11 @@ public:
     eastl::vector_s004e_01d0<EA::AutoRefCount_s004e_01d0<cEditorEvent> > mLateEvents;   // 0x73C
 };
 }
-namespace SP {
-class string {
-public:
-    string& sprintf(const char* pFormat, ...);
-    void sprintf_va_list(const char* pFormat, va_list arguments);   // 0x004234B0
-};
-}
 // ---- items of slice s004e01d0 end
 
 // ---- items of slice s004cd1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
-struct sp_vector_allocator_s004c_d1b0 {
-    const char* mpName;
-    uint32_t mFlags;
-};
-}
-namespace eastl {
 struct Vec4 { float x, y, z, w; };
-}
-namespace eastl {
-template <class T> class vector_s004c_d1b0 { public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    sp_vector_allocator_s004c_d1b0 mAllocator;
-
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T* erase(T* first, T* last);  // 0x00621f50 (eastl::vector::erase)
-    void DoInsertValues(T* position, uint32_t n, const T& value);
-    void DoInsertValue(T* position, const T& value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
-    void insert(T* position, uint32_t n, const T& value) { DoInsertValues(position, n, value); }
-    void resize(uint32_t n);
-    void resize(uint32_t n, const T& value);
-    void push_back(const T& value);
-    void push_back();
-    void DoFree();
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
-    void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
-    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
-    ~vector_s004c_d1b0();
-};
 }
 namespace eastl {
 template <class T1, class T2> struct pair_s004c_d1b0 {
@@ -2142,9 +2103,6 @@ struct Rec14 {                                  // 0x14: key + X87Vec4
 };
 }
 namespace eastl {
-struct Word32 { uint32_t mValue; };
-}
-namespace eastl {
 template <class T> class generic_iterator { public:
     T mIterator;
     explicit generic_iterator(const T& x) : mIterator(x) {}
@@ -2286,23 +2244,6 @@ inline void fill(T* first, T* last, const T& value)
     for (; first != last; ++first)
         *first = value;
 }
-}
-namespace eastl {
-template <class T> class vector_s004c_f770 { public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    allocator mAllocator;
-
-    inline uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
-    inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
-    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
-    void DoInsertValues(T* position, uint32_t n, const T& value);
-    T* DoRealloc(uint32_t n, const T* first, const T* last);                 // 0x0042E5B0
-    template <class II> void DoAssignFromIterator(II first, II last, random_access_iterator_tag);
-};
 }
 namespace eastl {
 Word32* uninitialized_copy_ext(const Word32* first, const Word32* last, Word32* result);   // 0x00511F70
@@ -2858,7 +2799,6 @@ FixedVectorPtr4::FixedVectorPtr4()
 // @ 0x004cea40
 namespace vp_e770 {
 __declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import (string.h memmove under /MD)
-typedef void* VecT;
 
 struct true_type { true_type() {} };
 
@@ -2872,12 +2812,6 @@ generic_iterator copy_generic_iterator_do_copy(generic_iterator first, generic_i
                                                generic_iterator result);  // 0x004D1240
 generic_iterator fill_n(generic_iterator first, unsigned int n, const VecT& value);  // 0x004AB450
 
-struct VectorAllocator {
-    inline void deallocate(void* p, unsigned int n) {
-        if (((void**)p)[-1])
-            delete[] (char*)p;
-    }
-};
 
 inline generic_iterator copy(generic_iterator first, generic_iterator last, generic_iterator result) {
     const bool bInputIsGenericIterator = true;
@@ -2919,25 +2853,6 @@ inline void fill(VecT* first, VecT* last, const VecT& value) {
         *first = temp;
 }
 
-struct VectorPtr {
-    VecT* mpBegin;
-    VecT* mpEnd;
-    VecT* mpCapacity;
-    static VectorAllocator sAllocator;
-    char mAllocator[4];
-
-    inline unsigned int GetNewCapacity(unsigned int currentCapacity) {
-        return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
-    }
-    inline VecT* DoAllocate(unsigned int n) {
-        return n ? (VecT*)allocate_memory(&mAllocator, n * sizeof(VecT), 4, 0) : 0;
-    }
-    inline void DoFree(VecT* p, unsigned int n) {
-        if (p)
-            sAllocator.deallocate(p, n * sizeof(VecT));
-    }
-    void DoInsertValues(VecT* position, unsigned int n, const VecT& value);
-};
 
 void VectorPtr::DoInsertValues(VecT* position, unsigned int n, const VecT& value) {
     if (n <= (unsigned int)(mpCapacity - mpEnd)) {

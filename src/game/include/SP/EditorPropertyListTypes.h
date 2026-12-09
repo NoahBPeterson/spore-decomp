@@ -200,4 +200,8 @@ uint64_t MakeItemID(uint32_t group, uint32_t instance);       // FUN_00593980
 }
 #undef PV
 
+int GetEditorPropertyList(const EA::ResourceMan::Key& key, App::PropertyList_s005b_eaf0*& result);   // 0x005bf0e0
+bool SaveEditorPropertyList(const EA::ResourceMan::Key_s005b_eaf0& key, App::PropertyList_s005b_eaf0* list, int flags, EA::ResourceMan::IDatabase* db);   // 0x005bf120
+bool CopyEditorPropertyList(const EA::ResourceMan::Key& dst, const EA::ResourceMan::Key& src, App::PropertyList_s005b_eaf0** result, EA::ResourceMan::IDatabase* db);   // 0x005bf3a0
+
 #endif  // GAME_SP_EDITORPROPERTYLISTTYPES_H

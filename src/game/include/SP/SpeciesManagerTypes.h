@@ -331,5 +331,8 @@ public:
     eastl::ArchetypeMap mArchetypes;         // 0xB0
 };
 }
+namespace SP {
+float RandomInRange(const TuningRange& range);   // 0x004df2d0
+}
 
 #endif  // GAME_SP_SPECIESMANAGERTYPES_H
