@@ -377,9 +377,8 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
 
     sCount = (int)(sHits.mpEnd - sHits.mpBegin);
 
-    unsigned i = 0;
-    if (sCount != 0) {
-        do {
+    {
+        for (unsigned i = 0; i < (unsigned)sCount; ++i) {
             void* ent = sHits.mpBegin[i].first;
             void* comp;
             Obj* obj;
@@ -391,14 +390,14 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             void* other;
             float r1d, rr;
 
-            if (!((AT(unsigned, ent, 4) >> 14) & 1)) goto next;
-            if (AT(void*, ent, 0x64) == 0) goto next;
+            if (!((AT(unsigned, ent, 4) >> 14) & 1)) continue;
+            if (AT(void*, ent, 0x64) == 0) continue;
             comp = AT(void*, ent, 0x64);
-            if (comp == 0) goto next;
+            if (comp == 0) continue;
             obj = (Obj*)((FnPtr1)VT(comp)[3])(comp, 0x1186577);
-            if (obj == 0 || AT(char, obj, 0x70) == 0) goto next;
-            if (AT(char, obj, 0x75) == 0) goto next;
-            if (AT(unsigned, obj, 0x50) & 0x190) goto next;
+            if (obj == 0 || AT(char, obj, 0x70) == 0) continue;
+            if (AT(char, obj, 0x75) == 0) continue;
+            if (AT(unsigned, obj, 0x50) & 0x190) continue;
 
             scale = 1.0f;
             noB71 = AT(char, obj, 0x71) == 0;
@@ -423,17 +422,17 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             case 0x74e0069:
             case 0x7b38ba7:
             case 0x52aa6122:
-                goto next;
+                continue;
 
             case 0x18c6de8: {
                 void* other2 = FUN_00ae6760(other);
-                if (self == other2) goto next;
+                if (self == other2) continue;
                 if (FUN_0041dd30(ctx->sub, origin)) {
-                    if (((Loco*)((char*)other2 + 0x34))->GetGoal()->mActive != 0) goto next;
+                    if (((Loco*)((char*)other2 + 0x34))->GetGoal()->mActive != 0) continue;
                 }
                 if (!(0.0f < (pos->z - origin->z) * dir->z + (pos->y - origin->y) * dir->y +
                                  (pos->x - origin->x) * dir->x))
-                    goto next;
+                    continue;
                 rad = ((FnF0)VT(obj)[29])(obj);
                 rr = rad * 0.9f + R;
                 scale = 0.9f;
@@ -444,10 +443,10 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     float c = dz * dz + dy * dy + dx * dx - rr * rr;
                     float disc = b * b - c * t2;
                     if (!(c < 0.0f)) {
-                        if (disc < 0.0f) goto next;
+                        if (disc < 0.0f) continue;
                         float s = (float)sqrt(disc);
-                        if (0.0f > s - b) goto next;
-                        if (-b - s > t2) goto next;
+                        if (0.0f > s - b) continue;
+                        if (-b - s > t2) continue;
                     }
                 }
                 {
@@ -455,19 +454,21 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     Vec3* v = loco2->GetVelocity();
                     velV = *v;
                     r1d = FUN_00c297d0(origin, &vel, pos, &velV);
-                    if (1.5258789e-05f >= r1d || r1d > 10.0f) goto next;
-                    if (FUN_00c29880(origin, &vel, pos, &velV, r1d) > rr) goto next;
-                    if (AT(void*, FUN_00cb1210(other2), 4) == self) goto next;
+                    if (1.5258789e-05f >= r1d || r1d > 10.0f) continue;
+                    if (FUN_00c29880(origin, &vel, pos, &velV, r1d) > rr) continue;
+                    if (AT(void*, FUN_00cb1210(other2), 4) == self) continue;
                     moving = (velV.z * velV.z + velV.y * velV.y) + velV.x * velV.x > 1.5258789e-05f;
                     flagB = false;
+                    bool sweepNeeded = false;
                     if (moving) {
                         if (Dot3(normalized_safe(&tmp1, &velV), dir) > 0.7f) {
                             flagB = true;
-                            goto sweepA;
+                            sweepNeeded = true;
+                        } else {
+                            flagB = false;
                         }
-                        flagB = false;
                     }
-                    {
+                    if (!sweepNeeded) {
                         Goal* g = loco2->GetGoal();
                         if (g->mActive != 0 && !loco2->IsNearGoal()) {
                             float sx = pos->x, sy = pos->y, sz = pos->z;
@@ -492,16 +493,15 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                                     velV.z = acc.z * sp;
                                 }
                                 flagB = false;
-                                goto sweepA;
+                                sweepNeeded = true;
                             }
                         }
                     }
-                    goto postSweep;
-                sweepA:
-                    {
+                    if (sweepNeeded) {
                         float fracs[2];
                         fracs[0] = 0.5f;
                         fracs[1] = 0.1f;
+                        bool swept = false;
                         for (int k = 0; k < 2; ++k) {
                             float f = fracs[k];
                             Vec3 sc;
@@ -509,21 +509,18 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                             sc.y = vel.y * f;
                             sc.z = vel.z * f;
                             float rl = FUN_00c297d0(origin, &sc, pos, &velV);
-                            if (1.5258789e-05f >= rl || rl > 10.0f) {
+                            if ((1.5258789e-05f >= rl || rl > 10.0f) ||
+                                FUN_00c29880(origin, &sc, pos, &velV, rl) > rr) {
                                 out->hitObj = other;
                                 out->hitFrac = f;
                                 out->hitFlag = !flagB;
-                                goto next;
-                            }
-                            if (FUN_00c29880(origin, &sc, pos, &velV, rl) > rr) {
-                                out->hitObj = other;
-                                out->hitFrac = f;
-                                out->hitFlag = !flagB;
-                                goto next;
+                                swept = true;
+                                break;
                             }
                         }
+                        if (swept)
+                            continue;
                     }
-                postSweep:
                     {
                         Vec3* nv = normalized_safe(&tmp3, &velV);
                         hp.x = nv->x * r1d + pos->x;
@@ -539,7 +536,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             case 0x18c88e4: {
                 void* o = FUN_00ac80d0(other, 0x18c88e4);
                 unsigned k = AT(unsigned, o, 0x228);
-                if (k != 0x2ae5ba7 && k != 0x5d97f762) goto next;
+                if (k != 0x2ae5ba7 && k != 0x5d97f762) continue;
                 flag13 = true;
                 break;
             }
@@ -555,30 +552,30 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             case 0x18eb45e:
             case 0x18eb4b7: {
                 Creature* c = (Creature*)FUN_00f19200(other);
-                if (AT(char, c, 0xb5e) != 0 && !c->Check()) goto next;
-                if (flags & 0x1000) goto next;
+                if (AT(char, c, 0xb5e) != 0 && !c->Check()) continue;
+                if (flags & 0x1000) continue;
                 if (flags & 0x4400) {
                     int a = ((FnI0)VT(c)[19])(c);
                     int b = ((FnI0)VT(self)[19])(self);
-                    if (b != a) goto next;
+                    if (b != a) continue;
                 }
                 flag13 = true;
                 break;
             }
             case 0x1e4daae: {
                 float dz = end0.z - pos->z, dy = end0.y - pos->y, dx = end0.x - pos->x;
-                if (1.5258789e-05f > dz * dz + dy * dy + dx * dx) goto next;
+                if (1.5258789e-05f > dz * dz + dy * dy + dx * dx) continue;
                 flag13 = true;
                 break;
             }
             case 0x2a8fb3f:
                 if (noB71) {
-                    if (0.3f >= ((FnF0)VT(obj)[29])(obj)) goto next;
+                    if (0.3f >= ((FnF0)VT(obj)[29])(obj)) continue;
                     scale = 0.5f;
                 }
                 break;
             case 0x3a2511e:
-                if (noB71) goto next;
+                if (noB71) continue;
                 flag13 = true;
                 break;
             case 0x629bafe: {
@@ -588,7 +585,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     float r = ((FnF0)VT(sub)[29])(sub);
                     const Vec3* sp = ((FnVec0)VT(sub)[11])(sub);
                     float dz = end0.z - sp->z, dy = end0.y - sp->y, dx = end0.x - sp->x;
-                    if (r * r > dz * dz + dy * dy + dx * dx) goto next;
+                    if (r * r > dz * dz + dy * dy + dx * dx) continue;
                 }
                 break;
             }
@@ -610,14 +607,14 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                     void* a = ((FnP0)VT(obj)[44])(obj);
                     void* b = ((FnP1)VT(obj)[43])(obj, a);
                     Mesh* mesh = ((MeshRef*)FUN_00b3d3c0(b))->GetMesh();
-                    if (mesh == 0) goto next;
-                    if ((unsigned)(mesh->mpEnd - mesh->mpBegin) < 3) goto next;
+                    if (mesh == 0) continue;
+                    if ((unsigned)(mesh->mpEnd - mesh->mpBegin) < 3) continue;
                     ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,
                                       rad, mesh->mpBegin, (unsigned)(mesh->mpEnd - mesh->mpBegin), R, 0, out);
                 } else {
                     ok = FUN_00af17f0(out, other, origin, pos, dir, &t, 1.0f, rr2, noB71, out);
                 }
-                if (!ok) goto next;
+                if (!ok) continue;
             }
             out->hitVec = hitVec;
             if (1.5258789e-05f > t) {
@@ -628,9 +625,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
             end0.x = dir->x * t + origin->x;
             end0.y = t * dir->y + origin->y;
             end0.z = t * dir->z + origin->z;
-        next:
-            ++i;
-        } while (i < (unsigned)sCount);
+        }
     }
 
     int mode = AT(int, self, 0xb1c);
