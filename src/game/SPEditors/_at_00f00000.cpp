@@ -1721,13 +1721,13 @@ void PL::f02b00()
         if (blocked)
             return;
         MgrQ_s00f0_2b00* m = (MgrQ_s00f0_2b00*)g_mgr;
-        if (m->m10 == 0 && m->mc != 0) {
-            f02700();
-            Tail_eff0c0();
-            return;
-        }
-        if (m->m10 != 0 || b5)
+        if (m->m10 != 0) {
             Dispatch_f00f80();
+        } else if (m->mc != 0) {
+            f02700();
+        } else if (b5) {
+            Dispatch_f00f80();
+        }
     }
     Tail_eff0c0();
 }
