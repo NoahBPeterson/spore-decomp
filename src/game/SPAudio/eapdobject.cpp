@@ -770,25 +770,23 @@ t_outconnect* obj_connect(t_object* source, int outno, t_object* sink, int inno)
     }
     if (!o)
         return 0;
-    if (sink->g_pd->c_firstin) {
-        if (!inno) {
-            i = (t_inlet*)sink;
-            goto add;
+    if (sink->g_pd->c_firstin && !inno) {
+        i = (t_inlet*)sink;
+    } else {
+        if (sink->g_pd->c_firstin)
+            inno--;
+        i = sink->te_inlet;
+        if (!i)
+            return 0;
+        while (inno) {
+            i = i->i_next;
+            inno--;
+            if (!i)
+                return 0;
         }
-        inno--;
-    }
-    i = sink->te_inlet;
-    if (!i)
-        return 0;
-    while (inno) {
-        i = i->i_next;
-        inno--;
         if (!i)
             return 0;
     }
-    if (!i)
-        return 0;
-add:
     {
         t_outconnect* oc = (t_outconnect*)getbytes(8, "EAPd/t_outconnect");
         t_outconnect* oc2;
@@ -821,23 +819,21 @@ void obj_disconnect(t_object* source, int outno, t_object* sink, int inno)
         o = o->o_next;
         outno--;
     }
-    if (sink->g_pd->c_firstin) {
-        if (!inno) {
-            i = (t_inlet*)sink;
-            goto remove;
+    if (sink->g_pd->c_firstin && !inno) {
+        i = (t_inlet*)sink;
+    } else {
+        if (sink->g_pd->c_firstin)
+            inno--;
+        i = sink->te_inlet;
+        if (!i)
+            return;
+        while (i && inno) {
+            i = i->i_next;
+            inno--;
         }
-        inno--;
+        if (!i)
+            return;
     }
-    i = sink->te_inlet;
-    if (!i)
-        return;
-    while (i && inno) {
-        i = i->i_next;
-        inno--;
-    }
-    if (!i)
-        return;
-remove:
     {
         t_outconnect* oc = o->o_connections;
         t_outconnect* oc2;
