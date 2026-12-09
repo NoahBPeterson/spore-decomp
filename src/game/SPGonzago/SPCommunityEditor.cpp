@@ -4501,7 +4501,7 @@ char __stdcall FUN_00d08d80(Req8D80* req)
                  (*(void***)ctl)[0x2c / 4])(ctl, 1000, req->mf0C, req->mf10, req->mn14);
             if (!r)
                 return 0;
-            goto ret1;
+            return 1;
         }
         break;
     case 6:
@@ -4511,25 +4511,22 @@ char __stdcall FUN_00d08d80(Req8D80* req)
             if (!((char (__thiscall*)(void*, u32, f32, f32, u32))
                   (*(void***)ctl)[0x30 / 4])(ctl, 1000, req->mf0C, req->mf10, req->mn14))
                 return 0;
-            goto ret1;
+            return 1;
         }
         break;
     case 7:
         if (ctl == 0)
             return 0;
-        if (((char (__thiscall*)(void*, f32, f32, u32))
-             (*(void***)ctl)[0x34 / 4])(ctl, req->mf0C, req->mf10, req->mn14))
-            goto ret1;
-        return 0;
+        return ((char (__thiscall*)(void*, f32, f32, u32))
+                (*(void***)ctl)[0x34 / 4])(ctl, req->mf0C, req->mf10, req->mn14) ? 1 : 0;
     case 8:
         if (ctl == 0)
             return 0;
         if (!((char (__thiscall*)(void*, u32, f32, f32, u32))
               (*(void***)ctl)[0x38 / 4])(ctl, req->mn18, req->mf0C, req->mf10, req->mn14))
             return 0;
-        goto ret1;
+        return 1;
     }
-ret1:
     return 1;
 }
 
@@ -7211,10 +7208,7 @@ void Class12::FUN_00d124e0(void* pArg)
     if (edi && mpA0)
         SELF(edi)->FUN_00bdde70(mpA0);
 
-    if (mpC0 == 0)
-        goto tail;
-
-    {
+    if (mpC0 != 0) {
         u8 al = ((SelObj*)mpC0)->mB6e;
 
         if (mp278 == 0) {
@@ -7224,9 +7218,7 @@ void Class12::FUN_00d124e0(void* pArg)
             RefRelease(mp278);
             mp278 = 0;
             VCall3(esi2, 0x2c, edi2, 0, &mp278);
-            if (mp278 == 0)
-                goto tail;
-            {
+            if (mp278 != 0) {
                 u8 local44[0x1c];
                 SELF(local44)->FUN_00434040();
                 {
@@ -7261,9 +7253,7 @@ void Class12::FUN_00d124e0(void* pArg)
                 void* edi2 = (mB274 ? mp294 : mp290);
                 void* esi2 = GlobalManagerA();
                 VCall3(esi2, 0x2c, edi2, 0, &mp278);
-                if (mp278 == 0)
-                    goto tail;
-                {
+                if (mp278 != 0) {
                     u8 local44[0x1c];
                     SELF(local44)->FUN_00434040();
                     {
@@ -7316,7 +7306,6 @@ void Class12::FUN_00d124e0(void* pArg)
         }
     }
 
-tail:
     if (mB2bc) {
         SELF(this)->FUN_00d099c0(mp2c0);
         mp2c0 = 0;
@@ -7389,10 +7378,10 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
     switch (nType) {
     case 0x62ec2a6:
         SELF(this)->FUN_00d08a70(edi, (void*)&ebx);
-        goto commit;
+        break;
     case 0x609ea30:
         SELF(this)->FUN_00d0d570(edi);
-        goto commit;
+        break;
     case 0x332a303a:
         mB2bc = (edi == (void*)1);
         mp2c0 = mB2bc ? edi : 0;
@@ -7409,27 +7398,30 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
             }
         }
         nResult = 0;
-        goto commit;
+        break;
     case 0x332a303b:
         SELF(this)->FUN_00d0b3b0(edi);
-        goto commit;
+        break;
     case 0x71d4dfc3:
         if (edi)
             SELF(this)->FUN_00d0fcc0(VRet1(edi, 0x0c, (void*)0x1186577));
         else
             SELF(this)->FUN_00d0fcc0(0);
-        goto commit;
+        break;
     default:
         {
             u32 idx = (u32)nType + 0x8e2b203c;
-            if (idx > 0xa) { nResult = 0; goto commit; }
+            if (idx > 0xa) {
+                nResult = 0;
+                break;
+            }
             switch (idx) {
             case 0:
                 FUN_00804ed0(&mF2c8, &mF2cc);
                 if (GlobalManagerC() && ((MgrC*)GlobalManagerC())->mB390 == 0)
                     SELF(GlobalManagerC())->FUN_00b10c40(1);
                 nResult = 0;
-                goto commit;
+                break;
             case 1:
                 FUN_00804ed0(&mF2c8, &mF2cc);
                 if (GlobalManagerC()) {
@@ -7437,35 +7429,34 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
                     SELF(GlobalManagerC())->FUN_00b10340();
                 }
                 nResult = 0;
-                goto commit;
+                break;
             case 2:
                 if (GlobalManagerC())
                     SELF(GlobalManagerC())->FUN_00b10c40(0);
                 nResult = 0;
-                goto commit;
+                break;
             case 3:
                 SELF(this)->FUN_00d10840(edi, (void*)&ebx);
-                goto commit;
+                break;
             case 4:
                 SELF(this)->FUN_00d10f90(edi, (void*)&ebx);
-                goto commit;
+                break;
             case 5:
                 SELF(this)->FUN_00d09770(edi, (void*)&ebx);
-                goto commit;
+                break;
             case 6:
                 SELF(this)->FUN_00d0c170(edi, (void*)&ebx);
-                goto commit;
+                break;
             case 7:
                 SELF(this)->FUN_00d0ae50(edi, (void*)&ebx);
-                goto commit;
+                break;
             case 8:
                 SELF(this)->FUN_00d11730(edi, (void*)&ebx);
-                goto commit;
+                break;
             }
         }
     }
 
-commit:
     {
         void* esi = VRet0(pMsg, 0x14);
         u8 local44[0x18];
@@ -7926,7 +7917,8 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 pInventory->mpData->mValue =
                     GetHomeTerrainScore(GetActivePlanet()->mSurface.GetSurfaceData());
             }
-            goto placed;
+            bPlaced = true;
+            break;
         }
 
         case 0x4d863c8b: { // decoration
@@ -7943,7 +7935,8 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             SetManipulatedObject(pObject);
             cursorID = 0x3e83;
             SetObjectSpecificData();
-            goto placed;
+            bPlaced = true;
+            break;
         }
 
         case 0x8bfac054: { // vehicle
@@ -8021,7 +8014,8 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                                  pObject->GetModelWorldPosition(), Vector3_s00d1_30d0(0.0f, 0.0f, 0.0f),
                                  NounManager_s00d1_30d0()->GetPlayerCivilization()->mData.GetPoliticalID(), 0, 0);
             }
-            goto placed;
+            bPlaced = true;
+            break;
         }
 
         case 0x81c74dbc: { // creature / citizen
@@ -8064,7 +8058,6 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
         if (!bPlaced)
             return false;
 
-    placed:
         mpWinBudget->SetFlag(0, -GetObjectCost(pObject, 0, vehicleModelType));
         PlayAudio(0x3d2f6e8e, GetAudioState_s00d1_30d0());
         if (bSetCursor)
