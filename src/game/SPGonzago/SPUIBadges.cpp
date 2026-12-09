@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayout.h"
+#include "SP/cString.h"
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -26,7 +28,6 @@ void  __cdecl FUN_00e365a0(void* self, void* a);       // 0x00e365a0
 void  __cdecl FUN_00e36620(void* self);                // 0x00e36620
 void  __cdecl FUN_00e18860(void* self, void* a);       // 0x00e18860
 void  __cdecl FUN_00e18890(void* self, void* a);       // 0x00e18890
-void* __cdecl FUN_008105b0(void);                     // 0x008105b0 cSPUILayout::FindWindowByID (2-arg thiscall)
 void* __cdecl FUN_005ca960(void* self);                // 0x005ca960 interface_cast
 void* __cdecl FUN_00575ea0(void* self);                // 0x00575ea0 GetDefaultIconDrawable
 void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0 returns pointer in eax
@@ -48,9 +49,6 @@ void  __cdecl FUN_00666630(void* self, void* a, void* b);  // 0x00666630 CFeed::
 void* __cdecl FUN_010634b0(void* self, void* a, float b);  // 0x010634b0
 void  __cdecl FUN_010635d0(void* self);                // 0x010635d0
 void  __cdecl FUN_01063740(void* self, void* a);       // 0x01063740
-void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, void* c);  // 0x006b5770 cString ctor
-void* __cdecl FUN_006b55c0(void* self);                // 0x006b55c0 cString::GetText
-void* __cdecl FUN_006b5240(void* self);                // 0x006b5240 cString dtor
 void* __cdecl FUN_00435ed0(void* a, u32 b);            // 0x00435ed0 KillSetiEffects
 void __fastcall FUN_01063a10(void* self, void* edx, void* arg1);
 extern char g_01400244[];  // 0x01400244
@@ -220,7 +218,7 @@ bool __fastcall FUN_01063dc0(void* self, void* /*edx*/, void* arg1, void* msg)
       }
       void* icon = ((void* (__thiscall*)(void*))FUN_00575ea0)(tribe);
       if (icon != 0) {
-        void* w = ((void* (__thiscall*)(void*, void*, int))FUN_008105b0)(*(void**)(p + 0x10), icon, 1);
+        void* w = ((cSPUILayout*)*(void**)(p + 0x10))->FindWindowByID((unsigned int)icon, true);
         void* btn = FUN_005ca960(w);
         if (btn != 0) {
           (*(void(__thiscall**)(void*, int, int))(*(void***)btn + 0x28 / 4))(btn, 4, 0);
@@ -254,11 +252,9 @@ void __fastcall FUN_01063f70(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
   if (*(s32*)(*(char**)(p + 0x1a8) + 0x17c) == 0x62146e6d) {
-    void* w1 = ((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(
-        *(void**)(p + 0x18), 0x5fc9978, 1);
+    void* w1 = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5fc9978, true);
     (*(void(__thiscall**)(void*, int, int))(*(void***)w1 + 0x7c / 4))(w1, 1, 0);
-    void* w2 = ((void* (__thiscall*)(void*, u32, int))FUN_008105b0)(
-        *(void**)(p + 0x18), 0x5f00928, 1);
+    void* w2 = ((cSPUILayout*)*(void**)(p + 0x18))->FindWindowByID(0x5f00928, true);
     (*(void(__thiscall**)(void*, int, int))(*(void***)w2 + 0x7c / 4))(w2, 1, 1);
     return;
   }
@@ -278,9 +274,8 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   if (*(u8*)(p + 0x40) != 0) return;
 
   ((void(__thiscall*)(void*, void*))FUN_00e18860)(p, arg1);
-  u32 str[5];
-  ((void(__thiscall*)(void*, u32, u32, void*))FUN_006b5770)(str, 0xf5e156f8, 0x6038551, 0);
-  void* txt = ((void* (__thiscall*)(void*))FUN_006b55c0)(str);
+  SP::cString str(0xf5e156f8, 0x6038551, 0);
+  void* txt = (void*)str.c_str();
   ((void(__thiscall*)(void*, void*))FUN_00e18890)(p, txt);
 
   *(u8*)(p + 0x40) = 1;
@@ -314,5 +309,4 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
           FUN_0067caf0(), key, (void*)g_015b8fa0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
     }
   }
-  ((void(__thiscall*)(void*))FUN_006b5240)(str);
 }
