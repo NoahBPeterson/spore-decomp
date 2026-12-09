@@ -4,3 +4,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?ExportSubMeshRemap@@YAXPAUcMeshData@SP@@@Z  00723d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?MergeEdgeLists@cMeshClusterer@SP@@QAEXHH@Z  00720f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Build@MeshBuild@@QAEXXZ  00723140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DoInsertValues@ClusterVec@@QAEXPAUcClusterInfo@SP@@IPBU23@@Z  007269b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
