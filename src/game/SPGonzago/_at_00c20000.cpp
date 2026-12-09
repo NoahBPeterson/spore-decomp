@@ -326,7 +326,7 @@ extern float g_1485720;   // 1.0f                 0x01485720
 extern float g_13eb1bc;   // -1.0f                0x013eb1bc
 extern float g_1470f1c;   // 2.0f                 0x01470f1c
 extern float g_1471064;   // 0.5f                 0x01471064
-float gPi = 3.14159274f;
+float g_1572420 = 3.14159274f;
 extern float g_1572484;   // 1.5f                 0x01572484
 extern char  g_1572480;   // global flag          0x01572480
 extern char  g_168de1c;   //                      0x0168de1c
@@ -2026,8 +2026,8 @@ void __cdecl FUN_00c29d80(cOrientation* self, float* dir, float param2, float pa
     if (1e-6f < param4) {
         float sign = g_168de28;
         bool negate = true;
-        if (rate <= (gPi - a) * scale) {
-            if ((-a - gPi) * scale <= rate)
+        if (rate <= (g_1572420 - a) * scale) {
+            if ((-a - g_1572420) * scale <= rate)
                 negate = false;
             else
                 sign = -g_168de28;
