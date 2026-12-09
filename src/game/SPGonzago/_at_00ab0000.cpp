@@ -1,26 +1,14 @@
 // src/game/SPGonzago/_at_00ab0000.cpp -- migrated from slice(s) s00abf0b0 by tools/migrate/rewrite.py
-// Object file: SPGonzago/_at_00ab0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// Object file: SPGonzago/_at_00ab0000.obj.  SP::cInteractionAgent (its interaction stack and debug strings) and the two
+// eastl::deque instantiations it holds (SP/InteractionDeques.h).  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/InteractionDeques.h"
 #include "SP/cInteraction.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cInteractionAgent.h"
-using SP::cInteractionAgent;
-using SP::cInteractionTarget;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
-extern "C" void  __cdecl operator_delete_array(void* pBlock);                                                          // 0x00f47380
-extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
-extern bool g_bStackReady;          // 0x0167a1b5
-extern char g_szStackHeader[];      // 0x01459b54 "Interaction Stack:\n"
-extern char g_szEmptyText[];        // 0x01459b67 ""
-extern char g_szPtrLine[];          // 0x01459b40 "%s (ptr 0x%08x)\n"
-extern char g_szDots[];             // 0x01459b38 "... \n"
-
-// ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 extern "C" void  __cdecl operator_delete_array(void* pBlock);                                                          // 0x00f47380
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
@@ -33,359 +21,8 @@ extern char g_szDots[];             // 0x01459b38 "... \n"
 void* __cdecl SP_BehaviorManager();                              // 0x00b3d260
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
 void __cdecl FUN_00454cb0(void* pString, const char* pBegin, const char* pEnd); // 0x00454cb0 assign
-struct AgentFilterRange;
-const uint32_t kFreeSentinel   = 0x3fffffff;
-const uint32_t kInUseFlag      = 0x40000000;
-const uint32_t kEndFlag        = 0x80000000;
-const uint32_t kClearMask      = 0xbfffffff;
-const uint32_t kLinkMask       = 0x3fffffff;
-const uint32_t kKeepFlag       = 0x7fffffff;
-template <typename T>
-struct tSlotEntry {
-    uint32_t mnFlags;      // +0x00 link / state flags
-    T*       mpPayload;    // +0x04
-};
-template <typename T>
-class tSlotVector {
-public:
-    tSlotEntry<T>** mpDir;          // +0x00 block pointer array
-    tSlotEntry<T>** mpDirEnd;       // +0x04
-    tSlotEntry<T>** mpCapacity;     // +0x08
-    uint32_t        mPad0c;         // +0x0c
-    uint32_t        mPad10;         // +0x10
-    uint32_t        mnAppendIndex;  // +0x14 index of the last appended entry (biased by 0x7f)
-    uint32_t        mnLowWater;     // +0x18 smallest entry index in use
-    uint32_t        mnFreeHead;     // +0x1c head of the free list
 
-    void Init()
-    {
-        mpDir = 0;
-        mpDirEnd = 0;
-        mpCapacity = 0;
-        mnAppendIndex = 0x7f;
-        mnLowWater = kFreeSentinel;
-        mnFreeHead = kFreeSentinel;
-    }
-    uint32_t Size() const
-    {
-        return ((uint32_t)(mpDirEnd - mpDir) << 7) + mnAppendIndex - 0x7f;
-    }
-    tSlotEntry<T>* At(uint32_t nIndex) const
-    {
-        return mpDir[nIndex >> 7] + (nIndex & 0x7f);
-    }
-    void Grow();                    // 0x00abf2b0
-    void Destroy(void* pOwner);     // 0x00abec70 (agents) / 0x00abec00 (targets)
-    uint32_t Insert(T* const& pObject);
-};
-template <typename T>
-uint32_t tSlotVector<T>::Insert(T* const& pObject)
-{
-    uint32_t nIndex = mnFreeHead;
-    if (nIndex != kFreeSentinel)
-    {
-        mnFreeHead = At(nIndex)->mnFlags & kLinkMask;
-        At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pObject;
-        if (pObject != 0)
-            pObject->AddRef();
-    }
-    else
-    {
-        T* pData = pObject;
-        if (pData != 0)
-            pData->AddRef();
-        nIndex = Size();
-        Grow();
-        tSlotEntry<T>* pEndEntry = &mpDirEnd[-1][mnAppendIndex];
-        if (pEndEntry != 0)
-            pEndEntry->mnFlags = kEndFlag;
-        if (nIndex != 0)
-            At(nIndex - 1)->mnFlags &= kClearMask;
-        At(nIndex)->mnFlags |= kInUseFlag;
-        At(nIndex)->mnFlags &= kKeepFlag;
-        At(nIndex)->mpPayload = pData;
-        if (pData != 0)
-            pData->AddRef();
-        if (pData != 0)
-            pData->Release();
-    }
-    if (mnLowWater > nIndex)
-        mnLowWater = nIndex;
-    return nIndex;
-}
-struct cInteractionAgent;
-struct IsAgentActive {
-    void* m_pInteraction;   // +0x00
-    bool  m_bFlag;          // +0x04
-
-    IsAgentActive(void* pInteraction = 0, bool bFlag = false)
-        : m_pInteraction(pInteraction), m_bFlag(bFlag) {}
-};
-struct SlotIterator {
-    tSlotVector<cInteractionAgent>* mpVector;   // +0x00
-    uint32_t mnIndex;                           // +0x04
-
-    bool operator!=(const SlotIterator& other) const
-    {
-        return (uint32_t)mpVector + mnIndex != (uint32_t)other.mpVector + other.mnIndex;
-    }
-    tSlotEntry<cInteractionAgent>* At(uint32_t nIndex) const
-    {
-        return mpVector->At(nIndex);
-    }
-};
-struct AgentFilterRange {
-    SlotIterator  mBegin;       // +0x00
-    SlotIterator  mEnd;         // +0x08
-    void*         mpOwner;      // +0x10
-    bool          mbOwnerFlag;  // +0x14
-
-    void Init(tSlotVector<cInteractionAgent>* pVector, const IsAgentActive* pFilter); // 0x00abf010
-    void Advance();                                                                   // 0x00abeb20
-};
-struct tAgentInterface {
-    virtual void v00();                                         // 0x00
-    virtual void v04();                                         // 0x04
-    virtual void v08();                                         // 0x08
-    virtual void v0c();                                         // 0x0c
-    virtual void v10();                                         // 0x10
-    virtual void v14();                                         // 0x14
-    virtual void v18();                                         // 0x18
-    virtual void v1c();                                         // 0x1c
-    virtual void* v20();                                        // 0x20
-    virtual void v24();                                         // 0x24
-    virtual void* v28();                                        // 0x28
-    virtual void v2c();                                         // 0x2c
-    virtual void v30();                                         // 0x30
-    virtual void v34();                                         // 0x34
-    virtual int32_t v38();                                      // 0x38
-    virtual void v3c(void* pOwner, int32_t nFlags);             // 0x3c
-    virtual void v40(void* pOwner);                             // 0x40
-    virtual void v44(AgentFilterRange range);                   // 0x44
-    virtual void v48();                                         // 0x48
-    virtual void v4c(bool bFlag);                               // 0x4c
-    virtual void v50();                                         // 0x50
-    virtual void v54();                                         // 0x54
-    virtual void v58();                                         // 0x58
-    virtual void v5c();                                         // 0x5c
-    virtual void v60();                                         // 0x60
-};
-struct tWideStringSlot {                // 16-byte element of the stack name list
-    wchar_t* mpBegin;                   // +0x00
-    wchar_t* mpEnd;                     // +0x04
-    wchar_t* mpCapacity;                // +0x08
-    uint32_t mPad0c;                    // +0x0c
-};
-class cInteraction;
-class tBlockVector16 {
-public:
-    tWideStringSlot** mpDir;            // +0x00
-    uint32_t          mnBlockCount;     // +0x04
-    tWideStringSlot*  mpBegin;          // +0x08
-    tWideStringSlot*  mpFirstBlock;     // +0x0c
-    tWideStringSlot*  mpFirstBlockEnd;  // +0x10
-    tWideStringSlot** mpFirstBlockSlot; // +0x14
-    tWideStringSlot*  mpEnd;            // +0x18
-    tWideStringSlot*  mpLastBlock;      // +0x1c
-    tWideStringSlot*  mpLastBlockEnd;   // +0x20
-    tWideStringSlot** mpLastBlockSlot;  // +0x24
-
-    tBlockVector16(uint32_t nCount)
-        : mpDir(0), mnBlockCount(0), mpBegin(0), mpFirstBlock(0), mpFirstBlockEnd(0),
-          mpFirstBlockSlot(0), mpEnd(0), mpLastBlock(0), mpLastBlockEnd(0), mpLastBlockSlot(0)
-    {
-        init(nCount);
-    }
-    void init(uint32_t nCount);         // 0x00abf9e0
-    void clear();                       // 0x00abfd40
-    void destroy();                     // 0x00abfcb0
-};
-class tBlockVector4 {
-public:
-    cInteraction*** mpDir;              // +0x00
-    uint32_t        mnBlockCount;       // +0x04
-    cInteraction**  mpBegin;            // +0x08
-    cInteraction**  mpFirstBlock;       // +0x0c
-    cInteraction**  mpFirstBlockEnd;    // +0x10
-    cInteraction*** mpFirstBlockSlot;   // +0x14
-    cInteraction**  mpEnd;              // +0x18
-    cInteraction**  mpLastBlock;        // +0x1c
-    cInteraction**  mpLastBlockEnd;     // +0x20
-    cInteraction*** mpLastBlockSlot;    // +0x24
-
-    tBlockVector4(uint32_t nCount)
-        : mpDir(0), mnBlockCount(0), mpBegin(0), mpFirstBlock(0), mpFirstBlockEnd(0),
-          mpFirstBlockSlot(0), mpEnd(0), mpLastBlock(0), mpLastBlockEnd(0), mpLastBlockSlot(0)
-    {
-        init(nCount);
-    }
-    void init(uint32_t nCount);         // 0x00ca09f0
-    void destroy();                     // 0x00abf900
-    void pop_back();                    // 0x00abf980
-    int32_t size() const
-    {
-        return ((int32_t)(mpLastBlockSlot - mpFirstBlockSlot) - 1) * 64
-             + (int32_t)(mpEnd - mpLastBlock)
-             + (int32_t)(mpFirstBlockEnd - mpBegin);
-    }
-    cInteraction* back() const
-    {
-        struct Iter {
-            cInteraction** mpCurrent;
-            cInteraction** mpBegin;
-            cInteraction** mpEnd;
-            cInteraction*** mpCurrentArrayPtr;
-        };
-        Iter it;
-        it.mpCurrent = mpEnd;
-        it.mpBegin = mpLastBlock;
-        it.mpCurrentArrayPtr = mpLastBlockSlot;
-        if (it.mpCurrent == it.mpBegin) {
-            it.mpBegin = *--it.mpCurrentArrayPtr;
-            it.mpCurrent = it.mpBegin + 64;
-        }
-        --it.mpCurrent;
-        return *it.mpCurrent;
-    }
-};
-class cInteractionStack {
-public:
-    virtual ~cInteractionStack();                               // 0x00
-    virtual void v04();                                         // 0x04
-    virtual void v08();                                         // 0x08
-    virtual void v0c();                                         // 0x0c
-    virtual void v10();                                         // 0x10
-    virtual void v14();                                         // 0x14
-    virtual void v18();                                         // 0x18
-    virtual void v1c();                                         // 0x1c
-    virtual cInteraction* v20();                                // 0x20
-    virtual void v24();                                         // 0x24
-    virtual cInteraction* v28();                                // 0x28
-    virtual void v2c();                                         // 0x2c
-    virtual void v30();                                         // 0x30
-    virtual void v34();                                         // 0x34
-    virtual int32_t v38();                                      // 0x38
-    virtual void v3c();                                         // 0x3c
-    virtual void v40(void* pOwner);                             // 0x40
-    virtual void v44(AgentFilterRange range);                   // 0x44
-    virtual void v48();                                         // 0x48
-    virtual void v4c(bool bFlag);                               // 0x4c
-    virtual void v50();                                         // 0x50
-    virtual void v54();                                         // 0x54
-    virtual void v58();                                         // 0x58
-    virtual void v5c();                                         // 0x5c
-    virtual void v60();                                         // 0x60
-
-    bool  mb04;                     // +0x04
-    tBlockVector16 mNames;          // +0x08
-    uint32_t mPad30;                // +0x30
-    tBlockVector4 mObjects;         // +0x34
-    uint32_t mPad5c;                // +0x5c
-    uint32_t mPad60;                // +0x60
-    bool  mb64;                     // +0x64
-    bool  mb65;                     // +0x65
-
-    cInteractionStack();
-    void SetFlag(bool bFlag);               // 0x00abfee0
-    void SetUnknownFlag();                  // 0x00abf6f0
-    void NotifyBehaviorManager();           // 0x00abf710
-    void v20Call(void* pA1, void* pA2, void* pA3);  // 0x00abf760
-    void v24Call(void* pA1, void* pA2, void* pA3);  // 0x00abf790
-    void Forward(void* pObject);            // 0x00abf7c0
-    void* GetInner1c();                     // 0x00abf7e0
-    void* GetInner1cFrom28();               // 0x00abf800
-    bool  HasPositive38();                  // 0x00abf820
-    bool  SwapFlag(bool bFlag);             // 0x00abf850
-    cInteraction* FindActive();             // 0x00abf890
-    cInteraction* GetTop();                 // 0x00abfbb0
-    void  AppendTrace(void* pString);       // 0x00abfbe0
-    void  NotifyAll();                      // 0x00abfac0
-    void  Remove(cInteraction* pInteraction); // 0x00ac00a0
-    int32_t Count();                        // 0x00abf860
-};
-struct tRBNode {
-    tRBNode* mpNodeRight;   // +0x00
-    tRBNode* mpNodeLeft;    // +0x04
-    tRBNode* mpNodeParent;  // +0x08
-    uint32_t mColor;        // +0x0c
-};
-struct tPairNode : tRBNode {
-    uint32_t mKey;          // +0x10
-    uint32_t mValue;        // +0x14
-};
-class tVarMap {                         // eastl::map<unsigned, unsigned>: 0x1c bytes
-public:
-    uint32_t mPad00;                    // +0x00 (never written by the constructor)
-    tRBNode  mAnchor;                   // +0x04 (right +0x04, left +0x08, parent +0x0c, color +0x10)
-    uint32_t mnSize;                    // +0x14
-    uint8_t  mAllocator;                // +0x18
-
-    void Init()
-    {
-        mAnchor.mpNodeLeft = 0;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mpNodeRight = &mAnchor;
-        mAnchor.mpNodeLeft = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor = 0;
-        mnSize = 0;
-    }
-    void DoNukeSubtree(tRBNode* pNode);                 // 0x009a9600
-    tPairNode* Lookup(const uint32_t* pKey);            // 0x00ac0010
-    tRBNode* InsertValue(const void* pValue, tRBNode* pPosition, void* pArg, bool bFlag); // 0x00abff10
-};
-struct tIUnknown {
-    virtual ~tIUnknown() {}                                     // 0x00 (vtable 0x013eb938)
-    virtual void v04();                                         // 0x04
-    virtual void v08();                                         // 0x08
-    virtual void v0c();                                         // 0x0c
-    virtual void v10();                                         // 0x10
-    virtual const char* GetName();                              // 0x14
-    virtual void v18();                                         // 0x18
-    virtual void* v1c();                                        // 0x1c
-    virtual tAgentInterface* v20();                             // 0x20
-    virtual void v24();                                         // 0x24
-    virtual tAgentInterface* v28();                             // 0x28
-    virtual void v2c();                                         // 0x2c
-    virtual void v30();                                         // 0x30
-    virtual void v34();                                         // 0x34
-    virtual int32_t v38();                                      // 0x38
-    virtual void v3c();                                         // 0x3c
-    virtual void v40(void* pOwner);                             // 0x40
-    virtual void v44(AgentFilterRange range);                   // 0x44
-    virtual void v48();                                         // 0x48
-    virtual void v4c(bool bFlag);                               // 0x4c
-    virtual void v50();                                         // 0x50
-    virtual void v54();                                         // 0x54
-    virtual void v58();                                         // 0x58
-    virtual void v5c();                                         // 0x5c
-    virtual void v60();                                         // 0x60
-};
-struct tRefCount {                                              // vtable 0x013ec458
-    tRefCount() : mnRefCount(0) {}
-    virtual ~tRefCount() {}                                     // 0x00
-    virtual void AddRef();                                      // 0x04
-    int32_t mnRefCount;                                         // +0x04 (absolute +0x08)
-};
-class cInteraction : public tIUnknown, public tRefCount {
-public:
-    tSlotVector<cInteractionTarget> mTargets;   // +0x0c
-    tSlotVector<cInteractionAgent>  mAgents;    // +0x2c
-    tVarMap        mVarMap;                     // +0x4c
-    int32_t        mn68;                        // +0x68
-    int32_t        mn6c;                        // +0x6c
-    int32_t        mn70;                        // +0x70
-
-    cInteraction();
-    virtual ~cInteraction();
-    void* GetFirstAgent();                                          // 0x00abf0b0
-    AgentFilterRange* FindAgent(AgentFilterRange* pRange, cInteractionAgent* pAgent); // 0x00abf110
-    cInteractionAgent* GetAgent();                                  // 0x00abf210
-    void  AgentBackFromInterruption(cInteractionAgent* pAgent, int32_t nFlags); // 0x00abf240
-    bool  AddAgent(cInteractionAgent* pAgent);                      // 0x00abf640
-    bool  AddTarget(cInteractionTarget* pTarget);                   // 0x00abf6a0
-};
+// TODO(rewrite): stand-in for the behavior manager SP_BehaviorManager() returns (no header yet)
 struct tBehaviorManager {
     virtual void v00();                                         // 0x00
     virtual void v04();
@@ -395,227 +32,235 @@ struct tBehaviorManager {
     virtual void v14();
     virtual void v18();
     virtual void v1c();
-    virtual void v20(void* pA1, void* pThis, void* pA2, void* pA3);   // 0x20
-    virtual void v24(void* pA1, void* pThis, void* pA2, void* pA3);   // 0x24
+    virtual SP::cInteraction* v20(const SP::cInteraction* pInteraction, SP::cInteractionAgent* pAgent,
+                                  SP::cInteractionTarget* pTarget, int nType);   // 0x20
+    virtual SP::cInteraction* v24(const SP::cInteraction* pInteraction, SP::cInteractionAgent* pAgent,
+                                  SP::cInteractionTarget* pTarget, int nType);   // 0x24
     virtual void v28();
     virtual void v2c();
     virtual void v30();
     virtual void v34();
     virtual void v38();
-    virtual void v3c(void* pAgent);                             // 0x3c
+    virtual void v3c(SP::cInteractionAgent* pAgent);            // 0x3c
 };
-// ---- items of slice s00abf0b0 end
+
+namespace SP {
 
 // @ 0x00abf6f0
-void cInteractionStack::SetUnknownFlag()
+void cInteractionAgent::ToggleDebugDisplayStatus()
 {
-    v4c(!mb04);
+    SetDebugDisplayStatus(!mbDisplayDebugInfo);
 }
 
 // @ 0x00abf710
-void cInteractionStack::NotifyBehaviorManager()
+void cInteractionAgent::Shutdown()
 {
-    v34();
+    PopAllInteractions();
     if (SP_BehaviorManager() != 0)
         ((tBehaviorManager*)SP_BehaviorManager())->v3c(this);
 }
 
 // @ 0x00abf760
-void cInteractionStack::v20Call(void* pA1, void* pA2, void* pA3)
+cInteraction* cInteractionAgent::CallInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
 {
-    ((tBehaviorManager*)SP_BehaviorManager())->v20(pA1, this, pA2, pA3);
+    return ((tBehaviorManager*)SP_BehaviorManager())->v20(pInteraction, this, pTarget, nType);
 }
 
 // @ 0x00abf790
-void cInteractionStack::v24Call(void* pA1, void* pA2, void* pA3)
+cInteraction* cInteractionAgent::CallSubInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
 {
-    ((tBehaviorManager*)SP_BehaviorManager())->v24(pA1, this, pA2, pA3);
+    return ((tBehaviorManager*)SP_BehaviorManager())->v24(pInteraction, this, pTarget, nType);
 }
 
 // @ 0x00abf7c0
-void cInteractionStack::Forward(void* pObject)
+void cInteractionAgent::JoinLiveInteraction(cInteraction* pInteraction)
 {
-    ((tAgentInterface*)pObject)->v40(this);
+    pInteraction->AddAgent(this);
 }
 
 // @ 0x00abf7e0
-void* cInteractionStack::GetInner1c()
+unsigned int cInteractionAgent::GetActiveInteractionID() const
 {
-    cInteraction* pObject = v20();
-    if (pObject != 0)
-        return pObject->v1c();
+    cInteraction* pInteraction = GetActiveInteraction();
+    if (pInteraction != 0)
+        return pInteraction->GetInteractionID();
     return 0;
 }
 
 // @ 0x00abf800
-void* cInteractionStack::GetInner1cFrom28()
+unsigned int cInteractionAgent::GetPrimaryInteractionID() const
 {
-    cInteraction* pObject = v28();
-    if (pObject != 0)
-        return pObject->v1c();
+    cInteraction* pInteraction = GetPrimaryInteraction();
+    if (pInteraction != 0)
+        return pInteraction->GetInteractionID();
     return 0;
 }
 
 // @ 0x00abf820
-bool cInteractionStack::HasPositive38()
+bool cInteractionAgent::IsInteracting() const
 {
-    return v38() > 0;
+    return GetNumStackedInteractions() > 0;
 }
 
 // @ 0x00abf850
-bool cInteractionStack::SwapFlag(bool bFlag)
+bool cInteractionAgent::SetEngaged(bool bEngaged)
 {
-    bool bOld = mb64;
-    mb64 = bFlag;
+    bool bOld = mbEngaged;
+    mbEngaged = bEngaged;
     return bOld;
 }
 
 // @ 0x00abf860
-int32_t cInteractionStack::Count()
+int cInteractionAgent::GetNumStackedInteractions() const
 {
-    return mObjects.size();
+    return mDebugInteractionDeque.size();
 }
 
-struct tBlockVector4Iter {
-    cInteraction**  mpCurrent;
-    cInteraction**  mpBlock;
-    cInteraction**  mpBlockEnd;
-    cInteraction*** mpBlockSlot;
+typedef eastl::DequeIterator<EA::AutoRefCount<cInteraction>, EA::AutoRefCount<cInteraction>*,
+                             EA::AutoRefCount<cInteraction>&, 64> tInteractionDequeIterator;
 
-    tBlockVector4Iter& operator--()
+// a deque iterator that steps backwards across the deque's blocks
+struct tInteractionDequeReverseIterator : tInteractionDequeIterator {
+    tInteractionDequeReverseIterator& operator--()
     {
-        if (mpCurrent == mpBlock) {
-            mpBlockSlot = mpBlockSlot - 1;
-            mpBlock = *mpBlockSlot;
-            mpBlockEnd = mpBlock + 64;
-            mpCurrent = mpBlockEnd;
+        if (mpCurrent == mpBegin) {
+            mpCurrentArrayPtr = mpCurrentArrayPtr - 1;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpEnd;
         }
         --mpCurrent;
         return *this;
     }
 };
+
 // @ 0x00abf890
-cInteraction* cInteractionStack::FindActive()
+cInteraction* cInteractionAgent::GetPrimaryInteraction() const
 {
-    tBlockVector4& vec = mObjects;
-    cInteraction** pBegin = vec.mpBegin;
-    tBlockVector4Iter it;
-    it.mpCurrent = vec.mpEnd;
-    it.mpBlock = vec.mpLastBlock;
-    it.mpBlockEnd = vec.mpLastBlockEnd;
-    it.mpBlockSlot = vec.mpLastBlockSlot;
+    EA::AutoRefCount<cInteraction>* pBegin = mDebugInteractionDeque.mItBegin.mpCurrent;
+    tInteractionDequeReverseIterator it;
+    it.mpCurrent = mDebugInteractionDeque.mItEnd.mpCurrent;
+    it.mpBegin = mDebugInteractionDeque.mItEnd.mpBegin;
+    it.mpEnd = mDebugInteractionDeque.mItEnd.mpEnd;
+    it.mpCurrentArrayPtr = mDebugInteractionDeque.mItEnd.mpCurrentArrayPtr;
     for (; it.mpCurrent != pBegin; --it)
     {
-        tBlockVector4Iter tmp = it;
+        tInteractionDequeReverseIterator tmp = it;
         --tmp;
-        cInteraction* pObject = *tmp.mpCurrent;
-        if (pObject->mn6c == 0)
-            return pObject;
+        cInteraction* pInteraction = *tmp.mpCurrent;
+        if (pInteraction->mInteractionDependency == 0)
+            return pInteraction;
     }
     return 0;
 }
 
+}  // namespace SP
+
+namespace eastl {
+
 // @ 0x00abf900
-void tBlockVector4::destroy()
-{    cInteraction** ppSlot = mpBegin;
-    cInteraction** ppBlockEnd = mpFirstBlockEnd;
-    cInteraction*** ppBlockSlot = mpFirstBlockSlot;
-    while (ppSlot != mpEnd)
+deque<EA::AutoRefCount<SP::cInteraction>, allocator, 64>::~deque()
+{
+    value_type* pSlot = mItBegin.mpCurrent;
+    value_type* pBlockEnd = mItBegin.mpEnd;
+    value_type** ppBlockSlot = mItBegin.mpCurrentArrayPtr;
+    while (pSlot != mItEnd.mpCurrent)
     {
-        if (*ppSlot != 0)
-            (*ppSlot)->v04();
-        ++ppSlot;
-        if (ppSlot == ppBlockEnd)
+        pSlot->~value_type();
+        ++pSlot;
+        if (pSlot == pBlockEnd)
         {
-            ppBlockEnd = *++ppBlockSlot + 64;
-            ppSlot = *ppBlockSlot;
+            pBlockEnd = *++ppBlockSlot + 64;
+            pSlot = *ppBlockSlot;
         }
     }
-    if (mpDir != 0)
+    if (mpPtrArray != 0)
     {
-        cInteraction*** ppEndSlot = mpLastBlockSlot + 1;
-        for (ppBlockSlot = mpFirstBlockSlot; ppBlockSlot < ppEndSlot; ++ppBlockSlot)
+        value_type** ppEndSlot = mItEnd.mpCurrentArrayPtr + 1;
+        for (ppBlockSlot = mItBegin.mpCurrentArrayPtr; ppBlockSlot < ppEndSlot; ++ppBlockSlot)
         {
-            cInteraction** ppBlock = *ppBlockSlot;
-            if (ppBlock != 0)
-                operator_delete_array(ppBlock);
+            value_type* pBlock = *ppBlockSlot;
+            if (pBlock != 0)
+                operator_delete_array(pBlock);
         }
-        cInteraction*** ppDir = mpDir;
-        if (ppDir != 0)
-            operator_delete_array(ppDir);
-    }}
+        value_type** ppPtrArray = mpPtrArray;
+        if (ppPtrArray != 0)
+            operator_delete_array(ppPtrArray);
+    }
+}
 
 // @ 0x00abf980
-void tBlockVector4::pop_back()
+void deque<EA::AutoRefCount<SP::cInteraction>, allocator, 64>::pop_back()
 {
-    if (mpEnd != mpLastBlock)
+    if (mItEnd.mpCurrent != mItEnd.mpBegin)
     {
-        cInteraction** ppSlot = mpEnd - 1;
-        mpEnd = ppSlot;
-        if (*ppSlot != 0)
-            (*ppSlot)->v04();
+        value_type* pSlot = mItEnd.mpCurrent - 1;
+        mItEnd.mpCurrent = pSlot;
+        pSlot->~value_type();
         return;
     }
-    if (mpLastBlock != 0)
-        operator_delete_array(mpLastBlock);
-    cInteraction*** ppLastSlot = mpLastBlockSlot - 1;
-    mpLastBlockSlot = ppLastSlot;
-    mpLastBlock = *ppLastSlot;
-    mpLastBlockEnd = mpLastBlock + 64;
-    cInteraction** ppSlot = mpLastBlockEnd - 1;
-    mpEnd = ppSlot;
-    if (*ppSlot != 0)
-        (*ppSlot)->v04();
+    if (mItEnd.mpBegin != 0)
+        operator_delete_array(mItEnd.mpBegin);
+    value_type** ppLastSlot = mItEnd.mpCurrentArrayPtr - 1;
+    mItEnd.mpCurrentArrayPtr = ppLastSlot;
+    mItEnd.mpBegin = *ppLastSlot;
+    mItEnd.mpEnd = mItEnd.mpBegin + 64;
+    value_type* pSlot = mItEnd.mpEnd - 1;
+    mItEnd.mpCurrent = pSlot;
+    pSlot->~value_type();
 }
 
 // @ 0x00abf9e0
-void tBlockVector16::init(uint32_t nCount)
+void deque<basic_string<char, allocator>, allocator, 16>::DoInit(unsigned int n)
 {
-    uint32_t nBlocks = (nCount >> 4) + 1;
-    uint32_t nBlockCount = nBlocks + 2;
-    if (nBlockCount <= 8)
-        nBlockCount = 8;
-    mnBlockCount = nBlockCount;
-    mpDir = (tWideStringSlot**)operator_new(nBlockCount * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
-    tWideStringSlot** ppFirst = mpDir + ((mnBlockCount - nBlocks) >> 1);
-    tWideStringSlot** ppLast = ppFirst + nBlocks;
-    for (tWideStringSlot** ppSlot = ppFirst; ppSlot < ppLast; ++ppSlot)
-        *ppSlot = (tWideStringSlot*)operator_new(0x100, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
-    mpFirstBlockSlot = ppFirst;
-    mpFirstBlock = *ppFirst;
-    mpFirstBlockEnd = mpFirstBlock + 16;
-    mpBegin = mpFirstBlock;
-    mpLastBlockSlot = ppLast - 1;
-    mpLastBlock = *mpLastBlockSlot;
-    mpLastBlockEnd = mpLastBlock + 16;
-    mpEnd = mpLastBlock + (nCount & 0xf);
+    unsigned int nBlocks = (n >> 4) + 1;
+    unsigned int nPtrArraySize = nBlocks + 2;
+    if (nPtrArraySize <= 8)
+        nPtrArraySize = 8;
+    mnPtrArraySize = nPtrArraySize;
+    mpPtrArray = (value_type**)operator_new(nPtrArraySize * 4, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+    value_type** ppFirst = mpPtrArray + ((mnPtrArraySize - nBlocks) >> 1);
+    value_type** ppLast = ppFirst + nBlocks;
+    for (value_type** ppSlot = ppFirst; ppSlot < ppLast; ++ppSlot)
+        *ppSlot = (value_type*)operator_new(0x100, g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
+    mItBegin.mpCurrentArrayPtr = ppFirst;
+    mItBegin.mpBegin = *ppFirst;
+    mItBegin.mpEnd = mItBegin.mpBegin + 16;
+    mItBegin.mpCurrent = mItBegin.mpBegin;
+    mItEnd.mpCurrentArrayPtr = ppLast - 1;
+    mItEnd.mpBegin = *mItEnd.mpCurrentArrayPtr;
+    mItEnd.mpEnd = mItEnd.mpBegin + 16;
+    mItEnd.mpCurrent = mItEnd.mpBegin + (n & 0xf);
 }
 
+}  // namespace eastl
+
+namespace SP {
+
 // @ 0x00abfbb0
-cInteraction* cInteractionStack::GetTop()
+cInteraction* cInteractionAgent::GetActiveInteraction() const
 {
-    if (v38() > 0)
-        return mObjects.back();
+    if (GetNumStackedInteractions() > 0)
+        return mDebugInteractionDeque.back();
     return 0;
 }
 
 // @ 0x00abfbe0
-void cInteractionStack::AppendTrace(void* pString)
+void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char, eastl::allocator>* pString) const
 {
     FUN_00454cb0(pString, g_szStackHeader, g_szEmptyText);
-    tBlockVector4& vec = mObjects;
-    cInteraction** pSlot = vec.mpEnd;
-    cInteraction** pBlockEnd = vec.mpLastBlockEnd;
-    cInteraction** pLastBlock = vec.mpLastBlock;
-    cInteraction*** ppLastSlot = vec.mpLastBlockSlot;
-    cInteraction** pFirst = vec.mpBegin;
+    EA::AutoRefCount<cInteraction>* pSlot = mDebugInteractionDeque.mItEnd.mpCurrent;
+    EA::AutoRefCount<cInteraction>* pBlockEnd = mDebugInteractionDeque.mItEnd.mpEnd;
+    EA::AutoRefCount<cInteraction>* pLastBlock = mDebugInteractionDeque.mItEnd.mpBegin;
+    EA::AutoRefCount<cInteraction>** ppLastSlot = mDebugInteractionDeque.mItEnd.mpCurrentArrayPtr;
+    EA::AutoRefCount<cInteraction>* pFirst = mDebugInteractionDeque.mItBegin.mpCurrent;
     uint32_t nShown = 0;
     while (pSlot != pFirst)
     {
-        cInteraction** pCur = pSlot;
+        EA::AutoRefCount<cInteraction>* pCur = pSlot;
         if (pCur == pLastBlock)
             pCur = ppLastSlot[-1] + 64;
-        const char* pszName = pCur[-1]->GetName();
+        const char* pszName = pCur[-1]->GetDebugDescription();
         FUN_005f9450(pString, g_szPtrLine, pszName);
         if (++nShown >= 3)
         {
@@ -633,15 +278,19 @@ void cInteractionStack::AppendTrace(void* pString)
     }
 }
 
+}  // namespace SP
+
+namespace eastl {
+
 // @ 0x00abfcb0
-void tBlockVector16::destroy()
+deque<basic_string<char, allocator>, allocator, 16>::~deque()
 {
-    tWideStringSlot* pSlot = mpBegin;
-    tWideStringSlot** ppBlockSlot = mpFirstBlockSlot;
-    tWideStringSlot* pBlockEnd = mpFirstBlockEnd;
-    while (pSlot != mpEnd)
+    value_type* pSlot = mItBegin.mpCurrent;
+    value_type** ppBlockSlot = mItBegin.mpCurrentArrayPtr;
+    value_type* pBlockEnd = mItBegin.mpEnd;
+    while (pSlot != mItEnd.mpCurrent)
     {
-        if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+        if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
             operator_delete_array(pSlot->mpBegin);
         ++pSlot;
         if (pSlot == pBlockEnd)
@@ -651,82 +300,86 @@ void tBlockVector16::destroy()
             pBlockEnd = pSlot + 16;
         }
     }
-    if (mpDir != 0)
+    if (mpPtrArray != 0)
     {
-        tWideStringSlot** ppBlockEnd = mpLastBlockSlot + 1;
-        for (ppBlockSlot = mpFirstBlockSlot; ppBlockSlot < ppBlockEnd; ++ppBlockSlot)
+        value_type** ppBlockEnd = mItEnd.mpCurrentArrayPtr + 1;
+        for (ppBlockSlot = mItBegin.mpCurrentArrayPtr; ppBlockSlot < ppBlockEnd; ++ppBlockSlot)
         {
             if (*ppBlockSlot != 0)
                 operator_delete_array(*ppBlockSlot);
         }
     }
-    if (mpDir != 0)
-        operator_delete_array(mpDir);
+    if (mpPtrArray != 0)
+        operator_delete_array(mpPtrArray);
 }
 
 // @ 0x00abfd40
-void tBlockVector16::clear()
+void deque<basic_string<char, allocator>, allocator, 16>::clear()
 {
-    if (mpFirstBlockSlot != mpLastBlockSlot)
+    if (mItBegin.mpCurrentArrayPtr != mItEnd.mpCurrentArrayPtr)
     {
-        for (tWideStringSlot* pSlot = mpBegin; pSlot < mpFirstBlockEnd; ++pSlot)
+        for (value_type* pSlot = mItBegin.mpCurrent; pSlot < mItBegin.mpEnd; ++pSlot)
         {
-            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
-        for (tWideStringSlot* pSlot = mpLastBlock; pSlot < mpEnd; ++pSlot)
+        for (value_type* pSlot = mItEnd.mpBegin; pSlot < mItEnd.mpCurrent; ++pSlot)
         {
-            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
-        if (mpLastBlock != 0)
-            operator_delete_array(mpLastBlock);
+        if (mItEnd.mpBegin != 0)
+            operator_delete_array(mItEnd.mpBegin);
     }
     else
     {
-        for (tWideStringSlot* pSlot = mpBegin; pSlot < mpEnd; ++pSlot)
+        for (value_type* pSlot = mItBegin.mpCurrent; pSlot < mItEnd.mpCurrent; ++pSlot)
         {
-            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
     }
-    for (tWideStringSlot** ppBlockSlot = mpFirstBlockSlot + 1; ppBlockSlot < mpLastBlockSlot; ++ppBlockSlot)
+    for (value_type** ppBlockSlot = mItBegin.mpCurrentArrayPtr + 1; ppBlockSlot < mItEnd.mpCurrentArrayPtr; ++ppBlockSlot)
     {
-        tWideStringSlot* pSlot = *ppBlockSlot;
-        tWideStringSlot* pBlockEnd = pSlot + 16;
+        value_type* pSlot = *ppBlockSlot;
+        value_type* pBlockEnd = pSlot + 16;
         for (; pSlot < pBlockEnd; ++pSlot)
         {
-            if ((char*)pSlot->mpCapacity - (char*)pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
+            if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
                 operator_delete_array(pSlot->mpBegin);
         }
         if (*ppBlockSlot != 0)
             operator_delete_array(*ppBlockSlot);
     }
-    mpEnd = mpBegin;
-    mpLastBlock = mpFirstBlock;
-    mpLastBlockEnd = mpFirstBlockEnd;
-    mpLastBlockSlot = mpFirstBlockSlot;
+    mItEnd.mpCurrent = mItBegin.mpCurrent;
+    mItEnd.mpBegin = mItBegin.mpBegin;
+    mItEnd.mpEnd = mItBegin.mpEnd;
+    mItEnd.mpCurrentArrayPtr = mItBegin.mpCurrentArrayPtr;
 }
 
+}  // namespace eastl
+
+namespace SP {
+
 // @ 0x00abfe50
-cInteractionStack::cInteractionStack()
-: mb04(false), mNames(0), mObjects(0), mb64(false), mb65(true)
+cInteractionAgent::cInteractionAgent()
+: mbDisplayDebugInfo(false), mbEngaged(false), mAutonomy(true)
 {
 }
 
 // @ 0x00abfec0
-cInteractionStack::~cInteractionStack()
+cInteractionAgent::~cInteractionAgent()
 {
-    mObjects.destroy();
-    mNames.destroy();
 }
 
 // @ 0x00abfee0
-void cInteractionStack::SetFlag(bool bFlag)
+void cInteractionAgent::SetDebugDisplayStatus(bool bDisplay)
 {
     if (!g_bStackReady)
         g_bStackReady = false;
-    mb04 = bFlag;
-    if (!bFlag)
-        mNames.clear();
+    mbDisplayDebugInfo = bDisplay;
+    if (!bDisplay)
+        mDebugInteractionTransitionDeque.clear();
 }
+
+}  // namespace SP
