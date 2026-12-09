@@ -52,6 +52,7 @@ extern int    g_15716d8[];
 #include "SP/cCameraManager.h"
 #include "SP/cCivilization.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cSPCreatureAnimal.h"
 #include "SP/GameMode.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
@@ -4649,8 +4650,6 @@ struct M
 {
 	void* FUN_00b1fdb0();                      // 0xb1fdb0 cGameNounManager::GetAvatar
 	void* FUN_00b20c60(int);                   // 0xb20c60 cGameNounManager::CreateNoun
-	void  FUN_00b1fd50(void*);                 // 0xb1fd50 NounMgr::SetAvatar
-	void  FUN_00b225d0(void*);                 // 0xb225d0 cGameNounManager::RemoveNoun
 	void* FUN_00bca0c0(int, int, int, int);    // 0xbca0c0 cAgentOrderManager::FindSlot
 	void* FUN_00ad20e0(void*, void*);          // 0xad20e0 cCityVisualizer::findVignetteEntry
 	void  FUN_00c6b440(void*);                 // 0xc6b440 cHerd::OnAnimalRemoved
@@ -6986,17 +6985,18 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 }
 
 // @ 0x00c099e0
-extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, int flagB)
+extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, int flagB)
 {
 	char* p2 = (char*)profile;
-	int* pObject = (int*)FUN_0067cb40();
+	void* templateDB = FUN_0067cb40();
 	int* pProfileSlot = (int*)(p2 + 0x504);
-	vv2(pObject, 0x58, pProfileSlot, (void*)1);
+	vv2(templateDB, 0x58, pProfileSlot, (void*)1);
+	SP::cSPCreatureAnimal* pObject;
 
 	int useFallback = 1;
 	if (flagB != 0)
 	{
-		int* p = (int*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, pProfileSlot);
+		SP::cSPCreatureAnimal* p = (SP::cSPCreatureAnimal*)((M*)FUN_00b3d480())->FUN_00ad20e0(profile, pProfileSlot);
 		if (p != 0 && vp0(p, 0x20) == (void*)0x18eb45e)
 		{
 			pObject = p;
@@ -7010,7 +7010,7 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 		if (p == 0)
 			pObject = 0;
 		else
-			pObject = (int*)vp1(p, 0xc, (void*)0xd0036e08);
+			pObject = (SP::cSPCreatureAnimal*)vp1(p, 0xc, (void*)0xd0036e08);
 	}
 
 	*(int*)((char*)pObject + 0xb34) = (int)pProfileSlot;
@@ -7041,7 +7041,7 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	}
 	if (flagA != 0)
 	{
-		((M*)FUN_00b3d300())->FUN_00b1fd50(pObject);
+		SP_NounManager()->SetAvatar(pObject);
 		void* setting = FUN_00401090();
 		if (profile != (int*)avatarProfile)
 			((M*)setting)->FUN_004df3e0(profile);
@@ -7050,7 +7050,7 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 	char loadOk = ((M*)pObject)->FUN_00c037c0(profile, (void*)flagA, 0);
 	if (loadOk == 0)
 	{
-		((M*)FUN_00b3d300())->FUN_00b225d0(pObject);
+		SP_NounManager()->RemoveNoun(pObject);
 		return 0;
 	}
 
@@ -7088,10 +7088,10 @@ extern "C" int* FUN_00c099e0(int a1, int* profile, int a3, int a4, int flagA, in
 		}
 		*(int*)((char*)pObject + 0xb88) = slotValue;
 
-		int* pv = pObject;
+		SP::cSPCreatureAnimal* pv = pObject;
 		vv0(pObject, 0);
 		int* pVecEnd = *(int**)(p2 + 0x548);
-		int* pStored;
+		SP::cSPCreatureAnimal* pStored;
 		if (pVecEnd < *(int**)(p2 + 0x54c))
 		{
 			*(int**)(p2 + 0x548) = pVecEnd + 1;
