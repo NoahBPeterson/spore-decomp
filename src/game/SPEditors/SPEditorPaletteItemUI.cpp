@@ -1073,37 +1073,40 @@ void cSPOLDPaletteItemUI_s005c_7500::Init(cSPPaletteItem_s005c_7500* item, UIWin
       if (tip)
         tip->Release();
     } else {
-      DragAndBuy* obj;
+      DragAndBuy* obj = 0;
+      bool create = false;
       switch (mData->mItemType) {
         case 0x4d863c8b:
         case 0x0fcafd26:
         case 0x2b885df4:
         case 0xe73759f3:
-          if (!swatch)
-            goto done;
-          obj = GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
-          if (obj)
-            obj->AddRef();
+          if (swatch) {
+            obj = GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy());
+            if (obj)
+              obj->AddRef();
+            create = true;
+          }
           break;
         case 0xa2e50993:
-        case 0xc9db779b: {
-          if (!swatch)
-            goto done;
-          DragAndBuyRef r(
-              GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
-          obj = r.mpObject;
+        case 0xc9db779b:
+          if (swatch) {
+            DragAndBuyRef r(
+                GetSwatchManager()->CreateSwatch(new ("Editor", 0, 0, 0, 0) DragAndBuy()));
+            obj = r.mpObject;
+            create = true;
+          }
           break;
-        }
         default:
-          goto done;
+          break;
       }
-      obj->Init(&mData->mItemKey, win, parent, 0xb2e18705, mData, swatch, true);
-      mDragAndBuy.SetOol(obj);
-      if (obj)
-        obj->Release();
+      if (create) {
+        obj->Init(&mData->mItemKey, win, parent, 0xb2e18705, mData, swatch, true);
+        mDragAndBuy.SetOol(obj);
+        if (obj)
+          obj->Release();
+      }
     }
   }
-done:
   mWindow = win;
 }
 }  // namespace SP
