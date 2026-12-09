@@ -12,6 +12,7 @@ extern "C" void FUN_00d3d420();
 #include "SP/cCity.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cLocalInputState.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cCameraManager.h"
 #include "SP/cCivilization.h"
@@ -42,8 +43,6 @@ extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
 extern "C" void   FUN_00e2f270();                               // 0x00e2f270
 extern "C" void *GameInputManager();    // 0x00b3d250
-extern "C" void  FUN_00697ab0();        // 0x00697ab0 cLocalInputState::OnMouseDown (thiscall)
-extern "C" void  FUN_00697af0();        // 0x00697af0 cLocalInputState::OnMouseUp   (thiscall)
 extern "C" void  FUN_00697b20();        // 0x00697b20 cLocalInputState::OnMouseWheel (thiscall)
 extern "C" bool WriteUint32();          // 0x0093aa70 EA::IO::WriteUint32 (cdecl)
 extern "C" bool ReadInt32();            // 0x0093a780 EA::IO::ReadInt32 (cdecl)
@@ -71,7 +70,9 @@ typedef int            i32;
 extern "C" i32    FUN_00c75420(void *o);                    // 0x00c75420
 struct cCivModeStrategy {
     void **m_vtbl;              // +0x00
-    u8     m_pad04[0xb0];
+    u8     m_pad04[0x64];
+    SP::cLocalInputState mLocalInputState;  // +0x68
+    u8     m_padB0[0x4];
     u32    m_fieldB4;           // +0xb4
     u8     m_padB8[0x58];
     void  *m_dialogue110;       // +0x110
@@ -1015,7 +1016,6 @@ struct CivEntry;
 struct City_s00cf_7dc0;
 struct Sphere_s00cf_7dc0;
 struct Obj;
-struct Other;
 struct Preload4;
 struct App;
 struct CProp;
@@ -1058,9 +1058,6 @@ struct CivList {
 };
 struct CivEntry {
     void __thiscall FUN_00bf59d0();          // 0x00bf59d0
-};
-struct Other {
-    void __thiscall FUN_00ceae70(void*);     // 0x00ceae70
 };
 struct Obj {
 virtual void  v0();
@@ -1173,7 +1170,7 @@ struct Strat_s00cf_7dc0 {
     MsgSub    mSub_0x24;                     // +0x24 (message-handler sub-object)
     uint8_t   mbFlag_0xe0;                   // +0xe0
     uint8_t   mPad1[0x0b];                   // +0xe1..0xeb
-    Other*    mpOther_0xec;                  // +0xec
+    Simulator::cCityDisplayStrategy* mpOther_0xec; // +0xec
     uint32_t  mPad2[0x08 / 4];               // +0xf0..0xf8
     int       miField_0xf8;                  // +0xf8
     uint32_t  mPad3[(0x110 - 0xfc) / 4];
@@ -1288,8 +1285,7 @@ void ShutdownGonzagoSubsystem()
 // @ 0x00cf7380
 void cCivModeStrategy::OnMouseDown(u32 a, float x, float y, u32 b)
 {
-    typedef void (__thiscall *LISFn)(void *self, u32 a, float x, float y, u32 b);
-    ((LISFn)FUN_00697ab0)((u8 *)this + 0x68, a, x, y, b);
+    mLocalInputState.OnMouseDown(a, x, y, b);
     void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, u32 a, float x, float y, u32 b);
     ((GimFn)(*(void ***)gim)[0x54 / 4])(gim, a, x, y, b);
@@ -1308,8 +1304,7 @@ void cCivModeStrategy::OnMouseMove(float x, float y, u32 a)
 // @ 0x00cf7420
 void cCivModeStrategy::OnMouseUp(u32 a, float x, float y, u32 b)
 {
-    typedef void (__thiscall *LISFn)(void *self, u32 a, float x, float y, u32 b);
-    ((LISFn)FUN_00697af0)((u8 *)this + 0x68, a, x, y, b);
+    mLocalInputState.OnMouseUp(a, x, y, b);
     void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, u32 a, float x, float y, u32 b);
     ((GimFn)(*(void ***)gim)[0x58 / 4])(gim, a, x, y, b);
@@ -1871,7 +1866,7 @@ void Strat_s00cf_7dc0::NotifyDataDestroyed(void* p)
     } else {
         void* c = ((Obj*)p)->Query(0x137e8e0);
         if (c != 0 && mpOther_0xec != 0)
-            mpOther_0xec->FUN_00ceae70(c);
+            mpOther_0xec->CheckVehiclePosse(c);
     }
 }
 
