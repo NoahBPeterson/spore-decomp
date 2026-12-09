@@ -29,6 +29,8 @@
 #include "SP/cSPPaletteItemUIOneClickPaint.h"
 #include "SP/cStarManager.h"
 #include "eastl/allocator.h"
+#include "SP/GameMode.h"
+#include "SP/EditorBaseHelpers.h"
 using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
@@ -1255,7 +1257,6 @@ struct AppBase {
     void SetCurrentConfig(uint32_t cfg, Key12 key);   // 0x579720
     void LoadModelKey(const Key12* k, Key16 k16, int f);   // 0x58cee0
     void LoadModel(int a, int b, int c);                   // 0x58a350
-    void FUN_005721b0(Key16 a, Key16 b);
 };
 ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
@@ -1411,7 +1412,6 @@ extern const ResourceKey kCalloutExit;                                   // 0x01
 extern const ResourceKey kCalloutError;                                  // 0x015a3890
 extern const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
 void CalloutMessageBox(cCalloutTarget* target, const ResourceKey* key);  // 0x00809db0
-int GetCurrentGameMode();                                                // 0x00b5b800
 void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
 void OpenSporepedia();                                                   // 0x00e02c40
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
@@ -2776,8 +2776,9 @@ bool EUI::FUN_005df8f0(Key12 key)
             ((EditorResOps*)er)->FUN_004bac30(&out, *k, 1);
             k = app->FUN_00572160(&tmp);
             if (!FUN_004f3d60(out, *k)) {
-                Key16 z = { 0x4000000, 0, 0, 0 };
-                app->FUN_005721b0(z, z);
+                eastl::bitset<128> z;
+                z.set(26);
+                HandleRects(z, z);
                 if (res) { res->Release(); }
                 return false;
             }
@@ -2796,8 +2797,9 @@ bool EUI::FUN_005df8f0(Key12 key)
             return true;
         }
     }
-    Key16 z = { 0x4000000, 0, 0, 0 };
-    app->FUN_005721b0(z, z);
+    eastl::bitset<128> z;
+    z.set(26);
+    HandleRects(z, z);
     if (res) res->Release();
     return false;
 }
@@ -2897,7 +2899,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         break;
 
     case 0x5120264:
-        if (GetCurrentGameMode() == 0x2ccd1d2) {
+        if (SP::GetCurrentGameMode() == SP::kMainMenuMode) {
             ShowDialog(7, 1);
             return false;
         }
