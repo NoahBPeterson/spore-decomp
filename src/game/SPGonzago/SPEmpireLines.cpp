@@ -87,7 +87,6 @@ struct COps_s00fe_b120
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
-    void FUN_00c47d80();                   // 0x00c47d80
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
     void FUN_007c3d30(float* a, float* b, int c, int d); // 0x007c3d30
     void FUN_007c3c10();                   // 0x007c3c10
