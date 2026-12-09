@@ -11,7 +11,9 @@ per slice, and the linker folds identical code, so "every use agrees" would misf
   symbols   the exact mangled name on one address in symbols/*.txt, symbols/slices/*.txt or a manifest row
   data      a global variable's demangled name (`gSwayEnabled`, `SP::cFoo::sInstance`) on exactly one address in a
             src/game data.txt (rows `<address> <name>`, beside a manifest.txt), for data the source defines under a
-            name it chose. Strong like `symbols`: a disagreement fails.
+            name it chose. Strong like `symbols`: a disagreement fails. A row speaks first for the sources of the
+            manifest it sits beside, so a file-local name (kFloatMax, gTwoPi) may have another address in each file;
+            a file with no row for the name uses it only when every data.txt agrees on one address (data_claim).
   qualified the demangled qualified name (`SP::cPlanetModel::GetNormal`, with a scope) on exactly one address in
             symbols/pdb_names.json, the development build's names placed on retail addresses, when the object has no
             other symbol with that qualified name (no overload to confuse it with). Like target_audit.py's evidence of
@@ -144,26 +146,83 @@ def pdb_qual():
 DATA_SYM = re.compile(r"^\?[^@?][^@]*(?:@[^@]+)*@@[0-4]")   # a mangled variable: storage class 0-4 after the scope
 
 
-def data_names():
-    """demangled variable name -> {va}, from every src/game/**/data.txt (`<8 hex digits> <name>  # note`)"""
+DATA_ROW = re.compile(r"[0-9a-fA-F]{8}")
+
+
+def src_key(src):
+    """a source as data.txt scopes name it: its path from the repository root, with '/'. `src` is a manifest row's
+    source (relative to match/: '../src/game/SPAudio/Foo.cpp', 'slices/s00425240/s00425240.cpp') or an absolute
+    path; None stays None."""
+    if not src:
+        return None
+    s = src.replace("\\", "/")
+    p = os.path.relpath(s, ROOT) if os.path.isabs(s) else os.path.normpath(os.path.join("match", s))
+    return p.replace(os.sep, "/")
+
+
+def data_sources(dirpath):
+    """the sources (src_key form) a data.txt in `dirpath` speaks for: every source of a row in the manifest.txt and
+    equivalent.txt beside it, and the file the directory is named after (src/game/SPAudio/Foo/ -> SPAudio/Foo.cpp),
+    which is where its nonmatching.txt and partial.txt functions live when no row names it yet"""
+    out = set()
+    for ext in (".cpp", ".c"):
+        out.add(src_key(os.path.normpath(dirpath) + ext))
+    for name in ("manifest.txt", "equivalent.txt"):
+        f = os.path.join(dirpath, name)
+        if not os.path.exists(f):
+            continue
+        for line in open(f, encoding="utf-8", errors="replace"):
+            p = line.split("#", 1)[0].split()
+            if len(p) >= 3 and re.fullmatch(r"[0-9a-fA-F]{8}", p[2]):
+                out.add(src_key(p[0]))
+    return out
+
+
+def _data():
+    """(name -> {va} over every src/game/**/data.txt, source -> name -> {va} from the data.txt files that speak for
+    that source). Rows are `<8 hex digits> <demangled variable name>  # note`."""
     global _DATA
     if _DATA is None:
-        d = defaultdict(set)
-        for f in glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True):
+        d, per = defaultdict(set), defaultdict(lambda: defaultdict(set))
+        for f in sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True)):
+            rows = []
             for line in open(f, encoding="utf-8", errors="replace"):
                 p = line.split("#", 1)[0].split()
-                if len(p) == 2 and re.fullmatch(r"[0-9a-fA-F]{8}", p[0]):
-                    d[p[1]].add(int(p[0], 16))
-        _DATA = d
+                if len(p) == 2 and DATA_ROW.fullmatch(p[0]):
+                    rows.append((p[1], int(p[0], 16)))
+            if not rows:
+                continue
+            srcs = data_sources(os.path.dirname(f))
+            for name, va in rows:
+                d[name].add(va)
+                for s in srcs:
+                    per[s][name].add(va)
+        _DATA = (d, per)
     return _DATA
 
 
-def data_claim(name):
-    """the address a variable's mangled name claims through data.txt, or None"""
+def data_names():
+    """demangled variable name -> {va}, from every src/game/**/data.txt"""
+    return _data()[0]
+
+
+def data_claim(name, src=None):
+    """the address a variable's mangled name claims through data.txt, or None.
+
+    A row speaks first for the sources of the manifest it sits beside (data_sources): generic names (kFloatMax,
+    gZeroVector, kPi) are file-local globals in several files, at another address in each, so a use in `src` takes
+    the address its own data.txt gives the name, whatever other files' rows say. Two addresses for one name in the
+    file's own rows claim nothing. A use in a file whose data.txt does not have the name (or with no `src`) takes
+    the name's address only when every row for it, in any data.txt, gives the same one: a global several files
+    share."""
     if not DATA_SYM.match(name):
         return None
     from slice import demangle_qual
-    vas = data_names().get(demangle_qual(name) or "", ())
+    q = demangle_qual(name) or ""
+    glob_names, per = _data()
+    key = src_key(src)
+    own = per.get(key, {}).get(q) if key else None
+    vas = own if own else glob_names.get(q, ())
     return next(iter(vas)) if len(vas) == 1 else None
 
 
@@ -180,9 +239,11 @@ def object_quals(coff):
     return Counter(q for q in (qualified(s.name) for s in coff.syms.values() if s.name.startswith("?")) if q)
 
 
-def claim(name, own, sid=None, quals=None):
+def claim(name, own, sid=None, quals=None, src=None):
     """(address the name claims, how) or (None, None). `quals`: object_quals() of the object the name is used in;
-    without it the qualified-name evidence is not used."""
+    without it the qualified-name evidence is not used. `src`: the source the name is used in (a manifest row's
+    source or an absolute path), which decides whose data.txt rows speak for it (data_claim); without it only a
+    name with one address in every data.txt claims."""
     va = hex_claim(name, own)
     if va is not None:
         return va, "hex-name"
@@ -192,7 +253,7 @@ def claim(name, own, sid=None, quals=None):
         if va != own:
             return va, "symbols"
     if not vas:
-        va = data_claim(name)
+        va = data_claim(name, src)
         if va is not None and va != own:
             return va, "data"
     if not vas and quals is not None:
@@ -343,7 +404,7 @@ def check(fp, obj, fname, fps=None, src=None):
             out.append((o, s.name, same_target(fps, va + at, actual) if fps else
                         "agree" if va + at == actual else "disagree", va + at, actual, "label"))
             continue
-        want, how = claim(s.name, va, slice_of(src), quals)
+        want, how = claim(s.name, va, slice_of(src), quals, src)
         if want is None:
             continue
         if typ == REL_DIR32:

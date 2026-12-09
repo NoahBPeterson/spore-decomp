@@ -49,6 +49,7 @@ broken).
 import argparse
 import bisect
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -1012,11 +1013,20 @@ def analyse_tree(tools, files, sizes, jobs, log, covered_at_head=None, obj_dir=N
             except Exception:           # noqa: BLE001
                 quals = None
 
-        def claim(name, own, T=tools.T, notes=d["notes"], quals=quals):
+        # the file the names are used in: its own data.txt rows speak for it first (targets.data_claim). The tree's
+        # targets.py is the base revision's, which may not take `src` yet.
+        scoped = {}
+        try:
+            if "src" in inspect.signature(tools.T.claim).parameters:
+                scoped = {"src": src}
+        except (AttributeError, TypeError, ValueError):
+            pass
+
+        def claim(name, own, T=tools.T, notes=d["notes"], quals=quals, scoped=scoped):
             va = None
             if T:
                 try:
-                    va = (T.claim(name, own if own is not None else -1, quals=quals) if quals is not None
+                    va = (T.claim(name, own if own is not None else -1, quals=quals, **scoped) if quals is not None
                           else T.claim(name, own if own is not None else -1))[0]
                 except Exception:       # noqa: BLE001
                     va = None
