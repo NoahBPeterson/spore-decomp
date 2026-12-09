@@ -21,10 +21,10 @@ struct Vec3C_s0049_9410 {
     Vec3C_s0049_9410() {}
     Vec3C_s0049_9410(const Vec3C_s0049_9410& o);                          // 0x004098A0
 };
-struct Plane {
+struct GeometryPlane {
     float a, b, c, d;
-    Plane() {}
-    Plane(float ax, float bx, float cx, float dx);   // 0x0044E410
+    GeometryPlane() {}
+    GeometryPlane(float ax, float bx, float cx, float dx);   // 0x0044E410
 };
 extern Vector3_s0049_9410 g_15d64d8;
 extern Vector3_s0049_9410 g_15d6324;
@@ -40,8 +40,8 @@ Vector3_s0049_9410* Vector3_Normalize(Vector3_s0049_9410* out, const Vector3_s00
 Vector3_s0049_9410* Cross(Vector3_s0049_9410* out, const Vector3_s0049_9410* a, const Vector3_s0049_9410* b);                // 0x44e460
 float    VectorLength(const Vector3_s0049_9410* v);                                         // 0x40ae50
 float    Dot3(const float* a, const float* b);                                   // 0x455cc0
-void PlaneFromPointNormal(Plane* out, const Vector3_s0049_9410* p, const Vector3_s0049_9410* n);       // 0x44e510
-bool IntersectRayPlane(const Vector3_s0049_9410* o, const Vector3_s0049_9410* d, const Plane* p, float* t); // 0x44e640
+void PlaneFromPointNormal(GeometryPlane* out, const Vector3_s0049_9410* p, const Vector3_s0049_9410* n);       // 0x44e510
+bool IntersectRayPlane(const Vector3_s0049_9410* o, const Vector3_s0049_9410* d, const GeometryPlane* p, float* t); // 0x44e640
 struct IBase0 { virtual void b0(); };
 struct RefObj_s0049_9410 : IBase0, EA::COM::IRefCount { };
 struct RefObj_s0049_9410;
@@ -58,14 +58,14 @@ struct AutoRefCountSkinMgr {
     operator SkinMgr*() const { return mpObject; }
 };
 struct Block;
-struct Entity;
+struct GeometryEntity;
 struct SkinMgr {
     bool   PickSkin(int pickId, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, Vector3_s0049_9410* a, Vector3_s0049_9410* b, float* t, int c);  // 0x004C4A30
     // same function, origin given as a Vec3C (copied with the out-of-line copy ctor)
     bool   PickSkin(int pickId, Vec3C_s0049_9410 org, Vector3_s0049_9410 dir, Vector3_s0049_9410* a, Vector3_s0049_9410* b, float* t, int c);    // 0x004C4A30
     Block* GetBlockAtSkinPoint(Vec3C_s0049_9410 pt, int id);  // 0x004C4D30
 };
-struct Entity {
+struct GeometryEntity {
     char     pad0[0x28];
     RefObj_s0049_9410*  mp28;
     char     pad2c[0xdc8 - 0x2c];
@@ -80,7 +80,7 @@ struct Entity {
         return false;
     }
 };
-Block* PickBlockForPinning(Entity* e, unsigned arg, Vector3_s0049_9410 org, Vector3_s0049_9410 dir,
+Block* PickBlockForPinning(GeometryEntity* e, unsigned arg, Vector3_s0049_9410 org, Vector3_s0049_9410 dir,
                            Vector3_s0049_9410* outPt, Vector3_s0049_9410* outN, bool* flag, int z);   // 0x004A4D60
 void   FUN_0049c630(Vector3_s0049_9410* out, Vec3C_s0049_9410 pt, SkinMgr* skin);                   // 0x0049C630 cdecl
 Vector3_s0049_9410* FUN_004a89e0(Vector3_s0049_9410* out, const Vector3_s0049_9410* a, const Vector3_s0049_9410* b);          // 0x004A89E0 cdecl

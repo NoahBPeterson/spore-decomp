@@ -21,7 +21,7 @@ extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt);
 using EA::Variant;
 
 // ---- items of slice s00827bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Rect2 { Pt a, b; };
+struct Rect2 { UIPoint a, b; };
 struct UIObj {
 virtual void s0();
 virtual void s1();
@@ -153,7 +153,7 @@ virtual void s10();
 virtual void s11();
 virtual void s12();
 virtual void s13();
-  virtual RectF* GetRect();  // +0x38
+  virtual UIRectangleF* GetRect();  // +0x38
 virtual void s15();
 virtual void s16();
 virtual void s17();
@@ -188,7 +188,7 @@ virtual void s45();
 virtual void s46();
 virtual void s47();
 virtual void s48();
-  virtual Pt FindPos(Pt p);  // +0xc4
+  virtual UIPoint FindPos(UIPoint p);  // +0xc4
 };
 struct WinMgr {
   virtual void s0(); 
@@ -486,12 +486,12 @@ void CPL::ForceVisibleLocation()
     if (w->Get10()) {
       if (WindowManager()->GetMain()) {
         QObj* q = WindowManager()->GetMain();
-        RectF* r = q->GetRect();
+        UIRectangleF* r = q->GetRect();
         Rect2 R;
-        ComputeWindowBounds(&R.a.x, (IWin*)w, 1);
-        Pt b = R.b;
+        ComputeWindowBounds(&R.a.x, (UIWindowInterface*)w, 1);
+        UIPoint b = R.b;
         struct Helper {
-          static __forceinline void Read(const Pt& p, float& ox, float& oy) {
+          static __forceinline void Read(const UIPoint& p, float& ox, float& oy) {
             ox = p.x;
             oy = p.y;
           }

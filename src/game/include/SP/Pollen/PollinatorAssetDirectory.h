@@ -113,10 +113,10 @@ template <class K> struct UseSelf {
     const K& operator()(const K& value) const { return value; }
 };
 
-template <class Node> struct HashIterBase {
-    Node* mpNode;
-    Node** mpBucket;
-    HashIterBase(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+template <class NodeT> struct HashIterBase {
+    NodeT* mpNode;
+    NodeT** mpBucket;
+    HashIterBase(NodeT* node, NodeT** bucket) : mpNode(node), mpBucket(bucket) {}
     void Increment()
     {
         mpNode = mpNode->mpNext;
@@ -134,14 +134,14 @@ template <class Node> struct HashIterBase {
     }
 };
 
-template <class Node> struct HashNodeTraits;
+template <class NodeT> struct HashNodeTraits;
 template <class V> struct HashNodeTraits<eastl::hash_node<V> > { typedef V value_type; };
 
-template <class Node> struct HashIter : public HashIterBase<Node> {
-    HashIter(Node* node = 0, Node** bucket = 0) : HashIterBase<Node>(node, bucket) {}
-    HashIter(Node** bucket) : HashIterBase<Node>(*bucket, bucket) {}
-    HashIter(const HashIter& other) : HashIterBase<Node>(other.mpNode, other.mpBucket) {}
-    typename HashNodeTraits<Node>::value_type* operator->() const { return &this->mpNode->mValue; }
+template <class NodeT> struct HashIter : public HashIterBase<NodeT> {
+    HashIter(NodeT* node = 0, NodeT** bucket = 0) : HashIterBase<NodeT>(node, bucket) {}
+    HashIter(NodeT** bucket) : HashIterBase<NodeT>(*bucket, bucket) {}
+    HashIter(const HashIter& other) : HashIterBase<NodeT>(other.mpNode, other.mpBucket) {}
+    typename HashNodeTraits<NodeT>::value_type* operator->() const { return &this->mpNode->mValue; }
     HashIter& operator++()
     {
         this->Increment();
@@ -149,10 +149,10 @@ template <class Node> struct HashIter : public HashIterBase<Node> {
     }
 };
 
-template <class Node> struct HashConstIter : public HashIterBase<Node> {
-    HashConstIter(Node* node = 0, Node** bucket = 0) : HashIterBase<Node>(node, bucket) {}
-    HashConstIter(Node** bucket) : HashIterBase<Node>(*bucket, bucket) {}
-    HashConstIter(const HashIter<Node>& other) : HashIterBase<Node>(other.mpNode, other.mpBucket) {}
+template <class NodeT> struct HashConstIter : public HashIterBase<NodeT> {
+    HashConstIter(NodeT* node = 0, NodeT** bucket = 0) : HashIterBase<NodeT>(node, bucket) {}
+    HashConstIter(NodeT** bucket) : HashIterBase<NodeT>(*bucket, bucket) {}
+    HashConstIter(const HashIter<NodeT>& other) : HashIterBase<NodeT>(other.mpNode, other.mpBucket) {}
     HashConstIter& operator++()
     {
         this->Increment();
@@ -160,38 +160,38 @@ template <class Node> struct HashConstIter : public HashIterBase<Node> {
     }
 };
 
-template <class Node> struct HashPlainIter : public HashIterBase<Node> {
-    HashPlainIter(Node* node, Node** bucket) : HashIterBase<Node>(node, bucket) {}
-    HashPlainIter(Node** bucket) : HashIterBase<Node>(*bucket, bucket) {}
+template <class NodeT> struct HashPlainIter : public HashIterBase<NodeT> {
+    HashPlainIter(NodeT* node, NodeT** bucket) : HashIterBase<NodeT>(node, bucket) {}
+    HashPlainIter(NodeT** bucket) : HashIterBase<NodeT>(*bucket, bucket) {}
 };
 
-template <class Node>
-inline bool operator!=(const HashIterBase<Node>& a, const HashIterBase<Node>& b)
+template <class NodeT>
+inline bool operator!=(const HashIterBase<NodeT>& a, const HashIterBase<NodeT>& b)
 {
     return a.mpNode != b.mpNode;
 }
 
-template <class Node> struct HashInsertReturn {
-    HashIter<Node> first;
+template <class NodeT> struct HashInsertReturn {
+    HashIter<NodeT> first;
     bool second;
     HashInsertReturn() {}
-    HashInsertReturn(const HashIter<Node>& it, const bool& inserted) : first(it), second(inserted) {}
+    HashInsertReturn(const HashIter<NodeT>& it, const bool& inserted) : first(it), second(inserted) {}
 };
 
-template <class Node> struct HashPlainInsertReturn {
-    HashPlainIter<Node> first;
+template <class NodeT> struct HashPlainInsertReturn {
+    HashPlainIter<NodeT> first;
     bool second;
-    HashPlainInsertReturn(const HashPlainIter<Node>& it, const bool& inserted) : first(it), second(inserted) {}
+    HashPlainInsertReturn(const HashPlainIter<NodeT>& it, const bool& inserted) : first(it), second(inserted) {}
 };
 
-struct RehashResult {
+struct PollenRehashResult {
     bool first;
     uint32_t second;
 };
 
 struct PollenRehashPolicy : public eastl::prime_rehash_policy {
     eastl::allocator mAllocator;
-    RehashResult GetRehashRequired(uint32_t bucketCount, uint32_t elementCount, uint32_t add);
+    PollenRehashResult GetRehashRequired(uint32_t bucketCount, uint32_t elementCount, uint32_t add);
 };
 
 template <class K, class V, class EK> class PollenHashtable {

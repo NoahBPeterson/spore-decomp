@@ -29,7 +29,7 @@ struct PropertyList_s004d_92b0 {
     virtual void v8();
     virtual bool GetProperty(uint32_t id, Property_s004d_92b0*& pOut);         // slot 9  (+0x24)
 };
-struct ResourceKey {
+struct InstanceTypeGroupKey {
     uint32_t instanceID;
     uint32_t typeID;
     uint32_t groupID;
@@ -38,7 +38,7 @@ struct LocalizedString {
     uint32_t pad[5];
 };
 bool GetPropertyAsText(PropertyList_s004d_92b0* p, uint32_t id, LocalizedString* pOut);                      // 0x006A1360
-bool GetPropertyAsKey(PropertyList_s004d_92b0* p, uint32_t id, ResourceKey* pOut);                          // 0x006A1250
+bool GetPropertyAsKey(PropertyList_s004d_92b0* p, uint32_t id, InstanceTypeGroupKey* pOut);                          // 0x006A1250
 bool GetPropertyAsKeyInstance(PropertyList_s004d_92b0* p, uint32_t id, uint32_t* pOut);                     // 0x006A12A0
 bool GetPropertyAsUint32Array(PropertyList_s004d_92b0* p, uint32_t id, int* pCount, uint32_t** ppData);     // 0x006A0840
 bool GetPropertyAsFloatArray(PropertyList_s004d_92b0* p, uint32_t id, int* pCount, float** ppData);         // 0x006A08B0
@@ -86,7 +86,7 @@ inline float GetFloatValue(PropertyList_s004d_92b0* pList, uint32_t id, float de
 // Max: the vetted SseMax in sse_helpers.h
 
 using EA::AutoRefCount;
-struct UIntVector {
+struct AbilityUintVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
@@ -114,13 +114,13 @@ struct cCreatureAbility_s004d_92b0 {
     int mSocialCategory;                          // +0x10
     LocalizedString mName;                        // +0x14
     uint32_t mVerbIconImageID;                    // +0x28
-    ResourceKey mVerbIconGameLayout;              // +0x2c
+    InstanceTypeGroupKey mVerbIconGameLayout;              // +0x2c
     int mVerbIconTriggerKey;                      // +0x38
     float mDamage;                                // +0x3c
     float mRangedDamage;                          // +0x40
     float mRazeDamage;                            // +0x44
-    UIntVector mAnimationIDs;                     // +0x48
-    UIntVector mFollowerAnimationIDs;             // +0x5c
+    AbilityUintVector mAnimationIDs;                     // +0x48
+    AbilityUintVector mFollowerAnimationIDs;             // +0x5c
     uint32_t mVerbIconRepresentativeAnimation;    // +0x70
     uint32_t mBabyGameAnimationID;                // +0x74
     uint32_t mBuildingSpecificAnimationID;        // +0x78
@@ -139,9 +139,9 @@ struct cCreatureAbility_s004d_92b0 {
     float mEnergyCost;                            // +0xac
     float mSpeed;                                 // +0xb0
     uint32_t mSpeedGear;                          // +0xb4
-    UIntVector mCombatEffectTypes;                // +0xb8
+    AbilityUintVector mCombatEffectTypes;                // +0xb8
     FloatVec92B0 mCombatEffectPercentages;         // +0xcc
-    UIntVector mCombatEffectEffectIds;            // +0xe0
+    AbilityUintVector mCombatEffectEffectIds;            // +0xe0
     float mRushingRange;                          // +0xf4
     uint32_t mRushingAnimationID;                 // +0xf8
     float mRushingSpeed;                          // +0xfc

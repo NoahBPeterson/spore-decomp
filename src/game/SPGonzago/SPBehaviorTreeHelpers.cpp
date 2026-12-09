@@ -22,15 +22,15 @@ extern Vector3 gStimulusDefaultVec;
 extern void (*g_0168B54C)(void*);   // 0x0168b54c  stimulus-set callback
 
 // @ 0x00bc9700
-void Stimuli::SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, IRefCounted* obj)
+void Stimuli::SetStimulus(Stimulus* s, uint32_t a, uint32_t b, float c, StimulusTarget* obj)
 {
-	IRefCounted* newObj = obj;
+	StimulusTarget* newObj = obj;
 	mMask0 |= a;
 	mMask1 |= b;
 	s->id = a;
 	s->mask = b;
 	s->duration = c;
-	IRefCounted* old = s->object;
+	StimulusTarget* old = s->object;
 	if (newObj != old)
 	{
 		if (newObj)
@@ -55,7 +55,7 @@ void Stimuli::ClearStimulus(Stimulus* s)
 	s->mask = 0;
 	s->duration = zero;
 	_ReadWriteBarrier();
-	IRefCounted* old = s->object;
+	StimulusTarget* old = s->object;
 	if (old)
 	{
 		s->object = 0;
@@ -74,7 +74,7 @@ void Stimuli::ResetStimuli()
 		slot[i].mask = 0;
 		slot[i].duration = 0.0f;
 		_ReadWriteBarrier();
-		IRefCounted* old = slot[i].object;
+		StimulusTarget* old = slot[i].object;
 		if (old)
 		{
 			slot[i].object = 0;
@@ -84,7 +84,7 @@ void Stimuli::ResetStimuli()
 }
 
 // @ 0x00bc97f0
-Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, IRefCounted* obj)
+Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, StimulusTarget* obj)
 {
     float best = 3.402823466e+38f;
     uint32_t bestIndex = 0xffffffff;
@@ -115,7 +115,7 @@ Stimulus* Stimuli::Add(uint32_t a, uint32_t b, float c, IRefCounted* obj)
     s->id = a;
     s->mask = b;
     s->duration = c;
-    IRefCounted* old = s->object;
+    StimulusTarget* old = s->object;
     if (obj != old)
     {
         if (obj)
@@ -147,7 +147,7 @@ void Stimuli::ClearAll(uint32_t a, uint32_t b)
 			slot[i].mask = 0;
 			slot[i].duration = 0.0f;
 			_ReadWriteBarrier();
-			IRefCounted* old = slot[i].object;
+			StimulusTarget* old = slot[i].object;
 			if (old)
 			{
 				slot[i].object = 0;

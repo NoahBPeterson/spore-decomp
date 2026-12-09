@@ -24,7 +24,7 @@ bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float,
 } } }
 
 // The engine's plain reference-counted base (vtable pointer at +0, count at +4); Release is out of line.
-struct DefaultRefCounted {
+struct BlobShadowRefCounted {
     int mVtbl;
     int mnRefCount;
     int AddRef() { return mnRefCount++ + 1; }
@@ -36,13 +36,13 @@ struct DefaultRefCounted {
 //   EA::AutoRefCount<DefaultRefCounted>::AutoRefCount(DefaultRefCounted*)    0x0041ccc0
 
 // A reference-counted object whose count is bumped with an interlocked increment.
-struct ThreadedObject {
+struct BlobShadowThreadedObject {
     int vt;
     long rc;
     void Release();
 };
 struct ThreadedRef {
-    ThreadedObject* p;
-    ThreadedRef* Assign(ThreadedObject* n);   // 0x0041d8b0
+    BlobShadowThreadedObject* p;
+    ThreadedRef* Assign(BlobShadowThreadedObject* n);   // 0x0041d8b0
 };
 #endif  // GAME_SPGONZAGO_SPBLOBSHADOW_H

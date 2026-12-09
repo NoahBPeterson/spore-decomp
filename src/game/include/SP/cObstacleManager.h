@@ -8,7 +8,7 @@
 #include "EA/Messaging/AutoHandler.h"
 #include "SP/cHierGrid.h"
 
-struct V3 { float x, y, z; };
+struct ObstaclePoint { float x, y, z; };
 struct BufferedVec {
     void* begin;
     void* end;
@@ -33,12 +33,12 @@ struct Grid_s00b7_94e0 {
     Grid_s00b7_94e0* Construct();                                                       // 0x703ce0
 };
 struct PlanetModel_s00b7_94e0 {
-    void DirectionToSurfacePosition(V3* out, V3* dir);  // 0xb815a0
+    void DirectionToSurfacePosition(ObstaclePoint* out, ObstaclePoint* dir);  // 0xb815a0
 };
-struct FixedPoolBase {
+struct ObstaclePoolBase {
     void Init(void* buf, unsigned size, unsigned elem, int a, int b);  // 0x921260
 };
-struct PoolDesc {
+struct ObstaclePoolDesc {
     // Only Init (FixedPoolBase::Init, 0x921260) and the pass-through to FUN_00b745f0 touch this descriptor, so
     // which fields retail reads is unverified: mpHead, mpBegin, mpEnd and mnNodeSize are written by the caller,
     // mField04 (was "pad") and mField14 (was "alloc") are only passed through. Names are neutral for those two.
@@ -72,7 +72,7 @@ struct ObstacleMultimap {
     unsigned              mnBucketCount;               // +0x08
     int                   mnElementCount;              // +0x0c
     ObstacleRehashPolicy  mRehashPolicy;               // +0x10 (10000.0f, 2.0f after Init)
-    PoolDesc              mNodePool;                   // +0x1c fixed_pool_base + buffer description
+    ObstaclePoolDesc              mNodePool;                   // +0x1c fixed_pool_base + buffer description
     int                   mBucketBuffer[0x102];        // +0x34 (mNodePool.mField14 points here)
     char                  mNodeBuffer[0x1800];         // +0x43c 256 nodes of 0x18 bytes
     char                  mPad1c3c[0x205c - 0x1c3c];   // +0x1c3c tail of the fixed_hash_multimap (unnamed fixed-storage pool remainder); retail never reads it, only sizeof matters
@@ -134,7 +134,7 @@ struct ModelRefVector : SpFixedVector<int, 64> {
 };
 // SP::cObstacleManager::cAlphaObjectData (retail 0x18)
 struct ObstacleAlphaObject {
-    V3    mPos;
+    ObstaclePoint    mPos;
     float mRadius;
     char  mbPreciseOcclusion;
     int   mField14;                                    // +0x14 retail pads the record to 0x18; the dev PDB name is not recorded here, and nothing reads it
@@ -157,7 +157,7 @@ public:
     float                       mAlphaObjectRadiusMultiplier;   // +0x5480
     float                       mOcclusionMinAlpha;             // +0x5484
     float                       mOcclusionAlphaConvergenceSpeed;// +0x5488
-    V3                          mOcclusionObstacleRadiusBlendFactor; // +0x548c
+    ObstaclePoint                          mOcclusionObstacleRadiusBlendFactor; // +0x548c
     float                       mHeightPercentToCanopyAlpha;    // +0x5498
     float                       mCanopyAlphaMultiplier;         // +0x549c
     float                       mMaxDistToCanopyAlpha;          // +0x54a0
@@ -173,10 +173,10 @@ public:
 
     void* Construct();                                 // 0xb79740
     void  Destroy();                                   // 0xb79aa0
-    void  Query(V3* dir, PointerVec* out, unsigned mask, float radius,
-                char flag, V3* p);                     // 0xb79c30
-    int   Count(V3* dir, float radius, char filter);   // 0xb79e50
-    void  QueryNear(V3* dir, float radius, unsigned mask,
+    void  Query(ObstaclePoint* dir, PointerVec* out, unsigned mask, float radius,
+                char flag, ObstaclePoint* p);                     // 0xb79c30
+    int   Count(ObstaclePoint* dir, float radius, char filter);   // 0xb79e50
+    void  QueryNear(ObstaclePoint* dir, float radius, unsigned mask,
                     PointerVec* out);                  // 0xb7a1d0
 };
 

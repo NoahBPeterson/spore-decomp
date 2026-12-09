@@ -1,8 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@?$Matrix33Template@M$0A@@fpu@math@rw@@QAEAAV1234@ABV1234@@Z  0041cb40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$AutoRefCount@VcRefObject@@@EA@@QAE@PAVcRefObject@@@Z  0041cc20  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@TargetPtr@@QAEAAU1@PAUDefaultRefCounted@@@Z  0041cc60  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$AutoRefCount@UDefaultRefCounted@@@EA@@QAE@PAUDefaultRefCounted@@@Z  0041ccc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@TargetPtr@@QAEAAU1@PAUBlobShadowRefCounted@@@Z  0041cc60  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$AutoRefCount@UBlobShadowRefCounted@@@EA@@QAE@PAUBlobShadowRefCounted@@@Z  0041ccc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@SharedPtr@@QAEAAU1@PAUSharedObject@@@Z  0041cd10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedVector@$0MA@@@QAE@XZ  0041cf00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??0?$FixedVector@$0DIA@@@QAE@XZ  0041cf70  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -25,7 +25,7 @@
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?CopyRows@AbilityBlockCopy@@QAEPAU1@PBM@Z  0041d7b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Init@FixedVec192@@QAEXXZ  0041d830  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Reset@OwnPtrV1@@QAEPAU1@XZ  0041d870  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@ThreadedRef@@QAEPAU1@PAUThreadedObject@@@Z  0041d8b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@ThreadedRef@@QAEPAU1@PAUBlobShadowThreadedObject@@@Z  0041d8b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Reset@RcRef@@QAEPAU1@XZ  0041d900  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Reset@ExtRef@@QAEPAU1@XZ  0041d940  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?Assign@RcHolderRef@@QAEPAU1@PAURcHolder@@@Z  0041d980  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

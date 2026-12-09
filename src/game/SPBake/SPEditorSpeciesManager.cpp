@@ -876,7 +876,7 @@ extern uint32_t kFloraEditorModelGroup;      // 0x015d9760
 // ---- items of slice s004da330 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-bool ResourceManager(const ResourceKey* key);  // 0x004da3a0: forwards GetResource; bool result is discarded here
+bool ResourceManager(const InstanceTypeGroupKey* key);  // 0x004da3a0: forwards GetResource; bool result is discarded here
 
 // ---- items of slice s004da440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -4079,7 +4079,7 @@ bool ReadAbilityData(cCreatureAbility_s004d_92b0* ability, PropertyList_s004d_92
         }
     }
 
-    ResourceKey animationKey = { 0, 0, 0 };
+    InstanceTypeGroupKey animationKey = { 0, 0, 0 };
     if (GetPropertyAsKey(propList, 0x4d7ff37, &animationKey))
         ability->mVerbIconRepresentativeAnimation = animationKey.instanceID;
     GetUInt32_s004d_92b0(propList, 0x5e7eca0, ability->mBuildingSpecificAnimationID);
@@ -4205,9 +4205,9 @@ void SP::cSpeciesProfile::GetUiName(eastl::basic_string<wchar_t, eastl::allocato
 }
 
 // @ 0x004da3d0
-ResourceKey* GetValidatedSpeciesKey(ResourceKey* out, uint32_t instance, bool flora)
+InstanceTypeGroupKey* GetValidatedSpeciesKey(InstanceTypeGroupKey* out, uint32_t instance, bool flora)
 {
-    ResourceKey result;
+    InstanceTypeGroupKey result;
     {
         uint32_t group;
         if (!flora)
@@ -4845,7 +4845,7 @@ int cSPEditorSpeciesManager_s004d_f2d0::GetMatchingPlantProfiles(ProfileVector& 
         ConstraintVector constraints(1, FunctionalMatch::Constraint_s004d_f2d0(0x2dd90af, 0, 0x438f6347));
         if (plantType != -1)
             constraints.push_back(FunctionalMatch::Constraint_s004d_f2d0(0x2dc9d1e, 0, plantType));
-        KeyVector keys;
+        SpeciesKeyVector keys;
         pDB->FindTemplates(keys, maxCount, constraints);
         int n = 0;
         for (Key *it = keys.mpBegin, *itEnd = keys.mpEnd; n < maxCount && it != itEnd; ++it) {
@@ -4990,7 +4990,7 @@ string& string::sprintf(const char* pFormat, ...)
 // @ 0x005bf0a0
 int HasEditorPropertyList(const EA::ResourceMan::Key& key)
 {
-  App::IPropertyManager* pm = SP::PropertyManager_s005b_eaf0();
+  App::PropertyListSource* pm = SP::PropertyManager_s005b_eaf0();
   if (pm && pm->HasPropertyList(key.mInstance, PropListGroup(key.mGroup)))
     return 1;
   return 0;
@@ -4999,7 +4999,7 @@ int HasEditorPropertyList(const EA::ResourceMan::Key& key)
 // @ 0x005bf0e0
 int GetEditorPropertyList(const EA::ResourceMan::Key& key, App::PropertyList_s005b_eaf0*& result)
 {
-  App::IPropertyManager* pm = SP::PropertyManager_s005b_eaf0();
+  App::PropertyListSource* pm = SP::PropertyManager_s005b_eaf0();
   if (pm && pm->GetPropertyList(key.mInstance, PropListGroup(key.mGroup), result))
     return 1;
   return 0;
@@ -5068,7 +5068,7 @@ bool LoadCollectableItems(App::PropertyList_s005b_eaf0* list, Simulator::cCollec
 bool CopyEditorPropertyList(const EA::ResourceMan::Key& dst, const EA::ResourceMan::Key& src, App::PropertyList_s005b_eaf0** result, EA::ResourceMan::IDatabase* db)
 {
   bool ok = false;
-  App::IPropertyManager* pm = SP::PropertyManager_s005b_eaf0();
+  App::PropertyListSource* pm = SP::PropertyManager_s005b_eaf0();
   EA::AutoRefCount_s005b_eaf0<App::PropertyList_s005b_eaf0> srcList;
   if (pm) {
     if (pm->GetPropertyList(src.mInstance, src.mGroup, srcList.mpObject)) {
@@ -5102,7 +5102,7 @@ int AddToIntProperty(App::PropertyList_s005b_eaf0* list, uint32_t id, int delta)
 bool __stdcall GetBoolParams(const EA::ResourceMan::Key& key, eastl::sp_vector_s005b_eaf0<SP::FunctionalMatch::DeclareParam>& params)
 {
   EA::AutoRefCount_s005b_eaf0<App::PropertyList_s005b_eaf0> list;
-  App::IPropertyManager* pm = SP::PropertyManager_s005b_eaf0();
+  App::PropertyListSource* pm = SP::PropertyManager_s005b_eaf0();
   if (pm->GetPropertyList(key.mInstance, PropListGroup(key.mGroup), list.AsOutParam())) {
     eastl::sp_vector_s005b_eaf0<uint32_t> ids;
     list->GetPropertyIDs(ids);

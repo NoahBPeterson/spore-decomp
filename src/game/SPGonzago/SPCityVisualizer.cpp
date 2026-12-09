@@ -1597,6 +1597,7 @@ template <class T> struct SpVector {
     void DoInsertValue(T* pos, const T& value);
     SpVector& operator=(const SpVector& x);
 };
+struct IRefCounted : StimulusTarget {};
 struct cTribeEntry {                                  // 0x18 bytes
     AutoRefCount<IRefCounted> mpTribe;                // +0x00
     SpVector<AutoRefCount<IRefCounted> > mMembers;    // +0x04
@@ -1642,8 +1643,8 @@ struct SpeciesManager_s00ac_e5a0 {
 SpeciesManager_s00ac_e5a0* FUN_00401090_s00ac_e5a0();         // 0x00401090 (cdecl, returns the editor species manager)
 struct cPollOwner { void UpdateProperty(uint32_t id, const Vec3* key); };   // 0x0060d860
 cPollOwner* GetPollinator();                                                // 0x0067cb30
-struct Publication { IRefCounted* mpObj; };
-void __fastcall FUN_00e1c7f0(void* pVector, void* unused, IRefCounted** ppRef);   // 0x00e1c7f0 (thiscall ret 4)
+struct Publication { StimulusTarget* mpObj; };
+void __fastcall FUN_00e1c7f0(void* pVector, void* unused, StimulusTarget** ppRef);   // 0x00e1c7f0 (thiscall ret 4)
 struct RawVec3 { uint32_t x, y, z; };
 extern RawVec3 g_NoPosition;                          // 0x0167a39c
 struct CtorNoArg { void FUN_00b95050(); };             // 0x00b95050
@@ -2903,7 +2904,7 @@ void cCastingManager::CastNoun(NounObj3* pNoun, char bFlag)
 
     if (found.mpNode != pCells->mpBucketArray[pCells->mnBucketCount]) {
         Publication pub;
-        pub.mpObj = (IRefCounted*)(void*)pNoun;
+        pub.mpObj = (StimulusTarget*)(void*)pNoun;
         if (bFlag == 0) {
             if (pub.mpObj)
                 pub.mpObj->AddRef();
@@ -4152,9 +4153,9 @@ virtual void v58();
     virtual const Vec3* GetDirection(Vec3* out);       // +0x5c
 };
 struct IntrusivePtr {
-    IRefCounted* mpPtr;
+    StimulusTarget* mpPtr;
     IntrusivePtr() : mpPtr(0) {}
-    IntrusivePtr(IRefCounted* p) : mpPtr(p) { if (mpPtr) mpPtr->AddRef(); }
+    IntrusivePtr(StimulusTarget* p) : mpPtr(p) { if (mpPtr) mpPtr->AddRef(); }
     IntrusivePtr(const IntrusivePtr& o) : mpPtr(o.mpPtr) { if (mpPtr) mpPtr->AddRef(); }
     ~IntrusivePtr() { if (mpPtr) mpPtr->Release(); }
     IntrusivePtr& operator=(const IntrusivePtr& o)
@@ -4162,7 +4163,7 @@ struct IntrusivePtr {
         if (mpPtr != o.mpPtr)
         {
             if (o.mpPtr) o.mpPtr->AddRef();
-            IRefCounted* old = mpPtr;
+            StimulusTarget* old = mpPtr;
             mpPtr = o.mpPtr;
             if (old) old->Release();
         }

@@ -4,22 +4,22 @@
 #define GAME_SP_DIRTYSTATE_H
 #include "game/types.h"
 
-struct Key12 {
+struct DirtyStateKey {
     uint32_t mA;
     uint32_t mB;
     uint32_t mC;
-    bool operator<(const Key12& rhs) const;      // 0x5715d0
+    bool operator<(const DirtyStateKey& rhs) const;      // 0x5715d0
 };
 struct Block36 { uint32_t mData[9]; };
 struct DirtyState {
     uint16_t mDirtyFlags;
     uint16_t mRevision;
-    Key12 mKey;            // +0x04
+    DirtyStateKey mKey;            // +0x04
     uint32_t mPad10;       // +0x10
     Block36 mBlock;        // +0x14
 
     void SetBlock(const Block36& b);
-    void SetKey(const Key12& k);             // 0x00571d40
+    void SetKey(const DirtyStateKey& k);             // 0x00571d40
 };
 
 #define DIRTYSTATE_PVCAT2(a, b) a##b
