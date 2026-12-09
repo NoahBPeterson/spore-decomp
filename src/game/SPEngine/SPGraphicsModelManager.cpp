@@ -1764,7 +1764,7 @@ template <class T> struct AutoRef_s0074_e2b0 {
 };
 struct ResBase0 { virtual ~ResBase0() {} };
 struct ResBase1 { virtual ~ResBase1() {} };
-struct EditorResource : ResBase0, ResBase1 {
+struct ListenerResource : ResBase0, ResBase1 {
     int mnRefCount;                // +0x8
     ListenerMap mListeners;        // +0xc
     int mPad24;                    // +0x24
@@ -1772,7 +1772,7 @@ struct EditorResource : ResBase0, ResBase1 {
     int mPad40[2];                 // +0x40
     AutoRef_s0074_e2b0<IListenerV> mpOwner;   // +0x48
     IntVecSp mIds;                 // +0x4c
-    ~EditorResource();             // 0x0074f010
+    ~ListenerResource();             // 0x0074f010
     bool Shutdown();               // 0x0074f0c0
     void RemoveListener(unsigned key);   // 0x0074f130
 };
@@ -7190,11 +7190,11 @@ bool cModelWorld_s0074_e2b0::FindModelsInBox(const void* frustum, ModelVec* out,
 }
 
 // @ 0x0074f010
-EditorResource::~EditorResource()
+ListenerResource::~ListenerResource()
 {}
 
 // @ 0x0074f0c0
-bool EditorResource::Shutdown()
+bool ListenerResource::Shutdown()
 {
     mpOwner = 0;
     for (RBNodeBase* n = mListeners.mAnchor.mpNodeLeft; n != &mListeners.mAnchor; n = RBTreeIncrement(n))
@@ -7204,7 +7204,7 @@ bool EditorResource::Shutdown()
 }
 
 // @ 0x0074f130
-void EditorResource::RemoveListener(unsigned key)
+void ListenerResource::RemoveListener(unsigned key)
 {
     ListenerMap::iterator it = mListeners.find(key);
     if (it.mpNode != mListeners.end().mpNode)

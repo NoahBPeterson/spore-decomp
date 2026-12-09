@@ -942,7 +942,7 @@ void InitMainAttributes()
 
 // @ 0x01313880
 namespace Simulator {
-void InitTribeAttributes()
+void InitVisualizedTribeAttributes()
 {
     ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Read_00aca090, Write_00bca960, Validate_00b6f550, ToXml_00ac8050))
     ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, Write_00aca730, Validate_00b6f860, ToXml_00c6c390))

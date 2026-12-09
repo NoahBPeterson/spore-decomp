@@ -64,8 +64,8 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FindModelsInShape@cModelWorld_s0074_e2b0@@QAE_NPBXMPAUModelVec@@PAX@Z  0074eb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FindModelsInSphere@cModelWorld_s0074_e2b0@@QAE_NPBXPAUModelVec@@PAX@Z  0074ed00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FindModelsInBox@cModelWorld_s0074_e2b0@@QAE_NPBXPAUModelVec@@PAX@Z  0074ee80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1EditorResource@@UAE@XZ  0074f010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Shutdown@EditorResource@@QAE_NXZ  0074f0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1ListenerResource@@UAE@XZ  0074f010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Shutdown@ListenerResource@@QAE_NXZ  0074f0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?quick_sort@@YAXPAUcOccluder_s0074_f200@@0P6A_NABU1@1@Z@Z  0074f3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Allocate@SlotAllocator@@QAEHII@Z  0074fe10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?create@SlotVectorOccluder@@QAEIABUcOccluderInfo@@@Z  00750030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -71,13 +71,13 @@ struct HashSet {
     RangeIter MakeIter();                    // 0x004202f0
     RangeIter Build(SlotIter it, Key16 key, int a, int b);  // 0x00420390
 };
-struct RefVector {
+struct AtomicRefVector {
     intrusive_ptr<AtomicRefCounted>* mpBegin;
     intrusive_ptr<AtomicRefCounted>* mpEnd;
     intrusive_ptr<AtomicRefCounted>* mpCapacity;
     void Destroy();   // 0x00425990
     void DoPushBack(intrusive_ptr<AtomicRefCounted>* pos, const intrusive_ptr<AtomicRefCounted>* v);  // 0x00425a80
-    ~RefVector();
+    ~AtomicRefVector();
     void push_back(const intrusive_ptr<AtomicRefCounted>& v);
 };
 struct Triple { int a, b, c; };
@@ -943,7 +943,7 @@ int EditorSlotMap::ProcessFirstNonEmpty()
 }
 
 // @ 0x00420600
-RefVector::~RefVector()
+AtomicRefVector::~AtomicRefVector()
 {
     typedef intrusive_ptr<AtomicRefCounted> Ref;
     Ref* last = mpEnd;
@@ -955,7 +955,7 @@ RefVector::~RefVector()
 }
 
 // @ 0x00420660
-void RefVector::push_back(const intrusive_ptr<AtomicRefCounted>& v)
+void AtomicRefVector::push_back(const intrusive_ptr<AtomicRefCounted>& v)
 {
     if (mpEnd < mpCapacity)
         ::new (mpEnd++) intrusive_ptr<AtomicRefCounted>(v);

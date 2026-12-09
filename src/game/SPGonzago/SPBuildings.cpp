@@ -141,6 +141,7 @@ class cSerializableNoun {
  public:
     char __thiscall WriteBase(void* s);                        // 0x00bcc350
     char __thiscall ReadBase(void* s);                         // 0x00bcc400
+    void __thiscall WriteAsText(void* s);                      // 0x00bcd030
 };
 class cTribeTool : public cSerializableNoun {
  public:
@@ -166,7 +167,6 @@ class cVehicle : public cSerializableNoun {
     void* __thiscall GetProp(int iid);                         // 0x00bcce20
     void __thiscall bccf20();
     bool __thiscall Write5(void* s);                           // 0x00bccf80
-    void __thiscall WriteAsText(void* s);                      // 0x00bcd030
     void __thiscall bcd130(int delta);                         // 0x00bcd130
     int  __thiscall bcd250();
 };
@@ -1903,7 +1903,7 @@ bool __thiscall cVehicle::Write5(void* s)
 }
 
 // @ 0x00bcd030
-void __thiscall cVehicle::WriteAsText(void* s)
+void __thiscall cSerializableNoun::WriteAsText(void* s)
 {
     ((cGameData*)this)->WriteAsText(s);
     cVarListSerializer v1;

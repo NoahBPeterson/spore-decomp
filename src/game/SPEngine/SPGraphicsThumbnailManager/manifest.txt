@@ -12,7 +12,7 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run6730@ThumbB@@QAEXHHHH@Z  007b6730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run68f0@ThumbC@@QAEXHHHHH@Z  007b68f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run6980@ThumbD@@QAEXHHHH@Z  007b6980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1RefVec@@QAE@XZ  007b6b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1ReleaseRefVector@@QAE@XZ  007b6b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1AbilityA@@UAE@XZ  007b6bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@cJobPostFilter@@QAEX_N@Z  007b9420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@cJobPostFilter@@QAEXHPBH0_N@Z  007b9510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

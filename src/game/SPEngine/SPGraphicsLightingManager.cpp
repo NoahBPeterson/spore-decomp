@@ -507,7 +507,7 @@ struct Vec8b {
     void DoInsertValues(char* position, uint32_t n, const void* value);  // 0x707d10
     void Erase(char* first, char* last);                                 // 0xd018d0
 };
-struct Vec16 {
+struct LightElementVector {
     char* mpBegin;      // +0x00
     char* mpEnd;        // +0x04
     char* mpCapacity;   // +0x08
@@ -3193,7 +3193,7 @@ void* ConstructVec(int* self, int a, int b)
 }
 
 // @ 0x00708e60
-void Vec16::resize(uint32_t n)
+void LightElementVector::resize(uint32_t n)
 {    struct Elem16 { uint32_t d[4]; };
     Elem16* end = (Elem16*)mpEnd;
     Elem16* begin = (Elem16*)mpBegin;

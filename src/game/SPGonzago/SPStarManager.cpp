@@ -353,12 +353,12 @@ struct Map28 {
     ~Map28();                                         // 0x00513e40
     void clear();                                     // 0x00513f20
 };
-struct Owner {
+struct StarContainers {
     Vec1C mA;     // +0x00
     Vec18 mB;     // +0x14
     Map28 mC;     // +0x28
-    Owner();
-    ~Owner();
+    StarContainers();
+    ~StarContainers();
     void Clear();
 };
 // ---- items of slice s00511670 end
@@ -1438,17 +1438,17 @@ Vector3_s0051_1670 TriMesh::GetTriangleNormal(int i)
     }}
 
 // @ 0x005122c0
-Owner::Owner()
+StarContainers::StarContainers()
 : mA(), mB(), mC(Less()) {}
 
 // @ 0x00512330
-Owner::~Owner()
+StarContainers::~StarContainers()
 {
     Clear();
 }
 
 // @ 0x005123b0
-void Owner::Clear()
+void StarContainers::Clear()
 {
     ScratchSlots_s0051_1670<8>();
     mA.clear();

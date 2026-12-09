@@ -470,13 +470,6 @@ void   AchievementsAutoTest(void* c, int id, int v);      // 0x00676e90
 void*  AchievementsLookup(void* c, void* key, void* out); // 0x00675b60
 
 
-// ---------------------------------------------------------------------------
-// 00d70fe0 : SP::EAT_CARCASS_Deactivate
-// ---------------------------------------------------------------------------
-struct DeactivateCtx {
-    char pad00[4];
-    cSPCreatureBase* mpTarget;    // +0x04
-};
 // ---- items of slice s00d70fe0 end
 
 bool FUN_00d71f80(SP::cTribeMember* citizen, int, int, int, int, unsigned* out)
@@ -573,32 +566,6 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
         return true;
     }
     return false;
-}
-
-// @ 0x00d70fe0
-void FUN_00d70fe0(cSPCreatureBase* self, int, int, int, int, DeactivateCtx* ctx)
-{
-    cSPCreatureBase* target = ctx->mpTarget;
-    if (target != 0)
-    {
-        if (target->mpTarget == self)
-        {
-            cSPCreatureBase* held = *(cSPCreatureBase* volatile*)&target->mpTarget;
-            if (held != 0)
-            {
-                target->mpTarget = 0;
-                held->v04();
-            }
-        }
-    }
-    cSPCreatureBase* target2 = ctx->mpTarget;
-    if (target2 == (cSPCreatureBase*)self->GetTargetAsCreature())
-        self->v84(0, 0, 0);
-    Stimuli* stimuli = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-    stimuli->ClearAll(0x40000, 0);
-    cSPCreatureBase* target3 = ctx->mpTarget;
-    if (target3)
-        target3->v04();
 }
 
 // @ 0x00d71f50
