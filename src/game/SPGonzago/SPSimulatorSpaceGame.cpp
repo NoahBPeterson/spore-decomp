@@ -318,8 +318,8 @@ cSimulatorUniverse*    g_16dc798;        // 0x016dc798
 // ---- items of slice s01003230 end
 
 // ---- items of slice s01004bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DAT_016dc0fc;    // cSPSimulatorSpaceGame singleton
-extern float DAT_015b64c0;
+void* gSimulatorSpaceGameInstance;                    // cSPSimulatorSpaceGame::sInstance
+float gPi = 3.14159274f;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -411,7 +411,7 @@ bool  f53a0();
 
 // ---- items of slice s01005800 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01485720;    // _HK_REAL_ONE = 1.0f
-extern float DAT_01495378;    // degrees->radians
+extern const float kDegreesToRadians = 0.0174532924f;    // degrees->radians
 
 typedef          int   s32;
 void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
@@ -472,14 +472,9 @@ void* __cdecl FUN_0093c570(void* a, void* b);  // 0x0093c570 EA::ConvertToString
 void* __cdecl FUN_01021300();                  // 0x01021300 ?FUN_01021300@@YAPAXXZ
 void* __cdecl FUN_0040cf10(u32 a, u32 b, void* out); // 0x0040cf10 SP::GetPropertyT<int>
 namespace SP { void* __cdecl GetPropertyAsFloat(); } // 0x0041ea70 Property::GetFloat
-extern u32 DAT_016dc648, DAT_016dc64c, DAT_016dc650, DAT_016dc654, DAT_016dc658,
-    DAT_016dc65c, DAT_016dc660, DAT_016dc664, DAT_016dc668, DAT_016dc66c,
-    DAT_016dc670, DAT_016dc674, DAT_016dc678, DAT_016dc67c, DAT_016dc680,
-    DAT_016dc684, DAT_016dc688, DAT_016dc68c, DAT_016dc690, DAT_016dc694,
-    DAT_016dc698, DAT_016dc69c, DAT_016dc6a0, DAT_016dc6a4, DAT_016dc6a8,
-    DAT_016dc6ac, DAT_016dc6b0;
-extern u32 DAT_016dc794;      // initialised flag
-extern u32 DAT_016dc728[30];  // 10 tool ids * 3 u32 = 0x78 bytes
+u32 gToolIdKeys[27];  // tool id keys, copied into gToolSlotKeys on first use
+u32 gToolSlotKeysInitGuard;      // init guard bit for gToolSlotKeys
+u32 gToolSlotKeys[27];  // 9 tool slots * 3 u32 (tool id keys); the retail loop walks 10
 // ---- items of slice s01005800 end
 
 // ---- items of slice s01006880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -869,7 +864,6 @@ public:
 // ---- items of slice s0100a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float         g_13ec5b4;     // 0x013ec5b4
 extern float         g_1495390;     // 0x01495390
-extern void*         g_16dc0fc;     // 0x016dc0fc
 extern float         g_16dc100;     // 0x016dc100
 extern float         g_16dc104;     // 0x016dc104
 extern float         g_16dc108;     // 0x016dc108
@@ -2583,7 +2577,7 @@ void SimGame::f4c80(float* dir)
     if (ctx == 1) timer = game->mf38;
     else if (ctx == 2) timer = game->mf34;
     else return;
-    float f = timer * DAT_015b64c0;
+    float f = timer * gPi;
     x = -x; y = -y; z = -z;
     float out[3];
     FUN_01042480(out, &x);
@@ -2743,7 +2737,7 @@ void SimGame::f5320()
 // @ 0x010053a0
 bool f53a0()
 {
-    void* s = DAT_016dc0fc;
+    void* s = gSimulatorSpaceGameInstance;
     void* o = *(void**)((char*)s + 0x40);
     void** vt = *(void***)o;
     char (__thiscall* fn)(void*, u32) = (char (__thiscall*)(void*, u32))vt[0x74 / 4];
@@ -2805,22 +2799,22 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
   u32  vecEnd   = 0;
   u32  vecCap   = 0;
 
-  if ((DAT_016dc794 & 1) == 0) {
-    DAT_016dc794 |= 1;
-    DAT_016dc728[0]  = DAT_016dc648;  DAT_016dc728[1]  = DAT_016dc64c;
-    DAT_016dc728[2]  = DAT_016dc650;  DAT_016dc728[3]  = DAT_016dc654;
-    DAT_016dc728[4]  = DAT_016dc658;  DAT_016dc728[5]  = DAT_016dc65c;
-    DAT_016dc728[6]  = DAT_016dc660;  DAT_016dc728[7]  = DAT_016dc664;
-    DAT_016dc728[8]  = DAT_016dc668;  DAT_016dc728[9]  = DAT_016dc66c;
-    DAT_016dc728[10] = DAT_016dc670;  DAT_016dc728[11] = DAT_016dc674;
-    DAT_016dc728[12] = DAT_016dc678;  DAT_016dc728[13] = DAT_016dc67c;
-    DAT_016dc728[14] = DAT_016dc680;  DAT_016dc728[15] = DAT_016dc684;
-    DAT_016dc728[16] = DAT_016dc688;  DAT_016dc728[17] = DAT_016dc68c;
-    DAT_016dc728[18] = DAT_016dc690;  DAT_016dc728[19] = DAT_016dc694;
-    DAT_016dc728[20] = DAT_016dc698;  DAT_016dc728[21] = DAT_016dc69c;
-    DAT_016dc728[22] = DAT_016dc6a0;  DAT_016dc728[23] = DAT_016dc6a4;
-    DAT_016dc728[24] = DAT_016dc6a8;  DAT_016dc728[25] = DAT_016dc6ac;
-    DAT_016dc728[26] = DAT_016dc6b0;
+  if ((gToolSlotKeysInitGuard & 1) == 0) {
+    gToolSlotKeysInitGuard |= 1;
+    gToolSlotKeys[0]  = gToolIdKeys[0];  gToolSlotKeys[1]  = gToolIdKeys[1];
+    gToolSlotKeys[2]  = gToolIdKeys[2];  gToolSlotKeys[3]  = gToolIdKeys[3];
+    gToolSlotKeys[4]  = gToolIdKeys[4];  gToolSlotKeys[5]  = gToolIdKeys[5];
+    gToolSlotKeys[6]  = gToolIdKeys[6];  gToolSlotKeys[7]  = gToolIdKeys[7];
+    gToolSlotKeys[8]  = gToolIdKeys[8];  gToolSlotKeys[9]  = gToolIdKeys[9];
+    gToolSlotKeys[10] = gToolIdKeys[10];  gToolSlotKeys[11] = gToolIdKeys[11];
+    gToolSlotKeys[12] = gToolIdKeys[12];  gToolSlotKeys[13] = gToolIdKeys[13];
+    gToolSlotKeys[14] = gToolIdKeys[14];  gToolSlotKeys[15] = gToolIdKeys[15];
+    gToolSlotKeys[16] = gToolIdKeys[16];  gToolSlotKeys[17] = gToolIdKeys[17];
+    gToolSlotKeys[18] = gToolIdKeys[18];  gToolSlotKeys[19] = gToolIdKeys[19];
+    gToolSlotKeys[20] = gToolIdKeys[20];  gToolSlotKeys[21] = gToolIdKeys[21];
+    gToolSlotKeys[22] = gToolIdKeys[22];  gToolSlotKeys[23] = gToolIdKeys[23];
+    gToolSlotKeys[24] = gToolIdKeys[24];  gToolSlotKeys[25] = gToolIdKeys[25];
+    gToolSlotKeys[26] = gToolIdKeys[26];
   }
 
   char* sphere = (char*)FUN_00f67d90(SP_NounManager());
@@ -2870,7 +2864,7 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
   }
 
   // Rebuild the tool tray: clear each of the 10 slots, then create the tool.
-  u32* slot = DAT_016dc728;
+  u32* slot = gToolSlotKeys;
   s32 k = 10;
   do {
     void* mgr = *(void**)(p + 0x40);
@@ -2883,7 +2877,7 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
 
   if (cur != -1) {
     void* erased;
-    u32* dstSlot = &DAT_016dc728[cur * 3];
+    u32* dstSlot = &gToolSlotKeys[cur * 3];
     erased = FUN_00b3d390(dstSlot, &outVec);              // vector::erase
     void* toolmgr = (void*)((char*)p + 0x40);
     (void)toolmgr;
@@ -3060,7 +3054,7 @@ void __fastcall SP_cSPSimulatorSpaceGame_ConfigUpdated(void* self, void* /*edx*/
         (void)fv;
       }
     }
-    game->mfCamOffset_3c = game->mfCamOffset_3c * DAT_01495378;
+    game->mfCamOffset_3c = game->mfCamOffset_3c * kDegreesToRadians;
     if (holder != 0) {
       ((void(__thiscall*)(void*))(*(void***)holder)[4 / 4])(holder);
     }
@@ -3337,7 +3331,7 @@ void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
   self->mPlanetsToUplift[0] = 0;
   self->mPlanetsToUplift[1] = 0;
   self->mPlanetsToUplift[2] = 0;
-  g_16dc0fc = self;                       // singleton
+  gSimulatorSpaceGameInstance = self;                       // singleton
   {
     void* obj = self->mpObj28;
     if (obj != 0) {
@@ -3375,7 +3369,7 @@ void __fastcall FUN_01006880(cSPSimulatorSpaceGame* self, void* /*edx*/)
     }
   }
   self->mpObj30 = 0;
-  g_16dc0fc = 0;
+  gSimulatorSpaceGameInstance = 0;
   ((void(__thiscall*)(void*))FUN_01005320)(self->mPlanetsToUplift);
   ((void(__thiscall*)(void*, void*, void*))FUN_006fab90)(
       &self->mpFragBegin, self->mpFragBegin, self->mpFragEnd);
@@ -4627,8 +4621,8 @@ void cSPSimulatorSpaceGame::PlanetContextDeactivate()
     vcall0(vcall(em, 0x5c), 0x38);
 
     // space-tool data refresh
-    if (g_16dc0fc != 0) {
-        void* tool = *(void**)((char*)g_16dc0fc + 0x40);
+    if (gSimulatorSpaceGameInstance != 0) {
+        void* tool = *(void**)((char*)gSimulatorSpaceGameInstance + 0x40);
         if (tool != 0) {
             SpaceToolData* data = (SpaceToolData*)((SpaceTool*)tool)->GetData();
             if (data != 0 && data->IsValid())

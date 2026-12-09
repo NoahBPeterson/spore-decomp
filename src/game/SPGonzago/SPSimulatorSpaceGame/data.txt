@@ -1,0 +1,6 @@
+01495378 kDegreesToRadians
+015b64c0 gPi
+016dc0fc gSimulatorSpaceGameInstance
+016dc648 gToolIdKeys
+016dc728 gToolSlotKeys
+016dc794 gToolSlotKeysInitGuard
