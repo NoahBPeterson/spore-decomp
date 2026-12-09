@@ -5,13 +5,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
 extern "C" char g_13f3a68[];
-extern "C" char g_13fb610[];
-extern "C" char g_13fb618[];
-extern "C" char g_13fb644[];
-extern "C" char g_13fb688[];
 extern "C" char g_143f3d8[];
 extern "C" char g_143f3e0[];
-extern "C" char g_143f444[];
 
 #include "game/types.h"
 #include "EA/Internet/HTTPMultipartFormDataPostBodyStream.h"
@@ -744,11 +739,11 @@ bool HTTPMultipartFormDataPostBodyStream_s0094_5ed0::WriteField(const char* name
             mnTextStart = pos;
             mLastDataType = 0;
         }
-        WriteStr((const char*)g_13fb644, mpMemStream);
+        WriteStr("\r\n--", mpMemStream);
         mpMemStream->Write(msBoundary.data(), msBoundary.size());
-        WriteStr((const char*)g_13fb618, mpMemStream);
+        WriteStr("\r\nContent-Disposition: form-data; name=\"", mpMemStream);
         WriteStr(name, mpMemStream);
-        WriteStr((const char*)g_13fb610, mpMemStream);
+        WriteStr("\"\r\n\r\n", mpMemStream);
         WriteStr(value, mpMemStream);
         if (mpMemStream->GetState() != 0)
             mnState = -1;
@@ -769,9 +764,9 @@ bool HTTPMultipartFormDataPostBodyStream_s0094_5ed0::WriteEndBoundary()
             mnTextStart = pos;
             mLastDataType = 0;
         }
-        WriteStr((const char*)g_13fb644, mpMemStream);
+        WriteStr("\r\n--", mpMemStream);
         mpMemStream->Write(msBoundary.data(), msBoundary.size());
-        WriteStr((const char*)g_13fb688, mpMemStream);
+        WriteStr("--\r\n", mpMemStream);
         if (mpMemStream->GetState() != 0)
             mnState = -1;
         else {
@@ -962,7 +957,7 @@ HTTPMultipartFormDataPostBodyStream::~HTTPMultipartFormDataPostBodyStream()
 // @ 0x00946fe0
 bool EA::Internet::HTTPMultipartFormDataPostBodyStream::GetContentTypeString(eastl::basic_string<char, eastl::allocator> & out)
 {
-    out.assign(S_((int)g_143f444), S_((int)g_143f444) + 0x1e);
+    out.assign("multipart/form-data; boundary=", "multipart/form-data; boundary=" + 0x1e);
     const char* boundary = (const char*)VCALL0(this, 0x4c);
     unsigned n = strlen(boundary);
     out.append(boundary, boundary + n);
