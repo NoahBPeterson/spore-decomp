@@ -248,7 +248,7 @@ uint8 TokenReader::Advance()
     {
         char* p = scanPos;
         char* e = scanEnd;
-        int8  b;
+        int8  b = 0;
         if (p < e) {
             int8 c = *p;
             if ((uint)((int)c - 0x30) < 10) {
@@ -259,14 +259,9 @@ uint8 TokenReader::Advance()
                 mToken = 3;
                 return 1;
             }
-            if (p < e) {
-                b = *p;
-                scanPos = p + 1;
-                goto have_char;
-            }
+            b = *p;
+            scanPos = p + 1;
         }
-        b = 0;
-have_char:
         if (isprint((uint8)b) == 0) {
             mToken = 0xfffffc19;
             return 0;
@@ -444,6 +439,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
         }
 
         if (key == 0 && !bGroup) {
+            bool bHaveKey = false;
             while (reader.mToken == TokenIdent) {
                 const char* name = reader.mMatchText.mpBegin;
                 KeyRange r = FindKeyDefs(gModifierNames, gModifierNames + 10, name);
@@ -462,33 +458,31 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                     reader.Advance();
                     if (!LookupNumpadName(gNumpadNames, reader.mMatchText.mpBegin, &key))
                         return false;
-                    goto have_key;
+                    bHaveKey = true;
                 }
                 break;
             }
-            if (reader.mMatchText.mpEnd - reader.mMatchText.mpBegin == 1 &&
-                isalnum((unsigned char)*reader.mMatchText.mpBegin)) {
-                key = toupper((unsigned char)*reader.mMatchText.mpBegin);
-                goto have_key;
-            }
-            if (reader.mToken == TokenInteger) {
-                key = reader.mTokenValue;
-                goto have_key;
-            }
-            if (reader.mToken == TokenIdent || reader.mToken == TokenPunc) {
-                if (!LookupSymbol(reader.mMatchText, &key) &&
-                    !LookupKeyName(gKeyNames, reader.mMatchText.mpBegin, &key)) {
-                    reader.mMatchText.insert(0, "_");
-                    reader.mMatchText.insert(0, GetAbbreviatedPlatformName(mpPlatformName));
-                    if (!LookupKeyName(gKeyNames, reader.mMatchText.mpBegin, &key))
-                        return false;
+            if (!bHaveKey) {
+                if (reader.mMatchText.mpEnd - reader.mMatchText.mpBegin == 1 &&
+                    isalnum((unsigned char)*reader.mMatchText.mpBegin)) {
+                    key = toupper((unsigned char)*reader.mMatchText.mpBegin);
+                    bHaveKey = true;
+                } else if (reader.mToken == TokenInteger) {
+                    key = reader.mTokenValue;
+                    bHaveKey = true;
+                } else if (reader.mToken == TokenIdent || reader.mToken == TokenPunc) {
+                    if (!LookupSymbol(reader.mMatchText, &key) &&
+                        !LookupKeyName(gKeyNames, reader.mMatchText.mpBegin, &key)) {
+                        reader.mMatchText.insert(0, "_");
+                        reader.mMatchText.insert(0, GetAbbreviatedPlatformName(mpPlatformName));
+                        if (!LookupKeyName(gKeyNames, reader.mMatchText.mpBegin, &key))
+                            return false;
+                    }
+                    bHaveKey = true;
                 }
-                goto have_key;
             }
-            goto key_check;
-        have_key:
-            reader.Advance();
-        key_check:
+            if (bHaveKey)
+                reader.Advance();
             if (key == 0)
                 return false;
         }
