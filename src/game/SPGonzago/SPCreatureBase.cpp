@@ -17,6 +17,7 @@ extern "C" unsigned g_15716d0;
 #include "game/types.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cPropertyList.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "sse_helpers.h"
 #include "SP/cCreatureLocomotion.h"
@@ -431,10 +432,6 @@ struct CCM : SP::cSPCreatureBase {
 // ---- items of slice s00c0ddb0 end
 
 // ---- items of slice s00c0fa70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl FUN_0093aa70(void*, void*, int, int);  // 0x0093aa70 WriteUint32
-void  __cdecl FUN_0093a780(void*, void*, int, int);  // 0x0093a780 ReadInt32
-void  __cdecl FUN_0093ac80(void*);                   // 0x0093ac80 ReadBool
-void  __cdecl FUN_0093a9a0(void*, void*, int);       // 0x0093a9a0 operator<<
 void  __cdecl FUN_00c0b030(void*, void*);            // 0x00c0b030
 void* __cdecl FUN_0067de30();                        // 0x0067de30 SP::PropertyManager
 void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int); // 0x00f473a0 operator_new
@@ -1860,7 +1857,7 @@ struct IStream {
 };
 struct IWriterS {
     PV2 PV4                                    // 0x00..0x14 (6 slots)
-    virtual void* GetStream_18();              // 0x18
+    virtual EA::IO::IStream* GetStream_18();              // 0x18
 };
 void        FUN_00c0d660(void* self, void* out);                 // 0x00c0d660 compute
 void*       FUN_00d20610(void* loco);                             // 0x00d20610 GetVelocity
@@ -1891,7 +1888,6 @@ int         FUN_00c11f50(void* self, int index, int a, void* b, void* c);  // 0x
 void        FUN_00a01f10(void* obj, void* edx, int a, int b);     // 0x00a01f10 anim_qb::Foo
 int         FUN_00c0c5b0(void* self, int a, int* out);             // 0x00c0c5b0
 void        FUN_00c10210(int a, int b, int c, int d);              // 0x00c10210
-void        FUN_0093ac80(void* stream, void* out);            // 0x0093ac80 ReadBool
 extern Vector3_s00c1_3340 gZeroVec;        // 0x0168d910 (0,0,0)
 struct Rec34 {
     uint32_t mp00;      // +0x00 (cleared with no release)
@@ -5364,7 +5360,6 @@ int    FUN_00a02bd0(void* self);                                                
 void   Matrix3FromQuaternion(Matrix3* out, const Quaternion_s00c1_4350* q);                              // 0x0059c190
 void*  GetCurrentGameMode_s00c1_4350();                                                                  // 0x00b5b800
 void*  InterfaceCast(void* obj);                                                              // 0x00ac8960
-int    ReadInt32_s00c1_4350(void* stream, void* out, int count, int a);                                  // 0x0093a780
 void   VtFind(void* self, void* out, uint32_t* key);                                          // 0x00645ed0
 int    FUN_00cee330(void* self);                                                              // 0x00cee330
 void   FUN_00c3c10Serializer(void* self, void* stream);                                       // 0x00692f90 (cVarListSerializer + Read)
@@ -9433,9 +9428,9 @@ struct CreatureStateRecordVector {
 SP::cIObjectDatabaseOStream* __cdecl WriteCreatureStateRecord(
     SP::cIObjectDatabaseOStream*, const CreatureStateRecord*); // 0x00c0b030
 
-static __forceinline void WriteCreatureStateCount(EA::IO::IStream* stream, int count)
+static __forceinline void WriteCreatureStateCount(EA::IO::IStream* stream, uint32_t count)
 {
-    FUN_0093aa70(stream, &count, 1, 0);
+    EA::IO::WriteUint32(stream, &count, 1, 0);
 }
 
 // @ 0x00c0fba0
@@ -9536,7 +9531,7 @@ int* __cdecl FUN_00c0fc40(int* pfirst, int* plast)
 struct SerStream_s00c0_fda0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
-    virtual void* GetStream();
+    virtual EA::IO::IStream* GetStream();
 };
 struct SerIface_s00c0_fda0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -9561,12 +9556,12 @@ int* __cdecl FUN_00c0fcf0(int* piface, int bitsAddr)
 {
     SerIface_s00c0_fda0* iface = (SerIface_s00c0_fda0*)piface;
     Bits88Set_s00c0_fcf0& bits = *(Bits88Set_s00c0_fcf0*)bitsAddr;
-    int count;
-    void* st = iface->GetSer()->GetStream();
-    FUN_0093a780(st, &count, 1, 0);
+    int32_t count;
+    EA::IO::IStream* st = iface->GetSer()->GetStream();
+    EA::IO::ReadInt32(st, &count, 1, 0);
     for (int i = 0; i < count; ++i) {
         bool b = false;
-        FUN_0093ac80(iface->GetSer()->GetStream(), &b);
+        EA::IO::ReadBool8(iface->GetSer()->GetStream(), &b);
         bits.set(i, b);
     }
     return piface;
@@ -9581,15 +9576,15 @@ struct Bits88_s00c0_fda0 {
         return false;
     }
 };
-static inline void WriteBool_s00c0_fda0(void* s, bool v)
+static inline void WriteBool_s00c0_fda0(EA::IO::IStream* s, bool v)
 {
     char b = v ? 1 : 0;
-    FUN_0093a9a0(s, &b, 1);
+    EA::IO::StreamWrite(s, &b, 1);
 }
 
-static inline void WriteU32_s00c0_fda0(void* s, uint32_t v)
+static inline void WriteU32_s00c0_fda0(EA::IO::IStream* s, uint32_t v)
 {
-    FUN_0093aa70(s, &v, 1, 0);
+    EA::IO::WriteUint32(s, &v, 1, 0);
 }
 
 // @ 0x00c0fda0
@@ -10888,21 +10883,21 @@ void*__cdecl FUN_00c141b0(IStream* stream, int* rec)
     stream->Slot28(0x01186577, slot, 0);
 
     IWriterS* w;
-    void* s;
+    EA::IO::IStream* s;
     w = (IWriterS*)stream->GetWriter_20();
     s = w->GetStream_18();
-    FUN_0093a780(s, rec, 1, 0);
+    EA::IO::ReadInt32(s, rec, 1, 0);
     w = (IWriterS*)stream->GetWriter_20();
     s = w->GetStream_18();
-    FUN_0093a780(s, (char*)rec + 8, 1, 0);
+    EA::IO::ReadInt32(s, rec + 2, 1, 0);
     w = (IWriterS*)stream->GetWriter_20();
     s = w->GetStream_18();
-    FUN_0093a780(s, (char*)rec + 4, 1, 0);
+    EA::IO::ReadInt32(s, rec + 1, 1, 0);
     w = (IWriterS*)stream->GetWriter_20();
     s = w->GetStream_18();
-    FUN_0093a780(s, (char*)rec + 0x10, 1, 0);
+    EA::IO::ReadInt32(s, rec + 4, 1, 0);
     w = (IWriterS*)stream->GetWriter_20();
-    FUN_0093ac80(w->GetStream_18(), (char*)rec + 0x18);
+    EA::IO::ReadBool8(w->GetStream_18(), (bool*)(rec + 6));
     return stream;
 }
 
@@ -11167,9 +11162,9 @@ bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
 {
     // stream->vt[0x20]() then result->vt[0x18]() -> reader; read one int32.
     void* a = (*(void*(**)(void*))stream)(stream);
-    void* reader = (*(void*(**)(void*))a)(a);
-    int v0 = 0;
-    ReadInt32_s00c1_4350(reader, &v0, 1, 0);
+    EA::IO::IStream* reader = (*(EA::IO::IStream*(**)(void*))a)(a);
+    int32_t v0 = 0;
+    EA::IO::ReadInt32(reader, &v0, 1, 0);
 
     bool ok;
     if (!FUN_00b18600(self, stream))
@@ -11184,9 +11179,9 @@ bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
         ok = true;
 
     void* b = (*(void*(**)(void*))stream)(stream);
-    void* reader2 = (*(void*(**)(void*))b)(b);
-    int v1 = 0;
-    ReadInt32_s00c1_4350(reader2, &v1, 1, 0);
+    EA::IO::IStream* reader2 = (*(EA::IO::IStream*(**)(void*))b)(b);
+    int32_t v1 = 0;
+    EA::IO::ReadInt32(reader2, &v1, 1, 0);
     *(uint8_t*)((char*)self + 0xbd) = v1 != 0;
 
     FUN_00bc9ac0(stream);
