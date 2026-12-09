@@ -1,0 +1,16 @@
+01578d18 Simulator::cPlayer_sAttributes
+01579600 gPropExplored
+0157963c gPropMaxFoodWebLines
+01579678 gPropMaxTScore
+015796b4 gPropSpeciesIsScanned
+015796f0 gPropBuildingIsScanned
+0157972c gPropVehicleIsScanned
+01579768 gPropUFOIsScanned
+015797a4 gPropPoliticalIDsEncountered
+015797e0 gPropTimeSinceLastSpiceUpdate
+01579858 gPropEnemyEmpireID
+01579894 gPropTimeSinceWarStart
+015798d0 gPropPlayerStartStarsCount
+0157990c gPropEnemyStartStarsCount
+01579948 gPropPlayerStarsCaptured
+01579984 gPropEnemyStarsCaptured

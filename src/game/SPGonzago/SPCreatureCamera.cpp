@@ -125,7 +125,7 @@ extern float gSwayAmplitudeFar;  // 0x0158279c
 extern float gSwayPitchLimitScale;  // 0x015827a0
 extern float gGroundClearance;  // 0x015827f0
 extern bool  gRayCastCollision;  // 0x0158275d
-extern float g_147a334;
+float kAvatarHideRatio = 0.99607843f;   // not const: cl would fold the value into the code, and retail loads it
 extern Vec3  gCameraZeroVec;  // 0x0169deb0
 extern Vec3  gCameraForwardAxis;  // 0x0169df44
 extern Vec3  gCameraRightAxis;  // 0x0169df50
@@ -2342,7 +2342,7 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateAvatarAlpha()
     if (t < 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
 
-    float out = (t <= g_147a334) ? 0.0f : g_1485720;
+    float out = (t <= kAvatarHideRatio) ? 0.0f : g_1485720;
     avatar->mpVisual->mAlpha = out;
 
     if (out < g_1485720)

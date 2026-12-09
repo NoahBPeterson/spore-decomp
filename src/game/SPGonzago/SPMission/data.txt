@@ -1,0 +1,3 @@
+0168ee08 gMissionPartTexts
+0168ee94 gMissionKindTexts
+0168ef48 gMissionIndexedTexts

@@ -705,7 +705,8 @@ struct TfSlot {
     u8    mb1C;      // +0x1c
 };
 extern "C" TfSlot* __stdcall FUN_01067ef0(u32 a);                  // 0x01067ef0
-unsigned char SetWindowIconFromResource(IWin* w, const EA::ResourceMan::Key* res, int idx);   // 0x00807cb0
+struct KeyData { uint32_t mInstance, mType, mGroup; };
+unsigned char SetWindowIconFromResource(IWin* w, const KeyData* res, int idx);   // 0x00807cb0
 typedef void  (__thiscall* FnWin2)(void*, u32, u32);
 typedef void  (__thiscall* FnWin1)(void*, u32);
 struct Slot {
@@ -1890,7 +1891,7 @@ static __forceinline void OrToggle(GlobalUI* ui, uint id, int i)
 // ---- items of slice s010743a0 end
 
 // ---- items of slice s01077470 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int DAT_0149c608[3] = {0, 0, 0}; // 0x0149c608  user message list
+extern const int kUserMessageIds[3] = { 0x06274486, 0x062bfa41, 0x062bfa72 };  // user message list
 struct Obj;
 #define VTSLOT(obj, off) ((*(void***)(obj))[(off) / 4])
 typedef void  (__thiscall *Fn_v_p)(void*);
@@ -2398,11 +2399,11 @@ bool __stdcall FUN_00bbce00(int count, PlanetRecord* pRecord);     // 0xbbce00
 extern "C" float sqrtf_s0106_5c30(float);  // the CRT sqrtf; math.h declares sqrtf inline, which compiles differently
 extern "C" double atan2(double, double);
 extern float g_180;                  // 0x013eb17c
-extern float g_15b90e0;              // 0x015b90e0
-extern float g_149c1fc;              // 0x0149c1fc (20.0)
-extern float g_16e2838;              // 0x016e2838
-extern int   g_16e283c;              // 0x016e283c
-extern float g_15b9420, g_15b9424, g_15b9428;
+float gSpaceUIPi = 3.14159274f;
+float gPolarRadiusScale = 20.0f;
+float gDegreesPerRadian;
+int gDegreesPerRadianInitFlags;
+KeyData kUnscannableSpeciesKey = { 0x70323eb9, 0x2f7d0004, 0x0354663b };
 struct Win {
 virtual void w0();
 virtual void w1();
@@ -6595,9 +6596,9 @@ void FUN_01065f00(uint* out, void* planet)
         void* avatar = ((cSpaceGame_s0106_5c30*)game)->GetAvatar();
         void* emp = ((StarMgr_s0106_5c30*)StarManager_s0106_5c30())->GetEmpireByID((uint)avatar);
         if (!((cEmpire_s0106_5c30*)emp)->IsScannable() && emp != GetPlayerEmpire_s0106_5c30()) {
-            out[0] = *(uint*)&g_15b9420;
-            out[1] = *(uint*)&g_15b9424;
-            out[2] = *(uint*)&g_15b9428;
+            out[0] = kUnscannableSpeciesKey.mInstance;
+            out[1] = kUnscannableSpeciesKey.mType;
+            out[2] = kUnscannableSpeciesKey.mGroup;
             return;
         }
     }
@@ -6817,14 +6818,14 @@ void T6610::set(int a, int b)
 // @ 0x01066630
 void FUN_01066630(float* p1, float* p2, float* p3)
 {
-    if ((g_16e283c & 1) == 0) {
-        g_16e2838 = g_180 / g_15b90e0;
-        g_16e283c |= 1;
+    if ((gDegreesPerRadianInitFlags & 1) == 0) {
+        gDegreesPerRadian = g_180 / gSpaceUIPi;
+        gDegreesPerRadianInitFlags |= 1;
     }
     double x = p1[0];
     double y = p1[1];
-    *p2 = (float)(sqrt(y * y + x * x) * g_149c1fc);
-    *p3 = (float)(atan2(y, x) + g_15b90e0) * g_16e2838;
+    *p2 = (float)(sqrt(y * y + x * x) * gPolarRadiusScale);
+    *p3 = (float)(atan2(y, x) + gSpaceUIPi) * gDegreesPerRadian;
 }
 
 // @ 0x010666a0
@@ -8076,24 +8077,33 @@ bool __stdcall FUN_01068970(void* layoutRaw, u32 index, void* slotRaw)
     return true;
 }
 
-extern EA::ResourceMan::Key g_15b92b8;  // 0x015b92b8  terraform tooltip key
-extern EA::ResourceMan::Key g_15b92c4;  // 0x015b92c4
-extern EA::ResourceMan::Key g_15b92d0;  // 0x015b92d0
-extern EA::ResourceMan::Key g_15b92dc;  // 0x015b92dc
-extern EA::ResourceMan::Key g_15b92e8;  // 0x015b92e8
-extern EA::ResourceMan::Key g_15b92f4;  // 0x015b92f4
-extern EA::ResourceMan::Key g_15b9300;  // 0x015b9300  terraform tooltip key
-extern EA::ResourceMan::Key g_15b930c;  // 0x015b930c
-extern EA::ResourceMan::Key g_15b9318;  // 0x015b9318
-extern EA::ResourceMan::Key g_15b9324;  // 0x015b9324
-extern EA::ResourceMan::Key g_15b9330;  // 0x015b9330
-extern EA::ResourceMan::Key g_15b933c;  // 0x015b933c
-extern EA::ResourceMan::Key g_15b9348;  // 0x015b9348  terraform tooltip key
-extern EA::ResourceMan::Key g_15b9354;  // 0x015b9354
-extern EA::ResourceMan::Key g_15b9360;  // 0x015b9360
-extern EA::ResourceMan::Key g_15b936c;  // 0x015b936c  terraform tooltip key
-extern EA::ResourceMan::Key g_15b9378;  // 0x015b9378
-extern EA::ResourceMan::Key g_15b9384;  // 0x015b9384
+
+KeyData gTfIconKeysA3Set[6] = {
+    { 0x43a14104, 0x2f7d0004, 0x0354663b },
+    { 0x37e69342, 0x2f7d0004, 0x0354663b },
+    { 0x44e88c0a, 0x2f7d0004, 0x0354663b },
+    { 0x3ae69789, 0x2f7d0004, 0x0354663b },
+    { 0xfa3cf402, 0x2f7d0004, 0x0354663b },
+    { 0xf2e2daca, 0x00000000, 0x00000000 }
+};
+KeyData gTfIconKeysA3Clear[6] = {
+    { 0xb9edd3f5, 0x2f7d0004, 0x0354663b },
+    { 0x04b963bb, 0x2f7d0004, 0x0354663b },
+    { 0x13c214a9, 0x2f7d0004, 0x0354663b },
+    { 0x01b95f70, 0x2f7d0004, 0x0354663b },
+    { 0x9419a411, 0x2f7d0004, 0x0354663b },
+    { 0x2a476f57, 0x00000000, 0x00000000 }
+};
+KeyData gTfIconKeysNoTarget[3] = {
+    { 0x10db7a01, 0x2f7d0004, 0x0354663b },
+    { 0xbb3430a7, 0x2f7d0004, 0x0354663b },
+    { 0x10db7a01, 0x2f7d0004, 0x0354663b }
+};
+KeyData gTfIconKeysA4Set[3] = {
+    { 0x02532494, 0x2f7d0004, 0x0354663b },
+    { 0x9f9b8e72, 0x2f7d0004, 0x0354663b },
+    { 0x9f9b8e72, 0x2f7d0004, 0x0354663b }
+};
 
 // @ 0x01068d30
 void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
@@ -8114,9 +8124,9 @@ void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
         if (flag == 0) {
             if (slot->mn18 != 2) {
                 ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 1);
-                SetWindowIconFromResource(obj, &g_15b936c, 0);
-                SetWindowIconFromResource(obj, &g_15b9378, 2);
-                SetWindowIconFromResource(obj, &g_15b9384, 3);
+                SetWindowIconFromResource(obj, &gTfIconKeysA4Set[0], 0);
+                SetWindowIconFromResource(obj, &gTfIconKeysA4Set[1], 2);
+                SetWindowIconFromResource(obj, &gTfIconKeysA4Set[2], 3);
             }
             slot->mn18 = 2;
             return;
@@ -8127,19 +8137,19 @@ void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
             if (slot->mn18 != 0 || slot->mb1C != a3) {
                 ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 2);
                 if (a3 == 0) {
-                    SetWindowIconFromResource(obj, &g_15b9300, 0);
-                    SetWindowIconFromResource(obj, &g_15b930c, 2);
-                    SetWindowIconFromResource(obj, &g_15b9318, 3);
-                    SetWindowIconFromResource(obj, &g_15b9324, 4);
-                    SetWindowIconFromResource(obj, &g_15b9330, 6);
-                    SetWindowIconFromResource(obj, &g_15b933c, 7);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Clear[0], 0);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Clear[1], 2);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Clear[2], 3);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Clear[3], 4);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Clear[4], 6);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Clear[5], 7);
                 } else {
-                    SetWindowIconFromResource(obj, &g_15b92b8, 0);
-                    SetWindowIconFromResource(obj, &g_15b92c4, 2);
-                    SetWindowIconFromResource(obj, &g_15b92d0, 3);
-                    SetWindowIconFromResource(obj, &g_15b92dc, 4);
-                    SetWindowIconFromResource(obj, &g_15b92e8, 6);
-                    SetWindowIconFromResource(obj, &g_15b92f4, 7);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Set[0], 0);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Set[1], 2);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Set[2], 3);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Set[3], 4);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Set[4], 6);
+                    SetWindowIconFromResource(obj, &gTfIconKeysA3Set[5], 7);
                 }
             }
             ((FnV2_s0106_8800)(*(void***)sub)[0x28 / 4])(sub, 4, a5);
@@ -8153,9 +8163,9 @@ void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
     if (v->x == defX && v->y == gNullKey.b && v->z == gNullKey.c && flag == 0) {
         if (slot->mn18 != 3) {
             ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 1);
-            SetWindowIconFromResource(obj, &g_15b9348, 0);
-            SetWindowIconFromResource(obj, &g_15b9354, 2);
-            SetWindowIconFromResource(obj, &g_15b9360, 3);
+            SetWindowIconFromResource(obj, &gTfIconKeysNoTarget[0], 0);
+            SetWindowIconFromResource(obj, &gTfIconKeysNoTarget[1], 2);
+            SetWindowIconFromResource(obj, &gTfIconKeysNoTarget[2], 3);
         }
         slot->mn18 = 3;
         slot->mb1C = 0;
@@ -12011,11 +12021,11 @@ void SP::cSPUISpaceTrading::FUN_01077d30()
         Obj* ms = SP_MessageServer();
         mpHandler128 = ms;
         mArgs12C[0] = target;
-        mArgs12C[1] = (void*)DAT_0149c608;
+        mArgs12C[1] = (void*)kUserMessageIds;
         mArgs12C[2] = (void*)3;
         mArgs12C[3] = 0;
         if (ms != 0 && target != 0) {
-            u8* ids = (u8*)DAT_0149c608;
+            u8* ids = (u8*)kUserMessageIds;
             for (u32 o = 0; o < 0xc; o += 4)
                 ((Fn_v_ppi)VTSLOT(ms, 0x24))(ms, target, *(int*)(ids + o));
         }

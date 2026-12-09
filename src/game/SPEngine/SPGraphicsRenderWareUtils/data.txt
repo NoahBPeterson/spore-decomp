@@ -1,0 +1,7 @@
+016f9528 gSoftStateDirty
+016f9530 gSamplerStateDirty
+016f9650 gRaster
+016f96a0 gTransformType
+016f96a8 gColor
+016f9fc8 gSamplerState
+016fa4f0 gTransformLocalCopy

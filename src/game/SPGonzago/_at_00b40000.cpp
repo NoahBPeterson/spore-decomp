@@ -9,6 +9,10 @@
 extern bool  g_defaultBool;    // 0x015d9c70
 extern int   g_defaultInt;     // 0x015d9c68
 extern float g_defaultFloat;   // 0x015d9c6c
+float kBoxLowerCornerStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
+extern float g_146113c, g_14611c0;   // +-1e20f, read only by the unmatched 0x00b489d0
+extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sCollisionPhantomKey;
+extern float gForceScale;
 extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
 extern float g_hkRealOne;                  // 0x01485720
@@ -1320,8 +1324,6 @@ void  F_bbc330(int self, int h);                    // 0x00bbc330
 extern float g_167eb8c;      // 0x0167eb8c  zero vector x
 extern float g_167eb90;      // 0x0167eb90  zero vector y
 extern float g_167eb94;      // 0x0167eb94  zero vector z
-extern float g_146113c;      // 0x0146113c  +1e20f
-extern float g_14611c0;      // 0x014611c0  -1e20f
 extern float g_1461154;      // 0x01461154  squared-length epsilon
 int gObjectsPerTickBudget = 5;   // per-tick object budget (game mode 0x01654c10)
 extern char  g_1601760;      // 0x01601760  random LCG instance
@@ -1340,8 +1342,6 @@ extern void __cdecl operator_delete__(void* p);                  // 0x00f47380
 #pragma intrinsic(sqrt)
 typedef unsigned int  uint;
 typedef unsigned char uchar;
-extern uint  g_167ecc0;      // 0x0167ecc0  "useGameplayPhantom" once-guard
-extern uint  g_167ecbc;      // 0x0167ecbc  cached FNV hash
 struct cGameObject {
     char  mPad00[0x75];                                          // +0x00
     uchar mFlag76;                                               // +0x76
@@ -1750,7 +1750,6 @@ extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dis
 extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // 0xb41ea0
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
-extern float g_1461150;             // +FLT_MAX
 extern float g_13f51ac;             // -FLT_MAX
 extern float g_167eb8c, g_167eb90, g_167eb94;
 extern float g_1485720;             // 1.0f
@@ -1996,8 +1995,6 @@ extern uchar  g_167eb75;        // 0x0167eb75
 extern uint   g_167eb88;        // 0x0167eb88
 extern uchar  g_1569ab8;        // 0x01569ab8
 extern uchar  g_15acb40;        // 0x015acb40
-extern uint   g_167eccc;        // 0x0167eccc
-extern uint   g_167ecc8;        // 0x0167ecc8
 struct HT {
     void*  pBegin;              // +0x00
     void** arr;                 // +0x04
@@ -2546,7 +2543,6 @@ struct ObjFFB0 {
 
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13f9428;         // 0x013f9428  per-tick scale (0.001f)
-extern float g_1569698;         // 0x01569698  force scale
 extern int   g_167ecd0;         // 0x0167ecd0
 extern void* g_164dc58;         // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_15d9c68;         // 0x015d9c68  default target constant address
@@ -4838,9 +4834,9 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
         pRec = 0;
     }
 
-    if ((g_167ecc0 & 1) == 0) {
-        g_167ecc0 |= 1;
-        g_167ecbc = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+    if ((sPhantomKeyGuard & 1) == 0) {
+        sPhantomKeyGuard |= 1;
+        sPhantomKey = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
     }
 
     uint  id    = vtGetId(pObj);
@@ -4849,7 +4845,7 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
     if (!pNode)
         return;
     if (!FUN_0064f350(pNode, 0xcf3b981du, 1) &&
-        !FUN_0064f350(pNode, g_167ecbc, 0))
+        !FUN_0064f350(pNode, sPhantomKey, 0))
         return;
 
     cGameObject* pStored = vtGetSubTag(pObj, 0x01186577);
@@ -5664,7 +5660,7 @@ void __cdecl FUN_00b4b320(void* a, void* b, void* nrm, float f)
         return;
     }
 
-    L.box.lo = Vec3_s00b4_a720(g_1461150, g_1461150, g_1461150);
+    L.box.lo = Vec3_s00b4_a720(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
     L.box.hi = Vec3_s00b4_a720(g_13f51ac, g_13f51ac, g_13f51ac);
     ((ContactObj*)b)->FUN_00b3f420(&L.box);
 
@@ -5752,15 +5748,15 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
                 if (ref != 0)
                     ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(ref, 0xc0))(ref, 0);
             }
-            if ((g_167eccc & 1) == 0) {
-                g_167eccc |= 1;
-                g_167ecc8 = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+            if ((sCollisionPhantomKeyGuard & 1) == 0) {
+                sCollisionPhantomKeyGuard |= 1;
+                sCollisionPhantomKey = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
             }
             void* key = FUN_00b532f0((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
             void* node = FUN_00b41ee0(obj, key);
             if (node != 0 &&
                 (FUN_0064f350(node, 0xcf3b981du, 1) ||
-                 FUN_0064f350(node, g_167ecc8, 0))) {
+                 FUN_0064f350(node, sCollisionPhantomKey, 0))) {
                 if (*(int*)(s + 0x20) == 0) {
                     FUN_00b56090(obj, p1, p2, key);
                 } else if (*(int*)(s + 0x20) == 1 && *(char*)((char*)p1 + 0x75) != 0) {
@@ -6373,10 +6369,10 @@ void __cdecl FUN_00b4c850(void* obj, void* arg2)
 
         char* subA = e + 0x34;
         int   a    = (int)((VSub34*)subA)->v2c();
-        float f1   = ((VSub34*)subA)->v34() * g_1569698;
+        float f1   = ((VSub34*)subA)->v34() * gForceScale;
 
         char* subB = (char*)t + 0x34;
-        float f2   = ((VSub34b*)subB)->v34(a, f1) * g_1569698;
+        float f2   = ((VSub34b*)subB)->v34(a, f1) * gForceScale;
 
         FUN_00b48f20(arg2, f2);
     }
@@ -7528,3 +7524,10 @@ void* __thiscall ObjFFB0::ctor(RC* param)
     mMaxW = pos;
     return this;
 }
+
+// retail constants and state of this file's functions
+unsigned int sPhantomKeyGuard;                 // once-guard of the cached "useGameplayPhantom" key (0x00b48770)
+unsigned int sPhantomKey;
+unsigned int sCollisionPhantomKeyGuard;        // the same key cached by 0x00b4b590
+unsigned int sCollisionPhantomKey;
+float gForceScale = 5.0f;                      // scale of the force term in the object loop (0x00b4c850)

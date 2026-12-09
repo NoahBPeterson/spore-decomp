@@ -1,0 +1,10 @@
+0149c1fc gPolarRadiusScale
+0149c608 kUserMessageIds
+015b90e0 gSpaceUIPi
+015b92b8 gTfIconKeysA3Set
+015b9300 gTfIconKeysA3Clear
+015b9348 gTfIconKeysNoTarget
+015b936c gTfIconKeysA4Set
+015b9420 kUnscannableSpeciesKey
+016e2838 gDegreesPerRadian
+016e283c gDegreesPerRadianInitFlags

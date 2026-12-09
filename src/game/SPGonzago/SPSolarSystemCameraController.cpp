@@ -414,13 +414,8 @@ extern float g_016dd35c;
 extern float g_016dd360;
 extern float g_016dd364;
 extern float g_016dd368;
-extern float* g_016dd36c;
-extern int g_016dd370;
-extern float g_016dd374;
 extern float g_016dd378;
 extern float g_016dd37c;
-extern float g_016dd380;
-extern float g_016dd384;
 extern bool g_016dd388;
 extern bool g_016dd389;
 extern bool g_016dd38a;
@@ -433,23 +428,11 @@ extern float g_016dd39c;
 extern float g_016dd3a0;
 extern float g_016dd3a4;
 extern float g_016dd3a8;
-extern float* g_016dd3ac;
-extern int g_016dd3b0;
-extern float g_016dd3b4;
-extern float g_016dd3b8;
 extern float g_016dd3bc;
 extern float g_016dd3c0;
-extern float g_016dd3c4;
-extern float g_016dd3c8;
-extern float g_016dd3cc;
-extern float g_016dd3d0;
 extern float g_016dd3d4;
 extern float g_016dd3d8;
 extern float g_016dd3dc;
-extern float g_016dd3e0;
-extern float g_016dd3e4;
-extern float g_016dd3e8;
-extern float g_016dd3ec;
 extern float g_016dd3f0;
 extern float g_016dd3f4;
 extern float g_016dd3f8;
@@ -473,6 +456,30 @@ extern float g_016dd438;
 extern float g_016dd43c;
 extern bool g_016dd440;
 extern bool g_016dd441;
+
+float kCameraEpsilon = 1.52587891e-5f;   // not const: cl would fold the value into the code, and retail loads it
+float gSolarMinZoomDistance;
+float gSolarMaxZoomDistance;
+float gGalaxyMinZoomDistance;
+float gGalaxyMaxZoomDistance;
+float gSolarNearTransitionDistance;
+float gSolarFarTransitionDistance;
+float gGalaxyNearTransitionDistance;
+int gSolarZoomStepCount;
+float* gSolarZoomSteps;
+int gGalaxyZoomStepCount;
+float* gGalaxyZoomSteps;
+float gPlanetApproachNearOffset;
+float gPlanetApproachFarOffset;
+float gPlanetApproachRampStartAltitude;
+float gPlanetApproachRampEndAltitude;
+float gCameraResetDistance;
+float gCameraFocusDistance;
+float gWheelDecayTimeConstant = 0.02f;
+u8 gWheelSmoothDecayEnabled = 1;
+float gWheelDecayDelay = 0.2f;
+float gWheelSampleMaxAge = 1.0f;
+
 struct Property_s0101_fb40 {
     char pad0[0x10];
     unsigned char flags;   // +0x10: bits 0x30 = value stored indirectly
@@ -518,7 +525,7 @@ namespace SP {
 IPropertyManager* __cdecl PropertyManager();                                       // 0x67de30
 }
 namespace SP {
-void __cdecl GetPropertyAsFloatArray(IPropertyList*, uint32_t, float**, int*);     // 0x6a08b0
+void __cdecl GetPropertyAsFloatArray(IPropertyList*, uint32_t, int*, float**);     // 0x6a08b0
 }
 namespace SP {
 void __cdecl GetPropertyAsPairArray(IPropertyList*, uint32_t, int*, PairIF**);     // 0x6a0920
@@ -937,16 +944,12 @@ EffectGameTimeManager* EffectGameTimeManagerFn();   // 0x00b3d380
 // ---- items of slice s01019f50 end
 
 // ---- items of slice s0101aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_015b6da4, DAT_015b6da0, DAT_015b6d9c, DAT_015b6d94;
-extern float DAT_015b6da8, DAT_01495390, DAT_01495394, DAT_01485720, DAT_01495934;
+extern float DAT_015b6da0;
+extern float DAT_015b6da8, DAT_01495390, DAT_01495394, DAT_01485720;
 extern float DAT_013f4fd0, DAT_013fdf1c, DAT_013f89b8, DAT_013f9428, DAT_01470f1c;
 extern float DAT_013eb1bc, DAT_013f0e84;
-extern float DAT_016dd3d0, DAT_016dd384, DAT_016dd3b4, DAT_016dd374, DAT_016dd3cc;
-extern float DAT_016dd3b8, DAT_016dd380, DAT_016dd3e8, DAT_016dd3ec, DAT_016dd3e0;
-extern float DAT_016dd3e4, DAT_016dd414, DAT_016dd418, DAT_016dd3c8, DAT_016dd3c4;
-extern int   DAT_016dd36c, DAT_016dd370, DAT_016dd3ac, DAT_016dd3b0;
+extern float DAT_016dd414, DAT_016dd418;
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long*);
-extern u8    DAT_015b6d98;
 extern u32   DAT_016dd444, DAT_016dd448, DAT_016dd44c;
 int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_01021260();                        // GetActivePlanet
@@ -2449,7 +2452,7 @@ void UFO::aea0(float delta)
         UFO_Sample* mark = begin;
         bool found = false;
         for (UFO_Sample* it = begin; it != end; ++it) {
-            if (it->keep != dl || (fVar12 - it->t) > DAT_015b6da4) {
+            if (it->keep != dl || (fVar12 - it->t) > gWheelSampleMaxAge) {
                 mark = it + 1;
                 found = true;
             }
@@ -2475,12 +2478,12 @@ void UFO::aea0(float delta)
         bool run = true;
         if (*(int*)(s + 0x48) != *(int*)(s + 0x4c)) {
             float d = fVar12 - (*(UFO_Sample**)(s + 0x4c))[-1].t;
-            if (!(d > DAT_015b6d9c)) run = false;
+            if (!(d > gWheelDecayDelay)) run = false;
         }
         if (run) {
-            if (DAT_015b6d98 != 0) {
+            if (gWheelSmoothDecayEnabled != 0) {
                 float z = *(float*)(s + 0x60);
-                float q = delta / DAT_015b6d94;
+                float q = delta / gWheelDecayTimeConstant;
                 q = q * DAT_013fdf1c;
                 *(float*)(s + 0x60) = z - (1.0f - expf(q)) * z;
             } else {
@@ -2490,7 +2493,7 @@ void UFO::aea0(float delta)
     }
 
     float z = *(float*)(s + 0x60);
-    if (z > DAT_01495934 && DAT_01495934 > *(float*)(s + 0x64)) {
+    if (z > kCameraEpsilon && kCameraEpsilon > *(float*)(s + 0x64)) {
         void* a = FUN_00a206f0();
         int r = a ? ((int(__thiscall*)(void*))VTP(a)[0x20 / 4])(a) : 0;
         void* b = FUN_00a206f0();
@@ -2545,31 +2548,31 @@ void UFO::b160(float p2, float p3)
     float f = *(float*)(s + 0x68);
     float speed = -(p2 * p3);
     float lo = 0.0f;
-    if (ctx == 1) lo = DAT_016dd3d0;
-    else if (ctx == 2) lo = DAT_016dd384;
+    if (ctx == 1) lo = gSolarMinZoomDistance;
+    else if (ctx == 2) lo = gGalaxyMinZoomDistance;
     float clampLo = lo;
     float hi = 0.0f;
-    if (ctx == 1) hi = DAT_016dd3b4;
-    else if (ctx == 2) hi = DAT_016dd374;
+    if (ctx == 1) hi = gSolarMaxZoomDistance;
+    else if (ctx == 2) hi = gGalaxyMaxZoomDistance;
     float clampHi = hi;
     float nearT, farT;
     if (ctx == 1) {
-        nearT = E_s0101_aea0(FUN_01021230())->FUN_00c8b800() ? DAT_016dd3cc : 400.0f;
-        farT = DAT_016dd3b8;
+        nearT = E_s0101_aea0(FUN_01021230())->FUN_00c8b800() ? gSolarNearTransitionDistance : 400.0f;
+        farT = gSolarFarTransitionDistance;
     } else {
-        nearT = DAT_016dd380;
-        farT = DAT_016dd374;
+        nearT = gGalaxyNearTransitionDistance;
+        farT = gGalaxyMaxZoomDistance;
     }
 
     void* inv = E_s0101_aea0(FUN_00ffbe50())->FUN_00a1ad60();
     float cur = *(float*)(s + 0xb4);
     char cKeep = *(char*)((char*)inv + 0x74c);
-    bool near = DAT_01495934 > fabs(f - cur);
+    bool near = kCameraEpsilon > fabs(f - cur);
     bool outside = (cur <= lo) || (hi <= cur);
     *(char*)(s + 0xd5) = cKeep && near && outside;
 
     if (*(char*)(s + 0xd7) != 0) {
-        if (f >= nearT && farT >= f && fabs(speed) > DAT_01495934 && (cur - f) * speed < 0.0f)
+        if (f >= nearT && farT >= f && fabs(speed) > kCameraEpsilon && (cur - f) * speed < 0.0f)
             *(char*)(s + 0xd7) = 0;
     }
 
@@ -2643,34 +2646,34 @@ void UFO::b530(char param)
     char* s = (char*)raw;
     int ctx = FUN_01021080();
     float local_c = 0.0f, local_8 = 0.0f;
-    if (ctx == 1) local_c = DAT_016dd3b4;
-    else if (ctx == 2) local_c = DAT_016dd374;
-    if (ctx == 1) local_8 = DAT_016dd3d0;
-    else if (ctx == 2) local_8 = DAT_016dd384;
+    if (ctx == 1) local_c = gSolarMaxZoomDistance;
+    else if (ctx == 2) local_c = gGalaxyMaxZoomDistance;
+    if (ctx == 1) local_8 = gSolarMinZoomDistance;
+    else if (ctx == 2) local_8 = gGalaxyMinZoomDistance;
     float fv = ((float(__thiscall*)(void*))VTP(this)[0x5c / 4])(this);
     *(u8*)(s + 0xd7) = 1;
     *(u8*)(s + 0xd8) = 1;
     b0f0();
-    int iVar2 = DAT_016dd36c;
-    int iVar3 = DAT_016dd370;
-    if (ctx == 1) { iVar2 = DAT_016dd3ac; iVar3 = DAT_016dd3b0; }
+    int stepCount = gGalaxyZoomStepCount;
+    float* steps = gGalaxyZoomSteps;
+    if (ctx == 1) { stepCount = gSolarZoomStepCount; steps = gSolarZoomSteps; }
     if (param == 0) {
         *(float*)(s + 0xb4) = local_8;
-        if (!iVar3 || iVar2 < 1) return;
-        int i = iVar2 - 1;
+        if (!steps || stepCount < 1) return;
+        int i = stepCount - 1;
         if (i < 0) return;
-        while (!(fv > *(float*)(iVar3 + i * 4))) {
+        while (!(fv > steps[i])) {
             if (--i < 0) return;
         }
-        *(float*)(s + 0xb4) = *(float*)(iVar3 + i * 4);
+        *(float*)(s + 0xb4) = steps[i];
     } else {
         *(float*)(s + 0xb4) = local_c;
-        if (!iVar3 || iVar2 < 1) return;
+        if (!steps || stepCount < 1) return;
         int i = 0;
-        while (!(*(float*)(iVar3 + i * 4) > fv)) {
-            if (++i >= iVar2) return;
+        while (!(steps[i] > fv)) {
+            if (++i >= stepCount) return;
         }
-        *(float*)(s + 0xb4) = *(float*)(iVar3 + i * 4);
+        *(float*)(s + 0xb4) = steps[i];
     }
 }
 
@@ -2686,8 +2689,8 @@ void UFO::b670(float param)
 
     float camDist = E_s0101_aea0(FUN_00c37360())->FUN_00fb7ba0();
     float radius = E_s0101_aea0(FUN_00b3d350())->FUN_00b7e4d0();
-    float farDist = radius + DAT_016dd3ec;
-    float nearDist = DAT_016dd3e8 + radius;
+    float farDist = radius + gPlanetApproachFarOffset;
+    float nearDist = gPlanetApproachNearOffset + radius;
 
     float x = *(float*)((char*)inv + 0x718);
     float y = *(float*)((char*)inv + 0x71c);
@@ -2736,7 +2739,7 @@ void UFO::b670(float param)
             E_s0101_aea0(inv)->FUN_00c3daa0(height * 2.0f);
             return;
         }
-        if (absAlt > DAT_01495934) {
+        if (absAlt > kCameraEpsilon) {
             param = (height - dist) * DAT_015b6da8 + dist - alt * clamped * param;
             float* pMax = &param;
             if (minDist > param) pMax = &minDist;
@@ -2745,7 +2748,7 @@ void UFO::b670(float param)
         if (*(float*)(s + 0x60) > 0.0f || *(float*)(s + 0x8c) > 0.0f) *(u8*)(s + 0x194) = 0;
         else if (*(float*)(s + 0x60) < 0.0f || *(float*)(s + 0x8c) < 0.0f) *(u8*)(s + 0x194) = 1;
     }
-    if (canRamp) param = FUN_00b0f060(DAT_016dd3e4, DAT_016dd3e0, dist - radius);
+    if (canRamp) param = FUN_00b0f060(gPlanetApproachRampStartAltitude, gPlanetApproachRampEndAltitude, dist - radius);
     else param = 0.0f;
     E_s0101_aea0(FUN_00ffbe50())->FUN_00ffe3d0(param, *(u8*)(s + 0x194));
 }
@@ -2771,7 +2774,7 @@ void UFO::ba10(char param)
     if (param != 0) {
         void* model = FUN_00b3d350();
         float f = E_s0101_aea0(model)->FUN_00b7e4d0();
-        E_s0101_aea0(inv)->FUN_00c3daa0((f + DAT_016dd3e8) * 2.0f);
+        E_s0101_aea0(inv)->FUN_00c3daa0((f + gPlanetApproachNearOffset) * 2.0f);
         *(u8*)(s + 0x194) = 1;
         return;
     }
@@ -2843,7 +2846,7 @@ void UFO::bb90(int param2, char param3)
     FUN_01042480((float*)(s + 0x68), v);
 
     b0f0();
-    b4c0(DAT_016dd3c8);
+    b4c0(gCameraResetDistance);
 
     float* p = FUN_0105c3d0(buf, planet, E_s0101_aea0(inv)->FUN_00c3ae70());
     *(float*)(s + 0x98) = *(float*)((char*)inv + 0x718) + p[0];
@@ -2851,7 +2854,7 @@ void UFO::bb90(int param2, char param3)
     *(float*)(s + 0xa0) = *(float*)((char*)inv + 0x720) + p[2];
 
     *(int*)(s + 0x88) = 1;
-    *(float*)(s + 0xb4) = DAT_016dd3c4;
+    *(float*)(s + 0xb4) = gCameraFocusDistance;
     *(u8*)(s + 0xd7) = 1;
     if (param3 != 0) {
         ((void(__thiscall*)(void*, int))VTP(this)[0x64 / 4])(this, 1);
@@ -3328,21 +3331,21 @@ void SP::cDefaultCameraController::ReadProperties()
     READ_DEG(g_016dd3dc, 15.0f, 0x195a061);
     READ_F(g_016dd3f4, 900.0f, 0x63c0263);
     READ_F(g_016dd3f0, 1500.0f, 0x63c0261);
-    READ_F(g_016dd3ec, 1000.0f, 0x6295b9e);
-    READ_F(g_016dd3e8, 1500.0f, 0x37e593a);
-    READ_F(g_016dd3e4, 500.0f, 0x6491aed);
-    READ_F(g_016dd3e0, 800.0f, 0x6491aef);
+    READ_F(gPlanetApproachFarOffset, 1000.0f, 0x6295b9e);
+    READ_F(gPlanetApproachNearOffset, 1500.0f, 0x37e593a);
+    READ_F(gPlanetApproachRampStartAltitude, 500.0f, 0x6491aed);
+    READ_F(gPlanetApproachRampEndAltitude, 800.0f, 0x6491aef);
     READ_BOOL(g_016dd389, 0, 0x6046db3);
-    READ_F(g_016dd3d0, 20.0f, 0x195a021);
-    READ_F(g_016dd3cc, 21.0f, 0x62fd07e);
-    READ_F(g_016dd3c8, 25.0f, 0x62eb1ab);
-    READ_F(g_016dd3c4, 50.0f, 0x62eb1ad);
+    READ_F(gSolarMinZoomDistance, 20.0f, 0x195a021);
+    READ_F(gSolarNearTransitionDistance, 21.0f, 0x62fd07e);
+    READ_F(gCameraResetDistance, 25.0f, 0x62eb1ab);
+    READ_F(gCameraFocusDistance, 50.0f, 0x62eb1ad);
     READ_F(g_016dd3c0, 500.0f, 0x62eb1b7);
     READ_F(g_016dd3bc, 800.0f, 0x5e3dcee);
-    READ_F(g_016dd3b8, 2300.0f, 0x62ff0ce);
-    READ_F(g_016dd3b4, 2400.0f, 0x195a020);
-    g_016dd3b0 = 0; g_016dd3ac = 0;
-    SP::GetPropertyAsFloatArray(mConfig, 0x632c41b, &g_016dd3ac, &g_016dd3b0);
+    READ_F(gSolarFarTransitionDistance, 2300.0f, 0x62ff0ce);
+    READ_F(gSolarMaxZoomDistance, 2400.0f, 0x195a020);
+    gSolarZoomSteps = 0; gSolarZoomStepCount = 0;
+    SP::GetPropertyAsFloatArray(mConfig, 0x632c41b, &gSolarZoomStepCount, &gSolarZoomSteps);
     READ_F(g_016dd3a8, 2000.0f, 0x4657fb9);
     READ_F(g_016dd3a4, 200000.0f, 0x46ab5aa);
     READ_F(g_016dd3a0, 2000.0f, 0x632a46e);
@@ -3366,13 +3369,13 @@ void SP::cDefaultCameraController::ReadProperties()
             g_016dda14.begin[i].value = pData1[i].value * 0.017453292f;
         }
     }
-    READ_FI(g_016dd384, 0.100000001f, 0x195a001);
-    READ_FI(g_016dd380, 0.200000003f, 0x62ff100);
+    READ_FI(gGalaxyMinZoomDistance, 0.100000001f, 0x195a001);
+    READ_FI(gGalaxyNearTransitionDistance, 0.200000003f, 0x62ff100);
     READ_FI(g_016dd37c, 1.0f, 0x5e3e315);
     READ_FI(g_016dd378, 10.0f, 0x62eb105);
-    READ_FI(g_016dd374, 1500.0f, 0x195a000);
-    g_016dd370 = 0; g_016dd36c = 0;
-    SP::GetPropertyAsFloatArray(mConfig, 0x632a816, &g_016dd36c, &g_016dd370);
+    READ_FI(gGalaxyMaxZoomDistance, 1500.0f, 0x195a000);
+    gGalaxyZoomSteps = 0; gGalaxyZoomStepCount = 0;
+    SP::GetPropertyAsFloatArray(mConfig, 0x632a816, &gGalaxyZoomStepCount, &gGalaxyZoomSteps);
     READ_FI(g_016dd368, 20000.0f, 0x46bb221);
     READ_FI(g_016dd364, 2000000.0f, 0x46bb224);
     READ_FI(g_016dd360, 20000.0f, 0x632a54d);

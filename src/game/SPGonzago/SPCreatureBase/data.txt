@@ -1,0 +1,13 @@
+0146a32c kCreatureFloatMax
+0150c888 kOffStateFactor
+0150c88c kFlaggedStateFactor
+01571278 gCreatureHalfPi
+0157127c gCreatureAxisX
+01571288 gCreatureAxisY
+015716d8 gRelationIndexDelta
+01571798 Simulator::cCreatureBase_sAttributes
+01687a54 gRandomScaleMin
+01687a58 gRandomScaleMax
+0168d844 gCreatureDefaultOrientation
+0168d910 gCreatureZeroVector
+0168db6c gModifierTypesInitialized

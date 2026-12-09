@@ -228,7 +228,7 @@ struct RBTreeFind
 // ---- items of slice s00b70820 end
 
 // ---- items of slice s00b71a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DAT_0156b308;           // cDataSerializerGeneric* list
+void* gTuningSerializerList;         // cDataSerializerGeneric* list
 extern int gPoolCounter;             // 0x0156b380
 extern const char kPoolName[];       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
@@ -563,10 +563,8 @@ extern "C" unsigned long long __allshl(unsigned lo, unsigned hi, int sh); // 0x0
 extern int g_156b470;
 extern int g_156b424;
 extern unsigned int g_168814c;   // init flag (bit 0)
-extern float g_1687ad4, g_1687ad8, g_1687adc;
 extern char g_1687ad0;
 extern float g_1485720;
-extern char g_matrix_src[];      // 0x16880f0
 void __stdcall FUN_00a887b0(int a, float f);      // 0xa887b0  (thiscall: this, int, float)
 void* SP_NounManager(int id);                      // 0xb3d300
 void* SP_cGameNounManager_CreateNoun(void* m, int id);  // 0xb20c60
@@ -709,11 +707,10 @@ struct Iter2 {
 // ---- items of slice s00b73e70 end
 
 // ---- items of slice s00b75f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_14650a4;
+extern const float kObstacleYawRotation = -0.349066f;
 extern char g_1601760;                                          // +0x1601760 RNG global object
-extern const float g_16880e0, g_16880e4, g_16880e8;
 extern int g_13f6254;
-extern const float g_1464fdc;
+float kRandomChoiceProbability = 0.5f;   // not const: cl would fold the value into the code, and retail loads it
 struct Vec3_s00b7_5f70 {
     float x, y, z;
     Vec3_s00b7_5f70() {}
@@ -808,7 +805,6 @@ struct CVec3v {
     void** cap;                                                 // +0x08
     void  __thiscall DoInsertValue(void* at, const Vec3_s00b7_5f70* v);    // 0x4b5ad0
 };
-extern const float g_1687ad4_s00b7_5f70, g_1687ad8_s00b7_5f70, g_1687adc_s00b7_5f70;
 struct Blob { char pad[0x38]; float x, y, z; };                 // x@0x38 y@0x3c z@0x40
 struct NodeF { int key; float val; };
 struct ItF { NodeF* n; NodeF** b; };
@@ -1374,12 +1370,16 @@ u8  FUN_00b77db0(void* param_1, u32 param_2);
 // ---- items of slice s00b77db0 end
 
 // ---- items of slice s00b794e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_156b390, g_156b394, g_156b398, g_156b39c;
-extern float g_156b3a0, g_156b3a4, g_156b3a8;
-extern float g_16880d4, g_16880d8, g_16880dc;
+float gDefaultAlphaObjectRadiusMultiplier = 1.0f;
+float gDefaultOcclusionMinAlpha = 0.25f;
+float gDefaultOcclusionAlphaConvergenceSpeed = 0.3f;
+float gDefaultHeightPercentToCanopyAlpha = 0.95f;
+float gDefaultCanopyAlphaMultiplier = 0.25f;
+float gDefaultMaxDistToCanopyAlpha = 150.0f;
+float gDefaultCameraAlphaRadius = 5.0f;
 extern float g_1470f1c;                // 2.0f
 extern int   g_154df28;
-extern unsigned g_156b3ac;             // noun count cap
+unsigned gObstaclePoolTargetCount = 512;
 struct FindRes {
     char found;
     char p0, p1, p2;
@@ -1447,8 +1447,10 @@ struct FVec3 : Vec3_s00b7_a4a0 {
     FVec3& operator=(const FVec3& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 struct Mat3_s00b7_a4a0 { float m[9]; };
-extern FVec3 g_zeroVec;     // 0x01687ad4
-extern Mat3_s00b7_a4a0 g_identity;    // 0x016880f0
+FVec3 gBoxOrigin;
+Mat3_s00b7_a4a0 gBoxIdentityMatrix;
+FVec3 gDefaultOcclusionObstacleRadiusBlendFactor;
+FVec3 gProjectionAxis;
 #define VPAD10(p) virtual void p##0(); virtual void p##1(); virtual void p##2(); virtual void p##3(); \
     virtual void p##4(); virtual void p##5(); virtual void p##6(); virtual void p##7(); \
 virtual void p##8();
@@ -1575,7 +1577,6 @@ struct cSpawner {
 // ---- items of slice s00b7b070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  DAT_01485720;                                   // 1.0f
 extern float  DAT_013ec4b8;                                   // 1e-08f
-extern float  DAT_01687ad4, DAT_01687ad8, DAT_01687adc;       // origin
 extern float  DAT_013f9428;                                   // 0.001f seconds-per-millisecond
 extern char   DAT_0156b478[];                                 // cVarListSerializer name
 extern char   DAT_013eb394[];                                 // base vtable
@@ -2142,9 +2143,9 @@ struct cPlanetModel {
 struct cPlanet {
     void SetRampEnabled(bool on);                               // 0x00fbd6b0
 };
-void* DAT_0168817c;
-void* DAT_01688150;
-unsigned char DAT_01688154;
+void* gPieMenu;
+void* gPieMenuScreen;
+unsigned char gPieMenuShown;
 void* __cdecl SP_MessageServer();                               // 0x0067dcc0
 void* __cdecl SP_PropertyManager();                             // 0x0067de30
 int   __cdecl SP_TerrainEditor(int on);
@@ -2179,11 +2180,7 @@ void __fastcall FUN_00b7d7b0(ListNode** p);
 // ---- items of slice s00b7cc60 end
 
 // ---- items of slice s00b74f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1687ad4;                // 0x1687ad4
-extern float g_1687ad8;                // 0x1687ad8
-extern float g_1687adc;                // 0x1687adc
 extern float g_13eb960;                // 0x13eb960 (0.01f)
-extern char g_16880f0;                 // 0x16880f0 matrix literal
 typedef char (__cdecl *CmpV3)(ObstaclePoint*, ObstaclePoint*);
 struct Stream { void** vptr; };
 typedef void* (__thiscall *Fn20)(void* self);
@@ -2621,7 +2618,7 @@ void cTuning_b708d0::SerializeObject(void* object)
     uint32_t id = 0x6ef3ce7;
     void* stream = writer->GetStream();
     WriteUint32(stream, &id, 1, 0);
-    SP::cVarListSerializer serializer(this, reinterpret_cast<SP::cDataSerializerGeneric*>(&DAT_0156b308), 0x01a80d26);
+    SP::cVarListSerializer serializer(this, reinterpret_cast<SP::cDataSerializerGeneric*>(&gTuningSerializerList), 0x01a80d26);
     serializer.Serialize(*(SP::cIObjectDatabaseOStream*)object);
 }
 
@@ -2776,7 +2773,7 @@ void cOwner::ReadFeedback(IStream* pStream)
     void* pRaw = pDevice->GetStream();
     SP_ReadInt32(pRaw, &version, 1, 0);
 
-    SP::cVarListSerializer serializer(this, reinterpret_cast<SP::cDataSerializerGeneric*>(&DAT_0156b308), 0x1a80d26);
+    SP::cVarListSerializer serializer(this, reinterpret_cast<SP::cDataSerializerGeneric*>(&gTuningSerializerList), 0x1a80d26);
     serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream);
 }
 
@@ -3666,13 +3663,13 @@ void* __fastcall FUN_00b73e70(int self)
     }
     if ((g_168814c & 1) == 0) {
         g_168814c |= 1;
-        g_desc.f4 = g_1687ad4;
-        g_desc.f8 = g_1687ad8;
-        g_desc.fc = g_1687adc;
+        g_desc.f4 = gBoxOrigin.x;
+        g_desc.f8 = gBoxOrigin.y;
+        g_desc.fc = gBoxOrigin.z;
         g_desc.f2 = 0;
         g_desc.f0 = 0;
         g_desc.f10 = g_1485720;
-        g_mtx.Assign(g_matrix_src);
+        g_mtx.Assign(&gBoxIdentityMatrix);
     }
     return &g_desc;
 }
@@ -3748,9 +3745,9 @@ void __fastcall FUN_00b74130(cObstacleManager* self)
     float size = *(float*)((char*)s3 + 0x38) * *(float*)((char*)s3 + 0x54)
                + *(float*)((char*)s3 + 0x34) + 50.0f;
 
-    float x0 = g_1687ad4 - size, x1 = g_1687ad4 + size;
-    float y0 = g_1687ad8 - size, y1 = g_1687ad8 + size;
-    float z0 = g_1687adc - size, z1 = g_1687adc + size;
+    float x0 = gBoxOrigin.x - size, x1 = gBoxOrigin.x + size;
+    float y0 = gBoxOrigin.y - size, y1 = gBoxOrigin.y + size;
+    float z0 = gBoxOrigin.z - size, z1 = gBoxOrigin.z + size;
 
     float a0 = x1 - x0, a1 = y1 - y0, a2 = z1 - z0;
     float* p = &a1;
@@ -4513,11 +4510,11 @@ TransformRecord* TransformRecord::Init()
 {
     mKind = 0;
     mFlags = 0;
-    mX = g_1687ad4;
-    mY = g_1687ad8;
-    mZ = g_1687adc;
+    mX = gBoxOrigin.x;
+    mY = gBoxOrigin.y;
+    mZ = gBoxOrigin.z;
     mScale = g_1485720;
-    mMatrix.Assign(&g_16880f0);
+    mMatrix.Assign(&gBoxIdentityMatrix);
 
     char* p = mStorage;
     mpBegin = p;
@@ -4855,7 +4852,7 @@ void __fastcall FUN_00b76160(cObstacleManager* self)
         int ai30[2];
         ((C74860*)&self->mHashHeaderAt56c0)->Find(ai30, piVar3);
         if (ai30[0] == self->mHashHeaderAt56c0.mpBucketArray[self->mHashHeaderAt56c0.mnBucketCount]) {
-            if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)g_1464fdc) {
+            if (((CRandomGlob*)&g_1601760)->RandomDoubleUniform() <= (double)kRandomChoiceProbability) {
                 FUN_0102c7f0(&s28, 0);
             } else {
                 void* sm = FUN_00b3d2a0();
@@ -4884,7 +4881,7 @@ void __fastcall FUN_00b76160(cObstacleManager* self)
                 unsigned char flag = 0;
                 FUN_00407190(e->mpComp, 0x3eb2e21, &flag);
                 ((C537dc0*)(created + 8))->Assign(e->mTransform);
-                ((C72520*)(created + 8))->Rotate(0.0f, g_14650a4, 0.0f);
+                ((C72520*)(created + 8))->Rotate(0.0f, kObstacleYawRotation, 0.0f);
                 ((C478db0*)&self->mModelsAwaitingLoad.begin[i])->Assign((void*)created);
                 int* sub = (int*)((ObstacleObj*)created)->mpComp;
                 Var v;
@@ -5138,7 +5135,7 @@ void __cdecl FUN_00b76b80(const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* b, vo
     dir.z = inv * d.z;
     C82060* pm = (C82060*)FUN_00b3d350();
     pm->Run(&d, a, &dir);
-    if (d.x != g_1687ad4_s00b7_5f70 || d.y != g_1687ad8_s00b7_5f70 || d.z != g_1687adc_s00b7_5f70) {
+    if (d.x != gBoxOrigin.x || d.y != gBoxOrigin.y || d.z != gBoxOrigin.z) {
         ((CXForm*)xf)->BackTransform(&d);
         CVec3v* v = (CVec3v*)vec;
         void** e = v->end;
@@ -5148,17 +5145,17 @@ void __cdecl FUN_00b76b80(const Vec3_s00b7_5f70* a, const Vec3_s00b7_5f70* b, vo
             v->DoInsertValue(e, &d);
         }
         float* last3 = (float*)((char*)v->end - 0xc);
-        float dot = (d.y * g_16880e4 + d.z * g_16880e8) + d.x * g_16880e0;
-        last3[0] = d.x - dot * g_16880e0;
-        last3[1] = d.y - dot * g_16880e4;
-        last3[2] = d.z - dot * g_16880e8;
+        float dot = (d.y * gProjectionAxis.y + d.z * gProjectionAxis.z) + d.x * gProjectionAxis.x;
+        last3[0] = d.x - dot * gProjectionAxis.x;
+        last3[1] = d.y - dot * gProjectionAxis.y;
+        last3[2] = d.z - dot * gProjectionAxis.z;
     }
 }
 
 // @ 0x00b76d20
 void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a5, char a6)
 {
-    if (p[0] == g_1687ad4_s00b7_5f70 && p[1] == g_1687ad8_s00b7_5f70 && p[2] == g_1687adc_s00b7_5f70) return;
+    if (p[0] == gBoxOrigin.x && p[1] == gBoxOrigin.y && p[2] == gBoxOrigin.z) return;
     char* vv = self + 0x4908;
     if (FUN_00b749c0(*(void**)(self + 0x4908), *(void**)(self + 0x490c), p[0], p[1], p[2])
             != *(void**)(self + 0x490c))
@@ -6164,16 +6161,16 @@ void* cObstacleManager::Construct()
     mObstaclesAlphaMap.Init(&one, &one);
     mObstaclesAlphaMapAt4f30.Init(&one, &one);
 
-    mAlphaObjectRadiusMultiplier = g_156b390;
-    mOcclusionMinAlpha = g_156b394;
-    mOcclusionAlphaConvergenceSpeed = g_156b398;
-    mOcclusionObstacleRadiusBlendFactor.x = g_16880d4;
-    mOcclusionObstacleRadiusBlendFactor.y = g_16880d8;
-    mOcclusionObstacleRadiusBlendFactor.z = g_16880dc;
-    mHeightPercentToCanopyAlpha = g_156b39c;
-    mCanopyAlphaMultiplier = g_156b3a0;
-    mMaxDistToCanopyAlpha = g_156b3a4;
-    mCameraAlphaRadius = g_156b3a8;
+    mAlphaObjectRadiusMultiplier = gDefaultAlphaObjectRadiusMultiplier;
+    mOcclusionMinAlpha = gDefaultOcclusionMinAlpha;
+    mOcclusionAlphaConvergenceSpeed = gDefaultOcclusionAlphaConvergenceSpeed;
+    mOcclusionObstacleRadiusBlendFactor.x = gDefaultOcclusionObstacleRadiusBlendFactor.x;
+    mOcclusionObstacleRadiusBlendFactor.y = gDefaultOcclusionObstacleRadiusBlendFactor.y;
+    mOcclusionObstacleRadiusBlendFactor.z = gDefaultOcclusionObstacleRadiusBlendFactor.z;
+    mHeightPercentToCanopyAlpha = gDefaultHeightPercentToCanopyAlpha;
+    mCanopyAlphaMultiplier = gDefaultCanopyAlphaMultiplier;
+    mMaxDistToCanopyAlpha = gDefaultMaxDistToCanopyAlpha;
+    mCameraAlphaRadius = gDefaultCameraAlphaRadius;
 
     mObstacleModelFootprints.mRehashPolicy.mfMaxLoadFactor = g_1485720;
     mObstacleModelFootprints.mRehashPolicy.mfGrowthFactor = g_1470f1c;
@@ -6275,7 +6272,7 @@ void cObstacleManager::Destroy()
     FUN_00b76160(this);
 
     int n = mObstaclePool.end - mObstaclePool.begin;
-    while (n < g_156b3ac) {
+    while (n < gObstaclePoolTargetCount) {
         void* nm = NounManager(0x3ed8573);
         int* noun = (int*)CreateNoun(nm);
         if (noun != 0) {
@@ -6569,9 +6566,9 @@ void cSpawner::ResetLights()
                 }
             }
             cBeamLight* pLight = *pSlot;
-            pLight->mMatrix = g_identity;
+            pLight->mMatrix = gBoxIdentityMatrix;
             pLight->mScale = 1.0f;
-            pLight->mPosition = g_zeroVec;
+            pLight->mPosition = gBoxOrigin;
             pLight->mDirty = 0;
             pLight->mDirtyCount = 0;
             pLight->mFlags &= ~1u;
@@ -6732,10 +6729,10 @@ void Mgr::Update(int a, float b)
         void* host = ((VtApp*)app)->GetHost();
         void* view = ((VtHost*)host)->GetViewer();
         if (view != 0) {
-            float cam[3] = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
-            float v1[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
-            float v2[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
-            float v3[3]  = { DAT_01687ad4, DAT_01687ad8, DAT_01687adc };
+            float cam[3] = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
+            float v1[3]  = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
+            float v2[3]  = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
+            float v3[3]  = { gBoxOrigin.x, gBoxOrigin.y, gBoxOrigin.z };
             Vec18* p;
             Vec18* e;
             ((Ext*)view)->FUN_007c3d30(cam, v1, v2, v3);
@@ -6743,7 +6740,7 @@ void Mgr::Update(int a, float b)
             e = mpPendingEnd;
             if (p != e) {
                 do {
-                    if (((p->v[0] != DAT_01687ad4) || (p->v[1] != DAT_01687ad8) || (p->v[2] != DAT_01687adc))
+                    if (((p->v[0] != gBoxOrigin.x) || (p->v[1] != gBoxOrigin.y) || (p->v[2] != gBoxOrigin.z))
                         && (p->v[3] != 0.0f)) {
                         Sample(cam, p->v);
                     }
@@ -7322,33 +7319,33 @@ bool cPieMenuScreenPosition::ShouldBeVisible()
 void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag)
 {
     IV_s00b7_cc60* pie = 0;
-    if (DAT_0168817c != 0) {
+    if (gPieMenu != 0) {
         FUN_00818330();
-        ((void(__thiscall*)(void*))VT(DAT_0168817c, 0x24))(DAT_0168817c);
-        void* old = DAT_0168817c;
+        ((void(__thiscall*)(void*))VT(gPieMenu, 0x24))(gPieMenu);
+        void* old = gPieMenu;
         if (old) {
-            DAT_0168817c = 0;
+            gPieMenu = 0;
             ((void(__thiscall*)(void*))VT(old, 4))(old);
         }
         void* gim = SP_GameInputManager();
         ((void(__thiscall*)(void*, int, int))VT(gim, 0x64))(gim, 0x4518450, 1);
     }
-    DAT_01688150 = screen;
-    DAT_01688154 = 1;
+    gPieMenuScreen = screen;
+    gPieMenuShown = 1;
     void* mem = operator_new(200, "Simulator/Pie Menu", 0, 0, 0, 0);
     if (mem)
         pie = (IV_s00b7_cc60*)((void*(__fastcall*)(void*))SPUIPieMenu_ctor)(mem);
-    IV_s00b7_cc60* old = (IV_s00b7_cc60*)DAT_0168817c;
+    IV_s00b7_cc60* old = (IV_s00b7_cc60*)gPieMenu;
     if (pie != old) {
         if (pie) ((void(__thiscall*)(void*))VT(pie, 0))((void*)pie);
-        DAT_0168817c = pie;
+        gPieMenu = pie;
         if (old) ((void(__thiscall*)(void*))VT(old, 4))((void*)old);
     }
-    char ok = ((char(__thiscall*)(IV_s00b7_cc60*, const wchar_t*, const wchar_t*, int, int, int, int))VT(DAT_0168817c, 0x1c))
-                  ((IV_s00b7_cc60*)DAT_0168817c, L"PieMenuBase", L"PieMenuIcons", 0x40464100, 0, 0, 0);
+    char ok = ((char(__thiscall*)(IV_s00b7_cc60*, const wchar_t*, const wchar_t*, int, int, int, int))VT(gPieMenu, 0x1c))
+                  ((IV_s00b7_cc60*)gPieMenu, L"PieMenuBase", L"PieMenuIcons", 0x40464100, 0, 0, 0);
     if (ok) {
         PieVec* pv = (PieVec*)vec;
-        void* gp = DAT_0168817c;
+        void* gp = gPieMenu;
         ((void(__fastcall*)(void*, int, void*, void*))FUN_00817eb0)(gp, 0, (void*)FUN_00b7c790, vec);
         int count = (int)((char*)pv->mpEnd - (char*)pv->mpBegin) / 0x18;
         for (int i = 0; i < count; i++) {
@@ -7356,7 +7353,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
             ((void(__fastcall*)(void*, int, int, int, int, int))FUN_0081a940)
                 (gp, 0, e->mField10, e->mField00, e->mField14, 1);
         }
-        gp = DAT_0168817c;
+        gp = gPieMenu;
         ((void(__fastcall*)(void*, int, void*, void*))FUN_008182c0)(gp, 0, (void*)PieMenuAcceptCallback, vec);
     }
 
@@ -7385,7 +7382,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
     void* sp = operator_new(0x14, "Simulator/cPieMenuScreenPosition", 0, 0, 0, 0);
     void* scr = sp ? ((void*(__fastcall*)(void*, int, int*))SPUIPieMenuScreenPos_ctor)(sp, 0, screen) : 0;
     ((void(__fastcall*)(void*, int, float, float, void*, int))FUN_00819ad0)
-        (DAT_0168817c, 0, f1, f2, scr, 7);
+        (gPieMenu, 0, f1, f2, scr, 7);
 }
 
 // @ 0x00b7cfa0

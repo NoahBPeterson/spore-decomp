@@ -250,12 +250,12 @@ static __inline const float& hkMax2(const float& a, const float& b)
 // ---- items of slice s009d0c90 end
 
 // ---- items of slice s009d1b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int32_t  g_1550b6c;   // 0x01550b6c  layout mode (5 -> derive from game data)
-extern uint32_t g_15515dc;   // 0x015515dc  enable per-entry atlas offsets
-extern uint8_t  g_1551256;   // 0x01551256  enable per-entry shear correction
-extern float    g_166c680;   // 0x0166c680  lazily initialised: pi/2
-extern float    g_166c684;   // 0x0166c684  lazily initialised: 75deg / 30deg
-extern uint32_t g_166c688;   // 0x0166c688  lazy-init bit flags
+int32_t  gAtlasLayoutMode = 5;   // 0x01550b6c  layout mode (5 -> derive from game data)
+uint32_t gAtlasOffsetsEnabled = 1;   // 0x015515dc  enable per-entry atlas offsets
+uint8_t  gShearCorrectionEnabled = 1;   // 0x01551256  enable per-entry shear correction
+float    sMaxShearAngle;   // 0x0166c680  lazily initialised: pi/2
+float    sMinAngleScale;   // 0x0166c684  lazily initialised: 75deg / 30deg
+uint32_t sAngleScaleInitFlags;   // 0x0166c688  lazy-init bit flags
 extern float    g_big;       // 0x014479b4  largest useful 1e6
 extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
@@ -474,7 +474,7 @@ struct Locomotion {
 extern float DAT_01551258;   // distance threshold
 extern float DAT_01551500;   // sqrt domain constant
 extern float DAT_01551504;   // gait time scale
-extern float  DAT_0166c69c;                             // sScale
+float  sInvSqrtScale;                             // sScale
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
 struct R30 {
@@ -578,7 +578,7 @@ struct AnimDyn {
     void   FUN_009d42b0(Obj2* p);                   // 0x009d42b0
 };
 template <class T> inline const T& eastl_max(const T& a, const T& b) { return (a < b) ? b : a; }
-extern uint32 DAT_0166c6a0;                             // its guard dword
+uint32 sInvSqrtScaleGuard;                             // its guard dword
 // ---- items of slice s009d3950 end
 
 // ---- items of slice s009d5600 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1747,7 +1747,7 @@ void Layout::Apply(Src* s)
                 if ((int)limit <= (int)idx)
                     break;
                 uint8_t* e = g->items[i];
-                if (g_15515dc == 0 || s->WantsOffsets() == false)
+                if (gAtlasOffsetsEnabled == 0 || s->WantsOffsets() == false)
                 {
                     *(float*)(e + 0x60) = 0.0f;
                     *(void**)(e + 0x64) = 0;
@@ -1782,8 +1782,8 @@ void Layout::AlignLines()
 
     float lineH = ((fn + 2.0f) / fn) * b.ey;
 
-    uint32_t mode = (uint32_t)g_1550b6c;
-    if (g_1550b6c == 5)
+    uint32_t mode = (uint32_t)gAtlasLayoutMode;
+    if (gAtlasLayoutMode == 5)
     {
         uint8_t* a  = *(uint8_t**)((uint8_t*)f48 + 0x24);
         uint8_t* c8 = *(uint8_t**)(a + 0xc8);
@@ -2068,13 +2068,13 @@ float Layout::AngleScale(float angle)
 {
     int n = (int)(ie - ib);
 
-    if ((g_166c688 & 1) == 0)
+    if ((sAngleScaleInitFlags & 1) == 0)
     {
-        g_166c688 |= 1;
-        g_166c684 = (n < 7) ? 1.30899692f : 0.52359879f;
+        sAngleScaleInitFlags |= 1;
+        sMinAngleScale = (n < 7) ? 1.30899692f : 0.52359879f;
     }
 
-    float best = g_166c684;
+    float best = sMinAngleScale;
     if (n > 0)
     {
         float    base = f84;
@@ -2086,14 +2086,14 @@ float Layout::AngleScale(float angle)
         {
             uint8_t* e     = EntryOf(a, *p);
             float    scale = base;
-            if (g_1551256 != 0)
+            if (gShearCorrectionEnabled != 0)
             {
-                if ((g_166c688 & 2) == 0)
+                if ((sAngleScaleInitFlags & 2) == 0)
                 {
-                    g_166c688 |= 2;
-                    g_166c680 = 1.57079637f;
+                    sAngleScaleInitFlags |= 2;
+                    sMaxShearAngle = 1.57079637f;
                 }
-                float t = fabsf(angle) / g_166c680;
+                float t = fabsf(angle) / sMaxShearAngle;
                 if (t > 1.0f)
                     t = 1.0f;
                 scale = base - ((*(float*)(e + 0xc0) * t) * t) * t;
@@ -2535,8 +2535,8 @@ float AnimDyn::FUN_009d3950(Obj2* p, float dt, int x)
 // @ 0x009d3a20
 float AnimDyn::FUN_009d3a20(Obj2* p, float a, int x, float b)
 {
-    float sScale = (DAT_0166c6a0 & 1) ? DAT_0166c69c
-                                      : (DAT_0166c6a0 |= 1, DAT_0166c69c = 1.0f / sqrtf(DAT_01551500));
+    float sScale = (sInvSqrtScaleGuard & 1) ? sInvSqrtScale
+                                      : (sInvSqrtScaleGuard |= 1, sInvSqrtScale = 1.0f / sqrtf(DAT_01551500));
 
     // lo = per-axis extent, hi = pose term; the two branches differ only in the lo term
     // (sqrt(f70)*sqrt(|v|^2) vs sqrt(f70)*f08) and the retail keeps both on the x87 stack.

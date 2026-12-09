@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16ca0d8[];
 extern "C" char g_16ca404[];
 
 #include "EA/Allocator/GlobalOperators.h"
@@ -533,7 +532,7 @@ extern char gSpecialMode;                 // 0x01654c10
 extern int g_lightIdCounter;                       // 0x15b14e4
 extern unsigned g_rasterStageDirty;               // 0x16fa3a8
 extern void** g_ppRaster16c9f58;                  // 0x16c9f58
-extern int g_rasterCur16f9674;                    // 0x16f9674
+int gCurrentRaster;
 extern void* g_rasterTable16f9650[17];            // 0x16f9650
 extern unsigned g_16f9554;                        // 0x16f9554
 extern int g_16fa1c4;                             // 0x16fa1c4
@@ -895,20 +894,18 @@ struct RasterView {
 };
 extern cDirectPropertyList_s00fa_3860* gAppProperties;       // 0x15fd918
 extern cViewer_s00fa_3860 g_viewer16c9f60;                   // 0x16c9f60
-extern cViewer_s00fa_3860 g_viewer16ca0d8;                   // 0x16ca0d8
+cViewer_s00fa_3860 gLayerRTTViewer;
 void* FUN_0067ddb0();                             // 0x0067ddb0
 void  D3D9Sync();                                 // 0x011f21a0
 // ---- items of slice s00fa3860 end
 
 // ---- items of slice s00fa5610 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_ZeroX;                                   // 0x016c9e8c
-extern float g_ZeroY;                                   // 0x016c9e90
-extern float g_ZeroZ;                                   // 0x016c9e94
+float gTerrainZeroVec[3];  // zero vector (x, y, z)
 extern float g_Ident[9];                                // 0x016c9f24 (3x3 block to 0x016c9f44)
-extern uint32_t* g_16f6ee0;                                      // 0x016f6ee0 (pointer to state flags)
-extern void* g_16c9e68;                                          // 0x016c9e68
+uint32_t* gpLayerRTTFlags;  // bit 2: base layer redrawn, bit 8: reflection layer redrawn
+void* gBaseLayerResource;
 extern void* g_16c9f5c;                                          // 0x016c9f5c
-extern bool g_15b14e8;                                           // 0x015b14e8
+bool gClearViewerAfterLayerRTT = true;
 struct Vec3f { float x, y, z; };
 struct cQuad {
     char pad0[8];
@@ -1003,7 +1000,7 @@ struct SPTransform {
     float rot[9];
     SPTransform() : a(0), b(0), scale(1.0f)
     {
-        pos.x = g_ZeroX; pos.y = g_ZeroY; pos.z = g_ZeroZ;
+        pos.x = gTerrainZeroVec[0]; pos.y = gTerrainZeroVec[1]; pos.z = gTerrainZeroVec[2];
         for (int i = 0; i < 9; ++i) rot[i] = g_Ident[i];
     }
 };
@@ -1400,7 +1397,6 @@ static __forceinline bool GetTyped(PropList* l, uint32_t id, int type, Property_
 extern int gTerrainMapJobFlags;                     // 0x016c9e64
 extern void TerrainMapJobCallback();                // 0x00fa9830
 extern int   g16c9e7c[3];                                       // 0x016c9e7c
-extern float g16c9e8c;                                          // 0x016c9e8c
 extern void __cdecl FUN_00fbf570(int arg, float radius, int count);             // 0x00fbf570
 #pragma intrinsic(_InterlockedExchange)
 namespace EA {
@@ -2005,10 +2001,10 @@ struct cGridTool {
 
 // ---- items of slice s00f977c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Rect4 { uint32_t v[4]; };     // 16-byte rect returned by the state manager
-extern Rect4 g_16ca590;              // 0x016ca590
-extern uint32_t g_16ca5a0;           // 0x016ca5a0  static-init guard
+Rect4 gWaterViewRect;
+uint32_t gWaterViewRectInitGuard;
 extern uint32_t g_16f65a0;           // 0x016f65a0  active vertex descriptor
-extern uint32_t g_16c9e78;           // 0x016c9e78  wanted vertex descriptor
+uint32_t gMultipleStreamsVertexDesc;
 extern uint32_t g_16f9110;           // 0x016f9110  soft-state-dirty flags
 extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
 extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
@@ -2187,9 +2183,6 @@ extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
 extern void* vtbl_01490940;     // 0x01490940
 extern void* vtbl_0149093c;     // 0x0149093c
-extern float g_DAT_16c9e8c;     // 0x016c9e8c
-extern float g_DAT_16c9e90;     // 0x016c9e90
-extern float g_DAT_16c9e94;     // 0x016c9e94
 extern float g_DAT_16c9f24;     // 0x016c9f24
 void* __cdecl MemZero(void* p, int value, unsigned int size);       // 0x011e073e (CRT memset thunk)
 struct float3 {
@@ -2370,7 +2363,6 @@ extern void* g_imgMgr;              // 0x015b11f0
 extern float g_dat15b1194;          // 0x015b1194
 extern float g_dat15b1198;          // 0x015b1198
 extern float g_dat15b119c;          // 0x015b119c
-extern void* g_dat016c9e68;         // 0x016c9e68
 extern void* g_dat016c9e40;         // 0x016c9e40
 extern int   g_dat016c9e44[];       // 0x016c9e44
 extern uint32_t g_colorMap[2];      // 0x015b1218
@@ -2607,9 +2599,6 @@ static inline void EnsureRaster(RasterObj* r)
 
 // ---- items of slice s00f9c470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int*   g_p16c9f5c;         // 0x016c9f5c
-extern const float g_e8c;         // 0x016c9e8c
-extern const float g_e90;         // 0x016c9e90
-extern const float g_e94;         // 0x016c9e94
 extern const float g_f24;         // 0x016c9f24
 extern const float g_f28;         // 0x016c9f28
 extern const float g_f2c;         // 0x016c9f2c
@@ -2811,7 +2800,6 @@ virtual void v60();
 
 // ---- items of slice s00f9df20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_16fa3a8;          // 0x016fa3a8 raster stage dirty bits
-extern uint32_t g_16f9674;          // 0x016f9674
 extern uint8_t g_15b11a0[];          // 0x015b11a0
 extern uint32_t g_15b1150[];       // 0x015b1150
 extern uint32_t g_15b115c[];       // 0x015b115c
@@ -2822,16 +2810,13 @@ extern void __cdecl SetTexture(int slot, uint32_t h);             // 0x006dd2e0
 extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006ddcc0
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
 extern uint32_t g_15b11f0;                                          // 0x015b11f0
-extern uint32_t g_15b14c8;                                          // 0x015b14c8
+uint32_t gScatterTextureSize = 256;
 extern const float k_13ec4d8;                                       // 0x013ec4d8
-extern const float g_16c9e8c;                                       // 0x016c9e8c
-extern const float g_16c9e90;                                       // 0x016c9e90
-extern const float g_16c9e94;                                       // 0x016c9e94
 extern const float g_16c9f24;                                       // 0x016c9f24
 extern const float g_hkRealOne;                                     // 0x01485720 (_HK_REAL_ONE)
-extern const float g_15b14c0;                                       // 0x015b14c0
-extern const float g_15b14c4;                                       // 0x015b14c4
-extern uint8_t     g_16ca5a5;                                       // 0x016ca5a5
+float gScatterRadiusChangeThreshold = 10.0f;
+float gScatterMoveThreshold = 100.0f;
+uint8_t gScatterUpdateEnabled;
 extern void __cdecl IssueScatterShader(uint32_t id, uint32_t a, uint32_t b);   // 0x00777ae0
 extern "C" float __cdecl sqrtf(float);
 extern "C" float __cdecl fabsf(float);
@@ -3167,9 +3152,9 @@ struct cSPTransform_s00f9_df20 {                                               /
     {
         mFlags = 0;
         mFlags2 = 0;
-        mOffset.x = g_16c9e8c;
-        mOffset.y = g_16c9e90;
-        mOffset.z = g_16c9e94;
+        mOffset.x = gTerrainZeroVec[0];
+        mOffset.y = gTerrainZeroVec[1];
+        mOffset.z = gTerrainZeroVec[2];
         mScale = g_hkRealOne;
         mRotation.Assign(&g_16c9f24);
     }
@@ -3543,7 +3528,6 @@ struct TerrainSphereReg {
 // ---- items of slice s00fa1bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e073e(void* dst, int zero, unsigned size);   // 0x011e073e memset thunk
 extern float g_Float016c9e98[4];        // 0x016c9e98 .. 0x016c9ea4
-extern float g_Float016c9e8c[3];        // 0x016c9e8c .. 0x016c9e94
 extern float g_Float015b117c[4];        // 0x015b117c .. 0x015b1188
 extern int   g_TerrainSphereCount;      // 0x016c9e88
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned size);  // 0x011e0744 memcpy
@@ -5010,12 +4994,12 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 {
     cPropertyList_s00f9_77c0* props = (cPropertyList_s00f9_77c0*)g_sAppProps;
 
-    if ((g_16ca5a0 & 1) == 0)
-        g_16ca5a0 |= 1;
+    if ((gWaterViewRectInitGuard & 1) == 0)
+        gWaterViewRectInitGuard |= 1;
 
-    g_16ca590 = ((StateMgr*)mpStateMgr)->GetRect();
+    gWaterViewRect = ((StateMgr*)mpStateMgr)->GetRect();
 
-    FUN_00777ae0(0x250, &g_16ca590, 0);
+    FUN_00777ae0(0x250, &gWaterViewRect, 0);
     FUN_00777ae0(0x255, (const void*)1, 0);
 
     uint32_t type;
@@ -5047,7 +5031,7 @@ void cTerrainSphere_s00f9_77c0::RenderWater(uint32_t a, uint32_t b)
 // @ 0x00f981d0
 void cTerrainSphere_s00f9_77c0::RenderAtmosphere(uint32_t a, uint32_t b)
 {
-    uint32_t want = g_16c9e78;
+    uint32_t want = gMultipleStreamsVertexDesc;
     uint32_t have = g_16f65a0;
     if (!have || !rw_VertexDescriptor_AreEqual((void*)have, (void*)want))
         g_16f9110 |= 0x100000;
@@ -5863,9 +5847,9 @@ cSPTransform2* cSPTransform2::Init(const cSPTransform2* src)
 {
     mModCount = 0;
     mFlags = 0;
-    mTrans[0] = g_DAT_16c9e8c;
-    mTrans[1] = g_DAT_16c9e90;
-    mTrans[2] = g_DAT_16c9e94;
+    mTrans[0] = gTerrainZeroVec[0];
+    mTrans[1] = gTerrainZeroVec[1];
+    mTrans[2] = gTerrainZeroVec[2];
     mScale = kOne;
     Matrix3_Assign(&mRot, &g_DAT_16c9f24);
     mF98 = 0.0f;
@@ -6232,7 +6216,7 @@ void cTS142::FUN_00f9bee0(void* p2)
         self = 0;
     if (((Tp1)VTO(p2, 0x58))(p2, 8) != self)
         return;
-    if (g_dat016c9e68 != 0)
+    if (gBaseLayerResource != 0)
         FUN_00f96c60();
     if (mF8d8 != 0)
         FUN_00f998f0();
@@ -6345,7 +6329,7 @@ void __stdcall FUN_00f9c470(int param_1, int param_2)
         float mm[9] = { g_f24, g_f28, g_f2c, g_f30, g_f34, g_f38, g_f3c, g_f40, g_f44 };
         Basis3 s;
         s.flags = 0;
-        s.vec.x = g_e8c; s.vec.y = g_e90; s.vec.z = g_e94; s.vec.w = 1.0f;
+        s.vec.x = gTerrainZeroVec[0]; s.vec.y = gTerrainZeroVec[1]; s.vec.z = gTerrainZeroVec[2]; s.vec.w = 1.0f;
         memcpy(&s.mat, mm, sizeof(mm));
         s.Normalize(rec);
         ((cViewerS*)0x16ca260)->SetBasis(&s);
@@ -6774,7 +6758,7 @@ void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, con
 // @ 0x00f9df20
 void cTerrainSphere7::UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* pRaster, const void* pData, uint32_t arg)
 {
-    if (g_16ca5a5) {
+    if (gScatterUpdateEnabled) {
         if (mScatterState == 6) {
             cSPTransform_s00f9_df20 xform;
             pViewer->GetTransform(&xform);
@@ -6791,7 +6775,7 @@ void cTerrainSphere7::UpdateScatter(cScatterViewer* pViewer, Raster_s00f9_df20* 
                                  + xform.mOffset.y * xform.mOffset.y
                                  + xform.mOffset.x * xform.mOffset.x);
 
-            if (dist > g_15b14c4 || fabsf(lenOld - lenNew) > g_15b14c0)
+            if (dist > gScatterMoveThreshold || fabsf(lenOld - lenNew) > gScatterRadiusChangeThreshold)
                 mScatterState = -1;
             else
                 mScatterState = 0;
@@ -6858,7 +6842,7 @@ void cScatterSphere::InitScatterTexture2()
     FUN_0067dda0();
     ResMgr* res = GetResMgr();
     g_imageSlot2.GetImageResource(
-        res->CreateTexture(0x7ef570ccu, g_15b11f0, g_15b14c8, g_15b14c8, 1, 0x1009, 0x15, 0));
+        res->CreateTexture(0x7ef570ccu, g_15b11f0, gScatterTextureSize, gScatterTextureSize, 1, 0x1009, 0x15, 0));
 
     g_scatterViewer2.Init(false);
     g_scatterViewer2.SetImage(g_pScatterTex2->mpImage);
@@ -6874,8 +6858,8 @@ void cScatterSphere::InitScatterTexture2()
     cViewQuad quad;
     quad.x = 0;
     quad.y = 0;
-    quad.width = g_15b14c8;
-    quad.height = g_15b14c8;
+    quad.width = gScatterTextureSize;
+    quad.height = gScatterTextureSize;
     g_scatterViewer2.SetQuad((uint16_t*)&quad);
 }
 
@@ -6896,7 +6880,7 @@ void cScatterHost::RebuildEffects()
     mpSensorMgr = (cScatterMgr*)EffectsManagerPtr()->V4c(0xd0a45522u, 0);
     mpEffectMgr = FUN_006eea10();
     mpEffectMgr->V78(7);
-    mpEffectMgr->V84((unsigned)g_16ca0d8, GetAppHost()->V50());
+    mpEffectMgr->V84((unsigned)&gLayerRTTViewer, GetAppHost()->V50());
     mpSensorMgr->V1c(mpEffectMgr.p);
     mpSensorMgr->V24(2);
     mpSensorMgr->GetProbe(0x8ebc7a73u, 0, (void**)mpProbe.AsOutParam());
@@ -6914,7 +6898,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     }
     if (mode == 3) {
         g_16fa3a8 |= 0x200;
-        g_16f9674 = 0;
+        gCurrentRaster = 0;
         uint32_t h = GetApp()->Get()->Get();
         terrain->params->Setup(h, 100.0f, 3);
         terrain->RefreshA();
@@ -7798,9 +7782,9 @@ cTerrainSphere_s00fa_1bc0::cTerrainSphere_s00fa_1bc0()
     mF8D8[3] = 0;
     mF8EA = 0;
     mF8E8 = 0;
-    mF8EC[0] = g_Float016c9e8c[0];
-    mF8EC[1] = g_Float016c9e8c[1];
-    mF8EC[2] = g_Float016c9e8c[2];
+    mF8EC[0] = gTerrainZeroVec[0];
+    mF8EC[1] = gTerrainZeroVec[1];
+    mF8EC[2] = gTerrainZeroVec[2];
     mF8F8 = 1.0f;
     mMat8FC.Assign(&g_IdentityMatrix);
     mF920 = -1;
@@ -8069,7 +8053,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     if (b) {
         void* raster = *g_ppRaster16c9f58;
         g_rasterStageDirty |= 0x200;
-        g_rasterCur16f9674 = 0;
+        gCurrentRaster = 0;
         unsigned bit = 1;
         for (void** p = g_rasterTable16f9650; p < g_rasterTable16f9650 + 17; p++) {
             if (*p == raster) {
@@ -8094,7 +8078,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
             g_viewer16c9f60.SetTarget(raster);
             g_viewer16c9f60.Clear(1);
         }
-        g_rasterCur16f9674 = *(int*)g_ppRaster16c9f58;
+        gCurrentRaster = *(int*)g_ppRaster16c9f58;
         g_rasterStageDirty |= 0x200;
         g_16f9554 |= 0x73;
         g_16fa1c4 = 3;
@@ -8108,8 +8092,8 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
         void* m = app->v50();
         viewer = ((ModeVt*)m)->v1c();
     }
-    g_viewer16ca0d8.Copy((cViewer_s00fa_3860*)viewer, false, false);
-    g_viewer16ca0d8.SetRaster(&g_15b1200, true);
+    gLayerRTTViewer.Copy((cViewer_s00fa_3860*)viewer, false, false);
+    gLayerRTTViewer.SetRaster(&g_15b1200, true);
     SphereData* d2 = (SphereData*)((TerrainVt*)this)->v10();
     const float* c2 = d2->mColor;
     float r2 = c2[0];
@@ -8120,17 +8104,17 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     col2.g = g2;
     col2.b = b2;
     col2.a = 0.0f;
-    g_viewer16ca0d8.SetClearColor(col2);
-    g_viewer16ca0d8.Clear(7);
+    gLayerRTTViewer.SetClearColor(col2);
+    gLayerRTTViewer.Clear(7);
     b = props->GetDescription(0x2be0cf8e);
     if (b)
-        DrawAtmoQuads(&g_viewer16ca0d8, a3);
+        DrawAtmoQuads(&gLayerRTTViewer, a3);
     b = props->GetDescription(0xe13ce337);
     if (b) {
         if (mpFaceQuads == 0)
             FUN_00f9e3a0();
         g_16fa3a0 |= 2;
-        void* local = &g_viewer16ca0d8;
+        void* local = &gLayerRTTViewer;
         g_16f9480 = 7;
         D3D9Sync();
         void* q = ((FaceQuadVt*)mpFaceQuads)->vA0();
@@ -8143,7 +8127,7 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     }
     b = props->GetDescription(0x3dcdb1d1);
     if (b)
-        RefractionMapRender(&g_viewer16ca0d8, a3);
+        RefractionMapRender(&gLayerRTTViewer, a3);
     b = gAppProperties->GetDescription(0x552b4af);
     if (b) {
         void* m = FUN_0067ddb0();
@@ -9023,41 +9007,41 @@ void cTerrainSphere_s00fa_5610::DrawLayerRTT(void** a1, void* a2, void*)
     bool bRefl = props->GetDescription(0xf1a9135a);
     bool bSecond = props->GetDescription(0x797fcd8c);
 
-    *g_16f6ee0 &= ~2u;
+    *gpLayerRTTFlags &= ~2u;
     if (bBase) {
-        if (g_16c9e68 == 0)
+        if (gBaseLayerResource == 0)
             FUN_00f96b40();
         if (!mStaticRTTValid) {
             FUN_00fa3860(*a1, a2);
-            *g_16f6ee0 |= 2u;
+            *gpLayerRTTFlags |= 2u;
         }
     } else {
         if (mpFaceQuads)
             FUN_00f998f0();
-        if (g_16c9e68 != 0)
+        if (gBaseLayerResource != 0)
             FUN_00f96c60();
     }
-    *g_16f6ee0 &= ~8u;
+    *gpLayerRTTFlags &= ~8u;
     if (bRefl) {
         if (g_16c9f5c == 0)
             FUN_00f9e280();
         if (!mStaticRTTValid) {
             FUN_00f9c470(*a1, a2);
-            *g_16f6ee0 |= 8u;
+            *gpLayerRTTFlags |= 8u;
         }
     } else {
         if (g_16c9f5c != 0)
             ShutdownScatterTexture2();
     }
-    if (g_15b14e8 && (bRefl || bBase))
+    if (gClearViewerAfterLayerRTT && (bRefl || bBase))
         ((cViewer_s00fa_5610*)*a1)->Clear(6);
 
     if (bSecond) {
         uint32_t bit = 0x200;
         g_rasterStageDirty |= bit;
-        g_rasterCur16f9674 = 0;
+        gCurrentRaster = 0;
         FUN_00f9df20(*a1, *g_ppRaster16c9f58, pad32c_770, a2);
-        g_rasterCur16f9674 = (int)*g_ppRaster16c9f58;
+        gCurrentRaster = (int)*g_ppRaster16c9f58;
         g_rasterStageDirty |= bit;
         g_16f9554 |= 0x73;
         int three = 3;
@@ -10478,7 +10462,7 @@ void cTerrainSphere_s00fa_a5c0::UpdatePostCamera(int arg1, int arg2)
         vals[1] = mConfig->m50;
         vals[2] = mConfig->m54;
         float* radius = (vals[0] > vals[1]) ? &vals[0] : &vals[1];
-        ModelManager_s00fa_a5c0()->v1c(0x3fbae24)->v15c(0, &g16c9e8c, *radius);
+        ModelManager_s00fa_a5c0()->v1c(0x3fbae24)->v15c(0, gTerrainZeroVec, *radius);
     }
 
     cTerrainSphere_s00fa_a5c0* base = (cTerrainSphere_s00fa_a5c0*)((char*)this - mField36c);

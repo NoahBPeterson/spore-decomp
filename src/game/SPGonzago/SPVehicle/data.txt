@@ -1,0 +1,11 @@
+014749a8 kStimulusMaxDuration
+014749b0 kFloatRoundMagic
+0157c920 gTargetPropDesc
+0157c95c gActionPropDesc
+0157c998 gMovePointPropDesc
+0157c9d4 gPlayerIDPropDesc
+01699b08 gVehicleInvalidPosition
+0169a280 gVehicleTwoPi
+0169a284 gQuarterSineStep
+0169a288 gQuarterSineScale
+0169a37c gVehiclePathInvalidPosition

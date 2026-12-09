@@ -33,10 +33,10 @@ extern "C" char g_15acd1c[];
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t g_15acb40;                              // 0x015ACB40
 extern uint8_t g_1569ab8;                              // 0x01569AB8
-extern float g_1688270;                                // 0x01688270
-extern float g_156b5d4;                                // 0x0156B5D4
-extern float g_156b5d8;                                // 0x0156B5D8
-extern int g_15acc34;                                  // 0x015ACC34
+float gGravity;                   // current gravity property
+float gDefaultGravity = -9.8f;
+float gGravityTimeScale = 1.0f;   // sqrt(gGravity / gDefaultGravity) * property
+int gGameMode;                    // 4 == in-game
 #include <math.h>
 #include <intrin.h>
 #include "SP/cGameNounManager.h"
@@ -299,7 +299,7 @@ extern "C" Vec3* normalized_safe(Vec3* pOut, const Vec3* pIn);   // 0x00449C20
 
 // ---- items of slice s00ef07d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern CCitySim*       DAT_0167a690;      // 0x167a690 cCitySimulator singleton
-extern CSimSingleton*  DAT_0168d824;      // 0x168d824 SimSingleton
+CSimSingleton* gEditorSimSingleton;      // lazily created SimSingleton
 extern "C" void*  FUN_0067cab0();                                       // 0x67cab0
 extern "C" SNounMgr*  FUN_00b3d230();                                       // 0xb3d230 (no-arg getter)
 extern "C" SScenario*  FUN_00b3d240();                                       // 0xb3d240 (no-arg getter)
@@ -343,11 +343,10 @@ extern "C" void    FUN_00ef0cd0_f();                                     // 0xef
 typedef unsigned char u8;
 typedef unsigned int  u32;
 struct Strategy;
-extern u32         DAT_015acc34;      // 0x15acc34 game mode (4 == in-game)
-extern u8          DAT_015acd18;      // 0x15acd18 mouse-wheel dedup valid flag
-extern u32         DAT_015acd14;      // 0x15acd14 last wheel x (float bits)
-extern u32         DAT_015acd10;      // 0x15acd10 last wheel y (float bits)
-extern u32         DAT_015acd0c;      // 0x15acd0c last wheel arg
+unsigned char gLastWheelValid = 1;        // dedup state valid
+unsigned gLastWheelX = 0xbf800000u;       // float bits (-1.0f)
+unsigned gLastWheelY = 0xbf800000u;       // float bits (-1.0f)
+unsigned gLastWheelArg = 0xffffffffu;     // last mouse-wheel event, for dedup
 extern u8          DAT_016c7b34;      // 0x16c7b34
 extern u8          DAT_016c7b35;      // 0x16c7b35
 extern u8          DAT_016c7b36;      // 0x16c7b36
@@ -640,7 +639,6 @@ extern "C" void __fastcall FUN_00ed5d70(void*);                      // 0xed5d70
 extern "C" void __fastcall FUN_00ebd220(void*);                      // 0xebd220
 extern "C" char  G_15acc30[];      // 0x15acc30  the Sim singleton
 extern "C" char  G_15accc8[];      // 0x15accc8  the scenario record
-extern "C" int   G_15acc34;        // 0x15acc34  active mode
 extern "C" int   G_15acc2c;        // 0x15acc2c
 extern "C" int   G_15accec;        // 0x15accec
 extern "C" int   G_15accf0;        // 0x15accf0
@@ -3359,7 +3357,7 @@ void* __cdecl FUN_007c4010(void*);
 // ---- items of slice s00efee60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    g_mgr;           // 0x016c7b88 (singleton pointer variable)
 extern float   g_016c7d20;       // 0x016c7d20
-extern float   g_016c7d24;       // 0x016c7d24
+float gAudioMuteFlag;             // toggled between 0 and 1
 extern uint8_t g_016065f8;       // 0x016065f8
 extern uint8_t g_015ad298[];     // 0x015ad298
 extern "C" void* __cdecl FUN_00f3e8a0(int);                 // 0x00f3e8a0
@@ -3512,7 +3510,7 @@ void FUN_00ef00b0()
 // @ 0x00ef00d0
 bool FUN_00ef00d0()
 {
-    return g_15acc34 != 4;
+    return gGameMode != 4;
 }
 
 // @ 0x00ef00e0
@@ -3692,14 +3690,14 @@ void FUN_00ef0570()
             g_15acb40 = *u.p->GetBool();
         g_1569ab8 = (g_15acb40 == 0);
         if (g_15fd918 && g_15fd918->Get(0xe2598dcf, &u.p) && u.p->mType == 0xd)
-            g_1688270 = *u.p->GetFloat();
+            gGravity = *u.p->GetFloat();
         u.f = 1.0f;
         IProp* prop;
         if (g_15fd918 && g_15fd918->Get(0x5908481, &prop) && prop->mType == 0xd)
             u.f = *prop->GetFloat();
-        float cur = g_1688270;
-        if (cur != g_156b5d4)
-            g_156b5d8 = sqrtf(g_1688270 / g_156b5d4) * u.f;
+        float cur = gGravity;
+        if (cur != gDefaultGravity)
+            gGravityTimeScale = sqrtf(gGravity / gDefaultGravity) * u.f;
     }
     return FUN_00eed090();
 }
@@ -3707,7 +3705,7 @@ void FUN_00ef0570()
 // @ 0x00ef0670
 bool CEditor::OnMouseDown(uint id, float x, float y, uint flags)
 {
-    if (g_15acc34 != 4)
+    if (gGameMode != 4)
         return 1;
     if (g_15ad298->v3c())
         g_15ad298->v28();
@@ -3722,7 +3720,7 @@ bool CEditor::OnMouseDown(uint id, float x, float y, uint flags)
 // @ 0x00ef0730
 bool CEditor::OnMouseUp(uint id, float x, float y, uint flags)
 {
-    if (g_15acc34 != 4)
+    if (gGameMode != 4)
         return 1;
     mInput.OnMouseUp(id, x, y, flags);
     g_15ad298->v54(id, x, y, flags);
@@ -3737,7 +3735,7 @@ bool CEditor::OnMouseUp(uint id, float x, float y, uint flags)
 // @ 0x00ef07d0
 void __thiscall Strategy::FUN_00ef07d0(u32 k)
 {
-    if (DAT_015acc34 != 4)
+    if (gGameMode != 4)
         return;
 
     mInput.ResetIf(k);
@@ -3767,7 +3765,7 @@ void __thiscall Strategy::FUN_00ef07d0(u32 k)
 // @ 0x00ef08b0
 u8 __thiscall Strategy::FUN_00ef08b0(u32 a, u32 b)
 {
-    if (DAT_015acc34 != 4)
+    if (gGameMode != 4)
         return 1;
     mInput.OnKeyUp(a, b);
     g_15ad298->v4c(a, b);
@@ -3777,19 +3775,19 @@ u8 __thiscall Strategy::FUN_00ef08b0(u32 a, u32 b)
 // @ 0x00ef0900
 u8 __thiscall Strategy::FUN_00ef0900(u32 x, u32 y, u32 arg)
 {
-    if (DAT_015acc34 != 4)
+    if (gGameMode != 4)
         return 1;
 
-    if (DAT_015acd18 != 0) {
-        if (*(float*)&x == *(float*)&DAT_015acd14 &&
-            *(float*)&y == *(float*)&DAT_015acd10 &&
-            arg == DAT_015acd0c)
+    if (gLastWheelValid != 0) {
+        if (*(float*)&x == *(float*)&gLastWheelX &&
+            *(float*)&y == *(float*)&gLastWheelY &&
+            arg == gLastWheelArg)
             return 0;
     }
 
-    DAT_015acd14 = x;
-    DAT_015acd10 = y;
-    DAT_015acd0c = arg;
+    gLastWheelX = x;
+    gLastWheelY = y;
+    gLastWheelArg = arg;
 
     mInput.OnMouseWheel(x, y, arg);
     g_15ad298->v58(x, y, arg);
@@ -3800,7 +3798,7 @@ u8 __thiscall Strategy::FUN_00ef0900(u32 x, u32 y, u32 arg)
 // @ 0x00ef09f0
 u8 __thiscall Strategy::FUN_00ef09f0(u32 a, float b, float c, u32 d)
 {
-    if (DAT_015acc34 != 4)
+    if (gGameMode != 4)
         return 1;
     mInput.OnMouseMove(a, b, c, d);
     g_15ad298->v5c(a, b, c, d);
@@ -3998,25 +3996,25 @@ void __thiscall Strategy::FUN_00ef0ee0()
     }
     tick->v50(city);
 
-    CSimSingleton* sim = DAT_0168d824;
+    CSimSingleton* sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        DAT_0168d824 = sim;
+        gEditorSimSingleton = sim;
     }
     sim->C2E4E0();
 
-    sim = DAT_0168d824;
+    sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        DAT_0168d824 = sim;
+        gEditorSimSingleton = sim;
     }
     tick->v50(sim);
 
@@ -4049,25 +4047,25 @@ void __thiscall Strategy::FUN_00ef10c0()
     {
     ITicker* tick = SP::SimTicker();
 
-    CSimSingleton* sim = DAT_0168d824;
+    CSimSingleton* sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        DAT_0168d824 = sim;
+        gEditorSimSingleton = sim;
     }
     sim->F311C0();
 
-    sim = DAT_0168d824;
+    sim = gEditorSimSingleton;
     if (sim == 0) {
         SSimCtor* p = (SSimCtor*)operator new[](0x24, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (p != 0)
             sim = p->F30BC0();
         else
             sim = 0;
-        DAT_0168d824 = sim;
+        gEditorSimSingleton = sim;
     }
     tick->v54(sim);
 
@@ -4341,7 +4339,7 @@ void __thiscall Strategy::FUN_00ef1660()
 // @ 0x00ef16a0
 u8 cSim::FUN_00ef16a0(u32 key, int state)
 {
-    if (G_15acc34 != 4)
+    if (gGameMode != 4)
         return 1;
     ((Stub697a*)((char*)this + 0x20))->F(key, state);
     void* gim = FUN_00b3d250();
@@ -9437,8 +9435,8 @@ void UI_s00ef_ee60::f_eff3b0()
     }
 
     // Toggle the audio mute flag and drive the placement sound.
-    g_016c7d24 = (g_016c7d24 == 0.0f) ? 1.0f : 0.0f;
-    float level = g_016c7d24;
+    gAudioMuteFlag = (gAudioMuteFlag == 0.0f) ? 1.0f : 0.0f;
+    float level = gAudioMuteFlag;
 
     void* at = EA_Audio_GetSystemAT();
     if (at) {

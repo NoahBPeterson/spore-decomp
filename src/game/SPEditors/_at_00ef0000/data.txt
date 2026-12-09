@@ -1,0 +1,10 @@
+0156b5d4 gDefaultGravity
+0156b5d8 gGravityTimeScale
+015acc34 gGameMode
+015acd0c gLastWheelArg
+015acd10 gLastWheelY
+015acd14 gLastWheelX
+015acd18 gLastWheelValid
+01688270 gGravity
+0168d824 gEditorSimSingleton
+016c7d24 gAudioMuteFlag
