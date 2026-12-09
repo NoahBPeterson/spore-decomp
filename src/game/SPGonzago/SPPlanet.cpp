@@ -33,6 +33,8 @@ extern "C" char g_145c748[];
 #include "cRefObject.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "EA/ResourceMan/Record.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
 
@@ -979,8 +981,7 @@ void  operator_delete(void* p);                                            // 0x
 void* EAAllocate(uint size, const char* cat, int a, int b, const char* file, int line); // 0x00f473a0
 void  vect_copy(void* dst, void* first, void* last);                       // 0x005f4d00
 void  memcpy_(void* dst, void* src, uint n);                               // 0x011e0744
-void  DoInsertValueI(void* v, uint* at, const uint* v2);                   // 0x004558a0
-void  ReadInt32(void* stream, void* out, int n, int flags);                // 0x0093a780
+void  DoInsertValueI(void* v, uint* at, const int32_t* v2);                  // 0x004558a0
 void* RBTreeIncrement(void* n);                                            // 0x00921580
 void  RBTreeErase(void* n, void* head);                                    // 0x00921880
 void  RBTreeInsert(void* n, void* parent, void* head, int side);           // 0x009216a0
@@ -6603,25 +6604,25 @@ void VVec::reserve(uint n)
 }
 
 // @ 0x00b04e00
-void __stdcall FUN_00b04e00(void* unused, int* vec, void* pObj)
+void __stdcall FUN_00b04e00(void* unused, int* vec, SP::cIObjectDatabaseIStream* pObj)
 {
     void* first = (void*)vec[0];
     void* last  = (void*)vec[1];
     memcpy_(first, last, (uint)((char*)last - (char*)last));
     vec[1] += -((int)((char*)last - (char*)first) >> 2) * 4;
 
-    uint count = 0;
-    void* s = (*(void*(**)(void*))(*(int*)pObj + 0x20))(pObj);
-    void* s2 = (*(void*(**)(void*))(*(int*)s + 0x18))(s);
-    ReadInt32(s2, &count, 1, 0);
+    int32_t count = 0;
+    EA::ResourceMan::Record* s = pObj->GetRecord();
+    EA::IO::IStream* s2 = s->GetStream();
+    EA::IO::ReadInt32(s2, &count, 1, 0);
     reserve_tex(vec, count);
 
-    uint i = 0;
+    int32_t i = 0;
     while (i < count) {
-        void* t = (*(void*(**)(void*))(*(int*)pObj + 0x20))(pObj);
-        void* t2 = (*(void*(**)(void*))(*(int*)t + 0x18))(t);
-        uint v;
-        ReadInt32(t2, &v, 1, 0);
+        EA::ResourceMan::Record* t = pObj->GetRecord();
+        EA::IO::IStream* t2 = t->GetStream();
+        int32_t v;
+        EA::IO::ReadInt32(t2, &v, 1, 0);
         int* slot = (int*)vec[1];
         if (slot < (int*)vec[2]) {
             vec[1] = (int)(slot + 1);
@@ -6632,7 +6633,7 @@ void __stdcall FUN_00b04e00(void* unused, int* vec, void* pObj)
         }
         ++i;
     }
-    (*(void(__thiscall**)(void*))(*(int*)pObj + 0x1c))(pObj);
+    pObj->IsGood();
 }
 
 // @ 0x00b04ed0

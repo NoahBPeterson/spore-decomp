@@ -576,7 +576,6 @@ struct PtrVec {
 #define PtrVecAssign(d, s) ((PtrVec*)(d))->assignSlow(*(const PtrVec*)(s))
 void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
                          int c, int d);                                       // 0x00f473a0
-void __cdecl ReadInt32(void* s, unsigned* dst, unsigned n, int z);            // 0x0093a780
 struct PushVec {
     void* begin;   // +0
     void* end;     // +4
@@ -690,41 +689,21 @@ struct LayoutElem {
     void SetSerializer();                                                  // 0x00c2e4e0
 };
 #define ElemDtor(p) ((LayoutElem*)(p))->SetSerializer()
-struct ISerialStream {
-virtual void vt00();
-virtual void vt04();
-virtual void vt08();
-virtual void vt0c();
-virtual void vt10();
-virtual void vt14();
-virtual void vt18();
-virtual void vt1c();
-    virtual void* GetSerializer();            // slot +0x20 -> index 8
-};
-struct ISerializer {
-virtual void vt00();
-virtual void vt04();
-virtual void vt08();
-virtual void vt0c();
-virtual void vt10();
-virtual void vt14();
-    virtual void* GetReader();                // slot +0x18 -> index 6
-};
-static void* Reader(ISerialStream* s);  // 0x00b8eaa0 (defined below; used by a stub's inline body)
+static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s);  // 0x00b8eaa0 (defined below; used by a stub's inline body)
 bool cPropertyList::Serialize(void* stream)
 {
     int* a = (int*)this;
-    ISerialStream* s = (ISerialStream*)stream;
-    unsigned count;
+    SP::cIObjectDatabaseIStream* s = (SP::cIObjectDatabaseIStream*)stream;
+    int32_t count;
 
     // --- civ data (0x50-byte cCivData*) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     {
         int* ve = a + 0x15c / 4;                 // {begin,end,cap}
         VectorInsert((void*)ve[0], (void*)ve[1], 0);
         ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
     }
-    for (unsigned i = 0; i < count; i++) {
+    for (int32_t i = 0; i < count; i++) {
         void* o = EAAllocate(0x50, "Simulator/cCivData", 0, 0, 0, 0);
         void* v = o ? (CIV_CTOR(o), o) : 0;
         CIV_FROM(v, s);
@@ -739,7 +718,7 @@ bool cPropertyList::Serialize(void* stream)
     }
 
     // --- tribe data (0x18-byte cTribeData*) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     {
         int* ve = a + 0x170 / 4;
         VectorInsert((void*)ve[0], (void*)ve[1], 0);
@@ -760,7 +739,7 @@ bool cPropertyList::Serialize(void* stream)
     }
 
     // --- rules (0x2c-byte) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     PtrVec* rv = (PtrVec*)(a + 0x134 / 4);
     rv->eraseRange(rv->begin, rv->end);
     for (unsigned i = 0; i < count; i++) {
@@ -783,7 +762,7 @@ bool cPropertyList::Serialize(void* stream)
     }
 
     // --- commodity node data (8-byte) ---
-    ReadInt32(Reader(s), &count, 1, 0);
+    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
     {
         int* ve = a + 0xe4 / 4;
         VectorInsert((void*)ve[0], (void*)ve[1], 0);
@@ -1459,10 +1438,10 @@ void cPropertyList::Dtor()
 }
 
 // @ 0x00b8eaa0
-static void* Reader(ISerialStream* s)
+static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s)
 {
-    ISerializer* ser = (ISerializer*)s->GetSerializer();
-    return ser->GetReader();
+    EA::ResourceMan::Record* ser = s->GetRecord();
+    return ser->GetStream();
 }
 
 // @ 0x00b8ef40
