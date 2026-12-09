@@ -885,48 +885,41 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
         } else {
             c->KillEffect(0x6885174, 0);
         }
-    } else {
-        if (c->IsActive())
-            goto done;
+    } else if (!c->IsActive()) {
         if (mState == 0) {
-            if (!c->mHasView)
-                goto done;
-            mState = 1;
-            mAccum = 0.0f;
-            c->mFlagsB58 |= 0x800;
-            if (c->mpOverheadEffect)
-                c->mpOverheadEffect->mAlpha = 0.0f;
-            goto done;
-        }
-        if (mState == 1) {
+            if (c->mHasView) {
+                mState = 1;
+                mAccum = 0.0f;
+                c->mFlagsB58 |= 0x800;
+                if (c->mpOverheadEffect)
+                    c->mpOverheadEffect->mAlpha = 0.0f;
+            }
+        } else if (mState == 1) {
             if (!c->mHasView) {
                 mState = 0;
-                goto done;
+            } else {
+                c->mFlagsB58 |= 0x800;
+                if (c->mpOverheadEffect) {
+                    float step = (float)b * kFadeMul + kFadeBias;
+                    float low = c->FUN_00c0c130() ? kFadeLow : 1.0f;
+                    mAccum += step;
+                    float scaled = mAccum * kFadeStep;
+                    float prev = FUN_005a6e00(scaled);
+                    c->mpOverheadEffect->mAlpha = prev * low;
+                    if (mAccum > prev) {
+                        if (!c->FUN_00c0c130())
+                            c->mFlagsB58 &= ~0x800u;
+                        mState = 2;
+                    }
+                }
             }
-            c->mFlagsB58 |= 0x800;
-            if (!c->mpOverheadEffect)
-                goto done;
-            float step = (float)b * kFadeMul + kFadeBias;
-            float low = c->FUN_00c0c130() ? kFadeLow : 1.0f;
-            mAccum += step;
-            float scaled = mAccum * kFadeStep;
-            float prev = FUN_005a6e00(scaled);
-            c->mpOverheadEffect->mAlpha = prev * low;
-            if (mAccum <= prev)
-                goto done;
-            if (!c->FUN_00c0c130())
-                c->mFlagsB58 &= ~0x800u;
-            mState = 2;
-            goto done;
+        } else {
+            // mState == 2
+            if (c->mHasView)
+                mState = 0;
         }
-        // mState == 2
-        if (!c->mHasView)
-            goto done;
-        mState = 0;
-        goto done;
     }
 
-done:
     if (!early)
         FUN_00e8be60(this);
 }
