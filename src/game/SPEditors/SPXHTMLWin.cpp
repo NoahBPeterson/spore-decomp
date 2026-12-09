@@ -1597,6 +1597,7 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
     const wchar_t* pSize = pCtl->GetAttrValue(gAttrSize);
     const wchar_t* pReadonly = pCtl->GetAttrValue(gAttrReadonly);
 
+    bool finalize = false;
     switch (pCtl->mType) {
     case 0x17:   // <input>
         if (!pType)
@@ -1608,7 +1609,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 else
                     win.mp->SetCaption(gEmptyCaption);
             }
-            goto finalize;
+            finalize = true;
+            break;
         }
         if (_wcsicmp(pType, gValSubmit) == 0) {
             if (CreateXHTMLButton(win.AsPPTypeParam())) {
@@ -1619,7 +1621,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                     win.mp->SetCommand(0x344a710);
                 }
             }
-            goto finalize;
+            finalize = true;
+            break;
         }
         if (_wcsicmp(pType, gValReset) == 0) {
             if (CreateXHTMLButton(win.AsPPTypeParam())) {
@@ -1630,7 +1633,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                     win.mp->SetCommand(0x344a711);
                 }
             }
-            goto finalize;
+            finalize = true;
+            break;
         }
         if (_wcsicmp(pType, gValText) == 0) {
             void* pMem = FUN_009512d0(0x658, 8, "UTFWin/WinXHTML/WinTextEdit", FUN_009512c0());
@@ -1651,7 +1655,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
             }
             win.mp->SetColorB(mColorText);
             win.mp->SetColorA(0xffccccee);
-            goto finalize;
+            finalize = true;
+            break;
         }
         pBase->CreateFormControlBase(pCtl);
         break;
@@ -1707,7 +1712,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 }
             }
         }
-        goto finalize;
+        finalize = true;
+        break;
     }
 
     case 0x1a: {   // <textarea>
@@ -1734,7 +1740,8 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
         win.mp->SetProperty(0x344a0b7, pRef);
         if (pDisabled)
             win.mp->SetFlag(2, 0);
-        goto finalize;
+        finalize = true;
+        break;
     }
 
     case 0x1b:   // <button>
@@ -1754,16 +1761,15 @@ void cXHTMLWin_s0062_3f90::CreateFormControl(FormControl* pCtl)
                 win.mp->SetCommand(0x344a711);
             }
         }
-        goto finalize;
+        finalize = true;
+        break;
 
     default:
         pBase->CreateFormControlBase(pCtl);
         break;
     }
-    return;
 
-finalize:
-    if (win.mp) {
+    if (finalize && win.mp) {
         pCtl->SetControl(win.mp);
         FormControlRef_s0062_3f90* pRef = new("UI/FormControlRef", 0, 0, 0, 0) FormControlRef_s0062_3f90(pCtl);
         win.mp->SetProperty(0x344a0b7, pRef);

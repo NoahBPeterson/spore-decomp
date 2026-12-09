@@ -794,16 +794,20 @@ char Container::ModifyBool(Elem* elem)
             }
         }
     }
+    char result = 1;
+    do {
+    bool toTail = false;
     if (elem->mX == -1.0f && elem->mY == -1.0f && elem->mpRef1 == 0) {
-        if (pProp == 0) goto L94e;
-        {
+        if (pProp == 0) {
+            toTail = true;
+        } else {
             unsigned v = 0;
             ((void (__cdecl*)(void*, unsigned, void*))FUN_004af210)(pProp, 0x615a45eu, &v);
             if (v == 0 && elem->mpFunc130)
                 v = elem->mpFunc130(pProp);
             bool b = false;
             ((void (__cdecl*)(void*, unsigned, void*))FUN_00407190)(pProp, 0x761fbbdu, &b);
-            if (v == 0 && !b) goto L785;
+            if (v == 0 && !b) { result = 0; break; }
             char c = ((char (__cdecl*)(void*, unsigned, int))FUN_0064f350)(pProp, 0x6280c2fu, 0);
             ModifyCtx ctx;
             ctx.mpObj = (void*)v;
@@ -823,15 +827,11 @@ char Container::ModifyBool(Elem* elem)
             if (ctx.mpOut) ((TC0)VS(ctx.mpOut, 4))(ctx.mpOut);
         }
     }
-L85a:
-    if (pProp == 0) goto L94e;
-    {
+    if (!toTail && pProp != 0) {
         PropVal* out = 0;
-        if (!((TCq2)VS(pProp, 0x24))(pProp, 0x75e3dbdu, (void**)&out)) goto L94e;
-        if (out->mType != 10) goto L94e;
+        if (((TCq2)VS(pProp, 0x24))(pProp, 0x75e3dbdu, (void**)&out) && out->mType == 10) {
         unsigned v = *(unsigned*)((TCp0)FUN_0041ea00)(out);
-        if (v == 0) goto L94e;
-        if (elem->mpRef1 == 0) goto L94e;
+        if (v != 0 && elem->mpRef1 != 0) {
         void* val;
         void* t = 0;
         if ((unsigned)(int)((TCp0)VS(elem->mpRef1, 0x1c))(elem->mpRef1) == v) {
@@ -843,14 +843,15 @@ L85a:
             val = t;
         }
         if (flag && t) ((TC0)VS(t, 4))(t);
-        if (val == 0) goto L94a;
-        ((TC0)VS(val, 0))(val);
-        { void* slot = val; elem->mVec.PushBack(&slot); if (slot) ((TC0)VS(slot, 4))(slot); }
-        goto L933;
+        if (val != 0) {
+            ((TC0)VS(val, 0))(val);
+            { void* slot = val; elem->mVec.PushBack(&slot); if (slot) ((TC0)VS(slot, 4))(slot); }
+            break;
+        }
+        }
+        }
     }
-L94a:
-L94e:
-    if (elem->mX == -1.0f || elem->mY == -1.0f) goto L785;
+    if (elem->mX == -1.0f || elem->mY == -1.0f) { result = 0; break; }
     {
         unsigned* arr = 0;
         int count = 0;
@@ -911,9 +912,9 @@ L94e:
                 }
             }
             if (!got3) {
-                if (elem->mpRef1 == 0) goto L933;
+                if (elem->mpRef1 == 0) break;
                 if (((unsigned (__thiscall*)(void*, unsigned))VS(elem->mpRef1, 0xc))(elem->mpRef1, 0x8ed27e7au) == 0)
-                    goto L933;
+                    break;
                 t3 = elem->mpRef1;
             }
             {
@@ -926,12 +927,9 @@ L94e:
             }
         }
     }
-L933:
+    } while (0);
     if (pProp) ((TC0)VS(pProp, 4))(pProp);
-    return 1;
-L785:
-    if (pProp) ((TC0)VS(pProp, 4))(pProp);
-    return 0;
+    return result;
 }
 
 // @ 0x00679b40
