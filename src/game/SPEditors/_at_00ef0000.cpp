@@ -4381,9 +4381,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
             if (m == 6 || m == 5 || m == 2 || m == 0)
                 return 1;
         }
-        if (*(int*)((char*)this + 0xd0) != 0)
-            goto L1900;
-        if (key == 0x43 && state == 6) {
+        if (*(int*)((char*)this + 0xd0) == 0 && key == 0x43 && state == 6) {
             void* p1 = VFN(FUN_0067dd10(), 0x50, TC_p)(FUN_0067dd10());
             u32 s = (u32)VFN(p1, 0x58, TC_p)(p1);
             void* p2 = VFN(FUN_0067dd10(), 0x50, TC_p)(FUN_0067dd10());
@@ -4418,7 +4416,6 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
         ((StubF069*)*(void**)((char*)this + 0xd8))->F(1);
         return 1;
     }
-L1900:
     void* gim2 = FUN_00b3d250();
     return VFN(gim2, 0x4c, TC_cii)(gim2, (int)key, state);
 }
@@ -7101,16 +7098,9 @@ int CEditor_s00ef_7d90::FUN_00ef8940(int mode)
     int diff = 0;
     for (int u = 0; u < count; ++u) {
         int* p = *(int**)((char*)buckets + (u % stride) * 4);
-        int* found;
-        while (p) {
-            if (u == *p) {
-                found = p;
-                goto chk;
-            }
+        while (p && u != *p)
             p = (int*)p[1];
-        }
-        found = *(int**)((char*)buckets + stride * 4);
-    chk:
+        int* found = p ? p : *(int**)((char*)buckets + stride * 4);
         if (found != ref)
             ++diff;
     }
@@ -7597,42 +7587,42 @@ void CUI::f_efb4e0()
 }
 
 // @ 0x00efb9c0
-void CUI::f_efb9c0(int param_2, int param_3)
+void CUI::f_efb9c0(int pNewWin, int mode)
 {
     char* self = (char*)this;
     void* old = *(void**)(self + 0xc);
-    if ((void*)param_2 != old) {
-        if (param_2 != 0)
-            ((FN0_p)((*(void***)param_2)[0]))((void*)param_2);
-        *(int*)(self + 0xc) = param_2;
+    if ((void*)pNewWin != old) {
+        if (pNewWin != 0)
+            ((FN0_p)((*(void***)pNewWin)[0]))((void*)pNewWin);
+        *(int*)(self + 0xc) = pNewWin;
         if (old != 0)
             ((FN0_p)((*(void***)old)[1]))(old);
     }
-    bool bVar8 = true;
-    *(int*)(self + 0x28) = param_3;
-    if (param_3 == 0) {
+    bool enableFirst = true;
+    *(int*)(self + 0x28) = mode;
+    if (mode == 0) {
         *(int*)(self + 0x2c) = 0;
         *(int*)(self + 0x30) = 0xc;
         void* cm = SP_ConfigManager_s00ef_b4e0();
         if (((FN1_ir)((*(void***)cm)[0xc]))(cm, 0x4ea96cb) == 0)
-            bVar8 = false;
-    } else if (param_3 == 1) {
+            enableFirst = false;
+    } else if (mode == 1) {
         *(int*)(self + 0x2c) = 2;
         *(int*)(self + 0x30) = 5;
-        bVar8 = false;
+        enableFirst = false;
     }
     f_ef9d00();
     f_ef7a80();
-    if (bVar8) {
+    bool showWindow = true;
+    if (enableFirst) {
         void* cm = SP_ConfigManager_s00ef_b4e0();
         if (((FN1_ir)((*(void***)cm)[0xc]))(cm, 0x4ea96cb) == 0)
-            goto afterWindow;
+            showWindow = false;
     } else {
         f_ef7b40();
     }
-    if (*(void**)(self + 0x14) != 0)
-        ((FN2_ii)((*(void***)*(void**)(self + 0x14))[0x1f]))(*(void**)(self + 0x14), 1, bVar8 ? 1 : 0);
-afterWindow:
+    if (showWindow && *(void**)(self + 0x14) != 0)
+        ((FN2_ii)((*(void***)*(void**)(self + 0x14))[0x1f]))(*(void**)(self + 0x14), 1, enableFirst ? 1 : 0);
     if (*(int*)(self + 0x30) > 0) {
         void* w = ((FN2_pii)((*(void***)*(void**)(self + 0x14))[0x3c]))(*(void**)(self + 0x14), 100, 1);
         ((FN2_ii)((*(void***)w)[0x1f]))(w, 1, 0);
