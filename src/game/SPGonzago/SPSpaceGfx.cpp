@@ -1176,10 +1176,7 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
     if (mpSelectedBuilding == context)
         return;
 
-    if (!active)
-        goto set;
-
-    {
+    if (active) {
         void* pHighLOD = mpHighLODPlanetSim;
         if (pHighLOD != 0) {
             ((cIVisualEffectHost*)pHighLOD)->_v0cstop(0);
@@ -1220,7 +1217,6 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
         }
         pMini->Switch(0x3eac086, 0, ppSlot);
     }
-set:
     mpSelectedBuilding = context;
 }
 

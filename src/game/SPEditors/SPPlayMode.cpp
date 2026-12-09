@@ -1230,17 +1230,16 @@ void cSPPlayMode::SetAllBabyRotateSpeeds(float speed)
     uint32_t n = v.size();
     uint32_t id;
     if (n == 0) {
-      if (i & 1) { id = 0xffffffff; goto idDone; }
-      if (i & 2) { id = 0xffffffff; goto idDone; }
-      if (i & 4) { id = 0xffffffff; goto idDone; }
-      if (i & 8) { id = 0xffffffff; goto idDone; }
-      id = 0xffffffff;
+      if (i & 1) id = 0xffffffff;
+      else if (i & 2) id = 0xffffffff;
+      else if (i & 4) id = 0xffffffff;
+      else if (i & 8) id = 0xffffffff;
+      else id = 0xffffffff;
     } else if ((uint32_t)i < n) {
       id = v.mpBegin[(uint32_t)i].id;
     } else {
       id = v.mpBegin[0].id;
     }
-  idDone:
     CreatureStruct* cs = mgr->GetCreatureStructure(id);
     cs->f4c = 2.5f;
     cs->f50 = speed;

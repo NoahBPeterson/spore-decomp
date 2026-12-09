@@ -910,14 +910,17 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     cTribe_s00d7_6000* tribe = c->GetTribe();
     tribe->TickHook();
 
+    enum GatherExit { kFail, kIdle, kBeginDrop, kHeal, kDrop } exitTo;
     switch (st->mState) {
     case 0: {
         Spatial* loco = LocoOf(c);
         Spatial* bundle = BundleOf(c);
         if (!loco->vf58()) {
             unsigned lim = FUN_00ac8fa0(g_pProps, 0x78f4963a, 4);
-            if (st->mCount > lim)
-                goto fail;
+            if (st->mCount > lim) {
+                exitTo = kFail;
+                break;
+            }
         }
         {
             float have = bundle->FUN_00cee380();
@@ -928,8 +931,10 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
                     toIdle = true;
             }
             if (toIdle) {
-                if (!bundle->FUN_00cee330())
-                    goto fail;
+                if (!bundle->FUN_00cee330()) {
+                    exitTo = kFail;
+                    break;
+                }
                 st->mState = 0x12;
             }
         }
@@ -987,13 +992,17 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             st->mState = 0x12;
             return true;
         }
-        if (!st->mFlag1d)
-            goto fail;
+        if (!st->mFlag1d) {
+            exitTo = kFail;
+            break;
+        }
         {
             VecRange* spots = c->GetTribe()->FUN_00c97020();
             Vec3* first = spots->begin;
-            if (first == spots->end)
-                goto fail;
+            if (first == spots->end) {
+                exitTo = kFail;
+                break;
+            }
             Vec3 pos;
             SP::PlanetModel()->DirectionToSurfacePosition(&pos, first);
             float twiceR = loco->GetRadius() + loco->GetRadius();
@@ -1034,13 +1043,16 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             if (!c->FUN_00c26c90(0x30000, 0))
                 return true;
         }
-        if (LocoOf(c)->IsNearGoal())
-            goto state0;
+        if (LocoOf(c)->IsNearGoal()) {
+            exitTo = kIdle;
+            break;
+        }
         if (!st->mFlag1d)
             return true;
         if (FUN_00af13b0()->FUN_00af0bd0(c, 4, 0))
             return true;
-        goto fail;
+        exitTo = kFail;
+        break;
     }
     case 2: {
         Spatial* bundle = BundleOf(c);
@@ -1113,14 +1125,18 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             c->CreateBodyEffect(t, 0xae024c94, 0x2735294);
             st->mTimer = GetPropertyFloat(g_pProps, 0x6da643bd, 1.0f);
         }
-        goto state5;
+        exitTo = kBeginDrop;
+        break;
     }
     case 5:
         if (!c->AnimationFinished(0))
             return true;
-        if (g_f1687a14 > c->FUN_00c0b9c0() && st->mTimer > 0.01f)
-            goto state17;
-        goto doDrop;
+        if (g_f1687a14 > c->FUN_00c0b9c0() && st->mTimer > 0.01f) {
+            exitTo = kHeal;
+            break;
+        }
+        exitTo = kDrop;
+        break;
     case 6: {
         if (!c->AnimationFinished(0))
             return true;
@@ -1131,7 +1147,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         st->mTimer = 0.0f;
         if (BundleOf(c)->FUN_00cee330())
             c->FUN_00c22860(1);
-        goto state0;
+        exitTo = kIdle;
+        break;
     }
     case 7: {
         st->mCount++;
@@ -1253,8 +1270,10 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
     case 0x10: {
         if (!LocoOf(c)->IsNearGoal())
             return true;
-        if (!st->mpTarget)
-            goto state0;
+        if (!st->mpTarget) {
+            exitTo = kIdle;
+            break;
+        }
         c->PlayAnimationWithTarget(0x2796b31, ((Spatial*)((char*)st->mpTarget + 0x34))->GetPosition(), -1);
         st->mState = 0x11;
         return true;
@@ -1270,7 +1289,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
         }
         if (!c->AnimationFinished(0))
             return true;
-        goto doDrop;
+        exitTo = kDrop;
+        break;
     }
     case 0x12:
         st->mState = 0x13;
@@ -1329,14 +1349,17 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             return true;
         tribe->FindSpot(0xd, st->mFoundSpot);
         if (LocoOf(c)->vf58() && g_f1687a10 <= ((CombatantPart*)((char*)c + 0x5a8))->FUN_00bfc490() * 100.0f) {
-            if (!st->mFlag1d)
-                goto state0;
+            if (!st->mFlag1d) {
+                exitTo = kIdle;
+                break;
+            }
             if (FUN_00af13b0()->FUN_00af0bd0(c, 4, 0)) {
                 st->mState = 0;
                 return true;
             }
         }
-        goto fail;
+        exitTo = kFail;
+        break;
     }
     case 0x17: {
         float v = c->FUN_00c0b9c0();
@@ -1349,7 +1372,8 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             st->mState = 0;
             return true;
         }
-        goto state5;
+        exitTo = kBeginDrop;
+        break;
     }
     case 0x18:
         if (!c->AnimationFinished(0))
@@ -1372,24 +1396,28 @@ bool __cdecl SP::TRIBE_GATHER_Tick(SP::cSPCreatureCitizen_s00d7_6000* c, int p2,
             *pf = 0.0f;
             c->FUN_00c15150(0x2735294, 1);
         }
-        goto state17;
+        exitTo = kHeal;
+        break;
     }
     default:
         return true;
     }
-fail:
-    FUN_00da6270(c, 2);
-    return false;
-state0:
-    st->mState = 0;
-    return true;
-state5:
-    st->mState = 5;
-    return true;
-state17:
-    st->mState = 0x17;
-    return true;
-doDrop:
+    if (exitTo == kFail) {
+        FUN_00da6270(c, 2);
+        return false;
+    }
+    if (exitTo == kIdle) {
+        st->mState = 0;
+        return true;
+    }
+    if (exitTo == kBeginDrop) {
+        st->mState = 5;
+        return true;
+    }
+    if (exitTo == kHeal) {
+        st->mState = 0x17;
+        return true;
+    }
     FUN_00d75700(c, st);
     st->mState = 6;
     return true;

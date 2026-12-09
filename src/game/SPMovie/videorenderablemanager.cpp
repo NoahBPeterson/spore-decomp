@@ -354,28 +354,25 @@ u32 VideoRenderableManager::RemoveFromDecoderList(u32 index)
     u32 frame = 0;
     if (index == 0) {
         rw::SList* list = mSentToDecoderList;
-        if (list->Count() == 0)
-            goto done;
-        item = (VideoRenderable*)list->GetHead();
-        if (item == 0)
-            goto done;
-        frame = item->GetFrame()[0];
-        mSentToDecoderList->Remove(item, 0);
-        goto done;
-    } else {
-        if (mSentToDecoderList->Count() < index)
-            goto fail;
-        item = (VideoRenderable*)mSentToDecoderList->At(index);
-        if (item == 0)
-            goto fail;
-        frame = item->GetFrame()[0];
-        mSentToDecoderList->Remove(item, 0);
-        goto done;
+        if (list->Count() != 0) {
+            item = (VideoRenderable*)list->GetHead();
+            if (item != 0) {
+                frame = item->GetFrame()[0];
+                mSentToDecoderList->Remove(item, 0);
+            }
+        }
+        mListMutex.Unlock();
+        return frame;
     }
-done:
-    mListMutex.Unlock();
-    return frame;
-fail:
+    item = 0;
+    if (mSentToDecoderList->Count() >= index)
+        item = (VideoRenderable*)mSentToDecoderList->At(index);
+    if (item != 0) {
+        frame = item->GetFrame()[0];
+        mSentToDecoderList->Remove(item, 0);
+        mListMutex.Unlock();
+        return frame;
+    }
     mListMutex.Unlock();
     return 0;
 }

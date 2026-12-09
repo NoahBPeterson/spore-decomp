@@ -489,7 +489,7 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
         g = s.f3 && x != y && it->Is60() && it->GetKey()->typeID == 0x2b978c46;
       }
     } else if (!all70) {
-      goto other;
+      all68 = false;
     }
     if (all68) {
       if (all70) {
@@ -499,7 +499,6 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
         Link(false);
       }
     } else {
-    other:
       Link(false);
     }
     if (all7c && GetGame() && !GetGame()->Is6448e0()) ShowPair(0x54acb9f6, 0x667d118);

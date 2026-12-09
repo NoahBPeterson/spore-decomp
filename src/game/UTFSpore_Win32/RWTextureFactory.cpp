@@ -201,14 +201,13 @@ void RWTexResource::InitTextureResources()
                             ok = 1;
                         }
                         r->Unlock(lk);
-                        if (ok)
-                            goto done_img;
                     }
-                    r->Destroy();
-                    ((PoolMgr*)g_memPool_16c8b44)->Free(r);
+                    if (!ok) {
+                        r->Destroy();
+                        ((PoolMgr*)g_memPool_16c8b44)->Free(r);
+                    }
                 }
             }
-        done_img:
             rd.Free(img);
         }
     }

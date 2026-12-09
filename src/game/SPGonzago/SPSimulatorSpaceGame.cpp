@@ -3003,14 +3003,13 @@ float __stdcall FUN_01005c60(u32 selector)
   case 0x5:  propId = 0x97b7d5cb; break;
   case 0x9:  propId = 0x2da66ec8; break;
   case 0xb:  propId = 0x7c945213; break;
-  default:   goto done;
+  default:   propId = 0; break;
   }
-  {
+  if (propId != 0) {
     float value = 1.0f;
     FUN_0040cf10(0x2ae0c7e, propId, &value);
     (void)value;
   }
-done:
   if (holder != 0) {
     ((void(__thiscall*)(void*))(*(void***)holder)[4 / 4])(holder);
   }
@@ -3211,21 +3210,24 @@ SpaceStringEntry* __cdecl FUN_01006320(SpaceStringEntry* first, SpaceStringEntry
 // @ 0x01006370
 void __fastcall FUN_01006370(void* self, void* /*edx*/)
 {
+  cSPSimulatorSpaceGame* game = (cSPSimulatorSpaceGame*)self;
   char* p = (char*)self;
-  if (!FUN_01044920()) goto lab_d8;
-  {
+  // True when the tool UI should be shown (flag 0x77 set), false when it should be cleared.
+  bool showToolUI = false;
+  bool gameActive = false;
+  if (FUN_01044920()) {
     void* ufo = SP_GetUFOSimulator();
-    if (!FUN_00ffc5b0(ufo)) goto lab_d8;
+    if (FUN_00ffc5b0(ufo)) {
+      gameActive = true;
+    }
   }
-  {
+  if (gameActive) {
     void* pm = SP_PlanetModel();
     void* obj = *(void**)((char*)pm + 0x24);
-    if (!((bool(__thiscall*)(void*))(*(void***)obj)[0x50 / 4])(obj)) goto lab_72;
-  }
-
-  if (*(u8*)(p + 0x4e) == 0) {
-    if (*(u8*)(p + 0x4c) == 0) {
-      if (*(u8*)(p + 0x4f) == 0) {
+    if (!((bool(__thiscall*)(void*))(*(void***)obj)[0x50 / 4])(obj)) {
+      showToolUI = true;
+    } else {
+      if (!game->mFlag4e && !game->mFlag4c && !game->mFlag4f) {
         // Create the space tool tray and its listener UI.
         {
           void* a = operator_new(0x2c, "Simulator", 0, 0, 0, 0);
@@ -3260,43 +3262,34 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
         void* str = FUN_0093c570(&name, name);
         (void)str;
         (void)img;
-      } else {
-        goto lab_8c;
+      } else if (!game->mFlag4c && game->mFlag4f) {
+        void* planet = (void*)FUN_01021260();
+        void* e = (void*)FUN_00b3d360(planet);
+        FUN_00b7daf0(e);
+        game->mFlag4f = false;
+        game->mFlag4e = false;
+        game->mFlag4c = true;
+        game->mFlag4d = false;
+        showToolUI = true;
+      }
+      if (!showToolUI && game->mFlag4d) {
+        game->mFlag4d = false;
+        game->mFlag4c = false;
+        void* am = FUN_00fd9c60();
+        FUN_00fde3e0(am);
       }
     }
-  } else {
-lab_8c:
-    if (*(u8*)(p + 0x4c) == 0 && *(u8*)(p + 0x4f) != 0) {
-      void* planet = (void*)FUN_01021260();
-      void* e = (void*)FUN_00b3d360(planet);
-      FUN_00b7daf0(e);
-      *(u8*)(p + 0x4f) = 0;
-      *(u8*)(p + 0x4e) = 0;
-      *(u8*)(p + 0x4c) = 1;
-      *(u8*)(p + 0x4d) = 0;
-      goto lab_72;
-    }
   }
-  if (*(u8*)(p + 0x4d) != 0) {
-    *(u8*)(p + 0x4d) = 0;
-    *(u8*)(p + 0x4c) = 0;
-    void* am = FUN_00fd9c60();
-    FUN_00fde3e0(am);
-  }
-lab_d8:
-  if (*(u8*)(p + 0x77) == 0) return;
-  *(u8*)(p + 0x77) = 0;
-  {
-    void* s = FUN_0067cab0();
-    FUN_00801380(s);
-  }
-  return;
-lab_72:
-  if (*(u8*)(p + 0x77) != 0) return;
-  *(u8*)(p + 0x77) = 1;
-  {
+  if (showToolUI) {
+    if (game->mFlag77) return;
+    game->mFlag77 = true;
     void* s = FUN_0067cab0();
     FUN_00801360(s);
+  } else {
+    if (!game->mFlag77) return;
+    game->mFlag77 = false;
+    void* s = FUN_0067cab0();
+    FUN_00801380(s);
   }
 }
 
@@ -5107,15 +5100,16 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
     GalaxyUpdateNPC_Prepass();
     uint32_t nFlags = 0;
     int nAvatar = 0;
+    bool bSkipProximity = false;
     cGameNounManager* pNounManager = GetNounManager();
     if (pNounManager != 0) {
         nAvatar = pNounManager->GetAvatar();
         StarManager();
         int nEmpire = StarManager_GetEmpireByID();
         if (nEmpire != 0 && SimulatorUniverse_IsPaused())
-            goto PlanetLoop;
+            bSkipProximity = true;
     }
-    {
+    if (!bSkipProximity) {
         float fProximity = 10.0f;
         cUpdateContext* pUniverse = *(cUpdateContext**)gSimulatorUniverse;
         if (pUniverse != 0) {
@@ -5155,7 +5149,6 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
         }
     }
 
-PlanetLoop:
     cSPSimPlanetUFO** ppPlanet = mpPlanetBegin;
     int nKind3Count = 0;
     int nKind8Count = 0;
