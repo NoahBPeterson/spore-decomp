@@ -30,7 +30,6 @@ using SP::cSolarSystem;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 using SP::cSPSimulatorSpaceGame;
-using SP::GetUFOSimulator;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 #pragma warning(disable: 4100)
@@ -249,7 +248,26 @@ namespace SP { void* Renderer(); } // 0x0067dd50
 void* FUN_0067dd50();
 void* SimTicker();                                        // 0x00b3d330
 cUIMissionCardPanel* FUN_00b3d400();                      // 0x00b3d400
-cSPSimulatorSpaceGame* FUN_00b3d470();                    // 0x00b3d470
+namespace SP {
+// SP::cSPSpaceGfx (no header yet): the members the SpaceGfx() callers in this file use.
+class cSPSpaceGfx {
+public:
+    char              pad00[0x6c];
+    void*             mpObj6c;        // +0x6c
+    char              pad70[0xac - 0x70];
+    void*             mpObjAC;        // +0xac
+    void  FUN_01034950(int a, int b);                        // 0x01034950
+    void  FUN_010367e0(int a);                               // 0x010367e0
+    void  FUN_01036830(int a);                               // 0x01036830
+    void  FUN_01034810();                                    // 0x01034810
+    void  FUN_01036940(::SpVectorF v);                         // 0x01036940
+    void  FUN_01036590(void* planet);                        // 0x01036590
+    void  FUN_010347e0();                                    // 0x010347e0
+    void  FUN_01034b90(void* star);                          // 0x01034b90
+    void  SolarContextFinishActivate(float len, bool flag);  // 0x01036c20
+};
+}
+SP::cSPSpaceGfx* FUN_00b3d470();                          // 0x00b3d470 SP::SpaceGfx
 H00b3d360* FUN_00b3d360();                                // 0x00b3d360
 namespace SP { H00b3d360* PlanetImpostorManager(); }
 H00b3d2a0* __stdcall FUN_00b3d2a0(void* planet, int flag);         // 0x00b3d2a0
@@ -289,6 +307,7 @@ float FUN_01017030(int ctx);                              // 0x01017030
 float FUN_01017070(int ctx);                              // 0x01017070
 float FUN_01017010(int ctx, float f);                     // 0x01017010
 void  __fastcall FUN_00ff9390(void* p);                   // 0x00ff9390
+cSPSimulatorSpaceGame* GetUFOSimulator();                 // 0x00ffbe50
 unsigned FNVHash(const char* s, unsigned basis, int a);   // 0x00932e80
 cCitySimulator*        g_167a690;        // 0x0167a690
 SimSingleton*          g_167a60c;        // 0x0167a60c
@@ -1086,7 +1105,6 @@ struct CSporeSim {
     char*   mpE4;                       // +0xe4  vector<EmbElem> capacity
 
     bool AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6);   // 0x0100a7c0
-    void ActivateSim();                                             // 0x0100a960
     void SyncEmbassy(void* mission);                                // 0x0100aec0
     void UpdateMissions();                                          // 0x0100b0a0
 };
@@ -2181,8 +2199,8 @@ void cSPSimulatorSpaceGame::GalaxyContextActivate()
     FUN_00b3d470()->FUN_01036830(1);                         // 0x01036830
     FUN_00b3d470()->FUN_01034950(3, -1);                     // 0x01034950
 
-    cSPSimulatorSpaceGame* sim = FUN_00b3d470();
-    char* slotAC = (char*)sim + offsetof(cSPSimulatorSpaceGame, mpObjAC); // +0xac
+    SP::cSPSpaceGfx* sim = FUN_00b3d470();
+    char* slotAC = (char*)sim + offsetof(SP::cSPSpaceGfx, mpObjAC); // +0xac
     void* ac = *(void**)slotAC;
     (*(PFNvi*)((char*)*(void**)ac + 0x0c))(ac, 0);
 
@@ -2233,8 +2251,8 @@ void cSPSimulatorSpaceGame::FUN_01003620()
     (*(PFNvii*)((char*)*(void**)fx + 0x98))(fx, 0x12, 0);
 
     FUN_00b3d470()->FUN_01036830(0);                         // 0x01036830
-    cSPSimulatorSpaceGame* sim = FUN_00b3d470();
-    char* slotAC = (char*)sim + offsetof(cSPSimulatorSpaceGame, mpObjAC); // +0xac
+    SP::cSPSpaceGfx* sim = FUN_00b3d470();
+    char* slotAC = (char*)sim + offsetof(SP::cSPSpaceGfx, mpObjAC); // +0xac
     void* ac = *(void**)slotAC;
     (*(PFNvi*)((char*)*(void**)ac + 0x0c))(ac, 2);
 
@@ -2274,7 +2292,7 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     void* d2 = SP::GraphicsSystem();
     (*(PFNvi*)((char*)*(void**)d2 + 0x108))(d2, 0);
 
-    cSPSimulatorSpaceGame* sim = FUN_00b3d470();             // 0x00b3d470
+    SP::cSPSpaceGfx* sim = FUN_00b3d470();             // 0x00b3d470
     if (void* obj6c = sim->mpObj6c) {                        // +0x6c
         if ((*(PFNcv*)((char*)*(void**)obj6c + 0x10))(obj6c) == 0)
             (*(PFNvi*)((char*)*(void**)sim->mpObj6c + 0x08))(sim->mpObj6c, 0);
@@ -4590,7 +4608,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
 }
 
 // @ 0x0100a960
-void CSporeSim::ActivateSim()
+void cSPSimulatorSpaceGame::PlanetContextDeactivate()
 {
     if (g_167a60c_s0100_a7c0 == 0) {
         SimSingleton_s0100_a7c0* s = (SimSingleton_s0100_a7c0*)FUN_00f473a0(
@@ -4665,8 +4683,8 @@ void CSporeSim::ActivateSim()
         vcall0(pmObj, 0x84);
     }
 
-    if (mp14 != 0)
-        FUN_0106e270(mp14);
+    if (mpSpaceUI != 0)
+        FUN_0106e270(mpSpaceUI);
     FUN_01021960(-1);
 
     {
@@ -4692,16 +4710,16 @@ void CSporeSim::ActivateSim()
     ((Raw*)FUN_00b3d470_s0100_a7c0())->F1034840();
     ((Raw*)SP::GonzagoPhysics())->Fb5a390();
 
-    if (m6C != 0 && pmObj != 0) {
-        m6C = 0;
+    if (mFlag6c != 0 && pmObj != 0) {
+        mFlag6c = 0;
         vcall0(pmObj, 0x84);
     }
 
-    if (mp54 != 0) {
-        ((Raw*)mp54)->Ffa2c0();
-        if (mp54 != 0) {
-            void* old = mp54;
-            mp54 = 0;
+    if (mpEditorResult != 0) {
+        ((Raw*)mpEditorResult)->Ffa2c0();
+        if (mpEditorResult != 0) {
+            void* old = mpEditorResult;
+            mpEditorResult = 0;
             vrelease(old);
         }
     }
@@ -4781,12 +4799,12 @@ void CSporeSim::ActivateSim()
 
     // drain the mission element vector, freeing each inlined eastl string
     {
-        MissionElem* first = (MissionElem*)(void*)mpC8;
-        MissionElem* last  = (MissionElem*)(void*)mpCC;
+        MissionElem* first = (MissionElem*)mpFragBegin;
+        MissionElem* last  = (MissionElem*)mpFragEnd;
         MissionElem* it = (MissionElem*)FUN_01006280(first, last, last);
         for (MissionElem* p = it; p < last; ++p)
             freeElemStr(p->mpBegin, p->mpCapacity);
-        mpCC = (char*)(mpCC - ((char*)last - (char*)first));
+        mpFragEnd = (char*)mpFragEnd - ((char*)last - (char*)first);
     }
 
     FUN_00b3d4d0()->Notify();

@@ -47,7 +47,8 @@ public:
     void*             mpMsgArg60;     // +0x60
     void*             mpMsgArg64;     // +0x64
     void*             mpMsgArg68;     // +0x68
-    void*             mpObj6c;        // +0x6c
+    bool              mFlag6c;        // +0x6c (cleared by PlanetContextDeactivate)
+    char              pad6d[3];
     void*             mpSub70;        // +0x70
     bool              mFlag74;        // +0x74
     bool              mFlag75;        // +0x75
@@ -75,22 +76,12 @@ public:
     void  GalaxyContextActivate();                           // 0x01003490
     void  FUN_010039c0(::cStar* star);                         // 0x010039c0
     void  ChangeCameraByOffset(float a, float b);            // 0x01003c60
-    void  FUN_01034950(int a, int b);                        // 0x01034950
-    void  FUN_010367e0(int a);                               // 0x010367e0
-    void  FUN_01036830(int a);                               // 0x01036830
-    void  FUN_01034810();                                    // 0x01034810
-    void  FUN_01036940(::SpVectorF v);                         // 0x01036940
-    void  FUN_01036590(void* planet);                        // 0x01036590
-    void  FUN_010347e0();                                    // 0x010347e0
-    void  FUN_01034b90(void* star);                          // 0x01034b90
-    void  SolarContextFinishActivate(float len, bool flag);  // 0x01036c20
     void  InitMiniMap();                                     // 0x01005130
     void* f5180(int param);                                  // 0x01005180
     void  AddNPC_UFO(SP::cSPGameDataUFO* pUFO);              // 0x01009a40
+    void  PlanetContextDeactivate();                         // 0x0100a960
     ::cSPPlayerInventory* GetPlayerInventory();                // 0x00a1ad60
 };
-
-cSPSimulatorSpaceGame* GetUFOSimulator();                    // 0x00ffbe50
 
 }  // namespace SP
 
