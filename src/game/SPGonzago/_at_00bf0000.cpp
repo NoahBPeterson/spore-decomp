@@ -558,6 +558,7 @@ extern "C" float DAT_0168c514;      // 0x0168c514
 extern "C" float DAT_0168c518;      // 0x0168c518
 extern "C" float DAT_0168c51c;      // 0x0168c51c
 extern "C" int   DAT_018ea2cc;      // 0x018ea2cc
+extern "C" short DAT_0145ba48[];    // 0x0145ba48  L"EA::ResourceMan::Key"
 extern "C" char  DAT_013f6254;      // 0x013f6254  empty wchar buffer
 extern "C" void* vtbl_014693b8[];   // 0x014693b8
 extern "C" void* vtbl_014693a4[];   // 0x014693a4
@@ -1589,8 +1590,10 @@ typedef float (*GetFloat)(void*);
 
 // ---- items of slice s00bfd9f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_1601760[16];                                   // 0x1601760 sMathRandom RNG object
-float gZeroVector3[3];
-unsigned char gIdentityMatrix3[64];                                 // identity matrix source for Matrix3::Assign
+extern float g_168cb6c;                                          // 0x168cb6c
+extern float g_168cb70;                                          // 0x168cb70
+extern float g_168cb74;                                          // 0x168cb74
+extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 extern unsigned char g_168d181;                                  // 0x168d181
 extern float g_13ec4d0;                                          // 0x13ec4d0
 float gPhaseAdvanceRate;
@@ -3216,7 +3219,7 @@ byte __cdecl FUN_00bf3d40(int* stream, int id, int* map)
 		{
 			if (ok != 0)
 			{
-				int r = FUN_00ae5530((void*)stream, 0, (void*)(node + 0x14), (void*)L"EA::ResourceMan::Key");
+				int r = FUN_00ae5530((void*)stream, 0, (void*)(node + 0x14), (void*)DAT_0145ba48);
 				ok = (byte)(r != 0);
 			}
 			else
@@ -5396,9 +5399,9 @@ void GameData_s00bf_cc80::Cleanup()
         float t = ((GetFloat)(*(void***)o2)[0xd])(o2);
         Vector3 v;
         if (t <= 0.01f) {
-            v.x = gZeroVector3[0];
-            v.y = gZeroVector3[1];
-            v.z = gZeroVector3[2];
+            v.x = *(float*)0x168cb6c;
+            v.y = *(float*)0x168cb70;
+            v.z = *(float*)0x168cb74;
         } else {
             void* o3 = ((GetAccessor)(*(void***)this)[2])(this);
             float* m = ((float* (*)(void*))(*(void***)o3)[0x1a])(o3);
@@ -5440,7 +5443,7 @@ float* GameData_s00bf_cc80::SetGameDataOwner(float* out, int index)
     out[2] = v.z;
 
     Matrix3 basis;
-    Matrix3_Assign(&basis, gIdentityMatrix3);
+    Matrix3_Assign(&basis, (const void*)0x168d12c);
 
     WorldTransform wt;
     wt.flags = 0;
@@ -5467,9 +5470,9 @@ void cCommunity_s00bf_d9f0::GetNounID(float* out)
   if (s != 0) {
     unsigned char ok = ((unsigned char(__thiscall*)(void*, int))(((void**)*(void**)s)[0x5c / 4]))(s, 0x116dd1b);
     if (ok) {
-      out[0] = gZeroVector3[0];
-      out[1] = gZeroVector3[1];
-      out[2] = gZeroVector3[2];
+      out[0] = g_168cb6c;
+      out[1] = g_168cb70;
+      out[2] = g_168cb74;
       return;
     }
   }
@@ -5479,13 +5482,13 @@ void cCommunity_s00bf_d9f0::GetNounID(float* out)
     unsigned idx = (unsigned)(size_t)RandomUint32Uniform(g_1601760, n);
     float* e = (float*)(*(int*)(s + 0x58) + idx * 0xc);
     float ax = e[0], ay = e[1], az = e[2];
-    float bx = gZeroVector3[0], by = gZeroVector3[1], bz = gZeroVector3[2];
+    float bx = g_168cb6c, by = g_168cb70, bz = g_168cb74;
     char m[0x28];
     memset(m, 0, 0x28);
     *(float*)(m + 0x14) = bx;
     *(float*)(m + 0x18) = by;
     *(float*)(m + 0x1c) = bz;
-    Matrix3_Assign(m + 0x18, gIdentityMatrix3);
+    Matrix3_Assign(m + 0x18, &g_168d12c);
     {
       void* o = ((void*(__thiscall*)(void*, void*))(((void**)*(void**)s)[8 / 4]))(s, m);
       ((C_THISCALL*)o)->FUN_00c897e0();

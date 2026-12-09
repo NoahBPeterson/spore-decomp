@@ -720,8 +720,12 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
-cSPColorRGB_s00c3_2980 gUnsetEmpireColor = { 0.0f, 0.0f, 0.0f };
-cSPColorRGB_s00c3_2980 gDefaultEmpireColor = { 0.35f, 0.0f, 0.25f };
+extern float g_1572b54;
+extern float g_1572b58;
+extern float g_1572b5c;
+extern float g_168de78;
+extern float g_168de7c;
+extern float g_168de80;
 struct RBNode {                       // eastl red-black tree node
     RBNode* mpNodeRight;            // +0x00
     RBNode* mpNodeLeft;             // +0x04
@@ -2198,7 +2202,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
                 banner = (MC_s00c3_2980*)((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(mUFOKey.groupID);
             }
             if (banner && banner->f_00bb9ae0() == 5 && mIdentity.mIDColorID == 0x53dbcf1) {
-                if (FUN_004232c0(&mIdentity.mColor, &gUnsetEmpireColor.r)) {
+                if (FUN_004232c0(&mIdentity.mColor, &g_168de78)) {
                     MC_s00c3_2980* sph = (MC_s00c3_2980*)((MC_s00c3_2980*)this)->f_00c30c80(0.5f, 0.5f);
                     float* src = (float*)((char*)sph + 0x4ec);
                     float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2]);
@@ -2212,7 +2216,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         MC_s00c3_2980* sm = (MC_s00c3_2980*)FUN_00b3d2a0();
         if (sm->f_00885c90() == (int)mPoliticalID) {
             cSPColorRGB_s00c3_2980 r;
-            r = gDefaultEmpireColor;
+            r.r = g_1572b54; r.g = g_1572b58; r.b = g_1572b5c;
             return r;
         }
         float slots[12];
@@ -2294,7 +2298,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         mIdentity.mColor.b = res[2];
         mIdentity.mIDColorID = 0x53dbcf1;
     }
-    if (mIdentity.mColor.r == gUnsetEmpireColor.r && mIdentity.mColor.g == gUnsetEmpireColor.g && mIdentity.mColor.b == gUnsetEmpireColor.b) {
+    if (mIdentity.mColor.r == g_168de78 && mIdentity.mColor.g == g_168de7c && mIdentity.mColor.b == g_168de80) {
         float* c = (float*)FUN_00b6f0c0(mIdentity.mIDColorID);
         mIdentity.mColor.r = c[0];
         mIdentity.mColor.g = c[1];
