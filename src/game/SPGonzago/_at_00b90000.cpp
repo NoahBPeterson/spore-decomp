@@ -277,8 +277,6 @@ virtual int v14();
     virtual int v1c();
     virtual int GetSubStream();                             // +0x20
 };
-extern ScenarioRecord* DAT_0168890c;    // 0x0168890c begin
-extern ScenarioRecord* DAT_01688910;    // 0x01688910 end
 static int RoundEven(float x)
 {
     if (x >= 4194304.0f || x <= -4194304.0f)
@@ -531,10 +529,10 @@ struct TerrainGrid {
 // ---- items of slice s00b95160 end
 
 // ---- items of slice s00b96180 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   DAT_01688888;
-extern int   DAT_01688884;
-extern float DAT_01688880;
-extern float DAT_0168887c;
+int   gPopulationMin;
+int   gPopulationMax;
+float gWealthMin;
+float gWealthMax;
 extern char  DAT_01688890;
 extern char  _sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A;
 extern const char kAllocFile[];
@@ -714,7 +712,7 @@ public:
     Node* AllocNode(const NodeSource* src);                   // 0x00b98270
     void DestroyBuckets(Node** buckets, u32 count);           // 0x00b982e0
 };
-extern cSpawnTable g_SpawnTable;   // 0x0168890c
+cSpawnTable gSpawnTable;
 class HeapU32Vector {
 public:
     u32* mpBegin;
@@ -2509,28 +2507,28 @@ bool __stdcall PlanetModelIndexInRange(unsigned int a, unsigned int limit)
 // @ 0x00b930c0
 int FUN_00b930c0(StreamAPI* self)
 {
-    int count = DAT_01688910 - DAT_0168890c;
+    int count = gSpawnTable.mpEnd - gSpawnTable.mpBegin;
 
     StreamAPI* a = (StreamAPI*)self->GetSubStream();
     int stream = a->GetStream();
     EA_IO_WriteUint32((void*)stream, &count, 1, 0);
 
-    ScenarioRecord* r = DAT_0168890c;
-    ScenarioRecord* end = DAT_01688910;
+    Entry* r = gSpawnTable.mpBegin;
+    Entry* end = gSpawnTable.mpEnd;
     while (r != end) {
         StreamAPI* w1 = (StreamAPI*)self->GetSubStream();
         int s1 = w1->GetStream();
-        EA_IO_WriteUint32((void*)s1, &r->mField0, 1, 0);
+        EA_IO_WriteUint32((void*)s1, &r->k0, 1, 0);
 
         StreamAPI* w2 = (StreamAPI*)self->GetSubStream();
         int s2 = w2->GetStream();
-        EA_IO_WriteUint32((void*)s2, &r->mField4, 1, 0);
+        EA_IO_WriteUint32((void*)s2, &r->k1, 1, 0);
 
-        FUN_00ae2e40((int*)self, (int*)(r->mNoun + 0x504));
+        FUN_00ae2e40((int*)self, (int*)(r->v2 + 0x504));
 
         StreamAPI* w3 = (StreamAPI*)self->GetSubStream();
         int s3 = w3->GetStream();
-        u8 flag = (r->mFlag != 0) ? 1 : 0;
+        u8 flag = (r->v3 != 0) ? 1 : 0;
         EA_IO_StreamWrite((void*)s3, &flag, 1);
 
         ++r;
@@ -3943,10 +3941,10 @@ void FUN_00b969e0(void)
     float fVar1 = FUN_00b7ec50();
     FUN_007f25c0("water_fraction", fVar1);
     FUN_007f2500();
-    DAT_01688888 = (int)FUN_007f2590("population_min");
-    DAT_01688884 = (int)FUN_007f2590("population_max");
-    DAT_01688880 = FUN_007f2590("wealth_min");
-    DAT_0168887c = FUN_007f2590("wealth_max");
+    gPopulationMin = (int)FUN_007f2590("population_min");
+    gPopulationMax = (int)FUN_007f2590("population_max");
+    gWealthMin = FUN_007f2590("wealth_min");
+    gWealthMax = FUN_007f2590("wealth_max");
     FUN_007f1d90();
 }
 
@@ -4454,11 +4452,11 @@ bool FUN_00b98c00(IOSource* source)
     void* stream = source->GetStreamSource()->GetStream();
     ReadInt32(stream, &count, 1, 0);
 
-    Entry* first = g_SpawnTable.mpBegin;
-    Entry* last = g_SpawnTable.mpEnd;
+    Entry* first = gSpawnTable.mpBegin;
+    Entry* last = gSpawnTable.mpEnd;
     copy_705250(last, last, first);
-    g_SpawnTable.mpEnd -= last - first;
-    g_SpawnTable.Realloc(count);
+    gSpawnTable.mpEnd -= last - first;
+    gSpawnTable.Realloc(count);
 
     for (u32 i = 0; i < count; i++)
     {
@@ -4487,17 +4485,17 @@ bool FUN_00b98c00(IOSource* source)
             entry.v2 = (u32)profile;
             entry.v3 = keep;
 
-            Entry* pos = (Entry*)FUN_00b952e0(g_SpawnTable.mpBegin, g_SpawnTable.mpEnd,
-                                              &entry, g_SpawnTable.mbFlag);
-            if (pos == g_SpawnTable.mpEnd && g_SpawnTable.mpEnd != g_SpawnTable.mpCap)
+            Entry* pos = (Entry*)FUN_00b952e0(gSpawnTable.mpBegin, gSpawnTable.mpEnd,
+                                              &entry, gSpawnTable.mbFlag);
+            if (pos == gSpawnTable.mpEnd && gSpawnTable.mpEnd != gSpawnTable.mpCap)
             {
-                Entry* end = g_SpawnTable.mpEnd;
-                g_SpawnTable.mpEnd = end + 1;
+                Entry* end = gSpawnTable.mpEnd;
+                gSpawnTable.mpEnd = end + 1;
                 *end = entry;
             }
             else
             {
-                g_SpawnTable.InsertShift(pos, &entry);
+                gSpawnTable.InsertShift(pos, &entry);
             }
         }
     }
