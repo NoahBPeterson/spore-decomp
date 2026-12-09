@@ -841,7 +841,7 @@ struct SkinObj_s004c_6df0 : SkinVtblBase {
 // ---- items of slice s004c6df0 end
 
 // ---- items of slice s004ca430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pArchive;                       // DAT_015d9354
+void* g_pArchive = 0;
 template <int N> inline void ScratchSlots_s004c_a430() { uint32_t s[N]; }
 struct RefCounted {
     virtual void Unused(); // vptr at +0x0
