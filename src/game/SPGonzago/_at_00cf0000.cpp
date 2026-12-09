@@ -1,6 +1,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include "SP/cGameNounManager.h"
 #pragma warning(disable: 4100)
 
 // This module rebuilds the SPGonzago city input/display strategy entry points
@@ -35,7 +36,6 @@ struct COps
     void  FUN_00cf8d70(u32 a);                         // 0x00cf8d70
     void  FUN_00cf7470(u32 a);                         // 0x00cf7470
     void  FUN_00cec7a0(u32 a);                         // 0x00cec7a0
-    void* FUN_00b25fb0();                              // 0x00b25fb0
     void  FUN_00b10c40(u32 a);                         // 0x00b10c40
     u32   FUN_00c44f10();                              // 0x00c44f10
     void  FUN_00b5f950(void* a);                       // 0x00b5f950
@@ -117,8 +117,7 @@ struct cCityInputStrategy
 };
 
 // Accessors, singleton getters and constructors defined in sibling modules.
-extern "C" void  *SP_NounManager();                         // 0x00b3d300
-extern "C" void  *GetPlayerCivilization(void *mgr);         // 0x00b25fb0
+extern "C" SP::cGameNounManager *SP_NounManager();                         // 0x00b3d300
 extern const float kOne;        // 0x1485720 == 1.0f
 extern "C" void  *GameTimeManager();                            // 0x00b3d380
 extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
@@ -136,7 +135,6 @@ extern "C" void   FUN_00cea090();            // 0x00cea090 cCityDisplayStrategy:
 extern "C" void   FUN_00cf14d0();            // 0x00cf14d0 (thiscall)
 extern "C" void   FUN_00cf4c00();            // 0x00cf4c00 (thiscall)
 extern "C" void   FUN_00cf1500();            // 0x00cf1500 (thiscall)
-extern "C" void   FUN_00b22960();            // 0x00b22960 cGNM2::ProcessPending (thiscall)
 extern "C" void  *FUN_0067cab0();            // 0x0067cab0
 extern "C" void   FUN_00801bb0();            // 0x00801bb0 CurMgr::FindLocal (thiscall)
 extern "C" void  *FUN_00b3d230();            // 0x00b3d230
@@ -243,7 +241,7 @@ void FUN_00cf6df0()
 float FUN_00cf6e70()
 {
     float local = 0.0f;
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
+    void *civ = SP_NounManager()->GetPlayerCivilization();
     if (civ != 0) {
         float military = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResMilitary);
         float religious = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResReligious);
@@ -288,7 +286,7 @@ inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
 float FUN_00cf7090()
 {
     float result = kCivRatioConst;
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
+    void *civ = SP_NounManager()->GetPlayerCivilization();
     if (civ == 0) {
         return result;
     }
@@ -329,7 +327,7 @@ void __fastcall FUN_00cf71d0(void *self, void * /*edx*/, u32 arg)
     void *gim = GameInputManager();
     ((void (__thiscall *)(void *, void *, int, int))(*(void ***)gim)[0x20 / 4])(
         gim, (u8 *)*(void **)(s + 0xe8) + 4, 0, 0);
-    ((void (__thiscall *)(void *))FUN_00b22960)(SP_NounManager());
+    SP_NounManager()->OnIdle();
     if (*(void **)(s + 0xec) == 0) {
         void *p = ((void *(__cdecl *)(u32, const char *, int, int, int, int))g_opNew)(
             0x120, "Simulator/cCityDisplayStrategy", 0, 0, 0, 0);
