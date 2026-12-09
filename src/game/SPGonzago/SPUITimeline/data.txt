@@ -1,0 +1,3 @@
+015a5890 gHalfPi
+015a5984 type
+016acf2c gTimelineMaxTime
