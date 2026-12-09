@@ -7,6 +7,9 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ec47c[];
+extern "C" char g_16f4eb0[];   // 0x016f4eb0, table of thread records (stride 0x64)
+extern "C" char g_16f5b30[];   // 0x016f5b30, end of the table
+extern "C" char g_16f5b40[];   // 0x016f5b40, 0x20 lock words
 
 #include "types.h"
 #if defined(_MSC_VER) && _MSC_VER < 1400
@@ -859,10 +862,10 @@ int* AllocThreadRecord()
 // the handle it holds, outside it close the handle and free the block.
 void f_011eca90(int* p)
 {
-    if (p >= (int*)0x016f4eb0 && p < (int*)0x016f5b30)
+    if (p >= (int*)g_16f4eb0 && p < (int*)g_16f5b30)
     {
-        int i = (int)((unsigned int)p - 0x016f4eb0) / 0x64;
-        _InterlockedExchange((volatile long*)(0x016f5b40 + i * 4), 0);
+        int i = (int)((unsigned int)p - (unsigned int)g_16f4eb0) / 0x64;
+        _InterlockedExchange((volatile long*)(g_16f5b40 + i * 4), 0);
         p = (int*)*p;
         if (p == 0) return;
         CloseHandle(p);

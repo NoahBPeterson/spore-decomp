@@ -15,6 +15,8 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s0112ce20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -1589,9 +1591,12 @@ extern "C" int FUN_01137cd0(void* recv)
 {
     using namespace rw::audio::core;
     rw::audio::core::SndPlayer1* self = *(rw::audio::core::SndPlayer1**)((char*)recv + 4);
-    for (unsigned int i = 0; i < self->mMaxRequests; i++)
+    unsigned int i = 0;
+    _ReadWriteBarrier();
+    for (; i < self->mMaxRequests; ++i) {
         if (self->internal(i)->state != 0)
             self->FreeRequest(i);
+    }
     self->mCurrentRequest = 0;
     self->mNextFreeRequest = 0;
     self->mNextRequestToFree = 0;

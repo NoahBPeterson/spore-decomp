@@ -2566,7 +2566,7 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
             if (node->mValue == (uint32_t)v) break;
             node = node->mpNext;
         } while (node != anchor);
-        if (node != anchor) {
+        if (node != (ListNode*)&static_cast<cEmpire_s00c3_3ab0*>(this)->mAdventureList) {
             ListNode* del = node->mpNext->mpPrev;
             del->mpPrev->mpNext = del->mpNext;
             del->mpNext->mpPrev = del->mpPrev;
