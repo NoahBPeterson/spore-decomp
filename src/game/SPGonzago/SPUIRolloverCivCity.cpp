@@ -322,7 +322,7 @@ virtual void v12();
 struct cGameNounManager {
     Civ* GetPlayerCivilization();       // 0x00b25fb0 SP::cGameNounManager::GetPlayerCivilization
     Owner* GetPlayerTribe();            // 0xbfc5f0
-    Civ* FindCivById(int id);           // FUN_00b25f40
+    Civ* FindCivById(int id);           // 0x00b25f40 (SP::cGameNounManager::GetCivilizationById)
     Sphere* GetCurrentTerrainSphere();  // 0xf67d90
 };
 struct cRelationshipManager {
