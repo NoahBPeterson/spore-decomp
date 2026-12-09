@@ -1515,8 +1515,9 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
         int i = 0;
         for (; i < (int)pSimplex->m_numVerticesA; ++i)
             if (pWordValues[i] == v)
-                goto foundA;
+                break;
 
+        if (i == (int)pSimplex->m_numVerticesA)
         {
             int n = (int)pSimplex->m_numVerticesA + (int)pSimplex->m_numVerticesB;
             for (int j = n; j > i; --j)
@@ -1525,7 +1526,6 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
             ++pSimplex->m_numVerticesA;
             offset += 0x10;
         }
-    foundA:
         pValues[a] = (uint8_t)(i << 4);
     }
     if (offset)
@@ -1548,11 +1548,13 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
         int n = (int)pSimplex->m_numVerticesA + (int)pSimplex->m_numVerticesB;
         for (; i < n; ++i)
             if (pWordValues[i] == v)
-                goto foundB;
+                break;
 
-        pWordValues[i] = v;
-        ++pSimplex->m_numVerticesB;
-    foundB:
+        if (i == n)
+        {
+            pWordValues[i] = v;
+            ++pSimplex->m_numVerticesB;
+        }
         pValues[pKey->m_ids[0] + b] = (uint8_t)(i << 4);
     }
     return result;
@@ -1742,6 +1744,7 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
 
     bool haveNormal = false;
     bool planeFailed = false;
+    bool aborted = false;
     int numIter = 0;
 
     hkGsk gsk;
@@ -1770,7 +1773,10 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
     {
         float dt = 1.0f - t;
         if (dt <= 0.0f)
-            goto END;
+        {
+            aborted = true;
+            break;
+        }
 
         const hkVector4_s0111_2950& n = separatingNormal;
         float angular;
@@ -1791,9 +1797,15 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
                              + n.x * input.m_linearTimInfo.x;
         const float velocity = linear + angular;
         if (velocity <= 0.0f)
-            goto END;
+        {
+            aborted = true;
+            break;
+        }
         if (separatingNormal.w - velocity * dt > minSeparation)
-            goto END;
+        {
+            aborted = true;
+            break;
+        }
 
         dt = (separatingNormal.w - minSeparation) / velocity;
 
@@ -1830,7 +1842,10 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
         }
 
         if (dt + t >= 1.0f)
-            goto END;
+        {
+            aborted = true;
+            break;
+        }
         tPrev = t;
         if (tol.m_minSafeDeltaTime > dt)
             dt = tol.m_minSafeDeltaTime;
@@ -1905,6 +1920,7 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
 
     // ---- regula falsi towards toiSeparation ----
     HK_TIMER_CMD("Stfinal");
+    if (!aborted)
     {
         float distHi = curDist;     // distance at tHi (below the limit)
         float distLo = oldDist;     // distance at tLo
@@ -2001,82 +2017,79 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
         if (!(toiDelta > tol.m_minToiDeltaTime))
             toiDelta = tol.m_minToiDeltaTime;
         const hkTime toi = toiDelta + si.m_startTime;
-        if (!(toi < output.m_toi))
-            goto END;
-        if (si.m_endTime - tol.m_minToiDeltaTime <= toi)
-            goto END;
-
-        const hkConvexShape* sA = input.m_bodyA->m_shape;
-        hkVector4M cpPos;
-        cpPos.setTransformedPos(transA, point);
-        hkContactPoint_s0111_2950 cp;
-        ((hkVector4M&)cp.m_separatingNormal).setRotatedDir(transA.m_rotation, normalOut);
+        if (toi < output.m_toi && !(si.m_endTime - tol.m_minToiDeltaTime <= toi))
         {
-            const float s = -sA->m_radius - dist;
-            cp.m_position.x = cp.m_separatingNormal.x * s + cpPos.x;
-            cp.m_position.y = cp.m_separatingNormal.y * s + cpPos.y;
-            cp.m_position.z = cp.m_separatingNormal.z * s + cpPos.z;
-            cp.m_position.w = cp.m_separatingNormal.w * s + cpPos.w;
-            cp.m_separatingNormal.w = dist;
-        }
-
-        // relative velocity of the contact point along the normal
-        const hkMotionState* mA = input.m_bodyA->m_motion;
-        const hkMotionState* mB = input.m_bodyB->m_motion;
-        const float nlx = -input.m_linearTimInfo.x;
-        const float nly = -input.m_linearTimInfo.y;
-        const float nlz = -input.m_linearTimInfo.z;
-        float vx, vy, vz;
-        {
-            const hkSweptTransform_s0111_2950& st = mA->m_sweptTransform;
-            const float u = (toi - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
-            const float v = 1.0f - u;
-            const float rx = cp.m_position.x - (v * st.m_centerOfMass0.x + u * st.m_centerOfMass1.x);
-            const float ry = cp.m_position.y - (v * st.m_centerOfMass0.y + u * st.m_centerOfMass1.y);
-            const float rz = cp.m_position.z - (v * st.m_centerOfMass0.z + u * st.m_centerOfMass1.z);
-            const hkVector4_s0111_2950& a = vin.m_deltaAngle[0];
-            vx = (a.y * rz - a.z * ry) + nlx;
-            vy = (a.z * rx - a.x * rz) + nly;
-            vz = (a.x * ry - a.y * rx) + nlz;
-        }
-        {
-            const hkSweptTransform_s0111_2950& st = mB->m_sweptTransform;
-            const float u = (toi - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
-            const float v = 1.0f - u;
-            const float rx = cp.m_position.x - (u * st.m_centerOfMass1.x + v * st.m_centerOfMass0.x);
-            const float ry = cp.m_position.y - (v * st.m_centerOfMass0.y + u * st.m_centerOfMass1.y);
-            const float rz = cp.m_position.z - (v * st.m_centerOfMass0.z + u * st.m_centerOfMass1.z);
-            const hkVector4_s0111_2950& b = vin.m_deltaAngle[1];
-            vx = vx - (b.y * rz - b.z * ry);
-            vy = vy - (b.z * rx - b.x * rz);
-            vz = vz - (b.x * ry - b.y * rx);
-        }
-        float projVel = (vz * cp.m_separatingNormal.z + vy * cp.m_separatingNormal.y) + vx * cp.m_separatingNormal.x;
-        if (slope < projVel)
-        {
-            if (slope > 1.2f * projVel)
-                projVel = slope;
-            else
+            const hkConvexShape* sA = input.m_bodyA->m_shape;
+            hkVector4M cpPos;
+            cpPos.setTransformedPos(transA, point);
+            hkContactPoint_s0111_2950 cp;
+            ((hkVector4M&)cp.m_separatingNormal).setRotatedDir(transA.m_rotation, normalOut);
             {
-                projVel = hkGsk_calcSeparatingVelocity(vin.m_deltaAngle, cp.m_separatingNormal, cp.m_position,
-                                                       mA, mB, toi);
-                if (0.0f < projVel)
-                    projVel = 0.0f;
+                const float s = -sA->m_radius - dist;
+                cp.m_position.x = cp.m_separatingNormal.x * s + cpPos.x;
+                cp.m_position.y = cp.m_separatingNormal.y * s + cpPos.y;
+                cp.m_position.z = cp.m_separatingNormal.z * s + cpPos.z;
+                cp.m_position.w = cp.m_separatingNormal.w * s + cpPos.w;
+                cp.m_separatingNormal.w = dist;
             }
-        }
-        const hkReal sepVel = projVel * si.m_invDeltaTime;
 
-        hkContactPointMaterial material;
-        if (input.m_contactMgr->addToi(*input.m_bodyA, *input.m_bodyB, *input.m_input, cp, toi, sepVel, material) == 0)
-        {
-            output.m_toiSeperatingVelocity = sepVel;
-            output.m_toiContactPoint = cp;
-            output.m_toi = toi;
-            output.m_toiMaterial = material;
+            // relative velocity of the contact point along the normal
+            const hkMotionState* mA = input.m_bodyA->m_motion;
+            const hkMotionState* mB = input.m_bodyB->m_motion;
+            const float nlx = -input.m_linearTimInfo.x;
+            const float nly = -input.m_linearTimInfo.y;
+            const float nlz = -input.m_linearTimInfo.z;
+            float vx, vy, vz;
+            {
+                const hkSweptTransform_s0111_2950& st = mA->m_sweptTransform;
+                const float u = (toi - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
+                const float v = 1.0f - u;
+                const float rx = cp.m_position.x - (v * st.m_centerOfMass0.x + u * st.m_centerOfMass1.x);
+                const float ry = cp.m_position.y - (v * st.m_centerOfMass0.y + u * st.m_centerOfMass1.y);
+                const float rz = cp.m_position.z - (v * st.m_centerOfMass0.z + u * st.m_centerOfMass1.z);
+                const hkVector4_s0111_2950& a = vin.m_deltaAngle[0];
+                vx = (a.y * rz - a.z * ry) + nlx;
+                vy = (a.z * rx - a.x * rz) + nly;
+                vz = (a.x * ry - a.y * rx) + nlz;
+            }
+            {
+                const hkSweptTransform_s0111_2950& st = mB->m_sweptTransform;
+                const float u = (toi - st.m_centerOfMass0.w) * st.m_centerOfMass1.w;
+                const float v = 1.0f - u;
+                const float rx = cp.m_position.x - (u * st.m_centerOfMass1.x + v * st.m_centerOfMass0.x);
+                const float ry = cp.m_position.y - (v * st.m_centerOfMass0.y + u * st.m_centerOfMass1.y);
+                const float rz = cp.m_position.z - (v * st.m_centerOfMass0.z + u * st.m_centerOfMass1.z);
+                const hkVector4_s0111_2950& b = vin.m_deltaAngle[1];
+                vx = vx - (b.y * rz - b.z * ry);
+                vy = vy - (b.z * rx - b.x * rz);
+                vz = vz - (b.x * ry - b.y * rx);
+            }
+            float projVel = (vz * cp.m_separatingNormal.z + vy * cp.m_separatingNormal.y) + vx * cp.m_separatingNormal.x;
+            if (slope < projVel)
+            {
+                if (slope > 1.2f * projVel)
+                    projVel = slope;
+                else
+                {
+                    projVel = hkGsk_calcSeparatingVelocity(vin.m_deltaAngle, cp.m_separatingNormal, cp.m_position,
+                                                           mA, mB, toi);
+                    if (0.0f < projVel)
+                        projVel = 0.0f;
+                }
+            }
+            const hkReal sepVel = projVel * si.m_invDeltaTime;
+
+            hkContactPointMaterial material;
+            if (input.m_contactMgr->addToi(*input.m_bodyA, *input.m_bodyB, *input.m_input, cp, toi, sepVel, material) == 0)
+            {
+                output.m_toiSeperatingVelocity = sepVel;
+                output.m_toiContactPoint = cp;
+                output.m_toi = toi;
+                output.m_toiMaterial = material;
+            }
         }
     }
 
-END:
     if (vin.m_vertices)
         hkDeallocateStack(vin.m_vertices);
     HK_MONITOR_ADD_VALUE("MinumIter", (float)numIter);
@@ -2384,16 +2397,22 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
         case 0x60: case 0x61: case 0x62: case 0x63: {
             local.m_prop[op - 0x60] = pc[1];
             pc += 2;
-            goto setProp;
+            uint32_t p0v = local.m_prop[0];
+            if (xf != &local) { local.assign(*xf); xf = &local; }
+            local.m_prop[0] = p0v;
+            continue;
         }
-        case 0x64: case 0x65: case 0x66: case 0x67:
+        case 0x64: case 0x65: case 0x66: case 0x67: {
             local.m_prop[op - 0x64] = (pc[1] << 8) + pc[2];
             pc += 3;
-            goto setProp;
-        case 0x68: case 0x69: case 0x6a: case 0x6b:
+            uint32_t p0v = local.m_prop[0];
+            if (xf != &local) { local.assign(*xf); xf = &local; }
+            local.m_prop[0] = p0v;
+            continue;
+        }
+        case 0x68: case 0x69: case 0x6a: case 0x6b: {
             local.m_prop[op - 0x68] = (((pc[1] << 8) + pc[2]) * 0x100 + pc[3]) * 0x100 + pc[4];
             pc += 5;
-        setProp: {
             uint32_t p0v = local.m_prop[0];
             if (xf != &local) { local.assign(*xf); xf = &local; }
             local.m_prop[0] = p0v;
