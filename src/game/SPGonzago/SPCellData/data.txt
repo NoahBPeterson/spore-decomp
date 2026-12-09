@@ -1,0 +1,13 @@
+01483430 cursor
+015a63dc gLookAlgorithmProps
+015a674c gColorProps
+015a68b4 gLookTableProps
+015a7754 gLevelFieldDefs
+015a77cc gPopulationFieldDefs
+015a78e4 gCreaturePollinatedProps
+016b1a0c gWeightSpeedDangerProps
+016b209c gStrengthPeriodFieldDefs
+016b222c gPartsFieldDefs
+016b2434 gWeightProps
+016b277c gEncounterScaleFieldDefs
+016b2e0c gStartTileFieldDefs

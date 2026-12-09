@@ -1,0 +1,3 @@
+015b6248 gLastHudInfoB
+015b6254 gCameraDistanceScale
+016dc0f8 gStarRecordUnderMouse

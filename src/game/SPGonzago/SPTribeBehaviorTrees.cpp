@@ -28,6 +28,11 @@ extern "C" char g_147c2c4[];
 #include "SP/cSPTimer.h"
 #include <string.h>
 #include <stddef.h>
+#include <float.h>
+
+extern const float kFloatMax = FLT_MAX;            // "no target" / unbounded distance
+extern const float kHundred = 100.0f;              // health percentage scale
+extern const unsigned int kToolSearchOrder[10] = { 1, 2, 3, 9, 8, 7, 4, 5, 6, 10 };   // tool types checked in turn
 #include "SP/cReservationGrid.h"
 using SP::cSPTimer;
 using SP::cGameNounManager;
@@ -185,10 +190,8 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 // ---- items of slice s00d9dce0 end
 
 // ---- items of slice s00da6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_f147c218;          // 0x0147c218
 extern const float g_f147c21c;          // 0x0147c21c
 extern const float g_f1473c70;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
-extern const float g_f13ec4d0;          // 0x013ec4d0 (100.0f)
 extern const float g_f13eecd8;          // 0x013eecd8 (20.0f)
 extern const float g_f1486110;          // 0x01486110 (5.0f)
 extern const float g_f1687a0c;          // 0x01687a0c
@@ -540,7 +543,6 @@ struct cSPCreatureCitizen : Crt {
     void    MoveToPointAtSpeed(int a, void* p, float b, float c);// 0x00c1c1d0
     char    AnimationFinished(u32 id);                           // 0x00c12400
 };
-extern const u32   g_a147c220[10];      // 0x0147c220 tool-type table
 void  __cdecl FUN_00b81780(void* model);                        // 0x00b81780 MakeRandomWorldPosition
 struct MoveGoal {                                                // FUN_00c41ec0() result (flags word at +0x70)
     char mPad0[0x70];
@@ -1691,7 +1693,7 @@ extern float gFloatMax;                                      // 0x0142ef7c (FLT_
 // ---- items of slice s00dacd40 end
 
 // ---- items of slice s00dae980 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_147c218, g_1581368, g_1581378, g_1485378;
+extern float    g_1581368, g_1581378, g_1485378;
 extern float    g_1486110, g_169f3b8_s00da_e980, g_169f3bc, g_169f3c0;
 extern float    g_13eecd8, g_1470f1c;
 extern uint32_t g_1581288;
@@ -2971,7 +2973,6 @@ namespace SP {
 void  FUN_00ad92d0(void* pVector);                            // 0xad92d0
 }
 namespace SP {
-extern const float gHealTimeLimit;                            // 0x147c218 (FLT_MAX)
 }
 namespace SP {
 extern const float kHalfDegree;                               // 0x145cff0 (0.008726646)
@@ -3734,7 +3735,6 @@ namespace SP {
 extern const float g_1485720_s00da_dce0;           // 0x01485720  1.0
 }
 namespace SP {
-extern const float g_147c218_s00da_dce0;           // 0x0147c218  "no target" stimulus value
 }
 namespace SP {
 extern const float g_13ebc4c;           // 0x013ebc4c  60.0  worship stimulus value
@@ -4139,7 +4139,6 @@ struct OrderValueBlock {
 // ---- items of slice s00db0130 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_pProps1581288;                          // 0x1581288
 extern const float kF13ebc5c;                          // 0x013ebc5c
-extern const float kF147c218;                          // 0x0147c218
 struct Vec3_s00db_0130 { float x, y, z; Vec3_s00db_0130() {} Vec3_s00db_0130(float a, float b, float c) : x(a), y(b), z(c) {} };
 #define PV_s00db_0130(n) virtual void pv##n();
 struct IRef { virtual void AddRef(); virtual void Release(); };
@@ -4305,7 +4304,6 @@ static inline void AssignRef(IRef*& slot, IRef* p)
 extern const float k169f3b8, k169f3bc, k169f3c0;        // default facing
 extern const float k1470f1c;
 extern const float k13ec4b4;
-extern const float k147c218;
 extern const float k1485378;
 extern const float k1473c70;
 extern float       k157206c, k1572070;
@@ -4536,7 +4534,7 @@ static void InitLoc74(Loc74* loc)
     loc->pad24 = 0;
     loc->b4c = 0;
     loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; loc->f5c = 0.0f;
-    loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = k147c218; loc->f6c = 0.0f; loc->i70 = 0;
+    loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = kFloatMax; loc->f6c = 0.0f; loc->i70 = 0;
 }
 // ---- items of slice s00db10d0 end
 
@@ -4549,7 +4547,6 @@ static void InitLoc74(Loc74* loc)
 #define G13EB8A0       (*(const float*)0x013eb8a0)
 #define G1485720       (*(const float*)0x01485720)   // _HK_REAL_ONE
 #define G147C21C       (*(const float*)0x0147c21c)
-#define G147C218       (*(const float*)0x0147c218)   // FLT_MAX, initial nearest-spot distance
 #define VTABLE_147C2C4 ((void*)g_147c2c4)
 #define RNG1601760     ((void*)0x01601760)           // EA::Random::RandomLinearCongruential
 #define SLIST169B41C   ((void*)0x0169b41c)           // rw::SList singleton
@@ -6458,12 +6455,12 @@ float __cdecl FUN_00da6bb0(cSPCreatureCitizen* c)
             if (c->Proximity(s, 1.0f, 0.0f) != 0 || c->vc0(s, 1.0f, 0.0f) != 0) {
                 void* r = FUN_00ac80d0(s, 0x18eb45e);
                 if (r != 0) {
-                    c->mpBTree->mStimuli.PlayWith(0x8000, 0, g_f147c218, r);
+                    c->mpBTree->mStimuli.PlayWith(0x8000, 0, kFloatMax, r);
                     return 0.0f;
                 }
                 void* r2 = FUN_00ac80d0(s, 0x18eb4b7);
                 if (r2 != 0)
-                    c->mpBTree->mStimuli.PlayWith(0x400, 0, g_f147c218, r2);
+                    c->mpBTree->mStimuli.PlayWith(0x400, 0, kFloatMax, r2);
             }
         }
     }
@@ -6476,7 +6473,7 @@ float __cdecl FUN_00da6cb0(cSPCreatureCitizen* c)
     cSPCreatureCitizen* citizen = c;
     if (citizen->FUN_c0b9c0() < g_f147c21c)
         return 0.0f;
-    return citizen->mCombat.GetHealthPct() * g_f13ec4d0 < g_f1687a14 ? 1.0f : 0.0f;
+    return citizen->mCombat.GetHealthPct() * kHundred < g_f1687a14 ? 1.0f : 0.0f;
 }
 
 // @ 0x00da6d10
@@ -6485,7 +6482,7 @@ float __cdecl FUN_00da6d10(cSPCreatureCitizen* c)
     cSPCreatureCitizen* citizen = c;
     if (citizen->FUN_c0b9c0() < g_f147c21c)
         return 0.0f;
-    return citizen->mCombat.GetHealthPct() * g_f13ec4d0 < g_f1687a10 ? 1.0f : 0.0f;
+    return citizen->mCombat.GetHealthPct() * kHundred < g_f1687a10 ? 1.0f : 0.0f;
 }
 
 // @ 0x00da6d70
@@ -6564,7 +6561,7 @@ float __cdecl FUN_00da6fe0(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, behavi
     AnimPlayRes* play = c->mpBTree->mStimuli.Play(0, 0x80);
     cSPCreatureCitizen* s = (cSPCreatureCitizen*)FUN_00d999d0(play);
     if (s != 0 && s->mbDead == 0) {
-        if (c->mCombat.GetHealthPct() * g_f13ec4d0 < g_f1687a10) {
+        if (c->mCombat.GetHealthPct() * kHundred < g_f1687a10) {
             if (stim != 0)
                 stim->GetAny();
             stim->mTarget = static_cast<Combatant*>(reinterpret_cast<StimulusCombatantCitizen*>(s));
@@ -6640,7 +6637,7 @@ float __cdecl FUN_00da7180(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, behavi
                 }
             }
             for (u32 i = 0; i < 10; i++) {
-                cTool* tl = t->GetToolOfType(*(const u32*)((const char*)g_a147c220 + i * 4));
+                cTool* tl = t->GetToolOfType(kToolSearchOrder[i]);
                 if (tl != 0) {
                     if (tl->mCombat.GetDamageState() != 2 &&
                         tl->mCombat.GetHealthPct() < 1.0f) {
@@ -6751,7 +6748,7 @@ u8 __cdecl FUN_00da7470(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, void* p5,
         float n = *out - delta;
         *out = n;
         if (n < 0.0f) {
-            c->mCombat.v18(g_f147c218, -1, 2, (void*)&g_f169f408, 0);
+            c->mCombat.v18(kFloatMax, -1, 2, (void*)&g_f169f408, 0);
             return 0;
         }
     }
@@ -7347,7 +7344,7 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
   }
   {
     u32 q = *(u32*)0x0169ef30;
-    float fv = *(float*)0x0147c218;
+    float fv = kFloatMax;
     FUN_00c24680(0, 0x800, fv, q, 0, 0);
   }
   {
@@ -7835,7 +7832,7 @@ uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_
 // @ 0x00daad10
 uint32_t __fastcall FUN_00daad10(SelObj* p)
 {
-    float local = g_f147c218;
+    float local = kFloatMax;
     void** pEnd = p->mpEnd;
     void** ppCur = p->mpBegin;
     for (; ppCur != pEnd; ppCur++) {
@@ -9112,7 +9109,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
             return true;
         }
     }
-    c->mpBehavior->mStimuli.SetStimulus(0, 0x20, g_147c218_s00da_dce0, 0);
+    c->mpBehavior->mStimuli.SetStimulus(0, 0x20, kFloatMax, 0);
     return false;
 }
 }  // namespace SP
@@ -9405,7 +9402,7 @@ uint8_t __cdecl FUN_00dae980(CC* self, int a1, int a2, int a3, int a4, int* a5)
                 st->mMode = 2;
             return 1;
         case 2:
-            self->mpB4C->mStimuli.FUN_00bc97f0(0, 0x20, g_147c218, 0);
+            self->mpB4C->mStimuli.FUN_00bc97f0(0, 0x20, kFloatMax, 0);
             return FUN_00da6270(self, 0x16);
         default:
             return 1;
@@ -10038,7 +10035,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
         }
     }
     st->mDone = 1;
-    c->mpB48->FUN_00bca810(1, 2, c, kF147c218, 0, 0);
+    c->mpB48->FUN_00bca810(1, 2, c, kFloatMax, 0, 0);
     if (task->mGift.mpOther)
         c->vf84((char*)task->mGift.mpOther + 0x5a8, 0, 2);
     return true;
@@ -10605,7 +10602,7 @@ char FUN_00db2060(void *pCreature, TaskCtx *pCtx)
     *(float *)(buf + 0x64) = 0.0f;
     *(float *)(buf + 0x68) = 0.0f;
     *(u32 *)(buf + 0x6c) = 0;
-    *(float *)(buf + 0x78) = *(float *)0x147c218;
+    *(float *)(buf + 0x78) = kFloatMax;
     *(float *)(buf + 0x7c) = 0.0f;
     *(u32 *)(buf + 0x80) = 0;
 
@@ -12311,7 +12308,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
         {
             char*  tribe = (char*)((ObjV*)citizen_)->FUN_00c22f50();
             int    nBest = -1;
-            float  fBest = G147C218;
+            float  fBest = kFloatMax;
             float* pos   = ((FnFP0)(*(void***)(citizen + 0xc0))[0x2c / 4])(citizen + 0xc0);
 
             {   // nearest unused spot of the tribe
@@ -13187,7 +13184,7 @@ bool FUN_00db9380(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
 
     case 6:
         if (c->AnimationFinished(st->mAnimId)) {
-            c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
+            c->mpEnv->mMotion.Play(0, 0x20, kFloatMax, 0);
             return false;
         }
         break;
@@ -13356,7 +13353,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
                 if (*pCounter >= GetAchievementTarget(0x90ec8983))
                     AwardAchievement(pController, 0x90ec8983);
             }
-            c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
+            c->mpEnv->mMotion.Play(0, 0x20, kFloatMax, 0);
         }
 
         bool bMisaligned = false;
@@ -13421,7 +13418,7 @@ bool FUN_00dba000(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
             FUN_00db2c00(st);
             st->mbDone = true;
         }
-        c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
+        c->mpEnv->mMotion.Play(0, 0x20, kFloatMax, 0);
         return FUN_00da6270(c, 0x16);
     }
     return true;
@@ -13877,7 +13874,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             gm->mF1c0 = f1c;
             gm->mF1b8 = f14 + f18;
             gm->mDestZ = dest.z;
-            gm->mF1c8 = kF147c218;
+            gm->mF1c8 = kFloatMax;
             gm->mb244 = self->FUN_00c0c160() != -1;
             gm->mb23c = 0;
         }
@@ -13909,7 +13906,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             gm->mF1c0 = f1c;
             gm->mF1b8 = f14 + f18;
             gm->mDestZ = dest.z;
-            gm->mF1c8 = kF147c218;
+            gm->mF1c8 = kFloatMax;
             gm->mb244 = self->FUN_00c0c160() != -1;
             gm->mI248 = 0;
         }

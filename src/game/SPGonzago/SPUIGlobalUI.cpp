@@ -528,7 +528,6 @@ void FUN_00e02c40();  // 0x00e02c40 (stays in the slice: not this object's)
 
 // ---- items of slice s00e033d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13f01bc[];
-extern "C" char g_13f5b90[];
 extern "C" char g_147f264[];
 extern "C" char g_147f27c[];
 extern "C" char g_147f288[];
@@ -753,7 +752,7 @@ struct TC {
 void* g_16c7aa4;
 int g_15fd918;
 float g_16a18d8;
-void* g_15a487c;
+void* sWinProcInstance;
 void* g_15a4878;
 int g_15a4848, g_15a483c;
 struct OptObj { void* Ctor(); void Dtor(); void* DelDtor(unsigned int flags); void Reset(); };
@@ -799,8 +798,6 @@ struct StopwatchObj {
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
 struct RefObj2 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release = vtable+8
-extern "C" wchar_t g_147f134[];
-extern "C" wchar_t g_147f0f8[];
 struct CStringObj {
     void FUN_006b5770(uint32_t tableId, uint32_t instanceId, const wchar_t* fallback);
     void FUN_006b5240();
@@ -1002,9 +999,9 @@ void* OptObj::Ctor()
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)((char*)self + 0x20) = 0;
     *(void**)((char*)self + 0x24) = 0;
-    ((CStringObj*)((char*)self + 0x28))->FUN_006b5770(0x2db6dad3, 0x657c8d4, g_147f134);
+    ((CStringObj*)((char*)self + 0x28))->FUN_006b5770(0x2db6dad3, 0x657c8d4, L"Must leave planet to save");
     *(void**)((char*)self + 0x3c) = 0;
-    ((CStringObj*)((char*)self + 0x40))->FUN_006b5770(0xb7b7acea, 0x6722c20, g_147f0f8);
+    ((CStringObj*)((char*)self + 0x40))->FUN_006b5770(0xb7b7acea, 0x6722c20, L"Can not save during tutorial");
     *(void**)((char*)self + 0x54) = 0;
     return self;
 }
@@ -1109,7 +1106,7 @@ void* WinObj::Ctor(void* arg)
     ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a560(0, 0);
     *(void**)((char*)self + 0x58) = 0;
     *(void**)((char*)self + 0x5c) = arg;
-    g_15a487c = self;
+    sWinProcInstance = self;
     ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a1a0(4);
     ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a1a0(4);
     void* ms = SP_MessageServer();
@@ -1141,7 +1138,7 @@ void WinObj::Dtor()
         *(void**)((char*)self + 0x10) = 0;
         FUN_00571db0(h, a1, a2, a3, a4);
     }
-    g_15a487c = 0;
+    sWinProcInstance = 0;
     // The compiler could not prove the callee leaves +0x10 zeroed, so the original has a
     // second identical teardown block; keep it so a callee that writes +0x10 behaves alike.
     h = *(void**)((char*)self + 0x10);
@@ -2615,10 +2612,10 @@ bool BanTranslator::Format(const wchar_t* key, wchar_t* out)
         WStr_Format(out, (int)g_13f01bc, this->miId);
         return true;
     case 0x989407d5:
-        WStr_Format(out, (int)g_13f5b90, this->mExtra.mpBegin);
+        WStr_Format(out, (int)L"%ls", this->mExtra.mpBegin);
         return true;
     case 0xd5c6de59:
-        WStr_Format(out, (int)g_13f5b90, this->mText.mpBegin);
+        WStr_Format(out, (int)L"%ls", this->mText.mpBegin);
         return true;
     }
     return false;

@@ -1,0 +1,4 @@
+00473c70 kFlagellaTurnSpeed
+0047c308 kSpawnOffsetMin
+0169fa30 gSpecialModeInitDone
+0169fa31 gDefaultModeInitDone

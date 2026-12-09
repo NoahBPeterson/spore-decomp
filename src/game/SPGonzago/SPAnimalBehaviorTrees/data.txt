@@ -1,0 +1,7 @@
+013f5628 kStopDistanceMin
+013f5650 kStopDistanceSpread
+0147c030 kFloatMax
+0147c060 kStopDistanceMax
+01590c3c gAnimEventKey
+015b751c SP::cAttackRequestConversationData::mTargetPlanetIndex
+016decac SP::cAttackRequestConversationData::mAttackRequestPlanets
