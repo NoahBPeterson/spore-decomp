@@ -682,7 +682,6 @@ struct cSPBoundingBox_s0074_8800 { Vec3 mMin; Vec3 mMax; };
 void  translateTransform(void* out, void* a, const void* b);
 void  cSPTransform_Assign(void* dst, const void* src);
 void  cSPBoundingBox_Transform(cSPBoundingBox_s0074_8800* box, const void* xf);
-int   FUN_00490330(float* p);
 int   cModelInstance_IntersectsSphere(void* inst, const float* pos, const void* xf, bool b);
 struct CullModel_s0074_8800 {
     unsigned char pad0[0x0c];
@@ -694,15 +693,13 @@ struct CullModel_s0074_8800 {
     unsigned char mC0;       // +0x65
     unsigned char pad66[0x74 - 0x66];
     float mRadius;           // +0x74
-    float mBoxMinX;          // +0x78
-    unsigned char pad7c[0x84 - 0x7c];
-    float mBoxMaxX;          // +0x84
-    unsigned char pad88[0x9c - 0x88];
+    cSPBoundingBox mBox;     // +0x78
+    unsigned char pad90[0x9c - 0x90];
     void* mInst1;            // +0x9c
     unsigned char pada0[0xac - 0xa0];
     void* mInst2;            // +0xac
     unsigned char padb0[0xe4 - 0xb0];
-    unsigned char mTransform[0x38]; // +0xe4
+    cSPTransform mTransform; // +0xe4
 };
 struct SphereArg {
     uint32_t a, b, c, d;
@@ -5554,7 +5551,7 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
 }
 
 // @ 0x00748800
-int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
+int FilterModelSphere2(CullModel_s0074_8800* model, const cSPBoundingBox* pos, SphereArg* arg)
 {
     if (!(model->mFlags & 1)) return 1;
     if (!((arg->a == 0 && arg->b == 0) ||
@@ -5573,28 +5570,28 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
     local.mTranslation.z = g_f162eb14;
     local.mScale = g_f1485720;
     Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    cSPTransform_Assign(&local, &model->mTransform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
         local.mScale = g_f1485720;
     }
 
-    float dx0 = local.mTranslation.x - pos[0];
-    if (local.mTranslation.x < pos[0] || pos[3] < local.mTranslation.x)
-        dx0 = local.mTranslation.x - pos[3];
+    float dx0 = local.mTranslation.x - pos->mMin.x;
+    if (local.mTranslation.x < pos->mMin.x || pos->mMax.x < local.mTranslation.x)
+        dx0 = local.mTranslation.x - pos->mMax.x;
     else
         dx0 = 0.0f;
     float acc = dx0 * dx0;
-    if (local.mTranslation.y < pos[1] || pos[4] < local.mTranslation.y) {
-        float d = local.mTranslation.y - pos[4];
-        if (!(local.mTranslation.y < pos[1])) d = local.mTranslation.y - pos[4];
-        else d = local.mTranslation.y - pos[1];
+    if (local.mTranslation.y < pos->mMin.y || pos->mMax.y < local.mTranslation.y) {
+        float d = local.mTranslation.y - pos->mMax.y;
+        if (!(local.mTranslation.y < pos->mMin.y)) d = local.mTranslation.y - pos->mMax.y;
+        else d = local.mTranslation.y - pos->mMin.y;
         acc += d * d;
     }
     {
         float d = 0.0f;
-        if (local.mTranslation.z < pos[2] || pos[5] < local.mTranslation.z)
-            d = local.mTranslation.z - (pos[5] < local.mTranslation.z ? pos[5] : pos[2]);
+        if (local.mTranslation.z < pos->mMin.z || pos->mMax.z < local.mTranslation.z)
+            d = local.mTranslation.z - (pos->mMax.z < local.mTranslation.z ? pos->mMax.z : pos->mMin.z);
         acc += d * d;
     }
     float reach = model->mRadius * local.mScale;
@@ -5602,19 +5599,19 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
 
     if (b > 2 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
         char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        return cModelInstance_IntersectsSphere(model->mInst1, pos, tmp, b == 3) == 0;
+        translateTransform(tmp, &model->mTransform, &local);
+        return cModelInstance_IntersectsSphere(model->mInst1, &pos->mMin.x, tmp, b == 3) == 0;
     }
     if (b > 1 && model->mInst2 != 0 && *(int*)((char*)model->mInst2 + 0xcc) != 0) {
         char tmp[56];
-        translateTransform(tmp, model->mTransform, &local);
-        return cModelInstance_IntersectsSphere(model->mInst2, pos, tmp, true) == 0;
+        translateTransform(tmp, &model->mTransform, &local);
+        return cModelInstance_IntersectsSphere(model->mInst2, &pos->mMin.x, tmp, true) == 0;
     }
-    if (b != 0 && model->mBoxMinX <= model->mBoxMaxX) {
-        cSPBoundingBox_s0074_8800 box;
-        FUN_00511140(&model->mBoxMinX);
-        cSPBoundingBox_Transform(&box, model->mTransform);
-        return FUN_00490330(pos) == 0;
+    if (b != 0 && model->mBox.mMin.x <= model->mBox.mMax.x) {
+        cSPBoundingBox box;
+        box = model->mBox;
+        box.Transform(model->mTransform);
+        return !box.Intersects(*pos);
     }
     return 0;
 }
