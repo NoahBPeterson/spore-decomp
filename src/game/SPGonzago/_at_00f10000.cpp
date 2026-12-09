@@ -41,34 +41,7 @@ using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
-extern const char g_1477758[];                // 0x01477758 "TriggerConfigWASD_fr-fr"
-extern const char g_1477770[];                // 0x01477770 "TriggerConfigWASD"
-extern const char g_148bfb0[];                // 0x0148bfb0 "UIMachineScenarioMode"
 extern const wchar_t g_1403c98[];             // 0x01403c98 L"fr-fr"
-extern const wchar_t g_147a7d4[];             // "cursor-target"
-extern const wchar_t g_1476df0[];             // "cursor-mate"
-extern const wchar_t g_1476ef8[];             // "cursor-heal"
-extern const wchar_t g_1476eac[];             // "cursor-eat-fruit"
-extern const wchar_t g_1476ed0[];             // "cursor-eat-carcass"
-extern const wchar_t g_1476e24[];             // "cursor_atk"
-extern const wchar_t g_147a7b8[];             // "cursor-evolve"
-extern const wchar_t g_147a798[];             // "cursor-validate"
-extern const wchar_t g_1476d30[];             // "cursor_social"
-extern const wchar_t g_147a77c[];             // "cursor_friend"
-extern const wchar_t g_147a75c[];             // "cursor_socialNo"
-extern const wchar_t g_147a734[];             // "cursor-crg-addposse"
-extern const wchar_t g_13fecec[];             // "cursor-crg-pickup"
-extern const wchar_t g_147a70c[];             // "cursor-crg-putdown"
-extern const wchar_t g_147a6f0[];             // "cur_ClaimNest"
-extern const wchar_t g_147a6d0[];             // "cursor-crg-give"
-extern const wchar_t g_13fecc8[];             // "cursor-crg-throw"
-extern const wchar_t g_147a6a0[];             // "cursor-target-creature"
-extern const wchar_t g_147a67c[];             // "cursor_skeleton2"
-extern const wchar_t g_148bf94[];             // "cursor-talkto"
-extern const wchar_t g_148bf70[];             // "cursor-talktoGoal"
-extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
-extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern "C" void FUN_00efcae0();                       // ScenarioTutorials_CloseWindow
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
 extern "C" bool FUN_006ab760(void* obj, const wchar_t* tag);
@@ -206,34 +179,7 @@ struct cScenarioUnlockItemUI : cSPPaletteItemUI {
     void SetPaletteItem(cSPPaletteItem* item);                  // 0x00f12b50
 };
 extern u32   g_148be90[];                     // 0x0148be90 26 registered message ids
-extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
-extern const char g_1477758[];                // 0x01477758 "TriggerConfigWASD_fr-fr"
-extern const char g_1477770[];                // 0x01477770 "TriggerConfigWASD"
-extern const char g_148bfb0[];                // 0x0148bfb0 "UIMachineScenarioMode"
 extern const wchar_t g_1403c98[];             // 0x01403c98 L"fr-fr"
-extern const wchar_t g_147a7d4[];             // "cursor-target"
-extern const wchar_t g_1476df0[];             // "cursor-mate"
-extern const wchar_t g_1476ef8[];             // "cursor-heal"
-extern const wchar_t g_1476eac[];             // "cursor-eat-fruit"
-extern const wchar_t g_1476ed0[];             // "cursor-eat-carcass"
-extern const wchar_t g_1476e24[];             // "cursor_atk"
-extern const wchar_t g_147a7b8[];             // "cursor-evolve"
-extern const wchar_t g_147a798[];             // "cursor-validate"
-extern const wchar_t g_1476d30[];             // "cursor_social"
-extern const wchar_t g_147a77c[];             // "cursor_friend"
-extern const wchar_t g_147a75c[];             // "cursor_socialNo"
-extern const wchar_t g_147a734[];             // "cursor-crg-addposse"
-extern const wchar_t g_13fecec[];             // "cursor-crg-pickup"
-extern const wchar_t g_147a70c[];             // "cursor-crg-putdown"
-extern const wchar_t g_147a6f0[];             // "cur_ClaimNest"
-extern const wchar_t g_147a6d0[];             // "cursor-crg-give"
-extern const wchar_t g_13fecc8[];             // "cursor-crg-throw"
-extern const wchar_t g_147a6a0[];             // "cursor-target-creature"
-extern const wchar_t g_147a67c[];             // "cursor_skeleton2"
-extern const wchar_t g_148bf94[];             // "cursor-talkto"
-extern const wchar_t g_148bf70[];             // "cursor-talktoGoal"
-extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
-extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern Key g_15ad898;                         // 0x015ad898 layout key
 extern Key g_15ad8c0;                         // 0x015ad8c0 path key
 extern "C" InputManager* FUN_00b3d250();
@@ -3605,37 +3551,37 @@ void cCreatureModeInputStrategy::FUN_00f11ca0()
     DevMgr* dm = FUN_00b3d230();
     dm->AddSub(sub, 1);
 
-    im->SetTriggerConfig(g_148bfc8, 0, 1);
+    im->SetTriggerConfig("TriggerConfigScenarioMode", 0, 1);
 
     const char* cfg = FUN_006ab760(FUN_0067de40()->FUN_slot14(), g_1403c98)
-                          ? g_1477758 : g_1477770;
+                          ? "TriggerConfigWASD_fr-fr" : "TriggerConfigWASD";
     im->SetTriggerConfig(cfg, 0, 0);
-    im->SetUIMachine(g_148bfb0);
+    im->SetUIMachine("UIMachineScenarioMode");
 
     CursorTable* ct = FUN_0067cab0();
-    ct->AddCursor((void*)0x514ab7b0u, g_147a7d4, 1, 0, 0);
-    ct->AddCursor((void*)0x314ab7b1u, g_1476df0, 1, 0, 0);
-    ct->AddCursor((void*)0xf14ab7b3u, g_1476ef8, 1, 0, 0);
-    ct->AddCursor((void*)0xb14ab7b6u, g_1476eac, 1, 0, 0);
-    ct->AddCursor((void*)0x514ab7b7u, g_1476ed0, 1, 0, 0);
-    ct->AddCursor((void*)0xb14ab7b9u, g_1476e24, 1, 0, 0);
-    ct->AddCursor((void*)0x114ab7bau, g_147a7b8, 1, 0, 0);
-    ct->AddCursor((void*)0x514abe0bu, g_147a798, 1, 0, 0);
-    ct->AddCursor((void*)0x71664d85u, g_1476d30, 1, 0, 0);
-    ct->AddCursor((void*)0x755c4eb5u, g_147a77c, 1, 0, 0);
-    ct->AddCursor((void*)0xf4f6c345u, g_147a75c, 1, 0, 0);
-    ct->AddCursor((void*)0x3b360d8u, g_147a734, 1, 0, 0);
-    ct->AddCursor((void*)0x3b360dcu, g_13fecec, 1, 0, 0);
-    ct->AddCursor((void*)0x3b360dfu, g_147a70c, 1, 0, 0);
-    ct->AddCursor((void*)0x7542cdb5u, g_147a6f0, 1, 0, 0);
-    ct->AddCursor((void*)0x3b360e2u, g_147a6d0, 1, 0, 0);
-    ct->AddCursor((void*)0x3b360e4u, g_13fecc8, 1, 0, 0);
-    ct->AddCursor((void*)0xf36a0c84u, g_147a6a0, 1, 0, 0);
-    ct->AddCursor((void*)0x342d221fu, g_147a67c, 1, 0, 0);
-    ct->AddCursor((void*)0x7a2a419u, g_148bf94, 1, 0, 0);
-    ct->AddCursor((void*)0x8054deau, g_148bf70, 1, 0, 0);
-    ct->AddCursor((void*)0x7e849beu, g_148bf34, 1, 0, 0);
-    ct->AddCursor((void*)0x7e849c5u, g_148bef8, 1, 0, 0);
+    ct->AddCursor((void*)0x514ab7b0u, L"cursor-target", 1, 0, 0);
+    ct->AddCursor((void*)0x314ab7b1u, L"cursor-mate", 1, 0, 0);
+    ct->AddCursor((void*)0xf14ab7b3u, L"cursor-heal", 1, 0, 0);
+    ct->AddCursor((void*)0xb14ab7b6u, L"cursor-eat-fruit", 1, 0, 0);
+    ct->AddCursor((void*)0x514ab7b7u, L"cursor-eat-carcass", 1, 0, 0);
+    ct->AddCursor((void*)0xb14ab7b9u, L"cursor_atk", 1, 0, 0);
+    ct->AddCursor((void*)0x114ab7bau, L"cursor-evolve", 1, 0, 0);
+    ct->AddCursor((void*)0x514abe0bu, L"cursor-validate", 1, 0, 0);
+    ct->AddCursor((void*)0x71664d85u, L"cursor_social", 1, 0, 0);
+    ct->AddCursor((void*)0x755c4eb5u, L"cursor_friend", 1, 0, 0);
+    ct->AddCursor((void*)0xf4f6c345u, L"cursor_socialNo", 1, 0, 0);
+    ct->AddCursor((void*)0x3b360d8u, L"cursor-crg-addposse", 1, 0, 0);
+    ct->AddCursor((void*)0x3b360dcu, L"cursor-crg-pickup", 1, 0, 0);
+    ct->AddCursor((void*)0x3b360dfu, L"cursor-crg-putdown", 1, 0, 0);
+    ct->AddCursor((void*)0x7542cdb5u, L"cur_ClaimNest", 1, 0, 0);
+    ct->AddCursor((void*)0x3b360e2u, L"cursor-crg-give", 1, 0, 0);
+    ct->AddCursor((void*)0x3b360e4u, L"cursor-crg-throw", 1, 0, 0);
+    ct->AddCursor((void*)0xf36a0c84u, L"cursor-target-creature", 1, 0, 0);
+    ct->AddCursor((void*)0x342d221fu, L"cursor_skeleton2", 1, 0, 0);
+    ct->AddCursor((void*)0x7a2a419u, L"cursor-talkto", 1, 0, 0);
+    ct->AddCursor((void*)0x8054deau, L"cursor-talktoGoal", 1, 0, 0);
+    ct->AddCursor((void*)0x7e849beu, L"cursor-target-creature-friend", 1, 0, 0);
+    ct->AddCursor((void*)0x7e849c5u, L"cursor-target-creature-enemy", 1, 0, 0);
 
     MsgServer* srv = FUN_00883860();
     m108 = srv;
