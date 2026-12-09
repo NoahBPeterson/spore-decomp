@@ -1181,8 +1181,8 @@ struct T {
         off = o;
     }
 };
-extern T g_01580de0, g_01580e1c, g_01580e58, g_01580e94, g_01580ed0,
-         g_01580f0c, g_01580f48, g_01580f84;
+// Member descriptors of SP::cTribePlanData (mID .. mWorkers), one 0x3c-byte entry each.
+T sTribePlanDataMembers[8];
 // ---- items of slice s0135d100 end
 
 // @ 0x00cdfea0
@@ -3296,26 +3296,26 @@ void FUN_0135e000()
     T t;
     t.name = "mID"; t.hash = 0x58b5360u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0;
-    g_01580de0 = t;
+    sTribePlanDataMembers[0] = t;
     t.name = "mState"; t.hash = 0x58b5361u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x4;
-    g_01580e1c = t;
+    sTribePlanDataMembers[1] = t;
     t.name = "mFrequency"; t.hash = 0x58b5362u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00693090; t.f[4]=fn_00694f00; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00675ca0; t.off=0x8;
-    g_01580e58 = t;
+    sTribePlanDataMembers[2] = t;
     t.name = "mCheckTime"; t.hash = 0x58b5363u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0xc;
-    g_01580e94 = t;
+    sTribePlanDataMembers[3] = t;
     t.name = "mFoodRequired"; t.hash = 0x58b5364u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00572840; t.f[3]=fn_00692ff0; t.f[4]=fn_00694ee0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057cde0; t.off=0x10;
-    g_01580ed0 = t;
+    sTribePlanDataMembers[4] = t;
     t.name = "mFoodAccumulated"; t.hash = 0x58b5365u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00572810; t.f[2]=fn_00ac88f0; t.f[3]=fn_006930b0; t.f[4]=fn_00694fc0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_00acbb80; t.off=0x14;
-    g_01580f0c = t;
+    sTribePlanDataMembers[5] = t;
     t.name = "mbCheck"; t.hash = 0x58b5366u; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00ac8750; t.f[2]=fn_00ac8780; t.f[3]=fn_00693090; t.f[4]=fn_00694fa0; t.f[5]=fn_00b1fbf0; t.f[6]=fn_0057ce00; t.off=0x18;
-    g_01580f48 = t;
+    sTribePlanDataMembers[6] = t;
     t.name = "mWorkers"; t.hash = 0x58b536fu; t.z0 = 0; t.z1 = 0;
     t.f[0]=fn_00692ca0; t.f[1]=fn_00ce26c0; t.f[2]=fn_00aca730; t.f[3]=fn_00c2e4e0; t.f[4]=fn_00692fb0; t.f[5]=fn_00b6f860; t.f[6]=fn_00c6c390; t.off=0x1c;
-    g_01580f84 = t;
+    sTribePlanDataMembers[7] = t;
 }

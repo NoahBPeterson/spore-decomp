@@ -293,9 +293,9 @@ extern "C" void* __cdecl FUN_00bbe740(void* planet);
 extern "C" void* __cdecl FUN_00bbc540(void* a, void* b);
 float __cdecl RandomSigned(float x);  // RandomSigned(float)
 extern "C" double __cdecl fabs(double);
-extern "C" void* g_168f8f8;        // 0x0168f8f8  key
-extern "C" int   g_168f5e4;        // 0x0168f5e4  accumulated herbivore time
-extern "C" int   g_157507c;        // 0x0157507c  herbivore time threshold
+void* gPlaceBiostabilizerKey;      // hash key "placebiostabilizer", passed to SetBiostabilizer
+int gHerbivoreTimeAccumulated;     // accumulated herbivore time
+int gHerbivoreTimeThreshold = 5000;
 extern "C" float g_1471064;        // 0x01471064
 extern "C" float g_146da50;        // 0x0146da50
 extern "C" float g_13ef580;        // 0x013ef580
@@ -636,7 +636,7 @@ extern "C" float __cdecl FUN_00c4bea0(void* pProp, void* pEco)
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
             value = *((cProperty_s00c4_cb90*)pProp)->GetFloat();
     }
-    if (((cPlanetEco*)pEco)->SetBiostabilizer(g_168f8f8))
+    if (((cPlanetEco*)pEco)->SetBiostabilizer(gPlaceBiostabilizerKey))
         value = ((cBiosphereValueSource*)FUN_0107bcb0())->FUN_00c06330() * value;
     return value;
 }
@@ -649,7 +649,7 @@ extern "C" float __cdecl FUN_00c4bf10(void* pProp, void* pEco)
         if (((cProperty_s00c4_cb90*)pProp)->mType == 0xd)
             value = *((cProperty_s00c4_cb90*)pProp)->GetFloat();
     }
-    if (((cPlanetEco*)pEco)->SetBiostabilizer(g_168f8f8))
+    if (((cPlanetEco*)pEco)->SetBiostabilizer(gPlaceBiostabilizerKey))
         value = ((cBiosphereValueSource*)FUN_0107bcb0())->FUN_00fd9440() * value;
     return value;
 }
@@ -1033,7 +1033,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
 {
     int state = cSPMission_s00c4_cb90::Update(delta);
     cPlanetEco* eco = GetTargetPlanet()->mpEco_13c;
-    eco->SetBiostabilizer(g_168f8f8);
+    eco->SetBiostabilizer(gPlaceBiostabilizerKey);
     if (state != 3)
         return state;
 
@@ -1063,10 +1063,10 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
                         break;
                     if (GetTargetPlanet() != FUN_01021260())
                         break;
-                    g_168f5e4 += delta;
-                    if (g_168f5e4 <= g_157507c)
+                    gHerbivoreTimeAccumulated += delta;
+                    if (gHerbivoreTimeAccumulated <= gHerbivoreTimeThreshold)
                         break;
-                    g_168f5e4 = 0;
+                    gHerbivoreTimeAccumulated = 0;
                     int count = 0;
                     cVoidPtrVector* v = ((cNounManager*)FUN_00b3d300())->FUN_00ace2f0();
                     for (void** p = v->mpBegin; p != v->mpEnd; p++) {
