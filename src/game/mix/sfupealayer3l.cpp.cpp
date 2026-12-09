@@ -11,7 +11,7 @@ using EA::Audio::System;
 struct SndFilter;
 struct Dec19;
 struct System;
-extern "C" Dec19* g_16e8064;      // 0x16e8064
+extern "C" Dec19* gCurrentDecoder;
 extern "C" System* g_system;      // 0x16e61a8
 struct Dec19 {               // EALayer3 decoder node
     void*    codec;          // +0x00
@@ -59,7 +59,7 @@ void  FUN_0116bda0(void);                          // 0x116bda0
 // ---- items of slice s01141a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" Dec19* g_16e8064;      // 0x16e8064
+extern "C" Dec19* gCurrentDecoder;
 extern "C" System* g_system;      // 0x16e61a8
 
 // @ 0x01141c30
@@ -67,12 +67,12 @@ extern "C" int FUN_01141a90(SndFilter* f, int n, int unused, void* buf);   // 0x
 extern "C" void FUN_01141bc0(SndFilter* f);                                // 0x01141bc0 (no module: stays in the slice)
 extern "C" void SFILTER_unpackealayer3linit(SndFilter* f, Patch19* patch)
 {
-    Dec19* saved = g_16e8064;
+    Dec19* saved = gCurrentDecoder;
     (void)saved;
     if (patch->mode == 2) {
         if (f->b1a == 0) {
-            g_16e8064 = (Dec19*)g_system->Alloc(0x14, "StereoLoopedEALayer3Decode", 0x10, 0);
-            f->decoder = g_16e8064;
+            gCurrentDecoder = (Dec19*)g_system->Alloc(0x14, "StereoLoopedEALayer3Decode", 0x10, 0);
+            f->decoder = gCurrentDecoder;
             void* d = FUN_011402c0(0x1d8);
             if (d != 0) {
                 ((Codec*)d)->FUN_01157410();
@@ -80,25 +80,25 @@ extern "C" void SFILTER_unpackealayer3linit(SndFilter* f, Patch19* patch)
             } else {
                 d = 0;
             }
-            g_16e8064->codec = d;
-            ((Codec*)g_16e8064->codec)->FUN_01156dd0();
+            gCurrentDecoder->codec = d;
+            ((Codec*)gCurrentDecoder->codec)->FUN_01156dd0();
             f->f30 = patch->f04;
             f->f28 = patch->f10;
             f->f2c = patch->f14;
-            ((Codec*)g_16e8064->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
+            ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
                                                      (void*)patch->f10);
-            g_16e8064->w0c = 0;
-            g_16e8064->w0e = 0;
-            g_16e8064->f10 = 1;
-            g_16e8064->f04 = 0;
-            g_16e8064->f08 = 0;
+            gCurrentDecoder->w0c = 0;
+            gCurrentDecoder->w0e = 0;
+            gCurrentDecoder->f10 = 1;
+            gCurrentDecoder->f04 = 0;
+            gCurrentDecoder->f08 = 0;
         } else {
-            f->decoder = g_16e8064;
-            g_16e8064->f10 = 2;
+            f->decoder = gCurrentDecoder;
+            gCurrentDecoder->f10 = 2;
         }
     } else {
-        g_16e8064 = (Dec19*)g_system->Alloc(0x14, "LoopEALayer3Decode", 0x10, 0);
-        f->decoder = g_16e8064;
+        gCurrentDecoder = (Dec19*)g_system->Alloc(0x14, "LoopEALayer3Decode", 0x10, 0);
+        f->decoder = gCurrentDecoder;
         void* d = FUN_011402c0(0x1d8);
         if (d != 0) {
             ((Codec*)d)->FUN_01157410();
@@ -106,14 +106,14 @@ extern "C" void SFILTER_unpackealayer3linit(SndFilter* f, Patch19* patch)
         } else {
             d = 0;
         }
-        g_16e8064->codec = d;
-        ((Codec*)g_16e8064->codec)->FUN_01156dd0();
+        gCurrentDecoder->codec = d;
+        ((Codec*)gCurrentDecoder->codec)->FUN_01156dd0();
         f->f30 = patch->f04;
         f->f28 = patch->f10;
         f->f2c = patch->f14;
-        ((Codec*)g_16e8064->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
+        ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff,
                                                  (void*)patch->f10);
-        g_16e8064->w0c = 0;
+        gCurrentDecoder->w0c = 0;
         f->decoder->f10 = 1;
         f->decoder->f04 = 0;
         f->decoder->f08 = 0;
