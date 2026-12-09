@@ -2492,8 +2492,6 @@ extern "C" void FUN_00572810();
 extern "C" void FUN_00572840();
 extern "C" void FUN_0057cde0();
 extern "C" void FUN_0057ce00();
-extern "C" void FUN_00692ff0();
-extern "C" void FUN_00693090();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
 extern "C" void FUN_00c2e4e0();
@@ -7903,7 +7901,7 @@ void init_15833f0()
     a.mpFn20   = (void*)&Info_AddOffset;   // default-value getter
     a.mpFn24   = (void*)&FUN_00ac8750;
     a.mpFn28   = (void*)&FUN_00ac8780;
-    a.mpFn2c   = (void*)&FUN_00693090;
+    a.mpFn2c   = (void*)&ParseULong;
     a.mpFn30   = (void*)&FormatBool8;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057ce00;
@@ -7931,7 +7929,7 @@ void init_15833f0()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00572840;
-    a.mpFn2c   = (void*)&FUN_00692ff0;
+    a.mpFn2c   = (void*)&ParseLong;
     a.mpFn30   = (void*)&FormatUInt32;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_0057cde0;
