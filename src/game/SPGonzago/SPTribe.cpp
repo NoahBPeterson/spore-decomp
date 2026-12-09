@@ -1538,7 +1538,6 @@ extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
                                       void* dst, void* ctx);             // 0x00829110
 void* __cdecl SP_RelationshipManager();                                 // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00b3d300
-extern "C" void* __cdecl FUN_00b5b800();                                 // 0x00b5b800
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
 extern "C" void* __cdecl FUN_00d026d0();                                 // 0x00d026d0
 extern "C" void  __cdecl FUN_00472fe0(void* out, const char* fmt, ...);  // 0x00472fe0
@@ -6253,9 +6252,6 @@ cFishingHotSpot* findHotSpot(u32 key)
   return 0;
 }
 
-extern u8 g_GameModeTribe;    // 0x01654c02
-extern u8 g_GameModeCiv;      // 0x01654c04
-extern u8 g_GameModeSpace;    // 0x01654c05
 // @ 0x00c94470
 void cSpatialView::GetDebugToolTip(cString* out)
 {
@@ -6265,11 +6261,12 @@ void cSpatialView::GetDebugToolTip(cString* out)
   text.ctor();
 
   void* relMgr = SP_RelationshipManager();
-  void* mode = FUN_00b5b800();
+  SP::eGameMode mode = SP::GetCurrentGameMode();
 
   char* selected = 0;
   char* selectedEnd = 0;
-  if (mode == &g_GameModeTribe) {
+  switch (mode) {
+  case SP::kTribeMode: {
     void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerTribe();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
@@ -6277,7 +6274,9 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
-  } else if (mode == &g_GameModeCiv) {
+    break;
+  }
+  case SP::kCivMode: {
     void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerCivilization();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
@@ -6285,7 +6284,9 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
-  } else if (mode == &g_GameModeSpace) {
+    break;
+  }
+  case SP::kSpaceMode: {
     void* empire = FUN_01021300();
     void* player = *(void**)((char*)empire + 0x84);
     u32 id = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
@@ -6294,6 +6295,10 @@ void cSpatialView::GetDebugToolTip(cString* out)
       selected = *(char**)s;
       selectedEnd = *((char**)s + 1);
     }
+    break;
+  }
+  default:
+    break;
   }
 
   if (selectedEnd - selected > 1 && selected != 0)
@@ -6310,7 +6315,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
   u32 food = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0xa4))(tribe);
   FUN_00472fe0(out, "Tribe\n%s\nPopulation = %d\nFood = %d", &text, count, food);
 
-  if (mode == &g_GameModeTribe) {
+  if (mode == SP::kTribeMode) {
     bool valid = ((bool(__thiscall*)(cSpatialView*))VF(this, 0x58))(this);
     if (!valid) {
       out->Append("\nRelationship Events:", "");
