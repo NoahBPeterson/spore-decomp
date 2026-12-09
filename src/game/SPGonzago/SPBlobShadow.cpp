@@ -69,10 +69,10 @@ struct IObject { virtual void v0(); virtual void v1(); virtual void v2(); };
 struct OwnPtrV1 { IObject* p; OwnPtrV1* Reset(); };
 struct OwnPtrV2 { IObject* p; OwnPtrV2* Reset(); };
 extern "C" long _InterlockedIncrement(long volatile*);
-struct RcRef { DefaultRefCounted* p; RcRef* Reset(); };
+struct RcRef { BlobShadowRefCounted* p; RcRef* Reset(); };
 void __fastcall ExtDestroy(void* obj);
 struct ExtRef { void* p; ExtRef* Reset(); };
-struct RcHolder { int vt; DefaultRefCounted rc; };  // refcounted base at +4
+struct RcHolder { int vt; BlobShadowRefCounted rc; };  // refcounted base at +4
 struct RcHolderRef { RcHolder* p; RcHolderRef* Assign(RcHolder* n); RcHolderRef* Reset(); };
 void __cdecl ExtCopy(int a, int b, int c);
 // ---- items of slice s0041d490 end
@@ -99,8 +99,8 @@ struct VirtualRefPtr {
     ~VirtualRefPtr() { if (mp) mp->Release(); }
 };
 struct TargetPtr {
-    DefaultRefCounted* mp;
-    TargetPtr& Assign(DefaultRefCounted* p);
+    BlobShadowRefCounted* mp;
+    TargetPtr& Assign(BlobShadowRefCounted* p);
 };
 struct SharedObject {
     void AddRef();
@@ -279,10 +279,10 @@ rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float
 template EA::AutoRefCount<cRefObject>::AutoRefCount(cRefObject* p);
 
 // @ 0x0041cc60
-TargetPtr& TargetPtr::Assign(DefaultRefCounted* p)
+TargetPtr& TargetPtr::Assign(BlobShadowRefCounted* p)
 {
     if (p != mp) {
-        DefaultRefCounted* old = mp;
+        BlobShadowRefCounted* old = mp;
         uint32_t unused[3];   // dead locals of the original (frame size only)
         if (p)
             p->AddRef();
@@ -294,7 +294,7 @@ TargetPtr& TargetPtr::Assign(DefaultRefCounted* p)
 }
 
 // @ 0x0041ccc0
-template EA::AutoRefCount<DefaultRefCounted>::AutoRefCount(DefaultRefCounted* p);
+template EA::AutoRefCount<BlobShadowRefCounted>::AutoRefCount(BlobShadowRefCounted* p);
 
 // @ 0x0041cd10
 SharedPtr& SharedPtr::Assign(SharedObject* p)
@@ -513,10 +513,10 @@ OwnPtrV1* OwnPtrV1::Reset()
 }
 
 // @ 0x0041d8b0
-ThreadedRef* ThreadedRef::Assign(ThreadedObject* n)
+ThreadedRef* ThreadedRef::Assign(BlobShadowThreadedObject* n)
 {
     if (n != p) {
-        ThreadedObject* old = p;
+        BlobShadowThreadedObject* old = p;
         if (n)
             _InterlockedIncrement(&n->rc);
         p = n;
@@ -531,7 +531,7 @@ ThreadedRef* ThreadedRef::Assign(ThreadedObject* n)
 RcRef* RcRef::Reset()
 {
     if (p) {
-        DefaultRefCounted* o = p;
+        BlobShadowRefCounted* o = p;
         p = 0;
         o->Release();
     }
@@ -556,7 +556,7 @@ RcHolderRef* RcHolderRef::Assign(RcHolder* n)
     if (n != p) {
         RcHolder* old = p;
         if (n) {
-            DefaultRefCounted* next = &n->rc;
+            BlobShadowRefCounted* next = &n->rc;
             uint32_t unused[3];   // dead locals of the original (frame size only)
             next->AddRef();
         }

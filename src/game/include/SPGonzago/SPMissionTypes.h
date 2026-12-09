@@ -101,18 +101,18 @@ struct cUFO {
 cStarManager* __stdcall GetStarManager(u32 empireID);  // 0x00b3d2a0
 cUFO*         __stdcall GetUFOSimulator(u32 starID);   // 0x00ffbe50
 void __cdecl SP_GetPropertyAsString16(void* prop, int key, int value);  // 0x006a1400
-struct cProperty {
+struct MissionBoolProperty {
     u8    mPad0000[0x12];
     u16   mType12;                   // 0x12  property data type (1 = bool)
     bool* GetBool();                 // 0x0041e920
 };
 struct cPropertyList {
     // vtable slot 9 (offset 0x24), returns whether the key was found
-    bool GetProperty(int key, cProperty** out);
+    bool GetProperty(int key, MissionBoolProperty** out);
 };
-inline bool cPropertyList::GetProperty(int key, cProperty** out)
+inline bool cPropertyList::GetProperty(int key, MissionBoolProperty** out)
 {
-    return ((bool (__thiscall*)(cPropertyList*, int, cProperty**))
+    return ((bool (__thiscall*)(cPropertyList*, int, MissionBoolProperty**))
             (*(void***)this)[9])(this, key, out);
 }
 static inline void VT_00_0(void* p) { ((void (__thiscall*)(void*))(*(void***)p)[0])(p); }
@@ -154,7 +154,7 @@ extern SP::cDataSerializerGeneric DAT_015745f0[];
 #include "SP/cSPEditorSpeciesManager.h"
 SP::cSPEditorSpeciesManager* FUN_00401090();
 #define PV(n) virtual void pv##n();
-class GameObj {
+class MissionGameObject {
 public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
   PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
@@ -191,14 +191,14 @@ public:
   const SP::cSpeciesProfile* mpResource;  // 0x16C
   EA::ResourceMan::Key mKey;              // 0x170
 };
-struct Thing {
+struct MissionThing {
   char pad[0x2c];
   uint32_t flags;  // 0x2C
   bool FUN_00b8d970();
   int FUN_00b8d9b0();
   void* FUN_00b8de30();
 };
-struct ThingMgr { bool FUN_00fee110(Thing* t); };
+struct ThingMgr { bool FUN_00fee110(MissionThing* t); };
 ThingMgr* FUN_00feb9f0();
 struct IndexTable { int FUN_00b1fdb0(); };
 struct Relations { bool FUN_00c31bf0(int i); bool FUN_00c31b10(int i); };
@@ -460,7 +460,7 @@ void  SortPlanetsByRadius(void* range);                 // 0x01022530
 void* FUN_01021260();                                   // 0x01021260
 void* FUN_01021300_s00c4_7a10();                                   // 0x01021300
 void* FUN_00aed4d0();                                   // 0x00aed4d0
-struct WString {                                        // eastl::wstring (0x10 bytes)
+struct MissionWideString {                                        // eastl::wstring (0x10 bytes)
     wchar_t* mBegin;                                    // +0x00
     wchar_t* mEnd;                                      // +0x04
     uint32_t mCapacity;                                 // +0x08
@@ -486,7 +486,7 @@ struct cTextFormatter {                                 // localized text builde
     virtual void* v9(void* a, void* b, void* c, void* d, void* e, void* f); // +0x24
 };
 namespace SP {
-struct IntVector {
+struct MissionIntVector {
     int32_t* mBegin;                                    // +0x00
     int32_t* mEnd;                                      // +0x04
     int32_t* mCapacity;                                 // +0x08
@@ -498,7 +498,7 @@ struct SimGame {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
     void* f5180(int a);                                 // 0x01005180
 };
-struct GuildRecord {                                    // record behind SP::IntVector::mData
+struct GuildRecord {                                    // record behind SP::MissionIntVector::mData
     uint8_t mPad00[0x1c];
     int32_t mField1C;                                   // +0x1c
     float   mField20;                                   // +0x20
@@ -578,8 +578,8 @@ struct cSPMission_s00c4_7a10 {
     uint8_t  mPad110[0x130 - 0x110];                    // +0x110
     uint32_t mFlags130;                                 // +0x130
     uint8_t  mPad134[0x14c - 0x134];                    // +0x134
-    WString  mStr14C;                                   // +0x14c
-    WString  mStr15C;                                   // +0x15c
+    MissionWideString  mStr14C;                                   // +0x14c
+    MissionWideString  mStr15C;                                   // +0x15c
     void*    mField16C;                                 // +0x16c
     void*    mKey170;                                   // +0x170
     void*    mKey174;                                   // +0x174
@@ -599,12 +599,12 @@ struct cSPMission_s00c4_7a10 {
     void   FUN_00c48470(int32_t* key);                  // 0x00c48470
     bool   Validate();                                  // 0x00c484e0
     bool   PickPlanetClue();                            // 0x00c48600
-    void   FUN_00c486f0(WString* out);                  // 0x00c486f0
-    void   FUN_00c48740(WString* out);                  // 0x00c48740
-    void   FUN_00c48790(WString* out);                  // 0x00c48790
-    void   GetText(WString* out, int a);                // 0x00c487d0
-    void   FUN_00c48900(WString* out);                  // 0x00c48900
-    void   FUN_00c48940(WString* out);                  // 0x00c48940
+    void   FUN_00c486f0(MissionWideString* out);                  // 0x00c486f0
+    void   FUN_00c48740(MissionWideString* out);                  // 0x00c48740
+    void   FUN_00c48790(MissionWideString* out);                  // 0x00c48790
+    void   GetText(MissionWideString* out, int a);                // 0x00c487d0
+    void   FUN_00c48900(MissionWideString* out);                  // 0x00c48900
+    void   FUN_00c48940(MissionWideString* out);                  // 0x00c48940
     void*  FUN_00c452a0();                              // 0x00c452a0
     void*  GetOwnerEmpire();                            // 0x00c451e0
     void   GiveOnAcceptItems(bool on);                  // 0x00c46e20
@@ -624,7 +624,7 @@ extern cString_s006b_47a0 g_MissionLabel01002F;         // 0x0168ef34
 extern RandomLinearCongruential g_Random;               // 0x01601760
 struct cPlanetList;                                     // raw planet record range
 struct PlanetNameHolder {                               // *(*cPlanet+0x13c)
-    WString* FUN_00bb9de0();                            // 0x00bb9de0
+    MissionWideString* FUN_00bb9de0();                            // 0x00bb9de0
     cPlanetList* FUN_00bba790();                        // 0x00bba790
     void     FUN_00bb9c10(int a);                       // 0x00bb9c10
 };
@@ -635,14 +635,14 @@ struct cStarRecord_s00c4_7a10 {                                    // *(*cPlanet
 struct cPlanet_s00c4_7a10 {
     uint8_t      mPad00[0x13c];
     cStarRecord_s00c4_7a10* mField13C;                             // +0x13c
-    WString*     GetName();                             // 0x00c707e0
+    MissionWideString*     GetName();                             // 0x00c707e0
     int32_t      FUN_00c70880();                        // 0x00c70880
 };
 struct Empire {
     void* FUN_00c30c60();                               // 0x00c30c60
 };
 struct Species {
-    WString* FUN_00bb9de0();                            // 0x00bb9de0
+    MissionWideString* FUN_00bb9de0();                            // 0x00bb9de0
 };
 struct cPlanetList {                                    // raw planet record range
     void** mBegin;                                      // +0x00
@@ -667,7 +667,7 @@ struct MissionManager {
     void     FUN_00bb9c10();                            // 0x00bb9c10
     void     FUN_00c31a00(int32_t a);                   // 0x00c31a00
 };
-struct PropertyList {
+struct MissionPropertyList {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
     virtual bool v7(uint32_t key);                      // +0x1c  HasKey
 };
@@ -682,36 +682,36 @@ static uint32_t WcsLen(const wchar_t* p)
 // ---- items of slice s00c47a10 end
 
 // ---- items of slice s00c48970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct WStr;
-struct CStr;
+struct MissionWideStringAlloc;
+struct MissionNarrowString;
 struct SPObject;
 void __cdecl EAFree(void* p);                                    // 0x00f47380  operator delete[]
 void* __cdecl MessageServer();                                   // 0x0067dcc0
-extern "C" void __cdecl WStr3(WStr* out, const wchar_t* fmt, int a);         // 0x0041e050
-extern "C" void __cdecl WStr4(WStr* out, const wchar_t* fmt, int a, float b);// 0x0041e050
-void __cdecl FUN_00c48900(WStr* out);                            // 0x00c48900
-void __cdecl FUN_00c48940(WStr* out);                            // 0x00c48940
-void __cdecl FUN_00c486f0(WStr* out);                            // 0x00c486f0
-void __cdecl FUN_00c48740(WStr* out);                            // 0x00c48740
+extern "C" void __cdecl WStr3(MissionWideStringAlloc* out, const wchar_t* fmt, int a);         // 0x0041e050
+extern "C" void __cdecl WStr4(MissionWideStringAlloc* out, const wchar_t* fmt, int a, float b);// 0x0041e050
+void __cdecl FUN_00c48900(MissionWideStringAlloc* out);                            // 0x00c48900
+void __cdecl FUN_00c48940(MissionWideStringAlloc* out);                            // 0x00c48940
+void __cdecl FUN_00c486f0(MissionWideStringAlloc* out);                            // 0x00c486f0
+void __cdecl FUN_00c48740(MissionWideStringAlloc* out);                            // 0x00c48740
 void* __cdecl FUN_00bb9de0(void* p);                             // 0x00bb9de0
-struct Timer {
+struct MissionTimer {
     char pad[0x20];
     void TimerCtor();                                            // 0x00b63890
 };
-struct CStr {
+struct MissionNarrowString {
     char pad[0x14];
     const wchar_t* GetText();                                    // 0x006b55c0
     void CStrCtor();                                             // 0x006b5060
 };
-struct WStr {
+struct MissionWideStringAlloc {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void*    mpAllocator;
 
-    WStr& append(const wchar_t* p);                              // 0x005c3d90
-    WStr& assign(const wchar_t* first, const wchar_t* last);     // 0x00423650
-    WStr& Append(const wchar_t* first, const wchar_t* last);     // 0x00429580
+    MissionWideStringAlloc& append(const wchar_t* p);                              // 0x005c3d90
+    MissionWideStringAlloc& assign(const wchar_t* first, const wchar_t* last);     // 0x00423650
+    MissionWideStringAlloc& Append(const wchar_t* first, const wchar_t* last);     // 0x00429580
     void  RangeInitialize(const wchar_t* p);                     // 0x00579a90
 };
 struct Entry12 {                  // 12-byte eastl::vector<EA::ResourceMan::Key> element
@@ -719,7 +719,7 @@ struct Entry12 {                  // 12-byte eastl::vector<EA::ResourceMan::Key>
     u32 mField4;
     u32 mField8;
 };
-struct Vec12 {                    // eastl::sp_vector<EA::ResourceMan::Key>
+struct MissionKeyVector {                    // eastl::sp_vector<EA::ResourceMan::Key>
     Entry12* mpBegin;
     Entry12* mpEnd;
     Entry12* mpCapacity;
@@ -738,7 +738,7 @@ struct Vec12 {                    // eastl::sp_vector<EA::ResourceMan::Key>
         DoInsertValue(mpEnd, v);
     }
 };
-struct VecU32 {                   // eastl::vector<unsigned int>
+struct MissionUintVector {                   // eastl::vector<unsigned int>
     u32* mpBegin;
     u32* mpEnd;
     u32* mpCapacity;
@@ -767,8 +767,8 @@ struct SPObject {
     void*  mpVtbl4;            // 0x004
     char   pad08[0x2c];        // 0x008
     void*  mpVtbl34;           // 0x034
-    Timer  mTimer38;           // 0x038
-    Timer  mTimer58;           // 0x058
+    MissionTimer  mTimer38;           // 0x038
+    MissionTimer  mTimer58;           // 0x058
     u32    mField78;           // 0x078
     u32    mField7C;           // 0x07c
     u32    mField80;           // 0x080
@@ -784,7 +784,7 @@ struct SPObject {
     u32    mStarClueA4;        // 0x0a4
     u32    mStarClueA8;        // 0x0a8
     u32    mStarClueAC;        // 0x0ac
-    CStr   mStrB0;             // 0x0b0 (0x14)
+    MissionNarrowString   mStrB0;             // 0x0b0 (0x14)
     int    mFieldC4;           // 0x0c4
     float  mFieldC8;           // 0x0c8
     u32*   mArrCC;             // 0x0cc
@@ -804,14 +804,14 @@ struct SPObject {
     u32    mField10C;          // 0x10c
     u32    mField110;          // 0x110
     char   pad114[8];          // 0x114
-    Vec12  mVec11C;            // 0x11c
+    MissionKeyVector  mVec11C;            // 0x11c
     char   pad128[8];          // 0x128
     u32    mFlags130;          // 0x130
-    VecU32 mVec134;            // 0x134
+    MissionUintVector mVec134;            // 0x134
     char   pad140[8];          // 0x140
     int    mField148;          // 0x148
-    WStr   mStr14C;            // 0x14c (16 bytes)
-    WStr   mStr15C;            // 0x15c (16 bytes)
+    MissionWideStringAlloc   mStr14C;            // 0x14c (16 bytes)
+    MissionWideStringAlloc   mStr15C;            // 0x15c (16 bytes)
     u32    mField16C;          // 0x16c
     u32    mField170;          // 0x170
     u32    mField174;          // 0x174
@@ -835,32 +835,32 @@ struct SPObject {
     u32    mField1C0;          // 0x1c0
     u32    mField1C4;          // 0x1c4
     char   pad1C8[8];          // 0x1c8
-    VecU32 mVec1D0;            // 0x1d0
+    MissionUintVector mVec1D0;            // 0x1d0
     char   pad1DC[8];          // 0x1dc
     u32    mField1E4;          // 0x1e4
     void*  mpTargetPlanet;     // 0x1e8
 
     // this-class helpers
     void BaseCtor();                                         // 0x00b18660  SP::cGameData::cGameData
-    void GetText(u32 key, WStr* out);                        // 0x00c487d0
+    void GetText(u32 key, MissionWideStringAlloc* out);                        // 0x00c487d0
     void* GetCivData();                                      // 0x00c452a0
     void* GetOwnerEmpire();                                  // 0x00c451e0
-    void  GetRewardsNames(WStr* out);                        // 0x00c48c20
-    void  FUN_00c48970(int idx, WStr* out);                  // 0x00c48970
-    void  FUN_00c48a90(WStr* out);                           // 0x00c48a90
-    void  FUN_00c48ae0(WStr* out);                           // 0x00c48ae0
+    void  GetRewardsNames(MissionWideStringAlloc* out);                        // 0x00c48c20
+    void  FUN_00c48970(int idx, MissionWideStringAlloc* out);                  // 0x00c48970
+    void  FUN_00c48a90(MissionWideStringAlloc* out);                           // 0x00c48a90
+    void  FUN_00c48ae0(MissionWideStringAlloc* out);                           // 0x00c48ae0
     void  FUN_00c48ba0(int arg);                             // 0x00c48ba0
-    void  GetUITitle(WStr* out);                             // 0x00c48d40
-    void  FUN_00c48db0(WStr* out);                           // 0x00c48db0
-    void  FUN_00c48e00(WStr* out);                           // 0x00c48e00
+    void  GetUITitle(MissionWideStringAlloc* out);                             // 0x00c48d40
+    void  FUN_00c48db0(MissionWideStringAlloc* out);                           // 0x00c48db0
+    void  FUN_00c48e00(MissionWideStringAlloc* out);                           // 0x00c48e00
     void  FUN_00c490e0(u32 arg);                             // 0x00c490e0
-    void  FUN_00c49140(WStr* out);                           // 0x00c49140
-    void  FUN_00c49180(WStr* out);                           // 0x00c49180
-    int   GetTagString(u32 tag, WStr* out);                  // 0x00c491c0
+    void  FUN_00c49140(MissionWideStringAlloc* out);                           // 0x00c49140
+    void  FUN_00c49180(MissionWideStringAlloc* out);                           // 0x00c49180
+    int   GetTagString(u32 tag, MissionWideStringAlloc* out);                  // 0x00c491c0
     void  PickRewardUnlockTools();                           // 0x00c495c0
-    void  FUN_00c49800(WStr* out);                           // 0x00c49800
-    void  FUN_00c49840(WStr* out);                           // 0x00c49840
-    void  FUN_00c49890(WStr* out);                           // 0x00c49890
+    void  FUN_00c49800(MissionWideStringAlloc* out);                           // 0x00c49800
+    void  FUN_00c49840(MissionWideStringAlloc* out);                           // 0x00c49840
+    void  FUN_00c49890(MissionWideStringAlloc* out);                           // 0x00c49890
     SPObject();                                              // 0x00c48e90
 };
 typedef char (__thiscall *FnChar)(void*);
@@ -878,26 +878,26 @@ static inline void VT_20(void* p, void* a, int b) {
 static inline void VT_2C(void* p, void* a, int b, int c) {
     ((void (__thiscall*)(void*, void*, int, int))*((void***)*(void**)p + 0x2c / 4))(p, a, b, c);
 }
-static inline void VT_B4(void* p, WStr* out) {
-    ((void (__thiscall*)(void*, WStr*))*((void***)*(void**)p + 0xb4 / 4))(p, out);
+static inline void VT_B4(void* p, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, MissionWideStringAlloc*))*((void***)*(void**)p + 0xb4 / 4))(p, out);
 }
-static inline void VT_CC(void* p, int a, WStr* out) {
-    ((void (__thiscall*)(void*, int, WStr*))*((void***)*(void**)p + 0xcc / 4))(p, a, out);
+static inline void VT_CC(void* p, int a, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, int, MissionWideStringAlloc*))*((void***)*(void**)p + 0xcc / 4))(p, a, out);
 }
-static inline void VT_D0(void* p, WStr* out) {
-    ((void (__thiscall*)(void*, WStr*))*((void***)*(void**)p + 0xd0 / 4))(p, out);
+static inline void VT_D0(void* p, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, MissionWideStringAlloc*))*((void***)*(void**)p + 0xd0 / 4))(p, out);
 }
-static inline void VT_D4(void* p, WStr* out) {
-    ((void (__thiscall*)(void*, WStr*))*((void***)*(void**)p + 0xd4 / 4))(p, out);
+static inline void VT_D4(void* p, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, MissionWideStringAlloc*))*((void***)*(void**)p + 0xd4 / 4))(p, out);
 }
-static inline void VT_D8(void* p, WStr* out) {
-    ((void (__thiscall*)(void*, WStr*))*((void***)*(void**)p + 0xd8 / 4))(p, out);
+static inline void VT_D8(void* p, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, MissionWideStringAlloc*))*((void***)*(void**)p + 0xd8 / 4))(p, out);
 }
-static inline void VT_DC(void* p, WStr* out) {
-    ((void (__thiscall*)(void*, WStr*))*((void***)*(void**)p + 0xdc / 4))(p, out);
+static inline void VT_DC(void* p, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, MissionWideStringAlloc*))*((void***)*(void**)p + 0xdc / 4))(p, out);
 }
-static inline void VT_E0(void* p, WStr* out) {
-    ((void (__thiscall*)(void*, WStr*))*((void***)*(void**)p + 0xe0 / 4))(p, out);
+static inline void VT_E0(void* p, MissionWideStringAlloc* out) {
+    ((void (__thiscall*)(void*, MissionWideStringAlloc*))*((void***)*(void**)p + 0xe0 / 4))(p, out);
 }
 static inline u32 VT_AC(void* p) {
     return ((u32 (__thiscall*)(void*))*((void***)*(void**)p + 0xac / 4))(p);
@@ -918,10 +918,10 @@ struct CivData {
 };
 struct SorterObj {
     void* operator()();                                          // 0x00b8de30
-    WStr* FUN_00bb9de0();                                        // 0x00bb9de0
+    MissionWideStringAlloc* FUN_00bb9de0();                                        // 0x00bb9de0
 };
-struct PlanetObj {
-    WStr* GetName();                                             // 0x00c707e0
+struct MissionPlanet {
+    MissionWideStringAlloc* GetName();                                             // 0x00c707e0
 };
 struct ToolSet {
     char  HasTag(u32 tag) {                                      // vtable +0x1c
@@ -934,11 +934,11 @@ struct ToolSet {
         return ((void* (__thiscall*)(void*, u32))*((void***)*(void**)this + 0x28 / 4))(this, tag);
     }
 };
-struct Property {
+struct MissionIntProperty {
     int* GetInt();                                               // 0x0041e990
 };
 struct UnlockEntry {                // 0x18-byte record written by ToolSet::GetEntry
-    Property* mpProperty;           // 0x00
+    MissionIntProperty* mpProperty;           // 0x00
     u32    mField4;
     u32    mField8;
     u32    mFieldC;
@@ -947,7 +947,7 @@ struct UnlockEntry {                // 0x18-byte record written by ToolSet::GetE
     u16    mField14;
     u16    mField16;
 };
-struct KeyList {                    // list returned by ToolSet::GetList
+struct MissionKeyList {                    // list returned by ToolSet::GetList
     Entry12* mpData;                // 0x00
     u32    mField4;                 // 0x04
     int    mCount;                  // 0x08
@@ -1004,10 +1004,10 @@ void  __cdecl FUN_00ae6970(void* v);                                    // 0x00a
 void* __cdecl AutoRefCountCtor(void* self, void* p);                    // 0x00572660
 u32   __cdecl FUN_00801920(void* p);                                    // 0x00801920 (AddRef kind)
 u32   __cdecl RandomUint32Uniform(void* rng, u32 n);                    // 0x00a68fb0
-struct RandomLCG {
+struct MissionRandom {
     u32 RandomUint32Uniform(u32 n);   // 0x00a68fb0
 };
-#define gRandom_s00c4_98e0 (*(RandomLCG*)0x1601760)
+#define gRandom_s00c4_98e0 (*(MissionRandom*)0x1601760)
 void* __cdecl FUN_00c453b0();                                           // 0x00c453b0 GetRewardProfit
 void  __cdecl FUN_00c45760(void* self, void* out);                      // 0x00c45760 PickRewardTool
 void  __cdecl FUN_00c495c0(void* self);                                 // 0x00c495c0 PickRewardUnlockTools
@@ -1768,8 +1768,8 @@ struct Timer20 {                 // cSPMission + 0x38 / +0x58
     void Ctor();                 // 0x00b63890
     void Dtor();                 // 0x00b638b0
 };
-struct Key12 { u32 a, b, c; };
-typedef Vec<Key12> VecKey12;
+struct MissionKey { u32 a, b, c; };
+typedef Vec<MissionKey> VecKey12;
 struct cProperty_s00c4_5860 {
     void*  mpValue;    // 0x00
     u32    pad04;      // 0x04
@@ -1816,7 +1816,7 @@ struct cPlayerInventory {
     void* GetToolByKeySlot68(void* key);        // vtable +0x68 (this, key)
     void* GetToolByKey(u32 which, void* key);   // vtable +0x64 (this, which, key)
     void* ResolveTool(void* item);              // vtable +0x60 (this, item)
-    void  AddTool(Key12* key);                  // 0x00ff45e0
+    void  AddTool(MissionKey* key);                  // 0x00ff45e0
 };
 struct cSimSpaceGame {
     cPlayerInventory* GetPlayerInventory();     // 0x00a1ad60
@@ -1893,7 +1893,7 @@ class cSPMission_s00c4_5860 {
     u32   ReadTargetPlanetType();           // 0x00c45b40
     u32   ReadTargetAnimalSpeciesType();    // 0x00c45b60
     u8    ReadPickClosestStar();            // 0x00c45c60
-    Key12* GetMessageVector(Key12* out);    // 0x00c45ca0
+    MissionKey* GetMessageVector(MissionKey* out);    // 0x00c45ca0
     void  SetOwnerEmpire(cEntity* empire);  // 0x00c45d30
     u32   IsTargetPlanetClue(u32 clue);     // 0x00c45d80
     u32   GetMissionIconEffect();           // 0x00c45db0
@@ -1949,7 +1949,7 @@ cStarMap* __cdecl GetStarMap();                          // 0x01046fc0 (no args,
 struct cTerrainSphere {
     f32 GetValue(u32 key);                               // 0x00c75c30
 };
-struct cNounManager {
+struct MissionNounManager {
     cTerrainSphere* GetCurrentTerrainSphere();           // 0x00f67d90 ([this+0x74])
 };
 void* __cdecl SpaceGameGet();                            // 0x01002bd0

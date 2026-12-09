@@ -3,7 +3,7 @@
 #ifndef GAME_SP_EDITORSTANDINBASE_H
 #define GAME_SP_EDITORSTANDINBASE_H
 #include "game/types.h"
-struct AllocTag { AllocTag() {} };
+struct EditorAllocTag { EditorAllocTag() {} };
 template <unsigned N>
 struct bitset {
     uint32_t mWord[(N + 31) / 32];

@@ -1461,7 +1461,7 @@ void*  FUN_00b3d350();                 // noun manager accessor used by the goal
 void*  FUN_00d99470(void* a);
 float  FUN_00d99a60(int a);            // heading-distance readback
 void*  FUN_00ae6740(void* a);
-IRefCounted* FUN_00d2ec30(void* a);
+StimulusTarget* FUN_00d2ec30(void* a);
 struct cBehaviorMgr
 {
     uint8_t  pad000[0x08];
@@ -1561,7 +1561,7 @@ struct cVtV74I : B28 { virtual float v74(int a) { (void)a; return 0.0f; } };    
 struct cVtV74B : B28 { virtual float v74(void* a, float b)
                        { (void)a; (void)b; return 0.0f; } };                          // +0x74 (2 args)
 struct cVtV74F : B28 { virtual float v74() { return 0.0f; } };                        // +0x74 (0 args)
-struct cVtVb8  : B45 { virtual IRefCounted* vb8(int a) { (void)a; return 0; } };             // +0xb8
+struct cVtVb8  : B45 { virtual StimulusTarget* vb8(int a) { (void)a; return 0; } };             // +0xb8
 // ---- items of slice s00d7e290 end
 
 // ---- items of slice s00d7f790 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7052,8 +7052,8 @@ uint32_t* cUFOLocomotion::CalculateAvoidanceDestination(uint32_t* pOut, void* pT
     if (pTarget != nullptr && pPlayerCiv != nullptr && pTarget != pPlayerCiv) {
         void* pCivA = pPlayerCiv;
         void* pCivB = pTarget;
-        ((IRefCounted*)pCivA)->V4();
-        ((IRefCounted*)pCivB)->V4();
+        ((StimulusTarget*)pCivA)->V4();
+        ((StimulusTarget*)pCivB)->V4();
 
         NounManager();
         void* pNounsB = GetPlayerAvatarNouns();
@@ -9656,13 +9656,13 @@ float FUN_00d7e910(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
             void* e = ((cSelf*)a1)->FUN_00c0f8a0(((cSelf*)a1)->FUN_00c0f780());
             if (e != 0)
             {
-                IRefCounted* r = ((cVtVb8*)e)->vb8(TAG_SOCIAL_ANIM);
+                StimulusTarget* r = ((cVtVb8*)e)->vb8(TAG_SOCIAL_ANIM);
                 if (r != 0)
                 {
                     a1->mpB4c->mStimuli.Add(0, 0x8000, DAT_01473c70, r);
                     return 1.0f;
                 }
-                IRefCounted* r2 = FUN_00d2ec30(e);
+                StimulusTarget* r2 = FUN_00d2ec30(e);
                 if (r2 != 0 && o->mAction15c == 4)
                 {
                     a1->mpB4c->mStimuli.Add(0, 0x8000, DAT_01473c70, r2);

@@ -194,13 +194,13 @@ struct cSPEditorBlock_s0049_0a70 : RefObj {
     }
 };
 struct Mgr;
-struct SPAlloc { uint32_t a, b; SPAlloc(const AllocTag&); };      // @ 0x429360
+struct SPAlloc { uint32_t a, b; SPAlloc(const EditorAllocTag&); };      // @ 0x429360
 struct EdList {
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpBegin;
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpEnd;
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpCap;
     SPAlloc mAlloc;
-    EdList(const AllocTag& t = AllocTag()) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(t) {}
+    EdList(const EditorAllocTag& t = EditorAllocTag()) : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(t) {}
     ~EdList();                                      // @ 0x453eb0
 };
 float FUN_00491b40(cSPEditorBlock_s0049_0a70* self, Mgr* mgr, Vec3 v, Matrix3 m, Vec3* out, bool* flag, int n, float k);   // @ 0x491b40
@@ -214,7 +214,7 @@ struct BlockVec {
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpEnd;
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpCap;
     uint32_t mAlloc[2];
-    BlockVec(const AllocTag&);                              // @ 0x540470
+    BlockVec(const EditorAllocTag&);                              // @ 0x540470
     ~BlockVec();                                            // @ 0x453eb0
     void push_back(const AutoRefCount<cSPEditorBlock_s0049_0a70>& v);  // @ 0x4541f0
     AutoRefCount<cSPEditorBlock_s0049_0a70>& operator[](uint32_t i) { return mpBegin[i]; }
@@ -227,7 +227,7 @@ struct VisitedVec {
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpEnd;
     AutoRefCount<cSPEditorBlock_s0049_0a70>* mpCap;
     uint32_t mAlloc[2];
-    VisitedVec(const AllocTag&);                            // @ 0x540470
+    VisitedVec(const EditorAllocTag&);                            // @ 0x540470
     ~VisitedVec() { DestroyRange(mpBegin, mpEnd); Free(); }
     void DestroyRange(AutoRefCount<cSPEditorBlock_s0049_0a70>* b, AutoRefCount<cSPEditorBlock_s0049_0a70>* e);   // @ 0x454e90
     void Free();                                            // @ 0x425990
@@ -799,7 +799,7 @@ struct BlockVec_s0049_56b0 {
     AutoRefCount<cSPEditorBlock_s0049_56b0>* mpEnd;
     AutoRefCount<cSPEditorBlock_s0049_56b0>* mpCap;
     uint32_t mAlloc[2];
-    BlockVec_s0049_56b0(const AllocTag&);                              // @ 0x540470
+    BlockVec_s0049_56b0(const EditorAllocTag&);                              // @ 0x540470
     ~BlockVec_s0049_56b0();                                            // @ 0x453eb0
     void push_back(const AutoRefCount<cSPEditorBlock_s0049_56b0>& v);  // @ 0x4541f0
     bool empty() const;                                     // @ 0x526430
@@ -1223,7 +1223,7 @@ struct BlockVector_s0049_b340 {
     cSPEditorBlock_s0049_b340** mpEnd;
     cSPEditorBlock_s0049_b340** mpCap;
     uint32_t mAlloc[2];
-    BlockVector_s0049_b340(const AllocTag& a);                      // 0x540470
+    BlockVector_s0049_b340(const EditorAllocTag& a);                      // 0x540470
     void DestroyRange(cSPEditorBlock_s0049_b340** b, cSPEditorBlock_s0049_b340** e);   // 0x454e90
     void Free();                                         // 0x425990
     ~BlockVector_s0049_b340() { DestroyRange(mpBegin, mpEnd); Free(); }
@@ -1343,7 +1343,7 @@ struct BlockVector_s004a_6f10 {
     BlockRef_s004a_6f10* mpEnd;
     BlockRef_s004a_6f10* mpCapacity;
     uint32_t  mAllocator[2];
-    BlockVector_s004a_6f10(const AllocTag& a = AllocTag());                    // 0x00540470
+    BlockVector_s004a_6f10(const EditorAllocTag& a = EditorAllocTag());                    // 0x00540470
     ~BlockVector_s004a_6f10();                                                 // 0x00453eb0
     void push_back(const BlockRef_s004a_6f10& v);                              // 0x004541f0
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -2662,7 +2662,7 @@ struct CandVec {
     Candidate* mpEnd;
     Candidate* mpCapacity;
 
-    CandVec(const AllocTag&);            // 0x00540470
+    CandVec(const EditorAllocTag&);            // 0x00540470
     ~CandVec()
     {
         for (Candidate* p = mpBegin; p < mpEnd; ++p)
@@ -2761,9 +2761,9 @@ struct BlockRefVec {
     AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>* mpCapacity;
     char mAllocator[0xc];
     void* mBuffer[8];
-    BlockRefVec(const AllocTag& a = AllocTag()) { BaseInit(a); FixedInit(); }
+    BlockRefVec(const EditorAllocTag& a = EditorAllocTag()) { BaseInit(a); FixedInit(); }
     ~BlockRefVec();                                              // 0x00453eb0
-    void BaseInit(const AllocTag& a);                            // 0x00540470
+    void BaseInit(const EditorAllocTag& a);                            // 0x00540470
     void FixedInit();                                            // 0x00453770
     void push_back(const AutoRefCount_s0048_ef30<cSPEditorBlock_s0048_ef30>& v);       // 0x004541f0
     int size() const { return mpEnd - mpBegin; }
@@ -2775,11 +2775,11 @@ struct PtrVecBase {
     cSPEditorBlock_s0048_ef30** mpEnd;
     cSPEditorBlock_s0048_ef30** mpCapacity;
     uint32_t mAlloc[2];
-    PtrVecBase(uint32_t n, const AllocTag& a);                   // 0x004aa350
+    PtrVecBase(uint32_t n, const EditorAllocTag& a);                   // 0x004aa350
     ~PtrVecBase();                                               // 0x00425990
 };
 struct PtrVec : PtrVecBase {
-    explicit PtrVec(uint32_t n, const AllocTag& a = AllocTag()) : PtrVecBase(n, a)
+    explicit PtrVec(uint32_t n, const EditorAllocTag& a = EditorAllocTag()) : PtrVecBase(n, a)
     {
         uninitialized_fill_n_ptr<cSPEditorBlock_s0048_ef30*>(mpBegin, n, (cSPEditorBlock_s0048_ef30*)0);
         mpEnd = mpBegin + n;
@@ -2806,7 +2806,7 @@ struct BlockList_s0048_ef30 {
 };
 struct CandVec_s0048_ef30 {
     Candidate_s0048_ef30* mpBegin; Candidate_s0048_ef30* mpEnd; Candidate_s0048_ef30* mpCap; uint32_t mAlloc[2];
-    CandVec_s0048_ef30(const AllocTag&);                                    // 0x540470
+    CandVec_s0048_ef30(const EditorAllocTag&);                                    // 0x540470
     void push_back(const Candidate_s0048_ef30& c);                          // 0x4a9f30
     ~CandVec_s0048_ef30() { for (Candidate_s0048_ef30* p = mpBegin; p < mpEnd; ++p) {} Free(); }
     void Free();                                                 // 0x547c90
@@ -3200,14 +3200,14 @@ struct cSPEditorBlock_s0049_efc0;
 typedef EA::AutoRefCount<cSPEditorBlock_s0049_efc0> BlockRef_s0049_efc0;
 struct SPAlloc_s0049_efc0 {
     uint32_t a, b;
-    SPAlloc_s0049_efc0(const AllocTag& t);                          // 0x00429360
+    SPAlloc_s0049_efc0(const EditorAllocTag& t);                          // 0x00429360
 };
 struct BlockVec_s0049_efc0 {
     BlockRef_s0049_efc0* mpBegin;
     BlockRef_s0049_efc0* mpEnd;
     BlockRef_s0049_efc0* mpCapacity;
     SPAlloc_s0049_efc0 mAllocator;
-    BlockVec_s0049_efc0(const AllocTag& t = AllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(t) {}
+    BlockVec_s0049_efc0(const EditorAllocTag& t = EditorAllocTag()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(t) {}
     ~BlockVec_s0049_efc0();                                         // 0x00453eb0
     void push_back(const BlockRef_s0049_efc0& v);                   // 0x004541f0
     BlockRef_s0049_efc0* begin() { return mpBegin; }
@@ -3216,7 +3216,7 @@ struct BlockVec_s0049_efc0 {
     BlockRef_s0049_efc0& operator[](int i) { return mpBegin[i]; }
 };
 struct BlockVecX : BlockVec_s0049_efc0 {
-    BlockVecX(const AllocTag& t);                        // 0x00540470
+    BlockVecX(const EditorAllocTag& t);                        // 0x00540470
 };
 struct cSPEditorModel_s0049_efc0 : RefObj {
     bool IsSymmetryEnabled();                            // 0x004adc40
@@ -3766,14 +3766,14 @@ struct Entity_s0043_7b00 {
 };
 struct Target;
 struct Vec3List { V3_s0043_7b00* b; V3_s0043_7b00* e; V3_s0043_7b00* c; bool IsEmpty(); };   // 0x00526430
-struct Cont { Cont(const Alloc& a); int x, y; };    // 0x00429360
+struct Cont { Cont(const SocketAllocTag& a); int x, y; };    // 0x00429360
 struct QueryBase {
     int a, b, c;
     Cont cont;
-    QueryBase(const Alloc& al) : a(0), b(0), c(0), cont(al) {}
+    QueryBase(const SocketAllocTag& al) : a(0), b(0), c(0), cont(al) {}
 };
 struct Query : QueryBase {
-    Query(const Alloc& al = Alloc()) : QueryBase(al) {}
+    Query(const SocketAllocTag& al = SocketAllocTag()) : QueryBase(al) {}
     ~Query();                          // 0x00453eb0
     void Add(Entity_s0043_7b00** e);              // 0x004541f0
 };
@@ -6645,7 +6645,7 @@ float F_48e590(Block_s0048_e590* self, BlockList_s0048_e590* blocks, Vector3_s00
     Vector3_s0048_e590 resultPos;
     Vector3_s0048_e590 zOnly;
 
-    CandVec cands((AllocTag()));
+    CandVec cands((EditorAllocTag()));
     for (int i = 0, n = blocks->size(); i < n; ++i) {
         Block_s0048_e590* blk = (Block_s0048_e590*)*blocks->at(i);
         Vector3_s0048_e590 candRel = (blk->mPosition - origin) * Transposed(xform);
@@ -6725,7 +6725,7 @@ float GetLateralAlignmentPosition(cSPEditorBlock_s0048_ef30* self, BlockList_s00
     Vector3_s0048_ef30 lat(self->mOrientation[1]);
     lat[2] = 0.0f;
     lat = Normalize(lat);
-    CandVec_s0048_ef30 cands((AllocTag()));
+    CandVec_s0048_ef30 cands((EditorAllocTag()));
     for (int i = 0, n = list->size(); i < n; ++i) {
         cSPEditorBlock_s0048_ef30* other = (*list)[i];
         Vector3_s0048_ef30 center2;
@@ -7175,8 +7175,8 @@ float GetAlignmentPosition(cSPEditorBlock_s0049_0a70* self, Mgr* mgr, Vec3 v, Ma
 int CountPileWeight(cSPEditorBlock_s0049_0a70* self, int mode)
 {
     int n8 = 0;
-    BlockVec list((AllocTag()));
-    VisitedVec v20((AllocTag()));
+    BlockVec list((EditorAllocTag()));
+    VisitedVec v20((EditorAllocTag()));
     ScratchSlots<2>();
     BuildPileList(self, &list, 0);
     list.push_back(AutoRefCount<cSPEditorBlock_s0049_0a70>(self));
@@ -7796,7 +7796,7 @@ void SettleBlock(cSPEditorBlock_s0049_56b0* block, BlockVec_s0049_56b0* ignore)
     input.m_to = ToHkVector4(start);
     hkRigidBody_s0049_56b0* rb = block->mpRigidBody;
     world->linearCast(rb->getCollidable(), input, collector, 0);
-    BlockVec_s0049_56b0 visited((AllocTag()));
+    BlockVec_s0049_56b0 visited((EditorAllocTag()));
     int n = collector.m_size;
     for (int i = 0; i < n; ++i) {
         hkRootCdPoint_s0049_56b0* hit = &collector.m_data[i];
@@ -8521,7 +8521,7 @@ Block* FUN_00498f10(Block* blk, Vec3_s0049_8470 origin, Vec3_s0049_8470 dir, Aut
 }
 
 // @ 0x00499410
-Block* FUN_00499410(Entity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, AutoRefCountSkinMgr skin, Vector3_s0049_9410* outPt, Vector3_s0049_9410* outN, unsigned pickFlags)
+Block* FUN_00499410(GeometryEntity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, AutoRefCountSkinMgr skin, Vector3_s0049_9410* outPt, Vector3_s0049_9410* outN, unsigned pickFlags)
 {
     AutoRefCountRefObj u(e->GetRefObj());
     Block* p30 = 0;
@@ -8555,7 +8555,7 @@ Block* FUN_00499410(Entity* e, Vector3_s0049_9410 org, Vector3_s0049_9410 dir, A
         if (!t14) {
             float nrm[3] = { 1.0f, 0.0f, 0.0f };
             float pt[3] = { 0.0f, 0.0f, 0.0f };
-            Plane pl(nrm[0], nrm[1], nrm[2], -Dot3(pt, nrm));
+            GeometryPlane pl(nrm[0], nrm[1], nrm[2], -Dot3(pt, nrm));
             Vec3C_s0049_9410 hit;
             hit = g_15d64d8_v3c;
             float t;
@@ -8647,8 +8647,8 @@ Vector3_s0049_9410* FUN_00499f10(Vector3_s0049_9410* ret, Vector3_s0049_9410 a, 
 // @ 0x0049a030
 bool FUN_0049a030(Vector3_s0049_9410 origin, Vector3_s0049_9410 dir, Vector3_s0049_9410* out)
 {
-    Plane p;
-    PlaneFromPointNormal((Plane*)&p, &g_15d64d8, &g_15d6324);
+    GeometryPlane p;
+    PlaneFromPointNormal((GeometryPlane*)&p, &g_15d64d8, &g_15d6324);
     float t;
     if (IntersectRayPlane(&origin, &dir, &p, &t)) {
         ScratchSlots<6>();
@@ -8939,7 +8939,7 @@ void FUN_0049bcc0(cSPEditorBlock_s0049_b340* block, Vector3_s0049_b340 origin, V
         cSPBoundingBox_s0049_b340 bounds;
         block->GetBBox(&bounds, 0, 0, 0);
         if (!block->TestFlag(8)) {
-            AllocTag alloc;
+            EditorAllocTag alloc;
             BlockVector_s0049_b340 pile(alloc);
             BuildPileList(block, &pile, 0);
             for (int i = 0; i < pile.size(); i++) {
@@ -9353,7 +9353,7 @@ void MoveBlocks(cSPEditorBlock_s0049_efc0* root, Vector3T_s0049_efc0 oldPos, Vec
         socketPos = root->mpSocketConnectorModel->mOffset;
         haveSocket = true;
     }
-    BlockVecX processed((AllocTag()));
+    BlockVecX processed((EditorAllocTag()));
     int nBlocks = blocks->size();
     for (int i = 0; i < nBlocks; i++) {
         cSPEditorBlock_s0049_efc0* block = (*blocks)[i];
@@ -10266,7 +10266,7 @@ cSPEditorBlock_s004a_3dc0* GetSnapPoint(cSPEditorBlock_s004a_3dc0* block, BlockV
         int count = model->GetBlockCount();
         for (int i = 0; i < count; i++) {
             cSPEditorBlock_s004a_3dc0* other = model->GetBlock(i);
-            RefPtr mdl(other->GetModel());
+            SnapModelPtr mdl(other->GetModel());
             bool ok = true;
             BlockVec_s004a_3dc0* kids = &other->mChildren;
             int nKids = (int)(kids->mpEnd - kids->mpBegin);
@@ -10319,7 +10319,7 @@ cSPEditorBlock_s004a_3dc0* GetSnapPoint(cSPEditorBlock_s004a_3dc0* block, BlockV
             }
         }
         if (best) {
-            RefPtr m(best->GetModel());
+            SnapModelPtr m(best->GetModel());
             *outPos = *m.p->GetPos();
             return best;
         }
@@ -10335,8 +10335,8 @@ void* PickBlocks(PickVec* blocks, Vec3_s004a_3dc0 origin, Vec3_s004a_3dc0 dir, i
     if (!GetResourceTypeFromModelType_(blocks)) {
         *outFlag = false;
         PickBlock* first = (*blocks)[0];
-        IModelWorld* world = first->GetWorld();
-        IModelManager* mm = ModelManager();
+        SnapModelWorld* world = first->GetWorld();
+        SnapModelManager* mm = ModelManager();
         if (mm && world) {
             bool hasState = false;
             int state = 4;
@@ -10857,7 +10857,7 @@ bool SameKey(ResKeySource* a, ResKeySource* b)
 }
 
 // 0x004a7c90: not byte-exact; the byte-exact version is the lifted one in match/slices/s004a7c90/s004a7c90.cpp
-void GatherBlocks(cSPEditorBlock_s004a_7c30* block, UIntVector* outBlocks)
+void GatherBlocks(cSPEditorBlock_s004a_7c30* block, SocketUintVector* outBlocks)
 {
     if (block == 0) return;
     cSPEditorModel_s004a_7c30* model = block->mEditorModel;
@@ -10936,7 +10936,7 @@ void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int uiStat
         } else if (!BlockBlocked(b)) {
             if (b->GetLinked() != 0 && b->GetLinked()->F44c030())
                 b->GetLinked()->F44ba20(0, 0);
-            BlockVec_s004a_7c30 v((Alloc()));
+            BlockVec_s004a_7c30 v((SocketAllocTag()));
             FUN_0049dd20(b, &v, 1);
             for (int block = 0, mem = v.size(); block < mem; ++block) {
                 if (b->F44c030()) v[block]->F44bcf0(0, 0);
@@ -10959,7 +10959,7 @@ void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int uiStat
                 if (!p33 && (!h || !p3)) {
                     if (b->F44c030()) {
                         b->GetLinked()->F44ba20(0, 0);
-                        BlockVec_s004a_7c30 w((Alloc()), 0);
+                        BlockVec_s004a_7c30 w((SocketAllocTag()), 0);
                         FUN_0049dd20(b->GetLinked(), &w, 1);
                         for (int block = 0, mem = w.size(); block < mem; ++block) {
                             if (w[block].get() != 0 && !w[block]->F44c030())
@@ -10993,7 +10993,7 @@ void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* b, unsigned int uiStat
 }
 
 // @ 0x004a8860
-void ReleaseRefs(RefObj_s004a_7c30* b, UIntVector* list)
+void ReleaseRefs(RefObj_s004a_7c30* b, SocketUintVector* list)
 {
     if (b != 0) {
         b->SetRef(0);
@@ -11020,10 +11020,10 @@ void KillSeti(int arg)
 bool PostXformEffect(unsigned int id, char* src, void** out)
 {
     void* handle = 0;
-    EffectsManager* mgr = GetEffectsManager();
+    SocketEffectsManager* mgr = GetEffectsManager();
     bool ok = ((bool(__thiscall*)(void*, unsigned int, int, void**))VSlot(mgr, 0x2c))(mgr, id, 0, &handle);
     if (!ok) return false;
-    XformMsg msg;
+    SocketTransform msg;
     if (src != 0) {
         msg.mPos = *(Vec3_s004a_7c30*)(src + 0x48);
         for (int i = 0; i < 9; ++i)

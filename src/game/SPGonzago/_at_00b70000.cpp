@@ -489,13 +489,13 @@ struct Op {
     char  pad2[0x88 - 0x50];
     int   mType;                             // +0x88
 };
-uint __cdecl FUN_00b72890(const V3* origin, float len, const V3* dir, const V3* pos,
-                          const V3* normal, float dist, float lim, char flag, float* outDist);
+uint __cdecl FUN_00b72890(const ObstaclePoint* origin, float len, const ObstaclePoint* dir, const ObstaclePoint* pos,
+                          const ObstaclePoint* normal, float dist, float lim, char flag, float* outDist);
 struct Sim {
     char  pad[0x548c];
     float mScale[4];                         // +0x548c
     float m5498;                             // +0x5498
-    uint FUN_00b72b60(V3* a, V3* b, float c, Op* obj, char flag, float* outDist, bool* outFlag);
+    uint FUN_00b72b60(ObstaclePoint* a, ObstaclePoint* b, float c, Op* obj, char flag, float* outDist, bool* outFlag);
 };
 struct HashNode { char pad[0x10]; HashNode* mpNext; };
 struct HIt {
@@ -650,7 +650,7 @@ struct Hashtable3 {
     void* FindNode(void* node, int* key, unsigned int hash);  // 0xb72f10
 };
 struct Wrapper {                          // what +0x70 / +0x78 of an EffectRec point at
-    Inner*   impl;                        // +0x00
+    PooledValue*   impl;                        // +0x00
     unsigned mFlags;                      // +0x04
     char     mPad08[0x40 - 0x08];
     int      mRefCount;                   // +0x40
@@ -660,7 +660,7 @@ struct Wrapper {                          // what +0x70 / +0x78 of an EffectRec 
 struct EffectRec {                        // the per-effect record the obstacle manager updates
     char     mPad00[0x34];
     unsigned mFlags;                      // +0x34  bit 0: hidden
-    V3       mPos;                        // +0x38
+    ObstaclePoint       mPos;                        // +0x38
     float    mRadius;                     // +0x44
     float    mOuterRadius;                // +0x48
     float    mHeight;                     // +0x4c
@@ -1414,7 +1414,7 @@ void* __cdecl PlanetModelGet();                                           // 0xb
 void* __stdcall NounManager(unsigned key);                                // 0xb3d300
 void* __fastcall CreateNoun(void* self);                                  // 0xb20c60
 void __cdecl CopyPtrs(void* first, void* last, void* dst);                // 0x5f4e10
-float __cdecl QuatDist(V3* a, V3* b, V3* c);                              // 0x698b30
+float __cdecl QuatDist(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* c);                              // 0x698b30
 void __fastcall FUN_00b74130(cObstacleManager* self);                                // 0xb74130
 void __fastcall FUN_00b76160(cObstacleManager* self);                                // 0xb76160
 #define OB_COUNT_TEST(q)                                                      \
@@ -2184,7 +2184,7 @@ extern float g_1687ad8;                // 0x1687ad8
 extern float g_1687adc;                // 0x1687adc
 extern float g_13eb960;                // 0x13eb960 (0.01f)
 extern char g_16880f0;                 // 0x16880f0 matrix literal
-typedef char (__cdecl *CmpV3)(V3*, V3*);
+typedef char (__cdecl *CmpV3)(ObstaclePoint*, ObstaclePoint*);
 struct Stream { void** vptr; };
 typedef void* (__thiscall *Fn20)(void* self);
 typedef void* (__thiscall *Fn18)(void* self);
@@ -2196,12 +2196,12 @@ unsigned __cdecl FUN_005939d0(unsigned a0, unsigned a1, unsigned b0,
                               unsigned b1, char flag);                     // 0x5939d0
 void __cdecl FUN_00ae2ed0(void* stream, void* rec);                        // 0xae2ed0
 void __cdecl ReadInt32(void* obj, void* out, int n, int flag);             // 0x93a780
-void __cdecl FUN_00b74c50(V3* a, V3* b, CmpV3 cmp);                        // 0xb74c50
-void __cdecl FUN_00b74cc0(V3* a, V3* b, CmpV3 cmp);                        // 0xb74cc0
-void __cdecl FUN_00b737d0(V3* first, int top, int len, int pos, V3 value,
+void __cdecl FUN_00b74c50(ObstaclePoint* a, ObstaclePoint* b, CmpV3 cmp);                        // 0xb74c50
+void __cdecl FUN_00b74cc0(ObstaclePoint* a, ObstaclePoint* b, CmpV3 cmp);                        // 0xb74cc0
+void __cdecl FUN_00b737d0(ObstaclePoint* first, int top, int len, int pos, ObstaclePoint value,
                           CmpV3 cmp);                                      // 0xb737d0
 void __cdecl FUN_00b74d60(int* base, int i, int n, int idx, int value,
-                          V3 pos);                                          // 0xb74d60
+                          ObstaclePoint pos);                                          // 0xb74d60
 struct PosV3 {
     float x, y, z;
     PosV3(const PosV3& o) : x(o.x), y(o.y), z(o.z) {}
@@ -3241,19 +3241,19 @@ bool __cdecl Fn_00b72890(const float* pA0, float fA1, const float* pDirA, const 
 }
 
 // @ 0x00b72b60
-uint Sim::FUN_00b72b60(V3* a, V3* b, float c, Op* obj, char flag, float* outDist, bool* outFlag)
+uint Sim::FUN_00b72b60(ObstaclePoint* a, ObstaclePoint* b, float c, Op* obj, char flag, float* outDist, bool* outFlag)
 {
     int   n    = obj->mType;
     float len  = sqrtf(obj->x * obj->x + obj->y * obj->y + obj->z * obj->z) + g_eps;
     float ninv = 1.0f / len;
-    V3    nrm;                               // normalized obstacle position
+    ObstaclePoint    nrm;                               // normalized obstacle position
     nrm.x = obj->x * ninv;
     nrm.y = obj->y * ninv;
     nrm.z = obj->z * ninv;
 
     float bl   = sqrtf(b->x * b->x + b->y * b->y + b->z * b->z);
     float binv = 1.0f / (bl + g_eps);
-    V3    dir;                               // normalized query direction
+    ObstaclePoint    dir;                               // normalized query direction
     dir.x = b->x * binv;
     dir.y = b->y * binv;
     dir.z = b->z * binv;
@@ -3280,7 +3280,7 @@ uint Sim::FUN_00b72b60(V3* a, V3* b, float c, Op* obj, char flag, float* outDist
     float lim  = obj->mRadius + pad;
 
     // the obstacle position doubles as the segment point handed to the test
-    uint r = FUN_00b72890(a, bl, &dir, (const V3*)&obj->x, &nrm, dist, lim, u8, outDist);
+    uint r = FUN_00b72890(a, bl, &dir, (const ObstaclePoint*)&obj->x, &nrm, dist, lim, u8, outDist);
     if ((char)r == 0) {
         *outDist = 0.0f;
         return r & 0xffffff00u;              // retail only clears al here
@@ -3867,7 +3867,7 @@ unsigned char __stdcall FUN_00b74400(int self)
                     if (rec->mpWrapper != 0) {
                         rec->mpWrapper->mFlags &= 0xfffffffe;
                         Wrapper* w2 = rec->mpWrapper;
-                        Inner* in = w2->impl;
+                        PooledValue* in = w2->impl;
                         ((Fn16c)in->vptr[0x16c / 4])(in, w2, 0);
                     }
                 } else {
@@ -3886,7 +3886,7 @@ void __stdcall FUN_00b74590(int self)
     EffectRec* rec = (EffectRec*)self;
     Wrapper* pw = rec->mpInstance;
     if (pw != 0) {
-        Inner* in = pw->impl;
+        PooledValue* in = pw->impl;
         ((Fn16c)in->vptr[0x16c / 4])(in, pw, 0);
         pw = rec->mpInstance;
         if (pw != 0) {
@@ -4189,7 +4189,7 @@ void __stdcall FUN_00b74ef0(int self)
     if (pw != 0) {
         pw->mFlags |= 1;
         pw = rec->mpWrapper;
-        Inner* in = pw->impl;
+        PooledValue* in = pw->impl;
         ((Fn16c)in->vptr[0x16c / 4])(in, pw, 1);
     }
 }
@@ -4359,14 +4359,14 @@ void f_00b753b0(void* stream, Tbl* table)
     ReadInt32(ser, &count, 1, 0);
 
     for (unsigned i = 0; i < (unsigned)count; ++i) {
-        V3 b; b.x = 0; b.y = 0; b.z = 0;
-        V3 a; a.x = 0; a.y = 0; a.z = 0;
+        ObstaclePoint b; b.x = 0; b.y = 0; b.z = 0;
+        ObstaclePoint a; a.x = 0; a.y = 0; a.z = 0;
         FUN_00ae2ed0(stream, &b);
         ((Fn1c)((Stream*)stream)->vptr[0x1c / 4])(stream);
         FUN_00ae2ed0(stream, &a);
         ((Fn1c)((Stream*)stream)->vptr[0x1c / 4])(stream);
 
-        V3 in[2];
+        ObstaclePoint in[2];
         in[0] = b;
         in[1] = a;
 
@@ -4384,15 +4384,15 @@ void f_00b753b0(void* stream, Tbl* table)
 }
 
 // @ 0x00b754d0
-void f_00b754d0(V3* last, V3* end, V3* begin, CmpV3 cmp)
+void f_00b754d0(ObstaclePoint* last, ObstaclePoint* end, ObstaclePoint* begin, CmpV3 cmp)
 {
-    V3* i;
-    V3 v;
+    ObstaclePoint* i;
+    ObstaclePoint v;
     FUN_00b74c50(begin, last, cmp);
     for (i = last; i < end; ++i) {
         if (cmp(i, begin)) {
             v = *i;
-            V3 t(*begin);
+            ObstaclePoint t(*begin);
             *i = t;
             FUN_00b737d0(begin, 0, (int)(last - begin), 0, v, cmp);
         }
@@ -4401,7 +4401,7 @@ void f_00b754d0(V3* last, V3* end, V3* begin, CmpV3 cmp)
 }
 
 // @ 0x00b75570
-void f_00b75570(V3* p1, V3* first, V3* p2, V3* last, V3* dst, CmpV3 cmp)
+void f_00b75570(ObstaclePoint* p1, ObstaclePoint* first, ObstaclePoint* p2, ObstaclePoint* last, ObstaclePoint* dst, CmpV3 cmp)
 {
     while (p1 != first && p2 != last) {
         if (cmp(p2, p1)) {
@@ -4493,7 +4493,7 @@ void f_00b75750(int* begin, int* end, PosV3 pos)
 }
 
 // @ 0x00b757b0
-void f_00b757b0(int* begin, int* end, V3 pos)
+void f_00b757b0(int* begin, int* end, ObstaclePoint pos)
 {
     ptrdiff_t n = end - begin;
     if (n <= 1)
@@ -4542,8 +4542,8 @@ int* KeyedHashTable::GetOrInsert(unsigned* key)
 // @ 0x00b75910
 int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
 {
-    PoolNode* node = (PoolNode*)node_;
-    PoolNode** bucket = (PoolNode**)bucket_;
+    PooledHashNode* node = (PooledHashNode*)node_;
+    PooledHashNode** bucket = (PooledHashNode**)bucket_;
     out[1] = (int)bucket;
     out[0] = (int)node->mpNext;
     while (out[0] == 0) {
@@ -4551,11 +4551,11 @@ int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
         out[0] = *(int*)out[1];
     }
 
-    PoolNode* cur = *bucket;
+    PooledHashNode* cur = *bucket;
     if (cur == node) {
         *bucket = cur->mpNext;
     } else {
-        PoolNode* a = cur->mpNext;
+        PooledHashNode* a = cur->mpNext;
         while (a != node) {
             cur = a;
             a = a->mpNext;
@@ -4569,8 +4569,8 @@ int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
     }
 
     if (node != mpSentinel) {
-        PoolNode* lo = mpPoolBegin;
-        PoolNode* hi = mpPoolEnd;
+        PooledHashNode* lo = mpPoolBegin;
+        PooledHashNode* hi = mpPoolEnd;
         if (node >= lo && node < hi) {
             node->mpFreeLink = mpFreeList;
             mpFreeList = node;
@@ -4586,19 +4586,19 @@ int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
 // @ 0x00b759b0
 void PooledTableAllocator::FreeTable(int* buckets, unsigned n)
 {
-    PoolNode** const table = (PoolNode**)buckets;
+    PooledHashNode** const table = (PooledHashNode**)buckets;
     for (unsigned i = 0; i < n; ++i) {
-        PoolNode* p = table[i];
+        PooledHashNode* p = table[i];
         while (p != 0) {
-            PoolNode* node = p;
+            PooledHashNode* node = p;
             p = node->mpNext;
-            Inner* value = node->mpValue;
+            PooledValue* value = node->mpValue;
             if (value != 0) {
                 ((FnSub4)value->vptr[1])(value);
             }
             if (node != mpSentinel) {
-                PoolNode* lo = mpPoolBegin;
-                PoolNode* hi = mpPoolEnd;
+                PooledHashNode* lo = mpPoolBegin;
+                PooledHashNode* hi = mpPoolEnd;
                 if (node >= lo && node < hi) {
                     node->mpFreeLink = mpFreeList;
                     mpFreeList = node;
@@ -4701,17 +4701,17 @@ void __stdcall f_00b75bf0(int** buckets, unsigned n)
 }
 
 // @ 0x00b75c60
-void f_00b75c60(V3* a, V3* b, V3* buf, CmpV3 cmp)
+void f_00b75c60(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* buf, CmpV3 cmp)
 {
     int n = (int)(b - a);
     if (n <= 1)
         return;
 
     int mid = n / 2;
-    V3* p1 = a + mid;
+    ObstaclePoint* p1 = a + mid;
 
     if (mid > 1) {
-        V3* q = a + mid / 2;
+        ObstaclePoint* q = a + mid / 2;
         f_00b75c60(a, q, buf, cmp);
         f_00b75c60(q, p1, buf + mid / 2, cmp);
         f_00b75570(a, q, q, a + mid, buf, cmp);
@@ -4720,7 +4720,7 @@ void f_00b75c60(V3* a, V3* b, V3* buf, CmpV3 cmp)
     }
 
     if (n - mid > 1) {
-        V3* r = a + (mid + n) / 2;
+        ObstaclePoint* r = a + (mid + n) / 2;
         f_00b75c60(p1, r, buf + mid, cmp);
         f_00b75c60(r, b, buf + (mid + n) / 2, cmp);
         f_00b75570(p1, r, r, b, buf + mid, cmp);
@@ -6077,11 +6077,11 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
 // @ 0x00b794e0
 void* ObstacleMultimap::Init(int* a, int* b)
 {
-    PoolDesc d;
+    ObstaclePoolDesc d;
     char* base = mNodeBuffer;
 
     d.mpHead = 0;
-    ((FixedPoolBase*)&d)->Init(base, 0x1800, 0x18, 8, 0);
+    ((ObstaclePoolBase*)&d)->Init(base, 0x1800, 0x18, 8, 0);
     d.mpBegin = base;
     d.mpEnd = base + 0x1800;
     d.mnNodeSize = 0x18;
@@ -6310,12 +6310,12 @@ void cObstacleManager::Destroy()
 }
 
 // @ 0x00b79c30
-void cObstacleManager::Query(V3* dir, PointerVec* out, unsigned mask, float radius, char flag, V3* p7)
+void cObstacleManager::Query(ObstaclePoint* dir, PointerVec* out, unsigned mask, float radius, char flag, ObstaclePoint* p7)
 {
     if (mpHierGrid->mGrids.empty())
         return;
 
-    V3 pos;
+    ObstaclePoint pos;
     ((PlanetModel_s00b7_94e0*)PlanetModelGet())->DirectionToSurfacePosition(&pos, dir);
 
     int zero = 0;
@@ -6362,7 +6362,7 @@ void cObstacleManager::Query(V3* dir, PointerVec* out, unsigned mask, float radi
     }
 
     if (flag != 0) {
-        V3* v = p7;
+        ObstaclePoint* v = p7;
         if (v == 0)
             v = &pos;
         FUN_00b779c0(out->begin, out->end, v->x, v->y, v->z);
@@ -6373,14 +6373,14 @@ void cObstacleManager::Query(V3* dir, PointerVec* out, unsigned mask, float radi
 }
 
 // @ 0x00b79e50
-int cObstacleManager::Count(V3* dir, float radius, char filter)
+int cObstacleManager::Count(ObstaclePoint* dir, float radius, char filter)
 {
     int count = 0;
     int i = 0;
     if (mpHierGrid->mGrids.empty())
         return count;
 
-    V3 pos;
+    ObstaclePoint pos;
     ((PlanetModel_s00b7_94e0*)PlanetModelGet())->DirectionToSurfacePosition(&pos, dir);
 
     int zero = 0;
@@ -6423,12 +6423,12 @@ int cObstacleManager::Count(V3* dir, float radius, char filter)
 }
 
 // @ 0x00b7a1d0
-void cObstacleManager::QueryNear(V3* dir, float radius, unsigned mask, PointerVec* out)
+void cObstacleManager::QueryNear(ObstaclePoint* dir, float radius, unsigned mask, PointerVec* out)
 {
     if (mpHierGrid->mGrids.empty())
         return;
 
-    V3 pos;
+    ObstaclePoint pos;
     ((PlanetModel_s00b7_94e0*)PlanetModelGet())->DirectionToSurfacePosition(&pos, dir);
 
     int zero = 0;
@@ -6468,17 +6468,17 @@ void cObstacleManager::QueryNear(V3* dir, float radius, unsigned mask, PointerVe
             *(float*)(o + 0x4c) + *(float*)(o + 0x48)) {
             float len = sqrtf(oy * oy + oz * oz + ox * ox) + *(float*)(o + 0x4c);
             float inv = 1.0f / sqrtf(oy * oy + oz * oz + ox * ox);
-            V3 qP;
+            ObstaclePoint qP;
             qP.x = (ox * inv) * len;
             qP.y = (inv * oy) * len;
             qP.z = (inv * oz) * len;
-            V3 qB;
+            ObstaclePoint qB;
             qB.x = (ox + qP.x) * 0.5f;
             qB.y = (oy + qP.y) * 0.5f;
             qB.z = (oz + qP.z) * 0.5f;
 
             if (QuatDist(dir, &qB, &qP) < *(float*)(o + 0x48) + radius ||
-                QuatDist(dir, (V3*)(o + 0x38), &qB) < *(float*)(o + 0x44) + radius) {
+                QuatDist(dir, (ObstaclePoint*)(o + 0x38), &qB) < *(float*)(o + 0x44) + radius) {
                 int* end = out->end;
                 if (end < out->cap) {
                     out->end = end + 1;
@@ -7055,7 +7055,7 @@ void cSPPieMenu::SetSomething(int value)
 // @ 0x00b7c1b0
 void* HashTable_s00b7_bd50::sub_b7c1b0(const void* key)
 {
-    HashIter it;
+    PieMenuHashIter it;
     sub_b74800(&it, key);
     if (it.node != End()) {
         return (char*)it.node + 4;
@@ -7080,7 +7080,7 @@ int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
 {
     if (!obj || !obj->mpPropertyList) return 0;
     HashTable_s00b7_bd50* map = &mMap54c8;
-    HashIter it;
+    PieMenuHashIter it;
     map->sub_b74800(&it, &obj);
     if (it.node != map->End()) {
         return (int)((char*)it.node + 4);
@@ -7088,9 +7088,9 @@ int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
     MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
     value->mRadius = obj->mXf.mF10;
     if (!sub_b78880(value, obj, res, 1)) {
-        HashIter it2;
+        PieMenuHashIter it2;
         map->sub_b74800(&it2, &obj);
-        HashIter dummy;
+        PieMenuHashIter dummy;
         map->sub_b766b0(&dummy, it2);
         return 0;
     }
@@ -7103,7 +7103,7 @@ void* cSPPieMenu::sub_b7c360(cSpatialObject* obj, void* res)
     if (!obj || !(obj->mFlags & 0x4000) || !obj->mpPropertyList || !res) return 0;
     float x = obj->mXf.mF10;
     HashTable_s00b7_bd50* map = &mMap54e8;
-    HashIter it;
+    PieMenuHashIter it;
     map->sub_b74800(&it, &obj);
     if (it.node != map->End()) {
         void* node = it.node;
@@ -7167,14 +7167,14 @@ void* cSPPieMenu::sub_b7c480(void* model_)
         tmp.sub_b75820();
         pv.mKey = key;
         pv.mValue.sub_b778b0(&tmp);
-        HashIter ins;
+        PieMenuHashIter ins;
         map->sub_b795c0(&ins, &pv, 0);
         FreeValueBuffer(&pv.mValue);
         FreeValueBuffer(&tmp);
         val = (MenuItemValue*)((char*)ins.node + 0xc);
         val->mRadius = height;
         if (!sub_b78880(val, m2, factory, 0)) {
-            HashIter dummy;
+            PieMenuHashIter dummy;
             map->sub_b76580(&dummy, ins);
             val = 0;
         }

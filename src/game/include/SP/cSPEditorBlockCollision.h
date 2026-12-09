@@ -18,7 +18,7 @@ struct BlockVector_s004a_6690 {
     BlockRef_s004a_6690* mpEnd;
     BlockRef_s004a_6690* mpCapacity;
     uint32_t  mAllocator[2];
-    BlockVector_s004a_6690(const AllocTag& a = AllocTag());                    // 0x00540470
+    BlockVector_s004a_6690(const EditorAllocTag& a = EditorAllocTag());                    // 0x00540470
     ~BlockVector_s004a_6690();                                                 // 0x00453eb0
     int size() const { return (int)(mpEnd - mpBegin); }
     BlockRef_s004a_6690& operator[](int i) { return mpBegin[i]; }
@@ -36,13 +36,13 @@ struct FixedBlockVectorInl {
     uint32_t  mAllocator[2];
     uint32_t  mOverflow;
     void*     mBuffer[8];
-    void Construct(const AllocTag& a);                              // 0x00540470
+    void Construct(const EditorAllocTag& a);                              // 0x00540470
     void FixedInit();                                               // 0x00453770
     void DestructRange(BlockRef_s004a_6690* first, BlockRef_s004a_6690* last);            // 0x00454e90
     void Free();                                                    // 0x00425990
     int size() const { return (int)(mpEnd - mpBegin); }
     BlockRef_s004a_6690& operator[](int i) { return mpBegin[i]; }
-    FixedBlockVectorInl() { Construct(AllocTag()); FixedInit(); }
+    FixedBlockVectorInl() { Construct(EditorAllocTag()); FixedInit(); }
     ~FixedBlockVectorInl() { DestructRange(mpBegin, mpEnd); Free(); }
 };
 struct cSPEditorPhysicsWorld_s004a_6690 {

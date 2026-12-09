@@ -12,7 +12,7 @@ struct ResKeySource {
 };
 struct cSPEditorBlock_s004a_7c30;
 struct cSPEditorModel_s004a_7c30;
-struct UIntVector {
+struct SocketUintVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     void**     mpCapacity;
@@ -29,16 +29,16 @@ struct BlockRef_s004a_7c30 {
     cSPEditorBlock_s004a_7c30* get() { return mpObject; }
     cSPEditorBlock_s004a_7c30* operator->() { return mpObject; }
 };
-struct Alloc { Alloc() {} };                       // empty tag (temporary)
-struct SpAlloc { uint32_t mName; void Init(const Alloc&); };   // 0x429360 (ret 4)
+struct SocketAllocTag { SocketAllocTag() {} };                       // empty tag (temporary)
+struct SocketVectorAlloc { uint32_t mName; void Init(const SocketAllocTag&); };   // 0x429360 (ret 4)
 struct BlockVec_s004a_7c30 {
     BlockRef_s004a_7c30* mpBegin;
     BlockRef_s004a_7c30* mpEnd;
     BlockRef_s004a_7c30* mpCapacity;
-    SpAlloc mAlloc;
+    SocketVectorAlloc mAlloc;
     uint32_t mPad;
-    BlockVec_s004a_7c30(const Alloc&);          // 0x540470
-    BlockVec_s004a_7c30(const Alloc& a, int) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAlloc.Init(a); }
+    BlockVec_s004a_7c30(const SocketAllocTag&);          // 0x540470
+    BlockVec_s004a_7c30(const SocketAllocTag& a, int) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mAlloc.Init(a); }
     ~BlockVec_s004a_7c30();                     // 0x453eb0
     BlockRef_s004a_7c30& operator[](int i) { return mpBegin[i]; }
     int size() { return mpEnd - mpBegin; }
@@ -83,20 +83,20 @@ struct RefObj_s004a_7c30 {
     void SetRef(int v);              // 0x438cc0
 };
 struct Vec3_s004a_7c30 { float x, y, z; };
-struct Mat3 { float m[9]; };
-struct XformMsg {
+struct SocketMatrix3 { float m[9]; };
+struct SocketTransform {
     uint16_t mFlags;     // +0x0
     uint16_t mCount;     // +0x2
     Vec3_s004a_7c30     mPos;       // +0x4
     uint32_t mUnk10;     // +0x10
-    Mat3     mMat;       // +0x14
+    SocketMatrix3     mMat;       // +0x14
     char pad[0x38 - 0x38];
-    XformMsg();                                                          // 0x00434040
+    SocketTransform();                                                          // 0x00434040
 };
-struct EffectsManager {
+struct SocketEffectsManager {
     void* vtable;
 };
-extern EffectsManager* GetEffectsManager();                              // 0x0067ddd0
+extern SocketEffectsManager* GetEffectsManager();                              // 0x0067ddd0
 static void* VSlot(void* obj, int off) { return *(void**)(*(char**)obj + off); }
 extern void FUN_0049dd20(cSPEditorBlock_s004a_7c30* b, BlockVec_s004a_7c30* out, int one);   // cdecl
 

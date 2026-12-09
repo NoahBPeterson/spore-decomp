@@ -23,10 +23,10 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SetClampedRestY@RetailDynamicsFoot@nSPCreatureAnim@@QAEXM@Z  009ce740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?adjust_heap@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@HHHU12@USAGreater@2@@Z  009d40c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?pop_heap@@YAXPAURetailDynamicsFoot@nSPCreatureAnim@@0USAGreater@2@@Z  009d4230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?AddElem@TOwner@nSPCreatureAnim@@QAEHPAXPBUV3@2@PBUV4@2@@Z  009d7d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A1d0@Anim@nSPCreatureAnim@@QAEXXZ  009db1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?AddElem@TOwner@nSPCreatureAnim@@QAEHPAXPBUGaitVector3@2@PBUGaitVector4@2@@Z  009d7d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A1d0@GaitAnim@nSPCreatureAnim@@QAEXXZ  009db1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcBendBlendFactor@RetailDynamicsFoot@nSPCreatureAnim@@QAEMPAURetailGaitParams@2@M@Z  009cf740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?MedianFoot@@YAPAURetailDynamicsFoot@nSPCreatureAnim@@PAU12@00@Z  009ceb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcDeltaRootPosition@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV3456@PAXV3456@@Z  009cfa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SmoothStep5@@YAMMMMMM@Z  009cdbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A4d0@Anim@nSPCreatureAnim@@QAEXM@Z  009db4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A4d0@GaitAnim@nSPCreatureAnim@@QAEXM@Z  009db4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

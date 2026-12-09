@@ -8,7 +8,7 @@ typedef unsigned char  u8_s00b7_bd50;
 typedef unsigned short u16_s00b7_bd50;
 typedef unsigned int   u32_s00b7_bd50;
 struct cSpatialObject;
-struct HashIter  { void* node; void* bucket; };
+struct PieMenuHashIter  { void* node; void* bucket; };
 struct HashIter4 { void* node; void* bucket; void* last; void* lastBucket; };
 struct HashTable_s00b7_bd50 {
     char   pad_00[4];
@@ -16,12 +16,12 @@ struct HashTable_s00b7_bd50 {
     u32_s00b7_bd50    nBucketCount;        // +0x08
     void*  End() { return ppBuckets[nBucketCount]; }
 
-    void  sub_b74800(HashIter* out, const void* key);        // 0x00b74800 find
+    void  sub_b74800(PieMenuHashIter* out, const void* key);        // 0x00b74800 find
     void  sub_b74740(HashIter4* out, const void* key);       // 0x00b74740 lower_bound
-    void  sub_b79680(HashIter* out, const void* value, int flag);  // 0x00b79680 insert
-    void  sub_b795c0(HashIter* out, const void* value, int flag);  // 0x00b795c0 insert (3-dword key)
-    void  sub_b766b0(HashIter* out, HashIter it);            // 0x00b766b0 erase
-    void  sub_b76580(HashIter* out, HashIter it);            // 0x00b76580 erase (3-dword key)
+    void  sub_b79680(PieMenuHashIter* out, const void* value, int flag);  // 0x00b79680 insert
+    void  sub_b795c0(PieMenuHashIter* out, const void* value, int flag);  // 0x00b795c0 insert (3-dword key)
+    void  sub_b766b0(PieMenuHashIter* out, PieMenuHashIter it);            // 0x00b766b0 erase
+    void  sub_b76580(PieMenuHashIter* out, PieMenuHashIter it);            // 0x00b76580 erase (3-dword key)
     void  sub_b76620(const void* key);                       // 0x00b76620 erase by key
     __declspec(noinline) void* sub_b7c1b0(const void* key);  // 0x00b7c1b0 find-or-insert
     char   pad_0c[0x14];        // +0x0c  (each map header is 0x20 bytes)
@@ -33,7 +33,7 @@ struct PieNotifier {
 struct PieTable2090 {
     char mUnused[0x3418];
 };
-struct ItemVec {
+struct PieMenuItemVector {
     void** mpBegin;             // +0x00
     void** mpEnd;               // +0x04
     void** mpCap;               // +0x08
@@ -56,7 +56,7 @@ struct cSPPieMenu {
     HashTable_s00b7_bd50 mMap54e8;         // +0x54e8
     char pad_5508[0x55a0 - 0x5508];
     int  mField55a0;            // +0x55a0
-    ItemVec mItems;             // +0x55a4
+    PieMenuItemVector mItems;             // +0x55a4
 
     void sub_b77aa0();                                  // 0x00b77aa0
     void sub_b7a710();                                  // 0x00b7a710

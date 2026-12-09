@@ -8,13 +8,13 @@
 #include "game/types.h"
 
 namespace SP { class cSPCreatureBase; class cTribe; }
-struct HashNode;
+struct LayoutHashNode;
 
 // eastl::hash_map<uint32_t, (per-key tree of {key, t0, t1, value})>, 0x20 bytes.
-struct HashTable
+struct LayoutHashTable
 {
     uint32_t unk00;      // +0x00
-    HashNode** buckets;  // +0x04
+    LayoutHashNode** buckets;  // +0x04
     uint32_t bucketCount;// +0x08
     uint32_t size;       // +0x0c
     float f10;           // +0x10
@@ -22,15 +22,15 @@ struct HashTable
     uint32_t unk18;      // +0x18
     uint32_t pad1c;      // +0x1c (padding: object is 0x20 bytes)
 
-    void __thiscall FreeChains(HashNode** buckets, uint32_t count);  // 0x00af0db0
+    void __thiscall FreeChains(LayoutHashNode** buckets, uint32_t count);  // 0x00af0db0
     void* __thiscall GetOrCreate(const uint32_t* key);              // 0x00af0f70
 };
 
 // The layout manager singleton (0x44 bytes, held in g_singleton_167ad74).
-struct LayoutMgr
+struct LayoutTableManager
 {
-    HashTable t1;   // +0x00
-    HashTable t2;   // +0x20
+    LayoutHashTable t1;   // +0x00
+    LayoutHashTable t2;   // +0x20
     uint8_t mbInit; // +0x40
 
     void ClearBucketChains();                                              // 0x00af0f30
@@ -40,6 +40,6 @@ struct LayoutMgr
     bool LookupC(SP::cTribe* tribe, int key, float* out);                  // 0x00af0c90
 };
 
-extern "C" LayoutMgr* g_singleton_167ad74;   // 0x0167ad74
+extern "C" LayoutTableManager* g_singleton_167ad74;   // 0x0167ad74
 
-LayoutMgr* __cdecl CreateLayoutManager();    // 0x00af13b0
+LayoutTableManager* __cdecl CreateLayoutManager();    // 0x00af13b0

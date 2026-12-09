@@ -502,10 +502,10 @@ class vector {
 };
 }
 namespace SP {
-struct Rect {
+struct UIRectangle {
   float x1, y1, x2, y2;
-  Rect() {}
-  Rect(const Rect& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+  UIRectangle() {}
+  UIRectangle(const UIRectangle& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
 };
 }
 namespace SP {
@@ -520,9 +520,9 @@ class IWindow {
   PV(8) PV(9)
   virtual uint32_t GetFlags();             // +0x28
   PV(11) PV(12) PV(13)
-  virtual Rect& GetArea();                 // +0x38
+  virtual UIRectangle& GetArea();                 // +0x38
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26)
-  virtual void SetLayoutArea(const Rect& area);  // +0x6c
+  virtual void SetLayoutArea(const UIRectangle& area);  // +0x6c
   PV(28)
   virtual void SetSize(float w, float h);  // +0x74
   PV(30)
@@ -539,7 +539,7 @@ namespace SP {
 void* GetImageFromLayout(uint32_t value);                      // 0x00458de0
 }
 namespace SP {
-void Pollinator(IWindow* window, Rect* rect);                  // 0x00806d10
+void Pollinator(IWindow* window, UIRectangle* rect);                  // 0x00806d10
 }
 namespace SP {
 void SetImageA(IWindow* window, void* image, int flags);       // 0x00806aa0
@@ -1052,9 +1052,9 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
   dialog->SetParentWin(window, true, 0x5b598fa);
 
   IWindow* row = dialog->FindWindowByID(0x4c01bd5, true);
-  Rect rowArea = row->GetArea();
+  UIRectangle rowArea = row->GetArea();
   float height = rowArea.y2 - rowArea.y1;
-  const Rect& windowArea = window->GetArea();
+  const UIRectangle& windowArea = window->GetArea();
   row->SetSize(windowArea.x2 - windowArea.x1, height);
 
   if (value != 0) {
@@ -1068,7 +1068,7 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
     }
     if (subWindow) {
       holder->AddWindow(subWindow);
-      Rect pollArea = holder->GetArea();
+      UIRectangle pollArea = holder->GetArea();
       pollArea.x2 -= pollArea.x1;
       pollArea.y2 -= pollArea.y1;
       pollArea.x1 = 0.0f;
@@ -1088,11 +1088,11 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
 
   IWindow* textWindow = dialog->FindWindowByID(0x4c01bc4, true);
   if (textWindow) {
-    Rect savedArea = textWindow->GetArea();
+    UIRectangle savedArea = textWindow->GetArea();
     textWindow->SetText(text->GetText());
     IWindow* inner = textWindow->Cast(0xf15f4bd);
     inner->SetVisible(true);
-    Rect& newArea = textWindow->GetArea();
+    UIRectangle& newArea = textWindow->GetArea();
     float delta = (newArea.y2 - newArea.y1) - (savedArea.y2 - savedArea.y1);
     if (delta < 0.0f) {
       textWindow->SetLayoutArea(savedArea);
@@ -1112,7 +1112,7 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
     }
   }
 
-  Rect layoutArea;
+  UIRectangle layoutArea;
   layoutArea.x1 = 0.0f;
   layoutArea.x2 = windowArea.x2 - windowArea.x1;
   layoutArea.y1 = startY;

@@ -8,9 +8,9 @@ struct RefObj;
 // Arrays of these are built by the compiler's vector constructor with 0x00743b50 / 0x0073a820 as the element
 // constructor / destructor; iterators and scope guards of the same one-pointer shape call the same folded
 // constructor.
-struct RefPtr {
+struct EngineRefPtr {
     RefObj* mpObject;   // +0x00
 
-    RefPtr();           // 0x00743b50
+    EngineRefPtr();           // 0x00743b50
     void Release();     // 0x0073a820
 };

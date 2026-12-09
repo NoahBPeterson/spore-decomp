@@ -375,9 +375,9 @@ extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-using Simulator::Effect;
+using Simulator::SpatialEffect;
 using Simulator::tEffectInfo;
-using Simulator::EffectVec;
+using Simulator::SpatialEffectVector;
 struct Matrix33_s00c8_aa60 {
     float m0, m1, m2, m3, m4, m5, m6, m7, m8;
     void Assign(const float* src);   // 0x0041cb40
@@ -411,7 +411,7 @@ virtual void m1c();
 virtual void m20();
 virtual void m24();
 virtual void m28();
-    virtual char Resolve(void* id, int a, Effect** out);   // +0x2c
+    virtual char Resolve(void* id, int a, SpatialEffect** out);   // +0x2c
 };
 struct ViewVirtuals {
 virtual void v00();
@@ -436,7 +436,7 @@ void SpatialA::Sync(int v)
 { (void)v; if (f64 != f7c) f64 = f7c; }
 
 // @ 0x00c888e0
-Effect* Simulator::cSpatialObject::FindEntry(int id)
+Simulator::SpatialEffect* Simulator::cSpatialObject::FindEntry(int id)
 {
     for (tEffectInfo* p = mEffects.pBegin; p != mEffects.pEnd; ++p) {
         if (p->mId == id)
@@ -525,10 +525,10 @@ ToolData::ToolData(const ToolData& src)
 }
 
 // the AutoRefCount assignment of tEffectInfo::mpEffect: AddRef the new effect, store it, Release the old one
-static inline void AssignEffect(Effect*& dst, Effect* const& src) throw()
+static inline void AssignEffect(SpatialEffect*& dst, SpatialEffect* const& src) throw()
 {
-    Effect* pNew = src;
-    Effect* pOld = dst;
+    SpatialEffect* pNew = src;
+    SpatialEffect* pOld = dst;
     if (pNew != pOld) {
         if (pNew) pNew->e00();
         dst = pNew;
@@ -589,7 +589,7 @@ void Simulator::cSpatialObject::UpdateEffects()
 
     if (*(u8*)0x1695244 == 0) {
         for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ) {
-            Effect* e = (Effect*)it->mpEffect;
+            SpatialEffect* e = (SpatialEffect*)it->mpEffect;
             if (!e) {
                 it = (tEffectInfo*)((char*)it + 0x3c);
                 continue;
@@ -599,9 +599,9 @@ void Simulator::cSpatialObject::UpdateEffects()
             if (active || flag) {
                 if (it->mF0c <= t) {
                     if (active)
-                        ((Effect*)it->mpEffect)->e0c(0);
+                        ((SpatialEffect*)it->mpEffect)->e0c(0);
                 } else if (it->mFlag8 && !active && flag) {
-                    ((Effect*)it->mpEffect)->e08(0);
+                    ((SpatialEffect*)it->mpEffect)->e08(0);
                     it->mFlagA = 0;
                 }
                 it = (tEffectInfo*)((char*)it + 0x3c);
@@ -610,7 +610,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                     sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
                 mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
                 if (mEffects.pEnd->mpEffect)
-                    ((Effect*)mEffects.pEnd->mpEffect)->e04();
+                    ((SpatialEffect*)mEffects.pEnd->mpEffect)->e04();
             }
         }
         return;
@@ -623,13 +623,13 @@ void Simulator::cSpatialObject::UpdateEffects()
             continue;
         }
 
-        Effect* e = (Effect*)it->mpEffect;
+        SpatialEffect* e = (SpatialEffect*)it->mpEffect;
         if (it->mF0c > t) {
             if (e) {
                 local = e->e10();
             } else {
                 EffectsMgr* mgr = (EffectsMgr*)EffectsManager();
-                if (mgr->Resolve((void*)it->mOwner, 0, (Effect**)&it->mpEffect)) {
+                if (mgr->Resolve((void*)it->mOwner, 0, (SpatialEffect**)&it->mpEffect)) {
                     Simulator::XformMsg msg;
                     msg.Init();
                     float* pos = ((ViewVirtuals*)this)->Transform();
@@ -644,20 +644,20 @@ void Simulator::cSpatialObject::UpdateEffects()
                     msg.mMatrix.CopyFrom(mat);
                     msg.mFlags |= 2;
                     msg.mCount++;
-                    ((Effect*)it->mpEffect)->e18(&msg);
+                    ((SpatialEffect*)it->mpEffect)->e18(&msg);
                     if (it->mFlag28)
-                        ((Effect*)it->mpEffect)->e44(5, &it->mI1c, 3);
-                    ((Effect*)it->mpEffect)->e08(0);
+                        ((SpatialEffect*)it->mpEffect)->e44(5, &it->mI1c, 3);
+                    ((SpatialEffect*)it->mpEffect)->e08(0);
                     local = 1;
                 }
             }
         } else {
             if (e) {
                 local = e->e10();
-                ((Effect*)it->mpEffect)->e0c(0);
+                ((SpatialEffect*)it->mpEffect)->e0c(0);
                 if (it->mpEffect) {
                     it->mpEffect = 0;
-                    ((Effect*)e)->e04();
+                    ((SpatialEffect*)e)->e04();
                 }
             } else if (!it->mFlag9) {
                 local = 0;
@@ -665,7 +665,7 @@ void Simulator::cSpatialObject::UpdateEffects()
         }
 
         if (it->mFlag8 && !local) {
-            Effect* dead = (Effect*)it->mpEffect;
+            SpatialEffect* dead = (SpatialEffect*)it->mpEffect;
             if (dead) {
                 it->mpEffect = 0;
                 dead->e04();
@@ -674,7 +674,7 @@ void Simulator::cSpatialObject::UpdateEffects()
                 sub_c88d10((char*)it + 0x3c, mEffects.pEnd, it);
             mEffects.pEnd = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
             if (mEffects.pEnd->mpEffect)
-                ((Effect*)mEffects.pEnd->mpEffect)->e04();
+                ((SpatialEffect*)mEffects.pEnd->mpEffect)->e04();
         } else {
             it = (tEffectInfo*)((char*)it + 0x3c);
         }
@@ -687,7 +687,7 @@ void Simulator::cSpatialObject::DestroyEffect(int id, int transition)
     tEffectInfo* end = mEffects.pEnd;
     for (tEffectInfo* it = mEffects.pBegin; it != end; it = (tEffectInfo*)((char*)it + 0x3c)) {
         if (it->mId != id) continue;
-        Effect* pe = it->mpEffect;
+        SpatialEffect* pe = it->mpEffect;
         if (pe) {
             if (pe->e10() || it->mFlag8) {
                 it->mpEffect->e0c(transition);
@@ -699,7 +699,7 @@ void Simulator::cSpatialObject::DestroyEffect(int id, int transition)
 }
 
 // @ 0x00c8add0
-void Simulator::EffectVec::push_back_default()
+void Simulator::SpatialEffectVector::push_back_default()
 {    if (pEnd < pCap) {
         tEffectInfo* slot = pEnd;
         pEnd = slot + 1;
@@ -707,7 +707,7 @@ void Simulator::EffectVec::push_back_default()
             slot->mpEffect = 0;
         return;
     }
-    Effect* __restrict e;
+    SpatialEffect* __restrict e;
     {
         tEffectInfo tmp;
         tmp.mpEffect = 0;
@@ -719,14 +719,14 @@ void Simulator::EffectVec::push_back_default()
 }
 
 // @ 0x00c8ae20
-Effect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
+Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
 {
-    Effect* local = 0;
+    SpatialEffect* local = 0;
     bool resolved = true;
     if (*(u8*)0x1695244 == 0) {
         EffectsMgr* mgr = (EffectsMgr*)EffectsManager();
         if (local) {
-            Effect* old = local;
+            SpatialEffect* old = local;
             local = 0;
             old->e04();
         }
@@ -743,7 +743,7 @@ Effect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* 
             mEffects.push_back_default();
             it = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
         } else {
-            Effect* cur = (Effect*)it->mpEffect;
+            SpatialEffect* cur = (SpatialEffect*)it->mpEffect;
             if (cur) {
                 cur->e0c(1);
                 it->mpEffect = 0;
@@ -754,7 +754,7 @@ Effect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* 
         it->mId    = (int)p4;
         it->mOwner = (int)p2;
 
-        Effect* oldEffect = (Effect*)it->mpEffect;
+        SpatialEffect* oldEffect = (SpatialEffect*)it->mpEffect;
         if (local != oldEffect) {
             if (local)
                 local->e00();
@@ -806,7 +806,7 @@ Effect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* 
         }
     }
 
-    Effect* result = local;
+    SpatialEffect* result = local;
     if (local)
         local->e04();
     return result;
@@ -850,9 +850,9 @@ void Simulator::cSpatialObject::DestroyAllEffects(int param)
 }
 
 // @ 0x00c8b130
-Effect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3, void* p4)
+Simulator::SpatialEffect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3, void* p4)
 {
-    Effect* e = CreateEffectInternal(p2, p3, p4, 1);
+    SpatialEffect* e = CreateEffectInternal(p2, p3, p4, 1);
     if (g_1695244[0] || e) {
         for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ++it) {
             if (it->mId == (int)p4) {
@@ -865,9 +865,9 @@ Effect* Simulator::cSpatialObject::CreateAndStartEffect(void* p2, int p3, void* 
 }
 
 // @ 0x00c8b1b0
-Effect* Simulator::cSpatialObject::sub_b1b0(void* p2, int p3, void* p4)
+Simulator::SpatialEffect* Simulator::cSpatialObject::sub_b1b0(void* p2, int p3, void* p4)
 {
-    Effect* e = CreateEffectInternal(p2, p3, p4, 0);
+    SpatialEffect* e = CreateEffectInternal(p2, p3, p4, 0);
     if (e) {
         for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; ++it) {
             if (it->mId == (int)p4) {

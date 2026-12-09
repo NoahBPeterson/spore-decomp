@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?Sync@SpatialA@@QAEXH@Z  00c88550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpatialObjectView.cpp  ?FindEntry@cSpatialObject@Simulator@@QAEPAUEffect@2@H@Z  00c888e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?FindEntry@cSpatialObject@Simulator@@QAEPAUSpatialEffect@2@H@Z  00c888e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?HasEffect@cSpatialObject@Simulator@@QAE_NH@Z  00c88910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?EffectIsRunning@cSpatialObject@Simulator@@QAEHH@Z  00c88940  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?StartEffect@cSpatialObject@Simulator@@QAEXHH@Z  00c88980  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -20,5 +20,5 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??0cTribeToolView@@QAE@XZ  00e932a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??1cTribeToolView@@QAE@XZ  00e932d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?CreateEffect4@cSpatialObject@Simulator@@QAEXPAX000@Z  00c8b040  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/SPSpatialObjectView.cpp  ?push_back_default@EffectVec@Simulator@@QAEXXZ  00c8add0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?push_back_default@SpatialEffectVector@Simulator@@QAEXXZ  00c8add0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?FUN_00c88d90@@YAMPAUVObj174@@@Z  00c88d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

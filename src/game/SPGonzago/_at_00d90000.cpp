@@ -38,7 +38,7 @@ extern "C" void FUN_00b1e500();
 
 // ---- items of slice s00d90640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVN(n) virtual void pv##n();
-typedef V3 Vec3;
+typedef ObstaclePoint Vec3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 namespace nSPBehaviorTree {
 struct behavior_stimuli_s00d9_0640 {

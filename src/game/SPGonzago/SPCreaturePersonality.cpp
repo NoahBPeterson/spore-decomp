@@ -96,7 +96,7 @@ struct NIter {
     void** mpEnd;            // +0x04
     void*  mpFilt;           // +0x08
 };
-struct Creature : IRefCounted {
+struct Creature : StimulusTarget {
     char       _p004[0x0c0 - 0x004];
     cSpatialObject    mLoco;                         // +0x00c0
     char       _p120[0x5a8 - 0x120];

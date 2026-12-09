@@ -50,7 +50,7 @@ virtual void v14();
 virtual void v18();
 virtual void v1C();
 virtual void v20();
-    virtual void FindTemplates(struct KeyVector& out, int count, struct ConstraintVector& constraints);   // 0x24
+    virtual void FindTemplates(struct SpeciesKeyVector& out, int count, struct ConstraintVector& constraints);   // 0x24
 virtual void v28();
 virtual void v2C();
 virtual void v30();
@@ -77,7 +77,7 @@ namespace SP {
 IObjectTemplateDB_s004d_f2d0* ObjectTemplateDB_s004d_f2d0();   // 0x0067CB40
 }
 namespace SP {
-struct IMessageServer {
+struct MessageSendInterface {
 virtual void v00();
 virtual void v04();
 virtual void v08();
@@ -87,7 +87,7 @@ virtual void v10();
 };
 }
 namespace SP {
-IMessageServer* MessageServer();   // 0x0067DCC0
+MessageSendInterface* MessageServer();   // 0x0067DCC0
 }
 namespace SP {
 union MessageValue { uint32_t mUint32; float mFloat; uint32_t pad[2]; };
@@ -108,23 +108,23 @@ public:
 };
 }
 namespace eastl {
-struct HashNode {
+struct SpeciesProfileHashNode {
     Key mKey;
     SP::cSpeciesProfile_s004d_f2d0* mpProfile;
-    HashNode* mpNext;
+    SpeciesProfileHashNode* mpNext;
 };
 }
 namespace eastl {
 struct hashtable_iterator_base_s004d_f2d0 {
-    HashNode* mpNode;
-    HashNode** mpBucket;
-    hashtable_iterator_base_s004d_f2d0(HashNode* pNode, HashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    SpeciesProfileHashNode* mpNode;
+    SpeciesProfileHashNode** mpBucket;
+    hashtable_iterator_base_s004d_f2d0(SpeciesProfileHashNode* pNode, SpeciesProfileHashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
 };
 }
 namespace eastl {
 struct hashtable_iterator_s004d_f2d0 : public hashtable_iterator_base_s004d_f2d0 {
-    hashtable_iterator_s004d_f2d0(HashNode* pNode = 0, HashNode** pBucket = 0) : hashtable_iterator_base_s004d_f2d0(pNode, pBucket) {}
-    hashtable_iterator_s004d_f2d0(HashNode** pBucket) : hashtable_iterator_base_s004d_f2d0(*pBucket, pBucket) {}
+    hashtable_iterator_s004d_f2d0(SpeciesProfileHashNode* pNode = 0, SpeciesProfileHashNode** pBucket = 0) : hashtable_iterator_base_s004d_f2d0(pNode, pBucket) {}
+    hashtable_iterator_s004d_f2d0(SpeciesProfileHashNode** pBucket) : hashtable_iterator_base_s004d_f2d0(*pBucket, pBucket) {}
     hashtable_iterator_s004d_f2d0(const hashtable_iterator_s004d_f2d0& x) : hashtable_iterator_base_s004d_f2d0(x.mpNode, x.mpBucket) {}
 };
 }
@@ -147,7 +147,7 @@ public:
     uint32_t erase(const Key& k);                      // 0x004E10A0
     iterator erase(iterator it);                       // 0x004E11E0
     uint32_t mFunctors;
-    HashNode** mpBucketArray;   // 0x04
+    SpeciesProfileHashNode** mpBucketArray;   // 0x04
     uint32_t mnBucketCount;     // 0x08
     uint32_t mnElementCount;    // 0x0C
     uint32_t mRehashPolicy[3];  // 0x10
@@ -275,8 +275,8 @@ struct KeyVectorBase {
 };
 }
 namespace SP {
-struct KeyVector : public KeyVectorBase {   // eastl::vector<ResourceKey>
-    ~KeyVector() { destruct(mpBegin, mpEnd); }
+struct SpeciesKeyVector : public KeyVectorBase {   // eastl::vector<ResourceKey>
+    ~SpeciesKeyVector() { destruct(mpBegin, mpEnd); }
 };
 }
 namespace SP {
