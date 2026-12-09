@@ -418,11 +418,8 @@ public:
     void   HandleMessage(uint32_t message, void* data);  // 0x00c4a6b0
     void   GetText(uint32_t textID, WString* pOut);    // 0x00c487d0
     void   FUN_00c45cf0(cPlanet_s00c5_62b0* pPlanet);             // 0x00c45cf0
-    bool   FUN_00c45d80(void* pStarRecord);            // 0x00c45d80
-    void   FUN_00c466d0();                             // 0x00c466d0
     void   FUN_00c46b80();                             // 0x00c46b80
     void   FUN_00c48e50(uint32_t eventID);             // 0x00c48e50
-    void   FUN_00c4a0c0();                             // 0x00c4a0c0
 };
 }
 namespace SP {
