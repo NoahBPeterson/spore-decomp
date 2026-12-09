@@ -12,6 +12,7 @@ extern "C" char g_145a184[];
 extern "C" char g_1566000[];
 extern "C" char g_15661a8[];
 
+#include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cInteraction.h"
@@ -646,8 +647,6 @@ unsigned __cdecl FUN_00b5b800(void);                              // 0x00b5b800 
 void* __fastcall FUN_00c0bbd0(void* self, int);                   // 0x00c0bbd0
 void  __fastcall FUN_00645ed0(void* self, int, void* out, void* in);  // 0x00645ed0 (thiscall, ret 8)
 void  __fastcall FUN_01068380(void* self, int, void* a, void* b);     // 0x01068380 (thiscall, ret 8)
-void  __cdecl FUN_0093aa70(void* a, void* b, int c, int d);
-void  __cdecl FUN_0093a780(void* a, void* b, int c, int d);
 void  __fastcall FUN_00ae6970(void* p);
 struct cWideString {
     unsigned short* mpBegin;
@@ -2009,9 +2008,9 @@ void FUN_00ac9f70(void* obj, int param)
     int base = param;
     int v = *(int*)(param + 0xc);
     void* r = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-    int val = v;
-    void* w = ((void* (__thiscall*)(void*))vc(r, 0x18))(r);
-    FUN_0093aa70(w, &val, 1, 0);
+    uint32_t val = v;
+    EA::IO::IStream* w = ((EA::IO::IStream* (__thiscall*)(void*))vc(r, 0x18))(r);
+    EA::IO::WriteUint32(w, &val, 1, 0);
     int* buckets = *(int**)(base + 4);
     void* node = (void*)*buckets;
     int* pp = buckets;
@@ -2025,14 +2024,14 @@ void FUN_00ac9f70(void* obj, int param)
     while (node != end) {
         void* r2 = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
         int k = *(int*)node;
-        int tmp = k;
-        void* w2 = ((void* (__thiscall*)(void*))vc(r2, 0x18))(r2);
-        FUN_0093aa70(w2, &tmp, 1, 0);
+        uint32_t tmp = k;
+        EA::IO::IStream* w2 = ((EA::IO::IStream* (__thiscall*)(void*))vc(r2, 0x18))(r2);
+        EA::IO::WriteUint32(w2, &tmp, 1, 0);
         ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
         void* r3 = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
         tmp = *(int*)((char*)node + 4);
-        void* w3 = ((void* (__thiscall*)(void*))vc(r3, 0x18))(r3);
-        FUN_0093aa70(w3, &tmp, 1, 0);
+        EA::IO::IStream* w3 = ((EA::IO::IStream* (__thiscall*)(void*))vc(r3, 0x18))(r3);
+        EA::IO::WriteUint32(w3, &tmp, 1, 0);
         ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
         node = (void*)*((int*)node + 2);
         while (node == 0) {
@@ -2217,20 +2216,20 @@ void __cdecl FUN_00aca620(void* obj, HashTable* ht)
     ht->FUN_00693230(ht->mpBuckets, ht->mBucketCount);
     ht->mCount = 0;
     void* sub = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-    void* rdr = ((void* (__thiscall*)(void*))vc(sub, 0x18))(sub);
-    unsigned count = 0;
-    FUN_0093a780(rdr, &count, 1, 0);
-    for (unsigned i = 0; i < count; ++i) {
+    EA::IO::IStream* rdr = ((EA::IO::IStream* (__thiscall*)(void*))vc(sub, 0x18))(sub);
+    int32_t count = 0;
+    EA::IO::ReadInt32(rdr, &count, 1, 0);
+    for (int32_t i = 0; i < count; ++i) {
         int key = 0;
         void* ks = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-        void* kr = ((void* (__thiscall*)(void*))vc(ks, 0x18))(ks);
-        FUN_0093a780(kr, &key, 1, 0);
+        EA::IO::IStream* kr = ((EA::IO::IStream* (__thiscall*)(void*))vc(ks, 0x18))(ks);
+        EA::IO::ReadInt32(kr, &key, 1, 0);
         ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
 
         int value = 0;
         void* vs = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-        void* vr = ((void* (__thiscall*)(void*))vc(vs, 0x18))(vs);
-        FUN_0093a780(vr, &value, 1, 0);
+        EA::IO::IStream* vr = ((EA::IO::IStream* (__thiscall*)(void*))vc(vs, 0x18))(vs);
+        EA::IO::ReadInt32(vr, &value, 1, 0);
         ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
 
         HTPair pair;
@@ -2253,10 +2252,10 @@ void FUN_00aca730(void* obj, int* vec)
         virtual void v0c() {}
         virtual void v10() {}
         virtual void v14() {}
-        virtual void* v18() { return 0; }
-        void WriteCount(int n) {
-            void* w = v18();
-            FUN_0093aa70(w, &n, 1, 0);
+        virtual EA::IO::IStream* v18() { return 0; }
+        void WriteCount(uint32_t n) {
+            EA::IO::IStream* w = v18();
+            EA::IO::WriteUint32(w, &n, 1, 0);
         }
     };
     struct Obj {

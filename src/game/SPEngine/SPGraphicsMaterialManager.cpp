@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsMaterialManager.cpp
 // Object file: SPEngine/SPGraphicsMaterialManager.obj.
 
+#include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
@@ -175,8 +176,6 @@ void FUN_006fc1f0(void* stream);
 void FUN_00711070(void* self);
 void FUN_007110f0(void* self);
 void FUN_0070fa60(void* begin, void* end);
-void FUN_0093a6c0(void* a, const void* b, uint32_t n);
-void FUN_0093a780(void* a, void* b, uint32_t n, int flags);
 void FUN_0047bf30(void* str, uint32_t n, char c);
 void* FUN_00f473a0(uint32_t n, const char* name, int a, int b, const char* file, int c);
 }
@@ -198,8 +197,8 @@ void __fastcall DestroyRange0(void* self, int, void* first, void* last);
 void __fastcall HashtableFind10(void* self, int, void* out, const uint32_t* key);
 void __fastcall HashtableInsert10(void* self, int, void* out, const void* value, const void* key);
 
-typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const uint32_t* key);
-typedef void* (__thiscall *MapIndexFn)(void* map, const uint32_t* key);
+typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const int32_t* key);
+typedef void* (__thiscall *MapIndexFn)(void* map, const int32_t* key);
 typedef long long (__thiscall *StopwatchElapsedFn)(void* self);
 typedef void (__cdecl *ShaderSetFn)(int id, const void* value, int flags);
 typedef void* (__cdecl *GetManagerFn)(void);
@@ -2444,9 +2443,9 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         return 0;
 
     // vtable+0x18 opens the IO channel; all reads go through 0x93A780(obj, &dst, 1, 0)
-    char* io = (char*)((void* (__thiscall*)(void*))*(void**)(*(char**)stream + 0x18))(stream);
-    uint32_t version = 0;
-    FUN_0093a780(io, &version, 1, 0);
+    EA::IO::IStream* io = ((EA::IO::IStream* (__thiscall*)(void*))*(void**)(*(char**)stream + 0x18))(stream);
+    int32_t version = 0;
+    EA::IO::ReadInt32(io, &version, 1, 0);
     if (version - 6 > 1u) {
         if (stream) ((void (__thiscall*)(void*))*(void**)(*(char**)stream + 8))(stream);
         return 0;
@@ -2456,13 +2455,13 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     char* typeVec = self + 0x98;
     char* typeMap = self + 0xcc;
     FUN_0070fa60(*(void**)(self + 0x98), *(void**)(self + 0x9c));
-    uint32_t nTypes = 0;
-    FUN_0093a780(io, &nTypes, 1, 0);
+    int32_t nTypes = 0;
+    EA::IO::ReadInt32(io, &nTypes, 1, 0);
     FUN_00711070(typeVec);
     int typeCount = (int)((*(uint32_t*)(self + 0x9c) - *(uint32_t*)(self + 0x98)) >> 2);
     for (int i = 0; i < typeCount; ++i) {
-        uint32_t id = 0;
-        FUN_0093a780(io, &id, 1, 0);
+        int32_t id = 0;
+        EA::IO::ReadInt32(io, &id, 1, 0);
         void* it[2];
         ((HashFindFn)0x00645ed0)(typeMap, it, &id);
         char* obj;
@@ -2497,13 +2496,13 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     // ---- instance table ----
     char* instVec = self + 0xec;
     char* instMap = self + 0x100;
-    uint32_t nInst = 0;
-    FUN_0093a780(io, &nInst, 1, 0);
+    int32_t nInst = 0;
+    EA::IO::ReadInt32(io, &nInst, 1, 0);
     FUN_007110f0(instVec);
     int instCount = (int)((*(uint32_t*)(self + 0xf0) - *(uint32_t*)(self + 0xec)) >> 2);
     for (int i = 0; i < instCount; ++i) {
-        uint32_t id = 0;
-        FUN_0093a780(io, &id, 1, 0);
+        int32_t id = 0;
+        EA::IO::ReadInt32(io, &id, 1, 0);
         void* it[2];
         ((HashFindFn)0x00645ed0)(instMap, it, &id);
         char* obj;
@@ -2539,8 +2538,8 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
 
     // ---- trailing shader-cache blob (version > 3) ----
     if (version > 3) {
-        uint32_t len = 0;
-        FUN_0093a780(io, &len, 1, 0);
+        int32_t len = 0;
+        EA::IO::ReadInt32(io, &len, 1, 0);
         char** str = (char**)(self + 0x120);
         char* end = str[1];
         uint32_t cur = (uint32_t)(end - str[0]);
@@ -2553,7 +2552,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         } else if (len > cur) {
             FUN_0047bf30(str, len - cur, 0);
         }
-        FUN_0093a6c0(io, str[0], (uint32_t)(str[1] - str[0]));
+        EA::IO::ReadBytes(io, str[0], (uint32_t)(str[1] - str[0]));
     }
 
     if (stream)

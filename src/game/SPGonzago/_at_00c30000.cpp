@@ -16,6 +16,7 @@ extern "C" char g_146c8f0[];
 extern "C" char g_1573a60[];
 extern "C" char g_157a1f8[];
 
+#include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
@@ -232,7 +233,7 @@ struct GroundBase {                                     // embedded at ground +0
 struct StreamWrite {                                    // vtable slot 6 (0x18)
     virtual void s0(); virtual void s1(); virtual void s2();
     virtual void s3(); virtual void s4(); virtual void s5();
-    virtual uint32_t Slot18();
+    virtual EA::IO::IStream* Slot18();
 };
 struct CastTarget {                                     // vtable slot 8 (0x20)
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -517,8 +518,6 @@ void  __cdecl FUN_00c43860(void*);                             // 0x00c43860
 void  __cdecl FUN_00ac03d0(void*);                             // 0x00ac03d0 cInteractionTarget::cInteractionTarget
 void  __cdecl FUN_00bfd4e0(void*);                             // 0x00bfd4e0 cCombatant::cCombatant
 void  __cdecl FUN_00abfe50(void*);                             // 0x00abfe50
-bool  __cdecl FUN_0093a780(void*, void*, int, int);            // 0x0093a780 ReadInt32
-bool  __cdecl FUN_0093aa70(void*, void*, int, int);            // 0x0093aa70 WriteUint32
 void* __cdecl FUN_00401090(void*);                             // 0x00401090 GetSetting
 void* __cdecl FUN_004df440(void*);                             // 0x004df440 GetPlantProfile
 struct C3eac0 { void* f(void* other); };                       // 0x00c3eac0
@@ -1207,28 +1206,28 @@ void cGameBundleGroundContainer::Dtor2c()
 bool cGameBundleGroundContainer::Write(void* stream)
 {    StreamWrite* __restrict w = ((CastTarget*)stream)->GetStream();
     uint32_t key = 0xeef202b7;
-    uint32_t sink = w->Slot18();
-    FUN_0093aa70((void*)sink, &key, 1, 0);
+    EA::IO::IStream* sink = w->Slot18();
+    EA::IO::WriteUint32(sink, &key, 1, 0);
     bool r = ((GroundBase*)mSpatial)->WriteObj((uint32_t)stream);
     StreamWrite* __restrict w2 = ((CastTarget*)stream)->GetStream();
     key = 0;
-    uint32_t sink2 = w2->Slot18();
-    FUN_0093aa70((void*)sink2, &key, 1, 0);
+    EA::IO::IStream* sink2 = w2->Slot18();
+    EA::IO::WriteUint32(sink2, &key, 1, 0);
     return r;
 }
 
 // @ 0x00c36740
 bool cGameBundleGroundContainer::Read(void* stream)
 {
-    uint32_t key;
+    int32_t key;
     StreamWrite* w = ((CastTarget*)stream)->GetStream();
-    uint32_t sink = w->Slot18();
-    FUN_0093a780((void*)sink, &key, 1, 0);
+    EA::IO::IStream* sink = w->Slot18();
+    EA::IO::ReadInt32(sink, &key, 1, 0);
     bool r = ((GroundBase*)mSpatial)->ReadObj((uint32_t)stream);
     StreamWrite* w2 = ((CastTarget*)stream)->GetStream();
-    uint32_t sink2 = w2->Slot18();
-    uint32_t end;
-    FUN_0093a780((void*)sink2, &end, 1, 0);
+    EA::IO::IStream* sink2 = w2->Slot18();
+    int32_t end;
+    EA::IO::ReadInt32(sink2, &end, 1, 0);
     return r;
 }
 
@@ -1462,7 +1461,7 @@ class PlantStreamHolder {
 public:
     virtual void slot0(); virtual void slot1(); virtual void slot2();
     virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // +0x18
+    virtual EA::IO::IStream* GetStream(); // +0x18
 };
 class PlantArchive {
 public:
@@ -1484,8 +1483,8 @@ bool cGamePlant::Write(SP::cIObjectDatabaseOStream& stream) const
 {
     PlantStreamHolder* __restrict holder = reinterpret_cast<PlantArchive*>(&stream)->GetStreamHolder();
     uint32_t version = 0xaeb336b4;
-    void* output = holder->GetStream();
-    FUN_0093aa70(output, &version, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
     bool ok = reinterpret_cast<const SP::cGameData*>(this)->SP::cGameData::Write(stream) &&
         reinterpret_cast<const SP::cSpatialObject*>((const char*)this + 0x34)->SP::cSpatialObject::Write(stream);
     SP::cVarListSerializer serializer(this, gGamePlantFields, SP::cVarListSerializer::kSignature);
@@ -1644,9 +1643,9 @@ void C3e8e0::f(int* p)
 bool cGamePlant::Read(SP::cIObjectDatabaseIStream& stream)
 {
     PlantStreamHolder* holder = reinterpret_cast<PlantArchive*>(&stream)->GetStreamHolder();
-    uint32_t version;
-    void* input = holder->GetStream();
-    FUN_0093a780(input, &version, 1, 0);
+    int32_t version;
+    EA::IO::IStream* input = holder->GetStream();
+    EA::IO::ReadInt32(input, &version, 1, 0);
     bool ok = reinterpret_cast<SP::cGameData*>(this)->SP::cGameData::Read(stream) &&
         reinterpret_cast<SP::cSpatialObject*>((char*)this + 0x34)->SP::cSpatialObject::Read(stream);
     SP::cVarListSerializer serializer(this, gGamePlantFields, SP::cVarListSerializer::kSignature);
@@ -1744,8 +1743,8 @@ bool cHitSphere::Write(void* pData)
 {
     PlantStreamHolder* __restrict holder = reinterpret_cast<PlantArchive*>(pData)->GetStreamHolder();
     uint32_t nType = 0x2e71a5a;
-    void* stream = holder->GetStream();
-    FUN_0093aa70(stream, &nType, 1, 0);
+    EA::IO::IStream* stream = holder->GetStream();
+    EA::IO::WriteUint32(stream, &nType, 1, 0);
     SP::cIObjectDatabaseOStream& archive = *reinterpret_cast<SP::cIObjectDatabaseOStream*>(pData);
     bool ok = reinterpret_cast<const SP::cGameData*>(this)->SP::cGameData::Write(archive) &&
         reinterpret_cast<const SP::cSpatialObject*>((const char*)this + 0x70)->SP::cSpatialObject::Write(archive);
