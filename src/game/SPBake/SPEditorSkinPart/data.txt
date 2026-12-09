@@ -1,0 +1,2 @@
+013ef550 kSkinPartRadiusBias
+013f059c kSkinUVChartPadding

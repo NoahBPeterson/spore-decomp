@@ -1,0 +1,4 @@
+016882ec gModelInfoKey
+016882f0 gModelBaseRadius
+016882f4 gModelCanopyRadius
+016882f8 gModelHeight

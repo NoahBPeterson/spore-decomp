@@ -1,0 +1,9 @@
+0146a32c gModifierWeightMax
+01571798 Simulator::cCreatureBase_sAttributes
+01687a04 gMinHunger
+01687a54 gRandomScaleMin
+01687a58 gRandomScaleMax
+0168d844 gDefaultOrientation
+0168d910 gZeroVec3f
+0168d964 gDefaultMatrix3
+0168d998 gActionRecords

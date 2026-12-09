@@ -1,0 +1,4 @@
+0140ced4 kNegativeTolerance
+01459c48 kSortTieTolerance
+01566000 gCastInfoVarList
+015661a8 gAnimalStageVarList

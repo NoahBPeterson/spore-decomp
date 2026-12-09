@@ -1,0 +1,2 @@
+016da84c gLoyaltyBoostEntryType
+016da858 gBioProtectionEntryType
