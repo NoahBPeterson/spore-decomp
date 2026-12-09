@@ -384,9 +384,9 @@ void     Matrix3Assign(void* dst, const void* src);   // 0x0041cb40
 float*   b6f0c0(void* p);                             // 0x00b6f0c0
 uint8_t* GetPropertyBool(void* p);                    // 0x0041e920
 void*    g_pSimSingleton;                             // 0x0167a60c
-float    g_16c5b94;                                   // 0x016c5b94  (0.95 threshold)
-float    g_16c5b98;                                   // 0x016c5b98  (0.90 threshold)
-uint32_t g_16c5b9c;                                   // 0x016c5b9c  (init guards)
+float    gLightDamageMinHealth;                                   // 0x016c5b94  (computed on first use)
+float    gModerateDamageMinHealth;                                   // 0x016c5b98  (computed on first use)
+uint32_t gDamageThresholdInitFlags;                                   // 0x016c5b9c  (bit 0/1: thresholds computed)
 float    g_1486cd8;                                   // 0x01486cd8  (0.80 threshold)
 cSpatialObjectView::~cSpatialObjectView()
 {
@@ -538,22 +538,22 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             mpObject->KillEffect(0x4a6b8058, 1);
     }
 
-    if ((g_16c5b9c & 1) == 0) {
-        g_16c5b9c |= 1;
-        g_16c5b98 = c104bdb0();
+    if ((gDamageThresholdInitFlags & 1) == 0) {
+        gDamageThresholdInitFlags |= 1;
+        gModerateDamageMinHealth = c104bdb0();
     }
-    if ((g_16c5b9c & 2) == 0) {
-        g_16c5b9c |= 2;
-        g_16c5b94 = ce6920();
+    if ((gDamageThresholdInitFlags & 2) == 0) {
+        gDamageThresholdInitFlags |= 2;
+        gLightDamageMinHealth = ce6920();
     }
 
     float health = bfc490((char*)obj + 0x120);
     int state;
     if (health <= 0.0f)
         state = 5;
-    else if (health >= g_16c5b94)
+    else if (health >= gLightDamageMinHealth)
         state = 4;
-    else if (health >= g_16c5b98)
+    else if (health >= gModerateDamageMinHealth)
         state = 3;
     else if (health < g_1486cd8)
         state = 2;
