@@ -11343,10 +11343,14 @@ inline OrientedPoint::OrientedPoint(const OrientedPoint& x)
 }
 }  // namespace SP
 
+namespace SP {
+template<class T> inline T* DoAllocate(void* allocator, unsigned int n) { return n ? (T*)EASTLAlloc(allocator, n * sizeof(T), 4, 0) : 0; }
+}
+
 // @ 0x004aa350
 template<> eastl::vector<SP::cSPEditorPart*, eastl::sp_vector_allocator>::vector(unsigned int n, const eastl::sp_vector_allocator& allocator)
 {
-    mpBegin = n ? (SP::cSPEditorPart**)SP::EASTLAlloc(&mAllocatorSlot, n * sizeof(SP::cSPEditorPart*), 4, 0) : 0;
+    mpBegin = SP::DoAllocate<SP::cSPEditorPart*>(&mAllocatorSlot, n);
     mpEnd = mpBegin;
     mpCapacity = mpBegin + n;
 }

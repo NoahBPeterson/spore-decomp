@@ -31,6 +31,7 @@ class vector : public VectorBase<T, A> {
   // kind is 0x5c2170 (`SharedLibraryRegistry::Shutdown` 0x936e10: `push [esi+0xc]; push [esi+8]; lea ecx,[esi+8]; call
   // 0x5c2170`).  Declared, not defined: every user calls them.
   ~vector();
+  vector() {}
   vector(unsigned int n, const A& allocator);      // 0x004aa350 for pointer elements: reserves n elements, leaves the vector empty
   iterator erase(iterator first, iterator last);
   iterator begin() { return this->mpBegin; }
