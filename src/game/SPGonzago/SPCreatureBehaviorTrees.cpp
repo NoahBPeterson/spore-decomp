@@ -1388,7 +1388,7 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_markerAngle;      // 0x01593470
 extern uint32_t g_vtxInit[3];    // 0x0169f32c
-extern const float g_147c190;                          // 0x0147c190
+extern const float kFloatMax;                          // 0x0147c190
 extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0
@@ -3717,7 +3717,7 @@ bool FUN_00da1c10(Creature_s00da_1330* c, int, int, int, ReactResult* res)
     c->mTribe->FUN_00bcb480(node, c, res, fn);
     SocialBand* band = (SocialBand*)g_socialBandPool.GetObject(node->mBandId);
     band->AddOther(c);
-    c->mTribe->anim.PlayWait(0, 0x2000000, g_147c190, 0);
+    c->mTribe->anim.PlayWait(0, 0x2000000, kFloatMax, 0);
     ((ReactRunner*)res)->FUN_00d9d100(c, band);
     c->UpdateLocomotion(1);
     res->f0 = 0;
