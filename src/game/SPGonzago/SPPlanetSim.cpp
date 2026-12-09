@@ -26,6 +26,7 @@ extern "C" char g_13f09b4[];
 #include "EA/ResourceMan/Key.h"
 #include <stddef.h>
 #include <new>
+#include "EA/Allocator/GlobalOperators.h"
 using SP::cCityData;
 
 // unnamed retail callees and globals (address in the comment)
@@ -37,8 +38,6 @@ struct Mgr695b40 { void Add(void* p, const void* a, const wchar_t* s); };
 
 // ---- items of slice s00f27670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  sub_eece20(void*);
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);
-extern "C" void  __cdecl FUN_00f47380(void* p);
 extern "C" void  __cdecl FUN_00720200(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00f25ea0(void* a, void* b, void* c);
 typedef unsigned int uint;
@@ -201,11 +200,11 @@ static void buildName(const char* name, String16* src, WStr* out) {
 }
 static void freeString16(String16& s) {
   if (s.b != 0 && (((uint)((char*)s.e - (char*)s.b) & 0xfffffffeu) > 2))
-    FUN_00f47380(s.b);
+    operator delete[](s.b);
 }
 static void freeWStr(WStr& s) {
   if (s.b != 0 && (((uint)((char*)s.e - (char*)s.b) & 0xfffffffeu) > 2))
-    FUN_00f47380(s.b);
+    operator delete[](s.b);
 }
 struct BigObj {
   char _pad[0x2788];
@@ -1832,8 +1831,8 @@ Zeroed* Zeroed::fn280b0()
 // @ 0x00f280f0
 CStr::~CStr()
 {
-  if (((((int)(mEnd2 - mBegin2)) & ~1) > 2) && mBegin2) FUN_00f47380(mBegin2);
-  if (((((int)(mEnd1 - mBegin1)) & ~1) > 2) && mBegin1) FUN_00f47380(mBegin1);
+  if (((((int)(mEnd2 - mBegin2)) & ~1) > 2) && mBegin2) operator delete[](mBegin2);
+  if (((((int)(mEnd1 - mBegin1)) & ~1) > 2) && mBegin1) operator delete[](mBegin1);
   ((CBase*)this)->dtor();
 }
 
@@ -1844,12 +1843,12 @@ void Vec18::reserve(unsigned n)
   if (n > capCount) {
     char* p;
     if (n)
-      p = (char*)FUN_00f473a0(n * 0x18, (const char*)g_13f09b4, 0, 0, (int)g_13ebb38, 0xd1);
+      p = (char*)operator new[](n * 0x18, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     else
       p = 0;
     FUN_00720200(begin, end, p);
     if (begin)
-      FUN_00f47380(begin);
+      operator delete[](begin);
     unsigned count = (unsigned)((end - begin) / 0x18);
     begin = p;
     end = p + count * 0x18;
@@ -1864,12 +1863,12 @@ void Vec38::reserve(unsigned n)
   if (n > capCount) {
     char* p;
     if (n)
-      p = (char*)FUN_00f473a0(n * 0x38, (const char*)g_13f09b4, 0, 0, (int)g_13ebb38, 0xd1);
+      p = (char*)operator new[](n * 0x38, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     else
       p = 0;
     FUN_00f25ea0(begin, end, p);
     if (begin && ((AllocHdr*)begin)[-1].mOwner != 0)
-      FUN_00f47380(begin);
+      operator delete[](begin);
     unsigned count = (unsigned)((end - begin) / 0x38);
     begin = p;
     end = p + count * 0x38;
@@ -2982,14 +2981,14 @@ void cCitySummary::ResetForward()
         cCityData_s00ff_21d0* pc = ((cCityData_s00ff_21d0**)mBuildingList.mBegin)[i];
         if (pc != 0) {
             pc->Destroy();
-            FUN_00f47380(pc);
+            operator delete[](pc);
         }
     }
     int m = (int)(((char*)mCityData.mEnd - (char*)mCityData.mBegin) >> 2);
     for (int i = 0; i < m; ++i) {
         cCityData_s00ff_21d0* pc = ((cCityData_s00ff_21d0**)mCityData.mBegin)[i];
         if (pc != 0) {
-            FUN_00f47380(pc);
+            operator delete[](pc);
         }
     }
     // vector::erase(begin(), end()) on mBuildingList
