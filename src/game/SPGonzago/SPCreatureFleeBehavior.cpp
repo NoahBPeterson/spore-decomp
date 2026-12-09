@@ -9,12 +9,11 @@
 #include "SP/cPropertyList.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SPGonzago/GonzagoCreatureHelpers.h"
 #include <math.h>
 
 // ---- items of slice s00d6aa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-struct Vec3 { float x, y, z; };
-}
 namespace SP {
 struct Quat { float x, y, z, w; };
 }
@@ -45,12 +44,12 @@ namespace SP {
 namespace SP {
 struct Loco {
     PV8 PV2 PV                                   // 0x00 .. 0x28
-    virtual Vec3* GetPosition();                 // +0x2c
+    virtual Vector3* GetPosition();                 // +0x2c
     virtual Quat* GetOrientation();              // +0x30
     PV4 PV                                       // 0x34 .. 0x44
     virtual bool IsOnView();                     // +0x48
     PV4                                          // 0x4c .. 0x58
-    virtual Vec3* GetDirection(Vec3* out);       // +0x5c
+    virtual Vector3* GetDirection(Vector3* out);       // +0x5c
     PV4 PV                                       // 0x60 .. 0x70
     virtual float GetFootprintRadius();          // +0x74
     PV8 PV8 PV4 PV2 PV2 PV                       // 0x78 .. 0xd8
@@ -62,7 +61,7 @@ struct Loco {
 namespace SP {
 struct ThreatOwner {
     PV8 PV2 PV                                   // 0x00 .. 0x28
-    virtual Vec3* GetPosition();                 // +0x2c
+    virtual Vector3* GetPosition();                 // +0x2c
 };
 }
 namespace SP {
@@ -105,7 +104,7 @@ public:
     TargetRef* GetTargetObj();                            // 0x00c0ee60
     cSPCreatureBase_s00d6_aa30* GetTargetAsCreature();               // 0x00c0ee70
     bool FUN_00c0c130();
-    bool FUN_00c11480(const Vec3* p, float a, float b);           // ret 12
+    bool FUN_00c11480(const Vector3* p, float a, float b);           // ret 12
     bool FUN_00c0d560(cSPCreatureBase_s00d6_aa30* t, float a, float b);      // ret 12
 };
 }
@@ -132,7 +131,7 @@ struct ScaredState {                                      // per-node behaviour 
     uint16_t pad16;
     int mFreakOut;     // +0x18
     float mTimer5;     // +0x1c
-    Vec3 mVec;         // +0x20
+    Vector3 mVec;         // +0x20
     float mF2c;        // +0x2c
     int mAnim;         // +0x30
 };
@@ -195,7 +194,7 @@ struct LocoMoveParams {
     void* mp08;          // +0x08
     uint32_t pad0c;      // +0x0c
     uint32_t pad10;      // +0x10
-    Vec3 mPos;           // +0x14
+    Vector3 mPos;           // +0x14
     float f20;           // +0x20
     uint32_t pad24;      // +0x24
     uint32_t pad28[9];   // +0x28 .. +0x4b
@@ -247,10 +246,10 @@ namespace SP {
 void operator delete(void* p);                            // 0x00f47380 (cdecl)
 }
 namespace SP {
-extern Vec3 DAT_0169ed0c_s00d6_aa30;                                 // 0x0169ed0c
+extern Vector3 DAT_0169ed0c_s00d6_aa30;                                 // 0x0169ed0c
 }
 namespace SP {
-extern Vec3 DAT_0169ed0c;                                 // 0x0169ed0c
+extern Vector3 DAT_0169ed0c;                                 // 0x0169ed0c
 }
 // ---- items of slice s00d6aa30 end
 
@@ -274,7 +273,7 @@ struct Avatar;
 namespace SP {
 struct ThreatOwner_s00d6_b020 {                                   // the "owner" of the target object
     PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020 PV_s00d6_b020                   // 0x00 .. 0x28
-    virtual Vec3* GetPosition();                       // +0x2c
+    virtual Vector3* GetPosition();                       // +0x2c
     PV8 PV2_s00d6_b020                                            // 0x30 .. 0x54
     virtual bool IsPlayerOwned();                      // +0x58
     PV4_s00d6_b020 PV2_s00d6_b020                                            // 0x5c .. 0x70
@@ -292,7 +291,7 @@ struct TargetRef_s00d6_b020 {                                     // result of c
 namespace SP {
 struct LocoState {
     uint32_t pad[0x14 / 4];
-    Vec3 mV14;                                         // +0x14
+    Vector3 mV14;                                         // +0x14
     uint32_t pad20[(0x5c - 0x20) / 4];
     int mHasPath;                                      // +0x5c
 };
@@ -300,16 +299,16 @@ struct LocoState {
 namespace SP {
 struct Loco_s00d6_b020 {                                          // sub-object at creature+0xc0 (own vtable)
     PV8 PV2_s00d6_b020 PV_s00d6_b020                                         // 0x00 .. 0x28
-    virtual Vec3* GetPosition();                       // +0x2c
+    virtual Vector3* GetPosition();                       // +0x2c
     virtual Quat* GetOrientation();                    // +0x30
     PV4_s00d6_b020 PV_s00d6_b020                                             // 0x34 .. 0x44
     virtual bool IsOnView();                           // +0x48
     PV4_s00d6_b020                                                // 0x4c .. 0x58
-    virtual Vec3* GetDirection(Vec3* out);             // +0x5c
+    virtual Vector3* GetDirection(Vector3* out);             // +0x5c
     PV4_s00d6_b020 PV_s00d6_b020                                             // 0x60 .. 0x70
     virtual float GetFootprintRadius();                // +0x74
     bool IsNearGoal();                                 // 0x00c42e20
-    Vec3* FUN_00c42de0();                              // 0x00c42de0
+    Vector3* FUN_00c42de0();                              // 0x00c42de0
     LocoState* GetState();                             // 0x00c41ec0
 };
 }
@@ -331,7 +330,7 @@ class cSPDramaManager { public:
 }
 namespace SP {
 class cViewer_s00d6_b020 { public:
-    void GetCameraLocationInfo(Vec3* pos, Vec3* dir, Vec3* a, Vec3* b);   // 0x007c3d30
+    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, Vector3* a, Vector3* b);   // 0x007c3d30
 };
 }
 namespace SP {
@@ -373,13 +372,13 @@ struct NearEntry {                                     // element of the list at
 }
 namespace SP {
 struct HomeObj {
-    Vec3* FUN_00c6acc0();                              // 0x00c6acc0
+    Vector3* FUN_00c6acc0();                              // 0x00c6acc0
 };
 }
 namespace SP {
 struct SpotObj {
     uint32_t pad[0x5c / 4];
-    Vec3 mPos;                                         // +0x5c
+    Vector3 mPos;                                         // +0x5c
     float FUN_00aff550();                              // 0x00aff550
 };
 }
@@ -464,7 +463,7 @@ public:
     void* FUN_00c04750();
     int FUN_00c0f570();
     int FUN_00c0c140();
-    bool FUN_00c11480(const Vec3* p, float a, float b);          // ret 12
+    bool FUN_00c11480(const Vector3* p, float a, float b);          // ret 12
     bool FUN_00c0d560(cSPCreatureBase_s00d6_b020* t, float a, float b);     // ret 12
     int FUN_00c12410(uint32_t* mask, float range, int a, int b, int c, int d, int e);   // ret 28
     void InterruptAnimation(int id, int a, int b);               // 0x00c12310 (ret 12)
@@ -478,9 +477,9 @@ public:
     void FUN_00c19940(int a);                                    // ret 4 0x00c19940
     void FUN_00c0cff0(int a);                                    // ret 4
     void FUN_00c0d0c0(uint32_t idx, bool on);                    // ret 8
-    void MoveToPointAndFacingAtSpeed(int a, const Vec3* p, const Vec3* facing, float s0, float s1);   // 0x00c1c5c0 (ret 20)
-    void MoveToPointAtSpeed(int a, const Vec3* p, float s0, float s1);                              // 0x00c1c1d0 (ret 16)
-    void TryJumpToTarget(int a, const Vec3* p, const Vec3* q, float f, int b);                     // 0x00c190e0 (ret 20)
+    void MoveToPointAndFacingAtSpeed(int a, const Vector3* p, const Vector3* facing, float s0, float s1);   // 0x00c1c5c0 (ret 20)
+    void MoveToPointAtSpeed(int a, const Vector3* p, float s0, float s1);                              // 0x00c1c1d0 (ret 16)
+    void TryJumpToTarget(int a, const Vector3* p, const Vector3* q, float f, int b);                     // 0x00c190e0 (ret 20)
     HomeObj* FUN_00c04590();                                     // helper object (ptr at +0x1674)
 };
 }
@@ -496,7 +495,7 @@ struct FleeState {
     uint16_t pad16;
     int mFreakOut;     // +0x18
     float mTimer5;     // +0x1c
-    Vec3 mVec;         // +0x20
+    Vector3 mVec;         // +0x20
     float mF2c;        // +0x2c
     int mAnim;         // +0x30
 };
@@ -504,8 +503,8 @@ struct FleeState {
 namespace SP {
 class cPlanetModel_s00d6_b020 {
 public:
-    void FUN_00b81630(Vec3* out, const Vec3* in);                // ret 8 (position -> direction)
-    void DirectionToSurfacePosition(Vec3* out, const Vec3* in);  // 0x00b815a0, ret 8
+    void FUN_00b81630(Vector3* out, const Vector3* in);                // ret 8 (position -> direction)
+    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0, ret 8
 };
 }
 namespace SP {
@@ -530,9 +529,6 @@ namespace SP {
 cPlanetModel_s00d6_b020* PlanetModel();                                    // 0x00b3d350
 }
 namespace SP {
-float FUN_00d99a60(Vec3* a, float ra, Vec3* b, float rb, bool clamp);
-}
-namespace SP {
 void* GetCurrentGameMode();                                     // 0x00b5b800
 }
 namespace SP {
@@ -542,25 +538,19 @@ namespace SP {
 int FreakOut(cSPCreatureBase_s00d6_b020* c, int flag);                     // 0x00d6aa30
 }
 namespace SP {
-Vec3* Vector3_Normalize(Vec3* out, const Vec3* in);             // 0x00436ce0
+Vector3* Vector3_Normalize(Vector3* out, const Vector3* in);             // 0x00436ce0
 }
 namespace SP {
-Vec3* normalized_safe(Vec3* out, const Vec3* in);               // 0x00449c20
+Vector3* normalized_safe(Vector3* out, const Vector3* in);               // 0x00449c20
 }
 namespace SP {
-char Vector3Equal(const Vec3* a, const Vec3* b);                // 0x004232c0
+char Vector3Equal(const Vector3* a, const Vector3* b);                // 0x004232c0
 }
 namespace SP {
-void FUN_00d99e20(Vec3* pos, Vec3* inout);
+Vector3* FUN_0059aed0(Vector3* out, const Vector3* v, const Quat* q);
 }
 namespace SP {
-Vec3* FUN_0059aed0(Vec3* out, const Vec3* v, const Quat* q);
-}
-namespace SP {
-float FUN_00572a60(float a);
-}
-namespace SP {
-void FUN_00576b00(float* mat9, const Vec3* axis, float angle);
+void FUN_00576b00(float* mat9, const Vector3* axis, float angle);
 }
 namespace SP {
 cApp* App();                                                    // 0x0067dd10
@@ -570,8 +560,8 @@ cSPCreatureBase_s00d6_b020* interface_cast_animal(cSPCreatureBase_s00d6_b020* c)
 }
 extern SP::CreatureModeStrategy_s00d6_b020* gCreatureModeStrategy;        // 0x0169e294
 extern SP::RandomLCG_s00d6_b020 sMathRandom;                              // 0x01601760
-extern SP::Vec3 DAT_0169ed0c;
-extern SP::Vec3 DAT_0169ed58;
+extern Vector3 DAT_0169ed0c;
+extern Vector3 DAT_0169ed58;
 extern const float SP::kMaxFloat = 3.402823466e+38F;
 // ---- items of slice s00d6b020 end
 
@@ -664,7 +654,7 @@ bool FUN_00d6abe0(cSPCreatureBase_s00d6_aa30* p, int a1, int a2, int a3, int a4,
     st->mTimer1 = 2.0f;
     Loco* loco = &c->mLoco;
     loco->GetPosition();
-    Vec3* ownerPos = obj->GetOwner()->GetPosition();
+    Vector3* ownerPos = obj->GetOwner()->GetPosition();
     float f2 = FUN_00d99ac0(loco, obj->GetOwner(), 1);
     float f9 = FUN_00d38a30(1, c);
     float f10 = FUN_00d38a30(2, c);
@@ -806,8 +796,8 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
     if ((self->mFlags >> 8) & 1) {
         SP::Avatar* avatar = SP::NounManager()->GetAvatar();
         if (avatar) {
-            SP::Vec3* p = self->mLoco.GetPosition();
-            SP::Vec3* q = avatar->mLoco.GetPosition();
+            Vector3* p = self->mLoco.GetPosition();
+            Vector3* q = avatar->mLoco.GetPosition();
             float dx = q->x - p->x;
             float dy = q->y - p->y;
             float dz = q->z - p->z;
@@ -849,12 +839,12 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
     float friendWeight = SP::GetPropertyT_float(props, 0x5be9d5f9, 1.0f);
 
     SP::Loco_s00d6_b020* loco = &self->mLoco;
-    SP::Vec3* myPos = loco->GetPosition();
-    SP::Vec3* ownerPos = owner->GetPosition();
-    SP::Vec3 ownerDir;
+    Vector3* myPos = loco->GetPosition();
+    Vector3* ownerPos = owner->GetPosition();
+    Vector3 ownerDir;
     SP::PlanetModel()->FUN_00b81630(&ownerDir, ownerPos);
     float ownerRadius = owner->GetFootprintRadius();
-    float dist = SP::FUN_00d99a60(myPos, loco->GetFootprintRadius(), &ownerDir, ownerRadius, true);
+    float dist = DistanceBetweenBodies(myPos, loco->GetFootprintRadius(), &ownerDir, ownerRadius, true);
     float scale1 = SP::FUN_00d38a30(1, self);
     float scale2 = SP::FUN_00d38a30(2, self);
 
@@ -947,13 +937,13 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
             if (goOn) {
                 st->mTimer1 = hideTime;
                 st->mState = 6;
-                SP::Vec3 myDir;
+                Vector3 myDir;
                 SP::PlanetModel()->FUN_00b81630(&myDir, myPos);
-                SP::Vec3 diff;
+                Vector3 diff;
                 diff.x = ownerDir.x - myDir.x;
                 diff.y = ownerDir.y - myDir.y;
                 diff.z = ownerDir.z - myDir.z;
-                SP::Vec3 facing;
+                Vector3 facing;
                 self->MoveToPointAndFacingAtSpeed(2, &myDir, SP::Vector3_Normalize(&facing, &diff), 1.0f, 2.0f);
             }
         }
@@ -977,23 +967,23 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         float t = st->mTimer4 + dt;
         st->mTimer4 = t;
         if (t > 1.0f) {
-            SP::Vec3 d;
+            Vector3 d;
             d.x = myPos->x - ownerDir.x;
             d.y = myPos->y - ownerDir.y;
             d.z = myPos->z - ownerDir.z;
-            SP::Vec3 u;
+            Vector3 u;
             SP::normalized_safe(&u, &d);
             const float& pick = ((stopDist > dist) ? stopDist : dist);
             float ownerR = owner->GetFootprintRadius();
             float s = (loco->GetFootprintRadius() + ownerR) + pick;
-            SP::Vec3 tp;
+            Vector3 tp;
             tp.x = ownerDir.x + u.x * s;
             tp.y = ownerDir.y + u.y * s;
             tp.z = ownerDir.z + u.z * s;
             {
-            SP::Vec3 surf;
+            Vector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &tp);
-            SP::FUN_00d99e20(myPos, &surf);
+            ProjectToSurface(myPos, &surf);
             self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
             st->mTimer4 = 0.0f;
@@ -1018,21 +1008,21 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
             st->mF2c = o->FUN_00aff550();
             st->mTimer1 = hideTime2;
             st->mState = 7;
-            SP::Vec3 d;
+            Vector3 d;
             d.x = st->mVec.x - ownerDir.x;
             d.y = st->mVec.y - ownerDir.y;
             d.z = st->mVec.z - ownerDir.z;
-            SP::Vec3 u;
+            Vector3 u;
             SP::normalized_safe(&u, &d);
             float s = loco->GetFootprintRadius() + st->mF2c;
-            SP::Vec3 tp;
+            Vector3 tp;
             tp.x = st->mVec.x + s * u.x;
             tp.y = st->mVec.y + u.y * s;
             tp.z = st->mVec.z + u.z * s;
             {
-            SP::Vec3 surf;
+            Vector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &tp);
-            SP::FUN_00d99e20(myPos, &surf);
+            ProjectToSurface(myPos, &surf);
             self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
             break;
@@ -1066,30 +1056,30 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                     st->mVec = o->mPos;
                     st->mF2c = o->FUN_00aff550();
                     st->mState = 7;
-                    SP::Vec3 d;
+                    Vector3 d;
                     d.x = st->mVec.x - ownerDir.x;
                     d.y = st->mVec.y - ownerDir.y;
                     d.z = st->mVec.z - ownerDir.z;
-                    SP::Vec3 u;
+                    Vector3 u;
                     SP::normalized_safe(&u, &d);
                     float s = loco->GetFootprintRadius() + st->mF2c;
-                    SP::Vec3 tp;
+                    Vector3 tp;
                     tp.x = st->mVec.x + s * u.x;
                     tp.y = st->mVec.y + u.y * s;
                     tp.z = st->mVec.z + u.z * s;
                     {
-            SP::Vec3 surf;
+            Vector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &tp);
-            SP::FUN_00d99e20(myPos, &surf);
+            ProjectToSurface(myPos, &surf);
             self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
                     break;
                 }
 
-                SP::Vec3* dirp;
-                SP::Vec3 dbuf;
+                Vector3* dirp;
+                Vector3 dbuf;
                 if (nearEnough) {
-                    SP::Vec3 d;
+                    Vector3 d;
                     d.x = myPos->x - ownerDir.x;
                     d.y = myPos->y - ownerDir.y;
                     d.z = myPos->z - ownerDir.z;
@@ -1097,18 +1087,18 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                 } else {
                     dirp = loco->GetDirection(&dbuf);
                 }
-                SP::Vec3 w;
+                Vector3 w;
                 w.x = dirp->x * dirScale;
                 w.y = dirp->y * dirScale;
                 w.z = dirp->z * dirScale;
                 SP::HomeObj* home = self->FUN_00c04590();
                 if (!scaredOrCaster || (randDist < dist && (int)sMathRandom.RandomUint32Uniform(100) < 0x32)) {
-                    SP::Vec3* q = home->FUN_00c6acc0();
-                    SP::Vec3 d;
+                    Vector3* q = home->FUN_00c6acc0();
+                    Vector3 d;
                     d.x = q->x - myPos->x;
                     d.y = q->y - myPos->y;
                     d.z = q->z - myPos->z;
-                    SP::Vec3 n;
+                    Vector3 n;
                     SP::normalized_safe(&n, &d);
                     w.x = n.x * neighbourWeight + w.x;
                     w.y = n.y * neighbourWeight + w.y;
@@ -1126,12 +1116,12 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                                 a->mBehav->m1d8 == 0x2d852e0) {
                                 SP::LocoState* ls = a->mLoco.GetState();
                                 if (ls->mHasPath != 0) {
-                                    SP::Vec3 d;
+                                    Vector3 d;
                                     d.x = ls->mV14.x - myPos->x;
                                     d.y = ls->mV14.y - myPos->y;
                                     d.z = ls->mV14.z - myPos->z;
-                                    SP::Vec3 n;
-                                    SP::Vec3* np = SP::Vector3_Normalize(&n, &d);
+                                    Vector3 n;
+                                    Vector3* np = SP::Vector3_Normalize(&n, &d);
                                     w.x = friendWeight * np->x + w.x;
                                     w.y = np->y * friendWeight + w.y;
                                     w.z = np->z * friendWeight + w.z;
@@ -1145,31 +1135,31 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                 if (loco->IsOnView() &&
                     ((animal && ((animal->mFlags >> 9) & 1)) || (ownerCast && ownerCast->m714 == 0))) {
                     SP::cViewer_s00d6_b020* viewer = SP::App()->GetViewer();
-                    SP::Vec3 camPos, camDir;
+                    Vector3 camPos, camDir;
                     viewer->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
-                    SP::Vec3 n;
+                    Vector3 n;
                     SP::Vector3_Normalize(&n, myPos);
                     float dp = (n.x * camDir.x + camDir.y * n.y) + camDir.z * n.z;
                     n.x = camDir.x - dp * n.x;
                     n.y = camDir.y - dp * n.y;
                     n.z = camDir.z - dp * n.z;
-                    SP::Vec3 n2buf;
-                    SP::Vec3* n2 = SP::Vector3_Normalize(&n2buf, &n);
+                    Vector3 n2buf;
+                    Vector3* n2 = SP::Vector3_Normalize(&n2buf, &n);
                     w.x = viewWeight * n2->x + w.x;
                     w.y = n2->y * viewWeight + w.y;
                     w.z = n2->z * viewWeight + w.z;
                 }
-                SP::Vec3 wbuf;
-                SP::Vec3* wn = SP::normalized_safe(&wbuf, &w);
+                Vector3 wbuf;
+                Vector3* wn = SP::normalized_safe(&wbuf, &w);
                 w = *wn;
-                SP::Vec3 tp;
+                Vector3 tp;
                 tp.x = w.x * fleeDist + myPos->x;
                 tp.y = myPos->y + w.y * fleeDist;
                 tp.z = myPos->z + w.z * fleeDist;
                 {
-            SP::Vec3 surf;
+            Vector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &tp);
-            SP::FUN_00d99e20(myPos, &surf);
+            ProjectToSurface(myPos, &surf);
             self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
                 loco->GetState()->mHasPath = 2;
@@ -1187,33 +1177,33 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         break;
 
     case 4: {
-        SP::Vec3 d;
+        Vector3 d;
         d.x = myPos->x - ownerDir.x;
         d.y = myPos->y - ownerDir.y;
         d.z = myPos->z - ownerDir.z;
-        SP::Vec3 w;
+        Vector3 w;
         SP::normalized_safe(&w, &d);
         if (SP::Vector3Equal(&w, &DAT_0169ed0c)) {
-            SP::Vec3 tmp;
+            Vector3 tmp;
             w = *SP::FUN_0059aed0(&tmp, &DAT_0169ed58, loco->GetOrientation());
         }
-        float angle = SP::FUN_00572a60(DAT_01583f98);
-        SP::Vec3 axis;
+        float angle = RandomSigned(DAT_01583f98);
+        Vector3 axis;
         float m[9];
         SP::FUN_00576b00(m, SP::Vector3_Normalize(&axis, loco->GetPosition()), angle);
-        SP::Vec3 r;
+        Vector3 r;
         r.x = (m[0] * w.x + m[6] * w.z) + m[3] * w.y;
         r.y = (m[7] * w.z + m[4] * w.y) + m[1] * w.x;
         r.z = (m[8] * w.z + m[5] * w.y) + m[2] * w.x;
-        SP::Vec3 wbuf;
+        Vector3 wbuf;
         w = *SP::Vector3_Normalize(&wbuf, &r);
-        SP::Vec3 tp;
+        Vector3 tp;
         tp.x = w.x * fleeDist + myPos->x;
         tp.y = w.y * fleeDist + myPos->y;
         tp.z = w.z * fleeDist + myPos->z;
-        SP::Vec3 surf;
+        Vector3 surf;
         SP::PlanetModel()->DirectionToSurfacePosition(&surf, &tp);
-        SP::FUN_00d99e20(myPos, &surf);
+        ProjectToSurface(myPos, &surf);
         self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         loco->GetState()->mHasPath = 2;
         if (!self->Hover(1) && self->mGroup->mF58c > 1.52587890625e-05f) {
@@ -1255,37 +1245,37 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
             break;
         }
         if (!(0.0f > st->mTimer1)) {
-            SP::Vec3 d1;
+            Vector3 d1;
             d1.x = myPos->x - st->mVec.x;
             d1.y = myPos->y - st->mVec.y;
             d1.z = myPos->z - st->mVec.z;
-            SP::Vec3 u;
+            Vector3 u;
             SP::normalized_safe(&u, &d1);
-            SP::Vec3 d2;
+            Vector3 d2;
             d2.x = ownerDir.x - st->mVec.x;
             d2.y = ownerDir.y - st->mVec.y;
             d2.z = ownerDir.z - st->mVec.z;
-            SP::Vec3 v;
+            Vector3 v;
             SP::normalized_safe(&v, &d2);
             if (!((u.y * v.y + u.z * v.z) + v.x * u.x >= 0.0f)) {
                 if (loco->IsNearGoal() && !self->FUN_00c0e0c0(0x52b0e04))
                     self->PlayAnimation(0x52b0e04, 1, -1);
             } else {
-                SP::Vec3 d3;
+                Vector3 d3;
                 d3.x = st->mVec.x - ownerDir.x;
                 d3.y = st->mVec.y - ownerDir.y;
                 d3.z = st->mVec.z - ownerDir.z;
-                SP::Vec3 u2;
+                Vector3 u2;
                 SP::normalized_safe(&u2, &d3);
                 float s = loco->GetFootprintRadius() + st->mF2c;
-                SP::Vec3 tp;
+                Vector3 tp;
                 tp.x = s * u2.x + st->mVec.x;
                 tp.y = st->mVec.y + s * u2.y;
                 tp.z = st->mVec.z + s * u2.z;
                 {
-            SP::Vec3 surf;
+            Vector3 surf;
             SP::PlanetModel()->DirectionToSurfacePosition(&surf, &tp);
-            SP::FUN_00d99e20(myPos, &surf);
+            ProjectToSurface(myPos, &surf);
             self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
         }
             }
