@@ -4,6 +4,8 @@
 #include "game/types.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
+#include "eastl/fixed_string.h"
+#include "EA/Locale/EALocale.h"
 #include <string.h>
 #include <intrin.h>
 #include <wchar.h>
@@ -14,20 +16,6 @@ using eastl::basic_string;
 
 void operator delete[](void* p);
 
-namespace eastl {
-class fixed_vector_allocator {
-public:
-    allocator mOverflowAllocator;
-    void*     mpPoolBegin;
-    void deallocate(void* p) { if (p != mpPoolBegin) operator delete[](p); }
-};
-
-template <typename T, int nodeCount, bool bEnableOverflow = true>
-class fixed_string : public basic_string<T, fixed_vector_allocator> {
-public:
-    ~fixed_string();
-};
-}  // namespace eastl
 
 // Callees defined outside this object file
 int CopyWideRange(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd);  // 0x0087d5d0
@@ -79,17 +67,10 @@ extern void*    GetCountryIdHelper(void*, int*);                                
 extern void*    GetClosestLanguageIdHelper(void*, int*);                                           // 0x0087ee50
 extern void     BuildAliasLocaleKey(void*);                                                        // 0x006962a0
 extern void     AppendWideBuffer(void* self, const wchar_t* b, const wchar_t* e);                  // 0x0042f9d0
-extern int __cdecl FormatNumberHelper(double a, int b, int c, int d, const wchar_t* fmt);          // 0x00881c50
+extern int __cdecl FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride,
+                                       const wchar_t* pFormat); // 0x00881c50
 extern int __cdecl FtoaEnglish16(double a, uint16_t* buf, int n, int radix, int flags);
 extern void __cdecl SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, int c, int d, int e, int f); // 0x00881f30
-
-struct LocBuf {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    LocBuf& AppendElement(const wchar_t* first, const wchar_t* last); // 0x0068cc10
-    LocBuf* Assign(const wchar_t* s);                                 // 0x0087e080
-};
 
 template <int N>
 struct FixedWString {
@@ -142,12 +123,6 @@ template void* FixedWString<16>::CopyFrom(const FixedWString<16>*);
 struct LocView {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
-};
-
-struct LocInfo {
-    uint32_t lcid;
-    uint16_t base;
-    uint16_t script;
 };
 
 struct FormatField {
@@ -1118,46 +1093,50 @@ void* LocaleTree::AddOrFind(void** out, RbtNode* hint, const wchar_t** key, char
 
 // @ 0x00881730
 namespace EA { namespace Locale {
-__declspec(noinline) int SetTimeString(void)
+__declspec(noinline) int SetTimeString(int hour, int minute, int second, wchar_t* pBuffer, int bufferCapacity,
+                                       const wchar_t* pFormatOverride)
 {
+    (void)hour; (void)minute; (void)second; (void)pBuffer; (void)bufferCapacity; (void)pFormatOverride;
     return 0;
 }
 }}  // namespace EA::Locale
 
 // @ 0x00881ae0
 namespace EA { namespace Locale {
-__declspec(noinline) int SetNumberString(void)
+__declspec(noinline) int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity)
 {
+    (void)value; (void)pBuffer; (void)bufferCapacity;
     return 0;
 }
 }}  // namespace EA::Locale
 
 // @ 0x00881c50
-__declspec(noinline) int FormatNumberHelper(double a, int b, int c, int d, const wchar_t* fmt)
+__declspec(noinline) int FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity,
+                                            const wchar_t* pFormatOverride, const wchar_t* pFormat)
 {
     static volatile int sink;
-    sink = (int)a + b + c + d + (fmt != 0);
+    sink = (int)value + (pBuffer != 0) + bufferCapacity + (pFormatOverride != 0) + (pFormat != 0);
     return sink;
 }
 
 // @ 0x00881ea0
 namespace EA { namespace Locale {
-void __cdecl SetNumberString(double a, int b, int c, int d)
+int SetNumberString(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    FormatNumberHelper(a, b, c, d, L"%N%?p%?2F");
+    return FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, L"%N%?p%?2F");
 }
 }}  // namespace EA::Locale
 
 // @ 0x00881ed0
-void __cdecl FormatCurrencyDefault(double a, int b, int c, int d)
+void __cdecl FormatCurrencyDefault(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    FormatNumberHelper(a, b, c, d, g_currencyFmtDefault);
+    FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, g_currencyFmtDefault);
 }
 
 // @ 0x00881f00
-void __cdecl FormatCurrencyAlt(double a, int b, int c, int d)
+void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride)
 {
-    FormatNumberHelper(a, b, c, d, g_currencyFmtAlt);
+    FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, g_currencyFmtAlt);
 }
 
 // @ 0x00881f30
