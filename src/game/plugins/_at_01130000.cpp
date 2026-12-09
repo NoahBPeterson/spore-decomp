@@ -212,13 +212,12 @@ struct RevObj {
 // ---- items of slice s011399e0 end
 
 // ---- items of slice s0113a8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_015bc9e4;                 // 0x15bc9e4  Pan3D default angle X (degrees)
+// Pan3D default parameters: angle X and Y in degrees, then the spread mode (0x15bc9e4..0x15bc9ec)
+float gPan3DDefaultParams[3] = { 45.0f, 135.0f, 2.0f };
 extern float g_negmask;                  // 0x13eb8b0  sign-bit mask (0x80000000 x4); first lane = -0.0f
 extern float g_real_one;                 // 0x1485720  _HK_REAL_ONE (1.0f)
-extern float g_015bc9e8;                 // 0x15bc9e8  Pan3D default angle Y (degrees)
-extern float g_015bc9ec;                 // 0x15bc9ec  Pan3D default spread mode
-extern float g_015bcd9c;                 // 0x15bcd9c  rotator default angle X
-extern float g_015bcda0;                 // 0x15bcda0  rotator default angle Y
+// rotator default angles X and Y (0x15bcd9c, 0x15bcda0)
+float gRotatorDefaultAngles[2] = { 45.0f, 135.0f };
 extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b6b84[];        // 0x14b6b84  RawPuller2 vtable
 extern uint8_t g_vtbl_014b7ee0[];        // 0x14b7ee0  Pause vtable
@@ -953,9 +952,9 @@ bool FUN_0113b5b0(uint8_t* p, float* params)
         F(p, 0x80) = params[1] * K;
         z = params[2];
     } else {
-        F(p, 0x7c) = g_015bc9e4 * K;
-        F(p, 0x80) = g_015bc9e8 * K;
-        z = g_015bc9ec;
+        F(p, 0x7c) = gPan3DDefaultParams[0] * K;
+        F(p, 0x80) = gPan3DDefaultParams[1] * K;
+        z = gPan3DDefaultParams[2];
     }
     if (z == 0.0f)
         F(p, 0x84) = 1.0f;
@@ -1001,8 +1000,8 @@ void Ctx::FUN_0113b810()
     const float K = 0.017453292f;
     float a, b;
     if (B(this, 0xec) == 0) {
-        a = g_015bcd9c * K;
-        b = g_015bcda0;
+        a = gRotatorDefaultAngles[0] * K;
+        b = gRotatorDefaultAngles[1];
     } else {
         a = F(this, 0x64) * K;
         b = F(this, 0x68);
