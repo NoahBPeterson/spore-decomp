@@ -462,7 +462,6 @@ extern "C" void  __cdecl FUN_00c4db30(void* self, int a);
 extern "C" void  __cdecl FUN_0041e050(void* out, void* fmt, int val);   // WStr_Format
 extern "C" int   __cdecl FUN_01021080();
 extern "C" int   __cdecl FUN_00ce6950(int ctx);
-extern "C" int   __cdecl FUN_00c4a6b0(void* self, int a, int b);
 extern "C" void  __cdecl FUN_00c4b760(void* self);
 extern "C" void  __cdecl FUN_00c46160(void* self);
 extern "C" float __cdecl FUN_00c44d00(int a, int b);
@@ -777,12 +776,12 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
     SP::cMission* self = (SP::cMission*)ecx_this;
     if (msg < 0x4446534u) {
         if (msg != 0x4446533u && msg != 0x4445d43u) {
-            FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+            ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg);
             return;
         }
     } else if (msg != 0xf46092c1u && msg != 0xf46092d4u && msg != 0xf46092d5u &&
                msg != 0xf46092d8u && msg != 0xf46092dau && msg != 0xf46092dbu) {
-        FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+        ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg);
         return;
     }
     enum { kDefault, kIncrement, kCompare, kAddThenCompare };
@@ -839,7 +838,7 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
         else
             FUN_00c4b760(ecx_this);
     }
-    FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+    ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg);
 }
 
 // @ 0x00c4deb0
@@ -875,27 +874,27 @@ void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
         if (msg == 0x248976au) {
             runTail = true;
         } else if (msg == 0x248975fu) {
-            if (self->mField44 != 0x398aca5eu) { FUN_00c4a6b0(ecx_this, (int)msg, (int)arg); return; }
+            if (self->mField44 != 0x398aca5eu) { ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg); return; }
             if (self->mField1bc == 0)
                 FUN_00c46160(ecx_this);
             runTail = true;
         } else if (msg == 0x2489766u) {
             runTail = true;
         } else {
-            FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+            ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg);
             return;
         }
     } else if (msg == 0x490d429u) {
         runTail = true;
     } else {
-        FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+        ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg);
         return;
     }
     if (runTail) {
         if (self->mField44 == 0x398aca5eu && self->mField1bc == 0)
             FUN_00c47d80(ecx_this);              // TriggerUIUpdate
     }
-    FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+    ((SP::cSPMission*)ecx_this)->SP::cSPMission::HandleMessage(msg, arg);
 }
 
 // @ 0x00c4e280
