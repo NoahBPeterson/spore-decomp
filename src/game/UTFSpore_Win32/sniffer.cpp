@@ -60,32 +60,27 @@ static int IsPFR(InputStream* s)
 // @ 0x008b6460
 static int IsOTF(InputStream* s)
 {
-    int ok = 0;
+    int ok;
     int mh;
     char buf[10];
     Seek_InputStream(s, 0);
     PeekInt16(s, buf, 10);
-    if (buf[0] == 0) {
-        if ((buf[1] != 1 && buf[1] != 2) || buf[2] != 0 || buf[3] != 0)
-            goto fail;
-    } else if (buf[0] != 'O' || buf[1] != 'T' || buf[2] != 'T' || buf[3] != 'O') {
-        goto fail;
-    }
-    Seek_InputStream(s, 0);
-    {
+    if (buf[0] == 0 ? ((buf[1] == 1 || buf[1] == 2) && buf[2] == 0 && buf[3] == 0)
+                    : (buf[0] == 'O' && buf[1] == 'T' && buf[2] == 'T' && buf[3] == 'O')) {
+        Seek_InputStream(s, 0);
         tsiMemObject* mem = tsi_NewMemhandler(&mh);
         void** table = (void**)tsi_AllocMem(mem, 0xf8);
         *table = New_sfnt_OffsetTable(mem, s);
-        ok = GetTableDirEntry_sfntClass(table, 0x44534947) != 0;    // 'DSIG'
-        if (!ok)
+        if (GetTableDirEntry_sfntClass(table, 0x44534947))    // 'DSIG'
+            ok = 1;
+        else
             ok = GetTableDirEntry_sfntClass(table, 0x43464620) != 0; // ' CFF'
         Delete_sfnt_OffsetTable(*table);
         tsi_DeAllocMem(mem, table);
         tsi_DeleteMemhandler(mem);
+    } else {
+        ok = 0;
     }
-    Seek_InputStream(s, 0);
-    return ok;
-fail:
     Seek_InputStream(s, 0);
     return ok;
 }
@@ -98,17 +93,16 @@ static int IsTT(InputStream* s)
     Seek_InputStream(s, 0);
     PeekInt16(s, buf, 10);
     int found = 0;
-    if (buf[0] == 0) {
-        if ((buf[1] != 1 && buf[1] != 2) || buf[2] != 0 || buf[3] != 0)
-            goto fail;
-    } else if (buf[0] == 'O') {
-        if (buf[1] != 'T' || buf[2] != 'T' || buf[3] != 'O')
-            goto fail;
-    } else {
-        goto check_true;
-    }
-    Seek_InputStream(s, 0);
-    {
+    bool sfnt = false;
+    bool checkTrue = false;
+    if (buf[0] == 0)
+        sfnt = (buf[1] == 1 || buf[1] == 2) && buf[2] == 0 && buf[3] == 0;
+    else if (buf[0] == 'O')
+        sfnt = buf[1] == 'T' && buf[2] == 'T' && buf[3] == 'O';
+    else
+        checkTrue = true;
+    if (sfnt) {
+        Seek_InputStream(s, 0);
         tsiMemObject* mem = tsi_NewMemhandler(&mh);
         void** table = (void**)tsi_AllocMem(mem, 0xf8);
         *table = New_sfnt_OffsetTable(mem, s);
@@ -122,11 +116,13 @@ static int IsTT(InputStream* s)
         Delete_sfnt_OffsetTable(*table);
         tsi_DeAllocMem(mem, table);
         tsi_DeleteMemhandler(mem);
-        if (found)
-            goto done;
+        if (found) {
+            Seek_InputStream(s, 0);
+            return found;
+        }
+        checkTrue = true;
     }
-check_true:
-    if (buf[0] == 't') {
+    if (checkTrue && buf[0] == 't') {
         if (buf[1] == 't') {
             if (buf[2] == 'c' && buf[3] == 'f') {
                 Seek_InputStream(s, 0);
@@ -137,11 +133,8 @@ check_true:
             return 1;
         }
     }
-fail:
-    found = 0;
-done:
     Seek_InputStream(s, 0);
-    return found;
+    return 0;
 }
 
 // @ 0x008b6710

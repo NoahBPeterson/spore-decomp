@@ -23,10 +23,10 @@
 ../src/game/SPGonzago/MemoryMan.cpp  ?OnPI@@YAXPAVXmlTextReader@@PAX1@Z  00901150  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_009013e0@XmlTextReader_s0090_13e0@XML@EA@@QAE_NXZ  009013e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?FUN_00f46c00@cOnlineTab@@QAEXXZ  00f46c00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?f_47380@@YAXH@Z  00f47380  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?f_473a0@@YAXHHHHHH@Z  00f473a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?f_473d0@@YAXHHHHHHHH@Z  00f473d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPGonzago/MemoryMan.cpp  ?f_47410@@YAXH@Z  00f47410  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ??_V@YAXPAX@Z  00f47380  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ??_U@YAPAXIPBDHI0H@Z  00f473a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ??_U@YAPAXIIIPBDHI0H@Z  00f473d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/MemoryMan.cpp  ?f_47410@@YAXPAX0@Z  00f47410  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?OnCharacterData@@YAXPAVXmlTextReader@@PAXH@Z  00900ff0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ?Read@XmlTextReader@@QAEDXZ  00901340  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/MemoryMan.cpp  ??1XmlTextReader@@QAE@XZ  00900b70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
