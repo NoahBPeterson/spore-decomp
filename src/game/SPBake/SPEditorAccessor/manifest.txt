@@ -1,6 +1,6 @@
 # source  symbol  va  flags
-../src/game/SPBake/SPEditorAccessor.cpp  ?GetSetting3@@YAHXZ  00401030  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorAccessor.cpp  ?GetSetting4@@YAHXZ  00401040  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorAccessor.cpp  ?GetSetting5@@YAHXZ  00401050  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorAccessor.cpp  ?GetSetting6@@YAHXZ  00401060  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/SPEditorAccessor.cpp  ?GetSetting7@@YAHXZ  00401070  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorAccessor.cpp  ?AssetBrowser@SP@@YAPAVcSPUIAssetBrowser@1@XZ  00401030  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorAccessor.cpp  ?SporeGuide@SP@@YAPAVcSPUIAssetBrowser@1@XZ  00401040  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorAccessor.cpp  ?EditorEffects@SP@@YAPAVcSPEditorEffects@1@XZ  00401050  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorAccessor.cpp  ?EditorTactilityManager@SP@@YAPAVcISPEditorTactilityManager@1@XZ  00401060  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorAccessor.cpp  ?EditorTuning@SP@@YAPAVcSPEditorTuning@1@XZ  00401070  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
