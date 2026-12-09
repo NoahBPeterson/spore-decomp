@@ -3507,7 +3507,9 @@ RefObj::~RefObj()
 }
 
 // @ 0x0068f0b0
-extern "C" char g_14036f0[];                // EA::Thread::kTimeoutNone (this object's copy)
+// The timeout SetJob passes to Mutex::Lock: this object's copy of EA::Thread::kTimeoutNone (wait forever). Defined
+// after SetJob so that cl reads it from memory, as retail does, instead of folding it into an immediate.
+extern const unsigned int kJobHolderLockTimeout;
 bool CJobHolder::SetJob(void* target, void* job)
 {
     struct JobPtr {                         // intrusive_ptr<SP::cJob>
@@ -3516,7 +3518,7 @@ bool CJobHolder::SetJob(void* target, void* job)
         __forceinline ~JobPtr() { if (mpObject) mpObject->Release(); }
     };
     SP::cJob* newJob = (SP::cJob*)job;
-    mMutex.Lock((unsigned)g_14036f0);
+    mMutex.Lock(kJobHolderLockTimeout);
     JobPtr old((SP::cJob*)mJob);            // keeps the previous job alive until the end
     if (newJob != mJob) {                   // intrusive_ptr::operator=(newJob) on mJob
         SP::cJob* const prev = (SP::cJob*)mJob;
@@ -3528,6 +3530,7 @@ bool CJobHolder::SetJob(void* target, void* job)
     ((SP::cJob*)target)->AddWeakDependency(old.mpObject);
     return true;
 }
+extern const unsigned int kJobHolderLockTimeout = 0xFFFFFFFF;
 
 // @ 0x0068f180
 bool CJobHolder2::Attach(void* job)
