@@ -218,15 +218,15 @@ void* tsi_ReAllocMem(int tbl, char* p, int size)
         }
         nPtr = mem->numPointers;
         slots = mem->base;
-        if (nPtr <= 0)
-            goto badptr;
-        if (nPtr > mem->maxPointers)
-            goto badptr;
-        goto ptr_ok;
-    badptr:
-        mem->state = kStateError;
-        longjmp(mem->env, TSI_ERR_BAD_HANDLE);
-    ptr_ok:
+        if (nPtr > 0) {
+            if (nPtr > mem->maxPointers) {
+            mem->state = kStateError;
+            longjmp(mem->env, TSI_ERR_BAD_HANDLE);
+            }
+        } else {
+            mem->state = kStateError;
+            longjmp(mem->env, TSI_ERR_BAD_HANDLE);
+        }
         slot = base->index;
         np = (tsiMemHeader*)ff_realloc(base, size + 0x12);
         slots[slot] = np;
