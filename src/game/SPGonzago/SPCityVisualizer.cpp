@@ -723,7 +723,7 @@ template <class R, class A, class B, class C, class D> static inline R VC4(void*
     return ((Fn)(*(void***)o)[slot])(o, a, b, c, d);
 }
 struct SPEditorSpeciesManager {
-    void* GetAvatarProfile();                              // 0x004df420
+    SP::cSpeciesProfile* GetAvatarProfile();               // 0x004df420
 };
 SPEditorSpeciesManager* __cdecl FUN_00401090();             // 0x00401090 (setting 9)
 struct cSim {
@@ -807,7 +807,7 @@ struct Entity {
     void  SetCurrentToolEffect(int a, int b);              // 0xc24f40 (ret 8)
 };
 struct cCity {
-    void* FUN_00bd9e40();                                  // 0x00bd9e40 (avatar creature)
+    SP::cSpeciesProfile* FUN_00bd9e40();                   // 0x00bd9e40 (avatar creature)
     void* GetCivilization();                               // 0x00bd9bf0
     void* GetCityHall();                                   // 0x00bd9b40
     void* FUN_00bd99e0();                                  // 0x00bd99e0
@@ -862,7 +862,6 @@ struct cCityVisualizer {
     void  FUN_00d58c50(void* p);                           // 0x00d58c50 (ret 4)
     void  FUN_00d5b9f0();                                  // 0x00d5b9f0 (ret 0)
 };
-void __cdecl FUN_00d588a0(void* profile, float* a, float* b, float* c);                 // 0x00d588a0
 void __cdecl FUN_00d57800(void* effect, cCityVisualizer* viz, void* profile, int empire,
                           int idx, void* pos, float a, float b, float c);                // 0x00d57800
 void __cdecl FUN_00d5aae0(void* container, void** out, void* val);                      // 0x00d5aae0
@@ -995,10 +994,6 @@ class cPlanetModel_s00d5_d880 {
 public:
     Vector3_s00d5_d880* DirectionToSurfacePosition(Vector3_s00d5_d880* pOut, const Vector3_s00d5_d880* pDir);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
 };
-class cActionCircle_s00d5_d880 {
-public:
-    void RemoveAgent(void* pAgent);  // 0x00afae50 (cActionCircle::RemoveAgent)
-};
 class cGameNounManager_s00d5_d880 {
 public:
     void** GetGameDataVector(int32_t nFilter, void* pA, void* pB, void* pC, uint32_t nKey);  // 0x00b21340 (cGameNounManager::GetGameDataVector)
@@ -1053,8 +1048,7 @@ bool __cdecl FUN_00cf7a90();                        // 0x00cf7a90
 void __cdecl FUN_00bdf750(IntVector* pIds);         // 0x00bdf750
 void* __cdecl FUN_00d5d430(void* pKey);             // 0x00d5d430
 bool __cdecl FUN_00bec0f0(IGameObject* pOwner);     // 0x00bec0f0
-IGameObject* __cdecl FUN_00bd7f50();                // 0x00bd7f50
-IGameObject* __cdecl FUN_00af9f60();                // 0x00af9f60
+SP::cActionCircle* __cdecl FUN_00bd7f50();         // 0x00bd7f50
 int32_t __cdecl FUN_00afad30(IGameObject* pAgent);  // 0x00afad30
 void __cdecl FUN_00c70110(IGameObject* pObject);    // 0x00c70110
 void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3_s00d5_d880* pDir, int32_t nA,
@@ -1181,7 +1175,7 @@ struct GameTimeMgr { u64 FUN_00b316c0(); };                   // 0xb316c0
 struct Rand { double RandomDoubleUniform(); };                // 0x9360d0
 struct Avatar { void* FUN_00ff5b80(); };                      // 0xff5b80 (returns list head)
 struct SpaceGame { Avatar* GetAvatar(); };                    // 0xb1fdb0
-struct Profile { void* GetAvatarProfile(); };                 // 0x4df420
+struct Profile { SP::cSpeciesProfile* GetAvatarProfile(); };                 // 0x4df420
 struct EffMgr { void* FUN_00ad11f0(int); };                   // 0xad11f0
 struct SimGlobal {                                            // FUN_00b3d4d0 result
     char pad[0x28];
@@ -1197,7 +1191,7 @@ struct City {
     bool FUN_00bd82c0();
     void FUN_00bdf7e0(void* v);
     void FUN_00bdf880(void* v);
-    void* FUN_00bd9e40();
+    SP::cSpeciesProfile* FUN_00bd9e40();
     void* GetCivilization();       // 0xbd9bf0
     void* FUN_00bd8d60(int i);
 };
@@ -7245,7 +7239,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
     int mag = pop - n;
     bool grow = n < pop;
     if (mag < 0) mag = -mag;
-    void* prof = mCity->FUN_00bd9e40();
+    SP::cSpeciesProfile* prof = mCity->FUN_00bd9e40();
     if (prof == 0) prof = FUN_00401090()->GetAvatarProfile();
     if (mag != 0) {
         cSim* sim = FUN_00b3d480();
@@ -7253,7 +7247,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
             float f1 = g_c0x1485720;
             float f2 = g_c0x13ec480;
             float f3 = g_c0x1485548;
-            FUN_00d588a0(prof, &f1, &f2, &f3);
+            SP::SetUpCitizenBodyScaleRanges(prof, f1, f2, f3);
             Vec3 range; Vec3 pos;
             mCity->FUN_00bd7f70(&range, &pos);
             void** members = (void**)mCity->GetMembers();
@@ -7450,13 +7444,13 @@ void cCityVisualizer::FUN_00d5c720()
 {
     if (mFlagAf5 != 0) return;
     cSim* sim  = FUN_00b3d480();
-    void* prof = mCity->FUN_00bd9e40();
+    SP::cSpeciesProfile* prof = mCity->FUN_00bd9e40();
     int   emp  = VC0<int>(mCity->GetCivilization(), 19);
     if (prof == 0) prof = FUN_00401090()->GetAvatarProfile();
     float f1 = g_c0x1485720;                               // 1.0
     float f2 = g_c0x13ec480;                               // 0.2
     float f3 = g_c0x1485548;                               // 1.5
-    FUN_00d588a0(prof, &f1, &f2, &f3);
+    SP::SetUpCitizenBodyScaleRanges(prof, f1, f2, f3);
     float* pos = VC0<float*>(&mCity->mSub120, 11);
     float px = pos[0], py = pos[1], pz = pos[2];
     for (int i = 0; i < 4; ++i) {
@@ -7682,8 +7676,8 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
         }
     }
 
-    cActionCircle_s00d5_d880* pCircles = (cActionCircle_s00d5_d880*)FUN_00bd7f50();
-    if (FUN_00af9f60() == 0)
+    SP::cActionCircle* pCircles = FUN_00bd7f50();
+    if (pCircles->OpenSlotCount() == 0)
         return;
 
     void** pList = ((cGameNounManager_s00d5_d880*)NounManager_s00d5_d880())->GetGameDataVector(
@@ -7703,7 +7697,7 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
 
         if (!bAlive) {
             if (bHasSlot)
-                pCircles->RemoveAgent(pAgent);
+                pCircles->RemoveAgent((SP::cGameData*)pAgent);
         } else if (*(IGameObject**)((uint8_t*)this + 0x0c70) == nullptr) {
             if (bHasSlot) {
                 if (mPacking == 0.0f && RandomDoubleUniform() < 0.1) {

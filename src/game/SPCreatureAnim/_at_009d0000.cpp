@@ -1098,7 +1098,6 @@ struct Ops {
 struct Elem {
     char b[0x104];
 
-    u32 FUN_009d0ee0();            // 0x009d0ee0  thiscall, reads this
 
     Elem() { ((Ops*)this)->Ctor(); }
     Elem(const Elem& o);  // 0x009d8720
@@ -1160,7 +1159,6 @@ void FUN_009da730(Elem* first, Elem* last, Compare cmp);                        
 void FUN_009da800(Elem* first, Elem* last, Compare cmp);                              // 0x009da800
 void* FUN_009d9ce0(void* a, void* b, void* c);                                        // 0x009d9ce0
 struct Anim_s009d_a640 {
-    int  FUN_009d3410(float f);               // 0x009d3410  thiscall, reads this
     void A640(void* ctx);                     // 0x009da640
     void A1d0();                              // 0x009db1d0
     void A270();                              // 0x009db270
@@ -1351,8 +1349,6 @@ struct Track2_s009d_d6a0 {
 };
 
 i32   Track2_TotalItems(Track2_s009d_d6a0* t);                       // 0x009dc6a0  Track2::TotalItems
-void  FUN_009dd780(Track2_s009d_d6a0* t, void* p);                   // 0x009dd780  (defined below)
-i32   FUN_009dd6a0(Track2_s009d_d6a0* t);                            // 0x009dd6a0  (defined below)
 // ---- items of slice s009dd6a0 end
 
 // @ 0x009d0280
