@@ -14,6 +14,9 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/NoOp.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 #include <string.h>
 
@@ -26,9 +29,7 @@ typedef unsigned int   u32;
 extern void* DAT_016dda8c;                 // gspBackgroundSimManager singleton
 extern float DAT_013f9428, DAT_01485720, DAT_013ec4b8;
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
-void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int);
 struct Ext {
-    void* FUN_0101fb40();
     void* FUN_00c70f90(int);                 // float
     void  FUN_01017bb0();
     void* FUN_00c70c00();
@@ -36,17 +37,15 @@ struct Ext {
     void* FUN_00c71e70();
     void* FUN_00c8b360();
     void  FUN_01001360(void*);
-    void  FUN_00c8b800();
-    void* FUN_00c31730();
-    void* FUN_00ba9370();
     void  FUN_00bb3750();
     void  FUN_00bb59b0();
-    void* FUN_00b8de30();
 void  FUN_00b3d2a0i(int);
 void  FUN_00ad92d0();
     void* FUN_00ff3f00();
     void  FUN_0140efa0();
 };
+struct Obj;
+Obj* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self);  // 0x00c31730 cEmpire::GetHomePlanet
 static inline Ext* E(void* p) { return (Ext*)p; }
 static inline void** VTP(void* o) { return *(void***)o; }
 // ---- items of slice s01020e80 end
@@ -176,31 +175,24 @@ struct PropDesc {
     void*       f38;     // +0x38
 };
 extern PropDesc g_props_1150[8];    // 0x15b70d0  (stride 0x3c)
-void FUN_00692ca0();
-void ClearBuffer(signed char** p);  // 0x00692fb0
-void FUN_00692ff0();
-void FUN_00693090();
-void ParseFloat(const eastl::string8& source, void* out);  // 0x006930b0
 void FUN_00572810();
 void FUN_0057cde0();
-void FUN_00694f00();
-void FUN_00694fc0();
 void FUN_00675ca0();
 void FUN_00ac8050();
 void FUN_00ac88f0();
 void FUN_00acbb80();
-void FUN_00b1fbf0();
 void FUN_00b6f550();
 void FUN_00b6f860();
 void FUN_00bca960();
 void FUN_00bd1780();
 void FUN_00bdd350();
-void FUN_00c43790();
+struct IStreamWrite; struct SpatialObjectVector;
+void __cdecl WriteSTLSequenceT(IStreamWrite* stream, SpatialObjectVector* objects);  // 0x00c43790
 void FUN_00c6c390();
 void FUN_00c86560();
-void FUN_00c87090();
+class cSpaceInventoryItem;
+bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
 void FUN_010213f0();
-void FUN_00694ee0();
 void FUN_00c3b930();
 void FUN_01021b70();
 // ---- items of slice s01399700 end
@@ -317,8 +309,8 @@ int FUN_01021240()
 void* FUN_01021370()
 {
     if (FUN_01021300()) {
-        void* home = E(FUN_01021300())->FUN_00c31730();
-        if (home) return E(FUN_01021300())->FUN_00c31730();
+        void* home = cEmpireGetHomePlanet(SP::GetPlayerEmpire());
+        if (home) return cEmpireGetHomePlanet(SP::GetPlayerEmpire());
         void* ap = FUN_01021260();
         return *(void**)((char*)ap + 0x13c);
     }
@@ -369,7 +361,7 @@ void FUN_01021d40()
         u32 m18;
         u32 m1c, m20, m24, m28;
     };
-    Sim* p = (Sim*)FUN_00f473a0(0x34, "Simulator", 0, 0, 0, 0);
+    Sim* p = (Sim*)operator new[](0x34, "Simulator", 0, 0, 0, 0);
     float one = DAT_01485720;
     if (p) {
         p->m04 = 0;
@@ -620,16 +612,16 @@ void PropTableInit_1150()
     PropDesc d;
     d.name = "mMillisecondsSinceLastUpdate"; d.hash = 0x366df4cu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00692ff0;
-    d.f30 = (void*)&FUN_00694ee0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
+    d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_0057cde0;
     d.offset = 0u;
     g_props_1150[0] = d;
 
     d.name = "mActivePlanet"; d.hash = 0x338a74au;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c3b930;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c3b930;
     d.f28 = (void*)&FUN_00bdd350; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
     d.f38 = (void*)&FUN_00ac8050;
@@ -638,7 +630,7 @@ void PropTableInit_1150()
 
     d.name = "mpActiveStar"; d.hash = 0x3598939u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_010213f0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_010213f0;
     d.f28 = (void*)&FUN_00bca960; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f550;
     d.f38 = (void*)&FUN_00ac8050;
@@ -647,44 +639,44 @@ void PropTableInit_1150()
 
     d.name = "mCurrentContext"; d.hash = 0x366e013u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00692ff0;
-    d.f30 = (void*)&FUN_00694ee0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseLong;
+    d.f30 = (void*)&FormatUInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_0057cde0;
     d.offset = 0x10u;
     g_props_1150[3] = d;
 
     d.name = "mRotationRateFactor"; d.hash = 0x366e045u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
     d.f28 = (void*)&FUN_00ac88f0; d.f2c = (void*)&ParseFloat;
-    d.f30 = (void*)&FUN_00694fc0; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f30 = (void*)&FormatFloat; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_00acbb80;
     d.offset = 0x14u;
     g_props_1150[4] = d;
 
     d.name = "mPlayerEmpire"; d.hash = 0x366e0c2u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00572810;
-    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&FUN_00693090;
-    d.f30 = (void*)&FUN_00694f00; d.f34 = (void*)&FUN_00b1fbf0;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00572810;
+    d.f28 = (void*)&WriteUint32Value; d.f2c = (void*)&ParseULong;
+    d.f30 = (void*)&FormatInt32; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_00675ca0;
     d.offset = 0x18u;
     g_props_1150[5] = d;
 
     d.name = "mTribeCivRelationships"; d.hash = 0x6494431u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_01021b70;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_01021b70;
     d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
-    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00c87090;
+    d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0xcu;
     g_props_1150[6] = d;
 
     d.name = "mPlayerColonies"; d.hash = 0x4f3cd9bu;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&FUN_00692ca0; d.f24 = (void*)&FUN_00c86560;
-    d.f28 = (void*)&FUN_00c43790; d.f2c = (void*)&NoOp;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c86560;
+    d.f28 = (void*)&WriteSTLSequenceT; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&FUN_00b6f860;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x20u;
