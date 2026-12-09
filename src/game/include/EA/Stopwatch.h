@@ -44,7 +44,7 @@ class Stopwatch {
   void Reset();                                                          // dev only
   EA::Stopwatch & operator=(EA::Stopwatch const &);                      // dev only
   void SetCyclesPerUnit(float);                                          // dev only
-  void Stop();                                                           // dev only
+  void Stop();                                                           // 0x0093a2e0
   void SetElapsedTime(unsigned __int64);                                 // dev only
   void SetElapsedTimeFloat(float);                                       // dev only
   static float GetUnitsPerStopwatchCycle(EA::Stopwatch::Units);          // dev only
