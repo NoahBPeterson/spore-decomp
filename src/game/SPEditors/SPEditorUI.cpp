@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/cSPUIChoiceDialog.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/CustomWindow.h"
 #include "EA/ResourceMan/Key.h"
@@ -1045,7 +1044,7 @@ struct EditorUI {
     char fd0, fd1, fd2, fd3;
     int fd4, fd8, fdc, fe0;
     char fe4, fe5, fe6, fe7;
-    cSPUIChoiceDialog* mfe8;        // +0xe8
+    WinCtl* mfe8;        // +0xe8
     char fec, fed, fee, fef;
     int ff0; char ff4, ff5, ff6, ff7;
     int ff8, ffc;
@@ -1225,7 +1224,17 @@ virtual void v20();
     virtual void v21();
     virtual void End();                                 // +0x58
 };
-typedef cSPUIChoiceDialog WinObj;
+struct WinObj {
+    virtual void v0();
+    virtual void Release();           // +4
+    char pad[0x18];
+    WinObj(void* a);                  // FUN_005fe600
+    bool FUN_005fe5f0();
+    uint32_t GetAccessFlags();        // 0xff0420
+    uint32_t FUN_006c0200();
+    void FUN_005fea60(uint32_t a, uint8_t b);
+    void FUN_005fe6c0();
+};
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);   // 0xf473a0
 struct RefPtr {
     WinObj* p;
@@ -2343,9 +2352,9 @@ void EditorUI::EnableBasicEditorButtons(int a, char b)
 bool EditorUI::Shutdown()
 {
     if (mfe8) {
-        mfe8->Close();
+        mfe8->FUN_005fe650();
         if (mfe8) {
-            cSPUIChoiceDialog* o = mfe8;
+            WinCtl* o = mfe8;
             mfe8 = 0;
             o->Release();
         }
@@ -2442,8 +2451,8 @@ void EUI::FUN_005dec10(uint32_t a)
             mc8 = 0x61c7098;
             WinObj* o = new ("Editor", 0, 0, 0, 0) WinObj(mb4);
             me8.assign(o);
-            me8.p->Init(mf0, mf4);
-            me8.p->Show();
+            me8.p->FUN_005fea60(mf0, mf4);
+            me8.p->FUN_005fe6c0();
         } else {
             app->LoadModel(1, 2, 1);
         }
