@@ -10,6 +10,7 @@ extern "C" char g_1457fd8[];
 #define __PLACEMENT_NEW_INLINE
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cVisualEffect.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -122,15 +123,7 @@ virtual void v11();
 // ---- items of slice s00a84ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  __cdecl operator_delete__(void* p);                            // 0x00f47380
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
-extern void  __cdecl FUN_0093a780(void* s, void* p, int n, int z);          // 0x0093a780
-extern void  __cdecl FUN_0093a700(void* s, void* p, int n, int z);          // 0x0093a700
-extern void  __cdecl FUN_0093a800(void* s, void* p, int n, int z);          // 0x0093a800
-extern void  __cdecl FUN_0093a6c0(void* s, void* p, int n);                 // 0x0093a6c0
 extern void  __cdecl FUN_007d27d0(void* s, void* p);                        // 0x007d27d0
-extern int   __cdecl FUN_0093a9a0(void* s, void* p, int n);                 // 0x0093a9a0
-extern int   __cdecl FUN_0093ab10(void* s, void* p, int a, int b);          // 0x0093ab10
-extern int   __cdecl FUN_0093a9d0(void* s, void* p, int a, int b);          // 0x0093a9d0
-extern int   __cdecl FUN_0093aa70(void* s, void* p, int a, int b);          // 0x0093aa70
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
 struct Xf    { void __thiscall RotateZ(float); void __thiscall PreRotateX(float);
@@ -579,18 +572,35 @@ struct cDescIO {
     uint16 pad0e;                         // +0x0e
     FloatCurve mCurve10;                  // +0x10
     uint32 pad24[(0x30 - 0x24) / 4];
-    uint32 mParam30;                      // +0x30
+    int32_t mParam30;                     // +0x30
     FloatCurve mCurve34;                  // +0x34
     FloatCurve mCurve48;                  // +0x48
     FloatCurve mCurve5c;                  // +0x5c
     FloatCurve mCurve70;                  // +0x70
     FloatCurve mCurve84;                  // +0x84
-    uint32 mParam98;                      // +0x98
-    uint32 mParam9c;                      // +0x9c
-    uint32 mParamA0;                      // +0xa0
-    uint32 mParamA4;                      // +0xa4
+    int32_t mParam98;                     // +0x98
+    int32_t mParam9c;                     // +0x9c
+    int32_t mParamA0;                     // +0xa0
+    int32_t mParamA4;                     // +0xa4
     uint32 mParamA8;                      // +0xa8
     uint32 mParamAC;                      // +0xac
+    uint64_t mParamB0;                    // +0xb0
+};
+struct cSimDescIO {
+    uint32 mHead0, mHead1;                // +0x00, +0x04
+    int32_t mMask;                        // +0x08
+    uint16_t mParam0c;                    // +0x0c
+    int32_t mParam10;                     // +0x10
+    FloatCurve mCurves[7];                // +0x14
+    uint64_t mParamA0;                    // +0xa0
+    uint16_t mParamA8;                    // +0xa8
+};
+struct cCurveKeyIO {
+    uint64_t mTime;                       // +0x00
+    uint8_t mB0, mB1, mB2, mB3;           // +0x08
+    uint16_t mFlags;                      // +0x0c
+    int32_t mValue;                       // +0x10
+    uint64_t mTime2;                      // +0x18
 };
 // ---- items of slice s00a85c00 end
 
@@ -964,20 +974,20 @@ void __thiscall Vec84::Reserve(uint32_t n)
 }
 
 // @ 0x00a84da0
-extern "C" void FUN_00a84da0(void* s, void* unused, void* d)
+extern "C" void FUN_00a84da0(EA::IO::IStream* s, void* unused, int32_t* d)
 {
-    uint32_t tmp;
-    FUN_0093a780(s, &tmp, 1, 0);
-    *(uint32_t*)((char*)d + 0x00) = tmp & 0x3fffff;
-    FUN_0093a780(s, (char*)d + 0x04, 1, 0);
-    FUN_0093a780(s, (char*)d + 0x08, 1, 0);
-    (*(void (__thiscall**)(void*, void*, int))(*(uint32_t**)s + 0xc))(s, (char*)d + 0x0c, 8);
-    FUN_0093a780(s, (char*)d + 0x14, 1, 0);
-    FUN_0093a6c0(s, (char*)d + 0x18, 1);
-    FUN_007d27d0(s, (char*)d + 0x1c);
-    (*(void (__thiscall**)(void*, void*, int))(*(uint32_t**)s + 0xc))(s, (char*)d + 0x30, 0xc);
-    FUN_0093a780(s, (char*)d + 0x40, 1, 0);
-    FUN_00a84d40(s, (char*)d + 0x44);
+    int32_t tmp;
+    EA::IO::ReadInt32(s, &tmp, 1, 0);
+    d[0] = tmp & 0x3fffff;
+    EA::IO::ReadInt32(s, d + 1, 1, 0);
+    EA::IO::ReadInt32(s, d + 2, 1, 0);
+    s->Read(d + 3, 8);
+    EA::IO::ReadInt32(s, d + 5, 1, 0);
+    EA::IO::ReadBytes(s, d + 6, 1);
+    FUN_007d27d0(s, d + 7);
+    s->Read(d + 12, 0xc);
+    EA::IO::ReadInt32(s, d + 16, 1, 0);
+    FUN_00a84d40(s, d + 17);
 }
 
 // @ 0x00a84e50
@@ -1037,22 +1047,22 @@ Cfg* __fastcall Cfg::Ctor()
 }
 
 // @ 0x00a84fb0
-extern "C" void FUN_00a84fb0(void* s, int, char* d)
+extern "C" void FUN_00a84fb0(EA::IO::IStream* s, int, cSimDescIO* d)
 {
-    uint32_t tmp;
-    FUN_0093a780(s, &tmp, 1, 0);
-    *(uint32_t*)(d + 0x08) = tmp & 0x3ff;
-    FUN_0093a700(s, d + 0x0c, 1, 0);
-    FUN_0093a780(s, d + 0x10, 1, 0);
-    FUN_007d27d0(s, d + 0x14);
-    FUN_007d27d0(s, d + 0x28);
-    FUN_007d27d0(s, d + 0x3c);
-    FUN_007d27d0(s, d + 0x50);
-    FUN_007d27d0(s, d + 0x64);
-    FUN_007d27d0(s, d + 0x78);
-    FUN_007d27d0(s, d + 0x8c);
-    FUN_0093a800(s, d + 0xa0, 1, 0);
-    FUN_0093a700(s, d + 0xa8, 1, 0);
+    int32_t tmp;
+    EA::IO::ReadInt32(s, &tmp, 1, 0);
+    d->mMask = tmp & 0x3ff;
+    EA::IO::ReadUint16(s, &d->mParam0c, 1, 0);
+    EA::IO::ReadInt32(s, &d->mParam10, 1, 0);
+    FUN_007d27d0(s, &d->mCurves[0]);
+    FUN_007d27d0(s, &d->mCurves[1]);
+    FUN_007d27d0(s, &d->mCurves[2]);
+    FUN_007d27d0(s, &d->mCurves[3]);
+    FUN_007d27d0(s, &d->mCurves[4]);
+    FUN_007d27d0(s, &d->mCurves[5]);
+    FUN_007d27d0(s, &d->mCurves[6]);
+    EA::IO::ReadUint64(s, &d->mParamA0, 1, 0);
+    EA::IO::ReadUint16(s, &d->mParamA8, 1, 0);
 }
 
 // @ 0x00a85070
@@ -1286,40 +1296,40 @@ void __thiscall Sim::Tick(float dt, void* a, void* b)
 }
 
 // @ 0x00a85a20
-extern "C" void* FUN_00a85a20(void* s, void* src)
+extern "C" EA::IO::IStream* FUN_00a85a20(EA::IO::IStream* s, cCurveKeyIO* src)
 {
     uint64_t q;
     uint8_t b;
-    q = *(uint64_t*)src;
-    FUN_0093ab10(s, &q, 1, 0);
-    b = *(uint8_t*)((char*)src + 8);
-    FUN_0093a9a0(s, &b, 1);
-    b = *(uint8_t*)((char*)src + 9);
-    FUN_0093a9a0(s, &b, 1);
-    b = *(uint8_t*)((char*)src + 0xa);
-    FUN_0093a9a0(s, &b, 1);
-    b = *(uint8_t*)((char*)src + 0xb);
-    FUN_0093a9a0(s, &b, 1);
-    uint32_t dw = *(uint16_t*)((char*)src + 0xc);
-    FUN_0093a9d0(s, &dw, 1, 0);
-    float fl = *(float*)((char*)src + 0x10);
-    FUN_0093aa70(s, &fl, 1, 0);
-    q = *(uint64_t*)((char*)src + 0x18);
-    FUN_0093ab10(s, &q, 1, 0);
+    q = src->mTime;
+    EA::IO::WriteUint64(s, &q, 1, 0);
+    b = src->mB0;
+    EA::IO::StreamWrite(s, &b, 1);
+    b = src->mB1;
+    EA::IO::StreamWrite(s, &b, 1);
+    b = src->mB2;
+    EA::IO::StreamWrite(s, &b, 1);
+    b = src->mB3;
+    EA::IO::StreamWrite(s, &b, 1);
+    uint16_t dw = src->mFlags;
+    EA::IO::WriteUint16(s, &dw, 1, 0);
+    uint32_t fl = src->mValue;
+    EA::IO::WriteUint32(s, &fl, 1, 0);
+    q = src->mTime2;
+    EA::IO::WriteUint64(s, &q, 1, 0);
     return s;
 }
 
 // @ 0x00a85b00
-extern "C" void* FUN_00a85b00(void* s, void* d)
+extern "C" EA::IO::IStream* FUN_00a85b00(EA::IO::IStream* s, cCurveKeyIO* d)
 {
-    FUN_0093a800(s, d, 1, 0);
-    FUN_0093a6c0(s, (char*)d + 8, 1);
-    FUN_0093a6c0(s, (char*)d + 9, 1);
-    FUN_0093a6c0(s, (char*)d + 0xa, 1);
-    FUN_0093a6c0(s, (char*)d + 0xb, 1);
-    FUN_0093a700(s, (char*)d + 0xc, 1, 0);
-    FUN_0093a780(s, (char*)d + 0x10, 1, 0);
-    FUN_0093a800(s, (char*)d + 0x18, 1, 0);
+    EA::IO::ReadUint64(s, &d->mTime, 1, 0);
+    EA::IO::ReadBytes(s, &d->mB0, 1);
+    EA::IO::ReadBytes(s, &d->mB1, 1);
+    EA::IO::ReadBytes(s, &d->mB2, 1);
+    EA::IO::ReadBytes(s, &d->mB3, 1);
+    EA::IO::ReadUint16(s, &d->mFlags, 1, 0);
+    EA::IO::ReadInt32(s, &d->mValue, 1, 0);
+    EA::IO::ReadUint64(s, &d->mTime2, 1, 0);
     return s;
 }
 
@@ -1401,28 +1411,27 @@ cDistributeDescInit::cDistributeDescInit()
 }
 
 // @ 0x00a85dd0
-void ReadDesc(void* stream, void* dst)
+void ReadDesc(EA::IO::IStream* stream, cDescIO* d)
 {
-    cDescIO* d = (cDescIO*)dst;
-    uint32 tmp = 0;
-    FUN_0093a780(stream, &tmp, 1, 0);
+    int32_t tmp = 0;
+    EA::IO::ReadInt32(stream, &tmp, 1, 0);
     d->mMask = tmp & 7;
-    FUN_0093a6c0(stream, &d->mParam0c, 1);
-    FUN_0093a6c0(stream, &d->mParam0d, 1);
+    EA::IO::ReadBytes(stream, &d->mParam0c, 1);
+    EA::IO::ReadBytes(stream, &d->mParam0d, 1);
     FUN_00a85b00_s00a8_5c00(stream, &d->mCurve10);
-    FUN_0093a780(stream, &d->mParam30, 1, 0);
+    EA::IO::ReadInt32(stream, &d->mParam30, 1, 0);
     FUN_007d27d0(stream, &d->mCurve34);
     FUN_007d27d0(stream, &d->mCurve48);
     FUN_007d27d0(stream, &d->mCurve5c);
     FUN_007ed920(stream, &d->mCurve70);
     FUN_007d27d0(stream, &d->mCurve84);
-    FUN_0093a780(stream, &d->mParam98, 1, 0);
-    FUN_0093a780(stream, &d->mParam9c, 1, 0);
-    FUN_0093a780(stream, &d->mParamA0, 1, 0);
-    FUN_0093a780(stream, &d->mParamA4, 1, 0);
+    EA::IO::ReadInt32(stream, &d->mParam98, 1, 0);
+    EA::IO::ReadInt32(stream, &d->mParam9c, 1, 0);
+    EA::IO::ReadInt32(stream, &d->mParamA0, 1, 0);
+    EA::IO::ReadInt32(stream, &d->mParamA4, 1, 0);
     // d->mParamA8: 8 raw bytes read through the stream vtable slot +0x30.
-    (*(void(__thiscall**)(void*, void*, int))(*(uint32*)stream + 0x30))(stream, (char*)dst + 0xa8, 8);
-    FUN_0093a800(stream, (char*)dst + 0xb0, 1, 0);
+    stream->Read(&d->mParamA8, 8);
+    EA::IO::ReadUint64(stream, &d->mParamB0, 1, 0);
 }
 
 // @ 0x00a85ed0
