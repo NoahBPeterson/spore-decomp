@@ -3,16 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_14682dc[];
 extern "C" char g_1468300[];
 extern "C" char g_1468324[];
-extern "C" char g_1468350[];
 extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
-extern "C" char g_1467f40[];
-extern "C" char g_1467f48[];
-extern "C" char g_1467f50[];
-extern "C" char g_1467f58[];
 extern "C" char g_1467f60[];
 extern "C" char g_1467f74[];
 extern "C" char g_1467f90[];
@@ -2251,9 +2245,9 @@ class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5e
 }
 using SP::cGameData_s00bd_5ea0;
 using SP::cCheatObject;
-#define gStr_1467f50 ((const wchar_t*)g_1467f50)   // 0x01467f50
-#define gStr_1467f48 ((const wchar_t*)g_1467f48)   // 0x01467f48
-#define gStr_1467f40 ((const wchar_t*)g_1467f40)   // 0x01467f40
+#define gStr_1467f50 L"Min"
+#define gStr_1467f48 L"Max"
+#define gStr_1467f40 L"Mid"
 struct cCityInputStrategy {                        // singleton at 0x0168bd4c
   void Begin();                                    // 0x00b7d390
   void AddNode(const wchar_t* name, int id, int flags); // 0x00b7d2e0
@@ -2263,13 +2257,13 @@ struct cCityInputStrategy {                        // singleton at 0x0168bd4c
 #define gStrEnergy ((const wchar_t*)g_1467f90)         // 0x01467f90
 #define gStrEntertainment ((const wchar_t*)g_1467f74)  // 0x01467f74
 #define gStrHappiness ((const wchar_t*)g_1467f60)      // 0x01467f60
-#define gStrAll ((const wchar_t*)g_1467f58)            // 0x01467f58
+#define gStrAll L"All"
 #define gStrHunger ((const wchar_t*)g_1467fb0)   // 0x01467fb0
 #define gStrHealth ((const wchar_t*)g_1467fa0)   // 0x01467fa0
-#define gStrSetMotive ((const wchar_t*)g_1468350)   // 0x01468350
+#define gStrSetMotive L"Set Creature Motives"
 #define gStrHappinessW ((const wchar_t*)g_1468324)  // 0x01468324
 #define gStrToggleId ((const wchar_t*)g_1468300)    // 0x01468300
-#define gStrMaxVehicles ((const wchar_t*)g_14682dc) // 0x014682dc
+#define gStrMaxVehicles L"Max Out Vehicles"
 // ---- items of slice s00bd5ea0 end
 
 // ---- items of slice s00bda190 begin (TODO(rewrite): local stubs, replace by canonical classes)
