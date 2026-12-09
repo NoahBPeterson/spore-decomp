@@ -1433,7 +1433,6 @@ struct cSelf
 {
     // behaviour stimuli block helpers (ecx = &cBehaviorMgr::mStimuli)
     void*  FUN_00bc96a0(int a, int b);
-    void   FUN_00bc97f0(int a, int b, float c, void* d);
 
     // noun / object services
     cGameObj* FUN_00c04590();
@@ -1459,7 +1458,7 @@ void*  FUN_00b3d350();                 // noun manager accessor used by the goal
 void*  FUN_00d99470(void* a);
 float  FUN_00d99a60(int a);            // heading-distance readback
 void*  FUN_00ae6740(void* a);
-void*  FUN_00d2ec30(void* a);
+IRefCounted* FUN_00d2ec30(void* a);
 struct cBehaviorMgr
 {
     uint8_t  pad000[0x08];
@@ -1559,7 +1558,7 @@ struct cVtV74I : B28 { virtual float v74(int a) { (void)a; return 0.0f; } };    
 struct cVtV74B : B28 { virtual float v74(void* a, float b)
                        { (void)a; (void)b; return 0.0f; } };                          // +0x74 (2 args)
 struct cVtV74F : B28 { virtual float v74() { return 0.0f; } };                        // +0x74 (0 args)
-struct cVtVb8  : B45 { virtual void* vb8(int a) { (void)a; return 0; } };             // +0xb8
+struct cVtVb8  : B45 { virtual IRefCounted* vb8(int a) { (void)a; return 0; } };             // +0xb8
 // ---- items of slice s00d7e290 end
 
 // ---- items of slice s00d7f790 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2304,7 +2303,6 @@ struct IdleNode {
 struct BTreePad8 { char pad[8]; };
 struct Behaviors {            // behavior tree at creature + 0xb4c (+ 8)
     IdleNode* PlayIdleAnimation(int a, int mask);          // 0xbc96a0
-    IdleNode* FUN_00bc97f0(int a, int b, float f, void* o);  // 0xbc97f0
     void ClearAll(int a, int mask);                        // 0xbc98f0
 };
 struct BTree : BTreePad8, Behaviors {};
@@ -3112,7 +3110,6 @@ struct cHolder_s00d8_6a30 {
 };
 struct COps {
     u32 FUN_00c0f780();
-    void FUN_00bc98f0(u32 a, u32 b);
     void* FUN_00bc96a0(u32 a, u32 b);
     void FUN_00c14750(u32 a);
     u8 FUN_00c14ef0(u32 a, void* b, u32 c, u32 d, u32 e);
@@ -3356,7 +3353,6 @@ struct COps_s00d8_85a0 {
     void  FUN_00c12310(u32, s32, u32);           // 0x00c12310 InterruptAnimation
     void  FUN_00c17350(u32, u32);                // 0x00c17350
     void  FUN_00c6ac90(u32);                     // 0x00c6ac90
-    bool  FUN_00bc98f0(u32, u32);                // 0x00bc98f0 ClearAll
     void* FUN_00bc97f0(u32, u32, f32, void*);    // 0x00bc97f0 Set
     u32   FUN_00bc96a0(u32, u32);                // 0x00bc96a0 Play
     void  FUN_00c13a30(u32);                     // 0x00c13a30 Hover
@@ -4038,9 +4034,6 @@ struct OrderMgr {
     void FUN_00bcb480(LoungeGroup* g, cSPCreatureBase_s00d8_d820* c, LOUNGE_memory_block* t, int z); // 0x00bcb480
     bool IsSourceAtEnd();                        // 0x00bca280
 };
-struct OrderMgr2 {
-    void FUN_00bc97f0(int a, int b, float f, int c);    // 0x00bc97f0
-};
 struct PlanetObj {
     void    MakeRandomWorldPosition(const float3* out, void* a, float b, float c);  // 0x00b81780
     float3* FUN_00b81630(const float3* a, const float3* b);                          // 0x00b81630
@@ -4306,7 +4299,6 @@ struct cEatTarget : IRefCount {                          // EAT_BUNDLE target ob
 };
 struct behavior_stimuli_s00d9_bee0 {
     void* Play(int a, int b);                            // 0x00bc96a0
-    void  FUN_00bc97f0(int a, int b, float c, void* d);  // 0x00bc97f0
     void  ClearAll(int a, int b);                        // 0x00bc98f0
     void* GetAny();                                      // 0x00d997e0
 };
@@ -9664,16 +9656,16 @@ float FUN_00d7e910(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
             void* e = ((cSelf*)a1)->FUN_00c0f8a0(((cSelf*)a1)->FUN_00c0f780());
             if (e != 0)
             {
-                void* r = ((cVtVb8*)e)->vb8(TAG_SOCIAL_ANIM);
+                IRefCounted* r = ((cVtVb8*)e)->vb8(TAG_SOCIAL_ANIM);
                 if (r != 0)
                 {
-                    ((cSelf*)&a1->mpB4c->mStimuli)->FUN_00bc97f0(0, 0x8000, DAT_01473c70, r);
+                    a1->mpB4c->mStimuli.Add(0, 0x8000, DAT_01473c70, r);
                     return 1.0f;
                 }
-                void* r2 = FUN_00d2ec30(e);
+                IRefCounted* r2 = FUN_00d2ec30(e);
                 if (r2 != 0 && o->mAction15c == 4)
                 {
-                    ((cSelf*)&a1->mpB4c->mStimuli)->FUN_00bc97f0(0, 0x8000, DAT_01473c70, r2);
+                    a1->mpB4c->mStimuli.Add(0, 0x8000, DAT_01473c70, r2);
                     return 1.0f;
                 }
             }
@@ -12964,7 +12956,7 @@ u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* no
 void __cdecl FUN_00d88ef0(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
 {
     void* mgr = *(void**)((u8*)p1 + 0xb4c);
-    MOPS_s00d8_85a0((u8*)mgr + 8)->FUN_00bc98f0(0, 4);
+    ((Stimuli*)((u8*)mgr + 8))->ClearAll(0, 4);
     if (node != 0) {
         void* obj = *(void**)((u8*)node + 4);
         if (obj != 0)
@@ -14789,7 +14781,7 @@ bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBa
     } else {
         f = RandomRange(alt2->m37c, alt2->m380);
     }
-    ((OrderMgr2*)(om + 8))->FUN_00bc97f0(0x40000000, 0, f, 0);
+    ((Stimuli*)(om + 8))->Add(0x40000000, 0, f, 0);
     return true;
 }
 
