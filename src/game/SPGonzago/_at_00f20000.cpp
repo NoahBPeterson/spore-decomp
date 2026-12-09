@@ -21,6 +21,7 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include <intrin.h>
 #include <math.h>
 #include "SP/cVarListSerializer.h"
+#include "EA/Allocator/GlobalOperators.h"
 
 // ---- items of slice s00f1faa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sqrtf(float);
@@ -818,9 +819,6 @@ struct LayoutGlobal {        // 0x38-byte Simulator layout singleton
   LayoutTree collections;    // +0x1c
 };
 #define gLayoutManager (*(LayoutGlobal**)&DAT_016c8318)   /* 0x016c8318 */
-void* FUN_00f473a0(unsigned size, const char* name, int a, int b,
-                   const char* file, int line);      // 0x00f473a0
-void  FUN_00f47380(void* p);                         // 0x00f47380
 struct AssetDir {                                       // SP::Pollen::cAssetDirectory
   bool GetLocalKey(void* a1, void* a2, void* pKey);     // 0x0054e460
   bool IsPending(void* a1, void* a2);                   // 0x0054e740
@@ -2158,7 +2156,7 @@ void fn24d30()
     static void operator delete(void*, void*) {}
     LocalGlobal() : worlds(), collections() {}
   };
-  LayoutGlobal* g = (LayoutGlobal*)FUN_00f473a0(0x38, "Simulator", 0, 0, 0, 0);
+  LayoutGlobal* g = (LayoutGlobal*)operator new[](0x38, "Simulator", 0, 0, 0, 0);
   if (g) {
     new (g) LocalGlobal();
     gLayoutManager = g;
@@ -2176,7 +2174,7 @@ void fn24d90()
     c.DoNukeSubtree(c.mpRoot);                             // free the world tree
     LayoutTree& w = g->worlds;
     w.Destroy(w.mpRoot);                                   // destroy the collection tree
-    FUN_00f47380(g);
+    operator delete[](g);
   }
 }
 
