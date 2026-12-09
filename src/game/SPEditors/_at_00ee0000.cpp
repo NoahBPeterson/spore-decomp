@@ -67,8 +67,8 @@ using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00edfed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Elem {
-    int  v0;                 // +0x000 (byte in f_ee01e0)
-    char pad0[0x4a4 - 0x4];
+    char v0;                 // +0x000
+    char pad0[0x4a4 - 0x1];
     int  v4a4;               // +0x4a4
     int  v4a8;               // +0x4a8
     int  v4ac;               // +0x4ac
@@ -77,14 +77,15 @@ struct Elem {
     int  v4b8;               // +0x4b8
     int  v4bc;               // +0x4bc
     int  v4c0;               // +0x4c0
-    char pad1[0x4e0 - 0x4c4];
+    int  v4c4;               // +0x4c4
+    char pad1[0x4e0 - 0x4c8];
 };
 struct Container {
     char  pad0[0x20];
     char  f20;               // +0x20
     char  pad1[0x70 - 0x21];
-    char* begin;             // +0x70
-    char* end;               // +0x74
+    Elem* begin;             // +0x70
+    Elem* end;               // +0x74
 };
 struct Sub {
     char  pad0[0x84];
@@ -2773,19 +2774,20 @@ bool __cdecl f_ee01e0(Container* c, char* p, char value)
         return false;
     }
     char cur = *p;
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        if ((char)c->begin[i * 0x4e0] != cur) {
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        if (c->begin[i].v0 != cur) {
             changed = true;
-            goto save;
+            break;
         }
     }
-    changed = (cur != value);
-    if (!changed)
-        return changed;
-save:
+    if (!changed) {
+        changed = (cur != value);
+        if (!changed)
+            return changed;
+    }
     g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-        (char)c->begin[i * 0x4e0] = value;
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+        c->begin[i].v0 = value;
     g_16c7aa4->f74->Unlock();
     return changed;
 }
@@ -2800,19 +2802,20 @@ bool __cdecl f_ee0310(Container* c, Elem* e, unsigned idx)
     if (c->f20 == 0)
         return FUN_00edfda0(&e->v4a8, (int*)&idx);
     int cur = e->v4a8;
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        if (*(int*)(c->begin + i * 0x4e0 + 0x4a8) != cur) {
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        if (c->begin[i].v4a8 != cur) {
             changed = true;
-            goto save;
+            break;
         }
     }
-    changed = (cur != (int)idx);
-    if (!changed)
-        return changed;
-save:
+    if (!changed) {
+        changed = (cur != (int)idx);
+        if (!changed)
+            return changed;
+    }
     g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-        *(int*)(c->begin + i * 0x4e0 + 0x4a8) = (int)idx;
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+        c->begin[i].v4a8 = (int)idx;
     g_16c7aa4->f74->Unlock();
     return changed;
 }
@@ -2827,19 +2830,20 @@ bool __cdecl f_ee0450(Container* c, Elem* e, unsigned idx)
     if (c->f20 == 0)
         return FUN_00edfda0(&e->v4b0, (int*)&idx);
     int cur = e->v4b0;
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        if (*(int*)(c->begin + i * 0x4e0 + 0x4b0) != cur) {
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        if (c->begin[i].v4b0 != cur) {
             changed = true;
-            goto save;
+            break;
         }
     }
-    changed = (cur != (int)idx);
-    if (!changed)
-        return changed;
-save:
+    if (!changed) {
+        changed = (cur != (int)idx);
+        if (!changed)
+            return changed;
+    }
     g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-        *(int*)(c->begin + i * 0x4e0 + 0x4b0) = (int)idx;
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+        c->begin[i].v4b0 = (int)idx;
     g_16c7aa4->f74->Unlock();
     return changed;
 }
@@ -2854,19 +2858,20 @@ bool __cdecl f_ee0590(Container* c, Elem* e, unsigned idx)
     if (c->f20 == 0)
         return FUN_00edfda0(&e->v4b4, (int*)&idx);
     int cur = e->v4b4;
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        if (*(int*)(c->begin + i * 0x4e0 + 0x4b4) != cur) {
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        if (c->begin[i].v4b4 != cur) {
             changed = true;
-            goto save;
+            break;
         }
     }
-    changed = (cur != (int)idx);
-    if (!changed)
-        return changed;
-save:
+    if (!changed) {
+        changed = (cur != (int)idx);
+        if (!changed)
+            return changed;
+    }
     g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-        *(int*)(c->begin + i * 0x4e0 + 0x4b4) = (int)idx;
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+        c->begin[i].v4b4 = (int)idx;
     g_16c7aa4->f74->Unlock();
     return changed;
 }
@@ -2901,19 +2906,20 @@ bool __cdecl f_ee06d0(Container* c, Elem* e, int idx, void* arg4)
     }
 
     changed = false;
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        if (*(int*)(c->begin + i * 0x4e0 + 0x4b8) != cur) {
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        if (c->begin[i].v4b8 != cur) {
             changed = true;
-            goto save;
+            break;
         }
     }
-    changed = (cur != newval);
-    if (!changed)
-        return changed;
-save:
+    if (!changed) {
+        changed = (cur != newval);
+        if (!changed)
+            return changed;
+    }
     g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        int* slot = (int*)(c->begin + i * 0x4e0 + 0x4b8);
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        int* slot = &c->begin[i].v4b8;
         if (*slot != newval) {
             int old = *slot;
             *slot = newval;
@@ -2938,8 +2944,7 @@ save:
 bool __cdecl f_ee0960(int key, int index, int value)
 {
     Container* c = (Container*)g_16c7aa4->f74->Find(key);
-    char* base = c->begin;
-    Elem* e = (Elem*)(base + index * 0x4e0);
+    Elem* e = &c->begin[index];
     bool changed;
 
     if (c->f20 == 0) {
@@ -2953,19 +2958,20 @@ bool __cdecl f_ee0960(int key, int index, int value)
     else {
         int cur = e->v4a4;
         changed = false;
-        for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-            if (*(int*)(c->begin + i * 0x4e0 + 0x4a4) != cur) {
+        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+            if (c->begin[i].v4a4 != cur) {
                 changed = true;
-                goto save;
+                break;
             }
         }
-        changed = (cur != value);
-        if (!changed)
-            return changed;
-    save:
+        if (!changed) {
+            changed = (cur != value);
+            if (!changed)
+                return changed;
+        }
         g_16c7aa4->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-            *(int*)(c->begin + i * 0x4e0 + 0x4a4) = value;
+        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+            c->begin[i].v4a4 = value;
         g_16c7aa4->f74->Unlock();
     }
 
@@ -2983,19 +2989,20 @@ bool __cdecl f_ee0af0(Container* c, Elem* e, int value)
     bool changed = false;
     if (c->f20 != 0) {
         int cur = e->v4bc;
-        for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-            if (*(int*)(c->begin + i * 0x4e0 + 0x4bc) != cur) {
+        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+            if (c->begin[i].v4bc != cur) {
                 changed = true;
-                goto save;
+                break;
             }
         }
-        changed = (cur != value);
-        if (!changed)
-            return changed;
-    save:
+        if (!changed) {
+            changed = (cur != value);
+            if (!changed)
+                return changed;
+        }
         g_16c7aa4->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-            *(int*)(c->begin + i * 0x4e0 + 0x4bc) = value;
+        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+            c->begin[i].v4bc = value;
         g_16c7aa4->f74->Unlock();
         return changed;
     }
@@ -3020,19 +3027,20 @@ bool __cdecl f_ee0c30(Container* c, Elem* e, int value)
         return true;
     }
     int cur = e->v4c0;
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-        if (*(int*)(c->begin + i * 0x4e0 + 0x4c0) != cur) {
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+        if (c->begin[i].v4c0 != cur) {
             changed = true;
-            goto save;
+            break;
         }
     }
-    changed = (cur != value);
-    if (!changed)
-        return changed;
-save:
+    if (!changed) {
+        changed = (cur != value);
+        if (!changed)
+            return changed;
+    }
     g_16c7aa4->f74->Lock();
-    for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-        *(int*)(c->begin + i * 0x4e0 + 0x4c0) = value;
+    for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+        c->begin[i].v4c0 = value;
     g_16c7aa4->f74->Unlock();
     return changed;
 }
@@ -3043,19 +3051,20 @@ bool __cdecl f_ee0d70(Container* c, Elem_s00ee_0d70* e, int value)
     bool changed = false;
     if (c->f20 != 0) {
         int cur = e->v4c4;
-        for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i) {
-            if (*(int*)(c->begin + i * 0x4e0 + 0x4c4) != cur) {
+        for (int i = 0; i < (int)((c->end - c->begin)); ++i) {
+            if (c->begin[i].v4c4 != cur) {
                 changed = true;
-                goto save;
+                break;
             }
         }
-        changed = (cur != value);
-        if (!changed)
-            return changed;
-    save:
+        if (!changed) {
+            changed = (cur != value);
+            if (!changed)
+                return changed;
+        }
         g_16c7aa4_s00ee_0d70->f74->Lock();
-        for (int i = 0; i < (int)((c->end - c->begin) / 0x4e0); ++i)
-            *(int*)(c->begin + i * 0x4e0 + 0x4c4) = value;
+        for (int i = 0; i < (int)((c->end - c->begin)); ++i)
+            c->begin[i].v4c4 = value;
         g_16c7aa4_s00ee_0d70->f74->Unlock();
         return changed;
     }
@@ -3954,8 +3963,6 @@ void Beh::F3760(int* arg)
 // @ 0x00ee3800
 bool __cdecl f00ee3800(int a1, int a2, int a3, int a4)
 {
-    bool ok = false;
-
     int* state = (int*)FUN_00efc8f0();
     if (state != 0) {
         uint32_t flags = (uint32_t)state[0x224 / 4];
@@ -3977,26 +3984,22 @@ bool __cdecl f00ee3800(int a1, int a2, int a3, int a4)
     SelObj* obj = (SelObj*)mgr->F3e8a0(a1);
     if (a2 != 0x867a9ee9) {
         if (obj == 0)
-            goto done;
+            return false;
         if (FUN_00eece20((int)obj) != a2)
-            goto done;
+            return false;
     }
     if (obj != 0 && !obj->F25490())
         return false;
-    ok = true;
     if (obj == 0)
-        goto done;
+        return true;
     uint8_t* entry = (uint8_t*)(*(int*)((char*)obj + 0x70) + FUN_00efc520() * 0x4e0);
     if (entry[0] == 0)
         return false;
     if (entry[2] == 0)
-        goto done;
+        return true;
     if (obj->F25670())
-        goto done;
+        return true;
     return false;
-
-done:
-    return ok;
 }
 
 // @ 0x00ee3940
@@ -7264,22 +7267,16 @@ bool __cdecl f00eed840(int param)
     int* local = 0;
     int out;
     bool ok;
-    if (!FUN_005bf0e0(param, &local))
-        goto fail;
-    if (local == 0)
-        goto fail;
-    if (!((char(__thiscall*)(void*,int,int*))VTP(local)[0x24 / 4])(local, 0x5888ef41, &out))
-        goto fail;
-    if (*(short*)(out + 0x12) != 9)
-        goto fail;
-    if (*((Prop*)out)->GetInt() == DAT_016c7a28)
+    do {
+        if (!FUN_005bf0e0(param, &local) || local == 0
+            || !((char(__thiscall*)(void*,int,int*))VTP(local)[0x24 / 4])(local, 0x5888ef41, &out)
+            || *(short*)(out + 0x12) != 9
+            || *((Prop*)out)->GetInt() != DAT_016c7a28) {
+            ok = false;
+            break;
+        }
         ok = true;
-    else
-        goto fail;
-    goto done;
-fail:
-    ok = false;
-done:
+    } while (0);
     if (local != 0) {
         RefObj* receiver = (RefObj*)local;
         void** table = *(void***)receiver;
