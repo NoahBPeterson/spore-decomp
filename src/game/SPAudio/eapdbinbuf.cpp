@@ -539,8 +539,7 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
     va_list ap;
 
     va_start(ap, fmt);
-    bool more = true;
-    while (more) {
+    for (;;) {
         char c;
         if (n >= 100)
             break;
@@ -567,11 +566,10 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
             av[n].a_w.w_symbol = va_arg(ap, t_symbol);
             break;
         default:
-            more = false;
-            break;
+            binbuf_add(b, n, av);
+            return;
         }
-        if (more)
-            n++;
+        n++;
     }
     binbuf_add(b, n, av);
 }
