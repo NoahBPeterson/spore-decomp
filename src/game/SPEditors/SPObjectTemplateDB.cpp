@@ -6240,7 +6240,7 @@ bool EcxStubFc::FUN_00560880(void* key, unsigned* out)
 namespace SP {
 bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970& key, const Constraint_s0056_1970& c)
 {
-    mResultSet.clear();
+    FUN_004769b0(&mResultSet, 0, mResultSet.begin(), mResultSet.end());
     FindMatching(&mResultSet, c);
     for (uint32_t* it = mResultSet.begin(); it != mResultSet.end(); ++it) {
         const ResourceKey_s0056_1970& k = mAssetList[*it].mKey;

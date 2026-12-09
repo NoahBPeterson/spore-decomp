@@ -910,10 +910,10 @@ float  __cdecl FUN_00eec5b0();                                           // 0x00
 bool   __cdecl FUN_00552450(void* owner, void** out);                    // 0x00552450
 void*  __cdecl FUN_005507a0(void* handle);                               // 0x005507a0
 namespace UI {
-bool __cdecl cScenarioPlayProgressBar_IsReady();
-bool __cdecl cScenarioPlayProgressBar_HasFlag();
-void __cdecl cScenarioPlayProgressBar_SetAttr(void* object);
-void __cdecl cScenarioPlayProgressBar_Link(void* noun, void* a);
+__declspec(noinline) bool __cdecl cScenarioPlayProgressBar_IsReady();
+__declspec(noinline) bool __cdecl cScenarioPlayProgressBar_HasFlag();
+__declspec(noinline) void __cdecl cScenarioPlayProgressBar_SetAttr(void* object);
+__declspec(noinline) void __cdecl cScenarioPlayProgressBar_Link(void* noun, void* a);
 }
 void   __cdecl FUN_00f39110(void* out);                                  // 0x00f39110
 void   __cdecl FUN_00f14d90(cPathFollower* self, void* target);          // 0x00f14d90
