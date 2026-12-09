@@ -37,7 +37,7 @@ extern float g_1488874;                                  // 0x1488874
 extern float g_15e9874, g_15e9878, g_15e987c;            // 0x15e9874.. (direction)
 
 // ---- items of slice s005b0f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f5c90;                                  // 0x13f5c90 (0.45f)
+extern const float kMinPlaneAlignment = 0.45f;   // clip plane applies only when |dot(dir, mDir)| exceeds this
 extern float g_1485378;                                  // 0x1485378 (0.0f)
 struct cSPEditorBlock;
 struct cSPEditorModel;
@@ -1103,7 +1103,7 @@ void Sd0::FUN_005b1130(float a, float b, float c, float t)
 // @ 0x005b11e0
 void Sd0::FUN_005b11e0(float px, float py, float pz, float dx, float dy, float dz, bool b)
 {
-  if (!b || g_13f5c90 < fabsf(mDirZ * dz + mDirY * dy + mDirX * dx)) {
+  if (!b || kMinPlaneAlignment < fabsf(mDirZ * dz + mDirY * dy + mDirX * dx)) {
     float denom = mDirZ * dz + mDirY * dy + mDirX * dx;
     if (denom != g_1485378) {
       // Keep the retail association: inner = (py*dy + pz*dz) + px*dx and
