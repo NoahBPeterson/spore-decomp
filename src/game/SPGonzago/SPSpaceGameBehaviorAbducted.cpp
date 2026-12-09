@@ -702,30 +702,20 @@ bool Abducted::OnAgentHitsGround(Agent* agent, bool beam, bool flag)
                 else
                     scored = false;
             }
-        } else {
-            if (!sense) goto no_hit;
-            {
-                Vec3 tmp;
-                Spec* sp = FUN_00b3d420()->GetSpeciesFromID(sense->GetObject(&tmp));
-                scored = TerraformingManager()->CheckB(sp->GetKey(), sp->GetClass(), 0, &out13);
-            }
-            goto try_sense;
+        } else if (sense) {
+            Vec3 tmp;
+            Spec* sp = FUN_00b3d420()->GetSpeciesFromID(sense->GetObject(&tmp));
+            scored = TerraformingManager()->CheckB(sp->GetKey(), sp->GetClass(), 0, &out13);
         }
     }
-    if (ctl) {
-        if (terrain->IsInside(ctl->GetSpecies(), &pos)) goto hit_yes;
-    }
-try_sense:
-    if (sense) {
-        Vec3 tmp;
-        if (terrain->IsNear(sense->GetObject(&tmp), pos)) goto hit_yes;
-    }
-no_hit:
     hitTarget = false;
-    goto after_hit;
-hit_yes:
-    hitTarget = true;
-after_hit:
+    if (ctl && terrain->IsInside(ctl->GetSpecies(), &pos)) {
+        hitTarget = true;
+    } else if (sense) {
+        Vec3 tmp;
+        if (terrain->IsNear(sense->GetObject(&tmp), pos))
+            hitTarget = true;
+    }
 
     if (ctl && ctl->GetFlags())
         ctl->GetFlags()->mFlag = !scored;
