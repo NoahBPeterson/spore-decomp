@@ -403,7 +403,7 @@ struct cShadowWorld_s0078_19d0 {
 int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
 extern float g_13f4fd0;
 extern float g_14853e0;
-float gPi = 3.14159274f;
+float g_153ae10 = 3.14159274f;
 float gSqrt2;
 int gSqrt2Initialized;
 extern float g_1633e50, g_1633e58, g_1633e60;
@@ -886,10 +886,10 @@ Vector4_782ce0 FUN_00782ce0(int n, const __m128* m, const float* w)
 float FUN_00782d40(int l, int m)
 {
     if (m == 0)
-        return (float)sqrt((double)((float)(l * 2 + 1) / (g_14853e0 * gPi)));
+        return (float)sqrt((double)((float)(l * 2 + 1) / (g_14853e0 * g_153ae10)));
     float a = FUN_00782bb0(l - m);
     float b = FUN_00782bb0(l + m);
-    return (float)sqrt((double)((a * (float)(l * 2 + 1)) / ((g_14853e0 * gPi) * b)));
+    return (float)sqrt((double)((a * (float)(l * 2 + 1)) / ((g_14853e0 * g_153ae10) * b)));
 }
 
 // @ 0x00782db0
@@ -980,7 +980,7 @@ float FUN_00783130(float theta, unsigned m, float phi, float extra)
     int mm = abs(mi);
     float a = ((float(*)(int, int, float))FUN_00782db0)(l, mm, (float)cos((double)phi));
     float b = FUN_00782d40(l, mm) * a;
-    extra = gPi + extra;
+    extra = g_153ae10 + extra;
     if (mi != 0) {
         if (mi > 0)
             return (float)(cos((double)mm * (double)extra) * gSqrt2 * b);
