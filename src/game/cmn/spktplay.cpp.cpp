@@ -127,9 +127,8 @@ int F_0113f780(int index, int ch, int* out1, int* out2)
             i8++;
             pu++;
         } while (i8 < (int)A8(o + 0x5e));
-        if (!b6) goto LAB_F821;
     }
-    {
+    if (b6) {
         short sv = *(short*)(o + 0x44);
         if (*(int*)(o + 0x50) != 0) {
             *(unsigned short*)(0x16e7ccc + gcc * 8 + 0) = 1;
@@ -137,49 +136,41 @@ int F_0113f780(int index, int ch, int* out1, int* out2)
             *(unsigned*)(0x16e7ccc + gcc * 8 + 4) = *(unsigned*)(sv * 0x20 + o + 0x80);
             A32(0x16e7cc8) = A32(0x16e7cc8) + 1;
         }
+        *(short*)(o + 0x44) = (short)(*(short*)(o + 0x44) + 1);
+        *(int*)(o + 8) = *(int*)(o + 8) + 1;
+        if (*(short*)(o + 0x40) <= *(short*)(o + 0x44)) {
+            *(unsigned short*)(o + 0x44) = 0;
+        }
     }
-    *(short*)(o + 0x44) = (short)(*(short*)(o + 0x44) + 1);
-    *(int*)(o + 8) = *(int*)(o + 8) + 1;
-    if (*(short*)(o + 0x40) <= *(short*)(o + 0x44)) {
-        *(unsigned short*)(o + 0x44) = 0;
-    }
-LAB_F821:
     if (*(short*)(o + 0x34 + ch * 2) == 0) return 0;
-    {
-        int vo = *(short*)(o + 0x28 + ch * 2) * 0x20 + 0x78 + o;
-        *out1 = (*(int*)(vo + 4) * 2) >> 1;
-        *out2 = *(int*)(vo + 4) >> 0x1f;
-        short* ps = (short*)(o + 0x28 + ch * 2);
-        *ps = (short)(*ps + 1);
-        int* pi = (int*)(o + 0x10 + ch * 4);
-        *pi = *pi + 1;
-        int k = 0;
-        unsigned* pu = (unsigned*)(o + 0x10);
-        for (;;) {
-            if (*pu <= *(unsigned*)(o + 0xc)) b7 = 0;
-            k++;
-            pu++;
-            if (!b7) break;
-            if ((int)A8(o + 0x5e) <= k) {
-                *(int*)(o + 0xc) = *(int*)(o + 0xc) + 1;
-                *(int*)(o + 0x48) = *(int*)(o + 0x48) - ((*(int*)(vo + 4) * 2) >> 1);
-                *(int*)(o + 0x4c) = *(int*)(o + 0x4c) + ((*(int*)(vo + 4) * 2) >> 1);
-                goto LAB_F8B3;
-            }
+    int vo = *(short*)(o + 0x28 + ch * 2) * 0x20 + 0x78 + o;
+    *out1 = (*(int*)(vo + 4) * 2) >> 1;
+    *out2 = *(int*)(vo + 4) >> 0x1f;
+    short* ps = (short*)(o + 0x28 + ch * 2);
+    *ps = (short)(*ps + 1);
+    int* pi = (int*)(o + 0x10 + ch * 4);
+    *pi = *pi + 1;
+    int k = 0;
+    unsigned* pu = (unsigned*)(o + 0x10);
+    for (;;) {
+        if (*pu <= *(unsigned*)(o + 0xc)) b7 = 0;
+        k++;
+        pu++;
+        if (!b7) break;
+        if ((int)A8(o + 0x5e) <= k) {
+            *(int*)(o + 0xc) = *(int*)(o + 0xc) + 1;
+            *(int*)(o + 0x48) = *(int*)(o + 0x48) - ((*(int*)(vo + 4) * 2) >> 1);
+            *(int*)(o + 0x4c) = *(int*)(o + 0x4c) + ((*(int*)(vo + 4) * 2) >> 1);
+            break;
         }
-        if (!b7) goto LAB_F8B3;
-        *(int*)(o + 0xc) = *(int*)(o + 0xc) + 1;
-        *(int*)(o + 0x48) = *(int*)(o + 0x48) - ((*(int*)(vo + 4) * 2) >> 1);
-        *(int*)(o + 0x4c) = *(int*)(o + 0x4c) + ((*(int*)(vo + 4) * 2) >> 1);
-    LAB_F8B3:
-        if (*(short*)(o + 0x40) <= *(short*)(o + 0x28 + ch * 2)) {
-            *(unsigned short*)(o + 0x28 + ch * 2) = 0;
-        }
-        *(short*)(o + 0x34 + ch * 2) = (short)(*(short*)(o + 0x34 + ch * 2) - 1);
-        int r = *(int*)(vo + 8 + ch * 4);
-        if (r != 0) return r;
-        return -1;
     }
+    if (*(short*)(o + 0x40) <= *(short*)(o + 0x28 + ch * 2)) {
+        *(unsigned short*)(o + 0x28 + ch * 2) = 0;
+    }
+    *(short*)(o + 0x34 + ch * 2) = (short)(*(short*)(o + 0x34 + ch * 2) - 1);
+    int r = *(int*)(vo + 8 + ch * 4);
+    if (r != 0) return r;
+    return -1;
 }
 
 // @ 0x0113f8f0
