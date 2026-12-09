@@ -15,12 +15,12 @@ extern "C" char g_147bdb0[];
 #include "SP/cSpatialObject.h"
 #include "SP/cTribe.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
 extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
 extern "C" void  FUN_00DA6270(void* pObj, int arg);
@@ -122,9 +122,6 @@ struct AgentArgs {
     U32   m10;               // +0x14
 };
 struct FnD7A020  { void   __thiscall f(AgentArgs args); };
-extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
-extern "C" void* FUN_00F473A0(U32 size, const char* pName, int flags,
-                              int debugFlags, const char* pFile, int line);
 extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
 extern "C" void  FUN_00921580(void* pNode);
 extern "C" void  FUN_00921880(void* pNode, void* pHeader);
@@ -213,8 +210,6 @@ struct Comparator {
 // ---- items of slice s00d78ad0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* FUN_00F473A0(U32 size, const char* pName, int flags,
-                              int debugFlags, const char* pFile, int line);
 extern "C" void  FUN_009216A0(void* pNode, void* pParent, void* pHeader, U32 side);
 
 // ---- items of slice s00d79470 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -827,7 +822,7 @@ RBNode16** RBTree16::InsertNode(RBNode16** ppOut, RBNodeBase* pParent, const RBV
     } else {
         side = 0;
     }
-    RBNode16* pNode = (RBNode16*)FUN_00F473A0(0x20, gSimulatorName, 0, 0, &gAllocFileName, 0xd1);
+    RBNode16* pNode = (RBNode16*)operator new[](0x20, gSimulatorName, 0, 0, &gAllocFileName, 0xd1);
     RBValue16* pDst = &pNode->mPair;
     if (pDst != 0) {
         *pDst = *pValue;
@@ -872,7 +867,7 @@ cTribeGameBehaviorParty* cTribeGameBehaviorParty::Destroy(U8 flag)
     tree.DoNukeSubtree(tree.mAnchor.mpParent);
     ((FnD79FD0*)this)->f();
     if ((flag & 1) != 0) {
-        FUN_00F47380(this);
+        operator delete[](this);
     }
     return this;
 }
@@ -897,7 +892,7 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
         mAgentTree.mSize--;
         FUN_00921580(pFound);
         FUN_00921880(pFound, &mAgentTree.mAnchor);
-        FUN_00F47380(pFound);
+        operator delete[](pFound);
     }
     ((FnD7A020*)this)->f(*reinterpret_cast<AgentArgs*>(&ppBlocks));
 }
