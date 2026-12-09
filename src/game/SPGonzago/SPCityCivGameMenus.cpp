@@ -4,12 +4,13 @@
 
 #include "game/types.h"
 #include "SP/cString.h"
+#include "SP/cGameNounManager.h"
 
 // ---- items of slice s00ce8160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl SP_NounManager();                      // 0x00b3d300 SP::NounManager
+SP::cGameNounManager* __cdecl SP_NounManager();                      // 0x00b3d300 SP::NounManager
 void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __cdecl FUN_00b7d390(void* self);              // 0x00b7d390
@@ -21,8 +22,6 @@ u8    __cdecl FUN_00b5c980(void* self);              // 0x00b5c980
 void* __cdecl FUN_00bd9bf0(void* self);              // 0x00bd9bf0 SP::cCity::GetCivilization
 float __cdecl FUN_00bf06d0(void* self);              // 0x00bf06d0 city_music_index
 float __cdecl FUN_00bef6d0(void* self);              // 0x00bef6d0 SP::cCivilization::GetMoney
-s32   __cdecl FUN_00b1f9d0(void* self);              // 0x00b1f9d0 GetPlayerEmpireOrMinus1
-void* __cdecl FUN_00b25fb0(void* self);              // 0x00b25fb0 GetPlayerCivilization
 void* __cdecl FUN_00b25f40(void* self, u32 id);      // 0x00b25f40 FindNounByID
 u8    __cdecl FUN_00bf19c0(void* self, void* a);     // 0x00bf19c0
 u8    __cdecl FUN_00bdb200(void* self, s32 a);       // 0x00bdb200
@@ -121,13 +120,13 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
   const void* txt = (const void*)((void*(__thiscall*)(void*, u32, u32))FUN_006b55c0)(&s0, 0x46ee610, 0);
   FUN_00b7d2e0(*(void**)(p + 0x5c), (void*)txt);
 
-  void* nm = SP_NounManager();
-  s32 empire = FUN_00b1f9d0(nm);
+  SP::cGameNounManager* nm = SP_NounManager();
+  s32 empire = nm->GetPlayerPoliticalID();
   char* city = *(char**)(p + 0x10c);
   s32 id = ((s32(__thiscall*)(void*))(*(void***)city)[0x84 / 4])(city);
   char* veh = (char*)id;
-  void* nm2 = SP_NounManager();
-  void* civ = FUN_00b25fb0(nm2);
+  SP::cGameNounManager* nm2 = SP_NounManager();
+  SP::cCivilization* civ = nm2->GetPlayerCivilization();
   void* cityCiv = FUN_00bd9bf0(veh);
   u8 b = FUN_00bf19c0(civ, cityCiv);
   if (b != 0) {
@@ -146,8 +145,8 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
       if (c3 != 0) {
         setColor = false;
       } else {
-        void* nm3 = SP_NounManager();
-        void* civ2 = FUN_00b25fb0(nm3);
+        SP::cGameNounManager* nm3 = SP_NounManager();
+        SP::cCivilization* civ2 = nm3->GetPlayerCivilization();
         s32 n = FUN_00bf01f0(civ2, 2, 0);
         if (n < 1) {
           setColor = false;
@@ -364,8 +363,8 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       WStrAppend(strbuf, out, out);
 
       FUN_00b7d2e0(*(void**)(p + 0x68), (void*)strbuf[0]);
-      void* nm2 = SP_NounManager();
-      void* civ = FUN_00b25fb0(nm2);
+      SP::cGameNounManager* nm2 = SP_NounManager();
+      SP::cCivilization* civ = nm2->GetPlayerCivilization();
       float money = (float)FUN_00bef6d0(civ);
       if (money < price) {
         u32 rgb[3]; rgb[0] = *(u32*)0x01485720; rgb[1] = 0; rgb[2] = 0;
