@@ -1045,9 +1045,12 @@ struct RandomLCG {
     unsigned __thiscall RandomUint32Uniform(unsigned range);   // 0x00a68fb0
     float    __thiscall RandomDouble();                        // 0x009360d0
 };
-float        gOutcomeCutoffs[4];             // cumulative roll cutoffs: [0],[1] for unflagged elements, [2],[3] for flagged ones
 Strat_s00cf_7dc0*       DAT_0169d2b8;                   // 0x0169d2b8
 void*        DAT_015fd918;                   // 0x015fd918 app-properties pointer
+float        DAT_0169cc48;                   // 0x0169cc48
+float        DAT_0169cc4c;                   // 0x0169cc4c
+float        DAT_0169cc50;                   // 0x0169cc50
+float        DAT_0169cc54;                   // 0x0169cc54
 RandomLCG    g_cRandomGlobal;                // 0x01601760
 struct CivList {
     void** mpBegin;                          // +0x00
@@ -1965,12 +1968,12 @@ void __stdcall FUN_00cf8ba0(int param)
                 float f = g_cRandomGlobal.RandomDouble();
                 int r;
                 if (e->mbFlag_25 == 1) {
-                    if (f < gOutcomeCutoffs[2])      r = 0;
-                    else if (f < gOutcomeCutoffs[3]) r = 1;
+                    if (f < DAT_0169cc50)      r = 0;
+                    else if (f < DAT_0169cc54) r = 1;
                     else                       r = 2;
                 } else {
-                    if (f < gOutcomeCutoffs[0])      r = 0;
-                    else if (f < gOutcomeCutoffs[1]) r = 1;
+                    if (f < DAT_0169cc48)      r = 0;
+                    else if (f < DAT_0169cc4c) r = 1;
                     else                       r = 2;
                 }
                 e->miField_28 = FUN_00bef920(r);

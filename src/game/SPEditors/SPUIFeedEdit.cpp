@@ -210,7 +210,7 @@ extern wchar_t g_01667bac;
 extern wchar_t g_01667bae;
 extern void* g_0154df28;
 extern "C" void FUN_00623f40();  // 0x00623f40 (LAB_00623f40 callback)
-const wchar_t* kAssetImageSuffix = L".png";    // appended to the asset URL
+extern const wchar_t* g_0152694c;
 unsigned long long __cdecl StrtoU6416(const wchar_t* s, wchar_t** end, int base);  // 0x0092d710
 typedef void(__thiscall* FnPi)(void*, int);
 struct ResourceKey { uint32_t a, b, c; };
@@ -1014,18 +1014,18 @@ extern const wchar_t g_13ec468[];    // L"" 0x013ec468
 struct Key12 {                       // resource key: instance/type/group
     uint32_t a, b, c;
 };
-Key12 kCalloutKeyMode2High = { 0x811778da, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode1 = { 0xc6bdfccc, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode3High = { 0x9d533cda, 0x00b1b104, 0x490f6945 };
+extern Key12    g_15ac190;   // 0x015ac190
+extern Key12    g_15ac19c;   // 0x015ac19c
+extern Key12    g_15ac1cc;   // 0x015ac1cc
 extern Key12    g_15ac1f0;   // 0x015ac1f0
 extern Key12    g_15ac1fc;   // 0x015ac1fc
 extern Key12    g_15ac208;   // 0x015ac208
-Key12 kCalloutKeyMode5Low = { 0x48ee60f0, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode5Fallback = { 0x3a5ea067, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode5High = { 0x12b8ba66, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode6And7Low = { 0x53830374, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode6And7Fallback = { 0xe6c74f99, 0x00b1b104, 0x490f6945 };
-Key12 kCalloutKeyMode6And7High = { 0x8bf4d3f2, 0x00b1b104, 0x490f6945 };
+extern Key12    g_15ac220;   // 0x015ac220
+extern Key12    g_15ac22c;   // 0x015ac22c
+extern Key12    g_15ac238;   // 0x015ac238
+extern Key12    g_15ac250;   // 0x015ac250
+extern Key12    g_15ac25c;   // 0x015ac25c
+extern Key12    g_15ac268;   // 0x015ac268
 struct IWindow_s00ed_74f0 {
 virtual void w0();
 virtual void w1();
@@ -1145,7 +1145,7 @@ struct cGlobals {
 };
 extern cGlobals* g_16c7aa4;                          // 0x016c7aa4
 struct cSporeGuide { void FUN_00ed4930(); };         // thiscall on a global object (ignores ecx)
-cSporeGuide gSporeGuide;
+extern cSporeGuide g_16c7680;                       // 0x016c7680
 cMessageServer* __cdecl MessageServer_s00ed_74f0();             // 0x0067dcc0
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
@@ -2077,7 +2077,7 @@ struct Panel_s00ed_57e0 {
 // ---- items of slice s00ed57e0 end
 
 // ---- items of slice s00ed6720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-Key12 kBadgeCalloutKey = { 0x3cc9f2f3, 0x00b1b104, 0x490f6945 };
+extern Key12 g_15ac184;              // 0x015ac184: last badge callout key
 struct IWindow_s00ed_6720 {
 virtual void w0();
 virtual void w1();
@@ -2973,7 +2973,7 @@ void __stdcall FUN_0065dd30(const wchar_t* s)
     rem = n - i;
   }
   url.Append(s, s + n);
-  const wchar_t* g = kAssetImageSuffix;
+  const wchar_t* g = g_0152694c;
   const wchar_t* ge = g;
   while (*ge)
     ++ge;
@@ -5319,8 +5319,8 @@ bool PanelBase::DoBadgeMessage(int key, void* data, int unused)
             return false;
         }
         void* where = (p != 0) ? (char*)p + 4 : 0;
-        UI_CalloutMessageBox(where, &kBadgeCalloutKey);
-        p->mKey4c.a = kBadgeCalloutKey.a;
+        UI_CalloutMessageBox(where, &g_15ac184);
+        p->mKey4c.a = g_15ac184.a;
         return false;
     }
 
@@ -5541,8 +5541,8 @@ void Panel::FUN_00ed76e0(int mode)
 
     if (mode == 1) {
         if (sim->f3b920()) {
-            CalloutMessageBox(&mCallout, &kCalloutKeyMode1);
-            mCallout.mKey = kCalloutKeyMode1.a;
+            CalloutMessageBox(&mCallout, &g_15ac19c);
+            mCallout.mKey = g_15ac19c.a;
             return;
         }
         ShowCallout();
@@ -5557,18 +5557,18 @@ void Panel::FUN_00ed76e0(int mode)
         key.a = 0; key.b = 0; key.c = 0;
         if (high) {
             switch (idx) {
-            case 0: key = kCalloutKeyMode2High; break;
-            case 1: key = kCalloutKeyMode3High; break;
+            case 0: key = g_15ac190; break;
+            case 1: key = g_15ac1cc; break;
             case 2: key = g_15ac208; break;
-            case 3: key = kCalloutKeyMode5High; break;
-            case 4: case 5: key = kCalloutKeyMode6And7High; break;
+            case 3: key = g_15ac238; break;
+            case 4: case 5: key = g_15ac268; break;
             }
         } else {
             switch (idx) {
             case 0: case 1: SelectionChanged(0); return;
             case 2: key = g_15ac1f0; break;
-            case 3: key = kCalloutKeyMode5Low; break;
-            case 4: case 5: key = kCalloutKeyMode6And7Low; break;
+            case 3: key = g_15ac220; break;
+            case 4: case 5: key = g_15ac250; break;
             }
         }
         CalloutMessageBox(&mCallout, &key);
@@ -5597,12 +5597,12 @@ void Panel::FUN_00ed76e0(int mode)
         break;
 
     case 5:
-        key = kCalloutKeyMode5Fallback;
+        key = g_15ac22c;
         if (!sim->f3b920()) { ShowCallout(); return; }
         break;
 
     case 6: case 7:
-        key = kCalloutKeyMode6And7Fallback;
+        key = g_15ac25c;
         if (!sim->f3b920()) { ShowCallout(); return; }
         break;
     }
@@ -5642,12 +5642,12 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         int* out = (int*)&msg;           // the original reuses the dead message-pointer slot
         Key12 key;
         if (sim->Classify(out)) {
-            if (sim->f3b950()) key = kCalloutKeyMode6And7High;
-            else               key = kCalloutKeyMode6And7Low;
+            if (sim->f3b950()) key = g_15ac268;
+            else               key = g_15ac250;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
             int hint = HintForState(*out);
-            key = kCalloutKeyMode6And7Fallback;
+            key = g_15ac25c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
             cUIHint* h = UIHints()->FindByID(hint);
@@ -5668,12 +5668,12 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         int* out = (int*)&msg;
         Key12 key;
         if (sim->Classify(out)) {
-            if (sim->f3b950()) key = kCalloutKeyMode6And7High;
-            else               key = kCalloutKeyMode6And7Low;
+            if (sim->f3b950()) key = g_15ac268;
+            else               key = g_15ac250;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
             int hint = HintForState(*out);
-            key = kCalloutKeyMode6And7Fallback;
+            key = g_15ac25c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
             cUIHint* h = UIHints()->FindByID(hint);
@@ -5695,12 +5695,12 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         int* out = (int*)&msg;
         Key12 key;
         if (sim->Classify(out)) {
-            if (sim->f3b950()) key = kCalloutKeyMode5High;
-            else               key = kCalloutKeyMode5Low;
+            if (sim->f3b950()) key = g_15ac238;
+            else               key = g_15ac220;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
             int hint = HintForState(*out);
-            key = kCalloutKeyMode5Fallback;
+            key = g_15ac22c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
             cUIHint* h = UIHints()->FindByID(hint);
@@ -5733,7 +5733,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         return true;
 
     case 0x6fcb630:
-        gSporeGuide.FUN_00ed4930();
+        g_16c7680.FUN_00ed4930();
         return false;
 
     case 0x6fcb638: {

@@ -422,10 +422,10 @@ extern "C" double __cdecl acos(double);                          // 0x011e08c8
 extern "C" void __cdecl Start3dSoundByName(unsigned int soundId, unsigned int objectId,
                                            float x, float y, float z);
 char  gbTimerElapsed;                                           // set once the stopwatch has run past its coefficient
-float gFadeFraction;                                           // fraction of the path over which the swarm fades in and out
-extern const float kTurnRateScale = 200.0f;                    // scales the steering rotation axis
-float gPolarAxis[3];                                           // fixed axis the swarm steers around
-float gZeroVec3[3];                                            // the zero vector
+extern float g_16a1078;                                          // 0x016a1078
+extern float g_15a2cec;                                          // 0x015a2cec
+extern float g_16a0ba4, g_16a0ba8, g_16a0bac;                    // 0x016a0ba4 (Vec3 axis)
+extern float g_16a0b0c, g_16a0b10, g_16a0b14;                    // 0x016a0b0c (Vec3)
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_ReadWriteBarrier)
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) : x(a), y(b), z(c) {} };
@@ -516,11 +516,10 @@ struct Swarm {
 // ---- items of slice s00dd9510 end
 
 // ---- items of slice s00dda3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float kDegreesToRadians;
-extern float DAT_016a0ff8;
-extern float DAT_016a0fd8, DAT_016a0fe8;
-float kSpinRateMax, kSpinRateMin;
-float kIdentityMatrix3[9];
+extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
+extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
+extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
+extern float DAT_016a0b28[9];
 extern void  EASTL_allocator_deallocate(void*);         // 0x00f47380  cdecl
 extern void* FUN_0067dd50();                            // 0x0067dd50
 extern void* FUN_0067dd10();                            // 0x0067dd10
@@ -530,7 +529,7 @@ extern float* FUN_00dd91b0();                           // 0x00dd91b0
 extern void  FUN_00dd9080();                            // 0x00dd9080
 float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
-ObjA* gObjAInstance;                                    // ObjA singleton
+extern ObjA* DAT_016a0b08;                              // 0x016a0b08  ObjA singleton
 struct GlobalTimer {
     double FUN_009360d0();                              // 0x009360d0
     int    FUN_00a68fb0(int);                           // 0x00a68fb0
@@ -1847,7 +1846,7 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
     float t = 1.0f - dist / sqrtf((az * az + ay * ay) + ax * ax);
 
     if (b->mFC != 0) {
-        float f3 = gFadeFraction;
+        float f3 = g_16a1078;
         if (b->mD6 != b->mD7) {
             f3 = 0.05f;
         }
@@ -1899,9 +1898,9 @@ void Swarm::FUN_00dd9a10(Boid* b)
 // @ 0x00dd9c10
 bool Swarm::FUN_00dd9c10(Boid* b, int unused)
 {
-    b->mV24.x = gZeroVec3[0];
-    b->mV24.y = gZeroVec3[1];
-    b->mV24.z = gZeroVec3[2];
+    b->mV24.x = g_16a0b0c;
+    b->mV24.y = g_16a0b10;
+    b->mV24.z = g_16a0b14;
 
     float px = b->mPos.x, py = b->mPos.y, pz = b->mPos.z;
     float inv1 = 1.0f / sqrtf((px * px + py * py) + pz * pz + 1e-08f);
@@ -1935,9 +1934,9 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     if (e > 0.99f) {
         e = 0.99f;
     } else if (e < -1.0f) {
-        b->mV18.x = gZeroVec3[0];
-        b->mV18.y = gZeroVec3[1];
-        b->mV18.z = gZeroVec3[2];
+        b->mV18.x = g_16a0b0c;
+        b->mV18.y = g_16a0b10;
+        b->mV18.z = g_16a0b14;
         return false;
     }
     float s = 1.0f - fabsf(e);
@@ -1948,9 +1947,9 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
         s = -0.1f;
     }
 
-    float c1 = uz * gPolarAxis[1] - uy * gPolarAxis[2];
-    float c2 = uy * gPolarAxis[0] - ux * gPolarAxis[1];
-    float c3 = ux * gPolarAxis[2] - uz * gPolarAxis[0];
+    float c1 = uz * g_16a0ba8 - uy * g_16a0bac;
+    float c2 = uy * g_16a0ba4 - ux * g_16a0ba8;
+    float c3 = ux * g_16a0bac - uz * g_16a0ba4;
     float inv3 = 1.0f / sqrtf((c3 * c3 + c2 * c2) + c1 * c1 + 1e-08f);
     float r1 = c1 * inv3;
     float r2 = c2 * inv3;
@@ -1960,22 +1959,22 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
         r2 = -r2;
         r3 = -r3;
     }
-    b->mV18.x = (r1 * kTurnRateScale) * s;
-    b->mV18.y = (r3 * kTurnRateScale) * s;
-    b->mV18.z = (r2 * kTurnRateScale) * s;
+    b->mV18.x = (r1 * g_15a2cec) * s;
+    b->mV18.y = (r3 * g_15a2cec) * s;
+    b->mV18.z = (r2 * g_15a2cec) * s;
 
     Vec4 out;
-    Vec4* q = MakeRotation((const Vec3*)gPolarAxis, &b->mV18, &out);
+    Vec4* q = MakeRotation((const Vec3*)&g_16a0ba4, &b->mV18, &out);
     b->mM48[0] = *q;
 
-    if (gFadeFraction <= t) {
+    if (g_16a1078 <= t) {
         float g = 1.0f;
-        if (1.0f - gFadeFraction < t) {
-            g = 1.0f - (t - (1.0f - gFadeFraction)) / gFadeFraction;
+        if (1.0f - g_16a1078 < t) {
+            g = 1.0f - (t - (1.0f - g_16a1078)) / g_16a1078;
         }
         b->m98 = g;
     } else {
-        b->m98 = t / gFadeFraction;
+        b->m98 = t / g_16a1078;
     }
     b->m98 = b->m98 * 5.0f;
     return true;
@@ -2125,18 +2124,18 @@ void FUN_00dda500(void* edi)
     Q q;
     q.a = 0;
     q.b = 0;
-    q.x = gZeroVec3[0];
-    q.y = gZeroVec3[1];
-    q.z = gZeroVec3[2];
+    q.x = DAT_016a0b0c;
+    q.y = DAT_016a0b10;
+    q.z = DAT_016a0b14;
     q.w = 1.0f;
-    ((Matrix3*)q.m)->Assign(kIdentityMatrix3);
+    ((Matrix3*)q.m)->Assign(DAT_016a0b28);
 
     if (iv != 0) {
         ((IvObj*)iv)->FUN_00dde590(&q);
         float r = 1.0f / sqrt(q.x * q.x + q.y * q.y + q.z * q.z + 1e-8f);
-        float v1 = q.y * r * gPolarAxis[2] - q.z * r * gPolarAxis[1];
-        float v2 = q.z * r * gPolarAxis[0] - gPolarAxis[2] * q.x * r;
-        float v3 = gPolarAxis[1] * q.x * r - q.y * r * gPolarAxis[0];
+        float v1 = q.y * r * DAT_016a0bac - q.z * r * DAT_016a0ba8;
+        float v2 = q.z * r * DAT_016a0ba4 - DAT_016a0bac * q.x * r;
+        float v3 = DAT_016a0ba8 * q.x * r - q.y * r * DAT_016a0ba4;
         if (0.01 < sqrt(v1 * v1 + v2 * v2 + v3 * v3)) {
             float* s = FUN_00dd91b0();
             float* out = (float*)((char*)edi + 0x48);
@@ -2164,7 +2163,7 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
         local[1] = fy;
         local[2] = *(float*)&z;
         if (35.0f <= sqrt(pf[2] * pf[2] + fx * fx + fy * fy) &&
-            30.0f <= gObjAInstance->FUN_00dda160(local, 0))
+            30.0f <= DAT_016a0b08->FUN_00dda160(local, 0))
             break;
         n = n + 1;
         if (999 < n)
@@ -2188,7 +2187,7 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
         float r = RandomRange(DAT_016a0fd8, DAT_016a0fe8);
         param_1->fa8 = r;
         param_1->f98 = r;
-        param_1->dc = RandomRange(kSpinRateMin, kSpinRateMax);
+        param_1->dc = RandomRange(DAT_016a1028, DAT_016a1018);
     }
 }
 
@@ -2208,11 +2207,11 @@ ObjA* ObjA::FUN_00dda920()
     _ReadWriteBarrier();
     w38 = 0;
     w3a = 0;
-    f3c = gZeroVec3[0];
-    f40 = gZeroVec3[1];
-    f44 = gZeroVec3[2];
+    f3c = DAT_016a0b0c;
+    f40 = DAT_016a0b10;
+    f44 = DAT_016a0b14;
     f48 = 1.0f;
-    m4c.copy(kIdentityMatrix3);
+    m4c.copy(DAT_016a0b28);
     p70 = 0;
     return this;
 }
@@ -2256,11 +2255,11 @@ void FUN_00ddaa20(void* self, void* arg)
     Q q;
     q.a = 0;
     q.b = 0;
-    q.x = gZeroVec3[0];
-    q.y = gZeroVec3[1];
-    q.z = gZeroVec3[2];
+    q.x = DAT_016a0b0c;
+    q.y = DAT_016a0b10;
+    q.z = DAT_016a0b14;
     q.w = 1.0f;
-    ((Matrix3*)q.m)->Assign(kIdentityMatrix3);
+    ((Matrix3*)q.m)->Assign(DAT_016a0b28);
 
     Q q2;
     q2.a = 0;
@@ -2278,7 +2277,7 @@ char __stdcall FUN_00ddab10(CObj* p, float dt)
 {
     float f7 = p->f4c;
     float f1 = p->f48;
-    float ang = p->dc * kDegreesToRadians * dt * 0.5f;
+    float ang = p->dc * DAT_016a0b58 * dt * 0.5f;
     float s = sin(ang);
     float c = cos(ang);
     float a = p->ec * s;
@@ -2309,7 +2308,7 @@ int __stdcall FUN_00ddada0(CObj* p, float dt)
 {
     float f1 = p->f4c;
     float f2 = p->f48;
-    float ang = p->dc * kDegreesToRadians * dt * 0.5f;
+    float ang = p->dc * DAT_016a0b58 * dt * 0.5f;
     float s = sin(ang);
     float c = cos(ang);
     float a = p->ec * s;
