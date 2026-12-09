@@ -375,7 +375,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef unsigned int   uintptr_t;
 typedef int            intptr_t;
-extern u32   DAT_016dc1e0;    // k_wormhole key
+u32   gWormholeKey;    // key object queried through the tool manager
 void* __cdecl FUN_00ffbe50();                        // SP::GetUFOSimulator
 int   __cdecl FUN_01021080();                        // GetUniverseContext
 void* __cdecl FUN_010212a0();                        // GetActivePlanetRecord
@@ -2812,7 +2812,7 @@ bool f53a0()
     void* o = *(void**)((char*)s + 0x40);
     void** vt = *(void***)o;
     char (__thiscall* fn)(void*, u32) = (char (__thiscall*)(void*, u32))vt[0x74 / 4];
-    bool found = fn(o, (u32)(uintptr_t)&DAT_016dc1e0) != 0;
+    bool found = fn(o, (u32)(uintptr_t)&gWormholeKey) != 0;
     return found;
 }
 
