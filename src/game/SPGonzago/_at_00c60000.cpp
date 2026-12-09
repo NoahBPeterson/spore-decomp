@@ -32,6 +32,10 @@ extern "C" char g_1475114[];
 extern "C" char g_1578618[];
 
 #include "game/types.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cPlanet.h"
@@ -1419,7 +1423,6 @@ void* __cdecl FUN_00c87770(void* self);           // 0x00c87770 cSPSpaceInventor
 bool  __cdecl FUN_00c87580(void* self);           // 0x00c87580 serialize helper
 bool  __cdecl FUN_00c879a0(void* self);           // 0x00c879a0 deserialize helper
 bool  __cdecl FUN_00e3aa70(void* stream, const u32* value, int count, int); // 0x00e3aa70 IO::WriteUint32
-bool  __cdecl FUN_0093a780(void* stream, void* out, int count, int);        // 0x0093a780 IO::ReadInt32
 void* __cdecl FUN_00692f90(void* self, void* a, void* b, int c); // 0x00692f90 cVarListSerializer ctor
 bool  __cdecl FUN_00692900(void* self, void* stream);            // 0x00692900 Serialize (write)
 bool  __cdecl FUN_00693e10(void* self, void* stream);            // 0x00693e10 Serialize (read)
@@ -1465,7 +1468,6 @@ void* __cdecl FUN_00b18590(void* a, void* b);         // 0xb18590  SP::cGameData
 void* __cdecl FUN_00c88a90(void* a, void* b);         // 0xc88a90  Simulator::cSpatialObject::Write
 void* __cdecl FUN_00692f90(void* a, void* b, void* c, void* d); // 0x692f90 cVarListSerializer::cVarListSerializer
 void* __cdecl FUN_00692900_s00c6_f6e0(void* a, void* b);         // 0x692900 cVarListSerializer::Serialize
-void* __cdecl FUN_0093aa70(void* a, void* b, void* c, void* d); // 0x93aa70 EA::IO::WriteUint32
 void* __cdecl FUN_00ac0450(void* self);               // 0xac0450
 void* __cdecl FUN_00c8b2e0(void* self);                // 0xc8b2e0  Simulator::cSpatialObject
 void* __cdecl FUN_00c8a550(void* a, void* b);         // 0xc8a550  Simulator::cSpatialObject::LoadModel
@@ -1512,7 +1514,7 @@ struct SimOrnament {
     void  SetStyleModel(int style, void* a, int model); // 0x00c6f770
     bool  IsPlayerOwned();                           // 0x00c6f7b0
     SimOrnament();                                   // 0x00c6f7f0
-    bool  Write(void* pArchive);                     // 0x00c6f990
+    bool  Write(SP::cIObjectDatabaseOStream* pArchive);   // 0x00c6f990
     void  Destroy();                                 // 0x00c6fac0
 };
 struct SimCursorAttachment {
@@ -1550,15 +1552,6 @@ struct VarListSerializer {
 };
 struct GameDataPart_c6f990 { bool Write(void* pArchive); };      // 0xb18590
 struct SpatialObjPart_c6f990 { bool Write(void* pArchive); };    // 0xc88a90
-struct ArcStream_c6f990 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void* GetHandle();      // +0x18
-};
-struct Archive_c6f990 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual ArcStream_c6f990* GetStream();  // +0x20
-};
 struct GameDataBase_s00c6_f6e0 { void ctor(); };              // 0xb18660
 struct SpatialBase_s00c6_f6e0  { void ctor(); };              // 0xc89630
 struct CombatantBase{ void ctor(); };              // 0xbfd4e0
@@ -4416,26 +4409,16 @@ void* __fastcall FUN_00c6f3d0(void* self, void* /*edx*/)
   return self;
 }
 
-struct IStreamHolder_c6f4 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14();
-  virtual void* GetStream();   // +0x18
-};
-inline void WriteUint32_c6f4(void* stream, u32 value)
+inline void WriteUint32_c6f4(EA::IO::IStream* stream, u32 value)
 {
-  FUN_0093aa70(stream, &value, (void*)1, 0);
+  EA::IO::WriteUint32(stream, &value, 1, 0);
 }
-struct IStreamOwner_c6f4 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual IStreamHolder_c6f4* GetHolder();   // +0x20
-};
 
 // @ 0x00c6f470
-u8 __fastcall FUN_00c6f470(void* self, void* /*edx*/, void* stream)
+u8 __fastcall FUN_00c6f470(void* self, void* /*edx*/, SP::cIObjectDatabaseOStream* stream)
 {
   char* p = (char*)self;
-  WriteUint32_c6f4(((IStreamOwner_c6f4*)stream)->GetHolder()->GetStream(), 0x073905ae);
+  WriteUint32_c6f4(stream->GetRecord()->GetStream(), 0x073905ae);
   u8 ok = ((u8(__thiscall*)(void*, void*))FUN_00c87580)(self, stream);
   u32 ser[645];   // cVarListSerializer, 0xa14 bytes
   ((void*(__thiscall*)(void*, void*, void*, int))FUN_00692f90)(
@@ -4445,13 +4428,13 @@ u8 __fastcall FUN_00c6f470(void* self, void* /*edx*/, void* stream)
 }
 
 // @ 0x00c6f500
-u8 __fastcall FUN_00c6f500(void* self, void* /*edx*/, void* stream)
+u8 __fastcall FUN_00c6f500(void* self, void* /*edx*/, SP::cIObjectDatabaseIStream* stream)
 {
   char* p = (char*)self;
-  char* a = (char*)((void*(__thiscall*)(void*))(*(void***)stream)[0x20 / 4])(stream);
-  void* s = ((void*(__thiscall*)(void*))(*(void***)a)[0x18 / 4])(a);
-  u32 tag;
-  FUN_0093a780(s, &tag, 1, 0);
+  EA::ResourceMan::Record* a = stream->GetRecord();
+  EA::IO::IStream* s = a->GetStream();
+  int32_t tag;
+  EA::IO::ReadInt32(s, &tag, 1, 0);
   u8 ok = ((u8(__thiscall*)(void*, void*))FUN_00c879a0)(self, stream);
   u32 ser[645];   // cVarListSerializer, 0xa14 bytes
   ((void*(__thiscall*)(void*, void*, void*, int))FUN_00692f90)(
@@ -4614,15 +4597,15 @@ SimOrnament::SimOrnament()
     *(void**)mCombatant_148 = &PTR_FUN_014720b8;
 }
 
-static __forceinline void WriteClassId_c6f990(void* handle, unsigned id)
+static __forceinline void WriteClassId_c6f990(EA::IO::IStream* handle, uint32_t id)
 {
-    FUN_0093aa70(handle, &id, (void*)1, 0);
+    EA::IO::WriteUint32(handle, &id, 1, 0);
 }
 
 // @ 0x00c6f990
-bool SimOrnament::Write(void* pArchive)
+bool SimOrnament::Write(SP::cIObjectDatabaseOStream* pArchive)
 {
-    WriteClassId_c6f990(((Archive_c6f990*)pArchive)->GetStream()->GetHandle(), 0x175cdc9);
+    WriteClassId_c6f990(pArchive->GetRecord()->GetStream(), 0x175cdc9);
     bool b = ((GameDataPart_c6f990*)this)->Write(pArchive) && ((SpatialObjPart_c6f990*)mSpatial_70)->Write(pArchive);
     VarListSerializer ser(this, &DAT_01578698, 0x1a80d26);
     if (b && ser.Serialize(pArchive)) return true;
