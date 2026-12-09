@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_145b9a0[];
 extern "C" char g_156ad88[];
 
 #include "game/types.h"
@@ -630,20 +629,19 @@ struct T {
         off = o;
     }
 };
-extern T g_0157ea38, g_0157ea74, g_0157eab0, g_0157eaec, g_0157eb28;
+T gPostTutorialDelayTimerMatingProperty, gPostTutorialDelayTimerFoodProperty, gTribeAppearanceProperty, gBabyGrowthTimersProperty, gNPCTribeSpeciesKeysProperty;
 // ---- items of slice s0135d100 end
 
 // ---- items of slice s00cc5fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fTribeScale;     // 0x0157e940 (declared in the block above)
-extern float    g_f158135c;     // 0x0158135c  relationship threshold (class 1)
-extern float    g_f1581360;     // 0x01581360  relationship threshold (class 2)
-extern float    g_f1581364;     // 0x01581364  relationship threshold (class 3)
-extern float    g_f1581378;     // 0x01581378  relationship reset value
+float    gRelationshipThresholdClass1;     // 0x0158135c  relationship threshold (class 1)
+float    gRelationshipThresholdClass2;     // 0x01581360  relationship threshold (class 2)
+float    gRelationshipThresholdClass3;     // 0x01581364  relationship threshold (class 3)
+float    gRelationshipResetValue;     // 0x01581378  relationship reset value
 extern uint64_t g_t15812c0;     // 0x015812c0  elapsed-time threshold (64-bit)
 extern void DoInsertKey4(void* v, uint32_t* where, const uint32_t& value);   // 0x00b96600
 extern void FillEntryPushBack(void* v, const void* value);                   // 0x004e19a0
-extern float g_f13f9428;        // 0x013f9428  seconds->milliseconds scale
-extern float g_f13ebc5c;        // 0x013ebc5c  default timer property value
+extern const float kMillisecondsToSeconds = 0.001f;   // 0x013f9428
 struct Vec3 { float x, y, z; };
 class cSpatial
 {
@@ -855,8 +853,10 @@ virtual void v21();
 };
 cObjectTemplateDB* ObjectTemplateDB();                  // 0x0067cb40
 uint32_t* FUN_00c8ea70(uint32_t n);
-struct cG1581208 { uint32_t GetDefault(); };
-extern cG1581208 g_1581208;
+namespace SP {
+struct cTribeTuningData { uint32_t GetDefault(); char pad[0x18]; };
+cTribeTuningData gTribeTuningData;
+}
 cTribe* CreateTribe(const Vec3* pos, uint32_t a, uint32_t b, uint32_t c, uint32_t d, void* e);   // 0x00c93160
 void ValidateHerdLocationsForTribe(cTribe* t);          // 0x00cc5850
 void FUN_00cd4770(cNearNoun* n, cTribe* t);             // cdecl
@@ -945,7 +945,7 @@ struct cSPTimer_s00cc_5fe0
     uint64_t GetElapsedTime();      // 0x00bc3190 (__int64 in edx:eax)
 };
 struct cTerrainSphere { char pad0[0x1100]; uint32_t mHandle; };
-float  g_f13ebc5c;                              // 0x013ebc5c default timer value
+extern const float kDefaultFeedbackTimerLimit = 25.0f;   // 0x013ebc5c
 uint32_t* operator_delete(void* p);             // 0x00f47380
 struct cRelationshipManager
 {
@@ -1194,7 +1194,7 @@ bool __declspec(noinline) ForEach(cTimerFactory* pFactory, cTimerMap* pMap)
             pEvent->Activate(pFactory);
         cGonzagoTimer* pTimer = &pNode->mValue.mTimer;
         if (pTimer)
-            pFactory->InitTimer(pTimer, (void*)g_156ad88, (const wchar_t*)g_145b9a0);
+            pFactory->InitTimer(pTimer, (void*)g_156ad88, L"cGonzagoTime");
         pNode = (cTimerNode*)RBTreeIncrement(pNode);
     }
     return true;
@@ -1739,7 +1739,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     uint32_t sel2 = table[nTribes * 2 - 2];
     FUN_00c8ea70(sel2);
     uint32_t v0 = 5;
-    uint32_t v1 = g_1581208.GetDefault();
+    uint32_t v1 = SP::gTribeTuningData.GetDefault();
     if (sel2 > 0)
     {
         uint32_t* rec = FUN_00c8ea70(sel2);
@@ -1860,7 +1860,7 @@ void cNpcTribeControllerW::OnTick(uint64_t dt)
     (void)trib;
 
     float scale = g_fTribeScale;
-    float seconds = (float)(__int64)dt * g_f13f9428;
+    float seconds = (float)(__int64)dt * kMillisecondsToSeconds;
     scale = scale - seconds;
     g_fTribeScale = scale;
 
@@ -1884,7 +1884,7 @@ goTail:
                 {
                     if (!mTimer10.IsRunning())
                         mTimer10.Restart();
-                    float lim = GetPropertyFloat(g_pGameProps, 0x3d346a77, g_f13ebc5c);
+                    float lim = GetPropertyFloat(g_pGameProps, 0x3d346a77, kDefaultFeedbackTimerLimit);
                     uint64_t el = mTimer10.GetElapsedTime();
                     b1 = ((double)(unsigned __int64)el * 0.001 < (double)lim);
                 }
@@ -1893,7 +1893,7 @@ goTail:
                 {
                     if (!mTimer30.IsRunning())
                         mTimer30.Restart();
-                    float lim = GetPropertyFloat(g_pGameProps, 0x1a09d79e, g_f13ebc5c);
+                    float lim = GetPropertyFloat(g_pGameProps, 0x1a09d79e, kDefaultFeedbackTimerLimit);
                     uint64_t el = mTimer30.GetElapsedTime();
                     b2 = ((double)lim < (double)(unsigned __int64)el * 0.001);
                 }
@@ -1968,9 +1968,9 @@ goTail:
                             float self = FUN_00c8ead0_of(obj);
                             int cls2 = rm->Classify(self);
                             float delta = 0.0f;
-                            if (cls == 1)      delta = g_f158135c - rel;
-                            else if (cls == 2) delta = g_f1581360 - rel;
-                            else if (cls == 3) delta = g_f1581364 - rel;
+                            if (cls == 1)      delta = gRelationshipThresholdClass1 - rel;
+                            else if (cls == 2) delta = gRelationshipThresholdClass2 - rel;
+                            else if (cls == 3) delta = gRelationshipThresholdClass3 - rel;
                             if (delta < 0.0f)
                             {
                                 int emp2 = GetPlayerEmpireOrMinus1();
@@ -1981,7 +1981,7 @@ goTail:
                             obj->GetEmpire(emp3);
                             float rel3 = RelationshipManager()->CalculateRelationshipAbsolute(0, 0);
                             int cls3 = RelationshipManager()->Classify(rel3);
-                            obj->mField2cc = (cls3 > cls2) ? g_f1581378 : 0.0f;
+                            obj->mField2cc = (cls3 > cls2) ? gRelationshipResetValue : 0.0f;
                         }
                     }
                 }
@@ -2048,9 +2048,9 @@ goTail:
 // @ 0x0135d100
 void FUN_0135d100()
 {
-    g_0157ea38 = T("mPostTutorialDelayTimer_Mating", 0x5ee5e11u, 0x10, fn_00692ca0, fn_00ae3470, fn_00ae3490, fn_00c2e4e0, fn_00692fb0, fn_00ae3310, fn_00ac8050);
-    g_0157ea74 = T("mPostTutorialDelayTimer_Food", 0x66a2038u, 0x30, fn_00692ca0, fn_00ae3470, fn_00ae3490, fn_00c2e4e0, fn_00692fb0, fn_00ae3310, fn_00ac8050);
-    g_0157eab0 = T("mTribeAppearanceProperty", 0x629a22du, 0xfc, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    g_0157eaec = T("mBabyGrowthTimers", 0x57a481eu, 0x60, fn_00692ca0, fn_00cc5d40, fn_00cc54f0, fn_00c2e4e0, fn_00692fb0, fn_00cc5010, fn_00d022e0);
-    g_0157eb28 = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, fn_00692ca0, fn_00c95780, fn_00c6adc0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00c6c4e0);
+    gPostTutorialDelayTimerMatingProperty = T("mPostTutorialDelayTimer_Mating", 0x5ee5e11u, 0x10, fn_00692ca0, fn_00ae3470, fn_00ae3490, fn_00c2e4e0, fn_00692fb0, fn_00ae3310, fn_00ac8050);
+    gPostTutorialDelayTimerFoodProperty = T("mPostTutorialDelayTimer_Food", 0x66a2038u, 0x30, fn_00692ca0, fn_00ae3470, fn_00ae3490, fn_00c2e4e0, fn_00692fb0, fn_00ae3310, fn_00ac8050);
+    gTribeAppearanceProperty = T("mTribeAppearanceProperty", 0x629a22du, 0xfc, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
+    gBabyGrowthTimersProperty = T("mBabyGrowthTimers", 0x57a481eu, 0x60, fn_00692ca0, fn_00cc5d40, fn_00cc54f0, fn_00c2e4e0, fn_00692fb0, fn_00cc5010, fn_00d022e0);
+    gNPCTribeSpeciesKeysProperty = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, fn_00692ca0, fn_00c95780, fn_00c6adc0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00c6c4e0);
 }
