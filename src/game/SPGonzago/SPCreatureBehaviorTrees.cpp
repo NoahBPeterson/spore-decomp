@@ -13,6 +13,7 @@
 #include "SP/cGameData.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "SP/cSPTimer.h"
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
 #include <string.h>
@@ -2150,14 +2151,12 @@ struct X {
     void  FUN_00bcb430();
     void  FUN_00c17350(int, int);
     void  FUN_00bc98f0(int, int);
-    void  FUN_00bc3130();   // 0x00bc3130 (cSPTimer::Restart)
     void  FUN_0067c8c0();
     void  FUN_00d9ff00();
     void  FUN_00da0070(int*);
     void  FUN_00da0120(int*);
     void  FUN_00da01a0();
     void  FUN_00d9ccc0(float fValue, float fUnused);
-    bool  FUN_00c232d0();
     X*    FUN_00d9eb70(int);
     void  FUN_00d9ebc0(u32);
 };
@@ -3318,8 +3317,8 @@ void X::FUN_00da0070(int* param_2)
     ((VecErase*)(self + 0x64))->erase(it, end);
     Poly* p = (Poly*)((VObj*)param_2)->p3(0x4f176642);
     if (p != 0) {
-        X* c = (X*)p;
-        if (c->FUN_00c232d0())
+        SP::cSPCreatureCitizen* c = (SP::cSPCreatureCitizen*)p;
+        if (c->IsLeader())
             ((X*)mgr)->FUN_00bc9b60();
     }
     if (*(int*)(self + 0x64) == *(int*)(self + 0x68))
@@ -3514,7 +3513,7 @@ void __cdecl FUN_00da06f0(int* param_1)
     int eax = *(int*)(*(int*)((char*)param_1 + 0xb4c) + 0x600);
     if (eax != 0)
         ((X*)&gPoolBase)->FUN_00d9eb70(*(int*)(eax + 0x1a8))->FUN_00da0120(param_1);
-    ((X*)((char*)param_1 + 0xfd0))->FUN_00bc3130();
+    ((SP::cSPTimer*)((char*)param_1 + 0xfd0))->Restart();
     ((X*)param_1)->FUN_00c17350(0x950a2438, 0);
     ((X*)(*(int*)((char*)param_1 + 0xb4c) + 8))->FUN_00bc98f0(0, 0x200000);
     ((X*)(*(int*)((char*)param_1 + 0xb4c) + 8))->FUN_00bc98f0(0, 0x2000000);
