@@ -900,7 +900,7 @@ extern "C" void  __cdecl FUN_0103fc10(void* a, void* b);           // 0x0103fc10
 extern "C" void* __cdecl FUN_0103c8a0(void* a, void* b, void* c);  // 0x0103c8a0
 extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 SP::NounManager
 extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
-extern "C" void* __cdecl FUN_00b3d2c0(void* a);                    // 0x00b3d2c0 SP::RelationshipManager
+void* __cdecl SP_RelationshipManager();                    // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 SP::EventLog
 extern "C" void* __cdecl FUN_00b8dad0(void);                       // 0x00b8dad0
 extern "C" void* __cdecl FUN_00675250(int a, int b);               // 0x00675250 Achievements::Controller
@@ -4541,7 +4541,7 @@ void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* p
             char cVar3 = ((tHost*)sphere)->FUN_00c75650();
             if (cVar3 == 0) {
                 void* uVar10 = ((void*(__thiscall*)(void*, int))VFN(piVar7, 0x4c))(piVar7, 0x526e5d8);
-                void* rel = FUN_00b3d2c0(uVar10);
+                void* rel = SP_RelationshipManager();
                 float fVar13 = *(float*)&uVar10;
                 fVar13 = *(float*)&uVar10;
                 (void)rel;

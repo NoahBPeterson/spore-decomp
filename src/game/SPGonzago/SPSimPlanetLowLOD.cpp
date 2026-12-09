@@ -296,8 +296,6 @@ struct cTargetList {
     void ClearOne();                        // 0x00c7dc20
     bool UpdateTarget(void* target);        // 0x00c7d240
     void Update();                          // 0x00c7dcb0
-    bool Write(SP::cIObjectDatabaseOStream* stream);               // 0x00c7dfe0
-    bool Read(SP::cIObjectDatabaseIStream* stream);                // 0x00c7e0a0
     void* Get(int* idx);                    // 0x00c7e1a0
 };
 // ---- items of slice s00c7d120 end
@@ -341,8 +339,8 @@ struct CubeCell {                       // 0x54 bytes
     uint32_t pad00[8];                  // 0x00
     uint8_t  m1F9C;                     // 0x20  (absolute 0x1f9c in cell #0x5f)
     uint8_t  pad21[0x33];               // 0x21..0x53
-    void FUN_00c7dfe0(void* s);         // 0xc7dfe0
-    void FUN_00c7e0a0(void* s);         // 0xc7e0a0
+    bool Write(SP::cIObjectDatabaseOStream* stream);   // 0x00c7dfe0
+    bool Read(SP::cIObjectDatabaseIStream* stream);    // 0x00c7e0a0
 };
 struct CubeElem {                       // 0x54 bytes (face grid element, ctor)
     uint32_t m00;                       // 0x00
@@ -385,8 +383,8 @@ struct CS {
     void      FUN_00c7e2f0(char b);
     void      FUN_00c7e5d0(int a2, int a3, int a4, int a5, void* cb, int a7, int a8);
     void      FUN_00c7e780(int a2, void* cb, int a4, int a5);
-    bool      FUN_00c7e8f0(void* s);
-    bool      FUN_00c7e950(void* s);
+    bool      FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s);
+    bool      FUN_00c7e950(SP::cIObjectDatabaseIStream* s);
     bool      FUN_00c7e9b0(int msg, int unk);
     CubeElem* FUN_00c7eaf0(float* p);
     void      FUN_00c7ecb0();
@@ -781,7 +779,7 @@ struct ResourceKey {
 // ---- items of slice s00c830f0 end
 
 // @ 0x00c7dfe0
-bool cTargetList::Write(SP::cIObjectDatabaseOStream* stream)
+bool CubeCell::Write(SP::cIObjectDatabaseOStream* stream)
 {
     SP::cVarListSerializer ser1(this, g_1579c58, 0x1a80d26u);
     bool ok = ser1.Serialize(*stream);
@@ -803,7 +801,7 @@ bool cTargetList::Write(SP::cIObjectDatabaseOStream* stream)
 }
 
 // @ 0x00c7e0a0
-bool cTargetList::Read(SP::cIObjectDatabaseIStream* stream)
+bool CubeCell::Read(SP::cIObjectDatabaseIStream* stream)
 {
     SP::cVarListSerializer ser1(this, g_1579c58, 0x1a80d26u);
     bool ok = ser1.Serialize(*stream);
@@ -945,32 +943,32 @@ void CS::FUN_00c7e780(int a2, void* cb, int a4, int a5)
 extern SP::cDataSerializerGeneric gSimPlanetLowLODSerializer; // 0x01579cd0
 
 // @ 0x00c7e8f0
-bool CS::FUN_00c7e8f0(void* s)
+bool CS::FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s)
 {
     CubeCell* cell = h.mCells;
     int count = 0x60;
     do {
-        cell->FUN_00c7dfe0(s);
+        cell->Write(s);
         ++cell;
     } while (--count != 0);
     SP::cVarListSerializer ser(this, &gSimPlanetLowLODSerializer,
         SP::cVarListSerializer::kSignature);
-    bool result = ser.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(s)) ? true : false;
+    bool result = ser.Serialize(*s) ? true : false;
     return result;
 }
 
 // @ 0x00c7e950
-bool CS::FUN_00c7e950(void* s)
+bool CS::FUN_00c7e950(SP::cIObjectDatabaseIStream* s)
 {
     CubeCell* cell = h.mCells;
     int count = 0x60;
     do {
-        cell->FUN_00c7e0a0(s);
+        cell->Read(s);
         ++cell;
     } while (--count != 0);
     SP::cVarListSerializer ser(this, &gSimPlanetLowLODSerializer,
         SP::cVarListSerializer::kSignature);
-    bool result = ser.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(s)) ? true : false;
+    bool result = ser.Serialize(*s) ? true : false;
     return result;
 }
 

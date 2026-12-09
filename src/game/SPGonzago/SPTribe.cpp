@@ -1536,7 +1536,7 @@ extern const char g_SimulatorName[];           // 0x013f09b4
 extern "C" void* __cdecl FUN_00cd40b0();                                 // 0x00cd40b0
 extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
                                       void* dst, void* ctx);             // 0x00829110
-extern "C" void* __cdecl FUN_00b3d2c0();                                 // 0x00b3d2c0
+void* __cdecl SP_RelationshipManager();                                 // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00b3d300
 extern "C" void* __cdecl FUN_00b5b800();                                 // 0x00b5b800
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
@@ -6264,7 +6264,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
   cString text;
   text.ctor();
 
-  void* relMgr = FUN_00b3d2c0();
+  void* relMgr = SP_RelationshipManager();
   void* mode = FUN_00b5b800();
 
   char* selected = 0;
@@ -6322,7 +6322,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
       void* playerTribe = ((cGameNounManager*)nouns)->GetPlayerTribe();
       u32 a = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
       u32 b = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-      relMgr = FUN_00b3d2c0();
+      relMgr = SP_RelationshipManager();
       float f = ((cRelationshipManager*)relMgr)->GetRelationship((void*)a);
       FUN_005f9450(out, "\n  This Tribe Feelings for Player [%.3f]:", (double)f);
 
@@ -6331,7 +6331,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
         u32 ev = (u32)*p;
         u32 c = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
         u32 d = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
-        relMgr = FUN_00b3d2c0();
+        relMgr = SP_RelationshipManager();
         float val = ((cRelationshipManager*)relMgr)->CalculateRelationshipEvent((void*)c, (void*)d);
         float absVal = val < 0 ? -val : val;
         if (absVal >= 0.1f) {
@@ -6345,7 +6345,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
         u32 ev = (u32)*p;
         u32 c = ((u32(__thiscall*)(void*))VF(tribe, 0x4c))(tribe);
         u32 d = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
-        relMgr = FUN_00b3d2c0();
+        relMgr = SP_RelationshipManager();
         float val = ((cRelationshipManager*)relMgr)->CalculateRelationshipEvent((void*)c, (void*)d);
         float absVal = val < 0 ? -val : val;
         if (absVal >= 0.1f) {
