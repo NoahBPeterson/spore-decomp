@@ -443,18 +443,21 @@ int __cdecl FUN_00b3d550(float* v)
 
 // @ 0x00b3d5f0
 bool C101::M_d5f0()
-{    switch (nMode) {
-    case 0: goto body;
-    case 1: goto body;
+{
+    switch (nMode) {
+    case 0: {
+        Obj40* o = p40;
+        return o->b75 != 0 && (o->b70 != 0 || b35 != 0);
+    }
+    case 1: {
+        Obj40* o = p40;
+        return o->b75 != 0 && (o->b70 != 0 || b35 != 0);
+    }
     case 2:
         return true;
     }
     return false;
-body:
-    {
-        Obj40* o = p40;
-        return o->b75 != 0 && (o->b70 != 0 || b35 != 0);
-    }}
+}
 
 // @ 0x00b3d630
 float C101::M_d630()
@@ -463,35 +466,39 @@ float C101::M_d630()
     if (f18 > 0.0f)
         return f18;
     switch (nMode) {
-    case 0: goto mode01;
-    case 1: goto mode01;
+    case 0: {
+        float r = ((V70*)p40)->f70();
+        return r * f10;
+    }
+    case 1: {
+        float r = ((V70*)p40)->f70();
+        return r * f10;
+    }
     case 2:
         local = p40->f44;
         break;
     }
     return (*(volatile float*)&local) * f10;
-mode01:
-    {
-        float r = ((V70*)p40)->f70();
-        return r * f10;
-    }
 }
 
 // @ 0x00b3d6a0
 void* C101::M_d6a0()
 {
     switch (nMode) {
-    case 0: goto body;
-    case 1: goto body;
-    case 2:
-        return ((C7C*)FUN_00b3d3c0(p40))->f480(p40);
-    }
-    return 0;
-body:
-    {
+    case 0: {
         Obj40* o = p40;
         void* a = ((VB0*)o)->fB0();
         void* b = ((VAC*)o)->fAC(a);
         return ((C7C*)FUN_00b3d3c0(b))->f360(b);
     }
+    case 1: {
+        Obj40* o = p40;
+        void* a = ((VB0*)o)->fB0();
+        void* b = ((VAC*)o)->fAC(a);
+        return ((C7C*)FUN_00b3d3c0(b))->f360(b);
+    }
+    case 2:
+        return ((C7C*)FUN_00b3d3c0(p40))->f480(p40);
+    }
+    return 0;
 }
