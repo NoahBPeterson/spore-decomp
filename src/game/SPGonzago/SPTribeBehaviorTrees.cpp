@@ -30,7 +30,7 @@ extern "C" char g_147c2c4[];
 #include <stddef.h>
 #include <float.h>
 
-extern const float kFloatMax = FLT_MAX;            // "no target" / unbounded distance
+extern const float g_147c218 = FLT_MAX;            // "no target" / unbounded distance
 extern const float kHundred = 100.0f;              // health percentage scale
 extern const unsigned int kToolSearchOrder[10] = { 1, 2, 3, 9, 8, 7, 4, 5, 6, 10 };   // tool types checked in turn
 #include "SP/cReservationGrid.h"
@@ -4534,7 +4534,7 @@ static void InitLoc74(Loc74* loc)
     loc->pad24 = 0;
     loc->b4c = 0;
     loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; loc->f5c = 0.0f;
-    loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = kFloatMax; loc->f6c = 0.0f; loc->i70 = 0;
+    loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = g_147c218; loc->f6c = 0.0f; loc->i70 = 0;
 }
 // ---- items of slice s00db10d0 end
 
@@ -6455,12 +6455,12 @@ float __cdecl FUN_00da6bb0(cSPCreatureCitizen* c)
             if (c->Proximity(s, 1.0f, 0.0f) != 0 || c->vc0(s, 1.0f, 0.0f) != 0) {
                 void* r = FUN_00ac80d0(s, 0x18eb45e);
                 if (r != 0) {
-                    c->mpBTree->mStimuli.PlayWith(0x8000, 0, kFloatMax, r);
+                    c->mpBTree->mStimuli.PlayWith(0x8000, 0, g_147c218, r);
                     return 0.0f;
                 }
                 void* r2 = FUN_00ac80d0(s, 0x18eb4b7);
                 if (r2 != 0)
-                    c->mpBTree->mStimuli.PlayWith(0x400, 0, kFloatMax, r2);
+                    c->mpBTree->mStimuli.PlayWith(0x400, 0, g_147c218, r2);
             }
         }
     }
@@ -6748,7 +6748,7 @@ u8 __cdecl FUN_00da7470(cSPCreatureCitizen* c, u32 a, u32 b, u8 flags, void* p5,
         float n = *out - delta;
         *out = n;
         if (n < 0.0f) {
-            c->mCombat.v18(kFloatMax, -1, 2, (void*)&g_f169f408, 0);
+            c->mCombat.v18(g_147c218, -1, 2, (void*)&g_f169f408, 0);
             return 0;
         }
     }
@@ -7344,7 +7344,7 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
   }
   {
     u32 q = *(u32*)0x0169ef30;
-    float fv = kFloatMax;
+    float fv = g_147c218;
     FUN_00c24680(0, 0x800, fv, q, 0, 0);
   }
   {
@@ -7832,7 +7832,7 @@ uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_
 // @ 0x00daad10
 uint32_t __fastcall FUN_00daad10(SelObj* p)
 {
-    float local = kFloatMax;
+    float local = g_147c218;
     void** pEnd = p->mpEnd;
     void** ppCur = p->mpBegin;
     for (; ppCur != pEnd; ppCur++) {
@@ -9109,7 +9109,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
             return true;
         }
     }
-    c->mpBehavior->mStimuli.SetStimulus(0, 0x20, kFloatMax, 0);
+    c->mpBehavior->mStimuli.SetStimulus(0, 0x20, g_147c218, 0);
     return false;
 }
 }  // namespace SP
@@ -9402,7 +9402,7 @@ uint8_t __cdecl FUN_00dae980(CC* self, int a1, int a2, int a3, int a4, int* a5)
                 st->mMode = 2;
             return 1;
         case 2:
-            self->mpB4C->mStimuli.FUN_00bc97f0(0, 0x20, kFloatMax, 0);
+            self->mpB4C->mStimuli.FUN_00bc97f0(0, 0x20, g_147c218, 0);
             return FUN_00da6270(self, 0x16);
         default:
             return 1;
@@ -10035,7 +10035,7 @@ bool __cdecl SP::TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int, int, int, i
         }
     }
     st->mDone = 1;
-    c->mpB48->FUN_00bca810(1, 2, c, kFloatMax, 0, 0);
+    c->mpB48->FUN_00bca810(1, 2, c, g_147c218, 0, 0);
     if (task->mGift.mpOther)
         c->vf84((char*)task->mGift.mpOther + 0x5a8, 0, 2);
     return true;
@@ -10602,7 +10602,7 @@ char FUN_00db2060(void *pCreature, TaskCtx *pCtx)
     *(float *)(buf + 0x64) = 0.0f;
     *(float *)(buf + 0x68) = 0.0f;
     *(u32 *)(buf + 0x6c) = 0;
-    *(float *)(buf + 0x78) = kFloatMax;
+    *(float *)(buf + 0x78) = g_147c218;
     *(float *)(buf + 0x7c) = 0.0f;
     *(u32 *)(buf + 0x80) = 0;
 
@@ -12308,7 +12308,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
         {
             char*  tribe = (char*)((ObjV*)citizen_)->FUN_00c22f50();
             int    nBest = -1;
-            float  fBest = kFloatMax;
+            float  fBest = g_147c218;
             float* pos   = ((FnFP0)(*(void***)(citizen + 0xc0))[0x2c / 4])(citizen + 0xc0);
 
             {   // nearest unused spot of the tribe
@@ -13184,7 +13184,7 @@ bool FUN_00db9380(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
 
     case 6:
         if (c->AnimationFinished(st->mAnimId)) {
-            c->mpEnv->mMotion.Play(0, 0x20, kFloatMax, 0);
+            c->mpEnv->mMotion.Play(0, 0x20, g_147c218, 0);
             return false;
         }
         break;
@@ -13353,7 +13353,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
                 if (*pCounter >= GetAchievementTarget(0x90ec8983))
                     AwardAchievement(pController, 0x90ec8983);
             }
-            c->mpEnv->mMotion.Play(0, 0x20, kFloatMax, 0);
+            c->mpEnv->mMotion.Play(0, 0x20, g_147c218, 0);
         }
 
         bool bMisaligned = false;
@@ -13418,7 +13418,7 @@ bool FUN_00dba000(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
             FUN_00db2c00(st);
             st->mbDone = true;
         }
-        c->mpEnv->mMotion.Play(0, 0x20, kFloatMax, 0);
+        c->mpEnv->mMotion.Play(0, 0x20, g_147c218, 0);
         return FUN_00da6270(c, 0x16);
     }
     return true;
@@ -13874,7 +13874,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             gm->mF1c0 = f1c;
             gm->mF1b8 = f14 + f18;
             gm->mDestZ = dest.z;
-            gm->mF1c8 = kFloatMax;
+            gm->mF1c8 = g_147c218;
             gm->mb244 = self->FUN_00c0c160() != -1;
             gm->mb23c = 0;
         }
@@ -13906,7 +13906,7 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
             gm->mF1c0 = f1c;
             gm->mF1b8 = f14 + f18;
             gm->mDestZ = dest.z;
-            gm->mF1c8 = kFloatMax;
+            gm->mF1c8 = g_147c218;
             gm->mb244 = self->FUN_00c0c160() != -1;
             gm->mI248 = 0;
         }
