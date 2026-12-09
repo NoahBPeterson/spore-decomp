@@ -2301,11 +2301,6 @@ template <int N> inline void PadN() { unsigned int s[N]; }
 
 // ---- items of slice s0040a170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_Manager;   // 0x15fd918
-struct ResourceKey_s0040_a170 {
-    uint32_t instance;   // +0
-    uint32_t type;       // +4
-    uint32_t group;      // +8; byte 1 / byte 2 hold sub-type tags
-};
 struct KeyFlags {
     uint32_t id;         // +0
     uint16_t flags;      // +4: 0x1 = add, 0x20 = skip, 0x100 = extra
@@ -2320,14 +2315,14 @@ struct KeyedRecord_s0040_a170 { uint32_t v[12]; };
 extern void* EASTL_allocator_allocate(uint32_t size, const char* name, uint32_t, uint32_t, uint32_t, uint32_t);
 // The container helpers take `this` in ECX and pop their stack arguments themselves (ret N); model
 // that with __fastcall plus an unused EDX filler.
-bool IsOutsideReservedRange(const ResourceKey_s0040_a170* key);                         // @ 0x00401d90
+bool IsOutsideReservedRange(const ResourceKey* key);                         // @ 0x00401d90
 extern void* __fastcall FUN_00423110(void* self, int, uint32_t);                          // ctor (ret 4)
 extern bool  __fastcall FUN_006a25a0(void* self, int, uint32_t);                          // ret 4
-extern void  FUN_0068c700(ResourceKey_s0040_a170* k, int);
-extern void  FUN_0068c6d0(ResourceKey_s0040_a170* k, uint32_t, int);
+extern void  FUN_0068c700(ResourceKey* k, int);
+extern void  FUN_0068c6d0(ResourceKey* k, uint32_t, int);
 extern void  __fastcall FUN_004036e0(void* self);                                          // KeyedRecord ctor
 extern void* __fastcall FUN_00401e40(void* self);                                          // 0x18-byte modifier ctor
-extern void  __fastcall FUN_00401ef0(void* self, int, const ResourceKey_s0040_a170* key);   // ret 4
+extern void  __fastcall FUN_00401ef0(void* self, int, const ResourceKey* key);   // ret 4
 extern void  __fastcall FUN_00401f20(void* self);                                          // KeyedRecord dtor
 extern void* __fastcall FUN_005658b0(void* self);                                          // *(void**)self
 extern void  __fastcall FUN_004063d0(void* self, int, const KeyedRecord_s0040_a170* src);   // copy ctor (ret 4)
@@ -2352,21 +2347,21 @@ extern void  __fastcall FUN_004204d0(void* self, int, const KeyedRecord_s0040_a1
 extern void  __fastcall FUN_00420390(void* self, int, Iter28_s0040_a170 it, void* out);                 // assign (ret 0x20)
 extern Iter28_s0040_a170* FUN_00422140(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
                                        Iter28_s0040_a170 last, const KeyFlags* info,
-                                       const ResourceKey_s0040_a170* key);                          // find_if
+                                       const ResourceKey* key);                          // find_if
 struct EditorList {
     char pad[0xc4];          // vptr + 0xc4 == slots at +0xc8
     SlotMap slots;
-    void ApplyEntry(const ResourceKey_s0040_a170* key, const KeyFlags* info);   // @ 0x0040a170
-    bool HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* info);    // @ 0x0040a590
+    void ApplyEntry(const ResourceKey* key, const KeyFlags* info);   // @ 0x0040a170
+    bool HandleKey(const ResourceKey* key, const KeyFlags* info);    // @ 0x0040a590
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
-    virtual bool Accept(const ResourceKey_s0040_a170* k, bool extra);   // slot 7 (+0x1c)
+    virtual bool Accept(const ResourceKey* k, bool extra);   // slot 7 (+0x1c)
 };
-extern void  __fastcall EditorList_Prepare(EditorList* self, int, ResourceKey_s0040_a170* k);                 // FUN_00407280 (ret 4)
-extern void  __fastcall EditorList_Forward(EditorList* self, int, ResourceKey_s0040_a170* k, const void* extra); // FUN_004157d0 (ret 8)
-static inline bool IsEditorType(const ResourceKey_s0040_a170* k)
+extern void  __fastcall EditorList_Prepare(EditorList* self, int, ResourceKey* k);                 // FUN_00407280 (ret 4)
+extern void  __fastcall EditorList_Forward(EditorList* self, int, ResourceKey* k, const void* extra); // FUN_004157d0 (ret 8)
+static inline bool IsEditorType(const ResourceKey* k)
 {
-    return k->type == 0x2b978c46 || k->type == 0x438f6347 || k->type == 0x3d97a8e4;
+    return k->typeID == 0x2b978c46 || k->typeID == 0x438f6347 || k->typeID == 0x3d97a8e4;
 }
 // ---- items of slice s0040a170 end
 
@@ -6873,9 +6868,9 @@ void ConvertObjectIdsToIndices(BlockContainer* container)
 }
 
 // @ 0x00401d90
-bool IsOutsideReservedRange(const ResourceKey_s0040_a170* key)
+bool IsOutsideReservedRange(const ResourceKey* key)
 {
-    uint32_t c = key->group;
+    uint32_t c = key->groupID;
     uint32_t b = c;
     uint32_t a = b;
     return !((a & 0xff) == 0 && (((a >> 24) & 0x1f) == 0 || ((a >> 16) & 0xff) == 0x62) &&
@@ -7800,7 +7795,7 @@ void BoundingBox::SetCenterRadius(const Vector3& center, float r)
 }
 
 // @ 0x0040a170
-void EditorList::ApplyEntry(const ResourceKey_s0040_a170* key, const KeyFlags* info)
+void EditorList::ApplyEntry(const ResourceKey* key, const KeyFlags* info)
 {
     Iter28_s0040_a170 last, first, cur, endIter;
     void* sm = &slots;
@@ -7824,15 +7819,15 @@ void EditorList::ApplyEntry(const ResourceKey_s0040_a170* key, const KeyFlags* i
             if (old) old->Release();
         }
         FUN_00401ef0(mod, 0, key);                  // modifier takes a copy of the key
-        rec.v[0] = key->instance;
-        rec.v[1] = key->type;
-        rec.v[2] = key->group;
+        rec.v[0] = key->instanceID;
+        rec.v[1] = key->typeID;
+        rec.v[2] = key->groupID;
         rec.v[3] = info->id;
         rec.v[4] = info->flags | ((uint32_t)info->index << 16);
         ResourceMessenger* m = GetResourceMessenger();
-        m->Send(key->instance, (key->group & 0xffff00ffu) | (0x62u << 8), (RefCounted**)&rec.v[9]);
+        m->Send(key->instanceID, (key->groupID & 0xffff00ffu) | (0x62u << 8), (RefCounted**)&rec.v[9]);
         m = GetResourceMessenger();
-        m->Send(key->instance, (key->group & 0xffff00ffu) | (0x7eu << 8), (RefCounted**)&rec.v[10]);
+        m->Send(key->instanceID, (key->groupID & 0xffff00ffu) | (0x7eu << 8), (RefCounted**)&rec.v[10]);
         if (info->flags & 1)
             FUN_004204f0(sm, 0, &rec, info->index);
         else
@@ -7856,10 +7851,10 @@ void EditorList::ApplyEntry(const ResourceKey_s0040_a170* key, const KeyFlags* i
 }
 
 // @ 0x0040a590
-bool EditorList::HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* info)
+bool EditorList::HandleKey(const ResourceKey* key, const KeyFlags* info)
 {
     bool needNotify;
-    if (((key->group >> 30) & 3) != 1)
+    if (((key->groupID >> 30) & 3) != 1)
         needNotify = true;
     else
         needNotify = IsOutsideReservedRange(key);
@@ -7871,9 +7866,9 @@ bool EditorList::HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* in
             msg[0]  = 0x13eb844;   // message vtable
             msg[14] = 0;           // +0x38
         }
-        msg[2]  = key->instance;
-        msg[4]  = key->group;
-        msg[6]  = key->type;
+        msg[2]  = key->instanceID;
+        msg[4]  = key->groupID;
+        msg[6]  = key->typeID;
         msg[8]  = info->id;
         msg[10] = 1;
         GetNotifier()->Post(0x695e243, msg, 0, 0);
@@ -7882,15 +7877,15 @@ bool EditorList::HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* in
 
     if (IsEditorType(key)) {
         struct { uint32_t id; uint16_t f; uint16_t i; } ki = { info->id, info->flags, info->index };
-        ResourceKey_s0040_a170 k = *key;
-        if (((key->group >> 16) & 0xff) == 0x6b) ki.f |= 0x10;
-        if (((k.group >> 16) & 0xff) == 0x62) FUN_0068c700(&k, 0);
+        ResourceKey k = *key;
+        if (((key->groupID >> 16) & 0xff) == 0x6b) ki.f |= 0x10;
+        if (((k.groupID >> 16) & 0xff) == 0x62) FUN_0068c700(&k, 0);
         EditorList_Forward(this, 0, &k, &ki);
         return true;
     }
 
-    ResourceKey_s0040_a170 k = *key;
-    if (((key->group >> 8) & 0xff) == 0x7e) FUN_0068c6d0(&k, 0x62, 0);
+    ResourceKey k = *key;
+    if (((key->groupID >> 8) & 0xff) == 0x7e) FUN_0068c6d0(&k, 0x62, 0);
 
     bool handled = false;
     if (!(info->flags & 0x20) && FUN_006a25a0(g_Manager, 0, 0x26cd3a5))
@@ -7899,9 +7894,9 @@ bool EditorList::HandleKey(const ResourceKey_s0040_a170* key, const KeyFlags* in
     if (handled) {
         SlotMessage* msg = (SlotMessage*)EASTL_allocator_allocate(0x40, "Editor", 0, 0, 0, 0);
         if (msg) msg = msg->Construct(0x695e243);
-        msg->body[0] = key->instance;
-        msg->body[2] = key->group;
-        msg->body[4] = key->type;
+        msg->body[0] = key->instanceID;
+        msg->body[2] = key->groupID;
+        msg->body[4] = key->typeID;
         msg->body[6] = info->id;
         msg->body[8] = 0;
         GetNotifier()->Post(0x695e243, msg, 0, 0);
