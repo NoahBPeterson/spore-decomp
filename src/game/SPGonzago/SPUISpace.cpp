@@ -42,6 +42,8 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cStarManager.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ResourceMan/Key.h"
+struct IWin;
 #include "rw/math/fpu/VectorTemplates.h"
 using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
@@ -697,7 +699,7 @@ typedef void  (__thiscall* FnV2_s0106_8800)(void*, u32, u32);
 typedef void  (__thiscall* FnV0)(void*);
 struct Vec3 { u32 x, y, z; };
 struct TfSlot {
-    void* mpObj00;   // +0x00
+    IWin* mpObj00;   // +0x00
     u32   mn04;      // +0x04
     u32   mn08;      // +0x08
     u32   mn0C;      // +0x0c
@@ -706,7 +708,7 @@ struct TfSlot {
     u8    mb1C;      // +0x1c
 };
 extern "C" TfSlot* __stdcall FUN_01067ef0(u32 a);                  // 0x01067ef0
-extern "C" u8 __cdecl FUN_00807cb0(void* w, void* key, int arg);   // 0x00807cb0
+unsigned char SetWindowIconFromResource(IWin* w, const EA::ResourceMan::Key* res, int idx);   // 0x00807cb0
 typedef void  (__thiscall* FnWin2)(void*, u32, u32);
 typedef void  (__thiscall* FnWin1)(void*, u32);
 struct Slot {
@@ -8077,31 +8079,31 @@ bool __stdcall FUN_01068970(void* layoutRaw, u32 index, void* slotRaw)
     return true;
 }
 
-extern char g_15b92b8[];  // 0x015b92b8  terraform tooltip key
-extern char g_15b92c4[];  // 0x015b92c4
-extern char g_15b92d0[];  // 0x015b92d0
-extern char g_15b92dc[];  // 0x015b92dc
-extern char g_15b92e8[];  // 0x015b92e8
-extern char g_15b92f4[];  // 0x015b92f4
-extern char g_15b9300[];  // 0x015b9300  terraform tooltip key
-extern char g_15b930c[];  // 0x015b930c
-extern char g_15b9318[];  // 0x015b9318
-extern char g_15b9324[];  // 0x015b9324
-extern char g_15b9330[];  // 0x015b9330
-extern char g_15b933c[];  // 0x015b933c
-extern char g_15b9348[];  // 0x015b9348  terraform tooltip key
-extern char g_15b9354[];  // 0x015b9354
-extern char g_15b9360[];  // 0x015b9360
-extern char g_15b936c[];  // 0x015b936c  terraform tooltip key
-extern char g_15b9378[];  // 0x015b9378
-extern char g_15b9384[];  // 0x015b9384
+extern EA::ResourceMan::Key g_15b92b8;  // 0x015b92b8  terraform tooltip key
+extern EA::ResourceMan::Key g_15b92c4;  // 0x015b92c4
+extern EA::ResourceMan::Key g_15b92d0;  // 0x015b92d0
+extern EA::ResourceMan::Key g_15b92dc;  // 0x015b92dc
+extern EA::ResourceMan::Key g_15b92e8;  // 0x015b92e8
+extern EA::ResourceMan::Key g_15b92f4;  // 0x015b92f4
+extern EA::ResourceMan::Key g_15b9300;  // 0x015b9300  terraform tooltip key
+extern EA::ResourceMan::Key g_15b930c;  // 0x015b930c
+extern EA::ResourceMan::Key g_15b9318;  // 0x015b9318
+extern EA::ResourceMan::Key g_15b9324;  // 0x015b9324
+extern EA::ResourceMan::Key g_15b9330;  // 0x015b9330
+extern EA::ResourceMan::Key g_15b933c;  // 0x015b933c
+extern EA::ResourceMan::Key g_15b9348;  // 0x015b9348  terraform tooltip key
+extern EA::ResourceMan::Key g_15b9354;  // 0x015b9354
+extern EA::ResourceMan::Key g_15b9360;  // 0x015b9360
+extern EA::ResourceMan::Key g_15b936c;  // 0x015b936c  terraform tooltip key
+extern EA::ResourceMan::Key g_15b9378;  // 0x015b9378
+extern EA::ResourceMan::Key g_15b9384;  // 0x015b9384
 
 // @ 0x01068d30
 void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
 {
     TfSlot* slot = FUN_01067ef0(a1);
     if (slot == 0) return;
-    void* obj = slot->mpObj00;
+    IWin* obj = slot->mpObj00;
     if (obj == 0) return;
 
     void* sub = ((FnC0)(*(void***)obj)[0xc / 4])(obj, 0x8ed27e7a);
@@ -8115,9 +8117,9 @@ void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
         if (flag == 0) {
             if (slot->mn18 != 2) {
                 ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 1);
-                FUN_00807cb0(obj, g_15b936c, 0);
-                FUN_00807cb0(obj, g_15b9378, 2);
-                FUN_00807cb0(obj, g_15b9384, 3);
+                SetWindowIconFromResource(obj, &g_15b936c, 0);
+                SetWindowIconFromResource(obj, &g_15b9378, 2);
+                SetWindowIconFromResource(obj, &g_15b9384, 3);
             }
             slot->mn18 = 2;
             return;
@@ -8128,19 +8130,19 @@ void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
             if (slot->mn18 != 0 || slot->mb1C != a3) {
                 ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 2);
                 if (a3 == 0) {
-                    FUN_00807cb0(obj, g_15b9300, 0);
-                    FUN_00807cb0(obj, g_15b930c, 2);
-                    FUN_00807cb0(obj, g_15b9318, 3);
-                    FUN_00807cb0(obj, g_15b9324, 4);
-                    FUN_00807cb0(obj, g_15b9330, 6);
-                    FUN_00807cb0(obj, g_15b933c, 7);
+                    SetWindowIconFromResource(obj, &g_15b9300, 0);
+                    SetWindowIconFromResource(obj, &g_15b930c, 2);
+                    SetWindowIconFromResource(obj, &g_15b9318, 3);
+                    SetWindowIconFromResource(obj, &g_15b9324, 4);
+                    SetWindowIconFromResource(obj, &g_15b9330, 6);
+                    SetWindowIconFromResource(obj, &g_15b933c, 7);
                 } else {
-                    FUN_00807cb0(obj, g_15b92b8, 0);
-                    FUN_00807cb0(obj, g_15b92c4, 2);
-                    FUN_00807cb0(obj, g_15b92d0, 3);
-                    FUN_00807cb0(obj, g_15b92dc, 4);
-                    FUN_00807cb0(obj, g_15b92e8, 6);
-                    FUN_00807cb0(obj, g_15b92f4, 7);
+                    SetWindowIconFromResource(obj, &g_15b92b8, 0);
+                    SetWindowIconFromResource(obj, &g_15b92c4, 2);
+                    SetWindowIconFromResource(obj, &g_15b92d0, 3);
+                    SetWindowIconFromResource(obj, &g_15b92dc, 4);
+                    SetWindowIconFromResource(obj, &g_15b92e8, 6);
+                    SetWindowIconFromResource(obj, &g_15b92f4, 7);
                 }
             }
             ((FnV2_s0106_8800)(*(void***)sub)[0x28 / 4])(sub, 4, a5);
@@ -8154,9 +8156,9 @@ void __stdcall FUN_01068d30(u32 a1, u8 a1flag, Vec3* v, u8 a3, u8 a4, u32 a5)
     if (v->x == defX && v->y == gNullKey.b && v->z == gNullKey.c && flag == 0) {
         if (slot->mn18 != 3) {
             ((FnV1_s0106_8800)(*(void***)sub)[0x1c / 4])(sub, 1);
-            FUN_00807cb0(obj, g_15b9348, 0);
-            FUN_00807cb0(obj, g_15b9354, 2);
-            FUN_00807cb0(obj, g_15b9360, 3);
+            SetWindowIconFromResource(obj, &g_15b9348, 0);
+            SetWindowIconFromResource(obj, &g_15b9354, 2);
+            SetWindowIconFromResource(obj, &g_15b9360, 3);
         }
         slot->mn18 = 3;
         slot->mb1C = 0;
