@@ -4,8 +4,10 @@
 Run: python3 -m unittest discover -s tools/ci -p 'test_targets.py'
 """
 from pathlib import Path
+import os
 import struct
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -212,6 +214,65 @@ def switch_fp(cases):
     fields = [VA + TABLE] + [VA + c for c in cases]
     return {"va": "%08x" % VA, "size": len(SWITCH) + 4 * len(CASES), "mask": [[12, 4], [TABLE, 4 * len(CASES)]],
             "masked": b"".join(struct.pack("<I", x) for x in fields).hex()}
+
+
+class DataScopeTests(unittest.TestCase):
+    """data.txt rows speak first for the sources of the manifest they sit beside (targets.data_claim)"""
+    FLOAT_MAX, TWO_PI, SHARED, BOTH = "?kFloatMax@@3MB", "?gTwoPi@@3MA", "?gShared@@3HA", "?gBoth@@3HA"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.saved = (targets.ROOT, targets._DATA)
+        targets.ROOT, targets._DATA = self.tmp.name, None
+        row = "../src/game/M/%s  ?f@@YAXXZ  %08x  /O2\n"
+        self.write("M/A/manifest.txt", "# source  symbol  va  flags\n" + row % ("A.cpp", 0x401000) +
+                   "slices/s00401100/s00401100.cpp  ?g@@YAXXZ  00401100  /O2\n")
+        self.write("M/A/data.txt", "01500000 kFloatMax  # A's own\n01500010 gShared\n01500020 gBoth\n01500024 gBoth\n")
+        self.write("M/B/manifest.txt", row % ("B.cpp", 0x402000))
+        self.write("M/B/data.txt", "01600000 kFloatMax\n01500010 gShared\n01600020 gBoth\n")
+        self.write("M/C/data.txt", "01700000 gTwoPi\n")            # no manifest yet: the file the directory names
+        self.write("M/E/equivalent.txt", row % ("Other.cpp", 0x403000))
+        self.write("M/E/data.txt", "01800000 gTwoPi\n")
+
+    def tearDown(self):
+        targets.ROOT, targets._DATA = self.saved
+        self.tmp.cleanup()
+
+    def write(self, rel, text):
+        p = os.path.join(self.tmp.name, "src", "game", rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_own_row_wins_over_another_files(self):
+        self.assertEqual(targets.data_claim(self.FLOAT_MAX, "../src/game/M/A.cpp"), 0x01500000)
+        self.assertEqual(targets.data_claim(self.FLOAT_MAX, "../src/game/M/B.cpp"), 0x01600000)
+        self.assertEqual(targets.claim(self.FLOAT_MAX, 0x402000, src="../src/game/M/B.cpp"), (0x01600000, "data"))
+
+    def test_every_source_of_the_manifest_is_in_scope(self):
+        self.assertEqual(targets.data_claim(self.FLOAT_MAX, "slices/s00401100/s00401100.cpp"), 0x01500000)
+        self.assertEqual(targets.data_claim(self.TWO_PI, "../src/game/M/C.cpp"), 0x01700000)
+        self.assertEqual(targets.data_claim(self.TWO_PI, "../src/game/M/Other.cpp"), 0x01800000)
+
+    def test_absolute_path_and_backslashes(self):
+        p = os.path.join(self.tmp.name, "src", "game", "M", "B.cpp")
+        self.assertEqual(targets.data_claim(self.FLOAT_MAX, p), 0x01600000)
+        self.assertEqual(targets.data_claim(self.FLOAT_MAX, "..\\src\\game\\M\\B.cpp"), 0x01600000)
+
+    def test_another_file_needs_one_address_overall(self):
+        self.assertIsNone(targets.data_claim(self.FLOAT_MAX, "../src/game/M/Z.cpp"))     # two files, two addresses
+        self.assertIsNone(targets.data_claim(self.FLOAT_MAX))
+        self.assertEqual(targets.data_claim(self.SHARED, "../src/game/M/Z.cpp"), 0x01500010)
+        self.assertEqual(targets.data_claim(self.SHARED), 0x01500010)
+        self.assertEqual(targets.claim(self.SHARED, 0x401000), (0x01500010, "data"))
+
+    def test_two_addresses_in_the_files_own_rows_claim_nothing(self):
+        self.assertIsNone(targets.data_claim(self.BOTH, "../src/game/M/A.cpp"))
+        self.assertEqual(targets.data_claim(self.BOTH, "../src/game/M/B.cpp"), 0x01600020)
+
+    def test_functions_and_unknown_names_claim_nothing(self):
+        self.assertIsNone(targets.data_claim("?f@@YAXXZ", "../src/game/M/A.cpp"))
+        self.assertIsNone(targets.data_claim("?gNoRow@@3HA", "../src/game/M/A.cpp"))
 
 
 class JumpTableTests(unittest.TestCase):
