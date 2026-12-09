@@ -13,6 +13,7 @@
 #include "SP/cString.h"
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 using SP::cString;
 
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -186,7 +187,6 @@ class cSPUILayout_s0066_6cb0 { public:
     void* FindWindowByID(unsigned id, int flag);   // 0x008105b0
 };
 struct P40Obj  { void SetCallToActionMessage(void* p); }; // 0x006455b0
-struct Sub54   { unsigned char FUN_0054eac0(int v); };     // 0x0054eac0
 struct IRefFI { virtual void AddRef(); virtual void Release(); };
 struct IAudioSysFI {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -959,8 +959,8 @@ void FeedItem::FUN_006673a0(bool sel)
     }
 
     void* ms = SP_MessageServer();
-    void* sub = *(void**)((char*)ms + 0x58);
-    unsigned char bl = ((Sub54*)sub)->FUN_0054eac0(mOTDBFeedID);
+    SP::Pollen::PollinatorAssetDirectory* dir = *(SP::Pollen::PollinatorAssetDirectory**)((char*)ms + 0x58);
+    bool bl = dir->GetAuthorFlag(mOTDBFeedID);
     EA::UTFWin::IWindow* w6 = mLayout->FindWindowByID(0x07c64218, true);
     if (w6) {
         bool flag = mIsSelected && !bl;
