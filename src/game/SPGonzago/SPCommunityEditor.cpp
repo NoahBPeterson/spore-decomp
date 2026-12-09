@@ -2491,7 +2491,7 @@ void* GlobalManagerA();                                                      // 
 void* GlobalManagerB();                                                      // 0x00b3d240
 void* GlobalManagerC();                                                      // 0x00b3d280
 void* GlobalManagerD();                                                      // 0x00b3d250
-void* GlobalManagerE();                                                      // 0x00b3d300
+SP::cGameNounManager* GlobalManagerE();                                      // 0x00b3d300
 u32   FUN_00b5b800();                                                        // 0x00b5b800
 void* PropertyServer();                                                      // 0x0067de30
 void  FUN_006a12a0(void* pSelf, u32 key, void* pArg);                        // 0x006a12a0
@@ -2526,7 +2526,6 @@ struct CalleeSet {
     void  FUN_004582b0(void* a);                      // 0x004582b0
     void  FUN_00bdde70(void* a);                      // 0x00bdde70
     void  FUN_00ea13e0();                             // 0x00ea13e0
-    void* FUN_00b25fb0();                             // 0x00b25fb0
     void* FUN_00bef6c0();                             // 0x00bef6c0
     void  FUN_00b10c40(int b);                        // 0x00b10c40
     void  FUN_00b0f210();                             // 0x00b0f210
@@ -7518,7 +7517,7 @@ u8 Class12::FUN_00d12d00(void* pMsg, int nType)
         if (ebx == 0)
             return 0;
         {
-            void* h = SELF(GlobalManagerE())->FUN_00b25fb0();
+            SP::cCivilization* h = GlobalManagerE()->GetPlayerCivilization();
             if (h == 0) return 0;
             void* v = SELF(h)->FUN_00bef6c0();
             void* beg = *(void**)v;
