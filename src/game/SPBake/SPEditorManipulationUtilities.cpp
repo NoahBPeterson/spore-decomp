@@ -59,6 +59,7 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "EA/AutoRefCount.h"
 #include "EA/RefCountTemplate.h"
+#include "eastl/vector.h"
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 using EA::ResourceMan::Key;
@@ -12433,14 +12434,13 @@ inline OrientedPoint::OrientedPoint(const OrientedPoint& x)
 }  // namespace SP
 
 // @ 0x004aa350
-namespace SP {
-template<> evector<cSPEditorPart*>::evector(uint32_t n, const uint32_t& allocator)
+template<> eastl::vector<SP::cSPEditorPart*, eastl::sp_vector_allocator>::vector(unsigned int n, const eastl::sp_vector_allocator& allocator)
 {
-    mpBegin = DoAllocate(n);
+    mpBegin = n ? (SP::cSPEditorPart**)SP::EASTLAlloc(&mAllocatorSlot, n * sizeof(SP::cSPEditorPart*), 4, 0) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + n;
 }
-}  // namespace SP
+
 
 // @ 0x004aa3c0
 namespace SP {
