@@ -21,9 +21,9 @@ extern "C" void FUN_00cd44e0();
 extern float  g_1485720;                               // 0x01485720 (1.0f)
 extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
 extern float  g_1485548;                               // 0x01485548 (1.5f)
-extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
+extern const float kSpeedToPlaybackRate = 0.0375f;
 extern float  g_157c70c;                               // 0x0157c70c
-extern float  g_14749a8;                               // 0x014749a8 (FLT_MAX)
+extern const float kUnlimitedDuration = 3.402823466e+38f;
 extern void*  g_1699ab8;                               // 0x01699ab8
 extern char   g_1654c10, g_1654c04;                    // 0x01654c10 / 0x01654c04
 extern void*  g_1474a70[];                             // 0x01474a70 table
@@ -711,17 +711,17 @@ extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f
 extern "C" void  __cdecl FUN_00b4c600(void*, void*, float);         // 0x00b4c600
 extern "C" char  __fastcall FUN_00feba90(void*);                    // 0x00feba90 IsRunning
 extern "C" void* __cdecl FUN_00b3d310(void*, const void*, void*);   // 0x00b3d310
-extern float g_0169a280;     // 2pi (runtime init)
-extern float g_0169a288;     // quarter-sine scale
-extern float g_0169a284;     // quarter step
-extern float g_0157c908;     // cached vector (init -1.0f)
-extern float g_0157c914;     // cached vector (init -1.0f)
+float gTwoPi;
+float gSineTableIndexScale;
+float gSineTableRadiansPerEntry;
+float gCachedVectorProp48f5b53[3] = { -1.0f, -1.0f, -1.0f };
+float gCachedVectorProp48f5b54[3] = { -1.0f, -1.0f, -1.0f };
 extern const float g_13eb1bc;   // -1.0f
-extern const float g_14749b0;   // 12582912.0f
+extern const float kSineIndexRoundBias = 12582912.0f;
 extern const float g_1471064;   // 0.5f
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
-extern const float g_140e87c;   // 0.6666667f
+extern const float kSamplesPerUnitDistance = 0.6666667f;
 extern const float g_1477fbc;   // 200.0f
 extern float g_01677840[];      // 16-entry (float,float) quarter-sine table
 typedef void  (__thiscall* TFnV)(void*);
@@ -803,7 +803,6 @@ struct E16 { void* p; unsigned u0, u1; unsigned char b0; };
 // ---- items of slice s00c9ffd0 end
 
 // ---- items of slice s00ca1310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gTwoPi;     // 0x0169a280
 extern const float kHalfPi;   // 0x0157c724
 extern const float kPi;       // 0x0157c728
 struct Vec3_s00ca_1310 {
@@ -1108,7 +1107,6 @@ cGameData_s00ca_3030& cGameDataSub::Owner() {
 }
 extern const float g_1485720_s00ca_3030;   // 0x01485720  _HK_REAL_ONE
 extern const float g_13ec4b8_s00ca_3030;   // 0x013ec4b8
-extern const float g_14749a8_s00ca_3030;   // 0x014749a8
 struct cWorldDesc { uint8_t mFlagAt20; };
 cWorldDesc* FUN_00b3d370();                                     // 0x00b3d370
 struct cCivModeStrategy_s00ca_3030 {
@@ -1192,7 +1190,6 @@ struct cOwner {
 extern float g_RateA;       // 0x0169a274 (base rate; x2 or x4)
 extern float g_RateB;       // 0x0169a278
 extern float g_RateC;       // 0x0169a27c
-extern float g_TwoPiA;      // 0x0169a280
 extern float g_PiA;         // 0x0157c728
 extern float g_TwoPiB;      // 0x0157c710
 extern float g_PiB;         // 0x01474998
@@ -1246,11 +1243,11 @@ struct cCameraFollow {
 };
 __forceinline float WrapSigned(float v)
 {
-    float r = (float)fmod((double)v, (double)g_TwoPiA);
+    float r = (float)fmod((double)v, (double)gTwoPi);
     if (r > g_PiA)
-        r -= g_TwoPiA;
+        r -= gTwoPi;
     else if (-g_PiA > r)
-        r += g_TwoPiA;
+        r += gTwoPi;
     return r;
 }
 __forceinline float WrapDelta(float v)
@@ -1497,7 +1494,7 @@ static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10&
 
 // ---- items of slice s00ca6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl atexit(void (__cdecl*)(void));
-extern float g_1400a58;         // 0x01400a58
+extern const float kActionCircleRadius = 128.0f;
 extern unsigned int g_list_a_flags;     // 0x01699adc
 extern int g_list_a_data[3];            // 0x01699ac8
 extern int g_list_a_alt;                // 0x0169a104
@@ -2681,7 +2678,7 @@ inline Vector3_s00cb_02f0 operator+(const Vector3_s00cb_02f0& a, const Vector3_s
 inline Vector3_s00cb_02f0 operator-(const Vector3_s00cb_02f0& a, const Vector3_s00cb_02f0& b) { return Vector3_s00cb_02f0(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3_s00cb_02f0 operator*(const Vector3_s00cb_02f0& a, float s) { return Vector3_s00cb_02f0(a.x * s, a.y * s, a.z * s); }
 inline Vector3_s00cb_02f0 operator-(const Vector3_s00cb_02f0& a) { return Vector3_s00cb_02f0(-a.x, -a.y, -a.z); }
-extern Vector3_s00cb_02f0 kZeroVector_s00cb_02f0;                 // 0x0169A37C
+Vector3_s00cb_02f0 gZeroPosition;
 Vector3_s00cb_02f0 normalized_safe(const Vector3_s00cb_02f0& v);                                  // 0x00449C20
 float SignedAngle(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, const Vector3_s00cb_02f0& axis); // 0x006994A0
 struct cPlanetModel_s00cb_02f0 {
@@ -2836,9 +2833,6 @@ void __cdecl FUN_00cadb50(TraceCache* cache);
 
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_157d340;
-extern float g_169a37c;
-extern float g_169a380;
-extern float g_169a384;
 extern float g_147510c;
 struct VObj { void** vt; };
 typedef void*  (__thiscall *FnVp1i)(void*, int);
@@ -3761,33 +3755,33 @@ void CStub::FUN_00c9f7c0()
         return;
     int kind = *(int*)(p + 0x10);
     EffStub* eff = (EffStub*)((char*)*(void**)((char*)this + 0xaf0) + 8);
-    eff->FUN_00bc97f0(1, 0, g_14749a8, 0);
+    eff->FUN_00bc97f0(1, 0, kUnlimitedDuration, 0);
     switch (kind) {
-    case 1: eff->FUN_00bc97f0(2, 0, g_14749a8, 0); return;
-    case 2: eff->FUN_00bc97f0(4, 0, g_14749a8, 0); return;
-    case 3: eff->FUN_00bc97f0(0x10, 0, g_14749a8, 0); return;
-    case 4: eff->FUN_00bc97f0(0x20, 0, g_14749a8, 0); return;
-    case 5: eff->FUN_00bc97f0(0x40, 0, g_14749a8, 0); return;
-    case 6: eff->FUN_00bc97f0(0x80, 0, g_14749a8, 0); return;
-    case 7: eff->FUN_00bc97f0(0x100, 0, g_14749a8, 0); return;
-    case 8: eff->FUN_00bc97f0(0x200, 0, g_14749a8, 0); return;
-    case 9: eff->FUN_00bc97f0(0x400, 0, g_14749a8, 0); return;
+    case 1: eff->FUN_00bc97f0(2, 0, kUnlimitedDuration, 0); return;
+    case 2: eff->FUN_00bc97f0(4, 0, kUnlimitedDuration, 0); return;
+    case 3: eff->FUN_00bc97f0(0x10, 0, kUnlimitedDuration, 0); return;
+    case 4: eff->FUN_00bc97f0(0x20, 0, kUnlimitedDuration, 0); return;
+    case 5: eff->FUN_00bc97f0(0x40, 0, kUnlimitedDuration, 0); return;
+    case 6: eff->FUN_00bc97f0(0x80, 0, kUnlimitedDuration, 0); return;
+    case 7: eff->FUN_00bc97f0(0x100, 0, kUnlimitedDuration, 0); return;
+    case 8: eff->FUN_00bc97f0(0x200, 0, kUnlimitedDuration, 0); return;
+    case 9: eff->FUN_00bc97f0(0x400, 0, kUnlimitedDuration, 0); return;
     case 10: {
-        eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
-        void* r = eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
+        eff->FUN_00bc97f0(0x800, 0, kUnlimitedDuration, 0);
+        void* r = eff->FUN_00bc97f0(0x800, 0, kUnlimitedDuration, 0);
         if (r != 0)
             *(int*)((char*)r + 0xc) = 0;
         return;
     }
     case 11: {
-        eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
-        void* r = eff->FUN_00bc97f0(0x800, 0, g_14749a8, 0);
+        eff->FUN_00bc97f0(0x800, 0, kUnlimitedDuration, 0);
+        void* r = eff->FUN_00bc97f0(0x800, 0, kUnlimitedDuration, 0);
         if (r != 0)
             *(int*)((char*)r + 0xc) = 1;
         return;
     }
     case 12:
-        eff->FUN_00bc97f0(0x4000, 0, g_14749a8, 0);
+        eff->FUN_00bc97f0(0x4000, 0, kUnlimitedDuration, 0);
         return;
     }
 }
@@ -3876,7 +3870,7 @@ void CStub::FUN_00c9fc60(void* p)
         float* vel = FUN_00d20610();
         float lo = g_1485720;
         float hi = g_1485548;
-        float spd = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]) * g_1474a84;
+        float spd = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]) * kSpeedToPlaybackRate;
         spd = SseClamp(spd, lo, hi);
         volatile float factor = spd;
         float m = ((float(__thiscall*)(void*))((void**)*(void***)this)[0x70 / 4])(this);
@@ -4085,7 +4079,7 @@ bool __thiscall Obj::BringGoalToAltitude(float* target)
     float py = pos[1] + sy;
     float pz = pos[2] + sz;
 
-    int n = (int)(dist * g_140e87c);
+    int n = (int)(dist * kSamplesPerUnitDistance);
     for (int i = 0; i < n; i++) {
         int mode = o->mLocomotion;
         void* pm = SP_PlanetModel();
@@ -4489,29 +4483,29 @@ void __cdecl FUN_00ca1010(void** a, void** b)
 // @ 0x00ca10a0
 float* __cdecl FUN_00ca10a0()
 {
-    if (g_0157c908 == g_13eb1bc) {
+    if (gCachedVectorProp48f5b53[0] == g_13eb1bc) {
         void* local = 0;
         void* pm = SP_PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
-        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b53, &g_0157c908);
+        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b53, gCachedVectorProp48f5b53);
         if (local) (*(TFnV)VTFN(local, 1))(local);
     }
-    return &g_0157c908;
+    return gCachedVectorProp48f5b53;
 }
 
 // @ 0x00ca1130
 float* __cdecl FUN_00ca1130()
 {
-    if (g_0157c914 == g_13eb1bc) {
+    if (gCachedVectorProp48f5b54[0] == g_13eb1bc) {
         void* local = 0;
         void* pm = SP_PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
-        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b54, &g_0157c914);
+        if (ok) SP_GetPropertyAsVector3(local, 0x48f5b54, gCachedVectorProp48f5b54);
         if (local) (*(TFnV)VTFN(local, 1))(local);
     }
-    return &g_0157c914;
+    return gCachedVectorProp48f5b54;
 }
 
 // @ 0x00ca11c0
@@ -4525,12 +4519,12 @@ __declspec(noinline) float PathSolver::WrapAngle(float a)
 // @ 0x00ca1210
 void __stdcall FUN_00ca1210(float* out, void* obj, float t)
 {
-    float f = g_0169a288 * t + g_14749b0;
+    float f = gSineTableIndexScale * t + kSineIndexRoundBias;
     unsigned ecx = (unsigned&)f;
     unsigned j = (ecx & 0xf) * 2;
     float t0 = g_01677840[j];
     float t1 = g_01677840[j + 1];
-    float tt = t - (float)(int)(ecx + 0xb4c00000) * g_0169a284;
+    float tt = t - (float)(int)(ecx + 0xb4c00000) * gSineTableRadiansPerEntry;
     float* o = (float*)obj;
     float c0 = (t1 - (t0 * tt) * g_1471064) * tt + t0;
     float c1 = t1 - ((t1 * tt) * g_1471064 + t0) * tt;
@@ -5062,7 +5056,7 @@ void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b,
         block.mWord5c = 1;
         block.mWord60 = (uint32_t&)a;
         block.mWord64 = (uint32_t&)g_13ec4b4;
-        block.mWord68 = (uint32_t&)g_14749a8_s00ca_3030;
+        block.mWord68 = (uint32_t&)kUnlimitedDuration;
         block.mWord6c = 0;
         block.mWord70 = 0;
         flags |= 1;
@@ -5375,7 +5369,7 @@ void __fastcall FUN_00ca6db0(Self6db0* self)
         char* data = (char*)((ExtObj*)self)->GetData();
         if (((ExtObj*)status)->Test(count * 0x4e0 - 0x4e0 + *(int*)(data + 0x70)))
             ((ExtObj*)((char*)self->mpAf0 + 8))->SetFlags(1, 0,
-                                                         *(float*)0x014749a8, 0);
+                                                         kUnlimitedDuration, 0);
     }
 
     unsigned* flags = (unsigned*)((char*)self->mpAf0 + 0x5fc);
@@ -5556,7 +5550,7 @@ void __fastcall FUN_00ca72a0(Self72a0* self)
     circle.Construct();
 
     Vec3_s00ca_6630 scratch;
-    circle.SetAtCenter(&here, g_1400a58,
+    circle.SetAtCenter(&here, kActionCircleRadius,
         ((Vec3_s00ca_6630* (__thiscall*)(ObjectAt508*, Vec3_s00ca_6630*))
          sub->mpVtbl[0x5c / 4])(sub, &scratch),
         0.0f);
@@ -6864,7 +6858,7 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     float liftTarget = kFlyLiftRate;
     if (!SweepTest(loco, pos, pos + dir * lookAhead, &hitPos, 0)) {
         Vector3_s00cb_02f0 groundHit = PlanetModel_s00cb_02f0()->IntersectRay(pos, dir);
-        if (groundHit == kZeroVector_s00cb_02f0 || (groundHit - pos).Length() >= clearance)
+        if (groundHit == gZeroPosition || (groundHit - pos).Length() >= clearance)
             liftTarget = 0.0f;
     }
 
@@ -6961,7 +6955,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
     bool noPath = (raw->mf1a0 == 0.0f);
     bool flag = (raw->mf1a0 > g_157d340) || noPath;
     if (world->mbcd != 0
-        || ((pos[0] == g_169a37c && pos[1] == g_169a380 && pos[2] == g_169a384)
+        || ((pos[0] == gZeroPosition.x && pos[1] == gZeroPosition.y && pos[2] == gZeroPosition.z)
             || (hasRoute == 0 || nearGoal))) {
         flag = false;
     }
