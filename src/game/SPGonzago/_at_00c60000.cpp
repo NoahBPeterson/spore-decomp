@@ -1803,43 +1803,46 @@ void Mission::FUN_00c61390(int arg)
 // @ 0x00c61450
 void Mission::FUN_00c61450(int msg, int arg)
 {
+    bool onCancel = false;
+    bool onUpdate = false;
     switch (msg) {
     case 0x248975f:
-        if (*(int*)((char*)this + 0x44) != (int)0xd85005e9)
-            goto handle;
-        if (*(int*)((char*)this + 0x1bc) == 0)
-            ((Mission*)((char*)this - 0x34))->FUN_00c46160();
-        goto lab_14a9;
+        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
+            if (*(int*)((char*)this + 0x1bc) == 0)
+                ((Mission*)((char*)this - 0x34))->FUN_00c46160();
+            onUpdate = true;
+        }
+        break;
     case 0x2489766:
     case 0x248976a:
     case 0x490d429:
-        goto lab_1514;
+        onCancel = true;
+        break;
     case 0x43f2583:
-        goto lab_14a9;
+        onUpdate = true;
+        break;
     default:
-        goto handle;
+        break;
     }
 
-lab_1514:
-    if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
-        Mission* p = (Mission*)((char*)this - 0x34);
-        if (VTC(p, 0xf8) == 0)
-            p->FUN_00c47d80();
-    }
-    goto handle;
-
-lab_14a9:
-    if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
-        Mission* p = (Mission*)((char*)this - 0x34);
-        void* planet = p->FUN_0970b30();
-        if (FUN_01021260() == planet) {
-            if (VTC(p, 0xf8) == 0) {
+    if (onCancel) {
+        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
+            Mission* p = (Mission*)((char*)this - 0x34);
+            if (VTC(p, 0xf8) == 0)
                 p->FUN_00c47d80();
-                p->FUN_00c61390(*(int*)((char*)this + 0x1bc) == 3);
+        }
+    } else if (onUpdate) {
+        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
+            Mission* p = (Mission*)((char*)this - 0x34);
+            void* planet = p->FUN_0970b30();
+            if (FUN_01021260() == planet) {
+                if (VTC(p, 0xf8) == 0) {
+                    p->FUN_00c47d80();
+                    p->FUN_00c61390(*(int*)((char*)this + 0x1bc) == 3);
+                }
             }
         }
     }
-handle:
     this->FUN_00c4a6b0(msg, arg);
 }
 
@@ -2035,34 +2038,24 @@ void Mission::FUN_00c62250(int msg, int arg)
             else
                 *(uint8*)((char*)this + 0x1c8) = 1;
         }
+        bool update = false;
         switch (*(int*)((char*)this + 0x1c4)) {
         case 0x2a99c94f:
-            if (*(uint8*)((char*)this + 0x1c8))
-                goto do_update;
+            update = *(uint8*)((char*)this + 0x1c8) != 0;
             break;
         case 0x8f063c70:
-            if (*(uint8*)((char*)this + 0x1c8))
-                goto do_update;
-            if (*(uint8*)((char*)this + 0x1c9))
-                goto do_update;
+            update = *(uint8*)((char*)this + 0x1c8) || *(uint8*)((char*)this + 0x1c9);
             break;
         case 0x31e0a061:
-            if (*(uint8*)((char*)this + 0x1c9))
-                goto do_update;
+            update = *(uint8*)((char*)this + 0x1c9) != 0;
             break;
         case 0x52f6f862:
-            if (!*(uint8*)((char*)this + 0x1c8))
-                goto handle;
-            if (*(uint8*)((char*)this + 0x1c9))
-                goto do_update;
+            update = *(uint8*)((char*)this + 0x1c8) && *(uint8*)((char*)this + 0x1c9);
             break;
         }
+        if (update)
+            ((Mission*)((char*)this - 0x34))->FUN_00c62100();
     }
-handle:
-    this->FUN_00c4a6b0(msg, arg);
-    return;
-do_update:
-    ((Mission*)((char*)this - 0x34))->FUN_00c62100();
     this->FUN_00c4a6b0(msg, arg);
 }
 
@@ -2159,11 +2152,14 @@ void Mission::FUN_00c62750(int msg, int arg)
             Mission* m = (Mission*)((char*)this - 0x34);
             m->FUN_00c47d80();
             n = (*(int*)((char*)this + 0x1c4) - *(int*)((char*)this + 0x1c0)) / 12;
+            bool allDone = true;
             for (i = 0; i < n; i++) {
-                if (*(uint8*)(*(int*)((char*)this + 0x1d4) + i) == 0)
-                    goto handle;
+                if (*(uint8*)(*(int*)((char*)this + 0x1d4) + i) == 0) {
+                    allDone = false;
+                    break;
+                }
             }
-            if (*(int*)((char*)m + 0x1f0) == 0) {
+            if (allDone && *(int*)((char*)m + 0x1f0) == 0) {
                 VTV(m, 0x6c);
                 if (*(int*)((char*)m + 0x1f0) != 1) {
                     *(int*)((char*)m + 0x1f0) = 1;
@@ -2174,7 +2170,6 @@ void Mission::FUN_00c62750(int msg, int arg)
             }
         }
     }
-handle:
     this->FUN_00c4a6b0(msg, arg);
 }
 
@@ -3764,13 +3759,16 @@ void RemoveFromVec(PtrVec* vec, void* noun)
     NounManager_s00c6_7560__g7()->RemoveNoun(noun);
 
     int i = 0;
+    bool found = false;
     while (i < (int)((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2) {
-        if (vec->mpBegin[i] == noun)
-            goto found;
+        if (vec->mpBegin[i] == noun) {
+            found = true;
+            break;
+        }
         ++i;
     }
-    i = 0;
-found:
+    if (!found)
+        i = 0;
 
     void** begin = vec->mpBegin;
     void** end = vec->mpEnd;
@@ -3794,31 +3792,34 @@ void PathObj_s00c6_7560__g7::Fn68190(void* h)
         void** p = vec->mpBegin;
         int count = (int)((char*)vec->mpEnd - (char*)p) >> 2;
         int i = 0;
+        bool found = false;
         if (count > 0) {
             do {
                 if (*p == h) {
-                    if (i <= 0)
-                        goto forward;
-                    void* prev = vec->mpBegin[i - 1];
-                    if (!Fc64400(prev, h))
-                        goto forward;
-                    RemoveFromVec(vec, prev);
-                    goto top;
+                    found = true;
+                    break;
                 }
                 ++i;
                 ++p;
             } while (i < count);
         }
-        i = 0;
+        if (!found)
+            i = 0;
 
-    forward:
+        if (found && i > 0) {
+            void* prev = vec->mpBegin[i - 1];
+            if (Fc64400(prev, h)) {
+                RemoveFromVec(vec, prev);
+                continue;
+            }
+        }
+
         if (((int)((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2) - 1 <= i)
             break;
         void* next = vec->mpBegin[i + 1];
         if (!Fc64400(next, h))
             break;
         RemoveFromVec(vec, next);
-    top:;
     }
 
     return Fn64460(0);
@@ -4024,11 +4025,10 @@ void COrn::E930()
 void COrn::E980(void* view)
 {
     if (mpModel != 0) {
-        if (view == 0) {
+        if (view == 0)
             ((CModelHead*)mpModel)->mFlags &= ~1u;
-            goto lab;
-        }
-        ((CModelHead*)mpModel)->mFlags |= 1;
+        else
+            ((CModelHead*)mpModel)->mFlags |= 1;
     }
     if (view != 0) {
         float* p = ((cSpatial*)view)->GetPosition();
@@ -4044,7 +4044,6 @@ void COrn::E980(void* view)
         }
         return;
     }
-lab:
     if (mVec134 != 0) {
         char c = ((TFc_v)VTSLOT(mVec134, 0x10))(mVec134);
         if (c != 0)
