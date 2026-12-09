@@ -12,6 +12,8 @@ extern "C" void FUN_00d3d420();
 #include "SP/cCity.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cLocalInputState.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cCameraManager.h"
 #include "SP/cCivilization.h"
@@ -36,14 +38,11 @@ extern const float kDefaultTerrainC;   // 0x169ca84
 extern "C" void FUN_00bd91e0(void *city);      // 0x00bd91e0
 extern "C" bool FUN_00c78420();                                 // 0x00c78420 (thiscall)
 extern "C" bool FUN_00c77c50();                                 // 0x00c77c50 (thiscall)
-extern "C" bool FUN_006a25a0();                                // 0x006a25a0 cDirectPropertyList::GetDescription (thiscall)
 extern "C" void  *GameTimeManager();                            // 0x00b3d380
 extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
 extern "C" void   FUN_00e2f270();                               // 0x00e2f270
 extern "C" void *GameInputManager();    // 0x00b3d250
-extern "C" void  FUN_00697ab0();        // 0x00697ab0 cLocalInputState::OnMouseDown (thiscall)
-extern "C" void  FUN_00697af0();        // 0x00697af0 cLocalInputState::OnMouseUp   (thiscall)
 extern "C" void  FUN_00697b20();        // 0x00697b20 cLocalInputState::OnMouseWheel (thiscall)
 extern "C" bool WriteUint32();          // 0x0093aa70 EA::IO::WriteUint32 (cdecl)
 extern "C" bool ReadInt32();            // 0x0093a780 EA::IO::ReadInt32 (cdecl)
@@ -71,7 +70,9 @@ typedef int            i32;
 extern "C" i32    FUN_00c75420(void *o);                    // 0x00c75420
 struct cCivModeStrategy {
     void **m_vtbl;              // +0x00
-    u8     m_pad04[0xb0];
+    u8     m_pad04[0x64];
+    SP::cLocalInputState mLocalInputState;  // +0x68
+    u8     m_padB0[0x4];
     u32    m_fieldB4;           // +0xb4
     u8     m_padB8[0x58];
     void  *m_dialogue110;       // +0x110
@@ -107,7 +108,7 @@ struct CivEventReq {
     u32 m_hash;     // +0x08 (0xaa9a8ed7)
 };
 extern "C" u32 FNVHash(const char *s, u32 seed, int flag);      // 0x00932e80
-extern u32 g_propList15fd918;                                   // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }     // 0x015fd918
 struct Vec3f { u32 x, y, z; };
 extern u8   g_serTable[];               // 0x168caf0 .. 0x168cb44 (stride 0x1c)
 extern u32  g_serVersion;               // 0x145f8dc
@@ -205,13 +206,13 @@ extern "C" void* __cdecl FUN_00b18e00(void*);              // 0x00b18e00
 extern "C" void* __cdecl FUN_00b3d4f0_1();                 // 0x00b3d4f0 (no arg)
 extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
-extern "C" void  __cdecl FUN_00b6c280();                   // 0x00b6c280
+void RefreshUITooltips();                                  // 0x00b6c280
 extern "C" void  __cdecl FUN_01002ee0();                   // 0x01002ee0
 extern "C" void* __cdecl FUN_00c30c80();                   // 0x00c30c80
 extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 extern "C" void  __cdecl FUN_00cfeac0();                   // 0x00cfeac0
-extern "C" void  __cdecl FUN_00c9a080();                   // 0x00c9a080
+void HotSpotsShutdown();                                   // 0x00c9a080
 extern "C" void  __cdecl operator_delete__(void*);         // 0x00f47380
 extern "C" void* __cdecl SP_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
 extern "C" unsigned char DAT_0169d2bc;                       // 0x0169d2bc
@@ -1015,7 +1016,6 @@ struct CivEntry;
 struct City_s00cf_7dc0;
 struct Sphere_s00cf_7dc0;
 struct Obj;
-struct Other;
 struct Preload4;
 struct App;
 struct CProp;
@@ -1058,9 +1058,6 @@ struct CivList {
 };
 struct CivEntry {
     void __thiscall FUN_00bf59d0();          // 0x00bf59d0
-};
-struct Other {
-    void __thiscall FUN_00ceae70(void*);     // 0x00ceae70
 };
 struct Obj {
 virtual void  v0();
@@ -1173,7 +1170,7 @@ struct Strat_s00cf_7dc0 {
     MsgSub    mSub_0x24;                     // +0x24 (message-handler sub-object)
     uint8_t   mbFlag_0xe0;                   // +0xe0
     uint8_t   mPad1[0x0b];                   // +0xe1..0xeb
-    Other*    mpOther_0xec;                  // +0xec
+    Simulator::cCityDisplayStrategy* mpOther_0xec; // +0xec
     uint32_t  mPad2[0x08 / 4];               // +0xf0..0xf8
     int       miField_0xf8;                  // +0xf8
     uint32_t  mPad3[(0x110 - 0xfc) / 4];
@@ -1288,8 +1285,7 @@ void ShutdownGonzagoSubsystem()
 // @ 0x00cf7380
 void cCivModeStrategy::OnMouseDown(u32 a, float x, float y, u32 b)
 {
-    typedef void (__thiscall *LISFn)(void *self, u32 a, float x, float y, u32 b);
-    ((LISFn)FUN_00697ab0)((u8 *)this + 0x68, a, x, y, b);
+    mLocalInputState.OnMouseDown(a, x, y, b);
     void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, u32 a, float x, float y, u32 b);
     ((GimFn)(*(void ***)gim)[0x54 / 4])(gim, a, x, y, b);
@@ -1308,8 +1304,7 @@ void cCivModeStrategy::OnMouseMove(float x, float y, u32 a)
 // @ 0x00cf7420
 void cCivModeStrategy::OnMouseUp(u32 a, float x, float y, u32 b)
 {
-    typedef void (__thiscall *LISFn)(void *self, u32 a, float x, float y, u32 b);
-    ((LISFn)FUN_00697af0)((u8 *)this + 0x68, a, x, y, b);
+    mLocalInputState.OnMouseUp(a, x, y, b);
     void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, u32 a, float x, float y, u32 b);
     ((GimFn)(*(void ***)gim)[0x58 / 4])(gim, a, x, y, b);
@@ -1596,10 +1591,8 @@ void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
     MarkCivEventId(0x64e6676);
     MarkCivEventId(0x64e6678);
     MarkCivEventId(0x64e6679);
-    void *list = (void *)g_propList15fd918;
-    typedef bool (__thiscall *GetDescFn)(void *self, u32 hash);
     u32 h;
-    if (((GetDescFn)FUN_006a25a0)(list, 0x61b67b6)) {
+    if (SP::sAppProperties->BoolProp(0x61b67b6)) {
         h = FNVHash("CVG-CamRotate-MAC", 0x811c9dc5, 1);
     } else {
         h = FNVHash("CVG-CamRotate", 0x811c9dc5, 1);
@@ -1871,7 +1864,7 @@ void Strat_s00cf_7dc0::NotifyDataDestroyed(void* p)
     } else {
         void* c = ((Obj*)p)->Query(0x137e8e0);
         if (c != 0 && mpOther_0xec != 0)
-            mpOther_0xec->FUN_00ceae70(c);
+            mpOther_0xec->CheckVehiclePosse(c);
     }
 }
 
@@ -2335,16 +2328,16 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
 
     void* eff = SP_EffectsManager();
     ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
-    FUN_00b6c280();
+    RefreshUITooltips();
     this->miState_0xe0 = -1;
 
     if ((void*)newMode == (void*)0x01654c08) {
         void* p = SP_00b3d2b0();
         ((TFnV)VTFN(p, 0x5c / 4))(p);
-        ((DayStats*)FUN_00b26930())->SysGui();    } else if ((void*)newMode == (void*)0x01654c06 || (void*)newMode == (void*)0x00dbdba1) {
-        goto afterTeardown;
+        ((DayStats*)FUN_00b26930())->SysGui();
     }
 
+    if ((void*)newMode != (void*)0x01654c06 && (void*)newMode != (void*)0x00dbdba1) {
     if (this->mpEditable_0x108) {
         ((C20*)this->mpEditable_0x108)->Clear();
         if (this->mpEditable_0x108) {
@@ -2359,8 +2352,8 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     ((BehaviorMgr*)SP_BehaviorManager())->Clear();
     ((VehicleTree*)SP_00c9efc0())->Fn7540();
     ((Sub4*)((char*)this - 4))->Fn86d0();
+    }
 
-afterTeardown:
     if ((void*)newMode == (void*)0x01654c05) {
         void* cur = SP_GetGameTerrainCursor();
         ((TFnVI)VTFN(cur, 0x58 / 4))(cur, 0);
@@ -2387,7 +2380,7 @@ afterTeardown:
         ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c43e8);
         void* nm = SP_NounManager();
         ((Noun*)nm)->PreShutdown();
-        FUN_00c9a080();
+        HotSpotsShutdown();
         ((Noun*)SP_NounManager())->PostShutdown();
     }
 
