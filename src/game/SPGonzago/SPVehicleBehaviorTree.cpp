@@ -18,9 +18,6 @@ extern "C" char g_147c4d8[];
 // unnamed retail callees and globals (address in the comment)
 extern float   DAT_013ec4d0;   // 0x013ec4d0
 extern float   DAT_01473c70;   // 0x01473c70
-extern float   DAT_0169fa68;   // 0x0169fa68
-extern float   DAT_0169fa6c;   // 0x0169fa6c
-extern float   DAT_0169fa70;   // 0x0169fa70
 extern void* __stdcall SP_PlanetModel(void* a);  // 0xb3d350
 extern void* SP_PlanetModel();                   // 0xb3d350
 #include <math.h>
@@ -67,10 +64,10 @@ extern float   DAT_013eb1bc;   // 0x013eb1bc
 extern float   DAT_013ec4b8;   // 0x013ec4b8
 extern float   DAT_013eecd8;   // 0x013eecd8
 extern float   DAT_01470f1c;   // 0x01470f1c
-extern float   DAT_014763b0;   // 0x014763b0
+extern const float kMinFireRange = 16.0f;
 extern float   DAT_0147c368;   // 0x0147c368
 extern float   DAT_0147c36c;   // 0x0147c36c
-extern float   DAT_0147c390;   // 0x0147c390
+extern const float kExtendedFireRangeBonus;
 extern float   DAT_01485378;   // 0x01485378
 extern float   DAT_01485720;   // 0x01485720
 struct Obj;
@@ -330,7 +327,7 @@ struct cActionCircle {
 struct cTicker {
     double RandomDoubleUniform();                                  // 0x009360d0
 };
-extern Vector3 g_169fa68;                                          // 0x0169fa68 (Vector3)
+Vector3 gZeroVector;
 void* __cdecl SP_GetCurrentGameMode();                             // 0x00b5b800
 void __cdecl operator delete(void*);                               // 0x00f47380
 void Start3dSoundByName(void* name, void* sys, float x, float y, float z);   // 0x00571f80
@@ -628,7 +625,7 @@ void*  FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude); // 0x00dcc
 uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt); // 0x00dcc0a0
 void   FUN_00dcc610(BehaviorObj* self);                 // 0x00dcc610
 uint8_t StandardVehicleMoveTick(BehaviorObj* self);     // anonymous namespace
-extern "C" float DAT_013f1164;                          // 0x013f1164  move-point height constant
+extern const float kMovePointHeight = 24.0f;
 // ---- items of slice s00dcb8e0 end
 
 // ---- items of slice s00dcc830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2544,7 +2541,7 @@ char FUN_00dc4d40(Obj* self, Obj* ctx)
         v[0] = p[0];
         v[1] = p[1];
         v[2] = p[2];
-        if (v[0] != DAT_0169fa68 || v[1] != DAT_0169fa6c || v[2] != DAT_0169fa70)
+        if (v[0] != gZeroVector.x || v[1] != gZeroVector.y || v[2] != gZeroVector.z)
             return self->C9e960(v);
         return 0;
     }
@@ -2656,14 +2653,14 @@ void FUN_00dc5050(Obj* self, Obj* ctx)
         v[0] = p[0];
         v[1] = p[1];
         v[2] = p[2];
-        if (v[0] == DAT_0169fa68 && v[1] == DAT_0169fa6c && v[2] == DAT_0169fa70)
+        if (v[0] == gZeroVector.x && v[1] == gZeroVector.y && v[2] == gZeroVector.z)
             return;
         ((VfnF3)self->mSub34.mpVtbl->mSlots[kVtE8])(&self->mSub34, v, DAT_0147c368, DAT_0147c36c);
     } else {
         void* o = (void*)((VfnPI)self->mSub34.mpVtbl->mSlots[kVt2C])(&self->mSub34, state);
         void* r = (void*)((VfnVV)ctx->mpVtbl->mSlots[kVt6C])(ctx, v, o);
         ((Bec660*)r)->Run(v, o);
-        if (v[0] == DAT_0169fa68 && v[1] == DAT_0169fa6c && v[2] == DAT_0169fa70)
+        if (v[0] == gZeroVector.x && v[1] == gZeroVector.y && v[2] == gZeroVector.z)
             return;
         ((VfnF3)self->mSub34.mpVtbl->mSlots[kVtE8])(&self->mSub34, v, DAT_0147c368, DAT_0147c36c);
     }
@@ -2681,7 +2678,7 @@ void FUN_00dc51c0(Obj* self, Obj* ctx)
         start[0] = p[0];
         start[1] = p[1];
         start[2] = p[2];
-        if (start[0] == DAT_0169fa68 && start[1] == DAT_0169fa6c && start[2] == DAT_0169fa70)
+        if (start[0] == gZeroVector.x && start[1] == gZeroVector.y && start[2] == gZeroVector.z)
             return;
         float step = DAT_013eecd8;
         for (;;) {
@@ -2760,7 +2757,7 @@ float FUN_00dc54e0(Obj* self)
         d = sqrtf(ez * ez + ey * ey + ex * ex);
     }
     if ((lim < dist && (lim < d || d == DAT_013eb1bc)) ||
-        (dist < DAT_014763b0 && (d < DAT_014763b0 || d == DAT_013eb1bc)))
+        (dist < kMinFireRange && (d < kMinFireRange || d == DAT_013eb1bc)))
         return 1.0f;
     return 0.0f;
 }
@@ -2784,7 +2781,7 @@ char FUN_00dc5670(Obj* self, void* a1, void* a2, uint32_t flags)
     float dy = q[1] - p[1];
     float dz = q[2] - p[2];
     float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
-    float extra = (flags & 0x100) ? DAT_0147c390 : 0.0f;
+    float extra = (flags & 0x100) ? kExtendedFireRangeBonus : 0.0f;
     float lim = ((Sub*)&self->mSub508)->Cbfc400() + extra;
     if (lim <= dist)
         return 0;
@@ -3071,7 +3068,7 @@ bool Node7080(cVehicle* self, int, int, int, int, NodeState7080* st)
     }
     if (!st->mpObj)
         return false;
-    st->mPos = g_169fa68;
+    st->mPos = gZeroVector;
     if (SP_GetCurrentGameMode() == &g_1654c10)
         FUN_00dc4610(self);
     return true;
@@ -3136,9 +3133,9 @@ bool Node7150(cVehicle* self, int, NodeState7150* st)
         temp.m14 = 0.0f;
         temp.m18 = 0.0f;
         temp.m1c = 0.0f;
-        temp.m20 = g_169fa68.x;
-        temp.m24 = g_169fa68.y;
-        temp.m28 = g_169fa68.z;
+        temp.m20 = gZeroVector.x;
+        temp.m24 = gZeroVector.y;
+        temp.m28 = gZeroVector.z;
         temp.m2c = *(float*)0x1485720;
         temp.m30 = 0;
         temp.m34 = 0;
@@ -4178,7 +4175,7 @@ bool __cdecl MoveToPointOrder_Activate(BehaviorObj* self)
 {
     Brain* brain = ((Brain* (__thiscall*)(BehaviorObj*))(void*)FUN_00ca71d0)(self);
     if (brain->mMode10 == 6) {
-        ((void (__thiscall*)(BehaviorObj*, Vector3, float, float))FUN_00c9fb40)(self, *(Vector3*)((char*)brain + 0x04), 0.0f, *(float*)&DAT_013f1164);
+        ((void (__thiscall*)(BehaviorObj*, Vector3, float, float))FUN_00c9fb40)(self, *(Vector3*)((char*)brain + 0x04), 0.0f, kMovePointHeight);
         ((::cSpatialObject*)((char*)self + 0x34))->Ve4(*(Vector3*)((char*)brain + 0x04), 1.0f);
         FUN_00dcc610(self);
         return true;

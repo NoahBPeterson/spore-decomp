@@ -261,9 +261,10 @@ extern STut     g_015ad328obj;    // 0x015ad328
 extern "C" double sqrt(double);
 extern "C" double fabs(double);
 extern "C" void __cdecl FUN_00f47380(void* pMemory);      // 0x00f47380 operator delete
-extern char g_ChecklistTutorialUI;                         // 0x016c7c08
+char gChecklistTutorialUI[0x20];
 static inline float fabsf_(float v) { return (float)fabs((double)v); }
 struct V3 { float x, y, z; };
+V3 gZeroVector;
 #define P4(n) virtual void p##n##a(); virtual void p##n##b(); virtual void p##n##c(); virtual void p##n##d();
 struct Viewer {
   void GetCameraRay(V3* origin, V3* dir);               // 0x007c4900 (ret 8)
@@ -470,9 +471,6 @@ struct cTutorialService {
 // ---- items of slice s00f02160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_Simulator;       // 0x016c7aa4
 extern uint8_t g_15ad328[];       // 0x015ad328 (ScenarioTutorialsPlacement instance)
-extern float   g_f16c7b98;        // 0x016c7b98
-extern float   g_f16c7b9c;        // 0x016c7b9c
-extern float   g_f16c7ba0;        // 0x016c7ba0
 extern "C" void* __cdecl operator_new6(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete_(void*);          // 0x00f47380
 extern "C" void* __fastcall FUN_00f31fd0(void* self); // 0x00f31fd0
@@ -482,7 +480,6 @@ extern "C" void  __cdecl FUN_00f01140(void*, void*, void*, int, int);   // 0x00f
 extern "C" void  __cdecl FUN_00eec940(void*, int);          // 0x00eec940
 extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const void*); // 0x698180
 extern "C" char g_148b708[];   // 0x0148b708  (the PL vtable itself)
-extern "C" char g_148b76c[];   // 0x0148b76c  "Simulator/ScearioMode/UI"
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)
 struct Quat4 { float x, y, z, w; };                 // EA::Quaternion (16 bytes)
 struct Plane4 { float x, y, z, w; void build(); };  // 0x00efd8e0 (plane ctor)
@@ -652,10 +649,11 @@ struct PL {
 // ---- items of slice s00f031a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    g_15f7cf4;      // 0x015f7cf4
 extern uint8_t  g_016c7b34[];   // 0x016c7b34
-extern uint8_t  g_16c7c08[];    // 0x016c7c08
-extern uint8_t  g_015ad45c[];   // 0x015ad45c
-extern uint8_t  g_015ad468[];   // 0x015ad468
-extern uint8_t  g_015ad450[];   // 0x015ad450
+uint32_t gTutorialStepMessageKeys[3][3] = {
+    { 0x9e487634, 0x00b1b104, 0x490f6945 },
+    { 0x76ffe171, 0x00b1b104, 0x490f6945 },
+    { 0xac038f13, 0x00b1b104, 0x490f6945 },
+};
 extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
@@ -1454,8 +1452,8 @@ void FUN_00f01e60(uint32_t handle)
   if (pThing != 0) {
     cTutorialService* pService = (cTutorialService*)*((void**)((uint8_t*)g_Simulator + 0x18));
     int32_t placed = pService->Place(handle);
-    if (g_pActiveTutorial == (void*)&g_ChecklistTutorialUI && placed != 0)
-      ((UI*)&g_ChecklistTutorialUI)->CommitPlacement((void*)handle);
+    if (g_pActiveTutorial == (void*)gChecklistTutorialUI && placed != 0)
+      ((UI*)gChecklistTutorialUI)->CommitPlacement((void*)handle);
     SetPlacement_00f01e60(pThing);
     pQuery->Finish();
   }
@@ -1617,7 +1615,7 @@ void PL::f02700()
 
     void* pm = FUN_00b3d350_s00f0_2160();
     V3* res = ((PM*)pm)->f_b82110(&plane, &a, &b);
-    if (res->x == g_f16c7b98 && res->y == g_f16c7b9c && res->z == g_f16c7ba0)
+    if (res->x == gZeroVector.x && res->y == gZeroVector.y && res->z == gZeroVector.z)
         return;
 
     V3 target = *res;
@@ -1817,7 +1815,7 @@ PL* PL::ctor_2cd0()
     *(void**)((char*)self + 8) = 0;
     *(void**)((char*)self + 0xc) = 0;
     *(void**)((char*)self + 0x10) = 0;
-    void* m = operator_new6(0x10, g_148b76c, 0, 0, 0, 0);
+    void* m = operator_new6(0x10, "Simulator/ScearioMode/UI", 0, 0, 0, 0);
     *(void**)((char*)self + 0xc) = m ? FUN_00f31fd0(m) : 0;
     self->f02670();
     return self;
@@ -2241,7 +2239,7 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
     { void* p = MGR_s00f0_31a0->f10; if (p) { MGR_s00f0_31a0->f10 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
     { void* p = MGR_s00f0_31a0->fC;  if (p) { MGR_s00f0_31a0->fC  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
 
-    ((PL_s00f0_31a0*)g_16c7c08)->f02670();
+    ((PL_s00f0_31a0*)gChecklistTutorialUI)->f02670();
     ((PL_s00f0_31a0*)g_15ad328)->f03290();
     FUN_00eef4b0((char*)g_mgr + 0x8c);
 
@@ -2287,14 +2285,14 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
 // @ 0x00f03d20
 void UI_s00f0_31a0::f03d20()
 {
-    FUN_00809db0(this ? (void*)&mMessageListener : 0, g_015ad45c);
+    FUN_00809db0(this ? (void*)&mMessageListener : 0, gTutorialStepMessageKeys[1]);
     mStep = 2;
 }
 
 // @ 0x00f03d50
 void UI_s00f0_31a0::f03d50()
 {
-    FUN_00809db0(this ? (void*)&mMessageListener : 0, g_015ad468);
+    FUN_00809db0(this ? (void*)&mMessageListener : 0, gTutorialStepMessageKeys[2]);
     mStep = 4;
 }
 
@@ -2330,7 +2328,7 @@ void UI_s00f0_31a0::f03de0()
     _ReadWriteBarrier();
     secondTarget->mState_1c = mCommitValueB;
     _ReadWriteBarrier();
-    FUN_00809db0(&mMessageListener, g_015ad450);
+    FUN_00809db0(&mMessageListener, gTutorialStepMessageKeys[0]);
     mStep = 1;
 }
 
