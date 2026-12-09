@@ -2396,17 +2396,16 @@ void ToggleBuildMode()
 // @ 0x00d2ede0
 u8 FUN_00d2ede0(void* p)
 {
-    if (p == 0)
-        goto fail;
-    {
+    do {
+        if (p == 0)
+            break;
         void* r = ((IVtB8*)p)->v_b8(0x3a25119);
         if (r == 0)
             return 0;
         u32 t = *(u32*)((u8*)r + 0x134);
         if (t == 0xd || t == 0xa)
             return 1;
-    }
-fail:
+    } while (0);
     return 0;
 }
 
@@ -2433,7 +2432,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
     EffectPtr effect(cCreatureModeStrategy_s00d2_f940::Instance()->mOwner->mEffect.p);
     if (effect.p) effect.p->Stop(1);
     effect.reset();
-    if (!obj || obj->IsDestroyed()) goto done;
+    if (!obj || obj->IsDestroyed()) return;
     {
         cSPTransform_s00d2_f940 xform;
         bool orient = false;        // A: build the rotation from the position direction
@@ -2519,7 +2518,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             dir.y = (b->mMax.y + b->mMin.y) * 0.5f;
             dir.z = (b->mMax.z + b->mMin.z) * 0.5f;
             xform.SetOffset(dir);
-            if (effectId == 0) goto done;
+            if (effectId == 0) return;
             break;
         }
         case 0x52aa6122: {
@@ -2529,7 +2528,7 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             break;
         }
         default:
-            goto done;
+            return;
         }
 
         cPlanetModel* pm = PlanetModel();
@@ -2567,8 +2566,12 @@ void SpawnAcknowledgementEffect(int a1, int a2, ObjHdr* obj)
             cCreatureModeStrategy_s00d2_f940::Instance()->mOwner->mEffect = effect;
         }
     }
-done:
-    ;
+}
+
+static int NotHandled(uint8_t* pHandled)
+{
+    *pHandled = 0;
+    return 0;
 }
 
 // @ 0x00d2ffd0
@@ -2583,34 +2586,27 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     case 0x18c88e4: {
         cObjB* ob = FUN_00bd8460(obj);
         if (GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
-        if (ob->mF38 != 0xf) goto notHandled;
-        goto head2;
+        if (ob->mF38 != 0xf) return NotHandled(pHandled);
+        // falls through into the shared interaction lookup
     }
     case 0x70703b3:
-    head2:
-        inGameS = GetCurrentGameMode() == 0x1654c10;
-        if (inGameS && FUN_00f0a690(obj)) return 0x12;
-        flagS = 0;
-        idxS = inGameS ? gInteraction->mpState->FUN_00f1a320(avatar, obj, &flagS) : avatar->FUN_00c0f780();
-        goto haveIdx;
     case 0x18c6de8:
         inGameS = GetCurrentGameMode() == 0x1654c10;
         if (inGameS && FUN_00f0a690(obj)) return 0x12;
         flagS = 0;
         idxS = inGameS ? gInteraction->mpState->FUN_00f1a320(avatar, obj, &flagS) : avatar->FUN_00c0f780();
-    haveIdx:
         if (idxS == -1) {
             cSPCreatureBase* cr = FUN_00ae6740(obj);
-            if (cr->FUN_00bfc480()) goto notHandled;
+            if (cr->FUN_00bfc480()) return NotHandled(pHandled);
             if (avatar->FUN_00c0ee60() != (int)cr) return 7;
             return (FUN_00d2e490() != 0 ? 3 : 0) + 0xe;
         }
         if (FUN_00d2e490() == 0 || flagS) {
-            if (avatar->mpB4C->mState == 0x39f6486) goto notHandled;
-            if (inGameS && !gInteraction->mpState->FUN_00f1a440(idxS, obj)) goto notHandled;
+            if (avatar->mpB4C->mState == 0x39f6486) return NotHandled(pHandled);
+            if (inGameS && !gInteraction->mpState->FUN_00f1a440(idxS, obj)) return NotHandled(pHandled);
             return 0xc;
         }
-        if (inGameS && !gInteraction->mpState->FUN_00f1a640(idxS)) goto notHandled;
+        if (inGameS && !gInteraction->mpState->FUN_00f1a640(idxS)) return NotHandled(pHandled);
         return 0xd;
     case 0x18eb45e: {
         cSPCreatureBase* c = (cSPCreatureBase*)ObjCast(obj, 0x18eb45e);
@@ -2686,8 +2682,8 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             if (FUN_00b3d4c0()->FUN_00ba3f90(o->mpF4->mA4 + 0x504, 0, 0) != 6) return 0x15;
         }
         int idx = avatar->FUN_00c0f780();
-        if (idx == -1) goto notHandled;
-        if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) goto notHandled;
+        if (idx == -1) return NotHandled(pHandled);
+        if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) return NotHandled(pHandled);
         return 0x16;
     }
     case 0x2a8fb3f:
@@ -2697,7 +2693,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             return avatar->FUN_00c0f8f0(o) != -1 ? 0x18 : 0;
         }
         if (GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
-        if (o->mF70 == 0) goto notHandled;
+        if (o->mF70 == 0) return NotHandled(pHandled);
         if (avatar->FUN_00c13c60((int)o, 0, GetCurrentGameMode() != 0x1654c10)) {
             if (avatar->FUN_00c0f620() == -1) {
                 int idx = avatar->FUN_00c0f780();
@@ -2707,13 +2703,13 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         cObjC* t = FUN_00c0c3c0(o);
         if (t && t->mF110 == 2) return 0x1a;
-        goto notHandled;
+        return NotHandled(pHandled);
     }
     case 0x2c9cc91: {
         cObjClick2c9cc91* o = (cObjClick2c9cc91*)ObjCast(obj, 0x2c9cc91);
-        if (o->mA4 == 0) goto notHandled;
+        if (o->mA4 == 0) return NotHandled(pHandled);
         int st = o->mState;
-        if (st == 4) goto notHandled;
+        if (st == 4) return NotHandled(pHandled);
         if (st == 0) {
             int idx = avatar->FUN_00c0f780();
             if (idx != -1 && FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) == 0) return 0x16;
@@ -2722,21 +2718,19 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     }
     case 0x52aa6122: {
         cObjSp34* o = obj->GetTypeID() == 0x52aa6122 ? (cObjSp34*)obj : 0;
-        if (o->FUN_00c6aa30() != avatar->mB20) goto notHandled;
+        if (o->FUN_00c6aa30() != avatar->mB20) return NotHandled(pHandled);
         if (!o->mSp34.VSlot58()) {
             if (!NounManager()->GetCurrentTerrainSphere(0x514a219)->FUN_00c773d0()) return 0x14;
         }
         int idx = avatar->FUN_00c0f780();
-        if (idx == -1) goto notHandled;
-        if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) goto notHandled;
+        if (idx == -1) return NotHandled(pHandled);
+        if (FUN_00d2ec30(avatar->FUN_00c0f8a0(idx)) != 0) return NotHandled(pHandled);
         return 0x13;
     }
     default:
         break;
     }
-notHandled:
-    *pHandled = 0;
-    return 0;
+    return NotHandled(pHandled);
 }
 
 // @ 0x00d30990
