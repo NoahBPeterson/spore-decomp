@@ -4,18 +4,15 @@
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ArgScript/cArguments.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_00838320(void*, int);             // 0x00838320  cArguments::MainArguments
-extern "C" int   FUN_008380b0(void*, const char*);     // 0x008380b0  cArguments::HasFlag
 extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);   // 0x00a6fd40  cEffectsParser::AddAnonDescription
 
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
 typedef void  (__thiscall *FnVI)(void*, int);
 extern "C" void* FUN_0041e050(void*, const wchar16*, ...); // 0x0041e050  WStr_Format
-extern "C" void* FUN_00838320(void*, int);             // 0x00838320  cArguments::MainArguments
-extern "C" int   FUN_008380b0(void*, const char*);     // 0x008380b0  cArguments::HasFlag
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
 extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);   // 0x00a6fd40  cEffectsParser::AddAnonDescription
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
@@ -27,9 +24,9 @@ extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  S
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 
 // @ 0x00f94df0
-extern "C" void __fastcall FUN_00f94df0(void* self, int, void* args)
+extern "C" void __fastcall FUN_00f94df0(void* self, int, EA::ArgScript::cArguments* args)
 {
-    void* mainArgs = FUN_00838320(args, 1);
+    char const* const* mainArgs = args->MainArguments(1);
 
     char* d = (char*)operator new[](0x18, "Swarm", 0, 0, 0, 0);
     char* desc = 0;
@@ -46,20 +43,20 @@ extern "C" void __fastcall FUN_00f94df0(void* self, int, void* args)
 
     void* str[3];
     str[0] = gEmptyString16; str[1] = gEmptyString16; str[2] = (void*)0x1667bae;
-    FUN_0041e050(str, (const wchar16*)0x13f3da0, *(void**)mainArgs);
+    FUN_0041e050(str, (const wchar16*)0x13f3da0, mainArgs[0]);
     FUN_0068d840(desc + 0xc, (const wchar16*)str[0], 0, 0);
 
-    if (FUN_008380b0(args, "loop"))
+    if (args->HasFlag("loop"))
         *(uint32_t*)(desc + 8) |= 1;
-    if (FUN_008380b0(args, "noOverlap"))
+    if (args->HasFlag("noOverlap"))
         *(uint32_t*)(desc + 8) |= 4;
-    if (FUN_008380b0(args, "hardStop"))
+    if (args->HasFlag("hardStop"))
         *(uint32_t*)(desc + 8) |= 4;
-    if (FUN_008380b0(args, "hardStart"))
+    if (args->HasFlag("hardStart"))
         *(uint32_t*)(desc + 8) |= 2;
-    if (FUN_008380b0(args, "noStop"))
+    if (args->HasFlag("noStop"))
         *(uint32_t*)(desc + 8) |= 8;
-    if (FUN_008380b0(args, "overlap"))
+    if (args->HasFlag("overlap"))
         *(uint32_t*)(desc + 8) |= 8;
 
     FUN_00a6fd40(*(void**)((char*)self + 0xc), args, 0x21, desc, 0);
