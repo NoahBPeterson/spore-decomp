@@ -758,7 +758,7 @@ extern float  g_15a7c30;
 extern float  g_16b3c2c;
 extern float  g_16b3c30;
 extern char   g_15a7c40[];
-extern char   gIdentityRotation[];
+extern char   g_16b3dac[];
 extern float  g_16b3c28_s00e6_1000;
 int   __cdecl FUN_00e5c9d0(void);                                               // 0x00e5c9d0
 void  __cdecl FUN_00e83910(void*, int, int, int);                               // 0x00e83910
@@ -793,7 +793,7 @@ struct cSPTransform_s00e6_1000 {
         mTranslation[1] = g_16b3c2c;
         mTranslation[2] = g_16b3c30;
         mScale = g_1485720;
-        mRotation = *(const Matrix33*)gIdentityRotation;
+        mRotation = *(const Matrix33*)g_16b3dac;
     }
     cSPTransform_s00e6_1000(const cSPTransform_s00e6_1000& o)
     {
@@ -1083,7 +1083,7 @@ struct CellGfxObj {
 
 // ---- items of slice s00e65ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_one_1485720;      // 0x01485720  1.0f
-char   gIdentityRotation[36];  // 0x016b3dac  identity rotation matrix
+char   g_16b3dac[36];  // 0x016b3dac  identity rotation matrix
 extern "C" void  FUN_00e65a00(int* ref);                    // 0x00e65a00
 extern "C" void  FUN_00e826e0(int sound);                   // 0x00e826e0
 extern "C" void  FUN_00e4f680(int val);                     // 0x00e4f680
@@ -5778,7 +5778,7 @@ int* FUN_00e66840(int cell, u32 id)
 
     d.pos = gCellWorldCenter;
     d.scale = g_one_1485720;
-    memcpy(&d.m, gIdentityRotation, 36);
+    memcpy(&d.m, g_16b3dac, 36);
     d.a = 0;
     d.b = 0;
 
@@ -6085,7 +6085,7 @@ void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char
         d.pos.y = gCellWorldCenter.y;
         d.pos.z = gCellWorldCenter.z;
         d.scale = g_one_1485720;
-        d.rot.Assign((void*)&gIdentityRotation);
+        d.rot.Assign((void*)&g_16b3dac);
         FUN_00e84150(a5, a6, &d);
         FUN_00e63480((void*)*ppEffect, a3, &d);
         return;
