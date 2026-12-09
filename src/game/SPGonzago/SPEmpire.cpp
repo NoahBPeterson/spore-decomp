@@ -13,6 +13,8 @@
 #include <string.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 
 extern float g_fMilliToSeconds;  // 0x013f9428  0.001f
 
@@ -92,23 +94,12 @@ int  __cdecl SP_PlayerEmpireID();                    // 0x01021090
 int  __cdecl SP_UniverseContext();                   // 0x01021080
 Obj* __cdecl SP_GetAvatar();                         // 0x00b1fdb0
 void* __cdecl EA_Allocate(uint size, const char* owner, int a, int b, int c, int d);  // 0x00f473a0
-bool  __cdecl IO_WriteUint32(void* stream, const uint* p, int n, int mode);            // 0x0093aa70
-bool  __cdecl IO_ReadInt32(void* stream, uint* p, int n, int mode);                    // 0x0093a780
 void  __cdecl FUN_0102c7f0(void* p, int v);                                            // 0x0102c7f0
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
 Obj*  __cdecl SP_FUN_01021300();                                                       // 0x01021300
 Obj*  __cdecl SP_FUN_01021240();                                                       // 0x01021240
 int   __cdecl SP_GetCurrentGameMode();                                                 // 0x00b5b800
 void  __cdecl GetPropertyAsIntArray(void* prop, int key, int* a, int* b);              // 0x006a07d0
-struct OutStream {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-    virtual void* m18();                    // +0x18
-};
 struct IStream {
 virtual void v0();
 virtual void v1();
@@ -118,7 +109,7 @@ virtual void v4();
 virtual void v5();
 virtual void v6();
 virtual void v7();
-    virtual OutStream* m20();               // +0x20
+    virtual EA::ResourceMan::Record* m20();               // +0x20
 };
 struct cTail {
     bool m_b6e2d0(Obj* p);                  // 0x00b6e2d0 (ret 4) write
@@ -715,8 +706,6 @@ void* __cdecl FUN_00f473a0(unsigned size, const char* name,
 void  __cdecl FUN_00f47380(void* p);                           // 0x00f47380  operator delete
 bool  __cdecl FUN_004232c0(void* a, void* b);                  // 0x004232c0  Vector3Equal
 void  __cdecl FUN_00b2af00(void* a, void* b);                  // 0x00b2af00  swap
-void  __cdecl FUN_0093aa70(void* io, const void* p, int n, int f);  // 0x0093aa70  EA::IO::WriteUint32
-void  __cdecl FUN_0093a780(void* io, void* p, int n, int f);   // 0x0093a780  EA::IO::ReadInt32
 struct P {
     void* p;
     P(void* o = 0) : p(o) { if (p) ADDREF(p); }
@@ -1360,9 +1349,9 @@ bool __fastcall cEmpireFUN_00c31080(Vec3* pos, void* dummy, cCivData* a, cCivDat
 // @ 0x00c31150
 bool __fastcall cEmpireWrite(cEmpire* self, IStream* p)
 {
-    OutStream* out = p->m20();
+    EA::ResourceMan::Record* out = p->m20();
     uint magic = 0x1805e75;
-    IO_WriteUint32(out->m18(), &magic, 1, 0);
+    EA::IO::WriteUint32(out->GetStream(), &magic, 1, 0);
     bool ok = ((cTail*)((char*)self + 0xc))->m_b6e2d0((Obj*)p);
     switch (SP_GetCurrentGameMode()) {
     case 0x1654c00: *(int*)((char*)self + 0x4c) = 0; break;
@@ -1380,9 +1369,9 @@ bool __fastcall cEmpireWrite(cEmpire* self, IStream* p)
 // @ 0x00c31240
 bool __fastcall cEmpireRead(cEmpire* self, IStream* p)
 {
-    OutStream* out = p->m20();
-    uint magic;
-    IO_ReadInt32(out->m18(), &magic, 1, 0);
+    EA::ResourceMan::Record* out = p->m20();
+    int32_t magic;
+    EA::IO::ReadInt32(out->GetStream(), &magic, 1, 0);
     bool bl = ((cTail*)((char*)self + 0xc))->m_b6e340((Obj*)p);
     cVarListSerializer ser(self, &DAT_01572b60, 0x1a80d26);
     if (bl && ser.SerializeStream(p))
@@ -2322,17 +2311,13 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
     return r;
 }
 
-struct EmpIO_c33820 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual void* GetStream();  // slot 6 (+0x18)
-};
 struct EmpStream_c33820 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6();
     virtual void Done();  // slot 7 (+0x1c)
-    virtual EmpIO_c33820* GetIO();  // slot 8 (+0x20)
+    virtual EA::ResourceMan::Record* GetIO();  // slot 8 (+0x20)
 };
-static __forceinline void EmpWriteInt32_c332a0(void* w, int value) { FUN_0093aa70(w, &value, 1, 0); }
+static __forceinline void EmpWriteInt32_c332a0(EA::IO::IStream* w, uint32_t value) { EA::IO::WriteUint32(w, &value, 1, 0); }
 
 // @ 0x00c332a0
 void __cdecl FUN_00c332a0(void* stream, ListAnchor* list)
@@ -2341,7 +2326,7 @@ void __cdecl FUN_00c332a0(void* stream, ListAnchor* list)
     for (void* n = list->mpNext; n != (void*)list; n = *(void**)n) ++count;
     EmpWriteInt32_c332a0(((EmpStream_c33820*)stream)->GetIO()->GetStream(), count);
     for (void* n = list->mpNext; n != (void*)list; n = *(void**)n)
-        EmpWriteInt32_c332a0(((EmpStream_c33820*)stream)->GetIO()->GetStream(), (int)((ListNode_s00c3_2980*)n)->mValue);
+        EmpWriteInt32_c332a0(((EmpStream_c33820*)stream)->GetIO()->GetStream(), ((ListNode_s00c3_2980*)n)->mValue);
     ((EmpStream_c33820*)stream)->Done();
 }
 
@@ -2475,13 +2460,13 @@ void __cdecl FUN_00c33820(void* stream, ListAnchor* list)
     list->mpNext = list;
     list->mpPrev = list;
     int count = 0;
-    void* w = ((EmpStream_c33820*)stream)->GetIO()->GetStream();
-    FUN_0093a780(w, &count, 1, 0);
+    EA::IO::IStream* w = ((EmpStream_c33820*)stream)->GetIO()->GetStream();
+    EA::IO::ReadInt32(w, &count, 1, 0);
     u32 i = 0;
     while (i < (u32)count) {
         int v;
-        void* w2 = ((EmpStream_c33820*)stream)->GetIO()->GetStream();
-        FUN_0093a780(w2, &v, 1, 0);
+        EA::IO::IStream* w2 = ((EmpStream_c33820*)stream)->GetIO()->GetStream();
+        EA::IO::ReadInt32(w2, &v, 1, 0);
         ListNode_s00c3_2980* node = (ListNode_s00c3_2980*)FUN_00f473a0(0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
         if ((char*)node + 8) node->mValue = (u32)v;
         node->mpNext = (ListNode_s00c3_2980*)list;
