@@ -2021,8 +2021,6 @@ public:
     __declspec(noinline) void FUN_0107a5b0();
     void FUN_0107a6b0();
     void FUN_0107a9a0();
-    void FUN_0107a300();                                 // 0x0107a300
-    void FUN_0107ab20(int32_t value);
     void FUN_0107abb0();
 
     uint8_t  pad000[0x90];                               // +0x000 .. +0x08f
@@ -4924,6 +4922,7 @@ struct UISpace {
     INode* F1079d10(cSPUILayout_s0107_9260* parent, uint index);   // 0x01079d10 (ret 8)
     void   F107a070(ISpaceWin* win);          // 0x0107a070 (ret 4)
     void   F107a300();                        // 0x0107a300 (ret 0)
+    void   SetSelection(uint value);          // 0x0107ab20
     void F1077d30();                          // 0x01077d30
     void F1077bf0(void* arg);                 // 0x01077bf0 (ret 4)
     void F1077e20();                          // 0x01077e20
@@ -12719,12 +12718,12 @@ void __thiscall SP::cToolWidget::FUN_0107a9a0()
 }
 
 // @ 0x0107ab20
-void __thiscall SP::cToolWidget::FUN_0107ab20(int32_t value)
+void UISpace::SetSelection(uint value)
 {
-    bool wasActive = mFlagE8;
-    mField90 = value;
+    bool wasActive = mTeardownE8;
+    mSel90 = value;
     if (wasActive)
-        FUN_0107a300();
+        F107a300();
 }
 
 // @ 0x0107ab40
