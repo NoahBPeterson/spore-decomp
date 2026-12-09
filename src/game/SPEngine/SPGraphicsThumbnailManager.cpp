@@ -1027,8 +1027,8 @@ struct VBase {
             operator_delete__(mBegin);
     }
 };
-struct RefVec : VBase {
-    ~RefVec();
+struct ReleaseRefVector : VBase {
+    ~ReleaseRefVector();
 };
 static inline void DestroyRange(IRef2** first, IRef2** last)
 {
@@ -4957,7 +4957,7 @@ void ItemList2::Fn(int a, int b, int c, int d)
 }
 
 // @ 0x007b6b60
-RefVec::~RefVec()
+ReleaseRefVector::~ReleaseRefVector()
 {
     DestroyRange(mBegin, mEnd);
 }
