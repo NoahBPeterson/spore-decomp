@@ -2808,11 +2808,9 @@ virtual void v60();
 extern uint32_t g_16fa3a8;          // 0x016fa3a8 raster stage dirty bits
 extern uint32_t g_16f9674;          // 0x016f9674
 extern uint8_t g_15b11a0[];          // 0x015b11a0
-uint32_t gPlanetPassMaterials[3][3] = {   // 0x015b1150: material hash per [planet type class][pass mode]
-    { 0x1ef76889u, 0x5b65f1f4u, 0x7090963cu },
-    { 0xd71823f4u, 0x89551053u, 0xc7b9538fu },
-    { 0x3d9d6417u, 0xa2c0f712u, 0x6a437daeu },
-};
+uint32_t gPassMaterialsType1[3] = { 0x1ef76889u, 0x5b65f1f4u, 0x7090963cu };   // 0x015b1150: material hash per pass mode, terraform type bit 1
+uint32_t gPassMaterialsType2[3] = { 0xd71823f4u, 0x89551053u, 0xc7b9538fu };   // 0x015b115c: terraform type 2
+uint32_t gPassMaterialsType4[3] = { 0x3d9d6417u, 0xa2c0f712u, 0x6a437daeu };   // 0x015b1168: terraform type 4
 extern uint32_t* g_16c9e44[6];     // 0x016c9e44
 extern void __cdecl SetTexture(int slot, uint32_t h);             // 0x006dd2e0
 extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006ddcc0
@@ -6942,7 +6940,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     CfgBlock* cfg = &terrain->GetState()->cfg;
     Material* mat;
     if (type & 1) {
-        mat = GetMaterialManager()->GetMaterial(gPlanetPassMaterials[0][mode]);
+        mat = GetMaterialManager()->GetMaterial(gPassMaterialsType1[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -6958,7 +6956,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 2) {
-        mat = GetMaterialManager()->GetMaterial(gPlanetPassMaterials[1][mode]);
+        mat = GetMaterialManager()->GetMaterial(gPassMaterialsType2[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
@@ -6974,7 +6972,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
             break;
         }
     } else if (type == 4) {
-        mat = GetMaterialManager()->GetMaterial(gPlanetPassMaterials[2][mode]);
+        mat = GetMaterialManager()->GetMaterial(gPassMaterialsType4[mode]);
         switch (mode) {
         case 0:
             tex[0] = *g_16c9e44[face];
