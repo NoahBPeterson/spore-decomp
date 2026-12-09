@@ -214,7 +214,8 @@ extern const float kRotConstF;     // 0x01471064
 // ---- items of slice s00d71f80 end
 
 // ---- items of slice s00d70fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00d995c0();
+struct cTreeRing;
+bool RingNodeMatches(cTreeRing* pRing, const unsigned int* pValue); // 0x00d995c0 (GonzagoCreatureHelpers.h declares it with local stand-ins that clash here)
 typedef unsigned int u32;
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -461,7 +462,6 @@ void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
 void*  cPosseSimulatorInstance();                        // 0x00d539d0
-int    FUN_00d998d0(void* a, int b);                     // 0x00d998d0
 void*  Achievements();                                   // 0x00675250
 void*  AchievementsAccessor(void* c);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
@@ -618,7 +618,7 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
         EventLog()->PostFeedbackEvent(0x9cb7ee45, 0x182cd6ce, (int)loco->v2c(), 0, 1, 0);
         return true;
     }
-    cAgentOrderNode* node = AgentOrderManager()->FindNode(0x60995fc, (void*)FUN_00d995c0, self);
+    cAgentOrderNode* node = AgentOrderManager()->FindNode(0x60995fc, (void*)RingNodeMatches, self);
     if (node)
     {
         int id = node->CurrentId();
