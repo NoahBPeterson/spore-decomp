@@ -11,7 +11,7 @@
 extern float g_16f8bec, g_16f8be8, g_16f8bfc, g_16f8bf8;
 extern float g_16f8c0c, g_16f8c08, g_16f8c1c, g_16f8c18;
 extern float g_16f8c90, g_16f8c94, g_16f8c98, g_16f8c9c;
-extern float g_140dea0;
+extern const float kDepthBiasStep;
 #include <new>
 #include <stdlib.h>
 #include <xmmintrin.h>
@@ -36,7 +36,7 @@ struct Pair2 { unsigned int x; unsigned int y; };
 extern float g_16f8bec, g_16f8be8, g_16f8bfc, g_16f8bf8;
 extern float g_16f8c0c, g_16f8c08, g_16f8c1c, g_16f8c18;
 extern float g_16f8c90, g_16f8c94, g_16f8c98, g_16f8c9c;
-extern float g_140dea0;
+extern const float kDepthBiasStep;
 // ---- items of slice s00760ea0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -478,10 +478,6 @@ extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          /
 extern "C" void  __cdecl Basis3Build(void* out, void* a, void* b);                    // 0x6b9440
 extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
 float farDist, void* dir, int flags);          // 0x6e4210
-extern "C" extern float g_f1630698;                                         // 0x01630698
-extern "C" extern float g_f163069c;                                         // 0x0163069c
-extern "C" extern float g_f16306a0;                                         // 0x016306a0
-extern "C" extern float g_m16307d8;                                         // 0x016307d8
 extern "C" extern char vtbl_13ec458[];
 extern "C" extern char vtbl_140e254[];
 extern "C" extern char vtbl_140e244[];
@@ -789,9 +785,6 @@ cRTTCapture::~cRTTCapture()
 
 // ---- items of slice s0076cc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  EASTL_allocator_allocate(uint32_t n, const char* name, int a, int b, const char* f, int line); // 0x00f473a0
-extern float g_01630698;              // 0x01630698
-extern float g_0163069c;              // 0x0163069c
-extern float g_016306a0;              // 0x016306a0
 extern void __cdecl FUN_0075d870();                                                     // 0x0075d870
 extern char g_emptyStr;                                                                 // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
@@ -831,7 +824,8 @@ struct E28Vec {
 
     void insert(E28_s0076_cc00* position, const E28_s0076_cc00* value);   // @ 0x0076cc00
 };
-extern rw::math::fpu::Matrix33Template<float, 0> g_016307d8;   // 0x016307d8
+Vec3 gCaptureTranslation;   // zero translation of the capture transform
+rw::math::fpu::Matrix33Template<float, 0> gCaptureRotation;
 struct cSPTransform_s0076_cc00 {
     unsigned short mFlags;              // +0x00
     unsigned short mModificationCount;  // +0x02
@@ -1074,7 +1068,7 @@ void __stdcall FUN_00761cc0(void** arr)
 // @ 0x00761cf0
 void __cdecl FUN_00761cf0(int n)
 {
-    float f = (float)(-n) * g_140dea0;
+    float f = (float)(-n) * kDepthBiasStep;
     g_16f8be8 = g_16f8bec * f + g_16f8be8;
     g_16f8bf8 = g_16f8bfc * f + g_16f8bf8;
     g_16f8c08 = g_16f8c0c * f + g_16f8c08;
@@ -1800,11 +1794,11 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         cSPTransform_s0076_acd0 xf;                       // orientation basis for the capture
         xf.mFlags = 0;
         xf.mModificationCount = 0;
-        xf.mTranslation.x = g_f1630698;
-        xf.mTranslation.y = g_f163069c;
-        xf.mTranslation.z = g_f16306a0;
+        xf.mTranslation.x = gCaptureTranslation.x;
+        xf.mTranslation.y = gCaptureTranslation.y;
+        xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
-        ((Matrix33*)xf.mRotation)->Assign(&g_m16307d8);
+        ((Matrix33*)xf.mRotation)->Assign(&gCaptureRotation);
         int* app = (int*)App6740();
         int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
         (*(void(__thiscall**)(int*, cSPTransform_s0076_acd0*))(*ctx + 0x1c))(ctx, &xf);
@@ -2298,11 +2292,11 @@ void SnapshotWrap::push_back(int a0, int a1, float a2, float a3, float a4, float
     if (a7) {
         xf.mFlags = 0;
         xf.mModificationCount = 0;
-        xf.mTranslation.x = g_01630698;
-        xf.mTranslation.y = g_0163069c;
-        xf.mTranslation.z = g_016306a0;
+        xf.mTranslation.x = gCaptureTranslation.x;
+        xf.mTranslation.y = gCaptureTranslation.y;
+        xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
-        xf.mRotation.Assign(g_016307d8);
+        xf.mRotation.Assign(gCaptureRotation);
         AppCtx50* ctx = FUN_0067dd10()->GetCtx50();
         ((RecordThunk*)ctx->GetTransform())->FUN_007c40f0((unsigned short*)&xf);
     }
@@ -2347,3 +2341,5 @@ void RectThing::SetSize(uint16_t a, uint16_t b, uint16_t c, uint16_t d)
     mFrac = 0.0f;
     mScale = 1.0f;
 }
+
+extern const float kDepthBiasStep = 1.1920929e-07f;   // 2^-23, clip-space depth bias per step
