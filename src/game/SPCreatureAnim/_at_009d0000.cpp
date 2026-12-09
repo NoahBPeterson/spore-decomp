@@ -473,7 +473,7 @@ struct Locomotion {
 // ---- items of slice s009d3950 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01551258;   // distance threshold
 extern float DAT_01551500;   // sqrt domain constant
-float gGaitTimeScale = 0.15f;   // gait time scale
+extern float DAT_01551504;   // gait time scale
 float  sInvSqrtScale;                             // sScale
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
@@ -2591,16 +2591,16 @@ void GaitState::FUN_009d3f70(Obj2* p)
 
     prev  = state;
     int n = (int)((char*)p3c - (char*)p38) / 0x30;
-    float h = (1.0f - gGaitTimeScale) * 0.2f;
+    float h = (1.0f - DAT_01551504) * 0.2f;
     if (n != 0) {
         state = 3;
         return;
     }
 
-    // gGaitTimeScale is the gait time scale; the retail reloads it per use instead of
+    // DAT_01551504 is the gait time scale; the retail reloads it per use instead of
     // keeping it in a named local (which would take a stack home and a frame slot).
-    bool b3 = (f08 * p->f70 <= gGaitTimeScale * v) && (fabsf(f0c) <= gGaitTimeScale * 0.2f);
-    bool b5 = ((1.0f - gGaitTimeScale) * v < f08 * p->f70) || (h < fabsf(f0c));
+    bool b3 = (f08 * p->f70 <= DAT_01551504 * v) && (fabsf(f0c) <= DAT_01551504 * 0.2f);
+    bool b5 = ((1.0f - DAT_01551504) * v < f08 * p->f70) || (h < fabsf(f0c));
     bool b4 = (p->i1684 == 0) && (fabsf(f0c) <= h);
 
     switch (state) {
