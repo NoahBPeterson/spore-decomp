@@ -10,17 +10,10 @@ extern "C" char g_1465858[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cSPSpaceInventoryItem.h"
 #include "SP/cSPEditorSpeciesManager.h"
-struct PlantArchiveStreamHolder {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // +0x18
-};
-struct PlantArchive {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void slot6(); virtual void slot7();
-    virtual PlantArchiveStreamHolder* GetStreamHolder(); // +0x20
-};
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 extern SP::cDataSerializerGeneric gPlantCargoSerializerList[]; // 0x0156bd78
 SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 
@@ -844,7 +837,6 @@ extern "C" void  __cdecl FUN_00693900(void);                                    
 extern "C" void* __cdecl FUN_00ac0d80(void* first, void* last, void* key);                 // 0x00ac0d80
 extern "C" void* __cdecl FUN_010212a0(void);                                               // 0x010212a0
 extern "C" void* __cdecl FUN_0093aa70(void* stream, void* data, int n, int a);             // 0x0093aa70
-extern "C" void* __cdecl FUN_0093a780(void* stream, void* data, int n, int a);             // 0x0093a780
 extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b);            // 0x00b8fc10 (thiscall-ish; ECX=tree)
 extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
 extern "C" void* __cdecl FUN_00b8e180(void);                                               // 0x00b8e180
@@ -1556,14 +1548,13 @@ cPropertyList& cPropertyList::AssignCopy(const cPropertyList& o)
 }
 
 // @ 0x00b8f230
-char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c)
+char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void* c)
 {
   (void)a; (void)b; (void)c;
   void* buf = EastlNew(50000, "Simulator", 0, 0, 0, 0);
-  char* stream = (char*)param;
-  char* io = (char*)((void* (*)(void*))VFn(stream, 0x18))(stream);   // param->vfn[0x18]() -> stream
-  unsigned readv = 0;
-  FUN_0093a780(io, &readv, 1, 0);         // ReadInt32(io, &local, 1, 0)
+  EA::IO::IStream* io = param->GetStream();
+  int32_t readv = 0;
+  EA::IO::ReadInt32(io, &readv, 1, 0);
   int len = (int)((int (*)(void*))VFn(io, 0x1c))(io);
   ((void (*)(void*, int))VFn(io, 0x30))(io, len);
 
@@ -1571,7 +1562,7 @@ char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c)
   void* mem = EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
   if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
 
-  int l2 = (int)((int (*)(void*))VFn(stream, 0x1c))(stream);
+  int l2 = (int)((int (*)(void*))VFn(param, 0x1c))(param);
   FUN_0093b8e0(buf, l2);
   ((void (*)(void*, int))VFn(mem, 0x28))(mem, 0);
   zu = 0;
@@ -1761,10 +1752,10 @@ void S::FUN_00b8f9b0(int* out)
 // @ 0x00b8fa40
 bool S::FUN_00b8fa40(void* stream)
 {
-    PlantArchiveStreamHolder* __restrict holder = static_cast<PlantArchive*>(stream)->GetStreamHolder();
+    EA::ResourceMan::Record* __restrict holder = static_cast<SP::cIObjectDatabaseOStream*>(stream)->GetRecord();
     uint32_t version = 0x70a2863c;
-    void* output = holder->GetStream();
-    FUN_0093aa70(output, &version, 1, 0);
+    EA::IO::IStream* output = holder->GetStream();
+    EA::IO::WriteUint32(output, &version, 1, 0);
     bool baseResult = reinterpret_cast<SP::cSPSpaceInventoryItem*>((char*)this - 0xc)->SP::cSPSpaceInventoryItem::Write(
         *static_cast<SP::cIObjectDatabaseOStream*>(stream));
     SP::cVarListSerializer serializer((char*)this - 0xc, gPlantCargoSerializerList,
@@ -1778,9 +1769,9 @@ bool S::FUN_00b8fa40(void* stream)
 // @ 0x00b8fad0
 bool S::FUN_00b8fad0(void* stream)
 {
-    void* input = static_cast<PlantArchive*>(stream)->GetStreamHolder()->GetStream();
-    uint32_t version;
-    FUN_0093a780(input, &version, 1, 0);
+    EA::IO::IStream* input = static_cast<SP::cIObjectDatabaseIStream*>(stream)->GetRecord()->GetStream();
+    int32_t version;
+    EA::IO::ReadInt32(input, &version, 1, 0);
     bool baseResult = reinterpret_cast<SP::cSPSpaceInventoryItem*>((char*)this - 0xc)->SP::cSPSpaceInventoryItem::Read(
         *static_cast<SP::cIObjectDatabaseIStream*>(stream));
     SP::cVarListSerializer serializer((char*)this - 0xc, gPlantCargoSerializerList,
