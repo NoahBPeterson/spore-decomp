@@ -201,47 +201,47 @@ namespace EA { namespace Swarm {
 void FUN_00a6e6e0(void* self, void* out, int* key)
 {
     char* ebx = (char*)self;
-    char* puVar8 = ebx + 4;
-    char bVar9 = 1;
+    char* pParent = ebx + 4;
+    char goLeft = 1;
     if (*(void**)(ebx + 0xc) != 0) {
-        int iVar1 = *key;
-        int iVar6 = key[1] - iVar1;
-        int local_4 = iVar6;
-        char* puVar4 = *(char**)(ebx + 0xc);
+        int keyBegin = *key;
+        int keyLen = key[1] - keyBegin;
+        int keyLenSlot = keyLen;
+        char* pNode = *(char**)(ebx + 0xc);
         for (;;) {
-            puVar8 = puVar4;
-            int iVar7 = *(int*)(puVar8 + 0x14) - *(int*)(puVar8 + 0x10);
-            int local_8 = iVar7;
-            int* piVar5 = &local_8;
-            if (iVar6 <= iVar7)
-                piVar5 = &local_4;
-            int cmp = v005f7870r((void*)iVar1, *(void**)(puVar8 + 0x10), *piVar5);
-            if (cmp == 0) {
-                if (iVar6 < iVar7)
-                    cmp = -1;
+            pParent = pNode;
+            int nodeLen = *(int*)(pParent + 0x14) - *(int*)(pParent + 0x10);
+            int nodeLenSlot = nodeLen;
+            int* pMinLen = &nodeLenSlot;
+            if (keyLen <= nodeLen)
+                pMinLen = &keyLenSlot;
+            int order = v005f7870r((void*)keyBegin, *(void**)(pParent + 0x10), *pMinLen);
+            if (order == 0) {
+                if (keyLen < nodeLen)
+                    order = -1;
                 else
-                    cmp = (iVar7 < iVar6);
+                    order = (nodeLen < keyLen);
             }
-            bVar9 = cmp < 0;
-            puVar4 = bVar9 ? *(char**)(puVar8 + 4) : *(char**)puVar8;
-            if (puVar4 == 0)
+            goLeft = order < 0;
+            pNode = goLeft ? *(char**)(pParent + 4) : *(char**)pParent;
+            if (pNode == 0)
                 break;
         }
     }
-    char* puVar4 = puVar8;
-    bool doInsert = bVar9 && puVar8 == *(char**)(ebx + 8);
+    char* pNode = pParent;
+    bool doInsert = goLeft && pParent == *(char**)(ebx + 8);
     if (!doInsert) {
-        if (bVar9)
-            puVar4 = (char*)v009215c0(puVar8);
-        doInsert = v00812210(puVar4 + 0x10, key);
+        if (goLeft)
+            pNode = (char*)v009215c0(pParent);
+        doInsert = v00812210(pNode + 0x10, key);
     }
     if (doInsert) {
-        v00a6e570(&key, puVar8, key, 0);
+        v00a6e570(&key, pParent, key, 0);
         *(int*)out = (int)key;
         *((char*)out + 4) = 1;
         return;
     }
-    *(int*)out = (int)puVar4;
+    *(int*)out = (int)pNode;
     *((char*)out + 4) = 0;
 }
 }}  // namespace EA::Swarm
