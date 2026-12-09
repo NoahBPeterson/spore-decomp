@@ -288,7 +288,8 @@ void __fastcall M_GetUIShort(void* self, int _e, void* out)
     return;
   }
 
-  int key;
+  int key = 0;
+  bool known = true;
   switch (w->mState) {
     case 0:
       if (w->mFlag ||
@@ -302,12 +303,12 @@ void __fastcall M_GetUIShort(void* self, int _e, void* out)
     case 1: key = 0x4e1f8fa8; break;
     case 2: key = 0x119c6317; break;
     case 3: key = 0xb4dfecf;  break;
-    default: goto cache_text;
+    default: known = false; break;
   }
 
-  ((void(__thiscall*)(void*, int, void*))0x00c487d0)(self, key, out);
+  if (known)
+    ((void(__thiscall*)(void*, int, void*))0x00c487d0)(self, key, out);
 
-cache_text:
   if (out != &w->mCachedText) {
     WString12* src = (WString12*)out;
     ((void(__thiscall*)(void*, void*, void*))0x00423650)(
