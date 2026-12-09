@@ -5395,12 +5395,21 @@ Vector3_s0043_64a0::Vector3_s0043_64a0(float ax, float ay, float az) throw()
     z = az;
 }
 
+inline cSPVector3::cSPVector3(cSPVector3 const& o) { x = o.x; y = o.y; z = o.z; }       // retail copies the vector inline, component by component
+
+inline void AssignVector3(cSPVector3& dst, const cSPVector3& src)
+{
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+}
+
 // @ 0x00436ce0
 cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v)
 {
     float lenSq = v->x * v->x + v->y * v->y + v->z * v->z;
     float len = sqrtf(lenSq);
-    *out = *v / len;
+    AssignVector3(*out, *v / len);
     return out;
 }
 
@@ -11344,7 +11353,7 @@ inline OrientedPoint::OrientedPoint(const OrientedPoint& x)
 }  // namespace SP
 
 namespace SP {
-template<class T> inline T* DoAllocate(void* allocator, unsigned int n) { return n ? (T*)EASTLAlloc(allocator, n * sizeof(T), 4, 0) : 0; }
+template<class T> inline T* DoAllocate(void* allocator, unsigned int n) { return n ? static_cast<T*>(EASTLAlloc(allocator, n * sizeof(T), 4, 0)) : 0; }
 }
 
 // @ 0x004aa350
