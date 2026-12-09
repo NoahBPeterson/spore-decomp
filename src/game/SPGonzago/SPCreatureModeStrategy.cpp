@@ -372,7 +372,9 @@ extern unsigned int g_0145f8d8;    // 0x0145f8d8  serialized blob sub-version
 extern unsigned char g_015829b8;   // 0x015829b8  var-list descriptor table
 extern char g_01654c10;            // 0x01654c10  "space" game-mode record
 extern char g_01654c01;            // 0x01654c01  "creature" game-mode record
-Vector3 gLastAvatarPosition;   // last-seen avatar position
+float gLastAvatarPosX;   // last-seen avatar position (three floats; the unmatched check cannot bind one struct)
+float gLastAvatarPosY;
+float gLastAvatarPosZ;
 #pragma pack(push, 4)
 #pragma pack(pop)
 struct Vector3_s00d2_dd20 { float x, y, z; };
@@ -3915,8 +3917,8 @@ void RefreshViewScale()
     default: gCreatureModeState.mViewScale = 0.0f; break;
     }
 
-    if (gCreatureModeState.mPrevX != gLastAvatarPosition.x || gCreatureModeState.mPrevY != gLastAvatarPosition.y
-        || gCreatureModeState.mPrevZ != gLastAvatarPosition.z) {
+    if (gCreatureModeState.mPrevX != gLastAvatarPosX || gCreatureModeState.mPrevY != gLastAvatarPosY
+        || gCreatureModeState.mPrevZ != gLastAvatarPosZ) {
         if (!GetAchievements(0x4913ee1)->FUN_00675e80()
             && GetCurrentGameMode() != &g_01654c10) {
             const Vector3_s00d2_dd20* pos = avatar->mLocomotive.GetPosition();
@@ -3932,9 +3934,9 @@ void RefreshViewScale()
                 GetAchievements(0x4913ee1)->Award();
         }
     }
-    gCreatureModeState.mPrevX = gLastAvatarPosition.x;
-    gCreatureModeState.mPrevY = gLastAvatarPosition.y;
-    gCreatureModeState.mPrevZ = gLastAvatarPosition.z;
+    gCreatureModeState.mPrevX = gLastAvatarPosX;
+    gCreatureModeState.mPrevY = gLastAvatarPosY;
+    gCreatureModeState.mPrevZ = gLastAvatarPosZ;
 }
 
 // @ 0x00d2e720
