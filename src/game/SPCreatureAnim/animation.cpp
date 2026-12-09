@@ -2021,7 +2021,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
     helper.num_targeted_records = 0;
 
     variant_helper variants(&helper);
-    const char* msg = 0;
+    const char* msg;
 
     uint variantIdx = 0;
     bool passFailed[2];
@@ -2240,23 +2240,22 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             if (f == 2)
             {
                 msg = "This animation has channels that target a secondary that isn't keyed, will use smoothing to decouple.\n";
+                goto warn;
             }
-            else if (f & 1)
+            if (f & 1)
             {
                 if ((f & 6) == 2)
                 {
                     msg = "This animation has channels that target a secondary that doesn't have POS key data, will use smoothing to decouple.\n";
+                    goto warn;
                 }
-                else if ((f & 8) == 0)
+                if ((f & 8) == 0)
                     anyTargeting = true;
             }
-            if (msg != 0)
-                break;
         }
-        if (msg == 0 && !anyTargeting)
-            msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
+        if (!anyTargeting)
+            goto cycle;
 
-        if (msg == 0)
         {
             // records of targeting bodies go last
             int lo = (int)rootEnd - 1;
@@ -2360,10 +2359,7 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
                     RemoveEdges(&sort, &edges[body * numBodies], body);
                 }
                 if (numEdges != 0)
-                {
-                    msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
-                    break;
-                }
+                    goto cycle;
 
                 // this variant's records first
                 uint split;
@@ -2406,11 +2402,14 @@ bool CreateAnimationBindRecords(animation_static_data* animation, creature_stati
             }
         }
     }
-    if (msg != 0)
-    {
-        AnimWarning(msg);
-        bind->Flags |= 2;
-    }
+    goto done;
+
+cycle:
+    msg = "This animation has a secondary depedency cycles, will use smoothing to decouple.\n";
+warn:
+    AnimWarning(msg);
+    bind->Flags |= 2;
+done:
     return true;
 }
 }  // namespace nSPCreatureAnim
