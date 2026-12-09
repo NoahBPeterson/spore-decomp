@@ -729,6 +729,7 @@ public:
 
     Vec3_s00bf_4170* FindOrInsert(const int* pKey);   // 0x00bf5050
     Vec3_s00bf_4170* FUN_00bf3cb0(const int* pKey);   // 0x00bf3cb0
+    void Reset();                                      // 0x00bf4a90
 };
 class cCommunityEditor : public cEditorObject {
 public:
@@ -775,7 +776,6 @@ void CityVectorShift(cCity_s00bf_4170** pSource, cCity_s00bf_4170** pDest, cCity
 void CityVectorCopyFill(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, cCity_s00bf_4170** pEnd);
 void CityVectorShiftDown(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, cCity_s00bf_4170** pEnd, cCity_s00bf_4170** pSlot);
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue); // 0x00bf4a60
-void ResetVector3Map(cCommunityEditor* pEditor);              // 0x00bf4a90
 void ReduceCitiesForPlanet(cCommunityEditor* pEditor);        // 0x00be1150
 void RefreshCityBadges();                                     // 0x00bf0f90
 void RefreshCityCount();                                      // 0x00bf23d0
@@ -801,7 +801,6 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf4170 end
 
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00bf4a90(void);                                   // 0x00bf4a90
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d300(void);                                   // 0x00b3d300 NounManager
 extern "C" void* __cdecl FUN_00b3d260(void);                                   // 0x00b3d260 BehaviorManager
@@ -3548,9 +3547,9 @@ void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf
 }
 
 // @ 0x00bf4a90
-void ResetVector3Map(cCommunityEditor* pEditor)
+void cVector3Map::Reset()
 {
-    cVector3Map* pMap = (cVector3Map*)pEditor;
+    cVector3Map* pMap = this;
     pMap->mpRoot = nullptr;
     pMap->mpHead = (int*)&pMap->mpRoot;
     pMap->mpNil = (int*)&pMap->mpRoot;
@@ -3604,7 +3603,7 @@ void cCommunityEditor::RebuildCityFromTerrainSphere()
     SetModelTypeKey((void*)0x168caf0, 0, (int*)0x99e92f05, &stored);
 }
 
-extern char g_168caf0[];   // 0x0168caf0: the model-type -> position map (cVector3Map) the vehicle editor keeps
+extern cVector3Map g_168caf0;   // 0x0168caf0: the model-type -> position map (cVector3Map) the vehicle editor keeps
 
 __forceinline static void StoreVehicleModelKey(Vec3_s00bf_4170* pPosition, int nModel)
 {
@@ -3613,7 +3612,7 @@ __forceinline static void StoreVehicleModelKey(Vec3_s00bf_4170* pPosition, int n
     int x = *(int*)&pPosition->mX;
     int z = *(int*)&pPosition->mZ;
     Vec3_s00bf_4170* pSlot =
-        ((Vec3_s00bf_4170* (__thiscall*)(void*, int*))FUN_00bf3cb0)(g_168caf0, &key);
+        ((Vec3_s00bf_4170* (__thiscall*)(void*, int*))FUN_00bf3cb0)(&g_168caf0, &key);
     *(int*)&pSlot->mX = x;
     *(int*)&pSlot->mY = y;
     *(int*)&pSlot->mZ = z;
@@ -3867,7 +3866,7 @@ struct LayoutTree_bf55d0 {
 // @ 0x00bf55d0
 void FUN_00bf55d0()
 {
-    ((void (__thiscall*)(void*))FUN_00bf4a90)(g_168caf0);
+    g_168caf0.Reset();
 
     LayoutTree_bf55d0* trees = (LayoutTree_bf55d0*)DAT_0168cb0c;
     for (int i = 0; i < 2; ++i)
