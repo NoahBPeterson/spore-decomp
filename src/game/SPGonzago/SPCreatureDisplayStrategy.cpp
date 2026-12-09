@@ -1737,65 +1737,63 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
     int hint = FUN_00c0c1b0(avatar);
     unsigned char newFlag = (newTarget != 0) ? newTarget->mField137 : 1;
 
-    if (newTarget == mpAvatarTarget && hint == mPrevHint && newFlag == mPrevFlag)
-        goto afterTarget;
+    if (newTarget != mpAvatarTarget || hint != mPrevHint || newFlag != mPrevFlag) {
+        if (mpAvatarTarget != 0)
+            FUN_00c17350(0x5418c78, 0);
 
-    if (mpAvatarTarget != 0)
-        FUN_00c17350(0x5418c78, 0);
+        if (newTarget != 0) {
+            float d = (float)newTarget->mLocomotive.FUN_0074();
+            bool bLow = true;
+            bool bHigh = false;
+            if (kHintThresholdLo < d) {
+                bLow = false;
+                bHigh = !(kHintThresholdHi < d);
+            }
 
-    if (newTarget != 0) {
-        float d = (float)newTarget->mLocomotive.FUN_0074();
-        bool bLow = true;
-        bool bHigh = false;
-        if (kHintThresholdLo < d) {
-            bLow = false;
-            bHigh = !(kHintThresholdHi < d);
+            unsigned int id;
+            if (newFlag != 0) {
+                if (hint == 0)
+                    id = bLow ? 0xb490e2ecu : (bHigh ? 0x8297e64au : 0x59861ae4u);
+                else if (hint == 1)
+                    id = bLow ? 0xa231da2fu : (bHigh ? 0x56191f17u : 0x7d2bf7a3u);
+                else
+                    id = bLow ? 0x3751cceu : (bHigh ? 0x51831fe0u : 0x2f2e0a4eu);
+            } else {
+                if (hint == 0)
+                    id = bLow ? 0x4ccc8e63u : (bHigh ? 0xf09da0b3u : 0x8fbc1ed7u);
+                else if (hint == 1)
+                    id = bLow ? 0xb69dc16au : (bHigh ? 0x36150560u : 0xae79feceu);
+                else
+                    id = bLow ? 0x3751cceu : (bHigh ? 0x51831fe0u : 0x2f2e0a4eu);
+            }
+
+            if (id != 0)
+                newTarget->FUN_00c1d400(id, 0x5418c78);
+
+            void* msg = newTarget->FUN_00c14e70(0x5418c78);
+            if (msg != 0) {
+                cXformMsg xmsg;
+                ((cXformMsg*)msg)->FUN_0020(&xmsg);
+                xmsg.mSeq = (unsigned short)(xmsg.mSeq + 1);
+                xmsg.mDist = d;
+                ((cXformMsg*)msg)->FUN_0018(&xmsg);
+            }
         }
 
-        unsigned int id;
-        if (newFlag != 0) {
-            if (hint == 0)
-                id = bLow ? 0xb490e2ecu : (bHigh ? 0x8297e64au : 0x59861ae4u);
-            else if (hint == 1)
-                id = bLow ? 0xa231da2fu : (bHigh ? 0x56191f17u : 0x7d2bf7a3u);
-            else
-                id = bLow ? 0x3751cceu : (bHigh ? 0x51831fe0u : 0x2f2e0a4eu);
-        } else {
-            if (hint == 0)
-                id = bLow ? 0x4ccc8e63u : (bHigh ? 0xf09da0b3u : 0x8fbc1ed7u);
-            else if (hint == 1)
-                id = bLow ? 0xb69dc16au : (bHigh ? 0x36150560u : 0xae79feceu);
-            else
-                id = bLow ? 0x3751cceu : (bHigh ? 0x51831fe0u : 0x2f2e0a4eu);
-        }
-
-        if (id != 0)
-            newTarget->FUN_00c1d400(id, 0x5418c78);
-
-        void* msg = newTarget->FUN_00c14e70(0x5418c78);
-        if (msg != 0) {
-            cXformMsg xmsg;
-            ((cXformMsg*)msg)->FUN_0020(&xmsg);
-            xmsg.mSeq = (unsigned short)(xmsg.mSeq + 1);
-            xmsg.mDist = d;
-            ((cXformMsg*)msg)->FUN_0018(&xmsg);
+        {
+            cAvatar_s00d2_dd20* old = mpAvatarTarget;
+            if (newTarget != old) {
+                if (newTarget != 0)
+                    newTarget->v00();
+                mpAvatarTarget = newTarget;
+                if (old != 0)
+                    old->v04();
+            }
+            mPrevHint = hint;
+            mPrevFlag = newFlag;
         }
     }
 
-    {
-        cAvatar_s00d2_dd20* old = mpAvatarTarget;
-        if (newTarget != old) {
-            if (newTarget != 0)
-                newTarget->v00();
-            mpAvatarTarget = newTarget;
-            if (old != 0)
-                old->v04();
-        }
-        mPrevHint = hint;
-        mPrevFlag = newFlag;
-    }
-
-afterTarget:
     if (mpAvatarTarget != 0) {
         void* msg = mpAvatarTarget->FUN_00c14e70(0x5418c78);
         if (msg != 0) {
