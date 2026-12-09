@@ -1,6 +1,5 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
-extern "C" char g_13eb430[];
 extern "C" char g_13eb844[];
 extern "C" char g_13eb90c[];
 extern "C" char g_13eb938[];
@@ -24,8 +23,6 @@ extern "C" char g_148acf0[];
 extern "C" char g_148ad00[];
 extern "C" char g_148ad1c[];
 extern "C" char g_15ac738[];
-extern "C" char g_16c77f8[];
-extern "C" char g_16c780c[];
 
 #include <xmmintrin.h>
 // src/game/SPEditors/_at_00ee0000.cpp -- migrated from slice(s) s00eede20, s00eed3f0, s00eeb770, s00eea7c0, s00ee9840, s00ee8860, s00ee7990, s00ee6880, s00ee4390, s00ee3800, s00ee2860, s00ee16f0, s00ee0d70, s00edfed0 by tools/migrate/rewrite.py
@@ -1251,8 +1248,8 @@ extern "C" void   __fastcall FUN_00f47630(void* self, int, void* p);            
 extern "C" void   __fastcall FUN_00572620(void* self, int, void* p);                     // 0x572620
 extern "C" bool   __fastcall FUN_00eea8e0(void* self, int, void* p);                     // 0xeea8e0
 extern "C" void*  __fastcall FUN_00eeaa90(void* self, int, void* p, float* out);         // 0xeeaa90
-extern u32      DAT_0148aac0[15];     // 0x148aac0
-extern u32      DAT_0148aafc[15];     // 0x148aafc
+extern const u32 kCategoryIdsA[15] = { 0x00000000, 0x180ac350, 0x547f647f, 0xd17d4d88, 0x5b70647b, 0x07fb7fe2, 0xad35348a, 0x74c0e257, 0xce12f031, 0xa315e7d1, 0xf20e833c, 0xa9e85a91, 0xce52ac40, 0x98efc43f, 0x8f5df416 };
+extern const u32 kCategoryIdsB[15] = { 0x00000000, 0x6a36f1ca, 0x7fe50695, 0xea122472, 0x4b032971, 0xd531a14c, 0x9fda63e4, 0xa9d6a81d, 0x432e18b7, 0xe68ddf17, 0x09dbe7d6, 0x7176efd7, 0xce52ac40, 0x98efc43f, 0x8f5df416 };
 extern u32      DAT_0148aa40[5];      // 0x148aa40 message ids
 extern "C" void*  EAAllocate(u32 size, const char* name, int, int, int, int);            // 0xf473a0
 extern "C" bool   cSPUILayout_SetParentWin_s00ee_6880(void* layout, void* win, int a, int b);       // 0x8121b0
@@ -1536,19 +1533,17 @@ extern "C" XWin* __cdecl WindowManager_s00ee_7990();                            
 extern "C" void  __cdecl RemoveHandler(void* server, void* handler, u32 id, int a, int b); // 0x571db0
 extern "C" extern u32   g_univ18;                                            // 0x16c7c18
 extern "C" extern XGObj g_launchObj;                                         // 0x16c7c08
-extern "C" extern const u32 g_catA[];                                        // 0x148aac0
-extern "C" extern const u32 g_catB[];                                        // 0x148aafc
 // ---- items of slice s00ee7990 end
 
 // ---- items of slice s00ee8860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void FUN_013c8a60();                                 // 0x13c8a60 atexit callback
 extern void FUN_013c8a50();                                 // 0x13c8a50 atexit callback
 extern uint32_t gRegFlags;                                  // 0x16c7820 registration guard
+char sC40RegNodeA[0x14];
+char sC40RegNodeB[0x14];
 extern float gVec3X;       // 0x16c7894
 extern float gVec3Y;       // 0x16c7898
 extern float gVec3Z;       // 0x16c789c
-extern void* gTableA[15];  // 0x148aac0
-extern void* gTableB[15];  // 0x148aafc
 extern void* gSelObject;   // 0x16c7824
 #pragma intrinsic(_ReadWriteBarrier)
 struct IWindow_s00ee_8860;
@@ -1858,13 +1853,13 @@ struct OBJ174 : EA::RefCountVTemplate_s00ee_8860<int>, IMsgHandler_s00ee_8860 {
     void AddEntry(LayoutRecord* e);                          // 0xee95a0
     void SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg);  // 0xee9690
     void Fn8460(IWindow_s00ee_8860* w);                                 // 0xee8460
-    void Fn7910(LayoutRecord* e, int* pIdx, uint8_t* pFlag); // 0xee7910
+    void Fn7910(u32 e, int* pIdx, uint8_t* pFlag); // 0xee7910
 };
 struct Space {
     uint8_t pad00[0x10];
     RefCountInt* m10;                                        // +0x10
     uint8_t pad14[0x160 - 0x14];
-    LayoutRecord* m160;                                      // +0x160
+    u32 m160;                                      // +0x160
     uint8_t pad164[0x168 - 0x164];
     cSPUILayout_s00ee_8860* m168;                                       // +0x168
     uint8_t pad16c[0x1b0 - 0x16c];
@@ -2188,8 +2183,8 @@ void NotifyEntryChanged(Entry* p);                              // 0xeea260
 // ---- items of slice s00eea7c0 end
 
 // ---- items of slice s00eeb770 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int* g_016c7a24;
-extern int  g_016c7a28;
+int* gEntryTable;
+int gEntryCount;
 extern void* g_0167ecd0;                 // ray-query context object (value at 0x0167ecd0)
 extern float g_13ec478;                  // == 0.05f
 extern void* g_016c7a58;                                     // vector allocator
@@ -2400,15 +2395,14 @@ bool __cdecl FUN_006a0ae0(void* propList, void* alloc, int* outCount, void** out
 // ---- items of slice s00eeb770 end
 
 // ---- items of slice s00eed3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   DAT_016c7a28;
-extern int   DAT_016c7a38;
-extern int   DAT_015ac948;
-extern int   DAT_015ac94c;
+int gDefaultLookupValue;
+int gNoColor = -1;
+int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
 extern float g_1485720;     // 1.0f
-extern float g_16c7934, g_16c7944, g_16c7954, g_16c7964, g_16c7974, g_16c7984;
-extern float g_16c7994, g_16c79a4, g_16c79b4, g_16c79c4, g_16c79d4, g_16c79e4;
-extern float g_15ac950;     // planet radius
+float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
+float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
+float gPickRadiusMargin = 0.5f;
 extern void* g_167ecd0;     // hkWorld
 extern "C" bool      FUN_005bf7c0(int*, int);
 extern "C" bool      FUN_00eebfc0(int*, int);
@@ -5057,13 +5051,13 @@ bool __stdcall FUN_00ee78c0(int id)
     int found1 = -1;
     int found2 = found1 - 1;
     for (u32 i = 0; i < 0xf; i++) {
-        if (DAT_0148aafc[i] == (u32)id) {
+        if (kCategoryIdsB[i] == (u32)id) {
             found1 = (int)i;
             break;
         }
     }
     for (u32 j = 0; j < 0xf; j++) {
-        if (DAT_0148aac0[j] == (u32)id) {
+        if (kCategoryIdsA[j] == (u32)id) {
             found2 = (int)j;
             break;
         }
@@ -5077,7 +5071,7 @@ char __stdcall FUN_00ee7910(int id, u32* out, u8* flag)
     if (out != 0 && flag != 0) {
         u32 i = 0;
         do {
-            if (DAT_0148aafc[i] == (u32)id) {
+            if (kCategoryIdsB[i] == (u32)id) {
                 *out = i;
                 *flag = 0;
                 return 1;
@@ -5086,7 +5080,7 @@ char __stdcall FUN_00ee7910(int id, u32* out, u8* flag)
         } while (i < 0xf);
         i = 0;
         do {
-            if (DAT_0148aac0[i] == (u32)id) {
+            if (kCategoryIdsA[i] == (u32)id) {
                 *out = i;
                 *flag = 1;
                 return 1;
@@ -5392,7 +5386,7 @@ void __thiscall XCat::Refresh(u8 which)
     FindCategory(id, &outCat, &flag);
     if (outCat < 0) return;
     if ((u32)outCat >= 0xf) return;
-    u32 chosen = which ? g_catA[outCat] : g_catB[outCat];
+    u32 chosen = which ? kCategoryIdsA[outCat] : kCategoryIdsB[outCat];
     if (chosen == id) return;
     XUniv* u = (XUniv*)rec;
     u->F33bf0();
@@ -5413,10 +5407,10 @@ void __thiscall SpuEd::UpdateCategory(u32 sel)
     if ((int)idx < 0 || idx >= 0xf) return;
     u32 chosen;
     if (flag) {
-        chosen = g_catA[idx];
+        chosen = kCategoryIdsA[idx];
         if (chosen == id) return;
     } else {
-        chosen = g_catB[idx];
+        chosen = kCategoryIdsB[idx];
         if (chosen == id) return;
     }
     XUniv* u = (XUniv*)rec;
@@ -5560,7 +5554,7 @@ u8 __thiscall SpuEd::SetSource(void* src)
     }
     if (o00c)
     {
-        void* mem = EAAllocate(0x3c, (const char*)g_13eb430, 0, 0, 0, 0);
+        void* mem = EAAllocate(0x3c, "Editor", 0, 0, 0, 0);
         void* obj = mem ? ((XObj3c*)mem)->Init() : 0;
         void* old2 = (void*)o010;
         if (obj != old2)
@@ -5695,7 +5689,7 @@ void OBJ174::Update()
     if (!mLayout) return;
     void* space = GetSpacePtr();
     if (!space) return;
-    LayoutRecord* e = ((Space*)space)->m160;
+    u32 e = ((Space*)space)->m160;
     int idx = -1;
     uint8_t flag = 0;
     Fn7910(e, &idx, &flag);
@@ -5712,8 +5706,8 @@ void OBJ174::Update()
     if (last) {
         int i1 = -1;
         int i2 = i1 - 1;
-        for (int i = 0; i < 0xf; i++) { if (gTableB[i] == e) { i1 = i; break; } }
-        for (int i = 0; i < 0xf; i++) { if (gTableA[i] == e) { i2 = i; break; } }
+        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsB[i] == e) { i1 = i; break; } }
+        for (int i = 0; i < 0xf; i++) { if (kCategoryIdsA[i] == e) { i2 = i; break; } }
         bool diff = (i2 != i1);
         bool on = flag ? diff : false;
         IWindow_s00ee_8860* q = (IWindow_s00ee_8860*)last->AsInterface(0x8ed27e7a);
@@ -5768,20 +5762,20 @@ C40::C40()
     mC3c = 0;
     if ((gRegFlags & 1) == 0) {
         gRegFlags |= 1;
-        ((cRegNode*)g_16c780c)->Construct(0);
-        *(void**)g_16c780c = (void*)g_148aba8;
+        ((cRegNode*)sC40RegNodeB)->Construct(0);
+        *(void**)sC40RegNodeB = (void*)g_148aba8;
         atexit(FUN_013c8a60);
     }
-    if (((cRegNode*)g_16c780c)->Flag() == 0)
-        ((cRegNode*)g_16c780c)->Fallback();
+    if (((cRegNode*)sC40RegNodeB)->Flag() == 0)
+        ((cRegNode*)sC40RegNodeB)->Fallback();
     if ((gRegFlags & 2) == 0) {
         gRegFlags |= 2;
-        ((cRegNode*)g_16c77f8)->Construct(0);
-        *(void**)g_16c77f8 = (void*)g_148abb8;
+        ((cRegNode*)sC40RegNodeA)->Construct(0);
+        *(void**)sC40RegNodeA = (void*)g_148abb8;
         atexit(FUN_013c8a50);
     }
-    if (((cRegNode*)g_16c77f8)->Flag() == 0)
-        ((cRegNode*)g_16c77f8)->Fallback();
+    if (((cRegNode*)sC40RegNodeA)->Flag() == 0)
+        ((cRegNode*)sC40RegNodeA)->Fallback();
 }
 
 // @ 0x00ee9260
@@ -7069,9 +7063,9 @@ void __cdecl f_00eec440(int* pEntry)
 // @ 0x00eec540
 void __cdecl f_00eec540(int p)
 {
-    int n = g_016c7a28;
+    int n = gEntryCount;
     for (int i = 0; i < n; ++i) {
-        if (g_016c7a24[i] > p)
+        if (gEntryTable[i] > p)
             break;
     }
 }
@@ -7080,9 +7074,9 @@ void __cdecl f_00eec540(int p)
 int __cdecl f_00eec580(int p)
 {
     while (p > 0) {
-        if (p <= g_016c7a28)
-            return g_016c7a24[p - 1];
-        p = g_016c7a28;
+        if (p <= gEntryCount)
+            return gEntryTable[p - 1];
+        p = gEntryCount;
     }
     return 0;
 }
@@ -7096,12 +7090,12 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
     switch (key->mTypeID) {
     case 0x24682294:
     case 0x476a98c7:
-        lo = g_16c79a4;
-        hi = g_16c79b4;
+        lo = gClampMinGroupA;
+        hi = gClampMaxGroupA;
         break;
     case 0x2399be55:
-        lo = g_16c79d4;
-        hi = g_16c79e4;
+        lo = gClampMinGroupB;
+        hi = gClampMaxGroupB;
         break;
     case 0xb1b104: {
         EA::ResourceMan::Key k;
@@ -7131,29 +7125,29 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
     }
     case 0x2b978c46:
         if (flagB) {
-            lo = g_16c7954;
-            hi = g_16c7964;
+            lo = gTierMediumMin;
+            hi = gTierMediumMax;
         } else if (flagA) {
-            if (value < g_16c7944) {
-                lo = g_16c7934;
-                hi = g_16c7944;
-            } else if (value < g_16c7964) {
-                lo = g_16c7954;
-                hi = g_16c7964;
+            if (value < gTierSmallMax) {
+                lo = gTierSmallMin;
+                hi = gTierSmallMax;
+            } else if (value < gTierMediumMax) {
+                lo = gTierMediumMin;
+                hi = gTierMediumMax;
             } else {
-                lo = g_16c7974;
-                hi = g_16c7984;
+                lo = gTierLargeMin;
+                hi = gTierLargeMax;
             }
         } else {
-            if (value > g_16c7974) {
-                lo = g_16c7974;
-                hi = g_16c7984;
-            } else if (value > g_16c7954) {
-                lo = g_16c7954;
-                hi = g_16c7964;
+            if (value > gTierLargeMin) {
+                lo = gTierLargeMin;
+                hi = gTierLargeMax;
+            } else if (value > gTierMediumMin) {
+                lo = gTierMediumMin;
+                hi = gTierMediumMax;
             } else {
-                lo = g_16c7934;
-                hi = g_16c7944;
+                lo = gTierSmallMin;
+                hi = gTierSmallMax;
             }
         }
         break;
@@ -7240,7 +7234,7 @@ bool __cdecl f00eed840(int param)
         if (!FUN_005bf0e0(param, &local) || local == 0
             || !((char(__thiscall*)(void*,int,int*))VTP(local)[0x24 / 4])(local, 0x5888ef41, &out)
             || *(short*)(out + 0x12) != 9
-            || *((Prop*)out)->GetInt() != DAT_016c7a28) {
+            || *((Prop*)out)->GetInt() != gEntryCount) {
             ok = false;
             break;
         }
@@ -7259,7 +7253,7 @@ bool __cdecl f00eed840(int param)
 // @ 0x00eed8c0
 int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 {
-    int result = DAT_016c7a38;
+    int result = gDefaultLookupValue;
     IRefObj_s00ee_d3f0* bag = 0;
     cPollinatorLookup* lookup = FUN_0067cb30()->mLookup;
     if (lookup->LookupByKey(key, &bag, false))
@@ -7342,7 +7336,7 @@ void __cdecl f00eeda20(const void* key, int* props)
 void __cdecl f00eedba0(float* out, int key)
 {
     unsigned c = (unsigned)FUN_00eec870(key);
-    c = (c == (unsigned)DAT_015ac948) ? (unsigned)DAT_015ac94c : c;
+    c = (c == (unsigned)gNoColor) ? (unsigned)gDefaultColor : c;
     float s = 0.003921569f;
     out[0] = (float)((c >> 16) & 0xff) * s;
     out[1] = (float)((c >> 8) & 0xff) * s;
@@ -7364,7 +7358,7 @@ bool __cdecl f00eedc10(cSpinPoint* point, void* view)
     float dx = point->mX - pos[0];
     float dy = point->mY - pos[1];
     float dz = point->mZ - pos[2];
-    float radius = g_15ac950;
+    float radius = gPickRadiusMargin;
     float rsum = VCF(view, 0x70) + radius;
 
     if (dx * dx + dy * dy + dz * dz <= rsum * rsum &&
