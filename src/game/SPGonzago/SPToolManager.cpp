@@ -682,9 +682,7 @@ extern const uint32_t gSpaceGameMode;
 
 // ---- items of slice s0104f2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kToolTimerScale;                 // 0x013ec5b4
-extern const float g_f16e12cc;   // 0x016e12cc
-extern const float g_f16e12d0;   // 0x016e12d0
-extern const float g_f16e12d4;   // 0x016e12d4
+float gDefaultToolVector[3];   // 0x016e12cc
 extern const float g_f1485720;   // 0x01485720 == 1.0f
 extern const float g_f1470f1c;   // 0x01470f1c == 2.0f
 struct CPropertyList;
@@ -994,12 +992,12 @@ public:
     double   __thiscall FUN_009360d0();                            // 0x009360d0  RandomDoubleUniform
     uint32_t __thiscall FUN_00a68fb0(uint32_t n);                  // 0x00a68fb0  RandomUint32Uniform
 };
-extern Key3 DAT_016e1440;                                     // 0x016e1440  kTool_planetbusterbomb
-extern Key3 DAT_016e1734;                                     // 0x016e1734  kTool_portal
-extern Key3 DAT_016e138c;                                     // 0x016e138c  kTool_placecolony
-extern Key3 DAT_016e1554;                                     // 0x016e1554  kTool_CreatureEdit
-extern Key3 DAT_016e15c0;                                     // 0x016e15c0  kTool_zoo
-extern Key3 DAT_016e12d8;                                     // 0x016e12d8  kDefaultResult
+Key3 gToolKeyPlanetBusterBomb;                                     // 0x016e1440  kTool_planetbusterbomb
+Key3 gToolKeyPortal;                                     // 0x016e1734  kTool_portal
+Key3 gToolKeyPlaceColony;                                     // 0x016e138c  kTool_placecolony
+Key3 gToolKeyCreatureEdit;                                     // 0x016e1554  kTool_CreatureEdit
+Key3 gToolKeyZoo;                                     // 0x016e15c0  kTool_zoo
+Key3 gDefaultToolKey;                                     // 0x016e12d8  kDefaultResult
 class cSPToolData {
 public:
     uint8_t  mPad000[0x80];    // +0x000
@@ -1494,9 +1492,7 @@ struct PropDesc {
         f[0] = f0; f[1] = a; f[2] = b; f[3] = c; f[4] = d; f[5] = e; f[6] = ff; off = o;
     }
 };
-extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c,
-                g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4,
-                g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
+extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
 // ---- items of slice s013ac650 end
 
 
@@ -2695,9 +2691,9 @@ CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
     pThis->mp20 = 0;
     pThis->mp24 = 0;
     pThis->mp28 = 0;
-    pThis->mf2c = g_f16e12cc;
-    pThis->mf30 = g_f16e12d0;
-    pThis->mf34 = g_f16e12d4;
+    pThis->mf2c = gDefaultToolVector[0];
+    pThis->mf30 = gDefaultToolVector[1];
+    pThis->mf34 = gDefaultToolVector[2];
     pThis->mf48 = g_f1485720;
     pThis->mf4c = g_f1470f1c;
 
@@ -2721,9 +2717,9 @@ CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
     pThis->mh284 = 0;
     pThis->mh288 = 0;
     pThis->mh28c = 0;
-    pThis->mf290 = g_f16e12cc;
-    pThis->mf294 = g_f16e12d0;
-    pThis->mf298 = g_f16e12d4;
+    pThis->mf290 = gDefaultToolVector[0];
+    pThis->mf294 = gDefaultToolVector[1];
+    pThis->mf298 = gDefaultToolVector[2];
 
     return pThis;
 }
@@ -3334,9 +3330,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
 
     uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
     uint32_t have = ((tHost*)pEmpire)->FUN_00c30cb0();
-    if (have < cost) goto FAIL;
-    if (pInv->m7f4 < pTool->m1a8) goto FAIL;
-
+    if (have >= cost && pInv->m7f4 >= pTool->m1a8) {
     Vec3_s0105_0bb0 pos;
     pos.x = pPos[0];
     pos.y = pPos[1];
@@ -3382,42 +3376,42 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
 
     {
         Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (k->a == DAT_016e1440.a && k->b == DAT_016e1440.b && k->c == DAT_016e1440.c) goto L_ed0;
-        k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (k->a == DAT_016e1734.a && k->b == DAT_016e1734.b && k->c == DAT_016e1734.c) goto L_ed0;
-        if (FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &DAT_016e15c0)) goto L_ed0;
-        if (FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &DAT_016e138c)) goto L_ed0;
-        if (FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &DAT_016e1554)) goto L_ed0;
-        goto L_ed9;
-      L_ed0:
-        ((cSpaceGame*)FUN_00ffbe50())->m18 = 1;
-      L_ed9:
-        ;
+        bool isSpecial = (k->a == gToolKeyPlanetBusterBomb.a && k->b == gToolKeyPlanetBusterBomb.b && k->c == gToolKeyPlanetBusterBomb.c);
+        if (!isSpecial) {
+            k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
+            isSpecial = (k->a == gToolKeyPortal.a && k->b == gToolKeyPortal.b && k->c == gToolKeyPortal.c)
+                || FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyZoo)
+                || FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyPlaceColony)
+                || FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyCreatureEdit);
+        }
+        if (isSpecial)
+            ((cSpaceGame*)FUN_00ffbe50())->m18 = 1;
     }
 
     {
         Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (k->a == DAT_016e1734.a && k->b == DAT_016e1734.b && k->c == DAT_016e1734.c) {
+        if (k->a == gToolKeyPortal.a && k->b == gToolKeyPortal.b && k->c == gToolKeyPortal.c) {
             ((cSpaceGame*)FUN_00ffbe50())->m20 = 1;
         }
     }
 
     {
+        bool bump = true;
         Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (!(k->a == DAT_016e1440.a && k->b == DAT_016e1440.b && k->c == DAT_016e1440.c)) {
+        if (!(k->a == gToolKeyPlanetBusterBomb.a && k->b == gToolKeyPlanetBusterBomb.b && k->c == gToolKeyPlanetBusterBomb.c)) {
             k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-            if (!(k->a == DAT_016e1554.a && k->b == DAT_016e1554.b && k->c == DAT_016e1554.c)) {
-                if (!FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &DAT_016e1734))
-                    goto L_f84;
+            if (!(k->a == gToolKeyCreatureEdit.a && k->b == gToolKeyCreatureEdit.b && k->c == gToolKeyCreatureEdit.c)) {
+                if (!FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyPortal))
+                    bump = false;
             }
         }
-        ((tHost*)FUN_00ffbe50())->FUN_00ffc0a0();
+        if (bump)
+            ((tHost*)FUN_00ffbe50())->FUN_00ffc0a0();
     }
 
-  L_f84:
     {
         Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (k->a == DAT_016e1440.a && k->b == DAT_016e1440.b && k->c == DAT_016e1440.c) {
+        if (k->a == gToolKeyPlanetBusterBomb.a && k->b == gToolKeyPlanetBusterBomb.b && k->c == gToolKeyPlanetBusterBomb.c) {
             ((tHost*)FUN_00ffbe50())->FUN_0083f660();
         }
     }
@@ -3429,7 +3423,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
 
     if (pTool->m17c == 0x293e3f3du) {
         Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (!(k->a == DAT_016e138c.a && k->b == DAT_016e138c.b && k->c == DAT_016e138c.c)) {
+        if (!(k->a == gToolKeyPlaceColony.a && k->b == gToolKeyPlaceColony.b && k->c == gToolKeyPlaceColony.c)) {
             void* pPlanet = FUN_01021260();
             if (pPlanet != 0) {
                 void* p154 = ((tHost*)pPlanet)->FUN_008414c0();
@@ -3439,8 +3433,8 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     }
 
     return 1;
+    }
 
-  FAIL:
     have = ((tHost*)pEmpire)->FUN_00c30cb0();
     cost = ((tHost*)pTool)->FUN_01050020();
     if (have < cost) FUN_010527f0(pTool, 0x1999ea5fu, 1);
@@ -3529,14 +3523,16 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
     cAccessor* pAcc = (cAccessor*)((void*(__thiscall*)(void*, uint32_t))VFN(pPM, 0x28))(pPM, 0x2e06eceu);
 
     int count;
+    bool useDefault = false;
     if ((pAcc->m10 & 0x30) == 0) {
-        if (pAcc->m12 == 0) goto DEFAULT;
+        if (pAcc->m12 == 0) useDefault = true;
         count = 1;
     } else {
         count = (int)pAcc->m08;
-        if (count < 1) goto DEFAULT;
+        if (count < 1) useDefault = true;
     }
 
+    if (!useDefault) {
     if ((pAcc->m10 & 0x30) == 0)
         pAcc = (pAcc->m12 != 0) ? pAcc : 0;
     else
@@ -3595,17 +3591,17 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
                 uint32_t pick = ((tHost*)&g_RandomLCG)->FUN_00a68fb0(1);
                 (void)pick;
                 Key3 v;
-                v.a = DAT_016e12d8.a; v.b = DAT_016e12d8.b; v.c = DAT_016e12d8.c;
+                v.a = gDefaultToolKey.a; v.b = gDefaultToolKey.b; v.c = gDefaultToolKey.c;
                 pOut->a = v.a; pOut->b = v.b; pOut->c = v.c;
                 return pOut;
             }
         }
     }
+    }
 
-  DEFAULT:
-    pOut->a = DAT_016e12d8.a;
-    pOut->b = DAT_016e12d8.b;
-    pOut->c = DAT_016e12d8.c;
+    pOut->a = gDefaultToolKey.a;
+    pOut->b = gDefaultToolKey.b;
+    pOut->c = gDefaultToolKey.c;
     return pOut;
 }
 
