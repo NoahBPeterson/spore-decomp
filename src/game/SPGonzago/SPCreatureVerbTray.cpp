@@ -182,7 +182,6 @@ cSPUILayout_s00d49b60* FUN_00d39000();                                          
 cSPUILayout_s00d49b60* FUN_00cc8990();                                            // 0x00cc8990
 cSPUILayout_s00d49b60* FUN_00d48b50(const void* key);                             // 0x00d48b50
 void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950
-extern "C" unsigned char g_0147aeb8[];
 extern cUIWindowFamily_s00d49b60* g_pUIWindowFamily;  // 0x0169e3ec
 extern cGlobalUI_s00d49b60* g_pGlobalUI;              // 0x016c7aa4
 // ---- items of slice s00d49b60 end
@@ -706,21 +705,21 @@ void FUN_00d49b60(unsigned int nWinProc) {
   unsigned int nFirstID = g_pUIWindowFamily->mnFirstID;
   unsigned int nSecondID = g_pUIWindowFamily->mnSecondID;
 
-  void* pMem0 = operator new(0x18, (const char*)g_0147aeb8, 0, 0, 0, 0);
+  void* pMem0 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout0 =
       pMem0 ? ((cSPUILayout_s00d49b60*)pMem0)->FUN_00810000() : 0;
   if (layout0) layout0->AddRef();
   layout0->Init(cLayoutInitData_s00d49b60(0xa5c3f949u, 0x0510a95bu, 0x40464100u), true,
                 0x05b598fau);
 
-  void* pMem1 = operator new(0x18, (const char*)g_0147aeb8, 0, 0, 0, 0);
+  void* pMem1 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout1 =
       pMem1 ? ((cSPUILayout_s00d49b60*)pMem1)->FUN_00810000() : 0;
   if (layout1) layout1->AddRef();
   layout1->Init(cLayoutInitData_s00d49b60(0xae2cbb58u, 0x0510a95bu, 0x40464100u), true,
                 0x05b598fau);
 
-  void* pMem2 = operator new(0x18, (const char*)g_0147aeb8, 0, 0, 0, 0);
+  void* pMem2 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout2 =
       pMem2 ? ((cSPUILayout_s00d49b60*)pMem2)->FUN_00810000() : 0;
   if (layout2) layout2->AddRef();
