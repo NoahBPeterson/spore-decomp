@@ -67,7 +67,7 @@ extern float   DAT_01470f1c;   // 0x01470f1c
 extern const float kMinFireRange = 16.0f;
 extern float   DAT_0147c368;   // 0x0147c368
 extern float   DAT_0147c36c;   // 0x0147c36c
-extern const float kExtendedFireRangeBonus = 60.0f;
+extern const float kExtendedFireRangeBonus;
 extern float   DAT_01485378;   // 0x01485378
 extern float   DAT_01485720;   // 0x01485720
 struct Obj;
