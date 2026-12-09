@@ -11,6 +11,12 @@ extern "C" char g_1465d54[];
 #include "SP/cCity.h"
 #include "SP/cCombatant.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cSPSpaceToolData.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/Swarm/cIVisualEffect.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -78,18 +84,10 @@ struct VtObj {
     void** vt;                                         // +0x000
     bool NodePresent();                                // 0x00bfc3a0
     bool NodePresentArg(int unused);                   // 0x00bfc3d0
-    float NodeValue();                                 // 0x00bfc400
     bool GateCheck(VtObj* other);                      // 0x00bfc7a0
     void GameDataCenter(Vec3* out);                    // 0x00bfc8a0
     bool TrikeCheck(int arg);                          // 0x00bfc900
 };
-static __forceinline void ReleaseSlotPtr(void** slot)
-{
-    void* p = *slot;
-    *slot = 0;
-    if (p)
-        ((void (__thiscall*)(void*))((VtObj*)p)->vt[1])(p);
-}
 struct Sim {
     void** vt;                                         // +0x000
     char pad_004[0x028 - 0x004];
@@ -113,20 +111,8 @@ struct Sim {
     Timer timer_98;                                    // +0x098
     unsigned int m_0b8;                                // +0x0b8
     void* arr_bc[3];                                   // +0x0bc
-    void NodeApply(int value);                         // 0x00bfc430
-    float NodeRatio();                                 // 0x00bfc490
-    bool CombatantWrite(VtObj* stream);                // 0x00bfc4a0
-    bool CombatantRead(VtObj* stream);                 // 0x00bfc540
-    int TimedExpired();                                // 0x00bfc600
-    void TimedAdd(unsigned int amount);                // 0x00bfc640
-    void TimedStop();                                  // 0x00bfc6a0
-    void ReleaseSlots();                               // 0x00bfc720
-    void DetachSlot();                                 // 0x00bfcac0
-    void DetachOther();                                // 0x00bfcae0
     double SimValue();                                 // 0x00bfcb10
     bool TakeDefaultPoint(Vec3* out);                  // 0x00bfcb90
-    void TickSlotArray();                              // 0x00bfcc00
-    bool EntryAvailable(int id);                       // 0x00bfcc40
 };
 struct Node0x14 {
     void** vt;                                         // +0x000
@@ -371,130 +357,110 @@ bool VtObj::NodePresentArg(int unused)
 }
 
 // @ 0x00bfc400
-float VtObj::NodeValue()
+float SP::cCombatant::GetWeaponRange()
 {
-    if (((void* (__thiscall*)(void*))this->vt[5])(this) == 0)
+    if (GetActiveWeapon() == 0)
         return 0.0f;
-    return ((Node0x14* (__thiscall*)(void*))this->vt[5])(this)->Fn104be30();
+    return GetActiveWeapon()->GetMaxRange();
 }
 
 // @ 0x00bfc430
-struct SimVt { virtual void f0(); virtual void f1(); virtual void f2(); virtual void* GetObj(); };
-void Sim::NodeApply(int value)
+void SP::cCombatant::NodeApply(int value)
 {
-    FUN_00b69930(((SimVt*)this)->GetObj(), FUN_00b685e0(((SimVt*)this)->GetObj()), value);
+    FUN_00b69930(AsGameData(), FUN_00b685e0(AsGameData()), value);
 }
 
 // @ 0x00bfc490
-float Sim::NodeRatio()
+float SP::cCombatant::GetHealthPointPercent() const
 {
-    return this->m_038 / ((float (__thiscall*)(void*))this->vt[22])(this);
+    return mHealthPoints / GetMaxHealthPoints();
 }
 
 extern SP::cDataSerializerGeneric gCombatantSerializerList[]; // 0x01570858
-struct CombatantStreamHolder {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void* GetStream(); // slot 6
-};
-struct CombatantArchive {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void slot3(); virtual void slot4(); virtual void slot5();
-    virtual void slot6(); virtual void slot7();
-    virtual CombatantStreamHolder* GetStreamHolder(); // slot 8
-};
-
 // @ 0x00bfc4a0
-bool Sim::CombatantWrite(VtObj* stream)
+bool SP::cCombatant::Write(SP::cIObjectDatabaseOStream& stream) const
 {
-    CombatantStreamHolder* __restrict holder = ((CombatantArchive*)stream)->GetStreamHolder();
-    unsigned int value = 0x013f94d4;
-    void* writer = holder->GetStream();
-    EA_IO_WriteUint32(writer, &value, 1, 0);
-    unsigned int fieldValue = (unsigned int)this->m_034;
-    CombatantStreamHolder* __restrict fieldHolder = ((CombatantArchive*)stream)->GetStreamHolder();
-    value = fieldValue;
-    writer = fieldHolder->GetStream();
-    EA_IO_WriteUint32(writer, &value, 1, 0);
+    EA::ResourceMan::Record* __restrict record = stream.GetRecord();
+    uint32_t value = 0x013f94d4;
+    EA::IO::IStream* writer = record->GetStream();
+    EA::IO::WriteUint32(writer, &value, 1, 0);
+    uint32_t damageState = mDamageState;
+    EA::ResourceMan::Record* __restrict damageRecord = stream.GetRecord();
+    value = damageState;
+    writer = damageRecord->GetStream();
+    EA::IO::WriteUint32(writer, &value, 1, 0);
     SP::cVarListSerializer serializer(this, gCombatantSerializerList, 0x01a80d26);
-    return serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+    return serializer.Serialize(stream);
 }
 
 // @ 0x00bfc540
-bool Sim::CombatantRead(VtObj* stream)
+bool SP::cCombatant::Read(SP::cIObjectDatabaseIStream& stream)
 {
-    CombatantStreamHolder* __restrict holder = ((CombatantArchive*)stream)->GetStreamHolder();
-    int tag;
-    void* reader = holder->GetStream();
-    EA_IO_ReadInt32(reader, &tag, 1, 0);
-    holder = ((CombatantArchive*)stream)->GetStreamHolder();
-    int value;
-    reader = holder->GetStream();
-    EA_IO_ReadInt32(reader, &value, 1, 0);
-    this->m_034 = value;
+    EA::ResourceMan::Record* __restrict record = stream.GetRecord();
+    int32_t tag;
+    EA::IO::IStream* reader = record->GetStream();
+    EA::IO::ReadInt32(reader, &tag, 1, 0);
+    record = stream.GetRecord();
+    int32_t value;
+    reader = record->GetStream();
+    EA::IO::ReadInt32(reader, &value, 1, 0);
+    mDamageState = (eDamageState)value;
     SP::cVarListSerializer serializer(this, gCombatantSerializerList, 0x01a80d26);
-    return serializer.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+    return serializer.Serialize(stream);
 }
 
 // @ 0x00bfc600
-int Sim::TimedExpired()
+int SP::cCombatant::IsStunned()
 {
-    if (this->timer_98.IsRunning()) {
-        unsigned long long elapsed = this->timer_98.GetElapsedTime();
-        if (elapsed < (unsigned long long)this->m_0b8)
+    if (mStunTimer.IsRunning()) {
+        unsigned long long elapsed = mStunTimer.GetElapsedTime();
+        if (elapsed < (unsigned long long)mStunDuration)
             return 1;
     }
     return 0;
 }
 
 // @ 0x00bfc640
-void Sim::TimedAdd(unsigned int amount)
+void SP::cCombatant::AddStunTime(unsigned int amount)
 {
-    if (this->timer_98.IsRunning()) {
-        unsigned int cap = this->m_0b8;
-        unsigned long long elapsed = this->timer_98.GetElapsedTime();
-        if (elapsed < (unsigned long long)cap) {
-            this->m_0b8 = cap + amount;
+    if (mStunTimer.IsRunning()) {
+        unsigned int duration = mStunDuration;
+        unsigned long long elapsed = mStunTimer.GetElapsedTime();
+        if (elapsed < (unsigned long long)duration) {
+            mStunDuration = duration + amount;
             return;
         }
     }
-    this->m_0b8 = amount;
-    this->timer_98.Restart();
+    mStunDuration = amount;
+    mStunTimer.Restart();
 }
 
 // @ 0x00bfc6a0
-void Sim::TimedStop()
+void SP::cCombatant::TimedStop()
 {
-    this->m_0b8 = 0;
-    this->timer_98.Stop();
+    mStunDuration = 0;
+    mStunTimer.Stop();
+}
+
+// Clears an effect handle before releasing what it held (AutoRefCount::Reset tests first, then clears).
+static __forceinline void DropEffect(EA::AutoRefCount<EA::Swarm::cIVisualEffect>& handle)
+{
+    EA::Swarm::cIVisualEffect* effect = handle.mpObject;
+    handle.mpObject = 0;
+    if (effect)
+        effect->Release();
 }
 
 // @ 0x00bfc720
-void Sim::ReleaseSlots()
+void SP::cCombatant::ReleaseSlots()
 {
-    if (this->p_028) {
-        void* p = this->p_028;
-        this->p_028 = 0;
-        ((void (__thiscall*)(void*))((VtObj*)p)->vt[25])(p);
-    }
-    if (this->p_030) {
-        void* p = this->p_030;
-        this->p_030 = 0;
-        ((void (__thiscall*)(void*))((VtObj*)p)->vt[1])(p);
-    }
-    if (this->p_044) {
-        void* p = this->p_044;
-        this->p_044 = 0;
-        ((void (__thiscall*)(void*))((VtObj*)p)->vt[25])(p);
-    }
-    if (this->p_048) {
-        void* p = this->p_048;
-        this->p_048 = 0;
-        ((void (__thiscall*)(void*))((VtObj*)p)->vt[25])(p);
-    }
+    mpLastAttacker.Reset();
+    mObjectSelectionEffect.Reset();
+    mActiveTarget.Reset();
+    mNextTarget.Reset();
     for (int i = 0; i < 3; i++) {
-        if (this->arr_bc[i])
-            ReleaseSlotPtr(&this->arr_bc[i]);
+        if (mRetailEffects[i])
+            DropEffect(mRetailEffects[i]);
     }
 }
 
@@ -603,31 +569,23 @@ void TrikeNotify(void* obj, void* owner, int extra)
 }
 
 // @ 0x00bfcac0
-void Sim::DetachSlot()
+void SP::cCombatant::ClearLastAttacker()
 {
-    this->m_03c = -1;
+    mLastAttacker = 0xffffffff;
     _ReadWriteBarrier();
-    void* p = this->p_028;
-    if (p) {
-        this->p_028 = 0;
-        ((void (__thiscall*)(void*))((VtObj*)p)->vt[25])(p);
-    }
+    mpLastAttacker.Reset();
 }
 
 // @ 0x00bfcae0
-void Sim::DetachOther()
+void SP::cCombatant::StopSelectionEffect()
 {
-    if (this->p_030) {
-        void* p = this->p_030;
-        ((void (__thiscall*)(void*, int))((VtObj*)p)->vt[3])(p, 0);
-        p = this->p_030;
-        if (p) {
-            this->p_030 = 0;
-            ((void (__thiscall*)(void*))((VtObj*)p)->vt[1])(p);
-        }
+    if (mObjectSelectionEffect) {
+        mObjectSelectionEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        mObjectSelectionEffect.Reset();
     }
 }
 
+struct SimVt { virtual void f0(); virtual void f1(); virtual void f2(); virtual void* GetObj(); };
 struct ModeMgr_00bfcb10 {
     char pad0[0x74];
     Opaque* p74;
@@ -666,27 +624,22 @@ bool Sim::TakeDefaultPoint(Vec3* out)
 }
 
 // @ 0x00bfcc00
-void Sim::TickSlotArray()
+void SP::cCombatant::TickSlotArray()
 {
     for (int i = 0; i < 3; i++) {
-        void* p = this->arr_bc[i];
-        if (p) {
-            if (!((bool (__thiscall*)(void*))((VtObj*)p)->vt[4])(p)) {
-                p = this->arr_bc[i];
-                this->arr_bc[i] = 0;
-                if (p)
-                    ((void (__thiscall*)(void*))((VtObj*)p)->vt[1])(p);
-            }
+        if (mRetailEffects[i]) {
+            if (!mRetailEffects[i]->IsRunning())
+                DropEffect(mRetailEffects[i]);
         }
     }
 }
 
 // @ 0x00bfcc40
-bool Sim::EntryAvailable(int id)
+bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
 {
-    for (char* p = this->p_084; p != this->p_088; p += 0x28) {
-        if (*(int*)(p + 0x20) == id) {
-            unsigned long long elapsed = ((Timer*)p)->GetElapsedTime();
+    for (tHostileEntry* entry = mHostileEntries.begin(); entry != mHostileEntries.end(); ++entry) {
+        if (entry->mPoliticalEntity == politicalEntity) {
+            unsigned long long elapsed = entry->mTimeSinceLastHostileAct.GetElapsedTime();
             if (elapsed < 0x4e20)
                 return true;
             return false;
