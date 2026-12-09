@@ -1,0 +1,12 @@
+{
+  "SP::cActionCircle": {
+    "decl_overrides": [
+      {
+        "decl": "bool IsInited() const",
+        "replace": "int IsInited() const",
+        "evidence": "retail 0x00af9ee0 returns a 32-bit value (xor eax,eax / mov eax,1), not a bool in al"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}
