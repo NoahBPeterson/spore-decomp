@@ -57,13 +57,15 @@ struct Stopwatch {
   long long GetElapsedTime();                              // 0x0093a5e0
   bool IsStopped() const { return mRunning_00 == 0; }
 };
+struct cUILayout;
+struct cUILayoutVtblView {        // the window vtable up to SetFlag (+0x7c), called through the loaded pointer
+  void* pad[0x7c / 4];
+  void (__thiscall* SetFlag)(cUILayout*, s32, bool);
+};
 struct cUILayout {
   union {
     void** mpVtbl_00;             // 0x00
-    struct {
-      void* pad[0x7c / 4];
-      void (__thiscall* SetFlag)(cUILayout*, s32, bool);
-    }* mpVtblFn;
+    cUILayoutVtblView* mpVtblFn;
   };
 
   // vtable slots used here (slot n == byte offset 4*n)
