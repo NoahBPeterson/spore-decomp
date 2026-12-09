@@ -8,24 +8,10 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_13ec468[];
 extern "C" char g_13f5b98[];
-extern "C" char g_13ff0d8[];
-extern "C" char g_13ff0dc[];
-extern "C" char g_13ff0e8[];
-extern "C" char g_13ff0fc[];
-extern "C" char g_13ff140[];
-extern "C" char g_13ff250[];
-extern "C" char g_13ff260[];
-extern "C" char g_13ff294[];
-extern "C" char g_13ff2c4[];
-extern "C" char g_13ff2f0[];
-extern "C" char g_13ff3dc[];
 extern "C" char g_148b840[];
 extern "C" char g_148b850[];
 extern "C" char g_148b858[];
 extern "C" char g_148b864[];
-extern "C" char g_148b8bc[];
-extern "C" char g_148b900[];
-extern "C" char g_148b964[];
 
 #include "game/types.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
@@ -236,7 +222,7 @@ extern char gDialogText[];   // 0x013EC468
 extern const float gRotationSpeed;   // 0x013FA9C8 (-4.18879f)
 extern const char* const gFmtMsg;      // 0x01524438
 extern const char* const gFmtMsgNoArg; // 0x0152443C
-extern const wchar_t* const gYTPropName;   // 0x01524440
+const wchar_t* gYTPropName = L"ytlogin";   // 0x01524440
 extern char gMsgA[], gMsgB[];   // 0x0152481C, 0x015247A4
 extern const wchar_t gFmtW[];    // 0x013F5C04
 extern const char gFmtS[];       // 0x013F5B98
@@ -1036,7 +1022,6 @@ static __forceinline bool GetTyped(IPropList_s0063_caf0* pl, uint32_t id, short 
 // ---- items of slice s0063caf0 end
 
 // ---- items of slice s0063d9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_1524440;   // 0x01524440
 extern void* g_1524444;   // 0x01524444
 struct IWindow_s0063_d9e0;
 struct IOther_s0063_d9e0;
@@ -1457,7 +1442,7 @@ void ConstructYouTubeVideoUploadXMLRequest(eastl::string16_s0063_d9e0* out);    
 void __cdecl CString_Sprintf(eastl::string_s0063_d9e0* str, const char* fmt, ...);      // 0x472fe0
 int  __cdecl FNV1_String16A(uint32_t seed, const void* s, int n);            // 0x932f30
 void* __cdecl GetPropertyManager_s0063_d9e0();                                          // 0x67de30
-void __cdecl SaveNamedResource(eastl::string_s0063_d9e0* dst, void* a, void* b);        // 0x6b4010
+void __cdecl SaveNamedResource(eastl::string_s0063_d9e0* dst, const void* a, void* b);        // 0x6b4010
 void* __cdecl operator_new_ea(unsigned int size, const char* tag, int, int, int, int);  // 0x0F473A0
 struct IReleasable { virtual void r0(); virtual void Release(); virtual void r2(); };
 void* __fastcall PropertyList_Ctor(void* self, int edx);
@@ -3434,7 +3419,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063d9e0()
 void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063dc40()
 {
     // 1. Look up / create the property list that carries the YouTube credentials.
-    uint32_t key = FNV1_String16A(0x811c9dc5, g_1524440, 1);  // 0x932f30
+    uint32_t key = FNV1_String16A(0x811c9dc5, gYTPropName, 1);  // 0x932f30
     IPropertyList_s0063_d9e0* pm = (IPropertyList_s0063_d9e0*)GetPropertyManager_s0063_d9e0(); // 0x67de30
 
     void* pl = 0;                                             // [esp+0x10]
@@ -3482,7 +3467,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063dc40()
     ISaveArea_s0063_d9e0* sa = GetSaveArea_s0063_d9e0(0x11ac192);                      // 0x6b1f90
     if (sa) {
         NoThrowStr name;                                         // [esp]
-        SaveNamedResource((eastl::string_s0063_d9e0*)&name, g_1524440, sa); // 0x6b4010
+        SaveNamedResource((eastl::string_s0063_d9e0*)&name, gYTPropName, sa); // 0x6b4010
     }
 
     // 5. Release the property list.
@@ -4272,7 +4257,7 @@ void Movie::CloseUpload()
                 : 0;
 
     EaStr16 name;
-    name.Format((const char*)g_13ff3dc, at<int>(this, 0x54));
+    WStr_Format(&name, L"%s.avi", at<int>(this, 0x54));
     ((void (__thiscall*)(void*, char*, int, int))
      ((void**)*(void**)panel)[0x54 / 4])((void*)panel, name.mpBegin, 0, 2);
 }
@@ -4287,7 +4272,7 @@ void Movie::SendPublicAuth()
     at<uchar>(this, 0xbc) = 0;
     msg.mToken.sprintf((const char*)g_13f5b98, at<int>(this, 0x8c));
     msg.mUser.sprintf((const char*)g_13f5b98, at<int>(this, 0x9c));
-    msg.mExtra.sprintf((const char*)g_13f5b98, (const char*)g_13ff0d8);
+    msg.mExtra.sprintf((const char*)g_13f5b98, "scc");
     msg.mPrivate = 1;
     void* srv = MessageServer();
     ((void (__thiscall*)(void*, int, YtAuthMsg*, int))
@@ -4304,7 +4289,7 @@ void SP::cSPPlayModeSubModeMovie::LoginToYouTube()
     at<uchar>(this, 0xbf) = 0;
     msg.mToken.sprintf((const char*)g_13f5b98, at<int>(this, 0x8c));
     msg.mUser.sprintf((const char*)g_13f5b98, at<int>(this, 0x9c));
-    msg.mExtra.sprintf((const char*)g_13f5b98, (const char*)g_13ff0d8);
+    msg.mExtra.sprintf((const char*)g_13f5b98, "scc");
     msg.mPrivate = 0;
     void* srv = MessageServer();
     ((void (__thiscall*)(void*, int, YtAuthMsg*, int))
@@ -4328,19 +4313,19 @@ void __stdcall BuildYtFeed(EaStr* out)
         *out->mpBegin = 0;
         out->mpEnd = out->mpBegin;
     }
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff2f0);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff2c4);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff294);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff260);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff250);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_148b964);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_148b900);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff140);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_148b8bc);
+    out->append_sprintf((const char*)g_13f5b98, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    out->append_sprintf((const char*)g_13f5b98, "<entry xmlns=\"http://www.w3.org/2005/Atom\"\n");
+    out->append_sprintf((const char*)g_13f5b98, "\txmlns:media=\"http://search.yahoo.com/mrss/\"\n");
+    out->append_sprintf((const char*)g_13f5b98, "\txmlns:yt=\"http://gdata.youtube.com/schemas/2007\">\n");
+    out->append_sprintf((const char*)g_13f5b98, "\t<media:group>\n");
+    out->append_sprintf((const char*)g_13f5b98, "\t\t<media:title>Spore Galactic Adventures Video</media:title>\n");
+    out->append_sprintf((const char*)g_13f5b98, "\t\t<media:description>This video was created using Spore Galactic Adventures.</media:description>\n");
+    out->append_sprintf((const char*)g_13f5b98, "\t\t<media:category scheme=\"http://gdata.youtube.com/schemas/2007/categories.cat\">Entertainment</media:category>\n");
+    out->append_sprintf((const char*)g_13f5b98, "\t\t<media:keywords>spore, galactic adventures</media:keywords>\n");
     if (!priv)
-        out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff0fc);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff0e8);
-    out->append_sprintf((const char*)g_13f5b98, (const char*)g_13ff0dc);
+        out->append_sprintf((const char*)g_13f5b98, "\t<yt:private/>\n");
+    out->append_sprintf((const char*)g_13f5b98, "\t</media:group>\n");
+    out->append_sprintf((const char*)g_13f5b98, "</entry>\n");
 }
 
 // @ 0x00f05ee0
