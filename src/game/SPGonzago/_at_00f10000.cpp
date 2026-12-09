@@ -38,6 +38,7 @@ extern "C" char g_148be14[];
 #include <stdlib.h>
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SPEditors/EditorHelpers.h"
 using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
@@ -909,7 +910,6 @@ struct cSPCreatureBase {
 IWindowManager* __cdecl WindowManager();                                 // 0x0067caa0
 int*   __cdecl EA_Hash_FNV1_String8();                                   // 0x0041e990
 int    __cdecl FUN_00eec540(int key);                                    // 0x00eec540
-int    __cdecl FUN_00eec580(int value);                                  // 0x00eec580
 int    __cdecl FUN_00eec570();                                           // 0x00eec570
 float  __cdecl FUN_00eec5b0();                                           // 0x00eec5b0
 bool   __cdecl FUN_00552450(void* owner, void** out);                    // 0x00552450
@@ -5144,8 +5144,8 @@ void cSPCreatureBase::OnPathCompleted()
         }
 
         mD0 = FUN_00eec540(nKey);
-        mC4 = (float)FUN_00eec580(mD0);
-        mCc = (float)FUN_00eec580(mD0 + 1);
+        mC4 = (float)f_00eec580(mD0);
+        mCc = (float)f_00eec580(mD0 + 1);
         mC0 = (float)nKey;
         mC8 = (float)nTotal + (float)nKey;
 
