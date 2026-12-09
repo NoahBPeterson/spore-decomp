@@ -27,6 +27,7 @@ extern "C" char g_1458714[];
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/SwarmMath.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl operator_delete(void* p);                                       // 0x00f47380
@@ -61,12 +62,6 @@ struct Wiggle {
 };
 struct FxSub {
   uint32_t mWords[13];
-};
-struct FxState {
-  float mTimer;                                       // +0x00
-  uint32_t mWords[5];                                 // +0x04
-  void FUN_00a790a0(struct FxSub* sub);               // 0x00a790a0
-  void FUN_00a79300(Vector3_s00a9_ce00* out);                    // 0x00a79300
 };
 struct PathView {
   void* mpBegin;                                      // +0x00
@@ -140,8 +135,8 @@ struct cParticle_s00a9_ce00 {
   uint32_t pad28[(0x44 - 0x28) / 4];
   float mSpin;                                          // +0x44
   float mRotation;                                      // +0x48 (-999 = unset)
-  FxState mState4c;                                     // +0x4c
-  FxState mState64;                                     // +0x64
+  EA::Swarm::cRWState mState4c;                                     // +0x4c
+  EA::Swarm::cRWState mState64;                                     // +0x64
   uint32_t pad7c;                                       // +0x7c
   Quat mOrientation;                                    // +0x80
   uint32_t pad90[1];
