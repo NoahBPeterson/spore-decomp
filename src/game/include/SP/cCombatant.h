@@ -55,7 +55,8 @@ class cCombatant {
   };
   // sizeof(tHostileEntry) expected 0x28 (unverified)
 
-  // vtable retail address unknown ((retail vtable not located)): 23 retail slots, 23 dev slots
+  // vtable 0x014698f0 (stored by the constructor 0x00bfd4e0): 26 retail slots, 23 dev slots; the retail-only slots 9, 10 and 15
+  // come from overrides/SP/cCombatant.json (vtable_insert)
   virtual ~cCombatant();                                                 // slot 0, (no retail slot), dtor body dev only
   virtual bool Write(SP::cIObjectDatabaseOStream &) const;               // slot 1, 0x00bfc4a0
   virtual SP::cSpatialObject * AsSpatialObject();                        // slot 2, (no retail slot), pure (name from SP::cCulturalTarget)
@@ -65,22 +66,29 @@ class cCombatant {
   virtual void TakeHit(float, unsigned int, SP::cCombatant::eDamageType, cSPVector3 const &, SP::cCombatant *); // slot 6, 0x00bfcdd0
   virtual void NotifyAttack(SP::cCombatant *);                           // slot 7, 0x010829f0
   virtual cSPVector3 GetRandomStrikeOffset();                            // slot 8, (no retail slot)
-  virtual void Repair(bool);                                             // slot 9, (no retail slot)
-  virtual cSPVector3 GetWeaponPosition();                                // slot 10, (no retail slot)
-  virtual unsigned int GetHitEffectId();                                 // slot 11, (no retail slot)
-  virtual void ClearLastAttacker();                                      // slot 12, (no retail slot)
-  virtual bool CanHitTarget(SP::cCombatant *);                           // slot 13, (no retail slot)
-  virtual bool WeaponReadyFor(SP::cCombatant *);                         // slot 14, (no retail slot)
-  virtual void SetFiringRate(unsigned __int64);                          // slot 15, (no retail slot)
-  virtual void AimAtTarget(SP::cCombatant *);                            // slot 16, (no retail slot)
-  virtual void FireAtTarget(SP::cCombatant *);                           // slot 17, (no retail slot)
-  virtual SP::cCombatant * GetNextTarget();                              // slot 18, (no retail slot)
-  virtual float GetMaxHealthPoints() const;                              // slot 19, (no retail slot)
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 20, 0x00bfc380
-  virtual int AddRef();                                                  // slot 21, (no retail slot), pure (name from SP::cCulturalTarget)
-  virtual int Release();                                                 // slot 22, (no retail slot), pure (name from SP::cCulturalTarget)
+  virtual void slot_9();                                                 // slot 9, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void slot_10();                                                // slot 10, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void Repair(bool);                                             // slot 11, (no retail slot)
+  virtual cSPVector3 GetWeaponPosition();                                // slot 12, (no retail slot)
+  virtual unsigned int GetHitEffectId();                                 // slot 13, (no retail slot)
+  virtual void ClearLastAttacker();                                      // slot 14, (no retail slot)
+  virtual void slot_15();                                                // slot 15, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual bool CanHitTarget(SP::cCombatant *);                           // slot 16, (no retail slot)
+  virtual bool WeaponReadyFor(SP::cCombatant *);                         // slot 17, (no retail slot)
+  virtual void SetFiringRate(unsigned __int64);                          // slot 18, (no retail slot)
+  virtual void AimAtTarget(SP::cCombatant *);                            // slot 19, (no retail slot)
+  virtual void FireAtTarget(SP::cCombatant *);                           // slot 20, (no retail slot)
+  virtual SP::cCombatant * GetNextTarget();                              // slot 21, (no retail slot)
+  virtual float GetMaxHealthPoints() const;                              // slot 22, (no retail slot)
+  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 23, 0x00bfc380
+  virtual int AddRef();                                                  // slot 24, (no retail slot), pure (name from SP::cCulturalTarget)
+  virtual int Release();                                                 // slot 25, (no retail slot), pure (name from SP::cCulturalTarget)
 
   SP::cCombatant::eDamageState GetDamageState() const;                   // 0x008e7f80
+  void NodeApply(int);                                                   // 0x00bfc430
+  void TimedStop();                                                      // 0x00bfc6a0
+  void ReleaseSlots();                                                   // 0x00bfc720
+  void TickSlotArray();                                                  // 0x00bfcc00
   void PartialRepair(float);                                             // 0x00bfd1a0
   cCombatant();                                                          // 0x00bfd4e0
   float GetHealthPoints() const;                                         // dev only
@@ -96,7 +104,7 @@ class cCombatant {
   float GetHealthPointPercent() const;                                   // dev only
   bool GetIsHighlighting() const;                                        // dev only
   void SetIsHighlighting(bool);                                          // dev only
-  bool IsStunned();                                                      // dev only
+  int IsStunned();                                                       // dev only
   void AddStunTime(unsigned int);                                        // dev only
   bool IsMobile();                                                       // dev only
   void StopSelectionEffect();                                            // dev only
@@ -133,9 +141,7 @@ class cCombatant {
   eastl::vector<SP::cCombatant::tHostileEntry,eastl::sp_vector_allocator> mHostileEntries; // 0x084 (dev 0x05c) relaid
   SP::cGonzagoTimer mStunTimer;                                // 0x098 (dev 0x070) relaid
   unsigned int mStunDuration;                                  // 0x0b8 (dev 0x090) relaid
-  unsigned int mRetailUintBc;                                  // 0x0bc retail only (override)
-  void* mRetailRefC0;                                          // 0x0c0 retail only (override)
-  void* mRetailRefC4;                                          // 0x0c4 retail only (override)
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mRetailEffects[3];      // 0x0bc retail only (override)
 };
 #pragma pack(pop)
 typedef char sizeof_check_SP_cCombatant[(sizeof(cCombatant) == 0xc8) ? 1 : -1];
