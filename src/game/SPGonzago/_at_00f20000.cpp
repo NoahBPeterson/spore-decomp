@@ -891,6 +891,7 @@ struct DataObj {
 };
 struct PtrVec { bool Contains(void* p); };
 struct CString { int GetText(); };
+namespace SP { struct cString_s006b_47a0 { const unsigned short* GetText(); }; }   // 0x006b55c0
 struct Mgr6a3dd0 { void Do(); };
 struct Mgrf37690 { void Do(void* p); };
 struct Mgr71 { int* Find(void* a); };
@@ -2707,17 +2708,24 @@ int Tray26360::fn26380()
   return (f18 - f14) >> 1;
 }
 
+static inline const wchar_t* TrayText(Tray26360* t)
+{
+  if (t->f28 != 0 && t->f24 != 0)
+    return (const wchar_t*)((SP::cString_s006b_47a0*)t)->GetText();
+  return (const wchar_t*)t->f14;
+}
+
 // @ 0x00f263b0
 char Tray26360::fn263b0(Tray26360* other)
 {
-  const wchar_t* otherText = (const wchar_t*)other->fn26360();
-  return wcscmp((const wchar_t*)fn26360(), otherText) == 0;
+  const wchar_t* otherText = TrayText(other);
+  return wcscmp(TrayText(this), otherText) == 0;
 }
 
 // @ 0x00f26440
 char Tray26360::fn26440(const wchar_t* text)
 {
-  return wcscmp((const wchar_t*)fn26360(), text) == 0;
+  return wcscmp(TrayText(this), text) == 0;
 }
 
 // @ 0x00f264b0

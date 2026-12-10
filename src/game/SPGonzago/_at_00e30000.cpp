@@ -861,6 +861,7 @@ struct cUIMessage_e34a00 {
     uint32_t mValue;                                                // +0x14
 };
 // The slot message the widget posts, built the way retail inlines its constructor (vtables 0x013eb90c then 0x013eb844).
+extern "C" void* __cdecl FUN_0067dcc0();   // 0x0067dcc0 SP::MessageServer
 extern "C" char g_13eb90c[];   // 0x013eb90c
 extern "C" char g_13eb844[];   // 0x013eb844
 struct cSwatchSlotMessage_e34a00 {
@@ -2099,13 +2100,14 @@ void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, u
 bool cAssetSwatchWidget::HandleMessage(int nUnused, cUIMessage_e34a00* pMessage)
 {
     (void)nUnused;
-    if (pMessage->mType == 0x17) {
+    uint32_t nKind = pMessage->mType - 0x17;
+    if (nKind == 0) {
         if (pMessage->mId != 0x74174c59)
             return false;
-        ((cMessageServer*)MessageServer())->Post(0x14ac4938, 0, 0);
+        ((cMessageServer*)FUN_0067dcc0())->Post(0x14ac4938, 0, 0);
         return true;
     }
-    if (pMessage->mType != 0x18 || pMessage->mId != 0x626c7e8 || mpAsset28 == 0)
+    if (nKind - 1 != 0 || pMessage->mId != 0x626c7e8 || mpAsset28 == 0)
         return false;
     void* pQueried = mpAsset28->mSub.Query(0x5b6b834);
     if (pQueried == 0)
@@ -2114,7 +2116,7 @@ bool cAssetSwatchWidget::HandleMessage(int nUnused, cUIMessage_e34a00* pMessage)
     void* pRecord = ((void* (__thiscall*)(void*))(*(void***)pQueried)[0xb8 / 4])(pQueried);
     msg.mCommContext = ((cCommRecord_e34a00*)pRecord)->GetCommContext();
     msg.mValue = pMessage->mValue;
-    ((cMessageServer*)MessageServer())->Post(0x68996fb, &msg, 0);
+    ((cMessageServer*)FUN_0067dcc0())->Post(0x68996fb, &msg, 0);
     ((SlotMessage*)&msg)->Destruct();
     return true;
 }
