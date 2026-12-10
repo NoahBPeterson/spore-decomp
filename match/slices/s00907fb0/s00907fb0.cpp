@@ -22,6 +22,7 @@ poolStoreStringInline(STRING_POOL *pool, const ENCODING *enc,
   return pool->start;
 }
 
+// @ 0x00907fb0
 enum XML_Error
 doContent(XML_Parser parser,
           int startTagLevel,

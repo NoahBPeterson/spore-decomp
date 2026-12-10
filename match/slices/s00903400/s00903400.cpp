@@ -453,7 +453,7 @@ int XmlBufferGrow(char* state, uint needed)
 // 0x009036b0 -- storeRawNames
 // ---------------------------------------------------------------------------
 // @ 0x009036b0
-int storeRawNames(char* state)
+bool storeRawNames(char* state)
 {
     char* n = *(char**)(state + 0x16c);
     while (n != 0) {
@@ -467,7 +467,7 @@ int storeRawNames(char* state)
             char* nw = ((char* (__cdecl*)(int, int))(*(void**)(state + 0x10)))(
                 nameEnd, size);
             if (nw == 0)
-                return 0;
+                return false;
             if (*(char**)(n + 0xc) == (char*)nameEnd)
                 *(char**)(n + 0xc) = nw;
             if (*(int*)(n + 0x10) != 0)
@@ -477,12 +477,11 @@ int storeRawNames(char* state)
             *(char**)(n + 0x28) = nw + size;
             dst = nw + prefix;
         }
-        typedef void (__cdecl *MoveFn)(void*, void*, int);
-        ((MoveFn)0x11e0744)(dst, *(void**)(n + 4), *(int*)(n + 8));
+        CopyBytes(dst, *(void**)(n + 4), *(int*)(n + 8));
         *(char**)(n + 4) = dst;
         n = *(char**)(n);
     }
-    return 1;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

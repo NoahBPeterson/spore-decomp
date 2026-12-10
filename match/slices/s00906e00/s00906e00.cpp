@@ -1,89 +1,81 @@
 // slice s00906e00 -- expat 2.0.1 xmlparse.c tokenizer / DTD helpers
 // Flags: /O2 /MD /Gy /EHsc /TP
 
-int reportProcessingInstruction(int parser, const char* s, const char* next);
-int reportComment(int parser);
-void reportDefault(const char* s);
+// (parser, encoding, start, end), cdecl, like the definitions in the s00906030 and s00903400 slices.
+int reportProcessingInstruction(int parser, const void* enc, const char* start, const char* end);   // 0x009064c0
+int reportComment(int parser, const void* enc, const char* start, const char* end);   // 0x009065e0
+void reportDefault(int parser, const void* enc, const char* start, const char* end);   // 0x00903bb0
 int appendAttributeValue(void* parser, void* enc, int isCdata, const char* ptr, const char* end, int* pool);
 int poolGrow(int* pool);
 
 int externalEntityInitProcessor3(int parser, const char* start, const char* end, const char** endPtr);
 
 // @ 0x00906e00
-int epilogProcessor(int parser, const char* param_2, const char* param_3, const char** param_4)
+// expat 2.0.1 epilogProcessor: tokens after the document element (comments, PIs, white space).
+// Parser fields: +0x50 defaultHandler, +0x90 encoding, +0x118 processor, +0x120 eventPtr,
+// +0x124 eventEndPtr, +0x1e0 parsing status (2 finished, 3 suspended), +0x1e4 finalBuffer.
+int epilogProcessor(int parser, const char* s, const char* end, const char** nextPtr)
 {
-    int iVar3 = parser;
-    const char* uVar2 = param_2;
-    const char* uVar4 = param_3;
-    const char* uVar6;
-    const char* local;
-    int iVar5;
-
-    *(void**)(parser + 0x118) = (void*)&epilogProcessor;
-    *(const char**)(parser + 0x120) = param_2;
-    local = 0;
-    iVar5 = (*(int (**)(void*, const char*, const char*, const char**))(*(void**)(parser + 0x90)))
-                (*(void**)(parser + 0x90), param_2, param_3, &local);
-    *(const char**)(iVar3 + 0x124) = local;
-    while ((unsigned)(iVar5 + 0xf) < 0x1f) {
-        switch ((unsigned)(iVar5 + 0xf)) {
-        case 0:
-            *(const char**)(iVar3 + 0x120) = local;
-            return 4;
-        case 0xb:
-            iVar5 = reportProcessingInstruction(iVar3, uVar2, local);
-            break;
-        case 0xd:
-            iVar5 = reportComment(iVar3);
-            break;
-        case 0xf:
-            uVar6 = local;
-            if (*(int*)(iVar3 + 0x50) != 0) {
-                reportDefault(uVar2);
-                uVar6 = local;
-            }
-            goto LAB_eb9;
-        case 0xfffffffe:
-            if (*(char*)(iVar3 + 0x1e4) != 0)
-                return 6;
-            /* fallthrough */
-        case 0xfffffffc:
-            *param_4 = uVar2;
-            return 0;
-        case 0xffffffff:
-            if (*(char*)(iVar3 + 0x1e4) != 0)
-                return 5;
-            *param_4 = uVar2;
-            return 0;
-        case 0xfffffff1:
-            if (*(int*)(iVar3 + 0x50) != 0) {
-                reportDefault(uVar2);
-                if (*(int*)(iVar3 + 0x1e0) == 2)
+    typedef int (__cdecl *PrologTok)(const void* enc, const char* s, const char* end, const char** next);
+    char* p = (char*)parser;
+    *(void**)(p + 0x118) = (void*)&epilogProcessor;
+    *(const char**)(p + 0x120) = s;
+    for (;;) {
+        const char* next = 0;
+        const void* enc = *(const void**)(p + 0x90);
+        int tok = (*(PrologTok*)enc)(enc, s, end, &next);
+        *(const char**)(p + 0x124) = next;
+        switch (tok) {
+        case -15:   // -XML_TOK_PROLOG_S
+            if (*(int*)(p + 0x50) != 0) {
+                reportDefault(parser, enc, s, next);
+                if (*(int*)(p + 0x1e0) == 2)
                     return 0x23;
             }
-            *param_4 = local;
+            *nextPtr = next;
             return 0;
+        case -4:    // XML_TOK_NONE
+            *nextPtr = s;
+            return 0;
+        case -2:    // XML_TOK_PARTIAL_CHAR
+            if (*(char*)(p + 0x1e4) == 0) {
+                *nextPtr = s;
+                return 0;
+            }
+            return 6;
+        case -1:    // XML_TOK_PARTIAL
+            if (*(char*)(p + 0x1e4) == 0) {
+                *nextPtr = s;
+                return 0;
+            }
+            return 5;
+        case 0:     // XML_TOK_INVALID
+            *(const char**)(p + 0x120) = next;
+            return 4;
+        case 11:    // XML_TOK_PI
+            if (!reportProcessingInstruction(parser, enc, s, next))
+                return 1;
+            break;
+        case 13:    // XML_TOK_COMMENT
+            if (!reportComment(parser, enc, s, next))
+                return 1;
+            break;
+        case 15:    // XML_TOK_PROLOG_S
+            if (*(int*)(p + 0x50) != 0)
+                reportDefault(parser, enc, s, next);
+            break;
         default:
             return 9;
         }
-        uVar6 = local;
-        if (iVar5 == 0)
-            return 1;
-    LAB_eb9:
-        *(const char**)(iVar3 + 0x120) = uVar6;
-        if (*(int*)(iVar3 + 0x1e0) == 2)
+        s = next;
+        *(const char**)(p + 0x120) = s;
+        if (*(int*)(p + 0x1e0) == 2)
             return 0x23;
-        if (*(int*)(iVar3 + 0x1e0) == 3) {
-            *param_4 = uVar6;
+        if (*(int*)(p + 0x1e0) == 3) {
+            *nextPtr = next;
             return 0;
         }
-        local = 0;
-        iVar5 = (*(int (**)(void*, const char*, const char*, const char**))(*(void**)(iVar3 + 0x90)))
-                    (*(void**)(iVar3 + 0x90), uVar6, uVar4, &local);
-        *(const char**)(iVar3 + 0x124) = local;
-        uVar2 = uVar6;
     }
-    return 9;
 }
 
 // @ 0x00907000
