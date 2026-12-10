@@ -2058,7 +2058,6 @@ extern int g_appPrefs;  // 0x015fd91c
 extern int     g_16c7b64;
 extern __int64 g_deadline;         // 0x16c7b78 (LARGE_INTEGER)
 extern "C" void* __cdecl EA_Audio_GetSystemAT();   // 0xa206f0
-void FUN_00ef7ec0(int param_1);  // 0x00ef7ec0 (defined below; used by a stub's inline body)
 struct Stub {  // generic thiscall target carrier (only conventions matter)
     void* GetPlayerInventory(int, int, int);
     void* FUN_005cae30();
@@ -2067,6 +2066,9 @@ struct Stub {  // generic thiscall target carrier (only conventions matter)
     int FUN_00f3e8a0(void*);
     void* FUN_00ed4b50(int);
     int FUN_006c0200();
+    void FUN_00edcc80();        // 0x00edcc80
+    void FUN_00edcc90(int);     // 0x00edcc90
+    void FUN_00edde90();        // 0x00edde90
     void* FUN_0067caf0(int, int, int, int, int, int, int, int, int, int);
     void* FUN_0067aaf0(int, int, int, int, int, int, int, int, int, int);
     void* FUN_0067cac0(unsigned, int);
@@ -2074,6 +2076,7 @@ struct Stub {  // generic thiscall target carrier (only conventions matter)
     void* GetWindowByID(int);
     void* FUN_00a23d20(int*);
     void* FUN_00ef7ec0(int);
+    void FUN_00ef7810(char);   // 0x00ef7810
     void* FUN_00ef7b40();
     void  SetBoolProperty();   // 0x0093a2e0 (cDirectPropertyList)
     void  SetTimeLimit(unsigned, int);   // 0x0093a480 (LimitStopwatch)
@@ -2322,6 +2325,13 @@ struct prime_rehash_policy_data {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
     uint32_t mnNextResize;
+    uint32_t GetPrevBucketCount(uint32_t n) const;                  // 0x00921360
+    struct RehashResult {
+        bool first;
+        uint32_t second;
+        RehashResult() : first(false), second(0) {}
+    };
+    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd) const;   // 0x00921440
 };
 }
 namespace eastl {
@@ -2404,6 +2414,7 @@ struct EqFn { EqFn() {} };
 struct ModRangeHashing { ModRangeHashing() {} };
 struct RangedHash { RangedHash() {} };
 struct UseSelf { UseSelf() {} };
+extern "C" char g_154df28[];   // 0x0154df28 (empty bucket array)
 struct StepSet {
     uint32_t mHashCodeBase;                  // +0
     StepNode** mpBucketArray;                // +4
@@ -2468,7 +2479,7 @@ struct StepSetBig : StepSet {                // 0x33c bytes: 0x34 table + 0x108 
 struct StepSetSmall : StepSet {              // 0xfc bytes: 0x34 table + 0x48 buckets + 0x80 nodes
     StepNode* mBuckets[0x48 / 4];
     char mNodes[0x80];
-    void Construct(uint32_t n, const HashFn& h, const ModRangeHashing& h2, const RangedHash& rh, const EqFn& e, const UseSelf& ek,
+    StepSetSmall* Construct(uint32_t n, const HashFn& h, const ModRangeHashing& h2, const RangedHash& rh, const EqFn& e, const UseSelf& ek,
                    const eastl::fixed_hashtable_allocator& a);                  // 0x00ef8770
     void HashSetCtor(uint32_t n, const HashFn& h, const EqFn& p, const eastl::fixed_hashtable_allocator& a)
     {
@@ -2666,7 +2677,7 @@ extern int      g_catTableA[];         // 0x0148b450 {lo,hi,hash,flag} x 0x10
 extern int      g_catTableB[];         // 0x0148b510
 extern uint8_t  g_16c7b50[2];          // 0x016c7b50
 #define SP_GetSomeMgr FUN_0067cac0
-struct CatUpdate { void f(int); };                       // 0x00ef7ec0, ret 4
+struct CatUpdate { char mPad[0x40]; char mbHintShown; void f(int); };   // 0x00ef7ec0, ret 4
 struct EntryUpdate { void f(int); };                     // 0x00ef9af0, ret 4
 struct InputFwd  { void f(int); };                       // 0x00ef8a10, ret 4
 struct CatState  { unsigned f(int); };               // 0x00ef7330, ret 4
@@ -2854,8 +2865,11 @@ struct CUI {
     uint16_t mField38;                  // +0x038
     uint8_t mField3a;                   // +0x03a
     uint8_t mField3b;                   // +0x03b
-    uint8_t mPad3c[2];                  // +0x03c
+    uint8_t mbField3c;                  // +0x03c
+    uint8_t mPad3d;                     // +0x03d
     uint8_t mField3e;                   // +0x03e
+    uint8_t mPad3f;                     // +0x03f
+    uint8_t mbField40;                  // +0x040
     void  f_efb4e0();
     void  f_efb9c0(int, int);
     void  f_efbbe0(int, int);
@@ -3208,7 +3222,7 @@ struct InputMgr { virtual void i0(); virtual void i1(); virtual void i2(); virtu
 InputMgr* GameInputManager_s00ef_d020();                     // 0x00b3d250
 bool __cdecl FUN_00f212c0(int v);                 // 0x00f212c0
 struct ObjQ2 : ObjQ {
-  void F5ce30(void* a, void* b, float c);         // 0x00efce30
+  void F5ce30(void* a, void* b, float c);         // 0x00efce30 (retail: ecx this, caller pops the 12 argument bytes; cl cannot express that, so ours pops them itself)
 };
 struct Mgr2 { int F3dc70(Thing2* t); };           // 0x00f3dc70
 struct G2b { char pad_0[0x14]; void* f14; char pad_18[0x74 - 0x18]; Mgr2* f74; };
@@ -6604,8 +6618,9 @@ int __cdecl FUN_00ef77d0()
 }
 
 // @ 0x00ef7810
-void __fastcall FUN_00ef7810(char* p, char param)
+void Stub::FUN_00ef7810(char param)  // 0x00ef7810, ret 4
 {
+    char* p = (char*)this;
     *(int*)(p + 0x44) = -1;
     cScenarioNode* sg = g_16c7aa4->mpField14;
     CPlayerInventory* inv = sg->mpInventory;
@@ -6625,7 +6640,7 @@ void __fastcall FUN_00ef7810(char* p, char param)
             id = ((FN1_pi)((*(void***)((char*)x + 0xc))[3]))((char*)x + 0xc, 0x722de63);
         void* alloc = ((CResource*)id)->GetAllocator();
         void* mgr = g_16c7aa4->mpField74;
-        void* r = FUN_00f3e8a0(mgr, alloc);
+        void* r = (void*)((Stub*)mgr)->FUN_00f3e8a0(alloc);
         if (r != 0) {
             *(int*)(p + 0x44) = i;
             return;
@@ -6871,16 +6886,136 @@ void FUN_00ef7d90()
         ;
 }
 
-// @ 0x00ef7ec0
-void FUN_00ef7ec0(int param_1)
+struct HintsObj_s00ef_7ec0 { void FUN_0067c8c0(); };    // 0x0067c8c0
+HintsObj_s00ef_7ec0* __stdcall FUN_0067cac0_hints(unsigned key, int flag);   // 0x0067cac0
+struct TutorialFlagObj { char mPad[0x79]; char mbFlag79; void FUN_00ecf910(unsigned, int); };   // 0x00ecf910
+extern "C" TutorialFlagObj* __cdecl FUN_00ef73a0(int);   // 0x00ef73a0
+
+static void ShowHint(unsigned key)
 {
-    (void)param_1;  // large key dispatcher; see decompile (partial)
+    FUN_0067cac0_hints(key, 1)->FUN_0067c8c0();
 }
 
-// @ 0x00ef8390
-void FUN_00ef8390(int param_1, int a2, int a3, int a4, int a5, int a6, int a7)
+static void FinishTutorialHint(int target)
 {
-    (void)param_1; (void)a2; (void)a3; (void)a4; (void)a5; (void)a6; (void)a7;
+    if (target == 0)
+        return;
+    TutorialFlagObj* obj = FUN_00ef73a0(target);
+    obj->mbFlag79 = 0;
+    obj->FUN_00ecf910(0x7464588, 0);
+}
+
+// @ 0x00ef7ec0
+void CatUpdate::f(int key)
+{
+    switch (key) {
+    case 5: ShowHint(0xa9a5c32d); return;
+    case 7: ShowHint(0xe760e7ce); return;
+    case 16: ShowHint(0x8cd7a9b1); return;
+    case 18: ShowHint(0xb3966da4); return;
+    case 20: ShowHint(0x1bfd23d0); return;
+    case 32: ShowHint(0x45d1254d); return;
+    case 36: ShowHint(0xb9a5b6f5); return;
+    case 56: ShowHint(0x486ee24d); return;
+    case 58: ShowHint(0x87d79e47); return;
+    case 60: ShowHint(0x53dab6ed); return;
+    case 74: ShowHint(0xca6b8824); return;
+    case 77: ShowHint(0x712afe6e); return;
+    case 80: ShowHint(0xa7d93ee1); return;
+    case 83: ShowHint(0x4a7282dc); return;
+    case 98: ShowHint(0xe3b1f1d1); return;
+    case 100: ShowHint(0x53106d77); return;
+    case 127: ShowHint(0x65f5aa45); return;
+    case 141: ShowHint(0x4f8dbb28); return;
+    case 147: ShowHint(0x624e5aa); return;
+    case 149: ShowHint(0x5f3e51b0); return;
+    case 151: ShowHint(0xcacb7102); return;
+    case 162: ShowHint(0xccbe21d); return;
+    case 171: ShowHint(0x218e06f7); return;
+    case 34:
+        ShowHint(0x97c2f934);
+        ShowHint(0xb9a5b6f5);
+        return;
+    case 71:
+        ShowHint(0x108a97f3);
+        mbHintShown = 0;
+        return;
+    case 93:
+        ShowHint(0x2863b952);
+        mbHintShown = 0;
+        return;
+    case 69: {
+        if (g_16c7aa4->mpField14 == 0)
+            return;
+        FinishTutorialHint(FUN_00ef7780((char*)this));
+        return;
+    }
+    case 91:
+        FinishTutorialHint(FUN_00ef77d0());
+        return;
+    case 105: {
+        ShowHint(0xeca34363);
+        Stub* civ = (Stub*)g_16c7aa4->mpField14;
+        if (civ == 0)
+            return;
+        Stub* color = (Stub*)civ->FUN_006c0200();
+        if (color == 0)
+            return;
+        color->FUN_00edcc80();
+        color->FUN_00edcc90(0);
+        color->FUN_00edde90();
+        return;
+    }
+    case 107:
+    case 124: {
+        ShowHint(key == 107 ? 0x7e3df1a7 : 0x240bb42d);
+        Stub* civ = (Stub*)g_16c7aa4->mpField14;
+        if (civ == 0)
+            return;
+        Stub* color = (Stub*)civ->FUN_006c0200();
+        if (color == 0)
+            return;
+        color->FUN_00edde90();
+        return;
+    }
+    case 122: {
+        ShowHint(0x2792b320);
+        Stub* civ = (Stub*)g_16c7aa4->mpField14;
+        if (civ == 0)
+            return;
+        Stub* color = (Stub*)civ->FUN_006c0200();
+        if (color == 0)
+            return;
+        color->FUN_00edcc90(0);
+        return;
+    }
+    default:
+        return;
+    }
+}
+
+struct GameViewAddLayer_s00ef_8390 {
+    void AddLayer(Vector3 key, void* handler, int a, float x, float y, float z, int b, int c);   // 0x0067aaf0
+};
+extern int g_15ad258[2];                                          // 0x015ad258
+struct LayerOwner_s00ef_8390 {
+    char  mPad00[0x14];
+    void* mpFinder;       // +0x14
+    char  mPad18[4];
+    void* mpPanel;        // +0x1c
+};
+
+// @ 0x00ef8390
+void CUI::f_ef8390(Vector3 key, int a4, int a5, int a6)   // ret 0x18
+{
+    g_15ad258[1] = a4;
+    ((GameViewAddLayer_s00ef_8390*)FUN_0067caf0())->AddLayer(key, g_15ad258, a5, -1.0f, -1.0f, 0.0f, 0, a6);
+    Stub* sg = (Stub*)g_16c7aa4->mpField14;
+    LayerOwner_s00ef_8390* owner = (LayerOwner_s00ef_8390*)sg->FUN_00ed4b50(mField34);
+    void* found = ((void* (__thiscall*)(void*, unsigned, int))(*(void***)owner->mpFinder)[0xf0 / 4])(owner->mpFinder, 0x7a27050, 1);
+    if (found != 0)
+        ((void (__thiscall*)(void*, int, int))(*(void***)found)[0x7c / 4])(found, 2, 0);
+    ((void (__thiscall*)(void*, int, int))(*(void***)owner->mpPanel)[0x7c / 4])(owner->mpPanel, 1, 0);
 }
 
 // @ 0x00ef8440
@@ -6982,32 +7117,31 @@ void CGadget::AudioToggle(int id)
 }
 
 // @ 0x00ef8770
-void* FUN_00ef8770(int param_1, unsigned param_2, int* param_3)
+StepSetSmall* StepSetSmall::Construct(uint32_t n, const HashFn&, const ModRangeHashing&, const RangedHash&, const EqFn&, const UseSelf&,
+                                      const eastl::fixed_hashtable_allocator& a)
 {
-    *(int*)(param_1 + 8) = 0;
-    *(int*)(param_1 + 0xc) = 0;
-    *(int*)(param_1 + 0x10) = 0x3f800000;
-    *(int*)(param_1 + 0x14) = 0x40000000;
-    *(int*)(param_1 + 0x18) = 0;
-    int iVar1 = *param_3;
-    *(int*)(param_1 + 0x1c) = 0;
-    // eastl::fixed_pool_base::init(param_1+0x1c, iVar1, 0x80, 8, 4, 0)
-    ((Stub*)((char*)&g_simMgr))->FUN_00ed4b50(iVar1);
-    *(int*)(param_1 + 0x24) = iVar1;
-    *(int*)(param_1 + 0x28) = iVar1 + 0x80;
-    *(int*)(param_1 + 0x2c) = 8;
-    *(int*)(param_1 + 0x30) = param_3[5];
-    if (param_2 < 2) {
-        *(int*)(param_1 + 0xc) = 0;
-        *(int*)(param_1 + 0x18) = 0;
-        *(int*)(param_1 + 8) = 1;
-        *(int*)(param_1 + 4) = (int)0x154df28;
-        return (void*)param_1;
+    mnBucketCount = 0;
+    mnElementCount = 0;
+    mRehashPolicy.mfMaxLoadFactor = 1.0f;
+    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mnNextResize = 0;
+    void* pNodes = a.mPool.mpHead;
+    mAllocator.mPool.mpHead = 0;
+    mAllocator.mPool.init(pNodes, 0x80, 8, 4, 0);
+    mAllocator.mPool.mpPoolBegin = pNodes;
+    mAllocator.mPool.mpPoolEnd = (char*)pNodes + 0x80;
+    mAllocator.mPool.mnNodeSize = 8;
+    mAllocator.mpBucketBuffer = a.mpBucketBuffer;
+    if (n < 2) {
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+        mnBucketCount = 1;
+        mpBucketArray = (StepNode**)g_154df28;
+        return this;
     }
-    unsigned v = (unsigned)((Stub*)0)->FUN_00ef7b90(0);
-    *(int*)(param_1 + 8) = v;
-    *(int*)(param_1 + 4) = (int)((Stub*)v)->FUN_00ef7b90((void*)(size_t)v);
-    return (void*)param_1;
+    mnBucketCount = mRehashPolicy.GetPrevBucketCount(n);
+    mpBucketArray = (StepNode**)((CHash*)this)->AllocBuckets(mnBucketCount);
+    return this;
 }
 
 struct EditorKeyIterator {
@@ -7098,29 +7232,96 @@ int CEditor_s00ef_7d90::FUN_00ef8940(int mode)
     return diff;
 }
 
+struct GameViewFlags_s00ef_8a10 { char mPad[0x1a1]; char mbFlag1a1; };
+struct DecPauseGate_s00ef_8a10 { void FUN_00b32250(int); };   // 0x00b32250
+
 // @ 0x00ef8a10
-void FUN_00ef8a10(CAssetView* param_1, unsigned param_2)
+void CUI::f_ef8a10(int key)   // ret 4
 {
-    switch (param_2) {
-        case 0x19: param_1->sub_ef75b0(0, 0x1a, 0x1b); param_1->sub_ef7640(0, 1); break;
-        case 0x27: *((char*)param_1 + 0x38) = 1; *((char*)param_1 + 0x3a) = 1; break;
-        case 0x2b: param_1->sub_ef75b0(2, 0x2c, 0x2d); param_1->sub_ef7640(2, 1); break;
-        case 0x31: param_1->sub_ef75b0(5, 0x32, 0x33); param_1->sub_ef7640(5, 1); break;
-        case 0x3f: param_1->sub_ef75b0(0, 0x40, 0x41); param_1->sub_ef7640(0, 1); break;
-        case 0x55: param_1->sub_ef75b0(1, 0x56, 0x57); param_1->sub_ef7640(1, 1); break;
-        case 0x88: param_1->sub_ef7600(0, 0x89, 0x8a); param_1->sub_ef76a0(0, 1); break;
-        case 0x8e: param_1->sub_ef7600(1, 0x8f, 0x90); param_1->sub_ef76a0(1, 1); break;
-        case 0x9a: param_1->sub_ef7600(2, 0x9b, 0x9c); param_1->sub_ef76a0(2, 0); break;
-        case 0x9e: param_1->sub_ef7600(3, 0x9f, 0xa0); param_1->sub_ef76a0(3, 0); break;
-        case 0xa4: param_1->sub_ef7600(4, 0xa5, 0xa6); param_1->sub_ef76a0(4, 1); break;
+    CAssetView* view = (CAssetView*)this;
+    switch (key) {
+        case 0x19: view->sub_ef75b0(0, 0x1a, 0x1b); view->sub_ef7640(0, 1); break;
+        case 0x1c:
+            if (!FUN_00ef8440()) {
+                f_efa0b0(0x1d, 0);
+                f_efa0b0(0x1e, 0);
+            }
+            break;
+        case 0x27:
+            *(uint8_t*)&mField38 = 1;
+            mField3a = 1;
+            break;
+        case 0x2b: view->sub_ef75b0(2, 0x2c, 0x2d); view->sub_ef7640(2, 1); break;
+        case 0x31: view->sub_ef75b0(5, 0x32, 0x33); view->sub_ef7640(5, 1); break;
+        case 0x3f: view->sub_ef75b0(0, 0x40, 0x41); view->sub_ef7640(0, 1); break;
+        case 0x45:
+        case 0x5b:
+            if (((GameViewFlags_s00ef_8a10*)FUN_0067caf0())->mbFlag1a1)
+                mbField40 = 1;
+            break;
+        case 0x55: view->sub_ef75b0(1, 0x56, 0x57); view->sub_ef7640(1, 1); break;
+        case 0x71:
+        case 0x72:
+        case 0x73:
+        case 0x74:
+            ((DecPauseGate_s00ef_8a10*)SP_GameTimeManager())->FUN_00b32250(0x4bf38a7);
+            break;
+        case 0x88: view->sub_ef7600(0, 0x89, 0x8a); view->sub_ef76a0(0, 1); break;
+        case 0x8e: view->sub_ef7600(1, 0x8f, 0x90); view->sub_ef76a0(1, 1); break;
+        case 0x9a: view->sub_ef7600(2, 0x9b, 0x9c); view->sub_ef76a0(2, 0); break;
+        case 0x9e: view->sub_ef7600(3, 0x9f, 0xa0); view->sub_ef76a0(3, 0); break;
+        case 0xa4: view->sub_ef7600(4, 0xa5, 0xa6); view->sub_ef76a0(4, 1); break;
+        case 0xa7:
+            if (mbField3c) {
+                f_efa0b0(0xa8, 0);
+                f_efa0b0(0xa9, 0);
+            }
+            break;
+        case 0xac:
+            if (g_16c7aa4->mpField14 != 0)
+                ((CScenarioTutorialsChecklistUI*)((Stub*)g_16c7aa4->mpField14)->FUN_00ed4b50(1))->sub_ef7a00();
+            break;
         default: break;
     }
 }
 
+extern "C" char g_13ebb38[];   // 0x013ebb38 (source file name string of the allocation)
+
 // @ 0x00ef8cc0
-void FUN_00ef8cc0(int param_1, void* param_2, unsigned* param_3)
+StepInsertResult StepSet::DoInsertValue(const int& key, eastl::true_type)   // ret 0xc (hidden result, key, tag)
 {
-    (void)param_1; (void)param_2; (void)param_3;
+    const uint32_t hash = (uint32_t)key;
+    uint32_t n = hash % mnBucketCount;
+    for (StepNode* pNode = mpBucketArray[n]; pNode; pNode = pNode->mpNext) {
+        if (hash == (uint32_t)pNode->mKey) {
+            StepInsertResult found;
+            found.mpNode = pNode;
+            found.mpBucket = mpBucketArray + n;
+            found.second = false;
+            return found;
+        }
+    }
+    const eastl::prime_rehash_policy_data::RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    StepNode* pNodeNew = (StepNode*)mAllocator.mPool.mpHead;
+    if (pNodeNew)
+        mAllocator.mPool.mpHead = mAllocator.mPool.mpHead->mpNext;
+    else
+        pNodeNew = (StepNode*)EAAllocate(mAllocator.mPool.mnNodeSize, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+    if (pNodeNew)
+        pNodeNew->mKey = key;
+    pNodeNew->mpNext = 0;
+    if (rehash.first) {
+        n = hash % rehash.second;
+        DoRehash(rehash.second);
+    }
+    pNodeNew->mpNext = mpBucketArray[n];
+    mpBucketArray[n] = pNodeNew;
+    ++mnElementCount;
+    StepInsertResult result;
+    result.mpNode = pNodeNew;
+    result.mpBucket = mpBucketArray + n;
+    result.second = true;
+    return result;
 }
 
 // @ 0x00ef8dc0
@@ -8253,8 +8454,9 @@ void __fastcall FUN_00efcde0(void* p)
 }
 
 // @ 0x00efce30
-void __fastcall FUN_00efce30(void* p, void* a, void* b, float c)
+void ObjQ2::F5ce30(void* a, void* b, float c)
 {
+    void* p = (void*)this;
     int r;
     if (p == 0)
         r = 0;
