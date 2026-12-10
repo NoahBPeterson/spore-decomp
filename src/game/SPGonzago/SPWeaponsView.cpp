@@ -227,11 +227,14 @@ struct cSpatialObject {
     u64   FUN_00cb41b0();                            // 0x00cb41b0
     u64   FUN_00cb4340();                            // 0x00cb4340
 };
+struct cProjectileQuery;
 struct cSubObject {
     char  pad000[0x034];
-    void* mpOwner;                                   // 0x034  receiver used by the owner's slot 0xa8/0xac
+    void* mOwnerObj;                                 // 0x034  embedded owner sub-object (its vtable pointer); the owner's slot 0xa8/0xac take its address
     char  pad038[0x504 - 0x038];
     void* mpTool;                                    // 0x504  current tool instance
+    char  pad508[0x5e0 - 0x508];
+    cProjectileQuery* mpField5e0;                    // 0x5e0
 };
 struct cToolInstance {
     char    pad000[0x544];
@@ -252,6 +255,8 @@ struct cModelInstance {
     u32   mFlags;                                    // 0x004
     char  pad008[0x040 - 0x008];
     int   mRefCount;                                 // 0x040  model reference counter
+    char  pad044[0x090 - 0x044];
+    int   mField90;                                  // 0x090
 };
 struct cSpatialObjectView_s00cc_3220 {
     void* mpVtbl;                                    // 0x000
@@ -260,6 +265,8 @@ struct cSpatialObjectView_s00cc_3220 {
     char  pad010[0x34 - 0x10];
     u8    mInGameMode;                               // 0x034  applied game-mode flag
     u8    mModeVariant;                              // 0x035  secondary mode flag
+    u8    mPad36[2];
+    u32   mField38;                                  // 0x038
 
     void  ctor();                                    // 0x00e92af0
     void  BaseDtor();                                // 0x00e92660
@@ -274,6 +281,7 @@ struct cSpatialObjectView_s00cc_3220 {
 };
 struct cProjectileQuery {
     bool FUN_00c8e7c0();                             // 0x00c8e7c0
+    u32  FUN_00c9c2b0();                             // 0x00c9c2b0
 };
 struct cNounLookup {
     void* FindNounByEmpireID(u32 id);                // 0x00b25f40
@@ -289,12 +297,14 @@ struct cEffectHandle {
 };
 extern const float g_14767c4;                        // 0x014767c4  1024.0f
 extern char g_1460b2c[];                             // 0x01460b2c  "Simulator/cResourceProjectileView"
+extern char g_1476804[];                            // 0x01476804  cSpaceDefenseMissileView vtable
 extern char g_14607a8[];                             // 0x014607a8  cResourceProjectileView vtable
 struct cResourceProjectileView : cSpatialObjectView_s00cc_3220 {
     static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3380
 };
+extern int g_169aab0;                                // 0x0169aab0
 struct cSpaceDefenseMissileView_s00cc_3220 : cSpatialObjectView_s00cc_3220 {
-    static void* MakeView(cSpatialObject* p);        // 0x00cc3570
+    static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3570
 };
 struct cArtilleryProjectileView : cSpatialObjectView_s00cc_3220 {
     static void* MakeView(cSpatialObject* p);        // 0x00cc3730
@@ -945,39 +955,48 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
 }
 
 // @ 0x00cc3570
-void* cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
+void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
 {
+    u8* scratch;                                     // retail passes this uninitialised local on (+0x18)
     cSpaceDefenseMissileView_s00cc_3220* v = (cSpaceDefenseMissileView_s00cc_3220*)
         EANew(0x3c, "Simulator/cSpaceDefenseMissileView", 0, 0, 0, 0);
     if (v) {
         v->ctor();
-        v->mpVtbl = (void*)0x1476804;
+        v->mpVtbl = g_1476804;
+        *(u32*)&v->mInGameMode = 0;
+        v->mField38 = 0;
+    } else {
+        v = 0;
     }
     VT_24_1(v, p);
 
-    cSubObject* sub = p ? (cSubObject*)VT_0C_1(p, 0x244d3c0) : 0;
-    u32 kind = FUN_00c9c2b0();
-    FUN_00c8b130(kind, 0, 0x56bb11a);
-    FUN_00c88a00(0x56bb11a, 1024.0f);
+    cSubObject* sub = 0;
+    if (p)
+        sub = (cSubObject*)VT_0C_1(p, 0x244d3c0);
+    u32 kind = sub->mpField5e0->FUN_00c9c2b0();
+    cSpatialObject* obj = (cSpatialObject*)v->mpObject;
+    obj->StartEffect(kind, 0, 0x56bb11a);
+    obj->SetEffectScale(0x56bb11a, g_14767c4);
 
-    if (VT_AC_0(sub->mpOwner) != 0) {
+    void* owner = &sub->mOwnerObj;
+    if (VT_AC_0(owner) != 0) {
         VT_24_1(v, p);
         return v;
     }
     void* world = GonzagoModelWorld();
-    cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, *(int*)0x0169aab0, 0);
-    if (model) {
-        // the model is refcounted; the counter is bumped while held
-        model->mRefCount = model->mRefCount + 1;
-    }
-    // NOTE: the view's own slot-0x28 call with (world, model + 0x8, scratch + 0x18)
-    // is not reconstructed (its argument layout could not be recovered).
-    VT_A8_2(sub->mpOwner, model, world);
+    cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, g_169aab0, 0);
+    if (model)
+        model->mRefCount++;
+    VT_A8_2(owner, model, world);
+    ((void (__thiscall*)(void*, void*, void*, int, u8*))*((void***)*(void**)v + 0x28 / 4))(
+        v, p, world, model->mField90 + 8, scratch + 0x18);
     if (model->mRefCount > 1) {
-        model->mRefCount = model->mRefCount - 1;
+        model->mRefCount--;
         return v;
     }
-    ((void (__thiscall*)(void*, u32))((void***)model->mpVtbl)[0x170 / 4])(model, model->mFlags >> 31);
+    void* mgr = model->mpVtbl;
+    ((void (__thiscall*)(void*, void*, u32))*((void***)*(void**)mgr + 0x170 / 4))(
+        mgr, model, (model->mFlags >> 31) & 1);
     return v;
 }
 
@@ -1033,7 +1052,7 @@ void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
                     blk.mFlags = 0;
                     blk.mCount = 0;
                     VT_20_1(e, &blk);
-                    blk.mScale = VT_34_F(sub->mpOwner);
+                    blk.mScale = VT_34_F(&sub->mOwnerObj);
                     VT_18_1(e, &blk);
                     VT_44_3(e, 5, (float*)VT_E0_0(m), 3);
                 }
