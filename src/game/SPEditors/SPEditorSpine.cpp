@@ -269,9 +269,9 @@ class cSpineHelper {
   cHandleish* mFieldF4;  // +0xf4
   cHandleish* mFieldF8;  // +0xf8
 
-  void SetEnabled(int enabled);       // 005ce210
-  void ReleaseE8();                   // 005ce250
-  void* GetHandle(int id);            // 005ce270
+  void SetEnabled(int enabled);       // 0x005ce210
+  void ReleaseE8();                   // 0x005ce250
+  void* GetHandle(int id);            // 0x005ce270
 };
 }
 // ---- items of slice s005cdd00 end
@@ -439,8 +439,8 @@ class cSPEditorSpine_s005d_02d0 {
   char pad00[0xe8];
   void* mpLimbs;  // +0xe8
 
-  Leg* GetFirstLeg();   // 005d0ce0 0x005d0ce0
-  Leg* GetLastLeg();    // 005d0d90 0x005d0d90
+  Leg* GetFirstLeg();   // 0x005d0ce0 0x005d0ce0
+  Leg* GetLastLeg();    // 0x005d0d90 0x005d0d90
 };
 }
 // ---- items of slice s005d02d0 end
@@ -519,9 +519,9 @@ class cSpine75 {
   void* mpCurve120;              // +0x120
   void* mpCurve124;              // +0x124
 
-  void SetFlag(bool enable, int unused);  // 005d1600
-  void EnableBody();                      // 005d1530
-  void DisableBody();                     // 005d14a0
+  void SetFlag(bool enable, int unused);  // 0x005d1600
+  void EnableBody();                      // 0x005d1530
+  void DisableBody();                     // 0x005d14a0
   cSpine75* RecordBlockCoordinates(const cSpine75& other);   // 0x005d12c0
   E20* AllocCopy(unsigned n, const E20* first, const E20* last);   // 0x005d0e40
   void RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys);   // 0x005d1780
@@ -799,20 +799,20 @@ class cSpine76 {
   void* mpCurve120;          // +0x120
   void* mpCurve124;          // +0x124
 
-  void SetTuning(int unused);                        // 005d2740
-  void Refresh();                                    // 005d2790 (tail-jumps into 005d1f30, so no stack args)
-  __declspec(noinline) void FUN_005d1ba0();          // 005d1ba0
-  __declspec(noinline) void FUN_005d1e70();          // 005d1e70
-  __declspec(noinline) void FUN_005d1d40();          // 005d1d40
-  void FUN_005d1f30();                               // 005d1f30 (ReconstructChain)
-  void DisableBody();                                // 005d14a0
-  cSpine76* Construct();                             // 005d0ea0 (the constructor)
-  void LoadStaticTuning();                           // 005cf830
-  bool UpdateBlockCoordinates();                     // 005d1640
-  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 005cf110
-  void EnableBody();                                 // 005d1530
-  __declspec(noinline) void FUN_005d2480(int key);   // 005d2480
-  __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 005d25c0
+  void SetTuning(int unused);                        // 0x005d2740
+  void Refresh();                                    // 0x005d2790 (tail-jumps into 005d1f30, so no stack args)
+  __declspec(noinline) void FUN_005d1ba0();          // 0x005d1ba0
+  __declspec(noinline) void FUN_005d1e70();          // 0x005d1e70
+  __declspec(noinline) void FUN_005d1d40();          // 0x005d1d40
+  void FUN_005d1f30();                               // 0x005d1f30 (ReconstructChain)
+  void DisableBody();                                // 0x005d14a0
+  cSpine76* Construct();                             // 0x005d0ea0 (the constructor)
+  void LoadStaticTuning();                           // 0x005cf830
+  bool UpdateBlockCoordinates();                     // 0x005d1640
+  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 0x005cf110
+  void EnableBody();                                 // 0x005d1530
+  __declspec(noinline) void FUN_005d2480(int key);   // 0x005d2480
+  __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
   __declspec(noinline) int* AddVertebraBody(int* pOut, float f, const hkTransform_s005d_1f30& t);
   // 0x005ce060
   void FUN_005cdae0(cSPEditorVertebraInfo_s005d_1f30* info);  // 0x005cdae0
