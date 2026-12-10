@@ -499,8 +499,8 @@ float SP::cViewer::GetAspectRatio() const
 }
 
 // @ 0x007c40f0
-void FUN_007c40f0(void* a, void* b)
-{ (void)a; (void)b; }
+void SP::cViewer::GetTransform(cSPTransform*) const
+{}
 
 // @ 0x007c4180
 void FUN_007c4180(void* a, void* b, void* c)
@@ -515,20 +515,20 @@ void FUN_007c43e0(void* a)
 { (void)a; }
 
 // @ 0x007c4510
-void FUN_007c4510(void* a)
-{ (void)a; }
+bool SP::cViewer::GetWorldLineFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c46f0
-void FUN_007c46f0(void* a, void* b, void* c)
-{ (void)a; (void)b; (void)c; }
+bool SP::cViewer::GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c4730
-void FUN_007c4730(void* a)
-{ (void)a; }
+bool SP::cViewer::GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c4900
-void FUN_007c4900(void* a, void* b, void* c)
-{ (void)a; (void)b; (void)c; }
+bool SP::cViewer::GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
