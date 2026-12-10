@@ -1103,8 +1103,19 @@ struct Region {
     void GetCameraLocationInfo(float* pos, float* a, float* b, float* c);  // 0x007c3d30
 };
 struct IRenderTargetMgr {
-    char Ready(int layer);                          // vtable +0x8c
-    void Bind(int layer, int* pair, int flag);      // vtable +0xa8
+    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
+    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
+    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34();
+    virtual char Ready(int layer);                          // vtable +0x8c
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40();
+    virtual void Bind(int layer, int* pair, int flag);      // vtable +0xa8
 };
 struct TexSlot {
     char mReserved0[0x12];
@@ -4909,13 +4920,13 @@ bool S8::m0c0(int skip, int idx, int unused, int count, const void* data)
                 int n = items->mpEnd - items->mpBegin;
                 for (int i = 0; i < n; ++i) {
                     if (items->mpBegin[i]->mType == 0x206) {
-                        memcpy(sl->mpBuffer, (char*)items->mpBegin[i] + 8, 0x100);
+                        MoveShorts(sl->mpBuffer, (char*)items->mpBegin[i] + 8, 0x100);
                         break;
                     }
                 }
             }
         }
-        memcpy(h->mpBegin[idx].mpBuffer, data, count * 4);
+        MoveShorts(h->mpBegin[idx].mpBuffer, data, count * 4);
     }
     return true;
 }
@@ -4988,10 +4999,10 @@ void S8::m4a0(int* pos, int* pValue)
     n = n ? n * 2 : 1;
     int* nb = n ? (int*)EAAllocate(n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
     int* old = v->b;
-    int* mid = (int*)((char*)memcpy(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
+    int* mid = (int*)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
     if (mid)
         *mid = *pValue;
-    int* ne = (int*)((char*)memcpy(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
+    int* ne = (int*)((char*)MoveShorts(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
     if (v->b && v->b[-1])
         f_f47380(v->b);
     v->b = nb;
@@ -5139,14 +5150,14 @@ void S8::m8a0(RefIface** pos, RefIface** pValue)
     n = n ? n * 2 : 1;
     RefIface** nb = n ? (RefIface**)EAAllocate(n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
     RefIface** old = v->b;
-    RefIface** mid = (RefIface**)((char*)memcpy(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
+    RefIface** mid = (RefIface**)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
     if (mid) {
         RefIface* t = *pValue;
         *mid = t;
         if (t)
             t->AddRef();
     }
-    RefIface** ne = (RefIface**)((char*)memcpy(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
+    RefIface** ne = (RefIface**)((char*)MoveShorts(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
     if (v->b && v->b != v->fixedBuf)
         f_f47380(v->b);
     v->b = nb;
@@ -5181,7 +5192,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
         ushort* nb = grow ? (ushort*)EAAllocate(grow * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
         ushort* old = v->b;
         unsigned pre = (unsigned)((char*)pos - (char*)old);
-        ushort* mid = (ushort*)((char*)memcpy(nb, old, pre) + (pre >> 1) * 2);
+        ushort* mid = (ushort*)((char*)MoveShorts(nb, old, pre) + (pre >> 1) * 2);
         ushort val = *pValue;
         if (n > 0) {
             for (unsigned i = 0; i < n; ++i)
@@ -5189,7 +5200,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
         }
         mid += n;
         unsigned post = (unsigned)((char*)v->e - (char*)pos);
-        ushort* ne = (ushort*)((char*)memcpy(mid, pos, post) + (post >> 1) * 2);
+        ushort* ne = (ushort*)((char*)MoveShorts(mid, pos, post) + (post >> 1) * 2);
         if (v->b && ((int*)v->b)[-1])
             f_f47380(v->b);
         v->b = nb;
@@ -5204,7 +5215,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
     unsigned tail = (unsigned)(e - pos);
     if (n < tail) {
         ushort* from = e - n;
-        memcpy(e, from, (unsigned)((char*)e - (char*)from));
+        MoveShorts(e, from, (unsigned)((char*)e - (char*)from));
         v->e += n;
         memmove(e - (((char*)from - (char*)pos) >> 1), pos, (unsigned)((char*)from - (char*)pos));
         for (ushort* p = pos; p != pos + n; ++p)
@@ -5214,7 +5225,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
         for (unsigned i = 0; i < extra; ++i)
             e[i] = val;
         v->e += extra;
-        memcpy(v->e, pos, (unsigned)((char*)e - (char*)pos));
+        MoveShorts(v->e, pos, (unsigned)((char*)e - (char*)pos));
         v->e += tail;
         for (ushort* p = pos; p != e; ++p)
             *p = val;
@@ -5436,7 +5447,7 @@ void S8::md210(int idx)
 void S8::md070(int idx)
 {
     struct Head {
-        char r0[0x48]; char* mpBegin; char* mpEnd; char r1[0x20]; S8FreeVec mFree; char r2[0x168]; void* mpSystem;
+        char r0[0x48]; char* mpBegin; char* mpEnd; char r1[0x20]; S8FreeVec mFree; char r2[0x164]; void* mpSystem;
     };
     Head* h = (Head*)this;
     if (idx < 0 || idx >= (h->mpEnd - h->mpBegin) / 0x70)
@@ -6197,7 +6208,7 @@ static inline void ResizeIndexList(short** pBegin, unsigned n)
         ((S8*)pBegin)->mb40((ushort*)e, n - size, &zero);
     } else {
         short* cut = b + n;
-        memcpy(cut, e, (unsigned)((char*)e - (char*)e));
+        MoveShorts(cut, e, (unsigned)((char*)e - (char*)e));
         pBegin[1] = e - (e - cut);
     }
 }
@@ -6268,8 +6279,12 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     m374 = 0;
     m378 = 0;
     g_renderDirty |= 0x8000;
-    g_softStateDirty |= 1;
-    g_softStateDirty |= 0x10;
+    {
+        unsigned dirty = g_softStateDirty;
+        dirty |= 1;
+        dirty |= 0x10;
+        g_softStateDirty = dirty;
+    }
     g_color = g_whiteColor;
     g_s6 = 1;
     g_16f96a0 = 4;
@@ -6427,8 +6442,8 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     HKey key;
     key.lo = lo;
     key.hi = hi;
-    HIter it = mpResources->mModelHash.find(key);
     HashMapBase* hm = &mpResources->mModelHash;
+    HIter it = hm->find(key);
     if (it.mpNode != hm->mpBuckets[hm->mBucketCount])
         entry = *(IModelEntry**)((char*)it.mpNode + 8);
     else
@@ -6453,10 +6468,11 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
         S5 tmp;
         tmp.m9cc0();
-        ((vectorCMod*)&mModelBegin)->FUN_006eeae0(*(cModelParticleSet*)&tmp);
+        vectorCMod* mv = (vectorCMod*)&mModelBegin;
+        mv->FUN_006eeae0(*(cModelParticleSet*)&tmp);
         if (tmp.mSingleModel.mpOverride)
             ((VObj*)tmp.mSingleModel.mpOverride)->v1();
-        *outIndex = (int)(mModelEnd - mModelBegin) - 1;
+        *outIndex = (int)(mv->mpEnd - mv->mpBegin) - 1;
     } else {
         index = mFreeIDs.mpEnd[-1];
         mFreeIDs.mpEnd -= 1;
