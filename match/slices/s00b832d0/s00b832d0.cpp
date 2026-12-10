@@ -43,6 +43,7 @@ struct cPlanetModel {
     uint FUN_00b83870(int arg);
     void FUN_00b83c40(const float* dir, float radius, uint flags, char (*cb)(float*));
     void MakeRandomWorldPosition(Vec3POD* out, int a, float b, float c);
+    void FUN_00b81630(Vec3POD* out, const Vec3POD* in);   // 0x00b81630 ProjectToWaterSurface
 };
 
 cPlanetModel* PlanetModel();                    // 0x00b3d350, cdecl
@@ -50,7 +51,6 @@ void QuaternionFromDirections(float* out, const float* a, const float* b); // 0x
 float* FUN_0059aed0(float* out, const float* m, const float* q);           // 0x59aed0, cdecl
 void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
 int FUN_00685450(int a, int* b, int c, void* out);                         // 0x685450, cdecl
-void FUN_00b81630(Vec3POD* out, const Vec3POD* in);                        // 0x00b81630, cdecl
 void* PropertyManager();                        // 0x67de30, cdecl
 void* MessageServer();                          // 0x67dcc0, cdecl
 void* operator_new(int size, const char* a, int b, int c, const char* d, int e);
