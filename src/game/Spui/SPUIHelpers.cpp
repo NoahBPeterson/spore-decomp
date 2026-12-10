@@ -78,7 +78,7 @@ extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea
 extern "C" void  WindowAreaCB(UIWindowInterface* w, void* user);
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
 extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
-extern "C" void  AnchorWindowToWindow(UIWindowInterface* parent, UIWindowInterface* child, int flags, int zero); // 0x00807340
+void  AnchorWindowToWindow(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other); // 0x00807340
 extern "C" char  CreateImageFromResource(const void* key, void** out, char flag, int a, int b); // 0x00806230
 extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
@@ -420,7 +420,7 @@ struct cButtonWin {
     virtual void* Cast(uint32_t iid);                               // +0x0c
     virtual UIWindowInterface* ToWindow();                                       // +0x10
     virtual void  s05();                                            // +0x14
-    virtual void  GetIdealSize(WindowAreaVec4* out, int a, int b);            // +0x18
+    virtual void  GetIdealSize(UIPoint* out, int a, int b);            // +0x18
     virtual void  SetButtonFlags(int flags);                        // +0x1c
     virtual void  s08();  virtual void s09(); virtual void s10(); virtual void s11();
     virtual void  s12();  virtual void s13(); virtual void s14(); virtual void s15();
@@ -650,7 +650,7 @@ static __forceinline TraverseNode* listAlloc008097(FixedList008097* l)
 static __forceinline void listPush008097(FixedList008097* l, UIWindowInterface* v)
 {
     TraverseNode* n = listAlloc008097(l);
-    n->mpValue = v;
+    ::new (&n->mpValue) UIWindowInterface*(v);
     n->mpNext = reinterpret_cast<TraverseNode*>(l);
     n->mpPrev = l->mpPrev;
     l->mpPrev->mpNext = n;
@@ -771,12 +771,10 @@ void SetWindowAlpha(EA::UTFWin::IWindow* w, float a)
 {
     if (w == 0) return;
     UIWindowInterface* win = reinterpret_cast<UIWindowInterface*>(w);
-    IWnd* p = reinterpret_cast<IWnd*>(w);
     int c = win->GetShadeColor();
-    int v = a * 255.0f;
+    unsigned v = (unsigned)(a * 255.0f);
     if ((c & 0xff000000) != (v << 24)) {
-        p->H5c((c & 0xffffff) | (v << 24));
-        p->H90();
+        win->SetShadeColor((c & 0xffffff) | (v << 24));
         win->Invalidate();
     }
 }
@@ -1046,18 +1044,17 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
         F4 o;
         extern void GetBounds(F4*, UIWindowInterface*, int);
         GetBounds(&o, p, 0);
-        if (r->x != r->z) {
-            if (r->y != r->w) {
-                if (o.x <= r->x) r->x = o.x;
-                if (o.y <= r->y) r->y = o.y;
-                if (o.z < r->z) o.z = r->z;
-                r->z = o.z;
-                if (o.w < r->w) o.w = r->w;
-                r->w = o.w;
-                return true;
-            }
+        if (r->x == r->z || r->y == r->w) {
+            r->x = o.x;
+            r->y = o.y;
+            r->z = o.z;
+            r->w = o.w;
+        } else {
+            r->x = o.x > r->x ? r->x : o.x;
+            r->y = o.y > r->y ? r->y : o.y;
+            r->z = r->z > o.z ? r->z : o.z;
+            r->w = r->w > o.w ? r->w : o.w;
         }
-        *r = o;
     }
     return true;
 }
@@ -1191,17 +1188,13 @@ WindowAreaVec4* ComputeWindowArea(WindowAreaVec4* out, UIWindowInterface* w)
     WindowAreaVec4* b = parent->GetArea();
     WindowAreaVec4 tmp;
     tmp.x = b->x; tmp.y = b->y; tmp.z = b->z; tmp.w = b->w;
-    UIWindowInterface* it = w->GetNextWinProc(0);
-    if (it != 0) {
-        do {
-            ILayoutProcView* v = static_cast<ILayoutProcView*>(it->Cast(0xcf3df10b));
-            if (v != 0) {
-                v->AddRef();
-                v->AdjustArea(&tmp, out);
-                v->Release();
-            }
-            it = w->GetNextWinProc(it);
-        } while (it != 0);
+    for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
+        ILayoutProcView* v = static_cast<ILayoutProcView*>(it->Cast(0xcf3df10b));
+        if (v != 0) {
+            v->AddRef();
+            v->AdjustArea(&tmp, out);
+            v->Release();
+        }
     }
     return out;
 }
@@ -1321,10 +1314,11 @@ UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent)
     esi->SetFlag(0x10, 0);
     esi->SetFlag(2, 1);
     if (parent != 0) {
-        WindowAreaVec4* a = parent->GetRealArea();
+        const WindowAreaVec4* a = parent->GetRealArea();
+        float x = a->x, y = a->y, z = a->z, h = a->w;
         r.x = 0; r.y = 0;
-        r.z = a->z - a->x;
-        r.w = a->w - a->y;
+        r.z = z - x;
+        r.w = h - y;
         esi->SetArea(&r);
         parent->AddWindow(esi);
     }
@@ -1374,14 +1368,20 @@ void InitButtonWindow(cButtonWin* win, int a, int b, UIPoint* pos, UIWindowInter
 {
     UIWindowInterface* dw = win->ToWindow();
     win->SetButtonFlags(a);
-    for (int i = 0; i < 8; i++)
-        win->SetCaptionColor(i, 0xff000000);
+    win->SetCaptionColor(0, 0xff000000);
+    win->SetCaptionColor(1, 0xff000000);
+    win->SetCaptionColor(2, 0xff000000);
+    win->SetCaptionColor(3, 0xff000000);
+    win->SetCaptionColor(4, 0xff000000);
+    win->SetCaptionColor(5, 0xff000000);
+    win->SetCaptionColor(6, 0xff000000);
+    win->SetCaptionColor(7, 0xff000000);
     dw->SetCommandID(0);
     dw->SetControlID(b);
     dw->SetFillColor(0);
     dw->SetShadeColor(-1);
     cButtonWin* d = reinterpret_cast<cButtonWin*>(dw->GetDrawable());
-    WindowAreaVec4 area;
+    UIPoint area;
     d->GetIdealSize(&area, 0, 0);
     dw->SetLocation(pos->x, pos->y);
     dw->SetSize(area.x, area.y);
@@ -1539,8 +1539,9 @@ void SetWindowAreaToParent(UIWindowInterface* w)
     if (w == 0) return;
     UIWindowInterface* p = w->GetParent();
     if (p == 0) return;
-    WindowAreaVec4* a = p->GetArea();
-    float r[4] = { 0.0f, 0.0f, a->z - a->x, a->w - a->y };
+    const WindowAreaVec4* a = p->GetArea();
+    float x = a->x, y = a->y, z = a->z, h = a->w;
+    float r[4] = { 0.0f, 0.0f, z - x, h - y };
     w->SetAreaRect(r);
 }
 
@@ -1673,42 +1674,58 @@ void ResetWindowRotation(UIWindowInterface* w)
 // @ 0x008070d0
 void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other)
 {
-    float ly = rect[1], lz = rect[2], lw = rect[3];
-    UIPoint origin(0.0f, 0.0f);
-    UIPoint t1;
-    win->ToScreen(&t1, origin);
-    UIPoint t2;
-    win->ToScreen(&t2, origin);
-    float fx = 0, fy = 0;
+    float r0 = rect[0], r1 = rect[1], r2 = rect[2], r3 = rect[3];
+    const WindowAreaVec4* a = win->GetArea();
+    UIPoint size(a->z - a->x, a->w - a->y);
+    UIPoint t0, t1;
+    UIPoint p0 = *win->ToScreen(&t0, UIPoint(0.0f, 0.0f));
+    UIPoint p1 = *win->ToScreen(&t1, size);
+    float dx = 0.0f, dy = 0.0f;
     if (flags & 0x800) {
-        lw = 0;
+        dy = 0.0f;
     } else if (flags & 0x200) {
-        fx = (t1.y + ly) * 0.5f;
-        fy = (lz + fy) * 0.5f;
-        fy = fy - fx;
-    } else {
-        if (flags & 1) { lw = ly - lw; }
-        else if (flags & 2) { fx = ly; fy = fx; }
-        else if (flags & 4) { lw = t1.y - lw; }
-        else if (flags & 8) { fx = t1.y; fy = fx; }
+        dy = (r3 + r1) * 0.5f - (p1.y + p0.y) * 0.5f;
+    } else if (flags & 1) {
+        dy = r1 - p0.y;
+    } else if (flags & 2) {
+        dy = r1 - p1.y;
+    } else if (flags & 4) {
+        dy = r3 - p0.y;
+    } else if (flags & 8) {
+        dy = r3 - p1.y;
     }
-    (void)lw;
+    if (flags & 0x400) {
+        dx = 0.0f;
+    } else if (flags & 0x100) {
+        dx = (r2 + r0) * 0.5f - (p1.x + p0.x) * 0.5f;
+    } else if (flags & 0x10) {
+        dx = r0 - p0.x;
+    } else if (flags & 0x20) {
+        dx = r0 - p1.x;
+    } else if (flags & 0x40) {
+        dx = r2 - p0.x;
+    } else if (flags & 0x80) {
+        dx = r2 - p1.x;
+    }
     UIWindowInterface* tgt = other ? other : win;
-    WindowAreaVec4* ta = tgt->GetArea();
-    float r2[4] = { ta->x + fx, ta->y + fy, ta->z + fx, ta->w + fy };
-    tgt->SetAreaRect(r2);
+    const WindowAreaVec4* ta = tgt->GetArea();
+    float out[4] = { ta->x + dx, ta->y + dy, ta->z + dx, ta->w + dy };
+    tgt->SetAreaRect(out);
 }
 
+void AnchorWindowToScreenOOL(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other); // 0x008070d0
+
 // @ 0x00807340
-void AnchorWindowToWindow(UIWindowInterface* w)
+void AnchorWindowToWindow(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other)
 {
-    UIPoint origin(0.0f, 0.0f);
-    UIPoint t1;
-    w->ToScreen(&t1, origin);
-    UIPoint t2;
-    w->ToScreen(&t2, origin);
-    float rect[4] = { t1.x, t2.y, 0.0f, 0.0f };
-    AnchorWindowToScreen(rect, w, 0, 0);
+    const WindowAreaVec4* a = w->GetArea();
+    float x = a->x, z = a->z, y = a->y, h = a->w;
+    float width = z - x, height = h - y;
+    UIPoint t;
+    UIPoint p0 = *w->ToScreen(&t, UIPoint(0.0f, 0.0f));
+    UIPoint p1 = *w->ToScreen(&t, UIPoint(width, height));
+    float rect[4] = { p0.x, p0.y, p1.x, p1.y };
+    AnchorWindowToScreenOOL(rect, target, flags, other);
 }
 
 // @ 0x00807430

@@ -355,8 +355,10 @@ extern u32 __cdecl ModulateARGB32(u32 a, u32 b);                     // 0x95f8c0
 extern void* kSerTypeTable[];                                                          // 0x154eea0
 extern void* __cdecl VectorDoInsertValue(void* begin, void* pos, int count);           // 0x11e0744
 extern void* __cdecl OperatorNewArray(void* dst, int zero, unsigned size);             // 0x11e073e
-extern "C" void  WString_Clear(void* self);                                            // 0x5726c0
-extern "C" void  WString_Append(void* self, const void* s);                            // 0x5c3d90
+struct SerWString {
+    void Clear();                                          // 0x5726c0
+    void Append(const void* s);                            // 0x5c3d90
+};
 struct SerItem;
 struct StAlloc {
     virtual void* Alloc(uint32_t size, uint32_t align);              // vtable[0]
@@ -1094,59 +1096,57 @@ bool PropInfo::Commit(SerItem* base, uint32_t* value, int* st)
     if (value[2] != this->count)
         return false;
 
-    uint32_t* valPtr;
-    int type;
-    uint32_t cnt;
+    // the destination: a descriptor, the address of the member's storage, and the element count
+    SerItem item;
     if (m == 0 || m[2] == 0) {
-        valPtr = (uint32_t*)(base->a + this->offset);
-        type = (int)(uint32_t)kSerTypeTable[this->flags & 0xfff];
-        cnt = value[2];
+        item.a = base->a + this->offset;
+        item.desc = (SerDesc_s0095_d000*)kSerTypeTable[this->flags & 0xfff];
+        item.b = value[2];
     } else {
-        uint32_t buf[3];
-        ((void(__cdecl*)(uint32_t*, SerItem*, PropInfo*, int*))m[2])(buf, base, this, st);
-        type = (int)buf[0];
-        valPtr = (uint32_t*)buf[1];
-        cnt = buf[2];
+        ((void(__cdecl*)(SerItem*, SerItem*, PropInfo*, int*))m[2])(&item, base, this, st);
     }
     uint32_t existing = value[1];
-    if (valPtr != (uint32_t*)existing) {
-        uint32_t elemSize = *(uint32_t*)(type + 8);
-        uint32_t t = this->flags & 0xfff;
-        if (t >= 2 && t <= 0x11) {
-            VectorDoInsertValue(valPtr, (void*)existing, elemSize * cnt);
-        } else if (t == 0x13) {
-            VectorDoInsertValue(valPtr, (void*)existing, elemSize * cnt);
-        } else if (t == 0x12) {
+    if (item.a != existing) {
+        uint32_t elemSize = item.desc->elemSize;
+        switch (this->flags & 0xfff) {
+        case 0x12: {
             uint32_t i = 0;
-            uint32_t* src = valPtr;
+            SerWString* src = (SerWString*)item.a;
             uint32_t* dst = (uint32_t*)existing;
-            if (cnt == 0)
+            if (item.b == 0)
                 return true;
             do {
                 uint32_t s = *dst;
-                if (s == 0) WString_Clear(src);
-                else if (s != *src) WString_Append(src, (const void*)s);
+                if (s == 0) src->Clear();
+                else if (s != *(uint32_t*)src) src->Append((const void*)s);
                 i++;
                 dst++;
-                src += 4;
-            } while (i < cnt);
+                src += 1;
+            } while (i < item.b);
             return true;
-        } else if (t == 0x14) {
+        }
+        case 0x14: {
             uint32_t us[3];
             us[0] = value[0];
             us[1] = value[1];
             us[2] = value[2];
             uint32_t i = 0;
-            if (cnt == 0)
+            if (item.b == 0)
                 return true;
             do {
-                if (!SerWalk((SerItem*)valPtr, us))
+                if (!SerWalk(&item, us))
                     return false;
-                valPtr = (uint32_t*)((char*)valPtr + elemSize);
+                item.a += elemSize;
+                us[1] += elemSize;
                 i++;
-            } while (i < cnt);
+            } while (i < item.b);
             return true;
-        } else {
+        }
+        case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10:
+        case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 0x13:
+            VectorDoInsertValue((void*)item.a, (void*)existing, elemSize * item.b);
+            break;
+        default:
             return false;
         }
     }

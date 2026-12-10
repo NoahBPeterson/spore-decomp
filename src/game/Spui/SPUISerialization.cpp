@@ -149,6 +149,7 @@ struct RBTree {
 };
 extern "C" char DATA_13ef094[];  // 0x013ef094
 extern "C" char DATA_141a380[];  // 0x0141a380
+extern "C" char DATA_141a134[];  // 0x0141a134
 extern "C" char DATA_141a37c[];  // 0x0141a37c
 struct RLEHitMask {
   void* mpVtbl00;     // +0x00
@@ -641,11 +642,9 @@ void SerializeHelperWrite4()
 U16Vec* U16Vec::Init(unsigned n, const void* alloc)
 {
   Setup(n, alloc);
-  if (n != 0) {
-    unsigned short* p = mpBegin;
-    unsigned short* e = p + n;
-    while (p < e) *p++ = 0;
-  }
+  unsigned short* p = mpBegin;
+  for (unsigned i = 0; i < n; ++i)
+    p[i] = 0;
   mpEnd = mpBegin + n;
   return this;
 }
@@ -696,7 +695,6 @@ bool DeserializeHelper::ProcessStream()
         scope.Release();
         return false;
     }
-    version = 0;
     if (mpStream->Read(&version, 2) != 2) {
         scope.Release();
         return false;
@@ -733,7 +731,8 @@ bool DeserializeHelper::ProcessStream()
         objects->Reserve(total);
 
         // first group: images (binder kind 0x3FD)
-        for (int i = 0; i < (int)countBindA; ++i) {
+        int nA = countBindA;
+        for (int i = 0; i < nA; ++i) {
             uint32_t key[3] = { 0, 0, 0 };
             if (mpStream->Read(key, 12) != 12) {
                 scope.Release();
@@ -742,7 +741,7 @@ bool DeserializeHelper::ProcessStream()
             int out = 0;
             BindDesc desc;
             desc.mpOut = &out;
-            desc.mpName = (const void*)0x141A134;
+            desc.mpName = DATA_141a134;
             desc.mCount = 1;
             mImageBinder.Bind(&desc, 0x3FD, key);
             {
@@ -752,7 +751,8 @@ bool DeserializeHelper::ProcessStream()
             mImageBinder.End();
         }
         // second group: textures (binder kind 0x3FE)
-        for (int i = 0; i < (int)countBindB; ++i) {
+        int nB = countBindB;
+        for (int i = 0; i < nB; ++i) {
             uint32_t key[3] = { 0, 0, 0 };
             if (mpStream->Read(key, 12) != 12) {
                 scope.Release();
@@ -761,7 +761,7 @@ bool DeserializeHelper::ProcessStream()
             int out = 0;
             BindDesc desc;
             desc.mpOut = &out;
-            desc.mpName = (const void*)0x141A134;
+            desc.mpName = DATA_141a134;
             desc.mCount = 1;
             mImageBinder.Bind(&desc, 0x3FE, key);
             {
@@ -771,7 +771,8 @@ bool DeserializeHelper::ProcessStream()
             mImageBinder.End();
         }
         // third group: hit masks
-        for (int i = 0; i < (int)countHit; ++i) {
+        int nC = countHit;
+        for (int i = 0; i < nC; ++i) {
             uint8_t kind = 0;
             if (mFormatVersion >= 3) {
                 if (mpStream->Read(&kind, 1) != 1) {
@@ -818,7 +819,8 @@ bool DeserializeHelper::ProcessStream()
             (objects->mpEnd - 1)->Set(resource);
         }
         // fourth group: objects created through the factory by id
-        for (int i = 0; i < (int)countObjects; ++i) {
+        int nD = countObjects;
+        for (int i = 0; i < nD; ++i) {
             uint32_t id;
             if (mpStream->Read(&id, 4) != 4) {
                 scope.Release();
