@@ -311,15 +311,22 @@ struct DatabasePackedFile : DBase1 {
 extern "C" void* __cdecl operator_delete__(void* p);                              // 0xf47380
 extern "C" void* __cdecl RBTreeIncrement(void* node);                             // 0x921580
 extern "C" void* __cdecl RBTreeErase(void* node, void* header);                   // 0x921880
-extern bool FUN_008d84d0(int pos, int size, bool flag); // 0x8d84d0
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
-extern "C" void* __cdecl DatabasePackedFile_ctor(void* mem, int a, void* alloc);
-extern "C" void  __cdecl FUN_00930f60();
-extern "C" void  __cdecl FUN_00572590();
+extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
+namespace EA { namespace IO {
+class FilePath {
+public:
+    FilePath(const wchar_t* pPath);                  // 0x00930f60
+    void AppendDirectory();                          // 0x00930f90
+    const wchar_t* GetString() const;                // 0x00572590 (returns this)
+private:
+    wchar_t mPath[0x204];
+};
+} }
 extern "C" char  __cdecl FUN_00932580(void* buf, void* a);
 extern "C" char  __cdecl FUN_00931ff0(void* buf, void* path, int a);
 extern "C" char  __cdecl IO_File_Exists(void* buf);
-extern "C" void  __cdecl IO_File_Remove();
+extern "C" char  __cdecl IO_File_Remove(const wchar_t* path);   // 0x00931fd0
 extern "C" int   __cdecl CopyDatabaseRecords(void* db, void* src, int a, int b);
 extern "C" char  __cdecl ReadRecordRaw(void* p0, void* p1, void* p2, void* p3);
 struct SortNode { char d[0xc]; unsigned key; };
@@ -458,6 +465,7 @@ struct BmpGlyphHash {
     void DoFreeNodes(void** pBuckets, unsigned n);
 };
 typedef bool (__thiscall *TFb0)(void*);
+typedef unsigned (__thiscall *TFu0)(void*);
 typedef void (__thiscall *TFv0)(void*);
 struct VecBuf {
     void* mpBegin;      // +0x00
@@ -478,22 +486,17 @@ extern "C" void* __cdecl RBTreeDecrement(void* node);                           
 extern "C" void* __cdecl RBTreeInsert(void* node, void* parent, void* header, int lazy); // 0x9216a0
 extern "C" void* __cdecl DoNukeSubtree(void* node);                                     // 0x9a9600
 extern "C" void  __cdecl FUN_00925f30();                                                // 0x925f30 (fixed-pool init)
-extern "C" void  __cdecl FUN_00921440(void* self, void* out, unsigned n, unsigned load, int flag); // 0x921440
-typedef void  (__thiscall* Fn921440)(void*, void*, unsigned, unsigned, int);
-extern "C" void  __cdecl FUN_008de690(void* self, unsigned n);                          // 0x8de690
-typedef void  (__thiscall* Fn8de690)(void*, unsigned);
-extern "C" void  __cdecl FUN_008dac90(void* self, void* pArray, unsigned n);           // 0x8dac90 DoFreeNodes
-typedef void  (__thiscall* Fn8dac90)(void*, void*, unsigned);
-extern "C" void  __cdecl FUN_00925e60(void* self);                                       // 0x925e60
-typedef void  (__thiscall* Fn925e60)(void*);
+extern "C" void  __fastcall FUN_00921440(void* self, int unused, void* out, unsigned n, unsigned load, int flag); // 0x921440 (this in ecx)
+extern "C" void  __fastcall FUN_008de690(void* self, int unused, unsigned n);           // 0x8de690 (this in ecx)
+extern "C" void  __fastcall FUN_008dac90(void* self, int unused, void* pArray, unsigned n); // 0x8dac90 DoFreeNodes (this in ecx)
+extern "C" void  __fastcall FUN_00925e60(void* self);                                    // 0x925e60 (this in ecx)
 extern "C" void  __cdecl ZoneObject_delete(void* p);                                     // 0x926060
-extern "C" void* __cdecl FUN_008dbc20(void* self, void* a, void* b, void* c, unsigned flags); // 0x8dbc20
-typedef void* (__thiscall* Fn8dbc20)(void*, void*, void*, void*, unsigned);
+extern "C" void* __fastcall FUN_008dbc20(void* self, int unused, void* a, void* b, void* c, unsigned flags); // 0x8dbc20 (this in ecx)
 extern "C" void  __cdecl FUN_008dbba0(void* a, void* b, void* c);                       // 0x8dbba0
 extern "C" void  __cdecl FUN_008daeb0(int* a, int* b, int c);                           // 0x8daeb0
 extern "C" void  __cdecl FUN_008daef0(int* a, int* b, int c);                           // 0x8daef0
 extern "C" void  __cdecl FUN_008dadd0(int* arr, int a, int b, int c, int d, int e);     // 0x8dadd0
-extern "C" void* __cdecl Vector_DoInsertValue(void* pos, const void* val);              // 0x4e3e10
+extern "C" void  __fastcall Vector_DoInsertValue(void* vec, int unused, void* pos, const void* val); // 0x4e3e10 (this in ecx)
 struct RBTreeBase { void DoNukeSubtree(void* root); void* Erase(void* node); };
 struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
     unsigned  mInstance;        // +0x00  Key.mInstance
@@ -583,7 +586,7 @@ struct RBTree {
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" int   __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x9399c0
-extern "C" char  __cdecl CreateTempFile(wchar_t* name, int a, const wchar_t* fmt, int b); // 0x932580
+extern "C" char  __cdecl CreateTempFile(wchar_t* name, const wchar_t* dir, const wchar_t* fmt, int b); // 0x932580
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
@@ -1904,23 +1907,24 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
         return true;
     }
     char cResult = 0;
-    char szPath[520];
-    void* pFilePath = 0;
-    FUN_00930f60();
-    (void)pFilePath;
-    FUN_00572590();
-    if (FUN_00932580(szPath, 0) != 0) {
+    wchar_t szPath[256];
+    EA::IO::FilePath tempDir(mPath.mpBegin);
+    tempDir.AppendDirectory();
+    if (CreateTempFile(szPath, tempDir.GetString(), L"TempDBPF_", 0) != 0) {
         void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
         void* pDb = 0;
         if (pNew != 0)
-            pDb = DatabasePackedFile_ctor(pNew, 0, mpAllocator);
+            pDb = DatabasePackedFile_ctor(pNew, 0, 0, mpAllocator);
         bool bOk = false;
         if (pDb != 0 && ((TFb0)(*(void***)pDb)[0x04 / 4])(pDb)) {
             ((TFv1p)(*(void***)pDb)[0x2c / 4])(pDb, szPath);
             if (((TFb3i)(*(void***)pDb)[0x18 / 4])(pDb, 3, 6, 0)) {
                 *(int*)((char*)pDb + 0x334) = 2;
+                unsigned nIndexSize = ((TFu0)(*(void***)mpIndex)[0x14 / 4])(mpIndex);
                 ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 1);
-                FUN_008d84d0(0, 0, true);
+                long nPos;
+                if (reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->AllocateSpace(nPos, nIndexSize))
+                    reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->FreeSpace(nPos, nIndexSize, true);
                 ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 0);
                 bOk = CopyDatabaseRecords(pDb, this, 0, 0) != -1;
                 ((TFv0)(*(void***)pDb)[0x1c / 4])(pDb);
@@ -1944,7 +1948,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
             mActive.mExtent = (int)nExtent;
         }
         if (IO_File_Exists(szPath) != 0)
-            IO_File_Remove();
+            IO_File_Remove(szPath);
     }
     return cResult != 0;
 }
@@ -2490,7 +2494,7 @@ void* HT::InsertUnique(void* out, const void* val, unsigned flags)
         node = node->mpNext;
     }
     unsigned rehashInfo[2];
-    ((Fn921440)FUN_00921440)((char*)this + 0x10, &rehashInfo[0], mnBucketCount, mnElementCount, 1);
+    FUN_00921440((char*)this + 0x10, 0, &rehashInfo[0], mnBucketCount, mnElementCount, 1);
     HTNode* n = (HTNode*)((void* (__thiscall*)(void*, int, unsigned, unsigned))
                           (*(void***)mpCoreAllocator)[8 / 4])(mpCoreAllocator, 0x20, 0, mnFlags);
     if (n != 0) {
@@ -2500,7 +2504,7 @@ void* HT::InsertUnique(void* out, const void* val, unsigned flags)
     n->mpNext = 0;
     if (*(char*)&rehashInfo[0]) {
         bucket = hash % rehashInfo[1];
-        ((Fn8de690)FUN_008de690)(this, rehashInfo[1]);
+        FUN_008de690(this, 0, rehashInfo[1]);
     }
     n->mpNext = mpBucketArray[bucket];
     mpBucketArray[bucket] = n;
@@ -2599,8 +2603,8 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
 // @ 0x008db7b0
 void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
 {
-    ((Fn8dac90)FUN_008dac90)((char*)this + 0x28, *(void**)((char*)this + 0x2c),
-                             *(unsigned*)((char*)this + 0x30));
+    FUN_008dac90((char*)this + 0x28, 0, *(void**)((char*)this + 0x2c),
+                 *(unsigned*)((char*)this + 0x30));
     *(unsigned*)((char*)this + 0x34) = 0;
     unsigned n = *(unsigned*)((char*)this + 0x30);
     if (n > 1) {
@@ -2609,7 +2613,7 @@ void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
         unsigned sz = n * 4 + 4;
         ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)a))[0xc / 4]))(a, bucket, sz);
     }
-    ((Fn925e60)FUN_00925e60)((char*)this + 8);
+    FUN_00925e60((char*)this + 8);
     *(void**)this = (void*)0x13effb8;
     if (flags & 1)
         ZoneObject_delete(this);
@@ -2807,7 +2811,7 @@ int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
                         *(unsigned*)(w + 8) = *(unsigned*)((char*)p + 0x08);
                     }
                 } else {
-                    Vector_DoInsertValue(w, p);
+                    Vector_DoInsertValue(vec, 0, w, p);
                 }
             }
             ++n;
@@ -2852,7 +2856,7 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, 
                 *(unsigned*)(w + 8) = *(unsigned*)((char*)v + 0x08);
             }
         } else {
-            Vector_DoInsertValue(w, v);
+            Vector_DoInsertValue(vec, 0, w, v);
         }
     }
     ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
@@ -2920,7 +2924,7 @@ HoleNode* HoleSet_s008d_aff0::AllocAt(int size)
                 pair[0] = newPos;
                 pair[1] = rest;
                 unsigned aligned = newPos & 0xffffff00u;
-                ((Fn8dbc20)FUN_008dbc20)((char*)this + 4, &aligned, next, &pair[0], aligned);
+                FUN_008dbc20((char*)this + 4, 0, &aligned, next, &pair[0], aligned);
             }
             return (HoleNode*)pos;
         }
@@ -2977,7 +2981,7 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
     pair[0] = base;
     pair[1] = (unsigned)sz;
     unsigned aligned = pos & 0xffffff00u;
-    ((Fn8dbc20)FUN_008dbc20)((char*)this + 4, &aligned, slot, &pair[0], aligned);
+    FUN_008dbc20((char*)this + 4, 0, &aligned, slot, &pair[0], aligned);
 }
 
 // @ 0x008dc120
