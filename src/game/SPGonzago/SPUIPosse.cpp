@@ -39,6 +39,10 @@ extern "C" char g_16ac2c8[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -46,7 +50,6 @@ static const float DAT_013ec4d0 = 100.0f;                               // 1.0f 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void* __cdecl FUN_00b3d350();        // 0x00b3d350 SP::PlanetModel()
 struct PlanetModel_s00e2_17c0 {
   int FUN_00b88590(const void* pPos);   // 0x00b88590 SP::cPlanetModel::GetContinent (thiscall, ret 4)
 };
@@ -667,7 +670,6 @@ struct CopyImplC { void Copy(void* src); };                 // modeled thiscall 
 struct Vec2bC { void Free(); };                             // modeled thiscall target (FUN_008e2b20)
 struct LayoutDtorC { void Dtor(); };                        // modeled thiscall target (FUN_00811fe0)
 struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall target (FUN_00e21cf0)
-void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 float  __cdecl FUN_00805080_f(void);               // 0x00805080 SPUIHelpers::GetElapsedSeconds (float ret)
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
 void*  __cdecl FUN_00a206f0(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
@@ -1482,7 +1484,7 @@ bool __cdecl FUN_00e217c0(void* a, void* b)
   if (ia != ib)
     return ia < ib;
   if (ia != 2) {
-    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)FUN_00b3d350();
+    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)SP::PlanetModel();
     if (pm) {
       int ca = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)a + 0x34))->GetPosition());
       int cb = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)b + 0x34))->GetPosition());
@@ -2438,7 +2440,7 @@ void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
 s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 {
   (void)dummy;
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -2459,7 +2461,7 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
 {
   (void)dummy;
-  void* pm = FUN_0067de30();
+  void* pm = SP::PropertyManager();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;

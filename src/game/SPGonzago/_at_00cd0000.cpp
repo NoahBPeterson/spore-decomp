@@ -4,13 +4,15 @@
 
 #include "game/types.h"
 #include "SP/EditorBaseHelpers.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void*  FUN_00b3d280();                         // 0x00b3d280  GetCameraCtl
-void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
 void*  FUN_00cd40b0();                         // 0x00cd40b0  cTribeModeStrategy::Instance
 void   FUN_00b11870(void*, uint32_t);          // 0x00b11870
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
@@ -150,8 +152,8 @@ void CInput::F_cd0950()
     cWString str;
     if (*(int*)((char*)this + 0xc8) == 1) {
         *(int*)((char*)this + 0xc8) = 0;
-        ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(FUN_00b3d300());
-        void* cam = FUN_00b3d280();
+        ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(SP::NounManager());
+        void* cam = SP::ActiveGameCamera();
         if (cam != 0)
             ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(cam, 0xcf0a771b);
         LocalVtbl* inst = (LocalVtbl*)FUN_00cd40b0();
@@ -174,8 +176,8 @@ void CInput::F_cd0950()
     ((void(__thiscall*)(void*, void*)) FUN_00af1450)(inst->GetDisplayStrategy(), &str);
     if ((((char*)str.mpCapacity - (char*)str.mpBegin) & ~1) > 2 && str.mpBegin != 0)
         rt_del_array(str.mpBegin);
-    if (FUN_00b3d280() != 0)
-        ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(FUN_00b3d280(), 0xcf14603b);}
+    if (SP::ActiveGameCamera() != 0)
+        ((void(__thiscall*)(void*, uint32_t)) FUN_00b11870)(SP::ActiveGameCamera(), 0xcf14603b);}
 
 // @ 0x00cd18a0
 Object_s00cd_18a0::~Object_s00cd_18a0()

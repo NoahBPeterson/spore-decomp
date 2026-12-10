@@ -37,6 +37,8 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void* FUN_00761c00();  // 0x00761c00
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 bool SetCachingType(int, void*);  // 0x006ac040
@@ -100,7 +102,6 @@ extern "C" void  memset_crt(void*, int, uint32_t);                              
 
 extern "C" void* CreateIDGenerator();                                                       // 0x0067de60
 extern "C" void* GetItemManager();                                                          // 0x0067dd60
-extern "C" void* GetMessageManager();                                                       // 0x0067dcc0
 extern "C" void* GetJobManager();                                                           // 0x0068f4d0
 extern "C" void* GetAsyncRequestManager();                                                  // 0x0067dd50
 extern "C" void* CreatePlaceholderNormalTexture();                                          // 0x00761b40
@@ -1276,7 +1277,7 @@ extern "C" void __fastcall DispatchExtractTexture(TextureJob* self, int dummy, i
     AddRef(t);
     *(int*)((char*)f10 + 0x38) |= 1;
     *(void**)((char*)f10 + 0x20) = x;
-    void* mm = GetMessageManager();
+    void* mm = SP::MessageServer();
     void* f10b = self->mField10;
     ((void(__thiscall*)(void*, void*, void*, int, int))VT(mm)[6])(
         mm, *(void**)((char*)f10b + 0x30), f10b, 0, 0);

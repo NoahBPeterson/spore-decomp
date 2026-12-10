@@ -39,6 +39,8 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 using SP::cCivilization;
 using SP::cCity;
@@ -416,7 +418,6 @@ extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f4
 // ---- items of slice s00b8d190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 namespace SP {
-    void* __cdecl StarManager();                         // 0x00b3d2a0
 }
 namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0

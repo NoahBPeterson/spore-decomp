@@ -19,6 +19,10 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 void ShutdownShaders();  // 0x006fd7b0
 namespace SP { void ClearPSFragment(int); }  // 0x006fc6a0
 
@@ -74,15 +78,12 @@ void __cdecl EastlFree(void* p) throw();
 void __cdecl operator delete[](void*);
 void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int d);
 
-void* __cdecl PropertyManager(void);
 // the hashtable find at 0x0070f690: thiscall, pops 8 (out iterator, key)
 struct HtFind70f690 {
     void* find(void* out, const void* key);   // 0x0070f690
 };
-void* __cdecl GetResourceManager();
 void* __cdecl GetImageFactory();
 void* __cdecl ResGetManager(void);
-extern "C" void* GetManager67dcd0();
 void __cdecl D3D_FlushSomeStates(void);
 int __cdecl ResSize(void* p);
 void __cdecl ResCopy(void* dst, int n, void* out);
@@ -1570,7 +1571,7 @@ void** CopyBackwardWeak14(void** first, void** last, void** dstEnd)
 char cMaterialManager_Init(void* self)
 {
     ActiveStateFlushX();
-    unsigned* props = (unsigned*)PropertyManager();
+    unsigned* props = (unsigned*)SP::PropertyManager();
     if (props != 0)
     {
         char* out;
@@ -2761,7 +2762,7 @@ bool MaterialManagerCore::Update2670()
     key.b = 0x469a3f7u;
     key.c = g_1535f60;
 
-    void* mgr = GetManager67dcd0();
+    void* mgr = SP::ResourceManager();
     void* res = ((void* (__thiscall*)(void*, void*))*(void**)(*(char**)mgr + 0x58))(mgr, &key);
     if (res != 0) {
         bool v80 = ((bool (__thiscall*)(void*, void*))*(void**)(*(char**)this + 0x80))(this, res);
@@ -2981,7 +2982,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     key.group = gGroupMaterialsA;
 
     ResourceObject* res = 0;
-    ResourceManagerStub* mgr = (ResourceManagerStub*)GetResourceManager();
+    ResourceManagerStub* mgr = (ResourceManagerStub*)SP::ResourceManager();
     if (res) {
         ResourceObject* t = res;
         res = 0;

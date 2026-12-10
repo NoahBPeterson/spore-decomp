@@ -10,8 +10,9 @@ extern "C" char g_156ad88[];
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
 namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace SP { class cGameTimeManager; }
 namespace SP {
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
 }
 
 // ---- items of slice s00cc4fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)

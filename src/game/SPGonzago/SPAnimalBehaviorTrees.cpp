@@ -57,6 +57,10 @@ using SP::cPropertyList;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 float RandomRange(float, float);  // 0x00572a10
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -3380,7 +3384,6 @@ f32   __cdecl FUN_00d99ac0_s00d8_85a0(void*, void*, u32);         // 0x00d99ac0
 f32   __cdecl FUN_00d38a30_s00d8_85a0(u32, void*);                // 0x00d38a30
 void* __cdecl FUN_00b3d350(Vec3Pod*, Vec3Pod*);              // 0x00b3d350 PlanetModel
 void* __cdecl FUN_0059aed0(void*, void*);              // 0x0059aed0
-void* __cdecl FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 bool  __cdecl FUN_00b7e3e0(void*);                     // 0x00b7e3e0
 struct Creature_s00d8_85a0 {
     u8    pad000[0xb4c];
@@ -3959,7 +3962,6 @@ void* Object_LookupByKey(void* pObject, uint32_t nKey);     // 0x00ac80d0
 void ClaimNearbyNestForAvatar(cCreature_s00d8_cbb0* pCreature);        // 0x00d40cc0
 void* GetClaimContext();                                    // 0x00d51660
 int ClaimContext_GetValue(void* pThis);                     // 0x0113ae10
-void* EffectsManagerPtr();                                  // 0x0067ddd0
 cPlanetModel_s00d8_cbb0* PlanetModel_s00d8_cbb0();                  // 0x00b3d350
 void Matrix3FromQuaternion(Mat3* pOut, const Vec4* pQuaternion); // 0x0059c190
 class cPlanetModel_s00d8_cbb0 {
@@ -4073,7 +4075,6 @@ extern RandomLCG_s00d8_d820    gRandomLCG_1601760;    // 0x01601760
 bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group);  // 0x00d8d820 (stays in the slice: not this object's)
 
 // ---- items of slice s00d8e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d240();
 extern "C" void  __cdecl FUN_00b3d4c0();
 extern "C" bool  __cdecl FUN_0041dd30(void* a, void* b);
 extern "C" bool  __cdecl FUN_004232c0(void* a, void* b);
@@ -12897,7 +12898,7 @@ bool JOIN_POSSE_Activate(void * p1, double a2, unsigned int a3, unsigned int a4,
     MOPS_s00d8_85a0(p1)->FUN_00c12310(0xb225328f, -1, 0);
 
     void* effect = 0;
-    void* em = FUN_0067ddd0();
+    void* em = SP::EffectsManager();
     if (effect != 0) {
         void* tmp = effect;
         effect = 0;
@@ -14647,7 +14648,7 @@ int CLAIM_NEST_Tick(int nUnused, cCreature_s00d8_cbb0* pCreature, int nUnused1, 
                 }
             }
 
-            cEffectManager* pEffects = (cEffectManager*)EffectsManagerPtr();
+            cEffectManager* pEffects = (cEffectManager*)SP::EffectsManager();
             pEffect = 0;
             if (pEffects->CreateEffect(0x7a33577b, 0, &pEffect)) {
                 cXformMsg message;
@@ -15070,7 +15071,7 @@ bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
         u32 kind = prof->mnType;
         if (kind == 0x31 || kind == 0x32) {
             FUN_00b3d4c0();
-            u32* holder = (u32*)FUN_00b3d240();
+            u32* holder = (u32*)SP::GameViewManager();
             void* mgr = (void*)*holder;
             float radius = prof->mfF4 + prof->mfA8;
             u32 handle = ((u32(__fastcall*)(void*, float, SpatialVec*, int, void*, cCreature_s00d8_e8d0*))
@@ -15178,7 +15179,7 @@ u32 __cdecl SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u8 fl
             vec.mpEnd   = (void**)buf;
             vec.mpCap   = (void**)(buf + 1024);
 
-            u32* holder = (u32*)FUN_00b3d240();
+            u32* holder = (u32*)SP::GameViewManager();
             void* mgr = (void*)*holder;
             ((void(__fastcall*)(void*, u32, float, SpatialVec*, int, int, int))
              (*(void***)mgr)[0x48 / 4])(mgr, handle, c->mfTurnRate, &vec, 0, 0, 0);

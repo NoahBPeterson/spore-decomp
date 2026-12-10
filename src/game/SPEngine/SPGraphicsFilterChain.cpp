@@ -13,6 +13,8 @@
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 using rw::graphics::EmbeddedState;
 using rw::graphics::Raster;
@@ -25,7 +27,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void  __cdecl operator_delete_(void* p) throw();  // 0x00f47380
 extern "C" void  __cdecl FreeBlock(void* p) throw();              // 0x00f47380
 extern "C" void  __cdecl EASTL_deallocate_(void* p);              // 0x00f47380
-extern "C" int   __cdecl ReportCleanup();                         // 0x0067dcc0
 extern "C" void  __cdecl cSPMatrix3_Assign(void* self, const void* src); // 0x0041cb40
 extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
 extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
@@ -1528,7 +1529,7 @@ void cFilterChain::AddFilterChain(int a, int* b) {
 
 // 0x006f9cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f9cf0/s006f9cf0.cpp
 void cFilterChain::Shutdown() {
-    void* rs = (void*)ReportCleanup();
+    void* rs = (void*)SP::MessageServer();
     void* ctx = (this != 0) ? (void*)&mRefCount : 0;
     ((void(__thiscall*)(void*, void*, int, int))(*(void***)rs)[0x2c / 4])(rs, ctx, 0x44edd9c, -0x270f);
     for (int i = 0; i < 2; ++i) {

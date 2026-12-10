@@ -26,6 +26,8 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
 #include "eastl/vector.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 namespace SP {
@@ -34,7 +36,6 @@ class cIModelWorld;
 }  // namespace SP
 
 // ---- External helpers and retail globals ----
-extern "C" SP::cPropertyManager* SP_PropertyManager();                                              // 0x0067de30
 extern "C" char GetPropertyAsBoolArray(SP::cPropertyList* list, uint32_t id, int* count, uint8_t** arr); // 0x006a0760
 extern "C" void GetPropertyAsKeyArray(SP::cPropertyList* list, uint32_t id, void* outData, int* outCount); // 0x006a0ae0
 extern "C" void GetPropertyAsIntArray(SP::cPropertyList* list, uint32_t id, int* outCount, int** outData); // 0x006a0900
@@ -993,7 +994,7 @@ static inline const cSPColorRGB* GetVariantColors_004b29b0(const EA::Variant& va
 bool SP::cSPEditorPaintThemeRetail::ReadSkinThemeFromProp(uint32_t propId, bool useColors)
 {
     PropertyListOutRef_004b29b0 list;
-    if (reinterpret_cast<PropertyManagerRetail_004b29b0*>(SP_PropertyManager())
+    if (reinterpret_cast<PropertyManagerRetail_004b29b0*>(SP::PropertyManager())
             ->GetPropertyList(propId, gPropListType, list.AsOutParam())) {
         const cSPColorRGB* clrPtr;
         int keyCnt;
@@ -1117,7 +1118,7 @@ bool SP::cSPEditorPaintThemeRetail::ReadFromProp(uint32_t propId)
     ClearModelTree_004b2bb0(&mModelTheme);
     mPropTheme.Clear();
 
-    reinterpret_cast<PropertyManagerRetail_004b2bb0*>(SP_PropertyManager())
+    reinterpret_cast<PropertyManagerRetail_004b2bb0*>(SP::PropertyManager())
         ->GetPropertyList(propId, gPropListType, pObj.AsPPVoidParam());
     if (pObj.mpObject != 0) {
         if (pObj->HasProperty(0xb0e066a7)) {
@@ -1164,7 +1165,7 @@ struct PropertyManagerRetail_004b2f80 {
     virtual bool GetPropertyList(uint32_t id, uint32_t group, SP::cPropertyList** out);
 };
 static __forceinline PropertyManagerRetail_004b2f80* GetPropMgr_004b2f80() {
-    return reinterpret_cast<PropertyManagerRetail_004b2f80*>(SP_PropertyManager());
+    return reinterpret_cast<PropertyManagerRetail_004b2f80*>(SP::PropertyManager());
 }
 struct PropertyListRefInit_004b2f80 {
     SP::cPropertyList* mpObject;
@@ -1398,7 +1399,7 @@ struct PropertyManagerRetail_004b3730 {
     virtual bool GetPropertyList(uint32_t id, uint32_t group, SP::cPropertyList** out);
 };
 static __forceinline PropertyManagerRetail_004b3730* GetPropMgr_004b3730() {
-    return reinterpret_cast<PropertyManagerRetail_004b3730*>(SP_PropertyManager());
+    return reinterpret_cast<PropertyManagerRetail_004b3730*>(SP::PropertyManager());
 }
 struct ClosestRegionVec_004b3730 {
     int* mpBegin;
@@ -1553,7 +1554,7 @@ struct PropertyManagerRetail_004b3c70 {
     virtual bool GetPropertyList(uint32_t id, uint32_t group, SP::cPropertyList** out);
 };
 static __forceinline PropertyManagerRetail_004b3c70* GetPropMgr_004b3c70() {
-    return reinterpret_cast<PropertyManagerRetail_004b3c70*>(SP_PropertyManager());
+    return reinterpret_cast<PropertyManagerRetail_004b3c70*>(SP::PropertyManager());
 }
 struct PaintRegionMapPair_004b3c70 {
     PaintMapEntry* first;
@@ -1635,7 +1636,7 @@ void SP::cSPEditorPaintThemeRetail::GenerateSkinPaintFromRegionPaint(SP::cSPEdit
             const SP::tSPEditorPaint* t38 = &v18->mPaint;
             uint32_t n12 = v18->mRegion;
             PropertyListRef n21;
-            if (((PropertyManagerRetail_004b3e10*)SP_PropertyManager())->GetPropertyList(t38->mPaint, gPropListType, n21.AsOutParam())) {
+            if (((PropertyManagerRetail_004b3e10*)SP::PropertyManager())->GetPropertyList(t38->mPaint, gPropListType, n21.AsOutParam())) {
                 float v4 = 0.0f;
                 float size = 0.0f;
                 GetFloatProperty(n21.mpObject, n1, &v4);
@@ -1736,7 +1737,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
         if (item->GetItemType() == SP::cSPPaletteItem::kSkinPaintTheme) {
             EA::ResourceMan::Key key = item->mItemKey;
             PropertyListRef list((SP::cPropertyList*)0);
-            if (SP_PropertyManager()->GetPropertyList(key.mInstance, gPropListType, list.AsOutParam())) {
+            if (SP::PropertyManager()->GetPropertyList(key.mInstance, gPropListType, list.AsOutParam())) {
                 EA::ResourceMan::Key* keys = 0;
                 GetPropertyAsKeyArrayChecked(list.mpObject, 0xb0e066a7u, &count, &keys);
                 if (count == 3) {
@@ -1864,7 +1865,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractRegionPaintData(SP::cSPEditorModel* m
     PropertyListVec20 n30((EmptyAlloc004b4930()));
     for (uint32_t i = 0; i < b.size(); ++i) {
         PropertyListRef list;
-        SP_PropertyManager()->GetPropertyList(b.mpBegin[i], MakePropGroup_004b4930(0x6a, 0x6f), OutParam_004b4930(list));
+        SP::PropertyManager()->GetPropertyList(b.mpBegin[i], MakePropGroup_004b4930(0x6a, 0x6f), OutParam_004b4930(list));
         if (list.mpObject)
             n30.push_back(list);
     }

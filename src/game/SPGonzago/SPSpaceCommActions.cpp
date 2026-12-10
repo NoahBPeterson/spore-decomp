@@ -12,6 +12,8 @@ extern "C" char g_13fa1d4[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void CloseCommScreenToSpace();  // 0x0102cd40
 void ClearAttackRequest();  // 0x0102d7e0
 void ResumeSpaceGame();  // 0x0102cd30
@@ -217,7 +219,6 @@ Obj* RelationshipManager();
 Obj* NounManager_s0102_df20();
 Obj* SpaceGameGet_s0102_df20();
 Obj* GetUFOSimulator();
-Obj* MessageServer();                      // 0x0067dcc0
 Obj* Fn_0102f810();                        // SP::GetSpaceEconomyTuning
 Tuning90* GetSpaceRelationshipTuning_s0102_df20();
 Obj* Fn_00b3d4a0();
@@ -420,7 +421,6 @@ StarMgr* StarManager_s0102_cd90();                    // 0x00b3d2a0
 Obj_s0102_cd90* RelationshipManager_s0102_cd90();                // 0x00b3d2c0
 Obj_s0102_cd90* SpaceGameGet_s0102_cd90();                       // 0x01002bd0
 Obj_s0102_cd90* GetUFOSimulator_s0102_cd90();                    // 0x00ffbe50
-Obj_s0102_cd90* MessageServer_s0102_cd90();                      // 0x0067dcc0
 Tuning* Fn_0102f810_s0102_cd90();                     // SP::GetSpaceEconomyTuning
 Obj_s0102_cd90* Fn_00b3d4a0_s0102_cd90();                        // CommManager
 Obj_s0102_cd90* Fn_00b3d4d0_s0102_cd90();                        // GetTriggerMgr
@@ -777,7 +777,7 @@ void TryBreakAlliance(int empireId)
     RelationshipManager_s0102_cd90()->m_d01e30(empire, player);
     int pid = ((PlayerObj*)player)->empire_id;
     RelationshipManager_s0102_cd90()->m_d06240(empireId, pid, 0x526e521, 1.0f);
-    vc4<void>(MessageServer_s0102_cd90(), 0x18, 0x43f2585, 0, 0, 0);
+    vc4<void>(SP::MessageServer(), 0x18, 0x43f2585, 0, 0, 0);
     Planet_s0102_cd90* pl = GetActivePlanet_s0102_cd90();
     Obj_s0102_cd90* emp = pl->emp;
     Fn_00b3d4a0_s0102_cd90()->m_aeb720(empireId, emp->m_ce6950(), (int)0xc8fbf7d7,
@@ -933,7 +933,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         switch (ctx) {
         case 0:
             Fn_01044640();
-            vc3<void>(MessageServer_s0102_cd90(), 0x14, 0x678a3ef, 0, 0);
+            vc3<void>(SP::MessageServer(), 0x14, 0x678a3ef, 0, 0);
             PostCommString("SPG_SystemSurrender_Diplomatic_Planet", 0x25);
             break;
         case 1: {
@@ -970,7 +970,7 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         SpaceGameGet_s0102_cd90()->m_bfc5f0()->m_fe5430(0x1a, 1);
         GetPlayerEmpire_s0102_cd90()->m_c31a00(-price);
         UIMessage m(0xf46092d2, (int)nounField_s0102_cd90(sort, 0x70));
-        ((MsgServer*)MessageServer_s0102_cd90())->Post(0xf46092d2, &m, 0);
+        ((MsgServer*)SP::MessageServer())->Post(0xf46092d2, &m, 0);
     }
     Planet_s0102_cd90* pl = GetActivePlanet_s0102_cd90();
     Fn_00b3d4a0_s0102_cd90()->m_aeb720(arg, pl->emp->m_ce6950(), (int)0xc8fbf7d7, (int)key, 0, 0);
@@ -1296,7 +1296,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         int ctx = GetUniverseContext();
         if (ctx == 0) {
             Fn_01044640();
-            vc3<void>(MessageServer(), 0x14, 0x678a3ef, 0, 0);
+            vc3<void>(SP::MessageServer(), 0x14, 0x678a3ef, 0, 0);
             Fn_00b3d4d0()->m_ae0930(k_Military_Planet, 1, 0, 0, 0, 0);
         } else if (ctx == 1) {
             Obj* sys = Fn_01021230()->m_c8b770();

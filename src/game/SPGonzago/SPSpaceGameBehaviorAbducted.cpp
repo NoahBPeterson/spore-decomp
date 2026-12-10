@@ -15,6 +15,8 @@ static const float _HK_REAL_NEG_ONE = -1.0f;                        // 0x013eb1b
 #include "SP/cInteraction.h"
 #include "SP/cPlanetModel.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameBehaviorManager; }
+namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -442,7 +444,6 @@ struct cVec3 {
     float y;
     float z;
 };
-extern "C" Vp   FUN_00b3d260();              // 0x00b3d260  BehaviorManager accessor
 extern "C" Vp   FUN_00b3d350();              // 0x00b3d350  PlanetModel accessor
 struct cBehaviorHost {
     void F421B0(int flag);                   // 0x00c421b0
@@ -860,7 +861,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         VC0(obj2, 0x00);            // AddRef
 
-        Vp mgr = FUN_00b3d260();    // BehaviorManager
+        Vp mgr = SP::BehaviorManager();    // BehaviorManager
         VC1P(mgr, 0x3c, &target->mField5E8);
 
         target->mHost.F421B0(0);
@@ -893,7 +894,7 @@ void cInteraction::TeardownAgent(cAgentFilterRange range)
 
         VC0(obj3, 0x00);            // AddRef
 
-        Vp mgr = FUN_00b3d260();    // BehaviorManager
+        Vp mgr = SP::BehaviorManager();    // BehaviorManager
         VC1P(mgr, 0x3c, &target->mField5D0);
 
         target->mHost.F421B0(0);

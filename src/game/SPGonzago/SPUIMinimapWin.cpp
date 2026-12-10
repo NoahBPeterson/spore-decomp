@@ -19,6 +19,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPLivingUniverse; }
+namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIApp; class cPlanetModel; }
 namespace SP {
 cIApp* App();  // 0x0067dd10
@@ -690,7 +692,6 @@ extern const Matrix3 g_16a2070;                      // 0x16a2070
 ResMgr*     __cdecl EA_GetManager();                 // 0x67dcd0
 TexFactory* __cdecl GetTexFactory();                 // 0x67dd60
 MsgServer*  __cdecl SP_MessageServer();              // 0x67dcc0
-void        __cdecl FUN_00b3d460();
 int         __cdecl GetUniverseContext();            // 0x1021080
 Planet*     __cdecl GetActivePlanet();               // 0x1021260
 PlanetModelObj* __cdecl PlanetModel();               // 0xb3d350
@@ -2818,7 +2819,7 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
 // @ 0x00e0e1a0
 void MinimapWin::Update()
 {
-    FUN_00b3d460();
+    SP::LivingUniverse();
     if (GetUniverseContext() != 0)
         return;
     if (mGrid == 0)

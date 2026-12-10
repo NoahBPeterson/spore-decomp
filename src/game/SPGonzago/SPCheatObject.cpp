@@ -45,6 +45,10 @@ extern "C" char g_14683d0[];
 #include "cSPVector3.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+namespace SP { class cGameInputManager; }
+namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gVec3Zero[3];         // 0x0168b66c .. 0x0168b674
@@ -105,8 +109,6 @@ extern char  gVarTable_C[];        // 0x0157a1f8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-void* __cdecl SP_MessageServer();                            // 0x0067dcc0
-void* __cdecl SP_GameInputManager();                         // 0x00b3d250
 struct cVarListSerializer_s00bd_5ea0 {
   uint32_t mData[645];                                   // size 0xa14
   void ctor(void* owner, const void* table, uint id);    // 0x00692f90
@@ -387,7 +389,7 @@ int SP::cCheatObject::GetFieldValuesAll(void* vec)
 // @ 0x00bd6c60
 void SP::cCheatObject::BindCheatHandlers()
 {
-  ICheatSink* gm = (ICheatSink*)SP_GameInputManager();
+  ICheatSink* gm = (ICheatSink*)SP::GameInputManager();
   ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f40, gCheatCmd0);
   ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f44, gCheatCmd1);
   ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f41, gCheatCmd2);
@@ -404,7 +406,7 @@ void SP::cCheatObject::BindCheatHandlers()
   ((void(__thiscall*)(ICheatSink*, uint, const char*))VT(gm, 0x40))(gm, 0x1f4d, gCheatCmdD);
 
   char* handler = (char*)this - 4;
-  void* ms = SP_MessageServer();
+  void* ms = SP::MessageServer();
   *(void**)((char*)this + 0x20) = ms;
   *(void**)((char*)this + 0x24) = handler;
   *(void**)((char*)this + 0x28) = (void*)&gCheatHandlerIds;

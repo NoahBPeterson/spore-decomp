@@ -29,6 +29,10 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
@@ -160,7 +164,6 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void operator_delete__(void* pMemory);
-void* MessageServer();
 uint32_t GetCurrentGameMode();
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
@@ -984,7 +987,6 @@ public:
     virtual void AddPoints(uint32_t a1, uint32_t a2, const Vector4* pPoints,
                            uint32_t a3);         // +0x0c
 };
-void* __cdecl SP_WindowManager();                // 0x0067caa0
 void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
 void* __cdecl FUN_009512c0();                    // 0x009512c0
 void* __stdcall FUN_009512d0(uint32_t nSize, uint32_t nAlign,
@@ -1136,11 +1138,11 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
 // @ 0x00e300f0
 void cSPUIAssetDiscoveryManager::Shutdown()
 {
-    cMessageServer* pServer = (cMessageServer*)MessageServer();
+    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xf62defu, 0xffffd8f1);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xd33b6aa2u, 0xffffd8f1);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v2c((cMessageTarget*)this, 0x533b6aa4u, 0xffffd8f1);
 
     if (mpSelectedCard != nullptr) {
@@ -2132,7 +2134,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
 // @ 0x00e362f0
 void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
-    cWindowManager* pManager = (cWindowManager*)SP_WindowManager();
+    cWindowManager* pManager = (cWindowManager*)SP::WindowManager();
     cViewer viewer;
     viewer.Construct();
     viewer.Init(false);

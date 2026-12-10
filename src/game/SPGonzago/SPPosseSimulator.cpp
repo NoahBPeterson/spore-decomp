@@ -15,6 +15,8 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/cVarListSerializer.h"
 #include "EA/IO/StreamAdapter.h"
 #include <math.h>
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3d300
@@ -32,7 +34,6 @@ extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3
 
 // ---- items of slice s00d52e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl SP_NounManager();                          // 0xb3d300
-extern "C" void* __cdecl SP_PropertyManager();                      // 0x67de30
 extern "C" void  __cdecl FUN_00b5b6c0();                            // SP::cGonzagoSimulator ctor
 extern "C" void  __cdecl FUN_00b234c0();                            // ClearPosseMembers
 extern "C" void  __cdecl FUN_00d01790();
@@ -427,7 +428,7 @@ void PosseSim::removeSlot(RefObj* p)
 void PosseSim::ReloadTuning()
 {
     PropListPtr propList;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     if (pm->GetPropertyList(0x48f5d7cd, 0xad56080c, propList.put())) {
         PropGetUInt32(propList.mp, 0xab7b367e, mField10);
         mField10 *= 1000;

@@ -12,13 +12,15 @@
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
 // unnamed retail callees and globals (address in the comment)
-extern void* GetManager();   // 0x0067dcd0
 #pragma pack(push, 4)
 
 // ---- items of slice s004da330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* GetManager();   // 0x0067dcd0
 struct IResourceManager {
     virtual void v00();
     virtual void v04();
@@ -70,7 +72,6 @@ struct WStrEmpty {
 };
 bool __cdecl WStrEquals(const WStrEmpty* s, const wchar_t* lit);  // 006ab760
 void* __cdecl SP_StringDetokenizer();                            // 0067de50
-void* __cdecl SP_PropertyManager();                              // 0067de30
 bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
 bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out); // 00410370
 void __cdecl SetNumberStringD(double v, wchar_t* buf, unsigned cap, int flags);  // 00881ea0
@@ -87,7 +88,7 @@ struct cTokenTranslator : cTranslatorBase {
 // @ 0x004da3a0
 void ResourceManager(uint32_t param)
 {
-    IResourceManager* p = (IResourceManager*)GetManager();
+    IResourceManager* p = (IResourceManager*)SP::ResourceManager();
     p->v0c(param, 0, 0, 0, 0, 0);
 }
 
@@ -146,7 +147,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         if (bang) {
             unsigned a = wcstoul(tok + 10, 0, 16);
             unsigned b = wcstoul(bang + 1, 0, 16);
-            void* pm = SP_PropertyManager();
+            void* pm = SP::PropertyManager();
             IRef** ref = &mpPropList;
             if (*ref) {
                 IRef* old = *ref;

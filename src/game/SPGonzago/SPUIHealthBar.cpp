@@ -12,6 +12,10 @@
 #include "SP/GameMode.h"
 #include <string.h>
 #include <intrin.h>
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using SP::cCivilization;
 
@@ -399,7 +403,6 @@ struct Vec3 { float x, y, z; };
 struct UILayout {
     void* FindWindowByID(unsigned int nID, int nFlag);
 };
-void* App();                                              // 0x0067dd10
 void  GetMainWindowArea(float* pOut);                     // 0x00805ea0
 struct Viewer {
     void ProjectToScreen(Vec3* pOut, const Vec3* pIn) const;  // 0x007c4180
@@ -410,7 +413,6 @@ struct SpatialObj {
 struct SimObj {
     char* GetAvatar();                                    // 0x00b1fdb0
 };
-void*         FUN_00b3d240();                             // simulator
 int           FUN_01021080();                             // universe context
 void*         FUN_01002bd0();                             // simulator
 void*         FUN_00e06770(void* pElem);                   // 0x00e06770
@@ -836,7 +838,7 @@ void Meter::Draw()
             return;
         }
 
-        void* app = App();
+        void* app = SP::App();
         void* viewer = ((void* (__thiscall*)(void*))VT(app, 0x58))(app);
         Vec3 v;
         ((Viewer*)viewer)->ProjectToScreen(&v, ((SpatialObj*)mp2c)->GetPosition());
@@ -862,7 +864,7 @@ void Meter::Draw()
                 case 3: off = 20.0f; break;
                 }
 
-                void* sim = FUN_00b3d240();
+                void* sim = SP::GameViewManager();
                 void* owner = ((void* (__thiscall*)(void*))VT(sim, 0x30))(sim);
                 if (owner) {
                     void* a = FUN_00e06770(&mpElem);

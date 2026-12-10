@@ -30,6 +30,8 @@ extern float g_TickRate;                           // 0x0145c19c
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include <math.h>
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 
@@ -205,7 +207,6 @@ void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
 void* AllocateBehaviorRule(uint32_t size);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
-IPropertyManager* PropertyManager();                    // 0x0067de30
 struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
 };
@@ -956,7 +957,7 @@ cEmpireGrowthSim::cEmpireGrowthSim()
         r.mpCapacity = r.mBuffer + 18;
     }
 
-    IPropertyManager* pm = (IPropertyManager*)PropertyManager();
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     if (mpPropList) {
         mpPropList = 0;
     }

@@ -24,6 +24,10 @@ using SP::cCityWalls;
 #include "SP/cSpatialObject.h"
 using SP::cSpatialObject;
 #include "SP/cCity.h"
+namespace SP { class cAStar; }
+namespace SP { ::SP::cAStar* GamePathManager(); }  // 0x00b3d290
+namespace SP { class cGonzagoPhysics; }
+namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using SP::cCity;
@@ -508,7 +512,6 @@ namespace SP {
 void FUN_00c88b00();                                               // 0xc88b00 cSpatialObject::Read (this, stream)
 }
 namespace SP {
-void* __cdecl FUN_00b3d310();                                      // 0xb3d310
 }
 namespace SP {
 void* __cdecl FUN_00c14350();                                      // 0xc14350 (context arrives in ecx)
@@ -554,7 +557,6 @@ struct LocoCopy : Base14 {
 
 // ---- items of slice s00c43e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    FUN_01021080();                       // 0x01021080
-extern "C" void*  FUN_00b3d290();                       // 0x00b3d290
 struct Vector3_s00c4_3e40 {
     float x;
     float y;
@@ -1015,7 +1017,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
     cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
 
-    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(FUN_00b3d310());
+    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(SP::GonzagoPhysics());
     cRefCounted* pOld = mpRef4cc;
     if (pNew != pOld) {
         if (pNew)
@@ -1111,7 +1113,7 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 
     if (bApply) {
         if (mFlags & 4) {
-            ((cPathGraph*)FUN_00b3d290())->release(&mPath);
+            ((cPathGraph*)SP::GamePathManager())->release(&mPath);
             mFlags &= ~4u;
         }
         mGoal = *pGoal;

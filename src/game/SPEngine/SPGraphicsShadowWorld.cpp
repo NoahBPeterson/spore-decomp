@@ -11,6 +11,8 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
+namespace SP { class cIMaterialManager; }
+namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -24,7 +26,6 @@ typedef cSPMatrix4 ShadowMat44;
 // unnamed retail callees and globals (address in the comment)
 extern void* FUN_0067dd50();
 extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
-extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
 extern "C" void  __cdecl F_6de020(void* tex, void* slot, int arg);                      // 0x006de020
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
@@ -933,7 +934,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     if (id == -1)
         return;
 
-    void* mgr = F_67dd70();
+    void* mgr = SP::MaterialManager();
     void* tex = ((void* (__thiscall*)(void*, int))
                      (*(void***)mgr)[0x28 / 4])(mgr, id);
 
@@ -948,7 +949,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
     }
 
     if (self->mFlag46c) {
-        void* mgr2 = F_67dd70();
+        void* mgr2 = SP::MaterialManager();
         void* tex2 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
@@ -957,7 +958,7 @@ void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
             self->mOwner.F_7c3c10();
         }
 
-        void* mgr3 = F_67dd70();
+        void* mgr3 = SP::MaterialManager();
         void* tex3 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
         self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);

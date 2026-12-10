@@ -65,6 +65,12 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cIMaterialManager; }
+namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKey(::SP::cPropertyList const*, unsigned int, ::EA::ResourceMan::Key*); }  // 0x006a1250
@@ -114,7 +120,6 @@ template <> inline void ScratchSlots<0>() {}
 
 // Retail singletons and engine services
 namespace EA { namespace ResourceMan {
-Manager* GetManager();                                               // 0x0067dcd0
 } }
 
 // SP/cMaterialManager.h inherits SP/cIMaterialManager's unnamed slot_0..slot_28, so MSVC places
@@ -125,7 +130,6 @@ struct RetailMaterialManager {
     virtual void v20(); virtual void v24();
     virtual SP::cMaterial* GetMaterial(uint32_t id);                 // slot 10 (+0x28, 0x00712c20)
 };
-RetailMaterialManager* GetMaterialManager();                         // 0x0067dd70
 
 nSPSkinner::cPaintSystem* GetPaintSystem();                          // 0x00401080
 inline nSPSkinner::cPaintSystem* PaintSystem() { return GetPaintSystem(); }
@@ -223,7 +227,6 @@ struct RetailPropertyManager {
     virtual void v8(); virtual void v9(); virtual void v10();
     virtual bool GetPropertyList(int key, float def, SP::cPropertyList** out);                     // +0x2c
 };
-RetailPropertyManager* SP_PropertyManager();                         // 0x0067de30
 
 // Ref-counted smart pointer wrapper with retail inline ctor/dtor/assign/address-of
 // (EA/AutoRefCount.h only declares the pointer field without lifecycle methods).
@@ -1177,7 +1180,7 @@ void cMeshAORenderRetail::Load(uint32_t instance, uint32_t group)
 {
     RegisterGameModelWithBox(this, instance, group);
     ResourceKey key(instance, 0xe6bce5, group);
-    EA::ResourceMan::GetManager()->GetLoadedResource(key.AsKey(), &mResource);
+    SP::ResourceManager()->GetLoadedResource(key.AsKey(), &mResource);
 }
 }  // namespace nSPSkinner
 
@@ -1196,7 +1199,7 @@ void cMeshAORenderRetail::Dispatch(uint32_t a, uint32_t b, SP::cRenderStats* pCo
 {
     if (!mStaticBuffer.get())
         return;
-    SP::cMaterial* pMaterial = GetMaterialManager()->GetMaterial(0x320adfd3);
+    SP::cMaterial* pMaterial = SP::MaterialManager()->GetMaterial(0x320adfd3);
     if (!pMaterial)
         return;
     mStaticBuffer->Dispatch(pContext, pMaterial->mStates[0]);
@@ -1235,7 +1238,7 @@ void cMeshAORenderRetail::Rebuild()
     mStaticBuffer = 0;
     if (!GetPaintSystem())
         return;
-    b = GetMaterialManager()->GetMaterial(0x320adfd3);
+    b = SP::MaterialManager()->GetMaterial(0x320adfd3);
     t32 = PaintMeshOf(PaintSystem());
     if (!b || !t32 ||
         static_cast<const OutOfLineVector<unsigned int>*>(static_cast<const void*>(&t32->mVertexIndices_TV))->empty())
@@ -1962,7 +1965,7 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
     else
         key = 0xf1cf8a9d;
     AutoPropListRef_f10 propList;
-    if (reinterpret_cast<RetailPropertyManager_f10*>(SP_PropertyManager())->GetPropertyList(key, groupKey, &propList)) {
+    if (reinterpret_cast<RetailPropertyManager_f10*>(SP::PropertyManager())->GetPropertyList(key, groupKey, &propList)) {
         GetFloatProperty(propList.mpObject, prop0, &fParam0);
         GetFloatProperty(propList.mpObject, prop1, &fParam1);
     }

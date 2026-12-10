@@ -18,6 +18,8 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Vector3;
 
@@ -350,7 +352,6 @@ struct cVarListSerializer_s00c9_afb0 {
     bool Serialize(void* io);                                    // 0x00692900
     char mData[0xa14];
 };
-NounMgr* __cdecl NounManager();                                  // 0x00b3d300
 void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
 namespace SP {
 class cTribe_s00c9_afb0 { public:
@@ -425,7 +426,7 @@ bool cTribeFoodMat::Write(void* io)
 bool SP::cTribe_s00c9_afb0::IsPlayerTribe()
 {
     void* tribe = mpTribeD8;
-    return NounManager()->GetPlayerTribe() == tribe;
+    return SP::NounManager()->GetPlayerTribe() == tribe;
 }
 
 // @ 0x00c9bda0

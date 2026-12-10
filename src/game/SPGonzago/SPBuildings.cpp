@@ -43,6 +43,14 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cGonzagoPhysics; }
+namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cGonzagoTimer;
@@ -76,7 +84,6 @@ extern SP::cDataSerializerGeneric gBuildingGatedSerializerList[]; // 0x0156deb4
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
 void  __cdecl FUN_00be2440(void* a, int b, int c);             // 0x00be2440
-void* __cdecl FUN_00b3d240();                                  // 0x00b3d240
 void* __cdecl FUN_00cf74c0();                                  // 0x00cf74c0 SP::cCivModeStrategy::Get
 struct CCivStrat { void __thiscall M7480(); };                 // 0x00cf7480 thiscall
 SP::cGameNounManager* __cdecl FUN_00b3d300();                                 // 0x00b3d300 SP_NounManager
@@ -204,7 +211,6 @@ struct cGameNounManager {
     void* CreateNoun(u32 id);     // 0x00b20c60
 };
 cGameNounManager* SP_NounManager();                          // 0x00b3d300
-void* PropertyManager();                                    // 0x0067de30
 bool  GetPropertyAsVector3(void* list, u32 id, void* out);  // 0x006a1110
 struct Sub34 {                       // +0x34
     void* mVtbl;                     // +0x00
@@ -467,7 +473,6 @@ float  __fastcall FUN_00b81470(void* self, int, void* planet, void* point); // 0
 void*  __cdecl FUN_00c00b00(void* a, void* b, void* c);          // 0xc00b00
 void*  __cdecl FUN_00bf02b0(void* a, void* b);                   // 0xbf02b0 city_flags_update
 void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
-void*  __cdecl FUN_00b3d310();          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
 void*  __cdecl FUN_00b18660(void* a);                            // 0xb18660 SP::cGameData::cGameData
@@ -1299,7 +1304,6 @@ virtual void v47();
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 void* __cdecl SP_ObjectTemplateDB();                         // 0x0067cb40
 void* __cdecl SP_NounManager(int id);                        // 0x00b3d300
-void* __cdecl SP_ResourceMan_GetManager();                   // 0x0067dcd0
 void  __cdecl FUN_00ba5df0(void* a, void* b);                // 0x00ba5df0
 bool  __cdecl FUN_00bf2c80(void* a, void* b);                // 0x00bf2c80
 void* __cdecl FUN_00bf9700(void* a, void* b);                // 0x00bf9700
@@ -1663,7 +1667,7 @@ void __thiscall cToolExtra::bcc650(int param)
     ((cGameData*)this)->IsDestroyed(param);
     char* obj = (char*)this - 0xec;
     ((void(__thiscall*)(void*, void*))VF(obj, 37))(obj, (char*)this + 0x104);
-    void* h = FUN_00b3d240();
+    void* h = SP::GameViewManager();
     uint32_t buf[3];
     ((void(__thiscall*)(void*, int, void*, void*))VF(h, 0x60 / 4))(
         h, 0x3704925,
@@ -2312,8 +2316,8 @@ void cOwnerT::RefreshModelKeys()
         dir.y = (ay * inv2) * gModelDirectionScale;
         dir.z = (az * inv2) * gModelDirectionScale;
         dir.w = 0.0f;
-        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(FUN_00b3d310(), t, &dir, 0);
-        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(FUN_00b3d310(), self34, t, 2.0f);
+        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(SP::GonzagoPhysics(), t, &dir, 0);
+        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(SP::GonzagoPhysics(), self34, t, 2.0f);
         (void)inv;
         ((void (__thiscall*)(void*))vc(obj, 8))(obj);
     }
@@ -2729,7 +2733,7 @@ void cBuilding::FUN_00bcea10(u32 param_2)
 float FUN_00bcea30(u32 a, u32 b, u32 c, float def)
 {
     void* local = 0;
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     if (local != 0) {
         void* old = local;
         local = 0;
@@ -2764,7 +2768,7 @@ Vector3* FUN_00bcebc0()
 {
     if (g_v756d754.x == -1.0f) {
         void* local = 0;
-        void* pm = PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local != 0) {
             void* old = local;
             local = 0;
@@ -2784,7 +2788,7 @@ Vector3* FUN_00bcec50()
 {
     if (g_v756d760.x == -1.0f) {
         void* local = 0;
-        void* pm = PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local != 0) {
             void* old = local;
             local = 0;
@@ -3412,7 +3416,7 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
   if (kInstance == 0)
     return result;
 
-  IV* rm = (IV*)SP_ResourceMan_GetManager();
+  IV* rm = (IV*)SP::ResourceManager();
   if (((char(__thiscall*)(IV*, const void*, int, int, int, int, int))VT(rm, 0xc))
         (rm, key, 0, 0, 0, 0, 0))
     return result;

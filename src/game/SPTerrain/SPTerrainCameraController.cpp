@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+namespace SP { class cGameInputManager; }
+namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_zero;      // 0x13eb1bc = 0.0f
@@ -25,7 +27,6 @@ extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
 extern float g_kClamp;          // 0x167bd10
 extern float acosf(float);
-void* SP_GameInputManager();          // 0xb3d250
 void* FUN_0067cab0(int id);           // 0x67cab0
 struct CCursorAttachmentLayout { void IsSomething(); void SetEnabled(bool); };
 namespace SP {
@@ -248,7 +249,7 @@ void SP::cTerrainCameraController::SetToggle(int b)
 // 0x00b0f9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0f9a0/s00b0f9a0.cpp
 bool SP::cTerrainCameraController::KeysHeld()
 {
-  void* im = SP_GameInputManager();
+  void* im = SP::GameInputManager();
   if (mb11 == 0 && mb319 != 0) {
     if (vt1(im, 6, 1)) return true;
     if (vt1(im, 6, 2)) return true;

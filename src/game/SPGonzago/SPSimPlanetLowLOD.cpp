@@ -36,6 +36,10 @@ extern "C" char g_1694bb4[];
 #include "SP/cSolarSystem.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c7f060 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -45,7 +49,6 @@ typedef unsigned char  u8;
 typedef          int   s32;
 typedef void*  (__thiscall *TFp)(void*);
 typedef void*  (__thiscall *TFpu)(void*, u32);
-void*  __cdecl FUN_00b3d350(void);   // 0x00b3d350 SP::PlanetModel
 void*  __cdecl FUN_00b3d440(void);   // 0x00b3d440
 void   __cdecl FUN_00f929c0(int a, s32 b, s32 c, s32 d, void* e, void* f); // 0x00f929c0
 s32    __fastcall FUN_00b7e3e0(void* self, void* dummy, void* a); // 0x00b7e3e0 (thiscall)
@@ -62,7 +65,6 @@ float  __cdecl FUN_011e08f0(float base, float exp); // 0x011e08f0 _CIpow (x87 st
 s32    __cdecl FUN_00b8dab0(void* self); // 0x00b8dab0
 void*  __cdecl FUN_00b8de30(void* self); // 0x00b8de30 BioProtectorSort::operator()
 void*  __cdecl FUN_00b1fdb0(void* self); // 0x00b1fdb0 cGameNounManager::GetAvatar
-void*  __cdecl FUN_00b3d2a0(void);   // 0x00b3d2a0 SP::StarManager
 void*  __cdecl FUN_00885c90(void* self); // 0x00885c90
 void   __cdecl FUN_00705250(void* dst, void* src, void* out); // 0x00705250 copy
 struct HtC { void DoFreeNodes(void* a, void* b); }; // FUN_007611f0 _ht_DoFreeNodes (thiscall)
@@ -177,7 +179,6 @@ public:
 // ---- items of slice s00c7ff90 end
 
 // ---- items of slice s00c81ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl SP_PlanetModel();                        // 0x00b3d350 SP::PlanetModel
 void  __cdecl FUN_00b3d450();                          // 0x00b3d450
 void  __cdecl FUN_00b3d420(void* a);                   // 0x00b3d420
 void  __cdecl FUN_00b3d3b0(void* a);                   // 0x00b3d3b0 (also 0-arg overload)
@@ -1194,7 +1195,7 @@ bool CS::FUN_00c7ee50()
 void __fastcall FUN_00c7f060(void* self)
 {
   float fTop;
-  void* pm = FUN_00b3d350();
+  void* pm = SP::PlanetModel();
   if (*(void**)((char*)pm + 0x24) == 0) return;
   {
     void* obj = *(void**)((char*)pm + 0x24);
@@ -1521,7 +1522,7 @@ void* __fastcall FUN_00c7f5b0(void* self, void* dummy, void* out, void* planet, 
   }
   if (FUN_00b8dab0(planet) == 5) {
     void* av = FUN_00b1fdb0(FUN_00b8de30(planet));
-    void* sm = FUN_00b3d2a0();
+    void* sm = SP::StarManager();
     if (av == FUN_00885c90(sm)) {
       if (*(float*)((char*)planet + 0xb0) > *(float*)0x1471064) {
         pf[1] = ((1.0f - coords[1]) * pz + py) * (1.0f - coords[1]) + lc + pf[1];
@@ -2011,7 +2012,7 @@ void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a2, void* a3, int 
 void __fastcall FUN_00c82870(void* self, void* /*edx*/)
 {
   char* p = (char*)self;
-  int* pm = *(int**)((char*)SP_PlanetModel() + 0x24);
+  int* pm = *(int**)((char*)SP::PlanetModel() + 0x24);
   if (pm == 0) {
     gLowLODRandom[0].SetSeed(0);
     gLowLODRandom[1].SetSeed(0);
@@ -2139,9 +2140,9 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82f00()
     if ((void*)mpPlanet != (void*)GetActivePlanet_s00c8_30f0())
         return;
 
-    if (((cPlanet_s00c8_30f0*)mpPlanet)->FUN_00c713e0()->groupID != ((cPlanetModelG*)SP_PlanetModel())->GetPlanetKey().groupID)
+    if (((cPlanet_s00c8_30f0*)mpPlanet)->FUN_00c713e0()->groupID != ((cPlanetModelG*)SP::PlanetModel())->GetPlanetKey().groupID)
         return;
-    cPlanetModelG* model = (cPlanetModelG*)SP_PlanetModel();
+    cPlanetModelG* model = (cPlanetModelG*)SP::PlanetModel();
     const ResourceKey* key = &model->GetPlanetKey();
     ResourceKey* cur = ((cPlanet_s00c8_30f0*)mpPlanet)->FUN_00c713e0();
     if (cur->instanceID != key->instanceID)

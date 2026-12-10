@@ -42,6 +42,8 @@ using SP::cSpatialObject;
 #include "SP/cInteraction.h"
 using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace Simulator_s0105_54c0 { void RegisterStaticRegistrations(); }  // 0x01055890
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
@@ -699,7 +701,6 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void* PropertyManager();
-void* App();
 void* SpaceGameGet();
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
@@ -2101,7 +2102,7 @@ void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float f
     if (fRange == -1.0f)
         fRange = 5000.0f;
 
-    void* pApp = App();
+    void* pApp = SP::App();
     (void)pApp;
 
     Vec3 origin;

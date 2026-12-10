@@ -32,6 +32,10 @@ using eastl::rbtree_node_base;
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 int FUN_00bef920(int);  // 0x00bef920
 using SP::cVarListSerializer;
 using EA::IO::IStream;
@@ -962,7 +966,6 @@ void __cdecl FUN_00ba4430(void*);                        // 0x00ba4430
 void* __cdecl FUN_00ba3ea0(void*, void*, void*);         // 0x00ba3ea0
 void __cdecl FUN_00ba36f0(void*, void*, void*);          // 0x00ba36f0
 void* __cdecl FUN_00ba4520(void*);                       // 0x00ba4520
-void* __cdecl SP_GameTimeManager();                      // 0x00b3d380
 void* __cdecl GetCommContext(void* self);                // 0x00ce6950
 void __cdecl FUN_00b3d4c0(void*);                        // 0x00b3d4c0
 void __cdecl FUN_00b3d4f0(void*);                        // 0x00b3d4f0
@@ -1114,7 +1117,6 @@ struct HashTableCtl {
 
     HashTableCtl* Reset();      // 0x00ba7bd0
 };
-void* EA_ResourceMan_GetManager();          // 0x0067dcd0
 void* SP_IDGenerator();                     // 0x0067de60
 void* SP_PropertyList_ctor(void* p);        // 0x006a1c40
 void  SP_PropertyList_SetParent(void* self, void* parent); // 0x006a1710
@@ -3067,7 +3069,7 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
     if (vec == 0)
         return 0;
     ((IntVector*)vec)->resize(0xc);
-    void* gt = SP_GameTimeManager();
+    void* gt = SP::GameTimeManager();
     unsigned __int64 t = ((TimeMgr*)gt)->Get();
     int* p = (int*)vec[3];
     p[0] = (int)(t / 1000);
@@ -3756,7 +3758,7 @@ HashTableCtl* HashTableCtl::Reset()
 // @ 0x00ba7c20
 void LoadAndRegisterPropertyList(void* self, uint param2)
 {
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     // resource handle triple { param2, 0x366a930d, g_0156c5f4 }
     struct Key { uint a, b, c; } key;
     key.a = param2;

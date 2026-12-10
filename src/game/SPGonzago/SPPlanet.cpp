@@ -38,6 +38,10 @@ extern "C" char g_145c748[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gVarListDataFruit[];     // 0x01567860
@@ -1612,7 +1616,6 @@ extern void* vtbl_CPlanet_d8_01472570;
 void  StrAppendSprintf(void* s, const char* fmt, ...);               // 0x005f9450
 void* FUN_00ecdba0(void* p);                                        // 0x00ecdba0
 int   FUN_00b8dab0(void* p);                                        // 0x00b8dab0
-void* SP_StarManager_00b3d2a0();                                    // 0x00b3d2a0
 struct VecSlot_00ac9200 {
     void Insert(void* v);  // 0x00ac9200 ecx=slot
 };
@@ -9180,7 +9183,7 @@ void SP::cPlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator> * str
     if (pd != 0 && ((Op*)pd)->Mb8dab0() == 5) {
         void* gd = (void*)(s + 0xd4);
         void* id = (*(void*(__thiscall**)(void*))((char*)vtbl(gd) + 0x4c))(gd);
-        void* sm = ((Op*)SP_StarManager_00b3d2a0())->Mba9370(id);
+        void* sm = ((Op*)SP::StarManager())->Mba9370(id);
         if (sm != 0)
             StrAppendSprintf(str, "\nArchetype: %s\n", ((Op*)sm)->Mc30eb0());
     }
@@ -9524,7 +9527,7 @@ void PlanetCls::FUN_00c73680()
     mpVtbl = &vtbl_CPlanet_014725d8;
     mpVtblD4 = &vtbl_CPlanet_gd_01472580;
     mpVtblD8 = &vtbl_CPlanet_d8_01472570;
-    void* sm = SP_StarManager_00b3d2a0();
+    void* sm = SP::StarManager();
     ((StarManagerOps*)sm)->Erase((int)this);
     FUN_00c733b0();
 
@@ -9570,7 +9573,7 @@ void FUN_00c737a0(void* self, void* a, void* b)
 {
     void* gd = ((PlanetDataOps*)self)->GetWorldObj();
     ((FieldSetOps*)gd)->Set((int)a);
-    void* sm = ((Op*)SP_StarManager_00b3d2a0())->Mba9370(a);
+    void* sm = ((Op*)SP::StarManager())->Mba9370(a);
     (void)sm;
     (void)b;
 }
@@ -9932,7 +9935,6 @@ struct SimCivObject_c7 {
 };
 extern float  DAT_013f4fd0_c7;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
-void* __cdecl FUN_0067dcc0_c7();                         // 0x67dcc0  MessageServer
 struct SimSingletonOps {
     void* Construct();                                       // 0x00ae5c30  SimSingleton::SimSingleton
     bool  Head();                                            // 0x00ae3740
@@ -10127,7 +10129,7 @@ void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {
     }
     if (pActive != 0) {
         if ((int)FUN_00b5b800_c7() == 0x1654c05) {
-            void* pMsg = FUN_0067dcc0_c7();
+            void* pMsg = SP::MessageServer();
             ((void (__thiscall*)(void*, int, int, int, int))vc_c7(pMsg, 0x18))(pMsg, 0x490d429, 0, 0, 0);
         }
     }

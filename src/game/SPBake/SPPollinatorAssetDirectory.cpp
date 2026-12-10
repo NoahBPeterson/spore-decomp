@@ -33,6 +33,8 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
 void* operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);  // 0x00f473a0
 
@@ -70,7 +72,6 @@ inline bool operator==(const Key& a, const Key& b)
 {
     return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
 }
-Manager* GetManager();  // 0x0067dcd0
 
 // Lightweight resource-key helper matching retail's inline 3-store construction without zeroing first.
 struct MetaResourceKey {
@@ -743,7 +744,7 @@ namespace SP { namespace Pollen {
 bool PollinatorAssetDirectory::Init()
 {
     if (!mbInited) {
-        EA::ResourceMan::Manager* pResourceMan = EA::ResourceMan::GetManager();
+        EA::ResourceMan::Manager* pResourceMan = SP::ResourceManager();
         if (pResourceMan)
             pResourceMan->RegisterFactory(true, CreateMetadataFactory(this), 0);
         mbInited = RestoreMappings();
@@ -859,7 +860,7 @@ bool PollinatorAssetDirectory::GetServerId(const Key& key, uint64_t* pServerId, 
     if (bLoad) {
         EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
-        if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        if (SP::ResourceManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
             PollinatorAssetMetadata* pMetadata = object_cast<PollinatorAssetMetadata>(pResource);
             if (pMetadata && pMetadata->GetServerID() != kInvalidAssetId && pMetadata->GetServerID() > 0xFFFFFFFF) {
                 if (pServerId)
@@ -1714,7 +1715,7 @@ bool GetParentServerID(PollinatorAssetMetadata* pMetadata, uint64_t* pParentID, 
             if (parentKey.mInstance) {
                 EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
                 EA::ResourceMan::MetaResourceKey metaKey(parentKey.mInstance, 0x030BDEE3, parentKey.mGroup);
-                if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+                if (SP::ResourceManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
                     bResult = true;
                     pParent = object_cast<PollinatorAssetMetadata>(pResource);
                     parentKey = pParent->GetParentKey();
@@ -1759,7 +1760,7 @@ int GetAssetState(const Key& key)
         Key metaKey = key;
         metaKey.mType = 0x030BDEE3;
         EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pObject;
-        EA::ResourceMan::Manager* pResourceMan = EA::ResourceMan::GetManager();
+        EA::ResourceMan::Manager* pResourceMan = SP::ResourceManager();
         uint32_t nFlags = 0;
         uint64_t nServerID = kInvalidAssetId;
         if (pResourceMan->GetResource(metaKey, pObject.AsPPTypeParam(), 0, 0, 0, 0)) {
@@ -1783,7 +1784,7 @@ bool GetAssetMetadata(const Key& key, PollinatorAssetMetadata** ppMetadata)
 {
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pResource;
     EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
-    if (EA::ResourceMan::GetManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+    if (SP::ResourceManager()->GetResource(metaKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
         ScopedRefCount<PollinatorAssetMetadata> pMetadata(object_cast<PollinatorAssetMetadata>(pResource));
         if (pMetadata) {
             if (ppMetadata)
@@ -1801,7 +1802,7 @@ const wchar_t* GetAssetName(const Key& key)
 {
     EA::ResourceMan::MetaResourceKey metaKey(key.mInstance, 0x030BDEE3, key.mGroup);
     EA::ResourceMan::ResourcePtr<EA::ResourceMan::Resource> pRes;
-    EA::ResourceMan::GetManager()->GetResource(metaKey, pRes.AsPPTypeParam(), 0, 0, 0, 0);
+    SP::ResourceManager()->GetResource(metaKey, pRes.AsPPTypeParam(), 0, 0, 0, 0);
     PollinatorAssetMetadata* pMetadata = object_cast<PollinatorAssetMetadata>(pRes.mpObject);
     return pMetadata ? pMetadata->GetName() : 0;
 }

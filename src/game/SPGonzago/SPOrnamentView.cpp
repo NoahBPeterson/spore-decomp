@@ -19,6 +19,8 @@ extern "C" char g_13f6b3c[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPLivingUniverse; }
+namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -525,7 +527,6 @@ struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
 int                GetCurrentGameMode();               // 0x00b5b800
 cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
-void*              GetUniverseGlobal();                // 0x00b3d460
 char*              GetActivePlanet();                  // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
 float*             Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
@@ -569,7 +570,7 @@ static inline void AssignMeter(cSPUIMeter_e8ff*& dst, cSPUIMeter_e8ff* src)
 }
 static __forceinline void MakeColor(Vec3* out)
 {
-    GetUniverseGlobal();
+    SP::LivingUniverse();
     u32 c = *(u32*)(GetActivePlanet() + 0x1c4);
     out->x = (float)(int)(u8)(c >> 16) * 0.003921569f;
     out->y = (float)(int)(u8)(c >> 8) * 0.003921569f;

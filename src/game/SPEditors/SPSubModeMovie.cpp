@@ -54,6 +54,12 @@ using SP::cStarRecord;
 using SP::cGameInfo;
 using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 void UpdateMouseFocus(int);  // 0x00804f50
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
@@ -2130,8 +2136,6 @@ extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
 extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
 extern "C" void* __cdecl SP_GetSaveArea(int id);                   // 0x6b1f90
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
-extern "C" void* __cdecl WindowManager();              // 0x67caa0
-extern "C" void* __cdecl GameTimeManager();            // 0xb3d380
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
 extern "C" void __cdecl AutoSizeWindowForText(void* win, int a, int b); // 0x806e40
 extern "C" void* __cdecl PropertyManager();                       // 0x67de30
@@ -2391,10 +2395,7 @@ extern void         F_004af210(void* props, int key, unsigned int* out); // 0x00
 extern void         F_00935fb0(const wchar_t* url, bool b);          // 0x00935fb0 OpenBrowser
 extern void         F_00472fe0(void* dest, const char* fmt, ...);    // 0x00472fe0 string::sprintf
 extern void*        F_00f04530(bool b);         // 0x00f04530
-extern void*        F_0067ddd0();               // 0x0067ddd0 EffectsManager
-extern void*        F_0067caa0();               // 0x0067caa0 WindowManager
 extern void*        F_0067dcc0();               // 0x0067dcc0 MessageServer
-extern void*        F_00b3d380();               // 0x00b3d380 GameTimeManager
 extern const wchar_t g_01667bac[];              // 0x01667bac eastl::gEmptyString16
 extern void*         g_015fd918;                // 0x015fd918 app properties
 struct Msg;
@@ -4206,10 +4207,10 @@ void Movie::RefreshPanel()
     }
 
     void* dialog = lay->FindWindowByID(0xffffffff, 1);
-    void* wm = WindowManager();
+    void* wm = SP::WindowManager();
     if (!((uchar (__thiscall*)(void*, void*))((void**)*(void**)wm)[0x80 / 4])(wm, dialog)) {
         SPUIHelpers_BeginModal(dialog, 0, 0);
-        void* gt = GameTimeManager();
+        void* gt = SP::GameTimeManager();
         ((SpGameTime*)gt)->IncPauseGate(0x4bf38a4);
     }
     at<int>(this, 0x28) = 1;
@@ -4795,7 +4796,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
 
     switch (msgId) {
     case 0x7c651b1: {
-        void* gtm = F_00b3d380();
+        void* gtm = SP::GameTimeManager();
         ((GameTime*)gtm)->F_00b32250(0x4bf38a7);
 
         void* q = m_c4;
@@ -4809,7 +4810,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         }
 
         if (!m_f1) {
-            void* em = F_0067ddd0();
+            void* em = SP::EffectsManager();
             unsigned char (__thiscall* play)(void*, int, int, void*) =
                 (unsigned char (__thiscall*)(void*, int, int, void*))((*(void***)em)[0x2c / 4]);
             void* param = ((AutoRef_s00f0_6d40*)&m_c4)->F_00a16f40();
@@ -4821,7 +4822,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
         }
 
         if (m_f1) {
-            void* wm = F_0067caa0();
+            void* wm = SP::WindowManager();
             void* w = ((void* (__thiscall*)(void*))((*(void***)wm)[0x04 / 4]))(wm);
             if (w)
                 ((MainWin*)((char*)w - 4))->F_008143a0();

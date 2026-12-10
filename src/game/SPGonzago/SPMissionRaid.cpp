@@ -20,6 +20,8 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 int FUN_0102b010(void*, unsigned int, unsigned int);  // 0x0102b010
 using SP::cSpatialObject;
 using SP::cEmpire;
@@ -764,7 +766,6 @@ namespace SP {
 void* __cdecl GetSpaceCombatTuning_s00c5_d640(); // 0x01029940
 }
 namespace SP {
-void* __cdecl GameTimeManager();      // 0x00b3d380
 }
 namespace SP {
 void* __cdecl GetUFOSimulator();      // 0x00ffbe50
@@ -2684,7 +2685,7 @@ int RaidPlunderEvent::Update(int dt)
     int r = mi->Update(dt);
     if (r != 3) return r;
 
-    int gt = *(int*)((char*)GameTimeManager() + 0x48);
+    int gt = *(int*)((char*)SP::GameTimeManager() + 0x48);
     if ((gt & 1) != 0) dt = 0;
 
     if (F<uint8_t>(0x1fc) == 0) {

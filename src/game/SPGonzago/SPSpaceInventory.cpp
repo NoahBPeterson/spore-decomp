@@ -42,6 +42,8 @@ extern "C" void FUN_00c87630();
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
 extern void S3800_F34A();   // 0x00b1fbf0
@@ -345,7 +347,6 @@ bool         SP_GetPropertyAsKey(void* pList, uint32_t key, void* pDst);        
 bool         SP_GetPropertyAsText(void* pList, uint32_t key, void* pDst);       // 0x006a1360
 bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
 VObj174*     GetUniverseContext();                      // 0x01021080
-cMessageServer* MessageServer();                        // 0x0067dcc0
 typedef SP::cString cLocalizedString;
 
 // These native interface destructors only finish their base lifetime.
@@ -1048,7 +1049,7 @@ cSpaceInventoryItem::cSpaceInventoryItem()
       mpPropList(0),
       mItemID(kDefaultItemID)
 {
-    mAutoHandler.mpServer = reinterpret_cast<EA::Messaging::Server*>(MessageServer());
+    mAutoHandler.mpServer = reinterpret_cast<EA::Messaging::Server*>(SP::MessageServer());
     mAutoHandler.mpHandler = static_cast<ItemHandler*>(this);
     mAutoHandler.mpIdArray = kItemMessageIDs;
     mAutoHandler.mnIdArrayCount = 1;

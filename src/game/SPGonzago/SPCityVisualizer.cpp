@@ -112,6 +112,12 @@ using SP::cSPTimer;
 using EA::Stopwatch;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameModeManager; }
+namespace SP { ::SP::cGameModeManager* GameModeManager(); }  // 0x00b3d320
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -474,8 +480,6 @@ struct cPlantSpawner {
 // ---- items of slice s00ad20e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*   __cdecl App();                       // 0x0067dd10
 extern "C" void*   __cdecl GetCurrentGameModeAlt();     // 0x00b5b820
-extern "C" void*   __cdecl MessageServer();             // 0x0067dcc0
-extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
@@ -549,7 +553,6 @@ void  __cdecl FUN_00ae6690(void* p);                   // 0x00ae6690
 void* __cdecl FUN_00b3d350();                          // 0x00b3d350 SP::PlanetModel
 void  __cdecl FUN_00b7f250(void* pm, void* out, void* pos, void* dir); // 0x00b7f250 BuildSurfaceOrientation2
 char  __cdecl FUN_00ac0730(void* a, void* b);          // 0x00ac0730
-void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyManager
 // ---- items of slice s00d57b50 end
 
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3592,7 +3595,7 @@ bool cCastingManager::Read(SP::cIObjectDatabaseIStream& archive)
 // @ 0x00ad0bd0
 void __fastcall FUN_00ad0bd0(cCastingManager* self, int)
 {
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     if (ms) {
         ((VMsg*)ms)->v11(self ? &self->mpVtbl1c : 0, (void*)0x1a0219e, (void*)-0x270f);
         ((VMsg*)ms)->v11(self ? &self->mpVtbl1c : 0, (void*)0x6130eb9, (void*)-0x270f);
@@ -5154,12 +5157,12 @@ void cCastingManager::f_2560(int arg)
         return;
     if (mFieldA0 != -1)
         f_0bd0();
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     if (ms != 0) {
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x1a0219e);
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x6130eb9);
     }
-    void* t = FUN_00b3d320();
+    void* t = SP::GameModeManager();
     void* v = ((B1de80*)t)->fn2();
     f_98e0(v);
     f_8130();
@@ -5850,7 +5853,7 @@ void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float
   float val = *(float*)0x013f08e4;      // default property value
   float e = 0.0f;                        // prop 0x4dbf459 result
   void* holder = 0;
-  int* pm = (int*)FUN_0067de30();
+  int* pm = (int*)SP::PropertyManager();
   if (holder != 0) {
     holder = 0;
     (*(void(__thiscall**)(void*))(*(void***)holder + 1))(holder);

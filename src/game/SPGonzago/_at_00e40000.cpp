@@ -25,6 +25,8 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 using SP::cString;
 using EA::UTFWin::IWinProc;
 
@@ -355,7 +357,6 @@ const int kCellUpgradeCreature = 0x1654c05;
 // ---- items of slice s00e44d20 end
 
 // ---- items of slice s00e45760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*  __cdecl SP_WindowManager();                                       // 0x0067caa0
 extern "C" void*  __cdecl SP_MessageServer();                                       // 0x0067dcc0
 extern "C" void*  __cdecl SP_GetCurrentGameMode();                                  // 0x00b5b800
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
@@ -2046,7 +2047,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                 return false;
             if (cmd == (int)(uintptr_t)mpWindow1) {
                 m_f270 = *(float*)((char*)msg + 0xc);
-                int* piVar2 = (int*)SP_WindowManager();
+                int* piVar2 = (int*)SP::WindowManager();
                 ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x58))(piVar2, 1, (int)(uintptr_t)mpWindow1);
                 mb268 = 1;
                 return false;
@@ -2054,7 +2055,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
             if (cmd != (int)(uintptr_t)mpWindow2)
                 return false;
             {
-                int* piVar2 = (int*)SP_WindowManager();
+                int* piVar2 = (int*)SP::WindowManager();
                 ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x58))(piVar2, 1, (int)(uintptr_t)mpWindow2);
                 Point p = *(Point*)((char*)msg + 0xc);
                 Point* r = ((Point*(__thiscall*)(void*, Point))*(void**)(*(int*)mpWindow2 + 0xc4))(mpWindow2, p);
@@ -2149,7 +2150,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                 return false;
 
             {
-                int* piVar2 = (int*)SP_WindowManager();
+                int* piVar2 = (int*)SP::WindowManager();
                 int* p2 = (int*)((int*(__thiscall*)(int*))*(void**)(*piVar2 + 4))(piVar2);
                 float* pfVar4 = (float*)((float*(__thiscall*)(int*))*(void**)(*p2 + 0x38))(p2);
                 float fStack_4c = pfVar4[2] - pfVar4[0];
@@ -2166,7 +2167,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                             float fStack_38;
                             base->FUN_00e37f90(&fStack_38, u, 0);
                             if (0.0f <= fStack_38) {
-                                int* wm = (int*)SP_WindowManager();
+                                int* wm = (int*)SP::WindowManager();
                                 int* wp = (int*)((int*(__thiscall*)(int*))*(void**)(*wm + 4))(wm);
                                 float* rf = (float*)((float*(__thiscall*)(int*))*(void**)(*wp + 0x38))(wp);
                                 if (fStack_38 <= rf[2] - rf[0]) {
@@ -2266,7 +2267,7 @@ code_r0x00e45bff:
     if (base->FUN_00e37750())
         return false;
     if (cmd == (int)(uintptr_t)mpWindow1) {
-        int* piVar2 = (int*)SP_WindowManager();
+        int* piVar2 = (int*)SP::WindowManager();
         ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x5c))(piVar2, 1, (int)(uintptr_t)mpWindow1);
         mb268 = 0;
         return false;
@@ -2274,7 +2275,7 @@ code_r0x00e45bff:
     if (cmd != (int)(uintptr_t)mpWindow2)
         return false;
     {
-        int* piVar2 = (int*)SP_WindowManager();
+        int* piVar2 = (int*)SP::WindowManager();
         ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x5c))(piVar2, 1, (int)(uintptr_t)mpWindow2);
         mb269 = 0;
         return false;

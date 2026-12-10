@@ -37,9 +37,12 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <wchar.h>
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
 }
 
 using EA::ResourceMan::Key;
@@ -52,7 +55,6 @@ namespace SP {
 }
 namespace EA {
   namespace ResourceMan {
-    Manager* GetManager();                  // 0x0067dcd0 / 0x008de1a0
   }
   eastl::string8 ConvertToString8(const wchar_t* src, int count = -1);  // 0x0093c440
   eastl::string8 ConvertToString8(const eastl::string16& src);          // 0x0093c570
@@ -1857,7 +1859,7 @@ void SP::cPropertyUI::SavePropFile()
     }
   }
 
-  EA::ResourceMan::GetManager()->WriteResource(propList, 0, 0, 0, 0);
+  SP::ResourceManager()->WriteResource(propList, 0, 0, 0, 0);
   propList = 0;
   textEdit = 0;
   if (window) window = 0;
@@ -2616,7 +2618,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
           AddString(ids[i], prop->GetString16()->c_str(), mHolderWindow);
           AddNewLine();
         } else if (type == kPropTypeKey) {
-          ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(EA::ResourceMan::GetManager());
+          ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(SP::ResourceManager());
           const Key* key = prop->GetKey();
           KeyString16 keyName;
           resourceManager->GetNameFromKey(*key, keyName);
@@ -2749,7 +2751,7 @@ void SP::cPropertyUI::LoadPropFile(unsigned int groupID, unsigned int instanceID
             AddNewLine();
           }
         } else if (type == (kPropTypeArray | kPropTypeKey)) {
-          ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(EA::ResourceMan::GetManager());
+          ResourceManagerSlot31* resourceManager = reinterpret_cast<ResourceManagerSlot31*>(SP::ResourceManager());
           int n = prop->GetItemCount();
           const Key* values = prop->GetDataPointer<const Key>();
           int window = static_cast<int>(AddGroup(ids[i]));

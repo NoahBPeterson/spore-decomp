@@ -41,6 +41,8 @@ extern "C" void __cdecl FUN_013c4150();
 #include "SP/cPropertyManager.h"
 #include "SP/cEmpire.h"
 #include "SP/cStarManager.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // ---- items of slice s00c68280 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_guard1693e00;       // 0x1693e00
@@ -50,7 +52,6 @@ extern "C" void __cdecl FUN_013c4150();
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;   // 0x013eb1bc
-void* NounManager();                                                       // 0x00b3d300
 void* FUN_01021260();                                                      // 0x01021260
 void  GetPropertyAsKey(void* obj, int key, void* out);                     // 0x006a1250
 void  RemoveArtifact(void* a, void* b, void* c);                           // 0x00c71160
@@ -360,7 +361,7 @@ void cPlanetaryArtifact::FUN_00c74c20(float dmg, int a, int b, int c, int d)
             void* p = FUN_01021260();
             if (p != 0)
                 RemoveArtifact(*(void**)((char*)p + 0x13c), (void*)&m144, m130);
-            ((NounMgr*)NounManager())->RemoveNoun((char*)this - 0x508);
+            ((NounMgr*)SP::NounManager())->RemoveNoun((char*)this - 0x508);
         }
     }
 }

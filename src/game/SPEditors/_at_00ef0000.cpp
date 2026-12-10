@@ -62,6 +62,16 @@ int gGameMode;                    // 4 == in-game
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
+namespace SP { class cGonzagoPhysics; }
+namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 void FUN_00d491b0(char);  // 0x00d491b0
 void FUN_00f20440();  // 0x00f20440
 bool VerbTray_HandleKeyPress(int);  // 0x00d4a4a0
@@ -376,7 +386,6 @@ extern u32         DAT_013f6b68;      // 0x13f6b68 (float bits)
 extern u32         DAT_014007f4;      // 0x14007f4 (float bits)
 extern u8          DAT_0169e37c;      // 0x169e37c
 extern "C" u8     FUN_00805180();                                       // 0x805180 WinB0
-extern "C" void*  FUN_00b3d350(u32 a);                                  // 0xb3d350 SP::PlanetModel
 extern "C" void   FUN_00eff790(u32 a);                                  // 0xeff790
 extern "C" void   FUN_00571db0(void* h, u32 a, u32 b, u32 c, u32 d);    // 0x571db0 EA::Messaging::RemoveHandler
 extern u8          DAT_0169e380;      // 0x169e380
@@ -634,9 +643,7 @@ extern "C" void* __fastcall FUN_00f391c0_r(void*);                              
 extern "C" void  __fastcall FUN_00ec4650_f(void*);                                    // 0xec4650 (thiscall, no args)
 extern "C" int   __fastcall FUN_00ff3f00_f(void*);                                    // 0xff3f00 (thiscall, no args)
 extern "C" int   __cdecl LAB_00ef2330(void);                                          // 0xef2330
-extern "C" void* __cdecl FUN_00b3d310(void);        // 0xb3d310
 extern "C" void* __cdecl FUN_00675250(void);        // 0x675250  AchievementsController
-extern "C" void* __cdecl FUN_0067dcd0(void);        // 0x67dcd0  GetManager
 extern "C" void* __cdecl FUN_0067dd50(void);        // 0x67dd50
 extern "C" void* __cdecl FUN_0067de40(void);        // 0x67de40
 extern "C" void __fastcall FUN_00697980(void*);                      // 0x697980  cLocalInputState::Reset
@@ -909,7 +916,6 @@ struct PlayMode {
 typedef void*  (__thiscall* PFN_p)(void*);
 void*   __cdecl SP_NounManager();                       // 0xb3d300
 void*   __cdecl SP_GameTimeManager();                   // 0xb3d380
-void*   __cdecl SP_PlanetModel();                       // 0xb3d350
 struct INoun {
     virtual void v00();                                // +0x00
     virtual void v04();                                // +0x04
@@ -984,10 +990,8 @@ extern int   DAT_015acd3c;                  /* 0x015acd3c */
 // ---- items of slice s00ef40d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void __fastcall cString_Ctor(void* self);   // 0x006b5060
 extern void __fastcall cString_Dtor(void* self);   // 0x006b5240
-extern void* __cdecl SP_PropertyManager();                       // 0x0067de30
 extern void* __cdecl SP_WindowManager();                         // 0x0067caa0
 extern void* __cdecl SP_MessageServer();                         // 0x0067dcc0
-extern void* __cdecl ResourceMan_GetManager();                   // 0x0067dcd0
 extern void* __cdecl SPUIHelpers_GetImageFromLayout(void* layout, int id);   // 0x008061c0
 extern __int64 __fastcall Meta_GetId(void* self);                            // 0x005508a0
 extern void __fastcall AssetView_LoadLayout(void* self);                     // 0x0065a070
@@ -2970,7 +2974,6 @@ void* __cdecl FUN_00b0f950(void*, int);
 void* __cdecl FUN_00b10c40(void*, int);
 void* __cdecl SP_GameInputManager();
 void* __cdecl FUN_00b18e00_s00ef_c270(void*);
-void* __cdecl FUN_00b3d280();
 void* __cdecl FUN_00eebf80(void*);
 struct StubF40E {
     bool IsTimerBelowOneSecond(void* a);   // 0x00f40ea0 (thiscall)
@@ -2990,7 +2993,6 @@ struct CSim18Obj {
     bool FUN_00f33620(void* a);        // 0x00f33620
 };
 void* __fastcall FUN_00f3e8a0(void*, int, int);
-void* __cdecl FUN_00b3d350();
 struct Vec3;
 void* __fastcall FUN_00b13bb0(void*, int, void*, int);
 void  __cdecl FUN_00eec2b0(void*, void*, int, void*, int);
@@ -3397,7 +3399,6 @@ template <class T>
 static inline void* VCall0D(T* p, int slot)              { return ((void* (__thiscall*)(T*))(*(void***)p)[slot / 4])(p); }
 template <class T, class A>
 static inline void* VCall1R(T* p, int slot, A a)         { return ((void* (__thiscall*)(T*, A))(*(void***)p)[slot / 4])(p, a); }
-extern "C" void* __cdecl FUN_00b3d350_s00ef_ee60();                    // SP::PlanetModel (cdecl, no args)
 extern "C" void* __cdecl FUN_00b18e00_s00ef_ee60(void*);               // get object from handle
 
 struct GObj {
@@ -3840,7 +3841,7 @@ void __thiscall Strategy::FUN_00ef0a70(u32 a)
 
     mTagHolder.B2F7E0(0x5e51bb6);
     RefreshUITooltips();
-    ((SHandle*)FUN_00b3d350())->B7E1D0(0x8000000);
+    ((SHandle*)SP::PlanetModel())->B7E1D0(0x8000000);
     mp18->F32440(1);
     ((SHandle*)g_16c7aa4->mpFieldD4)->Ef72b0();
     FUN_00ef0bkey();
@@ -4499,7 +4500,7 @@ u8 FUN_00ef1a50(void)
         if (old)
             VFN(old, 8, TC_v)(old);
     }
-    void* mgr = FUN_0067dcd0();
+    void* mgr = SP::ResourceManager();
     VFN(mgr, 0x44, TC_vpii)(mgr, 1, G_16c7b30, 0);
     return 1;
 }
@@ -4634,7 +4635,7 @@ void cSim::FUN_00ef1ca0(void)
 // @ 0x00ef1e00
 void cSim::FUN_00ef1e00(void)
 {
-    void* tick = FUN_00b3d310();
+    void* tick = SP::GonzagoPhysics();
     *(u8*)((char*)tick + 0x24) = 0;
     char* base = (char*)this;
     void* self = base ? base + 4 : 0;
@@ -4848,7 +4849,7 @@ void PlanetFlow::RebuildModels()
         this->mpNode->F45FD0(2, 0, 0);
     }
 
-    ((PlanetModel*)SP_PlanetModel())->ComputeContinents();
+    ((PlanetModel*)SP::PlanetModel())->ComputeContinents();
     this->mpNode->F3C2C0();
     if (this->mpNode->mField14 != 0) {
         uint8_t r = this->mpNode->F40370();
@@ -5197,7 +5198,7 @@ void __fastcall FUN_00ef4620(cLayerKeyProvider* self, void* dummy, void* param)
 
     self->LayerInit(param);
     void* bag = 0;
-    pm = SP_PropertyManager();
+    pm = SP::PropertyManager();
     ResetWindow(&bag);
     if (PropertyManager_Get(pm, self->m04, self->m0C, &bag)) {
         SP_GetPropertyAsText(bag, 0x71e9bd1, &self->mName);
@@ -5412,7 +5413,7 @@ void __fastcall FUN_00ef4bd0(cAssetPanel* self)
                 sub = key.mSub;
                 sub = ((uint)(i + 1) ^ sub) & 0xff;
                 key.mSub = sub ^ key.mSub;
-                mgr = ResourceMan_GetManager();
+                mgr = SP::ResourceManager();
                 if (ResourceMan_Query(mgr, &key, 0, 0, 0, 0, 0)) {
                     SetWindowImage(imgWnd, &key, -1);
                 }
@@ -8317,7 +8318,7 @@ static bool __cdecl FUN_00efc930(Vec3* out)
     void* x = ((FN_v58)((*(void***)app)[0x16]))(app, &hi, &lo);
     void* y = FUN_007c4900(x, 0);
     (void)y;
-    CPlanetModelObj* pm = (CPlanetModelObj*)FUN_00b3d350();
+    CPlanetModelObj* pm = (CPlanetModelObj*)SP::PlanetModel();
     Vec3* v = pm->ProjectOpt(&res, &hi, &lo, 0);
     out->x = v->x; out->y = v->y; out->z = v->z;
     return (out->x != g_16c7b98 || out->y != g_16c7b9c || out->z != g_16c7ba0);
@@ -8331,7 +8332,7 @@ bool __cdecl FUN_00efc9c0()
     void* x = ((FN_v58)((*(void***)app)[0x16]))(app, &hi, &lo);
     void* y = FUN_007c4900(x, 0);
     (void)y;
-    CPlanetModelObj* pm = (CPlanetModelObj*)FUN_00b3d350();
+    CPlanetModelObj* pm = (CPlanetModelObj*)SP::PlanetModel();
     Vec3* r = pm->ProjectOpt(&res, &hi, &lo, 0);
     v.x = r->x; v.y = r->y; v.z = r->z;
     if (v.x != g_16c7b98 || v.y != g_16c7b9c || v.z != g_16c7ba0)
@@ -8375,7 +8376,7 @@ void __cdecl FUN_00efcae0()
             return;
         }
     }
-    void* m = FUN_00b3d280();
+    void* m = SP::ActiveGameCamera();
     if (m != 0) {
         FUN_00b0f950(m, 0);
         FUN_00b10c40(m, 0);
@@ -8810,7 +8811,7 @@ void ToolSnapUpdate()
   float v = AT(float, rc, 0x220);
   if ((v > 0.0f && by == 0) || (v < 0.0f && bx == 0)) {
     V3_s00ef_d020 buf;
-    V3_s00ef_d020* p = ((PlanetModelRes*)FUN_00b3d350())->F82df0(&buf, pos, b, 1, 1, 0);
+    V3_s00ef_d020* p = ((PlanetModelRes*)SP::PlanetModel())->F82df0(&buf, pos, b, 1, 1, 0);
     AT(float, rc, 4) = p->x;
     AT(float, rc, 8) = p->y;
     AT(float, rc, 0xc) = p->z;
@@ -8871,11 +8872,11 @@ void __cdecl FUN_00efdee0()
 
     if (g_16c7b98 == posA[0] && g_16c7b9c == posA[1] && g_16c7ba0 == posA[2]) {
         float vecA[3];
-        float* r = (float*)((PluginObj*)FUN_00b3d350())->FUN_00b81630(vecA, &g_15ad2b0);
+        float* r = (float*)((PluginObj*)SP::PlanetModel())->FUN_00b81630(vecA, &g_15ad2b0);
         posA[0] = r[0];
         posA[1] = r[1];
         posA[2] = r[2];
-        float* q = (float*)((PluginObj*)FUN_00b3d350())->FUN_00b7f190(vecA, posA);
+        float* q = (float*)((PluginObj*)SP::PlanetModel())->FUN_00b7f190(vecA, posA);
         orient[0] = q[0];
         orient[1] = q[1];
         orient[2] = q[2];
@@ -9442,7 +9443,7 @@ void* UI_s00ef_ee60::f_efeee0(int param)
     Vec3 v;
     efQuat4 q;
     FUN_00efc930(&v);
-    GObj* model = (GObj*)FUN_00b3d350_s00ef_ee60();
+    GObj* model = (GObj*)SP::PlanetModel();
     void* r;
     model->BSO(&q, &v);
     if (param == -2) {
@@ -9704,7 +9705,7 @@ void* UI_s00ef_ee60::f_eff590()
     char local10[8];
     char local1c[12];
     f_efc930();
-    void* model = FUN_00b3d350_s00ef_ee60();
+    void* model = SP::PlanetModel();
     ((GObj*)model)->BSO(local10, local1c);
     void* r = pGame->F33640(p10);
     VObj_s00ef_ee60* o = (VObj_s00ef_ee60*)FUN_00b18e00_s00ef_ee60(r);

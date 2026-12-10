@@ -19,6 +19,8 @@
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
@@ -226,7 +228,6 @@ namespace SP {
 char __cdecl FUN_00ae9390();                               // 0x00ae9390
 }
 namespace SP {
-void* __cdecl GameTimeManager();                           // 0x00b3d3d0
 }
 namespace SP {
 void* __cdecl SpaceGameGet();                              // 0x00b1e500
@@ -756,7 +757,7 @@ bool __cdecl FUN_01044920()
     cCameraController* camera = app->GetCameraController();
     cPlanetView* view = camera->GetPlanetView();
     if (view && view->FindObject(0x303154cd)) {
-        if (!FUN_00b3d4a0()->IsActive() && !(((uint8_t*)GameTimeManager())[0x48] & 1)) {
+        if (!FUN_00b3d4a0()->IsActive() && !(((uint8_t*)SP::GameTimeManager())[0x48] & 1)) {
             void* game = SpaceGameGet();
             IInventory_1044920* inventory =
                 (IInventory_1044920*)((cSPSimulatorSpaceGame*)game)->GetPlayerInventory();

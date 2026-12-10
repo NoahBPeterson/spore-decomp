@@ -27,6 +27,16 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cGonzagoSystem; }
+namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 int FUN_00921340(unsigned int);  // 0x00921340
 using EA::COM::IRefCount;
 using SP::cString;
@@ -449,7 +459,6 @@ struct AnimTarget {                             // handle returned by the strate
     IconPos mIcon;                              // +0x74  icon position
     uint8_t m84;                                // +0x84
 };
-void* FUN_00b3d280();                           // 0x00b3d280  camera controller getter
 void* GetRecorderState();                       // 0x00435e90
 void  KillSetiEffects(uint32_t id, void* recorder);   // 0x00435ed0
 // ---- items of slice s00cc8ed0 end
@@ -587,8 +596,6 @@ struct IObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
 inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 #define VF(o, n) (*(void**)((uint8_t*)(*(void**)(o)) + (n)))
-void* __cdecl FUN_0067dcc0();                                     // MessageServer
-void* __cdecl FUN_0067ddd0();                                     // EffectsManager
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
@@ -609,7 +616,6 @@ struct S00437f70 { void __thiscall FUN_00437f70(bool b); };           // Model::
 struct S00cd4460 { bool __thiscall FUN_00cd4460(uint32_t k); };       // TerrainHasKey
 struct S00cd6980 { void __thiscall FUN_00cd6980(uint32_t e); };       // SignalTribeEvent
 struct S00bfc5e0 { void __thiscall FUN_00bfc5e0(bool b); };           // on key+0x5a8
-void* __cdecl FUN_00b3d350();                                     // PlanetModel
 void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
 Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // CopyVertex3D
@@ -814,7 +820,6 @@ void  FUN_00cca5b0(void* self, void* key, u32 activity);               // 0x00cc
 void* FUN_00ccbd10(void* self, float a, u8 b, float c, void* d, void* e); // 0x00ccbd10
 void* FUN_00cc5100(void* self, void* citizen);                         // 0x00cc5100
 void* FUN_00bca2c0(void* self);                                        // 0x00bca2c0 FirstPending
-void* FUN_00b3d230();                                                  // 0x00b3d230
 char  FUN_00b5ca60(void* self);                                        // 0x00b5ca60
 void  FUN_00b69990(void* self);                                        // 0x00b69990
 void* FUN_00b199a0(void* self);                                        // 0x00b199a0
@@ -1628,7 +1633,7 @@ Ornament* __stdcall FUN_00cc98e0(TribeObj* obj)
 // @ 0x00cc99b0
 void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
 {
-    CameraCtl_s00cc_8ed0* camera = (CameraCtl_s00cc_8ed0*)FUN_00b3d280();
+    CameraCtl_s00cc_8ed0* camera = (CameraCtl_s00cc_8ed0*)SP::ActiveGameCamera();
     if (m4C == 0 || camera == 0) {
         return;
     }
@@ -2455,7 +2460,7 @@ void cTDS::SendSelectMessage(void* key, uint32_t kind)
     AddRefOf(owner);
     *(uint32_t*)((uint8_t*)m + 0x38) |= 1;
     *(uint32_t*)((uint8_t*)m + 0x10) = kind;
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(
         ms, *(uint32_t*)((uint8_t*)m + 0x30), m, 0, 0);
     (*(void (__thiscall*)(void*))VF(m, 8))(m);
@@ -2613,7 +2618,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
             FUN_0061df40(m);
             m->body[(0x30 - 0x08) / 4] = 0x68b2082;
             *(void**)((uint8_t*)m + 8) = base;
-            void* ms = FUN_0067dcc0();
+            void* ms = SP::MessageServer();
             (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(ms, 0x68b2082, m, 0, 0);
             (*(void (__thiscall*)(void*))VF(m, 8))(m);
             return true;
@@ -2858,7 +2863,7 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
             (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
             h = 0;
         }
-        void* em = FUN_0067ddd0();
+        void* em = SP::EffectsManager();
         if (e->mpValue) {
             void* old = e->mpValue;
             e->mpValue = 0;
@@ -2883,7 +2888,7 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
     g169b160.Assign(g169b160);
     Vector3 src = *p;
     Vector3 normal;
-    void* pm = FUN_00b3d350();
+    void* pm = SP::PlanetModel();
     FUN_00b7e3b0(pm, &normal, &src);
     Vector3 ortho;
     SP::FindOrthoVector(&ortho, normal);
@@ -3190,7 +3195,7 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                 FUN_00ccb0f0(this, observer);
 
                 if ((*(u8*)((char*)node + 0x18) & 2) != 0) {
-                    void* nm = FUN_00b3d230();
+                    void* nm = SP::GonzagoSystem();
                     if (FUN_00b5ca60(nm) != 0)
                         FUN_00b69990(observer);
                 }

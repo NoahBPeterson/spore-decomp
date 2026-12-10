@@ -41,6 +41,10 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -56,7 +60,6 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
-void* __cdecl  FUN_0067caa0();                       // SP::WindowManager
 void* __cdecl  FUN_00b2f740();                       // returns char
 void* __cdecl  FUN_00805180();                       // returns char
 void* __cdecl  FUN_00b3d250();                       // SP::GameInputManager
@@ -875,7 +878,6 @@ void* FUN_01046fc0();                                          // 0x01046fc0 (no
 bool  FUN_00c8bb00(void* a);                                   // 0x00c8bb00
 void* FUN_00ac86d0(int a);                                     // 0x00ac86d0
 void* FUN_0105c3d0(void* a, void* b, float f);                 // 0x0105c3d0
-void* FUN_00b3d280();                                          // 0x00b3d280
 void* FUN_01002bd0ii();                  // 0x01002bd0  (2 args)
 void** FUN_00fdb230(void** out, uint32_t* begin, uint32_t* end, const uint32_t* key);  // 0x00fdb230
 void* FUN_00fdd200();                                          // 0x00fdd200
@@ -3634,7 +3636,7 @@ void AppMode::f9c90(int a)
 {
     (void)a;
     char c = (char)(int)FUN_00b2f740();
-    void* wm = FUN_0067caa0();
+    void* wm = SP::WindowManager();
     int iv = ((int(__thiscall*)(void*))VTP(wm)[0x84 / 4])(wm);
     char flag = iv != 0;
     char c2 = (char)(int)FUN_00805180();
@@ -5135,7 +5137,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
     switch (msg) {
     case 0x1654c06: {
         ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003070();
-        void* e = FUN_00b3d280();
+        void* e = SP::ActiveGameCamera();
         if (e != 0) {
             ((cSelf_s00fd_cd40*)e)->FUN_00b11870(0x5c1c6351);
             float f = DAT_01428874;

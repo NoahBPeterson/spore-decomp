@@ -27,6 +27,12 @@ extern "C" char g_1470128[];
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
 #include <math.h>
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 using SP::cTerrainSphere;
 
 // ---- items of slice s00c5e260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -130,7 +136,6 @@ namespace SP {
 namespace SP {
   void* __stdcall SpaceGameGet();             // 0x01002bd0 (no-arg overload)
 }
-void* MessageServer();              // 0x0067dcc0
 void  FUN_00c47a10();               // 0x00c47a10
 void* FUN_01021370();               // 0x01021370
 int   FUN_01021240();               // 0x01021240
@@ -244,7 +249,6 @@ struct cGameNounManager {
 void  FUN_00c46b80();      // 0x00c46b80
 void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
 void* FUN_01021230();      // 0x01021230
-void* StarManager();       // 0x00b3d2a0
 void* NounManager();       // 0x00b3d300
 void* GetCurrentGameMode();// 0x00b5b800
 void* GetUniverseContext();// 0x01021080
@@ -515,7 +519,6 @@ public:
 };  // namespace Simulator
 }
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
-void* __cdecl PlanetModel();                            // 0x00b3d350
 cGameNounManager_s00c6_02b0* __cdecl NounManager_s00c6_02b0();                // 0x00b3d300
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
 void* __cdecl CommManager();                            // 0x00b3d4a0
@@ -555,7 +558,7 @@ void Mission::FUN_00c5edb0()
 
   void* dst = (void*)&mpField34;
   void*& dstRef = dst;
-  void* ms = MessageServer();
+  void* ms = SP::MessageServer();
   ((FnV2)(*(Vtbl**)ms)->p[0x20 / 4])(ms, dstRef, 0x2489760);
 }
 
@@ -572,7 +575,7 @@ void Mission::FUN_00c5ee40()
 
   void* dst = (void*)&mpField34;
   void*& dstRef = dst;
-  void* ms = MessageServer();
+  void* ms = SP::MessageServer();
   ((FnV3)(*(Vtbl**)ms)->p[0x2c / 4])(ms, dstRef, 0x2489760, 0xffffd8f1);
 }
 
@@ -827,7 +830,7 @@ bool cSPMissionStory201::PickUFOWreckPlanet()
                             old->v0c0();
                         }
                         p = (cPlanet*)p->m13c;
-                        ((cStarManager*)StarManager())->GetOrActivatePlanet(p, &m1f4);
+                        ((cStarManager*)SP::StarManager())->GetOrActivatePlanet(p, &m1f4);
                         return true;
                     }
                 }
@@ -930,7 +933,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         if (mpScannedPlanet == pMessagePlanet) {
             if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
-                int count = ((cPlanetModel*)PlanetModel())->mp24->GetPlanetList(&pList);
+                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
@@ -952,7 +955,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
             if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
-                int count = ((cPlanetModel*)PlanetModel())->mp24->GetPlanetList(&pList);
+                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];

@@ -20,12 +20,9 @@ extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall i
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
-extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
 extern "C" void  __cdecl FUN_00efe260();               // 0x00efe260 ScenarioTutorials_SetSelectedObject
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
-extern "C" void* __cdecl FUN_00b3d240();               // 0x00b3d240
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
@@ -46,6 +43,14 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace SP { class cGameInputManager; }
+namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 void* f_00eec0d0(void*);  // 0x00eec0d0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 void UpdateMouseFocus(int);  // 0x00804f50
@@ -64,12 +69,9 @@ extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall i
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
-extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
-extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
 extern "C" void  __cdecl FUN_00efe260();               // 0x00efe260 ScenarioTutorials_SetSelectedObject
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
-extern "C" void* __cdecl FUN_00b3d240();               // 0x00b3d240
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 struct Container {                                     // object at g_mgr+0x30
@@ -658,7 +660,6 @@ extern uint8_t  g_015ad450[];   // 0x015ad450
 extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
-extern "C" void* __cdecl FUN_00b3d300();                       // 0x00b3d300
 extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
 extern "C" void  __cdecl SPUI_AutoSizeWindowForText(void*, int, int); // 0x00806e40
 extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
@@ -939,7 +940,7 @@ void UI::SyncPlacement(int handle, float dt)
 char UI::ApplyPlacement(void* p)
 {
     if (!pGame->F3EC90(p)) {
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         ((ThV3)vslot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return 0;
     }
@@ -954,7 +955,7 @@ char UI::ApplyPlacement(void* p)
     if (gd != 0 && ((CGameData*)gd)->F_F253E0())
         ((UI*)r)->F_efcde0();
     g_016c7b34obj.F_eeff40();
-    void* gim = FUN_00b3d250();
+    void* gim = SP::GameInputManager();
     ((ThV2)vslot(gim, 0x64))(gim, 0xc9d8638f, 1);
     return 1;
 }
@@ -1002,7 +1003,7 @@ char UI::ApplyPlacementEx(void* p)
         b6 = 0;
     }
     pGame->F45970();
-    void* n3 = FUN_00b3d240();
+    void* n3 = SP::GameViewManager();
     void* r = ((ThP0)vslot(n3, 0x34))(n3);
     int t = 0;
     if (r != 0) t = ((ThI1)vslot(r, 0xc))(r, 0x17f243b);
@@ -1101,7 +1102,7 @@ void UI::CommitPlacement(void* p)
     if (p == 0 && m->mp8 != 0) { void* o = m->mp8; m->mp8 = 0; do_release(o); }
     UpdateVisibility();
     if (old4 != p) {
-        void* gim = FUN_00b3d250();
+        void* gim = SP::GameInputManager();
         uint32_t arg = (p != 0 ? 0x463ccfb9u : 0u) + 0x91247de4u;
         ((ThV2)vslot(gim, 0x64))(gim, (int)arg, 1);
     }
@@ -1216,7 +1217,7 @@ char UI::AddObject(void* unused)
     NodeB* v = (NodeB*)FUN_00b18e00(0);
     if (v != 0 && v->b6e != 0) return 0;
     if (!pGame->F326D0(p10)) {
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         ((ThV3)vslot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return 0;
     }
@@ -1228,7 +1229,7 @@ char UI::AddObject(void* unused)
     ((ThV1)vslot(this, 0x18))(this, 1);
     FUN_00efd970(r);
     g_016c7b34obj.F_eeff40();
-    void* gim = FUN_00b3d250();
+    void* gim = SP::GameInputManager();
     ((ThV2)vslot(gim, 0x64))(gim, 0xc9d8638f, 1);
     return 1;
 }
@@ -2085,7 +2086,7 @@ void PL_s00f0_31a0::f03440()
         pGame->f3bbd0(MGR_s00f0_31a0->f4, 1);
     }
 
-    IW* p = (IW*)FUN_00b3d240();
+    IW* p = (IW*)SP::GameViewManager();
     void* pvt = *(void**)p;
     void* cur = ((void* (__thiscall*)(void*))*(void**)((char*)pvt + 0x34))(p);
     if (cur != MGR_s00f0_31a0->f10) {
@@ -2230,8 +2231,8 @@ int PL_s00f0_31a0::f03890(int msg, int, float c)
 // @ 0x00f039a0
 void __cdecl ScenarioTutorials_Teardown(char teardown)
 {
-    ((MgrB*)FUN_00b3d240())->f33ce0(0);
-    ((MgrB*)FUN_00b3d240())->f33cf0(0);
+    ((MgrB*)SP::GameViewManager())->f33ce0(0);
+    ((MgrB*)SP::GameViewManager())->f33cf0(0);
 
     { void* p = MGR_s00f0_31a0->f8;  if (p) { MGR_s00f0_31a0->f8  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
     { void* p = MGR_s00f0_31a0->f4;  if (p) { MGR_s00f0_31a0->f4  = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } }
@@ -2242,20 +2243,20 @@ void __cdecl ScenarioTutorials_Teardown(char teardown)
     ((PL_s00f0_31a0*)g_15ad328)->f03290();
     FUN_00eef4b0((char*)g_mgr + 0x8c);
 
-    { void* n = MGR_s00f0_31a0->f24; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f18; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f20; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f14; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f28; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f24; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f24) { void* p = MGR_s00f0_31a0->f24; MGR_s00f0_31a0->f24 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f18; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f18) { void* p = MGR_s00f0_31a0->f18; MGR_s00f0_31a0->f18 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f1c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f1c) { void* p = MGR_s00f0_31a0->f1c; MGR_s00f0_31a0->f1c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f20; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f20) { void* p = MGR_s00f0_31a0->f20; MGR_s00f0_31a0->f20 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f14; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f14) { void* p = MGR_s00f0_31a0->f14; MGR_s00f0_31a0->f14 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f28; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f28) { void* p = MGR_s00f0_31a0->f28; MGR_s00f0_31a0->f28 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f2c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f2c) { void* p = MGR_s00f0_31a0->f2c; MGR_s00f0_31a0->f2c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     ((Vec30_s00f0_31a0*)((char*)MGR_s00f0_31a0 + 0x30))->clear();
 
-    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f60; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f54; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
-    { void* n = MGR_s00f0_31a0->f58; if (n) { ((NounMgr*)FUN_00b3d300())->RemoveNoun(n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f5c; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f5c) { void* p = MGR_s00f0_31a0->f5c; MGR_s00f0_31a0->f5c = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f60; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f60) { void* p = MGR_s00f0_31a0->f60; MGR_s00f0_31a0->f60 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f54; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f54) { void* p = MGR_s00f0_31a0->f54; MGR_s00f0_31a0->f54 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
+    { void* n = MGR_s00f0_31a0->f58; if (n) { ((NounMgr*)SP::NounManager())->RemoveNoun(n); if (MGR_s00f0_31a0->f58) { void* p = MGR_s00f0_31a0->f58; MGR_s00f0_31a0->f58 = 0; (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p); } } }
 
     if (teardown == 0) {
         IW* app = (IW*)FUN_0067dd10();

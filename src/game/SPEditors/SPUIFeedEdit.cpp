@@ -53,6 +53,14 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cGonzagoPhysics; }
+namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
+namespace SP { class cICheatManager; }
+namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 char FUN_00e00ac0_impl();  // 0x00e00ac0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -1674,16 +1682,13 @@ struct S_5508a0 {
 };
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
-void* __cdecl SP_CheatManager(void);                           // 0x67de20
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
-void* __cdecl FUN_00b3d310(void);
 void  __cdecl FUN_00efc8c0(int);
 void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
 void* __cdecl FUN_009512d0(int, int, const char*, void*);
 void  __cdecl FUN_008085d0(void*, void*, int, int, int);
 void UpdateMouseFocus(int v);  // 0x00804f50
-void* __cdecl SP_EffectsManager(void);                          // 0x67ddd0
 void* __cdecl SP_WindowManager(void);                           // 0x67caa0
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
@@ -1773,7 +1778,6 @@ char __cdecl FUN_00ed48a0(void* a, int* c);  // 0x00ed48a0 (stays in the slice: 
 // ---- items of slice s00ed57e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_0067cae0();                     // 0x0067cae0
 extern void* __cdecl FUN_0059c190(void*, void*);         // 0x0059c190  Matrix3FromQuaternion
-extern void* __cdecl PlanetModel();                      // 0x00b3d350  SP::PlanetModel
 extern const char kUITagAlloc[];                 // 0x013f6b3c  "UI"
 extern const char kComplexityWorldName[];        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
 extern const char kComplexityTerraName[];        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
@@ -4018,13 +4022,13 @@ void Obj4b70::f()
         *(int*)(s + 0x58) = 0;
         return;
     case 7:
-        ((Cheat_ed4b70*)SP_CheatManager())->Execute("quit");
+        ((Cheat_ed4b70*)SP::CheatManager())->Execute("quit");
         *(int*)(s + 0x58) = 0;
         return;
     case 4: {
         ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b781d0();
-        ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b5a390();
-        ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b515e0();
+        ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b5a390();
+        ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b515e0();
         FUN_00b3d3c0()->Destroy();
         FUN_00efc8c0(0);
         (*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x78))->FUN_00f190a0();
@@ -4335,7 +4339,7 @@ bool Obj5330::f(int a)
         }
     }
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x6ca35b3bu, 0, fx)) {
             if (FUN_00e00ac0_impl())
@@ -4361,7 +4365,7 @@ void Obj5400::f(int a)
         }
     }
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0xf08ce134u, 0, fx)) {
             int v = a;
@@ -4377,14 +4381,14 @@ void Obj54b0::f(int a)
 {
     IEffect_ed5400** fx = (IEffect_ed5400**)((char*)this + 0x88);
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x54248876u, 0, fx))
             (*fx)->Start(0);
     }
     fx = (IEffect_ed5400**)((char*)this + 0x8c);
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x14785c1u, 0, fx))
             (*fx)->Start(0);
@@ -4692,7 +4696,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
         orient = *q;
 
-        void* r = ((ObjV*)PlanetModel())->FUN_00b81630(&dirOut, &pos);
+        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
         local.mPosX = pos.x;
@@ -4704,7 +4708,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mFlags = 4;
         local.mCount = 1;
 
-        void* qo = ((ObjV*)PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
+        void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
         FUN_0059c190(&mat, qo);
@@ -4731,7 +4735,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
         orient = *q;
 
-        void* r = ((ObjV*)PlanetModel())->FUN_00b81630(&dirOut, &pos);
+        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
         local.mPosX = pos.x;
@@ -4743,7 +4747,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mFlags = 4;
         local.mCount = 1;
 
-        void* qo = ((ObjV*)PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
+        void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
         FUN_0059c190(&mat, qo);

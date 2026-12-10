@@ -30,9 +30,12 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+namespace SP { class cSPUIEventLog; }
+namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Messaging { class Server; } }
 namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
 }
 using SP::cVarListSerializer;
 using SP::cSpatialObject;
@@ -231,7 +234,6 @@ public:
 };
 }
 namespace SP {
-cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
 }
 namespace SP {
 struct IRefCounted {
@@ -773,8 +775,8 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
 {
     WString text;
     GetText(0x25594ea8, &text);
-    uint32_t eventID = EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    EventLog()->ModifyEventText(eventID, text.mpBegin);
+    uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    SP::EventLog()->ModifyEventText(eventID, text.mpBegin);
 
     cPlanet_s00c5_62b0* pPlanet = GetTargetPlanet();
     pPlanet->mPendingEventCount--;

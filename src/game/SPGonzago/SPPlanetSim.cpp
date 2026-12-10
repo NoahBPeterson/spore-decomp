@@ -27,6 +27,8 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using SP::cCityData;
 
 // unnamed retail callees and globals (address in the comment)
@@ -419,7 +421,6 @@ namespace SP {
 extern cVector3 gDefaultTribePosition;                        // 0x016dad08
 }
 namespace SP {
-cGameNounManager_s00fe_ff80* NounManager();                              // 0x00b3d300
 }
 namespace SP {
 cStarManager_s00fe_ff80* __stdcall StarManager(int nUniverse);           // 0x00b3d2a0
@@ -2189,7 +2190,7 @@ cTribeData_s00fe_ff80::cTribeData_s00fe_ff80(int32_t nPopulation, int32_t nFood)
     CopyPositionFloats(&mPosition, &gDefaultTribePosition);
     mPopulation = nPopulation;
     mFood = nFood;
-    if (NounManager() != 0)
+    if (SP::NounManager() != 0)
         mPoliticalID = StarManager(0)->GetCurrentPoliticalID();
 }
 }  // namespace SP
@@ -2201,7 +2202,7 @@ cTribeData_s00fe_ff80::cTribeData_s00fe_ff80()
     CopyPositionFloats(&mPosition, &gDefaultTribePosition);
     mPopulation = 0;
     mFood = 0;
-    if (NounManager() != 0)
+    if (SP::NounManager() != 0)
         mPoliticalID = StarManager(0)->GetCurrentPoliticalID();
 }
 }  // namespace SP

@@ -19,6 +19,8 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include <math.h>
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 using SP::cVarListSerializer;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::ResourceMan::Key;
@@ -34,7 +36,6 @@ extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 // 0x00b18460: the base object's Cast (thiscall, ret 4).
 struct cObjectCastBase { void* FUN_00b18460(i32 typeID); };
-void* __cdecl   SP_PlanetModel();                                         // 0x00b3d350
 bool  __cdecl   EA_IO_WriteUint32(void* io, const void* p, u32 count, i32 flags);  // 0x0093aa70
 bool  __cdecl   EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags);          // 0x0093a780
 struct RelObj;      // reference counted object: vtable slot 1 == Release
@@ -366,8 +367,8 @@ void* cInteractiveOrnament::Cast_00c40cd0(i32 typeID)
 // @ 0x00c40d20
 bool __stdcall FUN_00c40d20(void* unused)
 {
-    if (SP_PlanetModel() != 0)
-        ((cCityDisplayStrategy*)SP_PlanetModel())->AddResourceNodes();
+    if (SP::PlanetModel() != 0)
+        ((cCityDisplayStrategy*)SP::PlanetModel())->AddResourceNodes();
     return true;
 }
 

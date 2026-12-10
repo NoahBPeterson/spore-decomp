@@ -46,6 +46,8 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Quaternion;
 
@@ -521,7 +523,6 @@ extern void  __cdecl FUN_00c74a30(void* a);                // 0x00c74a30
 extern void  __cdecl FUN_00c74860(void* a);                // 0x00c74860
 extern void  __cdecl FUN_00f924e0(void* a, float f);       // 0x00f924e0
 extern void  __cdecl FUN_00dd85c0(void* a, void* b);       // 0x00dd85c0
-extern void* __cdecl SP_PropertyManager();                 // 0x0067de30
 extern void  __cdecl SP_GetPropertyAsKeyInstance(void* a, unsigned k, void* out);  // 0x006a12a0
 extern void* __cdecl SP_CreateNoun(void* self, unsigned key);    // 0x00b20c60
 extern void* __cdecl SP_QuaternionFromDirections(void* q, void* d, void* up);      // 0x00698180
@@ -2902,7 +2903,7 @@ void FUN_00ff8560(int param_1, float* param_2, unsigned param_3)
     if (taken == 0)
         FUN_00ac9200(param_2);
 
-    void* pm   = SP_PropertyManager();
+    void* pm   = SP::PropertyManager();
     SP_GetPropertyAsKeyInstance(pm, 0x30608f0bu, param_2);
     void* tool = SP_CreateNoun(SP_NounManager(), 0x4e3fab5u);
     void* prop = tool ? ((RCObject*)tool)->v0c(0x4e3faaf) : 0;

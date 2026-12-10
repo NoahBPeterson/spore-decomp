@@ -36,6 +36,8 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpeciesProfile.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 int FUN_00bef920(int);  // 0x00bef920
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Random::RandomLinearCongruential;
@@ -423,7 +425,6 @@ extern void* g_allocator_13ebb38;      // 0x13ebb38 (EASTL allocator)
 extern void __stdcall HeapFixdown(void* base, int i, int n, int extra);   // 0xb93a90
 extern void __stdcall SwapElems(void* a, void* b);   // 0xb2af00
 extern unsigned char __stdcall SP_GetPropertyAsKey(void* p); // 0x6a1250
-extern void* __stdcall EA_ResourceMan_GetManager();      // 0x67dcd0
 extern void* gEmptyString16;   // 0x1667bac
 extern void* g_vtbl_1465a58;    // 0x1465a58
 extern void* g_vtbl_13ec458;    // 0x13ec458
@@ -3443,7 +3444,7 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
     void* r = ((Thiscall2)((void**)*(void**)p)[8 / 4])(p, 0x3d03f84, (int)&a);
     if (!SP_GetPropertyAsKey(r)) return;
 
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     unsigned int k3 = (unsigned int)&gEmptyString16;
     unsigned int k2 = (unsigned int)&gEmptyString16;
     unsigned int k1 = (unsigned int)&gEmptyString16;

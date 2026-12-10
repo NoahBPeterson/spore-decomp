@@ -38,13 +38,18 @@ extern "C" void FUN_00c76300();
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cSPSpaceGfx; }
+namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cIPropertyManager* PropertyManager();  // 0x0067de30
 cGameNounManager* NounManager();  // 0x00b3d300
 }
 
@@ -1395,7 +1400,6 @@ void    __cdecl TribeCheatDisable(uint32_t nA, uint32_t nB);                    
 void*   __cdecl GetSolarSystem(void* pStar);                                    // 0x00c8b770
 void    __cdecl ActivateSolarSystemGraphics(void* pSolarSystem);                // 0x00c86c70
 void*   __cdecl GetActiveStar();                                                // 0x01021230
-void*   __cdecl AspectManager();                                                // 0x00b3d470
 void*   __cdecl GetUFOSimulator();                                              // 0x00ffbe50
 void*   __cdecl GetPlayerInventory(void* pSim);                                 // 0x00a1ad60
 void    __cdecl SetUFODestination(void* pInventory, const void* pVec);          // 0x00c3bfe0
@@ -3331,13 +3335,13 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
         if (pOut != 0) {
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pOut + 0x08))(pOut, 0);
             ActivateSolarSystemGraphics(GetSolarSystem(GetActiveStar()));
-            void* pAspect = AspectManager();
+            void* pAspect = SP::SpaceGfx();
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x7c) + 0x0c))(
                 *(void**)((uint8_t*)pAspect + 0x7c), 1);
-            pAspect = AspectManager();
+            pAspect = SP::SpaceGfx();
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x6c) + 0x0c))(
                 *(void**)((uint8_t*)pAspect + 0x6c), 1);
-            pAspect = AspectManager();
+            pAspect = SP::SpaceGfx();
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x80) + 0x0c))(
                 *(void**)((uint8_t*)pAspect + 0x80), 1);
             if (pOut != 0)

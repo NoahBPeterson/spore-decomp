@@ -26,6 +26,8 @@ extern "C" char g_1495c98[];
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 unsigned int SPIDFromName(char const*);  // 0x00571cf0
 unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
 unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
@@ -204,7 +206,6 @@ u32   FUN_00c37120();                                         // 0xc37120
 void  FUN_00c3daa0(float f);                                  // 0xc3daa0
 void* FUN_00b3d2a0(void* p);                                  // 0xb3d2a0  StarManager
 void* FUN_00b3d300();                                         // 0xb3d300  NounManager
-void* FUN_00b3d350();                                         // 0xb3d350  PlanetModel
 void* FUN_00ffbe50();                                         // 0xffbe50  GetUFOSimulator
 void* FUN_00bb57b0(void* p);                                  // 0xbb57b0
 void* FUN_00bba790(void* p);                                  // 0xbba790
@@ -2149,7 +2150,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
             cUfoT* iVar4 = (cUfoT*)FUN_0102acb0(10, (void*)0x1495c6c, &v18);
             void* inv = FUN_00a1ad60(FUN_00ffbe50());
             FUN_00b5f950((char*)iVar4 + 0x68c, inv);
-            void* pcVar6 = FUN_00b3d350();
+            void* pcVar6 = SP::PlanetModel();
             void* ref = iVar4->mRefCounted68c;
             u32 uVar12 = ((Field34*)((char*)ref + 0x34))->Axis(g_f50, g_f100);
             float f28, f24, f20;

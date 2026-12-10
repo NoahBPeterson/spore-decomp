@@ -53,6 +53,8 @@ extern "C" char g_1579e2c[];
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -955,7 +957,6 @@ virtual void v18();
 virtual void v1c();
     void GetCameraLocationInfo(cSPVector3_s00c8_5a30* pos, void*, void*, void*);   // 0x007c3d30
 };
-void* __cdecl SP_App();                                            // 0x0067dd10
 void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vtable +0x50
 void* __cdecl SP_LivingUniverse_Context();                         // 0x01021080
 void* __cdecl FUN_01021260();                                      // 0x01021260
@@ -1252,7 +1253,6 @@ struct Brush {
 // ---- items of slice s00c84420 end
 
 // ---- items of slice s00c84950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl FUN_0067dd10();                // 0x0067dd10 (universe view provider)
 extern float __cdecl FUN_01034630(void* pSizeSource, float fDistance,
                                   bool bGalaxyView);            // 0x01034630 (on-screen size)
 extern float gBodyColorR;                                       // 0x01694c94
@@ -1656,7 +1656,7 @@ void __stdcall FUN_00c84950(cPlanet_s00c8_4950* planet)
     // otherwise the planet the player is currently on.
     Vector3 target;
     if (SP::cSPLivingUniverse_s00c8_4950::GetUniverseContext() == 1) {
-        ICameraPoint* view = ((IUniverseView*)FUN_0067dd10())->GetCamera();
+        ICameraPoint* view = ((IUniverseView*)SP::App())->GetCamera();
         ICameraPoint* focus = view->GetFocus();
         focus->GetWorldOrigin(&target, 0, 0, 0);
     } else {
@@ -2092,7 +2092,7 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
             if (pBody->mType == 0) {
                 cSPVector3_s00c8_5a30 cameraPos;
                 if (SP_LivingUniverse_Context() == (void*)1) {
-                    void* pApp = SP_App();
+                    void* pApp = SP::App();
                     cViewer_s00c8_5a30* pViewer = (cViewer_s00c8_5a30*)SP_App_GetViewer(pApp);
                     pViewer->GetCameraLocationInfo(&cameraPos, 0, 0, 0);
                 } else {

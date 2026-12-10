@@ -15,6 +15,8 @@
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
+namespace SP { class cIConfigManager; }
+namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 using SP::cString;
 
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -589,7 +591,6 @@ void __cdecl GetPropertyAsKeyInstance(void* pl, unsigned key, unsigned* out);  /
 void __cdecl GetPropertyAsKey(void* pl, unsigned key, unsigned* out);     // 0x006a1250
 void __cdecl GetPropertyAsUint32(void* pl, unsigned key, unsigned* out);  // 0x004af210
 void __cdecl GetBoolProp(void* pl, unsigned key, bool* out);              // 0x00407190
-void* ConfigManager();                      // 0x0067dd30
 void* AuthManager();                        // 0x00607a60
 struct LayoutObj {
   LayoutObj* Ctor();                        // 0x00810000 (cConnectionDialog ctor)
@@ -1753,7 +1754,7 @@ bool FeedItemInit::Init(void* a1, void* a2, unsigned a3, void* a4, int a5)
   }
   ((void(__thiscall*)(void*, unsigned, unsigned, void**))VTS(pm, 0x2c))(pm, propId, 0x4e5892eb, &propList);
   if (propList != 0) {
-    void* cm = ConfigManager();
+    void* cm = SP::ConfigManager();
     int cfg = ((int(__thiscall*)(void*, unsigned))VTS(cm, 0x30))(cm, 0x5de7b4a);
     if (cfg == 1 && propList != 0 &&
         ((bool(__thiscall*)(void*, unsigned, Prop_s0066_9f50**))VTS(propList, 0x24))(propList, 0x6397993, &prop) &&

@@ -14,6 +14,8 @@ extern "C" char g_1601760[];
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/SpeciesManagerTypes.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
 float fn264b0(void*);  // 0x00f264b0
 
@@ -64,7 +66,6 @@ struct OrderQueueEx {
 };
 static const float g_1486110 = 5.0f;                                                    // 0x01486110
 char   __fastcall FUN_00c0c0e0(void* pCreature);       // 0x00c0c0e0
-void*  SP_NounManager();                               // SP::NounManager
 void*  SP_PlanetModel();                               // 0xb3d350
 int    __fastcall FUN_00c30c60(void* x);               // 0x00c30c60
 CreatureStrategy* __stdcall CreatureStrategy_Instance(uint32_t id, StrategyCtx* ctx); // 0xd38840
@@ -1597,13 +1598,13 @@ int FUN_00d655d0(int* self, void* target, uint32_t arg3, uint32_t arg4)
   uint32_t flags = *(uint32_t*)(t + 0xb58);
   if ((flags >> 9) & 1) {
     int found = 0;
-    uint32_t* items = (uint32_t*)SP_NounManager();
+    uint32_t* items = (uint32_t*)SP::NounManager();
     (void)items;
     (void)arg3; (void)arg4;
     return found;
   }
 
-  void* avatar = (void*)FUN_00c30c60(SP_NounManager());
+  void* avatar = (void*)FUN_00c30c60(SP::NounManager());
   void* rec = FUN_00d99500((uint32_t)avatar);
   if (rec != 0) {
     void** vt = *(void***)((uint8_t*)rec + 0xc0);

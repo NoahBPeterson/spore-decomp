@@ -5,6 +5,12 @@
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
+namespace SP { class cILightingManager; }
+namespace SP { ::SP::cILightingManager* LightingManager(); }  // 0x0067dd90
+namespace SP { class cIAppStateManager; }
+namespace SP { ::SP::cIAppStateManager* StateManager(); }  // 0x0067dd20
+namespace SP { class cGamePersistenceManager; }
+namespace SP { ::SP::cGamePersistenceManager* GamePersistenceManager(); }  // 0x00b3d340
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
@@ -16,15 +22,12 @@ extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);       
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int  FUN_0067dd20();                          // 0x0067dd20
 int  FUN_0067dd50();                          // 0x0067dd50
 int  FUN_0067de00();                          // 0x0067de00
 int  FUN_0067dd80();                          // 0x0067dd80 ModelManager
-int  FUN_0067dd90();                          // 0x0067dd90 LightingManager
 int  FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 int  FUN_0067dcc0();                          // 0x0067dcc0 MessageServer
 int  FUN_00b3d4d0();                          // 0x00b3d4d0 GetTriggerMgr
-int  FUN_00b3d340();                          // 0x00b3d340
 int  FUN_00b26710();                          // 0x00b26710
 void FUN_00ad7df0();                          // 0x00ad7df0
 void FUN_00ad7dc0();                          // 0x00ad7dc0
@@ -110,13 +113,13 @@ bool cGameCinematicsAppMode::OnKeyDown(int k, int v)
 {
     if (k == 0x4d) {
         if (v == 2) {
-            int* p = (int*)FUN_0067dd20();
+            int* p = (int*)SP::StateManager();
             ((IVtbl10*)p)->m(0x2b7a0311);
             return true;
         }
     } else if (k == 0x1b && v == 0) {
         ((B0*)FUN_00b3d4d0())->FUN_00ad7df0();
-        ((B1*)FUN_00b3d340())->FUN_00b26710();
+        ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return true;
     }
     return false;
@@ -199,7 +202,7 @@ bool cGameCinematicsAppMode::Init(int* p)
         if (oldM) ((FV0)VT(oldM)[1])(oldM);
     }
 
-    int* lm = (int*)FUN_0067dd90();
+    int* lm = (int*)SP::LightingManager();
     void* newL = (void*)((FP3)VT(lm)[0x18 / 4])(lm, 0x487b104, 0, 0);
     void* oldL = *(void**)((char*)this + 0x20);
     if (newL != oldL) {
@@ -247,11 +250,11 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         void* fp = *(void**)((char*)(*obj) + 0x90);
         ((FV1)fp)(obj, u);
         ((BStop*)FUN_00b3d4d0())->FUN_00ad7dc0();
-        int ur = ((B1*)FUN_00b3d340())->FUN_00b26710();
+        int ur = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)ur & 0xffffff00u;
     }
     if (msg == 0x44f1189) {
-        int uv = ((B1*)FUN_00b3d340())->FUN_00b26710();
+        int uv = ((B1*)SP::GamePersistenceManager())->FUN_00b26710();
         return (unsigned)uv & 0xffffff00u;
     }
     if (msg == 0x48a74e4) {

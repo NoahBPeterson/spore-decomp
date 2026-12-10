@@ -16,6 +16,8 @@
 #include "SP/cIModelManager.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cRelationshipManager.h"
+namespace SP { class cIModelManager; }
+namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
 typedef EA::ResourceMan::DatabasePackedFile_v2::Mutex Mutex;
 using EA::Text::Typesetter;
 
@@ -309,7 +311,6 @@ struct V1C { G6  virtual SP::cIModelWorld* f1C(unsigned id); };
 struct V70 { G27 virtual float     f70(); };
 struct VAC { G42 virtual void*     fAC(void* a); };
 struct VB0 { G43 virtual void*     fB0(); };
-namespace SP { cIModelManager* ModelManager(); }   // 0x0067dd80
 bool  __cdecl IsFinite(float f);              // 0x0059ab10
 // zero or a normal float (not denormal, inf or NaN)
 inline bool IsNormalOrZero(float f)
@@ -389,7 +390,7 @@ SP::cRelationshipManager* SP::RelationshipManager()
 // @ 0x00b3d520
 SP::cIModelWorld* SP::GonzagoModelWorld()
 {
-    cIModelManager* mm = ModelManager();
+    cIModelManager* mm = SP::ModelManager();
     cIModelWorld* p = ((V1C*)mm)->f1C(0x00eb9968u);
     if (p) {
         p->AddRef();

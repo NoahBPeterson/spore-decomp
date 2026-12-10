@@ -11,6 +11,14 @@
 #include "rw/math/vpu/Quaternion.h"
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 void* GetTableValue(void*);  // 0x00b532b0
 bool FUN_00c0be70(int);  // 0x00c0be70
 bool FUN_00c0bea0(int);  // 0x00c0bea0
@@ -22,7 +30,6 @@ extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
 
 // ---- items of slice s00bffad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define NOINLINE __declspec(noinline)
-void*    SP_GameTimeManager();                                          // 0x00b3d380
 extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
 struct cGameTimeMgr {                   // 0x00b316c0  Ticks() (thiscall, returns edx:eax)
     uint64_t Ticks();
@@ -88,7 +95,6 @@ extern "C" char g_1654c10[];
 extern void* g_168d828;                                 // cached reflection object
 extern unsigned g_168d82c;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
-void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
@@ -107,7 +113,6 @@ void  __cdecl FUN_00c17350(void*, unsigned, int);       // 0xc17350
 void* __cdecl FUN_00c032c0(void*, void*, void*, void*); // 0xc032c0
 struct GameDataStub { int GetObjectData(); };
 struct ThingMgrStub { int GetThing(); };
-void* __cdecl SP_PlanetModel();                         // 0xb3d350
 void  __cdecl FUN_00c042e0(void*);                      // 0xc042e0
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
 struct Vec3 { float x, y, z; };
@@ -165,7 +170,6 @@ struct XformMsg_s00c0_45a0 {
   float mPos[3];            // +0x4  (filled after the notify)
   Matrix33T mMat;           // +0x10
 };
-void* __cdecl SP_EffectsManagerI();                     // 0x67ddd0
 Matrix33T& __cdecl Matrix3FromQuaternion(Matrix33T&, Quaternion const&); // 0x59c190
 struct PlanetModelStub {
   Quaternion& BuildSurfaceOrientation(Quaternion& q, Vec3 const& v);  // 0xb7f190
@@ -304,7 +308,7 @@ void FUN_00c004a0()
 // @ 0x00c004c0
 bool __fastcall FUN_00c004c0(void* ecx_this, void* edx, int idx)
 {
-    uint64_t now = ((cGameTimeMgr*)SP_GameTimeManager())->Ticks();
+    uint64_t now = ((cGameTimeMgr*)SP::GameTimeManager())->Ticks();
     return now > 20000 && now - ((uint64_t*)((char*)ecx_this + 0x98))[idx] < 20000;
 }
 
@@ -343,7 +347,7 @@ void CreatureBase::func3EC0(float f)
   fl |= *(unsigned*)(bt + 0x5fc);
   fl |= 0x100000u;
   int ebx = FUN_00bc9980(bt + 8, f);
-  uint64_t t = ((cGameTimeMgr*)SP_GameTimeManager())->Ticks();
+  uint64_t t = ((cGameTimeMgr*)SP::GameTimeManager())->Ticks();
   double d = (double)t * 0.001f;
   FUN_00d995f0(f, d, *(int*)bt, this, bt + 0x1d0, *(int*)(bt + 0x5e8), fl, ebx);
 }
@@ -610,7 +614,7 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float par
   }
   FUN_00401090();
   if ((void*)mpSpeciesProfile == FUN_004df420()) {
-    cGameNounManagerStub* nm = (cGameNounManagerStub*)SP_NounManager();
+    cGameNounManagerStub* nm = (cGameNounManagerStub*)SP::NounManager();
     GameThing* av = (GameThing*)nm->GetAvatar();
     if (av != 0)
       return v * FUN_00c0b440(av->GetProfile()) * gF_1582df0;
@@ -779,7 +783,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   Vec3 a;
   a.x = p->x; a.y = p->y; a.z = p->z;
   Vec3 b;
-  ((PlanetModelStub*)SP_PlanetModel())->SnapA(b, 0, a);
+  ((PlanetModelStub*)SP::PlanetModel())->SnapA(b, 0, a);
   bool far = 49.0f < (a.z - b.z) * (a.z - b.z) + (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x);
 
   if ((g_168d82c & 1) == 0) {
@@ -791,7 +795,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   if (g_168d828 == 0) {
     if (!far)
       return;
-    void* em = SP_EffectsManagerI();
+    void* em = SP::EffectsManager();
     if (g_168d828 != 0) {
       g_168d828 = 0;
       (*(FnVoid)(*(char**)em + 4))(em);
@@ -802,7 +806,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
     XformMsg_s00c0_45a0 msg;
     (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
     Quaternion q;
-    ((PlanetModelStub*)SP_PlanetModel())->BuildSurfaceOrientation(q, a);
+    ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
     Matrix33T* m = &Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
     (*(FnVoid)(*(char**)loco + 0x74))(loco);
     (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
@@ -823,7 +827,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   XformMsg_s00c0_45a0 msg;
   (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
   Quaternion q;
-  ((PlanetModelStub*)SP_PlanetModel())->BuildSurfaceOrientation(q, a);
+  ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
   Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
   (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
 }

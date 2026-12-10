@@ -12,6 +12,12 @@
 #include "SP/cSPGameDataUFO.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cGamePlantManager; }
+namespace SP { ::SP::cGamePlantManager* GamePlantManager(); }  // 0x00b3d3b0
 using SP::cPropertyList;
 #pragma warning(disable: 4100)
 
@@ -29,7 +35,6 @@ struct RecordKeyLess {
 extern "C" void* __cdecl FUN_01021260();                       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr helper
 extern "C" void __cdecl FUN_00d52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
-extern "C" void* __cdecl FUN_00b3d3b0();                       // 0xb3d3b0  PlanetModel (0 args)
 extern "C" void  __cdecl FUN_00cd7d10();
 extern "C" void  __cdecl FUN_00d3d420();
 extern "C" void  __cdecl FUN_00ae5ea0();
@@ -101,8 +106,6 @@ struct DebugDrawObj {
     void begin(float* pos, float radius);   // 0xb2d870
     void flush(unsigned flags);             // 0xb2a750
 };
-extern "C" PlanetModelObj* FUN_00b3d350();   // SP::PlanetModel
-extern "C" DebugDrawObj* FUN_00b3d3b0_s00bb_d730();     // debug-draw singleton
 struct PlanetSceneObj {
     int  field_38;                 // +0x38
 };
@@ -253,7 +256,6 @@ struct SimSaveGame { void* FUN_00bbf1f0(); };
 // ---- items of slice s00bbf630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
 extern "C" int   FUN_01021080();                                                               // 0x01021080 GetUniverseContext
-extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 uint gLastEntryId;   // 0x0168a478, bumped for each new entry
 struct AutoRef {
     virtual void AddRef();     // vtable +0x00
@@ -374,7 +376,7 @@ struct cGameNounManager {
     void  RemoveNoun(void* noun);                                                // 0x00b225d0
     void* CreateNoun(uint32_t type);                                             // 0x00b20c60
 };
-inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)FUN_00b3d300(); }
+inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
 struct WNode {
     uint8_t  pad00[0x3c];
     void**   mpBegin;   // +0x3c
@@ -614,14 +616,14 @@ void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, Cmp
 // @ 0x00bbd6c0
 void __stdcall FUN_00bbd6c0(int* param_1)
 {
-    TObj* hud = (TObj*)*(void**)((char*)FUN_00b3d3b0() + 0x38);
+    TObj* hud = (TObj*)*(void**)((char*)SP::GamePlantManager() + 0x38);
     hud->F_f921d0(0x80, 0);
     unsigned n = (unsigned)((param_1[1] - param_1[0]) >> 4);
     for (unsigned i = 0; i < n; i++) {
         char* e = (char*)param_1[0] + i * 0x10;
         FUN_00bbd2a0(e, *(float*)(e + 0xc), hud);
     }
-    ((TObj*)FUN_00b3d3b0())->F_b2a750(0xf);
+    ((TObj*)SP::GamePlantManager())->F_b2a750(0xf);
 }
 
 // @ 0x00bbd730
@@ -629,8 +631,8 @@ void __stdcall FUN_00bbd730(int* param_1, char param_2)
 {
     if (*param_1 != param_1[1]) {
         bool hit = false;
-        float step = ((PlanetModelObj*)FUN_00b3d350())->get_radius() * 0.0078125f;
-        PlanetSceneObj* scene = (PlanetSceneObj*)FUN_00b3d3b0_s00bb_d730();
+        float step = ((PlanetModelObj*)SP::PlanetModel())->get_radius() * 0.0078125f;
+        PlanetSceneObj* scene = (PlanetSceneObj*)SP::GamePlantManager();
         char* grid = ((GridObj*)scene->field_38)->data;
 
         float* p = (float*)*param_1;
@@ -747,7 +749,7 @@ void __stdcall FUN_00bbd730(int* param_1, char param_2)
         } while (next != end);
 
         if (hit && param_2 != 0) {
-            ((DebugDrawObj*)FUN_00b3d3b0_s00bb_d730())->flush(0xf);
+            ((DebugDrawObj*)SP::GamePlantManager())->flush(0xf);
         }
     }
 }
@@ -757,7 +759,7 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
 {
     float radius2 = param_2 * param_2;
 
-    ((DebugDrawObj*)FUN_00b3d3b0_s00bb_d730())->begin(param_1, radius2);
+    ((DebugDrawObj*)SP::GamePlantManager())->begin(param_1, radius2);
 
     void* planet = FUN_01021260();
     if (planet == 0)
@@ -824,7 +826,7 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
         qi = qn;
     } while (n < 3);
 
-    SurfaceObj* surface = (SurfaceObj*)FUN_00b3d350();
+    SurfaceObj* surface = (SurfaceObj*)SP::PlanetModel();
     int st[4];
     surface->first(st);
 
@@ -875,7 +877,7 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
         out |= 2;
     if (flags[2] != 0)
         out |= 4;
-    ((DebugDrawObj*)FUN_00b3d3b0_s00bb_d730())->flush(out);
+    ((DebugDrawObj*)SP::GamePlantManager())->flush(out);
 }
 
 // @ 0x00bbdff0
@@ -928,7 +930,7 @@ void __stdcall FUN_00bbdff0(float* param_1, float param_2)
     if (*(int*)((char*)qi + 0x50) != 0)
         *(int*)((char*)qi + 0x50) = 0;
 
-    SurfaceObj* surface = (SurfaceObj*)FUN_00b3d350();
+    SurfaceObj* surface = (SurfaceObj*)SP::PlanetModel();
     int st[4];
     surface->first(st);
 

@@ -22,6 +22,12 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 bool FUN_010423d0();  // 0x010423d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -111,7 +117,6 @@ extern void* __cdecl FUN_00ffbe50();
 extern void* __cdecl FUN_00b3d350();
 extern void* __cdecl FUN_00c37360();
 extern void* __cdecl FUN_00b3d380();
-extern void* __cdecl FUN_0067ddd0();
 typedef float f32;
 #define VT(p) (*(void***)(p))
 struct cSPVector3_s0101_75b0 {
@@ -1376,7 +1381,6 @@ struct cSPSimulatorSpaceGame_s0101_c780 {
 };
 }
 namespace SP {
-void* __cdecl App();            // 0x67dd10
 }
 namespace SP {
 void* __cdecl GetUFOSimulator_s0101_c780();  // 0xffbe50
@@ -1437,7 +1441,6 @@ extern "C" void  FUN_007c4bc0();                     // 0x7c4bc0  cViewer::FUN_0
 extern "C" void  FUN_007c5350();                     // 0x7c5350  cViewer::SetViewAngle (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_007c4c40();                     // 0x7c4c40  cViewer::SetCameraToWorld (thiscall, 1 arg, ret 4)
 extern "C" void  FUN_0101ad50();                     // 0x101ad50 (thiscall, 0 args)
-extern "C" void* FUN_00b3d280();                     // 0xb3d280  GetCameraCtl
 extern "C" void  FUN_00b10540();                     // 0xb10540  cTerrainCameraController::FUN_00b10540 (thiscall, 3 args, ret 0xc)
 extern "C" float DAT_016dd444_s0101_ec40;   // 0x16dd444  invalid-position sentinel x
 extern "C" float DAT_016dd448_s0101_ec40;   // 0x16dd448  invalid-position sentinel y
@@ -1898,7 +1901,7 @@ void __cdecl FUN_01017fe0()
 {
     void** slot = (void**)((u8*)FUN_00b3d470() + 0xc4);
     if (*slot == 0) {
-        void* effects = FUN_0067ddd0();
+        void* effects = SP::EffectsManager();
         void** slot2 = (void**)((u8*)FUN_00b3d470() + 0xc4);
         void* old = *slot2;
         if (old != 0) {
@@ -3126,7 +3129,7 @@ void cSPSpacePlanetCameraController_s0101_c780::FUN_0101c780(float a1, float* a2
         return;
 
     // Bring up a camera frame for the current viewer.
-    void* app = App();
+    void* app = SP::App();
     if (app != 0) {
         void* viewer = VCall0(app, 0x50);
         if (viewer != 0) {
@@ -3288,8 +3291,8 @@ L_ec80:
   float local_4c[3];
   FUN_01042480(local_4c, pf);
 
-  if (FUN_00b3d280() != 0) {
-    ((void (__thiscall*)(void*, float, float, float))FUN_00b10540)(FUN_00b3d280(), local_4c[1], local_4c[2], local_4c[0] * 0.5f);
+  if (SP::ActiveGameCamera() != 0) {
+    ((void (__thiscall*)(void*, float, float, float))FUN_00b10540)(SP::ActiveGameCamera(), local_4c[1], local_4c[2], local_4c[0] * 0.5f);
   }
 }
 

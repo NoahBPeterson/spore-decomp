@@ -20,10 +20,14 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cGonzagoSystem; }
+namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 namespace SP { class cGameTimeManager; class cIPropertyManager; }
 namespace SP {
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
 }
 using EA::Random::RandomLinearCongruential;
 using SP::cCombatant;
@@ -34,7 +38,6 @@ extern void FUN_00bcb3d0(void);                                                 
 extern void FUN_00bc86e0(double dTime, void* pTree, void* pArg, void* pBlocks,
                          void* pFree, int iAlign);                               // 0x00bc86e0
 extern unsigned long long FUN_00b316c0(void);                                    // 0x00b316c0
-extern int FUN_00b3d230(void);                                                   // 0x00b3d230
 extern void* FUN_00bcaf70(void* pTable, int iPlanIndex, int iFlag);              // 0x00bcaf70
 extern void FUN_00bcaf40(void* pNoun);                                           // 0x00bcaf40
 extern void ForceOrdersUpdate(void* pCitizen);                        // cSPCreatureCitizen
@@ -1315,7 +1318,7 @@ void Shutdown(cTribePlanner* pThis)
 {
     if (pThis->mpBehaviorTreeData) {
         if (pThis->mpBehaviorTreeData->mpBehaviorTree) {
-            if (FUN_00b3d230() != 0 && SP::GameTimeManager() != 0) {
+            if (SP::GonzagoSystem() != 0 && SP::GameTimeManager() != 0) {
                 FrameContext ctx;
                 ctx.mpOwner = pThis->mpAuxObject;
                 ctx.mPad04 = 0;

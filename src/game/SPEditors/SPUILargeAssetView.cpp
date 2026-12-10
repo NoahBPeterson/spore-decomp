@@ -9,6 +9,8 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { class cIAppSystem; }
+namespace SP { ::SP::cIAppSystem* AppSystem(); }  // 0x0067dd00
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
@@ -52,7 +54,6 @@ struct ColourCfg {
 extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
-void* __cdecl SP_AppSystem();                        // 0x0067dd00
 void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
 struct RefObj_s0066_bf70 {
     virtual void v0();
@@ -884,7 +885,7 @@ void __fastcall FUN_0066c370(void* self)
 {
     if (*(uint8_t*)((char*)self + 0xac)) {
         *(uint8_t*)((char*)self + 0xac) = 0;
-        void* app = SP_AppSystem();
+        void* app = SP::AppSystem();
         ((FnVoidI)VT(app)[16])(app, 0);
     }
     *(uint8_t*)((char*)self + 0x9e) = 0;

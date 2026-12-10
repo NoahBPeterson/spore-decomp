@@ -13,8 +13,9 @@
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
 namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace SP { class cGameTimeManager; }
 namespace SP {
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
 }
 using EA::Swarm::cIVisualEffect;
 

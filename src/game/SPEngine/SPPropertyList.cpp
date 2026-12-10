@@ -20,6 +20,8 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 extern "C" long _InterlockedExchange(volatile long*, long);
@@ -42,7 +44,6 @@ void Memset32(void* dest, int value, int count);                              //
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-void* PropertyManager();                                                      // 0x0067de30
 SP::cPollinator* GetPollinator();                                             // 0x0067cb30
 
 namespace EA {
@@ -1404,7 +1405,7 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
 {
   if (key < mNumDirectProps) {
     const_cast<EA::Variant&>(mTempDirectVariant) =
-        *((IPropertyManagerInternal*)PropertyManager())->GetPropertyDef(key);
+        *((IPropertyManagerInternal*)SP::PropertyManager())->GetPropertyDef(key);
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
@@ -1536,7 +1537,7 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
   if (bResult && nCount < 0) {
     int key[3] = {0, 0, 0};
     bResult = EA::IO::ReadInt32(stream, key, 3, 0);
-    void* mgr = PropertyManager();
+    void* mgr = SP::PropertyManager();
     if (mParent.mpObject) {
       cPropertyList* old = mParent.mpObject;
       mParent.mpObject = 0;
@@ -1574,7 +1575,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
   UIntVector* v = (UIntVector*)ids;
   PairsCopyBytes(v->mpBegin, v->mpEnd, 0);
   v->mpEnd = ShrinkUIntEnd(v->mpBegin, v->mpEnd);
-  IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)PropertyManager();
+  IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)SP::PropertyManager();
   for (unsigned int i = 1; i < mNumDirectProps; i++) {
     const EA::Variant* entry = mgr->GetPropertyDef(i);
     if (entry->mTypeId != 0) {

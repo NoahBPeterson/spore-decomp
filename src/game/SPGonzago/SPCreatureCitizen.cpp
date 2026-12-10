@@ -43,6 +43,16 @@ extern "C" char g_146ad60[];
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace SP { class cSPUIEventLog; }
+namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace SP { class cGameBehaviorManager; }
+namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 using SP::cSpeciesArchetype;
 using SP::cAnimatingCreature;
 using SP::cSPTimer;
@@ -562,7 +572,6 @@ public:
     Vec3 mTargetPosition;                       // 0x58
 };
 void* PlanetModelGet();
-void* NounManager();
 void* GetCreatureRoot();
 float GetRandomFloat(float fMin, float fMax);
 void PreserveAnimation(uint32_t nAnimationGuid, uint32_t nFlags);
@@ -627,10 +636,6 @@ extern u32   gU_0168dbb8;                        // 0x0168dbb8
 void  __cdecl FUN_009ff7c0(u32 a1, u32 a2, void* a3);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
 void  __cdecl FUN_00bca810(u32 a1, u32 a2, void* a3, f32 a4, void* a5, u32 a6); // 0x00bca810
 void  __cdecl FUN_00bca040(u32 a1);                  // 0x00bca040
-void* __cdecl FUN_00b3d280();                        // 0x00b3d280  GetCameraCtl
-void* __cdecl FUN_00b3d300();                        // 0x00b3d300  NounManager
-void* __cdecl FUN_00b3d380();                        // 0x00b3d380  GameTimeManager
-void* __cdecl FUN_00b3d3e0();                        // 0x00b3d3e0  EventLog
 void* __cdecl FUN_004d9050(void* a1);                // 0x004d9050
 void* __cdecl FUN_004d9030(void* a1);                // 0x004d9030
 void* __cdecl FUN_00c9cec0(u32 a1);                  // 0x00c9cec0
@@ -1680,7 +1685,6 @@ class cTribeStrategyObject {
 public:
     void FUN_00cca880(void* pCitizen, i32_s00c2_78e0 nTool);   // 0x00cca880
 };
-void* __cdecl FUN_00b3d260();                   // 0x00b3d260
 void* __cdecl cTribeModeStrategy_Instance();    // 0x00cd40b0
 void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // ---- items of slice s00c278e0 end
@@ -2241,7 +2245,7 @@ void cCreatureBase::SetCasted(bool bCasted)
             return;
         }
     }
-    ((cGameNounManager*)NounManager())->RemoveNoun(this);
+    ((cGameNounManager*)SP::NounManager())->RemoveNoun(this);
 }
 
 // @ 0x00c235e0
@@ -2523,7 +2527,7 @@ bool cSPCreatureCitizen::IsBefriended() const
     if (citizen->IsAvatarSpecies()) {
         if (citizen->mpOwnerTribe != nullptr) {
             CitizenTribeView* playerTribe = reinterpret_cast<CitizenTribeView*>(
-                static_cast<SP::cGameNounManager*>(NounManager())->GetPlayerTribe());
+                static_cast<SP::cGameNounManager*>(SP::NounManager())->GetPlayerTribe());
             CitizenTribeView* tribe = citizen->mpOwnerTribe;
             befriended = GetCitizenRelationshipManager()->GetAttitude(
                 tribe->mpVTable->GetPoliticalID(tribe),
@@ -2734,7 +2738,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c242b0(u32 param_2)
     MOPS((u8*)this + 0xfd0)->FUN_00bc3110();
     u32 noun = *(u32*)((u8*)this + 0x1030);
     if (noun)
-        MOPS(FUN_00b3d300())->FUN_00b225d0((void*)noun);
+        MOPS(SP::NounManager())->FUN_00b225d0((void*)noun);
     u32 noun2 = *(u32*)((u8*)this + 0x1030);
     if (noun2)
     {
@@ -2932,7 +2936,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
             u32 pop = MOPS(tribe)->FUN_00c8f370();
             *(u32*)((u8*)gP_0169b41c + 0xc) = pop;
             void* r3 = (void*)((void* (__thiscall*)(void*))VT((u8*)tribe + 0x120)[0x2c / 4])((u8*)tribe + 0x120);
-            MOPS(FUN_00b3d3e0())->FUN_00dd8640(0x11c9ad29, 0x182cd6ce, r3, 0, 1, 0);
+            MOPS(SP::EventLog())->FUN_00dd8640(0x11c9ad29, 0x182cd6ce, r3, 0, 1, 0);
         }
         MOPS((u8*)mpFieldb4c + 8)->FUN_00bc97f0(0, 0x200, gF_01486110, 0);
     }
@@ -2943,7 +2947,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
     *(u32*)((u8*)mpFieldb4c + 0x5fc) |= 2;
     u32 noun = *(u32*)((u8*)this + 0x1030);
     if (noun)
-        MOPS(FUN_00b3d300())->FUN_00b225d0((void*)noun);
+        MOPS(SP::NounManager())->FUN_00b225d0((void*)noun);
     u32 noun2 = *(u32*)((u8*)this + 0x1030);
     if (noun2)
     {
@@ -2986,7 +2990,7 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
         else if (mFieldeac == 1) flags |= 0x800;
         else if (mFieldeac == 2) flags |= 0x1000;
         u32 v = (u32)MOPS((u8*)mpFieldb4c + 8)->FUN_00bc9980(saved);
-        MOPS(FUN_00b3d380())->FUN_00b316c0();
+        MOPS(SP::GameTimeManager())->FUN_00b316c0();
         void* pw = (u8*)mpFieldb4c;
         FUN_00d995f0(saved, 0.0, *(u32*)pw, this, (void*)((u8*)pw + 0x1d0),
                                  *(u32*)((u8*)pw + 0x5e8), flags, v);
@@ -3012,10 +3016,10 @@ void cCreatureBase_s00c2_3f80::FUN_00c248d0(i32 param_2)
     if (mpField1030)
     {
         f32 d = gF_0143ee00;
-        if (FUN_00b3d280())
+        if (SP::ActiveGameCamera())
         {
             struct { f32 a, b, c, d; } q;
-            MOPS(FUN_00b3d280())->FUN_00b137d0(&q);
+            MOPS(SP::ActiveGameCamera())->FUN_00b137d0(&q);
             f32* p = (f32*)((void* (__thiscall*)(void*))VT((u8*)mpField1030 + 0x70)[0x2c / 4])((u8*)mpField1030 + 0x70);
             f32 dx = p[0] - q.a;
             f32 dy = p[1] - q.b;
@@ -4142,7 +4146,7 @@ void cCreatureBase_s00c2_78e0::funcC4h()
 void cGameData_s00c2_78e0::RemoveOwner()
 {
     if (mpNoun != nullptr)
-        ((cGameNounManager_s00c2_78e0*)FUN_00b3d300())->RemoveNoun(mpNoun);
+        ((cGameNounManager_s00c2_78e0*)SP::NounManager())->RemoveNoun(mpNoun);
 
     if (mpNoun != nullptr) {
         cRefCounted* pNoun = mpNoun;
@@ -4170,7 +4174,7 @@ void cGameData_s00c2_78e0::RemoveOwner()
         p58 = mField58;
     }
 
-    ((cDispatchObject_s00c2_78e0*)FUN_00b3d260())->CallArg(0x3c, p58);
+    ((cDispatchObject_s00c2_78e0*)SP::BehaviorManager())->CallArg(0x3c, p58);
     FUN_00c1c8e0();
 
     mVec1018.Erase(mVec1018.mpBegin, mVec1018.mpEnd);

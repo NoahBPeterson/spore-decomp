@@ -37,6 +37,10 @@ extern "C" char g_14613b8[];
 using SP::cGonzagoTimer;
 using SP::cSpeciesProfile;
 #include "eastl/map.h"
+namespace SP { class cGonzagoSystem; }
+namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 using eastl::rbtree_node_base;
 using SP::cStringTokenTranslator;
 
@@ -791,7 +795,6 @@ struct LabelMgr
 void* __cdecl SP_NounManager();                       // 0x00b3d300
 void* __cdecl SP_StarManager();                       // 0x00b3d2a0
 void* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
-void* __cdecl SP_App();                               // 0x0067dd10
 int   __cdecl FUN_01021090();                         // 0x01021090  player empire id
 void* __cdecl FUN_00b3d4c0();                         // 0x00b3d4c0
 void* __cdecl FUN_00401090();                         // 0x00401090  species manager
@@ -2172,7 +2175,6 @@ struct Mgr_s00b6_94a0 {
 };
 Mgr_s00b6_94a0* g_pMgr_s00b6_94a0;                                // 0x01687348
 void*  __cdecl GetTriggerMgr();             // 0x00b3d4d0
-void*  __cdecl FUN_00b3d230();              // 0x00b3d230
 struct Checkable { unsigned char Check(); };// 0x00b5ca60
 void*  __cdecl WindowManager();             // 0x0067caa0
 int    __cdecl GetRecorderState();          // 0x00435e90
@@ -3483,7 +3485,7 @@ int FUN_00b67c70(Obj* o)
 // @ 0x00b67dc0
 bool FUN_00b67dc0(const Vec3* in, Vec2* out)
 {
-	App* app = (App*)SP_App();
+	App* app = (App*)SP::App();
 	float* m = (float*)app->vt->m58(app);
 	float x = in->x, y = in->y, z = in->z;
 
@@ -4364,7 +4366,7 @@ void FUN_00b69990(IV_s00b6_94a0* o)
     void* trig = GetTriggerMgr();
     int st = *(int*)((char*)trig + 0x2c);
     if (st == 1 || st == 2) return;
-    Checkable* c = (Checkable*)FUN_00b3d230();
+    Checkable* c = (Checkable*)SP::GonzagoSystem();
     if (c->Check()) {
         IV_s00b6_94a0* wm = (IV_s00b6_94a0*)WindowManager();
         IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int))VT(wm, 0x48))(wm, 1);
@@ -4535,7 +4537,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
         pos.x = ux * h + dx;
         pos.y = uy * h + dy;
         pos.z = uz * h + dz;
-        void* app = SP_App();
+        void* app = SP::App();
         char* cam = (char*)((void*(__thiscall*)(void*))VT(app, 0x58))(app);
         float z = (((*(float*)(cam + 0x48) * pos.x + *(float*)(cam + 0x68) * pos.z) +
                     *(float*)(cam + 0x58) * pos.y) + *(float*)(cam + 0x78)) * g_1687948;
@@ -4574,7 +4576,7 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
     pos.x = kDir.x * h + d->x;
     pos.y = kDir.y * h + d->y;
     pos.z = kDir.z * h + d->z;
-    void* app = SP_App();
+    void* app = SP::App();
     char* cam = (char*)((void*(__thiscall*)(void*))VT(app, 0x58))(app);
     Vec2 q;
     FUN_007c4180(&q, &pos);

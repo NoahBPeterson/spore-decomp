@@ -38,6 +38,10 @@ extern float g_f1569648;   // 0x01569648
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include <intrin.h>
 #include <stddef.h>
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace SP { namespace Audio { class cISystem; } }
+namespace SP { ::SP::Audio::cISystem* AudioSystem(); }  // 0x0067cb00
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -2094,7 +2098,6 @@ extern float g_thr10000;  // 0x01569af0  (10000.0f)
 extern float g_thr50;     // 0x01569af4  (50.0f)
 u32   __cdecl GetSystemAT();                          // 0x00a206f0 EA::Audio::GetSystemAT
 u32   __cdecl GetCurrentGameMode_s00b4_e1d0();                   // 0x00b5b800 SP::GetCurrentGameMode
-u32   __cdecl AudioSystem();                          // 0x0067cb00 SP::AudioSystem
 void  __cdecl Simulator_OnEvent(void* info);          // 0x00f31220 Simulator_OnEvent
 void  __cdecl FUN_00b4d470(char* dst, char* src);     // 0x00b4d470 repack into a dense record
 void  __cdecl FUN_00b4dee0(char* self, u8 flag, float* out); // 0x00b4dee0 capsule/sphere contact
@@ -2554,7 +2557,6 @@ extern void  __stdcall FUN_00b4b590(void* p);
 extern void  __cdecl FUN_00b41020();
 extern void  __cdecl FUN_00b4fd80(void* obj);
 extern void* __fastcall FUN_0067de30();                 // SP::PropertyManager
-extern void* __fastcall FUN_00b3d300();                 // SP::NounManager
 extern void* __fastcall FUN_00d20610(void* self);       // SP::cLocomotiveObject::GetVelocity
 extern int   __cdecl FUN_00ac9310(void* a, void* b, char flag);
 extern void  __fastcall FUN_00b515e0(void* self);
@@ -6290,7 +6292,7 @@ void __cdecl FUN_00b4c730(void* obj)
     else
         h = 0;
 
-    void* nm  = FUN_00b3d300();
+    void* nm  = SP::NounManager();
     void* vec = ((Recv*)nm)->FUN_00b21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                           (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8);
     void* sub = (char*)h + 0xc0;
@@ -6316,7 +6318,7 @@ void __cdecl FUN_00b4c7c0(void* obj)
     else
         h = 0;
 
-    void* nm  = FUN_00b3d300();
+    void* nm  = SP::NounManager();
     void* vec = ((Recv*)nm)->FUN_00b21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                           (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8);
     void* sub = (char*)h + 0xc0;
@@ -6340,7 +6342,7 @@ void __cdecl FUN_00b4c850(void* obj, void* arg2)
     if (vel[0] == g_167eb8c && vel[1] == g_167eb90 && vel[2] == g_167eb94)
         return;
 
-    void* nm  = FUN_00b3d300();
+    void* nm  = SP::NounManager();
     void* vec = ((Recv*)nm)->FUN_00b21340((void*)0x00cd7d10, (void*)0x00d3d420,
                                           (void*)0x00ad48b0, (void*)0x00b1e500, (void*)0x018ebadc);
 
@@ -6898,7 +6900,7 @@ void __cdecl FUN_00b4e820(char* a1, char a2, char a3, float* a4)
             info.pGameDataA = a1;
             Simulator_OnEvent(&info);
         }
-        if (AudioSystem() != 0) {
+        if (SP::AudioSystem() != 0) {
             char* t;
             if (a1 != 0) {
                 t = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);
@@ -6936,7 +6938,7 @@ void __cdecl FUN_00b4e980(char* a1, u32 a2, u32 a3, char a4, char a5, float* a6)
             info.pGameDataA = a1;
             g_eventHandler(&info);
         }
-        if (AudioSystem() != 0) {
+        if (SP::AudioSystem() != 0) {
             char* t;
             if (a1 != 0) {
                 t = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);
@@ -6994,7 +6996,7 @@ void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
             info.pGameDataB = a2;
             g_eventHandler(&info);
         }
-        if (AudioSystem() != 0) {
+        if (SP::AudioSystem() != 0) {
             char* t1;
             if (a1 != 0) {
                 t1 = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);

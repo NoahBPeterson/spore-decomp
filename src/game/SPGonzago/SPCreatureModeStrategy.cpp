@@ -50,6 +50,10 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameInputManager; }
+namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -641,7 +645,6 @@ void   RecomputeZoom();                                  // 0x00d2e720  (this fi
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl X_NounManager();                      // 0x00b3d300
-extern "C" void* __cdecl X_GameInputManager();                 // 0x00b3d250
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_CreatureModeStrategy_Instance();    // 0x00d38840
 extern "C" void* __cdecl X_FUN_00d99500(void*);                // 0x00d99500
@@ -1767,7 +1770,6 @@ extern FloatVector g_0169e35c;
 
 // ---- items of slice s00d3f9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*       __cdecl SP_EffectsManager();     // 0x0067ddd0
-extern "C" void*       __cdecl SP_MessageServer();      // 0x0067dcc0
 extern "C" void*       __cdecl SP_PlanetModel();        // 0x00b3d350
 extern "C" void*       __cdecl SP_PosseSimulatorInstance(); // 0x00d539d0
 extern "C" void*       __cdecl FUN_00b3d480(int);       // 0x00b3d480
@@ -4261,20 +4263,20 @@ bool cCreatureLevelUpScenario::HasBrainUpgrade()
 // @ 0x00d38890
 void cCreatureModeStrategy_s00d3_77f0::OnFocusChange(bool hasFocus)
 {
-    ((cGameInputManager*)X_GameInputManager())->OnFocusChange(hasFocus);
+    ((cGameInputManager*)SP::GameInputManager())->OnFocusChange(hasFocus);
 }
 
 // @ 0x00d388a0
 void cCreatureModeStrategy_s00d3_77f0::OnMouseMove(int a, float b, float c, int d)
 {
-    void* m = X_GameInputManager();
+    void* m = SP::GameInputManager();
     ((FnVIFFI)VTBL(m)[0x58 / 4])(m, a, b, c, d);
 }
 
 // @ 0x00d388d0
 void cCreatureModeStrategy_s00d3_77f0::OnMouseButton(int a, float b, float c, int d)
 {
-    void* m = X_GameInputManager();
+    void* m = SP::GameInputManager();
     ((FnVIFFI)VTBL(m)[0x54 / 4])(m, a, b, c, d);
 }
 
@@ -6260,7 +6262,7 @@ void __cdecl FUN_00d3fcf0()
     int mode = GetTierForTerrain();
     ((TFnVI)VT(av, 0xdc))(av, mode);
 
-    void* ms = SP_MessageServer();
+    void* ms = SP::MessageServer();
     ((TFnVIII)VT(ms, 0x14))(ms, 0x6579712, 0x24947c07, 0);
 
     void* ps = SP_PosseSimulatorInstance();

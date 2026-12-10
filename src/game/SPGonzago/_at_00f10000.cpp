@@ -39,6 +39,16 @@ extern "C" char g_148be14[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { namespace Audio { class cISystem; } }
+namespace SP { ::SP::Audio::cISystem* AudioSystem(); }  // 0x0067cb00
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
+namespace SP { class cGameModeManager; }
+namespace SP { ::SP::cGameModeManager* GameModeManager(); }  // 0x00b3d320
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
 int GetRecorderState();  // 0x00435e90
@@ -397,7 +407,6 @@ void SPUIHelpers_AnchorWindowToWindow(void* a, void* b, int c, int d);          
 char f_00eed9c0(void* a, void* b);                                                 // 0xeed9c0
 void f_00ed1350(void* win, int a);                                                 // 0xed1350
 void GetPropertyAsKey(void* item, unsigned key, void* out);                        // 0x6a1250
-void* SP_PropertyManager();                                                        // 0x67de30
 void* GetEditorUI();                                                               // 0x401020
 struct EVeh {
   void* Init(ResourceKey key, unsigned x, unsigned y, unsigned z, bool w);  // 0x59f030
@@ -577,7 +586,6 @@ extern "C" void  FUN_00f12a60(void*);        // 0x00f12a60
 extern "C" void  FUN_00f12eb0();             // 0x00f12eb0
 extern "C" void* FUN_00607a60();             // 0x00607a60  AuthManager
 extern "C" void  FUN_00f46920(void*, void*);// 0x00f46920  cOnlineTab::Shutdown
-extern "C" void* EA_ResourceMan_GetManager();  // 0x0067dcd0
 extern "C" void  FUN_00f12700(void*, void*);// 0x00f12700
 extern "C" void* FUN_00f46b50(void*);        // 0x00f46b50
 extern "C" void  FUN_00806e40(void*, int, int); // 0x00806e40  SPUIHelpers::AutoSizeWindowForText
@@ -2428,7 +2436,6 @@ struct BarIface                                     // object released through s
 };
 void* SP_MessageServer();                           // 0x0067dcc0
 void  Messaging__RemoveHandler(void*, void*, void*, void*, void*);   // 0x00571db0
-void* SP_TerrainMgr();                              // 0x00b3d320
 struct TerrainMgr
 {
     void* GetTerrain();                             // 0x00b1de80
@@ -3027,7 +3034,6 @@ struct IControlObj
     char pad[0x70 - 4];
     int mState74;                                      // +0x70
 };
-void* __cdecl FUN_00b3d240();                          // 0x00b3d240
 bool __cdecl cScenarioPlayProgressBar_Pred(void*);     // 0x00f19e00
 void __cdecl ScenarioTutorials_CloseWindow();          // 0x00efcae0
 int  __cdecl GetRecorderState_s00f1_9e70();                       // 0x00435e90
@@ -3551,7 +3557,6 @@ struct PtrVec_s00f1_ef90
 void  FUN_00f1ad00(int);                        // 0x00f1ad00
 void* FUN_00572020_s00f1_ef90(void*, int);                 // 0x00572020
 void* FUN_00eed8c0(void*);                      // 0x00eed8c0
-void* SP_AudioSystem();                         // 0x0067cb00
 void  FUN_00657240(void*, void*, void*);        // 0x00657240
 void  FUN_006572b0(void*);                      // 0x006572b0
 void  FUN_00dd1c50(unsigned, void*);            // 0x00dd1c50
@@ -4004,7 +4009,7 @@ void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
     PropVal* local24 = 0;
     if (type == (int)0xe03db96) {
         const Key& key = mpPaletteItem->mItemKey;
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         PropVal* dead = local24;
         if (dead) {
             local24 = 0;
@@ -4017,7 +4022,7 @@ void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
             m2c = pe[1];
             m30 = pe[2];
             PropVal* tmp2 = 0;
-            PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
+            PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
             PropVal* dead2 = tmp2;
             if (dead2) {
                 tmp2 = 0;
@@ -4033,7 +4038,7 @@ void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
         }
     } else if (type == (int)0x4d7d9be4) {
         const Key& key = mpPaletteItem->mItemKey;
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         PropVal* dead = local24;
         if (dead) {
             local24 = 0;
@@ -4046,7 +4051,7 @@ void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
             m2c = pe[1];
             m30 = pe[2];
             PropVal* tmp2 = 0;
-            PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
+            PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
             PropVal* dead2 = tmp2;
             if (dead2) {
                 tmp2 = 0;
@@ -4377,7 +4382,7 @@ bool cSPUIProgress::FUN_00f135b0(int bFlag)
     void* pMeta = 0;
     void* pHolder = 0;
 
-    void** mgr = (void**)EA_ResourceMan_GetManager();
+    void** mgr = (void**)SP::ResourceManager();
     typedef bool (__thiscall* FnLookup)(void*, void*, void*, int, int, int, int);
     if (((FnLookup)(*(void***)mgr)[0xc / 4])(mgr, &key, &pHolder, 0, 0, 0, 0)) {
         void* q = pHolder ? ((FnPI)(*(void***)pHolder)[0xc / 4])(pHolder, 0x30bdee3) : 0;
@@ -6573,7 +6578,7 @@ void __stdcall FUN_00f19e70(void* target, bool* outA, bool* outB)
     if (gScenarioInteract.selectRange > d)
     {
         int selected = 0;
-        void* mgr = FUN_00b3d240();
+        void* mgr = SP::GameViewManager();
         void* vt = *(void**)mgr;
         typedef bool (__thiscall* Fn)(void*, Vec3*, Vec3*, bool (__cdecl*)(void*), int*, BBox*, int);
         Fn fn = (Fn)((void**)vt)[0x50 / 4];
@@ -7203,7 +7208,7 @@ void PB_s00f1_ae10::Add(PBEl* e, void* a, void* b)
     ++e->count;
     int th = e->threshold;
     if (e->type == 7 && e->flag34) {
-        void* o = FUN_00b3d240();
+        void* o = SP::GameViewManager();
         ((PFnSpawn)((void**)*(void**)o)[0x17])(o, 0x7b11813, &pa, &gOriginPos, -1, -1, ta);
     }
     if (e->count >= th) {
@@ -8310,7 +8315,7 @@ void GoalVec::destroyRange(Goal* first, Goal* last)
 // @ 0x00f1e020
 void ReadConfig()
 {
-    void* t = ((TerrainMgr*)SP_TerrainMgr())->GetTerrain();
+    void* t = ((TerrainMgr*)SP::GameModeManager())->GetTerrain();
     if (t) {
         void* prop;
         PROP(0x6d95f3cc, 0xd, gT924)
@@ -8768,9 +8773,9 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1ef90(int index, char flag)
             else
                 h = 0;
             mpSoundHandle = h;
-            if (SP_AudioSystem() != 0)
+            if (SP::AudioSystem() != 0)
             {
-                void* a = SP_AudioSystem();
+                void* a = SP::AudioSystem();
                 void* b = (*(void* (__thiscall**)(void*))(*(char**)a + 0x1c))(a);
                 Vector3* pos = (Vector3*)(*(void* (__thiscall**)(void*, int))(*(char**)b + 0x10))(b, 0);
                 Vector3 v;

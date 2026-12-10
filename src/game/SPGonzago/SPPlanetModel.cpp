@@ -26,6 +26,12 @@ extern "C" char g_13ef094[];
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void FUN_00761cf0(int);  // 0x00761cf0
 int FUN_00921340(unsigned int);  // 0x00921340
 using eastl::sp_vector_allocator;
@@ -562,7 +568,6 @@ struct CityOps {
 struct NounMgrOps {
     void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
 };
-void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
 void FUN_00cd7d10(void);   // 0x00cd7d10
 void FUN_00d3d420(void);   // 0x00d3d420
 void FUN_00acdff0(void);   // 0x00acdff0
@@ -1471,8 +1476,6 @@ struct cPlanetModel_s00b8_32d0 {
 cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0();                    // 0x00b3d350, cdecl
 void QuaternionFromDirections(float* out, const float* a, const float* b); // 0x698180, cdecl
 void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
-void* PropertyManager();                        // 0x67de30, cdecl
-void* MessageServer();                          // 0x67dcc0, cdecl
 extern const Vec3POD kQuatRef;                  // 0x01688278
 struct HashTableA {
     char pad0[4];
@@ -3092,7 +3095,7 @@ float FUN_00b836b0(uint param_1, uint param_2)
 // @ 0x00b83870
 uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
 {
-    void* pm = PropertyManager();
+    void* pm = SP::PropertyManager();
     int listA = 0, listB = 0;
     // mpISphere slot +0xb4: return two parallel arrays (A stride 0xc, B stride 0x38) + count.
     uint count = ((uint (__thiscall*)(void*, int*, int*))(*(void***)mpISphere)[0xb4 / 4])(mpISphere, &listA, &listB);
@@ -3171,7 +3174,7 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
             local_40.vftable = 0;
             local_40.mFieldC = 0;
             local_40.mField10 = value;
-            void** piVar1 = (void**)MessageServer();
+            void** piVar1 = (void**)SP::MessageServer();
             ((void (__thiscall*)(void*, int, void*, int))(*(void***)piVar1)[0x14 / 4])(piVar1, 0x66603cd, &local_40, 0);
         }
         int iVar2 = mBegin + index * 0x18;
@@ -4097,7 +4100,7 @@ int32_t cCellGrid::CellFromDirection(float* dir)
 
     int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
     if (result == 0) {
-        void* nounMgr = FUN_00b3d300();
+        void* nounMgr = SP::NounManager();
         GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
             (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);

@@ -25,6 +25,8 @@
 #include "SP/cViewer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGonzagoSystem; }
+namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 bool FUN_01043500(unsigned int, int);  // 0x01043500
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -318,7 +320,6 @@ extern "C" void*        __cdecl App(void);            // 0x0067dd10
 extern "C" void*        __cdecl EffectsManagerPtr(void); // 0x0067ddd0
 extern "C" void*        __cdecl MessageServer(void);  // 0x0067dcc0
 extern "C" void*        __cdecl GetSpaceCombatTuning(void); // 0x01029940
-extern "C" void*        __cdecl FUN_00b3d230(void);   // 0x00b3d230
 extern "C" bool         __cdecl FUN_0102af80(int uId, void* pObj); // 0x0102af80
 extern "C" void         __cdecl FUN_010424c0(void* pDst, const void* pSrc); // 0x010424c0
 extern "C" void*        __cdecl FUN_0059aed0(void* pOut, const void* pV, const void* pQ); // 0x0059aed0
@@ -1987,7 +1988,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
     pData->mf610 = kBaseY;
     pData->mf614 = kBaseZ;
 
-    ((tHost*)FUN_00b3d230())->FUN_00b5cde0(0x1103193);
+    ((tHost*)SP::GonzagoSystem())->FUN_00b5cde0(0x1103193);
 
     tHost* pApp2 = (tHost*)App();
     tHost* pA2 = (tHost*)((void*(__thiscall*)(void*))VFN(pApp2, 0x50))(pApp2);

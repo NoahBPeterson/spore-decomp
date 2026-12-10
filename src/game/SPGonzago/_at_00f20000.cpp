@@ -22,6 +22,10 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include <math.h>
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00f1faa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -531,14 +535,12 @@ void* FUN_00ac8fa0(void* owner, unsigned int key, int d);               // 0x00a
 void  FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid); // 0x00f21d30
 void  FUN_00f22630(void* noun, void* spid);                             // 0x00f22630
 void* SP_NounManager(void);                                             // 0x00b3d300
-void* FUN_00b3d240(void);                                               // 0x00b3d240
 void  FUN_00f21080(void* a, void* b, float c, float d, float e);        // 0x00f21080
 void  FUN_00f20a60(void* out, void* in);                                // 0x00f20a60
 void  FUN_00f20be0(void* out, void* a, unsigned int b, unsigned int c,
                    unsigned int d, unsigned int e);                     // 0x00f20be0
 void  FUN_00f20cb0(void* a, void* b);                                   // 0x00f20cb0
 int*  FUN_00f213f0(void* a, void* b, int c);                            // 0x00f213f0
-void* SP_PropertyManager(void);                                         // 0x0067de30
 struct Fns {
     void   c0d0c0(unsigned a, int b);            // 0x00c0d0c0  CCB::d0c0
     void   c41d60(void* key);                    // 0x00c41d60
@@ -1625,7 +1627,7 @@ void FUN_00f23220(int* a, void* b, float c, float d, float e)
     vec.a = 0;
     vec.b = 0;
     vec.c = 0;
-    void* w = FUN_00b3d240();
+    void* w = SP::GameViewManager();
     ((Evt*)w)->v48(b, d, &vec, 0, 0, 0);
     FUN_00f21080(a, &vec, c, d, e);
 }
@@ -1662,7 +1664,7 @@ void* FUN_00f238e0(int* arg)
 {
     void* local = 0;
     unsigned int h = EA::Hash::FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (local) {
         void* t = local;
         local = 0;

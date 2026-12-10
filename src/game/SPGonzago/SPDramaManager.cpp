@@ -33,6 +33,18 @@ using SP::cVarListSerializer;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
@@ -44,7 +56,6 @@ extern "C" void  *SP_NounManager();                 // 0x00b3d300
 extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManager::GetAvatar
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
-extern "C" void  *PropertyManager();                // 0x0067de30
 extern "C" void *RBTreeIncrement(void *node);                            // 0x921580
 extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
 extern float gVec0169e440[3];        // 0x0169e440
@@ -63,7 +74,6 @@ extern "C" i32    FUN_00bca0c0(int a, int b, int c, int d); // 0x00bca0c0
 extern "C" void  *FUN_00b1fdb0(void *o);            // 0x00b1fdb0 cGameNounManager::GetAvatar
 extern "C" void  *FUN_00bfc5f0(void *o);            // 0x00bfc5f0 cGameData::SetGameDataOwner2
 extern "C" void  *FUN_00c0bbd0(void *o);            // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
-extern "C" void  *PropertyManager();                // 0x0067de30
 extern "C" u8     FUN_006a10c0(void *plist, u32 hash, void *out); // 0x006a10c0 GetPropertyAsVector2
 extern "C" void *RBTreeIncrement(void *node);                            // 0x921580
 extern const float kCheckForMate;    // 0x1582f88 (mCheckForMateTimer)
@@ -388,11 +398,8 @@ struct cSPDramaManager_s00d4_bc60 {
 };
 }
 void* __cdecl SP_PlanetModel();               // 0x00b3d350
-void* __cdecl SP_StarManager();               // 0x00b3d2a0
-void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_TriggerManager();            // 0x00b3d4d0
 void* __cdecl SP_EventLog();                  // 0x00b3d3e0
-void* __cdecl FUN_00b3d240();                 // 0x00b3d240
 void* __cdecl FUN_00b3d480();                 // 0x00b3d480
 void* __cdecl CreateUFO(u32 type, void* a, void* b);        // 0x0102acb0
 void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
@@ -565,7 +572,6 @@ struct StrategyCtx { void* mObject; u32 mField04; u32 mField08; u32 mPad0c; u32 
 extern "C" void* __cdecl FUN_00921580(void* node);                                // 0x921580 eastl::RBTreeIncrement
 extern "C" void  __cdecl FUN_009216a0(void* node, void* hint, void* anchor, int side); // 0x9216a0 eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_00a35070(void* dst, void* end, void* src);           // 0xa35070 vector erase shift
-extern "C" void* __cdecl FUN_0067de30();                                          // 0x67de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_00b5b800();                                          // 0xb5b800 SP::GetCurrentGameMode
 extern "C" void* __cdecl FUN_00920090();                                          // 0x920090 property-event factory owner
 extern "C" void* __cdecl FUN_00b3d300();                                          // 0xb3d300 SP::NounManager
@@ -795,7 +801,6 @@ extern const float kF_13ebc4c;  // 0x013ebc4c (default spawn-distance scalar)
 extern const float kF_15d9c6c;  // 0x015d9c6c (default property scalar)
 extern const float kF_14853bc;  // 0x014853bc (stimulus radius)
 extern "C" void* __cdecl GetSystemAT();                 // 0x00a206f0
-extern "C" void* __cdecl SP_App();                      // 0x0067dd10
 void* PosseSim_Instance();  // 0x00d539d0  cPosseSimulator::Instance
 extern "C" void* __cdecl FUN_00401010();                // 0x00401010
 extern "C" void* __cdecl FUN_01021260();               // 0x01021260
@@ -1080,8 +1085,6 @@ extern Attribute g_mateBehaviourAttributes[8];             // 0x01583b00
 
 // ---- items of slice s00d4f2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kMilli;      // 0x013f9428  (0.001 ms -> s)
-extern "C" void* __cdecl SP_GameTimeManager();              // 0x00b3d380
-extern "C" void* __cdecl SP_EffectsManager();               // 0x0067ddd0
 struct cBigList_s00d4_f2e0;
 extern "C" cBigList_s00d4_f2e0* __cdecl FUN_00b3d440();       // 0x00b3d440
 extern "C" void* __cdecl SP_Matrix3FromQuaternion(void* out, void* q);  // 0x0059c190
@@ -1790,7 +1793,7 @@ u8 FUN_00d4b390(void *param, RefRange *range)
 // @ 0x00d4b3c0
 void TuningOwner::ReloadTuning(int unused)
 {
-    void *pm = PropertyManager();
+    void *pm = SP::PropertyManager();
     if (m_tuning40 != 0) {
         void *old = m_tuning40;
         m_tuning40 = 0;
@@ -1952,9 +1955,9 @@ void* __stdcall FUN_00d4c1b0(Vec3* pos, float scale, char flag)
         ApplyFilterConstraints(&c, 0);
         ufo = (cUFO*)CreateUFO(7, &gVec147aed8, &c);
     } else {
-        void* empire = ((cStarManager_s00d4_bc60*)SP_StarManager())->FUN_00ba93b0();
+        void* empire = ((cStarManager_s00d4_bc60*)SP::StarManager())->FUN_00ba93b0();
         u32 key = ((cEmpire_s00d4_bc60*)empire)->GetUFOKey();
-        float dist = ((cStarManager_s00d4_bc60*)SP_StarManager())->FUN_00885c90();
+        float dist = ((cStarManager_s00d4_bc60*)SP::StarManager())->FUN_00885c90();
         ufo = (cUFO*)CreateUFO(7, &dist, (void*)key);
     }
 
@@ -2105,7 +2108,7 @@ void SP::cSPDramaManager_s00d4_bc60::HandleMeteorImpact(void* impact)
     float f0c4 = *(float*)((u8*)gd + 0xc4);
     Vec3 zero; zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f;
 
-    void* gather = FUN_00b3d240();
+    void* gather = SP::GameViewManager();
     void* resBegin = 0;
     void* resEnd = 0;
     ((void (__thiscall*)(void*, Vec3*, float, Vec3*, u32, u32, u32))
@@ -2243,7 +2246,7 @@ bool SP::cNightPredatorEvent::ShouldActivate()
 // @ 0x00d4d180
 void SP::cDramaEventInstanceData_s00d4_bc60::PostLoadEvent(void* arg)
 {
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (mpPropList40 != 0) {
         void* old = mpPropList40;
         mpPropList40 = 0;
@@ -2714,7 +2717,7 @@ void cSPDramaManager_s00d4_d5c0::Init()
     else if (mode == &gModeB) sig = 0xe7ca1f54;
     else return;
 
-    void* propMgr = FUN_0067de30();
+    void* propMgr = SP::PropertyManager();
     RefVec propList;
     propList.mBegin = 0;
     propList.mEnd = 0;
@@ -3074,7 +3077,7 @@ void cUFOAbductionEvent_s00d4_f2e0::ShutdownEvent()
 // @ 0x00d4fbf0
 void cUFOAbductionEvent_s00d4_f2e0::TickEvent(float dt)
 {
-    GameTimeMgr* mgr = (GameTimeMgr*)SP_GameTimeManager();
+    GameTimeMgr* mgr = (GameTimeMgr*)SP::GameTimeManager();
     u64 t = mgr->FUN_00b316c0();
 
     double seconds = (double)(i32)(t & 0x7fffffff) * kMilli;
@@ -3159,7 +3162,7 @@ ret0:
 void SP::cMeteorStrikeEvent_s00d4_f2e0::PostLoad(u32 unused)
 {
     (void)unused;
-    void* mgr = SP_PropertyManager();
+    void* mgr = SP::PropertyManager();
     void* old = m_pPropList40;
     if (old != 0) {
         m_pPropList40 = 0;
@@ -3204,7 +3207,7 @@ void* __stdcall FUN_00d50040(u32 effectKey, const Vec3_s00d4_f2e0& pos, float ra
 {
     AutoRefCount<EffectHolder> holder;
 
-    EffectsManager* mgr = (EffectsManager*)SP_EffectsManager();
+    EffectsManager* mgr = (EffectsManager*)SP::EffectsManager();
     bool ok = mgr->CreateEffect(effectKey, 0, holder.AsPPVoidParam());
     if (ok) {
         Vec3_s00d4_f2e0 p = pos;
@@ -3328,7 +3331,7 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d505a0(void* pAvatar, float dt)
     AnchorIface* pAnchor = (AnchorIface*)((u8*)pAvatar + 0xc0);
     float* pAnchorPos = pAnchor->GetPos();
 
-    void* app = SP_App();
+    void* app = SP::App();
     void* p50 = ((PtrThunk1)(*(void***)app)[0x50 / 4])(app);
     cViewer_s00d5_0380* viewer = (cViewer_s00d5_0380*)((PtrThunk1)(*(void***)p50)[0x1c / 4])(p50);
 

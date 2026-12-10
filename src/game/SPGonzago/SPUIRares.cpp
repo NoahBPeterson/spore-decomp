@@ -10,6 +10,8 @@
 #include "Spui/SPUIHelpers.h"
 #include <math.h>
 #include <intrin.h>
+namespace SP { class cSPSpaceTrading; }
+namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 
 // ---- items of slice s01064990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint16_t gEmptyString16[];      // 0x01667bac (?gEmptyString16@eastl@@3PA_WA)
@@ -33,7 +35,6 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
-void*  FUN_00b3d3d0();
 void*  FUN_00b3d3f0();
 void*  PropertyManager_67de30();
 void   RemoveHandler_571db0(void*, void*, void*, void*, void*);
@@ -367,7 +368,7 @@ void cEmpire::PopulateLeft_01064b60()
 
     if (m44 != 0)
     {
-        FUN_00b3d3d0();
+        SP::SpaceTrading();
         void* pm = PropertyManager_67de30();
         if (res != 0)
         {

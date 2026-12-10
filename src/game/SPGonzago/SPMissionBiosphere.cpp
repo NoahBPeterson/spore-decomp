@@ -31,6 +31,10 @@ extern "C" char g_1667bae[];
 #include "EA/Allocator/GlobalOperators.h"
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 
@@ -271,10 +275,8 @@ public:
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021260();                   // the active planet
 extern "C" void* __cdecl FUN_01021080();                   // living-universe context
-extern "C" void* __cdecl FUN_00b3d300();                   // SP::NounManager
 extern "C" void* __cdecl FUN_00b3d480();                   // the global cargo manager
 extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
-extern "C" void* __cdecl FUN_0067dcc0();                   // SP::MessageServer
 extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
 extern "C" int   __cdecl FUN_00c4b8f0(void* eco);
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
@@ -996,7 +998,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
 {
     int key[3];
     int eff;
-    FUN_00b3d300();
+    SP::NounManager();
     if (!mpPropList_180) {
         eff = -1;
     } else {
@@ -1049,7 +1051,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
             if (tribe)
                 tribe->FUN_00fe5430(9, 1);
         }
-        ((IMessageServer*)FUN_0067dcc0())->SendEvent(0xf46092d9, 0, 0);
+        ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);
         return 5;
 
     case 0:
@@ -1067,7 +1069,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
                         break;
                     gHerbivoreTimeAccumulated = 0;
                     int count = 0;
-                    cVoidPtrVector* v = ((cNounManager*)FUN_00b3d300())->FUN_00ace2f0();
+                    cVoidPtrVector* v = ((cNounManager*)SP::NounManager())->FUN_00ace2f0();
                     for (void** p = v->mpBegin; p != v->mpEnd; p++) {
                         cCreatureBase* c = (cCreatureBase*)*p;
                         if (c->GetSpeciesProfile() == mpTargetSpecies_16c && c->mbFlag_b62 &&
@@ -1118,7 +1120,7 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
             cTribe* tribe = ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe();
             if (tribe)
                 tribe->FUN_00fe5430(9, 1);
-            ((IMessageServer*)FUN_0067dcc0())->SendEvent(0xf46092d9, 0, 0);
+            ((IMessageServer*)SP::MessageServer())->SendEvent(0xf46092d9, 0, 0);
             return 5;
         }
     }

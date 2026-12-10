@@ -21,6 +21,14 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPSpaceGfx; }
+namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cIModelManager; }
+namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 using SP::cMWModel;
@@ -211,11 +219,8 @@ public:
 };
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-void* GetSpaceGfx();                                   // 0x00b3d470  SP::cSPSpaceGfx::Get()
-void* GetSpaceGfx2();                                  // 0x00b3d240
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* SpaceApp();                                      // 0x0067dd10  SP::App
-void* GetResourceManager();                            // 0x0067dcd0  EA::ResourceMan::GetManager
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
@@ -778,7 +783,6 @@ PropertyManagerT* PropertyManager();      // 0x0067de30
 EffectsManagerT* EffectsManager();        // 0x0067ddd0
 AppT* App();                              // 0x0067dd10
 World* NewWorld();                        // 0x006eea10
-void ModelManager();                      // 0x0067dd80 (returns the manager; only the tail call matters here)
 void GetPropertyAsVector3(PropertyList* props, uint32_t id, Vec3_s0103_5900* out);   // 0x006a1110
 extern PhysWorld g_PhysWorldA;            // 0x015b7844
 extern PhysWorld g_PhysWorldB;            // 0x015b79b8
@@ -1032,7 +1036,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
       mTravelLineValue = *prop->GetUInt();
   }
   GetPropertyAsVector3(mProps, 0x68c4614, &mTravelLineVec);
-  ModelManager();
+  SP::ModelManager();
 }
 
 // @ 0x01036830
@@ -1079,7 +1083,7 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
     key.mType = 0x3e421ed;
     key.mOwner = 0;
     void* pRes = 0;
-    ResourceManager* pMgr = (ResourceManager*)GetResourceManager();
+    ResourceManager* pMgr = (ResourceManager*)SP::ResourceManager();
     if (pRes != 0) {
         pRes = 0;
         ((EA::Swarm::cIVisualEffect_s0103_6830*)0)->Release();
@@ -1116,7 +1120,7 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
 // @ 0x01036af0
 void FUN_01036af0()
 {
-    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
+    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
     if (pGfx->mpEffectB8 == 0)
         return;
 
@@ -1181,7 +1185,7 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
             }
         }
         cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame;
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
+        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
         void** ppSlot = &pGfx->mpPlanetBackgroundEffect;   // singleton +0x7c
 
         if (context == 0) {
@@ -1247,7 +1251,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
 // @ 0x01036e20
 int FUN_01036e20()
 {
-    cSearchSource* pSource = (cSearchSource*)GetSpaceGfx2();
+    cSearchSource* pSource = (cSearchSource*)SP::GameViewManager();
     Vec3 probe;
     probe.x = kPickA;
     probe.y = kPickB;
@@ -1261,7 +1265,7 @@ int FUN_01036e20()
     uint8_t scratch2[32];
     FUN_007c46f0(scratch2, scratch1);
 
-    cSearchSource* pSource2 = (cSearchSource*)GetSpaceGfx2();
+    cSearchSource* pSource2 = (cSearchSource*)SP::GameViewManager();
     cSearchSource* pInner = pSource2->GetInner();
 
     cSearchElem** pBegin = 0;
@@ -1525,7 +1529,7 @@ void cSPSpaceGfx::ShutdownForGame()
     }
 
     {
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
+        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
         RBNode* pNode = (RBNode*)pGfx->mColonyModelMap.mpBegin;
         while (pNode != (RBNode*)&pGfx->mColonyModelMap.mpHead) {
             ((cEffectFull*)pNode->mpValue)->_v16c(0);
@@ -1587,21 +1591,21 @@ void AllianceGraphUpdate(uint32_t param)
 {
     float t = FUN_01036610();
     if (t <= 0.0f) {
-        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(0);
+        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(0);
         return;
     }
-    ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(1);
-    if (((cSPSpaceGfx*)GetSpaceGfx())->mbColonyMapIsDirty)
-        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphCreate();
+    ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(1);
+    if (((cSPSpaceGfx*)SP::SpaceGfx())->mbColonyMapIsDirty)
+        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphCreate();
 
-    ColonyMap* pMap = &((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap;
+    ColonyMap* pMap = &((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap;
     RBNode* pNode = (RBNode*)pMap->mpBegin;
-    if (pNode == (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead)
+    if (pNode == (RBNode*)&((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap.mpHead)
         return;
     do {
         ((cModelNodeValue*)pNode->mpValue)->mf58 = t;
         pNode = (RBNode*)RBTreeIncrement(pNode);
-    } while (pNode != (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead);
+    } while (pNode != (RBNode*)&((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap.mpHead);
 }
 
 // 0x010377f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010377f0/s010377f0_lifted.cpp

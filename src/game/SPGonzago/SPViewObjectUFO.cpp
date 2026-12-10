@@ -36,6 +36,10 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
+namespace SP { class cSPLivingUniverse; }
+namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
@@ -485,7 +489,6 @@ void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
 void __cdecl FUN_00572020(cIVisualEffect* pEffect, int32_t nMode);  // 0x00572020
-void __cdecl FUN_00b3d460();                     // 0x00b3d460
 int32_t __cdecl FUN_00e98a40(cSpatialObject* pModel);  // 0x00e98a40
 int32_t __cdecl FUN_00c37360();                  // 0x00c37360
 char __cdecl FUN_00c37500();                     // 0x00c37500
@@ -620,7 +623,6 @@ extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
 extern Vector3_s00e9_98d0 g_upAxis;             // @0x15a8b08
 int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
-void*   SP_App();                                                  // @0x67dd10
 void*   SP_PlanetModel(void* in);                                  // @0xb3d350
 void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
 void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
@@ -2634,7 +2636,7 @@ void cSPUFOGfx::UpdateTrail()
 
     cSpatialObject* pObj = (cSpatialObject*)pModel;
     bool bInSpace = pObj->m_nKind714 != 0;
-    FUN_00b3d460();
+    SP::LivingUniverse();
     int32_t nContext = SP_GetUniverseContext();
     int32_t nEffectId = 0;
 
@@ -2770,7 +2772,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
         return;
     }
 
-    void* app     = SP_App();
+    void* app     = SP::App();
     void* app2    = (*(void* (__thiscall**)(void*))(*(void***)app)[0x50 / 4])(app);
     cViewer* view = (cViewer*)(*(void* (__thiscall**)(void*))(*(void***)app2)[0x1c / 4])(app2);
 

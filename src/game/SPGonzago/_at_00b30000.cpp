@@ -17,6 +17,10 @@ using SP::cSPEditorPhysicsWorld;
 using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
@@ -183,7 +187,6 @@ extern PropList* g_Props;                                // 0x15fd918
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
 extern "C" void  operator_delete(void* p);                                                    // 0xf47380
-extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
 extern const char g_str_Simulator[];   // 0x13f09b4
@@ -787,7 +790,6 @@ extern float g_15695fc;              // 0x015695fc
 #define G53 G52 virtual void z53();
 struct V20 { G7  virtual void      f20(void* a, unsigned id); };
 void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
-void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_MessageServer();             // 0x0067dcc0
 void RegisterHavokResourceFactory();  // 0x00b50ff0
 // Not a cSpatialProxy: the object M_cf40 fills with twelve float properties from group 0x39393837 (its +0x14/+0x1c/+0x24/+0x2c
@@ -1602,7 +1604,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
 // @ 0x00b36820
 float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int a4, char flag)
 {
-    void* pm = SP_PlanetModel();
+    void* pm = SP::PlanetModel();
     if (!pm || !g_167ecd0) return 0.0f;
 
     if (flag != 0) {
@@ -1690,7 +1692,7 @@ void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
     float len = dz * dz + dy * dy + dx * dx;
     (void)len;
 
-    void* pm = SP_PlanetModel();
+    void* pm = SP::PlanetModel();
     (void)pm;
     if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
@@ -1712,7 +1714,7 @@ void HashHolder_PushOrientation2(HashHolder* self, void* p)
         return;
     }
 
-    void* pm = SP_PlanetModel();
+    void* pm = SP::PlanetModel();
     (void)pm;
     if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
@@ -2266,7 +2268,7 @@ float C101::M_cf00()
 void C101::M_cf40()
 {
     PropGroup* pg = 0;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     pm->GetGroup(0x39393837u, &pg);
     if (pg) {
         ReadFloatProp(pg, 0x041bacb8u, (float*)((char*)this + 0x00));

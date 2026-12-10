@@ -31,6 +31,8 @@
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
+namespace SP { class cIModelManager; }
+namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
 int GetRecorderState();  // 0x00435e90
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 void FUN_00b676a0();  // 0x00b676a0
@@ -739,7 +741,6 @@ struct Quaternion {
 extern Vector3_s00d3_4f90 sZeroVector;       // 0x0169e17c  Vector3::ZERO
 extern Matrix3 sIdentityMatrix3;  // 0x0169e1cc  Matrix3::IDENTITY
 struct IGameInputManager;
-void*              __cdecl ModelManager();         // 0x0067dd80
 struct IModelWorld;
 struct Transform {
     uint16_t mFlags;      // 0x00
@@ -3397,7 +3398,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::InitSubstate()
     if (hitBoxes.mpEnd - hitBoxes.mpBegin)
         CleanUpCreatureHitBoxes();
 
-    void* mm = ModelManager();
+    void* mm = SP::ModelManager();
     void* pWorld = ((VFn_pi)VSLOT(mm, 0x1c))(mm, 0xeb9968);
     if (pWorld)
         ((VFn_v)VSLOT(pWorld, 0))(pWorld);

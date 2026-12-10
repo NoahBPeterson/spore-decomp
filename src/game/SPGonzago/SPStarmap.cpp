@@ -23,6 +23,8 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -329,7 +331,6 @@ void   __cdecl FUN_004e0880(void* a, int b);                          // 0x004e0
 void   __cdecl FUN_00455660(void* a, void* b, void* c);               // 0x00455660
 void*  __cdecl FUN_00feb9f0();                                        // 0x00feb9f0
 bool   __cdecl FUN_00fecbf0(void* a);                                 // 0x00fecbf0
-void*  __cdecl FUN_00b3d300();                                        // 0x00b3d300
 void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67d90
 void*  __cdecl FUN_01021090();                                        // 0x01021090
 bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
@@ -2263,7 +2264,7 @@ void cPropView::Pump_010468f0(uint32_t key)
     void* a = FUN_00feb9f0();
     if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
         void* ctx = SP::RelationshipManager();
-        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
+        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
         void* e2  = FUN_01021090();
         void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
                         (((void*(__cdecl*)())FUN_01021240)());

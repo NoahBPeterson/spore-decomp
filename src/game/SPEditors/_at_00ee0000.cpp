@@ -62,6 +62,10 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+namespace SP { class cGamePlantManager; }
+namespace SP { ::SP::cGamePlantManager* GamePlantManager(); }  // 0x00b3d3b0
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 
@@ -1899,7 +1903,6 @@ void* operator new(unsigned int size, const char* pName, int flags,
                    unsigned debugFlags, const char* file, int line);  // 0xf473a0
 void  operator delete(void* p);                             // 0xf47380
 void* MessageServer_s00ee_8860();                                      // 0x67dcc0
-void* EffectsManagerPtr();                                  // 0x67ddd0
 void* GetActivePlanet();                                    // 0x1021260
 void* GetActivePlanetRecord();                              // 0x10212a0
 struct EAThunk {
@@ -1907,7 +1910,6 @@ struct EAThunk {
     void  FnC2f80();                                        // 0xc82f80
     void  Fn2bbe0();                                        // 0xb2bbe0
 };
-void* FUN_00b3d3b0();                                       // 0xb3d3b0
 void* FUN_00efe5b0();                                       // 0xefe5b0
 void* FUN_00b18e00(void* p);                                // 0xb18e00
 void  eastl_move(void* dst, const void* src, uint32_t n);   // 0x11e0744
@@ -5840,7 +5842,7 @@ void OBJ28::F7(int a)
         }
         gSelObject = obj;
         if (obj) {
-            EffectsManager* em = (EffectsManager*)EffectsManagerPtr();
+            EffectsManager* em = (EffectsManager*)SP::EffectsManager();
             if (m24.mpObject) {
                 EffectsHandle* p = m24.mpObject;
                 m24.mpObject = 0;
@@ -5920,7 +5922,7 @@ void OBJ174::AddEntry(LayoutRecord* e)
         rec->m110.mEnd--;
     }
     ((EAThunk*)((EAThunk*)planet)->Fn414c0())->FnC2f80();
-    ((EAThunk*)FUN_00b3d3b0())->Fn2bbe0();
+    ((EAThunk*)SP::GamePlantManager())->Fn2bbe0();
     space->F34560();
     Update();
 }
@@ -5952,7 +5954,7 @@ void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg)
         rec->mBc.mBegin[idx] = *arg;
     }
     ((EAThunk*)((EAThunk*)planet)->Fn414c0())->FnC2f80();
-    ((EAThunk*)FUN_00b3d3b0())->Fn2bbe0();
+    ((EAThunk*)SP::GamePlantManager())->Fn2bbe0();
     space->F34560();
     Update();
 }
@@ -5976,7 +5978,7 @@ uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
 {
     void* planet = GetActivePlanet();
     void* record = GetActivePlanetRecord();
-    void* ctx = FUN_00b3d3b0();
+    void* ctx = SP::GamePlantManager();
     Space_s00ee_9840* space = *(Space_s00ee_9840**)(*(int*)0x16c7aa4 + 0x18);
     uint32_t type = msg->mType;
     uint8_t result = 0;

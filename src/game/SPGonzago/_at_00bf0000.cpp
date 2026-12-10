@@ -39,6 +39,14 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <string.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cGameBehaviorManager; }
+namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 float FUN_00bcde70(unsigned int);  // 0x00bcde70
 float FUN_00bcde40(unsigned int);  // 0x00bcde40
@@ -346,9 +354,6 @@ int   __fastcall cGameData_Read(void* self, int edx, void* stream);      // 0x00
 int   __fastcall FUN_00b6e340(void* self, int edx, void* stream);        // 0x00b6e340 (this = civ+0x3c)
 void* __fastcall cVarListSerializer_ctor(void* self, int edx, void* host, void* attrs, int id); // 0x00692f90
 int   __fastcall cVarListSerializer_Serialize(void* self, int edx, void* stream); // 0x00693e10
-void* __cdecl EA_ResourceMan_GetManager();                               // 0x0067dcd0
-void* __cdecl SP_MessageServer();                                        // 0x0067dcc0
-void* __cdecl SP_PropertyManager();                                      // 0x0067de30
 void  __fastcall SimSingleton_ctor(void* self);                          // 0x00ae5c30
 int   __cdecl SP_GetCurrentGameMode();                                   // 0x00b5b800
 int   __cdecl SP_GetPlayerEmpireID();                                    // 0x01021090
@@ -568,7 +573,6 @@ extern "C" void* vtbl_01469360[];   // 0x01469360
 extern "C" void* vtbl_013eb394[];   // 0x013eb394
 void* __cdecl    do_copy(void* first, void* last, void* dst);                  // 0x006782c0
 void* __cdecl    EAAllocate(uint size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
-void* __cdecl    SP_BehaviorManager();                                         // 0x00b3d260
 void* __cdecl    CommManager_s00bf_2ce0();                                                // 0x00b3d4a0
 void* __cdecl    FUN_01021260_s00bf_2ce0();                                               // 0x01021260
 int   __cdecl    FUN_00b26930();                                               // 0x00b26930
@@ -805,7 +809,6 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d300(void);                                   // 0x00b3d300 NounManager
-extern "C" void* __cdecl FUN_00b3d260(void);                                   // 0x00b3d260 BehaviorManager
 extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
 extern "C" void* __cdecl FUN_00b3d4a0(void);                                   // 0x00b3d4a0 CommManager
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
@@ -2284,7 +2287,7 @@ float cCivilization_s00bf_1ba0::FUN_00bf2170(int a, int b)
         return 0.0f;
 
     float value = 0.0f;
-    void* propMgr = SP_PropertyManager();
+    void* propMgr = SP::PropertyManager();
     void* prop = 0;
     int ok = ((int(__fastcall*)(void*, int, void**))(*(int*)(*(int*)propMgr + 0x30)))(propMgr, 0xb6a5c63d, &prop);
     if (ok)
@@ -2337,7 +2340,7 @@ byte ISimulatorSerializable::ReadSerialized(SP::cIObjectDatabaseIStream* stream)
     void* host = (void*)0;
     if (this != 0)
         host = (char*)this + 0x38;
-    void* server = SP_MessageServer();
+    void* server = SP::MessageServer();
     (*(void(__fastcall**)(void*, void*, int))((char*)*(int*)server + 0x20))(server, host, 0x20c089c);
     UpdateCityMusicPosition((void*)this);
     return ok ? 1 : 0;
@@ -2351,7 +2354,7 @@ static bool __fastcall ReleaseDeadResources(void* map, int edx)
     {
         if (n->mField14 == 0)
             continue;
-        int* mgr = (int*)EA_ResourceMan_GetManager();
+        int* mgr = (int*)SP::ResourceManager();
         char ok = (*(char(__fastcall**)(void*, int, void**, int, int, int, int, int))((char*)*mgr + 0xc))
                       (mgr, 0, (void**)&n->mField14, 0, 0, 0, 0, 0);
         if (!ok)
@@ -3116,7 +3119,7 @@ void __fastcall FUN_00bf3c50(int self, int dummy, int noun)
 		arg = 0;
 	}
 
-	int* bm = (int*)SP_BehaviorManager();
+	int* bm = (int*)SP::BehaviorManager();
 	(*(T1*)(*(int*)bm + 0x3c))((void*)bm, (int)arg);
 	((Eng*)self)->Sub3b50(noun);
 	((Eng*)SP_NounManager())->RemoveNoun((void*)noun);
@@ -3969,7 +3972,7 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
 
     ((void (__thiscall*)(void*, int, float))_vt(spatial, 0xc4))(spatial, 0, 0.0f);
 
-    void* behavior = FUN_00b3d260();
+    void* behavior = SP::BehaviorManager();
     ((void (__thiscall*)(void*, void*))_vt(behavior, 0x38))
         (behavior, (char*)vehicle + 0x5d0);
 

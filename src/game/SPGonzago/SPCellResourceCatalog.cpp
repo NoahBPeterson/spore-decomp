@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
 // unnamed retail callees and globals (address in the comment)
 extern int* gListSentinel;        // 0x016b44f0
@@ -13,7 +15,6 @@ extern int* gListSentinel;        // 0x016b44f0
 extern int* gListSentinel;        // 0x016b44f0
 const char* DebugNameFromSPID(int id);  // 0x00e4bf30
 void  FUN_00e84e40(const char* fmt, ...); // 0x00e84e40
-int   EA_ResourceMan_GetManager();        // 0x0067dcd0 (returns ptr)
 int   FUN_00e823e0();                     // 0x00e823e0
 // ---- items of slice s00e819b0 end
 
@@ -24,7 +25,7 @@ bool SP_sCellResourceLoadFailure(int param_1, int* param_2)
     k.b = *(int*)(param_1 + 8);
     k.a = 0x7a638526;
     k.c = 0;
-    int* mgr = (int*)EA_ResourceMan_GetManager();
+    int* mgr = (int*)SP::ResourceManager();
     if (((bool(*)(void*,int*,int,int,int,int))mgr[7])(&k, param_2, 0, 0, 0, 0) == 0)
         return false;
     if (*(int*)(param_1 + 0x20) != 0) {
@@ -47,9 +48,9 @@ bool FUN_00e821d0(unsigned id, int param_2, int* param_3)
     k.a = id;
     k.b = *(int*)(param_2 + 8);
     k.c = 0;
-    int* mgr = (int*)EA_ResourceMan_GetManager();
+    int* mgr = (int*)SP::ResourceManager();
     if (!((bool(*)(void*,int*))mgr[5])(&k, param_3)) {
-        int* mgr2 = (int*)EA_ResourceMan_GetManager();
+        int* mgr2 = (int*)SP::ResourceManager();
         if (!((bool(*)(void*,int*,int,int,int,int))mgr2[3])(&k, param_3, 0, 0, 0, 0))
             return false;
         int iVar3 = 0;

@@ -9,8 +9,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern int g_PieMenuState;                      // 0x01688150
 extern int g_PieMenuFontRes;                    // 0x04518450
-extern "C" void* __cdecl SP_GameInputManager();
 #include <emmintrin.h>
+namespace SP { class cGameInputManager; }
+namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 
 // ---- items of slice s00b7bd50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -35,7 +36,6 @@ extern cSPUIPieMenuItemWinProc* g_pPieWinProc;  // 0x0168817c
 extern int g_PieMenuState;                      // 0x01688150
 extern u8  g_bPieMenuVisible;                   // 0x01688154
 extern int g_PieMenuFontRes;                    // 0x04518450
-extern "C" void* __cdecl SP_GameInputManager();
 // ---- items of slice s00b7bd50 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -54,7 +54,7 @@ void __cdecl cSPPieMenu_HideUTFMenu(char bPlaySound)
             Vv0(q, 0x04);
         }
         if (bPlaySound) {
-            void* gm = SP_GameInputManager();
+            void* gm = SP::GameInputManager();
             Vv2(gm, 0x64, (int)((int*)0x04518450), 1);
         }
     }

@@ -42,6 +42,10 @@ extern "C" char g_145ef78[];
 #include "SP/cTribePlanner.h"
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 using SP::cPlanetModel;
 using EA::UTFWin::Window;
 
@@ -394,7 +398,6 @@ struct FeedbackMgr {
     int   ClassifyById(unsigned id);  // 0xb20790
     int   ClassifyB(IRefObject* p);   // 0xb1feb0
 };
-extern cGameData* __cdecl StarManager();               // 0x00b3d2a0
 struct StarMgrObj { cGameData* GetEmpireByID(unsigned id); };  // 0x00ba9370 (thiscall)
 struct MapStrFind {
     int mPad; RBNode mAnchor; uint mSize;
@@ -1268,7 +1271,6 @@ extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector ca
 uint8_t  g_classKey18c6d19;             // 0x018c6d19 the class the noun lookup walks
 uint8_t  g_gameModeAssembling;          // 0x01654c01
 uint8_t  g_gameModeAdventuring;         // 0x01654c02
-void*    __cdecl PlanetModel();                                     // 0x00b3d350
 void*    __cdecl GetCurrentGameMode_s00b2_30b0();                              // 0x00b5b800
 void     __cdecl FUN_00b215a0();                                    // 0x00b215a0
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
@@ -2522,7 +2524,7 @@ void* __thiscall FeedbackMgr::GetFeedback(unsigned id)
 int __thiscall FeedbackMgr::ClassifyById(unsigned id)
 {    void* v = GetFeedback(id);
     if (v) return ClassifyB((IRefObject*)v);
-    unsigned r = (unsigned)((StarMgrObj*)StarManager())->GetEmpireByID(id);
+    unsigned r = (unsigned)((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
     return r ? 5 : 0;}
 
 // @ 0x00b20930
@@ -3490,7 +3492,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     if (nMsgId != 0x182c582)
         return 0;
 
-    cPlanetModel* pModel = (cPlanetModel*)PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     if (pModel == 0 || pModel->mpISphere == 0)
         return 0;
 
