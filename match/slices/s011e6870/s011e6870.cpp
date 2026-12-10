@@ -39,14 +39,21 @@ void  FUN_011e8b20(void* dst, const void* src);              // 0x011e8b20
 int   FUN_011e8b90(const void* a, const void* b);            // 0x011e8b90
 void  FUN_011e89e0(void* a, void* cb, void* b, void* c);     // 0x011e89e0
 void  FUN_011e8a40(void* a, void* b, void* cb, void* c, void* d); // 0x011e8a40
-u32   AsyncOp_GetResultSize(void* op);                       // 0x011e87a0
-void  AsyncOp_SetPriority(void* op);                         // 0x011e8710
-void  Mutex_Lock(void* m);                                   // 0x011ec170
-void  Mutex_Unlock(void* m);                                 // 0x011ec230
-void  Mutex_ctor0(void* m, int a, int b);                    // 0x011ec260
-void  AsyncOp_ctor(void* op);                                // 0x011e84f0
-void  AsyncOp_begin(void* op, void* a, void* cb, void* b, void* c,
-                    void* d, void* e, void* f, void* g);      // 0x011e8820
+extern const int g_timeout_14f6558;                          // 0x014f6558
+// rw::core::thread::Mutex (thiscall)
+struct MutexStub {
+    void Lock(const int* pTimeout);                          // 0x011ec170 (ret 4)
+    void Unlock();                                           // 0x011ec230
+    void ctor0(int a, int b);                                // 0x011ec260 (ret 8)
+};
+// rw::core::filesys::AsyncOp (thiscall)
+struct AsyncOpStub {
+    void ctor();                                             // 0x011e84f0
+    u32  GetResultSize();                                    // 0x011e87a0
+    void SetPriority(u32 prio);                              // 0x011e8710 (ret 4)
+    void Read(void* stream, void* buf, u64 offset, u64 length, void (*cb)(), void* ctx, int arg);   // 0x011e8820 (ret 0x24)
+};
+     // 0x011e8820
 void  FUN_011ea910(void* dst, void* src, void* n);            // 0x011ea910
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
@@ -64,20 +71,18 @@ void startnextrequest(void* s, u32 arg)
 {
     u32 pending = 0;
     int stale = 0;
-    Mutex_Lock((char*)s + 4);
+    ((MutexStub*)((char*)s + 4))->Lock(&g_timeout_14f6558);
     u32 cur = ld32(s, 0x90);
     if (cur == 0) {
         stale = 1;
         st32(s, 0x68, 0);
     } else {
-        if (ld32((void*)cur, 4) != 1) {
-            if (ld32((void*)cur, 0xc) == 0) {
-                stale = 1;
-                st32(s, 0x68, 0);
-                goto unlock;
-            }
+        if (ld32((void*)cur, 4) != 1 && ld32((void*)cur, 0xc) == 0) {
+            stale = 1;
+            st32(s, 0x68, 0);
+        } else {
+        if (ld32((void*)cur, 4) != 1)
             st32(s, 0x90, ld32((void*)cur, 0xc));
-        }
         pending = ld32(s, 0x90);
         stale = 0;
         u32 v = (ld32(s, 0x84) + 0xf) & 0xfffffff0u;
@@ -85,9 +90,9 @@ void startnextrequest(void* s, u32 arg)
         st32((void*)pending, 0x120, v);
         st32((void*)pending, 4, 2);
         st8((void*)pending, 0x124, 0);
+        }
     }
-unlock:
-    Mutex_Unlock((char*)s + 4);
+    ((MutexStub*)((char*)s + 4))->Unlock();
     if (stale) return;
 
     st32(s, 0x88, ld32(s, 0x84));
@@ -129,10 +134,10 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u32 a, u32 b,
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest();
 
-    Mutex_Lock((char*)impl + 4);
+    ((MutexStub*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     u32 wasIdle = ld32(impl, 0x68);
     if (wasIdle == 0) st32(impl, 0x68, 1);
-    Mutex_Unlock((char*)impl + 4);
+    ((MutexStub*)((char*)impl + 4))->Unlock();
 
     if (wasIdle == 0) {
         if (ld8(impl, 0x78))
@@ -160,10 +165,10 @@ u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
     queuerequest();
 
-    Mutex_Lock((char*)impl + 4);
+    ((MutexStub*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     u32 wasIdle = ld32(impl, 0x68);
     if (wasIdle == 0) st32(impl, 0x68, 1);
-    Mutex_Unlock((char*)impl + 4);
+    ((MutexStub*)((char*)impl + 4))->Unlock();
 
     if (wasIdle == 0)
         startnextrequest(impl, 0);
@@ -177,9 +182,9 @@ u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
 void* __fastcall Stream_GetChunk(void* self, int)
 {
     void* impl = (void*)ld32(self, 4);
-    Mutex_Lock((char*)impl + 4);
+    ((MutexStub*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     if (ld32(self, 0xc) == 0) {
-        Mutex_Unlock((char*)impl + 4);
+        ((MutexStub*)((char*)impl + 4))->Unlock();
         return 0;
     }
     void* cur = (void*)ld32(self, 0x10);
@@ -192,14 +197,14 @@ void* __fastcall Stream_GetChunk(void* self, int)
 
     if (rem < 1) {
         st32(self, 0x10, 0);
-        Mutex_Unlock((char*)impl + 4);
+        ((MutexStub*)((char*)impl + 4))->Unlock();
         return (char*)cur + 4;
     }
     void* p = *(void**)cur;
     while (ld32(p, 0x14) != ld32(self, 8))
         p = *(void**)p;
     st32(self, 0x10, (u32)(size_t)p);
-    Mutex_Unlock((char*)impl + 4);
+    ((MutexStub*)((char*)impl + 4))->Unlock();
     return (char*)cur + 4;
 }
 
@@ -327,7 +332,7 @@ void __fastcall FUN_011e6cd0(void* self, int, i32 pri)
         if (thr < pri) {
             st8(impl, 0x78, 1);
             if (ld32(impl, 0x68) == 1) {
-                AsyncOp_SetPriority((char*)impl + 0x1b0);
+                ((AsyncOpStub*)((char*)impl + 0x1b0))->SetPriority(ld32(impl, 0x70));
                 return;
             }
         } else {
@@ -388,7 +393,7 @@ __declspec(noinline) void readcallback(void* s)
         got = (u32)total;
         hi = (u32)(total >> 32);
     } else {
-        u32 r = AsyncOp_GetResultSize((char*)s + 0x1b0);
+        u32 r = ((AsyncOpStub*)((char*)s + 0x1b0))->GetResultSize();
         hi = (u32)((i32)r >> 31);
         u32 cur = ld32(s, 0x1fc);
         flag = (hi <= cur) && (hi < cur || r < ld32(s, 0x1f8)) ? 1 : 0;
@@ -408,9 +413,9 @@ __declspec(noinline) void readcallback(void* s)
         return;
     }
     if (res == 2 || ld8(impl, 0x124)) {
-        Mutex_Lock((char*)s + 4);
+        ((MutexStub*)((char*)s + 4))->Lock(&g_timeout_14f6558);
         if (ld32(impl, 4) != 4) st32(impl, 4, 3);
-        Mutex_Unlock((char*)s + 4);
+        ((MutexStub*)((char*)s + 4))->Unlock();
         startnextrequest(s, ld32(s, 0x70));
     } else if (res == 1) {
         restartstream(s, ld32(s, 0x70) - 1);
@@ -453,9 +458,9 @@ u32 parsechunks(void* s)
             status = 2;
             if (lo == 0) return 2;
         }
-        Mutex_Lock((char*)s + 4);
+        ((MutexStub*)((char*)s + 4))->Lock(&g_timeout_14f6558);
         if (*(u32*)(impl + 4) == 4) {
-            Mutex_Unlock((char*)s + 4);
+            ((MutexStub*)((char*)s + 4))->Unlock();
             return 1;
         }
         // allocate a 0x18-byte queue node through the filesys allocator
@@ -499,7 +504,7 @@ u32 parsechunks(void* s)
         if (thr < *(u32*)((char*)s + 0x74) && *(u32*)((char*)s + 0x74) <= nsum)
             *(u8*)((char*)s + 0x78) = 0;
         *(u32*)(nn + 0x10) = 0;
-        Mutex_Unlock((char*)s + 4);
+        ((MutexStub*)((char*)s + 4))->Unlock();
         if (status == 2) return 2;
     }
     return result;
@@ -540,7 +545,7 @@ void restartstream(void* s, u32 arg)
     }
 
     // 2. Under the lock, drop pending queue nodes that no longer fit the byte window.
-    Mutex_Lock((char*)s + 4);
+    ((MutexStub*)((char*)s + 4))->Lock(&g_timeout_14f6558);
     char* q = *(char**)((char*)s + 0x8c);
     char* next = *(char**)(q + 0xc);
     while (next != 0 && *(u32*)(next + 4) != 1) {
@@ -569,7 +574,7 @@ void restartstream(void* s, u32 arg)
         q = *(char**)((char*)s + 0x8c);
         next = *(char**)(q + 0xc);
     }
-    Mutex_Unlock((char*)s + 4);
+    ((MutexStub*)((char*)s + 4))->Unlock();
 
     // 3. Recompute the read window and either refill from the memory image or issue an async read.
     u32 avail = *(u32*)((char*)s + 0x80);
@@ -579,23 +584,25 @@ void restartstream(void* s, u32 arg)
         want = (i32)(avail - cur - 0x11);
     } else {
         i32 cap = (i32)(*(u32*)((char*)s + 0x64) - cur - 0x10);
-        if (cap < (i32)*(u32*)((char*)s + 0x200)) { want = cap; goto check; }
-        i32 room = (i32)((cur - *(u32*)((char*)s + 0x84)) - *(u32*)((char*)s + 0x60) - 0x11);
-        if (room < (i32)want) goto check;
-        want = (i32)cur - (i32)*(u32*)((char*)s + 0x84);
-        u32 rem = (u32)want & 0xf;
-        if (rem != 0 && *(u32*)(*(char**)((char*)s + 0x90) + 0x10) != 1)
-            *(u32*)((char*)s + 0x60) = *(u32*)((char*)s + 0x5c) - rem + 0x10;
-        else
-            *(u32*)((char*)s + 0x60) = *(u32*)((char*)s + 0x5c);
-        FUN_011ea910((void*)(size_t)*(u32*)((char*)s + 0x60),
-                     (void*)(size_t)*(u32*)((char*)s + 0x84), (void*)(size_t)want);
-        u32 base = *(u32*)((char*)s + 0x60);
-        *(u32*)((char*)s + 0x84) = base;
-        *(u32*)((char*)s + 0x88) = base + (u32)want;
-        want = (i32)(avail - *(u32*)((char*)s + 0x88) - 0x11);
+        want = cap;
+        if (cap >= (i32)*(u32*)((char*)s + 0x200)) {
+            i32 room = (i32)((cur - *(u32*)((char*)s + 0x84)) - *(u32*)((char*)s + 0x60) - 0x11);
+            if (!(room < (i32)want)) {
+                want = (i32)cur - (i32)*(u32*)((char*)s + 0x84);
+                u32 rem = (u32)want & 0xf;
+                if (rem != 0 && *(u32*)(*(char**)((char*)s + 0x90) + 0x10) != 1)
+                    *(u32*)((char*)s + 0x60) = *(u32*)((char*)s + 0x5c) - rem + 0x10;
+                else
+                    *(u32*)((char*)s + 0x60) = *(u32*)((char*)s + 0x5c);
+                FUN_011ea910((void*)(size_t)*(u32*)((char*)s + 0x60),
+                             (void*)(size_t)*(u32*)((char*)s + 0x84), (void*)(size_t)want);
+                u32 base = *(u32*)((char*)s + 0x60);
+                *(u32*)((char*)s + 0x84) = base;
+                *(u32*)((char*)s + 0x88) = base + (u32)want;
+                want = (i32)(avail - *(u32*)((char*)s + 0x88) - 0x11);
+            }
+        }
     }
-check:
     if (want < (i32)*(u32*)((char*)s + 0x200)) {
         *(u32*)((char*)s + 0x68) = 2;
         return;
@@ -617,12 +624,11 @@ check:
         *(u32*)((char*)s + 0x1f8) = *(u32*)((char*)s + 0x1a8);
         *(u32*)((char*)s + 0x1fc) = *(u32*)((char*)s + 0x1ac);
         typedef void (__cdecl *Cb)();
-        AsyncOp_begin((char*)s + 0x1b0, *(void**)((char*)s + 0x1a4),
-                      (void*)FUN_011e70f0, s, (void*)(size_t)arg,
+        ((AsyncOpStub*)((char*)s + 0x1b0))->Read(*(void**)((char*)s + 0x1a4),
                       (void*)(size_t)*(u32*)((char*)s + 0x88),
-                      (void*)(size_t)*(u32*)((char*)s + 0x1f8),
-                      (void*)(size_t)*(u32*)((char*)s + 0x1a8),
-                      (void*)(size_t)*(u32*)((char*)s + 0x1ac));
+                      ((u64)*(u32*)((char*)s + 0x1ac) << 32) | *(u32*)((char*)s + 0x1a8),
+                      ((u64)*(u32*)((char*)s + 0x1fc) << 32) | *(u32*)((char*)s + 0x1f8),
+                      (Cb)FUN_011e70f0, s, (int)arg);
     }
 }
 
@@ -633,7 +639,7 @@ check:
 void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
 {
     st32(s, 0, g_strmTag);                                    // "STRM"
-    Mutex_ctor0((char*)s + 4, 1, 0);
+    ((MutexStub*)((char*)s + 4))->ctor0(1, 0);
     st32(s, 0x34, tableSize);
     st32(s, 0x30, 0);
     st32(s, 0x38, 0);
@@ -645,7 +651,7 @@ void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
     st32(s, 0x50, 0);
     st32(s, 0x54, 0);
     st32(s, 0x58, 0);
-    AsyncOp_ctor((char*)s + 0x1b0);
+    ((AsyncOpStub*)((char*)s + 0x1b0))->ctor();
 
     // allocate the 0x138-byte request table
     u32 bytes = tableSize * 0x138;
