@@ -940,6 +940,7 @@ SP::cTribeGameBehaviorFish::cTribeGameBehaviorFish()
     this->mAgentInfoMap.mAnchorParent = 0;
     this->mAgentInfoMap.mAllocName = 0;
     this->mAgentInfoMap.mAllocBytes = 0;
+    _ReadWriteBarrier();
     this->mAgentInfoMap.mAllocName = 0;
     this->mAgentInfoMap.mAllocBytes = 0;
     this->mAgentInfoMap.mnSize = 0;

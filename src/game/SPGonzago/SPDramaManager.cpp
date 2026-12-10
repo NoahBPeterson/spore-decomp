@@ -1041,6 +1041,8 @@ extern "C" void FUN_00ae3450();
 extern "C" void FUN_00ae3470();
 extern "C" void FUN_00ae3490();
 extern "C" void FUN_00ae5720();
+extern "C" void FUN_00c2e4e0();   // 0x00c2e4e0 empty function
+extern "C" void FUN_00692fb0();   // 0x00692fb0 ClearBuffer
 extern "C" void FUN_00b20510();
 extern "C" void FUN_00b6f550();
 extern "C" void FUN_00ba7450();
@@ -4012,8 +4014,8 @@ void init_15836c8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00cdb4c0;
     a.mpFn28   = (void*)&FUN_00cd5980;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&SP::AlwaysTrue;
     a.mpFn38   = (void*)&FUN_00cd92f0;
     a.mLocation = 0x44;
@@ -4026,8 +4028,8 @@ void init_15836c8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00d4ebe0;
     a.mpFn28   = (void*)&FUN_00d4cce0;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)(void(*)())FUN_00d4b390;
     a.mpFn38   = (void*)&FUN_00c78ff0;
     a.mLocation = 0x5c;
@@ -4046,8 +4048,8 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00ae3470;
     a.mpFn28   = (void*)&FUN_00ae3490;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00ae3310;
     a.mpFn38   = (void*)&FUN_00ac8050;
     a.mLocation = 0x18;
@@ -4060,8 +4062,8 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00b20510;
     a.mpFn28   = (void*)&FUN_00bca960;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00b6f550;
     a.mpFn38   = (void*)&FUN_00ac8050;
     a.mLocation = 0x38;
@@ -4074,8 +4076,8 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00b20510;
     a.mpFn28   = (void*)&FUN_00bca960;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00b6f550;
     a.mpFn38   = (void*)&FUN_00ac8050;
     a.mLocation = 0x14;
@@ -4130,8 +4132,8 @@ void init_1583b00()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)(void(*)())FUN_00d4d7f0;
     a.mpFn28   = (void*)&FUN_00ba94e0;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00ba7450;
     a.mpFn38   = (void*)&FUN_00baa2b0;
     a.mLocation = 0x50;

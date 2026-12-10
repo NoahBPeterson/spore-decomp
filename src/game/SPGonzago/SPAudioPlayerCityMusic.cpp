@@ -1132,6 +1132,9 @@ namespace Simulator {
 void ReadText_00692ff0(const string8_s0137_ef90& text, void* pData);
 }
 namespace Simulator {
+void ReadText_00693090(const string8_s0137_ef90& text, void* pData);
+}
+namespace Simulator {
 void ReadText_00c2e4e0(const string8_s0137_ef90& text, void* pData);
 }
 namespace Simulator {
@@ -1190,6 +1193,7 @@ namespace Simulator {
 }
 namespace Simulator {
 #define SHORT_ATTR Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0
+#define U32_ATTR   Read4<int>, Write4<int>, ReadText_00693090, WriteText_00694f00, AlwaysValid<int>, ToXml_00675ca0
 }
 namespace Simulator {
 #define ADD_MUSIC(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cMusicData_sAttributes[IDX] = a; }
@@ -3367,8 +3371,8 @@ void InitMusicDataAttributes()
     ADD_MUSIC(1, "mDescription", 0x511dfc3, 0x188, Read_00ac87c0, Write_00ac87f0, ReadText_00694c80, WriteText_00694c10, AlwaysValid<int>, ToXml_00acbbc0)
     ADD_MUSIC(2, "mVolumes", 0x4d81cfe, 0x198, Read_00eae8a0, Write_00f26ca0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_0103c3a0)
     ADD_MUSIC(3, "mAmbienceHistory", 0x4226180, 0x1b8, Read_00c33820, Write_00c332a0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00c31ca0, ToXml_00eafcf0)
-    ADD_MUSIC(4, "mRhythm", 0x4226186, 0x1c4, INT_ATTR)
-    ADD_MUSIC(5, "mInstrument", 0x4226189, 0x1c8, INT_ATTR)
+    ADD_MUSIC(4, "mRhythm", 0x4226186, 0x1c4, U32_ATTR)
+    ADD_MUSIC(5, "mInstrument", 0x4226189, 0x1c8, U32_ATTR)
     ADD_MUSIC(6, "mNotePitches", 0x4e551ee, 0x1cc, Read_00eae9b0, Write_00c761c0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00eafe40)
     ADD_MUSIC(7, "mNoteDurations", 0x4f7c02d, 0x1e0, Read_00eaea80, Write_00f26ca0, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_0103c3a0)
 }

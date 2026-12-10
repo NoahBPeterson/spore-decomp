@@ -6486,6 +6486,8 @@ struct Vec34 {
     char  pad0c[0x14 - 0xc];
     void* mOwner;            // +0x14
     Vec34& assignFrom(const Vec34& o);            // 0x00dfcee0 (retail: operator=)
+    void* AllocCopy(unsigned n, void* first, void* last);  // 0x00dfc690 (thiscall, ret 0xc)
+    void  DestroyRange(void* first, void* last);           // 0x00dfb850 (thiscall, ret 8)
 private:
     Vec34& operator=(const Vec34& o);             // never defined (see Vec44)
 };
@@ -18420,7 +18422,7 @@ void* CopyRangeB(void* first, void* last, void* dest)
     ((uint32_t*)dest)[4] = ((uint32_t*)first)[4];
     ((uint32_t*)dest)[5] = ((uint32_t*)first)[5];
     ((uint32_t*)dest)[6] = ((uint32_t*)first)[6];
-    FUN_00473500((char*)dest + 0x1c, (char*)first + 0x1c);
+    ((SubVec38*)((char*)dest + 0x1c))->assign_00473500((char*)first + 0x1c);
     ((uint32_t*)dest)[0xc] = ((uint32_t*)first)[0xc];
     first = (char*)first + 0x34;
     dest  = (char*)dest + 0x34;
@@ -18729,35 +18731,32 @@ void BlobE90::dtor()
 // @ 0x00dfcee0
 Vec34& Vec34::assignFrom(const Vec34& o)
 {
-    if ((void*)&o == (void*)this)
+    if (&o == this)
         return *this;
-    Vec34M* t = (Vec34M*)this;
-    Vec34M* s = (Vec34M*)&o;
-    unsigned n = (unsigned)((char*)s->mpEnd - (char*)s->mpBegin) / 0x34;
-    unsigned c = (unsigned)((char*)t->mpCap - (char*)t->mpBegin) / 0x34;
+    unsigned n = (unsigned)(((char*)o.mpEnd - (char*)o.mpBegin) / 0x34);
+    unsigned c = (unsigned)(((char*)mpCap - (char*)mpBegin) / 0x34);
     if (c < n) {
-        void* p = FUN_00dfc690(t, 0, n, s->mpBegin, s->mpEnd);
-        FUN_00dfb850(t, 0, t->mpBegin, t->mpEnd);
-        if (t->mpBegin && *(int*)((char*)t->mpBegin - 4) != 0)
-            operator_delete(t->mpBegin);
-        t->mpEnd   = (char*)p + n * 0x34;
-        t->mpBegin = p;
-        t->mpCap   = (char*)p + n * 0x34;
+        void* p = AllocCopy(n, o.mpBegin, o.mpEnd);
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
+            operator_delete(mpBegin);
+        mpEnd   = (char*)p + n * 0x34;
+        mpBegin = p;
+        mpCap   = (char*)p + n * 0x34;
         return *this;
     }
-    unsigned sz = (unsigned)((char*)t->mpEnd - (char*)t->mpBegin) / 0x34;
+    unsigned sz = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x34);
     if (sz < n) {
-        FUN_00dfc170(s->mpBegin, (char*)s->mpBegin + sz * 0x34, t->mpBegin);
-        void* srcEnd = s->mpEnd;
-        void* dstMid = (char*)t->mpBegin + sz * 0x34;
-        vec34UninitCopy(&t->mpEnd, (char*)s->mpBegin + sz * 0x34, srcEnd, dstMid,
-                        srcEnd);
-        t->mpEnd = (char*)t->mpBegin + n * 0x34;
+        FUN_00dfc170(o.mpBegin, (char*)o.mpBegin + sz * 0x34, mpBegin);
+        void* srcEnd = o.mpEnd;
+        unsigned have = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x34);
+        vec34UninitCopy(&srcEnd, (char*)o.mpBegin + have * 0x34, srcEnd, mpEnd, srcEnd);
+        mpEnd = (char*)mpBegin + n * 0x34;
         return *this;
     }
-    char* p2 = (char*)FUN_00dfc170(s->mpBegin, s->mpEnd, t->mpBegin);
-    FUN_00dfb850(t, 0, p2, t->mpEnd);
-    t->mpEnd = (char*)t->mpBegin + n * 0x34;
+    void* p2 = FUN_00dfc170(o.mpBegin, o.mpEnd, mpBegin);
+    DestroyRange(p2, mpEnd);
+    mpEnd = (char*)mpBegin + n * 0x34;
     return *this;
 }
 
