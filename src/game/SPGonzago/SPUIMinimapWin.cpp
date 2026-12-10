@@ -779,7 +779,7 @@ struct MinimapWin : MinimapVt, IWin_s00e0_df70 {
     bool Initialize();                                                // 0xb1fbf0 UTFWin::Window::Initialize
     void FUN_e0bcb0(const float* a, const float* b, float* c);        // 0xe0bcb0
     void ComputeIconPositionFromMinimapCoords(const float* c, IWin_s00e0_df70* w, bool f);   // 0xe0bf40
-    void FUN_e0d100(IWin_s00e0_df70* w, float f, const float* p, const float* q);            // 0xe0d100
+    void FUN_e0d100(IWin_s00e0_df70* w, float f, const float* p);                     // 0xe0d100
 };
 struct ImgInfo { virtual void v0(); virtual void GetInfo(int* w, int* h, unsigned char** d); };
 struct IconNode { char pad[0x18]; float vec[3]; };
@@ -1798,28 +1798,43 @@ struct cFeedbackEvent_s00e1_00e0__g7 {
     void*        mpCity;                // +0x28
 };
 struct cIconInfo;
-void* __cdecl SP_PlanetModel();                                 // 0x00b3d350
+class cPlanetModel_hn {
+public:
+    float* DirectionToSurfacePosition(float* out, const float* dir);   // 0x00b815a0
+};
+cPlanetModel_hn* __cdecl SP_PlanetModel();                      // 0x00b3d350
 void* __cdecl SP_GetCurrentGameMode();                          // 0x00b5b800
-void* __cdecl SP_NounManager(void*);                            // 0x00b3d300
-float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out, float* dir);  // 0x00b815a0
-void* __cdecl cSPUIPropertyLayout_GetRootWindow(void* layout);  // 0x00828100
-void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
-bool  __cdecl FUN_008017f0(void* p);                            // 0x008017f0
-void* __cdecl FUN_00b1fc00(unsigned id);                        // 0x00b1fc00
-void* __cdecl FUN_00c6aa30(void* p);                            // 0x00c6aa30
-void* __cdecl FUN_010666a0(void* a, void* b);                   // 0x010666a0
-void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
-void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d);     // 0x00e2e8d0
-bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
-void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
-void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
-void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
-void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
-void  __cdecl FUN_00b25f40(void* p);                            // 0x00b25f40
-void  __cdecl FUN_00e0f160(void* node);                         // 0x00e0f160
+class cGameData_hn;
+class cNounManager_hn {
+public:
+    cGameData_hn* GetCivilizationById(uint32_t id);             // 0x00b25f40
+};
+cNounManager_hn* __cdecl SP_NounManager();                      // 0x00b3d300
+class cCursorTable_hn {
+public:
+    bool Set(void* pAttachment);                                // 0x008017f0
+};
+cCursorTable_hn* __cdecl GetCursorTable();                      // 0x0067cab0
+struct cKeyBytes_hn { u8 mBytes[12]; };
+class cKeyOwner_hn {
+public:
+    u8 mPad000[0x504];
+    cKeyBytes_hn mKey;                                          // +0x504
+};
+class cKeyOwnerSource_hn {
+public:
+    cKeyOwner_hn* FUN_00c6aa30();                               // 0x00c6aa30
+};
+cKeyOwnerSource_hn* __cdecl FUN_00b1fc00(void* pObject);        // 0x00b1fc00
+class IMinimapWindow_hn;
+class cSpaceUI_hn {
+public:
+    void FUN_01067e70(IMinimapWindow_hn* pWindow, cKeyBytes_hn* pKey);   // 0x01067e70
+};
+cSpaceUI_hn* __cdecl FUN_010666a0();                            // 0x010666a0
+void  __cdecl FUN_00e2e8d0(float x, float y, float z, const float* pArea, float* pOutX, float* pOutY, u32* pFlags);   // 0x00e2e8d0
 void* __cdecl FUN_00e0f010(void* a, void* b, void* c);          // 0x00e0f010
-void* __cdecl FUN_00e0e9a0(void* a, void* b);                   // 0x00e0e9a0
-void* __cdecl eastl_rbtree_find(void* out, void* tree, const void* key);   // 0x00e5c780
+void  __stdcall FUN_00e0e9a0(void* a, void* b);                 // 0x00e0e9a0
 struct CBaseWindow {
     void Shutdown();                    // 0x00961e80
 };
@@ -1829,12 +1844,152 @@ struct CVec3Store {
     void* mpCap;
     void* erase(void* a, void* b);      // 0x0050f740
 };
-void* __cdecl FUN_00b5f950(void* self, void* p);                // 0x00b5f950
+class cCivRef_hn {
+public:
+    IRefcount* mp;                                              // +0x00
+    cCivRef_hn& Assign(cGameData_hn* p);                        // 0x00b5f950 (AutoRefCount::operator=)
+};
 extern u32 g_modeCityHall;              // 0x01654c04
 extern u32 g_modeTribe;                 // 0x01654c05
+extern const float g_cityHallZ;         // 0x013f7674
+class IMinimapWindow_hn {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual const float* GetArea();                              // +0x34
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void SetPosition(float x, float y);                  // +0x64
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void SetFlag(int nFlag, int bOn);                    // +0x7c
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void Locate(float* pOut, float x, float y);          // +0xc0
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual IMinimapWindow_hn* FindWindow(uint32_t id, int bRecurse);  // +0xf0
+};
+class IMinimapIcon_hn {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual IMinimapWindow_hn* GetButton();                         // +0x10
+};
+class cCivIface_hn {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual uint32_t GetEmpireID();                              // +0x10
+};
+class cMinimapObject_hn : public IQueryable {
+public:
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void* GetDirection();                                // +0x1c
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual int32_t GetOwnerID();                                // +0x4c
+    u8 mPad050[0x508 - 0x50];
+    cCivIface_hn mCivIface;                                      // +0x508
+    cGameData_hn* GetCivilization();                             // 0x00bd9bf0
+    void UpdateCityHallRollover(void* pLayout);                  // 0x00bdde70
+};
+class CMinimapLayout_hn : public IRefcount {
+public:
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void Hide();                                         // +0x24
+    virtual void Show(uint32_t id);                              // +0x28
+    u8 mPad02c[0x44 - 0x2c];
+    u8 mbShown;                                                  // +0x44
+    IMinimapWindow_hn* GetRootWindow();                             // 0x00828100
+};
+struct CIconTreeNode_hn {
+    u8 mPad000[0x10];
+    uint32_t mKey;                                               // +0x10
+    u8 mInfoBytes[0x24];                                         // +0x14 (cIconInfo)
+};
+struct CIconTree_hn {
+    u32 mPad00;                                                  // +0x00 (map allocator)
+    void* mpAnchor;                                              // +0x04
+    void* mpAnchorEnd;                                           // +0x08
+    void* mpRoot;                                                // +0x0c
+    u8 mbColor;                                                  // +0x10
+    u8 mPad11[3];
+    u32 mCount;                                                  // +0x14
+
+    void DoNukeSubtree(void* pNode);                             // 0x00e0f160
+    void Find(void** ppFound, const unsigned* pKey);             // 0x00e5c780
+    cIconInfo& At(const unsigned& key);                          // 0x00e0ff80
+};
 struct CMinimapWin {
     unsigned char mPad000[4];
-    void*        mpWinIface;            // +0x004
+    IMinimapWindow_hn mWinIface;           // +0x004 (second base)
     unsigned char mPad008[0x224 - 8];
     EA::Messaging::Server*   mpHandlerTarget;   // +0x224
     EA::Messaging::IHandler* mHandlerArg228;    // +0x228
@@ -1850,22 +2005,19 @@ struct CMinimapWin {
     IRefcount*   mpRef258;              // +0x258
     unsigned char mPad25c[0x27c - 0x25c];
     u32          mField27c;             // +0x27c
-    unsigned char mPad280[0x320 - 0x280];
-    void*        mpTreeAnchor;          // +0x320
-    void*        mpTreeEnd;             // +0x324
-    void*        mpTreeRoot;            // +0x328
-    u8           mbTreeFlag;            // +0x32c
-    unsigned char mPad32d[3];
-    u32          mTreeCount;            // +0x330
+    unsigned char mPad280[0x31c - 0x280];
+    CIconTree_hn mIconTree;             // +0x31c
     unsigned char mPad334[0x368 - 0x334];
     void*        mVecBegin;             // +0x368
     void*        mVecEnd;               // +0x36c
     unsigned char mPad370[0x980 - 0x370];
-    IRefcount*   mpRef980;              // +0x980
+    cCivRef_hn   mCivRef;               // +0x980
     IRefcount*   mpRef984;              // +0x984
-    IRefcount*   mpRef988;              // +0x988
+    CMinimapLayout_hn* mpLayout;        // +0x988
 
     bool HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event);     // 0x00e10220
+    void FUN_00e0b990(const float* pos, u32 flags, int a, int b);      // 0x00e0b990
+    bool FUN_00950bb0(cFeedbackEvent_s00e1_00e0__g7* event);           // 0x00950bb0
     void Shutdown();                    // 0x00e10c80
 };
 // ---- items of slice s00e100e0_g7 end
@@ -2784,7 +2936,7 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
         FUN_e0bcb0(it->vec, &n.x, flag ? &f : 0);
         ComputeIconPositionFromMinimapCoords(&n.x, win, flag);
         if (flag)
-            FUN_e0d100(win, f, &n.x, &n.x);
+            FUN_e0d100(win, f, &n.x);
         sub->f36();
         IWin_s00e0_df70* parent = win->GetParent();
         IWin_s00e0_df70* next = parent->GetChild(id + 1, 0);
@@ -3338,17 +3490,13 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
 bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
 {
     float pos[3];
-    void* self = this;
     if (event->mMessageId == 0x287259f6) {
         if (SP_PlanetModel()) {
-            void* obj = event->mpObject;
-            void* dir = (*(void* (__thiscall**)(void*))(*(u32*)obj + 0x1c))(obj);
-            void* v = &dir;
-            cIconInfo* info = (cIconInfo*)FUN_00e0ff80((char*)self + 0x31c, (const unsigned*)v, v);
-            void* p = (char*)info + 4;
-            SP_PlanetModel_DirectionToSurfacePosition(SP_PlanetModel(), pos, (float*)p);
+            unsigned dir = (unsigned)(uintptr_t)event->mpObject->v1c();
+            cIconInfo& info = mIconTree.At(dir);
+            SP_PlanetModel()->DirectionToSurfacePosition(pos, &info.mX);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
-            FUN_00e0b990(self, pos, flags, 0, 0);
+            FUN_00e0b990(pos, flags, 0, 0);
         }
         return true;
     }
@@ -3357,31 +3505,25 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
         if (event->mMessageId != 0x13 || event->mpObject == 0)
             break;
 
-        void* obj = event->mpObject;
-        void* found = (*(void* (__thiscall**)(void*, unsigned))(*(u32*)obj + 0xc))(obj, 0x8ed27e7a);
+        IMinimapIcon_hn* found = (IMinimapIcon_hn*)event->mpObject->Query(0x8ed27e7a);
         if (!found)
             break;
 
-        void* obj2 = event->mpObject;
-        u32 v = (u32)(*(void* (__thiscall**)(void*))(*(u32*)obj2 + 0x1c))(obj2);
+        unsigned key = (unsigned)(uintptr_t)event->mpObject->v1c();
 
         u32 f0c = event->mField0c;
         u32 f10 = event->mField10;
         if (((f0c >> 3) & 1) == 0) {
             if (((f10 >> 3) & 1) != 0) {
-                void* layout = *(void**)((char*)self + 0x988);
-                if (*(char*)((char*)layout + 0x44) != 0) {
-                    void* root = cSPUIPropertyLayout_GetRootWindow(layout);
-                    (*(void (__thiscall**)(void*, int, int))(*(u32*)root + 0x7c))(root, 1, 0);
-                    layout = *(void**)((char*)self + 0x988);
-                    (*(void (__thiscall**)(void*))(*(u32*)layout + 0x24))(layout);
+                if (mpLayout->mbShown != 0) {
+                    mpLayout->GetRootWindow()->SetFlag(1, 0);
+                    mpLayout->Hide();
                 }
-                FUN_0067cab0(0);
-                FUN_008017f0(0);
-                void* h = *(void**)((char*)self + 0x980);
+                GetCursorTable()->Set(0);
+                IRefcount* h = mCivRef.mp;
                 if (h != 0) {
-                    *(void**)((char*)self + 0x980) = 0;
-                    (*(void (__thiscall**)(void*))(*(u32*)h + 4))(h);
+                    mCivRef.mp = 0;
+                    h->Release();
                     return FUN_00950bb0(event);
                 }
             }
@@ -3391,57 +3533,52 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
         if (((f10 >> 3) & 1) != 0)
             break;
 
-        void* it;
-        eastl_rbtree_find(&it, (char*)self + 0x31c, &v);
-        if (it == (char*)self + 0x320)
+        CIconTreeNode_hn* it;
+        mIconTree.Find((void**)&it, &key);
+        if ((void*)it == &mIconTree.mpAnchor)
             break;
 
         {
-            void* city = *(void**)((char*)it + 0x28);
-            u32 key10 = *(u32*)((char*)it + 0x10);
+            cIconInfo* info = (cIconInfo*)it->mInfoBytes;
+            cMinimapObject_hn* city = static_cast<cMinimapObject_hn*>(info->mpObject);
+            u32 nodeKey = it->mKey;
             if (city == 0)
                 break;
-            u32 fl = *(u32*)((char*)it + 0x24);
+            u32 fl = info->mFlags;
             if (fl & 1) {
                 if (SP_GetCurrentGameMode() == &g_modeCityHall) {
-                    void* layout = *(void**)((char*)self + 0x988);
-                    (*(void (__thiscall**)(void*, unsigned))(*(u32*)layout + 0x28))(layout, 0x5b598f6);
-                    FUN_00bdde70(layout, city);
-                    void* root = cSPUIPropertyLayout_GetRootWindow(layout);
-                    void* btn = (*(void* (__thiscall**)(void*, int))(*(u32*)found + 0x10))(found, 0);
-                    void* bwin = (*(void* (__thiscall**)(void*))(*(u32*)btn + 0x10))(btn);
-                    float* area = (*(float* (__thiscall**)(void*))(*(u32*)bwin + 0x34))(bwin);
-                    (*(void (__thiscall**)(void*, float*, float, int))(*(u32*)btn + 0xc0))(btn, pos, (area[2] - area[0]) * g_halfConst, 0);
-                    (*(void (__thiscall**)(void*, void*, void*, void*))(*(u32*)root + 0x34))(root, &pos[0], &pos[1], &pos[2]);
-                    FUN_00e2e8d0(btn, 0, 0x41600000, 0);
-                    (*(void (__thiscall**)(void*, void*, void*))(*(u32*)root + 0x64))(root, 0, 0);
-                    (*(void (__thiscall**)(void*, int, int))(*(u32*)root + 0x7c))(root, 1, 1);
+                    float x0 = 0.0f;
+                    float y0 = 0.0f;
+                    u32 edgeFlags;
+                    mpLayout->Show(0x5b598f6);
+                    city->UpdateCityHallRollover(mpLayout);
+                    IMinimapWindow_hn* root = mpLayout->GetRootWindow();
+                    IMinimapWindow_hn* btn = found->GetButton();
+                    const float* area = btn->GetArea();
+                    float btnPos[2];
+                    btn->Locate(btnPos, (area[2] - area[0]) * g_halfConst, 0.0f);
+                    FUN_00e2e8d0(btnPos[0], btnPos[1], g_cityHallZ, root->GetArea(), &x0, &y0, &edgeFlags);
+                    root->SetPosition(x0, y0);
+                    root->SetFlag(1, 1);
                 }
-                FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
+                mCivRef.Assign(city->GetCivilization());
             } else if (fl & 0x100) {
-                void* p = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x10))(city);
-                FUN_00b25f40(SP_NounManager(p));
-                FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
+                uint32_t id = city->mCivIface.GetEmpireID();
+                mCivRef.Assign(SP_NounManager()->GetCivilizationById(id));
             } else if (fl & 0x4000) {
-                void* r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                if (r != (void*)-1) {
-                    r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                    FUN_00b25f40(SP_NounManager(r));
-                    FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
+                if (city->GetOwnerID() != -1) {
+                    mCivRef.Assign(SP_NounManager()->GetCivilizationById(city->GetOwnerID()));
                 }
             } else if (fl & 0x20) {
                 SP_GetCurrentGameMode();
                 if (SP_GetCurrentGameMode() == &g_modeTribe) {
-                    void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
+                    IMinimapWindow_hn* win = mWinIface.FindWindow(nodeKey, 1);
                     if (win) {
-                        void* city2 = FUN_00b1fc00(*(u32*)((char*)it + 0x28));
-                        if (city2) {
-                            void* q = FUN_00c6aa30(city2);
-                            if (q) {
-                                void* arg = (char*)q + 0x504;
-                                void* r = FUN_010666a0(win, arg);
-                                FUN_01067e70(r, arg);
-                            }
+                        cKeyOwnerSource_hn* source = FUN_00b1fc00(info->mpObject);
+                        if (source) {
+                            cKeyOwner_hn* owner = source->FUN_00c6aa30();
+                            if (owner)
+                                FUN_010666a0()->FUN_01067e70(win, &owner->mKey);
                         }
                     }
                 }
@@ -3586,16 +3723,16 @@ void CMinimapWin::Shutdown()
     mField27c = 0;
     if (mpRef254 != 0) { IRefcount* p = mpRef254; mpRef254 = 0; p->Release(); }
 
-    FUN_00e0f160(mpTreeRoot);
-    mpTreeAnchor = (char*)this + 0x320;
-    mpTreeEnd = (char*)this + 0x320;
-    mpTreeRoot = 0;
-    mbTreeFlag = 0;
-    mTreeCount = 0;
+    mIconTree.DoNukeSubtree(mIconTree.mpRoot);
+    mIconTree.mpAnchor = &mIconTree.mpAnchor;
+    mIconTree.mpAnchorEnd = &mIconTree.mpAnchor;
+    mIconTree.mpRoot = 0;
+    mIconTree.mbColor = 0;
+    mIconTree.mCount = 0;
 
-    if (mpRef988 != 0) { IRefcount* p = mpRef988; mpRef988 = 0; p->Release(); }
+    if (mpLayout != 0) { CMinimapLayout_hn* p = mpLayout; mpLayout = 0; p->Release(); }
 
-    ((CVec3Store*)&mVecBegin)->erase(mVecEnd, mVecBegin);
+    ((CVec3Store*)&mVecBegin)->erase(mVecBegin, mVecEnd);
 
     {
         void* begin = g_feedbackBegin;
@@ -3606,7 +3743,7 @@ void CMinimapWin::Shutdown()
         g_feedbackEnd = (char*)end + n * 0x14;
     }
 
-    if (mpRef980 != 0) { IRefcount* p = mpRef980; mpRef980 = 0; p->Release(); }
+    if (mCivRef.mp != 0) { IRefcount* p = mCivRef.mp; mCivRef.mp = 0; p->Release(); }
     if (mpRef984 != 0) { IRefcount* p = mpRef984; mpRef984 = 0; p->Release(); }
     ((CBaseWindow*)this)->Shutdown();
 }
