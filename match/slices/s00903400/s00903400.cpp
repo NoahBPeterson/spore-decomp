@@ -229,6 +229,10 @@ int XmlSetParsingState(char* state, char final)
 // 0x00904100-range: poolGrow (large).  Body omitted where it is exercised by
 // the equivalence harness; kept as a faithful re-creation below.
 // ---------------------------------------------------------------------------
+extern "C" void* __cdecl CopyBytes(void* dest, const void* src, unsigned int size);   // 0x011e0744
+// retail calls memmove through its IAT slot (call dword ptr [0x13cc480])
+extern "C" void* (__cdecl* const __imp_memmove)(void*, const void*, unsigned int);     // 0x013cc480
+
 // @ 0x00903400
 int XmlBufferGrow(char* state, uint needed)
 {
@@ -268,9 +272,8 @@ int XmlBufferGrow(char* state, uint needed)
                 int copy = oldBase - *(int*)(state + 0x8);
                 if (copy > 0x400)
                     copy = 0x400;
-                typedef void (__cdecl *MoveFn)(void*, void*, int);
-                ((MoveFn)0x11e0744)(nw, (void*)(oldBase - copy),
-                                    (copy - oldBase) + *(int*)(state + 0x1c));
+                CopyBytes(nw, (void*)(oldBase - copy),
+                          (copy - oldBase) + *(int*)(state + 0x1c));
                 ((void (__cdecl*)(void*))(*(void**)(state + 0x14)))(*(void**)(state + 0x8));
                 *(int*)(state + 0x1c) = (int)nw + *(int*)(state + 0x1c)
                                         + (copy - *(int*)(state + 0x18));
@@ -283,8 +286,7 @@ int XmlBufferGrow(char* state, uint needed)
             }
         } else if (extra < off) {
             int shift = off - extra;
-            typedef void (__cdecl *MoveFn)(void*, void*, int);
-            ((MoveFn)0x13cc480)(ptr, ptr + shift, used + extra);
+            __imp_memmove(ptr, ptr + shift, used + extra);
             *(int*)(state + 0x1c) = *(int*)(state + 0x1c) - shift;
             *(int*)(state + 0x18) = *(int*)(state + 0x18) - shift;
             return *(int*)(state + 0x1c);
