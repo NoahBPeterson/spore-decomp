@@ -1260,7 +1260,7 @@ struct IWindowS {
     virtual void vpad28();
     virtual void vpad29();
     virtual void vpad30();
-    virtual void SetFlag(int flag, int on);
+    virtual void SetFlag(int flag, bool on);
     virtual void vpad32();
     virtual void vpad33();
     virtual void vpad34();
@@ -1365,7 +1365,7 @@ cSPUIAssetBrowser_s0064_70b0* __cdecl AssetBrowser_s0064_70b0();         // SP::
 IMessageServer_s0064_70b0* __cdecl MessageServer();           // SP::MessageServer (0x67dcc0)
 IAudioSystem* __cdecl GetSystemAT();               // EA::Audio::GetSystemAT (0xa206f0)
 void __cdecl KillSetiEffects(unsigned id, int handle);   // SP::cSPUISpace::KillSetiEffects (0x435ed0)
-float __cdecl GetElapsedSeconds(float duration, int zero);                        // SPUIHelpers::GetElapsedSeconds (0x805080)
+float __stdcall GetElapsedSeconds(float duration, int zero);                     // SPUIHelpers::GetElapsedSeconds (0x805080)
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindowS* win, float x, float y, float dur);   // 0x7f80d0
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int alpha, float dur);        // 0x7f8290
 AnimTarget* __cdecl CreateScaleTarget(AnimTarget* out, IWindowS* win, float scale, float dur);           // 0x7f81d0
@@ -1378,6 +1378,11 @@ void __cdecl SetScale(IWindowS* win, float sx, float sy);                       
         if (p != old) { if (p) p->AddRef(); slot = p; if (old) old->Release(); } }
 #define NEXT_P() { LargeAssetView* t = view; p = t ? static_cast<cISPLargeAssetView*>(t) : 0; }
     void* operator new(unsigned int, void*, int, int, int, int); // 0x00f473a0
+extern "C" const float g_13eb8c8;   // 0.3f
+extern "C" const float g_13ef74c;   // 0.15f
+extern "C" const float g_1471064;   // 0.5f
+extern "C" const float g_13f9428;   // 0.001f
+extern "C" const float g_1488874;   // 0.1f
 // ---- items of slice s006470b0 end
 
 // ---- items of slice s00643b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1476,8 +1481,9 @@ struct IObj;
 struct IBanObj_s0064_8d90;
 struct ViewSub;
 struct IViewRef;
+struct HeldRefs_s0064_8d90;
 struct Elem_s0064_8d90 {
-  void Assign_00645db0(const Elem_s0064_8d90* other);   // 0x00645db0 (ret 4)
+  void Assign_00645db0(const HeldRefs_s0064_8d90* other);   // 0x00645db0 (ret 4; this = the entry's handle pair)
   uint32_t  key0;     // +0x00
   uint32_t  key1;     // +0x04
   uint32_t  key2;     // +0x08
@@ -1497,15 +1503,23 @@ struct IViewRef {
   SV(21) SV(22) SV(23) SV(24) SV(25) SV(26) SV(27) SV(28) SV(29) SV(30)
   SV(31) SV(32) SV(33) SV(34) SV(35) SV(36) SV(37) SV(38) SV(39) SV(40)
   SV(41) SV(42) SV(43) SV(44) SV(45) SV(46) SV(47) SV(48) SV(49)
-  virtual void SetFirstUpdate(int v);   // slot 50 -> 0x00657930
+  void SetFirstUpdate(int v);           // 0x00657930
+};
+struct ViewSubRC {                      // the reference-counted part of a view's sub object (at +0x10)
+  virtual int AddRef();
+  virtual int Release();
 };
 struct ViewSub {
   SV(0) SV(1) SV(2) SV(3) SV(4) SV(5) SV(6) SV(7) SV(8)
   virtual uint32_t GetTypeID();         // slot 9  (vtable+0x24)
-  SV(10) SV(11) SV(12) SV(13) SV(14)
+  SV(10) SV(11) SV(12) SV(13) SV(14) SV(15)
   virtual Key3_s0064_8d90*    GetKey();            // slot 16 (vtable+0x40)
-  virtual int      AddRef();            // slot 17
-  virtual int      Release();           // slot 18
+  uint32_t pad04[3];
+};
+struct ViewSubFull : ViewSub, ViewSubRC {};   // ViewSubRC sits at +0x10
+struct HeldRefs_s0064_8d90 {
+  IViewRef*    mpView;
+  ViewSubFull* mpSub;
 };
 struct IBanObj_s0064_8d90 {
   SV(0) SV(1) SV(2) SV(3) SV(4) SV(5) SV(6) SV(7) SV(8) SV(9) SV(10)
@@ -1517,16 +1531,21 @@ struct Vec14_s0064_8d90 {
   Elem_s0064_8d90* mpEnd;       // +0x04
   Elem_s0064_8d90* mpCapacity;  // +0x08
   int size() const { return (int)(mpEnd - mpBegin); }
+  Vec14_s0064_8d90(const Vec14_s0064_8d90& src);           // 0x00646c90 (ret 4)
   void Reserve_00646fc0(uint32_t n);                       // 0x00646fc0 (ret 4)
-  void Make_00646c00(uint32_t n);                          // 0x00646c00 (ret 4)
   void EraseAt_00648af0(Elem_s0064_8d90* pos);             // 0x00648af0 (ret 4)
-  Elem_s0064_8d90* FindOrInsert_00648ce0(const uint32_t* key);  // 0x00648ce0 (ret 4; retail leaves the other pushed argument for Elem::Assign)
+  Elem_s0064_8d90* FindOrInsert_00648ce0(const Key3_s0064_8d90* key);  // 0x00648ce0 (ret 4; retail leaves the other pushed argument for Elem::Assign)
 };
-void __stdcall Vec14SwapInto(Vec14_s0064_8d90* v, Vec14_s0064_8d90* tmp);    // 0x00646c90
-Elem_s0064_8d90* __cdecl ListInsertPos(Elem_s0064_8d90* first, Elem_s0064_8d90* last, uint32_t* key, uint8_t flag); // 0x00646030
+struct KeyVec_s0064_8d90 {
+  IBanObj_s0064_8d90** mpBegin;
+  IBanObj_s0064_8d90** mpEnd;
+  IBanObj_s0064_8d90** mpCapacity;
+  void Make_00646c00(uint32_t n);                                              // 0x00646c00 (ret 4)
+  void Grow_00630b30(IBanObj_s0064_8d90** pos, IBanObj_s0064_8d90** val);      // 0x00630b30 (ret 8)
+};
+Elem_s0064_8d90* __cdecl ListInsertPos(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Key3_s0064_8d90* key, uint8_t flag); // 0x00646030
 Elem_s0064_8d90* __cdecl ListCopy(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Elem_s0064_8d90* dst);           // 0x00646140
 void  __stdcall ListDestroy(Elem_s0064_8d90* first, Elem_s0064_8d90* last);                   // 0x00645ff0
-void  __stdcall SpVecGrow(const uint32_t* val, uint32_t** end);         // 0x00630b30
 struct AssetVerbParams_s0064_8d90 {   // the Params the asset verbs panel is updated with
   AssetVerbParams_s0064_8d90();                      // 0x006563c0 (ret 0)
   uint32_t f0;
@@ -1536,7 +1555,7 @@ struct AssetVerbParams_s0064_8d90 {   // the Params the asset verbs panel is upd
 };
 struct AssetVerbPanel_s0064_8d90 {
   void UpdateItem_006571e0(bool show, const AssetVerbParams_s0064_8d90* p, void* item);              // 0x006571e0 (ret 12)
-  void UpdateItems_00656c70(bool show, const AssetVerbParams_s0064_8d90* p, Vec14_s0064_8d90* keys); // 0x00656c70 (ret 12)
+  void UpdateItems_00656c70(bool show, const AssetVerbParams_s0064_8d90* p, KeyVec_s0064_8d90* keys); // 0x00656c70 (ret 12)
 };
 float* __cdecl ComputeWindowScreenRect_00805fe0(float* out, void* window);   // 0x00805fe0
 struct FilterMsg {
@@ -1544,14 +1563,18 @@ struct FilterMsg {
   IViewRef* mpView;  // +0x0c
   uint8_t   b10;     // +0x10
   uint8_t   pad11[3];
-  int       n14;     // +0x14
+  const float* mpRect; // +0x14
   uint8_t   b18;     // +0x18
   uint8_t   b19;     // +0x19
   uint8_t   pad1a[2];
 };
+struct GridEntry {                      // what the grid hands back for an index
+  uint32_t k0, k1, k2, pad0c;
+  IViewRef* mpView;                     // +0x10
+};
 struct AssetGrid_s0064_8d90 {
   int  IndexOfView(IViewRef* v);      // 0x0064f280
-  Elem_s0064_8d90* GetEntry(int index);          // 0x0064f2c0
+  GridEntry* GetEntry(int index);         // 0x0064f2c0
   int  FindFirstVisibleEntry();       // 0x00653b80
   int  FindLastVisibleEntry();        // 0x00653c40
   void UpdateStatsText();             // 0x006528f0
@@ -1568,7 +1591,7 @@ struct cSPUIAssetBrowserR {
   uint8_t  pad2b[0xbc - 0x2b];
   AssetGrid_s0064_8d90* mpGrid;        // +0xbc
   uint8_t  padc0[0xc8 - 0xc0];
-  uint32_t mpCallerData;    // +0xc8
+  AssetVerbPanel_s0064_8d90* mpCallerData;    // +0xc8
   Vec14_s0064_8d90    mBan;            // +0xcc
   uint8_t  padf8[0xe0 - 0xd8];
   uint32_t mpPreloadRef;    // +0xe0
@@ -1589,7 +1612,7 @@ struct ViewBody {
   IObj*    mp24;   // +0x24
   IObj*    mp28;   // +0x28
   uint8_t  pad2c[0x90 - 0x2c];
-  ViewSub* mp90;   // +0x90
+  ViewSubFull* mp90;   // +0x90
 };
 // ---- items of slice s00648d90 end
 
@@ -1808,6 +1831,7 @@ struct EventMessage {                // id 0x54495773
 struct IHandlerBase { virtual void h0(); };
 class cSPUIAssetBrowser_s0064_c8e0 : public IHandlerBase, public IModalWindowCallback {
 public:
+    uint32_t pad04;                          // retail: vtable of the IModalWindowCallback base (ours is empty)
     uint32_t pad08[5];
     bool mIsVisible;                         // +0x1c
     uint8_t pad1d[0xc];
@@ -2859,29 +2883,28 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
                 float centre[2];
                 IWindowS* parent = mWinLargeCard->GetParent();
                 if (parent) {
-                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * 0.5f, (rect[3] + rect[1]) * 0.5f);
+                    pt = mWinLargeCard->GetParent()->ToLocal(tmp, (rect[2] + rect[0]) * g_1471064, (rect[3] + rect[1]) * g_1471064);
                 } else {
-                    centre[0] = (rect[2] + rect[0]) * 0.5f;
-                    centre[1] = (rect[3] + rect[1]) * 0.5f;
+                    centre[0] = (rect[2] + rect[0]) * g_1471064;
+                    centre[1] = (rect[3] + rect[1]) * g_1471064;
                     pt = centre;
                 }
-                float px = pt[0] - cw * 0.5f;
-                float py = pt[1] - ch * 0.5f;
+                float px = pt[0] - cw * g_1471064;
+                float py = pt[1] - ch * g_1471064;
                 mWinLargeCard->SetLocation(px, py);
                 AnimTarget t;
-                float d = GetElapsedSeconds(0.3f, 0);
-                anim->AddAnimation(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, d), mWinLargeCard, 1);
+                anim->AddAnimation(CreatePositionTarget(&t, mWinLargeCard, 0.0f, 0.0f, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 1);
             }
         }
         if (anim) {
             mWinLargeCard->SetLocation(0.0f, 0.0f);
-            { AnimTarget t; float d = GetElapsedSeconds(0.3f, 0);
-              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0xff, d), mWinLargeCard, 2); }
-            { AnimTarget t; float d = GetElapsedSeconds(0.3f, 0);
-              anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, 1.0f, d), mWinLargeCard, 0); }
+            { AnimTarget t;
+              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0xff, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 2); }
+            { AnimTarget t;
+              anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, 1.0f, GetElapsedSeconds(g_13eb8c8, 0)), mWinLargeCard, 0); }
             SetWindowAlpha(mWinLargeCardInputBlocker, 0.0f);
-            { AnimTarget t; float d = GetElapsedSeconds(0.15f, 0) + 0.3f;
-              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0xff, d), mWinLargeCardInputBlocker, 2); }
+            { AnimTarget t;
+              anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0xff, GetElapsedSeconds(g_13ef74c, 0) + g_13eb8c8), mWinLargeCardInputBlocker, 2); }
         }
         IAssetViewS* cur = GetSelectedAsset();
         unsigned id = cur->GetID();
@@ -2906,13 +2929,13 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
         return;
     }
     if (anim && !immediate) {
-        { AnimTarget t; float d = GetElapsedSeconds(0.1f, 0);
-          anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, 0.001f, d), mWinLargeCard, 0); }
-        { AnimTarget t; float d = GetElapsedSeconds(0.1f, 0);
-          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, d), mWinLargeCard, 2); }
-        { AnimTarget t; float d = GetElapsedSeconds(0.1f, 0);
-          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, d), mWinLargeCardInputBlocker, 2); }
-        mLargeCardHideTime = 0.1f;
+        { AnimTarget t;
+          anim->AddAnimation(CreateScaleTarget(&t, mWinLargeCard, g_13f9428, GetElapsedSeconds(g_1488874, 0)), mWinLargeCard, 0); }
+        { AnimTarget t;
+          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCard, 0, GetElapsedSeconds(g_1488874, 0)), mWinLargeCard, 2); }
+        { AnimTarget t;
+          anim->AddAnimation(CreateShadeAlphaTarget(&t, mWinLargeCardInputBlocker, 0, GetElapsedSeconds(g_1488874, 0)), mWinLargeCardInputBlocker, 2); }
+        mLargeCardHideTime = g_1488874;
     } else {
         if (mWinLargeCardInputBlocker) mWinLargeCardInputBlocker->SetFlag(1, 0);
     }
@@ -3062,16 +3085,16 @@ Entry14* GridVec::FindOrInsert(const Key12& k)
 void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
 {
   cSPUIAssetBrowserR* self = this;
-  uint8_t  b41 = 0;   // msg->b10
-  uint8_t  b42 = 0;   // msg->b18
-  uint8_t  b43 = 0;   // msg->b19
-  IViewRef* p34 = 0;  // msg->mpView
-  uint32_t n30 = 0;   // msg->n14
+  IViewRef* msgView = 0;
+  const float* rect = 0;
+  uint8_t  showCard = 0;   // msg->b10
+  uint8_t  b42 = 0;        // msg->b18
+  uint8_t  b43 = 0;        // msg->b19
 
   if (msg != 0) {
-    b41 = msg->b10;
-    p34 = msg->mpView;
-    n30 = (uint32_t)msg->n14;
+    showCard = msg->b10;
+    msgView = msg->mpView;
+    rect = msg->mpRect;
     b42 = msg->b18;
     b43 = msg->b19;
   }
@@ -3086,26 +3109,26 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
     Elem_s0064_8d90* e = self->mBan.mpEnd;
     Elem_s0064_8d90* d = ListCopy(e, e, b);
     ListDestroy(d, self->mBan.mpEnd);
-    self->mBan.mpEnd = self->mBan.mpEnd - (int)((e - b) / 0x14);
+    self->mBan.mpEnd = self->mBan.mpEnd - (e - b);
   }
 
-  if (p34 != 0 && ((ViewBody*)p34)->mp90 != 0) {
-    ViewBody* v = (ViewBody*)p34;
+  if (msgView != 0 && ((ViewBody*)msgView)->mp90 != 0) {
+    IViewRef* cur = msgView;
     Key3_s0064_8d90 key;
     int  idx = -1;
     int  lim = -1;
 
-    Key3_s0064_8d90* kp = v->mp90->GetKey();
+    Key3_s0064_8d90* kp = ((ViewBody*)msgView)->mp90->GetKey();
     key.a = kp->a; key.b = kp->b; key.c = kp->c;
 
     if (self->mpGrid != 0)
-      idx = self->mpGrid->IndexOfView(p34);
+      idx = self->mpGrid->IndexOfView(msgView);
 
     if (b43 != 0 && self->mpGrid != 0 && idx >= 0) {
       int lo = self->mpGrid->FindFirstVisibleEntry();
       int hi = self->mpGrid->FindLastVisibleEntry();
       if (lo >= 0 && hi >= 0) {
-        lim = (hi <= idx) ? hi : lo;
+        lim = (idx < hi) ? lo : hi;
         if (lim >= 0) {
           int d = lim - idx;
           int sgn = d >> 31;
@@ -3116,18 +3139,18 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
 
     do {
       if (self->mpGrid != 0 && idx >= 0) {
-        Elem_s0064_8d90* hit = self->mpGrid->GetEntry(idx);
+        GridEntry* hit = self->mpGrid->GetEntry(idx);
         if (hit != 0) {
-          key.a = hit->key0;
-          key.b = hit->key1;
-          key.c = hit->key2;
-          p34 = hit->mpView;
+          key.a = hit->k0;
+          key.b = hit->k1;
+          key.c = hit->k2;
+          cur = hit->mpView;
         }
       }
       if (key.a != 0 || key.b != 0 || key.c != 0) {
         Elem_s0064_8d90* b = self->mBan.mpBegin;
         Elem_s0064_8d90* e = self->mBan.mpEnd;
-        Elem_s0064_8d90* inserted = ListInsertPos(b, e, (uint32_t*)&key, (uint8_t)self->mpPreloadRef);
+        Elem_s0064_8d90* inserted = ListInsertPos(b, e, &key, (uint8_t)self->mpPreloadRef);
         Elem_s0064_8d90* where = e;
         if (inserted != e) {
           bool before = key.a < inserted->key0;
@@ -3140,33 +3163,28 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
             where = inserted;
         }
         if (where == self->mBan.mpEnd) {
-          p34->SetFirstUpdate(1);
-          {
-            IViewRef* held = p34;
-            if (held != 0)
-              held->AddRef();
-            {
-              ViewSub* sub = v->mp90;
-              if (sub != 0)
-                sub->AddRef();
-              Elem_s0064_8d90 tmpKey;
-              tmpKey.key0 = key.a;
-              tmpKey.key1 = key.b;
-              tmpKey.key2 = key.c;
-              tmpKey.mpView = held;
-              tmpKey.mpObj = 0;
-              Elem_s0064_8d90* node = self->mBan.FindOrInsert_00648ce0((const uint32_t*)&key);
-              node->Assign_00645db0(&tmpKey);
-              if (sub != 0)
-                sub->Release();
-            }
-            if (held != 0)
-              held->Release();
+          cur->SetFirstUpdate(1);
+          HeldRefs_s0064_8d90 held;
+          held.mpView = 0;
+          held.mpSub = 0;
+          if (cur != 0) {
+            cur->AddRef();
+            held.mpView = cur;
           }
+          ViewSubFull* sub = ((ViewBody*)cur)->mp90;
+          if (sub != 0) {
+            sub->AddRef();
+            held.mpSub = sub;
+          }
+          self->mBan.FindOrInsert_00648ce0(&key)->Assign_00645db0(&held);
+          if (held.mpSub != 0)
+            held.mpSub->Release();
+          if (held.mpView != 0)
+            held.mpView->Release();
         } else if (b42 != 0 && b43 == 0) {
-          p34->SetFirstUpdate(0);
+          cur->SetFirstUpdate(0);
           self->mBan.EraseAt_00648af0(where);
-          p34 = 0;
+          msgView = 0;
         }
       }
       if (idx >= 0 && lim >= 0) {
@@ -3177,10 +3195,8 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
   }
 
   {
-    // move the built vector into a temp, refill from keys.
-    Vec14_s0064_8d90 tmp;
-    tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.mpCapacity = 0;
-    Vec14SwapInto(&tmp, &self->mBan);
+    // rebuild the ban list as a fresh copy of itself
+    Vec14_s0064_8d90 tmp(self->mBan);
     Elem_s0064_8d90* oldB = self->mBan.mpBegin;
     Elem_s0064_8d90* oldE = self->mBan.mpEnd;
     self->mBan.mpBegin = tmp.mpBegin;
@@ -3191,30 +3207,29 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
       operator delete[](oldB);
 
     if (self->mpCallerData != 0) {
-      Vec14_s0064_8d90 keys;
+      KeyVec_s0064_8d90 keys;
       keys.mpBegin = 0; keys.mpEnd = 0; keys.mpCapacity = 0;
       keys.Make_00646c00((uint32_t)self->mBan.size());
-      for (int i = 0; i < self->mBan.size(); i++) {
-        uint32_t val = 0;
+      for (uint32_t i = 0; i < (uint32_t)self->mBan.size(); i++) {
+        IBanObj_s0064_8d90* val = self->mBan.mpBegin[i].mpObj;
         if (keys.mpEnd < keys.mpCapacity) {
-          *(uint32_t*)keys.mpEnd = val;
-          keys.mpEnd = (Elem_s0064_8d90*)((char*)keys.mpEnd + 4);
+          *keys.mpEnd = val;
+          keys.mpEnd++;
         } else {
-          SpVecGrow(&val, (uint32_t**)&keys.mpEnd);
+          keys.Grow_00630b30(keys.mpEnd, &val);
         }
       }
       AssetVerbParams_s0064_8d90 params;
-      AssetVerbPanel_s0064_8d90* panel = (AssetVerbPanel_s0064_8d90*)self->mpCallerData;
       params.b4 = self->b236;
       if (keys.mpBegin == keys.mpEnd) {
-        panel->UpdateItem_006571e0(false, &params, 0);
+        self->mpCallerData->UpdateItem_006571e0(false, &params, 0);
       } else {
         params.b5 = self->b24;
         params.f8 = self->f20;
         params.f0 = self->f1a8;
         params.b6 = 0;
         params.bc = self->b23d;
-        panel->UpdateItems_00656c70(true, &params, &keys);
+        self->mpCallerData->UpdateItems_00656c70(true, &params, &keys);
       }
       if (keys.mpBegin != 0 && ((uint32_t*)keys.mpBegin)[-1] != 0)
         operator delete[](keys.mpBegin);
@@ -3222,34 +3237,23 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
   }
 
   {
-    bool u1 = false;
-    bool u12 = false;
     float rectBuf[4];
-    const float* rect = (const float*)n30;
-    ViewBody* v = (ViewBody*)p34;
+    ViewBody* v = (ViewBody*)msgView;
     bool vis = false;
-    if (b41 != 0 && p34 != 0 && v->mp90 != 0) {
+    if (showCard != 0 && msgView != 0 && v->mp90 != 0) {
       uint32_t typeId = v->mp90->GetTypeID();
       uint32_t* slot = self->mHandlers.FindOrInsert(&typeId);
       if (*slot != 0) {
-        if (rect != 0) {
-          u12 = true;
-        } else if (self->b2a != 0 && v->mp28 != 0) {
-          rect = ComputeWindowScreenRect_00805fe0(rectBuf, v->mp28);
-          u12 = true;
-        } else {
-          rect = 0;
-          u12 = true;
+        if (rect == 0) {
+          if (self->b2a != 0 && v->mp28 != 0)
+            rect = ComputeWindowScreenRect_00805fe0(rectBuf, v->mp28);
         }
+        self->SetLargeCardVisibility(true, rect, false);
         vis = true;
       }
     }
-    if (!vis) {
-      u1 = false;
-      rect = 0;
-      u12 = false;
-    }
-    self->SetLargeCardVisibility(u12, rect, u1);
+    if (!vis)
+      self->SetLargeCardVisibility(false, 0, true);
   }
 
   if (self->mpGrid != 0)
@@ -3314,7 +3318,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
         mpField188 = g_13ff904;
         mField18C = 3;
         if (msg) {
-            for (int i = 0; i < 3; ++i)
+            for (unsigned i = 0; i < 3; ++i)
                 ((void (__thiscall *)(void *, void *, void *))
                     (*(void ***)msg)[0x24 / 4])(msg, this, g_13ff904[i]);
         }
@@ -3322,7 +3326,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
         mpField188 = g_13ff890;
         mField18C = 0x1d;
         if (msg) {
-            for (int i = 0; i < 0x1d; ++i)
+            for (unsigned i = 0; i < 0x1d; ++i)
                 ((void (__thiscall *)(void *, void *, void *))
                     (*(void ***)msg)[0x24 / 4])(msg, this, g_13ff890[i]);
         }
@@ -3532,8 +3536,8 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
             ((void (__thiscall *)(void *))(*(void ***)auth)[0x24 / 4])(auth);
         }
         if (mpField64) {
-            void* r = ((void* (__thiscall *)(void *, int, unsigned int))
-                        (*(void ***)mpField64)[0xf0 / 4])(mpField64, 1, 0x561e0a8);
+            void* r = ((void* (__thiscall *)(void *, unsigned int, int))
+                        (*(void ***)mpField64)[0xf0 / 4])(mpField64, 0x561e0a8, 1);
             if (r)
                 ((void (__thiscall *)(void *, int, int))(*(void ***)r)[0x7c / 4])(r, 1, 0);
         }
@@ -3548,8 +3552,8 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
             ((void (__thiscall *)(void *))(*(void ***)auth)[0x24 / 4])(auth);
         }
         if (mpField64) {
-            void* r = ((void* (__thiscall *)(void *, int, unsigned int))
-                        (*(void ***)mpField64)[0xf0 / 4])(mpField64, 1, 0x561e0a8);
+            void* r = ((void* (__thiscall *)(void *, unsigned int, int))
+                        (*(void ***)mpField64)[0xf0 / 4])(mpField64, 0x561e0a8, 1);
             if (r)
                 ((void (__thiscall *)(void *, int, int))(*(void ***)r)[0x7c / 4])(r, 1, 0);
         }
