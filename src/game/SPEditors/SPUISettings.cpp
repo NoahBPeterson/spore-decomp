@@ -1742,6 +1742,7 @@ struct cLastTab {   // the last settings tab (at +0x1dc of the settings object):
   uint32_t mConfigID;        // +0x28
   uint32_t mViewID;          // +0x2c
   bool OnModalWindowEnd(uint32_t result);   // 0x006008c0
+  bool DoMessage(uint32_t unused, struct UIMsg14* pMsg);   // 0x006002d0
 };
 struct cSPUISettings13 {
   virtual int AddRef();
@@ -2544,10 +2545,6 @@ void OnlineTabStub::DoMessageTab()
     if (p) p->vt28(4, mbFlag == 1);
   }
 }
-
-// @ 0x006002d0
-void FUN_006002d0()
-{}
 
 // @ 0x00600ab0
 void FUN_00600ab0()
@@ -3390,7 +3387,9 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
 struct InitBtn14 {
   PV(0) PV(1) PV(2) PV(3) PV(4)
   virtual void vt14(int v);                              // +0x14
-  PV(6) PV(7) PV(8) PV(9)
+  PV(6) PV(7)
+  virtual uint32_t vt20();                               // +0x20 GetFlags
+  PV(9)
   virtual void vt28(int flag, bool on);                  // +0x28 SetButtonStateFlag
 };
 struct InitWin14 {
@@ -3401,13 +3400,162 @@ struct InitWin14 {
   virtual const float* vt38();                           // +0x38 GetPhysicalArea
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
   virtual void vt7c(uint32_t flag, bool on);             // +0x7c SetFlag
-  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
+  virtual void vt80(const wchar_t* text);                // +0x80 SetText
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
   PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59)
   virtual InitWin14* vtf0(uint32_t id, bool recurse);    // +0xf0 GetChild
   PV(61) PV(62) PV(63) PV(64)
   virtual void vt104(void* pWinProc);                    // +0x104 AddProc
 };
 void __cdecl CenterWindowInArea14(InitWin14* w, float* rect);   // 0x00806d10
+
+struct IdWin14;
+struct UIMsg14 {
+  IdWin14* mpTarget;     // +0x00
+  uint32_t pad04;
+  uint32_t mId;          // +0x08
+  uint32_t mSub;         // +0x0c
+  uint32_t pad10, pad14;
+  IdWin14* mpSource;     // +0x18
+};
+struct MsgServer14 {
+  PV(0) PV(1) PV(2) PV(3) PV(4)
+  virtual void vt14(uint32_t id, int a, int b);          // +0x14 Post
+};
+MsgServer14* __cdecl MessageServer14();                  // 0x0067dcc0
+
+// @ 0x006002d0
+bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
+{
+  if (pMsg->mId == 0x287259f6) {
+    if (pMsg->mpTarget->vt1c() != 0x679b630) return false;
+    InitWin14* page = (InitWin14*)mLayout.FindWindowByID(mViewID, 1);
+    if (!page) return false;
+    InitWin14* dialog = page->vtf0(0x679b630, true);
+    if (!dialog) return false;
+    InitBtn14* btn = dialog->vt0c(0x8ed27e7a);
+    if (!btn) return false;
+    bool bChecked = (btn->vt20() >> 2) & 1;
+    ConfigManager_s0060_3820()->vt2c(mConfigID, bChecked);
+    MessageServer14()->vt14(0x679c40d, 0, 0);
+    return true;
+  }
+  if (pMsg->mId != 10) return false;
+  if (pMsg->mSub != 1) return false;
+  if (!pMsg->mpSource) return false;
+
+  bool bValue = ConfigManager_s0060_3820()->vt30(mConfigID) != 0;
+  LayoutFindTab* layout = &mLayout;
+  InitWin14* k1 = (InitWin14*)layout->FindWindowByID(0x67a0ab3, 1);
+  InitWin14* k2 = (InitWin14*)layout->FindWindowByID(0x67a0ab4, 1);
+  InitWin14* k3 = (InitWin14*)layout->FindWindowByID(0x67a0ab5, 1);
+  InitWin14* k4 = (InitWin14*)layout->FindWindowByID(0x67a0ab6, 1);
+  InitWin14* k5 = (InitWin14*)layout->FindWindowByID(0x67a0ab7, 1);
+  InitWin14* k6 = (InitWin14*)layout->FindWindowByID(0x67a0ab8, 1);
+  InitWin14* k7 = (InitWin14*)layout->FindWindowByID(0x67a0ab9, 1);
+  InitWin14* k8 = (InitWin14*)layout->FindWindowByID(0x67a0aba, 1);
+  InitWin14* k9 = (InitWin14*)layout->FindWindowByID(0x67a0abb, 1);
+  InitWin14* k10 = (InitWin14*)layout->FindWindowByID(0x67a0abc, 1);
+  InitWin14* k11 = (InitWin14*)layout->FindWindowByID(0x67a0abe, 1);
+  InitWin14* desc = (InitWin14*)layout->FindWindowByID(0x67a0abd, 1);
+  k1->vt7c(1, false);
+  k2->vt7c(1, false);
+  k3->vt7c(1, false);
+  k4->vt7c(1, false);
+  k5->vt7c(1, false);
+  k6->vt7c(1, false);
+  k7->vt7c(1, false);
+  k8->vt7c(1, false);
+  k9->vt7c(1, false);
+  k10->vt7c(1, false);
+  k11->vt7c(1, false);
+  desc->vt7c(1, false);
+
+  uint32_t textId;
+  switch (pMsg->mpSource->vt1c()) {
+  case 0x67a0a6d:
+    k2->vt7c(1, true);
+    k11->vt7c(1, true);
+    k4->vt7c(1, true);
+    k9->vt7c(1, true);
+    textId = 0x90a50aa;
+    break;
+  case 0x67a0a6e:
+    k1->vt7c(1, true);
+    k7->vt7c(1, true);
+    textId = 0x90a50a6;
+    break;
+  case 0x67a0a6f:
+    k1->vt7c(1, true);
+    k6->vt7c(1, true);
+    textId = 0x90a50a5;
+    break;
+  case 0x67a0a70:
+    k1->vt7c(1, true);
+    k5->vt7c(1, true);
+    textId = 0x90a50a2;
+    break;
+  case 0x67a0a71:
+    k1->vt7c(1, true);
+    k5->vt7c(1, true);
+    textId = 0x90a50a3;
+    break;
+  case 0x67a0a72:
+    k1->vt7c(1, true);
+    k6->vt7c(1, true);
+    textId = 0x90a50a4;
+    break;
+  case 0x67a0a73:
+  case 0x67a0a76:
+    if (bValue) {
+      k10->vt7c(1, true);
+      k8->vt7c(1, true);
+      textId = 0x90a50a1;
+    } else {
+      k9->vt7c(1, true);
+      k10->vt7c(1, true);
+      k4->vt7c(1, true);
+      k9->vt7c(1, true);
+      textId = 0x90a50a8;
+    }
+    break;
+  case 0x67a0a74:
+    if (bValue) {
+      k1->vt7c(1, true);
+      k6->vt7c(1, true);
+      textId = 0x90a50a5;
+    } else {
+      k1->vt7c(1, true);
+      k5->vt7c(1, true);
+      k6->vt7c(1, true);
+      textId = SP::gAppProperties->HasProperty(0x61b67b6) ? 0x90a50ab : 0x90a50a7;
+    }
+    break;
+  case 0x67a0a75:
+    k1->vt7c(1, true);
+    k5->vt7c(1, true);
+    textId = 0x90a50a3;
+    break;
+  case 0x67a0a77:
+    if (bValue) {
+      k1->vt7c(1, true);
+      k6->vt7c(1, true);
+      textId = 0x90a50a5;
+    } else {
+      k1->vt7c(1, true);
+      k7->vt7c(1, true);
+      textId = 0x90a50ac;
+    }
+    break;
+  default:
+    k1->vt7c(1, true);
+    return false;
+  }
+  SP::cString text(0xad7b2086, textId, 0);
+  desc->vt80(text.c_str());
+  desc->vt7c(1, true);
+  return false;
+}
 
 // @ 0x006008c0
 bool cLastTab::OnModalWindowEnd(uint32_t result)
