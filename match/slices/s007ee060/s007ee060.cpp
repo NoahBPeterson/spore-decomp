@@ -78,105 +78,142 @@ struct cVolumeDescription : public EA::Swarm::cDescription {
 };
 }  // namespace SP
 
-// @ 0x007EE060  cVolumeDescription-driven effect update
-extern "C" int VolumeEffectUpdate(int* self, float dt) {
-  extern void DispatchEffect(int, int, int, int, float, float, float, float, float, int, int);
-  if (self[6] < 0) {
-    extern void FUN_007edd80(int*);
-    FUN_007edd80(self);
-    if (self[6] < 0) {
-      typedef void(__thiscall * F0)(void*, int);
-      ((F0)VSLOT(self, 0xc))(self, 1);
-      return 0;
-    }
-  }
-  int src = self[3];
-  float local = (float)self[7];
-  float* pf = *(float**)(src + 0x6c);
-  if (pf != *(float**)(src + 0x70)) {
-    int i = (int)((*(int*)(src + 0x70) - (int)pf) >> 2) - 1;
-    float v;
-    if (i == 0)
-      v = *pf;
-    else {
-      float fi = (float)i;
-      if (i < 0) fi += 4.2949673e+09f;
-      int k = (int)(fi * (float)self[0xb]);
-      float frac = fi * (float)self[0xb] - (float)k;
-      if (frac <= 0.0f)
-        v = *(float*)(*(int*)(src + 0x6c) + k * 4);
-      else {
-        float a = *(float*)(*(int*)(src + 0x6c) + k * 4);
-        v = (*(float*)(*(int*)(src + 0x6c) + 4 + k * 4) - a) * frac + a;
-      }
-    }
-    local = v * local;
-  }
-  int s2 = self[3];
-  float* pv = *(float**)(s2 + 0x44);
-  float rx = 1.0f, ry = 1.0f, rz = 1.0f, rw = 1.0f;
-  if (pv != *(float**)(s2 + 0x48)) {
-    int i = (*(int*)(s2 + 0x48) - (int)pv) / 0xc - 1;
-    if (i == 0) {
-      rx = pv[0];
-      ry = pv[1];
-      rz = pv[2];
-    } else {
-      float fi = (float)i;
-      if (i < 0) fi += 4.2949673e+09f;
-      int k = (int)(fi * (float)self[0xb]);
-      float fr = fi * (float)self[0xb] - (float)k;
-      float* base = *(float**)(s2 + 0x44);
-      float* e = base + k * 3;
-      if (fr <= 0.0f) {
-        rx = e[0];
-        ry = e[1];
-        rz = e[2];
-      } else {
-        rx = e[0] + (base[k * 3 + 3] - e[0]) * fr;
-        ry = e[1] + (base[k * 3 + 4] - e[1]) * fr;
-        rz = e[2] + (base[k * 3 + 5] - e[2]) * fr;
-      }
-    }
-  }
-  int s3 = self[3];
-  float* pw = *(float**)(s3 + 0x58);
-  if (pw != *(float**)(s3 + 0x5c)) {
-    int i = (int)((*(int*)(s3 + 0x5c) - (int)pw) >> 2) - 1;
-    if (i == 0)
-      rw = *pw;
-    else {
-      float fi = (float)i;
-      if (i < 0) fi += 4.2949673e+09f;
-      int k = (int)(fi * (float)self[0xb]);
-      float fr = fi * (float)self[0xb] - (float)k;
-      float a = *(float*)(*(int*)(s3 + 0x58) + k * 4);
-      if (fr <= 0.0f)
-        rw = a;
-      else
-        rw = (*(float*)(*(int*)(s3 + 0x58) + 4 + k * 4) - a) * fr + a;
-    }
-  }
-  DispatchEffect(self[6], self[8], self[9], self[10], local, rx, ry, rz, rw,
-                 *(int*)(self[3] + 0x38), *(int*)(self[3] + 0x3c));
-  float t = *(float*)(self[3] + 0x40) * dt + (float)self[0xb];
-  self[0xb] = (int)t;
-  if (t >= 1.0f) {
-    if ((*(uint32_t*)(self[3] + 8) >> 1 & 1) != 0) {
-      self[0xb] = 0x3f800000;
-      return 0;
-    }
-    typedef void(__thiscall * F0)(void*, int);
-    ((F0)VSLOT(self, 0xc))(self, 0);
-  }
-  return 0;
-}
+// the host that owns running effects (SPGraphicsEffectsRenderer's object)
+struct EffectHost {
+  void Method79b0(int index, float f2, float f3, float f4, float f5, float f6, float f7,
+                  float f8, float f9, float f10, float f11);  // 0x006E79B0
+};
+struct EffectString {
+  char mData[0x14];
+  const wchar_t* GetText();  // 0x006B55C0
+};
+// a curve of floats (eastl vector plus allocator) in an effect's description
+struct FloatCurve {
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  uint32_t mAllocator;
+  uint32_t f10;
+};
+// a curve of 3-float samples
+struct Vec3Curve {
+  Vec3f* mpBegin;
+  Vec3f* mpEnd;
+  Vec3f* mpCapacity;
+  uint32_t mAllocator;
+  uint32_t f10;
+};
+struct EffectDescription {
+  void* vt;           // +0x00
+  uint32_t f04;       // +0x04
+  uint32_t mFlags;    // +0x08
+  uint32_t f0c;       // +0x0c
+  uint32_t f10;       // +0x10
+  uint32_t f14;       // +0x14
+  uint32_t f18;       // +0x18
+  uint32_t f1c;       // +0x1c
+  uint32_t mMaskLo;   // +0x20
+  uint32_t mMaskHi;   // +0x24
+  float f28;          // +0x28
+  uint32_t f2c;       // +0x2c
+  uint32_t f30;       // +0x30
+  uint32_t f34;       // +0x34
+  float f38;          // +0x38
+  float f3c;          // +0x3c
+  float mSpeed;       // +0x40
+  Vec3Curve mColor;   // +0x44
+  FloatCurve mAlpha;  // +0x58
+  FloatCurve mScale;  // +0x6c
+};
 
 struct EffectObject {
-  EffectObject(void* record);  // 0x007EE400, ecx = the new object
-  char mData[0x44];            // +0x00
+  EffectObject(void* record);                       // 0x007EE400, ecx = the new object
+  void Prepare();                                   // 0x007EDD80
+  void Update(float dt, int unused1, int unused2);  // 0x007EE060
+  void* vt;                    // +0x00
+  uint32_t f04;                // +0x04
+  uint32_t f08;                // +0x08
+  EffectDescription* mpDesc;   // +0x0c
+  EffectHost* mpHost;          // +0x10
+  uint32_t f14;                // +0x14
+  int mIndex;                  // +0x18
+  float mScale;                // +0x1c
+  float mPos[3];               // +0x20
+  float mTime;                 // +0x2c
+  EffectString mName;          // +0x30
   void* mRecord;               // +0x44
 };
+
+// a curve sampled at t (0..1); the sample count is unsigned
+static inline float SampleFloatCurve(const FloatCurve& c, float t) {
+  uint32_t last = (uint32_t)(c.mpEnd - c.mpBegin) - 1;
+  if (last == 0) return c.mpBegin[0];
+  float pos = (float)last * t;
+  int k = (int)pos;
+  float frac = pos - (float)k;
+  if (frac > 0.0f) {
+    float a = c.mpBegin[k];
+    return (c.mpBegin[k + 1] - a) * frac + a;
+  }
+  return c.mpBegin[k];
+}
+
+// @ 0x007EE060  effect update: sample the description's curves at the current time and hand
+// the result to the host; stop (or hold at the end) when the time runs out
+void EffectObject::Update(float dt, int unused1, int unused2) {
+  if (mIndex < 0) {
+    Prepare();
+    if (mIndex < 0) {
+      typedef void(__thiscall * F0)(void*, int);
+      ((F0)VSLOT(this, 0xc))(this, 1);
+      return;
+    }
+  }
+  float scale = mScale;
+  if (mpDesc->mScale.mpBegin != mpDesc->mScale.mpEnd)
+    scale = SampleFloatCurve(mpDesc->mScale, mTime) * scale;
+  if (mRecord == 0 && (mpDesc->mMaskLo & mpDesc->mMaskHi) != 0xffffffff) mName.GetText();
+
+  float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+  if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd) {
+    EffectDescription* d = mpDesc;
+    uint32_t last = (uint32_t)(d->mColor.mpEnd - d->mColor.mpBegin) - 1;
+    Vec3f c;
+    if (last == 0) {
+      c = d->mColor.mpBegin[0];
+    } else {
+      float pos = (float)last * mTime;
+      int k = (int)pos;
+      float frac = pos - (float)k;
+      const Vec3f& s = d->mColor.mpBegin[k];
+      if (frac > 0.0f) {
+        const Vec3f& n = d->mColor.mpBegin[k + 1];
+        c.x = s.x + (n.x - s.x) * frac;
+        c.y = s.y + (n.y - s.y) * frac;
+        c.z = s.z + (n.z - s.z) * frac;
+      } else {
+        c = s;
+      }
+    }
+    r = c.x;
+    g = c.y;
+    b = c.z;
+  }
+  if (mpDesc->mAlpha.mpBegin != mpDesc->mAlpha.mpEnd) a = SampleFloatCurve(mpDesc->mAlpha, mTime);
+
+  mpHost->Method79b0(mIndex, mPos[0], mPos[1], mPos[2], scale, r, g, b, a, mpDesc->f38,
+                     mpDesc->f3c);
+
+  mTime = mpDesc->mSpeed * dt + mTime;
+  if (mTime >= 1.0f) {
+    if ((mpDesc->mFlags >> 1) & 1) {
+      mTime = 1.0f;
+      return;
+    }
+    typedef void(__thiscall * F0)(void*, int);
+    ((F0)VSLOT(this, 0xc))(this, 0);
+  }
+}
 
 // @ 0x007EE3E0  VolumeEffectSetup  allocate + construct a volume-effect object
 // A `new` expression with the six-argument Swarm allocator: cl keeps the allocation in the EH
