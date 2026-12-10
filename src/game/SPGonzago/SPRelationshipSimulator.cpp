@@ -236,7 +236,8 @@ struct cRelObj32 {
 struct cRelationshipManager {
   u32  FUN_00d01ab0(u32 a, u32 b, u32 c, u32 d);   // 0x00d01ab0
   void* FUN_00d01410(u32 x);                       // 0x00d01410
-  float FUN_00d01470(u32 x, u32 kind);             // 0x00d01470
+  float FUN_00d01470(u32 tree, u32 a, u32 b, u32 kind);   // 0x00d01470 (FindRelFeedback)
+  u32  FindTree(u32 a, u32 b);                     // 0x00d01ab0 (same function as FUN_00d01ab0: retail passes it two ids)
   u8 IsAtWar(cEmpire* a, cEmpire* b);               // 0x00d01f50
 };
 cEmpire* __cdecl GetPlayerEmpire_s00d0_1f50();                // 0x01021300
@@ -850,10 +851,10 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
     void* b = p2->v4c();
     FUN_00d009a0(&a, &b);
     float f = self->FUN_00d01470(
-        self->FUN_00d01ab0((u32)a, (u32)b, (u32)a, (u32)b), 0x526e501);
+        self->FindTree((u32)a, (u32)b), (u32)a, (u32)b, 0x526e501);
     if (!(f > 0.0f)) {
       f = self->FUN_00d01470(
-          self->FUN_00d01ab0((u32)a, (u32)b, (u32)a, (u32)b), 0x526e504);
+          self->FindTree((u32)a, (u32)b), (u32)a, (u32)b, 0x526e504);
       if (!(f > 0.0f))
         return g_rel3;
     }
