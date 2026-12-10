@@ -29,4 +29,3 @@ int D_00503930::FUN_00503930(int a4)
     *(int*)((char*)(int)this + 68) = (int)(int)*(int*)((char*)a4 + 68);
     return (int)this;
 }
-
