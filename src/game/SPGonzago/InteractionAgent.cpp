@@ -411,7 +411,8 @@ void Shift12Out(E12_s0047_8930** out, E12_s0047_8930* first, E12_s0047_8930* las
 struct P8  { uint a, b; };
 struct P16 { uint a, b, c, d; };
 struct AllocBlock { uint mPad0; uint mHeapFlag; };
-struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8* position, uint n, const P8& value); };
+struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8* position, uint n, const P8& value);
+    void Insert8b(P8* position, uint n, const P8& value); };   // 0x00479c80
 void  Construct8 (void* dst, uint n, const void* v);          // @ 0x0047ca70
 void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
@@ -420,7 +421,18 @@ void  operator_delete__(void* p);                              // @ 0x00f47380
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0
 void* Copy16Range(const void* first, const void* last, void* dest);
 void  Shift16Range(void* out, void* first, void* last, void* dest);  // @ 0x00541450
+struct TypeTag_s0047_9c80 { };   // the empty type-trait tag the debug build passes by value (an uninitialised byte on the stack)
+void* CopyE8(const void* first, const void* last, void* dest);                              // @ 0x004554f0
+void* UninitCopyE8Ptr(const void* first, const void* last, void* dest);                     // @ 0x004d0960
+void  ConstructE8Tag(void* dst, uint n, const void* v, TypeTag_s0047_9c80 tag);              // @ 0x0052c8f0
+void  ShiftE8Tag(void* out, void* first, void* last, void* dest, TypeTag_s0047_9c80 tag);    // @ 0x00541450
+void* CopyE16(const void* first, const void* last, void* dest);                             // @ 0x00476950
+void  ConstructE16Tag(void* dst, uint n, const void* v, TypeTag_s0047_9c80 tag);             // @ 0x0047cae0
+void* UninitCopyE16Ptr(const void* first, const void* last, void* dest);                    // @ 0x0047a4c0
+struct E16;
+E16* Copy16Range(E16* first, E16* last, E16* dest);                                         // @ 0x0047c1c0
 struct Elem16Iter_s0047_9830 { P16* mIterator; Elem16Iter_s0047_9830(P16* p) : mIterator(p) {} };
+Elem16Iter_s0047_9830 UninitializedCopy_Elem16(Elem16Iter_s0047_9830 first, Elem16Iter_s0047_9830 last, Elem16Iter_s0047_9830 dest, false_type2);   // @ 0x0047a500
 // ---- items of slice s00479830 end
 
 // ---- items of slice s0047a5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -430,7 +442,8 @@ struct Matrix44 {
     Matrix44(const Matrix44& o) { for (int i = 0; i < 16; ++i) m[i] = o.m[i]; }
 };
 struct VM44 { Matrix44* mpBegin; Matrix44* mpEnd; Matrix44* mpCapacity; void Insert(Matrix44* position, uint n, const Matrix44& value); };
-struct V16 { P16* mpBegin; P16* mpEnd; P16* mpCapacity; void Insert(P16* position, uint n, const P16& value); };
+struct V16 { P16* mpBegin; P16* mpEnd; P16* mpCapacity; uint mAlloc; void Insert(P16* position, uint n, const P16& value);
+    void Insert16(P16* position, uint n, const P16& value); };   // 0x0047a040
 void  ConstructM44(void* dst, uint n, const void* v);          // @ 0x0047cbe0
 void  ShiftM44(void* out, void* first, void* last, void* dest); // @ 0x0047cb60
 void* UninitCopyM44(const void* first, const void* last, void* dest); // @ 0x0045dc00
@@ -1077,68 +1090,81 @@ P8** Shift8Out(P8** out, P8* first, P8* last, P8* dest)
 }
 
 // @ 0x00479c80
-void Insert8b(P8*& mpBegin, P8*& mpEnd, P8*& mpCapacity, P8* position, uint n, const P8& value)
+void V8::Insert8b(P8* position, uint n, const P8& value)
 {
     if ((uint)((char*)mpCapacity - (char*)mpEnd) / 8 < n) {
         uint oldSize = (uint)((char*)mpEnd - (char*)mpBegin) / 8;
         uint grow = oldSize ? oldSize * 2 : 1;
         uint newSize = (oldSize + n < grow) ? grow : oldSize + n;
-        P8* pNew = newSize ? (P8*)EASTL_Allocate(mpCapacity, newSize * 8, 2, 0) : 0;
-        P8* p = (P8*)Copy8Range(mpBegin, position, pNew);
-        Construct16(p, n, &value);
-        P8* pNewEnd = (P8*)Copy8Range(position, mpEnd, p + n);
-        if (mpBegin) EASTL_Allocate(mpBegin, 0, 0, 0);
+        P8* pNew = newSize ? (P8*)EASTL_Allocate(&mAlloc, newSize * 8, 2, 0) : 0;
+        P8* p = (P8*)CopyE8(mpBegin, position, pNew);
+        TypeTag_s0047_9c80 tag;
+        ConstructE8Tag(p, n, &value, tag);
+        P8* pNewEnd = (P8*)CopyE8(position, mpEnd, p + n);
+        if (mpBegin && ((AllocBlock*)mpBegin)[-1].mHeapFlag != 0)
+            operator_delete__(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
     } else if (n != 0) {
         P8 v = value;
-        uint tail = (uint)((char*)mpEnd - (char*)position) / 8;
+        P8* oldEnd = mpEnd;
+        uint tail = (uint)((char*)oldEnd - (char*)position) / 8;
+        TypeTag_s0047_9c80 tag;
         if (n < tail) {
-            Shift16Range(position, mpEnd - n, mpEnd, mpEnd);
+            P8* shifted;
+            ShiftE8Tag(&shifted, oldEnd - n, oldEnd, oldEnd, tag);
             mpEnd += n;
-            P8* p = mpEnd - n;
-            while (p != position) { --p; p[n] = *p; }
+            P8* src = oldEnd - n;
+            P8* dst = oldEnd;
+            while (src != position) { --src; --dst; *dst = *src; }
             for (P8* w = position; w != position + n; ++w) *w = v;
         } else {
-            Construct16(mpEnd, n - tail, &v);
+            ConstructE8Tag(mpEnd, n - tail, &v, tag);
             mpEnd += n - tail;
-            Copy16Range(position, mpEnd - n + tail, position + n);
+            UninitCopyE8Ptr(position, oldEnd, mpEnd);
             mpEnd += tail;
-            for (P8* w = position; w != position + n; ++w) *w = v;
+            for (P8* w = position; w != oldEnd; ++w) *w = v;
         }
     }
 }
 
 // @ 0x0047a040
-void Insert16(P16*& mpBegin, P16*& mpEnd, P16*& mpCapacity, P16* position, uint n, const P16& value)
+void V16::Insert16(P16* position, uint n, const P16& value)
 {
     if ((uint)((char*)mpCapacity - (char*)mpEnd) / 0x10 < n) {
         uint oldSize = (uint)((char*)mpEnd - (char*)mpBegin) / 0x10;
         uint grow = oldSize ? oldSize * 2 : 1;
         uint newSize = (oldSize + n < grow) ? grow : oldSize + n;
-        P16* pNew = newSize ? (P16*)EASTL_Allocate(mpCapacity, newSize * 0x10, 4, 0) : 0;
-        P16* p = pNew;
-        P16* pNewEnd = pNew + oldSize + n;
-        (void)p;
+        P16* pNew = newSize ? (P16*)EASTL_Allocate(&mAlloc, newSize * 0x10, 4, 0) : 0;
+        P16* p = (P16*)CopyE16(mpBegin, position, pNew);
+        TypeTag_s0047_9c80 tag;
+        ConstructE16Tag(p, n, &value, tag);
+        P16* pNewEnd = (P16*)Copy16Range((E16*)position, (E16*)mpEnd, (E16*)(p + n));
+        if (mpBegin && ((AllocBlock*)mpBegin)[-1].mHeapFlag != 0)
+            operator_delete__(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + newSize;
     } else if (n != 0) {
         P16 v = value;
-        uint tail = (uint)((char*)mpEnd - (char*)position) / 0x10;
+        P16* oldEnd = mpEnd;
+        uint tail = (uint)((char*)oldEnd - (char*)position) / 0x10;
+        TypeTag_s0047_9c80 tag;
         if (n < tail) {
-            Shift16Range(position, mpEnd - n, mpEnd, mpEnd);
+            UninitializedCopy_Elem16(Elem16Iter_s0047_9830(oldEnd - n), Elem16Iter_s0047_9830(oldEnd),
+                                     Elem16Iter_s0047_9830(oldEnd), false_type2());
             mpEnd += n;
-            P16* p = mpEnd - n;
-            while (p != position) { --p; p[n] = *p; }
+            P16* src = oldEnd - n;
+            P16* dst = oldEnd;
+            while (src != position) { --src; --dst; *dst = *src; }
             for (P16* w = position; w != position + n; ++w) *w = v;
         } else {
-            Construct16(mpEnd, n - tail, &v);
+            ConstructE16Tag(mpEnd, n - tail, &v, tag);
             mpEnd += n - tail;
-            Copy16Range(position, mpEnd - n + tail, position + n);
+            UninitCopyE16Ptr(position, oldEnd, mpEnd);
             mpEnd += tail;
-            for (P16* w = position; w != position + n; ++w) *w = v;
+            for (P16* w = position; w != oldEnd; ++w) *w = v;
         }
     }
 }
