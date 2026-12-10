@@ -723,7 +723,6 @@ extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3
     size -= (unsigned)(-(int)(flag != 0) & 4);
     void* info = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x10 / 4]))(self);
     unsigned* iv = (unsigned*)info;
-    dst->d[0x04] = 0;
     *(unsigned*)((char*)dst + 8) = iv[0];
     *(unsigned*)((char*)dst + 0xc) = iv[1];
     *(unsigned*)((char*)dst + 0x10) = iv[2];
@@ -740,7 +739,7 @@ extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3
             dst->mpData = 0;
         }
     }
-    dst->mSize = -(int)(dst->mpData != 0) & (int)size;
+    dst->mSize = dst->mpData != 0 ? (int)size : 0;
     return result;
 }
 

@@ -1047,10 +1047,12 @@ void text_getrect(t_text* x, t_glist* glist, int* x1, int* y1, int* x2, int* y2)
     }
     int px = text_xpix(x, glist);
     int py = text_ypix(x, glist);
-    *x1 = px;
-    *y1 = py + isComment;
-    *x2 = px + width;
-    *y2 = py + height;
+    float fx = (float)px;
+    float fy = (float)py;
+    *x1 = (int)fx;
+    *y1 = (int)((float)isComment + fy);
+    *x2 = (int)((float)width + fx);
+    *y2 = (int)((float)height + fy);
 }
 
 // @ 0x00a50c20
