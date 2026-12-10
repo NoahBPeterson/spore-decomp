@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 00a65fe0 96 InstanceManager::FlushAll: bucket-walk release loop; register/iterator caching differs, not selected as best-size symbol ; difftest WEAK (248 valid, 42% cov)
-00a66070 79 InstanceManager::InsertParam: EASTL find-then-insert; key/value locals and sret slot ordering differ ; difftest FAIL (execution)
+00a66070 79 Hashtable::InsertParam: EASTL find-then-insert; key/value locals and sret slot ordering differ ; difftest FAIL (execution)

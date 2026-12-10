@@ -56,8 +56,10 @@ public:
     void      ClearBuckets(HashNode** arr, uint32_t n);               // 0xa660e0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
+    HashFind* Find(HashFind* out, const uint32_t* key);               // 0x00a3b2c0
+    HashFind* PatchInsert(HashFind* out, void* value, bool flag);     // 0x00a65bb0
+    void*     InsertParam(uint32_t* key);                             // 0x00a66070
 };
-HashFind HashTableFind(Hashtable* self, const uint32_t* key);         // 0xa3b2c0
 class InstanceManager {
 public:
     void*          mpObj;                    // +0x00
@@ -78,7 +80,6 @@ public:
 
     bool      Init(uint32_t size, uint32_t a2, uint32_t a3);  // 0xa65f90
     bool      FlushAll();                                     // 0xa65fe0
-    void*     InsertParam(void* out, uint32_t* key);          // 0xa66070
     uint32_t  AddInstance(uint32_t glist);                    // 0xa66300
     void      Construct(void* a, void* b);                    // 0xa66780
     ~InstanceManager();                                       // 0xa66670
@@ -86,7 +87,6 @@ public:
 void  PdInletRelease(void* self, void* a, void* b, void* c);      // 0xa65db0
 void  PdOutletInit(void* self, void* a, void* b, void* c);        // 0xa65e40
 void  PdSymRelease(void* self, uint32_t a);                       // 0xa65cd0
-void  PdPatchInsert(void* out, void* a, void* b);                 // 0xa65bb0
 // ---- items of slice s00a65f90 end
 
 // @ 0x00a65f90
@@ -122,11 +122,11 @@ bool InstanceManager::FlushAll()
 }
 
 // @ 0x00a66070
-void* InstanceManager::InsertParam(void* out, uint32_t* key)
+void* Hashtable::InsertParam(uint32_t* key)
 {
-    Hashtable& h = mBindings;
-    HashFind it = HashTableFind(&h, key);
-    if (it.mpNode == h.mpBucketArray[h.mnBucketCount]) {
+    HashFind it;
+    Find(&it, key);
+    if (it.mpNode == mpBucketArray[mnBucketCount]) {
         uint32_t local[6];
         local[0] = *key;
         local[1] = 0;
@@ -134,8 +134,7 @@ void* InstanceManager::InsertParam(void* out, uint32_t* key)
         local[3] = 0;
         local[4] = 0;
         local[5] = 0;
-        PdPatchInsert(&it, local, (void*)0);
+        PatchInsert(&it, local, false);
     }
-    (void)out;
     return (char*)it.mpNode + 4;
 }
