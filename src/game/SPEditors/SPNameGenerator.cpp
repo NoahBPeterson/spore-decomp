@@ -1822,17 +1822,22 @@ void cSPNameGenerator_s005e_c030::Init()
   FLD(bool, 0x244) = true;
   FLD(bool, 0x244) = PropBool(list, 0x0302842a, true);
   if (FLD(bool, 0x244)) {
-    static const struct { int flag; int vec; int data; } T[8] = {
-        {0x3b8, 0x00, 0x270}, {0x3b9, 0x14, 0x248}, {0x3ba, 0x28, 0x298}, {0x3bb, 0x3c, 0x2c0},
-        {0x3bc, 0x50, 0x2e8}, {0x3bd, 0x64, 0x310}, {0x3be, 0x78, 0x338}, {0x3bf, 0x8c, 0x360}};
-    for (int i = 0; i < 8; i++) {
-      if (FLD(bool, T[i].flag)) {
-        NameGenData* d = (NameGenData*)((char*)this + T[i].data);
-        FUN_005ec130((StrVec*)((char*)this + T[i].vec), d);
-        d->minLen = (lo < d->minLen) ? d->minLen : lo;
-        d->maxLen = (d->maxLen < hi) ? d->maxLen : hi;
-      }
+#define NG_CLAMP_VEC(flag, vec, data)                                      \
+    if (FLD(bool, flag)) {                                                  \
+      NameGenData* d = (NameGenData*)((char*)this + data);                  \
+      FUN_005ec130((StrVec*)((char*)this + vec), d);                        \
+      d->minLen = (lo < d->minLen) ? d->minLen : lo;                        \
+      d->maxLen = (d->maxLen < hi) ? d->maxLen : hi;                        \
     }
+    NG_CLAMP_VEC(0x3b8, 0x00, 0x270)
+    NG_CLAMP_VEC(0x3b9, 0x14, 0x248)
+    NG_CLAMP_VEC(0x3ba, 0x28, 0x298)
+    NG_CLAMP_VEC(0x3bb, 0x3c, 0x2c0)
+    NG_CLAMP_VEC(0x3bc, 0x50, 0x2e8)
+    NG_CLAMP_VEC(0x3bd, 0x64, 0x310)
+    NG_CLAMP_VEC(0x3be, 0x78, 0x338)
+    NG_CLAMP_VEC(0x3bf, 0x8c, 0x360)
+#undef NG_CLAMP_VEC
     FUN_005eba70(list, 0x046a3e66, (char*)this + 0x00);
     FUN_005eba70(list, 0x046a3e56, (char*)this + 0x14);
     FUN_005eba70(list, 0x046a4abf, (char*)this + 0x3c);
