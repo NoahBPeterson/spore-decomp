@@ -50,4 +50,3 @@ void __fastcall FUN_006bbbf0(char* self, int edx_unused)
     }
     return;
 }
-
