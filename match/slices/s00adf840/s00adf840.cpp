@@ -67,14 +67,12 @@ extern "C" void* __cdecl SP_NounManager();        // 0x00b3d300
 extern "C" void* __cdecl FUN_00b3d310();          // 0x00b3d310
 extern "C" void* __cdecl FUN_00b3d240();          // 0x00b3d240
 extern "C" void* __cdecl FUN_00b3d280();          // 0x00b3d280
-extern "C" void* __cdecl FUN_00b3d230(void*);     // 0x00b3d230
+extern "C" void* __cdecl FUN_00b3d230();          // 0x00b3d230
 extern "C" void* __cdecl EA_Audio_GetSystemAT();  // 0x00a206f0
 extern "C" void* __cdecl EA_UTFWin_GetManager();  // 0x00957f30
 extern "C" void* __cdecl FUN_00c83c90(void*, void*, void*); // 0x00c83c90
 extern "C" void  __cdecl SPUIHelpers_EndModal(void*, void*, void*); // 0x00809c50
-extern "C" void  __cdecl FUN_00d2ca90(void*);     // 0x00d2ca90
-extern "C" void  __cdecl FUN_00b3d3c0(void*, int, int, int, int); // 0x00b3d3c0
-extern "C" void  __cdecl FUN_00b76d20(void*, int, int, int, int); // 0x00b76d20
+extern "C" void* __cdecl FUN_00b3d3c0();                          // 0x00b3d3c0
 extern "C" void  __cdecl eastl_vec_insert(void*, void*, int);     // 0x011e0744
 extern "C" void  __cdecl FUN_00b7c810(int);       // 0x00b7c810  HideUTFMenu
 extern "C" char  __cdecl FUN_00b7c780();          // 0x00b7c780
@@ -90,10 +88,11 @@ struct Ops {
     void  vecDestroy(void*, void*);  // 0x00adb680
     void  vecRelease(void*, void*);  // 0x0093dc70
     void  vecEraseAuto(void*, void*);// 0x00b48e40
-    void* opAddFA0(void*, void*);    // 0x00addfa0
-    void  op8E80();                  // 0x00ad8e80
+    void* opAddFA0(void*);           // 0x00addfa0
+    void* op8E80(void*);             // 0x00ad8e80
+    void  fnD2CA90(void*);           // 0x00d2ca90
     void  opDE00(int);               // 0x00adde00
-    void  op5CDE0();                 // 0x00b5cde0
+    bool  op5CDE0(int);              // 0x00b5cde0
     void  op0F6F0();                 // 0x00b0f6f0
     char  op5C0DD0();                // 0x005c0dd0
     void  setVisible(int);           // 0x00dd8da0
@@ -112,7 +111,6 @@ struct Ops {
     void  removeNoun(void*);         // 0x00b225d0
     void  htBegin(void*);            // 0x00594410
     void  copyViewer(void*, char, char); // 0x007c50b0
-    void* camLoc(void*);             // 0x00ad7b90
 };
 
 // ------------------------------------------------------------- message object
@@ -141,7 +139,14 @@ struct EditorRes {                                   // 0x34 bytes
     EditorRes* copyCtor(EditorRes*);                 // 0x00ad7ca0
 };
 
-struct CamData { float f[0x0d]; };                   // 0x34-byte camera placement
+struct CamData {                                     // 0x30-byte camera placement
+    float f[11];
+    void* mpRef;                                     // +0x2c, released through its vtable at +0xc0
+    float* getLocation(float* out);                  // 0x00ad7b90
+};
+struct CamPlacer {                                   // the object FUN_00b3d3c0 returns
+    void place(float* loc, float a, int b, int c, int d);   // 0x00b76d20
+};
 
 // ------------------------------------------------------------- the simulator object
 struct Sim {
@@ -257,8 +262,8 @@ void Sim::reset()
             void* obj = *(void**)((char*)cp + 0xc);
             if (obj && VFN(obj, 0x10, TC_c0)(obj)) {
                 if (*(u8*)((char*)cp + 0x2c) != 0) {
-                    Ops* r = (Ops*)((Ops*)(raw + 0xd0))->opAddFA0((void*)node, cp);
-                    r->op8E80();
+                    Ops* r = (Ops*)((Ops*)(raw + 0xd0))->opAddFA0((void*)node);
+                    r->op8E80(cp);
                 } else {
                     VFN(obj, 0xc, TC_i1)(obj, *(u8*)((char*)cp + 0x2a) ? 1 : 0);
                     VFN(obj, 4, TC_v0)(obj);
@@ -331,8 +336,7 @@ void Sim::reset()
             void* v = *(void**)(raw + 0x40);
             void* r2 = VFN(app3, 0x58, TC_piii)(app3, (int)v, 0, 0);
             ((Ops*)r2)->copyViewer(v, 0, 0);
-            void* q = FUN_00b3d230(*(void**)(raw + 0x144));
-            ((Ops*)q)->op5CDE0();
+            ((Ops*)FUN_00b3d230())->op5CDE0(*(int*)(raw + 0x144));
             void* cam = FUN_00b3d280();
             if (cam) ((Ops*)cam)->op0F6F0();
         }
@@ -406,7 +410,7 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
                 p[1] = pair[1];
             }
         } else {
-            FUN_00d2ca90(pair);
+            ((Ops*)(raw + 0x110))->fnD2CA90(pair);
         }
         return mode;
     }
@@ -660,8 +664,7 @@ void SimB::tick(int a1, int a2)
             CamData loc;
             void* m = FUN_00b3d240();
             VFN(m, 0x44, TC_pvi)(m, (void*)loc.f, 1);
-            FUN_00b3d3c0(loc.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
-            FUN_00b76d20(loc.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
+            ((CamPlacer*)FUN_00b3d3c0())->place(loc.f, *(float*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
         }
         int cnt = (int)((*(int*)(raw + 0x180) - *(int*)(raw + 0x17c)) >> 2);
         for (int i = 0; i < cnt; i++) {
@@ -669,22 +672,21 @@ void SimB::tick(int a1, int a2)
             cd.f[0] = KF_167a548;
             cd.f[1] = KF_167a54c;
             cd.f[2] = KF_167a550;
+            cd.f[3] = 0.0f;
             cd.f[4] = 0.0f;
             cd.f[5] = 0.0f;
             cd.f[6] = 0.0f;
-            cd.f[7] = 0.0f;
+            cd.f[7] = KF_1485720;
             cd.f[8] = KF_1485720;
             cd.f[9] = KF_1485720;
             cd.f[10] = KF_1485720;
-            cd.f[11] = KF_1485720;
-            cd.f[12] = 0.0f;
+            cd.mpRef = 0;
             void* elem = *(void**)(*(int*)(raw + 0x17c) + i * 4);
             if (((Ops*)sim)->fnB2A0(elem, cd.f)) {
                 CamData out;
-                ((Ops*)sim)->camLoc(out.f);
-                FUN_00b3d3c0(out.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
-                FUN_00b76d20(out.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
+                ((CamPlacer*)FUN_00b3d3c0())->place(cd.getLocation(out.f), *(float*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
             }
+            if (cd.mpRef) VFN(cd.mpRef, 0xc0, TC_v0)(cd.mpRef);
         }
     }
 }
