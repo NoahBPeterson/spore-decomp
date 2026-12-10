@@ -64,8 +64,8 @@ void* SP_TimeOfDayInstance();                                                   
 void* __cdecl GetSystemAT();                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 void* __cdecl EAAllocate(u32, const char*, int, int, int, int);                       // 0x00f473a0
-void  __cdecl ReserveSoundIds(void*);                                                 // 0x00eade60
-u32   __cdecl EraseSoundNode(void*, void*);                                           // 0x00b4f930
+struct PackedFileRef { u32 GetAccessFlags(); };                                      // 0x00ff0420
+struct DbHandleRef { PackedFileRef* GetPackedFile(); };                               // 0x00a0f9f0
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
 
 struct SettingObj {
@@ -100,7 +100,7 @@ struct NounManager {
 };
 
 struct TerrainMapSet {
-    float GetHeightAt();                                                              // 0x00f927c0
+    float GetHeightAt(const void* pPos);                                                           // 0x00f927c0
 };
 
 struct Viewer {
@@ -288,6 +288,7 @@ struct SoundVector {
     u32* mCap;     // +0x08
     u32  mAlloc[2];// +0x0c
     void VectorInsert(u32* pos, const u32* value);      // 0x00ea9440
+    void Reserve(u32 n);                                // 0x00eade60
 };
 
 class cMixModeManager {
@@ -475,8 +476,8 @@ u32 __stdcall GetSurfaceTypeAt(float height)
     {
         MapInfo* info = vt::call0<MapInfo*>(obj, 0xc);
         float h = (info->f44 + info->f3c) * info->f38 + info->f34;
-        TerrainMapSet* set = vt::call1<TerrainMapSet*, float>(obj, 0xc, h);
-        float gh = set->GetHeightAt();
+        TerrainMapSet* set = vt::call0<TerrainMapSet*>(obj, 0xc);
+        float gh = set->GetHeightAt((const void*)(size_t)*(u32*)&height);
         if (h > gh) {
             if (effect != 0)
                 vt::call0<void>(effect, 0x4);
@@ -994,9 +995,7 @@ bool cMixMode::Start()
                 ((Fnv1u)VT(sys, 0x4c))(sys, 0x8750500du, &a, b * 4);
 
             u32 h = ((Fnu0)VT(sys, 0x64))(sys);
-            void* node = (void*)(size_t)EraseSoundNode((void*)(size_t)h, 0);
-            (void)node;
-            u32 flags = 0;
+            u32 flags = ((DbHandleRef*)(size_t)h)->GetPackedFile()->GetAccessFlags();
             mb70 = (flags != 0);
             if (mb70)
                 ((Fn0)VT(sys, 0x58))(sys);
@@ -1147,7 +1146,7 @@ static void ConfigureVector(SoundVector* v, void* cfg, u32 id)
         return;
     if (!((Fnb1u)VT(cfg, 0x4c))(cfg, id, &cnt, &arr) || cnt == 0)
         return;
-    ReserveSoundIds((void*)(size_t)cnt);
+    v->Reserve(cnt);
     for (u32 i = 0; i < cnt; ++i) {
         u32 val = *(u32*)(arr + i * 0xc);
         if (v->mEnd < v->mCap)
