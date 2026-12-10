@@ -1579,19 +1579,19 @@ void __thiscall IKContext::Update(Body* p)
 }
 
 // @ 0x009f2970
-static void __stdcall WriteParticlesImpl(IKContext* self, BodyStatic** ppBody)
+void __thiscall IKContext::WriteParticles(BodyStatic** ppBody)
 {
     uint32_t const count = (*ppBody)->num_children;
     for (uint32_t i = 0; i < count; ++i)
-        self->UpdateBone(&self->creature->bodies[(*ppBody)->first_child_bidx + i]);
+        this->UpdateBone(&this->creature->bodies[(*ppBody)->first_child_bidx + i]);
 
-    int n = (int)(self->creature->splineCtxEnd - self->creature->splineCtxBegin);
+    int n = (int)(this->creature->splineCtxEnd - this->creature->splineCtxBegin);
     if (n != 0) {
         int idx = 0;
         do {
-            SplineCtx* ctx = self->creature->splineCtxBegin + idx;   // re-read: the callee may grow the array
+            SplineCtx* ctx = this->creature->splineCtxBegin + idx;   // re-read: the callee may grow the array
             if (ctx->flags & 1)
-                ReconstructSpineSpline((ScaleOwner*)self, ctx);
+                ReconstructSpineSpline((ScaleOwner*)this, ctx);
             ++idx;
         } while (--n != 0);
     }
