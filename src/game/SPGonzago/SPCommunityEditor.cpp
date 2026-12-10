@@ -2326,12 +2326,6 @@ public:
 };
 }
 namespace SP {
-class cCombatant_s00d1_0840 {
-public:
-    int GetDamageState();                                        // 0x008e7f80
-};
-}
-namespace SP {
 class cPlaceable {                                               // Cast(0xe9cb8ba)
 public:
     uint32_t pad04[12];
@@ -6885,7 +6879,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
         {
             if (mpSwapObject)
             {
-                cCombatant_s00d1_0840* pCombatant = (cCombatant_s00d1_0840*)mpSwapObject->Cast(0x13f94d4);
+                SP::cCombatant* pCombatant = (SP::cCombatant*)mpSwapObject->Cast(0x13f94d4);
                 cBuildingSet* pBuildingSet = mpSwapObject ? (cBuildingSet*)mpSwapObject->Cast(0x436f315) : 0;
                 bool bBlocked = pSwapPlaceable && pSwapPlaceable->FUN_00c3f540();
                 bool bCannotSnap = (pSwapPlaceable && pSwapPlaceable->FUN_00c3f540()) || (pBuildingSet && FUN_00d096e0(pBuildingSet));
