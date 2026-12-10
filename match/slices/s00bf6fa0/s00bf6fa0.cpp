@@ -53,4 +53,3 @@ extern "C" float __fastcall FUN_00bf6fa0(char* self, int edx_unused, int a4)
     }
     return (float)(v_l4);
 }
-
