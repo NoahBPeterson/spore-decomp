@@ -2242,13 +2242,13 @@ class cSporeNounManager {
 class cPlanetModel {
  public:
     double FUN_00b7e4d0();                                       // 0x00b7e4d0
-    char   RayCast(float* ray);                                  // 0x00b88770
-    char   FUN_00b88f60(float dist, float* from, float* out);    // 0x00b88f60
+    char   RayCast(float* from, float dist, float* out, float scale, bool flag, unsigned count);   // 0x00b88770 (ret 24)
+    char   FUN_00b88f60(float* hit, float dist, float* out);     // 0x00b88f60 RayCellNormal (ret 12)
 };
 class cSimLoco {
  public:
     PV_s00db_2fd0(0) PV_s00db_2fd0(1) PV_s00db_2fd0(2) PV_s00db_2fd0(3) PV_s00db_2fd0(4) PV_s00db_2fd0(5) PV_s00db_2fd0(6) PV_s00db_2fd0(7) PV_s00db_2fd0(8) PV_s00db_2fd0(9) PV_s00db_2fd0(10)
-    virtual void* pv11(float a, void* b, float c, int d, int e); // +0x2c
+    virtual void* pv11();                                        // +0x2c
     virtual void* pv12();                                        // +0x30
 
     char IsNearGoal();                                           // 0x00c42e20
@@ -2260,7 +2260,7 @@ class cSPCreatureBase : public IWin_s00db_2fd0 {
     char  AnimationFinished(int anim);                           // 0x00c12400
     void  SetCurrentToolEffect(int a, int b);                    // 0x00c24f40
     void  FUN_00c196a0(void* a, int b, int c);                   // 0x00c196a0
-    void  MoveToPointAndFacingAtSpeed(int a, void* b, float c, float d); // 0x00c1c5c0
+    void  MoveToPointAndFacingAtSpeed(int mode, void* pos, void* facing, float c, float d); // 0x00c1c5c0 (ret 20)
     void* InterruptAnimation(int a, int b, int c);               // 0x00c12310
     void* FUN_00c22820();                                        // 0x00c22820
     void  FUN_00c26310(int a);                                   // 0x00c26310
@@ -11239,17 +11239,16 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
         float range = (float)(FUN_00b3d350()->FUN_00b7e4d0() * v2 * kSpeedScale);
         cPlanetModel* pm = FUN_00b3d350();
 
-        Vector3f probe;
         Vector3f dest;
         Vector3f hit;
 
-        float* pos = (float*)loco->pv11(v1, &probe.x, 1.0f, 1, (int)range);
-        if (pm->RayCast(pos))
+        float* pos = (float*)loco->pv11();
+        if (pm->RayCast(pos, v1, &dest.x, 1.0f, true, (unsigned)(int)range))
         {
-            if (pm->RayCast(&dest.x))
+            if (pm->RayCast(&dest.x, v2, &hit.x, 1.0f, false, 0))
             {
                 Vector3f normal;
-                if (!pm->FUN_00b88f60(v2, &hit.x, &normal.x))
+                if (!pm->FUN_00b88f60(&hit.x, v2, &normal.x))
                 {
                     Vector3f delta;
                     delta.x = hit.x - dest.x;
@@ -11270,8 +11269,8 @@ char FUN_00db33d0(cSPCreatureBase* creature, void* a2, void* a3, void* a4, void*
                 state->mPos_08[1] = back.y * v2 + hit.y;
                 state->mPos_08[2] = back.z * v2 + hit.z;
 
-                void* p = loco->pv11(1.0f, &back.x, kProbeStep, 0, 0);
-                creature->MoveToPointAndFacingAtSpeed(2, p, 1.0f, 2.0f);
+                void* p = loco->pv11();
+                creature->MoveToPointAndFacingAtSpeed(2, p, &back.x, 1.0f, kProbeStep);
             }
         }
 
