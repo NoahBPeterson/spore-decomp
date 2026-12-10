@@ -5,5 +5,4 @@
 00f19530  -    SetAttr (105 bytes): body not reconstructed. Looks up 0x1186577, tests 0x7b0f76d via 0xc88940, then vtable slot 0x70 and 0xc8a110.
 00f196f0  -    EachChild2 (333 bytes): body not reconstructed.
 00f19840  -    ByIndex (168 bytes, ret 4): body not reconstructed.
-00f19940  -    Setup (374 bytes, ret 0x24 — 9 stack args): body not reconstructed.
 00f19d10  -    ScanFrac (228 bytes): body not reconstructed. Ends with an x87 fdivr against the argument at [esp+8] (a ratio of two accumulated distances).
