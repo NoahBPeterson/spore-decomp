@@ -479,17 +479,18 @@ public:
 
     byte  ReadSerialized(SP::cIObjectDatabaseIStream* stream);    // 0x00bf2270
 };
-struct StarRecord
+struct StarRecord   // SP::cGonzagoTimer (0x20 bytes)
 {
-    void* vptr;                            // +0x00
-    int   pad04;                           // +0x04
-    int   f08;                             // +0x08
-    int   f0c;                             // +0x0c
-    int   f10;                             // +0x10
-    int   f14;                             // +0x14
-    byte  f18;                             // +0x18
-    int   f1c;                             // +0x1c
+    union { void* vptr; void* m_vtable; };                        // +0x00
+    union { int pad04; int m_refCount; };                         // +0x04
+    union { int f08; unsigned int mElapsedTimeLo; };              // +0x08
+    union { int f0c; unsigned int mElapsedTimeHi; };              // +0x0c
+    union { int f10; unsigned int mBaseTimeLo; };                 // +0x10
+    union { int f14; unsigned int mBaseTimeHi; };                 // +0x14
+    union { byte f18; unsigned char mRunning; };                  // +0x18
+    union { int f1c; void* mTimeFn; };                            // +0x1c
 };
+typedef StarRecord GonzagoTimer;
 struct RanNode                          // eastl rbtree node of the functor map
 {
     void* mLeft;                           // +0x00
@@ -728,6 +729,7 @@ public:
 
     Vec3_s00bf_4170* FindOrInsert(const int* pKey);   // 0x00bf5050
     Vec3_s00bf_4170* FUN_00bf3cb0(const int* pKey);   // 0x00bf3cb0
+    void Reset();                                      // 0x00bf4a90
 };
 class cCommunityEditor : public cEditorObject {
 public:
@@ -774,7 +776,6 @@ void CityVectorShift(cCity_s00bf_4170** pSource, cCity_s00bf_4170** pDest, cCity
 void CityVectorCopyFill(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, cCity_s00bf_4170** pEnd);
 void CityVectorShiftDown(cCity_s00bf_4170** pDest, cCity_s00bf_4170** pSource, cCity_s00bf_4170** pEnd, cCity_s00bf_4170** pSlot);
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue); // 0x00bf4a60
-void ResetVector3Map(cCommunityEditor* pEditor);              // 0x00bf4a90
 void ReduceCitiesForPlanet(cCommunityEditor* pEditor);        // 0x00be1150
 void RefreshCityBadges();                                     // 0x00bf0f90
 void RefreshCityCount();                                      // 0x00bf23d0
@@ -800,19 +801,12 @@ bool __fastcall IsSpaceLevelReady(void* self);                // 0x00b18e40
 // ---- items of slice s00bf4170 end
 
 // ---- items of slice s00bf51d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00bf4a90(void);                                   // 0x00bf4a90
 extern "C" void  __cdecl FUN_00bf49e0(void* handle);                           // 0x00bf49e0
 extern "C" void* __cdecl FUN_00b3d300(void);                                   // 0x00b3d300 NounManager
 extern "C" void* __cdecl FUN_00b3d260(void);                                   // 0x00b3d260 BehaviorManager
 extern "C" void* __cdecl FUN_00b3d350(void);                                   // 0x00b3d350 PlanetModel
 extern "C" void* __cdecl FUN_00b3d4a0(void);                                   // 0x00b3d4a0 CommManager
-extern "C" void* __cdecl FUN_00bf2960(void* first, void* last, void* out);      // 0x00bf2960 uninitialized copy
 extern "C" void  __cdecl FUN_00befb80(void* first, void* last, void* out);      // 0x00befb80 destroy range
-extern "C" void  __cdecl FUN_00bf28f0(void* dst, unsigned count, const void* value, void* pos); // 0x00bf28f0
-extern "C" void  __cdecl FUN_00bf2840(void* out, void* a, void* b, void* c, void* d);           // 0x00bf2840
-extern "C" void  __cdecl FUN_00bf28b0(void* a, void* b, void* c);               // 0x00bf28b0
-extern "C" void  __cdecl FUN_00bf2a10(void* dst, void* first, void* last);      // 0x00bf2a10 move
-extern "C" void* __cdecl FUN_00bf29c0(void* a, void* b, void* c);               // 0x00bf29c0 erase move
 extern "C" void FUN_006a46a0();   // 0x006a46a0 VecC::InitValue
 extern "C" void FUN_009a9600();   // 0x009a9600 rbtree::DoNukeSubtree
 extern "C" void FUN_00a110b0();   // 0x00a110b0
@@ -839,17 +833,6 @@ static inline void* _vt(void* obj, int byteOffset)
 {
     return ((void**)*(void***)obj)[byteOffset / 4];
 }
-struct GonzagoTimer
-{
-    void*         m_vtable;          // +0x00
-    int           m_refCount;        // +0x04
-    unsigned int  mElapsedTimeLo;    // +0x08
-    unsigned int  mElapsedTimeHi;    // +0x0c
-    unsigned int  mBaseTimeLo;       // +0x10
-    unsigned int  mBaseTimeHi;       // +0x14
-    unsigned char mRunning;          // +0x18
-    void*         mTimeFn;           // +0x1c
-};
 struct TimerVec
 {
     GonzagoTimer* m_begin;           // +0x00
@@ -859,7 +842,7 @@ struct TimerVec
     // 0x00bf51d0 erase [first, last)
     GonzagoTimer* eraseRange(GonzagoTimer* first, GonzagoTimer* last);
     // 0x00bf5220 insert <count> copies of value at pos
-    void insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* value);
+    void insertN(GonzagoTimer* pos, unsigned count, GonzagoTimer* value);
     // 0x00bf5420 insert one copy of value at pos
     void insertOne(GonzagoTimer* pos, const GonzagoTimer* value);
 };
@@ -3564,9 +3547,9 @@ void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf
 }
 
 // @ 0x00bf4a90
-void ResetVector3Map(cCommunityEditor* pEditor)
+void cVector3Map::Reset()
 {
-    cVector3Map* pMap = (cVector3Map*)pEditor;
+    cVector3Map* pMap = this;
     pMap->mpRoot = nullptr;
     pMap->mpHead = (int*)&pMap->mpRoot;
     pMap->mpNil = (int*)&pMap->mpRoot;
@@ -3620,7 +3603,7 @@ void cCommunityEditor::RebuildCityFromTerrainSphere()
     SetModelTypeKey((void*)0x168caf0, 0, (int*)0x99e92f05, &stored);
 }
 
-extern char g_168caf0[];   // 0x0168caf0: the model-type -> position map (cVector3Map) the vehicle editor keeps
+extern cVector3Map g_168caf0;   // 0x0168caf0: the model-type -> position map (cVector3Map) the vehicle editor keeps
 
 __forceinline static void StoreVehicleModelKey(Vec3_s00bf_4170* pPosition, int nModel)
 {
@@ -3629,7 +3612,7 @@ __forceinline static void StoreVehicleModelKey(Vec3_s00bf_4170* pPosition, int n
     int x = *(int*)&pPosition->mX;
     int z = *(int*)&pPosition->mZ;
     Vec3_s00bf_4170* pSlot =
-        ((Vec3_s00bf_4170* (__thiscall*)(void*, int*))FUN_00bf3cb0)(g_168caf0, &key);
+        ((Vec3_s00bf_4170* (__thiscall*)(void*, int*))FUN_00bf3cb0)(&g_168caf0, &key);
     *(int*)&pSlot->mX = x;
     *(int*)&pSlot->mY = y;
     *(int*)&pSlot->mZ = z;
@@ -3691,7 +3674,7 @@ Vec3_s00bf_4170* cVector3Map::FindOrInsert(const int* pKey)
 // 0x00bf51d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bf51d0/s00bf51d0_lifted.cpp
 GonzagoTimer* TimerVec::eraseRange(GonzagoTimer* first, GonzagoTimer* last)
 {
-    GonzagoTimer* newEnd = (GonzagoTimer*)FUN_00bf29c0(last, m_end, first);
+    GonzagoTimer* newEnd = StarAssignForward2(last, m_end, first);
 
     for (GonzagoTimer* p = newEnd; p < m_end; ++p)
         ((void (__thiscall*)(GonzagoTimer*, int))_vt(p, 0))(p, 0);
@@ -3702,7 +3685,7 @@ GonzagoTimer* TimerVec::eraseRange(GonzagoTimer* first, GonzagoTimer* last)
 }
 
 // @ 0x00bf5220
-void TimerVec::insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* value)
+void TimerVec::insertN(GonzagoTimer* pos, unsigned count, GonzagoTimer* value)
 {
     unsigned freeSlots = (unsigned)((char*)m_cap - (char*)m_end) >> 5;
 
@@ -3722,14 +3705,14 @@ void TimerVec::insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* va
 
         GonzagoTimer* oldBegin = m_begin;
         GonzagoTimer* oldPos   = pos;
-        GonzagoTimer* newMid   = (GonzagoTimer*)FUN_00bf2960(oldBegin, oldPos, block);
+        GonzagoTimer* newMid   = StarCopyCtorRange2(oldBegin, oldPos, block);
         FUN_00befb80(oldBegin, oldPos, block);
-        FUN_00bf28f0(newMid, count, value, newMid);
+        StarFillN(newMid, count, value);
 
         GonzagoTimer* afterInsert =
             (GonzagoTimer*)((char*)newMid + (count << 5));
         GonzagoTimer* oldEnd = m_end;
-        GonzagoTimer* newEnd = (GonzagoTimer*)FUN_00bf2960(oldPos, oldEnd, afterInsert);
+        GonzagoTimer* newEnd = StarCopyCtorRange2(oldPos, oldEnd, afterInsert);
         FUN_00befb80(oldPos, oldEnd, afterInsert);
 
         if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
@@ -3755,23 +3738,22 @@ void TimerVec::insertN(GonzagoTimer* pos, unsigned count, const GonzagoTimer* va
 
         if (tail <= count) {
             unsigned extra = count - tail;
-            FUN_00bf28f0(oldEnd, extra, &local, pos);
+            StarFillN(oldEnd, extra, &local);
             m_end = (GonzagoTimer*)((char*)m_end + (extra << 5));
-            FUN_00bf2840(&pos, pos, oldEnd, m_end, pos);
+            StarCopyCtorRange(&pos, pos, oldEnd, m_end);
             m_end = (GonzagoTimer*)((char*)m_end + (tail << 5));
-            FUN_00bf28b0(pos, oldEnd, &local);
+            StarAssignForward(pos, oldEnd, &local);
             ((void (__thiscall*)(GonzagoTimer*))FUN_00b638b0)(&local);
             return;
         }
 
         unsigned countBytes = count << 5;
         GonzagoTimer* split = (GonzagoTimer*)((char*)oldEnd - countBytes);
-        ((void (__cdecl*)(void*, void*, void*, void*))FUN_00bf2840)
-            (&value, split, oldEnd, oldEnd);
+        StarCopyCtorRange(&value, split, oldEnd, oldEnd);
         GonzagoTimer* oldPos = pos;
         m_end = (GonzagoTimer*)((char*)m_end + countBytes);
-        FUN_00bf2a10(pos, split, oldEnd);
-        FUN_00bf28b0(oldPos, (char*)oldPos + countBytes, &local);
+        StarAssignBackward(pos, split, oldEnd);
+        StarAssignForward(oldPos, oldPos + count, &local);
         ((void (__thiscall*)(GonzagoTimer*))FUN_00b638b0)(&local);
     }
 }
@@ -3796,7 +3778,7 @@ void TimerVec::insertOne(GonzagoTimer* pos, const GonzagoTimer* value)
             m_end->m_vtable       = (void*)0x01464450;
         }
 
-        FUN_00bf2a10(pos, (char*)m_end - 0x20, m_end);
+        StarAssignBackward(pos, m_end - 1, m_end);
         pos->mElapsedTimeLo = value->mElapsedTimeLo;
         pos->mElapsedTimeHi = value->mElapsedTimeHi;
         pos->mBaseTimeLo    = value->mBaseTimeLo;
@@ -3823,7 +3805,7 @@ void TimerVec::insertOne(GonzagoTimer* pos, const GonzagoTimer* value)
                                             0, 0, kAllocatorPath, 0xd1);
 
     GonzagoTimer* oldBegin = m_begin;
-    GonzagoTimer* mid = (GonzagoTimer*)FUN_00bf2960(oldBegin, pos, block);
+    GonzagoTimer* mid = StarCopyCtorRange2(oldBegin, pos, block);
     FUN_00befb80(oldBegin, pos, block);
 
     if (mid != 0) {
@@ -3840,7 +3822,7 @@ void TimerVec::insertOne(GonzagoTimer* pos, const GonzagoTimer* value)
 
     GonzagoTimer* oldEnd = m_end;
     GonzagoTimer* newEnd =
-        (GonzagoTimer*)FUN_00bf2960(pos, oldEnd, (char*)mid + 0x20);
+        StarCopyCtorRange2(pos, oldEnd, mid + 1);
     FUN_00befb80(pos, oldEnd, (char*)mid + 0x20);
 
     if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
@@ -3884,7 +3866,7 @@ struct LayoutTree_bf55d0 {
 // @ 0x00bf55d0
 void FUN_00bf55d0()
 {
-    ((void (__thiscall*)(void*))FUN_00bf4a90)(g_168caf0);
+    g_168caf0.Reset();
 
     LayoutTree_bf55d0* trees = (LayoutTree_bf55d0*)DAT_0168cb0c;
     for (int i = 0; i < 2; ++i)
