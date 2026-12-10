@@ -418,7 +418,7 @@ typedef hkUint32 (__stdcall *SymSetOptionsFn)(hkUint32 options);
 struct HK_IMAGEHLP_SYMBOL
 {
 	hkUint32 SizeOfStruct, Address, Size, Flags, MaxNameLength;
-	char Name[2008];
+	char Name[2020];
 };
 struct HK_IMAGEHLP_LINE64
 {
@@ -507,15 +507,7 @@ void hkStackTracer::dumpStackTrace(const hkUint32* addresses, int numAddresses, 
 		else
 		{
 			// Stop at WinMain (compares 8 bytes including the terminator).
-			const char* winMain = "WinMain";
-			int k = 0;
-			bool equal = true;
-			for (; k < 8; ++k)
-			{
-				equal = sym.Name[k] == winMain[k];
-				if (!equal) break;
-			}
-			if (equal)
+			if (memcmp(sym.Name, "WinMain", 8) == 0)
 				break;
 		}
 
