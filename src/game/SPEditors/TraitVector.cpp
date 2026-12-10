@@ -53,7 +53,7 @@ struct cFeatureVector : KeyVector {
     Key12* end();                                            // 0x5716e0
     void assign(const cFeatureVector& other);                // 0x571720
     float add(const Key12& key, float value);                // 0x571790
-    InsertResult insertValue(const Key12& value);            // 0x571840
+    InsertResult insertValue(const Key12& value);            // 0x00571840
 };
 Key12* __cdecl lower_bound(Key12* first, Key12* last, const Key12& value, unsigned char comp);  // 0x571c40
 struct WeightPair {
@@ -325,11 +325,13 @@ void cFeatureVector::assign(const cFeatureVector& other)
     mfLen = other.mfLen;
 }
 
+extern const float g_13f4fb8;   // 0x013f4fb8 (1/65536)
+
 // @ 0x00571790
 float cFeatureVector::add(const Key12& key, float value)
 {
     float a = fabsf(value);
-    if (a <= 1.52587890625e-05f)
+    if (a <= g_13f4fb8)
         return 0.0f;
 
     Key12 v;

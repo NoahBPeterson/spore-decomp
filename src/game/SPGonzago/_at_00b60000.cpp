@@ -2006,7 +2006,7 @@ struct PropMgr {
   virtual void v11();
   virtual bool GetPropertyList(unsigned int id, PropList** out);  // +0x30
 };
-PropMgr* GetPropMgr();  // @ 0x67de30
+extern "C" PropMgr* FUN_0067de30();  // @ 0x67de30
 struct StrNode_s00b6_e3d0 : rbtree_node_base {
   unsigned int key;
   const wchar_t* val;
@@ -2056,7 +2056,6 @@ struct UIMgrHolder {
   virtual void v7();
   virtual UIMgr_s00b6_e3d0* GetMgr();  // +0x20
 };
-UIMgrHolder* GetUIHolder();  // @ 0x67de40
 extern Vec3F g_defaultColor;      // @ 0x168796c
 void RGBToHSL(Vec3 rgb, float* h, float* s, float* l);                // @ 0x67ff30
 Vec3* HSLToRGB(Vec3* out, float h, float s, float l);                 // @ 0x67fe30
@@ -5848,7 +5847,7 @@ void ShutdownColorManager()
   if (g_translator && g_colorMap.mnSize) {
     g_colorMap.DoNukeSubtree((ColorNode*)g_colorMap.mAnchor.mpNodeParent);
     g_colorMap.reset();
-    GetUIHolder()->GetMgr()->Unregister(g_translator);
+    ((UIMgrHolder*)FUN_0067de40())->GetMgr()->Unregister(g_translator);
     ColorTranslator* t = g_translator;
     if (t) {
       g_translator = 0;
@@ -5978,7 +5977,7 @@ void InitColorManager()
 {
   if (g_translator == 0 || g_colorMap.mnSize == 0) {
     PropList* list = 0;
-    PropMgr* pm = GetPropMgr();
+    PropMgr* pm = FUN_0067de30();
     if (list) {
       PropList* t = list;
       list = 0;
@@ -6023,7 +6022,7 @@ void InitColorManager()
         g_translator = t;
         if (old) old->Release();
       }
-      GetUIHolder()->GetMgr()->Register(g_translator);
+      ((UIMgrHolder*)FUN_0067de40())->GetMgr()->Register(g_translator);
     }
     if (list) list->Release();
   }
