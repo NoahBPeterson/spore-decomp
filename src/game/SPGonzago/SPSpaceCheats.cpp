@@ -190,38 +190,75 @@ struct cCommandRaidCheat {
 void* FUN_01021260();                                         // 0x1021260  GetActivePlanet
 int   FUN_01021080();                                         // 0x1021080  GetUniverseContext
 int   FUN_01021090();                                         // 0x1021090  GetPlayerEmpireID
-void* FUN_01021240(int a);                                    // 0x1021240  cSPMission::IsArchived
+struct cPlanetRecT;
+struct cSpaceGameT;
+struct cStarManagerT;
+struct cNounMgrT;
+struct cUfoSimT;
+struct cPlanetModelT;
+struct cPoolHolderT;
+cSpaceGameT* FUN_01021240();                                  // 0x1021240  cSPMission::IsArchived
 void* FUN_01021300();                                         // 0x1021300  GetPlayerEmpire
-void* FUN_00fd9c60();                                         // 0xfd9c60
-void* FUN_0102f660(void* p);                                  // 0x102f660
+cPoolHolderT* FUN_00fd9c60();                                 // 0xfd9c60
 void* FUN_0102acb0(int a, void* b, void* c);                  // 0x102acb0  CreateUFO
-void  FUN_00c3aa40(void* a, u32 b);                           // 0xc3aa40
-u32   FUN_00c37120();                                         // 0xc37120
-void  FUN_00c3daa0(float f);                                  // 0xc3daa0
-void* FUN_00b3d2a0(void* p);                                  // 0xb3d2a0  StarManager
-void* FUN_00b3d300();                                         // 0xb3d300  NounManager
-void* FUN_00b3d350();                                         // 0xb3d350  PlanetModel
-void* FUN_00ffbe50();                                         // 0xffbe50  GetUFOSimulator
-void* FUN_00bb57b0(void* p);                                  // 0xbb57b0
-void* FUN_00bba790(void* p);                                  // 0xbba790
-u32   FUN_00b8dab0(void* p);                                  // 0xb8dab0
-void* FUN_00b8de30(void* p);                                  // 0xb8de30  cBioElemSort
-void* FUN_00b1fdb0(void* p);                                  // 0xb1fdb0  GetAvatar
-void* FUN_00ba9370(void* p, void* a);                         // 0xba9370  GetEmpireByID
-void  FUN_00b5f950(void* p, void* v);                         // 0xb5f950  AutoRefCount::operator=
-void* FUN_00b81780(void* p, void* a, void* b);                // 0xb81780  MakeRandomWorldPosition
-u32   FUN_00b7f190(void* p, void* a, void* b);                // 0xb7f190  BuildSurfaceOrientation
-void* FUN_00b21340(void*, void*, void*, void*, void*, void*); // 0xb21340  GetGameDataVector
-void* FUN_00a1ad60(void* p);                                  // 0xa1ad60  GetPlayerInventory
-void* FUN_00c8e810(void* p);                                  // 0xc8e810  cTribe::GetMembers
-void  FUN_00be3850(void* p);                                  // 0xbe3850
-void  FUN_00c5b370(void* p, int t);                           // 0xc5b370  SetTarget
-void  FUN_00c47180(void* p, void* a);                         // 0xc47180
-int   FUN_00c5b530(void* p);                                  // 0xc5b530  GenerateBomberCount
-void  FUN_00c5b390(void* p, int n);                           // 0xc5b390
-void  FUN_00c485b0(void* p);                                  // 0xc485b0  Accept
-void* GetMissionManager(void*, void*, void*, void*);          // 0xfeb9f0
-void* FUN_00fec590(void*, void*, void*, void*);               // 0xfec590  CreateMissionFromID
+cStarManagerT* FUN_00b3d2a0();                                // 0xb3d2a0  StarManager
+cNounMgrT* FUN_00b3d300();                                    // 0xb3d300  NounManager
+cPlanetModelT* FUN_00b3d350();                                // 0xb3d350  PlanetModel
+cUfoSimT* FUN_00ffbe50();                                     // 0xffbe50  GetUFOSimulator
+struct cMissionMgrT;
+cMissionMgrT* GetMissionManager();                            // 0xfeb9f0
+struct cInventoryT {
+    float FUN_00c37120();                                     // 0xc37120
+};
+struct cUfoSimT {
+    cInventoryT* FUN_00a1ad60();                              // 0xa1ad60  GetPlayerInventory
+};
+struct cAutoRefT {                                            // EA::AutoRefCount<T>
+    void* mpObject;
+    cAutoRefT& FUN_00b5f950(void* v);                         // 0xb5f950  operator=
+};
+struct cSpaceGameT {
+    void* FUN_00b1fdb0();                                     // 0xb1fdb0  GetAvatar
+    void* FUN_00bba790();                                     // 0xbba790  GetPlanetRecords
+};
+struct cPlanetRecT {
+    u32   FUN_00b8dab0();                                     // 0xb8dab0
+    cSpaceGameT* FUN_00b8de30();                              // 0xb8de30  cBioElemSort
+};
+struct cStarManagerT {
+    void  FUN_00bb57b0(void* a, int b);                       // 0xbb57b0
+    void* FUN_00ba9370(void* id);                             // 0xba9370  GetEmpireByID
+};
+struct cNounMgrT {
+    void* FUN_00b21340(void*, void*, void*, void*, void*);    // 0xb21340  GetGameDataVector
+};
+struct cPlanetModelT {
+    void* FUN_00b81780(void* out, void* center, float minR, float maxR);  // 0xb81780  MakeRandomWorldPosition
+    void* FUN_00b7f190(void* out, void* in);                  // 0xb7f190  BuildSurfaceOrientation
+};
+struct cMissionMgrT {
+    void* FUN_00fec590(u32 id, void* planetRec, void* empire, int zero); // 0xfec590  CreateMissionFromID
+};
+struct cSlotPoolT {
+    bool FUN_0102f660(int* v);                                // 0x102f660
+};
+struct cPoolHolderT {
+    u8 pad0[0x160];
+    cSlotPoolT* mpPool160;                                    // +0x160
+};
+struct cMembersT {
+    void FUN_00be3850();                                      // 0xbe3850  FaceTarget
+    struct PtrVec2 { void** mpBegin; void** mpEnd; }* FUN_00c8e810();   // 0xc8e810  GetMembers
+};
+struct cRaidEventT {
+    u8 pad0[0x21e];
+    u8 mFlag21e;                                              // +0x21e
+    void FUN_00c5b370(int t);                                 // 0xc5b370  SetTarget
+    void FUN_00c47180(void* a);                               // 0xc47180
+    int  FUN_00c5b530();                                      // 0xc5b530  GenerateBomberCount
+    void FUN_00c5b390(int n);                                 // 0xc5b390
+    void FUN_00c485b0();                                      // 0xc485b0  Accept
+};
 struct PtrVecT {                                              // eastl::vector<T*> view
     u32    pad0;                                              // +0x00
     void** mpBegin;                                           // +0x04
@@ -233,15 +270,18 @@ struct cActivePlanetT {                                       // active planet (
 };
 struct cUfoT {                                                // created UFO (partial)
     u8    pad0[0x68c];
-    void* mRefCounted68c;                                     // +0x68c
+    cAutoRefT mRefCounted68c;                                 // +0x68c
+    void FUN_00c3aa40(void* pos, void* orientation);          // 0xc3aa40
+    void FUN_00c3daa0(float f);                               // 0xc3daa0
 };
+struct V3Cheat { float x, y, z; };
 struct cSimulatorUniverseT {
     void RemoveRaid(int a, u32 id, u32 what);                 // 0x100e780
     void FUN_01012aa0(void* empire, u32 id);                  // 0x1012aa0
 };
 struct Field34Base {};
 struct Field34 : VPad<11, Field34Base> {                      // vtable slot 0x2c
-    virtual u32 Axis(float, float);
+    virtual void* GetPosition();
 };
 struct Vt120Base {};
 struct Vt120 : VPad<11, Vt120Base> {                          // vtable slot 0x2c
@@ -2136,81 +2176,76 @@ void cCommandRaidCheat::Execute(cArguments* args)
 
         if (args->HasFlag("test") && FUN_01021080() == 0) {
             int v18 = 0, v1c = 0, v20 = 0;
-            void* pcVar5 = FUN_00fd9c60();
-            FUN_0102f660((char*)pcVar5 + 0x160);
+            cPoolHolderT* pcVar5 = FUN_00fd9c60();
+            pcVar5->mpPool160->FUN_0102f660(&v18);
             cUfoT* iVar4 = (cUfoT*)FUN_0102acb0(10, (void*)0x1495c6c, &v18);
-            void* inv = FUN_00a1ad60(FUN_00ffbe50());
-            FUN_00b5f950((char*)iVar4 + 0x68c, inv);
-            void* pcVar6 = FUN_00b3d350();
-            void* ref = iVar4->mRefCounted68c;
-            u32 uVar12 = ((Field34*)((char*)ref + 0x34))->Axis(g_f50, g_f100);
-            float f28, f24, f20;
-            FUN_00b81780(pcVar6, &f28, (void*)uVar12);
-            float f1c = f28 * g_f1_1;
-            float f18 = f24 * g_f1_1;
-            float f14 = f20 * g_f1_1;
+            iVar4->mRefCounted68c.FUN_00b5f950(FUN_00ffbe50()->FUN_00a1ad60());
+            cPlanetModelT* pcVar6 = FUN_00b3d350();
+            void* ref = iVar4->mRefCounted68c.mpObject;
+            V3Cheat p;
+            pcVar6->FUN_00b81780(&p, ((Field34*)((char*)ref + 0x34))->GetPosition(), g_f50, g_f100);
+            V3Cheat q;
+            q.x = p.x * g_f1_1;
+            q.y = p.y * g_f1_1;
+            q.z = p.z * g_f1_1;
             u8 auStack_10[16];
-            u32 uVar13 = FUN_00b7f190(pcVar6, auStack_10, &f28);
-            FUN_00c3aa40(&f1c, uVar13);
-            FUN_00a1ad60(FUN_00ffbe50());
-            float f = (float)FUN_00c37120();
-            FUN_00c3daa0(f);
+            void* orientation = pcVar6->FUN_00b7f190(auStack_10, &p);
+            iVar4->FUN_00c3aa40(&q, orientation);
+            iVar4->FUN_00c3daa0(FUN_00ffbe50()->FUN_00a1ad60()->FUN_00c37120());
         }
 
         if (args->HasFlag("brad")) {
-            void* a = FUN_01021240(0);
-            FUN_00b3d2a0(a);
-            FUN_00bb57b0(a);
-            PtrVecT* list = (PtrVecT*)FUN_00bba790(FUN_01021240(0));
+            FUN_00b3d2a0()->FUN_00bb57b0(FUN_01021240(), 0);
+            cMembersT::PtrVec2* list = (cMembersT::PtrVec2*)FUN_01021240()->FUN_00bba790();
             u32 i = 0;
             u32 n = (u32)(list->mpEnd - list->mpBegin);
             void* found = args;
             if (n != 0) {
                 do {
                     found = list->mpBegin[i];
-                    if (FUN_00b8dab0(found) == 5)
+                    if (((cPlanetRecT*)found)->FUN_00b8dab0() == 5)
                         break;
                     ++i;
                     found = args;
                 } while (i < n);
             }
             if (found != 0) {
-                void* nm = FUN_00b1fdb0(FUN_00b8de30(found));
-                void* emp = FUN_00ba9370(FUN_00b3d2a0(nm), 0);
-                GetMissionManager((void*)0xbbae6b99, found, emp, 0);
-                Mission* mgr = (Mission*)FUN_00fec590((void*)0xbbae6b99, found, emp, 0);
+                void* nm = ((cPlanetRecT*)found)->FUN_00b8de30()->FUN_00b1fdb0();
+                void* emp = FUN_00b3d2a0()->FUN_00ba9370(nm);
+                Mission* mgr = (Mission*)GetMissionManager()->FUN_00fec590(0xbbae6b99, found, emp, 0);
                 void* ev = (mgr != 0) ? mgr->GetEvent((void*)0x3960c0a) : 0;
                 if (ev != 0) {
                     u32 pe = (u32)FUN_01021300();
-                    FUN_00c5b370(ev, (int)pe);
-                    FUN_00c47180(ev, found);
-                    int n2 = FUN_00c5b530(ev);
-                    FUN_00c5b390(ev, n2);
-                    void* av = FUN_00b1fdb0(FUN_01021240(0));
+                    cRaidEventT* raid = (cRaidEventT*)ev;
+                    raid->FUN_00c5b370((int)pe);
+                    raid->FUN_00c47180(found);
+                    int n2 = raid->FUN_00c5b530();
+                    raid->FUN_00c5b390(n2);
+                    void* av = FUN_01021240()->FUN_00b1fdb0();
                     int id = FUN_01021090();
                     if ((int)av != id)
-                        ((u8*)ev)[0x21e] = 0;
-                    FUN_00c485b0(ev);
+                        raid->mFlag21e = 0;
+                    raid->FUN_00c485b0();
                 }
             }
         }
 
         if (args->HasFlag("plunder") && gSimUniverse != 0) {
-            void* av = FUN_00b1fdb0(FUN_01021240(0));
-            void* emp = FUN_00ba9370(FUN_00b3d2a0(av), 0);
+            void* av = FUN_01021240()->FUN_00b1fdb0();
+            void* emp = FUN_00b3d2a0()->FUN_00ba9370(av);
             ((cSimulatorUniverseT*)gSimUniverse)->FUN_01012aa0(emp, planet->mRaidID);
         }
     }
 
     if (args->HasFlag("repair") && FUN_01021080() == 0) {
-        PtrVecT* vec = (PtrVecT*)FUN_00b21340(FUN_00b3d300(),
+        PtrVecT* vec = (PtrVecT*)FUN_00b3d300()->FUN_00b21340(
                         (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0,
                         (void*)0xb1e500, (void*)0x18c43e8);
         int local38 = (int)(vec->mpEnd - vec->mpBegin);
         int local3c = 0;
         if (local38 > 0) {
             do {
-                PtrVecT* members = (PtrVecT*)FUN_00c8e810(vec->mpBegin[local3c]);
+                cMembersT::PtrVec2* members = ((cMembersT*)vec->mpBegin[local3c])->FUN_00c8e810();
                 int n = (int)(members->mpEnd - members->mpBegin);
                 for (int j = 0; j < n; ++j) {
                     void* obj = members->mpBegin[j];
@@ -2222,12 +2257,12 @@ void cCommandRaidCheat::Execute(cArguments* args)
     }
 
     if (args->HasFlag("turrets") && FUN_01021080() == 0) {
-        PtrVecT* vec = (PtrVecT*)FUN_00b21340(FUN_00b3d300(),
+        PtrVecT* vec = (PtrVecT*)FUN_00b3d300()->FUN_00b21340(
                         (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0,
                         (void*)0xb1e500, (void*)0x18c43e8);
         int n = (int)(vec->mpEnd - vec->mpBegin);
         for (int i = 0; i < n; ++i)
-            FUN_00be3850(vec->mpBegin[i]);
+            ((cMembersT*)vec->mpBegin[i])->FUN_00be3850();
     }
 }
 
