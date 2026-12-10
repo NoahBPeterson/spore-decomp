@@ -622,21 +622,26 @@ extern Matrix3 g_baseRotation;       // @0x16c6910
 extern Vector3_s00e9_98d0 g_upAxis;             // @0x15a8b08
 int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
 void*   SP_App();                                                  // @0x67dd10
-void*   SP_PlanetModel(void* in);                                  // @0xb3d350
-void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
-void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
-char    SP_FUN_b7e3e0(void* in);                                   // @0xb7e3e0
+struct cPlanetModelStub {
+    void FUN_00b81630(void* out, const void* in);                  // 0x00b81630 (thiscall, ret 8)
+    bool FUN_00b7e3e0(const void* in);                             // 0x00b7e3e0 (thiscall, ret 4)
+};
+cPlanetModelStub* SP_PlanetModelGetter();                          // @0xb3d350 (no arguments; returns the global model)
 float   SP_VectorLength(void* in);                                 // @0x40ae50
 void    SP_Vector3_Normalize(Vector3_s00e9_98d0* dest, Vector3_s00e9_98d0* src);         // @0x436ce0
 Vector3_s00e9_98d0* SP_normalized_safe(Vector3_s00e9_98d0* out, Vector3_s00e9_98d0* in);            // @0x449c20
 Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up); // @0x69b440
 Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
 int     SP_FNVHash(const char* str, u32 seed, int mode);           // @0x932e80
-void*   SP_GetUFOSimulator();                                      // @0xffbe50
-float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
-float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
-void*   SP_IsArchived();                                           // @0x1021240
-Vector3_s00e9_98d0* SP_GetCities(void* self);                                 // @0x5c65e0
+struct cUFOSimulatorStub {
+    float GetMaxTravelDistance();                                  // 0x00ffbfc0 (thiscall)
+    float GetMaxZ();                                               // 0x00ffbfd0 (thiscall)
+};
+cUFOSimulatorStub* SP_GetUFOSimulator();                                      // @0xffbe50
+struct cCityListStub {
+    Vector3_s00e9_98d0* GetCities();                               // 0x005c65e0 (thiscall)
+};
+cCityListStub* SP_IsArchived();                                    // @0x1021240
 int     SP_FUN_1046fc0(int id);                                    // @0x1046fc0
 char    SP_FUN_10449e0(int value);                                 // @0x10449e0
 void    SP_FUN_e99280(void* obj, void* msg);                       // @0xe99280
@@ -2018,7 +2023,7 @@ struct Vector3List {
     Vector3_s00e9_bb40* mpCapacity;
     Vector3List() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~Vector3List() { FreeVectorStorage(mpBegin); }
-    void push_back(const Vector3_s00e9_bb40& value)                 // 0x004739d0
+    void push_back(const Vector3_s00e9_bb40& value)
     {
         if (mpEnd < mpCapacity) {
             Vector3_s00e9_bb40* p = mpEnd;
@@ -2028,6 +2033,7 @@ struct Vector3List {
             DoInsertValue(mpEnd, value);
         }
     }
+    void FUN_004739d0(const Vector3_s00e9_bb40& value);             // 0x004739d0 (out-of-line push_back; thiscall, ret 4)
     void DoInsertValue(Vector3_s00e9_bb40* pos, const Vector3_s00e9_bb40& value); // 0x0059fb10
 };
 }
@@ -2790,12 +2796,10 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
     }
 
     Vector3_s00e9_98d0 surface;
-    SP_PlanetModel(&surface, p0);
-    SP_FUN_b81630(&surface, &surface, p0);
+    SP_PlanetModelGetter()->FUN_00b81630(&surface, p0);
 
     if (SP_GetUniverseContext_s00e9_98d0() == 0) {
-        SP_PlanetModel(p0);
-        if (SP_FUN_b7e3e0(p0) != 0) {
+        if (SP_PlanetModelGetter()->FUN_00b7e3e0(p0)) {
             float dist = SP_VectorLength(p0) -
                          (float)sqrt(surface.x * surface.x + surface.y * surface.y +
                                      surface.z * surface.z);
@@ -2810,8 +2814,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
                 SP_Vector3_Normalize(&dir, p1);
 
                 Vector3_s00e9_98d0 normal;
-                SP_PlanetModel(&normal, &dir);
-                SP_FUN_b81630(&normal, &normal, &dir);
+                SP_PlanetModelGetter()->FUN_00b81630(&normal, &dir);
 
                 Vector3_s00e9_98d0 tangent, up;
                 tangent.x = edge.y * dir.z - edge.z * dir.y;
@@ -2867,7 +2870,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
                 msg.pos.y = uni->m_v71c;
                 msg.pos.z = uni->m_v720;
             } else {
-                Vector3_s00e9_98d0* city = SP_GetCities(SP_IsArchived());
+                Vector3_s00e9_98d0* city = SP_IsArchived()->GetCities();
                 msg.pos = *city;
             }
             msg.flags |= 4; msg.count += 1;
@@ -2886,15 +2889,15 @@ void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
             msg.mat = basis;
             msg.flags |= 2; msg.count += 1;
 
-            void* sim = SP_GetUFOSimulator();
-            msg.f10 = (u32)(float)SP_GetMaxTravelDistance(sim);
+            cUFOSimulatorStub* sim = SP_GetUFOSimulator();
+            msg.f10 = (u32)(float)sim->GetMaxTravelDistance();
             msg.count += 1;
             m_88.mpObject->SetTransform(&msg);
 
             if (!m_8c.mpObject->IsActive() && m_flag78 != 0)
                 m_8c.mpObject->Start(0);
-            void* sim2 = SP_GetUFOSimulator();
-            msg.f10 = (u32)(float)SP_GetMaxZ(sim2);
+            cUFOSimulatorStub* sim2 = SP_GetUFOSimulator();
+            msg.f10 = (u32)(float)sim2->GetMaxZ();
             msg.count += 1;
             m_8c.mpObject->SetTransform(&msg);
             return;
@@ -3541,7 +3544,7 @@ bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
                 for (int i = 0; i < count; ++i) {
                     cGameDataObject* object = objects->mpBegin[i];
                     if (object != 0 && (object->mTypeID == 0x611a05e || object->mTypeID == 0x611a05f))
-                        positions.push_back(*object->mLoco.GetPosition());
+                        positions.FUN_004739d0(*object->mLoco.GetPosition());
                 }
                 if (positions.mpBegin != positions.mpEnd) {
                     *out = FUN_00c4bdc0(&positions, param);
