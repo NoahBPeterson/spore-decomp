@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cCity.h"
 #include "SP/cCivData.h"
@@ -196,16 +197,6 @@ namespace SP {
 struct cPropertyList_s00c5_62b0 : VPad<9, IEmpty> {
     virtual bool       GetProperty(uint32_t key, cProperty** out);      // 0x24
     virtual cProperty* GetPropertyRef(uint32_t key);                    // 0x28
-};
-}
-namespace SP {
-class cSPUIEventLog {
-public:
-    void     RemoveEvent(uint32_t eventID, int32_t mode);                             // 0x00dd6d10
-    uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int32_t c, int32_t d, int32_t e,
-                               int32_t f);                                            // 0x00dd8640
-    void     ModifyEventText(uint32_t eventID, const wchar_t* text);                  // 0x00dd6df0
-    void     EventDoNotAddToHistory(uint32_t eventID, int32_t mode);                  // 0x00dd67d0
 };
 }
 namespace SP {

@@ -58,6 +58,8 @@ class cSPUIEventLog {
     void clear_events();                                                   // 0x00dd6d70
     bool ModifyEventText(uint32_t id, const wchar_t* text);                // 0x00dd6df0
     void add_to_history(cFeedbackEvent* ev);                               // 0x00dd6ec0
+    uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);   // 0x00dd8640
+    void RemoveAllEventsOfSameType();                                      // 0x00dd7620
 };
 }
 #pragma pack(pop)
