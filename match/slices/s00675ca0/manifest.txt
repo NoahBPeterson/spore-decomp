@@ -1,0 +1,1 @@
+slices/s00675ca0/s00675ca0.cpp  ?FUN_00675ca0@@YA_NPAUIPropWriter@@PBDPBX@Z  00675ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
