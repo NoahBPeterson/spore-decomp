@@ -53,7 +53,7 @@ extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsig
 struct SplitString : WString {
     SplitString() {}
     ~SplitString() {
-        if ((int)(mpCapacity - mpBegin) > 1 && mpBegin)
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin)
             FUN_00f47380(mpBegin);
     }
 };

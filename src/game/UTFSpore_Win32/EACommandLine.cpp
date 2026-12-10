@@ -15,7 +15,7 @@ typedef const wchar_t* LPCWSTR;
 typedef const char* LPCSTR;
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
-void  operator_delete__(void* p) throw();
+void  operator_delete__(void* p) throw();   // 0x00f47380
 void* CopyWStrings(const void* first, const void* last, void* dst);  // 0x84ab40
 void  FUN_004228e0(int a, int b);            // 0x4228e0
 void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
@@ -103,7 +103,7 @@ struct OwnedString : WString_s0092_b840 {
     OwnedString() {}
     OwnedString(int) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~OwnedString() {
-        if ((int)((char*)mpCapacity - (char*)mpBegin) > 2 && mpBegin)
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin)
             operator_delete__(mpBegin);
     }
 };
@@ -240,14 +240,13 @@ static int LastIndexOf(const WString_s0092_b840& s, const wchar_t* pat) {
 
 // @ 0x0092bbe0
 void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
-    const bool hasArgs = (cmdline->mArgs.mpEnd != cmdline->mArgs.mpBegin);
+    const bool hasArgs = (((int)((char*)cmdline->mArgs.mpEnd - (char*)cmdline->mArgs.mpBegin) & 0xfffffff0) > 0);
 
     OwnedString appPath;
     OwnedString firstArg;
     if (hasArgs) {
-        WString_s0092_b840* src = (cmdline->mArgs.mpEnd == cmdline->mArgs.mpBegin)
-                           ? &cmdline->mEmpty
-                           : cmdline->mArgs.mpBegin;
+        unsigned count = (unsigned)((char*)cmdline->mArgs.mpEnd - (char*)cmdline->mArgs.mpBegin) >> 4;
+        WString_s0092_b840* src = (count == 0) ? &cmdline->mEmpty : cmdline->mArgs.mpBegin;
         if (src != &firstArg)
             firstArg.assign(src->mpBegin, src->mpEnd);
     }
