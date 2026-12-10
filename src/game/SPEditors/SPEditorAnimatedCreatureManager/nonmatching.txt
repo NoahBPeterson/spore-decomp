@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0059b420 83 complete target-position setter; orig builds a Vector3 temp on the stack; store reordered before call; equiv PASS (400 valid inputs, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 0059c190 313 Matrix3FromQuaternion: complete; original fills the stack temp with a different float-op schedule / register allocation [equiv: PASS 1200/1200, 100% cov]
 0059c830 290 AddCreature(skin, model): register allocation (this spilled, skinned kept in ebx) and frame size 0x48 vs 0x44
 0059cc40 201 IsAnimationPlaying: original packs count into the id param slot (frame 4 vs 8), shifts all offsets

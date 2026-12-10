@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00b60110  368  SimulatorCommand::FUN_00b60110: complete; ArgScript simulate-setup command rebuilt from CFG (universe/mode gates, operator-new simulator construction, recorder loop, name copy, refcount release, manager attach); long body schedules differently and helper call shapes differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (350 valid, 3.4% cov)
-00b60550  660  cStyleFilter::FUN_00b60550: complete; style-filter command creates/releases the named visual effect through the effect-manager virtual and AutoRefCount AsPPTypeParam helper for each of the six style options; large body schedules differently around the repeated release/attach sequences; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 inputs valid)

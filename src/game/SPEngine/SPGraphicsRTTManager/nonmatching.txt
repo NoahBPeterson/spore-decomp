@@ -7,7 +7,6 @@
 0076dc70 121 cRTTManager::GetRectSizes: rect + w/h deltas complete; register schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076dcf0 107 cRTTManager::GetAB: mA/mB copy complete; ABI fixed (4-arg ret 0x10) [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076ddb0 95 cRTTManager::FindPage: linear search on (mRefCount==0, mA, mB, mC) complete; register rotation differs (count esi vs eax, iterator eax vs ecx) [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
-0076de20 76 UninitCopyPageRecords: full copy loop complete; returns out (ABI fixed) [equiv: PASS] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076dee0 186 capture-job registration: viewer + RefBaseA22 behaviour-message job complete; large SEH/vtable schedule differed, now narrowed to an accounting shift; [equiv: UNSUPPORTED] (0 valid inputs: needs live vtable/allocator objects) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076e040 222 cRTTManager::GetScaledRect: 1/mA,1/mB scaling of sub-rect complete; SSE schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0076e670 98 regalloc: R49 (2026-11-17): copy ctor over two vector members; frame matches; src reload/ebp live range differ. | Earlier note: BigRecOps::Construct: 0x20-record + float-vector construct/copy complete; SEH + register schedule differs [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2

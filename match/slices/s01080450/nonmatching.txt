@@ -3,7 +3,6 @@
 01080540 129 havok-equivalent
 01080830 68 havok-equivalent
 010809a0 152 havok-equivalent
-01080c30 66 havok-equivalent
 01080ce0 112 havok-equivalent
 01080ef0 461 setMul: volatile destination reads force the real x87 translation adds and the float rounding at the destination (and keep &A in eax); equiv PASS 400/100%
 010810f0 446 havok-equivalent

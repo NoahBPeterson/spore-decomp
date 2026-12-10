@@ -16,6 +16,9 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+char FUN_00b6e1e0(int);  // 0x00b6e1e0
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
 extern float g_fMilliToSeconds;  // 0x013f9428  0.001f
 
@@ -247,7 +250,6 @@ void*  __cdecl FUN_01021300(void);                     // 0x01021300
 void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
 void*  __cdecl FUN_00b3d300(u32 id);                   // 0x00b3d300 SP::NounManager
 s32    __cdecl FUN_01021090(void);                     // 0x01021090 GetPlayerEmpireID
-void*  __cdecl FUN_00b3d2c0(void);                     // 0x00b3d2c0 SP::RelationshipManager
 void*  __cdecl FUN_00b3d2a0(void);                     // 0x00b3d2a0 SP::StarManager
 void*  __cdecl FUN_0067de30(void);                     // 0x0067de30 SP::PropertyManager
 char   __cdecl FUN_00410370(void* a, u32 b, void* c);  // 0x00410370 TryGetUIntProperty
@@ -807,7 +809,6 @@ struct MC_s00c3_2980 {
 float* __cdecl FUN_00b6e4b0(void* out, float r, float g, float b, float c, float d);  // 0x00b6e4b0
 void   __cdecl FUN_00b6f140(float r, float g, float b);             // 0x00b6f140
 void   __cdecl FUN_00b6f180(void);                                  // 0x00b6f180
-bool   __cdecl FUN_00b6e1e0(u32 idx);                               // 0x00b6e1e0
 void*  __cdecl FUN_00e5c780(void* self, void* key);                 // 0x00e5c780  rbtree::find
 void   __cdecl FUN_005c3d90(void* str, const wchar_t* s);           // 0x005c3d90  eastl::wstring::append
 void   __cdecl FUN_00423650(void* str, const wchar_t* f, const wchar_t* l); // 0x00423650 assign
@@ -2698,7 +2699,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
 
     void* player = FUN_01021300();
     if (this != player) {
-        void* rm = FUN_00b3d2c0();
+        void* rm = SP::RelationshipManager();
         if (((MC*)rm)->f_00d01f50(this, player)) {
             void* nm = FUN_00b3d300();
             void* te = ((MC*)nm)->f_00f67d90();

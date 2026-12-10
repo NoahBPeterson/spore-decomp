@@ -35,11 +35,11 @@ extern "C" char g_13eb1bc[];          // 0x013eb1bc
 extern "C" char g_16882ac[];          // 0x016882ac
 extern "C" char g_16882b0[];          // 0x016882b0
 extern "C" char g_16882b4[];          // 0x016882b4
-extern "C" uint32_t* __cdecl Memset32(uint32_t* pDst, uint32_t nValue, int nCount);  // 0x0092cb00
 extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f48af0
 #include <math.h>
 #include <intrin.h>
 #include <stddef.h>
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 using SP::cCivilization;
 using SP::cCity;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
@@ -402,7 +402,6 @@ extern cInputManager* InputManager();          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
 extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
-extern "C" uint32_t* __cdecl Memset32(uint32_t* pDst, uint32_t nValue, int nCount);  // 0x0092cb00
 extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f48a70
 extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f48af0
 // ---- items of slice s00b8bb70 end

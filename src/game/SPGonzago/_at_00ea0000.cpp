@@ -14,6 +14,9 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include <math.h>
+int GetRecorderState();  // 0x00435e90
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void SetGlobalProperty(int, float);  // 0x005ca880
 using SP::cGameNounManager;
 using SP::cVarListSerializer;
 #pragma warning(disable: 4100)
@@ -150,10 +153,7 @@ extern float gVecB1;                // 0x016c71e0
 extern float gVecB2;                // 0x016c71e4
 extern void* gScenarioState;        // 0x016c7aa4
 extern "C" void* FUN_006c0200();                              // 0x006c0200
-extern "C" void RecordEvent4(uint32_t handle, uint32_t event, float value, uint32_t flag);  // 0x00435f40
-extern "C" void SetGlobalProperty(uint32_t id, float v);      // 0x005ca880
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
-extern "C" uint32_t GetRecorderState();                       // 0x00435e90
 extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0 (retail returns out in eax; f00eedba0 is void)
 extern "C" void* SP_ModelManager();                           // 0x0067dd80
 extern "C" void* ScenarioTutorials_GetObject0();              // 0x00efc910

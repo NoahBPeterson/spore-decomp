@@ -10,6 +10,9 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
+void FUN_006fd730(int, int, int);  // 0x006fd730
+void ResetVertexShaderCache();  // 0x006fefa0
+void ReleaseVertexShaders();  // 0x006fefe0
 
 extern "C" __declspec(dllimport) int __cdecl sprintf(char* dst, const char* fmt, ...);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
@@ -388,14 +391,11 @@ extern "C" {
   void __cdecl FillPixelShader(void* a, const char* key, PSEntry* e);                // 0x006fb310
   unsigned __cdecl GetShaderByteSize(IPixelShader* ps);                              // 0x00777740
   void __cdecl GetShaderBytes(IPixelShader* ps, unsigned size, void* dst);           // 0x00777720
-  void __cdecl ResetVSFragments();                                                   // 0x006fefe0
-  void __cdecl UnregisterVS();                                                       // 0x006fefa0
   bool __cdecl DispatchVSCB(void* shader);                                           // 0x006fef70
   void __cdecl ResetVSAttributeState();                                              // 0x011f7850
   void __cdecl ResetPSState();                                                       // 0x011f6920
   void* __cdecl GetShaderDataManager();                                              // 0x0067dd60
   int __cdecl GetShaderCount();                                                      // 0x00777a10
-  void __cdecl SetTextureSamplerState(int stage, int type, int value);               // 0x006fd730
   void __cdecl FragDeclVectorInit(void* vec, unsigned n, const void* alloc);         // 0x006fa730
 }
 
@@ -1387,9 +1387,9 @@ int FilterFragmentRegions(int count, void* records, char* out)
 // @ 0x006fd7b0
 void __cdecl ShutdownShaders()
 {
-  ResetVSFragments();
+  ReleaseVertexShaders();
   ClearFragments();
-  UnregisterVS();
+  ResetVertexShaderCache();
   UnregisterShaders();
 }
 
@@ -1409,16 +1409,16 @@ int __cdecl CommitGraphicsState()
         g_rasterDelta |= (1u << (e->index & 0x1f));
         if (e->flags != 0) {
           if (e->flags & 1) {
-            SetTextureSamplerState(e->index, 1, e->s0);
-            SetTextureSamplerState(e->index, 2, e->s0);
-            SetTextureSamplerState(e->index, 3, e->s0);
+            FUN_006fd730(e->index, 1, e->s0);
+            FUN_006fd730(e->index, 2, e->s0);
+            FUN_006fd730(e->index, 3, e->s0);
           }
           if (e->flags & 2) {
-            SetTextureSamplerState(e->index, 6, e->s1);
-            SetTextureSamplerState(e->index, 5, e->s1);
+            FUN_006fd730(e->index, 6, e->s1);
+            FUN_006fd730(e->index, 5, e->s1);
           }
           if (e->flags & 4)
-            SetTextureSamplerState(e->index, 7, e->s2);
+            FUN_006fd730(e->index, 7, e->s2);
           if ((e->flags & 8) && g_uvMapping[e->index] != e->s3) {
             g_uvMapping[e->index] = e->s3;
             changed = true;

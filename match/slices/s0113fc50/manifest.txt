@@ -3,3 +3,4 @@ slices/s0113fc50/s0113fc50.cpp  F_01140290  01140290  /vc71 /O2 /MD /Gy /TP /arc
 slices/s0113fc50/s0113fc50.cpp  SetState@SndDecoder  01140380  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s0113fc50/s0113fc50.cpp  Dtor@SndDecoder  011404f0  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s0113fc50/s0113fc50.cpp  F_01140760  01140760  /vc71 /O2 /MD /Gy /TP /arch:SSE
+slices/s0113fc50/s0113fc50_lift.cpp  _FUN_0113fc50  0113fc50  /O2 /MD /Gy /EHsc /TP

@@ -34,6 +34,7 @@ extern "C" const float g_01485378;          // 0x01485378
 #include "EA/ArgScript/cCommandBase.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s009f9b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AnimLayout;
@@ -190,7 +191,6 @@ typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;
 struct FUN_009b3010 { void reset(); };                // 0x009b3010 (thiscall)
-extern uint32 EA_Hash_FNV1_String8(const char* s, uint32 seed, int len);   // 0x00932e80
 extern uint8  g_166cb6c;   // 0x0166cb6c  matrix literal
 typedef void  (__thiscall *vt_v0)(void*);
 typedef void  (__thiscall *vt_v_i)(void*, int);
@@ -1188,7 +1188,7 @@ int FeedbackLookupName(const char* name)
     if (!name)
         return 0;
     uint32 out;
-    uint32 h = EA_Hash_FNV1_String8(name, 0x811c9dc5, 1);
+    uint32 h = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     RBFind* tree = (RBFind*)gFeedbackNameTree;
     tree->find(&out, &h);
     if ((void*)out != (char*)tree + 4)

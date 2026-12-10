@@ -29,7 +29,6 @@
 #                (356 vs 367 bytes); the destination vector copy is scheduled slightly differently
 #                (the original materialises the source vector before the static model assignment).
 #                equiv WEAK: 98/400 inputs valid, 89.9% coverage.
-00c3c4d0   71  GetNextCollision(Vector3*): while the collision list is non-empty, take the front node's
 #                (mNounID, mPosition), unlink it (prev->next = next, next->prev = prev) and delete it,
 #                returning mNounID; otherwise return 0.  Complete reconstruction (80 vs 78 bytes).
 #                The original tests emptiness with `add ecx,0x770; cmp [ecx],ecx` and reads the node

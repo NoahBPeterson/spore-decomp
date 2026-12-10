@@ -6,7 +6,7 @@
 #include "SP/cTerrainSphereQuad.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, int param);
+extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, SP::cRenderStats* param);
 extern "C" void FUN_006ddee0();
 #include <math.h>
 #include <string.h>
@@ -36,9 +36,10 @@ struct QuadRange {
 struct QuadDrawState {
     float ComputeBias();
 };
+typedef cSPVector3 Vector3;
 struct RibbonSrc { Vector3 posA, posB, normal, tangent; };
 struct RibbonDst { Vector3 pos, normal, tangent; };
-extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, int param);
+extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, SP::cRenderStats* param);
 extern "C" void FUN_006ddee0();
 // ---- items of slice s00fb0100 end
 
@@ -55,6 +56,10 @@ struct UShortVec {
     unsigned short* end;
     unsigned short* cap;
     void grow(unsigned short* pos, const unsigned short* value);       // 0x006f5bc0
+};
+struct IndexBuffer {
+    void* Lock(unsigned int level, void* locked);                      // 0x011f4f20
+    void  Unlock(void* locked);                                        // 0x011f4fd0
 };
 UShortVec sScratchIndices;  // scratch index list rebuilt for every quad
 namespace SP {
@@ -78,17 +83,17 @@ struct cTerrainSphereQuad_s00fb_39b0 {
 // ---- items of slice s00fb39b0 end
 
 // @ 0x00fb0100
-void cTerrainSphereQuad::BufferDrawRibbonGeometry(int param)
+void SP::cTerrainSphereQuad::BufferDrawRibbonGeometry(SP::cRenderStats* param)
 {
-    RibbonSrc* first = mRibbonBegin;
-    int count = (int)(((char*)mRibbonEnd - (char*)mRibbonBegin) / 0x30);
+    const RibbonSrc* first = (const RibbonSrc*)mRibbonVerts.mpBegin;
+    int count = (int)mRibbonVerts.size();
     void* buffer = 0;
     int   offset = 0;
 
     for (int remaining = count; remaining > 0; ) {
         int got = FUN_006dde90(remaining, &buffer, &offset, param);
         int done = 0;
-        float t = mRibbonT;
+        float t = mBounds.mMin.x;  // PLACEHOLDER
 
         if (got > 3) {
             int groups = ((uint32)(got - 4) >> 2) + 1;
@@ -121,7 +126,7 @@ void cTerrainSphereQuad::BufferDrawRibbonGeometry(int param)
         }
 
         FUN_006ddee0();
-        first = (RibbonSrc*)((char*)first + got * 0x30);
+        first += got;
         remaining -= got;
     }
 }

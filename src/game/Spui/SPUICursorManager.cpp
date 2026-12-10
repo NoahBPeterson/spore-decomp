@@ -21,6 +21,7 @@
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // Win32 imports
 extern "C" {
@@ -330,7 +331,6 @@ float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();
 void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
 void __cdecl CreateTempFile(wchar_t* path, int a, int b, int c);             // 0x00932580
-bool __cdecl FileRemove(const wchar_t* path);                                // 0x00931fd0
 
 extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
@@ -639,7 +639,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
       fs.Write(data, size);
       fs.Close();
       result = LoadCursorFile(pathBuf, resource);
-      FileRemove(pathBuf);
+      EA::IO::File::Remove(pathBuf);
       if (data && data[-1])
         operator delete[](data);
     }

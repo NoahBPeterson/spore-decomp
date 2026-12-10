@@ -26,6 +26,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "sse_helpers.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // cMovieSystem's three bases (vtables at +0x00/+0x04/+0x08); the third is the message handler.
@@ -478,7 +479,6 @@ extern u8    DAT_013ebc58[];  // "App"
 void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
 void* __cdecl  FUN_0067dcc0();                       // SP::MessageServer
 void* __cdecl  FUN_0067de20();                       // SP::CheatManager
-void* __cdecl  FUN_00925cb0();                       // EA::Allocator::ICoreAllocator::GetDefaultAllocator
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
@@ -1306,7 +1306,7 @@ bool MovieSys::Init()
     *(void**)(raw + 0x10) = p;
 
     p = operator new[](0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fc7dd0(FUN_00925cb0()) : 0;
+    p = p ? E(p)->FUN_00fc7dd0(EA::Trace::GetDefaultAllocatorX()) : 0;
     *(void**)(raw + 0x18) = p;
 
     p = operator new[](0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
@@ -1345,7 +1345,7 @@ bool MovieSys::Init()
     }
     *(void**)(raw + 0x68) = p;
     void** vt = (void**)(*(void**)p) ;
-    ((void(__thiscall*)(void*, void*))vt[1])(p, FUN_00925cb0());
+    ((void(__thiscall*)(void*, void*))vt[1])(p, EA::Trace::GetDefaultAllocatorX());
     ((void(__thiscall*)(void*, u32))VTP(*(void**)(raw + 0x68))[0x24 / 4])(*(void**)(raw + 0x68), *(u32*)(raw + 0x328));
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x68))[0x2c / 4])(*(void**)(raw + 0x68), 2);
 

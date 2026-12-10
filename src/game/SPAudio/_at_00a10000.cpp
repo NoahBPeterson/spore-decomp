@@ -10,6 +10,7 @@
 #include "EA/Audio/VoiceContainer.h"
 #include <stdlib.h>
 #include <new>
+int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
@@ -207,7 +208,6 @@ void* gFreeNodeList;
 static const float kFloat16 = 16.0f;    // 16.0f
 extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
-u32   FUN_00921340(u32 n);
 struct FixedPoolB {
     void* mpHead;
     void init(void* begin, u32 n, u32 size, u32 align, u32 flags);   // 0x00921260

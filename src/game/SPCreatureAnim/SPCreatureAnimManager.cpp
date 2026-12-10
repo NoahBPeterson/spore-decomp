@@ -45,6 +45,9 @@ extern "C" char g_1448d70[];
 using nSPCreatureAnim::queued_blender;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+float FastInvSqrt(float);  // 0x009e5c00
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using rw::math::vpu::Vector4;
@@ -478,7 +481,6 @@ Matrix3 QuaternionToMatrix(const Quaternion& q);                       // 0x009a
 Matrix3 MatrixFromVectors(const Vector3& up, const Vector3& dir, int, int);  // 0x00a05890
 Vector3 QuaternionVectorTransform(const Quaternion& q, const Vector3& v);    // 0x0099c1a0
 float SmoothBlend(float a, float b, float t);                          // 0x009b01e0
-float InvSqrt(float x);                                                // 0x009e5c00
 void GetModelTransform(Model* m, Vector3* pos, Quaternion* q, int);    // 0x009cd580
 void GetObjectColor(DrawObject* obj, Color4f* out);                    // 0x00a04590
 void DrawBox(void* ctx, const Matrix3& rot, const Vector3& pos, float scale,
@@ -907,7 +909,6 @@ struct saClip {                         // 0x18: a keyed track plus its timing
 };
 namespace EA {
 namespace Text {
-void __cdecl StrncpyUTF8ToUTF16(char* pDest, int destSize, const wchar_t* pSrc, int srcLen);   // 0x0093cf10
 }
 }
 extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
@@ -1545,7 +1546,6 @@ struct AnimCommandB {         // cAnimCommand variant (vtable 0x1448d10)
     AnimParseContext* mpContext;                          // +0x30
     void OnEndBlock(char flag);                           // 0x00a0e840
 };
-extern uint __cdecl FNV1_String16(const wchar_t* s, uint seed, int mode); // 0x00932f30
 struct ArgScriptParser {
     virtual void p0();                                    // +0x00
     virtual void p1();                                    // +0x04
@@ -6261,7 +6261,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                                     if (lenSq > rr * rr)
                                         continue;
                                 } else {
-                                    float inv = InvSqrt(bLenSq);
+                                    float inv = FastInvSqrt(bLenSq);
                                     float t = (b.x * inv) * p.x + (b.y * inv) * p.y + (b.z * inv) * p.z;
                                     float disc = t * t - (lenSq - radiusSq);
                                     if (!(disc >= 0.0f))
@@ -9252,7 +9252,7 @@ void AnimCommandA::OnEndBlock(char flag)
             while (*end) ++end;
             mpContext->mEntry.name.assign(base, end);
         }
-        it->w8 = FNV1_String16(base, 0x811c9dc5, 1);
+        it->w8 = EA::Hash::FNV1_String16(base, 0x811c9dc5, 1);
         it->w0 = mpContext->mW0;
         it->w4 = mpContext->mW4;
     }

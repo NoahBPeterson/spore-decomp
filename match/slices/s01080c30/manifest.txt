@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s01080c30/s01080c30_lift.cpp  @FUN_01080c30@16  01080c30  /vc71 /O2 /MD /Gy /TP

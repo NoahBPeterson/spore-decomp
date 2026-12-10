@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s007e5de0/s007e5de0_lift.cpp  _FUN_007e5de0  007e5de0  /O2 /MD /Gy /EHsc /TP

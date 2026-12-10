@@ -15,6 +15,7 @@
 #include "cSPUILayoutManager.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
+int FUN_00921340(unsigned int);  // 0x00921340
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00598340 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -85,7 +86,6 @@ struct FixedPoolBase {
     void  init(void* pBegin, uint32_t nSize, uint32_t nNodeSize, uint32_t nAlign, uint32_t nFlags); // 0x00921260
     uint32_t fn13c0(uint32_t n);                                                // 0x009213c0
 };
-int   FUN_00921340(int a);                                                          // 0x00921340
 struct ItemID { uint32_t instanceID, groupID; };
 template <int N>
 struct FixedVec32 {

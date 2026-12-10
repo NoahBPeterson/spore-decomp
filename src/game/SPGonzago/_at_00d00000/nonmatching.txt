@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00d078d0 210 nonmatching: C103::CreateLayout; 344 vs 354 bytes. difftest FAIL 5/5 (first memory pool @424e00f0: 40464200 vs 04044210); flags /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d07bb0 112 inline: C103::GetValue; 224 vs 228 bytes, difftest FAIL 5/221 (fake-arity: no call site before 4b8f0080); flags /O2 /MD /Gy /EHsc /TP /arch:SSE. Case 0: retail loads the Civ float with movss into a stack temp then cvttss2si from that temp (a store cl never folds); every spelling tried - (int)*(float*), named float local, volatile float (x87 fld), SseTruncToInt, _mm_load_ss + _mm_cvtt_ss2si / _mm_cvt_ss2si - folds it to cvttss2si from memory, and the 128-bit spellings also add an esp-16 frame. The Civ pointer also rides in esi across the whole switch (c2f reg votes split eax/edi/esi). Also tried an Ext* hoisted out of the +8 slot: cl re-derives it per case (mov ecx,[esi+8]) vs retail's mov esi,ecx
 00d07e40 759 nonmatching: C103::CanAffordEmpire; 871 vs 935 bytes. difftest FAIL 5/5 (execution fault at 006a12a8); flags /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d081f0 139 equivalence WEAK flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

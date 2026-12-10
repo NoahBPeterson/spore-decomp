@@ -31,6 +31,11 @@
 #include "cSPUILayout.h"
 #include "EA/COM/IRefCount.h"
 #include "EA/Internet/HTTPClient.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+namespace EA { namespace IO { namespace File { bool Move(wchar_t const*, wchar_t const*, bool); } } }  // 0x00931ff0
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
+int Sprintf8(char*, char const*, ...);  // 0x00938470
 typedef EA::Internet::HTTPClient::Job Job;
 using EA::COM::IRefCount;
 using SP::cSPPlayModeUI;
@@ -1341,7 +1346,6 @@ extern void* vtbl_014188c0;                // 0x014188c0
 extern void* vtbl_013fe4c4;                // 0x013fe4c4
 struct DescBuf { char c[64]; };                                                              // passed by value (rep movsd)
 extern "C" int __cdecl FUN_00472fe0(void* dst, const char* fmt, ...);                      // 0x00472fe0 string sprintf
-extern "C" int __cdecl FUN_00938470(char* dst, const char* fmt, ...);                      // 0x00938470 sprintf
 extern "C" int __cdecl FUN_0093cf60(unsigned short* dst, unsigned n, const char* src, int len);   // 0x0093cf60 UTF-8 to UTF-16
 struct CStr8 {                              // eastl::string (char), retail layout
     char* mpBegin;
@@ -1356,8 +1360,6 @@ void __fastcall FUN_006082a0(CStr8* self, int, CStr8* out, unsigned pos, unsigne
 void __fastcall FUN_00454cb0(CStr8* self, int, const char* first, const char* last);            // 0x00454cb0 assign
 void __fastcall FUN_00429580(wstring16_s0063_2780* self, int, const wchar_t* first, const wchar_t* last);   // 0x00429580 append
 void __fastcall FUN_00423650(wstring16_s0063_2780* self, int, const wchar_t* first, const wchar_t* last);   // 0x00423650 assign
-extern "C" void __cdecl FUN_00931fd0(const wchar_t* path);                                     // 0x00931fd0 File::Remove
-extern "C" void __cdecl FUN_00931ff0(const wchar_t* from, const wchar_t* to, bool overwrite);  // 0x00931ff0 File::Move
 extern "C" void __cdecl FUN_00932960(const wchar_t* path);                                     // 0x00932960 Directory::CreatePath
 extern "C" void __cdecl FUN_0062ffd0(void* first, void* last, void* result);                   // 0x0062ffd0 move down
 static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?kEditorAllocName@@3QBDB
@@ -1443,7 +1445,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631810(HeaderInfo* hdr, uint32_t 
         FUN_00454cb0(&keep, 0, tmp.mpBegin, tmp.mpEnd);
         tmp.destroy();
         char text[260];
-        FUN_00938470(text, g_013f5b98, keep.mpBegin);
+        Sprintf8(text, g_013f5b98, keep.mpBegin);
         unsigned short utf16[260];
         FUN_0093cf60(utf16, 0x208, text, -1);
         const wchar_t* a = (const wchar_t*)utf16;
@@ -1496,7 +1498,6 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631a10(cPlayModePhoto_s0063_2780*
     return found;
 }
 
-extern "C" RBNode* __cdecl FUN_00921580(RBNode* node);          // 0x00921580 RBTreeIncrement
 extern "C" void __cdecl FUN_00921880(RBNode* node, void* anchor);   // 0x00921880 RBTreeErase
 extern "C" const wchar_t g_13fe63c[];                               // 0x013fe63c L"*ClickToEmail*"
 struct PhotoPtrVec {
@@ -1665,11 +1666,11 @@ void SP::cSPPlayModePhotoBrowser::RemovePhoto(unsigned int index, bool deleteFil
             WStr_Format(&path, area->GetPath());
             WStr_Format(&name, L"CRE_%s-%08x_ful.png", dir.mpBegin, photo->photo_guid);
             FUN_00429580(&path, 0, name.mpBegin, name.mpEnd);
-            FUN_00931fd0(path.mpBegin);
+            EA::IO::File::Remove(path.mpBegin);
             WStr_Format(&path, area->GetPath());
             WStr_Format(&name, L"CRE_%s-%08x_sml.jpg", dir.mpBegin, photo->photo_guid);
             FUN_00429580(&path, 0, name.mpBegin, name.mpEnd);
-            FUN_00931fd0(path.mpBegin);
+            EA::IO::File::Remove(path.mpBegin);
         }
     }
     self->FUN_00631a10(slot->mpObject);
@@ -1718,13 +1719,13 @@ void SP::cSPPlayModePhotoBrowser::MovePhoto(unsigned int index)
         FUN_00429580(&dst, 0, name.mpBegin, name.mpEnd);
         FUN_00423650(&cur, 0, backup.mpBegin, backup.mpEnd);
         FUN_00429580(&cur, 0, name.mpBegin, name.mpEnd);
-        FUN_00931ff0(dst.mpBegin, cur.mpBegin, true);
+        EA::IO::File::Move(dst.mpBegin, cur.mpBegin, true);
         WStr_Format(&dst, area->GetPath());
         WStr_Format(&name, L"CRE_%s-%08x_sml.jpg", dir.mpBegin, photo->photo_guid);
         FUN_00429580(&dst, 0, name.mpBegin, name.mpEnd);
         FUN_00423650(&cur, 0, backup.mpBegin, backup.mpEnd);
         FUN_00429580(&cur, 0, name.mpBegin, name.mpEnd);
-        FUN_00931ff0(dst.mpBegin, cur.mpBegin, true);
+        EA::IO::File::Move(dst.mpBegin, cur.mpBegin, true);
     }
     self->FUN_00631a10(slot->mpObject);
     cPlayModePhoto_s0063_2780* old = slot->mpObject;
@@ -2273,10 +2274,10 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
         PhotoTypeInfo info = node->value;
         uint32_t bits = info.bits;
         if (PopBit(bits) && PopBit(bits)) {
-            node = FUN_00921580(node);
+            node = RBTreeIncrement(node);
         } else {
             --mPhotoTypeMap.mnSize;
-            RBNode* next = FUN_00921580(node);
+            RBNode* next = RBTreeIncrement(node);
             FUN_00921880(node, anchor);
             FUN_00f47380(node);
             node = next;
@@ -2296,7 +2297,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
     cSPPlayModePhotoBrowser_s0063_2780* volatile owner = this;
     RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
     uint32_t count = 0;
-    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != anchor; node = FUN_00921580(node)) {
+    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != anchor; node = RBTreeIncrement(node)) {
         if (count >= 0x63)
             return;
         cPlayModePhoto_s0063_2780* p;

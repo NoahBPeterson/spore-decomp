@@ -977,7 +977,7 @@ i32   FUN_00c03520_s00d8_f7a0(void* item);                     // 0x00c03520
 void  FUN_00b3d870();                               // 0x00b3d870
 void* FUN_00c9d9e0();                               // 0x00c9d9e0
 void* FUN_00d99a10_s00d8_f7a0(i32 stimulus);                   // 0x00d99a10
-extern "C" u32    DAT_018c6d19 = 0;
+extern "C" u32    DAT_018c6d19;
 static Vector3* Spatial_Position(void* spatial) { return ((Fn_v3_v)VTSLOT(spatial, 0x2c))(spatial); }
 static float    Spatial_Radius  (void* spatial) { return ((Fn_f_v )VTSLOT(spatial, 0x74))(spatial); }
 namespace SP {

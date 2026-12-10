@@ -28,6 +28,7 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 typedef hkMonitorStreamAnalyzer::Node Node;
 
 extern int g_15daa00;                        // 0x015daa00 (property group of the editor's lists)
@@ -256,7 +257,6 @@ virtual void v10();
     virtual void v12();                                 // +0x30
     virtual void StoreProperties(void* list, int instance, uint32_t group); // +0x34
 };
-int GetConfigFromModelType(int id);      // 0x00432f10
 void* PropertyManager_s004e_a310();                 // 0x0067de30
 struct Variant {
     uint32_t mData[4];
@@ -461,7 +461,6 @@ inline void CheckAppProperties() { cDirectPropertyList* pAppProps = sAppProperti
 }
 namespace SP {
 namespace Editor {
- uint32_t GetConfigFromModelType(uint32_t modelType);   // 0x00432f10
 }
 }
 namespace SP {
@@ -673,7 +672,6 @@ EntryOwner* FUN_00401010();                                         // 0x0040101
 PropertyList_s004e_e9b0* FUN_004ee930(int idx, Model* model);                   // 0x004ee930
 void GetBoolProperty(PropertyList_s004e_e9b0* pl, uint32_t id, bool& dst);      // 0x00407190
 PropertyManager_s004e_e9b0* PropertyManager_Get();                              // 0x0067de30 (SP::PropertyManager)
-uint32_t RemapTypeId(uint32_t type);                                 // 0x00432f10
 // ---- items of slice s004ee9b0 end
 
 // ---- items of slice s004ef880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -718,7 +716,6 @@ virtual void v7();
 virtual void v8();
     virtual bool GetProperty(uint32_t id, Property_s004e_f880*& out);   // +0x24
 };
-uint32_t GetConfigFromModelType(uint32_t modelType); // @ 0x00432f10 (RemapTypeId)
 struct ProfileScope {
     void* mTick;
     ProfileScope(void* t) : mTick(t) {}
@@ -1235,7 +1232,7 @@ struct PropertyManager_s004f_56f0 {
 };
 inline bool PropertyManager_s004f_56f0::GetPropertyList(uint32_t modelType, PropListRef_s004f_56f0* out)
 {
-    return GetPropertyListV(RemapTypeId(modelType), gEditorConfigGroup, out);
+    return GetPropertyListV(SP::Editor::GetConfigFromModelType(modelType), gEditorConfigGroup, out);
 }
 struct LimbEntry_s004f_56f0 {                         // 0x1d8 bytes
     uint32_t group;                        // +0x00
@@ -1993,7 +1990,7 @@ void FUN_004ea780(int id, int tag, VSet* out, int param4)
     if (tag == 0x7a926123 && id == 0x9ea3031a && param4 != 0x5bf8f774)
         FUN_004ea780(0xdfad9f51, tag, out, param4);
     v14 = 0;
-    v22 = GetConfigFromModelType(id);
+    v22 = SP::Editor::GetConfigFromModelType(id);
     if (param4 != 0)
         v22 = param4;
     n32 = PropertyManager_s004e_a310();
@@ -2048,7 +2045,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     ScratchSlots<4>();
 
     PropListRef src;
-    int other = GetConfigFromModelType(modelType);
+    int other = SP::Editor::GetConfigFromModelType(modelType);
     if (param3 != 0)
         other = param3;
     ((PaletteMgr*)PropertyManager_s004e_a310())->GetConfig(other, gEditorConfigGroup, (int*)&src);
@@ -2246,7 +2243,7 @@ void InitializeValidityData()
         }
 
         for (int typeIdx = 0, numModelTypes = 27; typeIdx < numModelTypes; typeIdx++) {
-            uint32_t configID = GetConfigFromModelType(kEditorModelTypes[typeIdx]);
+            uint32_t configID = SP::Editor::GetConfigFromModelType(kEditorModelTypes[typeIdx]);
             PropertyListPtr pEditorConfig;
             if (PropertyManager()->GetPropertyList(configID, gEditorConfigGroup, pEditorConfig.ResetInline())) {
                 EA::ResourceMan::Key legalPartsKey;
@@ -2602,7 +2599,7 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
     uint32_t type = model->modelType;
     PropListRef_s004e_e9b0 cfg;
     PropertyManager_s004e_e9b0* pm = PropertyManager_Get();
-    pm->GetPropertyList(RemapTypeId(type), gEditorConfigGroup, &cfg);
+    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, &cfg);
     if (!cfg.mp) {
         if (flags) flags->set(8, true);
         return false;
@@ -2705,7 +2702,7 @@ bool CheckRequiredParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f8
     BlockVec* n22;
     cEditorBlock* p11;
     int p14;
-    ((PMgr_s004ef880*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(t10), gEditorConfigGroup,
+    ((PMgr_s004ef880*)SP::PropertyManager())->GetPropertyList(SP::Editor::GetConfigFromModelType(t10), gEditorConfigGroup,
                                        n23.AsPPointer());
     if (!n23) {
         if (validity)
@@ -2780,7 +2777,7 @@ bool TestSize(cEditorModel_s004f_01f0* model, ValidityBits_s004f_01f0* validity)
 
     uint32_t src = model->mModelType;
     AutoRefCount<cPropertyList_s004f_01f0> obj;
-    ((cPropertyManager*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(src), gEditorConfigGroup,
+    ((cPropertyManager*)SP::PropertyManager())->GetPropertyList(SP::Editor::GetConfigFromModelType(src), gEditorConfigGroup,
                                        obj.AsPPointer());
     if (!obj) {
         if (validity)
@@ -2878,7 +2875,7 @@ bool TestComplexity(cEditorModel_s004f_1350* model, ValidityBits_s004f_1350* val
 
     uint32_t r = model->mModelType;   // model type
     AutoRefCount<cPropertyList_s004f_1350> p28;   // editor config property list
-    ((PMgr_s004f1350*)SP::PropertyManager())->GetPropertyList(GetConfigFromModelType(r), gEditorConfigGroup,
+    ((PMgr_s004f1350*)SP::PropertyManager())->GetPropertyList(SP::Editor::GetConfigFromModelType(r), gEditorConfigGroup,
                                        p28.AsPPointer());
     if (!p28) {
         if (validity)
@@ -3472,7 +3469,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityInvalidParts)) {
-        uint32_t modelConfig = Editor::GetConfigFromModelType(model->GetModelType());
+        uint32_t modelConfig = SP::Editor::GetConfigFromModelType(model->GetModelType());
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
         if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, gEditorConfigGroup, propList.AsPPointer())) {
             EA::ResourceMan::Key partsKey;
@@ -3487,7 +3484,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityInvalidPaint)) {
-        uint32_t modelConfig = Editor::GetConfigFromModelType(model->GetModelType());
+        uint32_t modelConfig = SP::Editor::GetConfigFromModelType(model->GetModelType());
         AutoRefCount_s004f_3de0<cPropertyList_s004f_3de0> propList;
         if (((SP::cPropertyManager_s004f_3de0*)SP::PropertyManager())->GetPropertyList(modelConfig, gEditorConfigGroup, propList.AsPPointer())) {
             EA::ResourceMan::Key paintKey;

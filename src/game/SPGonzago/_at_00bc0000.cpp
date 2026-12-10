@@ -37,7 +37,6 @@ extern "C" float FUN_0102f8c0(void* p);                                         
 extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
 extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
 extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
-extern "C" void* FUN_01021370();                                                               // 0x01021370 GetPlayerHomePlanet
 extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0
 extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
@@ -63,6 +62,8 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* FUN_01021370();  // 0x01021370
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -2257,7 +2258,6 @@ struct CSpatialOps {
     void Destroy();                                                             // 0x00c8b2e0
     void DtorBody();                                                            // 0x00c8a420
 };
-uint32_t __cdecl FNV1_String8(const char* s, uint32_t basis, int flags);        // 0x00932e80
 struct cSpatialObjectPart {     // 0xd4 bytes, cAnimalTrap +0x34..+0x107
     void** vptr;                // +0x00
     uint32_t m04[0x50 / 4];     // +0x04..+0x53
@@ -6977,8 +6977,8 @@ cAnimalTrap* cAnimalTrap::Construct()
     ref114 = 0;
     volatile uint32_t& ref54 = mSpatial.m54;
     ref54 = 2;
-    mSpatial.m90 = FNV1_String8("trg_sacrifice_altar1", 0x811c9dc5, 1);
-    mSpatial.m98 = FNV1_String8("TribalTools", 0x811c9dc5, 1);
+    mSpatial.m90 = EA::Hash::FNV1_String8("trg_sacrifice_altar1", 0x811c9dc5, 1);
+    mSpatial.m98 = EA::Hash::FNV1_String8("TribalTools", 0x811c9dc5, 1);
     return this;
 }
 

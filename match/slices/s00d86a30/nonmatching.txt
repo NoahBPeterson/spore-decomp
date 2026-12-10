@@ -2,7 +2,5 @@
 00d86a30  648  old-compiler codegen: shared failure epilogue/scheduling; local init order and vcall argument layout differ
 00d86d30  164  shared callee-saved failure epilogue; prologue push edi ordering and branch layout differ
 00d86f90  167  local-struct store scheduling, dead construct store, and tail-jump epilogue differ
-00d870b0  172  shared failure epilogue; address materialization (add eax,0x160) and branch layout differ
-00d87200  122  shared failure epilogue; push ebp placement and branch layout differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 00d87320  189  shared failure epilogue; branch layout and callee-saved register allocation differ
 00d874e0  211  callee-saved register allocation (edi vs ebp), shared failure epilogue, and branch layout differ

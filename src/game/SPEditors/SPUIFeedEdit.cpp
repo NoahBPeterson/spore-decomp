@@ -53,6 +53,10 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
+char FUN_00e00ac0_impl();  // 0x00e00ac0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // The asset window's fill drawable answers interface 0xef3c47cf with the object that holds the thumbnail image.
@@ -672,7 +676,6 @@ struct cSPUIFeedEdit_s0065_df30 {
 
 // ---- items of slice s0065ea00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_MessageServer();
-extern "C" void  FUN_00809db0(void* a, void* b);
 extern "C" void  FUN_00996280(void* self, int a, int b, int c, int d);  // thiscall via struct
 struct AssetInfo_s0065_ea00 { uint64_t mnAssetID; uint32_t mnType; void* mpImage; };
 struct AssetVec_s0065_ea00 {
@@ -1164,11 +1167,9 @@ cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
 cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
-void            __cdecl PlayUISound(uint32_t id, int state);   // 0x00435ed0
 int             __cdecl GetCurrentGameMode();        // 0x00b5b800
 void            __cdecl ShowSettingsWindow(int mode);          // 0x006035d0
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
-void            __cdecl CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 int             __stdcall HintForState(int state);   // 0x00f3b2c0 ($E366)
 struct cVerbIconTray {
 virtual void v0();
@@ -1683,7 +1684,6 @@ void* __cdecl FUN_009512d0(int, int, const char*, void*);
 void  __cdecl FUN_008085d0(void*, void*, int, int, int);
 void UpdateMouseFocus(int v);  // 0x00804f50
 void* __cdecl SP_EffectsManager(void);                          // 0x67ddd0
-char  __cdecl FUN_00e00ac0(void);                               // 0xe00ac0
 void* __cdecl SP_WindowManager(void);                           // 0x67caa0
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
@@ -2192,7 +2192,6 @@ struct cSPUILayout_s00ed_6720 {
 void __cdecl UI_CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
-bool __cdecl FUN_00e00ac0_s00ed_6720();                         // 0x00e00ac0
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
 void __fastcall FUN_00e21960(void* window);         // 0x00e21960 (thiscall: window in ecx)
 void __cdecl FUN_00e09600();                         // 0x00e09600
@@ -2266,7 +2265,6 @@ int  __cdecl Panel_Find(void* p);                    // 0x00ed4f50
 int  __cdecl Panel_Match(uint32_t a, uint32_t b, uint32_t c);   // 0x00ed5580
 int* __cdecl FUN_00ed29b0(void* begin, void* end, void* key, char c);   // 0x00ed29b0
 int  __cdecl FUN_00552300(void* p);                  // 0x00552300
-bool __cdecl AssetDataList(uint32_t id, int flags);  // 0x004bbe20 SetAssetData
 // ---- items of slice s00ed6720 end
 
 // @ 0x0065c490
@@ -4340,7 +4338,7 @@ bool Obj5330::f(int a)
         IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x6ca35b3bu, 0, fx)) {
-            if (FUN_00e00ac0())
+            if (FUN_00e00ac0_impl())
                 ((S_e02e80*)(*(int*)((char*)this + 0x44)))->f();
             ((S_ed4c70*)this)->f(0);
             int v = a;
@@ -5025,7 +5023,7 @@ void Panel_s00ed_6720::Rebuild(int which)
         cAudioSystem* at = GetSystemAT();
         if (at != 0)
             at->GetState();
-        PlayUISound(0x8c35f293, 0);
+        RecordEvent2(0x8c35f293, 0);
     }
 
     if (which == 0) {
@@ -5227,7 +5225,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
     }
 
     if (key == 0x6202731 || key == 0x5d1536c) {
-        if (FUN_00e00ac0_s00ed_6720())
+        if (FUN_00e00ac0_impl())
             p->mOptions44->Enable(1);
         return false;
     }
@@ -5290,7 +5288,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         if (*(int*)(pb + 8) != 0)
             return false;
         p->Select(1);
-        if (FUN_00e00ac0_s00ed_6720())
+        if (FUN_00e00ac0_impl())
             p->mOptions44->OnClick2();
         if (p->mOwned84 != 0) {
             void* o = p->mOwned84;
@@ -5315,7 +5313,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         g_16c7aa4_s00ed_6720->sim->f427c0();
         cAudioSystem* at = GetSystemAT();
         int state = at ? at->GetState() : 0;
-        PlayUISound(0xf89e056, state);
+        RecordEvent2(0xf89e056, state);
         return false;
     }
 
@@ -5418,7 +5416,7 @@ void Panel_s00ed_6720::BadgeAutoTest()
         if (assetAddr != (int)pRecordStore[0x2bf8 / 4]) {
             int* pAssetKey = (int*)(assetAddr + 0xc);
             do {
-                if (AssetDataList(*pAssetKey, 0)) {
+                if (IsBakeableType(*pAssetKey, 0)) {
                     if (noneFlagged && FUN_00552300(pAssetKey - 1) != 0)
                         noneFlagged = false;
                     if (allMatch && Panel_Match(pAssetKey[-1], *pAssetKey, pAssetKey[1]) == 0)
@@ -5540,7 +5538,7 @@ void PanelCallout::Dispatch(unsigned unused, unsigned selected)
 
     cAudioSystem* at = GetSystemAT();
     int state = at ? at->GetState() : 0;
-    PlayUISound(0xe76c9b4f, state);
+    RecordEvent2(0xe76c9b4f, state);
 
     if (is19) { mMode = 0; return; }
     if (is17) { ((Panel*)((char*)this - 0xc))->ShowCallout(); return; }
@@ -5561,7 +5559,7 @@ void Panel::FUN_00ed76e0(int mode)
 
     if (mode == 1) {
         if (sim->f3b920()) {
-            CalloutMessageBox(&mCallout, &g_15ac19c);
+            FUN_00809db0(&mCallout, &g_15ac19c);
             mCallout.mKey = g_15ac19c.a;
             return;
         }
@@ -5591,7 +5589,7 @@ void Panel::FUN_00ed76e0(int mode)
             case 4: case 5: key = g_15ac250; break;
             }
         }
-        CalloutMessageBox(&mCallout, &key);
+        FUN_00809db0(&mCallout, &key);
         mCallout.mKey = key.a;
         return;
     }
@@ -5632,7 +5630,7 @@ void Panel::FUN_00ed76e0(int mode)
         cNotifyTarget* t = NotifyHost()->GetTarget();
         if (h == 0) t->SetText(g_13ec468, 0);
         else        t->SetText(h->mText.GetText(), 0);
-        CalloutMessageBox(&mCallout, &key);
+        FUN_00809db0(&mCallout, &key);
         mCallout.mKey = key.a;
     }
 }
@@ -5675,7 +5673,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
-        CalloutMessageBox(&p->mCallout, &key);
+        FUN_00809db0(&p->mCallout, &key);
         p->mCallout.mKey = key.a;
         return false;
     }
@@ -5701,13 +5699,13 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
-        CalloutMessageBox(&p->mCallout, &key);
+        FUN_00809db0(&p->mCallout, &key);
         p->mCallout.mKey = key.a;
         return false;
     }
 
     case 0x4766ff0: {
-        PlayUISound(0xe76c9b4f, GetRecorderState());
+        RecordEvent2(0xe76c9b4f, GetRecorderState());
         cSim* sim = g_16c7aa4->sim;
         Panel* p = panel();
         if (sim == 0) return false;
@@ -5728,7 +5726,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
-        CalloutMessageBox(&p->mCallout, &key);
+        FUN_00809db0(&p->mCallout, &key);
         p->mCallout.mKey = key.a;
         return false;
     }
@@ -5759,7 +5757,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
     case 0x6fcb638: {
         cAudioSystem* at = GetSystemAT();
         int state = at ? at->GetState() : 0;
-        PlayUISound(0xcc089e57, state);
+        RecordEvent2(0xcc089e57, state);
         ((cMessageServer*)MessageServer_s00ed_74f0())->Post(0x101, 0, 0);
         return false;
     }
@@ -5791,7 +5789,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         cSim* sim = g_16c7aa4->sim;
         sim->f3bcc0(sim->f3bf60() + 1);
         g_16c7aa4->sim->f45a80();
-        PlayUISound(0xcec93ef5, GetRecorderState());
+        RecordEvent2(0xcec93ef5, GetRecorderState());
         panel()->FUN_00ed5640();
         g_16c7aa4->sim->f427c0();
         return false;
@@ -5802,12 +5800,12 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         return false;
 
     case 0x90439d7c:
-        PlayUISound(0xe76c9b4f, GetRecorderState());
+        RecordEvent2(0xe76c9b4f, GetRecorderState());
         panel()->FUN_00ed76e0(1);
         return false;
 
     case 0xbbbb1001:
-        PlayUISound(0xe76c9b4f, GetRecorderState());
+        RecordEvent2(0xe76c9b4f, GetRecorderState());
         panel()->FUN_00ed76e0(3);
         return false;
 

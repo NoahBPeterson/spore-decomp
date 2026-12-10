@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 extern "C" __declspec(dllimport) long   __cdecl _wtol(const wchar_t* s);            // 0x013cc4ec
 extern "C" __declspec(dllimport) double __cdecl strtod(const char* s, char** end);  // 0x013cc4b0
@@ -73,7 +74,6 @@ int      __cdecl class_new(void* a, void* b, void* newfn, void* dtor,
                            int size, int a6, int a7, int a8);                      // 0x00a48ea0
 void     __cdecl class_addmethod(int cls, void* fn, int a, int b, int c, int d);   // 0x00a48a80
 void*    __cdecl getbytes(int n, const char* tag);                                 // 0x00a49610
-void     __cdecl freebytes(void* p, int n);                                        // 0x00a49650
 int      __cdecl outlet_new(void* self, int a, int b);                             // 0x00a49d30
 
 namespace Debug {

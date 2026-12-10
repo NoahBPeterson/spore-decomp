@@ -2,16 +2,13 @@
 01020eb0  size  camera mouse-wheel: approximate; the /100 clamp and GameTimeManager
                gating are sketched, the switch body is stubbed.
                ctor/serialize call pair is present but the buffer local is unused.
-010210e0   24  FloodFillPlants: complete but difftest FAILs (our FUN_00c82f00
                receiver is resolved wrongly). flags /O2 /MD /Gy /TP /arch:SSE
 01021110   89  planet float-order comparator: approximate; the two FUN_00c70f90
                calls are written as int casts rather than x87 floats.
-01021300   77  GetPlayerEmpire: approximate; the StarManager vtable call is [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 target, ret#4 esi, ret#4 edi]
                written as a slot-0 call rather than GetEmpireByID.
                refcount addref/release helpers match but the loop schedule does not.
 01021500  193  insertion-heap sort variant: approximate; same.
 010215e0  167  sift-up: approximate; the parent walk and addref/release order differ.
-010216a0   86  swap two AutoRefCounts: approximate; the temporary addref schedule
                differs. flags /O2 /MD /Gy /TP /arch:SSE
 01021ab0  174  RemovePlayerColony: approximate; the vector scan is present but the
                release/achievement tail differs. flags /O2 /MD /Gy /TP /arch:SSE

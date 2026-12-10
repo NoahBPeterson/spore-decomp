@@ -1,3 +1,2 @@
-00c9c1b0  145  equiv=FAIL(fake-calls: releases/calls into stubbed vtables)  RemoveOwner: noun release, combatant detach, noun-manager remove, owner-interface release, spatial teardown; newer MSVC schedules vtable/refcount release differently
 00c9c500  174  equiv=WEAK 25.0% cov  SetupTribeHut recreated (hut noun creation, func54h, effect id); stack/call ordering and GetCurrentGameMode comparison differ
 00c9c680  463  equiv=UNSUPPORTED 0/400 (property-manager reads fault)  RefreshModelProps recreated (12 damage-key copies + hi/md/lo property lookups via PropertyManager); property value-pointer inlining and loop layout differ

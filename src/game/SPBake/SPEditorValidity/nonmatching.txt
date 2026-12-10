@@ -14,7 +14,6 @@
 004e9ca0  792  inline: same behaviour as retail; /Od frame slots and scheduling differ (palette enumerator, written from the asm). flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 004ea310  1031  frame: same behaviour as retail (special-paint key builder, now a global function); /Od stack slots differ. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 004ed320  1218  frame: same behaviour as retail (entry back-link check); /Od stack slots differ.
-004f1ff0  488  frame: same behaviour as retail (weighted property sum); /Od stack slots differ.
 004f2210  1017  frame: nearly identical to retail; only /Od stack slot order differs.
 004f2610  1827  other: retail returns true immediately; the dead test body is kept, so size differs from retail.
 004f2d40  1146  schedule: same behaviour as retail (limb box builder); 1138 vs 1146 bytes, /Od order differs. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -34,6 +34,9 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+int GetRecorderState();  // 0x00435e90
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
@@ -243,8 +246,6 @@ struct cRefCounted {
   virtual void Close(int a);  // +0xc
 };
 void DestroyWindowTree(void* p);           // FUN_008076f0
-uint32_t CreateSoundHandle();              // 0x435e90 (GetRecorderState)
-void PlayUISound(uint32_t soundID, uint32_t handle);  // 0x435ed0
 namespace SP {
 EA::Messaging::IMessageServer* MessageServer();
 }
@@ -1763,7 +1764,6 @@ struct IPropMgr {
 IPropMgr* __cdecl PropertyManager();                                          // 0x0067de30
 struct Str16 { wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; };   // 16-byte eastl string
 bool __cdecl GetPropertyAsString16Array(IRefObj* props, uint32_t id, int* count, Str16** data);  // 0x006a0bc0
-uint32_t __cdecl FNV1_String16(const wchar_t* s, uint32_t start, int lower);  // 0x00932f30 EA::Hash::FNV1_String16
 struct ProfPair { uint32_t hash_s0060_2940, value; };
 struct cProfVec {
   ProfPair* mpBegin; ProfPair* mpEnd; ProfPair* mpCapacity;
@@ -2484,8 +2484,8 @@ bool SP::cAudioTab_s005f_f230::DoMessageTab(IWindow_s005f_f230* window, const Me
             soundID = 0x6ef5edb9;
           else
             break;
-          mhSound = CreateSoundHandle();
-          PlayUISound(soundID, mhSound);
+          mhSound = GetRecorderState();
+          RecordEvent2(soundID, mhSound);
         }
       }
       break;
@@ -3075,7 +3075,7 @@ void cGraphicsTab_s0060_2940::init_profile_data()
       mProfiles.erase(mProfiles.mpBegin, mProfiles.mpEnd);
       for (int i = 0; i < count; i += 2) {
         ProfPair pr;
-        pr.hash_s0060_2940 = FNV1_String16(data[i].b, 0x811c9dc5, 1);
+        pr.hash_s0060_2940 = EA::Hash::FNV1_String16(data[i].b, 0x811c9dc5, 1);
         pr.value = wcstoul(data[i + 1].b + 2, 0, 16);
         if (pr.hash_s0060_2940 && pr.value) {
           if (mProfiles.mpEnd < mProfiles.mpCapacity) {

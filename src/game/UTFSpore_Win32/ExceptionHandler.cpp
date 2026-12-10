@@ -8,6 +8,8 @@
 #include "EA/Dasm/DisassemblerX86.h"
 #include <stdarg.h>
 #include <intrin.h>
+int __stdcall GetComputerNameHelper(char*, unsigned int);  // 0x0091ed40
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
 
 // ---- items of slice s0091d6b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* HANDLE;
@@ -43,9 +45,7 @@ extern "C" __declspec(dllimport) BOOL  __stdcall FreeLibrary(HMODULE);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, size_t);
 extern "C" __declspec(dllimport) char* __cdecl strncpy(char*, const char*, size_t);
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, size_t, const char*, ...);
-void EA_Text_StrncpyUTF8ToUTF16(void* dst, unsigned n, const void* src, int len); // 0x93cf10
 void EA_IO_EnsureTrailingPathSeparator(wchar_t* s, int len);                      // 0x92fe00
-void  FUN_0091ed40(void* buf, int n);                // 0x91ed40
 struct ReportWriter {
     virtual void r00();
     virtual void r01(void* dst, int n);        // +0x04
@@ -311,8 +311,8 @@ int ExceptionHandlerWin32::GetReportFilePath(char* buf, unsigned n, int type)
     char timebuf[64];
     char datebuf[64];
     char ext[16];
-    EA_Text_StrncpyUTF8ToUTF16(dir, 0x100, mpOwner->mDir, -1);
-    FUN_0091ed40(names, 0x80);
+    EA::Text::StrncpyUTF8ToUTF16(dir, 0x100, mpOwner->mDir, -1);
+    GetComputerNameHelper(names, 0x80);
     mpReportWriter->GetTimeString(timebuf, 0x40, mTime);
     mpReportWriter->GetDateString(datebuf, 0x40, mTime);
     const char* fmt;

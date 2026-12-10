@@ -14,6 +14,7 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 using EA::ResourceMan::DatabasePackedFile;
 using EA::ResourceMan::Key;
@@ -57,7 +58,6 @@ extern "C" void* __cdecl CopyToNewStorage12(void*, void*, void*); // 0x00a11310
 extern "C" void* __cdecl CopyBackward12(void*, void*, void*); // 0x00abced0
 extern "C" void* __cdecl CopyRange12(void*, void*, void*); // 0x00b84c80
 extern "C" void* __cdecl Property_GetUInt(const EA::Variant*); // 0x0041ea00
-extern "C" void* __cdecl SP_GetSaveArea(unsigned int);     // 0x006b1f90
 extern "C" void  __cdecl Variant_SetUInt(EA::Variant*, const unsigned int*); // 0x00427fd0
 extern "C" void  __cdecl Variant_SetKey(EA::Variant*, const Key*); // 0x00422f40
 extern "C" void  __cdecl Variant_Destruct(EA::Variant*, int); // 0x0093db80

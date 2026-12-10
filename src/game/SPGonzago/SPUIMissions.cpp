@@ -36,6 +36,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cCelestialBody.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetRecord.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00e14a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -767,7 +768,6 @@ void* __cdecl FUN_00b3d400();                       // 0x00b3d400
 bool __cdecl FUN_00fec960(cSPMission_s00e1_d020* pMission);    // 0x00fec960
 void __cdecl FUN_00febe00(cSPMission_s00e1_d020* pMission);    // 0x00febe00
 void __cdecl FUN_00e18200(void* pMission, int32_t nA, int32_t nB, int32_t nC);  // 0x00e18200
-void __cdecl FUN_00809db0(void* pTarget, const uint32_t* pColor);   // 0x00809db0
 struct MissionMessage {
     IWindow_s00e1_d020* mpSender;          // +0x00
     uint32_t mPad04;            // +0x04

@@ -33,6 +33,7 @@ using SP::cVarListSerializer;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -393,7 +394,6 @@ void* __cdecl SP_TriggerManager();            // 0x00b3d4d0
 void* __cdecl SP_EventLog();                  // 0x00b3d3e0
 void* __cdecl FUN_00b3d240();                 // 0x00b3d240
 void* __cdecl FUN_00b3d480();                 // 0x00b3d480
-void  __cdecl SetGlobalProperty(u32 id, float v);           // 0x005ca880
 void* __cdecl CreateUFO(u32 type, void* a, void* b);        // 0x0102acb0
 void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
 void  __cdecl WriteUint32(void* stream, const u32* v, int n, int endian); // 0x0093aa70

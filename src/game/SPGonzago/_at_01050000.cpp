@@ -12,10 +12,10 @@
 #include "SP/SPUISpaceFuncs.h"
 #include <math.h>
 #include <stddef.h>
-#include "rw/math/vpu/Vector3.h"
+#include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
-using rw::math::vpu::Vector3;
+typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
 using SP::cStarManager;
 using SP::cEmpire;
@@ -201,6 +201,10 @@ virtual void v05();
     uint32_t mLastErrorID;                                       // +0x170
     float FUN_0104bdb0();                                        // 0x0104bdb0 (first scalar, ecx = this)
 };
+typedef SP::cGameNounManager::tGameDataVector* (__cdecl *GameDataVectorFn1)(void);
+typedef void (__cdecl *GameDataVectorFn2)(SP::cGameNounManager::tGameDataVector*);
+typedef void (__cdecl *GameDataVectorFn3)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*);
+typedef bool (__cdecl *GameDataVectorFn4)(SP::cGameData*, unsigned int);
 class cGameDataVector {
 public:
     void* mpAllocator;                                            // +0x00
@@ -673,8 +677,8 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
 
     tShipListNode* vehicles = GetUFOSimulator()->GetVehicleList();
     cGameDataVector* ships = (cGameDataVector*)NounManager()->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ad48b0, (void*)0x00b1e500,
-        (void*)0x018ebadc);
+        (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00ad48b0,
+        (GameDataVectorFn4)0x00b1e500, 0x018ebadc);
     int shipCount = (int)(ships->mpEnd - ships->mpBegin);
     for (int i = 0; i < shipCount; ++i) {
         cGameObject* ship = ships->mpBegin[i];
@@ -688,7 +692,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!empire)
             continue;
         uint32_t soundID = 0;
-        switch (empire->mType) {
+        switch ((int)empire->mArchetype) {
         case 0: soundID = 0xa52e7c0f; break;
         case 1: soundID = 0x443798e6; break;
         case 2: soundID = 0x74ceeaf7; break;
@@ -704,12 +708,12 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             break;
         }
         cAudioSystem* audio = GetAudioSystem();
-        RecordEvent2(soundID, audio ? audio->GetState() : 0);
+        RecordEvent2(soundID, (uint32_t)(audio ? audio->GetState() : 0));
     }
 
     cGameDataVector* markers = (cGameDataVector*)NounManager()->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00b5fa10, (void*)0x00b1e500,
-        (void*)0x0436f342);
+        (GameDataVectorFn1)0x00cd7d10, (GameDataVectorFn2)0x00d3d420, (GameDataVectorFn3)0x00b5fa10,
+        (GameDataVectorFn4)0x00b1e500, 0x0436f342);
     int markerCount = (int)(markers->mpEnd - markers->mpBegin);
     for (int i = 0; i < markerCount; ++i) {
         cGameObject* marker = markers->mpBegin[i];

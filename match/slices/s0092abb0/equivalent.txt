@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s0092abb0/s0092abb0.cpp  ?at@CommandLine@@QAEPAUWString@@I@Z  0092b1b0  /O2 /MD /Gy /EHsc /TP

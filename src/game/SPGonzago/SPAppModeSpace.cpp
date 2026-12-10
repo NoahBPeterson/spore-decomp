@@ -41,6 +41,11 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+void SetGlobalProperty(int, float);  // 0x005ca880
+void FUN_00e099d0(signed char);  // 0x00e099d0
+void FUN_00e09a50(signed char);  // 0x00e09a50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cPropertyList;
@@ -300,7 +305,6 @@ void* FUN_01021300();                                          // 0x01021300  Ge
 void* FUN_00b3d300();                                          // 0x00b3d300  NounManager
 void* FUN_00b3d2a0();                                          // 0x00b3d2a0  StarManager
 void* FUN_00b3d390();                                   // 0x00b3d390
-void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520  GonzagoModelWorld
 void* FUN_00b3d380();                                          // 0x00b3d380  game noun manager
 void* FUN_00b3d240();                                          // 0x00b3d240
 void* FUN_00b3d3e0();                                          // 0x00b3d3e0  EventLog
@@ -718,7 +722,6 @@ public:
     virtual bool AddItem(void* pItem);
 };
 cEffectsManager* EffectsManager();
-void* GonzagoModelWorld();
 void ResetSpaceEffects();
 void* StarMapManager();
 void* NounManager();
@@ -1769,10 +1772,8 @@ namespace SP {
 void ToggleBanningContent(int);             // 0xdd17f0
 }
 namespace SP {
-void EndPlanetMode(int);                    // 0xe09a50
 }
 namespace SP {
-void StartPlanetMode(int);                  // 0xe099d0
 }
 namespace SP {
 void CommEvent(uint32 id, cEmpire_s00fe_2ec0* e, const ResKey& a, const ResKey& b, void* ctx, int c, const ResKey& d, const ResKey& f); // 0xe39ab0
@@ -1781,7 +1782,6 @@ namespace SP {
 cCameraController* AsPlanetCamera(void* c); // 0xc37590
 }
 uint32 SPIDFromName(const char* name);      // 0x571cf0
-void SetGlobalProperty(uint32 id, float f); // 0x5ca880
 namespace EA {
 class Stopwatch_s00fe_2ec0 { public:
     uint64 mnStartTime;
@@ -4391,7 +4391,7 @@ bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
 // @ 0x00fdb9a0
 void cAppModeSpace_s00fd_ade0::FUN_00fdb9a0()
 {
-    void* world = SP_GonzagoModelWorld();
+    void* world = SP::GonzagoModelWorld();
     IVec3 v = *(IVec3*)((cSelf*)FUN_01021300())->FUN_00c30f90();
 
     if (world == 0)
@@ -4545,7 +4545,7 @@ void cAppModeSpace_s00fd_bd60::InitSpaceGame()
     other.mZ = 500.0f;
     (void)other;
 
-    cGonzagoSubsystemPart* pWorld = (cGonzagoSubsystemPart*)GonzagoModelWorld();
+    cGonzagoSubsystemPart* pWorld = (cGonzagoSubsystemPart*)SP::GonzagoModelWorld();
     (void)pWorld;
 
     cStarMap* pStarMap = (cStarMap*)StarMapManager();
@@ -7026,12 +7026,12 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
             mpGameNounManager->Fn3480();
             Fndfa0();
             gim->SetMode(2);
-            StartPlanetMode(1);
+            FUN_00e099d0(1);
             break;
         case 2:
             SetDefaultPickPriority();
             gim->SetMode(0);
-            EndPlanetMode(1);
+            FUN_00e09a50(1);
             break;
         }
         return false;
@@ -7044,7 +7044,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
             return false;
         SetDefaultPickPriority();
         GameInputManager_s00fe_2ec0()->SetMode(0);
-        EndPlanetMode(1);
+        FUN_00e09a50(1);
         return false;
 
     case 0x667af52:

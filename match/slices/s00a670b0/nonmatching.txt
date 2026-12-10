@@ -1,6 +1,5 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
 00a670b0  124  SymbolManager::BindingsListDispatch: complete; equal_range iterator walk + pd_list dispatch register allocation differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/5 valid, fake-arity on method-ptr dispatch)
-00a67130  125  SymbolManager::BindingsTypedmessDispatch: complete; same shape as BindingsListDispatch; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/5 valid, fake-arity on method-ptr dispatch)
 00a67370  203  Hashtable::DoInsertValue: complete; rehash path + register allocation differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/5 valid)
 00a67440  69   Hashtable::Init: complete; FixedPool init + growth/resize setup scheduling differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest UNSUPPORTED (0/400 valid)
 00a674e0  117  SymbolManager::InsertSymbol: complete; DoInsertValue call arg/register setup differs; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/115 valid, call #1 depth 1)

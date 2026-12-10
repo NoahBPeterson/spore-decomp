@@ -27,6 +27,7 @@ extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 #include <string.h>
 #include <wchar.h>
 #include <intrin.h>
+void UpdateMouseFocus(int);  // 0x00804f50
 
 using EA::ResourceMan::Key;
 using EA::UTFWin::RenderContext;
@@ -39,7 +40,6 @@ class cSPUIPieMenuItem;
 struct cPieMenuItemInfo;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void SPUIHelpers_UpdateMouseFocus(int);                                      // 0x00804f50
 extern "C" void SPKeyFromName(Key* out, const wchar_t* name, u32 typeId, void* group);
 extern "C" void AnchorWindowToWindow(PieWindow* target, PieWindow* anchor, int flags, int zero); // 0x00807340
 extern "C" EA::RectT<float>* SPUIHelpers_GetMainWindowArea(EA::RectT<float>* out);      // 0x00805ea0
@@ -658,7 +658,7 @@ void cSPUIPieMenu::Hide()
     PieWindow* root = mpRootWin.p;
     if (root) root->SetFlag(1, 0);
     ReleaseRef(mpScreenObj.p);
-    SPUIHelpers_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
 }
 
 // @ 0x00818370

@@ -145,8 +145,13 @@ void __fastcall sub_64c0d0(cSPUIAssetBrowserLayout* self);  // 0x0064c0d0 (stays
 // ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // ---- items of slice s0064dbd0 end
 
+// stand-in for the raw object: the real class has no Ctor() entry point (its constructor is "dev only")
+struct cSPUIAssetGridRaw {
+    void* Ctor();
+};
+
 // @ 0x00648730
-void* cSPUIAssetGrid::Ctor()
+void* cSPUIAssetGridRaw::Ctor()
 {
     AT(void*, 8) = (void*)0x14426a0;
     AT(void*, 0xc) = (void*)0x13ec458;
@@ -288,13 +293,17 @@ void* cSPUIAssetGrid::Ctor()
     return this;
 }
 
+struct cSPUIAssetVerbsSel {   // the real cSPUIAssetVerbs header lacks this member
+    void SetSelection(int a, int b, int c);    // 0x006571e0
+};
+
 // @ 0x0064c6b0
 void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
 {
     if (self->mMsgId == 0x54acb9f1) {
         void* app = App();
         if (((VCall_UInt)VTableOf(app)[0x38 / 4])(app) != 0xdbdba1) {
-            ((cSPUIAssetVerbs*)self->mpSomethingC8)->SetSelection(0, 0, 0);
+            ((cSPUIAssetVerbsSel*)self->mpSomethingC8)->SetSelection(0, 0, 0);
             if (self->mpServer || self->mpHandler)
                 self->mField24c = 1;
             sub_64c0d0(self);

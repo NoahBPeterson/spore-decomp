@@ -1,5 +1,3 @@
-00bf0e00 218 /O2 /MD /Gy /TP /arch:SSE equiv=UNSUPPORTED(0/400 valid, fault(read)) retail builds a ~0xa18-byte cVarListSerializer temp and routes Write through 0xb18590 + 0xb6e2d0; the harness cannot resolve the serializer's stack references so no input is valid.
-00bf0f90 146 /O2 /MD /Gy /TP /arch=SSE equiv=WEAK(394 valid,20.9% cov) city-music update walks two lists and calls slot 0x30/0x2c; block ordering and list-load order differ.
 00bf1070 166 /O2 /MD /Gy /TP /arch:SSE equiv=UNSUPPORTED(0/400 valid, fault(read)) retail keeps `this` in a stack slot across the GetCivList calls and reloads it after the loop; cl coalesces it with ebp and reorders the inner list walk.
 00bf1170 204 /O2 /MD /Gy /TP /arch:SSE equiv=WEAK(306 valid,10.1% cov) same list-walk family as 1070; cl splits/reorders the two passes so the block layout diverges early.
 00bf1270 420 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/34 mismatched, execution) 50000ms timer path with RandomUint32Uniform limits 0xc/9/6; the reconstructed branch tree does not reproduce the retail comm-event selection.

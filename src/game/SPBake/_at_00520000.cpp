@@ -6,6 +6,8 @@
 #include "nSPSkinner/cRTTBuffer.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cICommand.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x00f47380
@@ -18,7 +20,6 @@ struct sp_vector_allocator {
     uint32_t mFlags[2];
     void* allocate(uint32_t n, uint32_t align, uint32_t ofs);
 };
-void* EASTL_Allocate(sp_vector_allocator* a, uint32_t n, uint32_t align, uint32_t ofs);  // 0x0042dee0
 struct IRefObj {
     virtual void AddRef();
     virtual void Release();
@@ -114,7 +115,6 @@ struct sp_vector_allocator_s0052_66f0 {
     const char* mpName;
     uint32_t mFlags;
 };
-void* EA_Allocate(void* allocator, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042dee0
 void  EA_Free(void* p);                                                            // 0x00f47380
 struct PooledObj_s0052_66f0 {
     uint32_t pad00[0x13];
@@ -163,7 +163,7 @@ template <typename T> struct VectorBase_s0052_66f0 {
     sp_vector_allocator_s0052_66f0 mAllocator;
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     uint32_t capacity() const { return (uint32_t)(mpCapacity - mpBegin); }
-    T* DoAllocate(uint32_t n) { return n ? (T*)EA_Allocate(&mAllocator, n * sizeof(T), 0, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 0, 0) : 0; }
     void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; EA_Free(q); } }
 };
 template <typename T> inline void destruct(T* first, T* last)
@@ -335,7 +335,6 @@ int   MeshOp2(void* mesh, int, int, int, int);                     // 0x0071ddc0
 int   MeshOp3(void* mesh, int, int*, int*, int, int*, int);           // 0x0071ded0
 void  MeshOp4(void* mesh);                                         // 0x00736b00
 int   MeshOp5(void* mesh);                                         // 0x0071e230
-void* CreateRaster(int w, int h, int a, int b, int c);             // SP::CreateRaster
 int   RasterFill(void* r, int);                                    // rw::graphics::Raster::Fill
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
@@ -488,7 +487,6 @@ struct sp_vector_allocator_s0052_c230 {
     uint32_t mFlags[2];
     sp_vector_allocator_s0052_c230() {}
 };
-void* EASTL_Allocate(sp_vector_allocator_s0052_c230* a, uint32_t n, uint32_t align, uint32_t ofs);  // 0x0042dee0
 namespace eastl {
 template <typename T1, typename T2> struct pair_s0052_c230 {
     T1 first;
@@ -867,7 +865,7 @@ VectorElem40_s0052_66f0::VectorElem40_s0052_66f0(const VectorElem40_s0052_66f0& 
 {
     ScratchSlots_s0052_66f0<15>();
     uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
-    mpBegin = n ? (Elem40*)EA_Allocate(&mAllocator, n << 6, 4, 0) : 0;
+    mpBegin = n ? (Elem40*)EASTL_Allocate(&mAllocator, n << 6, 4, 0) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + n;
     mpEnd = UninitCopy40(x.mpBegin, x.mpEnd, mpBegin);
@@ -1050,7 +1048,7 @@ void VectorElem40_s0052_7a70::DoInsertValues(Elem40_s0052_7a70* position, size_t
         size_type nNewSize = nOldSize + n;
         if (nOldSize > 0 && nNewSize < 2 * nOldSize)
             nNewSize = 2 * nOldSize;
-        Elem40_s0052_7a70* pNewData = nNewSize ? (Elem40_s0052_7a70*)EA_Allocate(&mAllocator, nNewSize << 6, 4, 0) : 0;
+        Elem40_s0052_7a70* pNewData = nNewSize ? (Elem40_s0052_7a70*)EASTL_Allocate(&mAllocator, nNewSize << 6, 4, 0) : 0;
         Elem40_s0052_7a70* pNewEnd = UninitCopy40_s0052_7a70(mpBegin, position, pNewData);
         for (size_type i = 0; i < n; ++i)
             ::new (pNewEnd + i) Elem40_s0052_7a70(valueSaved);
@@ -1238,7 +1236,7 @@ int CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* 
     (void)local_25; (void)local_1d; (void)local_15;
 
     int iVar2;
-    void* pR = CreateRaster(2, 2, 0, 8, 0x15);
+    void* pR = SP_CreateRaster(2, 2, 0, 8, 0x15);
     if (pR && (iVar2 = RasterFill(pR, 0)) == 0x10) {
         RasterMip(pR, buf, 0);
         TexMgr* tm = (TexMgr*)TextureManager();
@@ -1249,7 +1247,7 @@ int CreatePlaceholderTextures(int a, int b, int c, int* out1, int* out2, float* 
         }
     }
     int iVar1 = local_3c;
-    pR = CreateRaster(2, 2, 0, 8, 0x15);
+    pR = SP_CreateRaster(2, 2, 0, 8, 0x15);
     if (pR && (iVar2 = RasterFill(pR, 0)) == 0x10) {
         RasterMip(pR, DAT_013f1f10, 0);
         TexMgr* tm = (TexMgr*)TextureManager();

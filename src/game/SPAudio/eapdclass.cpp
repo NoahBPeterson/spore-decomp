@@ -6,6 +6,8 @@
 #include <stdarg.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -165,7 +167,6 @@ t_symbol* gensym(t_symbol* out, const char* name);                        // 0x0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);                                          // 0x00a49650
 }
 }
 }
@@ -179,7 +180,6 @@ void* resizebytes(void* p, int oldsize, int newsize, const char* tag);    // 0x0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_vgui_sym(uint32_t obj, uint32_t sel, uint32_t arg);             // 0x00a671b0
 }
 }
 }
@@ -250,8 +250,8 @@ bool clearallclasses()
     gClassList = 0;
     while (c) {
         t_class* next = c->c_next;
-        freebytes(c->c_methods, 0);
-        freebytes(c, 0);
+        EA::Audio::Eapd::freebytes(c->c_methods, 0);
+        EA::Audio::Eapd::freebytes(c, 0);
         c = next;
     }
     return true;
@@ -334,7 +334,7 @@ namespace EA { namespace Audio { namespace Eapd {
 bool sys_close()
 {
     if (pd_objectmaker && gpCanvasMaker) {
-        sys_vgui_sym((uint32_t)(uintptr_t)&gpCanvasMaker, gObjectSym.mHash,
+        sys_vgui((uint32_t)(uintptr_t)&gpCanvasMaker, gObjectSym.mHash,
                      (uint32_t)(uintptr_t)gObjectSym.mpName);
         gpCanvasMaker = 0;
         pd_objectmaker = 0;

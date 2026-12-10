@@ -7,6 +7,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
@@ -126,7 +127,6 @@ uint32_t* __cdecl FindU32(uint32_t* first, uint32_t* last, const uint32_t& v);  
 uint32_t __cdecl SPIDFromName(const char*);                                        // 0x00571cf0
 void __cdecl FullPath(wchar_t* out, const wchar_t* in, int a, int b);              // 0x00930670
 uint32_t __cdecl DriveHash(uint32_t drive);                                        // 0x006b8ca0
-uint32_t __cdecl FNV1_String16(const wchar_t* s, uint32_t seed, int a);            // 0x00932f30
 bool __cdecl RegGetU32(uint32_t root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
 bool __cdecl ISteamApps(uint32_t appId);                                           // 0x006b4f40
 int* __cdecl MessageServer();                                                      // 0x0067dcc0
@@ -235,7 +235,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                         uint32_t seed = 0x811c9dc5;
                                         if (buf[1] == 0x3a && (buf[2] == 0x5c || buf[2] == 0x2f))
                                             seed = DriveHash(*(uint32_t*)buf);
-                                        uint32_t h = FNV1_String16(S1.mpBegin, FNV1_String16(S2.mpBegin, seed, 0), 0) ^ u32;
+                                        uint32_t h = EA::Hash::FNV1_String16(S1.mpBegin, EA::Hash::FNV1_String16(S2.mpBegin, seed, 0), 0) ^ u32;
                                         uint32_t bid;
                                         if (RegGetU32(0x80000002, S1.mpBegin, L"BlessID", &bid))
                                             ok = (h == bid);

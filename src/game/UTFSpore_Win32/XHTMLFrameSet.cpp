@@ -11,6 +11,7 @@
 #include "EA/XHTML/DOM/Document.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 using EA::UTFWinExtras::cXHTMLFrameSet;
 typedef cXHTMLFrameSet::JobEntry        JobEntry;
@@ -177,7 +178,6 @@ extern "C" void*              GetDefaultAllocator(void);                        
 extern "C" void*              AllocAligned(int size, int align, const char* name, void* alloc);              // 0x009512d0
 extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
 extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
-extern "C" uint32_t __cdecl   FNV1_String16(const wchar_t* s, uint32_t seed, int len);                       // 0x00932f30
 extern "C" FrameMapEntry* __cdecl LowerBoundFrameMap(FrameMapEntry* begin, FrameMapEntry* end, uint32_t* key, uint8_t compare); // 0x00d01260
 extern "C" FrameMapEntry* __cdecl CopyFrameMapEntries(const FrameMapEntry* first, const FrameMapEntry* last, FrameMapEntry* out); // 0x0099efa0
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
@@ -429,7 +429,7 @@ __thiscall cXHTMLFrameSet::cXHTMLFrameSet(FrameFactoryFn frameFactory)
 // @ 0x00996d40
 EA::UTFWinExtras::WinXHTML* __thiscall cXHTMLFrameSet::GetFrame(const wchar_t* name)
 {
-    uint32_t hash = FNV1_String16(name, 0x811c9dc5, 0);
+    uint32_t hash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     FrameMapEntry* end = mFrameMap.mpEnd;
     uint32_t key = hash;
     FrameMapEntry* it = LowerBoundFrameMap(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
@@ -593,7 +593,7 @@ void cXHTMLFrameSet::LoadRequestCallback(ResourceJobInfo* job)
 bool cXHTMLFrameSet::AddFrame(EA::UTFWinExtras::WinXHTML* win, const wchar_t* name)
 {
     FrameMapEntry entry;
-    entry.key = FNV1_String16(name, 0x811c9dc5, 0);
+    entry.key = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     entry.window = win;
     FrameMapEntry* end = mFrameMap.mpEnd;
     FrameMapEntry* low = LowerBoundFrameMap(mFrameMap.mpBegin, end, &entry.key, mFrameMap.mCompare);
@@ -677,7 +677,7 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     else
         win = 0;
     if (frameName != 0) {
-        uint32_t hash = FNV1_String16(frameName, 0x811c9dc5, 0);
+        uint32_t hash = EA::Hash::FNV1_String16(frameName, 0x811c9dc5, 0);
         FrameMapEntry* end = mFrameMap.mpEnd;
         FrameMapEntry* it = FindFrame(hash, end);
         _ReadWriteBarrier();

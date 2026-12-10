@@ -15,6 +15,8 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
+void* FUN_0113abb0();  // 0x0113abb0
+namespace rw { namespace audio { namespace core { void* FUN_01138f70(); } } }  // 0x01138f70
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -404,7 +406,6 @@ extern "C" void  FUN_0113b2e0(); // 0x0113b2e0
 extern "C" void  FUN_0113af30(); // 0x0113af30
 extern "C" void  FUN_0113add0(); // 0x0113add0
 extern "C" void  FUN_0113acc0(); // 0x0113acc0
-extern "C" void  FUN_0113abb0(); // 0x0113abb0
 extern "C" void  FUN_0113ab60(); // 0x0113ab60
 extern "C" void  FUN_0113aaa0(); // 0x0113aaa0
 extern "C" void  FUN_0113a720(); // 0x0113a720
@@ -412,7 +413,6 @@ extern "C" void  FUN_01139860(); // 0x01139860
 extern "C" void  FUN_011396e0(); // 0x011396e0
 extern "C" void  FUN_01139350(); // 0x01139350
 extern "C" void  FUN_01139060(); // 0x01139060
-extern "C" void  FUN_01138f70(); // 0x01138f70
 extern "C" void  FUN_01138cb0(); // 0x01138cb0
 extern "C" void  FUN_01137660(); // 0x01137660
 extern "C" void  FUN_01137370(); // 0x01137370
@@ -1386,7 +1386,7 @@ void __fastcall RegisterBuiltInDecoders(DecoderRegistry_s0112_dca0* self)
     FUN_011396e0(); self->Register(FUN_01139380());
     FUN_01139350(); self->Register(FUN_011390a0());
     FUN_01139060(); self->Register(FUN_01138f80());
-    FUN_01138f70(); self->Register(FUN_01138cf0());
+    rw::audio::core::FUN_01138f70(); self->Register(FUN_01138cf0());
     FUN_01138cb0(); self->Register(FUN_011376c0());
     FUN_01137660(); self->Register(FUN_011373b0());
     FUN_01137370(); self->Register(FUN_01137120());

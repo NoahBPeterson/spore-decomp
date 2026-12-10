@@ -26,6 +26,10 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 
 using SP::cAppStateManager;
 using EA::ArgScript::cArguments;
@@ -149,7 +153,6 @@ static inline void ReleaseObj(RefObj* p) {
     if (p) p->r2();
 }
 
-void __cdecl RemoveHandler(EA::Messaging::Server* s, EA::Messaging::IHandler* h, unsigned int* ids, unsigned int count, int prio); // 0x00571db0
 struct ICheatMgr {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
@@ -161,7 +164,6 @@ cMessageServer* MessageServer();                                               /
 void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
-uint32_t __cdecl HashString(const char* s, uint32_t seed, int n);              // 0x00932e80
 void __cdecl FUN_008df050(void* first, void* last, void* result);              // 0x008df050
 void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
 void  __cdecl FUN_007e18d0(void* first, void* last, void* dst);                // 0x007e18d0
@@ -523,7 +525,7 @@ bool cAppStateManager::Shutdown()
     if (mAutoMessages.mpServer) {
         EA::Messaging::Server* s = mAutoMessages.mpServer;
         mAutoMessages.mpServer = 0;
-        RemoveHandler(s, mAutoMessages.mpHandler, mAutoMessages.mpIdArray, mAutoMessages.mnIdArrayCount, mAutoMessages.mnPriority);
+        EA::Messaging::RemoveHandler(s, mAutoMessages.mpHandler, mAutoMessages.mpIdArray, mAutoMessages.mnIdArrayCount, mAutoMessages.mnPriority);
     }
     if (mCheatName) {
         CheatManager()->RemoveCheat(mCheatName);
@@ -1218,7 +1220,7 @@ void cStateCommand::Execute(cArguments* args)
     if (opt)
         id = mParser->StateIdFromString(opt[0]);
     else
-        id = HashString(mMgr->mCurrentName.mpBegin, 0x811c9dc5, 1);
+        id = EA::Hash::FNV1_String8(mMgr->mCurrentName.mpBegin, 0x811c9dc5, 1);
     mMgr->mCurrentStateID = id;
     StateActionsNode* out;
     StateActionsMapView* map = (StateActionsMapView*)&mMgr->mStateActionsMap;

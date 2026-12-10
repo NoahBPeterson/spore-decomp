@@ -6,6 +6,12 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+namespace EA { namespace Audio { namespace Eapd { void clock_setftime(double); } } }  // 0x00a492c0
+namespace EA { namespace Audio { namespace Eapd { bool conf_init(); } } }  // 0x00a495e0
+namespace EA { namespace Audio { namespace Eapd { bool sys_close(); } } }  // 0x00a480b0
+namespace EA { namespace Audio { namespace Eapd { bool clearallclasses(); } } }  // 0x00a47e30
+namespace EA { namespace Audio { namespace Eapd { bool g_editor_free(); } } }  // 0x00a4d070
+namespace EA { namespace Audio { namespace Eapd { double clock_getlogicaltimeafter(float); } } }  // 0x00a49240
 
 #define NOINLINE __declspec(noinline)
 
@@ -21,17 +27,11 @@ extern "C" extern char  g_vtbl_1455808[];         // 0x01455808  overflow alloca
 extern "C" extern char  g_vtbl_145581c[];         // 0x0145581c  init allocator name
 extern "C" extern char  g_vtbl_1455828[];         // 0x01455828  Eapd::System vftable
 
-extern "C" float    clock_getlogicaltimeafter(float t);    // 0x00a49240
-extern "C" void     EapdSetLogicalTime(double t);          // 0x00a492c0
 extern "C" void     EapdSetLookAhead(float f);             // 0x00a492e0
-extern "C" bool     clearallclasses();                     // 0x00a47e30
-extern "C" bool     g_editor_free();                       // 0x00a4d070
-extern "C" bool     EapdResetGlobals();                    // 0x00a480b0
 extern "C" void     EapdStubCall(void* p);                 // 0x00a5ecb0
 extern "C" uint32_t EapdSymbolHash(const char* s);         // 0x00a66970
 extern "C" uint32_t EapdPrimeBelow(uint32_t n);            // 0x00921340
 extern "C" void     EapdSetErrorCallback(int p);           // 0x00a646e0
-extern "C" bool     conf_init();                           // 0x00a495e0
 extern "C" void     EapdSetPlayConfig(int p);              // 0x00a53300
 
 // ---- Generic 8-byte pair vector helpers (0x00a52da0..0x00a52fa0) ----
@@ -995,9 +995,9 @@ NOINLINE bool EapdSystemImpl::Shutdown()
     bool b = mInstanceManager.Shutdown() & 1;
     b &= mAssetManager.Shutdown();
     b &= mCallbackManager.Shutdown();
-    b &= g_editor_free();
-    b &= EapdResetGlobals();
-    b &= clearallclasses();
+    b &= EA::Audio::Eapd::g_editor_free();
+    b &= EA::Audio::Eapd::sys_close();
+    b &= EA::Audio::Eapd::clearallclasses();
     b &= mSymbolManager.ClearClasses();
     return b;
 }
@@ -1118,7 +1118,7 @@ void __stdcall SysGfxStubFree(void* p)
 float EapdSystemImpl::GetVoiceStartTime(float t)
 {
     EapdSystemImpl* sys = spEapdSystem;
-    float v = clock_getlogicaltimeafter(t) - sys->mdSystemSyncTime
+    float v = EA::Audio::Eapd::clock_getlogicaltimeafter(t) - sys->mdSystemSyncTime
               + sys->mfLatency + sys->mdVoiceSyncTime;
     if (v < 0.0f)
         return 0.0f;
@@ -1210,7 +1210,7 @@ NOINLINE void SymbolHashtable::RehashTo(uint32_t n)
 // @ 0x00a68010
 void EapdSystemImpl::Update(double t)
 {
-    EapdSetLogicalTime(t);
+    EA::Audio::Eapd::clock_setftime(t);
     double voice = mpVoiceManager->GetVoiceTime();
     double diff = (t - mdSystemSyncTime) - (voice - mdVoiceSyncTime);
     if (diff * diff > (double)mfMaximumDrift) {
@@ -1228,7 +1228,7 @@ void EapdSystemImpl::Update(double t)
 void EapdSystemImpl::UpdateNoTime()
 {
     double voice = mpVoiceManager->GetVoiceTime();
-    EapdSetLogicalTime(voice);
+    EA::Audio::Eapd::clock_setftime(voice);
     for (TaskNode* n = mTasks.mpHead; n != mTasks.Sentinel(); n = n->mpNext) {
         n->mpValue->Update(voice);
     }
@@ -1434,7 +1434,7 @@ NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
     ok &= mGlobalInputManager.mFixedInputMap.Init(a->m08, (int)&mAllocator, (int)&mOverflowAllocator);
     ok &= mAssetManager.OnX(a->m20);
     ok &= mInstanceManager.Init(a->m00, mAllocator, mOverflowAllocator);
-    ok &= conf_init();
+    ok &= EA::Audio::Eapd::conf_init();
     if (ok) {
         EapdSetPlayConfig(a->m24);
         if (a->m2c)

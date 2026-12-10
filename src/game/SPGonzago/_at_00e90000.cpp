@@ -12,6 +12,8 @@ extern "C" char g_14869bc[];
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 
 // ---- items of slice s00e8ffa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
@@ -23,7 +25,6 @@ struct cGameNounManager_s00e8_ffa0 {
 };
 int                GetCurrentGameMode();               // 0x00b5b800
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
-void*              GonzagoModelWorld();                // 0x00b3d520
 namespace SP {
 class cSpatialObjectView {
 public:
@@ -199,7 +200,7 @@ SP::cPlaceholderColonyEditorCursorAttachment* SP::cPlaceholderColonyEditorCursor
     cPlaceholderColonyEditorCursorAttachment* self = this;
     void** vtbl = (void**)obj->mVTable;
     ((void (__thiscall*)(void*, void*, void*, void*, void*))
-        vtbl[0x28 / 4])(obj, gameData, GonzagoModelWorld(),
+        vtbl[0x28 / 4])(obj, gameData, SP::GonzagoModelWorld(),
                         &self->mKeyType, &self->mColor);
     ((void* (__thiscall*)(void*))
         ((void**)obj->mVTable)[0x2c / 4])(obj);

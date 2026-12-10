@@ -33,6 +33,7 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -298,7 +299,6 @@ class cPropertyList_s005c_0c00 {
 };
 }
 namespace SP {
-void ShowSporepediaHint(const void* a, const void* b);  // FUN_00809db0
 }
 namespace SP {
 extern char g_SporepediaHintA[];                         // 0x01514bbc
@@ -604,7 +604,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005c_0c00* wind
   if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
     if (sAppProperties->mpValues->mbGalacticAdventures && ConfigManager()->GetValue(0x604a561)) {
       mShowingHint = 1;
-      ShowSporepediaHint(g_SporepediaHintA, g_SporepediaHintB);
+      FUN_00809db0(g_SporepediaHintA, g_SporepediaHintB);
       return true;
     }
     LaunchSporepedia();

@@ -43,6 +43,7 @@
 #include "nSPSkinner/cPaintRequest.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/math/fpu/VectorTemplates.h"
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 // retail's by-value cMeshPosition copy calls the out-of-line cSPVector2 copy (0x0051fb60) for mUV
 inline nSPSkinner::cMeshPosition::cMeshPosition(nSPSkinner::cMeshPosition const& o)
@@ -130,7 +131,6 @@ Vec3F& Vec3MulAssign(Vec3F& v, const float& s);                              // 
 Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 0x0041ddb0
 
 bool GetFloatProperty(SP::cPropertyList* list, unsigned id, float* out);     // 0x0040cf10
-int  GetModelVerbCollection(int modelId);                                    // 0x004bb860
 int  GetIntProperty(SP::cPropertyList* list, unsigned id);                   // 0x006a2660
 bool GetBoolProperty(SP::cPropertyList* list, unsigned id);                  // 0x006a25a0
 EA::Messaging::Server* GetMessageServer();                                   // 0x0067dcc0
@@ -1190,7 +1190,7 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
         } else {
             mpMeshAORender->Rebuild();
             pShader = 0xf1cf8a9d;
-            if (GetModelVerbCollection((int)((cRetailSkinObject*)mpEditorSkinPart)->mResource->mRetailModel[0]) == 0x438f6347)
+            if (FUN_004bb860((int)((cRetailSkinObject*)mpEditorSkinPart)->mResource->mRetailModel[0]) == 0x438f6347)
                 pShader = 0xf01f7f52;
             int minSize = 0x40;
             int prop = (*(EA::AutoRefCount<cPropertyListEx_1d70>*)&gAppProperties)->GetIntProperty(0xb8864eac);

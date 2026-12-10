@@ -1,10 +1,7 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?UpdateLoudness@@YA_NPAVtLoudnessStim@@M@Z  00d85400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d88c10@@YAEPAX@Z  00d88c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86850@@YA_NPAVCitizen@@PAX111PAUStateReceive@@@Z  00d86850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FRIENDLY_Deactivate@SP@@YAMPAUCB@@HHIPAXPAD@Z  00d7b110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?CURIOUS_Deactivate@SP@@YAMPAUCB@@HHIPAXPAD@Z  00d7b060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7c1f0@@YA_NPAVcSPCreatureBase@@@Z  00d7c1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86940@@YAXPAVCitizen@@PAX111PAUStateDig@@@Z  00d86940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FRIENDLY_Tick@@YA_NPAVcSPCreatureBase_s00d8_4c50@@IIIIPAVtFriendlyCtx@@IM@Z  00d84c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EatFood@SP@@YAXPAVCitizen@@MI_N@Z  00d85ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

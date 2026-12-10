@@ -32,6 +32,7 @@
 #include "SP/Pollen/cYouTubeVideoURLTransaction.h"
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using SP::Pollen::cITransaction;
 
 // unnamed retail callees and globals (address in the comment)
@@ -123,7 +124,6 @@ struct UploadEntry {
 };
 }
 namespace SP {
-uint32_t FNV1(const char* pName, uint32_t nInitial, int bLowerCase);  // 0x00932e80
 }
 namespace SP {
 struct cAchievementSource {
@@ -1782,7 +1782,7 @@ UploadEntry::UploadEntry(const ResourceKey& key, bool bFlag0, bool bFlag1)
 namespace SP {
 bool GetTypeFromName(const char* pName, uint32_t* pType)
 {
-  const uint32_t nHash = FNV1(pName, 0x811c9dc5, 1);
+  const uint32_t nHash = EA::Hash::FNV1_String8(pName, 0x811c9dc5, 1);
   switch (nHash) {
     case 0x72c49181:
     case 0x4178b8e8:

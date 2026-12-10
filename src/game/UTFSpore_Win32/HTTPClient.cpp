@@ -7,6 +7,10 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+int Sprintf8(char*, char const*, ...);  // 0x00938470
+bool Sockets_IPIsValid(char const*);  // 0x0094c190
+unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
+__int64 GetTime64();  // 0x00941bb0
 
 #pragma intrinsic(strlen)
 
@@ -35,13 +39,9 @@ extern "C" bool __cdecl IsRelativeURL(const char* s);               // 0x0094ba3
 extern "C" const char* __cdecl GetURLString(void* url);             // 0x0097e850
 extern "C" void __fastcall StrDtor(void* s);                          // 0x00530670
 extern "C" void __fastcall AtomicRefRelease(void* p);                 // 0x0060d210
-extern "C" int __cdecl Sprintf8(char* buf, const char* fmt, ...);   // 0x00938470
 
-int __cdecl GetTime64();                                            // 0x00941bb0
 const char* __cdecl HeaderFieldToFieldString(int field);
 __int64 __cdecl ParseInt64(const char* s, int, int);
-bool __cdecl IsIPAddressString(const char* s);                      // 0x0094c190
-unsigned __cdecl ParseIPAddress(const char* s);                     // 0x0094c130
 
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0
 void  __cdecl operator_delete__(void*) throw();                                     // 0x00f47380
@@ -1332,8 +1332,8 @@ bool HTTPClientImpl::ConnectToServer(RetailWorkerThreadInfo* wti)
         if (allocOk) {
             unsigned ip;
             bool resolved = true;
-            if (IsIPAddressString(host.mpBegin)) {
-                ip = ParseIPAddress(host.mpBegin);
+            if (Sockets_IPIsValid(host.mpBegin)) {
+                ip = Sockets_ParseAddress(host.mpBegin);
             } else {
                 ip = reinterpret_cast<NameLookupResolve*>(&mNameLookup)->Resolve(host.mpBegin);
                 if (!ip)

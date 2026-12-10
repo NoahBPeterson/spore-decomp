@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00dacd40/s00dacd40_lift.cpp  _FUN_00dacd40  00dacd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast

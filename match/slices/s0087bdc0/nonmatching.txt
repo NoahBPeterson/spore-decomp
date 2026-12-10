@@ -4,4 +4,3 @@
 0087bdc0  1015  register-ABI (deflate_state arrives in EAX, no stack arg); equiv UNSUPPORTED; flags /O2 /MD /Gy /EHsc /TP /GS-
 0087c470   94   register-ABI (max_code arrives in EDX); equiv UNSUPPORTED; flags /O2 /MD /Gy /EHsc /TP /GS-
 0087c6f0  166   layout: register-ABI (deflate_state arrives in EAX); equiv UNSUPPORTED; flags /O2 /MD /Gy /EHsc /TP /GS- 2026-12-01: besides the EAX argument ABI, our deflate_state uses +0x16a4 for the same counter retail reads at +0x16a8, so the published zlib source revision differs from the one the game linked (third-party; needs the matching zlib source, not hand edits).
-0087d0b0  134   register-allocation difference (this=ebx/found=ebp/best=edi vs swapping this<->best); equiv PASS 399/399; flags /O2 /MD /Gy /EHsc /TP /GS-

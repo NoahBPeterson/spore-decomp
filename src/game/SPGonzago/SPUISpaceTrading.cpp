@@ -21,6 +21,10 @@ extern "C" char g_149c590[];
 #include "SP/cGameNounManager.h"
 #include "cSPUIAnimator.h"
 #include "SP/cPlayerViews.h"
+void* FUN_010666a0();  // 0x010666a0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void SetGlobalProperty(int, float);  // 0x005ca880
+int GetRecorderState();  // 0x00435e90
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
@@ -274,7 +278,6 @@ extern Global16E0D08* g_16e0d08;                               // 0x016e0d08
 
 // ---- items of slice s01074bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char __cdecl FUN_008076f0(void* p);        // 0x008076f0
-extern "C" void* __cdecl FUN_010666a0();              // 0x010666a0
 typedef unsigned int uint;
 struct IWindow_s0107_4bb0 {
 virtual void s00();
@@ -595,9 +598,6 @@ virtual void v9();
     virtual void Fn28(uint32_t key, uint32_t id, uint32_t* o1, uint32_t* o2);   // +0x28
 };
 ObjAED4D0* GetAED4D0();                                       // 0x00aed4d0
-uint32_t GetRecorderState();                                  // 0x00435e90
-void KillSetiEffects(uint32_t key, uint32_t state);           // 0x00435ed0 SP::cSPUISpace::KillSetiEffects
-void SetGlobalProperty(uint32_t id, float value);             // 0x005ca880
 class cSPUIAnimator_s0107_6540 { public: void Update(); };                      // 0x007f63b0
 struct Sub50 {
     void Fn36540();                                           // 0x00e36540
@@ -717,7 +717,7 @@ typedef void  (__thiscall *Fn_v_pff)(void*, float, float);
 typedef Obj*  (__thiscall *Fn_p_p)(void*);
 extern "C" u32 DAT_015b9550 = 0;    // 0x015b9550  tooltip window id
 extern "C" u32 DAT_015b9554 = 0;    // 0x015b9554  tooltip layout id
-extern "C" u32 DAT_015b9558 = 0;    // 0x015b9558  tooltip style id
+extern "C" u32 DAT_015b9558;    // 0x015b9558  tooltip style id
 struct cScrollElem {
     void* mpObj;         // +0x00
     float mField4;       // +0x04
@@ -807,7 +807,6 @@ struct cSPUISpaceTrading_s0107_7470 {
     void  SetMidPanel();                   // 0x010755d0
     void  FUN_01076a00();                  // 0x01076a00
     void  FUN_01076a60();                  // 0x01076a60
-    void* FUN_010666a0(void* p);           // 0x010666a0
     void* FUN_0106edc0(void* p);           // 0x0106edc0 (on FUN_010666a0 result)
 
     void  FUN_01077470();
@@ -1566,7 +1565,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
 
     switch (msg->source->GetControlID()) {
     case 0x4c1510a:
-        KillSetiEffects(0x23d6523e, GetRecorderState());
+        RecordEvent2(0x23d6523e, GetRecorderState());
         mTrading = true;
         GetSpaceTrading_s0107_6540()->PerformTrade();
         mTrading = false;
@@ -1587,7 +1586,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         Fn1076b00();
         return false;
     case 0x4c1510c:
-        KillSetiEffects(0x2fd72b7e, GetRecorderState());
+        RecordEvent2(0x2fd72b7e, GetRecorderState());
         mTrading = true;
         GetSpaceTrading_s0107_6540()->PerformTrade();
         mTrading = false;
@@ -1608,13 +1607,13 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         Fn1076b00();
         return false;
     case 0x4c1510d:
-        KillSetiEffects(0xc16d25b1, GetRecorderState());
+        RecordEvent2(0xc16d25b1, GetRecorderState());
         GetSpaceTrading_s0107_6540()->Fn103b950(0, mIsUserItem, GetActiveItem(), 1);
         UpdateMidPanel();
         SetGlobalProperty(0xa63b066b, 1.0f);
         return false;
     case 0x4c1510f:
-        KillSetiEffects(0xc16d25b1, GetRecorderState());
+        RecordEvent2(0xc16d25b1, GetRecorderState());
         GetSpaceTrading_s0107_6540()->Fn103b950(1, mIsUserItem, GetActiveItem(), 1);
         UpdateMidPanel();
         SetGlobalProperty(0xa84a842c, 1.0f);
@@ -1622,7 +1621,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     case 0x5db90d0: {
         {
             AudioSystem_s0107_6540* a0 = GetSystemAT_s0107_6540();
-            KillSetiEffects(0xc16d25b1, a0 ? a0->Slot20() : 0);
+            RecordEvent2(0xc16d25b1, a0 ? a0->Slot20() : 0);
         }
         ItemLoop(this, 1);
         UpdateMidPanel();
@@ -1638,7 +1637,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
     case 0x5db90d1: {
         {
             AudioSystem_s0107_6540* a0 = GetSystemAT_s0107_6540();
-            KillSetiEffects(0xc16d25b1, a0 ? a0->Slot20() : 0);
+            RecordEvent2(0xc16d25b1, a0 ? a0->Slot20() : 0);
         }
         ItemLoop(this, 0);
         UpdateMidPanel();
@@ -1675,7 +1674,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         RemoveExistingItem();
         mIsUserItem = false;
         mActiveItemIndex = rel;
-        KillSetiEffects(0x7cd49637, GetRecorderState());
+        RecordEvent2(0x7cd49637, GetRecorderState());
         IWindow_s0107_6540* c = w->GetParent()->FindWindowByID(0x4c6f028, 1);
         if (c) c->SetFlag(1, 1);
         Fn10763c0();
@@ -1696,7 +1695,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
         RemoveExistingItem();
         mIsUserItem = true;
         mActiveItemIndex = id - 0x10000;
-        KillSetiEffects(0x7cd49637, GetRecorderState());
+        RecordEvent2(0x7cd49637, GetRecorderState());
         IWindow_s0107_6540* c = w->GetParent()->FindWindowByID(0x4c6f028, 1);
         if (c) c->SetFlag(1, 1);
         Fn10763c0();

@@ -9,6 +9,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
+void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -66,7 +67,6 @@ struct VideoEncoder_Jpeg {
 };
 }
 }
-void EmptyCleanup();                                       // 0x00c2e4e0, folded empty target
 struct Vp6DecoderHandle {
     void* mpDecoder;  // +0x00, passed by address to the VP6 decoder API
 };
@@ -263,7 +263,7 @@ void Vp6Ext::Ctor3E0(int p2, int p3, int p4)
 void Vp6Stream43::Method430()
 {
     sub_00fd6c10(&mDecoder);
-    EmptyCleanup();
+    NoOp();
 }
 
 // @ 0x00fcd940

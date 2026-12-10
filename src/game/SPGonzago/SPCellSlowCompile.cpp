@@ -7,13 +7,17 @@
 #include <math.h>
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+bool FUN_006ad010(char*);  // 0x006ad010
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void SetGlobalProperty(int, float);  // 0x005ca880
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)
 extern char gFieldL_01654c01;             // 0x01654c01
 int   FUN_00e932e80(int a, int b, int c);   // 0x00e932e80
 int*  FUN_00a206f0();                        // 0x00a206f0
-void  KillSetiEffects(int a, int b);                 // 0x00435ed0
 void* GameInputManager();                 // 0x00b3d250
 void* NounManager();                      // 0x00b3d300
 int   __fastcall GetCurrentTerrainSphere(void* ed);  // 0x00f67d90
@@ -77,8 +81,6 @@ virtual void v28();
 virtual void v29();
     virtual void m(int a);
 };
-int   SetGlobalProperty(int a, float b);  // 0x005ca880
-void  PlayEditorSound(int a, int b, float c, int d);  // 0x00435f40
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 void AudioSetListener3(int a1, float b, float c, float d);  // 0x009fbc50
 int   FUN_00c75420();                     // 0x00c75420
@@ -264,7 +266,6 @@ u8    __cdecl FUN_006ab760(void* a, const u16* b);                // 0x006ab760
 i32*  __cdecl FUN_0041ea00();                                     // 0x0041ea00 (retail: Property::GetUInt, ecx = the property; proved-equivalent row keeps this spelling)
 void* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 u64   __cdecl FUN_00593980(u32 a, i32 b);                         // 0x00593980
-u8    __cdecl FUN_006ad010(char* name);                           // 0x006ad010
 void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
 void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
 void  __cdecl FUN_006b4b60(void* a, void* b);                     // 0x006b4b60
@@ -434,7 +435,6 @@ struct cSetiSoundSystem {
     virtual void s1c();
     virtual int  GetSoundId();                          // +0x20
 };
-void Start3dSoundByName(int a, int b, float x, float y, float z);   // 0x00571f80
 }
 int FUN_00e82620(int param_1, SP::cVec3* param_2)
 {
@@ -446,10 +446,10 @@ int FUN_00e82620(int param_1, SP::cVec3* param_2)
     else
         uVar3 = 0;
     if (param_2 != 0) {
-        SP::Start3dSoundByName(uVar1, uVar3, param_2->mX, param_2->mY, param_2->mZ);
+        Start3dSoundByName(uVar1, uVar3, param_2->mX, param_2->mY, param_2->mZ);
         return uVar3;
     }
-    KillSetiEffects(uVar1, uVar3);
+    RecordEvent2(uVar1, uVar3);
     return uVar3;
 }
 
@@ -463,7 +463,7 @@ void FUN_00e82690(int a, float b)
 void FUN_00e826b0(int a, int b, float c)
 {
     if (a != 0)
-        PlayEditorSound(a, b, c, 0);
+        RecordEvent4(a, b, c, 0);
 }
 
 // @ 0x00e826e0

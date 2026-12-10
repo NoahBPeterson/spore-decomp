@@ -1,6 +1,5 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 005a9d40  1382  OnMouse: complete (plane/sphere ray paths), x87/sse scheduling and register allocation differ; difftest WEAK (3% coverage: the ray paths need SP::App() i.e. the image global sApp 0x15fd8b0, which is null in the image, so generated inputs only reach the early exits); callee declarations split onto their own lines with // 0x comments (F4adc40, GetWorldRayFromScreenCoords 0x7c4730)
-005aa420  25  ctor: derived vptr stores scheduled after member stores; difftest PASS after mapping the vtables (??_7cManipTactile@@6BcManipBase@@@ 0x13f7038, ...6BcRC@@@ 0x13f7028, ??_7cRC@@6B@ 0x13ec458) in symbols/slices/s005a9d40.txt
 005aa490  30  vector copy: arg-slot/result handling and load order differ
 005aa7a0  454  CalculateInflatedMesh: complete, x87/sse scheduling differs
 005aa9c0  264  GetPlacement: complete, arg copies differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]

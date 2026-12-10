@@ -1,5 +1,4 @@
 # complete behaviourally-equivalent source, not byte-exact (yet)
-006afa90  52  QueryInterface: cl hoists `mov eax,ecx` and uses `add eax,-4` instead of `lea`; equiv WEAK (68.4% cov)
 006afe40  18  intrusive list splice: callee-saved prologue not shrink-wrapped identically; equiv PASS (1159 valid, 100% cov)
 006b0530 106  node clone: null/alloc branch layout and register allocation differ; equiv UNSUPPORTED: unresolved ref SubC1b0::init [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#1 memory]
 006afc40  97  lock cmpxchg8b refcount bump (thiscall, node + 8-byte expected): complete; _InterlockedCompareExchange64 reproduces the lock cmpxchg8b / cdq / adc pair. flags /O2 /MD /Gy /EHsc /TP. difftest PASS 400/400 valid (100.0% coverage). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]

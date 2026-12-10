@@ -14,3 +14,4 @@ slices/s00ef6db0/s00ef6db0.cpp  ?sub_ef79d0@CScenarioTutorialsChecklistUI@@QAEXX
 slices/s00ef6db0/s00ef6db0.cpp  ?sub_ef7b00@CScenarioTutorialsChecklistUI@@QAEXXZ   00ef7b00  /O2 /MD /Gy /TP
 slices/s00ef6db0/s00ef6db0.cpp  ?sub_ef7b40@CScenarioTutorialsChecklistUI@@QAEXXZ   00ef7b40  /O2 /MD /Gy /TP
 slices/s00ef6db0/s00ef6db0.cpp  ?FUN_00ef7ce0@@YIXPAD@Z   00ef7ce0  /O2 /MD /Gy /TP
+slices/s00ef6db0/s00ef6db0_lift.cpp  @FUN_00ef6db0@8  00ef6db0  /O2 /MD /Gy /EHsc /TP

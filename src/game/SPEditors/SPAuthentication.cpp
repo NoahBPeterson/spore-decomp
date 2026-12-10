@@ -36,6 +36,8 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
 #include "SP/cPropertyList.h"
 #include "cSPVector4.h"
 #include "EA/Messaging/IHandler.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace eastl { int CompareI(char const*, char const*, unsigned int); }  // 0x00606ea0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl toupper(int c);
@@ -302,7 +304,6 @@ class IXHTMLManager {
 namespace SP {
 IXHTMLManager* XHTMLManager();  // 0x67de40
 }
-uint32_t FNVHash(const char* s, uint32_t seed, bool lower);  // 0x932e80
 namespace SP {
 namespace Pollen {
 namespace {
@@ -499,7 +500,6 @@ template <typename T>
 inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
 }
 namespace eastl {
-int Compare(const char* p1, const char* p2, unsigned int n);  // FUN_00606ea0
 }
 namespace eastl {
 template <typename I1, typename I2>
@@ -567,7 +567,7 @@ struct basic_string_s0060_7800 {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
     const int nMin = min_alt(n1, n2);
-    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
+    const int cmp = eastl::CompareI(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
   int compare(const T* p) const;
@@ -1116,7 +1116,7 @@ struct basic_string_s0060_87b0 {
     const int n1 = (int)(pEnd1 - pBegin1);
     const int n2 = (int)(pEnd2 - pBegin2);
     const int nMin = min_alt(n1, n2);
-    const int cmp = Compare(pBegin1, pBegin2, (size_type)nMin);
+    const int cmp = eastl::CompareI(pBegin1, pBegin2, (size_type)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
   }
   int compare(const T* p) const;
@@ -1932,7 +1932,7 @@ void cAuthManager_s0060_68c0::SetOfflineUserID()
 {
   ConfigManager()->GetString(0, mScreenName);
   mnUserServerID = (uint64_t)-2;
-  mnUserLocalID = FNVHash(mScreenName.c_str(), 0x811c9dc5, true);
+  mnUserLocalID = EA::Hash::FNV1_String8(mScreenName.c_str(), 0x811c9dc5, true);
 }
 }}  // namespace SP::Pollen
 

@@ -159,9 +159,9 @@ struct ColorFit {
 typedef void* (__cdecl *ff_alloc_t)(unsigned);
 typedef void  (__cdecl *ff_free_t)(void*);
 typedef void* (__cdecl *ff_realloc_t)(void*, unsigned);
-ff_alloc_t   g_ff_malloc;
-ff_free_t    g_ff_free;
-ff_realloc_t g_ff_realloc;
+extern ff_alloc_t   g_ff_malloc;
+extern ff_free_t    g_ff_free;
+extern ff_realloc_t g_ff_realloc;
 // ---- items of slice s008a7400 end
 
 // @ 0x008a4900

@@ -2,6 +2,8 @@
 // Object file: SPAudio/eapdio.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 
 typedef unsigned int   uint;
 typedef unsigned char  byte;
@@ -47,7 +49,6 @@ bool      class_sethelpsymbol(t_class* c, t_symbol name);             // 0x00a47
 void*     pd_new(t_class* c);                                         // 0x00a49390
 void*     inlet_new(void* owner, void* owner2, t_symbol s, t_symbol s2,
                     t_symbol s3, t_symbol s4);                        // 0x00a49740
-void*     canvas_getcurrent();                                        // 0x00a4a430
 t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s);      // 0x00a4e0b0
 void      canvas_rminlet(t_glist* g, t_inlet* i);                     // 0x00a4d440
 void      canvas_rmoutlet(t_glist* g, t_outlet* o);                   // 0x00a4d610
@@ -109,7 +110,7 @@ void* voutlet_new(int argc, t_atom* argv)
 {
     TX* x = (TX*)pd_new(gpOutletClass);
     if (x != 0) {
-        void* cur = canvas_getcurrent();
+        void* cur = EA::Audio::Eapd::canvas_getcurrent();
         *(void**)((char*)x + 0x28) = cur;
         *(void**)((char*)x + 0x2c) = canvas_addoutlet((t_glist*)cur, x, gEmptySymbol);
         void* in = inlet_new(x, x, gEmptySymbol, gEmptySymbol, gEmptySymbol, gEmptySymbol);

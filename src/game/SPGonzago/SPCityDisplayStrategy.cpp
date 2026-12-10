@@ -25,6 +25,10 @@ extern const float kNodeRatioThreshold;
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+float* FUN_00ca10a0();  // 0x00ca10a0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -248,7 +252,6 @@ void* __cdecl FUN_0067ddd0();                                      // 0x0067ddd0
 void* __cdecl FUN_00a206f0();                                      // 0x00a206f0 EA::Audio::GetSystemAT
 u8    __fastcall FUN_00e01380(void* self, void* edx);                                 // 0x00e01380
 void* __fastcall FUN_00b10260(void* self, void* edx);                                 // 0x00b10260 cTerrainCameraController::GetTarget
-void* __cdecl FUN_00ca10a0();                                      // 0x00ca10a0
 void  __fastcall FUN_00b146a0(void* self, void* edx, void* pos, int a, int b);                       // 0x00b146a0
 void  __fastcall FUN_00e05930(void* self, void* edx, int a);                            // 0x00e05930
 void* __fastcall FUN_00cf8d70(void* self, void* edx, void* a);                          // 0x00cf8d70 SetCameraTrackObject
@@ -357,7 +360,6 @@ enum { kCivWindowId = 0x5e66e88 };
 void* __fastcall FUN_00e24c90(void* self, void* edx, int a);                          // 0x00e24c90 cSPUIPosse::FindItem
 void* __cdecl FUN_00921580(void*);                                 // 0x00921580 RBTreeIncrement
 void  __cdecl FUN_00921880(void*, void*);                          // 0x00921880 RBTreeErase
-void  __cdecl RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int*, unsigned int, int);    // 0x00571db0
 namespace Simulator { class cCityDisplayStrategy; }
 Simulator::cCityDisplayStrategy* gActiveCityDisplayStrategy;  // the strategy built last, cleared when it is destroyed
 extern "C" char g_1477fa8[];                                       // vtable
@@ -569,9 +571,9 @@ void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t nA, int32_
 double __cdecl sqrt(double dValue);                                                 // CRT intrinsic
 float g_fRealZero;                      // 0x01485378 _HK_REAL_ZERO
 float g_fRealOne;                       // 0x01485720 _HK_REAL_ONE
-uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
-uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
-uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
+extern uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
+extern uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
+extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
 uint8_t  g_funAE5EA0;                   // 0x00ae5ea0 game-data vector callback
 uint8_t  g_funACDFF0;                   // 0x00acdff0 game-data vector callback
 uint8_t  g_funAE72D0;                   // 0x00ae72d0 game-data vector callback
@@ -2370,7 +2372,7 @@ void Simulator::cCityDisplayStrategy::Dtor()
         unsigned int* a3 = mAutoHandler.mpIdArray;
         EA::Messaging::IHandler* a4 = mAutoHandler.mpHandler;
         mAutoHandler.mpServer = 0;
-        RemoveHandler(h, a4, a3, a2, a1);
+        EA::Messaging::RemoveHandler(h, a4, a3, a2, a1);
     }
 
     if (mpGlobalCivUI != 0) {
@@ -2494,7 +2496,7 @@ void Simulator::cCityDisplayStrategy::Dtor()
         unsigned int* a3 = mAutoHandler.mpIdArray;
         EA::Messaging::IHandler* a4 = mAutoHandler.mpHandler;
         mAutoHandler.mpServer = 0;
-        RemoveHandler(h, a4, a3, a2, a1);
+        EA::Messaging::RemoveHandler(h, a4, a3, a2, a1);
     }
 
     mpIHandlerVtbl = (void*)g_13eb394;

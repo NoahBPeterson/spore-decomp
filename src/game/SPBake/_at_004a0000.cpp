@@ -8,7 +8,6 @@
 #include "cSPTransform.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void* EASTL_Allocate(void* alloc, int size, int align, int flags); // 0x42dee0
 #include <new>
 #include "EA/ResourceMan/Key.h"
 #include "SP/cISPEditorNameProvider.h"
@@ -17,6 +16,7 @@ extern void* EASTL_Allocate(void* alloc, int size, int align, int flags); // 0x4
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s004aa760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 {
@@ -44,7 +44,6 @@ struct DequeBase {
     void* DoAllocatePtrArray(int n);      // 0x56a240
     void* PushFront(void* value);         // 0x4ab130
 };
-extern void* EASTL_Allocate(void* alloc, int size, int align, int flags); // 0x42dee0
 struct Big34 {
     uint32_t key;
     cSPTransform transform;

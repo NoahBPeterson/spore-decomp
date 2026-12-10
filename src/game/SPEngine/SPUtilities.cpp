@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Swarm/cTransform.h"
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 
 // unnamed retail callees and globals (address in the comment)
 extern const char    g_emptyStrC[];                                 // 0x1667bac
@@ -27,7 +28,6 @@ struct EStrC {
     ~EStrC() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 int __cdecl EStrC_sprintf(EStrC* s, const char* fmt, ...);
-bool  __cdecl FUN_009322b0(const void*);                            // 0x009322b0  EA::IO::Directory::Exists
 struct EStrWInsert {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -51,7 +51,7 @@ bool __cdecl FUN_006baec0(void* path)
     local.mpCapacity = (wchar_t*)gEmptyString16 + 1;
 
     bool found;
-    if (FUN_009322b0(str->mpBegin)) {
+    if (EA::IO::Directory::Exists(str->mpBegin)) {
         found = true;
     } else {
         for (;;) {
@@ -60,14 +60,14 @@ bool __cdecl FUN_006baec0(void* path)
             while (*last != 0) ++last;
             local.insert(local.mpBegin, first, last);
 
-            if (!FUN_009322b0(local.mpBegin)) { found = false; break; }
+            if (!EA::IO::Directory::Exists(local.mpBegin)) { found = false; break; }
 
             first = DAT_01409f64;
             last = first;
             while (*last != 0) ++last;
             str->insert(str->mpBegin, first, last);
 
-            if (FUN_009322b0(str->mpBegin)) { found = true; break; }
+            if (EA::IO::Directory::Exists(str->mpBegin)) { found = true; break; }
         }
     }
 

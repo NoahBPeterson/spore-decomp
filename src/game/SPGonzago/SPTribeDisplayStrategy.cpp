@@ -27,6 +27,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
+int FUN_00921340(unsigned int);  // 0x00921340
 using EA::COM::IRefCount;
 using SP::cString;
 
@@ -784,7 +785,6 @@ void  FUN_00dd5a10(void* self, u32 a);                                 // 0x00dd
 void* FUN_00cc5a70(void* self);                                        // 0x00cc5a70 SimSingleton ctor
 void* FUN_006f3d00(void* self);                                        // 0x006f3d00 cModelInstanceSet ctor
 void  FUN_00921260(void* pool, void* arena, u32 a, u32 b, u32 c, u32 d); // 0x00921260 fixed_pool_base::init
-u32   FUN_00921340(u32 size);                                          // 0x00921340
 u32   FUN_009213c0(void* p);                                           // 0x009213c0
 void  FUN_00ccac60(u32 a1, u32 a2, void* a3, void* a4, u32 a5, void* a6, void* pool); // 0x00ccac60
 void  FUN_00daee00(void* self, u32 v);                                 // 0x00daee00

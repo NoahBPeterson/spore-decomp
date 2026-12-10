@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
+void* ReadIntVector(void*, void*);  // 0x007d27d0
 
 // unnamed retail callees and globals (address in the comment)
 extern void* const vtbl_14599ec;                  // 0x014599ec
@@ -60,7 +61,6 @@ struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
 void  __cdecl ReadInt32(void* s, void* out, int n, int a);                   // 0x0093a780
 void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
-void  __cdecl Ser7d27d0(void* s, void* out);                                 // 0x007d27d0
 extern "C" double __cdecl sqrt(double);
 struct Eff {
     char pad0[0xc];
@@ -182,8 +182,8 @@ void __cdecl FUN_00abd9c0(int* stream, int unused, char* out)
     D(out, 0xc) = v & 1;
     ReadInt32(stream, out + 0x10, 1, 0);
     ReadInt32(stream, out + 0x14, 1, 0);
-    Ser7d27d0(stream, out + 0x18);
-    Ser7d27d0(stream, out + 0x2c);
+    ReadIntVector(stream, out + 0x18);
+    ReadIntVector(stream, out + 0x2c);
     ReadInt32(stream, out + 0x40, 1, 0);
     ReadU8(stream, &b, 1);
     D(out, 0x44) = b;

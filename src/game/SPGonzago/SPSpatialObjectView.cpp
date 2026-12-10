@@ -35,6 +35,8 @@ using EA::ResourceMan::Key;
 using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
@@ -43,7 +45,6 @@ using SP::cGonzagoTimer;
 struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
-void* __cdecl GonzagoModelWorld();                                       // 0x00b3d520
 struct cSim_s00b4_8110 { void Fn_00b48770(void* obj, bool b); };       // 0x00b48770
 cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
 void* FUN_00ae66d0(void* p);                                             // 0x00ae66d0
@@ -1235,7 +1236,7 @@ cSpatialObjectView* cSpatialObjectView::MakeView_92b50(void* gamedata)
             if (VC0(bool, obj, 0x90)) {
                 void* pos = (void*)VC0(void*, obj, 0x98);
                 V3 p = *(V3*)pos;
-                void* world = GonzagoModelWorld();
+                void* world = SP::GonzagoModelWorld();
                 VC4(void, v, 0x28, void*, gamedata, void*, world, V3*, &p, void*, &mColor);
                 return v;
             }

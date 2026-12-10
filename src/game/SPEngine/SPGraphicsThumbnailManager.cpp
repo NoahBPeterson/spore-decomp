@@ -40,6 +40,9 @@ typedef SP::cRenderTargetRectID RectID;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef SP::cThumbnailManager::cGameThumbJobInfo cGameThumbJobInfo;
 #include "EA/Messaging/IHandlerRC.h"
+void FUN_00777c10();  // 0x00777c10
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using EA::Messaging::IHandlerRC;
 using EA::Messaging::IHandler;
 using SP::cIThumbnailManager;
@@ -1446,7 +1449,6 @@ struct CapBoxVec {
     void DoInsertValue(CapBox* pos, const CapBox* v);                  // 00424010
     ~CapBoxVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
-unsigned int __cdecl FNV1_String8(const char* s, unsigned int h, int n);   // 00932e80
 void* LightingManager();                                                  // 0067dd90
 void* CaptureService();                                                   // 0067ddb0
 struct cPlanetCapture {
@@ -1496,7 +1498,6 @@ struct WStr {
 void  WStr_Format(WStr*, const wchar_t*, ...);                // 0041e050
 void* GetRTTManager();                                        // 0067dda0
 void* GetRenderer();                                          // 0067dd50
-void* GetSaveArea(int);                                       // 006b1f90
 void* GetResourceMan();                                       // 0067dcd0
 void  AsyncSave(cImageObj*, void*, int, ResKey*);             // 006b4b60
 struct cCSAThumbnailJob {
@@ -3059,7 +3060,6 @@ extern int32_t  g_activeBlendModeAO;                   // 0x16f923c
 extern "C" int  GetBlendMode();                        // 0x011f13a0
 extern "C" void SetBlendMode(int);                     // 0x011f1340
 extern "C" void PushNullShaderData();                  // 0x00777bf0
-extern "C" void PopShaderData();                       // 0x00777c10
 extern "C" void __fastcall PushShaderDataState(void* state); // 0x007789d0
 extern "C" void StreamMeshToRw(void*, void*, void*, void*, int, void*); // 0x0072ace0
 extern "C" void* GetCursorManager();                   // 0x0067dd50
@@ -5443,7 +5443,7 @@ void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
     img->m0c = key.b;
     img->m10 = key.c;
 
-    void* area = GetSaveArea(0x11ac196);
+    void* area = SP_GetSaveArea(0x11ac196);
     void* mgr = GetResourceMan();
     WStr path;
     WStr_Format(&path, L"CRE_%s-%08x_ful.png", P->mName, P->mId);
@@ -5483,7 +5483,7 @@ void cPlanetCapture::Setup(CaptureCam* cam)
     boxes.b = 0; boxes.e = 0; boxes.c = 0;
     boxes.DoInsertValue(0, &bb);
 
-    unsigned int key = FNV1_String8("PlanetCapture", 0x811c9dc5u, 1);
+    unsigned int key = EA::Hash::FNV1_String8("PlanetCapture", 0x811c9dc5u, 1);
     Vec3 sun;
     typedef void (__thiscall* GetDirFn)(void*, Vec3*);
     void* lm = LightingManager();
@@ -7260,11 +7260,11 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
                 void* mapPtr = (mpMapsBegin == mpMapsEnd) ? 0
                               : static_cast<char*>(mpMapsBegin) + i * 0x18;
                 StreamMeshToRw(mMeshBegin[i], stats, 0, mapPtr, 0, 0);
-                PopShaderData();
+                FUN_00777c10();
             }
             mpViewer->FlushEnd();
         }
-        PopShaderData();
+        FUN_00777c10();
         SetBlendMode(savedBlend);
         g_renderStateDirty |= 0x10000;
         _mm_store_ps(&g_transformBuffer[0],  _mm_load_ps(&ident[0]));

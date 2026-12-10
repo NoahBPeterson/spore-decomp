@@ -4,9 +4,7 @@
 00805ef0 84 complete; loop layout + merged epilogue (do-while not reproduced exactly)
 008060d0 126 complete; register allocation/argument scheduling differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#4 esp]
 00806370 256 complete; rect-temp scheduling and frame differs
-00806610 211 complete; many vcall argument/order scheduling differences
 008068d0 262 complete; drawable assignment switch, register/scheduling differences [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
-00806aa0 43 regalloc: complete; retail keeps w in ebx for the whole body and reloads it from [esp+0x14] for the Pick compare; c2 keeps w in esi (its oldest callee-saved pick) and holds the new drawable in ebx. c2force reg/order derive stops 12 lines short, and no scoping/decl-order/non-last-use variant of the body moves w to ebx (tried 10). Working the -0x19 ret-slipping/errno shape would need the compact return too and no variant produced it
 00806b20 149 complete; index/wrap expression and scheduling differ
 00806bf0 71 complete; SSE scheduling differs
 00806ca0 56 complete; SSE scheduling differs

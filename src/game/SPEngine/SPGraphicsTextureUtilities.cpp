@@ -50,6 +50,8 @@ struct VectorBase<EA::AutoRefCount<SP::cTextureInstance>, sp_vector_allocator> {
 #include "SP/cImageDataRaw.h"
 #include "SP/cIRTTManager.h"
 #include "SP/cRenderTargetRectID.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 #pragma intrinsic(memcpy)
@@ -63,7 +65,6 @@ static const __m64 kMaskRGB = { 0x0000000000ffffffULL };                        
 static const __m64 kThird = { 0x5555555555555555ULL };                            // @ 0x0140fbc8
 
 void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
-void* __cdecl EASTLAlloc(void* alloc, uint32_t n, uint32_t align, uint32_t offset); // @ 0x0042dee0
 // Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
 extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
@@ -78,7 +79,6 @@ void __cdecl DispatchAsync(struct CJob* j);                                     
 void __cdecl RemoveIf(void* a, void* b, void* c);                // @ 0x0076de80
 void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
 void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
-void** __cdecl CopyIntrusive(void** first, void** last, void** dst);
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
 void* __cdecl MoveNodes(void* first, void* last, void* dst);
 void __cdecl UninitCopy(void* it, void* first, void* last, void* dst, void* pos); // @ 0x0076de20
@@ -142,7 +142,7 @@ public:
     T* mpCapacity;
     SpVectorAlloc mAllocator;
     T* DoAllocate(uint32_t n) {
-        return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0;
+        return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0;
     }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
@@ -2257,13 +2257,13 @@ void C20::clear()
     void** b1 = v0.b;
     void** e1 = v0.e;
     PVec* p = &v0;
-    void** r = CopyIntrusive(e1, e1, b1);
+    void** r = CopyRefPtrRange(e1, e1, b1);
     p->DestroyRange(r, p->e);
     p->e -= (e1 - b1);
     void** e2 = v2.e;
     p = &v2;
     void** b2 = p->b;
-    r = CopyIntrusive(e2, e2, b2);
+    r = CopyRefPtrRange(e2, e2, b2);
     p->DestroyRange(r, p->e);
     p->e -= (e2 - b2);
 }

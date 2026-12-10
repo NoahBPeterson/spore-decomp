@@ -30,6 +30,7 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+int FUN_01021240();  // 0x01021240
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 using SP::cSPTimer;
@@ -450,7 +451,6 @@ struct cMissionKeys {
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_01021300();
-extern "C" int   __cdecl FUN_01021240();
 extern "C" void* __cdecl FUN_010212a0();
 extern "C" int   __fastcall FUN_00b8de30(int a);
 extern "C" void  __cdecl FUN_00ffbe50();

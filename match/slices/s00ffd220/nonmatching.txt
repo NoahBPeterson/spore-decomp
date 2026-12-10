@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00ffd390 865 SP::cSPSimulatorPlayerUFO::InitForPlanet complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (1 unresolved reference _sqrtf). Not exact: large inlined quaternion/vector-normalize sequence; frame size, reciprocal-constant materialization and branch placement differ
 00ffd710 169 SP::cSPSimulatorPlayerUFO::FUN_00ffd710 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (100.0% coverage). Not exact: ref-counted handle copy/release sequencing on p+0xd4/p+0xd8 and stack/register allocation differ
-00ffd830 135 SP::cSPSimulatorPlayerUFO::FUN_00ffd830 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (100.0% coverage). Not exact: mpD4/mpDc null-check sequence (memory compare then reload/test in the original vs a single register test for us) and the release-path branch layout differ
 00ffdde0 712 SP::cSPSimulatorPlayerUFO::FUN_00ffdde0 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (55.5% coverage). Not exact: the two effect-message builds use different stack-slot/register allocation and branch layout

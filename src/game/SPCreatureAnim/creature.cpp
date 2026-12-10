@@ -19,6 +19,7 @@
 #include <stddef.h>
 #include "checkerlib/matrix_3x3.h"
 #include <xmmintrin.h>
+int Sprintf8(char*, char const*, ...);  // 0x00938470
 
 // Data owned by this file (retail .data / .rdata; names from how the code uses them).
 namespace CA { float kWorkspaceDirEps = 1e-06f; }
@@ -317,7 +318,6 @@ extern "C" double sqrt(double);
 extern "C" void* FUN_0099c310(void* out, void* a, void* b);      // 0x0099c310
 extern "C" void  FUN_009b4ba0(void* out, void* q, void* v);      // 0x009b4ba0
 extern "C" void* FUN_009a49d0(void* out, void* v, int f);        // 0x009a49d0
-extern "C" void  Sprintf8(void* buf, const char* fmt);           // 0x00938470
 int* __fastcall GetPoliticalID(int this_);                       // 0x0097e850
 int* __fastcall FUN_00a09f50(int this_);                         // 0x00a09f50
 int* __fastcall FUN_00ff3ba0(int this_);                         // 0x00ff3ba0

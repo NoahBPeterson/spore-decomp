@@ -19,6 +19,7 @@
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
@@ -412,7 +413,6 @@ struct cStringVector
 	int Size() const { return (int)(mpEnd - mpBegin); }
 	void Index(uint32_t count);                                 // 0x00e2ca70
 };
-uint32_t FNVHash(const char* text, uint32_t seed, int mode);    // 0x00932e80
 extern const uint32_t kTechLevelStringIds[];                    // 0x015b86d4, 7 entries
 extern const uint32_t kTerraformingLevelStringIds[];            // 0x015b86f0, 4 entries
 extern const uint32_t kAnimalTypeStringIds[];                   // 0x015b8700, 4 entries
@@ -812,7 +812,7 @@ cSpaceTokenTranslator::cSpaceTokenTranslator()
 	for (uint32_t i = 0; i < 3; ++i)
 		mPlantTypeString.mpBegin[i].Load(0x2db6dad3, kPlantTypeStringIds[i], 0);
 
-	uint32_t tableId = FNVHash("ui_space", 0x811c9dc5u, 1);
+	uint32_t tableId = EA::Hash::FNV1_String8("ui_space", 0x811c9dc5u, 1);
 	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
 	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
 }

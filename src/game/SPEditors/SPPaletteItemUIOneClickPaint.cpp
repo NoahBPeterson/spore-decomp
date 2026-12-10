@@ -18,6 +18,7 @@
 #include "cSPUIPropertyLayout.h"
 #include <new>
 #include <intrin.h>
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s005ee480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -293,7 +294,6 @@ namespace SP {
 int GetAudioSystem();                             // 0x00435e90
 }
 namespace SP {
-void PlayAudio(uint32_t id, int system);          // 0x00435ed0
 }
 namespace SP {
 class cSPEditorEconomy_s005e_e480;
@@ -579,7 +579,7 @@ void cSPPaletteItemUIOneClickPaint_s005e_e480::Update(float)
         if (mWinBase->GetParent()->GetParent()->GetParent()->GetFlags() & 1) {
           if ((area.bottom - area.top) > 2.0f) {
             mUnlockTimer.Restart();
-            PlayAudio(0xfd91ff9d, GetAudioSystem());
+            RecordEvent2(0xfd91ff9d, GetAudioSystem());
           }
         }
       }

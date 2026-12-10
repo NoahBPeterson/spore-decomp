@@ -36,6 +36,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpeciesProfile.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+int FUN_00bef920(int);  // 0x00bef920
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Random::RandomLinearCongruential;
 
@@ -569,7 +570,6 @@ void FUN_00b8ef00(int a);
 unsigned RandomUint32Uniform(void* rng, unsigned n);
 int  FUN_00ff34c0(float f);
 int  FUN_00ff1cb0();
-int  FUN_00bef920(unsigned a);
 void FUN_00bfc460(int a);
 uint32_t GetClassId(int a, int b);  // 0x00bebc90
 void FUN_00ff0380(int a);

@@ -5,8 +5,6 @@
 #include "game/types.h"
 #include "SP/cPlanetModel.h"
 #include <math.h>
-#include "nSPSkinner/cPaintVarEvalList.h"
-typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 
@@ -124,6 +122,25 @@ struct EffectDef {
     uint8_t  useLibrary;      // +50
     uint8_t  followFocus;     // +51
 };
+
+struct Entry {                // 0x50 bytes
+    EffectDef*   def;         // +00
+    int          state;       // +04: 0 = waiting, 1 = just started, 2 = running
+    float        radius;      // +08: distance from the planet centre the entry is kept at
+    Vec3         pos;         // +0c
+    Vec3         vel;         // +18
+    uint32_t     pad24;
+    Timer        timer;       // +28
+    EffectHandle* effect1;    // +48: primary effect, oriented every tick
+    EffectHandle* effect2;    // +4c: secondary effect created by the interaction pass
+    Entry& operator=(const Entry& o);    // 0x00ebbc10
+    __forceinline ~Entry()
+    {
+        if (effect2) effect2->Release();
+        if (effect1) effect1->Release();
+    }
+};
+
 struct Mover {                // component 0xb033b403
     uint32_t pad[0x1c5];
     int      state;           // +0x714

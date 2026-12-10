@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s007edaf0/s007edaf0.cpp  _FUN_007edaf0  007edaf0  /O2 /MD /Gy /EHsc /TP

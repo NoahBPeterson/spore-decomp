@@ -8,3 +8,4 @@ slices/s00a08b00/s00a08b00.cpp  ?FUN_00a096e0@@YAPAURec@@PAU1@00@Z  00a096e0  /O
 slices/s00a08b00/s00a08b00.cpp  ?FUN_00a09810@@YGXPAURec@@0@Z  00a09810  /O2 /MD /Gy /TP /arch:SSE
 slices/s00a08b00/s00a08b00.cpp  ?Destroy@MapA@@QAEXPAUMapNodeA@@@Z  00a09850  /O2 /MD /Gy /TP /arch:SSE
 slices/s00a08b00/s00a08b00.cpp  ?Destroy@MapB@@QAEXPAUMapNodeB@@@Z  00a09890  /O2 /MD /Gy /TP /arch:SSE
+slices/s00a08b00/s00a08b00_lift.cpp  ?FUN_00a08b00@D_00a08b00@@QAE?AUil2c_R@@HHH@Z  00a08b00  /O2 /MD /Gy /EHsc /TP

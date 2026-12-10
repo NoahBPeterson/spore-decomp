@@ -27,6 +27,7 @@ extern const float _HK_REAL_ZERO;                           // 0x01485378 (0.0f)
 #include "SP/cTerrainSphere.h"
 #include "SP/cTradeRouteData.h"
 #include "SP/cVarListSerializer.h"
+namespace SP { unsigned int GetTerraformPlanetType(float); }  // 0x00fc1fd0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Inventory;
@@ -141,7 +142,6 @@ struct Vec3 { float x, y, z; };
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
 void* FUN_01021260();                                                        // 0x01021260
 void* GetUniverseContext();                                                  // 0x01021080
-int   GetTerraformPlanetType(float value);                                   // 0x00fc1fd0
 void* GetCurrentGameMode();                                                  // 0x00b5b800
 float FUN_01043150(void* ptr, float value);                                  // 0x01043150
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
@@ -458,7 +458,7 @@ void Behavior::FUN_01034880()
     if (GetUniverseContext() != 0) {
         return;
     }
-    if (GetTerraformPlanetType(((TerraformSource*)FUN_01021260())->FUN_c70a20()) == 4) {
+    if (SP::GetTerraformPlanetType(((TerraformSource*)FUN_01021260())->FUN_c70a20()) == 4) {
         mIface60->pv3(1);
         if (GetCurrentGameMode() == (void*)0x01654c10) {
             if (mIface68->pv4()) {

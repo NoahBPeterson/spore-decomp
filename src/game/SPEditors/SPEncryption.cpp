@@ -6,6 +6,7 @@
 #include "eastl/string.h"
 #include "bio_st.h"
 #include "evp_cipher_ctx_st.h"
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 #pragma intrinsic(strlen)
 #pragma intrinsic(_InterlockedExchange)
@@ -15,7 +16,6 @@ extern "C" void EASTL_allocator_deallocate(void* p);                            
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);                      // 0x011e0744
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
-extern "C" void Memset32(void* pDest, uint32_t value, uint32_t count);                  // 0x0092cb00
 extern char gEmptyString[];                                                             // 0x01667bac
 extern "C" int RAND_pseudo_bytes(unsigned char* buf, int num);                          // 0x01178650
 

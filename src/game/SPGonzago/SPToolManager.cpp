@@ -42,6 +42,7 @@ using SP::cSpatialObject;
 #include "SP/cInteraction.h"
 using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
+namespace Simulator_s0105_54c0 { void RegisterStaticRegistrations(); }  // 0x01055890
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
 extern float     DAT_014853bc;               // 0x014853bc
@@ -158,7 +159,6 @@ struct cVarListSerializer_s0104_bcc0 {
 void* __cdecl PlanetModel();                                  // 0x00b3d350
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
-void  __cdecl RegisterStaticRegistrations();                  // 0x01055890
 u32   __cdecl GetPlayerEmpireID();                            // 0x01021090
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
@@ -1630,7 +1630,7 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104c010()
 // @ 0x0104c220
 void SP::cSPEditorVerbIconTray_s0104_bcc0::Register()
 {
-    RegisterStaticRegistrations();
+    Simulator_s0105_54c0::RegisterStaticRegistrations();
     void* self;
     if (this != 0) self = (void*)&mSelfObj1c;
     else self = 0;

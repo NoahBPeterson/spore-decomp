@@ -4,4 +4,3 @@
 00ce87c0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED 0/400 inputs valid (unresolved-import faults)
 00ce8ab0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK 18.1% coverage, equivalence-only
 00ce8de0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK 14.1% coverage, equivalence-only
-00ce8f70 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED 0/400 inputs valid (unresolved-import faults)

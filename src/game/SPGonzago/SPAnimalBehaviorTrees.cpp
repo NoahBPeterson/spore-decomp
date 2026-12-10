@@ -57,6 +57,7 @@ using SP::cPropertyList;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
+float RandomRange(float, float);  // 0x00572a10
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
@@ -2082,7 +2083,6 @@ VignetteMgr*  FUN_00b3d4e0();                         // 0x00b3d4e0
 VignetteList* FUN_00bc9b00();                         // 0x00bc9b00
 LayoutMgr_s00d8_1940*    CreateLayoutManager_s00d8_1940();                  // 0x00af13b0
 SpeciesMgr*   FUN_00401090_s00d8_1940();                         // 0x00401090
-float         RandomFloatRange(float lo, float hi);   // 0x00572a10
 bool          FUN_00d7b290(void* a, void* b);         // 0x00d7b290
 void          FUN_0059aed0(Vec3Pod* out, const Quat* a, const Quat* b); // 0x0059aed0
 extern Vec3Pod  g_DefaultSurf;                           // 0x0169f03c
@@ -10511,7 +10511,7 @@ bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u3
   case 3:
     if (c->AnimationFinished(0x27079bb)) {
       mem->mState = 4;
-      mem->mTimer = RandomFloatRange(3.0f, 10.0f);
+      mem->mTimer = RandomRange(3.0f, 10.0f);
       if (c->FUN_00c0e0c0(0x27079c1) == 0) {
         float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
         Vec3Pod dir;
@@ -10586,9 +10586,9 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
 
       float f;
       if (arch)
-        f = RandomFloatRange(arch->mLo_394, arch->mHi_398);
+        f = RandomRange(arch->mLo_394, arch->mHi_398);
       else
-        f = RandomFloatRange(g_LoDefault, g_HiDefault);
+        f = RandomRange(g_LoDefault, g_HiDefault);
 
       u32 n = SseRoundToInt(f);
       n = MaxRef(n, 1u);
@@ -11196,7 +11196,7 @@ bool __cdecl FRIENDLY_Tick(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint
                     while (nAnim == pCtx->mn04);
 
                     pCreature->PlayAnimationWithTarget(nAnim, &pTarget->mLoco, -1, -1);
-                    pCtx->mf00 = RandomFloatRange(1.0f, g_kTwo);
+                    pCtx->mf00 = RandomRange(1.0f, g_kTwo);
                     pCtx->mn04 = nAnim;
                 }
             }

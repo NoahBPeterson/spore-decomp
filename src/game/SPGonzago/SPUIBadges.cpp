@@ -6,6 +6,7 @@
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/Allocator/GlobalOperators.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -36,7 +37,6 @@ void  __cdecl FUN_00e30a60(void* self, void* a);       // 0x00e30a60
 s32   __cdecl FUN_00febe90(void* self);                // 0x00febe90
 void* __cdecl FUN_00feb9f0();                          // 0x00feb9f0 SP::GetMissionManager
 void  __cdecl FUN_00fe3cc0(void* self, void* a);       // 0x00fe3cc0
-void  __cdecl FUN_00809db0(void* a, void* b);          // 0x00809db0 UI::CalloutMessageBox
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
 void* __cdecl FUN_00f67d90(void* self);                // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 u8    __cdecl FUN_00c772c0(void* self, u32 id);        // 0x00c772c0

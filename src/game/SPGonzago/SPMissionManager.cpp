@@ -126,6 +126,9 @@ public:
 #include "sse_helpers.h"
 using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
+void* FUN_01021370();  // 0x01021370
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 using EA::COM::IRefCount;
 extern float g_k1000;                 // 0x013ec5b4 1000.0f
 extern void* g_vtbl_013eb384;         // 0x013eb384 ??_7cListenerBase@@6B@
@@ -693,7 +696,6 @@ virtual void t4c();
 };
 void*             StarManager();               // 0x00b3d2a0
 void*             GetPlayerEmpire();           // 0x01021300
-void*             GetPlayerHomePlanet();       // 0x01021370
 struct cVectorMapper { void Assign(uint32_t n); };
 struct TC_PlanetRec { Key* MapToKey(); };
 struct cPlanet
@@ -927,7 +929,6 @@ struct cSPMissionManager_s00fe_d430
 
 // ---- items of slice s00fee3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* SpaceGameGet();                                                   // 0x01002bd0
-void* RelationshipManager();                                            // 0x00b3d2c0
 void* GetSpaceRelationshipTuning();                                     // 0x010407c0
 void* FUN_00b3d2a0();                                                   // 0x00b3d2a0
 int   FUN_00fec010(void* weights);                                      // 0x00fec010
@@ -1088,7 +1089,6 @@ extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounM
 extern "C" void* __cdecl FUN_00b3d4a0();                            // SP::CommManager
 extern "C" void* __cdecl FUN_01021260();                            // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                            // ...GetActivePlanetRecord
-extern "C" void* __cdecl FUN_01021370();                            // ...GetPlayerHomePlanet
 extern "C" void* __cdecl FUN_00b3d330();                            // SP::SimTicker
 extern "C" void* __cdecl FUN_01075500();
 extern "C" void* __cdecl FUN_00cd7d10();
@@ -2355,7 +2355,7 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
 
     cPlanet* srcPlanet = (cPlanet*)mission->GetSourcePlanet();
     TC_PlanetRec* homeRecord = srcPlanet->mpRecord;
-    if (homeRecord == (TC_PlanetRec*)GetPlayerHomePlanet())
+    if (homeRecord == (TC_PlanetRec*)FUN_01021370())
         return;
 
     tRecentMission entry;
@@ -2824,7 +2824,7 @@ char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
         }
         unsigned playerID = ((cEmpire*)FUN_01021300())->mEmpireID;
         unsigned empireID = ((cEmpire*)empire)->mEmpireID;
-        float damage = ((RelMgr*)RelationshipManager())->calc(empireID, playerID, 0);
+        float damage = ((RelMgr*)SP::RelationshipManager())->calc(empireID, playerID, 0);
         float tuning = ((RelTuning*)GetSpaceRelationshipTuning())->get();
         if (tuning > damage) {
             return 0;

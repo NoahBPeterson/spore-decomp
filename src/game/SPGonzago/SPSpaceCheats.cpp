@@ -26,6 +26,10 @@ extern "C" char g_1495c98[];
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+unsigned int SPIDFromName(char const*);  // 0x00571cf0
+unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
+unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -514,7 +518,6 @@ eastl::string16_s0102_5840 ConvertToString16(const eastl::sim_string& s);  // 0x
 }
 namespace EA {
 namespace Hash {
- uint32_t FNV1_String16(const wchar_t* p, uint32_t seed, bool bCaseInsensitive);   // 0x00932F30
 }
 }
 namespace EA {
@@ -1011,7 +1014,6 @@ public:
 };
 }
 namespace SP {
-int GetVehicleType(int locomotion, int purpose);                // 0x00C9E6D0
 }
 namespace SP {
 class cGameNounManager_s0102_5840 {
@@ -1371,13 +1373,11 @@ namespace SP {
 void GalaxyCoordsToPosition(float x, float y, Vector3& out);        // 0x01065A50
 }
 namespace SP {
-uint32_t HashString16(const wchar_t* s);                            // 0x00572C50
 }
 namespace SP {
 ResourceKey GetValidatedSpeciesKey(uint32_t id, int flags);         // 0x004DA3D0
 }
 namespace SP {
-uint32_t SPIDFromName(const char* name);                            // 0x00571CF0
 }
 namespace SP {
 int RandomInt(int range);                                           // 0x00571ED0
@@ -2438,7 +2438,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
         EA::InlineRef<cSpaceInventoryItem> item;
         if (strcmp(opt[0], "animal") == 0) {
             eastl::string name(opt[1]);
-            uint32_t id = HashString16(EA::ConvertToString16(name).c_str());
+            uint32_t id = IDFromName16(EA::ConvertToString16(name).c_str());
             ResourceKey key = GetValidatedSpeciesKey(id, 0);
             AnimalSpeciesManager()->MakeInventoryItemFromSpecies(item.AsPPTypeParam(), key, true, 0);
         } else if (strcmp(opt[0], "plant") == 0) {
@@ -2452,7 +2452,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
         } else if (strcmp(opt[0], "rare") == 0) {
             eastl::string name(opt[1]);
             ResourceKey key;
-            key.instanceID = HashString16(EA::ConvertToString16(name).c_str());
+            key.instanceID = IDFromName16(EA::ConvertToString16(name).c_str());
             key.typeID = 0;
             key.groupID = 0;
             SpaceTrading()->CreateCommodityFromID(item.AsPPTypeParam(), key, true, 1.0f);
@@ -3161,7 +3161,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
         cCivilization_s0102_5840* civ = GameNounManager()->GetPlayerCivilization();
         if (!civ)
             return;
-        ResourceKey modelKey = civ->GetModelTypeKey(GetVehicleType(0, 2));
+        ResourceKey modelKey = civ->GetModelTypeKey(RadiusTableValue(0, 2));
         Math::Vector3 position(GetUFOSimulator()->GetUFO()->mSpatial.GetPosition());
         Math::Quaternion orientation;
         orientation = GetUFOSimulator()->GetUFO()->mSpatial.GetOrientation();

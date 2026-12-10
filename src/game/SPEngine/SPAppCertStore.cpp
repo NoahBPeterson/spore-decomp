@@ -8,6 +8,7 @@
 #include "SP/cConfigManager.h"
 #include "SP/cConfigScriptState.h"
 #include "SP/cOption.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern char UNK_01410e24[];
@@ -30,7 +31,6 @@ struct cBitLength {
 // ---- items of slice s007c77e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint8_t g_randomData[];  // 0x01410708
 extern const uint32_t g_BitLengthTable[];   // 0x01410e24
-uint32_t __cdecl FNVHash(const char* p, uint32_t hash, int ignore);              // 0x00932e80
 struct cRandom {
     char pad0[4];
     const uint8_t* mData;   // +0x04
@@ -83,7 +83,7 @@ bool cRandom::Seed(const char* name)
         mPoly  = p;
         mState = p;
         mMask  = (1u << m) - 1;
-        uint32_t h = FNVHash(name, 0x811c9dc5u, 0);
+        uint32_t h = EA::Hash::FNV1_String8(name, 0x811c9dc5u, 0);
         mState = mMask & h;
         mPos   = 0;
         return true;
