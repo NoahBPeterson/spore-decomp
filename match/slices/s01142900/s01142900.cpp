@@ -42,4 +42,3 @@ extern "C" void __cdecl FUN_01142900(int a4)
     *(unsigned char*)((char*)(t1004)) = (unsigned char)((int)2);
     return;
 }
-
