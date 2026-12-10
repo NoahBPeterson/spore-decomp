@@ -73,7 +73,7 @@ struct SerObj {
   virtual void m8(); virtual void m9(); virtual void m10(); virtual void m11(); virtual void m12(); virtual void m13(); virtual void m14(unsigned* p, int n);
 };
 struct RefSlot {
-  SerObj* mp;                        // +0x00
+  IStream* mp;                       // +0x00
   void Write8(unsigned a);
   void Write16(unsigned a);
   void Write32(unsigned a);
@@ -252,8 +252,7 @@ struct AllocVBase { virtual void a0(); };
 struct TempAllocator : AllocVBase, StackAllocator {
     TempAllocator() : StackAllocator(0, 0xffffffffu, 0, 0, 0) {}
 };
-struct SerializeHelper_s0082_cd30 {
-    IStream* mpStream;                      // +0x00
+struct SerializeHelper_s0082_cd30 : RefSlot {   // RefSlot::mp is the output stream (+0x00)
     void* mpArg04;                          // +0x04
     void* mpArg08;                          // +0x08
     TempAllocator mTempAlloc;               // +0x0c (StackAllocator subobject at +0x10)
@@ -275,6 +274,8 @@ struct SerializeHelper_s0082_cd30 {
     EmptyRBTree mTreeF;                     // +0xec
 
     SerializeHelper_s0082_cd30(IStream* stream, void* arg);               // 0x0082c810
+    bool WriteValue(Value* value, unsigned short type);                   // 0x0082b9c0
+    bool WriteProp(Prop* prop);                                           // 0x0082c420
 
     const wchar_t* GetAttribute(Token* tok, const wchar_t* name);         // @ 0x82AB40
     bool ParseValue(Value* value, const wchar_t* type, Token* tok);        // @ 0x82ACB0
@@ -555,19 +556,19 @@ void* SerAlloc::Allocate(uint32_t align, uint32_t size)
 
 // @ 0x0082b880
 void RefSlot::Write8(unsigned a)
-{ mp->m14(&a, 1); }
+{ mp->Write(&a, 1); }
 
 // @ 0x0082b8a0
 void RefSlot::Write16(unsigned a)
-{ mp->m14(&a, 2); }
+{ mp->Write(&a, 2); }
 
 // @ 0x0082b8c0
 void RefSlot::Write32(unsigned a)
-{ mp->m14(&a, 4); }
+{ mp->Write(&a, 4); }
 
 // @ 0x0082b8e0
 void RefSlot::Write64(unsigned a, unsigned b)
-{ mp->m14(&a, 8); (void)b; }
+{ mp->Write(&a, 8); (void)b; }
 
 // @ 0x0082b920
 Pair16* Pool16::NewPair()
@@ -657,8 +658,33 @@ void WriteHitmaskInline()
 }
 
 // @ 0x0082c420
-void SerializeHelperWrite2()
+bool SerializeHelper_s0082_cd30::WriteProp(Prop* prop)
 {
+    uint32_t word = prop->mId;
+    mp->Write(&word, 4);
+    word = prop->mType;
+    mp->Write(&word, 2);
+    word = prop->mCount;
+    mp->Write(&word, 2);
+    long sizePos = mp->GetPosition(EA::IO::kPositionTypeBegin);
+    if (prop->mType == 0x14) {
+        word = 0;
+        mp->Write(&word, 4);
+    }
+    long bodyPos = mp->GetPosition(EA::IO::kPositionTypeBegin);
+    int count = prop->mCount;
+    for (int i = 0; i < count; ++i) {
+        if (!WriteValue(&prop->mpValues[i], prop->mType))
+            return false;
+    }
+    long endPos = mp->GetPosition(EA::IO::kPositionTypeBegin);
+    if (prop->mType == 0x14) {
+        mp->SetPosition(sizePos, EA::IO::kPositionTypeBegin);
+        word = static_cast<uint32_t>(endPos - bodyPos);
+        mp->Write(&word, 4);
+        mp->SetPosition(endPos, EA::IO::kPositionTypeBegin);
+    }
+    return true;
 }
 
 // @ 0x0082c550
@@ -693,7 +719,7 @@ DeserializeHelper::DeserializeHelper(IStream* stream, void* output)
 // @ 0x0082c810
 SerializeHelper_s0082_cd30::SerializeHelper_s0082_cd30(IStream* stream, void* arg)
 {
-    mpStream = stream;
+    mp = stream;
     if (stream)
         stream->AddRef();
     mpArg04 = arg;
