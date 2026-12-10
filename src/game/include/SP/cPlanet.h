@@ -164,14 +164,14 @@ class cPlanet : public SP::cSpatialObject /* +0x0 */, public SP::cGameData /* +0
   bool HasColony(SP::cEmpire const *, bool) const;                       // dev only
   bool IsEmpireHome() const;                                             // dev only
   int GetNumDefenderUFOs() const;                                        // dev only
-  void SetNumDefenderUFOs(int);                                          // dev only
+  void SetNumDefenderUFOs(int);                                          // 0x00c70bc0
   bool GetNeedScenarioMade() const;                                      // dev only
   void SetNeedScenarioMade(bool);                                        // dev only
   void NoteColonyPlaced();                                               // dev only
-  bool LowLODPlanetSimIsActivated() const;                               // dev only
-  SP::cSimPlanetLowLOD * GetLowLODPlanetSim() const;                     // dev only
+  bool LowLODPlanetSimIsActivated() const;                               // 0x00c70c00
+  SP::cSimPlanetLowLOD * GetLowLODPlanetSim() const;                     // 0x008414c0
   int AnimalSpeciesToTypeIndex(EA::ResourceMan::Key const &) const;      // dev only
-  SP::eTechLevel GetTechLevel() const;                                   // dev only
+  SP::eTechLevel GetTechLevel() const;                                   // 0x00c70e00
   static float GetDistanceFromSun(SP::cPlanetRecord *, SP::eDistanceForMoon); // dev only
   float GetDistanceFromSun(SP::eDistanceForMoon) const;                  // dev only
   int GetTerraformScore() const;                                         // dev only
@@ -202,7 +202,7 @@ class cPlanet : public SP::cSpatialObject /* +0x0 */, public SP::cGameData /* +0
   void ChangeCitizenSpecies(SP::cSpeciesProfile const *);                // dev only
   float GetWaterScore() const;                                           // dev only
   void SetWaterScore(float);                                             // dev only
-  SP::cEmpire * GetEmpire() const;                                       // dev only
+  SP::cEmpire * GetEmpire() const;                                       // 0x00c71e30
   void UnloadAtmosphereModel();                                          // dev only
   void SetAtmosphereModel(SP::cMWModel *, SP::cIModelWorld *);           // dev only
   void UpdateOrientation(float);                                         // dev only
