@@ -215,6 +215,7 @@ extern const float gAngleScale;// 0x15f6ee4
 extern const float gA; // 0x013fe0e4
 extern const float gB; // 0x01522250
 extern const float gC; // 0x015224b0
+extern const float gSpeed; // 0x013fe0a8
 struct V3 {
   float x, y, z;
   V3() {}
@@ -366,6 +367,7 @@ class cSPPlayMode {
   bool BabiesReachedTargetAngle();
   void SetAllBabyRotateSpeeds(float speed);
   float FUN_00629bd0(CreatureStruct* s);
+  void FUN_00629c50();
 };
 V3 Fn_0059aed0(const V3& a, const void* c);
 bool Fn_0059ab70(V3* v);
@@ -1241,8 +1243,26 @@ float cSPPlayMode::FUN_00629bd0(CreatureStruct* s)
 }
 
 // @ 0x00629c50
-void FUN_00629c50(cSPPlayMode_s0062_9c50* m)
-{ (void)m; }
+void cSPPlayMode::FUN_00629c50()
+{
+  CreatureMgr* mgr = mEditor->mgr;
+  CreatureStruct* mom = mgr->GetCreatureStructure(mEditor->momId);
+  mom->f50 = FUN_00629bd0(mom);
+  mom->f4c = gSpeed;
+  for (int i = 0; i < (int)mNumBabies; i++) {
+    CreatureStruct* cs = mgr->GetCreatureStructure(mEditor->babies.IDAt((uint32_t)i));
+    float v;
+    if (cs) {
+      float sa = cs->angle;
+      float d = Fn_009b3c10(mMomCrouchChangeTime - sa, gAngleScale);
+      v = MinRef(fabsf(d) * gC, gB * gA);
+    } else {
+      v = gOne;
+    }
+    cs->f4c = gSpeed;
+    cs->f50 = v;
+  }
+}
 
 // @ 0x00629d90
 void __stdcall FUN_00629d90(int arg1, int arg2)
