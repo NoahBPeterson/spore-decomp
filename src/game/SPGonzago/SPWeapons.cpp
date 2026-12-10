@@ -269,8 +269,8 @@ struct cLocomotionObjDC {
     bool HasLiveTargetDC();                  // 0x00cb5560
 };
 struct cOutStream;
-void cVarListSerializer_ctor(void* p, void* obj, void* list, uint sig);      // 0x00692f90
-bool cVarListSerializer_Serialize(void* p, cOutStream* s);                   // 0x00692900
+extern SP::cDataSerializerGeneric g_157d890[];                              // 0x0157d890 (game data fields)
+extern SP::cDataSerializerGeneric g_157d540[];                              // 0x0157d540 (owner fields)
 bool  EA_IO_WriteUint32(void* st, const void* buf, int n, int flag);         // 0x0093aa70
 bool  StreamWrite(void* st, int a, int b);                                   // 0x0093a9a0
 Quaternion* QuaternionFromDirections(Quaternion* out, const Vector3* dir, const Vector3* up); // 0x00698180
@@ -304,16 +304,19 @@ virtual void g60();
 virtual void g64();
     void Write(cOutStream* s);                                               // 0x00b18590
 };
+struct GetRecordStream { virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
+                         virtual void w10(); virtual void w14();
+                         virtual void* GetStream(); };                 // +0x18
 struct GetStreamObj { virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
 virtual void w10();
 virtual void w14();
 virtual void w18();
 virtual void w1c();
                       virtual void* GetStream(); };                    // +0x18
-void  cLocomotiveObject_Write(cLocomotiveObject_s00cb_44b0* o, cOutStream* s);          // 0x00c448a0
 void  cLocomotiveObject_Shutdown(cLocomotiveObject_s00cb_44b0* o);                      // 0x00c43f90
 Vector3* cLocomotiveObject_GetVelocity(cLocomotiveObject_s00cb_44b0* o);                // 0x00d20610
 struct cLocomotiveObject_s00cb_44b0 {
+    void Write(cOutStream* s);                                // 0x00c448a0 (thiscall, ret 4)
     virtual void l00();
     virtual void l04();
     virtual void l08();
@@ -361,11 +364,10 @@ struct COps {
     void  FUN_00bcd130(u32);                          // 0x00bcd130
     u32   FUN_008e7f80();                             // 0x008e7f80 SP::cCombatant::GetDamageState
     u8    FUN_00b35d30(u32, f32, void*, u32);         // 0x00b35d30
-    void* FUN_00b7f250();                             // 0x00b7f250 SP::BuildSurfaceOrientation2
+    void* FUN_00b7f250(void* out, const void* pos, const void* diff);   // 0x00b7f250 SP::BuildSurfaceOrientation2 (thiscall, ret 12)
     void  FUN_00b184c0();                             // 0x00b184c0 SP::cGameData::~cGameData
 };
 void* __cdecl FUN_00b7e560(void*);                    // 0x00b7e560 SP::RandomDirection3
-void* __stdcall FUN_00b3d350(void*, void*, void*);    // 0x00b3d350 SP::PlanetModel
 void* __cdecl FUN_00b3d240(u32, f32, void*, u32);    // 0x00b3d240
 void* __cdecl FUN_00ae3370(void*);                    // 0x00ae3370
 void* __cdecl FUN_00bcd430(void*);                    // 0x00bcd430
@@ -693,7 +695,6 @@ struct ProjSub {                     // view from the +0x504 sub-object
 // ---- items of slice s00cb91d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_009216a0(void*, void*, void*, int);                // eastl::RBTreeInsert
 extern "C" void* __cdecl FUN_00b3d350(void);                                    // SP::PlanetModel
-extern "C" void  __cdecl FUN_00bff2d0(void*, int);
 extern "C" void* __cdecl FUN_0067ddd0(void);                                    // EffectsManagerPtr
 extern "C" void* __cdecl FUN_0069b440(void*, void*);                            // Matrix3FromFacingAndUp
 extern "C" float __fastcall FUN_0104bdc0(void* self);                            // 0x0104bdc0 (this in ecx)
@@ -711,7 +712,7 @@ extern float DAT_0169aa1c;
 extern float DAT_0169aa20;
 extern float DAT_0169a9f4;
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-extern "C" void* __cdecl FUN_00b3d300(uint32_t);                                // SP::NounManager
+extern "C" void* __cdecl FUN_00b3d300(void);                                    // SP::NounManager (no arguments)
 extern "C" void* __cdecl FUN_00b3d240_s00cb_91d0(void);
 class TObj {
 public:
@@ -720,8 +721,9 @@ public:
     void   F_c43860();                      // 0x00c43860
     void   F_c432e0();                      // 0x00c432e0
     void   F_184c0();                       // 0x00b184c0  SP::cGameData::~cGameData
-    int    F_b7e3e0();                      // 0x00b7e3e0
-    void*  F_b25f40();                      // 0x00b25f40
+    int    F_b7e3e0(const void* pPos);       // 0x00b7e3e0 (thiscall, ret 4)
+    void*  F_b25f40(uint32_t nId);           // 0x00b25f40 (thiscall, ret 4)
+    void   F_bff2d0(uint32_t nOwner, int n); // 0x00bff2d0 (thiscall on the node, ret 8)
     void   F_0041cb40(void*);               // 0x0041cb40  rw::math::Matrix3::Assign
 
     // ---- slice targets -------------------------------------------------------
@@ -1158,9 +1160,6 @@ extern float g_0157e904, g_0157e900, g_0169aa28, g_013ec4b8, g_013ec480;
 extern char  g_desc_pos[], g_desc_type[];
 extern char  g_game_mode[];
 extern "C" float  FUN_00b7e4d0();
-extern "C" void   FUN_00466320(void*);
-extern "C" void   FUN_00409930();
-extern "C" void   FUN_00722c60(float*);
 extern "C" void   FUN_00cb3f80(float*, float*, float*, float*, float*, float*);
 extern "C" void   operator_delete__(void*);
 extern "C" void   eastl_copy_range(void*, void*);
@@ -1226,9 +1225,28 @@ struct cPlanetModel {
 extern "C" IObj*  FUN_00b3d240();
 extern "C" char   FUN_00cbd620(IObj*, IObj*, VecList*, float, float, float);
 extern "C" char   FUN_00cbcde0(float, float, float, float, float, float, VecList*);
-extern "C" void   FUN_0044d4f0(Vec3*);
+struct cXformStub {                          // rw transform: flags, edit count, translation, scale, 3x3 rotation (0x38 bytes)
+    unsigned short mFlags;                   // +0x00
+    short          mCount;                   // +0x02
+    float          mTranslation[3];          // +0x04
+    float          mScale;                   // +0x10
+    float          mRotation[9];             // +0x14
+    void Init();                             // 0x00409930 (thiscall: Transform constructor)
+    void Apply(Vec3* pPoint);                // 0x0044d4f0 (thiscall, ret 4)
+};
+struct cSPBoundingBoxStub {
+    void GetCorners(float* pCorners) const;  // 0x00466320 (thiscall, ret 4): writes the 8 corner points
+};
+struct Vec8Fixed {                           // fixed_vector of 8-byte entries (begin, end, cap, allocator, fixed buffer)
+    unsigned char* mpBegin;
+    unsigned char* mpEnd;
+    unsigned char* mpCap;
+    void*          mpAlloc;
+    unsigned char* mpBuf;
+    void Push8(float* pValue);               // 0x00722c60 (thiscall, ret 4)
+};
 extern "C" void   FUN_00cbcc40(float, float, float, float, float, float, VecList*);
-extern "C" char   FUN_00b35bf0(IObj*, Vec3*, Vec3*, Vec3*);
+extern "C" char __stdcall FUN_00b35bf0(IObj*, Vec3*, Vec3*, Vec3*);   // 0x00b35bf0 (stdcall, ret 16)
 extern "C" void   FUN_004b5ad0(Vec3*, Vec3*);      // eastl::vector<Vec3>::DoInsertValue
 extern "C" void   Matrix3FromQuaternion(float*, Vec3*);
 extern "C" cPlanetModel* PlanetModelCtor2(Vec3*, Vec3*);
@@ -2875,7 +2893,7 @@ struct cTribeMemberList {
     const char* mAllocName;                                   // +0x0c
 };
 struct cTribe : cCity {
-    cTribeMemberList* GetMembers();                           // 0x00c8e810: this+0x340
+    cTribeMemberList* FUN_00c8e810();                         // 0x00c8e810 (thiscall: the member list at this+0x340)
     void CopyMembers(Vec2b* out);                             // 0x00be5700 (ret 4)
 };
 struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t n); };   // 0x00a68fb0
@@ -3518,23 +3536,22 @@ bool Simulator::cGameData_s00cb_b020::CheckSpaceToolTarget()
 int f00cb5330_write(cGameData_s00cb_44b0* self, cOutStream* stream)
 {
     void* w  = ((GetStreamObj*)stream)->GetStream();
-    void* wr = ((GetStreamObj*)w)->GetStream();
+    void* wr = ((GetRecordStream*)w)->GetStream();
     uint sig = 0x24270c4;
     EA_IO_WriteUint32(wr, &sig, 1, 0);
     self->Write(stream);
-    cLocomotiveObject_Write((cLocomotiveObject_s00cb_44b0*)((char*)self + 0x34), stream);
-    char ser[12];
-    cVarListSerializer_ctor(ser, self, (void*)0x0157d890, 0x1a80d26);
-    bool ok = cVarListSerializer_Serialize(ser, stream);
-    float flag = *(float*)((char*)self + 0x51c);
+    ((cLocomotiveObject_s00cb_44b0*)((char*)self + 0x34))->Write(stream);
+    SP::cIObjectDatabaseOStream* ostream = (SP::cIObjectDatabaseOStream*)stream;
+    SP::cVarListSerializer ser(self, g_157d890, SP::cVarListSerializer::kSignature);
+    bool ok = ser.Serialize(*ostream);
+    void* flag = *(void**)((char*)self + 0x51c);
     w  = ((GetStreamObj*)stream)->GetStream();
-    wr = ((GetStreamObj*)w)->GetStream();
-    char b = (flag != 0.0f);
+    wr = ((GetRecordStream*)w)->GetStream();
+    char b = (flag != 0);
     StreamWrite(wr, 1, b);
-    if (flag != 0.0f) {
-        char ser2[12];
-        cVarListSerializer_ctor(ser2, (void*)(int)flag, (void*)0x0157d540, 0x1a80d26);
-        cVarListSerializer_Serialize(ser2, stream);
+    if (flag != 0) {
+        SP::cVarListSerializer ser2(flag, g_157d540, SP::cVarListSerializer::kSignature);
+        ser2.Serialize(*ostream);
     }
     return ok;
 }
@@ -3929,8 +3946,8 @@ u8 cDefaultAoEArea::FUN_00cb5e10(f32* pos, f32* orient)
     diff[2] = cz - pos[2];
 
     f32 tmpa[6];
-    void* pm = (void*)FUN_00b3d350(tmpa, pos, diff);
-    f32* r = (f32*)MOPS(pm)->FUN_00b7f250();
+    void* pm = (void*)FUN_00b3d350();
+    f32* r = (f32*)MOPS(pm)->FUN_00b7f250(tmpa, pos, diff);
     orient[0] = r[0];
     orient[1] = r[1];
     orient[2] = r[2];
@@ -5196,7 +5213,7 @@ void cResourceProjectile::Explode()
     void* em = FUN_0067ddd0();
     TObj* es = (TObj*)((void*(__thiscall*)(void*, uint32_t))VF(em, 0x54))(em, 0x3701a5c);
     uint32_t tag;
-    int pm = ((TObj*)FUN_00b3d350())->F_b7e3e0();
+    int pm = ((TObj*)FUN_00b3d350())->F_b7e3e0(mPad520);
     uint32_t t = (uint32_t)mpNode;
     if (pm != 0) {
         if (mbNotifyOwner != 0) {
@@ -5244,7 +5261,7 @@ void cResourceProjectile::Explode()
         rec.flags1 |= 2;
         rec.cnt1++;
         ((void(__thiscall*)(void*, void*))VF(ref, 0x18))(ref, &rec);
-        TObj* q = (TObj*)((TObj*)FUN_00b3d300(mOwner))->F_b25f40();
+        TObj* q = (TObj*)((TObj*)FUN_00b3d300())->F_b25f40(mOwner);
         if (q != 0) {
             float pos[3];
             pos[0] = *(float*)((char*)q + 0xc4);
@@ -5257,7 +5274,7 @@ void cResourceProjectile::Explode()
     uint32_t t2 = (uint32_t)mpNode;
     if (t2 != 0) {
         if (mbNotifyOwner != 0) {
-            FUN_00bff2d0((void*)mOwner, 3);
+            ((TObj*)mpNode)->F_bff2d0(mOwner, 3);
         } else {
             *(uint8_t*)(t2 + 0x1e8) = 1;
         }
@@ -5503,7 +5520,7 @@ void TObj::FUN_00cb9810()
             dir[2] = dz * inv;
             unsigned int span = *(uint32_t*)((char*)this + 0x52c)
                               - *(uint32_t*)((char*)this + 0x528);
-            unsigned int r = RandomUint32Uniform(&gMathRandom, span);
+            unsigned int r = SP::sMathRandom.RandomUint32Uniform(span);
             int level = (int)(*(uint32_t*)((char*)this + 0x528) + r);
             void* effect = ((void*(__thiscall*)(void*, uint32_t, float*, int))VF(this, 0x4c))(
                 this, state, dir, 0);
@@ -5831,7 +5848,7 @@ void SP::cCulturalProjectile_s00cb_a050::Explode()
             ((void (__thiscall*)(void*, float))0x00d06270)(pRel, 1.0f);
             Obj_s00cb_a050* pNoun = (Obj_s00cb_a050*)SP_NounManager();
             if ((int)((Fn_p_p)VTSLOT(this, 0x4c))(this) == GetPlayerEmpireOrMinus1()) {
-                if (RandomUint32Uniform(10) == 0) {
+                if (SP::sMathRandom.RandomUint32Uniform(10) == 0) {
                     // 0x00cba9dd secondary effect / fame branch
                     Obj_s00cb_a050* pTool2 = (Obj_s00cb_a050*)((void* (*)(void*))0x00cb4650)(&mpVehicle);
                     int cnt = ((int (__thiscall*)(void*))0x00ca0380)(mpVehicle);
@@ -6717,19 +6734,19 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
     float fStack_324 = 0, fStack_320 = 0, fStack_31c = 0;
     float fStack_318 = 0, fStack_314 = 0, fStack_310 = 0, fStack_30c = 0;
     float f37c, f380, f384, f388, f38c, f390;
-    float f2dc = 0, f2d8 = 0, f2d4 = 0;
+    cXformStub xf;
     float u2f0 = 0, u2ec = 0, u2e8 = 0, f2e4 = 0;
-    unsigned short u2e0 = 0; short s2de = 0;
-    float a2cc[9] = {0}, a2a8[9] = {0};
+    float a2a8[9] = {0};
     float af34[12] = {0};
-    float afbuf[14] = {0};
+    float corners[24] = {0};
+    Vec8Fixed v8;
     float f17, f18, f19, f20, f21, f22;
     float fVar14, fVar15;
     int *piVar4, *piVar1, *piVar2;
     int *piStack_308, *piStack_304 = 0, *piStack_300 = 0;
     float uStack_2fc = 0;
-    unsigned char *puVar12 = 0, *puStack_284, *puStack_280, *puStack_27c, *puStack_274;
-    unsigned char auStack_26c[512] = {0}, auStack_6c[56] = {0};
+    unsigned char *puVar12 = 0;
+    unsigned char auStack_26c[512] = {0};
     float dummy[8] = {0};
 
     eastl_copy_range(param_3->begin, param_3->end);
@@ -6868,10 +6885,10 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
             piVar4 = (int*)FUN_00b3d240();
             ((IObj*)piVar4)->Query(&P, &Q, (void**)&piStack_304, 1);
 
-            puStack_27c = auStack_6c;
-            puStack_274 = auStack_26c;
-            puStack_280 = auStack_26c;
-            puStack_284 = auStack_26c;
+            v8.mpCap = auStack_26c + sizeof(auStack_26c);
+            v8.mpBuf = auStack_26c;
+            v8.mpEnd = auStack_26c;
+            v8.mpBegin = auStack_26c;
             piStack_308 = piStack_300;
             piVar4 = piStack_304;
             if (piStack_304 != piStack_300) {
@@ -6887,23 +6904,21 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
                             float* pos = (float*)((IObj*)piVar1)->GetPosition();
                             f390 = pos[0]; f38c = pos[1]; f388 = pos[2];
                             ((IObj*)piVar1)->Notify();
-                            puVar12 = auStack_6c;
-                            ((IObj*)piVar1)->GetOrient(puVar12);
-                            FUN_00466320(puVar12);
+                            ((cSPBoundingBoxStub*)((IObj*)piVar1)->GetOrient())->GetCorners(corners);
                             float* q = (float*)((IObj*)piVar1)->GetOrientedPosition();
                             u2f0 = q[0]; u2ec = q[1]; u2e8 = q[2]; f2e4 = q[3];
-                            FUN_00409930();
+                            xf.Init();
                             Matrix3FromQuaternion(a2a8, (Vec3*)&u2f0);
-                            for (int i = 0; i < 9; ++i) a2cc[i] = a2a8[i];
-                            f2dc = f390; u2e0 = (unsigned short)(u2e0 | 6);
-                            f2d8 = f38c; s2de = (short)(s2de + 2);
-                            f2d4 = f388;
-                            float* ap = &afbuf[2];
+                            for (int i = 0; i < 9; ++i) xf.mRotation[i] = a2a8[i];
+                            xf.mTranslation[0] = f390; xf.mFlags = (unsigned short)(xf.mFlags | 6);
+                            xf.mTranslation[1] = f38c; xf.mCount = (short)(xf.mCount + 2);
+                            xf.mTranslation[2] = f388;
+                            float* ap = &corners[14];
                             for (int k = 4; k != 0; --k) {
                                 fStack_34c = ap[-2];
                                 fStack_348 = ap[-1];
                                 fStack_344 = ap[0];
-                                FUN_0044d4f0((Vec3*)&fStack_34c);
+                                xf.Apply((Vec3*)&fStack_34c);
                                 f19 = (local_36c * (fStack_34c - fStack_358) +
                                        f18 * (fStack_348 - fStack_338)) +
                                       f17 * (fStack_344 - fStack_394);
@@ -6917,7 +6932,7 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
                                               fStack_368 * (fStack_348 - fStack_338)) +
                                              f20 * (fStack_344 - fStack_394);
                                 if (fStack_314 < fStack_39c && fStack_39c < fStack_340) {
-                                    FUN_00722c60(&fStack_39c);
+                                    v8.Push8(&fStack_39c);
                                 }
                                 ap += 3;
                             }
@@ -6946,13 +6961,13 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
                 fStack_378 = fStack_314 * 0.0f;
             }
             if (param_7 == 1 || param_7 == 4)
-                FUN_00722c60(&fStack_378);
+                v8.Push8(&fStack_378);
         }
 
         // ---- fit the arc and emit points ----
-        puVar12 = puStack_284;
-        if (puStack_284 != puStack_280) {
-            int n = (int)(puStack_280 - puStack_284) >> 3;
+        puVar12 = v8.mpBegin;
+        if (v8.mpBegin != v8.mpEnd) {
+            int n = (int)(v8.mpEnd - v8.mpBegin) >> 3;
             int i = 0;
             fStack_3a8 = 3.4028234e38f;
             if (0 < n) {
@@ -7027,7 +7042,7 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
         // ---- release the candidate list ----
         piVar4 = piStack_304;
         piVar1 = piStack_300;
-        if (puVar12 != 0 && puVar12 != puStack_274) {
+        if (puVar12 != 0 && puVar12 != v8.mpBuf) {
             operator_delete__(puVar12);
             piVar4 = piStack_304;
             piVar1 = piStack_300;
@@ -7263,7 +7278,7 @@ cCombatant_s00cc_15b0* __cdecl GetBestCityTarget(cTribe* tribe, cCombatant_s00cc
         candidates.erase(candidates.mpBegin + (count - 1), candidates.mpEnd);
     }
 
-    cTribeMemberList* members = tribe->GetMembers();
+    cTribeMemberList* members = tribe->FUN_00c8e810();
     RefVector list;
     list.Construct((uint32_t)(members->mpEnd - members->mpBegin), &members->mAllocName);
     cRefObj** cursor = list.mpBegin;
