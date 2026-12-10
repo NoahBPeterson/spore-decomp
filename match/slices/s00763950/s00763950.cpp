@@ -94,4 +94,3 @@ extern "C" bool __stdcall FUN_00763950(int a4, int a8, int a12)
     t1048 = false;
     return (bool)(t1048);
 }
-
