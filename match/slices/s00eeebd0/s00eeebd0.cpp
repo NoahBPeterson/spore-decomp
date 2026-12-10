@@ -354,8 +354,11 @@ static ModelRec238* NextRecord(ModelRec238* r) {
 }
 
 // Masked callees (declarations only).
-extern "C" void* FUN_00401090(void* out);
-extern "C" void* FUN_004df550(void* p);
+// SP::cSPEditorSpeciesManager (this in ecx): GetProfile takes the key to look up on the stack.
+struct SpeciesManager {
+    void* GetProfile(void* key);                   // 0x004df550
+};
+extern "C" SpeciesManager* FUN_00401090();         // 0x00401090: the manager getter, no arguments
 extern "C" int FUN_00c028b0(void* p, int a);
 extern "C" float FUN_004d12a0(int x);
 extern "C" float FUN_00bcd420();
@@ -396,8 +399,7 @@ float FUN_00eeebd0(int a1, uint32_t key, int a3, float scale) {
             return RoundUpToInt(FUN_00bcd420() * scale);
 
         case 0x2b978c46: {
-            void* h = FUN_00401090(&a1);
-            Profile18* profile = (Profile18*)FUN_004df550(h);
+            Profile18* profile = (Profile18*)FUN_00401090()->GetProfile(&a1);
             if (profile) {
                 float v = FUN_004d12a0(FUN_00c028b0(profile, 0)) + profile->mField56c;
                 return RoundUpToInt(v * scale);

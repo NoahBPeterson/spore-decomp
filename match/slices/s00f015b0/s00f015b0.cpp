@@ -358,7 +358,10 @@ void __cdecl FUN_00efd970(uint32_t handle);              // 0x00efd970
 void __cdecl FUN_00efdc00();                             // 0x00efdc00
 void __cdecl FUN_00f011b0();                             // 0x00f011b0 UI::cScenarioTutorialsChecklistUI::BuildScene
 void __cdecl FUN_00ed4e90();                             // 0x00ed4e90
-void __cdecl FUN_00ed54b0(Ent* pEnt);                    // 0x00ed54b0
+// The icon bookkeeping service at g_Svc + 0x14 (this in ecx, the entity on the stack).
+struct cIconService {
+  void Refresh(Ent* pEnt);                               // 0x00ed54b0
+};
 
 struct cSelectionService {
   int32_t Select(uint32_t handle, int32_t unselect);      // 0x00f3bbd0
@@ -405,7 +408,7 @@ void FUN_00f01c20()
   if (0.1f >= fabsf_(pEnt->f220)) {
     FUN_00ed4e90();
   } else {
-    FUN_00ed54b0(pEnt);
+    ((cIconService*)*((void**)((uint8_t*)g_Svc + 0x14)))->Refresh(pEnt);
   }
   cSelectionService* pService = (cSelectionService*)*((void**)((uint8_t*)g_Svc + 0x74));
   bool bFound = g_ScenarioTutorials.CheckObject(handle);

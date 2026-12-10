@@ -227,7 +227,7 @@ extern "C" void  ReadProgressTuning();                                     // 0x
 extern "C" void* SP_NounManager();                                         // 0xb3d300
 extern "C" void* FUN_00ad7380(int a);
 extern "C" uint  FNV1_String8(const char* s, uint h, int a);               // 0x932e80
-extern "C" void* cConnectionDialog_ctor(void* mem);                        // cConnectionDialog::ctor
+extern "C" void* __fastcall cConnectionDialog_ctor(void* mem);              // 0x00810000 cSPUILayout ctor, this in ecx
 extern "C" void* interface_cast_CreatureAnimal(int a);                     // 0xac8960
 extern "C" void* interface_cast_Building(int a);                           // 0xb67720
 
