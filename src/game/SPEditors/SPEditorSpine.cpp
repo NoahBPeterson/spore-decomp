@@ -1884,8 +1884,8 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
   out[5] = cz + offset;
 }
 
-static inline float SqrtSS(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
 
+#pragma float_control(precise, off, push)
 // @ 0x005ce7b0
 namespace SP {
 struct CircleOffset {
@@ -1921,7 +1921,7 @@ bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, cha
       float dx = point.x - other->x;
       float dy = point.y - other->y;
       float reach = other->r - 1.5258789e-05f;
-      float dist = SqrtSS(dx * dx + dy * dy);
+      float dist = sqrtf(dx * dx + dy * dy);
       if (reach > dist)
         break;
     }
@@ -1934,6 +1934,7 @@ bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, cha
   }
   return false;
 }
+#pragma float_control(pop)
 
 // @ 0x005ce9b0
 int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px, float py, unsigned flag)
