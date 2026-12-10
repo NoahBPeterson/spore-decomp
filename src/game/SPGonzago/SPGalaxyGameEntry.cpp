@@ -13943,22 +13943,20 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::SetLayout(const wchar_t* pLayout
     if (!pLayoutName)
         return false;
 
-    bool bInit = mLayout.Init(pLayoutName, 1, true, 0x5b598fa);
+    bool bInit = mLayout.Init(pLayoutName, 0x40464100, true, 0x5b598fa);
     mIsLayoutBroken = bInit ? 0 : 1;
 
     const uint32_t nWindowIds[0x32] = { LAYOUT_WINDOW_IDS };
     for (int32_t i = 0; i < 0x32; ++i) {
-        EA::UTFWin::IWindow* pWindow = mLayout.FindWindowByID(nWindowIds[i], true);
-        if (pWindow)
-            pWindow->AddProc((EA::UTFWin::IWinProc*)this);
+        if (mLayout.FindWindowByID(nWindowIds[i], true))
+            mLayout.FindWindowByID(nWindowIds[i], true)->AddProc((EA::UTFWin::IWinProc*)this);
     }
 
-    EA::UTFWin::IWindow* pPreview = mLayout.FindWindowByID(0x5812792, true);
-    if (pPreview)
-        pPreview->SetFlag(1, false);
+    if (mLayout.FindWindowByID(0x5812792, true))
+        mLayout.FindWindowByID(0x5812792, true)->SetFlag(1, false);
 
     cSPUILayeredObject_s00de_d5a0* pLayer =
-        (cSPUILayeredObject_s00de_d5a0*)FUN_0080f730(GlobalBoundingBox());
+        (cSPUILayeredObject_s00de_d5a0*)FUN_0080f730(AddBoundingBox());
     if (pLayer != mpLayeredObject) {
         if (pLayer)
             pLayer->AddRef();
@@ -13968,15 +13966,14 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::SetLayout(const wchar_t* pLayout
             pOld->Release();
     }
 
-    pPreview = mLayout.FindWindowByID(0x5812792, true);
+    EA::UTFWin::IWindow* pPreview = mLayout.FindWindowByID(0x5812792, true);
     if (pPreview)
         mpLayeredObject->FUN_0080dda0(pPreview, 1);
 
     PopulateContextMenu();
 
-    EA::UTFWin::IWindow* pRoot = mLayout.FindWindowByID(0x5b744bc, true);
-    if (pRoot) {
-        EA::UTFWin::IDrawable* pA = pRoot->GetFill();
+    if (mLayout.FindWindowByID(0x5b744bc, true)) {
+        EA::UTFWin::IDrawable* pA = mLayout.FindWindowByID(0x5b744bc, true)->GetFill();
         void* pB = 0;
         if (pA)
             pB = pA->AsInterface((EA::COM::InterfaceId)0x103c1908);
@@ -13993,9 +13990,8 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::SetLayout(const wchar_t* pLayout
         }
     }
 
-    pRoot = mLayout.FindWindowByID(0x5b73f5b, true);
-    if (pRoot) {
-        EA::UTFWin::IDrawable* pA = pRoot->GetFill();
+    {
+        EA::UTFWin::IDrawable* pA = mLayout.FindWindowByID(0x5b73f5b, true)->GetFill();
         void* pB = 0;
         if (pA)
             pB = pA->AsInterface((EA::COM::InterfaceId)0x103c1908);
@@ -14012,9 +14008,8 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::SetLayout(const wchar_t* pLayout
         }
     }
 
-    pRoot = mLayout.FindWindowByID(0x5b745cc, true);
-    if (pRoot) {
-        EA::UTFWin::IDrawable* pA = pRoot->GetFill();
+    {
+        EA::UTFWin::IDrawable* pA = mLayout.FindWindowByID(0x5b745cc, true)->GetFill();
         void* pB = 0;
         if (pA)
             pB = pA->AsInterface((EA::COM::InterfaceId)0x103c1908);
@@ -14031,9 +14026,8 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::SetLayout(const wchar_t* pLayout
         }
     }
 
-    pRoot = mLayout.FindWindowByID(0x57f74f6, true);
-    if (pRoot) {
-        EA::UTFWin::IDrawable* pA = pRoot->GetFill();
+    {
+        EA::UTFWin::IDrawable* pA = mLayout.FindWindowByID(0x57f74f6, true)->GetFill();
         void* pB = 0;
         if (pA)
             pB = pA->AsInterface((EA::COM::InterfaceId)0x53eb526);
