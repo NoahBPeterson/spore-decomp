@@ -402,6 +402,18 @@ struct cSelf
     void  FUN_01066200(int v);                       // 0x01066200
     void  FUN_00c4cb90(void* a, void* b);            // 0x00c4cb90
     void  FUN_00c50300(void* a, void* b);            // 0x00c50300
+    bool  FUN_00c772c0(unsigned id);                 // 0x00c772c0  HasFlag (ret 4)
+    bool  FUN_00c77bf0(unsigned id);                 // 0x00c77bf0  HasFlagOrInsert (ret 4)
+    bool  FUN_00feba90();                            // 0x00feba90  IsRunning
+    void  FUN_0106dcd0(unsigned id);                 // 0x0106dcd0  PushToolWindowId (ret 4)
+    void  FUN_010666b0();                            // 0x010666b0
+    void  FUN_01048b40(int a, int b);                // 0x01048b40  FilterHelper (ret 8)
+    void* FUN_00ba6490();                            // 0x00ba6490  GetTradeRouteManager
+    void* FUN_01037f60();                            // 0x01037f60  GetPlayerTradeRouteTarget
+    void  FUN_00ae09b0(unsigned id, void* info, int flag);   // 0x00ae09b0  PostAction (ret 0xc)
+    void* FUN_00b8de30();                            // 0x00b8de30
+    int   FUN_01030e10();                            // 0x01030e10  GetMissionID
+    void* FUN_005c65e0();                            // 0x005c65e0  GetCities
 };
 class cSPTimer_s00fd_ade0                                     // 0x18 bytes
 {
@@ -4218,9 +4230,57 @@ bool __thiscall cAppModeSpace::FUN_00fdab40(void* arg)
 }  // namespace SP
 
 // @ 0x00fdabf0
+extern char DAT_01493f14[];                           // 0x01493f14  "SPG_EnteredGalaxy_201"
+void* FUN_00b3d2a0();                                 // 0x00b3d2a0  StarManager
+struct CamInfo_s00fd_abf0 {                           // 0x30 bytes, a reference at +0x2c
+    float mData[11];
+    void* mpRef;
+};
 namespace SP {
 void __thiscall cAppModeSpace::FUN_00fdabf0()
 {
+    cSelf* player = (cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90();
+    if (player == 0)
+        return;
+    if (((cSelf*)FUN_00feb9f0())->FUN_00feba90()) {
+        if (!player->FUN_00c772c0(0x664b306)) {
+            player->FUN_00c77bf0(0x664b306);
+            ((cSelf*)FUN_010666a0())->FUN_0106dcd0(0x2bb8043a);
+            ((cSelf*)FUN_010666a0())->FUN_0106dcd0(0x2bb80439);
+        }
+        if (player->FUN_00c772c0(0x5f1f0bc) && !player->FUN_00c772c0(0x6771acd)) {
+            player->FUN_00c77bf0(0x6771acd);
+            ((cSelf*)FUN_010666a0())->FUN_0106dcd0(0x2bb80438);
+            ((cSelf*)FUN_01046fc0())->FUN_01048b40(1, 1);
+            ((cSelf*)FUN_01046fc0())->FUN_01048b40(2, 1);
+            ((cSelf*)FUN_010666a0())->FUN_010666b0();
+        }
+    } else if (!player->FUN_00c772c0(0x3546dc61)) {
+        cVector* list = (cVector*)((cSelf*)FUN_00feb9f0())->FUN_00fedd50();
+        int count = (int)(list->end - list->begin);
+        for (int i = 0; i < count; ++i) {
+            cSelf* mission = (cSelf*)list->begin[i];
+            if (mission->FUN_01030e10() != 0x7bdbb97d)
+                continue;
+            cSelf* target = (cSelf*)((cSelf*)mission->FUN_00970b30());
+            void* owner = ((cSelf*)*(void**)((char*)target + 0x13c))->FUN_00b8de30();
+            if (owner == 0)
+                continue;
+            float unused[4];
+            CamInfo_s00fd_abf0 info;
+            ((cSelf*)&info)->FUN_00ad79d0(((cSelf*)owner)->FUN_005c65e0(), unused);
+            ((cSelf*)FUN_00b3d4d0())->FUN_00ae09b0(0x89e4246c, &info, 0);
+            FUN_01041c50(DAT_01493f14, 0x3546dc61, 1);
+            ((cSelf*)&info)->FUN_00ad7ad0();
+            break;
+        }
+    }
+    if (((cSelf*)((cSelf*)((cSelf*)FUN_00b3d2a0())->FUN_00ba6490())->FUN_01037f60()) != 0) {
+        if (!player->FUN_00c772c0(0x66270e0)) {
+            player->FUN_00c77bf0(0x66270e0);
+            ((cSelf*)FUN_010666a0())->FUN_0106dcd0(0x46d47ba5);
+        }
+    }
 }
 }  // namespace SP
 
