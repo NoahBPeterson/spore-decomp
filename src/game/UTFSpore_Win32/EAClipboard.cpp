@@ -523,6 +523,8 @@ bool Win32Clipboard_s0092_abb0::WindowProcedure(WString* text)
     return got;
 }
 
+extern "C" void __stdcall FUN_0092ae80();   // 0x0092ae80 window procedure
+
 // @ 0x0092afb0
 Win32Clipboard_s0092_abb0::Win32Clipboard_s0092_abb0(Clipboard_s0092_abb0* owner)
 {
@@ -535,18 +537,29 @@ Win32Clipboard_s0092_abb0::Win32Clipboard_s0092_abb0(Clipboard_s0092_abb0* owner
     mnLocale = 0x409;
     GetVersion();
     if (mbEnabled != false) {
-        char wc[0x28];
-        *(void**)(wc + 0x0) = 0;
-        *(void**)(wc + 0x4) = 0;
-        *(void**)(wc + 0x8) = 0;
-        *(void**)(wc + 0xc) = 0;
-        *(void**)(wc + 0x10) = (void*)0x92ae80;
-        *(void**)(wc + 0x14) = 0;
-        *(void**)(wc + 0x18) = 0;
-        *(void**)(wc + 0x1c) = (void*)4;
-        *(void**)(wc + 0x20) = 0;
-        *(void**)(wc + 0x24) = 0;
-        RegisterClassA(wc);
+        struct WndClassA {
+            unsigned int style;
+            void* lpfnWndProc;
+            int cbClsExtra;
+            int cbWndExtra;
+            HMODULE hInstance;
+            void* hIcon;
+            void* hCursor;
+            void* hbrBackground;
+            const char* lpszMenuName;
+            const char* lpszClassName;
+        } wc;
+        wc.style = 0;
+        wc.lpfnWndProc = (void*)FUN_0092ae80;
+        wc.cbClsExtra = 0;
+        wc.cbWndExtra = 4;
+        wc.hInstance = GetModuleHandleA(0);
+        wc.hIcon = 0;
+        wc.hCursor = 0;
+        wc.hbrBackground = 0;
+        wc.lpszMenuName = 0;
+        wc.lpszClassName = "EAClipboardClass";
+        RegisterClassA(&wc);
         mHWND = CreateWindowExA(0, "EAClipboardClass", "EAClipboard", 0,
                                 (int)0x80000000, (int)0x80000000, (int)0x80000000, (int)0x80000000,
                                 0, 0, GetModuleHandleA(0), 0);
