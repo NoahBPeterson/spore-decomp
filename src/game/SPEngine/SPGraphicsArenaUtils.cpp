@@ -9,9 +9,10 @@
 extern void* g_lightManager;                                  // 0x16c8b44
 extern void* rwSectionInitCombined(void* out, int count, void* data, int a, int b);     // 0x011e4dd0
 extern void* rwArenaSectionsInitialize(void* arr, int count, void* data, int a, int b); // 0x011e4e70
-extern void  arenaFinalize(void* p);                                                    // 0x011e3ed0
-extern void  ehVectorCtor(void* p, int elemSize, int count, void* ctorFn);              // 0x011e0b85
-extern void  ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);              // 0x011e0b22
+struct ArenaOwner { void FUN_011e3ed0(int arena); };   // 0x011e3ed0 (this = the owner in ecx)
+extern void  __stdcall ehVectorCtor(void* p, int elemSize, int count, void* ctorFn, void* dtorFn);   // 0x011e0b85
+extern "C" void __cdecl FUN_006c0fa0(void* p);   // 0x006c0fa0 element constructor
+extern void  __stdcall ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);              // 0x011e0b22
 extern void  sub_f47380(void* p);                                                       // 0x00f47380
 #include <string.h>
 #include "cSPUILayout.h"
@@ -91,15 +92,16 @@ extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
                                         void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
-extern void  arenaFinalize(void* p);                                                    // 0x011e3ed0
-extern void  ehVectorCtor(void* p, int elemSize, int count, void* ctorFn);              // 0x011e0b85
-extern void  ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);              // 0x011e0b22
+extern void  __stdcall ehVectorCtor(void* p, int elemSize, int count, void* ctorFn, void* dtorFn);   // 0x011e0b85
+extern "C" void __cdecl FUN_006c0fa0(void* p);   // 0x006c0fa0 element constructor
+extern void  __stdcall ehVectorDtor(void* p, int elemSize, int count, void* dtorFn);              // 0x011e0b22
 extern void* sub_f473a0(u32 size, const char* name, int a, int b, int c, int d);        // 0x00f473a0
 extern void  sub_f47380(void* p);                                                       // 0x00f47380
 struct BakedArenaResource : PropertyList {   // PropertyList = 0x20 bytes
     u32 field20;      // +0x20  sections
     u32 arr24[4];     // +0x24  resource render objects
     u32 arr34[4];     // +0x34  section render objects
+    void* Construct(void* p2, int count, void* frames, int unique, void* owner);   // 0x006c22b0 (thiscall)
 };
 struct BakedFrameRec {
     u32 d[14];   // 0x38 bytes
@@ -179,9 +181,10 @@ PropertyListObj::PropertyListObj(void* p)
 }
 
 // @ 0x006c22b0
-void* BakeResourceCtor(void* self, void* p2, int count, void* frames, int unique, const char* name)
+void* BakedArenaResource::Construct(void* p2, int count, void* frames, int unique, void* owner)
 {
-    BakedArenaResource* r = (BakedArenaResource*)self;
+    BakedArenaResource* r = this;
+    void* self = this;
 
     // base PropertyList construction (inlined)
     r->vtbl = (void*)0x13ebcdc;
@@ -211,7 +214,7 @@ void* BakeResourceCtor(void* self, void* p2, int count, void* frames, int unique
     r->field20 = (u32)sections;
 
     u32 descArgs[8];
-    ehVectorCtor(descArgs, 8, 4, (void*)0x00c2e4e0);
+    ehVectorCtor(descArgs, 8, 4, (void*)FUN_006c0fa0, (void*)0x00c2e4e0);
     descArgs[0] = 0;
     descArgs[1] = 1;
 
@@ -222,7 +225,7 @@ void* BakeResourceCtor(void* self, void* p2, int count, void* frames, int unique
     void* arena = arenaInitialize(r->arr24, count * 4, 1, 0xcafed00d,
                                   (void*)r->field20, descArgs, (void*)(mgrData + 4));
     r->f18 = (u32)arena;
-    arenaFinalize(arena);
+    ((ArenaOwner*)owner)->FUN_011e3ed0((int)arena);
 
     ehVectorDtor(descBuffer, 8, 4, (void*)0x00c2e4e0);
     ehVectorDtor(descArgs, 8, 4, (void*)0x00c2e4e0);
@@ -275,7 +278,7 @@ u32 sub_6c24b0(void* a, void* b, void* c, int count, int d, int e, const char* n
     BakedArenaResource* res = 0;
     void* mem = sub_f473a0(0x44, "Graphics", 0, 0, 0, 0);
     if (mem != 0)
-        res = (BakedArenaResource*)BakeResourceCtor(mem, b, count, frameArg, unique, name);
+        res = (BakedArenaResource*)((BakedArenaResource*)mem)->Construct(b, count, frameArg, unique, (void*)name);
 
     void* arena = (void*)res->f18;
 
