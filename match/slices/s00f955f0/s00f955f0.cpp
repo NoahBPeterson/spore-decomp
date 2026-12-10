@@ -34,15 +34,30 @@ namespace SP {
 float fabs_f(float);
 
 // ===================== external callees =====================
-void  Sub_f95540(void* self);                 // 0x00f95540
-void  Sub_f94fa0(void* self);                 // 0x00f94fa0
-int   Sub_6237a0(void* self);                 // 0x006237a0
-void  Sub_a7f430(void* self, void* a);        // 0x00a7f430
-void  Sub_936090(void* self, int a);          // 0x00936090
-void* Sub_a70ec0(void* a, void* b, int c);    // 0x00a70ec0
-void  Sub_b5f950(void* self, void* a);        // 0x00b5f950
-int*  Sub_f48a70();                           // 0x00f48a70
-void  Sub_f67540(void* self, float v);        // 0x00f67540
+struct cScriptEffect {
+    void Sub_f95540();                        // 0x00f95540
+    void Sub_f94fa0();                        // 0x00f94fa0
+};
+struct cPropertyListMC {
+    int Sub_6237a0();                         // 0x006237a0 GetModificationCount
+};
+struct cPtrVec {
+    void Sub_a7f430(void* a);                 // 0x00a7f430
+};
+struct cRandomLC {
+    void Sub_936090(int seed);                // 0x00936090 SetSeed
+};
+extern cRandomLC g_16778dc;                   // 0x016778dc
+struct cEffectsWorldRef {
+    void* Sub_a70ec0(int a, int b, void* c);  // 0x00a70ec0 CreateInternalEffect
+};
+struct cRefAssign {
+    void Sub_b5f950(void* a);                 // 0x00b5f950
+};
+struct cTerrainFaceRef {
+    void Sub_f67540(float v);                 // 0x00f67540 SetDepth
+};
+cTerrainFaceRef* Sub_f48a70();                // 0x00f48a70
 int*  Sub_f48aa0(void* self);                 // 0x00f48aa0
 int*  Sub_67dd50();                           // 0x0067dd50
 int*  Sub_67dd70();                           // 0x0067dd70
@@ -196,7 +211,7 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
     (void)a; (void)c;
     char* s = (char*)self;
     if (s[0x18] == 0) {
-        Sub_f95540(self);
+        ((cScriptEffect*)self)->Sub_f95540();
         return 0;
     }
     int* bf = *(int**)(s + 0xbc);
@@ -208,11 +223,11 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
     int ecx = bf[0x30 / 4];
     int v;
     if (ecx)
-        v = Sub_6237a0((void*)(size_t)ecx);
+        v = ((cPropertyListMC*)(size_t)ecx)->Sub_6237a0();
     else
         v = 0;
     if (bf[0x34 / 4] + v != *(int*)(s + 0xc0))
-        Sub_f94fa0(self);
+        ((cScriptEffect*)self)->Sub_f94fa0();
 
     int* edi = (int*)(s + 0xa4);
     int cl;
@@ -227,13 +242,18 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
     float x18 = *(float*)(s + 0x24);
     float x1c = *(float*)(s + 0x1c);
     if (!(x18 == 0.0f && x1c < x18)) {
-        if (!cl)
-            goto after;
+        if (!cl) {
+            *(float*)(s + 0x1c) = x1c + dt;
+            return 0;
+        }
     }
     if (x1c > 0.0f) {
         int cnt = ++*(int*)(s + 0x20);
-        if (cnt >= *(int*)(s + 0xc4))
-            goto tailb;
+        if (cnt >= *(int*)(s + 0xc4)) {
+            void** vt = (void**)*(int*)s;
+            ((void(__thiscall*)(void*, int))vt[3])(s, *(int*)(s + 0xa0));
+            return 0;
+        }
         {
             int* p = (int*)*edi;
             if (p && ((char(__thiscall*)(void*))(*(void***)p)[4])(p)) {
@@ -245,13 +265,13 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
                     void** vt = (void**)*q;
                     ((void(__thiscall*)(void*, int))vt[3])(q, *(int*)(s + 0xa0));
                     if (*(int*)(s + 0xa0) == 0) {
-                        Sub_a7f430((char*)s + 0xa8, edi);
-                        Sub_f95540(self);
+                        ((cPtrVec*)((char*)s + 0xa8))->Sub_a7f430(edi);
+                        ((cScriptEffect*)self)->Sub_f95540();
                     }
                 }
             } else {
-                Sub_a7f430((char*)s + 0xa8, edi);
-                Sub_f95540(self);
+                ((cPtrVec*)((char*)s + 0xa8))->Sub_a7f430(edi);
+                ((cScriptEffect*)self)->Sub_f95540();
             }
         }
         {
@@ -266,7 +286,7 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
             int* tbl = *(int**)(s + 0xd4);
             if (tbl) {
                 int idx = *(int*)(s + 0x20);
-                Sub_936090((void*)0x16778dc, tbl[idx]);
+                g_16778dc.Sub_936090(tbl[idx]);
             }
         }
         {
@@ -275,9 +295,8 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
             int idx = *(int*)(s + 0x20);
             int v2 = arr[idx * 3];
             int off = *(int*)(s + 0x10);
-            int a = (int)Sub_a70ec0((void*)(size_t)v2, (void*)(size_t)off, 0);
-            Sub_b5f950(edi, (void*)(size_t)a);
-            (void)base;
+            void* a = ((cEffectsWorldRef*)(size_t)off)->Sub_a70ec0(v2, 0, (void*)(size_t)base);
+            ((cRefAssign*)edi)->Sub_b5f950(a);
         }
         {
             int* p = (int*)*edi;
@@ -310,9 +329,9 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
                         int idx = *(int*)(s + 0x20);
                         int* q = (int*)*edi;
                         void** vt = (void**)*q;
-                        int* base = Sub_f48a70();
+                        cTerrainFaceRef* base = Sub_f48a70();
                         float fv = *(float*)((char*)arr + idx * 4);
-                        Sub_f67540(base, fv);
+                        base->Sub_f67540(fv);
                     }
                 }
                 {
@@ -343,24 +362,13 @@ int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
         *(float*)(s + 0x1c) = x1c + dt;
         return 0;
     }
-    {
-        int cnt = *(int*)(s + 0x20);
-        if (cnt < *(int*)(s + 0xc4))
-            goto resume;
-    }
-tailb:
+    if (*(int*)(s + 0x20) < *(int*)(s + 0xc4))
+        return 0;
     {
         void** vt = (void**)*(int*)s;
         ((void(__thiscall*)(void*, int))vt[3])(s, *(int*)(s + 0xa0));
         return 0;
     }
-resume:
-    goto doResume;
-doResume:
-    return 0;
-after:
-    *(float*)(s + 0x1c) = x1c + dt;
-    return 0;
 }
 
 // @ 0x00f959f0

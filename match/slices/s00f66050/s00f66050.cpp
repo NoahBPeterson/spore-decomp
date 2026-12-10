@@ -306,6 +306,7 @@ class cEffectsWorld {
 public:
     virtual int AddRef() = 0;
     virtual int Release() = 0;
+    cIVisualEffect* CreateVisualEffect(int effectIndex, int collectionIndex, int flags);   // 0x00A71410
 };
 
 class cDistGrid {
@@ -464,8 +465,6 @@ using namespace SP;
 // ---- external helpers (addresses in comments) ----
 cTerrainSphere* __cdecl SP_GetActiveTerrainSphere();          // 0x00F48AA0
 double __cdecl SP_AngleToCos(float a);                        // 0x00F63E10
-cIVisualEffect* __stdcall CreateVisualEffect(int effectIndex, int collectionIndex, int flags);
-                                                              // 0x00A71410
 cResourceManager* __cdecl ResourceMan_GetManager();           // 0x0067DCD0
 
 // ---- renderer helpers (unknown classes, named by role) ----
@@ -609,7 +608,7 @@ void SP::cDistGrid::ActivateCell(cCell* cell, int level, float minHeight, float 
 
         AutoRefCount<cIVisualEffect>& slot = *pSlot;
         cIVisualEffect* effect =
-            CreateVisualEffect(pInfo->mEffectIndex, mCollectionIndex, 0);
+            mWorld.mpObject->CreateVisualEffect(pInfo->mEffectIndex, mCollectionIndex, 0);
         slot = effect;
         if (slot.mpObject) {
             SetupEffect(*pInfo, slot.mpObject, *cell, level, face, x, y);

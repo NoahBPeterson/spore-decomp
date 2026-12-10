@@ -478,6 +478,8 @@ struct cParticleUpdateParams {
     float   mFieldA0;                               // +0xa0
     uint8_t mPadA4[0x114];
     uint32_t mField1b8;                             // +0x1b8
+    bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition); // 0x00f58a60 (name guessed)
+    bool ApplyForceMap(cParticle* particle, float dt);  // 0x00f595e0
 };
 
 struct cParticleQuadTable {
@@ -500,8 +502,6 @@ void*            g_particleAdvanceTable[16];        // 0x015b0c00 (name guessed)
 
 bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out); // 0x00a79500
 bool AdvanceCloud(cParticle* particle, float dt, cParticlesDescription* desc, cParticlesEffect* effect); // 0x00f58120
-bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition); // 0x00f58a60 (name guessed)
-bool ApplyForceMap(cParticle* particle, float dt);  // 0x00f595e0 (name guessed)
 
 // @ 0x00f5eb30
 void InitParticleQuadTables(bool init)
@@ -554,9 +554,9 @@ bool UpdateParticleMotion(cParticle* particle, float dt, cParticlesDescription* 
         particle->mBase.mVelocity.y *= damping;
         particle->mBase.mVelocity.z *= damping;
 
-        if (((desc->mFlags >> 12) & 1) != 0 && !FUN_00f58a60(particle, &oldPosition))
+        if (((desc->mFlags >> 12) & 1) != 0 && !params->FUN_00f58a60(particle, &oldPosition))
             return false;
-        if (params->mField1b8 != 0 && !ApplyForceMap(particle, step))
+        if (params->mField1b8 != 0 && !params->ApplyForceMap(particle, step))
             return false;
 
         dt -= step;
