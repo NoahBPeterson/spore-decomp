@@ -460,6 +460,10 @@ struct CCitizenOps {
     u32   FUN_00c22dc0();                             // 0x00c22dc0
     void* FUN_00c22f50();                             // 0x00c22f50 GetTribe
     char  FUN_00c232d0();                             // 0x00c232d0 IsLeader
+    char  FUN_00c0b760();                             // 0x00c0b760
+    void* FUN_00c0ee60();                             // 0x00c0ee60
+    int   FUN_00c0c1b0();                             // 0x00c0c1b0
+    float FUN_00c0b9c0();                             // 0x00c0b9c0
 };
 #define CIT(p) ((CCitizenOps*)(p))
 void* __cdecl FUN_00cc8830(void* citizen);                           // 0x00cc8830
@@ -480,19 +484,17 @@ struct CStrategyOps {
     void  FUN_00cc8a30(void* pose, void* citizen);    // 0x00cc8a30
 };
 #define STRAT(p) ((CStrategyOps*)(p))
-void  __cdecl FUN_00e0f9c0(void* minimap, void* a, int b, int c);    // 0x00e0f9c0 RemoveIcon
-void  __cdecl FUN_00e10580(void* minimap, void* a, void* b, int c, int d); // 0x00e10580 AddIcon
+struct S00e10580 { void __thiscall FUN_00e10580(void* citizen, void* icon, int a, int b); }; // cSPUIMinimapWin::AddIcon
 struct S00e25710 { void* __thiscall FUN_00e25710(); };                  // cSPUIPosse ctor (0x00e25710)
 struct TreeFind { void find(void* out, void* key); };               // 0x00e5c780 rbtree::find
 void* __cdecl FUN_00921580(void* node);                              // 0x00921580 RBTreeIncrement
 void* GetImageFromLayout(cSPUILayout* layout, int id);              // 0x008061c0 (Spui/SPUIHelpers.h; that header's own AutoRef/Rect/Msg clash with this file's)
-void* __cdecl FUN_00bca2c0();                                        // 0x00bca2c0 FirstPending
+struct S00bca2c0 { void* __thiscall FUN_00bca2c0(); };                  // cAgentOrderManager::FirstPending
 void* __cdecl FUN_00cca0c0(void* p);                                 // 0x00cca0c0
 void* __cdecl FUN_00c9cec0(u32 id);                                  // 0x00c9cec0
 void* __cdecl FUN_00b3d300();                                        // 0x00b3d300 NounManager
-void* __cdecl FUN_00bfc5f0(void* nounManager);                       // 0x00bfc5f0 GetPlayerTribe
-bool  __cdecl FUN_00c8e870(void* tribe);                             // 0x00c8e870
-bool  __cdecl FUN_00c8e850(void* tribe);                             // 0x00c8e850
+struct S00c8e870 { bool __thiscall FUN_00c8e870(); };                  // cTribe
+struct S00c8e850 { bool __thiscall FUN_00c8e850(); };                  // cTribe
 void* __cdecl FUN_00cd40b0();                                        // 0x00cd40b0 cTribeModeStrategy::Instance
 struct S006b5770 { void __thiscall ctor(u32 a, u32 b, const wchar_t* s); }; // cString ctor 0x6b5770
 struct S006b55c0 { const wchar_t* __thiscall GetText(); };                  // cString::GetText 0x6b55c0
@@ -591,8 +593,11 @@ void* __cdecl FUN_0067ddd0();                                     // EffectsMana
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
-void  __cdecl FUN_0061df40(void* p);
-void  __cdecl FUN_00c99c30(void* tribe);                          // cTribe::ChooseNewHutModel
+struct MsgRef {                                                   // SP::Pollen::RefObject: holds a reference on a message
+    void* mpObject;
+    MsgRef(void* p);                                              // 0x0061df40
+};
+struct S00c99c30 { void __thiscall FUN_00c99c30(); };              // cTribe::ChooseNewHutModel
 struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
 struct S00e25b50 { void* __thiscall FUN_00e25b50(); };                 // cSPUIPosseItemTribeGhostShell ctor
 struct S00bfc5d0 { bool __thiscall FUN_00bfc5d0(); };
@@ -609,7 +614,7 @@ struct S00cd4460 { bool __thiscall FUN_00cd4460(uint32_t k); };       // Terrain
 struct S00cd6980 { void __thiscall FUN_00cd6980(uint32_t e); };       // SignalTribeEvent
 struct S00bfc5e0 { void __thiscall FUN_00bfc5e0(bool b); };           // on key+0x5a8
 void* __cdecl FUN_00b3d350();                                     // PlanetModel
-void  __cdecl FUN_00b7e3b0(void* pm, Vector3* out, const Vector3* p); // GetNormalAt
+struct S00b7e3b0 { void __thiscall FUN_00b7e3b0(Vector3* out, const Vector3* p); }; // cPlanetModel::GetNormalAt
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
 Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // CopyVertex3D
 void __cdecl FUN_00cc8b50(Vertex3D* d, Vertex3D* f, Vertex3D* l); // CopyBackwardVertex3D
@@ -645,7 +650,7 @@ struct Vec3D {
     void      InsertAt(Vertex3D* pos, Vertex3D* val);              // 0x00ccba20
     Vertex3D* Insert(Vertex3D* pos, Vertex3D* val);                // 0x00ccbc90
 };
-struct TreeIter { CitizenNode* mpNode; };
+struct TreeIter { CitizenNode* mpNode; TreeIter() {} };  // user constructor: returned through a hidden pointer, as retail does
 struct EffectTree {
     void* mpNode00;      // +0x00
     void* mpEnd04;       // +0x04
@@ -711,7 +716,7 @@ struct cTDS {
     void  FUN_00ccb2c0(float dt);                                               // 0x00ccb2c0
     bool  HandleMessage(uint32_t id, void* msg);                                // 0x00ccb420
     void  FUN_00ccbb60(void* key);                                              // 0x00ccbb60
-    void  FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b);         // 0x00ccbd10
+    void  FUN_00ccbd10(void* a, void* a2, Vector3* p, float f, int kind, bool b); // 0x00ccbd10
 };
 // ---- items of slice s00ccaff0 end
 
@@ -772,56 +777,27 @@ typedef Vec3*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
-void  TimerOwner_Ctor(void* self);                                     // 0x00af14b0
-void  TimerOwner_Dtor(void* self);                                     // 0x00af1430
+struct TimerOwner {                                                   // SP::TimerOwner (_at_00af0000.cpp)
+    TimerOwner* Ctor();                                               // 0x00af14b0
+    void        Dtor();                                               // 0x00af1430
+};
 void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Messaging::RemoveHandler
-void  FUN_00b759b0(void* p, u32 count);                                // 0x00b759b0
-void* FUN_00b75910(void* container, void* pair);                       // 0x00b75910
-void  FUN_00eb6280(void* p);                                           // 0x00eb6280
 void* FUN_0067de40();                                                  // 0x0067de40
-void* FUN_00ce6610(void* self);                                        // 0x00ce6610
-void* FUN_00ce97b0(void* self);                                        // 0x00ce97b0 cSelectionEffectStreamer
-void* FUN_00b3d3e0(u32 a, u32 b);                                      // 0x00b3d3e0 SP::EventLog
-void  FUN_00dd5a10(void* self, u32 a);                                 // 0x00dd5a10
-void* FUN_00cc5a70(void* self);                                        // 0x00cc5a70 SimSingleton ctor
-void* FUN_006f3d00(void* self);                                        // 0x006f3d00 cModelInstanceSet ctor
-void  FUN_00921260(void* pool, void* arena, u32 a, u32 b, u32 c, u32 d); // 0x00921260 fixed_pool_base::init
+struct S00ce6610 { void* __thiscall FUN_00ce6610(); };                 // tribe-UI singleton constructor
+struct S00ce97b0 { void* __thiscall FUN_00ce97b0(); };                 // cSelectionEffectStreamer constructor
+struct S00cc5a70 { void* __thiscall FUN_00cc5a70(); };                 // SimSingleton constructor
+struct S00dd5a10 { void __thiscall FUN_00dd5a10(); };                  // on the object SP::EventLog returns
+void* __stdcall FUN_00b3d3e0(float a, float b);                        // 0x00b3d3e0 SP::EventLog (pops 8)
 u32   FUN_00921340(u32 size);                                          // 0x00921340
-u32   FUN_009213c0(void* p);                                           // 0x009213c0
-void  FUN_00ccac60(u32 a1, u32 a2, void* a3, void* a4, u32 a5, void* a6, void* pool); // 0x00ccac60
-void  FUN_00daee00(void* self, u32 v);                                 // 0x00daee00
-void* FUN_00ccad80(u32 header, void* end, void* value, u8 flags);     // 0x00ccad80
-void* FUN_00ccc120(void* self, void* node, void* value);               // 0x00ccc120
-void* FUN_00ccc070(void* self, void* value);                           // 0x00ccc070
-void* FUN_00e5c780_s00cc_c190(void* self, void* out, void* key);                  // 0x00e5c780 rbtree::find
-void* FUN_00572660(void* self, void* obj);                             // 0x00572660 AutoRefCount ctor
-void  FUN_00e0f9c0(void* minimap, void* citizen, i32 a, i32 b);        // 0x00e0f9c0 RemoveIcon
-void  FUN_00e10580(void* minimap, void* citizen, void* icon, i32 a, i32 b); // 0x00e10580 AddIcon
-void* GetTribe(void* citizen);                                         // 0x00c22f50
-u32   FUN_00c22dc0(void* citizen);                                     // 0x00c22dc0
-char  FUN_00c0b770(void* creature);                                    // 0x00c0b770
-char  FUN_00c0b760(void* creature);                                    // 0x00c0b760
-void* FUN_00c0ee60(void* creature);                                    // 0x00c0ee60
-float FUN_00c0c1b0(void* creature);                                    // 0x00c0c1b0
-float FUN_00c0b9c0(void* creature, i32 a, i32 b);                      // 0x00c0b9c0
-float FUN_00bfc490(void* contact, i32 a, i32 b);                       // 0x00bfc490
-void* FUN_00cc8ed0(void* posseSet, void* citizen);                     // 0x00cc8ed0
-u32   FUN_00cc88e0(void* posseSet, u32 key);                           // 0x00cc88e0
-void* FUN_00e24c90(void* child, void* citizen);                        // 0x00e24c90 FindItem
-void  FUN_00ccb0f0(void* self, void* citizen);                         // 0x00ccb0f0
-void  FUN_00cc9460(void* self, void* tribe);                           // 0x00cc9460 MakeTribeIcon
-void  FUN_00cca880(void* self, void* citizen, u32 a);                  // 0x00cca880
-u32   FUN_00cca3d0(void* self, void* citizen);                         // 0x00cca3d0
-void  FUN_00cca5b0(void* self, void* key, u32 activity);               // 0x00cca5b0 SetPosseActivity
-void* FUN_00ccbd10(void* self, float a, u8 b, float c, void* d, void* e); // 0x00ccbd10
-void* FUN_00cc5100(void* self, void* citizen);                         // 0x00cc5100
-void* FUN_00bca2c0(void* self);                                        // 0x00bca2c0 FirstPending
+struct S00cc5100 { float __thiscall FUN_00cc5100(void* citizen); };    // SimSingleton: elapsed ratio of a citizen
+struct S00b5ca60 { char __thiscall FUN_00b5ca60(); };                  // on the object FUN_00b3d230 returns
 void* FUN_00b3d230();                                                  // 0x00b3d230
-char  FUN_00b5ca60(void* self);                                        // 0x00b5ca60
-void  FUN_00b69990(void* self);                                        // 0x00b69990
-void* FUN_00b199a0(void* self);                                        // 0x00b199a0
-void* FUN_00ad7360(void* self);                                        // 0x00ad7360
-void* FUN_00d9f530(void* obj);                                         // 0x00d9f530
+void  FUN_00b69990(void* self);                                        // 0x00b69990 (cdecl)
+void* FUN_00b199a0(void* self);                                        // 0x00b199a0 (cdecl)
+void* FUN_00ad7360(void* self);                                        // 0x00ad7360 (cdecl)
+void* FUN_00d9f530(void* obj);                                         // 0x00d9f530 (cdecl)
+struct FloatGetter { float __thiscall FUN_00bfc490(); };               // 0x00bfc490 (this = creature + 0x5a8)
+void* FUN_00ccad80(u32 header, void* end, void* value, u8 flags);     // 0x00ccad80
 struct ModelSet {                          // SP::cModelInstanceSet (stride 0x60)
     void* m_vtable;                        // +0x00
     u8    m_pad04[0x0c - 0x04];
@@ -832,12 +808,32 @@ struct ModelSet {                          // SP::cModelInstanceSet (stride 0x60
     void* m_slot34;                        // +0x34  object released through its vtable slot 1
     u8    m_pad38[0x60 - 0x38];
 
-    void* Ctor() { return FUN_006f3d00(this); }   // 0x006f3d00
+    void* FUN_006f3d00();                  // 0x006f3d00 constructor
+    void* Ctor() { return FUN_006f3d00(); }
+};
+struct PoolHeader {                        // eastl::fixed_pool_base (0x18 bytes)
+    void* mpHead;                          // +0x00
+    void* mp04;                            // +0x04
+    void* mpBegin;                         // +0x08
+    void* mpEnd;                           // +0x0c
+    u32   mNodeSize;                       // +0x10
+    void* mpOverflow;                      // +0x14
+    void  init(void* arena, u32 size, u32 nodeSize, u32 align, u32 offset);   // 0x00921260
+};
+struct RehashPolicy {                      // eastl::prime_rehash_policy
+    float mMaxLoadFactor;                  // +0x00
+    float mGrowthFactor;                   // +0x04
+    u32   mNextResize;                     // +0x08
+    u32   GetBucketCount(u32 n);           // 0x009213c0
 };
 struct OrnamentPool {                      // strategy +0x2c0, 0x218 bytes
     u8 raw[0x218];
 
     void* FUN_00cccb00(u32 arg1, u32 arg2);    // 0x00cccb00
+    void  Free(void* buckets, u32 count);      // 0x00b759b0
+    void* Unlink(void* out, void* node, void* bucket);   // 0x00b75910
+    void  FUN_00ccac60(u32 a1, u32 a2, void* a3, void* a4, u32 a5, void* a6, void* alloc);   // 0x00ccac60 hashtable constructor
+    void  FUN_00daee00(u32 bucketCount);       // 0x00daee00 DoRehash
 };
 struct CitizenTree {                       // strategy +0x94  eastl::rbtree<...>
     u32   mCount;                          // +0x00  (= strategy +0x94)
@@ -850,6 +846,9 @@ struct CitizenTree {                       // strategy +0x94  eastl::rbtree<...>
 
     void* FUN_00ccc120(void* node, const void* value); // 0x00ccc120
     void* DoInsertValue(void* value);      // 0x00cccbd0
+    void* Find(void* out, void* key);      // 0x00e5c780 rbtree::find
+    void* FindOrInsert(void* keyRef);      // 0x00ccc070
+    void  FUN_00eb6280(void* root);        // 0x00eb6280 erase subtree
 };
 struct IconDef_s00cc_c190 {                           // 0x24-byte icon description handed to AddIcon
     u32   mColor;                          // +0x00
@@ -916,7 +915,7 @@ struct cTribeDisplayStrategy_s00cc_c190 {
 void* NounManager_s00cc_d050();                     // 0x00b3d300
 void* TribeModeInstance();               // 0x00cd40b0  SP::cTribeModeStrategy::Instance
 void* FindWindowByID(u32 id);            // 0x00e012b0  cSPUIGlobalUI::FindWindowByID
-void* FUN_00401020(void* swatch);        // 0x00401020  SwatchManager::GetOrCreate
+void* FUN_00401020();                    // 0x00401020  SwatchManager instance
 struct GlobalUI_s00cc_d050 { void* FindWindowByID(u32 id); };   // 0x00e012b0 thiscall
 struct Svc28a80 { void Call(); };                    // 0x00e28a80
 struct Svc8ba0  { void Call(); };                    // 0x00cc8ba0
@@ -924,7 +923,7 @@ struct SvcE31130{ void Call(); };                    // 0x00e31130
 struct SvcEB6280{ void Call(void* node); };          // 0x00eb6280
 struct SvcB225d0{ void Call(void* noun); };          // 0x00b225d0
 struct Svc81ad0 { void Shutdown(u32 flag); };        // 0x00811ad0
-struct Svc5f0a60{ void RemoveContent(); };           // 0x005f0a60
+struct Svc5f0a60{ void FUN_005f0a60(void* swatch); };     // 0x005f0a60 cSPSwatchManager::ReleaseSwatch
 struct SvcReleaseIf { void Call(); };                // 0x006f33d0
 struct SvcAssign  { void* Call(const void* src); };  // 0x00537dc0 cSPTransformOps::Assign
 struct Svc759b0   { void Free(void* buckets, u32 count); };  // 0x00b759b0
@@ -1777,9 +1776,9 @@ void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
     u8* p = (u8*)this;
     u8* c = (u8*)citizen;
     if (ld32(p, 0x70) != 0 && CIT(citizen)->FUN_00c22f50() != 0) {
-        FUN_00e0f9c0(*(void**)((char*)p + 0x70), citizen, 1, 0);
+        ((S00e0f9c0*)*(void**)((char*)p + 0x70))->FUN_00e0f9c0(citizen, 1, 0);
 
-        u8 rec[0x20];
+        u8 rec[0x24];
         *(u32*)(rec + 0x00) = 0;
         *(u32*)(rec + 0x04) = 0;
         *(u32*)(rec + 0x08) = 0;
@@ -1788,6 +1787,7 @@ void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
         *(u32*)(rec + 0x14) = 0;
         *(u32*)(rec + 0x18) = 0;
         *(u32*)(rec + 0x1c) = 0;
+        *(u32*)(rec + 0x20) = 0;
 
         float* col = (float*)(*(void*(__thiscall**)(void*))((char*)vtbl(c) + 0xe0))((void*)c);
         u32 r = (u32)(long long)(col[0] * 255.0f);
@@ -1800,7 +1800,17 @@ void cTribeDisplayStrategy::FUN_00cc9e20(void* citizen)
         *(u32*)(rec + 0x08) = *(u32*)(pos + 0x04);
         *(u32*)(rec + 0x0c) = *(u32*)(pos + 0x08);
 
-        FUN_00e10580(*(void**)((char*)p + 0x70), citizen, rec, 0, 0);
+        // the icon record holds a reference on the citizen while the icon is added
+        if (citizen != *(void**)(rec + 0x14)) {
+            void* old = *(void**)(rec + 0x14);
+            (*(void(__thiscall**)(void*))vtbl(c))((void*)c);
+            *(void**)(rec + 0x14) = citizen;
+            if (old != 0)
+                (*(void(__thiscall**)(void*))((char*)vtbl(old) + 4))(old);
+        }
+        ((S00e10580*)*(void**)((char*)p + 0x70))->FUN_00e10580(citizen, rec, 0, 0);
+        if (*(void**)(rec + 0x14) != 0)
+            (*(void(__thiscall**)(void*))((char*)vtbl(*(void**)(rec + 0x14)) + 4))(*(void**)(rec + 0x14));
     }
 
     void* ps = *(void**)((char*)p + 0x78);
@@ -2033,12 +2043,12 @@ void cPosseSet::Init()
 // @ 0x00cca3d0
 u32 cTribeDisplayStrategy::FUN_00cca3d0(void* citizen)
 {
-    u8* p = (u8*)this;
-    u8* c = (u8*)citizen;
+    u8* p = (u8*)citizen;       // retail reads everything through the citizen; ecx is not used
+    void* orders = *(void**)((char*)p + 0xb4c);
     if (ldu8(p, 0xb5e) != 0) {
         return 0;
     }
-    u32 v = ldu32(*(void**)((char*)p + 0xb4c), 0x1d8);
+    u32 v = ldu32(orders, 0x1d8);
     if (v < 0x4639cd2) {
         if (v == 0x4639cd1) return 7;
         if (v < 0x4625f65) {
@@ -2046,7 +2056,7 @@ u32 cTribeDisplayStrategy::FUN_00cca3d0(void* citizen)
             if (v == 0x4611ff4) return 8;
             if (v == 0x461300f) return 3;
             if (v == 0x4623e0c) {
-                void* o = FUN_00bca2c0();
+                void* o = ((S00bca2c0*)orders)->FUN_00bca2c0();
                 if (o != 0) {
                     int k = *(int*)o;
                     if (k == 8) return 4;
@@ -2054,7 +2064,7 @@ u32 cTribeDisplayStrategy::FUN_00cca3d0(void* citizen)
                 }
             }
         } else if (v == 0x462854d) {
-            void* o = FUN_00bca2c0();
+            void* o = ((S00bca2c0*)orders)->FUN_00bca2c0();
             if (o != 0 && *(int*)o == 3) {
                 void* a = FUN_00cca0c0((char*)o + 0x28);
                 if (a != 0) {
@@ -2085,13 +2095,13 @@ u32 cTribeDisplayStrategy::FUN_00cca3d0(void* citizen)
             return 0xe;
         }
     }
-    void* q = (void*)(*(int(__thiscall**)(void*))((char*)vtbl(p) + 0x20))(p);
+    void* sub = p + 0x58;
+    void* q = (void*)(*(int(__thiscall**)(void*))((char*)vtbl(sub) + 0x20))(sub);
     if (q != 0) {
         u32 id = (u32)(*(int(__thiscall**)(void*))((char*)vtbl(q) + 0x1c))(q);
         if (id == 0x3c19bc97) return 6;
         if (id == 0xf09b40e0) return 2;
     }
-    (void)c;
     return 0;
 }
 
@@ -2131,12 +2141,12 @@ void cTribeDisplayStrategy::SetPosseActivity(void* key, int activity)
         (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0xe7032112, ldu32(p, 0x74), 0);
         return;
     case 3: {
-        void* tribe = FUN_00bfc5f0(FUN_00b3d300());
-        if (FUN_00c8e870(tribe) == 0) {
+        void* tribe = ((S00bfc5f0*)FUN_00b3d300())->FUN_00bfc5f0();
+        if (((S00c8e870*)tribe)->FUN_00c8e870() == 0) {
             (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0xaf899239, ldu32(p, 0x74), 0);
             return;
         }
-        if (FUN_00c8e850(tribe) != 0) {
+        if (((S00c8e850*)tribe)->FUN_00c8e850() != 0) {
             (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x1088670e, ldu32(p, 0x74), 0);
         } else {
             (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x9f9c8136, ldu32(p, 0x74), 0);
@@ -2612,7 +2622,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
         if (!f8) {
             SlotMessage* m = static_cast<SlotMessage*>(operator new[](0x40, "App", 0, 0, 0, 0));
             m = m ? m->Construct(0) : 0;
-            FUN_0061df40(m);
+            MsgRef ref(m);
             m->body[(0x30 - 0x08) / 4] = 0x68b2082;
             *(void**)((uint8_t*)m + 8) = base;
             void* ms = FUN_0067dcc0();
@@ -2646,7 +2656,7 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
         void* mgr = FUN_00b3d300();
         void* tribe = ((S00bfc5f0*)mgr)->FUN_00bfc5f0();
         if (!tribe || tribe != r) break;
-        FUN_00c99c30(tribe);
+        ((S00c99c30*)tribe)->FUN_00c99c30();
         void* e = (*(void* (__thiscall*)(void*))VF(tribe, 0xac))(tribe);
         if (!e) break;
         void* e2 = (*(void* (__thiscall*)(void*))VF((uint8_t*)e + 0x34, 0xac))((uint8_t*)e + 0x34);
@@ -2812,9 +2822,10 @@ Vertex3D* Vec3D::Insert(Vertex3D* pos, Vertex3D* val)
 }
 
 // @ 0x00ccbd10
-void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
+void cTDS::FUN_00ccbd10(void* a, void* a2, Vector3* p, float f, int kind, bool b)
 {
     (void)a;
+    (void)a2;
     bool bVar4 = false;
     uint8_t bVar5 = 0;
     if (!(g1582ff0 < f))
@@ -2886,7 +2897,7 @@ void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
     Vector3 src = *p;
     Vector3 normal;
     void* pm = FUN_00b3d350();
-    FUN_00b7e3b0(pm, &normal, &src);
+    ((S00b7e3b0*)pm)->FUN_00b7e3b0(&normal, &src);
     Vector3 ortho;
     SP::FindOrthoVector(&ortho, normal);
     rw::math::fpu::Matrix33Template<float, 0> m;
@@ -2980,7 +2991,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
         operator_delete(m_p4d8);
 
     // The ornament pool releases its backing store, then recycles the free-list node.
-    FUN_00b759b0(*(void**)(m_pool.raw + 0x04), *(u32*)(m_pool.raw + 0x08));
+    m_pool.Free(*(void**)(m_pool.raw + 0x04), *(u32*)(m_pool.raw + 0x08));
     {
         void* nodes = *(void**)(m_pool.raw + 0x04);
         *(u32*)(m_pool.raw + 0x0c) = 0;
@@ -3029,7 +3040,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
         }
     }
 
-    FUN_00eb6280(m_tree.mP0c);
+    m_tree.FUN_00eb6280(m_tree.mP0c);
 
     // The posse set is intrusive as well.
     {
@@ -3062,7 +3073,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
     m_vt40 = g_vtblMixContent;
     m_vt3c = g_vtblMixRes;
     m_vt38 = g_vtblMixDisp;
-    TimerOwner_Dtor(this);
+    ((TimerOwner*)this)->Dtor();
 }
 
 // @ 0x00ccc400
@@ -3070,10 +3081,10 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
 {
     if (m_minimap == 0)
         return;
-    if (GetTribe(citizen) == 0)
+    if (CIT(citizen)->FUN_00c22f50() == 0)
         return;
 
-    FUN_00e0f9c0(m_minimap, citizen, 1, 0);
+    ((S00e0f9c0*)m_minimap)->FUN_00e0f9c0(citizen, 1, 0);
 
     // Build the icon description on the stack.
     IconDef_s00cc_c190 icon;
@@ -3116,29 +3127,29 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
         if (m_posse != 0) {
             ((Fn_void_v)VTSLOT(citizen, 0x00))(citizen);
             void* found = 0;
-            FUN_00e5c780_s00cc_c190(&m_tree, &found, citizen);
+            void* key = citizen;
+            m_tree.Find(&found, &key);
             ((Fn_void_v)VTSLOT(citizen, 0x04))(citizen);
-            if (found == m_tree.mAnchor) {
-                FUN_00cc8ed0(m_posse, citizen);
+            if (found == (char*)this + 0x98) {
+                STRAT(m_posse)->FUN_00cc8ed0(citizen);
 
-                void* ref = 0;
-                FUN_00572660(&ref, citizen);
+                IRefCountPtr ref((IRefCount*)citizen);
 
-                void* node = FUN_00ccc070(&m_tree, citizen);
+                void* node = m_tree.FindOrInsert(&ref);
                 *(void**)node = citizen;
                 *(u32*)((char*)node + 4) = 0;
                 *(u32*)((char*)node + 8) = 0;
-                if (citizen != 0)
-                    ((Fn_void_v)VTSLOT(citizen, 0x04))(citizen);
+                if (ref.mp != 0)
+                    ((Fn_void_v)VTSLOT(ref.mp, 0x04))(ref.mp);
 
-                FUN_00cca880(this, citizen, FUN_00c22dc0(citizen));
+                ((cTribeDisplayStrategy*)this)->FUN_00cca880(citizen, CIT(citizen)->FUN_00c22dc0());
             }
         }
         icon.mKind |= 8;
     }
 
-    FUN_00e10580(m_minimap, citizen, &icon, 0, 0);
-    FUN_00cc9460(this, GetTribe(citizen));
+    ((S00e10580*)m_minimap)->FUN_00e10580(citizen, &icon, 0, 0);
+    ((S00cc9460*)this)->FUN_00cc9460(CIT(citizen)->FUN_00c22f50());
 
     if (icon.mRef != 0)
         ((Fn_void_v)VTSLOT(icon.mRef, 0x04))(icon.mRef);
@@ -3150,154 +3161,124 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
     if (m_posse == 0)
         return;
 
-    void* end  = m_tree.mEnd;
-    void* node = m_tree.mAnchor;
-    for (; node != end; node = FUN_00921580(node)) {
-        {
-            void* observer = *(void**)((char*)node + 0x10);
-            void* posseSet = m_posse;
+    for (void* node = m_tree.mEnd; node != (char*)this + 0x98; node = FUN_00921580(node)) {
+        void* observer = *(void**)((char*)node + 0x10);
+        void* posseSet = m_posse;
 
-            u32 slot = 5;
-            if (FUN_00c0b770(observer) != 0)
-                slot = FUN_00cc88e0(posseSet, FUN_00c22dc0(observer));
+        u32 slot = 5;
+        if (CIT(observer)->FUN_00c0b770() != 0)
+            slot = (u32)POSSE(posseSet)->FUN_00cc88e0(CIT(observer)->FUN_00c22dc0());
 
-            void* child = *(void**)((char*)posseSet + slot * 4 + 8);
-            void* item  = FUN_00e24c90(child, observer);
+        void* child = *(void**)((char*)posseSet + slot * 4 + 8);
+        PosseItem* item = (PosseItem*)POSSE(child)->FUN_00e24c90(observer);
 
-            if (observer != 0 && item != 0) {
-                // Refresh the selected item's parameter read-outs.
-                if (*(u8*)((char*)observer + 0xb5e) == 0) {
-                    void* state = *(void**)item;
-                    float v1 = FUN_00c0b9c0(observer, 1, 1);
-                    ((Fn_void_i)VTSLOT(state, 0x80))(state, (i32)0x3d99184u);
-                    (void)v1;
-                    float v2 = FUN_00bfc490(At(observer, 0x5a8), 1, 1) * g_animScale;
-                    (void)v2;
-                    ((Fn_void_i)VTSLOT(state, 0x80))(state, (i32)0x3d99162u);
-                }
+        if (observer == 0)
+            continue;
 
-                // Make sure the Simulator singleton exists, then drive it.
-                if (FUN_00c0b760(observer) == 0) {
-                    if (g_SimSingleton == 0) {
-                        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
-                        g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
-                    }
-                    if (g_SimSingleton != 0) {
-                        (void)FUN_00cc5100(g_SimSingleton, observer);
-                        void* state = *(void**)item;
-                        (void)state;
-                    }
-                }
-
-                FUN_00ccb0f0(this, observer);
-
-                if ((*(u8*)((char*)node + 0x18) & 2) != 0) {
-                    void* nm = FUN_00b3d230();
-                    if (FUN_00b5ca60(nm) != 0)
-                        FUN_00b69990(observer);
-                }
-
-                FUN_00cca5b0(this, observer, FUN_00cca3d0(this, observer));
+        if (item != 0) {
+            // Refresh the selected item's parameter read-outs.
+            if (*(u8*)((char*)observer + 0xb5e) == 0) {
+                item->pv32(0x3d99184, CIT(observer)->FUN_00c0b9c0(), 1, 1);
+                item->pv32(0x3d99162, ((FloatGetter*)At(observer, 0x5a8))->FUN_00bfc490() * g_animScale, 1, 1);
             }
 
-            // Only live, visible citizens are advanced.
-            if (((Fn_c_v)VTSLOT(At(observer, 0xc0), 0x50))(At(observer, 0xc0)) == 0)
-                continue;
-
-            bool wanted = false;
-            {
-                void* orderMgr = *(void**)At(observer, 0xb4c);
-                void* pending = FUN_00bca2c0(orderMgr);
-                if (pending != 0) {
-                    u32 id = Ld32(pending, 0);
-                    if (id != 0) {
-                        if (id == 0x1a)
-                            wanted = true;
-                    } else if (Ld32(pending, 0x28) != 0) {
-                        wanted = true;
-                    }
+            // Make sure the Simulator singleton exists, then drive it.
+            if (CIT(observer)->FUN_00c0b760() == 0) {
+                if (g_SimSingleton == 0) {
+                    void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
+                    g_SimSingleton = mem ? ((S00cc5a70*)mem)->FUN_00cc5a70() : 0;
                 }
+                item->pv32(0x3dea7f0, ((S00cc5100*)g_SimSingleton)->FUN_00cc5100(observer) * g_animScale, 1, 1);
             }
 
-            void* target = FUN_00c0ee60(observer);
-            void* actor = 0;
-            if (target != 0) {
-                void* a = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                void* b = ((Fn_p_v)VTSLOT(target, 0x0c))(target);
-                if (a != 0 && Ld8(a, 0x75) != 0 && b != 0) {
-                    if (((Fn_c_v)VTSLOT(b, 0x2c))(b) != 0)
-                        actor = 0;
-                }
-            }
-            (void)actor;
+            ((cTDS*)this)->MaintainSelectionState(observer);
 
-            if (!wanted)
-                continue;
-
-            // Swept-vocal marker: world position plus the actor's transform.
-            {
-                Vec3 pos;
-                pos.x = g_xfPosX;
-                pos.y = g_xfPosY;
-                pos.z = g_xfPosZ;
-
-                if (target != 0) {
-                    void* s = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                    Vec3* p = ((Fn_v3_v)VTSLOT(s, 0x2c))(s);
-                    pos = *p;
-                    void* s2 = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                    float radius = ((Fn_f_v)VTSLOT(s2, 0x74))(s2);
-                    u8 flag = *(u8*)((char*)s2 + 0x77);
-                    FUN_00ccbd10(this,
-                                 FUN_00c0c1b0(observer),
-                                 flag,
-                                 radius,
-                                 &pos,
-                                 ((Fn_p_v)VTSLOT(target, 0x0c))(target));
-                }
+            if ((*(u8*)((char*)node + 0x18) & 2) != 0) {
+                if (((S00b5ca60*)FUN_00b3d230())->FUN_00b5ca60() != 0)
+                    FUN_00b69990(observer);
             }
 
-            // Second pass: resolve the pending order's owner and mark its effects.
-            {
-                void* orderMgr = *(void**)At(observer, 0xb4c);
-                void* pending = FUN_00bca2c0(orderMgr);
-                u32 id = Ld32(pending, 0);
-                if (id != 0) {
-                    if (id == 0x1a) {
-                        void* nbt = (void*)Ld32(observer, 0xb4c);
-                        if (Ld32(nbt, 0x1d8) == 0xb46e8803u) {
-                            void* tbl = (void*)Ld32(nbt, 0x600);
-                            void* obj = FUN_00d9f530((void*)Ld32(tbl, 0x1a8));
-                            if (obj != 0) {
-                                void** it = *(void***)((char*)obj + 0x78);
-                                void** en = *(void***)((char*)obj + 0x7c);
-                                if (it != en) {
-                                    do {
-                                        void* ent = (void*)*it;
-                                        void* self2 = *(void**)ent;
-                                        void* s = ((Fn_p_v)VTSLOT(At(self2, 0xc0), 0x2c))(At(self2, 0xc0));
-                                        (void)s;
-                                        ++it;
-                                    } while (it != en);
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    void* slot = At(pending, 0x28);
-                    if (Ld32(pending, 0x28) != 0) {
-                        void* a = FUN_00b199a0(slot);
-                        void* b = FUN_00ad7360(slot);
-                        if (a != 0 && b != 0) {
-                            void* s = ((Fn_p_v)VTSLOT(b, 0x2c))(b);
-                            (void)s;
-                            (void)Ld32(a, 0x24);
-                        }
-                    }
-                }
-            }
+            ((cTribeDisplayStrategy*)this)->SetPosseActivity(
+                observer, (int)((cTribeDisplayStrategy*)this)->FUN_00cca3d0(observer));
         }
 
+        // Only live, visible citizens are advanced.
+        if (((Fn_c_v)VTSLOT(At(observer, 0xc0), 0x50))(At(observer, 0xc0)) == 0)
+            continue;
+
+        bool wanted = false;
+        void* target = CIT(observer)->FUN_00c0ee60();
+        {
+            void* pending = ((S00bca2c0*)*(void**)At(observer, 0xb4c))->FUN_00bca2c0();
+            if (pending != 0) {
+                u32 id = Ld32(pending, 0);
+                if (id != 0 ? id == 0x1a : Ld32(pending, 0x28) != 0)
+                    wanted = true;
+            }
+        }
+        if (target != 0) {
+            void* a = ((Fn_p_v)VTSLOT(target, 0x08))(target);
+            void* b = ((Fn_p_v)VTSLOT(target, 0x0c))(target);
+            if (a == 0 || Ld8(a, 0x75) == 0 || b == 0 || ((Fn_c_v)VTSLOT(b, 0x2c))(b) != 0)
+                target = 0;
+        }
+        if (target == 0 && !wanted)
+            continue;
+
+        // Swept-vocal marker: world position, radius and the target's owner.
+        Vec3 pos;
+        pos.x = g_xfPosX;
+        pos.y = g_xfPosY;
+        pos.z = g_xfPosZ;
+        _ReadWriteBarrier();   // retail keeps these stores although every path overwrites pos before reading it
+
+        if (target != 0) {
+            void* s = ((Fn_p_v)VTSLOT(target, 0x08))(target);
+            pos = *((Fn_v3_v)VTSLOT(s, 0x2c))(s);
+            void* s2 = ((Fn_p_v)VTSLOT(target, 0x08))(target);
+            float radius = ((Fn_f_v)VTSLOT(s2, 0x74))(s2);
+            u8 flag = Ld8(((Fn_p_v)VTSLOT(target, 0x08))(target), 0x77);
+            int kind = CIT(observer)->FUN_00c0c1b0();
+            void* owner = ((Fn_p_v)VTSLOT(target, 0x0c))(target);
+            ((cTDS*)this)->FUN_00ccbd10(observer, (void*)Ld32(owner, 0x24), (Vector3*)&pos, radius, kind, flag != 0);
+        }
+
+        if (!wanted)
+            continue;
+
+        // Second pass: resolve the pending order's owner and mark its effects.
+        void* pending = ((S00bca2c0*)*(void**)At(observer, 0xb4c))->FUN_00bca2c0();
+        u32 id = Ld32(pending, 0);
+        if (id != 0) {
+            if (id != 0x1a)
+                continue;
+            void* nbt = (void*)Ld32(observer, 0xb4c);
+            if (Ld32(nbt, 0x1d8) != 0xb46e8803u)
+                continue;
+            void* tbl = (void*)Ld32(nbt, 0x600);
+            void* obj = FUN_00d9f530((void*)Ld32(tbl, 0x1a8));
+            if (obj == 0)
+                continue;
+            for (void** it = *(void***)((char*)obj + 0x78); it != *(void***)((char*)obj + 0x7c); ++it) {
+                void* ent = *it;
+                void* sub = At(ent, 0xc0);
+                pos = *((Fn_v3_v)VTSLOT(sub, 0x2c))(sub);
+                float radius = ((Fn_f_v)VTSLOT(sub, 0x74))(sub);
+                ((cTDS*)this)->FUN_00ccbd10(observer, (void*)Ld32(ent, 0x24), (Vector3*)&pos, radius, 2, Ld8(ent, 0x137) != 0);
+            }
+        } else {
+            void* slot28 = At(pending, 0x28);
+            if (Ld32(pending, 0x28) == 0)
+                continue;
+            void* a = FUN_00b199a0(slot28);
+            void* b = FUN_00ad7360(slot28);
+            if (a == 0 || b == 0)
+                continue;
+            void* ownerKey = (void*)Ld32(a, 0x24);
+            pos = *((Fn_v3_v)VTSLOT(b, 0x2c))(b);
+            float radius = ((Fn_f_v)VTSLOT(b, 0x74))(b);
+            ((cTDS*)this)->FUN_00ccbd10(observer, ownerKey, (Vector3*)&pos, radius, 0, Ld8(b, 0x77) != 0);
+        }
     }
 
     // Sweep the ornament pool's open-hash free list.
@@ -3329,7 +3310,8 @@ void cTribeDisplayStrategy_s00cc_c190::Update()
                 void* pair[2];
                 pair[0] = esi;
                 pair[1] = edi;
-                void* r = FUN_00b75910(&m_pool, pair);
+                void* scratch[2];
+                void* r = m_pool.Unlink(scratch, pair[0], pair[1]);
                 esi = *(void**)r;
                 edi = *(void**)((char*)r + 4);
             } else {
@@ -3349,23 +3331,31 @@ void* OrnamentPool::FUN_00cccb00(u32 arg1, u32 arg2)
 {
     u8* self = raw;
 
-    // eastl::fixed_pool_base::init(&local, self + 0x7c, 0x140, 0x14, 4, 0)
-    u8 poolBase[0x18];
-    *(void**)poolBase = 0;
-    FUN_00921260(poolBase, self + 0x7c, 0x140, 0x14, 4, 0);
+    // the hashtable's fixed-pool allocator: a 0x140-byte arena of 0x14-byte nodes at +0x7c
+    PoolHeader alloc;
+    alloc.mpHead = 0;
+    alloc.init(self + 0x7c, 0x140, 0x14, 4, 0);
+    alloc.mpBegin = self + 0x7c;
+    alloc.mpEnd = self + 0x7c + 0x140;
+    alloc.mNodeSize = 0x14;
+    alloc.mpOverflow = self + 0x34;
 
     // Build the container from the pool.
     u32 ctx = FUN_00921340(0x11);
-    FUN_00ccac60(ctx, arg1, self + 0x34, self + 0x1bc, 0x14, self + 0x7c, poolBase);
+    FUN_00ccac60(ctx, arg1, &arg2, &arg2, arg2, &arg2, &alloc);
 
     // Retail float constants: 9900.0 and 2.0.
-    *(float*)(self + 0x10) = 9900.0f;      // 0x461c4000
-    *(float*)(self + 0x14) = 2.0f;         // 0x40000000
+    RehashPolicy policy;
+    policy.mMaxLoadFactor = 9900.0f;      // 0x461c4000
+    policy.mGrowthFactor = 2.0f;          // 0x40000000
+    policy.mNextResize = 0;
+    *(float*)(self + 0x10) = policy.mMaxLoadFactor;
+    *(float*)(self + 0x14) = policy.mGrowthFactor;
     *(void**)(self + 0x18) = 0;
 
-    u32 v = FUN_009213c0(*(void**)(self + 0x0c));
+    u32 v = policy.GetBucketCount(*(u32*)(self + 0x0c));
     if (*(u32*)(self + 0x08) < v)
-        FUN_00daee00(this, v);
+        FUN_00daee00(v);
 
     return this;
 }
@@ -3397,7 +3387,7 @@ void* CitizenTree::DoInsertValue(void* value)
 // @ 0x00cccc50
 cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 {
-    TimerOwner_Ctor(this);
+    ((TimerOwner*)this)->Ctor();
 
     // Placeholder MixIn vtables (immediately replaced by the real ones below).
     m_vt38 = g_vtblMix00;
@@ -3468,7 +3458,7 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     // Global tribe-UI singleton.
     if (g_TribeUIInstance == 0) {
         void* mem = operator new[](0x20, g_simTag, 0, 0, 0, 0);
-        void* made = mem ? FUN_00ce6610(mem) : 0;
+        void* made = mem ? ((S00ce6610*)mem)->FUN_00ce6610() : 0;
         g_TribeUIInstance = made;
         if (made != 0)
             ((Fn_void_v)VTSLOT(made, 0x04))(made);
@@ -3480,23 +3470,16 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
         ((Fn_void_p)VTSLOT(reg, 0x1c))(reg, g_TribeUIInstance);
     }
 
-    FUN_00b3d3e0(0, 0xc3480000u);
-    FUN_00dd5a10(this, 0xc3480000u);
+    ((S00dd5a10*)FUN_00b3d3e0(0.0f, -200.0f))->FUN_00dd5a10();
 
     // Two cSelectionEffectStreamer helpers.
     {
         void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
-        m_helperA = mem ? FUN_00ce97b0(mem) : 0;
+        m_helperA = mem ? ((S00ce97b0*)mem)->FUN_00ce97b0() : 0;
     }
     {
         void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
-        m_helperB = mem ? FUN_00ce97b0(mem) : 0;
-    }
-
-    // Ensure the Simulator singleton exists for later frames.
-    if (g_SimSingleton == 0) {
-        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
-        g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
+        m_helperB = mem ? ((S00ce97b0*)mem)->FUN_00ce97b0() : 0;
     }
 }
 
@@ -3573,8 +3556,8 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     if (m_swatch != 0) {
         Swatch* p = m_swatch;
         ((void(__thiscall*)(void*))(*(void***)p)[0x1c / 4])(p);
-        void* mgr = FUN_00401020(p);
-        ((Svc5f0a60*)mgr)->RemoveContent();
+        void* mgr = FUN_00401020();
+        ((Svc5f0a60*)mgr)->FUN_005f0a60(p);
         if (p != 0) {
             m_swatch = 0;
             p->Unbind();
