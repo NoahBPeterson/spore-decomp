@@ -408,8 +408,33 @@ public:
 };
 extern cTradeUI gTradeUI;                       // 0x015a51b4
 void __cdecl FUN_00e1dbd0();        // 0x00e1dbd0
-void* __cdecl FUN_005bf3a0(void* pSource, int32_t nFlags);          // 0x005bf3a0
-void __cdecl FUN_00eebf90(void* pAsset, const wchar_t* pszText);    // 0x00eebf90
+bool __cdecl FUN_005bf3a0(void* pKeyOut, const void* pKeyIn, void** ppList, void* pDatabase);   // 0x005bf3a0 CopyEditorPropertyList
+void __cdecl FUN_00eebf90(void* pList, void* pCaption);             // 0x00eebf90
+struct cMessageServer_e1dc80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Post(uint32_t nMessage, void* pPayload, int nFlags);   // +0x14
+};
+struct Key3_e1dc80 { uint32_t mA; uint32_t mB; uint32_t mC; };
+struct Range3_e1dc80 { void* mpBegin; void* mpEnd; void* mpCapacity; };
+struct cCaption_e1dc80 {                                            // SP::cString (0x14 bytes)
+    uint32_t mPad[2];
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void RangeInitialize(const wchar_t* pFirst);                    // 0x00579a90 (RangeInitialize)
+};
+struct cRefCountedList_e1dc80 {
+    virtual void v00();
+    virtual void Release();                                         // +0x04
+};
+extern "C" void* __cdecl FUN_00401090();                            // 0x00401090
+extern "C" void  __fastcall FUN_004df400(void*);                    // 0x004df400 (thiscall)
+extern "C" int   __cdecl FUN_00401030();                            // 0x00401030 GetSetting3
+extern "C" void  __cdecl FUN_00646370();                            // 0x00646370 CloneModelAsset (thiscall, pops 0x18)
+extern "C" void* __cdecl FUN_01021300();                            // 0x01021300
+extern "C" void  __cdecl FUN_00c30fa0();                            // 0x00c30fa0 (thiscall, pops 4)
+extern "C" void  __cdecl FUN_00ba5650(void* pKey, int nFlags);      // 0x00ba5650
+extern "C" char  g_15a51d8[];                                       // 0x015a51d8 the editor property-list key
 // ---- items of slice s00e1d020 end
 
 // ---- items of slice s00e1df10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1504,17 +1529,40 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
         if (pWindow != nullptr) {
             IWindow* pCard = (IWindow*)pWindow->GetObject(0xcf428691);
             if (pCard != nullptr) {
-                void* pAsset = FUN_005bf3a0((void*)0x15a51d8, 0);
-                const wchar_t* pszCaption = pCard->GetCaption();
-                FUN_00eebf90(pAsset, pszCaption);
-                FUN_00e39ab0(0xbbc2a4ef, 0, nullptr, nullptr, 0, 0, nullptr, pAsset);
+                Key3_e1dc80 key = { 0, 0, 0 };
+                const Key3_e1dc80* pDefault =
+                    ((const Key3_e1dc80* (__thiscall*)(void*))FUN_004df400)(FUN_00401090());
+                ((void (__thiscall*)(int, Key3_e1dc80, Key3_e1dc80*, int, int))FUN_00646370)(
+                    FUN_00401030(), *pDefault, &key, 0x4178b8e8, 1);
+
+                void* pList = nullptr;
+                FUN_005bf3a0(&key, g_15a51d8, &pList, nullptr);
+
+                cCaption_e1dc80 caption;
+                caption.mpBegin = nullptr;
+                caption.mpEnd = nullptr;
+                caption.mpCapacity = nullptr;
+                caption.RangeInitialize(pCard->GetCaption());
+                FUN_00eebf90(pList, &caption);
+                if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
+                    operator delete(caption.mpBegin);
+
+                ((cMessageServer_e1dc80*)FUN_0067dcc0())->Post(0x73e46f6, &key, 0);
+                ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(FUN_01021300(), &key);
+                FUN_00ba5650(&key, 8);
+
+                Range3_e1dc80 rangeA = { 0, 0, 0 };
+                Range3_e1dc80 rangeB = { 0, 0, 0 };
+                Range3_e1dc80 rangeC = { 0, 0, 0 };
+                FUN_00e39ab0(0xbbc2a4ef, 0, &rangeC, &rangeB, 0, 0, &rangeA, &key);
+                if (pList != nullptr)
+                    ((cRefCountedList_e1dc80*)pList)->Release();
             }
         }
     }
 
-    const uint32_t* pEnd = gaTradingWindowIds + 3;
-    for (const uint32_t* p = gaTradingWindowIds; p != pEnd; ++p) {
-        IWindow* pWindow = mLayout.FindWindowByID(*p, 1);
+    for (int i = 0; i < 3; ++i) {
+        IWindow* pWindow = mLayout.FindWindowByID(gaTradingWindowIds[i], 1);
         if (pWindow != nullptr)
             pWindow->OnActivate(Owner());
     }
