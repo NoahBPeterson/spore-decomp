@@ -231,4 +231,3 @@ extern "C" void __stdcall FUN_00bf8ff0(int a4, int a8, int a12)
     }
     return;
 }
-
