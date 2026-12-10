@@ -222,7 +222,7 @@ struct WMgr {
     virtual void  s26();                                            // +0x68
     virtual void  s27();                                            // +0x6c
     virtual void  s28();                                            // +0x70
-    virtual void  s29();                                            // +0x74
+    virtual void  BeginModalWindow(UIWindowInterface*, void*);      // +0x74
     virtual void  EndModalWindow(EA::UTFWin::IWindow*, int);        // +0x78
     virtual void  s31();                                            // +0x7c
     virtual void  s32();                                            // +0x80
@@ -2675,8 +2675,77 @@ int HasActiveModalWindow()
 }
 
 // @ 0x008099a0
-void SPUIHelpers_BeginModal()
-{ /* creates the modal window/message box; not reconstructed */ }
+struct ModalLayoutManager {
+    UIWindowInterface* GetWorldMainWindow();                        // 0x00810620
+};
+ModalLayoutManager* __stdcall GetLayoutManager(unsigned int worldId);  // 0x00805070
+UIWindowInterface* __cdecl FUN_00806370(void* parent);              // 0x00806370
+extern void* kModalProxyVtbl;                                       // 0x01417b84
+struct cModalCallbackProxy {
+    void* mpVtbl;                                                   // +0x00
+    void* mpCallback;                                               // +0x04
+    UIWindowInterface* mpFocus;                                     // +0x08
+    int mField0c;                                                   // +0x0c
+};
+struct ICheatManagerOps {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void SetModalActive(int on);                            // +0x40
+};
+ICheatManagerOps* __cdecl FUN_0067de20();                           // 0x0067de20 SP::CheatManager
+bool SPUIHelpers_BeginModal(UIWindowInterface* win, void* callback, bool constrain)
+{
+    if (win == 0)
+        return false;
+    UIWindowInterface* world = GetLayoutManager(95787255)->GetWorldMainWindow();
+    if (win->GetParent() == 0)
+        world->AddWindow(win);
+    if (constrain) {
+        WindowAreaVec4 r = *win->GetParent()->GetArea();
+        float nx = -r.x;
+        float ny = -r.y;
+        r.x = nx + r.x;
+        r.y = ny + r.y;
+        r.z = r.z + nx;
+        r.w = r.w + ny;
+        float* rect = &r.x;
+        Pollinator(win, rect);
+    }
+    if (sAppInstance->inner->mFlag != 0) {
+        if (sMsgBoxObj.p == 0) {
+            sMsgBoxObj = FUN_00806370(0);
+            sMsgBoxObj.p->SetShadeColor(-1);
+            sMsgBoxObj.p->SetFillColor(0xbe3c4166);
+            WindowAreaVec4* main = SP_WindowManager()->GetMainWindow()->GetArea();
+            sMsgBoxObj.p->SetSize(main->z - main->x, main->w - main->y);
+            sMsgBoxObj.p->SetFlag(1, 1);
+        }
+        if ((sModalWin8a0 == 0 || sModalFlag896 == 0 || (uint32_t)win == sModalWin8a0) && sModalFlag895 == 0) {
+            if (sMsgBoxObj.p->GetParent() != 0)
+                sMsgBoxObj.p->GetParent()->RemoveWindow(sMsgBoxObj.p);
+            win->GetParent()->AddWindow(sMsgBoxObj.p);
+            win->GetParent()->BringToFront(sMsgBoxObj.p);
+            sModalWin = win;
+        }
+    }
+    WMgr* wm = SP_WindowManager();
+    UIWindowInterface* focus = wm->GetFocus(0);
+    cModalCallbackProxy* proxy = (cModalCallbackProxy*)AllocEAL(sizeof(cModalCallbackProxy), "UI/cModalCallbackProxy", 0, 0, 0, 0);
+    if (proxy != 0) {
+        proxy->mpVtbl = &kModalProxyVtbl;
+        proxy->mpCallback = callback;
+        proxy->mpFocus = focus;
+        if (focus != 0)
+            focus->AddRef();
+        proxy->mField0c = 0;
+    }
+    wm->BeginModalWindow(win, proxy);
+    if (FUN_0067de20() != 0)
+        FUN_0067de20()->SetModalActive(1);
+    return true;
+}
 
 // @ 0x00809c50
 namespace SPUIHelpers {
