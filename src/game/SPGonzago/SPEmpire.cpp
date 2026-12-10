@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayout.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cString.h"
 #include <intrin.h>
@@ -552,11 +553,6 @@ class E30Obj
 public:
     void Method_e30a60(int v);
 };
-class CLayout
-{
-public:
-    void* FindWindowByID(int id, int flag);
-};
 class CFeedItem
 {
 public:
@@ -618,7 +614,7 @@ public:
     void*       mpVtbl2;        // +0x0c
     char        mPad10[4];      // +0x10
     int         m14;            // +0x14
-    CLayout*    mpLayout;       // +0x18
+    cSPUILayout* mpLayout;       // +0x18
     char        mPad1c[0x34 - 0x1c];
     FilterNode  mFilterHead;    // +0x34
     char        mb40;           // +0x40
