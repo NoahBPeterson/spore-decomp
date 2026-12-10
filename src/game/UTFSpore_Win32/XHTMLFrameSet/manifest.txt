@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?SetCursors@cXHTMLFrameSet@UTFWinExtras@EA@@QAEXIIII@Z  00996280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?CopyJobEntries@@YA?AUJobDequeIter@cXHTMLFrameSet@UTFWinExtras@EA@@U1234@00@Z  009962a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?DoMessage@cXHTMLFrameSet@UTFWinExtras@EA@@QAE_NPAVIWindow@UTFWin@3@PBVMessage@53@@Z  00996410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??YJobDequeIter@cXHTMLFrameSet@UTFWinExtras@EA@@QAEAAU0123@H@Z  009964c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??1cXHTMLFrameSet@UTFWinExtras@EA@@QAE@XZ  009968a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

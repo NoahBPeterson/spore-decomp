@@ -76,14 +76,14 @@ void* __cdecl  FUN_00ae6760(void*);
 void* __cdecl  FUN_00b67740(void*);
 void* __cdecl  FUN_00b67720(void*);
 void  __fastcall FUN_00c37180(void*, int, void*, int);
-int   __cdecl  FUN_00c797b0(void*, void*);
+struct SortedIntMap { void* FUN_00c797b0(void* pos, const void* value); };   // 0x00c797b0 (thiscall, pops 8)
 void  __cdecl  FUN_00f3de30(int*);
 void  __cdecl  FUN_00dfcb00(void*);
 void  __cdecl  FUN_00dfb380();
 bool  __fastcall FUN_00f40ed0(int, int, int, int, int, int);  // thiscall(this, a0..a3)
 int   __fastcall FUN_00f3e8a0(int, int, int);       // thiscall(this, id)
 void  __fastcall FUN_00f41890(int, int, int*);
-int   __cdecl  eastl_lower_bound(void*, void*, void*, char);
+unsigned* __cdecl eastl_lower_bound(unsigned* first, unsigned* last, const unsigned* key, unsigned char flag);   // 0x00d01260
 
 struct V20 { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
              virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
@@ -227,20 +227,22 @@ void __fastcall FUN_00f41a10(int self, int dummy, int id) {
 // @ 0x00f41aa0
 int* __fastcall FUN_00f41aa0(int* p, int dummy, int* key) {
     (void)dummy;
-    int* b = (int*)*p;
-    int* e = (int*)p[1];
-    int* it = (int*)eastl_lower_bound(b, e, key, *(char*)((char*)p + 0x14));
-    if (it == e || *key < *it) {
-        int k = *key;
-        int tmp[2]; tmp[1] = 0;
-        int* lo; int* hi;
-        if (it == e || *it <= (unsigned)k) { lo = it; hi = e; }
-        else { lo = it; hi = e; }
+    unsigned* e = (unsigned*)p[1];
+    unsigned* b = (unsigned*)*p;
+    unsigned* it = eastl_lower_bound(b, e, (const unsigned*)key, *(unsigned char*)((char*)p + 0x14));
+    if (it == e || (unsigned)*key < *it) {
+        unsigned k = (unsigned)*key;
+        unsigned tmp[2];
         tmp[0] = k;
-        it = (int*)eastl_lower_bound(lo, hi, tmp, *(char*)((char*)p + 0x14));
-        if (it == e || (unsigned)k < *it) it = (int*)FUN_00c797b0(it, tmp);
+        tmp[1] = 0;
+        if (it != e && k < *it)
+            it = eastl_lower_bound(b, it, tmp, *(unsigned char*)((char*)p + 0x14));
+        else
+            it = eastl_lower_bound(it, e, tmp, *(unsigned char*)((char*)p + 0x14));
+        if (it == e || k < *it)
+            it = (unsigned*)((SortedIntMap*)p)->FUN_00c797b0(it, tmp);
     }
-    return it + 1;
+    return (int*)(it + 1);
 }
 
 // ===========================================================================

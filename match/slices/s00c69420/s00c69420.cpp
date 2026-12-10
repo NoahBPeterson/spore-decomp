@@ -298,12 +298,12 @@ char cSpeciesObject::Validate()
     u32* key = mKey;
     if (key[0]) {
         if (!FUN_00401090()->GetProfile(key)) {
-            u32 repl[3] = { 0, 0, 0 };
+            struct K3 { u32 v[3]; };
+            K3 rk = { { 0, 0, 0 } };
+            u32* repl = rk.v;
             if (FUN_00401090()->GetReplacementKey(key, mId, repl)) {
                 FUN_00ba5df0(key, repl);
-                key[0] = repl[0];
-                key[1] = repl[1];
-                key[2] = repl[2];
+                *(K3*)key = rk;
             } else {
                 return 0;
             }

@@ -159,7 +159,11 @@ struct FixedVec {
 };
 struct FixedVec2 {
     void* b; void* e; void* c; AllocFixed a;
-    __forceinline FixedVec2(const Tag& t) : b(0), e(0), c(0), a(t) { ScratchSlots<2>(); }
+    __forceinline FixedVec2(const Tag& t) : b(0), e(0), c(0), a(t) {}
+};
+struct Pad90 {
+    char p[4];
+    __forceinline Pad90() { ScratchSlots<2>(); }
 };
 struct Sub94 {
     char pad[0x5c];
@@ -181,7 +185,7 @@ struct PaintSystemObj : Base0, SimBaseP {                 // final vtbls 0x013f1
     FixedVec v3c;                                         // +0x3c
     char p4c[0x34];
     FixedVec2 v80;                                        // +0x80
-    char p90[4];
+    Pad90 p90;                                            // +0x90 (no stores; its inlined ctor only reserves the /Od scratch slots)
     Sub94 s94;                                            // +0x94
     PtrZ ff0, ff4, ff8, ffc, f100, f104;
     PaintSystemObj();                                     // 0x0051e180

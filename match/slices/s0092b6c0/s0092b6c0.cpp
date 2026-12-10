@@ -16,8 +16,9 @@ struct WStringHolder {
 // @ 0x0092b6c0
 WString* WStringHolder::Get()
 {
-    if (mStr.mpBegin == mStr.mpEnd) {
-        FUN_0092b4d0((WString*)&m4, &mStr);
+    WString* s = &mStr;
+    if (s->mpBegin == s->mpEnd) {
+        FUN_0092b4d0((WString*)&m4, s);
     }
-    return &mStr;
+    return s;
 }

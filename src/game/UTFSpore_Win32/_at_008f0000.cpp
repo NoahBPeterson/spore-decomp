@@ -568,23 +568,27 @@ struct UMap {
 void StackingContext::CollapseMargin(float margin)
 {
     float pending = mf560;
-    if (pending < 0.0f) {
-        if (0.0f <= margin) {
-            mf55c = (mf55c + pending) + margin;
+    float tmp;
+    const float* pick;
+    if (pending >= 0.0f) {
+        if (margin > pending) {
+            tmp = margin - pending;
+            pick = &tmp;
+        } else if (0.0f > margin) {
+            tmp = -pending;
+            pick = (tmp > margin) ? &tmp : &margin;
+        } else {
             mf560 = 0.0f;
             return;
         }
-        mf55c += (margin < pending || margin == pending) ? margin : pending;
+    } else if (margin >= 0.0f) {
+        mf55c = (mf55c + pending) + margin;
+        mf560 = 0.0f;
+        return;
     } else {
-        if (margin <= pending) {
-            if (!(0.0f <= margin)) {
-                float neg = -pending;
-                mf55c += (neg < margin) ? margin : neg;
-            }
-        } else {
-            mf55c += margin - pending;
-        }
+        pick = (margin > mf560) ? &mf560 : &margin;
     }
+    mf55c = *pick + mf55c;
     mf560 = 0.0f;
 }
 
@@ -685,8 +689,10 @@ float Length::ToPixels(float fRelative, const LengthContext* pCtx) const
 namespace EA { namespace XHTML { namespace Style {
 float Length::ToPixelsNonNeg(float fRelative, const LengthContext* pCtx) const
 {
+    float zero = 0.0f;
     float f = ToPixels(fRelative, pCtx);
-    return f < 0.0f ? 0.0f : f;
+    const float* pick = (zero > f) ? &zero : &f;
+    return *pick;
 }
 }}}  // namespace EA::XHTML::Style
 

@@ -14,3 +14,4 @@
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?SetFlagBool@HTTPx@@QAEX_NM@Z  008fd050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?GetOrInsert@UMap@@QAEPAPAUResourceRequest@@PAI@Z  008ffdf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?Clear@Stylesheet_s008f_9220@Style@XHTML@EA@@QAEXXZ  008f9ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008f0000.cpp  ?ToPixelsNonNeg@Length@Style@XHTML@EA@@QBEMMPBULengthContext@234@@Z  008f9660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

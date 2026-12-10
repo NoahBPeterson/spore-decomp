@@ -25,3 +25,4 @@
 ../src/game/Spui/SPUICursorManager.cpp  ?DestroyEntry@cSPUICursorManager@@QAE_NUCursorMapIter@@@Z  008027a0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUICursorManager.cpp  ?LoadAttachmentOffsets@@YAXXZ  008019f0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUICursorManager.cpp  ?LoadCursorFromResource@@YG_NPAUCursorInfo@@@Z  008026e0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/SPUICursorManager.cpp  ?AddStandardCursors@cSPUICursorManager@@QAE_NXZ  00802160  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include

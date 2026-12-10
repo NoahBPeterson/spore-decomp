@@ -22,6 +22,7 @@
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cViewer.h"
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
@@ -33,13 +34,13 @@
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
-extern const float g_1473c70 = 10.0f;          // 0x01473c70
-extern const float g_13ef580 = 0.02f;          // 0x013ef580
+extern const float g_1473c70;          // 0x01473c70
+extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
-bool g_cameraDebug = false;              // 0x016389d0 (debug flag, name coined)
+extern bool g_cameraDebug;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
-extern const float g_kPiOver6 = 0.5235988f; // 0x0153f194 (0.5235988)
+extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
 extern const float g_kPiOver4; // 0x0153f198 (0.7853982)
 static const float kLerpFactor = 0.1f;          // literal at 0x01412ad4
 static const float kRadToDeg = 57.29578f;       // literal at 0x01412aa4
@@ -600,30 +601,25 @@ bool cSmoothCameraController::HandleRequest(unsigned int id)
 // @ 0x007dc510
 void cSmoothCameraController::ZoomInterpolationParamsFromDistanceAlongCurve(unsigned int* lowerIndex, unsigned int* upperIndex, float* t, float distance) const
 {
-    int n = (int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin);
-    if (n < 2) {
+    if (mZoomLevels.size() < 2u) {
         *lowerIndex = 0; *upperIndex = 0; *t = 0.0f;
         return;
     }
     unsigned int i = 0;
-    if (n != 0) {
-        const float* p = mZoomLevels.mpBegin;
-        while (*p > distance) {
-            i++;
-            p++;
-            if (i >= (unsigned int)n)
-                break;
-        }
-        if (i != 0)
-            i--;
+    for (; i < mZoomLevels.size(); i++) {
+        if (distance >= mZoomLevels.mpBegin[i])
+            break;
     }
+    if (i != 0)
+        i--;
     unsigned int j = i + 1;
-    if ((unsigned int)n <= j)
-        j = n - 1;
-    const float* p = mZoomLevels.mpBegin;
-    float v = p[i];
-    float r = (v - distance) / (v - p[j]);
-    if (r < 0.0f || r > 1.0f)
+    if (j >= mZoomLevels.size())
+        j = mZoomLevels.size() - 1;
+    float v = mZoomLevels.mpBegin[i];
+    float r = (v - distance) / (v - mZoomLevels.mpBegin[j]);
+    if (r < 0.0f)
+        r = 0.0f;
+    else if (r > 1.0f)
         r = 1.0f;
     *lowerIndex = i; *upperIndex = j; *t = r;
 }
@@ -631,13 +627,10 @@ void cSmoothCameraController::ZoomInterpolationParamsFromDistanceAlongCurve(unsi
 // @ 0x007dc5e0
 float cSmoothCameraController::ConstrainDistanceAlongCurve(float distance) const
 {
-    const float* begin = mZoomLevels.mpBegin;
-    int n = (int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin);
-    float lo = begin[n - 1];
-    float hi = begin[0];
-    if (distance < lo) distance = lo;
-    if (distance > hi) distance = hi;
-    return distance;
+    float d = distance;
+    float lo = mZoomLevels.mpBegin[mZoomLevels.size() - 1];
+    distance = mZoomLevels.mpBegin[0];
+    return SseClamp(d, lo, distance);
 }
 
 // @ 0x007dc630
@@ -678,17 +671,22 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
 void cSmoothCameraController::OnUpdateTargetSet()
 {
     if (!mReadFromStream) {
-        mBufferedSubjectPosition.mCurrent.x = 0.0f;
-        mBufferedSubjectPosition.mTarget.x = 0.0f;
-        mBufferedSubjectPosition.mCurrent.y = 0.0f;
-        mBufferedSubjectPosition.mTarget.y = 0.0f;
-        mBufferedSubjectPosition.mCurrent.z = 0.0f;
-        mBufferedSubjectPosition.mTarget.z = 0.0f;
+        float x = g_kVec3Zero3.x;
+        float y = g_kVec3Zero3.y;
+        float z = g_kVec3Zero3.z;
+        mBufferedSubjectPosition.mCurrent.x = x;
+        mBufferedSubjectPosition.mTarget.x = x;
+        mBufferedSubjectPosition.mCurrent.y = y;
+        mBufferedSubjectPosition.mTarget.y = y;
+        mBufferedSubjectPosition.mCurrent.z = z;
+        mBufferedSubjectPosition.mTarget.z = z;
     }
     if (mZoomLevels.mpBegin != mZoomLevels.mpEnd) {
-        mBufferedHeading.mCurrent = *mZoomLevels.mpBegin;
-        mBufferedHeading.mTarget = *mZoomLevels.mpBegin;
+        mBufferedDistanceAlongCurve.mCurrent = *mZoomLevels.mpBegin;
+        SetCurrentZoomLevel((int)(((unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin)) >> 1));
     }
+    mBufferedHeading.mCurrent = mOrientations.mpBegin[mCurrentOrientation];
+    mBufferedHeading.mTarget = mOrientations.mpBegin[mCurrentOrientation];
     SetCurrentZoomLevel(mCurrentZoomLevel);
 }
 

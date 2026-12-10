@@ -1,3 +1,4 @@
 slices/s0114bce0/s0114bce0.cpp  ?Swap16Bytes@core@audio@rw@@YIXPAEPBE@Z  0114c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0114bce0/s0114bce0.cpp  ?Reset@SampleRegions@core@audio@rw@@QAEXPBEI@Z  0114c880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s0114bce0/s0114bce0.cpp  ?RenderLfo@core@audio@rw@@YAHPAULfoVoice@123@PAUMixTarget@123@@Z  0114ca30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s0114bce0/s0114bce0.cpp  ?CopyVibratoBuffers@core@audio@rw@@YAHPAUVibratoBuffers@123@PAUMixTarget@123@@Z  0114c950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

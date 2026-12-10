@@ -1,1 +1,0 @@
-00d716e0 8 schedule: retail evaluates lea esi+0x120 before loading the vtable slot (callee in eax); ours loads the slot into edx first
