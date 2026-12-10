@@ -320,75 +320,78 @@ float* FUN_00ebee10(float* out, int* list)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_00ebefa0 -- insert a range into the layout event vector (EASTL)
-// @ 0x00ebefa0
+// FUN_00ebefa0 -- insert a range into the layout event vector (eastl::vector<int>)
+extern "C" void* __cdecl memcpy(void* dst, const void* src, uint size);                 // 0x011e0744
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, uint size);  // 0x013cc480
+
 struct Vec14
 {
 	int* begin;
 	int* end;
 	int* cap;
-	void __thiscall insert(void* pos, void* first, void* last, void* extra); // 0x00ebefa0
+	void FUN_00ebefa0(int* pos, const int* first, const int* last, void* extra); // 0x00ebefa0
 };
 
-void FUN_00ebefa0(Vec14* self, int* pos, int* first, int* last, void* extra)
+// @ 0x00ebefa0
+void Vec14::FUN_00ebefa0(int* pos, const int* first, const int* last, void*)
 {
-	(void)extra;
 	if (first == last)
 		return;
 
-	int* oldEnd = self->end;
-	int  count  = (int)(last - first);
-	int  tail   = (int)(self->cap - oldEnd);
+	const uint nBytes = (uint)((const byte*)last - (const byte*)first);
+	const uint n = nBytes >> 2;
 
-	if (count <= tail)
+	if (n <= (uint)(cap - end))
 	{
-		int before = (int)(oldEnd - pos);
-		if (before <= count)
+		int* oldEnd = end;
+		const uint before = (uint)(oldEnd - pos);
+		if (n < before)
 		{
-			// the new range spills past the current end: move the tail of the
-			// source range behind end, then shift the old [pos,end) after it
-			int* srcTail = first + before;
-			eastl_vector_insert(oldEnd, srcTail, (int)((byte*)last - (byte*)srcTail));
-			self->end += (count - before);
-			eastl_vector_insert(self->end, pos, (int)((byte*)oldEnd - (byte*)pos));
-			self->end += before;
-			eastl_vector_insert_boundary(pos, first, srcTail);
+			// the inserted range lands inside the old contents: copy the last n
+			// elements behind the end, slide the middle up, drop the range in
+			int* slot = oldEnd - n;
+			memcpy(oldEnd, slot, (uint)((byte*)oldEnd - (byte*)slot));
+			end += n;
+			memmove(oldEnd - (slot - pos), pos, (uint)((byte*)slot - (byte*)pos));
+			memcpy(pos, first, nBytes);
 			return;
 		}
 
-		int* slot = oldEnd - count;
-		eastl_vector_insert(oldEnd, slot, (int)((byte*)oldEnd - (byte*)slot));
-		self->end += count;
-		eastl_vector_insert_boundary(slot, pos, oldEnd);
-		eastl_vector_insert(pos, first, count * 4);
+		// the range spills past the old end: its tail goes behind the end, the old
+		// [pos, end) after it, then the range's head fills the gap at pos
+		const int* srcTail = first + before;
+		memcpy(oldEnd, srcTail, (uint)((const byte*)last - (const byte*)srcTail));
+		end += n - before;
+		memcpy(end, pos, (uint)((byte*)oldEnd - (byte*)pos));
+		end += before;
+		memmove(pos, first, (uint)((const byte*)srcTail - (const byte*)first));
 		return;
 	}
 
-	// grow: at least double, but enough for the inserted range
-	int size = (int)(self->end - self->begin);
-	int newCap = size * 2;
+	// grow: at least double, and enough for the inserted range
+	const uint size = (uint)(end - begin);
+	uint newCap = size * 2;
 	if (size == 0)
 		newCap = 1;
-	if (newCap < size + count)
-		newCap = size + count;
-	if (newCap == 0)
-		newCap = 0;
+	if (newCap <= size + n)
+		newCap = size + n;
 
 	int* storage = 0;
 	if (newCap != 0)
 		storage = (int*)EAAllocate(newCap * 4, DAT_013f09b4, 0, 0, DAT_013ebb38, 0xd1);
 
-	int* mid = (int*)eastl_vector_insert(storage, self->begin, (int)((byte*)pos - (byte*)self->begin));
-	mid = (int*)((byte*)eastl_vector_insert(mid, first, count * 4) + count * 4);
-	int* newEnd = (int*)eastl_vector_insert(mid, pos, (int)((byte*)self->end - (byte*)pos));
+	const uint nHead = (uint)(pos - begin);
+	int* mid = (int*)memcpy(storage, begin, nHead * 4) + nHead;
+	mid = (int*)memcpy(mid, first, nBytes) + n;
+	const uint nTail = (uint)(end - pos);
+	int* newEnd = (int*)memcpy(mid, pos, nTail * 4) + nTail;
 
-	int* oldBegin = self->begin;
-	if (oldBegin != 0 && *(int*)((byte*)oldBegin - 4) != 0)
-		operator_delete__(oldBegin);
+	if (begin != 0 && ((int*)begin)[-1] != 0)
+		operator_delete__(begin);
 
-	self->end   = (int*)((byte*)newEnd + ((byte*)self->end - (byte*)pos));
-	self->begin = storage;
-	self->cap   = storage + newCap;
+	end   = newEnd;
+	begin = storage;
+	cap   = storage + newCap;
 }
 
 // ---------------------------------------------------------------------------
@@ -565,7 +568,7 @@ void EventVector::swap(EventVector& other)
 void FUN_00ebf530(int* dst, int* src)
 {
 	Vec14* v = (Vec14*)(dst + 5);
-	v->insert((void*)dst[6], (void*)src[5], (void*)src[6], src);
+	v->FUN_00ebefa0((int*)dst[6], (const int*)src[5], (const int*)src[6], src);
 
 	float box[4];
 	float* r = FUN_00ebee10(box, dst + 5);
