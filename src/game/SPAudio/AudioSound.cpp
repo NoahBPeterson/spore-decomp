@@ -30,17 +30,10 @@ typedef rw::math::fpu::Vector3Template<float, 0> AudioVec3;
 void* EastlAlloc(void* alloc, const char* name, int flags, int align, const char* file, int line);
 void  EastlFree(void* ptr) throw();                                                      // 0x00f47380
 void* MemCopyBytes(void* dst, const void* src, unsigned bytes);                          // 0x011e0744
-void  FixedPoolInit(void* pool, void* buf, uint32_t size, uint32_t count, uint32_t align, uint32_t offset); // 0x00921260
 uint32_t FixedPoolAllocBuckets(uint32_t count);                                          // 0x00921340
-uint32_t FixedPoolNextBuckets(uint32_t count);                                           // 0x009213c0
-void  HashTableRehash(void* self, uint32_t buckets);                                     // 0x00a22220
-void  HashMapInitSmall(void* self, void* a, void* b, void* c, void* d, void* e, void* f);// 0x00a1cdb0
 void* AllocPrimitiveObject(uint32_t size);                                               // 0x00a17090
 void* ConstructPrimitiveObject(void* obj, void* owner);                                  // 0x00a17100
 void  __stdcall GrowUint32Vector(void* end, const void* value);                          // 0x00899480
-void* InsertPointerVector(void* pos, const void* value);                                 // 0x00a80dd0
-void  AssignCopyOnWriteVec(void* self, uint32_t count, void* alloc);                     // 0x00a69430
-void  AssignSoundCellVec(void* self, const void* src);                                   // 0x00a1e520
 void  SetPrimitiveCurveGain(void* prim, float value);                                    // 0x00a16fd0
 void  BindPrimitiveAggregate(void* prim, void* agg);                                     // 0x00a16a90
 void  SetPrimitiveKey(void* prim, uint32_t key);                                         // 0x00fccdd0
@@ -402,6 +395,8 @@ struct FixedHashHeader {
     void* mpAlloc;                     // +0x2c
     void* mpInlineBuckets;             // +0x30
 
+    void Rehash(uint32_t buckets);                                                   // 0x00a22220
+
     HashTableIter begin()
     {
         HashTableIter it;
@@ -565,6 +560,9 @@ struct CopyOnWriteVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+
+    void SwapRoutedSounds(CopyOnWriteVec* other);                                    // 0x00a1f3e0
+    void* InitCapacity(uint32_t count, void* alloc);                                 // 0x00a69430
 };
 
 struct IRetailSoundTickable {
@@ -1955,7 +1953,7 @@ void* FixedHashSmall::ConstructSmall(void* a1, void* a2)
     mRehashPolicy = policy;
     uint32_t needed = policy.calc(mnElements);
     if (needed > mnBuckets)
-        HashTableRehash(this, needed);
+        this->Rehash(needed);
     return this;
 }
 
@@ -1974,7 +1972,7 @@ void* FixedHashLarge::ConstructLarge(void* a1, void* a2)
     mRehashPolicy = policy;
     uint32_t needed = policy.calc(mnElements);
     if (needed > mnBuckets)
-        HashTableRehash(this, needed);
+        this->Rehash(needed);
     return this;
 }
 
@@ -2059,7 +2057,7 @@ void RetailAudioSound::UpdateCellsImpl(int unused, AudioVec3* listenerPos)
 
     {
         RetailAudioSound* self = this;
-        InsertPointerVector(gActiveCellsEnd, &self);
+        ((SoundCellVec*)&gActiveCellsBegin)->Insert(gActiveCellsEnd, &self);
     }
 
     RetailAudioSound** begin = gActiveCellsBegin;
@@ -2369,8 +2367,9 @@ void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
 }
 
 // @ 0x00a1f3e0
-void SwapRoutedSounds(CopyOnWriteVec* self, CopyOnWriteVec* other)
+void CopyOnWriteVec::SwapRoutedSounds(CopyOnWriteVec* other)
 {
+    CopyOnWriteVec* self = this;
     uint32_t* a = self->mpBegin;
     uint32_t* b = other->mpBegin;
     bool aShared = (a == 0) || (((int*)a)[-1] != 0);
@@ -2385,10 +2384,10 @@ void SwapRoutedSounds(CopyOnWriteVec* self, CopyOnWriteVec* other)
 
     CopyOnWriteVec temp;
     int bytes = (int)((char*)self->mpEnd - (char*)self->mpBegin);
-    AssignCopyOnWriteVec(&temp, (uint32_t)bytes >> 2, &self->mpCapacity + 1);
+    temp.InitCapacity((uint32_t)bytes >> 2, &self->mpCapacity + 1);
     MemCopyBytes(&temp, self->mpBegin, (uint32_t)bytes);
-    AssignSoundCellVec(self, other);
-    AssignSoundCellVec(other, &temp);
+    ((SoundCellVec*)self)->Assign(*(SoundCellVec*)other);
+    ((SoundCellVec*)other)->Assign(*(SoundCellVec*)&temp);
     if (temp.mpBegin != 0 && ((int*)temp.mpBegin)[-1] != 0)
         EastlFree(temp.mpBegin);
 }
@@ -2466,7 +2465,7 @@ void RetailAudioSound::CopyStateFromImpl(RetailAudioSound* src)
 
     mPauseCount = src->mPauseCount;
     MemCopyBytes(mPauseCounts, src->mPauseCounts, mNumPauseCounters * 4);
-    SwapRoutedSounds((CopyOnWriteVec*)&mRoutedSounds, (CopyOnWriteVec*)&src->mRoutedSounds);
+    ((CopyOnWriteVec*)&mRoutedSounds)->SwapRoutedSounds((CopyOnWriteVec*)&src->mRoutedSounds);
 
     if (mpEmitter)
         mpEmitter->SetConfiguration(&mConfiguration);
@@ -2485,15 +2484,19 @@ void RetailAudioSound::CopyStateFromImpl(RetailAudioSound* src)
 // @ 0x00a1fab0
 void FixedHashSmall::ConstructPrim(void* a1, void* a2)
 {
-    FixedPoolInit(mStorage + 0x58, mStorage + 0x58, 0xf0, 0xc, 4, 0);
-    FixedPoolAllocBuckets(0x15);
-    HashMapInitSmall(this, a1, a2, a2, a2, a2, mStorage + 0x58);
-    mRehashPolicy.mfMaxLoadFactor = 1.0e4f;
-    mRehashPolicy.mfGrowthFactor = 2.0f;
-    mRehashPolicy.mnNextResize = 0;
-    uint32_t needed = FixedPoolNextBuckets(mnElements);
+    FixedPoolDesc pool;
+    pool.init(mStorage + 0x58, 0xf0, 0xc, 4, 0);
+    pool.mpBegin = mStorage + 0x58;
+    pool.mpEnd = mStorage + 0x58 + 0xf0;
+    pool.mnCount = 0xc;
+    pool.mpBuckets = mStorage;
+    uint32_t buckets = FixedPoolAllocBuckets(0x15);
+    ((HashTableCtorSmall*)this)->ctor(buckets, a1, &a2, &a2, a2, &a2, &pool);
+    RehashPolicy policy = { 10000.0f, 2.0f, 0 };
+    mRehashPolicy = policy;
+    uint32_t needed = policy.calc(mnElements);
     if (needed > mnBuckets)
-        HashTableRehash(this, needed);
+        this->Rehash(needed);
 }
 
 // @ 0x00a1fbb0
