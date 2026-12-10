@@ -43,11 +43,11 @@ struct cSPSpaceInventoryItem;
 struct cSPSpaceToolData;
 struct cSPSpaceEconomyTuning;
 struct cSPMission;
-struct cSPGameDataUFO;
+struct cSPGameDataUFO { uint8_t mPad00[0x7e0]; const wchar_t* mpName; /* +0x7e0 */ };
 uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int mode);   // EA::Hash::FNV1_String16
 void     Locale_SetNumberString(float v, wchar_t* out, int cap, int flags);
 void     Locale_SetIntString(int v, int sign, wchar_t* out, int cap);
-void*    SpaceGameGet(uint32_t key);
+void*    SpaceGameGet();                                              // 0x01002bd0
 void*    GetSpaceRelationshipTuning();
 void*    GetMissionManager(int a);
 bool     GetPropertyAsKeyInstance(void* prop, uint32_t id, void** out);
@@ -61,29 +61,32 @@ int      cSPSpaceEconomyTuning_CalcAttackRequestCost(cSPSpaceEconomyTuning* t, i
 uint32_t SPIDFromName(const char* group, uint32_t id, const wchar_t* name);
 const wchar_t* cSPEditorVerbIconTray_IsMaxValue(void* cell);        // cell text formatter
 void     SetOutputString(cString* out, const wchar_t* s);
-void*    GetPlayerInventory(void* game);
-void*    GetToolFromToolID(void* inv, void* key);
-bool     InventoryHasItem(void* inv, void* key);
-void*    GetPlayerTribe(void* game);
-void*    GetBadgeName(void* tribe, void* key, cString* out);
+void* __fastcall GetPlayerInventory(void* game);                        // 0x00a1ad60
+void* __fastcall GetToolFromToolID(void* inv, int, const void* key);    // 0x00ff3d40
+bool  __fastcall BadgeHasItem(void* tribe, int, uint32_t key);          // 0x00fe4180
+void* __fastcall GetPlayerTribe(void* game);                            // 0x00bfc5f0 (the player's badge manager)
+void  __fastcall GetBadgeName(void* tribe, int, uint32_t key, cString* out);   // 0x00fe4710
 void*    GetAvatar(void* tribe);
 void*    GetEmpireCities(void* civ);                  // cCivData::GetCities -> cString*
 void*    GetHomePlanet(void* empire);
 void*    GetSpeciesOfEmpire(void* empire);
 void     GetSpeciesUiName(void* species, cString* out);
-void*    GetPlanetName(void* planet);                 // FUN_00ecdba0 -> const wchar_t**
-void     TerraformingManager(void* planet);
-int      GetTerraformingLevel(void* planet);          // FUN_00bbc670
+struct WString;
+const WString* __fastcall GetPlanetName(void* planet);                  // 0x00ecdba0
+void*    TerraformingManager();                                         // 0x00b3d430
+int   __fastcall GetTerraformingLevel(void* mgr, int, void* planet);    // 0x00bbc670
+void*    GetUFOSimulator();                                             // 0x00ffbe50
+void*    FUN_01021240();                                                // 0x01021240
 int      GetTechLevelIndex();                         // FUN_00b8dab0
-int      GetStarTimeAlt(void* star);                  // FUN_00ffc4e0
-int      GetConversationValueA(uint32_t key);         // FUN_00fe66f0
-int      GetConversationValueB(uint32_t key);         // FUN_00fe6770
-const wchar_t* GetUfoName(void* ufo);                 // FUN_00fe4230
+int   __fastcall GetStarTimeAlt(void* sim, int, void* civ, void* star);  // 0x00ffc4e0
+int   __fastcall GetConversationValueA(void* tribe, int, uint32_t key); // 0x00fe66f0
+int   __fastcall GetConversationValueB(void* tribe, int, uint32_t key); // 0x00fe6770
+unsigned __fastcall GetBadgeStat(void* tribe, int, uint32_t key);       // 0x00fe4230
 const wchar_t* GetObjectName(void* obj);              // virtual +0x28
 const wchar_t* GetBuildingName(void* b);              // virtual +0x74
-const wchar_t* GetNounName(void* noun);               // FUN_00bb9de0
+const WString* __fastcall GetNounName(void* noun);                      // 0x00bb9de0
 void*    InterfaceCast(void* obj, int kind);          // EA::COM::interface_cast
-int      PlantCargoKind(void* cargo);                 // FUN_00b8f860
+int   __fastcall PlantCargoKind(void* cargo);                          // 0x00b8f860
 int      SpeciesDietKind(void* species);              // cSpeciesProfile::mHasRoots
 int      CountListElems(void* list);                  // FUN_00acd9d0
 int      CountNounList(void* mgr);                    // FUN_00ace2c0
@@ -107,7 +110,6 @@ int      AnimalCargoHerbivore(void* cargo);
 int      AnimalCargoType(void* cargo);
 int      GetPlayerTribeIndex();
 int      cSPSpaceEconomyTuning_GetTradeCaptureOfferPrice(cSPSpaceEconomyTuning* t, int idx);
-void     FUN_01049f90(cString* out);
 extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 struct cGameTokenTranslator {
@@ -116,6 +118,7 @@ struct cGameTokenTranslator {
 };
 struct cSpaceTokenTranslator : cGameTokenTranslator {
     virtual bool TranslateToken(const wchar_t* token, cString* out);   // (the function modelled)
+    void FUN_01049f90(cString* out);                                   // 0x01049f90
 
     cPlanetRecord*        mPlanet;             // +0x0c
     cStarRecord*          mStar;               // +0x10
@@ -138,6 +141,14 @@ struct cSpaceTokenTranslator : cGameTokenTranslator {
     cStringVector         mPlantTypeString;    // +0x78
     cString               mMoneyFormatString;  // +0x88
 };
+static int ConversationValueA(uint32_t key)
+{
+    return GetConversationValueA(GetPlayerTribe(SpaceGameGet()), 0, key);
+}
+static int ConversationValueB(uint32_t key)
+{
+    return GetConversationValueB(GetPlayerTribe(SpaceGameGet()), 0, key);
+}
 static void outNumber(cString* out, int v)
 {
     wchar_t buf[0x40];
@@ -212,6 +223,7 @@ struct cKey3
 {
 	uint32_t m0, m4, m8;
 };
+void* __fastcall BioProtectorSort_op(void* x);                          // 0x00b8de30
 struct cGameNounManager
 {
 	void* GetAvatar();                                          // 0x00b1fdb0
@@ -225,6 +237,7 @@ struct cPlanetRecord_s0104_9040
 struct cStarManager
 {
 	void* GetEmpireByID(int id);                                // 0x00ba9370
+	void* FUN_00ba6dc0(void* id);                               // 0x00ba6dc0
 };
 cStarManager* StarManager();                                    // 0x00b3d2a0
 struct cCivData_s0104_9040
@@ -340,7 +353,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0xad26b2a3u: {                       // star time, 0x22b8 when no star
         int v = 0x22b8;
         if (mStar)
-            v = GetStarTimeAlt(mStar);
+            v = GetStarTimeAlt(GetUFOSimulator(), 0, FUN_01021240(), mStar);
         outInt(out, v);
         return true;
     }
@@ -354,8 +367,9 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (!mCount)
             return true;
         GetPropertyAsKeyInstance((void*)mCount, 0x5107708u, &key);
-        void* inv = GetPlayerInventory(SpaceGameGet(0));
-        void* tool = GetToolFromToolID(inv, key);
+        void* inv = GetPlayerInventory(SpaceGameGet());
+        uint32_t toolKey[3] = { (uint32_t)key, 0, 0 };
+        void* tool = GetToolFromToolID(inv, 0, toolKey);
         if (!tool)
             return true;
         out->assign(GetObjectName(tool));
@@ -366,11 +380,11 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (mCount) {
             void* k = 0;
             if (GetPropertyAsKeyInstance((void*)mCount, 0x5107709u, &k))
-                a = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
+                a = BadgeHasItem(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k);
             if (GetPropertyAsKeyInstance((void*)mCount, 0x510770au, &k))
-                b = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
+                b = BadgeHasItem(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k);
             if (GetPropertyAsKeyInstance((void*)mCount, 0x510770bu, &k))
-                c = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
+                c = BadgeHasItem(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k);
         }
         const wchar_t* s;
         uint32_t id;
@@ -392,11 +406,11 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (mCount) {
             void* k = 0;
             if (GetPropertyAsKeyInstance((void*)mCount, 0x5107706u, &k))
-                a = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
+                a = BadgeHasItem(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k);
             if (GetPropertyAsKeyInstance((void*)mCount, 0x5107707u, &k))
-                b = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
+                b = BadgeHasItem(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k);
             if (GetPropertyAsKeyInstance((void*)mCount, 0x5107708u, &k))
-                c = InventoryHasItem(GetPlayerInventory(SpaceGameGet(0)), k);
+                c = BadgeHasItem(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k);
         }
         const wchar_t* s;
         uint32_t id;
@@ -442,12 +456,12 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
 
     // ---- names ------------------------------------------------------------------
     case 0x1dc3939fu:                         // UFO name
-        out->assign(mpUFO ? GetUfoName(mpUFO) : L"Error: No UFO Name");
+        out->assign(mpUFO ? mpUFO->mpName : L"Error: No UFO Name");
         return true;
     case 0xdafe873u:                          // planet name
         if (!mPlanet)
             return true;
-        out->assign((const wchar_t*)GetPlanetName(mPlanet));
+        out->assign(GetPlanetName(mPlanet)->mpBegin);
         return true;
     case 0xeef69c2u:                          // planet tech level string
         if (!mPlanet)
@@ -457,8 +471,8 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x88d3a6e0u:                         // terraforming level string
         if (!mPlanet)
             return true;
-        TerraformingManager(mPlanet);
-        out->assign(cellText(&cellAt(mTerraformingLevelString, GetTerraformingLevel(mPlanet))));
+        out->assign(cellText(&cellAt(mTerraformingLevelString,
+                                     GetTerraformingLevel(TerraformingManager(), 0, mPlanet))));
         return true;
     case 0x64c46e43u:
         if (!mItem)
@@ -502,23 +516,23 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         out->assign(mGenericName ? mGenericName : L"");
         return true;
     case 0x64b06c36u:                         // conversation value A
-        outNumber(out, GetConversationValueA(mConversationFileKey));
+        outNumber(out, ConversationValueA(mConversationFileKey));
         return true;
     case 0xfa226892u:                         // conversation value B
-        outNumber(out, GetConversationValueB(mConversationFileKey));
+        outNumber(out, ConversationValueB(mConversationFileKey));
         return true;
     case 0xf1236e74u:                         // conversation value A (alias)
-        outNumber(out, GetConversationValueA(mConversationFileKey));
+        outNumber(out, ConversationValueA(mConversationFileKey));
         return true;
     case 0xc81ef8beu:                         // conversation value A - B
-        outInt(out, GetConversationValueB(mConversationFileKey) -
-                    GetConversationValueA(mConversationFileKey));
+        outInt(out, ConversationValueB(mConversationFileKey) -
+                    ConversationValueA(mConversationFileKey));
         return true;
-    case 0x27647858u:                         // conversation name via tribe
-        outNumber(out, GetConversationValueA(mConversationFileKey));
+    case 0x27647858u:                         // badge-manager statistic for the conversation key
+        outNumber(out, GetBadgeStat(GetPlayerTribe(SpaceGameGet()), 0, mConversationFileKey));
         return true;
     case 0x8b7e6fd5u:
-        out->assign(GetNounName(0));
+        out->assign(GetNounName(mStar)->mpBegin);
         return true;
     case 0xac984678u:                         // player species UI name
         if (!mSpeciesProfile)
@@ -549,14 +563,14 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (!civ) { out->assign(L"Error: No Empire"); return true; }
         void* home = GetHomePlanet(civ);
         if (!home) { out->assign(L"error: could not find the home planet"); return true; }
-        out->assign((const wchar_t*)GetPlanetName(home));
+        out->assign(GetPlanetName(home)->mpBegin);
         return true;
     }
     case 0xbe0a21a8u: {                       // empire home-planet name
         if (!mpEmpire) { out->assign(L"Error: No Empire"); return true; }
         void* home = GetHomePlanet(mpEmpire);
         if (!home) { out->assign(L"error:could not find planet"); return true; }
-        out->assign((const wchar_t*)GetPlanetName(home));
+        out->assign(GetPlanetName(home)->mpBegin);
         return true;
     }
 
@@ -578,7 +592,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0x1702a67cu: {                       // planet tech index (0x270f default)
         int v = 0x270f;
         if (mPlanet)
-            v = GetTerraformingLevel(mPlanet);
+            v = GetTerraformingLevel(TerraformingManager(), 0, mPlanet);
         outInt(out, v);
         return true;
     }
@@ -613,7 +627,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         outNumber(out, CountNounList(0));
         return true;
     case 0xf0ad1a9bu:                         // inventory list count
-        outNumber(out, CountToolList(SpaceGameGet(0)));
+        outNumber(out, CountToolList(SpaceGameGet()));
         return true;
     case 0xaf289042u:                         // cost field
         outNumber(out, (int)mCost);
@@ -686,7 +700,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (g_attackRequestPlanetCount <= idx)
             return true;
         void* planet = AttackPlanetAt(idx);
-        out->assign(GetNounName(planet));
+        out->assign(GetNounName(BioProtectorSort_op(StarManager()->FUN_00ba6dc0(planet)))->mpBegin);
         return true;
     }
     case 0xcfaec259u: case 0xcfaec25au: case 0xcfaec25bu: case 0xcfaec25cu: {
@@ -695,7 +709,7 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
         if (g_attackRequestPlanetCount <= idx)
             return true;
         void* planet = AttackPlanetAt(idx);
-        void* avatar = GetAvatar(GetPlayerTribe(SpaceGameGet(0)));
+        void* avatar = GetAvatar(GetPlayerTribe(SpaceGameGet()));
         void* civ = GetAvatarCiv(avatar);
         out->assign((const wchar_t*)GetEmpireCities(civ));
         return true;
@@ -705,19 +719,19 @@ bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
     case 0xbabe3de1u:
         if (!mCount) return true;
         GetPropertyAsKeyInstance((void*)mCount, 0x510770bu, &key);
-        GetBadgeName(GetPlayerTribe(SpaceGameGet(0)), key, out);
+        GetBadgeName(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)key, out);
         return true;
     case 0xda0e7227u:
         if (!mCount) return true;
         GetPropertyAsKeyInstance((void*)mCount, 0x510770au, &key);
-        GetBadgeName(GetPlayerTribe(SpaceGameGet(0)), key, out);
+        GetBadgeName(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)key, out);
         return true;
     case 0x8805a225u: {
         if (!mCount) return true;
         void* k = 0;
         if (GetPropertyAsKeyInstance((void*)mCount, 0x5107709u, &k))
             GetPropertyAsKeyInstance((void*)mCount, 0x510770au, &k);
-        GetBadgeName(GetPlayerTribe(SpaceGameGet(0)), k, out);
+        GetBadgeName(GetPlayerTribe(SpaceGameGet()), 0, (uint32_t)k, out);
         return true;
     }
     case 0x39be76f5u: {                       // plant cargo type
