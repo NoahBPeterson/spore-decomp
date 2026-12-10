@@ -4,6 +4,7 @@
 // __thiscall function-pointer typedefs so no edx gets clobbered at the call site.
 
 #include <stddef.h>
+#include "sse_helpers.h"
 
 typedef unsigned char      u8;
 typedef unsigned int       u32;
@@ -389,7 +390,7 @@ char S::FUN_00b2ede0(void* msg, int* data) {
       return 0;
   }
 
-  if (((mReveal21 >> 1) & 1) == 0) return 0;
+  if (((mActive20 >> 1) & 1) == 0) return 0;
 
   int* pos = (int*)data[2];
   u32 cellId = (u32)data[4];
@@ -421,8 +422,9 @@ char S::FUN_00b2ede0(void* msg, int* data) {
   hit.mTypeId = 0x00b1b104;
   hit.mPropertyId = (u32)g_1568d3c;
 
-  u64 key = ((u64)(long long)pos[1] << 32) | ((u64)(long long)pos[2] << 16) |
-            (u64)(long long)pos[3];
+  const float* fpos = (const float*)pos;
+  u64 key = ((u64)X87RoundToInt64(fpos[1]) << 32) | ((u64)X87RoundToInt64(fpos[2]) << 16) |
+            (u64)X87RoundToInt64(fpos[3]);
 
   CursorSlotList* list;
   void* node;
