@@ -505,8 +505,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
         }
     }
 
-    int n = (int)(((long long)((int)ecx_this->mPacked.mEnd - (int)ecx_this->mPacked.mBegin) * -0x2aaaaaab) >> 32);
-    ecx_this->mPacked.mEnd = (void*)((int)ecx_this->mPacked.mEnd + ((n >> 1) - (n >> 31)) * 0xc);
+    ecx_this->mPacked.mEnd = (void*)((int)ecx_this->mPacked.mEnd + (((int)ecx_this->mPacked.mEnd - (int)ecx_this->mPacked.mBegin) / -12) * 0xc);
 
     ser.Serialize(stream);
 }
