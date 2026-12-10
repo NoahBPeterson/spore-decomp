@@ -17,12 +17,13 @@
 #include "SP/cTelemetry.h"
 #include "EA/Allocator/ICoreAllocator.h"
 extern "C" {
+long __cdecl _InterlockedExchange(long volatile*, long);
 long __cdecl _InterlockedIncrement(long volatile*);
 long __cdecl _InterlockedDecrement(long volatile*);
 long __cdecl _InterlockedExchangeAdd(long volatile*, long);
 unsigned long __readfsdword(unsigned long);
 }
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, __readfsdword)
+#pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, __readfsdword)
 #include "SP/cAsyncResourceManager.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Messaging/Server.h"
@@ -32,12 +33,16 @@ using EA::Messaging::Server;
 
 #include "EA/LimitStopwatch.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cArgumentSpec.h"
+#include "EA/ArgScript/cCommandBase.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 using EA::CommandLine;
 using EA::LimitStopwatch;
 using EA::Variant;
 using EA::ArgScript::cArguments;
+using EA::ArgScript::cArgumentSpec;
+using EA::ArgScript::cCommandBase;
 using EA::ResourceMan::Key;
 using EA::SSL::SSLManager;
 using SP::cAppStateManager;
@@ -1329,17 +1334,240 @@ int cAppSystemConfigure(void* self, void* a, int b)
     return 0;
 }
 
+extern const char g_13eb394[];      // 0x013eb394
+extern const char g_13eb938[];      // 0x013eb938
+extern const char g_13ef094[];      // 0x013ef094
+extern const char g_13eb384[];      // 0x013eb384
+extern const char g_1413ae0[];      // 0x01413ae0 (cAppSystem vtable)
+extern const char g_1413ad0[];      // 0x01413ad0
+extern const char g_1413acc[];      // 0x01413acc
+extern const char g_1413914[];      // 0x01413914
+extern const char g_141391c[];      // 0x0141391c
+extern const float g_1485720;       // 0x01485720
+extern const float g_13ec4b4;       // 0x013ec4b4
+extern const float g_13ec434;       // 0x013ec434
+
+struct AppSysHeader {               // the three base subobjects: vptrs at +0, +4, +8 and the reference count
+    const void* mVptr0;
+    const void* mVptr4;
+    const void* mVptr8;
+    int         mRefCount;
+    AppSysHeader()
+    {
+        mVptr4 = g_13eb384;
+        mVptr8 = g_13ef094;
+        mRefCount = 0;
+        SetVptrs();
+    }
+    void SetVptrs()
+    {
+        mVptr0 = g_1413ae0;
+        mVptr4 = g_1413ad0;
+        mVptr8 = g_1413acc;
+    }
+    ~AppSysHeader()
+    {
+        mVptr8 = g_13ef094;
+        mVptr4 = g_13eb394;
+        mVptr0 = g_13eb938;
+    }
+};
+template <int OFF> struct SlotRef {   // a reference whose release is the vtable slot at OFF
+    void* mp;
+    SlotRef() : mp(0) {}
+    ~SlotRef() { if (mp) VC0(mp, OFF); }
+};
+struct TelemetryRef {                 // released through the reference sub-object at +8
+    void* mp;
+    TelemetryRef() : mp(0) {}
+    ~TelemetryRef() { if (mp) VC0((char*)mp + 8, 4); }
+};
+struct OwnedBlock {                   // memory freed with the engine's operator delete
+    void* mp;
+    OwnedBlock() : mp(0) {}
+    ~OwnedBlock() { operator_delete__(mp); }
+};
+struct AppAtomicInt {                 // zeroed with xchg
+    volatile long mValue;
+    AppAtomicInt() { _InterlockedExchange(&mValue, 0); }
+};
+struct AppRefVec {                    // 0xa0: three pointers, Destroy() in the destructor
+    void* mb; void* me; void* mc;
+    AppRefVec() : mb(0), me(0), mc(0) {}
+    ~AppRefVec() { Destroy(); }
+    void Destroy();                                   // 0x00a23920
+};
+struct AppSharedLibRegistry {         // EA::SharedLibraryRegistry (0x50 bytes)
+    char mData[0x50];
+    AppSharedLibRegistry();                           // 0x009368f0
+    ~AppSharedLibRegistry();                          // 0x00936740
+};
+struct AppMutex {                     // EA::Thread::Mutex (0x30 bytes)
+    char mData[0x30];
+    AppMutex(const void* name, bool flag);            // 0x009222a0
+    ~AppMutex();                                      // 0x00922130
+};
+struct AppNarrowStr {                 // an empty eastl::string: begin == end == the shared buffer
+    char* mpBegin; char* mpEnd; char* mpCapacity; void* mAllocator;
+    AppNarrowStr() : mpBegin((char*)gEmptyWStr), mpEnd((char*)gEmptyWStr), mpCapacity((char*)gEmptyWStr + 1) {}
+    ~AppNarrowStr() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin); }
+};
+struct AppWStrVec {                   // eastl::vector<eastl::wstring, sp_vector_allocator>
+    WString* mpBegin; WString* mpEnd; WString* mpCapacity; void* mAllocator;
+    AppWStrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AppWStrVec()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
+    }
+    void DoDestroyValues(WString* first, WString* last);   // 0x0084aad0
+};
+
+struct cAppSystemObject {
+    AppSysHeader mHeader;                 // +0x00
+    void* mCanvas;                        // +0x10
+    void* mMessageServer;                 // +0x14
+    void* mInputManager;                  // +0x18
+    void* mResourceManager;               // +0x1c
+    void* mAsyncResourceManager;          // +0x20 (set later)
+    SlotRef<8> mLocaleManager;            // +0x24
+    void* mIDGen;                         // +0x28
+    SlotRef<4> mPropertyManager;          // +0x2c
+    SlotRef<4> mCheatManager;             // +0x30
+    SlotRef<4> mAppStateManager;          // +0x34
+    void* mCommandServer;                 // +0x38
+    SlotRef<4> mConfigManager;            // +0x3c
+    void* mJobManager;                    // +0x40
+    void* mBaseThread;                    // +0x44
+    TelemetryRef mTelemetry;              // +0x48
+    char pad4c[8];
+    void* mpDropTarget;                   // +0x54
+    void* mMainViewer;                    // +0x58
+    SlotRef<4> mGraphicsSystem;           // +0x5c
+    SlotRef<12> mEffectsManager;          // +0x60
+    SlotRef<4> mEffectsParser;            // +0x64
+    float mFloat68, mFloat6c, mFloat70, mFloat74, mFloat78;
+    bool mBool7c;
+    float mFloat80;
+    int mInt84;
+    PropWatcher32Obj mPropWatcher;        // +0x88
+    const void* mSub98Vptr;               // +0x98
+    const void* mSub9cVptr;               // +0x9c
+    AppRefVec mRefs;                      // +0xa0
+    char padac[8];
+    bool mBoolB4;
+    char padb5;
+    bool mBoolB6;
+    char padb7;
+    int mIntB8, mIntBc, mIntC0, mIntC4;
+    SlotRef<4> mApp;                      // +0xc8
+    SlotRef<4> mPreferences;              // +0xcc
+    AppSharedLibRegistry mPluginLibraries;// +0xd0
+    int mInt120;
+    bool mBool124;
+    WStr mDdfDir;                         // +0x128
+    WString mPublicDirName;               // +0x138
+    WString mPrivateDirName;              // +0x148
+    bool mBaseGameMode;                   // +0x158
+    bool mDevDirs;                        // +0x159
+    char pad15a[2];
+    AppAtomicInt mJobRefCount;            // +0x15c
+    int mURLCount;                        // +0x160
+    float mFloat164;
+    int mInt168, mLockCount;
+    bool mMinimize, mToggleFullscreen, mToggleDisplay;
+    AppWStrVec mURLsToOpen;               // +0x174
+    char pad184[4];
+    bool mServerCheatFlag;                // +0x188
+    OwnedBlock mBlock18c;                 // +0x18c
+    SlotRef<4> mRef190;                   // +0x190 (declared before 0x18c's owner in destruction order below)
+    AppNarrowStr mStr194;                 // +0x194
+    AppNarrowStr mStr1a4;                 // +0x1a4
+    char pad1b4[4];
+    AppMutex mMutex;                      // +0x1b8
+    bool mDemo, mDev;                     // +0x1e8
+
+    cAppSystemObject();                   // 0x007e7630
+    ~cAppSystemObject();                  // 0x007e78d0
+};
+
 // @ 0x007e7630
-void cAppSystemCtor(void* self, void* a)
-{ (void)self; (void)a; }
+cAppSystemObject::cAppSystemObject()
+    : mCanvas(0), mMessageServer(0), mInputManager(0), mResourceManager(0),
+      mIDGen(0), mCommandServer(0), mJobManager(0), mBaseThread(0),
+      mpDropTarget(0), mMainViewer(0),
+      mFloat68(g_1485720), mFloat6c(g_1485720), mFloat70(g_13ec4b4), mFloat74(0.0f), mFloat78(g_1485720),
+      mBool7c(true), mFloat80(g_13ec434), mInt84(0),
+      mPropWatcher(&gAppPropertiesSlot, (void*)0x3ebeecc, 1),
+      mSub98Vptr(g_1413914), mSub9cVptr(g_141391c),
+      mBoolB4(false), mBoolB6(false), mIntB8(0), mIntBc(0), mIntC0(0), mIntC4(0),
+      mInt120(0), mBool124(false), mPublicDirName(L"My Spore Creations/"), mPrivateDirName(L"Spore"),
+      mBaseGameMode(false), mDevDirs(false), mURLCount(0), mFloat164(g_1485720), mInt168(0), mLockCount(0),
+      mMinimize(false), mToggleFullscreen(false), mToggleDisplay(false), mServerCheatFlag(false),
+      mMutex(0, true), mDemo(false), mDev(true)
+{
+}
 
 // @ 0x007e78d0
-void cAppSystemDtor(void* self)
-{ (void)self; }
+cAppSystemObject::~cAppSystemObject()
+{
+    mHeader.SetVptrs();
+}
+
+namespace EA { namespace Trace {
+void* GetServer();                                             // 0x009234c0
+struct LogManager {
+    void SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c);   // 0x00698030
+};
+}}
+extern wchar_t g_1667bac[];          // 0x01667bac (shared empty string buffer)
+extern const wchar_t g_13ec468[];    // 0x013ec468
+struct LogWStr {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mAllocator;
+    LogWStr() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    ~LogWStr() {
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            FreeWString(mpBegin);
+    }
+    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+    LogWStr& operator=(const LogWStr& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
+};
+struct LogStr8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mAllocator;
+    LogStr8() : mpBegin((char*)g_1667bac), mpEnd((char*)g_1667bac), mpCapacity((char*)g_1667bac + 1) {}
+    ~LogStr8() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            FreeWString(mpBegin);
+    }
+    int sprintf(const char* fmt, ...);                         // 0x00472fe0
+};
+void __cdecl GetDirString(unsigned id, LogWStr* out, int flag);                        // 0x00688830
+LogWStr __cdecl LogCombine(const LogWStr& dir, const wchar_t* name);                   // 0x0057cba0
 
 // @ 0x007e7b50
-void FUN_007e7b50(void* self)
-{ (void)self; }
+void cAppSystem::FUN_007e7b50()
+{
+    EA::Trace::LogManager* server = (EA::Trace::LogManager*)EA::Trace::GetServer();
+    if (!server)
+        return;
+    LogWStr dir;
+    GetDirString(0xa0214f, &dir, 0);
+    LogWStr path = LogCombine(dir, L"LocalLogging.txt");
+    if (!FileExists(path.mpBegin))
+        path = LogCombine(dir, L"Logging.txt");
+    if (FileExists(path.mpBegin)) {
+        LogStr8 cmd;
+        cmd.sprintf("sinclude \"%ls\"", path.mpBegin);
+        VC1(mCheatManager, 0x20, (int)cmd.mpBegin);
+    }
+    server->SetNames(g_13ec468, dir.mpBegin, L"Spore");
+}
 
 // @ 0x007e7d00
 void cAppSystem::SetupDirectories(CommandLine* cmd)
@@ -1745,9 +1973,51 @@ void cAppSystemUpdate(void* self)
     (void)self;
 }
 
+extern const char g_14140a4[];   // 0x014140a4 (the app-control cheat's vtable; Execute is 0x007ea440)
+struct cAppControlCheat : cCommandBase {
+    int mField0c;                // +0x0c
+    cArgumentSpec mSpec;         // +0x10
+    float mSpeed;                // +0xd8  -speed
+    int mStep;                   // +0xdc  -step
+    const char* mURL;            // +0xe0  -url
+    int mAllocSize;              // +0xe4  -alloc
+    cAppControlCheat();          // 0x007ea2f0
+};
+
 // @ 0x007ea2f0
-void FUN_007ea2f0(void* self)
-{ (void)self; }
+cAppControlCheat::cAppControlCheat() : mSpec(true)
+{
+    *(const void**)this = g_14140a4;
+    mSpec.ConstructSpec(
+        "Application control",
+        "-listPacks^", 0,
+        "List all add-on packages loaded by the app",
+        "-listAddOns^", 1,
+        "List all installed add-ons",
+        "-pause^", 2,
+        "Pause the app",
+        "-unpause^", 2,
+        "Unpause the app",
+        "-quit^", 2,
+        "Quit the app",
+        "-speed^ <float>", 5, &mSpeed,
+        "Set a multiplier on simulation speed",
+        "-step^ <int>", 6, &mStep,
+        "Step app by given number of ms each frame, or elapsed time if step = 0",
+        "-lock^", 7,
+        "Lock the app to the graphics device -- alt-tabs etc. will be delayed until unlocked",
+        "-unlock^", 8,
+        "Unlock the app from the graphics device",
+        "-minimize^", 9,
+        "Minimize the app",
+        "-url^ <cstring>", 10, &mURL,
+        "Open a web browser with the given URL",
+        "-server^", 11,
+        "Start internal web server",
+        "-alloc^ <int>", 12, &mAllocSize,
+        "Allocate the given amount of memory, for testing",
+        0);
+}
 
 // @ 0x007ea440
 void FUN_007ea440(void* self)
