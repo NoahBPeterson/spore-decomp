@@ -129,7 +129,6 @@ Obj*  __cdecl SP_App();                                                 // 0x006
 Obj*  __cdecl EA_Audio_GetSystemAT();                                   // 0x00a206f0
 Obj*  __cdecl SP_StarManager();                                         // 0x00b3d2a0
 void  __cdecl FUN_00df5430(int b);                                      // 0x00df5430 (ret 4)
-float __cdecl FUN_00df54f0(float f);                                    // 0x00df54f0 (ret 4)
 void  __cdecl FUN_00df5610(float f);                                    // 0x00df5610 (ret 4)
 void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
 void  __cdecl FUN_00e00670(uint a, void* b);                            // 0x00e00670 (ret 8)
@@ -138,7 +137,7 @@ void  __cdecl FUN_00de86d0(uint a, int b);                              // 0x00d
 void  __cdecl FUN_00dde570(void* p);                                    // 0x00dde570
 void  __stdcall SP_cSPUISpace_KillSetiEffects(Obj* a, int flag);        // 0x00435ed0 (ret 8)
 bool  __cdecl FUN_005f2350(const float* v);                             // 0x005f2350
-void  __cdecl FUN_00e20860(void* p);                                    // 0x00e20860
+struct cInstallerObj { void FUN_00e20860(); };                          // 0x00e20860 (thiscall, no stack arguments)
 Obj*  __cdecl FUN_00dd9190();                                           // 0x00dd9190
 void  __fastcall FUN_00ddb760(Obj* p);                                  // 0x00ddb760 (this in ecx)
 void  __fastcall FUN_00de9ec0(Obj* p);                                  // 0x00de9ec0 (this in ecx)
@@ -194,6 +193,7 @@ extern "C" cDownloadDialog* DownloadCtor(cDownloadDialog* self);
 extern "C" cDownloadDialog* DownloadCtor2(cDownloadDialog* self);
 
 struct cDownloadDialog {
+    float FUN_00df54f0(float f);                                            // 0x00df54f0 (thiscall, ret 4)
     void* mpVtbl_00;        // +0x00
     void* mpVtbl_04;        // +0x04  Resource::Async
     void* mpVal_08;         // +0x08  (vector begin for the +0x08/+0x0c vector view)
@@ -447,7 +447,7 @@ bool cDownloadDialog::FUN_00df5ac0(int b)
         void* r = lc->vf0(0x43322c0, 1, arg);
         FUN_00808230(r, arg);
         if (m_entry != 0) {
-            FUN_00e20860(m_entry);
+            ((cInstallerObj*)m_entry)->FUN_00e20860();
             m_progress = (float)*(int*)((char*)m_entry + 0x64) * DAT_013eb960;
         }
         float one = 1.0f;
@@ -458,7 +458,7 @@ bool cDownloadDialog::FUN_00df5ac0(int b)
                 m_index++;
             m_progress = 0.0f;
         }
-        float t = FUN_00df54f0(m_progress);
+        float t = this->FUN_00df54f0(m_progress);
         if (0.0f > t) t = 0.0f;
         if (one > t) { /* keep */ } else t = one;
         IWinNode* node = *(IWinNode**)((char*)this + 0x30);
