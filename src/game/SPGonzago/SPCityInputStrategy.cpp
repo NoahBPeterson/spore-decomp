@@ -1831,35 +1831,47 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
 
 // @ 0x00cf28f0
 namespace SP {
-void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
+// A vector of 12-byte pick priorities (the growth path is the shared eastl insert).
+struct PickPriorityVec
 {
-    PickPriority* begin = 0;
-    PickPriority* end   = 0;
-    PickPriority* cap   = 0;
-
-    PickPriority rec;
-    u32 ids[] = {
-        0x137e8e0, 0x436f315, 0xecade42, 0xff10521, 0x1a55e4d,
-        0x137e8e0, 0x175cdc9, 0x1007ae63, 0xd0036e08
-    };
-    int prios[] = { 1, 0, 0, 0, 0, 2, 0, 0, 0 };
-
-    for (int i = 0; i < 9; i++) {
-        rec.mId = ids[i];
-        rec.mPriority = prios[i];
+    PickPriority* mpBegin;                                  // +0x00
+    PickPriority* mpEnd;                                    // +0x04
+    PickPriority* mpCap;                                    // +0x08
+    void Insert(PickPriority* pPosition, const PickPriority* pValue);   // 0x00b535d0
+    void Add(u32 id, int priority)
+    {
+        PickPriority rec;
+        rec.mId = id;
+        rec.mPriority = priority;
         rec.mWeight = 100;
-        if (end < cap) {
-            if (end) *end = rec;
-            end++;
+        if (mpEnd < mpCap) {
+            PickPriority* pSlot = mpEnd++;
+            if (pSlot)
+                *pSlot = rec;
         } else {
-            FUN_00b535d0(end, &rec);
-            end = cap; // slow path reallocates; approximate
+            Insert(mpEnd, &rec);
         }
     }
-
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &begin, 1);
-    (void)end;
+    void Release()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            op_del_array(mpBegin);
+    }
+};
+void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
+{
+    PickPriorityVec priorities = { 0, 0, 0 };
+    priorities.Add(0x137e8e0, 1);
+    priorities.Add(0x436f315, 0);
+    priorities.Add(0xecade42, 0);
+    priorities.Add(0xff10521, 0);
+    priorities.Add(0x1a55e4d, 0);
+    priorities.Add(0x137e8e0, 2);
+    priorities.Add(0x175cdc9, 0);
+    priorities.Add(0x1007ae63, 0);
+    priorities.Add(0xd0036e08, 0);
+    ((PickWorld*)FUN_00b3d240())->SetPickPriorities(&priorities, 1);
+    priorities.Release();
 }
 }  // namespace SP
 
@@ -1867,30 +1879,16 @@ void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
 namespace SP {
 void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
 {
-    PickPriority* begin = 0;
-    PickPriority* end   = 0;
-    PickPriority* cap   = 0;
-
-    PickPriority rec;
-    u32 ids[] = {
-        0x137e8e0, 0x436f315, 0xecade42, 0xff10521,
-        0x1a55e4d, 0x4f176642, 0x1007ae63, 0xd0036e08
-    };
-    for (int i = 0; i < 8; i++) {
-        rec.mId = ids[i];
-        rec.mPriority = 0;
-        rec.mWeight = 100;
-        if (end < cap) {
-            if (end) *end = rec;
-            end++;
-        } else {
-            FUN_00b535d0(end, &rec);
-            end = cap;
-        }
-    }
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &begin, 1);
-    (void)end;
+    PickPriorityVec priorities = { 0, 0, 0 };
+    priorities.Add(0x137e8e0, 0);
+    priorities.Add(0x436f315, 0);
+    priorities.Add(0xecade42, 0);
+    priorities.Add(0xff10521, 0);
+    priorities.Add(0x1a55e4d, 0);
+    priorities.Add(0x4f176642, 0);
+    priorities.Add(0x1007ae63, 0);
+    ((PickWorld*)FUN_00b3d240())->SetPickPriorities(&priorities, 1);
+    priorities.Release();
 }
 }  // namespace SP
 
@@ -1898,30 +1896,18 @@ void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
 namespace SP {
 void __fastcall FUN_00cf2d60(void* ecx_this, void* edx)
 {
-    PickPriority* begin = 0;
-    PickPriority* end   = 0;
-    PickPriority* cap   = 0;
-
-    PickPriority rec;
-    u32 ids[] = {
-        0x137e8e0, 0xecade42, 0xff10521, 0x1a55e4d, 0x4f176642,
-        0xaeb336b4, 0xd0036e08, 0xce9f6639, 0x1007ae63
-    };
-    for (int i = 0; i < 9; i++) {
-        rec.mId = ids[i];
-        rec.mPriority = 0;
-        rec.mWeight = 100;
-        if (end < cap) {
-            if (end) *end = rec;
-            end++;
-        } else {
-            FUN_00b535d0(end, &rec);
-            end = cap;
-        }
-    }
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &begin, 1);
-    (void)end;
+    PickPriorityVec priorities = { 0, 0, 0 };
+    priorities.Add(0x137e8e0, 0);
+    priorities.Add(0xecade42, 0);
+    priorities.Add(0xff10521, 0);
+    priorities.Add(0x1a55e4d, 0);
+    priorities.Add(0x4f176642, 0);
+    priorities.Add(0xaeb336b4, 0);
+    priorities.Add(0xd0036e08, 0);
+    priorities.Add(0xce9f6639, 0);
+    priorities.Add(0x1007ae63, 0);
+    ((PickWorld*)FUN_00b3d240())->SetPickPriorities(&priorities, 1);
+    priorities.Release();
 }
 }  // namespace SP
 

@@ -2505,16 +2505,34 @@ void Simulator::cCityDisplayStrategy::Dtor()
 // @ 0x00ceae70
 void Simulator::cCityDisplayStrategy::CheckVehiclePosse(void* other)
 {
-    (void)other;
-    void* gm = (void*)0x1654c04;
-    if (((void* (*)())0xb5b800)() != gm) return;
+    if (GetCurrentGameMode_s00b8_bb70() != (void*)0x1654c04)
+        return;
     char* o = (char*)other;
     typedef char(__thiscall* IsX)(void*);
+    typedef void(__thiscall* Method)(void*);
     char al = ((IsX)(*(void**)(*(char**)(o + 0x34) + 0x58)))(o + 0x34);
     int idx = *(int*)(o + 0xb20);
-    if (mPosses[idx] == 0) return;
-    if (!al) return;
-    (void)idx;
+    if (mPosses[idx] != 0 && al) {
+        VehiclePosseMap* pMap = &mVehiclePosseMaps[idx];
+        void* key = o;
+        void* pIterator;
+        ((Method)(*(void**)(*(char**)o)))(o);                      // AddRef
+        pMap->Find(&pIterator, &key);
+        ((Method)(*(void**)(*(char**)o + 4)))(o);                  // Release
+        if (pIterator != &pMap->mAnchor) {
+            VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)pIterator;
+            void* item = ((CIcon*)mPosses[idx])->FindItem(node->mValue.second);
+            cSPUIPosse* pPosse = mPosses[idx];
+            ((void(__thiscall*)(void*, void*, int))(*(void**)(*(char**)pPosse + 0xa8)))(pPosse, item, 1);
+            key = o;
+            ((Method)(*(void**)(*(char**)o)))(o);                  // AddRef
+            pMap->EraseKey(&key);
+            ((Method)(*(void**)(*(char**)o + 4)))(o);              // Release
+            GodModeUpdateReticles();
+        }
+    }
+    if (mpMiniMapWin != 0)
+        ((void(__thiscall*)(void*, void*, int, int))FUN_00e0f9c0)(mpMiniMapWin, o, 1, 0);
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }

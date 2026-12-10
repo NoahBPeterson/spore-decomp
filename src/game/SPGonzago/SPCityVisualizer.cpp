@@ -5941,23 +5941,51 @@ void __fastcall FUN_00d58b10(CityVis* self, void* edx, uint32_t id)
 }
 
 // @ 0x00d58c50
+struct cSimObjectsMgr_d58c50 {
+    void RegisterObject(Creature* pObject, bool flag);  // 0x00b48770
+    void* GetDefaultLocomotion();                       // 0x00c14350
+};
+cSimObjectsMgr_d58c50* __cdecl GetSimObjectsMgr_d58c50();   // 0x00b3d310
+struct cVarListEditor_d58c50 {
+    void SetListObject(void* pSource);                  // 0x00bcb660
+};
+struct cSpeciesProfileFloat_d58c50 {
+    uint8_t pad00[0x54c];
+    float   mField54c;                                  // +0x54c
+};
+struct cCreatureProfileHolder_d58c50 {
+    cSpeciesProfileFloat_d58c50* GetSpeciesProfile();   // 0x00c0bbd0
+};
+struct cPropertyListQuery_d58c50 {
+    bool GetDescription(uint32_t key) const;            // 0x006a25a0
+};
+struct cCitizenLocomotion_d58c50 {
+    void* Construct(Creature* pOwner);                  // 0x00d584b0
+};
+struct cLocomotiveHolder_d58c50 {
+    void SetLocomotion(void* pLocomotion);              // 0x00c421b0
+};
+void __cdecl FUN_00c0d3a0_d58c50(Creature* pCreature);  // 0x00c0d3a0
 void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
 {
     (void)edx;
     p->mFlags110 |= 0x80;
-    void* r = FUN_00b3d310();
-    (void)r;
-    FUN_00b48770();
+    GetSimObjectsMgr_d58c50()->RegisterObject(p, true);
     p->mFBC = 1;
     ((IBehaviorManager*)SP_BehaviorManager())->Slot3c(&p->mField58);
     p->mFB8 = (uint32_t)(uintptr_t)self;
-    FUN_00c0d3a0();
-    FUN_00bcb660();
+    FUN_00c0d3a0_d58c50(p);
+    ((cVarListEditor_d58c50*)p->mpB4C)->SetListObject(&g_cityQueue);
     *(uint32_t*)((char*)p->mpB4C + 0x5fc) = 0;
-    void* prof = FUN_00c0bbd0();
-    (void)prof;
-    FUN_00c14350();
-    (void)0;
+    cLocomotiveHolder_d58c50* pLocoHolder = (cLocomotiveHolder_d58c50*)p->mLocoC0;
+    if (((cCreatureProfileHolder_d58c50*)p)->GetSpeciesProfile()->mField54c > kZero
+        && ((cPropertyListQuery_d58c50*)g_15fd918_s00ad_20e0)->GetDescription(0x615eda4)) {
+        void* pMemory = operator_new(0x18, "Simulator/cCitizenLocomotion", 0, 0, 0, 0);
+        void* pLoco = pMemory ? ((cCitizenLocomotion_d58c50*)pMemory)->Construct(p) : 0;
+        pLocoHolder->SetLocomotion(pLoco);
+    } else {
+        pLocoHolder->SetLocomotion(GetSimObjectsMgr_d58c50()->GetDefaultLocomotion());
+    }
 }
 
 // @ 0x00d58d50
@@ -6320,16 +6348,59 @@ CityVis* __fastcall FUN_00d59940(CityVis* self, void* edx)
 }
 
 // @ 0x00d599a0
+// True when no creature in the city's list (other than pTarget) has a radius reaching pTarget's position.
+struct cCreatureRefList_d599a0 {
+    void** mpBegin;                                     // +0x00
+    void** mpEnd;                                       // +0x04
+    uint32_t mField08;
+    uint32_t mAllocator;                                // +0x0c
+};
+struct cCreatureRefCopy_d599a0 {
+    void** mpBegin;                                     // +0x00
+    void** mpEnd;                                       // +0x04
+    uint32_t mField08[3];
+    void Construct(int count, void* pAllocator);        // 0x00b93c60
+};
+struct cCreatureCopyResult_d599a0 {
+    void*  mField00;
+    void** mpEnd;
+};
+void __cdecl FUN_00bdaa40(cCreatureCopyResult_d599a0* pOut, void** pFirst, void** pLast, void** pDest, void* pExclude);  // 0x00bdaa40
 bool __fastcall FUN_00d599a0(CityVis* self, void* edx, void* pTarget)
 {
     (void)edx;
-    void* city = self->mpCityAF0;
-    void* q = ((ISpat2*)city)->Get6c();
-    (void)q;
-    Vector3* pos = ((ISpat2*)((char*)pTarget + 0xc0))->Get2c();
-    Vector3 saved = *pos;
-    (void)saved;
-    return false;
+    cCreatureRefList_d599a0* pList = VC0<cCreatureRefList_d599a0*>(self->mpCityAF0, 0x68 / 4);
+    cCreatureRefCopy_d599a0 copy;
+    copy.Construct((int)(pList->mpEnd - pList->mpBegin), &pList->mAllocator);
+    void** pCopyBegin = copy.mpBegin;
+    cCreatureCopyResult_d599a0 result;
+    FUN_00bdaa40(&result, pList->mpBegin, pList->mpEnd, pCopyBegin, pTarget);
+    void** pCopyEnd = result.mpEnd;
+    int count = (int)(pCopyEnd - pCopyBegin);
+    const float* pTargetPos = VC0<const float*>((char*)pTarget + 0xc0, 0x2c / 4);
+    float tx = pTargetPos[0];
+    float ty = pTargetPos[1];
+    float tz = pTargetPos[2];
+    bool bFree = true;
+    for (int i = 0; i < count; i++) {
+        void* pCreature = pCopyBegin[i];
+        const float* pPos = VC0<const float*>(pCreature, 0x2c / 4);
+        float dx = pPos[0] - tx;
+        float dy = pPos[1] - ty;
+        float dz = pPos[2] - tz;
+        float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (VC0<float>(pCreature, 0x74 / 4) > distance) {
+            bFree = false;
+            break;
+        }
+    }
+    for (void** pRef = pCopyBegin; pRef < pCopyEnd; pRef++) {
+        if (*pRef)
+            VC0<void>(*pRef, 0xc0 / 4);
+    }
+    if (pCopyBegin && ((int*)pCopyBegin)[-1])
+        operator delete[](pCopyBegin);
+    return bFree;
 }
 
 // @ 0x00d59b00

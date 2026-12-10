@@ -51,7 +51,27 @@ struct cVector3Array {
     float* mpCapacity;                                          // 0x08
 
     void Clear() { mpEnd = mpBegin; }
+    void Erase(float* pFirst, float* pLast);                    // 0x0050f740
+    void Reserve(uint32_t nCount);                              // 0x00473890
+    void DoInsertValue(float* pPosition, const float* pValue);  // 0x004b5ad0
+    void PushBack(const float* pValue)
+    {
+        if (mpEnd < mpCapacity) {
+            float* pSlot = mpEnd;
+            mpEnd += 3;
+            if (pSlot) {
+                pSlot[0] = pValue[0];
+                pSlot[1] = pValue[1];
+                pSlot[2] = pValue[2];
+            }
+        } else {
+            DoInsertValue(mpEnd, pValue);
+        }
+    }
 };
+extern const float gkHalf;                                      // 0x01471064
+extern const float gkOne;                                       // 0x01485720
+extern const float gkTwo;                                       // 0x01470f1c
 void Vector3_Push(cVector3Array*, const float*);                // 0x004b5ad0
 void Vector3Array_Reserve(uint32_t nCount);                     // 0x00473890
 int  GetDetailLevelCount();                                     // 0x011e0810
@@ -1379,69 +1399,111 @@ cBehaviorSpaceTurret::cBehaviorSpaceTurret()
     mnSdrBeamLifetime = 8;}
 
 // @ 0x00d55060
+// Samples a helix: each step rotates (fArg9, fArg10, fArg11) by the quaternion (fArg6..8 * sin(a/2), cos(a/2)) and
+// scales it by fArg12 around the centre (fArg3, fArg4, fArg5).
 void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
-    pVertices->Clear();
-    Vector3Array_Reserve(nSamples);
+    pVertices->Erase(pVertices->mpBegin, pVertices->mpEnd);
+    pVertices->Reserve(nSamples);
     float fStep = gsSpaceHelixStep / (float)nSamples;
+    float fAngle = 0.0f;
     for (int i = 0; i < nSamples; ++i) {
-        float fHalf = (float)i * 0.5f;
+        float fHalf = fAngle * gkHalf;
         float fSin = (float)sin(fHalf);
         float fCos = (float)cos(fHalf);
+        float qx = fArg6 * fSin;
+        float qy = fArg7 * fSin;
+        float qz = fArg8 * fSin;
+        float xx = qx * qx, yy = qy * qy, zz = qz * qz;
+        float xy = qx * qy, xz = qx * qz, yz = qy * qz;
+        float wx = fCos * qx, wy = fCos * qy, wz = fCos * qz;
+        float x = ((xy - wz) * fArg10 + (xz + wy) * fArg11) * gkTwo + (gkOne - (yy + zz) * gkTwo) * fArg9;
+        float y = ((xy + wz) * fArg9 + (yz - wx) * fArg11) * gkTwo + (gkOne - (xx + zz) * gkTwo) * fArg10;
+        float z = ((xz - wy) * fArg9 + (yz + wx) * fArg10) * gkTwo + (gkOne - (xx + yy) * gkTwo) * fArg11;
         float v[3];
-        v[0] = fArg6 * fSin + fArg3;
-        v[1] = fArg7 * fSin + fArg4;
-        v[2] = fArg8 * fCos + fArg5;
-        Vector3_Push(pVertices, v);
-        fHalf = fStep;
+        v[0] = fArg3 + x * fArg12;
+        v[1] = fArg4 + y * fArg12;
+        v[2] = fArg5 + z * fArg12;
+        pVertices->PushBack(v);
+        fAngle += fStep;
     }
 }
 
 // @ 0x00d552c0
+// Samples a checkerboard grid (squares of equal row/column parity) spanning fArg12 along the axes fArg6..8 and
+// fArg9..11 around the centre (fArg3, fArg4, fArg5).
 void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
-    int nCount = GetDetailLevelCount();
+    int nCount = (int)sqrt((double)nSamples);
     if (nCount < 1)
         nCount = 1;
-    pVertices->Clear();
-    Vector3Array_Reserve((uint32_t)(nCount * nCount) / 2);
-    float fStep = (fArg12 / (float)nCount) * 2.0f;
+    pVertices->Erase(pVertices->mpBegin, pVertices->mpEnd);
+    pVertices->Reserve((uint32_t)((nCount * nCount) / 2));
+    float fNegX = -fArg9;
+    float fNegY = -fArg10;
+    float fNegZ = -fArg11;
+    float fOriginX = fArg3 - fArg6 * fArg12 - fNegX * fArg12;
+    float fOriginY = fArg4 - fArg7 * fArg12 - fNegY * fArg12;
+    float fOriginZ = fArg5 - fArg8 * fArg12 - fNegZ * fArg12;
+    float fStep = fArg12 / (float)nCount * gkTwo;
     for (int i = 0; i < nCount; ++i) {
         for (int j = 0; j < nCount; ++j) {
-            if (((i & 1) == 0) && ((j & 1) == 0))
+            bool bOddRow = (i & 1) > 0;
+            bool bOddColumn = (j & 1) > 0;
+            if (bOddRow != bOddColumn)
                 continue;
+            float fRow = (float)i * fStep;
+            float fColumn = (float)j * fStep;
             float v[3];
-            v[0] = fArg3 + (float)j * fStep - fArg12;
-            v[1] = fArg4;
-            v[2] = fArg5 + (float)i * fStep - fArg12;
-            Vector3_Push(pVertices, v);
+            v[0] = fNegX * fColumn + fOriginX + fArg6 * fRow;
+            v[1] = fNegY * fColumn + fOriginY + fArg7 * fRow;
+            v[2] = fNegZ * fColumn + fOriginZ + fArg8 * fRow;
+            pVertices->PushBack(v);
         }
     }
 }
 
 // @ 0x00d554f0
+// Emits the centre, then (for four or more samples) groups of four points at +-t along the axes fArg6..8 and
+// fArg9..11, t growing in steps of fArg12 / (nCount / 4).
 void SpaceTurret_SampleCorners(uint32_t nCount, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
-    pVertices->Clear();
-    float v[3];
-    v[0] = fArg3;
-    v[1] = fArg4;
-    v[2] = fArg5;
-    Vector3_Push(pVertices, v);
-    if ((int)nCount < 4)
+    pVertices->Erase(pVertices->mpBegin, pVertices->mpEnd);
+    int nPoints = (int)nCount;
+    float vCentre[3];
+    vCentre[0] = fArg3;
+    vCentre[1] = fArg4;
+    vCentre[2] = fArg5;
+    if (nPoints < 4) {
+        pVertices->PushBack(vCentre);
         return;
-    v[0] = fArg3 + fArg9;
-    v[1] = fArg4 + fArg10;
-    v[2] = fArg5 + fArg11;
-    Vector3_Push(pVertices, v);
-    v[0] = fArg3 + fArg12;
-    v[1] = fArg4 + fArg12;
-    v[2] = fArg5 + fArg12;
-    Vector3_Push(pVertices, v);
-    v[0] = fArg6;
-    v[1] = fArg7;
-    v[2] = fArg8;
-    Vector3_Push(pVertices, v);
+    }
+    if (nPoints & 1) {
+        nPoints--;
+        pVertices->PushBack(vCentre);
+    }
+    int nGroups = nPoints / 4;
+    float fStep = fArg12 / (float)nGroups;
+    for (int k = 0; k < nGroups; ++k) {
+        float t = (float)k * fStep;
+        float v[3];
+        v[0] = fArg6 * t + fArg3;
+        v[1] = fArg7 * t + fArg4;
+        v[2] = fArg8 * t + fArg5;
+        pVertices->PushBack(v);
+        v[0] = fArg3 - fArg6 * t;
+        v[1] = fArg4 - fArg7 * t;
+        v[2] = fArg5 - fArg8 * t;
+        pVertices->PushBack(v);
+        v[0] = fArg9 * t + fArg3;
+        v[1] = fArg10 * t + fArg4;
+        v[2] = fArg11 * t + fArg5;
+        pVertices->PushBack(v);
+        v[0] = fArg3 - fArg9 * t;
+        v[1] = fArg4 - fArg10 * t;
+        v[2] = fArg5 - fArg11 * t;
+        pVertices->PushBack(v);
+    }
 }
 
 // @ 0x00d557f0
