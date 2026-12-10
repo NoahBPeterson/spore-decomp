@@ -168,7 +168,6 @@ char __cdecl FUN_00769d80v(void* a, void* b, void* c, void* d);
 char __cdecl FUN_007655f0b(void* a, void* b, void* c);
 bool __fastcall ArmDecodeB(void* self, int, int);
 char __cdecl FUN_0076a940v(void* a, void* b, void* c, void* d, void* e);
-void* __cdecl FUN_00928a30(void* a, void* b, int c, int d, int e, int f, int g, int h);
 void* __cdecl FUN_011f51d0(void* p, ...);
 void* __cdecl FUN_011f36d0(void* p, int a, int b, int c);
 void* __cdecl FUN_011f5010(void* p, int a, int b, int c, int d, int e);
@@ -207,7 +206,6 @@ void __fastcall JobAddDep(void* self, int, void* dep);
 void __fastcall JobGetStatus(void* self, int);
 void __fastcall CtorEditor(void* self, int);
 void __fastcall VecResizeInt(void* self, int, int count, void* value);
-void* __stdcall LockedAlloc(int size, int, int, int, int, int);
 void __fastcall GetImageResource2(void* self, int, int img);
 void __fastcall RefVecPush2(void* self, int, void** p);
 void __fastcall RemoveRC2(void* self, int, void* p);
@@ -461,7 +459,10 @@ struct Slot9 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
 };
-struct cSPMemPool { void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e); };
+struct cSPMemPool {
+    void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);   // 0x009289f0
+    void* LockedAligned(void* a, void* b, int c, int d, int e, int f, int g, int h);   // 0x00928a30
+};
 extern cSPMemPool* g_pSPMemPool;
 
 struct Rc { virtual void Del(int); long rc; };
@@ -1347,7 +1348,7 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
     int desc[8];
     FUN_011f51d0(desc, a, b, c);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)desc[0], (void*)desc[4], 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_pSPMemPool->LockedAligned((void*)desc[0], (void*)desc[4], 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     void* r = FUN_011f36d0(local, a, b, c);
     int zeroKey[3] = { 0, 0, 0 };
@@ -1366,7 +1367,7 @@ void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
     int desc[8];
     FUN_011f51d0(desc, a, b, c, d, e);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)desc[0], (void*)desc[4], 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_pSPMemPool->LockedAligned((void*)desc[0], (void*)desc[4], 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     void* r = FUN_011f5010(local, a, b, c, d, e);
     int zeroKey[3] = { 0, 0, 0 };
@@ -3077,7 +3078,7 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
             }
         } else {
             int size = (int)(size_t)Fake78050((int)kind);
-            p = LockedAlloc(size + 0xc, 0, 0, 0, 0, 0);
+            p = g_pSPMemPool->LockedAlloc(size + 0xc, 0, 0, 0, 0, 0);
             if (p) {
                 *(short*)((char*)p + 4) = (short)kind;
                 *(void**)p = (void*)0x13ef094;
