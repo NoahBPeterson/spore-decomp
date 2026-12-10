@@ -18,7 +18,9 @@ extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0
 extern "C" void* v006e5760(void* a, unsigned n, const void* v);             // 0x6e5760 uninitialized_fill_n
 extern "C" void* v00a11310(const void* a, const void* b, void* c);          // 0xa11310 memmove
 extern "C" void* v007e2ea0(void* out, void* ht);                            // 0x7e2ea0 hashtable find
-extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
+struct RBMapInsert {
+    void InsertNode(void** out, void* node, void* key, int side);              // 0x00a6e570
+};
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
 extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
 extern const float kOne;            // 0x1485720 1.0f
@@ -40,7 +42,6 @@ extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0
 extern "C" void* v006e5760(void* a, unsigned n, const void* v);             // 0x6e5760 uninitialized_fill_n
 extern "C" void* v00a11310(const void* a, const void* b, void* c);          // 0xa11310 memmove
 extern "C" void* v007e2ea0(void* out, void* ht);                            // 0x7e2ea0 hashtable find
-extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
 extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
 extern const float kOne;            // 0x1485720 1.0f
@@ -236,8 +237,9 @@ void FUN_00a6e6e0(void* self, void* out, int* key)
         doInsert = v00812210(pNode + 0x10, key);
     }
     if (doInsert) {
-        v00a6e570(&key, pParent, key, 0);
-        *(int*)out = (int)key;
+        void* it[2];
+        reinterpret_cast<RBMapInsert*>(ebx)->InsertNode(it, pParent, key, 0);
+        *(int*)out = (int)it[0];
         *((char*)out + 4) = 1;
         return;
     }
