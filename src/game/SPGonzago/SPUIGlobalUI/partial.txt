@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (incomplete / approximate)
 00e01750  -  stub: placeholder body (ours 3 bytes, retail 328 bytes); needs real source; match/slices/s00e01750/s00e01750.cpp mentions this address and may hold an earlier draft. Was noted as complete: switch dispatch: case bodies / AutoRefCount assigns not reconstructed flags: /O2 /MD /Gy /EHsc /TP
-00e02430  -  stub: placeholder body (ours 1 bytes, retail 322 bytes); needs real source; match/slices/s00e01750/s00e01750.cpp mentions this address and may hold an earlier draft. Was noted as complete: options dialog + tooltip creation scheduling differs flags: /O2 /MD /Gy /EHsc /TP
