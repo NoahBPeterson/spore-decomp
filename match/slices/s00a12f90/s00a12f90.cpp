@@ -30,6 +30,7 @@ struct PHTable {
     HashIter find(const u32& key) const;   // 0x00645ed0
     HashIter begin() const;                // 0x00594410
     HashIter erase(HashIter it);           // 0x00d2c9f0
+    HashIter* EraseAt(HashIter* out, PHNode* node, PHNode** bucket);   // 0x00d2c9f0 (cNodeList::Erase: out, node, bucket)
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
     struct InsRet { HashIter it; u32 inserted; InsRet() {} };   // pair<iterator,bool>: returned through a hidden pointer
@@ -269,7 +270,8 @@ bool Group::Unsubscribe(void* m)
     HashIter it = t->find(id);
     if (it.node == t->mpBuckets[t->mnBucketCount])
         return false;
-    t->erase(it);
+    HashIter erased;
+    t->EraseAt(&erased, it.node, it.bucket);
 
     PHTable* at = &mAggregates;
     PHNode** b = at->mpBuckets;

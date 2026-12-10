@@ -443,22 +443,16 @@ void __stdcall grid_destroy_count(cGrid* first, cGrid* last)
 // @ 0x00703620
 cGrid* __cdecl grid_assign_forward(cGrid* first, cGrid* last, cGrid* dst)
 {
-    if (first == last)
-        return dst;
-    do {
+    for (; first != last; first += 1, dst += 1) {
         dst->mCellSize = first->mCellSize;
         dst->mHalfCellSize = first->mHalfCellSize;
         dst->mInvCellSize = first->mInvCellSize;
         dst->mCellRadius = first->mCellRadius;
-        dst->mCentreOriginX = first->mCentreOriginX;
-        dst->mCentreOriginY = first->mCentreOriginY;
-        dst->mCentreOriginZ = first->mCentreOriginZ;
-        dst->mCells.Assign(first->mCells);
+        *(Vec3*)&dst->mCentreOriginX = *(Vec3*)&first->mCentreOriginX;
+        dst->mCells.AssignExt(first->mCells);
         dst->mMask = first->mMask;
         dst->mChildMask = first->mChildMask;
-        first += 1;
-        dst += 1;
-    } while (first != last);
+    }
     return dst;
 }
 
