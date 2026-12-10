@@ -127,7 +127,7 @@ public:
     void Deactivate();
     void ShutdownGonzagoSubsystem();
     void SetPlanetTimeOnFirstEntry();
-    void Write();
+    int Write(void* io);                                       // 0x00fdaa90
     bool FUN_00fda1f0(float x, float y, int button);
     bool FUN_00fda2e0(void* v);
     void FUN_00fda480();
@@ -329,6 +329,8 @@ struct cSelf
     bool      FUN_01046f30(void* arg);  // 0x01046f30
     void      FUN_01003c60(float x, float y); // 0x01003c60
     bool      FUN_01017300(void* arg); // 0x01017300
+    bool      SerializeSlots(void* io);  // 0x01044a70  cStarMap::SerializeSlots
+    bool      WriteSolarSystemCamera(void* io);  // 0x01017290  cSPCameraControllerSolarSystem::Write
     void      FUN_00ffc6d0();        // 0x00ffc6d0  CalcMaxTravelDistance
     void      FUN_00ffdbb0();        // 0x00ffdbb0
     void      FUN_0101bf40();        // 0x0101bf40  restoreSavedView
@@ -4084,13 +4086,6 @@ void __thiscall cAppModeSpace::FUN_00fda9f0()
 }
 }  // namespace SP
 
-// @ 0x00fdaa90
-namespace SP {
-void __thiscall cAppModeSpace::Write()
-{
-}
-}  // namespace SP
-
 // @ 0x00fdab40
 struct S4_s00fd_ab40   { uint32_t a; };
 struct S8_s00fd_ab40   { S4_s00fd_ab40 a, b; };
@@ -4112,6 +4107,7 @@ class cBigFrame_s00fd_ab40
 public:
     cBigFrame_s00fd_ab40(void* a, void* b, void* c);  // 0x00692f90 (ctor)
     bool Test(void* arg);                             // 0x00693e10
+    bool Serialize(void* arg);                        // 0x00692900
     Sa14_s00fd_ab40 body;
 };
 namespace SP {
@@ -4132,6 +4128,25 @@ bool __thiscall cAppModeSpace::FUN_00fdab40(void* arg)
     if (ok && b)
         return true;
     return false;
+}
+
+// @ 0x00fdaa90
+int __thiscall cAppModeSpace::Write(void* io)
+{
+    bool b = ((cSelf*)FUN_01046fc0())->SerializeSlots(io);
+
+    void* modeMgr = ((V50*)FUN_0067dd10())->GetModeManager();
+    void* q = ((V40q_s00fd_ab40*)modeMgr)->Get40((void*)0x1103192);
+    if (q != 0) {
+        void* r = ((V0c*)q)->Query(0x303154cc);
+        if (r != 0)
+            b = b & ((cSelf*)r)->WriteSolarSystemCamera(io);
+    }
+
+    cBigFrame_s00fd_ab40 frame((char*)this - 8, gAppModeSpaceSerializerList, (void*)0x1a80d26);
+    if (frame.Serialize(io) && b)
+        return 1;
+    return 0;
 }
 }  // namespace SP
 
