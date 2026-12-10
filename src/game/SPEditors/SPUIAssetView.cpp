@@ -942,8 +942,8 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
     (void)win;
     if (!fF5)
         return 0;
-    unsigned type = ev->mType;
-    if (type == 0x1b) {
+    switch (ev->mType) {
+    case 0x1b: {
         if (ev->mSub != 1)
             return 0;
         if (!fF6) {
@@ -959,7 +959,7 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
             vc1p(ev->mpTarget, 0x104, this);
         return 0;
     }
-    if (type == 0x1c) {
+    case 0x1c: {
         if (ev->mSub != 1)
             return 0;
         if (fF6) {
@@ -975,24 +975,24 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
             vc1p(ev->mpTarget, 0x108, this);
         return 0;
     }
-    if (type == 6) {
+    case 6: {
         if (ev->mCode == 0x3e8)
             vc1p(this, 0x50, ev);
         return 0;
     }
-    if (type == 7) {
+    case 7: {
         if (ev->mCode == 0x3e8)
             vc1p(this, 0x54, ev);
         return 0;
     }
-    if (type == 9) {
+    case 9: {
         void* w = mWinShine;
         void* wm = WindowManager();
         void* r = ((void*(__thiscall*)(void*, void*))(*(void**)((char*)*(void**)w + 0x10)))(w, ev);
         ((void(__thiscall*)(void*, void*, void*))(*(void**)((char*)*(void**)wm + 0x18)))(wm, w, r);
         return 0;
     }
-    if (type == 0x287259f6) {
+    case 0x287259f6: {
         unsigned sub = ev->mSub;
         if (sub == 0x53d6fe2a && mP90) {
             unsigned long long id = ((unsigned long long(__thiscall*)(void*))(*(void**)((char*)*(void**)mP90 + 0x54)))(mP90);
@@ -1006,6 +1006,7 @@ char cSPUIAssetView_s0065_a070::KeyHandler(void* win, UIEvent_s0065_7bc0* ev)
             SelectAsset(1, 1, 0, 0, 0);
             return 1;
         }
+    }
     }
     return 0;
 }

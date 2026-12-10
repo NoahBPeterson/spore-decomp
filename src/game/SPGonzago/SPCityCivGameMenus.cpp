@@ -37,6 +37,7 @@ void* __cdecl FUN_01021260();                        // 0x01021260 GetActivePlan
 void* __fastcall FUN_00ce6950(void* self, void* edx);              // 0x00ce6950 cStarRecordRef::GetCommContext
 void* __cdecl FUN_00b3d4f0();              // 0x00b3d4f0
 void* __fastcall FUN_00e30d20(void* self, void* edx, void* a);              // 0x00e30d20
+void* __cdecl FUN_006b5770(void* self, u32 a, u32 b, const void* wstr); // cString::cString (used on a vector slot at 0x00ce8ab0)
 void* __fastcall FUN_00ba4e60(void* self, void* edx, void* a);     // 0x00ba4e60
 void* __fastcall FUN_00ba4520(void* self, void* edx, void* a);     // 0x00ba4520
 void* __cdecl FUN_00ba57a0(void* veh, s32 a);       // 0x00ba57a0
@@ -383,9 +384,6 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
 {
   char* p = (char*)self;
   char* param2 = (char*)a;
-  u32 vec[3];
-  void* ctx;
-  s32 id;
 
   if (p[0x135] != 0) return 0;
 
@@ -401,26 +399,27 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     void* planet = FUN_01021260();
     if (veh != 0) {
       void* v = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-      u8 scanned = FUN_00c73f10(planet, 0, v);
+      u8 scanned = ((u8(__cdecl*)(void* self,void* a))FUN_00c73f10)(planet, v);
       if (scanned == 0) {
-        ctx = FUN_00ce6950(*(void**)((char*)planet + 0x13c), 0);
+        void* ctx = ((void*(__cdecl*)(void* self))FUN_00ce6950)((char*)planet + 0x13c);
         void* nm = SP_NounManager();
-        void* ts = FUN_00f67d90(nm, 0);
-        void* r = FUN_00ba4e60((char*)ts + 0x11c0, 0, &ctx);
+        void* ts = ((void*(__cdecl*)(void* self))FUN_00f67d90)(nm);
+        void* r = ((void*(__cdecl*)(void* self,void* a))FUN_00ba4e60)((char*)ts + 0x11c0, ctx);
         void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
-        u8* slot = (u8*)FUN_00ba4520((char*)r + 0x20, 0, v2);
+        u8* slot = (u8*)((void*(__cdecl*)(void* self,void* a))FUN_00ba4520)((char*)r + 0x20, v2);
         *slot = 1;
         void* x = FUN_00ba57a0(veh, 1);
-        FUN_00e30d20(FUN_00b3d4f0(), 0, x);
+        ((void*(__cdecl*)(void* self))FUN_00e30d20)(((void*(__cdecl*)(void*))FUN_00b3d4f0)(x));
       }
-      id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
+      s32 id = ((s32(__thiscall*)(void*))(*(void***)veh)[0x4c / 4])(veh);
       void* planet2 = FUN_01021260();
-      FUN_00c74550(planet2, 0, &id);
+      ((u8(__cdecl*)(void* self,void* a))FUN_00c74550)(planet2, &id);
     }
+    u32 vec[3];
     vec[0] = 0; vec[1] = 0; vec[2] = 0;
     char* tc = (char*)SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, void*))(*(void***)tc)[0x5c / 4])(tc, vec);
-    FUN_00b7d390(*(void**)(p + 0x5c), 0);
+    ((void(__thiscall*)(void*))FUN_00b7d390)(*(void**)(p + 0x5c));
     p[0x110] = (char)veh;
     p[0x10c] = (char)veh;
     if (vec[0] != vec[1]) {
@@ -428,20 +427,22 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
     }
     FUN_00ce8160(p, 0);
     void* gui = FUN_00b3d230();
-    u8 c = FUN_00b5c980(gui, 0);
+    u8 c = ((u8(__cdecl*)(void* self))FUN_00b5c980)(gui);
     if (c != 0) {
-      FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)0x01477ad0, 0x38b, 0);
+      ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(
+          vec, 0, 0, 0);
+      ((void(__cdecl*)(void* self,void* str))FUN_00b7d2e0)(*(void**)(p + 0x5c), (void*)0x01477ad0);
     }
     void* veh2 = *(void**)(p + 0x10c);
     s32 r2 = veh2 ? ((s32(__thiscall*)(void*))(*(void***)veh2)[0x84 / 4])(veh2) : 0;
     if (r2 != 0) r2 += 0x120;
-    FUN_00b7cc60(*(void**)(p + 0x5c), 0, (void*)r2, 1);
-    FUN_00ad92d0(vec, 0);
+    ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x5c), (void*)r2, 1);
+    ((void(__cdecl*)(void* self))FUN_00ad92d0)(vec);
   } else if (b == 0xb) {
     if (param2 != 0) {
       char* obj = (char*)((void*(__thiscall*)(void*, u32))(*(void***)param2)[0xc / 4])(param2, 0x403df5f);
       if (obj != 0 && FUN_00ce87c0(p, 0, obj) != 0) {
-        FUN_00b7cc60(*(void**)(p + 0x68), 0, obj + 0x34, 1);
+        ((void(__cdecl*)(void* self,void* a,int))FUN_00b7cc60)(*(void**)(p + 0x68), obj + 0x34, 1);
         return 0;
       }
     }

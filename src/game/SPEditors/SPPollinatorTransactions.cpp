@@ -2007,6 +2007,14 @@ struct RefPtr_s0061_96c0 {
     p = v;
     if (old) old->Release();
   }
+  void Set(T* v) {  // intrusive-pointer assignment: nothing happens when the pointer is unchanged
+    T* old = p;
+    if (v != old) {
+      if (v) v->AddRef();
+      p = v;
+      if (old) old->Release();
+    }
+  }
   RefPtr_s0061_96c0* Reset() {  // 0x00c463d0: release and zero, return this (used as an out-parameter)
     T* o = p;
     if (o) {
@@ -4899,6 +4907,8 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
 }}  // namespace SP::Pollen
 
 // @ 0x0061a650
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
+extern "C" void* __cdecl FUN_005f9450(void* str, const char* fmt, ...);   // 0x005f9450 (eastl::string::append_sprintf)
 namespace SP { namespace Pollen {
 // the in-memory stream a GET request writes its response body into
 struct MemoryStream_s0061_a650 {
@@ -4915,13 +4925,14 @@ bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReq
 {
   string8_s0061_96c0 url;
   MapLookup(0x68cb17d, &url);
-  string8_s0061_96c0::append_sprintf(&url, "%lld", *mpAssetMetadata->GetAssetID());
+  FUN_005f9450(&url, "%lld", *mpAssetMetadata->GetAssetID());
   EA::Internet::HTTPRequestRef request;
   if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, request.Reset())) return false;
-  cServerResponse_s0061_96c0* const pResponse = new ("Pollinator", 0, 0, 0, 0) cServerResponse_s0061_96c0;
+  void* const pResponseMem = FUN_00f473a0(0x60, "Pollinator", 0, 0, 0, 0);
+  cServerResponse_s0061_96c0* const pResponse = pResponseMem ? ::new (pResponseMem) cServerResponse_s0061_96c0 : 0;
   EA::RefPtr_s0061_96c0<cServerResponse_s0061_96c0> responsePtr(pResponse);
   pResponse->Open();
-  request.p->mpHandler.assign(pResponse ? &pResponse->mHandler : 0);
+  request.p->mpHandler.Set(pResponse ? &pResponse->mHandler : 0);
   request.p->mpCallbacks = (const void*)kResponseCallbacks;
   request.AddRef();
   *ppRequest = request.p;
@@ -4984,8 +4995,8 @@ bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReque
 {
   string8_s0061_96c0 url;
   MapLookup(0x5efa12b, &url);
-  string8_s0061_96c0::append_sprintf(&url, "%llu", mUserID);
-  void* const pMemory = operator new(8, "Pollinator", 0, 0, 0, 0);
+  FUN_005f9450(&url, "%llu", mUserID);
+  void* const pMemory = FUN_00f473a0(8, "Pollinator", 0, 0, 0, 0);
   MemoryStream_s0061_a650* const pStream = pMemory ? ((MemoryStream_s0061_a650*)pMemory)->Construct() : 0;
   EA::Internet::HTTPRequestRef request;
   if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.Reset())) return false;

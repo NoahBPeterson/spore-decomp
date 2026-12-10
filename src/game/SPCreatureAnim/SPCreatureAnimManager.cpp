@@ -808,7 +808,7 @@ struct queued_blender_s00a0_aca0 {
     void FUN_00a01c70();                                                                 // 0x00a01c70 (~anim_qb)
     void Init(creature_instance_data* cid, BakedAnimManager* mgr);      // 0x00a00910 (ret 8)
 };
-struct CountedRef { int Release(); };   // 0x0040f360
+struct Counted { int Release(); };   // 0x0040f360
 struct anim_creature {                  // 0x19c bytes
     void*    vtbl;                      // +0x00
     uint32_t pad_004[(0x50 - 4) / 4];
@@ -910,18 +910,20 @@ namespace Text {
 void __cdecl StrncpyUTF8ToUTF16(char* pDest, int destSize, const wchar_t* pSrc, int srcLen);   // 0x0093cf10
 }
 }
-static void saCopyText16(saText16* pDest, const saText16* pSrc)
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern const char g_eastlName_13f2150[];   // 0x013f2150 "EASTL"
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
+static __forceinline void saCopyText16(saText16* pDest, const saText16* pSrc)
 {
-    uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
-    if (count != 0 && pSrc->mpBegin)
+    const uint16_t* pChars = pSrc->mpBegin;
+    uint32_t count = (uint32_t)(pSrc->mpEnd - pChars);
+    uint32_t capacity = count + 1;
+    if (capacity > 1)
     {
-        uint16_t* pNew = (uint16_t*)operator_new((count + 1) * 2, "EASTL", 0, 0, 0, 0xd1);
-        for (uint32_t i = 0; i < count; ++i)
-            pNew[i] = pSrc->mpBegin[i];
-        pNew[count] = 0;
+        uint16_t* pNew = (uint16_t*)operator_new(capacity * 2, g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
         pDest->mpBegin = pNew;
-        pDest->mpEnd = pNew + count;
-        pDest->mpCapacityEnd = pNew + count + 1;
+        pDest->mpEnd = pNew;
+        pDest->mpCapacityEnd = pNew + capacity;
     }
     else
     {
@@ -929,30 +931,37 @@ static void saCopyText16(saText16* pDest, const saText16* pSrc)
         pDest->mpEnd = g_saEmptyText16;
         pDest->mpCapacityEnd = g_saEmptyText16 + 1;
     }
+    uint16_t* pText = pDest->mpBegin;
+    FUN_011e0744(pText, pChars, count * 2);
+    pText += count;
+    pDest->mpEnd = pText;
+    *pText = 0;
 }
-static void saCopyClip(saClip* pDest, const saClip* pSrc)
+static __forceinline void saCopyClip(saClip* pDest, const saClip* pSrc)
 {
     uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
-    if (count != 0 && pSrc->mpBegin)
+    saTrackKey* pNew = 0;
+    if (count != 0)
+        pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
+    pDest->mpBegin = pNew;
+    pDest->mpEnd = pNew;
+    pDest->mpCapacityEnd = pNew + count;
+    saTrackKey* pOut = pNew;
+    const saTrackKey* pEnd = pSrc->mpEnd;
+    for (const saTrackKey* pIn = pSrc->mpBegin; pIn != pEnd; ++pIn, ++pOut)
     {
-        saTrackKey* pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), "EASTL", 0, 0, 0, 0xd1);
-        for (uint32_t i = 0; i < count; ++i)
+        if (pOut)
         {
-            pNew[i].mTime = pSrc->mpBegin[i].mTime;
-            pNew[i].mValue = pSrc->mpBegin[i].mValue;
-            pNew[i].mFlags = pSrc->mpBegin[i].mFlags;
-            saCopyText16(&pNew[i].mName, &pSrc->mpBegin[i].mName);
+            pOut->mTime = pIn->mTime;
+            pOut->mValue = pIn->mValue;
+            pOut->mFlags = pIn->mFlags;
+            pOut->mName.mpBegin = 0;
+            pOut->mName.mpEnd = 0;
+            pOut->mName.mpCapacityEnd = 0;
+            saCopyText16(&pOut->mName, &pIn->mName);
         }
-        pDest->mpBegin = pNew;
-        pDest->mpEnd = pNew + count;
-        pDest->mpCapacityEnd = pNew + count;
     }
-    else
-    {
-        pDest->mpBegin = 0;
-        pDest->mpEnd = 0;
-        pDest->mpCapacityEnd = 0;
-    }
+    pDest->mpEnd = pOut;
     pDest->mWeight = pSrc->mWeight;   // retail copies only the keys and the weight (+0x14)
 }
 struct saKeyVector;
@@ -3271,7 +3280,8 @@ extern "C" void FUN_00a001f0(void* qb, int h, int a);                         //
 extern "C" void FUN_00a00240(void* qb, int h, unsigned char v);                // 0x00a00240
 extern "C" void FUN_00a00290(void* qb, int h, float v);                        // 0x00a00290
 extern "C" void FUN_009ffee0(void* qb, int h, float v);                        // 0x009ffee0
-extern "C" void FUN_00a00080(void* qb, int h, uint32_t id);                    // 0x00a00080
+extern "C" void FUN_00a00080(void* qb, int h, uint32_t id);
+extern "C" void FUN_00a00450(void* qb, int h, void* cb, uint32_t id);                   // 0x00a00450 SetGoalFieldE8
 bool  __cdecl qb_enable(void* qb, int animID);                                // 0x00a01b50
 struct AnimFbOwner {                    // `this` for the feedback dispatch
     uint32_t pad000[0x184 / 4];         // +0x000
@@ -3712,7 +3722,7 @@ int __cdecl SetGoalFieldE0(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo,
 }
 
 // @ 0x00a002f0
-int __cdecl SetGoalFlagD4(QueuedBlender_s009f_fa00* b, uint32_t handle, char v)
+__declspec(noinline) int __cdecl SetGoalFlagD4(QueuedBlender_s009f_fa00* b, uint32_t handle, char v)
 {
     GoalPair p;
     ResolveGoalPair(&p, b, handle);
@@ -7763,7 +7773,7 @@ void SL71::v0a6d0(void* a2)
     }
     if (c->instance->model == 0)
     {
-        CountedRef* pCounted = *(CountedRef**)((char*)c + 0x180);
+        Counted* pCounted = *(Counted**)((char*)c + 0x180);
         if (pCounted)
             pCounted->Release();
     }
@@ -7808,8 +7818,9 @@ void SL71::v0a6d0(void* a2)
         int lc = FUN_009a37e0((int)saved);
         lc = iVar6 + 1 + lc;
         CacheNode* pNode;
-        ((StaticDataCache*)(*(char**)(self + 0x1c) + 0x18))->find(&pNode, (const uint64_t*)((char*)saved + 0x310));
-        bool b = (char*)pNode != *(char**)(self + 0x1c) + 0x1c;
+        char* cache = *(char**)(self + 0x1c);
+        ((StaticDataCache*)(cache + 0x18))->find(&pNode, (const uint64_t*)((char*)saved + 0x310));
+        bool b = (char*)pNode != cache + 0x1c;
         if (b)
             lc += 1;
         if (saved->refcount == lc)
@@ -8536,16 +8547,15 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
     tmp.resize(n);
 
     for (uint32_t i = 0; i < n; ++i) {
-        Rec_s00a0_bcf0* s = (Rec_s00a0_bcf0*)((char*)chosen->items.mpBegin + i * 0x1c);
-        buf[i].animID = s->f8;
-        buf[i].duration = s->f4;
-        buf[i].durationScale = s->f0;
+        tmp.mpBegin[i].animID = chosen->items.mpBegin[i].f8;
+        tmp.mpBegin[i].duration = chosen->items.mpBegin[i].f4;
+        tmp.mpBegin[i].durationScale = chosen->items.mpBegin[i].f0;
     }
 
     char* holder = self->mpAnimDefHolder;
     int def = *(int*)(*(char**)holder + 0x14);
     void* qb = self->mpQB;
-    int h = qb_add_query((anim_qb*)qb, def, buf, n);
+    int h = qb_add_query((anim_qb*)qb, def, tmp.mpBegin, n);
     FUN_00a001f0(qb, h, 0);
     FUN_00a00240(qb, h, node->b30);
     float f2c = node->f2c;
@@ -8557,7 +8567,7 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
         SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 1);
         FUN_009ffee0(qb, h, g_kNegOne_13eb1bc);
         if (node->b32 != 0 && subCount > 1)
-            SetGoalFieldE8((QueuedBlender_s009f_fa00*)qb, h, (int)(size_t)&GetFeedbackRecords, (int)id);
+            FUN_00a00450(qb, h, (void*)&GetFeedbackRecords, id);
     } else if (node->i3c == 2) {
         SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 0);
         FUN_009ffee0(qb, h, g_kNegOne_13eb1bc);

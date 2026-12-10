@@ -6,7 +6,9 @@
 #include <ctype.h>
 #include <intrin.h>
 #include <new>
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 #include <iterator>
@@ -187,6 +189,7 @@ struct AutoRefVecView {
     AutoRef* mpEnd;
     AutoRef* mpCap;
     AutoRef mInline[4];
+    void DoAssignFromIterator(AutoRef* first, AutoRef* last);   // @ 0x007c9fa0
     void InsertOne(AutoRef* pos, AutoRef* value);               // @ 0x007c9dc0
 };
 
@@ -1405,13 +1408,11 @@ static inline void ReadResolutionProperty(PropList* prop, unsigned id, int* out)
         *out = (int)v->GetUInt32();
 }
 
-template <typename T> static inline T SelAbs(T v) { return v < 0 ? -v : v; }
-static inline float SelAbsF(float v) { return v < 0.0f ? -v : v; }
-
 // @ 0x007c7ec0
 void cSetResolutionCommand::Execute(cArguments* pArgs)
 {
-    const int requested = mpParser->GetInt((void*)*pArgs->MainArguments(1));
+    void* const requestedArg = (void*)*pArgs->MainArguments(1);
+    const int requested = mpParser->GetInt(requestedArg);
     cOptionView* opt = mpState->mOptionsBegin;
     cOptionView* optEnd = mpState->mOptionsEnd;
     for (; opt != optEnd; opt++) {
@@ -1437,9 +1438,9 @@ void cSetResolutionCommand::Execute(cArguments* pArgs)
             ReadResolutionProperty(prop, 0x38d0a07u, &height);
             ReadResolutionProperty(prop, 0xd77e98u, &refresh);
         }
-        const int areaDiff = SelAbs(width * height - requested);
-        const int refreshDiff = SelAbs(refresh - 60);
-        const float score = SelAbsF(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
+        const int areaDiff = abs(width * height - requested);
+        const int refreshDiff = abs(refresh - 60);
+        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
         if (score < bestScore) {
             bestScore = score;
             bestIndex = i;
@@ -1611,6 +1612,8 @@ void cFloatPropertyCommand::Execute(cArguments* args)
     pl->SetFloatProperty(GetPropID(a[0]), mpParser->GetFloat((void*)a[1]));
 }
 
+extern "C" void FUN_00422f40();   // 0x00422f40 EA::Variant::operator=(const ResourceKey&)
+
 // @ 0x007c8d20
 void cKeyPropertyCommand::Execute(cArguments* args)
 {
@@ -1620,7 +1623,8 @@ void cKeyPropertyCommand::Execute(cArguments* args)
     key.mType = 0;
     key.mGroup = 0;
     SPKeyFromName(&key, (const wchar_t*)a[1], 0, 0);
-    CfgVariant v(key);
+    CfgVariant v;
+    ((CfgVariant*(__thiscall*)(CfgVariant*, const Key*))FUN_00422f40)(&v, &key);   // Variant::operator=(const Key&)
     ((PropList*)g_sAppProperties)->SetProperty(GetPropID(a[0]), &v);
 }
 
@@ -1769,7 +1773,10 @@ void cConfigManager::SetScriptPath(const char* path)
         mFileParser->SetParser(mScriptParser);
         mScriptParser->Reset(0, 0);
         mScriptParser->AddState(&mState);
-        mScriptParser->SetFlags(CheatManager()->GetSub()->GetValue());
+        IParser* const parser = mScriptParser;
+        void* const* const pSetFlags = (void* const*)((char*)*(void**)parser + 0xbc);   // IParser::SetFlags slot
+        const unsigned flags = CheatManager()->GetSub()->GetValue();
+        ((void(__thiscall*)(IParser*, unsigned))*pSetFlags)(parser, flags);
         RegisterConfigScriptCommands(mScriptParser);
     }
     mFileParser->Begin();
@@ -2001,6 +2008,33 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
     mpBegin = buf;
 }
 
+
+// @ 0x007c9fa0
+void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
+{
+    AutoRef* b = mpBegin;
+    int n = (int)(last - first);
+    if (n > (int)(mpCap - b)) {
+        AutoRef* nb = (AutoRef*)VecAllocGrow(n, first, last);
+        VecDestroyRange16(b, mpEnd);
+        if (b != 0 && b != mInline)
+            EA_Free(b);
+        mpBegin = nb;
+        mpEnd = nb + n;
+        mpCap = nb + n;
+        return;
+    }
+    if (n <= (int)(mpEnd - b)) {
+        AutoRef* e = (AutoRef*)VecCopyImpl(first, last, b);
+        VecDestroyRange16(e, mpEnd);
+        mpEnd = e;
+        return;
+    }
+    AutoRef* mid = first + (mpEnd - b);
+    VecCopyImpl(first, mid, b);
+    VecUninitCopy(0, mid, last, mpEnd, 0);
+    mpEnd = mpBegin + n;
+}
 
 // @ 0x007ca060
 PairVec& PairVec::operator=(const PairVec& x)
@@ -2625,16 +2659,23 @@ void cOptionVec::push_back()
     }
 }
 
+extern "C" void FUN_007cca90();   // 0x007cca90 cOptionVec::push_back(const cOptionRetail&)
+
 // @ 0x007ccb10
 void cOptionBlockCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(1);
     mState->mCurrentOptionID = (int)(mState->mOptionsEnd - mState->mOptionsBegin);
     {
-        cOptionRetail option;
-        ((cOptionVec*)&mState->mOptionsBegin)->push_back(option);
+        // retail builds the option in place and calls the out-of-line push_back and the two member teardowns
+        char storage[sizeof(cOptionRetail)];
+        cOptionRetail* option = ::new (storage) cOptionRetail();
+        ((void(__thiscall*)(void*, const cOptionRetail*))FUN_007cca90)(&mState->mOptionsBegin, option);
+        ((MapVec*)&option->mExternalSettings)->Destroy();
+        ((AutoRefVec*)&option->mPropertySettings)->~AutoRefVec();
     }
-    (mState->mOptionsEnd - 1)->mID = GetPropID(a[0]);
+    cOptionView* const pNew = mState->mOptionsEnd - 1;
+    pNew->mID = GetPropID(a[0]);
     mState->mCurrentOptionSetting = (unsigned int)-1;
     ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
 }
@@ -2760,5 +2801,3 @@ void SP::cConfigManager::ParseConfigFile()
     cmdLine.fini();
 }
 
-// @ 0x007c9fa0 ??$DoAssignFromIterator@PBU?$RefPtr@UPropList@@@@@?$EastlVector@U?$RefPtr@UPropList@@@@V?$EastlFixedVectorAllocator@$03$03$03$0A@$00@@@@QAEXPBU?$RefPtr@UPropList@@@@0Urandom_access_iterator_tag@std@@@Z
-template void PropFixVec::base_type::DoAssignFromIterator<const RefPtr<PropList>*>(const RefPtr<PropList>*, const RefPtr<PropList>*, std::random_access_iterator_tag);

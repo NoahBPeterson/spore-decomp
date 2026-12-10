@@ -613,6 +613,8 @@ NOINLINE bool CollRecv::Init(unsigned a, unsigned b, void* alloc)
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
+
 // @ 0x00a58ba0
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
@@ -623,12 +625,12 @@ NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
         if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
             CollNode* n = p.node;
             n->mCount = count;
-            memcpy(n->mData, data, count * 12);
+            FUN_011e0744(n->mData, data, count * 12);
             return;
         }
         if (mTable.mElems != mMaxA) {
             CollNode* n = static_cast<CollNode*>(mPool.Alloc());
-            memcpy(n, data, count * 12);
+            FUN_011e0744(n, data, count * 12);
             InsResult ins;
             mTable.InsertIns(&ins, reinterpret_cast<CollNode*>(&key), 0);
             CollList* head = &mList;
