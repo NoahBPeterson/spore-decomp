@@ -886,6 +886,7 @@ struct VMap {
     void DoNukeSubtree(VMapNode* p);                           // 0x068a0f0 (thiscall)
     void clear() { DoNukeSubtree(aParent); aRight = (VMapNode*)&aRight; aLeft = (VMapNode*)&aRight; aParent = 0; aColor = 0; mnSize = 0; }
 };
+struct HKey64 { uint32_t lo, hi; };
 struct HNode {
     uint32_t mKeyLo;           // +0x00
     uint32_t mKeyHi;           // +0x04
@@ -1384,8 +1385,9 @@ String8Local& String8Local::assign(const char* p)
 uint32_t HMap::EraseKey(const unsigned __int64* key)
 {
     const uint32_t before = mnElementCount;
-    const uint32_t lo = (uint32_t)*key;
-    const uint32_t hi = (uint32_t)(*key >> 32);
+    const HKey64* pKey = reinterpret_cast<const HKey64*>(key);
+    const uint32_t lo = pKey->lo;
+    const uint32_t hi = pKey->hi;
     HNode** pLink = (HNode**)&mpBuckets[lo % mnBucketCount];
     if (*pLink) {
         while (!((*pLink)->mKeyLo == lo && (*pLink)->mKeyHi == hi)) {
@@ -1754,8 +1756,13 @@ void cPropertyManagerOps::FUN_006a5b80(int count, int* p)
 void MapNameToID::insertDefault(IDInsRes* out, const NameIDPair& value, FalseTag)
 {
     unsigned int hash = 0x811c9dc5u;
-    for (const unsigned char* c = (const unsigned char*)value.first.mpBegin; *c; ++c)
-        hash = (hash * 0x1000193u) ^ *c;
+    const char* pChar = value.first.mpBegin;
+    unsigned int c = (unsigned char)*pChar;
+    while (c) {
+        hash = (hash * 0x1000193u) ^ c;
+        ++pChar;
+        c = (unsigned char)*pChar;
+    }
     unsigned int index = hash % mnBucketCount;
     void** pBucket = &mpBucketArray[index];
     for (NameIDNode* node = static_cast<NameIDNode*>(*pBucket); node; node = node->mpNext) {

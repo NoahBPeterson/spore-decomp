@@ -465,7 +465,7 @@ extern "C" void __fastcall FUN_00695dc0(SP::LocaleListHead* self)
 }
 
 // @ 0x00695e00
-SP::LocaleListNode* SP::LocaleListHead::AllocNode(SP::LocaleDBObject* const* pObject)
+__declspec(noinline) SP::LocaleListNode* SP::LocaleListHead::AllocNode(SP::LocaleDBObject* const* pObject)
 {
     SP::LocaleListNode* node = static_cast<SP::LocaleListNode*>(mpAlloc->Alloc(0xc, 0, reinterpret_cast<unsigned>(mpTag)));
     SP::LocaleDBObject** slot = &node->mpObject;
@@ -609,7 +609,7 @@ struct LocaleRecordVec {
 
 // @ 0x006960f0
 namespace SP {
-int __stdcall BroadcastLocaleChange(LocaleRecordVec* pRecords, List16* list)
+__declspec(noinline) int __stdcall BroadcastLocaleChange(const wchar_t* pRecords, List16* list)
 {
     if (GetManager() == 0) return 0;
 
@@ -633,7 +633,7 @@ int __stdcall BroadcastLocaleChange(LocaleRecordVec* pRecords, List16* list)
     {
         LocaleBroadcastMessage msg;
         msg.mList = &head;
-        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(pRecords, &msg);
+        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(const_cast<wchar_t*>(pRecords), &msg);
     }
     for (LocaleNode* n = static_cast<LocaleNode*>(head.mNext);
          n != reinterpret_cast<LocaleNode*>(&head); ) {
@@ -787,17 +787,18 @@ bool cLocaleManager::SetLocale(const FixedString16& locale)
 
     LocaleResourceManager* mgr = static_cast<LocaleResourceManager*>(GetManager());
     LocaleRecordVec records = {0, 0, 0};
-    SP::BroadcastLocaleChange(&records, &mList50);
+    List16* const pList = &mList50;
+    SP::BroadcastLocaleChange(reinterpret_cast<const wchar_t*>(&records), pList);
 
-    while (mList50.mNext != &mList50) {
-        LocaleNode* node = static_cast<LocaleNode*>(mList50.mPrev);
+    while (pList->mNext != pList) {
+        LocaleNode* node = static_cast<LocaleNode*>(pList->mPrev);
         LocaleDBObject* item = static_cast<LocaleDBObject*>(node->mValue);
         unsigned int count = item->GetRecordCount();
         node->mPrev->mNext = node->mNext;
         node->mNext->mPrev = node->mPrev;
         if (node->mValue != 0)
             reinterpret_cast<IUnknownObj*>(&item->vtbl1)->Release();
-        mList50.mAlloc->Free(node, 0xc);
+        pList->mAlloc->Free(node, 0xc);
         if (count > 1) {
             void* key = reinterpret_cast<IUnknownObj*>(&item->vtbl1)->AsInterface(0x226a1de);
             if (key != 0) {
