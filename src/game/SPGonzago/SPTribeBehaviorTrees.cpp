@@ -5675,25 +5675,50 @@ struct IdleBlock {
 // ---- items of slice s00db86a0_b end
 
 // ---- items of slice s00d9cd90 begin (local stubs; names suffixed because the module declares the same callees with other types)
-extern "C" void* __cdecl FUN_00b3d300_s00d9_cd90(void);                       // 0x00b3d300 NounManager
-extern "C" int   __cdecl FUN_00b1f9d0_s00d9_cd90(void);                       // 0x00b1f9d0 GetPlayerEmpireOrMinus1
-extern "C" void* __cdecl FUN_00b3d2c0_s00d9_cd90(int empire);                 // 0x00b3d2c0 RelationshipManager
-extern "C" char  __cdecl FUN_00cd5550_s00d9_cd90(void* self);                 // 0x00cd5550
-extern "C" void* __cdecl FUN_00bfc5f0_s00d9_cd90(void* nouns);                // 0x00bfc5f0 GetPlayerTribe
-extern "C" void* __cdecl FUN_00c00650_s00d9_cd90(void* community);            // 0x00c00650 GetLeader
-extern "C" void  __cdecl FUN_00ae0930_s00d9_cd90(void* mgr, const char* trg, int a, int b, int c, int d, int e); // PostTrigger
-extern "C" void* __cdecl FUN_00ad7a30_s00d9_cd90(int obj);                    // 0x00ad7a30
-extern "C" void  __cdecl FUN_00ae09b0_s00d9_cd90(void* mgr, unsigned id, void* tgt); // PostAction
-extern "C" void  __cdecl FUN_00ad7ad0_s00d9_cd90(void);                       // 0x00ad7ad0 dtor
-extern "C" void  __cdecl FUN_00cdab10_s00d9_cd90(void* strategy);             // IncrementGoalProgress
-extern "C" void  __cdecl FUN_00bc97f0_s00d9_cd90(int a, int b, float d, void* p); // 0x00bc97f0
-extern "C" void* __cdecl FUN_00b3d4d0_s00d9_cd90(void);                       // 0x00b3d4d0 GetTriggerMgr
-extern "C" int   __cdecl FUN_00d00a70_s00d9_cd90(void* rel, int empire, int b); // 0x00d00a70
-extern "C" void* __cdecl FUN_00cd40b0_s00d9_cd90(void);                       // 0x00cd40b0 cTribeModeStrategy::Instance
-inline void* VFn_s00d9_cd90(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
-struct S_s00d9_cd90 {
-  void  FUN_00d9cf70();                              // 0x00d9cf70 AddAgent
+struct StimQueue_s00d9_cd90 {
+  void Add(unsigned kind, unsigned flags, float weight, void* target);   // 0x00bc97f0 (ret 16)
 };
+struct OrderOwner_s00d9_cd90 {
+  char pad00[8];
+  StimQueue_s00d9_cd90 mQueue;                       // +0x08
+};
+struct AgentCreature_s00d9_cd90 {
+  char pad00[0xb4c];
+  OrderOwner_s00d9_cd90* mpOrders;                   // +0xb4c
+};
+struct AgentVec_s00d9_cd90 {
+  AgentCreature_s00d9_cd90** mpBegin;
+  AgentCreature_s00d9_cd90** mpEnd;
+};
+struct Strategy_s00d9_cd90 {
+  char FUN_00cd5550();                               // 0x00cd5550
+  void FUN_00cdab10();                               // 0x00cdab10 IncrementGoalProgress
+};
+struct Community_s00d9_cd90 {
+  void* FUN_00c00650();                              // 0x00c00650 GetLeader
+};
+struct NounMgr_s00d9_cd90 {
+  int FUN_00b1f9d0();                                // 0x00b1f9d0 GetPlayerEmpireOrMinus1
+  Community_s00d9_cd90* FUN_00bfc5f0();              // 0x00bfc5f0 GetPlayerTribe
+};
+struct RelMgr_s00d9_cd90 {
+  int FUN_00d00a70(int a, int b, int c);             // 0x00d00a70 ClampClassify (ret 12)
+};
+struct ActionTarget_s00d9_cd90 {
+  char data[0x30];
+  ActionTarget_s00d9_cd90(void* ref);                // 0x00ad7a30
+  ~ActionTarget_s00d9_cd90();                        // 0x00ad7ad0
+};
+struct TrigMgr_s00d9_cd90 {
+  int  FUN_00ae0930(const char* trg, int a, int b, int c, int d, int e);   // 0x00ae0930 PostTrigger (ret 24)
+  void FUN_00ae09b0(unsigned id, ActionTarget_s00d9_cd90* tgt, int trigResult);   // 0x00ae09b0 PostAction (ret 12)
+};
+extern "C" NounMgr_s00d9_cd90* __cdecl FUN_00b3d300_s00d9_cd90(void);         // 0x00b3d300 NounManager
+extern "C" RelMgr_s00d9_cd90* __cdecl FUN_00b3d2c0_s00d9_cd90(void);          // 0x00b3d2c0 RelationshipManager
+extern "C" TrigMgr_s00d9_cd90* __cdecl FUN_00b3d4d0_s00d9_cd90(void);         // 0x00b3d4d0 GetTriggerMgr
+extern "C" Strategy_s00d9_cd90* __cdecl FUN_00cd40b0_s00d9_cd90(void);        // 0x00cd40b0 cTribeModeStrategy::Instance
+inline void* VFn_s00d9_cd90(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
+void __cdecl FUN_00d9cf70(void* self);               // 0x00d9cf70 AddAgent
 // ---- items of slice s00d9cd90 end
 
 // ---- items of slice s00db09c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6115,39 +6140,30 @@ struct PickContext {
 // ---- items of slice s00dbaa40 end
 
 // @ 0x00d9cf70
-void S_s00d9_cd90::FUN_00d9cf70()
+void __cdecl FUN_00d9cf70(void* self)
 {
-  char* self = (char*)this;
-  void* nouns = FUN_00b3d300_s00d9_cd90();
-  int empire = FUN_00b1f9d0_s00d9_cd90();
-  int a = ((int (__thiscall*)(void*, int))VFn_s00d9_cd90(self, 0x4c))(self, empire);
-  int rel = (int)FUN_00b3d2c0_s00d9_cd90(a);
-  int v = FUN_00d00a70_s00d9_cd90((void*)rel, a, 1);
+  int empire = FUN_00b3d300_s00d9_cd90()->FUN_00b1f9d0();
+  int a = ((int (__thiscall*)(void*))VFn_s00d9_cd90(self, 0x4c))(self);
+  int v = FUN_00b3d2c0_s00d9_cd90()->FUN_00d00a70(a, empire, 1);
   if (v != 4) return;
-  void* strat = FUN_00cd40b0_s00d9_cd90();
-  char c = FUN_00cd5550_s00d9_cd90(strat);
-  if (c != 0) return;
-  void* nm = FUN_00b3d300_s00d9_cd90();
-  int community = (int)FUN_00bfc5f0_s00d9_cd90(nm);
+  if (FUN_00cd40b0_s00d9_cd90()->FUN_00cd5550() != 0) return;
+  Community_s00d9_cd90* community = FUN_00b3d300_s00d9_cd90()->FUN_00bfc5f0();
   if (community == 0) return;
-  int leader = (int)FUN_00c00650_s00d9_cd90((void*)community);
-  int cit = 0;
-  if (leader != 0) cit = ((int (__thiscall*)(void*, unsigned))VFn_s00d9_cd90((void*)leader, 0xc))((void*)leader, 0x4f176642u);
-  int vec = (int)((void* (__thiscall*)(void*))VFn_s00d9_cd90((void*)community, 0x90))((void*)community);
-  int i0 = *(int*)vec, i1 = *(int*)(vec + 4);
-  for (int it = i0; it != i1; it += 4) FUN_00bc97f0_s00d9_cd90(0x800000, 0, 10.0f, self);
-  int vec2 = (int)((void* (__thiscall*)(void*))VFn_s00d9_cd90(self, 0x90))(self);
-  int j0 = *(int*)vec2, j1 = *(int*)(vec2 + 4);
-  for (int it = j0; it != j1; it += 4) FUN_00bc97f0_s00d9_cd90(0x800000, 0, 10.0f, self);
-  void* tm = FUN_00b3d4d0_s00d9_cd90();
-  FUN_00ae0930_s00d9_cd90(tm, "TRG_TotemPole_Social", 1, 1, 0, 0, 0);
-  int tgt = (cit == 0) ? 0 : cit + 0xc0;
-  void* t = FUN_00ad7a30_s00d9_cd90(tgt);
-  void* tm2 = FUN_00b3d4d0_s00d9_cd90();
-  FUN_00ae09b0_s00d9_cd90(tm2, 0xcd5f0ca4u, t);
-  FUN_00ad7ad0_s00d9_cd90();
-  void* s2 = FUN_00cd40b0_s00d9_cd90();
-  FUN_00cdab10_s00d9_cd90(s2);
+  void* leader = community->FUN_00c00650();
+  char* cit = 0;
+  if (leader != 0) cit = (char*)((void* (__thiscall*)(void*, unsigned))VFn_s00d9_cd90(leader, 0xc))(leader, 0x4f176642u);
+  AgentVec_s00d9_cd90* vec = ((AgentVec_s00d9_cd90* (__thiscall*)(void*))VFn_s00d9_cd90(community, 0x90))(community);
+  for (AgentCreature_s00d9_cd90** it = vec->mpBegin; it != vec->mpEnd; ++it)
+    (*it)->mpOrders->mQueue.Add(0x800000, 0, g_f1486110, self);
+  AgentVec_s00d9_cd90* vec2 = ((AgentVec_s00d9_cd90* (__thiscall*)(void*))VFn_s00d9_cd90(self, 0x90))(self);
+  for (AgentCreature_s00d9_cd90** it = vec2->mpBegin; it != vec2->mpEnd; ++it)
+    (*it)->mpOrders->mQueue.Add(0x800000, 0, g_f1486110, self);
+  int trig = FUN_00b3d4d0_s00d9_cd90()->FUN_00ae0930("TRG_TotemPole_Social", 1, 1, 0, 0, 0);
+  {
+    ActionTarget_s00d9_cd90 target(cit == 0 ? (void*)0 : (void*)(cit + 0xc0));
+    FUN_00b3d4d0_s00d9_cd90()->FUN_00ae09b0(0xcd5f0ca4u, &target, trig);
+  }
+  FUN_00cd40b0_s00d9_cd90()->FUN_00cdab10();
 }
 
 // @ 0x00d9dce0
