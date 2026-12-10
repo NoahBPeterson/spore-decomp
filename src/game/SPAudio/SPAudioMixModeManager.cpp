@@ -272,6 +272,15 @@ IResourceManager* GetManager();     // 0x0067dcd0
 SystemAT*         GetSystemAT();    // 0x00a206f0
 Server*           GetServer();      // 0x00883860
 
+extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
+extern "C" char g_014880b0[];   // the mix-mode factory's vtable
+struct MixModeFilterRaw {
+    void* mpVtbl;
+};
+struct FactoryConfigurationRaw {
+    void* mpVtbl;
+    void Construct();           // 0x00a19d60 (FactoryConfiguration constructor)
+};
 struct cFactoryBase : EA::Allocator::ZoneObject {
     cFactoryBase();
     virtual ~cFactoryBase();
@@ -864,12 +873,20 @@ bool cMixModeManagerImpl::Init()
             server->AddHandler((EA::Messaging::IHandler*)this, kHandlerIds[i]);
     }
 
-    cFactoryMixMode* factory = new ("Audio", 0, 0, 0, 0) cFactoryMixMode;
+    // retail builds the factory by hand: ZoneObject allocation, the shared factory-configuration constructor, then the
+    // mix-mode factory's own vtable
+    FactoryConfigurationRaw* factory =
+        (FactoryConfigurationRaw*)EA::Allocator::ZoneObject::operator new(0x70, "Audio", 0, 0, (const char*)0, 0);
+    if (factory) {
+        factory->Construct();
+        factory->mpVtbl = (void*)g_014880b0;
+    }
     GetManager()->RegisterFactory(true, factory, 0);
 
     KeyVector keys;
-    cMixModeFilter filter;
-    GetManager()->GetRecordKeyList(&keys.mpBegin, &filter, 0);
+    MixModeFilterRaw filter;
+    filter.mpVtbl = (void*)g_014880a8;
+    GetManager()->GetRecordKeyList(&keys.mpBegin, (IKeyFilter*)&filter, 0);
     SystemAT* audio = GetSystemAT();
     ModeMap& modes = mModes;
     Key* last = keys.mpEnd;

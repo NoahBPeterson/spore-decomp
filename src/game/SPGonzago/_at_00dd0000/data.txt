@@ -1,7 +1,5 @@
 016a0b04 gbTimerElapsed
 016a10c8 gInterfaceNotifier
-015a3048 gInterfaceCameraA
-015a3054 gInterfaceCameraB
 015a3064 gInterfaceDamping
 015a3060 gInterfaceCameraTimer
 016a10c0 gViewTargetX

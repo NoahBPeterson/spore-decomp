@@ -5,6 +5,8 @@
 extern "C" char g_1472414[];
 extern "C" char g_1472428[];
 extern "C" char g_1472480[];
+extern "C" char g_13f09b4[];   // "Simulator"
+extern "C" char g_13ebb38[];   // allocator flags
 
 #include <intrin.h>
 #include "types.h"
@@ -748,21 +750,14 @@ void CPlanet::FUN_00c72a70(void* p2, void* p3)
     }
 
     int n = (int)((char*)end - (char*)begin) / 8;
-    int newcap;
-    uint32_t* nb;
-    if (n == 0) {
-        newcap = 1;
-        nb = (uint32_t*)operator_new_00f473a0(newcap * 8, (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
-    } else {
-        newcap = n * 2;
-        nb = newcap != 0 ? (uint32_t*)operator_new_00f473a0(newcap * 8, (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1) : 0;
-    }
-    uint32_t* mid = (uint32_t*)FUN_004554f0(begin, val, nb);
+    int newcap = n != 0 ? n * 2 : 1;
+    uint32_t* nb = newcap != 0 ? (uint32_t*)operator_new_00f473a0(newcap * 8, g_13f09b4, 0, 0, (int)g_13ebb38, 0xd1) : 0;
+    uint32_t* mid = (uint32_t*)FUN_004554f0(begin, pos, nb);
     if (mid != 0) {
         mid[0] = val[0];
         mid[1] = val[1];
     }
-    uint32_t* ne = (uint32_t*)FUN_004554f0(val, end, mid + 2);
+    uint32_t* ne = (uint32_t*)FUN_004554f0(pos, end, mid + 2);
     if (begin != 0) operator_delete_00f47380(begin);
     *(uint32_t**)this = nb;
     *(uint32_t**)((char*)this + 4) = ne;

@@ -1283,8 +1283,8 @@ extern cDispatchObject* gInterfaceNotifier;
 extern cInterfaceDefaults gInterfaceFrom;
 extern uint32_t gInterfaceTimer;
 extern uint8_t gInterfaceStarted;
-extern Vec3_s00dd_f990 gInterfaceCameraA;
-extern Vec3_s00dd_f990 gInterfaceCameraB;
+extern Vec3_s00dd_f990 gInterfaceCameraA;                         // 0x015a3048
+extern Vec3_s00dd_f990 gInterfaceCameraB;                         // 0x015a3054
 extern uint8_t gInterfaceVtable[0x40];
 extern "C" char g_0147dae8[];
 extern "C" char g_0147dad8[];
