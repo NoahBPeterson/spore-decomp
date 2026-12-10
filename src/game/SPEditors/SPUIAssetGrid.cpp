@@ -356,7 +356,7 @@ struct ResourceKey {
     unsigned int mGroupID;      // +8
 };
 struct cSPUILayout_s0065_0630 {
-    char pad[0x18];
+    char pad[0x14];
     cSPUILayout_s0065_0630();                                          // 0x00810000
     virtual void vf0();
     virtual void AddRef();
@@ -405,7 +405,7 @@ struct ScrollFrameVertical {
 struct cSPUIFeedFilter {
     virtual void AddRef();
     virtual void Release();
-    char pad[0x108];
+    char pad[0x10c];
     cSPUIFeedFilter();                                      // 0x00661020
     void Init(IWindow* win, unsigned int hash);              // 0x006625f0
     void SetVisible(bool b);                                 // 0x0065fa80
@@ -414,7 +414,7 @@ struct cSPUIFeedFilter {
 struct cSPUISearchBox {
     virtual void AddRef();
     virtual void Release();
-    char pad[0x60];
+    char pad[0x64];
     cSPUISearchBox();                                        // 0x00671ec0
     void Init(IWindow* win);                                 // 0x00671da0
     void SetVisible(bool b);                                 // 0x00671c80
