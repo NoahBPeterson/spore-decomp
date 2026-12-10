@@ -375,6 +375,8 @@ struct cSPUIAssetView_s0065_a070 {
     void  SetRefs(void* p24, void* p90, char fc, char fd);        // 0x006582f0 (ret 0x10)
     void  FUN_006589d0(char force);                               // 0x006589d0 (ret 4)
     void  FUN_00658c70(struct UIEvent_s0065_7bc0* ev);            // 0x00658c70 (ret 4)
+    void  FUN_00659a20();                                         // 0x00659a20
+    void  m57640(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void** out, void* a9);   // 0x00657640 (ret 0x24)
 };
 struct SpVec {
     void* begin;
@@ -1386,92 +1388,103 @@ void FUN_006596b0(void* pSelf)
         pImage->Release();
 }
 
+bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial);               // 0x004bbe20
+extern "C" void* __cdecl CastSub(void** p);                                   // 0x00657440
+extern "C" int __cdecl RemapTypeId(int id);                                   // 0x00432f10
+extern "C" void* __cdecl FUN_0067de30();                                      // 0x0067de30 (property manager)
+extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   // 0x006a1250
+extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* win, char flag);   // 0x00808d20
+extern int g_15263ec;                                                         // 0x015263ec
+struct PPTypeParam_av {
+    void** AsPPTypeParam();                                                   // 0x00a16f40 (this = the slot)
+};
+struct PaletteCategory_av {
+    void* GetPage(int index);                                                 // 0x005c1ce0
+};
+
 // @ 0x00659a20
-void FUN_00659a20(void* pSelf, void* pEvent)
+void cSPUIAssetView_s0065_a070::FUN_00659a20()
 {
-    (void)pEvent;
-    char* self = (char*)pSelf;
-
-    void* pW = *(void**)(self + 0x78);
-    if (pW == 0)
+    if (!mP78)
         return;
-    ((void (*)(void*, int, int))(*(void***)pW)[0x7c / 4])(pW, 1, 1);
-
-    void* pSel = *(void**)(self + 0x90);
-    if (pSel == 0)
+    vc2(mP78, 0x7c, 1, 1);
+    if (!mP90)
         return;
-    void* pCtl = ((void* (*)(void*, int))(*(void***)pSel)[0x40 / 4])(pSel, 0);
-    bool bOk = cSPAssetDataList_SetAssetData(*(void**)((char*)pCtl + 4));
-    if (!bOk)
+    if (!IsBakeableType(((uint32_t*)vcp0(mP90, 0x40))[1], 0))
         return;
 
-    // Raise the rollover widgets.
-    void* p2 = *(void**)(self + 0x7c);
-    if (p2)
-        ((void (*)(void*, int, int))(*(void***)p2)[0x7c / 4])(p2, 1, 1);
-
-    void* pHl = *(void**)(self + 0x80);
-    if (pHl) {
-        ((void (*)(void*, int, int))(*(void***)pHl)[0x7c / 4])(pHl, 1, 1);
-        ((void (*)(void*, int, int))(*(void***)pHl)[0x7c / 4])(pHl, 0x40, 1);
+    if (mP7c)
+        vc2(mP7c, 0x7c, 1, 1);
+    if (mP80) {
+        vc2(mP80, 0x7c, 1, 1);
+        vc2(mP80, 0x7c, 0x40, 1);
     }
-    void* pTxt = *(void**)(self + 0x84);
-    if (pTxt) {
-        ((void (*)(void*, int, int))(*(void***)pTxt)[0x7c / 4])(pTxt, 1, 1);
-        ((void (*)(void*, int, int))(*(void***)pTxt)[0x7c / 4])(pTxt, 0x40, 1);
+    if (mP84) {
+        vc2(mP84, 0x7c, 1, 1);
+        vc2(mP84, 0x7c, 0x40, 1);
     }
 
-    // Push the asset config into the property manager (first time only).
-    if (*(int*)(self + 0xb0) == 0) {
-        void* pData = ((void* (*)(void*, int))(*(void***)(*(void**)(self + 0x90)))[0x24 / 4])(
-            *(void**)(self + 0x90), 0);
-        /* the retail code first resolves the asset-data interface through
-           EA::COM::interface_cast and cross-checks the verb collection of the asset browser,
-           then falls back to the browser's model type when the two disagree */
-        void* pCfg = Editor_GetConfigFromModelType(pData);
-        int pPM = PropertyManager();
-        void* pParam = EA_AutoRefCount_AsPPTypeParam(pData);
-        ((void (*)(int, void*, uint32_t, void*))(*(void***)pPM)[0x2c / 4])(pPM, pCfg, 0x015263ec, pParam);
-    }
-
-    // Highlight a newly selected asset (first time only).
-    if (*(int*)(self + 0xb8) == 0) {
-        void* pData2 = ((void* (*)(void*, int))(*(void***)(*(void**)(self + 0x90)))[0x24 / 4])(
-            *(void**)(self + 0x90), 0);
-        void* pInfo = ((void* (*)(void*, int))(*(void***)(*(void**)(self + 0x90)))[0x40 / 4])(
-            *(void**)(self + 0x90), 0);
-        if (*(int*)((char*)pInfo + 4) == 0x2b978c46) {
-            float fX = *(float*)(self + 0x1d0);
-            int nY = *(int*)(self + 0x1d4);
-            int nZ = *(int*)(self + 0x1d8);
-            if (*(char*)(self + 0x1c) != 0 && fX != 0.0f &&
-                *(int*)(self + 0x80) != 0 && *(float*)(self + 0x84) != 0.0f) {
-                void* pParam = EA_AutoRefCount_AsPPTypeParam(pData2);
-                FUN_00657640(fX, nY, nZ, 0, 0, 0, *(int*)(self + 0x80), pParam, pData2);
-            }
+    if (!mP88 && CastSub(&mP90)) {
+        void* asset = vcp0(mP90, 0x24);
+        uint32_t typeKey = (uint32_t)asset;
+        if (SP_AssetBrowser() && ((int*)SP_AssetBrowser())[0x1cc / 4]) {
+            uint32_t t = ((uint32_t*)SP_AssetBrowser())[0x1cc / 4];
+            if (FUN_004bb860(t) == FUN_004bb860(typeKey))
+                typeKey = t;
         }
-        if (*(int*)(self + 0xb8) == 0)
+        int id = RemapTypeId((int)typeKey);
+        void* props = 0;
+        void* pm = FUN_0067de30();
+        ((void(__thiscall*)(void*, int, int, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(
+            pm, id, g_15263ec, ((PPTypeParam_av*)&props)->AsPPTypeParam());
+        if (props) {
+            int ka[3] = { 0, 0, 0 };
+            int kb[3] = { 0, 0, 0 };
+            int kc[3] = { 0, 0, 0 };
+            GetPropertyAsKey(props, 0x4aa3989, ka);
+            GetPropertyAsKey(props, 0x4dc41d2, kb);
+            GetPropertyAsKey(props, 0xd56e0288, kc);
+            float r = ((float(__thiscall*)(void*))(*(void**)((char*)*(void**)mP90 + 0x3c)))(mP90);
+            if (r > 0.0f && kc[0]) {
+                kb[0] = kc[0];
+                kb[1] = kc[1];
+                kb[2] = kc[2];
+            }
+            if (ka[0] && kb[0])
+                m57640((void*)kb[0], (void*)kb[1], (void*)kb[2], (void*)ka[0], (void*)ka[1], (void*)ka[2],
+                       mP78, ((PPTypeParam_av*)&mP88)->AsPPTypeParam(), asset);
+            vc0(props, 4);
+        }
+    }
+
+    if (!mP8c) {
+        void* asset = vcp0(mP90, 0x24);
+        if (((uint32_t*)vcp0(mP90, 0x40))[1] == 0x2b978c46) {
+            int* g = (int*)SP_AssetBrowser();
+            int k0 = g[0x1d0 / 4];
+            int k1 = g[0x1d4 / 4];
+            int k2 = g[0x1d8 / 4];
+            if (((char*)SP_AssetBrowser())[0x1c] && k0 && mP80 && mP84)
+                m57640((void*)k0, (void*)k1, (void*)k2, 0, 0, 0,
+                       mP80, ((PPTypeParam_av*)&mP8c)->AsPPTypeParam(), asset);
+        }
+        if (!mP8c)
             return;
     }
 
-    // Drive the highlight window's width from the timer.
-    float* pRect = ((float* (*)(void*))(*(void***)(*(void**)(self + 0x80)))[0x38 / 4])(
-        *(void**)(self + 0x80));
-    ((void (*)(void*, float, int))(*(void***)(*(void**)(self + 0x84)))[0x70 / 4])(
-        *(void**)(self + 0x84), pRect[2] - pRect[0], 0);
-
-    void* pCtl2 = FUN_005C1CE0(0);
-    if (pCtl2) {
-        void* pInner = ((void* (*)(void*, int))(*(void***)pCtl2)[0x30 / 4])(pCtl2, 0);
-        float rcOuter[4];
-        float rcInner[4];
-        SPUIHelpers_GetBoundingScreenRect(rcOuter, *(void**)(self + 0x90), 0);
-        SPUIHelpers_GetBoundingScreenRect(rcInner, pInner, 0);
-        if (rcOuter[2] < rcInner[2]) {
-            float* pRect2 = ((float* (*)(void*))(*(void***)pInner)[0x38 / 4])(pInner);
-            ((void (*)(void*, float, int))(*(void***)(*(void**)(self + 0x84)))[0x70 / 4])(
-                *(void**)(self + 0x84), -(pRect2[2] - pRect2[0]), 0);
-        }
+    float* r = vcfp(mP80, 0x38);
+    ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, r[2] - r[0], 0.0f);
+    void* page = ((PaletteCategory_av*)mP8c)->GetPage(0);
+    if (!page)
+        return;
+    void* inner = vcp0(page, 0x30);
+    float rcOuter[4];
+    float rcInner[4];
+    GetBoundingScreenRect(rcOuter, mWinRoot, 0);
+    GetBoundingScreenRect(rcInner, inner, 0);
+    if (rcInner[2] > rcOuter[2]) {
+        float* w = vcfp(inner, 0x38);
+        ((void(__thiscall*)(void*, float, float))(*(void**)((char*)*(void**)mP84 + 0x70)))(mP84, -(w[2] - w[0]), 0.0f);
     }
 }
 
