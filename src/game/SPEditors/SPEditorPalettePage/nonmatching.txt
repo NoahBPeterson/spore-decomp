@@ -1,2 +1,4 @@
 # va  diff-bytes  reason
 005c7ff0 834 cSPPalettePage::ProcessPagePart: complete (all branches); frame/register allocation differ (orig frame 0x74, unconditional ebx/ebp/esi/edi saves, hoisted empty-wstring begin->ebp/cap->esi, 4 warn slots; ours shrink-wraps ebp, rematerialises empty-wstring constants, reuses warn slots)
+005c85d0  8  schedule: CommonInit rewritten from retail (Key + layout id args, slot 9 property reads, items via push_back); only the in-capacity push_back path jumps to the tmp release test instead of past it
+005c8ad0  10  other: Init rewritten from retail (query desc + page-part list, arg choice by +0x2c); descriptor frame laid out differently, early return placed inline

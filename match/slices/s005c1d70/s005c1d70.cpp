@@ -368,15 +368,17 @@ void cSPPaletteCategory::AddPage(cSPPalettePage* page) {
   unsigned int sequence = page->mSequenceNumber;
   EA::AutoRefCount<cSPPalettePage>* end = mPages.end();
   EA::AutoRefCount<cSPPalettePage>* it;
+  bool inserted = false;
   for (it = mPages.begin(); it != end; ++it) {
     EA::AutoRefCount<cSPPalettePage> current(*it);
     if (current->mSequenceNumber > sequence) {
       mPages.insert(it, EA::AutoRefCount<cSPPalettePage>(page));
-      goto addPack;
+      inserted = true;
+      break;
     }
   }
-  mPages.push_back(EA::AutoRefCount<cSPPalettePage>(page));
-addPack:
+  if (!inserted)
+    mPages.push_back(EA::AutoRefCount<cSPPalettePage>(page));
   unsigned int packID = page->mPackID;
   if (eastl::find(mPacks.mpBegin, mPacks.mpEnd, packID) == mPacks.mpEnd) {
     unsigned int* p = mPacks.mpBegin;
@@ -384,16 +386,18 @@ addPack:
     PackInfo* info = PackageManager()->GetPackInfo(packID);
     if (info) {
       int priority = info->mPriority;
+      bool placed = false;
       for (; p != packsEnd; ++p) {
         if (PackageManager()->GetPackInfo(*p)->mPriority > priority) {
           mPacks.insert(p, packID);
-          goto done;
+          placed = true;
+          break;
         }
       }
-      mPacks.push_back(packID);
+      if (!placed)
+        mPacks.push_back(packID);
     }
   }
-done:
   page->mRegionFilter = (mRegionFilter != 0xffffffff) ? mRegionFilter : mSkinPaintIndex;
 }
 

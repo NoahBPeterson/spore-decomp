@@ -33,9 +33,6 @@ virtual void s3();
     int m_stat28;   // +0x28
 };
 extern hkMemory* g_hkMemory; // 0x016e4178
-    static void* operator new(size_t sz) { void* p = g_hkMemory->allocateObject((int)sz, MEMCLASS); \
-        *(uint16_t*)((char*)p + 4) = (uint16_t)sz; return p; } \
-    static void operator delete(void* p) { g_hkMemory->deallocateObject(p, *(uint16_t*)((char*)p + 4), MEMCLASS); }
 struct hkSolverInfo_s0108_2350 {
     float m_one;                       // +0x00
     float m_tau;                       // +0x04
