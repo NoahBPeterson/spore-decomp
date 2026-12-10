@@ -756,7 +756,9 @@ namespace SP {
 void* operator_new(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 }
 namespace SP {
-cSPUILayout_s005e_16c0* cConnectionDialog_ctor(void* mem);                                        // 0x00810000
+struct cConnectionDialogCtor {
+  cSPUILayout_s005e_16c0* Ctor();                                        // 0x00810000
+};
 }
 // ---- items of slice s005e16c0 end
 
@@ -1832,7 +1834,7 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
 
     void* mem = operator_new(0x18, kEditorAllocName, 0, 0, 0, 0);
     if (mem != 0)
-        mLayout = cConnectionDialog_ctor(mem);
+        mLayout = ((cConnectionDialogCtor*)mem)->Ctor();
     else
         mLayout = 0;
 
