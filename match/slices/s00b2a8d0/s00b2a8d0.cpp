@@ -1,3 +1,4 @@
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 // SporeApp.exe slice s00b2a8d0 -- ability / distribution record containers (gold6, worker 36)
 
 #include "types.h"
