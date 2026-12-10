@@ -678,7 +678,7 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
     int i;
 
     monMark(g_hkTagMultiRayCvx);   // "TtmultiRay-cvx"
-    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
+    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -1888,7 +1888,7 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
     int i;
 
     monMark(g_hkTagMultiRayCvx);
-    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
+    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
