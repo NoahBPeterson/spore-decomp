@@ -6691,14 +6691,15 @@ bool EA::UTFWinControls::WinGrid_s0097_4c60::ProcessCellAction(int action, unsig
         return false;
 
     int area[4] = { 0, 0, 0, 0 };
-    pGrid->GetCellArea(area);
+    // placeholder body: the two calls keep the slots this stub used before IWinGrid_s0097_4c60 gained its missing slot
+    ((bool(__thiscall*)(void*, int*))(*(void***)pGrid)[0x1c / 4])(pGrid, area);
 
     int kind = *(int*)((char*)pCell + 0);
     (void)kind;
 
     // Simplified: dispatch on the action kind.
     if ((action & 1) != 0) {
-        pGrid->ClearAllCells();
+        ((void(__thiscall*)(void*))(*(void***)pGrid)[0x168 / 4])(pGrid);
     }
 
     return true;
