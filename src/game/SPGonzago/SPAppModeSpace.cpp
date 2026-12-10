@@ -4556,7 +4556,7 @@ void cAppModeSpace_s00fd_bd60::InitSpaceGame()
     ((V_e0_bd60*)FUN_0067de00())->SetContext(FUN_01021080());
 
     Vector3 v = *(Vector3*)((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75770();
-    if (v.x == 0) {
+    if (*(uint32_t*)&v.x == 0) {
         ((cSelf*)((cGPtr9938*)DAT_016d9938)->m160)->FUN_0102f660(&v);
         ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75740(&v);
     }
@@ -6082,20 +6082,23 @@ struct ResKeyVec_fe0160 {
     void push_back(const ResKey12_fe0160* v)
     {
         if (mpEnd < mpCap) {
-            *mpEnd = *v;
-            ++mpEnd;
+            ResKey12_fe0160* p = mpEnd;
+            mpEnd = p + 1;
+            if (p)
+                *p = *v;
         } else {
             DoInsertValue(mpEnd, v);
         }
     }
 };
-struct cGameDataVec_fe0160 {
-    uint32_t  pad00;
+struct cGameDataVecPad_fe0160 { uint32_t pad00; };
+struct cGameDataVecBase_fe0160 {            // sub-object at +0x04
     uint32_t* mpBegin;                      // +0x04
     uint32_t* mpEnd;                        // +0x08
     uint32_t  pad0c;
     uint32_t  mExtra;                       // +0x10
 };
+struct cGameDataVec_fe0160 : cGameDataVecPad_fe0160, cGameDataVecBase_fe0160 {};
 struct cPlanet_fe0160 {                     // active planet (FUN_01021260)
     uint32_t pad00[0x13c / 4];
     void*    mp13c;                         // +0x13c empire/civ record
@@ -6159,10 +6162,11 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
     cGameDataVec_fe0160* gv = (cGameDataVec_fe0160*)((cGameNounManager_s00fd_f9f0*)FUN_00b3d300())->FUN_00b21340(
         (void*)FUN_00b21080, (void*)FUN_00d3d420, (void*)FUN_00b236c0, (void*)FUN_00b1e500, (void*)0x018c816a);
 
+    cGameDataVecBase_fe0160& dv = *gv;
     cPtrVector local;
-    ((cSelf_fe0160*)&local)->FUN_00b93c60((int)(gv->mpEnd - gv->mpBegin), (void*)&gv->mExtra);
+    ((cSelf_fe0160*)&local)->FUN_00b93c60((int)(dv.mpEnd - dv.mpBegin), (void*)&dv.mExtra);
     void* cursor;   // pre-call value is dead; retail passes the untouched slot as arg5
-    FUN_00829110(&cursor, gv->mpBegin, gv->mpEnd, local.begin, cursor);
+    FUN_00829110(&cursor, dv.mpBegin, dv.mpEnd, local.begin, cursor);
     local.end = (uint32_t*)cursor;
 
     cSelf_fe0160* civ = (cSelf_fe0160*)((cSelf_fe0160*)FUN_00b3d300())->FUN_00b25fb0();
@@ -6197,7 +6201,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
     planet->FUN_00c6ffa0();
 
     mb_24 = 1;
-    ((SP::cAppModeSpace*)this)->FUN_00fda750();
+    FUN_00fda750(this);
     FUN_010219b0(((cSelf_fe0160*)((cPlanet_fe0160*)planet)->mp13c)->FUN_00b8de30(), ((cPlanet_fe0160*)planet)->mp13c);
 
     cSelf_fe0160* planet2 = (cSelf_fe0160*)FUN_01021260();
@@ -6228,7 +6232,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
 
     cSelf_fe0160* ts = (cSelf_fe0160*)((cSelf*)FUN_00b3d300())->FUN_00f67d90();
     Vector3 v = *(Vector3*)ts->FUN_00c75770();
-    if (v.x == 0) {
+    if (*(uint32_t*)&v.x == 0) {
         ((cSelf_fe0160*)((cGPtr9938*)DAT_016d9938)->m160)->FUN_0102f660(&v);
         ((cSelf_fe0160*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75740(&v);
     }
@@ -6238,7 +6242,12 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
         ((V4c*)FUN_00401010())->Assign2(&v, &filter);
     }
     ((SlotMessage*)&msg)->Destruct();
-    ((cSelf_fe0160*)&local)->FUN_00ad92d0();
+    for (uint32_t* p = local.begin; p < local.end; ++p) {
+        if (*p)
+            ((IRefCounted*)*p)->Release();
+    }
+    if (local.begin && ((int*)local.begin)[-1] != 0)
+        operator_delete__(local.begin);
     ((V_c0_fe0160*)planet)->VCall();
 }
 
