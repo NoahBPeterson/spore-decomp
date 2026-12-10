@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+010880e0 150 schedule: hkWorldCinfo::hkWorldCinfo: same stores as retail (proven equivalent in s010878b0); cl hoists the -500/500/1.0 constant loads to the top, retail interleaves them with the stores in source order.
