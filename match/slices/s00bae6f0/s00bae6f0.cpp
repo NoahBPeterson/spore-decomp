@@ -298,20 +298,22 @@ int __thiscall TerrainTool::Walk(EntryVec* out)
 // 0x00baf130: create/configure a space inventory item from a planet state
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl NounManager_920090();                              // 0x00920090
-extern "C" int __cdecl SpaceItem_GetID(void* item);                      // 0x00c87040
+struct SpaceItemObj {
+    int  GetID();                                                       // 0x00c87040
+    char IsRotationNull();                                              // 0x00c708f0
+    void* GetRotationAxis();                                            // 0x00c70930
+};
 extern "C" void __cdecl SpaceItem_Init(void* item, void* state);         // 0x00c71750
 extern "C" void __cdecl SpaceItem_SetState2(void* item, void* arg);      // 0x00c714f0
-extern "C" void __cdecl SpaceItem_Bind(void* owner, void* state);        // 0x00ba91b0
-extern "C" char __cdecl SpaceItem_Flag(void* item);                      // 0x00c708f0
-extern "C" void* __cdecl SpaceItem_DataGet(void* item);                  // 0x00c70930
+struct SpaceBindObj { void Bind(void* state); };                         // 0x00ba91b0
 extern "C" void __cdecl QuaternionFromDirections(void* out, const void* a, const void* b); // 0x00698180
-extern "C" void __cdecl RangeInitialize(void* str, const wchar_t* text); // 0x00579a90
+struct RangeStr { void RangeInitialize(const wchar_t* text); };          // 0x00579a90
 extern "C" void __cdecl SpaceItem_SetName(void* item, void* str, int value); // 0x00c72a10
 extern "C" void* __cdecl SpaceItem_StateDefault(void* item);             // 0x00b8d8e0
 extern "C" void __cdecl SpaceItem_StateA(void* item);                    // 0x00ba5fd0
 extern "C" void __cdecl SpaceItem_StateB(void* item);                    // 0x00ba6120
-extern "C" void* __cdecl BioSortCall(int a, int b, int c);               // 0x00b8de30
-extern "C" void __cdecl AddEntryHelper(void* owner, void* a, int b, int c, int d); // 0x00badae0
+struct BioElemSort { void* SortBanners(); };                             // 0x00b8de30
+struct VisibilityTarget { void UpdateVisibility(void* a, void* b, int c, int d, int e); }; // 0x00badae0
 
 struct PtrVec
 {
@@ -361,7 +363,7 @@ void* __thiscall SpaceTool::Create(InvObj* item, PlanetState* st, InvObj* opt)
     } else {
         mItems.DoInsertValue(mItems.end, (void**)&obj);
     }
-    if ((SpaceItem_GetID(item) & 3) != 0)
+    if ((((SpaceItemObj*)item)->GetID() & 3) != 0)
         st->flags |= 0x20;
     SpaceItem_Init(obj, st);
     if (st->state == 0) {
@@ -383,15 +385,15 @@ void* __thiscall SpaceTool::Create(InvObj* item, PlanetState* st, InvObj* opt)
         } else {
             ((void (__thiscall*)(InvObj*, float*))(*(void***)obj)[0x38 / 4])(obj, st->pos);
         }
-        SpaceItem_Bind(this, st);
-        const void* dir = SpaceItem_Flag(obj) ? (const void*)0x156c538 : SpaceItem_DataGet(obj);
+        ((SpaceBindObj*)this)->Bind(st);
+        const void* dir = ((SpaceItemObj*)obj)->IsRotationNull() ? (const void*)0x156c538 : ((SpaceItemObj*)obj)->GetRotationAxis();
         float quat[4];
         QuaternionFromDirections(quat, (const void*)0x156c538, dir);
         ((void (__thiscall*)(InvObj*, float*))(*(void***)obj)[0x3c / 4])(obj, quat);
         if (st->state != 1 && st->state != 0) {
             if (!(st->fB4 > 0.0f) || !(st->fB0 > 0.0f)) {
-                void* v = BioSortCall(0, 0, 0);
-                AddEntryHelper(obj, v, 0, 0, 0);
+                void* v = ((BioElemSort*)obj)->SortBanners();
+                ((VisibilityTarget*)this)->UpdateVisibility(obj, v, 0, 0, 0);
             }
             if (*(int*)SpaceItem_StateDefault(obj) == 0) {
                 if (st->state == 2) SpaceItem_StateA(obj);
@@ -409,7 +411,7 @@ void* __thiscall SpaceTool::Create(InvObj* item, PlanetState* st, InvObj* opt)
     }
     void* str[3];
     str[0] = str[1] = str[2] = 0;
-    RangeInitialize(str, L"planet_radius5_terraformed");
+    ((RangeStr*)str)->RangeInitialize(L"planet_radius5_terraformed");
     SpaceItem_SetName(obj, str, value);
     if (str[0] && (((char*)str[1] - (char*)str[0]) & 0xfffffffe) > 2)
         operator_delete__(str[0]);
@@ -419,17 +421,19 @@ void* __thiscall SpaceTool::Create(InvObj* item, PlanetState* st, InvObj* opt)
 // ---------------------------------------------------------------------------
 // 0x00bae6f0: rebuild the star record and reset the editor view
 // ---------------------------------------------------------------------------
-extern "C" void* __cdecl cStarRecord_ctor(void* rec);                       // 0x00bba130
-extern "C" void __cdecl StarRecord_SetMode(void* rec, int mode);         // 0x00bb9ad0
-extern "C" void __cdecl StarRecord_ResetList(void* rec, void* list);     // 0x00bb9b90
+struct StarRecObj {
+    StarRecObj* Ctor();                                                 // 0x00bba130
+    void SetMode(int mode);                                             // 0x00bb9ad0
+    void ResetList(void* list);                                         // 0x00bb9b90
+    void SetStar(void* a, void* b);                                     // 0x00bbac80
+    void SetWindow(unsigned v);                                         // 0x00c87bc0
+};
 extern "C" void __cdecl Canvas_SetMessageServer(void* canvas, void* s);  // 0x00a16a30
-extern "C" void __cdecl StarManager_SetStar(void* mgr, void* a, void* b); // 0x00bbac80
 extern "C" void __cdecl StarRecord_SetSomething(void* rec, int v);       // 0x00a16a90
 extern "C" void __cdecl StarRecord_SetFlag(void* rec, int v);            // 0x00bb9c10
 extern "C" void __cdecl StarRecord_SetBox(void* rec, float* box);        // 0x00bb9ab0
-extern "C" void __cdecl StarRecord_SetWindow(void* rec, unsigned v);     // 0x00c87bc0
 extern "C" void* __cdecl GameData_4010a0();                                 // 0x004010a0
-extern "C" void* __cdecl GameData_AddRef(void* g);                       // 0x00801920
+struct GameDataObj { void* AddRef(); };                                 // 0x00801920
 extern "C" double __cdecl GameData_Float(void* g, int i);                // 0x00c84c60
 extern "C" void __cdecl StarRecord_MakeBody(void* owner, void* rec, float a, float b, int c); // 0x00ba8c40
 
@@ -444,23 +448,23 @@ struct StarTool
 void __thiscall StarTool::Build()
 {
     void* rec = EAAllocate(0xb0, "Simulator/cStarRecord", 0, 0, 0, 0);
-    if (rec) rec = cStarRecord_ctor(rec);
+    if (rec) rec = ((StarRecObj*)rec)->Ctor();
     void* old = mStar;
     if (rec != old) {
         if (rec) ((IRefCount*)rec)->v0();
         mStar = rec;
         if (old) ((IRefCount*)old)->v1();
     }
-    StarRecord_SetMode(mStar, 5);
+    ((StarRecObj*)mStar)->SetMode(5);
     void* list[3] = {0, 0, 0};
-    StarRecord_ResetList(mStar, list);
+    ((StarRecObj*)mStar)->ResetList(list);
     Canvas_SetMessageServer(mStar, 0);
-    StarManager_SetStar(mStar, 0, 0);
+    ((StarRecObj*)mStar)->SetStar(0, 0);
     StarRecord_SetSomething(mStar, -1);
     StarRecord_SetFlag(mStar, 0);
     float box[3] = {1.0f, 1.0f, 0.0f};
     StarRecord_SetBox(mStar, box);
-    StarRecord_SetWindow(mStar, 4);
+    ((StarRecObj*)mStar)->SetWindow(4);
     *(int*)((char*)mStar + 0x70) = 0;
 }
 
@@ -484,7 +488,7 @@ void __thiscall BodyTool::MakeMoons(PlanetState* st)
 {
     if (st->byte98) return;
     void* g = GameData_4010a0();
-    void* h = GameData_AddRef(g);
+    void* h = ((GameDataObj*)g)->AddRef();
     float a = (float)GameData_Float(h, 0);
     float b = (float)GameData_Float(h, 1);
     float c = (float)GameData_Float(h, 2);
@@ -497,7 +501,7 @@ void __thiscall BodyTool::MakeMoons(PlanetState* st)
             *(int*)((char*)body + 0x28) = 2;
             *(int*)((char*)body + 0x194) = 1;
             float px = st->pos[0], py = st->pos[1], pz = st->pos[2];
-            if (i == 0) SpaceItem_Bind(this, st);
+            if (i == 0) ((SpaceBindObj*)this)->Bind(st);
             else if (i == 1) SpaceItem_SetState2(body, st);
             else SpaceItem_Init(body, st);
             (void)px; (void)py; (void)pz;
@@ -511,9 +515,11 @@ void __thiscall BodyTool::MakeMoons(PlanetState* st)
 // ---------------------------------------------------------------------------
 // 0x00baed60: editor event dispatcher
 // ---------------------------------------------------------------------------
-extern "C" void __cdecl Banner_Event(void* self, void* data);             // 0x00ba6e00
-extern "C" void __cdecl Star_Event(void* self, void* data);               // 0x00bad7a0
-extern "C" void __cdecl StarCore_Event(void* self, int* data);               // 0x00ba7220
+struct EventTarget {
+    void Banner_Event(void* data);                                      // 0x00ba6e00
+    void Star_Event(void* data);                                        // 0x00bad7a0
+    void StarCore_Event(int* data);                                     // 0x00ba7220
+};
 
 struct EventTool
 {
@@ -537,16 +543,16 @@ char __thiscall EventTool::Dispatch(unsigned id, void* data)
             v[0] = *(int*)((char*)data + 0x18);
             v[1] = *(int*)((char*)data + 0x8);
             v[2] = *(int*)((char*)data + 0x10);
-            StarCore_Event(self, v);
+            ((EventTarget*)self)->StarCore_Event(v);
             return 0;
         }
         if (id == 0x4b33711u) {
             void* p = *(void**)((char*)data + 0x8);
-            if (p) Star_Event(self, p);
+            if (p) ((EventTarget*)self)->Star_Event(p);
             return 1;
         }
     } else if (id == 0x5e631c9u) {
-        Banner_Event(self, 0);
+        ((EventTarget*)self)->Banner_Event(0);
     }
     return 0;
 }

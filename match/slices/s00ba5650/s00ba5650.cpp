@@ -24,26 +24,31 @@ int   __cdecl FUN_00e3ea00(int, int);                                 // 0x00e3e
 
 // ---- framework -------------------------------------------------------------------------
 void* __cdecl FUN_0067de90(...);                                      // 0x0067de90 (variadic)
-void* __cdecl FUN_007ec160(int, ...);                                 // 0x007ec160
-void  __cdecl FUN_007eb820(int, ...);                                 // 0x007eb820
+namespace SP {
+class cTelemetryItem { public: void SetDataSize(int n); };            // 0x007eb820
+class cTelemetry { public: cTelemetryItem* AddStat(unsigned int key, unsigned int value); }; // 0x007ec160
+}
 int   __cdecl SP_GetCurrentGameMode();                                // 0x00b5b800
 void* __cdecl SP_GameTimeManager();                                   // 0x00b3d380
 uint64_t __cdecl FUN_00b316c0(void* self);                            // 0x00b316c0
-extern "C" uint64_t __cdecl _aulldiv(uint64_t, uint64_t);             // 0x011e0970
+extern "C" uint64_t __stdcall _aulldiv(uint64_t, uint64_t);           // 0x011e0970 (callee pops 16)
 void* __cdecl FUN_010212a0();                                         // 0x010212a0
-void* __cdecl cStarRecordRef_GetCommContext(void* self);              // 0x00ce6950
+struct StarRecordRef { void* GetCommContext(); };                     // 0x00ce6950
 void* __cdecl SP_NounManager(int);                                    // 0x00b3d300
 int   __cdecl FUN_00b1f9d0();                                         // 0x00b1f9d0
 void* __cdecl SP_RelationshipManager(...);                            // 0x00b3d2c0
-int   __cdecl FUN_00ba3f90(void* self, int);                          // 0x00ba3f90
-char  __cdecl FUN_00c8eb50(void* obj, int* out);                      // 0x00c8eb50
-void* __cdecl FUN_00bef950(int* obj);                                 // 0x00bef950
-void* __cdecl FUN_00c0bc00(void* obj, int a);                         // 0x00c0bc00
-char  __cdecl FUN_00c0c0e0(void* obj);                                // 0x00c0c0e0
-char  __cdecl FUN_00c0c100(void* obj);                                // 0x00c0c100
+struct GoalResolver { int Resolve(const void* a, void* b, void* c); };  // 0x00ba3f90
+struct TribeObj { char GetPosition(int* out); };                      // 0x00c8eb50
+struct CivObj { void* GetSpeciesProfile(); };                         // 0x00bef950
+struct CreatureObj {
+    void* FUN_00c0bc00(int a);                                        // 0x00c0bc00
+    char  Flag388();                                                  // 0x00c0c0e0
+    char  Flag389();                                                  // 0x00c0c100
+};
 int   __cdecl FUN_00fc2080(float, float);                             // 0x00fc2080
 extern "C" int __cdecl FUN_00b8d8e0(void);                          // 0x00b8d8e0 (thiscall: this=ecx)
 extern "C" void __cdecl FUN_00b8dde0(void);                            // 0x00b8dde0 (thiscall: this=ecx)
+struct PlanetModelKeyed { void SetKey(void* key, int h); };            // 0x00b8dde0
 void* __cdecl SP_IDGenerator();                                       // 0x0067de60
 void  __cdecl FUN_00b8da80(int obj, int id);                          // 0x00b8da80
 int   __cdecl FUN_00b8e180(int obj);                                  // 0x00b8e180
@@ -155,10 +160,7 @@ struct RandomLC { uint __thiscall RandomUint32Uniform(uint n); };     // 0x00a68
 #define RNG(n) (((RandomLC*)&g_sMathRandom)->RandomUint32Uniform(n))
 
 extern "C" void* __cdecl FUN_00ba5220();                              // 0x00ba5220
-extern "C" void* __cdecl FUN_00ba5410(void* self, uint key, int m);   // 0x00ba5410
-extern "C" void* __cdecl FUN_00ba5470(void* self, uint* key, int a, int b, int c); // 0x00ba5470
 extern "C" void* __cdecl FUN_00ba54f0(void* self, uint* key, int a, int b, int c); // 0x00ba54f0
-extern "C" void* __cdecl FUN_00ba5570(void);                          // 0x00ba5570 (thiscall: this=ecx, key on stack)
 extern "C" void* __cdecl FUN_00ba55d0(void* self, uint key, int a, int b, int c,
                                       int d, int e, int f);           // 0x00ba55d0
 void* __cdecl FUN_00ba57f0(int* coords, int modeType);                // 0x00ba57f0
@@ -168,8 +170,8 @@ void* __cdecl FUN_00ba57f0(int* coords, int modeType);                // 0x00ba5
 struct CursorProvider {
     char pad00[0xc];
     char* FindByField10(uint key, int match);                          // 0x00ba5410
-    char* FindFirst10(uint* key, int a, int b, int c);                 // 0x00ba5470
-    char* FindFirst24(uint* key, int a, int b, int c);                 // 0x00ba54f0
+    char* FindFirst10(uint key, int a, int b, int c);                  // 0x00ba5470
+    char* FindFirst24(uint key, int a, int b, int c);                 // 0x00ba54f0
     char* FindByField24(uint key, int match);                          // 0x00ba5570
     void  UpdateEntry(uint key, TelemetryKeyChange change); // 0x00ba55d0
 };
@@ -195,10 +197,10 @@ struct cEmpire {
     int  mField10;      // +10
     char pad14[0x84 - 0x14];
     int  mField84;      // +84
+    void* FUN_00c30c80();                                             // 0x00c30c80
+    void* GetHomePlanet();                                            // 0x00c31730
 };
 
-void* __cdecl FUN_00c30c80(cEmpire* obj);                             // 0x00c30c80
-void* __cdecl SP_cEmpire_GetHomePlanet(cEmpire* obj);                 // 0x00c31730
 
 // Provider container: +0x0c holds a base pointer whose [3] is the record array.
 static inline TelemetryRecord* RecOf(void* rec)
@@ -213,16 +215,16 @@ void* __cdecl FUN_00ba5650(int* coords, int modeType)
     void* prov = FUN_00ba5220();
     void* rec;
     if (modeType == 7) {
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField10((uint)prov, 7);
     } else if (modeType == 8) {
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 8), 8, modeType);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField10((uint)prov, 8);
     } else {
-        rec = FUN_00ba5470(FUN_0067de90((int)prov, coords[0], coords[1], coords[2]),
-                           (uint*)coords, coords[0], coords[1], coords[2]);
+        rec = ((CursorProvider*)FUN_0067de90())
+                  ->FindFirst10((uint)prov, coords[0], coords[1], coords[2]);
     }
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
+        rec = ((SP::cTelemetry*)FUN_0067de90())->AddStat((uint)prov, 0);
+        ((SP::cTelemetryItem*)rec)->SetDataSize(0xc);
         if (rec == 0)
             return 0;
     }
@@ -235,14 +237,13 @@ void* __cdecl FUN_00ba5650(int* coords, int modeType)
     r->mKey2 = coords[2];
     r->mModeType = modeType;
     void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
+    r->mComm = u ? ((StarRecordRef*)u)->GetCommContext() : 0;
     r->mKind = 1;
     r->mColorID = (int)0xff576f79;
     if (SP_GetCurrentGameMode() == 0x1654c10) {
         r->mValue = -1;
     } else {
-        void* e = SP_RelationshipManager((void*)coords, 0);
-        r->mValue = FUN_00ba3f90(e, 0);
+        r->mValue = ((GoalResolver*)SP_RelationshipManager())->Resolve(coords, 0, 0);
     }
     r->mPlanetID = -1;
     r->mFlags = (uint)(SP_GetCurrentGameMode() + 0xfe9ab3fc) <= 1u;
@@ -268,10 +269,10 @@ void* __cdecl FUN_00ba57f0(int* coords, int modeType)
 {
     void* prov = FUN_00ba5220();
     void* rec = ((CursorProvider*)FUN_0067de90())
-                    ->FindFirst24((uint*)&prov, coords[0], coords[1], coords[2]);
+                    ->FindFirst24((uint)prov, coords[0], coords[1], coords[2]);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
+        rec = ((SP::cTelemetry*)FUN_0067de90())->AddStat((uint)prov, 0);
+        ((SP::cTelemetryItem*)rec)->SetDataSize(0xc);
         if (rec == 0)
             return 0;
     }
@@ -284,7 +285,7 @@ void* __cdecl FUN_00ba57f0(int* coords, int modeType)
     r->mKey2 = coords[2];
     r->mModeType = modeType;
     void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
+    r->mComm = u ? ((StarRecordRef*)u)->GetCommContext() : 0;
     r->mKind = 0;
     r->mColorID = (int)0xff576f79;
     r->mValue = -1;
@@ -303,12 +304,12 @@ void* __cdecl FUN_00ba58e0(int* obj, int modeType)
     int v = ((int (__thiscall*)(void*))((void**)*obj)[0x13])(obj);
     void* rec;
     if (modeType == 7)
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField10((uint)prov, 7);
     else
-        rec = ((void*(__thiscall*)(void*, int))FUN_00ba5570)(FUN_0067de90((int)prov, v), v);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField24((uint)prov, v);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
+        rec = ((SP::cTelemetry*)FUN_0067de90())->AddStat((uint)prov, 0);
+        ((SP::cTelemetryItem*)rec)->SetDataSize(0xc);
         if (rec == 0)
             return 0;
     }
@@ -317,14 +318,14 @@ void* __cdecl FUN_00ba58e0(int* obj, int modeType)
     TelemetryRecord* r = RecOf(rec);
     r->mClock = (int)_aulldiv(t, 1000);
     int v3[3] = { 0, 0, 0 };
-    if (FUN_00c8eb50(obj, v3)) {
+    if (((TribeObj*)obj)->GetPosition(v3)) {
         r->mKey1 = v3[1];
         r->mKey0 = v3[0];
         r->mKey2 = v3[2];
     }
     r->mModeType = modeType;
     void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
+    r->mComm = u ? ((StarRecordRef*)u)->GetCommContext() : 0;
     r->mKind = 2;
     r->mColorID = obj[0x8d];
     void* nm = SP_NounManager(1);
@@ -352,12 +353,12 @@ void* __cdecl FUN_00ba5a60(int* obj, int modeType)
     int v = ((int (__thiscall*)(void*))((void**)*obj)[0x13])(obj);
     void* rec;
     if (modeType == 7)
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField10((uint)prov, 7);
     else
-        rec = ((void*(__thiscall*)(void*, int))FUN_00ba5570)(FUN_0067de90((int)prov, v), v);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField24((uint)prov, v);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
+        rec = ((SP::cTelemetry*)FUN_0067de90())->AddStat((uint)prov, 0);
+        ((SP::cTelemetryItem*)rec)->SetDataSize(0xc);
         if (rec == 0)
             return 0;
     }
@@ -365,7 +366,7 @@ void* __cdecl FUN_00ba5a60(int* obj, int modeType)
     uint64_t t = FUN_00b316c0(gt);
     TelemetryRecord* r = RecOf(rec);
     r->mClock = (int)_aulldiv(t, 1000);
-    void* s = FUN_00bef950(obj);
+    void* s = ((CivObj*)obj)->GetSpeciesProfile();
     int* v3 = s ? (int*)((char*)s + 0x504) : (int*)0;
     if (!s) {
         static int zero[3] = { 0, 0, 0 };
@@ -376,7 +377,7 @@ void* __cdecl FUN_00ba5a60(int* obj, int modeType)
     r->mKey2 = v3[2];
     r->mModeType = modeType;
     void* u = FUN_010212a0();
-    r->mComm = u ? cStarRecordRef_GetCommContext(u) : 0;
+    r->mComm = u ? ((StarRecordRef*)u)->GetCommContext() : 0;
     r->mKind = 4;
     r->mColorID = obj[0x10];
     r->mParam = -1.0f;
@@ -398,12 +399,12 @@ void* __cdecl FUN_00ba5bc0(cEmpire* obj, int modeType)
     int field84 = obj->mField84;
     void* rec;
     if (modeType == 7)
-        rec = FUN_00ba5410(FUN_0067de90((int)prov, 7), 7, modeType);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField10((uint)prov, 7);
     else
-        rec = ((void*(__thiscall*)(void*, int))FUN_00ba5570)(FUN_0067de90((int)prov, field84), field84);
+        rec = ((CursorProvider*)FUN_0067de90())->FindByField24((uint)prov, field84);
     if (rec == 0) {
-        rec = FUN_007ec160((int)FUN_0067de90((int)prov, 0), 0);
-        FUN_007eb820((int)rec, 0xc);
+        rec = ((SP::cTelemetry*)FUN_0067de90())->AddStat((uint)prov, 0);
+        ((SP::cTelemetryItem*)rec)->SetDataSize(0xc);
         if (rec == 0)
             return 0;
     }
@@ -411,7 +412,7 @@ void* __cdecl FUN_00ba5bc0(cEmpire* obj, int modeType)
     uint64_t t = FUN_00b316c0(gt);
     TelemetryRecord* r = RecOf(rec);
     r->mClock = (int)_aulldiv(t, 1000);
-    void* s = FUN_00c30c80(obj);
+    void* s = obj->FUN_00c30c80();
     int* v3 = s ? (int*)((char*)s + 0x504) : (int*)0;
     if (!s) {
         static int zero[3] = { 0, 0, 0 };
@@ -421,9 +422,9 @@ void* __cdecl FUN_00ba5bc0(cEmpire* obj, int modeType)
     r->mKey0 = v3[0];
     r->mKey2 = v3[2];
     r->mModeType = modeType;
-    void* home = SP_cEmpire_GetHomePlanet(obj);
+    void* home = obj->GetHomePlanet();
     if (home)
-        r->mComm = cStarRecordRef_GetCommContext(home);
+        r->mComm = ((StarRecordRef*)home)->GetCommContext();
     r->mKind = 5;
     r->mColorID = obj->mField10;
     r->mParam = -1.0f;
@@ -479,20 +480,20 @@ void* __cdecl FUN_00ba5e10(int* obj, int a)
 {
     if (obj == 0)
         return 0;
-    int v = (int)FUN_00c0bc00(obj, a);
+    int v = (int)((CreatureObj*)obj)->FUN_00c0bc00(a);
     void* rec = FUN_00ba5650((int*)&v, v);
     if (rec == 0)
         return rec;
     *(int*)((char*)RecOf(rec) + 0x24) =
         ((int (__thiscall*)(void*))((void**)*obj)[0x13])(obj);
-    if (FUN_00c0c0e0(obj)) {
+    if (((CreatureObj*)obj)->Flag388()) {
         void* p = (void*)obj[0x16a];
         *(float*)((char*)RecOf(rec) + 0x2c) =
             ((float (__thiscall*)(void*))((void**)*(void**)p)[0x16])(p);
         *(int*)((char*)RecOf(rec) + 0x1c) = 2;
         return rec;
     }
-    if (FUN_00c0c100(obj)) {
+    if (((CreatureObj*)obj)->Flag389()) {
         void* p = (void*)obj[0x16a];
         *(float*)((char*)RecOf(rec) + 0x2c) =
             ((float (__thiscall*)(void*))((void**)*(void**)p)[0x16])(p);
@@ -566,7 +567,7 @@ void __cdecl FUN_00ba5fd0(int obj)
             *(float*)(obj + 0xb4) = dup;
             return;
         }
-        ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)obj, (void*)0, 0);
+        ((PlanetModelKeyed*)obj)->SetKey((void*)0, 0);
         void* g = FUN_00f48a80();
         float tmp[2];
         int v = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)obj, tmp);

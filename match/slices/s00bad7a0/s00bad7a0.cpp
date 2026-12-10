@@ -206,8 +206,9 @@ void __cdecl FUN_00bb9b00(int32_t nA, int32_t nB);                      // 0x00b
 void* __cdecl FUN_00bbaa60(int32_t nA);                                 // 0x00bbaa60
 void __cdecl FUN_00c86e50();                                            // 0x00c86e50
 void __cdecl FUN_004df3e0(void* pObject);                               // 0x004df3e0
-void __cdecl FUN_00bac3a0();                                            // 0x00bac3a0
-void __cdecl FUN_00c30c60();                                            // 0x00c30c60
+struct StarManagerObj { void FUN_00bac3a0(); };                         // 0x00bac3a0
+struct EmpireObj { int FUN_00c30c60(); };                               // 0x00c30c60
+void* __cdecl FUN_01021300();                                           // 0x01021300
 void __cdecl FUN_01021230();                                            // 0x01021230
 void __cdecl FUN_01039070(void* pObject);                               // 0x01039070
 void __cdecl CopyImpl_0(void* pFirst, void* pLast, void* pOut);         // 0x006782c0
@@ -217,14 +218,14 @@ WString* __cdecl UninitializedCopyStrings(WString* pFirst, WString* pLast,
                                           WString* pOut);               // 0x0054b400
 WString* __cdecl UninitializedRelocateCommit(WString* pFirst, WString* pLast,
                                              WString* pOut);            // 0x005e9550
-void __cdecl VectorBoolGrow(int32_t nCount, void* pAllocator);          // 0x00b93c60
+struct PtrVecInit { void* Init(int32_t nCount, void* pAllocator); };    // 0x00b93c60
 void* __cdecl FUN_00829110(void* pDest, void* pFirst, void* pLast,
                            void* pOut, void* pExtra);                   // 0x00829110
-int32_t* __cdecl OptionArguments(void* pArgs, const char* pName, int32_t* pCount,
-                                 int32_t nMin, int32_t nMax);           // 0x00838130
+struct ArgumentsObj {
+    int32_t* OptionArguments(const char* pName, int32_t* pCount, int32_t nMin, int32_t nMax); // 0x00838130
+};
 bool __cdecl DoFindNode(const char* pKey, const char* pData);           // 0x01436318
 void* __cdecl cConcat(void* pOut, void* pA, void* pB);                  // 0x00618890
-int32_t __cdecl cSPLivingUniverse_GetPlayerEmpire();                    // 0x00c71e30
 
 extern int32_t gCheatStarCount;                 // 0x0168964c
 extern float gRandomScale;                      // 0x01471064
@@ -594,7 +595,7 @@ void WStringVector::Reserve(uint32_t nCount)
 // @ 0x00bae0a0
 WStringVector* WStringVector::CopyFrom(const WStringVector* pOther)
 {
-    VectorBoolGrow((int32_t)(pOther->mpEnd - pOther->mpBegin), (void*)pOther->mAllocator);
+    ((PtrVecInit*)this)->Init((int32_t)(pOther->mpEnd - pOther->mpBegin), (void*)pOther->mAllocator);
     FUN_00829110(mpBegin, pOther->mpBegin, pOther->mpEnd, mpBegin, mAllocator);
     mpEnd = (WString*)pOther->mpEnd;
 
@@ -602,9 +603,10 @@ WStringVector* WStringVector::CopyFrom(const WStringVector* pOther)
     *(uint32_t*)((uint8_t*)this + 0x18) = *(uint32_t*)((uint8_t*)pOther + 0x18);
 
     void* pOtherInner = (void*)((uint8_t*)pOther + 0x1c);
-    VectorBoolGrow((int32_t)((*(uint32_t**)((uint8_t*)pOther + 0x20))
-                             - (*(uint32_t**)((uint8_t*)pOther + 0x1c))) >> 2,
-                   (void*)((uint8_t*)pOther + 0x28));
+    ((PtrVecInit*)((uint8_t*)this + 0x1c))->Init(
+        (int32_t)((*(uint32_t**)((uint8_t*)pOther + 0x20))
+                  - (*(uint32_t**)((uint8_t*)pOther + 0x1c))) >> 2,
+        (void*)((uint8_t*)pOther + 0x28));
     uint8_t* pDst = *(uint8_t**)((uint8_t*)this + 0x1c);
     uint8_t* pSrc = *(uint8_t**)((uint8_t*)pOther + 0x1c);
     size_t nBytes = (size_t)(*(uint8_t**)((uint8_t*)pOther + 0x20) - pSrc);
@@ -618,19 +620,17 @@ WStringVector* WStringVector::CopyFrom(const WStringVector* pOther)
 void cStarManager::Cheat(void* pArguments)
 {
     int32_t nCount = 0;
-    if (OptionArguments(pArguments, gCheatFlush, &nCount, 0, 0) != nullptr) {
-        FUN_00b3d420();
-        FUN_00bac3a0();
+    if (((ArgumentsObj*)pArguments)->OptionArguments(gCheatFlush, &nCount, 0, 0) != nullptr) {
+        ((StarManagerObj*)CheatManager())->FUN_00bac3a0();
     }
-    if (OptionArguments(pArguments, gCheatHistory, &nCount, 0, 0) != nullptr)
-        FUN_00b3d420();
+    if (((ArgumentsObj*)pArguments)->OptionArguments(gCheatHistory, &nCount, 0, 0) != nullptr)
+        CheatManager();
 
-    int32_t* pArgs = OptionArguments(pArguments, gCheatStar, &nCount, 1, 1);
+    int32_t* pArgs = ((ArgumentsObj*)pArguments)->OptionArguments(gCheatStar, &nCount, 1, 1);
     if (pArgs != nullptr) {
         const char* pName = (const char*)*pArgs;
         if (DoFindNode(gCheatCurrent, pName)) {
-            cSPLivingUniverse_GetPlayerEmpire();
-            FUN_00c30c60();
+            ((EmpireObj*)FUN_01021300())->FUN_00c30c60();
         }
         if (DoFindNode(gCheatEmpires, pName))
             FUN_01021230();
@@ -640,7 +640,7 @@ void cStarManager::Cheat(void* pArguments)
             ((IGameObject*)CheatManager())->Slot20();
     }
 
-    if (OptionArguments(pArguments, gCheatStar, &nCount, 0, 0x7fffffff) != nullptr) {
+    if (((ArgumentsObj*)pArguments)->OptionArguments(gCheatStar, &nCount, 0, 0x7fffffff) != nullptr) {
         char* pScript = (char*)operator_new(0x18, "Simulator", 0, 0,
                                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild"
                                             "\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include"
