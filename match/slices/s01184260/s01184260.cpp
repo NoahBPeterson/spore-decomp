@@ -24,4 +24,3 @@ extern "C" void __cdecl FUN_01184260(void)
     (((il2c_gm0*)(t1008))->*(*(il2c_gp0*)&(*(int*)((char*)(t1007) + 12))))();
     return;
 }
-
