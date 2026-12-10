@@ -240,7 +240,7 @@ struct cCityWalls {
 // ---- items of slice s00bec890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EastlDelete(void* p);                                    // 0x00f47380
-extern "C" void* __cdecl FUN_00c8a420(void* p);                                   // 0x00c8a420
+void  __fastcall FUN_00c8a420(void* p);                                           // 0x00c8a420
 extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
 extern "C" void  FUN_00bec790();                                                  // 0x00bec790
 extern "C" void* __cdecl FUN_00454cb0(void* str, const char* s);                  // 0x00454cb0
@@ -1223,25 +1223,40 @@ bool cCityWalls::GetIsWallBuilt()
 }
 
 // @ 0x00bec890
+extern "C" char g_14690b0[];   // vtable 0x014690b0
+extern "C" char g_146909c[];   // vtable 0x0146909c
+extern "C" char g_1468fd8[];   // vtbl_Simulator::cCityWalls
+struct IReleasable { virtual void v0(); virtual void Destroy(); };
+static inline void ReleaseThis(void* o) { if (o) ((IReleasable*)o)->Destroy(); }
+static inline void FreeVec(int p)
+{
+  if (p != 0 && *(int*)(p - 4) != 0) EastlDelete((void*)p);
+}
 void S::FUN_00bec890()
 {
   char* self = (char*)this;
   char* edi = self + 0x34;
-  *(void**)(self + 0x00) = (void*)0x014690b0;
-  *(void**)(self + 0x04) = (void*)0x0146909c;
-  *(void**)edi = (void*)0x01468fd8;
-  ((void (*)(void*))0x00bec060)(self);
-  Release(*(void**)(self + 0x354));
-  Release(*(void**)(self + 0x264));
-  static const int offs[] = {0x210, 0x1fc, 0x1e8, 0x1d4, 0x1c0, 0x1ac, 0x198,
-                             0x184, 0x170, 0x15c, 0x124, 0x110};
-  for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); ++i) {
-    int p = *(int*)(self + offs[i]);
-    if (p != 0 && *(int*)(p - 4) != 0) EastlDelete((void*)p);
-  }
-  Release(*(void**)(self + 0x10c));
+  *(void**)(self + 0x00) = (void*)g_14690b0;
+  *(void**)(self + 0x04) = (void*)g_146909c;
+  *(void**)edi = (void*)g_1468fd8;
+  ((cCityWalls*)self)->FUN_00bec060();
+  ReleaseThis(*(void**)(self + 0x354));
+  ReleaseThis(*(void**)(self + 0x264));
+  FreeVec(*(int*)(self + 0x210));
+  FreeVec(*(int*)(self + 0x1fc));
+  FreeVec(*(int*)(self + 0x1e8));
+  FreeVec(*(int*)(self + 0x1d4));
+  FreeVec(*(int*)(self + 0x1c0));
+  FreeVec(*(int*)(self + 0x1ac));
+  FreeVec(*(int*)(self + 0x198));
+  FreeVec(*(int*)(self + 0x184));
+  FreeVec(*(int*)(self + 0x170));
+  FreeVec(*(int*)(self + 0x15c));
+  FreeVec(*(int*)(self + 0x124));
+  FreeVec(*(int*)(self + 0x110));
+  ReleaseThis(*(void**)(self + 0x10c));
   FUN_00c8a420(edi);
-  FUN_00b184c0(self);
+  ((SP::cGameData*)self)->SP::cGameData::~cGameData();
 }
 
 // @ 0x00becac0

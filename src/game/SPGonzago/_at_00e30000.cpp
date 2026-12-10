@@ -2072,10 +2072,112 @@ bool cToolButton::SetTool(uint32_t toolId, uint32_t data)
     return false;
 }
 
-// @ 0x00e34f40
-void AssetSwatchUpdate(void* pWidget)
+extern "C" char g_13eb394[];                        // 0x013eb394  IHandler vtable
+extern "C" char g_1481c34[];                        // 0x01481c34  vtable (primary)
+extern "C" char g_1481c2c[];                        // 0x01481c2c  vtable (handler base at +8)
+extern "C" char g_1481c18[];                        // 0x01481c18  "UI/CursorAttachment"
+extern "C" const wchar_t g_1476e24[];               // "cursor_atk"
+extern "C" const wchar_t g_1476d64[];               // "cursor-no-opt"
+extern "C" const wchar_t g_1476d4c[];               // "cursor-more"
+extern "C" const wchar_t g_1481bf4[];               // "cursor_goodie-hut"
+extern "C" const wchar_t g_1481bc4[];               // "cursor-claim-spicemine"
+extern "C" const wchar_t g_1476cd0[];               // "cursor-camera-translate"
+extern "C" const wchar_t g_1481ba0[];               // "cursor-camera-aim"
+extern "C" const wchar_t g_1476d80[];               // "cur-planner"
+struct IRefObj { virtual void AddRef(); virtual void Release(); };
+struct IRefObj20 {
+    virtual void AddRef(); virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+};
+struct CursorAttachmentObj { void* FUN_00e2b8e0(); };       // 0x00e2b8e0
+struct RolloverCivCityObj { void* FUN_00e2a640(); };        // 0x00e2a640
+struct RolloverRelationObj { void* FUN_00e2c920(); };       // 0x00e2c920
+struct SwatchHelperObj { void* FUN_00e079e0(); };           // 0x00e079e0
+struct CursorTbl { unsigned FUN_00802050(unsigned id, const wchar_t* name, int a, int b, int c); };  // 0x00802050
+CursorTbl* __cdecl FUN_0067cab0();                          // 0x0067cab0
+struct IMsgServerX {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void Register(void* pTarget, uint32_t nMessage);   // +0x24
+};
+void* __fastcall FUN_008014a0(void* self);                  // 0x008014a0 base constructor
+struct AssetSwatchObj {
+    void*     mpVtbl;                                       // +0x00
+    uint32_t  mPad04;
+    void*     mpVtbl08;                                     // +0x08
+    uint8_t   mByte0c;                                      // +0x0c
+    uint8_t   mPad0d[3];
+    IRefObj*  mpObj10;                                      // +0x10
+    IRefObj*  mpObj14;                                      // +0x14
+    IRefObj*  mpObj18;                                      // +0x18
+    IRefObj20* mpObj1c;                                     // +0x1c
+    uint8_t   mByte20, mByte21, mByte22;                    // +0x20
+    uint8_t   mPad23;
+    uint32_t  mField24;                                     // +0x24
+};
+template <class T> static inline void AssignRef(T*& slot, T* p)
 {
-    (void)pWidget;
+    T* old = slot;
+    if (p != old) {
+        if (p != 0) p->AddRef();
+        slot = p;
+        if (old != 0) old->Release();
+    }
+}
+
+// @ 0x00e34f40
+void* __fastcall AssetSwatchUpdate(void* pWidget)
+{
+    AssetSwatchObj* self = (AssetSwatchObj*)pWidget;
+    FUN_008014a0(self);
+    *(void* volatile*)&self->mpVtbl08 = (void*)g_13eb394;
+    self->mpVtbl = (void*)g_1481c34;
+    self->mpVtbl08 = (void*)g_1481c2c;
+    self->mByte0c = 0;
+    self->mpObj10 = 0;
+    self->mpObj14 = 0;
+    self->mpObj18 = 0;
+    self->mpObj1c = 0;
+    self->mField24 = 0;
+
+    void* mem = operator new(0xb0, (void*)g_1481c18, 0, 0, 0, 0);
+    IRefObj* o = mem ? (IRefObj*)((CursorAttachmentObj*)mem)->FUN_00e2b8e0() : 0;
+    AssignRef(self->mpObj10, o);
+
+    mem = operator new(0x80, (void*)g_1481c18, 0, 0, 0, 0);
+    o = mem ? (IRefObj*)((RolloverCivCityObj*)mem)->FUN_00e2a640() : 0;
+    AssignRef(self->mpObj14, o);
+
+    mem = operator new(0x100, (void*)g_1481c18, 0, 0, 0, 0);
+    o = mem ? (IRefObj*)((RolloverRelationObj*)mem)->FUN_00e2c920() : 0;
+    AssignRef(self->mpObj18, o);
+
+    CursorTbl* table = FUN_0067cab0();
+    IRefObj20* o20 = 0;
+    mem = operator new(0x34, (void*)g_13f6b3c, 0, 0, 0, 0);
+    if (mem) o20 = (IRefObj20*)((SwatchHelperObj*)mem)->FUN_00e079e0();
+    AssignRef(self->mpObj1c, o20);
+    self->mpObj1c->v20();
+
+    table->FUN_00802050(0x3570021u, g_1476e24, 1, 0, 0);
+    table->FUN_00802050(0x3a204b0u, g_1476d64, 1, 0, 0);
+    table->FUN_00802050(0x3febe41u, g_1476d4c, 1, 0, 0);
+    table->FUN_00802050(0x56e3a22u, g_1481bf4, 1, 0, 0);
+    table->FUN_00802050(0x5d53800u, g_1481bc4, 1, 0, 0);
+    table->FUN_00802050(0x600cd69u, g_1476cd0, 1, 0, 0);
+    table->FUN_00802050(0x600cd6au, g_1481ba0, 1, 0, 0);
+    table->FUN_00802050(0x65245ddu, g_1476d80, 1, 0, 0);
+
+    IMsgServerX* server = (IMsgServerX*)MessageServer();
+    if (server) {
+        server->Register(&self->mpVtbl08, 0x3e9a620u);
+        server->Register(&self->mpVtbl08, 0x3e9a625u);
+    }
+    self->mByte20 = 0;
+    self->mByte21 = 0;
+    self->mByte22 = 0;
+    return self;
 }
 
 // @ 0x00e35290
