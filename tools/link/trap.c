@@ -10,12 +10,17 @@ extern void (__cdecl* link_inits[])(void);
 extern int link_init_count;
 static volatile int current_init = -1;
 static char text[16384];
+static char folder[MAX_PATH];      /* the .exe's: the game changes the current directory */
 static int saved_ebp, saved_esp, last_esp;
 
 static void write_file(const char* name)
 {
     DWORD n;
-    HANDLE h = CreateFileA(name, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+    char path[MAX_PATH + 40];
+    HANDLE h;
+    lstrcpyA(path, folder);
+    lstrcatA(path, name);
+    h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
     if (h == INVALID_HANDLE_VALUE)
         return;
     WriteFile(h, text, (DWORD)strlen(text), &n, 0);
@@ -50,7 +55,7 @@ void __cdecl link_skip(const char* what)
     static const char* seen[4096];
     static int count;
     static HANDLE h;
-    char line[128];
+    char line[MAX_PATH + 40];
     DWORD n;
     int i;
     for (i = 0; i < count; i++)
@@ -58,8 +63,11 @@ void __cdecl link_skip(const char* what)
             return;
     if (count < 4096)
         seen[count++] = what;
-    if (!h)
-        h = CreateFileA("SporeApp.missing.txt", GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+    if (!h) {
+        lstrcpyA(line, folder);
+        lstrcatA(line, "SporeApp.missing.txt");
+        h = CreateFileA(line, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+    }
     i = _snprintf(line, sizeof line, "%s init %d\r\n", what, current_init);
     WriteFile(h, line, i, &n, 0);
 }
@@ -117,8 +125,25 @@ static void __cdecl run_inits(void)
         write_file("SporeApp.inits.txt");
 }
 
+unsigned __cdecl link_fpu_read(void)
+{
+    unsigned short w;
+    __asm fnstcw w
+    return w;
+}
+
+void __cdecl link_fpu_write(unsigned v)
+{
+    unsigned short w = (unsigned short)v;
+    __asm fldcw w
+}
+
 static int __cdecl first(void)
 {
+    char* p = folder + GetModuleFileNameA(0, folder, sizeof folder);
+    while (p > folder && p[-1] != '\\')
+        p--;
+    *p = 0;
     AddVectoredExceptionHandler(1, crash);
     return 0;
 }

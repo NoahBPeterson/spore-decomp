@@ -199,6 +199,20 @@ class Emitter:
         return self.pack(va, t.coff, t.fsym, dict(t.res.addr), set(t.res.local_sections) | {t.fsym.secno - 1}, None,
                          "other", os.path.relpath(src, ROOT)), None
 
+    def distance(self, e):
+        """how far a function's code is from retail's at a glance: its size, and 1 more when `ret` pops other bytes"""
+        size = self.fps[e["va"]]["size"]
+        code = e["secs"][e["entry"][0]][3][e["entry"][1]:]
+        pops = self.pops(code)
+        want = self.pops(self.context()["img"].read(e["va"], size))
+        return min(abs(len(code) - size) / float(size), 1.0) + (1 if pops and want and pops != want else 0)
+
+    def pops(self, code):
+        if not hasattr(self, "_md"):
+            import capstone
+            self._md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        return {o for _a, _n, m, o in self._md.disasm_lite(bytes(code), 0) if m == "ret"}
+
     def numbers(self, va, data, rel):
         """an address our source writes as a plain number, where retail's function holds that address as an address:
         make it one (added to rel)"""
@@ -281,7 +295,7 @@ def work(job):
                 e = _E.exact(va, r)
                 if e:
                     break
-            whys = []
+            whys, got = [], []
             for f in (mark or []) if e is None else []:
                 try:
                     e, why = _E.other(va, f)
@@ -295,8 +309,13 @@ def work(job):
                         except Exception as x:
                             why = "%s: %s" % (type(x).__name__, str(x)[:120])
                 if e:
-                    break
-                whys.append("%s: %s" % (os.path.basename(f), why))
+                    got.append((_E.distance(e), len(got), e))
+                    if got[-1][0] < 0.5:                # like retail's: the preferred source it is
+                        break
+                else:
+                    whys.append("%s: %s" % (os.path.basename(f), why))
+            if got:                                     # several sources, the preferred one a stub: the closest
+                e = min(got, key=lambda g: g[:2])[2]
             if e is None and rows:
                 e = _E.row(va, rows[0])
             if e is None:
