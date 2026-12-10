@@ -1,3 +1,0 @@
-# 0x00eba650: c2's choices that make cl 15.00 build retail's bytes from s00eba650.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?advance_test@@YA_NPBUVec3@@0@Z 1 14 < 5 < 13

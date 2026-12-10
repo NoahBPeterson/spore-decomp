@@ -62,7 +62,7 @@ struct H_00bc96a0 {
     void* __thiscall Play(int a, int flags);
 };
 // 0x00bc97f0
-void*  __cdecl FUN_00bc97f0(void* o, int a, int b, float f, void* c);
+struct StimuliQ_bc97f0 { void* FUN_00bc97f0(int a, int b, float f, void* c); };   // thiscall, ret 0x10
 // @ 0x008e7f80
 struct H_008e7f80 {
     int __thiscall GetFileCount();
@@ -70,7 +70,7 @@ struct H_008e7f80 {
 void*  __cdecl FUN_00ec0110(void* o);            // 0x00ec0110
 void*  __cdecl FUN_00ec0250(void* o);            // 0x00ec0250
 u8     __cdecl FUN_00ec0340(void* o);            // 0x00ec0340
-u8     __cdecl FUN_00c13c60(void* o, int a, int b);   // 0x00c13c60
+struct Creature_c13c60 { u8 FUN_00c13c60(int a, int b, void* c); };   // 0x00c13c60 thiscall, ret 0xc
 void*  __cdecl FUN_00d2ec10(void* o);            // 0x00d2ec10
 
 // vtable-call helpers (this in ecx)
@@ -368,11 +368,11 @@ double __cdecl FUN_00ec11c0(void* self_, void* a2, void* a3, void* a5, void* sti
             if ((*(u8(__thiscall**)(char*))((char*)*(void**)g + 0x2c))(g)) continue;
             if (!FUN_00c7d090((uint*)&lk, g)) continue;
             if ((*(void*(__thiscall**)(char*))((char*)*(void**)g + 0x20))(g) != (void*)0x3a2511e) continue;
-            if (!FUN_00c13c60(cp, 0, 0)) continue;
+            if (!((Creature_c13c60*)cp)->FUN_00c13c60(0, 0, g)) continue;
             char* q = (char*)FUN_00d2ec10(cp);
             if (q != 0 && *(char**)(q + 0x108) != 0 && *(char**)(q + 0x108) != s) continue;
             if (!FUN_00ec0f50(s, g, p)) continue;
-            void* r = FUN_00bc97f0((char*)*(void**)(s + 0xb4c) + 8, 0, 0x40000, g_f1486110, g);
+            void* r = ((StimuliQ_bc97f0*)((char*)*(void**)(s + 0xb4c) + 8))->FUN_00bc97f0(0, 0x40000, g_f1486110, g);
             if (r) *(int*)((char*)r + 0xc) = 4;
             int* d = (int*)(s + 0x688);
             for (int i = 0; i < 8; ++i) d[i] = (int)p[i];
@@ -414,7 +414,7 @@ double __cdecl FUN_00ec1320(void* self_, void* a2, void* a3, void* a5, void* sti
     }
     if (edi == 0) return 0.0;
     int idx = ((H_00c0f780*)s)->Count();
-    void* r = FUN_00bc97f0((char*)*(void**)(s + 0xb4c) + 8, 0, 0x40000, g_f1488900, edi);
+    void* r = ((StimuliQ_bc97f0*)((char*)*(void**)(s + 0xb4c) + 8))->FUN_00bc97f0(0, 0x40000, g_f1488900, edi);
     if (r) {
         *(int*)((char*)r + 0xc) = 6;
         *(int*)((char*)r + 0x10) = idx;

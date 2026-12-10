@@ -58,15 +58,22 @@ extern "C" void  __cdecl CreateEffectSafe(void* world, u32 effectID, void* pos, 
 extern "C" void* __cdecl sCellSetOrientation(void* cell, const void* quat); // 0x00e5e850
 extern "C" void* __cdecl QuaternionFromMatrix33(float* out, const float* m, float eps); // 0x00472b80
 extern "C" float* __cdecl FUN_007dcb00(float* out, const float* a, const float* b); // 0x007dcb00
-extern "C" void* __cdecl FUN_00743b50();                             // 0x00743b50  cModelWorld::VecClear
+extern "C" void  __fastcall FUN_00743b50(void* self);                   // 0x00743b50  cModelWorld::VecClear (ecx = this)
 extern "C" void  __cdecl FUN_007c4900(void* a, void* b, void* c);    // 0x007c4900
 extern "C" void* __cdecl FUN_00e4cc40(void* handle, void* out);      // 0x00e4cc40
-extern "C" char  __cdecl cString_Load(void* self, u32 id, u32 a, int b); // 0x006b54b0
-extern "C" u16*  __cdecl cString_GetText(void* self);                // 0x006b55c0
-extern "C" void  __cdecl eastl_wstring_assign(void* self, const u16* first, const u16* last); // 0x00423650
-extern "C" void  __cdecl eastl_wstring_append(void* self, const u16* s); // 0x005c3d90
+namespace SP {
+class cString {
+public:
+    int Load(unsigned int tableID, unsigned int instanceID, int a);     // 0x006b54b0
+    const unsigned short* GetText();                                    // 0x006b55c0
+};
+}
+struct cWStringOps {
+    void Assign(const u16* first, const u16* last);                     // 0x00423650 eastl::basic_string<wchar_t>::assign
+    void Append(const u16* s);                                          // 0x005c3d90 eastl::basic_string<wchar_t>::append
+};
 extern "C" char  __cdecl FUN_00e84510(int a, void* b);               // 0x00e84510
-extern "C" void  __cdecl FUN_00e82130(void* self);                   // 0x00e82130
+extern "C" void  __fastcall FUN_00e82130(void* self);                 // 0x00e82130 (ecx = this)
 extern "C" void* __cdecl FUN_00b72230(int key);                      // 0x00b72230
 extern "C" void* __cdecl FUN_00b72160();                             // 0x00b72160
 extern "C" void* __cdecl FUN_00b72210(int key);                      // 0x00b72210
@@ -74,10 +81,13 @@ extern "C" void* __cdecl FUN_00e54050(int flag);                     // 0x00e540
 extern "C" int   __cdecl FUN_00e87200(u32 cell, void* a, void* b, int* out, int cap, float maxd); // 0x00e87200
 extern "C" void  __cdecl FUN_00e50590(int* a, u32* b, int* c, int n); // 0x00e50590
 extern "C" char  __cdecl FUN_00e505f0(int* a, u32 b, int c);         // 0x00e505f0
-extern "C" void* __cdecl FUN_00b721d0(int a);                        // 0x00b721d0
-extern "C" void  __cdecl Matrix3_Assign(void* dst, const void* src); // 0x0041cb40
-extern "C" void  __cdecl FUN_0040efa0(void* self);                   // 0x0040efa0  cSPTransform::Invert
-extern "C" void  __cdecl ComposeTransforms(void* a, void* b);        // 0x0040ccb0
+struct cMatrix3x3 { u8 d[0x24]; cMatrix3x3& Assign(const cMatrix3x3& src); };   // 0x0041cb40
+struct cPartTransform {
+    u8 d[0x38];
+    void Invert();                                                       // 0x0040efa0  cSPTransform::Invert
+    void Accumulate(const void* other);                                  // 0x0040ccb0
+};
+struct cPoolRef { void* Get(int handle); };                              // 0x00b721d0 (the pool at cCellGame+0x8c)
 extern "C" void* __cdecl SP_sAttach(void* a, void* b, void* c, void* d, int e); // 0x00e5f450
 extern "C" float  __cdecl FUN_011e08c8(float x);                     // 0x011e08c8  acos
 extern "C" double _cdecl _CIacos(double x);                          // acos intrinsic
@@ -217,22 +227,22 @@ void sCellOrientToward(cSPCell* cell, float rate, float dt)
 char sResolvePartName(void* cell, void* outStr)
 {
     u16  buf[4];
-    FUN_00743b50();
+    FUN_00743b50(buf);
 
     void* def = FUN_00e4cc40(*(void**)((u8*)cell + 0x108), buf);
     u8* gfx = (u8*)gspCellGfx;
-    char ok = cString_Load(gfx + 0x920, 0x4dc2f94, *(u32*)((u8*)def + 0xa4), 0);
+    char ok = (char)((SP::cString*)(gfx + 0x920))->Load(0x4dc2f94, *(u32*)((u8*)def + 0xa4), 0);
     if (ok) {
-        u16* text = cString_GetText(gfx + 0x920);
-        u16* end = text;
+        const u16* text = ((SP::cString*)(gfx + 0x920))->GetText();
+        const u16* end = text;
         while (*end != 0) ++end;
-        eastl_wstring_assign(outStr, text, text + (end - text));
+        ((cWStringOps*)outStr)->Assign(text, text + (end - text));
         FUN_00e82130(buf);
         return 1;
     }
     u16* alt = (u16*)((u8*)def + 4);
     if (alt != 0 && *alt != 0) {
-        eastl_wstring_append(outStr, alt);
+        ((cWStringOps*)outStr)->Append(alt);
         FUN_00e82130(buf);
         return 1;
     }
@@ -377,24 +387,22 @@ void* sFindOrCreateUI(int partID, float a)
 void sAttachPart(u32* out, u32 param_2, u32* param_3, u8* param_4)
 {
     void* game = gspCellGame;
-    if (FUN_00b721d0(*(int*)((u8*)out + 0x168)) != 0) return;
+    if (((cPoolRef*)((u8*)game + 0x8c))->Get(*(int*)((u8*)out + 0x168)) != 0) return;
 
-    u8 tr[0x38];
+    cPartTransform trans;
+    u8* tr = trans.d;
     u16 f0 = *(u16*)param_4;
     u16 f2 = *(u16*)(param_4 + 2);
     *(u32*)(tr + 4)  = *(u32*)(param_4 + 4);
     *(u32*)(tr + 8)  = *(u32*)(param_4 + 8);
     *(u32*)(tr + 0xc) = *(u32*)(param_4 + 0xc);
     *(u32*)(tr + 0x10) = *(u32*)(param_4 + 0x10);
-    Matrix3_Assign(tr + 0x14, param_4 + 0x14);
+    ((cMatrix3x3*)(tr + 0x14))->Assign(*(const cMatrix3x3*)(param_4 + 0x14));
     *(u16*)(tr + 0) = f0;
     *(u16*)(tr + 2) = f2;
-    FUN_0040efa0(tr);
-    (void)game;
-
-    u8 tmp[0x38];
-    ComposeTransforms(tmp, (u8*)param_3 + 0x48);
-    void* attached = SP_sAttach((void*)(size_t)*out, (void*)(size_t)param_2, (void*)(size_t)*param_3, tmp, 0);
+    trans.Invert();
+    trans.Accumulate((u8*)param_3 + 0x48);
+    void* attached = SP_sAttach((void*)(size_t)*out, (void*)(size_t)param_2, (void*)(size_t)*param_3, tr, 0);
     *(void**)((u8*)out + 0x168) = attached;
 }
 

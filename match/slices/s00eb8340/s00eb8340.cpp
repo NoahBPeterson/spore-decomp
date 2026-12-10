@@ -44,7 +44,7 @@ struct Win1C   { void  __thiscall SetReload(void*, void*, int); };          // I
 struct EvtA    { void __thiscall Do(); };                                    // 0x00834e30
 
 extern void* __cdecl FUN_008061c0(void* layout, int id);                    // 0x008061c0
-extern void* __cdecl FUN_00b5f950(void* out, void* src);                    // 0x00b5f950
+struct AutoRefWinText { void* Assign(void* p); };                              // 0x00b5f950 (EA::AutoRefCount<IWinText>::operator=)
 extern void  __cdecl FUN_008068d0(void* win, void* img, int zero);          // 0x008068d0
 struct Fn120d { void __thiscall F(void* id, int one, int two); };             // 0x008120d0
 struct Fn121b { void __thiscall F(void* p, int one, int two); };              // 0x008121b0
@@ -56,8 +56,10 @@ extern void  __cdecl FUN_00571db0(void* a, void* b, void* c, void* d, void* e); 
 struct FnF47040 { void __thiscall F(); };                                    // 0x00f47040
 struct FnF16260 { void __thiscall F(); };                                    // 0x00f16260
 struct FnF16fd0 { void __thiscall F(); };                                    // 0x00f16fd0
-extern void  __cdecl FUN_00834a00(void);                                    // 0x00834a00
-extern void  __cdecl FUN_00834c60(void);                                    // 0x00834c60
+struct TextZoomName {
+    unsigned int Activate(unsigned int a);                                      // 0x00834a00
+    void Deactivate(unsigned int a);                                            // 0x00834c60
+};
 extern void* __cdecl FUN_00435e90(void);                                    // 0x00435e90
 extern void  __cdecl FUN_00435ed0(void* a, void* b);                        // 0x00435ed0
 struct Fn4d3dd0 { void __thiscall F(void* a, int b); };                      // 0x004d3dd0
@@ -354,9 +356,9 @@ void __fastcall Obj::Update()
             iVar1 = 0;
         else if (iVar1 > 10)
             iVar1 = 10;
-        void* img = ((Layout*)f20)->FindWindow(iVar1 + 0x7d21870, 0);
+        void* img = FUN_008061c0(f20, iVar1 + 0x7d21870);
         void* tmp = 0;
-        FUN_00b5f950(&tmp, img);
+        ((AutoRefWinText*)&tmp)->Assign(img);
         if (tmp != 0)
         {
             FUN_008068d0(f114, tmp, 0);
@@ -645,10 +647,28 @@ uint8_t __thiscall Obj::Dispatch2(void* a, void* b)
     uint32_t eax = *(uint32_t*)(esi + 8);
 
     if (eax >= 0x1b && eax <= 0x1c)
-        goto Lrange;
-    if (eax != 0x287259f6)
-        goto Ltail;
-
+    {
+        void* id = ((Wnd*)esi)->GetId();
+        uint32_t idv = (uint32_t)id;
+        void* ctx = 0;
+        if (idv > 0x7fb2ed0)
+        {
+            if (idv == 0xb456a47a)
+                ctx = fFC;
+        }
+        else if (idv == 0x7fb2ed0 || idv == 0x7fb1c78)
+            ctx = f100;
+        else if (idv == 0x7cce580)
+            ctx = f104;
+        if (ctx != 0)
+        {
+            if (*(uint32_t*)(esi + 8) == 0x1b)
+                ((TextZoomName*)ctx)->Activate(0);
+            else
+                ((TextZoomName*)ctx)->Deactivate(0);
+        }
+    }
+    else if (eax == 0x287259f6)
     {
         uint32_t sub = *(uint32_t*)(esi + 0xc);
         if (sub == 0x7b69998)
@@ -656,21 +676,17 @@ uint8_t __thiscall Obj::Dispatch2(void* a, void* b)
             ((Wnd*)(ebx + 0xd0))->ShowE(1, (int)(void*)0x7ccce30);
             return 1;
         }
-        if (sub != 0x7cce570)
-            goto Ltail;
-
+        if (sub == 0x7cce570)
         {
             uint8_t al = (*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0;
             *(uint8_t*)(ebx + 0x11c) = al;
             if (al)
             {
-                FUN_00435e90();
-                FUN_00435ed0((void*)0x6e649e21, (void*)0);
+                FUN_00435ed0((void*)0x6e649e21, FUN_00435e90());
             }
             else
             {
-                FUN_00435e90();
-                FUN_00435ed0((void*)0xcc089e57, (void*)0);
+                FUN_00435ed0((void*)0xcc089e57, FUN_00435e90());
             }
             Wnd* win = (Wnd*)((Layout*)f18)->FindWindow(0x7cd29e8, 1);
             if (win != 0)
@@ -710,37 +726,6 @@ uint8_t __thiscall Obj::Dispatch2(void* a, void* b)
         }
     }
 
-Lrange:
-    {
-        void* id = ((Wnd*)esi)->GetId();
-        uint32_t idv = (uint32_t)id;
-        void* ctx;
-        if (idv > 0x7fb2ed0)
-        {
-            if (idv != 0xb456a47a)
-                goto Ltail;
-            ctx = fFC;
-        }
-        else
-        {
-            if (idv == 0x7fb2ed0 || idv == 0x7fb1c78)
-                ctx = f100;
-            else if (idv == 0x7cce580)
-                ctx = f104;
-            else
-                goto Ltail;
-        }
-        if (ctx == 0)
-            goto Ltail;
-        if (*(uint32_t*)(esi + 8) == 0x1b)
-            FUN_00834a00();
-        else
-            FUN_00834c60();
-        ((Dispatcher*)this)->Dispatch(arg1, esi);
-        return 1;
-    }
-
-Ltail:
     ((Dispatcher*)this)->Dispatch(arg1, esi);
     return 1;
 }

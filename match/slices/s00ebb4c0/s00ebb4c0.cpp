@@ -36,7 +36,7 @@ struct cGameNounManager {
     int GetAvatar();                                // 0xb1fdb0
 };
 struct TerraformMgr {
-    int allowed();                                  // 0xbbc670
+    int allowed(void* planet);                      // 0xbbc670 (ret 4)
 };
 struct PlanetModel {
     int*  offsetDir(void* out);                     // 0xb81720
@@ -103,7 +103,7 @@ void* FUN_00b5b800();
 void* FUN_01002bd0();
 void* FUN_00b3d300();
 void* FUN_00b3d350();
-void* FUN_00b3d430(int a);
+void* FUN_00b3d430();                               // 0x00b3d430 (takes no arguments)
 void* FUN_00ffbe50();
 void* FUN_010212a0();
 void* FUN_00921580(void* n);
@@ -458,7 +458,7 @@ bool FUN_00ebb8b0()
         return 0;
     }
 terraform:
-    return ((TerraformMgr*)FUN_00b3d430(0))->allowed() != 0;
+    return ((TerraformMgr*)FUN_00b3d430())->allowed(0) != 0;
 }
 
 // @ 0x00ebb980
