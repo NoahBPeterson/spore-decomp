@@ -32,10 +32,15 @@ void* NounManager();                                                       // 0x
 void* eastl_lower_bound(void* b, void* e, void* k, unsigned char c);       // 0x00ba2e50
 void* FUN_00d01260(void* b, void* e, void* k, unsigned char c);            // 0x00d01260
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
-void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
-void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
+void* __cdecl FUN_00b3d4f0();                                              // 0x00b3d4f0
+extern "C" void FUN_00cd7d10();
+extern "C" void FUN_00d3d420();
+extern "C" void FUN_00ae72d0();
+extern "C" void FUN_00b1e500();
 extern float g_13f08c0;   // 0x013f08c0
-struct Notifier { void Notify(); };
+struct Notifier {
+    void Notify(void* x);   // 0x00e30d20, thiscall ret 4
+};
 struct EaMap {
     void*         begin;          // +0x00
     void*         end;            // +0x04
@@ -70,6 +75,7 @@ struct NounMgr {                   // SP::NounManager() result
     void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
     void* FUN_00b25f40(int id);        // 0x00b25f40
     void  RemoveNoun(void* noun);      // 0x00b225d0
+    void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340, thiscall ret 20
 };
 struct CivData {
     EaVec* GetCities();                // 0x005c65e0
@@ -110,7 +116,19 @@ struct PlanetCls {                 // SP::cPlanet / current terrain sphere
 };
 struct SpatialObj { void func7Ch(int a, float* b); };
 struct SpatialDerived : SpatialObj { void FUN_00c74880(int a, float* b); };
-struct ArtifactResObj { void* GetKey(int mode); };
+struct ArtifactResObj {
+virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+ virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+ virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+ virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+ virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+ virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+ virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+ virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+ virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+ virtual void v24(); virtual void v25();
+    virtual void* GetKey();   // slot 38 (+0x98)
+};
 // ---- items of slice s00c73cb0 end
 
 // ---- items of slice s00c7c0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -332,8 +350,15 @@ struct AutoVec {
     void erase(void* first, void* last);        // 0x00b48e40
 };
 bool __cdecl  FilterCand(void* cand, void* ctx);                              // 0x00c7d090
-bool __cdecl  PredC0C130(void* c);                                            // 0x00c0c130
-bool __cdecl  PredBFC480(void* c);                                            // 0x00bfc480
+struct PredC0C130T {
+    bool Test();   // 0x00c0c130, thiscall
+};
+struct PredBFC480T {
+    bool Test();   // 0x00bfc480, thiscall
+};
+struct ListC420d0 {
+    void* GetList();   // 0x00c420d0, thiscall
+};
 void* __cdecl PivotSelect(void** a, void** b, void** c, Vec3_s00c7_d120 v);              // 0x00af9e60
 void** __cdecl Partition(void** a, void** b, void* pivot, Vec3_s00c7_d120 v);            // 0x00c7d8a0
 void __cdecl  FinalSort(void** a, void** b, void** c, Vec3_s00c7_d120 v);                // 0x00b95fe0
@@ -506,7 +531,7 @@ void PlanetCls::FUN_00c73ff0()
                 if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
                     r = m->end;
                 if (r == m->end)
-                    ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+                    ((Notifier*)FUN_00b3d4f0())->Notify(FUN_00ba57f0(key, 2));
                 *(char*)m->insert(key) = 1;
             }
         }
@@ -522,7 +547,7 @@ void PlanetCls::FUN_00c74210(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
     if (!FUN_00c741a0(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+        ((Notifier*)FUN_00b3d4f0())->Notify(FUN_00ba57f0(key, 2));
     *(char*)m->insert(key) = 1;
 }
 
@@ -535,19 +560,19 @@ void PlanetCls::FUN_00c74280()
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
 
-    void* vec = FUN_00b21340(NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
-                             (void*)0x00ae72d0, (void*)0x00b1e500, (void*)0x018c6de8);
+    void* vec = ((NounMgr*)NounManager())->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                             (void*)FUN_00ae72d0, (void*)FUN_00b1e500, (void*)0x018c6de8);
     int n = (*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) / 4;
     for (int i = 0; i < n; ++i) {
         unsigned char* d = (unsigned char*)(*(int*)((char*)vec + 4) + i * 4);
         ArtifactResObj* obj = (ArtifactResObj*)(d + 0x34);
-        void* key = obj->GetKey(0);
+        void* key = obj->GetKey();
         void* r = eastl_lower_bound(m->begin, m->end, key, m->mCmp14);
         if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
             r = m->end;
         if (r == m->end)
-            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
-        *(char*)m->insert(obj->GetKey(0)) = 1;
+            ((Notifier*)FUN_00b3d4f0())->Notify(FUN_00ba57f0(obj->GetKey(), 2));
+        *(char*)m->insert(obj->GetKey()) = 1;
     }
 }
 
@@ -560,7 +585,7 @@ void PlanetCls::FUN_00c74470(void* key)
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[3];
     if (!FUN_00c74400(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+        ((Notifier*)FUN_00b3d4f0())->Notify(FUN_00ba57f0(key, 2));
     *(char*)m->insert(key) = 1;
 }
 
@@ -997,7 +1022,7 @@ void cTargetList::Update()
 
     void* sel = this ? ((void* (__thiscall*)(void*, void*))
                         ((*(void***)this)[0x04 / 4]))(this, (void*)0x116dd1b) : 0;
-    void* list = ((void* (__thiscall*)(void*))0x00c420d0)(sel);
+    void* list = ((ListC420d0*)sel)->GetList();
     u32* arr = *(u32**)list;
     int n = (int)(*(u32**)((char*)list + 4) - arr) >> 2;
     for (int i = 0; i < n; ++i) {
@@ -1010,12 +1035,12 @@ void cTargetList::Update()
         u32 type = ((u32 (__thiscall*)(void*))((*(void***)c)[0x20 / 4]))(c);
         bool add;
         if (type == 0x18eb45e) {
-            if (PredC0C130(c))
+            if (((PredC0C130T*)c)->Test())
                 continue;
             add = true;
         } else if (type == 0x70703b3) {
             void* cb = RefCast2(c, &g_castIdSpatial);
-            add = !PredBFC480(cb);
+            add = !((PredBFC480T*)cb)->Test();
         } else if (type == 0xf2897537 || type == 0x18c6de8) {
             add = true;
         } else {
