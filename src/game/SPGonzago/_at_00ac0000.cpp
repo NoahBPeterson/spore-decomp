@@ -614,12 +614,12 @@ struct Vec {
 // ---- items of slice s00ac8d00 end
 
 // ---- items of slice s00ac9f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float DAT_0140f334;                                    // 0x0140f334
-extern "C" char  DAT_015d8b54;
-extern "C" char  DAT_015d8b56;
-extern "C" char  DAT_015d8b59;
+extern "C" float DAT_0140f334 = 64.0f;                                    // 0x0140f334
+extern "C" char DAT_015d8b54 = 0;
+extern "C" char DAT_015d8b56 = 0;
+extern "C" char DAT_015d8b59 = 0;
 extern "C" unsigned short DAT_01667bac[];                              // 0x01667bac L""
-extern "C" unsigned short DAT_013f36bc[];                              // 0x013f36bc L"type"
+extern "C" unsigned short DAT_013f36bc[206] = { 116, 121, 112, 101, 0, 0, 115, 99, 114, 101, 101, 110, 110, 97, 109, 101, 0, 0, 111, 114, 105, 103, 105, 110, 97, 108, 65, 117, 116, 104, 111, 114, 73, 100, 0, 0, 112, 97, 114, 101, 110, 116, 65, 117, 116, 104, 111, 114, 73, 100, 0, 0, 115, 112, 58, 109, 97, 120, 105, 115, 45, 109, 97, 100, 101, 0, 115, 112, 58, 110, 111, 116, 105, 102, 121, 0, 115, 112, 58, 105, 109, 97, 103, 101, 95, 52, 0, 0, 115, 112, 58, 105, 109, 97, 103, 101, 95, 51, 0, 0, 115, 112, 58, 105, 109, 97, 103, 101, 95, 50, 0, 0, 115, 112, 58, 105, 109, 97, 103, 101, 95, 49, 0, 0, 99, 97, 116, 101, 103, 111, 114, 121, 0, 0, 108, 105, 110, 107, 0, 0, 115, 112, 58, 115, 116, 97, 116, 0, 115, 117, 109, 109, 97, 114, 121, 0, 115, 117, 98, 99, 111, 117, 110, 116, 0, 0, 117, 112, 100, 97, 116, 101, 100, 0, 112, 117, 98, 108, 105, 115, 104, 101, 100, 0, 115, 112, 58, 111, 114, 105, 103, 105, 110, 97, 108, 0, 115, 112, 58, 112, 97, 114, 101, 110, 116, 0 };                              // 0x013f36bc L"type"
 #define FSQRT(v) _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v)))
 typedef unsigned int uint;
 typedef unsigned char uchar;
@@ -689,7 +689,7 @@ struct FourVecDtorStub { void* FUN_00acb150(uchar flags); };
 
 // ---- items of slice s00acb1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const wchar_t DAT_013f6254[];   // L"map"
-extern "C" const wchar_t DAT_013f5890[];   // L"int32_t"
+extern "C" const wchar_t DAT_013f5890[] = L"int32_t";   // L"int32_t"
 extern "C" void* const DAT_0145a158;       // Element vtable for the 0xc-stride container
 void* __cdecl FUN_00ac96b0(void* a, void* b, void* c);
 void* __cdecl FUN_00f9b050(void* a, void* b, void* c);

@@ -358,7 +358,7 @@ typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
 extern u32*        g_pBucketArr;   // 0x0152d6a0
-extern u32         g_nBuckets;     // 0x0152d6a4
+u32 g_nBuckets = 1;     // 0x0152d6a4
 struct WStr {
   u32* mBegin;   // +0x00
   u32* mEnd;     // +0x04
@@ -495,13 +495,13 @@ struct EffectC {
 // ---- items of slice s00c368c0 end
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gF_13ec488;   // 0x013ec488  0.5f
+float gF_13ec488 = -0.5f;   // 0x013ec488  0.5f
 static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float gF_13eb1bc;   // 0x013eb1bc  -1.0f
-extern void* g_168e568;    // 0x0168e568
-extern int   g_168e56c;    // 0x0168e56c
-extern int   g_168e570;    // 0x0168e570
-extern int   g_168e57c;    // 0x0168e57c  (dword guard, tested as byte)
+void* g_168e568 = 0;    // 0x0168e568
+int g_168e56c = 0;    // 0x0168e56c
+int g_168e570 = 0;    // 0x0168e570
+int g_168e57c = 0;    // 0x0168e57c  (dword guard, tested as byte)
 struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
 struct FnB18420 { int __thiscall f(void* pData); };            // 0x00b18420 cGameData::WriteAsText
 struct FnA05270 { void __thiscall f(); };                      // 0x00a05270 cAnimatingCreature::Release

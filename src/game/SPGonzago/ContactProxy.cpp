@@ -58,9 +58,9 @@ using SP::cGameNounManager;
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
 extern const float kDefaultPointX;     // 0x016e42d0
-extern const float kDefaultPointY;     // 0x016e42d4
-extern const float kDefaultPointZ;     // 0x016e42d8
-extern const float kDefaultPointW;     // 0x016e42dc
+extern const float kDefaultPointY = 0.0f;     // 0x016e42d4
+extern const float kDefaultPointZ = 0.0f;     // 0x016e42d8
+extern const float kDefaultPointW = 0.0f;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
@@ -236,9 +236,9 @@ void* FindNounGameData(void* list, const Vector3* pos, int flag);           // 0
 
 // ---- items of slice s00af9aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fOne;          // 0x1485720 = 1.0f
-extern float g_f200;          // 0x1477fbc = 200.0f
-extern float g_fPiOver3;      // 0x1567344 = 1.0471976f
-extern int   g_n16;           // 0x1567338 = 16
+float g_f200 = 200.0f;          // 0x1477fbc = 200.0f
+float g_fPiOver3 = 1.0471976f;      // 0x1567344 = 1.0471976f
+int g_n16 = 16;           // 0x1567338 = 16
 extern float g_fFLTMax;       // 0x145c45c = FLT_MAX
 extern float g_fEps;          // 0x13ec4b8 = 1e-8f
 extern float g_quatIdent[4];  // 0x156737c = {0,0,0,1}

@@ -17,9 +17,9 @@ extern "C" char g_14a43a4[];
 
 
 // ---- items of slice s010c90a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_hkSupportScale;       // 0x015ba2d0  scale applied to the supporting-vertex angle
-extern float g_hkAngleStep;          // 0x015ba2d4  (2*pi / 16, the 16-fold angle step)
-extern float g_hkFpuRoundingValue;   // 0x015ba2d8  initialised by the ctor below
+float g_hkSupportScale = 2.6874115f;       // 0x015ba2d0  scale applied to the supporting-vertex angle
+float g_hkAngleStep = 0.37210527f;          // 0x015ba2d4  (2*pi / 16, the 16-fold angle step)
+float g_hkFpuRoundingValue = -1.0f;   // 0x015ba2d8  initialised by the ctor below
 struct hkCdVertex
 {
     float x, y, z, w;

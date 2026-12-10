@@ -65,7 +65,7 @@ extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
 // ---- items of slice s007d3930 end
 
 // ---- items of slice s007d56f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_vecInit[3];                      // 0x16371dc
+extern const float g_vecInit[3] = { 0 };                      // 0x16371dc
 extern const float g_vecInitB[3];                     // 0x1637118
 extern const float g_one;                             // 0x1485720
 void* operator new[](size_t size);

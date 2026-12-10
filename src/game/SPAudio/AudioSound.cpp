@@ -49,18 +49,18 @@ extern "C" long _InterlockedDecrement(volatile long*);
 
 // Retail constants & globals.
 static const float kDefaultPauseFade = 3.0f;                 // 0x013eb95c
-extern const uint32_t kPitchPropertyKey;        // 0x014527fc
+extern const uint32_t kPitchPropertyKey = 0x71bc3009;        // 0x014527fc
 extern const float kInitPauseGain;              // 0x013eb1bc
 extern const float kInitPriority;               // 0x013f11c8
 extern const float kInitHighPassCutoff;         // 0x0145284c
-extern const float kDefaultVecX;                // 0x0166d9e0
-extern const float kDefaultVecY;                // 0x0166d9e4
-extern const float kDefaultVecZ;                // 0x0166d9e8
+extern const float kDefaultVecX = 0.0f;                // 0x0166d9e0
+extern const float kDefaultVecY = 0.0f;                // 0x0166d9e4
+extern const float kDefaultVecZ = 0.0f;                // 0x0166d9e8
 extern char kEmptyStringBuf[];                  // 0x01667bac
 
 struct RetailAudioSound;
-extern RetailAudioSound** gActiveCellsBegin;    // 0x0166d9bc
-extern RetailAudioSound** gActiveCellsEnd;      // 0x0166d9c0
+RetailAudioSound** gActiveCellsBegin = 0;    // 0x0166d9bc
+RetailAudioSound** gActiveCellsEnd = 0;      // 0x0166d9c0
 
 template<int N> inline void ScratchSlots() { uint32_t slots[N]; }
 inline const float& FloatMin(const float& a, const float& b) { return (b < a) ? b : a; }

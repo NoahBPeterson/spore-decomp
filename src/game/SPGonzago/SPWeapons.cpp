@@ -208,8 +208,8 @@ struct CResourceProjectileW2 {
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1em5;                          // 0x01475160
-extern float g_1em3;                          // 0x013f9428
+float g_1em5 = 1.5258789e-05f;                          // 0x01475160
+float g_1em3 = 0.001f;                          // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -379,8 +379,8 @@ __declspec(noinline) u8 __cdecl FUN_00cb6400(void*, u8);   // 0x00cb6400
 extern f32 gF_0157d350;   // 0x0157d350  ( 1.0)
 extern f32 gF_01471064;   // 0x01471064  ( 0.5)
 extern f32 gF_013ec4b8;   // 0x013ec4b8  ( 1e-8)
-extern u32 gU_0169a40c;   // 0x0169a40c
-extern u8  gB_0169a408;   // 0x0169a408
+u32 gU_0169a40c = 0;   // 0x0169a40c
+u8 gB_0169a408 = 0;   // 0x0169a408
 struct cAimOwner {
     u8    mPad000[0x118];
     void* mpAim;          // 0x118
@@ -708,10 +708,10 @@ extern "C" unsigned int __fastcall RandomUint32Uniform(void* self, unsigned int 
 extern "C" void __fastcall FUN_00ad92d0(void* vec);                               // 0x00ad92d0 eastl::vector dtor
 extern void* gMathRandom;                                                        // 0x01601760
 extern float DAT_01485720;      // _HK_REAL_ONE
-extern float DAT_013ec4d0;
-extern float DAT_0169aa18;
-extern float DAT_0169aa1c;
-extern float DAT_0169aa20;
+float DAT_013ec4d0 = 100.0f;
+float DAT_0169aa18 = 0.0f;
+float DAT_0169aa1c = 0.0f;
+float DAT_0169aa20 = 0.0f;
 extern float DAT_0169a9f4;
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 extern "C" void* __cdecl FUN_00b3d300(uint32_t);                                // SP::NounManager
@@ -1387,7 +1387,7 @@ extern const float g013eeda0;   // 8.0f
 extern const float g0169a414;   // AoE source offset x
 extern const float g0169a418;   // AoE source offset y
 extern const float g0169a41c;   // AoE source offset z
-extern const float g0169a410;   // effect argument
+extern const float g0169a410 = 0.0f;   // effect argument
 extern const float g0147515c;   // effect argument
 extern "C" void* __cdecl operator_new(unsigned int size, const char* name,
                                       int a, int b, int c, int d);                        // 0x00f473a0
@@ -1397,7 +1397,7 @@ Vector3*    QuaternionRotate(Vector3* out, const Vector3* v, const Quaternion* q
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
 Quaternion* QuaternionFromDirections_s00cb_7e50(Quaternion* out, const Vector3* from, const Vector3* to); // 0x00698180
 extern const Vector3 kForward;     // 0x0169a9e8
-extern const float   kTwoPi_s00cb_7e50;       // 0x0169aa28
+extern const float kTwoPi_s00cb_7e50 = 0.0f;       // 0x0169aa28
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
 struct cSpatial {
@@ -1739,8 +1739,8 @@ public:
 extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
 extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
 extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
-extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
-extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
+float DAT_01471064 = 0.5f;                     // 0x01471064  0.5f   radius half
+float DAT_013eeda0 = 8.0f;                     // 0x013eeda0  8.0f   radius scale
 struct Matrix3Rows { float m[3][3]; };
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1965,9 +1965,9 @@ unsigned int __fastcall RandomUint32Uniform(void* self, int dummy, int range); /
 // ---- items of slice s00cbbdc0 end
 
 // ---- items of slice s00cbcde0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kPiOver4;                                            // 0x0157d35c
-extern float g_flightArcPiOver8;                                        // 0x0169aa6c
-extern unsigned int g_flightArcPiOver8Guard;                            // 0x0169aa70
+extern const float kPiOver4 = 0.7853982f;                                            // 0x0157d35c
+float g_flightArcPiOver8 = 0.0f;                                        // 0x0169aa6c
+unsigned int g_flightArcPiOver8Guard = 0;                            // 0x0169aa70
 struct Vector3_s00cb_cde0 {
     float x, y, z;
     Vector3_s00cb_cde0() {}

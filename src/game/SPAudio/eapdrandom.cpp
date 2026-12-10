@@ -85,7 +85,7 @@ extern t_symbol gFloatSymbol;               // 0x16758c4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spFloatRandomClass;         // 0x16756c4
+t_class* spFloatRandomClass = 0;         // 0x16756c4
 }
 }
 }

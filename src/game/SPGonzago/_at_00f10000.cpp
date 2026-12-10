@@ -51,10 +51,10 @@ using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
-extern const char g_148bfc8[];                // 0x0148bfc8 "TriggerConfigScenarioMode"
-extern const char g_1477758[];                // 0x01477758 "TriggerConfigWASD_fr-fr"
-extern const char g_1477770[];                // 0x01477770 "TriggerConfigWASD"
-extern const char g_148bfb0[];                // 0x0148bfb0 "UIMachineScenarioMode"
+extern const char g_148bfc8[] = "TriggerConfigScenarioMode";                // 0x0148bfc8 "TriggerConfigScenarioMode"
+extern const char g_1477758[] = "TriggerConfigWASD_fr-fr";                // 0x01477758 "TriggerConfigWASD_fr-fr"
+extern const char g_1477770[] = "TriggerConfigWASD";                // 0x01477770 "TriggerConfigWASD"
+extern const char g_148bfb0[] = "UIMachineScenarioMode";                // 0x0148bfb0 "UIMachineScenarioMode"
 extern const wchar_t g_1403c98[];             // 0x01403c98 L"fr-fr"
 extern const wchar_t g_147a7d4[];             // "cursor-target"
 extern const wchar_t g_1476df0[];             // "cursor-mate"
@@ -1386,7 +1386,7 @@ public:
 
 // ---- items of slice s00f170c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_slot15ad8a4;                               // 0x015ad8a4 global slot
-extern uint32_t g_handlerIds15ad8e4[2];                      // 0x015ad8e4 handler message ids
+uint32_t g_handlerIds15ad8e4[2] = { 0x65ff54a, 0x7cc7f30 };                      // 0x015ad8e4 handler message ids
 struct PtrVec {
     void** mpBegin;
     void** mpEnd;
@@ -2394,26 +2394,26 @@ extern char gBaseVtbl1[];            // 0x013ec458
 extern char gBaseVtbl0[];            // 0x013eb394
 extern void* gMsgIdTable[20];        // 0x0148c268
 extern uint8_t gEmptyString16[];     // 0x01667bac
-extern float gCfg0;                  // 0x016c826c
-extern float gCfg1;                  // 0x016c8270
-extern float gCfg2;                  // 0x016c8274
+float gCfg0 = 0.0f;                  // 0x016c826c
+float gCfg1 = 0.0f;                  // 0x016c8270
+float gCfg2 = 0.0f;                  // 0x016c8274
 extern float gFtoc;                  // 0x0148c2b8
-extern float gT924;                  // 0x015ad924
-extern float gT928;                  // 0x015ad928
-extern float gT92c;                  // 0x015ad92c
-extern float gT930;                  // 0x015ad930
-extern float gT934;                  // 0x015ad934
-extern float gT938;                  // 0x015ad938
-extern float gT93c;                  // 0x015ad93c
-extern float gT940;                  // 0x015ad940
-extern float gT944;                  // 0x015ad944
+float gT924 = 0.5f;                  // 0x015ad924
+float gT928 = 1.0f;                  // 0x015ad928
+float gT92c = 0.5f;                  // 0x015ad92c
+float gT930 = 0.5f;                  // 0x015ad930
+float gT934 = 6.0f;                  // 0x015ad934
+float gT938 = 6.0f;                  // 0x015ad938
+float gT93c = 6.0f;                  // 0x015ad93c
+float gT940 = 12.0f;                  // 0x015ad940
+float gT944 = 2.0f;                  // 0x015ad944
 extern float gT948;                  // 0x015ad948
 extern float gT958;                  // 0x015ad958
 extern float gT95c;                  // 0x015ad95c
-extern void* gT82bc;                 // 0x016c82bc
+void* gT82bc = 0;                 // 0x016c82bc
 extern void* gT82d0;                 // 0x016c82d0
-extern void* gT82e4;                 // 0x016c82e4
-extern void* gT82f8;                 // 0x016c82f8
+void* gT82e4 = 0;                 // 0x016c82e4
+void* gT82f8 = 0;                 // 0x016c82f8
 extern void* gStartup;               // 0x016c7aa4
 void operator_delete__(void*);                      // 0x00f47380  ??3@YAXPAX@Z
 struct Stopwatch                                 // EA::Stopwatch, 0x18 bytes
@@ -2764,7 +2764,7 @@ extern "C" TriggerMgr* FUN_00b3d4d0();
 extern "C" EffectsManagerT* FUN_0067ddd0();
 extern "C" ModelManagerT* FUN_0067dd80();
 struct TrigEntry { uint32_t id; uint32_t pad[3]; };   // 16-byte list entries
-extern TrigEntry* g_016c82d0; extern TrigEntry* g_016c82d4;
+TrigEntry* g_016c82d0 = 0; extern TrigEntry* g_016c82d4;
 extern TrigEntry* g_016c82e4; extern TrigEntry* g_016c82e8;
 extern TrigEntry* g_016c82f8; extern TrigEntry* g_016c82fc;
 struct TrigData { uint32_t a; uint32_t b; uint32_t c; };
@@ -3096,9 +3096,9 @@ struct cGoalEntry { uint32_t mFlags; void* mKey; char pad[0x238 - 8]; };
 // ---- items of slice s00f19e70 end
 
 // ---- items of slice s00f1c690 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kIntroFadeinTime;     // 0x015ad948
-extern const float kSmallSizeLimit;      // 0x015ad958
-extern const float kMediumSizeLimit;     // 0x015ad95c
+extern const float kIntroFadeinTime = 3000.0f;     // 0x015ad948
+extern const float kSmallSizeLimit = 2.5f;      // 0x015ad958
+extern const float kMediumSizeLimit = 10.0f;     // 0x015ad95c
 namespace eastl {
 class allocator_s00f1_c690 { public: allocator_s00f1_c690() {} };
 }
@@ -3472,7 +3472,7 @@ static __forceinline DialogVector& CurrentDialogs(cScenarioPlayMode_s00f1_c690* 
 // ---- items of slice s00f1ef90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   DAT_016c7aa4;
 extern int     DAT_016c82bc;
-extern int     DAT_016c82c0;
+int DAT_016c82c0 = 0;
 float kNearestDistStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 static const char STR_0148c304[] = "0 1 1 1";               // "0 1 1 1"
 using UI::Vector3;

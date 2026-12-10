@@ -8,7 +8,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void op_del_arr(void* p);   // 0xf47380 operator_delete__
-extern float g_degToRad;                                 // 0x1676aa4
+float g_degToRad = 0.0f;                                 // 0x1676aa4
 #include <xmmintrin.h>
 #include <string.h>
 
@@ -82,16 +82,16 @@ extern "C" void  v00a6e9e0(void** out, void* map);                          // 0
 extern "C" void  v00a6ea80(void** out, void* map);                          // 0xa6ea80 map insert
 extern "C" void  v00b20930(void** out, void* key);                          // 0xb20930 MapStrFind::Find
 extern "C" unsigned char v00840bb0(const char* s, const void* tbl);         // 0x840bb0 ParseEnum
-extern const char  kTextureOpt[];   // 0x1455d84 "texture"
-extern const char  kDrawOpt[];      // 0x1455e94 "draw"
-extern const char  kBufferOpt[];    // 0x1455e8c "buffer"
-extern const char  kLayerOpt[];     // 0x1455e84 "layer"
-extern const char  kSortOffsetOpt[];// 0x1455e78 "sortOffset"
-extern const char  kLightFlag[];    // 0x1455e70 "light"
-extern const char  kNoFogFlag[];    // 0x1455e68 "noFog"
-extern const char  kShadowFlag[];   // 0x142ee28 "shadow"
-extern const char  kNoShadowFlag[]; // 0x1455e5c "noShadow"
-extern const char  kNoCullFlag[];   // 0x1455e54 "noCull"
+extern const char kTextureOpt[] = "texture";   // 0x1455d84 "texture"
+extern const char kDrawOpt[] = "draw";      // 0x1455e94 "draw"
+extern const char kBufferOpt[] = "buffer";    // 0x1455e8c "buffer"
+extern const char kLayerOpt[] = "layer";     // 0x1455e84 "layer"
+extern const char kSortOffsetOpt[] = "sortOffset";// 0x1455e78 "sortOffset"
+extern const char kLightFlag[] = "light";    // 0x1455e70 "light"
+extern const char kNoFogFlag[] = "noFog";    // 0x1455e68 "noFog"
+extern const char kShadowFlag[] = "shadow";   // 0x142ee28 "shadow"
+extern const char kNoShadowFlag[] = "noShadow"; // 0x1455e5c "noShadow"
+extern const char kNoCullFlag[] = "noCull";   // 0x1455e54 "noCull"
 extern const char* gFlagUser1;      // 0x1554778 "user1"
 extern const char* gFlagUser2;      // 0x155477c "user2"
 extern const char* gFlagUser3;      // 0x1554780 "user3"

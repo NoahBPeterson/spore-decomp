@@ -182,12 +182,12 @@ extern AttrSlot sCelestialBodyAttributes[6];
 // ---- items of slice s0132abc0 end
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gPos_168bc90[3];      // 0x0168bc90 (0,0,0)
+float gPos_168bc90[3];      // 0x0168bc90 (0,0,0)
 extern wchar_t gEmptyString16[];   // 0x01667bac
-extern float gOrbitAngle_156def8;   // 0x0156def8
-extern float gOrbitUp_156defc[3];       // 0x0156defc
-extern float gOrbitBasis_168bcc4[9];    // 0x0168bcc4
-extern float gOrbitEye_168bce8[3];      // 0x0168bce8
+float gOrbitAngle_156def8 = 3.1415927f;   // 0x0156def8
+float gOrbitUp_156defc[3] = { 0.0f, 0.0f, 1.0f };       // 0x0156defc
+float gOrbitBasis_168bcc4[9];    // 0x0168bcc4
+float gOrbitEye_168bce8[3];      // 0x0168bce8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))

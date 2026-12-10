@@ -58,7 +58,7 @@ extern "C" void fn_00cd3920();
 extern void* g_vt147734c[];    // 0x0147734c
 extern void* g_vt1477328[];    // 0x01477328
 extern void* g_vt1477318[];    // 0x01477318
-extern uint32_t g_169b27c;     // 0x0169b27c
+uint32_t g_169b27c = 0;     // 0x0169b27c
 struct WString {                    // eastl::basic_string<wchar_t>, 12 bytes
     wchar_t* mBegin;
     wchar_t* mEnd;

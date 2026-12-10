@@ -134,8 +134,8 @@ extern "C" float sqrtf(float);
 extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
 extern const float kOne;      // 0x1485720 = 1.0f
 extern const float kEps;      // 0x146543c = 1.5258789e-05f
-extern const float k64;       // 0x140f334 = 64.0f
-extern const float k128;      // 0x1400a58 = 128.0f
+extern const float k64 = 64.0f;       // 0x140f334 = 64.0f
+extern const float k128 = 128.0f;      // 0x1400a58 = 128.0f
 extern "C" void *FUN_0067dd50();                    // 0x0067dd50
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
@@ -1437,10 +1437,10 @@ struct cPlanetModel_s00b8_15a0 {
 // ---- items of slice s00b815a0 end
 
 // ---- items of slice s00b832d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kSpiralMaxAngle;             // 0x01688274
-extern const float kBasis9[9];                  // 0x01688284
+extern const float kSpiralMaxAngle = 0.0f;             // 0x01688274
+extern const float kBasis9[9] = { 0 };                  // 0x01688284
 extern const float kNoTerrain;                  // 0x0156b624
-extern const float kHeightUnit;                 // 0x0140d4f8
+extern const float kHeightUnit = 3.051851e-05f;                 // 0x0140d4f8
 #pragma warning(disable: 4100)
 struct Vec3POD { float x, y, z; };
 struct cTerrainMapSet_s00b8_32d0 {

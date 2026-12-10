@@ -89,7 +89,7 @@ extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) double __cdecl wcstod(const wchar_t*, wchar_t**);
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned int);
 extern const wchar_t* gLinkPrefix;    // 0x015212c8
-extern unsigned int gLinkPrefixLen;   // 0x015f61a4
+unsigned int gLinkPrefixLen = 0;   // 0x015f61a4
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(strlen)
 #define PV(n) virtual void pv##n();
@@ -191,8 +191,8 @@ struct T9f0 { void FUN_006b9440(void* p); };
 extern void* gVt13fe1bc;    // 0x13fe1bc
 extern void* gVt13ec458;    // 0x13ec458
 extern void __fastcall VecDtorFn(void*);
-extern const float kGridStep;  // 0x013fe21c  (1/63)
-extern const float kNegHalf;   // 0x013ec488  (-0.5)
+extern const float kGridStep = 0.015873017f;  // 0x013fe21c  (1/63)
+extern const float kNegHalf = -0.5f;   // 0x013ec488  (-0.5)
 static const float kAtTargetEps = 1.5258789e-05f;  // 0x013fe220  (distance under which a point counts as reached)
 typedef void (__thiscall *TF0)(void*);
 struct Vec12 { void* a; void* b; void* c; };
@@ -382,7 +382,7 @@ class cSPCasual_Path : public RefCountVTemplate {
 // ---- items of slice s0062da00 end
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gResourceTypeFilter;              // 0x01522db0
+int gResourceTypeFilter = 1080090624;              // 0x01522db0
 struct ResourceKey;
 struct RefCountVTemplate_s0062_e7e0 {
   int mRefCount;

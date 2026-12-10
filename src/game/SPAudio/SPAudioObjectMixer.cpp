@@ -13,7 +13,7 @@ struct t_symbol_00a3d380 {
 // unnamed retail callees and globals (address in the comment)
 static t_symbol_00a3d380 s_mixer;
 static t_symbol_00a3d380 s_use;
-extern int spMixerClass;
+int spMixerClass = 0;
 
 // ---- items of slice s00a3cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {

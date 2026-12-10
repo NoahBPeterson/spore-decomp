@@ -30,7 +30,7 @@ extern void* CopyPtrArray(void* dst, void* first, void* last);                  
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
 
-extern unsigned int g_MutexLockTimeout;     // 0x01427918
+unsigned int g_MutexLockTimeout = 0xffffffff;     // 0x01427918
 extern void*        g_ServerVftable;        // 0x01427920
 extern void*        g_EmptyBucketArray;     // 0x0154df28
 extern float        g_DefaultMaxLoadFactor; // 0x01485720 (1.0f)

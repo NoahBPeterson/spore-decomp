@@ -255,7 +255,7 @@ char g_1654c10;                                              // 0x01654c10 game-
 extern char g_gameModeTribe;     // 0x01654c01
 extern char g_gameModeTribe2;    // 0x01654c02
 static const float g_kOne = 1.0f;       // 0x01485720
-extern const float g_kTen;       // 0x01473c70
+extern const float g_kTen = 10.0f;       // 0x01473c70
 struct ModeState {
     char     pad00[0x6c];
     unsigned mBits6C;                          // 0x6c

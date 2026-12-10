@@ -348,9 +348,9 @@ public:
     void  Free(void* p);                                                    // 0xa66930
 };
 
-extern float gHitDefaultForce;                                              // 0x01550aa8
-extern float gHitForceScale;                                                // 0x01550aac
-extern float gHitBodyScale;                                                 // 0x01550ac4
+float gHitDefaultForce = 200.0f;                                              // 0x01550aa8
+float gHitForceScale = 1.0f;                                                // 0x01550aac
+float gHitBodyScale = 1.5f;                                                 // 0x01550ac4
 extern CppRandom gCreatureEventRandom;                                      // 0x0166b4b8
 
 extern "C" {

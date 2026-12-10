@@ -65,7 +65,7 @@ namespace Audio {
 }
 namespace SP {
 namespace Audio {
-extern uint32_t gNoteSoundHandles[6];                   // 0x014872dc
+uint32_t gNoteSoundHandles[6] = { 0x7d207f56, 0xf4d816a6, 0xe0bfc423, 0x72d22302, 0xe4e629b5, 0xf3cb8034 };                   // 0x014872dc
 }
 }
 namespace SP {

@@ -54,7 +54,7 @@ public:
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_154ecf0[];                                   // 0x154ecf0
 extern void*  g_pSerTypeTable[4096]; // 0x154eea0
-extern int    g_166b134;
+int g_166b134 = 0;
 void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 void* __cdecl FUN_00920090();
 void __cdecl FUN_009574f0();
@@ -810,7 +810,7 @@ struct StaticPair154edf0 {
     int    b;         // +0x10
     int    extra;     // +0x14
 };
-extern unsigned          g_staticGuard_166b138;
+unsigned g_staticGuard_166b138 = 0;
 extern StaticPair154edf0 g_staticPair_154edf0;
 
 // @ 0x00957a60

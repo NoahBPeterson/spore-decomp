@@ -9,7 +9,7 @@
 #include <intrin.h>
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_164bee8;
+float g_164bee8 = 0.0f;
 extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
 void* __cdecl SP_WindowManager();

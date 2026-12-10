@@ -533,54 +533,54 @@ struct HighlightVec {
 // creature_static_data,creature_instance_data}.h have retail-vs-dev layout shifts; unified
 // retail-layout types are defined below.
 
-extern float kEpsilonSmall;         // 0x014479b0 (1e-06f)
+float kEpsilonSmall = 1e-06f;         // 0x014479b0 (1e-06f)
 extern float kOneFloat;             // 0x01485720 (1.0f)
 extern float kZeroFloat;            // 0x01485378 (0.0f)
 extern float kNegOneFloat;          // 0x013eb1bc (-1.0f)
-extern float kHalfFloat;            // 0x01471064 (0.5f)
-extern float kTwoFloat;             // 0x01470f1c (2.0f)
-extern int   kEnableFootRoll;       // 0x015509e0 (1)
-extern float kMinRestY;             // 0x01551474 (0.15f)
-extern float kPiFloat;              // 0x014479a4 (pi)
+float kHalfFloat = 0.5f;            // 0x01471064 (0.5f)
+float kTwoFloat = 2.0f;             // 0x01470f1c (2.0f)
+int kEnableFootRoll = 1;       // 0x015509e0 (1)
+float kMinRestY = 0.15f;             // 0x01551474 (0.15f)
+float kPiFloat = 3.1415927f;              // 0x014479a4 (pi)
 extern float kTwoPiFloat;           // 0x0155145c (2*pi)
-extern float kHalfPiFloat;          // 0x01551458 (pi/2)
-extern float kHalfPi_01447a08;      // 0x01447a08 (pi/2)
-extern float kCurveTimeScale;       // 0x0155125c (100.0f)
-extern int   gEnableCurveGait;      // 0x015515dc (gait curve toggle)
-extern float kStancePhaseThresh;    // 0x0155147c
-extern float kStanceDistScale;      // 0x01551478
-extern float kSigmoidStretch;       // 0x01551470
-extern float kStepStretchScale;     // 0x01551480
-extern float kLimbRatioThresh;      // 0x01551484
-extern float kLimbScaleMin;         // 0x01551488
-extern float kLimbScaleMax;         // 0x0155148c
-extern float kDeltaZScale;          // 0x01551490
-extern float kDeltaZMax;            // 0x01551494
-extern float kDeltaZWeightScale;    // 0x01551498
-extern float kDeltaZAmplitude;      // 0x0155149c
+float kHalfPiFloat = 1.5707964f;          // 0x01551458 (pi/2)
+float kHalfPi_01447a08 = 1.5707964f;      // 0x01447a08 (pi/2)
+float kCurveTimeScale = 100.0f;       // 0x0155125c (100.0f)
+int gEnableCurveGait = 1;      // 0x015515dc (gait curve toggle)
+float kStancePhaseThresh = 0.5f;    // 0x0155147c
+float kStanceDistScale = 0.3f;      // 0x01551478
+float kSigmoidStretch = 50.0f;       // 0x01551470
+float kStepStretchScale = 1.0f;     // 0x01551480
+float kLimbRatioThresh = 0.75f;      // 0x01551484
+float kLimbScaleMin = 0.2f;         // 0x01551488
+float kLimbScaleMax = 1.4f;         // 0x0155148c
+float kDeltaZScale = 0.814f;          // 0x01551490
+float kDeltaZMax = 0.5f;            // 0x01551494
+float kDeltaZWeightScale = 0.5f;    // 0x01551498
+float kDeltaZAmplitude = 0.04f;      // 0x0155149c
 extern float kLimbRatioGain;        // 0x01550a10
-extern float kDeltaZMin;            // 0x0166c67c
-extern double kCurveBiasExponent;   // 0x0166c7d0
-extern u8    gEnableLimbScaleA;     // 0x01551254
-extern u8    gEnableLimbScaleB;     // 0x01551255
-extern u8    gEnableGaitBend;       // 0x01551256
+float kDeltaZMin = 0.0f;            // 0x0166c67c
+double kCurveBiasExponent = 0.0;   // 0x0166c7d0
+u8 gEnableLimbScaleA = 1;     // 0x01551254
+u8 gEnableLimbScaleB = 1;     // 0x01551255
+u8 gEnableGaitBend = 1;       // 0x01551256
 extern float kMinSqLength;          // 0x01551258 (1e-12)
-extern float kBendBlendScale;       // 0x01551508
-extern float kHermiteRange;         // 0x0155150c
-extern float kLateralScaleB;        // 0x01551510 (1.2)
-extern float kDampRangeB;           // 0x01551514 (2.5)
-extern float kLateralScaleA;        // 0x01551518 (1.2)
-extern float kDampRangeA;           // 0x0155151c (2.5)
+float kBendBlendScale = 1.2f;       // 0x01551508
+float kHermiteRange = 2.5f;         // 0x0155150c
+float kLateralScaleB = 1.2f;        // 0x01551510 (1.2)
+float kDampRangeB = 2.5f;           // 0x01551514 (2.5)
+float kLateralScaleA = 1.2f;        // 0x01551518 (1.2)
+float kDampRangeA = 2.5f;           // 0x0155151c (2.5)
 extern float kExtentScale;          // 0x015514e0 (1.0)
-extern char  gForceFullDamping;     // 0x0166c6b0
-extern char  gFreezeSpin;           // 0x0166c6b1
-extern float kLargePos;             // 0x014479b4 (1000000.0f)
-extern float kLargeNeg;             // 0x013ef654 (-1000000.0f)
-extern float kBlendFilterAlpha;     // 0x015514a0 (0.8f)
-extern float kHalfScale;            // 0x015514a4 (0.5f)
-extern float kTurnReduction;        // 0x015514a8 (0.9f)
-extern const float kSpinMax_01447a30; // 0x01447a30
-extern const float kSpinMin_01447a34; // 0x01447a34
+char gForceFullDamping = 0;     // 0x0166c6b0
+char gFreezeSpin = 0;           // 0x0166c6b1
+float kLargePos = 1e+06f;             // 0x014479b4 (1000000.0f)
+float kLargeNeg = -1e+06f;             // 0x013ef654 (-1000000.0f)
+float kBlendFilterAlpha = 0.8f;     // 0x015514a0 (0.8f)
+float kHalfScale = 0.5f;            // 0x015514a4 (0.5f)
+float kTurnReduction = 0.9f;        // 0x015514a8 (0.9f)
+extern const float kSpinMax_01447a30 = 1.3962635f; // 0x01447a30
+extern const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10

@@ -34,32 +34,32 @@ extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);               
 extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
 extern void* g_15fd918;             // 0x015fd918
-extern int   g_1633c90;             // 0x01633c90
-extern int   g_153a2e8;             // 0x0153a2e8
+int g_1633c90 = 0;             // 0x01633c90
+int g_153a2e8 = 1075847424;             // 0x0153a2e8
 extern int   g_Unk153a2e8;          // 0x0153a2e8
-extern int   g_table1633e34[];      // 0x01633e34
+int g_table1633e34[6];      // 0x01633e34
 extern const float g_1486110;       // 0x01486110
 extern const float g_13ec4d0;       // 0x013ec4d0
 extern const float g_1485720;       // 0x01485720
-extern const float g_13ef61c;       // 0x013ef61c
+extern const float g_13ef61c = -2.0f;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
 extern const float g_1488874;       // 0x01488874
-extern const float g_140e968;       // 0x0140e968
+extern const float g_140e968 = 0.015625f;       // 0x0140e968
 extern const float g_1471064;       // 0x01471064
-extern float g_140e8f8;             // 0x0140e8f8
+float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
 extern int g_stageTex0;             // 0x016f966c
 extern unsigned int g_stageBits0;   // 0x016f954c
-extern int g_stage0a;               // 0x016fa154
-extern int g_stage0b;               // 0x016fa158
+int g_stage0a = 0;               // 0x016fa154
+int g_stage0b = 0;               // 0x016fa158
 extern int g_stage0c;               // 0x016fa168
 extern int g_stage0d;               // 0x016fa164
 extern int g_stage0e;               // 0x016fa16c
 extern int g_stageTex1;             // 0x016f9670
 extern unsigned int g_stageBits1;   // 0x016f9550
-extern int g_stage1a;               // 0x016fa18c
-extern int g_stage1b;               // 0x016fa190
+int g_stage1a = 0;               // 0x016fa18c
+int g_stage1b = 0;               // 0x016fa190
 extern int g_stage1c;               // 0x016fa1a0
 extern int g_stage1d;               // 0x016fa19c
 extern int g_stage1e;               // 0x016fa1a4
@@ -72,10 +72,10 @@ extern int g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int g_16fa248, g_16fa244, g_16fa24c;
 extern int g_16fa210, g_16fa20c, g_16fa214;
 
-extern const float g_FovToTan;      // 0x0153a108
-extern const float g_DotToStrength; // 0x0153a2f0
-extern const float g_BiasScale;     // 0x01633bc4
-extern const bool  g_UseViewWindow; // 0x0153a2ec
+extern const float g_FovToTan = 3.1415927f;      // 0x0153a108
+extern const float g_DotToStrength = 10.0f; // 0x0153a2f0
+extern const float g_BiasScale = 0.0f;     // 0x01633bc4
+extern const bool g_UseViewWindow = true; // 0x0153a2ec
 
 struct Vec3 { float x, y, z; };
 

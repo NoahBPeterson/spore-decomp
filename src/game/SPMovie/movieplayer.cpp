@@ -599,27 +599,27 @@ extern uint32_t g_fcc_LIST;   // 0x015b17a4
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_avih;   // 0x015b17ac
+uint32_t g_fcc_avih = 0x68697661;   // 0x015b17ac
 }
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_strh;   // 0x015b17b4
+uint32_t g_fcc_strh = 0x68727473;   // 0x015b17b4
 }
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_strf;   // 0x015b17b8
+uint32_t g_fcc_strf = 0x66727473;   // 0x015b17b8
 }
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_vids;   // 0x015b17cc
+uint32_t g_fcc_vids = 0x73646976;   // 0x015b17cc
 }
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_auds;   // 0x015b17d0
+uint32_t g_fcc_auds = 0x73647561;   // 0x015b17d0
 }
 }
 namespace rw {

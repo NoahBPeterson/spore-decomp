@@ -1018,7 +1018,7 @@ public:
 // ---- items of slice s0043d690 end
 
 // ---- items of slice s0043e3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_15d257c;
+float g_15d257c = 0.0f;
 namespace eastl {
 template<class T> struct vector_s0043_e3f0 {
     T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator;
@@ -1681,7 +1681,7 @@ struct cSPEditorBlock_s0044_1080 {
 // ---- items of slice s00441440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const bool kDefaultBoolValue;    // 0x015d115d
 extern const float kDefaultFloatValue;  // 0x015d1168
-extern const uint32_t kEditorModelGroupID;  // 0x015d22e8
+extern const uint32_t kEditorModelGroupID = 0;  // 0x015d22e8
 #pragma intrinsic(fabs)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
@@ -4445,13 +4445,13 @@ struct SoundParameterMap {  // eastl::map<uint32_t, vector<pair<uint32_t, cSPEdi
 };
 }
 namespace SP {
-extern uint32_t kModelSignModifierHandleID;  // 0x015d25b0
+uint32_t kModelSignModifierHandleID = 0;  // 0x015d25b0
 }
 namespace SP {
-extern uint32_t kLimbTypeHandleID;           // 0x015d2180
+uint32_t kLimbTypeHandleID = 0;           // 0x015d2180
 }
 namespace SP {
-extern uint32_t kMuscleScaleHandleID;        // 0x015d22a4
+uint32_t kMuscleScaleHandleID = 0;        // 0x015d22a4
 }
 namespace SP {
 class cSPEditorBlock_s0044_7150 {

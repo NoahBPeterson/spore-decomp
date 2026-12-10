@@ -177,35 +177,35 @@ struct t_outlet {             // 0x1c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spOtherinletClass;     // 0x1675448 (4th inlet class)
+t_class* spOtherinletClass = 0;     // 0x1675448 (4th inlet class)
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spInletClass;          // 0x1675450
+t_class* spInletClass = 0;          // 0x1675450
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spSymbolinletClass;    // 0x1675454
+t_class* spSymbolinletClass = 0;    // 0x1675454
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spFloatinletClass;     // 0x1675458
+t_class* spFloatinletClass = 0;     // 0x1675458
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int gObjCount;                  // 0x167544c
+int gObjCount = 0;                  // 0x167544c
 }
 }
 }

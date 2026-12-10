@@ -20,7 +20,7 @@ extern const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked b
 // source spells the base the same way.
 #define kStatStrings ((const char*)0x063bb6d0)
 extern const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
-extern void* g_pSpaceTokenTranslator;           // 0x016e0d08 (its +0x44 holds the badge being named)
+void* g_pSpaceTokenTranslator = 0;           // 0x016e0d08 (its +0x44 holds the badge being named)
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline size_t WStrLen(const wchar_t* pszText)

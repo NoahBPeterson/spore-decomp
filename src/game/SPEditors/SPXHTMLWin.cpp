@@ -713,17 +713,17 @@ extern PropChangeNotifier gXHTMLWinHandlerObj;  // 0x015215a0
 }
 namespace SP {
 namespace Pollen {
-extern int gWindowNodeOffset;  // 0x01440aec : offset from an intrusive child-list node to its IWindow
+int gWindowNodeOffset = -4;  // 0x01440aec : offset from an intrusive child-list node to its IWindow
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t gAttrSelected[];  // L"selected" at 0x013fdd28
+extern const wchar_t gAttrSelected[] = L"selected";  // L"selected" at 0x013fdd28
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t gAttrValue_s0062_2f20[];     // L"value"    at 0x013fda1c
+extern const wchar_t gAttrValue_s0062_2f20[] = L"value";     // L"value"    at 0x013fda1c
 }
 }
 namespace SP {
@@ -750,8 +750,8 @@ extern const wchar_t* gValSubmit;      // 0x15212b8  L"submit"
 extern const wchar_t* gValReset;       // 0x15212bc  L"reset"
 extern const wchar_t* gValText;        // 0x15212c4  L"text"
 extern const float gTextMarginUnit;    // 0x14853e0
-extern const float kDelayShort; // 0x15f6154
-extern const float kDelayLong;  // 0x15f627c
+extern const float kDelayShort = 0.0f; // 0x15f6154
+extern const float kDelayLong = 0.0f;  // 0x15f627c
 extern const wchar_t gEmptyCaption[];   // L"" (0x13ec468)
 struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) : x(a), y(b), z(c) {} };
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }

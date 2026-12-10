@@ -195,7 +195,7 @@ extern "C" void JpgConvertDecodedRow(u8* dst, u8* src, int width, int pixfmt, in
 extern "C" u8*  JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0
 extern "C" int  __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4);     // 0x00864000
 extern "C" unsigned int __stdcall JPG_close(GINSTANCE* gx);                        // 0x00864910
-extern int gJpgHasArgbMarker;                                                      // 0x01650394
+int gJpgHasArgbMarker = 0;                                                      // 0x01650394
 
 // Constants for the Gimex format descriptor.
 enum JpgAboutConst

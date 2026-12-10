@@ -186,7 +186,7 @@ extern SphereTuning* g_pTuning;            // 0x0167eb70
 // ---- items of slice s00b41900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float h;             // 0x01471064 (0.5f)
 extern "C" void* __cdecl memset(void*, int, unsigned);    // 0x011e073e
-extern float g_lavaScale;   // 0x0167eb78
+float g_lavaScale = 0.0f;   // 0x0167eb78
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -1323,7 +1323,7 @@ void  F_bbc330(int self, int h);                    // 0x00bbc330
 extern float g_167eb8c;      // 0x0167eb8c  zero vector x
 extern float g_167eb90;      // 0x0167eb90  zero vector y
 extern float g_167eb94;      // 0x0167eb94  zero vector z
-extern float g_1461154;      // 0x01461154  squared-length epsilon
+float g_1461154 = 1.5258789e-05f;      // 0x01461154  squared-length epsilon
 int gObjectsPerTickBudget = 5;   // per-tick object budget (game mode 0x01654c10)
 extern char  g_1601760;      // 0x01601760  random LCG instance
 extern void* __cdecl FUN_00b5b800();                                    // GetCurrentGameMode
@@ -1333,8 +1333,8 @@ extern void  __cdecl FUN_00b43710(void* p);
 extern void  __cdecl FUN_00b47ee0(void* p);
 extern void  __cdecl FUN_00b475b0(void** pBegin, void** pEnd, void* pRandom);
 extern const float g_1488874;    // 0x01488874  0.1f
-extern const float g_13eb8a0;    // 0x013eb8a0  0.25f
-extern const float g_13f7344;    // 0x013f7344  0.95f
+extern const float g_13eb8a0 = 0.25f;    // 0x013eb8a0  0.25f
+extern const float g_13f7344 = 0.95f;    // 0x013f7344  0.95f
 extern const float g_1470f1c;    // 0x01470f1c  2.0f
 extern const float g_1471064;    // 0x01471064  0.5f
 extern void __cdecl operator_delete__(void* p);                  // 0x00f47380
@@ -1950,7 +1950,7 @@ struct WorldB4 {
     char pad3c[0x7c];  // +0x3c..0xb7
     int fieldB8;       // +0xb8
 };
-extern u8    g_167ecc4;             // 0x167ecc4
+u8 g_167ecc4 = 0;             // 0x167ecc4
 extern float g_167ec08_s00b4_a720;             // matrix source
 extern void* g_167eb70_s00b4_a720;             // world pointer cell
 // ---- items of slice s00b4a720 end
@@ -2047,8 +2047,8 @@ extern void  __cdecl  FUN_00b4b910(uint mode);
 
 // ---- items of slice s00b4d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_oneF;                     // 0x01485720  (1.0f)
-extern float g_scale3f;                  // 0x013f6bf8
-extern char  g_useSabotage;              // 0x0167ecd8
+float g_scale3f = 0.033333335f;                  // 0x013f6bf8
+char g_useSabotage = 0;              // 0x0167ecd8
 extern char* g_physObj;                  // 0x0167ecd0
 typedef signed   int   i32;
 static inline u32  ld32(char* b, u32 off) { return *(u32*)(b + off); }
@@ -2082,15 +2082,15 @@ struct HkObj {
 // ---- items of slice s00b4d220 end
 
 // ---- items of slice s00b4e1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_pi;        // 0x01569b18  (3.14159f)
-extern float g_third;     // 0x013f26dc  (0.33333334f)
-extern float g_three;     // 0x013eb95c  (3.0f)
+float g_pi = 3.1415927f;        // 0x01569b18  (3.14159f)
+float g_third = 0.33333334f;     // 0x013f26dc  (0.33333334f)
+float g_three = 3.0f;     // 0x013eb95c  (3.0f)
 extern float g_one;       // 0x015695f8  (1.0f)
-extern float g_two;       // 0x01470f1c  (2.0f)
+float g_two = 2.0f;       // 0x01470f1c  (2.0f)
 extern float g_eps;       // 0x014612dc  (1.5258789e-05f)
 extern float g_thr1;      // 0x01569ae8  (1.0f)
 extern float g_thr400;    // 0x01569aec  (400.0f)
-extern float g_thr10000;  // 0x01569af0  (10000.0f)
+float g_thr10000 = 10000.0f;  // 0x01569af0  (10000.0f)
 extern float g_thr50;     // 0x01569af4  (50.0f)
 u32   __cdecl GetSystemAT();                          // 0x00a206f0 EA::Audio::GetSystemAT
 u32   __cdecl GetCurrentGameMode_s00b4_e1d0();                   // 0x00b5b800 SP::GetCurrentGameMode
@@ -2125,7 +2125,7 @@ struct cCollisionInfo {
     u8    tail[0xa];          // +0x70 .. +0x79
     cCollisionInfo();         // 0x00b3d8c0
 };
-extern u32   g_recorder;  // 0x0167ece8
+u32 g_recorder = 0;  // 0x0167ece8
 extern u32   g_patchId;   // 0x0167ece4
 extern void (__cdecl* g_eventHandler)(void*);  // 0x0167eb88
 // ---- items of slice s00b4e1d0 end
@@ -2133,8 +2133,8 @@ extern void (__cdecl* g_eventHandler)(void*);  // 0x0167eb88
 // ---- items of slice s00b4ed50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
 extern const float kRestThreshold;      // 0x01569ac4
-extern bool gUseTangential;             // 0x01569ab9
-extern const float kForceScaleA;        // 0x0167eb7c
+bool gUseTangential = true;             // 0x01569ab9
+extern const float kForceScaleA = 0.0f;        // 0x0167eb7c
 extern const float kForceScaleB;        // 0x0167eb80
 extern const float kTorqueScale;        // 0x0167eb84
 extern const float kAabbMargin;                 // 0x01485720
@@ -2305,7 +2305,7 @@ public:
     void baseDtor();                            // 0x0108c790
     void* scalarDtor(int flags);
 };
-extern hkRefObject* gRegistered_167ecd4;        // 0x0167ecd4
+hkRefObject* gRegistered_167ecd4 = 0;        // 0x0167ecd4
 struct ListenerRef {            // arg->mRef
     char pad00[0x10];
     int  mEntityOffset;         // +0x10  self-relative offset of the entity
@@ -2404,14 +2404,14 @@ bool  __cdecl SP_GetPropertyAsVector3(void* set, unsigned int key, Vector3_s00b4
 // ---- items of slice s00b4ed50 end
 
 // ---- items of slice s00b4fd80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_167ece4;   // 0x0167ece4
-extern float    g_1569ae8;   // 0x01569ae8
-extern float    g_1569aec;   // 0x01569aec
+unsigned g_167ece4 = 0;   // 0x0167ece4
+float g_1569ae8 = 1.0f;   // 0x01569ae8
+float g_1569aec = 400.0f;   // 0x01569aec
 extern float    g_1569af0;   // 0x01569af0
-extern float    g_1569af4;   // 0x01569af4
+float g_1569af4 = 50.0f;   // 0x01569af4
 extern void* g_vtblFB0;         // 0x01461390
-extern const float kNeg200;     // 0x0146138c = -200.0f
-extern const float kPos200;     // 0x01477fbc = 200.0f
+extern const float kNeg200 = -200.0f;     // 0x0146138c = -200.0f
+extern const float kPos200 = 200.0f;     // 0x01477fbc = 200.0f
 struct Variant {
     int            mData;    // +0x00 (pointer when flags & 0x30)
     char           pad04[0xc];
@@ -2531,7 +2531,7 @@ struct ObjFFB0 {
 // ---- items of slice s00b4fd80 end
 
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f9428;         // 0x013f9428  per-tick scale (0.001f)
+float g_13f9428 = 0.001f;         // 0x013f9428  per-tick scale (0.001f)
 extern int   g_167ecd0;         // 0x0167ecd0
 extern void* g_164dc58;         // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_15d9c68;         // 0x015d9c68  default target constant address
@@ -2568,7 +2568,7 @@ extern void  __cdecl FUN_00b45170(void* p);
 extern void  __fastcall FUN_00b5b9a0(void* self);
 extern void  __fastcall FUN_00ad92d0(void* self);
 extern void  __cdecl FUN_00b41b30(void* out, const void* key);
-extern float g_1470f1c_s00b4_c270;         // 0x01470f1c  2.0f
+float g_1470f1c_s00b4_c270 = 2.0f;         // 0x01470f1c  2.0f
 extern uchar g_167eb74;         // 0x0167eb74
 extern uchar g_167ece0;         // 0x0167ece0
 struct HT_s00b4_c270 {                     // eastl hashtable header

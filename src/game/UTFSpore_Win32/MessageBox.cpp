@@ -18,9 +18,9 @@ extern "C" char g_154f964[];
 
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t g_OK[];        // 0x014439bc
-extern const wchar_t g_Yes[];       // 0x014439b4
+extern const wchar_t g_Yes[] = L"Yes";       // 0x014439b4
 extern const wchar_t g_No[];        // 0x014439ac
-extern const wchar_t g_Cancel[];    // 0x0144399c
+extern const wchar_t g_Cancel[] = L"Cancel";    // 0x0144399c
 #include <intrin.h>
 #include "EA/UTFWinControls/WinGrid.h"
 #include <math.h>

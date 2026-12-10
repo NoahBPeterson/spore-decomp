@@ -82,7 +82,7 @@ namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2
 void* FUN_01021370();  // 0x01021370
 namespace SP { class cRelationshipManager; }
 using EA::COM::IRefCount;
-extern float g_k1000;                 // 0x013ec5b4 1000.0f
+float g_k1000 = 1000.0f;                 // 0x013ec5b4 1000.0f
 extern void* g_vtbl_013eb384;         // 0x013eb384 ??_7cListenerBase@@6B@
 extern void* g_vtbl_01494964;         // 0x01494964 cSPMissionManager vtable (+0x00)
 extern void* g_vtbl_01494940;         // 0x01494940 cSPMissionManager vtable (+0x08)
@@ -587,7 +587,7 @@ struct ListAnchor
     void Add(tRecentMission* v);        // 0x00fecfc0
 };
 extern Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
-extern uint32_t kMinusOne;              // 0x014948cc (0xffffffff constant)
+uint32_t kMinusOne = 0xffffffff;              // 0x014948cc (0xffffffff constant)
 struct RecentNode { void* mpNext; void* mpPrev; tRecentMission mValue; };
 void GameData_cd7d10();  // 0x00cd7d10
 void GameData_d3d420();  // 0x00d3d420

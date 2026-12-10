@@ -457,9 +457,9 @@ extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p
 extern const Matrix3 kIdentityMatrix;  // 0x016df384
 
 // ---- items of slice s010377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gSpaceFadeDelay;           // 0x0149996c
-extern const void* gImpostorTimer;      // 0x015b77b4
-extern const void* gSpaceGfxTimerId;    // 0x016df344
+float gSpaceFadeDelay = 525.0f;           // 0x0149996c
+extern const void* gImpostorTimer = 0;      // 0x015b77b4
+extern const void* gSpaceGfxTimerId = 0;    // 0x016df344
 class cSpaceTimerOwner {
 public:
     void AddTimer(const void* pTimerId, const void* pEventId,
@@ -479,12 +479,12 @@ void SpaceGfx_UpdateAudio0();                                   // 0x00c2e4e0
 void SpaceGfx_UpdateAudioN(int nMode, uint32_t nA, uint32_t nB); // 0x00c2e4e0
 void SpaceGfx_UpdateGroup2();                                   // 0x01037760
 void SpaceGfx_UpdateGroup3(void* pThis, int nArg);              // 0x01034d40
-extern uint8_t gSpaceAudioEnabled0;     // 0x016e06de
-extern uint8_t gSpaceAudioEnabled1;     // 0x016e06e1
-extern uint8_t gSpaceAudioEnabled2;     // 0x016e06e2
-extern uint8_t gSpaceAudioEnabled3;     // 0x016e06e3
-extern uint32_t gSpaceAudioParam0;      // 0x016e06e4
-extern uint32_t gSpaceAudioParam1;      // 0x016e06e8
+uint8_t gSpaceAudioEnabled0 = 0;     // 0x016e06de
+uint8_t gSpaceAudioEnabled1 = 0;     // 0x016e06e1
+uint8_t gSpaceAudioEnabled2 = 0;     // 0x016e06e2
+uint8_t gSpaceAudioEnabled3 = 0;     // 0x016e06e3
+uint32_t gSpaceAudioParam0 = 0;      // 0x016e06e4
+uint32_t gSpaceAudioParam1 = 0;      // 0x016e06e8
 struct cIntrusiveLink {
     void* mp0;                          // 0x00
     void* mp4;                          // 0x04
@@ -693,9 +693,9 @@ struct Behavior {                               // large behaviour/editor subjec
 // ---- items of slice s01033de0 end
 
 // ---- items of slice s01035900 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_SpaceCullNear;             // 0x015b7ca0
-extern float g_SpaceCullFar;              // 0x015b7ca4
-extern float g_SpaceFov;                  // 0x015b7ca8
+float g_SpaceCullNear = 0.0f;             // 0x015b7ca0
+float g_SpaceCullFar = 0.0f;              // 0x015b7ca4
+float g_SpaceFov = 0.0f;                  // 0x015b7ca8
 #define PV_s0103_5900(n) virtual void _v##n();
 struct Eff {                              // visual effect handle
   virtual int AddRef();                   // 0x00

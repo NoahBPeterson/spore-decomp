@@ -176,9 +176,9 @@ extern cItemID gCloakItemID;                                  // 0x016e15e4
 extern cItemID gRallyCallItemID;                              // 0x016e17a0
 extern cItemID gSoothingSongItemID;                           // 0x016e174c
 extern u8      gChargePropertyId_013f94d4;                    // 0x013f94d4
-extern u32 gToolGlobalD8;                                     // 0x016e12d8
-extern u32 gToolGlobalDC;                                     // 0x016e12dc
-extern u32 gToolGlobalE0;                                     // 0x016e12e0
+u32 gToolGlobalD8 = 0;                                     // 0x016e12d8
+u32 gToolGlobalDC = 0;                                     // 0x016e12dc
+u32 gToolGlobalE0 = 0;                                     // 0x016e12e0
 extern u32     gVerbEventIDs[0xe];                            // 0x0149acd4
 extern u8 vtbl_cSpaceToolData;                                // 0x0149ad40
 extern u8 vtbl_cSpaceToolData8;                               // 0x0149ad38
@@ -725,7 +725,7 @@ bool AddSelectedToolToInventory(void* pItem);
 // ---- items of slice s0104e060 end
 
 // ---- items of slice s0104f2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kToolTimerScale;                 // 0x013ec5b4
+extern const float kToolTimerScale = 1000.0f;                 // 0x013ec5b4
 float gDefaultToolVector[3];   // 0x016e12cc
 extern const float g_f1485720;   // 0x01485720 == 1.0f
 extern const float g_f1470f1c;   // 0x01470f1c == 2.0f

@@ -53,13 +53,13 @@ extern "C" char g_13ef094[];
 extern "C" char g_140cca0[];
 extern "C" char g_140cca4[];
 extern void*    g_spRenderDevice;                       // 0x16F89D0
-extern uint32_t g_spVSShader;                           // 0x162A218
+uint32_t g_spVSShader = 0;                           // 0x162A218
 extern uint32_t g_spVSShaderCur;                        // 0x16F6564
 extern uint32_t g_spPSShader;                           // 0x162A21C
 extern uint32_t g_spPSShaderCur;                        // 0x16F89CC
 extern const float* g_spClipMatrix;                     // 0x16F85AC
 extern EA::Stopwatch g_spStopwatch;                     // 0x162A3A0 (its coefficient member is 0x162A3B4)
-extern float    g_spTimeScale;                          // 0x15362C8
+float g_spTimeScale = 3.1415927f;                          // 0x15362C8
 extern float    g_spClipMatrixB[16];                    // 0x16F8BE0
 int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
 void __cdecl D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6
@@ -85,7 +85,7 @@ struct AdapterBaseView_713fd0 : ADI0_713fd0, ADI1_713fd0 {
 };
 extern char g_spIndexObj;                               // 0x162A2E8
 extern char g_spAdapterObj;                             // 0x162A3A0
-extern void* g_spDispatchCallback;                      // 0x162A2FC
+void* g_spDispatchCallback = 0;                      // 0x162A2FC
 bool __cdecl CompileVertexAndPixelShaders();            // 0x713CB0
 // ---- items of slice s00713e40 end
 

@@ -278,19 +278,19 @@ virtual void g0c();
 
 // ---- items of slice s00acf4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_ViewStamp;        // 0x167a378
-extern uint32_t g_CurStamp;         // 0x16881e4
-extern float g_ElapsedSec;          // 0x167a494
+uint32_t g_CurStamp = 0;         // 0x16881e4
+float g_ElapsedSec = 0.0f;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
 extern float g_RefreshPeriod;       // 0x1565ce0
-extern float g_DensityMax;          // 0x1565ce4
-extern float g_DensityThresh;       // 0x1565ce8
-extern float g_SpawnTime;           // 0x1565cec
-extern uint32_t g_SpawnTries;       // 0x1565cf0
-extern float g_PlantRadiusBias;     // 0x1565cf8
-extern float g_RingMin;             // 0x1565d54
-extern float g_RingMax;             // 0x1565d58
-extern float g_CullRadiusX;         // 0x1565d5c
-extern float g_CullRadiusZ;         // 0x1565d60
+float g_DensityMax = 20.0f;          // 0x1565ce4
+float g_DensityThresh = 30.0f;       // 0x1565ce8
+float g_SpawnTime = 100.0f;           // 0x1565cec
+uint32_t g_SpawnTries = 5;       // 0x1565cf0
+float g_PlantRadiusBias = 30.0f;     // 0x1565cf8
+float g_RingMin = 0.0f;             // 0x1565d54
+float g_RingMax = 0.5f;             // 0x1565d58
+float g_CullRadiusX = 100.0f;         // 0x1565d5c
+float g_CullRadiusZ = 250.0f;         // 0x1565d60
 extern uint8_t g_FaceAxes[];        // 0x145a090 : 3 axis indices per cube-face pair, stride 4
 extern void* g_ModeSpecial;         // 0x1654c04
 struct RefObj {
@@ -484,14 +484,14 @@ extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
-extern int   g_167a4b8;   // 0x0167a4b8  (lazy-init bitfield)
-extern int   g_167a4b4;   // 0x0167a4b4
-extern int   g_167a4b0;   // 0x0167a4b0
-extern int   g_1565d08;   // 0x01565d08
-extern int   g_1565d00;   // 0x01565d00
-extern int   g_167a37c;   // 0x0167a37c
-extern int   g_167a380;   // 0x0167a380
-extern int   g_167a384;   // 0x0167a384
+int g_167a4b8 = 0;   // 0x0167a4b8  (lazy-init bitfield)
+int g_167a4b4 = 0;   // 0x0167a4b4
+int g_167a4b0 = 0;   // 0x0167a4b0
+int g_1565d08 = 4;   // 0x01565d08
+int g_1565d00 = 100;   // 0x01565d00
+int g_167a37c = 0;   // 0x0167a37c
+int g_167a380 = 0;   // 0x0167a380
+int g_167a384 = 0;   // 0x0167a384
 extern float kf_1565d5c;  // 0x01565d5c
 extern float kf_1565d60;  // 0x01565d60
 typedef unsigned char uchar;
@@ -559,7 +559,7 @@ void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyMan
 
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char   gAbandonedVtbl;   // 0x0147b9ec
-extern float  gConst77FBC;      // 0x01477fbc (200.0f)
+float gConst77FBC = 200.0f;      // 0x01477fbc (200.0f)
 extern float  gConst853E0;      // 0x014853e0 (4.0f)
 typedef unsigned int uintptr_t;
 #define PVCAT2(a, b) a##b
@@ -1458,20 +1458,20 @@ bool  FUN_00acca00(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 // ---- items of slice s00ace5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gTimer;       // 0x0167a490
-extern float gThreshold;   // 0x01565ce0
+float gTimer = 0.0f;       // 0x0167a490
+float gThreshold = 5.0f;   // 0x01565ce0
 extern int gStat0, gStat1, gStat2;   // 0x0167a37c, 0x0167a380, 0x0167a384
 extern int gCurrentID;     // 0x0169e370
-extern int gMaxPerTick;    // 0x01565d04
+int gMaxPerTick = 10;    // 0x01565d04
 extern const char kSimulatorName[];      // 0x013f09b4  "Simulator"
 extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
-extern const char kCityVisualizerName[]; // 0x0145a270  "Simulator/cCityVisualizer"
-extern const char kAbandonedName[];      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
+extern const char kCityVisualizerName[] = "Simulator/cCityVisualizer"; // 0x0145a270  "Simulator/cCityVisualizer"
+extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
 extern void* g_EmptyBuckets;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
-extern const float kTwo;              // 0x01470f1c
+extern const float kTwo = 2.0f;              // 0x01470f1c
 extern const float kHalf;             // 0x01471064
-extern const float kQuarter;          // 0x013eb8a0
+extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
 struct Quat4 { float x, y, z, w; };
@@ -1680,7 +1680,7 @@ extern "C" void*  __cdecl FUN_00copy_Rec20(void*, void*, void*);            // 0
 extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
 extern "C" void*  __cdecl FUN_00acc2d0(void*, void*, void*);                // clear helper (tribe)
 extern "C" void*  __cdecl FUN_00ac9740(void*, void*, void*);                // destroy range
-extern int  g_167a378;        // 0x0167a378
+int g_167a378 = 0;        // 0x0167a378
 extern char g_167a390;        // 0x0167a390
 typedef void  (__thiscall *TC_v0)(void*);
 typedef void  (__thiscall *TC_v3)(void*, void*, void*, void*);
@@ -4292,7 +4292,7 @@ u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
 extern u32 g_tab147ba00[];                           // 0x0147ba00
-extern u32 g_tab147b9f4[];                           // 0x0147b9f4
+u32 g_tab147b9f4[3] = { 0xb4423848, 0xb60c0964, 0x4821d898 };                           // 0x0147b9f4
 extern u32 g_tab01583e6c[];                          // 0x01583e6c
 static inline void StopSounds(Vec* hv)
 {
@@ -4437,7 +4437,7 @@ void  CopyVec3Range(void* dst, unsigned n, const Vec3* value);          // 0x00c
 extern float gDefaultDstX;                                 // 0x0169ec28 (default request position)
 extern float gDefaultDstY;                                 // 0x0169ec2c
 extern float gDefaultDstZ;                                 // 0x0169ec30
-extern const float gMaxApproach;                           // 0x01583e68
+extern const float gMaxApproach = 2.0f;                           // 0x01583e68
 extern const float kTrailMoveThreshold;                    // 0x014853e0
 extern const float kTrailNormalizeEpsilon;                 // 0x013ec4b8
 #pragma intrinsic(sqrt)
@@ -4746,7 +4746,7 @@ struct TribeTrailOwner
 
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // thunk 0x011e0744
-extern char g_Init169ec25;     // 0x0169ec25
+char g_Init169ec25 = 0;     // 0x0169ec25
 extern float g_eps_13ec4b8;   // 0x013ec4b8
 extern float g_c1470f1c;      // 0x01470f1c
 extern float g_c1471064;      // 0x01471064
@@ -4860,8 +4860,8 @@ struct CountVec : SpVec<u32> {
 };
 VigInfo* CopyVig(VigInfo* first, VigInfo* last, VigInfo* dst);   // 0x00d5bf00 cdecl
 extern u32  g_PosX_s00d6_0ce0;   // 0x0169ec28 (invalid position sentinel)
-extern u32  g_PosY_s00d6_0ce0;   // 0x0169ec2c
-extern u32  g_PosZ_s00d6_0ce0;   // 0x0169ec30
+u32 g_PosY_s00d6_0ce0 = 0;   // 0x0169ec2c
+u32 g_PosZ_s00d6_0ce0 = 0;   // 0x0169ec30
 static inline void ClearRefs(SpVec<IRef*>* v)
 {
     IRef**& rend = v->mpEnd;
@@ -6056,7 +6056,7 @@ void __fastcall FUN_00d58ea0(CityVis* self, void* edx)
     }
 }
 
-extern float g_c0x13eb8a0;   // 0x013eb8a0 priority of the stimulus
+float g_c0x13eb8a0 = 0.25f;   // 0x013eb8a0 priority of the stimulus
 // @ 0x00d590b0
 void CityVis::FUN_00d590b0(int eventKind, Vector3* center, float radius)
 {
@@ -7764,7 +7764,7 @@ public:
     int64_t GetElapsedTime();       // 0x00bc3190
     void Restart();                 // 0x00bc3130
 };
-extern float gGateRadii[7];                     // 0x0147bb94
+float gGateRadii[7] = { -8.0f, -5.0f, -1.0f, 1.0f, 6.0f, 9.0f, 9999.0f };                     // 0x0147bb94
 extern float gWorshipChances[7][3];             // 0x0147bb40
 class cSPSimulatorSpaceGame {
 public:

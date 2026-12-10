@@ -258,7 +258,7 @@ struct cTypeDef {
     uint32_t mPad24;              // +0x24
     cTypeDef* mpNext;             // +0x28
 };
-extern cTypeDef* gspTypes;   // 0x016ad064  head of the type-def list
+cTypeDef* gspTypes = 0;   // 0x016ad064  head of the type-def list
 Vec3 gVec3Result;    // 0x016ad0a8
 Vec2 gVec2Result;    // 0x016ad0a0
 Mat3 gMat3Result;    // 0x016ad0b4
@@ -438,13 +438,13 @@ void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4,
 // ---- items of slice s00e4ba40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_allocName[];   // 0x013ebb38  allocation category string
 extern char g_allocSim[];    // 0x013f09b4  "Simulator"
-extern char g_allocEASTL[];  // 0x013f2150  ".../EASTL/allocator.h"
+char g_allocEASTL[] = "EASTL";  // 0x013f2150  ".../EASTL/allocator.h"
 extern char g_emptyStr[];    // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA  (shared empty)
 extern char g_emptyStr1[];   // 0x01667bad  &g_emptyStr + 1
 extern char g_fmtPctS[];     // 0x013fc850
-extern void** g_appDataBegin;   // 0x016ad100
-extern void** g_appDataEnd;     // 0x016ad104
-extern void** g_appDataCap;     // 0x016ad108
+void** g_appDataBegin = 0;   // 0x016ad100
+void** g_appDataEnd = 0;     // 0x016ad104
+void** g_appDataCap = 0;     // 0x016ad108
 extern char g_zero2[];    // 0x016ad068
 extern char g_zero9[];    // 0x016ad174
 extern char g_def3v[];    // 0x016ad070  default 3-vector
@@ -701,7 +701,7 @@ extern IResManager* __cdecl GetManager_s00e4_9a40();               // 0x0067dcd0
 // ---- items of slice s00e49a40 end
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pCellAppData;        // 0x016ad060
+void* g_pCellAppData = 0;        // 0x016ad060
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 static inline void** Vt(void* p) { return *(void***)p; }
 void  operator_delete__(void* p);                       // 0x00f47380

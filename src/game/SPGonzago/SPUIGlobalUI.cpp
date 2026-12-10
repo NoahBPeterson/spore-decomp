@@ -390,8 +390,8 @@ extern char  g15a4ae0;        // 0x015a4ae0
 extern void* g169e3e8;        // 0x0169e3e8  gpCreatureTokenTranslator
 extern void* g16c7aa4;        // 0x016c7aa4  (pointer to a global object)
 extern char  gSimulatorName[];    // 0x013f09b4 "Simulator"
-extern char  gRootWinProcName[];  // 0x0147f214 "Simulator/cSPUIGlobalUIRootWinProc"
-extern char  gGlobalOptionsName[];// 0x0147f1fc "UI/cSPUIGlobalOptions"
+char gRootWinProcName[] = "Simulator/cSPUIGlobalUIRootWinProc";  // 0x0147f214 "Simulator/cSPUIGlobalUIRootWinProc"
+char gGlobalOptionsName[] = "UI/cSPUIGlobalOptions";// 0x0147f1fc "UI/cSPUIGlobalOptions"
 typedef unsigned short wchar16;
 typedef unsigned int   uint32;
 void*     MessageServer();                             // 0x0067dcc0

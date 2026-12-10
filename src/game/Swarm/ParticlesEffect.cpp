@@ -34,7 +34,7 @@ extern "C" void  __cdecl operator_delete(void* p);                              
 extern float g16786dc, g16786e0, g16786e4;         // 0x016786dc/e0/e4 colour bases
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDegToRad;                           // 0x01678ffc
+extern const float kDegToRad = 0.0f;                           // 0x01678ffc
 struct Vector3_s00a9_ce00 {
   float x, y, z;
   Vector3_s00a9_ce00() {}

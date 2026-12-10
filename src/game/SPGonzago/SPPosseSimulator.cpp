@@ -146,7 +146,7 @@ public:
 
 // ---- items of slice s00d53b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gPlanetMode;                             // 0x01654c10
-extern const float kRingRadius;                      // 0x01583d24
+extern const float kRingRadius = 3.1415927f;                      // 0x01583d24
 extern const float kOffsetBase;                      // 0x01582e04
 #define PV(n) virtual void pv##n();
 struct Vec3 { float x, y, z; };

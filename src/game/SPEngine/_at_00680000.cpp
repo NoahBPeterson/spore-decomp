@@ -1062,8 +1062,8 @@ extern "C" u32 __cdecl CRC32(const void* data, u32 n, u32 seed, int flag);      
 extern "C" u64 __cdecl CRC64(const void* data, u32 n, u32 lo, u32 hi, u32 x);   // 0x0932df0
 extern "C" u8  gMagicA[];      // 0x14036a0
 extern "C" u8  gMagicB[];      // 0x14036a8
-extern "C" u32 gTailTag;       // 0x14036b4
-extern "C" u32 gHNMagic;       // 0x152ca8c  CRC32 name-hash seed
+extern "C" u32 gTailTag = 0xe6f1a35c;       // 0x14036b4
+extern "C" u32 gHNMagic = 0x5e3ce732;       // 0x152ca8c  CRC32 name-hash seed
 namespace EA {
 namespace Thread {
 struct Mutex_s0068_e670 {

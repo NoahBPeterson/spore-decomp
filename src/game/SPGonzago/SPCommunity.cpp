@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1469ca8[];  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
+extern "C" char g_1469ca8[] = "CVG_PlayerCityAttacked";  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
 char gEmptyBubbleVarList[0xf0];
 char gLanePayloadVarList[0xb8];
 

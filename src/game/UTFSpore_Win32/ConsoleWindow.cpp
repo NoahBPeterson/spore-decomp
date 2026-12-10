@@ -46,9 +46,9 @@ extern "C" char g_vtbl_ConsoleWindow_IWindow[];                            // 0x
 extern uint8_t g_vtbl_ConsoleScrollbarDrawable_ISerializable[];            // 0x01441a44
 extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IScrollbarDrawable[];       // 0x0144485c
 extern uint8_t g_vtbl_ConsoleScrollbarDrawable_IDrawable[];                // 0x01441a2c
-extern float g_MaxLayoutHeight;                                            // 0x013f6d90
+float g_MaxLayoutHeight = 100000.0f;                                            // 0x013f6d90
 extern float g_MouseWheelScrollScale;                                      // 0x013eb960
-extern float g_ScrollbarAlphaScale;                                        // 0x0166b1bc
+float g_ScrollbarAlphaScale = 0.0f;                                        // 0x0166b1bc
 extern void* g_EmptyHashBucket;                                            // 0x0154df28
 
 namespace EA {

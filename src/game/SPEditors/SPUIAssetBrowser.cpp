@@ -535,10 +535,10 @@ static __forceinline void SummarizePart(const Key* key, Key* newKey, uint32_t ha
 // ---- items of slice s00649f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl UpdateMouseFocus(int); // 0x00804f50
 extern "C" void* g_15ee298;                          // 0x015ee298
-extern "C" unsigned int g_152579c;                   // 0x0152579c
-extern "C" const char g_szAssetAnimatorName[];       // 0x013ff910
-extern "C" const char g_szSporepediaName[];          // 0x013fa29c
-extern "C" const wchar_t g_szWelcome[];              // 0x013ff92c
+extern "C" unsigned int g_152579c = 0x41464100;                   // 0x0152579c
+extern "C" const char g_szAssetAnimatorName[] = "UI/cSPUIAssetGrid/Animator";       // 0x013ff910
+extern "C" const char g_szSporepediaName[] = "Sporepedia";          // 0x013fa29c
+extern "C" const wchar_t g_szWelcome[] = L"*Welcome*";              // 0x013ff92c
 extern "C" void* g_13ff890[29];                      // 0x013ff890
 extern "C" void* g_13ff904[3];                       // 0x013ff904
 extern "C" void* __cdecl FUN_0067de30();                 // 0x0067de30 SP::PropertyManager

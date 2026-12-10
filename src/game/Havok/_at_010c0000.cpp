@@ -76,7 +76,7 @@ struct hkShapeRayCastInput
 // ---- items of slice s010c2890 end
 
 // ---- items of slice s010c3860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkTtrcSphere[];                   // 0x014a2934 ("TtrcSphere")
+extern const char hkTtrcSphere[] = "TtrcSphere";                   // 0x014a2934 ("TtrcSphere")
 extern char hkGroupFilter_vtbl0[];             // 0x014a2970
 extern char hkGroupFilter_vtbl1[];             // 0x014a2968
 extern char hkGroupFilter_vtbl2[];             // 0x014a2960
@@ -650,7 +650,7 @@ struct ContactPoint {
     V4 p;   // +0x00
     V4 n;   // +0x10
 };
-extern const char g_hkTagMultiRayCvx[];   // 0x014a4478 "TtmultiRay-cvx"
+extern const char g_hkTagMultiRayCvx[] = "TtmultiRay-cvx";   // 0x014a4478 "TtmultiRay-cvx"
 static __forceinline void monMark(const char* tag)
 {
     void* end = TlsGetValue(g_hkMonitorStreamEndTls);

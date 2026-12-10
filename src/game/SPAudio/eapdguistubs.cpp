@@ -63,9 +63,9 @@ extern t_symbol  gBangSymbol;     // 0x016758b4
 extern t_symbol  sGuiEmptySymbol; // 0x0167580c
 extern t_symbol  sHslider;        // 0x01675814
 extern t_symbol  sHsl;            // 0x0167581c
-extern t_class*  spToggleClass;   // 0x01675808
-extern t_class*  spBngClass;      // 0x01675828
-extern t_class*  spSliderClass;   // 0x01675824
+t_class* spToggleClass = 0;   // 0x01675808
+t_class* spBngClass = 0;      // 0x01675828
+t_class* spSliderClass = 0;   // 0x01675824
 
 const float kfOne     = 1.0f;     // 0x01485720
 const float kfHundred = 100.0f;   // 0x013ec4d0

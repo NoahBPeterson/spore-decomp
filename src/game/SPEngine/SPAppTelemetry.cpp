@@ -16,8 +16,8 @@
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/MessageBasicRC.h"
 
-extern const wchar_t g_TelemetryDatName[];           // 0x0141428c  L"telemetry.dat"
-extern const wchar_t g_TelemetrySessionFmt[];        // 0x014142a8  session format
+extern const wchar_t g_TelemetryDatName[] = L"telemetry.dat";           // 0x0141428c  L"telemetry.dat"
+extern const wchar_t g_TelemetrySessionFmt[] = L"%u-";        // 0x014142a8  session format
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line);    // 0x00f473a0

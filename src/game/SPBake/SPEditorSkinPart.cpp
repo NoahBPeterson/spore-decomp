@@ -579,8 +579,8 @@ struct BlockVec {
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern float g_014854c8;                                                 // 0x014854c8
-extern float g_013ec434;                                                 // 0x013ec434
+float g_014854c8 = 2.2f;                                                 // 0x014854c8
+float g_013ec434 = 0.4f;                                                 // 0x013ec434
 extern const float kSkinPartRadiusBias = 0.08f;                          // 0x013ef550
 extern const float kSkinUVChartPadding = 0.006f;                         // 0x013f059c
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const& pMilliseconds); } }  // 0x00921df0

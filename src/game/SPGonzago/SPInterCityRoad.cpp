@@ -203,7 +203,7 @@ extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_RoadDefaultScale;             // 0x0169cb58
+float g_RoadDefaultScale = 0.0f;             // 0x0169cb58
 struct Vector3_s00c4_1360 {
     float x, y, z;
     Vector3_s00c4_1360() {}

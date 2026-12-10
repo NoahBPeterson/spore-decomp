@@ -106,14 +106,14 @@ struct cCityWalls {
 // ---- items of slice s00beb6d0 end
 
 // ---- items of slice s0132ea70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char g_name_mCenterAxis[];   // 0x014691f0
-extern "C" char g_name_mpCity[];        // 0x01467e44
-extern "C" char g_name_mpDock[];        // 0x014691e8
-extern "C" char g_name_mWallSize[];     // 0x014691dc
-extern "C" char g_name_mStyle[];        // 0x014691d4
-extern "C" char g_name_mLevel[];        // 0x014691cc
-extern "C" char g_name_mAppliedStamp[]; // 0x014691bc
-extern "C" char g_name_mWallOffset[];   // 0x014691b0
+extern "C" char g_name_mCenterAxis[] = "mCenterAxis";   // 0x014691f0
+extern "C" char g_name_mpCity[] = "mpCity";        // 0x01467e44
+extern "C" char g_name_mpDock[] = "mpDock";        // 0x014691e8
+extern "C" char g_name_mWallSize[] = "mWallSize";     // 0x014691dc
+extern "C" char g_name_mStyle[] = "mStyle";        // 0x014691d4
+extern "C" char g_name_mLevel[] = "mLevel";        // 0x014691cc
+extern "C" char g_name_mAppliedStamp[] = "mAppliedStamp"; // 0x014691bc
+extern "C" char g_name_mWallOffset[] = "mWallOffset";   // 0x014691b0
 extern "C" char g_fn692ca0[];   // 0x00692ca0 (shared: entries 0-2 f20)
 extern "C" char e0_f24[];   // 0x00b6e3a0
 extern "C" char e0_f28[];   // 0x00ac88c0

@@ -33,11 +33,11 @@ extern "C" void FUN_006930f0();   // 0x006930f0
 extern "C" void FUN_00694fa0();   // 0x00694fa0
 extern "C" void FUN_00694fc0();   // 0x00694fc0
 extern "C" void FUN_00695010();   // 0x00695010
-extern "C" char g_14943f0[];
-extern "C" char g_14943f8[];
-extern "C" char g_1494404[];
-extern "C" char g_1494414[];
-extern "C" char g_1494424[];
+extern "C" char g_14943f0[] = "mPeriod";
+extern "C" char g_14943f8[] = "mPerihelion";
+extern "C" char g_1494404[] = "mEccentricity";
+extern "C" char g_1494414[] = "mPlaneNormal";
+extern "C" char g_1494424[] = "mNullOrbit";
 extern "C" void FUN_00ac8750();   // 0x00ac8750
 extern "C" void FUN_00ac8780();   // 0x00ac8780
 extern "C" void FUN_00ac88c0();   // 0x00ac88c0

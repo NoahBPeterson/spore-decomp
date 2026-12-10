@@ -1322,7 +1322,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
 
 // ---- helpers for the ported photo-browser functions (0x00631810 .. 0x00634140) ----
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* s, const char* fmt, ...);
-extern const char g_013fe61c[];            // 0x013fe61c  "0x%08x:0x%08x"
+extern const char g_013fe61c[] = "0x%08x:0x%08x";            // 0x013fe61c  "0x%08x:0x%08x"
 extern const char g_013f5b98[];            // 0x013f5b98
 extern const char g_013fe618[];            // 0x013fe618
 extern const wchar_t g_013f5c04[];         // 0x013f5c04
@@ -1357,9 +1357,9 @@ extern "C" void __cdecl FUN_0062ffd0(void* first, void* last, void* result);    
 static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?kEditorAllocName@@3QBDB
 void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-extern const wchar_t g_013fe62c[];         // 0x013fe62c  L"BackUp\\"
+extern const wchar_t g_013fe62c[] = L"BackUp\\";         // 0x013fe62c  L"BackUp\\"
 extern const float gTooltipX_01486110;     // 0x01486110
-extern const float gTooltipY_013f6ad8;     // 0x013f6ad8
+extern const float gTooltipY_013f6ad8 = -15.0f;     // 0x013f6ad8
 static __forceinline void CloneWStr(WStrI* dst, const WStrI* src)   // a by-value copy of an eastl wstring, as retail expands it inline
 {
     unsigned n = (unsigned)(src->end - src->begin);
@@ -1489,7 +1489,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631a10(cPlayModePhoto_s0063_2780*
 }
 
 extern "C" void __cdecl FUN_00921880(RBNode* node, void* anchor);   // 0x00921880 RBTreeErase
-extern "C" const wchar_t g_13fe63c[];                               // 0x013fe63c L"*ClickToEmail*"
+extern "C" const wchar_t g_13fe63c[] = L"*ClickToEmail*";                               // 0x013fe63c L"*ClickToEmail*"
 struct PhotoPtrVec {
     cPlayModePhoto_s0063_2780** mpBegin;
     cPlayModePhoto_s0063_2780** mpEnd;

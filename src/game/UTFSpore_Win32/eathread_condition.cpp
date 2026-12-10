@@ -23,7 +23,7 @@ extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 }
 namespace EA {
 namespace Thread {
-extern unsigned g_mutexTimeout;   // 0x0143dc58
+unsigned g_mutexTimeout = 0xffffffff;   // 0x0143dc58
 }
 }
 // ---- items of slice s009215c0 end

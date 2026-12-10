@@ -299,7 +299,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 extern void* g_defaultCameraRaster;                         // 0x015d0838
 extern void* g_spMemPool;                                   // 0x016c8b44
 extern void* g_appProperties;                               // 0x015fd918
-extern float kFloat_13f0620;                                // 0x013f0620
+float kFloat_13f0620 = 10000.0f;                                // 0x013f0620
 typedef void  (__thiscall *F0)(void*);
 typedef void  (__thiscall *F1)(void*, int);
 typedef void  (__thiscall *F2)(void*, int, int);
@@ -467,7 +467,7 @@ public:
 // ---- items of slice s00fd8190 end
 
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_014007f4;
+float DAT_014007f4 = 15.0f;
 extern void* DAT_016e61a8;
 extern void* DAT_016f4b10;
 typedef unsigned char  u8;

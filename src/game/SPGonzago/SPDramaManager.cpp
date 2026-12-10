@@ -221,9 +221,9 @@ extern u32   kVtblC;                 // 0x0147b278
 
 // ---- items of slice s00d4bc60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern const float kF_13ec4d0;                    // 0x013ec4d0
-extern const float kF_147b4bc;                    // 0x0147b4bc
-extern const float kF_13ebc5c;                    // 0x013ebc5c
+extern const float kF_13ec4d0 = 100.0f;                    // 0x013ec4d0
+extern const float kF_147b4bc = 37.5f;                    // 0x0147b4bc
+extern const float kF_13ebc5c = 25.0f;                    // 0x013ebc5c
 struct cSPVector2_s00d4_bc60 { float x, y; };
 struct IInterface {
 virtual void v00();
@@ -410,7 +410,7 @@ struct RandomLCG {
     double RandomDoubleUniform();                 // 0x009360d0
 };
 RandomLCG gRand;                                  // 0x01601760
-extern const float gVec0169e440_s00d4_bc60[3];               // 0x0169e440
+extern const float gVec0169e440_s00d4_bc60[3] = { 0 };               // 0x0169e440
 extern u8     gGameModeA;                         // 0x01654c01
 extern u8     gVec147aed8;                        // 0x0147aed8
 extern u32    sDramaEventToBitArray[];            // 0x0147aef4
@@ -583,7 +583,7 @@ extern char RenameAllocator_013ebb38[];// 0x013ebb38 ("...EASTL/allocator.h")
 extern char RenameSimulator_013f09b4[];// 0x013f09b4 ("Simulator")
 typedef signed int     i32_s00d4_d5c0;
 extern u32  gDramaEventToBitArray[];   // 0x0147aef4 (indexed by drama-event type)
-extern u32  gspDramaManagerInstance;   // 0x0169e43c
+u32 gspDramaManagerInstance = 0;   // 0x0169e43c
 extern u8   gDefaultVariant_015d1164[];// 0x015d1164 default property variant
 typedef void* (__thiscall *StreamGetFn)(void* self);
 typedef bool  (__thiscall *StreamTickFn)(void* self);
@@ -795,17 +795,17 @@ public:
 // ---- items of slice s00d50380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kEps;        // 0x013ec4b8 (1.0e-8)
 extern const float kTiny;       // 0x0147af24 (1.5258789e-05 = 2^-16)
-extern const float kSeventy;    // 0x01443c8c (70.0f)
-extern const float kTen;        // 0x01473c70 (10.0f)
-extern const float kF_13ebc4c;  // 0x013ebc4c (default spawn-distance scalar)
+extern const float kSeventy = 70.0f;    // 0x01443c8c (70.0f)
+extern const float kTen = 10.0f;        // 0x01473c70 (10.0f)
+extern const float kF_13ebc4c = 60.0f;  // 0x013ebc4c (default spawn-distance scalar)
 extern const float kF_15d9c6c;  // 0x015d9c6c (default property scalar)
-extern const float kF_14853bc;  // 0x014853bc (stimulus radius)
+extern const float kF_14853bc = 30.0f;  // 0x014853bc (stimulus radius)
 extern "C" void* __cdecl GetSystemAT();                 // 0x00a206f0
 void* PosseSim_Instance();  // 0x00d539d0  cPosseSimulator::Instance
 extern "C" void* __cdecl FUN_00401010();                // 0x00401010
 extern "C" void* __cdecl FUN_01021260();               // 0x01021260
-extern const float kF_13eb95c;  // 0x013eb95c
-extern const float kF_13eecd8;  // 0x013eecd8
+extern const float kF_13eb95c = 3.0f;  // 0x013eb95c
+extern const float kF_13eecd8 = 20.0f;  // 0x013eecd8
 struct cPlanetModel_s00d5_0380 {
     void* MakeRandomWorldPosition(void* out, const void* center, float a, float b);  // 0x00b81780 (ret 0x10)
     void* SnapB(void* out, const void* in, u8 tag);                                  // 0x00b82970 (ret 0xc)

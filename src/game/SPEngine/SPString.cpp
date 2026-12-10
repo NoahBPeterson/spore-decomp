@@ -61,7 +61,7 @@ public:
 // ---- items of slice s00637f80 end
 
 // ---- items of slice s006b47a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool g_ColorLocalized;
+bool g_ColorLocalized = false;
 void __cdecl EA_Free(void* p);
 void* __cdecl FUN_0067de50();   // returns cStringManager* (global 0x15fd8fc)
 void* __cdecl FUN_0067de40();   // returns resource manager (global 0x15fd8f8)
@@ -108,7 +108,7 @@ class cStringManager { public:
 };
 }
 namespace SP {
-extern wchar_t sDefaultCStr[];
+wchar_t sDefaultCStr[] = L"***";
 }
 namespace SP {
 extern char g_placeholderMap[];   // eastl hash_map<uint32_t, string16> @ 0x15308a8

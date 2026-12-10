@@ -142,10 +142,10 @@ class cSPPlayModeAnimation {
 extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gAnimResourceGroup;       // 0x01522dac
+uint32_t gAnimResourceGroup = 0x4060e100;       // 0x01522dac
 static const float gOneF = 1.0f;                 // 0x01485720
-extern const uint32_t kAnimPanelIconMap[4];        // 0x013fe2e8
-extern const uint32_t kAnimPanelIconShadowMap[4];  // 0x013fe2f8
+extern const uint32_t kAnimPanelIconMap[4] = { 0x5c547d0, 0x5c547d2, 0x5c547d4, 0x5c547d6 };        // 0x013fe2e8
+extern const uint32_t kAnimPanelIconShadowMap[4] = { 0x5c547d1, 0x5c547d3, 0x5c547d5, 0x5c547d7 };  // 0x013fe2f8
 struct ResourceKey;
 struct RefCountVTemplate {
   int mRefCount;

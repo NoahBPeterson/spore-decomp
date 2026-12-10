@@ -376,7 +376,7 @@ void* operator new(size_t, const char*, int, int, int, int);  // 0x00f473a0
 struct PropValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };
-extern int g_1527554;                                         // 0x01527554
+int g_1527554 = 1095123200;                                         // 0x01527554
 static void SetLayoutSlot(void** slot, Dlg* p) {
   Dlg* cur = (Dlg*)*slot;
   if (p != cur) {

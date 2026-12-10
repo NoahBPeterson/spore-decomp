@@ -44,7 +44,7 @@ extern const wchar_t* g_localeEnUS[];        // 0x01548c20
 extern const wchar_t* g_localeCht[];         // 0x01548ec8
 extern const wchar_t* g_localeAus[];         // 0x01548f28
 extern const wchar_t* g_localeAliases[];     // 0x01548fb8
-extern wchar_t*       g_grpSepBegin;         // 0x016507b0
+wchar_t* g_grpSepBegin = 0;         // 0x016507b0
 extern wchar_t*       g_defaultLangBegin;    // 0x01549118
 extern wchar_t*       g_defaultLangEnd;      // 0x0154911c
 extern wchar_t*       g_defaultCountryBegin; // 0x0154914c
@@ -52,10 +52,10 @@ extern wchar_t*       g_defaultCountryEnd;   // 0x01549150
 extern char           g_localeMapSentinel[]; // 0x01549184
 extern void*          g_localeMapRoot;       // 0x01549188
 extern char           g_availTreeSentinel;   // 0x015491a0
-extern wchar_t*       g_crtLocaleBegin;      // 0x016510b8
-extern wchar_t*       g_crtLocaleEnd;        // 0x016510bc
-extern const wchar_t* g_currencyFmtDefault;  // 0x01650540
-extern const wchar_t* g_currencyFmtAlt;      // 0x01650574
+wchar_t* g_crtLocaleBegin = 0;      // 0x016510b8
+wchar_t* g_crtLocaleEnd = 0;        // 0x016510bc
+extern const wchar_t* g_currencyFmtDefault = 0;  // 0x01650540
+extern const wchar_t* g_currencyFmtAlt = 0;      // 0x01650574
 
 extern int      CompareWideRanges(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*); // 0x005e9260
 extern char     ParseFormatString(const wchar_t*, void*, int*, wchar_t**);                         // 0x0087d6d0

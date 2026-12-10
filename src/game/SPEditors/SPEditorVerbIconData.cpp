@@ -390,7 +390,7 @@ void cSPCreatureVerbIconData::ReleaseData()
 
 // @ 0x005e5950
 namespace SP {
-extern float g_13f9544;   // 0x013f9544 default maximum level
+float g_13f9544 = 5.0f;   // 0x013f9544 default maximum level
 void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj* data, int index)
 {
   cSPEditorVerbIconData_s005e_4db0::Init(data->mpPropList);

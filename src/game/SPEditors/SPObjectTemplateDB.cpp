@@ -352,9 +352,9 @@ using namespace FunctionalMatch;
 // ---- items of slice s005580e0 end
 
 // ---- items of slice s005598b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pOTDBService;              // 0x015e3f00
-extern const uint32_t kOTDBTypeA;         // 0x013f4308
-extern const uint32_t kOTDBTypeB;         // 0x013f4318
+void* g_pOTDBService = 0;              // 0x015e3f00
+extern const uint32_t kOTDBTypeA = 0x2dc9d1e;         // 0x013f4308
+extern const uint32_t kOTDBTypeB = 0x5fb46cd;         // 0x013f4318
 template <int N> inline void ScratchSlots_s0055_98b0() { uint32_t s[N]; }
 void* operator new(unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new(unsigned int n);   // 0x006abeb0
@@ -7220,11 +7220,11 @@ union TypeIdPun_s0056_3370 {
     TypeIdBits_s0056_3370 bits;
     uint32_t value;
 };
-extern "C" uint32_t g_15e3ffc;   // 0x015e3ffc
-extern "C" uint32_t g_15e4344;   // 0x015e4344
-extern "C" uint32_t g_15e3f38;   // 0x015e3f38
-extern "C" uint32_t g_15e3ff8;   // 0x015e3ff8
-extern "C" uint32_t g_15e3f04;   // 0x015e3f04
+extern "C" uint32_t g_15e3ffc = 0;   // 0x015e3ffc
+extern "C" uint32_t g_15e4344 = 0;   // 0x015e4344
+extern "C" uint32_t g_15e3f38 = 0;   // 0x015e3f38
+extern "C" uint32_t g_15e3ff8 = 0;   // 0x015e3ff8
+extern "C" uint32_t g_15e3f04 = 0;   // 0x015e3f04
 extern "C" uint32_t g_13f4b10[7];   // 0x013f4b10
 struct IdTable_s0056_3370 {
     uint32_t mIds[7];

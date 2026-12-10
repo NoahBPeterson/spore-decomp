@@ -925,7 +925,7 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spClipClass;     // 0x1675578
+t_class* spClipClass = 0;     // 0x1675578
 }
 }
 }

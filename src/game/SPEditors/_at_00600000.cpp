@@ -609,7 +609,7 @@ void AutoSizeWindowForText(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
 }
 void* AllocUIObject(unsigned size, unsigned align, const char* pName, void* pHeap);  // 0x009512d0
 void* GetUIHeap();                                                                   // 0x009512c0
-extern IRefCounted* gpMessageHandle;  // 0x015f3f80
+IRefCounted* gpMessageHandle = 0;  // 0x015f3f80
 namespace UI {
 class cDBCheckDialog;
 }
@@ -964,7 +964,7 @@ struct IInsertDiscHandle : public IRefCounted {
 };
 }
 namespace UI {
-extern IInsertDiscHandle* gpInsertDiscOwner;  // 0x015f4200 (same global, owner view)
+IInsertDiscHandle* gpInsertDiscOwner = 0;  // 0x015f4200 (same global, owner view)
 }
 // ---- items of slice s0060b730 end
 

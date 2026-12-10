@@ -624,8 +624,8 @@ void FUN_00663680(char* p, int layout, char reload)
     ((cSPUIFeedList*)p)->FUN_006634d0();
 }
 
-extern int      g_feedLayoutType_1527284;      // 0x01527284 layout resource type
-extern unsigned g_feedListMessages_1400188[3]; // 0x01400188 the message ids the list listens for
+int g_feedLayoutType_1527284 = 1095123200;      // 0x01527284 layout resource type
+unsigned g_feedListMessages_1400188[3] = { 0xb3d53f95, 0x53dd093, 0x44db12e }; // 0x01400188 the message ids the list listens for
 
 // @ 0x00663860
 void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)

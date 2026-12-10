@@ -13,10 +13,10 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
-extern float kGroundCoverRadius;    // 0x0153d63c
-extern float kGroundCoverSpawnProb; // 0x0153d638
-extern uint32_t gGroundCoverConfigStamp; // 0x01636c20
-extern uint32_t    kGroundCoverFilterMask; // 0x0153d634
+float kGroundCoverRadius = 10.0f;    // 0x0153d63c
+float kGroundCoverSpawnProb = 0.1f; // 0x0153d638
+uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
+uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
 extern "C" float* SampleUnitSphere();                                            // 0x00a816d0

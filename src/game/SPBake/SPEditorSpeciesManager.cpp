@@ -56,7 +56,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004d06e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kSkinLevelValues[7];                             // 0x0150C890
-extern uint32_t gSpeciesEditorConfigGroup;                                  // 0x015D9950
+uint32_t gSpeciesEditorConfigGroup = 0;                                  // 0x015D9950
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void EASTLFree(void* p);                                             // 0x00F47380
 namespace eastl {
@@ -546,50 +546,50 @@ const float kParamEpsilon = 1.5258789e-05f;  // 0x013f07bc
 // ---- items of slice s004d15c0 end
 
 // ---- items of slice s004d2450 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool sSpeciesTuningLoaded;           // 0x015D9C48
+bool sSpeciesTuningLoaded = false;           // 0x015D9C48
 uint32_t gSpeciesSummarizerVersion;         // tuning 0x1368995d, cSpeciesSummarizer::GetVersion
 uint32_t gPlantSummarizerVersion;           // tuning 0xd8f99173, cPlantSummarizer::GetVersion
-extern uint32_t sTuning_150c884;            // 0x7717409a (seconds -> ms)
-extern float sTuning_150c888;               // 0x11074696
-extern float sTuning_150c88c;               // 0x61ecd45c
-extern float sTuning_15d9650;               // 0x518ea467
-extern float sTuning_15d9654;               // 0x518ea466
-extern float sTuning_15d9658;               // 0x518ea465
-extern float sTuning_15d965c;               // 0x518ea464
-extern float sTuning_15d9660;               // 0x518ea463
-extern float sTuning_15d9664;               // 0x518ea462
-extern float sTuning_150c900;               // 0xd899bec5
-extern float sTuning_15d96b8;               // 0x4745de1b
-extern float sTuning_150c890;               // 0x57634c7c
-extern float sTuning_150c894;               // 0x57634c7d
-extern float sTuning_150c898;               // 0x57634c7e
-extern float sTuning_150c89c;               // 0x57634c7f
-extern float sTuning_150c8a0;               // 0x57634c78
-extern float sTuning_150c8a4;               // 0x57634c79
-extern float sTuning_150c8a8;               // 0x57634c7a
-extern float sTuning_150c8ac;               // 0xb6ec210b
-extern float sTuning_150c8b0;               // 0x71c653b2
-extern float sTuning_150c8b4;               // 0xffb2d688
-extern float sTuning_150c8b8;               // 0x49c7436e
-extern float sTuning_150c8bc;               // 0x0a97c583
-extern float sTuning_150c8c0;               // 0x6b559718
-extern uint32_t sTuning_150c8c4;            // 0x24cb8070
-extern float sTuning_15d9668;               // 0xd237f426
-extern bool sTuning_15d966c;                // 0x32380e2c
-extern uint32_t sTuning_150c8c8;            // 0x523a8f4c
-extern float sTuning_150c8cc;               // 0x036ad4db
-extern float sTuning_150c8d4;               // 0xbf623956
-extern float sTuning_150c8e4;               // 0xa597b8c1
-extern float sTuning_150c8e8;               // 0xa597b8c0
-extern float sTuning_150c8ec;               // 0xa597b8c3
-extern float sTuning_150c8f0;               // 0xa597b8c2
-extern float sTuning_150c8f4;               // 0xa597b8c5
-extern float sTuning_150c8f8;               // 0xa597b8c4
-extern float sTuning_150c8fc;               // 0xa597b8c7
-extern float sTuning_150c8d0;               // 0x81275d0a
+uint32_t sTuning_150c884 = 30000;            // 0x7717409a (seconds -> ms)
+float sTuning_150c888 = 0.25f;               // 0x11074696
+float sTuning_150c88c = 1.25f;               // 0x61ecd45c
+float sTuning_15d9650 = 0.0f;               // 0x518ea467
+float sTuning_15d9654 = 0.0f;               // 0x518ea466
+float sTuning_15d9658 = 0.0f;               // 0x518ea465
+float sTuning_15d965c = 0.0f;               // 0x518ea464
+float sTuning_15d9660 = 0.0f;               // 0x518ea463
+float sTuning_15d9664 = 0.0f;               // 0x518ea462
+float sTuning_150c900 = 10.0f;               // 0xd899bec5
+float sTuning_15d96b8 = 0.0f;               // 0x4745de1b
+float sTuning_150c890 = 100.0f;               // 0x57634c7c
+float sTuning_150c894 = 100.0f;               // 0x57634c7d
+float sTuning_150c898 = 100.0f;               // 0x57634c7e
+float sTuning_150c89c = 100.0f;               // 0x57634c7f
+float sTuning_150c8a0 = 100.0f;               // 0x57634c78
+float sTuning_150c8a4 = 100.0f;               // 0x57634c79
+float sTuning_150c8a8 = 100.0f;               // 0x57634c7a
+float sTuning_150c8ac = 50.0f;               // 0xb6ec210b
+float sTuning_150c8b0 = 500.0f;               // 0x71c653b2
+float sTuning_150c8b4 = 10.0f;               // 0xffb2d688
+float sTuning_150c8b8 = 120.0f;               // 0x49c7436e
+float sTuning_150c8bc = 17.0f;               // 0x0a97c583
+float sTuning_150c8c0 = 4.0f;               // 0x6b559718
+uint32_t sTuning_150c8c4 = 5;            // 0x24cb8070
+float sTuning_15d9668 = 0.0f;               // 0xd237f426
+bool sTuning_15d966c = false;                // 0x32380e2c
+uint32_t sTuning_150c8c8 = 5;            // 0x523a8f4c
+float sTuning_150c8cc = 0.4f;               // 0x036ad4db
+float sTuning_150c8d4 = 0.3f;               // 0xbf623956
+float sTuning_150c8e4 = 1.0f;               // 0xa597b8c1
+float sTuning_150c8e8 = 1.1f;               // 0xa597b8c0
+float sTuning_150c8ec = 1.2f;               // 0xa597b8c3
+float sTuning_150c8f0 = 1.3f;               // 0xa597b8c2
+float sTuning_150c8f4 = 1.4f;               // 0xa597b8c5
+float sTuning_150c8f8 = 1.5f;               // 0xa597b8c4
+float sTuning_150c8fc = 1.5f;               // 0xa597b8c7
+float sTuning_150c8d0 = 2.0f;               // 0x81275d0a
 extern uint32_t sTuning_150c8d8;            // 0x32ca0de1 (seconds -> ms)
-extern float sTuning_150c8dc;               // 0x3e7cf53b
-extern uint32_t sTuning_150c8e0;            // 0x0435d996 (seconds -> ms)
+float sTuning_150c8dc = 1.0f;               // 0x3e7cf53b
+uint32_t sTuning_150c8e0 = 0x11170;            // 0x0435d996 (seconds -> ms)
 extern float sTuning_150c904;               // 0x5c74d18b
 struct Vector2_s004d_2450 { float x, y; };
 enum PropertyType {
@@ -882,8 +882,8 @@ struct SpeciesProfile {
 // ---- items of slice s004d92b0 end
 
 // ---- items of slice s004da330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t kCreatureEditorModelGroup;   // 0x015d97ac
-extern uint32_t kFloraEditorModelGroup;      // 0x015d9760
+uint32_t kCreatureEditorModelGroup = 0;   // 0x015d97ac
+uint32_t kFloraEditorModelGroup = 0;      // 0x015d9760
 // ---- items of slice s004da330 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)

@@ -297,8 +297,8 @@ void* gPlaceBiostabilizerKey;      // hash key "placebiostabilizer", passed to S
 int gHerbivoreTimeAccumulated;     // accumulated herbivore time
 int gHerbivoreTimeThreshold = 5000;
 static const float g_1471064 = 0.5f;        // 0x01471064
-extern "C" float g_146da50;        // 0x0146da50
-extern "C" float g_13ef580;        // 0x013ef580
+extern "C" float g_146da50 = 1.5258789e-05f;        // 0x0146da50
+extern "C" float g_13ef580 = 0.02f;        // 0x013ef580
 static const float g_13f9428 = 0.001f;        // 0x013f9428  (0.001f)
 static const float g_13f1f04 = 120.0f;        // 0x013f1f04  default biosphere value
 static const float g_14853bc = 30.0f;        // 0x014853bc  default biosphere value

@@ -202,7 +202,7 @@ namespace CA {
 extern float kWorkspaceOne;      // 0x01485720  1.0f
 }
 namespace CA {
-extern int gExtraBoneCount;      // 0x01550d58
+int gExtraBoneCount = 2;      // 0x01550d58
 }
 namespace CA {
 u32  FUN_009b3460(CreaturePart* part);                       // 0x009b3460
@@ -489,22 +489,22 @@ namespace nSPCreatureAnim {
 void GoalStateInit(creature_instance_data_s009b_a4c0* c, goal_state* st, char flag);      // 0x009ba7d0 (cdecl)
 }
 namespace nSPCreatureAnim {
-extern float g_GoalSpringMaxDist;        // 0x01550ab8 (1.0)
+float g_GoalSpringMaxDist = 1.0f;        // 0x01550ab8 (1.0)
 }
 namespace nSPCreatureAnim {
-extern float g_GoalSpringK;              // 0x01550abc (100.0)
+float g_GoalSpringK = 100.0f;              // 0x01550abc (100.0)
 }
 namespace nSPCreatureAnim {
-extern float g_GoalSpringDamp;           // 0x01550ac0 (8.0)
+float g_GoalSpringDamp = 8.0f;           // 0x01550ac0 (8.0)
 }
 namespace nSPCreatureAnim {
-extern float g_GoalGravity;              // 0x0166c010
+float g_GoalGravity = 0.0f;              // 0x0166c010
 }
 namespace nSPCreatureAnim {
-extern int   g_GoalClampAboveGround;     // 0x0166c014
+int g_GoalClampAboveGround = 0;     // 0x0166c014
 }
 namespace nSPCreatureAnim {
-extern const float kGoalMaxDistScale;    // 0x013ec434 (0.4)
+extern const float kGoalMaxDistScale = 0.4f;    // 0x013ec434 (0.4)
 }
 namespace nSPCreatureAnim {
 extern const float kOne;                 // 0x01485720
@@ -514,10 +514,10 @@ extern const float kZero;                // 0x01485378
 }
 
 namespace nSPCreatureAnim {
-extern const float kMinSpeed2;           // 0x013ebca0 (1e-4)
+extern const float kMinSpeed2 = 0.0001f;           // 0x013ebca0 (1e-4)
 }
 namespace nSPCreatureAnim {
-extern char  g_GoalUseAltFlags;          // 0x01550c2c (use flags_150 instead of flags_154)
+char g_GoalUseAltFlags = 1;          // 0x01550c2c (use flags_150 instead of flags_154)
 }
 namespace nSPCreatureAnim {
 static __forceinline void MarkBodyGoal(creature_body_instance_data_s009b_a4c0* body)
@@ -854,7 +854,7 @@ checkerlib::vector_3_s009b_c580 FUN_0099c310(const checkerlib::vector_4_s009b_c5
 // ---- items of slice s009bc580 end
 
 // ---- items of slice s009bd340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_IKFloorWeightRate;   // 0x01550d88 (20.0)
+float g_IKFloorWeightRate = 20.0f;   // 0x01550d88 (20.0)
 extern "C" void* memset(void* dst, int value, unsigned int size);
 namespace checkerlib {
 class vector_3_s009b_d340 { public:
@@ -1455,7 +1455,7 @@ namespace nSPCreatureAnim {
 void* FUN_00a09f50();                                                   // 0x00a09f50
 }
 namespace nSPCreatureAnim {
-extern int   g_gait_channel;               // 0x0166c130
+int g_gait_channel = 0;               // 0x0166c130
 }
 namespace nSPCreatureAnim {
 extern uint8 g_wiggle_symmetry;            // 0x01550c2d
@@ -1670,16 +1670,16 @@ namespace nSPCreatureAnim {
 typedef eastl::fixed_vector_s009c_32c0<uint32_s009c_32c0, 255> index_vector;
 }
 namespace nSPCreatureAnim {
-extern int g_bRootAtClosestSpine;      // 0x0166c004
+int g_bRootAtClosestSpine = 0;      // 0x0166c004
 }
 namespace nSPCreatureAnim {
-extern int g_bRootAtMidSpine;          // 0x01550a84
+int g_bRootAtMidSpine = 1;          // 0x01550a84
 }
 namespace nSPCreatureAnim {
-extern float g_WorkspaceRadiusPad;     // 0x01550a10
+float g_WorkspaceRadiusPad = 0.2f;     // 0x01550a10
 }
 namespace nSPCreatureAnim {
-extern float g_WorkspaceRadiusScale;   // 0x01550a78
+float g_WorkspaceRadiusScale = 1.0f;   // 0x01550a78
 }
 namespace nSPCreatureAnim {
 void AddExtraBonesAsNecessary(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 bidx);   // 0x009b5f90 (bidx in eax)

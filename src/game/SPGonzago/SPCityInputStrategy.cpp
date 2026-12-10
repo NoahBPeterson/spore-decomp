@@ -70,13 +70,13 @@ void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
 void* __cdecl FUN_00883860();                                     // 0x00883860
 void  __cdecl FUN_008d2f30(void* a, void* b);                     // 0x008d2f30
 void* __cdecl FUN_00b3d350();                                     // 0x00b3d350
-extern u32 gEditorCursor[3];                        // 0x0169cc8c
-extern u32 gTmpVecA[3];                             // 0x0169d258
-extern u32 gTmpVecB[3];                             // 0x0169d264
-extern u32 gCursorPosA;                             // 0x0169cc78
+u32 gEditorCursor[3];                        // 0x0169cc8c
+u32 gTmpVecA[3];                             // 0x0169d258
+u32 gTmpVecB[3];                             // 0x0169d264
+u32 gCursorPosA = 0;                             // 0x0169cc78
 extern u32 gCursorPosB;                             // 0x0169cc7c
-extern u8  gEditorModeFlag;                         // 0x0167ade8
-extern u32 gFlag0169cc88;                           // 0x0169cc88
+u8 gEditorModeFlag = 0;                         // 0x0167ade8
+u32 gFlag0169cc88 = 0;                           // 0x0169cc88
 extern u32 gCityTuning;                             // 0x0169ca60
 struct COps
 {
@@ -959,7 +959,7 @@ struct cSimSingleton {
     void Construct();                                      // 0x00ae5c30
     static cSimSingleton* Instance();                      // inlined accessor over 0x0167a60c
 };
-extern cSimSingleton* gpSimSingleton;                      // 0x0167a60c
+cSimSingleton* gpSimSingleton = 0;                      // 0x0167a60c
 extern Vec3_s00cf_3bf0 gSelectionPoint;                               // 0x0169cc8c
 inline cSimSingleton* cSimSingleton::Instance()
 {

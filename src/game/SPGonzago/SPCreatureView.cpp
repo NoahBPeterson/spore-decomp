@@ -136,16 +136,16 @@ SP::cCreatureView* __stdcall FUN_00e8bd10(void* pSrc);  // 0x00e8bd10
 extern u32   g_15a881c;           // 0x015a881c
 
 // ---- items of slice s00e8c120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gFadeFarSq;          // 0x015a87fc
-extern float gFadeNearSq;         // 0x015a8800
-extern float gLodNearSq;          // 0x015a8804
+float gFadeFarSq = 360000.0f;          // 0x015a87fc
+float gFadeNearSq = 62500.0f;         // 0x015a8800
+float gLodNearSq = 62500.0f;          // 0x015a8804
 extern float gLodMidSq;           // 0x015a8808
-extern int   gTerrainPropVersion; // 0x016c4bcc
+int gTerrainPropVersion = 0; // 0x016c4bcc
 extern float kEffectNearDist;      // 0x01581338
-extern float kFadeStep;            // 0x013f26dc
-extern float kFadeMul;             // 0x013f9428
-extern float kFadeBias;            // 0x013f4fd0
-extern float kFadeLow;             // 0x013ec480
+float kFadeStep = 0.33333334f;            // 0x013f26dc
+float kFadeMul = 0.001f;             // 0x013f9428
+float kFadeBias = 4.2949673e+09f;            // 0x013f4fd0
+float kFadeLow = 0.2f;             // 0x013ec480
 typedef unsigned short     u16;
 void* operator new(u32 size, u32 tag, int a, int b, int c, int d);
 struct Vec3 {

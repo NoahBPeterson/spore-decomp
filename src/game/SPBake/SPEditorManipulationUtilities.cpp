@@ -263,7 +263,7 @@ struct Vec {
 // ---- items of slice s00491900 end
 
 // ---- items of slice s004928d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_492de0_limit;
+float g_492de0_limit = 0.5f;
 struct Vector3_s0049_28d0 {
     float x, y, z;
     const float& operator[](int i) const { return (&x)[i]; }
@@ -1873,8 +1873,8 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_a2a0* block, Vector3_s0049_a2a0 posi
 #include "SP/cSPEditorBlockRepin.h"
 
 // ---- items of slice s004a1a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kSnapScale;                   // 0x013ef578 (1.3f)
-extern const float kDegenerateEps;            // 0x013ef4c4 (1/65536)
+extern const float kSnapScale = 1.3f;                   // 0x013ef578 (1.3f)
+extern const float kDegenerateEps = 1.5258789e-05f;            // 0x013ef4c4 (1/65536)
 struct Vector3T_s004a_1a70 {
     float x, y, z;
     Vector3T_s004a_1a70() {}
@@ -3176,9 +3176,9 @@ struct bitset60_s0049_cfd0 {
 
 // ---- global float constants ----
 static const float g_13f9428 = 0.001f;
-extern "C" const float g_13ef56c;
+extern "C" const float g_13ef56c = -0.001f;
 static const float g_1485720 = 1.0f;
-extern "C" const float g_1485548;
+extern "C" const float g_1485548 = 1.5f;
 static const float g_13eb1bc = -1.0f;
 extern "C" const float g_1470f1c;
 
@@ -3439,7 +3439,7 @@ bool GetSymmetricPile(cSPEditorBlock_s0049_efc0* block, BlockVec_s0049_efc0* lis
 #include "SP/cSPEditorBlockLimb.h"
 
 // ---- items of slice s004a29a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kNegHalfPi;                    // 0x013ef57c (-pi/2)
+extern const float kNegHalfPi = -1.5707964f;                    // 0x013ef57c (-pi/2)
 struct rwVec3_s004a_29a0 {
     float x, y, z;
     rwVec3_s004a_29a0() {}
@@ -3950,7 +3950,7 @@ extern void Finish(SceneObject_s0043_7400* o, Vector3_s0043_7400 v, Matrix3_s004
 // ---- items of slice s00437400 end
 
 // ---- items of slice s00437b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kScale10;   // 10.0f at 0x01473c70
+float kScale10 = 10.0f;   // 10.0f at 0x01473c70
 struct Vector3_s0043_7b00 {
     float x, y, z;
     Vector3_s0043_7b00() {}
@@ -10501,7 +10501,7 @@ bool FUN_4a2560(cSPEditorModel_s004a_1a70* model)
 extern rwVec3 sNegX;                          // 0x015d60d8
 extern rwVec3 sPosX;                          // 0x015d60cc
 extern rwVec3 sNegX2;                         // 0x015d60c0
-extern unsigned int sAxisGuard;               // 0x015d60e4
+unsigned int sAxisGuard = 0;               // 0x015d60e4
 
 // @ 0x004a25f0
 rwMat3 FUN_4a25f0(rwMat3 m, int mode)
@@ -11556,7 +11556,7 @@ bool PostXformEffect(unsigned int id, char* src, void** out)
     return true;
 }
 
-extern "C" const float g_13ef588;
+extern "C" const float g_13ef588 = 0.005f;
 struct V3_s004a_89e0b {
     float x, y, z;
     V3_s004a_89e0b() {}

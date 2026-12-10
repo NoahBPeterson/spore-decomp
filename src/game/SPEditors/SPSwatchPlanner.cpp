@@ -797,10 +797,10 @@ namespace SW {
 void* GetUIAllocator();                                                                        // 0x009512c0
 }
 namespace SW {
-extern const float kTipOffsetX;  // 0x013ec4d0
+extern const float kTipOffsetX = 100.0f;  // 0x013ec4d0
 }
 namespace SW {
-extern const float kTipOffsetY;  // 0x013f9c6c
+extern const float kTipOffsetY = -100.0f;  // 0x013f9c6c
 }
 namespace SW {
 extern const wchar_t kTipFmt[];  // 0x013f9c04

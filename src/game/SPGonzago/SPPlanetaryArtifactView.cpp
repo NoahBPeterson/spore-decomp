@@ -8,9 +8,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern float g_one;             // 0x01485720  (1.0f)
 extern float g_thr;             // 0x01485378
-extern float g_defR;            // 0x016c5a60
-extern float g_defG;            // 0x016c5a64
-extern float g_defB;            // 0x016c5a68
+float g_defR = 0.0f;            // 0x016c5a60
+float g_defG = 0.0f;            // 0x016c5a64
+float g_defB = 0.0f;            // 0x016c5a68
 #include <math.h>
 #include "SP/cCommodityNode.h"
 #include "SP/cGameNounManager.h"
@@ -28,8 +28,8 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_k13f6a30;        // 0x013f6a30
-extern float g_k13f9428;        // 0x013f9428
-extern float g_k13f26dc;        // 0x013f26dc
+float g_k13f9428 = 0.001f;        // 0x013f9428
+float g_k13f26dc = 0.33333334f;        // 0x013f26dc
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520

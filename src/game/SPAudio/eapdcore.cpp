@@ -113,7 +113,7 @@ extern t_symbol    gListSym2;       // 0x16758ac / b0   ("list", used by pd_list
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_sysstack* s_stack;        // 0x1675444  (sys_register_loader / pd_pushsym list head)
+t_sysstack* s_stack = 0;        // 0x1675444  (sys_register_loader / pd_pushsym list head)
 }
 }
 }

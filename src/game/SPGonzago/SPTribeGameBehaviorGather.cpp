@@ -17,14 +17,14 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kZeroX;          // 0x0169ef40
-extern const float kZeroY;          // 0x0169ef44
-extern const float kZeroZ;          // 0x0169ef48
+extern const float kZeroY = 0.0f;          // 0x0169ef44
+extern const float kZeroZ = 0.0f;          // 0x0169ef48
 extern const float kZeroF;          // 0x01485378
 static const float kFloatMax = 3.4028234663852886e+38f;       // 0x0147bef4
 static const float kTwo = 2.0f;            // 0x01470f1c
-extern const float kTwoB;           // 0x0146a308
+extern const float kTwoB = 2.0f;           // 0x0146a308
 static const float kTen = 10.0f;            // 0x01473c70
-extern const float kThirty;         // 0x014853bc
+extern const float kThirty = 30.0f;         // 0x014853bc
 static const float kFive = 5.0f;           // 0x01486110
 extern const float kSqrtEps;        // 0x013ec4b8  (1e-08)
 extern const float kGroundSearch;   // 0x015d9c6c

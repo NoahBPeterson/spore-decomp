@@ -605,7 +605,7 @@ extern uint8_t gDefaultIdentityColor[0x10];
 // ---- items of slice s00c22fc0 end
 
 // ---- items of slice s00c23f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gP_0169b41c;                        // 0x0169b41c
+void* gP_0169b41c = 0;                        // 0x0169b41c
 #pragma warning(disable: 4100)
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -630,9 +630,9 @@ extern f32   gF_013f4fd0;                        // 0x013f4fd0
 extern f32   gF_01485720;                        // 0x01485720  (_HK_REAL_ONE)
 extern f32   gF_0150c888;                        // 0x0150c888
 extern f32   gF_0158121c;                        // 0x0158121c
-extern u32   gU_0168dbb0;                        // 0x0168dbb0
-extern u32   gU_0168dbb4;                        // 0x0168dbb4
-extern u32   gU_0168dbb8;                        // 0x0168dbb8
+u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
+u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
+u32 gU_0168dbb8 = 0;                        // 0x0168dbb8
 void  __cdecl FUN_009ff7c0(u32 a1, u32 a2, void* a3);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
 void  __cdecl FUN_00bca810(u32 a1, u32 a2, void* a3, f32 a4, void* a5, u32 a6); // 0x00bca810
 void  __cdecl FUN_00bca040(u32 a1);                  // 0x00bca040
@@ -903,8 +903,8 @@ extern f32 DAT_0168dbb0;                    // 0x0168dbb0
 extern f32 DAT_0168dbb4;                    // 0x0168dbb4
 extern f32 DAT_0168dbb8;                    // 0x0168dbb8
 extern f32 DAT_0146aa40;                    // 0x0146aa40 (FLT_MAX)
-extern u32 DAT_0169ef30;                    // 0x0169ef30
-extern u32 DAT_0169f028;                    // 0x0169f028
+u32 DAT_0169ef30 = 0;                    // 0x0169ef30
+u32 DAT_0169f028 = 0;                    // 0x0169f028
 class cConstObj {
 public:
     f32 FUN_0104bdb0();                     // 0x0104bdb0

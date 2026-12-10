@@ -24,7 +24,7 @@
 #include "sse_helpers.h"
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_1471064;   // 0x01471064 kHalf
+extern "C" const float g_1471064 = 0.5f;   // 0x01471064 kHalf
 namespace SP {
 struct cVerbIconInterpolationValue_s005e_16c0 {
     float mTarget;      // +0x00
@@ -600,10 +600,10 @@ class AbilityLayoutData {
 // ---- items of slice s005e4190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern const char kEditorAllocName[];  // "Editor"
-extern float g_015f0090;
-extern float g_015f00e0;
-extern float g_0151a184;
-extern int g_0151a040;
+float g_015f0090 = 0.0f;
+float g_015f00e0 = 0.0f;
+float g_0151a184 = 1.5707964f;
+int g_0151a040 = -1;
 namespace Math {
 struct Rectangle_s005e_4190 {
   float x1, y1, x2, y2;

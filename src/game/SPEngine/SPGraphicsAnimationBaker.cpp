@@ -55,7 +55,7 @@ u32 VecDtorRange(u32 first, u32 last, u32 out)
     return out;
 }
 
-extern "C" char g_13eb8a4[];   // 0x013eb8a4 "Graphics"
+extern "C" char g_13eb8a4[] = "Graphics";   // 0x013eb8a4 "Graphics"
 extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 
 // eastl::fixed_vector<Elem38, 16>: the header, then the fixed buffer's address at +0x10

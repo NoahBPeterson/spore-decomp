@@ -130,9 +130,9 @@ struct cMinimapWin { void RemoveIcon(void* view, int a, int b); };// 0x00e0f9c0 
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern const float kHalf;          // 0x01471064 (0.5f)
-extern const float kForty;         // 0x013f08c0 (40.0f)
+extern const float kForty = 40.0f;         // 0x013f08c0 (40.0f)
 extern const float kTiny;          // 0x013ec4b8 (1e-08f)
-extern const float kTenth;         // 0x01488874 (0.1f)
+extern const float kTenth = 0.1f;         // 0x01488874 (0.1f)
 
 // ---- items of slice s00e88c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_cCityTerritory;       // 0x01486208
@@ -313,9 +313,9 @@ extern float   g_1485720;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
 extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
 extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
-extern float   g_f_16c4bbc;      // 0x016c4bbc  unit vector x
-extern float   g_f_16c4bc0;      // 0x016c4bc0  unit vector y
-extern float   g_f_16c4bc4;      // 0x016c4bc4  unit vector z
+float g_f_16c4bbc = 0.0f;      // 0x016c4bbc  unit vector x
+float g_f_16c4bc0 = 0.0f;      // 0x016c4bc0  unit vector y
+float g_f_16c4bc4 = 0.0f;      // 0x016c4bc4  unit vector z
 extern void* vtbl_citywalls[];   // 0x01486290
 extern void* vtbl_turret[];      // 0x014608ec
 extern void* vtbl_cultural[];    // 0x01486310
@@ -855,9 +855,9 @@ static bool LinkMatches(void* city, bool needNo9670)
 extern "C" double __cdecl cos(double);
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl sqrt(double);
-extern float g_ringAngleRange;                                                 // 0x016c4bc8 (2 pi)
+float g_ringAngleRange = 0.0f;                                                 // 0x016c4bc8 (2 pi)
 extern const float kZero;                                                      // 0x01485378
-extern float g_cityEffectScale;                                              // 0x013ef574
+float g_cityEffectScale = 1024.0f;                                              // 0x013ef574
 extern void* cCityFeedbackView_vtbl[];                  // 0x014862c4
 extern void* cGameDataView_vtbl[];                      // 0x01455648
 extern void* cCityTerritoryView_vtbl[];                 // 0x01486208
@@ -1459,7 +1459,7 @@ struct cCityTerritoryView_s00e8_97a0 {
 // ---- items of slice s00e897a0 end
 
 // ---- items of slice s00e8b7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1486370;           // 0x01486370
+float g_1486370 = 512.0f;           // 0x01486370
 typedef int            i32;
 u32  GetCurrentGameMode_s00e8_b7a0();                                             // 0x00b5b800
 void* FUN_00b3d300();                                                  // 0x00b3d300 SP::NounManager

@@ -7,7 +7,7 @@ static const char g_str_fontserver_name[] = "EAText/FontServer";
 namespace EA { namespace Text {
 static FontServer* gpFontServer = 0;
 static FontServer* gpFontServerAllocated = 0;
-extern EA::Allocator::ICoreAllocator* gpCoreAllocator;
+EA::Allocator::ICoreAllocator* gpCoreAllocator = 0;
 }}
 // Allocator-aware placement construction, matching CORE_NEW's new/delete contract.
 struct FontServerAllocation {

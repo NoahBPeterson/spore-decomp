@@ -49,7 +49,7 @@ void  __fastcall FUN_00ad92d0(void* self, void* edx);              // 0x00ad92d0
 void* __cdecl FUN_006b55c0(void* self, u32 a, u32 b); // cString::GetText / IsMaxValue
 void* __fastcall FUN_00f67d90(void* self, void* edx);              // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 void* __fastcall WStrAppend(void* self, void* edx, const void* begin, const void* end); // 0x00429580
-extern "C" wchar_t g_13ec5a0[];   // 0x013ec5a0 L"%-F%-p"
+extern "C" wchar_t g_13ec5a0[] = L"%-F%-p";   // 0x013ec5a0 L"%-F%-p"
 extern "C" void FUN_008822e0(double v, void* buf, int n, int a, int b);   // 0x008822e0
 void  __cdecl WStrSprintf(void* self, const void* fmt, void* a);    // 0x0041e050
 void  __cdecl FUN_00435ed0(void* a, void* b, u32 c); // 0x00435ed0 KillSetiEffects

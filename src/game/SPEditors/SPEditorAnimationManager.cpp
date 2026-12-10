@@ -87,7 +87,7 @@ namespace SP {
 extern unsigned int kResFilterField4;   // 0x00b1b104
 }
 namespace SP {
-extern unsigned int kResFilterGroup;    // 0x0150e79c
+unsigned int kResFilterGroup = 0x40606300;    // 0x0150e79c
 }
 namespace SP {
 class cPropertyList_s0059_d300;

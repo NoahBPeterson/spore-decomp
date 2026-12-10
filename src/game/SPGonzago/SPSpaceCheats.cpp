@@ -125,9 +125,9 @@ void* GetPlayerUniverse();
 // ---- items of slice s01024fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, unsigned);
 extern void* gSimUniverse;                                    // 0x16dc798
-extern float g_f100;                                          // 0x13ec4d0  100.0f
-extern float g_f50;                                           // 0x13ebc5c   50.0f
-extern float g_f1_1;                                          // 0x13ef54c    1.1f
+float g_f100 = 100.0f;                                          // 0x13ec4d0  100.0f
+float g_f50 = 25.0f;                                           // 0x13ebc5c   50.0f
+float g_f1_1 = 1.1f;                                          // 0x13ef54c    1.1f
 typedef unsigned int  u32;
 typedef unsigned char u8;
 inline void* operator new(unsigned, void* p) { return p; }
@@ -891,7 +891,7 @@ namespace SP {
 bool CompareStarRecordDistance(const EA::InlineRef<cStarRecord_s0102_5840>& a, const EA::InlineRef<cStarRecord_s0102_5840>& b);   // 0x01022F00
 }
 namespace SP {
-extern const Vector3* gpCompareStarPosition;                   // 0x016DDB34
+extern const Vector3* gpCompareStarPosition = 0;                   // 0x016DDB34
 }
 namespace SP {
 struct tStringArg { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator; };
@@ -1215,67 +1215,67 @@ namespace SP {
 extern cEventManager* gpEventManager;                           // 0x016DC798
 }
 namespace SP {
-extern bool gbEnableGetOut;          // 0x015B743D
+bool gbEnableGetOut = true;          // 0x015B743D
 }
 namespace SP {
-extern bool gbSolarRollover;         // 0x015B7430
+bool gbSolarRollover = false;         // 0x015B7430
 }
 namespace SP {
-extern bool gbDebugPicking;          // 0x015B7434
+bool gbDebugPicking = false;          // 0x015B7434
 }
 namespace SP {
-extern bool gbDebugZones;            // 0x015B7435
+bool gbDebugZones = false;            // 0x015B7435
 }
 namespace SP {
-extern bool gbDemoTrade;             // 0x015B7436
+bool gbDemoTrade = false;             // 0x015B7436
 }
 namespace SP {
-extern bool gbDebugAsteroids;        // 0x015B7437
+bool gbDebugAsteroids = false;        // 0x015B7437
 }
 namespace SP {
-extern bool gbDebugExplosions;       // 0x015B7438
+bool gbDebugExplosions = false;       // 0x015B7438
 }
 namespace SP {
-extern bool gbDebugCounts;           // 0x015B7439
+bool gbDebugCounts = false;           // 0x015B7439
 }
 namespace SP {
-extern bool gbDebugRelationships;    // 0x015B743A
+bool gbDebugRelationships = false;    // 0x015B743A
 }
 namespace SP {
-extern bool gbDebugPlanets;          // 0x015B743B
+bool gbDebugPlanets = false;          // 0x015B743B
 }
 namespace SP {
-extern bool gbDebugPowerLevel;       // 0x015B743C
+bool gbDebugPowerLevel = false;       // 0x015B743C
 }
 namespace SP {
-extern bool gbForceAutosave;         // 0x015B743E
+bool gbForceAutosave = false;         // 0x015B743E
 }
 namespace SP {
-extern bool gbDebugAwareness;        // 0x015B743F
+bool gbDebugAwareness = false;        // 0x015B743F
 }
 namespace SP {
-extern bool gbDebugHazards;          // 0x015B7440
+bool gbDebugHazards = false;          // 0x015B7440
 }
 namespace SP {
-extern bool gbAlexCheat;             // 0x015B7432
+bool gbAlexCheat = false;             // 0x015B7432
 }
 namespace SP {
 extern ResourceKey gForcedPlanetScript;   // 0x015B7444
 }
 namespace SP {
-extern uint32_t gForcedPlanetScriptFlags; // 0x015B7450
+uint32_t gForcedPlanetScriptFlags = 0; // 0x015B7450
 }
 namespace SP {
 extern const char* gArchetypeNames[8];    // 0x015B747C
 }
 namespace SP {
-extern bool gbVTune;                 // 0x016DDB38
+bool gbVTune = false;                 // 0x016DDB38
 }
 namespace SP {
-extern float gReachMin;              // 0x016DDB3C
+float gReachMin = 0.0f;              // 0x016DDB3C
 }
 namespace SP {
-extern float gReachMax;              // 0x016DDB40
+float gReachMax = 0.0f;              // 0x016DDB40
 }
 namespace SP {
 extern const Vector3 gGalacticCorePosition;   // 0x016DDB44

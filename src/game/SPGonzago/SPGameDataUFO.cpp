@@ -461,7 +461,7 @@ inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
 // ---- items of slice s00c3bfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char    g_sz_Simulator[];        // 0x13f09b4  "Simulator"
 extern char          g_allocator_13ebb38[];   // 0x13ebb38  EASTL allocator
-extern const wchar_t g_wsz_UninitUfoName[];   // 0x146be08  L"UNINITIALIZED UFO NAME"
+extern const wchar_t g_wsz_UninitUfoName[] = L"UNINITIALIZED UFO NAME";   // 0x146be08  L"UNINITIALIZED UFO NAME"
 extern float gF_1470f1c;   // 2.0
 extern float gF_1485720;   // HK_REAL_ONE (1.0)
 extern float gF_13ec4b4;   // FLT_MAX
@@ -1240,10 +1240,10 @@ struct UFO {
     void func3e010(void* s);       // 0x00c3e010
 };
 struct Str { void __thiscall assign(void*, void*); };
-extern float gF_13f7670;   // 0x013f7670  35.0f
-extern float gF_13eecd8;   // 0x013eecd8  RandomRange bound
-extern float gF_1473c70;   // 0x01473c70  RandomRange bound
-extern float gF_142eae0;   // 0x0142eae0  float constant
+float gF_13f7670 = 35.0f;   // 0x013f7670  35.0f
+float gF_13eecd8 = 20.0f;   // 0x013eecd8  RandomRange bound
+float gF_1473c70 = 10.0f;   // 0x01473c70  RandomRange bound
+float gF_142eae0 = 700.0f;   // 0x0142eae0  float constant
 extern void* g_168df68;    // 0x0168df68
 // ---- items of slice s00c3daa0 end
 
@@ -1652,7 +1652,7 @@ struct cVarListSerializer_s00c3_ae70 {
     void ctor(void* pA, void* pB, int pC);   // 0x00692f90
     int  GetFields(void* pOut);              // 0x00695960
 };
-extern "C" cUFOKinestheticsTuning_s00c3_ae70* g_168df68_s00c3_ae70;
+extern "C" cUFOKinestheticsTuning_s00c3_ae70* g_168df68_s00c3_ae70 = 0;
 struct UFOLocomotive {
 virtual void v00();
 virtual void v04();
@@ -1676,14 +1676,14 @@ virtual void v3c();
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern float g_radius10;                         // 0x01473c70 = 10.0f
-extern float g_scale12;                          // 0x013f6b68 = 12.0f
-extern float g_scale6;                           // 0x0147b9f0 = 6.0f
-extern float g_scale15;                          // 0x014007f4 = 15.0f
-extern float g_scale2p4;                         // 0x0149bfc4 = 2.4f
+float g_radius10 = 10.0f;                         // 0x01473c70 = 10.0f
+float g_scale12 = 12.0f;                          // 0x013f6b68 = 12.0f
+float g_scale6 = 6.0f;                           // 0x0147b9f0 = 6.0f
+float g_scale15 = 15.0f;                          // 0x014007f4 = 15.0f
+float g_scale2p4 = 2.4f;                         // 0x0149bfc4 = 2.4f
 extern float g_one;                              // 0x01485720 = 1.0f
-extern float g_ratio0p2;                         // 0x015b8ddc = 0.2f
-extern float g_ratio0p5;                         // 0x015b8dd8 = 0.5f
+float g_ratio0p2 = 0.2f;                         // 0x015b8ddc = 0.2f
+float g_ratio0p5 = 0.5f;                         // 0x015b8dd8 = 0.5f
 #pragma intrinsic(sqrt)
 struct Vector3_s0105_b960 {
     float x, y, z;
@@ -1949,20 +1949,20 @@ static float TagFloat(cConfigNode* node, uint32_t tagID, const float& dflt)
 // ---- items of slice s0105b960 end
 
 // ---- items of slice s0105c8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kCoupling;                           // 0x015b8df4 = 5.0
-extern const float kMinSpeed;                           // 0x015b8df0 = 0.001
-extern const float kHeadingDot;                         // 0x015b8dec = -0.8
-extern const float kRetargetDist;                       // 0x015b8de8 = 5.0
-extern const float kDirDot;                             // 0x015b8de4 = -0.8
-extern const float kLead;                               // 0x015b8de0 = 2.0
+extern const float kCoupling = 5.0f;                           // 0x015b8df4 = 5.0
+extern const float kMinSpeed = 0.001f;                           // 0x015b8df0 = 0.001
+extern const float kHeadingDot = -0.8f;                         // 0x015b8dec = -0.8
+extern const float kRetargetDist = 5.0f;                       // 0x015b8de8 = 5.0
+extern const float kDirDot = -0.8f;                             // 0x015b8de4 = -0.8
+extern const float kLead = 2.0f;                               // 0x015b8de0 = 2.0
 extern void* g_vtCVS[];                 // 0x013ec458
 extern void* g_vtD180Class[];           // 0x0149bfc8
 extern void* g_vtD180Base[];            // 0x01475114
 extern void* g_vtD1D0Class[];           // 0x0149bfd8
 extern uint32_t g_warpAxisKey;                          // 0x016e2160
-extern const float kMsToSeconds;                        // 0x013f9428 (0.001f)
-extern const float kMinWarpExtent;                      // 0x0149bfc0 (1.5258789e-05f)
-extern const float kWarpFacingThreshold;                // 0x01486cd8 (0.999f)
+extern const float kMsToSeconds = 0.001f;                        // 0x013f9428 (0.001f)
+extern const float kMinWarpExtent = 1.5258789e-05f;                      // 0x0149bfc0 (1.5258789e-05f)
+extern const float kWarpFacingThreshold = 0.999f;                // 0x01486cd8 (0.999f)
 #define VPAD(n) virtual void vpad##n()
 struct Vector3_s0105_c8d0 {
     float x, y, z;

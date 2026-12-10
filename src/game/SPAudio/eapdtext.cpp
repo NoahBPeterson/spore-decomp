@@ -211,8 +211,8 @@ typedef void (*t_savefn)(t_gobj*, t_binbuf*);
 
 extern t_widgetbehavior text_widgetbehavior; // 0x01554364
 extern t_class* gpCanvasClass;               // 0x01675490
-extern t_class* gpTextClass;                 // 0x016754f0
-extern t_class* gpGatomClass;                // 0x016754f4
+t_class* gpTextClass = 0;                 // 0x016754f0
+t_class* gpGatomClass = 0;                // 0x016754f4
 extern char     gpObjTextPd[];              // 0x016753e8
 extern void*    gpNewestObject;              // 0x016753f4
 extern t_class* gpTextInletClass;            // 0x0167582c

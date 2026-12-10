@@ -186,7 +186,7 @@ extern SndVoiceSlot*   g_voiceSlots;          // 0x016e7c78
 extern uint8_t         g_channelMap[];        // 0x015ba5fe
 extern int             g_numVoiceParams;      // 0x015bfe38
 extern uint8_t         g_defaultPanTable[];   // 0x014cafd2
-extern uint8_t         g_callbackCount;       // 0x016e7c22
+uint8_t g_callbackCount = 0;       // 0x016e7c22
 extern void*           g_callbackTable[];     // 0x016e7c58
 extern uint8_t         g_streamInitialized;   // 0x016e7c1c
 extern int*            g_shutdownListHead;    // 0x016e6268

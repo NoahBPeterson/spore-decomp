@@ -131,7 +131,7 @@ bool __cdecl fx_register_decal()
 // @ 0x00a627d0
 static const float g_1485720 = 1.0f;      // 0x01485720 (1.0f)
 static const float g_13eb95c = 3.0f;      // 0x013eb95c (3.0f)
-extern const double g_14554f8;      // 0x014554f8 (1/6)
+extern const double g_14554f8 = 0.16666670143604279;      // 0x014554f8 (1/6)
 
 static __forceinline void fx_decal_send(FXTableBase* self, float v)
 {

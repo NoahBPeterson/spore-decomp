@@ -76,11 +76,11 @@ void* operator new(unsigned int);
 void  operator delete(void*);
 void  operator delete[](void*);
 
-extern "C" const float g_fSoundMapRate;             // 0x01453edc (14.285714f)
+extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId;              // 0x015541dc
 extern const float kEpsilon;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
-extern void* gFn1675f58;                            // 0x01675f58
+void* gFn1675f58 = 0;                            // 0x01675f58
 extern char* gpCheatInvulnerable;                   // 0x01553fac
 extern char* gpCheatAllPowerups;                    // 0x01553fb0
 extern char* gpCheatUsermusic;                      // 0x01553fb8
@@ -94,18 +94,18 @@ extern char  g_vtblcSystemMWHandler[];              // 0x01453fb4
 extern char  g_vtblEAPDAllocator[];                 // 0x01452a18
 extern char  g_vtblEAPDAllocatorDtor[];             // 0x01403934
 extern char  gEmptyString16End[];                   // 0x01667bae
-extern float g_vecZeroX;                            // 0x0166f130
-extern float g_vecZeroY;                            // 0x0166f134
-extern float g_vecZeroZ;                            // 0x0166f138
+float g_vecZeroX = 0.0f;                            // 0x0166f130
+float g_vecZeroY = 0.0f;                            // 0x0166f134
+float g_vecZeroZ = 0.0f;                            // 0x0166f138
 extern float g_fDefaultTuneB;                       // 0x013eb960
 extern float g_fOne;                                // 0x01485720
-extern float g_fTwo;                                // 0x01470f1c
+float g_fTwo = 2.0f;                                // 0x01470f1c
 
 struct SoundNode;
 extern SoundNode* gEmptyBucketArray[2];             // 0x0154df28
 
 namespace SP {
-extern uint32_t gTuningGroupID;                     // 0x015541dc
+uint32_t gTuningGroupID = 0x40c0c000;                     // 0x015541dc
 float GetPropertyAsFloatArray(void* pConfiguration, uint32_t name, float** ppValues, int* pnValues); // 0x006a08b0
 }
 

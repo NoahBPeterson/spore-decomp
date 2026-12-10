@@ -410,7 +410,7 @@ struct MsgData {
 // ---- items of slice s00c63a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void _ReadWriteBarrier(void);
 extern "C" int gMorphData18;   // 0x1693d74
-extern "C" int gMorphData1c;   // 0x1693d78
+extern "C" int gMorphData1c = 0;   // 0x1693d78
 extern "C" int gMorphData20;   // 0x1693d7c
 extern uint8_t gTgtMorphKeyData; // 0x15777e4
 extern "C" float QuaternionSlerp(void*, void*, void*);
@@ -924,12 +924,12 @@ struct cSimpleRotationBall : cMorphHandle_s00c6_5940 {
 // ---- items of slice s00c66760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
-extern float gF_1471064;      // 0x1471064  half (0.5f)
-extern float gF_15777a8;      // 0x15777a8  sin/cos table build angle
-extern float gF_1693de0;      // 0x1693de0  table 1 basis X
-extern float gF_1693de4;      // 0x1693de4  table 1 basis Y
-extern float gF_1693de8;      // 0x1693de8  table 1 basis Z
-extern uint32_t gF_1693d64;   // 0x1693d64  table-built flags
+float gF_1471064 = 0.5f;      // 0x1471064  half (0.5f)
+float gF_15777a8 = 3.1415927f;      // 0x15777a8  sin/cos table build angle
+float gF_1693de0 = 0.0f;      // 0x1693de0  table 1 basis X
+float gF_1693de4 = 0.0f;      // 0x1693de4  table 1 basis Y
+float gF_1693de8 = 0.0f;      // 0x1693de8  table 1 basis Z
+uint32_t gF_1693d64 = 0;   // 0x1693d64  table-built flags
 #pragma intrinsic(sqrt, sin, cos)
 struct Vector3 {
     float x, y, z;
@@ -1205,7 +1205,7 @@ extern "C" V3 g1693d74;      // 0x01693d74: anchor position
 // ---- items of slice s00c67560_g7 end
 
 // ---- items of slice s00c68280 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_byte1693d70;       // 0x1693d70
+char g_byte1693d70 = 0;       // 0x1693d70
 #define VTSLOT(o, off) (*(void**)((char*)(*(void**)o) + (off)))
 typedef void   (__thiscall *TFv_v)(void*);
 typedef void   (__thiscall *TFv_i)(void*, int);
@@ -1403,8 +1403,8 @@ struct cGameData_s00c6_9300 {
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01471064;   // 0.5f
-extern float DAT_01486374;   // 0.8f
-extern float DAT_01693eac;   // 2*pi / segment
+float DAT_01486374 = 0.8f;   // 0.8f
+float DAT_01693eac = 0.0f;   // 2*pi / segment
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;

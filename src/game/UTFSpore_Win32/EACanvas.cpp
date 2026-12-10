@@ -105,7 +105,7 @@ extern "C" __declspec(dllimport) BOOL __stdcall PostMessageA(HWND, UINT, WPARAM,
 // ---- items of slice s00847200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) short __stdcall GetAsyncKeyState(int);
 unsigned gTrackMouseEventResolved;
-extern char* g_01650388;           // 0x01650388
+char* g_01650388 = 0;           // 0x01650388
 typedef void* HDC;
 typedef void* HBRUSH;
 typedef void* HGDIOBJ;

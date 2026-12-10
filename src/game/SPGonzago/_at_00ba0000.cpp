@@ -363,7 +363,7 @@ extern Vector3 g_starPos;                       // 0x01688890
 extern RandomLCG g_random;                      // 0x01601760
 
 // ---- items of slice s00ba0770 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool         g_bFillRegions;    // 0x168888c
+bool g_bFillRegions = false;    // 0x168888c
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -704,7 +704,7 @@ void __cdecl FreeBuckets(void* p);                                            //
 // ---- items of slice s00ba0770 end
 
 // ---- items of slice s00ba2590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_156c198;   // 0x156c198
+int g_156c198 = 2;   // 0x156c198
 extern int g_156c194;   // 0x156c194
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 void  __cdecl operator_delete__(void*);                    // 0xf47380
@@ -981,7 +981,7 @@ void* __cdecl SP_GetTerrainSphere(void* mgr);            // 0x00c3b0f0
 unsigned char gBannerListMatchActive;                  // re-entry guard of BannerList::Match
 extern float g_13eb1bc;                                // 0x13eb1bc -1.0f
 extern float g_1459c40;                                // 0x1459c40 64
-extern float g_156c638;                                // 0x156c638
+float g_156c638 = 1400.0f;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
 void*    __cdecl FUN_005c65e0(void*);                  // 0x5c65e0 cCivData::GetCities
 void*    __cdecl FUN_01021300();                       // 0x1021300 GetPlayerEmpire
@@ -1168,8 +1168,8 @@ extern RandomLCG_s00ba_7720 g_sMathRandom;              // 0x01601760
 
 // ---- items of slice s00ba8830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_emptyWString[];    // 0x1667bac
-extern uint32_t g_initA;            // 0x1689e0c
-extern uint32_t g_initB;            // 0x1689e20
+uint32_t g_initA = 0;            // 0x1689e0c
+uint32_t g_initB = 0;            // 0x1689e20
 extern "C" int __cdecl atexit(void (__cdecl*)(void));
 extern "C" void* __cdecl FUN_004010a0();                              // 0x4010a0
 extern "C" void  __cdecl FUN_00ba61b0(uint32_t key, void** out);       // 0xba61b0
@@ -1195,7 +1195,7 @@ extern "C" void* __fastcall FUN_00801920(void* self, int);             // 0x8019
 extern "C" float __cdecl FUN_00c841a0(void* star);                     // 0xc841a0 (GetStarMass)
 extern "C" float* __fastcall FUN_0041ea70(void* prop, int);            // 0x41ea70 (Property::GetFloat)
 extern "C" void  __fastcall FUN_00fe8450(void* out, int);              // 0xfe8450
-extern float g_RandomTurns;                     // 0x1689c4c
+float g_RandomTurns = 0.0f;                     // 0x1689c4c
 #pragma warning(disable: 4100)
 #pragma intrinsic(sin, cos, sqrt)
 struct RBNodeBase {
@@ -1372,7 +1372,7 @@ typedef unsigned short wchar_t16;
 void* operator_new(uint32_t nSize, const char* pName, int a, int b, const char* pFile, int nLine); // 0x00f473a0
 void* OfflineAlloc(int nSize, const char* pName, int a, int b, int c, int d); // 0x00f473a0
 extern const wchar_t16 gEmptyString16[];                                // 0x01667bac
-extern uint8_t gbTypeCheckEnabled;                                       // 0x015d8b58
+uint8_t gbTypeCheckEnabled = 0;                                       // 0x015d8b58
 extern const wchar_t16 gTypeName[];                                      // 0x013f36bc  L"type"
 extern const wchar_t16 gDbReadInitiated[];                               // 0x0145fc38  L"dbreadinitiated"
 extern const wchar_t16 gDbReadCompleted[];                               // 0x0145fc18  L"dbreadcompleted"

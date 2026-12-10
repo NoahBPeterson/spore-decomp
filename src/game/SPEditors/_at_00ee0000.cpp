@@ -306,13 +306,13 @@ struct CCLarge2 {
 
 // ---- items of slice s00ee16f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                          // 0x01667bac
-extern const uint32_t kCategoryWindowIDs[6];                              // 0x0148a708
-extern const uint32_t kTable720[5];                                       // 0x0148a720
-extern const uint32_t kTable738[6];                                       // 0x0148a738
-extern const uint32_t kTable738Count;                                     // 0x0148a750
-extern const uint32_t kTable754[3];                                       // 0x0148a754
-extern const uint32_t kTable764[3];                                       // 0x0148a764
-extern const uint32_t kTable774[5];                                       // 0x0148a774
+extern const uint32_t kCategoryWindowIDs[6] = { 0x79305e0, 0x7930648, 0x79306c0, 0x79306f0, 0x79315e8, 0x83ca530 };                              // 0x0148a708
+extern const uint32_t kTable720[5] = { 1, 2, 3, 4, 5 };                                       // 0x0148a720
+extern const uint32_t kTable738[6] = { 1, 2, 3, 4, 5, 0 };                                       // 0x0148a738
+extern const uint32_t kTable738Count = 6;                                     // 0x0148a750
+extern const uint32_t kTable754[3] = { 1, 2, 3 };                                       // 0x0148a754
+extern const uint32_t kTable764[3] = { 1, 2, 3 };                                       // 0x0148a764
+extern const uint32_t kTable774[5] = { 1, 3, 4, 5, 6 };                                       // 0x0148a774
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -597,8 +597,8 @@ inline int CharStrlen(const wchar_t* p) throw()
         ++p;
     return p - p0;
 }
-extern const u32     kTutorialTypeTable[12];   // 0x0148a544
-extern const u32     kTooltipIds[26];          // 0x0148a6a0
+extern const u32 kTutorialTypeTable[12] = { 0, 0xdd134ab3, 0xbfc52512, 0xfdf16af3, 0xa7c40924, 0xf13fa137, 0xc4f93827, 0x843e9d1f, 0x81e23e93, 0x8ecf61f0, 0x75c2da12, 0x5d30384f };   // 0x0148a544
+extern const u32 kTooltipIds[26] = { 0x7d91076, 0x7d91073, 0x7d910c0, 0x7d910c4, 0x7d910c6, 0x7d910cb, 0x7d910cd, 0x7d910cf, 0x7d910d3, 0x7d910d5, 0x7d910d8, 0x7d910da, 0x7d910dd, 0x7d910e1, 0x7d910e4, 0x7d910e6, 0x7d910e8, 0x7d91122, 0x7d91125, 0x7d91128, 0x7d9112b, 0x7ec7659, 0x7d9112e, 0x7d91130, 0x7d91132, 0x7d91134 };          // 0x0148a6a0
 struct Lay {
     char pad[4];
     bool IsVisible();
@@ -711,7 +711,7 @@ extern "C" int   FUN_00eece20(int);                                  // 0x00eece
 extern "C" void* FUN_0067caa0();                                     // WindowManager
 extern "C" void* FUN_0080fee0();                                     // global at 0x0164cf5c
 typedef unsigned char  u8;
-extern u32   DAT_0148a960[];                                            // 5 UI column ids
+u32 DAT_0148a960[26] = { 0x715cdc0, 0x7394420, 0x75e1200, 0x715cdd0, 0x75e1208, 0x756d6953, 0x6f74616c, 0x53632f72, 0x616e6563, 0x456f6972, 0x4d746964, 0x5365646f, 0x70697263, 0x74634174, 0x72614273, 18773, 0x756d6953, 0x6f74616c, 0x53632f72, 0x616e6563, 0x456f6972, 0x4d746964, 0x4265646f, 0x76616865, 0x55726f69, 73 };                                            // 5 UI column ids
 struct Mgrs_s00ee_3800;
 struct Ctl;
 struct L18;
@@ -924,12 +924,12 @@ static inline void SpFree(void* p)
 // ---- items of slice s00ee3800 end
 
 // ---- items of slice s00ee4390 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gToggleGrid;                                                 // 0x016c77b0
-extern float gToggleSnap;                                                 // 0x016c77ac
-extern const uint32_t kTimeLimits[6];                                     // 0x0148a4fc
-extern const uint32_t kTimeLimitCount;                                    // 0x0148a514
-extern const uint32_t kChoiceIDs[11];                                     // 0x0148a518
-extern const uint32_t kChoiceIcons[12];                                   // 0x0148a544
+float gToggleGrid = 0.0f;                                                 // 0x016c77b0
+float gToggleSnap = 0.0f;                                                 // 0x016c77ac
+extern const uint32_t kTimeLimits[6] = { 30, 60, 300, 600, 900, 1800 };                                     // 0x0148a4fc
+extern const uint32_t kTimeLimitCount = 6;                                    // 0x0148a514
+extern const uint32_t kChoiceIDs[11] = { 2, 3, 10, 11, 6, 1, 7, 8, 9, 5, 4 };                                     // 0x0148a518
+extern const uint32_t kChoiceIcons[12] = { 0, 0xdd134ab3, 0xbfc52512, 0xfdf16af3, 0xa7c40924, 0xf13fa137, 0xc4f93827, 0x843e9d1f, 0x81e23e93, 0x8ecf61f0, 0x75c2da12, 0x5d30384f };                                   // 0x0148a544
 struct Point {
     float x, y;
     Point() {}
@@ -1249,7 +1249,7 @@ extern "C" bool   __fastcall FUN_00eea8e0(void* self, int, void* p);            
 extern "C" void*  __fastcall FUN_00eeaa90(void* self, int, void* p, float* out);         // 0xeeaa90
 extern const u32 kCategoryIdsA[15] = { 0x00000000, 0x180ac350, 0x547f647f, 0xd17d4d88, 0x5b70647b, 0x07fb7fe2, 0xad35348a, 0x74c0e257, 0xce12f031, 0xa315e7d1, 0xf20e833c, 0xa9e85a91, 0xce52ac40, 0x98efc43f, 0x8f5df416 };
 extern const u32 kCategoryIdsB[15] = { 0x00000000, 0x6a36f1ca, 0x7fe50695, 0xea122472, 0x4b032971, 0xd531a14c, 0x9fda63e4, 0xa9d6a81d, 0x432e18b7, 0xe68ddf17, 0x09dbe7d6, 0x7176efd7, 0xce52ac40, 0x98efc43f, 0x8f5df416 };
-extern u32      DAT_0148aa40[5];      // 0x148aa40 message ids
+u32 DAT_0148aa40[5] = { 0x7e1ea71, 0x90e08f60, 0x7e19b84, 0xd69290d7, 0xd69290d8 };      // 0x148aa40 message ids
 extern "C" bool   cSPUILayout_SetParentWin_s00ee_6880(void* layout, void* win, int a, int b);       // 0x8121b0
 extern "C" u32    FUN_00458a40(const float* rgb);                                        // 0x458a40 ColorRGBToU32
 struct ObjCtx_f31c20 {
@@ -1537,13 +1537,13 @@ extern "C" extern XGObj g_launchObj;                                         // 
 // ---- items of slice s00ee8860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void FUN_013c8a60();                                 // 0x13c8a60 atexit callback
 extern void FUN_013c8a50();                                 // 0x13c8a50 atexit callback
-extern uint32_t gRegFlags;                                  // 0x16c7820 registration guard
+uint32_t gRegFlags = 0;                                  // 0x16c7820 registration guard
 char sC40RegNodeA[0x14];
 char sC40RegNodeB[0x14];
-extern float gVec3X;       // 0x16c7894
-extern float gVec3Y;       // 0x16c7898
-extern float gVec3Z;       // 0x16c789c
-extern void* gSelObject;   // 0x16c7824
+float gVec3X = 0.0f;       // 0x16c7894
+float gVec3Y = 0.0f;       // 0x16c7898
+float gVec3Z = 0.0f;       // 0x16c789c
+void* gSelObject = 0;   // 0x16c7824
 #pragma intrinsic(_ReadWriteBarrier)
 struct IWindow_s00ee_8860;
 struct cSPUILayout_s00ee_8860;
@@ -2182,7 +2182,7 @@ int* gEntryTable;
 int gEntryCount;
 extern void* g_0167ecd0;                 // ray-query context object (value at 0x0167ecd0)
 extern float g_13ec478;                  // == 0.05f
-extern void* g_016c7a58;                                     // vector allocator
+void* g_016c7a58 = 0;                                     // vector allocator
 struct Manager_s00ee_b770;
 struct GlobalObj_s00ee_b770 {
     char  pad0[0x18];
@@ -6528,7 +6528,7 @@ uint8_t View::DoMessage(uint32_t msgId, void* msg)
     return 0;
 }
 
-extern float g_15ac870[3];   // 0x015ac870  default entry color
+float g_15ac870[3] = { 1.0f, 1.0f, 1.0f };   // 0x015ac870  default entry color
 
 // @ 0x00eeaa90
 void View::GetEntryColor(float* pOut, void* id)

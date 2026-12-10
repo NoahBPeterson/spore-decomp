@@ -325,10 +325,10 @@ namespace SP {
 extern float gDefaultDstX;   // 0x0168e7e4
 }
 namespace SP {
-extern float gDefaultDstY;   // 0x0168e7e8
+float gDefaultDstY = 0.0f;   // 0x0168e7e8
 }
 namespace SP {
-extern float gDefaultDstZ;   // 0x0168e7ec
+float gDefaultDstZ = 0.0f;   // 0x0168e7ec
 }
 namespace SP {
 struct Waypoint;
@@ -745,7 +745,7 @@ static inline Vector3_s00c4_4080 RoadGetSteeringDirection(cRoadStub* self)
 
 // ---- items of slice s00c44610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00b49a50();
-extern float g_GoalDistanceThreshold;  // 0x01574244
+float g_GoalDistanceThreshold = 9.0f;  // 0x01574244
 struct cCreatureBase {
     uint8_t  mPadB58[0xb58];                                 // +0x000 .. +0xb57
     uint32_t mFlagsB58;                                      // +0xb58

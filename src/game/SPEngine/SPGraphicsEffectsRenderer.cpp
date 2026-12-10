@@ -108,17 +108,17 @@ extern "C" void* cRTTCapture_Ctor(void*);            // 0x0076c660 cRTTCapture c
 extern uint32_t  g_16f85a8;                      // 0x016f85a8
 extern void*     g_16f65a0;                      // 0x016f65a0
 extern uint32_t  g_16f9110;                      // 0x016f9110
-extern void*     g_16fa380;                      // 0x016fa380 matrix source
+void* g_16fa380 = 0;                      // 0x016fa380 matrix source
 extern float     g_16f96a8;                      // 0x016f96a8 material colour
-extern float     g_16f96ac;
-extern float     g_16f96b0;
+float g_16f96ac = 0.0f;
+float g_16f96b0 = 0.0f;
 extern float     g_16f96b4;
 extern uint32_t  g_140aef8;                      // 0x0140aef8 reset colour
 extern float     g_RealOne;                      // 0x01485720 _HK_REAL_ONE
-extern float     g_RealHalf;                      // 0x01471064
+float g_RealHalf = 0.5f;                      // 0x01471064
 extern void*     g_15fd918;                      // 0x015fd918 property list
-extern const wchar_t g_140af84[];                // 0x0140af84 L"Arial"
-extern const char    g_13eb8a4[];                // 0x013eb8a4 "Graphics"
+extern const wchar_t g_140af84[] = L"Arial";                // 0x0140af84 L"Arial"
+extern const char g_13eb8a4[] = "Graphics";                // 0x013eb8a4 "Graphics"
 extern const char g_matName7cc0[];
 struct Inner7cB { void FI(int); };   // 0x0076cd30 (the second object's update)
 struct Inner7c {
@@ -600,7 +600,7 @@ struct S6 {
 // ---- items of slice s006ea030 end
 
 // ---- items of slice s006ed2c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_arenaBound[3];                         // 0x01618D1C
+float g_arenaBound[3];                         // 0x01618D1C
 extern float g_one;                                   // 0x01485720 (_HK_REAL_ONE)
 #define VTSLOT(o, off) (*(void**)((char*)(*(void**)o) + (off)))
 typedef char     (__thiscall *TFc_v)(void*);
@@ -808,24 +808,24 @@ struct cERSDtor { void Shutdown(); ~cERSDtor(); static void operator delete(void
 // ---- items of slice s006f0890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_softStateDirty;     // 0x016f9528
 extern "C" void* __cdecl MoveShorts(void* dst, const void* src, unsigned n);  // 0x011e0744
-extern unsigned g_samplerA;           // 0x016f9530
-extern unsigned g_samplerB;           // 0x016f9534
+unsigned g_samplerA = 0;           // 0x016f9530
+unsigned g_samplerB = 0;           // 0x016f9534
 extern unsigned g_renderDirty;        // 0x016fa38c
 extern unsigned g_renderDirty2;       // 0x016fa39c
-extern int g_s0;  // 0x016f9fe0
+int g_s0 = 0;  // 0x016f9fe0
     extern int g_s1; // 0x016f9fdc
     extern int g_s2; // 0x016f9fe4
     extern int g_s3; // 0x016fa018
     extern int g_s4; // 0x016fa014
     extern int g_s5; // 0x016fa01c
 extern int g_s6;  // 0x016f9238
-extern int g_fogType;                 // 0x016f9f7c
+int g_fogType = 0;                 // 0x016f9f7c
 extern int g_r250, g_r410;            // 0x016f9250, 0x016f9410
 extern int g_b218;  // 0x016f9218
 extern int g_b23c;  // 0x016f923c
-extern int g_b21c;  // 0x016f921c
+int g_b21c = 0;  // 0x016f921c
 extern int g_b244;  // 0x016f9244
-extern int g_b240;  // 0x016f9240
+int g_b240 = 0;  // 0x016f9240
 void* __cdecl EaNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 struct RcObj {
     void* vt;
@@ -1346,7 +1346,7 @@ extern void*  f67dd40();
 extern void   f6e6e90(const float* src, float* dst);   // copies |m| of a 3x3 (nine floats)
 extern char   g13ec47c;
 extern void*  g1618f60;
-extern float  g1618de0[3];   // 0x1618de0 (three floats)
+float g1618de0[3];   // 0x1618de0 (three floats)
 extern "C" double sqrt(double);
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 struct ProjMatrix {
@@ -2158,7 +2158,7 @@ extern "C" void   FUN_006ebf10(Elem70* first, Elem70* last, Elem70* dst);   // m
 // ---- items of slice s006f1770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00a7bca0(int, int);
 extern "C" void* FUN_0067dd60();   // 0x0067dd60
-extern unsigned gTypeTable[];      // 0x0140b568
+unsigned gTypeTable[14] = { 0x3c8efa35, 0x42652ee1, 0x40490fdb, 0x3fc90fdb, 0x3fb504f3, 0, 0x3f7fbe77, 0x34000000, 0x4b400000, 0x3e421e9, 0x3e421ec, 0x3e421ed, 0x3e421ea, 0x3e421eb };      // 0x0140b568
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedIncrement, _InterlockedExchangeAdd)
 void* ZoneObjectNew(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0x00926020
 bool FUN_006ac0a0(unsigned int flags, void* holder); // 0x006ac0a0

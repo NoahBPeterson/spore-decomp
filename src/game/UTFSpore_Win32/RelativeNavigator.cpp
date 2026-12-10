@@ -40,7 +40,7 @@ extern void* vt_async_13fa72c[];
 }
 namespace EA {
 namespace UTFWinControls {
-extern int g_1440aec;   // 0x01440AEC
+int g_1440aec = -4;   // 0x01440AEC
 }
 }
 namespace EA {

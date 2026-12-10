@@ -348,7 +348,7 @@ struct hkShapeBuilderMap {
     void insert(void* key, void* value);               // 0x0107DE70
     void* find(void* key, void* def);                  // 0x0107E540
 };
-extern hkShapeBuilderMap* g_hkShapeBuilders;           // 0x016872E4
+hkShapeBuilderMap* g_hkShapeBuilders = 0;           // 0x016872E4
 void FUN_00b63eb0();                                   // 0x00b63eb0
 void FUN_00b64040();                                   // 0x00b64040
 void FUN_00b63e30();                                   // 0x00b63e30
@@ -366,7 +366,7 @@ struct ICollisionWorld {
     PV4
     virtual IShapeContainer* GetContainer();           // +0x10
 };
-extern ICollisionWorld* g_hkCollisionWorld;            // 0x016E60A8
+ICollisionWorld* g_hkCollisionWorld = 0;            // 0x016E60A8
 typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
     bool GetMeshes(void* out);                                // 0x0073EB90 (fills a RefVec3)
@@ -854,7 +854,7 @@ extern "C"
 // ---- items of slice s00b677e0 end
 
 // ---- items of slice s00b68720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kColourScale;              // 0x013f2100  255.0f
+float kColourScale = 255.0f;              // 0x013f2100  255.0f
 extern char gVtbl13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
 extern int  __cdecl FUN_00bfc480();     // 0x00bfc480
 extern void* __cdecl cConnectionDialog_ctor(void*);          // 0x00810000
@@ -863,7 +863,7 @@ extern void* __cdecl cSPUILayout_FindWindowByID(void* self, unsigned id, int a);
 extern void  __cdecl cSPUILayout_Shutdown(void* self, unsigned a);                                // 0x00811ad0
 extern void  __cdecl cSPUILayout_dtor(void* self);                                               // 0x00811fe0
 extern void  __cdecl AnchorWindowToWindow(void* a, void* b, int c, int d);                        // 0x00807340
-extern const wchar_t kRolloverInvulnName[];   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
+extern const wchar_t kRolloverInvulnName[] = L"Rollover_ScenarioInvulnerableImage";   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
 extern float kProbeLimit;                // 0x013eb1bc
 extern int  __cdecl FUN_00b687d0(int* value);          // 0x00b687d0 (FindOrCreate)
 extern float __cdecl FUN_00b685e0(int* value);         // 0x00b685e0
@@ -871,20 +871,20 @@ extern void* __cdecl operator_new(unsigned n, const char* file, int a, int b, in
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
 extern void* __cdecl GetCurrentGameMode();              // FUN_00cd40b0
 extern int   __cdecl TribeModeStrategyInstance();       // 0x00cd40b0 SP::cTribeModeStrategy::Instance
-extern const wchar_t kLayout_TribeTool[];               // L"Rollover_TribeTool"          0x01464b2c
-extern const wchar_t kLayout_TribeCitizen[];            // L"Rollover_TribeCitizen"       0x01464b54
-extern const wchar_t kLayout_TribeHut[];                // L"Rollover_TribeHut"           0x01464b08
-extern const wchar_t kLayout_TribeMinimap[];            // L"Rollover_Tribe_Minimap"      0x01464ad8
-extern const wchar_t kLayout_ScenarioVehicle[];         // L"Rollover_ScenarioVehicle"    0x01464bcc
-extern const wchar_t kLayout_CivVehicle[];              // L"Rollover_CivVehicle"         0x01464ba4
-extern const wchar_t kLayout_CityMinimap[];             // L"RolloverCity_Minimap"        0x01464a48
-extern const wchar_t kLayout_SpaceCity[];               // L"RolloverSpaceCity"           0x01464a24
-extern const wchar_t kLayout_SharedHealthBar[];         // L"SharedHealthBar"             0x01464a04
-extern const wchar_t kLayout_Building[];                // L"Rollover_Building"           0x01464b80
-extern const wchar_t kLayout_UFO[];                     // L"RolloverUFO"                 0x01464ac0
-extern const wchar_t kLayout_Creature[];                // L"Rollover_Creature"           0x01464a9c
-extern const wchar_t kLayout_CRGMinimap[];              // L"Rollover_CRGMinimap"         0x01464a74
-extern const wchar_t kLayout_FixedObject[];             // L"Rollover_FixedObject"        0x014649d8
+extern const wchar_t kLayout_TribeTool[] = L"Rollover_TribeTool";               // L"Rollover_TribeTool"          0x01464b2c
+extern const wchar_t kLayout_TribeCitizen[] = L"Rollover_TribeCitizen";            // L"Rollover_TribeCitizen"       0x01464b54
+extern const wchar_t kLayout_TribeHut[] = L"Rollover_TribeHut";                // L"Rollover_TribeHut"           0x01464b08
+extern const wchar_t kLayout_TribeMinimap[] = L"Rollover_Tribe_Minimap";            // L"Rollover_Tribe_Minimap"      0x01464ad8
+extern const wchar_t kLayout_ScenarioVehicle[] = L"Rollover_ScenarioVehicle";         // L"Rollover_ScenarioVehicle"    0x01464bcc
+extern const wchar_t kLayout_CivVehicle[] = L"Rollover_CivVehicle";              // L"Rollover_CivVehicle"         0x01464ba4
+extern const wchar_t kLayout_CityMinimap[] = L"RolloverCity_Minimap";             // L"RolloverCity_Minimap"        0x01464a48
+extern const wchar_t kLayout_SpaceCity[] = L"RolloverSpaceCity";               // L"RolloverSpaceCity"           0x01464a24
+extern const wchar_t kLayout_SharedHealthBar[] = L"SharedHealthBar";         // L"SharedHealthBar"             0x01464a04
+extern const wchar_t kLayout_Building[] = L"Rollover_Building";                // L"Rollover_Building"           0x01464b80
+extern const wchar_t kLayout_UFO[] = L"RolloverUFO";                     // L"RolloverUFO"                 0x01464ac0
+extern const wchar_t kLayout_Creature[] = L"Rollover_Creature";                // L"Rollover_Creature"           0x01464a9c
+extern const wchar_t kLayout_CRGMinimap[] = L"Rollover_CRGMinimap";              // L"Rollover_CRGMinimap"         0x01464a74
+extern const wchar_t kLayout_FixedObject[] = L"Rollover_FixedObject";             // L"Rollover_FixedObject"        0x014649d8
 struct Obj_s00b6_8720 {
     unsigned char pad0[4];
     int mField4;                        // 0x04
@@ -951,7 +951,7 @@ extern "C" extern char DAT_01654c01[], DAT_01654c02_s00b6_a420[], DAT_01654c05_s
 extern float DAT_01464980;                              // FLT_MAX sentinel
 extern float DAT_01485378;                              // 0.0f sentinel
 extern float DAT_01473c70;                              // subtract constant in FUN_00b6a720
-extern float DAT_013f2100;                              // 255.0f
+float DAT_013f2100 = 255.0f;                              // 255.0f
 // default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
 int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
 extern int   DAT_0158133c;
@@ -1103,7 +1103,7 @@ static int ModeFromValue(int v)
 // ---- items of slice s00b6b1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t       gEmptyString16;    // 0x01667bac eastl::gEmptyString16 (L"")
 extern const wchar_t gStr013ec468;      // 0x013ec468 default text key/name
-extern float         kFloat100;         // 0x013ec4d0 100.0f
+float kFloat100 = 100.0f;         // 0x013ec4d0 100.0f
 extern float         kFloat50;          // 0x013f1cac  50.0f
 #pragma warning(disable : 4100)
 struct cToolGate;
@@ -2046,21 +2046,21 @@ static __forceinline unsigned int PackARGB(const cSPColorRGB& c) {
 // ---- items of slice s00b6e3d0 end
 
 // ---- items of slice s00b694a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_idsA[4];                     // 0x0156ae94
-extern int   g_idsB[4];                     // 0x0156aea4
-extern int   g_widgetIds[4];                // 0x0156aeb4
-extern int   g_layout[16];                  // 0x0156aec8
+int g_idsA[4] = { 121187784, 121186568, 133045832, 128620472 };                     // 0x0156ae94
+int g_idsB[4] = { 121186584, 121186584, 133045832, 133109368 };                     // 0x0156aea4
+int g_widgetIds[4] = { 120657120, 120657122, 120657121, 120657123 };                // 0x0156aeb4
+int g_layout[16] = { 0, 1, 2, 3, 1, 0, 2, 3, 2, 0, 1, 3, 3, 0, 1, 2 };                  // 0x0156aec8
 extern float g_1687940, g_1687944, g_1687948;
-extern float g_20000;                       // 0x01464c14 = 20000.0f
-extern float g_half;                        // 0x01471064 = 0.5f
+float g_20000 = 20000.0f;                       // 0x01464c14 = 20000.0f
+float g_half = 0.5f;                        // 0x01471064 = 0.5f
 extern float g_0f;                          // 0x01485378 = 0.0f
 extern float g_1f;                          // 0x01485720 = 1.0f
-extern float g_neg05;                       // 0x013ec488 = -0.5f
-extern float g_11f;                         // 0x0140c7a4 = 11.0f
+float g_neg05 = -0.5f;                       // 0x013ec488 = -0.5f
+float g_11f = 11.0f;                         // 0x0140c7a4 = 11.0f
 extern float g_neg1;                        // 0x013eb1bc = -1.0f
 extern float g_eps;                         // 0x01464984 = 1.5258789e-05f
 extern float g_fltmax;                      // 0x01464980
-extern float g_09f;                         // 0x013ec4b4 = 0.9f
+float g_09f = 0.9f;                         // 0x013ec4b4 = 0.9f
 struct IV_s00b6_94a0 {
     VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
     VS(8)  VS(9)  VS(10) VS(11) VS(12) VS(13) VS(14) VS(15)

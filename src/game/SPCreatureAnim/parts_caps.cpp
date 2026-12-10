@@ -13,7 +13,7 @@ using EA::ResourceMan::KeyFilter;
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char kAllocFileSimulator[];                                                // 0x013ebb38
-extern "C" char kAllocTagPartsCaps[];                                                 // 0x01448758
+extern "C" char kAllocTagPartsCaps[] = "Anim/partscaps/untagged";                                                 // 0x01448758
 
 typedef unsigned char uint8;
 typedef unsigned int  uint32;
@@ -38,8 +38,8 @@ extern void*  g_CapabilityExtraMap;                                             
 extern void*  RBTreeIncrement(void* node);                                            // 0x00921580
 extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
 extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
-extern bool   g_registered;                                                           // 0x0166cbd0
-extern float  g_maxAnimTime;                                                          // 0x01550b84
+bool g_registered = false;                                                           // 0x0166cbd0
+float g_maxAnimTime = -0.1f;                                                          // 0x01550b84
 extern "C" void __cdecl CompareCapabilityNames();                                     // 0x009fc080
 extern const char* g_cmdPriName;                                                      // 0x01551780
 extern const char* g_cmdCapName;                                                      // 0x01551770

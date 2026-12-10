@@ -9,22 +9,22 @@
 #include "rw/graphics/EmbeddedState.h"
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern float kLavaThreshold;
+float kLavaThreshold = 0.85f;
 
 // ---- items of slice s00fc2080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kLavaThreshold;           // 0x15b1658  kLavaThreshold
-extern float g_kLavaMaxCoverage;         // 0x15b165c  kLavaMaxCoverage
-extern float g_kMinWaterPerfectScore;    // 0x16d6f0c  kMinWaterWithPerfectScore
-extern float g_kMinWaterRadius;          // 0x16d6f10  kMinWaterRadius
-extern float g_kMinWaterIceThreshold;    // 0x16d6f14  kMinWaterIceThreshold
-extern float g_kMinWaterIceVacuum;       // 0x16d6f18  kMinWaterIceVacuum
-extern float g_kMinWaterIceAtmosphere;   // 0x16d6f1c  kMinWaterIceAtmosphere
-extern float g_kMinWaterAtmosphere;      // 0x16d6f20  kMinWaterAtmosphere
-extern float g_kMinWaterVacuumThreshold; // 0x16d6f24  kMinWaterVacuumThreshold
-extern float g_kMinWaterHeatLow;         // 0x16d6f28  kMinWaterHeatThresholdLow
-extern float g_kMinWaterHeatHigh;        // 0x16d6f2c  kMinWaterHeatThresholdHigh
-extern float g_kMaxWater;                // 0x16d6f30  kMaxWater
-extern float g_kMaxWaterT2;              // 0x16d6f34  kMaxWaterThreshold2
+float g_kLavaMaxCoverage = 0.4f;         // 0x15b165c  kLavaMaxCoverage
+float g_kMinWaterPerfectScore = 0.0f;    // 0x16d6f0c  kMinWaterWithPerfectScore
+float g_kMinWaterRadius = 0.0f;          // 0x16d6f10  kMinWaterRadius
+float g_kMinWaterIceThreshold = 0.0f;    // 0x16d6f14  kMinWaterIceThreshold
+float g_kMinWaterIceVacuum = 0.0f;       // 0x16d6f18  kMinWaterIceVacuum
+float g_kMinWaterIceAtmosphere = 0.0f;   // 0x16d6f1c  kMinWaterIceAtmosphere
+float g_kMinWaterAtmosphere = 0.0f;      // 0x16d6f20  kMinWaterAtmosphere
+float g_kMinWaterVacuumThreshold = 0.0f; // 0x16d6f24  kMinWaterVacuumThreshold
+float g_kMinWaterHeatLow = 0.0f;         // 0x16d6f28  kMinWaterHeatThresholdLow
+float g_kMinWaterHeatHigh = 0.0f;        // 0x16d6f2c  kMinWaterHeatThresholdHigh
+float g_kMaxWater = 0.0f;                // 0x16d6f30  kMaxWater
+float g_kMaxWaterT2 = 0.0f;              // 0x16d6f34  kMaxWaterThreshold2
 class Property {
 public:
     float*   GetValueFloat();     // 0x41ea70  SP::GetPropertyAsFloat
@@ -69,9 +69,9 @@ struct PropListRef {
 uint32_t TerraDistClass(float x, float y);                       // 0xfc2080
 void     TerraBlend(float* out, float a, float b);               // 0xfc20e0
 float    TerraStrengthPick(float a, float b, float radius);      // 0xfc2300
-extern float g_kTerraformRadiusT1;       // 0x15b1660  kTerraformRadiusT1
-extern float g_kTerraformRadiusT2;       // 0x15b1664  kTerraformRadiusT2
-extern float g_kTerraformRadiusT3;       // 0x15b1668  kTerraformRadiusT3
+float g_kTerraformRadiusT1 = 0.3f;       // 0x15b1660  kTerraformRadiusT1
+float g_kTerraformRadiusT2 = 0.2f;       // 0x15b1664  kTerraformRadiusT2
+float g_kTerraformRadiusT3 = 0.1f;       // 0x15b1668  kTerraformRadiusT3
 // ---- items of slice s00fc2080 end
 
 // @ 0x00fc1fd0

@@ -191,7 +191,7 @@ inline unsigned strlen_(const char* s)
 
 // ---- items of slice s0091b5d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_vtbl_mapfile[];      // 0x0143ce60
-extern "C" char g_s_eastl[];           // 0x013f2150  "EASTL"
+extern "C" char g_s_eastl[] = "EASTL";           // 0x013f2150  "EASTL"
 extern "C" char g_s_srcpath[];         // 0x013ebb38
 typedef unsigned char  u8;
 typedef unsigned short u16;

@@ -25,33 +25,33 @@ typedef unsigned int size_type;
 
 extern char gEmptyString16[];  // 0x01667bac eastl::gEmptyString16
 extern char kEastlFile[];      // 0x013ebb38 "...EASTL/allocator.h"
-extern char kEastlTag[];       // 0x013f2150 "EASTL"
+char kEastlTag[] = "EASTL";       // 0x013f2150 "EASTL"
 
-extern int gTrixieClass;       // 0x0166ef44
-extern int gSymOutlet1Lo;      // 0x0166ef24
-extern int gSymOutlet1Hi;      // 0x0166ef28
-extern int gSymOutlet2Lo;      // 0x0166ef14
-extern int gSymOutlet2Hi;      // 0x0166ef18
-extern int gSymDefaultLo;      // 0x0166ef2c
-extern int gSymDefaultHi;      // 0x0166ef30
-extern int gSymClassLo;        // 0x0166ef0c
-extern int gSymClassHi;        // 0x0166ef10
-extern int gSymReadLo;         // 0x0166ef1c
-extern int gSymReadHi;         // 0x0166ef20
-extern int gSymUseLo;          // 0x0166ef3c
-extern int gSymUseHi;          // 0x0166ef40
-extern int gSymAttrALo;        // 0x0166ef04
-extern int gSymAttrAHi;        // 0x0166ef08
-extern int gSymAttrBLo;        // 0x0166ef34
-extern int gSymAttrBHi;        // 0x0166ef38
+int gTrixieClass = 0;       // 0x0166ef44
+int gSymOutlet1Lo = 0;      // 0x0166ef24
+int gSymOutlet1Hi = 0;      // 0x0166ef28
+int gSymOutlet2Lo = 0;      // 0x0166ef14
+int gSymOutlet2Hi = 0;      // 0x0166ef18
+int gSymDefaultLo = 0;      // 0x0166ef2c
+int gSymDefaultHi = 0;      // 0x0166ef30
+int gSymClassLo = 0;        // 0x0166ef0c
+int gSymClassHi = 0;        // 0x0166ef10
+int gSymReadLo = 0;         // 0x0166ef1c
+int gSymReadHi = 0;         // 0x0166ef20
+int gSymUseLo = 0;          // 0x0166ef3c
+int gSymUseHi = 0;          // 0x0166ef40
+int gSymAttrALo = 0;        // 0x0166ef04
+int gSymAttrAHi = 0;        // 0x0166ef08
+int gSymAttrBLo = 0;        // 0x0166ef34
+int gSymAttrBHi = 0;        // 0x0166ef38
 
-extern char kStrSymDefault[];  // 0x01409070
-extern char kStrSymRead[];     // 0x01453aac
+char kStrSymDefault[] = "list";  // 0x01409070
+char kStrSymRead[] = "read";     // 0x01453aac
 extern char kStrSymUse[];      // 0x01453a40
-extern char kStrSymOutlet2[];  // 0x01453aa4
-extern char kStrSymAttrA[];    // 0x01453b84
-extern char kStrSymAttrB[];    // 0x01453b7c
-extern char kStrSymTrixie[];   // 0x01453b90
+char kStrSymOutlet2[] = "bang";  // 0x01453aa4
+char kStrSymAttrA[] = "shuffler";    // 0x01453b84
+char kStrSymAttrB[] = "rhythm";    // 0x01453b7c
+char kStrSymTrixie[] = "trixie";   // 0x01453b90
 
 extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  // 0x011e0744 (memcpy thunk)
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);

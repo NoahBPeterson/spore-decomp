@@ -57,7 +57,7 @@ struct SocketErrorPOD {
     SocketErrorPOD(int t) { mErrorType = t; mErrorString[0] = 0; }
 };
 
-extern "C" int g_sockAddrInit;                              // 0x0166AAA4
+extern "C" int g_sockAddrInit = 0;                              // 0x0166AAA4
 extern "C" SocketAddressPOD g_sockLocalAddress;             // 0x0166AA88
 bool __cdecl Sockets_GetCurrentMachineAddress(IPAddress* out, unsigned int index);  // 0x0094C1D0
 void Fn0094d350();                                          // 0x0094D350

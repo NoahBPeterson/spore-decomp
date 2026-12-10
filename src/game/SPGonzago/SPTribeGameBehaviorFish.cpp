@@ -296,16 +296,16 @@ extern "C" double __cdecl sqrt(double);
 extern float DAT_01572070;    // 0x01572070
 extern float DAT_0157206c;    // 0x0157206c
 extern float DAT_01687a14;    // 0x01687a14
-extern float DAT_01687a10;    // 0x01687a10
-extern float DAT_0169eee0;    // 0x0169eee0
-extern float DAT_0169eee4;    // 0x0169eee4
+float DAT_01687a10 = 0.0f;    // 0x01687a10
+float DAT_0169eee0 = 0.0f;    // 0x0169eee0
+float DAT_0169eee4 = 0.0f;    // 0x0169eee4
 extern float DAT_0169eee8;    // 0x0169eee8
-extern int   DAT_0169ef34;    // 0x0169ef34
-extern int   DAT_0169ef38;    // 0x0169ef38
-extern int   DAT_0169ef3c;    // 0x0169ef3c
+int DAT_0169ef34 = 0;    // 0x0169ef34
+int DAT_0169ef38 = 0;    // 0x0169ef38
+int DAT_0169ef3c = 0;    // 0x0169ef3c
 extern int   DAT_0158128c;    // 0x0158128c
-extern int   DAT_015841a8;    // 0x015841a8
-extern int   DAT_015841ac;    // 0x015841ac
+int DAT_015841a8 = -1079702694;    // 0x015841a8
+int DAT_015841ac = -1214403380;    // 0x015841ac
 extern float DAT_01581298;    // 0x01581298
 extern float DAT_0158129c;    // 0x0158129c
 extern float DAT_015812a0;    // 0x015812a0

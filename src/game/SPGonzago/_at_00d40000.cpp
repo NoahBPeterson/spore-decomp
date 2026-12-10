@@ -46,7 +46,7 @@ struct ButtonTable
     uint32_t mBase1;                      // +0x0d4 (first id of categories 3/4)
 };
 
-extern ButtonTable* gButtonTable;         // 0x0169e3ec
+ButtonTable* gButtonTable = 0;         // 0x0169e3ec
 
 struct WString
 {

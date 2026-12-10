@@ -485,52 +485,52 @@ extern "C" f32* FUN_0059aed0_s00d2_2f30(void* out, void* basis, void* orient);  
 // ---- items of slice s00d22f30 end
 
 // ---- items of slice s00d247f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDeg2Rad;   // 0x0147a304
-extern const float kHalfDeg;   // 0x0147a330
-extern bool g_158275c;
-extern bool g_158275e;
-extern bool g_158275f;
-extern float g_1582760;
-extern float g_1582764;
-extern float g_1582768;
-extern float g_158276c;
-extern float g_1582770;
-extern float g_1582774;
-extern float g_1582778;
-extern float g_158277c;
-extern float g_1582780;
-extern bool g_1582786;
-extern float g_15827a4;
-extern float g_15827a8;
-extern float g_15827b0;
-extern float g_15827b4;
-extern float g_15827b8;
-extern float g_15827bc;
-extern float g_15827c0;
-extern float g_15827c4;
-extern float g_15827c8;
-extern float g_15827cc;
-extern float g_15827d0;
-extern float g_15827d4;
-extern float g_15827d8;
-extern float g_15827f4;
-extern float g_15827f8;
-extern float g_15827fc;
-extern float g_1582850;
-extern float g_1582854;
-extern float g_1582858;
-extern float g_158285c;
-extern float g_1582860;
-extern float g_1582864;
+extern const float kDeg2Rad = 0.017453292f;   // 0x0147a304
+extern const float kHalfDeg = 0.0034906585f;   // 0x0147a330
+bool g_158275c = true;
+bool g_158275e = true;
+bool g_158275f = true;
+float g_1582760 = 20.0f;
+float g_1582764 = 0.3f;
+float g_1582768 = 0.3f;
+float g_158276c = 1.0f;
+float g_1582770 = 10.0f;
+float g_1582774 = 1.0f;
+float g_1582778 = 3.0f;
+float g_158277c = 0.3f;
+float g_1582780 = 0.5f;
+bool g_1582786 = true;
+float g_15827a4 = 8.0f;
+float g_15827a8 = 2.0f;
+float g_15827b0 = 2.0f;
+float g_15827b4 = 0.65f;
+float g_15827b8 = 0.5f;
+float g_15827bc = 0.5f;
+float g_15827c0 = 1.0f;
+float g_15827c4 = 0.3f;
+float g_15827c8 = 0.3f;
+float g_15827cc = 2.5f;
+float g_15827d0 = 0.01f;
+float g_15827d4 = 0.2f;
+float g_15827d8 = 2.0f;
+float g_15827f4 = 20.0f;
+float g_15827f8 = 20.0f;
+float g_15827fc = 0.5f;
+float g_1582850 = -0.2617994f;
+float g_1582854 = 0.2617994f;
+float g_1582858 = 1.4835298f;
+float g_158285c = 0.5235988f;
+float g_1582860 = 0.61086524f;
+float g_1582864 = 1.4835298f;
 extern const float g_13eb95c;   // 0x013eb95c
 extern const float g_1470f1c;   // 0x01470f1c
-extern float g_1582870;
-extern float g_1582874;
-extern bool g_169de80;
-extern bool g_169de81;
-extern bool g_169de82;
-extern bool g_169de83;
-extern bool g_169de84;
+float g_1582870 = 1.5707964f;
+float g_1582874 = 0.17453292f;
+bool g_169de80 = false;
+bool g_169de81 = false;
+bool g_169de82 = false;
+bool g_169de83 = false;
+bool g_169de84 = false;
 extern char g_Mode_1654c10;
 extern char g_Mode_1654c01;
 struct Property {
@@ -708,10 +708,10 @@ struct cCamView {
 // ---- items of slice s00d26790 end
 
 // ---- items of slice s00d27a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kEpsilon;        // 0x0147a31c  (1.5258789e-05)
-extern float gRotAxisX;       // 0x0169df5c
-extern float gRotAxisY;       // 0x0169df60
-extern float gRotAxisZ;       // 0x0169df64
+float kEpsilon = 1.5258789e-05f;        // 0x0147a31c  (1.5258789e-05)
+float gRotAxisX = 0.0f;       // 0x0169df5c
+float gRotAxisY = 0.0f;       // 0x0169df60
+float gRotAxisZ = 0.0f;       // 0x0169df64
 #pragma intrinsic(sqrt, fabs, sin, cos)
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -878,9 +878,9 @@ struct Cam {
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d25ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13eb8c8;
+float g_13eb8c8 = 0.3f;
 extern float g_1485720;
-extern uint8_t g_169defc;
+uint8_t g_169defc = 0;
 #ifndef nullptr
 #endif
 #pragma intrinsic(fabs)

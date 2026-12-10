@@ -645,7 +645,7 @@ namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList_s005e_f440* list, uint32_t id, void* result); // 0x006a12a0
 }
 namespace SP {
-extern bool gbSwatchPlannerMode;  // 0x0151b854
+bool gbSwatchPlannerMode = true;  // 0x0151b854
 }
 namespace SP {
 class cSPPaletteItem_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int>, public EA::COM::IUnknown32_s005e_f440 {

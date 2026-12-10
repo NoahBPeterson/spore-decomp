@@ -86,7 +86,7 @@ bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endi
 
 // ---- items of slice s00c88e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_vtable1473758[]; // 0x01473758
-extern uint32_t g_init1695310; // 0x01695310
+uint32_t g_init1695310 = 0; // 0x01695310
 struct Vec3 { float x, y, z; };
 struct Transform;
 struct cViewerShim {

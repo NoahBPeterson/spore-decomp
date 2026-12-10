@@ -3879,7 +3879,7 @@ struct WinGrid_s0097_b110 {
 };
 }
 namespace Gr {
-extern unsigned g_recalcDepth;    // 0x166b20c
+unsigned g_recalcDepth = 0;    // 0x166b20c
 }
 namespace Gr {
 struct WinGridIface_s0097_b110 {

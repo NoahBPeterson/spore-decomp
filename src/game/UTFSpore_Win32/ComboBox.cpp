@@ -25,10 +25,10 @@ extern uint8_t g_vtbl_WinComboBox3[];       // 0x01441700
 extern uint8_t g_vtbl_WinComboBox4[];       // 0x014416f4
 extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 
-extern float g_kTwoThirds;                  // 0x01470f1c
+float g_kTwoThirds = 2.0f;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
 extern float g_kOne;                        // 0x01485720
-extern float g_kOneQuarter;                 // 0x013eb8a0
+float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
 // unnamed retail callees (address in the comment)

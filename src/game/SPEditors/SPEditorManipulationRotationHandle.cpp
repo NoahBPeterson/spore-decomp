@@ -234,9 +234,9 @@ class RotationHandle : public BaseManip, public EA::RefCountVTemplate_s005b_4170
 // ---- items of slice s005b4170 end
 
 // ---- items of slice s005b5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kSnapThresholds[6];  // 0x013f7608
+extern const float kSnapThresholds[6] = { 0.05f, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f };  // 0x013f7608
 extern float kPi;                       // 0x01512d60
-extern float kTwoPi;                    // 0x015e9fd8
+float kTwoPi = 0.0f;                    // 0x015e9fd8
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"

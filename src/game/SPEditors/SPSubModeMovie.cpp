@@ -523,9 +523,9 @@ virtual void p8();
 };
 extern IPropList* gAppProperties;   // 0x015FD918
 extern const wchar_t gDfltText[];   // 0x013EC468
-extern const wchar_t gDflt13fe144[];   // 0x013FE144
-extern const wchar_t gFmt13fe12c[];    // 0x013FE12C
-extern const uint32_t gMsgTable[12];   // 0x013FF09C
+extern const wchar_t gDflt13fe144[] = L"***";   // 0x013FE144
+extern const wchar_t gFmt13fe12c[] = L" %s";    // 0x013FE12C
+extern const uint32_t gMsgTable[12] = { 0x5493aeb, 0x55e5212, 0x55e8be4, 0x44db12e, 0x5b96086, 0x5b98f52, 0x5bd6378, 0x5dd52c7, 0x5d2c5c0, 0x62ff413, 0x62ff415, 0x62ff414 };   // 0x013FF09C
 extern void* gCalloutWhere;                                          // 0x0152481C
 extern const wchar_t gUrlDelims[];   // 0x013FA030
 extern char* gRecordingStopped;                       // 0x0152443C

@@ -184,7 +184,7 @@ namespace SP {
 Vec3* normalized_safe(Vec3* out, const Vec3* in);                 // 0x00449c20
 }
 namespace SP {
-extern const float kA_1687a40;     // 0x1687a40
+extern const float kA_1687a40 = 0.0f;     // 0x1687a40
 }
 namespace SP {
 extern const float kA_1582e60;     // 0x1582e60
@@ -196,16 +196,16 @@ namespace SP {
 extern const float kFive;          // 0x1486110
 }
 namespace SP {
-extern const float kThree;         // 0x13eb95c
+extern const float kThree = 3.0f;         // 0x13eb95c
 }
 namespace SP {
-extern const float kSeven;         // 0x13f8698
+extern const float kSeven = 7.0f;         // 0x13f8698
 }
 namespace SP {
-extern unsigned gU_1584100;        // 0x1584100
+unsigned gU_1584100 = 0x4f65994;        // 0x1584100
 }
 namespace SP {
-extern unsigned gU_1584104;        // 0x1584104
+unsigned gU_1584104 = 0x4f65995;        // 0x1584104
 }
 namespace SP {
 struct EatState {                    // FUN_00d70ed0 / FUN_00d70b10 node state
@@ -236,7 +236,7 @@ bool  FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP:
 // ---- items of slice s00d70080 end
 
 // ---- items of slice s00d70fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float   g_f01582e30;          // 0x01582e30
+float g_f01582e30 = 20.0f;          // 0x01582e30
 extern float   g_f01687a00;          // 0x01687a00
 static const float g_f0148fddc = 8.9090996e+20f;          // 0x0148fddc (1.5258789e-05)
 typedef unsigned int u32;

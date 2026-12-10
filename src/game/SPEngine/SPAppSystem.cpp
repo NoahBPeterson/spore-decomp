@@ -550,8 +550,8 @@ struct RCVec {
     void DoInsertValue(RCObj** position, RCObj* const* value);
 };
 
-extern uint32_t gJobPriority;       // 0x0163939c
-extern uint8_t  gMultiCoreFlag;     // 0x0154c478
+uint32_t gJobPriority = 0;       // 0x0163939c
+uint8_t gMultiCoreFlag = 1;     // 0x0154c478
 extern uint32_t gAppPropertiesSlot; // 0x01639470
 
 struct IRefObj {

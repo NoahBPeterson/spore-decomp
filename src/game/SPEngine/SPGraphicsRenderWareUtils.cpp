@@ -51,7 +51,7 @@ struct KDTreeDesc {
 extern "C" void* __cdecl FUN_011f1340(int a);                             // @ 0x11f1340
 extern unsigned int g_16fa38c, g_16f9218, g_16f923c;
 extern unsigned int g_16f922c, g_16f9230, g_16f921c, g_16f9244, g_16f9240;
-extern unsigned int g_16fa3a8;
+unsigned int g_16fa3a8 = 0;
 extern unsigned int g_16fa380;
 static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 

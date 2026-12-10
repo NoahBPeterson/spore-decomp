@@ -34,9 +34,9 @@ extern void  __fastcall Transform_Ctor(void* t);              // 0x409930 (ecx =
 extern void  __fastcall TrianglePinningInfo_Ctor(void* p);    // FUN_004e8f70 (ecx = this)
 extern void  __fastcall TrianglePinningInfo_Dtor(void* p);    // FUN_004ae250 (ecx = this)
 extern const float kDeformVec0;  // 0x15d4fd8
-extern const float kDeformVec1;  // 0x15d4fdc
-extern const float kDeformVec2;  // 0x15d4fe0
-extern const float kPreviewDelta;                          // 0x1471064 (0.5f)
+extern const float kDeformVec1 = 0.0f;  // 0x15d4fdc
+extern const float kDeformVec2 = 0.0f;  // 0x15d4fe0
+extern const float kPreviewDelta = 0.5f;                          // 0x1471064 (0.5f)
 extern char gEmptyString[];                                // 0x1667bac
 
 // ---- items of slice s0047f520 begin (TODO(rewrite): local stubs, replace by canonical classes)

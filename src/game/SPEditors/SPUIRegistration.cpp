@@ -622,11 +622,11 @@ extern const wchar_t* gMainFrameName;         // 0x01520a0c
 extern const wchar_t* gRegistrationCodeName;  // 0x01520a1c
 extern const wchar_t* gRegKeyDefault;         // 0x01520a04
 extern const wchar_t* gRegKeyModal;           // 0x01520a08
-extern const wchar_t gTypeAttr[];             // 0x013f36bc L"type"
-extern const wchar_t gNameAttr[];             // 0x013f3868 L"name"
+extern const wchar_t gTypeAttr[] = L"type";             // 0x013f36bc L"type"
+extern const wchar_t gNameAttr[] = L"name";             // 0x013f3868 L"name"
 extern const wchar_t gLineBreakSeq[];         // 0x013faf54
 extern const wchar_t gSpaceSeq[];             // 0x013ec468
-extern uint8_t   gFlag1520a24;      // 0x1520a24
+uint8_t gFlag1520a24 = 1;      // 0x1520a24
 struct IConfigManager_s0062_0ef0 {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual void SetValue(uint32_t key, int value);  // +0x2c

@@ -159,22 +159,22 @@ namespace SP {
 LayoutMgr* FUN_00af13b0();                                                      // 0x00af13b0 (takes no argument)
 }
 namespace SP {
-extern const float kA_1687a20;     // 0x1687a20
+extern const float kA_1687a20 = 0.0f;     // 0x1687a20
 }
 namespace SP {
-extern const float kA_1687a28;     // 0x1687a28
+extern const float kA_1687a28 = 0.0f;     // 0x1687a28
 }
 namespace SP {
-extern const float kA_13f08e4;     // 0x13f08e4  (1.25)
+extern const float kA_13f08e4 = 1.25f;     // 0x13f08e4  (1.25)
 }
 namespace SP {
-extern const float kTwo;           // 0x1470f1c
+extern const float kTwo = 2.0f;           // 0x1470f1c
 }
 namespace SP {
-extern const float kThree2;        // 0x13eb8c8  (0.3)
+extern const float kThree2 = 0.3f;        // 0x13eb8c8  (0.3)
 }
 namespace SP {
-extern unsigned gU_15840fc;        // 0x15840fc
+unsigned gU_15840fc = 0x81d12704;        // 0x15840fc
 }
 namespace SP {
 bool SLEEP_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, unsigned a3, int* st, int, float dt);

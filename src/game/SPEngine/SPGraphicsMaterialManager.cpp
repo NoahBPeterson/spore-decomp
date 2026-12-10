@@ -51,9 +51,9 @@ extern const char kMutexParams[];                       // 0x0140c860
 extern char g_mutexParams;                              // 0x0140c860
 extern const char gMutexParams[];                       // 0x0140c860
 extern "C" uint32_t g_1535f60;                          // 0x01535f60
-extern "C" uint32_t g_1535f6c;                          // 0x01535f6c
-extern uint32_t gGroupMaterialsA;                       // 0x01535f64
-extern uint32_t gGroupMaterialsB;                       // 0x01535f60
+extern "C" uint32_t g_1535f6c = 0x40212004;                          // 0x01535f6c
+uint32_t gGroupMaterialsA = 0x40212001;                       // 0x01535f64
+uint32_t gGroupMaterialsB = 0x40212000;                       // 0x01535f60
 extern void* gEmptyBucketArray[2];                      // 0x0154df28
 extern char vtblMaterialManagerA[];                     // 0x0140c908
 extern char vtblMaterialManagerB[];                     // 0x0140c904

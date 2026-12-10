@@ -240,9 +240,9 @@ extern "C" cNotifier67dd50* FUN_0067dd50();                // 0x0067dd50
 extern "C" cHSM67de40*      FUN_0067de40();                // 0x0067de40
 
 // ---- items of slice s00e44d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gkHalf;                                   // 0x01471064  (0.5f)
-extern const float gkSettleTime;                             // 0x01486374  (0.8f)
-extern const float gkHoldTime;                               // 0x01481ca8  (0.2f)
+extern const float gkHalf = 0.5f;                                   // 0x01471064  (0.5f)
+extern const float gkSettleTime = 0.8f;                             // 0x01486374  (0.8f)
+extern const float gkHoldTime = 0.2f;                               // 0x01481ca8  (0.2f)
 typedef unsigned char uchar;
 extern uchar gPendingUpgrade;                                // 0x015a5a84
 struct TimedPropertyPart {
@@ -369,10 +369,10 @@ extern "C" void   __cdecl FUN_005e4560(void* a, void* b);                       
 extern "C" void*  __cdecl FUN_005e2cb0(void* a);                                    // 0x005e2cb0
 extern "C" void   __cdecl FUN_005e2ca0(void* a);                                    // 0x005e2ca0
 extern "C" void   __cdecl FUN_00e3b390(void* evt, int a, int b);                    // 0x00e3b390
-extern uint8_t DAT_015a5a85;                                // 0x015a5a85 (used in a goto function)
+uint8_t DAT_015a5a85 = 1;                                // 0x015a5a85 (used in a goto function)
 struct TimelineItemColor { float r, g, b; };
 TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
-extern int     DAT_015a5b30;                                // 0x015a5b30
+int DAT_015a5b30 = 1111900416;                                // 0x015a5b30
 typedef unsigned int uintptr_t;
 struct Object_s00e4_5760 {
     virtual int  AddRef();                 // +0x00 0x00432a50
@@ -531,10 +531,10 @@ extern "C" void* PTR_AddRef_014823a8;   // 0x14823a8
 extern "C" void* PTR_FUN_01482398;      // 0x1482398
 extern "C" void* PTR_AddRef_013ec458;   // 0x13ec458
 extern "C" void* PTR_AddRef_013eb938;   // 0x13eb938
-extern "C" float  DAT_013f4fd0;         // 0x13f4fd0
-extern "C" float  DAT_013f6a30;         // 0x13f6a30
+extern "C" float DAT_013f4fd0 = 4.2949673e+09f;         // 0x13f4fd0
+extern "C" float DAT_013f6a30 = 0.008f;         // 0x13f6a30
 extern "C" float  DAT_01485720;         // 0x1485720
-extern "C" float  DAT_01471064;         // 0x1471064
+extern "C" float DAT_01471064 = 0.5f;         // 0x1471064
 extern "C" unsigned short gEmptyString16;       // 0x1667bac
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char  u8;

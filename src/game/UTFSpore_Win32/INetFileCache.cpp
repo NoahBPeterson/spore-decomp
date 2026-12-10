@@ -333,7 +333,7 @@ public:
 }
 namespace EA {
 namespace Internet {
-extern const wchar_t kCacheExt[];   // L".cache" @ 0x0143F638
+extern const wchar_t kCacheExt[] = L".cache";   // L".cache" @ 0x0143F638
 }
 }
 namespace EA {

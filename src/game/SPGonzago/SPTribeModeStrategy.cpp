@@ -125,9 +125,9 @@ extern void*  g_propList1581288;                               // 0x01581288
 extern void*  g_testSystem;                                   // 0x015fd928
 extern uint32_t g_arr157f528[];                               // 0x0157f528
 extern uint32_t g_arr14774d8[];                               // 0x014774d8
-extern uint8_t  g_157f524;                                    // 0x0157f524
-extern uint8_t  g_157f525;                                    // 0x0157f525
-extern const float g_1485548;                                 // 0x01485548  1.5f
+uint8_t g_157f524 = 1;                                    // 0x0157f524
+uint8_t g_157f525 = 1;                                    // 0x0157f525
+extern const float g_1485548 = 1.5f;                                 // 0x01485548  1.5f
 static const float g_14774d0 = 2500.0f;                                 // 0x014774d0  2500.0f
 static const float g_1485720 = 1.0f;                                 // 0x01485720
 extern void*  g_vt14774c4;                                    // 0x014774c4
@@ -246,8 +246,8 @@ struct cRefBase {
 
 // ---- items of slice s00cd5550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_fltmax = 3.4028234663852886e+38f;         // 0x01477430
-extern const float   g_flt_158133c;    // 0x0158133c
-extern const float   g_flt_1473c70;    // 0x01473c70
+extern const float g_flt_158133c = 0.0f;    // 0x0158133c
+extern const float g_flt_1473c70 = 10.0f;    // 0x01473c70
 extern const float   g_flt_1486110;    // 0x01486110
 extern const float   g_flt_15812dc;    // 0x015812dc
 extern float         g_1559bdc[];      // 0x01559bdc float table (stride 2 floats)
@@ -1600,13 +1600,13 @@ struct cPlayer {
 
     bool Read(cIOStream* pStream);                               // 0x00cde160
 };
-extern u32 gSpaceInventoryFlags;                                 // 0x0157f18c
+u32 gSpaceInventoryFlags = 0x40686000;                                 // 0x0157f18c
 // ---- items of slice s00cdd500 end
 
 // ---- items of slice s00cde2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  DAT_015fd928;                                 // 0x015fd928
-extern float  DAT_014771f8;                                 // 0x014771f8
-extern float  DAT_014763b8;                                 // 0x014763b8
+float DAT_014771f8 = 225.0f;                                 // 0x014771f8
+float DAT_014763b8 = 150.0f;                                 // 0x014763b8
 static const char DAT_013ebc58[] = "App";                           // 0x013ebc58
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void* FUN_00b969a0(void* first, void* last, void* dest);   // 0x00b969a0  _Uninitialized_copy
@@ -2940,7 +2940,7 @@ extern void* g_1581288;        // 0x01581288
 extern uint32_t g_169b27c;     // 0x0169b27c
 static const char g_StrTRGMac[] = "TRG-CamRotate-MAC";    // 0x01477468
 static const char g_StrTRG[] = "TRG-CamRotate";       // 0x01477458
-extern const char g_StrTRGBegin[];  // 0x014774a4
+extern const char g_StrTRGBegin[] = "TRG_Begin";  // 0x014774a4
 static const float g_fltOne = 1.0f;        // 0x01485720
 static const float g_fltTwo = 2.0f;        // 0x01470f1c
 struct HashNode {
@@ -3116,7 +3116,7 @@ struct ThemeMgr { char pad[0x100]; ThemeMgr(); };
 
 // ---- items of slice s00cd9da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gTribeConfigName;                               // 0x0167EA54
-extern float    gTribeF0;                                       // 0x01581280
+float gTribeF0 = 0.0f;                                       // 0x01581280
 extern uint32_t gTribePropId;                                   // 0x01581288
 struct cMotiveTuning;
 struct cTribeModeStrategy_s00cd_9da0;
@@ -3761,7 +3761,7 @@ struct cTribeModeStrategy_s00cd_7100 {
 struct cEventLog_s00cd_7100 {
     void PostFeedbackEvent(u32 event, u32 category, int a, int b, int c, int d);  // 0x00dd8640
 };
-extern cTribeModeStrategy_s00cd_7100* gTribeModeStrategy_0169b2c8;   // 0x0169b2c8
+cTribeModeStrategy_s00cd_7100* gTribeModeStrategy_0169b2c8 = 0;   // 0x0169b2c8
 cEventLog_s00cd_7100* EventLog_00b3d3e0_s00cd_7100();                           // 0x00b3d3e0
 // ---- items of slice s00cd7100 end
 

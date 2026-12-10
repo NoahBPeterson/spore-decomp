@@ -48,8 +48,8 @@ namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 extern uint8_t gVarListDataFruit[];     // 0x01567860
 extern uint8_t gVarListDataGame[];      // 0x0167b858
 extern uint8_t gStateData[];            // 0x01567410
-extern uint32_t gFruitMessageIds[];     // 0x0145c6b0
-extern uint32_t gNextFruitId;           // 0x0167af58
+uint32_t gFruitMessageIds[4] = { 0x25630b7, 0x477c00d, 0x2e9977e, 0x2f3fc35 };     // 0x0145c6b0
+uint32_t gNextFruitId = 0;           // 0x0167af58
 #define VSLOT(n) virtual void _v##n();
 class cVector2 {
 public:
@@ -452,7 +452,7 @@ struct cTreeClumpVector {
 void DestroyTreeClumpData(cTreeClumpData* pClump, const void* pType, const wchar_t* pName);
 struct TreeClumpArchive { bool AddChild(void* data, const void* type, const wchar_t* name); };
 extern const char gTreeClumpType; // 0x01567428
-extern const wchar_t gTreeClumpName[]; // 0x0145c4b0
+extern const wchar_t gTreeClumpName[] = L"cTreeClumpData"; // 0x0145c4b0
 void operator_delete__(void* pMemory);
 typedef unsigned int       u32;
 struct CRBTreeFind {
@@ -2126,22 +2126,22 @@ namespace Simulator {
 extern uint64_t sFruitDefault;        // 0x0167bab8
 }
 namespace Simulator {
-extern uint32_t sSeqIdDefault;        // 0x0167bac0
+uint32_t sSeqIdDefault = 0;        // 0x0167bac0
 }
 namespace Simulator {
-extern uint32_t sSeqIndexDefault;     // 0x0167bac4
+uint32_t sSeqIndexDefault = 0;     // 0x0167bac4
 }
 namespace Simulator {
 extern uint32_t sSizeBracketDefault;  // 0x0167bac8
 }
 namespace Simulator {
-extern float sBaseRadiusDefault;      // 0x0167badc
+float sBaseRadiusDefault = 0.0f;      // 0x0167badc
 }
 namespace Simulator {
-extern float sCanopyRadiusDefault;    // 0x0167bae0
+float sCanopyRadiusDefault = 0.0f;    // 0x0167bae0
 }
 namespace Simulator {
-extern float sHeightDefault;          // 0x0167bae4
+float sHeightDefault = 0.0f;          // 0x0167bae4
 }
 namespace Simulator {
 extern uint8_t sRemovedDefault;       // 0x0167bae8
@@ -2399,7 +2399,7 @@ extern "C" void   FUN_005f4e10(void* first, void* last, void* dst);      // 4-by
 extern "C" void   FUN_006782c0(void* first, void* last, void* dst);      // 4-byte copy-back
 extern "C" void   FUN_011e0744(void* self, void* value, int n);          // vector<bool>::DoInsertValue
 extern float g_156741c;                          // default orientation
-extern uint32_t g_15673b8;                       // list capacity limit
+uint32_t g_15673b8 = 864;                       // list capacity limit
 template<class T> static inline T& At(void* p, unsigned o) { return *(T*)((char*)p + o); }
 struct Vector3 {
     float x, y, z;
@@ -2815,9 +2815,9 @@ RBNode* __cdecl RBTreeIncrement(RBNode* n);             // 0x921580
 // ---- items of slice s00b07980 end
 
 // ---- items of slice s00b08670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_15673a4;                 // 0x015673a4 (state-2 timeout)
-extern uint32_t g_167b550;                 // 0x0167b550 (state-4 timeout)
-extern uint32_t g_167afa8;                 // 0x0167afa8
+uint32_t g_15673a4 = 50000;                 // 0x015673a4 (state-2 timeout)
+uint32_t g_167b550 = 0;                 // 0x0167b550 (state-4 timeout)
+uint32_t g_167afa8 = 0;                 // 0x0167afa8
 extern const float g_1485720;              // 0x01485720 (_HK_REAL_ONE)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 #define CAT2_(a, b) a##b
@@ -9924,7 +9924,7 @@ struct SimCivObject_c7 {
     int   Func705c0(int amount);                             // 0x00c705c0
     void  SetPlanetTechLevel(int level);                     // 0x00c706d0
 };
-extern float  DAT_013f4fd0_c7;                            // 4294967296.0f (uint->float bias)
+float DAT_013f4fd0_c7 = 4.2949673e+09f;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
 struct SimSingletonOps {
     void* Construct();                                       // 0x00ae5c30  SimSingleton::SimSingleton

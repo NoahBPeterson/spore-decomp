@@ -151,17 +151,17 @@ extern u16     gEmptyString16Cap[];   // (0x1667bad)
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // Script keywords the light parser registers its commands under (one table in retail).
 const char* gLightScriptKeywords[7] = { "light", "type", "life", "color", "strength", "size", "spotWidth" };
-extern const char g_str_LightType[];         // 0x01458974
-extern const char g_str_LightLife[];         // 0x01458960
-extern const char g_str_LightColor[];        // 0x01458948
-extern const char g_str_LightStrength[];     // 0x01458930
-extern const char g_str_LightSize[];         // 0x0145891c
-extern const char g_str_LightSpotWidth[];    // 0x01458900
-extern const char g_str_LightEffect[];       // 0x014589a0
-extern const char g_str_GroupLight[];        // 0x01458988
+extern const char g_str_LightType[] = "ArgScript/LightType";         // 0x01458974
+extern const char g_str_LightLife[] = "ArgScript/LightLife";         // 0x01458960
+extern const char g_str_LightColor[] = "ArgScript/LightColor";        // 0x01458948
+extern const char g_str_LightStrength[] = "ArgScript/LightStrength";     // 0x01458930
+extern const char g_str_LightSize[] = "ArgScript/LightSize";         // 0x0145891c
+extern const char g_str_LightSpotWidth[] = "ArgScript/LightSpotWidth";    // 0x01458900
+extern const char g_str_LightEffect[] = "ArgScript/LightEffect";       // 0x014589a0
+extern const char g_str_GroupLight[] = "ArgScript/GroupLight";        // 0x01458988
 extern const char g_str_ambient[];           // 0x01565248 (table->name)
-extern const char g_str_penumbra[];          // 0x014589b8
-extern const char g_str_Swarm[];             // 0x013f1fdc
+extern const char g_str_penumbra[] = "penumbra";          // 0x014589b8
+extern const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
 extern void* g_vtbl_LightType;      // 0x01458870
 extern void* g_vtbl_LightLife;      // 0x01458888
 extern void* g_vtbl_LightColor;     // 0x014588a0

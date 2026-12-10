@@ -103,7 +103,7 @@ extern float gZeroF;             // 0x01485378  0.0f
 extern float gFiveF;             // 0x01486110  5.0f
 extern float gWaterSearchDist;   // 0x01582e8c  100.0f
 extern float gFiftyF;            // 0x01582f5c  50.0f
-extern float gViewerOrigin[3];   // 0x01693e50..0x01693e58
+float gViewerOrigin[3];   // 0x01693e50..0x01693e58
 extern int   gViewerGuard;       // 0x01693e4c
 extern SP::cDataSerializerGeneric gEggSerializerList; // 0x015778f0
 #pragma warning(disable : 4100)
@@ -117,7 +117,7 @@ struct cSpeciesMgr {
 void* GetProfile(const void* key);              // 0x4df550
 void* GetAvatarProfile();                       // 0x4df420
 };
-extern u32   gViewerData[3];     // 0x01693e40..0x01693e48
+u32 gViewerData[3];     // 0x01693e40..0x01693e48
 namespace SP {
 struct Vec3 { float x, y, z; };
 }
@@ -627,13 +627,13 @@ namespace Simulator {
 struct Vec3Default { float x, y, z; };
 }
 namespace Simulator {
-extern float sDNAEvolutionThresholdDefault;   // 0x01693e3c
+float sDNAEvolutionThresholdDefault = 0.0f;   // 0x01693e3c
 }
 namespace Simulator {
 extern float sHerdDefaultVec3[3];             // 0x01693e40
 }
 namespace Simulator {
-extern unsigned int sHerdDefaultVec3Guard;   // 0x01693e4c
+unsigned int sHerdDefaultVec3Guard = 0;   // 0x01693e4c
 }
 namespace Simulator {
 void SetDefault_00c6a0e0(Attribute* pAttr);  // 0x00c6a0e0

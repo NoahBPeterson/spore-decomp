@@ -202,7 +202,7 @@ public:
 // ---- items of slice s00d7a5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720;         // 1.0f
 extern float g_1687a00;         // 1.0f
-extern float g_1687a0c;         // threshold
+float g_1687a0c = 0.0f;         // threshold
 extern float g_1473c70;         // 10.0f
 extern float g_1486110;         // 5.0f
 extern "C" void* __cdecl FUN_00d999d0(void*);
@@ -299,15 +299,15 @@ struct St {
 
 // ---- items of slice s00d7b550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kOne;            // 0x01485720 1.0f
-extern float g_kOneHalf;        // 0x01485548 1.5f
-extern float g_kTwo;            // 0x01470f1c 2.0f
-extern float g_kThree;          // 0x013eb95c 3.0f
+float g_kOneHalf = 1.5f;        // 0x01485548 1.5f
+float g_kTwo = 2.0f;            // 0x01470f1c 2.0f
+float g_kThree = 3.0f;          // 0x013eb95c 3.0f
 extern float g_kFive;           // 0x01486110 5.0f
-extern float g_kSixty;          // 0x013ebc4c 60.0f
-extern float g_kTiny;           // 0x0147c034 1.52587890625e-05f
-extern float    g_fRepairRate;  // 0x01687a24 resting repair multiplier
-extern float    g_fIdleHold;    // 0x01582e9c idle hold time handed to the behaviour context
-extern uint32_t g_nGameTime;    // 0x01582e24 game clock, milliseconds
+float g_kSixty = 60.0f;          // 0x013ebc4c 60.0f
+float g_kTiny = 1.5258789e-05f;           // 0x0147c034 1.52587890625e-05f
+float g_fRepairRate = 0.0f;  // 0x01687a24 resting repair multiplier
+float g_fIdleHold = 1.0f;    // 0x01582e9c idle hold time handed to the behaviour context
+uint32_t g_nGameTime = 1000;    // 0x01582e24 game clock, milliseconds
 void* __cdecl GetAnimalFromStimulus(void* pStimulus);           // 0x00d99980
 void* __cdecl WatchMemoryBlock(void* pStimulus);                // 0x00d999d0
 class cPosseSimulator;
@@ -1361,13 +1361,13 @@ struct cCombatantList {
 // ---- items of slice s00d7e290 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void*  FUN_00d99420(void* a, uint32_t key);
 extern float DAT_013ec4b8;
-extern float DAT_013f08c0;
+float DAT_013f08c0 = 40.0f;
 extern float DAT_01470f1c;
 extern float DAT_01473c70;
 extern float DAT_01486110;
 extern float DAT_01485720;
 extern float DAT_01572070;
-extern float DAT_01582ec0;
+float DAT_01582ec0 = 20.0f;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct B00 { virtual void a00() {} };
@@ -1723,7 +1723,7 @@ namespace SP {
 extern Vec3     g_defaultThrowPos;                          // 0x169f03c
 }
 namespace SP {
-extern uint32_t g_throwEvent;                               // 0x1590c2c
+uint32_t g_throwEvent = 0x81d12704;                               // 0x1590c2c
 }
 namespace SP {
 cPlanetModel_s00d7_f790*   PlanetModel();                              // 0xb3d350
@@ -1928,10 +1928,10 @@ namespace SP {
 cSPCreatureBase_s00d7_ff20* WatchMemoryBlock(BehaviorNode* n);               // 0xd999d0
 }
 namespace SP {
-extern uint32_t g_AttackDropEvent;                                // 0x1590c30
+uint32_t g_AttackDropEvent = 0x81d12704;                                // 0x1590c30
 }
 namespace SP {
-extern float g_AttackRoarDelay;                                   // 0x1687a34
+float g_AttackRoarDelay = 0.0f;                                   // 0x1687a34
 }
 namespace SP {
 inline bool TestBit(uint32_t v, uint32_t n) { return (v >> n) & 1; }
@@ -1942,7 +1942,7 @@ inline const float& Max(const float& a, const float& b) { return a < b ? b : a; 
 // ---- items of slice s00d7ff20 end
 
 // ---- items of slice s00d81940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_HiDefault;                             // 0x01473c70
+float g_HiDefault = 10.0f;                             // 0x01473c70
 extern float g_LoDefault;                             // 0x01486110
 typedef unsigned int   u32;
 typedef int            s32;
@@ -2263,16 +2263,16 @@ namespace SP {
 extern char g_GameModeCreature;                                  // 0x1654c10
 }
 namespace SP {
-extern float g_PosseFollowDist;                                  // 0x1582e04
+float g_PosseFollowDist = 10.0f;                                  // 0x1582e04
 }
 namespace SP {
-extern float g_PosseMaxFollowDist;                               // 0x1582e0c
+float g_PosseMaxFollowDist = 50.0f;                               // 0x1582e0c
 }
 namespace SP {
-extern float g_PosseHoverDist;                                   // 0x1582fc0
+float g_PosseHoverDist = 10.0f;                                   // 0x1582fc0
 }
 namespace SP {
-extern float g_PosseIdleChance;                                  // 0x1687a14
+float g_PosseIdleChance = 0.0f;                                  // 0x1687a14
 }
 namespace SP {
 extern Vec3Pod g_JumpDefault;                                       // 0x169f03c
@@ -2344,14 +2344,14 @@ struct S1 { int state; int target; };
 // ---- items of slice s00d84c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kZero;       // 0x01485378 _HK_REAL_ZERO 0.0f
 extern float g_kMax;        // 0x0147c030 FLT_MAX
-extern float g_kQuarter;    // 0x013eb8a0 0.25f
+float g_kQuarter = 0.25f;    // 0x013eb8a0 0.25f
 extern float g_kEps;        // 0x013ec4b8 1e-08f
-extern float g_kTwenty;     // 0x013eecd8 20.0f
-extern float g_kThirty;     // 0x014853bc 30.0f
+float g_kTwenty = 20.0f;     // 0x013eecd8 20.0f
+float g_kThirty = 30.0f;     // 0x014853bc 30.0f
 extern float g_kZeroV;      // 0x0169f03c
 extern float g_kZeroV2;     // 0x0169f040
 extern float g_kZeroV3;     // 0x0169f044
-extern uint32_t g_1590c3c;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
+uint32_t g_1590c3c = 0xa221b6e5;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
 void* __cdecl FUN_00d51660();                                   // 0x00d51660
 int32_t __fastcall FUN_008e7f80(void* pCombatant);               // 0x008e7f80 damage state
 class cBehaviorTree_s00d8_4c50 {
@@ -2645,20 +2645,20 @@ extern const float kTwo;          // 0x01470f1c  2.0
 extern const float kThree;        // 0x013eb95c  3.0
 extern const float kFive;         // 0x01486110  5.0
 extern const float kTen;          // 0x01473c70  10.0
-extern const float kFifteen;      // 0x014007f4  15.0
-extern const float kSixty;        // 0x013ebc4c  60.0
+extern const float kFifteen = 15.0f;      // 0x014007f4  15.0
+extern const float kSixty = 60.0f;        // 0x013ebc4c  60.0
 extern const float kFifty;        // 0x013f1cac  50.0
-extern const float kPointNine;    // 0x013ec4b4  0.9
+extern const float kPointNine = 0.9f;    // 0x013ec4b4  0.9
 extern const float kHalf;         // 0x01471064  0.5
 extern const float kFloatMax;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
-extern const float kPropDefault;  // 0x014853bc  default death time
+extern const float kPropDefault = 30.0f;  // 0x014853bc  default death time
 extern const float kEffect14;     // 0x0169f03c
 extern const float kEffect18;     // 0x0169f040
 extern const float kEffect1c;     // 0x0169f044
-extern const float kSpec04;       // 0x0169f0d4
-extern const float kSpec08;       // 0x0169f0d8
-extern const float kSpec0c;       // 0x0169f0dc
+extern const float kSpec04 = 0.0f;       // 0x0169f0d4
+extern const float kSpec08 = 0.0f;       // 0x0169f0d8
+extern const float kSpec0c = 0.0f;       // 0x0169f0dc
 extern const float kRadiusScale;  // 0x01582e7c
 extern const float kEvolveSpeed;  // 0x015d9c6c
 extern "C" char g_15d9c6c[];      // 0x015d9c6c  (default property float)
@@ -3327,7 +3327,7 @@ struct PlanetModel_s00d8_7620 {
 u32   __cdecl FUN_00d998d0_s00d8_7620(u32, u32);                     // 0x00d998d0
 void* __cdecl FUN_00c3e790();                             // 0x00c3e790
 SgEntryList_s00d8_7620* __cdecl FUN_00b3d3b0();               // 0x00b3d3b0
-extern const float g_kApproachRadius;                             // 0x0147c020
+extern const float g_kApproachRadius = 0.2f;                             // 0x0147c020
 void  __cdecl FUN_00d85540(Creature_s00d8_7620*);                    // 0x00d85540
 PlanetModel_s00d8_7620* __cdecl PlanetModel_Get();                   // 0x00b3d350
 Vec3Pod* __cdecl normalized_safe(Vec3Pod* out, Vec3Pod* in);       // 0x00449c20
@@ -3453,11 +3453,11 @@ extern f32 gF_1476b54;       // 0x01476b54 (350.0)
 // ---- items of slice s00d885a0 end
 
 // ---- items of slice s00d8a2a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const double kTwoDouble;     // 0x013f1298  2.0 (double)
-extern const float  kPointThree;    // 0x013eb8c8  0.3
+extern const double kTwoDouble = 2.0;     // 0x013f1298  2.0 (double)
+extern const float kPointThree = 0.3f;    // 0x013eb8c8  0.3
 extern const float  kPointZeroOne;  // 0x013eb960  0.01
-extern const float  kFourHundred;   // 0x013f0e84  400.0
-extern const float  kEatFoodRate;   // 0x01687a44
+extern const float kFourHundred = 400.0f;   // 0x013f0e84  400.0
+extern const float kEatFoodRate = 0.0f;   // 0x01687a44
 class cRefObject {
 public:
     virtual void AddRef();                        // +0x00
@@ -3709,12 +3709,12 @@ struct TickOut {
 // ---- items of slice s00d8a2a0 end
 
 // ---- items of slice s00d8cbb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gStimulusValue;      // 0x01582fdc
-extern const float gStimulusRange;      // 0x01582fe0
-extern const float gRunSpeed;           // 0x01470f1c
-extern const float gEggSightRangeSq;    // 0x013ec4d0
+extern const float gStimulusValue = 60.0f;      // 0x01582fdc
+extern const float gStimulusRange = 5.0f;      // 0x01582fe0
+extern const float gRunSpeed = 2.0f;           // 0x01470f1c
+extern const float gEggSightRangeSq = 100.0f;    // 0x013ec4d0
 extern const float gFleeDistanceSq;     // 0x01486110
-extern const float gStartleTrigger;     // 0x014853bc
+extern const float gStartleTrigger = 30.0f;     // 0x014853bc
 extern const float gDirectionEpsilon;   // 0x013ec4b8
 extern const float gStartleStep;        // 0x014853e0
 extern const float gInitialBestSq;      // 0x0147c030
@@ -3961,11 +3961,11 @@ public:
 // ---- items of slice s00d8cbb0 end
 
 // ---- items of slice s00d8d820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float  gOneF_13f08e4;         // 0x013f08e4 (1.25f)
-extern const double gOneD_13f1688;         // 0x013f1688 (1.0)
-extern const double gSixtyD_140eb98;       // 0x0140eb98 (60.0)
-extern const double gOneTwentyD_147c088;   // 0x0147c088 (120.0)
-extern const float  gHalfF_1471064;        // 0x01471064 (0.5f)
+extern const float gOneF_13f08e4 = 1.25f;         // 0x013f08e4 (1.25f)
+extern const double gOneD_13f1688 = 1.0;         // 0x013f1688 (1.0)
+extern const double gSixtyD_140eb98 = 60.0;       // 0x0140eb98 (60.0)
+extern const double gOneTwentyD_147c088 = 120.0;   // 0x0147c088 (120.0)
+extern const float gHalfF_1471064 = 0.5f;        // 0x01471064 (0.5f)
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PAD_VFUNC virtual void PVCAT(pv_, __COUNTER__)();
@@ -4402,7 +4402,7 @@ namespace SP {
 extern float kEditorOne;                            // 0x01485720
 }
 namespace SP {
-extern float kEditorDistanceLimit;                  // 0x0147c034
+float kEditorDistanceLimit = 1.5258789e-05f;                  // 0x0147c034
 }
 namespace SP {
 class cSub58 {
@@ -5231,10 +5231,10 @@ struct LocoRef_s00d8_3230 {
     virtual void w08(); virtual void w09(); virtual void w10();
     virtual Vector3* GetPosition();                          // vtable +0x2c
 };
-extern const float gkFoodSearchMinRadius;                    // 0x0147c034
-extern const float gkFoodSearchDefaultRadius;                // 0x01582e8c
+extern const float gkFoodSearchMinRadius = 1.5258789e-05f;                    // 0x0147c034
+extern const float gkFoodSearchDefaultRadius = 100.0f;                // 0x01582e8c
 extern const float gkOne;                                    // 0x01485720
-extern const float gkSearchTimeout;                          // 0x014853bc
+extern const float gkSearchTimeout = 30.0f;                          // 0x014853bc
 
 struct PlanetModelResult {
     const void* GetPoint(Vector3* pOut, const Vector3* pDest);  // 0x00b81630
@@ -5303,7 +5303,7 @@ namespace SP {
 template <class B> struct VPad_s00d8_9430<0, B> : B {};
 }
 namespace SP {
-extern const float  g_1473c70_s00d8_9430;          // 0x01473c70  10.0
+extern const float g_1473c70_s00d8_9430 = 10.0f;          // 0x01473c70  10.0
 }
 namespace SP {
 extern const float  g_1486110_s00d8_9430;          // 0x01486110  20.0
@@ -5315,19 +5315,19 @@ namespace SP {
 extern const float  g_14853e0;          // 0x014853e0  4.0
 }
 namespace SP {
-extern const float  g_13eb8c8;          // 0x013eb8c8  0.3
+extern const float g_13eb8c8 = 0.3f;          // 0x013eb8c8  0.3
 }
 namespace SP {
-extern const float  g_13eecd8;          // 0x013eecd8  20.0
+extern const float g_13eecd8 = 20.0f;          // 0x013eecd8  20.0
 }
 namespace SP {
-extern const double g_13f5650;          // 0x013f5650  4.0 (double)
+extern const double g_13f5650 = 4.0;          // 0x013f5650  4.0 (double)
 }
 namespace SP {
-extern const double g_13f5628;          // 0x013f5628  3.0 (double)
+extern const double g_13f5628 = 3.0;          // 0x013f5628  3.0 (double)
 }
 namespace SP {
-extern const double g_147c060;          // 0x0147c060  7.0 (double)
+extern const double g_147c060 = 7.0;          // 0x0147c060  7.0 (double)
 }
 namespace SP {
 const uint32_t      g_orderNodeType = 0x018eb45e;
@@ -5641,19 +5641,19 @@ extern "C" float DAT_0169f040;      // creature colour, green
 extern "C" float DAT_0169f044;      // creature colour, blue
 extern "C" float DAT_01485720;      // 1.0f
 extern "C" float DAT_01470f1c;      // 2.0f
-extern "C" float DAT_013ec4b4;      // 0.9f
+extern "C" float DAT_013ec4b4 = 0.9f;      // 0.9f
 extern "C" float DAT_0147c030;      // FLT_MAX
 extern "C" float DAT_015d9c6c;      // float of an empty property variant
 extern "C" float DAT_01486110;      // reload default A
-extern "C" float DAT_013f0e84;      // reload default B
-extern "C" float DAT_0169f0f0;      // reloaded tummy values
-extern "C" float DAT_0169f0f4;
-extern "C" float DAT_0169f0f8;
-extern "C" float DAT_0169f0fc;
+extern "C" float DAT_013f0e84 = 400.0f;      // reload default B
+extern "C" float DAT_0169f0f0 = 0.0f;      // reloaded tummy values
+extern "C" float DAT_0169f0f4 = 0.0f;
+extern "C" float DAT_0169f0f8 = 0.0f;
+extern "C" float DAT_0169f0fc = 0.0f;
 typedef unsigned short u16;
 typedef signed   int   i32;
 #define VFUNC(obj, off) ((*(void***)(obj))[(off) / 4])
-extern "C" u32   DAT_0158446c;      // time stamp copied into creature +0x1670
+extern "C" u32 DAT_0158446c = 12000;      // time stamp copied into creature +0x1670
 struct cBehaviorStimuli_s00d8_b220 {                     // nSPBehaviorTree + 0x08
     void Notify(i32 kind, i32 value, float priority, void* source);   // 0x00bc97f0
     i32  Play(i32 anim, i32 flags);                                   // 0x00bc96a0
@@ -5698,7 +5698,7 @@ struct cCreatureModeStrategy_s00d8_b220 {                // singleton @ 0x0169e2
     u8             mPad00[0xb4];
     cModifiers*    mpModifiers;               // +0xb4
 };
-extern "C" cCreatureModeStrategy_s00d8_b220* DAT_0169e294;
+extern "C" cCreatureModeStrategy_s00d8_b220* DAT_0169e294 = 0;
 struct cGameNounManager_s00d8_b220 {                     // SP::NounManager() 0x00b3d300
     void* GetAvatar();                        // 0x00b1fdb0
 };
@@ -10519,8 +10519,8 @@ bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u3
   return true;
 }
 
-extern "C" char g_147c040[];   // 0x0147c040
-extern "C" char g_147c048[];   // 0x0147c048
+extern "C" char g_147c040[] = "Lounge";   // 0x0147c040
+extern "C" char g_147c048[] = "Guard";   // 0x0147c048
 
 // @ 0x00d82040
 LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 onlyGuard)

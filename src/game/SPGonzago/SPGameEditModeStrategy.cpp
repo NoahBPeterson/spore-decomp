@@ -33,7 +33,7 @@ extern "C" void  *EA_Messaging_GetServer();                             // 0x008
 extern "C" void  *PlanetModel();                                        // 0x00b3d350
 extern "C" void  *MessageServer();                                      // 0x0067dcc0
 extern "C" void   __fastcall FUN_00b8c0f0(void*);                       // 0x00b8c0f0
-extern void* g_sInstance;              // 0x0169dca8
+void* g_sInstance = 0;              // 0x0169dca8
 
 // ---- items of slice s00d1c010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  *EffectsManagerPtr();                                  // 0x0067ddd0
@@ -42,8 +42,8 @@ extern "C" void   __fastcall FUN_00ac6960(void*);                       // 0x00a
 extern "C" void   __fastcall FUN_00ac4570(void*, void*, void*);         // 0x00ac4570 (self,a,b)
 extern "C" void   FUN_00b99670();                                       // 0x00b99670
 extern "C" void   FUN_00b99530(int, int, int);                          // 0x00b99530
-extern void* g169dd28;                 // 0x0169dd28 (SpVector<cCurvePoint> begin)
-extern void* g169dd2c;                 // 0x0169dd2c
+void* g169dd28 = 0;                 // 0x0169dd28 (SpVector<cCurvePoint> begin)
+void* g169dd2c = 0;                 // 0x0169dd2c
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -67,8 +67,8 @@ extern u8 vtbl_13eb938;   // 0x013eb938
 extern u32   g1582738;                 // 0x01582738 (message id array[0])
 extern u16*  g15826ac;                 // 0x015826ac (sLastLoadedScenario begin)
 extern u16*  g15826b0;                 // 0x015826b0 (sLastLoadedScenario end)
-extern u32   g169dd74;                 // 0x0169dd74
-extern u32   g169dd70;                 // 0x0169dd70
+u32 g169dd74 = 0;                 // 0x0169dd74
+u32 g169dd70 = 0;                 // 0x0169dd70
 extern f32   g169dcac;                 // 0x0169dcac
 extern f32   g169dcb0;                 // 0x0169dcb0
 extern f32   g169dcb4;                 // 0x0169dcb4
@@ -183,9 +183,9 @@ struct cGameEditModeStrategyGz {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefVec_169dd88;    // 0x0169dd88  default (1,0,0)-ish vector
-extern float gDefVec_169dd8c;    // 0x0169dd8c
-extern float gDefVec_169dd90;    // 0x0169dd90
+float gDefVec_169dd88 = 0.0f;    // 0x0169dd88  default (1,0,0)-ish vector
+float gDefVec_169dd8c = 0.0f;    // 0x0169dd8c
+float gDefVec_169dd90 = 0.0f;    // 0x0169dd90
 extern void* gListSrcA;              // 0x00cd7d10
 extern void* gListSrcB;              // 0x00d3d420
 extern void* gListSrcC;              // 0x00ace070

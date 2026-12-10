@@ -1605,10 +1605,10 @@ class cGameEditInputStrategy_s00d1_8df0 { public:
 // ---- items of slice s00d18df0 end
 
 // ---- items of slice s00d197a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gIgnoreParam;           // 0x0158265c
-extern uint32_t gMarkerVisibilityMode;  // 0x0169dc1c
+uint32_t gIgnoreParam = 0xcccccccc;           // 0x0158265c
+uint32_t gMarkerVisibilityMode = 0;  // 0x0169dc1c
 extern uint8_t gEditorFlag20;           // 0x0169dc20
-extern uint8_t gEditorFlag21;           // 0x0169dc21
+uint8_t gEditorFlag21 = 0;           // 0x0169dc21
 #define VS1(n) virtual void n();
 #define VS4(n) VS1(n##0) VS1(n##1) VS1(n##2) VS1(n##3)
 #define VS16(n) VS4(n##a) VS4(n##b) VS4(n##c) VS4(n##d)

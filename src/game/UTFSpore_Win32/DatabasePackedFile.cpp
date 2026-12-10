@@ -31,7 +31,7 @@ extern "C" void* __cdecl memset_pf(void* dst, int val, unsigned n);   // 0x11e07
 extern "C" void* __cdecl memcpy_pf(void* dst, const void* src, unsigned n); // 0x11e0744
 extern "C" int   __cdecl FindEmbeddedPackageHeader(const wchar_t* path);    // 0x8dd510
 namespace EA { namespace Thread { extern const unsigned int kTimeoutNone; } }  // 0x1436788
-extern char g_ReadHeaderRecordGuard;      // 0x1667a90
+char g_ReadHeaderRecordGuard = 0;      // 0x1667a90
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Mutex { void Lock(const char* name); void Unlock(); };
@@ -50,11 +50,11 @@ extern char vtbl_Base4[];              // 0x13eb938
 extern char vtbl_Base0[];              // 0x13effb8
 extern wchar_t kEmptyWString[];        // 0x1667bac
 static const char kStrRaw[] = "Resource/Raw";           // "Resource/Raw"
-extern const char kStrPackedRecord[];  // 0x0140a10c "Resource/PackedRecord"
+extern const char kStrPackedRecord[] = "Resource/PackedRecord";  // 0x0140a10c "Resource/PackedRecord"
 extern const char kStrRecordData[];    // "Resource/RecordData"
 static const char kBusy[] = "BUSY";             // "BUSY"
-extern const float kHoleRatio;         // 0x1436794 (0.15f)
-extern const float kCompressRatio;     // 0x1436798 (0.95f)
+extern const float kHoleRatio = 0.15f;         // 0x1436794 (0.15f)
+extern const float kCompressRatio = 0.95f;     // 0x1436798 (0.95f)
 #pragma intrinsic(_InterlockedExchange)
 struct IAlloc {
     virtual void a0();

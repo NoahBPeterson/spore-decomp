@@ -441,7 +441,7 @@ Obj_s0102_cd90*          Fn_00b3d320(Obj_s0102_cd90* o);             // 0x00b3d3
 void          Fn_00b1dee0(Obj_s0102_cd90* o);             // 0x00b1dee0
 void          Fn_00e5c780(void* self, int* key, void* out);  // 0x00e5c780 rbtree find
 extern Obj_s0102_cd90**  g_attackRequestPlanets;          // 0x016decac (vector begin)
-extern Obj_s0102_cd90**  g_attackRequestPlanetsEnd;       // 0x016decb0 (vector end)
+Obj_s0102_cd90** g_attackRequestPlanetsEnd = 0;       // 0x016decb0 (vector end)
 inline RandomGlobal* randomGlobal() { return (RandomGlobal*)0x01601760; }
 template <class R, class A, class B, class C, class D> inline R vc4(void* o, int off, A a, B b, C c, D d) {
     typedef R(__thiscall * F)(void*, A, B, C, D);

@@ -288,7 +288,7 @@ extern HandlerMap gElementHandlers;   // 0x015f5088
 
 // ---- items of slice s00614f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];   // 0x01667bac
-extern bool gbDictInit;             // 0x015f4e84
+bool gbDictInit = false;             // 0x015f4e84
 #pragma intrinsic(_ReadWriteBarrier)
 struct XML_ParserStruct_s0061_4f20;
 typedef XML_ParserStruct_s0061_4f20* XML_Parser_s0061_4f20;

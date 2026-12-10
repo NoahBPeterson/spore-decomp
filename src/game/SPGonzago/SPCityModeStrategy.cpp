@@ -41,9 +41,9 @@ void * __fastcall SP_GetTerrainSphere(void *self, void *edx);   // 0x00f67d90 cT
 extern "C" void  *GetPlayerCivilization(void *mgr);         // 0x00b25fb0
 extern "C" bool   FUN_007cd9c0(void *o);                    // 0x007cd9c0
 extern "C" bool   FUN_007cfac0(void *o);                    // 0x007cfac0
-extern const float kDefaultTerrainA;   // 0x169ca8c
-extern const float kDefaultTerrainB;   // 0x169ca88
-extern const float kDefaultTerrainC;   // 0x169ca84
+extern const float kDefaultTerrainA = 0.0f;   // 0x169ca8c
+extern const float kDefaultTerrainB = 0.0f;   // 0x169ca88
+extern const float kDefaultTerrainC = 0.0f;   // 0x169ca84
 extern "C" void FUN_00bd91e0(void *city);      // 0x00bd91e0
 void __fastcall FUN_00c78420(void *self, void *edx, const void *req);   // 0x00c78420 AddToSet
 extern "C" bool FUN_00c77c50();                                 // 0x00c77c50 (thiscall)
@@ -117,7 +117,7 @@ struct CivEventReq {
 namespace SP { extern cDirectPropertyList* sAppProperties; }     // 0x015fd918
 struct Vec3f { u32 x, y, z; };
 extern u8   g_serTable[];               // 0x168caf0 .. 0x168cb44 (stride 0x1c)
-extern u32  g_serVersion;               // 0x145f8dc
+u32 g_serVersion = 0x250003;               // 0x145f8dc
 extern "C" i32   FUN_00bf01f0();                // 0x00bf01f0 count_specialty_cities (thiscall)
 struct V3 { float x, y, z; };
 extern u32 g_1581b48, g_1581b4c, g_1581b50;
@@ -218,7 +218,7 @@ extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, i
 void HotSpotsShutdown();                                   // 0x00c9a080
 extern "C" void  __cdecl operator_delete__(void*);         // 0x00f47380
 extern "C" void* __cdecl SP_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
-extern "C" unsigned char DAT_0169d2bc;                       // 0x0169d2bc
+extern "C" unsigned char DAT_0169d2bc = 0;                       // 0x0169d2bc
 extern "C" unsigned char DAT_0169d2cc;                       // 0x0169d2cc
 extern "C" unsigned char DAT_015819b4;                       // 0x015819b4
 extern "C" unsigned char DAT_01654c04;                       // 0x01654c04 game-mode tag

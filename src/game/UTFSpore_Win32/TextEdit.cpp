@@ -508,7 +508,7 @@ static inline long DequeSize(const eastl::DequePtrBase& d) {
 extern float g_DefaultSpacing4;                                                                                // 0x014853e0
 extern float g_StopwatchUnitScale;                                                                             // 0x013eb8a0
 extern float g_DoubleClickScale;                                                                               // 0x01471064
-extern float g_MillisToSeconds;                                                                                // 0x013f9428
+float g_MillisToSeconds = 0.001f;                                                                                // 0x013f9428
 extern float g_UIntToFloatBias;                                                                                // 0x013f4fd0
 wchar_t g_EmptyString16[2];                                                                                    // 0x01667bac
 

@@ -262,7 +262,7 @@ struct WM {
 // ---- items of slice s00958a70 end
 
 // ---- items of slice s00b3cf00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_167eae4;              // 0x0167eae4
+void* g_167eae4 = 0;              // 0x0167eae4
 #define G0  virtual void z00();
 #define G1  G0  virtual void z01();
 #define G2  G1  virtual void z02();
