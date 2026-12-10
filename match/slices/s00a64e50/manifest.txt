@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00a64e50/s00a64e50.cpp  @FUN_00a64e50@8  00a64e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
