@@ -1,0 +1,9 @@
+013f6b3c sUiAllocTag
+013ebb38 sUiAllocFile
+01417e34 sUiLayerModelWorldName
+01417e48 sUiLayeredObjectName
+0164ce30 sDefaultModelRot
+0164cd08 sDefaultModelTx
+0164cd0c sDefaultModelTy
+0164cd10 sDefaultModelTz
+01485720 sModelOne

@@ -2,3 +2,7 @@
 0080d810 494 complete; float->Vec2 arg copies use x87 fld/fstp vs retail movss and SSE helper temps clobber xmm4; frame 16- vs 8-byte aligned flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 0080e270 838 complete; WEAK equiv (10% coverage); renderer/camera-state field layout and float->int rounding (cvtss2si) codegen differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 0080f7c0 74 layout: complete body, 276 B vs retail 277 B; push order differs because our tail keeps `this` live (retail reaches the tail vector through the slot/end pointers alone, so its 3 callee-saved regs are esi=this, edi=param, ebp=slot) while ours needs this in the tail too (esi=this outside the window, edi=param, ebp=mBegin cursor). Holding slot/vec/end in locals fixed the trailing push. Tried: cur pointer, pFirst, idx from pFirst, tail through slot arithmetic (worse, 268 B), pair-assignment push (relocates a plain number), c2force (forced build 273 B, worse). The mObjects index recompute of the original follows from its esi=this plus ebp=slot split.
+0080f140  -  schedule: complete body, same calls and stores; register choice differs
+0080f530  -  inline: complete body; vector push_back inlined through a vector reference in retail
+0080f730  -  regalloc: complete body; same calls and stores
+0080fac0  -  other: complete body; retail copies the default transform with rep movsd (SSE flags), ours with movq
