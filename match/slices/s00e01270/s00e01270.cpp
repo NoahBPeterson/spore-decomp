@@ -25,4 +25,3 @@ extern "C" void __cdecl FUN_00e01270(void)
     ((C_00b32280*)(t1015))->FUN_00b32280((unsigned int)((int)79640744));
     return;
 }
-
