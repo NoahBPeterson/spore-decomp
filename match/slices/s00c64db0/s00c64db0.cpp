@@ -107,3 +107,29 @@ void cArrowMorphHandle::Refresh(cTargetObject* target)
     if (rotated)
         UpdateOrientation();
 }
+
+// ---------------------------------------------------------------------------------------------
+struct cPosSub2 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual const Vec3_* GetPosition();                                // +0x2c
+};
+struct cPosObject2 { char pad[0x34]; cPosSub2 mSub; };
+struct cObjectList2 { cPosObject2** mpBegin; cPosObject2** mpEnd; };
+struct cPosList2 { Vec3_* mpBegin; Vec3_* mpEnd; };
+
+// @ 0x00c649b0 ?PositionsChanged@@YA_NAAUcObjectList2@@AAUcPosList2@@@Z
+bool __cdecl PositionsChanged(cObjectList2& objs, cPosList2& saved)
+{
+    int n = (int)(saved.mpEnd - saved.mpBegin);
+    if (n != (int)(objs.mpEnd - objs.mpBegin))
+        return true;
+    for (int i = 0; i < (int)(saved.mpEnd - saved.mpBegin); ++i) {
+        const Vec3_* p = objs.mpBegin[i]->mSub.GetPosition();
+        const Vec3_& s = saved.mpBegin[i];
+        if (s.x != p->x || s.y != p->y || s.z != p->z)
+            return true;
+    }
+    return false;
+}
