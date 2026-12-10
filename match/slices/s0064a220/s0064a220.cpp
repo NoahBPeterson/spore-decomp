@@ -232,4 +232,3 @@ extern "C" void __fastcall FUN_0064a220(char* self, int edx_unused)
     }
     return;
 }
-
