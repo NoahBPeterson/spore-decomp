@@ -596,6 +596,16 @@ template <class T> struct AutoRefCount {
     AutoRefCount(T* p) throw() : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() throw() { T* p = mpObject; if (p) p->Release(); }
     AutoRefCount* Reset();                  // 0x00c463d0
+    AutoRefCount& operator=(T* p) throw()
+    {
+        T* pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
 };
 template <class T> struct RefPtr_s00c8_7be0 {
     T* mPtr;
@@ -1215,20 +1225,42 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
 {
     if (index >= (uint32_t)(mInventoryItems.mpEnd - mInventoryItems.mpBegin))
         return false;
-    cSpaceInventoryItem_s00c8_7be0* pItem = *(mInventoryItems.mpBegin + index);
+    cSpaceInventoryItem_s00c8_7be0* pItem = mInventoryItems.mpBegin[index];
     if (pItem->mItemType == 2 && amount != -1) {
-        cSpaceInventoryItem_s00c8_7be0* pTool = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-        cSpaceInventoryItem_s00c8_7be0* pOutItem = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
-        if ((pTool && ((ToolMethods*)pTool)->ToolCheck()) || pOut) {
-            int n = ((ToolMethods*)pTool)->ToolCount();
-            if (n >= amount)
-                ((ToolMethods*)pTool)->ToolSetCount(amount);
-            if (pOutItem)
-                ((ToolMethods*)pOutItem)->ToolSetCount2(amount);
+        cItemSerializable* pSerial = pItem ? static_cast<cItemSerializable*>(pItem) : 0;
+        ToolMethods* pTool = pSerial ? (ToolMethods*)pSerial->Cast(0x707459f0) : 0;
+        cSpaceInventoryItem_s00c8_7be0* pOutItem = pOut->mpObject;
+        cItemSerializable* pOutSerial = pOutItem ? static_cast<cItemSerializable*>(pOutItem) : 0;
+        ToolMethods* pOutTool = pOutSerial ? (ToolMethods*)pOutSerial->Cast(0x707459f0) : 0;
+        if (pTool->ToolCheck()) {
+            if (pTool->ToolCount() >= amount)
+                pTool->ToolSetCount(amount);
+            if (pOutTool)
+                pOutTool->ToolSetCount2(amount);
             return true;
         }
     }
-    return false;
+
+    pItem = mInventoryItems.mpBegin[index];
+    if (!pItem->mbIsUnique && amount != -1 && (int)pItem->mItemCount != amount) {
+        if ((int)pItem->mItemCount < amount)
+            return false;
+        pItem->Duplicate(pOut->Reset());
+        pOut->mpObject->mItemCount = amount;
+        mInventoryItems.mpBegin[index]->mItemCount -= amount;
+        return true;
+    }
+
+    *pOut = pItem;
+    pOut->mpObject->mpCargoSlot = 0;
+    cSpaceInventoryItem_s00c8_7be0** pSlot = mInventoryItems.mpBegin + index;
+    if (pSlot + 1 < mInventoryItems.mpEnd)
+        VecDoCopy(pSlot + 1, mInventoryItems.mpEnd, pSlot);
+    mInventoryItems.mpEnd--;
+    cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
+    if (pLast)
+        pLast->Release();
+    return true;
 }
 
 // @ 0x00c88060
