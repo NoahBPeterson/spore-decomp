@@ -9,7 +9,8 @@
 #include "types.h"
 
 // Data tables (C linkage so the equivalence checker's annotation matcher sees them).
-extern "C" const float g_pow43Cubic[];       // 0x014cb3d0
+struct Pow43Cubic { float c0, c1, c2, c3; };
+extern "C" const Pow43Cubic g_14cb3d0[];     // 0x014cb3d0 (9 cubic segments)
 extern "C" const int16_t g_sfbBandIndex[];   // 0x014cb4e0
 extern "C" const signed char g_pretab[];     // 0x014cb3b0
 
@@ -155,9 +156,9 @@ static __forceinline int Pow43Seg(int v)
     return seg;
 }
 
-static __forceinline const float* Pow43Coeffs(int v)
+static __forceinline const Pow43Cubic* Pow43Coeffs(int v)
 {
-    return &g_pow43Cubic[Pow43Seg(v) * 4];
+    return &g_14cb3d0[Pow43Seg(v)];
 }
 
 // @ 0x01143e70
@@ -168,20 +169,20 @@ void HELPER_CMpegLayer3B::ComputePow43(int n, const int16_t* in, float* out)
     int n4 = (int)(un & ~3u);
     for (; i < n4; i += 4) {            // the original's 4-wide block, evaluated as the SSE path does
         for (int j = 0; j < 4; j++) {
-            const float* c = Pow43Coeffs(in[i + j]);
+            const Pow43Cubic* c = Pow43Coeffs(in[i + j]);
             float x = (float)in[i + j];
             float x2 = x * x;
             float x3 = x * x2;
-            out[i + j] = (c[0] + c[1] * x) + (c[2] * x2 + c[3] * x3);
+            out[i + j] = (c->c0 + c->c1 * x) + (c->c2 * x2 + c->c3 * x3);
         }
     }
     int rem = (int)(un & 3u);           // n - (n & ~3), valid even for a negative n
     for (; rem > 0; rem--, i++) {       // remainder: the original's scalar x87 ordering
-        const float* c = Pow43Coeffs(in[i]);
+        const Pow43Cubic* c = Pow43Coeffs(in[i]);
         float x = (float)in[i];
         float x2 = x * x;
         float x3 = x * x2;
-        out[i] = ((c[0] + c[3] * x3) + c[2] * x2) + c[1] * x;
+        out[i] = ((c->c0 + c->c3 * x3) + c->c2 * x2) + c->c1 * x;
     }
     // The original leaves scratch values behind: eax is the last segment's byte offset
     // (bsr / 13-seg / shl 4) and edx is either the tail pointer or, when only whole

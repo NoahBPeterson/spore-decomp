@@ -21,6 +21,7 @@
 #include <xmmintrin.h>
 
 // Data tables (C linkage so the equivalence annotator sees them).
+extern "C" const uint8_t  g_14cb50e[];        // 0x014cb50e short-band edges (bytes), 0x3c per sfreq
 extern "C" const float    g_cs[8];             // 0x014cb788 antialias cosine coefficients
 extern "C" const float    g_ca[8];             // 0x014cb7a8 antialias (negative) coefficients
 extern "C" const int16_t  g_sfbBandIndex[];    // 0x014cb4e0 (short bands as bytes at +0x2e)
@@ -98,10 +99,9 @@ void CMpegLayer3Base::Reorder(int gr, int ch, float* src, float* dst)
     }
 
     int base = 36;
-    const uint8_t* sb = (const uint8_t*)(g_sfbBandIndex + sfreq * 30) + 0x2e;
     const uint8_t* widths = g_reorderWidths + sfreq * 10;
     for (int s = 0; s < 10; s++) {
-        int w = gi->mixedBlockFlag ? (sb[s + 4] - sb[s + 3])
+        int w = gi->mixedBlockFlag ? (g_14cb50e[sfreq * 0x3c + s + 4] - g_14cb50e[sfreq * 0x3c + s + 3])
                                    : (int)widths[s];
         if (w <= 0)
             continue;
