@@ -28,23 +28,25 @@ extern float g_13fdcf8;          // 0x13fdcf8
 extern char  g_1548560;          // 0x1548560
 
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
-extern "C" void  FUN_0080fee0(void);   // MultiHeapObject::operator_new
+extern "C" void* __cdecl FUN_0080fee0(void);   // returns the SPUI layout manager (global at 0x164cf5c)
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
 extern "C" void* FUN_0067de30(void);   // SP::PropertyManager
-extern "C" void* __cdecl FUN_00810620(void);             // cSPUILayoutManager::GetWorldMainWindow
+extern "C" void* __fastcall FUN_00810620(void* self, int, u32 id);   // cSPUILayoutManager::GetWorldMainWindow
 extern "C" void* __stdcall FUN_0067cad0(void*, u32, u32);  // cSPBoundingBox::AddBoundingBox
 extern "C" bool  __cdecl FUN_00805150(int, int);         // SPUIHelpers::Contains
-extern "C" void  __cdecl FUN_00834730(void*, u32, u32, u32);
-extern "C" void  __cdecl FUN_008347f0(void*, u32, u32);
-extern "C" void  __cdecl FUN_00834660(int);
-extern "C" void  __cdecl FUN_007f8f00(void*);            // cSPUIAnimator::ClearAll
+extern "C" void __fastcall FUN_00834730(void* self, int, void* window, u32 duration, u32 delay, u32 alpha);   // TextZoomName::Anim1
+extern "C" void __fastcall FUN_008347f0(void* self, int, void* window, u32 duration, u32 delay);   // TextZoomName::Anim2
+extern "C" void __fastcall FUN_00834660(void* self, int, u32 active);   // TextZoomName::SetActive
+extern "C" void __fastcall FUN_007f8f00(void* self);   // cSPUIAnimator::ClearAll
+extern "C" void __fastcall FUN_007f63b0(void* self);   // AnimatorS::Update
+extern "C" bool __fastcall FUN_007f6340(void* self);   // cSPUIAnimator::Empty
 extern "C" void  __cdecl FUN_00808d20(void*, void*, u32);
 extern "C" void* __cdecl FUN_009512c0(void);
 extern "C" void* __cdecl FUN_009512d0(int, int, const char*);
 extern "C" char  __cdecl FUN_004eb930(void);
-extern "C" void  __cdecl FUN_00811ad0(void*, u32);       // cSPUILayout::Shutdown
-extern "C" void* __cdecl FUN_008105b0(void*, int, int);  // cSPUILayout::FindWindowByID
+extern "C" void __fastcall FUN_00811ad0(void* self, int, u32 flag);   // cSPUILayout::Shutdown
+extern "C" void* __fastcall FUN_008105b0(void* self, int, int id, int flag);   // cSPUILayout::FindWindowByID
 
 // Same entry point reached as a real thiscall member so `ecx` holds the layout
 // pointer exactly like the retail code.
@@ -179,10 +181,9 @@ struct TextZoomWindow {
 };
 
 extern "C" bool   __cdecl FUN_00805150(int, int);       // SPUIHelpers::Contains
-extern "C" void   __cdecl FUN_00834730(void*, u32, u32, u32);   // animator setup
-extern "C" void   __cdecl FUN_008347f0(void*, u32, u32);
-extern "C" void   __cdecl FUN_00834660(int);
-extern "C" void   __cdecl FUN_007f8f00(void*);           // cSPUIAnimator::ClearAll
+extern "C" void __fastcall FUN_00834730(void* self, int, void* window, u32 duration, u32 delay, u32 alpha);   // TextZoomName::Anim1
+extern "C" void __fastcall FUN_008347f0(void* self, int, void* window, u32 duration, u32 delay);   // TextZoomName::Anim2
+extern "C" void __fastcall FUN_00834660(void* self, int, u32 active);   // TextZoomName::SetActive
 extern "C" void*  __cdecl FUN_009512c0(void);            // WinText factory
 extern "C" void*  __cdecl FUN_009512d0(int, int, const char*);
 extern "C" char   __cdecl FUN_004eb930(void);
@@ -238,18 +239,18 @@ u32 TextZoomName::Activate(u32 param) {
 
     if (self->height <= theight && theight != self->height) {
         (*(void(**)(char*, u32, u32))(srcVt + (0x7c / 4)))(src, 1, 1);
-        FUN_00834730(dst, 0x3e19999a, 0, 0);
-        FUN_00834730(src, 0x3e19999a, 0, 0xff);
-        FUN_008347f0(src, 0x3e19999a, 0);
-        char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0x626e3b8, 0);
+        FUN_00834730(self, 0, dst, 0x3e19999a, 0, 0);
+        FUN_00834730(self, 0, src, 0x3e19999a, 0, 0xff);
+        FUN_008347f0(self, 0, src, 0x3e19999a, 0);
+        char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0, 0x626e3b8, 0);
         if (sub != 0) {
             u32* const subVt = *(u32**)sub;
             (*(void(**)(char*, u32, u32))(subVt + (0x7c / 4)))(sub, 1, 1);
-            FUN_00834730(sub, 0x3e19999a, 0, 0xff);
+            FUN_00834730(self, 0, sub, 0x3e19999a, 0, 0xff);
         }
         if (self->b60 != 0) {
-            FUN_007f8f00((char*)self + 0x10);
-            FUN_00834660(1);
+            FUN_007f63b0((char*)self + 0x10);
+            FUN_00834660(self, 0, !FUN_007f6340((char*)self + 0x10));
         }
     }
     return 1;
@@ -291,18 +292,18 @@ void TextZoomName::Deactivate(u32 param) {
     } else {
         scale = 0x3e19999a;
     }
-    FUN_00834730(b, scale, 0, 0xff);
-    FUN_00834730(a, scale, 0, 0);
-    FUN_008347f0(a, scale, 0);
+    FUN_00834730(self, 0, b, scale, 0, 0xff);
+    FUN_00834730(self, 0, a, scale, 0, 0);
+    FUN_008347f0(self, 0, a, scale, 0);
     (*(void(**)(char*, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 1, 0);
-    char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0x626e3b8, 0);
+    char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0, 0x626e3b8, 0);
     if (sub != 0) {
         (*(void(**)(char*, u32, u32))(*(u32**)sub + (0x7c / 4)))(sub, 1, 0);
-        FUN_00834730(sub, scale, 0, 0);
+        FUN_00834730(self, 0, sub, scale, 0, 0);
     }
     if (self->b60 != 0) {
-        FUN_007f8f00((char*)self + 0x10);
-        FUN_00834660(1);
+        FUN_007f63b0((char*)self + 0x10);
+        FUN_00834660(self, 0, !FUN_007f6340((char*)self + 0x10));
     }
 }
 
@@ -314,7 +315,7 @@ void TextZoomName::Shutdown() {
     TextZoomName* const self = this;
     self->Deactivate(1);
     FUN_007f8f00((char*)self + 0x10);
-    FUN_00811ad0((char*)self + 0x30, 1);
+    FUN_00811ad0((char*)self + 0x30, 0, 1);
 
     if (self->winB != 0) {
         u32* const v = *(u32**)self->winB;
@@ -462,7 +463,7 @@ u32 TextZoomName::SetTargetWindow(void* p2, void* p3, u32 p4, u32 p5,
         }
     }
     if (self->winC == 0) {
-        void* const world = FUN_00810620();
+        void* const world = FUN_00810620(FUN_0080fee0(), 0, 0x5b598f6);
         self->winC = world;
     }
     (*(void(**)(void*, u32*))(*(u32**)self->winC + (0xd8 / 4)))(
@@ -488,7 +489,7 @@ u32 TextZoomName::SetTargetWindow(void* p2, void* p3, u32 p4, u32 p5,
     (*(void(**)(char*, u32, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 1, 0, 0);
     (*(void(**)(char*, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 1, 0);
 
-    char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0x626e3b8, 0);
+    char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0, 0x626e3b8, 0);
     if (sub != 0) {
         (*(void(**)(char*, u32, u32))(*(u32**)sub + (0x7c / 4)))(sub, 1, 0);
     }
