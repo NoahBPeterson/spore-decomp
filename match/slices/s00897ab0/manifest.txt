@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+slices/s00897ab0/s00897ab0.cpp  ?GetGlyphIndexFromCharIndex@LineLayout@Text@EA@@QBEII@Z  00897ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00897ab0/s00897ab0.cpp  ?GetGlyphRangeFromCharRange@LineLayout@Text@EA@@QBEXIIAAI0@Z  00897ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
