@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 
 // ---- items of slice s00cef050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace App {
@@ -274,7 +275,7 @@ void cCityGameTuning::Init()
     AutoRefCount<App::PropertyList> pList;
     if (!PropertyManager()->GetPropertyList(0xb6a5c63d, pList.AsPointerRef()))
         return;
-    __declspec(align(8)) float v;   // single stale stack slot the original reuses for both scaled reads below
+    float v;   // single stale stack slot the original reuses for both scaled reads below
     {
         GetPropertyAsVector3(pList, 0x3f6af12, &kInitialCameraPolarCoords);
 
@@ -361,7 +362,7 @@ void cCityGameTuning::Init()
 
         {
             GetPropertyAsFloat(pList, 0x1abc838, v);
-            kProductivityThreshold = (uint32_t)(v * 1000.0f);
+            kProductivityThreshold = (uint32_t)X87RoundToInt64(v * 1000.0f);
         }
 
         GetPropertyAsFloat(pList, 0x1abd3f2, kHappinessTotalTimeForCalculation);
