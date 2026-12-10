@@ -17,9 +17,7 @@ uint32 __cdecl FUN_011e21b0(uint32 typeId);                  // rw_FindTypeReg
 void   __cdecl FUN_011e45c0(void* typeReg);                  // rw_BaseResourceSetupTypeRegPtrs
 void*  __cdecl FUN_011e4910(void* manifest, uint32 n);       // ArenaSectionManifest::Initialize
 uint32 __cdecl FUN_011e22c0(uint32 typeId);                  // ArenaTypeRegGetType
-uint32 __cdecl FUN_011e22b0(void* arena);                    // arena header lookup
-void*  __cdecl FUN_011e22a0(void* arena);                    // ArenaSectionManifest::ExternalArenas
-void*  __cdecl FUN_011e3e10(uint32 id);                      // arena lookup by id
+// (0x011e22b0, 0x011e22a0 and 0x011e3e10 are __thiscall: members of Arena / ArenaOwnerRef below)
 void* __cdecl FUN_011e5e90(void* a, void* b);               // stream ctor
 typedef void* (__cdecl* rw_stream_new_fn)(uint32 size);      // operator new (allocator)
 uint32 __cdecl FUN_011e5ff0(const char* s, int n);           // string length helper
@@ -87,8 +85,15 @@ struct Arena {
     uint32 pos;                     // +0xc0
     uint32 align;                   // +0xc4
 
+    uint32 HeaderLookup();          // 0x011e22b0  __thiscall: header of the arena section (ecx = the serializer)
+    void*  ExternalArenas();        // 0x011e22a0  __thiscall (ecx = the serializer)
     uint32 IdToObject(void* id);    // 0x011e2300  __thiscall
     uint32 ObjectToId(void* obj);   // 0x011e3c30  __thiscall
+};
+
+// The arena manager's id -> arena registration slot (the arena keeps it at +0x94).
+struct ArenaOwnerRef {
+    void* Find(uint32 id);          // 0x011e3e10  __thiscall
 };
 
 // rw::core::atom::StaticAtomTable -- only the thunked Fixup is needed.
@@ -604,7 +609,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_serialize(void** section, int ar)
     int iVar3 = *(int*)(dataFn(&vmgr) + 8);
     *(uint32*)(*(int*)((char*)section + 8) + 4) = *(uint32*)(iVar3 + 0x30);
     *(uint32*)((char*)section + 0x10) = (uint32)iVar3;
-    int iVar4 = (int)FUN_011e22b0((void*)ar);
+    int iVar4 = (int)((Arena*)ar)->HeaderLookup();
     int off = *(int*)(*(int*)((char*)ar + 0x78) + 0x34);
     *(uint32*)(*(int*)((char*)section + 8) + 8) =
         (uint32)(*(int*)(iVar4 + 0x10 + off) + iVar4 + off);
@@ -613,7 +618,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_serialize(void** section, int ar)
         uint32* pi = (uint32*)((char*)section + 0x18);
         uint32  i = 3;
         do {
-            int v = (int)FUN_011e3e10(*pi);
+            int v = (int)(*(ArenaOwnerRef**)(*(int*)((char*)ar + 0x78) + 0x94))->Find(*pi);
             if (v == 0)
                 *(uint32*)(*(int*)((char*)section + 8) + i * 4) = 0;
             else
@@ -629,27 +634,19 @@ uint32 __cdecl rw_ArenaSectionAtoms_serialize(void** section, int ar)
 // @ 0x011e56d0
 uint32 __cdecl rw_ArenaSectionAtoms_fixup(void* ar, uint32* section)
 {
-    uint32* hdr = *(uint32**)((char*)section + 0x10);
-    hdr = (uint32*)((char*)hdr + *(uint32*)((char*)ar + 0x78));
-    *(uint32**)((char*)section + 0x10) = hdr;
-    uint32* ar2 = (uint32*)((char*)hdr + *(uint32*)((char*)section + 0x14));
-    ar2 = (uint32*)((char*)ar2 + *(uint32*)((char*)ar + 0x78));
-    *(uint32**)((char*)section + 0x14) = ar2;
-    if (*(uint32*)((char*)section + 0x18) > 0) {
-        uint32 i = 0;
-        uint32 off = 0;
-        do {
-            uint32* e = (uint32*)(*(int*)((char*)section + 0x14) + i * 8);
-            uint32   a = e[0];
-            uint32   b = e[1];
-            void*    o = (void*)(uint32)((Arena*)*(void**)((char*)ar + 0x78))->IdToObject((void*)a);
-            *(uint32*)((char*)hdr + off) = (uint32)o + b;
-            ++i;
-            off += 0x18;
-        } while (i < *(uint32*)((char*)section + 0x18));
+    uint32 base = *(uint32*)((char*)ar + 0x78);
+    uint32* hdr = (uint32*)(section[4] + base);
+    section[4] = (uint32)hdr;
+    section[5] = section[5] + *(uint32*)((char*)ar + 0x78);
+    for (uint32 i = 0; i < section[6]; ++i) {
+        uint32* e = (uint32*)(section[5] + i * 8);
+        uint32  a = e[0];
+        uint32  b = e[1];
+        uint32  o = ((Arena*)*(void**)((char*)ar + 0x78))->IdToObject((void*)a);
+        *(uint32*)((char*)section[4] + i * 0x18) = o + b;
     }
-    uint32 e2 = (uint32)FUN_011e22a0((void*)ar);
-    *(uint32*)(*(int*)(e2 + 8) + 8) = *(uint32*)((char*)section + 0x10);
+    uint32* e2 = (uint32*)((Arena*)ar)->ExternalArenas();
+    *(uint32*)(e2[2] + 8) = section[4];
     return 1;
 }
 
