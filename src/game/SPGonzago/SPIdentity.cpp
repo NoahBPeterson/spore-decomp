@@ -82,7 +82,11 @@ struct PairUW {
   PairUW(const unsigned* k, const WStr& src);
   PairUW(const PairUW& o);
 };
-struct IterPair { void* first; void* second; };
+struct IterPair {
+  void* first;
+  void* second;
+  IterPair() {}  // non-aggregate: returned through a hidden pointer, as retail's Insert (0x006889e0) does
+};
 struct DirMap {
   char pad0[4];
   void Find(void** out, const unsigned* key);   // 0xe5c780 (hidden out-ptr)
