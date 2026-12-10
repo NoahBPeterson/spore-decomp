@@ -427,6 +427,7 @@ static inline int ClampLoHi(int v, int lo, int hi) {
 }
 struct VecContainer { bool IsMember(int id); };             // 0x00e45fe0
 struct cSPUITimelineBase_s00e3_7910 { virtual void v00(); };     // primary base, +0x00
+namespace SP {
 struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     uint32_t      mEmbedded[0x0a];                            // +0x08
     cSPUILayout_s00e3_6ff0*  mpLayout;                                   // +0x30
@@ -493,6 +494,7 @@ struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     TimelineNode* FUN_00e37e50(int idx, int which);           // 0x00e37e50
     double        FUN_00e37f30(int idx);                      // 0x00e37f30
 };
+}  // namespace SP
 struct Controller {
     uint32_t pad00[0x39];                                     // +0x00 .. +0xe3
     uint32_t mModeE4;                                         // +0xe4
@@ -3149,12 +3151,12 @@ void __cdecl SetEditorState()
 }
 
 // @ 0x00e36ff0
-int64_t cSPUITimeline::GetTimelineTime(void* controller)
+int64_t SP::cSPUITimeline::GetTimelineTime(void* controller)
 {
     int64_t total = 0;
 
     if (controller != 0) {
-        int* cm = (int*)((cCameraManager*)controller)->ActiveControllerIndex();
+        int* cm = (int*)((::cCameraManager*)controller)->ActiveControllerIndex();
         if (cm != 0) {
             int nodeIdx = *(int*)(cm[3] + 8);
 
@@ -3254,7 +3256,7 @@ int64_t cSPUITimeline::GetTimelineTime(void* controller)
 }
 
 // @ 0x00e372b0
-void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
+void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
 {
     if (hi > 0xe8 || (hi == 0xe8 && lo > 0xd4a50fff)) {
         lo = 0xd4a50fff;
@@ -3293,7 +3295,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint32_t sid = 0x694179e;
                 if (A == 0) sid = 0x6941dc0;
                 else if (A == 1) sid = 0x55496321;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3317,7 +3319,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = C - B;
                 if (d == 0) sid = 0x6941dc1;
                 else if (d == 1) sid = 0x55496322;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3341,7 +3343,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = E - D;
                 if (d == 0) sid = 0x6941dc2;
                 else if (d == 1) sid = 0x55496323;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3364,7 +3366,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = V - F;
                 if (d == 0) sid = 0x6941dc3;
                 else if (d == 1) sid = 0x55496324;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3373,7 +3375,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
 }
 
 // @ 0x00e37750
-bool cSPUITimeline::FUN_00e37750()
+bool SP::cSPUITimeline::FUN_00e37750()
 {
     if (mn280 < gTimelineMaxTime)
         return true;
@@ -3382,7 +3384,7 @@ bool cSPUITimeline::FUN_00e37750()
 }
 
 // @ 0x00e37780
-int cSPUITimeline::FUN_00e37780(void* p)
+int SP::cSPUITimeline::FUN_00e37780(void* p)
 {
     int result = 0;
     if (p != 0 && TimelineKeyValid(*(int*)((char*)p + 0x68))) {
@@ -3404,7 +3406,7 @@ int cSPUITimeline::FUN_00e37780(void* p)
 }
 
 // @ 0x00e37840
-void cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, float d, float e, float f, float g, float h)
+void SP::cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, float d, float e, float f, float g, float h)
 {
     struct Style {
         float f0, f1;
@@ -3443,7 +3445,7 @@ void cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, flo
 }
 
 // @ 0x00e37910
-void cSPUITimeline::FUN_00e37910()
+void SP::cSPUITimeline::FUN_00e37910()
 {
     if (IWindow* w = mpWin3c)
         w->AddWinProc(this);
@@ -3456,7 +3458,7 @@ void cSPUITimeline::FUN_00e37910()
 }
 
 // @ 0x00e37970
-void cSPUITimeline::BeginCloseTimeline()
+void SP::cSPUITimeline::BeginCloseTimeline()
 {
     int v;
     if (IAudioSystem* at = SP_GetAudioSystemAT())
@@ -3528,7 +3530,7 @@ struct RectSrc_e37b40 {
 };
 
 // @ 0x00e37b40
-double cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
+double SP::cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
 {
     float f74 = n->m74.f;
     float f70 = n->mf70;
@@ -3541,7 +3543,7 @@ double cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
 }
 
 // @ 0x00e37be0
-void cSPUITimeline::FUN_00e37be0()
+void SP::cSPUITimeline::FUN_00e37be0()
 {
     IWindow* w3c = mpWin3c;
     float lx = 0.0f, lz = 0.0f;
@@ -3602,7 +3604,7 @@ void cSPUITimeline::FUN_00e37be0()
 }
 
 // @ 0x00e37d70
-double cSPUITimeline::FUN_00e37d70(float v)
+double SP::cSPUITimeline::FUN_00e37d70(float v)
 {
     float x = SseClamp(v, -1.0f, 1.0f);
     volatile float ret = x;
@@ -3616,7 +3618,7 @@ double cSPUITimeline::FUN_00e37d70(float v)
 }
 
 // @ 0x00e37e50
-TimelineNode* cSPUITimeline::FUN_00e37e50(int idx, int which)
+TimelineNode* SP::cSPUITimeline::FUN_00e37e50(int idx, int which)
 {
     int last = (int)(mpNodesEnd - mpNodesBegin) - 1;
     int index = ClampLoHi(idx, 0, last);
@@ -3629,7 +3631,7 @@ TimelineNode* cSPUITimeline::FUN_00e37e50(int idx, int which)
         cur = prev + step;
         int m = ClampLoHi(cur, 0, last);
         void* node = mpNodesBegin[m];
-        r = ((cCameraManager*)node)->ActiveControllerIndex();
+        r = ((::cCameraManager*)node)->ActiveControllerIndex();
     } while (r != 0 && prev != index + which);
 
     last = (int)(mpNodesEnd - mpNodesBegin) - 1;
@@ -3641,7 +3643,7 @@ TimelineNode* cSPUITimeline::FUN_00e37e50(int idx, int which)
 }
 
 // @ 0x00e37f30
-double cSPUITimeline::FUN_00e37f30(int idx)
+double SP::cSPUITimeline::FUN_00e37f30(int idx)
 {
     static float s_width = cSPUITimeline_GetScreenWidth();
     if (idx == mSelectedIdx)

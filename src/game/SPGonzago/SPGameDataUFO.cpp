@@ -10,6 +10,7 @@ extern "C" char g_1570858[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "sse_helpers.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cCombatant.h"
@@ -981,11 +982,6 @@ class cStarManager_s00c3_cd60 { public: cEmpire_s00c3_cd60* GetEmpireByID(int id
 namespace SP {
 class cRelationshipManager_s00c3_cd60 { public:
     float RecordEvent(int politicalID1, int politicalID2, uint32_t eventType, float scale);   // 0xd06240
-};
-}
-namespace SP {
-class cSPUIEventLog { public:
-    void PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);   // 0xdd8640
 };
 }
 namespace SP {

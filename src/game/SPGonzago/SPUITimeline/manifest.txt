@@ -3,12 +3,12 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetGameModeIndex@@YAII@Z  00e36f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetSlot@cUITimedTooltip@@QAEPAUcTooltipSlot@@H@Z  00e36fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?SetEditorState@@YAXXZ  00e36fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37750@cSPUITimeline@@QAE_NXZ  00e37750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37780@cSPUITimeline@@QAEHPAX@Z  00e37780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37910@cSPUITimeline@@QAEXXZ  00e37910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?BeginCloseTimeline@cSPUITimeline@@QAEXXZ  00e37970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37b40@cSPUITimeline@@QAENPAUTimelineNode@@MH@Z  00e37b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37f30@cSPUITimeline@@QAENH@Z  00e37f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37750@cSPUITimeline@SP@@QAE_NXZ  00e37750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37780@cSPUITimeline@SP@@QAEHPAX@Z  00e37780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37910@cSPUITimeline@SP@@QAEXXZ  00e37910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?BeginCloseTimeline@cSPUITimeline@SP@@QAEXXZ  00e37970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37b40@cSPUITimeline@SP@@QAENPAUTimelineNode@@MH@Z  00e37b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37f30@cSPUITimeline@SP@@QAENH@Z  00e37f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetKeyPair@Timeline_s00e3_7f90@@QAE?AUVector2_s00e3_7f90@@IH@Z  00e37f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?Step@Timeline_s00e3_7f90@@QAE_NXZ  00e38c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e39300@@YIXPAUTimeline_s00e3_8ce0@@PAXH@Z  00e39300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -43,4 +43,4 @@
 ../match/slices/s00f2b3d0/s00f2b3d0.cpp  ?insert@IntSet@@QAEXPBH0@Z  00f2ba80  /O2 /MD /Gy /TP
 ../match/slices/s00f2b3d0/s00f2b3d0.cpp  ??0Container188@@QAE@XZ  00f2bd10  /O2 /MD /Gy /TP
 ../src/game/SPGonzago/SPUITimeline.cpp  ?OnChange@cBigEditorObject@@QAEXIPAUChangeMessage@@@Z  00e3a270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37d70@cSPUITimeline@@QAENM@Z  00e37d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37d70@cSPUITimeline@SP@@QAENM@Z  00e37d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

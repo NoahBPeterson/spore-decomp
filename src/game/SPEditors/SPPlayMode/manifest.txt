@@ -1,10 +1,10 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPPlayMode.cpp  ?IsWalkTypeAnim@cSPPlayMode_s0062_7d50@SP@@SG_NI@Z  00628610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?GetRandomEnvironmentReactionAnim@cSPPlayMode_s0062_7d50@SP@@QAEIXZ  006286a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?FindBabyAnimSlot@cSPPlayMode_s0062_7d50@SP@@QAEHH@Z  00628720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?GetBabyPhotoMode@cSPPlayMode_s0062_7d50@SP@@QAEEH@Z  00628750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?IsWalkTypeAnim@cSPPlayMode@SP@@SG_NI@Z  00628610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?GetRandomEnvironmentReactionAnim@cSPPlayMode@SP@@QAEIXZ  006286a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?FindBabyAnimSlot@cSPPlayMode@SP@@QAEHH@Z  00628720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?GetBabyPhotoMode@cSPPlayMode@SP@@QAEEH@Z  00628750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?ClearMomStates@cSPPlayMode@SP@@QAEXXZ  00628810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPPlayMode.cpp  ?SetBabyCrouchAnimation@cSPPlayMode_s0062_7d50@SP@@QAEMI@Z  00628860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SetBabyCrouchAnimation@cSPPlayMode@SP@@QAEMI@Z  00628860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SwitchToNextSetAnims@cSPPlayMode@SP@@QAEX_N@Z  006288d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?ResetExpansionAnimWindow@cSPPlayMode@SP@@QAEXXZ  006288f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?W628910@SP@@YAXXZ  00628910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
