@@ -25,6 +25,7 @@ struct AnimNameHolder
 };
 
 int gEyeJiggleBlocked;                          // bss; nonzero blocks jiggles on "eye" parts
+extern "C" const int g_0166c020;                  // 0x0166c020
 int gJigglePartBlocked[3] = { 1, 1, 1 };        // "mout", "crge", "wing": retail starts with all three blocked
 // ---- items of slice s009f9b40 end
 
