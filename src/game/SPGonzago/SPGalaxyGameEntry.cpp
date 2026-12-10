@@ -69,6 +69,7 @@ using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
 using EA::Random::RandomLinearCongruential;
+extern RandomLinearCongruential sMathRandom;   // 0x01601760
 using EA::LimitStopwatch;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -84,6 +85,11 @@ extern float gInterfaceStep;
 extern float gInterfaceSpeed;
 struct cMethodTable {
     void* mSlots[0x40];
+};
+class cRandomLC {
+public:
+    void SetSeed(uint32_t s);                          // 0x00936090
+    uint32_t RandomUint32Uniform(uint32_t n);          // 0x00a68fb0
 };
 struct cDispatchObject {
     cMethodTable* mpMethods;                    // 0x00
@@ -452,9 +458,6 @@ struct Vec3i {
 struct Vec3iList {
     s32 mpBegin;                    // +0x00
     s32 mpEnd;                      // +0x04
-};
-struct RandomLCG {
-    u32 RandomUint32Uniform(u32 n); // 0x00a68fb0
 };
 struct VisualOut {
     u8  mPad00[0x80];
@@ -1766,11 +1769,6 @@ virtual void v7();
 virtual void v8();
     virtual bool GetProp(uint32_t id, void** ppOut);  // +0x24
 };
-class cRandomLC {
-public:
-    void SetSeed(uint32_t s);                          // 0x00936090
-    uint32_t RandomUint32Uniform(uint32_t n);          // 0x00a68fb0
-};
 struct MovieDesc {
     uint32_t mId;      // +0x00
     float    mF0;      // +0x04
@@ -3007,11 +3005,6 @@ struct cObjectTemplateDB {
     cObjectTemplateVtbl* mpVtbl;                                // 0x000
 };
 cObjectTemplateDB* ObjectTemplateDB();                          // 0x0067cb40
-class cRandomLC_s00df_1e70 {
-public:
-    uint32_t RandomUint32Uniform(uint32_t nRange);              // 0x00a68fb0
-};
-extern cRandomLC_s00df_1e70 gRandom;                                       // 0x01601760
 class cTimerList {
 public:
     void Restart();                                             // 0x00571e80
@@ -3544,10 +3537,6 @@ struct WinTextRef {
     WinTextRef& operator=(void* p);                     // 0x00b5f950 (ret 4)
 };
 extern uint DAT_016a1848[];        // 0x016a1848 (bitset)
-struct RandomLinCong {
-    double next();                                      // 0x009360d0
-};
-extern RandomLinCong sMathRandom;   // 0x1601760
 struct cDownloadDialog;
 struct cDownloadDialog {
     void* mpVtbl_00;        // +0x00
@@ -3598,7 +3587,7 @@ struct cDownloadDialog {
 };
 static double RandRangeD(double lo, double hi)
 {
-    double u = sMathRandom.next();
+    double u = sMathRandom.RandomDoubleUniform();
     return u * (hi - lo) + lo;
 }
 struct StarVec { uint32_t* mpBegin; uint32_t* mpEnd; int size() { return (int)(mpEnd - mpBegin); } };
@@ -3864,8 +3853,6 @@ struct GGE_s00df_9650 {
 };
 extern GGE_s00df_9650* kGUI_PanelIDs_s00df_9650;                         // 0x016a1344
 extern EcA* DAT_016c7AA4;                          // -> [+0x1c] object
-struct RandomLCG_s00df_9650 { unsigned RandomUint32Uniform(unsigned n); };  // 0x00a68fb0
-extern RandomLCG_s00df_9650 _sMathRandom;                     // 0x01601760
 struct Stopwatch_s00df_9650 {  // 0x0093a1a0
     int mUnits;
     void SetUnits(int u);  // 0x0093a1a0 (Stopwatch::SetUnits)
@@ -6807,12 +6794,6 @@ static inline void DBFindTemplates(void* out, void* query) {
     void* db = ObjectTemplateDB_s00df_d5b0();
     ((void(__fastcall*)(void*, void*, void*, void*))(*(void***)db)[0x38 / 4])(db, 0, out, query);
 }
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential_s00df_d5b0 { unsigned RandomUint32Uniform(unsigned n); };  // 0x00a68fb0
-}
-}
-extern EA::Random::RandomLinearCongruential_s00df_d5b0 cRandomGlobal;      // 0x01601760
 struct Slot_s00df_d5b0 {                                   // 0x38-byte window slot entry
     int  x;                                     // +0x00
     int  y;                                     // +0x04
@@ -10705,7 +10686,7 @@ void __cdecl FUN_00de3d40(Vec3i* out, Vec3iList* list, Vec3i* exclude)
         s32* pCur;
         u32 i;
         do {
-            i = ((RandomLCG*)0x1601760)->RandomUint32Uniform(
+            i = sMathRandom.RandomUint32Uniform(
                     (u32)((list->mpEnd - list->mpBegin) / 12));
             pCur = (s32*)list->mpBegin;
         } while (pCur[i * 3] == exclude->x &&
@@ -15226,7 +15207,7 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomCreature()
 
     if (pPanel->mpValuesBegin != pPanel->mpValuesEnd) {
         uint32_t nCount = (uint32_t)(pPanel->mpValuesEnd - pPanel->mpValuesBegin);
-        uint32_t nIndex = gRandom.RandomUint32Uniform(nCount);
+        uint32_t nIndex = sMathRandom.RandomUint32Uniform(nCount);
 
         Key key;
         key.mnA = pPanel->mpValuesBegin[nIndex];
@@ -17442,7 +17423,7 @@ void FUN_00dfa370()
     AGSwarm* o = (AGSwarm*)FUN_00dd9190_s00df_9650();
     o->FnB760();
     if (gSwarmSpawnMax > gSwarmSpawnMin) {
-        int n = _sMathRandom.RandomUint32Uniform(gSwarmSpawnMax - gSwarmSpawnMin);
+        int n = sMathRandom.RandomUint32Uniform(gSwarmSpawnMax - gSwarmSpawnMin);
         n = n + gSwarmSpawnMin;
         for (; n != 0; --n)
             ((AGSwarm*)FUN_00dd9190_s00df_9650())->SpawnOne();
@@ -18937,7 +18918,7 @@ void Simulator::cEditorModeUI::Setup()
     DBFindTemplates(&templates, &constraints);
     if (templates.mpBegin != templates.mpEnd) {
         unsigned n = (unsigned)((char*)templates.mpEnd - (char*)templates.mpBegin) / 0xc;
-        unsigned i = cRandomGlobal.RandomUint32Uniform(n);
+        unsigned i = sMathRandom.RandomUint32Uniform(n);
         unsigned* e = (unsigned*)((char*)templates.mpBegin + i * 0xc);
         unsigned elem[3];
         elem[0] = e[0];
@@ -18970,7 +18951,7 @@ void Simulator::cEditorModeUI::RebuildPanel()
     DBFindTemplates(&templates, &constraints);
     if (templates.mpBegin != templates.mpEnd) {
         unsigned n = (unsigned)((char*)templates.mpEnd - (char*)templates.mpBegin) / 0xc;
-        unsigned i = cRandomGlobal.RandomUint32Uniform(n);
+        unsigned i = sMathRandom.RandomUint32Uniform(n);
         unsigned* e = (unsigned*)((char*)templates.mpBegin + i * 0xc);
         unsigned elem[3];
         elem[0] = e[0];
@@ -19055,7 +19036,7 @@ void Simulator::cEditorModeUI::Setup2()
         bool done;
         void* ref;
         do {
-            unsigned i = cRandomGlobal.RandomUint32Uniform(n - 1);
+            unsigned i = sMathRandom.RandomUint32Uniform(n - 1);
             unsigned* e = (unsigned*)(tbl + i * 0xc);
             elem[0] = e[0];
             elem[1] = e[1];

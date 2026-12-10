@@ -5,3 +5,4 @@
 016a11b4 gpUISingleton
 016a1484 gpGameEntryInstance
 016a0f88 gLayoutAlreadyBuilt
+01601760 sMathRandom
