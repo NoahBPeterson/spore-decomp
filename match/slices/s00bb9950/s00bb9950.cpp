@@ -18,6 +18,9 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_14664b8[];
 extern "C" char g_14664c8[];
+extern "C" char g_1667bac[];
+extern "C" char g_1667bae[];
+extern "C" float g_1689ec8, g_1689ecc, g_1689ed0;
 
 #include "types.h"
 #include <stddef.h>
@@ -55,13 +58,14 @@ struct Vec {              // eastl::vector, 0x14 bytes (empty allocator tail)
     void Dtor();                        // 0xae6970
     void Erase(void* first, void* last);// 0xe25bd0
     void Reserve(int n);                // 0xd01790
-    void PushBackGrow(void* p);         // 0xaea5d0
+    void PushBackGrow(void* pPos, void* pValue);   // 0xaea5d0 (thiscall, ret 8)
 };
 
 struct RefObj {
-    int  AddRef();                      // vtable[0]
-    int  Release();                     // vtable[1]
-    void* AsInterface(uint32_t iid);    // vtable[3]
+    virtual int  AddRef();                      // vtable[0]
+    virtual int  Release();                     // vtable[1]
+    virtual void* QueryRaw();                   // vtable[2]
+    virtual void* AsInterface(uint32_t iid);    // vtable[3]
 };
 
 struct String16 {         // eastl::basic_string<wchar_t>, 0x10 bytes
@@ -543,24 +547,44 @@ String16* cStarRecord::EnsureName()
 // ===========================================================================
 // @ 0x00bb9e00
 // ===========================================================================
+struct TsPropValue {
+    uint8_t  pad00[0x12];
+    uint16_t mType;                     // +0x12
+    uint32_t* GetUInt();                // 0x0041ea00
+};
+struct TsProp {                         // property object: AddRef/Release in slots 0/1, GetValue in slot 9
+    virtual void pad00();
+    virtual void Release();
+    virtual void pad08();  virtual void pad0c();  virtual void pad10();  virtual void pad14();
+    virtual void pad18();  virtual void pad1c();  virtual void pad20();
+    virtual bool GetValue(uint32_t hash, TsPropValue** outPtr);
+};
 uint32_t StarRecord_GetTerrainScript(uint32_t key)
 {
-    uint32_t result = 0;
+    TsProp* holder = 0;
+    TsPropValue* prop;                  // retail returns it as is when the read or the type check fails
     IPropertyManager* pm = (IPropertyManager*)SP_PropertyManager();
-    int* holder = 0;
     if (holder != 0) {
-        // release pattern kept for shape
+        TsProp* old = holder;
+        holder = 0;
+        old->Release();
     }
-    bool ok = pm->GetProperty(key, 0xe38475d9, &holder);
-    if (ok) {
+    uint32_t result;
+    if (pm->GetProperty(key, 0xe38475d9, &holder)) {
         uint32_t hash = FNV1_String16(L"terrainScript", 0x811c9dc5, 1);
         if (holder != 0) {
-            IProperty* prop = 0;
-            if (((IProperty*)holder)->GetValue(hash, &prop) && *(uint16_t*)((char*)prop + 0x12) == 0xa) {
-                result = *(uint32_t*)((uint32_t(__thiscall*)(IProperty*))0x41ea00)(prop);
-            }
+            if (holder->GetValue(hash, &prop) && prop->mType == 0xa)
+                result = *prop->GetUInt();
+            else
+                result = (uint32_t)prop;
+        } else {
+            result = (uint32_t)prop;
         }
+    } else {
+        result = (uint32_t)prop;
     }
+    if (holder != 0)
+        holder->Release();
     return result;
 }
 
@@ -685,23 +709,23 @@ int cPlanetRecord::NeedsBioProtect()
 // ===========================================================================
 cStarRecord::cStarRecord()
 {
-    *(uint32_t*)((char*)this + 0x04) = 0x13ec458;
+    *(void* volatile*)((char*)this + 0x04) = g_13ec458;
     *(uint32_t*)((char*)this + 0x08) = 0;
-    *(uint32_t*)((char*)this + 0x00) = 0x14664c8;
-    *(uint32_t*)((char*)this + 0x04) = 0x14664b8;
+    *(void**)((char*)this + 0x00) = g_14664c8;
+    *(void**)((char*)this + 0x04) = g_14664b8;
     mLastObservedTime = 0;
-    mPosition[0] = *(float*)0x1689ec8;
-    mPosition[1] = *(float*)0x1689ecc;
-    mPosition[2] = *(float*)0x1689ed0;
+    mPosition[0] = g_1689ec8;
+    mPosition[1] = g_1689ecc;
+    mPosition[2] = g_1689ed0;
     mType = 0;
     mTechLevel = 0;
     field_50 = 0;
     mEmpireID = 0xffffffff;
     mStarterWorldID = 0;
     mFlags = 0;
-    *(uint32_t*)((char*)this + 0x68) = 0x1667bae;
-    *(uint32_t*)((char*)this + 0x60) = 0x1667bac;
-    *(uint32_t*)((char*)this + 0x64) = 0x1667bac;
+    *(void**)((char*)this + 0x68) = g_1667bae;
+    *(void**)((char*)this + 0x60) = g_1667bac;
+    *(void**)((char*)this + 0x64) = g_1667bac;
     *(uint32_t*)((char*)this + 0x74) = 0;
     *(uint32_t*)((char*)this + 0x78) = 0;
     *(uint32_t*)((char*)this + 0x7c) = 0;
@@ -934,7 +958,7 @@ void cStarRecord::CachePlanetRecords()
             if (pr != 0)
                 pr->AddRef();
         } else {
-            mPlanets.PushBackGrow(&pr);
+            mPlanets.PushBackGrow(mPlanets.mpEnd, &pr);
         }
 
         if (pr != 0)
@@ -966,7 +990,7 @@ Vec* cStarRecord::GetPlanetRecords()
                 if (pr != 0)
                     ((RefObj*)pr)->AddRef();
             } else {
-                field_98.PushBackGrow(&pr);
+                field_98.PushBackGrow(field_98.mpEnd, &pr);
             }
         }
     }
