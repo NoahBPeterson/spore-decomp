@@ -369,6 +369,7 @@ public:
         Policy() {}
         Policy(float fMaxLoad) : mfMaxLoad(fMaxLoad), mfGrowth(2.0f), mNextResize(0) {}
         uint32_t NextBucketCount(uint32_t nElementCount) const;  // 0x009213c0
+        void GetRehashHint(RehashHint* pOut, unsigned int nBucketCount, unsigned int nSize, int nInsert);  // 0x00921440
     };
 
     TextStyleHashtable(const HashTag& h, const EqTag& e = HashTag());            // 0x008ec6b0
@@ -503,15 +504,13 @@ void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
                             EA::XHTML::Style::PropertyList* pOut,
                             int flag, void* pListener);
 unsigned int StyleAttr_GetKind(const EA::XHTML::DOM::AttrNode* pAttr);
-EA::XHTML::DOM::DocumentSelectionHost* Page_GetSelectionInterface(EA::XHTML::DOM::Document* pDoc);  // 0x008e2810
-unsigned int ComputeStyleHash(const EA::Text::TextStyle* pStyle);                                  // 0x00894440
+EA::XHTML::DOM::DocumentSelectionHost* __fastcall Page_GetSelectionInterface(EA::XHTML::DOM::Document* pDoc);  // 0x008e2810
+unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);                               // 0x00894440
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
 void* EAAllocate(unsigned int nSize, const char* pName, int a, int b,
                  const char* pFile, int line);
-void Hashtable_GetRehashHint(EA::XHTML::Layout::RehashHint* pOut,
-                             unsigned int nBucketCount, unsigned int nSize, int a);
 
 static inline int Hashtable_GetNextBucketCount(unsigned int nSize)
 {
@@ -994,7 +993,7 @@ void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertRes
         return;
     }
     RehashHint hint;
-    Hashtable_GetRehashHint(&hint, mnBucketCount, mnSize, 1);
+    mPolicy.GetRehashHint(&hint, mnBucketCount, mnSize, 1);
     TextStyleHashNode* pNew = AllocNode(pStyle);
     if (hint.mbNeedRehash) {
         bucket = h % hint.mnNewBuckets;
