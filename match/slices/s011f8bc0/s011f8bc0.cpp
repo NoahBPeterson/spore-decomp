@@ -1,7 +1,9 @@
 // Slice s011f8bc0 -- RenderWare D3D9 graphics device caps + global vertex/index state.
 // Flags: /O2 /MD /Gy /TP /GS-
 #include "types.h"
+#if _MSC_VER >= 1400
 #include <intrin.h>
+#endif
 #if defined(_MSC_VER) && _MSC_VER < 1400
 #define __thiscall
 #endif
@@ -337,7 +339,11 @@ __declspec(noinline) void* __cdecl FUN_011f9250(int* param_1, char* param_2)
     cp.hFocusWindow = 0;
     cp.BehaviorFlags = 0;
     AdapterId ai;
+#if _MSC_VER >= 1400
     __stosd((unsigned long*)&ai, 0, 0x113);
+#else
+    memset(&ai, 0, sizeof(ai));
+#endif
     *(uint32_t*)((uint8_t*)g_15d0930 + 0x130) = 0;
     *(uint32_t*)((uint8_t*)g_15d0930 + 0x148) = 0;
     if (param_1 == 0) {
