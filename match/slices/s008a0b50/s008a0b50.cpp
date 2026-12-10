@@ -8,7 +8,7 @@
 // last element is first copied into the free slot) and reallocates to twice the size when full,
 // copying both halves with memcpy.
 //
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+// Flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 #include <string.h>
 #include <stdlib.h>
 #include <new>
@@ -481,10 +481,7 @@ struct OTFAttachList
 // The GDEF ligature-caret list header (this+0xcc of the GDEF blob).
 struct OTFLigCaretList
 {
-  OTFCoverage mCoverage;            // +0x00
-  uint16_t    mLigatureGlyphCount;  // +0x08
-  uint16_t    mPad0a;               // +0x0a
-  void*       mpLigatureGlyphArray; // +0x0c
+  uint32_t    mCleared[4];          // +0x00 (never read; ReadGdef clears the 16 bytes)
 };
 
 // The 0x48-byte GDEF header blob read into OTF::mGdef.
@@ -701,16 +698,17 @@ bool EA::Text::OTF::ReadGdef()
 
     for (uint32_t i = 0; i < mGdef.mAttachList.mGlyphCount; ++i)
     {
-      OTFAttachPoint* const pPoint = &mGdef.mAttachList.mpAttachPointArray[i];
-
       mpFontStream->Seek((uint32_t)mGdef.mOffsetAttachList + mGdefTableOffset
                              + attachGlyphs.mpBegin[i],
                          0);
-      EA::IO::ReadUint16(mpFontStream, &pPoint->mPointIndexCount, 1, EA::IO::kEndianBig);
+      EA::IO::ReadUint16(mpFontStream, &mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount,
+                         1, EA::IO::kEndianBig);
 
-      pPoint->mpPointIndexArray =
-          EA::Allocator::create_array<uint16_t>(&mStackAllocator, pPoint->mPointIndexCount);
-      EA::IO::ReadUint16(mpFontStream, pPoint->mpPointIndexArray, pPoint->mPointIndexCount,
+      mGdef.mAttachList.mpAttachPointArray[i].mpPointIndexArray =
+          EA::Allocator::create_array<uint16_t>(
+              &mStackAllocator, mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount);
+      EA::IO::ReadUint16(mpFontStream, mGdef.mAttachList.mpAttachPointArray[i].mpPointIndexArray,
+                         mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount,
                          EA::IO::kEndianBig);
     }
 
@@ -720,17 +718,16 @@ bool EA::Text::OTF::ReadGdef()
 
     // Release the glyph-offset scratch if Reset had to spill it out of the
     // vector's inline storage.
-    if (attachGlyphs.mpBegin != attachGlyphs.mpInlineBegin)
+    if (attachGlyphs.mpBegin != 0 && attachGlyphs.mpBegin != attachGlyphs.mpInlineBegin)
       FreeRawBlock(attachGlyphs.mpBegin);
   }
 
   if (mGdef.mOffsetLigCaretList != 0)
   {
-    mGdef.mLigCaretList.mCoverage.mCoverageFormat = 0;
-    mGdef.mLigCaretList.mCoverage.mCount          = 0;
-    mGdef.mLigCaretList.mCoverage.mpGlyphIdArray  = 0;
-    mGdef.mLigCaretList.mLigatureGlyphCount       = 0;
-    mGdef.mLigCaretList.mpLigatureGlyphArray      = 0;
+    mGdef.mLigCaretList.mCleared[0] = 0;
+    mGdef.mLigCaretList.mCleared[1] = 0;
+    mGdef.mLigCaretList.mCleared[2] = 0;
+    mGdef.mLigCaretList.mCleared[3] = 0;
   }
 
   if (mGdef.mOffsetMarkAttachClassDef != 0)
