@@ -647,10 +647,14 @@ struct SerHelperOwner {
   virtual void Release();            // slot 2 (+0x08)
 };
 extern "C" char sSerHelperVtbl[];                                           // 0x014613b8
-struct SerTexMgrField { char mBytes[0x14]; void Dtor(); };                  // 0x00833a80
-struct SerStackAllocField { char mBytes[0x24]; void Reset(); };             // 0x00928dc0
-struct SerCStringField { char mBytes[0x14]; void Dtor(); };                 // 0x006b5240
-struct SerVec2bField { char mBytes[0x220]; void Free(); };                  // 0x008e2b20
+struct SerTexMgrField { char mBytes[0x14]; };
+extern "C" void __fastcall FUN_00833a80(SerTexMgrField*);                  // 0x00833a80
+struct SerStackAllocField { char mBytes[0x24]; };
+extern "C" void __fastcall FUN_00928dc0(SerStackAllocField*);             // 0x00928dc0
+struct SerCStringField { char mBytes[0x14]; };
+extern "C" void __fastcall FUN_006b5240(SerCStringField*);                 // 0x006b5240
+struct SerVec2bField { char mBytes[0x220]; };
+extern "C" void __fastcall FUN_008e2b20(SerVec2bField*);                  // 0x008e2b20
 struct SerNukeTree {
   char mCompare; char pad[0x0b];
   void* mpRoot;                      // +0x0c
@@ -670,11 +674,11 @@ struct SerHelperA {
 // @ 0x0082c550
 void __fastcall SerializeHelperNuke(SerHelperA* self)
 {
-  self->mTexMgr.Dtor();
-  self->mAlloc.Reset();
+  FUN_00833a80(&self->mTexMgr);
+  FUN_00928dc0(&self->mAlloc);
   self->mpVtbl = sSerHelperVtbl;
-  self->mString.Dtor();
-  self->mVec.Free();
+  FUN_006b5240(&self->mString);
+  FUN_008e2b20(&self->mVec);
   if (self->mpOwner)
     self->mpOwner->Release();
 }
@@ -714,7 +718,7 @@ void __fastcall SerializeHelperNuke2(SerHelperB* self)
   if (self->mpArray50 && self->mpArray50[-1] != 0)
     operator_delete_array(self->mpArray50);
   self->mTree0.DoNukeSubtree(self->mTree0.mpRoot);
-  self->mAlloc.Reset();
+  FUN_00928dc0(&self->mAlloc);
   self->mpVtbl = sSerHelperVtbl;
   if (self->mpOwner)
     self->mpOwner->Release();
