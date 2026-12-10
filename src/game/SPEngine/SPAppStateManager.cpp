@@ -1514,8 +1514,10 @@ static __forceinline void InitEmptyVec(void* v)
     uint32_t* p = (uint32_t*)v;
     p[0] = 0; p[1] = 0; p[2] = 0;
 }
-static __forceinline void InitHashMapHeader(void* h)
+// the hash table state starts after the (empty) allocator at +0 of the map
+static __forceinline void InitHashMapHeader(void* map)
 {
+    void* h = (char*)map + 4;
     *(void**)h = &gVtbl_154df28;
     uint32_t* p = (uint32_t*)h;
     p[1] = 1;
@@ -1524,7 +1526,7 @@ static __forceinline void InitHashMapHeader(void* h)
     ((float*)h)[4] = 2.0f;
     p[5] = 0;
 }
-void* cAppStateManagerC_ctor(cAppStateManager* self)
+void* __fastcall cAppStateManagerC_ctor(cAppStateManager* self)   // retail: thiscall, ecx = this
 {
     *(void**)((char*)self + 4) = &gVtbl_13eb384;
     *(uint32_t*)((char*)self + 0x10) = 0xceee7649;

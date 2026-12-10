@@ -17,7 +17,8 @@ struct Timer {
 void Timer::StartIfUnset() {
     if (start == 0) {
         if (mode == 1) {
-            uint64_t t = __rdtsc();
+            uint64_t t;
+            t = __rdtsc();
             start = t;
         } else {
             int64_t t;

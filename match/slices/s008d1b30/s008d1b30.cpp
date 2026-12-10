@@ -23,8 +23,8 @@
 
 extern "C" {
 __declspec(dllimport) void* __stdcall GetModuleHandleA(const char* name);
-__declspec(dllimport) int __stdcall DirectInput8Create(void* hinst, unsigned version, const void* riid,
-                                                       void** out, void* outer);
+int __stdcall DirectInput8Create(void* hinst, unsigned version, const void* riid,
+                                 void** out, void* outer);       // 0x012094e0 (jmp [dinput8!DirectInput8Create])
 }
 
 // tsi hash utilities' allocator hook: tsi_DeAllocMem(void* pool, void* p) (0x008d1440).
@@ -337,6 +337,37 @@ bool __stdcall EnumDeviceCallback(void* instanceGuid, void* userData)
     return man->mnDIEnumCount < 4;
 }
 
+// The real DirectInput8 vtable orders (the IDirectInput8W_ / IDirectInputDevice8W_ stubs above are
+// not in slot order); Init uses these.
+struct DI8Real {
+    virtual long __stdcall QueryInterface(void*, void**);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();
+    virtual long __stdcall CreateDevice(const void* guid, void** dev, void* outer);        // +0x0c
+    virtual long __stdcall EnumDevices(unsigned type, void* cb, void* ctx, unsigned flags); // +0x10
+};
+struct DIDevice8Real {
+    virtual long __stdcall QueryInterface(void*, void**);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();
+    virtual long __stdcall GetCapabilities(void* caps);                                   // +0x0c
+    virtual long __stdcall EnumObjects(void*, void*, unsigned);                           // +0x10
+    virtual long __stdcall GetProperty(const void*, void*);                               // +0x14
+    virtual long __stdcall SetProperty(const void*, const void*);                         // +0x18
+    virtual long __stdcall Acquire();                                                     // +0x1c
+    virtual long __stdcall Unacquire();                                                   // +0x20
+    virtual long __stdcall GetDeviceState(unsigned long, void*);                          // +0x24
+    virtual long __stdcall GetDeviceData(unsigned long, void*, unsigned long*, unsigned long); // +0x28
+    virtual long __stdcall SetDataFormat(const void* fmt);                                // +0x2c
+    virtual long __stdcall SetEventNotification(void*);                                   // +0x30
+    virtual long __stdcall SetCooperativeLevel(void*, unsigned long);                     // +0x34
+    virtual long __stdcall GetObjectInfo(void* pdidoi, unsigned long obj, unsigned long how); // +0x38
+};
+struct DIDeviceCaps { unsigned long dwSize; unsigned long rest[10]; };                    // DIDEVCAPS, 0x2c bytes
+struct DIObjectInstance { unsigned long dwSize; unsigned char body[0x23c]; };            // DIDEVICEOBJECTINSTANCEW, 0x240 bytes
+extern const char g_14f8f44[];     // 0x014f8f44  IID_IDirectInput8W
+extern const char g_14f8e9c[];     // 0x014f8e9c  c_dfDIJoystick2
+
 // @ 0x008d1df0
 bool InputMan::Init()
 {
@@ -347,7 +378,7 @@ bool InputMan::Init()
     for (unsigned i = 0; i < 4; ++i) {
         mController[i].mpInputMan = this;
         mController[i].mnIndex = i;
-        mController[i].mbXInputDevice = false;
+        mController[i].mbAvailable = false;
     }
     mKeyboard.mpInputMan = this;
     mKeyboard.mnIndex = 0;
@@ -360,7 +391,7 @@ bool InputMan::Init()
     if (g_bXInputInitialized) {
         for (unsigned i = 0; i < 4; ++i) {
             char state[16];
-            if (g_XInputGetState(i, state))
+            if (g_XInputGetState(i, state) != 0)
                 continue;
             bXInput = true;
             break;
@@ -369,34 +400,29 @@ bool InputMan::Init()
     mnDIEnumCount = 0;
     if (!bXInput) {
         void* hinst = GetModuleHandleA(0);
-        if (DirectInput8Create(hinst, 0x800, (void*)0x14f8f44, (void**)&mpDI, 0) < 0)
-            goto done;
-        if (mpDI->EnumDevices(4, (void*)0x8d1da0, this, 1) < 0)
-            goto done;
-        if (mnDIEnumCount == 0)
-            goto done;
-
-        {
-            Controller* c = &mController[0];
-            IDirectInputDevice8W_** src = &mpDIEnumControllers[0];
-            for (unsigned i = 0; i < mnDIEnumCount; ++i, ++c, ++src) {
-                c->mpDIController = *src;
-                c->mpDIController->SetProperty((void*)0x14f8e9c, 0);
-                if (c->mpDIController->Acquire() >= 0)
+        if (DirectInput8Create(hinst, 0x800, g_14f8f44, (void**)&mpDI, 0) >= 0 &&
+            ((DI8Real*)mpDI)->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0 &&
+            mnDIEnumCount != 0) {
+            for (unsigned i = 0; i < mnDIEnumCount; ++i) {
+                Controller* c = &mController[i];
+                c->mpDIController = mpDIEnumControllers[i];
+                DIDevice8Real* dev = (DIDevice8Real*)c->mpDIController;
+                dev->SetDataFormat(g_14f8e9c);
+                if (dev->Acquire() >= 0)
                     c->mbAvailable = true;
-                unsigned char fmt[0x240];
-                c->mpDIController->SetDataFormat(fmt);
+                DIDeviceCaps caps;
+                caps.dwSize = 0x2c;
+                dev->GetCapabilities(&caps);
                 c->mAxisMapping[0] = 0;
                 c->mAxisMapping[1] = 1;
                 c->mAxisMapping[2] = 3;
                 c->mAxisMapping[3] = 4;
-                unsigned char state[0x23c];
-                if (c->mpDIController->GetDeviceState(0xc, state) < 0 ||
-                    c->mpDIController->GetDeviceState(0x10, state) < 0) {
-                    if (c->mpDIController->GetDeviceState(8, state) < 0 ||
-                        c->mpDIController->GetDeviceState(0x14, state) < 0) {
-                        if (c->mpDIController->GetDeviceState(8, state) >= 0 &&
-                            c->mpDIController->GetDeviceState(0x18, state) >= 0) {
+                DIObjectInstance oi;
+                MemsetT(oi.body, 0, 0x23c);
+                oi.dwSize = 0x240;
+                if (dev->GetObjectInfo(&oi, 0xc, 1) < 0 || dev->GetObjectInfo(&oi, 0x10, 1) < 0) {
+                    if (dev->GetObjectInfo(&oi, 8, 1) < 0 || dev->GetObjectInfo(&oi, 0x14, 1) < 0) {
+                        if (dev->GetObjectInfo(&oi, 8, 1) >= 0 && dev->GetObjectInfo(&oi, 0x18, 1) >= 0) {
                             c->mAxisMapping[2] = 6;
                             c->mAxisMapping[3] = 2;
                         }
@@ -409,10 +435,9 @@ bool InputMan::Init()
         }
     }
 
-done:
     if (mnDIEnumCount < 4) {
-        Controller* c = &mController[mnDIEnumCount];
         unsigned i = mnDIEnumCount;
+        Controller* c = &mController[i];
         do {
             c->mbXInputDevice = g_bXInputInitialized;
             c->mnXInputIndex = i - mnDIEnumCount;
@@ -420,8 +445,8 @@ done:
             c++;
         } while (i < 4);
     }
-    OnControllerAvailability(&mController[0], mController[0].mbAvailable);
-    OnControllerAvailability(&mController[1], mController[1].mbAvailable);
+    OnControllerAvailability((Controller*)&mKeyboard, mKeyboard.mbAvailable);
+    OnControllerAvailability((Controller*)&mMouse, mMouse.mbAvailable);
     for (unsigned i = 0; i < 4; ++i)
         OnControllerAvailability(&mController[i], mController[i].mbAvailable);
     return true;
