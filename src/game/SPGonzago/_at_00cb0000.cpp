@@ -119,7 +119,7 @@ struct Mesh {
     Vec3* mpEnd;              // +0x50
 };
 struct MeshRef {
-    Mesh* GetMesh();   // 0xb7c360
+    Mesh* GetMesh(void* a, void* b);   // 0xb7c360, thiscall ret 8
 };
 struct Obj {                  // spatial object seen through the entity's component
     void LocalToWorldTransform(Transform* xf);     // 0xc897e0
@@ -168,7 +168,7 @@ void* __cdecl FUN_00ae6760(void* o);
 void* __cdecl FUN_00cb1210(void* o);
 void* __cdecl FUN_00ac80d0(void* o, unsigned id);
 void* __cdecl FUN_00f19200(void* o);
-void* __stdcall FUN_00b3d3c0(void* o);
+void* __cdecl FUN_00b3d3c0();
 bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
                           const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
                           Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2);
@@ -604,9 +604,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
                 if (flag13 && !noB71) {
                     Transform xf;
                     obj->LocalToWorldTransform(&xf);
-                    void* a = ((FnP0)VT(obj)[44])(obj);
-                    void* b = ((FnP1)VT(obj)[43])(obj, a);
-                    Mesh* mesh = ((MeshRef*)FUN_00b3d3c0(b))->GetMesh();
+                    Mesh* mesh = ((MeshRef*)FUN_00b3d3c0())->GetMesh(((FnP0)VT(obj)[43])(obj), ((FnP0)VT(obj)[44])(obj));
                     if (mesh == 0) continue;
                     if ((unsigned)(mesh->mpEnd - mesh->mpBegin) < 3) continue;
                     ok = FUN_00af5400(out, other, origin, pos, &end0, dir, &t, 1.0f, &xf, mesh->data40,
