@@ -226,9 +226,13 @@ public:
 };
 class cSPUIGlobalUI {
 public:
+    virtual void v00();
+    virtual void v04();
+    virtual void Load(const void* pName);       // 0x008
     void Construct();                           // 0x00e03ab0
     void SetVisibility(int32_t nVisible);       // 0x00e01350
-    void* FindWindowByID(int32_t nId, int32_t nSearchChildren);   // 0x00e012b0
+    void* FindWindowByID(void* pId);            // 0x00e012b0 (ret 4)
+    void* GetBuffer();                          // 0x0093b6c0
 };
 class cSPUIEventLog {
 public:
@@ -249,6 +253,7 @@ public:
     void Update(cAvatar* pAvatar, void* pCreature);
     void SetBarPosition(float fValue);
     void SetVisibility(int32_t nVisible);       // 0x00d2bc90
+    void Init();                                // 0x00d2bac0
 
     uint8_t mbVisible;                          // 0x000
     uint8_t mPad001[0x03];                      // 0x001
@@ -269,6 +274,16 @@ public:
     uint8_t mPadB24[0x90];                      // 0xb24
     int32_t mnMaxHealth;                        // 0xbb4
 };
+struct cDisplayRef;
+struct cDisplayEffect;
+struct cSocialRainbow;
+struct cPHTableDisp {
+    uint32_t mPad00;                            // 0x000
+    void** mpBuckets;                           // 0x004
+    uint32_t mBucketCount;                      // 0x008
+    uint32_t mEntryCount;                       // 0x00c
+    void FreeBuckets(void** ppBuckets, uint32_t nCount);   // 0x00a24480
+};
 class cCreatureDisplayStrategy {
 public:
     void UpdateAfterEditor(void* pItem);
@@ -276,17 +291,27 @@ public:
     void ReloadTuning();
     void AddPosseItem(void* pItem);
     void OnSelectItem(void* pSelection, int32_t nMode);
-    void Activate(int32_t nMode, int32_t nFlags);
+    void Activate(void* pItem);                 // 0x00d2cb10 (ret 4)
 
     uint8_t mPad000[0x04];                      // 0x000
     uint8_t mbField04;                          // 0x004
-    uint8_t mPad005[0x50];                      // 0x005
+    uint8_t mPad005[0x33];                      // 0x005
+    uint32_t mListener38;                       // 0x038 (its address goes to the windows)
+    uint32_t mMessageTarget3c;                  // 0x03c (its address is the message target)
+    uint8_t mPad040[0x15];                      // 0x040
     uint8_t mbField55;                          // 0x055
     uint8_t mPad056[0x02];                      // 0x056
     cSPUIGlobalUI* mpGlobalUI;                  // 0x058
     cEventList* mpEventList;                    // 0x05c
-    uint8_t mPad060[0x48];                      // 0x060
+    cSocialRainbow* mpRainbow;                  // 0x060
+    uint8_t mPad064[0x44];                      // 0x064
     cCreatureTimerBar mTimerBar;                // 0x0a8
+    uint8_t mPad100[0x24];                      // 0x100
+    cDisplayRef* mpRef124;                      // 0x124
+    uint8_t mPad128[0x60];                      // 0x128
+    cDisplayEffect* mpEffect188;                // 0x188
+    cDisplayEffect* mpEffect18c;                // 0x18c
+    cPHTableDisp mTable190;                     // 0x190
 };
 class cBucketNode {
 public:
@@ -1107,7 +1132,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     void* pAvatar = GetAvatarNoun(NounManager());
     void* pItemId = GetItemID(pItem);
 
-    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x3d99151, 1);
+    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID((void*)0x3d99151);
     SetWindowImage(pWindow, 1);
 
     void* pImage = nullptr;
@@ -1118,7 +1143,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
     FUN_00c0b7a0(pWindow, 1);
     FUN_00c0b7a0(pWindow, 2);
 
-    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x578f7f8, 1);
+    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID((void*)0x578f7f8);
     pWindow->SetVisible(1, 0);
     FUN_00d49450(pWindow);
     FUN_00c0b7a0(pWindow, 0);
@@ -1201,14 +1226,19 @@ struct cPosseList_00d2c2e0 {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
-    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
-    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual bool Load(const wchar_t* pName, uint32_t nId);   // +0x80
+    virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void SetPositionEx(float x, float y, int32_t nA, int32_t nB);   // +0x90
+    virtual void v94(); virtual void v98(); virtual void v9c();
     virtual void va0();
     virtual void AddItem(cPosseItem_00d2c2e0* pItem); // +0xa4
     virtual void va8(); virtual void vac();
-    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vb0(); virtual void vb4();
+    virtual void SetTitle(const wchar_t* pText);      // +0xb8
+    virtual void vbc();
     virtual void SetActive(int32_t nActive);          // +0xc0
     void* FindPosseItem(void* pItem);                 // 0x00e24c90
+    cPosseList_00d2c2e0* Construct();                 // 0x00e25710
 };
 void* __cdecl FUN_009512c0_00d2c2e0();                                                    // 0x009512c0
 void* __cdecl FUN_009512d0_00d2c2e0(uint32_t nSize, uint32_t nAlign, const char* pName, void* pAlloc); // 0x009512d0
@@ -1366,31 +1396,185 @@ void cAllocPool::Allocate(void** ppValue)
     mpFreeEntry = mpBlock;
 }
 
+struct cPosseIDs {
+    uint32_t* mpBegin;                          // 0x000
+    uint32_t* mpEnd;                            // 0x004
+};
+struct cPosseNounMgr {
+    cPosseIDs* GetPosseIDs();                   // 0x00b1f9c0
+};
+cPosseNounMgr* __cdecl PosseNounManager();      // 0x00b3d300
+struct cPosseCreature {
+    uint8_t mPad000[0x192];
+    uint8_t mbField192;                         // 0x192
+};
+cPosseCreature* __fastcall PosseCreatureGet(uint32_t nId);   // 0x00c04590
+struct cWindowListener {
+virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c(); 
+virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c(); 
+virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c(); 
+virtual void w30(); virtual void w34(); virtual void w38(); virtual void w3c(); 
+virtual void w40(); virtual void w44(); virtual void w48(); virtual void w4c(); 
+virtual void w50(); virtual void w54(); virtual void w58(); virtual void w5c(); 
+virtual void w60(); virtual void w64(); virtual void w68(); virtual void w6c(); 
+virtual void w70(); virtual void w74(); virtual void w78(); virtual void w7c(); 
+virtual void w80(); virtual void w84(); virtual void w88(); virtual void w8c(); 
+virtual void w90(); virtual void w94(); virtual void w98(); virtual void w9c(); 
+virtual void wa0(); virtual void wa4(); virtual void wa8(); virtual void wac(); 
+virtual void wb0(); virtual void wb4(); virtual void wb8(); virtual void wbc(); 
+virtual void wc0(); virtual void wc4(); virtual void wc8(); virtual void wcc(); 
+virtual void wd0(); virtual void wd4(); virtual void wd8(); virtual void wdc(); 
+virtual void we0(); virtual void we4(); virtual void we8(); virtual void wec(); 
+virtual void wf0(); virtual void wf4(); virtual void wf8(); virtual void wfc(); 
+virtual void w100(); 
+    virtual void SetListener(void* pListener);  // 0x104
+};
+struct cDisplayRef {
+    virtual void Destroy(int32_t bFree);        // 0x000
+    int32_t mnRefCount;                         // 0x004
+};
+struct cDisplayEffect {
+    virtual void v00();
+    virtual void Release();                     // 0x004
+};
+struct cSocialRainbow {
+    virtual void AddRef();                      // 0x000
+    virtual void Release();                     // 0x004
+    cSocialRainbow* Construct();                // 0x00e330c0
+    void FUN_00e32de0();                        // 0x00e32de0
+    void FUN_00e31a10(int32_t nA);              // 0x00e31a10 (ret 4)
+};
+struct cProgressRefObj {
+    cProgressRefObj* Construct(void* pBuffer, const wchar_t* pName);   // 0x00e28a10 (ret 8)
+};
+struct cProgressRefHolder {
+    void FUN_00e29c80();                        // 0x00e29c80
+};
+struct cDisplayEffectsMgr {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateEffect(uint32_t nKey, uint32_t nFlags, cDisplayEffect** ppOut);   // 0x2c
+};
+cDisplayEffectsMgr* __cdecl DisplayEffectsManager();   // 0x0067ddd0
+struct cMessageServerSlots {
+    void* mpVtable;
+};
+cMessageServerSlots* __cdecl PosseMessageServer();     // 0x0067dcc0
+typedef void (__thiscall *AddTargetFn)(void* pServer, void* pTarget, uint32_t nMessage);
+struct cStaticSlot {
+    uint32_t m0;
+    uint32_t m4;
+    uint32_t m8;
+    uint32_t mc;
+    void Reset(uint32_t nA, uint32_t nB);       // 0x00d2bef0 (ret 8)
+};
+extern cStaticSlot g_169dfe0;                   // 0x0169dfe0
+extern const wchar_t g_147a4a8[];               // 0x0147a4a8
+extern const float g_1486ebc;                   // 0x01486ebc
+extern const void* g_15829a0;                   // 0x015829a0
+void __cdecl FUN_00d49b60(void* pListener);     // 0x00d49b60
+cSPUIEventLog* __cdecl PosseEventLog();         // 0x00b3d3e0
+
 // @ 0x00d2cb10
-void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
+void cCreatureDisplayStrategy::Activate(void* pItem)
 {
     ReloadTuning();
-    FUN_009512c0();
-    void* pPosse = FUN_009512d0((void*)"UI/Posse", 0x20c);
-    FUN_00e25710(pPosse, this);
 
-    void* pNoun = GetAvatarNoun(NounManager());
-    void* pItemId = GetItemID(pNoun);
-    void* pValueA = GetTuningValue(pItemId);
-    void* pValueB = GetTuningValue(pItemId);
-    AddPosseItem(pValueA);
-    AddPosseItem(pValueB);
+    void* pMem = FUN_009512d0_00d2c2e0(0x20c, 4, "UI/Posse", FUN_009512c0_00d2c2e0());
+    cPosseList_00d2c2e0* pPosse = pMem ? ((cPosseList_00d2c2e0*)pMem)->Construct() : nullptr;
+    mpEventList = (cEventList*)pPosse;
+    if (!pPosse->Load(L"PosseBar", 0x40464100)) {
+        mpEventList = nullptr;
+    } else {
+        cString name(0xad56080c, 0x937c25e9, L"~Posse");
+        ((cPosseList_00d2c2e0*)mpEventList)->SetTitle(name.c_str());
+        ((cPosseList_00d2c2e0*)mpEventList)->SetPositionEx(0.0f, g_1486ebc, 0, 0);
+        ((cPosseList_00d2c2e0*)mpEventList)->SetActive(0);
 
-    AddPosseItem(pValueB);
+        cPosseIDs* pIDs = PosseNounManager()->GetPosseIDs();
+        for (uint32_t* pId = pIDs->mpBegin; pId != pIDs->mpEnd; ++pId) {
+            uint32_t nId = *pId;
+            if (PosseCreatureGet(nId) == nullptr || PosseCreatureGet(nId)->mbField192 == 0)
+                AddPosseItem((void*)nId);
+        }
+    }
 
-    cSPUIGlobalUI* pGlobal = (cSPUIGlobalUI*)operator_new(0x68, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
-    pGlobal->Construct();
+    void* pGlobalMem = operator_new(0x68, "Simulator", 0, 0, 0, 0);
+    cSPUIGlobalUI* pGlobal = pGlobalMem ? (cSPUIGlobalUI*)pGlobalMem : nullptr;
+    if (pGlobal != nullptr)
+        pGlobal->Construct();
     mpGlobalUI = pGlobal;
+    pGlobal->Load(g_15829a0);
 
-    if (nFlags != 0)
-        KillSetiEffects(0xad56080c);
+    uint32_t anWindowIDs[5] = { 0x4cab56f, 0x4cab56e, 0x4cab570, 0x4cab571, 0x6455b55 };
+    for (uint32_t i = 0; i < 5; ++i) {
+        cWindowListener* pWindow = (cWindowListener*)mpGlobalUI->FindWindowByID((void*)anWindowIDs[i]);
+        if (pWindow != nullptr)
+            pWindow->SetListener(&mListener38);
+    }
+    FUN_00d49b60(&mListener38);
 
-    mbField04 = (uint8_t)nMode;
+    if (mpRef124 == nullptr) {
+        void* pBuffer = mpGlobalUI->GetBuffer();
+        if (pBuffer != nullptr) {
+            void* pRefMem = operator_new(0x38, "Simulator", 0, 0, 0, 0);
+            cDisplayRef* pRef = pRefMem ? (cDisplayRef*)((cProgressRefObj*)pRefMem)->Construct(pBuffer, g_147a4a8) : nullptr;
+            cDisplayRef* pOld = mpRef124;
+            if (pRef != pOld) {
+                if (pRef != nullptr)
+                    pRef->mnRefCount += 1;
+                mpRef124 = pRef;
+                if (pOld != nullptr && --pOld->mnRefCount == 0) {
+                    pOld->mnRefCount = 1;
+                    pOld->Destroy(1);
+                }
+            }
+            ((cProgressRefHolder*)mpRef124)->FUN_00e29c80();
+        }
+    }
+
+    ((AddTargetFn)((void**)PosseMessageServer()->mpVtable)[0x20 / 4])(PosseMessageServer(), &mMessageTarget3c, 0x14051500);
+    g_169dfe0.Reset(g_169dfe0.m4, g_169dfe0.m8);
+    g_169dfe0.mc = 0;
+    UpdateAfterEditor(pItem);
+
+    void* pRainbowMem = FUN_009512d0_00d2c2e0(0x200, 4, "cUISocialRainbow", FUN_009512c0_00d2c2e0());
+    cSocialRainbow* pRainbow = pRainbowMem ? ((cSocialRainbow*)pRainbowMem)->Construct() : nullptr;
+    cSocialRainbow* pOldRainbow = mpRainbow;
+    if (pRainbow != pOldRainbow) {
+        if (pRainbow != nullptr)
+            pRainbow->AddRef();
+        mpRainbow = pRainbow;
+        if (pOldRainbow != nullptr)
+            pOldRainbow->Release();
+    }
+    mpRainbow->FUN_00e32de0();
+    mpRainbow->FUN_00e31a10(0);
+
+    mTimerBar.Init();
+    cSPUIEventLog* pLog = PosseEventLog();
+    if (pLog != nullptr)
+        pLog->SetVisibility(1);
+
+    cDisplayEffectsMgr* pFx = DisplayEffectsManager();
+    if (mpEffect188 != nullptr) {
+        cDisplayEffect* pEffect = mpEffect188;
+        mpEffect188 = nullptr;
+        pEffect->Release();
+    }
+    pFx->CreateEffect(0x36099acf, 0, &mpEffect188);
+
+    cDisplayEffectsMgr* pFx2 = DisplayEffectsManager();
+    if (mpEffect18c != nullptr) {
+        cDisplayEffect* pEffect = mpEffect18c;
+        mpEffect18c = nullptr;
+        pEffect->Release();
+    }
+    pFx2->CreateEffect(0xaaa2ac3c, 0, &mpEffect18c);
+
+    mTable190.FreeBuckets(mTable190.mpBuckets, mTable190.mBucketCount);
+    mTable190.mEntryCount = 0;
 }
 
 // @ 0x00d2cea0

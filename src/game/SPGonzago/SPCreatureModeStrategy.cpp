@@ -2186,7 +2186,7 @@ typedef u8     (__thiscall *TFbmsg)(void*, u32, void*);
 typedef void   (__thiscall *TFmsg)(void*, void*);
 typedef void   (__thiscall *TFmsgv)(void*, s32);
 void* __cdecl FUN_00b3d3e0(void);             // 0x00b3d3e0 SP::EventLog
-void* __cdecl FUN_00d67dd0(void);             // 0x00d67dd0 SP::EffectsManagerPtr
+void* __cdecl FUN_00d67dd0(void);             // 0x0067ddd0 SP::EffectsManagerPtr
 void* __cdecl FUN_00b18e00(void* strat);      // 0x00b18e00
 void  __cdecl FUN_00f924e0(void* self, float f); // 0x00f924e0 (thiscall)
 void  __cdecl FUN_00ac9480(void* dst, void* src); // 0x00ac9480
@@ -2447,7 +2447,7 @@ struct cCreatureTriggerSystem {
 
     cTriggerRec* GetTrigger(u32 eventType, cTriggerOwner* owner);      // 0x00d47630
     bool         EvaluateEvent(u32 eventID, cTriggerEvent* ev);        // 0x00d478b0
-    bool         EvaluateTrigger(cTriggerRec* t, void* owner, void* obj); // 0x00d46c30
+    bool         EvaluateTrigger(TrigInfo* t, void* owner, void* obj);    // 0x00d46c30 (ret 0xc, this unused)
     void         ReadTrigger(cTriggerRec* rec);                        // 0x00d46730
 };
 struct cCollectableItems {                      // big stack container built by 0x00598470
@@ -7322,11 +7322,16 @@ void* __cdecl FUN_00d46a90(void* a, void* b, void* out)
   return out;
 }
 
+#pragma intrinsic(fabs)
+struct cScoreObj { char pad00[0x2c]; float mValue; };
+extern cScoreObj* g_pScoreObj;    // 0x0169e3e8
+extern GlobInstC* g_pGlobInstC;   // 0x0169e294
+
 // @ 0x00d46c30
-u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
+bool cCreatureTriggerSystem::EvaluateTrigger(TrigInfo* info, void* strat, void* creature)
 {
-  if (info->mField24 != 0) return 0;
-  if (((TFb)(*(void***)strat)[0x2c / 4])(strat)) return 0;
+  if (info->mField24 != 0) return false;
+  if (((TFb)(*(void***)strat)[0x2c / 4])(strat)) return false;
 
   switch (info->mField4) {
     case 0: {
@@ -7336,24 +7341,24 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
       f = (f > 0.0f) ? f : 0.0f;
       f = (f < hi) ? f : hi;
       FUN_00f924e0(c, f);
-      *(float*)(*(u32*)0x169e3e8 + 0x2c) = (float)fabs(info->mField14);
+      g_pScoreObj->mValue = (float)fabs(info->mField14);
       break;
     }
     case 2:
       cCreatureModeStrategy::NotifyEvent(info->mField14);
-      *(float*)(*(u32*)0x169e3e8 + 0x2c) = info->mField14;
+      g_pScoreObj->mValue = info->mField14;
       break;
     case 3: {
       int local[3];
       local[0] = (int)creature;
       local[1] = 0;
       local[2] = (int)info->mField14;
-      GlobInstC* gi = *(GlobInstC**)0x169e294;
+      GlobInstC* gi = g_pGlobInstC;
       for (void** p = gi->mBegin; p != gi->mEnd; p++) {
         void* obj = *p;
         ((TFbmsg)(*(void***)obj)[0x18 / 4])(obj, 0xd3353635, local);
       }
-      *(float*)(*(u32*)0x169e3e8 + 0x2c) = info->mField14;
+      g_pScoreObj->mValue = info->mField14;
       break;
     }
     case 4:
@@ -7364,7 +7369,7 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
       local[0] = (int)creature;
       local[1] = 0;
       local[2] = 0;
-      GlobInstC* gi = *(GlobInstC**)0x169e294;
+      GlobInstC* gi = g_pGlobInstC;
       for (void** p = gi->mBegin; p != gi->mEnd; p++) {
         void* obj = *p;
         ((TFbmsg)(*(void***)obj)[0x18 / 4])(obj, 0xd335363a, local);
@@ -7376,7 +7381,7 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
       local[0] = (s32)creature;
       local[1] = 0;
       local[2] = (s32)info->mField14;
-      GlobInstC* gi = *(GlobInstC**)0x169e294;
+      GlobInstC* gi = g_pGlobInstC;
       for (void** p = gi->mBegin; p != gi->mEnd; p++) {
         void* obj = *p;
         ((TFbmsg)(*(void***)obj)[0x18 / 4])(obj, 0x5371f11, local);
@@ -7384,7 +7389,7 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
       break;
     }
     default:
-      return 0;
+      return false;
   }
 
   if (info->mField1C != 0) {
@@ -7436,9 +7441,9 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
     u16* sCap = strbuf;
     sBegin[0] = 0;
     if ((((u32)sEnd - (u32)sBegin) & 0xfffffffe) > 2 && sBegin != 0 && sBegin != sCap)
-      operator delete[](sBegin);
+      operator_delete_array(sBegin);
   }
-  return 1;
+  return true;
 }
 
 // @ 0x00d47020
@@ -7733,7 +7738,7 @@ bool cCreatureTriggerSystem::EvaluateEvent(u32 eventID, cTriggerEvent* ev)
             if (((u8)(flags >> 9) & 1) == 0)
                 return false;
         }
-        return EvaluateTrigger(t, owner, ev->mpObject_00);
+        return EvaluateTrigger((TrigInfo*)t, owner, ev->mpObject_00);
         }
     }
     return false;
