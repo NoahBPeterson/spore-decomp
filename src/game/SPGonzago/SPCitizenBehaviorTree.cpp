@@ -470,7 +470,6 @@ struct COps {
 
     // misc
     void  FUN_00bec2d0(const void*, u32); // 0x00bec2d0 RequestPosition
-    void* FUN_00b81780();                 // 0x00b81780 MakeRandomWorldPosition
     void  FUN_00b815a0(const void*);      // 0x00b815a0 DirectionToSurfacePosition
     u32   FUN_00a68fb0(u32);              // 0x00a68fb0 RandomUint32Uniform
     f32   FUN_009360d0();                 // 0x009360d0 RandomDoubleUniform
@@ -536,7 +535,6 @@ extern f32 g140c6e8;   // 32.0f
 extern f32 g1485378;   // 0.0f
 extern f32 g169ec74, g169ec78, g169ec7c;
 extern f32 g169f20c, g169f210, g169f214;
-void* __stdcall FUN_00b3d350(void*, void*, f32, f32);   // 0x00b3d350 PlanetModel
 // ---- items of slice s00d93230 end
 
 // ---- items of slice s00d93fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -594,9 +592,11 @@ class ActionCircle_s00d9_3fd0 {
     ActionSlot_s00d9_3fd0* mpBegin_50;               // +0x50
     ActionSlot_s00d9_3fd0* mpEnd_54;                 // +0x54
     ActionSlot_s00d9_3fd0* SlotAt(uint32_t idx);     // 0x00af9ff0
+    ActionSlot_s00d9_3fd0* FindClosestFreeSlotPtr(const Vec3* p);   // 0x00afad70 (thiscall, ret 4)
 };
-ActionSlot_s00d9_3fd0* ActionCircleFindSlot(ActionCircle_s00d9_3fd0* circle, const Vec3* p); // 0x00afad70
-void  ArtifactSlotClear(void* slot);                       // 0x00dc4c60
+struct ArtifactSlot_s00d9_3fd0 {                    // a ref-counted slot: the held pointer at +0
+    void Reset();                                   // 0x00dc4c60 (thiscall, no args)
+};
 struct CityWalls {
     uint8_t  mPad00[0x25c];
     float    mRadius_25c;                                  // +0x25c
@@ -2279,8 +2279,7 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     MOPS(city)->FUN_00bec2d0(pos, v5);
 
     f32 dir[3];
-    void* planet = FUN_00b3d350(dir, pos, 0.0f, 4.0f);
-    f32* rp = (f32*)MOPS(planet)->FUN_00b81780();
+    f32* rp = (f32*)GetPlanetModel_s00d9_3fd0()->MakeRandomWorldPosition((Vec3*)dir, (const Vec3*)pos, 0.0f, 4.0f);
     pos[0] = rp[0];
     pos[1] = rp[1];
     pos[2] = rp[2];
@@ -2666,7 +2665,7 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
     {
         if (c->mLoco.IsNearGoal())
         {
-            ActionSlot_s00d9_3fd0* slot = ActionCircleFindSlot(c->GetCity()->GetActions(), &st->mRoute_8);
+            ActionSlot_s00d9_3fd0* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&st->mRoute_8);
             if (slot)
             {
                 Object* art = st->mpArtifact_0;
@@ -2709,10 +2708,10 @@ bool ArtifactMover_Tick(Citizen* c, int a2, int a3, int a4, int a5, ArtifactStat
         c->GetCity()->GetWalls();
         const Vec3* mp = c->mLoco.GetPosition();
         Vec3 pos = *mp;
-        ActionSlot_s00d9_3fd0* slot = ActionCircleFindSlot(c->GetCity()->GetActions(), &pos);
+        ActionSlot_s00d9_3fd0* slot = c->GetCity()->GetActions()->FindClosestFreeSlotPtr(&pos);
         if (!slot)
         {
-            ArtifactSlotClear(&c->mpOwner_0fb8->mpArtifact_0a54);
+            ((ArtifactSlot_s00d9_3fd0*)&c->mpOwner_0fb8->mpArtifact_0a54)->Reset();
             return false;
         }
         st->mRoute_8 = *(Vec3*)((char*)slot + 0xc);
@@ -2766,7 +2765,7 @@ bool WanderFlee_Activate(Citizen* c, int a2, int a3, int a4, int a5, uint8_t* ou
     city->RouteVec(&routeB, &routeA);
     ActionCircle_s00d9_3fd0* circle = city->GetRoute3ec();
     const Vec3* mp = c->mLoco.GetPosition();
-    ActionSlot_s00d9_3fd0* slot = ActionCircleFindSlot(circle, mp);
+    ActionSlot_s00d9_3fd0* slot = circle->FindClosestFreeSlotPtr(mp);
     Vec3 pt;
     if (slot)
         pt = *(Vec3*)((char*)slot + 0xc);
