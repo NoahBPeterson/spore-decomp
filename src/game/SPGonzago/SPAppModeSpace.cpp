@@ -4011,9 +4011,91 @@ void __thiscall cAppModeSpace::FUN_00fda5e0()
 }  // namespace SP
 
 // @ 0x00fda750
+struct Counted0c_s00fd_a750 {                          // mpObj160's object: reference count at slots 2 and 3
+    virtual void a0();
+    virtual void a1();
+    virtual void AddRef();                             // +0x08
+    virtual void Release();                            // +0x0c
+};
+struct Counted08_s00fd_a750 {                          // the space game state: reference count at slots 1 and 2
+    virtual void a0();
+    virtual void AddRef();                             // +0x04
+    virtual void Release();                            // +0x08
+    void FUN_01006ef0(void* p);                        // 0x01006ef0 (ret 4)
+};
+struct Ops_s00fd_a750 {
+    void  SetInitialVisuals();                         // 0x01045500
+    void  FUN_01039730();                              // 0x01039730
+    void* FUN_00c30f90();                              // 0x00c30f90
+    void  FUN_00676ed0(unsigned a, int b, int c);      // 0x00676ed0 (ret 0xc)
+};
+extern "C" void* __cdecl operator_new(unsigned int nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
+void* __fastcall FUN_0102f710(void* pObject);          // 0x0102f710 (ctor)
+void* __fastcall FUN_010066e0(void* pObject);          // 0x010066e0 (ctor)
+void* __cdecl FUN_00675250();                          // 0x00675250  AchievementsController
+bool  __cdecl FUN_00685520(int level);                 // 0x00685520  world
+void  __cdecl FUN_00ba5650(void* key, int mode);       // 0x00ba5650
+void  __cdecl FUN_00ba5bc0(void* empire, int mode);    // 0x00ba5bc0
+void  __cdecl FUN_00e39ab0(unsigned id, void* empire, void* a, void* b, int c, int d, void* e, void* f);   // 0x00e39ab0
 namespace SP {
 void __thiscall cAppModeSpace::FUN_00fda750()
 {
+    mFlag158 = true;
+    void* db = (void*)ObjectTemplateDB();
+    ((void (__thiscall*)(void*, void*, int))(*(void***)db)[0x58 / 4])(db, (char*)this + 0x7c, 1);
+
+    if (mpObj160 == 0) {
+        void* pMem = operator_new(0x168, DAT_013f09b4, 0, 0, 0, 0);
+        Counted0c_s00fd_a750* pNew;
+        if (pMem != 0)
+            pNew = (Counted0c_s00fd_a750*)FUN_0102f710(pMem);
+        else
+            pNew = 0;
+        Counted0c_s00fd_a750* pOld = (Counted0c_s00fd_a750*)mpObj160;
+        if (pNew != pOld) {
+            if (pNew != 0)
+                pNew->AddRef();
+            mpObj160 = pNew;
+            if (pOld != 0)
+                pOld->Release();
+        }
+    }
+    ((Ops_s00fd_a750*)FUN_01046fc0())->SetInitialVisuals();
+
+    if (mpSpaceState == 0) {
+        void* pMem = operator_new(0xf0, DAT_013f09b4, 0, 0, 0, 0);
+        Counted08_s00fd_a750* pNew;
+        if (pMem != 0)
+            pNew = (Counted08_s00fd_a750*)FUN_010066e0(pMem);
+        else
+            pNew = 0;
+        Counted08_s00fd_a750* pOld = (Counted08_s00fd_a750*)mpSpaceState;
+        if (pNew != pOld) {
+            if (pNew != 0)
+                pNew->AddRef();
+            mpSpaceState = (cSPSpaceGameState*)pNew;
+            if (pOld != 0)
+                pOld->Release();
+        }
+        ((Counted08_s00fd_a750*)mpSpaceState)->FUN_01006ef0((char*)this + 0x24);
+    }
+    ((Ops_s00fd_a750*)FUN_00b3d3d0())->FUN_01039730();
+
+    IVec3 v[4];
+    for (int i = 0; i < 4; ++i) { v[i].x = 0; v[i].y = 0; v[i].z = 0; }
+    FUN_00e39ab0(0x9f792b4c, 0, &v[3], &v[2], 0, 0, &v[1], &v[0]);
+    if (FUN_00685520(2)) {
+        void* key = ((Ops_s00fd_a750*)FUN_01021300())->FUN_00c30f90();
+        if (*(unsigned*)key != 0) {
+            FUN_00ba5650(key, 8);
+            v[3].x = 0; v[3].y = 0; v[3].z = 0;
+            v[2].x = 0; v[2].y = 0; v[2].z = 0;
+            v[1].x = 0; v[1].y = 0; v[1].z = 0;
+            FUN_00e39ab0(0xbbc2a4ef, 0, &v[1], &v[2], 0, 0, &v[3], key);
+        }
+    }
+    FUN_00ba5bc0(FUN_01021300(), 7);
+    ((Ops_s00fd_a750*)FUN_00675250())->FUN_00676ed0(0xd082675a, 0x10, 1);
 }
 }  // namespace SP
 
