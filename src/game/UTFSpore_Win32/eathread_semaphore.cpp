@@ -136,12 +136,14 @@ bool EA::Thread::Semaphore_s0092_2500::Init(int* pData)
 int EA::Thread::Semaphore::Wait(unsigned int const & pTimeout)
 {
     uint32 t;
-    uint32 d = pTimeout;
-    if (d != 0xffffffff && d != 0) {
+    if (pTimeout != 0xffffffff && pTimeout != 0) {
         uint32 now = GetThreadTime();
-        t = now < d ? d - now : 0;
+        if (pTimeout > now)
+            t = pTimeout - now;
+        else
+            t = 0;
     } else {
-        t = d;
+        t = pTimeout;
     }
     if (mSemaphoreData.mbIntraProcess) {
         int* p = &mSemaphoreData.mnCount;

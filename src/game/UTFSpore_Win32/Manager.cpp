@@ -22,11 +22,9 @@ extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x00
 extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void* EA_Allocator_GetDefaultAllocator();                     // 0x00925cb0
-extern "C" void FixedAllocatorCtor(void* pThis, int a, int b, int c, int d, int e,
-                                   void* f, void* g, int h);             // 0x00926720
-extern "C" int FixedAllocatorAddCore(void* pThis, int a, int b);         // 0x00926650
+extern "C" void FUN_008de1c0();                                          // 0x008de1c0
+extern "C" void FUN_0089ed40();                                          // 0x0089ed40
 extern "C" void __cdecl EAOperatorDelete(void* p);                       // 0x00F47380
-extern "C" void __cdecl Fn5f8700(void* pOut, void* pKey, void* pStr);    // 0x005F8700
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
 extern char vtbl_Manager[];                                              // 0x1436ae8
 extern char vtbl_ZBase[];                                                // 0x13effb8
@@ -243,6 +241,13 @@ struct WString {
     WString* assign(const void* pBegin, const void* pEnd);  // 0x00423650
 };
 
+struct KeyNamePair {
+    uint8   key[0xc];       // +0x00 ResourceMan::Key
+    WString name;           // +0x0c
+
+    KeyNamePair* construct(const void* pKey, const WString* pName);  // 0x005f8700
+};
+
 struct DbNode {
     DbNode* mpNext;     // +0x00
     void*   mpObject;   // +0x04
@@ -258,6 +263,13 @@ struct DatabaseListImpl {
         DbListNode* mpNext;     // +0x00
         void*       mpValue;    // +0x04
         int         mnPriority; // +0x08
+
+        DbListNode() : mpNext(0), mpValue(0), mnPriority(0)
+        {
+            _InterlockedExchange(reinterpret_cast<volatile long*>(&mpNext), 0);
+            mpValue = 0;
+            mnPriority = 0;
+        }
     };
 
     DbListNode                     mAnchor;         // +0x00
@@ -269,8 +281,12 @@ struct DatabaseListImpl {
     EA::Allocator::ICoreAllocator* mpCoreAllocator; // +0x4c
     const char*                    mpName;          // +0x50
     struct FixedAllocData {
-        uint8 mData[0x24];
+        uint8 mData[0x10];
+        void* mpFree;                               // +0x10
+        uint8 mData2[0x10];
         void Fn926640();                            // 0x00926640
+        void ctor(int a, int b, int c, int d, int e, void* f, void* g, int h);  // 0x00926720
+        bool addCore(void* pBlock, unsigned int size);  // 0x00926650
     }                              mFixedAlloc;     // +0x54
 
     DatabaseListImpl(EA::Allocator::ICoreAllocator* a); // 0x008de8e0
@@ -457,7 +473,7 @@ struct ManagerImpl : ZBase1 {
 
 static void FreeWStringBuffer(void* pBegin, void* pEnd)
 {
-    uint32 nBytes = (reinterpret_cast<uint32>(pEnd) - reinterpret_cast<uint32>(pBegin)) & 0xfffffffeu;
+    int nBytes = (reinterpret_cast<int>(pEnd) - reinterpret_cast<int>(pBegin)) & ~1;
     if (nBytes > 2 && pBegin != 0)
         EAOperatorDelete(pBegin);
 }
@@ -780,20 +796,14 @@ AutoRefObj* Fn8de890(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 EA::ResourceMan::DatabaseListImpl::DatabaseListImpl(EA::Allocator::ICoreAllocator* a)
     : mWriteMutex(0, true)
 {
-    mAnchor.mpNext = 0;
-    mAnchor.mpValue = 0;
-    mAnchor.mnPriority = 0;
-    mAnchor.mpNext = 0;
-    mAnchor.mpValue = 0;
-    mAnchor.mnPriority = 0;
     EA::Allocator::ICoreAllocator* alloc = static_cast<EA::Allocator::ICoreAllocator*>(EA_Allocator_GetDefaultAllocator());
     mpBegin = 0;
     mpEnd = 0;
     mpCapacity = 0;
     mpCoreAllocator = alloc;
     mpName = 0;
-    FixedAllocatorCtor(&mFixedAlloc, 0xc, 0, 0xc8, 0, 0,
-                       reinterpret_cast<void*>(0x8de1c0), reinterpret_cast<void*>(0x89ed40), reinterpret_cast<int>(a));
+    mFixedAlloc.ctor(0xc, 0, 0xc8, 0, 0,
+                     reinterpret_cast<void*>(FUN_008de1c0), reinterpret_cast<void*>(FUN_0089ed40), reinterpret_cast<int>(a));
 }
 
 // @ 0x008de940
@@ -805,18 +815,20 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
         reinterpret_cast<Fn>(vt[0])(static_cast<char*>(pDatabase) + 4);
     }
     DbListNode* pNode;
-    char* alloc = reinterpret_cast<char*>(&mFixedAlloc);
     for (;;) {
-        DbListNode* head = *reinterpret_cast<DbListNode**>(alloc + 0x10);
-        if (head) {
-            *reinterpret_cast<void**>(alloc + 0x10) = head->mpNext;
+        if (mFixedAlloc.mpFree != 0) {
+            DbListNode* head = static_cast<DbListNode*>(mFixedAlloc.mpFree);
+            mFixedAlloc.mpFree = head->mpNext;
             _InterlockedExchange(reinterpret_cast<volatile long*>(&head->mpNext), 0);
             head->mpValue = 0;
             head->mnPriority = 0;
             pNode = head;
             break;
         }
-        if (!FixedAllocatorAddCore(alloc, 0, 0)) { pNode = 0; break; }
+        if (!mFixedAlloc.addCore(0, 0)) {
+            pNode = 0;
+            break;
+        }
     }
     pNode->mpValue = pDatabase;
     pNode->mnPriority = a;
@@ -1231,27 +1243,28 @@ void EA::ResourceMan::DatabaseListImpl::Flush()
 // @ 0x008e0eb0
 EA::ResourceMan::WString* HashTable::KeyNameOperatorIndex(EA::ResourceMan::Key* pKey)
 {
-    void* pFound = 0;
-    findKey(&pFound, pKey);
+    union {
+        void* it[2];
+        EA::ResourceMan::WString empty;
+    } u;
+    findKey(u.it, pKey);
 
-    if (pFound != *endIterator())
-        return reinterpret_cast<EA::ResourceMan::WString*>(static_cast<uint8*>(pFound) + 0xc);
+    if (u.it[0] != *endIterator())
+        return reinterpret_cast<EA::ResourceMan::WString*>(static_cast<uint8*>(u.it[0]) + 0xc);
 
-    uint8 pair[0x14];
-    EA::ResourceMan::WString empty;
-    empty.mpBegin = const_cast<wchar_t*>(gEmptyString16);
-    empty.mpEnd   = const_cast<wchar_t*>(gEmptyString16);
-    empty.mpCap   = const_cast<wchar_t*>(gEmptyString16 + 1);
-    Fn5f8700(pair, pKey, &empty);
+    u.empty.mpBegin = const_cast<wchar_t*>(gEmptyString16);
+    u.empty.mpEnd   = const_cast<wchar_t*>(gEmptyString16);
+    u.empty.mpCap   = const_cast<wchar_t*>(gEmptyString16 + 1);
+    EA::ResourceMan::KeyNamePair pair;
+    EA::ResourceMan::KeyNamePair* pPair = pair.construct(pKey, &u.empty);
 
-    uint8 out[0xc];
-    insertNode20(out, pair, 0);
+    insertNode20(u.it, pPair, 0);
 
-    void* pBegin = *reinterpret_cast<void**>(&pair[0x00]);
-    void* pEnd   = *reinterpret_cast<void**>(&pair[0x08]);
-    FreeWStringBuffer(pBegin, pEnd);
+    void* pBegin = pair.name.mpBegin;
+    void* pCap   = pair.name.mpCap;
+    FreeWStringBuffer(pBegin, pCap);
 
-    return reinterpret_cast<EA::ResourceMan::WString*>(*reinterpret_cast<uint8**>(out) + 0xc);
+    return reinterpret_cast<EA::ResourceMan::WString*>(static_cast<uint8*>(u.it[0]) + 0xc);
 }
 
 // @ 0x008e0f50
