@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00893ed0/s00893ed0.cpp  ?GetScriptProperties@Text@EA@@YA_NW4Script@12@PAUScriptProperties@12@_N@Z  00893ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
