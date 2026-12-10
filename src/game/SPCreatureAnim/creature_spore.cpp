@@ -82,6 +82,7 @@ inline void* operator new(unsigned int size, const char* name, int a, int b, int
 }
 inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator delete(void*);  // 0x00f47380
+void __cdecl operator_delete__(void* p);  // 0x00f47380
 
 extern "C" void AudioSetFlag(cIVisualEffect* fx, char flag);  // 0x009fbd10
 extern "C" void AudioSetListener2(ulong soundId, char flag);  // 0x009fbd70
@@ -129,11 +130,11 @@ extern const char* kCmdKeywordIsPlant;    // 0x01550fec
 extern const char* kCmdKeywordCalRootIdx; // 0x01550fcc
 extern const char* kCmdKeywordNumBlocks;  // 0x01550ff0
 extern const char* kCmdKeywordBlock;      // 0x01550fc4
-extern void* g_vtbl_crncmd;               // 0x014474f8
-extern void* g_vtbl_isplant;              // 0x0144745c
-extern void* g_vtbl_calrtblki;            // 0x01447474
-extern void* g_vtbl_numblk;               // 0x0144748c
-extern void* g_vtbl_blkblk;               // 0x014474a4
+extern char g_vtbl_crncmd[];               // 0x014474f8
+extern char g_vtbl_isplant[];              // 0x0144745c
+extern char g_vtbl_calrtblki[];            // 0x01447474
+extern char g_vtbl_numblk[];               // 0x0144748c
+extern char g_vtbl_blkblk[];               // 0x014474a4
 
 struct PollenKey {
   uint32_t instance;
@@ -149,13 +150,13 @@ void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
 float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
 unsigned long __cdecl FeedbackLookupName(const char* name);                  // 0x009fc0f0
-void __cdecl SplitPathTail(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
+void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
-struct PartCapsRef { void FUN_009b3010(); };                                   // 0x009b3010 creature_part_caps_holder::Recompute
-struct StaticDataRef { void FUN_009c1dc0(int bAll); };                              // 0x009c1dc0 CreatureStaticData::Clear (ret 4)
-struct CommandBaseRef { void FUN_0083c800(); };                                     // 0x0083c800 cCommandBase::cCommandBase
-struct BlockCommandBaseRef { void FUN_0083cdd0(); };                                 // 0x0083cdd0 block command base ctor
-void* __cdecl FreeIndexMapNode(void* node, void* map);                       // 0x009a9600
+void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)
+void __fastcall FUN_009c1dc0(void* data, int dummy, int bAll);                 // 0x009c1dc0 (thiscall)
+void __cdecl InitCommandBase(void* p);                                       // 0x0083c800
+void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
+void __fastcall FUN_009a9600(void* map, int dummy, void* node);                // 0x009a9600 (thiscall)
 
 // Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
 // (StartBlock slot 35 = +0x8c, ParseBool slot 37 = +0x94, ParseFloat slot 38 = +0x98, ParseInt slot 39 = +0x9c).
@@ -2029,7 +2030,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
 {
     uint32_t boneMap[255];
 
-    ((StaticDataRef*)sd)->FUN_009c1dc0(0);
+    FUN_009c1dc0(sd, 0, 0);
     sd->instance_id = r->instanceId;
     sd->group_id = r->groupId;
     sd->type_id = InitVerbCollection(r->verbTypeId);
@@ -2255,19 +2256,18 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
     char headerLine[16];
     char dirBuffer[0x1c8];
     char errMessage[1036];
-    nSPCreatureAnim::BlockIndexMapNode* mapRoot = 0;
 
     void* fp = fopen(filePath, "r");
     if (fp == 0)
         return 0;
     fgets(headerLine, 0xd, fp);
     fclose(fp);
-    ((StaticDataRef*)staticData)->FUN_009c1dc0(0);
+    FUN_009c1dc0(staticData, 0, 0);
 
     strcpy(staticData->filename, filePath);
     {
         char* tail;
-        SplitPathTail(filePath, 0x200, dirBuffer, &tail);
+        FUN_009a9b70(filePath, 0x200, dirBuffer, &tail);
         char* dot = strrchr(tail, '.');
         *dot = 0;
         wchar_t* dst = staticData->name;
@@ -2275,8 +2275,9 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             *dst++ = *tail++;
     }
 
-    CreatureBlockParseState parseState;
-    memset(&parseState, 0, sizeof(parseState));
+    CreatureBlockParseState parseState = {};
+    parseState.blockIndexMap.words[1] = (uint32_t)(size_t)&parseState.blockIndexMap.words[1];
+    parseState.blockIndexMap.words[2] = (uint32_t)(size_t)&parseState.blockIndexMap.words[1];
     parseState.stateId = 0x1ff0ee3;
     parseState.staticData = staticData;
 
@@ -2290,23 +2291,23 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
 
             void** cmd;
             cmd = (void**)EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
-            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_crncmd; }
+            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_crncmd; }
             parser->RegisterCommand(kCmdKeywordName, cmd);
 
             cmd = (void**)EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
-            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_isplant; }
+            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_isplant; }
             parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
             cmd = (void**)EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
-            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_calrtblki; }
+            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_calrtblki; }
             parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
             cmd = (void**)EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
-            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_numblk; }
+            if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_numblk; }
             parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
             cmd = (void**)EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
-            if (cmd) { ((BlockCommandBaseRef*)cmd)->FUN_0083cdd0(); *cmd = g_vtbl_blkblk; }
+            if (cmd) { InitBlockCommandBase(cmd); *cmd = (void*)g_vtbl_blkblk; }
             parser->RegisterCommand(kCmdKeywordBlock, cmd);
 
             parser->ParseBegin();
@@ -2330,14 +2331,12 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
                 sym = *r;
             }
         }
-        if (n != 0)
-            parsedOk = 0;
 
         if (parsedOk != 0) {
             int n2 = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
             for (int i = 0; i < n2; ++i) {
                 RetailBodyStaticData* b = &staticData->Bodies.mpBegin[i];
-                ((PartCapsRef*)&b->caps)->FUN_009b3010();
+                FUN_009b3010(&b->caps);
                 if (b->caps.flags1 & 4)
                     ++staticData->foot_count;
             }
@@ -2347,10 +2346,11 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
         }
     }
 
+    nSPCreatureAnim::BlockIndexMapNode* mapRoot = (nSPCreatureAnim::BlockIndexMapNode*)parseState.blockIndexMap.words[3];
     while (mapRoot != 0) {
-        FreeIndexMapNode(mapRoot, &parseState.blockIndexMap);
+        FUN_009a9600(&parseState.blockIndexMap, 0, mapRoot->left);
         nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
-        operator delete(mapRoot);
+        operator_delete__(mapRoot);
         mapRoot = next;
     }
     return parsedOk;
