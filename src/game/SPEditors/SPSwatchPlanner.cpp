@@ -779,14 +779,14 @@ class cString {
  public:
   cString();  // 0x006b5060
   ~cString();  // 0x006b5240
-  const wchar_t* GetText(const void* v, int a, const void* b, int c);  // 0x006b55c0
+  const wchar_t* GetText();  // 0x006b55c0
   char pad[0x10];
 };
 }
 namespace SW {
 class cSPUITooltipWinProc : public IWinProc {
  public:
-  cSPUITooltipWinProc(const wchar_t* name, uint32_t id, const wchar_t* text);  // 0x00835e30
+  cSPUITooltipWinProc(const wchar_t* name, uint32_t id, const wchar_t* text, float* offset, uint32_t behavior, const wchar_t* detail, uint32_t detailID);  // 0x00835e30
 };
 }
 namespace SW {
@@ -802,7 +802,7 @@ namespace SW {
 extern const float kTipOffsetY;  // 0x013f9c6c
 }
 namespace SW {
-extern const char kTipFmt[];     // 0x013f9c04
+extern const wchar_t kTipFmt[];  // 0x013f9c04
 }
 namespace SW {
 struct Vec2 {
@@ -1407,8 +1407,8 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
         void* const mem = TooltipAlloc(0x68, 4, "UI/Tooltip", GetUIAllocator());
         cSPUITooltipWinProc* tip = 0;
         if (mem) {
-          const Vec2 off(kTipOffsetX, kTipOffsetY);
-          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(&off, 0, kTipFmt, 0));
+          Vec2 off(kTipOffsetX, kTipOffsetY);
+          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(), &off.x, 0, kTipFmt, 0);
         }
         mNewTooltip = tip;
         w1->AddWinProc(mNewTooltip.mpObject);
@@ -1419,8 +1419,8 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
         void* const mem = TooltipAlloc(0x68, 4, "UI/Tooltip", GetUIAllocator());
         cSPUITooltipWinProc* tip = 0;
         if (mem) {
-          const Vec2 off(kTipOffsetX, kTipOffsetY);
-          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(&off, 0, kTipFmt, 0));
+          Vec2 off(kTipOffsetX, kTipOffsetY);
+          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(), &off.x, 0, kTipFmt, 0);
         }
         mEditTooltip = tip;
         w2->AddWinProc(mEditTooltip.mpObject);
@@ -1431,8 +1431,8 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
         void* const mem = TooltipAlloc(0x68, 4, "UI/Tooltip", GetUIAllocator());
         cSPUITooltipWinProc* tip = 0;
         if (mem) {
-          const Vec2 off(kTipOffsetX, kTipOffsetY);
-          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(&off, 0, kTipFmt, 0));
+          Vec2 off(kTipOffsetX, kTipOffsetY);
+          tip = new (mem) cSPUITooltipWinProc(L"Tooltips", 0x3754e6c, text.GetText(), &off.x, 0, kTipFmt, 0);
         }
         mLoadTooltip = tip;
         w3->AddWinProc(mLoadTooltip.mpObject);
