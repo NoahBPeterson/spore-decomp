@@ -1,3 +1,7 @@
 013ebb38 sSerAllocFile
 013f6b3c sSerAllocTag
 014613b8 sSerHelperVtbl
+00833a80 SerTexMgrField::Dtor
+00928dc0 SerStackAllocField::Reset
+006b5240 SerCStringField::Dtor
+008e2b20 SerVec2bField::Free

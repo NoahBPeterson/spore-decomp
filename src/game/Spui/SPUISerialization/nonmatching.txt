@@ -13,3 +13,4 @@
 0082d7b0 249 ParseProps: complete (fixed_vector<Prop*,64> collect + link); cleanup blocks are merged where the original duplicates them; difftest WEAK (42.6% coverage)
 0082c000  -  schedule: complete body, same calls and stores; retail merges the default side value differently
 0082c5a0  -  schedule: complete body, same calls and stores; the member walk order of the tree teardown differs
+0082c550  -  schedule: complete body; teardown order of the helper fields not yet byte-checked
