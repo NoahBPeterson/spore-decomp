@@ -362,7 +362,6 @@ struct ObjectVector {
     void erase(void* first, void* last);   // 0x00d018d0 (equiv t2)
     void eraseRefs(void* first, void* last);   // 0x005c2170 (sp_ref_vector::erase)
     void Destruct();   // 0x005c7f10 (equiv t3)
-    void push_back_impl(void* value);
     void insert_pair(void* pos, void* value);   // 0x009a0c50 (8-byte elements)
     void insert_slot(void* pos, void* value);   // 0x00936a20 (4-byte elements)
 };
@@ -711,7 +710,7 @@ bool EA::SharedLibraryRegistry::Init(uint32_t a, SharedLibrary* b) {
                     lib->AddRef();
             }
         } else {
-            ((ObjectVector*)&mSharedLibraries)->push_back_impl(&lib);
+            ((ObjectVector*)&mSharedLibraries)->insert_slot(mSharedLibraries.mpEnd, &lib);
         }
         if (lib != 0)
             lib->Release();
@@ -762,7 +761,7 @@ EA::SharedLibrary* EA::SharedLibraryRegistry::LoadPath(const wchar_t* path, char
                 nu->AddRef();
         }
     } else {
-        ((ObjectVector*)&mSharedLibraries)->push_back_impl(&nu);
+        ((ObjectVector*)&mSharedLibraries)->insert_slot(mSharedLibraries.mpEnd, &nu);
     }
     mMutex.Unlock();
     if (nu != 0)
