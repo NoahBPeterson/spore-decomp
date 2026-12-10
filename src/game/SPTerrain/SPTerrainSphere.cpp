@@ -7188,9 +7188,8 @@ void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned i
 
     Quat rot = *(Quat*)QuaternionFromMatrix33(&q, (const char*)xform + 0x14, 0);
 
-    float scale = *(float*)((char*)xform + 0x10);
-    char* pos = (char*)xform + 4;
-    ((RetailMember*)FUN_00f48a70())->FUN_00f6c940(pos, &rot, scale, res, bp, (uint32_t)a3, 0, 0.0f, 0, 0);
+    ((RetailMember*)FUN_00f48a70())->FUN_00f6c940((char*)xform + 4, &rot, *(float*)((char*)xform + 0x10), res, bp,
+                                                  (uint32_t)a3, 0, 0.0f, 0, 0);
 
     if (*(void**)res != 0)
         ((AtomicRef*)((char*)*(void**)res + 8))->Release();
