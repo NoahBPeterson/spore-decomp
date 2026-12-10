@@ -8,6 +8,9 @@
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
+#include "EA/Random/RandomLinearCongruential.h"
+
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kOneF;          // 0x01470f1c  1.0f
@@ -185,12 +188,6 @@ public:
 };
 }
 namespace SP {
-void* AgentMapLookup(int a, void* fn, void** key);          // 0x00bc9b00
-}
-namespace SP {
-void* AgentOrderFindNode(void* a, int b, int c);            // 0x00bca620
-}
-namespace SP {
 class cSPCreatureCitizen_s00d7_1f80 : public cTribeMember {
 public:
     char  pad_b4c[0xb4c - 0xc0 - 0x3e0];
@@ -260,6 +257,7 @@ public:
 class cSim5a8 {
 public:
     float NodeRatio();                     // 0x00bfc490
+    void  FUN_00f924e0(float hp);          // 0x00f924e0 cCombatant::SetHealthPoints
 };
 
 class cNotificationMgr {
@@ -340,6 +338,7 @@ public:
     float SomeRatio();                                   // 0x00c0b9c0
     float SomeValue();                                   // 0x00c0bb10
     void* SomeObj();                                     // 0x00c0bc00
+    int   FUN_00c0b8e0(cSPCreatureBase* other);          // 0x00c0b8e0 cCreatureBase::TimerDelta
     bool  CanSee(Vector3* pos, Vector3* out);            // 0x00a04d20
     void* PickAttackTarget(int, int, int, int, int, int, int);  // 0x00c12410
 
@@ -451,23 +450,24 @@ public:
 
 // ---- external helpers used by the two large behaviour ticks -----------------
 cSPCreatureBase* GetAnimalFromStimulus(void* stim);      // 0x00d99980
-int    FUN_00c0b8e0(cSPCreatureBase* animal);            // 0x00c0b8e0
 void   FUN_00ba48b0(int a, void* b, int c);              // 0x00ba48b0
-int    RandomUint32Uniform(int range);                   // 0x00a68fb0
-void   FUN_00f924e0(float f);                            // 0x00f924e0
 void   EatFood(cSPCreatureBase* self, const char* name, int a, int b);  // 0x00d85ad0
 void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
 void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
-void   FUN_00d52e40(int a);                              // 0x00d52e40
-void*  cPosseSimulatorInstance();                        // 0x00d539d0
-void*  Achievements();                                   // 0x00675250
-void*  AchievementsAccessor(void* c);                    // 0x00675370
-bool   AchievementsHas(void* c, int id);                 // 0x00675e80
-void   AchievementsClear(void* c);                       // 0x00675770
-void   AchievementsAutoTest(void* c, int id, int v);      // 0x00676e90
-void*  AchievementsLookup(void* c, void* key, void* out); // 0x00675b60
+struct PosseSimulator { void FUN_00d52e40(int a); };     // 0x00d52e40
+PosseSimulator* cPosseSimulatorInstance();               // 0x00d539d0
+struct AchievementTable {
+    void  FUN_00675770();                                // 0x00675770 clear
+    void* FUN_00675b60(void* out, const void* key);      // 0x00675b60 lookup
+};
+struct AchievementController {
+    void* FUN_00675370();                                // 0x00675370 accessor (the table is at +0x40)
+    bool  FUN_00675e80(int id);                          // 0x00675e80 has
+    void  FUN_00676e90(int id, int v);                   // 0x00676e90 AutoTest
+};
+AchievementController* Achievements();                   // 0x00675250
 
 
 // ---- items of slice s00d70fe0 end
@@ -521,8 +521,7 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
     void* p = 0;
     if (citizen != 0)
         p = (char*)citizen + 0x5a8;
-    void* mgr = SP::AgentMapLookup(0x060995fc, (void*)0x00d995c0, &p);
-    void* order = SP::AgentOrderFindNode(mgr, 0, 0);
+    cAgentOrderNode* order = AgentOrderManager()->FindNode(0x060995fc, (void*)RingNodeMatches, &p);
     if (order != 0) {
         SP::SteerParams s;
         for (unsigned i = 0; i < sizeof(s); ++i)
@@ -720,14 +719,17 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             ac.mField08 = 0;
             FUN_00d39360(0xd335362d, &ac);
 
-            void* ctrl = Achievements();
-            void* acc = AchievementsAccessor(ctrl);
-            if (AchievementsHas(acc, 0xe25acf0e))
+            void* acc = Achievements()->FUN_00675370();
+            AchievementTable* table = (AchievementTable*)((char*)acc + 0x40);
+            if (Achievements()->FUN_00675e80(0xe25acf0e))
             {
-                AchievementsClear(acc);
+                table->FUN_00675770();
                 return true;
             }
-            AchievementsAutoTest(ctrl, 0xe25acf0e, 1);
+            unsigned key = *(unsigned*)ctx->mTarget.mp->SomeObj();
+            unsigned char found[0x40];
+            if (*((unsigned char*)table->FUN_00675b60(found, &key) + 8) == 1)
+                Achievements()->FUN_00676e90(0xe25acf0e, 1);
         }
         return true;
 
@@ -780,7 +782,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             {
                 self->ve8(1);
                 if (cPosseSimulatorInstance())
-                    FUN_00d52e40(1);
+                    cPosseSimulatorInstance()->FUN_00d52e40(1);
             }
             ctx->mState = 4;
             return true;
@@ -832,7 +834,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         if (stim && ((cStimulus*)stim)->mpPayload)
         {
             cSPCreatureBase* animal = GetAnimalFromStimulus(stim);
-            if (animal && animal->mb135 && FUN_00c0b8e0(animal) >= g_i0156c194)
+            if (animal && animal->mb135 && self->FUN_00c0b8e0(animal) >= g_i0156c194)
             {
                 s->ClearAll(0x400, 0);
                 ctx->mState = 3;
@@ -905,7 +907,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         {
             if (((self->mFlagsB58 >> 9) & 1) == 0)
             {
-                int r = RandomUint32Uniform(3000);
+                int r = sMathRandom.RandomUint32Uniform(3000);
                 ctx->mTimer = (float)r * 0.001f + 4.0f;
                 self->PlayAnimation(0xf14faa42, 1, -1);
             }
@@ -930,7 +932,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 v = 0.0f;
             if (maxv <= v)
                 v = maxv;
-            FUN_00f924e0(v);
+            self->mObj5a8.FUN_00f924e0(v);
 
             if (loco->v58())
                 NotifyEvent(g_f0169e278);
@@ -959,7 +961,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         if (loco->IsNearGoal())
         {
             self->PlayAnimationWithTargetObj(0x320446ba, food->mpField34, -1, -1);
-            int r = RandomUint32Uniform(3000);
+            int r = sMathRandom.RandomUint32Uniform(3000);
             ctx->mTimer = (float)r * 0.001f + 2.0f;
             ctx->mState = 0;
         }
