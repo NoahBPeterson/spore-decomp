@@ -435,7 +435,7 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     bool CompactDatabase();
     bool ReadIndexRecord();
     bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
-    char FUN_008da920(void* param2);
+    char FUN_008da920(const void* pKey, const void* pData, unsigned nSize, unsigned nMemSize, unsigned short nFlags);
     bool Flush();
 
     // contiguous helpers
@@ -2089,32 +2089,103 @@ bool EA::ResourceMan::DatabasePackedFile::CompactDatabase()
     return bResult;
 }
 
+// callees of 0x008da920 (this in ecx, the rest on the stack, callee pops)
+struct PFIndexInfo_008da920 {          // what the index stores per record
+    int            mnPosition;
+    unsigned       mnSize;
+    unsigned       mnMemSize;
+    unsigned short mnFlags;
+    bool           mbCommitted;
+};
+struct PFKeyPair_008da920 {            // key and the record it maps to
+    unsigned  mKey[3];
+    void*     mpRecord;
+};
+extern "C" void** __fastcall FUN_008d9f20(void* pMap, int, void** ppOut, const void* pPair, int nUnused); // 0x008d9f20 (RecMap::insert)
+extern "C" void*  __fastcall FUN_008dbf20(void* pHoles, int, int nSize);                                // 0x008dbf20 (HoleSet::AllocAt)
+extern "C" bool   __fastcall FUN_008d84d0(void* pThis, int, long nPos, unsigned nSize, bool bFlag);      // 0x008d84d0 (FreeSpace)
+extern "C" bool   __fastcall FUN_008d90e0(void* pThis, int, const void* pSrc, long nPos, unsigned nSize); // 0x008d90e0 (WriteFileSpan)
+extern "C" void*  __cdecl    FUN_00921580(void* pNode);                                                  // 0x00921580 (RBTreeIncrement)
+extern "C" void   __cdecl    FUN_00921880(void* pNode, void* pAnchor);                                   // 0x00921880 (RBTreeErase)
+
 // @ 0x008da920
-char DatabasePackedFile_s008d_a140::FUN_008da920(void* param2)
+char DatabasePackedFile_s008d_a140::FUN_008da920(const void* pKey, const void* pData, unsigned nSize, unsigned nMemSize, unsigned short nFlags)
 {
     mMutex.Lock(kTimeoutNone);
     if ((mnAccessFlags & 2) == 0 || mnAccessFlags == 0) {
         mMutex.Unlock();
         return 0;
     }
-    void* pFound = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, param2);
-    if (pFound == 0) {
+
+    // refuse a key that already has a record
+    RbNode_s008d_a140* pFound;
+    if (*mMap.find(&pFound, pKey) != mMap.Anchor()) {
         mMutex.Unlock();
         return 0;
     }
-    char cResult = 0;
-    void* pRec = ((TFp1p)(*(void***)this)[0x60 / 4])(this, param2);
-    bool bAlloc = false;
-    if (pRec != 0)
-        bAlloc = true;
-    mMutex.Unlock();
-    if (bAlloc) {
-        char cWritten = ReadRecordRaw(this, pRec, 0, 0);
-        (void)cWritten;
+
+    // create the record and make it visible while the data is written
+    typedef void* (__thiscall* TOpenRec)(void*, int, int, int, const void*);
+    void* pRec = ((TOpenRec)(*(void***)this)[0x60 / 4])(this, 2, 0, 0, pKey);
+    ((TFv0)(*(void***)pRec)[4 / 4])(pRec);
+    PFKeyPair_008da920 pair;
+    pair.mKey[0] = ((const unsigned*)pKey)[0];
+    pair.mKey[1] = ((const unsigned*)pKey)[1];
+    pair.mKey[2] = ((const unsigned*)pKey)[2];
+    pair.mpRecord = pRec;
+    void* pInserted;
+    FUN_008d9f20(&mMap, 0, &pInserted, &pair, 0);
+    ((TFv0)(*(void***)this)[0x8c / 4])(this);
+
+    void* pHole = 0;
+    bool bCanWrite = true;
+    if (nSize != 0) {
+        if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0)
+            pHole = FUN_008dbf20(&mActive.mHoles, 0, nSize);
+        else
+            bCanWrite = false;
     }
-    mMutex.Lock(kTimeoutNone);
     mMutex.Unlock();
-    return cResult;
+
+    bool bOk = false;
+    if (bCanWrite) {
+        if (nSize == 0 || FUN_008d90e0(this, 0, pData, (long)pHole, nSize))
+            bOk = true;
+    }
+
+    // take the temporary record back out of the map
+    mMutex.Lock(kTimeoutNone);
+    RbNode_s008d_a140* pNode;
+    mMap.find(&pNode, pKey);
+    --mMap.mnSize;
+    FUN_00921580(pNode);
+    FUN_00921880(pNode, mMap.Anchor());
+    mMap.mpAlloc->Free(pNode, 0x20);
+    ((TFv0)(*(void***)pRec)[8 / 4])(pRec);
+
+    if (bOk) {
+        PFIndexInfo_008da920 old;
+        old.mnPosition = 0;
+        old.mnSize = 0;
+        old.mnMemSize = 0;
+        old.mnFlags = 0;
+        old.mbCommitted = false;
+        if (mpIndex->GetEntry(pKey, &old))
+            FUN_008d84d0(this, 0, old.mnPosition, old.mnSize, old.mbCommitted == false);
+
+        PFIndexInfo_008da920 info;
+        info.mnPosition = (int)pHole;
+        info.mnSize = nSize;
+        info.mnMemSize = nMemSize;
+        info.mnFlags = nFlags;
+        info.mbCommitted = false;
+        mpIndex->Op2C((void*)pKey, &info);
+        mbIndexHasChanged = true;
+    } else if (bCanWrite && nSize != 0) {
+        FUN_008d84d0(this, 0, (long)pHole, nSize, true);
+    }
+    mMutex.Unlock();
+    return bOk;
 }
 
 // @ 0x008daba0
