@@ -103,19 +103,19 @@ void __cdecl operator_delete_(void* p);                                         
 void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
 void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
-bool __cdecl ReadTripletG(IStream* stream, void* dst, int n);                        // 0x00692740
-bool __cdecl ReadTriplet763340(IStream* s, int* p, int io);                       // 0x00763340
-void* __cdecl GetGlobal67dd60();                                                  // 0x0067dd60
-void* __cdecl GetGlobal67de80();                                                  // 0x0067de80
-void* __cdecl MaterialManager();                                                  // 0x0067dd70
-void* __cdecl GetManager();                                                       // 0x0067dcd0
-void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
+bool __cdecl FUN_00692740(IStream* stream, void* dst, int n);                        // 0x00692740
+bool __cdecl FUN_00763340(IStream* s, int* p, int io);                       // 0x00763340
+void* __cdecl FUN_0067dd60();                                                  // 0x0067dd60
+void* __cdecl FUN_0067de80();                                                  // 0x0067de80
+void* __cdecl FUN_0067dd70();                                                  // 0x0067dd70
+void* __cdecl FUN_0067dcd0();                                                       // 0x0067dcd0
+void* __cdecl FUN_0067de70();                                                   // 0x0067de70
 void* __cdecl MessageServer();
 void* __cdecl CreateRasterFn(int w, int h, int a, int b, int c);                  // 0x00761420
 void* __cdecl SP_CreateRaster(int, int, int, int, int);                           // 0x00761420
-void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
-void* __cdecl AddRegistrationCallback(int id, void* cb);                          // 0x006adfe0
-void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
+void __cdecl FUN_006ad070(int id, void* cb);                        // 0x006ad070
+void* __cdecl FUN_006adfe0(int id, void* cb);                          // 0x006adfe0
+void* __cdecl FUN_011e22c0(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
 void __cdecl F_87cde0(void* stream);
@@ -134,7 +134,7 @@ bool __cdecl F_11e3940(void* scope);
 void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 int __cdecl FUN_011f06c0(void* a, void* b);
-void __cdecl DoFreeNodes(void* b, void* e, void* n);                              // 0x004554f0
+void __cdecl FUN_004554f0(void* b, void* e, void* n);                              // 0x004554f0
 void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
 void __cdecl sub_6c20b0(void* p);
 void __cdecl sub_6c2060(void* p, int a, int b);
@@ -162,8 +162,8 @@ void* __cdecl Fake78050(int v);
 void* __cdecl ResolveColorSlot(void* a, void* b);
 void* __cdecl FUN_007640c0(void* p);
 void __cdecl FUN_0041f2d0(void* p);
-void* __cdecl FUN_0093b530(int a, int b, void* c);
-void* __cdecl Node8F4d0();                                                        // 0x0068f4d0
+void* __fastcall FUN_0093b530(void* self, int, int a, int b, void* c);   // StreamBuffer ctor 0x0093b530 (this in ecx, ret 0xc)
+void* __cdecl FUN_0068f4d0();                                                        // 0x0068f4d0
 char __cdecl FUN_00769d80v(void* a, void* b, void* c, void* d);
 char __cdecl FUN_007655f0b(void* a, void* b, void* c);
 bool __fastcall ArmDecodeB(void* self, int, int);
@@ -245,7 +245,7 @@ bool __fastcall TryLockChain(void* self, int, int unused);
 namespace SP {
 struct Alloc16c8b44 {
     void Free(void* p);
-    void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);
+    void* allocate(uint32_t size, uint32_t align, int c, int d, int e, int f, int g, int h); // 0x00928a30 (ret 0x20)
 };
 }
 extern SP::Alloc16c8b44* g_alloc;
@@ -293,6 +293,9 @@ struct HashTableView {
     void find(HashIter* out, const void* key);
     int findInsert(unsigned int* key);                                          // 0x00762b00
 };
+extern HashTableView g_1538ff0;
+extern HashTableView g_1539010;
+extern "C" ResourceDescriptor __cdecl FUN_011f51d0_rd(int a, ...);
 
 class EditorResBase {
 public:
@@ -568,7 +571,11 @@ struct PaintLoadBuffers {
 
 struct RefIface { virtual void AddRef(); virtual void Release(); };
 struct ArenaHolder : RefIface { uint8_t mHead[0x14]; void* arenaPtr; };
-struct AllocDescElem { uint32_t a, b; AllocDescElem(); ~AllocDescElem(); };
+struct AllocDescElem {
+    uint32_t a, b;
+    AllocDescElem();                                                            // 0x006c0fa0
+    ~AllocDescElem();                                                           // 0x00c2e4e0
+};
 struct Res16 { void* m[4]; Res16() { for (int i = 0; i < 4; i++) m[i] = 0; } };
 struct ResDesc2 { AllocDescElem d[4]; ResDesc2() { d[0].a = 0; d[0].b = 1; } };
 __declspec(noinline) AllocDescElem::AllocDescElem() { a = 0; b = 1; }
@@ -923,12 +930,10 @@ struct PngStr {
             EA_Delete((void*)mpBegin);
     }
 };
-struct EditorResStub { EditorResStub(); };
-struct GameModelResStub { GameModelResStub(); };
-struct RasterFromArenaStub { RasterFromArenaStub(void*); };
+struct GameModelResStub { GameModelResStub* Construct(); };  // 0x007004d0
 struct AutoRef {
     void* p;
-    AutoRef& operator=(void* q);
+    AutoRef& operator=(void* q);                                // 0x00b5f950
 };
 struct CUnionTarget { void m(); };
 struct VPtr {
@@ -1010,7 +1015,7 @@ struct FactoryView {
     uint8_t mHead[0x8];
     virtual void g0(); virtual void g1(); virtual void g2(); virtual void g3();
     virtual void g4(); virtual void g5(); virtual void g6(); virtual void g7();
-    virtual void g8(); virtual void g9();
+    virtual void g8();
     virtual bool g9call(int* src, void* res, int a, int b);
     bool CreateResource(int* src, void** out, int a, int b);
 };
@@ -1216,7 +1221,7 @@ struct AsyncReqStateView {
 struct ConvObj { void* Init(void* res, void* a, void* b, void* c, void* d); };
 struct AsyncResMgr { bool AllocateRequest(void* type, IRef** req, JobRef* job); };
 
-static __forceinline JobMgrView* GetJobManager() { return (JobMgrView*)Node8F4d0(); }
+static __forceinline JobMgrView* GetJobManager() { return (JobMgrView*)FUN_0068f4d0(); }
 static __forceinline bool CreateJobInto(JobMgrView* jm, JobRef& r) {
     r.Reset();
     return jm->CreateJob(&r);
@@ -1344,16 +1349,22 @@ void __cdecl DestroyIndexBufferEntry(void* p)
 // @ 0x00762b70
 void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 {
-    int desc[8];
-    FUN_011f51d0(desc, a, b, c);
+    ResourceDescriptor desc = FUN_011f51d0_rd(a, b, c);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)desc[0], (void*)desc[4], 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_alloc->allocate(desc.m_baseResourceDescriptors[0].m_size,
+                                 desc.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     void* r = FUN_011f36d0(local, a, b, c);
-    int zeroKey[3] = { 0, 0, 0 };
-    int* src = out ? (int*)out : zeroKey;
-    HashTableView* h = (HashTableView*)0x1538ff0;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int zeroKey[3];
+    int* src;
+    if (out != 0) {
+        src = (int*)out;
+    } else {
+        zeroKey[0] = 0; zeroKey[1] = 0; zeroKey[2] = 0;
+        src = zeroKey;
+    }
+    out = r;
+    int* slot = (int*)g_1538ff0.findInsert((unsigned int*)&out);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1363,16 +1374,22 @@ void* __cdecl FUN_00762b70(int a, int b, int c, void* out)
 // @ 0x00762c60
 void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out)
 {
-    int desc[8];
-    FUN_011f51d0(desc, a, b, c, d, e);
+    ResourceDescriptor desc = FUN_011f51d0_rd(a, b, c, d, e);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)desc[0], (void*)desc[4], 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_alloc->allocate(desc.m_baseResourceDescriptors[0].m_size,
+                                 desc.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     void* r = FUN_011f5010(local, a, b, c, d, e);
-    int zeroKey[3] = { 0, 0, 0 };
-    int* src = out ? (int*)out : zeroKey;
-    HashTableView* h = (HashTableView*)0x1539010;
-    int* slot = (int*)h->findInsert((unsigned int*)&r);
+    int zeroKey[3];
+    int* src;
+    if (out != 0) {
+        src = (int*)out;
+    } else {
+        zeroKey[0] = 0; zeroKey[1] = 0; zeroKey[2] = 0;
+        src = zeroKey;
+    }
+    out = r;
+    int* slot = (int*)g_1539010.findInsert((unsigned int*)&out);
     slot[0] = src[0];
     slot[1] = src[1];
     slot[2] = src[2];
@@ -1452,7 +1469,7 @@ int __fastcall ReleaseResourceDeferred(void* self)
         _InterlockedExchange((volatile long*)rc, 2);
         int tid = (int)__readfsdword(0x18);
         if (g_flags1630180 != 0 || g_word160077c != tid) {
-            HandleMap* map = (HandleMap*)GetGlobal67de80();
+            HandleMap* map = (HandleMap*)FUN_0067de80();
             int key[2];
             key[0] = (int)p;
             key[1] = (int)FUN_00762f10;
@@ -1475,22 +1492,22 @@ int __fastcall ReleaseResourceDeferred(void* self)
 // @ 0x007632f0
 void __cdecl SwapRasterMode(char sel, int v)
 {
-    if (GetGlobal67dd60() != 0) {
+    if (FUN_0067dd60() != 0) {
         if (sel) {
-            void* o = GetGlobal67dd60();
+            void* o = FUN_0067dd60();
             void** vt = *(void***)o;
             void* fn = vt[0x6c / 4];
             ((void(__thiscall*)(void*, int))fn)(o, v);
-            void* mm = MaterialManager();
+            void* mm = FUN_0067dd70();
             void** mvt = *(void***)mm;
             void* mfn = mvt[0x50 / 4];
             ((void(__thiscall*)(void*, int))mfn)(mm, v);
         } else {
-            void* o = GetGlobal67dd60();
+            void* o = FUN_0067dd60();
             void** vt = *(void***)o;
             void* fn = vt[0x70 / 4];
             ((void(__thiscall*)(void*, int))fn)(o, v);
-            void* mm = MaterialManager();
+            void* mm = FUN_0067dd70();
             void** mvt = *(void***)mm;
             void* mfn = mvt[0x54 / 4];
             ((void(__thiscall*)(void*, int))mfn)(mm, v);
@@ -1556,7 +1573,7 @@ unsigned char __cdecl ArenaWrite(void* buf, int n, unsigned total)
 // @ 0x00763520
 bool SP::cGraphicsResourceFactory::Shutdown()
 {
-    RemoveRegistrationCallback(0x2f4e681b, (void*)FUN_007632f0);
+    FUN_006ad070(0x2f4e681b, (void*)FUN_007632f0);
     return true;
 }
 
@@ -1782,18 +1799,18 @@ uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing*
     if (g_texStageRaster0 == 0) {
         typedef void* (__thiscall *FnCreate)(void*, V3u, int);
         typedef void (__thiscall *FnRelease)(void*, void*);
-        void* mgr = GetGlobal67dd60();
+        void* mgr = FUN_0067dd60();
         ManagedRaster* m = (ManagedRaster*)((FnCreate)((*(void***)mgr)[0x1c / 4]))(mgr, *(const V3u*)g_texStageCreate, 0);
         if ((m->flags & 1) == 0) {
-            void* mgr2 = GetGlobal67dd60();
+            void* mgr2 = FUN_0067dd60();
             ((FnRelease)((*(void***)mgr2)[0x34 / 4]))(mgr2, m);
         }
         g_texStageRaster0 = m->value;
 
-        mgr = GetGlobal67dd60();
+        mgr = FUN_0067dd60();
         ManagedRaster* m2 = (ManagedRaster*)((FnCreate)((*(void***)mgr)[0x1c / 4]))(mgr, *(const V3u*)g_texStageRasterType, 0);
         if ((m2->flags & 1) == 0) {
-            void* mgr2 = GetGlobal67dd60();
+            void* mgr2 = FUN_0067dd60();
             ((FnRelease)((*(void***)mgr2)[0x34 / 4]))(mgr2, m2);
         }
         g_texStageRaster1 = m2->value;
@@ -1851,20 +1868,17 @@ int __cdecl FUN_763df0(void* a, void* b)
 // @ 0x00763fd0  clear the disposable references of every object exported by an arena
 bool __cdecl ClearArenaDisposableRefs(void* arena)
 {
-    ArenaView* a = (ArenaView*)arena;
+    ArenaExpView* a = (ArenaExpView*)arena;
     int n = a->GetNumExportedObjects();
-    for (unsigned i = 0; (int)i < n; ++i) {
-        BaseResDesc desc[4];
-        ArenaExportRec rec;
-        desc[0].size = 0;
-        desc[0].align = 1;
-        a->GetExportedObjectByIndex(i, &rec);
-        switch (rec.type) {
+    for (int i = 0; i < n; ++i) {
+        ExpObj e;
+        a->GetExportedObjectByIndex(i, &e);
+        switch (e.type) {
         case 0x20005:
-            *(uint32_t*)((char*)rec.obj + 0x18) = 0;
+            *(uint32_t*)((char*)e.obj + 0x18) = 0;
             break;
         case 0x20007:
-            *(uint32_t*)((char*)rec.obj + 0x18) = 0;
+            *(uint32_t*)((char*)e.obj + 0x18) = 0;
             break;
         }
     }
@@ -1883,12 +1897,12 @@ AsyncJobItem::AsyncJobItem()
 // @ 0x007641c0
 bool SP::cGraphicsResourceFactory::Init()
 {
-    AddRegistrationCallback(0x2f4e681b, (void*)FUN_007632f0);
-    void* t = ArenaTypeRegGetType(0x20003);
+    FUN_006adfe0(0x2f4e681b, (void*)FUN_007632f0);
+    void* t = FUN_011e22c0(0x20003);
     *(void**)((char*)t + 0xc) = (void*)FUN_00763df0;
-    t = ArenaTypeRegGetType(0x2000b);
+    t = FUN_011e22c0(0x2000b);
     *(void**)((char*)t + 0xc) = (void*)FUN_00763cb0;
-    void* m = GetManager();
+    void* m = FUN_0067dcd0();
     ((void(__thiscall*)(void*, int, void*, int))(*(void***)m)[0x24 / 4])(m, 0x2f4e681c, kRasterRecordTypes, 3);
     return true;
 }
@@ -2155,7 +2169,7 @@ bool __stdcall WriteResourceGameMeshesImpl(GameMeshesView* g, void* s)
         if (idx >= 0) {
             MatRec* r = (MatRec*)(m->recs + idx * 0x20 + 0x10);
             MatRec copy(*r);
-            ((MaterialMgrView*)MaterialManager())->WriteMaterial(copy.a, copy.b, s, g->f8);
+            ((MaterialMgrView*)FUN_0067dd70())->WriteMaterial(copy.a, copy.b, s, g->f8);
         }
     }
     return true;
@@ -2255,7 +2269,7 @@ GraphicsResourceFactoryCtor::GraphicsResourceFactoryCtor()
 bool FactoryRasterHelper::ReadResourceRasterFromArena(void* a, void* b, void* c)
 {
     DualRefPair d;
-    ResMgrView* mgr = (ResMgrView*)GetManager();
+    ResMgrView* mgr = (ResMgrView*)FUN_0067dcd0();
     if (mgr->Get(c, d.ResetB(), 0, a, this, c))
         return CreateRasterFromArena((CreateRasterIn*)&d, 0, (CreateRasterOut*)b);
     return 0;
@@ -2283,7 +2297,7 @@ bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
                 er->Reset();
                 s->Write(e, 0x10);
                 KeyOut k;
-                ((KeyMgrView*)GetGlobal67dd60())->GetKey(&k, h.p);
+                ((KeyMgrView*)FUN_0067dd60())->GetKey(&k, h.p);
                 s->Write(&k.instance, 4);
                 s->Write(&k.group, 4);
                 er->Assign(h.p);
@@ -2298,7 +2312,7 @@ void HandleVec::grow(unsigned n)
 {
     if (n > (unsigned)(cap - b)) {
         Node8* newp = n ? (Node8*)EA_New(n * 8, "Graphics", 0, 0, g_allocFile, 0xd1) : 0;
-        DoFreeNodes(b, e, newp);
+        FUN_004554f0(b, e, newp);
         if (b && *(int*)((char*)b - 4) != 0)
             EA_Delete(b);
         Node8* oldb = b;
@@ -2369,7 +2383,7 @@ bool AsyncReqRasterArena::Start(JobRef* out)
         return false;
     IRef2** pb = st.Init();
     IKeyObj* o = obj;
-    IMgr8* mgr = (IMgr8*)GetManager();
+    IMgr8* mgr = (IMgr8*)FUN_0067dcd0();
     uint32_t v = f0c;
     if (*pb) { IRef2* t = *pb; *pb = 0; t->Release(); }
     if (st.a) { IRef2* t = st.a; st.a = 0; t->Release(); }
@@ -2600,11 +2614,11 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
             }
         } else if (type == 0xe6bce5) {
             void* p = EA_New(0x140, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) GameModelResStub() : 0;
+            ref = p ? (void*)((GameModelResStub*)p)->Construct() : 0;
             sub_6ac040(4, ref.p);
         } else if (type == 0x1c135da) {
             void* p = EA_New(0x2c, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) EditorResStub() : 0;
+            ref = p ? (void*)new (p) EditorRes() : 0;
             sub_6ac040(4, ref.p);
         } else {
             return false;
@@ -2621,7 +2635,7 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
     } else if (type == 0x2f4e681c) {
         if (sub == 0x2f4e681b) {
             void* p = EA_New(0x20, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) RasterFromArenaStub(0) : 0;
+            ref = p ? (void*)new (p) RasterFromArenaRes(0) : 0;
         } else {
             void* p = EA_New(0x1c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) RasterResourceImpl() : 0;
@@ -2735,7 +2749,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
         } else {
             LocalAutoRefCount hA;
             LocalAutoRefCount hB;
-            IResMgr* mgr = (IResMgr*)GetManager();
+            IResMgr* mgr = (IResMgr*)FUN_0067dcd0();
             bool ok = mgr->m4(s + 0x19c + have * 0xc, &hA, &hB, 0, 0, 0, 0, 0);
             if (!ok) {
                 hA = (RefObj*)0;
@@ -2779,7 +2793,7 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
     for (uint32_t i = 0; i < num; i++) {
         int v[3] = {0, 0, 0};
         IStream* s2 = mStream;
-        if (!ReadTriplet763340(s2, v, 0))
+        if (!FUN_00763340(s2, v, 0))
             return false;
         vec.push_back(v);
     }
@@ -2789,19 +2803,16 @@ bool DecalReader::ReadDecalBlock(int /*unused*/)
 // @ 0x00766ed0
 bool FactoryView::CreateResource(int* src, void** out, int a, int b)
 {
-    void* local = 0;
+    AutoRefCount<IRef> local;
     int* tmp = (int*)((IFactorySrc*)src)->f4();
-    AllocateGraphicsResource(&local, (uint32_t)b, *(int*)((char*)tmp + 4));
-    if (local) {
-        if (this->g9call(src, local, a, b)) {
-            *out = local;
-            ((void(__thiscall**)(void*))VP(local))[0](local);
-            ((void(__thiscall**)(void*))VP(local))[1](local);
+    AllocateGraphicsResource((void**)&local.mpObject, (uint32_t)b, *(int*)((char*)tmp + 4));
+    if (local.mpObject) {
+        if (this->g9call(src, local.mpObject, a, b)) {
+            *out = local.mpObject;
+            local.mpObject->AddRef();
             return true;
         }
     }
-    if (local)
-        ((void(__thiscall**)(void*))VP(local))[1](local);
     return false;
 }
 
@@ -2815,9 +2826,9 @@ bool __stdcall ReadPaintStuff(PaintObj* obj, IStream* stream, void* p3)
         return false;
     if (!EA::IO::ReadInt32(stream, &obj->mA, 1, 1)
         || !EA::IO::ReadInt32(stream, &obj->mB, 1, 1)
-        || !ReadTripletG(stream, &obj->mC, 1)
-        || !ReadTripletG(stream, &obj->mFlags, 1)
-        || !ReadTripletG(stream, &obj->mD, 1))
+        || !FUN_00692740(stream, &obj->mC, 1)
+        || !FUN_00692740(stream, &obj->mFlags, 1)
+        || !FUN_00692740(stream, &obj->mD, 1))
         return false;
     if (obj->mVersion >= 1) {
         obj->mByte18 = (unsigned char)((obj->mFlags >> 0xc) & 1);
@@ -2970,7 +2981,7 @@ bool JobOwner::BuildJob(int* a, int* b, unsigned char c)
     h[5] = 0x4755bcf;
     *(unsigned char*)(h + 6) = c;
     if (b) ((void(__thiscall**)(void*))*(void***)b)[8](b);
-    void* node = Node8F4d0();
+    void* node = FUN_0068f4d0();
     SP::cJob* local = 0;
     ((void(__thiscall**)(void*, SP::cJob**))*(void***)node)[4](node, &local);
     FUN_0068f9b0(h);
@@ -2997,11 +3008,11 @@ bool __fastcall ArmDecode(void* self, int, int outPtr)
     *(char**)(s + 0xa4) = f;
     *(char**)(s + 0xac) = f + 0x40;
 
-    void* a = Node8F4d0();
+    void* a = FUN_0068f4d0();
     ((void(__thiscall*)(void*))(*(void***)a)[8])(a);
 
     void* local = 0;
-    void* b = Node8F4d0();
+    void* b = FUN_0068f4d0();
     if (!((bool(__thiscall*)(void*, void**))(*(void***)b)[4])(b, &local)) {
         if (local) JobRelease(local, 0);
         ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
@@ -3009,7 +3020,7 @@ bool __fastcall ArmDecode(void* self, int, int outPtr)
     }
 
     void* local2 = 0;
-    void* c = Node8F4d0();
+    void* c = FUN_0068f4d0();
     if (!((bool(__thiscall*)(void*, void**))(*(void***)c)[4])(c, &local2)) {
         if (local2) JobRelease(local2, 0);
         if (local) JobRelease(local, 0);
@@ -3071,7 +3082,7 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
                 in[0] = r[0];
                 in[1] = r[1];
                 in[2] = r[2];
-                void* mm = GetGlobal67dd60();
+                void* mm = FUN_0067dd60();
                 int img = ((int(__thiscall*)(void*, int, int, int))(*(void***)mm)[8])(mm, in[0], in[2], 4);
                 GetImageResource2(item + 4, 0, img);
             }
@@ -3133,7 +3144,7 @@ bool __stdcall ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
         if (idx >= 0) {
             char* slot = (char*)&e->mEltArrays.mpBegin[idx].mArray;
             void* local = 0;
-            void* mm = MaterialManager();
+            void* mm = FUN_0067dd70();
             int r = ((int(__thiscall*)(void*, void*, void*, void*, void*, void*))(*(void***)mm)[0x48 / 4])(
                 mm, stream, *(void**)slot, *((void**)slot + 1), &local, key3);
             if (r < 0) {
@@ -3398,7 +3409,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         FreeMatNames(names);
         return false;
     }
-    void* mgr = MaterialManager();
+    void* mgr = FUN_0067dd70();
     void** mvt = *(void***)mgr;
     int res = ((int(__thiscall*)(void*, void*, uint32_t, uint32_t*, int, void*))mvt[0x48 / 4])
                   (mgr, stream, meshCount, nbegin, 0, (void*)&key);
@@ -3407,7 +3418,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
         return false;
     }
     FUN_00758ee0(model->mMaterials, 0, meshCount);
-    mgr = MaterialManager();
+    mgr = FUN_0067dd70();
     mvt = *(void***)mgr;
     ((void(__thiscall*)(void*, uint32_t, uint32_t*, uint32_t))mvt[0x2c / 4])
         (mgr, meshCount, nbegin, *(uint32_t*)model->mMaterials);
@@ -3470,7 +3481,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
     }
     if ((int)hdr[1] != -1) {
         void* resObj = 0;
-        void* rm = GetManager();
+        void* rm = FUN_0067dcd0();
         void** rvt = *(void***)rm;
         ((void(__thiscall*)(void*, void*, void**, int, int, int, int))rvt[3])
             (rm, hdr, &resObj, 0, 0, 0, 0);
@@ -3542,7 +3553,7 @@ bool cGraphicsResourceFactory::ReadResourceFromStream(EA::IO::IStream* src, EA::
     if (src && src->GetType() == 0x34722300) {
         void* p = EA_New(0x34, "Graphics", 0, 0, 0, 0);
         if (p)
-            p = FUN_0093b530(0x2000, 0, src);
+            p = FUN_0093b530(p, 0, 0x2000, 0, src);
         if (p) {
             holder = static_cast<IStream*>(p);
             holder->AddRef();
@@ -3687,7 +3698,7 @@ char __fastcall ReadResource(void* self, int, void* a1, void* a2, void* a3)
 // @ 0x0076a400
 bool __fastcall CreateRequestJob(void* self, int, void* out)
 {
-    void* n = Node8F4d0();
+    void* n = FUN_0068f4d0();
     SP::cJob* local = 0;
     if (!((bool(__thiscall**)(void*, SP::cJob**))*(void***)n)[4](n, &local))
         return false;
@@ -3817,7 +3828,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
 // @ 0x0076a940
 bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx* c, void* d)
 {
-    void* mgr = GetAsyncMgrRaw();
+    void* mgr = FUN_0067de70();
     if (!mgr)
         return false;
 
@@ -3830,7 +3841,7 @@ bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx*
     }
 
     void* mem = EA_New(0x338, "Graphics", 0, 0, 0, 0);
-    ConvObj* conv = mem ? (ConvObj*)((ConvObj*)mem)->Init(res, a, b, c, d) : 0;
+    AsyncRequestInit* conv = mem ? new (mem) AsyncRequestInit((IRefB*)res, (IObjRef*)a, (int*)b, (IObjRef*)c, (int)d) : 0;
     if (conv)
         ((IRef*)conv)->AddRef();
 
@@ -3840,7 +3851,7 @@ bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b, IConvCtx*
     jm->Lock();
 
     JobRef job;
-    if (!CreateAsyncJobs(conv, 0, (void**)&job.p)) {
+    if (!CreateAsyncJobs((void*)conv, 0, (void**)&job.p)) {
         c->End();
         job.Reset();
         jm->Unlock();
