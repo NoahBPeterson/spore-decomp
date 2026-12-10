@@ -11,6 +11,8 @@ struct Vector3 { float x, y, z; };
 struct cSPQuaternion { float x, y, z, w; };
 
 // SP::cTerrainCameraController::cInterpolationData<T>
+struct F3 { float x, y, z; F3(float a, float b, float c) : x(a), y(b), z(c) {} F3(const F3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct F4 { float x, y, z, w; F4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} F4(const F4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
 template<class T> struct Interp
 {
     bool  targetChanged;   // +0
@@ -23,9 +25,9 @@ template<class T> struct Interp
     T     target;
     T     velocity;
     T     targetVelocity;
-    void  Set3(float, float, float);          // out-of-line helper, ecx = this  (@0xf4f5a0)
-    void  Set4(float, float, float, float);   // out-of-line helper, ecx = this  (@0xf4fe50)
-    void  Reset2(int, bool);                  // out-of-line helper, ecx = this  (@0xf4ff00)
+    void  __thiscall Set3(F3 v);   // 0x00f4f5a0 (ret 0xc)
+    void  __thiscall Set4(F4 q);   // 0x00f4fe50 (ret 0x10)
+    void  Reset2(int, bool);                  // out-of-line helper, ecx = this  // 0x00f4ff00
 };
 
 // SP::cHermiteSplineInterpolation<T> (retail: three 0x14-byte SpVectors = 0x3c)
@@ -66,7 +68,7 @@ struct cLocalInputState
     bool    flag364;
     bool    flag365;
     uint8_t pad[2];
-    void    Init();     // out-of-line init @0x697960
+    void    Init();     // 0x00697960
 };
 
 struct cTerrainCameraController
@@ -207,7 +209,7 @@ cTerrainCameraController* cTerrainCameraController::Construct(void* p)
     mCameraZoomProgramID = 0;
     mConfig = p;
     if (p)
-        ((void(__thiscall*)(void*))*(void**)p)(p);   // AddRef (vfn0)
+        (**(void(__thiscall***)(void*))p)(p);   // AddRef (vfn0)
     mNearClip = 1.0f;
     mFarClip = 10000.0f;
     mMouseMovedThisFrame = false;
@@ -241,19 +243,19 @@ cTerrainCameraController* cTerrainCameraController::Construct(void* p)
     mCameraAnchorRadius.velocity = 0.0f;
     mCameraAnchorRadius.targetVelocity = 0.0f;
 
-    mCameraAnchorDirection.Set3(G_1567de4, G_1567de8, G_1567dec);
-    mCameraAnchorOrientation.Set4(G_1567df0, G_1567df4, G_1567df8, G_1567dfc);
+    mCameraAnchorDirection.Set3(F3(G_1567de4, G_1567de8, G_1567dec));
+    mCameraAnchorOrientation.Set4(F4(G_1567df0, G_1567df4, G_1567df8, G_1567dfc));
 
-    mCameraDistance.current = 1.0f;
-    mCameraDistance.end = 1.0f;
-    mCameraDistance.velocity = 1.0f;
-    mCameraDistance.targetVelocity = 1.0f;
     mCameraDistance.targetChanged = false;
     mCameraDistance.targetMoving = false;
     mCameraDistance.targetTime = 0.0f;
     mCameraDistance.currentTime = 0.0f;
-    mCameraDistance.target = 0.0f;
-    mCameraDistance.start = 0.0f;
+    mCameraDistance.start = 1.0f;
+    mCameraDistance.current = 1.0f;
+    mCameraDistance.end = 1.0f;
+    mCameraDistance.target = 1.0f;
+    mCameraDistance.velocity = 0.0f;
+    mCameraDistance.targetVelocity = 0.0f;
 
     mCameraPitch.targetChanged = false;
     mCameraPitch.targetMoving = false;
