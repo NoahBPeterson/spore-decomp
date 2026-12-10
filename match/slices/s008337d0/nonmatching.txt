@@ -1,3 +1,5 @@
 # va  diff-bytes  reason
 00834200  10  RefWrap::Release: add eax,-1 vs sub eax,1 + rc store order differ
 008345c0  32  UI::TextZoomName ctor: vtable/animator store scheduling differs
+008347f0  0x40  frame: TextZoomName::Anim2 flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- (retail has no EH frame); complete
+00834220  9  schedule: UI::TextZoomName::Recalc complete (anchor to screen, clamp into the root window, re-anchor the extra window); operands of the two rect shifts load in the other order

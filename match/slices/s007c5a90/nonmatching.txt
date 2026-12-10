@@ -3,3 +3,5 @@
 007c5b90  757  WriteImage; large write path, helper/register layout differs
 007c5f50  305  IsVistaKB940105Required; Windows version-check path differs
 007c6610  -  cCameraManager::HandleMessage; hashtable find not reproduced
+007c6480  30  regalloc: ControllerIDByIndex complete (hashtable scan by key); first-bucket skip is peeled differently
+007c64e0  60  other: ControllerIDByName complete; flags /O2 /MD /Gy /EHsc /TP /GS-

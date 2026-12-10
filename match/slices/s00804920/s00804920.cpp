@@ -48,6 +48,7 @@ struct IWnd {
 // ---------------------------------------------------------------------------
 // UTFWin::cSPUIFrameSequencer
 // ---------------------------------------------------------------------------
+struct cSPUIFrameSequencer;
 struct Sec {
     void** vtable;          // +0x00
     float mTime;            // +0x04
@@ -71,7 +72,7 @@ struct Sec {
 
     bool SetSequence(void* seq);            // 0x00804920
     bool Update();                          // 0x00804ab0
-    bool Advance(float, char);              // 0x00804b30
+    bool Advance(int, char);                // 0x00804b30
     bool Set(int, Variant*);                // 0x00804e00
 };
 struct cSPUIFrameSequencer {
@@ -79,6 +80,7 @@ struct cSPUIFrameSequencer {
     int mRefCount;  // +0x04
     Sec sec;        // +0x08
     cSPUIFrameSequencer();
+    void SetFrameRange(int a, int b, int c);   // 0x00804730
     void* DeletingDtor(char flags);
 };
 
@@ -152,43 +154,99 @@ bool Sec::Update() {
     return (bool)SEC_CALL(0x0e); // v+0x38 tail
 }
 
-// 0x00804b30
-bool Sec::Advance(float dt, char force) {
-    bool r38 = (bool)SEC_CALL(0x0e);
-    bool r34 = (bool)SEC_CALL(0x0d);
-    if ((r38 && r34) || force) {
-        // proceed
-        int old = mCurrentFrame;
-        SEC_CALL(0x12);
-        float t = dt + mFrameTime;
-        mFrameTime = t;
-        int last = SEC_CALL(0x12);
-        (void)last;
-        if (t > mFrameDuration && t != mFrameDuration) {
-            int n = (int)(mOOFrameDuration * t);
-            mFrameTime = mFrameTime - (float)n * mFrameDuration;
-            if (n > 0 && mFrameCount > 1) {
-                int nf = old + n;
-                if (mDirection == 0) {
-                    if (nf < mFrameCount) mCurrentFrame = nf;
-                    else { /* ending mode handling */ }
-                } else if (mDirection == 1) {
-                    /* ping-pong handling */
-                } else if (mDirection == 3) {
-                    /* loop-count handling */
+// @ 0x00804b30
+bool Sec::Advance(int dt, char force) {
+    if (!(((bool(__thiscall*)(void*))VFn(this, 0x38))(this) &&
+          !((bool(__thiscall*)(void*))VFn(this, 0x34))(this)) && !force)
+        return true;
+
+    int oldFrame = mCurrentFrame;
+    int newFrame = oldFrame;
+    int endFrame = ((int(__thiscall*)(void*))VFn(this, 0x48))(this);
+    float t = (float)dt + mFrameTime;
+    mFrameTime = t;
+    if (t > mFrameDuration) {
+        int n = (int)(mOOFrameDuration * t);
+        mFrameTime = mFrameTime - (float)n * mFrameDuration;
+        if (n > 0 && mFrameCount > 1) {
+            if (mDirection == 0) {
+                int nf = n + oldFrame;
+                if (nf < mFrameCount) {
+                    newFrame = nf;
+                } else if (mEndingMode == 2) {
+                    newFrame = mFrameCount - 1;
+                    mStateFlags &= ~1;
+                } else if (mEndingMode == 0) {
+                    newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                } else if (mEndingMode == 1) {
+                    int period = mFrameCount * 2 - 2;
+                    if (n >= period)
+                        n -= period * (int)(mOOFrameCountPP * (float)n);
+                    newFrame = n + oldFrame;
+                    if (newFrame >= mFrameCount) {
+                        if (newFrame > mFrameCount * 2 - 1) {
+                            newFrame -= period;
+                        } else {
+                            newFrame = period - newFrame;
+                            ((void(__thiscall*)(void*, int))VFn(this, 0x4c))(this, 1);
+                        }
+                    }
+                } else if (mEndingMode == 3) {
+                    mCurrentLoop++;
+                    if (mCurrentLoop >= mLoopCount) {
+                        newFrame = mFrameCount - 1;
+                        mStateFlags &= ~1;
+                    } else {
+                        newFrame = nf - mFrameCount * (int)((float)nf * mOOFrameCount);
+                    }
+                }
+            } else if (mDirection == 1) {
+                int pf = oldFrame - n;
+                if (pf >= 0) {
+                    newFrame = pf;
+                } else if (mEndingMode == 2) {
+                    newFrame = 0;
+                    mStateFlags &= ~1;
+                } else if (mEndingMode == 0) {
+                    newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                } else if (mEndingMode == 1) {
+                    int period = mFrameCount * 2 - 2;
+                    if (n >= period)
+                        n -= period * (int)(mOOFrameCountPP * (float)n);
+                    newFrame = oldFrame - n;
+                    if (newFrame < 0) {
+                        if (newFrame > -mFrameCount) {
+                            ((void(__thiscall*)(void*, int))VFn(this, 0x4c))(this, 0);
+                            newFrame = -newFrame;
+                        } else {
+                            newFrame += period;
+                        }
+                    }
+                } else if (mEndingMode == 3) {
+                    mCurrentLoop++;
+                    if (mCurrentLoop >= mLoopCount) {
+                        newFrame = 0;
+                        mStateFlags &= ~1;
+                    } else {
+                        newFrame = pf - mFrameCount * (int)((float)(pf - mFrameCount + 1) * mOOFrameCount);
+                    }
                 }
             }
         }
-        int cur = mCurrentFrame;
-        if (old != cur) {
-            mCurrentFrame = cur;
-            int r = SEC_CALL(0x18);
-            if (r == 1 && SEC_CALL(0x1a)) {
-                (*(void(__thiscall**)(void*, int))VSlot(mpFS, 0x14))(mpFS, cur);
-            } else {
-                (*(void(__thiscall**)(void*, int))VSlot(mpFS, 0x14))(mpFS, cur);
-            }
+    }
+
+    if (oldFrame != newFrame) {
+        mCurrentFrame = newFrame;
+        if (((int(__thiscall*)(void*))VFn(this, 0x60))(this) == 1) {
+            if (!((bool(__thiscall*)(void*))VFn(this, 0x68))(this))
+                return true;
+            ((void(__thiscall*)(void*, int))VFn(mpFS, 0x14))(mpFS, newFrame);
+            ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
+            ((void(__thiscall*)(void*, int))VFn(this, 0x6c))(this, 0);
+            return true;
         }
+        ((void(__thiscall*)(void*, int))VFn(mpFS, 0x14))(mpFS, newFrame);
+        ((cSPUIFrameSequencer*)((char*)this - 8))->SetFrameRange(oldFrame, endFrame, 1);
     }
     return true;
 }

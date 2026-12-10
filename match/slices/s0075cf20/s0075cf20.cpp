@@ -2,6 +2,7 @@
 // accessors, and device callback helpers. /O2, SSE (/arch:SSE2).
 #include "types.h"
 #include <intrin.h>
+#include <new>
 
 namespace rw { namespace oldanimation {
 struct ControllerVTable {
@@ -379,18 +380,119 @@ void __stdcall RendererFlush(bool noSleep)
     }
 }
 
-// @ 0x0075d4b0 -- partial: large EH/stack-cookie scene-cache builder.
-int BuildSceneCache(int param_1)
+// ---- PNG exporters (debug: write a sprite or a pixel buffer to a .png file) ----
+extern char g_140dc54[];   // 0x0140dc54 "Graphics/PNGUtils"
+extern char g_140dc40[];   // 0x0140dc40 "Graphics/PNGTemp"
+extern "C" void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+extern "C" void  __cdecl FUN_00f47380(void* p);                                                       // 0x00f47380 operator delete
+extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned int n);                              // 0x011e073e memset
+
+struct FileStream {
+    unsigned int raw[0x22c / 4];
+    FileStream(const char* path);   // 0x00931da0
+    static void* operator new(unsigned int size, const char* name) { return EAAllocate(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* p, const char*) { FUN_00f47380(p); }
+};
+
+// Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
+extern "C" void* __fastcall FUN_0087cf40(void* thisptr);   // 0x0087cf40 Stream_CtorB
+struct PngStream {
+    unsigned int raw[6];
+    PngStream() { FUN_0087cf40(this); }
+    ~PngStream() { DestroyB(); }
+    char AttachB(void* fileStream);       // 0x0087cf60
+    char OpenByIdB(int id, int mode);     // 0x0087d2a0
+    bool ReadB(int info, int buf, int n); // 0x0087d030
+    bool CloseB();                        // 0x0087cff0
+    void DestroyB();                      // 0x0087d260
+};
+
+// Image header block handed to the writer (0x2a70 bytes).
+struct PngInfo {
+    unsigned int pad0[4];
+    unsigned int width;       // +0x10
+    unsigned int height;      // +0x14
+    unsigned int bpp;         // +0x18
+    unsigned int pad1c[0x107];
+    unsigned int colorType;   // +0x438
+    unsigned int rest[(0x2a70 - 0x43c) / 4];
+};
+
+struct PngSprite {
+    int            format;   // +0x00 (0x15 = 8-bit palette)
+    unsigned int   pad4[2];
+    unsigned short width;    // +0x0c
+    unsigned short height;   // +0x0e
+    unsigned char  bpp;      // +0x10
+    void FillTexture(void* buf, int size, int zero);   // 0x011f0440
+};
+
+// @ 0x0075d4b0
+bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 {
-    return param_1;   // partial placeholder; see partial.txt
+    if (!sprite)
+        return false;
+
+    FileStream* fs = new (g_140dc54) FileStream(path);
+
+    PngStream st;
+    PngInfo info;
+    FUN_011e073e(&info, 0, sizeof(info));
+    info.width = sprite->width;
+    info.height = sprite->height;
+    info.bpp = sprite->bpp;
+    if (paletted)
+        info.colorType = (sprite->format == 0x15) ? 8 : 0;
+    else
+        info.colorType = 0;
+
+    void** vt = *(void***)fs;
+    ((void (__thiscall*)(void*, int, int, int, int))vt[0x4c / 4])(fs, 3, 2, 1, 0);
+    st.AttachB(fs);
+    if (!st.OpenByIdB(4, 1))
+        return true;
+
+    int size = (int)(info.bpp * info.height * info.width) / 8;
+    unsigned char* buf = (unsigned char*)EAAllocate(size, g_140dc40, 0, 0, 0, 0);
+    FUN_011e073e(buf, 0, size);
+    sprite->FillTexture(buf, size, 0);
+    bool ok = st.ReadB((int)&info, (int)buf, (int)(info.bpp * info.width) / 8);
+    FUN_00f47380(buf);
+    st.CloseB();
+    ((void (__thiscall*)(void*))vt[0x18 / 4])(fs);
+    return ok;
 }
 
-// @ 0x0075d6a0 -- partial: large EH/stack-cookie manager update.
-bool DoManagerUpdateImpl(void* a, int b, int c, int d, int e, char f);
-bool DoManagerUpdateImpl(void* a, int b, int c, int d, int e, char f)
+// @ 0x0075d6a0
+bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int height, unsigned char* pixels,
+                         bool paletted)
 {
-    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f;
-    return true;   // partial placeholder; see partial.txt
+    if (!sprite || !pixels)
+        return false;
+
+    FileStream* fs = new (g_140dc54) FileStream(path);
+
+    PngStream st;
+    PngInfo info;
+    FUN_011e073e(&info, 0, sizeof(info));
+    info.width = width;
+    info.height = height;
+    info.bpp = sprite->bpp;
+    if (paletted)
+        info.colorType = (sprite->format == 0x15) ? 8 : 0;
+    else
+        info.colorType = 0;
+
+    void** vt = *(void***)fs;
+    ((void (__thiscall*)(void*, int, int, int, int))vt[0x4c / 4])(fs, 3, 2, 1, 0);
+    st.AttachB(fs);
+    if (!st.OpenByIdB(4, 1))
+        return true;
+
+    bool ok = st.ReadB((int)&info, (int)pixels, (int)(info.bpp * info.width) / 8);
+    st.CloseB();
+    ((void (__thiscall*)(void*))vt[0x18 / 4])(fs);
+    return ok;
 }
 
 // ---- helpers used by MergeLocalLights (0x0075dd30) ----

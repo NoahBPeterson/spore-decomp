@@ -9,6 +9,27 @@ typedef unsigned int   u32;
 
 struct cCameraManager;
 
+// Node of the controller-id hash map: id, key, next.
+struct CtrlNode {
+    int       id;
+    int       key;
+    CtrlNode* next;
+};
+
+// eastl::basic_string<wchar_t>: begin, end, capacity, allocator.
+extern "C" void __cdecl FUN_00f47380(void*);   // operator delete 0x00f47380
+struct WStr16 {
+    wchar_t* b;
+    wchar_t* e;
+    wchar_t* c;
+    int      alloc;
+    ~WStr16() {
+        if ((((char*)c - (char*)b) & ~1) > 2 && b) FUN_00f47380(b);
+    }
+};
+extern "C" void __cdecl FUN_0093c5a0(WStr16* out, const char* s, int len);        // EA::ConvertToString16 0x0093c5a0
+extern "C" int  __cdecl FUN_0087d9a0(const WStr16* a, const WStr16* b);            // eastl operator== (wstring) 0x0087d9a0
+
 struct cCameraManager {
     void* vftable;                 // +0x00
     u32   mRefCount;               // +0x04
@@ -21,15 +42,18 @@ struct cCameraManager {
     void* mCheatAlloc;             // +0x1c
     u8    mapNameID[0x20];         // +0x20
     u8    mapTypeID[0x20];         // +0x40
-    u8    mapID[0x60 - 0x40];      // +0x60 (mControllerIDMap)
+    u32   mapIDPad0;               // +0x60 (mControllerIDMap hashtable header)
+    CtrlNode** mapIDBuckets;       // +0x64 bucket array; buckets[count] is the non-null end sentinel
+    int   mapIDBucketCount;        // +0x68
+    u8    mapIDRest[0x20 - 0xc];
     void** mControllersBegin;      // +0x80
     void** mControllersEnd;        // +0x84
     void** mControllersCap;        // +0x88
     u8    pad8c[4];
-    void* mNamesBegin;             // +0x90
-    void* mNamesEnd;               // +0x94
-    void* mNamesCap;               // +0x98
-    u8    pad9c[4];
+    u32   pad90;                   // +0x90
+    WStr16* mNamesBegin;           // +0x94 (vector of 16-byte wide strings)
+    WStr16* mNamesEnd;             // +0x98
+    WStr16* mNamesCap;             // +0x9c
     int   mActiveControllerIndex;  // +0xa0
     u32   mPropModCount;           // +0xa4
     int   mIndexA8;                // +0xa8 (used as controller index)
@@ -300,14 +324,32 @@ void cCameraManager::SetActiveControllerByIndex(int idx) {
 // ===========================================================================
 // @ 0x007c6480
 int cCameraManager::ControllerIDByIndex(int idx) {
-    return CtrlIDMapFind(&idx);
+    CtrlNode** bk = mapIDBuckets;
+    CtrlNode* end = bk[mapIDBucketCount];
+    CtrlNode* n = *bk;
+    while (!n) n = *++bk;
+    while (n != end) {
+        if (n->key == idx) return n->id;
+        n = n->next;
+        while (!n) n = *++bk;
+    }
+    return 0;
 }
 
 // ===========================================================================
 // @ 0x007c64e0
 int cCameraManager::ControllerIDByName(void* name) {
-    (void)name;
-    return 0;
+    WStr16 name16;
+    FUN_0093c5a0(&name16, (const char*)name, -1);
+    int found = 0;
+    int count = (int)(mNamesEnd - mNamesBegin);
+    for (int i = 0; i < count; i++) {
+        if (FUN_0087d9a0(&name16, mNamesBegin + i) & 0xff) {
+            found = i;
+            break;
+        }
+    }
+    return ((int(__thiscall*)(cCameraManager*, int))((void**)vftable)[0x50 / 4])(this, found);
 }
 
 // ===========================================================================

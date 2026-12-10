@@ -56,6 +56,160 @@ struct XML_ParserStruct {
     char   pad1e8[0x8];
 };
 
+// ---------------------------------------------------------------------------
+// expat string pool (STRING_POOL) and its memory handling suite, XML_UNICODE build.
+// ---------------------------------------------------------------------------
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, uint n);   // 0x011e0744 memcpy
+
+struct XML_Memory_Handling_Suite {
+    void* (__cdecl* malloc_fcn)(uint size);                    // +0x00
+    void* (__cdecl* realloc_fcn)(void* p, uint size);          // +0x04
+    void  (__cdecl* free_fcn)(void* p);                        // +0x08
+};
+
+struct BLOCK {
+    BLOCK*  next;     // +0x00
+    int     size;     // +0x04
+    ushort  s[1];     // +0x08
+};
+
+struct STRING_POOL {
+    BLOCK*  blocks;       // +0x00
+    BLOCK*  freeBlocks;   // +0x04
+    ushort* end;          // +0x08
+    ushort* ptr;          // +0x0c
+    ushort* start;        // +0x10
+    const XML_Memory_Handling_Suite* mem;   // +0x14
+};
+
+// ---------------------------------------------------------------------------
+// expat structures reached by the helpers below (XML_UNICODE build: XML_Char = 16-bit).
+// ---------------------------------------------------------------------------
+struct ENCODING;
+typedef int (__cdecl* Utf16ConvertFn)(const ENCODING* enc, const char** fromP, const char* fromLim,
+                                      ushort** toP, const ushort* toLim);
+typedef int (__cdecl* ScannerFn)(const ENCODING* enc, const char* ptr, const char* end, const char** nextTokPtr);
+typedef void (__cdecl* DefaultHandler)(void* userData, const ushort* s, int len);
+typedef void (__cdecl* StartNamespaceDeclHandler)(void* userData, const ushort* prefix, const ushort* uri);
+
+struct ENCODING {
+    ScannerFn scanners[4];          // +0x00 (prolog, content, cdata section, ignore section)
+    ScannerFn literalScanners[2];   // +0x10
+    void*  sameName;                // +0x18
+    void*  nameMatchesAscii;        // +0x1c
+    void*  nameLength;              // +0x20
+    void*  skipS;                   // +0x24
+    void*  getAtts;                 // +0x28
+    void*  charRefNumber;           // +0x2c
+    void*  predefinedEntityName;    // +0x30
+    void*  updatePosition;          // +0x34
+    void*  isPublicId;              // +0x38
+    void*  utf8Convert;             // +0x3c
+    Utf16ConvertFn utf16Convert;    // +0x40
+    int    minBytesPerChar;         // +0x44
+    char   isUtf8;                  // +0x48
+    char   isUtf16;                 // +0x49
+};
+
+struct PREFIX;
+struct BINDING;
+struct ATTRIBUTE_ID {
+    ushort* name;            // +0x00
+    PREFIX* prefix;          // +0x04
+    char    maybeTokenized;  // +0x08
+    char    xmlns;           // +0x09
+};
+struct PREFIX {
+    const ushort* name;      // +0x00
+    BINDING*      binding;   // +0x04
+};
+struct BINDING {
+    PREFIX*       prefix;           // +0x00
+    BINDING*      nextTagBinding;   // +0x04
+    BINDING*      prevPrefixBinding;// +0x08
+    const ATTRIBUTE_ID* attId;      // +0x0c
+    ushort*       uri;              // +0x10
+    int           uriLen;           // +0x14
+    int           uriAlloc;         // +0x18
+};
+struct DEFAULT_ATTRIBUTE {
+    const ATTRIBUTE_ID* id;         // +0x00
+    char          isCdata;          // +0x04
+    const ushort* value;            // +0x08
+};
+struct ELEMENT_TYPE {
+    ushort*       name;             // +0x00
+    PREFIX*       prefix;           // +0x04
+    const ATTRIBUTE_ID* idAtt;      // +0x08
+    int           nDefaultAtts;     // +0x0c
+    int           allocDefaultAtts; // +0x10
+    DEFAULT_ATTRIBUTE* defaultAtts; // +0x14
+};
+struct DTD {
+    char    _pad000[0x98];
+    PREFIX  defaultPrefix;          // +0x98
+};
+struct ENTITY {
+    const ushort* name;       // +0x00
+    const ushort* textPtr;    // +0x04
+    int           textLen;    // +0x08
+    int           processed;  // +0x0c
+    char          _pad10[0x10]; // +0x10 systemId, base, publicId, notation
+    char          open;       // +0x20
+    char          is_param;   // +0x21
+};
+struct OPEN_INTERNAL_ENTITY {
+    const char* internalEventPtr;     // +0x00
+    const char* internalEventEndPtr;  // +0x04
+    OPEN_INTERNAL_ENTITY* next;       // +0x08
+    ENTITY*     entity;               // +0x0c
+    int         startTagLevel;        // +0x10
+    char        betweenDecl;          // +0x14
+};
+struct HASH_TABLE {
+    void**  v;        // +0x00 (NAMED**)
+    char    power;    // +0x04
+    uint    size;     // +0x08
+    uint    used;     // +0x0c
+    const XML_Memory_Handling_Suite* mem;   // +0x10
+};
+
+struct XmlParser {
+    char   _pad000[4];
+    void* m_handlerArg;   // +0x4
+    char   _pad008[4];
+    XML_Memory_Handling_Suite m_mem;   // +0xc
+    char   _pad018[20];
+    ushort* m_dataBuf;   // +0x2c
+    ushort* m_dataBufEnd;   // +0x30
+    char   _pad034[28];
+    DefaultHandler m_defaultHandler;   // +0x50
+    char   _pad054[16];
+    StartNamespaceDeclHandler m_startNamespaceDeclHandler;   // +0x64
+    char   _pad068[40];
+    const ENCODING* m_encoding;   // +0x90
+    char   _pad094[80];
+    const ENCODING* m_internalEncoding;   // +0xe4
+    char   _pad0e8[48];
+    void* m_processor;   // +0x118
+    char   _pad11c[4];
+    const char* m_eventPtr;   // +0x120
+    const char* m_eventEndPtr;   // +0x124
+    char   _pad128[4];
+    OPEN_INTERNAL_ENTITY* m_openInternalEntities;   // +0x12c
+    OPEN_INTERNAL_ENTITY* m_freeInternalEntities;   // +0x130
+    char   _pad134[4];
+    int m_tagLevel;   // +0x138
+    char   _pad13c[40];
+    DTD* m_dtd;   // +0x164
+    char   _pad168[16];
+    BINDING* m_freeBindingList;   // +0x178
+    char   _pad17c[92];
+    ushort m_namespaceSeparator;   // +0x1d8
+    char   _pad1da[6];
+    int m_parsingStatus;   // +0x1e0
+};
+
 // The above offsets are only used informally; the functions below index the
 // state through raw byte pointers plus explicit constants, exactly like the
 // original, so no struct-layout mistakes can creep in.
@@ -351,19 +505,56 @@ int externalEntityContentProcessor(char* state, void* a2, void* a3, void* a4)
 // 0x009037a0 -- addBinding
 // ---------------------------------------------------------------------------
 // @ 0x009037a0
-int addBinding(int* prefix, int uri, ushort* name, void** listHead)
+int addBinding(XmlParser* parser, PREFIX* prefix, const ATTRIBUTE_ID* attId, const ushort* uri,
+               BINDING** bindingsPtr)
 {
-    short c = *name;
-    if (c == 0 && *prefix != 0)
-        return 0x1c;
+    // Parser state arrives in ebx in retail (a static helper); stack: prefix, attId, uri, bindingsPtr.
+    if (*uri == 0 && prefix->name)
+        return 0x1c;   // XML_ERROR_UNDECLARING_PREFIX
+
     int len = 0;
-    while (c != 0)
-        c = name[++len];
-    // NOTE: the original keeps the parser state in ebx; the reconstructed form
-    // takes it from the caller through the prefix's owning parser.  The full
-    // body is present in the card; the remaining tail (pool allocation and
-    // rehash) is reproduced structurally.
-    return len;
+    while (uri[len])
+        len++;
+    if (parser->m_namespaceSeparator)
+        len++;
+
+    BINDING* b = parser->m_freeBindingList;
+    if (b) {
+        if (len > b->uriAlloc) {
+            ushort* temp = (ushort*)parser->m_mem.realloc_fcn(b->uri, (len + 24) * sizeof(ushort));
+            if (temp == 0)
+                return 1;   // XML_ERROR_NO_MEMORY
+            b->uri = temp;
+            b->uriAlloc = len + 24;
+        }
+        parser->m_freeBindingList = b->nextTagBinding;
+    } else {
+        b = (BINDING*)parser->m_mem.malloc_fcn(sizeof(BINDING));
+        if (!b)
+            return 1;
+        b->uri = (ushort*)parser->m_mem.malloc_fcn((len + 24) * sizeof(ushort));
+        if (!b->uri) {
+            parser->m_mem.free_fcn(b);
+            return 1;
+        }
+        b->uriAlloc = len + 24;
+    }
+    b->uriLen = len;
+    FUN_011e0744(b->uri, uri, len * sizeof(ushort));
+    if (parser->m_namespaceSeparator)
+        b->uri[len - 1] = parser->m_namespaceSeparator;
+    b->prefix = prefix;
+    b->attId = attId;
+    b->prevPrefixBinding = prefix->binding;
+    if (*uri == 0 && prefix == &parser->m_dtd->defaultPrefix)
+        prefix->binding = 0;
+    else
+        prefix->binding = b;
+    b->nextTagBinding = *bindingsPtr;
+    *bindingsPtr = b;
+    if (attId && parser->m_startNamespaceDeclHandler)
+        parser->m_startNamespaceDeclHandler(parser->m_handlerArg, prefix->name, prefix->binding ? uri : 0);
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -403,19 +594,57 @@ int handleUnknownEncoding(char* state, char* name)
 // 0x00903a10 -- processInternalEntity
 // ---------------------------------------------------------------------------
 // @ 0x00903a10
-int processInternalEntity(char* state, char final)
+extern "C" int __cdecl FUN_00908c00(XmlParser* parser, const ENCODING* enc, const char* s, const char* end,
+                                    int tok, const char* next, const char** nextPtr, int haveMore);   // doProlog 0x00908c00
+extern "C" int __cdecl FUN_00907fb0(XmlParser* parser, int startTagLevel, const ENCODING* enc,
+                                    const char* start, const char* end, const char** endPtr, int haveMore); // doContent 0x00907fb0
+extern "C" char g_internalEntityProcessor[];   // 0x0090a460 (internalEntityProcessor)
+
+int processInternalEntity(XmlParser* parser, ENTITY* entity, char betweenDecl)
 {
-    typedef void (__cdecl *MoveFn)(void*, void*, int);
-    int* ent = (int*)*(void**)(state + 0x130);
-    if (ent == 0) {
-        ent = (int*)((void* (__cdecl*)(int))(*(void**)(state + 0xc)))(0x18);
-        if (ent == 0)
-            return 1;
+    // Parser state arrives in esi in retail; stack: entity, betweenDecl.
+    OPEN_INTERNAL_ENTITY* openEntity = parser->m_freeInternalEntities;
+    if (openEntity) {
+        parser->m_freeInternalEntities = openEntity->next;
     } else {
-        *(void**)(state + 0x130) = *(void**)ent;
+        openEntity = (OPEN_INTERNAL_ENTITY*)parser->m_mem.malloc_fcn(sizeof(OPEN_INTERNAL_ENTITY));
+        if (!openEntity)
+            return 1;   // XML_ERROR_NO_MEMORY
     }
-    (void)final;
-    return 0;
+    entity->open = 1;
+    entity->processed = 0;
+    openEntity->next = parser->m_openInternalEntities;
+    parser->m_openInternalEntities = openEntity;
+    openEntity->entity = entity;
+    openEntity->startTagLevel = parser->m_tagLevel;
+    openEntity->betweenDecl = betweenDecl;
+    openEntity->internalEventPtr = 0;
+    openEntity->internalEventEndPtr = 0;
+    const char* textStart = (const char*)entity->textPtr;
+    const char* textEnd = (const char*)(entity->textPtr + entity->textLen);
+    const char* next = textStart;
+    int result;
+
+    if (entity->is_param) {
+        const ENCODING* enc = parser->m_internalEncoding;
+        int tok = enc->scanners[0](enc, textStart, textEnd, &next);
+        result = FUN_00908c00(parser, parser->m_internalEncoding, textStart, textEnd, tok, next, &next, 0);
+    } else {
+        result = FUN_00907fb0(parser, parser->m_tagLevel, parser->m_internalEncoding, textStart, textEnd, &next, 0);
+    }
+
+    if (result == 0) {
+        if (textEnd != next && parser->m_parsingStatus == 3) {
+            entity->processed = (int)(next - textStart);
+            parser->m_processor = g_internalEntityProcessor;
+        } else {
+            entity->open = 0;
+            parser->m_openInternalEntities = openEntity->next;
+            openEntity->next = parser->m_freeInternalEntities;
+            parser->m_freeInternalEntities = openEntity;
+        }
+    }
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -455,18 +684,69 @@ void normalizeLines(ushort* s)
 // 0x00903bb0 -- reportDefault
 // ---------------------------------------------------------------------------
 // @ 0x00903bb0
-void reportDefault(char* parser, char* s, char* end)
+void reportDefault(XmlParser* parser, const ENCODING* enc, const char* s, const char* end)
 {
-    (void)parser; (void)s; (void)end;
+    // Parser in esi, encoding in ebx, end in eax in retail; stack: s.
+    if (!enc->isUtf16 || ((unsigned long)s & 1)) {
+        const char** eventPP;
+        const char** eventEndPP;
+        if (enc == parser->m_encoding) {
+            eventPP = &parser->m_eventPtr;
+            eventEndPP = &parser->m_eventEndPtr;
+        } else {
+            eventPP = &parser->m_openInternalEntities->internalEventPtr;
+            eventEndPP = &parser->m_openInternalEntities->internalEventEndPtr;
+        }
+        do {
+            ushort* dataPtr = parser->m_dataBuf;
+            enc->utf16Convert(enc, &s, end, &dataPtr, parser->m_dataBufEnd);
+            *eventEndPP = s;
+            parser->m_defaultHandler(parser->m_handlerArg, parser->m_dataBuf, (int)(dataPtr - parser->m_dataBuf));
+            *eventPP = s;
+        } while (s != end);
+    } else {
+        parser->m_defaultHandler(parser->m_handlerArg, (const ushort*)s, (int)((const ushort*)end - (const ushort*)s));
+    }
 }
 
 // ---------------------------------------------------------------------------
 // 0x00903c60 -- storeAtts-ish table insert
 // ---------------------------------------------------------------------------
 // @ 0x00903c60
-int XmlStoreAttsTableInsert(char* peer, char flag, int name, char a4, int a5)
+int XmlStoreAttsTableInsert(XmlParser* parser, ELEMENT_TYPE* type, ATTRIBUTE_ID* attId, char isCdata,
+                           char isId, const ushort* value)
 {
-    (void)peer; (void)flag; (void)name; (void)a4; (void)a5;
+    // expat defineAttribute: type in esi, isId in dl, parser in ebx; stack: attId, isCdata, value.
+    if (value || isId) {
+        for (int i = 0; i < type->nDefaultAtts; i++)
+            if (attId == type->defaultAtts[i].id)
+                return 1;
+        if (isId && !type->idAtt && !attId->xmlns)
+            type->idAtt = attId;
+    }
+    if (type->nDefaultAtts == type->allocDefaultAtts) {
+        if (type->allocDefaultAtts == 0) {
+            type->allocDefaultAtts = 8;
+            type->defaultAtts = (DEFAULT_ATTRIBUTE*)parser->m_mem.malloc_fcn(8 * sizeof(DEFAULT_ATTRIBUTE));
+            if (!type->defaultAtts)
+                return 0;
+        } else {
+            int count = type->allocDefaultAtts * 2;
+            DEFAULT_ATTRIBUTE* temp =
+                (DEFAULT_ATTRIBUTE*)parser->m_mem.realloc_fcn(type->defaultAtts, count * sizeof(DEFAULT_ATTRIBUTE));
+            if (temp == 0)
+                return 0;
+            type->allocDefaultAtts = count;
+            type->defaultAtts = temp;
+        }
+    }
+    DEFAULT_ATTRIBUTE* att = type->defaultAtts + type->nDefaultAtts;
+    att->id = attId;
+    att->value = value;
+    att->isCdata = isCdata;
+    if (!isCdata)
+        attId->maybeTokenized = 1;
+    type->nDefaultAtts += 1;
     return 1;
 }
 
@@ -510,17 +790,147 @@ void collapseWhitespace(ushort* s)
 // 0x00903dd0 -- lookup: hash-table lookup/insert entry point.
 // ---------------------------------------------------------------------------
 // @ 0x00903dd0
-void* XmlHashTableLookup(char* table)
+extern "C" void* __cdecl FUN_011e073e(void* dst, int c, uint n);   // 0x011e073e memset
+
+static inline bool XmlKeyEq(const ushort* s1, const ushort* s2)
 {
-    (void)table;
-    return 0;
+    for (; *s1 == *s2; s1++, s2++)
+        if (*s1 == 0)
+            return true;
+    return false;
+}
+
+void* XmlHashTableLookup(HASH_TABLE* table, const ushort* name, uint createSize)
+{
+    // expat lookup(): table in edi, stack: name, createSize.
+    uint i;
+    if (table->size == 0) {
+        if (!createSize)
+            return 0;
+        table->power = 6;
+        table->size = 1u << 6;
+        uint tsize = table->size * sizeof(void*);
+        table->v = (void**)table->mem->malloc_fcn(tsize);
+        if (!table->v) {
+            table->size = 0;
+            return 0;
+        }
+        FUN_011e073e(table->v, 0, tsize);
+        i = XmlHash(0, (ushort*)name) & (table->size - 1);
+    } else {
+        unsigned long h = 0;
+        for (const ushort* p = name; *p; p++)
+            h = h * 0xf4243 ^ (unsigned long)*p;
+        unsigned long mask = (unsigned long)table->size - 1;
+        unsigned char step = 0;
+        i = h & mask;
+        while (table->v[i]) {
+            if (XmlKeyEq(name, *(const ushort**)table->v[i]))
+                return table->v[i];
+            if (!step)
+                step = (unsigned char)((((h) & ~(mask)) >> (table->power - 1)) & (mask >> 2)) | 1;
+            i < step ? (i += table->size - step) : (i -= step);
+        }
+        if (!createSize)
+            return 0;
+
+        if (table->used >> (table->power - 1)) {
+            unsigned char newPower = table->power + 1;
+            uint newSize = 1u << newPower;
+            unsigned long newMask = (unsigned long)newSize - 1;
+            uint tsize = newSize * sizeof(void*);
+            void** newV = (void**)table->mem->malloc_fcn(tsize);
+            if (!newV)
+                return 0;
+            FUN_011e073e(newV, 0, tsize);
+            for (i = 0; i < table->size; i++)
+                if (table->v[i]) {
+                    unsigned long newHash = XmlHash(0, *(ushort**)table->v[i]);
+                    uint j = newHash & newMask;
+                    step = 0;
+                    while (newV[j]) {
+                        if (!step)
+                            step = (unsigned char)((((newHash) & ~(newMask)) >> (newPower - 1)) & (newMask >> 2)) | 1;
+                        j < step ? (j += newSize - step) : (j -= step);
+                    }
+                    newV[j] = table->v[i];
+                }
+            table->mem->free_fcn(table->v);
+            table->v = newV;
+            table->power = newPower;
+            table->size = newSize;
+            i = h & newMask;
+            step = 0;
+            while (table->v[i]) {
+                if (!step)
+                    step = (unsigned char)((((h) & ~(newMask)) >> (newPower - 1)) & (newMask >> 2)) | 1;
+                i < step ? (i += newSize - step) : (i -= step);
+            }
+        }
+    }
+    table->v[i] = table->mem->malloc_fcn(createSize);
+    if (!table->v[i])
+        return 0;
+    FUN_011e073e(table->v[i], 0, createSize);
+    *(const ushort**)table->v[i] = name;
+    (table->used)++;
+    return table->v[i];
 }
 
 // ---------------------------------------------------------------------------
 // 0x00904170 -- poolGrow
 // ---------------------------------------------------------------------------
 // @ 0x00904170
-void XmlPoolGrow(char* pool)
+bool XmlPoolGrow(STRING_POOL* pool)
 {
-    (void)pool;
+    if (pool->freeBlocks) {
+        if (pool->start == 0) {
+            pool->blocks = pool->freeBlocks;
+            pool->freeBlocks = pool->freeBlocks->next;
+            pool->blocks->next = 0;
+            pool->start = pool->blocks->s;
+            pool->end = pool->start + pool->blocks->size;
+            pool->ptr = pool->start;
+            return true;
+        }
+        if (pool->end - pool->start < pool->freeBlocks->size) {
+            BLOCK* tem = pool->freeBlocks->next;
+            pool->freeBlocks->next = pool->blocks;
+            pool->blocks = pool->freeBlocks;
+            pool->freeBlocks = tem;
+            FUN_011e0744(pool->blocks->s, pool->start, (pool->end - pool->start) * sizeof(ushort));
+            pool->ptr = pool->blocks->s + (pool->ptr - pool->start);
+            pool->start = pool->blocks->s;
+            pool->end = pool->start + pool->blocks->size;
+            return true;
+        }
+    }
+    if (pool->blocks && pool->start == pool->blocks->s) {
+        int blockSize = (int)(pool->end - pool->start) * 2;
+        pool->blocks = (BLOCK*)pool->mem->realloc_fcn(pool->blocks, 8 + blockSize * sizeof(ushort));
+        if (pool->blocks == 0)
+            return false;
+        pool->blocks->size = blockSize;
+        pool->ptr = pool->blocks->s + (pool->ptr - pool->start);
+        pool->start = pool->blocks->s;
+        pool->end = pool->start + blockSize;
+    } else {
+        int blockSize = (int)(pool->end - pool->start);
+        if (blockSize < 1024)
+            blockSize = 1024;
+        else
+            blockSize *= 2;
+        BLOCK* tem = (BLOCK*)pool->mem->malloc_fcn(8 + blockSize * sizeof(ushort));
+        if (!tem)
+            return false;
+        tem->size = blockSize;
+        tem->next = pool->blocks;
+        pool->blocks = tem;
+        if (pool->ptr != pool->start)
+            FUN_011e0744(tem->s, pool->start, (pool->ptr - pool->start) * sizeof(ushort));
+        pool->ptr = tem->s + (pool->ptr - pool->start);
+        pool->start = tem->s;
+        pool->end = tem->s + blockSize;
+    }
+    return true;
 }
