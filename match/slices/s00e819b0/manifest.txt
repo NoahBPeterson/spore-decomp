@@ -7,3 +7,5 @@ slices/s00e819b0/s00e819b0.cpp  ?FUN_00e826e0@@YAXH@Z  00e826e0  /O2 /MD /Gy /TP
 slices/s00e819b0/s00e819b0.cpp  ?FUN_00e82700@@YAXHPAM@Z  00e82700  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e819b0/s00e819b0.cpp  ?FUN_00e82730@@YAPAHH@Z  00e82730  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e819b0/s00e819b0.cpp  ?FUN_00e82760@@YAXXZ  00e82760  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e819b0/s00e819b0.cpp  ?FUN_00e81c90@@YA_NHH@Z  00e81c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e819b0/s00e819b0.cpp  ?FUN_00e81f30@@YI_NH@Z  00e81f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
