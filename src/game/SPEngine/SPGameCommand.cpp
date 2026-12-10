@@ -71,10 +71,6 @@ void* RBTreeIncrement(void* node);
 void EAFree(void* p);
 void* EAAllocate(unsigned n, const char* name, int a, int b, const char* f, int l);
 void* FUN_0068A2E0();
-void FUN_00689EE0(void* out);
-void FUN_0068A000(void* out);
-void FUN_00689DC0(void* p, int a, int b);
-void FUN_00D167E0();
 void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void* operator new(unsigned int, void*);
 
@@ -279,9 +275,11 @@ struct CommandInfo {
     WStr msName;
     WStr msParam;
 
-    CommandInfo(const CommandInfo& o);
-    ~CommandInfo();
+    CommandInfo() {}
+    CommandInfo(const CommandInfo& o);       // 0x00689ee0
+    ~CommandInfo();                          // 0x0068a000
 };
+struct CommandInfoPair { u32 first; CommandInfo second; };
 struct CInfoNode {
     CInfoNode* mpNodeRight;
     CInfoNode* mpNodeLeft;
@@ -558,7 +556,7 @@ struct ICommandServerVt {
     virtual void Release();
     virtual void i2(); virtual void i3(); virtual void i4(); virtual void i5();
     virtual void i6(); virtual void i7(); virtual void i8();
-    virtual void RegisterCmd(unsigned id, const wchar_t* name, void* p);
+    virtual void RegisterCmd(unsigned id, void* p);
     virtual void i10(); virtual void i11();
     virtual bool ProcessCommand(int pCmd, WStr* out, int b);
     virtual void i13(); virtual void i14(); virtual void i15();
@@ -1527,18 +1525,19 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     if (*(RbNode**)it != &mCommandInfoMap.mAnchor)
         return false;
 
-    WStr a;
-    WStr b;
-    FUN_00689EE0(&a);
-    FUN_0068A000(&b);
+    CommandInfoPair pair;
+    {
+        CommandInfo blank;
+        pair.first = id;
+        new (&pair.second) CommandInfo(blank);
+    }
     void* nodeOut = 0;
-    mCommandInfoMap.Insert(&nodeOut, &b, &a);
+    mCommandInfoMap.Insert(&nodeOut, &pair, 0);
     CmdInfoNode* node = (CmdInfoNode*)nodeOut;
     node->mnID = id;
     node->msName = name;
-    this->RegisterCmd(id, name, p3);
-    FUN_00689DC0(&node->mnID, 1, 0);
-    FUN_00D167E0();
+    this->RegisterCmd(id, p3);
+    ((ParamWalker*)this)->Walk((char*)&node->mnID, 1, 0);
     return true;
 }
 
@@ -1550,7 +1549,7 @@ bool CommandServerImpl::UnregisterCommand(uint32 id)
     RbNode* end = &mCommandInfoMap.mAnchor;
     if (it == end)
         return false;
-    FUN_00689DC0(&((CmdInfoNode*)it)->mnID, 0, 0);
+    ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)it)->mnID, 0, 0);
     mCommandInfoMap.erase(CmdMap::CmdIter(it));
     return true;
 }
