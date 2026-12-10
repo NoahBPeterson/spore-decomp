@@ -22,4 +22,3 @@ extern "C" float __fastcall FUN_007f2590(char* self, int edx_unused, int a4)
     }
     return (float)((float)0);
 }
-
