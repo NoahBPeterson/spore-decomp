@@ -104,6 +104,7 @@ public:
     cSPAssetData* mpAssetData;          // 0x14
     cSPUIAssetView* mpAssetView;        // 0x18
 };
+struct RefPtrAssignCalls { void* FUN_00ac9480(void** pOther); };   // 0x00ac9480 RefPtr::assign (thiscall, ret 4)
 class cSPUIAssetDiscoveryManager : public cMessageTarget {
 public:
     void Init();
@@ -115,6 +116,7 @@ public:
     int HandleAssetMessage(int nMessage, int nData);
     void ReleaseCurrentCard();
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
+    void FUN_01044f80(unsigned nCount, unsigned bFront);   // 0x01044f80 (thiscall, ret 8)
 
     uint8_t mPad14[0x0c];               // 0x14
     void* mpMessageTarget;              // 0x20
@@ -175,7 +177,6 @@ void* GetTutorialArea(WindowAreaVec4* pOut);
 void GetTribeArea(WindowAreaVec4* pOut);
 void ResetCardState();
 void FlushCardAnimations();
-void PushCardInternal();
 void ResetAnimationState();
 void ResetDiscoveryAnimation();
 bool IsCardVisible(void* pCard);
@@ -204,7 +205,6 @@ void  __cdecl EA_RemoveHandler(int, int, int, int, int);                       /
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
 void* __cdecl SPUIShader_AcquireShaderProxy(void);                             // 0x82f630
 void* __cdecl FUN_00e2e8a0(void*, void*, void*, int);                          // 0xe2e8a0
-void  __cdecl FUN_00ac9480(void*, void**);                                     // 0xac9480
 struct TC {
     void  f_d73090(void*, void*);      // 0x00d73090
     void  f_d018d0(void*, void*);      // 0x00d018d0
@@ -216,7 +216,6 @@ struct TC {
     void* f_e30740(void*);             // 0x00e30740
     void  f_e2f3f0(void*, unsigned);   // 0x00e2f3f0
     void  f_e2ff50(void*, void*);      // 0x00e2ff50
-    void  f_ac9480(void*);             // 0x00ac9480
     void  f_e2fcb0(void*);             // 0x00e2fcb0
     void  f_b5f950(void*);             // 0x00b5f950
     void  f_e30010(void*);             // 0x00e30010
@@ -797,13 +796,15 @@ struct cXform {
     void RotateZ(float angle);                              // 0x007d1ac0
     void Assign(const float* pMatrix);                      // 0x0041cb40
 };
+struct cSwarmTransform {
+    void PreRotateY(float angle);                           // 0x004099b0 (thiscall, ret 4)
+};
 struct cSPSwatchModel {
     char mPad00[0x08];
-    void PreRotateY(float angle);                           // 0x004099b0
+    cSwarmTransform mTransform;                             // +0x08
 };
-struct cModelSource {
-    void* GetModel(uint32_t* pKey);                         // 0x00e20f10
-};
+extern "C" float DAT_016ac5ec[3];                           // 0x016ac5ec
+void __cdecl FUN_00e20f10(void* pModel, float* pDir);       // 0x00e20f10
 struct cSPSwatchView : ITracerBase, CVSBase, PaintBase {
     char         mPad10[0x108];                             // +0x10 .. +0x117
     void*        mpCreature;                                // +0x118
@@ -988,10 +989,10 @@ public:
 void* __cdecl SP_WindowManager();                // 0x0067caa0
 void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
 void* __cdecl FUN_009512c0();                    // 0x009512c0
-void* __stdcall FUN_009512d0(uint32_t nSize, uint32_t nAlign,
+void* __cdecl FUN_009512d0(uint32_t nSize, uint32_t nAlign,
                              const char* pType, void* pAlloc);         // 0x009512d0
-void* __stdcall FUN_00962a10(void* pWindow);     // 0x00962a10
-void* __stdcall operator_new(uint32_t nSize, const void* pFile,
+void* __fastcall FUN_00962a10(void* pWindow);   // 0x00962a10 (thiscall constructor, ecx = the window)
+void* __cdecl operator_new(uint32_t nSize, const void* pFile,
                              uint32_t a, uint32_t b, uint32_t c,
                              uint32_t d);        // 0x00f473a0
 void __stdcall operator_delete_array(void* pObject);           // 0x00f47380
@@ -1112,7 +1113,7 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
         pCard->AddRef();
 
     if (mpCardsEnd - mpCardsCur <= 1)
-        PushCardInternal();
+        FUN_01044f80(1, 1);
 
     uint32_t pBlock = (uint32_t)(intptr_t)operator_new(0x100, "Simulator", 0, 0,
                                                        "EASTL/allocator.h", 0xd1);
@@ -1632,7 +1633,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mDelay = 0x1388;
             fv->mText.assign(SPUIShader_AcquireShaderProxy());
             fv->mFlag08 = 0;
-            FUN_00ac9480(&fv->mProp, (void**)&prop);
+            ((RefPtrAssignCalls*)&fv->mProp)->FUN_00ac9480((void**)&prop);
             applyFrame(fv);
             el->f18 = (uint32_t)fv;
         }
@@ -1928,13 +1929,13 @@ void cSPSwatchView::Update(int32_t delta)
     float angle = (float)delta / 1000.0f * 360.0f;
     cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
     if (pModel) {
-        ((cModelSource*)pModel)->GetModel(0);
-        pModel->PreRotateY(angle);
+        FUN_00e20f10(pModel, DAT_016ac5ec);
+        pModel->mTransform.PreRotateY(angle);
     }
     cSPSwatchModel* pSwatch = (cSPSwatchModel*)mpSwatchRef;
     if (pSwatch) {
-        ((cModelSource*)pSwatch)->GetModel(0);
-        pSwatch->PreRotateY(angle);
+        FUN_00e20f10(pSwatch, DAT_016ac5ec);
+        pSwatch->mTransform.PreRotateY(angle);
     }
     if (mpTarget) {
         uint32_t color[4];
@@ -1985,8 +1986,8 @@ void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, u
     (void)key;
     if (mpCreature) {
         cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
-        ((cModelSource*)pModel)->GetModel(0);
-        pModel->PreRotateY(0.0f);
+        FUN_00e20f10(pModel, DAT_016ac5ec);
+        pModel->mTransform.PreRotateY(0.0f);
     }
 }
 
