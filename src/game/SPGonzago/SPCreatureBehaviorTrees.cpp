@@ -3110,45 +3110,47 @@ void Fd9f7e0(int* self)
 }
 
 // @ 0x00d9f990
-void* Fd9f990(int* self, int* pos, unsigned int n, const void* value)
+struct Vec3Vector_s00d9_f990 {
+    Vec3Data* mpBegin;   // +0x00
+    Vec3Data* mpEnd;     // +0x04
+    Vec3Data* mpCap;     // +0x08
+};
+void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Data* pos, unsigned int n, const Vec3Data* value)   // ecx = vector, 3 stack args
 {
-    int* begin = (int*)self[0];
-    int* cur = (int*)self[1];
-    int* end = (int*)self[2];
-    unsigned int cap = (unsigned int)((cur - begin) / 3);
-    if ((unsigned int)((end - cur) / 3) < n) {
-        unsigned int newcap = cap * 2;
-        if (cap == 0)
+    if ((unsigned int)(self->mpCap - self->mpEnd) < n) {
+        unsigned int count = (unsigned int)(self->mpEnd - self->mpBegin);
+        unsigned int newcap = count * 2;
+        if (count == 0)
             newcap = 1;
-        if (newcap <= cap + n)
-            newcap = cap + n;
-        int* nb = (int*)F7ec550(begin, pos, 0);
+        if (newcap <= count + n)
+            newcap = count + n;
+        Vec3Data* nb = (Vec3Data*)F7ec550(self->mpBegin, pos, 0);
         F6a4100(nb, n, value);
-        int* nc = (int*)F7ec550(pos, cur, (char*)nb + n * 0xc);
-        self[0] = 0;
-        self[1] = (int)(size_t)nc;
-        self[2] = (int)(size_t)((char*)nb + newcap * 0xc);
+        Vec3Data* nc = (Vec3Data*)F7ec550(pos, self->mpEnd, nb + n);
+        self->mpBegin = 0;
+        self->mpEnd = nc;
+        self->mpCap = (Vec3Data*)(newcap * sizeof(Vec3Data));
     } else if (n != 0) {
-        int lc = ((int*)value)[0];
-        int l8 = ((int*)value)[1];
-        int l4 = ((int*)value)[2];
-        unsigned int elems = (unsigned int)(cur - pos) / 3;
+        Vec3Data tmp = *value;
+        Vec3Data* cur = self->mpEnd;
+        unsigned int elems = (unsigned int)(cur - pos);
         if (n < elems) {
-            int* p = cur - n * 3;
-            F4797a0((void*)value, p, cur, cur, pos);
-            self[1] = (int)(size_t)(cur + n * 3);
-            Fabced0(pos, p, cur);
-            Fa177f0(pos, (char*)pos + n * 0xc, &lc);
-            return self;
+            Vec3Data* p = cur - n;
+            Vec3Data* out;
+            F4797a0(&out, p, cur, cur, pos);
+            self->mpEnd += n;
+            Fabced0(out, p, cur);
+            Fa177f0(out, out + n, &tmp);
+            return;
         }
         unsigned int extra = n - elems;
-        F6a4100(cur, extra, &lc);
-        self[1] = (int)(size_t)(cur + extra * 3);
-        F4797a0(pos, pos, cur, (int*)(size_t)self[1], pos);
-        self[1] = (int)(size_t)((int*)(size_t)self[1] + elems * 3);
-        Fa177f0(pos, cur, &lc);
+        F6a4100(cur, extra, &tmp);
+        self->mpEnd += extra;
+        Vec3Data* out;
+        F4797a0(&out, pos, cur, self->mpEnd, pos);
+        self->mpEnd += elems;
+        Fa177f0(pos, cur, &tmp);
     }
-    return self;
 }
 
 // @ 0x00d9fb20
