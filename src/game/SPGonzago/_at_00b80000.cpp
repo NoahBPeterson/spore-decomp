@@ -675,11 +675,12 @@ struct cPropertyList : GmeEditorResBase {
     uint32_t m198, m19c, m1a0;         // +0x198
     uint32_t m1a4, m1a8, m1ac;         // +0x1a4
 
-    cPropertyList* Ctor();   // returns this, like every constructor
+    __declspec(noinline) void Ctor();          // 0x00b8e180
     void Dtor();
     cPropertyList& operator=(const cPropertyList& o);
     cPropertyList& AssignCopy(const cPropertyList& o);
-    bool Serialize(void* stream);
+    __declspec(noinline) bool Serialize(void* stream);   // 0x00b8eaa0
+    void Write(void* stream);                  // 0x00b8db70
     void AssignRange(const Vec4& r);
     void PurgeEmptyRules();
     void EraseRule(int key);
@@ -822,19 +823,16 @@ extern "C" void  __cdecl FUN_00693900(void);                                    
 extern "C" void* __cdecl FUN_00ac0d80(void* first, void* last, void* key);                 // 0x00ac0d80
 extern "C" void* __cdecl FUN_010212a0(void);                                               // 0x010212a0
 extern "C" void* __cdecl FUN_0093aa70(void* stream, void* data, int n, int a);             // 0x0093aa70
-extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b);            // 0x00b8fc10 (thiscall-ish; ECX=tree)
-extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
 extern "C" void* __cdecl FUN_00b8e180(void);                                               // 0x00b8e180
 extern "C" void  __cdecl FUN_00b8eaa0(void* p);                                            // 0x00b8eaa0
 extern "C" void  __cdecl FUN_00b8db70(void* p);                                            // 0x00b8db70
-extern "C" char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c);   // 0x00b8f230
-extern "C" char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
 extern "C" void FUN_00b8fd90();                                                    // 0x00b8fd90
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct RCObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRef(void* o) { if (o) ((RCObj*)o)->AddRef(); }
 inline void Release(void* o) { if (o) ((RCObj*)o)->Release(); }
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
+struct RbTag { char mUnused; };
 struct TreeNode {
   TreeNode* right;
   TreeNode* left;
@@ -846,12 +844,15 @@ struct TreeNode {
   void* value;         // +0x1c
 };
 struct RBTree {
-  char pad[4];
-  TreeNode anchor;        // +4 .. +0x13 (anchor.left/right used as sentinel)
-  TreeNode* root;         // +0xc
-  char pad2[4];
+  int mCompare;           // +0x00
+  TreeNode* mpRight;      // +0x04  anchor node: right = rightmost
+  TreeNode* mpLeft;       // +0x08
+  TreeNode* mpParent;     // +0x0c  root
+  int mColor;             // +0x10
   int count;              // +0x14
 };
+extern "C" TreeNode* __cdecl RBTreeIncrement(TreeNode* pNode);                                // 0x00921580
+extern "C" void __cdecl RBTreeInsert(TreeNode* pNode, TreeNode* pParent, TreeNode* pAnchor, int side);   // 0x009216a0
 // Stand-in for SP::cSPPlantCargoInfo (better named members, but still a local copy, not a real header; a later pass should move it to a header with an override entry).
 struct cPlantCargoInfo {
   void* vf0;                    // +0x00 vtable of the RefCountVTemplate base
@@ -881,7 +882,9 @@ struct S : cPlantCargoInfo {
   bool  FUN_00b8fad0(void* stream);                                         // 0x00b8fad0
   char  FUN_00b8fb70();                                                     // 0x00b8fb70
   int   FUN_00b8fbb0(void* src);                                            // 0x00b8fbb0
-  void* FUN_00b8fdd0(void** out, TreeNode* pos, int* key);                  // 0x00b8fdd0
+  void** FUN_00b8fdd0(void** out, TreeNode* pos, const int* key, RbTag tag);   // 0x00b8fdd0 ret 0x10
+  void  FUN_00b8fc10(void** out, TreeNode* pos, const int* key, int b);        // 0x00b8fc10 ret 0x10
+  void  FUN_00b8fc80(void** out, const int* key, RbTag tag);                   // 0x00b8fc80 ret 0xc
   void  FUN_00b8ff60();                                                     // 0x00b8ff60
   void* FUN_00b8ff90();                                                     // 0x00b8ff90
   void* FUN_00b8ffd0(char del);                                             // 0x00b8ffd0
@@ -1531,95 +1534,173 @@ cPropertyList& cPropertyList::AssignCopy(const cPropertyList& o)
     return *this;
 }
 
+// Local stand-ins for the save/load plumbing the two record callbacks below use (addresses in the comments).
+struct FixedMemStream : EA::IO::IStream {
+    FixedMemStream* Init(char* pData, unsigned int size);      // 0x0093ba40
+    bool SetData(const void* pData, unsigned int size);        // 0x0093b8e0
+};
+struct DbPackedFile {
+    DbPackedFile* Construct(const wchar_t* pPath, void* pAlloc);   // 0x008d9f80 (the constructor, returns this)
+};
+struct ObjectDb {
+    ObjectDb* Construct(DbPackedFile* pDatabase);                  // 0x0069fa60 (the constructor, returns this)
+};
+struct DbBase {                                                // first base of the packed file / object database
+    virtual void AddRef();
+    virtual void Release();
+};
+struct DbSecondary {                                           // second base (at +4) of both
+    virtual void V00();
+    virtual void V04();
+    virtual void V08();
+    virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18();
+    virtual void V1c();
+};
+struct PackedFileVt : DbBase {
+    virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void V20(); virtual void V24(); virtual void V28(); virtual void V2c(); virtual void V30(); virtual void V34();
+    virtual void V38(); virtual void V3c(); virtual void V40(); virtual void V44(); virtual void V48(); virtual void V4c();
+    virtual void Open(EA::IO::IStream* pStream);               // +0x50
+};
+struct ObjectDbVt : DbBase {
+    virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18(); virtual void V1c();
+    virtual void SetVersion(int version);                      // +0x20
+    virtual void V24(); virtual void V28();
+    virtual void Close();                                      // +0x2c
+    virtual void V30(); virtual void V34(); virtual void V38();
+    virtual void SetFlags(int a, int b);                       // +0x3c
+};
+struct C3Stream {                                              // 12-byte serializer binder (retail C3)
+    void* mpVtbl;
+    void* mpP4;
+    void* mpP8;                                                // the serial stream handed to the readers and writers
+    C3Stream* ctorA(void* pDb, void* a, void* b, void* c);     // 0x00693cd0
+    C3Stream* ctorB(void* pDb, void* a, void* b, void* c);     // 0x00693d60
+    bool Check();                                              // 0x00692ea0
+    void SetVersion(int version);                              // 0x00692ec0
+    void Destroy();                                            // 0x00693900
+};
+struct IQueryable {
+    virtual void V00(); virtual void V04(); virtual void V08();
+    virtual void* AsInterface(unsigned int id);                // +0x0c
+};
+extern unsigned int g_145f8dc;                                 // 0x0145f8dc (serialization version)
+struct DatabaseObjs {
+    DbPackedFile* mpFile;
+    ObjectDb* mpDb;
+};
+
 // @ 0x00b8f230
-char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void* c)
+// Record loader: reads a property list out of the record's data into *ppOut.
+char __stdcall FUN_00b8f230(EA::ResourceMan::Record* pRecord, cPropertyList** ppOut, void* unused1, void* unused2)
 {
-  (void)a; (void)b; (void)c;
-  void* buf = EastlNew(50000, "Simulator", 0, 0, 0, 0);
-  EA::IO::IStream* io = param->GetStream();
-  int32_t readv = 0;
-  EA::IO::ReadInt32(io, &readv, 1, 0);
-  int len = (int)((int (*)(void*))VFn(io, 0x1c))(io);
-  ((void (*)(void*, int))VFn(io, 0x30))(io, len);
+    (void)unused1; (void)unused2;
+    char* buf = (char*)EastlNew(50000, "Simulator", 0, 0, 0, 0);
+    EA::IO::IStream* io = pRecord->GetStream();
+    int32_t version;
+    EA::IO::ReadInt32(io, &version, 1, 0);
+    io->Read(buf, io->GetSize());
 
-  int zu = 0;
-  void* mem = EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
+    FixedMemStream* ms = 0;
+    void* pMem = EastlNew(0x18, "App/memorystream", 0, 0, 0, 0);
+    if (pMem) {
+        ms = ((FixedMemStream*)pMem)->Init(0, 0);
+        if (ms) ms->AddRef();
+    }
+    ms->SetData(buf, io->GetSize());
+    ms->SetPosition(0, (EA::IO::PositionType)0);
 
-  int l2 = (int)((int (*)(void*))VFn(param, 0x1c))(param);
-  FUN_0093b8e0(buf, l2);
-  ((void (*)(void*, int))VFn(mem, 0x28))(mem, 0);
-  zu = 0;
+    DbPackedFile* pFile = 0;
+    void* pFileMem = EA_ZoneNew(0x388, "Simulator", 0, 0, 0, 0);
+    if (pFileMem) pFile = ((DbPackedFile*)pFileMem)->Construct(0, 0);
+    if (pFile) ((DbBase*)((char*)pFile + 4))->AddRef();
 
-  void* dpf = EA_ZoneNew(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
+    ObjectDb* pDb = 0;
+    void* pDbMem = EA_ZoneNew(0x24, "Simulator", 0, 0, 0, 0);
+    if (pDbMem) pDb = ((ObjectDb*)pDbMem)->Construct(pFile);
+    if (pDb) ((DbBase*)pDb)->AddRef();
+    DbSecondary* pDbSec = (DbSecondary*)((char*)pDb + 4);
+    pDbSec->V04();
 
-  void* odb = EA_ZoneNew(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
+    ((PackedFileVt*)pFile)->Open(ms);
+    ((ObjectDbVt*)pDb)->SetFlags(0, 1);
+    ((ObjectDbVt*)pDb)->SetVersion(version);
 
-  ((void (*)(void*, void*, int))VFn(dpf, 0x50))(dpf, mem, 0);
-  ((void (*)(void*, int, int))VFn(odb, 0x3c))(odb, 1, 0);
-  ((void (*)(void*, int))VFn(odb, 0x20))(odb, zu);
-  FUN_00693cd0(odb, 1, 1, 1);
-  FUN_00692ea0();
-  FUN_00692ec0(0);
+    C3Stream c3;
+    c3.ctorA(pDb, (void*)1, (void*)1, (void*)1);
+    c3.Check();
+    c3.SetVersion(version);
 
-  void* res = EA_ZoneNew(0x1b0, "Simulator", 0, 0, 0, 0);
-  if (res) res = FUN_00b8e180();
-  *(void**)b = res;                         // *unaff_EBP = res
-  ((void (*)(void*))VFn(res, 0))(res);
-  FUN_00b8eaa0(0);
-  FUN_00693900();
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  EastlDelete(0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
-  return 1;
+    cPropertyList* pList = 0;
+    void* pListMem = EastlNew(0x1b0, "Simulator", 0, 0, 0, 0);
+    if (pListMem) { ((cPropertyList*)pListMem)->Ctor(); pList = (cPropertyList*)pListMem; }
+    *ppOut = pList;
+    ((DbBase*)pList)->AddRef();
+    pList->Serialize(c3.mpP8);
+    c3.Destroy();
+
+    pDbSec->V1c();
+    pDbSec->V08();
+    EastlDelete(buf);
+    ((DbBase*)pDb)->Release();
+    ((DbBase*)((char*)pFile + 4))->Release();
+    ms->Release();
+    return 1;
 }
 
 // @ 0x00b8f470
-char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c)
+// Record writer: serializes pObj (found through interface 0x3e434e1) into pRecord's stream.
+char __stdcall FUN_00b8f470(IQueryable* pObj, EA::ResourceMan::Record* pRecord, void* unused1, void* unused2)
 {
-  (void)a; (void)b; (void)c;
-  void* buf = EastlNew(50000, "Simulator", 0, 0, 0, 0);
-  char* stream = (char*)param;
-  int* io = (int*)VFn(stream, 0x18);
-  (void)io;
+    (void)unused1; (void)unused2;
+    char* buf = (char*)EastlNew(50000, "Simulator", 0, 0, 0, 0);
 
-  void* mem = EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
+    FixedMemStream* ms = 0;
+    void* pMem = EastlNew(0x18, "App/memorystream", 0, 0, 0, 0);
+    if (pMem) {
+        ms = ((FixedMemStream*)pMem)->Init(0, 0);
+        if (ms) ms->AddRef();
+    }
+    ms->SetData(buf, 50000);
+    ms->SetSize(0);
+    ms->SetPosition(0, (EA::IO::PositionType)0);
 
-  FUN_0093b8e0(buf, 50000);
-  ((void (*)(int))VFn(mem, 0x20))(0);
-  ((void (*)(int, int))VFn(mem, 0x28))(0, 0);
+    DbPackedFile* pFile = 0;
+    void* pFileMem = EA_ZoneNew(0x388, "Simulator", 0, 0, 0, 0);
+    if (pFileMem) pFile = ((DbPackedFile*)pFileMem)->Construct(0, 0);
+    if (pFile) ((DbBase*)((char*)pFile + 4))->AddRef();
 
-  void* dpf = EA_ZoneNew(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
+    ObjectDb* pDb = 0;
+    void* pDbMem = EA_ZoneNew(0x24, "Simulator", 0, 0, 0, 0);
+    if (pDbMem) pDb = ((ObjectDb*)pDbMem)->Construct(pFile);
+    if (pDb) ((DbBase*)pDb)->AddRef();
+    DbSecondary* pDbSec = (DbSecondary*)((char*)pDb + 4);
+    pDbSec->V04();
 
-  void* odb = EA_ZoneNew(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
+    ((PackedFileVt*)pFile)->Open(ms);
+    ((ObjectDbVt*)pDb)->SetFlags(0, 1);
 
-  ((void (*)(void*, int))VFn(odb, 0x3c))(odb, 1);
-  FUN_00693d60(odb, 1, 1, 1);
-  FUN_00692ea0();
-  ((void (*)(void*))VFn(odb, 0x2c))(odb);
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  FUN_00b8db70(0);
+    C3Stream c3;
+    c3.ctorB(pDb, (void*)1, (void*)1, (void*)1);
+    c3.Check();
+    cPropertyList* pList = pObj ? (cPropertyList*)pObj->AsInterface(0x3e434e1) : 0;
+    pList->Write(c3.mpP8);
+    c3.Destroy();
 
-  void* p1 = VFn(mem, 0x18);
-  (void)p1;
-  int iVar2 = (int)VFn(mem, 0x1c);
-  FUN_0093aa70(io, 0, 1, 0);              // WriteUint32(io, &val, 1, 0)
-  void* w = VFn(io, 0x18);
-  ((void (*)(int, int))VFn(w, 0x38))(iVar2, 0);
-  EastlDelete(0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
-  return 1;
+    ((ObjectDbVt*)pDb)->Close();
+    pDbSec->V1c();
+    pDbSec->V08();
+
+    char* pData = *(char**)((char*)ms + 4);
+    unsigned int size = ms->GetSize();
+    unsigned int version = g_145f8dc;
+    EA::IO::WriteUint32(pRecord->GetStream(), &version, 1, 0);
+    pRecord->GetStream()->Write(pData, size);
+    EastlDelete(buf);
+    ((DbBase*)pDb)->Release();
+    ((DbBase*)((char*)pFile + 4))->Release();
+    ms->Release();
+    return 1;
 }
 
 // @ 0x00b8f690
@@ -1800,63 +1881,52 @@ int S::FUN_00b8fbb0(void* src)
   return node;
 }
 
-// @ 0x00b8fdd0
-void* S::FUN_00b8fdd0(void** out, TreeNode* pos, int* key)
+// key order of the tree: word 0, then word 2, then word 1
+static inline bool KeyLess(const int* a, const int* b)
 {
-  char* self = (char*)this;
+  bool lt = (unsigned)a[0] < (unsigned)b[0];
+  if (a[0] == b[0]) {
+    lt = (unsigned)a[2] < (unsigned)b[2];
+    if (a[2] == b[2]) lt = (unsigned)a[1] < (unsigned)b[1];
+  }
+  return lt;
+}
+
+// @ 0x00b8fdd0
+// rbtree insert_unique with a position hint
+void** S::FUN_00b8fdd0(void** out, TreeNode* pos, const int* key, RbTag tag)
+{
   RBTree* tree = (RBTree*)this;
-  char* anchor = self + 4;
-  if ((char*)pos != *(char**)anchor || (char*)pos == anchor) {
-    // (both "empty" conditions funnel to the fast path below)
-  }
-  if ((char*)pos == (char*)tree->root) {
-    // param_3 == tree->root (== *(int**)(param_1+4)) or == anchor
-  }
-  {
-    char* p4 = (char*)pos;
-    TreeNode* inc;
-    if ((char*)pos == (char*)tree->root || (char*)pos == anchor) {
-      if (tree->count != 0) {
-        TreeNode* root = tree->root;
-        bool lt = (unsigned)root->k0 < (unsigned)key[0];
-        if (root->k0 == key[0] && (lt = (unsigned)root->k2 < (unsigned)key[2], root->k2 == key[2]))
-          lt = (unsigned)root->k1 < (unsigned)key[1];
-        if (lt) {
-          FUN_00b8fc10(out, root, key, 0);
-          return out;
-        }
-      }
-      char tmp[8];
-      FUN_00b8fc80(tmp, key, 0);
-      *out = *(void**)tmp;
+  TreeNode* anchor = (TreeNode*)&tree->mpRight;
+  TreeNode* rightmost = tree->mpRight;
+  if (pos == rightmost || pos == anchor) {
+    if (tree->count != 0 && KeyLess(&rightmost->k0, key)) {
+      FUN_00b8fc10(out, rightmost, key, 0);
       return out;
     }
-    inc = ((TreeNode* (*)(void*))0x00921580)(p4);        // RBTreeIncrement
-    bool lt = (unsigned)pos->k0 < (unsigned)key[0];
-    if (pos->k0 == key[0] && (lt = (unsigned)pos->k2 < (unsigned)key[2], pos->k2 == key[2]))
-      lt = (unsigned)pos->k1 < (unsigned)key[1];
-    if (lt) {
-      bool lt2 = (unsigned)key[0] < (unsigned)inc->k0;
-      if (key[0] == inc->k0 && (lt2 = (unsigned)key[2] < (unsigned)inc->k2, key[2] == inc->k2))
-        lt2 = (unsigned)key[1] < (unsigned)inc->k1;
-      if (lt2) {
-        if ((char*)pos != 0) {
-          int n = FUN_00b8fbb0(key);
-          ((void (*)(int, TreeNode*, char*, int))0x009216a0)(n, inc, anchor, 0);
-          tree->count += 1;
-          *out = (void*)n;
-          return out;
-        }
-        FUN_00b8fc10(out, pos, key, 0);
-        return out;
-      }
-    }
-    char tmp[8];
-    FUN_00b8fc80(tmp, key, 0);
-    *out = *(void**)tmp;
+    RbTag t = { 0 };
+    void* tmp[2];
+    FUN_00b8fc80(tmp, key, t);
+    *out = tmp[0];
     return out;
   }
-  (void)0;
+  TreeNode* next = RBTreeIncrement(pos);
+  if (KeyLess(&pos->k0, key) && KeyLess(key, &next->k0)) {
+    if (pos->right != 0) {
+      int node = FUN_00b8fbb0((void*)key);
+      RBTreeInsert((TreeNode*)node, next, anchor, 0);
+      tree->count += 1;
+      *out = (void*)node;
+      return out;
+    }
+    FUN_00b8fc10(out, pos, key, 0);
+    return out;
+  }
+  RbTag t = { 0 };
+  void* tmp[2];
+  FUN_00b8fc80(tmp, key, t);
+  *out = tmp[0];
+  return out;
 }
 
 // @ 0x00b8ff60

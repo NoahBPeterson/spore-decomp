@@ -466,6 +466,9 @@ struct RbNode {
     char pad[3];
     unsigned int key;  // +0x10
 };
+struct RbTreeOwner {
+    RbNode* RbClone(RbNode* src, RbNode* parent);   // 0x00b953a0 ret 8
+};
 struct ContentValidationSummarizer {
     void* vtable;          // +0x00
     char pad0[4];
@@ -2979,21 +2982,22 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
 extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
 {
     int obj = *(int*)(selfp + 0x43c);
-    u8 useDefault = 0;
-    if (obj != 0) {
-        int got = 0;
-        char ok = ((TCC_k2)(*(void***)obj)[0x24 / 4])((void*)obj, 0xa8f33541, (void**)&got);
-        if (ok != 0) {
-            u16 type = *(u16*)(got + 0x12);
-            if (type == 1 || type == 0x10) {
-                if ((*(u8*)(got + 0x10) & 0x30) != 0)
-                    useDefault = *(u8*)(*(int*)got);
-                else
-                    useDefault = *(u8*)(type != 0 ? got : 0);
-            } else {
-                useDefault = DAT_015d9c70;
-            }
+    u8 useDefault;
+    int got;
+    if (obj != 0 && ((TCC_k2)(*(void***)obj)[0x24 / 4])((void*)obj, 0xa8f33541, (void**)&got) != 0) {
+        u16 type = *(u16*)(got + 0x12);
+        const u8* pValue;
+        if (type == 1 || type == 0x10) {
+            if ((*(u8*)(got + 0x10) & 0x30) != 0)
+                pValue = *(const u8**)got;
+            else
+                pValue = (const u8*)(type != 0 ? got : 0);
+        } else {
+            pValue = &DAT_015d9c70;
         }
+        useDefault = *pValue;
+    } else {
+        useDefault = 0;
     }
 
     int noun = ((NounManagerStub*)SP_NounManager())->FUN_00b20c60(0x36be27e);
@@ -3385,10 +3389,11 @@ Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key)
 }
 
 // @ 0x00b953a0
-RbNode* RbClone(RbNode* src, RbNode* parent)
+// Deep-copies the subtree under src (parent becomes the copy's parent); `this` is only forwarded to the recursion.
+RbNode* RbTreeOwner::RbClone(RbNode* src, RbNode* parent)
 {
-    RbNode* node = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
-    if (node) node->key = src->key;
+    RbNode* node = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, (int)&g_allocator_13ebb38, 0xd1);
+    if (&node->key) node->key = src->key;
     node->left = 0;
     node->right = 0;
     node->parent = parent;
@@ -3399,8 +3404,8 @@ RbNode* RbClone(RbNode* src, RbNode* parent)
     }
     RbNode* prev = node;
     for (RbNode* cur = src->right; cur != 0; cur = cur->right) {
-        RbNode* nn = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
-        if (nn) nn->key = cur->key;
+        RbNode* nn = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, (int)&g_allocator_13ebb38, 0xd1);
+        if (&nn->key) nn->key = cur->key;
         nn->left = 0;
         nn->right = 0;
         nn->parent = prev;
