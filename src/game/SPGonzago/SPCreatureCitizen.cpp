@@ -900,12 +900,14 @@ public:
     f32 FUN_0104bdb0();                     // 0x0104bdb0
     f32 FUN_00bfc490();                     // 0x00bfc490
 };
+extern cConstObj g_1581208;                  // 0x01581208
 class cSPCreatureCitizen_s00c2_5a50 {
 public:
     // callees borrowed from the creature base (masked relocations)
     int   GetToolEffect(u32 nTool);                     // 0x00c235e0
     bool  HasSpecializedTool(i32_s00c2_5a50 nTool);                // 0x00c236e0
     bool  IsLeader();                                   // 0x00c232d0
+    cConstObj* FUN_00c0ee60();                          // 0x00c0ee60
     void  PerformSocialAction(i32_s00c2_5a50 nMode, u32 nAnim);    // 0x00c23300
     void  InterruptAnimation(u32 id, i32_s00c2_5a50 a, i32_s00c2_5a50 b);     // 0x00c12310
     bool  AnimationFinished(u32 id);                    // 0x00c123f0
@@ -3494,9 +3496,8 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
         return 0x11;
     case 0x18:
         {
-            cConstObj* pObj = (cConstObj*)FUN_00cee330(&mSub_034);
-            f32 a = pObj->FUN_00bfc490();
-            f32 b = ((cConstObj*)0x1581208)->FUN_0104bdb0();
+            f32 a = FUN_00c0ee60()->FUN_00bfc490();
+            f32 b = g_1581208.FUN_0104bdb0();
             return (a < b) ? 0 : 0x13;
         }
     default:
