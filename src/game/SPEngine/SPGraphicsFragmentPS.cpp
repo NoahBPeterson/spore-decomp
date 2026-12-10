@@ -38,7 +38,7 @@ static inline void SwapVal(T& a, T& b) {
 extern "C" char g_emptyStr[];     // 0x01667bac
 extern "C" char g_emptyStrCap[];  // 0x01667bad
 
-extern "C" void* __stdcall StringRangeInit(unsigned n);  // 0x00475ab0
+struct D_00475ab0 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
 
 namespace SP {
 char* TextCopy(char* dst, const char* src);
@@ -232,7 +232,7 @@ struct cPixelFragmentInfo {
   }
   ~cPixelFragmentInfo();                                      // 0x006fb040
   cPixelFragmentInfo& operator=(const cPixelFragmentInfo& o); // 0x006fbed0
-  void Serialize(EA::IO::IStream* s);                         // 0x006fa480
+  static void Serialize(EA::IO::IStream* s);                  // 0x006fa480 (cdecl, one argument: retail pops none)
 };  // size 0x64
 
 struct IPixelShader {
@@ -603,6 +603,7 @@ void FragmentDeclAssign(int activeState, const char* in)
 // @ 0x006fa480
 void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
 {
+  void* mgr = GetShaderDataManager();
   cPixelFragmentInfo* p = g_pixelFragments;
   for (int idx = 0; idx < 0x100; ++idx, ++p) {
     WriteU32(s, p->mField38);
@@ -626,15 +627,15 @@ void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
       WriteU32(s, d->mFlags);
     }
 
-    uint32_t handle;
-    if (p->mImage.p == 0) {
-      handle = 0xffffffffu;
-      WriteU32(s, handle);
-      WriteU32(s, handle);
+    if (p->mImage.p != 0) {
+      uint32_t id[2];
+      ((void(__thiscall*)(void*, uint32_t*, void*))(*(void***)mgr)[0x2c / 4])(mgr, id, p->mImage.p);
+      WriteU32(s, id[0]);
+      WriteU32(s, id[1]);
     } else {
-      handle = 0;
-      WriteU32(s, handle);
-      WriteU32(s, handle);
+      uint32_t none = 0xffffffffu;
+      WriteU32(s, none);
+      WriteU32(s, none);
     }
 
     WriteU32(s, p->mField48);
@@ -675,7 +676,7 @@ FragDecl::FragDecl(const FragDecl& src)
   const char* e = src.mDecl.mpEnd;
   const unsigned size = (unsigned)(e - s);
 
-  mDecl.mpBegin = (char*)StringRangeInit(size + 1);
+  ((D_00475ab0*)&mDecl)->FUN_00475ab0((int)(size + 1));
   char* dst = mDecl.mpBegin;
   memcpy(dst, s, size);
   mDecl.mpEnd = dst + size;

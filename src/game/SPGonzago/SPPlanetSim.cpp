@@ -41,7 +41,9 @@ extern "C" int  sub_eece20(void*);
 extern "C" void  __cdecl FUN_00720200(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00f25ea0(void* a, void* b, void* c);
 typedef unsigned int uint;
-struct CBase { void dtor(); };  // 0x006b5240 base destructor
+struct CBase {
+    void dtor();  // 0x006b5240 base destructor
+};
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 struct CS {
   char _pad[0x14];
@@ -660,7 +662,9 @@ typedef unsigned int  u32;
 typedef unsigned short u16;
 struct Float3 { float x, y, z; };
 struct Float4 { float x, y, z, w; };
-void  __cdecl FUN_00ff08b0(void* self, float f, int arg);  // 0x00ff08b0
+struct CityThreatOps {
+    void SetThreatLevel(float f, int arg);  // 0x00ff08b0 (ecx=city data, ret 8)
+};
 struct VecHolder;
 struct CityVehicle;
 struct TileEntity;
@@ -687,9 +691,9 @@ struct VectorEC
     void* mBegin;                       // +0x00
     void* mEnd;                         // +0x04
     void* mCap;                         // +0x08
-    void Erase();                       // 0x00e25bd0 vector::erase(begin,end) (general)
-    void EraseBld();                    // 0x00f28dd0 eastl::vector<cBuildingData>::erase
-    void EraseOrn();                    // 0x00ff1840 eastl::vector<cOrnamentData>::erase
+    void Erase(void* pFirst, void* pLast);      // 0x00e25bd0 vector::erase(begin,end) (general, ret 8)
+    void EraseBld(void* pFirst, void* pLast);   // 0x00f28dd0 eastl::vector<cBuildingData>::erase (ret 8)
+    void EraseOrn(void* pFirst, void* pLast);   // 0x00ff1840 eastl::vector<cOrnamentData>::erase (ret 8)
     void InsertSlow(void* pos, const void* val);            // 0x00b96600 (ret 8)
     void InsertBld(void* pos, const void* val);             // 0x00ff1650 (ret 8)
     void InsertOrn(void* pos, const void* val);             // 0x00ff18a0 (ret 8)
@@ -2835,11 +2839,11 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
     ecx_this->u24 = ((city->mVecEnd344 - city->mVecBeg340) >> 2)
                   + ((city->mVecEnd358 - city->mVecBeg354) >> 2);
     ecx_this->u2c = city->Query8b80();
-    FUN_00ff08b0(ecx_this, city->Query7d00(), arg);
+    ((CityThreatOps*)ecx_this)->SetThreatLevel(city->Query7d00(), arg);
     ecx_this->u38 = city->u74c;
     ecx_this->f3c = city->f748;
 
-    ecx_this->mBuildings.EraseBld();
+    ecx_this->mBuildings.EraseBld(ecx_this->mBuildings.mBegin, ecx_this->mBuildings.mEnd);
 
     cActionCircle* circle = (cActionCircle*)((char*)city + 0x3ec);
     for (u32 slot = 0; slot < 0xe; ++slot) {
@@ -2880,7 +2884,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
         }
     }
 
-    ecx_this->mOrnaments.EraseOrn();
+    ecx_this->mOrnaments.EraseOrn(ecx_this->mOrnaments.mBegin, ecx_this->mOrnaments.mEnd);
 
     VecHolder* src = city->OrnamentVec();
     u32 n = (u32)(((int*)src->mEnd - (int*)src->mBegin) >> 2);

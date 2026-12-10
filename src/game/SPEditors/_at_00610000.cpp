@@ -14,6 +14,7 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/IO/FileUtil.h"
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
@@ -52,21 +53,12 @@ namespace Pollen {
 void PollenNotifyHelper(void* self);
 }
 }
-namespace SP {
-namespace Pollen {
-void* PollenHelper311(void* self, void* a, void* b);
-}
-}
-namespace SP {
-namespace Pollen {
-void* PollenCtor78(void* self, void* a, void* b);
-}
-}
 // ---- items of slice s0061d240 end
 
 // ---- items of slice s0061e250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
+extern "C" void* __cdecl memset(void*, int, unsigned);    // 0x011e073e
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void*);
@@ -383,7 +375,7 @@ struct PaintSystem {
   PaintSystem* Ctor();
   void Dtor();
   bool ProcessFile(FileArg* arg);   // 0x0061eac0
-  bool F_61e040(void* out, int flag);  // 0x0061e040
+  bool F_61e040(wchar_t* pOut, int mode);  // 0x0061e040 (newest, mode 0, or oldest, mode 1, file of the directory at m70a)
   bool Helper886(FileArg* arg);     // 0x0061e740
 };
 }
@@ -429,12 +421,12 @@ int  __cdecl Sprintf8(char* dst, const char* fmt, ...);                         
 void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                              // 0xf473a0
 void  __cdecl EA_Free(void* p);                                                     // 0xf47380
-bool  __cdecl FUN_0061e040(void* dst, int a);                                       // 0x61e040
-void  __cdecl FUN_0061e430(void* out, void* in);                                    // 0x61e430
-void  __cdecl FUN_0061eba0(void);                                                   // 0x61eba0
-void  __cdecl FUN_0061ec30(void);                                                   // 0x61ec30
-void* __cdecl FileStream_ctor(void* self, void* path);                              // 0x931e10
-void* __cdecl EncryptedStream_ctor(void* self, void* stream);                       // 0x609790
+struct FileStreamCtor {
+  void* Ctor(void* path);                                                           // 0x00931e10
+};
+struct EncryptedStreamCtor {
+  void* Ctor(void* stream);                                                         // 0x00609790
+};
 void  __cdecl File_Remove(void* path);                                              // 0x931fd0
 void* __cdecl JobManager();                                                         // 0x68f4d0
 void  __cdecl Job_Queue(void* item);                                                // 0x6b47a0
@@ -547,6 +539,7 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   uint32_t mLimit;        // +0x6c
   void*    mPad70[3];     // +0x70
 
+  bool FUN_0061e040(void* dst, int a);      // 0061e040
   void OnPoll(void* pFeed);                 // 0061f3a0
   bool Pump(void* pA);                      // 0061f530
   bool Load(void* arg);                     // 0061f670
@@ -840,11 +833,45 @@ void PollenNotifyHelper(void* self)
 
 // @ 0x0061e040
 namespace SP { namespace Pollen {
-void* PollenHelper311(void* self, void* a, void* b)
+struct PollenDirIter {            // EA::IO::DirectoryIterator state, 0x678 bytes
+  wchar_t mBasePath[0x104];       // +0x000
+  uint8_t mIsDirectory;           // +0x208
+  uint8_t pad209[5];
+  wchar_t mName[0x104];           // +0x20e
+  char pad416[0x678 - 0x416];
+};
+extern const wchar_t* g_1520738;                                                              // 0x01520738  file mask
+extern const wchar_t g_13eb9cc[];                                                             // 0x013eb9cc  L"%ls%ls"
+int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
+int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
+void __cdecl PollenFindFinish(PollenDirIter* it);                                            // 0x0092e9b0
+int __cdecl PollenSprintf16(wchar_t* out, const wchar_t* fmt, ...);                          // 0x009399c0
+
+bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
-  (void)a;
-  (void)b;
-  return self;
+  PollenDirIter iter;
+  wchar_t path[0x104];
+  int64_t best = 0;
+  memset(&iter, 0, sizeof(iter));
+  pOut[0] = 0;
+  if (PollenFindFirst(m70a, g_1520738, &iter, 0)) {
+    do {
+      if (!iter.mIsDirectory) {
+        PollenSprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
+        const int64_t t = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeCreation);
+        if (t != 0) {
+          if (best == 0 || (mode == 1 ? t < best : (mode == 0 && t > best))) {
+            best = t;
+            const wchar_t* s = path;
+            wchar_t* d = pOut;
+            while ((*d++ = *s++) != 0) {}
+          }
+        }
+      }
+    } while (PollenFindNext(&iter, 0));
+    PollenFindFinish(&iter);
+  }
+  return wcslen(pOut) != 0;
 }
 }}  // namespace SP::Pollen
 
@@ -861,11 +888,28 @@ bool GuardedFlag::Get() const
 
 // @ 0x0061e1a0
 namespace SP { namespace Pollen {
-void* PollenCtor78(void* self, void* a, void* b)
+struct PollenEvent {                 // two-interface event object: refcounted, holds the two pollen objects it joins
+  const void* mpVtblA;               // +0x00
+  const void* mpVtblB;               // +0x04
+  long mRefCount;                    // +0x08
+  IPollenObject* mpFrom;             // +0x0c
+  IPollenObject* mpTo;               // +0x10
+};
+struct PollenRefObject { virtual void v0(); virtual void AddRef(); };
+extern "C" char g_13fca98[];         // 0x013fca98  PollenEvent vftable
+extern "C" char g_13fca94[];         // 0x013fca94  PollenEvent refcount vftable
+
+IPollenObject* IPollenObject::InitEvent(IPollenObject* a, IPollenObject* b)
 {
-  (void)a;
-  (void)b;
-  return self;
+  PollenEvent* ev = (PollenEvent*)this;
+  _InterlockedExchange(&ev->mRefCount, 0);
+  ev->mpVtblA = g_13fca98;
+  ev->mpVtblB = g_13fca94;
+  ev->mpFrom = a;
+  if (a) ((PollenRefObject*)a)->AddRef();
+  ev->mpTo = b;
+  if (b) ((PollenRefObject*)b)->AddRef();
+  return this;
 }
 }}  // namespace SP::Pollen
 
@@ -1409,7 +1453,7 @@ bool cFeedManager::Load(void* arg)
   if (!FUN_0061e040(path, 0)) return true;
 
   void* fs = EA_Allocate(0x22c, "Pollinator", 0, 0, 0, 0);
-  if (fs) fs = FileStream_ctor(fs, path);
+  if (fs) fs = ((FileStreamCtor*)fs)->Ctor(path);
   void* old = mpStream;
   if (fs != old) {
     if (fs) ((FRef_V)Vt(fs)[1])(fs);
@@ -1418,7 +1462,7 @@ bool cFeedManager::Load(void* arg)
   }
 
   void* es = EA_Allocate(0xb0, "Pollinator", 0, 0, 0, 0);
-  if (es) es = EncryptedStream_ctor(es, mpStream);
+  if (es) es = ((EncryptedStreamCtor*)es)->Ctor(mpStream);
   old = mpOut;
   if (es != old) {
     if (es) ((FRef_V)Vt(es)[1])(es);
@@ -1428,7 +1472,7 @@ bool cFeedManager::Load(void* arg)
 
   // Decoded stream name: wide-path -> char buffer.
   char name[0x1c];
-  FUN_0061e430(name, path);
+  SP::Pollen::ConvertToString8(name, (const wchar_t*)path);
   bool ok = (*(bool(__thiscall*)(void*, void*))Vt(mpOut)[15])(mpOut, name);  // +0x3c
   if (ok)
     ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);              // +0x4c
@@ -1452,8 +1496,11 @@ bool cFeedManager::Load(void* arg)
     }
     for (uint32_t i = 0; i < patLen; ++i) strBeg[i] = pat[i];
     strBeg[patLen] = 0;
-    FUN_0061eba0();     // TrimLeft on the marker
-    FUN_0061ec30();     // TrimRight on the marker
+    SP::Pollen::String8 marker;
+    marker.mpBegin = strBeg; marker.mpEnd = strBeg + patLen; marker.mpCapacity = strCap; marker.mAllocator = 0;
+    marker.TrimLeft();
+    marker.TrimRight();
+    strBeg = marker.mpBegin;
 
     // Scan the stream for the marker.  `match` is the running match offset into
     // the marker; `lastMatch` records the byte offset one past the match.
@@ -1470,7 +1517,7 @@ bool cFeedManager::Load(void* arg)
           uint16_t m = (uint16_t)match;
           ++match;
           if (strBeg[m] == readbuf[i]) {
-            if ((uint16_t)match == (uint16_t)(-(int)strBeg)) {  // == patLen
+            if ((uint16_t)match == (uint16_t)(marker.mpEnd - strBeg)) {  // == the trimmed marker length
               found = (int)(i + 1) + consumed;
               match = 0;
             }

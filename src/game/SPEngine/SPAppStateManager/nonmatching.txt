@@ -13,3 +13,11 @@
 007e40d0 98 cAppState::AddAction; complete; exit gate (args->HasFlag("onExit") || field80) evaluated before the temp AddRef, message type flag 0, thiscall push_back on +0x40 (exit) / +0x2c (main), temp released after push_back; equivalence WEAK (162 valid, 100.0% coverage; remaining inputs are discarded pointer faults); not byte-exact - temp/frame and instruction selection differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 007e4190 106 cAppState::AddMessage; complete; exit gate adds the char argument, message type flag 1 in both branches, thiscall push_back on +0x40 (exit) / +0x2c (main), temp released after push_back; equivalence WEAK (164 valid, 100.0% coverage; remaining inputs are discarded pointer faults); not byte-exact - temp/frame and instruction selection differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 007e5220 252 constructor reconstructed as member/subobject stores; original inlines EASTL string ctors under an SEH frame, so bytes differ
+007e42d0  -  frame: message command Execute (fastcall self,dummy,args; ret 4); AddMessageView inlined; same calls, retail keeps an EH frame
+007e44c0  -  regalloc: noStop command Execute; one byte larger (add [mem],ecx instead of add ecx,imm) because cl turns +0xcef220dd into a subtraction
+007e45e0  -  frame: command Execute queueing message 0xe11333 with AddMessageView inlined; retail duplicates the AddRef/Release per branch and keeps an EH frame
+007e4760  -  frame: type/group/instance message command Execute; same calls, retail keeps an EH frame
+007e4e00  -  regalloc: cAppStateManager::GetStateNames(names, ids), ret 8; same loop and calls as retail
+007e4e90  -  frame: SP::cAppStateCheat::cAppStateCheat(owner), ret 4; same calls; retail has an EH frame
+007e4f40  -  frame: SP::cAppStateCheat::Execute; same branches and calls; retail passes the list entry's string by value to Output (16-byte copy) and has an EH frame
+007e5890  -  frame: vector<cActions>::DoInsert(pos,value), ret 8; same calls as retail; EH frame and registers differ
