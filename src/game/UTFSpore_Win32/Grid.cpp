@@ -3550,6 +3550,7 @@ struct FmtTree_s0097_6f90 {
     int  mnMinRow;               // +0x28
     int  mnMaxRow;               // +0x2c
     void Find(RBN_s0097_6f90** out, const int* key);                    // 0x00e39fb0
+    bool InsertCell(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0, ret 0x10
 };
 void  RowTreeInsertCD(RBN_s0097_6f90** out, const int* key, const void* value); // 0x00976b90
 bool  InsertCellFmt(FmtTree_s0097_6f90* self, int col, int row, const FmtExtra* value, FmtExtra* out); // 0x00976dd0
@@ -7648,7 +7649,7 @@ bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int color, 
         }
         DefaultCellFmt_977970 v(0, 0);
         v.mColor[index] = color;
-        if (!InsertCellFmt(fmt, 0, row, (const FmtExtra*)&v, 0))
+        if (!fmt->InsertCell(0, row, (const FmtExtra*)&v, 0))
             ok = false;
     }
     return ok;
@@ -7673,7 +7674,7 @@ bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByColumns(int start, int co
             }
         }
         DefaultCellFmt_977970 v((unsigned char)hAlign, (unsigned char)vAlign);
-        if (!InsertCellFmt(fmt, col, 0, (const FmtExtra*)&v, 0))
+        if (!fmt->InsertCell(col, 0, (const FmtExtra*)&v, 0))
             ok = false;
     }
     return ok;
@@ -7698,7 +7699,7 @@ bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByRows(int start, int count
             }
         }
         DefaultCellFmt_977970 v((unsigned char)hAlign, (unsigned char)vAlign);
-        if (!InsertCellFmt(fmt, 0, row, (const FmtExtra*)&v, 0))
+        if (!fmt->InsertCell(0, row, (const FmtExtra*)&v, 0))
             ok = false;
     }
     return ok;
