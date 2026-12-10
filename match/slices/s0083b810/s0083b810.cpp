@@ -203,12 +203,12 @@ struct cArgumentSpec {
 
     cArgumentSpec(bool respectHelp);                                       // 0x0083a9f0
     int  Parse(int argc, const char** argv, ArgParser* p);                 // 0x0083b810
-    int  ParseVectorArgument(cArgInfo* ai, const char* str);
-    int  ParseVectorArgument(cArgInfo* ai, const char* str, ArgParser* p);
-    int  ParseArgument(cArgInfo* ai, const char* str);
-    int  ParseArgumentEx(cArgInfo* ai, const char* str, ArgParser* p);
-    int  ParseOptionArgs(cOptionsSpec* opt, int** ppArgs, const char** ppEnd, ArgParser* p);
-    int  ParseOption(int** ppArgs, const char** ppEnd, ArgParser* p);
+    int  ParseVectorArgument(cArgInfo* ai, const char* str);              // 0x0083aaa0
+    int  ParseVectorArgument(cArgInfo* ai, const char* str, ArgParser* p);  // 0x0083ac80
+    int  ParseArgument(cArgInfo* ai, const char* str);                    // 0x0083afc0
+    int  ParseArgumentEx(cArgInfo* ai, const char* str, ArgParser* p);      // 0x0083b1d0
+    int  ParseOptionArgs(cOptionsSpec* opt, int** ppArgs, const char** ppEnd, ArgParser* p);  // 0x0083b580
+    int  ParseOption(int** ppArgs, const char** ppEnd, ArgParser* p);       // 0x0083b6d0
     void CreateHelpString(const char* name, eastl::string8* out, int style);  // 0x00839f90
     void FindNameAndTypeFromOption(const eastl::string8& word, int& type, eastl::string8& name);  // 0x00839540
     int  ConstructSpec(const char* name, const char* spec, ...);           // 0x0083bcd0
@@ -256,13 +256,14 @@ struct cError { cError(const char* s); };
 // ===========================================================================
 // @ 0x0083b810
 int cArgumentSpec::Parse(int argc, const char** argv, ArgParser* p) {
-    mErrorString.assign("no error", "");
+    static const char kNoError[] = "no error";
+    mErrorString.assign(kNoError, kNoError + 8);
     const char* prog = argv[0];
     const char** end = argv + argc;
     mFlags = 0;
     const char** cur = argv + 1;
-    int nDefaults = (int)(mDefaultArguments.mpEnd - mDefaultArguments.mpBegin);
-    int nUsed = 0, i = 0;
+    unsigned nDefaults = (unsigned)(mDefaultArguments.mpEnd - mDefaultArguments.mpBegin);
+    unsigned nUsed = 0, i = 0;
     while (cur < end) {
         const char* s = *cur;
         if (s[0] == '-' && isalpha((unsigned char)s[1])) {

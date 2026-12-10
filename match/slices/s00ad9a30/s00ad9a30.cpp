@@ -19,13 +19,20 @@ public:
 
 extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
 
-extern char* g_escStop;                 // 0x1566448
-extern char* g_noStop;                  // 0x156644c
 extern const float k_13eb1bc;           // 0x13eb1bc
 
-// Message object layout (0x40): RefBase primary base (vtable +0, refcount +4),
-// MsgData secondary base at +8 (payload +8..0x33), flags at +0x38.
-struct MsgData {
+// Message object layout (0x40): vtable +0 (0x13eb90c, then 0x13eb844), refcount +4, payload +8..0x33,
+// tag +0x30, flags +0x38.  The vtables are the game's own: stored by hand, called through their slots.
+extern "C" char g_13eb90c[];
+extern "C" char g_13eb844[];
+extern "C" char* g_1566448;             // 0x1566448
+extern "C" char* g_156644c;             // 0x156644c
+
+static inline void VSlot(void* obj, int slot) { ((VFn)(*(void***)obj)[slot])(obj); }
+
+struct Msg {
+    void* vptr;                         // +0x00
+    long  rc;                           // +0x04
     int f08;   // +0x08
     int f0c;   // +0x0c
     int f10;   // +0x10
@@ -37,22 +44,18 @@ struct MsgData {
     int f28;   // +0x28
     int f2c;   // +0x2c
     int tag;   // +0x30
-    MsgData() : tag(0) {}
-};
-
-struct RefBase {                        // vtable 0x13eb90c
-    virtual void v0();
-    virtual void AddRef();              // slot 1
-    virtual void Release();             // slot 2
-    long rc;                            // +0x04
-    RefBase() { _InterlockedExchange(&rc, 0); }
-};
-
-struct Msg : MsgData, RefBase {         // vtable 0x13eb844
-    int f34;                            // +0x34
-    int flags;                          // +0x38
-    int f3c;                            // +0x3c
-    Msg() : MsgData(), flags(0) {}
+    int f34;   // +0x34
+    int flags; // +0x38
+    int f3c;   // +0x3c
+    Msg() {
+        tag = 0;
+        *(void* volatile*)&vptr = (void*)g_13eb90c;
+        _InterlockedExchange(&rc, 0);
+        vptr = (void*)g_13eb844;
+        flags = 0;
+    }
+    void AddRef() { VSlot(this, 1); }
+    void Release() { VSlot(this, 2); }
 };
 
 struct cAppState {
@@ -228,29 +231,15 @@ void __fastcall FUN_00ada6d0(void* self, int /*edx*/, cArguments* args)
     m->tag = 0x0473eb8d;
     int n = 0;
     const char** av = args->MainArguments(&n, 1, 2);
-    const char* s;
-    switch (n) {
-    case 1: {
-        const char* a0 = av[0];
-        m->f08 = (int)FNV1_String8(a0, 0x811c9dc5, 1);
-        s = av[0];
-        break;
+    if (n == 1 || n == 2) {
+        m->f08 = (int)FNV1_String8(av[0], 0x811c9dc5, 1);
+        const char* s = (n == 1) ? av[0] : av[1];
+        m->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
+        STATE(self)->AddMessage(args, m, 0);
     }
-    case 2: {
-        const char* a0 = av[0];
-        m->f08 = (int)FNV1_String8(a0, 0x811c9dc5, 1);
-        s = av[1];
-        break;
-    }
-    default:
-        goto done;
-    }
-    m->f10 = (int)FNV1_String8(s, 0x811c9dc5, 1);
-    STATE(self)->AddMessage(args, m, 0);
-done:
     int f = 0;
-    if (args->HasFlag(g_escStop)) f = 1;
-    if (args->HasFlag(g_noStop)) f = 2;
+    if (args->HasFlag(g_1566448)) f = 1;
+    if (args->HasFlag(g_156644c)) f = 2;
     m->f18 = f;
     m->Release();
 }
@@ -296,22 +285,18 @@ void __fastcall FUN_00ada920(void* self, int /*edx*/, cArguments* args)
 
 // ---- 0x8c editor-resource command (00ad9a30) ----------------------------------
 
-extern void* vtbl_145b38c;   // 0x145b38c
-extern void* vtbl_13eb938;   // 0x13eb938
-extern void* vtbl_145b380;   // 0x145b380
+extern "C" char g_145b38c[];   // vtables retail relocates here
+extern "C" char g_13eb938[];
+extern "C" char g_145b380[];
 extern const float k_1485720, k_1471064, k_140f7ac;
 
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) { x = a; y = b; z = c; } };
 
-struct ResSub {                 // secondary base at +8
-    virtual void v0();          // slot 0 (addref)
-    virtual void Rel();         // slot 1 (release)
-};
 
 struct Res {                    // 0x8c
     void*  f00;       // 0x00  primary vptr
     int    f04;       // 0x04
-    ResSub sub;       // 0x08  secondary base (vptr only)
+    void*  subVptr;   // 0x08  secondary base (vptr only; slot 0 addref, slot 1 release)
     float  f0c;       // 0x0c
     int    f10;       // 0x10
     Vec3   v14;       // 0x14
@@ -336,17 +321,17 @@ struct Res {                    // 0x8c
 void __fastcall FUN_00ad9a30(void* self, int /*edx*/, cArguments* args)
 {
     args->MainArguments(0);
-    Res* r = new ("Simulator", 0, 0, 0, 0) Res();
-    void** psub = (void**)&r->sub;
+    Res* r = new ("Simulator", 0, 0, 0, 0) Res;
+    void** psub = &r->subVptr;
     if (r) {
         r->f04 = 0;
-        psub[0] = &vtbl_13eb938;
-        r->f00 = &vtbl_145b38c;
-        psub[0] = &vtbl_145b380;
+        *(void* volatile*)psub = (void*)g_13eb938;
+        r->f00 = (void*)g_145b38c;
+        psub[0] = (void*)g_145b380;
         r->f6c = 0;
         r->f70 = 0;
         r->f74 = 0;
-        r->sub.v0();
+        VSlot(psub, 0);
     }
     r->v80 = Vec3(0, 0, 0);
     r->v14 = Vec3(0, 0, 0);
@@ -370,9 +355,9 @@ void __fastcall FUN_00ad9a30(void* self, int /*edx*/, cArguments* args)
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
     m->tag = 0x04448b81;
-    if ((m->flags & 1) && m->f08) ((ResSub*)m->f08)->Rel();
-    m->f08 = (int)&r->sub;
-    if (m->f08) ((ResSub*)m->f08)->v0();
+    if ((m->flags & 1) && m->f08) VSlot((void*)m->f08, 1);
+    m->f08 = (int)psub;
+    if (m->f08) VSlot((void*)m->f08, 0);
     m->flags |= 1;
 
     if (args->HasFlag("backToStart")) r->b44 = 1;
@@ -421,5 +406,5 @@ void __fastcall FUN_00ad9a30(void* self, int /*edx*/, cArguments* args)
 
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
-    ((ResSub*)psub)->Rel();
+    VSlot(psub, 1);
 }

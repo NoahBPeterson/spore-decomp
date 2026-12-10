@@ -22,8 +22,9 @@ void __cdecl operator_delete(void* p);                       // 0x00f47380
 
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 
-extern char g_emptyString[];                                 // 0x013ec47c
-extern char g_simulatorName[];                               // 0x013f09b4 "Simulator"
+extern "C" char g_13eb90c[], g_13eb844[];
+extern "C" char g_13ec47c[];                                 // 0x013ec47c
+extern "C" char g_13f09b4[];                               // 0x013f09b4 "Simulator"
 
 void __cdecl SetMessageString8(void* msg, int index, const char* text);  // 0x00618bd0
 
@@ -74,32 +75,37 @@ public:
 };
 
 // ---------------------------------------------------------------- message object
-struct MsgData
+// Retail's two vtables (0x013eb90c base, 0x013eb844 final) are stored by hand so the link points at the game's own.
+struct RefSlots
 {
+    virtual void v00();
+    virtual void AddRef();      // slot 1
+    virtual void Release();     // slot 2
+};
+
+struct Msg
+{
+    void* m_vptr;               // +0x00
+    long  m_refCount;           // +0x04
     int m_arg0a, m_arg0b;      // +0x08
     int m_arg1a, m_arg1b;      // +0x10
     int m_arg2a, m_arg2b;      // +0x18
     int m_arg3a, m_arg3b;      // +0x20
     int m_f28, m_f2c;          // +0x28
     int m_tag;                 // +0x30
-    MsgData() : m_tag(0) {}
-};
-
-struct RefBase
-{
-    virtual void v00();
-    virtual void AddRef();      // slot 1
-    virtual void Release();     // slot 2
-    long m_refCount;            // +0x04
-    RefBase() { _InterlockedExchange(&m_refCount, 0); }
-};
-
-struct Msg : MsgData, RefBase
-{
     int m_f34;                  // +0x34
     int m_flags;                // +0x38
     int m_f3c;                  // +0x3c
-    Msg() : MsgData(), m_flags(0) {}
+    Msg()
+    {
+        m_tag = 0;
+        *(void* volatile*)&m_vptr = (void*)g_13eb90c;
+        _InterlockedExchange(&m_refCount, 0);
+        m_vptr = (void*)g_13eb844;
+        m_flags = 0;
+    }
+    void AddRef() { ((RefSlots*)this)->AddRef(); }
+    void Release() { ((RefSlots*)this)->Release(); }
 };
 
 // ---------------------------------------------------------------- editor-resource payload
@@ -217,21 +223,21 @@ struct cGameState
 };
 
 // ---------------------------------------------------------------- globals
-extern void* g_vtbl_145b81c;     // 0x0145b81c
-extern void* g_vtbl_145b80c;     // 0x0145b80c
-extern void* g_vtbl_13ec458;     // 0x013ec458
-extern void* g_vtbl_13eb938;     // 0x013eb938
-extern void* g_vtbl_13eb90c;     // 0x013eb90c
-extern void* g_vtbl_13eb844;     // 0x013eb844
-extern void* g_vtbl_145b2f8;     // 0x0145b2f8
-extern void* g_vtbl_145b2ec;     // 0x0145b2ec
+extern "C" char g_145b81c[];   // 0x0145b81c
+extern "C" char g_145b80c[];   // 0x0145b80c
+extern "C" char g_13ec458[];   // 0x013ec458
+extern "C" char g_13eb938[];   // 0x013eb938
+extern "C" char g_13eb90c[];   // 0x013eb90c
+extern "C" char g_13eb844[];   // 0x013eb844
+extern "C" char g_145b2f8[];   // 0x0145b2f8
+extern "C" char g_145b2ec[];   // 0x0145b2ec
 
 EditorRes::EditorRes()
 {
     m_refCount = 0;
-    *(void* volatile*)&m_editorVptr = &g_vtbl_13eb938;
-    m_vptr = &g_vtbl_145b2f8;
-    m_editorVptr = &g_vtbl_145b2ec;
+    *(void* volatile*)&m_editorVptr = (void*)g_13eb938;
+    m_vptr = (void*)g_145b2f8;
+    m_editorVptr = (void*)g_145b2ec;
     m_resource = 0;
 }
 
@@ -252,8 +258,8 @@ void* NodeOwner::Destroy(uint8_t flags)
 {
     HTbl* table = &m_table;
 
-    m_vptrA = &g_vtbl_145b81c;
-    m_vptrB = &g_vtbl_145b80c;
+    m_vptrA = (void*)g_145b81c;
+    m_vptrB = (void*)g_145b80c;
 
     table->DoFreeNodes(table->m_bucketArray, table->m_bucketCount);
 
@@ -262,8 +268,8 @@ void* NodeOwner::Destroy(uint8_t flags)
     if (bucketCount > 1)
         operator_delete(table->m_bucketArray);
 
-    m_vptrB = &g_vtbl_13ec458;
-    m_vptrA = &g_vtbl_13eb938;
+    m_vptrB = (void*)g_13ec458;
+    m_vptrA = (void*)g_13eb938;
 
     if (flags & 1)
         operator_delete(this);
@@ -276,14 +282,14 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments* args)
 {
     const char** av = args->MainArguments(2);
 
-    Msg* msg = new (g_simulatorName, 0, 0, 0, 0) Msg();
+    Msg* msg = new (g_13f09b4, 0, 0, 0, 0) Msg();
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x0440377c;
     SetMessageString8(msg, 0, av[0]);
     SetMessageString8(msg, 1, av[1]);
 
-    EditorRes* res = new (g_simulatorName, 0, 0, 0, 0) EditorRes();
+    EditorRes* res = new (g_13f09b4, 0, 0, 0, 0) EditorRes();
     if (res)
         res->AddRef();
 
@@ -335,7 +341,7 @@ void SimCommand::ExecAttached(EA::ArgScript::cArguments* args)
     msg->m_flags |= 4;
 
     opt = args->OptionArguments("target", 1);
-    SetMessageString8(msg, 3, opt ? opt[0] : g_emptyString);
+    SetMessageString8(msg, 3, opt ? opt[0] : g_13ec47c);
 
     m_appState->AddMessage(args, msg, 0);
     attachment->Release();
@@ -348,7 +354,7 @@ void SimCommand::ExecSoftFlag(EA::ArgScript::cArguments* args)
 {
     const char** av = args->MainArguments(1);
 
-    Msg* msg = new (g_simulatorName, 0, 0, 0, 0) Msg();
+    Msg* msg = new (g_13f09b4, 0, 0, 0, 0) Msg();
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x0449c44e;
@@ -366,7 +372,7 @@ void SimCommand::ExecPlain(EA::ArgScript::cArguments* args)
 {
     const char** av = args->MainArguments(1);
 
-    Msg* msg = new (g_simulatorName, 0, 0, 0, 0) Msg();
+    Msg* msg = new (g_13f09b4, 0, 0, 0, 0) Msg();
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x04485c77;
@@ -383,7 +389,7 @@ void SimCommand::ExecList(EA::ArgScript::cArguments* args)
     int count = 0;
     const char** av = args->MainArguments(&count, 1, 5);
 
-    Msg* msg = new (g_simulatorName, 0, 0, 0, 0) Msg();
+    Msg* msg = new (g_13f09b4, 0, 0, 0, 0) Msg();
     if (msg)
         msg->AddRef();
     msg->m_tag = 0x0750d599;

@@ -21,20 +21,20 @@ extern "C" long _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 
 // vtable symbols (only their addresses matter; relocations are masked)
-extern char vtbl_ResBase[];          // 0x0145ad38
-extern char vtbl_ResRefCount[];      // 0x0145ad28
-extern char vtbl_ActorInfo[];        // 0x0145ab8c
-extern char vtbl_RefCountV[];        // 0x0149bad8
-extern char vtbl_VigInfo[];          // 0x0145ae28
-extern char vtbl_FlagInfo[];         // 0x0145aed0
-extern char vtbl_BehaviorMessage[];  // 0x013eb90c
-extern char vtbl_BehaviorMessageB[]; // 0x013eb844
-extern char vtbl_RefCountBase[];     // 0x013ec458
-extern char vtbl_EditorResource[];   // 0x013eb938
-extern char vtbl_CmdActor[];         // 0x0145ad10
-extern char vtbl_CmdVig[];           // 0x0145ae10
-extern char vtbl_CmdObjC[];          // 0x0145aeb8
-extern char vtbl_CmdObjP[];          // 0x0145af64
+extern "C" char g_145ad38[];          // 0x0145ad38
+extern "C" char g_145ad28[];      // 0x0145ad28
+extern "C" char g_145ab8c[];        // 0x0145ab8c
+extern "C" char g_149bad8[];        // 0x0149bad8
+extern "C" char g_145ae28[];          // 0x0145ae28
+extern "C" char g_145aed0[];         // 0x0145aed0
+extern "C" char g_13eb90c[];  // 0x013eb90c
+extern "C" char g_13eb844[]; // 0x013eb844
+extern "C" char g_13ec458[];     // 0x013ec458
+extern "C" char g_13eb938[];   // 0x013eb938
+extern "C" char g_145ad10[];         // 0x0145ad10
+extern "C" char g_145ae10[];           // 0x0145ae10
+extern "C" char g_145aeb8[];          // 0x0145aeb8
+extern "C" char g_145af64[];          // 0x0145af64
 
 // default basis triples
 extern float g_v4bc;   // 0x0167a4bc
@@ -43,7 +43,10 @@ extern float g_v4c4;   // 0x0167a4c4
 
 struct Vec3 { float x, y, z; };
 struct ResKey { unsigned a, b, c; };
-struct IntVec { void* begin; void* end; void* cap; };
+struct IntVec {
+    void* begin; void* end; void* cap;
+    IntVec& operator=(const IntVec& x);   // 0x0050d4e0
+};
 
 struct ResObj { void* ScalarDtor(unsigned flags); };
 
@@ -78,14 +81,15 @@ struct cAppState {
 // 0x50-byte "actor info" object (ctor 0xad59e0)
 struct ActorInfo {
     virtual int v0(); virtual int v1();
+    void* mVptr2;     // +0x04
     int   mRef;       // +0x08
     int   mHash;      // +0x0c
     Vec3  mPos;       // +0x10
     Vec3  mPos2;      // +0x1c
-    int   mF28;       // +0x28
+    float mF28;       // +0x28
     int   mFlags;     // +0x2c
     void* mP30;       // +0x30
-    void* mP34;       // +0x34
+    int   mP34;       // +0x34
     void* mP38;       // +0x38
     byte  mB3c;       // +0x3c
     byte  mB3d;       // +0x3d
@@ -96,17 +100,19 @@ struct ActorInfo {
 struct BehaviorMessage {
     virtual int v0(); virtual int v1(); virtual int v2();
     int   mField04;  // +0x04
-    int   mRef;      // +0x08
-    int   mTag;      // +0x0c
-    int   mF14;      // +0x14
-    int   mHandle;   // +0x1c
-    int   mF20;      // +0x20
+    void* mSub;      // +0x08
+    char  pad0c[0x24];  // +0x0c
+    int   mTag;      // +0x30
+    int   mPad34;    // +0x34
     int   mKind;     // +0x38
     byte  mB3c;      // +0x3c
     byte  mB3d;      // +0x3d
     byte  mB3e;      // +0x3e
     byte  mB3f;      // +0x3f
 };
+
+// anything with the two refcount slots (AddRef, Release) at the front of its vtable
+struct IRefObj { virtual int AddRef(); virtual int Release(); };
 
 // EditorRes (0x14 bytes, ctor 0xad7c30)
 struct EditorRes {
@@ -120,6 +126,7 @@ struct EditorRes {
 // 0x54-byte info object (ctor 0xad6320)
 struct VigInfo {
     virtual int v0(); virtual int v1();
+    void*  mVptr2;    // +0x04
     int    mRef;      // +0x08
     int    mHash;     // +0x0c
     int    mHash2;    // +0x10
@@ -138,6 +145,7 @@ struct VigInfo {
 // 0x88-byte info object (ctor 0xad5ec0)
 struct VigInfo0 {
     virtual int v0(); virtual int v1();
+    void* mVptr2;    // +0x04
     int   mRef;      // +0x08
     int   mHash;     // +0x0c
     IntVec mVec10;   // +0x10
@@ -153,6 +161,7 @@ struct VigInfo0 {
     byte  mB70;      // +0x70
     int   mF74;      // +0x74
     int   mF78;      // +0x78
+    int   mF7c;      // +0x7c
     int   mFourCC;   // +0x80
     byte  mB84;      // +0x84
 };
@@ -160,6 +169,7 @@ struct VigInfo0 {
 // 0x14-byte info object (used by 0xad6740)
 struct FlagInfo {
     virtual int v0(); virtual int v1();
+    void* mVptr2;  // +0x04
     int   mRef;    // +0x08
     int   mHash;   // +0x0c
     byte  mB10;    // +0x10
@@ -228,6 +238,7 @@ struct CmdVig2 : CmdBase {
     ArgumentSpec mSpec;// +0x10
     char* mActorName;  // +0xd8
     IntVec mVec;       // +0xdc
+    char  padE8[8];    // +0xe8
     byte  mBf0;        // +0xf0
     char* mStrf4;      // +0xf4
     char* mStrf8;      // +0xf8
@@ -252,67 +263,20 @@ struct CmdObjP : CmdBase {
     void Execute(void* args);
 };
 
-// ===========================================================================
-// @ 0x00ad5ac0
-// ===========================================================================
-void CmdActor::Execute(void* args) {
-    char* self = (char*)this;
-    *(char**)(self + 0xd8) = 0;
-    *(int*)(self + 0xdc) = g_v4bc;
-    *(int*)(self + 0xe0) = g_v4c0;
-    *(int*)(self + 0xe4) = g_v4c4;
-    *(float*)(self + 0xe8) = 0.0f;
-    *(int*)(self + 0xf0) = 0;
-    *(int*)(self + 0xf4) = 0;
-    *(int*)(self + 0xf8) = 0;
-    *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = g_v4bc;
-    *(int*)(self + 0x100) = g_v4c0;
-    *(int*)(self + 0x104) = g_v4c4;
-    mSpec.ParseThrowing(*(int*)&args, mParser);
+struct RefSub { virtual int v0(); virtual int v1(); };
 
-    ActorInfo* info;
-    ActorInfo* tmp = (ActorInfo*)EAAllocate(0x50, "Simulator", 0, 0, 0, 0);
-    if (tmp == 0) {
-        info = 0;
-    } else {
-        info = FUN_00ad59e0(tmp);
-        if (info) info->v0();
-    }
-    unsigned f = *(unsigned*)(self + 0x80);
-    info->mHash = FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
-    info->mPos.x = *(float*)(self + 0xdc);
-    info->mPos.y = *(float*)(self + 0xe0);
-    info->mPos.z = *(float*)(self + 0xe4);
-    info->mF28 = *(int*)(self + 0xe8);
-    if (f & 1) {
-        info->mFlags = *(int*)(self + 0xec);
-        info->mP30 = (void*)FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
-    }
-    if ((f >> 1) & 1) {
-        info->mP34 = (void*)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
-        info->mP38 = 0;
-        info->mP30 = (void*)FNV1_String8(*(const char**)(self + 0xf4), 0x811c9dc5, 1);
-    }
-    info->mB3c = (byte)((f >> 2) & 1);
-    info->mB3d = (byte)((f >> 3) & 1);
-    {
-        int mode;
-        if (f & 0x10) mode = 0;
-        else if (f & 0x20) mode = 1;
-        else mode = (((byte)~(byte)(f >> 6)) & 1) | 2;
-        info->mMode = mode;
-    }
-
+// The tail every command shares: wrap the info object in a BehaviorMessage whose tag is 0x4470a41, hand it to the
+// app state, then drop our references (sub-object, message, info) in that order.
+static __forceinline void QueueEditorMessage(void* appState, void* args, IRefObj* info, void (*callback)()) {
     BehaviorMessage* msg;
     BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
     if (mt == 0) {
         msg = 0;
     } else {
         mt->mTag = 0;
-        *(void**)mt = (void*)&vtbl_BehaviorMessage;
+        *(void**)mt = (void*)g_13eb90c;
         _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB;
+        *(void**)mt = (void*)g_13eb844;
         msg = mt;
         msg->mKind = 0;
         msg->v1();
@@ -322,23 +286,78 @@ void CmdActor::Execute(void* args) {
     EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
     if (rt != 0) {
         res = FUN_00ad7c30(rt);
-        if (res) res->v0();
+        if (res) ((RefSub*)((char*)res + 8))->v0();
     }
     void* old = res->mPayload;
     if (info != old) {
-        info->v0();
+        info->AddRef();
         res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+        if (old) ((IRefObj*)old)->Release();
     }
-    res->mCallback = (void*)&FUN_00ad33d0;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
+    res->mCallback = (void*)callback;
+    RefSub* sub = (RefSub*)((char*)res + 8);
+    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mSub) {
+        ((IRefObj*)msg->mSub)->Release();
     }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
+    msg->mSub = sub;
+    if (sub) sub->v0();
     *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
+    ((cAppState*)appState)->AddMessage((cArguments*)args, (RefObj*)msg, 0);
+    sub->v1();
+    msg->v2();
+    info->Release();
+}
+
+// ===========================================================================
+// @ 0x00ad5ac0
+// ===========================================================================
+void CmdActor::Execute(void* args) {
+    char* self = (char*)this;
+    *(char**)(self + 0xd8) = 0;
+    *(int*)(self + 0xdc) = *(int*)&g_v4bc;
+    *(int*)(self + 0xe0) = *(int*)&g_v4c0;
+    *(int*)(self + 0xe4) = *(int*)&g_v4c4;
+    *(float*)(self + 0xe8) = 0.0f;
+    *(int*)(self + 0xf0) = 0;
+    *(int*)(self + 0xf4) = 0;
+    *(int*)(self + 0xf8) = 0;
+    *(int*)(self + 0xec) = 1;
+    *(int*)(self + 0xfc) = *(int*)&g_v4bc;
+    *(int*)(self + 0x100) = *(int*)&g_v4c0;
+    *(int*)(self + 0x104) = *(int*)&g_v4c4;
+    mSpec.ParseThrowing((int)args, mParser);
+
+    ActorInfo* info;
+    ActorInfo* tmp = (ActorInfo*)EAAllocate(0x50, "Simulator", 0, 0, 0, 0);
+    if (tmp == 0) {
+        info = 0;
+    } else {
+        info = FUN_00ad59e0(tmp);
+        if (info) info->v0();
+    }
+    info->mHash = FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
+    info->mPos = *(Vec3*)(self + 0xdc);
+    info->mF28 = *(float*)(self + 0xe8);
+    if (*(byte*)(self + 0x80) & 1) {
+        info->mFlags = *(int*)(self + 0xec);
+        info->mP30 = (void*)FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
+    }
+    if ((*(unsigned*)(self + 0x80) >> 1) & 1) {
+        info->mP34 = *(int*)(self + 0xf4);
+        info->mP38 = (void*)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
+        info->mPos2 = *(Vec3*)(self + 0xfc);
+    }
+    unsigned f = *(unsigned*)(self + 0x80);
+    info->mB3c = (byte)((f >> 2) & 1);
+    info->mB3d = (byte)((f >> 3) & 1);
+    {
+        int mode;
+        if (f & 0x10) mode = 0;
+        else if (f & 0x20) mode = 1;
+        else mode = (((byte)~(byte)(f >> 6)) & 1) | 2;
+        info->mMode = mode;
+    }
+    QueueEditorMessage(mpAppState, args, (IRefObj*)info, (void (*)())&FUN_00ad33d0);
 }
 
 static __forceinline int* InitAnimations(int* values) {
@@ -352,7 +371,7 @@ static __forceinline int* InitAnimations(int* values) {
 // @ 0x00ad5d90
 // ===========================================================================
 CmdActor::CmdActor() {
-    *(void**)this = (void*)&vtbl_CmdActor;
+    *(void**)this = (void*)&g_145ad10;
     mSpec.Init(true);
     mSpec.ConstructSpec(
         "Adds a controllable actor", ":positionType", (void*)g_15662e0,
@@ -376,10 +395,10 @@ char* __fastcall ResCtor30(char* self) {
     char* head = (char*)tmp.mpHead;
     tmp.mpBegin = self + 0x1c;
     tmp.mpEnd = self + 0x1c + 0x18;
+    *(void**)self = 0;
+    *(void**)(self + 4) = 0;
     tmp.mNum = 0xc;
-    poolA->mpHead = tmp.mpHead;
-    *(void**)self = head;
-    *(void**)(self + 4) = head;
+    poolA->mpHead = 0;
     poolA->init(head, 0x18, 0xc, 4, 0);
     poolA->mpBegin = head;
     poolA->mpEnd = (char*)head + 0x18;
@@ -394,10 +413,10 @@ char* __fastcall ResCtor30(char* self) {
 // ===========================================================================
 VigInfo0* __fastcall FUN_00ad5ec0(VigInfo0* p) {
     char* self = (char*)p;
-    *(void* volatile*)(self + 4) = (void*)&vtbl_RefCountBase;
+    *(void* volatile*)(self + 4) = (void*)&g_13ec458;
     *(int*)(self + 8) = 0;
-    *(void**)self = (void*)&vtbl_ResBase;
-    *(void**)(self + 4) = (void*)&vtbl_ResRefCount;
+    *(void**)self = (void*)&g_145ad38;
+    *(void**)(self + 4) = (void*)&g_145ad28;
     *(int*)(self + 0xc) = 0;
     *(void**)(self + 0x10) = self + 0x28;
     *(void**)(self + 0x14) = self + 0x28;
@@ -414,15 +433,15 @@ VigInfo0* __fastcall FUN_00ad5ec0(VigInfo0* p) {
 // ===========================================================================
 void* ResObj::ScalarDtor(unsigned flags) {
     char* self = (char*)this;
-    *(void**)self = (void*)&vtbl_ResBase;
-    *(void**)(self + 4) = (void*)&vtbl_ResRefCount;
+    *(void**)self = (void*)&g_145ad38;
+    *(void**)(self + 4) = (void*)&g_145ad28;
     PoolFreeNodes(self + 0x30);
     void* q = *(void**)(self + 0x10);
     if (q != 0) {
         if (*(int*)((char*)q - 4) != 0) operator_delete(q);
     }
-    *(void**)(self + 4) = (void*)&vtbl_RefCountBase;
-    *(void**)self = (void*)&vtbl_EditorResource;
+    *(void**)(self + 4) = (void*)&g_13ec458;
+    *(void**)self = (void*)&g_13eb938;
     if (flags & 1) operator_delete(self);
     return self;
 }
@@ -438,8 +457,8 @@ void CmdVig2::Execute(void* args) {
     mBf0 = 0;
     *(int*)(self + 0xf4) = 0;
     *(int*)(self + 0xf8) = 0;
-    mSpec.ParseThrowing(*(int*)&args, mParser);
-    if (*(unsigned*)(self + 0x80) & 1) mBf0 = 1;
+    mSpec.ParseThrowing((int)args, mParser);
+    if (*(byte*)(self + 0x80) & 1) mBf0 = 1;
 
     VigInfo0* info;
     VigInfo0* tmp = (VigInfo0*)EAAllocate(0x88, "Simulator", 0, 0, 0, 0);
@@ -449,14 +468,13 @@ void CmdVig2::Execute(void* args) {
         info = FUN_00ad5ec0(tmp);
         if (info) info->v0();
     }
-    unsigned f = *(unsigned*)(self + 0x80);
     info->mHash = FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
     info->mVec10 = mVec;
     info->mB70 = mBf0;
     info->mB84 = 0;
     VecHelper(mVec.begin, mVec.end, 0);
     mVec.end = (char*)mVec.end - ((int)mVec.end - (int)mVec.begin);
-    if ((f >> 3) & 1) {
+    if ((*(unsigned*)(self + 0x80) >> 3) & 1) {
         unsigned char* q = *(unsigned char**)(self + 0xfc);
         unsigned v = (unsigned)q[3] << 8 | q[2];
         v = (v << 8) | q[1];
@@ -465,54 +483,19 @@ void CmdVig2::Execute(void* args) {
     } else {
         info->mFourCC = 0;
     }
-    if ((f >> 1) & 1) {
+    if ((*(unsigned*)(self + 0x80) >> 1) & 1) {
         info->mF74 = *(int*)(self + 0xf4);
         info->mF78 = (int)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
     }
-    if (((f >> 2) & 1) && info->mF78) info->mB84 = 1;
-
-    BehaviorMessage* msg;
-    BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (mt == 0) {
-        msg = 0;
-    } else {
-        mt->mTag = 0;
-        *(void**)mt = (void*)&vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB;
-        msg = mt;
-        msg->mKind = 0;
-        msg->v1();
-    }
-    msg->mTag = 0x4470a41;
-    EditorRes* res = 0;
-    EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (rt != 0) {
-        res = FUN_00ad7c30(rt);
-        if (res) res->v0();
-    }
-    void* old = res->mPayload;
-    if (info != old) {
-        info->v0();
-        res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-    }
-    res->mCallback = (void*)&FUN_00ad4550;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
-    }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
-    *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
+    if (((*(unsigned*)(self + 0x80) >> 2) & 1) && info->mF78) info->mB84 = 1;
+    QueueEditorMessage(mpAppState, args, (IRefObj*)info, (void (*)())&FUN_00ad4550);
 }
 
 // ===========================================================================
 // @ 0x00ad6240
 // ===========================================================================
 CmdVig::CmdVig() {
-    *(void**)this = (void*)&vtbl_CmdVig;
+    *(void**)this = (void*)&g_145ae10;
     mSpec.Init(true);
     mSpec.ConstructSpec(
         "Creates a vignette command to be processed later", ":positionType", (void*)g_15662e0,
@@ -537,12 +520,12 @@ extern "C" void _ReadWriteBarrier(void);
 // ===========================================================================
 VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
     char* self = (char*)p;
-    *(void**)(self + 4) = (void*)&vtbl_RefCountBase;
+    *(void**)(self + 4) = (void*)&g_13ec458;
     _ReadWriteBarrier();
     *(int*)(self + 8) = 0;
     _ReadWriteBarrier();
-    *(void**)self = (void*)&vtbl_VigInfo;
-    *(void**)(self + 4) = (void*)&vtbl_RefCountV;
+    *(void**)self = (void*)&g_145ae28;
+    *(void**)(self + 4) = (void*)&g_149bad8;
     *(int*)(self + 0x14) = 0;
     *(int*)(self + 0x18) = 0;
     *(int*)(self + 0x1c) = 0;
@@ -569,17 +552,17 @@ void CmdVig::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0;
     *(char**)(self + 0xdc) = 0;
-    *(int*)(self + 0xe0) = g_v4bc;
-    *(int*)(self + 0xe4) = g_v4c0;
-    *(int*)(self + 0xe8) = g_v4c4;
+    *(int*)(self + 0xe0) = *(int*)&g_v4bc;
+    *(int*)(self + 0xe4) = *(int*)&g_v4c0;
+    *(int*)(self + 0xe8) = *(int*)&g_v4c4;
     *(int*)(self + 0xf0) = 0;
     *(int*)(self + 0xf4) = 0;
     *(int*)(self + 0xf8) = 0;
     *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = g_v4bc;
-    *(int*)(self + 0x100) = g_v4c0;
-    *(int*)(self + 0x104) = g_v4c4;
-    mSpec.ParseThrowing(*(int*)&args, mParser);
+    *(int*)(self + 0xfc) = *(int*)&g_v4bc;
+    *(int*)(self + 0x100) = *(int*)&g_v4c0;
+    *(int*)(self + 0x104) = *(int*)&g_v4c4;
+    mSpec.ParseThrowing((int)args, mParser);
 
     VigInfo* info;
     VigInfo* tmp = (VigInfo*)EAAllocate(0x54, "Simulator", 0, 0, 0, 0);
@@ -593,9 +576,7 @@ void CmdVig::Execute(void* args) {
     info->mHash = (int)FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
     info->mHash2 = (int)FNV1_String8(*(const char**)(self + 0xdc), 0x811c9dc5, 1);
     SPKeyFromName(&info->mKey, *(const char**)(self + 0xdc), 0, 0);
-    info->mPos.x = *(float*)(self + 0xe0);
-    info->mPos.y = *(float*)(self + 0xe4);
-    info->mPos.z = *(float*)(self + 0xe8);
+    info->mPos = *(Vec3*)(self + 0xe0);
     if (f & 1) {
         info->mI38 = *(int*)(self + 0xec);
         info->mI3c = (int)FNV1_String8(*(const char**)(self + 0xf0), 0x811c9dc5, 1);
@@ -603,9 +584,7 @@ void CmdVig::Execute(void* args) {
     if ((f >> 1) & 1) {
         info->mI40 = *(int*)(self + 0xf4);
         info->mI44 = (int)FNV1_String8(*(const char**)(self + 0xf8), 0x811c9dc5, 1);
-        info->mPos2.x = *(float*)(self + 0xfc);
-        info->mPos2.y = *(float*)(self + 0x100);
-        info->mPos2.z = *(float*)(self + 0x104);
+        info->mPos2 = *(Vec3*)(self + 0xfc);
     }
     info->mB48 = (byte)((f >> 2) & 1);
     {
@@ -615,49 +594,14 @@ void CmdVig::Execute(void* args) {
         else mode = (((byte)~(byte)(f >> 6)) & 1) | 2;
         info->mMode = mode;
     }
-
-    BehaviorMessage* msg;
-    BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (mt == 0) {
-        msg = 0;
-    } else {
-        mt->mTag = 0;
-        *(void**)mt = (void*)&vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB;
-        msg = mt;
-        msg->mKind = 0;
-        msg->v1();
-    }
-    msg->mTag = 0x4470a41;
-    EditorRes* res = 0;
-    EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (rt != 0) {
-        res = FUN_00ad7c30(rt);
-        if (res) res->v0();
-    }
-    void* old = res->mPayload;
-    if (info != old) {
-        info->v0();
-        res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-    }
-    res->mCallback = (void*)&FUN_00ad3f70;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
-    }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
-    *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
+    QueueEditorMessage(mpAppState, args, (IRefObj*)info, (void (*)())&FUN_00ad3f70);
 }
 
 // ===========================================================================
 // @ 0x00ad66c0
 // ===========================================================================
 CmdObjC::CmdObjC() {
-    *(void**)this = (void*)&vtbl_CmdObjC;
+    *(void**)this = (void*)&g_145aeb8;
     mSpec.Init(true);
     mSpec.ConstructSpec(
         "Enables/disables collisions for object",
@@ -672,15 +616,15 @@ void CmdObjP::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0;
     mFlag = 1;
-    mSpec.ParseThrowing(*(int*)&args, mParser);
+    mSpec.ParseThrowing((int)args, mParser);
     char* info = (char*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
     if (info == 0) {
         info = 0;
     } else {
-        *(void**)(info + 4) = (void*)&vtbl_RefCountBase;
+        *(void**)(info + 4) = (void*)&g_13ec458;
         *(int*)(info + 8) = 0;
-        *(void**)info = (void*)&vtbl_FlagInfo;
-        *(void**)(info + 4) = (void*)&vtbl_RefCountV;
+        *(void**)info = (void*)&g_145aed0;
+        *(void**)(info + 4) = (void*)&g_149bad8;
         *(int*)(info + 0xc) = 0;
         *(byte*)(info + 0x10) = 1;
         ((FlagInfo*)info)->v0();
@@ -689,48 +633,14 @@ void CmdObjP::Execute(void* args) {
     *(int*)(info + 0xc) = (int)FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
     *(byte*)(info + 0x10) = mFlag;
 
-    BehaviorMessage* msg;
-    BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (mt == 0) {
-        msg = 0;
-    } else {
-        mt->mTag = 0;
-        *(void**)mt = (void*)&vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB;
-        msg = mt;
-        msg->mKind = 0;
-        msg->v1();
-    }
-    msg->mTag = 0x4470a41;
-    EditorRes* res = 0;
-    EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (rt != 0) {
-        res = FUN_00ad7c30(rt);
-        if (res) res->v0();
-    }
-    void* old = res->mPayload;
-    if (info != old) {
-        (*(void(__thiscall**)(void*))(*(void**)info))(info);
-        res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-    }
-    res->mCallback = (void*)&FUN_00ad2880;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
-    }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
-    *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
+    QueueEditorMessage(mpAppState, args, (IRefObj*)info, (void (*)())&FUN_00ad2880);
 }
 
 // ===========================================================================
 // @ 0x00ad68e0
 // ===========================================================================
 CmdObjP::CmdObjP() {
-    *(void**)this = (void*)&vtbl_CmdObjP;
+    *(void**)this = (void*)&g_145af64;
     mSpec.Init(true);
     mSpec.ConstructSpec(
         "Enables/disables plumping for object",

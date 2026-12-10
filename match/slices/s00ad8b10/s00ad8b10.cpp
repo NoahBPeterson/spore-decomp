@@ -25,8 +25,6 @@ extern const char  DAT_0145b6a0[];   // "types"
 extern const char  DAT_0145b698[];   // "actors"
 extern const char  DAT_0145b004[];   // "switchToExitState"
 
-extern void*       PTR_vtbl_RefBaseA22;   // 0x013eb90c ??_7RefBaseA22@@6B@
-extern void*       PTR_vtbl_BehaviorMsg;  // 0x013eb844 (derived vtable)
 
 // ------------------------------------------------------------------ external helpers
 void* EAAllocate(u32 size, const char* name, int a, int b, int file, int line); // 0x00f473a0
@@ -103,26 +101,27 @@ inline void* operator new(unsigned, void* p) { return p; }
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 
-struct BehaviorMsgFields {                       // base-most data part
+extern "C" char g_13eb90c[];   // 0x013eb90c ??_7RefBaseA22@@6B@
+extern "C" char g_13eb844[];   // 0x013eb844 (derived vtable)
+typedef void (__thiscall *VFnSlot)(void*);
+static inline void VSlot(void* obj, int slot) { ((VFnSlot)(*(void***)obj)[slot])(obj); }
+struct BehaviorMsg {                             // retail's own vtables, stored by hand and called through their slots
+    void* vptr;                                  // +0x00
     long  rc;                                    // +0x04 refcount
     int   kind;                                  // +0x08 speech kind (0..4)
     int   pad_to_id[9];                          // +0x0c .. +0x2f
     unsigned id;                                 // +0x30 behavior id
     int   p;                                     // +0x34
-    BehaviorMsgFields() : id(0) {}
-};
-struct BehaviorMsgBase : BehaviorMsgFields {     // vtable 0x013eb90c ("RefBaseA22")
-    virtual void v0();
-    virtual void AddRef();                       // slot +4
-    virtual void Release();                      // slot +8
-    BehaviorMsgBase() { _InterlockedExchange(&rc, 0); }
-};
-struct BehaviorMsg : BehaviorMsgBase {           // vtable 0x013eb844
-    int f38;                                     // +0x38
-    BehaviorMsg() : f38(0) {}
-    virtual void v0();
-    virtual void AddRef();
-    virtual void Release();
+    int   f38;                                   // +0x38
+    BehaviorMsg() {
+        id = 0;
+        *(void* volatile*)&vptr = (void*)g_13eb90c;
+        _InterlockedExchange(&rc, 0);
+        vptr = (void*)g_13eb844;
+        f38 = 0;
+    }
+    void AddRef() { VSlot(this, 1); }
+    void Release() { VSlot(this, 2); }
 };
 
 // ------------------------------------------------------------------ thiscall shims
@@ -716,63 +715,46 @@ void Self::FUN_00ad97c0(CArgs* ca)
 // @ 0x00ad9860  behavior message builder with positional/radius/type/actor args
 void Self::FUN_00ad9860(CArgs* ca)
 {
-    void* self = this;
-    char* s = (char*)self;
-    char* msg = (char*)EAAllocate(0x40, DAT_013f09b4, 0, 0, 0, 0);
-    if (msg != 0) {
-        *(u32*)(msg + 0x30) = 0;
-        *(void**)(msg + 0x00) = (void*)&PTR_vtbl_RefBaseA22;
-        *(int*)(msg + 4) = 0;
-        *(void**)(msg + 0x00) = (void*)&PTR_vtbl_BehaviorMsg;
-        *(u32*)(msg + 0x38) = 0;
-        (*(VFn0*)((char*)*(void**)msg + 4))(msg);
-    }
-    *(u32*)(msg + 0x30) = 0x636bf2d;
+    void*  mem = EAAllocate(0x40, DAT_013f09b4, 0, 0, 0, 0);
+    BehaviorMsg* msg = mem ? new(mem) BehaviorMsg : 0;
+    if (msg) msg->AddRef();
+    msg->id = 0x636bf2d;
 
     int   n = 0;
     char** av = ca->MainArguments(&n, 0, 1000);
     if (n < 1) {
-        (*(VFn0*)((char*)*(void**)msg + 8))(msg);
+        msg->Release();
         return;
     }
-    (*(void(__thiscall**)(void*, void*))((char*)*(void**)*(void**)(s + 4) + 0x94))(*(void**)(s + 4), av[0]);
+    void* parser = *(void**)((char*)this + 4);
+    (*(void(__thiscall**)(void*, void*))((char*)*(void**)parser + 0x94))(parser, av[0]);
 
     bool  cam = ca->HasFlag(DAT_0141249c) != 0;
     float radius = 0.0f;
-    {
-        char** rv = ca->OptionArguments(DAT_01412cec, 1);
-        if (rv != 0) {
-            float f = (*(float(__thiscall**)(void*, void*))((char*)*(void**)*(void**)(s + 4) + 0x98))(*(void**)(s + 4), rv[0]);
-            radius = f;
-        }
+    char** rv = ca->OptionArguments(DAT_01412cec, 1);
+    if (rv != 0) {
+        radius = (*(float(__thiscall**)(void*, void*))((char*)*(void**)parser + 0x98))(parser, rv[0]);
     }
     u32 types = 0;
-    {
-        int tn = 0;
-        char** tv = ca->OptionArgumentsN(DAT_0145b6a0, &tn, 1, 10);
-        if (tv != 0) {
-            for (int i = 0; i < tn; ++i)
-                types |= FUN_00ad7200(tv[i]);
-        }
+    char** tv = ca->OptionArgumentsN(DAT_0145b6a0, &n, 1, 10);
+    if (tv != 0) {
+        for (int i = 0; i < n; ++i)
+            types |= FUN_00ad7200(tv[i]);
     }
-    u32 actors = 0;
-    {
-        int an = 0;
-        char** av2 = ca->OptionArgumentsN(DAT_0145b698, &an, 1, 2);
-        int cnt = an;
-        if (cnt > 1) cnt = 2;
-        if (av2 != 0) {
-            for (int i = 0; i < cnt; ++i)
-                (&actors)[i] = FUN_00932e80(av2[i], 0x811c9dc5, 1);
-        }
+    u32 actors[2] = { 0, 0 };
+    char** av2 = ca->OptionArgumentsN(DAT_0145b698, &n, 1, 2);
+    if (av2 != 0) {
+        int cnt = n < 2 ? n : 2;
+        for (int i = 0; i < cnt; ++i)
+            actors[i] = FUN_00932e80(av2[i], 0x811c9dc5, 1);
     }
-    if (cam || actors != 0) {
-        *(u32*)(msg + 8) = types;
-        *(float*)(msg + 0x10) = radius;
-        *(u32*)(msg + 0x18) = cam ? 1 : 0;
-        *(u32*)(msg + 0x20) = actors;
-        *(u32*)(msg + 0x28) = 0;
-        FUN_007e4190(*(void**)(s + 0xc), msg, 0);
+    if (cam || actors[0] != 0) {
+        msg->kind = (int)types;
+        *(float*)&msg->pad_to_id[1] = radius;      // +0x10
+        *(u32*)&msg->pad_to_id[3] = cam ? 1 : 0;   // +0x18
+        *(u32*)&msg->pad_to_id[5] = actors[0];     // +0x20
+        *(u32*)&msg->pad_to_id[7] = actors[1];     // +0x28
+        ((AppState*)*(void**)((char*)this + 0xc))->AddMessage(ca, msg, 0);
     }
-    (*(VFn0*)((char*)*(void**)msg + 8))(msg);
+    msg->Release();
 }
