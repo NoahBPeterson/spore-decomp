@@ -10,44 +10,60 @@ typedef unsigned int   u32;
 // ---- items of slice s007c5a90 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" int   GetVersionExW(void*);
-extern "C" int   GlobalMemoryStatusEx(void*);
-extern "C" unsigned int GetSystemDirectoryW(wchar_t*, unsigned int);
-extern "C" int   GetFileVersionInfoW(const wchar_t*, unsigned int, unsigned int, void*);
-extern "C" int   VerQueryValueW(void*, const wchar_t*, void**, unsigned int*);
-extern "C" void* operator_new(unsigned int);
+extern "C" __declspec(dllimport) int __stdcall GetVersionExW(void*);
+extern "C" __declspec(dllimport) int __stdcall GlobalMemoryStatusEx(void*);
+extern "C" __declspec(dllimport) unsigned int __stdcall GetSystemDirectoryW(wchar_t*, unsigned int);
+extern "C" void* __cdecl memset(void*, int, unsigned int);   // 0x011e073e
+extern "C" wchar_t* __cdecl wcscat(wchar_t*, const wchar_t*);
+#pragma intrinsic(wcscat)
+int __stdcall FUN_011e171a(const wchar_t* path, u32 handle, u32 size, void* data);          // 0x011e171a GetFileVersionInfoW
+int __stdcall FUN_011e1714(const void* data, const wchar_t* subBlock, void** buf, u32* len); // 0x011e1714 VerQueryValueW
+
+struct OsVersionInfoW {
+    u32 dwOSVersionInfoSize, dwMajorVersion, dwMinorVersion, dwBuildNumber, dwPlatformId;
+    wchar_t szCSDVersion[128];
+};
+struct MemoryStatusEx {
+    u32 dwLength, dwMemoryLoad;
+    unsigned long long ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual,
+        ullAvailExtendedVirtual;
+};
+struct FixedFileInfo {
+    u32 dwSignature, dwStrucVersion, dwFileVersionMS, dwFileVersionLS;
+};
 
 // @ 0x007c5f50
 namespace  {
 bool IsVistaKB940105Required()
 {
-    struct { u32 dwLength; u32 a, b, c; wchar_t more[100]; } osvi;
-    operator_new(0x114);
-    osvi.dwLength = 0x114;
-    unsigned int r = (unsigned int)GetVersionExW(&osvi);
-    if (osvi.a == 6 && osvi.b == 0 && osvi.c < 0x1771) {
-        struct { u32 dwLength; u32 pad; unsigned long long a, b, c, d; } ms;
-        ms.dwLength = 0x40;
+    OsVersionInfoW osvi;
+    memset(&osvi, 0, sizeof(osvi));
+    osvi.dwOSVersionInfoSize = sizeof(osvi);
+    GetVersionExW(&osvi);
+    if (osvi.dwMajorVersion == 6 && osvi.dwMinorVersion == 0 && osvi.dwBuildNumber <= 6000) {
+        MemoryStatusEx ms;
+        memset(&ms, 0, sizeof(ms));
+        ms.dwLength = sizeof(ms);
         GlobalMemoryStatusEx(&ms);
-        if (((u32)(ms.c >> 32) == 0) && (u32)ms.c < 0xfffe0000) {
-            wchar_t sysdir[260];
-            GetSystemDirectoryW(sysdir, 0x208);
-            const wchar_t* suffix = L"\\drivers\\dxgkrnl.sys";
-            int n = 0; while (sysdir[n]) n++;
-            for (int i = 0; suffix[i]; i++) sysdir[n + i] = suffix[i];
+        if ((u32)(ms.ullTotalVirtual >> 32) == 0 && (u32)ms.ullTotalVirtual < 0xfffe0000) {
+            wchar_t path[260];
+            GetSystemDirectoryW(path, 0x208);
+            wcscat(path, L"\\drivers\\");
+            wcscat(path, L"dxgkrnl.sys");
             unsigned char data[2048];
-            if (GetFileVersionInfoW(sysdir, 0, 0x800, data) != 0) {
-                void* val = 0; unsigned int len = 0;
-                r = (unsigned int)VerQueryValueW(data, L"\\", &val, &len);
-                if (r != 0 && len == 0x34 && *(int*)val == -0x110fb43) {
-                    u32 ver = *(u32*)((char*)val + 8);
-                    if (ver < 0x60001 &&
-                        (ver != 0x60000 || *(u32*)((char*)val + 0xc) < 0x177050a8))
-                        return 1;
+            if (FUN_011e171a(path, 0, sizeof(data), data)) {
+                FixedFileInfo* info;
+                u32 len;
+                if (FUN_011e1714(data, L"\\", (void**)&info, &len) && len == 0x34 && info->dwSignature == 0xfeef04bd) {
+                    if (info->dwFileVersionMS > 0x60000)
+                        return false;
+                    if (info->dwFileVersionMS == 0x60000 && info->dwFileVersionLS >= 0x177050a8)
+                        return false;
+                    return true;
                 }
             }
         }
     }
-    return r & 0xffffff00;
+    return false;
 }
 }  // namespace 

@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-007c5f50  305  IsVistaKB940105Required; Windows version-check path differs
+007c5f50  28  other: IsVistaKB940105Required rewritten from retail (memset 0x114 OSVERSIONINFOW, MEMORYSTATUSEX 0x40 with ullTotalVirtual test, system dir + two wcscat, GetFileVersionInfoW/VerQueryValueW, 0xfeef04bd signature and 6.0 file version test, false on every failure); with /GS- the body is the retail shape except one jne where retail has ja on the high word; compiled with the default flags the stack cookie shows

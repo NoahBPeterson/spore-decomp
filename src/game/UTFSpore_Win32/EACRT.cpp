@@ -17,6 +17,8 @@ extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(_byteswap_ushort)
 #pragma intrinsic(__stosd)
 #pragma intrinsic(strlen)
+extern "C" int __cdecl abs(int);
+#pragma intrinsic(abs)
 
 // ---- items of slice s0092c510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int  __cdecl tolower(int);
@@ -369,13 +371,20 @@ uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr, u
     return number;
 }
 
+static inline char* FtoaOverflow(char* buffer, int n)
+{
+    int m = n - 1;
+    buffer[((m <= 0) - 1) & m] = '\0';
+    return 0;
+}
+
 // @ 0x0092d730
 __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int size, int precision, char sci)
 {
     int n = 0;
     int pos = 0;
 
-    if (size < 1)
+    if (size <= 0)
         return 0;
     if (value == 0.0) {
         buffer[0] = '0';
@@ -384,10 +393,10 @@ __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int 
     }
     if (sci != 0) {
         int exp = (int)floor(log10(fabs(value)));
-        if (precision <= exp || exp < -4) {
+        if (exp >= precision || exp < -4) {
             int scale = 10;
             int digits = 1;
-            if (exp > 9) {
+            if (exp >= scale) {
                 do {
                     scale *= 10;
                     ++digits;
@@ -398,12 +407,10 @@ __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int 
                                              precision - 1, 0);
             if (r == 0)
                 return 0;
-            char* p = buffer;
-            while (*p)
-                ++p;
-            *p = 'e';
-            p[1] = (exp < 0 ? '-' : '+');
-            _ltoa((long)(exp < 0 ? -exp : exp), p + 2, 10);
+            char* p = buffer + strlen(buffer);
+            *p++ = 'e';
+            *p++ = (exp < 0 ? '-' : '+');
+            _ltoa((long)abs(exp), p, 10);
             return buffer;
         }
     }
@@ -412,93 +419,82 @@ __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int 
     int signFlag;
     char* digits = _fcvt(value, 0x40, &decpt, &signFlag);
     if (signFlag != 0) {
-        if (size < 1) {
+        if (size > 0) {
+            buffer[0] = '-';
+            n = 1;
+        } else {
             buffer[0] = '\0';
             return 0;
         }
-        buffer[0] = '-';
-        n = 1;
     }
-    bool overflow = false;
     if (fabs(value) < 1.0) {
-        if (size <= n)
-            overflow = true;
-        else {
-            buffer[n] = '0';
-            ++n;
-        }
+        if (n >= size)
+            return FtoaOverflow(buffer, n);
+        buffer[n] = '0';
+        ++n;
     }
-    if (!overflow && 0 < decpt) {
+    if (0 < decpt) {
         do {
             if (digits[pos] == '\0')
                 break;
-            if (size <= n) {
-                overflow = true;
-                break;
-            }
+            if (n >= size)
+                return FtoaOverflow(buffer, n);
             buffer[n] = digits[pos];
             ++pos;
             ++n;
         } while (pos < decpt);
     }
-    if (!overflow) {
-        char* p = digits + pos;
-        char cp = *p;
-        if (cp != '\0') {
-            int lastNonZero = pos;
-            do {
-                if (cp != '0')
-                    lastNonZero = (int)(p - digits) + 1;
-                cp = p[1];
-                ++p;
-            } while (cp != '\0');
-            if (pos < lastNonZero && 0 < precision) {
-                if (size <= n)
-                    overflow = true;
-                else {
-                    buffer[n] = '.';
-                    for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
-                        if (size <= n) {
-                            overflow = true;
-                            break;
-                        }
-                        buffer[n] = '0';
-                    }
-                    int cnt = 0;
-                    if (!overflow && 0 < precision) {
+    char* p = digits + pos;
+    char cp = *p;
+    if (cp != '\0') {
+        int lastNonZero = pos;
+        do {
+            if (cp != '0')
+                lastNonZero = (int)(p - digits) + 1;
+            cp = p[1];
+            ++p;
+        } while (cp != '\0');
+        if (pos < lastNonZero && 0 < precision) {
+            if (n >= size)
+                return FtoaOverflow(buffer, n);
+            buffer[n] = '.';
+            for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
+                if (n >= size)
+                    return FtoaOverflow(buffer, n);
+                buffer[n] = '0';
+            }
+            int cnt = 0;
+            if (0 < precision) {
+                do {
+                    if (lastNonZero <= pos || digits[pos] == '\0')
+                        break;
+                    if (n >= size) {
+                        unsigned int u = ((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1);
+                        buffer[u] = '\0';
+                        n = (int)u - 1;
+                        if (n < 1)
+                            return 0;
                         do {
-                            if (lastNonZero <= pos || digits[pos] == '\0')
-                                break;
-                            if (size <= n) {
-                                unsigned int u = ((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1);
-                                buffer[u] = '\0';
-                                n = (int)u - 1;
-                                if (n < 1)
-                                    return 0;
-                                do {
-                                    if (buffer[n] != '0')
-                                        return 0;
-                                    buffer[n] = '\0';
-                                    n = n - 1;
-                                } while (0 < n);
+                            if (buffer[n] != '0')
                                 return 0;
-                            }
-                            buffer[n] = digits[pos];
-                            ++cnt;
-                            ++n;
-                            ++pos;
-                        } while (cnt < precision);
+                            buffer[n] = '\0';
+                            n = n - 1;
+                        } while (0 < n);
+                        return 0;
                     }
-                }
+                    buffer[n] = digits[pos];
+                    ++cnt;
+                    ++n;
+                    ++pos;
+                } while (cnt < precision);
             }
         }
     }
-    if (!overflow && n < size) {
+    if (n < size) {
         buffer[n] = '\0';
         return buffer;
     }
-    buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = '\0';
-    return 0;
+    return FtoaOverflow(buffer, n);
 }
 
 // @ 0x0092d9b0

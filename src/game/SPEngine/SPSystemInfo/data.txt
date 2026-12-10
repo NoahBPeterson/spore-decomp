@@ -1,1 +1,2 @@
 01605ab4 gSystemInfoCached
+01605c98 g_SystemInfoCache
