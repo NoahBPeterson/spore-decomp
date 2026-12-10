@@ -10,7 +10,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete_array(void*);
+extern "C" void  __cdecl FUN_00f47380(void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 #pragma warning(disable : 4100)
 
@@ -33,7 +33,7 @@ void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete_array(void*);
+extern "C" void  __cdecl FUN_00f47380(void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00fef7d0(cReqElem*, cReqElem*, cReqElem*);
 struct spVecF {
@@ -105,10 +105,10 @@ cReqElem* FUN_00fef6d0(cReqElem* a, cReqElem* b, cReqElem* d)
     while (a != b) {
         float* p = a->mVec_1c.mpBegin;
         if (p != 0 && *(int*)((u8*)p - 4) != 0)
-            operator_delete_array(p);
+            FUN_00f47380(p);
         p = a->mVec_08.mpBegin;
         if (p != 0 && *(int*)((u8*)p - 4) != 0)
-            operator_delete_array(p);
+            FUN_00f47380(p);
         a = (cReqElem*)((u8*)a + 0x38);
         d = (cReqElem*)((u8*)d + 0x38);
     }
@@ -173,7 +173,7 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
     cReqElem* r2 = (cReqElem*)FUN_00fef7d0(pos, oldEnd, (cReqElem*)((u8*)r1 + 0x38));
     FUN_00fef6d0(pos, oldEnd, (cReqElem*)((u8*)r1 + 0x38));
     if (old != 0 && *(int*)((u8*)old - 4) != 0)
-        operator_delete_array(old);
+        FUN_00f47380(old);
     mpEnd = r2;
     mpBegin = buf;
     mpCap = (cReqElem*)((u8*)buf + cap * 0x38);
@@ -218,12 +218,12 @@ void FUN_00fef9f0(u32 param1, void* param2v)
             }
             // temporaries' vector storage is released here
             float* p;
-            p = tmp.mVec_1c.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
-            p = tmp.mVec_08.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
-            p = obj.mVec_4c.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
-            p = obj.mVec_38.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
-            p = obj.mVec_24.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
-            p = obj.mVec_10.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            p = tmp.mVec_1c.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) FUN_00f47380(p);
+            p = tmp.mVec_08.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) FUN_00f47380(p);
+            p = obj.mVec_4c.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) FUN_00f47380(p);
+            p = obj.mVec_38.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) FUN_00f47380(p);
+            p = obj.mVec_24.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) FUN_00f47380(p);
+            p = obj.mVec_10.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) FUN_00f47380(p);
             ++it;
         }
     }

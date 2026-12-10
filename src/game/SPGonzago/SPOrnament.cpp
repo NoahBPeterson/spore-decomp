@@ -1186,12 +1186,20 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
 // @ 0x00c8dc10
 void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const Vec3_s00c8_db30& rColor)
 {
-    if (pSelf->mpModelFactory_d4 != 0 && nMode <= 1) {
-        unsigned int nKey = (nMode == 0) ? 0xa1001c58 : 0xbcb8a199;
+    if (pSelf->mpModelFactory_d4 != 0) {
+        IRawIface* pFactory = (IRawIface*)pSelf->mpModelFactory_d4;
+        MWModel* pModel = 0;
+        switch (nMode) {
+        case 0:
+            pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
+                                (*(void***)pFactory)[0x0c / 4])(pFactory, 0xa1001c58, 0xf37c24e6, 2);
+            break;
+        case 1:
+            pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
+                                (*(void***)pFactory)[0x0c / 4])(pFactory, 0xbcb8a199, 0xf37c24e6, 2);
+            break;
+        }
         {
-            IRawIface* pFactory = (IRawIface*)pSelf->mpModelFactory_d4;
-            MWModel* pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
-                                         (*(void***)pFactory)[0x0c / 4])(pFactory, nKey, 0xf37c24e6, 2);
             if (pModel != 0) {
                 unsigned int nSeg = (unsigned int)(pSelf->mSegmentsEnd - pSelf->mSegmentsBegin);
                 ((MWModelSlot*)&pSelf->mModels.mBegin[nSeg])->Assign(pModel);
