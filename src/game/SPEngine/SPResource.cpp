@@ -19,6 +19,15 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 
+// the node pool of an EASTL hashtable (a fixed allocator named by the table's owner)
+struct Sub140_6ad890 : EA::Allocator::FixedAllocatorBase {
+    Sub140_6ad890(void* name);          // 0x006ac140
+    ~Sub140_6ad890();                   // 0x00926640
+    void* AllocateChunk(unsigned size, int flags);   // 0x006abe50
+};
+void FUN_006abeb0(void* p);             // 0x006abeb0
+void f_47410(int p);                    // 0x00f47410
+
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  EASTL_allocator_deallocate(void* p);                          // 0x00f47380
 extern char sNullCache;            // 0x0152f7bc
@@ -44,6 +53,7 @@ struct IObj {
     virtual void Release();                 // +4
     virtual void Slot2();                   // +8  (resource: deleting dtor)
     virtual void* Cast(uint32_t iid);       // +0xc
+    virtual int GetState();                 // +0x10
 };
 struct cResourceBase {                      // what Cast(0x355d6f5) returns
     virtual void Slot0();
@@ -70,9 +80,11 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
     RegNode** buckets;                      // +4
     uint32_t bucketCount;                   // +8
     int count;                              // +0xc
-    char pad1[0x1c];
-    void* freelist;                         // +0x2c
+    char pad1[0xc];                         // +0x10 rehash policy
+    Sub140_6ad890 mAllocator;               // +0x1c node and bucket pool (mpHeadChunk = free list at +0x2c)
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
+    RegNode* DoAllocateNode(const RegPair& value);                    // 0x006ac260
+    void DoRehash(uint32_t nNewBucketCount);                          // 0x006ac2f0
     void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
     RegIter* erase(RegIter* out, RegIter it);                         // 0x006aca20
 };
@@ -92,7 +104,6 @@ struct Registry {
     char mFlag;                             // +8
     char pad9[3];
     RegTable table;                         // +0xc
-    char pad1[0x48 - 0xc - sizeof(RegTable)];
     RWSpinLock lock;                        // +0x48
     char padRegistry[0x30];
     bool Register(void* key, void* obj);     // 0x006acc60
@@ -100,6 +111,7 @@ struct Registry {
     bool Lookup(const uint32_t* key, IObj** out);     // 0x006ac840
     int Enumerate(void* list, struct IFilter* f);    // 0x006ac8d0
     bool ClearAll();                         // 0x006ac7d0
+    void ReleaseUnused(struct IFilter* filter);     // 0x006ad5c0
 };
 extern Registry* sRegistry;   // 0x01603118
 bool Registry_RegisterFree(void* key, void* obj);     // 0x006acc60 (cdecl tail-call form)
@@ -176,7 +188,7 @@ struct RegTableOwner {
     void FreeNodes(void** first, uint32_t n);   // 0x006ac5d0
 };
 struct IObjVec {
-    void* pad0; IObj** mpEnd; IObj** mpCapEnd;
+    IObj** mpBegin; IObj** mpEnd; IObj** mpCapEnd;
     void PushNull();
     void DoInsertValue(IObj** pos, IObj** val);   // 0x007c99e0
 };
@@ -208,9 +220,13 @@ extern void* vtbl_13effb8;
 extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
 extern "C" void ea_zone_delete(void*);      // 0x926060
 struct cLRUCache {
+    char pad0[4];
+    Vec8 mEntries;          // +4  (object pointer, reference count) pairs
+    char pad18[0x120 - 0x18];
+    Mutex mMutex;           // +0x120
     void Clear();          // FUN_006ad350
     void Reset();          // FUN_006ad270
-    void Do(int);          // FUN_006ada20
+    void Do(unsigned n);   // 0x006ada20
     void Destroy(void** base, unsigned count);  // 006ad910
 };
 #define VFN(off) (*(void***)p)[(off) / 4]
@@ -220,8 +236,13 @@ void FlushCache(int x);
 namespace SP {
 struct RCVector { void* x0; void** fill; void** cap; };
 }
+struct CbNodeVal;
+struct CbInsertResult { CbNode* node; CbNode** bucket; bool inserted; };
 namespace SP {
-struct CallbackMap { RCVector* operator[](const unsigned* key); };
+struct CallbackMap : CbTable {
+    RCVector* operator[](const unsigned* key);                                          // 0x006adee0
+    void DoInsert(CbInsertResult* out, const CbNodeVal* value, bool bUniqueKeys);       // 0x006ade20
+};
 }
 namespace SP {
 struct RCVectorOps { void Grow(void** p, void** v); };
@@ -344,25 +365,68 @@ int FUN_006ac0d0(CacheHolder* obj)
 }
 
 // @ 0x006ac140
-void FUN_006ac140(void* self)
+Sub140_6ad890::Sub140_6ad890(void* name)
+    : EA::Allocator::FixedAllocatorBase(0, 0, 0x80, 0, 0xffffffff, 0, 0, 0)
 {
-    // TODO(partial): FixedAllocatorBase::Init + vtable setup.
-    (void)self;
+    (void)name;
+    Init(0x14, 0, 0x200, 0, 0xffffffff, (void* (__cdecl*)(unsigned, void*))FUN_006abeb0,
+         (void (__cdecl*)(void*, void*))f_47410, this);
 }
 
 // @ 0x006ac260
-void* FUN_006ac260(void* self, void* value)
+RegNode* RegTable::DoAllocateNode(const RegPair& value)
 {
-    // TODO(partial): fixed-allocator node allocation + value copy.
-    (void)self; (void)value;
-    return 0;
+    RegNode* node;
+    for (;;) {
+        EA::Allocator::FixedAllocatorBase::Chunk* head = mAllocator.mpHeadChunk;
+        if (head) {
+            mAllocator.mpHeadChunk = head->mpNext;
+            node = (RegNode*)head;
+            break;
+        }
+        if (!mAllocator.AddCore(0, 0)) {
+            node = 0;
+            break;
+        }
+    }
+    if (node) {
+        node->key[0] = value.key[0];
+        node->key[1] = value.key[1];
+        node->key[2] = value.key[2];
+        node->value = value.value;
+        if (node->value)
+            node->value->AddRef();
+    }
+    node->next = 0;
+    return node;
 }
 
 // @ 0x006ac2f0
-void FUN_006ac2f0(void* self, void* a2, void* a3)
+void RegTable::DoRehash(uint32_t nNewBucketCount)
 {
-    // TODO(partial): fixed-allocator node init loop.
-    (void)self; (void)a2; (void)a3;
+    RegNode** newBuckets = (RegNode**)mAllocator.AllocateChunk(nNewBucketCount * 4 + 4, 0);
+    memset(newBuckets, 0, nNewBucketCount * 4);
+    newBuckets[nNewBucketCount] = (RegNode*)0xffffffff;
+    for (uint32_t i = 0; i < bucketCount; ++i) {
+        while (RegNode* node = buckets[i]) {
+            uint32_t index = (node->key[2] ^ node->key[0]) % nNewBucketCount;
+            buckets[i] = node->next;
+            node->next = newBuckets[index];
+            newBuckets[index] = node;
+        }
+    }
+    if (bucketCount > 1) {
+        uint32_t size = bucketCount * 4 + 4;
+        if (size <= 0x14) {
+            EA::Allocator::FixedAllocatorBase::Chunk* chunk = (EA::Allocator::FixedAllocatorBase::Chunk*)buckets;
+            chunk->mpNext = mAllocator.mpHeadChunk;
+            mAllocator.mpHeadChunk = chunk;
+        } else {
+            operator delete(buckets);
+        }
+    }
+    bucketCount = nNewBucketCount;
+    buckets = newBuckets;
 }
 
 // List node creation (0x006ac3c0): allocate a 0xc-byte node and copy the resource ref (AddRef'd) into its value.
@@ -561,8 +625,9 @@ RegIter* RegTable::erase(RegIter* out, RegIter it)
     }
     if (node->value)
         node->value->Release();
-    *(void**)node = freelist;
-    freelist = node;
+    EA::Allocator::FixedAllocatorBase::Chunk* chunk = (EA::Allocator::FixedAllocatorBase::Chunk*)node;
+    chunk->mpNext = mAllocator.mpHeadChunk;
+    mAllocator.mpHeadChunk = chunk;
     count--;
     return out;
 }
@@ -919,9 +984,65 @@ bool FUN_006ad590(char* a, bool flag)
     return Registry_UnregisterFree(a + 8, a);
 }
 
+// a reference vector with room for 256 entries inline; Destroy releases the entries (0x007c80c0)
+struct AutoRefVec : IObjVec {
+    IObj* mBuf[256];
+    AutoRefVec() { mpBegin = mBuf; mpEnd = mBuf; mpCapEnd = mBuf + 256; }
+    void Destroy();     // 0x007c80c0
+};
+struct AutoRefVecGuard : AutoRefVec {
+    ~AutoRefVecGuard() { Destroy(); }
+};
+
 // @ 0x006ad5c0
-void FUN_006ad5c0()
-{}
+void Registry::ReleaseUnused(IFilter* filter)
+{
+    AutoRefVecGuard removed;
+    {
+        WriteGuard guard(this);
+        RegNode** pb = table.buckets;
+        RegNode* n = *pb;
+        if (!n) {
+            do { ++pb; n = *pb; } while (!n);
+        }
+        RegNode* end = table.buckets[table.bucketCount];
+        while (n != end) {
+            RegNode* node = n;
+            IObj* value = node->value;
+            RegNode** bucket = pb;
+            n = node->next;
+            if (!n) {
+                do { ++pb; n = *pb; } while (!n);
+            }
+            if (filter && !filter->Accept(node))
+                continue;
+            if (value) {
+                cResourceBase* res = (cResourceBase*)value->Cast(0x355d6f5);
+                if (res && res->mnRegistered && FUN_006ac0d0((CacheHolder*)value) != 1)
+                    continue;
+            }
+            if (!filter && FUN_006ac0d0((CacheHolder*)value) == 1)
+                continue;
+            if (value->GetState() != 1)
+                continue;
+            removed.PushNull();
+            IObj* taken = node->value;
+            node->value = 0;
+            IObj* old = removed.mpEnd[-1];
+            removed.mpEnd[-1] = taken;
+            if (old)
+                old->Release();
+            RegIter erased;
+            RegIter at;
+            at.node = node;
+            at.bucket = bucket;
+            table.erase(&erased, at);
+        }
+    }
+    unsigned count = (unsigned)(removed.mpEnd - removed.mpBegin);
+    for (unsigned i = 0; i < count; ++i)
+        OnRegister(false, removed.mpBegin[i]);
+}
 
 // @ 0x006ad7c0
 void SP::FlushCache(int x)
@@ -963,11 +1084,6 @@ void FUN_006ad850(void* p)
     } while ((int)q < (int)g_cachesEnd);
 }
 
-struct Sub140_6ad890 {
-    char pad[4];
-    Sub140_6ad890(void* a);
-    ~Sub140_6ad890();
-};
 struct RehashPolicy_6ad890 {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
@@ -1031,8 +1147,28 @@ void cLRUCache::Destroy(void** base, unsigned count)
 }
 
 // @ 0x006ada20
-void FUN_006ada20()
-{}
+void cLRUCache::Do(unsigned n)
+{
+    LockGuard guard(&mMutex);
+    int count = (int)(mEntries.mpEnd - mEntries.mpBegin);
+    for (int i = (int)n; i < count; ++i) {
+        cResourceBase* obj = (cResourceBase*)mEntries.mpBegin[i].a;
+        if (obj) {
+            long refs = _InterlockedExchangeAdd((long*)&obj->mnRefCount, 0);
+            if ((refs >> 1) == 1 && sRegistry)
+                sRegistry->Unregister(&obj->key, obj);
+        }
+    }
+    unsigned have = (unsigned)(mEntries.mpEnd - mEntries.mpBegin);
+    if (n > have) {
+        Elem8 fill;
+        fill.a = 0;
+        fill.b = 1000;
+        mEntries.InsertN(mEntries.mpEnd, n - have, &fill);
+    } else {
+        mEntries.mpEnd = mEntries.mpBegin + n;
+    }
+}
 
 extern "C" char g_14093bc[];             // vtable of the registry base class
 extern "C" char g_14093cc[];             // vtable of the registry
@@ -1162,9 +1298,39 @@ Node_6adda0* NodeAlloc_6adda0::DoAllocateNode(const NodeVal_6adda0& v)
     return n;
 }
 
-// @ 0x006adee0
-void FUN_006adee0()
-{}
+// the callback list of a map entry: a fixed vector of eight function pointers
+struct CbFixedVec {
+    char* mpBegin; char* mpEnd; char* mpCapEnd; int mUnused; char* mpPool; int mPad;
+    char mBuffer[0x20];
+    CbFixedVec()
+        : mpBegin(mBuffer), mpEnd(mBuffer), mpCapEnd(mBuffer + 0x20), mpPool(mBuffer)
+    {}
+    CbFixedVec(const CbFixedVec& other);     // 0x006add30
+    ~CbFixedVec()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            operator delete(mpBegin);
+    }
+};
+struct CbNodeVal {
+    unsigned key;
+    CbFixedVec value;
+    CbNodeVal(unsigned k, const CbFixedVec& v) : key(k), value(v) {}
+};
+
+// @ 0x006adee0 ??ACallbackMap@SP@@QAEPAURCVector@1@PBI@Z
+SP::RCVector* SP::CallbackMap::operator[](const unsigned* key)
+{
+    CbIter it;
+    find(&it, key);
+    if (it.node != buckets[bucketCount])
+        return (SP::RCVector*)&it.node->begin;
+    CbFixedVec empty;
+    CbNodeVal nodeValue(*key, empty);
+    CbInsertResult result;
+    DoInsert(&result, &nodeValue, false);
+    return (SP::RCVector*)&result.node->begin;
+}
 
 // @ 0x006adfe0
 void SP::AddRegistrationCallback(unsigned key, void* cb)

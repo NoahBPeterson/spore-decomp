@@ -116,9 +116,35 @@ extern wchar_t sDefaultCStr[];
 namespace SP {
 extern char g_placeholderMap[];   // eastl hash_map<uint32_t, string16> @ 0x15308a8
 }
+extern wchar_t gEmptyString16[];   // 0x01667bac  the shared empty eastl string (its capacity end is two bytes on)
 namespace SP {
+// an entry of the placeholder map (eastl hash_map<uint32_t, string16>)
+struct PairUW {
+    uint32_t key;
+    WStr value;
+    PairUW(const uint32_t* k, const WStr& v);   // 0x00688760
+    ~PairUW()
+    {
+        if ((((int)(size_t)value.mpCapacity - (int)(size_t)value.mpBegin) & -2) > 2 && value.mpBegin)
+            EASTL_deallocate(value.mpBegin);
+    }
+};
+struct HashNodeUW {
+    uint32_t key;
+    WStr value;
+    HashNodeUW* next;
+};
+struct HashIterUW { HashNodeUW* mpNode; HashNodeUW** mpBucket; };
+struct HashInsertResultUW { HashNodeUW* mpNode; HashNodeUW** mpBucket; bool mbInserted; };
 struct HashMap {
+    void* mAllocator;               // +0x00
+    HashNodeUW** mpBucketArray;     // +0x04
+    uint32_t mnBucketCount;         // +0x08
+    uint32_t mnElementCount;        // +0x0c
     __declspec(noinline) void erase_key(uint32_t* key);
+    void find(HashIterUW* out, const uint32_t* key);                          // 0x00a3b2c0
+    void insert(HashInsertResultUW* out, const PairUW* value, bool bUnique);  // 0x0068cff0
+    WStr* Lookup(const uint32_t* key);                                        // 0x0068d340
 };
 }
 namespace SP {
@@ -220,12 +246,20 @@ void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
 }
 
 // @ 0x0068d340
-void* HashMapOp(void* self, unsigned key, void* out)
+WStr* SP::HashMap::Lookup(const uint32_t* key)
 {
-    (void)self;
-    (void)key;
-    (void)out;
-    return 0;
+    HashIterUW found;
+    find(&found, key);
+    if (found.mpNode != mpBucketArray[mnBucketCount])
+        return &found.mpNode->value;
+    WStr empty;
+    empty.mpBegin = gEmptyString16;
+    empty.mpEnd = gEmptyString16;
+    empty.mpCapacity = gEmptyString16 + 1;
+    PairUW entry(key, empty);
+    HashInsertResultUW inserted;
+    insert(&inserted, &entry, false);
+    return &inserted.mpNode->value;
 }
 
 // @ 0x006b5030

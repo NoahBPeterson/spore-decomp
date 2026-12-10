@@ -7,8 +7,14 @@
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "SP/cAsyncResourceManager.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/Thread/Mutex.h"
 #include <intrin.h>
 #include <string.h>
+#include <new>
+#include "eastl/map.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void ea_dealloc(void*);          // 0x00f47380
@@ -21,6 +27,12 @@ extern void* vtbl_14094b4;
 extern void* vtbl_14094b0;
 extern void* vtbl_13fa72c;
 extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
+extern "C" void* ea_zone_new(unsigned size, const char* name, int, int, int, int);               // 0x00926020
+extern void* vtbl_13f1ab0;      // 0x013f1ab0
+extern void* vtbl_13effa8;      // 0x013effa8
+extern void* vtbl_1409478;      // 0x01409478
+extern void* vtbl_1409474;      // 0x01409474
+extern void* vtbl_1409488;      // 0x01409488
 
 // ---- items of slice s006ad5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Job {
@@ -31,7 +43,7 @@ struct AsyncJobStatus {
 };
 extern "C" void ea_dealloc(void*);          // 0x00f47380
 extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
-struct Releasable { virtual void s0(); virtual void Release(); };
+struct Releasable { virtual void AddRef(); virtual void Release(); };
 struct ObjX {
     void fn();             // FUN_006926b0
 };
@@ -42,14 +54,23 @@ struct Self {
     ObjX* mC;              // +0xc
     bool Get(void** out);
 };
+namespace eastl {
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+}
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
+RBNode* RBTreeIncrement(RBNode* pNode);   // 0x00921580
+// the request map of the async resource manager: an eastl::rbtree with a fixed node pool
 struct RBTree {
-    char pad[0x18];
+    char pad0[4];
+    eastl::rbtree_node_base mAnchor;   // 0x04  (its address is the end iterator)
+    int mCount;          // 0x14
     RBNode* freeList;    // 0x18
     char pad2[4];        // 0x1c
     RBNode* poolBegin;   // 0x20
     RBNode* poolEnd;     // 0x24
     void DoNukeSubtree(RBNode* n);
+    void Find(RBNode** out, const EA::ResourceMan::Key* key);   // 0x00a21dc0
+    void Erase(RBNode** out, RBNode* node);                     // 0x006ae590
 };
 extern void* vtbl_14093bc;
 extern void* vtbl_13effb8;
@@ -298,9 +319,126 @@ bool FUN_006ae2f0(char* p1, void* p2)
     }
 }
 
+// cAsyncResourceManager::cAsyncResourceManager(): the retail build inlines the two base-class vptr stores and
+// emits the member ctors (Mutex, eastl::fixed_map) with an EH frame that unwinds the constructed members.
+struct CtorBase1 {                                   // EA::COM::IUnknown32 / EA::ResourceMan::IAsync
+    virtual void slot_0();
+    virtual void slot_1();
+    virtual ~CtorBase1();
+    CtorBase1() {}
+};
+struct CtorBase2 {                                   // EA::RefCountTemplate<EA::Thread::AtomicInt<int> >
+    virtual ~CtorBase2();
+    int mRefCount;                                   // +0x8
+    int mPad;                                        // +0xc
+    CtorBase2() { volatile long* rc = (volatile long*)&mRefCount; _InterlockedExchange(rc, 0); }
+};
+struct CtorMutex {
+    __int64 mAlign;
+    CtorMutex(const void* params = 0, bool b = true);  // 0x9222a0 EA::Thread::Mutex::Mutex
+    ~CtorMutex();                                      // 0x922130 EA::Thread::Mutex::~Mutex
+    int Lock(const unsigned int& timeout);             // 0x009221b0
+    int Unlock();                                      // 0x00922270
+    unsigned int mData[0x28 / 4];
+};
+struct CtorMap : RBTree {
+    CtorMap();                                         // 0x6aea30 eastl::fixed_map ctor
+    ~CtorMap();
+    char mRest[0x84c - sizeof(RBTree)];
+};
+struct IAsyncObj {                                     // an object whose reference count lives in slots 1 and 2
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct IAsyncLoadMgr : IAsyncObj {                     // the loader's manager: Begin and End bracket a submission
+    virtual void Slot3(); virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Begin();                              // slot 8
+    virtual void End();                                // slot 9
+};
+struct AsyncBuffer {                                   // 0x10 bytes, built by 0x006af260
+    const void* mpVtbl;                                // +0x00 (slots 1 and 2 are AddRef and Release)
+    long mRefs;                                        // +0x04
+    IAsyncLoadMgr* mpMgr;                              // +0x08
+    IAsyncObj* mpStream;                               // +0x0c
+    void AddRef() { ((IAsyncObj*)this)->AddRef(); }
+    void Release() { ((IAsyncObj*)this)->Release(); }
+};
+struct IAsyncLoader : IAsyncObj {
+    virtual void Slot3(); virtual void Slot4(); virtual void Slot5(); virtual void Slot6();
+    virtual bool Read(AsyncBuffer* buffer, EA::ResourceMan::Resource** out, void* arg, unsigned type);   // slot 7
+    virtual bool Submit(void** out, void* p3, IAsyncLoadMgr* mgr, void* p5, unsigned type,
+                        const EA::ResourceMan::Key* key);                                                // slot 8
+};
+struct IRefCounted { virtual void AddRef(); virtual void Release(); };   // slots 0 and 1
+struct IAsyncJobManager {                              // the job manager (SP::cJobManager), slots used here
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual bool CreateJob(SP::cJob** job);            // slot 4
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Begin();                              // slot 8
+    virtual void End();                                // slot 9
+};
+IAsyncJobManager* GetJobManager();                     // 0x0068f4d0
+SP::cAsyncResourceManager* GetAsyncResourceManager();  // 0x0067de70
+EA::ResourceMan::Manager* GetManager();                // 0x0067dcd0
+bool __cdecl FUN_006af140(SP::cJob& job, void* data);  // 0x006af140
+extern const unsigned int kAsyncLockTimeout;           // 0x01409448
+template <class M> struct AsyncLock {
+    M& mMutex;
+    AsyncLock(M& m) : mMutex(m) { mMutex.Lock(kAsyncLockTimeout); }
+    ~AsyncLock() { mMutex.Unlock(); }
+};
+// a counted reference to a job, released with the scope
+struct AsyncJobHandle {
+    SP::cJob* mpJob;
+    AsyncJobHandle() : mpJob(0) {}
+    ~AsyncJobHandle() { if (mpJob) mpJob->Release(); }
+};
+struct AsyncJobFields {                                // the data members of SP::cJob that 0x006af260 sets
+    bool (__cdecl* mpCallback)(SP::cJob&, void*);      // +0x00
+    void* mpCallbackData;                              // +0x04
+    char pad08[0x10];
+    int mThreadAffinity;                               // +0x18
+};
+void SetJobData(SP::cJob* job, void* data);            // 0x0068f9b0 (thiscall on the job)
+// the data of a queued async load (0x28 bytes, built by 0x006af260): the loader to run, the buffer it fills and the key;
+// 0x006aea90 runs it on the job thread
+struct AsyncJobData {
+    void* mpVtbl0;                                     // +0x00
+    void* mpVtbl1;                                     // +0x04
+    long mRefs;                                        // +0x08
+    IAsyncLoader* mpLoader;                            // +0x0c
+    AsyncBuffer* mpBuffer;                             // +0x10
+    void* mpArg;                                       // +0x14
+    EA::ResourceMan::Key mKey;                         // +0x18
+    bool mbRegister;                                   // +0x24
+    void AddRef() { ((IRefCounted*)this)->AddRef(); }
+    void Release() { ((IRefCounted*)this)->Release(); }
+    bool Run(char* job);                               // 0x006aea90
+};
+struct CtorResMgr : CtorBase1, CtorBase2 {
+    CtorMutex mMutex;                                  // +0x10
+    CtorMap mMap;                                      // +0x40
+    CtorResMgr();
+    // the virtual slots 4 and 5 of the manager; the generated header misses them
+    bool SubmitRequest(IAsyncLoader* loader, void** out, void* p3, IAsyncLoadMgr* mgr, void* p5,
+                       const EA::ResourceMan::Key* key, bool bRegister);                  // 0x006af260
+    bool GetRequest(const EA::ResourceMan::Key* key, IAsyncObj** out);                    // 0x006ae3f0
+};
+
 // @ 0x006ae3f0
-void FUN_006ae3f0()
-{}
+bool CtorResMgr::GetRequest(const EA::ResourceMan::Key* key, IAsyncObj** out)
+{
+    AsyncLock<CtorMutex> lock(mMutex);
+    RBNode* found = 0;
+    mMap.Find(&found, key);
+    if (found == (RBNode*)&mMap.mAnchor)
+        return false;
+    IAsyncObj* request = (IAsyncObj*)found->mgr;
+    *out = request;
+    request->AddRef();
+    return true;
+}
 
 // @ 0x006ae4c0
 bool Self::Get(void** out)
@@ -329,8 +467,10 @@ struct AsyncRefCount_6ae510 {
     ~AsyncRefCount_6ae510() { (void)this; }
 };
 struct AsyncJobRef_6ae510 {
-    Job2* mpJob;
-    AsyncJobRef_6ae510(const AsyncJobRef_6ae510& o) : mpJob(o.mpJob) { if (mpJob) mpJob->Add(); }
+    SP::cJob* mpJob;
+    AsyncJobRef_6ae510(const AsyncJobRef_6ae510& o) : mpJob(o.mpJob) { if (mpJob) mpJob->AddRef(); }
+    explicit AsyncJobRef_6ae510(SP::cJob* job) : mpJob(job) { if (mpJob) mpJob->AddRef(); }
+    ~AsyncJobRef_6ae510() { if (mpJob) mpJob->Release(); }
 };
 struct AsyncReqView_6ae510 : AsyncReqBase_6ae510, AsyncRefCount_6ae510 {
     AsyncJobRef_6ae510 mJob;                 // +0x0c
@@ -345,8 +485,21 @@ AsyncReqView_6ae510::AsyncReqView_6ae510(const AsyncJobRef_6ae510& job)
 }
 
 // @ 0x006ae590
-void FUN_006ae590()
-{}
+void RBTree::Erase(RBNode** out, RBNode* node)
+{
+    --mCount;
+    RBNode* next = RBTreeIncrement(node);
+    eastl::RBTreeErase((eastl::rbtree_node_base*)node, &mAnchor);
+    if (node->mgr)
+        node->mgr->Release();
+    if (node < poolBegin || node >= poolEnd) {
+        ea_dealloc(node);
+    } else {
+        node->left = freeList;
+        freeList = node;
+    }
+    *out = next;
+}
 
 // @ 0x006ae600
 void RBTree::DoNukeSubtree(RBNode* n)
@@ -409,8 +562,19 @@ ResKeyNode_6ae660* ResKeyPool_6ae660::AllocNode(const ResKeyValue_6ae660& value)
 }
 
 // @ 0x006ae880
-void FUN_006ae880()
-{}
+void SP::cAsyncResourceManager::RequestComplete(const EA::ResourceMan::Key& key, EA::ResourceMan::Resource* resource)
+{
+    if (resource) {
+        resource->mKey = key;
+        GetManager()->CacheResource(resource, true);
+    }
+    AsyncLock<EA::Thread::Mutex> lock(mMutex);
+    RBTree* map = (RBTree*)mMap;
+    RBNode* found = 0;
+    map->Find(&found, &key);
+    if (found != (RBNode*)&map->mAnchor)
+        map->Erase(&found, found);
+}
 
 extern "C" void F_921880(void* node, void* anchor);   // 0x921880 RBTreeErase
 extern "C" const unsigned int g_1409448;               // mutex timeout
@@ -455,8 +619,39 @@ void __fastcall FUN_006ae940(SP::cAsyncResourceManager* self)
 }
 
 // @ 0x006aea90
-void FUN_006aea90()
-{}
+bool AsyncJobData::Run(char* job)
+{
+    bool ok = false;
+    EA::ResourceMan::Resource* result = 0;
+    if (mpBuffer->mpStream)
+        ok = mpLoader->Read(mpBuffer, &result, mpArg, mKey.mType);
+    mpBuffer->mpMgr->End();
+    if (mpBuffer->mpMgr) {
+        IAsyncLoadMgr* mgr = mpBuffer->mpMgr;
+        mpBuffer->mpMgr = 0;
+        mgr->Release();
+    }
+    if (mpBuffer) {
+        AsyncBuffer* buffer = mpBuffer;
+        mpBuffer = 0;
+        buffer->Release();
+    }
+    if (ok) {
+        if (mbRegister)
+            GetAsyncResourceManager()->RequestComplete(mKey, result);
+        else
+            result->mKey = mKey;
+        ok = FUN_006ae2f0(job, result);
+        if (result)
+            result->Release();
+        return ok;
+    }
+    if (mbRegister)
+        GetAsyncResourceManager()->RequestComplete(mKey, 0);
+    if (result)
+        result->Release();
+    return false;
+}
 
 // @ 0x006aebd0
 RCacheObj_6aebd0::~RCacheObj_6aebd0()
@@ -498,37 +693,6 @@ AsyncNode** __fastcall FUN_006aec60(void* self, int, AsyncNode** out, AsyncNode*
     *out = it;
     return out;
 }
-
-// cAsyncResourceManager::cAsyncResourceManager(): the retail build inlines the two base-class vptr stores and
-// emits the member ctors (Mutex, eastl::fixed_map) with an EH frame that unwinds the constructed members.
-struct CtorBase1 {                                   // EA::COM::IUnknown32 / EA::ResourceMan::IAsync
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual ~CtorBase1();
-    CtorBase1() {}
-};
-struct CtorBase2 {                                   // EA::RefCountTemplate<EA::Thread::AtomicInt<int> >
-    virtual ~CtorBase2();
-    int mRefCount;                                   // +0x8
-    int mPad;                                        // +0xc
-    CtorBase2() { volatile long* rc = (volatile long*)&mRefCount; _InterlockedExchange(rc, 0); }
-};
-struct CtorMutex {
-    __int64 mAlign;
-    CtorMutex(const void* params = 0, bool b = true);  // 0x9222a0 EA::Thread::Mutex::Mutex
-    ~CtorMutex();                                      // 0x922130 EA::Thread::Mutex::~Mutex
-    unsigned int mData[0x28 / 4];
-};
-struct CtorMap {
-    CtorMap();                                         // 0x6aea30 eastl::fixed_map ctor
-    ~CtorMap();
-    unsigned int mData[0x84c / 4];
-};
-struct CtorResMgr : CtorBase1, CtorBase2 {
-    CtorMutex mMutex;                                  // +0x10
-    CtorMap mMap;                                      // +0x40
-    CtorResMgr();
-};
 
 // @ 0x006aedc0
 CtorResMgr::CtorResMgr()
@@ -650,5 +814,95 @@ char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* c
 }
 
 // @ 0x006af260
-void FUN_006af260()
-{}
+bool CtorResMgr::SubmitRequest(IAsyncLoader* loader, void** out, void* p3, IAsyncLoadMgr* mgr, void* p5,
+                               const EA::ResourceMan::Key* key, bool bRegister)
+{
+    if (bRegister) {
+        if (loader->Submit(out, p3, mgr, p5, key->mType, key))
+            return true;
+    }
+    GetJobManager()->Begin();
+    AsyncJobHandle job;
+    GetJobManager()->CreateJob(&job.mpJob);
+
+    AsyncJobData* data = (AsyncJobData*)ea_eastl_alloc(0x28, (void*)"App/AsyncRequest/JobData", 0, 0, 0, 0);
+    if (data) {
+        data->mpVtbl0 = &vtbl_13f1ab0;
+        data->mpVtbl1 = &vtbl_13ef094;
+        _InterlockedExchange(&data->mRefs, 0);
+        data->mpVtbl0 = &vtbl_1409478;
+        data->mpVtbl1 = &vtbl_1409474;
+        data->mpLoader = 0;
+        data->mpBuffer = 0;
+        data->mKey.mInstance = 0;
+        data->mKey.mType = 0;
+        data->mKey.mGroup = 0;
+        data->AddRef();
+    }
+    IAsyncLoader* oldLoader = data->mpLoader;
+    if (loader != oldLoader) {
+        if (loader)
+            loader->AddRef();
+        data->mpLoader = loader;
+        if (oldLoader)
+            oldLoader->Release();
+    }
+
+    AsyncBuffer* buffer = (AsyncBuffer*)ea_zone_new(0x10, "App/AsyncRequest/Buffer", 0, 0, 0, 0);
+    if (buffer) {
+        buffer->mpVtbl = &vtbl_13effa8;
+        _InterlockedExchange(&buffer->mRefs, 0);
+        buffer->mpVtbl = &vtbl_1409488;
+        buffer->mpMgr = 0;
+        buffer->mpStream = 0;
+    }
+    AsyncBuffer* oldBuffer = data->mpBuffer;
+    if (buffer != oldBuffer) {
+        if (buffer)
+            buffer->AddRef();
+        data->mpBuffer = buffer;
+        if (oldBuffer)
+            oldBuffer->Release();
+    }
+    IAsyncLoadMgr* oldMgr = data->mpBuffer->mpMgr;
+    if (mgr != oldMgr) {
+        if (mgr)
+            mgr->AddRef();
+        data->mpBuffer->mpMgr = mgr;
+        if (oldMgr)
+            oldMgr->Release();
+    }
+    IAsyncObj* oldStream = data->mpBuffer->mpStream;
+    if (oldStream) {
+        data->mpBuffer->mpStream = 0;
+        oldStream->Release();
+    }
+    data->mpArg = p5;
+    data->mKey = *key;
+    data->mbRegister = bRegister;
+    SetJobData(job.mpJob, data);
+    AsyncJobFields* fields = (AsyncJobFields*)job.mpJob;
+    fields->mThreadAffinity = 4;
+    fields->mpCallback = FUN_006af140;
+    fields->mpCallbackData = data;
+
+    void* request = 0;
+    AsyncJobRef_6ae510 jobRef(job.mpJob);
+    if (bRegister) {
+        FUN_006af150(GetAsyncResourceManager(), 0, (AsyncKey*)key, &request, &jobRef);
+    } else {
+        void* mem = ea_eastl_alloc(0x10, (void*)"Resource/Async", 0, 0, 0, 0);
+        AsyncReqView_6ae510* created = mem ? new (mem) AsyncReqView_6ae510(jobRef) : 0;
+        if (created) {
+            created->v0();
+            request = created;
+        }
+    }
+    mgr->Begin();
+    job.mpJob->Resume();
+    *out = request;
+    request = 0;
+    data->Release();
+    GetJobManager()->End();
+    return true;
+}
