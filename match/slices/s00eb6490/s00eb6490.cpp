@@ -202,8 +202,9 @@ struct cTriggerMgrJob {
 
 void* FUN_00b3d4d0();                    // 0x00b3d4d0 GetTriggerMgr
 void* FUN_00b3d240();                    // 0x00b3d240 trigger job source
-bool  FUN_00adb360(void* mgr, cTrigger* trig);   // 0x00adb360
-void  FUN_00eb62c0(void* tree, void* node, uint32_t flags);   // 0x00eb62c0
+struct cTriggerManager { bool FUN_00adb360(cTrigger* trig); };   // 0x00adb360 (this in ecx, pops 4)
+struct PairIterBool { void* mIter; bool mInserted; };
+struct Tree_00eb62c0 { PairIterBool DoInsertValue(const uint32_t& key, char trueType); };   // 0x00eb62c0 (hidden result pointer, key reference, true_type)
 
 // ---------------------------------------------------------------------------------------------
 // @ 0x00eb6a10  constructor
@@ -373,7 +374,7 @@ void cGameCinematicsCameraController::Update()
 				keep = (*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xb8))(t, 0xce9f6639) == 0
 				    && (*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xb8))(t, 0xaeb336b4) == 0
 				    && (t->mFlags50 & 0x200) == 0
-				    && !FUN_00adb360(triggerMgr, t);
+				    && !((cTriggerManager*)triggerMgr)->FUN_00adb360(t);
 				if (keep)
 				{
 					cTrigger* sub = (cTrigger*)(*(void*(__thiscall**)(void*, uint32_t))(*(char**)t + 0xb8))(t, 0x17f243b);
@@ -393,7 +394,8 @@ void cGameCinematicsCameraController::Update()
 				if (t->mpAttachment != 0)
 					(*(void(__thiscall**)(void*, int))(*(char**)t->mpAttachment + 0x10))(t->mpAttachment, 0);
 				(*(void(__thiscall**)(void*))(*(char**)t))(t);
-				FUN_00eb62c0(&mTree, t, 0);
+				uint32_t treeKey = (uint32_t)t;
+				((Tree_00eb62c0*)&mTree)->DoInsertValue(treeKey, 0);
 				(*(void(__thiscall**)(void*))(*(char**)t + 4))(t);
 			}
 			p++;
