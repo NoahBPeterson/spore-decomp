@@ -400,6 +400,7 @@ struct World {
     float k204;                          // +0x204 scale
 };
 struct Node48 { char pad[0x48]; int v48; };
+struct Node24 { char pad[0x24]; int v24; };
 void* __cdecl FUN_00f20de0(float* out, V4* self) {
     Ctx*    c  = (Ctx*)self->q();
     World*  w  = (World*)c->getWorld();
@@ -523,6 +524,8 @@ extern "C" unsigned int DAT_016c8328;      // 0x016c8328  component key (data)
 extern "C" unsigned int DAT_016c83a4;      // key
 extern "C" unsigned int DAT_016c83b0;      // key
 extern "C" unsigned int DAT_016c83b4;      // key
+extern "C" unsigned int DAT_016c83c0;      // key
+extern "C" unsigned int DAT_016c83c8;      // key
 extern "C" unsigned int DAT_016c83d0;      // key
 extern "C" unsigned int DAT_018c88e4;      // noun type id
 extern "C" char         DAT_0148c398[];    // "EP1_powerup_spawnerReincarnate"
@@ -889,6 +892,7 @@ struct DataObj {
 };
 struct PtrVec { bool Contains(void* p); };
 struct CString { int GetText(); };
+namespace SP { struct cString_s006b_47a0 { const unsigned short* GetText(); }; }   // 0x006b55c0
 struct Mgr6a3dd0 { void Do(); };
 struct Mgrf37690 { void Do(void* p); };
 struct Mgr71 { int* Find(void* a); };
@@ -917,6 +921,8 @@ struct Tray26360 {
   int f28;
   int fn26360();
   int fn26380();
+  char fn263b0(Tray26360* other);          // 0x00f263b0 text equals other's text
+  char fn26440(const wchar_t* text);       // 0x00f26440 text equals a wide string
 };
 // ---- items of slice s00f25a40 end
 
@@ -1473,25 +1479,26 @@ void __cdecl FUN_00f21080(V0c* self, void** vec, void* arg3, float r, float scal
     } while (i < n);
 }
 
+struct UIEntry;
+void __cdecl FUN_00f20940(UIEntry* pEntry);                        // 0x00f20940
 // @ 0x00f211f0
 void __cdecl FUN_00f211f0(int* self)
 {
     V2cC* r = (V2cC*)((V4*)self)->q();
     if (r->q() != 0) return;
     Ctx*   c = (Ctx*)((V4*)self)->q();
-    Node48* n = (Node48*)c->getNode();
-    if (n->v48 == 0) {
+    Node24* n = (Node24*)c->getNode();
+    if (n->v24 == 0) {
         int tmp[3];
-        FUN_00f20be0(tmp, (V24*)self[6], 0x016c83c8, 0, 0, 0);
+        FUN_00f20be0(tmp, (V24*)self[6], (int)DAT_016c83c8, 0, 0, 0);
         self[2] = tmp[0];
         self[3] = tmp[1];
         self[4] = tmp[2];
     }
-    V8* sv = (V8*)((V4*)self)->q();
-    (void)sv;
-    float f = sub_getprop_f((void*)self[6], 0x016c83c0, 0.0f);
-    void* res = ((V4F*)self)->q(f, (void*)0x00f20940);
-    sub_f20350(res);
+    void* sv = ((V8*)self)->q();
+    ((void (__thiscall*)(void*, int*))(*(void***)sv)[0x94 / 4])(sv, &self[2]);
+    float f = sub_getprop_f((void*)self[6], (int)DAT_016c83c0, 0.0f);
+    FUN_00f20350((IVObj*)((V4*)self)->q(), f, FUN_00f20940);
 }
 
 // @ 0x00f212c0
@@ -2799,13 +2806,25 @@ int Tray26360::fn26380()
   return (f18 - f14) >> 1;
 }
 
+static inline const wchar_t* TrayText(Tray26360* t)
+{
+  if (t->f28 != 0 && t->f24 != 0)
+    return (const wchar_t*)((SP::cString_s006b_47a0*)t)->GetText();
+  return (const wchar_t*)t->f14;
+}
+
 // @ 0x00f263b0
-char fn263b0(void* self, void* other)
-{ (void)self; (void)other; return 0; }
+char Tray26360::fn263b0(Tray26360* other)
+{
+  const wchar_t* otherText = TrayText(other);
+  return wcscmp(TrayText(this), otherText) == 0;
+}
 
 // @ 0x00f26440
-char fn26440(void* self, void* other)
-{ (void)self; (void)other; return 0; }
+char Tray26360::fn26440(const wchar_t* text)
+{
+  return wcscmp(TrayText(this), text) == 0;
+}
 
 // @ 0x00f264b0
 float fn264b0(void* a)
