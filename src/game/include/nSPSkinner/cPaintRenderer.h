@@ -25,7 +25,7 @@ class cPaintRenderer : public EA::RefCountTemplate<int> /* +0x0 */ {
   void Tick();                                                           // dev only
   void HACK_ImmediateRender();                                           // dev only
   cPaintRenderer();                                                      // dev only
-  void Shutdown();                                                       // dev only
+  void Shutdown();                                                       // 0x0051aaa0
   void PreloadTextures(bool);                                            // dev only, protected
   void Init(nSPSkinner::cPaintList *, bool, bool, unsigned int, unsigned int, unsigned int, int, bool, bool, bool); // dev only
 

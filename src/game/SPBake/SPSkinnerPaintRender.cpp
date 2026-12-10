@@ -702,7 +702,6 @@ float GetAppFloatProperty(uint32_t prop);                            // 0x006a27
 int   InitVerbCollection(SP::cSerializedEditorModel* model);         // 0x004bb860
 void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
 bool  SP_GetPropertyAsKey(SP::cPropertyList* prop, uint32_t key, EA::ResourceMan::Key* out); // legacy alias
-Raster* GetAmbOccTextureHandle(nSPSkinner::cPaintSystem* ps);        // 0x00525aa0
 EA::ResourceMan::Key* ExtractVariantKeyArray(const EA::Variant* v);  // 0x00446ff0
 EA::ResourceMan::Key* ExtractVariantKeySingle(const EA::Variant* v); // 0x006bb640
 
@@ -1875,7 +1874,7 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
             cur->WriteMask(true, false, false, false);
         cur->material = 0xbc487ecb;
         RTTSetParam(cur, 0, fParam0, fParam1, kZero, kZero);
-        RTTSetTexture(cur, 0, GetAmbOccTextureHandle(ps));
+        RTTSetTexture(cur, 0, ps->GetAmbOccRaster());
 
         uint32_t chartIdx = 0;
         uint32_t chartCount = mesh->mTextureCharts.size();

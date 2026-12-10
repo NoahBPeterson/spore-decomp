@@ -23,21 +23,21 @@ class cRTTBuffer {
   };
   cRTTBuffer(unsigned int, unsigned int);                                // 0x005288f0
   rw::graphics::CompiledState * PrepareState();                          // 0x005293a0
-  void BeginDraw();                                                      // 0x00529bf0
+  void BeginDraw();                                                      // 0x00528e90
   void Shader(unsigned int);                                             // dev only
   void ShaderParam(int, cSPVector4 const &);                             // dev only
   void Texture(int, rw::graphics::Raster *);                             // dev only
   void Swap(nSPSkinner::cRTTBuffer *);                                   // dev only
   ~cRTTBuffer();                                                         // dev only
-  void WriteMask(bool, bool, bool, bool);                                // dev only
+  void WriteMask(bool, bool, bool, bool);                                // 0x00529280
   void Clear(cSPVector3 const &, float);                                 // dev only
   SP::cTextureInstance * GetSporeTexture() const;                        // dev only
   void EndTriangles();                                                   // dev only
-  void EndDraw();                                                        // dev only
+  void EndDraw();                                                        // 0x00529bf0
   void GetPixels(unsigned char *, unsigned int);                         // dev only
   unsigned int BeginTriangles(unsigned int);                             // dev only
   void Vertex(cSPVector2 const &, cSPVector2 const &, cSPVector3 const &, unsigned int); // dev only
-  void DrawQuad(cSPVector2 const &, cSPVector2 const &, unsigned int);   // dev only
+  void DrawQuad(cSPVector2 const &, cSPVector2 const &, unsigned int);   // 0x005296b0
   void SetPixels(unsigned char *, unsigned int);                         // dev only
 
  public:  // data (retail offsets)

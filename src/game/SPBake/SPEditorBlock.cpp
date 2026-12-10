@@ -605,7 +605,12 @@ struct Node_s0043_cad0 {
 };
 }
 namespace SP {
+struct BoxBuf_s0043_cad0 {                   // 0x18-byte bounding box
+    float v[6];
+    Vec3* GetCenter(Vec3& out) const;       // 0x00409b90
+};
 struct cSPEditorBlock_s0043_cad0 {
+    BoxBuf_s0043_cad0* GetBBox(BoxBuf_s0043_cad0* out, int a, int b, int c);   // 0x0044ae00
     char        pad00[0x10];
     void*       mModel;      // +0x10
     char        pad14[0x18 - 0x14];
@@ -653,12 +658,6 @@ void  Sub_4A6660(void* self, uint8_t v);  // 004A6660
 }
 namespace SP {
 void  Sub_4A88D0(int id);                 // 004A88D0
-}
-namespace SP {
-void  GetBBox(void* self, void* out, int a, int b, int c);  // 0044AE00
-}
-namespace SP {
-void  BoundingBox_GetCenter(void* box);   // 00409B90
 }
 namespace SP {
 void* Sub_41DCA0(void* out, void* table, const float* key);  // 0041DCA0
@@ -3338,7 +3337,7 @@ struct cSPEditorBlock_s0044_f420 {
     void SetFlag(int id, int value);              // 0x00435a10
     void FUN_0043f230(cSPEditorBlock_s0044_f420* self);      // 0x0043f230
     void FUN_004388b0(cSPEditorBlock_s0044_f420* block);     // 0x004388b0
-    char FUN_004a7e60(cSPEditorBlock_s0044_f420* self);      // 0x004a7e60
+    static bool FUN_004a7e60(cSPEditorBlock_s0044_f420* block);   // 0x004a7e60 (BlockBlocked, cdecl)
     void TrackerGetOffsetA(float* out, int one);  // 0x00438120
     void TrackerGetOffsetB(float* out, int one);  // 0x004381e0
     void TrackerPlace(Vec3f_s0044_f420 a, Vec3f_s0044_f420 b); // 0x00437b00
@@ -3859,7 +3858,7 @@ struct cSPEditorBlock_s0045_1ef0 {
     void FUN_00452040();       // 0x00452040
     void* BuildNewPhysicsShape(); // 0x00452080
     void FUN_00448fa0(Vec3_s0045_1ef0 v, int one);
-    void FUN_0044a0e0();
+    void FUN_0044a0e0(Matrix33 orientation, bool flag);   // 0x0044a0e0
 };
 // ---- items of slice s00451ef0 end
 
@@ -5637,11 +5636,11 @@ Vec3* cSPEditorBlock_s0043_cad0::F3d240(Vec3* out, char p3)
             out->x = out->y = out->z = 0.0f;
         }
     } else if (p3 == 0) {
-        GetBBox(this, out, 1, 0, 0);
-        BoundingBox_GetCenter(out);
+        BoxBuf_s0043_cad0 box;
+        GetBBox(&box, 1, 0, 0)->GetCenter(*out);
     } else {
-        GetBBox(this, out, 0, 0, 0);
-        BoundingBox_GetCenter(out);
+        BoxBuf_s0043_cad0 box;
+        GetBBox(&box, 0, 0, 0)->GetCenter(*out);
     }
     return out;
 }
@@ -8398,7 +8397,7 @@ cSPEditorBlock_s0044_f420* cSPEditorBlock_s0044_f420::Split(int type)
                     if (linked != 0 && ((ModelObj_s0044_f420*)mModel)->FUN_004adc40()) {
                         sc->mLinked->FUN_004388b0(nb);
                     } else {
-                        if (mSocket->FUN_004a7e60(mSocket))
+                        if (FUN_004a7e60(mSocket))
                             mSocket->FUN_004388b0(nb);
                         else
                             mSocket->FUN_004388b0(nb);
@@ -8848,9 +8847,7 @@ void cSPEditorBlock_s0045_1ef0::FUN_00451ef0(void* obj)
         mWorld->FUN_01084fa0(mPhysObj, 0, 1);
         Vec3_s0045_1ef0 v = mVec48;
         FUN_00448fa0(v, 1);
-        Matrix33 tmp = mMatA8;
-        FUN_0044a0e0();
-        (void)tmp;
+        FUN_0044a0e0(mMatA8, true);
         mFlag1a8 = false;
     }
 }

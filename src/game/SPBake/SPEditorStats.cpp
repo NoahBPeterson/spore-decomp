@@ -13,8 +13,6 @@ extern "C" int   __cdecl Editor_GetConfigFromModelType(int modelType);       // 
 extern "C" void* __cdecl GetPropertyManager67de30();                         // 0x67de30
 extern "C" void* __cdecl GetPropertyManager();                            // 0x67de30
 extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
-extern "C" int*  __cdecl Func4e88a0(void* self, void* key);               // 0x4e88a0
-extern "C" void* __cdecl PrepareRef(void* ref);                                 // 0x41d870  releases old, returns ref
 extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     // 0x4bafc0
 extern "C" int   __cdecl VerbIdToIconParam(int id);                             // 0x4d1370
 extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
@@ -51,6 +49,7 @@ struct AutoRef {
         }
         return &mp;
     }
+    void** Reset();                                    // 0x0041d870 (out of line)
 };
 extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
 extern "C" char  __cdecl GetPropertyAsKeyInstance_s004e_5050(void* list, uint32_t id, void* out); // 0x6a12a0
@@ -70,8 +69,13 @@ virtual void v9();
 virtual void v10();
     virtual void GetPropertyList(uint32_t id, uint32_t req, void** out);   // +0x2c
 };
-struct VerbHost5180;
-struct RefList3 { uint32_t w[3]; };
+struct VerbHost5180 {
+    int* FindOrInsert(const int* key);                 // 0x004e88a0 (RBTree, ret 4)
+};
+struct RefList3 {
+    uint32_t w[3];
+    void Free();                                       // 0x004b5440
+};
 extern "C" void* __cdecl ReserveAutoRef(void* list, uint32_t id, int* count, void** data); // 0x6a0ae0
 struct PtrVector {
     int* mpBegin;                       // +0x0
@@ -79,7 +83,6 @@ struct PtrVector {
     int  mCapacity;                     // +0x8
 };
 extern "C" void  __cdecl Emit7990(RefList3* out, int id);                        // 0x4e7990
-extern "C" void  __cdecl Func4b5440v(RefList3* v);                              // 0x4b5440
 struct ResMan {
     virtual void v0();
     virtual void v1();
@@ -112,8 +115,12 @@ struct VerbHost {
 };
 void* __cdecl Func5a9050(void* id);                        // 0x5a9050
 int   __cdecl VerbIconWeight(int id);                      // 0x4e6920
-void  __cdecl Func4b54b0v(void** vec, int* value);         // 0x4b54b0
-extern "C" int* __cdecl FNV1_String8_s004e_5050(int* str);            // 0x41e990
+struct PropListVec {
+    void push_back(void* const& ref);                  // 0x004b54b0
+};
+struct PropertyInt {
+    int* GetInt();                                     // 0x0041e990
+};
 struct VerbObject2 {
     virtual void v0();
     virtual void v1();
@@ -246,7 +253,7 @@ struct RefVec {
     void* mCap;
     uint32_t mAlloc[2];                  // allocator storage; vector size is 0x14
     RefVec() { mBegin = 0; mEnd = 0; mCap = 0; }
-    ~RefVec();
+    ~RefVec();                           // 0x004b5440
 };
 struct VerbSink {
     virtual void v00();
@@ -563,7 +570,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
                 rec[2] = outKey.w[1];
                 rec[3] = outKey.w[2];
                 void* entry = (void*)subVec->mpBegin[j * 3];
-                int* slot = Func4e88a0(self, &entry);
+                int* slot = self->FindOrInsert((const int*)&entry);
                 slot[0] = rec[0];
                 slot[1] = rec[1];
                 slot[2] = rec[2];
@@ -592,7 +599,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef cfg;
         cfg.mp = 0;
-        void* cfgPtr = PrepareRef(&cfg);
+        void* cfgPtr = cfg.Reset();
         char same = NameCompare(&key, cfgPtr);
         if (same) {
             int param = VerbIdToIconParam((int)verbId);
@@ -680,7 +687,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
         rec.w[2] = 0;
         Emit7990(&rec, (int)verbId);
         ((IconSink*)host)->AcceptIconRecord(&rec);
-        Func4b5440v(&rec);
+        rec.Free();
         return 0;
     }
     }
@@ -757,7 +764,7 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
                 void* keep = data;
                 if (data != 0)
                     (*(void(**)(void))data)();
-                Func4b54b0v((void**)existing, (int*)&keep);
+                ((PropListVec*)existing)->push_back(keep);
                 if (keep != 0)
                     ((RefCounted*)keep)->Release();
             }
@@ -768,7 +775,7 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
                 if (host != 0 &&
                     host->Lookup(iconId, &found) &&
                     *(short*)(found + 0x12) == 9) {
-                    int* p = FNV1_String8_s004e_5050((int*)found);
+                    int* p = ((PropertyInt*)found)->GetInt();
                     hash = *p;
                 }
                 data->mWeight = (float)hash + data->mWeight;

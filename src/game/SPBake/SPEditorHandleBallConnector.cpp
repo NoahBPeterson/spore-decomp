@@ -26,7 +26,6 @@ virtual void v9();
 };
 struct cSPEditorHandle;
 extern ModelManagerIface* ModelManager();   // 0x0067dd80 (equiv t2)
-extern void  cSPEditorHandle_BaseInit(cSPEditorHandle*, void* a, int b, int c, int d); // FUN_0047db30
 struct cSPEditorBlock;
 static void SetGroupBit(cMWModel* m, u32 bit)
 {
@@ -37,12 +36,11 @@ static void SetGroupBit(cMWModel* m, u32 bit)
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern ModelManagerIface* ModelManager();   // 0x0067dd80 (equiv t2)
-extern void  cSPEditorHandle_BaseInit(cSPEditorHandle*, void* a, int b, int c, int d); // FUN_0047db30
 
 // @ 0x0047f720
 void __fastcall BallConnector_Init(cSPEditorHandle* self, int /*edx*/, void* param)
 {
-    cSPEditorHandle_BaseInit(self, param, 1, 0, 0);
+    self->cSPEditorHandle::Init((SP::cSPEditorBlock*)param, true, 0, 0);   // 0x0047db30, called directly
     if (self->mBlock) {
         if (self->mModel)
             SetGroupBit(self->mModel, ModelManager()->GetGroupID(0x900c6cdd, 0));

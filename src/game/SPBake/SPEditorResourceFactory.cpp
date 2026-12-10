@@ -588,14 +588,13 @@ struct ModelBlockVec {
 
 // ---- items of slice s004bf430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedExchangeAdd(volatile long* Addend, long Value);
-extern void* FUN_00928a80(void* p, uint32_t size, int zero);   // 0x928a80
-extern int FUN_004afd00(int n);                                  // 0x4afd00
 extern void operator_new__(void* p, int a, int n);               // in-place new
 extern void* ZoneObject_operator_new(uint32_t size, const char* name, int, int, int, int);  // 0x926020
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct SPMemPoolStub {
     void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);                      // 0x009289f0 (ret 0x18)
     void* LockedAligned(uint32_t size, uint32_t align, int a, int b, int c, int d, int e, int f);  // 0x00928a30 (ret 0x20)
+    void* LockedRealloc(void* p, uint32_t size, int zero);                                         // 0x00928a80 (ret 0xc)
 };
 extern SPMemPoolStub* g_pSPMemPool;     // 0x016c8b44
 struct FixedBufferAllocatorStub {
@@ -2057,7 +2056,7 @@ bool FUN_004bf9f0(StreamReader* r, int data)
         return false;
     if (local_c >= 0x401 || local_8 >= 0x81)
         return false;
-    FUN_004afd00(local_c);
+    ((ModelBlockVec*)(buf + 0x98))->Reserve(local_c);
     operator_new__((void*)(buf + 0x18), 0, 0x80);
     int n = (local_18 < 5) ? 0x44 : 0x80;
     if (!FUN_004bf2a0(r, buf + 0x18, n))
@@ -2190,7 +2189,7 @@ void* FUN_004c0020(void* p, uint32_t size)
         fba->Free(p);
         return dst;
     }
-    return FUN_00928a80(p, size, 0);
+    return g_pSPMemPool->LockedRealloc(p, size, 0);
 }
 
 // @ 0x004c0130
