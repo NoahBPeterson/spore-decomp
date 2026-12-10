@@ -6014,23 +6014,23 @@ virtual void s18();
 };
 class cSpeciesProfile {
 public:
-  void GetUiName(cWStr* out);                          // 0x4da330
+  void FUN_004da330(cWStr* out);                       // 0x4da330
 };
 class cAudioMgr {
 public:
-  bool Query(const cVec3* v);                          // 0xb7d4f0
-  void Fill(cVec3 v, int a, int b, int c, int d, cZero3* o1, cZero3* o2);   // 0xb7d440
+  bool FUN_00b7d4f0(const cVec3* v);                   // 0xb7d4f0
+  void FUN_00b7d440(cVec3 v, int a, int b, int c, int d, cZero3* o1, cZero3* o2);   // 0xb7d440
 };
 class cModelObj {
 public:
-  cVec3* GetPos();                                     // 0xb8d8e0
+  cVec3* FUN_00b8d8e0();                               // 0xb8d8e0
 };
 class cPlanetModel_s00df_6db0 {
 public:
   u32 pad[3];
-  void Query(cZero3* a, cZero3* b, void* c);          // 0xe21260
-  void SetA(const void* p);                            // 0xe20d60
-  void SetB(float f);                                  // 0xe20d30
+  void FUN_00e21260(cZero3* a, cZero3* b, void* c);   // 0xe21260
+  void FUN_00e20d60(const void* p);                    // 0xe20d60
+  void FUN_00e20d30(float f);                          // 0xe20d30
 };
 class cInfo {
 public:
@@ -6047,14 +6047,14 @@ public:
   char padAD[0xb];
   u32 mB8;                     // 0xb8
   cInfo* Resolve();            // 0xde4610
-  cModelObj* Get(int i);       // 0xbbaa60
+  cModelObj* FUN_00bbaa60(int i);   // 0xbbaa60
 };
 class cMgr8c {
 public:
   virtual void v00();
   virtual void AddRef();                               // 0x04
   virtual void Release();                              // 0x08
-  void Attach(cWin* w, int flag);                      // 0x80dda0
+  void FUN_0080dda0(cWin* w, int flag);                // 0x80dda0
 };
 class cSPBoundingBoxMgr {
 public:
@@ -6070,9 +6070,8 @@ public:
 extern "C" void*   __cdecl GetRecorderState_s00df_6db0();                  // 0x435e90
 extern "C" void    __cdecl Pollinator(cWin* w, cRect4* r);      // 0x806d10
 extern "C" cWin*   __cdecl FUN_00de3e00(cWin* w);               // sGetWindowImage
-extern "C" cAudioMgr* __cdecl FUN_00b3d360_s00df_6db0();
 extern "C" u32     __cdecl ColorRGBAToU32(const cColorRGBA* c); // 0x4580c0
-extern "C" cWindowManager_s00df_6db0* __cdecl WindowManager_s00df_6db0();             // 0x67caa0
+extern "C" cWindowManager_s00df_6db0* __cdecl FUN_0067caa0();                         // 0x67caa0
 namespace {
 
 class cGameUIData : public cSPUILayout_s00df_6db0 {
@@ -16446,7 +16445,7 @@ bool cGameUIData::SetUIState(int newState)
   case 3:
     KillSetiEffects(0xd06d9182, GetRecorderState_s00df_6db0());
     FindWindowByID(0x46a9ca7, 1)->SetVisible(1, 1);
-    WindowManager_s00df_6db0()->SetFocus(1, FindWindowByID(0x46a9ca7, 1));
+    FUN_0067caa0()->SetFocus(1, FindWindowByID(0x46a9ca7, 1));
     mUIState = newState;
     FindWindowByID(0x2e712e4, 1)->SetText((const void*)mpInfo->mFirst);
     FindWindowByID(0x46ea550, 1)->SetText((const void*)mpInfo->mFirst);
@@ -16521,30 +16520,30 @@ bool cGameUIData::SetUIState(int newState)
       name.mpCapacity = g_EmptyWStr + 1;
       c = FindWindowByID(0x5ff9ad2, 1);
       if (c) {
-        mpInfo->mpSpecies->GetUiName(&name);
+        mpInfo->mpSpecies->FUN_004da330(&name);
         c->SetText(name.mpBegin);
       }
       c = FindWindowByID(0x5ff9d44, 1);
       if (c) {
-        mpInfo->mpSpecies->GetUiName(&name);
+        mpInfo->mpSpecies->FUN_004da330(&name);
         c->SetText(name.mpBegin);
       }
       name.DeallocateSelf();
     }
     u32 id = (mpInfo->mFlagAC ? 0x14de36a : 0) + 0x4656452;
     cWin* w5 = FindWindowByID(0x5b31710, 1);
-    mpMgr->Attach(w5, 1);
+    mpMgr->FUN_0080dda0(w5, 1);
     w5->SetThing(FindWindowByID(id, 1)->GetThing());
     if (mpInfo->Resolve()->mFlagAC) {
-      cVec3 v = *mpInfo->Resolve()->Get(0)->GetPos();
+      cVec3 v = *mpInfo->Resolve()->FUN_00bbaa60(0)->FUN_00b8d8e0();
       cZero3 a = {0, 0, 0};
       cZero3 b = {0, 0, 0};
-      if (FUN_00b3d360_s00df_6db0()->Query(&v)) {
-        FUN_00b3d360_s00df_6db0()->Fill(v, 0, 0, 0, 0, &a, &b);
+      if (((cAudioMgr*)FUN_00b3d360())->FUN_00b7d4f0(&v)) {
+        ((cAudioMgr*)FUN_00b3d360())->FUN_00b7d440(v, 0, 0, 0, 0, &a, &b);
         if (a.a != 0) {
-          mPlanet.Query(&a, &b, mpMgr);
-          mPlanet.SetA(g_PlanetKey);
-          mPlanet.SetB(g_PlanetScale);
+          mPlanet.FUN_00e21260(&a, &b, mpMgr);
+          mPlanet.FUN_00e20d60(g_PlanetKey);
+          mPlanet.FUN_00e20d30(g_PlanetScale);
         }
       }
     }
