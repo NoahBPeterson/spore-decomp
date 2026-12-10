@@ -9,4 +9,3 @@ extern "C" void __cdecl hkCapsuleTriangleAgent3_destroy(hkAgentEntry* entry, voi
 {
 	hkCapsuleTriangleAgent3_cleanup(entry, agentData);
 }
-

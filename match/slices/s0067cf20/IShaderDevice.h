@@ -41,4 +41,3 @@ struct IShaderDevice {
     virtual void __stdcall s107() = 0; virtual void __stdcall s108() = 0;
     virtual long __stdcall SetPixelShaderConstantF(unsigned start, const float* pData, unsigned count) = 0; // slot 109, +0x1b4
 };
-

@@ -1,1 +1,1 @@
-slices/s0089cdf0/s0089cdf0.cpp  ?Reset@Typesetter@Text@EA@@QAEX_N@Z  0089cdf0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+# source (relative to match/)   symbol   original VA   [cl flags override]

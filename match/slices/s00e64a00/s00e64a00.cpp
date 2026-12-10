@@ -595,34 +595,32 @@ Key3 FUN_00e65640(int a) {
   char* li = (char*)FUN_00e823a0(*p, &t2);
   Key3 r;
   int n = *(int*)(li + 0x18);
-  int i = 0;
-  if (n > 0) {
-    char* e = *(char**)(li + 0x14);
-    do {
-      int kind = *(int*)(e + 4);
-      if (kind == 3) {
-        r.a = *(int*)(e + 0x10);
-        r.b = 0x3d97a8e4;
-        r.c = *(int*)&k15a7d0c;
-        goto release;
-      } else if (kind == 4) {
-        int* q = FUN_00e655c0(*p, *(int*)(e + 0xc));
-        r.a = q[0]; r.b = q[1]; r.c = q[2];
-        goto release;
-      } else if (kind == 5) {
-        char* d = *(char**)(G + 0x5190);
-        r.a = *(int*)(d + 0x10);
-        r.b = *(int*)(d + 0x14);
-        r.c = *(int*)(d + 0x18);
-        goto release;
-      }
-      ++i; e += 0x28;
-    } while (i < n);
+  char* e = *(char**)(li + 0x14);
+  bool found = false;
+  for (int i = 0; i < n && !found; ++i, e += 0x28) {
+    found = true;
+    int kind = *(int*)(e + 4);
+    if (kind == 3) {
+      r.a = *(int*)(e + 0x10);
+      r.b = 0x3d97a8e4;
+      r.c = *(int*)&k15a7d0c;
+    } else if (kind == 4) {
+      int* q = FUN_00e655c0(*p, *(int*)(e + 0xc));
+      r.a = q[0]; r.b = q[1]; r.c = q[2];
+    } else if (kind == 5) {
+      char* d = *(char**)(G + 0x5190);
+      r.a = *(int*)(d + 0x10);
+      r.b = *(int*)(d + 0x14);
+      r.c = *(int*)(d + 0x18);
+    } else {
+      found = false;
+    }
   }
-  r.a = gKeyDefaultA;
-  r.b = gKeyDefaultB;
-  r.c = gKeyDefaultC;
-release:
+  if (!found) {
+    r.a = gKeyDefaultA;
+    r.b = gKeyDefaultB;
+    r.c = gKeyDefaultC;
+  }
   t2.Release(); t1.Release();
   return r;
 }

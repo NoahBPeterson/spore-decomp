@@ -51,7 +51,7 @@ extern "C" bool __cdecl FUN_00da6270(Creature* pCreature, int reason);
 float __cdecl FUN_00d9c5a0(Creature* pCreature)
 {
     void* pRecord = pCreature->mpStim->mQueue.Play(0x8000000, 0);
-    if (!pRecord) 
+    if (!pRecord)
         return 0.0f;
     Creature* pTarget = FUN_00d99500(FUN_00d999d0(pRecord));
     if (!pTarget) {
