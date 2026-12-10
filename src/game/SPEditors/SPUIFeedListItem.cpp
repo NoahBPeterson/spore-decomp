@@ -347,14 +347,19 @@ typedef char FeedItemSizeIs0x18c[sizeof(FeedItem) == 0x18c ? 1 : -1];
 // ---- items of slice s00668be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gFmt13f5c04[];   // 0x013f5c04
 extern int g_014002a8;         // Query object vtable
-extern "C" uint64_t __cdecl FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
+extern "C" uint64_t __stdcall FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
 extern int gVt13eb394;                                                // 0x013eb394
 int __cdecl WStr_Format(wchar_t* dst, const wchar_t* fmt, ...);   // 0x0041e050
-void* __cdecl FUN_007eb100(void* a);                              // 0x007eb100
+struct ObjB1 {
+    void* FUN_007eb100(void* a);                                  // 0x007eb100
+};
+void* __cdecl FUN_0067de90();                                     // 0x0067de90
 void* __cdecl EA_GetManager();                                    // 0x0067dcd0
 extern "C" void* __cdecl FUN_011e0744(void* dst, void* src, int nbytes); // memcpy
-void  __cdecl FUN_00642c70(void* self, int n);                    // 0x00642c70
-void  __cdecl FUN_006431b0(void* self, void* item, void* end);    // 0x006431b0
+struct ItemVec {
+    void FUN_00642c70(int n);                                     // 0x00642c70
+    void FUN_006431b0(void* end, void* item);                     // 0x006431b0
+};
 struct Vec { void* begin; void* end; void* cap; };
 struct Constraint {
     uint32_t tag;         // +0x00
@@ -390,7 +395,7 @@ struct QueryObj {             // SP resource-query object handed to the manager
     char  pad1c[0x14];        // +0x1c spare
 };
 struct FeedItem_s0066_8be0 {
-    void FUN_00668c80(void* a1, void* c);  // 0x00668c80 (FeedItem::FUN_00668c80)
+    static void FUN_00668c80(void* vec, void* c);  // 0x00668c80 (cdecl; retail's callers pop the arguments)
 };
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
@@ -404,7 +409,9 @@ struct Obj9360 {
 // ---- items of slice s00668be0 end
 
 // ---- items of slice s00669430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __cdecl FUN_00664550(int v);
+struct FeedCategoryStub {
+    bool FUN_00664550(bool v);                                    // 0x00664550
+};
 struct IWin {
     virtual void AddRef();                          // +0x00
     virtual void Release();                         // +0x04
@@ -1219,16 +1226,15 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 }
 
 // @ 0x00668c80
-void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
+void FeedItem_s0066_8be0::FUN_00668c80(void* vec, void* c)
 {
-    (void)a1;
-    void* list = FUN_007eb100(c);
+    void* list = ((ObjB1*)FUN_0067de90())->FUN_007eb100(c);
     if (!list) return;
     int count = 0;
     void** node = (void**)*(void**)list;
     void** head = (void**)list;
     while (node != head) { ++count; node = (void**)*node; }
-    FUN_00642c70(this, count);
+    ((ItemVec*)vec)->FUN_00642c70(count);
 
     int idx = 1;
     node = (void**)*head;
@@ -1255,10 +1261,10 @@ void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
                 tmp.b = m28;
                 tmp.c = 0;
                 tmp.d = puVar7;
-                void* end = *(void**)((char*)this + 4);
+                void* end = *(void**)((char*)vec + 4);
                 next = idx + 1;
-                if (end < *(void**)((char*)this + 8)) {
-                    *(void**)((char*)this + 4) = (char*)end + 0x10;
+                if (end < *(void**)((char*)vec + 8)) {
+                    *(void**)((char*)vec + 4) = (char*)end + 0x10;
                     if (end) {
                         *(int*)((char*)end + 0) = idx;
                         *(int*)((char*)end + 4) = m28;
@@ -1266,7 +1272,7 @@ void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
                         *(void**)((char*)end + 0xc) = puVar7;
                     }
                 } else {
-                    FUN_006431b0(this, &tmp, end);
+                    ((ItemVec*)vec)->FUN_006431b0(end, &tmp);
                 }
             }
         }
@@ -1284,19 +1290,19 @@ __declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
         // ---- feed kind 3: reuse the cached list, one entry per bucket --------
         switch (mTelemetryQueryType) {
         case 0x9407af6f:
-            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)8);
+            FeedItem_s0066_8be0::FUN_00668c80(out, (void*)8);
             break;
         case 0x845bd9f4:
-            ((FeedItem_s0066_8be0*)out)->FUN_00668c80(out, (void*)7);
+            FeedItem_s0066_8be0::FUN_00668c80(out, (void*)7);
             break;
         case 0x88e3177e:
-            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)0xb);
+            FeedItem_s0066_8be0::FUN_00668c80(out, (void*)0xb);
             break;
         case 0xf4d527ca:
-            ((FeedItem_s0066_8be0*)out)->FUN_00668c80(out, (void*)0xa);
+            FeedItem_s0066_8be0::FUN_00668c80(out, (void*)0xa);
             break;
         case 0xfd39c05c:
-            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)9);
+            FeedItem_s0066_8be0::FUN_00668c80(out, (void*)9);
             break;
         default:
             break;
@@ -1651,7 +1657,7 @@ bool __fastcall FUN_00669c90(void* self, int a1, unsigned* a2)
     void* item = (char*)self - 4;
     if (!*(uint8_t*)((char*)self + 0x10)) return false;
     if (!*(void**)((char*)item + 0x90)) return false;
-    if (!FUN_00664550(1)) return false;
+    if (!((FeedCategoryStub*)*(void**)((char*)item + 0x90))->FUN_00664550(true)) return false;
     if (*(int*)((char*)self + 0x174) != 0x11f44f6b) return false;
     if (a1 != 0x064e5bda && a1 != (int)0x9421c619) return false;
     (void)a2;
