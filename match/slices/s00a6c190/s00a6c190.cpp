@@ -704,16 +704,19 @@ struct Vec8 {
 struct HNode;
 struct HTInsertOut { int mWords[3]; };  // thin insert-return scratch
 
-struct HashTable {                      // node table (this+0x48 and this+0x68)
+struct Key { int m0; int m4; };         // 8-byte resource key
+struct KeyPair { Key mKey; int mValue; };
+
+struct HashTable {                      // node table (this+0x48 string-keyed and this+0x68 8-byte-keyed)
     unsigned mx00;                      // 0x00
     HNode** mpBuckets;                  // 0x04
     unsigned mBucketCount;              // 0x08
     unsigned mSize;                     // 0x0c
     HashTable* insert_node(HTInsertOut* out, const EString* key, unsigned flag); // 0x00a6a810
+    void DoFreeNodesStr(HNode** buckets, unsigned count);                         // 0x006a85b0
+    void DoFreeNodesKey(HNode** buckets, unsigned count);                         // 0x007611f0
+    void DoInsertValueKey(HTInsertOut* out, const KeyPair* pair, unsigned flag);  // 0x00594b60
 };
-
-struct Key { int m0; int m4; };         // 8-byte resource key
-struct KeyPair { Key mKey; int mValue; };
 
 struct Ctx2 {
     char _pad00[0xc];
@@ -835,8 +838,7 @@ bool Ctx2::Read(void* stream)
     }
 
     // ---- 8-byte-keyed node table (this+0x68) -------------------------------
-    ((void (__thiscall*)(void*, void**, unsigned))0x007611f0)
-        (&mKeyMap, (void**)mKeyMap.mpBuckets, mKeyMap.mBucketCount);
+    mKeyMap.DoFreeNodesKey(mKeyMap.mpBuckets, mKeyMap.mBucketCount);
     mKeyMap.mSize = 0;
     IO_ReadInt32(stream, &id, 1, 0);
     while (id >= 0) {
@@ -845,14 +847,12 @@ bool Ctx2::Read(void* stream)
         pair.mKey = key;
         pair.mValue = id;
         HTInsertOut out;
-        ((void (__thiscall*)(void*, void*, const void*, unsigned))0x00594b60)
-            (&mKeyMap, &out, &pair, 0);
+        mKeyMap.DoInsertValueKey(&out, &pair, 0);
         IO_ReadInt32(stream, &id, 1, 0);
     }
 
     // ---- string-keyed node table (this+0x48) -------------------------------
-    ((void (__thiscall*)(void*, void**, unsigned))0x006a85b0)
-        (&mStrMap, (void**)mStrMap.mpBuckets, mStrMap.mBucketCount);
+    mStrMap.DoFreeNodesStr(mStrMap.mpBuckets, mStrMap.mBucketCount);
     mStrMap.mSize = 0;
     str.begin = g_01667bac;
     str.end = g_01667bac;
