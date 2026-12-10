@@ -130,7 +130,7 @@ float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight
 extern const float  kOne;                 // 0x01485720  1.0f
 extern const float  g_negOne;             // 0x013eb1bc -1.0f
 extern const float  g_f13ec480;           // 0x013ec480
-extern const float kDefaultRiseSetScale = 10.0f;
+extern const float kDefaultRiseSetScale;  // 0x0140c6e4
 extern const float  g_f13ec5b4;           // 0x013ec5b4
 extern const float  g_f1471064;           // 0x01471064
 extern const float  g_f13f08c0;           // 0x013f08c0
@@ -279,7 +279,10 @@ struct LightCfg {
     char  pad135[3];                 // +0x135
     float m138, m13c, m140;          // +0x138
     LightCfg();
+    LightCfg(const LightCfg& x);                      // 0x00708100
+    ~LightCfg();                                      // 0x007067f0
 };
+typedef char LightCfgSizeCheck[sizeof(LightCfg) == 0x144 ? 1 : -1];  // retail cLightingConfig size
 struct EnvSample {
     char pad00;
     unsigned char bandsByte;         // +1
@@ -346,7 +349,7 @@ struct Vec4 {
     Vector4* mpBegin;
     Vector4* mpEnd;
     Vector4* mpCapacity;
-    Vector4* DoRealloc(uint32_t n, const Vector4* first, const Vector4* last);
+    Vector4* DoRealloc(uint32_t n, const Vector4* first, const Vector4* last);   // 0x0077d6c0
     Vec4& operator=(const Vec4& x);
     Vector4* DoInsertValues(Vector4* position, Vector4* source);
     void InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value);
@@ -443,7 +446,7 @@ void FillVec4(Vector4* first, Vector4* last, const Vector4* value);        // 0x
 void UninitFillVec4(Vector4* first, uint32_t n, const Vector4* value);     // 0x705ec0
 struct SHObject { char pad[0x24]; };
 void CopySHO(SHObject* first, SHObject* last, SHObject* result);                 // 0x707630
-void UninitCopySHO5(SHObject** out, SHObject* src, SHObject* dst, SHObject* dstEnd, SHObject* srcEnd); // 0x706c80
+void UninitCopySHO5(SHObject** out, SHObject* first, SHObject* last, SHObject* dst, SHObject* tag); // 0x706c80
 struct VecSHO {
     SHObject* mpBegin;      // +0x00
     SHObject* mpEnd;        // +0x04
@@ -564,6 +567,10 @@ extern float g_lm_f1;   // 0x1535984
 extern float g_lm_f2;   // 0x1535988
 extern float g_defAmbient[3];                                   // 0x015359f8
 extern uint32_t g_cfgAmbient[3];                                // 0x01629884
+extern const float g_1488874;                                   // 0x01488874 scale of the default ambient
+extern const float g_1485ac0;                                   // 0x01485ac0 default light tint (0.7)
+extern float g_13eb8b0;                                         // 0x013eb8b0 sign mask (-0.0f)
+static inline float FlipSign(float v) { return _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(v), _mm_set_ss(g_13eb8b0))); }
 struct __declspec(novtable) LmBase0_709c40 {
     virtual void lm_v0() = 0;
 };
@@ -845,10 +852,13 @@ struct FixedVec4 {
     ~FixedVec4() { if (mpBegin && mpBegin != mpPool) EastlFree(mpBegin); }
     Vec4u& operator[](int i) { return mpBegin[i]; }
 };
+extern const float g_1535af8;   // 0x01535af8 luminance weight of red
+extern const float g_1535afc;   // 0x01535afc luminance weight of green
+extern const float g_1535b00;   // 0x01535b00 luminance weight of blue
 static inline Vector4_s0070_a5b0 Desaturate(const Vector4_s0070_a5b0& v, float t)
 {
     Vector4_s0070_a5b0 c = v;
-    float lum = v.y * 0.587f + v.x * 0.299f + v.z * 0.114f;
+    float lum = v.y * g_1535afc + v.x * g_1535af8 + v.z * g_1535b00;
     Vector4_s0070_a5b0 gray(_mm_set_ps(c.w, lum, lum, lum));
     return Vector4_s0070_a5b0(_mm_add_ps(_mm_mul_ps(_mm_sub_ps(v.m, gray.m), _mm_set1_ps(t)), gray.m));
 }
@@ -1026,10 +1036,18 @@ inline int VariantCount(EA::Variant* v)
         return static_cast<int>(reinterpret_cast<const uint32_t*>(v)[2]);
     return v->mTypeId != 0;
 }
-const cSPVector3& DefaultVector3();          // 0x006BB5E0
-const cSPColorRGB& DefaultColorRGB();        // 0x006BB600
-const EA::ResourceMan::Key& DefaultKey();    // 0x006BB640
+const cSPVector3& FUN_006bb5e0();            // default vector
+const cSPColorRGB& FUN_006bb600();           // default colour
+const EA::ResourceMan::Key& FUN_006bb640();   // default key
 extern const cSPColorRGB kColorWhite;        // 0x01629884
+extern const float g_13ec4b8;                // 0x013ec4b8 vector epsilon (1e-8)
+extern const float g_13f1160;                // 0x013f1160 HDR cube map scale (256)
+extern const float g_13f11c8;                // 0x013f11c8 range epsilon (1e-6)
+extern const float g_140c658;                // 0x0140c658 degrees to radians
+extern const double g_13f5628;               // 0x013f5628 3.0
+struct VariantBoolAccess {
+    bool* GetBool();    // 0x0041e920 (Property::GetBool)
+};
 
 inline const float& AsFloat(EA::Variant* p)
 {
@@ -1041,27 +1059,27 @@ inline const cSPVector3& AsVector3(EA::Variant* p)
 {
     if (p->mTypeId == 0x31 || p->mTypeId == 0x10)
         return *static_cast<const cSPVector3*>(VariantStorage(p));
-    return DefaultVector3();
+    return FUN_006bb5e0();
 }
 inline const cSPColorRGB& AsColorRGB(EA::Variant* p)
 {
     if (p->mTypeId == 0x32 || p->mTypeId == 0x10)
         return *static_cast<const cSPColorRGB*>(VariantStorage(p));
-    return DefaultColorRGB();
+    return FUN_006bb600();
 }
 inline const EA::ResourceMan::Key& AsKey(EA::Variant* p)
 {
     if (p->mTypeId == 0x20 || p->mTypeId == 0x10)
         return *static_cast<const EA::ResourceMan::Key*>(VariantStorage(p));
-    return DefaultKey();
+    return FUN_006bb640();
 }
 
+bool FUN_006a0a70(const SP::cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);   // GetPropertyArrayColorRGB
 namespace SP {
 bool GetPropertyAsColorRGB(const cPropertyList* list, uint32_t key, cSPColorRGB* out);             // 0x006A11B0
 bool GetPropertyAsVector2(const cPropertyList* list, uint32_t key, cSPVector2* out);               // 0x006A10C0
 bool GetPropertyAsVector4(const cPropertyList* list, uint32_t key, cSPVector4* out);               // 0x006A1160
 bool GetPropertyArrayVector3(const cPropertyList* list, uint32_t key, int* count, cSPVector3** out);// 0x006A0990
-bool GetPropertyArrayColorRGB(const cPropertyList* list, uint32_t key, int* count, cSPColorRGB** out);// 0x006A0A70
 bool GetPropertyArrayVector4(const cPropertyList* list, uint32_t key, int* count, cSPVector4** out);// 0x006A0A00
 void RemoveNormalizationConstants(int numBands, SseVec4* coeffs);                                  // 0x00783830
 void ApplyNormalizationConstants(int numBands, SseVec4* coeffs);                                   // 0x00783590
@@ -1177,9 +1195,9 @@ inline bool GetFloatProperty(const SP::cPropertyList* props, uint32_t key, float
 inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline cSPVector3 Normalize(const cSPVector3& v)
 {
-    float lenSq = Dot(v, v) + 1e-8f;
+    float lenSq = Dot(v, v) + g_13ec4b8;
     float len = sqrtf(lenSq);
-    float inv = 1.0f / len;
+    float inv = kOne / len;
     return MakeVec3(v.x * inv, inv * v.y, inv * v.z);
 }
 // ---- items of slice s0070aed0 end
@@ -1262,19 +1280,19 @@ virtual void m9();
 virtual void m10();
     virtual void Unsubscribe(void* handler, int msg, int a3);
 };
-cLightingConfig* __cdecl ConfigUninitCopy(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst); // 0x00708500
-void             __cdecl ConfigDestruct(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst);   // 0x00706d60
-cLightingConfig* __cdecl ConfigCopyBackward(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dstEnd); // 0x00708f00
-cLightingConfig* __cdecl ConfigUninitFillN(cLightingConfig* dst, unsigned n, const cLightingConfig* value, cLightingConfig* extra); // 0x00708480
-cLightingConfig* __cdecl ConfigUninitMoveN(cLightingConfig* out, cLightingConfig* first, cLightingConfig* last, const cLightingConfig* value); // 0x00708400
-void             __cdecl ConfigFill(cLightingConfig* first, cLightingConfig* last, const cLightingConfig* value);   // 0x0070a270
+LightCfg* __cdecl ConfigUninitCopy(LightCfg* first, LightCfg* last, LightCfg* dst); // 0x00708500
+void             __cdecl ConfigDestruct(LightCfg* first, LightCfg* last, LightCfg* dst);   // 0x00706d60
+LightCfg* __cdecl ConfigCopyBackward(LightCfg* first, LightCfg* last, LightCfg* dstEnd); // 0x00708f00
+LightCfg* __cdecl ConfigUninitFillN(LightCfg* dst, unsigned n, const LightCfg* value, LightCfg* tag); // 0x00708480
+LightCfg** __cdecl ConfigUninitCopyOut(LightCfg** out, LightCfg* first, LightCfg* last, LightCfg* dst, LightCfg* tag); // 0x00708400
+void             __cdecl ConfigFill(LightCfg* first, LightCfg* last, const LightCfg* value);   // 0x0070a270
 struct ConfigVec {
-    cLightingConfig* mpBegin;     // +0x00
-    cLightingConfig* mpEnd;       // +0x04
-    cLightingConfig* mpCapacity;  // +0x08
+    LightCfg* mpBegin;     // +0x00
+    LightCfg* mpEnd;       // +0x04
+    LightCfg* mpCapacity;  // +0x08
 
-    void DoInsertValue(cLightingConfig* position, const cLightingConfig& value);
-    void DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value);
+    void DoInsertValue(LightCfg* position, const LightCfg& value);
+    void DoInsertValues(LightCfg* position, unsigned n, const LightCfg& value);
 };
 struct cLightingWorld_s0070_ced0 {
     unsigned char _b[0x670];
@@ -2823,16 +2841,17 @@ void Vec4::InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const Vector4 temp = *value;
+            const __m128 tempValue = *(const __m128*)value;
+            const Vector4* temp = (const Vector4*)&tempValue;
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             if (n < nExtra) {
                 UninitCopyVec4(mpEnd - n, mpEnd, mpEnd);
                 CopyBackVec4(position, mpEnd - n, mpEnd);
-                FillVec4(position, position + n, &temp);
+                FillVec4(position, position + n, temp);
             } else {
-                UninitFillVec4(mpEnd, n - nExtra, &temp);
+                UninitFillVec4(mpEnd, n - nExtra, temp);
                 UninitCopyVec4(position, mpEnd, mpEnd + (n - nExtra));
-                FillVec4(position, mpEnd, &temp);
+                FillVec4(position, mpEnd, temp);
             }
             mpEnd += n;
         }
@@ -2846,7 +2865,11 @@ void Vec4::InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value)
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5)
                               : 0;
         Vector4* pNewEnd = UninitCopyVec4(mpBegin, position, pNewData);
-        UninitFillVec4(pNewEnd, n, value);
+        Vector4* pFill = pNewEnd;
+        for (uint32_t i = n; i > 0; --i, ++pFill) {
+            if (pFill)
+                *(__m128*)pFill = *(const __m128*)value;
+        }
         pNewEnd = UninitCopyVec4(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             EastlFree(mpBegin);
@@ -2937,8 +2960,8 @@ void Deque38::PopDestroy()
 VecSHO& VecSHO::operator=(const VecSHO& x)
 {
     if (this != &x) {
-        const uint32_t n = (uint32_t)((x.mpEnd - x.mpBegin) / 0x24);
-        if (n > (uint32_t)((mpCapacity - mpBegin) / 0x24)) {
+        const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
             SHObject* pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
             if (mpBegin && ((int*)mpBegin)[-1] != 0)
                 EastlFree(mpBegin);
@@ -2946,14 +2969,14 @@ VecSHO& VecSHO::operator=(const VecSHO& x)
             mpEnd = pNewData + n;
             mpCapacity = mpEnd;
         } else {
-            const uint32_t nSize = (uint32_t)((mpEnd - mpBegin) / 0x24);
+            const uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
             if (n <= nSize) {
                 CopySHO(x.mpBegin, x.mpEnd, mpBegin);
                 mpEnd = mpBegin + n;
             } else {
                 CopySHO(x.mpBegin, x.mpBegin + nSize, mpBegin);
-                SHObject* out = x.mpEnd;
-                UninitCopySHO5(&out, x.mpBegin + nSize, mpEnd, mpEnd, x.mpEnd);
+                SHObject* out;
+                UninitCopySHO5(&out, x.mpBegin + nSize, x.mpEnd, mpEnd, x.mpEnd);
                 mpEnd = mpBegin + n;
             }
         }
@@ -3212,11 +3235,11 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
     PreUpdate();
     Config* cfg = mCfg;
     if (!cfg) {
-        mAmbient[0] = g_defAmbient[0] * 0.1f;
-        mAmbient[1] = g_defAmbient[1] * 0.1f;
-        mAmbient[2] = g_defAmbient[2] * 0.1f;
-        mDirLights.push_back(PackDirLight(Vec3(1.0f, 1.0f, 1.0f), Vec3(1.0f, 0.7f, 1.0f)));
-        mDirLights.push_back(PackDirLight(Vec3(-1.0f, -1.0f, -1.0f), Vec3(0.7f, 1.0f, 1.0f)));
+        mAmbient[0] = g_defAmbient[0] * g_1488874;
+        mAmbient[1] = g_defAmbient[1] * g_1488874;
+        mAmbient[2] = g_defAmbient[2] * g_1488874;
+        mDirLights.push_back(PackDirLight(Vec3(kOne, kOne, kOne), Vec3(kOne, g_1485ac0, kOne)));
+        mDirLights.push_back(PackDirLight(Vec3(g_negOne, g_negOne, g_negOne), Vec3(g_1485ac0, kOne, kOne)));
     } else {
         ((uint32_t*)mAmbient)[0] = g_cfgAmbient[0];
         ((uint32_t*)mAmbient)[1] = g_cfgAmbient[1];
@@ -3250,9 +3273,9 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
             for (int off = 0; off < 0x70; off += 0x1c, i++, mask = (mask << 1) | (mask >> 31)) {
                 if (i < 7 && FlagSet(mCfg->mFlags, mask)) {
                     Config* c = mCfg;
-                    float n1 = -*(float*)((char*)c + off + 0x18);
-                    float n2 = -*(float*)((char*)c + off + 0x1c);
-                    float n3 = -*(float*)((char*)c + off + 0x20);
+                    float n1 = FlipSign(*(float*)((char*)c + off + 0x18));
+                    float n2 = FlipSign(*(float*)((char*)c + off + 0x1c));
+                    float n3 = FlipSign(*(float*)((char*)c + off + 0x20));
                     float d1 = *(float*)((char*)c + off + 0xc) - mAmbient[1];
                     float d2 = *(float*)((char*)c + off + 0x10) - mAmbient[2];
                     float d0 = *(float*)((char*)c + off + 8) - mAmbient[0];
@@ -3671,7 +3694,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     if (props) {
         EA::Variant* camProp;
         if (props->GetProperty(0x100eac6, const_cast<const EA::Variant**>(&camProp)) && camProp->mTypeId == 1)
-            config->mbCameraSpaceLighting = *static_cast<const bool*>(VariantStorage(camProp));
+            config->mbCameraSpaceLighting = *reinterpret_cast<VariantBoolAccess*>(camProp)->GetBool();
     }
 
     // skylight colour and strength
@@ -3721,11 +3744,11 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     // explicit SH coefficients
     int count;
     cSPColorRGB* shColors;
-    if (SP::GetPropertyArrayColorRGB(props, 0x100eac5, &count, &shColors)) {
+    if (FUN_006a0a70(props, 0x100eac5, &count, &shColors)) {
         memset(coeffs, 0, sizeof(coeffs));
         int n = eastl::min(count, mNumSHCoeffs);
         for (int j = 0; j < n; ++j)
-            coeffs[j] = SseVec4(shColors[j].x, shColors[j].y, shColors[j].z, 1.0f);
+            coeffs[j] = SseVec4(shColors[j].x, shColors[j].y, shColors[j].z, kOne);
         SP::RemoveNormalizationConstants(mNumSHBands, coeffs);
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784b9);
     }
@@ -3753,7 +3776,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
             EA::ResourceMan::GetManager()->GetResource(key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
             SP::FindSHCoeffsFromHDRCubeMap(res.get(), mNumSHBands, coeffs);
             for (int j = 0; j < mNumSHCoeffs; ++j)
-                coeffs[j] *= 256.0f;
+                coeffs[j] *= g_13f1160;
             AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784d9);
         }
     }
@@ -3763,7 +3786,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
         float zh[31];
         int n = VariantCount(prop);
         SP::CalcAtmosphereZH(n, static_cast<const cSPVector4*>(VariantStorage(prop)), mNumSHBands, zh);
-        float k = static_cast<float>(1.0 / sqrt(3.0));
+        float k = static_cast<float>(1.0 / sqrt(g_13f5628));
         cSPVector3 dir = MakeVec3(k, k, k);
         SP::RotateZHToSH(dir, mNumSHBands, zh, coeffs);
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x56784e9);
@@ -3781,7 +3804,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
             AddVec3(*reinterpret_cast<cSPVector3*>(&coeffs[(j + 1) * j]), ScaleVec3(hemi[0], c));
         }
         for (j = 0; j < mNumSHBands; ++j) {
-            if (j & 1) zh[j] = -zh[j];
+            if (j & 1) zh[j] = FlipSign(zh[j]);
         }
         if (count == 1) {
             for (j = 0; j < mNumSHBands; ++j) {
@@ -3826,17 +3849,17 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
             cSPColorRGB specular = kColorWhite;
             SP::GetPropertyAsColorRGB(props, 0x100eacf, &specular);
             SP::AddGroundBounce(mNumSHBands, config->mSHCoeffs.mpBegin,
-                            SseVec4(diffuse.x, diffuse.y, diffuse.z, 1.0f),
-                            SseVec4(specular.x, specular.y, specular.z, 1.0f));
+                            SseVec4(diffuse.x, diffuse.y, diffuse.z, kOne),
+                            SseVec4(specular.x, specular.y, specular.z, kOne));
         }
     }
     if (!config->mSHCoeffs.empty())
         SP::ApplyNormalizationConstants(mNumSHBands, config->mSHCoeffs.mpBegin);
 
     GetFloatProperty(props, 0x2478ed7, &config->mPlanetAtmosphere);
-    float angle = 1.0f;
+    float angle = kOne;
     GetFloatProperty(props, 0x64dab03, &angle);
-    config->mBounceDiffCos = cosf(angle * 0.017453292f);
+    config->mBounceDiffCos = static_cast<float>(cos(static_cast<double>(angle * g_140c658)));
     GetFloatProperty(props, 0x696cb45, &config->mBounceSpec);
     GetFloatProperty(props, 0x2478eda, &config->mAtmDensity);
     GetFloatProperty(props, 0x2478edb, &config->mAtmPower);
@@ -3847,13 +3870,13 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     {
         EA::Variant* p;
         if (props->GetProperty(0x2478ee0, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mSunInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
+            config->mSunInvRange = kOne / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
     }
     GetFloatProperty(props, 0x2478ee1, &config->mNightStart);
     {
         EA::Variant* p;
         if (props->GetProperty(0x2478ee2, const_cast<const EA::Variant**>(&p)) && p->mTypeId == 0xd)
-            config->mNightInvRange = 1.0f / (*static_cast<const float*>(VariantStorage(p)) + 1e-6f);
+            config->mNightInvRange = kOne / (*static_cast<const float*>(VariantStorage(p)) + g_13f11c8);
     }
     SP::GetPropertyAsVector2(props, 0x49b94d5, &config->mCelThreshold);
     SP::GetPropertyAsVector2(props, 0x49b94d6, &config->mCelRange);
@@ -3978,35 +4001,35 @@ void SlotVecCreateLocal(void* self, const void* init)
 }
 
 // @ 0x0070ced0
-void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& value)
+void ConfigVec::DoInsertValue(LightCfg* position, const LightCfg& value)
 {
     if (mpEnd != mpCapacity) // size < capacity
     {
-        const cLightingConfig* pValue = &value;
+        const LightCfg* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
             ++pValue;
-        new ((void*)mpEnd) cLightingConfig(*(mpEnd - 1));
+        new ((void*)mpEnd) LightCfg(*(mpEnd - 1));
         ConfigCopyBackward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
+        *reinterpret_cast<cLightingConfig_s0070_8100*>(position) = *reinterpret_cast<const cLightingConfig_s0070_8100*>(pValue);
         ++mpEnd;
     }
     else // size == capacity
     {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
-        cLightingConfig* pNewData;
+        LightCfg* pNewData;
         if (nNewSize == 0)
             pNewData = 0;
         else
-            pNewData = (cLightingConfig*)EAlloc(nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+            pNewData = (LightCfg*)EAlloc(nNewSize * sizeof(LightCfg), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
 
-        cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
+        LightCfg* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
         ConfigDestruct(mpBegin, position, pNewData);
-        new ((void*)pNewEnd) cLightingConfig(value);
-        cLightingConfig* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + 1);
+        new ((void*)pNewEnd) LightCfg(value);
+        LightCfg* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + 1);
         ConfigDestruct(position, mpEnd, pNewEnd + 1);
 
-        cLightingConfig* pOld = mpBegin;
+        LightCfg* pOld = mpBegin;
         if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))
             EFree(pOld);
 
@@ -4017,50 +4040,55 @@ void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& 
 }
 
 // @ 0x0070d080
-void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value)
+void ConfigVec::DoInsertValues(LightCfg* position, unsigned n, const LightCfg& value)
 {
-    if (n > (unsigned)(mpCapacity - mpEnd))
+    if (n <= (unsigned)(mpCapacity - mpEnd))
+    {
+        if (n > 0)
+        {
+            LightCfg temp(value);
+            LightCfg* pOut;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            if (n < nExtra)
+            {
+                LightCfg* pOldEnd = mpEnd;
+                ConfigUninitCopyOut(&pOut, pOldEnd - n, pOldEnd, pOldEnd, pOut);
+                mpEnd += n;
+                ConfigCopyBackward(position, pOldEnd - n, pOldEnd);
+                ConfigFill(position, position + n, &temp);
+            }
+            else
+            {
+                LightCfg* pOldEnd = mpEnd;
+                ConfigUninitFillN(pOldEnd, n - nExtra, &temp, pOut);
+                mpEnd += n - nExtra;
+                ConfigUninitCopyOut(&pOut, position, pOldEnd, mpEnd, pOut);
+                mpEnd += nExtra;
+                ConfigFill(position, pOldEnd, &temp);
+            }
+        }
+    }
+    else
     {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
-        unsigned nNewSize = nPrevSize + n;
-        if (nNewSize < nGrowSize)
-            nNewSize = nGrowSize;
-        cLightingConfig* pNewData = (nNewSize == 0)
-            ? 0 : (cLightingConfig*)EAlloc(nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        const unsigned nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        LightCfg* pNewData = (nNewSize == 0)
+            ? 0 : (LightCfg*)EAlloc(nNewSize * sizeof(LightCfg), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
 
-        cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
+        LightCfg* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
         ConfigDestruct(mpBegin, position, pNewData);
         ConfigUninitFillN(pNewEnd, n, &value, mpBegin);
-        cLightingConfig* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + n);
+        LightCfg* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + n);
         ConfigDestruct(position, mpEnd, pNewEnd + n);
 
-        cLightingConfig* pOld = mpBegin;
+        LightCfg* pOld = mpBegin;
         if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))
             EFree(pOld);
 
         mpBegin = pNewData;
         mpEnd = pEnd;
         mpCapacity = pNewData + nNewSize;
-    }
-    else if (n != 0)
-    {
-        cLightingConfig temp(value);
-        const unsigned nExtra = (unsigned)(mpEnd - position);
-        if (n < nExtra)
-        {
-            ConfigUninitMoveN(0, mpEnd - n, mpEnd, &temp);
-            ConfigCopyBackward(position, mpEnd - n, mpEnd);
-            ConfigFill(position, position + n, &temp);
-        }
-        else
-        {
-            ConfigUninitFillN(mpEnd, n - nExtra, &temp, mpEnd);
-            ConfigUninitMoveN(0, position, mpEnd, &temp);
-            ConfigFill(position, mpEnd, &temp);
-        }
-        mpEnd += n;
-        temp.~cLightingConfig();
     }
 }
 
@@ -4438,15 +4466,15 @@ void RotateSHAroundZ(float angle, int n, float* v)
     __m128 cob = _mm_set1_ps(co);
     __m128 sib = _mm_set1_ps(si);
 
-    __m128 lo1 = _mm_loadu_ps((const float*)&q[1]);
-    __m128 hi1 = _mm_loadu_ps((const float*)&q[3]);
-    _mm_storeu_ps((float*)&q[3], _mm_sub_ps(_mm_mul_ps(hi1, cob), _mm_mul_ps(lo1, sib)));
-    _mm_storeu_ps((float*)&q[1], _mm_add_ps(_mm_mul_ps(lo1, cob), _mm_mul_ps(hi1, sib)));
+    __m128 lo1 = _mm_load_ps((const float*)&q[1]);
+    __m128 hi1 = _mm_load_ps((const float*)&q[3]);
+    _mm_store_ps((float*)&q[3], _mm_sub_ps(_mm_mul_ps(hi1, cob), _mm_mul_ps(lo1, sib)));
+    _mm_store_ps((float*)&q[1], _mm_add_ps(_mm_mul_ps(lo1, cob), _mm_mul_ps(hi1, sib)));
 
     if (n < 3)
         return;
 
-    float cs[1024];
+    float cs[256];
     cs[0] = co;
     cs[1] = si;
     for (int i = 2; i < n; i++) {
@@ -4462,10 +4490,10 @@ void RotateSHAroundZ(float angle, int n, float* v)
             __m128 sm = _mm_set1_ps(cs[2 * (m - 1) + 1]);
             int lidx = i * i + i - m;
             int hidx = i * i + i + m;
-            __m128 lv = _mm_loadu_ps((const float*)&q[lidx]);
-            __m128 hv = _mm_loadu_ps((const float*)&q[hidx]);
-            _mm_storeu_ps((float*)&q[hidx], _mm_sub_ps(_mm_mul_ps(cm, hv), _mm_mul_ps(sm, lv)));
-            _mm_storeu_ps((float*)&q[lidx], _mm_add_ps(_mm_mul_ps(sm, hv), _mm_mul_ps(cm, lv)));
+            __m128 lv = _mm_load_ps((const float*)&q[lidx]);
+            __m128 hv = _mm_load_ps((const float*)&q[hidx]);
+            _mm_store_ps((float*)&q[hidx], _mm_sub_ps(_mm_mul_ps(cm, hv), _mm_mul_ps(sm, lv)));
+            _mm_store_ps((float*)&q[lidx], _mm_add_ps(_mm_mul_ps(sm, hv), _mm_mul_ps(cm, lv)));
         }
     }
 }
