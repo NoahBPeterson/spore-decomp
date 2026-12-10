@@ -1065,10 +1065,53 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
 }
 
 // @ 0x00805740
-void DrawArc(void* self, float cx, float cy, float r, float start, float end, float seg, int target, float step, float extra)
+struct ArcVertex {
+    float x, y;
+    int color;
+    float u, v;
+};
+void DrawArc(ICanvas2D* canvas, float cx, float cy, float rad, int colorCenter, int colorRim,
+             float a0, float a1, TextureInfo* tex, float step)
 {
-    (void)self; (void)cx; (void)cy; (void)r; (void)start; (void)end;
-    (void)seg; (void)target; (void)step; (void)extra;
+    ArcVertex tri[3] = {
+        { 0.0f, 0.0f, colorRim, 1.0f, 0.0f },
+        { cx, cy, colorCenter, 0.5f, 1.0f },
+        { 0.0f, 0.0f, colorRim, 0.0f, 0.0f },
+    };
+    float prevEnd = a1;
+    if (a1 < a0) {
+        a1 = a0;
+        a0 = prevEnd;
+    }
+    if (rad < 0.1f && tex != 0)
+        rad = tex->mHeight;
+    float sa = sinf(a0);
+    float ca = cosf(a0);
+    tri[0].y = cy - sa * rad;
+    tri[0].x = ca * rad + cx;
+    if (!(a1 > a0))
+        return;
+    do {
+        float d = step;
+        if (a1 - a0 < step)
+            d = a1 - a0;
+        float next = a0 + d;
+        float sn = sinf(next);
+        float cn = cosf(next);
+        tri[2].y = cy - sn * rad;
+        tri[2].x = cn * rad + cx;
+        if (tex != 0) {
+            canvas->DrawTriTex(&tri[0].x, 1, tex);
+        } else {
+            float p0[2] = { tri[0].x, tri[0].y };
+            float p1[2] = { tri[1].x, tri[1].y };
+            float p2[2] = { tri[2].x, tri[2].y };
+            canvas->DrawTriColor(p0, tri[0].color, p1, tri[1].color, p2, tri[2].color);
+        }
+        a0 = next;
+        tri[0].x = tri[2].x;
+        tri[0].y = tri[2].y;
+    } while (a1 > a0);
 }
 
 // @ 0x00805940
