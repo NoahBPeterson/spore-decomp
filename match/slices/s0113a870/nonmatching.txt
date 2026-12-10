@@ -1,0 +1,5 @@
+# va  diff-bytes  reason
+0113a870 12 schedule: placement-constructed player: retail stores the vtable after the engine constructor call and 0x4c before the argument loads; cl stores the vtable first and sinks the 0x4c store past the argument loads. Same calls and writes.
+0113ad50 10 schedule: same stores, same latency update; cl emits the 0x30 store before the 0x28 store and loads the third constant later than retail. Same behaviour.
+0113ba40 60 schedule: reset command; retail peels the first list pop and keeps zero in ebx, cl keeps one loop. Same writes.
+0113c660 8 schedule: same stores as retail; cl emits the 0x30 store before the 0x28 store.
