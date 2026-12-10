@@ -11,7 +11,13 @@ typedef unsigned int   u32;
 // eastl-style hash table node / iterator / table (retail layout, see s00a13fc0)
 // ---------------------------------------------------------------------------
 struct PHNode { u32 hash; void* value; PHNode* next; };   // 12 bytes
-struct HashIter { PHNode* node; PHNode** bucket; };
+// eastl::hashtable_iterator has constructors, so it is returned through a hidden pointer.
+struct HashIter {
+    PHNode* node; PHNode** bucket;
+    HashIter() {}
+    HashIter(const HashIter& o) : node(o.node), bucket(o.bucket) {}
+};
+struct InsRes { HashIter it; bool inserted; InsRes() {} };
 struct NodePair;                                          // {u32 key; void* value;}
 
 struct PHTable {
@@ -32,6 +38,7 @@ struct PHTable {
     HashIter erase(HashIter it);           // 0x00d2c9f0
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
+    void FUN_00a136f0(InsRes* out, const void* pair, int trueType);   // 0x00a136f0 DoInsertValue (ret 12)
 };
 
 // ---------------------------------------------------------------------------
@@ -40,7 +47,6 @@ struct PHTable {
 void* __cdecl FUN_00a206f0();                          // 0x00a206f0 EA::Audio::GetSystemAT
 void* __cdecl EAAllocate(u32 size, const char* name, int flags, int align,
                          const char* file, int line);  // 0x00f473a0
-void  __cdecl FUN_00a136f0(void* table, const void* pair, int unused);  // 0x00a136f0 node insert
 void* __cdecl FUN_00a17090(u32 size);                  // 0x00a17090 operator new
 void* __cdecl FUN_00a17100(void* mem, void* owner);// 0x00a17100 construct property
 void  __cdecl FUN_00a16fd0(void* self, float value);// 0x00a16fd0 set value
@@ -175,7 +181,8 @@ bool Group::Subscribe(void* m)
     pair.key = id;
     pair.value = m;
     ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
-    FUN_00a136f0(t, &pair, 0);
+    InsRes insRes;
+    t->FUN_00a136f0(&insRes, &pair, 0);
     ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
 
     // tell every aggregate that a mixee subscribed
@@ -257,7 +264,8 @@ bool Group::Empty(u32 id, void* m)
     pair.key = ((u32 (__thiscall*)(void*))(*(void***)m)[2])(m);
     ((void (__thiscall*)(void*))(*(void***)m)[0])(m);
     pair.value = m;
-    FUN_00a136f0(t, &pair, 0);
+    InsRes insRes;
+    t->FUN_00a136f0(&insRes, &pair, 0);
     t->erase(it);
     return true;
 }
@@ -292,7 +300,8 @@ void Group::SetProperty(u32 id, float value, bool flag)
     struct Pair { u32 key; void* value; } pair;
     pair.key = id;
     pair.value = p;
-    FUN_00a136f0(t, &pair, 0);
+    InsRes insRes;
+    t->FUN_00a136f0(&insRes, &pair, 0);
 
     void* sys = FUN_00a206f0();
     if (((void* (__thiscall*)(void*, u32))(*(void***)sys)[0xf8 / 4])(sys, id) != 0) {
