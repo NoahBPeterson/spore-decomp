@@ -14,6 +14,7 @@ extern "C" char g_13f6b3c[];
 #include "SP/cCommodityNode.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/cViewer.h"
 #include <float.h>
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
@@ -305,10 +306,11 @@ struct cMineralView : cSpatialObjectView {
     void UpdateMiningTooltip(void* a);                                  // 0xe8ef10
 };
 void* __cdecl GonzagoModelWorld(void* pModel);                                    // 0xb3d520
-void* __cdecl GetToolData(uint32_t id);                                           // 0xd37cb0
-IRefCounted* __cdecl GetToolByKey(uint32_t key);                                  // 0xb6fa60
+struct cMissionMgr {
+    IRefCounted* LookupStrategy(uint32_t key);                                    // 0x00b6fa60 (thiscall, ret 4)
+};
+cMissionMgr* __cdecl GetToolData();                                               // 0xd37cb0
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
-void __cdecl GetCameraLocation(void* a, float* pOut);                             // 0x7c3d30
 extern uint32_t gNestModelName;          // 0x015a88a8
 // ---- items of slice s00e8e0d0 end
 
@@ -733,8 +735,9 @@ void __thiscall cMineralView::OnMouseDown(void* a, void* b)
         return;
 
     const Vector3& highlightPos = pTarget->mSelection.GetPosition();
-    float camPos[4];
-    GetCameraLocation(Viewer(), camPos);
+    cSPVector3 camPosV;
+    ((SP::cViewer*)Viewer())->GetCameraLocationInfo(&camPosV, 0, 0, 0);
+    const float camPos[3] = { camPosV.x, camPosV.y, camPosV.z };
 
     const float dx = camPos[0] - highlightPos.x;
     const float dy = camPos[1] - highlightPos.y;
@@ -765,10 +768,10 @@ void __thiscall cMineralView::UpdateMiningTooltip(void* a)
 
     const int level = pObject->mLevel;
     bool canMine = false;
-    if ((pObject->mFlags & 0x100) == 0 && GetToolData(0) != 0 && level == 4) {
-        IRefCounted* const pToolA = GetToolByKey(0x4ad11866);
-        IRefCounted* const pToolB = GetToolByKey(0x8d61d137);
-        if (pToolA || pToolB)
+    if ((pObject->mFlags & 0x100) == 0 && GetToolData() != 0 && level == 4) {
+        IRefCounted* const pToolA = GetToolData()->LookupStrategy(0x4ad11866);
+        IRefCounted* const pToolB = GetToolData()->LookupStrategy(0x8d61d137);
+        if ((pToolA && VC0(int, pToolA, 0x60) == 3) || (pToolB && VC0(int, pToolB, 0x60) == 3))
             canMine = true;
     }
 

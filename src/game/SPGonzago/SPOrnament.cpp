@@ -220,7 +220,7 @@ extern "C" f32 g_1485720;            // 0x01485720  (_HK_REAL_ONE)
 extern "C" f64 g_1447a10;            // 0x01447a10
 extern "C" u8  g_168e65c;            // 0x0168e65c
 void* __cdecl   FUN_00f21760(void* obj, void* arg);                       // 0x00f21760
-void* __stdcall SP_NounManager(void* arg);                                // 0x00b3d300 (ret 4)
+SP::cGameNounManager* __cdecl SP_NounManager();                            // 0x00b3d300
 extern "C" f64 pow(f64 base, f64 exp);
 struct RelObj;      // reference counted object: vtable slot 1 == Release
 struct RelObj {
@@ -663,20 +663,19 @@ struct U32Vec {
 };
 struct MWModel {
     void**       vt;                     // +0x00
-    uint32_t     mFlags;                 // +0x04
-    uint16_t     pad08;
-    uint8_t      mb06;                   // +0x06
-    uint8_t      pad07;
-    uint32_t     mRefCount;              // +0x40
-    uint32_t     pad44[2];               // +0x44..+0x4b
+    union {
+        uint32_t mFlags;                 // +0x04
+        struct { uint16_t pad04; uint8_t mb06; uint8_t pad07; };   // mb06 is bits 16..23 of the flags
+    };
+    uint8_t      pad08[0x4c - 8];        // +0x08..+0x4b
     Vec3_s00c8_db30         mColor;                 // +0x4c
     float        mAlpha;                 // +0x58
     uint32_t     mID;                    // +0x5c
     void*        mAttachment;            // +0x60
     void*        mpOwner;                // +0x64
-    uint32_t     pad68;
-    Vec3_s00c8_db30         mBBoxMax;               // +0x6c (.y @ +0x78)
-    Vec3_s00c8_db30         mBBoxMin;               // +0x74
+    uint32_t     pad68[4];               // +0x68..+0x77
+    float        mBBoxMaxY;              // +0x78
+    uint32_t     pad7c[2];               // +0x7c..+0x83
     float        mCameraLOD;             // +0x84
 };
 struct SpatialPrefix {
@@ -704,6 +703,7 @@ struct Spatial {
     uint8_t  mbFlag_74;                  // +0x74
     uint8_t  pad75[0xa0 - 0x75];         // +0x75..+0x9f
     void*    mpModelWorld_a0;            // +0xa0
+    bool     LoadModelBase(void* pWorld);   // 0x00c8a550 (thiscall, ret 4)
 };
 struct ModelList {
     MWModel** mBegin;                    // +0x00/+0x108
@@ -775,9 +775,11 @@ virtual void v37();
 virtual void v38();
 virtual void v39();
 };
-void*   Sub_478db0(void* pSlot, void* pModel);      // 0x00478db0
+struct MWModelSlot {                                // a counted-reference slot in TotemPole::mModels
+    MWModel* mpModel;
+    MWModelSlot& Assign(MWModel* pModel);           // 0x00478db0 (thiscall, ret 4)
+};
 void*   CopyRefs(void* pFirst, void* pLast, void* pOut); // 0x005f4e10 (eastl copy_impl::do_copy)
-void*   Sub_c8a550(void* pSelf, void* pWorld);        // 0x00c8a550
 extern const Vec3_s00c8_db30  kSPColorRed;   // 0x0157a9d0
 // ---- items of slice s00c8db30 end
 
@@ -984,8 +986,7 @@ void cInteractiveOrnament_s00c4_04c0::Update_00c408f0(i32 dt)
         if (m != 0)
             m->Notify();
     } else {
-        void* nm = SP_NounManager(this);
-        (**(void (__thiscall**)(void*, void*))(*(void***)nm + 0xd))(nm, this);
+        SP_NounManager()->RemoveNoun((SP::cGameData*)this);
         mTimer_244 = 0;
     }
 }
@@ -1185,22 +1186,15 @@ void __cdecl F8db30(IOObject* pStream, Vec0C* pVec)
 // @ 0x00c8dc10
 void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const Vec3_s00c8_db30& rColor)
 {
-    if (pSelf->mpModelFactory_d4 != 0) {
-        unsigned int nKey;
-        if (nMode == 0) {
-            nKey = 0xa1001c58;
-        } else if (nMode == 1) {
-            nKey = 0xbcb8a199;
-        } else {
-            goto append;
-        }
+    if (pSelf->mpModelFactory_d4 != 0 && nMode <= 1) {
+        unsigned int nKey = (nMode == 0) ? 0xa1001c58 : 0xbcb8a199;
         {
             IRawIface* pFactory = (IRawIface*)pSelf->mpModelFactory_d4;
             MWModel* pModel = (MWModel*)((void*(__thiscall*)(void*, unsigned int, unsigned int, int))
                                          (*(void***)pFactory)[0x0c / 4])(pFactory, nKey, 0xf37c24e6, 2);
             if (pModel != 0) {
                 unsigned int nSeg = (unsigned int)(pSelf->mSegmentsEnd - pSelf->mSegmentsBegin);
-                Sub_478db0(&pSelf->mModels.mBegin[nSeg], pModel);
+                ((MWModelSlot*)&pSelf->mModels.mBegin[nSeg])->Assign(pModel);
                 {
                     MWModel* pOld = (MWModel*)pModel->mpOwner;
                     if (pOld != (MWModel*)pSelf) {
@@ -1218,7 +1212,7 @@ void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const V
                 pModel->mColor.z = rColor.z;
                 if ((pModel->mb06 & 1) != 0) {
                     pSelf->mSpatial.mExtentsMax.z =
-                        (pModel->mCameraLOD - pModel->mBBoxMax.y) + pSelf->mSpatial.mExtentsMax.z;
+                        (pModel->mCameraLOD - pModel->mBBoxMaxY) + pSelf->mSpatial.mExtentsMax.z;
                     {
                         float fMidX = (pSelf->mSpatial.mExtentsMin.x + pSelf->mSpatial.mExtentsMax.x) * kOneHalf;
                         float fMidY = (pSelf->mSpatial.mExtentsMin.y + pSelf->mSpatial.mExtentsMax.y) * kOneHalf;
@@ -1238,7 +1232,6 @@ void __fastcall TP_AddSegment(TotemPole* pSelf, int, unsigned int nMode, const V
             }
         }
     }
-append:
     {
         uint32_t* pEnd = pSelf->mSegmentsEnd;
         if (pEnd < pSelf->mSegmentsCap) {
@@ -1344,7 +1337,7 @@ void __fastcall TP_ResetModels(SpatialBody* pSelf)
 // @ 0x00c8e000
 unsigned int __fastcall Spatial_LoadModel(Spatial* pSelf, int, void* pWorld)
 {
-    uint8_t bRet = (uint8_t)Sub_c8a550(pSelf, pWorld);
+    uint8_t bRet = pSelf->LoadModelBase(pWorld);
     {
         void* pOld = pSelf->mpModelWorld_a0;
         if (pWorld != pOld) {
