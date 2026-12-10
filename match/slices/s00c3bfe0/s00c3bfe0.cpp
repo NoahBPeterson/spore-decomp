@@ -116,12 +116,17 @@ void* __cdecl EffectsManager();         // 0x0067ddd0
 void* __cdecl SpaceGameGet();           // 0x01002bd0
 void* __cdecl FUN_010666a0();           // 0x010666a0
 void* __cdecl FUN_004a9b40(void*, void*);  // 0x004a9b40 QuaternionToMatrix(out, q)
-void* __cdecl FUN_00b3d390(void*, void*);  // 0x00b3d390 eastl vector erase
+struct Fn104FA90;
+Fn104FA90* __cdecl ToolManager();           // 0x00b3d390 (takes no arguments)
 Vector3* __cdecl GetCities();           // 0x005c65e0 cCivData::GetCities
-void* __cdecl FUN_00f67d90(void*);      // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
-void* __cdecl FUN_00a1ad60(void*);      // 0x00a1ad60 GetPlayerInventory
-void* __cdecl FUN_0108db30(void*);      // 0x0108db30
-void* __cdecl FUN_00ff3f00(void*);      // 0x00ff3f00 GetActiveTool
+struct Fn00f67d90 { void* __thiscall f(); };    // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
+struct Fn00a1ad60 { void* __thiscall f(); };    // 0x00a1ad60 GetPlayerInventory
+struct Fn0108db30 { void* __thiscall f(); };    // 0x0108db30
+struct Fn00ff3f00 { void* __thiscall f(); };    // 0x00ff3f00 GetActiveTool
+static inline void* FUN_00f67d90(void* self) { return ((Fn00f67d90*)self)->f(); }
+static inline void* FUN_00a1ad60(void* self) { return ((Fn00a1ad60*)self)->f(); }
+static inline void* FUN_0108db30(void* self) { return ((Fn0108db30*)self)->f(); }
+static inline void* FUN_00ff3f00(void* self) { return ((Fn00ff3f00*)self)->f(); }
 void* __cdecl FUN_00c43860(void*);      // 0x00c43860
 void* __cdecl FUN_00bfd4e0(void*);      // 0x00bfd4e0 cCombatant::cCombatant
 void* __cdecl FUN_00ac03d0(void*);      // 0x00ac03d0 cInteractionTarget::cInteractionTarget
@@ -137,9 +142,9 @@ struct FnB63890  { void  __thiscall f(); };                  // 0x00b63890 cGonz
 struct FnAD79D0  { void  __thiscall f(void*, void*); };      // 0x00ad79d0 CamInfo::init
 struct FnAD7AD0  { void  __thiscall f(); };                  // 0x00ad7ad0 cActionTarget::~cActionTarget
 struct FnAE09B0  { void  __thiscall f(int, void*, int); };   // 0x00ae09b0 cTriggerMgr::PostAction
-struct FnAE0930  { void  __thiscall f(const char*, int, int, int, int); }; // 0x00ae0930 cTriggerMgr::PostTrigger
+struct FnAE0930  { void  __thiscall f(const char*, int, int, int, int, int); }; // 0x00ae0930 cTriggerMgr::PostTrigger
 struct Fn1066D60 { void  __thiscall f(); };                  // 0x01066d60
-struct Fn104FA90 { void  __thiscall f(); };                  // 0x0104fa90 cSPToolManager::UseToolStop
+struct Fn104FA90 { void  __thiscall f(void* pTool); };                  // 0x0104fa90 cSPToolManager::UseToolStop
 struct Fn41CB40  { void  __thiscall f(void*); };             // 0x0041cb40 Matrix33::Assign
 struct Fn423650  { void  __thiscall f(void*, void*); };      // 0x00423650 eastl wstring assign(first,last)
 struct Fn105D1D0 { void* __thiscall f(); };                  // 0x0105d1d0
@@ -455,10 +460,10 @@ void cSPGameDataUFO::StartPlayerDeathSequence()
     void* invG = FUN_00a1ad60(GetUFOSimulator());
     void* subG = (char*)invG + 0x34;
     float fB = ((float (__thiscall*)(void*))(*(void**)(*(char**)subG + 0x70)))(subG);
-    (void)fA; (void)fB;
+    *(float*)&camBlock[7] = fA;
+    *(float*)&camBlock[8] = fB;
 
-    U32 postArg[3];
-    ((FnAE09B0*)GetTriggerMgr())->f(0x14a4c5f5, postArg, 0);
+    ((FnAE09B0*)GetTriggerMgr())->f(0x14a4c5f5, camBlock, 0);
 
     void* cnt = FUN_0108db30(GetUFOSimulator());
     const char* trig;
@@ -469,7 +474,7 @@ void cSPGameDataUFO::StartPlayerDeathSequence()
     } else {
         trig = "SPG_PlayerDestroyed_PostPosse";
     }
-    ((FnAE0930*)GetTriggerMgr())->f(trig, 1, 0, 0, 0);
+    ((FnAE0930*)GetTriggerMgr())->f(trig, 1, 0, 0, 0, 0);
 
     void* effects = EffectsManager();
     if (mRef7f0.mpObject != 0) {
@@ -492,8 +497,7 @@ void cSPGameDataUFO::StartPlayerDeathSequence()
     if (tool != 0) {
         ((void (__thiscall*)(void*))(*(void**)(*(char**)tool + 4)))(tool);
         if (((Fn104BD50*)tool)->f()) {
-            void* e = FUN_00b3d390(tool, 0);
-            ((Fn104FA90*)e)->f();
+            ToolManager()->f(tool);
         }
     }
 
