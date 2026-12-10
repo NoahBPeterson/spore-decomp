@@ -15,6 +15,7 @@ extern "C" char g_1667bae[];
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "game/types.h"
+#include "Spui/cUIHints.h"
 #include "SP/cString.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
@@ -307,7 +308,6 @@ struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helpe
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
 struct cTribeDisplayStrategy { void Deactivate(); };   // 0x00ccd050
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
-class cUIHints;
 cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
 void* SP_GetCamRotateTrigger();                      // 0x00cd3e60
 void  FUN_00b706a0(void* self, uint32_t hash);       // 0x00b706a0 (thiscall ret 4)
@@ -2194,7 +2194,6 @@ virtual void Update30(int ms);
                     void f_00b5e9a0(int ms); };
 cSubsysB5e* FUN_00b3d230_s00cd_ef00();
 void* GetCurrentGameMode_00b5b800();
-class cUIHints { public: void UpdateHints_0067c350(int a, int b); void ActivateHint(unsigned int id); };  // ActivateHint 0x0067c830
 cUIHints* FUN_0067cac0_s00cd_ef00();
 struct cMissionLog { void f_00e2f270(int); };
 cMissionLog* FUN_00b3d4f0();
@@ -3362,11 +3361,7 @@ struct cGameNounManager_s00cd_bb10 {
 cTribe_s00cd_bb10* FindClosestNPC(NounVector* vec, uint32_t param,
                        bool (__cdecl* filter)(cTribe_s00cd_bb10*));                     // 0x00cd5810
 cGameNounManager_s00cd_bb10* NounManager_s00cd_bb10();                                             // 0x00b3d300
-class cUIHints_s00cd_bb10 { public:
-    void UpdateHints(int a, int b);                                          // 0x0067c350
-    void ShowHint_0067c830(uint32_t id);
-};
-cUIHints_s00cd_bb10* UIHints();                                                         // 0x0067cac0
+cUIHints* UIHints();                                                         // 0x0067cac0
 struct cHintsB { void Set_0060d860(uint32_t id, ResourceKey* key); };
 cHintsB* GetHintsB();                                                        // 0x0067cb30
 struct cLayoutScripts {
@@ -3592,9 +3587,6 @@ virtual void v10();
     virtual void SetConfigU32(u32 id, char value);  // +0x2c
     virtual u32  GetConfigU32(u32 id);              // +0x30
 };
-struct cUIHints_s00cd_6800 {
-    void UpdateHints(u32 id);               // 0x0067c830
-};
 struct cUIWindow {
     void FUN_00e2f270();                    // 0x00e2f270
 };
@@ -3608,7 +3600,7 @@ extern "C" cGameTimeManager_s00cd_6800*   GameTimeManager_s00cd_6800();         
 extern "C" cGameInputManager_s00cd_6800*  GameInputManager_s00cd_6800();         // 0x00b3d250
 extern "C" cCameraCtl*         GetCameraCtl_s00cd_6800();             // 0x00b3d280
 extern "C" cConfigManager_s00cd_6800*     ConfigManager();            // 0x0067dd30
-extern "C" cUIHints_s00cd_6800*           FUN_0067cac0_s00cd_6800();             // 0x0067cac0
+extern "C" cUIHints*           FUN_0067cac0_s00cd_6800();             // 0x0067cac0
 extern "C" cUIWindow* __stdcall FUN_00b3d4f0_s00cd_6800(int flag);    // 0x00b3d4f0
 cModeObject*                   gpTribeModeObject;          // 0x0169b2c8
 // ---- items of slice s00cd6800 end
@@ -5707,19 +5699,19 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
     if (id == 0x64e70b3) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0x2e573ccf)
             return;
-        FUN_0067cac0()->ActivateHint(0xb2a3fe9e);
+        FUN_0067cac0()->TriggerHint(0xb2a3fe9e);
         return;
     }
     if (id == 0x64d44f9) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0xb3009745)
             return;
-        FUN_0067cac0()->ActivateHint(0x2e573ccf);
+        FUN_0067cac0()->TriggerHint(0x2e573ccf);
         return;
     }
     if (id == 0x64c010f) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0x508fccb5)
             return;
-        FUN_0067cac0()->ActivateHint((uint32_t)SP_GetCamRotateTrigger());
+        FUN_0067cac0()->TriggerHint((uint32_t)SP_GetCamRotateTrigger());
         return;
     }
     if (id == 0x14363974) {
@@ -5746,7 +5738,7 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
     if (id == 0x83861976) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != 0x255c3c16)
             return;
-        FUN_0067cac0()->ActivateHint(0xb3009745);
+        FUN_0067cac0()->TriggerHint(0xb3009745);
         return;
     }
     if (id == 0x5ac72d7c) {
@@ -5760,25 +5752,25 @@ void cTribeModeStrategy::F_cd6130(uint32_t id)
         if (bl) {
             if (al) {
                 FUN_00b706a0(mp_394, 0x2d99d0b);
-                FUN_0067cac0()->ActivateHint(0xf4ff7b8a);
+                FUN_0067cac0()->TriggerHint(0xf4ff7b8a);
                 return;
             } else {
                 FUN_00b706a0(mp_394, 0x391c432);
-                FUN_0067cac0()->ActivateHint(0xa15bb8dd);
+                FUN_0067cac0()->TriggerHint(0xa15bb8dd);
                 return;
             }
         } else {
             if (!al)
                 return;
             FUN_00b706a0(mp_394, 0x69ba7f0d);
-            FUN_0067cac0()->ActivateHint(0xccb2843a);
+            FUN_0067cac0()->TriggerHint(0xccb2843a);
             return;
         }
     }
     if (id == 0x53203528) {
         if (esi != 0 && *(uint32_t*)(esi + 8) != (uint32_t)SP_GetCamRotateTrigger())
             return;
-        FUN_0067cac0()->ActivateHint(0x255c3c16);
+        FUN_0067cac0()->TriggerHint(0x255c3c16);
     }
 }
 
@@ -5941,7 +5933,7 @@ void cTribeModeStrategy::FUN_00cd6800()
         break;
     case 2:
         if (ConfigManager()->GetConfigU32(0x5b5bb5eu) != 0)
-            FUN_0067cac0_s00cd_6800()->UpdateHints(0x508fccb5u);
+            FUN_0067cac0_s00cd_6800()->TriggerHint(0x508fccb5u);
         break;
     }
 }
@@ -7405,7 +7397,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
         cTribe_s00cd_bb10* tribe = NounManager_s00cd_bb10()->GetPlayerTribe();
         int needed = (int)amount;
         if (tribe->GetFoodAmount() < needed) {
-            UIHints()->ShowHint_0067c830(0x41e5e8bf);
+            UIHints()->TriggerHint(0x41e5e8bf);
             return true;
         }
         if (tribe->GetPopulation_00c8f3a0() >= tribe->GetMaxPopulation())
@@ -8300,7 +8292,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         if (!ConfigManager_0067dd30()->GetSetting(0x5b5bb5e) || noA) {
             f_00cd3fb0(0x56d1871);
             mbTutorialHint = false;
-            FUN_0067cac0_s00cd_ef00()->UpdateHints_0067c350(1, 1);
+            FUN_0067cac0_s00cd_ef00()->UpdateHints(1, 1);
             f_00cd6390(0);
             if (FUN_00b3d280())
                 FUN_00b3d280()->field_390 = false;
