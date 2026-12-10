@@ -910,7 +910,7 @@ struct cSPTransform_s00e6_3ac0 {                 // size 0x38
     cSPVector3_s00e6_3ac0 mTranslation;          // +0x4
     float mScale;                     // +0x10
     cSPMatrix3_s00e6_3ac0 mRotation;             // +0x14
-    cSPTransform_s00e6_3ac0* Assign(const cSPTransform_s00e6_3ac0* src);   // 0x00537dc0 (thiscall, ret 4)
+    cSPTransform_s00e6_3ac0* AssignTransform(const cSPTransform_s00e6_3ac0* src);   // 0x00537dc0 (thiscall, ret 4)
 };
 struct RefObj {
     virtual int AddRef();
@@ -1193,7 +1193,10 @@ static inline int MakeKey(int a, int b) {
     else                           { k.hi = (u16)b; k.lo = (u16)a; }
     return *(int*)&k;
 }
-struct Mat3 { float m[9]; void Assign(const void* src); };  // 0x0041cb40
+struct Mat3 {
+    float m[9];
+    void AssignMatrix(const void* src);   // 0x0041cb40 (thiscall, ret 4)
+};
 struct EffDesc_s00e6_6980 {
     u16   a;        // +0x00
     u16   b;        // +0x02
@@ -1237,7 +1240,7 @@ struct cSPTransform_s00e6_7890 {
   float tx, ty, tz;          // 0x04 / 0x08 / 0x0c
   float scale;               // 0x10
   float rot[9];              // 0x14 .. 0x37
-  void Assign(const cSPTransform_s00e6_7890& rhs);   // 0x00537dc0
+  void AssignTransform(const cSPTransform_s00e6_7890& rhs);   // 0x00537dc0
 };
 // ---- items of slice s00e67890 end
 
@@ -1304,7 +1307,7 @@ float* FUN_00e5fc90(void* out, void* cell, int a, int b);    // 0x00e5fc90
 int sChooseRandomLookatTarget(void* cell, int a2, int a3, int* out);
 void FUN_00e68000(void* cell, int a, void* out);
 // Matrix33 copy: one out-of-line Matrix33::operator= (0x0041cb40, this in ecx, source pushed)
-static inline void Matrix33_ctor(void* self, const void* src) { ((Mat3*)self)->Assign(src); }
+static inline void Matrix33_ctor(void* self, const void* src) { ((Mat3*)self)->AssignMatrix(src); }
 bool CreateEffectSafe(void* world, uint32 id, int flags, int** ppEffect);
 struct Handle { int mValue; void ctor(); void dtor(); };
 struct cIVisualEffect {
@@ -2391,7 +2394,7 @@ struct cSPTransform_s00e7_6880 {                 // 0x38 bytes, embedded at cell
     float  mRotation[9];
     void Invert();                                          // 0x0040efa0 (thiscall, no args)
     void Accumulate(const cSPTransform_s00e7_6880& other);  // 0x0040ccb0 (thiscall, ret 4)
-    cSPTransform_s00e7_6880* Assign(const cSPTransform_s00e7_6880& src);   // 0x00537dc0 (thiscall, ret 4)
+    cSPTransform_s00e7_6880* AssignTransform(const cSPTransform_s00e7_6880& src);   // 0x00537dc0 (thiscall, ret 4)
     void BackTransformPoint(float* pt) const;               // 0x004ff6d0 (thiscall, ret 4)
 };
 struct cAnimGroup_s00e7_aa20 {
@@ -2635,7 +2638,15 @@ extern "C" void   FUN_00e514c0(void);                                      // 0x
 extern "C" int    FUN_00e52a40(int a, int b, int c, float f, int d, int e); // 0x00e52a40
 extern "C" void   FUN_00e59170(int a, float f);                            // 0x00e59170 reset
 extern "C" void   FUN_00e72060(void* cell, int a, int b, float dt);        // 0x00e72060
+extern "C" void   FUN_0040ce80(void* t);                                   // 0x0040ce80
+extern "C" void   FUN_00537dc0(void* dst, void* src);                      // 0x00537dc0 operator=
+extern "C" void   FUN_0040ccb0(void* a, void* b);                          // 0x0040ccb0 ComposeTransforms
+extern "C" void   FUN_004ff6d0(void* ctx, void* pt);                       // 0x004ff6d0 BackTransformPoint
+extern "C" void   FUN_0041cb40(void* dst, void* src);                      // 0x0041cb40 Matrix3::Assign
+extern "C" float  FUN_00e6d6d0(int a, int b, int c, int d, int e, int f);  // 0x00e6d6d0
+extern "C" void   FUN_00e62b80(void* t, int a, int b, float f, int c, int d, int e, int g, int h); // 0x00e62b80
 extern "C" void   FUN_00e72200(int handle);                                // 0x00e72200
+extern "C" void* FUN_00e63d60(void* self, void* pos, void* val);    // 0x00e63d60 EASTL insert
 struct cCellCmd_s00e7_a190 {
     char  pad00[4];
     int   x04;               // +0x04
@@ -5135,8 +5146,8 @@ void __cdecl FUN_00e63ac0(CellArray* a)
                 ((RefObj*)part)->Release();
             }
             Cell* last = (Cell*)((char*)a->begin + (n - 1) * 0x74);
-            ((cSPTransform_s00e6_3ac0*)c)->Assign((cSPTransform_s00e6_3ac0*)last);
-            ((cSPTransform_s00e6_3ac0*)((char*)c + 0x38))->Assign((cSPTransform_s00e6_3ac0*)((char*)last + 0x38));
+            ((cSPTransform_s00e6_3ac0*)c)->AssignTransform((cSPTransform_s00e6_3ac0*)last);
+            ((cSPTransform_s00e6_3ac0*)((char*)c + 0x38))->AssignTransform((cSPTransform_s00e6_3ac0*)((char*)last + 0x38));
             void* lp = *(void**)((char*)last + 0x70);
             void* cp = *(void**)((char*)c + 0x70);
             if (lp != cp) {
@@ -5825,8 +5836,10 @@ void FUN_00e66980(void)
     ((Pool_s00e6_6980*)(g + 0x168))->Reset();
     g = gspCellGfx;
     int n = (I(g, 0x161e0) - I(g, 0x161dc)) / 0x74;
+    int objOff = 0;
     for (int i = 0; i < n; ++i) {
-        void** slot = (void**)(I(g, 0x161dc) + i * 0x74 + 0x70);
+        void** slot = (void**)(I(g, 0x161dc) + objOff + 0x70);
+        objOff += 0x74;
         void* p = *slot;
         VCall_i(p, 0xc, 1);
         p = *slot;
@@ -6086,7 +6099,7 @@ void FUN_00e67510(int world, int* ppEffect, int a3, int a4, int a5, int a6, char
         d.pos.y = gCellWorldCenter.y;
         d.pos.z = gCellWorldCenter.z;
         d.scale = g_one_1485720;
-        d.rot.Assign((void*)&gCellIdentityRotation);
+        d.rot.AssignMatrix((void*)&gCellIdentityRotation);
         FUN_00e84150(a5, a6, &d);
         FUN_00e63480((void*)*ppEffect, a3, &d);
         return;
@@ -6386,7 +6399,7 @@ float* FUN_00e67ec0(float* out, int cell, int idx)
 void FUN_00e68000(int cell, int idx, cSPTransform_s00e6_7890* out)
 {
   if (idx == -1) {
-    out->Assign(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
+    out->AssignTransform(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
     return;
   }
   if (*(int*)(cell + 0x248) != 0 && *(int*)(cell + 0xfc) != 0) {
@@ -6411,7 +6424,7 @@ void FUN_00e68000(int cell, int idx, cSPTransform_s00e6_7890* out)
       return;
     }
   }
-  out->Assign(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
+  out->AssignTransform(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
 }
 
 // @ 0x00e68170
@@ -6748,7 +6761,7 @@ static void FUN_00e5f4d0(int handle, float dist, float to, const float* target)
 // @ 0x00e69a90
 int FUN_00e69a90(int idA, int idB, int kind, float duration, float startTime)
 {
-    int cellA = (int)gspCellGame->mCells.Get(idA);
+    int cellA = (int)gspCellGame->mCellPool.GetSafe(idA);
     if (!cellA || *(char*)(cellA + 0x112) != 0) return 0;
     int newState = (kind == 2) ? 0xc : 0xb;
     switch (*(int*)(cellA + 0x18c)) {
@@ -6758,7 +6771,7 @@ int FUN_00e69a90(int idA, int idB, int kind, float duration, float startTime)
             *(int*)(cellA + 0x18c) = newState;
             FUN_00e57a10((char*)cellA, idA);
     }
-    int cellB = (int)gspCellGame->mCells.Get(idB);
+    int cellB = (int)gspCellGame->mCellPool.GetSafe(idB);
     if (cellB) {
         cSPTransform_s00e6_95f0 local;
         FUN_00409930(&local);
@@ -6782,9 +6795,9 @@ int FUN_00e69a90(int idA, int idB, int kind, float duration, float startTime)
 // @ 0x00e69c10
 int FUN_00e69c10(int idA, int idB, int kind, float duration, float startTime)
 {
-    int* cellA = (int*)gspCellGame->mCells.Get(idA);
+    int* cellA = (int*)gspCellGame->mCellPool.GetSafe(idA);
     if (!cellA || *(char*)((int)cellA + 0x112) != 0) return 0;
-    int* cellB = (int*)gspCellGame->mCells.Get(idB);
+    int* cellB = (int*)gspCellGame->mCellPool.GetSafe(idB);
     if (!cellB || *(char*)((int)cellB + 0x112) != 0) return 0;
     *(uint8_t*)(cellA + 0x5e) = 1;
     cellA[0x61] = *cellB;
@@ -6822,9 +6835,9 @@ int FUN_00e69c10(int idA, int idB, int kind, float duration, float startTime)
 // @ 0x00e69e00
 int FUN_00e69e00(int idA, int idB, int kind, float duration, float startTime)
 {
-    int cellA = (int)gspCellGame->mCells.Get(idA);
+    int cellA = (int)gspCellGame->mCellPool.GetSafe(idA);
     if (!cellA || *(char*)(cellA + 0x112) != 0) return 0;
-    int cellB = (int)gspCellGame->mCells.Get(idB);
+    int cellB = (int)gspCellGame->mCellPool.GetSafe(idB);
     if (!cellB) return 0;
     *(uint8_t*)(cellA + 0x178) = 1;
     *(uint8_t*)(cellB + 0x17b) = 1;
@@ -9716,56 +9729,67 @@ void FUN_00e7aa20(int* p, float dt)
         return;
     }
 
-    cSPTransform_s00e7_6880 local;
-    local.mFlags = 0;
-    local.mModCount = 0;
-    local.mTranslation[0] = gFwd_16b3c28;
-    local.mTranslation[1] = gFwd_16b3c2c;
-    local.mTranslation[2] = gFwd_16b3c30;
-    local.mScale = gk_1485720;
-    Matrix33_ctor(local.mRotation, &gMatrix_16b3dac);
-    FUN_00e68000((int)srcCell, p[2], &local);
+    float mat[6];
+    memset(mat, 0, sizeof(mat));
+    mat[0] = gFwd_16b3c28;
+    mat[1] = gFwd_16b3c2c;
+    mat[3] = gFwd_16b3c30;
+    mat[5] = gk_1485720;
+    (void)dt;
 
-    cSPTransform_s00e7_6880* xf = (cSPTransform_s00e7_6880*)(dstCell + 0x48);
-    cSPTransform_s00e7_6880 xfCopy = *xf;      // retail copies through 0x0040ce80
-    float savedScale = xf->mScale;
-    xf->Assign(local);
-    xf->Accumulate(*(const cSPTransform_s00e7_6880*)(p + 4));
-    xf->mScale = savedScale;
-    xf->mModCount += 1;
-    float tx = xf->mTranslation[0];
-    float ty = xf->mTranslation[1];
-    xf->mFlags |= 4;
-    xf->mModCount += 1;
-    xf->mTranslation[0] = tx;
-    xf->mTranslation[1] = ty;
-    xf->mTranslation[2] = 0.0f;
+    char m33[0x1c];
+    FUN_0041cb40(m33, &gMatrix_16b3dac);
+    FUN_00e68000((int)srcCell, p[2], (cSPTransform_s00e7_6880*)mat);
+
+    char* xf = dstCell + 0x48;
+    FUN_0040ce80(xf);
+    float saved58 = *(float*)(dstCell + 0x58);
+    FUN_00537dc0(xf, mat);
+    FUN_0040ccb0(xf, (char*)p + 0x10);
+    *(float*)(dstCell + 0x58) = saved58;
+    *(short*)(dstCell + 0x4a) += 1;
+    float saved4c = *(float*)(dstCell + 0x4c);
+    float saved50 = *(float*)(dstCell + 0x50);
+    *(short*)(xf) |= 4;
+    *(short*)(dstCell + 0x4a) += 1;
+    *(float*)(dstCell + 0x4c) = saved4c;
+    *(float*)(dstCell + 0x50) = saved50;
+    *(float*)(dstCell + 0x54) = 0.0f;
 
     if (*(int*)(dstCell + 0x248) != 0 && *(int*)(dstCell + 0x250) > 1) {
+        char xf2[0x40];
+        FUN_0040ce80(xf2);   // scratch transform copy source (kept logical)
         int* idx = (int*)(dstCell + 0x254);
         for (int i = 0; i < *(int*)(dstCell + 0x250); ++i, ++idx) {
             float* pt = (float*)(*(int*)(gCellGame + 0x4108) + 4 + *idx * 0xc);
-            xfCopy.BackTransformPoint(pt);
+            FUN_004ff6d0(xf, pt);
             float z = pt[2], y = pt[1], x = pt[0];
-            if ((xf->mFlags & 2) != 0) {
-                pt[0] = xf->mRotation[0] * x + xf->mRotation[3] * y + xf->mRotation[6] * z;
-                pt[1] = xf->mRotation[1] * x + xf->mRotation[4] * y + xf->mRotation[7] * z;
-                pt[2] = xf->mRotation[2] * x + xf->mRotation[5] * y + xf->mRotation[8] * z;
+            if ((*(short*)(xf) & 2) != 0) {
+                pt[0] = *(float*)(dstCell + 0x5c) * x + *(float*)(dstCell + 0x68) * y +
+                        *(float*)(dstCell + 0x74) * z;
+                pt[1] = *(float*)(dstCell + 0x60) * x + *(float*)(dstCell + 0x6c) * y +
+                        *(float*)(dstCell + 0x78) * z;
+                pt[2] = *(float*)(dstCell + 0x64) * x + *(float*)(dstCell + 0x70) * y +
+                        *(float*)(dstCell + 0x7c) * z;
             }
-            float s = xf->mScale;
-            pt[0] = pt[0] * s + xf->mTranslation[0];
-            pt[1] = pt[1] * s + xf->mTranslation[1];
-            pt[2] = pt[2] * s + xf->mTranslation[2];
+            float s = *(float*)(dstCell + 0x58);
+            pt[0] = pt[0] * s + *(float*)(dstCell + 0x4c);
+            pt[1] = pt[1] * s + *(float*)(dstCell + 0x50);
+            pt[2] = pt[2] * s + *(float*)(dstCell + 0x54);
         }
     }
 
     int anim = *(int*)(dstCell + 0x248);
     if (anim != 0) {
         int src = FUN_00e516c0((cCell*)dstCell);
-        cAnimGroup_s00e7_aa20* group = (cAnimGroup_s00e7_aa20*)gspCellGfx_s00e6_cbd0->mEffects.Get(anim);
-        float f = FUN_00e6d6d0((cCell*)dstCell);
-        group->Place(xf, *(float*)(dstCell + 0xa0), *(float*)(dstCell + 0x80), f, dstCell + 0xc0,
-                     *(int*)(dstCell + 0x18c), *(int*)(dstCell + 0x24c), src, *(int*)(dstCell + 0x35c));
+        void* ag = (void*)gspCellGame->mCellPool.Next((int*)&anim);
+
+        float f = FUN_00e6d6d0((int)dstCell, (int)(dstCell + 0xc0), *(int*)(dstCell + 0x18c),
+                               *(int*)(dstCell + 0x24c), src, *(int*)(dstCell + 0x35c));
+        FUN_00e62b80(xf, *(int*)(dstCell + 0xa0), *(int*)(dstCell + 0x80), f,
+                     (int)(dstCell + 0xc0), *(int*)(dstCell + 0x18c), *(int*)(dstCell + 0x24c),
+                     src, *(int*)(dstCell + 0x35c));
+        (void)ag;
     }
 }
 
@@ -9986,7 +10010,7 @@ void FUN_00e7b470(void* self, void* other, int a2, void* a3)
 }
 
 // @ 0x00e7b540
-bool __fastcall FUN_00e7b540(cCellMessage* m, int a, float t)
+__declspec(noinline) bool __fastcall FUN_00e7b540(cCellMessage* m, int a, float t)
 {
     switch (m->type) {
     case 10:
@@ -10514,8 +10538,7 @@ void FUN_00e7d370(int region, int* vec, char force)
                             pe[0] = keyv;
                             pe[1] = 0;
                         } else {
-                            IntPair entry(keyv, 0);
-                            ((IntMap*)vec)->DoInsertValue((IntPair*)r, entry);
+                            FUN_00e63d60(vec, r, &keyv);
                         }
                         pos = (int*)((char*)vec[0] + (((char*)r - (char*)base) >> 3) * 8);
                     }
