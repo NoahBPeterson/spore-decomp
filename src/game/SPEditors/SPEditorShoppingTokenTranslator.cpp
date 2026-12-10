@@ -12,6 +12,7 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include "SP/cStringTokenTranslator.h"
+#include "SP/cString.h"
 #include <intrin.h>
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -36,6 +37,9 @@ class cEAWString16 {
     mpBegin = 0; mpEnd = 0; mpCap = 0; range_initialize(s);
   }
   void range_initialize(const wchar_t* s);   // 0x00579a90
+  void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (eastl::wstring::assign(first, last))
+  void Append(const wchar_t* s);                              // 0x005c3d90 (eastl::wstring::append(s))
+  void DeallocateSelf();                                      // 0x00933960
 };
 class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
  public:
@@ -43,13 +47,35 @@ class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
   char         pad4[0x08 - 4];
   cEAWString16 mStr1;                // +0x08
   cEAWString16 mStr2;                // +0x18
-  char         pad28[0x68 - 0x28];
+  unsigned int mNumItems;            // +0x28
+  unsigned int mNumFilteredItems;    // +0x2c
+  unsigned int mNumInvalidItems;     // +0x30
+  char         pad34[0x40 - 0x34];
+  const wchar_t* mpDayOfWeek;        // +0x40
+  unsigned int mSeconds;             // +0x44
+  unsigned int mMinutes;             // +0x48
+  unsigned int mHours;               // +0x4c
+  char         pad50[0x68 - 0x50];
   cEAWString16 mStr3;                // +0x68
 
   cSPEditorShoppingTokenTranslator();          // 0x005ccbb0
   ~cSPEditorShoppingTokenTranslator();         // 0x005ccc00
 };
 // ---- items of slice s005cbfd0 end
+
+extern cSPEditorShoppingTokenTranslator* g_15ee298;   // 0x015ee298: the translator the time strings are written to
+extern char g_1517d44[];                              // 0x01517d44: the locale the weekday names come from
+// the local clock: seconds since the epoch, and the parameters of it (7 weekday, 6 year, 2 month, 1 day)
+class cShoppingDateTime {
+ public:
+  __int64 mnSeconds;                                  // +0x00
+  unsigned int GetParameter(int parameter) const;     // 0x0092df80
+  void Set(int timeFrame);                            // 0x0092e3d0
+};
+void* WStr_Format(cEAWString16* out, const wchar_t* fmt, ...);   // 0x0041e050 (cdecl)
+__int64 GetLocalTimeBias();                                                                  // 0x0092e5a0
+int GetLocaleInfoString(int kind, int index, wchar_t* buf, int count, const void* locale);   // 0x00880910 (cdecl)
+int SetDateString(int year, int month, int day, wchar_t* buf, int count, const wchar_t* fmt);  // 0x00881720 (cdecl)
 
 // @ 0x005ccbb0
 cSPEditorShoppingTokenTranslator::cSPEditorShoppingTokenTranslator()
@@ -81,16 +107,116 @@ void TranslateTokenStub(void* a, void* b, void* c)
   (void)c;
 }
 
-// @ 0x005cd190
-void GetDayOfWeekStringStub(int day, void* out)
+static __forceinline int StringLength(const wchar_t* s)
 {
-  (void)day;
-  (void)out;
+  const wchar_t* end = s;
+  while (*end)
+    ++end;
+  return (int)(end - s);
+}
+
+// @ 0x005cd190
+void GetDayOfWeekStringStub(int day, cEAWString16* out, bool useResource)
+{
+  if (useResource) {
+    SP::cString text;
+    switch (day) {
+      case 1: text.Load(0x7c6511a1, 0x5b175e8, L"*Sunday*"); break;
+      case 2: text.Load(0x7c6511a1, 0x5b175e9, L"*Monday*"); break;
+      case 3: text.Load(0x7c6511a1, 0x5b175ea, L"*Tuesday*"); break;
+      case 4: text.Load(0x7c6511a1, 0x5b175eb, L"*Wednesday*"); break;
+      case 5: text.Load(0x7c6511a1, 0x5b175ec, L"*Thursday*"); break;
+      case 6: text.Load(0x7c6511a1, 0x5b175ed, L"*Friday*"); break;
+      case 7: text.Load(0x7c6511a1, 0x5b175ee, L"*Saturday*"); break;
+    }
+    const wchar_t* begin = text.c_str();
+    out->Assign(begin, begin + StringLength(begin));
+    return;
+  }
+  // the locale numbers its weekdays from Monday == 1; ours count from Sunday == 1
+  int index = 1;
+  switch (day) {
+    case 3: index = 2; break;
+    case 4: index = 3; break;
+    case 5: index = 4; break;
+    case 6: index = 5; break;
+    case 7: index = 6; break;
+    case 1: index = 7; break;
+  }
+  wchar_t name[0x80];
+  if (GetLocaleInfoString(0xb, index, name, 0x80, g_1517d44) != -1) {
+    out->Assign(name, name + StringLength(name));
+  }
 }
 
 // @ 0x005cd340
-void GetTimeStringStub(void* a, void* b)
+bool GetTimeStringStub(__int64 time, cEAWString16* out)
 {
-  (void)a;
-  (void)b;
+  if (time <= 0)
+    return false;
+
+  cShoppingDateTime now;
+  now.Set(2);
+  __int64 local = GetLocalTimeBias() + time;
+  __int64 elapsed = now.mnSeconds - local;
+  __int64 weekNow = now.mnSeconds / 604800;
+  __int64 weekThen = local / 604800;
+
+  if (out->mpBegin != out->mpEnd) {
+    *(wchar_t*)out->mpBegin = 0;
+    out->mpEnd = out->mpBegin;
+  }
+
+  if (elapsed < 0)
+    return true;
+  if (elapsed < 60) {
+    g_15ee298->mSeconds = (unsigned int)elapsed;
+    SP::cString text;
+    text.Load(0x7c6511a1, 0x5b175f0, L"*Seconds Ago*");
+    out->Append(text.c_str());
+    return true;
+  }
+  if (elapsed < 3600) {
+    g_15ee298->mMinutes = (unsigned int)(elapsed / 60);
+    SP::cString text;
+    text.Load(0x7c6511a1, 0x5b175f1, L"*Minutes Ago*");
+    out->Append(text.c_str());
+    return true;
+  }
+  if (elapsed < 86400) {
+    g_15ee298->mHours = (unsigned int)(elapsed / 3600);
+    SP::cString text;
+    text.Load(0x7c6511a1, 0x5b175f2, L"*Hours Ago*");
+    out->Append(text.c_str());
+    return true;
+  }
+
+  if (weekNow == weekThen) {
+    cEAWString16 day;
+    day.InitializeEmpty();
+    GetDayOfWeekStringStub(now.GetParameter(7), &day, false);
+    WStr_Format(out, L"%s", (wchar_t*)day.mpBegin);
+    day.DeallocateSelf();
+    return true;
+  }
+  if (weekNow - 1 == weekThen) {
+    cEAWString16 day;
+    day.InitializeEmpty();
+    GetDayOfWeekStringStub(now.GetParameter(7), &day, true);
+    g_15ee298->mpDayOfWeek = (const wchar_t*)day.mpBegin;
+    SP::cString text;
+    text.Load(0x7c6511a1, 0x5b175ef, L"*Last DayOfWeek*");
+    out->Append(text.c_str());
+    day.DeallocateSelf();
+    return true;
+  }
+
+  int month = now.GetParameter(2);
+  int year = now.GetParameter(6);
+  int dayOfMonth = now.GetParameter(1);
+  wchar_t date[0x80];
+  if (SetDateString(year, month, dayOfMonth, date, 0x80, 0) == -1)
+    return false;
+  out->Append(date);
+  return true;
 }
