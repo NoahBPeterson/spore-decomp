@@ -310,19 +310,17 @@ struct t_poly {
 // @ 0x00a5de00
 byte makenote_setup()
 {
-    t_symbol local;
-    t_symbol* s = gensym(&local, "makenote");
-    g_makenoteClass_16756b8 = class_new(s->s_name, s->s_thing, (void*)makenote_new,
-                                        (void*)makenote_free_all, 0x3c, 0, 5, 5, 0);
+    using namespace EA::Audio::Eapd;
+    t_symbol_s00a5_e0f0 local;
+    t_symbol_s00a5_e0f0* sym = gensym_s00a5_e0f0(&local, "makenote");
+    g_makenoteClass_16756b8 = class_new8(*sym, (void*)makenote_new, (void*)makenote_free_all, 0x3c, 0, 5, 5, 0);
     byte ok = g_makenoteClass_16756b8 != 0;
-    byte b1 = class_doaddfloat(g_makenoteClass_16756b8, (void*)makenote_float);
-    t_symbol* s2 = gensym(&local, "stop");
-    byte b2 = class_addmethod(g_makenoteClass_16756b8, (void*)makenote_release_all,
-                              (void*)s2->s_name, s2->s_thing, 0);
-    t_symbol* s3 = gensym(&local, "clear");
-    byte b3 = class_addmethod(g_makenoteClass_16756b8, (void*)makenote_free_all,
-                              (void*)s3->s_name, s3->s_thing, 0);
-    return (byte)(b3 & b2 & b1 & ok);
+    ok &= class_doaddfloat((t_class*)g_makenoteClass_16756b8, (void*)makenote_float);
+    sym = gensym_s00a5_e0f0(&local, "stop");
+    ok &= class_addmethod1((t_class*)g_makenoteClass_16756b8, (void*)makenote_release_all, *sym, 0);
+    sym = gensym_s00a5_e0f0(&local, "clear");
+    ok &= class_addmethod1((t_class*)g_makenoteClass_16756b8, (void*)makenote_free_all, *sym, 0);
+    return ok;
 }
 
 // @ 0x00a5deb0
