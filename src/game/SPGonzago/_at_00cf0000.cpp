@@ -126,7 +126,9 @@ extern "C" void   FUN_00e2f270();                               // 0x00e2f270
 extern "C" void *GameInputManager();    // 0x00b3d250
 extern const float kCivRatioConst;      // 0x1471064
 extern const float kZero;               // 0x1485378
-extern "C" float FUN_00bf1880();        // 0x00bf1880 cCivilization method (thiscall)
+struct CivRatioT {
+    float GetResourceRatio(u32 key);   // 0x00bf1880 cCivilization method, thiscall ret 4
+};
 extern "C" void *SP_ConfigManager();        // 0x0067dd30
 extern "C" void  *g_opNew();                 // 0x00f473a0 operator new
 extern "C" void  *FUN_00cf4ca0();            // 0x00cf4ca0 cCityInputStrategy ctor (thiscall)
@@ -243,9 +245,9 @@ float FUN_00cf6e70()
     float local = 0.0f;
     void *civ = SP_NounManager()->GetPlayerCivilization();
     if (civ != 0) {
-        float military = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResMilitary);
-        float religious = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResReligious);
-        float economic = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResEconomic);
+        float military = ((CivRatioT*)civ)->GetResourceRatio(kResMilitary);
+        float religious = ((CivRatioT*)civ)->GetResourceRatio(kResReligious);
+        float economic = ((CivRatioT*)civ)->GetResourceRatio(kResEconomic);
         if (military > economic && economic < religious) {
             float fVar7 = ((religious / (religious + military)) * kTwoj) * kThird + kTwoThird;
             if (kOne < fVar7) {
@@ -290,9 +292,9 @@ float FUN_00cf7090()
     if (civ == 0) {
         return result;
     }
-    float military = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResMilitary);
-    float religious = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResReligious);
-    float economic = ((float (__thiscall *)(void *, u32))FUN_00bf1880)(civ, kResEconomic);
+    float military = ((CivRatioT*)civ)->GetResourceRatio(kResMilitary);
+    float religious = ((CivRatioT*)civ)->GetResourceRatio(kResReligious);
+    float economic = ((CivRatioT*)civ)->GetResourceRatio(kResEconomic);
     result = MaxRef(military, religious);
     result = MaxRef(result, economic);
     if (result > kZero) {
