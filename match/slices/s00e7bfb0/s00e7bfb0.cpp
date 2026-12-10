@@ -32,8 +32,8 @@ extern float g_1485720;       // 0x01485720  1.0f
 extern float g_13f6a20;       // 0x013f6a20  0.85f
 extern float g_147d1a0;       // 0x0147d1a0  2.25f
 extern uint32 g_levelSize[];  // 0x01483bd0
-extern int   g_scaleTable[];  // 0x01483c14 (stride 0x1c cell-scale records)
-extern int   g_scale1000[];   // 0x01483e60 (level-1000 record)
+extern int   g_scaleTable[];  // 0x01483c14 (stride 0x1c cell-scale records; entry 147 is the level-1000 record)
+extern float g_16b3c28, g_16b3c2c, g_16b3c30;   // 0x016b3c28.. current cell position
 
 struct RandomLinearCongruential {                 // 0x009360d0 thiscall
     double RandomDoubleUniform();
@@ -166,7 +166,7 @@ struct TempScratch {
 };
 void  sCinematicGoldy_Start();                                                 // 0x00e79720
 bool  FUN_00e7bfb0(cSPCell* p, float dt);                                      // 0x00e7bfb0
-void  FUN_00e7a190();                                                          // 0x00e7a190
+void  FUN_00e7a190(cSPCell* p, void* def, float dt);                                                          // 0x00e7a190
 void  CellUpdateAnimation(cSPCell* p, void* def, float dt);                    // 0x00e6d340
 void  sUpdateCellDeformation(cSPCell* p, void* def, float dt);                 // 0x00e5a430
 int   FUN_00e57340(cSPCell* p);                                                // 0x00e57340
@@ -406,14 +406,17 @@ void SP_sUpdateCells(float dt)
                 p->pos.z = np.z;
                 {
                     int scale = *(int*)(*(char**)(gspCellGame + 0x5190) + 0x1c);
-                    int threshold;
-                    if (scale == 1000) threshold = g_scale1000[0];
+                    const int* pThreshold;
+                    if (scale == 1000) pThreshold = &g_scaleTable[147];
                     else {
                         int idx = 0;
-                        while (scale >= g_scaleTable[idx * 7 + 14]) idx++;
-                        threshold = g_scaleTable[idx * 7];
+                        if (scale >= 0) {
+                            const int* q = g_scaleTable + 8;
+                            do { q += 7; ++idx; } while (scale >= *q);
+                        }
+                        pThreshold = &g_scaleTable[idx * 7];
                     }
-                    if (p->f358 < threshold) {
+                    if (p->f358 < *pThreshold) {
                         p->fB4 = 0.0f;
                         p->fAC = g_14856bc;
                     }
@@ -421,7 +424,7 @@ void SP_sUpdateCells(float dt)
                 FUN_00e7bfb0(p, dt);
                 CellUpdateAnimation(p, def, dt);
             } else {
-                FUN_00e7a190();
+                FUN_00e7a190(p, def, dt);
                 if (p->id == id) {
                     CellUpdateAnimation(p, def, dt);
                     sUpdateCellDeformation(p, def, dt);
@@ -441,9 +444,9 @@ void SP_sUpdateCells(float dt)
                         if (p->id == id) {
                             FUN_00e6dae0(p);
                             FUN_00e5ae80(p, dt);
-                            p->f1c4.x = *(float*)0x016b3c28;
-                            p->f1c4.y = *(float*)0x016b3c2c;
-                            p->f1c4.z = *(float*)0x016b3c30;
+                            p->f1c4.x = g_16b3c28;
+                            p->f1c4.y = g_16b3c2c;
+                            p->f1c4.z = g_16b3c30;
                         }
                     }
                 }
