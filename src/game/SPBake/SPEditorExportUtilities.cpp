@@ -783,19 +783,48 @@ struct cRetailEditorBlock {
     bool IsFlagSet(unsigned bit) const { return mFlags.test(bit); }
 };
 
+struct cThreadedJobObj;
+// The per-block material jobs of a skin part (a 0x14-byte vector header; both calls are out of line).
+struct cMaterialJobVec {
+    cThreadedJobObj** mpBegin;
+    cThreadedJobObj** mpEnd;
+    cThreadedJobObj** mpCapacity;
+    uint32_t mAllocator[2];
+    void erase(cThreadedJobObj** first, cThreadedJobObj** last); // 0x00426280
+    void resize(unsigned int n);                   // 0x0041ee90
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct cBlockPtrVec {
+    cRetailEditorBlock** mpBegin;
+    cRetailEditorBlock** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
 // Retail SP::cSPEditorSkinPart (mOrderedBlocks at +0xc0, mDiffuseTex at +0xfc due to +4 cSkinObject shift)
 struct cRetailSkinPart {
     uint32_t mBase[2];                             // +0x00
     cSkinDataRetail* mpSkinData;                   // +0x08
     uint32_t mSkinPreMesh[(0x34 - 0x0c) / 4];      // +0x0c..+0x33
     nSPSkinner::cMesh* mpSkinMesh;                 // +0x34
-    uint32_t mSkinPostMesh[(0x68 - 0x38) / 4];     // +0x38..+0x67
+    uint32_t mSkinPostMesh[(0x40 - 0x38) / 4];     // +0x38..+0x3f
+    eastl::vector<eastl::pair<cSPVector3, eastl::fixed_vector<unsigned int, 4, true> >, sp_vector_allocator> mBoneNodes; // +0x40
+    eastl::vector<eastl::pair<unsigned int, unsigned int>, sp_vector_allocator> mBoneLinks; // +0x54
     eastl::vector<cSPTransform, sp_vector_allocator> mBindPose; // +0x68
     eastl::vector<nSPSkinner::cVertexWeights, sp_vector_allocator> mSkinWeights; // +0x7c
     eastl::vector<EA::RectT<float>, sp_vector_allocator> mUVRects; // +0x90
-    uint32_t mSkinPostUV[(0xc0 - 0xa4) / 4];       // +0xa4..+0xbf
-    cRetailEditorBlock** mpBlocks;                 // +0xc0
-    uint32_t mDrawFields[(0xfc - 0xc4) / 4];       // +0xc4..+0xfb
+    uint32_t mSkinPostUV[(0xb8 - 0xa4) / 4];       // +0xa4..+0xb7
+    cThreadedJobObj* mpMaterialJob;                // +0xb8
+    uint32_t mPadBC;                               // +0xbc
+    union {
+        struct {
+            cRetailEditorBlock** mpBlocks;         // +0xc0
+            cRetailEditorBlock** mpBlocksEnd;      // +0xc4
+        };
+        cBlockPtrVec mBlocks;
+    };
+    uint32_t mDrawFields[(0xe4 - 0xc8) / 4];       // +0xc8..+0xe3
+    cMaterialJobVec mBlockMaterialJobs;            // +0xe4
+    uint32_t mDrawFields2[(0xfc - 0xf8) / 4];      // +0xf8..+0xfb
     SP::cTextureInstance* mpTexture;               // +0xfc
     cSkinDataRetail* GetSkinData() { return mpSkinData; }
     nSPSkinner::cMesh* GetSkinMesh() { return mpSkinMesh; }
@@ -2200,8 +2229,61 @@ void BlockGeomExporter_CtorStub() {}
 // 0x00464680: not byte-exact; the byte-exact version is the lifted one in match/slices/s00464680/s00464680.cpp
 void BlockGeomExporter_DtorStub() {}
 
+namespace SP { namespace EditorUtils {
+void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
+                               cRetailExportCreatureModel* pExportModel,
+                               nSPSkinner::cExportHelper* helper, bool ignorePartModels); // 0x0046c900
+void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureModel* data); // 0x0046e450
+}}
+
 // @ 0x004647b0
-void BlockGeomExporter_ClearStub() {}
+void ExportModelToDir(SP::cSPEditorModel* model, cRetailSkinPart* skin, const wchar_t* dir)
+{
+    wchar_t name[260];
+    EA::IO::SplitPath(model->GetCleanFileName(), 0, 0, name, 0, 4);
+    EasyWString path(CtorSprintf(), L"%ls/%ls", dir, name);
+
+    nSPSkinner::cExportHelper helper;
+    cBlockGeomExporter accum;
+
+    if (skin == 0) {
+        helper.InitStaticMesh(path.c_str());
+        helper.ExportDummyStaticSkeleton();
+        unsigned int count = model->GetBlockCount();
+        helper.ExportMeshBegin(count, false);
+        for (int i = 0; i < (int)count; i++) {
+            EA::RectT<float> rect;
+            rect.mLeft = kFloatZero;
+            rect.mTop = kFloatZero;
+            rect.mRight = kFloatOne;
+            rect.mBottom = kFloatOne;
+            accum.Export(helper, (cRetailEditorBlock*)model->GetBlock(i), rect, 0, false);
+        }
+        helper.ExportMeshEnd();
+    } else {
+        cSkinBoneEntry* bones = skin->GetSkinData()->mBones.mpBegin;
+        int numBones = (int)skin->GetSkinData()->mBones.size();
+        int meshCount = 1;
+        for (int i = 0; i < numBones; i++) {
+            if (bones[i].mPartIndex > 0)
+                meshCount++;
+        }
+        helper.Init(path.c_str(), skin->mBoneNodes, skin->mBoneLinks, skin->mBindPose, numBones, false);
+        helper.ExportMeshBegin(meshCount, false);
+        helper.ExportMeshAdd(skin->GetSkinMesh(), skin->mSkinWeights.mpBegin);
+        for (int i = 0; i < numBones; i++) {
+            if (bones[i].mPartIndex > 0)
+                accum.Export(helper, skin->mpBlocks[i], skin->mUVRects[i], bones[i].mNodeIndex, false);
+        }
+        helper.ExportMeshEnd();
+        helper.ExportSkeleton();
+        cExportModelLayout holder;
+        holder.Init();
+        SP::EditorUtils::CreateExportCreatureModel(skin, path.c_str(), (cRetailExportCreatureModel*)&holder, &helper, true);
+        SP::EditorUtils::ExportCreatureBlocksFile(path.c_str(), (cRetailExportCreatureModel*)&holder);
+        holder.Destroy();
+    }
+}
 
 inline SP::cMDSection& SectionAt(SP::cMeshData* m, unsigned int i)
 {
@@ -2338,6 +2420,27 @@ void cBlockGeomExporter::Export(nSPSkinner::cExportHelper& helper, cRetailEditor
     ScratchSlots<8>();
 }
 
+// Retail's three-float vector class has an out-of-line copy constructor (0x004098a0), so the
+// vector helpers below return class temporaries; the first five edge vectors were copied by the
+// constructor expanded inline, the other seven by the call.
+struct Vec3Ret {
+    float x, y, z;
+    Vec3Ret() {}
+    Vec3Ret(const Vec3Ret& o);                     // 0x004098a0
+    void CopyInline(const Vec3Ret& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct Vec3Out : public Vec3Ret {
+    Vec3Out() {}
+    Vec3Out(const Vec3Ret& o) : Vec3Ret(o) {}
+};
+Vec3Ret __cdecl Vec3_SubRet(const Vec3Ret& a, const Vec3Ret& b);   // 0x0041db10
+Vec3Ret __cdecl Vec3_CrossRet(const Vec3Ret& a, const Vec3Ret& b); // 0x0044e460
+Vec3Ret __cdecl Vec3_NormalizeRet(const Vec3Ret& v);               // 0x00436ce0
+
+// The exporter's vectors hold plain three-float vectors: pass the corners by reference, no temporaries.
+#define CORNER(i) (*(const Vec3Copy*)&corners[i])
+#define EDGE(i) (*(const Vec3Ret*)&corners[i])
+
 // @ 0x004655e0
 void cBlockGeomExporter::BuildBoundingBoxGeometry(cRetailEditorBlock* block)
 {
@@ -2352,28 +2455,126 @@ void cBlockGeomExporter::BuildBoundingBoxGeometry(cRetailEditorBlock* block)
     for (int j = 0; j < 24; j++)
         mTextureCoordinates.push_back(kZeroVec2);
 
-    static const int kFaces[6][4] = {
-        { 0, 1, 2, 3 }, { 1, 5, 3, 7 }, { 5, 4, 7, 6 },
-        { 3, 7, 2, 6 }, { 4, 0, 6, 2 }, { 0, 4, 1, 5 },
-    };
     unsigned int baseIndex = 0;
-    for (int f = 0; f < 6; f++) {
-        Vec3Copy c0(corners[kFaces[f][0]]);
-        Vec3Copy c1(corners[kFaces[f][1]]);
-        Vec3Copy c2(corners[kFaces[f][2]]);
-        Vec3Copy c3(corners[kFaces[f][3]]);
-        mPositions.push_back(c0);
-        mPositions.push_back(c1);
-        mPositions.push_back(c2);
-        mPositions.push_back(c3);
-        Vec3Copy edgeA, edgeB;
-        Vec3_Sub(&edgeA, &c3, &c1);
-        Vec3_Sub(&edgeB, &c0, &c1);
-        Vec3Copy normal(Vec3_Normalize(Vec3_Cross(edgeB, edgeA)));
-        mNormals.push_back(normal);
-        mNormals.push_back(normal);
-        mNormals.push_back(normal);
-        mNormals.push_back(normal);
+    Vec3Ret normal;
+
+    {
+        mPositions.push_back(CORNER(0));
+        mPositions.push_back(CORNER(1));
+        mPositions.push_back(CORNER(2));
+        mPositions.push_back(CORNER(3));
+        Vec3Out edgeA; edgeA.CopyInline(Vec3_SubRet(EDGE(3), EDGE(1)));
+        Vec3Out edgeB; edgeB.CopyInline(Vec3_SubRet(EDGE(0), EDGE(1)));
+        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 3);
+        baseIndex += 4;
+    }
+
+    {
+        mPositions.push_back(CORNER(1));
+        mPositions.push_back(CORNER(5));
+        mPositions.push_back(CORNER(3));
+        mPositions.push_back(CORNER(7));
+        Vec3Out edgeA; edgeA.CopyInline(Vec3_SubRet(EDGE(7), EDGE(5)));
+        Vec3Out edgeB; edgeB.CopyInline(Vec3_SubRet(EDGE(1), EDGE(5)));
+        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 3);
+        baseIndex += 4;
+    }
+
+    {
+        mPositions.push_back(CORNER(5));
+        mPositions.push_back(CORNER(4));
+        mPositions.push_back(CORNER(7));
+        mPositions.push_back(CORNER(6));
+        Vec3Out edgeA = Vec3_SubRet(EDGE(6), EDGE(4));
+        Vec3Out edgeB; edgeB.CopyInline(Vec3_SubRet(EDGE(5), EDGE(4)));
+        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 3);
+        baseIndex += 4;
+    }
+
+    {
+        mPositions.push_back(CORNER(3));
+        mPositions.push_back(CORNER(7));
+        mPositions.push_back(CORNER(2));
+        mPositions.push_back(CORNER(6));
+        Vec3Out edgeA = Vec3_SubRet(EDGE(6), EDGE(7));
+        Vec3Out edgeB = Vec3_SubRet(EDGE(3), EDGE(7));
+        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 3);
+        baseIndex += 4;
+    }
+
+    {
+        mPositions.push_back(CORNER(4));
+        mPositions.push_back(CORNER(0));
+        mPositions.push_back(CORNER(6));
+        mPositions.push_back(CORNER(2));
+        Vec3Out edgeA = Vec3_SubRet(EDGE(2), EDGE(0));
+        Vec3Out edgeB = Vec3_SubRet(EDGE(4), EDGE(0));
+        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex);
+        mTriangleIndices.push_back(baseIndex + 1);
+        mTriangleIndices.push_back(baseIndex + 2);
+        mTriangleIndices.push_back(baseIndex + 3);
+        baseIndex += 4;
+    }
+
+    {
+        mPositions.push_back(CORNER(0));
+        mPositions.push_back(CORNER(4));
+        mPositions.push_back(CORNER(1));
+        mPositions.push_back(CORNER(5));
+        Vec3Out edgeA = Vec3_SubRet(EDGE(5), EDGE(4));
+        Vec3Out edgeB = Vec3_SubRet(EDGE(0), EDGE(4));
+        normal = Vec3_NormalizeRet(Vec3_CrossRet(edgeB, edgeA));
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
+        mNormals.push_back((const Vec3Copy&)normal);
         mTriangleIndices.push_back(baseIndex + 2);
         mTriangleIndices.push_back(baseIndex + 1);
         mTriangleIndices.push_back(baseIndex);
@@ -2383,6 +2584,8 @@ void cBlockGeomExporter::BuildBoundingBoxGeometry(cRetailEditorBlock* block)
         baseIndex += 4;
     }
 }
+#undef CORNER
+#undef EDGE
 
 struct cTransformInit : public cSPTransform {
     cTransformInit();                              // 0x00409930
@@ -2683,8 +2886,296 @@ int SP::cMDPrimitive::NumPrimitiveElements() const
     return (v9 + t10) / cap;
 }
 
+// BuildModelResource (0x00467a20) describes the upload job object from its own side; the types stay in this namespace so
+// they do not collide with the partial MeshUploadJob that MeshUploadJob::Run (0x004680c0) uses.
+namespace BM {
+struct IObject {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+
+template <class T>
+struct ptr {
+    T* p;
+    ptr() : p(0) {}
+};
+
+template <class T>
+struct AutoRef {
+    T* p;
+    AutoRef() : p(0) {}
+    AutoRef(T* o) : p(o)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~AutoRef();                            // 0x004a9b10 (virtual Release)
+    AutoRef& operator=(T* o)
+    {
+        if (o != p) {
+            T* old = p;
+            if (o)
+                o->AddRef();
+            p = o;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return p; }
+    operator T*() const { return p; }
+};
+
+struct Vector3 {
+    float x, y, z;
+};
+
+struct ThreadedObject {
+    uint32_t pad0;
+    volatile long mnRefCount;              // +0x04
+    void AddRef() { _InterlockedExchangeAdd(&mnRefCount, 1); }
+    void Release();                        // 0x00404f90
+};
+
+// 0x8c-byte creature part; byte +0xb is the "already handled" flag.
+struct Part {
+    uint8_t pad0[0xb];
+    uint8_t mFlag;                         // +0x0b
+    uint8_t padC[0x8c - 0xc];
+};
+
+struct VecPart {
+    Part* mpBegin;
+    Part* mpEnd;
+    Part* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct Creature : IObject {
+    uint32_t pad04[(0x98 - 4) / 4];
+    VecPart mParts;                        // +0x98
+};
+
+struct VecU32 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void resize(unsigned int n, const uint32_t& value);   // 0x004746c0
+    void push_back(const uint32_t& value);                // 0x00454860
+};
+
+struct BuildObj : IObject {
+    uint32_t pad04[(0x98 - 4) / 4];
+    VecU32 mVec98;                         // +0x98
+};
+
+// A 0x14-byte eastl vector header (begin/end/capacity + sp_vector_allocator).
+struct Vec14 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    void erase(void* first, void* last);   // 0x00426280
+    void resize(int n);                    // 0x0041ee90
+};
+
+// Seven such vectors (0x8c bytes) live at BuildJob+0x14 and at BuildSource+0.
+struct SevenVec {
+    Vec14 v[7];                            // v[4] at +0x50
+    SevenVec& operator=(const SevenVec& o);    // 0x004696d0
+};
+
+struct BuildSource {
+    SevenVec mSeven;                       // +0x00
+};
+
+struct XformTmp {                          // 0x38 bytes (BBoxTransform builder)
+    uint16_t flags;
+    uint16_t count;
+    float x, y, z;                         // +0x04
+    float scale;                           // +0x10
+    float rot[9];                          // +0x14
+    XformTmp();                            // 0x00409930
+};
+
+struct XformVec {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    void assign(XformTmp* first, XformTmp* last, char tag);   // 0x0047b480
+};
+
+struct __declspec(align(4)) Elem7c {       // transform pair + count + two cleared pointers
+    XformTmp m0;                           // +0x00
+    XformTmp m1;                           // +0x38
+    int mCount;                            // +0x70
+    ptr<IObject> mpObj;                    // +0x74
+    ptr<void> mpAlloc;                     // +0x78
+    Elem7c(int n) : mCount(n) {}
+    ~Elem7c();                             // 0x0041f2d0
+};
+
+struct ElemVec {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    void push_back(const Elem7c& value);   // 0x0041f650
+};
+
+struct CJob;
+class BuildJob;
+
+struct CJob {
+    int AddRef();                          // 0x0068f950
+    int Release();                         // 0x00690120
+    void AddDependency(CJob* other);       // 0x00691380
+    void SetOwner(BuildJob* job);     // 0x0068f9b0
+    void SetCallback(BuildJob* job);  // 0x00475650
+    bool SetTask(BuildJob* job);      // 0x00475580
+};
+
+struct JobRef {
+    CJob* p;
+    JobRef() : p(0) {}
+    ~JobRef()
+    {
+        if (p)
+            p->Release();
+    }
+    CJob** Reset();                        // 0x0041d940
+    JobRef& operator=(CJob* o)
+    {
+        if (o != p) {
+            CJob* old = p;
+            if (o)
+                o->AddRef();
+            p = o;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    CJob* operator->() const { return p; }
+    operator CJob*() const { return p; }
+};
+
+class BuildJob : public IObject {
+public:
+    BuildJob();                       // 0x00469590
+    int AddRef();                          // 0x0068f950
+    int Release();                         // 0x00690120
+    bool Prep(CJob* pJob);                 // 0x00467ef0
+    bool Run(CJob* pDependency);           // 0x004680c0
+
+    uint32_t pad04[2];                     // +0x04
+    AutoRef<BuildObj> mpMesh;              // +0x0c
+    AutoRef<Creature> mpHolder;            // +0x10
+    SevenVec mSeven;                       // +0x14
+    XformVec mXforms;                      // +0xa0
+    uint32_t padB4[5];                     // +0xb4
+    AutoRef<ThreadedObject> mThread;       // +0xc8
+    Vector3 mOffset;                       // +0xcc
+    uint32_t mInstanceID;                  // +0xd8
+    uint32_t mTypeID;                      // +0xdc
+    JobRef mJob;                           // +0xe0
+    int mE4;                               // +0xe4
+    int mE8;                               // +0xe8
+    VecU32 mEC;                            // +0xec
+    uint32_t pad100[9];                    // +0x100
+    VecU32 m124;                           // +0x124
+    uint32_t pad138[9];                    // +0x138
+    Vec14 m15c;                            // +0x15c
+    uint32_t pad170[17];                   // +0x170
+    ElemVec m1b4;                          // +0x1b4
+    uint32_t pad1c8[(0x20cc - 0x1c8) / 4];
+};
+
+struct IJobManager {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual bool AddJob(CJob** job);       // slot 4 (+0x10)
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void Lock();                   // +0x20
+    virtual void Unlock();                 // +0x24
+};
+IJobManager* GetJobManager();              // 0x0068f4d0
+
+int Vec20_find(void* vec, int key);        // 0x0071dd80
+
+inline void* EntryAt(void* base, int i)
+{
+    void** p = (void**)base + i;
+    return *p;
+}
+
+
 // @ 0x00467a20
-void BuildModelResourceStub() {}
+bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, BuildObj* pMesh, BuildSource* pSource,
+                ThreadedObject* pThread, const Vector3* pOffset, bool flag, XformTmp* pXforms,
+                CJob** ppOutJob, CJob* pInJob)
+{
+    Part* pParts = pHolder->mParts.mpBegin;
+    int nParts = pHolder->mParts.size();
+    int n = nParts;
+    for (int i = nParts - 1; i >= 0; i--) {
+        if (pParts[i].mFlag == 1)
+            n--;
+        else
+            break;
+    }
+    int total = n;
+    if (pSource != 0 && !flag) {
+        for (int i = 0; i < nParts; i++) {
+            if (EntryAt(pSource->mSeven.v[4].mpBegin, i) != 0)
+                total += Vec20_find(EntryAt(pSource->mSeven.v[4].mpBegin, i), 5);
+        }
+    }
+    if (total > 0x100)
+        return false;
+    uint32_t zero = 0;
+    pMesh->mVec98.resize(total, zero);
+    AutoRef<BuildJob> pJob(new ("Editor", 0, 0, 0, 0) BuildJob());
+    pJob->mpMesh = pMesh;
+    pJob->mpHolder = pHolder;
+    pJob->mThread = pThread;
+    pJob->mOffset = *pOffset;
+    pJob->mInstanceID = instance;
+    pJob->mTypeID = type;
+    pJob->mJob = pInJob;
+    if (pXforms != 0) {
+        char tag;
+        pJob->mXforms.assign(pXforms, (XformTmp*)((char*)pXforms + nParts * 0x38), tag);
+    }
+    if (ppOutJob == 0) {
+        bool ok = pJob->Prep(0) && pJob->Run(0);
+        return ok;
+    }
+    pJob->mSeven = pSource->mSeven;
+    if (flag) {
+        pJob->mSeven.v[4].erase(pJob->mSeven.v[4].mpBegin, pJob->mSeven.v[4].mpEnd);
+        pJob->mSeven.v[4].resize(nParts);
+    }
+    JobRef pNewJob;
+    if (!GetJobManager()->AddJob(pNewJob.Reset()))
+        return false;
+    pNewJob->SetOwner(pJob);
+    pNewJob->SetCallback(pJob);
+    if (pInJob != 0)
+        pInJob->AddDependency(pNewJob);
+    *ppOutJob = pNewJob.p;
+    pNewJob.p = 0;
+    return true;
+}
+}
 
 // @ 0x00467ef0
 void MeshUploadCleanupStub() {}
@@ -2899,6 +3390,7 @@ struct cThreadedJobObj {                           // 0x1c bytes
     uint32_t mTail[(0x1c - 8) / 4];
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
     void Release();                                // 0x00404f90
+    void PushBack(void* data);                     // 0x0077d970
 };
 struct cThreadedJobPtr {
     cThreadedJobObj* mp;
@@ -3136,11 +3628,55 @@ void ForceEmitSerializedModelCopy(const cSerializedModelRetail& s)
 }
 #pragma auto_inline(on)
 
+// UseName (0x004615b0) is LogCapabilityName: it returns the id FeedbackLookupName hands back.
+int __cdecl CapabilityNameId(int key);             // 0x004615b0
+extern const float kBabyNeckScale;                 // 0x01470f1c
+extern const float kBabyHeadScale;                 // 0x013eb1c0
+extern const float kBabyBodyScale;                 // 0x013eedbc
+extern const float kBabyLimbScale;                 // 0x013eedb8
+extern const float kBabyFootScale;                 // 0x01485548
+extern const float kBabyScaleEnd;                  // 0x01485378
+
+// A capability that makes a baby's bone subtree shrink, and by how much.
+struct BabyScaleEntry {
+    int mCapabilityId;
+    float mScale;
+    BabyScaleEntry(int id, float scale)
+    {
+        mCapabilityId = id;
+        mScale = scale;
+    }
+};
+
 // @ 0x0046a8a0
 namespace SP { namespace EditorUtils {
 void MakeBabyRuntimeCreature(SP::cRuntimeCreatureResource* a1)
 {
-    (void)a1;
+    BabyScaleEntry table[6] = {
+        BabyScaleEntry(CapabilityNameId(0xb00f0fe9), kBabyNeckScale),
+        BabyScaleEntry(CapabilityNameId(0xb00f0fe5), kBabyHeadScale),
+        BabyScaleEntry(CapabilityNameId(0xb00f0fec), kBabyBodyScale),
+        BabyScaleEntry(CapabilityNameId(0xb00f0fe2), kBabyLimbScale),
+        BabyScaleEntry(CapabilityNameId(0xb00f0fef), kBabyFootScale),
+        BabyScaleEntry(0, kBabyScaleEnd),
+    };
+
+    cRetailCreatureBlock* bones = ((cRetailRuntimeCreature*)a1)->mBlocks.mpBegin;
+    int count = ((cRetailRuntimeCreature*)a1)->mBlocks.size();
+    unsigned int* capCodes = (unsigned int*)((cRetailRuntimeCreature*)a1)->mCapCodes.mWords[0];
+    for (int i = 0; i < count; i++) {
+        unsigned int* first = capCodes + bones[i].mCapOffset;
+        unsigned int* last = first + bones[i].mNumCaps;
+        for (BabyScaleEntry* entry = table; entry->mCapabilityId != 0; entry++) {
+            unsigned int* found = first;
+            while (found != last && *found != (unsigned int)entry->mCapabilityId)
+                found++;
+            if (found != last) {
+                ScaleBoneSubtree(bones, count, i, entry->mScale);
+                break;
+            }
+        }
+    }
 }
 }}
 
@@ -3899,14 +4435,298 @@ float* Matrix33ToQuaternion(float* out, const float* m)
 // @ 0x0046d6c0
 void ExportHelperStub0046d6c0() {}
 
+// ---- 0x0046d840: build a creature's skin blocks from a binary editor model ----
+// Stand-ins for the editor model and the skin object, as far as this function reaches them.
+struct cEditorSerializedBlock {
+    uint32_t mWords[0x80 / 4];
+};
+struct cEditorModelRes {
+    uint32_t mHeader[6];                           // +0x00..+0x17
+    cEditorSerializedBlock mSerialized;            // +0x18
+};
+struct cEditorThumbRes {
+    uint32_t mHeader[6];                           // +0x00..+0x17
+    cEditorSerializedBlock mSerialized;            // +0x18
+};
+struct cEditorModelRefCount {
+    void* mpVTable;
+    int mnRefCount;
+    int AddRef() { return mnRefCount++ + 1; }
+    void Release();                                // 0x00453540
+};
+struct cEditorModelObj {                           // SP::cSPEditorModel, 0xe0 bytes
+    void* mpNameVTable;                            // +0x00
+    cEditorModelRefCount mRef;                     // +0x04
+    uint32_t mPad0c[3];                            // +0x0c
+    void** mpBlocks;                               // +0x18
+    uint32_t mPad1c[(0xe0 - 0x1c) / 4];
+    cEditorModelObj();                             // 0x004ab690
+    bool LoadFromBinary(cEditorModelRes* res);     // 0x004ae3b0
+    bool Init(cIModelHostRetail* host, int a, int b, bool c); // 0x004ae260
+    unsigned int GetBlockCount() const;            // 0x004accf0
+    void Clear();                                  // 0x004ad330
+    void** GetBlocks() const { return mpBlocks; }
+};
+struct cEditorModelPtr {
+    cEditorModelObj* mp;
+    cEditorModelPtr(cEditorModelObj* p) : mp(p)
+    {
+        if (mp)
+            mp->mRef.AddRef();
+    }
+    ~cEditorModelPtr()
+    {
+        if (mp)
+            mp->mRef.Release();
+    }
+    cEditorModelPtr& operator=(cEditorModelObj* p);   // 0x0041d980
+    cEditorModelObj* operator->() const { return mp; }
+};
+struct cEditorSkinObj {                            // 0xbc bytes, atomically reference counted
+    uint32_t mHeader;                              // +0x00
+    volatile long mnRefCount;                      // +0x04
+    IObject* mpCreature;                           // +0x08
+    uint32_t mPad0c[(0xbc - 0x0c) / 4];
+    cEditorSkinObj();                              // 0x004c6ba0
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release();                                // 0x00404f90
+    bool UpdateBlocks(void** blocks, unsigned int count, int flag); // 0x004c73f0
+};
+struct cEditorSkinPtr {
+    cEditorSkinObj* mp;
+    cEditorSkinPtr(cEditorSkinObj* p) : mp(p)
+    {
+        if (mp)
+            mp->AddRef();
+    }
+    ~cEditorSkinPtr()
+    {
+        if (mp)
+            mp->Release();
+    }
+    cEditorSkinPtr& operator=(cEditorSkinObj* p)
+    {
+        if (p != mp) {
+            cEditorSkinObj* old = mp;
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    cEditorSkinObj* operator->() const { return mp; }
+};
+inline void AssignCreatureRef(IObject*& slot, IObject* creature)
+{
+    if (creature != slot) {
+        IObject* old = slot;
+        if (creature)
+            creature->AddRef();
+        slot = creature;
+        if (old)
+            old->Release();
+    }
+}
+Vec3Copy* __cdecl GetModelTranslationOffset(Vec3Copy* out, cEditorModelObj* model); // 0x0046bfd0
+void __cdecl ShiftEditorModel(cEditorModelObj* model, Vec3Copy offset, unsigned char flag); // 0x004934d0
+
 // @ 0x0046d840
-void ExportHelperStub0046d840() {}
+bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
+{
+    cEditorModelPtr model(new ("Editor", 0, 0, 0, 0) cEditorModelObj());
+    if (!model->LoadFromBinary(in) || !model->Init(GetCreatorRetail()->GetHost(), 0, 0, false))
+        return false;
+
+    Vec3Copy offset;
+    GetModelTranslationOffset(&offset, model.mp);
+    ShiftEditorModel(model.mp, offset, 0);
+
+    cEditorSkinPtr skin(new ("Editor", 0, 0, 0, 0) cEditorSkinObj());
+    AssignCreatureRef(skin->mpCreature, (IObject*)out);
+    bool ok = skin->UpdateBlocks(model->GetBlocks(), model->GetBlockCount(), 0);
+    skin = 0;
+    model->Clear();
+    model = 0;
+    out->mSerialized = in->mSerialized;
+    return ok;
+}
+
+// The uv-rectangle parameters of one block's material (0x1c bytes; the constructor is out of line).
+struct cUvQuad {
+    float mWidth;
+    float mHeight;
+    float mLeft;
+    float mTop;
+    void Set(float top, float left, float width, float height)
+    {
+        mWidth = width;
+        mHeight = height;
+        mLeft = left;
+        mTop = top;
+    }
+};
+struct cBlockUvParams {
+    uint32_t mHeader[3];                           // +0x00
+    cUvQuad mQuad;                                 // +0x0c
+    cBlockUvParams();                              // 0x00472a00
+};
+extern const float kDefaultMaterialGloss;          // 0x013ebc4c
+inline void AssignJobRef(cThreadedJobObj*& slot, cThreadedJobObj* job)
+{
+    if (job != slot) {
+        cThreadedJobObj* old = slot;
+        if (job)
+            job->AddRef();
+        slot = job;
+        if (old)
+            old->Release();
+    }
+}
 
 // @ 0x0046dad0
-void ExportHelperStub0046dad0() {}
+void BuildEditorMaterials(cRetailSkinPart* ed, uint32_t id, cAtomicObj* a, cAtomicObj* b)
+{
+    float gloss = kDefaultMaterialGloss;
+    AssignJobRef(ed->mpMaterialJob, new ("Editor", 0, 0, 0, 0) cThreadedJobObj());
+    BuildMaterialInfoCall(ed->mpMaterialJob, id, a, b, gloss, 1);
+    ed->mBlockMaterialJobs.clear();
+    ed->mBlockMaterialJobs.resize(ed->mBlocks.size());
+    for (int i = 0, n = ed->mBlocks.size(); i < n; i++) {
+        if (ed->mpBlocks[i] && !ed->mpBlocks[i]->IsFlagSet(10)) {
+            EA::RectT<float>* rect = &ed->mUVRects.mpBegin[i];
+            cThreadedJobPtr job(new ("Editor", 0, 0, 0, 0) cThreadedJobObj());
+            BuildMaterialInfoCall(job.get(), id, a, b, gloss, 1);
+            cBlockUvParams* uv = new ("Editor", 0, 0, 0, 0) cBlockUvParams();
+            uv->mQuad.Set(rect->mTop, rect->mLeft, rect->mRight - rect->mLeft, rect->mBottom - rect->mTop);
+            job.get()->PushBack(uv);
+            AssignJobRef(ed->mBlockMaterialJobs.mpBegin[i], job.get());
+        }
+    }
+}
+
+// The vertex buffers PrepareBuildCreature fills in (the head of the upload model mesh that the creature build object
+// holds): each vector has an out-of-line reserve and push_back in retail.
+struct PreparedUint16x4 { uint16_t mWords[4]; };
+struct PreparedUint32x4 { uint32_t mWords[4]; };
+struct PreparedIndexVec {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
+    void reserve(unsigned int n);                  // 0x004e0880
+    void push_back(const unsigned int& v);         // 0x00454860
+};
+struct PreparedVec3Vec {
+    Vec3Copy* mpBegin; Vec3Copy* mpEnd; Vec3Copy* mpCapacity; uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void reserve(unsigned int n);                  // 0x00473890
+    void push_back(const Vec3Copy& v);             // 0x004739d0
+};
+struct PreparedVec2Vec {
+    Vec2Copy* mpBegin; Vec2Copy* mpEnd; Vec2Copy* mpCapacity; uint32_t mAllocator[2];
+    void reserve(unsigned int n);                  // 0x00473e40
+    void push_back(const Vec2Copy& v);             // 0x00473f30
+};
+struct PreparedBoneIndexVec {
+    PreparedUint16x4* mpBegin; PreparedUint16x4* mpEnd; PreparedUint16x4* mpCapacity; uint32_t mAllocator[2];
+    void reserve(unsigned int n);                  // 0x00474170
+    void push_back(const PreparedUint16x4& v);     // 0x00474260
+};
+struct PreparedWeightVec {
+    PreparedUint32x4* mpBegin; PreparedUint32x4* mpEnd; PreparedUint32x4* mpCapacity; uint32_t mAllocator[2];
+    void reserve(unsigned int n);                  // 0x004744d0
+    void push_back(const PreparedUint32x4& v);     // 0x00474600
+};
+struct PreparedKindVec {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
+    void resize(unsigned int n);                   // 0x004cd3c0
+    uint32_t& operator[](int i) { return mpBegin[i]; }
+};
+struct cPreparedBuild {
+    uint32_t mHeader[3];                           // +0x00
+    PreparedIndexVec mIndices;                     // +0x0c
+    PreparedVec3Vec mPositions;                    // +0x20
+    PreparedVec3Vec mNormals;                      // +0x34
+    PreparedVec3Vec mTangents;                     // +0x48
+    PreparedVec2Vec mTexCoords;                    // +0x5c
+    PreparedBoneIndexVec mBoneIndices;             // +0x70
+    PreparedWeightVec mBoneWeights;                // +0x84
+    PreparedKindVec mBoneKinds;                    // +0x98
+};
+
+#define OUT ((cPreparedBuild*)obj)
 
 // @ 0x0046de70
-void PrepareBuildStub() {}
+bool PrepareBuildCreature(cRetailSkinPart* ed, cBuildCreatureObj* obj)
+{
+    if (!ed->GetSkinMesh() || ed->mSkinWeights.size() != ed->GetSkinMesh()->mVertices.size())
+        return false;
+
+    int totalVerts = 0;
+    int totalIndices = 0;
+    for (int i = 0, n = (int)ed->GetSkinMesh()->mTextureCharts.size(); i < n; i++) {
+        nSPSkinner::cMesh::texture_chart* chart = ed->GetSkinMesh()->mTextureCharts[i];
+        totalVerts += chart->vbuffer_vertices.size();
+        totalIndices += chart->vbuffer_tvidxs.size();
+    }
+    OUT->mIndices.reserve(totalIndices);
+    OUT->mPositions.reserve(totalVerts);
+    OUT->mNormals.reserve(totalVerts);
+    OUT->mTexCoords.reserve(totalVerts);
+    OUT->mTangents.reserve(totalVerts);
+    OUT->mBoneIndices.reserve(totalVerts);
+    OUT->mBoneWeights.reserve(totalVerts);
+
+    cSPVector3* positions = ed->GetSkinMesh()->mVertices.mpBegin;
+    cSPVector3* normals = ed->GetSkinMesh()->mNormals.mpBegin;
+    cSPVector2* uvs = ed->GetSkinMesh()->mTextureCoordinates.mpBegin;
+    eastl::pair<cSPVector3, cSPVector3>* tangents = ed->GetSkinMesh()->mTangents_TC.mpBegin;
+    nSPSkinner::cVertexWeights* weights = ed->mSkinWeights.mpBegin;
+    cSkinBoneEntry* parts = ed->GetSkinData()->mBones.mpBegin;
+    int numParts = (int)ed->GetSkinData()->mBones.size();
+
+    for (int i = 0, n = (int)ed->GetSkinMesh()->mTextureCharts.size(); i < n; i++) {
+        nSPSkinner::cMesh::texture_chart* chart = ed->GetSkinMesh()->mTextureCharts[i];
+        nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex* vertex = chart->vbuffer_vertices.mpBegin;
+        unsigned int* index = chart->vbuffer_tvidxs.mpBegin;
+        int base = OUT->mPositions.size();
+        for (int left = (int)chart->vbuffer_vertices.size(); left > 0; left--, vertex++) {
+            OUT->mPositions.push_back(*(const Vec3Copy*)&positions[vertex->vidx]);
+            OUT->mNormals.push_back(*(const Vec3Copy*)&normals[vertex->nidx]);
+            OUT->mTexCoords.push_back(*(const Vec2Copy*)&uvs[vertex->tcidx]);
+            OUT->mTangents.push_back(*(const Vec3Copy*)&tangents[vertex->tcidx]);
+            nSPSkinner::cVertexWeights* w = &weights[vertex->vidx];
+            PreparedUint16x4 bones;
+            bones.mWords[0] = w->mBones[0] * 3;
+            bones.mWords[1] = w->mBones[1] * 3;
+            bones.mWords[2] = w->mBones[2] * 3;
+            bones.mWords[3] = w->mBones[3] * 3;
+            OUT->mBoneIndices.push_back(bones);
+            OUT->mBoneWeights.push_back(*(const PreparedUint32x4*)&w->mWeights);
+        }
+        for (int left = (int)chart->vbuffer_tvidxs.size(); left > 0; left--, index++) {
+            unsigned int value = *index + base;
+            OUT->mIndices.push_back(value);
+        }
+    }
+
+    OUT->mBoneKinds.resize(numParts);
+    for (int j = 0; j < numParts; j++) {
+        if (parts[j].mType == 5)
+            OUT->mBoneKinds[j] = 1;
+        else if (parts[j].mType == 3 && (parts[j].mFlags & 1))
+            OUT->mBoneKinds[j] = 2;
+        else if (parts[j].mType == 3 && !(parts[j].mFlags & 1))
+            OUT->mBoneKinds[j] = 3;
+        else if (parts[j].mType == 4)
+            OUT->mBoneKinds[j] = 3;
+        else if (!(parts[j].mFlags & 8))
+            OUT->mBoneKinds[j] = 4;
+        else
+            OUT->mBoneKinds[j] = 5;
+    }
+    return true;
+}
+#undef OUT
 
 // @ 0x0046e450
 namespace SP { namespace EditorUtils {
