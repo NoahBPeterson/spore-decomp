@@ -845,20 +845,52 @@ void* ThiscallStub::FUN_00ac10a0(void* arg1)
 // ===========================================================================
 // 0x00ac1190 -- select a key by category, then create/fetch the template.
 // ===========================================================================
+// The creature-key list the species manager fills: an EASTL fixed vector of 255 pointers whose
+// element just before the buffer (+0x14) is the heap-allocation tag.
+struct ProfileVector {
+    void** mpBegin;                       // +0x00
+    void** mpEnd;                         // +0x04
+    void** mpCapacity;                    // +0x08
+    int    m0c;
+    int    m10;
+    int    mOverflowTag;                  // +0x14
+    void*  mBuffer[255];                  // +0x18
+    void DoInsertValues(void** pos, unsigned n, void* const& value);   // 0x004cea40
+};
+struct SpeciesManager {
+    int GetMatchingCreatureKeys(ProfileVector& keys, unsigned key, int a, int b, bool c);   // 0x004dff50
+};
+SpeciesManager* __cdecl FUN_00401090();     // 0x00401090 the species manager
+struct cTerrainSphere {
+    void FUN_00c75570();                    // 0x00c75570
+};
+struct cNounManager {
+    cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
+};
+struct IObjectTemplateDB {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual void Register(void* object, int flag);                 // +0x58
+};
+IObjectTemplateDB* __cdecl FUN_0067cb40();   // 0x0067cb40 SP::ObjectTemplateDB
+struct CategoryTemplateLookup {
+    void* FUN_00ac1190(u32 category);        // 0x00ac1190
+    void* FUN_00ac10a0(void* arg1);          // 0x00ac10a0
+};
 // @ 0x00ac1190
-void* __fastcall FUN_00ac1190(int self, u32 category)
+void* CategoryTemplateLookup::FUN_00ac1190(u32 category)
 {
-    void* nm = (void*)SP_NounManager();
-    extern void* __fastcall cTerrainEditor_GetCurrentTerrainSphere(void*); // 0xf67d90
-    void* s = cTerrainEditor_GetCurrentTerrainSphere(nm);
-    if (s != 0) {
-        nm = (void*)SP_NounManager();
-        s = cTerrainEditor_GetCurrentTerrainSphere(nm);
-        extern void __fastcall FUN_00c75570(void*);  // 0xc75570
-        FUN_00c75570(s);
+    cNounManager* nm = (cNounManager*)SP_NounManager();
+    if (nm->GetCurrentTerrainSphere() != 0) {
+        nm = (cNounManager*)SP_NounManager();
+        nm->GetCurrentTerrainSphere()->FUN_00c75570();
     }
 
-    u32 key;
+    u32 key = 0;
     switch (category) {
     case 0: case 2: case 5: case 9: case 0xb: case 0xe: case 0x12:
         key = 0x9c45b1be; break;
@@ -867,30 +899,29 @@ void* __fastcall FUN_00ac1190(int self, u32 category)
     case 3: case 4: case 7: case 0xc: case 0xd: case 0x10:
         key = 0x59ad24fd; break;
     default:
-        key = 0;
         break;
     }
 
-    FUN_00401090(0);
-    char local[0x400];
-    void* vbegin = local;
-    int   z = 0;
-    void* vend = vbegin;
-    FUN_004cea40(vbegin, 1, &z);
-    void* res = FUN_004dff50(&vbegin);
-    int result;
-    if (res != 0) {
-        void* db = SP_ObjectTemplateDB();
-        void* e = *(void**)vbegin;
-        ((void(__fastcall*)(void*, int, int))(*(void***)db)[0x58 / 4])(
-            db, (int)e + 0x504, 1);
-        result = (int)e;
+    SpeciesManager* species = FUN_00401090();
+    ProfileVector keys;
+    void* zero = 0;
+    keys.mpBegin = keys.mBuffer;
+    keys.mpEnd = keys.mBuffer;
+    keys.mpCapacity = keys.mBuffer + 255;
+    keys.mOverflowTag = 0;
+    keys.DoInsertValues(keys.mBuffer, 1, zero);
+
+    void* result;
+    if (species->GetMatchingCreatureKeys(keys, key, 1, 0, false) != 0) {
+        IObjectTemplateDB* db = FUN_0067cb40();
+        db->Register((char*)*keys.mpBegin + 0x504, 1);
+        result = *keys.mpBegin;
     } else {
-        result = (int)((ThiscallStub*)self)->FUN_00ac10a0((void*)0xfc5a17bc);
+        result = ((CategoryTemplateLookup*)this)->FUN_00ac10a0((void*)0xfc5a17bc);
+        if (keys.mpBegin == 0)
+            return result;
     }
-    if (vbegin != 0 && *((int*)vbegin - 1) != 0)
-        operator_delete_array(vbegin);
-    (void)key;
-    (void)vend;
-    return (void*)result;
+    if (((int*)keys.mpBegin)[-1] != 0)
+        operator_delete_array(keys.mpBegin);
+    return result;
 }

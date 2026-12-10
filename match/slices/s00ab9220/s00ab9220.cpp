@@ -17,6 +17,7 @@ extern "C" char g_145963c[];
 extern "C" char g_1459678[];
 
 #include "types.h"
+#include <math.h>
 
 // ---------------------------------------------------------------------------------------------------
 // External helpers referenced by the slice (call targets are relocations; names are ours).
@@ -32,9 +33,6 @@ void  __cdecl eastl_vec_shift(void* a, void* b, void* c, void* d, void* e);
 void  __cdecl eastl_vec_backward(void* a, void* b, void* c);
 void  __cdecl memmove_impl(void* dst, const void* src, unsigned n);
 void  __cdecl mat3_assign(void* self, const void* src);
-void  __cdecl csp_assign(void* self, int src);
-int   __cdecl compose_xform(void* dst, int a, int b);
-double __cdecl random_double(void* self);
 
 // Virtual-call helpers: the slot offsets are byte offsets into the vtable.
 static __forceinline int vcall_i(void* o, int off)
@@ -54,6 +52,12 @@ static __forceinline int vcall_iii(void* o, int off, int a, int b, int c)
     void** vt = *(void***)o;
     void* f = vt[off / 4];
     return ((int(__thiscall*)(void*, int, int, int))f)(o, a, b, c);
+}
+static __forceinline int vcall_p1(void* o, int off, void* a)
+{
+    void** vt = *(void***)o;
+    void* f = vt[off / 4];
+    return ((int(__thiscall*)(void*, void*))f)(o, a);
 }
 static __forceinline int vcall_ptr(void* o, int off, void* a, void* b)
 {
@@ -81,7 +85,7 @@ struct V12
     int   m01C;                      // +0x0c
     void* mInline;                   // +0x10
 
-    void  reserve(unsigned n);
+    __declspec(noinline) void reserve(unsigned n);
     void  insert_n(V3* pos, unsigned n, const V3& v);
     V3*   insert_one(V3* pos, const V3& v);
     void  resize(unsigned n, const V3& v);
@@ -98,7 +102,16 @@ struct VF
     void*  mInline;                  // +0x10
 
     void   insert_n(float* pos, unsigned n, const float& v);
+    __declspec(noinline) void reserve_f(unsigned cap);   // 0x00ab94c0 (thiscall, pops 4)
 };
+
+// EA::Random::RandomLinearCongruential: the effect's random source is the global at 0x016778dc.
+struct RandomLinearCongruential
+{
+    double RandomDoubleUniform();    // 0x009360d0
+};
+extern RandomLinearCongruential g_16778dc;   // 0x016778dc
+extern "C" char g_1565734[];                 // 0x01565734
 
 // The 0x6e8-byte Swarm object.  Only the fields this slice touches are named; everything else is
 // reached through byte offsets so the layout stays exact.
@@ -132,7 +145,7 @@ struct Big
 
     Big*  ctor(int param);
     void  dtor();
-    void  Init(int* a2, int* a3);
+    void  Init(int* a2, int* a3, int unused3);
 
     // helper accessors for the byte-offset fields used below
     char* base() { return (char*)this; }
@@ -143,9 +156,11 @@ struct Big
 struct Cfg
 {
     int   m000, m004, m008, m00C, m010, m014, m018, m01C, m020, m024;
-    int   m028, m02C, m030, m034, m038, m03C, m040, m044;
+    int   m028, m02C, m030, m034, m038, m03C, m040;
+    float m044;
     char  pad048[0x0E8 - 0x048];
-    int   m0E8, m0EC;
+    int   m0E8;
+    float m0EC;
     float m0F0[8];                   // +0x0f0 .. +0x10f
     char  pad110[0x114 - 0x110];
     float m114, m118;
@@ -420,32 +435,54 @@ void VF::insert_n(float* pos, unsigned n, const float& v)
 // ===================================================================================================
 // 0x00ab9320  set the two transforms; when the fast flag is set compose them and reset the state.
 // ===================================================================================================
-// @ 0x00ab9320
-void FUN_00ab9320(char* self, int a2, int a3)
+// 0x00ab9320: the effect's pair of transforms.  The object at +0x10 holds the config block; the first
+// transform at +0x78 (and the point/vector copied out of it to +0x60/+0x6c) is set from the first
+// argument alone or, when the config's bit 13 is set, from the product of both arguments (the second
+// transform then resets to identity).
+struct Mat3x3 { V3 r0, r1, r2; };
+struct cSPTransformOps
 {
-    Cfg* cfg = *(Cfg**)(self + 0x10);
-    if ((((unsigned)cfg->m008 >> 0xd) & 1) == 0) {
-        csp_assign(self + 0x78, a2);
-        csp_assign(self + 0xb0, a3);
+    uint16_t mFlags;                 // +0x00
+    uint16_t mModificationCount;     // +0x02
+    V3       mTranslation;           // +0x04
+    float    mScale;                 // +0x10
+    Mat3x3   mRotation;              // +0x14 .. +0x37
+    cSPTransformOps* Assign(const void* src);   // 0x00537dc0
+};
+extern Mat3x3 g_1679888;             // 0x01679888  identity rotation
+extern V3     g_16797dc;             // 0x016797dc  zero translation
+void* __cdecl FUN_007d5590(void* out, const void* a, const void* b);   // 0x007d5590  operator*(cTransform, cTransform)
+
+struct SwarmXformPair
+{
+    char             pad00[0x10];
+    Cfg*             mCfg;           // +0x10
+    char             pad14[0x60 - 0x14];
+    V3               mPoint;         // +0x60
+    V3               mVector;        // +0x6c
+    cSPTransformOps  mWorld;         // +0x78
+    cSPTransformOps  mLocal;         // +0xb0
+
+    void FUN_00ab9320(const void* a2, const void* a3);   // 0x00ab9320
+};
+
+// @ 0x00ab9320
+void SwarmXformPair::FUN_00ab9320(const void* a2, const void* a3)
+{
+    if ((((unsigned)mCfg->m008 >> 0xd) & 1) == 0) {
+        mWorld.Assign(a2);
+        mLocal.Assign(a3);
     } else {
-        char local[56];
-        void* r = (void*)compose_xform(local, a2, a3);
-        csp_assign(self + 0x78, (int)r);
-        struct Blob9 { int v[9]; };
-        *(Blob9*)(self + 0xc4) = *(Blob9*)0x01679888;
-        *(unsigned*)(self + 0xc0) = 0x3f800000;
-        *(int*)(self + 0xb4) = *(int*)0x016797dc;
-        *(int*)(self + 0xb8) = *(int*)0x016797e0;
-        *(int*)(self + 0xbc) = *(int*)0x016797e4;
-        *(short*)(self + 0xb0) = 0;
-        *(short*)(self + 0xb2) = 0;
+        cSPTransformOps product;
+        mWorld.Assign(FUN_007d5590(&product, a2, a3));
+        mLocal.mRotation = g_1679888;
+        mLocal.mScale = 1.0f;
+        mLocal.mTranslation = g_16797dc;
+        mLocal.mFlags = 0;
+        mLocal.mModificationCount = 0;
     }
-    *(int*)(self + 0x60) = *(int*)(self + 0x7c);
-    *(int*)(self + 0x64) = *(int*)(self + 0x80);
-    *(int*)(self + 0x68) = *(int*)(self + 0x84);
-    *(int*)(self + 0x6c) = *(int*)(self + 0x8c);
-    *(int*)(self + 0x70) = *(int*)(self + 0x90);
-    *(int*)(self + 0x74) = *(int*)(self + 0x94);
+    mPoint = mWorld.mTranslation;
+    mVector = mWorld.mRotation.r0;
 }
 
 // ===================================================================================================
@@ -559,7 +596,7 @@ Big* Big::ctor(int param)
 // 0x00ab9a40  initialise the effect from the two config objects.
 // ===================================================================================================
 // @ 0x00ab9a40
-void Big::Init(int* a2, int* a3)
+void Big::Init(int* a2, int* a3, int unused3)
 {
     char* s = base();
     Cfg* cfg;
@@ -578,22 +615,24 @@ void Big::Init(int* a2, int* a3)
     *(float*)(s + 0x024) = 0.0f;
 
     cfg = *(Cfg**)(s + 0x010);
-    float lo = *(float*)((char*)cfg + 0x0c);
-    float hi = *(float*)((char*)cfg + 0x10);
-    float r = (float)(random_double((void*)0x016778dc) * (double)(hi - lo) + (double)lo);
-    if (r > hi)
-        r = hi;
-    if (r < lo)
-        r = lo;
-    *(float*)(s + 0x028) = r;
-    *(float*)(s + 0x02C) = 1.0f / r;
+    double lo = (double)*(float*)((char*)cfg + 0x0c);
+    double hi = (double)*(float*)((char*)cfg + 0x10);
+    double v = g_16778dc.RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi)
+        v = hi;
+    else if (!(lo <= v))
+        v = lo;
+    *(float*)(s + 0x028) = (float)v;
+    *(float*)(s + 0x02C) = (float)(1.0 / v);
+    cfg = *(Cfg**)(s + 0x010);
     *(int*)(s + 0x034) = cfg->m0E8;
     ((V12*)(s + 0x130))->reserve((unsigned)cfg->m0E8 + 1);
-    ((V12*)(s + 0x56C))->reserve((unsigned)cfg->m0E8 + 1);
+    ((VF*)(s + 0x56C))->reserve_f((unsigned)(*(Cfg**)(s + 0x010))->m0E8 + 1);
+    cfg = *(Cfg**)(s + 0x010);
     ((V12*)(s + 0x538))->reserve((((unsigned)cfg->m008 >> 6) & 1) ? (unsigned)cfg->m0E8 + 1 : 2u);
 
     cfg = *(Cfg**)(s + 0x010);
-    *(float*)(s + 0x030) = (float)cfg->m0EC;
+    *(float*)(s + 0x030) = cfg->m0EC;
     {
         unsigned n = (unsigned)((*(int*)((char*)cfg + 0x2c) - *(int*)((char*)cfg + 0x28)) >> 2);
         unsigned i;
@@ -616,6 +655,7 @@ void Big::Init(int* a2, int* a3)
                 vcall_i((int*)old, 0x04);
         }
     }
+    cfg = *(Cfg**)(s + 0x010);
     if ((cfg->m138 & cfg->m13C) != -1) {
         int r2 = vcall_ii(a3, 0x8c, cfg->m138, cfg->m13C);
         int old = *(int*)(s + 0x6D8);
@@ -643,28 +683,27 @@ void Big::Init(int* a2, int* a3)
         if (t == -999.0f) {
             *(float*)(s + 0x040) = -999.0f;
         } else {
-            float inv = 1.0f / t;
-            *(float*)(s + 0x040) = inv * 30.0f;
+            *(float*)(s + 0x040) = (float)(fmod((double)t, 1.0) * 30.0f);
         }
         *(float*)(s + 0x044) = (cfg->m118 * 30.0f) / (float)cfg->m0E8;
-        *(float*)(s + 0x568) = *(float*)((char*)cfg + 0x44) * 30.0f;
+        *(float*)(s + 0x568) = cfg->m044 * 30.0f;
         if (p != 0) {
             int st[8];
             int i;
             for (i = 0; i < 8; i++)
-                st[i] = (int)cfg->m0F0[i];
-            char flag;
+                st[i] = ((int*)cfg->m0F0)[i];
+            unsigned char* kind = (unsigned char*)st + 8;     // byte 8 carries the flag, byte 9 the tag
             if ((((unsigned)cfg->m008 >> 0xc) & 1) == 0)
-                flag = 0;
+                kind[0] = 0;
             else
-                flag = (char)vcall_i((int*)*(int*)(s + 0x014), 0x14);
-            if (((char*)st)[1] == 0x0f) {
+                kind[0] = (unsigned char)vcall_p1((int*)*(int*)(s + 0x014), 0x14, g_1565734);
+            if (kind[1] == 0x0f) {
                 int* q = (int*)vcall_i(a3, 0x14);
-                flag = (char)vcall_iii(q, 0x24, st[0], st[1], (int)flag);
+                kind[0] = (unsigned char)vcall_iii(q, 0x24, st[0], st[1], (int)kind[0]);
             }
             vcall_ptr(p, 0x18, s - 4, st, s + 0x124);
-            vcall_ptr(p, 0x10, (void*)flag, s + 0x128);
-            *(char*)(s + 0x12C) = (char)st[0];
+            vcall_ptr(p, 0x10, (void*)(int)kind[0], s + 0x128);
+            *(char*)(s + 0x12C) = (char)kind[0];
         }
     }
 }

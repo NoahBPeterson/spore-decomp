@@ -8,9 +8,6 @@
 # 46-60 B but the disassembler region runs into the following perform body, 185-233 B), so their
 # byte counts are not comparable - the gate and the source are still the meaningful checks.
 
-00a522f0 151 non-byte-exact; EAPD powtodb_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
-00a523b0 183 non-byte-exact; EAPD dbtopow_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
-00a52490 183 non-byte-exact; EAPD dbtorms_new ctor, same over-measured-region artifact; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))
 00a52570 244 non-byte-exact; acoustics class-registration setup; gensym/class_new arg order and bl-accumulate ordering differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (5 unresolved float global refs)
 00a527b0 118 non-byte-exact; control "use" method; our 62 bytes vs card 142 (following 0xa527f0 body unlisted, over-measured region); body is scan-and-delegate; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv PASS (393 valid inputs, 100% coverage)
 00a529e0 136 non-byte-exact; group_new; pd_new/outlet_new and arg shuffle order differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv UNSUPPORTED (0/400 valid: fault(read))

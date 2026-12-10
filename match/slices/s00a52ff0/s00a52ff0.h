@@ -108,6 +108,7 @@ struct ParamTable {
     // +0x54
 
     ~ParamTable();
+    bool Init(unsigned count, struct InitAllocator* a1, struct InitAllocator* a2);   // 0x00a65e40
     void FreeBuckets(ParamNode** buckets, unsigned n);
     ParamNode* AllocNode(const ParamPair* v);
     void Bucket(void** out, const Symbol* key, BucketTag t);
@@ -151,7 +152,7 @@ class Play { public:
     void*       mpObject;        // +0xb4
 
     ~Play();
-    bool Init(unsigned maxVoices, unsigned maxParams, void* a3, void* a4);
+    bool Init(struct InitAllocator* allocator, unsigned maxVoices, unsigned maxParams);
     void UpdatePlaying();
     void SetPlaying();
     void SetPaused(bool b);
@@ -215,7 +216,6 @@ void*   getEapdSystemData();                    // 0xa67d20
 void    vectorSymbolResize(VectorOfSymbol* vec, int n);   // 0xa52fa0
 int     roundLog2(unsigned n);                  // 0x921340
 void    FixedHashtableAllocator_DestroyAllocator(void* a);  // 0xa67d30
-int     FUN_00a65e40(void* a, void* b, void* c);
 void    FUN_00a3b2c0(void* out, const void* key);
 void    FUN_00a65bb0(void* table, void* key, void* a3);
 void    atom_string(void* a, char* buf, int n);

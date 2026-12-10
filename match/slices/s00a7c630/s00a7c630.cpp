@@ -240,11 +240,21 @@ void __cdecl SubtractEdges(int face, const float* verts, const float* ref, float
   } while (vertex < 4);
 }
 
+// One edge (xa,ya)-(xb,yb) of the 2D quad: true when it crosses the x axis at x >= 0.
+static bool EdgeCrossesAxis(float xa, float ya, float xb, float yb)
+{
+  if (!(ya * yb < 0.0f))
+    return false;
+  if (xa >= 0.0f && xb >= 0.0f)
+    return true;
+  return fabsf(yb - ya) > kEps6 && xa - ((xb - xa) / (yb - ya)) * ya >= 0.0f;
+}
+
 // @ 0x00a7cb80
 // Tests the segment (ray origin param_2, point param_3) against the quad `param_5`, writing
 // the exit point to param_4 and param_3. Returns true when the segment crosses the quad.
-bool __cdecl ClipSegmentToQuad(float t, const float* src, float* hit, float* exitPt,
-                               const float* quad)
+bool __stdcall ClipSegmentToQuad(float t, const float* src, float* hit, float* exitPt,
+                                 const float* quad, int unused6)   // ret 0x18: sixth argument is unused
 {
   float qx = quad[0], qy = quad[1], qz = quad[2];
   float px = src[0], py = src[1], pz = src[2];
@@ -259,7 +269,7 @@ bool __cdecl ClipSegmentToQuad(float t, const float* src, float* hit, float* exi
   float s = (c + t) * invD;
   if (s > kOne)
     return false;
-  if (s < kZero && !(kZero <= invD * c))
+  if (s < 0.0f && !(0.0f <= invD * c))
     return false;
 
   float dx = (hit[0] - px) * s;
@@ -274,44 +284,17 @@ bool __cdecl ClipSegmentToQuad(float t, const float* src, float* hit, float* exi
   float tbl[8];
   SubtractEdges((int)quad[0x1e], quad + 4, local, tbl);
 
+  // Four edges of the quad (v0->v1, v1->v2, v2->v3, v3->v0): count the crossings of the
+  // positive x axis, each edge contributing one crossing.
   unsigned cnt = 0;
-  // edge 0
-  if (tbl[2] * tbl[5] < kZero) {
-    if ((tbl[1] >= kZero && tbl[4] >= kZero) ||
-        (fabsf(tbl[5] - tbl[2]) > kEps6 &&
-         (tbl[1] - ((tbl[4] - tbl[1]) / (tbl[5] - tbl[2])) * tbl[2] >= kZero)))
-      cnt = 1;
-  }
-  // edge 1
-  if (tbl[6] * tbl[5] < kZero) {
-    if (tbl[4] >= kZero || tbl[7] >= kZero) {
-      if (fabsf(tbl[6] - tbl[5]) > kEps6 &&
-          (tbl[4] - ((tbl[7] - tbl[4]) / (tbl[6] - tbl[5])) * tbl[5] >= kZero))
-        cnt ^= 1;
-    } else {
-      cnt++;
-    }
-  }
-  // edge 2
-  if (tbl[0] * tbl[6] < kZero) {
-    if (tbl[7] >= kZero || tbl[3] >= kZero) {
-      if (fabsf(tbl[0] - tbl[6]) > kEps6 &&
-          (tbl[7] - ((tbl[3] - tbl[7]) / (tbl[0] - tbl[6])) * tbl[6] >= kZero))
-        cnt ^= 1;
-    } else {
-      cnt++;
-    }
-  }
-  // edge 3
-  if (tbl[0] * tbl[2] < kZero) {
-    if (tbl[3] >= kZero || tbl[1] >= kZero) {
-      if (fabsf(tbl[2] - tbl[0]) > kEps6 &&
-          (tbl[3] - ((tbl[1] - tbl[3]) / (tbl[2] - tbl[0])) * tbl[0] >= kZero))
-        cnt ^= 1;
-    } else {
-      cnt++;
-    }
-  }
+  if (EdgeCrossesAxis(tbl[0], tbl[1], tbl[2], tbl[3]))
+    ++cnt;
+  if (EdgeCrossesAxis(tbl[2], tbl[3], tbl[4], tbl[5]))
+    ++cnt;
+  if (EdgeCrossesAxis(tbl[4], tbl[5], tbl[6], tbl[7]))
+    ++cnt;
+  if (EdgeCrossesAxis(tbl[6], tbl[7], tbl[0], tbl[1]))
+    ++cnt;
 
   if (cnt & 1) {
     exitPt[0] = quad[0];
@@ -353,7 +336,7 @@ float PlaneSurface::DistanceFromPlaneSurface(const float* p, int c, int d)
 // @ 0x00a7cfb0
 // Push a point onto a spherical shell of radius param_3 around the origin, writing the
 // outward direction into param_4; returns true when the point was moved.
-bool __cdecl ClampToShell(float* p, float* dir, float radius, void* unused)
+bool __stdcall ClampToShell(void* unused, float* p, float radius, float* dir)   // ret 0x10
 {
   float x = p[0] - kNegPoint8;
   float y = p[1];

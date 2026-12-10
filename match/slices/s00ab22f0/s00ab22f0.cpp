@@ -25,10 +25,11 @@ static inline int vcallR(T* p) {
 }
 
 // ---------------------------------------------------------------- externals
-int   FUN_00ab22f0(void* self, int value);   // 0x00ab22f0 (thiscall)
-struct Obj { void Fn(int); };                // 0x00ab22f0 as __thiscall
+struct IRes;
+// Ribbon effect base (the object 8 bytes below the effect's own `this`); the setup function at 0x00ab22f0
+// is a thiscall member that pops one argument.
+struct RibbonBase { void FUN_00ab22f0(IRes* ctx); };   // 0x00ab22f0
 void  operator_delete_arr(void* p);          // 0x00f47380  ??3@YAXPAX@Z
-void  FUN_007cda70(void* a);                 // 0x007cda70
 
 extern "C" {
 extern float DAT_01565620;   // 0x01565620
@@ -115,7 +116,7 @@ void Notice::NotifySet(int value)
     *(int*)((char*)this + 0x1c) = value;
     p = this->mObj;
     idx = vcallR<IObj, 0x30>(p);
-    ((Obj*)((char*)this - 8))->Fn(idx);
+    ((RibbonBase*)((char*)this - 8))->FUN_00ab22f0((IRes*)idx);
 }
 
 // The shared 0x20-byte registration record at 0x01675ed0. The words at
@@ -231,79 +232,102 @@ void FUN_00ab2ea0(IRead* stream, int, char* dst)
     EA_IO_ReadInt32(s, d + 0x148, 1, 0);
 }
 
-// @ 0x00ab26a0
-void FUN_00ab26a0(void* self, void* a2, void* a3)
-{
-    char* s = (char*)self;
-    char* p2 = (char*)a2;
-    char* p3 = (char*)a3;
-    int      v;
-    int      flags;
-    uint32_t u1, u2, r1, r2;
-    int      stack20[8];
-    int      loc18;
-    int      loc8, loc4;
+// The three interfaces the effect talks to in its setup call, by the vtable slots retail uses.
+struct IRibbonSource {   // object returned by the context's slot 0x14
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual char Query(int a, int b, int c);                 // +0x24
+};
+struct IRibbonSink {     // object returned by the host's slot 0x20
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void SetFlag(int value, int* out);               // +0x10
+    virtual void v14();
+    virtual void Build(void* owner, int* block, int* out);   // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void BuildAlt(void* owner, int* block, int* out);// +0x2c
+};
+struct IRibbonHost {     // the object stored at +0x24
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual IRibbonSink* GetSink();                          // +0x20
+    virtual void v24(); virtual void v28();
+    virtual int GetId();                                     // +0x2c
+};
+struct IRibbonContext {  // the context passed to the setup call
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10();
+    virtual IRibbonSource* GetSource();                      // +0x14
+};
 
-    *(void**)(s + 0x24) = a2;
-    *(int*)(s + 0x28) = ((int(*)(void*))(*(void***)p2)[0x2c / 4])(p2);
+struct RibbonView
+{
+    void FUN_00ab26a0(IRibbonHost* host, IRibbonContext* ctx, int unused3);   // 0x00ab26a0
+};
+
+// @ 0x00ab26a0
+void RibbonView::FUN_00ab26a0(IRibbonHost* host, IRibbonContext* ctx, int unused3)
+{
+    char* s = (char*)this;
+    int block[8];
+
+    *(IRibbonHost**)(s + 0x24) = host;
+    *(int*)(s + 0x28) = host->GetId();
 
     {
         float f = DAT_01565620;
         *(float*)(s + 0x98) = f;
         *(float*)(s + 0x9c) = f;
         *(float*)(s + 0xa0) = f;
-        uint32_t nf = *(uint32_t*)&f ^ 0x80000000u;
-        *(uint32_t*)(s + 0xa4) = nf;
-        *(uint32_t*)(s + 0xa8) = nf;
-        *(uint32_t*)(s + 0xac) = nf;
+        float nf = -f;
+        *(float*)(s + 0xa4) = nf;
+        *(float*)(s + 0xa8) = nf;
+        *(float*)(s + 0xac) = nf;
     }
-    ((Obj*)(s - 8))->Fn((int)a3);
+    ((RibbonBase*)(s - 8))->FUN_00ab22f0((IRes*)ctx);
 
-    {
-        char* ia = (char*)((void*(*)(void*))(*(void***)a3)[0x14 / 4])(a3);
-        char* ib = (char*)((void*(*)(void*))(*(void***)p2)[0x20 / 4])(a2);
-        if (ib == 0) return;
+    IRibbonSource* source = ctx->GetSource();
+    IRibbonSink* sink = host->GetSink();
+    if (sink == 0)
+        return;
 
-        // 8-dword context block copied out of the object at +0x1c + 0x110
-        {
-            int* src = (int*)(*(int*)(s + 0x1c) + 0x110);
-            for (int i = 0; i < 8; ++i) stack20[i] = src[i];
-        }
-        u1 = *(uint*)(s + 0x1d0);
-        u2 = *(uint*)(s + 0x1d4);
-        if ((u1 & u2) != 0xffffffffu) {
-            stack20[0] = (int)u1;
-            stack20[1] = (int)u2;
-        }
-        loc8 = 0;
-        loc4 = 0;
-        flags = *(int*)(*(int*)(s + 0x1c) + 8);
-        if ((((uint)flags >> 0x15) & 1) == 0) {
-            if (*(uint8_t*)((char*)stack20 + 9) == 0x0f) {
-                r1 = *(uint*)(s + 0x1d0);
-                r2 = *(uint*)(s + 0x1d4);
-                if ((((uint)loc8 & (uint)loc4) != 0xffffffffu) &&
-                    ((r1 & r2) != 0xffffffffu)) {
-                    stack20[0] = *(int*)(*(int*)(s + 0x1c) + 0x110);
-                    stack20[1] = *(int*)(*(int*)(s + 0x1c) + 0x114);
-                    loc8 = (int)r1;
-                    loc4 = (int)r2;
-                }
-                loc8 = ((int(*)(void*, int, int))(*(void***)ia)[0x24 / 4])(ia, stack20[0], stack20[1]);
-            }
-            v = *(int*)(s + 0x22c);
-            ((void(*)(void*, int*, int))(*(void***)ib)[0x18 / 4])((char*)s - 8, stack20, v);
-        } else {
-            if (*(uint8_t*)((char*)stack20 + 9) == 0x0f) {
-                loc8 = ((int(*)(void*, int, int))(*(void***)ia)[0x24 / 4])(ia, loc8, loc4);
-            }
-            v = *(int*)(s + 0x228);
-            ((void(*)(void*, int*, int))(*(void***)ib)[0x2c / 4])((char*)s - 8, stack20, v);
-        }
-        ((void(*)(void*, uint32_t, int))(*(void***)ia)[0x10 / 4])(
-            ia, *(uint32_t*)(s + 0x1d4) & 0xff, (int)(s + 0x230));
-        *(uint8_t*)(s + 0x234) = (uint8_t)*(uint32_t*)&DAT_01565620;
+    // 8-dword block copied out of the object at +0x1c + 0x110
+    const int* srcBlock = (const int*)(*(int*)(s + 0x1c) + 0x110);
+    for (int i = 0; i < 8; ++i)
+        block[i] = srcBlock[i];
+
+    uint32_t id0 = *(uint32_t*)(s + 0x1d0);
+    uint32_t id1 = *(uint32_t*)(s + 0x1d4);
+    if ((id0 & id1) != 0xffffffffu) {
+        block[0] = (int)id0;
+        block[1] = (int)id1;
     }
+
+    uint8_t* kind = (uint8_t*)block + 8;      // block byte 8 receives the query result, byte 9 is the tag
+    uint32_t flags = *(uint32_t*)(*(int*)(s + 0x1c) + 8);
+    if (((flags >> 0x15) & 1) != 0) {
+        bool tagged = kind[1] == 0x0f;
+        kind[0] = 9;
+        if (tagged)
+            kind[0] = (uint8_t)source->Query(block[6], block[7], 9);
+        sink->BuildAlt(s - 4, block, (int*)(s + 0x228));
+    } else {
+        bool tagged = kind[1] == 0x0f;
+        kind[0] = 0;
+        if (tagged) {
+            if ((((uint32_t)block[6] & (uint32_t)block[7]) != 0xffffffffu) &&
+                ((id0 & id1) != 0xffffffffu)) {
+                block[6] = (int)id0;
+                block[7] = (int)id1;
+                block[0] = srcBlock[0];
+                block[1] = srcBlock[1];
+            }
+            kind[0] = (uint8_t)source->Query(block[0], block[1], 0);
+        }
+        sink->Build(s - 8, block, (int*)(s + 0x22c));
+    }
+    sink->SetFlag(kind[0], (int*)(s + 0x230));
+    *(uint8_t*)(s + 0x234) = kind[0];
 }
 
 // --------------------------------------------------------- property refresh
@@ -335,10 +359,11 @@ static inline void swapres(IRes*& field, IRes* got)
     }
 }
 
-void  FUN_00a8d020(void* a, void* b);                    // 0x00a8d020
+struct cAnimXformA { void Apply(float* v); };           // 0x007cda70
+struct EffectVector { void* erase(void* first, void* last); };   // 0x00a8d020
+struct EffectFlagVector { void DoInsertValues(void* pos, int n, void* val); };   // 0x004c10e0
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);    // 0x011e0744
 void  FUN_00a7fc10(void* ctx, void* a, void* b, float* c, float* d, void* e); // 0x00a7fc10
-void  FUN_004c10e0(void* dst, int n, void* val);         // 0x004c10e0
-void  FUN_004c10e0_blk(void* dst, void* src);            // 0x011e0744 (eastl vector insert)
 void  ScaleCurve3(void* dst, const void* src);           // 0x007ed1b0 (EA::Swarm::ScaleCurve)
 void  SimpleVectorFloat_PushBack(void* dst, const float* v);  // 0x00455660
 void  FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0
@@ -351,12 +376,11 @@ extern float DAT_016795bc;   // 0x016795bc
 extern float DAT_016795c0;   // 0x016795c0
 extern float DAT_016795c4;   // 0x016795c4
 }
-void  FUN_007cda70(void* a);                             // 0x007cda70 (redundant)
 
 // @ 0x00ab22f0
-void FUN_00ab22f0(void* self, IRes* ctx)
+void RibbonBase::FUN_00ab22f0(IRes* ctx)
 {
-    char* s = (char*)self;
+    char* s = (char*)this;
     float* fsrc;
     float  loc8;
     int    n, i;
@@ -380,7 +404,7 @@ void FUN_00ab22f0(void* self, IRes* ctx)
         *(int*)(s + 0x8c) = *(int*)(*(int*)(s + 0x24) + 0x234);
         *(int*)(s + 0x90) = *(int*)(*(int*)(s + 0x24) + 0x238);
         *(int*)(s + 0x94) = *(int*)(*(int*)(s + 0x24) + 0x23c);
-        FUN_007cda70(s + 0x8c);
+        ((cAnimXformA*)(s + 0x100))->Apply((float*)(s + 0x8c));
         *(float*)(s + 0x98) = 1.0f;
     }
 
@@ -434,32 +458,32 @@ void FUN_00ab22f0(void* self, IRes* ctx)
             r = *(IRes**)(s + 0x1b8);
             if (r != 0) { r->Init(); *(uint8_t*)(s + 0x1be) = (uint8_t)r->Query(); }
         }
-        FUN_00a8d020(*(void**)(s + 0x1e4), *(void**)(s + 0x1e8));
+        ((EffectVector*)(s + 0x1e4))->erase(*(void**)(s + 0x1e4), *(void**)(s + 0x1e8));
 
         {
             char* c2 = (char*)(*(int*)(s + 0x24));
-            float l8[2];
+            int l8[2];
             if (*(int*)(c2 + 0x1ac) != *(int*)(c2 + 0x1b0)) {
-                l8[0] = 0.0f; l8[1] = 0.0f;
-                FUN_00a7fc10(ctx, c2 + 0x1ac, s + 0x1e4, l8, l8 + 1, s + 0x210);
+                l8[0] = 0; l8[1] = 0;
+                FUN_00a7fc10(ctx, c2 + 0x1ac, s + 0x1e4, (float*)l8, (float*)(l8 + 1), s + 0x210);
                 *(uint8_t*)(s + 0x1f8) = 0;
-                void* pend = *(void**)(s + 0x200);
-                int   base = *(int*)(s + 0x1fc);
-                if ((uint)((int)pend - base) < (uint)(int)l8[0]) {
+                char* pend = *(char**)(s + 0x200);
+                char* base = *(char**)(s + 0x1fc);
+                if ((uint)(pend - base) < (uint)l8[0]) {
                     uint32_t val = 0;
-                    FUN_004c10e0(pend, (base - (int)pend) + (int)l8[0], &val);
+                    ((EffectFlagVector*)(s + 0x1fc))->DoInsertValues(pend, (int)(base - pend) + l8[0], &val);
                     return;
                 }
-                void* ins = (void*)(base + (int)l8[0]);
-                FUN_004c10e0_blk(ins, pend);
-                *(int*)(s + 0x200) = (int)ins + (*(int*)(s + 0x200) - (int)pend);
+                char* ins = base + l8[0];
+                memcpy(ins, pend, pend - pend);
+                *(int*)(s + 0x200) += (int)(ins - pend);
                 return;
             }
             {
-                void* pend = *(void**)(s + 0x200);
-                void* base = *(void**)(s + 0x1fc);
-                FUN_004c10e0_blk(base, pend);
-                *(int*)(s + 0x200) = (int)base + (*(int*)(s + 0x200) - (int)pend);
+                char* pend = *(char**)(s + 0x200);
+                char* base = *(char**)(s + 0x1fc);
+                memcpy(base, pend, pend - pend);
+                *(int*)(s + 0x200) += (int)(base - pend);
                 *(uint8_t*)(s + 0x210) = 0;
             }
         }
@@ -529,12 +553,21 @@ void* FUN_00ab2a50(void* self)
 }
 
 // @ 0x00ab3100
-int FUN_00ab3100(char* self, int param_2, int param_3, int param_4, float param_5,
-                 int param_6, int param_7, int param_8, int param_9, int param_10,
-                 int param_11, int param_12, int param_13, int param_14,
-                 int param_15, int param_16, int param_17, int param_18,
-                 int param_19, int param_20, int param_21)
+struct RibbonQuadWriter
 {
+    int FUN_00ab3100(int param_2, int param_3, int param_4, float param_5,
+                     int param_6, int param_7, int param_8, int param_9, int param_10,
+                     int param_11, int param_12, int param_13, int param_14,
+                     int param_15, int param_16, int param_17, int param_18,
+                     int param_19, int param_20, int param_21);   // 0x00ab3100
+};
+int RibbonQuadWriter::FUN_00ab3100(int param_2, int param_3, int param_4, float param_5,
+                                   int param_6, int param_7, int param_8, int param_9, int param_10,
+                                   int param_11, int param_12, int param_13, int param_14,
+                                   int param_15, int param_16, int param_17, int param_18,
+                                   int param_19, int param_20, int param_21)
+{
+    char* self = (char*)this;
     char* ctx = *(char**)(self + 0x14);
     int   n = *(int*)(ctx + 0x110);
     float scale;
