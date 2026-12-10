@@ -658,12 +658,12 @@ int C26190::Hash(const char* s) {    unsigned h = 0x811c9dc5u;
 }
 
 // Key equality: the length must match, then bytes (or case-folded bytes) must be equal.
-// @ 0x009261f0
 static __forceinline int ToLower_9261f0(int c) {
     unsigned d = (unsigned)(c - 'A');
     if (d < 26u) return d + 'a';
     return c;
 }
+// @ 0x009261f0
 bool C26190::Equal(const char* a, const char* b, unsigned len) {
     unsigned n = 0;
     while (b[n] != 0) ++n;
