@@ -76,7 +76,7 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 extern float gInterfaceValue;
 extern float gInterfaceBlend;
 extern float gInterfaceAngle;
-extern float gInterfaceAlpha;
+extern float gInterfaceAlpha;                   // 0x015a30a4
 extern float gInterfaceTargetX;
 extern float gInterfaceTargetY;
 extern float gInterfaceTargetZ;
@@ -115,7 +115,7 @@ public:
     void UpdateSequence(int nDelta);
     void UpdateAlpha(int nDelta);
     void BeginSequence(uint8_t bFirst, uint8_t bSecond);
-    void ResetSequence();
+    void ResetSequence(int nUnused);                // 0x00de07a0
     void NotifySequence();
     bool IsIdle();
 
@@ -138,13 +138,23 @@ public:
     float mfFrom50;                             // 0x50
     float mfFrom54;                             // 0x54
 };
-struct cInterfaceDefaults {
+struct cInterfaceDefaults {                     // 0x015a3134
     float mfUnknown00;                          // 0x00
-    float mfUnknown04;                          // 0x04
+    uint32_t mnUnknown04;                       // 0x04
     float mfX;                                  // 0x08
     float mfY;                                  // 0x0c
     float mfZ;                                  // 0x10
+    float mfFromA;                              // 0x14
+    float mfFromB;                              // 0x18
+    float mfPad1c;                              // 0x1c
+    float mfTo;                                 // 0x20
+    uint32_t mnState;                           // 0x24
 };
+extern float gInterfaceRangeLow;                // 0x015a303c
+extern float gInterfaceRangeSpan;               // 0x015a3040
+extern float gInterfaceCurrent;                 // 0x015a308c
+extern float gInterfaceFromIn;                  // 0x015a3090
+extern float gInterfaceToIn;                    // 0x015a3094
 extern cInterfaceDefaults gInterfaceFrom;
 extern uint32_t gInterfaceTimer;
 extern uint8_t gInterfaceStarted;
@@ -291,8 +301,6 @@ public:
     void     __thiscall FUN_00de1330(uint32_t nKey);
     void     __thiscall FUN_00de13d0(uint32_t nKey, uint32_t nArg);
     void     __thiscall FUN_00de1600(uint32_t* pValues);
-    char UpdateCameraFromProperty(void* prop);      // 0x00dddd20
-    char PropFetch(uint32_t a, uint32_t b);         // 0x00ddddf0
 };
 static void AssignRef(void** ppTarget, void* pNew, int nAddSlot, int nRelSlot)
 {
@@ -8839,10 +8847,9 @@ extern "C" char g_147d360[];
 extern "C" char g_147da94[];
 extern "C" char g_15a30b4[];
 extern "C" void* __cdecl SP_CheatManager();                      // 0x67de20
-extern "C" char  __cdecl FUN_006bb5e0();
+extern "C" const float* __cdecl FUN_006bb5e0();                 // 0x006bb5e0 (the default Vector3)
 extern "C" void  __cdecl FUN_0083c800();
 extern "C" void  __cdecl FUN_00f2dde0_();
-extern "C" char  __cdecl FUN_006237d0();
 extern const char kSimulatorAllocName[];    // 0x013f09b4 "Simulator"
 extern "C" void* __cdecl SP_App_s00dd_dd20();                               // 0x67dd10
 struct ArgSub { void Parse(void* arg, void* x); };   // 0x0083b9d0 thiscall
@@ -8854,14 +8861,32 @@ int   g_15a2df8_s00dd_dd20;
 float g_cc0, g_cc4, g_cc8;            // 0x15a3048/4c/50
 float g_cct0, g_cct4, g_cct8;         // 0x15a3054/58/5c
 uint8_t g_16a0c80;
-struct PropVal { int pad_00; uint16_t type12; uint8_t flags10; };
+struct PropVal {
+    const float* mpData;            // +0x00 (used when flags10 & 0x30)
+    uint8_t  mPad04[0x0c];
+    uint8_t  flags10;               // +0x10
+    uint8_t  mPad11;
+    uint16_t type12;                // +0x12
+    // The Vector3 this value holds (the default one for other types).
+    const float* AsVector3() const {
+        if (type12 == 0x31 || type12 == 0x10) {
+            if ((flags10 & 0x30) != 0)
+                return mpData;
+            return type12 ? (const float*)this : 0;
+        }
+        return FUN_006bb5e0();
+    }
+};
 struct PropMgr2 {
-    int pad_00;
-    char getProp(uint32_t a, void* b, void** out);   // vtable slot 0x2c
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual char getProp(uint32_t a, void* b, SP::cPropertyList** out);   // vtable slot 0x2c
 };
 struct Obj2 {
-    int pad_00;
-    char getProp(uint32_t a, void* b, void** out);   // vtable slot 0x24
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual char getProp(uint32_t a, PropVal** out);                      // vtable slot 0x24
 };
 struct SmallReg { void* vt0; void* volatile vt1; int a; int b; };
 struct ArgScript { void* vt; int pad[3]; int mField10; int mField14; };
@@ -8882,8 +8907,18 @@ struct SimObject {                                  // galaxy-entry simulator (0
     SimObject* ctor();                              // 0x00de6be0 (returns this)
     void setup();                                   // 0x00de76b0
 };
-struct PropTarget {                                 // property target object at 0x15a2ff8
-    char Fetch(int id, int value);                  // 0x00ddddf0
+namespace SP { namespace Pollen {
+struct PropChangeNotifier {
+    void*    mpFirst;                               // +0x00
+    uint32_t mnVersion;                             // +0x04
+    bool Notify(SP::cPropertyList* properties);     // 0x006237d0
+};
+} }
+struct PropTarget : SP::Pollen::PropChangeNotifier {   // property target object at 0x15a2ff8
+    uint32_t mPad08;                                // +0x08
+    float    mX, mY, mZ;                            // +0x0c
+    char UpdateCameraFromProperty(Obj2* prop);      // 0x00dddd20
+    char Fetch(uint32_t id, void* value);           // 0x00ddddf0
 };
 struct WStringBuf {                                 // eastl string: begin / end / capacity
     wchar_t* mpBegin;
@@ -9064,54 +9099,43 @@ char __fastcall FUN_00dddca0(cGUIHandler* self)
 }
 
 // @ 0x00dddd20
-char VecUpdate(void* self, void* prop)
+char PropTarget::UpdateCameraFromProperty(Obj2* prop)
 {
-    void* out = 0;
-    if (!((Obj2*)prop)->getProp(*(uint32_t*)((char*)self + 4), 0, &out)) {
+    PropVal* out = 0;
+    if (!prop->getProp(mnVersion, &out)) {
         return 0;
     }
-    PropVal* pv = (PropVal*)out;
-    Vec3 v;
-    uint16_t t = pv->type12;
-    if (t == 0x31 || t == 0x10) {
-        if ((pv->flags10 & 0x30) != 0) {
-            v.x = *(float*)pv;
-            v.y = *(float*)((char*)pv + 4);
-            v.z = *(float*)((char*)pv + 8);
-        } else {
-            return 0;
-        }
-    } else {
-        FUN_006bb5e0();
-    }
-    if (*(float*)((char*)self + 0xc) != v.x ||
-        *(float*)((char*)self + 0x10) != v.y ||
-        *(float*)((char*)self + 0x14) != v.z) {
-        *(float*)((char*)self + 0xc) = v.x;
-        *(float*)((char*)self + 0x10) = v.y;
-        *(float*)((char*)self + 0x14) = v.z;
+    const float* p = out->AsVector3();
+    const float x = p[0], y = p[1], z = p[2];
+    if (mX != x || mY != y || mZ != z) {
+        mX = x;
+        mY = y;
+        mZ = z;
         return 1;
     }
     return 0;
 }
 
 // @ 0x00ddddf0
-char PropFetch(void* self, uint32_t a, uint32_t b)
+char PropTarget::Fetch(uint32_t id, void* value)
 {
-    if (*(int*)((char*)self + 4) != -1) {
+    if (mnVersion != 0xffffffffU) {
         return 0;
     }
-    void* prop = 0;
+    SP::cPropertyList* props = 0;
     char r = 0;
     if (SP_PropertyManager() != 0) {
-        PropMgr2* pm = *(PropMgr2**)SP_PropertyManager();
-        if (prop) {
-            prop = 0;
+        PropMgr2* pm = (PropMgr2*)SP_PropertyManager();
+        if (props) {
+            SP::cPropertyList* old = props;
+            props = 0;
+            old->Release();
         }
-        pm->getProp(a, (void*)b, &prop);
+        pm->getProp(id, value, &props);
     }
-    if (prop) {
-        r = FUN_006237d0();
+    if (props) {
+        r = Notify(props);
+        props->Release();
     }
     return r;
 }
@@ -9310,29 +9334,6 @@ void cInterfaceState::BeginSequence(uint8_t bFirst, uint8_t bSecond)
     gInterfaceStarted = 0;
 }
 
-// @ 0x00de07a0
-void cInterfaceState::ResetSequence()
-{
-    gInterfaceAlpha = 0.0f;
-    gInterfaceStep = 0.0f;
-    gInterfaceValue = gInterfaceTargetY;
-    gInterfaceBlend = gInterfaceTargetY;
-    if (gInterfaceTargetY < gInterfaceAlpha || gInterfaceTargetX + gInterfaceAlpha < gInterfaceTargetY)
-        gInterfaceAngle = gInterfaceTargetX;
-    else
-        gInterfaceAngle = 0.0f;
-    gInterfaceTargetZ = gInterfaceTargetX;
-    gInterfaceFrom.mfX = gInterfaceTargetX;
-    gInterfaceSpeed = 0.0f;
-    gInterfaceFrom.mfZ = gInterfaceTargetZ;
-    gInterfaceStarted = 0;
-
-    PostInterfaceMessage(0x7be7df5, 0);
-}
-
-extern uint32_t gInterfaceState_015a3158;           // 0x015a3158
-extern uint32_t gInterfaceState_015a3138;           // 0x015a3138
-
 struct cInterfaceNotifyMessage {
     void** mpVfptr;             // +0x00
     uint32_t mnRefCount;        // +0x04
@@ -9345,6 +9346,42 @@ struct cInterfaceNotifyMessage {
 
     void Destruct();            // 0x00421cf0
 };
+
+// @ 0x00de07a0
+void cInterfaceState::ResetSequence(int)
+{
+    const float current = gInterfaceCurrent;
+    const float low = gInterfaceRangeLow;
+    const float fromIn = gInterfaceFromIn;
+    const float span = gInterfaceRangeSpan;
+    gInterfaceAlpha = 0.0f;
+    gInterfaceFrom.mnUnknown04 = 0;
+    gInterfaceFrom.mfY = current;
+    gInterfaceFrom.mfX = current;
+    if (low > current || current > span + low)
+        gInterfaceFrom.mfZ = span;
+    else
+        gInterfaceFrom.mfZ = 0.0f;
+    gInterfaceFrom.mfFromB = fromIn;
+    gInterfaceFrom.mfFromA = fromIn;
+    gInterfaceFrom.mnState = 0;
+    gInterfaceFrom.mfTo = gInterfaceToIn;
+    gpCamCtlObserver = (void*)&gInterfaceFrom;
+
+    cInterfaceNotifyMessage msg;
+    msg.mnMessageID = 0;
+    msg.mpVfptr = vtbl_RefBaseA22;
+    _InterlockedExchange((volatile long*)&msg.mnRefCount, 0);
+    msg.mpVfptr = vtbl_UIBehaviorMessage;
+    msg.mu38 = 0;
+    msg.mnParam = 0;
+    MessageServer_s00de_b840()->Send(0x7be7df5, &msg, 0);
+    msg.Destruct();
+}
+
+extern uint32_t gInterfaceState_015a3158;           // 0x015a3158
+extern uint32_t gInterfaceState_015a3138;           // 0x015a3138
+
 
 // @ 0x00de0890
 void cInterfaceState::NotifySequence()
