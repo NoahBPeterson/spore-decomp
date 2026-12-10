@@ -12292,9 +12292,148 @@ bool cAppModeEditorBase_s0058_2fe0::RunSkinPaintOnEditorModel(int kind, void* pE
 }
 }  // namespace SP
 
+namespace n583900 {
+struct Box24 { Vector3 mMin; Vector3 mMax; };
+extern const Matrix3_s0058_2fe0 kIdentityBasis;                  // 0x015e505c
+extern const float kOne;                                         // 0x01485720
+extern const float kHalf;                                        // 0x01471064
+extern const float kThreeTenths;                                 // 0x013eb8c8
+extern float g_defaultFloat;                                     // 0x015d1168
+struct cXform {
+    uint16_t mFlags;                                             // +0x00
+    uint16_t mModificationCount;                                 // +0x02
+    Vector3 mTranslation;                                        // +0x04
+    float mScale;                                                // +0x10
+    Matrix3_s0058_2fe0 mRotation;                                // +0x14
+    cXform() : mFlags(0), mModificationCount(0), mTranslation(kVecDefault), mScale(kOne), mRotation(kIdentityBasis) {}
+};
+struct BoxVector {
+    Box24* mpBegin;
+    Box24* mpEnd;
+    Box24* mpCapacity;
+    uint32_t mAllocator;
+    BoxVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~BoxVector() { if (mpBegin && ((int*)mpBegin)[-1]) eastl_deallocate(mpBegin); }
+    void DoInsertValue(Box24* position, const Box24& value);     // 0x00424010
+    void push_back(const Box24& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Box24(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct cViewer {
+    void GetXform(cXform* out);                                  // 0x007c40f0
+    void SetXform(const cXform* in);                             // 0x007c4d00
+};
+struct IThumbnailService {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void CaptureBoxes(BoxVector* boxes, cViewer* viewer, int flag,
+                              const Vector3* center, float inset, float height);   // +0x50
+};
+IThumbnailService* ThumbnailService();                           // 0x0067ddb0
+struct Property {
+    char* mpData;
+    uint32_t pad04[3];
+    uint16_t mFlags;                                             // +0x10
+    uint16_t mType;                                              // +0x12
+    __forceinline void* GetStorage()
+    {
+        if (mFlags & 0x30) return mpData;
+        if (mType) return this;
+        return 0;
+    }
+    __forceinline float* GetFloat()
+    {
+        if (mType == 13 || mType == 0x10) return (float*)GetStorage();
+        return &g_defaultFloat;
+    }
+};
+struct cPropList {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual Property* GetProperty(uint32_t key);                 // +0x28
+};
+extern cPropList* sAppProperties;                                // 0x015fd918
+struct cCreatureExtra { uint32_t pad00[0x70 / 4]; Box24 mBoundingBox; };   // +0x70
+struct cCreature { uint32_t pad00[0x180 / 4]; cCreatureExtra* mpExtra; };   // +0x180
+struct cCreatureMgr {
+    cCreature* GetCreature(uint32_t id);                         // 0x0059ca70
+    bool GetCreaturePosition(uint32_t id, Vector3* pOut);        // 0x0059d110
+};
+}
+struct cEditorGifRecord_583900 {
+    uint32_t pad00[0x2b8 / 4];
+    float mGIFBoxInset;                                          // +0x2b8
+    uint32_t pad2bc[(0x360 - 0x2bc) / 4];
+    n583900::cCreatureMgr* mpCreatureMgr;                        // +0x360
+    uint32_t mTorsoCreatureId;                                   // +0x364
+    uint32_t mPainterCreatureId;                                 // +0x368
+    cPaintCreatureRec* mpRecsBegin;                              // +0x36c
+    cPaintCreatureRec* mpRecsEnd;                                // +0x370
+    uint32_t pad374[(0x3d8 - 0x374) / 4];
+    n583900::cViewer* mpCaptureViewer;                           // +0x3d8
+    uint32_t pad3dc;
+    bool mIsRecordingGIF;                                        // +0x3e0
+    uint8_t pad3e1[3];
+    int mGIFFrameCount;                                          // +0x3e4
+    void FUN_00583900();                                         // 0x00583900
+};
+
 // @ 0x00583900
-void FUN_00583900()
-{}
+void cEditorGifRecord_583900::FUN_00583900()
+{
+    mIsRecordingGIF = true;
+    mGIFFrameCount = 0;
+
+    n583900::cCreature* pCreature = mpCreatureMgr->GetCreature(mTorsoCreatureId);
+    n583900::cCreatureExtra* pExtra = pCreature->mpExtra;
+    n583900::Box24 box = pExtra->mBoundingBox;
+
+    float inset = *n583900::sAppProperties->GetProperty(0x5d2cbfb)->GetFloat();
+
+    Vector3 pos;
+    mpCreatureMgr->GetCreaturePosition(mTorsoCreatureId, &pos);
+
+    int count = (int)(mpRecsEnd - mpRecsBegin);
+    float scale = inset;
+    if (count != 0)
+        scale = inset + n583900::kThreeTenths;
+
+    float midX = (box.mMin.x + box.mMax.x) * n583900::kHalf;
+    float midY = (box.mMin.y + box.mMax.y) * n583900::kHalf;
+    float midZ = (box.mMin.z + box.mMax.z) * n583900::kHalf;
+    box.mMin.x = (box.mMin.x - midX) * scale + midX;
+    box.mMin.y = (box.mMin.y - midY) * scale + midY;
+    box.mMin.z = (box.mMin.z - midZ) * scale + midZ;
+    box.mMax.x = (box.mMax.x - midX) * scale + midX;
+    box.mMax.y = (box.mMax.y - midY) * scale + midY;
+    box.mMax.z = (box.mMax.z - midZ) * scale + midZ;
+
+    n583900::BoxVector boxes;
+    boxes.push_back(box);
+
+    Vector3 center;
+    center.x = (box.mMin.x + box.mMax.x) * n583900::kHalf;
+    center.y = (box.mMin.y + box.mMax.y) * n583900::kHalf;
+    center.z = (box.mMin.z + box.mMax.z) * n583900::kHalf;
+    n583900::ThumbnailService()->CaptureBoxes(&boxes, mpCaptureViewer, 0, &center, mGIFBoxInset, 0.0f);
+
+    n583900::cXform xf;
+    mpCaptureViewer->GetXform(&xf);
+    xf.mTranslation.x += pos.x;
+    xf.mTranslation.y += pos.y;
+    xf.mTranslation.z += pos.z;
+    xf.mFlags |= 4;
+    xf.mModificationCount++;
+    mpCaptureViewer->SetXform(&xf);
+}
 
 // @ 0x00583c50
 void FUN_00583c50()
