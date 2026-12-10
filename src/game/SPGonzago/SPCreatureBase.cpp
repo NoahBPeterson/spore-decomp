@@ -1573,9 +1573,6 @@ struct cCreatureBase {
   bool CheckTargetB(void*);
   bool CheckTargetC(void*);
   bool CheckTargetD(void*);
-  int  GetStrengthRating() const;
-  int  TimerDelta(cCreatureBase*);
-  void ClampHunger(float);
   void SetHunger(float);
   void ResetHunger();
   void TickCooldowns();
@@ -1727,7 +1724,6 @@ public:
 
     void SteerTowards(const Vec3* pTarget, int nDelta);        // 0x00c0eae0
     void SetCreatureTarget(cCombatant* pTarget, bool bFlag, int nIntention);  // 0x00c0ed60
-    void* GetTargetAsCreature();                                // 0x00c0ee70
     void* ApplyCombatTarget();                                  // 0x00c0ee90
     void UpdateSteering(int nDelta, float fAmount);              // 0x00c0eec0
     void Hide();                                                // 0x00c0f280
@@ -7534,16 +7530,15 @@ bool __thiscall CB::CheckTargetD(void* argp)
 }
 
 // @ 0x00c0b8d0
-int Simulator::cCreatureBase::GetStrengthRating() const
+int SP::cSPCreatureBase::GetStrengthRating() const
 {
   return mStrengthRating;
 }
 
 // @ 0x00c0b8e0
-int __thiscall CB::TimerDelta(CB* other)
+int SP::cSPCreatureBase::GetStrengthDelta(SP::cSPCreatureBase const* other) const
 {
-  CB* self = this;
-  return self->mStrengthRating - other->mStrengthRating;
+  return mStrengthRating - other->mStrengthRating;
 }
 
 // @ 0x00c0b910
@@ -7581,10 +7576,10 @@ void __thiscall Simulator::cCreatureBase::func90h()
 // ClampF: the vetted SseClamp in sse_helpers.h
 
 // @ 0x00c0b9d0
-void __thiscall CB::ClampHunger(float value)
+void SP::cSPCreatureBase::SetHunger(float value)
 {
   value = SseClamp(value, g_1687a04, g_1687a00);
-  this->m_bBC = value;
+  mHunger = value;
 }
 
 // @ 0x00c0ba10
@@ -9012,11 +9007,11 @@ void Simulator_cCreatureBase::SetCreatureTarget(cCombatant* pTarget, bool bFlag,
 }
 
 // @ 0x00c0ee70
-void* Simulator_cCreatureBase::GetTargetAsCreature()
+SP::cSPCreatureBase* SP::cSPCreatureBase::GetTargetAsCreature()
 {
-    IRefCounted* pTarget = mpSteeringTarget;
+    SP::cCombatant* pTarget = mTargetObject.get();
     if (pTarget != nullptr)
-        return pTarget->QueryTarget((const void*)0xce9f6639);
+        return static_cast<SP::cSPCreatureBase*>(pTarget->AsInterface(static_cast<EA::COM::InterfaceId>(0xce9f6639)));
     return nullptr;
 }
 
