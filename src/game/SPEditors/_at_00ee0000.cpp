@@ -2193,7 +2193,7 @@ struct GlobalObj_s00ee_b770 {
     char  pad2[0x5c];
     void* fd4;               // +0xd4  (scenario tutorial UI singleton)
 };
-extern GlobalObj_s00ee_b770* g_16c7aa4_s00ee_b770;
+extern GlobalObj_s00ee_b770* g_16c7aa4_s00ee_b770;    // 0x016c7aa4
 struct Manager_s00ee_b770 {
     int   FUN_00f3be30();
     void* FUN_00f3d780(void* a);                 // 0x00f3d780
