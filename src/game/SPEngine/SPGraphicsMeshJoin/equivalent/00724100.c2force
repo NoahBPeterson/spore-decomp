@@ -1,0 +1,7 @@
+# 0x00724100: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsMeshJoin.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z secIdx ecx
+reg ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z local830 xmm3
+reg ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z t313 xmm6
+order ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z 10 1 < 5
+order ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z 9 17 < 15 < 42 < 39 < 54 < 55 < 56 < 57 < 60 < 59 < 61
