@@ -32,15 +32,22 @@ struct EString {
   long long Find(unsigned short* sub, int pos);
   EString* AssignFrom(EString* other);
 };
-void FUN_00996280(int a, int b, int c, int d);
-bool FUN_009979f0(void* a, unsigned key);
-struct FrameSet { void Ctor(int a); void Dtor(); void* GetFrame(void* key); void Clear(); void Release(); };
+// cXHTMLFrameSet (embedded in GuidePage at +8); every member reads `this` in ecx.
+struct FrameSet {
+  void Ctor(int a); void Dtor(); void Clear(); void Release();
+  void FUN_00996280(unsigned a, unsigned b, unsigned c, unsigned d);  // 0x00996280
+  bool FindFrames(void* pWindow, int frameSetId);                      // 0x009979f0
+  void* GetFrame(void* key);                                           // 0x00996d40
+};
+// UTFWinExtras::WinXHTML (the frame GuidePage keeps at +0x6c); both members are thiscall.
+struct WinXHTML {
+  void SetScrollbarDrawable(int which, void* drawable);  // 0x009941e0
+  void FUN_00992dc0(unsigned flags, bool set);       // 0x00992dc0
+};
+extern "C" void* FUN_006723e0(void* pObject);  // 0x006723e0, cdecl: interface_cast<IScrollbarDrawable>(pObject)
 void operator_delete_(void* p);
-void SetScrollbarDrawable(void* frame, int a, void* drawable);
-void FUN_00992dc0(int a, int b);
-void* interface_cast(void* p); // 0x0081d780
 void CStringDetokenizer_ProcessString(void* self, unsigned short* a, unsigned short* b);
-void* g_1528cfc;
+extern "C" void* g_1528cfc;  // 0x01528cfc (pointer to the frame name)
 struct GuidePage {
   char pad[8];
   void* mFrameSet;      // +8
@@ -364,14 +371,15 @@ struct DetokenizerActionIterator {
 bool GuidePage::Init(void* a)
 {
   if (!a) return false;
-  FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
-  if (!FUN_009979f0(a, 0x58c80f8)) return false;
-  void* fr = ((FrameSet*)((char*)this + 8))->GetFrame(g_1528cfc);
+  FrameSet* frames = (FrameSet*)((char*)this + 8);
+  frames->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
+  if (!frames->FindFrames(a, 0x58c80f8)) return false;
+  void* fr = frames->GetFrame(g_1528cfc);
   void* old = mFrame;
   if (fr != old) {
-    if (fr) AddRefObj(fr);
+    if (fr) ((FnV1)((VObj*)fr)->vt[0])(fr);
     mFrame = fr;
-    ReleaseObj(old);
+    if (old) ((FnV1)((VObj*)old)->vt[1])(old);
   }
   cSPUILayout layout;
   if (!mFrame)
@@ -383,10 +391,10 @@ bool GuidePage::Init(void* a)
     void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
     if (p2) {
       void* d = (void*)((FnV0)((VObj*)p2)->vt[0x60 / 4])(p2);
-      void* dr = interface_cast(d);
+      void* dr = FUN_006723e0(d);
       if (dr) {
-        SetScrollbarDrawable(mFrame, 1, dr);
-        FUN_00992dc0(1, 0);
+        ((WinXHTML*)mFrame)->SetScrollbarDrawable(1, dr);
+        ((WinXHTML*)mFrame)->FUN_00992dc0(1, false);
       }
     }
   }

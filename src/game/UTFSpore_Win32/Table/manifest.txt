@@ -33,3 +33,4 @@
 ../src/game/UTFSpore_Win32/Table.cpp  ?LayoutRows@Table@Layout@XHTML@EA@@QAEXPAVStackingContext@234@PAVStyleState@Style@34@@Z  008f0740  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?SetUpBox@Block@Layout@XHTML@EA@@QAEXAAVRenderingContext@234@AAVStyleState@Style@34@@Z  008eac20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Table.cpp  ?MeasureContent@Table@Layout@XHTML@EA@@UAEXAAVSizingContext@234@AAVStyleState@Style@34@@Z  008f1c40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Table.cpp  ?InsertFloat@StackingContext@Layout@XHTML@EA@@QAEXH@Z  008efcd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

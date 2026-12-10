@@ -243,6 +243,19 @@ enum ItemType {
     Item_ListItem = 5, Item_Table = 6, Item_TableCell = 7, Item_TableRow = 8, Item_TableGroup = 9
 };
 
+// Retail vtables of the classes whose constructors are inlined here.  The classes are declared
+// __declspec(novtable), so the compiler stores no vtable of its own; the retail one is stored
+// explicitly after the (out-of-line) Item/Block constructor ran, exactly as retail does.
+extern "C" char g_1437da4[];  // LineBreakItem
+extern "C" char g_1437e18[];  // TableCell
+extern "C" char g_1437e8c[];  // TableRow
+extern "C" char g_1437df8[];  // AnonymousBox
+
+static __forceinline void SetVtbl(void* pObject, void* pVtbl)
+{
+    *reinterpret_cast<void**>(pObject) = pVtbl;
+}
+
 class Background {
 public:
     explicit Background(Page* pPage);                  // 0x008E6130
@@ -254,7 +267,7 @@ public:
     uint32_t mData[0x34 / 4];
 };
 
-class Item : public eastl::intrusive_list_node {
+class __declspec(novtable) Item : public eastl::intrusive_list_node {
 public:
     Item(Page* pPage, ItemType type);                  // 0x008EAE40
     virtual void vf00();
@@ -273,12 +286,12 @@ public:
 
 typedef eastl::intrusive_list<Item> ItemList;
 
-class LineBreakItem : public Item {                    // 0x18 bytes
+class __declspec(novtable) LineBreakItem : public Item {                    // 0x18 bytes
 public:
-    __forceinline explicit LineBreakItem(Page* pPage) : Item(pPage, Item_None) {}
+    __forceinline explicit LineBreakItem(Page* pPage) : Item(pPage, Item_None) { SetVtbl(this, g_1437da4); }
 };
 
-class TextItem : public Item {                         // 0x24 bytes
+class __declspec(novtable) TextItem : public Item {                         // 0x24 bytes
 public:
     TextItem(Page* pPage, const wchar_t* pText, int nLength);   // 0x008EB6F0
     wchar_t* mpCharData;                               // +0x18
@@ -286,7 +299,7 @@ public:
     void* mpTextStyle;                                 // +0x20
 };
 
-class ContainerItem : public Item {
+class __declspec(novtable) ContainerItem : public Item {
 public:
     __forceinline ContainerItem(Page* pPage, ItemType type)
         : Item(pPage, type), mpElement(0), mStyleRules(0), mnRuleCount(0), mPlacement(0),
@@ -306,36 +319,36 @@ public:
     uint32_t mParaStyle[(0x50 - 0x48) / 4];            // +0x48
 };
 
-class InlineItem : public ContainerItem {              // 0x5c bytes
+class __declspec(novtable) InlineItem : public ContainerItem {              // 0x5c bytes
 public:
     InlineItem(Page* pPage, DOM::Element* pElement, ItemType type);   // 0x008EBC50
     uint32_t pad50[3];
 };
 
-class Block : public ContainerItem {                   // 0xc4 bytes
+class __declspec(novtable) Block : public ContainerItem {                   // 0xc4 bytes
 public:
     Block(Page* pPage, DOM::Element* pElement, ItemType type);        // 0x008E7F90
     uint32_t pad50[(0xc4 - 0x50) / 4];
 };
 
-class ListItem : public Block {                        // 0x100 bytes
+class __declspec(novtable) ListItem : public Block {                        // 0x100 bytes
 public:
     ListItem(Page* pPage, DOM::Element* pElement);                    // 0x008EB250
     uint32_t padc4[(0x100 - 0xc4) / 4];
 };
 
-class Table : public Block {                           // 0x10c bytes
+class __declspec(novtable) Table : public Block {                           // 0x10c bytes
 public:
     Table(Page* pPage, DOM::Element* pElement);                       // 0x008F1120
     uint32_t padc4[(0x10c - 0xc4) / 4];
 };
 
-class TableCell : public Block {                       // 0xf8 bytes
+class __declspec(novtable) TableCell : public Block {                       // 0xf8 bytes
 public:
     TableCell(Page* pPage, DOM::Element* pElement);                   // 0x008EBCA0
     __forceinline explicit TableCell(Page* pPage)
         : Block(pPage, 0, Item_TableCell), mRowSpan(1), mColSpan(1), mRow(0), mCol(0),
-          mMinWidth(0.0f), mMaxWidth(0.0f) {}
+          mMinWidth(0.0f), mMaxWidth(0.0f) { SetVtbl(this, g_1437e18); }
     int mRowSpan;                                      // +0xc4
     int mColSpan;                                      // +0xc8
     int mRow;                                          // +0xcc
@@ -345,10 +358,10 @@ public:
     uint32_t paddc[(0xf8 - 0xdc) / 4];
 };
 
-class TableRow : public ContainerItem {                // 0x80 bytes
+class __declspec(novtable) TableRow : public ContainerItem {                // 0x80 bytes
 public:
     TableRow(Page* pPage, DOM::Element* pElement);                    // 0x008EC170
-    __forceinline explicit TableRow(Page* pPage) : ContainerItem(pPage, Item_TableRow), mpCellsBegin(0), mpCellsEnd(0), mpCellsCapacity(0) {}
+    __forceinline explicit TableRow(Page* pPage) : ContainerItem(pPage, Item_TableRow), mpCellsBegin(0), mpCellsEnd(0), mpCellsCapacity(0) { SetVtbl(this, g_1437e8c); }
     uint32_t pad50[(0x5c - 0x50) / 4];
     void* mpCellsBegin;                                // +0x5c
     void* mpCellsEnd;                                  // +0x60
@@ -356,15 +369,15 @@ public:
     uint32_t pad68[(0x80 - 0x68) / 4];
 };
 
-class TableGroup : public ContainerItem {              // 0x60 bytes
+class __declspec(novtable) TableGroup : public ContainerItem {              // 0x60 bytes
 public:
     TableGroup(Page* pPage, DOM::Element* pElement, int groupType);   // 0x008EBD00
     uint32_t pad50[4];
 };
 
-class AnonymousBox : public Item {                     // 0x40 bytes
+class __declspec(novtable) AnonymousBox : public Item {                     // 0x40 bytes
 public:
-    __forceinline explicit AnonymousBox(Page* pPage) : Item(pPage, Item_AnonymousBox) {}
+    __forceinline explicit AnonymousBox(Page* pPage) : Item(pPage, Item_AnonymousBox) { SetVtbl(this, g_1437df8); }
     ItemList mChildItems;                              // +0x18
     uint32_t pad20[(0x40 - 0x20) / 4];
 };
@@ -427,6 +440,7 @@ __forceinline void Page::TrimLastWhiteSpace()
     }
 }
 
+// @ 0x008ecfa0
 ContainerItem* Page::CreateLayoutItems(DOM::Element* pElement, const Style::StyleState& parentState, bool bCollapseWS)
 {
     eastl::fixed_vector<Style::Rule*, 16> rules;
@@ -469,13 +483,13 @@ ContainerItem* Page::CreateLayoutItems(DOM::Element* pElement, const Style::Styl
     switch (state.mDisplay) {
     case 2:
     case 4:
-    block:
         pItem = new (this) Block(this, pElement, Item_Block);
         break;
     case 3:
-        if (placement != 1 || b14 || b18)
-            goto block;
-        pItem = new (this) InlineItem(this, pElement, Item_Inline);
+        if (placement == 1 && !b14 && !b18)
+            pItem = new (this) InlineItem(this, pElement, Item_Inline);
+        else
+            pItem = new (this) Block(this, pElement, Item_Block);
         break;
     case 5:
         pItem = new (this) ListItem(this, pElement);

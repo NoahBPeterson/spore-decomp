@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-00672480 202 cSPUISporeGuidePage::Init: complete behaviour; ctor local + interface_cast / frame-set scheduling differs
+00672480 202 schedule: cSPUISporeGuidePage::Init: complete behaviour (frame-set / WinXHTML members are thiscall, interface_cast is FUN_006723e0); retail has no EH frame (compiled without /EHsc) flags: /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 006729d0 239 `anonymous namespace'::cBuildXHTMLDetokenizer::detokenize: complete behaviour (ProcessString + wstring assign, then nested 0x63c/0x58 element loops calling inner->fn(this,outer,inner)); &this->m84 lives in edi vs ebp and the loop counters use registers vs stack slots; equiv: WEAK (22.7% coverage, no mismatch)
 006741b0 157 FindRange: complete behaviour (0x63c-stride bucket walk + wide-string compare); loop/inline shape and size differ
 00674230 346 FillInsert: complete behaviour (vector fill-insert fast path + memmove tail); size 346 vs 178, fill helper inlined differently
