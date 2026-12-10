@@ -31,7 +31,7 @@ void* GetTribe(void* c);                              // 0x00c22f50 (thiscall)
 void* GetChieftain(void* tribe);                      // 0x00c8fd30 (thiscall)
 double RandomDoubleUniform(void* rng);                // 0x009360d0
 struct Rng { double RandomDoubleUniform(); };         // 0x009360d0 (thiscall, ecx=rng)
-double HUT_IN_DANGER_Decide(void* c, ...);            // 0x00da6920
+float __cdecl FUN_00da6920(void* pCreature, double d, int a3, int a4, int a5, int a6, int a7);   // 0x00da6920 (HUT_IN_DANGER_Decide)
 
 struct CreatureBase { bool IsSomething(); };          // 0x00c0b780 thiscall -> bool
 bool CreatureBase_Check(void* c);                     // 0x00c0b780
@@ -179,12 +179,30 @@ void FUN_00da8630(int self)
 }
 
 // @ 0x00da9020
+struct CreatureTribeRef { void* GetTribe(); };        // 0x00c22f50 thiscall
 float10 IN_HUT_IN_DANGER_Decide(int self, double d, int a3, int a4, int a5, int a6, int a7)
 {
-    double f = HUT_IN_DANGER_Decide((void*)self, d, a3, a4, a5, a6, a7);
-    if (f == 0.0)
+    if (FUN_00da6920((void*)self, d, a3, a4, a5, a6, a7) == 0.0f)
         return (float10)0;
-    return (float10)1;
+    void* tribe = ((CreatureTribeRef*)self)->GetTribe();
+    void* target = (*(void*(__thiscall**)(void*))(*(int*)tribe + 0xac))(tribe);
+    int kind = *(int*)(*(int*)(self + 0xb4c) + 0x1d8);
+    if (kind != 0x4e3ed72 && kind != 0x4611758)
+        return (float10)0;
+    void* targetPos = (char*)target + 0x34;
+    Vec3* a = (*(Vec3*(__thiscall**)(void*))(*(int*)targetPos + 0x2c))(targetPos);
+    void* selfPos = (char*)self + 0xc0;
+    Vec3* b = (*(Vec3*(__thiscall**)(void*))(*(int*)selfPos + 0x2c))(selfPos);
+    Vec3 delta;
+    delta.x = b->x - a->x;
+    delta.y = b->y - a->y;
+    delta.z = b->z - a->z;
+    float rA = (*(float(__thiscall**)(void*))(*(int*)targetPos + 0x70))(targetPos);
+    float rB = (*(float(__thiscall**)(void*))(*(int*)selfPos + 0x70))(selfPos);
+    float r = rA - rB;
+    if (r * r > delta.x * delta.x + delta.y * delta.y + delta.z * delta.z)
+        return (float10)1;
+    return (float10)0;
 }
 
 // @ 0x00da9160
