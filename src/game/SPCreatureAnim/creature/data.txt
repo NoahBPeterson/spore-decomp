@@ -6,14 +6,9 @@
 01550b04 gAutoJiggleDisabled
 01550b18 gDeltaSquaredEpsilon
 01550b1c gGoalBlendWeight
-01550c2c g_GoalUseAltFlags
 01550c30 nSPCreatureAnim::gWiggleTickInterval
-01550d04 gMaxExtentAngle
 01550d08 gAniDynAxes
 01550d2c gAniDynIdentityQuat
 01550d3c gSolverDeepBoneClamp
 01550d64 gAniDynGains
-01550d7c gExtentAngleScaleZ
-01550d80 gExtentAngleScaleX
-01550d84 gExtentAngleScaleY
 0166c018 nSPCreatureAnim::gHitWiggleFadeWindow
