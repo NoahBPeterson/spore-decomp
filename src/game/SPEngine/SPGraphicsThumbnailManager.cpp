@@ -2826,6 +2826,7 @@ struct RectID_s007b_edb0 { int mPageID; int mAllocID; bool IsValid() const { ret
 struct cRTTManager_s007b_edb0;
 struct cFilterChainJob_s007b_edb0;
 struct cThumbEffect_s007b_edb0;
+struct Ref0;
 struct Ref1;
 struct CSARequest;
 struct CaptureDoneMsg;
@@ -2879,8 +2880,8 @@ struct cThumbnailManager_s007b_edb0 {
     cFilterChainJob_s007b_edb0* mPostFilter2;                             // +0x10ec
 
     void ThumbnailDone(DoneMsg_s007b_edb0* msg);  // 0x007bf610 (cThumbnailManager::ThumbnailDone)
-    void CaptureCSAPhotos(CSARequest* req);                    // 0x007bedb0
-    void SetupCSARTTs(CSARequest* req);                        // 0x007bf300
+    void CaptureCSAPhotos(Ref0* world, Ref0* backgroundWorld, Ref0* info, CSARequest* req);   // 0x007bedb0
+    void SetupCSARTTs(Ref0* world, CSARequest* req);           // 0x007bf300
     void DispatchCaptureDone(CaptureDoneMsg* msg);             // 0x007bf720
     void SetupThumbnailRTTs(int a, char b);                    // 0x007b26a0
     void StartViewerJob(struct ViewerSetupArg* arg);           // 0x007b7530
@@ -3014,7 +3015,7 @@ struct cThumbJob : Ref1 {
     Ref0* m40;                                    // +0x40
     WString16 mName;                              // +0x44
     int m50;                                      // +0x50
-    void* m54;                                    // +0x54
+    Ref0* m54;                                    // +0x54
     cThumbJob() : m04(0), m08(-1), m0c(-1), m10(-1), m14(-1), m18(-1), m1c(-1),
                   m20(0), m24(0), m28(0), m2c(0), m30(0), m34(0), m38(0), m3c(false),
                   m40(0), m50(0), m54(0)
@@ -3031,7 +3032,7 @@ virtual void e3();
     int m24, m28, m2c, m30;                       // +0x24
     cThumbEffect_s007b_edb0() : m08(0), m0c(0), m10(0), m14(0), m20(false), m24(0), m28(0), m2c(0), m30(0) {}
     void Run(void* req, int w, cThumbJob* job);   // 0x007b2f40
-    void Run2(void* req, cThumbJob* job);         // 0x007b31f0
+    void Run2(Ref0* world, cThumbJob* job);       // 0x007b31f0
 };
 struct cPostJob : Ref0, Base2 {
 virtual void p2();
@@ -3044,7 +3045,7 @@ virtual void p3();
     int m18, m1c;                                 // +0x18
     int m20;                                      // +0x20
     cPostJob() : m08(0), m0c(false), m10(0), m14(0), m18(0), m1c(0), m20(0) {}
-    void Run(void* req, int w, cThumbJob* job);   // 0x007b2f40
+    void Run(Ref0* world, Ref0* backgroundWorld, cThumbJob* job);   // 0x007b2f40
 };
 struct cStage1c : Ref0, Base2 {
     int m08;                                      // +0x08
@@ -7361,7 +7362,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteImageThumbnail(cCaptureCtx* ctx
 }
 
 // @ 0x007bedb0
-void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(CSARequest* req)
+void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(Ref0* world, Ref0* backgroundWorld, Ref0* info, CSARequest* req)
 {
     unsigned w = req->m08;
     if (w > 0x400u) {
@@ -7436,7 +7437,16 @@ void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(CSARequest* req)
     WStr_Format(&job->mName, g_thumbNameFmt,
                 Vec4f((float)req->m28, (float)req->m2c, (float)req->m30, (float)req->m34));
 
-    post->Run(req, (int)w, job);
+    if (info != job->m54) {
+        if (info)
+            info->AddRef();
+        Ref0* oldInfo = job->m54;
+        job->m54 = info;
+        if (oldInfo)
+            oldInfo->Release();
+    }
+
+    post->Run(world, backgroundWorld, job);
 
     cMsg28* msg = new ("Graphics", 0, 0, 0, 0) cMsg28;
     msg->AddRef();
@@ -7459,7 +7469,7 @@ void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(CSARequest* req)
 }
 
 // @ 0x007bf300
-void cThumbnailManager_s007b_edb0::SetupCSARTTs(CSARequest* req)
+void cThumbnailManager_s007b_edb0::SetupCSARTTs(Ref0* world, CSARequest* req)
 {
     SetupThumbnailRTTs(req->m08, 1);
 
@@ -7496,7 +7506,7 @@ void cThumbnailManager_s007b_edb0::SetupCSARTTs(CSARequest* req)
     job->m10 = req->m10;
     job->m0c = req->m0c;
 
-    effect->Run2(req, (cThumbJob*)job);
+    effect->Run2(world, (cThumbJob*)job);
 
     cMsg28* msg = new ("Graphics", 0, 0, 0, 0) cMsg28;
     msg->AddRef();
