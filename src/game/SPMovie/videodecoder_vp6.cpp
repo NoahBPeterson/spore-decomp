@@ -57,8 +57,10 @@ struct DecodeOptions {
     u8     mFlag50;     // +0x50
     u8     mFlag51;     // +0x51
 };
-extern "C" StreamChunk* rw_Stream_GetChunk(void* stream);   // 0x11e6b50
-extern "C" void        rw_Chunk_Release(StreamChunk* c);    // 0x11e7c70
+struct FileStream {                                         // rw::core::filesys::Stream
+    StreamChunk* GetChunk();                                // 0x011e6b50
+    void         ReleaseChunk(StreamChunk* c);              // 0x011e7c70
+};
 extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
 // rw::movie::VideoEncoder_Jpeg (retail member offsets; see SPMovie/videoencoder_jpeg.cpp).
 // Partial stream view through the embedded decoder handle; not a complete size claim.
@@ -67,7 +69,7 @@ extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
 // @ 0x00fcd450
 void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
 {
-    StreamChunk* chunk = rw_Stream_GetChunk(mStream);
+    StreamChunk* chunk = ((FileStream*)mStream)->GetChunk();
     if (chunk == 0) {
         opt->mOut10 = 0;
         opt->mIsKeyFrame = 1;
@@ -76,7 +78,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
     u8*  data = (u8*)chunk->mData;
     int  size = chunk->mSize - 8;
     if (size == 0) {
-        rw_Chunk_Release(chunk);
+        ((FileStream*)mStream)->ReleaseChunk(chunk);
         opt->mIsKeyFrame = 1;
         opt->mFrameIndex = mCount;
         opt->mFlag51 = 1;
@@ -88,7 +90,7 @@ void VideoDecoder_Vp6::Decode(int p2, DecodeOptions* opt)
     unsigned int oldCw = cw_ctl(0, 0);
     cw_ctl(0x10000, 0x30000);
     int rc = vp6_decode_frame(m_a18, (int)(data + 8), size, m_a10, m_a14);
-    rw_Chunk_Release(chunk);
+    ((FileStream*)mStream)->ReleaseChunk(chunk);
     if (rc != 0) {
         cw_ctl(oldCw, 0xfffff);
         opt->mIsKeyFrame = 1;

@@ -178,9 +178,9 @@ struct SList_s00fc_d210 {
     SNode_s00fc_d210* m_tail;       // +0x08
     int    m_count;      // +0x0c
     int    LoadNewNode_helper();
+    SNode_s00fc_d210* LoadNewNode(void* key, int a3);        // 0x00fccf40
 };
 extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
-extern "C" SNode_s00fc_d210* SList_LoadNewNode(SList_s00fc_d210* self, void* key, int a3);  // 0xfccf40
 struct Vp6Copier {
     virtual int Copy(u8* dst, u8* src, int size);   // +0x00
 };
@@ -907,7 +907,7 @@ int SList_s00fc_c260::InsertAtOne(int a, unsigned idx, int b)
 // @ 0x00fcd210
 extern "C" int SList_InsertSorted(SList_s00fc_d210* self, void* key, SNode_s00fc_d210* node, int a4)
 {
-    SNode_s00fc_d210* pNew = SList_LoadNewNode(self, key, a4);
+    SNode_s00fc_d210* pNew = self->LoadNewNode(key, a4);
     if (self->m_count == 0) {
         self->m_tail = pNew;
         self->m_head = pNew;
