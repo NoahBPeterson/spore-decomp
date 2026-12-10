@@ -57,6 +57,8 @@ void  __fastcall filesys_init(void* self);                   // 0x011e5a10
 void  StreamImpl_ctor(void* p, void* a, void* b, void* c);   // 0x011e6d20 (0x30 form)
 // EA::Thread::Mutex (this in ecx, the timeout pointer on the stack) and the condvar object whose
 // Wait/Signal the request queues use (this in ecx, one stack argument).
+struct ArenaPathHolderStub { void Split(const char* path); };   // 0x011e5900 (thiscall, ret 4)
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentDirectoryA(unsigned long nBufferLength, char* lpBuffer);
 struct EAMutex {
     void Lock(const int* pTimeout);                          // 0x011ec170
     void Unlock();                                           // 0x011ec230
@@ -82,24 +84,34 @@ struct IResourceAllocator {
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
     virtual u64  windowBase(u32 chunk);                      // vtable +0x28
 };
-void  Mutex_ctor0(void* m, int a, int b);                    // 0x011ec260
-void  ThreadObj_ctor(void* t, int a, int b);                 // 0x011ec390
+// rw::core::thread objects: every function below is a thiscall on the sub-object
+struct MutexStub {
+    void ctor0(int a, int b);                                // 0x011ec260 (ret 8)
+    void Destroy();                                          // 0x011ec0f0
+};
+struct ThreadObjStub {
+    void ctor(int a, int b);                                 // 0x011ec390 (ret 8)
+    u32  createThread(void* worker, void* arg, void* desc, void* tag);   // 0x011ecc20 (ret 16)
+};
+struct SubObjectStub {
+    void ctor();                                             // 0x011ec830
+    void dtor();                                             // 0x011ec2d0
+};
+struct RefCountedStub {
+    void* ctor();                                            // 0x011ec800
+    void dtor();                                             // 0x011ecb00
+};
+struct CriticalSectionStub {
+    void ctor();                                             // 0x011ecd90
+    void ctorD();                                            // 0x011ecdd0
+    void dele();                                             // 0x011ecde0
+};
 u32   GetThreadTime(void);                                   // 0x011ec7f0
 void  SleepEx1(u32 ms);                                      // 0x011ec7e0  SleepEx(*p,1)
-u32   CreateThreadHelper(void* a, void* b, void* c, void* d); // 0x011ecc20
-void* RefCounted_ctor(void* p);                              // 0x011ec800
 u32   RefCounted_tag(void);                                  // 0x011ec820
-u32   SubObject_ctor(void* p);                               // 0x011ec830
-void  SubObject_dtor(void* p);                               // 0x011ec2d0
-void  Mutex_Destroy(void* p);                                // 0x011ec0f0
-void  RefCounted_dtor(void* p);                              // 0x011ecb00
 void  __fastcall CriticalSection_enter(void* cs);            // 0x011ecdb0
 void  CriticalSection_leave(void* cs);                       // 0x011ecdb0/0x011ecdd0 family
-void  CriticalSection_ctor(void* cs);                        // 0x011ecd90
-void  CriticalSection_ctorD(void* cs);                       // 0x011ecdd0
-void  CriticalSection_dele(void* cs);                        // 0x011ecde0
 u32   FUN_011ebd30(void);                                    // drive-letter enumeration
-void  ArenaPathHolder_Split(const char* path);               // 0x011e5900
 u32   FUN_011e58f0(void);                                    // global filesys context accessor
 void* __fastcall FUN_011e8770(void* ctx);                    // 0x011e8770  (this in ecx)
 u64   AsyncOp_GetSize(void* op);                             // 0x011ea7c0
@@ -175,8 +187,8 @@ void __fastcall filesys_init(void* self)
     }
 
     char cwd[0x200];
-    cwd[0] = 0;
-    ArenaPathHolder_Split(cwd);
+    GetCurrentDirectoryA(0x200, cwd);
+    ((ArenaPathHolderStub*)self)->Split(cwd);
 }
 
 // ===========================================================================
@@ -242,8 +254,8 @@ void __fastcall filesys_reset(void* self)
     }
 
     char cwd[0x200];
-    cwd[0] = 0;
-    ArenaPathHolder_Split(cwd);
+    GetCurrentDirectoryA(0x200, cwd);
+    ((ArenaPathHolderStub*)self)->Split(cwd);
 }
 
 // ===========================================================================
@@ -380,11 +392,11 @@ void* __fastcall StreamImpl_ctorSub(void* self, int, void* ctx, u32 flag)
     st32(self, 8, 0);
     st32(self, 0xc, 0);
     st32(self, 0x10, 0);
-    Mutex_ctor0((char*)self + 0x14, 1, 0);
-    ThreadObj_ctor((char*)self + 0x40, 1, 0);
-    SubObject_ctor((char*)self + 0x98);
-    Mutex_ctor0((char*)self + 0x9c, 1, 0);
-    ThreadObj_ctor((char*)self + 0xc8, 1, 0);
+    ((MutexStub*)((char*)self + 0x14))->ctor0(1, 0);
+    ((ThreadObjStub*)((char*)self + 0x40))->ctor(1, 0);
+    ((SubObjectStub*)((char*)self + 0x98))->ctor();
+    ((MutexStub*)((char*)self + 0x9c))->ctor0(1, 0);
+    ((ThreadObjStub*)((char*)self + 0xc8))->ctor(1, 0);
     st32(self, 0x128, 0);
     st32(self, 0x12c, 0);
     st32(self, 0x120, (u32)ctx);
@@ -412,11 +424,11 @@ void StreamImpl_shutdown(void* self)
             ((void(*)(void*))(*(void***)op)[2])(op);
     }
     st32(self, 0x120, 0);
-    SubObject_dtor((char*)self + 0xc8);
-    Mutex_Destroy((char*)self + 0x9c);
-    RefCounted_dtor((char*)self + 0x98);
-    SubObject_dtor((char*)self + 0x40);
-    Mutex_Destroy((char*)self + 0x14);
+    ((SubObjectStub*)((char*)self + 0xc8))->dtor();
+    ((MutexStub*)((char*)self + 0x9c))->Destroy();
+    ((RefCountedStub*)((char*)self + 0x98))->dtor();
+    ((SubObjectStub*)((char*)self + 0x40))->dtor();
+    ((MutexStub*)((char*)self + 0x14))->Destroy();
 
     void* p = (void*)ld32(self, 8);
     if (p) {
@@ -564,13 +576,13 @@ void StreamQueue::startWorker()
         return;
     }
     char ctx[8];
-    RefCounted_ctor(ctx);
+    ((RefCountedStub*)ctx)->ctor();
     st32(ctx, 8, 2);
     st32(ctx, 0xc, 0xffffffffu);
     st8(ctx, 0x10, 0);
     u32 tag = RefCounted_tag();
     u32 ms = 1;
-    CreateThreadHelper((void*)StreamImpl_worker, this, ctx, (void*)tag);
+    ((ThreadObjStub*)((char*)this + 0x98))->createThread((void*)StreamImpl_worker, this, ctx, (void*)tag);
     while (ld8(this, 4) == 0) {
         ms = 1;
         SleepEx1(ms);
@@ -710,25 +722,25 @@ void* __fastcall StreamImpl_ctorFull(void* self, int, const char* name, void* ex
     st8(self, 0x9c, 0);
     st8(self, 0x9d, 0);
     if (flags & 1)
-        CriticalSection_ctor((char*)self + 0x74);
+        ((CriticalSectionStub*)((char*)self + 0x74))->ctor();
 
     u32* table = (u32*)((char*)self + 0x2c);
     for (int i = 0; i < 16; i++)
         table[i] = 0;
 
     if (extra != 0) {
-        CriticalSection_ctorD((char*)self + 0x74);
+        ((CriticalSectionStub*)((char*)self + 0x74))->ctorD();
         u32 n = 0;
         while (table[n] != 0) {
             n++;
             if (n > 0xf) {
-                CriticalSection_dele((char*)self + 0x74);
+                ((CriticalSectionStub*)((char*)self + 0x74))->dele();
                 return self;
             }
         }
         table[n] = (u32)extra;
         st32(self, 0, ld32(self, 0) + 1);
-        CriticalSection_dele((char*)self + 0x74);
+        ((CriticalSectionStub*)((char*)self + 0x74))->dele();
     }
     return self;
 }
