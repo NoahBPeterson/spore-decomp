@@ -401,6 +401,7 @@ struct LayerArg {                         // argument of AddObject
     virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
     virtual void v2c(); virtual void v30(); virtual void v34();
     virtual unsigned Key();               // +0x38
+    char  mPad04[0x10];                   // +0x04 .. +0x13
     void* mpResult;                       // +0x14
 };
 
@@ -452,6 +453,9 @@ static LayerNode* NodeFromLink(Link* l)
 
 // helper declarations for the layer's embedded containers
 void __cdecl rbIncrementStub(void*);                 // 0x00921580
+extern "C" void* g_167ea3c;   // 0x0167ea3c  layer factory map: root
+extern "C" void* g_167ea40;   // 0x0167ea40  layer factory map: end
+extern "C" unsigned char g_167ea50;   // 0x0167ea50
 void* __cdecl mapLowerBound(void* map, void* end, uint* key, unsigned char flag); // 0x00d01260
 
 // the intrusive rbtree living at cEditorLayer+0xc8
@@ -611,9 +615,8 @@ void cEditorLayer::AddObject(void* argp)
 
     arg->Key();
     uint key = arg->Key();
-    void* it = mapLowerBound((void*)0x0167ea3c, (void*)0x0167ea40, &key,
-                             *(unsigned char*)0x0167ea50);
-    if (it == (void*)0x0167ea40)
+    void* it = mapLowerBound(g_167ea3c, g_167ea40, &key, g_167ea50);
+    if (it == g_167ea40)
         return;
     if (key < *(uint*)it)
         return;
