@@ -595,7 +595,7 @@ namespace Simulator {
 extern float sHerdDefaultVec3[3];             // 0x01693e40
 }
 namespace Simulator {
-extern unsigned char sHerdDefaultVec3Guard;   // 0x01693e4c
+extern unsigned int sHerdDefaultVec3Guard;   // 0x01693e4c
 }
 namespace Simulator {
 void SetDefault_00c6a0e0(Attribute* pAttr);  // 0x00c6a0e0
@@ -2638,8 +2638,8 @@ void InitHerdAttributes()
         sHerdDefaultVec3[0] = tmp.x;
         sHerdDefaultVec3[1] = tmp.y;
         sHerdDefaultVec3[2] = tmp.z;
-        if (sHerdDefaultVec3Guard == 0)
-            sHerdDefaultVec3Guard = 1;
+        if (!(sHerdDefaultVec3Guard & 1))
+            sHerdDefaultVec3Guard |= 1;
         Attribute a("mInitialPosition", 0x1368374d, 0x034,
                   Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010,
                   Validate_00b1fbf0, ToXml_00acbba0,
