@@ -400,6 +400,7 @@ template <class T> inline const T& MinRef(const T& a, const T& b) { return (a < 
 
 // ---- items of slice s005d02d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void EASTL_allocator_deallocate(void* p);  // 0x00f47380
+extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 namespace SP {
 struct Leg {
   char pad[0xdc0];
@@ -727,7 +728,7 @@ struct SpineBlock {
   unsigned mFlags;                    // +0xdc8
 };
 // eastl::fixed_vector<SpineBlock*, 8>: the inline 8-element buffer comes first
-struct __declspec(align(8)) SpineBlockList {
+struct SpineBlockList {
   SpineBlock** mpBegin;               // +0x00
   SpineBlock** mpEnd;                 // +0x04
   SpineBlock** mpCapacity;            // +0x08
@@ -742,6 +743,7 @@ struct __declspec(align(8)) SpineBlockList {
   }
   SpineBlockList& CopyFrom(const void* source);   // 0x00453f20
 };
+typedef __declspec(align(8)) SpineBlockList SpineBlockListAligned;   // retail aligns the frame for this local
 }
 namespace SP {
 // eastl::vector<T*> with the sp_vector_allocator: begin, end, capacity
@@ -2473,16 +2475,18 @@ void cSpine76::EnableBody()
   FUN_004a0020((void*)mFirstVertebra, &limbs, false);
   int count = (int)(limbs.mpEnd - limbs.mpBegin);
   for (i = 0; i < count; ++i) {
-    void* memory = operator new(0x54, kEditorAllocName, 0, 0, 0, 0);
+    LimbVec* lv = &mLimbs;
+    void* memory = EASTL_allocator_allocate(0x54, kEditorAllocName, 0, 0, 0, 0);
     cSpineLimb* limb = memory ? ((cSpineLimb*)memory)->Ctor() : 0;
+    void* growVal = limb;
     limb->BuildLimb(limbs.mpBegin[i], 0, false);
-    if (mLimbs.mpEnd < mLimbs.mpCapacity) {
-      void** slot = mLimbs.mpEnd;
-      mLimbs.mpEnd = slot + 1;
+    if (lv->mpEnd < lv->mpCapacity) {
+      void** slot = lv->mpEnd;
+      lv->mpEnd = slot + 1;
       if (slot)
         *slot = limb;
     } else {
-      mLimbs.Grow(mLimbs.mpEnd, (void**)&limb);
+      lv->Grow(lv->mpEnd, &growVal);
     }
   }
   if (limbs.mpBegin && ((int*)limbs.mpBegin)[-1])
@@ -2516,7 +2520,7 @@ bool cSpine76::UpdateBlockCoordinates()
     return false;
   SpineBlock* block = (SpineBlock*)mFirstVertebra;
   while (block) {
-    SpineBlockList children;
+    SpineBlockListAligned children;
     children.CopyFrom(&block->mpChildrenBegin);
     for (unsigned int i = 0; i < (unsigned int)(children.mpEnd - children.mpBegin); ++i) {
       SpineBlock* child = children.mpBegin[i];
