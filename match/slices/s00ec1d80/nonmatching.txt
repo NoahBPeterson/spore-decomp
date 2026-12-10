@@ -1,0 +1,1 @@
+00ec1d80 60 frame: complete (same calls/branches; 507 vs 504 bytes). Retail frame is 0x24 and copies the loco position with three scalar movss pairs in x,y,z order; cl uses a 0x28 frame and loads y,z before x. Vec3 P local and scalar locals tried. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
