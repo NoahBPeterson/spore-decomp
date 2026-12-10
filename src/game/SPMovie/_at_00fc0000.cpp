@@ -711,13 +711,13 @@ void FUN_00fcf770(int p, short* out, int gr)
             int b2 = FUN_00fcef00(r, *(byte*)(b + 0x37b4));
             v += b2 * 4;
             int b7 = FUN_00fcef00(r, *(byte*)(b + 0x37b9));
-            v += b7 * 0x80;
+            v += b7 << 7;
             int b6 = FUN_00fcef00(r, *(byte*)(b + 0x37b8));
-            v += b6 * 0x40;
+            v += b6 << 6;
             int b5 = FUN_00fcef00(r, *(byte*)(b + 0x37b7));
-            v += b5 * 0x20;
+            v += b5 << 5;
             int b4 = FUN_00fcef00(r, *(byte*)(b + 0x37b6));
-            v += b4 * 0x10;
+            v += b4 << 4;
             if (v & 0xf0)
                 v += FUN_00fcef00(r, *(byte*)(b + 0x37b5)) * 8;
             else
