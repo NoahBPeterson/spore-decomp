@@ -132,14 +132,6 @@ struct cStrStub {
     void AssignRange(const char* pBegin, const char* pEnd);   // 0x00942e50
     void Sprintf(const char* pFormat, ...);                   // 0x0091a730
 };
-struct cFileStream {
-    void Construct(const wchar_t* pPath);                     // 0x00931e10
-    bool Open(uint32_t nMode, uint32_t a, uint32_t b, uint32_t c); // 0x009318f0
-    int  GetSize();                                           // 0x00931b70
-    uint32_t Read(void* pDst, uint32_t nLen);                 // 0x00931ce0
-    bool Close();                                             // 0x00931a70
-    void Destruct();                                          // 0x00931e70
-};
 void* FUN_006abeb0(int nSize);                                        // 0x006abeb0
 void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d480
 void* __fastcall FUN_0091c210(void* pMem);                            // 0x0091c210
@@ -326,8 +318,7 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         } while (!bFound);
     }
 
-    cFileStream stream;
-    stream.Construct(aPath);
+    EA::IO::FileStream stream(aPath);
     if (stream.Open(1, 6, 1, 0)) {
         int nSize = stream.GetSize();
         char* pText;
@@ -367,7 +358,6 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         }
         if (pTextEnd - pText > 1 && pText) operator delete[](pText);
     }
-    stream.Destruct();
     if (nResult == 0) {
         mnSourceCodeFailureCount++;
         return 0;
