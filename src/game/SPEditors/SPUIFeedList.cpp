@@ -117,13 +117,10 @@ extern int gVtB;   // 0x013ec458 (equiv t2)
 extern int gVtC;   // 0x0140016c (equiv t2)
 extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
-extern "C" void  FUN_00662b40(void* p);
-extern "C" void  FUN_00662c70(void* p);
 extern "C" int   GetSetting4();                          // 0x00401040
 extern "C" void* FUN_009512c0();                         // 0x009512c0 (UI heap)
 extern "C" void* FUN_009512d0(unsigned size, int align, const char* name, void* heap); // 0x009512d0
 extern "C" void  FUN_00663ef0(int v);
-extern "C" void  FUN_00664390(float a, float b, float c, float d);
 extern "C" void* FUN_00662c10(void* v);
 extern "C" void* FUN_006629a0(int v);
 extern "C" void* FUN_00662960(int v);
@@ -163,6 +160,7 @@ struct ObjFeed {                                     // SP::cSPUIFeedListCategor
     char  pad00[0x2c];
     void  Update(int param);                         // 0x00663ef0
     float GetBoundingRadius();                       // 0x00ad2810
+    void  FUN_00664390(float a, float b, float c, float d);   // 0x00664390
 };
 struct ThFeedHlp {                                   // cSPUIFeedList, as seen by its helpers
     void D();                                        // 0x006629e0
@@ -172,6 +170,8 @@ struct ThFeedHlp {                                   // cSPUIFeedList, as seen b
 };
 struct cSPUIFeedList {
     void FUN_00663350(int param);
+    void Update();                                   // 0x00662d70
+    void UpdateScrolling(unsigned dt);               // 0x006631c0
     char  vt[0xc];                     // 0x00
     char  pad0c[4];                    // 0x0c
     bool  mIsVisible;                  // 0x10
@@ -414,8 +414,9 @@ void FeedList::FUN_00662c70(void* objp)
 }
 
 // @ 0x00662d70
-void cSPUIFeedList_Update(cSPUIFeedList* s)
+void cSPUIFeedList::Update()
 {
+    cSPUIFeedList* s = this;
     char* p = (char*)s;
     if (!*(void**)(p + 0x34) || !*(void**)(p + 0x30)) return;
     float* r = (*(float*(__thiscall*)(void*))Vslot(*(void**)(p + 0x30), 0x38))(*(void**)(p + 0x30));
@@ -518,8 +519,9 @@ void* cSPUIFeedList::Ctor()
 }
 
 // @ 0x006631c0
-void cSPUIFeedList_UpdateScrolling(cSPUIFeedList* s, unsigned dt)
+void cSPUIFeedList::UpdateScrolling(unsigned dt)
 {
+    cSPUIFeedList* s = this;
     char* p = (char*)s;
     float speed = 6.0f;
     void* ab = SP_AssetBrowser();
@@ -547,14 +549,14 @@ void cSPUIFeedList_UpdateScrolling(cSPUIFeedList* s, unsigned dt)
         SPUIHelpers_UpdateMouseFocus(1);
     }
     if (*(float*)(p + 0x18) == *(float*)(p + 0x14)) *(char*)(p + 0x11) = 0;
-    cSPUIFeedList_Update(s);
+    s->Update();
     void* sel = *(void**)(p + 0x4c);
     if (sel) {
-        FUN_00662b40(sel);
+        ((FeedList*)s)->FUN_00662b40(sel);
         sel = *(void**)(p + 0x4c);
         if (sel) { *(void**)(p + 0x4c) = 0; (*(FnP)Vslot(sel, 0xc))(sel); }
     }
-    if (*(char*)(p + 0x13)) { FUN_00662c70(*(void**)(p + 0x50)); *(char*)(p + 0x13) = 0; }
+    if (*(char*)(p + 0x13)) { ((FeedList*)s)->FUN_00662c70(*(void**)(p + 0x50)); *(char*)(p + 0x13) = 0; }
 }
 
 // @ 0x00663350
@@ -570,11 +572,11 @@ void cSPUIFeedList::FUN_00663350(int param)
         cat->Update(param);
         float rad = cat->GetBoundingRadius();
         float y2 = rad + y;
-        FUN_00664390(0.0f, y, w, y2);
+        cat->FUN_00664390(0.0f, y, w, y2);
         y = y2;
     }
     (*(void(__thiscall*)(void*, float, float))Vslot(mpWinScrollRoot, 0x74))(mpWinScrollRoot, w, y);
-    cSPUIFeedList_UpdateScrolling(this, param);
+    UpdateScrolling(param);
 }
 
 // @ 0x00663680
