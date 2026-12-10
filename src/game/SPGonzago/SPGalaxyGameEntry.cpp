@@ -8549,7 +8549,7 @@ struct cString_s00df_8730 {
     uint32_t mData[5];                                          // 0x14 bytes (retail)
     cString_s00df_8730(uint32_t id, uint32_t name, const wchar_t* text);   // 0x006b5770
     ~cString_s00df_8730();                                                 // 0x006b5240
-    const void* GetText(int start, ...);                        // 0x006b55c0
+    const void* GetText();                                      // 0x006b55c0
 };
 }
 void SetTooltipText(IWindow_s00df_8730* window, const void* text);     // 0x00806de0
@@ -8608,6 +8608,7 @@ struct cGameUIDataBlock {                                  // 0x90 (retail)
     cGameUIDataBlock(cGameInfo_s00df_8730* info)
     {
         ((cBaseCtor*)this)->Construct();
+        _ReadWriteBarrier();
         mpVtbl2 = g_vtblGGEUIData;
         m20 = 0;
         m24 = 0;
@@ -17011,7 +17012,7 @@ void cGalaxyGameEntryScreen_s00df_8730::BuildGames()
                     win = ((cSPUILayout_s00df_8730*)mGames[i].mpUIData)->FindWindowByID(0x3c4925e, true);
                     if (win) {
                         SP::cString_s00df_8730 text2(0x2b7a0311, (uint32_t)text, 0);
-                        SetTooltipText(win, text2.GetText(-1, true));
+                        SetTooltipText(win, text2.GetText());
                     }
                 }
             }
