@@ -1617,7 +1617,9 @@ bool FUN_00d91390(cSPCreatureCitizen_s00d9_0640* p)
 namespace SP {
 bool FUN_00d913d0(cSPCreatureCitizen_s00d9_0640* p)
 {
-    return p->FUN_00c0e370() <= 1;
+    if (p->FUN_00c0e370() <= 1)
+        return true;
+    return false;
 }
 }  // namespace SP
 
