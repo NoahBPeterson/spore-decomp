@@ -864,29 +864,46 @@ void SP::Pollen::cServerResponse_s0061_4f20::IDListElement()
     mAssetList.push_back(mCharacterData);
 }
 
+// @ 0x00614930
+void SP::Pollen::cServerResponse_s0061_4f20::StartPollinatorResponse()
+{
+    mbInResponse = true;
+}
+
+// @ 0x00614940
+void SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse()
+{
+    mbInResponse = false;
+}
+
+// the game's allocator entry points that XML_ParserCreate_MM is given
+extern void* __cdecl XMLAlloc(size_t size);                  // 0x006abeb0
+extern void* __cdecl XMLRealloc(void* p, size_t size);       // 0x00900b10
+extern void __cdecl XMLFree(void* p);                        // 0x00f47410
+
 // @ 0x006155f0
 void SP::Pollen::cServerResponse_s0061_4f20::SetupDict()
 {
     HandlerPair_s0061_4f20 p;
     gStartHandlers.clear();
     gStartHandlers.reserve(2);
-    SetHandler(p, (const wchar_t*)0x013fc0ec, &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
+    SetHandler(p, L"AssetIdList", &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
     gStartHandlers.insert(p);
-    SetHandler(p, (const wchar_t*)0x013fc114, &SP::Pollen::cServerResponse_s0061_4f20::StartPollinatorResponse);   // L"PollinatorResponse"
+    SetHandler(p, L"PollinatorResponse", &SP::Pollen::cServerResponse_s0061_4f20::StartPollinatorResponse);   // L"PollinatorResponse"
     gStartHandlers.insert(p);
     gEndHandlers.clear();
     gEndHandlers.reserve(4);
-    SetHandler(p, (const wchar_t*)0x013fc0e4, &SP::Pollen::cServerResponse_s0061_4f20::IDListElement);    // L"Id"
+    SetHandler(p, L"Id", &SP::Pollen::cServerResponse_s0061_4f20::IDListElement);    // L"Id"
     gEndHandlers.insert(p);
-    SetHandler(p, (const wchar_t*)0x013fc0ec, &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
+    SetHandler(p, L"AssetIdList", &SP::Pollen::cServerResponse_s0061_4f20::Noop);             // L"AssetIdList"
     gEndHandlers.insert(p);
-    SetHandler(p, (const wchar_t*)0x013fc114, &SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse);   // L"PollinatorResponse"
+    SetHandler(p, L"PollinatorResponse", &SP::Pollen::cServerResponse_s0061_4f20::EndPollinatorResponse);   // L"PollinatorResponse"
     gEndHandlers.insert(p);
-    SetHandler(p, (const wchar_t*)0x013fc104, &SP::Pollen::cServerResponse_s0061_4f20::GetStatus);        // L"Status"
+    SetHandler(p, L"Status", &SP::Pollen::cServerResponse_s0061_4f20::GetStatus);        // L"Status"
     gEndHandlers.insert(p);
-    gXMLMemorySuite.malloc_fcn = (void* (*)(size_t))0x6abeb0;
-    gXMLMemorySuite.realloc_fcn = (void* (*)(void*, size_t))0x900b10;
-    gXMLMemorySuite.free_fcn = (void (*)(void*))0xf47410;
+    gXMLMemorySuite.malloc_fcn = XMLAlloc;
+    gXMLMemorySuite.realloc_fcn = XMLRealloc;
+    gXMLMemorySuite.free_fcn = XMLFree;
     gbDictInit = true;
 }
 

@@ -499,7 +499,22 @@ struct DequeIterator_s0060_ea40 {
         }
         return *this;
     }
+    DequeIterator_s0060_ea40& operator--() {
+        if (mpCurrent == mpBegin) {
+            SetSubarray(mpCurrentArrayPtr - 1);
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
     DequeIterator_s0060_ea40& operator+=(int n);  // 0x007a9a80
+    DequeIterator_s0060_ea40 operator+(int n) const { return DequeIterator_s0060_ea40(*this).operator+=(n); }
+    int operator-(const DequeIterator_s0060_ea40& x) const {
+        return kSubarraySize * ((int)(mpCurrentArrayPtr - x.mpCurrentArrayPtr) - 1)
+             + (int)(mpCurrent - mpBegin) + (int)(x.mpEnd - x.mpCurrent);
+    }
+    DequeIterator_s0060_ea40 copy(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last) const;           // 0x0060f180
+    DequeIterator_s0060_ea40 copy_backward(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last) const;  // 0x0060f1f0
 };
 template <class T>
 inline bool operator==(const DequeIterator_s0060_ea40<T>& a, const DequeIterator_s0060_ea40<T>& b) { return a.mpCurrent == b.mpCurrent; }
@@ -519,26 +534,16 @@ struct deque {
     void DoFreeSubarray(T* p) { if (p) mAllocator.deallocate(p); }
     void erase(iterator first, iterator last);
     void PushSlow(const T& value, bool bFront);
-    iterator insert(iterator position, const T& value);
+    uint32_t size() const { return (uint32_t)(mItEnd - mItBegin); }
+    void pop_front();  // 0x00e2fd40
+    void pop_back();   // 0x0060dae0
+    iterator erase(iterator position);  // 0x0060f700
 };
 template class deque<TransactionPtr>;
 struct PollinateRequest {      // ResourceKey + two request flags, as NextIDReady copies it
     uint32_t mKey0, mKey1, mKey2;
     bool mbA;
     bool mbB;
-};
-struct cPollinatorReal {
-    virtual void v0();
-    virtual bool HandleMessage(uint32_t id, void* msg);
-    char pad08[0x58 - 0x08];   // the 8-byte member aligns the vptr slot to 8
-    void* mpAsssetDirectory;   // +0x58
-    uint32_t m5c;              // +0x5c
-    uint64_t mnNextAssetID;    // +0x60
-    UploadQueue mUploadQueue;  // +0x68
-    deque<TransactionPtr> mTransactions;  // +0x78
-
-    void NextIDReady();                                                    // 0x0060f010
-    void HandlePollinateRequest(const PollinateRequest& key, bool a, bool b);  // 0x0060ee90
 };
 struct RbNode {
     RbNode* mpRight;   // +0x0
@@ -628,6 +633,21 @@ struct deque_s0060_f910 {
     }
 };
 typedef deque_s0060_f910<AutoRefCount<cITransaction>, 64> TransactionDeque;
+struct cPollinatorReal {
+    virtual void v0();
+    virtual bool HandleMessage(uint32_t id, void* msg);
+    uint32_t mPad04;           // +0x04
+    TransactionDeque mTransactionQueue;  // +0x08 (0x2c bytes)
+    char pad34[0x54 - 0x34];
+    void* mpAsssetDirectory;   // +0x54 (as the original layout compiled it)
+    uint32_t m5c;              // +0x58
+    uint64_t mnNextAssetID;    // +0x60
+    UploadQueue mUploadQueue;  // +0x68
+    deque<TransactionPtr> mTransactions;  // +0x78
+
+    void NextIDReady();                                                    // 0x0060f010
+    void HandlePollinateRequest(const PollinateRequest& key, bool a, bool b);  // 0x0060ee90
+};
 struct TxnMem {
     cITransaction* GetAssetFeed(void* a, void* b);  // 0x0061a810
     cITransaction* EditFeed(int a);                 // 0x0061a970
@@ -722,6 +742,20 @@ struct deque_s0061_08a0 {
             if (p) ::new (p) T(value);
         }
     }
+    void push_back(const T& value) {
+        T* const p = mItEnd.mpCurrent;
+        if (p + 1 != mItEnd.mpEnd) {
+            mItEnd.mpCurrent = p + 1;
+            if (p) ::new (p) T(value);
+        } else {
+            DoPushBackSlow(value);
+        }
+    }
+    void DoPushBackSlow(const T& value);        // 0x0060dbd0
+    iterator erase(iterator position);          // 0x0060f700
+    iterator erase(iterator first, iterator last);  // 0x0060f4a0
+    void CancelId(int id);                      // 0x00610df0
+    void PopFront();                            // 0x00610e90
 };
 typedef deque_s0061_08a0<AutoRefCount<cITransaction>, 64> TransactionDeque_s0061_08a0;
 struct RbNodeBase { RbNodeBase* mpRight; RbNodeBase* mpLeft; RbNodeBase* mpParent; char mColor; };
@@ -730,9 +764,21 @@ struct TxnMem_s0061_08a0 {
     cITransaction* GetAssetFeedEx(void* a, void* b);  // 0x0061a8b0
 };
 void* __cdecl Alloc0x110(size_t);
+typedef DequeIterator_s0061_08a0<AutoRefCount<cITransaction>, 64> TxnIterator_s0061_08a0;
+// remove_if over the transaction deque: the cancel-by-id predicate (this = the pollinator's deque).
+TxnIterator_s0061_08a0 __cdecl RemoveIfById_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, int id, void* pDeque);  // 0x0060e6e0
+TxnIterator_s0061_08a0 __cdecl RemoveIfCancelled_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, void* pDeque);  // 0x0060e800
+void* __cdecl AllocSmallA(size_t);  // 0x00615970
+struct TxnFab_s0061_08a0 {
+    cITransaction* InitFeedTransaction(uint32_t kind, const char* pFeedID, uint32_t c);  // 0x00618da0 (cFeedTransactionBase::cFeedTransactionBase)
+    cITransaction* InitSmallA(void* a, void* b, void* c);  // 0x00616260 (cSmallA::Init)
+    cITransaction* InitFeedBatch(void* a, void* b, void* c, void* pA, void* pB, void* pC);  // 0x0061be80
+};
 namespace SP {
 void ProcessTransactionQueueGlobal();
 }
+struct FeedList_s0061_08a0 { char mData[0x14]; };  // an eastl::vector of feed descriptions plus its allocator
+namespace SP { namespace Pollen { class cAssetDirectory_s0061_2270; } }
 namespace SP {
 struct cPollinator_s0061_08a0 {
     virtual void v0();
@@ -740,11 +786,20 @@ struct cPollinator_s0061_08a0 {
     uint32_t mField4;                                 // +0x4
     TransactionDeque_s0061_08a0 mTransactionQueue;               // +0x8
     RbNodeBase mActiveAnchor;                         // +0x34 (approx)
-    char pad44[0xf1 - 0x44];
+    char pad44[0x58 - 0x44];
+    Pollen::cAssetDirectory_s0061_2270* mpAsssetDirectory;  // +0x58
+    char pad5c[0xb4 - 0x5c];
+    FeedList_s0061_08a0 mFeedListA;                   // +0xb4
+    FeedList_s0061_08a0 mFeedListB;                   // +0xc8
+    FeedList_s0061_08a0 mFeedListC;                   // +0xdc
+    char padf0;                                       // +0xf0
     char mEnabled;                                    // +0xf1
 
     void CancelTransactions(int id);                  // 0x00611170
     void PostGetAssetFeedEx(void* a, void* b);        // 0x00610c20
+    void PostTxn0x18(void* a, void* b, void* c);      // 0x00610cb0
+    void DownloadAsset(unsigned __int64 serverId);    // 0x006108a0
+    void PostTxn0xa8(void* a, void* b, void* c);      // 0x00611480
     void ProcessTransactionQueue();                   // 0x00610140 (decl here for reuse)
 };
 }
@@ -809,6 +864,9 @@ namespace SP {
 namespace Pollen {
 class cAssetDirectory_s0061_2270 { public:
     void Flush();  // 0x0054efb0
+    void PurgePendingAssets();  // 0x005502b0
+    bool GetLocalKey(u64 serverId, EA::ResourceMan::Key* pKey) const;  // 0x0054e460
+    bool IsPending(u64 serverId) const;  // 0x0054e740
     u64 GetLastRefreshTime(uint32_t key);                         // 0x0054e9a0 (ret 4, edx:eax)
     bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
@@ -1180,7 +1238,10 @@ namespace Pollen {
 class cAssetMetadata_s0060_d860 { public:
     virtual int AddRef();
     virtual int Release();
+    virtual void v2();
+    virtual void* Cast(uint32_t typeID);  // +0xc
     const EA::U64Pair* GetServerId();  // 0x005507a0 (not virtual)
+    void SetAssetId(uint64_t id);      // 0x00551af0 (not virtual)
 };
 }
 }
@@ -1207,12 +1268,38 @@ namespace SP {
 cPropertyManager_s0060_d860* GetPropertyManager();  // 0x0061df20
 }
 template struct eastl::deque_s0060_d860<QueuedPtr>;
-struct JobHolder {
+struct JobHolder {   // pair<const unsigned, SP::cPollinator::cActiveTransaction>
     uint32_t mField0;
     QueuedPtr mpMessage;                               // +4
     EA::AutoRefCount_s0060_d860<EA::RefCounted_s0060_d860> mpResponse;       // +8
+    uint16_t mRetries;                                 // +0xc
+    JobHolder(const uint32_t& jobId, const SP::cPollinator::cActiveTransaction& transaction);  // 0x0060d9f0
     void Destroy();
     ~JobHolder() {}
+};
+// eastl::map<unsigned, cActiveTransaction> (the pollinator's active transactions, at +0x34)
+struct ActiveNodeBase {
+    ActiveNodeBase* mpRight; ActiveNodeBase* mpLeft; ActiveNodeBase* mpParent; char mColor; char pad0d[3];
+};
+struct ActiveNode : ActiveNodeBase {
+    uint32_t mKey;                                       // +0x10
+    SP::cPollinator::cActiveTransaction mValue;          // +0x14
+};
+struct ActiveIter {
+    ActiveNode* mpNode;
+    ActiveIter() : mpNode(0) {}
+    ActiveIter(ActiveNode* p) : mpNode(p) {}
+    ActiveIter(const ActiveIter& x) : mpNode(x.mpNode) {}
+};
+struct ActiveTransactionMap {
+    uint32_t mCompare;       // +0x0
+    ActiveNodeBase mAnchor;  // +0x4
+    uint32_t mnSize;         // +0x14
+    uint32_t mAllocator;     // +0x18
+    ActiveNode* end() { return (ActiveNode*)&mAnchor; }
+    void* DoInsertValue(void* pResult, const JobHolder& value, bool bUniqueKeys);  // 0x0060f260
+    ActiveIter find(const uint32_t& key);                                           // 0x00e5c780
+    ActiveIter erase(ActiveIter position);                                          // 0x0060f820
 };
 void* operator new(size_t, const char*, int, int, const char*, int);
 void operator delete(void*, const char*, int, int, const char*, int);
@@ -1376,11 +1463,18 @@ namespace SP {
 struct UIntPair { uint32_t first, second; };
 }
 namespace SP {
+struct UIntInsertResult {
+    UIntPair* first; bool second;
+    UIntInsertResult(const UIntInsertResult& x) : first(x.first), second(x.second) {}
+};
+}
+namespace SP {
 struct UIntVectorMap {
     UIntPair* mpBegin;
     UIntPair* mpEnd;
     uint32_t pad[3];
     UIntPair* find(const uint32_t& key);                         // 0x00ea9bb0
+    UIntInsertResult insert(const UIntPair& value);              // 0x00564960
     UIntPair* end() const { return mpEnd; }
 };
 }
@@ -1390,6 +1484,7 @@ struct KeySetInsertResult { void* node; bool second; KeySetInsertResult() : node
 namespace SP {
 struct KeySet {
     KeySetInsertResult insert(const EA::ResourceMan::Key& key);           // 0x0060ebc0
+    void erase(const EA::ResourceMan::Key* pKey);                         // 0x005648c0
 };
 }
 namespace SP {
@@ -1402,6 +1497,7 @@ struct cUploadRequest {
 namespace SP {
 struct UploadQueue_s0061_1860 {
     void push_back(const cUploadRequest& r);                     // 0x0060f080
+    void clear();                                                // 0x00c53a90
 };
 }
 namespace SP {
@@ -1540,11 +1636,61 @@ namespace SP {
 extern cAppProperties* sAppProperties;                           // 0x015fd918
 }
 namespace SP {
+// the message HandleTransactionResult receives; it is reference counted through its vtable
+struct cTransactionResultMessage {
+    virtual void v0();
+    virtual int AddRef();   // +0x4
+    virtual int Release();  // +0x8
+    int mRefCount;          // +0x4 of the object (the vptr is at +0)
+    uint32_t mPad08;
+    uint32_t mJobId;        // +0xc
+    int mResultCode;        // +0x10
+    void* mpResponse;       // +0x14
+};
+struct IAuthSub {
+    PV_s0061_1860
+    virtual bool IsRecoverable(void* pRequest, int);  // +0x4
+};
+struct IAuthManager {
+    PV8
+    virtual void OnAuthFailed(int);                   // +0x20
+    PV8 PV2 PV_s0061_1860
+    virtual void SetStatus(int);                      // +0x50
+    PV2 PV_s0061_1860
+    virtual IAuthSub* GetSub();                       // +0x60
+};
+namespace Pollen {
+IAuthManager* AuthManager();                          // 0x00607a60
+}
+// transactions whose results HandleTransactionResult reads (named by their TypeID)
+struct cTransaction_165fea3 : cITransaction {
+    EA::ResourceMan::Key mKey;   // +0x8
+    char mPad14[0x20 - 0x14];
+    uint64_t mAssetID;           // +0x20
+};
+struct cTransaction_3c88992 : cITransaction {
+    char mPad08[0x60 - 0x8];
+    uint64_t mAssetID;           // +0x60
+    uint32_t mPad68;
+    uint32_t mPad6c;
+    uint32_t mRefreshInterval;   // +0x70
+};
+struct cTransaction_68caf64 : cITransaction {
+    EA::ResourceMan::Key mKey;   // +0x8
+    char mPad14[0x20 - 0x14];
+    uint64_t mAssetID;           // +0x20
+    char mPad28[0x30 - 0x28];
+    bool mbHasKey;               // +0x30
+};
+}
+namespace SP {
 struct cPollinator_s0061_1860 {
     void* mpHandlerVtbl;                                         // +0x00 (IHandler)
     cHTTPClient* mpHTTPClient;                                   // +0x04
     Pollen::cTransactionQueue_s0061_1860 mTransactionQueue;                 // +0x08
-    uint32_t pad0c[(0x58 - 0x0c) / 4];
+    uint32_t pad0c[(0x34 - 0x0c) / 4];
+    ActiveTransactionMap mActiveTransactions;                    // +0x34
+    uint32_t pad50[(0x58 - 0x50) / 4];
     Pollen::cAssetDirectory_s0061_1860* mpAssetDirectory;                   // +0x58
     uint32_t pad5c;
     uint64_t mnNextAssetID;                                      // +0x60
@@ -1563,9 +1709,13 @@ struct cPollinator_s0061_1860 {
     bool mbPollinationEnabled;                                   // +0xf1
     uint8_t padf2[2];
     UIntVectorMap mAssetStatus;                                  // +0xf4
+    uint32_t pad108;
+    uint32_t mRefreshInterval;                                   // +0x10c
 
     void SetEnabledState(uint32_t state);                        // 0x0060cec0
-    void HandleTransactionResult(void* pResult);                 // 0x006111c0
+    void HandleTransactionResult(cTransactionResultMessage* pResult);  // 0x006111c0
+    bool RetryTransaction(SP::cPollinator::cActiveTransaction& entry);  // 0x00610070
+    void NextIDReady();                                          // 0x0060f010
     void CancelTransactions(uint32_t id);                        // 0x00611170
     void HandlePollinateRequest(const EA::ResourceMan::Key& key, bool a, bool b);  // 0x0060ee90
     void ProcessTransactionQueue();                              // 0x00610140
@@ -2064,15 +2214,63 @@ template <class T, int kSubarraySize> void deque<T, kSubarraySize>::PushSlow(con
     }
 }
 
+// Stand-ins for the resource manager and transaction types HandlePollinateRequest and UpdateAssetVariant use.
+struct IResourceManager_s0060_ee90 {
+    PV(0) PV(1) PV(2)
+    virtual bool GetResource(const ResourceKey& key, SP::Pollen::cAssetMetadata_s0060_d860** ppResource,
+                             uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0xc
+    PV4
+    virtual void WriteResource(SP::Pollen::cAssetMetadata_s0060_d860* pResource, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0x20
+    PV8 PV8 PV2
+    virtual void CacheResource(SP::Pollen::cAssetMetadata_s0060_d860* pResource, int bCache);  // +0x6c
+};
+IResourceManager_s0060_ee90* __cdecl GetManager_s0060_ee90();  // 0x0067dcd0
+struct cImportExport_s0060_ee90 {
+    void UpdateExportThumb();  // 0x005fb430
+};
+cImportExport_s0060_ee90* __stdcall GetImportExport(const ResourceKey* pKey);  // 0x005f7930
+struct AssetUploadMem {
+    cITransaction* Construct(SP::Pollen::cAssetMetadata_s0060_d860* pMetadata, void* pAssetDirectory,
+                             bool a, bool b, uint32_t c);  // 0x00615d30 (cAssetUploadTransaction::cAssetUploadTransaction)
+};
+void* __cdecl AllocAssetUpload(size_t size);  // 0x00615810
+
 // @ 0x0060ee90
-void HandlePollinateRequest(cPollinatorReal* self, QValue* entry)
+void cPollinatorReal::HandlePollinateRequest(const PollinateRequest& key, bool a, bool b)
 {
-    QValue local = *entry;
-    local.mKey0 = 0x30bdee3;
-    RefCounted* pMeta = 0;
-    // resource-manager lookup of the 0x30bdee3 resource would go here
-    (void)pMeta;
-    (void)self;
+    ResourceKey localKey;
+    localKey.instanceID = key.mKey0;
+    localKey.typeID = key.mKey1;
+    localKey.groupID = key.mKey2;
+    localKey.typeID = 0x30bdee3;
+    SP::Pollen::cAssetMetadata_s0060_d860* pResource = 0;
+    IResourceManager_s0060_ee90* const pMgr = GetManager_s0060_ee90();
+    if (pResource) {
+        SP::Pollen::cAssetMetadata_s0060_d860* const pOld = pResource;
+        pResource = 0;
+        pOld->Release();
+    }
+    if (pMgr->GetResource(localKey, &pResource, 0, 0, 0, 0)) {
+        SP::Pollen::cAssetMetadata_s0060_d860* pMeta = 0;
+        if (pResource) pMeta = (SP::Pollen::cAssetMetadata_s0060_d860*)pResource->Cast(0x30bdee3);
+        const EA::U64Pair* const pAssetID = pMeta->GetServerId();
+        if ((pAssetID->lo & pAssetID->hi) == 0xffffffffu) {
+            pMeta->SetAssetId(mnNextAssetID);
+            GetManager_s0060_ee90()->WriteResource(pResource, 0, 0, 0, 0);
+            GetManager_s0060_ee90()->CacheResource(pResource, 1);
+            GetImportExport((const ResourceKey*)&key)->UpdateExportThumb();
+        }
+        mnNextAssetID = 0xffffffffffffffffULL;
+        cITransaction* pTransaction = 0;
+        void* const pMemory = AllocAssetUpload(0x30);
+        if (pMemory) pTransaction = ((AssetUploadMem*)pMemory)->Construct(pMeta, mpAsssetDirectory, a, b, 0);
+        if (pTransaction) {
+            AutoRefCount<cITransaction> ref(pTransaction);
+            mTransactionQueue.push_front(ref);
+        }
+        SP::OnGameEvent((SP::cGameEventMessage*)&key);  // retail passes the key itself
+    }
+    if (pResource) pResource->Release();
 }
 
 // @ 0x0060f010
@@ -2104,12 +2302,39 @@ void UploadQueue::push_back(const QValue& value)
 }
 
 // @ 0x0060f370
-void UpdateAssetVariant(void* self, void* propMgr, uint32_t key)
+struct U64Vector_s0060_f370 {
+    uint64_t* mpBegin;     // +0x0
+    uint64_t* mpEnd;       // +0x4
+    uint64_t* mpCapacity;  // +0x8
+    void reserve(size_t n);             // 0x004756f0
+    void push_back(const uint64_t& x);  // 0x00475800
+};
+namespace SP {
+void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key* pKey, uint64_t value)
 {
-    (void)self;
-    (void)propMgr;
-    (void)key;
+    if (!mpAsssetDirectory) return;
+    Pollen::cAssetMetadata_s0060_d860* pMetadata = 0;
+    if (Pollen::GetAssetMetadata(*pKey, &pMetadata)) {
+        const uint64_t serverId = *(const uint64_t*)pMetadata->GetServerId();
+        if (((uint32_t)serverId & (uint32_t)(serverId >> 32)) != 0xffffffffu) {
+            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
+                U64Vector_s0060_f370 ids;
+                ids.mpBegin = 0;
+                ids.mpEnd = 0;
+                ids.mpCapacity = 0;
+                ids.reserve(2);
+                ids.push_back(serverId);
+                ids.push_back(value);
+                uint64_t* const pIds = ids.mpBegin;
+                cUint64ArrayVariant v(pIds, 2);
+                pMgr->SetProperty(propID, &v);
+                if (pIds && ((int*)pIds)[-1] != 0) EASTL_allocator_deallocate(pIds);
+            }
+        }
+    }
+    if (pMetadata) pMetadata->Release();
 }
+}  // namespace SP
 
 // @ 0x0060f4a0
 template <class T, int kSubarraySize> void deque<T, kSubarraySize>::erase(iterator first, iterator last)
@@ -2126,14 +2351,20 @@ template <class T, int kSubarraySize> void deque<T, kSubarraySize>::erase(iterat
     mItEnd = it;
 }
 
-// @ 0x0060f700
-template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator deque<T, kSubarraySize>::insert(iterator position, const T& value)
+// @ 0x0060f700 ?erase@?$deque@UTransactionPtr@@$0EA@@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@U2@@Z
+template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator deque<T, kSubarraySize>::erase(iterator position)
 {
-    if (position == mItEnd) {
-        PushSlow(value, false);
-        return mItEnd;
+    iterator itNext(position);
+    ++itNext;
+    const int i = (int)(position - mItBegin);
+    if (i < (int)(size() / 2)) {
+        itNext.copy_backward(mItBegin, position);
+        pop_front();
+    } else {
+        position.copy(itNext, mItEnd);
+        pop_back();
     }
-    return position;
+    return mItBegin + i;
 }
 
 // @ 0x0060f820
@@ -2177,9 +2408,37 @@ void RbTreeNukeSubtree(RbTree* self, RbNode* node)
 void cPollinatorInit(void* self)
 { (void)self; }
 
+// Retail's HTTPRequest is 0xd98 bytes; the generated header lays it out at 0xec, so its two stream members
+// are not at the retail offsets this function reads.
+struct RetailRequest_s0061_0070 {
+    char mPad[0xd8c];
+    EA::IO::IStream* mpRequestBodyStream;   // +0xd8c
+    EA::IO::IStream* mpResponseBodyStream;  // +0xd90
+};
+// the transaction's vtable slot at +0x1c (how long its request may run, in seconds)
+struct ITransactionTimeout {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+    virtual int GetTimeoutSeconds();  // +0x1c
+};
+
 // @ 0x00610070
-void FeedHelper00610070(void* self, void* a)
-{ (void)self; (void)a; }
+bool SP::cPollinator::RetryTransaction(cActiveTransaction& entry)
+{
+    RetailRequest_s0061_0070* const pRequest = (RetailRequest_s0061_0070*)entry.mpRequest.mpObject;
+    if (pRequest->mpRequestBodyStream && !pRequest->mpRequestBodyStream->SetPosition(0, EA::IO::kPositionTypeBegin)) return false;
+    if (pRequest->mpResponseBodyStream) {
+        if (!pRequest->mpResponseBodyStream->SetPosition(0, EA::IO::kPositionTypeBegin)) return false;
+        if (!pRequest->mpResponseBodyStream->SetSize(0)) return false;
+    }
+    const uint32_t jobId = mpHTTPClient.mpObject->AddNewJob(
+        entry.mpRequest.mpObject, 0, false, ((ITransactionTimeout*)entry.mpTransaction.mpObject)->GetTimeoutSeconds());
+    if (jobId == 0) return false;
+    ++entry.mRetries;
+    JobHolder holder(jobId, entry);
+    char result[8];
+    ((ActiveTransactionMap*)&mActiveTransactions)->DoInsertValue(result, holder, false);
+    return true;
+}
 
 // @ 0x00610140
 void SP::cPollinator::ProcessTransactionQueue()
@@ -2307,9 +2566,71 @@ void cPollinator_s0060_f910::UnsubscribeToFeed(void* a)
 }
 }  // namespace SP
 
+// the transactions DownloadAsset looks for: their asset key follows the transaction header
+struct DownloadStatusTransaction : cITransaction {  // type 0x030d7c0b
+    char mPad08;
+    bool mbFlag;  // +0x9
+    char mPad0a[0x14 - 0xa];
+    EA::ResourceMan::Key mKey;  // +0x14
+};
+struct DownloadFeedTransaction : cITransaction {  // type 0x030d6f6b
+    char mPad08[0x10 - 0x8];
+    EA::ResourceMan::Key mKey;  // +0x10
+};
+
 // @ 0x006108a0
-void FUN_006108a0(void* self, void* a, void* b)
-{ (void)self; (void)a; (void)b; }
+namespace SP {
+void cPollinator_s0061_08a0::DownloadAsset(unsigned __int64 serverId)
+{
+    if (mEnabled == 0) return;
+    eastl::string name(eastl::string::CtorSprintf(), "%I64u", serverId);
+    EA::ResourceMan::Key localKey;
+    if (mpAsssetDirectory->GetLocalKey(serverId, &localKey) && mpAsssetDirectory->IsPending(serverId)) {
+        // move the matching pending transactions to the front of the queue
+        TxnIterator_s0061_08a0 itFound = mTransactionQueue.mItEnd;
+        itFound.mpCurrent = mTransactionQueue.mItEnd.mpCurrent;
+        bool bFound = false;
+        for (TxnIterator_s0061_08a0 it = mTransactionQueue.mItBegin; it.mpCurrent != mTransactionQueue.mItEnd.mpCurrent; ++it) {
+            cITransaction* const pTransaction = it.mpCurrent->mpObject;
+            if (pTransaction->TypeID() != 0x30d7c0b) continue;
+            const EA::ResourceMan::Key& key = ((DownloadStatusTransaction*)pTransaction)->mKey;
+            if (key.mInstance == localKey.mInstance && key.mType == localKey.mType && key.mGroup == localKey.mGroup) {
+                itFound = it;
+                bFound = true;
+            }
+        }
+        if (bFound) {
+            AutoRefCount<cITransaction> ref(*itFound.mpCurrent);
+            ((DownloadStatusTransaction*)ref.mpObject)->mbFlag = false;
+            mTransactionQueue.erase(itFound);
+            mTransactionQueue.push_front(ref);
+        }
+        bFound = false;
+        itFound = mTransactionQueue.mItEnd;
+        for (TxnIterator_s0061_08a0 it = mTransactionQueue.mItBegin; it.mpCurrent != mTransactionQueue.mItEnd.mpCurrent; ++it) {
+            cITransaction* const pTransaction = it.mpCurrent->mpObject;
+            if (pTransaction->TypeID() != 0x30d6f6b) continue;
+            const EA::ResourceMan::Key& key = ((DownloadFeedTransaction*)pTransaction)->mKey;
+            if (key.mInstance == localKey.mInstance && key.mType == localKey.mType && key.mGroup == localKey.mGroup) {
+                itFound = it;
+                bFound = true;
+            }
+        }
+        if (bFound) {
+            AutoRefCount<cITransaction> ref(*itFound.mpCurrent);
+            mTransactionQueue.erase(itFound);
+            mTransactionQueue.push_front(ref);
+        }
+    }
+    void* const mem = PoolAllocKind2(0xf0);
+    cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedTransaction(3, name.c_str(), 0) : 0;
+    if (t) {
+        AutoRefCount<cITransaction> ref(t);
+        mTransactionQueue.push_front(ref);
+    }
+    ProcessTransactionQueue();
+}
+}  // namespace SP
 
 // @ 0x00610c20
 namespace SP {
@@ -2334,16 +2655,32 @@ void cPollinator_s0061_08a0::PostGetAssetFeedEx(void* a, void* b)
 }  // namespace SP
 
 // @ 0x00610cb0
-void FUN_00610cb0(void* self, void* a, void* b)
-{ (void)self; (void)a; (void)b; }
+namespace SP {
+void cPollinator_s0061_08a0::PostTxn0x18(void* a, void* b, void* c)
+{
+    if (mEnabled == 0) return;
+    void* const mem = AllocSmallA(0x18);
+    cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitSmallA(a, b, c) : 0;
+    if (t) {
+        AutoRefCount<cITransaction> ref(t);
+        mTransactionQueue.push_front(ref);
+    }
+    ProcessTransactionQueue();
+}
+}  // namespace SP
 
 // @ 0x00610d40
 void FUN_00610d40(void* self, void* a, void* b)
 { (void)self; (void)a; (void)b; }
 
 // @ 0x00610df0
-void FUN_00610df0(void* self, int id)
-{ (void)self; (void)id; }
+template <class T, int N>
+void deque_s0061_08a0<T, N>::CancelId(int id)
+{
+    iterator first = RemoveIfById_s0061_08a0(mItBegin, mItEnd, id, this);
+    erase(first, mItEnd);
+}
+template struct deque_s0061_08a0<AutoRefCount<cITransaction>, 64>;
 
 struct TxnIter_00610e90 {
     void* mpCurrent; void* mpBegin; void* mpEnd; void** mpCurrentArrayPtr;
@@ -2386,12 +2723,106 @@ __declspec(noinline) void cPollinator_s0061_08a0::CancelTransactions(int id)
 }  // namespace SP
 
 // @ 0x006111c0
-void FUN_006111c0(void* self, void* a)
-{ (void)self; (void)a; }
+namespace SP {
+void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* pResult)
+{
+    AutoRefCount<cTransactionResultMessage> result(pResult);
+    ActiveNode* const pNode = mActiveTransactions.find(pResult->mJobId).mpNode;
+    if (pNode != mActiveTransactions.end()) {
+        cPollinator::cActiveTransaction& active = pNode->mValue;
+        const uint32_t id = active.mpTransaction.mpObject->TypeID();
+        bool bRetried = false;
+        if (pResult->mResultCode == 10 && id != 0x3c88992) {
+            IAuthManager* const pAuth = Pollen::AuthManager();
+            if (active.mRetries > 0) {
+                mbPollinationEnabled = false;
+                mbShutdownInProgress = false;
+                pAuth->OnAuthFailed(1);
+            } else if (pAuth) {
+                if (pAuth->GetSub()->IsRecoverable(active.mpRequest.mpObject, 0)) bRetried = RetryTransaction(active);
+            }
+        }
+        if (!bRetried) {
+            if (void* const pBodyStream = ((RetailRequest_s0061_0070*)active.mpRequest.mpObject)->mpRequestBodyStream) {
+                ((EA::IO::IStream*)pBodyStream)->Close();
+            }
+            const bool bHandled = active.mpTransaction.mpObject->HandleResult(
+                pResult->mResultCode, (EA::Internet::HTTPResponse*)pResult->mpResponse, (Pollen::cTransactionQueue&)mTransactionQueue);
+            const UIntPair status = { id, bHandled };
+            UIntPair* const pStatus = mFeedStatus.insert(status).first;
+            pStatus->second = (pStatus->second != 0 && bHandled) ? 1 : 0;
+            switch (id) {
+                case 0x165fea3: {
+                    cTransaction_165fea3* const pTransaction = (cTransaction_165fea3*)active.mpTransaction.mpObject;
+                    mnNextAssetID = pTransaction->mAssetID;
+                    if (((uint32_t)mnNextAssetID & (uint32_t)(mnNextAssetID >> 32)) != 0xffffffffu) {
+                        mPollinateRequests.erase(&pTransaction->mKey);
+                        NextIDReady();
+                    }
+                    PostBehaviorFloat(1.0f);
+                    break;
+                }
+                case 0x30d7c0b:
+                case 0x1774a64:
+                    PostBehaviorFloat(1.0f);
+                    break;
+                case 0x3c88992: {
+                    if (bHandled) {
+                        cTransaction_3c88992* const pTransaction = (cTransaction_3c88992*)active.mpTransaction.mpObject;
+                        mRefreshInterval = pTransaction->mRefreshInterval;
+                        mnNextAssetID = pTransaction->mAssetID;
+                        NextIDReady();
+                    }
+                    if (IAuthManager* const pAuth = Pollen::AuthManager()) {
+                        if (pResult->mResultCode != 8)
+                            pAuth->SetStatus((unsigned short)ClassifyCommand((short)pResult->mResultCode, (cAchievementSource*)pResult->mpResponse));
+                    }
+                    break;
+                }
+                case 0x68caf64: {
+                    cTransaction_68caf64* const pTransaction = (cTransaction_68caf64*)active.mpTransaction.mpObject;
+                    mnNextAssetID = pTransaction->mAssetID;
+                    if (bHandled) {
+                        if (pTransaction->mbHasKey) {
+                            mPollinateRequests.erase(&pTransaction->mKey);
+                            NextIDReady();
+                        }
+                    } else {
+                        mbPollinationEnabled = false;
+                        mbShutdownInProgress = false;
+                        Pollen::AuthManager()->OnAuthFailed(1);
+                        mPollinateRequests.erase(&pTransaction->mKey);
+                        mUploadQueue.clear();
+                    }
+                    break;
+                }
+            }
+            struct { uint32_t mbHandled; cITransaction* mpTransaction; } message;
+            message.mbHandled = bHandled;
+            AutoRefCount<cITransaction> transaction(active.mpTransaction.mpObject);
+            message.mpTransaction = transaction.mpObject;
+            MessageServer_s0061_1860()->PostMSG(0x1dd7bda9, &message, 0);
+        }
+        mActiveTransactions.erase(pNode);
+    }
+}
+}  // namespace SP
 
 // @ 0x00611480
-void FUN_00611480(void* self, void* a)
-{ (void)self; (void)a; }
+namespace SP {
+void cPollinator_s0061_08a0::PostTxn0xa8(void* a, void* b, void* c)
+{
+    mTransactionQueue.PopFront();
+    GetPollinator()->mpAsssetDirectory->PurgePendingAssets();
+    void* const mem = EASTL_allocator_allocate(0xa8, "Pollinator", 0, 0, 0, 0);
+    cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedBatch(a, b, c, &mFeedListA, &mFeedListB, &mFeedListC) : 0;
+    if (t) {
+        AutoRefCount<cITransaction> ref(t);
+        mTransactionQueue.push_back(ref);
+    }
+    ProcessTransactionQueue();
+}
+}  // namespace SP
 
 // @ 0x00611540
 namespace SP {
@@ -2523,7 +2954,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         }
         break;
     case 0x164d214:
-        HandleTransactionResult(pMessage);
+        HandleTransactionResult((cTransactionResultMessage*)pMessage);
         break;
     case 0x238de9c: {
         mbFlushQueue = true;
