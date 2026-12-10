@@ -26,8 +26,12 @@ uint8_t __cdecl FUN_00c9e8e0(int a, void* b);
 float __cdecl   FUN_00eed3f0(int a, float b, int c, int d, float* e);
 void  __cdecl   FUN_00f21850(Noun* n, float* a, float* b, float* c, float* d, int** e);
 void  __cdecl   FUN_00f3b5e0(void* p, float f);
-void  __cdecl   FUN_00b96600(void* a, void* b);
-void* __cdecl   FUN_00b18530(void* p);
+struct UIntVec {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCap;
+    void DoInsertKey4(uint32_t* pos, const uint32_t* value);   // 0x00b96600
+};
 uint8_t __cdecl FUN_00f3b2f0(int a);            // flag test on the state value
 int __cdecl   FUN_00ba28a0(void* n, int idx, int flag);
 
@@ -75,7 +79,7 @@ struct Noun {
     char  m25730(); char m25370(); char m25490(); char m254d0();
     char  m25530(); int  m25750(); char m253f0(); char m27730();
     char  m25330(int x); char m25ed0(); char m253e0(); char m3b990();
-    void* m_b18530();
+    void* m_b18530();   // 0x00b18530
 };
 
 // manager for SP::NounManager
@@ -141,7 +145,7 @@ struct C {
     uint8_t FUN_00f40370();
     uint8_t FUN_00f40500(int idx, int* p, char flag);
     int     FUN_00f40ae0(void* e);
-    void    FUN_00f40c20(uint32_t key, uint32_t* out);
+    void    FUN_00f40c20(uint32_t key, UIntVec* out);
 };
 
 uint32_t __stdcall ScenarioTutorials_GetActive();
@@ -352,7 +356,7 @@ uint8_t C::FUN_00f40240(Noun* n, uint32_t* pstart)
         n->flags &= ~0x10u;
     b &= 1;
     if (ent != 0) {
-        Noun* q = (Noun*)FUN_00b18530(ent);
+        Noun* q = (Noun*)ent->m_b18530();
         if (q != 0 && q->m25ed0() != 0) {
             n->flags &= ~4u;
             return 1;
@@ -704,16 +708,15 @@ void __stdcall FUN_00f40bb0(int* a, void* b)
 // ---------------------------------------------------------------------------
 // @ 0x00f40c20
 // ---------------------------------------------------------------------------
-void C::FUN_00f40c20(uint32_t key, uint32_t* out)
+void C::FUN_00f40c20(uint32_t key, UIntVec* out)
 {
     if (key == 0xfffffffeu) {
-        uint32_t* p = (uint32_t*)out[1];
-        if (p >= (uint32_t*)out[2]) {
-            void* a = (void*)((char*)this + 0x8c);
-            FUN_00b96600(a, &out);
+        uint32_t* p = out->mpEnd;
+        if (p >= out->mpCap) {
+            out->DoInsertKey4(p, (const uint32_t*)((char*)this + 0x8c));
             return;
         }
-        out[1] = (uint32_t)(p + 1);
+        out->mpEnd = p + 1;
         if (p)
             *p = *(uint32_t*)((char*)this + 0x8c);
         return;
@@ -725,13 +728,14 @@ void C::FUN_00f40c20(uint32_t key, uint32_t* out)
     Entry* end = (Entry*)w->v238.end;
     while (e != end) {
         if (e->node.nounId == (int)key) {
-            uint32_t* p = (uint32_t*)out[1];
-            if (p < (uint32_t*)out[2]) {
-                out[1] = (uint32_t)(p + 1);
+            uint32_t* p = out->mpEnd;
+            uint32_t value = (uint32_t)&e->node;
+            if (p < out->mpCap) {
+                out->mpEnd = p + 1;
                 if (p)
-                    *p = (uint32_t)&e->node;
+                    *p = value;
             } else {
-                FUN_00b96600((void*)p, &e);
+                out->DoInsertKey4(p, &value);
             }
         }
         for (;;) {

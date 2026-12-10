@@ -64,15 +64,23 @@ extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  S
 extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);   // 0x00a6fd40  cEffectsParser::AddAnonDescription
 extern "C" int   FUN_0013cc50c(const wchar16*, const wchar16*); // 0x13cc50c  msvcr90!_wcsicmp
 extern "C" void* FUN_0067de30();                       // 0x0067de30  SP::PropertyManager
-extern "C" int   FUN_006237a0(void*);                  // 0x006237a0  cPropertyList::GetModificationCount
+struct PropListMC {
+    int GetModificationCount();                        // 0x006237a0
+};
 extern "C" int   FUN_006a0ae0(void*, int, void*, void*);   // 0x006a0ae0  eastl vector reserve
 extern "C" void  FUN_006a0c30(void*, int, void*, void*);   // 0x006a0c30  GetPropertyAsTransformArray
 extern "C" void  FUN_006a08b0(void*, int, void*, void*);   // 0x006a08b0  GetPropertyAsFloatArray
 extern "C" void  FUN_006a0840(void*, int, void*, void*);   // 0x006a0840  GetPropertyAsUint32Array
 extern "C" void* __fastcall FUN_00537dc0(void*, int, const void*); // 0x00537dc0  cSPTransformOps::Assign
-extern "C" void  FUN_00533500(void*, void*);           // 0x00533500  eastl vector free range
+struct EraseVec {
+    void* mpBegin;
+    void* mpEnd;
+    void* erase(void* first, void* last);              // 0x00533500  eastl vector free range
+};
 extern "C" void  FUN_004b5440(void*);                  // 0x004b5440  sub-object dtor
-extern "C" void  FUN_0041cb40(void*, void*);           // 0x0041cb40  Matrix3::Assign
+struct Mat3Assign {
+    void* Assign(const void* src);                     // 0x0041cb40  Matrix3::Assign
+};
 extern "C" void  FUN_013cc50c();                       // placeholder (unused)
 
 // ---------------------------------------------------------------------------
@@ -421,7 +429,7 @@ extern "C" void __fastcall FUN_00f94fa0(int* self)
 
     int mc = 0;
     if (*(int*)(model + 0x30))
-        mc = FUN_006237a0(*(void**)(model + 0x30));
+        mc = ((PropListMC*)*(void**)(model + 0x30))->GetModificationCount();
     self[0x30] = *(int*)(model + 0x34) + mc;
 
     int off = self[0x38] * 0x18;
@@ -571,14 +579,14 @@ extern "C" void* __fastcall FUN_00f952b0(char* self, int, int a2)
     *(uint32_t*)(self + 0x34) = *(uint32_t*)0x16c9da8;
     *(uint32_t*)(self + 0x38) = *(uint32_t*)0x16c9dac;
     *(uint32_t*)(self + 0x3c) = *(uint32_t*)0x1485720;
-    FUN_0041cb40(self + 0x40, (void*)0x16c9db0);
+    ((Mat3Assign*)(self + 0x40))->Assign((void*)0x16c9db0);
     *(uint16_t*)(self + 0x66) = 0;
     *(uint16_t*)(self + 0x64) = 0;
     *(uint32_t*)(self + 0x68) = *(uint32_t*)0x16c9da4;
     *(uint32_t*)(self + 0x6c) = *(uint32_t*)0x16c9da8;
     *(uint32_t*)(self + 0x70) = *(uint32_t*)0x16c9dac;
     *(uint32_t*)(self + 0x74) = *(uint32_t*)0x1485720;
-    FUN_0041cb40(self + 0x78, (void*)0x16c9db0);
+    ((Mat3Assign*)(self + 0x78))->Assign((void*)0x16c9db0);
     *(uint32_t*)(self + 0x9c) = 0;
     *(uint32_t*)(self + 0xa0) = 0;
     *(uint32_t*)(self + 0xa4) = 0;
@@ -663,7 +671,7 @@ extern "C" void __fastcall FUN_00f95490(char* self, int, int newUd)
                 if (((FnI)(*(void***)el)[0x10 / 4])((void*)el, newUd))
                     ((FnVI)(*(void***)el)[0xc / 4])((void*)el, newUd);
             }
-            FUN_00533500((void*)*(int*)vec, (void*)*(int*)(self + 0xac));
+            ((EraseVec*)vec)->erase((void*)*(int*)vec, (void*)*(int*)(self + 0xac));
         }
     }
     *(uint8_t*)(self + 0x18) = 0;

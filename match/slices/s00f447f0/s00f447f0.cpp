@@ -25,6 +25,8 @@ struct AssetMetadata : IRef {
     void SetLocalMetadata(const ResourceKey* key, const wchar_t* name, const wchar_t* desc, const wchar_t* tags,
                           const ResourceKey* old, int zero);          // 0x551240
     void GetTagsString(void* outStr);                  // 0x550cf0
+    void* F_414e10();                                  // 0x414e10
+    void* F_5508c0();                                  // 0x5508c0
 };
 
 struct ScenarioResource;
@@ -233,8 +235,6 @@ void Replace(wchar_t* b, wchar_t* e, const wchar_t& oldv, const wchar_t& newv); 
 // BuildPaths is called through a const function pointer in .rdata (0x154c468 -> 0x8ddc80)
 typedef void (__cdecl* BuildPathsFn)(ResourceKey* key, struct EStr16* out, IResMan* mgr, void* area, const wchar_t* name);
 extern BuildPathsFn const BuildPaths;   // 0x154c468
-void* F_414e10(AssetMetadata* m);      // 0x414e10
-void* F_5508c0(AssetMetadata* m);      // 0x5508c0
 
 struct SingA {
     void m781d0();   // 0xb781d0
@@ -480,8 +480,8 @@ bool ScenarioObj8::f44bf0(void* vmsg)
             if (meta) {
                 meta->AddRef();
                 ISink* s = &sink;
-                s->s0(F_414e10(meta));
-                s->s2(F_5508c0(meta));
+                s->s0(meta->F_414e10());
+                s->s2(meta->F_5508c0());
                 EStr16 tags((const wchar_t*)key.instance);
                 meta->GetTagsString(&tags);
                 s->s4(tags.mpBegin);

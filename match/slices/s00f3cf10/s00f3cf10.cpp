@@ -46,7 +46,7 @@ struct cImgRes { void GetImageResource(void* p); };
 struct cLayoutCollection { void Show(); };
 
 struct ResKey { int a, b, c; };
-struct Iter8 { char* node; char** bucket; };    // eastl hashtable_iterator (8 bytes, returned via sret)
+struct Iter8 { char* node; char** bucket; Iter8() {} };    // eastl hashtable_iterator (8 bytes, returned via sret)
 struct Hashtable {
     int pad0; char** mpBucketArray; unsigned mnBucketCount;
     Iter8 find(const unsigned& k) const;   // 0x00645ed0
@@ -77,9 +77,9 @@ struct PanelObj {
     int pad24; int mId;
 };
 struct XObjA { void FUN_00c3aa40(void*); };
-struct XObjB { XObjB* FUN_00c04590(void*); };
-struct cHerd { void SetPosition(); };
-struct XObjC { void FUN_00b48770(); };
+struct XObjB { XObjB* FUN_00c04590(); };
+struct cHerd { void SetPosition(void* pos); };
+struct XObjC { void FUN_00b48770(void* h, void* q); };
 struct Obj30 {
     Obj30();   // 0x009986e0
     virtual void AddRef(); virtual void Release(); int pad[10];
@@ -119,7 +119,7 @@ EStr3* ConvertToString8(EStr3* out, void* wname);   // 0x0093c570 (cdecl)
 cPlanetModel* SP_PlanetModel();       // 0xb3d350
 void operator_delete_arr(void* p);    // 0xf47380
 void* FUN_00b18e00(void* h);
-XObjC* __stdcall FUN_00b3d310(void* h, void* q);
+XObjC* __cdecl FUN_00b3d310();
 struct NounMgr {
     void* GetAvatar();   // 0x00b1fdb0
 };
@@ -521,13 +521,13 @@ void cSec3::FUN_00f3da90(char* p, void* q) {
         if (b) {
             void* sub = b + 0xc0;
             void* r = VFN(sub, 0x2c, void*, (void*))(sub);
-            XObjB* x = ((XObjB*)b)->FUN_00c04590(r);
-            ((cHerd*)x)->SetPosition();
+            XObjB* x = ((XObjB*)b)->FUN_00c04590();
+            ((cHerd*)x)->SetPosition(r);
             FUN_00eeccb0(b);
             VFN(sub, 0x44, void, (void*, void*, void*))(sub, p + 4, p + 0x10);
         }
     }
-    FUN_00b3d310(h, q)->FUN_00b48770();
+    FUN_00b3d310()->FUN_00b48770(h, q);
     FUN_00eed720(p, obj, obj + 0xa8);
     *(char*)(obj + 0xa7) = 1;
     VFN(obj, 0x84, void, (void*))(obj);
