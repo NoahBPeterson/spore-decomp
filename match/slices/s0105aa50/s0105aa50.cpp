@@ -151,8 +151,8 @@ struct Planet {
 struct Empire { char pad[0x84]; int f84; };
 
 struct ProfSrc {
-    Profile* GetProfile();                                                // 0x004df550
-    Profile* GetPlantProfile();                                           // 0x004df440
+    Profile* GetProfile(int n);                                           // 0x004df550 (ret 4)
+    Profile* GetPlantProfile(int n);                                      // 0x004df440 (ret 4)
 };
 struct Game {
     Inv* GetPlayerInventory();                // 0x00a1ad60
@@ -161,7 +161,10 @@ struct Game {
     void* F1003480();                         // 0x01003480
 };
 
-bool __stdcall Base(Tool* self, Vec3* a2, int a3);                        // 0x01059f20
+struct BeamToolX {
+    bool Base(Tool* self, Vec3* a2, int a3);                              // 0x01059f20 (cSPDefaultBeamTool::StartTool, ret 0xc)
+    bool StartTool(Tool* self, Vec3* a2, int a3);
+};
 Game* SpaceGameGet();                                                     // 0x01002bd0
 M1* GetM1();                                                              // 0x00b3d4d0
 M2* GetM2();                                                              // 0x00b3d480
@@ -175,13 +178,14 @@ Cargo* CastAnimal(void** p);                                              // 0x0
 Cargo* CastPlant(void** p);                                               // 0x01053700
 Abducted* CastAbducted(void* i);                                          // 0x010536a0
 void* CastPlantUnk(Plant* p);                                             // 0x007fe970
-ProfSrc* __stdcall GetSetting9(int n);                                    // 0x00401090
+ProfSrc* GetSetting9();                                                   // 0x00401090 (no arguments)
 void Spawn(int pf, int type, int dirv, int x, int one, Vec3 pos, int z);  // 0x00c731a0
 extern int g_behId;                                                       // 0x016df2f4
 
 static inline void* TargetOf(Beam* b) { return b ? (char*)b + 0x11c : 0; }
 
-bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
+// @ 0x0105aa50
+bool BeamToolX::StartTool(Tool* self, Vec3* a2, int a3)
 {
     if (!Base(self, a2, a3)) return true;
     ActionTarget at;
@@ -189,14 +193,20 @@ bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
     at.Init(a2, &dummy);
     GetM1()->Start(0x5dce504a, &at, 0);
     Inv* inv = SpaceGameGet()->GetPlayerInventory();
-    if (!inv) goto done;
+    if (!inv) {
+        at.Destroy();
+        return true;
+    }
     {
         Item* item = inv->Current();
         if (!item) {
             at.Destroy();
             return false;
         }
-        if (item->type == 3) goto done;
+        if (item->type == 3) {
+            at.Destroy();
+            return true;
+        }
         int handle = inv->Find(item->type, item->GetN());
         int t = item->type;
         bool bPlant = t == 0, bAnimal = t == 1, bAbd = t == 6, b4 = t == 4, b5 = t == 5;
@@ -209,7 +219,8 @@ bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
         } else if (b5) {
             count = 1;
         } else {
-            goto done;
+            at.Destroy();
+            return true;
         }
         inv->Take(handle, (void**)&held, count);
         if (self->beam) {
@@ -232,7 +243,7 @@ bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
                         y->Apply(item->f20);
                         Cargo* ac = CastAnimal((void**)&held);
                         if (ac) {
-                            Profile* pr = GetSetting9(((CargoA*)ac)->GetN())->GetProfile();
+                            Profile* pr = GetSetting9()->GetProfile(((CargoA*)ac)->GetN());
                             if (pr) y->ApplyProfile(pr);
                         }
                         YSub* sub = &y->sub;
@@ -252,7 +263,7 @@ bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
                 if (m2 && !self->held.ptrValue()) {
                     Cargo* ac = CastAnimal((void**)&held);
                     if (ac) {
-                        Profile* pr = GetSetting9(((CargoA*)ac)->GetN())->GetProfile();
+                        Profile* pr = GetSetting9()->GetProfile(((CargoA*)ac)->GetN());
                         if (pr) {
                             Y* w = m2->Make(pr, &pos);
                             if (w) {
@@ -273,7 +284,7 @@ bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
             } else if (bPlant) {
                 Cargo* pc = CastPlant((void**)&held);
                 if (pc) {
-                    Profile* pr = GetSetting9(((CargoA*)pc)->GetN())->GetPlantProfile();
+                    Profile* pr = GetSetting9()->GetPlantProfile(((CargoA*)pc)->GetN());
                     if (pr) {
                         Plant* pl = GetM3()->MakePlant(pos, 100, pr, ((CargoA*)pc)->GetN(), 0);
                         PlantX* x = pl->sub.GetX();
@@ -310,7 +321,6 @@ bool __stdcall StartTool(Tool* self, Vec3* a2, int a3)
         }
         if (held) held->Release();
     }
-done:
     at.Destroy();
     return true;
 }
