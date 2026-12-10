@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cIFileParser.h"
+#include "EA/Stopwatch.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cMaterialManager.h"
 #include "SP/cMaterialScriptState.h"
@@ -57,12 +58,11 @@ extern uint32_t g_spVSShaderCur;                        // 0x16F6564
 extern uint32_t g_spPSShader;                           // 0x162A21C
 extern uint32_t g_spPSShaderCur;                        // 0x16F89CC
 extern const float* g_spClipMatrix;                     // 0x16F85AC
-extern float    g_spFrameTime;                          // 0x162A3B4
+extern EA::Stopwatch g_spStopwatch;                     // 0x162A3A0 (its coefficient member is 0x162A3B4)
 extern float    g_spTimeScale;                          // 0x15362C8
 extern float    g_spClipMatrixB[16];                    // 0x16F8BE0
 int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
 void __cdecl D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6
-__int64 __cdecl GameTime();                             // 0x93A3A0
 void __cdecl FUN_11f7850();                             // 0x11F7850
 void __cdecl FUN_11f6920();                             // 0x11F6920
 int  __cdecl FUN_11fa000(int a);                        // 0x11FA000
@@ -151,8 +151,8 @@ int __cdecl InvalidMaterialDispatchCallback()
     // 0.5 is a float constant here, unlike the 1.0 which is a double.
     extern const float g_halfConst;                     // 0x1471064
     D3DXMatrixMultiplyTranspose(pmat, clipA, g_spClipMatrixB);
-    __int64 t = GameTime();
-    float x = (float)t * g_spFrameTime;
+    __int64 t = g_spStopwatch.GetElapsedTimeCycles();
+    float x = (float)t * g_spStopwatch.mfStopwatchCyclesToUnitsCoefficient;
     float zero = 0.0f;
     float y = x * g_spTimeScale;
     float sn = (float)sin((double)y + (double)y);
@@ -164,11 +164,11 @@ int __cdecl InvalidMaterialDispatchCallback()
     consts.m2 = zero;
     consts.m3 = zero;
     consts.m1 = s;
-    ((void(__thiscall*)(void*, uint32_t, void*, uint32_t))vt[0x178 / 4])(dev, 0, &consts, 5);
+    ((void(__stdcall*)(void*, uint32_t, void*, uint32_t))vt[0x178 / 4])(dev, 0, &consts, 5);
     uint32_t ps = g_spPSShader;
     if (g_spPSShaderCur != g_spPSShader) {
         void** vt2 = *(void***)g_spRenderDevice;
-        ((void(__thiscall*)(void*, uint32_t))vt2[0x1AC / 4])(g_spRenderDevice, g_spPSShader);
+        ((void(__stdcall*)(void*, uint32_t))vt2[0x1AC / 4])(g_spRenderDevice, g_spPSShader);
         g_spPSShaderCur = ps;
     }
     FUN_11f7850();
