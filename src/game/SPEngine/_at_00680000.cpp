@@ -904,9 +904,9 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void SetNameCallbacks(void* a, void* b);                  // 0x08dd8d0
-extern "C" void* GetResourceManager();                               // 0x067dcd0
-extern "C" int   ResourceManagerAdd(void* p);                        // 0x06b22f0
-extern "C" void  Sub68dc00(void* a, void* b, void* c);               // 0x068dc00
+extern "C" void* GetResourceManager();                               // 0x0067dcd0
+extern "C" int   ResourceManagerAdd(void* p);                        // 0x006b22f0
+extern "C" void  Sub68dc00(void* a, void* b, void* c);               // 0x0068dc00
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
@@ -2582,7 +2582,7 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
 }
 
 // @ 0x0068c140
-uint64 __fastcall AtomicRead64(volatile uint64* p)
+__declspec(noinline) uint64 __fastcall AtomicRead64(volatile uint64* p)
 {
     volatile uint64 old;
     do {
@@ -2633,32 +2633,28 @@ bool FreeQueue::TryPop(void** out)
 {
     // Tagged-head CAS loop on the push side (+0x08): the popped node stores the next
     // tagged head at node+0x08, and the ABA tag (high dword) is bumped on every pop.
-    uint64 raw = mPush;
-    uint64 head = AtomicRead64(&raw);
-    if ((uint32)head == 0)
+    volatile uint64* pHead = &mPush;
+    uint64 head = *pHead;
+    if ((uint32)AtomicRead64(&head) == 0)
         return false;
-    for (;;) {
-        uint64 headCopyRaw = head;
-        uint64 headCopy = AtomicRead64(&headCopyRaw);
-        uint64 nextRaw = *(volatile uint64*)((unsigned)headCopy + 8);
+    do {
+        uint64 cur = AtomicRead64(&head);
+        uint64 nextRaw = *(volatile uint64*)((unsigned)cur + 8);
         uint64 next = AtomicRead64(&nextRaw);
-        uint64 headCopy2Raw = headCopy;
-        uint64 headCopy2 = AtomicRead64(&headCopy2Raw);
-        uint64 desired = (uint64)(uint32)next | ((uint64)((uint32)(headCopy2 >> 32) + 1) << 32);
-        if ((uint64)_InterlockedCompareExchange64((volatile __int64*)&mPush, (__int64)desired,
-                                                  (__int64)headCopy2) == headCopy2) {
-            uint64 nodeRaw = (uint64)(uint32)headCopy;
-            uint64 node = AtomicRead64(&nodeRaw);
+        uint64 expectedRaw = head;
+        uint64 expected = AtomicRead64(&expectedRaw);
+        uint64 desired = ((uint64)(__int64)(int)(uint32)next | (expected & 0xffffffff00000000ull)) + 0x100000000ull;
+        if ((uint64)_InterlockedCompareExchange64((volatile __int64*)pHead, (__int64)desired,
+                                                  (__int64)expected) == expected) {
+            uint64 node = AtomicRead64(&head);
             out[0] = (void*)*(uint32*)(unsigned)node;
             out[1] = (void*)*(uint32*)((unsigned)node + 4);
-            FreeListPush(this, (uint32)headCopy, (uint32)(headCopy >> 32));
+            FreeListPush(this, (uint32)head, (uint32)(head >> 32));
             return true;
         }
-        uint64 raw2 = mPush;
-        head = AtomicRead64(&raw2);
-        if ((uint32)head == 0)
-            return false;
-    }
+        head = *pHead;
+    } while ((uint32)AtomicRead64(&head) != 0);
+    return false;
 }
 
 // @ 0x0068c460
@@ -2716,7 +2712,7 @@ void FreeQueue::Flush()
             mPendingEnd = end + 2;
             if (end != 0) {
                 end[0] = v.a;
-                end[1] = 0;
+                end[1] = v.b;
             }
         } else {
             ((PendingVec*)((char*)this + 0x10))->DoInsertValue(end, &v);
@@ -2744,10 +2740,9 @@ void FreeQueue::Flush()
     if (count - target > b)
         target = count - b;
     while (target != 0) {
-        void* item = *(void**)((char*)mPendingEnd - 8);
-        void (__cdecl* f)(void*) = *(void(__cdecl**)(void*))((char*)mPendingEnd - 4);
-        mPendingEnd = (char*)mPendingEnd - 8;
-        f(item);
+        PopOut* last = (PopOut*)mPendingEnd - 1;
+        ((void (__cdecl*)(void*))last->b)(last->a);
+        mPendingEnd = (PopOut*)mPendingEnd - 1;
         --target;
     }
 }
@@ -2836,10 +2831,10 @@ struct RBInsResult_y {
     u8 found;
     u8 pad[3];
 };
-inline void CitizenLookup(void* self, RBInsResult_y* r, const RBKeyPair_y* pair)
+// The 4th argument is retail's dead stack slot: the caller's `out` argument with its low byte cleared.
+inline void CitizenLookup(void* self, RBInsResult_y* r, const RBKeyPair_y* pair, u32 deadArg)
 {
-    volatile u8 flag = 0;
-    ((void(__thiscall*)(void*, RBInsResult_y*, const RBKeyPair_y*, u8))Sub68dc00)(self, r, pair, flag);
+    ((void(__thiscall*)(void*, RBInsResult_y*, const RBKeyPair_y*, u32))Sub68dc00)(self, r, pair, deadArg);
 }
 void Citizen::Init(void* param_2, void* param_3, u32 param_4)
 {
@@ -2851,7 +2846,7 @@ void Citizen::Init(void* param_2, void* param_3, u32 param_4)
     else
         out[2] = 0x40010000;
     RBKeyPair_y pair = { (param_4 >> 0x10) & 0xff, ((int*)this)[1] };
-    CitizenLookup((char*)this + 8, &mInsertResult, &pair);
+    CitizenLookup((char*)this + 8, &mInsertResult, &pair, (u32)out & 0xffffff00u);
     SetNode* node = (SetNode*)mInsertResult.node;
     if (!mInsertResult.found)
         node->mVal += 1;
