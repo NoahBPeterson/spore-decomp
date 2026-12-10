@@ -1,0 +1,1 @@
+slices/s008a39c0/s008a39c0.cpp  ?GetHebrewCharCluster@Typesetter@Text@EA@@QAEIIIPA_WAAI@Z  008a39c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

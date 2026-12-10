@@ -1,0 +1,1 @@
+slices/s008a3370/s008a3370.cpp  ?AppendGeneralCharCluster@Typesetter@Text@EA@@QAEIIIPB_WI@Z  008a3370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

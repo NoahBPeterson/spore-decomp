@@ -1,0 +1,1 @@
+slices/s008a1680/s008a1680.cpp  ?AssignArabicCharProperties@Text@EA@@YAXPB_WIPAUGlyphInfo@12@@Z  008a1680  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

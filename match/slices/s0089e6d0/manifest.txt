@@ -1,0 +1,2 @@
+slices/s0089e6d0/s0089e6d0.cpp  ?BidiClassify@Text@EA@@YA_NPB_WPAUAnalysisInfo@12@I@Z  0089e6d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+slices/s0089e6d0/s0089e6d0.cpp  ?BidiResolveImplicit@Text@EA@@YAXPAUAnalysisInfo@12@I@Z  0089ec70  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
