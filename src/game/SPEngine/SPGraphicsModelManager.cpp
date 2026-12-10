@@ -189,6 +189,7 @@ struct cModelWorld : IModelWorld {
     void  GetModelResourceIDs(Model*, uint32_t*, uint32_t*);
     void  StallUntilLoaded2(Model*, uint32_t);
     void  GetHull(Model*, struct HullQuery*);   // 0x00746360
+    int   GetRuntimeModel(Model*, void* out, const struct ResKey3* key);   // 0x00746610
     void  AnimAction(Model*, int, int, float, int);
     void  MoveToTime(Model*, int, float, int);
     void  SetWeight(Model*, int, float, int);
@@ -2553,7 +2554,8 @@ struct NodeRunThunk {
 // ---- hand-kept items of s00753270 end
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void FUN_007760a0(int a, int b, int c, int d, int e, void* f);        // 0x007760a0
+struct ResKey3 { uint32_t a, b, c; };
+int  FUN_007760a0(void* inst, void* out, ResKey3 key, cSPTransform_s0074_5ac0* xf);   // 0x007760a0
 int  FUN_007454f0(int x);                                            // 0x007454f0
 int  FUN_007434b0(int x);                                            // 0x007434b0
 void FUN_0073b980(void* a, void* b, void* c, void* d, void* e, void* f, void* g); // 0x0073b980
@@ -4578,18 +4580,21 @@ void CModelWorldStub::GetHullBoundingBox(void* handle, cSPBoundingBox_s0074_5ac0
 }
 
 // @ 0x00746610
-int cModelWorld_GetRuntimeModel(void* self, void* handle, int* params)
+int cModelWorld::GetRuntimeModel(Model* handle, void* out, const ResKey3* key)
 {
-    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
-    ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    unsigned char* q = (unsigned char*)p;
-    if (*(void**)(q + 0x9c) != 0) {
-        float rot[9];
-        Matrix3_Assign(rot, &g_f162ec38);
-        FUN_007760a0(*(int*)(q + 0x9c), (int)handle, params[0], params[1], params[2], rot);
-        return 0;
-    }
-    return 3;
+    StallUntilLoaded(handle);
+    cMWModelInternal* m = handle ? static_cast<cMWModelInternal*>(handle) : 0;
+    if (!m->mpField9c)
+        return 3;
+    cSPTransform_s0074_5ac0 xf;
+    xf.mTranslation.x = g_f162eb0c;
+    xf.mTranslation.y = g_f162eb10;
+    xf.mTranslation.z = g_f162eb14;
+    xf.mFlags = 0;
+    xf.mModificationCount = 0;
+    xf.mScale = g_f1485720;
+    ((Matrix33*)xf.mRotation)->Assign(&g_m162ec4c);
+    return FUN_007760a0(m->mpField9c, out, *key, &xf);
 }
 
 // @ 0x007466e0
