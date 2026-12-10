@@ -49,7 +49,9 @@ struct EString {
   void Assign(unsigned short* a, unsigned short* b);   // 0x00672750
 };
 void FUN_006b8f40(void* s);
-void CenterWindowInRect(void* obj);   // 0x00810000 (equiv t2)
+struct LayoutCtorStub {
+  void* Ctor();   // 0x00810000
+};
 void* operator_new(size_t n, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void operator_delete_(void* p);
 unsigned g_1528cf0;
@@ -182,7 +184,7 @@ void cSPUISearchBox::SetParentWindow(void* w)
     ReleaseObj(old);
   }
   void* obj = operator_new(0x18, "Sporepedia", 0, 0, 0, 0);
-  if (obj) CenterWindowInRect(obj);
+  if (obj) obj = ((LayoutCtorStub*)obj)->Ctor();
   void* oldL = this->mLayout;
   if (obj != oldL) {
     if (obj) ((FnV1)((VObj*)obj)->vt[1])(obj);
