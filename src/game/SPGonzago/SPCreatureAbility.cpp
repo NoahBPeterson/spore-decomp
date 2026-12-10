@@ -76,7 +76,8 @@ struct cCreature {
     uint32_t mFlagsB58;                                // +0xb58
     uint8_t  padB5c[0xb5e - (0xb58 + 4)];
     uint8_t  mFlagB5e;                                 // +0xb5e
-    void*    FUN_00c0bc00(void* a);                    // 0x00c0bc00
+    void*    FUN_00c0bc00();                           // 0x00c0bc00 (no stack args)
+    char     FUN_00c0e8d0(void* a, int b);             // 0x00c0e8d0 (ret 8)
     void*    GetSocialGoal();                          // 0x00c0e6a0
 };
 struct Elem {
@@ -134,18 +135,16 @@ struct OrderLink {
     OrderMgr* mpOrder;                                 // +0xb48
 };
 struct SocialProbe {
-    int FUN_00ba3f90(void* b, void* c);                // 0x00ba3f90
+    int FUN_00ba3f90(void* a, void* b, void* c);       // 0x00ba3f90 (ret 12)
 };
 struct AvatarProfile {
     uint8_t   pad00[0x6d4];
     uint32_t* mpIds;                                   // +0x6d4
 };
 void* __cdecl SP_GetCurrentGameMode();              // 0x00b5b800
-char  __cdecl FUN_00c0e8d0(void* a, int b);         // 0x00c0e8d0
 void* __cdecl SP_NounManager();                     // 0x00b3d300
 void* __cdecl FUN_00d51660();                       // 0x00d51660
-void* __cdecl FUN_00c0bc00(void* a, void* b);       // 0x00c0bc00
-void* __cdecl FUN_00b3d4c0(void* a);                // 0x00b3d4c0
+SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
 void* __cdecl GetSetting9();                        // 0x00401090
 extern const float  gRealOne;          // 0x01485720 (_HK_REAL_ONE)
 extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
@@ -165,7 +164,6 @@ struct cTerrainEditor {
     bool  HasFlagOrInsert(uint32_t id);                  // 0x00c77bf0
 };
 char g_1654c01;                           // 0x01654c01  game-mode tag
-void* FUN_00f67d90();                     // 0x00f67d90 thiscall GetCurrentTerrainSphere
 struct cAbilityEntry;
 struct cCreatureBase;
 struct cCreatureVtbl {
@@ -293,6 +291,7 @@ struct SpatialVec {
     void** mpBegin;                            // +0x00
     void** mpEnd;                              // +0x04
     void** mpCap;                              // +0x08
+    void FUN_00ad92d0();                       // 0x00ad92d0 eastl::vector<>::~vector
 };
 struct AbilityInfo {
     char     pad00[8];
@@ -341,7 +340,6 @@ ModeState*   FUN_00d51660_s00d1_f650();                 // 0x00d51660
 ScriptState* FUN_00d2e340_s00d1_f650();                 // 0x00d2e340
 void*  FUN_00d9f530(void* a);                // 0x00d9f530 cdecl
 float  FUN_00d1e7f0(void* a, void* b);       // 0x00d1e7f0 cdecl
-void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
 void*  FUN_00d1e830(int a);                  // 0x00d1e830 cdecl
 void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
 int    FUN_00d1e5c0(void* a, void* b);       // 0x00d1e5c0 cdecl
@@ -384,7 +382,7 @@ int __cdecl FUN_00d1e530(TuningObj* param_1, IVtbl* param_2, cCreature* param_3,
     if (param_3 != 0) {
         if (param_3->mFlagB5e != 0)
             return 7;
-        if (FUN_00c0e8d0(param_2, 6) != 0)
+        if (param_3->FUN_00c0e8d0(param_2, 6) != 0)
             return 0xc;
     }
     return FUN_00d1e4b0(param_1, param_3, param_4);
@@ -459,9 +457,8 @@ int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2)
 {
     if (param_2 == 0)
         return 4;
-    void* r = param_2->FUN_00c0bc00(param_1);
-    void* q = FUN_00b3d4c0(r);
-    int res = ((SocialProbe*)q)->FUN_00ba3f90(param_2, param_1);
+    void* key = param_2->FUN_00c0bc00();
+    int res = FUN_00b3d4c0()->FUN_00ba3f90(key, param_2, param_1);
     if (res == 5 && ((OrderLink*)param_2)->mpOrder->FindSlot(2, 1, 0, 0) == -1)
         return 1;
     if (param_2->mFlagB5e != 0)
@@ -609,7 +606,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
         ((cCreatureBase*)FUN_00ac80d0(self, (void*)0x18eb45e))
             ->FUN_00c03190(0x800, 0, g_147a2d8, 0, 0, 0, 0);
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((void*(__thiscall*)(void*))FUN_00f67d90)(SP_NounManager());
+            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
         sphere->HasFlagOrInsert(0x52da1fa);
         return;
     }
@@ -691,7 +688,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
     case 0x3d: case 0x3e: case 0x41: case 0x42:
     case 0x48: case 0x49: case 0x4a: case 0x4b: {
         cTerrainEditor* sphere =
-            (cTerrainEditor*)((void*(__thiscall*)(void*))FUN_00f67d90)(SP_NounManager());
+            (cTerrainEditor*)((NounMgr*)SP_NounManager())->GetCurrentTerrainSphere();
         sphere->HasFlagOrInsert(0x52da1fe);
         if (self->FUN_00c0ee60() == 0)
             break;
@@ -931,7 +928,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
     AbilityInfo* ability = g_abilityTable[abilitySlot];
     unsigned     group = ability->mType - 5;
     if (group > 0x36) {
-        FUN_00ad92d0(&vec);
+        vec.FUN_00ad92d0();
         return 1;
     }
 
@@ -941,7 +938,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
             int  count = (int)(vec.mpEnd - vec.mpBegin);
             char any = 0;
             if (count <= 0) {
-                FUN_00ad92d0(&vec);
+                vec.FUN_00ad92d0();
                 return 14;
             }
             for (int i = 0; i < count; i++) {
@@ -958,7 +955,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                 cAbilityItem* item = (cAbilityItem*)FUN_00d9f530(
                     ((CreatureInner*)model->mpInner600)->mpField1a8);
                 if (item->mByte51 == 0) {
-                    FUN_00ad92d0(&vec);
+                    vec.FUN_00ad92d0();
                     return 15;
                 }
                 int      tool = ((AbilityCreature*)found)->FUN_00c22dc0();
@@ -975,12 +972,12 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                     continue;
                 float r = FUN_00d1e7f0(found, ability);
                 if (r <= 1.0f) {
-                    FUN_00ad92d0(&vec);
+                    vec.FUN_00ad92d0();
                     return 0;
                 }
                 any = 1;
             }
-            FUN_00ad92d0(&vec);
+            vec.FUN_00ad92d0();
             return any ? 15 : 14;
         }
 
@@ -989,7 +986,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
             int  count = (int)(vec.mpEnd - vec.mpBegin);
             char any = 0;
             if (count <= 0) {
-                FUN_00ad92d0(&vec);
+                vec.FUN_00ad92d0();
                 return 13;
             }
             for (int i = 0; i < count; i++) {
@@ -1022,17 +1019,17 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
                     continue;
                 float r = FUN_00d1e7f0(found, ability);
                 if (r <= 1.0f) {
-                    FUN_00ad92d0(&vec);
+                    vec.FUN_00ad92d0();
                     return 0;
                 }
                 any = 1;
             }
-            FUN_00ad92d0(&vec);
+            vec.FUN_00ad92d0();
             return any ? 15 : 13;
         }
 
     default:                                    // every other ability type
-        FUN_00ad92d0(&vec);
+        vec.FUN_00ad92d0();
         return 1;
     }
 }
@@ -1056,7 +1053,7 @@ void F_d1fe00(unsigned int abilitySlot)
     AbilityInfo* ability = g_abilityTable[abilitySlot];
     unsigned     group = ability->mType - 5;
     if (group > 0x36) {
-        FUN_00ad92d0(&vec);
+        vec.FUN_00ad92d0();
         return;
     }
 
@@ -1065,7 +1062,7 @@ void F_d1fe00(unsigned int abilitySlot)
         {
             int count = (int)(vec.mpEnd - vec.mpBegin);
             if (count <= 0) {
-                FUN_00ad92d0(&vec);
+                vec.FUN_00ad92d0();
                 return;
             }
             for (int i = 0; i < count; i++) {
@@ -1098,7 +1095,7 @@ void F_d1fe00(unsigned int abilitySlot)
                 Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
                 h->pad0c[0] = (unsigned)idx;
             }
-            FUN_00ad92d0(&vec);
+            vec.FUN_00ad92d0();
         }
         break;
 
@@ -1106,7 +1103,7 @@ void F_d1fe00(unsigned int abilitySlot)
         {
             int count = (int)(vec.mpEnd - vec.mpBegin);
             if (count <= 0) {
-                FUN_00ad92d0(&vec);
+                vec.FUN_00ad92d0();
                 return;
             }
             for (int i = 0; i < count; i++) {
@@ -1144,12 +1141,12 @@ void F_d1fe00(unsigned int abilitySlot)
                 Stimulus* h = found->mpModelBC->mAnim.Add(0x10000000, 0, g_kTen, 0);
                 h->pad0c[0] = (unsigned)idx;
             }
-            FUN_00ad92d0(&vec);
+            vec.FUN_00ad92d0();
         }
         break;
 
     default:                                    // every other ability type does nothing
-        FUN_00ad92d0(&vec);
+        vec.FUN_00ad92d0();
         return;
     }
 }
@@ -1197,6 +1194,6 @@ float F_d200a0(int range)
         float score = FUN_00d1e7f0(found, ability);
         acc = (acc > score) ? acc : score;
     }
-    FUN_00ad92d0(&vec);
+    vec.FUN_00ad92d0();
     return acc;
 }
