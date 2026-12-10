@@ -604,7 +604,6 @@ struct Deser {
 #define TRIBE_FROM(p, s) ((Deser*)(p))->TribeFrom(s)
 #define COMM_FROM(p, s) ((Deser*)(p))->CommodityFrom(s)
 #define RULE_FROM(p, s) ((Deser*)(p))->RuleFrom(s)
-void __stdcall WString_Assign(const void* b, const void* e);                  // 0x00423650
 void __cdecl TypedValueWrite(void* self, const void* value);                  // 0x00694f60
 void __cdecl ConvertToString16Impl(void* dst, const char* src, unsigned len); // 0x0093c5a0
 void* __cdecl ConvertToString16(void* dst, const void* src);                  // 0x0093c6d0
@@ -618,6 +617,7 @@ struct WString16 {
     void* mpEnd;        // +4
     void* mpCapacity;   // +8
     void CopyFrom(const WString16& src);   // 0x0056e2d0 (__thiscall)
+    WString16* Assign(const void* pBegin, const void* pEnd);  // 0x00423650 (thiscall, ret 8)
 };
 struct Rule {
     uint32_t w[0x2c / 4];
@@ -792,7 +792,7 @@ bool cPropertyList::Serialize(void* stream)
             int* p = (int*)WStrResolve(tmp, 0x7e1310a);
             if (p[0] != p[1] && (*(unsigned char*)((int)a + 0x2c) & 1) == 0
                 && p != a + 6)
-                WString_Assign((void*)p[0], (void*)p[1]);
+                ((WString16*)(a + 6))->Assign((void*)p[0], (void*)p[1]);
             int b = ((int*)tmp)[0], e = ((int*)tmp)[4];
             if ((((e - b) & 0xfffffffe) > 2) && b != 0)
                 operator_delete((void*)b);
@@ -805,23 +805,37 @@ bool cPropertyList::Serialize(void* stream)
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EastlDelete(void* p);                                             // 0x00f47380
-extern "C" void  __cdecl FUN_0093b8e0(void* stream, int len);                              // 0x0093b8e0
 extern "C" void* __cdecl EA_ZoneNew(unsigned int size, const char* name, int a, int b, int c, int d); // 0x00926020
-extern "C" int   __cdecl FUN_00693cd0(void* db, int a, int b, int c);                      // 0x00693cd0
-extern "C" int   __cdecl FUN_00693d60(void* db, int a, int b, int c);                      // 0x00693d60
-extern "C" void  __cdecl FUN_00692ea0(void);                                               // 0x00692ea0
-extern "C" void  __cdecl FUN_00692ec0(void* p);                                            // 0x00692ec0
-extern "C" void  __cdecl FUN_00693900(void);                                               // 0x00693900
 extern "C" void* __cdecl FUN_00ac0d80(void* first, void* last, void* key);                 // 0x00ac0d80
 extern "C" void* __cdecl FUN_010212a0(void);                                               // 0x010212a0
 extern "C" void* __cdecl FUN_0093aa70(void* stream, void* data, int n, int a);             // 0x0093aa70
+extern "C" unsigned int g_145f8dc;                                                         // 0x0145f8dc
+struct MemStream {                                         // EA::IO memorystream, this in ecx
+  MemStream* Init(char* pData, unsigned size);              // 0x0093ba40 (ret 8)
+  bool SetData(const void* pData, unsigned size);           // 0x0093b8e0 (ret 8)
+};
+struct ObjDbScope {                                        // local guard object made around an object database
+  ObjDbScope* ctorA(void* db, void* a, void* b, void* c);   // 0x00693cd0 (ret 0x10)
+  ObjDbScope* ctorB(void* db, void* a, void* b, void* c);   // 0x00693d60 (ret 0x10)
+  int FUN_00692ea0();                                       // 0x00692ea0
+  void FUN_00692ec0(void* p);                               // 0x00692ec0 (ret 4)
+  void Dtor();                                              // 0x00693900
+  char mPad00[8];
+  void* mpStream;                                           // +0x08
+  char mPad0c[4];
+  void* mpField10;                                          // +0x10
+};
+struct PropListNV {                                        // cPropertyList non-virtual members (this in ecx)
+  PropListNV* Ctor();                                       // 0x00b8e180
+  void Read(void* pStream);                                 // 0x00b8eaa0 (ret 4)
+};
+struct PropListSink {
+  void Fn_00b8db70(void* pStream);                          // 0x00b8db70 (ret 4)
+};
 extern "C" void  __cdecl FUN_00b8fc10(void** out, void* pos, void* key, int b);            // 0x00b8fc10 (thiscall-ish; ECX=tree)
 extern "C" void  __cdecl FUN_00b8fc80(void* out, void* key, unsigned b);                   // 0x00b8fc80
-extern "C" void* __cdecl FUN_00b8e180(void);                                               // 0x00b8e180
-extern "C" void  __cdecl FUN_00b8eaa0(void* p);                                            // 0x00b8eaa0
-extern "C" void  __cdecl FUN_00b8db70(void* p);                                            // 0x00b8db70
-extern "C" char __cdecl FUN_00b8f230(void* param, void* a, void* b, void* c);   // 0x00b8f230
-extern "C" char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
+extern "C" char __stdcall FUN_00b8f230(EA::ResourceMan::Record* param, void** pOut, void* b, void* c);   // 0x00b8f230
+extern "C" char __stdcall FUN_00b8f470(void* param, void* a, void* b, void* c);   // 0x00b8f470
 extern "C" void FUN_00b8fd90();                                                    // 0x00b8fd90
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct RCObj { virtual void AddRef(); virtual void Release(); };
@@ -1260,7 +1274,7 @@ void cPropertyList::AssignRange(const Vec4& r)
 {
     int* a = (int*)this;
     if (r.mpBegin != r.mpEnd && (a[0x2c / 4] & 1) == 0 && (const int*)&r != a + 6)
-        WString_Assign(r.mpBegin, r.mpEnd);
+        ((WString16*)(a + 6))->Assign(r.mpBegin, r.mpEnd);
 }
 
 // @ 0x00b8e590
@@ -1475,7 +1489,7 @@ cPropertyList& cPropertyList::AssignCopy(const cPropertyList& o)
     int* a = (int*)this;
     const int* b = (const int*)&o;
     if ((void*)((int)b + 0x18) != (void*)(a + 6))
-        WString_Assign((const void*)b[0x18 / 4], (const void*)b[0x1c / 4]);
+        ((WString16*)(a + 6))->Assign((const void*)b[0x18 / 4], (const void*)b[0x1c / 4]);
     a[0x28 / 4] = b[0x28 / 4];
     a[0x2c / 4] = b[0x2c / 4];
     {
@@ -1524,93 +1538,110 @@ cPropertyList& cPropertyList::AssignCopy(const cPropertyList& o)
 }
 
 // @ 0x00b8f230
-char __cdecl FUN_00b8f230(EA::ResourceMan::Record* param, void* a, void* b, void* c)
+char __stdcall FUN_00b8f230(EA::ResourceMan::Record* param, void** pOut, void* b, void* c)
 {
-  (void)a; (void)b; (void)c;
+  (void)b; (void)c;
   void* buf = EastlNew(50000, "Simulator", 0, 0, 0, 0);
   EA::IO::IStream* io = param->GetStream();
   int32_t readv = 0;
   EA::IO::ReadInt32(io, &readv, 1, 0);
-  int len = (int)((int (*)(void*))VFn(io, 0x1c))(io);
-  ((void (*)(void*, int))VFn(io, 0x30))(io, len);
+  int len = (int)((int (__thiscall*)(void*))VFn(io, 0x1c))(io);
+  ((void (__thiscall*)(void*, void*, int))VFn(io, 0x30))(io, buf, len);
 
-  int zu = 0;
-  void* mem = EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
-
-  int l2 = (int)((int (*)(void*))VFn(param, 0x1c))(param);
-  FUN_0093b8e0(buf, l2);
-  ((void (*)(void*, int))VFn(mem, 0x28))(mem, 0);
-  zu = 0;
+  MemStream* mem = (MemStream*)EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
+  if (mem) mem = mem->Init(0, 0);
+  if (mem) ((void (__thiscall*)(void*))VFn(mem, 4))(mem);
+  int l2 = (int)((int (__thiscall*)(void*))VFn(io, 0x1c))(io);
+  mem->SetData(buf, l2);
+  ((void (__thiscall*)(void*, int, int))VFn(mem, 0x28))(mem, 0, 0);
 
   void* dpf = EA_ZoneNew(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
+  if (dpf) {
+    dpf = ((void* (__thiscall*)(void*, int, int))0x008d9f80)(dpf, 0, 0);
+    if (dpf) ((void (__thiscall*)(void*))VFn(*(void**)((char*)dpf + 4), 0))((char*)dpf + 4);
+  }
 
   void* odb = EA_ZoneNew(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
+  if (odb) {
+    odb = ((void* (__thiscall*)(void*, void*))0x0069fa60)(odb, dpf);
+    if (odb) ((void (__thiscall*)(void*))VFn(odb, 0))(odb);
+  }
+  void* odb4 = (char*)odb + 4;
+  ((void (__thiscall*)(void*))VFn(*(void**)odb4, 4))(odb4);
 
-  ((void (*)(void*, void*, int))VFn(dpf, 0x50))(dpf, mem, 0);
-  ((void (*)(void*, int, int))VFn(odb, 0x3c))(odb, 1, 0);
-  ((void (*)(void*, int))VFn(odb, 0x20))(odb, zu);
-  FUN_00693cd0(odb, 1, 1, 1);
-  FUN_00692ea0();
-  FUN_00692ec0(0);
+  ((void (__thiscall*)(void*, void*))VFn(dpf, 0x50))(dpf, mem);
+  ((void (__thiscall*)(void*, int, int))VFn(odb, 0x3c))(odb, 1, 0);
+  ((void (__thiscall*)(void*, int))VFn(odb, 0x20))(odb, readv);
+  ObjDbScope scope;
+  scope.ctorA(odb, (void*)1, (void*)1, (void*)1);
+  scope.FUN_00692ea0();
+  scope.FUN_00692ec0((void*)readv);
 
-  void* res = EA_ZoneNew(0x1b0, "Simulator", 0, 0, 0, 0);
-  if (res) res = FUN_00b8e180();
-  *(void**)b = res;                         // *unaff_EBP = res
-  ((void (*)(void*))VFn(res, 0))(res);
-  FUN_00b8eaa0(0);
-  FUN_00693900();
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  EastlDelete(0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
+  PropListNV* res = (PropListNV*)EA_ZoneNew(0x1b0, "Simulator", 0, 0, 0, 0);
+  if (res) res = res->Ctor();
+  *pOut = res;
+  ((void (__thiscall*)(void*))VFn(res, 0))(res);
+  res->Read(scope.mpStream);
+  scope.Dtor();
+  ((void (__thiscall*)(void*))VFn(odb4, 0x1c))(odb4);
+  ((void (__thiscall*)(void*))VFn(odb4, 8))(odb4);
+  EastlDelete(buf);
+  ((void (__thiscall*)(void*))VFn(odb, 4))(odb);
+  ((void (__thiscall*)(void*))VFn(*(void**)((char*)dpf + 4), 4))((char*)dpf + 4);
+  ((void (__thiscall*)(void*))VFn(mem, 8))(mem);
   return 1;
 }
 
 // @ 0x00b8f470
-char __cdecl FUN_00b8f470(void* param, void* a, void* b, void* c)
+char __stdcall FUN_00b8f470(void* param, void* a, void* b, void* c)
 {
   (void)a; (void)b; (void)c;
   void* buf = EastlNew(50000, "Simulator", 0, 0, 0, 0);
-  char* stream = (char*)param;
-  int* io = (int*)VFn(stream, 0x18);
-  (void)io;
-
-  void* mem = EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
-  if (mem) { mem = (void*)((void* (*)(void*, int))0x00d9a1b0)(mem, 0); }
-
-  FUN_0093b8e0(buf, 50000);
-  ((void (*)(int))VFn(mem, 0x20))(0);
-  ((void (*)(int, int))VFn(mem, 0x28))(0, 0);
+  MemStream* mem = (MemStream*)EA_ZoneNew(0x18, "App/memorystream", 0, 0, 0, 0);
+  if (mem) mem = mem->Init(0, 0);
+  if (mem) ((void (__thiscall*)(void*))VFn(mem, 4))(mem);
+  mem->SetData(buf, 50000);
+  ((void (__thiscall*)(void*, int))VFn(mem, 0x20))(mem, 0);
+  ((void (__thiscall*)(void*, int, int))VFn(mem, 0x28))(mem, 0, 0);
 
   void* dpf = EA_ZoneNew(0x388, "Simulator", 0, 0, 0, 0);
-  if (dpf) { dpf = (void*)((void* (*)(void*, int, int))0x008d9f80)(dpf, 0, 0); }
+  if (dpf) {
+    dpf = ((void* (__thiscall*)(void*, int, int))0x008d9f80)(dpf, 0, 0);
+    if (dpf) ((void (__thiscall*)(void*))VFn(*(void**)((char*)dpf + 4), 0))((char*)dpf + 4);
+  }
 
   void* odb = EA_ZoneNew(0x24, "Simulator", 0, 0, 0, 0);
-  if (odb) { odb = (void*)((void* (*)(void*, void*))0x0069fa60)(odb, dpf); }
+  if (odb) {
+    odb = ((void* (__thiscall*)(void*, void*))0x0069fa60)(odb, dpf);
+    if (odb) ((void (__thiscall*)(void*))VFn(odb, 0))(odb);
+  }
+  void* odb4 = (char*)odb + 4;
+  ((void (__thiscall*)(void*))VFn(*(void**)odb4, 4))(odb4);
 
-  ((void (*)(void*, int))VFn(odb, 0x3c))(odb, 1);
-  FUN_00693d60(odb, 1, 1, 1);
-  FUN_00692ea0();
-  ((void (*)(void*))VFn(odb, 0x2c))(odb);
-  ((void (*)(void*))VFn(odb, 0x1c))(odb);
-  ((void (*)(void*))VFn(odb, 0x08))(odb);
-  FUN_00b8db70(0);
+  ((void (__thiscall*)(void*, void*))VFn(dpf, 0x50))(dpf, mem);
+  ((void (__thiscall*)(void*, int, int))VFn(odb, 0x3c))(odb, 0, 1);
+  ObjDbScope scope;
+  scope.ctorB(odb, (void*)1, (void*)1, (void*)1);
+  scope.FUN_00692ea0();
+  void* target = scope.mpField10 ? ((void* (__thiscall*)(void*, unsigned))VFn(scope.mpField10, 0xc))(scope.mpField10, 0x3e434e1) : 0;
+  ((PropListSink*)target)->Fn_00b8db70(scope.mpStream);
+  scope.Dtor();
+  ((void (__thiscall*)(void*))VFn(odb, 0x2c))(odb);
+  ((void (__thiscall*)(void*))VFn(odb4, 0x1c))(odb4);
+  ((void (__thiscall*)(void*))VFn(odb4, 8))(odb4);
 
-  void* p1 = VFn(mem, 0x18);
-  (void)p1;
-  int iVar2 = (int)VFn(mem, 0x1c);
-  FUN_0093aa70(io, 0, 1, 0);              // WriteUint32(io, &val, 1, 0)
-  void* w = VFn(io, 0x18);
-  ((void (*)(int, int))VFn(w, 0x38))(iVar2, 0);
-  EastlDelete(0);
-  ((void (*)(void*))VFn(odb, 0x04))(odb);
-  ((void (*)(void*))VFn(dpf, 0x04))(dpf);
-  ((void (*)(void*))VFn(mem, 0x08))(mem);
+  void* pData = *(void**)((char*)mem + 4);
+  int size = (int)((int (__thiscall*)(void*))VFn(mem, 0x1c))(mem);
+  unsigned int value = g_145f8dc;
+  void* out = param;
+  void* io = ((void* (__thiscall*)(void*))VFn(out, 0x18))(out);
+  FUN_0093aa70(io, &value, 1, 0);
+  void* io2 = ((void* (__thiscall*)(void*))VFn(out, 0x18))(out);
+  ((void (__thiscall*)(void*, void*, int))VFn(io2, 0x38))(io2, pData, size);
+  EastlDelete(buf);
+  ((void (__thiscall*)(void*))VFn(odb, 4))(odb);
+  ((void (__thiscall*)(void*))VFn(*(void**)((char*)dpf + 4), 4))((char*)dpf + 4);
+  ((void (__thiscall*)(void*))VFn(mem, 8))(mem);
   return 1;
 }
 
