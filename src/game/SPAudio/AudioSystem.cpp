@@ -4,6 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1452970[];
+extern "C" char g_13f2150[];
+extern "C" char g_13ebb38[];
 
 #include "game/types.h"
 #include "SP/cIReleaseCallback.h"
@@ -1121,9 +1123,16 @@ template<class R, class A1> static inline R vc_s00a2_a020(void* o, int off, A1 a
 struct SysLike { void* vftable; bool ConnectSubmixTree(); };
 struct HashFindStub { void find(void* sret, const void* key); };   // 0x00645ed0
 struct BoolTag { bool b; };                                        // 1-byte by-value tag
+struct SmallStubIter { int node; int bucket; };
+struct SmallStubInsertRes { int node; int bucket; bool inserted; };
+struct SmallStubPair {                                              // pair<uint, AutoRef>: Release is vtable slot 1
+    u32   key;
+    void* value;
+    ~SmallStubPair() { if (value) ((void (__thiscall*)(void*))(*(void***)value)[1])(value); }
+};
 struct SmallStubs {
-    int  GetOrInsert(int* key);
-    void Insert(void* sret, const int* key, BoolTag tag);          // 0x00a136f0
+    int  GetOrInsert(int* key);       // 0x00a2a150
+    void Insert(SmallStubInsertRes* sret, const SmallStubPair* pair, BoolTag tag);   // 0x00a136f0
     void Dtor();
     void DestroyBuckets(int param_2, u32 param_3);
     int  EraseRange(int param_2, int param_3);
@@ -1375,6 +1384,7 @@ struct AudioSystem {
     __declspec(noinline) void FUN_00a2dfe0(void* p);
     // 00a2e060
     uint& FUN_00a2e060(const uint& k);
+    void* DoInsertValue(void* out, void* pos, const void* key, int bAppend);   // 0x00a27cc0
     // 00a2e0e0
     int FUN_00a2e0e0(uint* p);
     // 00a2e1b0
@@ -1658,6 +1668,7 @@ struct NodePool_s00a2_e650 {
 
 // ---- items of slice s00a30460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl FUN_011e0744(void*, void*, int);              // eastl::vector<bool>::DoInsertValue
+extern void FUN_0089cb60();                                // fixed_vector<uint32,255>::resize, thiscall (vec, n)
 unsigned int __cdecl FUN_00921340(unsigned int);
 unsigned int __stdcall FUN_009213c0(unsigned int);
 template<class R> static inline R vc0(void* o, int off)
@@ -3486,8 +3497,16 @@ void  T4Insert2(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);  
 void  T4Insert3(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
 void  PairInsert(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);   // 0x00a136f0
 HIter_s00a2_8120* PairErase(U32Table* t, void* node, void** bucket);              // 0x00a27660
-struct InsertRes_s00a2_8120 { void* node; void** bucket; };
-InsertRes_s00a2_8120* KInsert(InsertRes_s00a2_8120* out, const void* pair, int tag);         // 0x00a26e10
+struct InsertRes_s00a2_8120 : HIter_s00a2_8120 { bool inserted; };   // pair<iterator, bool>
+struct Tag { bool b; };
+struct TexKTable {
+    char     pad0[4];
+    void**   mpBuckets;      // +4
+    unsigned mnBuckets;      // +8
+    unsigned mnElements;     // +0xc
+    void find(HIter_s00a2_8120* out, const Key4_s00a2_8120* key);                                   // 0x00833840
+    InsertRes_s00a2_8120* Insert(InsertRes_s00a2_8120* out, const Key4_s00a2_8120* pair, Tag tag);  // 0x00a26e10
+};
 struct ENode_s00a2_8120 { unsigned pad[3]; void* owner; ENode_s00a2_8120* next; void* prev; };
 struct KeyNode { unsigned pad[1]; void* value; };
 void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
@@ -3720,7 +3739,7 @@ void vs120();
     char pad9[0x15b770 - 0x15b760];
     int   mTexEnabled;            // +0x15b770
     char pad10[0x15bbf4 - 0x15b774];
-    U32Table mTexTable;           // +0x15bbf4
+    TexKTable mTexTable;           // +0x15bbf4
 
     bool StartSoundFromCommand(Command& cmd, unsigned id);          // 00a28120
     bool TryStartSound(SoundStartRecord* out, unsigned id, IConfig* cfg,
@@ -3778,15 +3797,12 @@ struct ResponseCurve {
 // ---- items of slice s00a28120 end
 
 // ---- items of slice s00a290b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_keyA;    // 0x01552da0
-extern unsigned g_keyB;    // 0x01552da4
-extern unsigned g_keyC;    // 0x01552da8
-extern const wchar_t g_wMono[];    // 0x01452c80
-extern const wchar_t g_wStereo[];  // 0x01452c70
-extern const wchar_t g_wQuad[];    // 0x01452c68
-extern const wchar_t g_wSurround[];// 0x01452c60
-extern const float   g_fQuadVal;   // 0x01470f1c
-extern const float   g_fSurroundVal; // 0x013eb95c
+extern const wchar_t g_1452c80[];    // 0x01452c80
+extern const wchar_t g_1452c70[];  // 0x01452c70
+extern const wchar_t g_1452c68[];    // 0x01452c68
+extern const wchar_t g_1452c60[];// 0x01452c60
+extern const float   g_1470f1c;   // 0x01470f1c
+extern const float   g_13eb95c; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 void* FUN_00a21d00(void* self, void* key, void* out);  // 0x00a21d00
@@ -3795,7 +3811,6 @@ bool  WideEquals(void* ws, const wchar_t* lit);        // 0x006ab760
 struct Key12 { unsigned a, b, c; };
 struct Key16 { unsigned a, b, c, d; };
 struct PairU { unsigned first; void* second; };
-struct Tag { bool b; };
 struct HNode;
 struct HIter_s00a2_90b0 {
     void* node; HNode** bucket;
@@ -3888,7 +3903,7 @@ virtual void c14();
 virtual void c16();
 virtual void c17();
 virtual void c18();
-    virtual bool GetList2(unsigned hash, void** out, void** out2);  // +0x4c
+    virtual bool GetList2(unsigned hash, void** outCount, void** outList);  // +0x4c
 };
 struct FactoryB {
 virtual void f0();
@@ -4018,7 +4033,7 @@ virtual void v059();
 virtual void v060();
     virtual unsigned SymbolToId(const char* name);              // +0xf4 (slot 61)
     virtual void v062();
-    virtual void SetProperty(float value, unsigned hash);       // +0xfc (slot 63)
+    virtual void SetProperty(unsigned hash, float value);       // +0xfc (slot 63)
 virtual void v064();
 virtual void v065();
 virtual void v066();
@@ -4251,12 +4266,23 @@ struct VecP { void** begin; void** end; void** cap; };
 
 // ---- items of slice s00a2bfa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Key_s00a2_bfa0 { u32 a, b, c; };                                  // EA::ResourceMan::Key (12 bytes)
+struct TexRef {                                               // intrusive reference: AddRef is slot 0, Release slot 1
+    void* p;
+    TexRef() : p(0) {}
+    TexRef(const TexRef& o) : p(o.p) { if (p) ((void(__thiscall*)(void*))VFN(p, 0))(p); }
+    ~TexRef() { if (p) ((void(__thiscall*)(void*))VFN(p, 4))(p); }
+};
+struct TexPair {
+    u32    a, b, c;
+    TexRef v;
+    TexPair(const Key_s00a2_bfa0& k, const TexRef& r) : a(k.a), b(k.b), c(k.c), v(r) {}
+};
 struct HTex {                                                 // this+0x1189fc
     u32     f0;            // +0
     void**  buckets;       // +4
     u32     count;         // +8
     void find(void* iterOut, const Key_s00a2_bfa0* key);                 // 0x00833840
-    void insert(void* iterOut, const void* pair, int flag);   // 0x00a26b00
+    void insert(void* iterOut, const void* pair, Tag tag);   // 0x00a26b00
 };
 struct HAudio {                                               // this+0x119bb8
     u32     f0;            // +0
@@ -4265,7 +4291,7 @@ struct HAudio {                                               // this+0x119bb8
     void find(void* iterOut, const u32* key);                 // 0x00645ed0
     void* GetOrInsert(const u32* key);                        // 0x00a2a150
 };
-struct CtorT { void* ctor(u32 key); };
+struct CtorT { void* ctor(u32 key); /* 0x00a145c0 Group::Group(uint) */ };
 struct Sys_s00a2_bfa0 {
     u8      pad0[0x1189fc];
     HTex    texTable;      // +0x1189fc
@@ -5576,7 +5602,7 @@ struct Node_00a21f60 {
 // @ 0x00a21f60
 void* __stdcall allocRef_00a21f60(void* src)
 {
-    Node_00a21f60* p = (Node_00a21f60*)f_00f473a0(0x14, (void*)0x13f2150, 0, 0, (void*)0x13ebb38, 0xd1);
+    Node_00a21f60* p = (Node_00a21f60*)f_00f473a0(0x14, (void*)g_13f2150, 0, 0, (void*)g_13ebb38, 0xd1);
     if (p != 0)
         new (p) Node_00a21f60(*(const Node_00a21f60*)src);
     return p;
@@ -6118,25 +6144,25 @@ void ElemList::Assign(void* pCompare)
 // @ 0x00a243e0
 void* RBTree::AllocNode2(const void* src)
 {
-    struct Node20 { u32 d[5]; };
-    Node20* n;
+    struct Node2 {
+        u32 a, b, c;
+        void* ref;      // +0xc, an interface pointer whose AddRef sits in the secondary vtable at +4
+        u32 m10;
+        Node2(const Node2& o) : a(o.a), b(o.b), c(o.c), ref(o.ref)
+        {
+            if (ref) vc<void>((char*)ref + 4, 0);
+        }
+    };
+    Node2* n;
     if (mpFreeList) {
-        n = (Node20*)mpFreeList;
-        mpFreeList = (void*)n->d[0];
+        n = (Node2*)mpFreeList;
+        mpFreeList = *(void**)n;
     } else {
-        n = (Node20*)operator new(mAllocator, "EASTL", 0, 0, EA_FILE, 0xd1);
+        n = (Node2*)f_00f473a0(mAllocator, (void*)g_13f2150, 0, 0, (void*)g_13ebb38, 0xd1);
     }
-    if (n) {
-        const u32* s = (const u32*)src;
-        n->d[0] = s[0];
-        n->d[1] = s[1];
-        n->d[2] = s[2];
-        void* v = (void*)s[3];
-        n->d[3] = (u32)v;
-        if (v)
-            vc<void>((char*)v + 4, 0);
-    }
-    n->d[4] = 0;
+    if (n != 0)
+        new (n) Node2(*(const Node2*)src);
+    n->m10 = 0;
     return n;
 }
 
@@ -7789,21 +7815,21 @@ void Sys_s00a2_8120::MaintainLRU()
 // @ 0x00a28a20
 void Sys_s00a2_8120::AddTextureRef(Key4_s00a2_8120* key)
 {
-    U32Table* map = &mTexTable;
-    HIter_s00a2_8120 it;
+    TexKTable* map = &mTexTable;
+    InsertRes_s00a2_8120 it;
     map->find(&it, key);
-    if (it.node != map->mpBuckets[map->mnBuckets]) {
-        ++((unsigned*)map->mpBuckets[map->mnBuckets])[3];
+    if (it.node == map->mpBuckets[map->mnBuckets]) {
+        Key4_s00a2_8120 pair;               // not known yet: insert with one reference
+        pair.a = key->a;
+        pair.b = key->b;
+        pair.c = key->c;
+        pair.d = 1;
+        Tag tag;
+        tag.b = false;
+        map->Insert(&it, &pair, tag);
         return;
     }
-    InsertRes_s00a2_8120 res;
-    Key4_s00a2_8120 pair;
-    pair.a = key->a;
-    pair.b = key->b;
-    pair.c = key->c;
-    pair.d = 0;
-    map->mpBuckets[map->mnBuckets] = 0;
-    KInsert(&res, &pair, 1);
+    ++((unsigned*)it.node)[3];              // already known: one more reference
 }
 
 // @ 0x00a28aa0
@@ -8387,7 +8413,8 @@ void Sys_s00a2_90b0::SweepLRU()
 // @ 0x00a29be0
 bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
 {
-    if (key->a != g_keyA || key->b != g_keyB || key->c != g_keyC)
+    const Key12* want = (const Key12*)g_1552da0;   // the one key (3 dwords) this runs for
+    if (key->a != want->a || key->b != want->b || key->c != want->c)
         return true;
     IConfig_s00a2_90b0* cfg = (IConfig_s00a2_90b0*)mpConfiguration;
     if (!cfg)
@@ -8416,7 +8443,7 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
 
     unsigned* list2 = 0;
     unsigned count2 = 0;
-    if (cfg->GetList2(0x7cb81a35, (void**)&list2, (void**)&count2)) {
+    if (cfg->GetList2(0x7cb81a35, (void**)&count2, (void**)&list2)) {
         for (unsigned i = 0; i < count2; ++i)
             v072(list2[i * 3]);
     }
@@ -8427,24 +8454,24 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
         WString ws;
         ws.RangeInit((const wchar_t*)modeStr);
         float v;
-        if (WideEquals(&ws, g_wMono))
+        if (WideEquals(&ws, g_1452c80))
             v = 0.0f;
-        else if (WideEquals(&ws, g_wStereo))
+        else if (WideEquals(&ws, g_1452c70))
             v = 1.0f;
-        else if (WideEquals(&ws, g_wQuad))
-            v = g_fQuadVal;
-        else if (WideEquals(&ws, g_wSurround))
-            v = g_fSurroundVal;
+        else if (WideEquals(&ws, g_1452c68))
+            v = g_1470f1c;
+        else if (WideEquals(&ws, g_1452c60))
+            v = g_13eb95c;
         else
             v = 1.0f;
-        SetProperty(v, 0x435b383);
+        SetProperty(0x435b383, v);
     }
 
     float fv;
     if (cfg->GetFloat(0x6a371e0, &fv))
-        SetProperty(fv, 0x6a371e0);
+        SetProperty(0x6a371e0, fv);
 
-    SetProperty((float)mPerformanceLevel, 0x6df5822d);
+    SetProperty(0x6df5822d, (float)mPerformanceLevel);
 
     unsigned u;
     u = SymbolToId("streampoolnumstreams");
@@ -8511,18 +8538,19 @@ bool SysLike::ConnectSubmixTree()
 // @ 0x00a2a150
 int SmallStubs::GetOrInsert(int* key)
 {
-    int foundBucket;
-    ((HashFindStub*)this)->find(&foundBucket, key);
+    SmallStubIter it;
+    ((HashFindStub*)this)->find(&it, key);
     int endBucket = *(int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
-    if (foundBucket != endBucket)
-        return foundBucket + 4;
-    int inserted[3];
-    int k = *key;
-    inserted[0] = 0; inserted[1] = 0; inserted[2] = 0;
+    if (it.node != endBucket)
+        return it.node + 4;                 // the mapped value of the node found
+    SmallStubPair pair;
+    pair.key = *key;
+    pair.value = 0;
     BoolTag tag;
     tag.b = false;
-    Insert(inserted, &k, tag);
-    return inserted[0] + 4;
+    SmallStubInsertRes res;
+    Insert(&res, &pair, tag);
+    return res.node + 4;
 }
 
 // @ 0x00a2aa70
@@ -9067,30 +9095,29 @@ bool Sys_s00a2_bfa0::GetTextureInstance(const Key_s00a2_bfa0* key, void** out)
         return true;
     }
 
-    void* tmp = 0;
+    TexRef tmp;                             // the instance the resource manager hands back
     void* err = ObjectError();
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
-    bool ok = ((bool(__thiscall*)(void*, const Key_s00a2_bfa0*, void**, int, int, int, int))VFN(err, 0xc))
-                  (err, key, &tmp, 0, 0, 0, 0);
-
-    struct Pair { Key_s00a2_bfa0 k; void* v; } pair;
-    pair.k = *key;
-    pair.v = tmp;
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 0))(tmp);
-    u32 ins[2];
-    texTable.insert(ins, &pair, 0);
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
-
-    if (!ok) {
-        if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
-        return false;
+    if (tmp.p) {                            // the out-parameter is cleared before it is filled
+        void* old = tmp.p;
+        tmp.p = 0;
+        ((void(__thiscall*)(void*))VFN(old, 4))(old);
     }
+    bool ok = ((bool(__thiscall*)(void*, const Key_s00a2_bfa0*, void**, int, int, int, int))VFN(err, 0xc))
+                  (err, key, &tmp.p, 0, 0, 0, 0);
+
+    TexPair pair(*key, tmp);                // cached with its own reference
+    u32 ins[2];
+    Tag tag;
+    tag.b = false;
+    texTable.insert(ins, &pair, tag);
+
+    if (!ok)
+        return false;
     if (out) {
         NotifyTex(key);
-        ((void(__thiscall*)(void*))VFN(tmp, 0))(tmp);
-        *out = tmp;
+        ((void(__thiscall*)(void*))VFN(tmp.p, 0))(tmp.p);
+        *out = tmp.p;
     }
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
     return true;
 }
 
@@ -9774,25 +9801,26 @@ void AudioSystem::FUN_00a2dfe0(void* p)
 // @ 0x00a2e060
 uint& AudioSystem::FUN_00a2e060(const uint& k)
 {
-    struct Node { Node* left; Node* right; Node* parent; int color; uint key; uint value; };
+    // eastl::map<uint, uint>::operator[]: the tree's header node is at this+4
+    struct Node { Node* right; Node* left; Node* parent; int color; uint key; uint value; };
+    struct KeyValue { uint key; uint value; };
+    struct InsertResult { Node* node; int inserted; };
     Node* header = (Node*)((uchar*)this + 4);
     Node* node = header->parent;
     Node* cand = header;
     while (node) {
-        if (node->key < k) node = node->left;
-        else { cand = node; node = node->right; }
+        if (node->key < k) node = node->right;
+        else { cand = node; node = node->left; }
     }
-    if (cand != header && k <= cand->key) return cand->value;
-    // insert (approximation of rbtree DoInsertValue)
-    Node* n = (Node*)operator_new(0x18, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/rbtree.h", 0x2d1);
-    n->left = n->right = n->parent = 0; n->color = 1; n->key = k; n->value = 0;
-    // link as child of cand
-    n->parent = cand;
-    if (cand == header) header->parent = n;
-    else if (k < cand->key) cand->left = n;
-    else cand->right = n;
-    return n->value;
+    if (cand == header || k < cand->key) {
+        KeyValue kv;
+        kv.key = k;
+        InsertResult res;
+        res.inserted = 0;
+        DoInsertValue(&res, cand, &kv, 0);
+        cand = res.node;
+    }
+    return cand->value;
 }
 
 struct E0Sub_s00a2_e0e0 { void* sub; E0Sub_s00a2_e0e0* next; };
@@ -10533,27 +10561,41 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
         }
     } else if (key == 0x6df5822d) {
         mPerformanceLevel = (int)value;
-        void* dst = *(void**)(s + 0x15bb80);
-        void* src = *(void**)(s + 0x15bb7c);
-        FUN_011e0744(dst, src, 0);
-        *(int*)(s + 0x15bb80) += ((int)src - (int)dst >> 2) * -4;
-        int unusedA = 0;
-        void* unusedB = 0;
+        // mPerformanceLevelDspPluginMask (a fixed_vector<uint, 20>) is emptied, then refilled from the
+        // configuration's list for this performance level
+        u32* maskVec = (u32*)(s + 0x15bb7c);    // [0] begin, [1] end
+        u32* maskBegin = (u32*)maskVec[0];
+        u32* maskEnd = (u32*)maskVec[1];
+        FUN_011e0744((void*)maskBegin, (const void*)maskEnd, (uint32_t)0);
+        maskVec[1] += -(((int)maskEnd - (int)maskBegin) >> 2) * 4;
+        u32 listCount = 0;
+        void* listData = 0;
+        void* cfg = *(void**)(s + 0x1f8);       // the IConfiguration
         if (mPerformanceLevel == 1)
-            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xdf59188d);
+            ((bool(__thiscall*)(void*, u32, u32*, void**))(*(void***)cfg)[0x48 / 4])(cfg, 0xdf59188d, &listCount, &listData);
         else if (mPerformanceLevel == 2)
-            vc_s00a3_0460<void>((void*)mMax2dVoicesAllowed, 0x48, 0xb5760a90);
-        (void)unusedA; (void)unusedB;
-        // default 2-ch allocation path: FUN_0089cb60(unusedA) then vector<bool>
-        // DoInsertValue(unusedB, unusedA*4).
+            ((bool(__thiscall*)(void*, u32, u32*, void**))(*(void***)cfg)[0x48 / 4])(cfg, 0xb5760a90, &listCount, &listData);
+        ((void(__thiscall*)(void*, u32))FUN_0089cb60)(maskVec, listCount);
+        FUN_011e0744((void*)maskVec[0], (const void*)listData, (uint32_t)(listCount * 4));
+        // tell every submix about the new level and mask
         void** subs = *(void***)(s + 0x119ba4);
         void** sube = *(void***)(s + 0x119ba8);
-        int begin = *(int*)(s + 0x15bb7c);
-        int count = (*(int*)(s + 0x15bb80) - begin) >> 2;
         for (; subs != sube; ++subs) {
-            void* p = *subs;
-            vc_s00a3_0460<void>(p, 0x20, mPerformanceLevel);
-            (void)begin; (void)count;
+            void* sub = *subs;
+            ((void(__thiscall*)(void*, int, void*, u32))(*(void***)sub)[0x20 / 4])(
+                sub, mPerformanceLevel, (void*)maskVec[0], (u32)(((int)maskVec[1] - (int)maskVec[0]) >> 2));
+        }
+        // and every live sound (the list links entries 0x10 bytes into each object)
+        char* head = s + 0x157438;
+        char* link = *(char**)head;
+        char* snd = link ? link - 0x10 : 0;
+        char* sndEnd = head ? head - 0x10 : 0;
+        while (snd != sndEnd) {
+            void* part = snd + 4;
+            ((void(__thiscall*)(void*, u32, float, int))(*(void***)part)[0xc / 4])(
+                part, 0x6df5822d, (float)mPerformanceLevel, 1);
+            char* next = *(char**)(snd + 0x10);
+            snd = next ? next - 0x10 : 0;
         }
     } else if (key == 0x899eb157) {
         s[0x99] = (value != 0.0f);
