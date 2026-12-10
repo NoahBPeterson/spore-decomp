@@ -2382,9 +2382,9 @@ void cSPSimulatorSpaceGame::FUN_010039c0(::cStar* star)
 }
 
 // @ 0x01003a50
-void FUN_01003a50()
+void SP::cSPSimulatorSpaceGame::FUN_01003a50()
 {
-    cStar* star = (cStar*)FUN_01021230();                    // 0x01021230
+    ::cStar* star = (::cStar*)FUN_01021230();                // 0x01021230
 
     void* msg = MessageServer();                             // 0x0067dcc0
     (*(PFNv_di*)((char*)*(void**)msg + 0x14))(msg, 0x279a67c, 0, 0);
