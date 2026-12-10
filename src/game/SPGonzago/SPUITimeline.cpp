@@ -1025,7 +1025,9 @@ public:
 class cUIWindow {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
-    VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14)
+    VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12)
+    virtual const float* GetRect();     // +0x34
+    VSLOT(14)
     VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21)
     VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
     VSLOT(29) VSLOT(30)
@@ -1049,6 +1051,38 @@ public:
     virtual void SetVisible(int32_t nState, int32_t nFlags); // +0x7c
 };
 class cTimelineTrack;
+class cTimelineImage {                  // ref-counted image object
+public:
+    virtual void AddRef();              // +0x00
+    virtual void Release();             // +0x04
+};
+class cTimelineImageRef {
+public:
+    cTimelineImage* mpImage;
+    cTimelineImageRef(cTimelineImage* pImage) : mpImage(pImage) { if (mpImage) mpImage->AddRef(); }
+    ~cTimelineImageRef() { if (mpImage) mpImage->Release(); }
+    void Clear() { cTimelineImage* p = mpImage; if (p) { mpImage = 0; p->Release(); } }
+};
+void* GetImageFromLayout(void* pLayout, int nId);                                       // 0x008061c0
+bool CreateImageFromResource2(void* pKey, void** ppImage, char bFlag, int a, int b);    // 0x00806230
+bool FUN_008068d0(cUIWindow* pWindow, void* pImage, int nFlag);                         // 0x008068d0
+extern "C" const float g_1481d9c;       // 0x01481d9c (largest distance)
+extern "C" const float g_1485720;       // 0x01485720 (1.0f)
+struct cTrackTreeNode {                     // red-black tree node of the track map
+    cTrackTreeNode* mpRight;                // +0x00
+    cTrackTreeNode* mpLeft;                 // +0x04
+    cTrackTreeNode* mpParent;               // +0x08
+    uint32_t mColor;                    // +0x0c
+    cTimelineTrack* mpTrack;            // +0x10
+    cTimelineTrack* mpEnabledTrack;     // +0x14
+};
+extern "C" cTrackTreeNode* __cdecl FUN_00921580(cTrackTreeNode* pNode);   // 0x00921580 (RBTreeIncrement)
+struct cTrackVec2 {
+    float x, y;
+    cTrackVec2() {}
+    cTrackVec2(float a, float b) { x = a; y = b; }
+    cTrackVec2(const cTrackVec2& o) { x = o.x; y = o.y; }
+};
 bool IsTimelineWindowReady();           // 0x00e36e80
 bool IsTimelinePlaybackDone();          // 0x00e36e20
 class cSPUITimeline_s00e3_a990 {
@@ -1057,11 +1091,14 @@ public:
     uint8_t mnPad04[0x30];              // +0x004
     void* mpSourceLayout;               // +0x034
     uint8_t mnPad38[4];                 // +0x038
-    void* mpSelectedTrack;              // +0x03c
-    uint8_t mnPad40[0xa8];              // +0x040
-    void* mpTracksSentinel;             // +0x0e8
-    cTimelineTrack* mpTracksRoot;       // +0x0ec
-    uint8_t mnPadF0[0x1a8];             // +0x0f0
+    cTimelineTrack* mpSelectedTrack;    // +0x03c
+    uint8_t mnPad40[0xc];               // +0x040
+    cTimelineTrack* mpSelectedTrackPrev; // +0x04c
+    uint8_t mnPad50[0x98];              // +0x050
+    cTrackTreeNode mTrackTreeEnd;           // +0x0e8 (end node of the next-track tree; mpLeft = first)
+    uint8_t mnPadF8[0x20];              // +0x100
+    cTrackTreeNode mTrackTreePrevEnd;       // +0x120 (end node of the previous-track tree)
+    uint8_t mnPad138[0x160];            // +0x138
     uint32_t mnCachedPaletteId;         // +0x298
     uint8_t mnPad29c[0xac];             // +0x29c
     cSPUILayout_s00e3_a990* mpLeftLayout;          // +0x348
@@ -1109,8 +1146,8 @@ public:
     void InitGonzagoSubsystem(int32_t nFlag);           // 0x00e39350
     void PlayClip(void* pClip);                         // 0x00e38ce0
 
-    cTimelineTrack* FindNextTrack(uint32_t nFlags, float* pProgress);
-    cTimelineTrack* FindPreviousTrack(uint32_t nFlags, float* pProgress);
+    cTimelineTrack* FindNextTrack(float fTime, float* pProgress);
+    cTimelineTrack* FindPreviousTrack(float fTime, float* pProgress);
     bool ShowNextPlayItem();  // 0x00e3b0b0 (cSPUITimeline::ShowNextPlayItem)
     void StartPlayback();
     void RestorePlayback();  // 0x00e3b180 (cSPUITimeline::RestorePlayback)
@@ -1123,9 +1160,17 @@ public:
 };
 class cTimelineTrack {
 public:
-    bool IsEnabled();                   // vtable +0x28
-    float* GetRange();                  // vtable +0x38
-    float* GetTime(void* pOut, void* pParam, int32_t nExtra); // vtable +0xc4
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    VSLOT(8) VSLOT(9)
+    virtual uint8_t IsEnabled();        // +0x28
+    VSLOT(11) VSLOT(12) VSLOT(13)
+    virtual float* GetRange();          // +0x38
+    VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21)
+    VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
+    VSLOT(29) VSLOT(30) VSLOT(31) VSLOT(32) VSLOT(33) VSLOT(34) VSLOT(35)
+    VSLOT(36) VSLOT(37) VSLOT(38) VSLOT(39) VSLOT(40) VSLOT(41) VSLOT(42)
+    VSLOT(43) VSLOT(44) VSLOT(45) VSLOT(46) VSLOT(47) VSLOT(48)
+    virtual float* GetTime(cTrackVec2* pOut, cTrackVec2 vParam);   // +0xc4
 };
 // ---- items of slice s00e3a990 end
 
@@ -4600,19 +4645,92 @@ Image* cBigEditorObject::GetTerrainImage(uint32_t key, bool bRecompute)
 }
 
 // @ 0x00e3a990
-cTimelineTrack* cSPUITimeline_s00e3_a990::FindNextTrack(uint32_t nFlags, float* pProgress)
+cTimelineTrack* cSPUITimeline_s00e3_a990::FindNextTrack(float fTime, float* pProgress)
 {
-    (void)nFlags;
-    (void)pProgress;
-    return 0;
+    float fBest = g_1481d9c;
+    cTimelineTrack* pFound = 0;
+    cTimelineTrack* pSelected = mpSelectedTrack;
+    if (pSelected) {
+        pSelected->GetRange();
+        for (cTrackTreeNode* pNode = mTrackTreeEnd.mpLeft; pNode != &mTrackTreeEnd;
+             pNode = FUN_00921580(pNode)) {
+            cTimelineTrack* pTrack = pNode->mpTrack;
+            if (pTrack->IsEnabled() & 1) {
+                float* pRange = pTrack->GetRange();
+                float aRange[4];
+                aRange[0] = pRange[0];
+                aRange[2] = pRange[2];
+                cTrackVec2 vOut;
+                float fT = *pTrack->GetTime(&vOut, cTrackVec2(fTime, 0.0f));
+                float fLen = aRange[2] - aRange[0];
+                if (fT <= fLen && fT >= 0.0f) {
+                    *pProgress = fT / fLen;
+                    fBest = 0.0f;
+                    pFound = pTrack;
+                } else if (fBest != 0.0f) {
+                    float fDist;
+                    float fEdge = 0.0f;
+                    if (fT < 0.0f) {
+                        fDist = -fT;
+                    } else {
+                        fEdge = g_1485720;
+                        fDist = fT - fLen;
+                    }
+                    if (fBest > fDist) {
+                        fBest = fDist;
+                        *pProgress = fEdge;
+                        pFound = pTrack;
+                    }
+                }
+            }
+        }
+    }
+    return pFound;
 }
 
 // @ 0x00e3aac0
-cTimelineTrack* cSPUITimeline_s00e3_a990::FindPreviousTrack(uint32_t nFlags, float* pProgress)
+cTimelineTrack* cSPUITimeline_s00e3_a990::FindPreviousTrack(float fTime, float* pProgress)
 {
-    (void)nFlags;
-    (void)pProgress;
-    return 0;
+    float fBest = g_1481d9c;
+    cTimelineTrack* pFound = 0;
+    cTimelineTrack* pSelected = mpSelectedTrackPrev;
+    if (pSelected) {
+        pSelected->GetRange();
+        for (cTrackTreeNode* pNode = mTrackTreePrevEnd.mpLeft; pNode != &mTrackTreePrevEnd;
+             pNode = FUN_00921580(pNode)) {
+            cTimelineTrack* pTrack = pNode->mpTrack;
+            uint8_t nEnabled = pNode->mpEnabledTrack->IsEnabled();
+            if (nEnabled & 1) {
+                float* pRange = pTrack->GetRange();
+                float aRange[4];
+                aRange[0] = pRange[0];
+                aRange[2] = pRange[2];
+                cTrackVec2 vOut;
+                float fT = *pTrack->GetTime(&vOut, cTrackVec2(fTime, 0.0f));
+                float fLen = aRange[2] - aRange[0];
+                if (fT <= fLen && fT >= 0.0f) {
+                    *pProgress = fT / fLen;
+                    fBest = 0.0f;
+                    pFound = pTrack;
+                } else if (fBest != 0.0f) {
+                    float fDist;
+                    float fEdge = 0.0f;
+                    if (fT < 0.0f) {
+                        fDist = -fT;
+                    } else {
+                        fEdge = g_1485720;
+                        fDist = fT - fLen;
+                    }
+                    if (fBest > fDist) {
+                        fBest = fDist;
+                        *pProgress = fEdge;
+                        pFound = pTrack;
+                    }
+                }
+            }
+        }
+    }
+    return pFound;
 }
 
 // @ 0x00e3abf0
@@ -4736,9 +4854,27 @@ void cSPUITimeline_s00e3_a990::HidePanels()
 // @ 0x00e3b2a0
 bool cSPUITimeline_s00e3_a990::LoadImage(cUIWindow* pWindow, void* pResource)
 {
-    (void)pWindow;
-    (void)pResource;
-    return false;
+    if (!pWindow)
+        return false;
+    cTimelineImageRef image(mpSourceLayout
+        ? (cTimelineImage*)GetImageFromLayout(mpSourceLayout, *(int*)pResource) : 0);
+    bool bOk = image.mpImage != 0;
+    if (!bOk) {
+        const float* pRect = pWindow->GetRect();
+        int nHeight = SseRoundToInt(pRect[3] - pRect[1]);
+        int nWidth = SseRoundToInt(pRect[2] - pRect[0]);
+        cTimelineImage* pOld = image.mpImage;
+        if (pOld) {
+            image.mpImage = 0;
+            pOld->Release();
+        }
+        bOk = CreateImageFromResource2(pResource, (void**)&image.mpImage, (char)0, nWidth, nHeight);
+    }
+    if (FUN_008068d0(pWindow, image.mpImage, -1) && bOk)
+        bOk = true;
+    else
+        bOk = false;
+    return bOk;
 }
 
 // @ 0x00e3b390
@@ -4751,6 +4887,21 @@ bool cSPUITimeline_s00e3_a990::HandleMessage(void* pMessage)
 // @ 0x00e3b5d0
 uint32_t cSPUITimeline_s00e3_a990::GetSelectedPaletteId()
 {
+    if (mnCachedPaletteId == 0) {
+        const eastl::list<SP::cTelemetryItem>* items =
+            static_cast<SP::cTelemetry*>(FUN_0067de90())->GetItems(12);
+        if (items) {
+            eastl::ListNodeBase* first = items->mNode.mpNext;
+            for (const eastl::ListNodeBase* it = &items->mNode; it != first;
+                 it = it->mpPrev) {
+                const SP::cTelemetryItem& item =
+                    static_cast<const eastl::ListNode<SP::cTelemetryItem>*>(it->mpPrev)->mValue;
+                uint32_t nId = item.mData.mpBegin[0].mUint;
+                if (nId == 0xa7a9e952 || nId == 0xeca9947e || nId == 0x2500e82c)
+                    mnCachedPaletteId = nId;
+            }
+        }
+    }
     return mnCachedPaletteId;
 }
 

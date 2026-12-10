@@ -44,3 +44,6 @@
 ../match/slices/s00f2b3d0/s00f2b3d0.cpp  ??0Container188@@QAE@XZ  00f2bd10  /O2 /MD /Gy /TP
 ../src/game/SPGonzago/SPUITimeline.cpp  ?OnChange@cBigEditorObject@@QAEXIPAUChangeMessage@@@Z  00e3a270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37d70@cSPUITimeline@@QAENM@Z  00e37d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FindNextTrack@cSPUITimeline_s00e3_a990@@QAEPAVcTimelineTrack@@MPAM@Z  00e3a990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FindPreviousTrack@cSPUITimeline_s00e3_a990@@QAEPAVcTimelineTrack@@MPAM@Z  00e3aac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?GetSelectedPaletteId@cSPUITimeline_s00e3_a990@@QAEIXZ  00e3b5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

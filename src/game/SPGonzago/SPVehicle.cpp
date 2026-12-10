@@ -492,6 +492,12 @@ extern const float kRealOne;                // 0x01485720
 extern const uint32_t kRadiusTable1[];      // 0x01474a28
 extern const uint32_t kRadiusTable2[];      // 0x014749ec
 struct Float3 { float x, y, z; };
+struct Float3C {                              // a vector whose by-value copies use movss
+    float x, y, z;
+    Float3C() {}
+    Float3C(float a, float b, float c) : x(a), y(b), z(c) {}
+    Float3C(const Float3C& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct Vt05 {
 virtual void v00();
 virtual void v04();
@@ -535,6 +541,7 @@ virtual void x4c();
     virtual void x50();
 };
 struct cVehicle;
+struct ProbeList;
 struct cLoco : Vt10 {
     virtual void  v28();
     virtual int   Slot2c();                 // +0x2c
@@ -549,7 +556,21 @@ virtual void v4c();
 virtual void v50();
 virtual void v54();
     virtual bool  Slot58();                 // +0x58
+    virtual Float3* GetDirection(Float3* pOut);   // +0x5c
+    virtual void  v60();
+    virtual void  v64();
+    virtual void  v68();
+    virtual void  v6c();
+    virtual void  v70();
+    virtual float GetRadius();              // +0x74
+    virtual void  v78(); virtual void  v7c(); virtual void  v80(); virtual void  v84();
+    virtual void  v88(); virtual void  v8c(); virtual void  v90(); virtual void  v94();
+    virtual void  v98(); virtual void  v9c(); virtual void  va0(); virtual void  va4();
+    virtual void  va8(); virtual void  vac(); virtual void  vb0(); virtual void  vb4();
+    virtual void  vb8(); virtual void  vbc(); virtual void  vc0(); virtual void  vc4();
+    virtual float GetSpeed();               // +0xc8
 
+    ProbeList* GetNeighbours();             // 0x00c420d0
     void* Find(uint32_t id);                // 0x00c41d00
     bool  Write(void* ar);                  // 0x00c448a0
     void  SetValue(float v, int n);         // 0x00c9ece0
@@ -591,7 +612,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void  v28();
-virtual void v2c();
+virtual bool IsDisabled();                 // +0x2c
 virtual void v30();
 virtual void v34();
 virtual void  v38();
@@ -610,7 +631,9 @@ virtual void v58();
     uint32_t pad38[(0xc4 - 0x38) / 4];      // +0x038
     uint32_t mPairIdA;                      // +0x0c4
     uint32_t mPairIdB;                      // +0x0c8
-    uint32_t padCC[(0x508 - 0xcc) / 4];     // +0x0cc
+    uint32_t padCC[(0x2a4 - 0xcc) / 4];     // +0x0cc
+    uint32_t mField2A4;                     // +0x2a4
+    uint32_t pad2A8[(0x508 - 0x2a8) / 4];   // +0x2a8
     cCombatant mCombatant;                  // +0x508
     uint32_t pad544[(0x5d0 - 0x544) / 4];   // +0x544
     cChild5d0 mChild5d0;                    // +0x5d0
@@ -633,7 +656,9 @@ virtual void v58();
     uint32_t mFieldB20;                     // +0xb20
     uint32_t padB24[(0xb90 - 0xb24) / 4];   // +0xb24
     int      mFieldB90;                     // +0xb90
-    uint8_t  padB94[0xbce - 0xb94];         // +0xb94
+    uint8_t  padB94[0xbc4 - 0xb94];         // +0xb94
+    int      mFieldBC4;                     // +0xbc4
+    uint8_t  padBC8[0xbce - 0xbc8];         // +0xbc8
     uint8_t  mFieldBCE;                     // +0xbce
     uint8_t  padBcf[0xc3c - 0xbcf];         // +0xbcf
     Float3   mVecC3c;                       // +0xc3c
@@ -658,6 +683,7 @@ virtual void v58();
     void GetC3C(Float3* out, float* a, float* b);   // 0x00c9e8a0
     float GetFraction();                    // 0x00c9ec00
     bool CanOccupyTerrain(int data);        // 0x00c9e960
+    float* FUN_00c9fdc0(Float3& out);       // 0x00c9fdc0
     bool Write(cArchive* ar);               // 0x00c9e9e0
     int  GetMode();                         // 0x00c9eaf0
     float GetModeRadius();                  // 0x00c9eb80
@@ -669,6 +695,26 @@ virtual void v58();
     void PlaySomething();                   // 0x00c9eea0
     bool HasBit2000();                      // 0x00c9eed0
     bool IsFlying();                        // 0x00c9eef0
+};
+#define PRS(n) virtual void pr##n();
+struct ProbeObject {                         // an object of a vehicle's neighbour list
+    PRS(0) PRS(1) PRS(2) PRS(3) PRS(4) PRS(5) PRS(6) PRS(7) PRS(8) PRS(9) PRS(10)
+    virtual Float3* GetPosition();           // +0x2c
+    PRS(12) PRS(13) PRS(14) PRS(15) PRS(16) PRS(17) PRS(18) PRS(19) PRS(20)
+    PRS(21) PRS(22) PRS(23) PRS(24) PRS(25) PRS(26) PRS(27) PRS(28)
+    virtual float GetRadius();               // +0x74
+    PRS(30) PRS(31) PRS(32) PRS(33) PRS(34) PRS(35) PRS(36) PRS(37) PRS(38)
+    PRS(39) PRS(40) PRS(41) PRS(42) PRS(43) PRS(44) PRS(45)
+    virtual cVehicle* Cast(uint32_t nId);    // +0xb8
+
+    uint8_t mPad04[0x6c];                    // +0x04
+    uint8_t mFlag70;                         // +0x70
+    uint8_t mPad71[4];                       // +0x71
+    uint8_t mFlag75;                         // +0x75
+};
+struct ProbeList {
+    ProbeObject** mpBegin;                   // +0x00
+    ProbeObject** mpEnd;                     // +0x04
 };
 struct cConfigManager : Vt10 {
     virtual void v28();
@@ -865,7 +911,8 @@ struct PathSplineData {
 };
 struct PathSegment {
     Vec3_s00ca_1310  mStartPos;            // +0x00
-    char  mPad0c[0x24];         // +0x0c
+    Vec3_s00ca_1310  mEndPos;              // +0x0c
+    char  mPad18[0x18];         // +0x18
     bool  mStartCW;             // +0x30
     bool  mEndCW;               // +0x31
     char  mPad32[2];            // +0x32
@@ -889,9 +936,18 @@ struct PathSegment {
     Vec3_s00ca_1310  mBasisU;              // +0x80
     Vec3_s00ca_1310  mBasisV;              // +0x8c
 };
+extern const float g_140f7ac;   // 0x0140f7ac (longest path length probed)
+extern const float g_13eb8c8;   // 0x013eb8c8 (probe length per unit speed)
+extern const float g_14749ac;   // 0x014749ac (largest speed that still yields)
+bool RaySphere(const Float3* pOrigin, const Float3* pDir, float fRadiusSq, const Float3* pCenter, float fSumRadius, float* pOutT);   // 0x00af16f0
 struct PathSolver {
     char mPad[0x10];                   // +0x00
-    cPlanetModel_s00ca_1310* mPlanet;             // +0x10
+    union {
+        cPlanetModel_s00ca_1310* mPlanet;             // +0x10
+        cVehicle* mpVehicle;                          // +0x10
+    };
+    bool  FUN_00ca2210(PathSegment* seg);                          // 0x00ca2210
+    bool  FUN_00ca28a0(void* pUnused);                             // 0x00ca28a0
     float WrapAngle(float a);          // 0x00ca11c0
     bool  Solve(PathRequest* p);       // 0x00ca1310
     void  FUN_00ca1c60(PathSplineData* p);                         // 0x00ca1c60
@@ -950,7 +1006,6 @@ struct cVehicle_s00ca_2210 {
     char            mPadB20[0xd04 - 0xb20];
     int             mD04;             // +0xd04
 
-    bool  FUN_00ca2210(void* p);            // 0x00ca2210
     bool  FUN_00ca2370(void);               // 0x00ca2370
     void  FUN_00ca28a0(void* p);            // 0x00ca28a0
     void  CreateDefaultTool(void);          // 0x00ca2ae0
@@ -1561,6 +1616,7 @@ struct cActionCircle {
 };
 struct NounManager_s00ca_6630 {
     void* __thiscall FindNoun(unsigned int id);                      // 0xb25f40
+    void __thiscall RemoveNoun(void* pNoun);                         // 0xb225d0
 };
 struct NounContainer {
     void* mpBegin;                                                   // +0x00
@@ -1752,6 +1808,15 @@ struct Opaque {
     void FUN_00ca43e0();   // 0x00ca43e0 dtor at +0xc64
     void FUN_00ae6930();   // 0x00ae6930 dtor at +0xb8c
     void FUN_00ca09f0(int); // 0x00ca09f0 deque init at +0xb2c
+    void FUN_00bfc720();   // 0x00bfc720 release slots at +0x508
+    void FUN_00abf710();   // 0x00abf710 notify behavior manager at +0x5d0
+    void FUN_00ac0450();   // 0x00ac0450 reset at +0x638
+    void FUN_00c43f90();   // 0x00c43f90 shut down at +0x34
+    void FUN_00c7dba0();   // 0x00c7dba0 clear all targets at +0x650
+    void FUN_00ae6e70(uint32_t first, uint32_t last);   // 0x00ae6e70 erase range at +0xb8c
+    void FUN_00ca9cc0(uint32_t first, uint32_t last);   // 0x00ca9cc0 erase range at +0xc64
+    void FUN_00ca0430();   // 0x00ca0430 clear creature
+    int  FUN_00c9f250();   // 0x00c9f250
 };
 struct OpaqueInit { void FUN_00ca09f0(int n); };
 struct ContainerB68 { uint32_t m[5]; };  // size 0x14 (+0xb68)
@@ -1842,12 +1907,21 @@ struct IReleaseAtC0 {
     virtual void vbc();
     virtual void Release();
 };
+struct IReleaseAt4Ex : IReleaseAt4 {
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool v2c();
+    void FUN_00be2420(void* pCombatant);   // 0x00be2420
+};
 class cVehicle_s00ca_75e0 {
 public:
     // +0x000
     void** mpVtbl000;
     void** mpVtbl004;
-    uint8_t mPad008[0x2c];
+    uint8_t mPad008[0x24];
+    IReleaseAt4* mP02c;        // +0x02c
+    uint8_t mPad030[4];
     void** mpVtbl034;          // +0x034 locomotor sub-object vptr
     uint8_t mPad038[0x50];
     int32_t mI088;             // +0x088
@@ -1895,7 +1969,7 @@ public:
     uint32_t mUb28;            // +0xb28
     UIntDeque mEvents;         // +0xb2c
     float mFb58;               // +0xb58
-    IReleaseAt4* mPb5c;               // +0xb5c
+    IReleaseAt4Ex* mPb5c;             // +0xb5c
     IReleaseAt8* mPb60;               // +0xb60
     IReleaseAt8* mPb64;               // +0xb64
     ContainerB68 mContainerB68; // +0xb68
@@ -1967,6 +2041,7 @@ public:
     ~cVehicle_s00ca_75e0();
 
     void FUN_00ca72a0();
+    void FUN_00caa1c0();
     void FUN_00ca80e0(uint32_t v);
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
@@ -4801,12 +4876,34 @@ void PathSolver::FUN_00ca1dc0(PathSegment* seg, float t, Vec3_s00ca_1310* pos, V
     *out = *v;
 }
 
-// @ 0x00ca2210
-bool cVehicle_s00ca_2210::FUN_00ca2210(void* p)
+static __forceinline bool CanOccupyTerrainHere(cVehicle* pVehicle, int data)
 {
-    /* terrain-occupancy scan; not reconstructed */
-    (void)p;
-    return false;
+    if (!TerrainFlagForType(pVehicle->mFieldB1c, data))
+        return false;
+    if (pVehicle->mFieldB1c == 2)
+        return true;
+    cPlanetModel* pModel = PlanetModel();
+    int continent = pModel->GetContinent(pVehicle->mLoco.Slot2c());
+    return continent == pModel->GetContinent(data);
+}
+
+// @ 0x00ca2210
+bool PathSolver::FUN_00ca2210(PathSegment* seg)
+{
+    if (seg->mEndTime > g_140f7ac)
+        return false;
+    if (!mpVehicle->CanOccupyTerrain((int)seg)) {
+        if (mpVehicle->CanOccupyTerrain((int)&seg->mEndPos))
+            return true;
+    }
+    for (float fTime = g_01470f1c; seg->mEndTime > fTime; fTime = fTime + kTwo) {
+        Vec3_s00ca_1310 vPos;
+        Vec3_s00ca_1310 vDir;
+        FUN_00ca1dc0(seg, fTime, &vPos, &vDir);
+        if (!CanOccupyTerrainHere(mpVehicle, (int)&vPos))
+            return false;
+    }
+    return true;
 }
 
 // @ 0x00ca2370
@@ -4817,10 +4914,67 @@ bool cVehicle_s00ca_2210::FUN_00ca2370(void)
 }
 
 // @ 0x00ca28a0
-void cVehicle_s00ca_2210::FUN_00ca28a0(void* p)
+bool PathSolver::FUN_00ca28a0(void* pUnused)
 {
-    /* ray / sphere probe; not reconstructed */
-    (void)p;
+    (void)pUnused;
+    cVehicle* pVehicle = mpVehicle;
+    float fReach = pVehicle->mLoco.GetSpeed() * g_13eb8c8;
+    mpVehicle->mField2A4 &= ~2u;
+    float fReachSq = fReach * fReach;
+    float fRadius = mpVehicle->mLoco.GetRadius();
+    Float3 vTemp;
+    Float3* pDir = mpVehicle->mLoco.GetDirection(&vTemp);
+    Float3 vSweep;
+    vSweep.x = pDir->x * fReach;
+    vSweep.y = pDir->y * fReach;
+    vSweep.z = pDir->z * fReach;
+    Float3* pPos = (Float3*)mpVehicle->mLoco.Slot2c();
+    Float3 vOrigin;
+    vOrigin.x = pPos->x;
+    vOrigin.y = pPos->y;
+    vOrigin.z = pPos->z;
+    ProbeList* pList = mpVehicle->mLoco.GetNeighbours();
+    ProbeObject** it = pList->mpBegin;
+    ProbeObject** pEnd = pList->mpEnd;
+    for (; it != pEnd; ++it) {
+        ProbeObject* pObject = *it;
+        if (!pObject->mFlag70 || !pObject->mFlag75)
+            continue;
+        cVehicle* pOther = pObject->Cast(0x137e8e0);
+        if (!pOther || pOther->IsDisabled())
+            continue;
+        float fOtherRadius = pObject->GetRadius();
+        Float3* pCenter = pObject->GetPosition();
+        float fSum = fOtherRadius + fRadius;
+        float fHit;
+        if (!RaySphere(&vOrigin, &vSweep, fReachSq, pCenter, fSum, &fHit))
+            continue;
+        if (pOther->mLoco.GetSpeed() > g_14749ac || (pOther->mField2A4 & 4)) {
+            float dx = pCenter->x - vOrigin.x;
+            float dy = pCenter->y - vOrigin.y;
+            float dz = pCenter->z - vOrigin.z;
+            float fDist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
+            if (fSum >= fDist)
+                continue;
+            int nMine = mpVehicle->mFieldBC4;
+            int nTheirs = pOther->mFieldBC4;
+            if (nTheirs > nMine)
+                return true;
+            if (nTheirs == nMine && (uint32_t)pOther > (uint32_t)mpVehicle)
+                return true;
+        } else {
+            mpVehicle->FUN_00c9fdc0(vTemp);
+            float dx = vTemp.x - pCenter->x;
+            float dy = vTemp.y - pCenter->y;
+            float dz = vTemp.z - pCenter->z;
+            float fDist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
+            if (fSum > fDist) {
+                mpVehicle->mField2A4 |= 2;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00ca2ae0
@@ -6422,19 +6576,128 @@ void __cdecl FUN_00ca9d20()
 {
 }
 
+// Vec4 comparison key passed by value to the sort helpers (a user copy constructor makes the
+// caller build it in place with movss)
+struct SortKey {
+    float x, y, z, w;
+    SortKey(const SortKey& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+// a pivot reference passed by value: the copy takes a reference, the callee releases it
+struct SortPivot {
+    RefCounted* p;
+    SortPivot(RefCounted* q) : p(q) { if (p) p->AddRef(); }
+    SortPivot(const SortPivot& o) : p(o.p) { if (p) p->AddRef(); }
+    ~SortPivot() { if (p) p->Release(); }
+};
+RefCounted** FUN_00ca0c70(RefCounted** a, RefCounted** b, RefCounted** c, SortKey key);                 // 0x00ca0c70 (median of three)
+RefCounted** FUN_00ca8920(RefCounted** first, RefCounted** last, SortPivot pivot, SortKey key);         // 0x00ca8920 (unguarded partition)
+void SortClosestRun(RefCounted** first, RefCounted** last, SortKey key);                                // 0x00ca0ad0 (insertion sort)
+void SortClosestTail(RefCounted** first, RefCounted** last, SortKey key);                               // 0x00ca0ba0 (unguarded insertion sort)
+void SortClosestPartial(RefCounted** first, RefCounted** middle, RefCounted** last, SortKey key);       // 0x00ca89b0 (partial sort)
+
 // @ 0x00ca9e90
-void __cdecl FUN_00ca9e90()
+void __cdecl SortClosestLoop(RefCounted** first, RefCounted** last, int nDepth, SortKey key)
 {
+    while ((last - first) > 28 && nDepth > 0) {
+        RefCounted** cut = FUN_00ca8920(first, last,
+            SortPivot(*FUN_00ca0c70(first, first + (last - first) / 2, last - 1, key)), key);
+        --nDepth;
+        SortClosestLoop(cut, last, nDepth, key);
+        last = cut;
+    }
+    if (nDepth == 0)
+        SortClosestPartial(first, last, last, key);
+}
+
+static __forceinline int SortDepthLimit(int nCount)
+{
+    int nBits = 0;
+    while (nCount != 0) {
+        nCount >>= 1;
+        ++nBits;
+    }
+    return 2 * nBits - 2;
 }
 
 // @ 0x00caa0c0
-void __cdecl FUN_00caa0c0()
+void __cdecl SortClosest(RefCounted** first, RefCounted** last, SortKey key)
 {
+    if (first != last) {
+        SortClosestLoop(first, last, SortDepthLimit((int)(last - first)), key);
+        if ((last - first) > 28) {
+            SortClosestRun(first, first + 28, key);
+            SortClosestTail(first + 28, last, key);
+        } else {
+            SortClosestRun(first, last, key);
+        }
+    }
 }
 
+extern "C" void __cdecl FUN_00dc6370(void* pVehicle);   // 0x00dc6370
+
 // @ 0x00caa1c0
-void __cdecl FUN_00caa1c0()
+void Simulator::cVehicle_s00ca_75e0::FUN_00caa1c0()
 {
+    ((Opaque*)this)->FUN_00c9f250();
+    ((Opaque*)&mContainerC64)->FUN_00ca9cc0(mContainerC64.m[0], mContainerC64.m[1]);
+    if (mPb60) {
+        IReleaseAt8* p = mPb60;
+        mPb60 = 0;
+        p->Release();
+    }
+    FUN_00dc6370(this);
+    ((Opaque*)&mpVtbl508)->FUN_00bfc720();
+    ((Opaque*)&mpVtbl5D0)->FUN_00abf710();
+    ((Opaque*)&mpVtbl638)->FUN_00ac0450();
+    ((Opaque*)&mpVtbl034)->FUN_00c43f90();
+    if (mP02c) {
+        IReleaseAt4* p = mP02c;
+        mP02c = 0;
+        p->Release();
+    }
+    ((Opaque*)&mBase650)->FUN_00c7dba0();
+    if (mPb5c) {
+        if (!mPb5c->v2c())
+            mPb5c->FUN_00be2420(&mpVtbl508);
+    }
+    if (mPb5c) {
+        IReleaseAt4Ex* p = mPb5c;
+        mPb5c = 0;
+        p->Release();
+    }
+    mUd08 = 0;
+    mUd0c = 0;
+    if (mPb7c) {
+        IReleaseAtC0* p = mPb7c;
+        mPb7c = 0;
+        p->Release();
+    }
+    if (mPbc0) {
+        IReleaseAt4* p = mPbc0;
+        mPbc0 = 0;
+        p->Release();
+    }
+    ((Opaque*)&mB8C)->FUN_00ae6e70(mB8C.m[0], mB8C.m[1]);
+    if (mPcfc) {
+        if (SP_NounManager())
+            SP_NounManager()->RemoveNoun(mPcfc);
+        IReleaseAt4* p = mPcfc;
+        mPcfc = 0;
+        if (p)
+            p->Release();
+    }
+    if (mUd04) {
+        ((Opaque*)this)->FUN_00ca0430();
+        mUd04 = 0;
+    }
+    if (mPd94) {
+        SP_NounManager()->RemoveNoun(mPd94);
+        IReleaseAt4* p = mPd94;
+        if (p) {
+            mPd94 = 0;
+            p->Release();
+        }
+    }
 }
 
 // @ 0x00caa360

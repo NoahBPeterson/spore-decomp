@@ -704,6 +704,7 @@ public:
     virtual void v000();                                 // +0x00
     virtual void Release();                              // +0x04
     void FUN_006628d0();                                 // 0x006628d0
+    void SetActive(bool bActive);                        // 0x00662920
     void FUN_00663350(void* pWin);                       // 0x00663350
 };
 void __fastcall FUN_00e0a640(void* sub);             // 0x00e0a640
@@ -839,11 +840,44 @@ public:
     uint8_t mnPad04[0x178];         // +0x004
     cSPMission* mpParentMission;    // +0x17c
 };
-class cSPUITools_s0107_b260 {
+class cMessageServer {
+public:
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    VSLOT(8)
+    virtual void AddListener(void* pListener, uint32_t nMessage);   // +0x24
+};
+cMessageServer* SP_MessageServer();                                 // 0x0067dcc0
+class cToolPlayer {
+public:
+    bool HasGameEventOccurred(uint32_t nEvent);                     // 0x00c772c0
+    bool SignalGameEvent(uint32_t nEvent);                          // 0x00c77bf0
+};
+class cToolNounManager {
+public:
+    cToolPlayer* GetCurrentPlayer();                                // 0x00f67d90
+};
+cToolNounManager* SP_ToolNounManager();                             // 0x00b3d300
+struct HintKey { uint32_t x, y, z; };
+struct HintOffset {
+    float x, y, z;
+    HintOffset(const float& a, float c) { z = c; x = y = a; }
+    HintOffset(const HintOffset& o) { x = o.x; y = o.y; z = o.z; }
+};
+class cHintManager {
+public:
+    void ShowHint(HintKey key, void* pTarget, int nFlags, HintOffset vOffset,
+                  int nDelay, int nOptions);                        // 0x0067aaf0
+};
+cHintManager* SP_HintManager();                                     // 0x0067caf0
+extern "C" const float g_13eb1bc;                                   // 0x013eb1bc (0.0f)
+extern "C" char g_1400244[];                                        // 0x01400244
+class cSPUITools_s0107_b260 : public cToolWindow {
 public:
     __declspec(noinline) bool PopulateSelected(cUIObject* pObject); // 0x0107b260
     __declspec(noinline) void PopulateRight();                      // 0x0107b760
     void Open(uint32_t nSlot);                                      // 0x0107bb00
+    void SetVisibleSlot(uint32_t nSlot);                            // 0x00e18860
+    void SetTitle(const wchar_t* pText);                            // 0x00e18890
 };
 class cToolsPanelLeft {
 public:
@@ -1331,7 +1365,33 @@ void cSPUITools_s0107_b260::PopulateRight()
 // @ 0x0107bb00
 void cSPUITools_s0107_b260::Open(uint32_t nSlot)
 {
-    (void)nSlot;
+    if (!mFlag40) {
+        SetVisibleSlot(nSlot);
+        SP::cString name(0xf5e156f8, 0x60383cf, 0);
+        SetTitle(name.c_str());
+        mFlag40 = true;
+        mpFeedList->SetActive(true);
+        void* pListener = (char*)this + 0xc;
+        mHandler.mpHandler = SP_MessageServer();
+        mHandler.mHandlerArg1 = (uint32_t)pListener;
+        mHandler.mHandlerArg2 = (uint32_t)g_1400244;
+        mHandler.mHandlerArg3 = 1;
+        mHandler.mHandlerArg4 = 0;
+        cMessageServer* pServer = (cMessageServer*)mHandler.mpHandler;
+        if (pServer && pListener)
+            pServer->AddListener(pListener, 0xb3d53f95);
+        ((Widget_s0107_afa0*)this)->FUN_0107afa0();
+        PopulateRight();
+        cToolPlayer* pPlayer = SP_ToolNounManager()->GetCurrentPlayer();
+        if (pPlayer && !pPlayer->HasGameEventOccurred(0x65e611d)) {
+            pPlayer->SignalGameEvent(0x65e611d);
+            HintKey key;
+            key.x = 0x10b45e75;
+            key.y = 0xb1b104;
+            key.z = 0x3629f036;
+            SP_HintManager()->ShowHint(key, 0, 0, HintOffset(g_13eb1bc, 0.0f), 0, 0);
+        }
+    }
 }
 
 // @ 0x0107bc30
