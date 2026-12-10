@@ -114,6 +114,7 @@ public:
 };
 class cPlayerInventory {
 public:
+    void* FUN_00ff3f00();                                // 0x00ff3f00
     uint32_t pad00[0x34 / 4];                           // +0x00
     cSpatialObject_s0104_33e0 mPlayerShip;                         // +0x34
 };
@@ -134,7 +135,6 @@ public:
 };
 cUniverseState* FUN_01015df0();                         // 0x01015df0
 void* GetUniverseContext();                             // 0x01021080
-void* FUN_00ff3f00(cPlayerInventory* pInventory);       // 0x00ff3f00
 bool  FUN_0102af80(void* pContext, uint32_t uId);       // 0x0102af80
 uint32_t SPIDFromName(const char* pName);               // 0x00571cf0
 class cSpaceTarget {
@@ -224,10 +224,17 @@ public:
 };
 cMinimapHost* FUN_010666a0();                           // 0x010666a0
 class cGameNounManager_s0104_33e0;
+class cNest_s0104_33e0 : public cRefObject {
+public:
+    void FUN_00c6aab0(const Vec3* pPos);                // 0x00c6aab0 MoveNest
+};
+class cCreature;
 cGameNounManager_s0104_33e0* NounManager();                        // 0x00b3d300
 class cGameNounManager_s0104_33e0 {
 public:
     void RemoveNoun(void* pNoun);                       // 0x00b225d0
+    cNest_s0104_33e0* FUN_00b20e40(const Vec3* pPos, cCreature* pCreature);   // 0x00b20e40 CreateDebugNoun
+    uint32_t* FUN_00b21340(void* a1, void* a2, void* a3, void* a4, uint32_t uId);   // 0x00b21340 GetGameDataVector
 };
 struct FloatVector {
     float* mpBegin;                                     // +0x00
@@ -259,7 +266,7 @@ public:
     uint32_t pad0a8[(0xf4 - 0xa8) / 4];                 // +0x0a8
     int32_t  mnState;                                   // +0x0f4
     uint32_t pad0f8[(0x160 - 0xf8) / 4];                // +0x0f8
-    cRefObject* mpNest;                                 // +0x160
+    cNest_s0104_33e0* mpNest;                           // +0x160
     uint32_t pad164[(0x192 - 0x164) / 4];               // +0x164
     uint8_t  mbMarked;                                  // +0x192
     uint8_t  pad193[3];                                 // +0x193
@@ -281,10 +288,6 @@ public:
 cSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
 void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vec3* pPos);   // 0x00b3d480
 cCreature*  FUN_00ad0510(void* pObject, cSpeciesProfile_s0104_33e0* pProfile);      // 0x00ad0510
-void        FUN_00c6aab0(cRefObject* pNest, const Vec3* pPos);           // 0x00c6aab0 (MoveNest)
-cRefObject* FUN_00b20e40(cGameNounManager_s0104_33e0* pManager, const Vec3* pPos);  // 0x00b20e40
-uint32_t*   FUN_00b21340(cGameNounManager_s0104_33e0* pManager, void* a1, void* a2, void* a3, void* a4,
-                         uint32_t uId);                     // 0x00b21340 GetGameDataVector
 struct NounArray {
     uint32_t mu00;                                      // +0x00
     cCreature** mpBegin;                                // +0x04
@@ -348,10 +351,12 @@ struct MinimapSource {
 void* __cdecl App();                                                                  // 0x0067dd10
 void* __cdecl GetUFOSimulator_s0104_14c0();                                                      // 0x00ffbe50
 void* __cdecl SpaceGameGet_s0104_14c0();                                                          // 0x01002bd0
-void* __stdcall FUN_01021300(void* out);                                               // 0x01021300
+struct Empire;
+Empire* FUN_01021300();                                                                // 0x01021300
 void* __cdecl CommManager();                                                           // 0x00b3d4a0
 void* __cdecl GameTimeManager();                                                       // 0x00b3d380
-void* __stdcall StarManagerArg(int id);                                                // 0x00b3d2a0 (callee pops)
+struct StarMgr;
+StarMgr* StarManager();                                                                 // 0x00b3d2a0
 uint32_t __cdecl ColorRGBAToU32(const Color4f* c);                                     // 0x004580c0
 bool  __cdecl FUN_00ff3bf0(void* self);                                                // 0x00ff3bf0
 struct CommScreen {
@@ -366,7 +371,7 @@ struct Empire {
 };
 struct StarMgr {
     int FUN_00885c90();
-    Empire* GetEmpireByID();          // id already consumed by StarManagerArg
+    Empire* GetEmpireByID(uint32_t id);          // 0x00ba9370
 };
 struct Civilization {
     VtblTable* mpVtbl;
@@ -447,7 +452,7 @@ void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win)
 
     data.mPos = *GetSpatialPosition(&src->mSpatial34);
 
-    Empire* empire = ((StarMgr*)StarManagerArg(GetCivilizationID((Civilization*)src)))->GetEmpireByID();
+    Empire* empire = StarManager()->GetEmpireByID(GetCivilizationID((Civilization*)src));
     if (empire != 0) {
         Color4f color;
         color = empire->GetColor();
@@ -483,8 +488,7 @@ void __cdecl FUN_010421c0(MinimapSource* src, MinimapWin* win)
 
     data.mPos = *GetSpatialPosition(&src->mSpatial34);
 
-    Color4f buffer;
-    Empire* empire = (Empire*)FUN_01021300(&buffer);
+    Empire* empire = FUN_01021300();
     Color4f color;
     color = empire->GetColor();
     color.a = g_one;
@@ -665,7 +669,7 @@ void FUN_01043860(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
                                   (long double)fDx * fDx);
         float fRange = GetSpaceCombatTuning()->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
+        void* pShip = SpaceGameGet()->GetPlayerInventory()->FUN_00ff3f00();
         uint32_t uWeapon = pTarget->GetProperty(0x017f243b);
         bool bArmed = FUN_0102af80(pShip, uWeapon);
         if (!bHostile && bInRange && !FUN_01015df0()->IsInCutscene() &&
@@ -718,7 +722,7 @@ void FUN_01043a50(cTargetObject* pTarget, AutoRefCount<IEffect>* pEffect, bool b
                                   (long double)fDx * fDx);
         float fRange = GetSpaceCombatTuning()->GetReticleRange();
         bool bInRange = fRange > fDist;
-        void* pShip = FUN_00ff3f00(SpaceGameGet()->GetPlayerInventory());
+        void* pShip = SpaceGameGet()->GetPlayerInventory()->FUN_00ff3f00();
         bool bArmedTarget = FUN_0102af80(pShip, FUN_00ae66d0(pTarget));
         if (!bArmed && bInRange && !FUN_01015df0()->IsInCutscene()) {
             uint32_t uTarget = SPIDFromName("UI_common_reticle_preTargetInAir_SPGPlanet");
@@ -830,7 +834,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
     cCreature* pCurrent = pCreature->GetCurrent();
     pCurrent->mbMarked = 0;
     pCurrent->mnState = 3;
-    NounArray* pArray = (NounArray*)FUN_00b21340(NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
+    NounArray* pArray = (NounArray*)NounManager()->FUN_00b21340((void*)0x00cd7d10, (void*)0x00d3d420,
                                                  (void*)0x00accc30, (void*)0x00b1e500, 0x01be418e);
     for (cCreature** ppCreature = pArray->mpBegin; ppCreature != pArray->mpEnd; ++ppCreature) {
         cCreature* pFound = *ppCreature;
@@ -840,7 +844,7 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
             continue;
         if (pFound == pCreature->GetCurrent())
             continue;
-        cRefObject* pNest = pFound->mpNest;
+        cNest_s0104_33e0* pNest = pFound->mpNest;
         pFound->mbMarked = 1;
         if (!pNest)
             break;
@@ -850,16 +854,16 @@ void SetZooMarker(cZooMarkerMgr* pMgr, const ResourceKey* pKey, const Vec3* pPos
             if (pNest != 0)
                 pNest->Release();
         }
-        cRefObject* pOwn = pFound->mpNest;
+        cNest_s0104_33e0* pOwn = pFound->mpNest;
         if (pOwn) {
             pFound->mpNest = 0;
             pOwn->Release();
         }
-        FUN_00c6aab0(pCurrent->mpNest, pPos);
+        pCurrent->mpNest->FUN_00c6aab0(pPos);
         break;
     }
     if (!pCurrent->mpNest)
-        pCurrent->mpNest = FUN_00b20e40(NounManager(), pPos);
+        pCurrent->mpNest = NounManager()->FUN_00b20e40(pPos, pCurrent);
 
     bool bPlaced = false;
     for (ZooMarker* pMarker = pMgr->mMarkers.mpBegin; pMarker != pMgr->mMarkers.mpEnd; ++pMarker) {
