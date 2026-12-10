@@ -225,7 +225,6 @@ class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<in
   void PostEvent(uint32_t id);
   bool OnMouseUp(int button, float x, float y, int mods);      // 0x005b4170
   bool DoOnMouseMove(float x, float y, int mods);   // 0x005b4340
-  bool DoOnMouseDown(int button, float x, float y, int mods);  // 0x005b4bf0
   void SetBlock(RefA** src, uint32_t a, uint32_t b, uint32_t c, bool d, bool e);
 };
 // Inlined eastl::remove over the pile: locate `block`, then shift the tail down with
@@ -406,64 +405,6 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
   return true;
 }
 
-#pragma float_control(precise, off, push)
 // @ 0x005b4bf0
-bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods) {
-  (void)button; (void)mods;
-  using namespace PM;
-  Blk* block = (Blk*)m1c;
-  Model* model = block->model;
-
-  mPile.FUN_00454280(mPile.mpBegin, mPile.mpEnd);
-  m46 = model->UsingSymmetry();
-
-  if (m45) {
-    int count = (int)model->GetBlockCount();
-    for (int i = 0; i < count; ++i) {
-      if (model->GetBlock(i)->socket == 0) {
-        BuildPileList(model->GetBlock(i), &mPile, 0);
-        RefA* child = (RefA*)model->GetBlock(i);
-        if (child)
-          child->AddRef();
-        mPile.push_back(child);
-        if (child)
-          child->Release();
-      }
-    }
-  } else {
-    BuildPileList(block, &mPile, 0);
-    Blk* sym = block->sym;
-    if (sym) {
-      BuildPileList(sym, &mPile, 0);
-      RefA* child = (RefA*)sym;
-      child->AddRef();
-      mPile.push_back(child);
-      child->Release();
-    }
-  }
-
-  RefA** end = mPile.mpEnd;
-  RefA** it = RemoveBlockFromPile(mPile.mpBegin, end, m1c);
-  mPile.FUN_00454280(it, end);
-  RecordBlockAndPileHistory(block, &mPile);
-
-  V3 origin, dir;
-  GetApp()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
-
-  float vx = -origin.x;
-  float vy = -origin.y;
-  float inv = 1.0f / SqrtF(vx * vx + vy * vy);
-  float alignment = fabsf((inv * vy + inv * 0.0f) * 0.0f + inv * vx);
-  if (alignment > 0.5f && (block->flags & 1) == 0) {
-    block->model->SetUsingSymmetry(false);
-    MoveBlockAndPile(block, &mPile, V3(0.0f, block->pos.y, block->pos.z), block->orient);
-    block->model->SetUsingSymmetry(m46);
-  }
-
-  if (!model->UsingSymmetry())
-    ReleaseRefs(block, &mPile);
-  SetSymmetricBlocksUIState(block, &mPile, 0);
-  GetMsgMgr()->PlayFrom(0x16d0daed, 1, (char*)block, 0);
-  return true;
-}
-#pragma float_control(pop)
+void Stub_005b4bf0()
+{}
