@@ -23,7 +23,7 @@ template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<
 template <class B> struct VPad<0, B> : B {};
 struct cReqElem;
 struct cReqVec;
-void  __cdecl FUN_00fef9f0(u32, void*);
+void  __stdcall FUN_00fef9f0(u32, void*);
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
@@ -69,10 +69,24 @@ struct cReqHolder {                                      // vector<cReqElem>
     cReqElem* mpEnd;                                     // +0x04
     cReqElem* mpCap;                                     // +0x08
 };
+struct cReqSrcObj {                                      // 0x60-byte record of the source list
+    u32    mField_00;                                    // +0x00
+    u32    mField_04;                                    // +0x04
+    u32    mField_08;                                    // +0x08
+    u32    mField_0c;                                    // +0x0c
+    spVecF mVec_10;                                      // +0x10
+    spVecF mVec_24;                                      // +0x24
+    spVecF mVec_38;                                      // +0x38
+    spVecF mVec_4c;                                      // +0x4c
+
+    cReqSrcObj* FUN_00681a10(const cReqSrcObj* src);     // 0x00681a10 (ret 4)  copy-construct
+};
 struct cReqSource {
-    u8  pad00[0x6c];
-    u8* mpBegin;                                         // +0x6c
-    u8* mpEnd;                                           // +0x70
+    virtual void v00();
+    virtual void Release();                              // +0x04
+    u8  pad08[0x64];
+    cReqSrcObj* mpBegin;                                 // +0x6c
+    cReqSrcObj* mpEnd;                                   // +0x70
 };
 // ---- items of slice s00fef140 end
 
@@ -160,27 +174,56 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
 }
 
 // @ 0x00fef9f0
-void FUN_00fef9f0(u32 param1, void* param2v)
+static inline void FreeVecBlock(float* p)
+{
+    if (p != 0 && ((int*)p)[-1] != 0)
+        operator_delete_array(p);
+}
+void __stdcall FUN_00fef9f0(u32 param1, void* param2v)
 {
     cReqHolder* dst = (cReqHolder*)param2v;
-    u32 local_a8 = 0;
-    u32 local_a4 = param1;
-    u32 local_a0 = 0x55ada24;
-    u32 local_9c = 0x2ae1a8e;
-    spVecF* vec = (spVecF*)dst;
-    vec->FUN_00fef570(vec->mpBegin, vec->mpEnd);
-    (void)local_a0; (void)local_9c;
+    cReqSource* src = 0;
+    u32 key[3];
+    key[0] = param1;
+    key[1] = 0x55ada24;
+    key[2] = 0x2ae1a8e;
+    ((spVecF*)dst)->FUN_00fef570(dst->mpBegin, dst->mpEnd);
 
     IResMan* mgr = (IResMan*)FUN_0067dcd0();
-    cReqSource* src = 0;
-    char ok = mgr->FUN_0c(&local_a4, &local_a8, 0, 0, 0, 0);
+    char ok = mgr->FUN_0c(key, (u32*)&src, 0, 0, 0, 0);
     if (ok != 0) {
-        u8* it = src->mpBegin;
-        u8* end = src->mpEnd;
-        while (it != end) {
-            FUN_00681a10(&local_a4);
-            it += 0x60;
+        for (cReqSrcObj* it = src->mpBegin; it != src->mpEnd; ++it) {
+            cReqSrcObj copy;
+            copy.FUN_00681a10(it);
+            cReqElem elem;
+            elem.mField_00 = copy.mField_00;
+            elem.mField_04 = copy.mField_04;
+            elem.mVec_08.mpBegin = 0;
+            elem.mVec_08.mpEnd = 0;
+            elem.mVec_08.mCap = 0;
+            elem.mVec_1c.mpBegin = 0;
+            elem.mVec_1c.mpEnd = 0;
+            elem.mVec_1c.mCap = 0;
+            elem.mField_30 = copy.mField_0c;
+            elem.mField_34 = copy.mField_08;
+            elem.mVec_08.FUN_0050d4e0(&copy.mVec_10);
+            elem.mVec_1c.FUN_0050d4e0(&copy.mVec_38);
+            if (dst->mpEnd < dst->mpCap) {
+                cReqElem* slot = dst->mpEnd;
+                dst->mpEnd = slot + 1;
+                if (slot != 0)
+                    slot->FUN_00fef730(&elem);
+            } else {
+                ((cReqVec*)dst)->FUN_00fef870(dst->mpEnd, &elem);
+            }
+            FreeVecBlock(elem.mVec_1c.mpBegin);
+            FreeVecBlock(elem.mVec_08.mpBegin);
+            FreeVecBlock(copy.mVec_4c.mpBegin);
+            FreeVecBlock(copy.mVec_38.mpBegin);
+            FreeVecBlock(copy.mVec_24.mpBegin);
+            FreeVecBlock(copy.mVec_10.mpBegin);
         }
     }
-    (void)local_a8;
+    if (src != 0)
+        src->Release();
 }
