@@ -278,7 +278,7 @@ struct CB {
   void* __thiscall Get();                        // 00c04590
   int   __thiscall GetSpeciesProfile();          // 00c0bbd0
   void* __thiscall GetTargetAsCreature();        // 00c0ee70
-  void  __thiscall ClampHunger(float);           // 00c0b9d0
+  void  __thiscall ClampHunger(float);           // 0x00c0b9d0
   bool  __thiscall Prox(void*, float, float);    // 00c0d560
   bool  __thiscall AnimationFinished(int);       // 00c123f0
   bool  __thiscall AnimationFinishedX(int);      // 00c12400
@@ -7172,7 +7172,7 @@ bool BehaviorTextSelector::SelectRecord(const BehaviorTextRecords* records, cons
         found = true;
     }
     if (candidates.mpBegin && ((int*)candidates.mpBegin)[-1] != 0)
-        operator_delete__(candidates.mpBegin);
+        operator_delete_array(candidates.mpBegin);
     return found;
 }
 

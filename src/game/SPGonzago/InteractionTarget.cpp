@@ -34,7 +34,7 @@ struct SlotEntry {
     u8         mPad04[0x08];                        // +0x04
     InnerDeque mInner;                              // +0x0c
 };
-struct VecDtor {
+struct VecDtor_s00ac_0180 {
     void dtor();                                    // 0xae6970
 };
 struct RefItem {
@@ -149,7 +149,7 @@ void cInteractionTarget::FUN_00ac0520()
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor*)((char*)this + 4))->dtor();
+    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
 }
 
 // @ 0x00ac0540
@@ -157,7 +157,7 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((VecDtor*)((char*)this + 4))->dtor();
+    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
     if (free & 1)
         operator_delete_array(this);
     return this;
