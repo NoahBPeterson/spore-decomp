@@ -130,6 +130,7 @@ struct ModelVec {
     void* mAlloc1;
     void* mAlloc2;
     void DoInsertAtEnd(const T& v);   // 0x007d3670
+    void DoInsertValue(T* pos, unsigned n, T* value);   // 0x007d2a30 (AnimCurve), 0x007d2c70 (SplitCtrl); thiscall
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 
@@ -139,12 +140,14 @@ struct Vec20 {
     Vec20* CopyAnimationCurveVector(const Vec20* src);    // 0x007d2740
 };
 
+struct cGameModelDescription;
 namespace SP {
 namespace EA { namespace Swarm {
 class cEffectsParser {
 public:
     long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
     int LookupMeta(const char* s, int idx);       // 0x00a6eb60
+    ::cGameModelDescription* GetInheritedA(const char* const* av, int count, int which);   // 0x00a6f090
 };
 } }
 }
@@ -175,7 +178,7 @@ struct cGameModelDescription {
     cGameModelDescription();
     cGameModelDescription(const cGameModelDescription* src);
     ~cGameModelDescription();
-    cGameModelDescription* Assign(cGameModelDescription* src);
+    cGameModelDescription* Assign(cGameModelDescription* src);   // 0x007d35b0
 };
 
 struct RdElem { int32_t a; uint8_t b; uint8_t c; uint8_t m06[2]; };
@@ -526,9 +529,6 @@ uint32_t FNVHash(const char* s, uint32_t seed, int a);         // 0x00932e80
 void* sub_7d10d0(void* stream, void* vec);
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
-void* sub_7d35b0(void* self, const void* src);
-void  sub_454cb0(void* str, const char* first, const char* last);
-void* sub_a6f090(void* parser, const char** av, int count, int which);
 void  sub_7d3670(void* vec, const void* elem);
 void  sub_455660(void* vec, const float* value);
 int   sub_a6eb60(const char* name, int n);
@@ -1238,53 +1238,55 @@ cGameModelDescription::cGameModelDescription(const cGameModelDescription* src)
 }
 
 // @ 0x007d2a30
-void AnimDoInsertValue(ModelVec<AnimCurve>* v, AnimCurve* pos, unsigned n, AnimCurve* value)
+template <>
+void ModelVec<AnimCurve>::DoInsertValue(AnimCurve* pos, unsigned n, AnimCurve* value)
 {
-    unsigned cap = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned cap = (unsigned)(this->mpEnd - this->mpBegin);
     if (cap >= n) {
         if (n) {
-            unsigned count = (unsigned)(v->mpEnd - pos);
+            unsigned count = (unsigned)(this->mpEnd - pos);
             (void)count;
         }
         return;
     }
-    unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned oldN = (unsigned)(this->mpEnd - this->mpBegin);
     unsigned newCap = oldN ? oldN * 2 : 1;
     unsigned need = oldN + n;
     if (need > newCap) newCap = need;
     AnimCurve* buf = newCap ? (AnimCurve*)operator new(newCap * sizeof(AnimCurve), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    AnimCurve* mid = AnimRangeCopyCtor(buf, v->mpBegin, pos);
-    AnimRangeAssign(pos, v->mpEnd, mid);
+    AnimCurve* mid = AnimRangeCopyCtor(buf, this->mpBegin, pos);
+    AnimRangeAssign(pos, this->mpEnd, mid);
     AnimFill(mid, n, value);
-    AnimCurve* end = AnimRangeCopyCtor(mid + n, pos, v->mpEnd);
-    if (v->mpBegin) operator delete[](v->mpBegin);
-    v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
+    AnimCurve* end = AnimRangeCopyCtor(mid + n, pos, this->mpEnd);
+    if (this->mpBegin) operator delete[](this->mpBegin);
+    this->mpBegin = buf; this->mpEnd = end; this->mpCapacity = buf + newCap;
 }
 
 // @ 0x007d2c70
-void SplitDoInsertValue(ModelVec<SplitCtrl>* v, SplitCtrl* pos, unsigned n, SplitCtrl* value)
+template <>
+void ModelVec<SplitCtrl>::DoInsertValue(SplitCtrl* pos, unsigned n, SplitCtrl* value)
 {
-    unsigned cap = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned cap = (unsigned)(this->mpEnd - this->mpBegin);
     if (cap >= n) {
         if (n) {
-            unsigned count = (unsigned)(v->mpEnd - pos);
+            unsigned count = (unsigned)(this->mpEnd - pos);
             (void)count;
         }
         return;
     }
-    unsigned oldN = (unsigned)(v->mpEnd - v->mpBegin);
+    unsigned oldN = (unsigned)(this->mpEnd - this->mpBegin);
     unsigned newCap = oldN ? oldN * 2 : 1;
     unsigned need = oldN + n;
     if (need > newCap) newCap = need;
     SplitCtrl* buf = newCap ? (SplitCtrl*)operator new(newCap * sizeof(SplitCtrl), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    SplitCtrl* mid = SplitRangeCopyCtor(buf, v->mpBegin, pos);
-    SplitRangeAssign(pos, v->mpEnd, mid);
+    SplitCtrl* mid = SplitRangeCopyCtor(buf, this->mpBegin, pos);
+    SplitRangeAssign(pos, this->mpEnd, mid);
     SplitFill(mid, n, value);
-    SplitCtrl* end = SplitRangeCopyCtor(mid + n, pos, v->mpEnd);
-    if (v->mpBegin) operator delete[](v->mpBegin);
-    v->mpBegin = buf; v->mpEnd = end; v->mpCapacity = buf + newCap;
+    SplitCtrl* end = SplitRangeCopyCtor(mid + n, pos, this->mpEnd);
+    if (this->mpBegin) operator delete[](this->mpBegin);
+    this->mpBegin = buf; this->mpEnd = end; this->mpCapacity = buf + newCap;
 }
 
 struct GMDescInstaller { void InstallA(const char* name, int index, cGameModelDescription* d); };  // 0x00a6f9c0
@@ -1435,7 +1437,7 @@ void AnimVecResize(ModelVec<AnimCurve>* v, unsigned n)
         tmp.mX = 0; tmp.mY = 0;
         tmp.mCurve.mpBegin = tmp.mCurve.mpEnd = tmp.mCurve.mpCapacity = 0; tmp.mCurve.mAlloc1 = tmp.mCurve.mAlloc2 = 0;
         tmp.mA = 0; tmp.mB = 0; tmp.mC = 0; tmp.mMode = 0;
-        AnimDoInsertValue(v, end, n - (unsigned)(end - begin), &tmp);
+        v->DoInsertValue(end, n - (unsigned)(end - begin), &tmp);
         tmp.mCurve.destroy();
     }
 }
@@ -1451,7 +1453,7 @@ void SplitVecResize(ModelVec<SplitCtrl>* v, unsigned n)
         for (int i = 0; i < 0x38 / 4; ++i) tmp.mTransform.mData[i] = 0;
         tmp.m40 = tmp.m44 = tmp.m48 = 0;
         tmp.mCurve.mpBegin = tmp.mCurve.mpEnd = tmp.mCurve.mpCapacity = 0; tmp.mCurve.mAlloc1 = tmp.mCurve.mAlloc2 = 0;
-        SplitDoInsertValue(v, end, n - (unsigned)(end - begin), &tmp);
+        v->DoInsertValue(end, n - (unsigned)(end - begin), &tmp);
         tmp.mCurve.destroy();
     }
 }
@@ -1595,16 +1597,16 @@ void cGameModelEffectCommand::Execute(cArguments& args)
     const char* s = av[0];
     const char* end = s;
     while (*end) ++end;
-    sub_454cb0(&mDescName, s, end);
+    mDescName.assign(s, end);   // 0x00454cb0
 
     cGameModelDescription tmp;
     mGameModelState.vtbl = (void*)0x30bac64;
-    sub_7d35b0(&mGameModelState.mDesc, &tmp);
+    mGameModelState.mDesc.Assign(&tmp);
     mGameModelState.mKernelParser = (SP::EA::Swarm::cEffectsParser*)mField30;
     if (count > 1) {
-        void* inh = sub_a6f090(mField30, (const char**)av, count, 0x25);
+        cGameModelDescription* inh = ((SP::EA::Swarm::cEffectsParser*)mField30)->GetInheritedA(av, count, 0x25);
         if (inh)
-            sub_7d35b0(&mGameModelState.mDesc, inh);
+            mGameModelState.mDesc.Assign(inh);
     }
     ((ArgParser*)mParser)->StartBlock(this);
 }
