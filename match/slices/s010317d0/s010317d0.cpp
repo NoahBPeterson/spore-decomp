@@ -67,6 +67,7 @@ struct BeamOwner { char pad[0x114]; P mpRef; };              // +0x114: AutoRefC
 struct cLocomotionRequest;
 
 struct SpatialObj {
+    void SetVelocity(Vec3 *v);                 // 0x00c41d60 (ret 4)
     char pad04[0x77 - 4];
     uint8_t  b77;
     char pad78[0x1f0 - 0x78];
@@ -484,7 +485,6 @@ extern float g_kRequestRate;    // 0x014996fc
 extern float g_kGrowRate;       // 0x01470f1c
 extern float g_kWaterScale;     // 0x01485548
 
-void FUN_00c41d60(SpatialObj *obj, Vec3 *v);         // 0x00c41d60 (ret 4)
 
 // EA::Audio mixer handle; vt[0x20] gives the handle killed by the UI effects.
 struct IAudioSystem {
@@ -734,7 +734,7 @@ afterScale:
         request.mField68 = g_kRequestRate;
         obj->ApplyLocomotion(&request);
     }
-    FUN_00c41d60(obj, &g_016ded38);
+    obj->SetVelocity(&g_016ded38);
 
     if (plant != 0)
         plant->mScale = g_kScaleUnset;

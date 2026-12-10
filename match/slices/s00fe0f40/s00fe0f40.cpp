@@ -379,7 +379,7 @@ void Camera_Update(float delta);                              // 0x00b6dbd0
 void Cursor_Update(float x, float y);                            // 0x00804f10
 
 struct cLocalInputState {
-    void OnMouseWheel(float x, float y, uint32_t button);        // 0x00697b20
+    void OnMouseWheel0x697b20(float x, float y, uint32_t button);        // 0x00697b20 (symbols/ maps the plain name to 0x697b40, AddScrollDelta: stale)
 };
 
 extern const Vector3 kToolTargetDefault;                      // 0x016d9944
@@ -427,7 +427,7 @@ public:
     void HandleSimulationUpdate(float delta1, float delta2);
 };
 
-// 0x00fe0f40
+// @ 0x00fe0f40
 void cAppModeSpace::HandleSimulationUpdate(float delta1, float delta2)
 {
     if (mDelayedMessageCounter > 0) {
@@ -628,7 +628,7 @@ void cAppModeSpace::HandleSimulationUpdate(float delta1, float delta2)
         }
         if (doWheel) {
             Cursor_Update(mMousePosition.x, mMousePosition.y);
-            mLocalInputState.OnMouseWheel(mMousePosition.x, mMousePosition.y, mRotateButton);
+            mLocalInputState.OnMouseWheel0x697b20(mMousePosition.x, mMousePosition.y, mRotateButton);
         }
     }
     mbWheelHandled = false;

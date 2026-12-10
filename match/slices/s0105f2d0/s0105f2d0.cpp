@@ -173,8 +173,18 @@ extern void* g_ufoBodyFilter;        // 0x018ebadc
 // ---------------------------------------------------------------------------
 // free helpers / entry points
 // ---------------------------------------------------------------------------
-cGameDataVector* __cdecl FindGameDataVector(void* pContext, void* pFilter); // 0x00b21340
-void* __cdecl FindGameDataContext();                                      // 0x00b3d300
+struct cGameDataVecHolder {
+    int mUnk00;                      // +0x00
+    cGameDataVector mVec;            // +0x04
+};
+struct cGameNounMgrX {
+    cGameDataVecHolder* GetGameDataVector(void* pCreate, void* pFn2, void* pFn3, void* pFn4, void* pFilter); // 0x00b21340 (ret 20)
+};
+extern "C" void FUN_00cd7d10();      // 0x00cd7d10 CreateGameDataVector
+extern "C" void FUN_00d3d420();      // 0x00d3d420
+extern "C" void FUN_00ad48b0();      // 0x00ad48b0
+extern "C" void FUN_00b1e500();      // 0x00b1e500
+cGameNounMgrX* __cdecl FindGameDataContext();                             // 0x00b3d300
 cUFOKinestheticsTuning* __cdecl GetKinestheticsTuning();                  // 0x00c37360
 int32_t __cdecl GetUniverseContext();                                     // 0x01021080
 cUniverseContext* __cdecl GetUniverseContextObject();                     // 0x01021230
@@ -478,8 +488,8 @@ cSPVector3* __stdcall UpdateSolarBody(cSPVector3* pOut, cUFOShipState* pShip)
         return pOut;
 
     // walk every game-data object that shares our parent collection
-    void* context = FindGameDataContext();                    // 0x00b3d300
-    cGameDataVector* pCollection = FindGameDataVector(context, &g_ufoBodyFilter);
+    cGameDataVector* pCollection = &FindGameDataContext()->GetGameDataVector(
+        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, &g_ufoBodyFilter)->mVec;
 
     intptr_t* pIt = pCollection->mpBegin;
     intptr_t* pEnd = pCollection->mpEnd;

@@ -538,12 +538,14 @@ struct IInputMgr { virtual void i00(); virtual void i01(); virtual void i02(); v
     virtual void i05(); virtual void i06(); virtual void i07();
     virtual void i08(void* a, int b, int c); };   // slot 0x20
 struct ILocaleMap { virtual void l00(); virtual void l01(); virtual void l02(); virtual void l03();
-    virtual void l04(); virtual void* l05(void* w); };                    // slot 0x14
+    virtual void l04(); virtual void* l05(); };                           // slot 0x14 (plain ret)
 struct IInventory { virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); // 0x2c
-    virtual void v12(); virtual void v13(); };                            // 0x30
-struct IViewer { virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void* v11(); // 0x2c
+    virtual void* v12(); virtual void v13(); };                            // 0x30
+struct IViewer {
+    void GetCameraLocationInfo(void* pos, void* a, void* b, int c);          // 0x007c3d30 (ret 16)
+    virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03();
     virtual void w04(); virtual void w05(); virtual void w06(); virtual IViewer* w07(); // slot 0x1c
     virtual void w08(); virtual void w09(); virtual void w10(); virtual void w11();
     virtual void w12(); virtual void w13(); virtual int w14(); };         // slot 0x38
@@ -568,55 +570,85 @@ struct IAudioSys { virtual void s00(); virtual void s01(); virtual void s02(); v
 void*  FUN_00b3d310();                                                    // 0x00b3d310
 IInputMgr* SP_GameInputManager();                                         // 0x00b3d250
 void*  FUN_0067de40();                                                    // 0x0067de40
-bool   FUN_006ab760(void* map);                                          // 0x006ab760
+bool   FUN_006ab760(void* map, const void* locale);                       // 0x006ab760 (cdecl, two arguments)
 void*  operator_new_120(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 struct IStrategyCtor { IStrategyCtor* ctor(); };
 IStrategyCtor* FUN_0107c0b0();                                            // 0x0107c0b0
 void*  SP_NounManager0();                                                 // 0x00b3d300
 bool   FUN_00685520(int flag);                                            // 0x00685520
 void*  FUN_01021300();                                                    // 0x01021300
-void*  FUN_00c30f90(void* empire);                                        // 0x00c30f90
-void*  FUN_00401090(void* p);                                             // 0x00401090
-void*  FUN_004df550(void* p);                                             // 0x004df550
-void*  FUN_00c30c80(void* empire);                                        // 0x00c30c80
+struct cEmpireKeys {
+    const void* FUN_00c30f90();                                           // 0x00c30f90 (address of the empire's key)
+    void* FUN_00c30c80();                                                 // 0x00c30c80
+};
+struct cSpeciesMgr {
+    void* GetProfile(const void* key);                                    // 0x004df550 (ret 4)
+};
+void*  FUN_00401090();                                                    // 0x00401090 (species manager getter, no arguments)
 void*  SP_GetUFOSimulator();                                              // 0x00ffbe50
-void*  FUN_00a1ad60(void* sim);                                           // 0x00a1ad60 (GetPlayerInventory)
-void*  SP_PlanetModel(void* out, void* val);                             // 0x00b3d350
-void*  FUN_00b815a0(void* pm, void* out, void* val);                      // 0x00b815a0
-void*  FUN_00b3d300(void* out, void* key, int c, int d, int e, int f);   // 0x00b3d300
+struct cInventoryHolder {
+    char pad[0x34];
+    IInventory mInv;                                                      // +0x34
+};
+struct cUFOSim {
+    cInventoryHolder* FUN_00a1ad60();                                     // 0x00a1ad60 (GetPlayerInventory)
+};
+struct cPlanetModelX {
+    void* FUN_00b815a0(void* out, void* dir);                             // 0x00b815a0 (ret 8)
+};
+cPlanetModelX* SP_PlanetModel();                                          // 0x00b3d350 (no arguments)
 struct NounMgr {
-    void* find(void* out, void* key);                                     // 0x00b23940
+    void* find(void* out, void* key, int a, int b, int c, int d);         // 0x00b23940 (ret 0x18)
+    void* FUN_00b1fdb0();                                                 // 0x00b1fdb0 (GetAvatar)
 };
 struct FoundObj {
     void set(int a);                                                      // 0x00c6ace0
 };
-void*  FUN_00b1fdb0(void* nm);                                            // 0x00b1fdb0 (GetAvatar)
-void   FUN_00c042e0(void* avatar);                                        // 0x00c042e0
+struct cCreatureBaseX {
+    void FUN_00c042e0();                                                  // 0x00c042e0
+};
 void*  SP_App();                                                          // 0x0067dd10
-void*  FUN_00b3d230(int id);                                              // 0x00b3d230 (ret 4)
-void   FUN_00b5cde0(void* p);                                             // 0x00b5cde0
-void   FUN_00d26ed0(void* cam, void* a, void* b, float x, float y, float z); // 0x00d26ed0
-void   FUN_00d25ca0(float f);                                             // 0x00d25ca0
-void*  FUN_010666a0();                                                    // 0x010666a0
-void   FUN_01065c30(int a);                                               // 0x01065c30
+struct cQbond {
+    void FUN_00b5cde0(unsigned id);                                       // 0x00b5cde0 (ret 4)
+};
+cQbond* FUN_00b3d230();                                                   // 0x00b3d230 (no arguments)
+struct cCamX {
+    void FUN_00d26ed0(void* pos, void* quat, float x, float y, float z);  // 0x00d26ed0 (ret 20)
+    void FUN_00d25ca0(float f);                                           // 0x00d25ca0 (ret 4)
+};
+struct cUISpaceX {
+    void ShowCameraControls(int a);                                       // 0x01065c30 (ret 4)
+    void PushToolWindowId(unsigned id);                                   // 0x0106dcd0 (ret 4)
+};
+cUISpaceX* FUN_010666a0();                                                // 0x010666a0
 void*  SP_SpaceGameGet();                                                 // 0x01002bd0
-void   FUN_01003480();                                                    // 0x01003480
-void*  FUN_00b3d3c0(int a);                                               // 0x00b3d3c0
-void   FUN_00b7c160(void* p);                                             // 0x00b7c160
+struct cSpaceGameX {
+    void FUN_01003480();                                                  // 0x01003480
+    void* f5180(int a);                                                   // 0x01005180 (ret 4)
+};
+struct cPieMenuX {
+    void SetSomething(int a);                                             // 0x00b7c160 (ret 4)
+};
+cPieMenuX* FUN_00b3d3c0();                                                // 0x00b3d3c0 (no arguments)
 IEffects* SP_EffectsManager();                                            // 0x0067ddd0
-void*  FUN_01005180(int a);                                               // 0x01005180
-void*  FUN_00f67d90(void* noun);                                          // 0x00f67d90
-bool   FUN_00c772c0(void* a);                                             // 0x00c772c0
-bool   FUN_00c77bf0(void* a);                                             // 0x00c77bf0
-void   FUN_0106dcd0(void* a);                                             // 0x0106dcd0
-void*  FUN_0067cac0(int a, int b);                                        // 0x0067cac0
-void   FUN_0067c420(void* a, int b);                                      // 0x0067c420
-IAudioSys* EA_Audio_GetSystemAT();                                       // 0x00a206f0
-void   Start3dSoundByName(void* p, int a, float x, float y, float z);     // 0x00571f80
+struct cTerrainSphereX {
+    bool FUN_00c772c0(unsigned id);                                       // 0x00c772c0 (ret 4)
+    bool FUN_00c77bf0(unsigned id);                                       // 0x00c77bf0 (ret 4)
+};
+struct cTerrainEditorX {
+    cTerrainSphereX* GetCurrentTerrainSphere();                           // 0x00f67d90
+};
+struct cUIHintsX {
+    int SetFlag(char a, int b);                                           // 0x0067c420 (ret 8)
+};
+cUIHintsX* FUN_0067cac0();                                                // 0x0067cac0 (no arguments)
+IAudioSys* EA_Audio_GetSystemAT();                                        // 0x00a206f0
+void   Start3dSoundByName(unsigned id, void* p, float x, float y, float z); // 0x00571f80
 void*  FUN_010408b0();                                                    // 0x010408b0
-void   FUN_010414c0(void* a);                                             // 0x010414c0
-void   FUN_007c3d30(void* viewer, void* a, void* b, void* c, int d);     // 0x007c3d30
-void*  FUN_0069b600(void* out, void* a, void* b);                         // 0x0069b600
+struct cShaderInfoX {
+    void FUN_010414c0();                                                  // 0x010414c0
+};
+void*  FUN_0069b600(void* out, void* a, void* b);                         // 0x0069b600 (cdecl)
 
 // @ 0x01016070
 void cSPSimulatorWalkAround::GetOutOfUFO()
@@ -629,8 +661,8 @@ void cSPSimulatorWalkAround::GetOutOfUFO()
         im->i04((void*)0x14958dc, 0, 1);                     // "TriggerConfigWalkAround"
         const char* cfg = (const char*)0x1477770;            // "TriggerConfigWASD"
         ILocaleMap* lm = (ILocaleMap*)FUN_0067de40();
-        void* h = lm->l05((void*)0x1403c98);                 // L"fr-fr"
-        if (FUN_006ab760(h))
+        void* h = lm->l05();
+        if (FUN_006ab760(h, (const void*)0x1403c98))         // L"fr-fr"
             cfg = (const char*)0x1477758;                    // "TriggerConfigWASD_fr-fr"
         im = SP_GameInputManager();
         im->i04((void*)cfg, 0, 0);
@@ -658,24 +690,20 @@ void cSPSimulatorWalkAround::GetOutOfUFO()
     if (mWalkAroundAvatar.mpObject == 0) {
         void* key;
         if (FUN_00685520(2)) {
-            void* empire = FUN_01021300();
-            key = FUN_00c30f90(empire);
-            void* t = FUN_00401090(key);
-            key = FUN_004df550(t);
+            cEmpireKeys* empire = (cEmpireKeys*)FUN_01021300();
+            key = ((cSpeciesMgr*)FUN_00401090())->GetProfile(empire->FUN_00c30f90());
         } else {
-            void* empire = FUN_01021300();
-            key = FUN_00c30c80(empire);
+            cEmpireKeys* empire = (cEmpireKeys*)FUN_01021300();
+            key = empire->FUN_00c30c80();
         }
-        void* inv = FUN_00a1ad60(SP_GetUFOSimulator());
-        void* pos = (*(void* (__thiscall**)(void*))(*(char**)((unsigned char*)inv + 0x34) + 0x2c))((unsigned char*)inv + 0x34);
+        cUFOSim* sim = (cUFOSim*)SP_GetUFOSimulator();
+        void* pos = sim->FUN_00a1ad60()->mInv.v11();
         unsigned char out[12];
-        void* pm = SP_PlanetModel(out, pos);
-        FUN_00b815a0(pm, out, pos);
-        void* nm = FUN_00b3d300(out, key, 0, 1, 0, 0);
-        void* found = ((NounMgr*)nm)->find(out, key);
+        SP_PlanetModel()->FUN_00b815a0(out, pos);
+        void* found = ((NounMgr*)SP_NounManager0())->find(out, key, 0, 1, 0, 0);
         if (found) {
             ((FoundObj*)found)->set(1);
-            void* av = FUN_00b1fdb0(SP_NounManager0());
+            void* av = ((NounMgr*)SP_NounManager0())->FUN_00b1fdb0();
             void* oldAv = mWalkAroundAvatar.mpObject;
             if (av != oldAv) {
                 if (av)
@@ -685,62 +713,54 @@ void cSPSimulatorWalkAround::GetOutOfUFO()
                     (*(void (__thiscall**)(void*))(*(char**)oldAv + 4))(oldAv);
             }
             if (mWalkAroundAvatar.mpObject != 0) {
-                void* inv2 = FUN_00a1ad60(SP_GetUFOSimulator());
+                cInventoryHolder* inv2 = ((cUFOSim*)SP_GetUFOSimulator())->FUN_00a1ad60();
                 void* avp = mWalkAroundAvatar.mpObject;
-                void* slot = (void*)(*(void* (__thiscall**)(void*))(*(char**)((unsigned char*)inv2 + 0x34) + 0x30))((unsigned char*)inv2 + 0x34);
+                void* slot = inv2->mInv.v12();
                 (*(void (__thiscall**)(void*, void*))(*(char**)((unsigned char*)avp + 0xc0) + 0x3c))((unsigned char*)avp + 0xc0, slot);
-                FUN_00c042e0(avp);
-                *(unsigned*)((unsigned char*)avp + 0x2b0) = 0;
-                void* inner = *(void**)((unsigned char*)avp + 0xb54);
+                ((cCreatureBaseX*)mWalkAroundAvatar.mpObject)->FUN_00c042e0();
+                *(unsigned*)((unsigned char*)mWalkAroundAvatar.mpObject + 0x2b0) = 0;
+                void* inner = *(void**)((unsigned char*)mWalkAroundAvatar.mpObject + 0xb54);
                 *(unsigned char*)((unsigned char*)(*(void**)((unsigned char*)inner + 0x17c)) + 0x270) = 0;
             }
         }
     }
     IApp* app = (IApp*)SP_App();
     IViewer* vw = app->p20()->w07();
-    unsigned char v40[12], v1c[12], v28[12], v10[16];
-    FUN_007c3d30(vw, v40, v1c, v28, 0);
-    FUN_0069b600(v10, v1c, v28);
-    void* qbond = FUN_00b3d230(0xb03af999);
-    FUN_00b5cde0(qbond);
+    float pos[3];
+    float v30[3], v24[3], quat[4];
+    vw->GetCameraLocationInfo(pos, v30, v24, 0);
+    FUN_0069b600(quat, v30, v24);
+    FUN_00b3d230()->FUN_00b5cde0(0xb03af999);
     IApp* app2 = (IApp*)SP_App();
     IViewer* vw2 = app2->p20();
-    void* cam = 0;
+    cCamX* cam = 0;
     if (vw2->w14())
-        cam = (*(void* (__thiscall**)(IViewer*, unsigned))(*(char**)vw2 + 0xc))(vw2, 0x2a7ecd2u);
+        cam = (cCamX*)(*(void* (__thiscall**)(IViewer*, unsigned))(*(char**)vw2 + 0xc))(vw2, 0x2a7ecd2u);
     if (vw && cam) {
-        FUN_00d26ed0(cam, v40, v10, 0.0f, 0.0f, 0.0f);
-        FUN_00d25ca0(12.0f);
+        cam->FUN_00d26ed0(pos, quat, 0.0f, 0.0f, 0.0f);
+        cam->FUN_00d25ca0(12.0f);
     }
-    void* ui = FUN_010666a0();
+    cUISpaceX* ui = FUN_010666a0();
     if (ui) {
-        FUN_01065c30(0);
-        SP_SpaceGameGet();
-        FUN_01003480();
+        ui->ShowCameraControls(0);
+        ((cSpaceGameX*)SP_SpaceGameGet())->FUN_01003480();
     }
-    SP_SpaceGameGet();
-    FUN_01005180(0xd);
-    (void)FUN_00b3d3c0(7);
-    FUN_00b7c160(0);
+    FUN_00b3d3c0()->SetSomething(7);
     IEffects* fx = SP_EffectsManager();
     fx->e38((void*)0x11, 1);
     fx = SP_EffectsManager();
     fx->e38((void*)0x14, 0);
-    void* noun = SP_NounManager0();
-    void* te = FUN_00f67d90(noun);
-    if (FUN_00c772c0(te)) {
-        void* noun2 = SP_NounManager0();
-        void* te2 = FUN_00f67d90(noun2);
-        FUN_00c77bf0(te2);
-        FUN_0106dcd0(FUN_010666a0());
+    ((cSpaceGameX*)SP_SpaceGameGet())->f5180(0xd);
+    if (((cTerrainEditorX*)SP_NounManager0())->GetCurrentTerrainSphere()->FUN_00c772c0(0x6626913)) {
+        ((cTerrainEditorX*)SP_NounManager0())->GetCurrentTerrainSphere()->FUN_00c77bf0(0x6626913);
+        FUN_010666a0()->PushToolWindowId(0xe8213ab8);
     }
-    FUN_0067c420(FUN_0067cac0(0, 1), 1);
+    FUN_0067cac0()->SetFlag(0, 1);
     IAudioSys* au = EA_Audio_GetSystemAT();
     void* ref = au ? au->s08() : 0;
     m44 = (int)(size_t)ref;
-    Start3dSoundByName(ref, 0, 0.0f, 0.0f, 0.0f);
-    FUN_010408b0();
-    FUN_010414c0(0);
+    Start3dSoundByName(0x73ecda8a, ref, pos[0], pos[1], pos[2]);
+    ((cShaderInfoX*)FUN_010408b0())->FUN_010414c0();
 }
 
 // @ 0x01015fe0

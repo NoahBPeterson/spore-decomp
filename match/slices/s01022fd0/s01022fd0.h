@@ -105,16 +105,23 @@ public:
 
 // Callees used by cCommandAri::Execute (names/addresses from the retail disassembly).
 void* FUN_01021230();                                           // 0x01021230
-void* FUN_00b3d470(void* p);                                    // 0x00B3D470
-void  FUN_01034b90(void* p);                                    // 0x01034B90
+struct cBehaviorHost {
+    void FUN_01034b90(void* p);                                 // 0x01034B90 (ret 4)
+};
+cBehaviorHost* FUN_00b3d470();                                  // 0x00B3D470 (no arguments)
 void* MessageServer();                                          // 0x0067DCC0
 void  FUN_006bb6c0(void* out, const void* begin, int count);    // 0x006BB6C0
 void* FUN_01021300();                                           // 0x01021300 (GetPlayerEmpire)
 void  FUN_00c31a60(void* this_, int id);                        // 0x00C31A60
 void  FUN_00feba50();                                           // 0x00FEBA50
-void* StarManager();                                            // 0x00B3D2A0
+struct cStarMgrX {
+    void* GetEmpireByID(void* pAvatar);                         // 0x00BA9370 (ret 4)
+};
+cStarMgrX* StarManager();                                       // 0x00B3D2A0 (no arguments)
 void* RelationshipManager();                                    // 0x00B3D2C0
-void* cGameNounManager_GetAvatar(void* this_, int id);          // 0x00B1FDB0
+struct cAvatarOwner {
+    void* GetAvatar();                                          // 0x00B1FDB0
+};
 void* SpaceGameGet();                                           // 0x01002BD0
 
 struct cArgumentsFlags {

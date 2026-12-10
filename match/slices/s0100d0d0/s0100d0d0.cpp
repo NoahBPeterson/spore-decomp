@@ -232,6 +232,7 @@ struct cPlayerEmpire {
     uint8_t pad00[0x5c];
     void* mp5c;                 // +0x5c
     void* mp60;                 // +0x60
+    int GetCommSpeaker();       // 0x00c30c60 (ecx = the empire, no stack arguments)
 };
 
 // A simulator-universe tunable store and one float tunable.
@@ -298,7 +299,6 @@ cSpaceGame* __cdecl SpaceGameGet();                 // 0x01002bd0
 void* __cdecl GetPlayerHomePlanet();                // 0x01021370
 int   __cdecl GetCivValue(cCivData* pCiv);          // 0x00c702f0
 void* __cdecl FUN_01021300();                       // 0x01021300
-void* __cdecl FUN_00c30c60(void* p);                // 0x00c30c60
 cStarManager* __cdecl StarManager();                // 0x00b3d2a0
 cRelationship* __cdecl RelationshipManager();       // 0x00b3d2c0
 float __cdecl GetCityDistance(float* pA, float* pB);   // 0x010434e0
@@ -615,7 +615,7 @@ bool BioProtectorSort::CompareAndCheck(cGameNoun* a, cGameNoun* b)
 }
 
 // =============================================================================================
-// @ 0x0100dd40
+// AverageEmpireDistance and its clamp helper
 // =============================================================================================
 static float Clamp01(float v)
 {
@@ -626,6 +626,7 @@ static float Clamp01(float v)
     return v;
 }
 
+// @ 0x0100dd40
 float AverageEmpireDistance(void* pNoun, void* pCivList, bool bIncludeEnemies)
 {
     float fTotal = 0.0f;
@@ -634,7 +635,7 @@ float AverageEmpireDistance(void* pNoun, void* pCivList, bool bIncludeEnemies)
         return 0.0f;
 
     cPlayerEmpire* pPlayerEmpire = (cPlayerEmpire*)FUN_01021300();
-    cCivData* pPlayerCiv = (cCivData*)FUN_00c30c60(pPlayerEmpire);
+    cCivData* pPlayerCiv = (cCivData*)pPlayerEmpire->GetCommSpeaker();
     float* pCities = ((cGameNoun*)pNoun)->GetCivData()->GetCities();
     float fRange = fMax * kfThree;
 
