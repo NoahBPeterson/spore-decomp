@@ -15,4 +15,3 @@ extern "C" void __cdecl FUN_00854ea0(int a4)
     *(int*)((char*)((int)(a4)) + 16) = (int)(t1004);
     return;
 }
-
