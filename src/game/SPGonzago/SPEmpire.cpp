@@ -975,64 +975,64 @@ namespace Simulator {
 bool ToXml_00ae5720(void* pData, const char* pName, int depth);  // 0x00ae5720
 }
 namespace Simulator {
-bool Read_00bb9cd0(ISerializerReadStream* pStream, void* pData);
+bool Read_00bb9cd0(ISerializerReadStream* pStream, void* pData);  // 0x00bb9cd0
 }
 namespace Simulator {
-bool Read_00bf26b0(ISerializerReadStream* pStream, void* pData);
+bool Read_00bf26b0(ISerializerReadStream* pStream, void* pData);  // 0x00bf26b0
 }
 namespace Simulator {
-bool Read_00c31c80(ISerializerReadStream* pStream, void* pData);
+bool Read_00c31c80(ISerializerReadStream* pStream, void* pData);  // 0x00c31c80
 }
 namespace Simulator {
-bool Read_00bf1c70(ISerializerReadStream* pStream, void* pData);
+bool Read_00bf1c70(ISerializerReadStream* pStream, void* pData);  // 0x00bf1c70
 }
 namespace Simulator {
-bool Read_00c34750(ISerializerReadStream* pStream, void* pData);
+bool Read_00c34750(ISerializerReadStream* pStream, void* pData);  // 0x00c34750
 }
 namespace Simulator {
-bool Read_00badf20(ISerializerReadStream* pStream, void* pData);
+bool Read_00badf20(ISerializerReadStream* pStream, void* pData);  // 0x00badf20
 }
 namespace Simulator {
-bool Read_00c33820(ISerializerReadStream* pStream, void* pData);
+bool Read_00c33820(ISerializerReadStream* pStream, void* pData);  // 0x00c33820
 }
 namespace Simulator {
-bool Write_00bb9d00(ISerializerWriteStream* pStream, void* pData);
+bool Write_00bb9d00(ISerializerWriteStream* pStream, void* pData);  // 0x00bb9d00
 }
 namespace Simulator {
-bool Write_00c32a40(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c32a40(ISerializerWriteStream* pStream, void* pData);  // 0x00c32a40
 }
 namespace Simulator {
-bool Write_00bf1cb0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00bf1cb0(ISerializerWriteStream* pStream, void* pData);  // 0x00bf1cb0
 }
 namespace Simulator {
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);
+bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);  // 0x00aca730
 }
 namespace Simulator {
-bool Write_00c332a0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c332a0(ISerializerWriteStream* pStream, void* pData);  // 0x00c332a0
 }
 namespace Simulator {
-void ReadText_00693070(const string8_s0133_6df0& text, void* pData);
+void ReadText_00693070(const string8_s0133_6df0& text, void* pData);  // 0x00693070
 }
 namespace Simulator {
-void WriteText_00694f80(char* pBuffer, void* pData);
+void WriteText_00694f80(char* pBuffer, void* pData);  // 0x00694f80
 }
 namespace Simulator {
-bool Validate_00b6f860();
+bool Validate_00b6f860();  // 0x00b6f860
 }
 namespace Simulator {
-bool Validate_00befb00();
+bool Validate_00befb00();  // 0x00befb00
 }
 namespace Simulator {
-bool Validate_00c31ca0();
+bool Validate_00c31ca0();  // 0x00c31ca0
 }
 namespace Simulator {
-bool ToXml_00c6c390(void* pData, const char* pName, int depth);
+bool ToXml_00c6c390(void* pData, const char* pName, int depth);  // 0x00c6c390
 }
 namespace Simulator {
-bool ToXml_00eafcf0(void* pData, const char* pName, int depth);
+bool ToXml_00eafcf0(void* pData, const char* pName, int depth);  // 0x00eafcf0
 }
 namespace Simulator {
-bool ToXml_00595a50(void* pData, const char* pName, int depth);
+bool ToXml_00595a50(void* pData, const char* pName, int depth);  // 0x00595a50
 }
 namespace Simulator {
 struct AttrStorage { char data[sizeof(Attribute)]; };
