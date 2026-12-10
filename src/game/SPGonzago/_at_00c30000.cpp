@@ -118,12 +118,12 @@ uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
 uint32_t __cdecl FUN_00b3d2b0();                     // 0x00b3d2b0
 uint32_t __cdecl FUN_00b3d300();                     // 0x00b3d300 (NounManager)
 uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
-uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
+struct FnBaf630 {
+    void __thiscall f(uint32_t empireId, uint32_t flag);   // 0x00baf630
+};
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
-uint32_t __cdecl FUN_00c34ee0(void* a, uint32_t b);  // 0x00c34ee0
-uint32_t __cdecl FUN_00c316c0(void* self, void* planet); // 0x00c316c0
-uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
+uint32_t __cdecl FUN_00b3d350(); // 0x00b3d350 (PlanetModel)
 void*    __cdecl FUN_0067ddd0();                      // 0x0067ddd0 (EffectsManagerPtr)
 void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
 class cEmpire {
@@ -140,6 +140,8 @@ public:
     uint32_t mCommContext;    // +0xb4
 
     uint32_t Remove(void* planet);   // 0x00c35810
+    uint32_t __thiscall SetHomePlanet(void* planet);   // 0x00c316c0
+    uint32_t __thiscall RemoveStar(void* star, uint32_t flag);   // 0x00c34ee0
 };
 class cGameBundle {
 public:
@@ -259,7 +261,9 @@ struct SerObj {
     void     Read(uint32_t stream);                            // 0x693e10
     uint32_t GetFields(uint32_t vec);                          // 0x695960
 };
-struct PlanetModelT { void DirToSurface(); };
+struct PlanetModelT {
+    void DirToSurface(void* out, float* dir);   // 0x00b815a0, thiscall ret 8
+};
 struct C0B7C0 { uint8_t Pick(void* b); };   // 0x00c0b7c0 thiscall helper
 struct C0AC79D0 { uint32_t Get(); };         // 0x00ac79d0 thiscall on FUN_00b3d2b0()
 struct C0B25C30 { uint32_t Get(); };         // 0x00b25c30 thiscall on NounManager()
@@ -270,8 +274,12 @@ struct Obj274 { uint8_t pad[0x274]; void* p274; };  // object exposing +0x274
 struct C0EB0EA0 { void* Ctor(); };           // 0x00eb0ea0 cPlayerCityMusic ctor
 struct C0EAB410 { void* Ctor(uint32_t kind); }; // 0x00eab410 ctor
 struct C0C35320 { void PickRandomPersonality(); }; // 0x00c35320
-struct C0B7F1F0 { void* Build(); };          // 0x00b7f1f0 BuildSurfaceOrientation
-struct TagTarget { uint32_t Tag(void* obj, void* global, const wchar_t* name); }; // 0x00695b40
+struct C0B7F1F0 {
+    float* Build(float* out, const float* pos, const float* dir);   // 0x00b7f1f0 BuildSurfaceOrientation_2, thiscall ret 12
+};
+struct TagTarget {
+    uint32_t Tag(void* obj, void* global, const wchar_t* name);   // 0x00695b40
+};
 struct FF367E0 {
     void Apply(void* obj);
 };
@@ -288,7 +296,7 @@ struct GDVec;
 struct NounMgr {
     uint32_t ClassifyById(uint32_t id);   // 0x00b20790
     void*    GetFeedback(uint32_t id);    // 0x00b20750
-    GDVec*   GetGameDataVector(void* a, void* b, void* c, void* d, void* e);
+    GDVec*   GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
 struct StarMgr {
     void* GetPlayerStar();                // 0x00885c90
@@ -304,7 +312,7 @@ virtual void v2();
 virtual void v3();
 virtual void v4();
 virtual void v5();
-    void Emit4(uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // slot 6 (+0x18)
+    virtual void Emit4(uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // slot 6 (+0x18)
 };
 struct EffMgr {
 virtual void v0();
@@ -318,7 +326,7 @@ virtual void v7();
 virtual void v8();
 virtual void v9();
 virtual void v10();
-    uint8_t Acquire(uint32_t key, void** out, uint32_t c);  // slot 11 (+0x2c)
+    virtual uint8_t Acquire(uint32_t key, void** out, uint32_t c);  // slot 11 (+0x2c)
 };
 struct Spatial34 {
 virtual void v0();
@@ -332,10 +340,10 @@ virtual void v7();
 virtual void v8();
 virtual void v9();
 virtual void v10();
-    float* GetPos();     // slot 11 (+0x2c)
-    float* GetDir();     // slot 12 (+0x30)  -- direction quat
-    float  GetScalar();  // slot 13 (+0x34)
-    void   SetVal(const void*);  // slot 14 (+0x38)
+    virtual float* GetPos();     // slot 11 (+0x2c)
+    virtual float* GetDir();     // slot 12 (+0x30)  -- direction quat
+    virtual float  GetScalar();  // slot 13 (+0x34)
+    virtual void   SetVal(const void*);  // slot 14 (+0x38)
 };
 struct Acquired {
 virtual void v0();
@@ -344,7 +352,7 @@ virtual void v2();
 virtual void v3();
 virtual void v4();
 virtual void v5();
-    void Push(const void* v);   // slot 6 (+0x18)
+    virtual void Push(const void* v);   // slot 6 (+0x18)
 };
 // ---- items of slice s00c35810 end
 
@@ -373,6 +381,7 @@ struct Loco {
   void* Find(u32 key);                       // 0x00c41d00
   void  Set(void* p);                        // 0x00c421b0
   u8    Write(void* stream);                 // 0x00c448a0
+  u32   Count();                             // 0x00cee370
 };
 struct Combat {
   void* vtbl;              // +0x00  (ufo+0x508)
@@ -449,7 +458,6 @@ struct EAHash {
   EAIter find(const u32& key);            // 0x00645ed0
 };
 void __stdcall WaitingList1_Insert(void* pos, void* value);   // 0x00690b80
-void __stdcall FUN_00695b40(void* a, void* b, const wchar_t* c); // 0x00695b40
 // ---- declarations for 0x00c36ae0 (attractor scan) ----
 typedef float* (__thiscall *TFfp0)(void*);
 typedef void   (__thiscall *TFv0)(void*);
@@ -459,10 +467,14 @@ extern u8          g_b168df34;     // 0x0168df34
 extern void*       g_p158128c;     // 0x0158128c
 float  __cdecl GetPropFloat(void* src, u32 key, float def);
 u32    __cdecl FUN_00ac8fa0(void* src, u32 key, u32 def);
-u32    __cdecl FUN_00cee370();                 // 0x00cee370
-u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
-u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
-void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
+struct EffectC;
+struct StimuliLocal {
+  EffectC* Add(u32 a, u32 b, float c, u32 obj);   // 0x00bc97f0, thiscall ret 16
+};
+struct StimOwner {
+  u8 pad00[8];
+  StimuliLocal stimuli;        // +0x008
+};
 void*  __cdecl FUN_00b3d240();                 // 0x00b3d240
 void   __cdecl FUN_00cd7d10();
 void   __cdecl FUN_00d3d420();
@@ -480,8 +492,12 @@ struct Cand {
   u8    b135;                  // +0x135
   u8    pad136[0xb1c - 0x136]; // +0x136
   s32   b1c;                   // +0xb1c
-  u8    padB20[0xb5e - 0xb20]; // +0xb20
+  u8    padB20[0xb4c - 0xb20]; // +0xb20
+  StimOwner* mpStimOwner;      // +0xb4c
+  u8    padB50[0xb5e - 0xb50]; // +0xb50
   u8    b5e;                   // +0xb5e
+  u8    IsEpic();              // 0x00c0c0e0, thiscall
+  u8    AcceptTarget(u32 obj); // 0x00c0b7c0, thiscall ret 4
 };
 struct EffectC {
   u8    pad00[0x0c];
@@ -511,13 +527,25 @@ struct CVarListSer {                                           // cVarListSerial
 };
 struct FnC432e0 { void __thiscall f(); };                      // 0x00c432e0
 struct FnA02c30 { void __thiscall f(); };                      // 0x00a02c30 cAnimatingCreature::AddRef
-void* __cdecl FUN_00b18660(void*);                             // 0x00b18660 cGameData::cGameData
-void  __cdecl FUN_00c43860(void*);                             // 0x00c43860
-void  __cdecl FUN_00ac03d0(void*);                             // 0x00ac03d0 cInteractionTarget::cInteractionTarget
-void  __cdecl FUN_00bfd4e0(void*);                             // 0x00bfd4e0 cCombatant::cCombatant
-void  __cdecl FUN_00abfe50(void*);                             // 0x00abfe50
-void* __cdecl FUN_00401090(void*);                             // 0x00401090 GetSetting
-void* __cdecl FUN_004df440(void*);                             // 0x004df440 GetPlantProfile
+struct FnB18660 {
+    void* __thiscall f();   // 0x00b18660 cGameData::cGameData
+};
+struct FnC43860 {
+    void __thiscall f();   // 0x00c43860
+};
+struct FnAc03d0 {
+    void __thiscall f();   // 0x00ac03d0 cInteractionTarget::cInteractionTarget
+};
+struct FnBfd4e0 {
+    void __thiscall f();   // 0x00bfd4e0 cCombatant::cCombatant
+};
+struct FnAbfe50 {
+    void __thiscall f();   // 0x00abfe50 cInteractionAgent::cInteractionAgent
+};
+void* __cdecl FUN_00401090();                                  // 0x00401090 GetSetting
+struct FnDf440 {
+    void* __thiscall f(void* key);   // 0x004df440 GetPlantProfile
+};
 struct C3eac0 { void* f(void* other); };                       // 0x00c3eac0
 struct CQueryCast {                                            // cGamePlant base query interface
     void* Query(int type);                                     // 0x00b18460
@@ -763,9 +791,7 @@ uint32_t cEmpire::Remove(void* planet)
             FUN_00ba5bc0(this, 6);
         mCommContext = (uint32_t)-1;
         mFieldB0 = (uint32_t)-1;
-        typedef uint32_t (__cdecl* FnSM)(uint32_t, uint32_t);
-        uint32_t sm = ((FnSM)FUN_00b3d2a0)(mEmpireId, 0);
-        FUN_00baf630(sm);
+        ((FnBaf630*)FUN_00b3d2a0())->f(mEmpireId, 0);
         MsgSrv* ms = (MsgSrv*)FUN_0067dcc0();
         ms->Emit4(0x43f2586, 0, 0, 0);
     }
@@ -788,10 +814,10 @@ uint32_t cEmpire::Remove(void* planet)
     if (found != 0)
     {
         if (mCommContext == (uint32_t)-1)
-            FUN_00c316c0(this, (void*)(uint32_t)found);
+            SetHomePlanet((void*)(uint32_t)found);
         return 1;
     }
-    return FUN_00c34ee0(this, 1);
+    return RemoveStar((void*)found, 1);
 }
 
 // @ 0x00c359a0
@@ -1143,9 +1169,9 @@ void FUN_00c36300(void* self)
     float pos[3];
     pos[0] = pf[0]; pos[1] = pf[1]; pos[2] = pf[2];
 
-    void* pm = (void*)FUN_00b3d350((uint32_t)pos, (uint32_t)quat);
-    void* orient = ((C0B7F1F0*)pm)->Build();
-    (void)orient;
+    float surface[4];
+    float* orient = ((C0B7F1F0*)FUN_00b3d350())->Build(surface, pos, quat);
+    quat[0] = orient[0]; quat[1] = orient[1]; quat[2] = orient[2]; quat[3] = orient[3];
     float scalar = base->GetScalar();
     (void)scalar;
 
@@ -1183,8 +1209,7 @@ void* __stdcall FUN_00c365e0(void* param1, void* param2)
     typedef float* (__thiscall* FnDir)(void*);
     void* base = (char*)param2 + 0x34;
     float* p = ((FnDir)(*(void***)base)[11])(base);
-    void* pm = (void*)FUN_00b3d350((uint32_t)param1, (uint32_t)p);
-    ((PlanetModelT*)pm)->DirToSurface();
+    ((PlanetModelT*)FUN_00b3d350())->DirToSurface(param1, p);
     return param1;
 }
 
@@ -1349,8 +1374,8 @@ u8 __fastcall FUN_00c368c0(Ufo* self, void* dummy, ParamObj* param)
       WaitingList1_Insert(gc->list.mEnd, &w);
     }
   }
-  FUN_00695b40(self, (void*)0x01567e48, L"cGameData");
-  FUN_00695b40(&self->loco, (void*)0x015816b8, L"cGameBundleContainer");
+  ((TagTarget*)param)->Tag(self, (void*)0x01567e48, L"cGameData");
+  ((TagTarget*)param)->Tag(&self->loco, (void*)0x015816b8, L"cGameBundleContainer");
   return 1;
 }
 
@@ -1362,7 +1387,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
   if (self->f58 > 0.0f) return;
   self->f58 = GetPropFloat(g_p158128c, 0x5aac320eu, 1.0f);
 
-  u32 count = FUN_00cee370();
+  u32 count = self->loco.Count();
   if (count == 0) return;
 
   u32 a = FUN_00ac8fa0(g_p158128c, 0xfccc22aeu, 5);
@@ -1383,18 +1408,18 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       NounMgr* nm = (NounMgr*)FUN_00b3d300();
       GDVec* vec = nm->GetGameDataVector((void*)&FUN_00cd7d10, (void*)&FUN_00d3d420,
                                          (void*)&FUN_00ace0f0, (void*)&FUN_00b1e500,
-                                         (void*)&g_b168df34);
+                                         (void*)"/");
       for (u32* it = vec->mBegin; it != vec->mEnd; ++it) {
         if (found >= limit) break;
         Cand* cand = (Cand*)*it;
-        if (cand->b135 != 0 && cand->b5e == 0 && FUN_00c0c0e0() == 0 && FUN_00c0b7c0(obj) != 0) {
+        if (cand->b135 != 0 && cand->b5e == 0 && cand->IsEpic() == 0 && cand->AcceptTarget(obj) != 0) {
           float* pa = ((TFfp0)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco);
           float* pb = ((TFfp0)((void**)cand->vtbl)[0x2c / 4])(cand);
           float dx = pb[0] - pa[0];
           float dy = pb[1] - pa[1];
           float dz = pb[2] - pa[2];
           if (dx * dx + dy * dy + dz * dz < r2) {
-            EffectC* e = (EffectC*)FUN_00bc97f0(0, 0x100, 0x7f7fffff, obj);
+            EffectC* e = cand->mpStimOwner->stimuli.Add(0, 0x100, 3.402823466e+38f, obj);
             if (e != 0) { e->f0c = 10.0f; e->f10 = 60.0f; }
             ++found;
           }
@@ -1411,7 +1436,8 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       ((TFv1)((void**)*mgr)[0x48 / 4])(mgr, (u32)h);
       u32 c = 0;
       for (u32* it = vec.mBegin; it != vec.mEnd && c < limit; ++it, ++c) {
-        EffectC* e = (EffectC*)FUN_00bc97f0(0, 0x100, 0x7f7fffff, obj);
+        Cand* owner = *it ? (Cand*)((char*)*it - 0xc0) : 0;
+        EffectC* e = owner->mpStimOwner->stimuli.Add(0, 0x100, 3.402823466e+38f, obj);
         if (e != 0) { e->f0c = 10.0f; e->f10 = 60.0f; }
       }
       for (u32* it = vec.mBegin; it != vec.mEnd; ++it) {
@@ -1516,14 +1542,14 @@ int cGameData::WriteAsText(void* pData)
 void* C3e510::f()
 {
     char* self = (char*)this;
-    FUN_00b18660(self);
+    ((FnB18660*)self)->f();
     char* p34 = self + 0x34;
-    FUN_00c43860(p34);
+    ((FnC43860*)p34)->f();
     char* p504 = self + 0x504;
-    FUN_00ac03d0(p504);
+    ((FnAc03d0*)p504)->f();
     char* p520 = self + 0x520;
-    FUN_00bfd4e0(p520);
-    FUN_00abfe50(self + 0x5e8);
+    ((FnBfd4e0*)p520)->f();
+    ((FnAbfe50*)(self + 0x5e8))->f();
 
     *(int*)(self) = 0x146c308;
     *(int*)(self + 4) = 0x146c2f4;
@@ -1611,7 +1637,7 @@ void C3e8e0::f(int* p)
 {
     char* self = (char*)this;
     if (*p != 0) {
-        void* prof = FUN_004df440(FUN_00401090(p));
+        void* prof = ((FnDf440*)FUN_00401090())->f(p);
         *(void**)(self + 0x668) = prof;
         if (prof != 0) {
             char* pr = (char*)prof;
