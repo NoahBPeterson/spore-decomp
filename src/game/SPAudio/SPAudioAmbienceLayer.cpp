@@ -26,8 +26,6 @@ uint32_t __cdecl FNV1_String8(const char* str, uint32_t seed, int lower);       
 // External container / primitive helpers.
 void  __cdecl UninitCopyBackwardPairs(void* first, void* last, void* dstEnd);        // 0x00621d50
 void  __cdecl DestroyAmbRefPairs(void* first, void* last, void* aux);                // 0x00621d10
-void  __cdecl InitPropertyMap(void* map, void* self);                                // 0x00a1e320
-void  __cdecl FreePropertyMapNodes(void* map, void* buckets, void* bucketCount);     // 0x00a1b6c0
 void  __cdecl FindPropertyMapEntry(void* map, uint32_t key, void* outIter, void* outBucket);
 void  __cdecl InsertPropertyMapEntry(void* map, void* entry, void* tag);             // 0x00a26ce0
 void* __fastcall EraseAmbRefPairRange(void* vec, uint32_t dummy, void* first, void* last); // 0x00621f50
@@ -308,6 +306,8 @@ struct AmbiencePropertyMap {
     uint32_t mPoolCount;                                   // +0x2c (layer +0xb8)
     void* mpFixedBuckets;                                  // +0x30 (layer +0xbc)
     uint8_t mStorage[0x1ac];                               // +0x34 (layer +0xc0..+0x26b)
+    void* ctor(void* a, void* b);                          // 0x00a1e320
+    void DoFreeNodes(void* buckets, uint32_t n);           // 0x00a1b6c0
 };
 
 void* __cdecl AllocPrimitiveAggregate(int size);           // 0x00a366e0
@@ -633,7 +633,7 @@ void cAmbienceLayer::Destroy()
     if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
         EastlFree(mLayerKey.mpBegin);
 
-    FreePropertyMapNodes(&mProperties, mProperties.mpBuckets, (void*)mProperties.mnBucketCount);
+    mProperties.DoFreeNodes(mProperties.mpBuckets, mProperties.mnBucketCount);
     void* buckets = mProperties.mpBuckets;
     mProperties.mnElementCount = 0;
     if (mProperties.mnBucketCount > 1 && buckets != mProperties.mpFixedBuckets) {
@@ -773,7 +773,8 @@ cAmbienceLayer* cAmbienceLayer::Construct()
     mPrimitives.mpCapacity = 0;
     mbEnabled = true;
     mbMuted = false;
-    InitPropertyMap(&mProperties, &mProperties);
+    char hashA, hashB;
+    mProperties.ctor(&hashA, &hashB);
     mLayerKey.mpBegin = kEmptyString;
     mLayerKey.mpEnd = kEmptyString;
     mLayerKey.mpCapacity = kEmptyString + 1;
