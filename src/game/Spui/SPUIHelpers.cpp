@@ -58,12 +58,10 @@ extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb
 extern "C" void  DeallocEAL(void*);                                 // 0x00f47380
 extern "C" void* AllocEAL(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
 extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
 extern "C" void* InterfaceCastStdDrawable(void*);                   // 0x008055a0
 extern "C" char  FeqRaw(const F4*, const F4*);                      // 0x008055c0
-extern "C" char  CreateScrollFrameFromName(void*, void*, int);      // 0x0082aa20
 extern "C" void  DestroyScrollFrameVertical();                      // 0x0082a450
 extern "C" void  UpdateScrollFrameVertical();                       // 0x0082a500
 extern "C" void* SPUIShader_AcquireShaderProxy();                   // 0x0082f630
@@ -483,6 +481,7 @@ struct ButtonDrawDispatch {
 
 struct ScrollCtor {
     SFV* ctor();                                                    // 0x0082a040
+    char CreateFromName(void* name, void* a, int b);                // 0x0082aa20
 };
 
 struct ObjDtor {
@@ -493,6 +492,7 @@ struct FixedAllocBin {
     uint32_t mHeader[4];                                            // +0x00..+0x0f
     void* mpFreeHead;                                               // +0x10
     void* ctor(int, int, int, int, int, void*, void*, int);
+    bool AddCore(void* pCoreBlock, unsigned size);                  // 0x00926650
 };
 
 union ChunkHeader {
@@ -970,7 +970,7 @@ void* FixedAllocBlock(FixedAlloc* self, int size, const char* name, unsigned fla
     if (static_cast<int>(idx) < 0x9e) {
         FixedAllocBin* block = self->mBins[idx];
         while (block->mpFreeHead == 0) {
-            if (!AddCore(block, 0, 0)) {
+            if (!block->AddCore(0, 0)) {
                 ChunkHeader* nullPtr = 0;
                 nullPtr->idx = idx;
                 return nullPtr + 1;
@@ -1767,7 +1767,7 @@ void* FUN_00807600(void* p1, void* p2, void* p3)
     SFV* sf = 0;
     if (mem != 0) sf = static_cast<ScrollCtor*>(mem)->ctor();
     if (sf != 0) reinterpret_cast<IUnknown32*>(sf)->AddRef();
-    char ok = reinterpret_cast<char(__thiscall*)(void*, void*, void*, int)>(CreateScrollFrameFromName)(sf, p1, p3, 0);
+    char ok = reinterpret_cast<ScrollCtor*>(sf)->CreateFromName(p1, p3, 0);
     if (ok == 0) {
         if (sf != 0) {
             reinterpret_cast<IUnknown32*>(sf)->Release();
