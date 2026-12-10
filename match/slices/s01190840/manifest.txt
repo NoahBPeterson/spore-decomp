@@ -35,3 +35,4 @@ slices/s01190840/oss_pem_lib.cpp  _PEM_bytes_read_bio  01190f30  /O2 /arch:SSE /
 slices/s01190840/oss_pk7_asn1.cpp  _si_cb  01191150  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01190840/oss_pk7_asn1.cpp  _ri_cb  01191170  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01190840/oss_rsa_asn1.cpp  _rsa_cb  011917d0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01190840/oss_pem_lib.cpp  _PEM_get_EVP_CIPHER_INFO  01190db0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

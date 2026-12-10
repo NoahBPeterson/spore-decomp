@@ -207,6 +207,7 @@ class pvector {
   void DoInsertValues(PropPair* position, unsigned int n, const PropPair& value); // 0x006a2010
   PropPair* ReallocM(unsigned int n, PropPair* first, PropPair* last);        // 0x006a1d80
   void DestroyM(PropPair* first, PropPair* last);                             // 0x00685a30
+  PropPair* DoAllocate(unsigned int n);
 };
 
 }  // namespace eastl
@@ -246,6 +247,9 @@ struct CGenIter {
 __declspec(noinline) PropPair* DestructRange(PropPair* first, PropPair* last, PropPair* dest); // 0x00612a90
 PropPair* __cdecl CopyPairs(const PropPair* first, const PropPair* last, PropPair* dest);       // 0x00612b20
 PropPair* __cdecl UninitializedCopy(const PropPair* first, const PropPair* last, PropPair* dest); // 0x00612d50
+PropPair* __cdecl CopyBackward(PropPair* first, PropPair* last, PropPair* destEnd);            // 0x00612b60
+extern "C" char g_13ebb38[];                                                                   // EASTL/allocator.h path
+extern "C" char g_13ebc58[];                                                                   // "App"
 GenIter UninitializedCopyIter(CGenIter first, CGenIter last, GenIter dest);                    // 0x00612e00
 const PropPair* __cdecl LowerBound(const PropPair* first, const PropPair* last,
                                    const uint32_t& key, eastl::MapCompare comp);              // 0x00612db0
@@ -1175,47 +1179,80 @@ eastl::pvector& eastl::pvector::operator=(const eastl::pvector& x)
   return *this;
 }
 
+PropPair* eastl::pvector::DoAllocate(unsigned int n)
+{
+  return n ? (PropPair*)EASTLAllocate(n * sizeof(PropPair), g_13ebc58, 0, 0, g_13ebb38, 0xd1) : 0;
+}
+
+// move [first, last) into the raw storage at dest, then destroy the originals
+static inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest)
+{
+  PropPair* const pEnd = UninitializedCopy(first, last, dest);
+  DestructRange(first, last, dest);
+  return pEnd;
+}
+
 // @ 0x006a2010
 void eastl::pvector::DoInsertValues(PropPair* position, unsigned int n, const PropPair& value)
 {
   if (n == 0) return;
 
-  const unsigned int idx = (unsigned int)(position - mpBegin);
-  const unsigned int cur = size();
+  if ((unsigned int)(mpCapacity - mpEnd) >= n) {
+    const PropPair temp(value);
+    const unsigned int nExtra = (unsigned int)(mpEnd - position);
+    PropPair* const pOldEnd = mpEnd;
 
-  const unsigned int newCap = cur + n;
-  PropPair* p = PairsRealloc(this, 0, newCap, mpBegin, mpEnd);
-  PairsUninitMoveStart(mpBegin, mpBegin + idx, p);
-  PairsFillN(p + idx, n, value);
-  PairsUninitMoveStart(mpBegin + idx, mpEnd, p + idx + n);
-  PairsDestroy(this, 0, mpBegin, mpEnd);
-  if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
-  mpBegin = p;
-  mpEnd = p + cur + n;
-  mpCapacity = p + newCap;
+    if (n < nExtra) {
+      PairsUninitMoveStart(PropPairIt(pOldEnd - n), PropPairIt(pOldEnd), PropPairIt(pOldEnd));
+      mpEnd += n;
+      CopyBackward(position, pOldEnd - n, pOldEnd);
+      for (PropPair* p = position; p != position + n; ++p) *p = temp;
+    } else {
+      PairsFillN(PropPairIt(pOldEnd), n - nExtra, temp);
+      mpEnd += n - nExtra;
+      PairsUninitMoveStart(PropPairIt(position), PropPairIt(pOldEnd), PropPairIt(mpEnd));
+      mpEnd += nExtra;
+      for (PropPair* p = position; p != pOldEnd; ++p) *p = temp;
+    }
+  } else {
+    const unsigned int nPrevSize = size();
+    const unsigned int nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
+    const unsigned int nNewSize = (nGrowSize > nPrevSize + n) ? nGrowSize : nPrevSize + n;
+    PropPair* const pNewData = DoAllocate(nNewSize);
+    PropPair* pNewEnd = RelocatePairs(mpBegin, position, pNewData);
+    PairsFillN(PropPairIt(pNewEnd), n, value);
+    pNewEnd += n;
+    pNewEnd = RelocatePairs(position, mpEnd, pNewEnd);
+    if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
 }
 
 // @ 0x006a22a0
 void eastl::pvector::DoInsertValue(PropPair* position, const PropPair& value)
 {
   if (mpEnd != mpCapacity) {
-    PairsMoveBack(mpEnd + 1, position, mpEnd);
-    *position = value;
-    mpEnd = mpEnd + 1;
-    return;
+    const PropPair* pValue = &value;
+    if ((pValue >= position) && (pValue < mpEnd)) ++pValue;
+    ::new (mpEnd) PropPair(*(mpEnd - 1));
+    CopyBackward(position, mpEnd - 1, mpEnd);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const unsigned int nPrevSize = size();
+    const unsigned int nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+    PropPair* const pNewData = DoAllocate(nNewSize);
+    PropPair* pNewEnd = RelocatePairs(mpBegin, position, pNewData);
+    ::new (pNewEnd) PropPair(value);
+    ++pNewEnd;
+    pNewEnd = RelocatePairs(position, mpEnd, pNewEnd);
+    if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
   }
-  unsigned int n = (unsigned int)(position - mpBegin);
-  unsigned int cur = (unsigned int)(mpEnd - mpBegin);
-  unsigned int newCap = cur ? cur * 2 : 1;
-  PropPair* p = PairsAllocate(newCap);
-  PairsCopyRange(mpBegin, position, p);
-  p[n] = value;
-  PairsCopyRange(position, mpEnd, p + n + 1);
-  PairsDestroyRange(mpBegin, mpEnd);
-  if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
-  mpBegin = p;
-  mpEnd = p + cur + 1;
-  mpCapacity = p + newCap;
 }
 
 struct PropPairRange_006a2470 {
@@ -1441,10 +1478,7 @@ PropPair* eastl::pvector::insert(PropPair* position, const PropPair& value)
   if (position == mpEnd && mpEnd != mpCapacity) {
     PropPair* e = mpEnd;
     mpEnd = e + 1;
-    if (e) {
-      e->first = value.first;
-      e->second = value.second;
-    }
+    ::new (e) PropPair(value);
   } else {
     DoInsertValue(position, value);
   }
@@ -1543,15 +1577,23 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
       mParent.mpObject = 0;
       old->Release();
     }
-    (*(void (**)(void*, int, int, void**))(*(int*)mgr + 0x2c))(mgr, key[0], key[2],
-                                                               (void**)&mParent.mpObject);
+    // PropertyManager vtable slot 11: `this` in ecx, three stack arguments (a thiscall member)
+    typedef void (__fastcall* LoadParentFn)(void* mgr, int unused, int a, int b, void** out);
+    (*(LoadParentFn*)(*(int*)mgr + 0x2c))(mgr, 0, key[0], key[2], (void**)&mParent.mpObject);
   }
   unsigned int want = (unsigned int)nCount & 0x7fffffff;
   ((eastl::pvector*)&mPropertyMap)->resize(want);
-  for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
-    if (!bResult) break;
-    bResult = EA::IO::ReadInt32(stream, &it->first, 1, 0);
-    if (bResult) bResult = WriteVariant(stream, &it->second, 0) != 0;
+  const int n = (int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
+  for (int i = 0; i < n; ++i) {
+    if (bResult) {
+      PropPair* e = mPropertyMap.mpBegin + i;
+      if (EA::IO::ReadInt32(stream, &e->first, 1, 0) && WriteVariant(stream, &e->second, 0))
+        bResult = true;
+      else
+        bResult = false;
+    } else {
+      bResult = false;
+    }
   }
   return bResult;
 }

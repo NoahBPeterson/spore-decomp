@@ -141,6 +141,12 @@ public:
   cResourceBase();
 };
 
+// eastl::pair<iterator, bool>: what vector_map::insert returns through a hidden pointer.
+struct InsertResult {
+  VariantPair* position;
+  bool inserted;
+};
+
 // eastl::vector_map<unsigned int,EA::Variant,...>; comparator lives at +0x14.
 struct VariantMap : public eastl::pvector {
   typedef eastl::PropertyValueCompare value_compare;
@@ -156,7 +162,7 @@ struct VariantMap : public eastl::pvector {
     return *this;
   }
   unsigned int erase(const unsigned int& key);
-  VariantPair* insert(VariantPair* out, const VariantPair& value);
+  InsertResult* insert(InsertResult* out, const VariantPair& value);  // 0x006a2c50
   VariantPair* InsertOrGet(const unsigned int& key, const EA::Variant& value);
   VariantPair* insert_pos(VariantPair* position, const VariantPair& value);
   void ClearMapOnly();

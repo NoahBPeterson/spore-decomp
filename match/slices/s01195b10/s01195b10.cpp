@@ -204,36 +204,6 @@ int __cdecl FUN_01196a90(int param_1, void* param_2, int param_3)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x011984b0
-// ---------------------------------------------------------------------------
-int __cdecl FUN_011984b0(int* param_1, u32* param_2)
-{
-    u32 flags = *param_2;
-    if ((flags & 1) != 0) {
-        if ((flags & 0x306) != 0) {
-            *param_1 = 0;
-            return 1;
-        }
-        FUN_01198420(*(void**)((char*)param_2 + 0x10), param_1);
-        return 1;
-    }
-    if ((flags & 0x300) != 0) {
-        *param_1 = 0;
-        return 1;
-    }
-    if ((flags & 6) != 0) {
-        int i = FUN_0117df20();
-        if (i == 0) {
-            ERR_put_error(0xd, 0x85, 0x41, 0, 0);
-            return 0;
-        }
-        *param_1 = i;
-        return 1;
-    }
-    return FUN_01198210(flags & 0x400);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x01195b10  (not reconstructed; see partial.txt)
 // ---------------------------------------------------------------------------
 int __cdecl FUN_01195b10(void)

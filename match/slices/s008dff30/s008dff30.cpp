@@ -124,6 +124,9 @@ struct HashTable {    uint32 mUnk0;               // +0x00
 
     void* insertNode3(void* pOut, void* pKey, void* p3);  // 0x008DFCD0
     struct HashTag1 { unsigned char v; };
+    void* insertNode3(void* pOut, void* pKey, HashTag1 p3); // 0x008DFCD0
+    void** find3(void** ppOut, const void* pKey);         // 0x00C77680
+    void  DoFreeNodes3(void** pBucketArray, uint32 n);    // 0x0093DC70
     HashInsert18Result insertNode18(void* pKey, void* p3); // 0x008E02B0
     HashInsert18Result insertNode18(void* pKey, HashTag1 p3); // 0x008E02B0
     void* insertNode20(void* pOut, void* pKey, void* p3); // 0x008E0390
@@ -336,7 +339,9 @@ using namespace EA::ResourceMan;
 // ---------------------------------------------------------------------------
 extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
                                     const char* pFile, int nLine);        // 0x00F473A0
-extern "C" void  __cdecl FnC77680(void* pOut, const void* pIn);           // 0x00C77680
+extern "C" void* g_154df28[];     // the shared empty bucket array
+extern const float g_1485720;     // default max load factor
+extern const float g_1470f1c;     // default growth factor
 extern "C" void* __cdecl Fn8de840(void** ppOut, AutoRefObj* first, AutoRefObj* last,
                                   AutoRefObj* dest, void* pAlloc);        // 0x008DE840
 
@@ -425,31 +430,20 @@ int Manager::Fn8dff30(CNode* pList, uint32 nKey)
 int Manager::GetDatabaseList(AllocList* pList, int nFilter)
 {
     int nCount = 0;
-    DBNode* pNode = mDatabaseList->mpHead;
-    while (pNode) {
+    for (DBNode* pNode = mDatabaseList->mpHead; pNode; pNode = pNode->mpNext) {
         Factory* pDB = (Factory*)pNode->mpDatabase;
-        bool bUse = true;
         if (nFilter != 0) {
             typedef char (__thiscall* FnVf34)(void*, int, int, int, int, int, int);
             void** pVt = *(void***)pDB;
-            if (((FnVf34)pVt[0x34 / 4])(pDB, nFilter, 0, 1, 6, 1, 0) != 0) {
-                ++nCount;
-            } else {
-                bUse = false;
-            }
+            if (!((FnVf34)pVt[0x34 / 4])(pDB, nFilter, 0, 1, 6, 1, 0))
+                continue;
         }
-        if (!bUse)
-            ++nCount;
-        if (bUse) {
-            if (pList != 0) {
-                CNode* pNew = (CNode*)pList->mpAllocator->Allocate(0xc, 0, pList->mpName);
-                if (pNew != 0) {
-                    pNew->mpData = pDB;
-                    IntrPushBack((CNode*)pList, pNew);
-                }
-            }
+        ++nCount;
+        if (pList != 0) {
+            CNode* pNew = (CNode*)pList->mpAllocator->Allocate(0xc, 0, pList->mpName);
+            ::new ((void*)&pNew->mpData) void*(pDB);
+            IntrPushBack((CNode*)pList, pNew);
         }
-        pNode = pNode->mpNext;
     }
     return nCount;
 }
@@ -556,37 +550,36 @@ void* HashTable::insertNode20(void* pOut, void* pKey, void* p3)
     uint32* pK = (uint32*)pKey;
     uint32 hash = pK[0] ^ pK[2];
     uint32 idx = hash % mnBucketCount;
-    char* pSlot = (char*)mpBucketArray + idx * 4;
-    uint32 node = *(uint32*)pSlot;
-    uint32* pNode = (uint32*)node;
-    while (node) {
-        if (pK[0] == pNode[0] && pK[1] == pNode[1] && pK[2] == pNode[2]) break;
-        node = pNode[7];
-        pNode = (uint32*)node;
+    void** pSlot = &mpBucketArray[idx];
+    uint32* pNode = (uint32*)*pSlot;
+    for (; pNode; pNode = (uint32*)pNode[7]) {
+        if (pK[0] == pNode[0] && pK[1] == pNode[1] && pK[2] == pNode[2])
+            break;
     }
-    if (node == 0) {
-        RehashResult pol;
-        ((RehashPolicy*)((char*)this + 0x10))->evaluate(&pol, mnBucketCount, mnElementCount, 1);
-        void* pNew = mpAllocator->Allocate(0x20, 0, mpName);
-        if (pNew) ((NodeCtorProxy*)pNew)->ctor20(pKey);
-        *(void**)((char*)pNew + 0x1c) = 0;
-        if (pol.mbGrew) {
-            idx = hash % pol.mnBucketCount;
-            doRehash3(pol.mnBucketCount);
-        } else {
-            idx = hash % mnBucketCount;
-        }
-        *(void**)((char*)pNew + 0x1c) = mpBucketArray[idx];
-        mpBucketArray[idx] = pNew;
-        ++mnElementCount;
-        *(void**)pOut = pNew;
-        *((void**)pOut + 1) = &mpBucketArray[idx];
-        *((uint8*)pOut + 8) = 1;
+    if (pNode) {
+        *(void**)pOut = (void*)pNode;
+        *((uint8*)pOut + 8) = 0;
+        *((void**)pOut + 1) = pSlot;
         return pOut;
     }
-    *(void**)pOut = (void*)node;
-    *((void**)pOut + 1) = pSlot;
-    *((uint8*)pOut + 8) = 0;
+    RehashResult pol;
+    ((RehashPolicy*)((char*)this + 0x10))->evaluate(&pol, mnBucketCount, mnElementCount, 1);
+    void* pNew = mpAllocator->Allocate(0x20, 0, mpName);
+    if (pNew) ((NodeCtorProxy*)pNew)->ctor20(pKey);
+    *(void**)((char*)pNew + 0x1c) = 0;
+    uint32 nIdx;
+    if (!pol.mbGrew) {
+        nIdx = idx;
+    } else {
+        nIdx = hash % pol.mnBucketCount;
+        doRehash3(pol.mnBucketCount);
+    }
+    *(void**)((char*)pNew + 0x1c) = mpBucketArray[nIdx];
+    mpBucketArray[nIdx] = pNew;
+    ++mnElementCount;
+    *(void**)pOut = pNew;
+    *((void**)pOut + 1) = &mpBucketArray[nIdx];
+    *((uint8*)pOut + 8) = 1;
     return pOut;
 }
 
@@ -856,11 +849,14 @@ int Manager::Fn8e0950(KeyVec* pOut, uint32 nKey)
 // ===========================================================================
 int Manager::Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories)
 {
+    // a set of the keys seen so far, starting empty (one bucket: the shared empty bucket array)
     HashTable tbl;
-    tbl.mUnk0 = 0;
-    char* pRaw = (char*)&tbl;
-    memset(pRaw, 0, 0xc);
-    tbl.mpName = 0;
+    tbl.mpBucketArray = g_154df28;
+    tbl.mnBucketCount = 1;
+    tbl.mnElementCount = 0;
+    ((float*)tbl.mRehash)[0] = g_1485720;
+    ((float*)tbl.mRehash)[1] = g_1470f1c;
+    tbl.mRehash[2] = 0;
 
     KeyVec local;
     local.mpBegin = local.mpEnd = local.mpCap = 0;
@@ -874,9 +870,9 @@ int Manager::Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories)
         int nElems = (int)((local.mpEnd - local.mpBegin) / 3);
         for (int i = 0; i < nElems; ++i) {
             Key* pElem = &local.mpBegin[i];
-            int kind;
-            FnC77680(&kind, pElem);
-            if (kind == 1) {
+            void* it[2];
+            tbl.find3(it, pElem);
+            if (it[0] == tbl.mpBucketArray[tbl.mnBucketCount]) {
                 if (pKeys) {
                     Key* pEnd = pKeys->mpEnd;
                     if (pEnd < pKeys->mpCap) {
@@ -894,10 +890,13 @@ int Manager::Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories)
                     } else {
                         void* pVal = pDB;
                         pFactories->DoInsertValue(pEnd, &pVal);
+                        pDB = pVal;
                     }
                 }
                 void* out[3];
-                tbl.insertNode3(out, pElem, 0);
+                HashTable::HashTag1 tag;
+                tag.v = 0;
+                tbl.insertNode3(out, pElem, tag);
                 ++nCount;
             }
         }
@@ -906,6 +905,10 @@ int Manager::Fn8e0a30(KeyVec* pKeys, void* pArg, PtrVec* pFactories)
     if (local.mpBegin && *(int32*)((char*)local.mpBegin - 4) != 0) {
         operator delete(local.mpBegin);
     }
+    tbl.DoFreeNodes3(tbl.mpBucketArray, tbl.mnBucketCount);
+    tbl.mnElementCount = 0;
+    if (tbl.mnBucketCount > 1)
+        operator delete(tbl.mpBucketArray);
     return nCount;
 }
 

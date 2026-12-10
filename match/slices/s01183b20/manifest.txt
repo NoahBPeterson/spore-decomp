@@ -32,3 +32,5 @@ slices/s01183b20/oss_ex_data.cpp  _int_cleanup  01184170  /O2 /arch:SSE /MD /Gy 
 slices/s01183b20/oss_ex_data.cpp  _int_get_new_index  011841c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01183b20/oss_ex_data.cpp  _CRYPTO_get_ex_new_index  01184200  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01183b20/oss_ex_data.cpp  _CRYPTO_free_ex_data  011842c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01183b20/oss_ex_data.cpp  _int_new_ex_data  011843b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
+slices/s01183b20/oss_ex_data.cpp  _int_free_ex_data  01184640  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

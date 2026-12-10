@@ -176,53 +176,6 @@ int __cdecl FUN_01184320(int* param_1, int param_2, int param_3)
 }
 
 // ===========================================================================
-// @ 0x011843b0  CRYPTO_new_ex_data
-// ===========================================================================
-int __cdecl FUN_011843b0(int param_1, int param_2, int* param_3)
-{
-    int iVar6 = 0;
-    int iVar2 = (int)FUN_01183f70();
-    if (iVar2 == 0)
-        return 0;
-    *param_3 = 0;
-    CRYPTO_lock(5, 2, ".\\crypto\\ex_data.c", 0x199);
-    int iVar3 = FUN_0117dde0(*(void**)(iVar2 + 4));
-    if (0 < iVar3) {
-        iVar6 = (int)CRYPTO_malloc(iVar3 * 4, ".\\crypto\\ex_data.c", 0x19d);
-        if (iVar6 != 0) {
-            for (int iVar5 = 0; iVar5 < iVar3; iVar5 = iVar5 + 1) {
-                int uVar4 = (int)sk_value(*(void**)(iVar2 + 4), iVar5);
-                *(int*)(iVar6 + iVar5 * 4) = uVar4;
-            }
-        }
-    }
-    CRYPTO_lock(6, 2, ".\\crypto\\ex_data.c", 0x1a4);
-    if ((0 < iVar3) && (iVar6 == 0)) {
-        ERR_put_error(0xf, 0x6c, 0x41, 0, 0);
-        return 0;
-    }
-    for (int iVar2b = 0; iVar2b < iVar3; iVar2b = iVar2b + 1) {
-        int iVar5 = *(int*)(iVar6 + iVar2b * 4);
-        if ((iVar5 != 0) && (*(int*)(iVar5 + 8) != 0)) {
-            int uVar4 = 0;
-            if (*param_3 != 0) {
-                iVar5 = FUN_0117dde0((void*)*param_3);
-                if (iVar2b < iVar5)
-                    uVar4 = (int)sk_value((void*)*param_3, iVar2b);
-                else
-                    uVar4 = 0;
-            }
-            u32* puVar1 = *(u32**)(iVar6 + iVar2b * 4);
-            (*(void(**)(int, int, int*, int, u32, u32))(puVar1[2]))
-                (param_2, uVar4, param_3, iVar2b, puVar1[0], puVar1[1]);
-        }
-    }
-    if (iVar6 != 0)
-        FUN_011835c0((void*)iVar6);
-    return 1;
-}
-
-// ===========================================================================
 // @ 0x011844e0  CRYPTO_free_ex_data
 // ===========================================================================
 int __cdecl FUN_011844e0(int param_1, int param_2, int* param_3)
@@ -272,55 +225,6 @@ int __cdecl FUN_011844e0(int param_1, int param_2, int* param_3)
     if (iVar6 != 0)
         FUN_011835c0((void*)iVar6);
     return 1;
-}
-
-// ===========================================================================
-// @ 0x01184640  CRYPTO_free_ex_data cleanup
-// ===========================================================================
-void __cdecl FUN_01184640(int param_1, int param_2, int* param_3)
-{
-    int iVar6 = 0;
-    int iVar2 = (int)FUN_01183f70();
-    if (iVar2 != 0) {
-        CRYPTO_lock(5, 2, ".\\crypto\\ex_data.c", 0x1f0);
-        int iVar3 = FUN_0117dde0(*(void**)(iVar2 + 4));
-        if (0 < iVar3) {
-            iVar6 = (int)CRYPTO_malloc(iVar3 * 4, ".\\crypto\\ex_data.c", 500);
-            if (iVar6 != 0) {
-                for (int iVar5 = 0; iVar5 < iVar3; iVar5 = iVar5 + 1) {
-                    int uVar4 = (int)sk_value(*(void**)(iVar2 + 4), iVar5);
-                    *(int*)(iVar6 + iVar5 * 4) = uVar4;
-                }
-            }
-        }
-        CRYPTO_lock(6, 2, ".\\crypto\\ex_data.c", 0x1fb);
-        if ((0 < iVar3) && (iVar6 == 0)) {
-            ERR_put_error(0xf, 0x6b, 0x41, 0, 0);
-            return;
-        }
-        for (int iVar2b = 0; iVar2b < iVar3; iVar2b = iVar2b + 1) {
-            int iVar5 = *(int*)(iVar6 + iVar2b * 4);
-            if ((iVar5 != 0) && (*(int*)(iVar5 + 0xc) != 0)) {
-                int uVar4 = 0;
-                if (*param_3 != 0) {
-                    iVar5 = FUN_0117dde0((void*)*param_3);
-                    if (iVar2b < iVar5)
-                        uVar4 = (int)sk_value((void*)*param_3, iVar2b);
-                    else
-                        uVar4 = 0;
-                }
-                u32* puVar1 = *(u32**)(iVar6 + iVar2b * 4);
-                (*(void(**)(int, int, int*, int, u32, u32))(puVar1[3]))
-                    (param_2, uVar4, param_3, iVar2b, puVar1[0], puVar1[1]);
-            }
-        }
-        if (iVar6 != 0)
-            FUN_011835c0((void*)iVar6);
-        if (*param_3 != 0) {
-            sk_free((void*)*param_3);
-            *param_3 = 0;
-        }
-    }
 }
 
 // ===========================================================================
