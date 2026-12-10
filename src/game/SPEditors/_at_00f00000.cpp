@@ -23,7 +23,6 @@ extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKey
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
-extern "C" void  __cdecl FUN_00efe260();               // 0x00efe260 ScenarioTutorials_SetSelectedObject
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00b3d240();               // 0x00b3d240
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
@@ -46,8 +45,9 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
-void* f_00eec0d0(void*);  // 0x00eec0d0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
+void FUN_00efe260();  // 0x00efe260
+void* f_00eec0d0(void*);  // 0x00eec0d0
 void UpdateMouseFocus(int);  // 0x00804f50
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,7 +67,6 @@ extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKey
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
 extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
-extern "C" void  __cdecl FUN_00efe260();               // 0x00efe260 ScenarioTutorials_SetSelectedObject
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00b3d240();               // 0x00b3d240
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0

@@ -5,8 +5,8 @@
 #include "game/types.h"
 #include <windows.h>
 #include "EA/Random/RandomLinearCongruential.h"
-namespace EA { namespace Audio { namespace Eapd { void* getbytes(int, char const*); } } }  // 0x00a49610
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { void* getbytes(int, char const*); } } }  // 0x00a49610
 
 // ---- items of slice s00a5d3c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;

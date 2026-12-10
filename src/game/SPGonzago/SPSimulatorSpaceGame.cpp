@@ -30,15 +30,19 @@ using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
-namespace SP { bool FUN_01044920(); }  // 0x01044920
 void* __fastcall FUN_00998820(void*);  // 0x00998820
 void FUN_0102b620();  // 0x0102b620
-void FUN_00b6a530();  // 0x00b6a530
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+void FUN_01002f30();  // 0x01002f30
+void FUN_00b6a530();  // 0x00b6a530
+namespace SP { bool FUN_01044920(); }  // 0x01044920
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 bool TransitionFromSolarToGalaxy();  // 0x010422e0
 bool f53a0();  // 0x010053a0
 namespace SP { class cIModelWorld; }
-namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 bool FUN_010423d0();  // 0x010423d0
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -1162,7 +1166,6 @@ void StarManager();                                                     // 0x00b
 int  StarManager_GetEmpireByID();                                       // 0x00ba9370
 int  SimulatorUniverse_IsPaused();                                      // 0x00c31640
 float Property_GetFloat();                                              // 0x0041ea70
-void RelationshipManager();                                             // 0x00b3d2c0
 int  LivingUniverse_GetPlayerEmpireID();                                // 0x01021090
 cSPSimulatorSpaceGame_s0100_b430* GetUFOSimulator_s0100_b430();                               // 0x00ffbe50
 int  IsAllied(int nEmpireA, int nEmpireB);                              // 0x00d01fb0
@@ -1726,7 +1729,6 @@ cSimState*        __cdecl GetSimStateB();        // 0x01021240
 cGameUI*          __cdecl GetGameUI();           // 0x00fd9c60
 cPropertyManager_s0100_9df0* __cdecl GetPropertyManager();  // 0x0067cac0
 cMessageServer*   __cdecl GetMessageServer();    // 0x00b3d3e0
-void  __cdecl NotifySpace();                     // 0x01002f30
 float __cdecl GetThresholdA(int one);            // 0x01017030
 float __cdecl GetThresholdB(int one);            // 0x01017070
 template <class T>
@@ -4421,7 +4423,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                 }
 
                 if (pState->GetKind() == 1) {
-                    NotifySpace();
+                    FUN_01002f30();
                     return;
                 }
             } else if (pState != 0 && pTag->mFlagD6 && !pInventory->IsLocalPlayer()) {
@@ -5050,7 +5052,7 @@ void cSPSimulatorSpaceGame_s0100_b430::GalaxyUpdateNPC_UFOs(uint32_t nDeltaTicks
                 fProximity = Property_GetFloat();
         }
         fProximity = fProximity * fProximity;
-        RelationshipManager();
+        SP::RelationshipManager();
         int nPlayerEmpire = LivingUniverse_GetPlayerEmpireID();
         cSPSimulatorSpaceGame_s0100_b430* pSimulator = GetUFOSimulator_s0100_b430();
         cPlayerInventory* pInventory = pSimulator->GetPlayerInventory();

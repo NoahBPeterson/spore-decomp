@@ -27,6 +27,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -95,7 +96,6 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 };
 
 // External SPUI / EASTL helpers.
-extern "C" float __cdecl SPUIHelpers_GetElapsedSeconds();
 void* __cdecl GetUIAllocator();                                                   // 0x009512c0
 void* __cdecl AllocUIAligned(int size, int align, const char* name, void* alloc); // 0x009512d0
 void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
@@ -535,7 +535,7 @@ bool cSPUIAnimator::Empty()
 // @ 0x007f63b0
 void cSPUIAnimator::Update()
 {
-    float now = SPUIHelpers_GetElapsedSeconds();
+    float now = SPUIHelpers::GetElapsedSeconds();
     if (mbActive) {
         float dt = now - mLastUpdateTime;
         if (dt > g_maxFrameDelta)
@@ -1186,7 +1186,7 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetOscillati
     AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win,
     uint32_t target, float freq, float duration, float from)
 {
-    float remain = duration - SPUIHelpers_GetElapsedSeconds();
+    float remain = duration - SPUIHelpers::GetElapsedSeconds();
     float total = from;
     float ratio = 0.0f;
     if (0.001f < duration && 0.001f < remain && 0.001f < total) {
@@ -1361,7 +1361,7 @@ AnimInfoStorage* FillCopyBackwardAnimInfoRange(AnimInfoStorage* first, AnimInfoS
 AnimationTimerStorage* SPUICreateAnimationTimerInterpolation(
     AnimationTimerStorage* dest, float duration, float param3, int type)
 {
-    float elapsed = SPUIHelpers_GetElapsedSeconds();
+    float elapsed = SPUIHelpers::GetElapsedSeconds();
     float remain = duration - elapsed;
     float ratio = 0.0f;
     float total = param3;

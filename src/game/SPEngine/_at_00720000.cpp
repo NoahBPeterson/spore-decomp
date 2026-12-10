@@ -11,6 +11,7 @@
 #include <new>
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
+bool SetCachingType(int, void*);  // 0x006ac040
 #pragma intrinsic(_InterlockedExchange)
 
 // ---- items of slice s0071f410 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -500,7 +501,6 @@ namespace resfac {
 bool __cdecl FUN_006acfe0(void* key, void* desc);   // 0x006acfe0
 }
 namespace resfac {
-bool __cdecl SetCachingType(int type, void* desc);  // 0x006ac040
 }
 // ---- items of slice s0072f830 end
 

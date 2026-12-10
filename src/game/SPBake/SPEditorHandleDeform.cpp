@@ -16,6 +16,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 namespace SP { class cSPEditorTuning; }
 namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
+namespace SP { class cSPEditorTuning; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 

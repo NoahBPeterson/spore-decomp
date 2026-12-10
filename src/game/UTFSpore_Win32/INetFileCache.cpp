@@ -15,11 +15,11 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <stdlib.h>
 #include <intrin.h>
 #include "EA/Internet/URL.h"
+__int64 GetTime64();  // 0x00941bb0
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
 int GetTempDirectoryPath(wchar_t*);  // 0x00932190
-__int64 GetTime64();  // 0x00941bb0
 
 // ---- items of slice s00947d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl memcpy(void*, const void*, unsigned int);

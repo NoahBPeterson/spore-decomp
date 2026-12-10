@@ -17,6 +17,7 @@
 #include <string.h>
 using SP::cGameNounManager;
 #include "rw/math/vpu/Vector3.h"
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -92,7 +93,6 @@ typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);             
 void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
 void*  GetCurrentGameMode();                 // 0x00b5b800
 void*  NounManager();                        // 0x00b3d300
-void*  GetGameTerrainCursor();               // 0x00b30d70
 // ---- items of slice s00d1f650 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -296,7 +296,7 @@ unsigned char F_d201f0(AbilityInfo* ability)
     vec.mpEnd   = buf;
     vec.mpCap   = buf + 16;
 
-    void*  terrain = GetGameTerrainCursor();
+    void*  terrain = SP_GetGameTerrainCursor();
     void** tvt = *(void***)terrain;
     ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
 

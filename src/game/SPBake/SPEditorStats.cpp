@@ -7,7 +7,9 @@
 #include "SP/eVerbIconCategory.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
+unsigned int GetEditorConfigValue(unsigned int);  // 0x004d1370
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+unsigned int GetPropIDForAbilityHash(unsigned int);  // 0x004e6920
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using SP::cSPEditorVerbIconData;
 
@@ -16,7 +18,6 @@ extern "C" void* __cdecl GetPropertyManager67de30();                         // 
 extern "C" void* __cdecl GetPropertyManager();                            // 0x67de30
 extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
 extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     // 0x4bafc0
-extern "C" int   __cdecl VerbIdToIconParam(int id);                             // 0x4d1370
 extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
 extern "C" void  __cdecl Emit7da0(int res, int* host);                          // 0x4e7da0
 extern "C" void  __cdecl Emit6c10(int res, int* host);                          // 0x4e6c10
@@ -116,7 +117,6 @@ struct VerbHost {
     bool      IsAvailable();            // 0x44c030
 };
 void* __cdecl Func5a9050(void* id);                        // 0x5a9050
-int   __cdecl VerbIconWeight(int id);                      // 0x4e6920
 struct PropListVec {
     void push_back(void* const& ref);                  // 0x004b54b0
 };
@@ -603,7 +603,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
         void* cfgPtr = cfg.Reset();
         char same = NameCompare(&key, cfgPtr);
         if (same) {
-            int param = VerbIdToIconParam((int)verbId);
+            int param = GetEditorConfigValue((int)verbId);
             BuildNamedIcon(cfg.mp, host, param, rate);
             if (cfg.mp != 0)
                 ((RefCounted*)cfg.mp)->Release();
@@ -769,7 +769,7 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
                 if (keep != 0)
                     ((RefCounted*)keep)->Release();
             }
-            int iconId = VerbIconWeight(*(int*)(verb + 8));
+            int iconId = GetPropIDForAbilityHash(*(int*)(verb + 8));
             if (iconId != 0) {
                 int hash = 0;
                 int found = 0;

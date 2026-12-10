@@ -144,9 +144,9 @@ inline bool IsNaNF(float f)
 // ---- items of slice s00490a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/ScratchSlots.h"
 #include "SP/EditorStandInBase.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace SP { class cISPEditorTactilityManager; }
 namespace SP { ::SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
-void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 struct Vec3 {
     float x, y, z;
     Vec3() {}

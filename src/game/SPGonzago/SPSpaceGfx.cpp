@@ -23,6 +23,8 @@
 #include "rw/math/fpu/VectorTemplates.h"
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+void FUN_01036af0();  // 0x01036af0
+struct RBNode;
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
@@ -470,7 +472,6 @@ int cSPLivingUniverse_GetUniverseContext();                     // 0x01021080
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
 void SpaceGfx_UpdateAudio0();                                   // 0x00c2e4e0
 void SpaceGfx_UpdateAudioN(int nMode, uint32_t nA, uint32_t nB); // 0x00c2e4e0
-void SpaceGfx_UpdateGroup1();                                   // 0x01036af0
 void SpaceGfx_UpdateGroup2();                                   // 0x01037760
 void SpaceGfx_UpdateGroup3(void* pThis, int nArg);              // 0x01034d40
 extern uint8_t gSpaceAudioEnabled0;     // 0x016e06de
@@ -1609,7 +1610,7 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
 {
     int nContext = cSPLivingUniverse_GetUniverseContext();
     if (nContext == 1)
-        SpaceGfx_UpdateGroup1();
+        FUN_01036af0();
     else if (nContext == 2) {
         SpaceGfx_UpdateGroup2();
         SpaceGfx_UpdateGroup3(this, nArg);

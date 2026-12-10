@@ -31,6 +31,7 @@ extern unsigned g_timeout_143dffc;
 #include <time.h>
 #include <new>
 #include <intrin.h>
+int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -421,7 +422,6 @@ struct RehashPolicy {
 }
 namespace EA {
 namespace Trace {
-unsigned __cdecl policy_prime(unsigned n);     // 0x00921340
 }
 }
 namespace EA {
@@ -788,7 +788,7 @@ TraceHashtable_s0092_5770* TraceHashtable_s0092_5770::Init(unsigned a1, unsigned
         pool.mBufEnd = buf;
         pool.mNodeSize = 0xc;
         pool.mAlloc = alloc;
-        unsigned nb = policy_prime(0x40);
+        unsigned nb = FUN_00921340(0x40);
         Init7(nb, a1, a2, a2, a2, a2, &pool);
     }
     RehashPolicy& tmp = u.tmp;

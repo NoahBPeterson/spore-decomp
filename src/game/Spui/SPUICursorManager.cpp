@@ -21,6 +21,8 @@
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*); }  // 0x00921880
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // Win32 imports
@@ -325,7 +327,6 @@ void* __cdecl UI_Window_Ctor(void* mem);                                        
 void* __cdecl operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
                            const char* file, int line);
 CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
-void __cdecl RBTreeErase(eastl::rbtree_node_base* node, eastl::rbtree_node_base* anchor);  // 0x00921880
 IPropertyManagerView* __cdecl SP_PropertyManager();
 float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();
@@ -653,7 +654,7 @@ CursorMapIter CursorMap::Erase(CursorMapIter position)
   CursorNode* node = position.mpNode;
   mnSize = mnSize - 1;
   position.mpNode = RBTreeIncrement(node);
-  RBTreeErase(node, &mAnchor);
+  eastl::RBTreeErase(node, &mAnchor);
   wchar_t* begin = node->mValue.second.mName.mpBegin;
   int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
   if (capBytes > 2 && begin)
@@ -780,7 +781,7 @@ bool cSPUICursorManager::Clear()
     CursorNode* node = static_cast<CursorNode*>(mCursorMap.mAnchor.mpNodeLeft);
     mCursorMap.mnSize--;
     RBTreeIncrement(node);
-    RBTreeErase(node, &mCursorMap.mAnchor);
+    eastl::RBTreeErase(node, &mCursorMap.mAnchor);
     wchar_t* begin = node->mValue.second.mName.mpBegin;
     int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
     if (capBytes > 2 && begin)

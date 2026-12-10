@@ -2,8 +2,8 @@
 // Object file: UTFSpore_Win32/t2ksc.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_FixMul(int, int);  // 0x008d1590
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 
 typedef uint8_t uint8;
 typedef int32_t int32;

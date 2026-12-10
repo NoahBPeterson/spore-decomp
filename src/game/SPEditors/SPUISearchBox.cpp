@@ -20,6 +20,7 @@ extern "C" char g_1400ea4[];
 #include <intrin.h>
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
+namespace SP { class cSPUIAssetBrowser; }
 
 // ---- stubs for the retail functions and data this object file calls but does not own ----
 struct VObj { void** vt; };

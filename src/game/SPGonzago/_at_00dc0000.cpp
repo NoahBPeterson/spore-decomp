@@ -36,7 +36,6 @@ extern float g_fA2c;     // 0x0169fa2c
 extern "C" void* SPGetUFOSimulator();                        // 0x00ffbe50
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
 extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
-extern "C" float RandomSigned(float);                        // 0x00572a60
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
 #include <math.h>
@@ -47,6 +46,7 @@ extern "C" float RandomSigned(float);                        // 0x00572a60
 #include "SP/cGameNounManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
+float RandomSigned(float);  // 0x00572a60
 
 // ---- items of slice s00dc0040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_x444;     // 0x0169f444

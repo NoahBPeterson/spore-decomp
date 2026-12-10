@@ -14,9 +14,10 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include <math.h>
-int GetRecorderState();  // 0x00435e90
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+float CeilToFloat(float);  // 0x0083ce70
 void SetGlobalProperty(int, float);  // 0x005ca880
+int GetRecorderState();  // 0x00435e90
 using SP::cGameNounManager;
 using SP::cVarListSerializer;
 #pragma warning(disable: 4100)
@@ -543,7 +544,6 @@ struct cSPTransform_s00ea_c530 {
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
 cSPVector3_s00ea_c530* normalized_safe(cSPVector3_s00ea_c530* out, const cSPVector3_s00ea_c530* in);    // 0x00449c20
-float      CeilF(float x);                                             // 0x0083ce70
 struct g16c7aa4_t { int32_t pad[0xcc / 4]; int32_t mCC; };
 extern g16c7aa4_t* g_16c7aa4;                                          // 0x016c7aa4
 struct CityMusicVoice {
@@ -1093,7 +1093,7 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
             return;
         RecordEvent4((uint32_t)ev, 0x71bc3009, t, 0);   // 0x00435f40
     } else {
-        long double c = CeilF(t);                    // 0x0083ce70
+        long double c = CeilToFloat(t);                    // 0x0083ce70
         if (m118 == c)
             return;
         m118 = (float)c;

@@ -21,6 +21,7 @@ extern const float _HK_REAL_ONE;                    // 0x01485720 = 1.0f
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
+unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 using SP::cSPTimer;
 
 // ---- items of slice s00da5900 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -42,7 +43,6 @@ void* __cdecl FUN_00b0fd00(void* out, void* v, void* dir, float f);       // 0x0
 Quat* __cdecl FUN_0069b600(Quat* out, const Vec3* f, const Vec3* u);      // 0x0069b600 QuaternionFromFacingAndUp
 void  __cdecl FUN_00da62d0(void* c, void* tribe, u32 lo, u32 hi);         // 0x00da62d0 (this slice)
 void  __cdecl FUN_00da6270(void* c, int order);                           // 0x00da6270 (this slice)
-u64   __cdecl FUN_00da6090(u32 index);            // 0x00da6090 (this slice)
 extern const float g_f169f394;                      // 0x0169f394
 extern const float g_f169f398;                      // 0x0169f398
 extern const float g_f169f39c;                      // 0x0169f39c
@@ -862,7 +862,7 @@ void __cdecl FUN_00da62d0(cSPCreatureCitizen* c, cTribe* tribe, u32 lo, u32 hi)
     {
         c->mpBTree->mStimuli.ClearAll(lo, hi);
         int* p = c->mpBTree->FirstPending();
-        if (p != 0 && FUN_00da6090((u32)*p) == (((u64)hi << 32) | lo)) {
+        if (p != 0 && FUN_00da6090_s00da_5900((u32)*p) == (((u64)hi << 32) | lo)) {
             c->mpBTree->PopFront();
             c->mpBTree->mStimuli.ClearAll(0x1d3fbffa, 0x8124080);
         }

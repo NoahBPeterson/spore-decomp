@@ -20,6 +20,7 @@ extern char dv_a[], dv_b[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "cSPUIMessageBox.h"
+unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __stdcall f_9512c0();
@@ -395,7 +396,6 @@ VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* ds
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
                             VecRec* dst);                                           // 0x80b970
-void __cdecl FUN_0080b170(Win* w, char animate, float a, float b, float c);         // 0x80b170
 void* __cdecl GameAlloc(unsigned int size, const char* name, int a, int b,
                         const char* file, int line);                                // 0xf473a0
 struct RecVec {

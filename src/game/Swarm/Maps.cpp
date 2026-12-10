@@ -15,6 +15,8 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { class IStream; } }
 using EA::IO::IStream;
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)

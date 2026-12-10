@@ -98,7 +98,6 @@ void  __cdecl FUN_00dd6740(void* a, void* b, u32 c);                // 0x00dd674
 void  __cdecl FUN_00579bd0(void* a, void* b, u32 c);                // 0x00579bd0
 void  __cdecl EA_ConvertToString16(void* out, void* in, u32 n);     // 0x0093c5a0
 u8    __cdecl FUN_00ba99f0(void* a, int b, void* c, void* d);       // 0x00ba99f0
-u8    __cdecl FUN_00acaf80(void* a, int b, void* c, void* d);       // 0x00acaf80
 void* __cdecl FUN_00b96130(void* a, void* b, void* c);              // 0x00b96130
 void* __cdecl FUN_009360d0();                                       // 0x009360d0
 void  __cdecl FUN_00bb9b00(int a, int b);                           // 0x00bb9b00
@@ -156,6 +155,7 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
+char FUN_00acaf80(void*, char const*, void*, void const*);  // 0x00acaf80
 int FUN_00bef920(int);  // 0x00bef920
 void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>

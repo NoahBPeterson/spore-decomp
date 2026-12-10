@@ -20,6 +20,11 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #include <xmmintrin.h>
 #include <new>
 #include <math.h>
+namespace rw { namespace graphics { class EmbeddedState; } }
+namespace SP { void SetShaderData(::rw::graphics::EmbeddedState*); }  // 0x00777b50
+struct cIntPair;
+cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
+void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 void FUN_00777c10();  // 0x00777c10
@@ -346,7 +351,6 @@ extern cMatrix44Raw  g_xfLocal;       // 0x016fa4f0
 
 extern "C" void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);               // 0x011e0744
 extern "C" void  __cdecl CopyWords(void* dst, void* src, unsigned bytes);                         // 0x011e0744
-extern "C" void  __cdecl SetShaderDataC(CompiledState*);                                          // 0x00777b50
 extern "C" int   __cdecl VertexDescriptor_AreEqual(const void*, const void*);                     // 0x011f2e70
 extern "C" void  __cdecl rw_AllocSerialized();                                                    // 0x007c5490
 extern "C" void  __cdecl ExportMeshesFromArena(int r, int outVec);                                // 0x00730210
@@ -611,9 +615,7 @@ cRefPairAR* __cdecl LowerBound42dd00(cRefPairAR* first, cRefPairAR* last, const 
 
 void* __cdecl H_uninit_copy12(void* first, void* last, void* dest);   // 0x00a11310
 cIntPair* __cdecl H_uninit_copy8(void* first, void* last, void* dest);    // 0x0099efa0
-cIntPair* __cdecl H_copy8(void* first, void* last, void* dest);           // 0x004554f0
 void  __cdecl H_move8(void* out, void* a, void* b, void* c, void* d); // 0x0076ffd0
-void  __cdecl H_copy_backward8(void* first, void* last, void* destEnd); // 0x0073fe50
 void  __cdecl H_fill8(void* first, void* last, const cIntPair* value); // 0x00a52da0
 void  __cdecl H_fill_n8(void* dest, uint32_t n, const cIntPair* value); // 0x006ac440
 void  __cdecl H_copy8b(void* first, void* last, void* dest);          // 0x00ac4440
@@ -3133,7 +3135,7 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
     CompiledState* cs = (idx < (unsigned)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin) && (_ReadWriteBarrier(), v = mResourceInfo.c.mpBegin[idx])) ? *(CompiledState**)((char*)v + 4) : 0;
     cShaderDataObj* sd = (cShaderDataObj*)(idx < (unsigned)(mResourceInfo.refs.mpEnd - mResourceInfo.refs.mpBegin) ? ((const cRefPtr*)mResourceInfo.refs.mpBegin)[(_ReadWriteBarrier(), idx)] : (const cRefPtr&)cRefPtr()).p;
     if (cs) {
-        SetShaderDataC(cs);
+        SP::SetShaderData(cs);
         cs->Dispatch();
     }
     cVertDesc* vd = *obj->mVertDesc;
@@ -3809,7 +3811,7 @@ void cPair8Vector::DoInsertValues(cIntPair* pos, uint32_t n, const cIntPair& val
                 cIntPair* t;
                 H_move8(&t, mid, oldEnd, oldEnd, mid);
                 mpEnd += n;
-                H_copy_backward8(pos, mid, oldEnd);
+                copy_backward8(pos, mid, oldEnd);
                 H_fill8(pos, pos + n, &tmp);
             } else {
                 uint32_t extra = n - after;
@@ -3856,7 +3858,7 @@ void cPair8Vector::DoInsertRange(cIntPair* pos, cIntPair* first, cIntPair* last,
             cIntPair* t;
             H_move8(&t, mid, oldEnd, oldEnd, mid);
             mpEnd += n;
-            H_copy_backward8(pos, mid, oldEnd);
+            copy_backward8(pos, mid, oldEnd);
             H_copy8b(first, last, pos);
         } else {
             cIntPair* mid = first + after;
@@ -3865,7 +3867,7 @@ void cPair8Vector::DoInsertRange(cIntPair* pos, cIntPair* first, cIntPair* last,
             cIntPair* t;
             H_move8(&t, pos, oldEnd, mpEnd, (void*)after);
             mpEnd += after;
-            H_copy8(first, mid, pos);
+            DoFreeNodes(first, mid, pos);
         }
     } else {
         uint32_t prev = (uint32_t)(mpEnd - mpBegin);

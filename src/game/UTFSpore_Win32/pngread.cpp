@@ -15,6 +15,9 @@ extern "C" int          __stdcall gseek(void* h, long off, int whence);         
 extern "C" void*        __cdecl memset(void* dst, int v, unsigned int n);           // 0x011e073e
 extern "C" char*        __cdecl strcpy(char* dst, const char* src);                 // 0x011e0744
 #include <setjmp.h>
+struct png_info_def;
+struct png_struct_def;
+void png_read_info(png_struct_def*, png_info_def*);  // 0x0086b750
 #pragma function(memset)
 
 // ---- items of slice s0084dcd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -140,7 +143,6 @@ extern "C" png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, 
                                                         png_free_ptr);                 // 0x0086b500
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
 extern "C" void        __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);    // 0x0086d910
-extern "C" void        __cdecl png_read_info(png_structp, png_infop);                  // 0x0086b750
 extern "C" void        __cdecl png_read_image(png_structp, png_bytep*);                // 0x0086c240
 extern "C" void        __cdecl png_read_update_info(png_structp, png_infop);           // 0x0086bd40
 extern "C" void        __cdecl png_destroy_read_struct(png_structp*, png_infop*, png_infop*);// 0x0086c540
@@ -163,7 +165,6 @@ extern "C" png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, 
                                                         png_free_ptr);                 // 0x0086b500
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
 extern "C" void        __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);    // 0x0086d910
-extern "C" void        __cdecl png_read_info(png_structp, png_infop);                  // 0x0086b750
 extern "C" void        __cdecl png_read_image(png_structp, png_bytep*);                // 0x0086c240
 extern "C" void        __cdecl png_read_update_info(png_structp, png_infop);           // 0x0086bd40
 extern "C" void        __cdecl png_destroy_read_struct(png_structp*, png_infop*, png_infop*);// 0x0086c540

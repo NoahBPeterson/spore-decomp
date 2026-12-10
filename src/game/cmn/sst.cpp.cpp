@@ -5,6 +5,12 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+int F_0113f750(int);  // 0x0113f750
+int F_0113f6c0(int);  // 0x0113f6c0
+void FUN_011406e0(int);  // 0x011406e0
+int F_0113f9b0(int);  // 0x0113f9b0
+void F_0113fec0(int);  // 0x0113fec0
+void SNDMEMI_alloc(void*, int);  // 0x0113ec90
 int F_0113f720(int);  // 0x0113f720
 
 namespace rw {
@@ -163,20 +169,14 @@ struct SndFormatHeader {
 
 void*  SNDI_openStream(int handle, void* params, void* header, void* extra);          // 0x0113f250
 int    SNDI_getFirstVoice(int h);                                                     // 0x01141150
-int    SNDI_enableVoice(int a);                                                       // 0x0113fec0
-int    SNDI_updateVoicePan(int a);                                                    // 0x011406e0
 int    SNDI_setDspParams(int a, void* b);                                             // 0x011405e0
 int    SNDI_getLineIndex(unsigned a);                                                 // 0x01141270
 int    SNDI_removeLineNode(SndLineQueue* queue, int v);                               // 0x01141230
 int    SNDI_freeLineNode(int* pool, int v);                                           // 0x011411a0
 int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5);  // 0x011412b0
 int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
-int    SNDI_stopStream(int handle);                                                   // 0x0113f9b0
-int    SNDI_closeStream(int handle);                                                  // 0x0113f750
-int    SNDI_getPacketCount(int handle);                                               // 0x0113f6c0
 void   SND_lock();                                                                    // 0x01133450
 void   SND_unlock();                                                                  // 0x01133460
-void   SNDMEMI_alloc(void* p, int size);                                              // 0x0113ec90
 void   SNDI_removeCallback(void* proc);                                               // 0x011416b0
 int    SNDPKTPLAY_submit(int handle, SndPacket* packet);                              // 0x0113f5c0
 
@@ -245,7 +245,7 @@ void SndStream_startStream(SndStreamState* self)
         int v = self->channels[c].volume;
         slot.vol1 = v;
         slot.vol2 = v;
-        SNDI_enableVoice(s);
+        F_0113fec0(s);
     }
     if (self->hasPanOverride == 0) {
         unsigned n2 = self->numChannels;
@@ -261,7 +261,7 @@ void SndStream_startStream(SndStreamState* self)
                 if (self->channels[c].panMode == 0)
                     slot.pan = static_cast<uint16_t>((static_cast<uint16_t>(g_defaultPanTable[k + n2 * 6]) * 0x100) + slot.pan);
             }
-            SNDI_updateVoicePan(s);
+            FUN_011406e0(s);
         }
     }
     if (self->hasDspParams != 0)
@@ -443,7 +443,7 @@ int SndStream_purge(int index)
         g_streamStates[index] != 0) {
         SndStreamState* s = g_streamStates[index];
         if (s->voiceHandle >= 0)
-            SNDI_stopStream(s->streamHandle);
+            F_0113f9b0(s->streamHandle);
         s->voiceHandle = -1;
         if (s->isExternalStream == 0)
             s->stream->Close();
@@ -518,7 +518,7 @@ void SndStream_parseChunk()
                     s->activeHeader[k] = s->pendingHeader[k];
                 s->formatPair = t;
                 s->channelMem[0] = 0;
-                SNDI_stopStream(v);
+                F_0113f9b0(v);
                 SndStream_startStream(s);
             }
 
@@ -527,7 +527,7 @@ void SndStream_parseChunk()
 
             int n = 8;
             if (s->state == 1) {
-                n = SNDI_getPacketCount(s->streamHandle);
+                n = F_0113f6c0(s->streamHandle);
                 if (n < 1)
                     continue;
             }
@@ -574,7 +574,7 @@ int SndStream_destroy(int index)
             SNDI_removeCallback(reinterpret_cast<void*>(&SndStream_parseChunk));
             g_streamActive = 0;
         }
-        SNDI_closeStream(s->streamHandle);
+        F_0113f750(s->streamHandle);
         g_streamStates[index] = 0;
         SND_unlock();
         if (s->isExternalStream == 0)

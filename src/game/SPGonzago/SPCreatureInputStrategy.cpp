@@ -32,6 +32,7 @@
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
 int GetRecorderState();  // 0x00435e90
+void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 void FUN_00b676a0();  // 0x00b676a0
 using EA::COM::IRefCount;
@@ -1159,7 +1160,6 @@ namespace SP {
 int IsHUDHidden();                                           // 0x00d2e490
 }
 namespace SP {
-void SetHUDHidden(int hidden, int animate);                  // 0x00d2e4a0
 }
 namespace SP {
 }
@@ -3662,7 +3662,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     return true;
 
   case 0x13cdf6fa:
-    SetHUDHidden(IsHUDHidden() == 0, 1);
+    SetCreatureDisplayMode(IsHUDHidden() == 0, 1);
     return true;
 
   case 0x50e6232d: {

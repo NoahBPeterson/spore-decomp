@@ -7,13 +7,13 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+void FUN_00799320(float*, float*);  // 0x00799320
 
 #pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd)
 
 typedef unsigned int uint;
 
 // unnamed retail callees and globals (address in the comment)
-extern void FUN_00799320(float* dst, const float* src);                                          // 0x00799320
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void operator_delete__(void* p);
 extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,

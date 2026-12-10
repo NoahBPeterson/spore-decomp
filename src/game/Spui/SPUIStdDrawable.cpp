@@ -13,6 +13,7 @@
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include <intrin.h>
 #include <stddef.h>
+double iat_floor(double);  // 0x011e0906
 
 using EA::COM::AutoRefCount;
 using EA::RectT;
@@ -40,7 +41,6 @@ extern char g_vtblEditorResource;                                      // 0x13eb
 extern char g_vtblContentValidation;                                   // 0x13ec458
 
 extern "C" void __cdecl InitImageInfoSerItem(SerInfo *, void *);       // 0x8304a0
-extern "C" double __cdecl TypesetterValidate(double);                  // 0x11e0906
 
 namespace EA { namespace UTFWin {
 struct Point2D_tmp {
@@ -246,10 +246,10 @@ float *ScaleAndOffsetRect(float * __restrict dst, float *a, float *b, float *c)
     float f2 = a[1]; dst[1] = f2;
     float f3 = a[2]; dst[2] = f3;
     float f4 = a[3]; dst[3] = f4;
-    float d6 = TypesetterValidate(((b[0] - 1.0f) * (f3 - f1)) * 0.5f);
-    float d7 = TypesetterValidate(((b[1] - 1.0f) * (f4 - f2)) * 0.5f);
-    float d8 = TypesetterValidate(c[1]);
-    float d9 = TypesetterValidate(c[0]);
+    float d6 = iat_floor(((b[0] - 1.0f) * (f3 - f1)) * 0.5f);
+    float d7 = iat_floor(((b[1] - 1.0f) * (f4 - f2)) * 0.5f);
+    float d8 = iat_floor(c[1]);
+    float d9 = iat_floor(c[0]);
     dst[0] = (dst[0] - d6) + d9;
     dst[1] = (dst[1] - d7) + d8;
     dst[2] = (dst[2] + d9) + d6;
@@ -538,10 +538,10 @@ void SPUIStdDrawable::DrawWithImageInfo(EA::UTFWin::Draw2D &draw, const RectT<fl
     }
     ScaleAndOffsetRect(&rect.mLeft, const_cast<float *>(&area.mLeft), scale, offset);
     if (flags == 0) {
-        rect.mLeft = static_cast<float>(TypesetterValidate(rect.mLeft));
-        rect.mRight = static_cast<float>(TypesetterValidate(rect.mRight));
-        rect.mTop = static_cast<float>(TypesetterValidate(rect.mTop));
-        rect.mBottom = static_cast<float>(TypesetterValidate(rect.mBottom));
+        rect.mLeft = static_cast<float>(iat_floor(rect.mLeft));
+        rect.mRight = static_cast<float>(iat_floor(rect.mRight));
+        rect.mTop = static_cast<float>(iat_floor(rect.mTop));
+        rect.mBottom = static_cast<float>(iat_floor(rect.mBottom));
     }
     draw.Blt(rect, icon, uvRect);
 }

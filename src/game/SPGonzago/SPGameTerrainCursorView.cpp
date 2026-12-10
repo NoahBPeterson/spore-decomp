@@ -16,6 +16,7 @@
 #include "EA/UTFWin/AllocAligned.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cIModelWorld; }
 using SP::cAnimatingCreature;
 
 // ---- items of slice s00e8d0e0 begin (TODO(rewrite): local stubs, replace by canonical classes)

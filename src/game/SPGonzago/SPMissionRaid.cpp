@@ -20,6 +20,7 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+void* FUN_01021370();  // 0x01021370
 int FUN_0102b010(void*, unsigned int, unsigned int);  // 0x0102b010
 using SP::cSpatialObject;
 using SP::cEmpire;
@@ -687,7 +688,6 @@ namespace SP {
 void*   FUN_0107bcb0();                                   // 0x107bcb0 (global getter)
 }
 namespace SP {
-cPlanetRecord_s00c5_c860* GetPlayerHomePlanet();                  // 0x1021370
 }
 namespace SP {
 int     FUN_00c702f0(cPlanetRecord_s00c5_c860* p);                   // cdecl
@@ -2173,7 +2173,7 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
     if (avatarID == attackerID)
         return;
 
-    if (planet == GetPlayerHomePlanet()) {
+    if (planet == FUN_01021370()) {
         int owner = ((cGameDataStub*)FUN_0107bcb0())->GetGameDataOwner();
         if (FUN_00c702f0(planet) < owner)
             return;

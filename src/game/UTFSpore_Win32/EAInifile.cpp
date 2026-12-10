@@ -12,6 +12,10 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
+struct PairStr;
+void* eastl_do_copy_backward(PairStr*, PairStr*, PairStr*);  // 0x00933b00
+struct PairStr;
+void* eastl_do_move_commit(PairStr*, PairStr*, PairStr*);  // 0x00933a90
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 
 __forceinline void* operator new(unsigned, void* p) { return p; }
@@ -135,8 +139,6 @@ struct PairStr {
 };
 
 PairStr* __cdecl uninitialized_move(PairStr* first, PairStr* last, PairStr* dest); // 0x00933a50
-PairStr* __cdecl move_commit(PairStr* first, PairStr* last, PairStr* dest);        // 0x00933a90
-PairStr* __cdecl copy_backward(PairStr* first, PairStr* last, PairStr* dest);      // 0x00933b00
 
 struct PairVec {
     PairStr* mpBegin;     // +0x00
@@ -836,7 +838,7 @@ void PairVec::insert(PairStr* position, const PairStr& value)
             ++pValue;
         if (mpEnd)
             new (mpEnd) PairStr(*(mpEnd - 1));
-        copy_backward(position, mpEnd - 1, mpEnd);
+        eastl_do_copy_backward(position, mpEnd - 1, mpEnd);
         if (pValue != position)
             position->first.assign(pValue->first.mpBegin, pValue->first.mpEnd);
         if (&pValue->second != &position->second)
@@ -858,11 +860,11 @@ void PairVec::insert(PairStr* position, const PairStr& value)
             reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1));
     }
     PairStr* newPos = uninitialized_move(mpBegin, position, newBuf);
-    move_commit(mpBegin, position, newBuf);
+    eastl_do_move_commit(mpBegin, position, newBuf);
     if (newPos)
         new (newPos) PairStr(value);
     PairStr* newEnd = uninitialized_move(position, mpEnd, newPos + 1);
-    move_commit(position, mpEnd, newPos + 1);
+    eastl_do_move_commit(position, mpEnd, newPos + 1);
     if (mpBegin && reinterpret_cast<ArrayCookie*>(mpBegin)[-1].mSize != 0)
         operator delete[](mpBegin);
     mpBegin = newBuf;

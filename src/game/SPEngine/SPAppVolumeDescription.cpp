@@ -7,6 +7,7 @@
 #include "EA/ArgScript/cArguments.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s007ee060 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -267,9 +268,8 @@ void VolumeCmd::Color(EA::ArgScript::cArguments_s007e_e060* args)
 extern "C" void VolumeMaterialCommand(int* self, EA::ArgScript::cArguments_s007e_e060* args)
 {
   char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
-  extern uint32_t HashName(const char*, uint32_t, int);   // 0x00932e80 (equiv t3)
   void* arg = (void*)const_cast<char*>(*p);
-  uint32_t h = HashName((const char*)arg, 0x811c9dc5, 1);
+  uint32_t h = EA::Hash::FNV1_String8((const char*)arg, 0x811c9dc5, 1);
   int dst = *(int*)((char*)self + 0xc);
   *(uint32_t*)(dst + 0x30) = h;
   *(uint32_t*)(dst + 0x34) = 0;

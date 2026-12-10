@@ -28,7 +28,6 @@ extern const SHTriple kBasisTriples5[];                         // 0x0153a670
 
 static inline float isqrt(const float* p) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_load_ss(p))); }
 void SP_MultiplySH(int count, const void* a, const void* b, void* out, const SHTriple* triples);
-float EvalSHBasisScalar(float theta, unsigned m, float phi, float extra); // 0x00783130
 static inline const float* shVec(const __m128* base, int idx) { return reinterpret_cast<const float*>(base + idx); }
 static inline float* shVecMut(__m128* base, int idx) { return reinterpret_cast<float*>(base + idx); }
 static inline void shAddDiagonal(__m128* po, const __m128* pa, const __m128* pb, int acc, int i, int j, float wt)
@@ -47,7 +46,6 @@ static inline void shAddCross(__m128* po, const __m128* pa, const __m128* pb, in
     _mm_store_ps(shVecMut(po, acc), v);
 }
 
-void BuildGroundBounceConsts(float* out); // 0x00783380
 void SP_MirrorSHInZ(int n, float* data);
 void SP_ApplyDiffuseReflection(int n, const float* lit, const float* diff, float* out);
 
@@ -81,6 +79,8 @@ static inline double S(double v) { return sqrt(v); }
 // ---- items of slice s007864c0 begin
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
+float FUN_00783130(float, unsigned int, float, float);  // 0x00783130
+void CalcHemisphereZH(float*);  // 0x00783380
 
 // Spherical-harmonic rotation coefficients.  Dynamically initialised here (0x012e4a10..0x012e4c70); RotateSH reads the
 // ones in this table as floats and evaluates every other coefficient in place.
@@ -472,7 +472,7 @@ void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* 
                     ++l;
                 union { int i; float f; } tb;   // the original passes l's bit pattern as a float
                 tb.i = l;
-                float g = EvalSHBasisScalar(tb.f, (unsigned)(m - l * (l + 1)), acosv, phi) * sinc;
+                float g = FUN_00783130(tb.f, (unsigned)(m - l * (l + 1)), acosv, phi) * sinc;
                 o[0] += ch2 * g;
                 o[1] += ch1 * g;
                 o[2] += ch0 * g;
@@ -536,7 +536,7 @@ void SP_AddGroundBounce(int order, float* sh, const float* lit, const float* dif
     float basis[103];
     float work[100];
 
-    BuildGroundBounceConsts(consts);
+    CalcHemisphereZH(consts);
     memset(work, 0, n * 16);
 
     for (int i = 0; i < order; ++i) {

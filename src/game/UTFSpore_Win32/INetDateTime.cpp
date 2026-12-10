@@ -14,6 +14,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 #ifndef S00946DC0_H
 #endif
 #include <intrin.h>
+namespace EA { namespace Internet { unsigned int WeekdayStringToInteger(char const*, bool); } }  // 0x00947480
 
 // ---- items of slice s00946dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
@@ -67,7 +68,6 @@ inline void StrStubRelease(StrStub* s) {
 void  __cdecl operator delete(void*) throw();
 extern const int kMonthDayOffset[13];            // 0x0143f578
 int  GetDateTypeFromString(const eastl::StrStub* s);            // 0x00947540
-int  WeekdayStringToInteger(const char* str, bool longNames);   // 0x00947480
 int  MonthStringToInteger(const char* str);                     // 0x00947500
 __int64 TimeToSeconds(int weekday, int day, int month, int year, int yday,
                       int hour, int minute, int second);        // 0x00947410
@@ -97,7 +97,7 @@ unsigned int TimeToSeconds(unsigned int weekday, unsigned int day, unsigned int 
 // @ 0x00947480
 namespace EA {
 namespace Internet {
-unsigned int WeekdayStringToInteger(char const * str, bool longNames)
+unsigned int EA::Internet::WeekdayStringToInteger(char const * str, bool longNames)
 {
     static const char kLongWeekdayNames[7][10] = {
         "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
@@ -279,7 +279,7 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
                 eastl::StrStubRelease(&tmp);
                 return false;
             }
-        *weekday = WeekdayStringToInteger(b[0], true);
+        *weekday = EA::Internet::WeekdayStringToInteger(b[0], true);
         *day = atoi(b[1]);
         *month = MonthStringToInteger(b[2]);
         {

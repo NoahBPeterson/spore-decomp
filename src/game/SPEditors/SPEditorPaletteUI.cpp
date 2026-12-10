@@ -22,8 +22,8 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void SetGlobalProperty(int, float);  // 0x005ca880
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void KillSeti(int);  // 0x004a88d0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 using SP::cString;

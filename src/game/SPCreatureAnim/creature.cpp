@@ -19,6 +19,7 @@
 #include <stddef.h>
 #include "checkerlib/matrix_3x3.h"
 #include <xmmintrin.h>
+float* NormalizeVec3(float*, float const*, float*);  // 0x009a49d0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 
 // Data owned by this file (retail .data / .rdata; names from how the code uses them).
@@ -317,7 +318,6 @@ static const float kMaxFloat = 3.402823466e+38F;
 extern "C" double sqrt(double);
 extern "C" void* FUN_0099c310(void* out, void* a, void* b);      // 0x0099c310
 extern "C" void  FUN_009b4ba0(void* out, void* q, void* v);      // 0x009b4ba0
-extern "C" void* FUN_009a49d0(void* out, void* v, int f);        // 0x009a49d0
 int* __fastcall GetPoliticalID(int this_);                       // 0x0097e850
 int* __fastcall FUN_00a09f50(int this_);                         // 0x00a09f50
 int* __fastcall FUN_00ff3ba0(int this_);                         // 0x00ff3ba0
@@ -1987,7 +1987,6 @@ struct creature_static_data_s009b_3e40 {
     void FUN_009b4ce0();
 };
 }
-void NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
 // ---- items of slice s009b3e40 end
 
 // ---- items of slice s009b4e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4639,7 +4638,7 @@ void __fastcall FUN_009b7da0(int param_1, int dummy, float param_2)
                 *(float*)(param_1 + 0x20) * *(float*)(param_1 + 0x20) <= 0.01f) {
                 fVar5b = 0.0f;
             } else {
-                float* pfVar3b = (float*)FUN_009a49d0(dir, (float*)(param_1 + 0x18), 0);
+                float* pfVar3b = (float*)NormalizeVec3(dir, (float*)(param_1 + 0x18), 0);
                 fVar6b = pfVar3b[0];
                 fVar5b = pfVar3b[1];
                 fVar10 = pfVar3b[2];
@@ -4660,7 +4659,7 @@ void __fastcall FUN_009b7da0(int param_1, int dummy, float param_2)
         if (((*(char**)(param_1 + 0x1688) != 0) && (**(char**)(param_1 + 0x1688) != '\0')) &&
             (0.01f < (fVar1 * fVar1 + *(float*)(param_1 + 0x1c) * *(float*)(param_1 + 0x1c)) +
                       *(float*)(param_1 + 0x20) * *(float*)(param_1 + 0x20))) {
-            float* pfVar3b = (float*)FUN_009a49d0(dir, (float*)(param_1 + 0x18), 0);
+            float* pfVar3b = (float*)NormalizeVec3(dir, (float*)(param_1 + 0x18), 0);
             fVar6b = pfVar3b[0];
             fVar5b = pfVar3b[1];
             fVar10 = pfVar3b[2];

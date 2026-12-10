@@ -16,6 +16,7 @@
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void ShutdownLayoutStack();  // 0x00dd5950
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 
@@ -492,7 +493,6 @@ struct EventLogShutdownBase {
 // ---- items of slice s00dd6da0 end
 
 // ---- items of slice s00dd7160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void ModuleCleanup_s00dd_7160();  // 0x00dd5950
 struct IRefObj_s00dd_7160 {
     virtual int AddRef();
     virtual int Release();
@@ -1193,7 +1193,7 @@ Manager_s00dd_7160::~Manager_s00dd_7160()
         Remove(mEntries.mpNodeLeft->mKey);
     delete mpOwned;
     mpOwned = 0;
-    ModuleCleanup_s00dd_7160();
+    ShutdownLayoutStack();
     if (mpHelper)
         mpHelper->Release();
 }

@@ -36,6 +36,7 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
 #include "SP/cPropertyList.h"
 #include "cSPVector4.h"
 #include "EA/Messaging/IHandler.h"
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace eastl { int CompareI(char const*, char const*, unsigned int); }  // 0x00606ea0
 
@@ -1681,7 +1682,6 @@ class IPropertyManager {
 }
 namespace SP {
 namespace Pollen {
-void* GetSaveArea(uint32_t group);                                            // 0x006b1f90
 }
 }
 namespace SP {
@@ -2441,7 +2441,7 @@ void cAuthManager_s0060_87b0::SavePrefs()
     prop.SetValueBool(mbPrompt);
     pList->SetProperty(0x440a514, &prop);
   }
-  void* pSaveArea = GetSaveArea(0x11ac192);
+  void* pSaveArea = SP_GetSaveArea(0x11ac192);
   if (pSaveArea) {
     SaveNamedResource(pList, kLoginPrefsName, pSaveArea);
     EA::AutoRefCount_s0060_87b0<IPropertyList> pExisting;

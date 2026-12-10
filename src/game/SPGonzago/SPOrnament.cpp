@@ -47,6 +47,7 @@ extern "C" char g_146c56c[];
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/UTFWin/ISerializer.h"
+void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 using EA::UTFWin::ISerializer;
 using SP::cVarListSerializer;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -616,7 +617,6 @@ public:
 void* __cdecl FUN_00951740(void** ppOut, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, tAnalysisInfo* pDst, tAnalysisInfo* pPos); // 0x00951740
 void* __cdecl FUN_00abced0(tAnalysisInfo* pDstEnd, tAnalysisInfo* pBegin, tAnalysisInfo* pEnd);   // 0x00abced0
 void  __cdecl FUN_00a177f0(tAnalysisInfo* pBegin, tAnalysisInfo* pEnd, const tAnalysisInfo* pValue); // 0x00a177f0
-void* __cdecl FUN_006a4100(tAnalysisInfo* pDst, int32_t nCount, const tAnalysisInfo* pValue);     // 0x006a4100
 void* __cdecl FUN_007ec550(void* pDst, const void* pSrc, uint32_t nBytes);                        // 0x007ec550
 template <typename T>
 inline const T& tMax(const T& a, const T& b)
@@ -1111,7 +1111,7 @@ void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tA
         if (nCapacity != 0)
             pNew = (tAnalysisInfo*)operator_new(nCapacity * sizeof(tAnalysisInfo), g_szSimulator, 0, 0, g_szEastlFile, 0xd1);
         void* pMid = FUN_007ec550(mpBegin, pPosition, (uint32_t)pNew);
-        FUN_006a4100((tAnalysisInfo*)pMid, (int32_t)nCount, &value);
+        CopyVec12((tAnalysisInfo*)pMid, (int32_t)nCount, &value);
         uint32_t nBytes = nCount * sizeof(tAnalysisInfo);
         void* pEnd = FUN_007ec550(pPosition, mpEnd, (uint32_t)((uint8_t*)pMid + nBytes));
         if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
@@ -1140,7 +1140,7 @@ void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tA
     else
     {
         uint32_t nExtra = nCount - nElements;
-        FUN_006a4100(mpEnd, (int32_t)nExtra, &copy);
+        CopyVec12(mpEnd, (int32_t)nExtra, &copy);
         tAnalysisInfo* pOldEnd = mpEnd;
         mpEnd = (tAnalysisInfo*)((uint8_t*)mpEnd + nExtra * sizeof(tAnalysisInfo));
         void* pOut = 0;

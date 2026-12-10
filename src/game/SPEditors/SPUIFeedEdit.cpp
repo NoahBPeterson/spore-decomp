@@ -53,8 +53,14 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
-char FUN_00e00ac0_impl();  // 0x00e00ac0
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
+bool ShowSettingsWindow(int);  // 0x006035d0
+void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
 char FUN_00809db0(void*, void const*);  // 0x00809db0
+namespace EA { namespace UTFWin { class Image; } }
+::EA::UTFWin::Image* GetImageFromTexture(int, int, int, int);  // 0x008060d0
+int __stdcall _E366(int);  // 0x00f3b2c0
+char FUN_00e00ac0_impl();  // 0x00e00ac0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
@@ -88,7 +94,6 @@ struct cXHTMLFrameSet {
   bool HandleFormSubmit(void* win, void* form);                              // 0x009978b0
   void FUN_00997140();
 };
-float GetElapsedSeconds_f(); // 0x00805080 (SetMode uses the float ABI; older stubs keep their void* cast)
 void SetWindowImage(void* w, uint32_t* key, int flags);
 void* FUN_0067de40();                                  // 0x0067de40
 void MessageServer_Unsub(void* h, uint32_t id, int y); // 0x0067dcc0 (equiv t2)
@@ -890,7 +895,6 @@ struct FilterDB {
     FilterRec* mpFilterEnd;        // +0xb8
 };
 FilterDB* __cdecl GetFilterDB();   // 0x0067cb30
-void* __cdecl GetImageFromTexture(int a, int b, int c, int d);   // 0x008060d0
 struct Cons {                      // SP::FunctionalMatch::Constraint, 0x24 bytes
     uint32_t mParameter, mType;
     int mMin, mMax;
@@ -1168,9 +1172,7 @@ cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
 cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
 int             __cdecl GetCurrentGameMode();        // 0x00b5b800
-void            __cdecl ShowSettingsWindow(int mode);          // 0x006035d0
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
-int             __stdcall HintForState(int state);   // 0x00f3b2c0 ($E366)
 struct cVerbIconTray {
 virtual void v0();
 virtual void v1();
@@ -1673,7 +1675,6 @@ struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
 void* __cdecl SP_CheatManager(void);                           // 0x67de20
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
 void* __cdecl FUN_00b3d310(void);
@@ -2189,7 +2190,6 @@ struct cSPUILayout_s00ed_6720 {
     bool     IsVisible();                            // 0x00810070
     IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
-void __cdecl UI_CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
@@ -2349,7 +2349,7 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
     mpEmptyWin->SetFlag(1, false);
     mpButtonWin->SetFlag(1, false);
   } else if (mode == kModeFlash) {
-    mfBlinkStart = GetElapsedSeconds_f();
+    mfBlinkStart = SPUIHelpers::GetElapsedSeconds();
     mpAssetWin->SetFlag(1, true);
     mpBackdropWin->SetFlag(1, true);
     mpGlowWin->SetFlag(1, true);
@@ -2382,7 +2382,7 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
 bool SP::cSPUIFeedEditAssetView::OnTick(EA::UTFWin::IWindow* win)
 {
   if (win == mpRootWin && mnMode == kModeFlash && 0.0f < mfBlinkStart) {
-    if (0.35f < GetElapsedSeconds_f() - mfBlinkStart) {
+    if (0.35f < SPUIHelpers::GetElapsedSeconds() - mfBlinkStart) {
       SetMode(kModeNormal);
       if (mpRootWin && mTickMask) {
         mTickMask = 0;
@@ -3911,7 +3911,7 @@ void FUN_00ed4930(void)
     char* g = g_16c7aa4_s00ed_4730;
     ((S_ef72c0*)*(int*)(g + 0xd4))->f();
     ((S_644b10*)buf)->f();
-    SP_ShowContextSensitiveSporepedia(buf);
+    ShowContextSensitiveSporepedia(buf);
     ((S_644b60*)buf)->f();
 }
 
@@ -5337,7 +5337,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
             return false;
         }
         void* where = (p != 0) ? (char*)p + 0xc : 0;
-        UI_CalloutMessageBox(where, &g_15ac184);
+        FUN_00809db0(where, &g_15ac184);
         mCalloutKey = g_15ac184.a;
         return false;
     }
@@ -5595,7 +5595,7 @@ void Panel::FUN_00ed76e0(int mode)
     }
 
     key.a = 0; key.b = 0; key.c = 0;
-    int hint = HintForState(mode);
+    int hint = _E366(mode);
     switch (sel)
     {
     case 3:
@@ -5664,7 +5664,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             else               key = g_15ac250;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(*out);
+            int hint = _E366(*out);
             key = g_15ac25c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
@@ -5690,7 +5690,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             else               key = g_15ac250;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(*out);
+            int hint = _E366(*out);
             key = g_15ac25c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
@@ -5717,7 +5717,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             else               key = g_15ac220;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(*out);
+            int hint = _E366(*out);
             key = g_15ac22c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;

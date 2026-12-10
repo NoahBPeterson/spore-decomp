@@ -11,6 +11,8 @@
 #include <math.h>
 #include <string.h>
 #include <new>
+void ConvertDXT3ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ab0
+void ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char const*, int, int, int);  // 0x007c2ee0
 #pragma pack(push,1)
 #pragma pack(pop)
 
@@ -19,8 +21,6 @@ static inline void* shallow_new_layout(unsigned size) { return operator new[](si
 void  __cdecl operator_delete__(void* p);                                                // 0x00F47380
 void* __cdecl operator_new__(void* dst, int val, int count);                             // 0x011E073E
 void __cdecl ConvertDXT1ToARGB8888(unsigned int*, int, unsigned short*, int, int, int);  // 0x007C2880
-void __cdecl ConvertDXT3ToARGB8888(unsigned char*, int, unsigned char*, int, int, int);  // 0x007C2AB0
-void __cdecl ConvertDXT5ToARGB8888(unsigned char*, int, unsigned char*, int, int, int);  // 0x007C2EE0
 struct Raster      // rw::graphics::Raster (0x0c=width u16, 0x0e=height u16)
 {
     unsigned D3D9GetMipLevelSize(int level);                     // 0x011F0000

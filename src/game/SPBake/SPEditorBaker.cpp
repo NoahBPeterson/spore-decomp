@@ -44,13 +44,19 @@ extern bool gbLoadExtraResources;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
-namespace EA { namespace IO { namespace File { bool SetAttributes(wchar_t const*, int, bool); } } }  // 0x009320a0
+void Obj15_20070(void*);  // 0x00720070
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+unsigned char GetGlobalExportFlag();  // 0x00461510
+unsigned int GetTypeForCategory(unsigned int, unsigned char);  // 0x004bbd20
+bool FUN_006b2090(void*, char);  // 0x006b2090
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { namespace EditorUtils { float GetSkinRadiusFromVertebra(float); } }  // 0x004a5c00
+void DumpBlockDescriptions(int, int);  // 0x0041c1d0
+namespace EA { namespace IO { namespace File { bool SetAttributes(wchar_t const*, int, bool); } } }  // 0x009320a0
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 namespace EA { namespace IO { namespace File { bool Copy(wchar_t const*, wchar_t const*, bool); } } }  // 0x00932030
-unsigned int GetTypeForCategory(unsigned int, unsigned char);  // 0x004bbd20
-bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 void FUN_006b4840();  // 0x006b4840
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
@@ -1547,7 +1553,6 @@ IRenderManager* RenderManager();         // 0x0067dda0
 IBaker* Baker();                         // 0x00401010
 void ResourceKeyFromString(ResourceKey_s0040_4660* pKey, const char* str, uint32_t defaultType, uint32_t defaultGroup);  // 0x0068d5a0
 void GetDisplayName(const ResourceKey_s0040_4660& key, string16& name, int);  // 0x00b1e4d0
-void DescribeBlocks(int group, int instance);  // 0x0041c1d0
 namespace ArgScript {
     class Line {
     public:
@@ -2451,7 +2456,6 @@ inline void* operator new(size_t size, const char* tag, int a, int b, int c, int
 {
     return AllocateTagged(size, tag, a, b, c, d);
 }
-void SavePropertyList(cPropertyList* l, int flag);                      // 0x6B2090
 struct WorldObject {
     uint32_t pad[4];
     int flag;                                        // +0x10
@@ -3087,7 +3091,6 @@ struct Clip : Resource_s0041_3cc0::ThreadedObject_s0041_3cc0 {
     float mTime;                                    // +0x3c
 };
 Vector3_s0041_3cc0 SamplePosition(const Vector3_s0041_3cc0* a, const Vector3_s0041_3cc0* b, float t);   // 0x004a5c70
-float   SampleScale(float t);                                          // 0x004a5c00
 struct IFactory_s0041_3cc0 {
 virtual void v0();
 virtual void v4();
@@ -3694,7 +3697,6 @@ struct IResource : IRefCounted {
     virtual void v2(); virtual void v3(); virtual void v4();
     virtual void SetProperty(uint32_t id, const Variant& v);      // +0x14
 };
-void MarkUsed(IResource* r, int flag);                       // 0x006b2090
 struct IResourceManager_s0041_7600 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
@@ -4132,7 +4134,6 @@ struct ConfigRoot {
     void Begin(ThreadedObject_s0041_86c0* pThreaded, float scale, LoadHandle_s0041_86c0** pOut);  // 0x00414470
 };
 ConfigRoot* GetConfigRoot();  // 0x00401010
-int LookupIndex(uint32_t key);  // 0x00432F10
 struct SubBase {
     ~SubBase();  // 0x0041EB80
     uint32_t pad[5];
@@ -4933,7 +4934,6 @@ struct BlockContainer {
     BlockArray mEntries;
 };
 int FindBlock(BlockContainer* c, int type, int index, int a, int b);  // 0x0071DDC0
-void AllocateBlock(DataBlock* block);                                 // 0x00720070
 struct Thing {
     uint32_t pad[2];
     uint32_t mFlags;
@@ -6510,7 +6510,6 @@ struct AbilityIface { virtual void v0(); virtual void Release(); };
 ResMgr* __cdecl GetResMgr_s0041_a0c0();                 // 0x0067de30
 void** __fastcall OutPtr(void** pp);         // 0x0041d870
 bool __cdecl PropGet(void* list, uint32_t id, void* out);    // 0x006a1250
-bool __cdecl IsUserCreature();               // 0x00461510 (placeholder name)
 Dispatcher_s0041_a0c0* __cdecl GetLoader();             // 0x0067dcd0
 void* __cdecl Deref(void** pp);              // 0x00422ab0
 MsgDispatcher* __cdecl GetMsgs();            // 0x0067dcc0
@@ -6893,7 +6892,7 @@ void ConvertObjectIdsToIndices(BlockContainer* container)
         return;
     TypedBlock a(container->mEntries.mpBegin[i0].mBlock);
     DataBlock b(a.mnCount, 4, 4);
-    AllocateBlock(&b);
+    Obj15_20070(&b);
     for (int i = 0, n = a.mnCount; i < n; ++i) {
         uint32_t handle = a.At(i);
         Object_s0040_1200* object = GetObjectManager()->GetObject(handle);
@@ -7416,9 +7415,9 @@ void BakerCommand_s0040_4660::ParseLine(ArgScript::Line& line)
 
     if (mOptions.IsSet(3)) {
         if (mOptions.IsSet(4))
-            DescribeBlocks(mFilterGroup, mFilterInstance);
+            DumpBlockDescriptions(mFilterGroup, mFilterInstance);
         else
-            DescribeBlocks(0, 0);
+            DumpBlockDescriptions(0, 0);
     }
 
     if (mOptions.IsSet(5))
@@ -7968,7 +7967,7 @@ bool KeyCopier::Copy(const ResourceKey_s0040_a9c0* src, const ResourceKey_s0040_
             list->Init(props->extra);
             list->Load(props.p);
             mgr->StoreProperties(list, dst->instance, dst->group.value);
-            SavePropertyList(list, 1);
+            FUN_006b2090(list, 1);
             copied = true;
             if (list) list->Release();
         }
@@ -9493,7 +9492,7 @@ bool ClipPlayer::BuildBlend(Clip* src)
     for (i = 0; i < count && e[i].mType == 5; i++) {
         ClipEntry* p = &e[i];
         Vector3_s0041_3cc0 pos = SamplePosition(&p->mDir, &p->mPos[2], p->mTime);
-        float scale = SampleScale(p->mTime);
+        float scale = SP::EditorUtils::GetSkinRadiusFromVertebra(p->mTime);
         int h = mpMixer->AddKey(&pos, one, scale, p->mId);
         if (i > 0)
             mpMixer->Link(prevH, h, linkWeight, prevB | 0x80000000);
@@ -10239,13 +10238,13 @@ void Panel::Apply(ResourceKey_s0041_7600* key, bool flag, void* extra)
     intrusive_ptr_s0041_7600<IResource> res;
     if (GetResourceManager_s0041_7600()->Load(key->instance, key->group, res.AsOutParam())) {
         res->SetProperty(0x66fadbd, Variant(true));
-        MarkUsed(res.get(), 1);
+        FUN_006b2090(res.get(), 1);
         if (KeyGroupTag_s0041_7600(key->GetGroup()) == 0x62 && KeyFlags_s0041_7600(key->GetGroup()) == 0) {
             IResourceManager_s0041_7600* mgr = GetResourceManager_s0041_7600();
             res.Reset();
             if (mgr->Load(key->instance, KeyWithFlags(key->group, 1), (IResource**)&res)) {
                 res->SetProperty(0x66fadbd, Variant(true));
-                MarkUsed(res.get(), 1);
+                FUN_006b2090(res.get(), 1);
             }
         }
         if (res.get()) res = 0;
@@ -10426,7 +10425,7 @@ bool EditorResource::Setup(LoadHandle_s0041_86c0* pParent)
     mpThreaded.get()->mpItemB = new ("Editor", 0, 0, 0, 0) ItemB(kDefaultItemScale);
     mTail.Reserve(mpOwner.get()->mItems.size());
     float scale = kDefaultScale;
-    int idx = LookupIndex(mpOwner.get()->f18);
+    int idx = SP::Editor::GetConfigFromModelType(mpOwner.get()->f18);
     if (idx != -1) {
         const uint32_t kPropId = 0x711306ce;
         PropertyListPtr_s0041_86c0 pList;
@@ -10709,7 +10708,7 @@ bool Part_s0041_a0c0::Bake(int)
         GetResMgr_s0041_a0c0()->GetResource(id, *(uint32_t*)&k62, OutPtr((void**)&B));
         GetResMgr_s0041_a0c0()->GetResource(id, *(uint32_t*)&k3, OutPtr((void**)&C));
         if (B && A_s0041_a0c0) {
-            if (IsUserCreature()) {
+            if (GetGlobalExportFlag()) {
                 PropList_s0041_a0c0* X = 0; PropList_s0041_a0c0* Y = 0;
                 Value v = {0, 0, 0};
                 if (PropGet(B, 0xf9efbb, &v)) {

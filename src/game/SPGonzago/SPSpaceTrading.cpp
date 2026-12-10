@@ -34,6 +34,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
+float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60
 using EA::Random::RandomLinearCongruential;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;
@@ -1823,7 +1824,6 @@ void*  SP_GetPlayerEmpire();                                               // 0x
 PropertyManager_s0103_dee0* GetPropertyManager();                                     // 0x0067de30
 void   SP_GetPropertyT(Property_s0103_dee0* pProp, uint32_t prop, void* pOut);        // 0x0040cf10
 void   FUN_0103de00(void* pAges);                                          // 0x0103de00
-float  FUN_01005c60(int n);                                                // 0x01005c60
 bool   FUN_00c322c0(int n);                                                // 0x00c322c0
 float  FUN_00c75c30(uint32_t key);                                         // 0x00c75c30
 void   FUN_00c308d0(void* pEmpire);                                        // 0x00c308d0

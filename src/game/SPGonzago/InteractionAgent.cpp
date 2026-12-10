@@ -7,6 +7,8 @@
 #include <math.h>
 #include <stdarg.h>
 #include <new>
+struct P8;
+P8** Shift8Out(P8**, P8*, P8*, P8*);  // 0x00479c00
 
 // Preamble items the tool's verbatim emission drops for 0x00401930 (see
 // work/migrate/report_s00401200_InteractionAgent.md): rewrite.py's needed_items() keeps `struct ArrayElement`
@@ -414,7 +416,6 @@ struct V8 { P8* mpBegin; P8* mpEnd; P8* mpCapacity; uint mAlloc; void Insert8(P8
 void  Construct8 (void* dst, uint n, const void* v);          // @ 0x0047ca70
 void* UninitCopy8Destruct(void* first, void* last, void* dest);  // @ 0x004763a0
 void* Copy8Range (const void* first, const void* last, void* dest);  // @ 0x00476290
-void  Shift8Range(void* out, void* first, void* last, void* dest);   // @ 0x00479c00
 void  operator_delete__(void* p);                              // @ 0x00f47380
 void  Construct16(void* dst, uint n, const void* v);          // @ 0x0052c8f0
 void* Copy16Range(const void* first, const void* last, void* dest);
@@ -1040,7 +1041,7 @@ void V8::Insert8(P8* position, uint n, const P8& value)
         uint tail = (uint)((char*)oldEnd - (char*)position) / 8;
         if (n < tail) {
             P8* outv;
-            Shift8Range(&outv, oldEnd - n, oldEnd, oldEnd);
+            Shift8Out(&outv, oldEnd - n, oldEnd, oldEnd);
             mpEnd = oldEnd + n;
             P8* src = oldEnd - n;
             P8* dst = oldEnd;

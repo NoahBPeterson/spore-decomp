@@ -11,6 +11,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+void FUN_0110fd70(unsigned char*, int);  // 0x0110fd70
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1407,7 +1408,6 @@ namespace hkPredGskAgent3
 }
 extern int      __cdecl hkGsk_closestPoints(hkGskInfo* info, void* cache, hkVector4_s010f_df80* sepNormal, hkVector4_s010f_df80* out);  // 0x0110fa20
 extern void     __cdecl hkGskManifold_cleanup(hkUchar* manifold, hkContactMgr_s010f_df80* mgr);                                    // 0x0110fdd0
-extern void     __cdecl hkGskManifold_removePoint(hkUchar* manifold, int idx);                                          // 0x0110fd70
 extern void     __cdecl hkGskManifold_update(hkUchar* manifold, hkVector4_s010f_df80* verts, int numRemoved,
                                              hkProcessCollisionOutput_s010f_df80* out, hkContactMgr_s010f_df80* mgr);                         // 0x0110fe20
 extern unsigned __cdecl hkGskManifold_numRemoved(hkUchar* manifold, void* cache);                                       // 0x01111330
@@ -3186,7 +3186,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_df80& input, hkAgentEntry
                             }
                             if (remove)
                             {
-                                hkGskManifold_removePoint(manifold, 0);
+                                FUN_0110fd70(manifold, 0);
                                 cp = start;
                             }
                         }
@@ -3376,7 +3376,7 @@ void* __cdecl process(const hkAgent3ProcessInput_s010f_f9e0& input, hkAgentEntry
                             }
                             if (remove)
                             {
-                                hkGskManifold_removePoint(manifold, 0);
+                                FUN_0110fd70(manifold, 0);
                                 cp = start;
                             }
                         }

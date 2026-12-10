@@ -25,10 +25,14 @@ extern const float kNodeRatioThreshold;
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
-float* FUN_00ca10a0();  // 0x00ca10a0
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+float* FUN_00ca10a0();  // 0x00ca10a0
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*); }  // 0x00921880
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -359,7 +363,6 @@ void  __cdecl FUN_00e14c10(void* self, u8 v);        // 0x00e14c10 cUIMissionCar
 enum { kCivWindowId = 0x5e66e88 };
 void* __fastcall FUN_00e24c90(void* self, void* edx, int a);                          // 0x00e24c90 cSPUIPosse::FindItem
 void* __cdecl FUN_00921580(void*);                                 // 0x00921580 RBTreeIncrement
-void  __cdecl FUN_00921880(void*, void*);                          // 0x00921880 RBTreeErase
 namespace Simulator { class cCityDisplayStrategy; }
 Simulator::cCityDisplayStrategy* gActiveCityDisplayStrategy;  // the strategy built last, cleared when it is destroyed
 extern "C" char g_1477fa8[];                                       // vtable
@@ -2329,7 +2332,7 @@ void* Simulator::VehiclePosseMap::RemoveVehicle(void* out, Node* node)
 {
     mnSize -= 1;
     void* volatile next = FUN_00921580(node);
-    FUN_00921880(node, &mAnchor);
+    eastl::RBTreeErase(node, &mAnchor);
     void* p0 = node->mValue.second;
     if (p0 != 0) {
         typedef void(__thiscall* Rel)(void*);

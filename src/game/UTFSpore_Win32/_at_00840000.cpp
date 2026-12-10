@@ -7,6 +7,8 @@
 #include <setjmp.h>
 #include <intrin.h>
 #include "EA/Messaging/IHandler.h"
+void* __stdcall galloc(int);  // 0x0087d4a0
+unsigned int __stdcall gwrite(void*, void*, unsigned int);  // 0x0087d510
 using EA::Messaging::IHandler;
 
 // unnamed retail callees and globals (address in the comment)
@@ -448,8 +450,6 @@ typedef unsigned int   u32;
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  FUN_0084fa60(int);             // 0x0084fa60
-extern void* galloc(int size);                           // 0x0087d4a0 __stdcall
-extern int  gwrite_s0084_faf0(void* out, void* buf, unsigned len);  // 0x0087d510 __stdcall
 extern int  gfree_s0084_faf0(void* p);                              // 0x0087d4c0 __stdcall
 // ---- items of slice s0084faf0 end
 
@@ -1048,12 +1048,12 @@ int __stdcall EncodeMcuHuff(int* cinfo, int* stream, uint8_t* data, int stride)
     hdr.height       = (uint16_t)height;
     hdr.descriptor   = (uint8_t)data_prec;
 
-    int res = gwrite_s0084_faf0((void*)stream[4], &hdr, 0x12);
+    int res = gwrite((void*)stream[4], &hdr, 0x12);
 
     if (res != 0 && iVar5 == 0) {
         int n = (iVar1 * num_comps + ((iVar1 * num_comps >> 0x1f) & 7)) >> 3;
         if (n != 0)
-            res = gwrite_s0084_faf0((void*)stream[4], buf, n);
+            res = gwrite((void*)stream[4], buf, n);
     }
 
     void* mem = galloc(((prec * width + ((prec * width) >> 0x1f & 7)) >> 3) * 3 + 0x10);
@@ -1065,7 +1065,7 @@ int __stdcall EncodeMcuHuff(int* cinfo, int* stream, uint8_t* data, int stride)
                 if (res == 0)
                     break;
                 int outSize = EmitSamples(mem, width, prec, pal, cinfo[0x10b], data_prec, row);
-                res = gwrite_s0084_faf0((void*)stream[4], mem, outSize);
+                res = gwrite((void*)stream[4], mem, outSize);
                 row += -stride;
                 ++count;
             } while (count < height);

@@ -4,6 +4,7 @@
 #include "game/types.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 typedef unsigned int   uint;
 typedef unsigned char  byte;

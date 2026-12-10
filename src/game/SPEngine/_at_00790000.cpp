@@ -13,6 +13,7 @@ extern void *operator_new__(void *, int, unsigned int);
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "_at_00790000/refvec_fwd.h"
+void TeardownLightArrays(int, void**);  // 0x00762d70
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00795ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -734,7 +735,6 @@ struct RefVec {
     RefElem* DoAllocateCopy(uint n, RefElem* first, RefElem* last);   // 0x799d60
     void DestroyRange(RefElem* first, RefElem* last);       // 0x8dede0
 };
-void FUN_00762d70(int n, void** items);
 struct PtrFixedVec64 {
     void** mpBegin; void** mpEnd; void** mpCap; void** fixed;
     void* buf[64];
@@ -3690,7 +3690,7 @@ void ReleaseAndClear(RefVec* v)
             v->mpBegin[i].p = 0;
         }
     }
-    FUN_00762d70(held.mpEnd - held.mpBegin, held.mpBegin);
+    TeardownLightArrays(held.mpEnd - held.mpBegin, held.mpBegin);
     // inlined vector::erase(begin(), end()): copy [end, end) down, then end -= count
     RefElem* first = v->mpBegin;
     RefElem* last = v->mpEnd;

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+int F_0113fca0(void*);  // 0x0113fca0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int16_t g_16e7c74[];     // 0x16e7c74
@@ -18,7 +19,6 @@ struct SndParser {           // SNDI tag stream parser context
     uint32_t       size;     // +0x10
 };
 void SNDMEMI_alloc(void*, int);                       // 0x113ec90
-void FUN_0113fca0(void*);                             // 0x113fca0
 int  FUN_01156bb0(SndParser*);                        // 0x1156bb0
 void FUN_01156c40(int, void*, void*, void*, void*);   // 0x1156c40
 void* FUN_0112e980(const char*, int);                 // 0x112e980
@@ -43,7 +43,7 @@ extern "C" void SNDI_patchtohdr(int arg0, const char* hdr, void* p4, void* p100,
     if (flag != 0)
         *flag = 0;
 
-    FUN_0113fca0(p100);
+    F_0113fca0(p100);
 
     uint8_t* p4b = (uint8_t*)p4;
     SndParser parser;

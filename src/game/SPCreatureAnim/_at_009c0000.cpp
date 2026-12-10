@@ -9,10 +9,10 @@
 // unnamed retail callees and globals (address in the comment)
 extern float DAT_01485720;   // 1.0f
 #include <math.h>
+float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 // ---- items of slice s009ccfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_0099c1a0(float* out, const float* q, const float* v);          // 0x0099c1a0 QuaternionVectorTransform
-void* __cdecl FUN_0099c0b0(float* out, const float* a, const float* b);          // 0x0099c0b0
 void* __cdecl FUN_0099c310(float* out, const float* q, const float* v);          // 0x0099c310
 int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
                                                          void* q, int z0, int z1);  // 0x009b2340

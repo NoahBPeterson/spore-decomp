@@ -18,6 +18,7 @@
 #include <float.h>
 namespace SP { class cSPEditorTuning; }
 namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
+namespace SP { class cSPEditorTuning; }
 using SP::cSPEditorBlock;
 using SP::cMWModel;
 

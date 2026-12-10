@@ -21,6 +21,7 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cTribe.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using SP::cCommunity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -344,7 +345,6 @@ void*  FUN_00d1e610();                       // 0x00d1e610 cdecl
 int    FUN_00d1e5c0(void* a, void* b);       // 0x00d1e5c0 cdecl
 void*  GetCurrentGameMode();                 // 0x00b5b800
 void*  NounManager();                        // 0x00b3d300
-void*  GetGameTerrainCursor();               // 0x00b30d70
 unsigned char AbilityIsBeingTaughtToBaby(int a); // 0x00d1e6c0 cdecl
 unsigned char FUN_00d1f400(void* p);         // 0x00d1f400 cdecl
 int    FUN_00d1e530(void* a, void* b, void* c, void* d); // 0x00d1e530 cdecl
@@ -920,7 +920,7 @@ unsigned int F_d1fb30(unsigned int abilitySlot)
     vec.mpEnd   = buf;
     vec.mpCap   = buf + 16;
 
-    void*  terrain = GetGameTerrainCursor();
+    void*  terrain = SP_GetGameTerrainCursor();
     void** cvt = *(void***)terrain;
     ((TerrainCursorGetObjectsVfn)cvt[0x5c / 4])(terrain, &vec);
 
@@ -1045,7 +1045,7 @@ void F_d1fe00(unsigned int abilitySlot)
     vec.mpEnd   = buf;
     vec.mpCap   = buf + 16;
 
-    void*  terrain = GetGameTerrainCursor();
+    void*  terrain = SP_GetGameTerrainCursor();
     void** tvt = *(void***)terrain;
     ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
 
@@ -1172,7 +1172,7 @@ float F_d200a0(int range)
     vec.mpEnd   = buf;
     vec.mpCap   = buf + 16;
 
-    void*  terrain = GetGameTerrainCursor();
+    void*  terrain = SP_GetGameTerrainCursor();
     void** tvt = *(void***)terrain;
     ((TerrainCursorGetObjectsVfn)tvt[0x5c / 4])(terrain, &vec);
 

@@ -25,8 +25,11 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
-void* translateTransform(void*, void*, void*);  // 0x006271a0
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
+void pushShaderDataNull();  // 0x00777bf0
+void* translateTransform(void*, void*, void*);  // 0x006271a0
 void FUN_00777c10();  // 0x00777c10
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new (moved out of the s00743b20 block by hand: rewrite.py drops it as a <new> duplicate)
@@ -2025,8 +2028,6 @@ struct Camera {
 };
 void SortDrawList(DrawEntry* first, DrawEntry* last, AlphaSortCompare c);   // 0x0074d000 (eastl::quick_sort)
 void SortDrawListOpaque(DrawEntry* first, DrawEntry* last, AlphaSortCompare c);   // 0x0074cf80
-void PushShaderDataNull();                                                  // 0x00777bf0
-void SetShaderConstant(int id, const void* data, bool bChanged);            // 0x00777ae0
 void SetBlendMode(uint32_t mode);                                           // 0x011f1340 (rw::graphics::GlobalState::SetBlendMode)
 struct cModelWorld_s0074_f200 {
     char pad0[0x8a4];
@@ -2820,7 +2821,6 @@ struct Vec8Ins {
 // ---- items of slice s00753270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_mwFreeList_162ed38;      // 0x0162ed38 (clip-map node free list)
 extern void* g_mwFreeList_162ed18;      // 0x0162ed18 (model free list)
-extern "C" void* eastl_copydispatch_copy_intrusive(void*, void*, void*);  // 0x006f43e0
 // thiscall members: ecx = the vector / list object, the callee pops its arguments
 struct VecBaseMw {
     void DestroyRange(void* first, void* last);   // 0x0070f520
@@ -7461,14 +7461,14 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         if (pInfo->mLayerType == 0 && ((pInfo->mFlags >> 13) & 1) && pInfo->mpAltShader)
             pShader = pInfo->mpAltShader;
 
-        PushShaderDataNull();
+        pushShaderDataNull();
 
         if ((pInfo->mFlags >> 3) & 1) {
             const uint8_t variant = VariantByte(pInfo);
             const bool bChanged = lastVariant != variant;
             lastVariant = variant;
             SetViewport((uint8_t*)&lastVariant);
-            SetShaderConstant(0x202, &lastVariant, bChanged);
+            FUN_00777ae0(0x202, &lastVariant, bChanged);
         }
 
         const uint32_t f = pInfo->mFlags;
@@ -7486,8 +7486,8 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
                 color.w = 1.0f;
             dirtyB = Differs(cacheB, color) ? 1 : 0;
             cacheB = color;
-            SetShaderConstant(0x218, &zeroByte, false);
-            SetShaderConstant(0x22e, &cacheB, dirtyB != 0);
+            FUN_00777ae0(0x218, &zeroByte, false);
+            FUN_00777ae0(0x22e, &cacheB, dirtyB != 0);
             if (bAlpha) {
                 Float4 one;
                 one.x = 1.0f;
@@ -7497,13 +7497,13 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
                 const bool bChanged = Differs(cacheA, one);
                 cacheA = one;
                 color = cacheA;
-                SetShaderConstant(0x20c, &cacheA, bChanged);
+                FUN_00777ae0(0x20c, &cacheA, bChanged);
             }
         } else if ((f >> 1) & 1) {
             const bool bChanged = Differs(cacheA, color);
             cacheA = color;
             color = cacheA;
-            SetShaderConstant(0x20c, &cacheA, bChanged);
+            FUN_00777ae0(0x20c, &cacheA, bChanged);
         }
 
         Float4 d;
@@ -7514,10 +7514,10 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         const int8_t nSigns = (int8_t)(SignBit(d.x) + SignBit(d.y) + SignBit(d.z) + SignBit(d.w));
         const bool bSignChanged = lastSignCount != nSigns;
         lastSignCount = nSigns;
-        SetShaderConstant(0x237, &lastSignCount, bSignChanged);
+        FUN_00777ae0(0x237, &lastSignCount, bSignChanged);
 
         if (pInfo->mpExtra)
-            SetShaderConstant(0x219, *pInfo->mpExtra, false);
+            FUN_00777ae0(0x219, *pInfo->mpExtra, false);
 
         const int nDrawn = pShader->DrawBatch(pArg, pInfo->mDrawArg);
         FUN_00777c10();
@@ -7976,7 +7976,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
       if (*list == 0)
         continue;
 
-      void* endRec = eastl_copydispatch_copy_intrusive(scratch, scratch, vec);
+      void* endRec = CopyRefPtrRange(scratch, scratch, vec);
       ((VecBaseMw*)scratch)->DestroyRange(endRec, scratch);
       // Sorting the collected range with the model comparator.
       ((Model47Mw*)*list)->Collect(&scratch[0], (void*)Cmp_mw);

@@ -24,6 +24,7 @@ extern "C" void FUN_00753fb0();
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+void* FUN_006b22f0(void*);  // 0x006b22f0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
@@ -903,7 +904,6 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 // ---- items of slice s0068d840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void SetNameCallbacks(void* a, void* b);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
-extern "C" int   ResourceManagerAdd(void* p);                        // 0x06b22f0
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
@@ -2858,7 +2858,7 @@ void Citizen::Init(void* param_2, void* param_3, u32 param_4)
     *out = node->mVal;
     void* mgr = GetResourceManager();
     if (mgr != 0) {
-        while (ResourceManagerAdd(out) != 0) {
+        while (FUN_006b22f0(out) != 0) {
             node->mVal += 1;
             *out = node->mVal;
         }

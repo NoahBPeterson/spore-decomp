@@ -32,6 +32,7 @@ extern "C" char g_147f5f4[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGrid.h"
 #include "cRefObject.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl GetMessageServer67dcc0();                 // 0x0067dcc0 (SP::MessageServer)
@@ -325,7 +326,6 @@ public:
 };
 }
 namespace SP {
-bool __cdecl CalloutMessageBox(void* pOwner, const tUiKey* pKey);   // 0x00809db0
 }
 namespace SP {
 class cDirectPropertyList_s00dd_1280 {
@@ -1023,12 +1023,12 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
         else
             pMessage = state ? &gBanGalaxyBanned : &gBanGalaxyOk;
 
-        if (!CalloutMessageBox(&gBanDialogTitle, pMessage))
+        if (!FUN_00809db0(&gBanDialogTitle, pMessage))
             gBanModeState = 0x5107b19;
         FUN_00b5f950(&gBanDialogWindowRef, 0, (IWinX*)pObject);
     } else {
         tUiKey* pMessage = (state == 3) ? &gBanMaxReached : &gBanNotAllowed;
-        CalloutMessageBox(&gBanDialogTitle, pMessage);
+        FUN_00809db0(&gBanDialogTitle, pMessage);
         gBanModeState = 0xfffffff1;
     }
     MessageServer()->Broadcast(0x44dae7f, 0, 0, 0);

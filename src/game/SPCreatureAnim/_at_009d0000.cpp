@@ -21,6 +21,7 @@ extern float g_half;   // 0x01471064 = 0.5f
 using checkerlib::vector_3;
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
+double iat_floor(double);  // 0x011e0906
 typedef char gait_record_size_check[(sizeof(nSPCreatureAnim::gait_record) == 0x12c0) ? 1 : -1];
 typedef char dynamics_walking_size_check[(sizeof(nSPCreatureAnim::dynamics_walking) == 0x88) ? 1 : -1];
 typedef char dynamics_phasegroup_size_check[(sizeof(nSPCreatureAnim::dynamics_phasegroup) == 0x104) ? 1 : -1];
@@ -114,7 +115,6 @@ extern "C" const float g_twoPi_0155145c;         // 0x0155145c  2*pi
 extern "C" const float g_dynClampLo_0166c090;    // 0x0166c090
 extern "C" const float g_dynClampHi_0166c098;    // 0x0166c098
 extern "C" const float g_angleScale_0166c78c;    // 0x0166c78c
-extern "C" double crtFn_011e0906(double x);      // 0x011e0906
 #ifndef S009D0C90_H
 #endif
 struct AnimBone
@@ -1704,7 +1704,7 @@ void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
                     if (x * x + y * y > g_animEpsilon_014479b0)
                     {
                         float angle = atan2f(y, x) * g_angleScale_0166c78c;
-                        b->m_field6C = angle - (float)crtFn_011e0906(angle);
+                        b->m_field6C = angle - (float)iat_floor(angle);
                     }
                     else
                     {

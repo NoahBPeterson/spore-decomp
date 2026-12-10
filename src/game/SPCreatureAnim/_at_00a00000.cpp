@@ -8,6 +8,7 @@
 #include <string.h>
 #include <math.h>
 #include "nSPCreatureAnim/creature_body_passes.h"
+void AdvanceTimer(void*, float);  // 0x009fbb80
 
 // ---- items of slice s009ffa00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct GoalObj {                 // refcounted payload of AnimGoal::field_00
@@ -211,7 +212,6 @@ struct XC {
 void  __cdecl FUN_009a1ad0(void*);
 uint  __cdecl FUN_009a4550(uint, uint);
 void  __cdecl FUN_009f9b40(void*);
-void  __cdecl FUN_009fbb80(void*, float);
 void  __cdecl FUN_009bcab0(void*, float, float);
 void  __cdecl FUN_009bd2b0(void*);
 void  __cdecl FUN_009bcc70(void*, float);
@@ -536,7 +536,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
         if (DAT_015509dc)
             FUN_009f9b40(mCreature);
         if (DAT_01550ad4)
-            FUN_009fbb80(mCreature, a3);
+            AdvanceTimer(mCreature, a3);
         void* cr = mCreature;
         if (*(char*)((char*)cr + 0x260) && DAT_0166bff0 &&
             !*(char*)((char*)(*(void**)cr) + 0x3f5) && *(char*)((char*)cr + 0x168c))

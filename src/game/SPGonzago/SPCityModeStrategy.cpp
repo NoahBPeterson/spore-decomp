@@ -23,11 +23,13 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 void* FUN_00befc00(void*, void*);  // 0x00befc00
-void FUN_00cfeac0();  // 0x00cfeac0
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-void FUN_01002ee0();  // 0x01002ee0
 void* FUN_00befbc0(void*, void*);  // 0x00befbc0
+void FUN_01002ee0();  // 0x01002ee0
+void FUN_00cfeac0();  // 0x00cfeac0
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *SP_NounManager();                         // 0x00b3d300
@@ -190,7 +192,6 @@ extern "C" void* __cdecl SP_PropertyManager();             // 0x0067de30
 extern "C" void* __cdecl SP_BehaviorManager();             // 0x00b3d260
 extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
 extern "C" void* __cdecl SP_TerraformingManager();         // 0x00b3d430
-extern "C" void* __cdecl SP_GetGameTerrainCursor();        // 0x00b30d70
 extern "C" void* __cdecl SP_GetCameraCtl();                // 0x00b3d280
 extern "C" void* __cdecl SP_StarManager();                 // 0x00b3d2a0
 extern "C" void* __cdecl SP_GameInputManager();            // 0x00b3d250
@@ -892,7 +893,6 @@ virtual void v5c();
     virtual void Refresh();                                     // +0x64
 };
 cTerrainCursor* GetGameTerrainCursor();    // 0x00b30d70
-float GetElapsedSeconds();                 // 0x00805080
 struct cHintGlobal { void FUN_cfa3b0(); }; // 0x00cfa3b0
 extern Vector3 kHintPosSea;                // 0x01581b60
 extern Vector3 kHintPosA;                  // 0x01581b18
@@ -2630,7 +2630,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
 
     case 0x5356bb5: {
         float start = msg->mfParam0;
-        if (1.5f > GetElapsedSeconds() - start) {
+        if (1.5f > SPUIHelpers::GetElapsedSeconds() - start) {
             MessageServer()->PostDelayed(0x5356bb5, msg, 0, 0);
             return false;
         }

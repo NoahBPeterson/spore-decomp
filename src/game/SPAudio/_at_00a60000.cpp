@@ -11,10 +11,12 @@ extern "C" char g_13f5b98[];
 #include <string.h>
 #include "game/types.h"
 #include <new>
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { void* getbytes(int, char const*); } } }  // 0x00a49610
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 // ---- items of slice s00a60ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint;
@@ -115,7 +117,6 @@ namespace Eapd {
 void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
 }
 namespace Eapd {
-void*     getbytes(int n, const char* kind);                          // 0x00a49610
 }
 namespace Eapd {
 }
@@ -979,7 +980,7 @@ void* menu_new(void* a1, void* a2, int argc, t_atom* argv)
             if (count < 1)
                 count = 0x20;
         }
-        void* buf = getbytes(count * 0xc, "EAPd/t_menu_atoms");
+        void* buf = EA::Audio::Eapd::getbytes(count * 0xc, "EAPd/t_menu_atoms");
         if (buf == 0)
             break;
         x = (TX*)pd_new(gpMenuClass);
@@ -1141,7 +1142,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
     }
     if (val1 > val2)
         return 0;
-    void* buf = getbytes(val2 * 0xc, "EAPd/t_table_atoms");
+    void* buf = EA::Audio::Eapd::getbytes(val2 * 0xc, "EAPd/t_table_atoms");
     if (buf == 0)
         return 0;
     char* p = (char*)buf;

@@ -11,6 +11,7 @@
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+char FUN_00db5e80(void*, void*);  // 0x00db5e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -355,7 +356,6 @@ void* __cdecl FUN_00c0c1a0(void* pObject);       // 0x00c0c1a0
 int32_t __cdecl SP_GetTutorialToolPrice(void* pTool, uint32_t nKey, int32_t nCount);  // 0x004e1c30
 int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl SP_KillSetiEffects(const char* pName, int32_t nState);  // 0x00435ed0
-bool __cdecl SP_DomesticateAnimal(void* pAnimal, cTribe_s00cd_0aa0* pTribe);    // 0x00db5e80
 void __cdecl ShowSelection(void* pTarget, uint32_t nKey, int32_t nMode, float fValue, int32_t nFlags);  // 0x00ccece0
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
 extern void* gGamePropertyOwner;                 // 0x0158128c
@@ -866,7 +866,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         void* pTameState = FUN_00b3d4c0((uint8_t*)pAnimal + 0xb28, 0, 0);
         if (FUN_00ba3f90(pTameState) == 6) {
             cTribe_s00cd_0aa0* pTribe = NounManager()->GetPlayerTribe();
-            if (!SP_DomesticateAnimal(pAnimal, pTribe))
+            if (!FUN_00db5e80(pAnimal, pTribe))
                 return;
             SetTribeMode(0x19, pAnimal, 0);
             return;

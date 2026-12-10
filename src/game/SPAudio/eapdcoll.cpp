@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned int, unsigned int); } } }  // 0x00a57d20
 
 #define NOINLINE __declspec(noinline)
@@ -244,7 +245,6 @@ void*     pd_findbyclass(uint32_t a, const char* b, void* c);                   
 bool      pd_bind(void* x, uint32_t a, const char* b);                          // 0xa67620
 void      sys_vgui(void* x, uint32_t a, const char* b);                         // 0xa671b0
 void      atom_string(Atom* a, Atom* b, int c);                                 // 0xa469b0
-unsigned  NextBucketCount(unsigned n);                                          // 0x921340
 struct CollIter {
     CollList* mpNode;
     CollIter(CollList* p) : mpNode(p) {}
@@ -299,7 +299,7 @@ bool CollPool::Init(int count, void* a, void* b)
     if (n < 3)
         mSize = 3;
     else
-        mSize = NextBucketCount(n) + 1;
+        mSize = FUN_00921340(n) + 1;
     if (mSize * 4 == 0x20)
         return reinterpret_cast<FixedPool*>(this)->Init(0x20, count + 1, a, b);
     if (!reinterpret_cast<FixedPool*>(this)->Init(0x20, count, a, b))

@@ -32,6 +32,8 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+void CalcConeZH(float, float*);  // 0x007831d0
 void CalcHemisphereZH(float*);  // 0x00783380
 void CalcConeZH(float, float*);  // 0x007831d0
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
@@ -232,7 +234,6 @@ void SH_Accumulate(const float* dir, int n, const __m128* in, __m128* out);     
 void SH_RotateZHAdd(const float* dir, int n, const __m128* in, __m128* out);     // 0x00794e70 -> 0x00785500
 void SH_Rotate(const Mat3f* m, int n, const __m128* in, __m128* out);            // 0x00795eb0 -> 0x007864c0
 void SH_AddGroundBounce(int n, __m128* buf, const __m128* a, const __m128* b);   // 0x00784420
-void SH_ZonalCoeffs(float t, float* out);                                        // 0x007831d0
 void SH_ApplyNormalizationConstants(int n, __m128* buf);                         // 0x00783590
 void MatrixFromDirection(const Vec3f* dir, Mat3f* out);                          // 0x006983a0
 struct SHGroundQuery {
@@ -538,7 +539,6 @@ void MoveElems8(char* dst, char* src, uint32_t n);          // 0x76ffd0
 void CopyElems8(char* first, char* last, char* dst);        // 0x73fe50
 void UninitFill8(char* dst, uint32_t n, const void* value); // 0xa52da0
 void* UninitCopy8(char* first, char* last, char* dst);      // 0x006ac440
-void CopyAssign8(char* first, char* last, char* dst);       // 0x0099efa0
 void __cdecl AddSphereLighting(Vector4* dst, void* base, int count, Vector4 value); // 0x7961d0
 struct __declspec(align(16)) V32_s0070_70d0 { float f[8]; };
 V32_s0070_70d0* UninitCopy32(V32_s0070_70d0* first, V32_s0070_70d0* last, V32_s0070_70d0* result);      // 0x7051e0
@@ -2313,7 +2313,7 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
     }
 
     if (blend > 0.0f) {
-        SH_ZonalCoeffs(cfg->zhColor[3], zh);
+        CalcConeZH(cfg->zhColor[3], zh);
         for (int i = 0; i < nBands; i++) {
             float z = zh[i];
             float r0 = z * (cfg->zhColor[0] * blend);
@@ -3012,7 +3012,7 @@ void Vec8::DoInsertValues(char* position, uint32_t n, const void* value)
             } else {
                 UninitFill8(pEnd, n - nExtra, v);
                 UninitCopy8(position, pEnd, pEnd + (n - nExtra) * 8);
-                CopyAssign8(position, pEnd, (char*)v);
+                FUN_0099efa0(position, pEnd, (char*)v);
             }
             mpEnd += n * 8;
         }
