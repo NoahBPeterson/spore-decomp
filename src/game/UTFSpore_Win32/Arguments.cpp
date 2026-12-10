@@ -30,7 +30,7 @@ inline void CopyElems(const char** first, const char** last, const char** dest) 
 inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInfo* dest) {
     CopyOptionArgInfo(first, last, dest);
 }
-__declspec(noreturn) void __cdecl CxxThrow(void*, void*);                  // 0x011e0912 _CxxThrowException
+__declspec(noreturn) void __stdcall CxxThrow(void*, void*);                 // 0x011e0912 _CxxThrowException
 struct cOptionArgInfo {
     char* mName;                 // +0
     int   mFirstArgumentIndex;   // +4
