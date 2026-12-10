@@ -16,4 +16,3 @@ extern "C" int __stdcall FUN_011ebaa0(int a4, int a8, int a12, int a16, int a20)
     *(__int64*)((char*)((int)(a4)) + 8) += (__int64)((unsigned int)(t1010));
     return (int)(t1010);
 }
-
