@@ -1965,11 +1965,81 @@ EditorValidityBits* EditorResourceValidity::GetValidity(EditorValidityBits* out,
     return out;
 }
 
+// ---- 0x004badd0: load an editor model from a resource key ----
+extern const char kEditorAllocName[];                                     // 0x013eb430
+struct LoadedResource {
+    virtual void v00();
+    virtual void Release();                                               // +4
+};
+struct LoadResourceMgr {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key* key, LoadedResource** out, int a, int b, int c, int d);   // +0xc
+};
+LoadResourceMgr* GetLoadResourceMgr();                                    // 0x0067dcd0
+void* InterfaceCastResource(LoadedResource** ref);                        // 0x00421eb0
+struct ModelRefCount {
+    void* vptr;
+    int mnRefCount;
+    int AddRef() { return ++mnRefCount; }
+    int Release();                                                        // 0x00453540
+};
+struct LoadedEditorModel {
+    void* vptrNameProvider;                                               // +0x00
+    ModelRefCount mRefCount;                                              // +0x04
+    char pad0c[0x58 - 0x0c];
+    uint32_t mModelType;                                                  // +0x58
+    char pad5c[0xe0 - 0x5c];
+    LoadedEditorModel();                                                  // 0x004ab690
+    bool LoadFromBinary(LoadedResource* stream);                          // 0x004ae3b0
+};
+
 // @ 0x004badd0
-int ApplyPaintThemeStub(void* self, int* a, void* b)
+bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
 {
-    (void)self; (void)a; (void)b;
-    return 0;
+    LoadResourceMgr* mgr = GetLoadResourceMgr();
+    LoadedResource* stream = 0;
+    bool result;
+    if (mgr) {
+        if (stream) {
+            LoadedResource* pTemp = stream;
+            stream = 0;
+            pTemp->Release();
+        }
+        if (mgr->GetResource(key, &stream, 0, 0, 0, 0)) {
+            LoadedEditorModel* model = new (kEditorAllocName, 0, 0, 0, 0) LoadedEditorModel;
+            if (model)
+                model->mRefCount.AddRef();
+            if (model->LoadFromBinary(stream)) {
+                uint32_t type = InitVerbCollection((SP::eModelType)model->mModelType);
+                if (type == key->mType || (type == 0x438f6347 && key->mType == 0x2b978c46)) {
+                    LoadedEditorModel* taken = model;
+                    model = 0;
+                    *outModel = taken;
+                    if (outValidity) {
+                        EditorResourceValidity* validity = (EditorResourceValidity*)InterfaceCastResource(&stream);
+                        if (validity) {
+                            EditorValidityBits bits;
+                            *outValidity = *validity->GetValidity(&bits, false);
+                        }
+                    }
+                    result = true;
+                    if (model)
+                        model->mRefCount.Release();
+                    if (stream)
+                        stream->Release();
+                    return result;
+                }
+            }
+            if (model)
+                model->mRefCount.Release();
+        }
+    }
+    result = false;
+    if (stream)
+        stream->Release();
+    return result;
 }
 
 // @ 0x004bbe90
