@@ -15,6 +15,16 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 typedef unsigned char  hkUchar;
+
+// a class (user constructor), so a function returning it gets a hidden result pointer, as retail's castRay does
+class hkBool
+{
+public:
+    hkBool() {}
+    hkBool(bool b) { m_bool = (char)b; }
+    operator bool() const { return m_bool != 0; }
+    char m_bool;
+};
 typedef unsigned short hkUint16;
 typedef unsigned int   hkUint32;
 
@@ -133,7 +143,7 @@ class hkPlaneShape : public hkShape { public:
     void collideSpheres(const void* input, hkVector4* out) const;               // 0x010c6c20
     void castSphere(const void* input, const hkCdBody& body, hkRayHitCollector& col) const;  // 0x010c6a40
     void getAabb(const hkTransform& t, float tol, hkAabb& aabb) const;          // 0x010c6d60
-    hkUchar castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const;   // 0x010c6d90
+    hkBool castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const;   // 0x010c6d90
     void calcStatistics(hkStatisticsCollector* c) const;                        // 0x010c69a0
 };
 
@@ -440,7 +450,7 @@ void hkPlaneShape::getAabb(const hkTransform& t, float tol, hkAabb& aabb) const
 }
 
 // @ 0x010c6d90
-hkUchar hkPlaneShape::castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const
+hkBool hkPlaneShape::castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const
 {
     {
         unsigned char* end = *(unsigned char**)TlsGetValue(g_hkMonitorStreamEndTls);
