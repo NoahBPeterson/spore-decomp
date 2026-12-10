@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include <new>
 #include <string.h>
@@ -1927,7 +1928,10 @@ struct cCSAJobInfo : EA::RefCountTemplate_s007b_ced0<int> {
     RectID mAntiAliasRectId;                       // +0x18
     unsigned mResLarge;                            // +0x20
     unsigned mResSmall;                            // +0x24
-    char pad28[0x40 - 0x28];
+    char pad28[0x34 - 0x28];
+    unsigned mRasterParam34;                       // +0x34
+    unsigned mRasterParam38;                       // +0x38
+    char pad3c[0x40 - 0x3c];
     EA::AutoRefCount_s007b_ced0<cFilterChainJob_s007b_ced0> mPostProcessLayer;   // +0x40
     char pad44[0x54 - 0x44];
     ILayerDraw* mExtraLayer;                       // +0x54
@@ -4137,8 +4141,18 @@ inline cFilterRes_s007c_13f0* NewFilterRes()
 // ---- items of slice s007c13f0 end
 
 // @ 0x007b2600
-void partial_007b2600(void*)
-{}
+void SphericalFromCartesian(RenderVec3 pos, float* theta, float* phi, float* radius)
+{
+    float xy2 = pos.y * pos.y + pos.x * pos.x;
+    float z = pos.z;
+    *radius = static_cast<float>(sqrt(static_cast<double>(z * z + xy2))) + kVectorEpsilon;
+    pos.z = static_cast<float>(sqrt(static_cast<double>(xy2))) + kVectorEpsilon;
+    *theta = static_cast<float>(acos(static_cast<double>(z / *radius)));
+    if (pos.x >= 0.0f)
+        *phi = static_cast<float>(asin(static_cast<double>(pos.y / pos.z)));
+    else
+        *phi = g_Pi - static_cast<float>(asin(static_cast<double>(pos.y / pos.z)));
+}
 
 // @ 0x007b2680
 void SP::cThumbnailManager::GetThumbRectID(SP::cRenderTargetRectID & out)
@@ -4217,9 +4231,44 @@ void partial_007b2eb0(void*)
 void partial_007b2f40(void*)
 {}
 
+// ---- 0x007b3090: small-thumbnail raster registration
+void* TN13_TextureManager();   // 0x0067dd60
+struct TN13_Texture { void* mpRaster; unsigned mFlags; };
+struct TN13_Raster {
+    void* Lock(unsigned mode, unsigned char flags, void* locked);      // 0x011ef750
+    void Unlock(void* locked);                                         // 0x011ef880
+};
+struct TN13_Locked { void* mpData; int mPitch; int mA; int mB; };
+typedef void* (__thiscall *TN13_CreateFn)(void*, unsigned, unsigned, unsigned, int, int, int, int, int);
+typedef void (__thiscall *TN13_RegisterFn)(void*, void*);
+typedef void (__thiscall *TN13_BlitFn)(void*, int, int, void*);
+
 // @ 0x007b3090
-void partial_007b3090(void*)
-{}
+void cCSAThumbnailJob_s007b_ced0::RegisterThumbnail()
+{
+    int* wh = GetMgr_s007b_ced0()->GetScreenSize();
+    cCSAJobInfo* info = mInfo.mpObject;
+    float h = (static_cast<float>(wh[1]) / static_cast<float>(wh[0])) * static_cast<float>(info->mResSmall);
+    int height = SseRoundToInt(h);
+    void* tm = TN13_TextureManager();
+    TN13_Texture* tex = static_cast<TN13_Texture*>(reinterpret_cast<TN13_CreateFn>((*static_cast<void***>(tm))[0x3c / 4])(
+        tm, info->mRasterParam38, info->mRasterParam34, info->mResSmall, height, 1, 8, 0x15, 8));
+    if (!(tex->mFlags & 1)) {
+        void* tm2 = TN13_TextureManager();
+        reinterpret_cast<TN13_RegisterFn>((*static_cast<void***>(tm2))[0x34 / 4])(tm2, tex);
+    }
+    TN13_Locked lk;
+    if (static_cast<TN13_Raster*>(tex->mpRaster)->Lock(2, 0, &lk)) {
+        void* blit = GetRenderBlitter();
+        int* rid = reinterpret_cast<int*>(&mInfo.mpObject->mSmallRectId);
+        reinterpret_cast<TN13_BlitFn>((*static_cast<void***>(blit))[0x30 / 4])(blit, rid[0], rid[1], lk.mpData);
+        if (!(tex->mFlags & 1)) {
+            void* tm3 = TN13_TextureManager();
+            reinterpret_cast<TN13_RegisterFn>((*static_cast<void***>(tm3))[0x34 / 4])(tm3, tex);
+        }
+        static_cast<TN13_Raster*>(tex->mpRaster)->Unlock(&lk);
+    }
+}
 
 // @ 0x007b31f0
 void partial_007b31f0(void*)
@@ -4541,25 +4590,200 @@ void Bounds6::Expand(const Vector3* p, int n, int stride)
     }
 }
 
+// ---- small destructors and the manager constructor (retail layouts; thiscall members of local views)
+extern "C" char g_140fedc[];   // 0x0140fedc
+extern "C" char g_140fee8[];   // 0x0140fee8
+extern "C" char g_140ffe0[];   // 0x0140ffe0
+extern "C" char g_140ffd0[];   // 0x0140ffd0
+extern "C" char g_1410000[];   // 0x01410000
+extern "C" char g_140fff0[];   // 0x0140fff0
+extern "C" char g_13ec458[];   // 0x013ec458
+extern "C" char g_13eb938[];   // 0x013eb938
+extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" char g_13eb384[];   // 0x013eb384
+extern "C" char g_140ff20[];   // 0x0140ff20
+extern "C" char g_140ff0c[];   // 0x0140ff0c
+extern "C" char g_140ff08[];   // 0x0140ff08
+struct TN13_AtomicRC { void* pad0; void* pad4; volatile long mCount; };
+static __forceinline void TN13_ReleaseAtomic(TN13_AtomicRC* p)
+{
+    if (p) {
+        _InterlockedExchangeAdd(&p->mCount, -1);
+        if (_InterlockedExchangeAdd(&p->mCount, 0) < 1)
+            _InterlockedExchangeAdd(&p->mCount, 1);
+        else
+            _InterlockedExchangeAdd(&p->mCount, 0);
+    }
+}
+struct TN13_Obj { void** mVtbl; void Release() { reinterpret_cast<void(__thiscall*)(TN13_Obj*)>(mVtbl[1])(this); } };
+struct TN13_RefVecA { void Destroy(); };   // 0x00a23920
+struct TN13_RefVecB { void Dtor(); };      // 0x007b6b60
+struct TN13_DtorA {                        // 0x007b4cd0
+    void* mVtbl; char pad4[0xc]; TN13_Obj* m10; char pad14[8]; TN13_AtomicRC* m1c;
+    void Dtor();
+};
+struct TN13_DtorB {                        // 0x007b4d70
+    void* mVtbl; char pad4[4]; TN13_AtomicRC* m8; TN13_Obj* mc;
+    void Dtor();
+};
+struct TN13_DtorC {                        // 0x007b8700
+    void* mVtbl[2]; char pad8[4]; TN13_RefVecA mRefs; char pad0d[0x30 - 0x0d]; void** m30;
+    void Dtor();
+};
+struct TN13_DtorD {                        // 0x007b8780
+    void* mVtbl[2]; char pad8[4]; TN13_RefVecB mA; char pad0d[0x20 - 0x0d]; TN13_RefVecA mB;
+    void Dtor();
+};
+
 // @ 0x007b4cd0
-void partial_007b4cd0(void)
-{}
+void TN13_DtorA::Dtor()
+{
+    mVtbl = g_140fedc;
+    TN13_ReleaseAtomic(m1c);
+    if (m10)
+        m10->Release();
+    mVtbl = g_13ef094;
+}
 
 // @ 0x007b4d70
-void partial_007b4d70(void)
-{}
+void TN13_DtorB::Dtor()
+{
+    mVtbl = g_140fee8;
+    if (mc)
+        mc->Release();
+    TN13_ReleaseAtomic(m8);
+    mVtbl = g_13ef094;
+}
 
 // @ 0x007b4e10
 void partial_007b4e10(void)
 {}
 
+// ---- thumbnail manager constructor / destructor / post-filter setup (retail offsets, accessed through TN13_AT)
+#define TN13_AT(T, base, off) (*reinterpret_cast<T*>(reinterpret_cast<char*>(base) + (off)))
+extern "C" char g_13eb394[];   // 0x013eb394
+extern "C" char g_13eb8a4[];   // 0x013eb8a4 ("Graphics")
+extern "C" char g_141006c[];   // 0x0141006c ("Terrain/ThumnailManager/BlurFilter1")
+extern "C" char g_1410048[];   // 0x01410048 ("Terrain/ThumnailManager/BlurFilter2")
+extern "C" void __stdcall TN13_EhVecCtor(void* p, unsigned size, int count, void* ctor, void* dtor);   // 0x011e0b85
+extern "C" void __stdcall TN13_EhVecDtor(void* p, unsigned size, int count, void* dtor);               // 0x011e0b22
+extern "C" void TN13_SlotCtor();    // 0x00743b50
+extern "C" void TN13_SlotDtor();    // 0x007a9610
+extern "C" void* TN13_Alloc(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+struct TN13_StopwatchCtor { void Ctor(int units, bool b); };   // 0x0093a560
+struct TN13_Viewer {
+    TN13_Viewer* Ctor();            // 0x007c3f70
+    bool Init(bool b);              // 0x007c4dd0
+};
+struct TN13_Filter {
+    TN13_Filter* Ctor();            // 0x007b8550
+    void Init(bool b);              // 0x007b9420
+};
+static __forceinline void TN13_AddRef(void* o) { reinterpret_cast<void(__thiscall*)(void*)>((*static_cast<void***>(o))[0])(o); }
+static __forceinline void TN13_Rel(void* o) { reinterpret_cast<void(__thiscall*)(void*)>((*static_cast<void***>(o))[1])(o); }
+static __forceinline void TN13_Assign(void** slot, void* nu)
+{
+    void* old = *slot;
+    if (nu != old) {
+        if (nu)
+            TN13_AddRef(nu);
+        *slot = nu;
+        if (old)
+            TN13_Rel(old);
+    }
+}
+struct TN13_Mgr {
+    void* Ctor();      // 0x007b4ee0
+    void Dtor();       // 0x007b5090
+    void Setup();      // 0x007b9b00
+};
+
 // @ 0x007b4ee0
-void partial_007b4ee0(void)
-{}
+void* TN13_Mgr::Ctor()
+{
+    char* self = reinterpret_cast<char*>(this);
+    TN13_AT(void*, self, 0x04) = g_13eb384;
+    TN13_AT(void*, self, 0x08) = g_13ef094;
+    TN13_AT(int, self, 0x0c) = 0;
+    TN13_AT(void*, self, 0x00) = g_140ff20;
+    TN13_AT(void*, self, 0x04) = g_140ff0c;
+    TN13_AT(void*, self, 0x08) = g_140ff08;
+    for (int off = 0x14; off <= 0x60; off += 4)
+        TN13_AT(int, self, off) = -1;
+    for (int off = 0x64; off <= 0x74; off += 4)
+        TN13_AT(int, self, off) = 0;
+    TN13_AT(int, self, 0x1090) = 0;
+    TN13_AT(int, self, 0x1094) = -1;
+    TN13_AT(int, self, 0x1098) = -1;
+    TN13_AT(int, self, 0x10a4) = -1;
+    TN13_AT(int, self, 0x10a8) = -1;
+    TN13_AT(int, self, 0x10ac) = -1;
+    TN13_AT(int, self, 0x10b0) = -1;
+    TN13_AT(char, self, 0x10bc) = 0;
+    TN13_AT(int, self, 0x10c0) = 0;
+    TN13_AT(int, self, 0x10c4) = 0;
+    TN13_AT(int, self, 0x10c8) = 0;
+    TN13_AT(int, self, 0x10cc) = 0;
+    TN13_AT(char, self, 0x10d0) = 0;
+    TN13_AT(char, self, 0x10d1) = 0;
+    TN13_AT(int, self, 0x10d4) = 0;
+    TN13_AT(int, self, 0x10d8) = 0;
+    TN13_AT(int, self, 0x10dc) = 0;
+    TN13_AT(int, self, 0x10e4) = 0;
+    TN13_AT(int, self, 0x10e8) = 0;
+    TN13_AT(int, self, 0x10ec) = 0;
+    TN13_AT(int, self, 0x10f0) = 0;
+    TN13_AT(int, self, 0x10f4) = -1;
+    TN13_AT(int, self, 0x10f8) = -1;
+    TN13_AT(int, self, 0x10fc) = 0;
+    TN13_EhVecCtor(self + 0x1100, 4, 0x400, (void*)TN13_SlotCtor, (void*)TN13_SlotDtor);
+    TN13_EhVecCtor(self + 0x2100, 4, 3, (void*)TN13_SlotCtor, (void*)TN13_SlotDtor);
+    reinterpret_cast<TN13_StopwatchCtor*>(self + 0x2110)->Ctor(5, false);
+    return this;
+}
+
 
 // @ 0x007b5090
-void partial_007b5090(void)
-{}
+void TN13_Mgr::Dtor()
+{
+    char* self = reinterpret_cast<char*>(this);
+    TN13_AT(void*, self, 0x00) = g_140ff20;
+    TN13_AT(void*, self, 0x04) = g_140ff0c;
+    TN13_AT(void*, self, 0x08) = g_140ff08;
+    TN13_EhVecDtor(self + 0x2100, 4, 3, (void*)TN13_SlotDtor);
+    TN13_EhVecDtor(self + 0x1100, 4, 0x400, (void*)TN13_SlotDtor);
+    static const int kRelOffsets[] = { 0x10fc, 0x10ec, 0x10e8, 0x10e4, 0x10dc, 0x10d8, 0x10d4 };
+    for (int i = 0; i < 7; ++i) {
+        void* o = TN13_AT(void*, self, kRelOffsets[i]);
+        if (o)
+            TN13_Rel(o);
+    }
+    char* world = TN13_AT(char*, self, 0x10c8);
+    if (world) {
+        if (TN13_AT(int, world, 0x40) > 1) {
+            TN13_AT(int, world, 0x40) -= 1;
+        } else {
+            bool flag = ((TN13_AT(unsigned, world, 4) >> 31) & 1) != 0;
+            void* w = *reinterpret_cast<void**>(world);
+            reinterpret_cast<void(__thiscall*)(void*, void*, bool)>((*static_cast<void***>(w))[0x170 / 4])(w, world, flag);
+        }
+    }
+    void* o1 = TN13_AT(void*, self, 0x10c4);
+    if (o1)
+        TN13_Rel(o1);
+    void* o2 = TN13_AT(void*, self, 0x10c0);
+    if (o2)
+        TN13_Rel(o2);
+    TN13_ReleaseAtomic(TN13_AT(TN13_AtomicRC*, self, 0x74));
+    TN13_ReleaseAtomic(TN13_AT(TN13_AtomicRC*, self, 0x70));
+    TN13_ReleaseAtomic(TN13_AT(TN13_AtomicRC*, self, 0x6c));
+    TN13_ReleaseAtomic(TN13_AT(TN13_AtomicRC*, self, 0x68));
+    TN13_ReleaseAtomic(TN13_AT(TN13_AtomicRC*, self, 0x64));
+    TN13_AT(void*, self, 0x08) = g_13ef094;
+    TN13_AT(void*, self, 0x04) = g_13eb394;
+    TN13_AT(void*, self, 0x00) = g_13eb938;
+}
+
 
 // @ 0x007b5320
 void partial_007b5320(void)
@@ -5267,12 +5491,27 @@ void partial_007b8680(void)
 {}
 
 // @ 0x007b8700
-void partial_007b8700(void)
-{}
+void TN13_DtorC::Dtor()
+{
+    mVtbl[0] = g_140ffe0;
+    mVtbl[1] = g_140ffd0;
+    if (m30)
+        reinterpret_cast<void(__thiscall*)(void*)>((*reinterpret_cast<void***>(m30))[2])(m30);
+    mRefs.Destroy();
+    mVtbl[1] = g_13ec458;
+    mVtbl[0] = g_13eb938;
+}
 
 // @ 0x007b8780
-void partial_007b8780(void)
-{}
+void TN13_DtorD::Dtor()
+{
+    mVtbl[0] = g_1410000;
+    mVtbl[1] = g_140fff0;
+    mB.Destroy();
+    mA.Dtor();
+    mVtbl[1] = g_13ec458;
+    mVtbl[0] = g_13eb938;
+}
 
 // @ 0x007b87f0
 void __stdcall ComputeBoundingSphere(void* obj, float* outCenter, float* outRadius)
@@ -5598,8 +5837,81 @@ void partial_007b9990(void)
 {}
 
 // @ 0x007b9b00
-void partial_007b9b00(void)
-{}
+void TN13_Mgr::Setup()
+{
+    char* self = reinterpret_cast<char*>(this);
+    if (TN13_AT(char, self, 0x10d1))
+        return;
+    TN13_Viewer* v = static_cast<TN13_Viewer*>(TN13_Alloc(0x174, g_13eb8a4, 0, 0, 0, 0));
+    v = v ? v->Ctor() : 0;
+    TN13_AT(TN13_Viewer*, self, 0x10e0) = v;
+    v->Init(false);
+
+    TN13_Filter* f1 = static_cast<TN13_Filter*>(TN13_Alloc(0xe4, g_13eb8a4, 0, 0, 0, 0));
+    f1 = f1 ? f1->Ctor() : 0;
+    TN13_Assign(&TN13_AT(void*, self, 0x10d4), f1);
+    TN13_AT(TN13_Filter*, self, 0x10d4)->Init(false);
+    char* f = TN13_AT(char*, self, 0x10d4);
+    TN13_AT(int, f, 0x0c) = 0x28;
+    f = TN13_AT(char*, self, 0x10d4);
+    TN13_AT(float, f, 0x3c) = kOne;
+    TN13_AT(float, f, 0x40) = kOne;
+    TN13_AT(float, f, 0x44) = kOne;
+    TN13_AT(float, f, 0x48) = kOne;
+    f = TN13_AT(char*, self, 0x10d4);
+    TN13_AT(float, f, 0x4c) = 0.0f;
+    TN13_AT(float, f, 0x50) = kOne;
+    TN13_AT(float, f, 0x54) = kOne;
+    TN13_AT(float, f, 0x58) = 0.0f;
+    f = TN13_AT(char*, self, 0x10d4);
+    TN13_AT(float, f, 0x6c) = 0.0f;
+    TN13_AT(float, f, 0x70) = 0.0f;
+    TN13_AT(float, f, 0x74) = 0.0f;
+    TN13_AT(float, f, 0x78) = 0.0f;
+    f = TN13_AT(char*, self, 0x10d4);
+    TN13_AT(float, f, 0x98) = 0.0f;
+    TN13_AT(float, f, 0x9c) = 0.0f;
+    TN13_AT(float, f, 0xa0) = 0.0f;
+    TN13_AT(char, f, 0x82) = 1;
+    TN13_AT(float, f, 0xa4) = 0.0f;
+
+    TN13_Filter* f2 = static_cast<TN13_Filter*>(TN13_Alloc(0xe4, g_141006c, 0, 0, 0, 0));
+    f2 = f2 ? f2->Ctor() : 0;
+    TN13_Assign(&TN13_AT(void*, self, 0x10d8), f2);
+    TN13_AT(TN13_Filter*, self, 0x10d8)->Init(false);
+    f = TN13_AT(char*, self, 0x10d8);
+    TN13_AT(int, f, 0x0c) = 0x64;
+    f = TN13_AT(char*, self, 0x10d8);
+    TN13_AT(float, f, 0x98) = 0.0f;
+    TN13_AT(float, f, 0x9c) = 0.0f;
+    TN13_AT(float, f, 0xa0) = 0.0f;
+    TN13_AT(char, f, 0x82) = 1;
+    TN13_AT(float, f, 0xa4) = 0.0f;
+    f = TN13_AT(char*, self, 0x10d8);
+    TN13_AT(float, f, 0x3c) = kOne;
+    TN13_AT(float, f, 0x40) = kHalf;
+    TN13_AT(float, f, 0x44) = kHalf;
+    TN13_AT(float, f, 0x48) = 0.0f;
+
+    TN13_Filter* f3 = static_cast<TN13_Filter*>(TN13_Alloc(0xe4, g_1410048, 0, 0, 0, 0));
+    f3 = f3 ? f3->Ctor() : 0;
+    TN13_Assign(&TN13_AT(void*, self, 0x10dc), f3);
+    TN13_AT(TN13_Filter*, self, 0x10dc)->Init(false);
+    f = TN13_AT(char*, self, 0x10dc);
+    TN13_AT(int, f, 0x0c) = 0x64;
+    f = TN13_AT(char*, self, 0x10dc);
+    TN13_AT(float, f, 0x98) = 0.0f;
+    TN13_AT(float, f, 0x9c) = 0.0f;
+    TN13_AT(char, f, 0x82) = 1;
+    TN13_AT(float, f, 0xa0) = 0.0f;
+    TN13_AT(float, f, 0xa4) = 0.0f;
+    f = TN13_AT(char*, self, 0x10dc);
+    TN13_AT(float, f, 0x3c) = kOne;
+    TN13_AT(float, f, 0x40) = kHalf;
+    TN13_AT(float, f, 0x44) = kHalf;
+    TN13_AT(float, f, 0x48) = 0.0f;
+    TN13_AT(char, self, 0x10d1) = 1;
+}
 
 // @ 0x007b9e80
 void TerrainMgr::Teardown()
