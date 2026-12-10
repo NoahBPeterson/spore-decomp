@@ -1972,13 +1972,22 @@ struct VecElem1C {
 };
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-struct SPTransform {
-    char data[0x38];
+struct SPTransform : cSPTransform_s0074_5ac0 {
     SPTransform& operator=(const SPTransform& o);   // 0x00537dc0
 };
 struct ModelInfo {
     uint32_t mId;
     SPTransform mTransform;
+    ModelInfo()
+    {
+        mTransform.mTranslation.x = g_f162eb0c;
+        mTransform.mTranslation.y = g_f162eb10;
+        mTransform.mFlags = 0;
+        mTransform.mTranslation.z = g_f162eb14;
+        mTransform.mModificationCount = 0;
+        mTransform.mScale = g_f1485720;
+        ((Matrix33*)mTransform.mRotation)->Assign(&g_m162ec4c);
+    }
     ModelInfo(const ModelInfo& o);                  // 0x00747ac0
     ModelInfo& operator=(const ModelInfo& o)
     {
@@ -1997,7 +2006,8 @@ struct VecModelInfo {
     ModelInfo* mpCapacity;
     uint32_t mAllocator;
     ModelInfo* mpPoolBegin;
-    void DoInsertValues(ModelInfo* position, uint32_t n, const ModelInfo& value);
+    void DoInsertValues(ModelInfo* position, uint32_t n, const ModelInfo& value);   // 0x0074f5d0
+    void resize(uint32_t n);                         // 0x00751ed0
 };
 struct ShaderRef {              // intrusive ref (refcount at +4, deleting dtor in slot 0)
     void* vtbl;
@@ -8108,11 +8118,22 @@ void FUN_00751de0(void* self)
 { (void)self; }
 }  // namespace SP
 
+ModelInfo* FUN_005ae5d0(ModelInfo* first, ModelInfo* last, ModelInfo* dest);   // 0x005ae5d0
+
 // @ 0x00751ed0
-namespace SP {
-void FUN_00751ed0(void* self)
-{ (void)self; }
-}  // namespace SP
+void VecModelInfo::resize(uint32_t n)
+{
+    unsigned size = (unsigned)(mpEnd - mpBegin);
+    if (n > size) {
+        ModelInfo value;
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+    } else {
+        ModelInfo* position = mpBegin + n;
+        ModelInfo* end = mpEnd;
+        FUN_005ae5d0(end, end, position);
+        mpEnd = mpEnd - (end - position);
+    }
+}
 
 // @ 0x00751ff0
 namespace SP {
