@@ -18,8 +18,9 @@ void   __cdecl FUN_011e45c0(void* typeReg);                  // rw_BaseResourceS
 void*  __cdecl FUN_011e4910(void* manifest, uint32 n);       // ArenaSectionManifest::Initialize
 uint32 __cdecl FUN_011e22c0(uint32 typeId);                  // ArenaTypeRegGetType
 uint32 __cdecl FUN_011e22b0(void* arena);                    // arena header lookup
-void*  __cdecl FUN_011e22a0(void* arena);                    // ArenaSectionManifest::ExternalArenas
-void*  __cdecl FUN_011e3e10(uint32 id);                      // arena lookup by id
+// thiscall members of the arena and of its owner slot (this in ecx)
+struct ArenaOwnerStub  { void* FUN_011e3e10(uint32 id); };   // 0x011e3e10: arena lookup by id (ret 4)
+struct ArenaHolderStub { void* FUN_011e22a0(); };            // 0x011e22a0: ArenaSectionManifest::ExternalArenas of the arena's manifest
 void* __cdecl FUN_011e5e90(void* a, void* b);               // stream ctor
 typedef void* (__cdecl* rw_stream_new_fn)(uint32 size);      // operator new (allocator)
 uint32 __cdecl FUN_011e5ff0(const char* s, int n);           // string length helper
@@ -613,7 +614,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_serialize(void** section, int ar)
         uint32* pi = (uint32*)((char*)section + 0x18);
         uint32  i = 3;
         do {
-            int v = (int)FUN_011e3e10(*pi);
+            int v = (int)((ArenaOwnerStub*)*(int*)(*(int*)(ar + 0x78) + 0x94))->FUN_011e3e10(*pi);
             if (v == 0)
                 *(uint32*)(*(int*)((char*)section + 8) + i * 4) = 0;
             else
@@ -648,7 +649,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_fixup(void* ar, uint32* section)
             off += 0x18;
         } while (i < *(uint32*)((char*)section + 0x18));
     }
-    uint32 e2 = (uint32)FUN_011e22a0((void*)ar);
+    uint32 e2 = (uint32)((ArenaHolderStub*)ar)->FUN_011e22a0();
     *(uint32*)(*(int*)(e2 + 8) + 8) = *(uint32*)((char*)section + 0x10);
     return 1;
 }
