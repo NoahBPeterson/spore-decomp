@@ -660,7 +660,7 @@ void RawFixed::Resize(uint32_t n)
         uint8_t* first = mBegin + n;
         uint8_t* last = mEnd;
         if (first != last) {
-            memmove(first, last, (size_t)((mEnd - last) + 1));
+            ImportedMemmove(first, last, (unsigned int)((mEnd - last) + 1));
             mEnd -= (last - first);
         }
     } else if (n > nLength) {
