@@ -1470,9 +1470,10 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
 }
 
 // @ 0x00dc3940
-char __cdecl FUN_00dc3940(void* owner, int, int, int, void* self, float* out)
+char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
 {
-    F(self, 0x10) = kRingWeightA;
+    void* self = owner;
+    out[4] = kRingWeightA;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
