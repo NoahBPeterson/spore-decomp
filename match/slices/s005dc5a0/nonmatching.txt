@@ -1,0 +1,1 @@
+005dc5a0 8 regalloc: retail keeps this in esi and spills it around the loop; behaviour identical

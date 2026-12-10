@@ -363,7 +363,7 @@ ForwardIterator adjacent_find(ForwardIterator first, ForwardIterator last)
 }
 
 // NM 0x00593ba0: register assignment of first/last swapped in adjacent_find/unique
-// @ 0x00593ba0 ??$unique@
+// (superseded by s00593ba0) 0x00593ba0 ??$unique@
 template <typename ForwardIterator>
 ForwardIterator unique(ForwardIterator first, ForwardIterator last)
 {
