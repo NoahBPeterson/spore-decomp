@@ -39,7 +39,7 @@ struct D {
     void  FUN_0115d990(int param_2, int param_3, int param_4, int param_5);
     void  FUN_0115dc10(float* param_2, short* param_3, float* param_4);
     void  FUN_0114d9f0(void* dst, int param_2, int param_4);
-    void* FUN_0114da40(int param_2);
+    void* FUN_0114da40(int param_2, int param_3);
 };
 
 // =========================================================================================================
@@ -343,7 +343,7 @@ void* D::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
             }
             if (n != 0) {
                 unsigned fit = n < limit ? n : limit;
-                void* src = FUN_0114da40((int)param_2);
+                void* src = FUN_0114da40((int)param_2, (int)n);
                 unsigned avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
                 unsigned first = fit < avail ? fit : avail;
                 VectorBool_DoInsertValue(dst, src, first * 4);
@@ -359,7 +359,7 @@ void* D::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
                 if (end < start) {
                     tail = end;
                 }
-                void* src = FUN_0114da40((int)param_2);
+                void* src = FUN_0114da40((int)param_2, (int)end);
                 unsigned avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
                 unsigned first = tail < avail ? tail : avail;
                 VectorBool_DoInsertValue(dst, src, first * 4);
@@ -503,7 +503,7 @@ void D::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
                     }
                     FUN_0114d9f0(&pvStack_210, iVar4, 0);
                     _Src = (void*)(iStack_224 + iVar2 * -4);
-                    _Dst = FUN_0114da40((int)&pvStack_210);
+                    _Dst = FUN_0114da40((int)&pvStack_210, 0);
                     if (iVar2 < iStack_20c - (int)pvStack_210 >> 2) {
                         iVar3 = iStack_20c - (int)_Dst >> 2;
                         iStack_21c = iVar2;
