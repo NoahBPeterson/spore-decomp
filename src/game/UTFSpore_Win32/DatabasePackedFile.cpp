@@ -486,22 +486,17 @@ extern "C" void* __cdecl RBTreeDecrement(void* node);                           
 extern "C" void* __cdecl RBTreeInsert(void* node, void* parent, void* header, int lazy); // 0x9216a0
 extern "C" void* __cdecl DoNukeSubtree(void* node);                                     // 0x9a9600
 extern "C" void  __cdecl FUN_00925f30();                                                // 0x925f30 (fixed-pool init)
-extern "C" void  __cdecl FUN_00921440(void* self, void* out, unsigned n, unsigned load, int flag); // 0x921440
-typedef void  (__thiscall* Fn921440)(void*, void*, unsigned, unsigned, int);
-extern "C" void  __cdecl FUN_008de690(void* self, unsigned n);                          // 0x8de690
-typedef void  (__thiscall* Fn8de690)(void*, unsigned);
-extern "C" void  __cdecl FUN_008dac90(void* self, void* pArray, unsigned n);           // 0x8dac90 DoFreeNodes
-typedef void  (__thiscall* Fn8dac90)(void*, void*, unsigned);
-extern "C" void  __cdecl FUN_00925e60(void* self);                                       // 0x925e60
-typedef void  (__thiscall* Fn925e60)(void*);
+extern "C" void  __fastcall FUN_00921440(void* self, int unused, void* out, unsigned n, unsigned load, int flag); // 0x921440 (this in ecx)
+extern "C" void  __fastcall FUN_008de690(void* self, int unused, unsigned n);           // 0x8de690 (this in ecx)
+extern "C" void  __fastcall FUN_008dac90(void* self, int unused, void* pArray, unsigned n); // 0x8dac90 DoFreeNodes (this in ecx)
+extern "C" void  __fastcall FUN_00925e60(void* self);                                    // 0x925e60 (this in ecx)
 extern "C" void  __cdecl ZoneObject_delete(void* p);                                     // 0x926060
-extern "C" void* __cdecl FUN_008dbc20(void* self, void* a, void* b, void* c, unsigned flags); // 0x8dbc20
-typedef void* (__thiscall* Fn8dbc20)(void*, void*, void*, void*, unsigned);
+extern "C" void* __fastcall FUN_008dbc20(void* self, int unused, void* a, void* b, void* c, unsigned flags); // 0x8dbc20 (this in ecx)
 extern "C" void  __cdecl FUN_008dbba0(void* a, void* b, void* c);                       // 0x8dbba0
 extern "C" void  __cdecl FUN_008daeb0(int* a, int* b, int c);                           // 0x8daeb0
 extern "C" void  __cdecl FUN_008daef0(int* a, int* b, int c);                           // 0x8daef0
 extern "C" void  __cdecl FUN_008dadd0(int* arr, int a, int b, int c, int d, int e);     // 0x8dadd0
-extern "C" void* __cdecl Vector_DoInsertValue(void* pos, const void* val);              // 0x4e3e10
+extern "C" void  __fastcall Vector_DoInsertValue(void* vec, int unused, void* pos, const void* val); // 0x4e3e10 (this in ecx)
 struct RBTreeBase { void DoNukeSubtree(void* root); void* Erase(void* node); };
 struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
     unsigned  mInstance;        // +0x00  Key.mInstance
@@ -2499,7 +2494,7 @@ void* HT::InsertUnique(void* out, const void* val, unsigned flags)
         node = node->mpNext;
     }
     unsigned rehashInfo[2];
-    ((Fn921440)FUN_00921440)((char*)this + 0x10, &rehashInfo[0], mnBucketCount, mnElementCount, 1);
+    FUN_00921440((char*)this + 0x10, 0, &rehashInfo[0], mnBucketCount, mnElementCount, 1);
     HTNode* n = (HTNode*)((void* (__thiscall*)(void*, int, unsigned, unsigned))
                           (*(void***)mpCoreAllocator)[8 / 4])(mpCoreAllocator, 0x20, 0, mnFlags);
     if (n != 0) {
@@ -2509,7 +2504,7 @@ void* HT::InsertUnique(void* out, const void* val, unsigned flags)
     n->mpNext = 0;
     if (*(char*)&rehashInfo[0]) {
         bucket = hash % rehashInfo[1];
-        ((Fn8de690)FUN_008de690)(this, rehashInfo[1]);
+        FUN_008de690(this, 0, rehashInfo[1]);
     }
     n->mpNext = mpBucketArray[bucket];
     mpBucketArray[bucket] = n;
@@ -2608,8 +2603,8 @@ PFIndexModifiable_s008d_aff0::PFIndexModifiable_s008d_aff0(void* alloc)
 // @ 0x008db7b0
 void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
 {
-    ((Fn8dac90)FUN_008dac90)((char*)this + 0x28, *(void**)((char*)this + 0x2c),
-                             *(unsigned*)((char*)this + 0x30));
+    FUN_008dac90((char*)this + 0x28, 0, *(void**)((char*)this + 0x2c),
+                 *(unsigned*)((char*)this + 0x30));
     *(unsigned*)((char*)this + 0x34) = 0;
     unsigned n = *(unsigned*)((char*)this + 0x30);
     if (n > 1) {
@@ -2618,7 +2613,7 @@ void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
         unsigned sz = n * 4 + 4;
         ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)a))[0xc / 4]))(a, bucket, sz);
     }
-    ((Fn925e60)FUN_00925e60)((char*)this + 8);
+    FUN_00925e60((char*)this + 8);
     *(void**)this = (void*)0x13effb8;
     if (flags & 1)
         ZoneObject_delete(this);
@@ -2816,7 +2811,7 @@ int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
                         *(unsigned*)(w + 8) = *(unsigned*)((char*)p + 0x08);
                     }
                 } else {
-                    Vector_DoInsertValue(w, p);
+                    Vector_DoInsertValue(vec, 0, w, p);
                 }
             }
             ++n;
@@ -2861,7 +2856,7 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, 
                 *(unsigned*)(w + 8) = *(unsigned*)((char*)v + 0x08);
             }
         } else {
-            Vector_DoInsertValue(w, v);
+            Vector_DoInsertValue(vec, 0, w, v);
         }
     }
     ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
@@ -2888,11 +2883,7 @@ struct HoleTreeDoInsertThunk {
 
 void* HoleTreeDoInsertThunk::DoInsert(void** ppOut, void* pAfter, const int* pRange)
 {
-    struct Flag { bool b; };
-    typedef void* (__thiscall* Fn)(void*, void*, void*, void*, Flag);
-    Flag f;
-    f.b = false;
-    ((Fn)FUN_008dbc20)(this, ppOut, pAfter, (void*)pRange, f);
+    FUN_008dbc20(this, 0, ppOut, pAfter, (void*)pRange, 0);
     return ppOut;
 }
 
@@ -2929,7 +2920,7 @@ HoleNode* HoleSet_s008d_aff0::AllocAt(int size)
                 pair[0] = newPos;
                 pair[1] = rest;
                 unsigned aligned = newPos & 0xffffff00u;
-                ((Fn8dbc20)FUN_008dbc20)((char*)this + 4, &aligned, next, &pair[0], aligned);
+                FUN_008dbc20((char*)this + 4, 0, &aligned, next, &pair[0], aligned);
             }
             return (HoleNode*)pos;
         }
@@ -2986,7 +2977,7 @@ void HoleSet_s008d_aff0::Release(unsigned pos, int size)
     pair[0] = base;
     pair[1] = (unsigned)sz;
     unsigned aligned = pos & 0xffffff00u;
-    ((Fn8dbc20)FUN_008dbc20)((char*)this + 4, &aligned, slot, &pair[0], aligned);
+    FUN_008dbc20((char*)this + 4, 0, &aligned, slot, &pair[0], aligned);
 }
 
 // @ 0x008dc120
