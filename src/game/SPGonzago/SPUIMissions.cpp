@@ -227,6 +227,7 @@ struct cUIMissionCardPanelBase {
     AutoRefCount<IWindow> mpMainWin;           // 0x24
     ~cUIMissionCardPanelBase();                           // 0x00e132c0
 };
+namespace SP {
 class cUIMissionCardPanel : public cUIMissionCardPanelBase {
 public:
     void Expand();     // 0x20
@@ -263,6 +264,8 @@ public:
     cUIMissionCardPanel(uint32_t unused) throw();                       // 0x00e15a10
     ~cUIMissionCardPanel();
 };
+}  // namespace SP
+using SP::cUIMissionCardPanel;
 class cUICardMissionCard : public cUICard {
 public:
     virtual void ExpandCard(bool bExpand);   // 0x28
@@ -3583,7 +3586,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
         key[0] = 0x2ac364a7;
         key[2] = 0x40464100;
         key[1] = 0x0510a95b;
-        void* raw = operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
+        void* raw = ::operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
         cSPUILayout_s00e1_4a30* pNew;
         if (raw != nullptr)
             pNew = (cSPUILayout_s00e1_4a30*)((cSPUILayout_s00e1_4a30*)raw)->Construct();
@@ -3606,7 +3609,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
 void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
 {
     if (mUnlockPanel.mpObject == nullptr) {
-        void* pRaw = operator_new(0xa4, (u32)g_13f09b4, 0, 0, 0, 0);
+        void* pRaw = ::operator_new(0xa4, (u32)g_13f09b4, 0, 0, 0, 0);
         void* pNew;
         if (pRaw != nullptr)
             pNew = ((void* (__thiscall*)(void*))FUN_00e4a6e0)(pRaw);
@@ -3806,7 +3809,7 @@ void cUIMissionCardPanel::UpdateScenarioWindows()
     pMain->FindWindowByID(0x7a15027, 1)->Show(1, 0);
     pMain->FindWindowByID(0x7a15028, 1)->Show(1, 1);
 
-    cGameData* pGameData = (cGameData*)FindGameData();
+    ::cGameData* pGameData = (::cGameData*)FindGameData();
     bool bShowAll = (pGameData->mModeState == 0);
     cScenarioProgressBar* pProgress = pGameData->mpProgressBar;
     int count = pProgress->GetCount();
