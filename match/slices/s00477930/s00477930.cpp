@@ -5,9 +5,8 @@
 typedef unsigned int uint;
 void* EASTL_Allocate(void* alloc, uint bytes, uint align, uint flags);   // @ 0x0042dee0
 void  EASTL_allocator_deallocate(void* p);                               // @ 0x00f47380
-void  memmove(void* dst, const void* src, uint n);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, uint n);   // 0x013cc480 msvcr90!memmove
 extern "C" void* __cdecl memcpy(void* dst, const void* src, uint n);
-#pragma intrinsic(memmove)
 
 struct Variant {
     uint32_t mValue0;
@@ -29,8 +28,7 @@ struct P8 { uint a, b; };
 template<class T> T* UninitCopyRange(T* first, T* last, T* dest)
 {
     uint bytes = (uint)((char*)last - (char*)first);
-    memcpy(dest, first, bytes);
-    return (T*)((char*)dest + bytes);
+    return (T*)((char*)memcpy(dest, first, bytes) + (bytes >> 3) * 8);
 }
 
 // ---- types for the editor handle-update loop (0x00477930) --------------------------------
@@ -344,8 +342,10 @@ P8* VecP8Fixed::InsertP8Fixed(P8* position, const P8& value)
         const P8* v = &value;
         if (position <= v && v < mpEnd)
             v = (P8*)((char*)v + 8);
+        P8* oldEnd = mpEnd;
         if (mpEnd) *mpEnd = *(mpEnd - 1);
-        memmove(position + 1, position, (uint)((char*)(mpEnd - 1) - (char*)position));
+        P8* last = mpEnd - 1;
+        memmove(oldEnd - (last - position), position, (uint)((char*)last - (char*)position));
         *position = *v;
         ++mpEnd;
         return mpEnd;
