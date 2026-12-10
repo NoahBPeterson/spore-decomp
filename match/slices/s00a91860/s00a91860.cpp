@@ -333,23 +333,24 @@ void cDistributeEffect::CreateRenderSet()
   uint32_t lo = this->at<uint32_t>(0xf0);
   uint32_t hi = this->at<uint32_t>(0xf4);
 
+  bool skipRender = false;
   if ((lo & hi) == 0xffffffffu) {
     if (snap[0] == 0 && snap[1] == 0)
-      goto done;
+      skipRender = true;
   } else if ((descFlags & 0x100) == 0 && (uint8_t)(snap[2] >> 8) == 0x0f &&
              ((snap[6] & snap[7]) != 0xffffffffu)) {
     snap[6] = lo;
     snap[7] = hi;
     if (lo == 0 && hi == 0)
-      goto done;
+      skipRender = true;
   } else {
     snap[0] = lo;
     snap[1] = hi;
     if (lo == 0 && hi == 0)
-      goto done;
+      skipRender = true;
   }
 
-  {
+  if (!skipRender) {
     cRenderTarget* target = this->at<cRenderer*>(0x1c)->GetTarget();
     cRenderTarget* rt = target;
     (void)rt;
@@ -363,7 +364,6 @@ void cDistributeEffect::CreateRenderSet()
     this->at<int>(0xd4) = *(int*)(unsigned)(this->at<int>(0x14) + 0xc);
   }
 
-done:
   if (this->at<int>(0xec) < 0) {
     this->at<int>(0xd4) = 0;
     ClearSamples(0);
