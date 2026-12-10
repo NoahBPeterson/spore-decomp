@@ -11500,10 +11500,10 @@ class cLocalization { public:
 };
 cLocalization* GetLocalization();   // 0x0067DE40
 bool FUN_006ab760(void* str, const wchar_t* rhs);   // 0x006AB760
-class cPaintThemeSource { public: void GetPath(uint32_t id, eastl::wstring_s0059_1fa0* out); };   // 0x005F9230
+class cPaintThemeSource { public: void FUN_005f9230(uint32_t id, eastl::wstring_s0059_1fa0* out); };   // 0x005F9230
 cPaintThemeSource* GetPaintThemeSource();   // 0x005F7930
-class cSPEditorModel { public: const wchar_t* GetFileName(); };   // 0x004AE000
-class cSPEditorSkinManager { public: bool IsBusy(); };            // 0x004C58B0
+class cSPEditorModel { public: const wchar_t* FUN_004ae000(); };   // 0x004AE000
+class cSPEditorSkinManager { public: bool FUN_004c58b0(); };            // 0x004C58B0
 class cEditor { public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -11575,7 +11575,7 @@ void cUnkF420::FUN_0057f420(void* argsPtr)
 
     const wchar_t* creatureName;
     if (mpEditor->GetSaveModel() == 0 ||
-        (creatureName = mpEditor->GetSaveModel()->GetFileName()) == 0 ||
+        (creatureName = mpEditor->GetSaveModel()->FUN_004ae000()) == 0 ||
         WStrLen_F420(creatureName) == 0) {
         Output(mOutput, "creature must have a name before running this cheat\n");
         v10();
@@ -11587,7 +11587,7 @@ void cUnkF420::FUN_0057f420(void* argsPtr)
         v10();
         return;
     }
-    if (skinManager->IsBusy()) {
+    if (skinManager->FUN_004c58b0()) {
         Output(mOutput, "creature must be finished painting before running this cheat\n");
         v10();
         return;
@@ -11600,7 +11600,7 @@ void cUnkF420::FUN_0057f420(void* argsPtr)
         v10();
         return;
     }
-    source->GetPath(0x2b978c46, &themePath);
+    source->FUN_005f9230(0x2b978c46, &themePath);
     if (themePath.mpBegin == themePath.mpEnd) {
         Output(mOutput, "export failed\n");
         v10();
