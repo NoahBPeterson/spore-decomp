@@ -69,6 +69,13 @@ def image_range(orig):
     return orig.base, orig.base + max(ends)
 
 
+def code_size(data):
+    """length of a function's bytes without the int3 padding after it. One that ends in a short jump back by 0x34 is
+    `eb cc`: that cc is the jump's, not padding (eight functions, e.g. 0x00bdc800)"""
+    n = len(data.rstrip(b"\xcc"))
+    return n + 1 if data[n - 1:n + 1] == b"\xeb\xcc" else n
+
+
 def retail_sizes(orig, starts):
     """retail size of each function in starts (sorted VAs): up to the next start, cut at a ret directly followed by
     push ebp; mov ebp, esp (a function no list knows, 137 byte-exact rows), trailing int3 padding dropped"""
@@ -81,7 +88,7 @@ def retail_sizes(orig, starts):
                 if ins.mnemonic == "ret" and d[e:e + 3] == b"\x55\x8b\xec":
                     d = d[:e]
                     break
-            s[va] = len(d.rstrip(b"\xcc"))
+            s[va] = code_size(d)
     return s
 
 
@@ -134,7 +141,8 @@ def extract(obj_secs, syms, name):
     si, off = syms[name]
     sec = obj_secs[si]
     after = sorted(o for nm, (s_, o) in syms.items() if s_ == si and o > off and not nm.startswith(FUNCLET))
-    data = bytearray(sec["data"][off:after[0] if after else len(sec["data"])].rstrip(b"\xcc"))
+    data = bytearray(sec["data"][off:after[0] if after else len(sec["data"])])
+    del data[code_size(data):]
     n = len(data)
     rel = set()
     for v, s, t in sec["relocs"]:

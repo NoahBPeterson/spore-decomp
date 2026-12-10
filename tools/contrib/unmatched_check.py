@@ -302,8 +302,11 @@ def func_extent(coff, sym):
                    if s.secno == sym.secno and s.value > sym.value and s.cls in (2, 3) and s.is_func
                    and not s.name.startswith(FUNCLET))
     end = later[0] if later else len(sec.data)
-    data = sec.data[sym.value:end].rstrip(b"\xcc")
-    return sym.value, sym.value + len(data)
+    data = sec.data[sym.value:end]
+    n = len(data.rstrip(b"\xcc"))
+    if data[n - 1:n + 1] == b"\xeb\xcc":     # a short jump's displacement, not padding (fingerprint.code_size)
+        n += 1
+    return sym.value, sym.value + n
 
 
 def raw_function(coff, sym):
