@@ -1471,7 +1471,7 @@ void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* 
         SP::cGrid* q = GridCopyConstructRange(pos, mpEnd, p + n);
         GridDestroyRange(pos, mpEnd, p + n);
         if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            operator delete(mpBegin);
+            EFreeNothrow(mpBegin);
         mpBegin = newBegin;
         mpEnd = q;
         mpCapacity = newBegin + newCap;
@@ -1567,7 +1567,7 @@ bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int
     mSize = size;
     mInvSize = 1.0f / size;
     mMaxLevel = maxLevel;
-    const float halfDiagonal = static_cast<float>(sqrt(3.0) * 0.5);   // cell radius over cell size, before the +1
+    const float halfDiagonal = 0.8660254f;   // float(sqrt(3.0) * 0.5), which retail computes at run time from the doubles at 0x013f5628 and 0x0140c4f0
     if (maxLevel < 1 || maxLevel > 6)
         mMaxLevel = 6;
     mNumObjects = 0;
@@ -1588,7 +1588,8 @@ bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int
         g->mCentreOrigin.z = mOrigin.z + r;
     }
     // The root cell (id 0) always exists: create it in the coarsest grid and clear its octant flags.
+    SP::cGrid* const coarsest = mGrids.mpBegin;
     unsigned rootCell = 0;
-    AsCellMap(mGrids.mpBegin->mCells)->Index(&rootCell)->mOctantFlags = 0;
+    AsCellMap(coarsest->mCells)->Index(&rootCell)->mOctantFlags = 0;
     return true;
 }
