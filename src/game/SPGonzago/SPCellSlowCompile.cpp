@@ -289,7 +289,8 @@ extern f32 gQScale;                                // 0x01470f1c
 extern u32 gEditorVecA;                            // 0x016b4504
 extern u32 gEditorVecB;                            // 0x016b4508
 extern u32 gEditorVecC;                            // 0x016b450c
-extern u32 gEditorMat[9];                          // 0x016b4554
+struct EditorMat9 { u32 v[9]; };                    // a 3x3 matrix of floats, copied whole
+extern EditorMat9 gEditorMat;                        // 0x016b4554
 extern u32 gVerbTable[];                           // 0x014860ac
 extern u32 gVerbBaseA;                             // 0x0150d6d8
 extern u32 gVerbBaseB;                             // 0x0150d6dc
@@ -1149,8 +1150,7 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
         *(u32*)(param_2 + 8) = gEditorVecA;
         *(u32*)(param_2 + 0xc) = gEditorVecB;
         *(u32*)(param_2 + 0x10) = gEditorVecC;
-        for (int i = 0; i < 9; i++)
-            ((u32*)(param_2 + 0x14))[i] = gEditorMat[i];
+        *(EditorMat9*)(param_2 + 0x14) = gEditorMat;
         *(f32*)(param_2 + 0x38) = gOne;
         *(u32*)(param_2 + 0x3c) = gEditorVecA;
         *(u32*)(param_2 + 0x40) = gEditorVecB;
@@ -1265,8 +1265,7 @@ void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
         pi23 = (i32*)((u8*)pi23 + 0x468);
     }
 
-    for (int i = 0; i < 9; i++)
-        ((u32*)((u8*)param_3 + 0x14))[i] = gEditorMat[i];
+    *(EditorMat9*)((u8*)param_3 + 0x14) = gEditorMat;
     *(f32*)((u8*)param_3 + 0x10) = gOne;
     *(u32*)((u8*)param_3 + 4) = gEditorVecA;
     *(u32*)((u8*)param_3 + 8) = gEditorVecB;
@@ -1531,9 +1530,130 @@ void NukeTree::Nuke(NukeNode* n)
     }
 }
 
+// A red-black tree of byte-range keys (a string-keyed map); the header node is at +4.
+struct KeyView {
+    const char* mpBegin;                                 // +0x00
+    const char* mpEnd;                                   // +0x04
+};
+struct StrNode {
+    StrNode* mpLeft;                                     // +0x00
+    StrNode* mpRight;                                    // +0x04
+    char     pad08[8];                                   // +0x08
+    KeyView  mKey;                                       // +0x10
+    char     pad18[8];
+    char     mValue[1];                                  // +0x20
+};
+struct StrInsertResult {
+    StrNode* mpNode;                                     // +0x00
+    bool     mbInserted;                                 // +0x04
+};
+extern "C" int __cdecl FUN_005f7870(const char* a, const char* b, int n);   // 0x005f7870 eastl::Compare
+extern "C" bool __cdecl FUN_00812210(KeyView* a, KeyView* b);               // 0x00812210 key less
+extern "C" StrNode* __cdecl FUN_009215c0(StrNode* p);                       // 0x009215c0 RBTreeDecrement
+extern "C" StrNode* __cdecl FUN_00921580(StrNode* p);                       // 0x00921580 RBTreeIncrement
+extern "C" void __cdecl FUN_00b19cb0(StrNode** pOut, KeyView* key);         // 0x00b19cb0 StrTree::LowerBound (thiscall: this in ecx)
+struct StrTree {
+    char     pad00[4];
+    StrNode  mHeader;                                    // +0x04 (header node, fields as StrNode)
+    // leftmost is at +0x08 in the header's right-hand slot: kept as raw members below
+    StrNode* mpRoot() const { return *(StrNode* const*)((const char*)this + 0xc); }
+    StrNode* mpBegin() const { return *(StrNode* const*)((const char*)this + 8); }
+    StrNode* Header() { return (StrNode*)((char*)this + 4); }
+    int      mSize;
+    void     FUN_00e84990(StrNode** pOut, StrNode* parent, KeyView* key, int bLeft); // 0x00e84990
+    StrInsertResult* FUN_00e84a20(StrInsertResult* out, KeyView* key, bool bFlag);   // 0x00e84a20
+    StrNode** FUN_00e84c80(StrNode** out, StrNode* hint, KeyView* key, bool bFlag);  // 0x00e84c80
+    StrNode*  FUN_00e84d90(KeyView* key);                                            // 0x00e84d90
+};
+
 // @ 0x00e84a20
-void __cdecl FUN_00e84a20()
+StrInsertResult* StrTree::FUN_00e84a20(StrInsertResult* out, KeyView* key, bool bFlag)
 {
+    StrNode* cur = mpRoot();
+    StrNode* parent = Header();
+    bool goLeft = true;
+    int keyLen = (int)(key->mpEnd - key->mpBegin);
+    while (cur != 0) {
+        int curLen = (int)(cur->mKey.mpEnd - cur->mKey.mpBegin);
+        int n = curLen < keyLen ? curLen : keyLen;
+        int c = FUN_005f7870(key->mpBegin, cur->mKey.mpBegin, n);
+        if (c == 0)
+            c = keyLen < curLen ? -1 : (keyLen > curLen);
+        goLeft = c < 0;
+        parent = cur;
+        cur = goLeft ? cur->mpRight : cur->mpLeft;
+    }
+    StrNode* at = parent;
+    if (goLeft) {
+        if (parent == (StrNode*)mpBegin()) {
+            StrNode* node;
+            FUN_00e84990(&node, parent, key, 0);
+            out->mpNode = node;
+            out->mbInserted = true;
+            return out;
+        }
+        parent = FUN_009215c0(parent);
+    }
+    if (FUN_00812210(&parent->mKey, key)) {
+        StrNode* node;
+        FUN_00e84990(&node, at, key, 0);
+        out->mpNode = node;
+        out->mbInserted = true;
+        return out;
+    }
+    out->mpNode = parent;
+    out->mbInserted = false;
+    return out;
+}
+
+// @ 0x00e84c80
+StrNode** StrTree::FUN_00e84c80(StrNode** out, StrNode* hint, KeyView* key, bool bFlag)
+{
+    StrNode* hdr = Header();
+    if (hint == mpBegin() || hint == hdr) {
+        if (mSize != 0 && FUN_00812210(&hint->mKey, key)) {
+            StrNode* node;
+            FUN_00e84990(&node, hint, key, 0);
+            *out = node;
+            return out;
+        }
+        StrInsertResult r;
+        FUN_00e84a20(&r, key, bFlag);
+        *out = r.mpNode;
+        return out;
+    }
+    StrNode* next = FUN_00921580(hint);
+    if (FUN_00812210(&hint->mKey, key) && FUN_00812210(key, &next->mKey)) {
+        StrNode* node;
+        FUN_00e84990(&node, hint->mpLeft ? next : hint, key, hint->mpLeft == 0 ? 0 : 1);
+        *out = node;
+        return out;
+    }
+    StrInsertResult r;
+    FUN_00e84a20(&r, key, bFlag);
+    *out = r.mpNode;
+    return out;
+}
+
+// @ 0x00e84d90
+StrNode* StrTree::FUN_00e84d90(KeyView* key)
+{
+    StrNode* found;
+    FUN_00b19cb0(&found, key);
+    if (found == Header() || FUN_00812210(key, &found->mKey)) {
+        cString8 tmp;
+        tmp.mpBegin = 0;
+        tmp.mpEnd = 0;
+        tmp.mpCap = 0;
+        u32 unused = 0;
+        cString8* made = tmp.FUN_00e847f0((u32*)key, &unused);
+        StrNode* hint;
+        FUN_00e84c80(&hint, found, (KeyView*)made, false);
+        found = hint;
+        if (tmp.mpEnd - tmp.mpBegin > 1 && tmp.mpBegin != 0)
+            operator delete[](tmp.mpBegin);
+    }
+    return (StrNode*)found->mValue - 0;
 }
 
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -1588,16 +1708,6 @@ bool __stdcall FUN_00e84b20(CellKey* pKey, DeclareParamVector* pParams)
 
 // @ 0x00e84bf0
 void __cdecl FUN_00e84bf0()
-{
-}
-
-// @ 0x00e84c80
-void __cdecl FUN_00e84c80()
-{
-}
-
-// @ 0x00e84d90
-void __cdecl FUN_00e84d90()
 {
 }
 
