@@ -50,8 +50,16 @@ public:
 };
 
 void    __cdecl Matrix3Assign(void* pDst, const void* pSrc);                    // 0x0041cb40
-void*   __cdecl PlanetModel(void* pOut, const void* pSrc);                      // 0x00b3d350
-void    __cdecl BuildSurfaceOrientation(void* pPlanet, const void* pMatrix);    // 0x00b7f190
+struct Quat {
+    float mValue[4];                                    // +0x00
+};
+
+class cPlanetModel {
+public:
+    void BuildSurfaceOrientation(Quat& quat, const float* pPos); // 0x00b7f190 (thiscall, ret 8)
+};
+
+cPlanetModel* __cdecl PlanetModelInstance();            // 0x00b3d350 (returns the global model)
 void*   __cdecl Matrix3FromQuaternion(void* pOut, const void* pQuat);           // 0x0059c190
 void    __cdecl SpawnLocatingCallResponse(void* pAvatar, const void* pParam);   // 0x00d38cc0
 
@@ -93,16 +101,22 @@ float  __declspec(noinline) Sqrtf(float f)
     }
     return f;
 }
-void*  __cdecl PlayIdleAnimation(void* pBase, int32_t nA, int32_t nB);      // 0x00bc96a0
+// thiscall members (ecx = the object; each pops its stack arguments)
+struct cOrderQueue {
+    void* PlayIdleAnimation(int32_t nA, int32_t nB);                        // 0x00bc96a0
+    void  FUN_00bc97f0(int32_t a, int32_t b, float f, int32_t d);           // 0x00bc97f0
+};
+struct cCreatureLookup {
+    int32_t FUN_00c0f8f0(uint32_t nKey);                                    // 0x00c0f8f0
+};
+struct cCreatureBody {
+    void HitBody(uint32_t nId, const float* pVec, int32_t a, int32_t b, float f);   // 0x009bb680
+};
 void*  __cdecl FUN_00ac80d0(void* pA, uint32_t nKey);                       // 0x00ac80d0
 uint32_t __cdecl FUN_00b18e00(void* pA);                                    // 0x00b18e00
-int32_t __cdecl FUN_00c0f8f0(void* pCreature, uint32_t nKey);               // 0x00c0f8f0
 float  __cdecl GetPropertyTFloat(void* pSet, uint32_t nKey, float fDefault); // 0x004e1c70
-void   __cdecl FUN_00bc97f0(int32_t a, int32_t b, float f, int32_t d);      // 0x00bc97f0
 void   __cdecl RayCastParts(const float* pA, const float* pB, void* pBody, uint32_t* pOut,
                             int32_t a, int32_t b, int32_t c, int32_t d);     // 0x009b6450
-void   __cdecl HitBody(void* pBody, uint32_t nId, const float* pVec, int32_t a, int32_t b,
-                       float f);                                            // 0x009bb680
 
 // ---------------------------------------------------------------------------------------------
 // the serialisation stream and the provider it hands out
@@ -321,9 +335,8 @@ public:
     void**   mpPoolHead;                            // +0x30
 
     void Rehash(uint32_t nNewCount);                // 0x00d39c30
+    void** AllocBuckets(uint32_t nCount);           // 0x00d39bc0 (thiscall)
 };
-
-void** __stdcall AllocBuckets(uint32_t nCount);     // 0x00d39bc0
 
 // @ 0x00d39c30
 void cModeHash::Rehash(uint32_t nNewCount)
@@ -485,7 +498,7 @@ void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const flo
             goto lab_2f6;
         }
         {
-            void* pAnim = PlayIdleAnimation((char*)pCreature->mpObjB4c + 8, 0, 0x40000);
+            void* pAnim = ((cOrderQueue*)((char*)pCreature->mpObjB4c + 8))->PlayIdleAnimation(0, 0x40000);
             if (pAnim == 0 || *(int32_t*)((char*)pAnim + 0xc) != 3) {
                 bool bSpecial = false;
                 if (nType == 0x2a8fb3f) {
@@ -498,7 +511,7 @@ void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const flo
                 if ((pCreature->mnFlagsB58 >> 9 & 1) != 0)
                     goto lab_2f6;
                 uint32_t nKey = FUN_00b18e00(pA);
-                if (FUN_00c0f8f0(pCreature, nKey) != -1)
+                if (((cCreatureLookup*)pCreature)->FUN_00c0f8f0(nKey) != -1)
                     goto lab_2f6;
                 uint32_t nMaskA, nMaskB;
                 if (bSpecial) {
@@ -518,7 +531,7 @@ void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const flo
                                                  0x3ac3fddb, 5.0f);
                     ((void(__thiscall*)(void*, float))(*(void***)pB)[0x94 / 4])(pB, fV);
                 } else {
-                    FUN_00bc97f0(0, 0x800, 5.0f, 0);
+                    ((cOrderQueue*)((char*)pCreature->mpObjB4c + 8))->FUN_00bc97f0(0, 0x800, 5.0f, 0);
                 }
             }
         }
@@ -542,7 +555,7 @@ lab_2f6:
                 aScaled[0] *= fScale;
                 aScaled[1] *= fScale;
                 aScaled[2] *= fScale;
-                HitBody(pBody, nOut, aScaled, 0, 0, g_fValAc4);
+                ((cCreatureBody*)pBody)->HitBody(nOut, aScaled, 0, 0, g_fValAc4);
             }
         }
     }
@@ -769,7 +782,6 @@ struct cLocEffectDesc {
     float    mMatrix[9];                                // +0x14
 };
 
-void  __cdecl BuildPlaneOrientation(void* pPlanet, const void* pMatrix); // 0x00b7f190
 void* __cdecl MatrixFromQuat(void* pOut, const void* pQuat);             // 0x0059c190
 
 // @ 0x00d39f70
@@ -804,10 +816,10 @@ void __cdecl SpawnLocatingCallEffect(void* pParam)
     desc.mFlags |= 4;
     desc.mCount++;
 
-    float aQuat[9];
-    void* pPlanet = PlanetModel(aQuat, pParam);
-    BuildPlaneOrientation(pPlanet, aQuat);
-    const float* pMat = (const float*)MatrixFromQuat(aQuat, aQuat);
+    Quat quat;
+    float aTmp[9];
+    PlanetModelInstance()->BuildSurfaceOrientation(quat, (const float*)pParam);
+    const float* pMat = (const float*)MatrixFromQuat(aTmp, &quat);
     for (int32_t i = 0; i < 9; ++i)
         desc.mMatrix[i] = pMat[i];
 
@@ -823,20 +835,10 @@ void __cdecl SpawnLocatingCallEffect(void* pParam)
 // ---------------------------------------------------------------------------------------------
 // 0x00d39dc0 - spawn the tagged creature-mode "call" response effect
 // ---------------------------------------------------------------------------------------------
-struct Quat {
-    float mValue[4];                                    // +0x00
-};
-
 struct Mat33 {
     float mValue[9];                                    // +0x00
 };
 
-class cPlanetModel {
-public:
-    void BuildSurfaceOrientation(Quat& quat, const float* pPos); // 0x00b7f190
-};
-
-cPlanetModel* __cdecl PlanetModelInstance();            // 0x00b3d350
 void*         __cdecl FUN_00401090();                   // 0x00401090
 
 struct cSpeciesProfile {
