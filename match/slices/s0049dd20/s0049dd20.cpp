@@ -46,4 +46,3 @@ extern "C" bool __cdecl FUN_0049dd20(int a4, int a8, int a12)
     }
     return *((bool*)((char*)&fb + 119));
 }
-
