@@ -11959,9 +11959,10 @@ void cEditorInfoIO::WriteEditorInfo()
 {
     using namespace nIO580;
     int one;
-    wchar_t namebuf[0x100];
-    wchar_t tmpname[0x100];
-    wchar_t dbname[0x100];
+    struct { wchar_t namebuf[0x100]; wchar_t tmpname[0x100]; wchar_t dbname[0x100]; } bufs;
+    wchar_t* namebuf = bufs.namebuf;
+    wchar_t* tmpname = bufs.tmpname;
+    wchar_t* dbname = bufs.dbname;
     FUN_00580c10(namebuf);
     Snprintf16_580(tmpname, 0x100, kFmtDbTmp, namebuf);
     Snprintf16_580(dbname, 0x100, kFmtDb, namebuf);
