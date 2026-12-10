@@ -17,9 +17,11 @@ void __cdecl FUN_00a136f0(void*, void*, void*);                  // 0x00a136f0
 
 struct FixedPoolBase {
     void* mpHead;          // +0x0  (free list head; set by init)
-    void* pad0[4];         // +0x4  .. +0x13 (init fills mpNext/mpCapacity/nodeSize)
-    void* mpBucketArray;   // +0x14 bucket array of the owning hash map
-    void* pad1[2];         // +0x18 .. +0x1f
+    void* mpTail;          // +0x4  (never written by the constructors)
+    void* mpBlock;         // +0x8  start of the inline node block
+    void* mpBlockEnd;      // +0xc  end of the inline node block
+    u32   mNodeSize;       // +0x10
+    void* mpBucketArray;   // +0x14 the owning hash map's inline storage (this + 0x34)
     void init(void* base, u32 size, u32 nodeSize, u32 align, u32 flags);  // 0x00921260
 };
 
@@ -157,6 +159,9 @@ int FixedMap::NAME(void* a2, void* a3)                                          
     FixedPoolBase fb;                                                            \
     fb.mpHead = 0;                                                               \
     fb.init((char*)this + (POOLOFF), (POOLSIZE), (NODE), 4, 0);                  \
+    fb.mpBlock = (char*)this + (POOLOFF);                                        \
+    fb.mpBlockEnd = (char*)this + (POOLOFF) + (POOLSIZE);                        \
+    fb.mNodeSize = (NODE);                                                       \
     fb.mpBucketArray = (char*)this + 0x34;                                       \
     u32 v = FUN_00921340(MAXARG);                                                \
     ((HashBase*)this)->CTOR(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,     \
@@ -174,13 +179,20 @@ int FixedMap::NAME(void* a2, void* a3)                                          
     return (int)this;                                                            \
 }
 
-FIXED_CTOR(a210, 0x35c,  0x960,   0xc, 0xc9,  ctorA, rehashA)   // @ 0x00a2a210
-FIXED_CTOR(a310, 0x3ebc, 0x75300, 0xc, 0xfa1, ctorB, rehashA)   // @ 0x00a2a310
-FIXED_CTOR(a410, 0x64,   0x78,    0xc, 0xb,   ctorC, rehashA)   // @ 0x00a2a410
-FIXED_CTOR(a570, 0xfdc,  0x1f40,  8,   0x3e9, ctorD, rehashB)   // @ 0x00a2a570
-FIXED_CTOR(a670, 0x1cc,  0x320,   8,   0x65,  ctorE, rehashB)   // @ 0x00a2a670
-FIXED_CTOR(a770, 0xfdc,  0x1d4c0, 0xc, 0x3e9, ctorF, rehashA)   // @ 0x00a2a770
-FIXED_CTOR(a870, 0x1cc,  0x4b0,   0xc, 0x65,  ctorG, rehashA)   // @ 0x00a2a870
+// @ 0x00a2a210
+FIXED_CTOR(a210, 0x35c,  0x960,   0xc, 0xc9,  ctorA, rehashA)
+// @ 0x00a2a310
+FIXED_CTOR(a310, 0x3ebc, 0x75300, 0xc, 0xfa1, ctorB, rehashA)
+// @ 0x00a2a410
+FIXED_CTOR(a410, 0x64,   0x78,    0xc, 0xb,   ctorC, rehashA)
+// @ 0x00a2a570
+FIXED_CTOR(a570, 0xfdc,  0x1f40,  8,   0x3e9, ctorD, rehashB)
+// @ 0x00a2a670
+FIXED_CTOR(a670, 0x1cc,  0x320,   8,   0x65,  ctorE, rehashB)
+// @ 0x00a2a770
+FIXED_CTOR(a770, 0xfdc,  0x1d4c0, 0xc, 0x3e9, ctorF, rehashA)
+// @ 0x00a2a870
+FIXED_CTOR(a870, 0x1cc,  0x4b0,   0xc, 0x65,  ctorG, rehashA)
 #undef FIXED_CTOR
 
 // @ 0x00a2a970
@@ -190,6 +202,9 @@ int FixedMap::a970(void* a2, void* a3)
     FixedPoolBase fb;
     fb.mpHead = 0;
     fb.init((char*)this + 0x104, 0x190, 8, 4, 0);
+    fb.mpBlock = (char*)this + 0x104;
+    fb.mpBlockEnd = (char*)this + 0x104 + 0x190;
+    fb.mNodeSize = 8;
     fb.mpBucketArray = (char*)this + 0x34;
     u32 v = FUN_00921340(0x33);
     ((HashBase*)this)->ctorH(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
