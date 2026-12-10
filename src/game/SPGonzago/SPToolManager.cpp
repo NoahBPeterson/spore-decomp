@@ -42,18 +42,6 @@ using SP::cSpatialObject;
 #include "SP/cInteraction.h"
 using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameNounManager; class cIApp; class cIPropertyManager; class cPlanetModel; class cSPToolManager; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIApp* App();  // 0x0067dd10
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-cSPToolManager* ToolManager();  // 0x00b3d390
-}
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
 extern float     DAT_014853bc;               // 0x014853bc
@@ -167,6 +155,7 @@ struct cVarListSerializer_s0104_bcc0 {
     void ctorRaw(void* owner, u32 a, u32 b);                     // 0x00692f90
     bool Serialize(cOutStream* s);                               // 0x00692900
 };
+void* __cdecl PlanetModel();                                  // 0x00b3d350
 void* __cdecl GetUniverseContext();                           // 0x01021080
 void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 void  __cdecl RegisterStaticRegistrations();                  // 0x01055890
@@ -710,6 +699,7 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void* PropertyManager();
+void* App();
 void* SpaceGameGet();
 cSPUISpace* GetSpaceUI();
 void* CreateEffectInfo();
@@ -914,10 +904,12 @@ void  __cdecl FUN_0104f1b0(void* a, void* b, void* c);           // 0x0104f1b0
 void  __cdecl FUN_0104f900(void* a, void* b, void* c);           // 0x0104f900
 void  __cdecl FUN_006606a0(void* a);                             // 0x006606a0
 bool  __cdecl SP_GetPropertyAsKeyInstance(int obj, uint key, int* out); // 0x006a12a0
+void* __cdecl SP_EffectsManager();                               // 0x0067ddd0
 void  __cdecl FUN_0104fcd0(void* p);                             // 0x0104fcd0
 void  __cdecl PtrField_assign(void* p);                          // 0x00ad7ec0
 void* __cdecl GetUFOSimulator();                                 // 0x00ffbe50
 int*  __cdecl QuaternionToMatrix(void* out, int quat);           // 0x004a9b40
+void* __cdecl MessageServer();                                   // 0x0067dcc0
 struct cPlayer { void Spend(int cost); };                        // 0x00c31a00
 struct UFOThing { float FUN_00c389f0(float v); };                // 0x00c389f0
 struct cSPPlayerInventory { void FUN_00ff4540(void* item); };    // 0x00ff4540
@@ -995,8 +987,11 @@ extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);       
 extern "C" void  __cdecl FUN_0104e060(void* pOut, float, float, float, float);       // 0x0104e060  ComputeToolEffectPosition
 extern "C" void* __cdecl FUN_01021300(void);                 // 0x01021300  cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_00ffbe50(void);                 // 0x00ffbe50  GetUFOSimulator
+extern "C" void* __cdecl FUN_00b3d390(void);                 // 0x00b3d390  palette/property manager getter
 extern "C" void* __cdecl FUN_01021080(void);                 // 0x01021080  cSPLivingUniverse::GetUniverseContext
 extern "C" void* __cdecl FUN_01021260(void);                 // 0x01021260  GetActivePlanet
+extern "C" void* __cdecl FUN_00b3d300(void);                 // 0x00b3d300  NounManager
+extern "C" void* __cdecl FUN_0067de30(void);                 // 0x0067de30  PropertyManager
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
 extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
@@ -1900,7 +1895,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::IsInContext()
     bool result = false;
     if (mUpgradeInstance != 0) {
         if (mUpgradeInstance != 0x5f848353
-            || (SP::PlanetModel() != 0 && ((cPlanetModel_s0104_bcc0*)SP::PlanetModel())->mpAnchor24 != 0
+            || (PlanetModel() != 0 && ((cPlanetModel_s0104_bcc0*)PlanetModel())->mpAnchor24 != 0
                 && (SP::GetCurrentGameMode() != SP::kSpaceMode || GetUniverseContext() == 0))) {
             result = true;
         }
@@ -2106,7 +2101,7 @@ void ComputeToolEffectPosition(Vec3* pOut, float fX, float fY, float fZ, float f
     if (fRange == -1.0f)
         fRange = 5000.0f;
 
-    void* pApp = SP::App();
+    void* pApp = App();
     (void)pApp;
 
     Vec3 origin;
@@ -2223,7 +2218,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
     int nMax = 0;
 
     PropertyListPtr_0104e470 pPropList;
-    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)SP::PropertyManager();
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
     pPropertyManager->GetPropertyList(toolKey.instance, 0x30608f0bu, pPropList.put());
 
     if (pPropList.mpObject != nullptr) {
@@ -2239,7 +2234,7 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
 bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut)
 {
     PropertyList* pPropList = nullptr;
-    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)SP::PropertyManager();
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
     if (pPropList != nullptr) {
         PropertyList* pOld = pPropList;
         pPropList = nullptr;
@@ -3153,7 +3148,7 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
             cSPPlayerInventory* inv = (cSPPlayerInventory*)sim->GetPlayerInventory();
             int* ip = inv ? &((cInventorySlot*)inv)->m34 : 0;
             if ((int*)self->m114 == ip) {
-              void* ms = SP::MessageServer();
+              void* ms = MessageServer();
               ((void(__thiscall*)(void*, uint, void*, int))VT(ms, 0x14))(ms, 0x635ae7e, self, 0);
               if (self->m7c < 1) {
                 cSPSimulatorSpaceGame_s0105_0070* s2 = (cSPSimulatorSpaceGame_s0105_0070*)SpaceGameGet();
@@ -3251,7 +3246,7 @@ int* cSPToolManager_s0105_0070::CreateGenericToolEffect(cSPToolManager_s0105_007
     return 0;
 
   void* src = 0;
-  void* effects = SP::EffectsManager();
+  void* effects = SP_EffectsManager();
   if (src) {
     src = 0;
     ((void(__thiscall*)(void*))VT(src, 4))(src);
@@ -3395,10 +3390,10 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     uint32_t toolType = pTool->m178;
     void* pr;
     if (toolType == 0) {
-        pr = ((tHost*)SP::ToolManager())->FUN_0104f850(0xb0da49d9u);
+        pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(0xb0da49d9u);
     } else {
-        pr = ((tHost*)SP::ToolManager())->FUN_0104f850(toolType);
-        if (pr == 0) pr = ((tHost*)SP::ToolManager())->FUN_0104f850(0xb0da49d9u);
+        pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(toolType);
+        if (pr == 0) pr = ((tHost*)FUN_00b3d390())->FUN_0104f850(0xb0da49d9u);
     }
 
     uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
@@ -3490,7 +3485,7 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     }
 
     if (pTool->m17c == 0xe810d505u) {
-        void* pTerrain = ((tHost*)SP::NounManager())->FUN_00f67d90();
+        void* pTerrain = ((tHost*)FUN_00b3d300())->FUN_00f67d90();
         ((tHost*)pTerrain)->FUN_00c75640();
     }
 
@@ -3589,7 +3584,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
 {
     uint8_t qbuf[0x20];
 
-    void* pPM = SP::PropertyManager();
+    void* pPM = FUN_0067de30();
 
     ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pPM, 0x2c))(pPM, 0x59252ee9u, 0x30608f0bu, qbuf);
 
@@ -3620,7 +3615,7 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
         int n = count;
         if (n > 0) {
             do {
-                void* pm2 = SP::PropertyManager();
+                void* pm2 = FUN_0067de30();
                 uint8_t q2[0x20];
                 ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
 
