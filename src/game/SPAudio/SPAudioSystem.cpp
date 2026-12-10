@@ -82,6 +82,14 @@ void  operator delete[](void*);
 
 extern "C" const float g_fSoundMapRate;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId;              // 0x015541dc
+extern "C" void FUN_00a420d0();                     // 0x00a420d0 (ConstructcEmitterSndPlayer)
+extern "C" void FUN_00a42130();                     // 0x00a42130 (ConstructcEmitterEAPD)
+extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
+extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
+extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
+extern "C" const float g_1485720;                   // 0x01485720 (1.0f)
+extern "C" const float g_1470f1c;                   // 0x01470f1c (2.0f)
+extern "C" const float g_13eb95c;                   // 0x013eb95c (3.0f)
 extern const float kEpsilon;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
 extern void* gFn1675f58;                            // 0x01675f58
@@ -563,7 +571,7 @@ void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
 void SetGlobalProperty(unsigned int name, float value); // 0x005ca880
 void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
-int* GetSoundHandle(unsigned int name);                 // 0x005727b0
+int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
 int  GetPlaybackHandle();                               // 0x00a34e90
 void Start3dSoundByName(void* pSound, int nVoice, float x, float y, float z); // 0x00571f80
 
@@ -936,7 +944,7 @@ public:
     VP VP VP VP VP VP                                           // +0x160..+0x174
     virtual bool GetSoundDefinition(int def, unsigned int* out);// +0x178
     VP VP VP                                                    // +0x17c..+0x184
-    virtual bool FindSoundInstance(unsigned int* key, int* out);// +0x188
+    virtual int  FindSoundInstance(unsigned int* key);          // +0x188 (retail pushes only the key)
     virtual bool GetSoundInstance(unsigned int* key, void** out);// +0x18c
     VP VP VP VP VP                                              // +0x190..+0x1a0
     virtual int  StartSoundDefinition(int def);                 // +0x1a4
@@ -1026,8 +1034,8 @@ typedef char offset_check_cAudioSystem_mSystem[(offsetof(cAudioSystem, mSystem) 
 cAudioSystem* gpAudioSystem; // 0x0166f118
 
 static const unsigned int kanAudioMessageIDs[15] = {
-    0x1453f30, 0x1453f34, 0x1453f38, 0x1453f3c, 0x1453f40, 0x1453f44, 0x1453f48, 0x1453f4c,
-    0x1453f50, 0x1453f54, 0x1453f58, 0x1453f5c, 0x1453f60, 0x1453f64, 0x1453f68
+    0x7f0907ce, 0x00f62ade, 0x02b0c259, 0x020c089c, 0x0279a5da, 0x0279a67c, 0x0279a680, 0x01ee1006,
+    0x01ee1007, 0x01ee1008, 0x01ee100e, 0x01ee100f, 0x044edd9a, 0x044edd9c, 0x06e0aae1
 };
 
 static inline void PublishAudioSystem(cAudioSystem* pSystem) {
@@ -1422,26 +1430,23 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         unsigned int nChannelMode = *pProperty->GetUInt();
         float fMode;
         if (nChannelMode == 4)
-            fMode = 2.0f;
+            fMode = g_1470f1c;
         else if (nChannelMode == 5)
-            fMode = 3.0f;
+            fMode = g_13eb95c;
         else
             fMode = 1.0f;
         pAudioSystem->SetProperty(0x435b383, fMode);
         bHaveChannelMode = true;
     }
     if (!bHaveChannelMode) {
-        float fMode = -1.0f;
         if (pCommandLine->FindSwitch(L"mono", false, 0, 0) != -1)
-            fMode = 0.0f;
+            pAudioSystem->SetProperty(0x435b383, 0.0f);
         else if (pCommandLine->FindSwitch(L"stereo", false, 0, 0) != -1)
-            fMode = 1.0f;
-        else if (pCommandLine->FindSwitch(L"quad", false, 0, 0) != -1)
-            fMode = 2.0f;
-        else if (pCommandLine->FindSwitch(L"surround", false, 0, 0) != -1)
-            fMode = 3.0f;
-        if (fMode >= 0.0f)
-            pAudioSystem->SetProperty(0x435b383, fMode);
+            pAudioSystem->SetProperty(0x435b383, 1.0f);
+        else if (pCommandLine->FindSwitch(L"4.0", false, 0, 0) != -1)
+            pAudioSystem->SetProperty(0x435b383, g_1470f1c);
+        else if (pCommandLine->FindSwitch(L"5.1", false, 0, 0) != -1)
+            pAudioSystem->SetProperty(0x435b383, g_13eb95c);
     }
 
     if (pCommandLine->FindSwitch(L"silent", false, 0, 0) != -1)
@@ -1745,14 +1750,14 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         if (!pCurve->mbFlag1 && fDistance > pCurve->mf04)
             return false;
 
-        float fGain = 1.0f;
+        float fGain = g_1485720;
         pConfig->GetFloat(0x2406a047, &fGain);
-        float fOutputScale = 1.0f;
+        float fOutputScale = g_1485720;
         pConfig->GetFloat(0x25df0108, &fOutputScale);
 
         float fValue;
         if (pCurve->mf08 > fDistance || fGain == 0.0f) {
-            fValue = 1.0f;
+            fValue = g_1485720;
         } else if (fDistance > pCurve->mf04) {
             fValue = 0.0f;
         } else {
@@ -1764,7 +1769,7 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         pCurve->mf0c = fValue * fOutputScale;
     }
 
-    pCurve->mf10 = 1.0f;
+    pCurve->mf10 = g_1485720;
     pConfig->GetFloat(0x393f7f7d, &pCurve->mf10);
     pCurve->mn1c = 1;
     pConfig->GetInt(0xd9ec19d6, &pCurve->mn1c);
@@ -1788,11 +1793,12 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         key[0] = pCurve->mn20;
         key[1] = 0x3055f61;
         key[2] = 0x21407ee;
-        int nInstance = 0;
-        if (FindSoundInstance(key, &nInstance)) {
+        if (FindSoundInstance(key)) {
             void* pInstance = 0;
             if (GetSoundInstance(key, &pInstance))
                 pCurve->mn30 = ((SoundInstance*)pInstance)->mnHandle;
+            if (pInstance)
+                ((IVirtualRelease*)pInstance)->Release();
         } else {
             pCurve->mn30 = StartSoundDefinition(pCurve->mn20);
         }
@@ -1962,7 +1968,7 @@ bool cAudioSystem::InitAT()
     cEventModifier_Init(mSystem.mpEventModifier.mpObject);
 
     uint32_t ids[3] = { 0x1a527db, 0x22d2c83, 0x7c05b331 };
-    uint32_t fns[3] = { 0xa420d0, 0xa42130, 0xa42190 };
+    uint32_t fns[3] = { (uint32_t)FUN_00a420d0, (uint32_t)FUN_00a42130, (uint32_t)FUN_00a42190 };
     for (int i = 0; i < 3; i++) {
         AudioHashIterator it;
         mSymbolTable.find(&it, &ids[i]);
@@ -1997,7 +2003,7 @@ bool cAudioSystem::InitAT()
     cfg.mMaxGroups      = 0x20;
     cfg.mpVoiceManager  = mSystem.mpVoiceManager;
     cfg.mReserved2c     = 0;
-    cfg.mpSymbolCallback = (void*)0xa42200;
+    cfg.mpSymbolCallback = (void*)FUN_00a42200;
     cfg.mReserved34     = 0;
     cfg.mReserved38     = 0;
     cfg.mReserved3c     = 0;
@@ -2015,7 +2021,7 @@ bool cAudioSystem::InitAT()
 
             ResourceObj* res = (ResourceObj*)ZoneObject_operator_new6(8, "Audio", 0, 0, 0, 0);
             if (res) {
-                res->mpVtbl = (void*)0x1453ee0;
+                res->mpVtbl = (void*)g_1453ee0;
                 res->mRefCount = 0;
             }
             ResourceObj* oldRes = (ResourceObj*)mSystem.mpFactoryBinaryEAPD;
