@@ -579,6 +579,7 @@ virtual void m9();
     virtual u32_s00b3_ac20 GetIndex(u32_s00b3_ac20 id, const char* name);        // 0x28
 };
 struct Effect : RefObj {
+    virtual void e2();
     virtual void SetQuality(int q);                        // 0xc
 };
 struct EffectsManager {
@@ -622,10 +623,13 @@ virtual void l7();
 virtual void l8();
 virtual void l9();
 virtual void l10();
+virtual void l11();
     virtual void Apply(u32_s00b3_ac20 id);                            // 0x30 (12)
 };
-struct cViewManagerCommand : cCommandBase { virtual void Run() {} };
-struct cSuperHighLODCheat  : cCommandBase { virtual void Run() {} };
+extern "C" char g_1460594[];   // 0x01460594 cViewManagerCommand vtable
+extern "C" char g_14607dc[];   // 0x014607dc cSuperHighLODCheat vtable
+struct cViewManagerCommand : cCommandBase { int m0c; };    // 0x10 bytes
+struct cSuperHighLODCheat  : cCommandBase { int m0c; };    // 0x10 bytes
 struct CheatManager {
 virtual void c0();
 virtual void c1();
@@ -2060,9 +2064,13 @@ void B::Setup()
     f_ba = 1;
     f_b9 = 1;
     area.Init(0x80);
-    new ("App/cViewManagerCommand", 0, 0, 0, 0) cViewManagerCommand();
+    cViewManagerCommand* vmc = new ("App/cViewManagerCommand", 0, 0, 0, 0) cViewManagerCommand();
+    if (vmc)
+        *(void**)vmc = g_1460594;
     SP::GetCheatManager();
     cSuperHighLODCheat* cheat = new ("App/cSuperHighLODCheat", 0, 0, 0, 0) cSuperHighLODCheat();
+    if (cheat)
+        *(void**)cheat = g_14607dc;
     SP::GetCheatManager()->AddCheat("highresTextureLevel", cheat, 0);
     MessageServer* ms = SP::GetMessageServer();
     Outer* o = (Outer*)((char*)this - 8);
@@ -2080,7 +2088,7 @@ void B::Setup()
     phys->Init(0);
     GetViewerSetup()->Run();
     RasterInfo* ri = phys->GetRasterInfo();
-    raster = SP::CreateRaster((u16_s00b3_ac20)ri->h, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
+    raster = SP::CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
 
     ResManager* mm = SP::GetModelManager();
     World_s00b3_ac20* w = SP::GetGonzagoModelWorld_s00b3_ac20();
@@ -2263,25 +2271,46 @@ float C101::M_cf00()
 }
 
 // @ 0x00b3cf40
+struct PropGroupR {
+    virtual void z0();
+    virtual void Release();                                  // +0x04
+    virtual void z2(); virtual void z3(); virtual void z4(); virtual void z5();
+    virtual void z6(); virtual void z7(); virtual void z8();
+    virtual bool GetProp(unsigned id, PropObjF** out);       // +0x24
+};
+struct PropMgrR {
+    virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
+    virtual void z4(); virtual void z5(); virtual void z6(); virtual void z7();
+    virtual void z8(); virtual void z9(); virtual void z10(); virtual void z11();
+    virtual bool GetGroup(unsigned id, PropGroupR** out);    // +0x30
+};
 void C101::M_cf40()
 {
-    PropGroup* pg = 0;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
-    pm->GetGroup(0x39393837u, &pg);
+    PropGroupR* pg = 0;
+    PropMgrR* pm = (PropMgrR*)SP_PropertyManager();
     if (pg) {
-        ReadFloatProp(pg, 0x041bacb8u, (float*)((char*)this + 0x00));
-        ReadFloatProp(pg, 0x041b8f40u, (float*)((char*)this + 0x04));
-        ReadFloatProp(pg, 0x041b8f45u, (float*)((char*)this + 0x08));
-        ReadFloatProp(pg, 0x041b8f48u, (float*)((char*)this + 0x0c));
-        ReadFloatProp(pg, 0x05dfdaaau, (float*)((char*)this + 0x10));
-        ReadFloatProp(pg, 0x05dfdaaeu, (float*)((char*)this + 0x14));
-        ReadFloatProp(pg, 0x05dfdab2u, (float*)((char*)this + 0x18));
-        ReadFloatProp(pg, 0x05dfdab5u, (float*)((char*)this + 0x1c));
-        ReadFloatProp(pg, 0x05dfdab8u, (float*)((char*)this + 0x20));
-        ReadFloatProp(pg, 0x05dfdabau, (float*)((char*)this + 0x24));
-        ReadFloatProp(pg, 0x05dfdabdu, (float*)((char*)this + 0x28));
-        ReadFloatProp(pg, 0x05dfdac2u, (float*)((char*)this + 0x2c));
+        PropGroupR* old = pg;
+        pg = 0;
+        old->Release();
     }
+    if (pm->GetGroup(0x39393837u, &pg)) {
+        do {
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041bacb8u, (float*)((char*)this + 0x00));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f40u, (float*)((char*)this + 0x04));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f45u, (float*)((char*)this + 0x08));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f48u, (float*)((char*)this + 0x0c));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdaaau, (float*)((char*)this + 0x10));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdaaeu, (float*)((char*)this + 0x14));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab2u, (float*)((char*)this + 0x18));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab5u, (float*)((char*)this + 0x1c));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab8u, (float*)((char*)this + 0x20));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdabau, (float*)((char*)this + 0x24));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdabdu, (float*)((char*)this + 0x28));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdac2u, (float*)((char*)this + 0x2c));
+        } while (0);
+    }
+    if (pg)
+        pg->Release();
 }
 
 // @ 0x00b3d700
