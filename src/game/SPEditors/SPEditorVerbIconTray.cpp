@@ -1162,22 +1162,101 @@ void cSPEditorVerbIconTray_s005e_6b40::Update(float dt)
 
 // @ 0x005e7390
 namespace SP {
-void* VectorDoAllocate(void* dst, unsigned int count, const unsigned char* value)
+extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 (memcpy thunk)
+extern "C" void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);         // 0x011e073e (memset thunk)
+
+// vector<unsigned char>(n, value, allocator): retail pops three arguments (the allocator is unused).
+struct VerbByteVector {
+  unsigned char* mpBegin;
+  unsigned char* mpEnd;
+  unsigned char* mpCapacity;
+  VerbByteVector(unsigned int n, const unsigned char& value, const uint32_t& allocator);   // 0x005e7390
+};
+VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const uint32_t&)
 {
-  (void)dst;
-  (void)count;
-  (void)value;
-  return 0;
+  unsigned char* p = n ? (unsigned char*)operator new[](n, kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
+  mpBegin = p;
+  mpEnd = p;
+  mpCapacity = p + n;
+  const unsigned char v = value;
+  if (n > 0)
+    FUN_011e073e(p, v, n);
+  mpEnd = mpBegin + n;
 }
 }  // namespace SP
 
+// eastl helpers behind 0x005e7400
+namespace eastl {
+struct false_type_s005e_7400 { false_type_s005e_7400() {} };
+template <typename T>
+struct copy_result_s005e_7400 {
+  T* mpResult;
+  copy_result_s005e_7400() {}
+};
+template <typename T>
+copy_result_s005e_7400<T> uninitialized_copy_impl(const T* first, const T* last, T* dest, false_type_s005e_7400);   // 0x00829110
+template <typename T>
+void uninitialized_fill_n_impl(T* dest, unsigned int n, const T& value, false_type_s005e_7400);                   // 0x00b2ac90
+template <typename T>
+T* copy_backward_ptr(const T* first, const T* last, T* destEnd);                                                  // 0x00ac97a0
+template <typename T>
+void fill_ptr(T* first, T* last, const T& value);                                                                 // 0x00ea0350
+}  // namespace eastl
 // @ 0x005e7400
 namespace SP {
-void VectorDoInsert(void* out, unsigned int count, void* value)
+template <typename T>
+__declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const RawRef& rawValue)
 {
-  (void)out;
-  (void)count;
-  (void)value;
+  const T& value = *(const T*)&rawValue;
+  struct Held : T {
+    Held(const T& x) {
+      this->mpObject = x.mpObject;
+      if (this->mpObject)
+        this->mpObject->AddRef();
+    }
+  };
+  if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+    if (n <= 0)
+      return;
+    const Held held(value);
+    const T& temp = held;
+    const unsigned int tail = (unsigned int)(mpEnd - pos);
+    T* const oldEnd = mpEnd;
+    if (n < tail) {
+      eastl::uninitialized_copy_impl(oldEnd - n, oldEnd, oldEnd, eastl::false_type_s005e_7400());
+      mpEnd += n;
+      eastl::copy_backward_ptr(pos, oldEnd - n, oldEnd);
+      eastl::fill_ptr(pos, pos + n, temp);
+    } else {
+      eastl::uninitialized_fill_n_impl(oldEnd, n - tail, temp, eastl::false_type_s005e_7400());
+      mpEnd += n - tail;
+      eastl::uninitialized_copy_impl(pos, oldEnd, mpEnd, eastl::false_type_s005e_7400());
+      mpEnd += tail;
+      eastl::fill_ptr(pos, oldEnd, temp);
+    }
+    return;
+  }
+  const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+  unsigned int cap = size * 2;
+  if (!(size > 0))
+    cap = 1;
+  const unsigned int need = size + n;
+  if (!(cap > need))
+    cap = need;
+  T* const buf = cap ? (T*)operator new[](cap * sizeof(T), kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
+  const int headBytes = (int)((char*)pos - (char*)mpBegin);
+  T* insertAt = (T*)FUN_011e0744(buf, mpBegin, headBytes) + (headBytes >> 2);
+  eastl::uninitialized_fill_n_impl(insertAt, n, value, eastl::false_type_s005e_7400());
+  T* const tailDst = insertAt + n;
+  const int tailBytes = (int)((char*)mpEnd - (char*)pos);
+  T* const newEnd = (T*)FUN_011e0744(tailDst, pos, tailBytes) + (tailBytes >> 2);
+  if (mpBegin && ((int*)mpBegin)[-1] != 0)
+    EASTL_allocator_deallocate(mpBegin);
+  mpBegin = buf;
+  mpEnd = newEnd;
+  mpCapacity = buf + cap;
 }
 }  // namespace SP
 

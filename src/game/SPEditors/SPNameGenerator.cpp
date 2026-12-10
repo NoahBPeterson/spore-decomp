@@ -710,10 +710,24 @@ void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
   wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc, pad;
   void DoInsertValue(wchar_t* pos, const wchar_t& v);  // @ 0x005e9a00
+  SpVecW() {}
+  void Construct(uint32_t n, const uint32_t& allocator);  // @ 0x005e92c0 (VectorBase ctor)
+  SpVecW(const SpVecW& o) {
+    Construct((uint32_t)(o.e - o.b), o.alloc);
+    const int bytes = (int)((char*)o.e - (char*)o.b);
+    e = (wchar_t*)memcpy(b, o.b, bytes) + (bytes >> 1);
+  }
 };
 struct SpVecF {  // vector<float, sp_vector_allocator> (0x14 bytes)
   float* b; float* e; float* c; uint32_t alloc, pad;
   void push_back_slow(float* pos, const float& v);  // @ 0x00455660
+  SpVecF() {}
+  void Construct(uint32_t n, const uint32_t& allocator);  // @ 0x004aa350 (evector ctor)
+  SpVecF(const SpVecF& o) {
+    Construct((uint32_t)(o.e - o.b), o.alloc);
+    const int bytes = (int)((char*)o.e - (char*)o.b);
+    e = (float*)memcpy(b, o.b, bytes) + (bytes >> 2);
+  }
 };
 struct ChainRow {
   SpVecW chars;
@@ -1181,16 +1195,23 @@ void FUN_005ea3d0()
 {}
 
 // @ 0x005ea8f0
-void FUN_005ea8f0()
-{}
+__declspec(noinline) ChainRow::ChainRow(const ChainRow& o) : chars(o.chars), weights(o.weights) {}
 
 // @ 0x005ea970
 void FUN_005ea970()
 {}
 
 // @ 0x005eae50
-void FUN_005eae50()
-{}
+__declspec(noinline) int* WStrMapT::subscript(const WStr_s005e_c030& k)
+{
+  // eastl::map<wstring, int>::operator[], written out so that this function is the instance retail calls
+  WStringIntTree& tree = *(WStringIntTree*)this;
+  const eastl::wstring& key = *(const eastl::wstring*)&k;
+  WStringIntTree::iterator itLower(tree.lower_bound(key));
+  if ((itLower == tree.end()) || tree.mCompare(key, (*itLower.mpNode).mValue.first))
+    itLower = tree.insert(itLower, WStringIntTree::value_type(key, 0));
+  return &itLower.mpNode->mValue.second;
+}
 
 // @ 0x005eaef0
 void FUN_005eaef0()

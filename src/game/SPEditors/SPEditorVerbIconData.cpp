@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cString.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -83,6 +85,14 @@ class cRefObj {
   virtual void Release(int value);
   int mRefCount;
 };
+// the creature object a verb icon reads its level and properties from (refcounted through +0x4)
+class cCreatureDataObj : public cRefObj {
+ public:
+  char mPad08[0x9c - 0x8];
+  float mLevel;                    // +0x9c
+  char mPadA0[0x130 - 0xa0];
+  SP::cPropertyList* mpPropList;   // +0x130
+};
 }
 namespace SP {
 class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, public EA::RefCountVTemplate_s005e_4db0<int> {
@@ -98,16 +108,23 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
   bool mField11;         // +0x11
   short mPad12;          // +0x12
   int mField14;          // +0x14
-  float mMaxLevel;       // +0x18
-  float mType;           // +0x1c
+  float mLevel;          // +0x18
+  float mMaxLevel;       // +0x1c
   uint32_t mPad20;       // +0x20
-  uint32_t mPad24;       // +0x24
+  uint32_t mTypeId;      // +0x24 hash of the verb the level is read for
   int mField28;          // +0x28
   uint32_t mPad2c[5];    // +0x2c..0x3f
   int mField40;          // +0x40
   int mField44;          // +0x44
   int mField48;          // +0x48
-  uint32_t mField4c;     // +0x4c
+  union {
+    uint32_t mField4c;   // +0x4c
+    struct {
+      uint8_t mField4cLo;
+      bool mCapLevelToMax;   // +0x4d
+      uint16_t mField4eHi;
+    };
+  };
   uint32_t mPad50;       // +0x50
   cString_s005e_4db0 mName;         // +0x54..0x67
   eastl::wstring mHotKeyString;  // +0x68..0x77
@@ -129,21 +146,23 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
   uint32_t mPadB4;       // +0xb4
   uint32_t mPadB8;       // +0xb8
   uint32_t mPadBc;       // +0xbc
-  uint32_t mPadC0;       // +0xc0
-  void Init(uint32_t level);  // 0x005e5470 (SP::cSPEditorVerbIconData::Init)
+  SP::cPropertyList* mpPropList;   // +0xc0
+  void Init(SP::cPropertyList* props);  // 0x005e5470 (SP::cSPEditorVerbIconData::Init)
   void SetHotKey(uint32_t key);  // 0x005e5c00 (SP::cSPEditorVerbIconData::SetHotKey)
   eastl::wstring GetIconName(bool withLevel);
 };
 }
 namespace SP {
+struct CreatureStats;
 class cSPCreatureVerbIconData : public cSPEditorVerbIconData_s005e_4db0 {
  public:
   cSPCreatureVerbIconData();
   virtual ~cSPCreatureVerbIconData();
   static void operator delete(void* p) { SP_AllocatorFree_nothrow(p); }
-  cRefObj* mData;  // +0xc4
+  cCreatureDataObj* mData;  // +0xc4
   int mFieldC8;    // +0xc8
-  void Init(uint32_t type, cSPCreatureVerbIconData* data);
+  float mFieldCC;  // +0xcc
+  void Init(const CreatureStats* stats, cCreatureDataObj* data, int index);   // 0x005e5950
   void ReleaseData();
 };
 }
@@ -255,10 +274,39 @@ void cSPCreatureVerbIconData::ReleaseData()
 
 // @ 0x005e5950
 namespace SP {
-void cSPCreatureVerbIconData::Init(uint32_t type, cSPCreatureVerbIconData* data)
+extern float g_13f9544;   // 0x013f9544 default maximum level
+void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj* data, int index)
 {
-  (void)type;
-  (void)data;
+  cSPEditorVerbIconData_s005e_4db0::Init(data->mpPropList);
+  cCreatureDataObj* old = mData;
+  if (data != old) {
+    data->mRefCount += 1;
+    mData = data;
+    if (old) {
+      if ((old->mRefCount += -1) == 0) {
+        old->mRefCount = 1;
+        old->Release(1);
+      }
+    }
+  }
+  if (mData && mpPropList && !mpPropList->HasProperty(0x4d7ff37))
+    mField28 = 0;
+  mLevel = GetLevelForType(stats, mTypeId);
+  float maxLevel;
+  if (mpPropList->HasProperty(0x6678640)) {
+    int value = 5;
+    const EA::Variant* prop;
+    if (mpPropList && mpPropList->GetProperty(0x6678640, &prop) && prop->mTypeId == 9)
+      value = *prop->GetInt();
+    maxLevel = (float)value;
+  } else {
+    maxLevel = g_13f9544;
+  }
+  mMaxLevel = maxLevel;
+  if (mCapLevelToMax && mLevel > maxLevel)
+    mLevel = maxLevel;
+  mFieldCC = mData->mLevel;
+  mFieldC8 = index;
 }
 }  // namespace SP
 
@@ -273,8 +321,8 @@ cSPEditorVerbIconData_s005e_4db0::cSPEditorVerbIconData_s005e_4db0()
   mField10 = false;
   mField11 = false;
   mField14 = -2;
-  mMaxLevel = 0.0f;
-  mType = 5.0f;
+  mLevel = 0.0f;
+  mMaxLevel = 5.0f;
   mField28 = -1;
   mField40 = 0;
   mField44 = 0;
