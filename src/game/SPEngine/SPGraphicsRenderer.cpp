@@ -127,7 +127,8 @@ struct IPaintDevice {
     virtual void __stdcall f008(); virtual void __stdcall f009(); virtual void __stdcall f010(); virtual void __stdcall f011();
     virtual void __stdcall f012(); virtual void __stdcall f013(); virtual void __stdcall f014(); virtual void __stdcall f015();
     virtual void __stdcall f016(); virtual void __stdcall f017(); virtual void __stdcall f018(); virtual void __stdcall f019();
-    virtual void __stdcall f020(); virtual void __stdcall f021(); virtual void __stdcall f022(); virtual void __stdcall f023();
+    virtual void __stdcall f020(); virtual void __stdcall SetGammaRamp(unsigned swapChain, unsigned flags, const void* ramp);  // +0x54
+    virtual void __stdcall f022(); virtual void __stdcall f023();
     virtual void __stdcall f024(); virtual void __stdcall f025(); virtual void __stdcall f026(); virtual void __stdcall f027();
     virtual void __stdcall f028(); virtual void __stdcall f029(); virtual void __stdcall f030(); virtual void __stdcall f031();
     virtual void __stdcall f032(); virtual void __stdcall f033(); virtual void __stdcall f034(); virtual void __stdcall f035();
@@ -636,7 +637,7 @@ void SP::cRenderer::slot_35()
 }
 
 // @ 0x0075dc20
-void BuildPaletteTable(float gamma)
+void __stdcall BuildPaletteTable(float gamma)
 {
     unsigned short table[3 * 256];
     for (int i = 0; i < 0x100; i++) {
@@ -646,8 +647,7 @@ void BuildPaletteTable(float gamma)
         table[256 + i] = u;
         table[512 + i] = u;
     }
-    void* vt = *(void**)g_D3D9DeviceC;
-    ((void(__thiscall*)(void*, int, int, void*))((void**)vt)[0x54 / 4])(vt, 0, 0, table);
+    ((IPaintDevice*)g_PaintDevice)->SetGammaRamp(0, 0, table);
 }
 
 struct AppProps_75dca0 {
