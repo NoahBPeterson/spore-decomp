@@ -1223,10 +1223,10 @@ public:
     void* mpPoolAlloc;            // +0x28
 
     void InsertNode(void** out, void* parent, const Key* key, char allowDup);
+    void Collect(void* vec, uint32_t id);                // 0x00596fc0 (ret 8)
+    void Erase(uint64_t key);                            // 0x00596d70 (ret 8)
 };
-void MapCollect(cMapBase* self, void* vec, uint32_t id);            // 0x00596fc0
-void MapErase(cMapBase* self, uint32_t low, uint32_t high);         // 0x00596d70
-int  PropMask(uint32_t key, uint32_t key2);                         // 0x00d3a710
+int  __stdcall PropMask(uint32_t key, uint32_t key2);               // 0x00d3a710 (ret 8)
 void RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
 void* AllocSimulatorNode(void* size, const char* name, int flags, int align,
                          const char* file, int line);               // 0x00f473a0
@@ -1267,7 +1267,7 @@ struct EntryVec { SortEntry* mpBegin; SortEntry* mpEnd; SortEntry* mpCapacity;
 class cMaskMap : public cMapBase
 {
 public:
-    void RemoveByMask(unsigned int mask);
+    void RemoveByMask(cMapBase* pMap, unsigned int mask);   // 0x00d3b690 (ret 8)
 };
 class cAvatarExtra { public: char pad00[0x618]; int mnFlag618; };
 float GetPropertyFloat(cPropertyList_s00d3_a830* pl, uint32_t id, float def);   // 0x004e1c70
@@ -2001,6 +2001,7 @@ struct cDOMNode { void* GetParent(); };                          // 0x00ff0420
 
 // ---- items of slice s00d425f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
+extern "C" void* __cdecl memset(void* dst, int c, unsigned int n);               // 0x011e073e
 extern void* __cdecl FUN_00cd7d10();
 extern void* __cdecl FUN_00d3d420();
 extern void* __cdecl FUN_00bbf9b0();
@@ -2119,6 +2120,7 @@ public:
     bool UpdateIcon(void* id, const Vec3* pos, int sel);              // 0x00e0df70
     void SetIconColor(const Vec3* pos, uint32_t v);                   // 0x00e0c490
     void Clear(int what);                                             // 0x00e0fb90
+    void RemoveAllIcons();                                            // 0x00e0fb50
     void SetMode(int m);                                              // 0x00e0ad00
     void UpdateMapTexture();                                          // 0x00e0e1a0
     void RemoveIcon(void* id, int removeWindow, int flags);           // 0x00e0f9c0
@@ -2473,7 +2475,6 @@ struct cCreatureModeStrategy_s00d4_7630 {
     u32 Init();                                                         // 0x00d47960
     u8  FUN_00d47ea0(void* a, void* b, f32 c, f32 d, void* e, void* f, void* g); // 0x00d47ea0
     void FUN_00d38f40();                                                // 0x00d38f40
-    u64_s00d4_7630 FUN_00d3bfa0(void** out, u32 p2, u32 p3, void* p4);             // 0x00d3bfa0
 };
 // ---- items of slice s00d47630 end
 
@@ -5190,26 +5191,25 @@ void QuickSort(SortEntry* begin, SortEntry* mid, SortEntry* end, int cmp)
 }
 
 // @ 0x00d3b690
-void cMaskMap::RemoveByMask(unsigned int mask)
+void cMaskMap::RemoveByMask(cMapBase* pMap, unsigned int mask)
 {
     EntryVec vec;
     vec.mpBegin = 0;
     vec.mpEnd = 0;
     vec.mpCapacity = 0;
     vec.Reserve(0x20);
-    MapCollect(this, &vec, 0x887c91bb);
+    pMap->Collect(&vec, 0x887c91bb);
 
     uint32_t count = (uint32_t)((char*)vec.mpEnd - (char*)vec.mpBegin) >> 3;
     for (uint32_t i = 0; i < count; ++i)
     {
         SortEntry* p = vec.mpBegin + i;
         uint32_t low  = (uint32_t)p->mpObject;
-        uint32_t high = (uint32_t)(((uint64_t)(uint32_t)p->mpObject) >> 32);
+        uint32_t high = (uint32_t)p->mnKey;
         if (low == 0x32ac9620 || low == 0x3a3c49a5 || low == 0xfe534766)
             continue;
-        int m = PropMask(low, high);
-        if (((uint32_t)m & mask) != 0)
-            MapErase(this, (uint32_t)p->mpObject, high);
+        if (((uint32_t)PropMask(low, high) & mask) != 0)
+            pMap->Erase(*(uint64_t*)p);
     }
     if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
         operator_delete_array(vec.mpBegin);
@@ -5488,17 +5488,158 @@ u32 __fastcall FUN_00d3bf30(int self)
     return 1;
 }
 
-// @ 0x00d3bfa0
-u64 FUN_00d3bfa0(int self, char a2, int a3, int a4)
+// The retail tables behind FUN_00d3bfa0: an outer hash map from a filter key to an inner hash map from
+// a sub-key to four u16 masks.
+struct cMaskNode {
+    uint32_t   mKey;                                // +0x00
+    uint32_t   mPad04;                              // +0x04
+    uint16_t   mMask0;                              // +0x08
+    uint16_t   mMask1;                              // +0x0a
+    uint16_t   mMask2;                              // +0x0c
+    uint16_t   mMask3;                              // +0x0e
+    cMaskNode* mpNext;                              // +0x10
+};
+struct cMaskTable {
+    uint32_t    mPad00;                             // +0x00
+    cMaskNode** mpBuckets;                          // +0x04
+    uint32_t    mnBuckets;                          // +0x08
+    void Insert(cMaskNode** pOutNode, const cMaskNode* pPair, char bUnique);   // 0x00594e20 (ret 0xc)
+};
+struct cMaskOuterNode {
+    uint32_t   mKey;                                // +0x00
+    cMaskTable mInner;                              // +0x04
+};
+struct cMaskOuterTable {
+    uint32_t         mPad00;                        // +0x00
+    cMaskOuterNode** mpBuckets;                     // +0x04
+    uint32_t         mnBuckets;                     // +0x08
+    void Find(cMaskOuterNode** pOutNode, const SortEntry* pKey);   // 0x00594ee0 (ret 8)
+};
+struct cMaskPickList {                              // eastl::fixed_vector<SortEntry, 8>
+    SortEntry* mpBegin;
+    SortEntry* mpEnd;
+    SortEntry* mpCap;
+    SortEntry  mBuf[8];
+    void DoInsertValue(SortEntry* pos, const SortEntry* pValue);   // 0x00595870 (ret 8)
+};
+extern RandomLinearCongruential gSharedRandom;      // 0x01601760
+
+static inline uint32_t CountBits(uint32_t v)
 {
-    // NOTE: the original is a 954-byte routine that mixes the map lookup above with
-    // the random-number and effect spawn paths.  Only the entry sequence could be
-    // reconstructed faithfully; the remaining logic is left out.
-    FUN_00594ee0();
-    u32 v = 0;
-    if (a2 != 0)
-        v = FUN_00a68fb0(1);
-    return (u64)v;
+    uint32_t n = 0;
+    for (; v != 0; v &= v - 1)
+        ++n;
+    return n;
+}
+static inline uint32_t LowestBit(uint32_t v)
+{
+    uint32_t n = 0;
+    while ((v & 1) == 0 && n < 32) {
+        v >>= 1;
+        ++n;
+    }
+    return n;
+}
+
+// @ 0x00d3bfa0
+uint64_t __stdcall FUN_00d3bfa0(cMaskOuterTable* pTable, char bCheckMask3, int nMode, int nFilter)
+{
+    uint64_t result = (uint64_t)-1;
+    uint32_t nKeys = (uint32_t)(g_pEntriesEnd - g_pEntries);
+    for (uint32_t k = 0; k < nKeys; ++k) {
+        cMaskOuterNode* pOuter;
+        pTable->Find(&pOuter, (const SortEntry*)&g_pEntries[k]);
+        if (pOuter == pTable->mpBuckets[pTable->mnBuckets])
+            continue;
+
+        uint32_t outerKey = pOuter->mKey;
+        cMaskTable* pInner = &pOuter->mInner;
+
+        cMaskPickList picks;
+        picks.mpBegin = picks.mBuf;
+        picks.mpEnd = picks.mBuf;
+        picks.mpCap = picks.mBuf + 8;
+
+        cMaskNode** ppBucket = pInner->mpBuckets;
+        cMaskNode* pNode = *ppBucket;
+        while (pNode == 0)
+            pNode = *++ppBucket;
+        while (pNode != pInner->mpBuckets[pInner->mnBuckets]) {
+            SortEntry e;
+            e.mpObject = (void*)pNode->mKey;
+            e.mnKey = 0;
+            if (picks.mpEnd < picks.mpCap) {
+                SortEntry* slot = picks.mpEnd++;
+                if (slot != 0)
+                    *slot = e;
+            } else {
+                picks.DoInsertValue(picks.mpEnd, &e);
+            }
+            pNode = pNode->mpNext;
+            while (pNode == 0)
+                pNode = *++ppBucket;
+        }
+
+        Shuffle(picks.mpBegin, picks.mpEnd, &gSharedRandom);
+
+        int nPicks = (int)(picks.mpEnd - picks.mpBegin);
+        for (int i = 0; i < nPicks && result == (uint64_t)-1; ++i) {
+            uint32_t subKey = (uint32_t)picks.mpBegin[i].mpObject;
+
+            cMaskNode* pFound = 0;
+            for (cMaskNode* n = pInner->mpBuckets[subKey % pInner->mnBuckets]; n != 0; n = n->mpNext) {
+                if (n->mKey == subKey) {
+                    pFound = n;
+                    break;
+                }
+            }
+            if (pFound == 0) {
+                cMaskNode pair;
+                pair.mKey = subKey;
+                pair.mMask0 = 0;
+                pair.mMask1 = 0;
+                pair.mMask2 = 0;
+                pair.mMask3 = 0;
+                pInner->Insert(&pFound, &pair, 0);
+            }
+
+            uint32_t mask = (nFilter != -1) ? pFound->mMask0 : 0xffffu;
+            if (mask == 0)
+                continue;
+            if (bCheckMask3)
+                mask &= pFound->mMask3;
+            if (mask == 0)
+                continue;
+            if (nMode == 2)
+                mask &= (uint32_t)(pFound->mMask2 | pFound->mMask1);
+            else if (nMode == 1)
+                mask &= pFound->mMask1;
+            else
+                mask &= pFound->mMask2;
+            if (mask == 0)
+                continue;
+
+            uint32_t nBits = CountBits(mask);
+            uint32_t bit;
+            if (nBits > 1) {
+                uint32_t positions[15];
+                memset(positions, 0, sizeof(positions));
+                uint32_t rest = mask;
+                for (uint32_t j = 0; j < nBits; ++j) {
+                    positions[j] = LowestBit(rest);
+                    rest &= rest - 1;
+                }
+                bit = positions[gSharedRandom.RandomUint32Uniform(nBits)];
+            } else {
+                bit = LowestBit(mask);
+            }
+            result = ((((uint64_t)outerKey << 16) | subKey) << 16) | bit;
+        }
+
+        if (picks.mpBegin != 0 && picks.mpBegin != picks.mBuf)
+            operator_delete_array(picks.mpBegin);
+    }
+    return result;
 }
 
 // @ 0x00d3c380
@@ -5516,18 +5657,18 @@ void cCreatureModeStrategy_s00d3_b920::Deactivate()
 // @ 0x00d3c3b0
 void FUN_00d3c3b0()
 {
-    u8* p1 = (u8*)0x01583354;
-    u8* p2 = (u8*)0x01583358;
-    *(u8*)0x01583344 = 1;
-    *(u8*)0x01583345 = 1;
-    *(u32*)0x01583348 = 0;
-    *(u32*)0x0158334c = 0;
-    *(u32*)0x01583350 = 0;
-    FUN_00594870(p1, p2, 0);
-    *(u32*)0x01583358 = (u32)(p2 - (p2 - p1));
-    if (*(void**)0x0169e3e4 != 0) {
-        FUN_00e0fb50();                                // cSPUIMinimapWin::RemoveAllIcons()
-        FUN_00e0ad00(4);
+    g_flag = 1;
+    g_flag2 = 1;
+    g_t1 = 0.0f;
+    g_t2 = 0.0f;
+    g_t3 = 0.0f;
+    void** gb = g_list.mpBegin;
+    void** ge = g_list.mpEnd;
+    memmove(gb, ge, 0);
+    g_list.mpEnd = g_list.mpEnd - (ge - gb);
+    if (g_minimap != 0) {
+        g_minimap->RemoveAllIcons();
+        g_minimap->SetMode(4);
     }
 }
 
@@ -7628,36 +7769,41 @@ u8 cCreatureModeStrategy_s00d4_7630::FUN_00d47ea0(void* a, void* b, f32 c, f32 d
     source->Init(&obj, f, b);
 
     u8 result = 0;
-    void* out = 0;
+    bool bDone = false;
     u64_s00d4_7630 v;
     f64 rnd;
 
     rnd = ((cRandomGlobal*)0x1601760)->RandomDouble();
     if (c > (f32)rnd) {
-        v = FUN_00d3bfa0(&out, 1, 1, f);
+        v = FUN_00d3bfa0((cMaskOuterTable*)&obj, 1, 1, (int)f);
         if (v != (u64_s00d4_7630)-1) {
             result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-            goto done;
+            bDone = true;
         }
     }
-    rnd = ((cRandomGlobal*)0x1601760)->RandomDouble();
-    if (d > (f32)rnd) {
-        v = FUN_00d3bfa0(&out, 0, (f == (void*)1) ? 2 : 1, f);
+    if (!bDone) {
+        rnd = ((cRandomGlobal*)0x1601760)->RandomDouble();
+        if (d > (f32)rnd) {
+            v = FUN_00d3bfa0((cMaskOuterTable*)&obj, 0, (f == (void*)1) ? 2 : 1, (int)f);
+            if (v != (u64_s00d4_7630)-1) {
+                result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
+                bDone = true;
+            }
+        }
+    }
+    if (!bDone) {
+        v = FUN_00d3bfa0((cMaskOuterTable*)&obj, 0, 2, (int)f);
         if (v != (u64_s00d4_7630)-1) {
             result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-            goto done;
+            bDone = true;
         }
     }
-    v = FUN_00d3bfa0(&out, 0, 2, f);
-    if (v != (u64_s00d4_7630)-1) {
-        result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
-        goto done;
+    if (!bDone) {
+        v = FUN_00d3bfa0((cMaskOuterTable*)&obj, 0, 2, -1);
+        if (v != (u64_s00d4_7630)-1)
+            result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
     }
-    v = FUN_00d3bfa0(&out, 0, 2, (void*)-1);
-    if (v != (u64_s00d4_7630)-1)
-        result = source->Commit(g, (u32)v, (u32)(v >> 32), f);
 
-done:
     obj.Deinit(obj.mPool.mpTail, obj.mPool.mCount);
     u8* p = (u8*)obj.mPool.mpTail;
     obj.mPool.mField_0c = 0;
