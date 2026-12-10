@@ -46,7 +46,6 @@ void* __cdecl VecDoInsertValue(void* dst, void* src, int bytes);    // 0x011e074
 unsigned __cdecl CellMaskHash(unsigned cellID);                     // 0x00700c00
 void __cdecl GetParentChildInfo(unsigned cellID, unsigned* parent, unsigned* child); // 0x00700b70
 void __cdecl ChildCellIDs(unsigned cellID, int* out8);              // 0x00700bb0
-void __cdecl DestroySlotDeque(void* p);                             // 0x007075e0
 void __stdcall HashTableClearBuckets(void** buckets, unsigned count); // 0x00702660
 
 namespace {
@@ -139,6 +138,7 @@ struct SlotDeque {
     unsigned DestroySlot(unsigned index);                                                 // 0x00700ff0
     void Grow();                                                                          // 0x00702e00
     unsigned CreateSlot(const void* value);                                               // 0x00703470
+    void DestroyAll(int unused);                                                          // 0x007075e0
 };
 
 struct ObjListWrapper : public eastl::list<void*, eastl::allocator> {
@@ -830,7 +830,7 @@ void SP::cHierGrid::LineQueryFlat(const cSPVector3& p0, const cSPVector3& p1, fl
 void __fastcall ListDestroyWithEh(void** p)
 {
     EhLocalGuard local;
-    DestroySlotDeque(p);
+    ((SlotDeque*)p)->DestroyAll((int)p);
     if (*p)
         operator delete(*p);
 }

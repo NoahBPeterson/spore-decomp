@@ -72,9 +72,13 @@ extern void* g_CmdKey_keyProp2;                                                 
 extern void* g_CmdKey_card;                                                     // @ 0x0153d228
 
 int __cdecl FindWideCharInTable(const void* table, int start, int end);         // @ 0x00454d50
-void __cdecl DateTime_Set(int a, int b, int c, unsigned d, unsigned e, int f);  // @ 0x0092e200 EA::DateTime::DateTime::Set
-void __cdecl DateTime_AddTime(int a, int b);                                    // @ 0x0092e470 EA::DateTime::DateTime::AddTime
-void __cdecl EADateTime_Set(int a);                                             // EA::DateTime::Set
+// the date object (a 64-bit seconds count); thiscall members, as in UTFSpore_Win32/EADateTime.cpp
+struct DateTime_s0092_e3d0 {
+    long long mnSeconds;
+    void SetDate(int year, int month, int day, int hour, int minute, int second);   // 0x0092e200
+    void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
+    void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
+};
 void* __cdecl EA_New(unsigned size, const char* name, int, int, const char*, int); // @ 0x00f473a0
 void __cdecl EA_Free(void* p) throw();                                          // @ 0x00f47380
 struct IParser;
@@ -106,8 +110,8 @@ void* __cdecl InsertAutoRef(void* out, void* src);                              
 void __cdecl ThrowBadPropListName();
 bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
 void* __cdecl VecDoInsertValue();                                               // @ 0x011e0744
-void* __cdecl VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
-void __cdecl VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
+void* __stdcall VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
+void __stdcall VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
 void* __cdecl VecCopyImpl(void*, void*, void*);                                 // @ 0x006782c0
 void __cdecl VecUninitCopy(void*, void*, void*, void*, void*);                  // @ 0x007c7d70
 void* __cdecl VecCopyRange(void*, void*, void*);                                // @ 0x007c7e10
@@ -1132,7 +1136,8 @@ void cInitCommand::Execute(cArguments*)
 char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
 {
     char parsed = 0;
-    EADateTime_Set(1);
+    DateTime_s0092_e3d0 dt;
+    dt.Set(1);
     wchar_t* str = (wchar_t*)*(int*)dateStrPtr;
     int year = 0, month = 0, day = 0;
     int matchCount = swscanf(str, L"%d-%d-%d", &year, &month, &day);
@@ -1145,7 +1150,7 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             int second = 0;
             int timeMatch = swscanf(str + dateIdx + 1, L"%d:%d:%d", &hour, &minute, &second);
             if (timeMatch == 3) {
-                DateTime_Set(year, month, day, hour, minute, second);
+                dt.SetDate(year, month, day, hour, minute, second);
                 unsigned short* time12End = gCfgTime12;
                 while (*time12End != 0) time12End++;
                 int tzIdx = FindWideCharInTable(gCfgTime12, dateIdx, (int)(time12End - gCfgTime12));
@@ -1166,11 +1171,11 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
                     }
                     if (parsed != 0) {
                         if (str[sepIdx] == L'-') {
-                            DateTime_AddTime(8, hour);
-                            DateTime_AddTime(9, minute);
+                            dt.Add(8, hour);
+                            dt.Add(9, minute);
                         } else {
-                            DateTime_AddTime(8, -(int)hour);
-                            DateTime_AddTime(9, -(int)minute);
+                            dt.Add(8, -(int)hour);
+                            dt.Add(9, -(int)minute);
                         }
                     }
                 } else {
@@ -1179,8 +1184,7 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             }
         }
     }
-    outPair[0] = 0;
-    outPair[1] = 0;
+    *(long long*)outPair = dt.mnSeconds;
     return parsed;
 }
 

@@ -192,6 +192,99 @@ struct VFactory {
 };
 // ---- items of slice s007f1220 end
 
+// ---- items of slice s007f2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*    __cdecl sub_f473a0(int size, const char* app, int a, int b, const char* file, int line);
+extern "C" void     __cdecl sub_f47380(void* p);
+extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
+extern "C" void     __cdecl sub_705250(void* a, void* b, void* c);
+extern "C" void*    __cdecl sub_7c8b70(void* a, void* b, void* c);
+extern "C" void     __cdecl sub_6a4950(void* a, void* b);
+extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
+extern "C" double   __cdecl sub_11e0906(double x);        // floor
+extern "C" double   __cdecl sub_13cc4bc(double x);        // ceil
+extern "C" double   __cdecl sub_11e08bc(double x);
+extern "C" double   __cdecl sub_11e08c8(double x);
+extern "C" double   __cdecl sub_11e08f0(double base, double e);   // pow
+extern "C" double   __fastcall sub_9360d0(void* self);    // cRandomGlobal::RandomDouble
+extern "C" char     g_01601760[];                         // EA::Random::cRandomGlobal
+extern bool ArithReadThing(void* self, void* reader);
+struct Vec4 {
+  float* b;  // +0
+  float* e;  // +4
+  float* c;  // +8
+  void SlowPush(float* end, const float* v);
+  void push_back(const float& v);
+  void resize(unsigned n);
+  void sub_4b0a10(float* end, int n, const float* v);   // grow + fill (0x004b0a10)
+  void sub_50d4e0(const Vec4& other);                   // assign (0x0050d4e0)
+};
+struct VecU {
+  uint32_t* b;  // +0
+  uint32_t* e;  // +4
+  uint32_t* c;  // +8
+  void SlowPush(uint32_t* end, const uint32_t* v);
+  void push_back(const uint32_t& v);
+  void sub_50d4e0(const VecU& other);                   // assign (0x0050d4e0)
+};
+struct ArithCode {
+  uint32_t op;   // +0x0
+  float    f1;   // +0x4
+  uint32_t f2;   // +0x8
+  uint32_t f3;   // +0xc
+};
+struct ArithCodeVec {
+  ArithCode* b;  // +0
+  ArithCode* e;  // +4
+  ArithCode* c;  // +8
+  void sub_7f1f60(int n);            // resize (0x007f1f60)
+  void sub_553be0(int n);            // resize (0x00553be0)
+};
+struct EString {
+  char*  begin;  // +0
+  char*  end;    // +4
+  char*  cap;    // +8
+  void*  alloc;  // +0xc
+  void sub_454cb0(const char* first, const char* last);   // assign (0x00454cb0)
+};
+struct ENameVec {
+  EString* b;  // +0
+  EString* e;  // +4
+  EString* c;  // +8
+  void sub_553cc0(const EString& s);        // push_back (0x00553cc0)
+  void sub_6a4950(void* a, void* b);        // erase (0x006a4950)
+};
+struct PairVec {
+  void* b;  // +0
+  void* e;  // +4
+  void* c;  // +8
+  void sub_7cf630(int n);            // resize (0x007cf630)
+  void sub_d018d0(void* a, void* b); // erase (0x00d018d0)
+};
+struct VMContext {
+  Vec4 fs;         // +0x00  float operand stack
+  char pad0c[8];   // +0x0c .. +0x14
+  VecU us;         // +0x14  integer / return-address stack
+  uint32_t Execute(const ArithCodeVec* code, float* mem, int start, int end);
+};
+struct VarMap {
+  char pad0[0x18];      // +0x00 .. +0x18
+  ENameVec mNames;      // +0x18  token-name strings (0x10-byte elements)
+  char pad24[8];        // +0x24 .. +0x2c
+  Vec4 mVariables;      // +0x2c  variables (floats)
+  char pad38[8];        // +0x38 .. +0x40
+  ArithCodeVec mCode;   // +0x40  arithmetica program (0x10-byte records)
+  char pad4c[0xc];      // +0x4c .. +0x58
+  VMContext mVM;        // +0x58  operand stacks
+  char pad78[8];        // +0x78 .. +0x80
+  PairVec mPair;        // +0x80  callback pairs
+
+  unsigned GetTokenIndex(const char* name);
+  float GetVar(const char* name);
+  void SetVar(const char* name, float v);
+  bool LoadProgram(const uint32_t* const* program);
+  void sub_553be0(int n);           // resize helper (0x00553be0)
+};
+// ---- items of slice s007f2340 end
 
 // @ 0x007f1600
 int __stdcall ArithmeticaKeyRead(void** p, unsigned count)
@@ -509,7 +602,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   // --- reset the program / callback / token / variable vectors ---------------
   sub_705250(mCode.e, mCode.e, mCode.b);
   mCode.e = mCode.b;
-  sub_d018d0(mPair.b, mPair.e);
+  mPair.sub_d018d0(mPair.b, mPair.e);
   mPair.e = mPair.b;
   {
     void* nb = mNames.b;

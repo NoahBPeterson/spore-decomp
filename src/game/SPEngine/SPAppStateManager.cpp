@@ -1204,7 +1204,7 @@ void cStateCommand::Execute(cArguments* args)
         throw cError("can't nest states or transitions");
     const char* const* argv = args->MainArguments(1);
     mMgr->mCurrentName.assign(argv[0], argv[0] + strlen(argv[0]));
-    mMgr->mCurrentActions = cAppStateManager::cActions();
+    *(cActionsLocal*)&mMgr->mCurrentActions = cActionsLocal();
     mMgr->mCurrentActions.mDescription.assign(argv[0], argv[0] + strlen(argv[0]));
     const char* const* opt = args->OptionArguments("id", 1);
     uint32_t id;

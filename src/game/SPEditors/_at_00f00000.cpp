@@ -31,15 +31,17 @@ extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
 extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void* __cdecl FUN_0067dd10();               // 0x0067dd10 SP::App
-extern "C" void  __cdecl FUN_007c4900(void*, void*);   // 0x007c4900
+struct cViewer { void FUN_007c4900(void*, void*); };   // 0x007c4900 (this = the viewer in ecx)
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
 extern "C" void  __cdecl FUN_00eed720(void*, void*, void*); // 0x00eed720
 extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
-extern "C" void* __cdecl FUN_00b3d350(void*, void*);   // 0x00b3d350 SP::PlanetModel
-extern "C" void* __cdecl FUN_00b82df0(void*, void*, uint32_t, int, int, int); // 0x00b82df0 ProjectToSurface
+extern "C" void* __cdecl FUN_00b3d350();               // 0x00b3d350 SP::PlanetModel
+void __fastcall FUN_00efce30(void* p, void* a, void* b, float c);   // 0x00efce30, defined in _at_00ef0000.cpp
+struct Vec3;
+struct cPlanetModel { Vec3* ProjectToSurface(Vec3* out, const Vec3* in, char a, char b, char c, char d); };   // 0x00b82df0
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include <math.h>
 #include "EA/IO/FileStream.h"
@@ -242,15 +244,13 @@ static __forceinline float s_exp(float x)
 }
 extern "C" void* __cdecl FUN_00a206f0();              // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void* __cdecl FUN_0067dd10();               // 0x0067dd10 SP::App
-extern "C" void  __cdecl FUN_007c4900(void*, void*);   // 0x007c4900
 extern "C" void  __cdecl FUN_00efd8e0();               // 0x00efd8e0 ObjPlaneVec (pointer arrives in esi)
 extern "C" char  __cdecl FUN_00ebaa20(void*, void*, void*, float, void*); // 0x00ebaa20 ray_sphere
 extern "C" void  __cdecl FUN_00698180(void*, void*, void*); // 0x00698180 QuaternionFromDirections
 extern "C" void  __cdecl FUN_00eed720(void*, void*, void*); // 0x00eed720
 extern "C" float __cdecl FUN_00eec370(void*, uint32_t, void*); // 0x00eec370
 extern "C" void  __cdecl FUN_00eec8e0(void*, void*, void*); // 0x00eec8e0 ResourceFlagPair
-extern "C" void* __cdecl FUN_00b3d350(void*, void*);   // 0x00b3d350 SP::PlanetModel
-extern "C" void* __cdecl FUN_00b82df0(void*, void*, uint32_t, int, int, int); // 0x00b82df0 ProjectToSurface
+extern "C" void* __cdecl FUN_00b3d350();               // 0x00b3d350 SP::PlanetModel
 extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 // ---- items of slice s00f00610 end
 
@@ -574,7 +574,6 @@ struct WndC {
     float f1ac;                   // +0x1ac
     float f1b0;                   // +0x1b0
     float f_efc4c0();                     // 0x00efc4c0
-    void  f_efce30(void*, void*, float);   // 0x00efce30 ret 0xc
 };
 struct VecBox {
     void* begin;                  // +0x00
@@ -1271,8 +1270,9 @@ void BuildScene()
 
     void* app = FUN_0067dd10();
     Vec3 dirA, dirB;
-    ((ThV2P)vslot(app, 0x58))(app, &dirB, &dirA);
-    FUN_007c4900(&dirB, &dirA);
+    // the main viewer comes from slot 0x58; the two vectors are the arguments of its member
+    cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
+    viewer->FUN_007c4900(&dirB, &dirA);
     FUN_00efd8e0();
 
     // probe point: base + dirA
@@ -1316,10 +1316,9 @@ void BuildScene()
         if ((n->f220 > 0.0f && c81 == 0) || (n->f220 < 0.0f && c82 == 0)) {
             Vec3 out;
             out.x = out.y = out.z = 0.0f;
-            void* surf = FUN_00b3d350(&out, &n->pos);
-            void* res = FUN_00b82df0(surf, &n->pos, f, 1, 1, 0);
-            float* rp = (float*)res;
-            n->pos.x = rp[0]; n->pos.y = rp[1]; n->pos.z = rp[2];
+            cPlanetModel* planet = (cPlanetModel*)FUN_00b3d350();
+            Vec3* res = planet->ProjectToSurface(&out, &n->pos, (char)f, 1, 1, 0);
+            n->pos = *res;
             n->f220 = 0.0f;
         }
     }
@@ -1518,7 +1517,7 @@ void PL::f02160()
             float loA, loB;
             void* r = FUN_007dcb00(&loA, &loB, eso->rc1f4);
             ((RectT*)eso->rc1f4)->assign(r);
-            ((WndC*)m->fC)->f_efce30(eso->v1e8, eso->rc1f4, eso->f204);
+            FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
             return;
         }
         VEC30->f_c64940(wp);
@@ -1545,7 +1544,7 @@ void PL::f02160()
         if ((void*)wp == m->f14) {
             eso->rc1f4[0] = wp->f1a4; eso->rc1f4[1] = wp->f1a8;
             eso->rc1f4[2] = wp->f1ac; eso->rc1f4[3] = wp->f1b0;
-            ((WndC*)m->fC)->f_efce30(eso->v1e8, eso->rc1f4, eso->f204);
+            FUN_00efce30(m->fC, eso->v1e8, eso->rc1f4, eso->f204);
         } else {
             eso->rc10[0] = wp->f1a4; eso->rc10[1] = wp->f1a8;
             eso->rc10[2] = wp->f1ac; eso->rc10[3] = wp->f1b0;
@@ -1611,8 +1610,8 @@ void PL::f02700()
 
     void* app = FUN_0067dd10();
     V3 a, b;
-    ((void(__thiscall*)(void*, V3*, V3*))((void**)app)[0x58 / 4])(app, &a, &b);
-    FUN_007c4900(&a, &b);
+    cViewer* viewer = (cViewer*)((void*(__thiscall*)(void*))vslot(app, 0x58))(app);
+    viewer->FUN_007c4900(&a, &b);
     a.x += plane.x; a.y += plane.y; a.z += plane.z;
 
     void* pm = FUN_00b3d350_s00f0_2160();
