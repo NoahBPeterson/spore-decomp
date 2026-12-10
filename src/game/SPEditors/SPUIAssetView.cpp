@@ -15,11 +15,13 @@ using SP::cPropertyList;
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EA_operator_new(int size, const char* name, int a, int b, int c, int d);
 extern "C" void __cdecl SPUIHelpers_UpdateMouseFocus(int v);
-extern "C" void* __cdecl SP_AssetBrowser();
+int __cdecl GetSetting3();   // 0x00401030
+static inline void* SP_AssetBrowser() { return (void*)GetSetting3(); }
 extern "C" void* __cdecl SP_ConfigManager();
 extern "C" void* __cdecl SP_AuthManager();
 extern "C" void* __cdecl SP_PropertyManager();
-extern "C" void* __cdecl SP_MessageServer();
+void* __cdecl MessageServer();   // 0x0067dcc0
+static inline void* SP_MessageServer() { return MessageServer(); }
 extern "C" bool __fastcall FUN_006418e0(void* p);
 extern "C" void* __fastcall FUN_00656240(void* a, void* b);
 extern "C" void FUN_00654e20();
@@ -175,7 +177,7 @@ struct AssetViewS68 {
 
 // ---- items of slice s0065a070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EA_Audio_GetSystemAT();
-extern "C" void  __cdecl SetGlobalProperty(int key, float v);
+void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
 extern "C" void  __cdecl FUN_00808230(void* w, void* v);
 extern "C" void* __cdecl FUN_00807880(const void* key, float a, float b, void* parent);
 extern "C" char  __cdecl FUN_008050b0(void* w);
@@ -188,7 +190,8 @@ extern "C" unsigned __cdecl ColorRGBAToU32(const void* c);
 extern "C" void  __cdecl FUN_008082f0(void* w, float a, float b);
 extern "C" void  __cdecl FUN_00808190(void* w, float a, float b);
 extern "C" int   __cdecl FUN_00552300(int a);
-extern "C" void* __cdecl EASTL_Alloc(uint32_t size, const char* name, int a, int b, const char* file, int line);
+void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
+#define EASTL_Alloc EASTL_allocator_allocate
 extern int g_sporeMax;   // 0x15f9f40
 inline void  vc0_s0065_a070(void* p, int o) { (*(void(__thiscall**)(void*))((char*)*(void**)p + o))(p); }
 inline void  vc1_s0065_a070(void* p, int o, int a) { (*(void(__thiscall**)(void*, int))((char*)*(void**)p + o))(p, a); }
@@ -243,8 +246,8 @@ extern "C" void* __cdecl EA_Audio_GetSystemAT_av();                             
 extern char g_vtAnimTarget[];                                    // 0x013f6400
 extern char g_vtAnimTimer[];                                     // 0x013f63fc
 extern char g_vtMsgBase[];                                       // 0x013ef094
-extern char g_vtMsg0[];                                          // 0x013ff800
-extern char g_vtMsg4[];                                          // 0x013ff7fc
+extern "C" char g_13ff800[];   // 0x013ff800
+extern "C" char g_13ff7fc[];                                    // 0x013ff7fc (message-object vtables: +0 is at 0x013ff7fc, +4 at 0x013ff800)
 struct HolderShutdown_av {
     void Deactivate(unsigned flag);                              // 0x00834c60
     void Shutdown();                                             // 0x00834e30
@@ -1188,19 +1191,19 @@ void cSPUIAssetView_s0065_a070::FUN_00658c70(UIEvent_s0065_7bc0* ev)
         MsgObj_av* o = (MsgObj_av*)EASTL_Alloc(0x1c, g_13f6b3c, 0, 0, 0, 0);
         if (o) {
             o->p08 = 0;
-            o->vtbl = (void**)g_vtMsg0;
-            o->vtbl2 = g_vtMsg4;
+            o->vtbl = (void**)g_13ff800;
+            o->vtbl2 = g_13ff7fc;
             o->p0c = 0;
             o->b10 = 0;
             o->p14 = 0;
             o->b18 = 0;
             o->b19 = 0;
-            ((void(__thiscall*)(void*))o->vtbl[1])(o);
+            ((void(__thiscall*)(void*))(*(void** volatile*)o)[1])(o);
         }
         void* srv = SP_MessageServer();
         ((void(__thiscall*)(void*, unsigned, void*, int))(*(void**)((char*)*(void**)srv + 0x14)))(srv, 0x94174b89, o, 0);
         if (o)
-            ((void(__thiscall*)(void*))o->vtbl[2])(o);
+            ((void(__thiscall*)(void*))(*(void** volatile*)o)[2])(o);
         return;
     }
     if (mLimit.m0 || mLimit.m4) {

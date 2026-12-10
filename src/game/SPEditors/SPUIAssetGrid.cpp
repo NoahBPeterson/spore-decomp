@@ -2335,8 +2335,8 @@ float GetPropertyFloat(PropertyHolder* props, int key, float def);       // 0x00
 int   GetGlobal_15f9f40();                                              // 0x006573e0
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                 // 0x00435ed0
 void  SporepediaVecSetSize(int n);                                       // 0x0065aed0
-extern char g_evVtbl0[];                                                 // 0x013ff800
-extern char g_evVtbl4[];                                                 // 0x013ff7fc
+extern "C" char g_13ff800[];   // 0x013ff800
+extern "C" char g_13ff7fc[];   // 0x013ff7fc (event vtables: +0 is at 0x013ff7fc, +4 at 0x013ff800)
 struct IAudioSystem_fa20 {
     virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
     virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
@@ -2639,8 +2639,8 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
             EventPayload_fa20* ev = (EventPayload_fa20*)EASTL_allocator_allocate(0x1c, g_assetViewName, 0, 0, 0, 0);
             if (ev) {
                 ev->m08 = 0;
-                ev->mpVtbl0 = (void**)g_evVtbl0;
-                ev->mpVtbl4 = g_evVtbl4;
+                ev->mpVtbl0 = (void**)g_13ff800;
+                ev->mpVtbl4 = g_13ff7fc;
                 ev->m0c = 0;
                 ev->m10 = 0;
                 ev->m14 = 0;
