@@ -267,10 +267,9 @@ namespace SP {
 extern void* SP_vtbl_Fish1;   // 0x0147be1c
 }
 namespace SP {
-void* AgentOrderFirstPending(void* a);                      // 0x00bca2c0
-}
-namespace SP {
-cSPVector3* AgentOrderNodePos(void* a);                     // 0x00cce910
+struct cOrderNodeView {
+    cSPVector3* __thiscall FUN_00cce910();                  // 0x00cce910 position of an order node (this = the node)
+};
 }
 namespace SP {
 void  RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
@@ -385,10 +384,9 @@ struct Eng {
     char  __thiscall HasTool();                                             // 0x00c0b780
     float __thiscall GetLuckRoll();                                         // 0x00c0e3a0
     char  __thiscall DoSpotCheck(int a, int b);                             // 0x00c25480
-    void* __thiscall MakeEvent(void* a, void* b, void* c, int d, float e);  // 0x00c0bc00
+    void* __thiscall GetSpeciesKey();                                       // 0x00c0bc00
 };
 struct Tribe {
-    int  __thiscall HotSpotGetClosest(void* pos);          // 0x00c8f040
     void __thiscall UpdateWater(float depth);              // 0x00c94b50
     char __thiscall WaterOkA();                            // 0x00c8e850
     char __thiscall WaterOkB();                            // 0x00c8e870
@@ -418,15 +416,16 @@ void  FUN_00c9af30(int spot, float* o1, void* o2, char* o3);                   /
 void  FUN_00c9ae30(int spot, float delta);                                     // 0x00c9ae30
 void* FUN_00b3d2b0(float v, void* vec, int n);                                 // 0x00b3d2b0
 void* FUN_00b3d2b0b(int v, int* vec);                                          // 0x00b3d2b0
-void  FUN_00e398e0(float a, void* b);                                          // 0x00e398e0
+void  FUN_00e398e0(float a, void* key, void* b, void* c, void* d, int e, int f); // 0x00e398e0
 void  FUN_00449c20(float* dst, float* src);                                    // 0x00449c20
 char  FUN_00d727b0(void* a, void* b);                                          // 0x00d727b0
 int   FUN_00d72770(void* a);                                                   // 0x00d72770
 void  FUN_00d72720(void* a, int b);                                            // 0x00d72720
 int   FUN_00dba630(void* a, int b);                                            // 0x00dba630
 void* FUN_00af13b0(void* a, int b, int c);                                     // 0x00af13b0
-void* FUN_00b3d350(void* a, void* b);                                          // 0x00b3d350
-void  FUN_00b81630(void* a, void* b);                                          // 0x00b81630
+void* FUN_00b3d350();                                                          // 0x00b3d350 PlanetModel
+struct S00b81630 { void __thiscall FUN_00b81630(void* a, void* b); };                  // cPlanetModel::GetPoint
+int   HotSpotGetClosest(void* pos, float radius);                              // 0x00c8f040 (cdecl)
 void* FUN_00c94430_out(int a, int* out);                                       // 0x00c94430
 void* FUN_00c94430_val(int a, int v);                                          // 0x00c94430
 float FUN_00c420f0(void* a, float b, float c);                                 // 0x00c420f0
@@ -895,12 +894,12 @@ bool SP::cTribeGameBehaviorFish::CanJoin(SP::cInteractionAgent_s00d7_1f80* agent
     void* node = (*(void*(**)(void*, int))slot)(slot, 0xe69e1e);
     if (node == 0)
         return true;
-    void* pending = SP::AgentOrderFirstPending(*(void**)((char*)creature + 0xb4c));
+    void* pending = ((cAgentOrderManager*)*(void**)((char*)creature + 0xb4c))->FirstPending();
     if (pending == 0 || *(int*)pending != 1)
         return true;
     if (*(unsigned short*)((char*)pending + 0x4b) == 0)
         return true;
-    SP::cSPVector3* p = SP::AgentOrderNodePos((char*)pending + 0x39);
+    SP::cSPVector3* p = ((SP::cOrderNodeView*)((char*)pending + 0x39))->FUN_00cce910();
     float dx = *(float*)((char*)node + 0x24) - p->x;
     float dy = *(float*)((char*)node + 0x28) - p->y;
     float dz = *(float*)((char*)node + 0x2c) - p->z;
@@ -1123,8 +1122,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fPnt[0] = F32(p, 0x10) + nx * t;
                         fPnt[1] = F32(p, 0x14) + ny * t;
                         fPnt[2] = F32(p, 0x18) + nz * t;
-                        FUN_00b3d350(fDir, fPnt);
-                        FUN_00b81630(fDir, fPnt);
+                        ((S00b81630*)FUN_00b3d350())->FUN_00b81630(fDir, fPnt);
                         fNeg[0] = -nx; fNeg[1] = -ny; fNeg[2] = -nz;
                         CITIZEN->MoveToPointAndFacingAtSpeed(2, fDir, fNeg,
                                                             DAT_01572070, DAT_0157206c);
@@ -1157,8 +1155,8 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         fDir[2] = Bits(DAT_0169ef3c);
                     }
                     CITIZEN->SetToolTarget(fDir[0], fDir[1], fDir[2]);
-                    iv = VCF(void*, SPATIAL, 0x2c, 40.0f);
-                    int spot = ((Tribe*)pfStack_118)->HotSpotGetClosest(iv);
+                    iv = VC0(void*, SPATIAL, 0x2c);
+                    int spot = HotSpotGetClosest(iv, 40.0f);
                     pRec[2] = spot; pRec[7] = 0; pRec[4] = 0; pRec[5] = 0;
                     if (spot != -1) {
                         int gpkey = CITIZEN->HasSpecializedTool(8)
@@ -1390,11 +1388,9 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                                     if (!((Tribe*)pfStack_118)->WaterOkB())
                                         pfS = Bits((int)0x45f966abu);
                                 }
-                                void* ev = CITIZEN->MakeEvent(
-                                    bufA, bufB,
-                                    *(void**)((char*)pfStack_118 + 0x234),
-                                    0, (float)(i64)F32(iv, 0x134));
-                                FUN_00e398e0(pfS, ev);
+                                FUN_00e398e0(pfS, CITIZEN->GetSpeciesKey(), bufB, bufA,
+                                             *(void**)((char*)pfStack_118 + 0x234),
+                                             0, (int)(i64)F32(iv, 0x134));
                             }
                             ((Tribe*)pfStack_118)->UpdateWater(F32(iv, 0x134));
                             F32(self, 0x94) = F32(self, 0x94) + F32(iv, 0x134);
