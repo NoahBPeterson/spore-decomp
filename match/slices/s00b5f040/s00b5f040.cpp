@@ -261,8 +261,7 @@ void cSuperPowersCommand::FUN_00b5f040(int a, int b)
     mw->FUN_008153e0();
     mw->FUN_00812d60(0);
 
-    int n = (int)(((char*)mVecEnd - (char*)mVecBegin) >> 2);
-    for (int i = 0; i < n; i++) {
+    for (unsigned i = 0; i < (unsigned)(((char*)mVecEnd - (char*)mVecBegin) >> 2); i++) {
         void* item = mVecBegin[i];
         ((Thunk2i)VTSLOT(item, 0x14))(item, a, b);
     }

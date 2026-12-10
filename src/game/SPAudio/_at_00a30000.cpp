@@ -475,10 +475,33 @@ int  FUN_00a67d00(void);
 struct HTable28Ctor {
     void ctor(int* a, int* b);   // 0x00a144c0
 };
-void FUN_00fccdd0(int a);
-void FUN_00a16fd0(int a);
-int  FUN_00a17090(int n);
-int  FUN_00a17100(int self);
+namespace EA { namespace Audio { struct Mixer; } }
+// entry object (0x1c bytes) the mixer keeps per sound id, reference counted through slots 0 and 1
+struct MixerEntry_00a3cef0 {
+    virtual void AddRef();                              // slot 0
+    virtual void Release();                             // slot 1
+    void FUN_00fccdd0(int a);                           // 0x00fccdd0
+    void FUN_00a16fd0(float v);                         // 0x00a16fd0
+    MixerEntry_00a3cef0* Init(EA::Audio::Mixer* owner); // 0x00a17100
+};
+extern "C" int FUN_00a17090(int n);                     // 0x00a17090 (allocate, cdecl)
+struct MxIter_00a3cef0 { int* mpNode; int* mpBucket; MxIter_00a3cef0() {} };
+struct MxPair_00a3cef0 {
+    unsigned key;
+    MixerEntry_00a3cef0* value;
+    MxPair_00a3cef0(unsigned k, MixerEntry_00a3cef0* v) : key(k), value(v) { if (value) value->AddRef(); }
+    ~MxPair_00a3cef0() { if (value) value->Release(); }
+};
+struct MxTag_00a3cef0 { MxTag_00a3cef0() {} };   // one-byte tag (eastl true_type/false_type dispatch)
+struct MxInsRet_00a3cef0 { int a, b, c; MxInsRet_00a3cef0() {} };
+// the mixer's sound table at Mixer+0xc: bucket array at +4, bucket count at +8
+struct MxTable_00a3cef0 {
+    int pad0;
+    int* mpBuckets;
+    unsigned mnBuckets;
+    MxIter_00a3cef0 find(const unsigned& key) const;                        // 0x00645ed0
+    MxInsRet_00a3cef0 insert(const MxPair_00a3cef0& v, MxTag_00a3cef0 tag);             // 0x00a136f0
+};
 struct PHTable {
     void FreeBuckets(int* buckets, unsigned n);
 };
@@ -516,7 +539,6 @@ struct TrackCopy : TrackCopyBase_00a3db50 {
     TrackCopy(const TrackCopy& src);            // 0x00a3db50
 };
 void FUN_00a3cb20(void);
-bool eastl_hashtable_find(void* map, void* key);                    // 0x00645ed0
 bool __cdecl eastl_string_equals(const void* str, const void* chars);   // 0x00555020 (eastl::operator==(basic_string, const char*))
 struct EObj;   // entry object destroyed by Mixer::Release (defined below)
 namespace EA {
@@ -536,10 +558,10 @@ namespace EA {
 namespace Audio {
 struct MixerObj {
     VP VP VP                                            // slots 0..2
-    virtual void Slot3(int a, int b, int c);            // +0x0c
+    virtual void Slot3(int a, float b, int c);            // +0x0c
     VP                                                  // slot 4
     virtual void Slot5();                               // +0x14
-    virtual void Slot6(int a);                          // +0x18
+    virtual void Slot6(int a, void* obj);               // +0x18
     virtual void Slot7(int a);                          // +0x1c
 };
 }
@@ -1174,36 +1196,50 @@ void FUN_00a3ced0(int self, int a, int b)
 void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
 {
     if (count <= 0) return;
-    for (int i = 0; i < count; i++, entries += 3) {
-        int type = entries[0];
-        if (type == 1) {
-            int key = a;
+    do {
+        int* e = entries;
+        entries += 3;
+        if (e[0] == 1) {
+            unsigned key = a;
+            float v = *(float*)&e[1];
             EA::Audio::SysObj* sys = EA::Audio::GetSystemAT();
             EA::Audio::MixerObj* mo;
             if (sys->Slot62(a) == 0) {
                 sys = EA::Audio::GetSystemAT();
                 mo = sys->Slot93(m4);
-                if (mo) mo->Slot3(a, entries[1], 1);
+                if (mo) mo->Slot3(a, v, 1);
             } else {
-                if (eastl_hashtable_find((void*)((char*)this + 0xc), &key)) {
-                    int obj = FUN_00a17090(0x1c);
-                    if (obj) obj = FUN_00a17100((int)this);
-                    if (obj) {
-                        (*(void(__thiscall**)(int))VT(obj))(obj);
+                MxIter_00a3cef0 it = ((MxTable_00a3cef0*)&mC)->find(key);
+                MixerEntry_00a3cef0* obj = 0;
+                if (it.mpNode == (int*)m10[m14]) {
+                    int mem = FUN_00a17090(0x1c);
+                    MixerEntry_00a3cef0* n = 0;
+                    if (mem) n = ((MixerEntry_00a3cef0*)mem)->Init(this);
+                    if (n) {
+                        n->AddRef();
+                        obj = n;
                     }
-                    FUN_00fccdd0(a);
-                    FUN_00a16fd0(key);
-                    (*(void(__thiscall**)(int, int))(VT(obj) + 4))(obj, 0);
+                    obj->FUN_00fccdd0(a);
+                    obj->FUN_00a16fd0(v);
+                    {
+                        MxPair_00a3cef0 pair(key, obj);
+                        ((MxTable_00a3cef0*)&mC)->insert(pair, MxTag_00a3cef0());
+                    }
                     sys = EA::Audio::GetSystemAT();
                     mo = sys->Slot93(m4);
-                    if (mo) mo->Slot6(a);
+                    if (mo) mo->Slot6(a, obj);
+                } else {
+                    obj = (MixerEntry_00a3cef0*)((int*)it.mpNode)[1];
+                    if (obj) obj->AddRef();
+                    obj->FUN_00a16fd0(v);
                 }
+                if (obj) obj->Release();
             }
-        } else if (type == 2) {
+        } else if (e[0] == 2) {
             int obj = m8;
-            (*(void(__thiscall**)(int, int, int, int))(VT(obj) + 0x18))(obj, entries[1], entries[2], 0);
+            (*(void(__thiscall**)(int, int, int, int, int, int))(VT(obj) + 0x18))(obj, m4, a, b, e[1], e[2]);
         }
-    }
+    } while (--count != 0);
 }
 
 // @ 0x00a3d120

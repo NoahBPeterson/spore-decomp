@@ -190,20 +190,18 @@ void __fastcall F_ea663f0(PrimBase* self, void* /*edx*/, float value, u32 id)
     if (inv == 0)
         return;
 
-    if (inv->Has(&kItemKey[0x18])) goto hit;
-    if (inv->Has(&kItemKey[0x24])) goto hit;
-    if (inv->Has(&kItemKey[0x30])) goto hit;
-    if (inv->Has(&kItemKey[0x3c])) goto hit;
-    if (inv->Has(&kItemKey[0x48])) goto hit;
-    if (inv->Has(&kItemKey[0x54])) goto hit;
-    if (inv->Has(&kItemKey[0x60])) goto hit;
-    if (inv->Has(&kItemKey[0x6c])) goto hit;
-    if (inv->Has(&kItemKey[0x78])) goto hit;
+    if (inv->Has(&kItemKey[0x18]) || inv->Has(&kItemKey[0x24]) || inv->Has(&kItemKey[0x30])
+        || inv->Has(&kItemKey[0x3c]) || inv->Has(&kItemKey[0x48]) || inv->Has(&kItemKey[0x54])
+        || inv->Has(&kItemKey[0x60]) || inv->Has(&kItemKey[0x6c]) || inv->Has(&kItemKey[0x78])) {
+        ((HandlerVtbl*)self)->Commit(kFa);
+        return;
+    }
     if (inv->Has(&kItemKey[0x0c])) { ((HandlerVtbl*)self)->Commit(kF1); return; }
-    ((HandlerVtbl*)self)->Commit(inv->Has(&kItemKey[0x00]) ? 1.0f : 0.0f);
-    return;
-hit:
-    ((HandlerVtbl*)self)->Commit(kFa);
+    if (inv->Has(&kItemKey[0x00])) {
+        ((HandlerVtbl*)self)->Commit(1.0f);
+        return;
+    }
+    ((HandlerVtbl*)self)->Commit(0.0f);
 }
 
 // ===========================================================================================================

@@ -1,4 +1,3 @@
 # Complete (all paths present) but not byte-exact.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 # va  diff-bytes  reason
-00ea63f0 147 inventory-key predicate: body and call order match; equiv: WEAK 399 valid, 12.3% coverage; cl15 folds the kItemKey element addresses into small immediates (push 0x18/0x24/...) where the original pushes the relocated absolute address, and the not-hit tails differ.
 00ea7040 79    nearest-object picker: equiv: WEAK 203 valid, 29.3% coverage; correct body and virtual slot +0x2c; frame is 4 bytes (push ecx) where the original reserves 8 (sub esp,8), so all local offsets shift by 4 and the SSE distance terms are scheduled in a different order.
