@@ -17,6 +17,7 @@ extern "C" char g_14767d0[];
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "cSPQuaternion.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cModelInstance.h"
 #include "SP/cSPSpaceToolData.h"
@@ -57,9 +58,10 @@ public:
     void SetObject(void* pObject);                  // 0x24
     int UpdateState();
     void HandleSimulationUpdate(int a, int b);
-    void CreateEffect(uint32_t id, int a);          // wrapper over the effect list
 
-    uint8_t mPad04[0x10];           // 0x04
+    uint8_t mPad04[0x08];           // 0x04
+    Simulator::cSpatialObject* mpEffects;   // 0x0c  the effect list the views create their effects in
+    uint8_t mPad10[0x04];           // 0x10
     void* mpObject;                 // 0x14
     uint8_t mPad18[0x1c];           // 0x18
     cEffectInfo* mpEffectInfo;      // 0x34
@@ -109,11 +111,7 @@ uint32_t GetChargeEffectId();
 uint32_t GetTrailEffectId();
 uint32_t GetProjectileType();
 void* FindEffect(uint32_t id);
-void CreateEffectRef(uint32_t id, int a, uint32_t group);
-void SetEffectScale(uint32_t id, uint32_t fScaleBits);
 bool IsEmpireObjectValid(void* pObject);
-bool IsAoEPreviewActive();
-uint32_t GetAoEPreviewEffectId();
 void* FindNounFromId(uint32_t id);
 void UpdateMissileEffect(void* pView, void* pEffect, int a);
 void UpdateBeamEffect(void* pView, void* pEffect, int a);
@@ -127,22 +125,30 @@ void __cdecl EAFree(void* p);                        // 0x00f47380  operator del
 void* __cdecl EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 void* __cdecl GetCurrentGameMode_s00cc_3220();                                   // 0x00b5b800
 void  __cdecl FUN_00cf74c0();                                         // 0x00cf74c0
-void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
-u8    __cdecl FUN_00cf1540();                                         // 0x00cf1540
-u8    __cdecl FUN_00c8e7c0();                                         // 0x00c8e7c0
-void  __cdecl FUN_00c8b130(u32 kind, int a, int b);                   // 0x00c8b130
-void  __cdecl FUN_00c88a00(u32 a, float b);                           // 0x00c88a00
-void  __cdecl FUN_00c8ad30(int a, int b);                             // 0x00c8ad30
+struct cHitProbe {
+    u8 FUN_00c8e7c0();                                                 // 0x00c8e7c0
+};
+struct cLocomotionProbe {
+    void GetPositions(float* a, float* b);                             // 0x00cb5450
+};
+struct cAoEAreaProbe {
+    char pad000[0x12c];
+    float mScale;                                                      // 0x12c
+    u8    FUN_00cb5d80(float* pos, float* orient);                      // 0x00cb5d80
+    u8    FUN_00cb5e10(float* pos, float* orient);                      // 0x00cb5e10
+    u8    IsPreviewActive();                                           // 0x00cb5fe0
+    u32   GetPreviewEffectId();                                        // 0x00cb6020
+};
 u32   __cdecl FUN_00c9c2b0();                                         // 0x00c9c2b0
-int   __cdecl FUN_00cb37c0();                                         // 0x00cb37c0
-void  __cdecl FUN_00434040();                                         // 0x00434040
 void* __cdecl GonzagoModelWorld();                                    // 0x00b3d520
-void  __cdecl FUN_00cb5d80(void* a, void* b);                         // 0x00cb5d80
-void  __cdecl FUN_00cb5450(void* a, void* b);                         // 0x00cb5450
-float __cdecl FUN_0104bdb0();                                         // 0x0104bdb0
-void* __cdecl SP_Matrix3FromFacingAndUp(void* out, void* a, void* b); // 0x0041cb40
-float* __cdecl SP_Matrix3FromQuaternion(void* out, const void* q);    // 0x0059c190
-void* __cdecl FUN_00b894a0(float* v);                                 // 0x00b894a0
+struct Matrix33;
+Matrix33* __cdecl SP_Matrix3FromFacingAndUp(Matrix33* out, const float* facing, const float* up); // 0x0069b440
+Matrix33* __cdecl SP_Matrix3FromQuaternion(Matrix33* out, const void* q);    // 0x0059c190
+SP::cPlanetModel* __cdecl PlanetModel();                              // 0x00b3d350
+struct cPlanetCellGrid {
+    void* CellFromDirection(float* dir);                               // 0x00b894a0
+};
+cPlanetCellGrid* __cdecl PlanetCellGrid();                            // 0x00b3d350
 static inline void* VT_B8_1(void* p, int a) {
     return ((void* (__thiscall*)(void*, int))*((void***)*(void**)p + 0xb8 / 4))(p, a);
 }
@@ -194,20 +200,12 @@ static inline void* VT_E0_0(void* p) {
 static inline void* VT_6C_0(void* p) {
     return ((void* (__thiscall*)(void*))*((void***)*(void**)p + 0x6c / 4))(p);
 }
-static inline void* PM_DirToSurface(float* out, const float* dir) {
-    return ((void* (__thiscall*)(float*, const float*))0x00b815a0)(out, dir);
-}
-static inline void* PM_BuildSurfaceOrientation(float* a, float* b) {
-    return ((void* (__thiscall*)(float*, float*))0x00b7f190)(a, b);
-}
-static inline void PM_Construct(void* pm, float* out, float* dir) {
-    ((void (__thiscall*)(void*, float*, float*))0x00b3d350)(pm, out, dir);
-}
 struct Matrix33 {
     float m[9];
     void Ctor(const void* init);                     // 0x0041cb40
 };
 struct EffectUpdate {
+    void XformCtor();                                // 0x00434040
     Vector3  mPosition;                              // 0x00
     u32      mFlags;                                 // 0x0c  bit0 pos, bit1 orient, bit2 scale
     u8       mCount;                                 // 0x10
@@ -230,9 +228,15 @@ struct cSubObject {
     void* mpOwner;                                   // 0x034  receiver used by the owner's slot 0xa8/0xac
     char  pad038[0x504 - 0x038];
     void* mpTool;                                    // 0x504  current tool instance
+    int   FUN_00cb37c0();                            // 0x00cb37c0
+};
+struct cToolData {
+    float FUN_0104bdb0();                            // 0x0104bdb0
 };
 struct cToolInstance {
-    char    pad000[0x544];
+    char    pad000[0x518];
+    cToolData* mpToolData;                           // 0x518
+    char    pad51c[0x544 - 0x51c];
     int     mState;                                  // 0x544  1 = on ground, 2 = in air
     char    pad548[0x58c - 0x548];
     Vector3 mPosition;                               // 0x58c  world position
@@ -254,7 +258,7 @@ struct cModelInstance {
 struct cSpatialObjectView_s00cc_3220 {
     void* mpVtbl;                                    // 0x000
     char  pad004[0x0c - 0x04];
-    void* mpObject;                                  // 0x00c
+    Simulator::cSpatialObject* mpObject;             // 0x00c  the object whose effect list the view fills
     char  pad010[0x34 - 0x10];
     u8    mInGameMode;                               // 0x034  applied game-mode flag
     u8    mModeVariant;                              // 0x035  secondary mode flag
@@ -415,7 +419,9 @@ namespace SP {
 cGameMode* GetCurrentGameMode(); // 0x00b5b800
 }
 namespace SP {
-struct cCivModeTribe { bool f1540(); };                    // 0x00cf1540
+struct cCivModeTribe {
+    bool f1540();                                          // 0x00cf1540
+};
 }
 namespace SP {
 class cCivModeStrategy { public:
@@ -583,16 +589,16 @@ cSpatialObjectView* MakeDefaultToolProjectileView(void* pObject)
     uint32_t nEffectId = GetMuzzleEffectId();
     if (nEffectId != 0) {
         uint32_t nKind = GetTrailEffectId();
-        CreateEffectRef(nKind, 0, 0x500f162u);
-        uint32_t fScale = (nKind == 0x203c5a15u || nKind == 0x992387aeu) ? 0x45000000u : 0x44800000u;
-        SetEffectScale(0x500f162u, fScale);
+        pView->mpEffects->CreateAndStartEffect((void*)nKind, 0, (void*)0x500f162u);
+        float fScale = (nKind == 0x203c5a15u || nKind == 0x992387aeu) ? 2048.0f : 1024.0f;
+        pView->mpEffects->SetEffectFloat(0x500f162, fScale);
     }
 
     if (GetChargeEffectId() != 0) {
         pView->mFlag39 = 0;
         uint32_t nCharge = GetChargeEffectId();
-        CreateEffectRef(nCharge, 0, 0x6565ae1u);
-        SetEffectScale(0x6565ae1u, 0x44800000u);
+        pView->mpEffects->CreateAndStartEffect((void*)nCharge, 0, (void*)0x6565ae1u);
+        pView->mpEffects->SetEffectFloat(0x6565ae1u, 1024.0f);
         uint32_t nChargeKind = GetTrailEffectId();
         if (nChargeKind == 0x79c7d671u || nChargeKind == 0x992387aeu || nChargeKind == 0xe8d95fb4u)
             pView->mFlag39 = 1;
@@ -633,17 +639,17 @@ cSpatialObjectView* MakeDeepSpaceProjectileView(void* pObject)
 
     pView->SetObject(pObject);
     uint32_t nEffect0 = GetTrailEffectId();
-    CreateEffectRef(nEffect0, 0, 0);
+    pView->mpEffects->CreateAndStartEffect((void*)nEffect0, 0, (void*)0);
     uint32_t nEffect1 = GetBeamEffectId();
-    CreateEffectRef(nEffect1, 0, 1);
+    pView->mpEffects->CreateAndStartEffect((void*)nEffect1, 0, (void*)1);
     uint32_t nEffect2 = GetMuzzleEffectId();
-    CreateEffectRef(nEffect2, 0, 2);
+    pView->mpEffects->CreateAndStartEffect((void*)nEffect2, 0, (void*)2);
     uint32_t nEffect3 = GetChargeEffectId();
-    CreateEffectRef(nEffect3, 0, 3);
-    SetEffectScale(0, 0x45000000u);
-    SetEffectScale(1, 0x45000000u);
-    SetEffectScale(2, 0x45000000u);
-    SetEffectScale(3, 0x45000000u);
+    pView->mpEffects->CreateAndStartEffect((void*)nEffect3, 0, (void*)3);
+    pView->mpEffects->SetEffectFloat(0, 2048.0f);
+    pView->mpEffects->SetEffectFloat(1, 2048.0f);
+    pView->mpEffects->SetEffectFloat(2, 2048.0f);
+    pView->mpEffects->SetEffectFloat(3, 2048.0f);
     return pView;
 }
 
@@ -714,25 +720,25 @@ cSpatialObjectView* MakeDefaultBeamProjectileView(void* pObject)
     pView->mFlag39 = 0;
 
     uint32_t nEffect0 = GetBeamEffectId();
-    CreateEffectRef(nEffect0, 0, 0x246350au);
+    pView->mpEffects->CreateAndStartEffect((void*)nEffect0, 0, (void*)0x246350au);
     uint32_t nEffect1 = GetMuzzleEffectId();
-    CreateEffectRef(nEffect1, 0, 0x9138b729u);
+    pView->mpEffects->CreateAndStartEffect((void*)nEffect1, 0, (void*)0x9138b729u);
     uint32_t nEffect2 = GetHitEffectIdA();
-    pView->CreateEffect(nEffect2, 0);
+    pView->mpEffects->CreateEffect3((void*)nEffect2, 0, (void*)0x246350bu);
     uint32_t nEffect3 = GetHitEffectIdB();
-    pView->CreateEffect(nEffect3, 0);
+    pView->mpEffects->CreateEffect3((void*)nEffect3, 0, (void*)0x246350cu);
     uint32_t nEffect4 = GetHitEffectIdC();
-    pView->CreateEffect(nEffect4, 0);
-    SetEffectScale(0x246350au, 0x45000000u);
-    SetEffectScale(0x9138b729u, 0x45000000u);
-    SetEffectScale(0x246350bu, 0x45000000u);
-    SetEffectScale(0x246350cu, 0x45000000u);
-    SetEffectScale(0x246350du, 0x45000000u);
+    pView->mpEffects->CreateEffect3((void*)nEffect4, 0, (void*)0x246350du);
+    pView->mpEffects->SetEffectFloat(0x246350au, 2048.0f);
+    pView->mpEffects->SetEffectFloat(0x9138b729u, 2048.0f);
+    pView->mpEffects->SetEffectFloat(0x246350bu, 2048.0f);
+    pView->mpEffects->SetEffectFloat(0x246350cu, 2048.0f);
+    pView->mpEffects->SetEffectFloat(0x246350du, 2048.0f);
 
     if (GetTrailEffectId() != 0) {
         uint32_t nTrail = GetTrailEffectId();
-        pView->CreateEffect(nTrail, 0);
-        SetEffectScale(0x47f791au, 0x44800000u);
+        pView->mpEffects->CreateEffect3((void*)nTrail, 0, (void*)0x47f791au);
+        pView->mpEffects->SetEffectFloat(0x47f791au, 1024.0f);
     }
 
     pView->mpEffectInfo = nullptr;
@@ -774,13 +780,13 @@ cSpatialObjectView* MakeDefaultAoEAreaView(void* pObject)
 
     pView->SetObject(pObject);
 
-    if (IsAoEPreviewActive()) {
-        uint32_t nPreviewEffect = GetAoEPreviewEffectId();
-        CreateEffectRef(nPreviewEffect, 0, 0x4178e6eu);
+    if (((cAoEAreaProbe*)pArea)->IsPreviewActive()) {
+        uint32_t nPreviewEffect = ((cAoEAreaProbe*)pArea)->GetPreviewEffectId();
+        pView->mpEffects->CreateAndStartEffect((void*)nPreviewEffect, 0, (void*)0x4178e6eu);
     }
 
     uint32_t nNoteEffect = pArea->GetNoteEffectID();
-    CreateEffectRef(nNoteEffect, 0, 0x4178e6fu);
+    pView->mpEffects->CreateAndStartEffect((void*)nNoteEffect, 0, (void*)0x4178e6fu);
 
     uint32_t nNounId = ((cSpaceProjectile*)pArea)->GetEffectId();
     if (nNounId != 0xffffffffu) {
@@ -811,8 +817,8 @@ cSpatialObjectView* cCulturalProjectileView::MakeView(void* pObject)
     pView->SetObject(pObject);
     pView->mFlag38 = 0;
 
-    CreateEffectRef(0x4cc9a429u, 0, 0);
-    SetEffectScale(0, 0x44800000u);
+    pView->mpEffects->CreateAndStartEffect((void*)0x4cc9a429u, 0, (void*)0);
+    pView->mpEffects->SetEffectFloat(0, 1024.0f);
 
     void* pEffect = FindEffect(0);
     if (pEffect != nullptr) {
@@ -835,9 +841,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (GetCurrentGameMode_s00cc_3220() == (void*)0x1654c04) {
-        FUN_00cf74c0();
-        FUN_00cf74f0();
-        if (FUN_00cf1540())
+        if (SP::cCivModeStrategy::Get()->f74f0()->f1540())
             inGame = 1;
     }
     if (inGame != mInGameMode) {
@@ -875,12 +879,12 @@ void* cResourceProjectileView::MakeView(cSpatialObject* p)
     u32 kind = 0x4aad8baf;
     if (p) {
         void* hit = (void*)VT_0C_1(p, 0x5776a28);
-        if (hit && FUN_00c8e7c0())
+        if (hit && ((cHitProbe*)hit)->FUN_00c8e7c0())
             kind = 0xf95108a3;
     }
-    FUN_00c8b130(kind, 0, 0);
-    FUN_00c88a00(0, 1024.0f);
-    void* e = ((cSpatialObject*)v)->GetEffectObject(0);
+    v->mpObject->CreateAndStartEffect((void*)kind, 0, (void*)0);
+    v->mpObject->SetEffectFloat(0, 1024.0f);
+    void* e = v->mpObject->FindEntry(0);
     if (e) {
         int id = VT_4C_0(p);
         if (SP::NounManager(id)->GetCivilizationById(id)) {
@@ -934,8 +938,8 @@ void* cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
 
     cSubObject* sub = p ? (cSubObject*)VT_0C_1(p, 0x244d3c0) : 0;
     u32 kind = FUN_00c9c2b0();
-    FUN_00c8b130(kind, 0, 0x56bb11a);
-    FUN_00c88a00(0x56bb11a, 1024.0f);
+    v->mpObject->CreateAndStartEffect((void*)kind, 0, (void*)0x56bb11a);
+    v->mpObject->SetEffectFloat(0x56bb11a, 1024.0f);
 
     if (VT_AC_0(sub->mpOwner) != 0) {
         VT_24_1(v, p);
@@ -996,21 +1000,20 @@ void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
     if (!sub)
         return v;
 
-    int mode = FUN_00cb37c0();
+    int mode = sub->FUN_00cb37c0();
     if (mode == 2) {
-        FUN_00c8b130(0x5cd27dc5, 0, 0x46e9287);
-        void* e = ((cSpatialObject*)v)->GetEffectObject(0x46e9287);
+        v->mpObject->CreateAndStartEffect((void*)0x5cd27dc5, 0, (void*)0x46e9287);
+        void* e = v->mpObject->FindEntry(0x46e9287);
         if (e) {
-            void* q = VT_18_0(sub->mpTool);
+            void* q = VT_18_0(&sub->mpTool);
             if (q) {
                 void* m = VT_5C_1(q, 0xce9f6639);
                 if (m) {
-                    FUN_00434040();
                     EffectUpdate blk;
-                    blk.mFlags = 0;
-                    blk.mCount = 0;
+                    blk.XformCtor();
                     VT_20_1(e, &blk);
-                    blk.mScale = VT_34_F(sub->mpOwner);
+                    blk.mScale = VT_34_F(&sub->mpOwner);
+                    blk.mCount = (u8)(blk.mCount + 1);
                     VT_18_1(e, &blk);
                     VT_44_3(e, 5, (float*)VT_E0_0(m), 3);
                 }
@@ -1019,11 +1022,11 @@ void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
         return v;
     }
     if ((u32)(mode - 3) > 1) {
-        FUN_00c8b130(0x364ea7b9, 0, 0);
+        v->mpObject->CreateAndStartEffect((void*)0x364ea7b9, 0, (void*)0);
         return v;
     }
-    u32 kind = (FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
-    FUN_00c8b130(kind, 0, 0);
+    u32 kind = (sub->FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
+    v->mpObject->CreateAndStartEffect((void*)kind, 0, (void*)0);
     if (VT_4C_0(sub) != -1) {
         u32 id = VT_4C_0(sub);
         cNounObject* obj = (cNounObject*)SP::NounManager(id)->GetCivilizationById(id);
@@ -1031,7 +1034,7 @@ void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
             EffectUpdate blk;
             blk.mFlags = obj->mEffectParam;
             blk.mCount = 0;
-            void* e = ((cSpatialObject*)v)->GetEffectObject(0);
+            void* e = v->mpObject->FindEntry(0);
             if (e)
                 VT_44_3(e, 5, (float*)&blk, 3);
         }
@@ -1046,9 +1049,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (GetCurrentGameMode_s00cc_3220() == (void*)0x1654c04) {
-        FUN_00cf74c0();
-        FUN_00cf74f0();
-        if (FUN_00cf1540())
+        if (SP::cCivModeStrategy::Get()->f74f0()->f1540())
             inGame = 1;
     }
     if (inGame != mInGameMode) {
@@ -1065,35 +1066,31 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
         if (sub) {
             cToolInstance* tool = (cToolInstance*)VT_0C_1(sub, 0x24270c4);
             if (tool) {
-                float tmp[3];
-                tmp[0] = tool->mPosition.x;
-                tmp[1] = tool->mPosition.y;
-                tmp[2] = tool->mPosition.z;
+                cSPVector3 tmp(tool->mPosition.x, tool->mPosition.y, tool->mPosition.z);
 
                 EffectUpdate blk;
                 blk.mFlags = 0;
                 blk.mCount = 0;
                 blk.mOrientation.Ctor((void*)0x0169b024);
-                float out[4];
-                PM_Construct(out, out, tmp);
-                float* surf = (float*)PM_DirToSurface(out, tmp);
-                blk.mPosition.x = surf[0];
-                blk.mPosition.y = surf[1];
-                blk.mPosition.z = surf[2];
+                const cSPVector3& surf = PlanetModel()->DirectionToSurfacePosition(tmp);
+                blk.mPosition.x = surf.x;
+                blk.mPosition.y = surf.y;
+                blk.mPosition.z = surf.z;
                 blk.mFlags |= 4;
                 blk.mCount = (u8)(blk.mCount + 1);
-                float* orient = (float*)PM_BuildSurfaceOrientation(tmp, out);
-                SP_Matrix3FromQuaternion(out, orient);
+                const cSPQuaternion& orient = PlanetModel()->BuildSurfaceOrientation(surf);
+                Matrix33 rot;
+                blk.mOrientation = *SP_Matrix3FromQuaternion(&rot, &orient);
                 blk.mFlags |= 2;
                 blk.mCount = (u8)(blk.mCount + 1);
-                blk.mScale = FUN_0104bdb0();
+                blk.mScale = tool->mpToolData->FUN_0104bdb0();
                 blk.mCount = (u8)(blk.mCount + 1);
                 if (mModeVariant) {
                     float v[3];
                     v[0] = tool->mPosition.x;
                     v[1] = tool->mPosition.y;
                     v[2] = tool->mPosition.z;
-                    cTerrainObject* terrain = (cTerrainObject*)FUN_00b894a0(v);
+                    cTerrainObject* terrain = (cTerrainObject*)PlanetCellGrid()->CellFromDirection(v);
                     if (terrain) {
                         void* m = VT_6C_0(terrain);
                         blk.mScale = ((cTerrainObject*)m)->mHeight;
@@ -1109,8 +1106,8 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
     if (mpObject) {
         cToolInstance* tool = (cToolInstance*)VT_B8_1(mpObject, 0x24270c4);
         if (tool && tool->mState == 1) {
-            FUN_00c8ad30(0x500f162, 0);
-            FUN_00c8ad30(0x6565ae1, 1);
+            mpObject->DestroyEffect(0x500f162, 0);
+            mpObject->DestroyEffect(0x6565ae1, 1);
         }
     }
 }
@@ -1123,14 +1120,15 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
     if (mpObject) {
         cToolInstance* tool = (cToolInstance*)VT_B8_1(mpObject, 0x24270c4);
         if (tool && tool->mState == 2)
-            FUN_00c8ad30(0, 0);
+            mpObject->DestroyEffect(0, 0);
     }
+    cLocomotionProbe* loco = 0;
     if (mpObject)
-        VT_B8_1(mpObject, 0x24270c6);
+        loco = (cLocomotionProbe*)VT_B8_1(mpObject, 0x24270c6);
 
     float pos[3];
     float dir[3];
-    FUN_00cb5450(pos, dir);
+    loco->GetPositions(pos, dir);
 
     void* e1 = ((cSpatialObject*)mpObject)->GetEffectObject(1);
     if (e1) {
@@ -1159,7 +1157,8 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
         blk.mPosition.y = pos[1];
         blk.mPosition.z = pos[2];
         blk.mOrientation.Ctor((void*)0x0169b024);
-        SP_Matrix3FromFacingAndUp(blk.mOrientation.m, off, pos);
+        Matrix33 face;
+        blk.mOrientation = *SP_Matrix3FromFacingAndUp(&face, off, pos);
         blk.mFlags |= 2;
         blk.mCount = (u8)(blk.mCount + 1);
         VT_18_1(e2, &blk);
@@ -1167,24 +1166,20 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
 
     void* e3 = ((cSpatialObject*)mpObject)->GetEffectObject(3);
     if (e3) {
-        float surf[3];
-        surf[0] = *(float*)0x0169b048;
-        surf[1] = *(float*)0x0169b04c;
-        surf[2] = *(float*)0x0169b050;
+        const cSPVector3 origin(*(float*)0x0169b048, *(float*)0x0169b04c, *(float*)0x0169b050);
         EffectUpdate blk;
         blk.mFlags = 0;
         blk.mCount = 0;
         blk.mOrientation.Ctor((void*)0x0169b024);
-        float out[4];
-        PM_Construct(out, out, surf);
-        float* p = (float*)PM_DirToSurface(out, surf);
-        blk.mPosition.x = p[0];
-        blk.mPosition.y = p[1];
-        blk.mPosition.z = p[2];
+        const cSPVector3& p = PlanetModel()->DirectionToSurfacePosition(origin);
+        blk.mPosition.x = p.x;
+        blk.mPosition.y = p.y;
+        blk.mPosition.z = p.z;
         blk.mFlags |= 4;
         blk.mCount = (u8)(blk.mCount + 1);
-        float* orient = (float*)PM_BuildSurfaceOrientation(dir, out);
-        SP_Matrix3FromQuaternion(out, orient);
+        const cSPQuaternion& orient = PlanetModel()->BuildSurfaceOrientation(p);
+        Matrix33 rot;
+        blk.mOrientation = *SP_Matrix3FromQuaternion(&rot, &orient);
         blk.mFlags |= 2;
         blk.mCount = (u8)(blk.mCount + 1);
         VT_18_1(e3, &blk);
@@ -1197,31 +1192,57 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3f40(u32 fbits, u32 f2)
     HandleSimulationUpdate(fbits, f2);
     if (!mpObject)
         return;
-    void* area = (void*)VT_B8_1(mpObject, 0x4167194);
+    cAoEAreaProbe* area = (cAoEAreaProbe*)VT_B8_1(mpObject, 0x4167194);
     if (!area)
         return;
-    void* e = ((cSpatialObject*)mpObject)->GetEffectObject(0x4178e6e);
-    if (!e)
-        return;
-
-    float scratch[4];
-    FUN_00cb5d80(scratch, scratch + 2);
 
     EffectUpdate blk;
+    blk.mPosition.x = *(float*)0x0169b048;
+    blk.mPosition.y = *(float*)0x0169b04c;
+    blk.mPosition.z = *(float*)0x0169b050;
     blk.mFlags = 0;
     blk.mCount = 0;
-    blk.mPosition.x = scratch[0];
-    blk.mPosition.y = scratch[1];
-    blk.mPosition.z = scratch[2];
     blk.mOrientation.Ctor((void*)0x0169b024);
-    float* q = (float*)SP_Matrix3FromQuaternion(blk.mOrientation.m, scratch + 1);
-    for (int i = 0; i < 9; ++i)
-        blk.mOrientation.m[i] = q[i];
-    // NOTE: the final scale component comes from the AoE area object (offset not
-    // reconstructed).
-    blk.mFlags |= 4;
-    blk.mCount = (u8)(blk.mCount + 1);
-    VT_18_1(e, &blk);
+    float pos[3];
+    float orient[4];
+
+    void* e = mpObject->FindEntry(0x4178e6e);
+    if (e) {
+        area->FUN_00cb5d80(pos, orient);
+        blk.mPosition.x = pos[0];
+        blk.mPosition.y = pos[1];
+        blk.mPosition.z = pos[2];
+        blk.mFlags |= 4;
+        blk.mCount = (u8)(blk.mCount + 1);
+        Matrix33 rot;
+        blk.mOrientation = *SP_Matrix3FromQuaternion(&rot, orient);
+        blk.mScale = area->mScale;
+        blk.mFlags |= 2;
+        blk.mCount = (u8)(blk.mCount + 2);
+        VT_18_1(e, &blk);
+    }
+
+    void* e2 = mpObject->FindEntry(0x4178e6f);
+    if (e2) {
+        EffectUpdate blk2;
+        blk2.mPosition.x = *(float*)0x0169b048;
+        blk2.mPosition.y = *(float*)0x0169b04c;
+        blk2.mPosition.z = *(float*)0x0169b050;
+        blk2.mFlags = 0;
+        blk2.mCount = 0;
+        blk2.mOrientation.Ctor((void*)0x0169b024);
+        area->FUN_00cb5e10(pos, orient);
+        blk2.mPosition.x = pos[0];
+        blk2.mPosition.y = pos[1];
+        blk2.mPosition.z = pos[2];
+        blk2.mFlags |= 4;
+        blk2.mCount = (u8)(blk2.mCount + 1);
+        Matrix33 rot;
+        blk2.mOrientation = *SP_Matrix3FromQuaternion(&rot, orient);
+        blk2.mFlags |= 2;
+        blk2.mCount = (u8)(blk2.mCount + 1);
+        VT_18_1(e2, &blk2);
+    }
 }
 
 // @ 0x00cc4160
