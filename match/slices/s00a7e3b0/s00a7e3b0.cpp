@@ -33,10 +33,14 @@ static float X87Len3(float a, float b, float c)
 // thiscall helpers on the object whose vtable the functions dispatch through
 struct CspBase
 {
-    bool GetPos(void* out, void* p1, void* p2, void* p3);   // 0x007cda70  (vtable +0x10 target)
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual bool GetPos(int a, int b, void* out, int c, int d, int e);   // vtable +0x10 (ret 24)
 };
 
-struct Camera
+struct Camera : CspBase
 {
     uint32_t FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, int p7);  // 0x00a7eba0
     uint32_t FUN_00a7eec0(int p2, int p3);                                           // 0x00a7eec0
@@ -45,8 +49,8 @@ struct Camera
 extern void __cdecl FUN_00a81b80(void* m, void* basis);           // 0x00a81b80
 extern void* __cdecl FUN_00472b80(void* m, void* basis, int w);   // 0x00472b80
 extern void* __cdecl FUN_007dcb00(void* a, void* b, void* out);   // 0x007dcb00
-extern bool  __cdecl FUN_00a7cfb0(void* out, void* in, void* p, void* out2); // 0x00a7cfb0
-extern void  __cdecl FUN_007cda70(void* m);                       // 0x007cda70
+extern bool  __stdcall FUN_00a7cfb0(void* out, void* in, void* p, void* out2); // 0x00a7cfb0 (ret 16)
+struct cAnimXformA { void Apply(float* v); };                          // 0x007cda70 (ret 4)
 extern void  __cdecl FUN_0093aa70(void* p, void* val, int n, int z); // 0x0093aa70 write
 extern void  __cdecl FUN_0093ab10(void* p, void* val, int n, int z); // 0x0093ab10 write
 extern void  __cdecl FUN_007ec580(void* p, void* v);              // 0x007ec580
@@ -104,7 +108,7 @@ uint32_t __stdcall FUN_00a7e3b0(float* pos, float* outPos, float* outDir,
         float r0 = d0, r1 = d1, r2 = d2;
         if (*(float*)((char*)tf + 0x10) != 1.0f || (*tf & 6) != 0)
         {
-            FUN_007cda70(&wx);
+            ((cAnimXformA*)tf)->Apply(&wx);
             if ((*tf & 2) != 0)
             {
                 r0 = (*(float*)((char*)tf + 0x1c) * r2 + *(float*)((char*)tf + 0x18) * r1) +
@@ -172,7 +176,7 @@ uint32_t __stdcall FUN_00a7e760(int unused, int out4, float* pos, float* out, ui
     if (!FUN_00a7cfb0(&wx, &lx, (void*)unused, &wx))
         return 0;
 
-    FUN_007cda70(&lx);
+    ((cAnimXformA*)tf)->Apply(&lx);
     if ((*tf & 2) != 0)
     {
         float a = *(float*)(tf + 0x14) * wx;
@@ -269,7 +273,7 @@ uint32_t Camera::FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, i
     float dz = 0.0f;
 
     float pos[3];
-    if (!((CspBase*)this)->GetPos(pos, (void*)p3, (void*)p4, (void*)0))
+    if (!((CspBase*)this)->GetPos(p3, p3, pos, 0, p6, p7))
         return 0;
 
     float* p = pos;
@@ -324,7 +328,7 @@ uint32_t Camera::FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, i
 uint32_t Camera::FUN_00a7eec0(int p2, int p3)
 {
     float tmp[9];
-    ((CspBase*)this)->GetPos(tmp, (void*)p3, 0, 0);
+    ((CspBase*)this)->GetPos(p3, p3, tmp, 0, 0, 0);
 
     float* p = tmp;
     float len = X87Len3(p[0], p[1], p[2]);
