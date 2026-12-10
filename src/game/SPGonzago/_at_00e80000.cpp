@@ -304,14 +304,57 @@ void __cdecl FUN_00e85190()
     pElement->FUN_00812d90();
 }
 
+extern const float kJacobiEps;                // 0x013f89bc
+extern const Matrix3 kIdentity3;              // 0x016c4590
+
 // @ 0x00e851c0
-void __cdecl JacobiDecompose()
+void JacobiDecompose(const Matrix3& m, Matrix3& eigenvectors, Matrix3& diagonal)
 {
+  eigenvectors = kIdentity3;
+  diagonal = m;
+  float* __restrict a = &diagonal.r[0].x;
+  float* __restrict e = &eigenvectors.r[0].x;
+  for (int i = 0; i < 10; ++i) {
+    int p = (i + 1) % 2;
+    int q = (p + 1) % 2;
+    float d = a[3 * p + q] - a[3 * q + p];
+    float t = a[4 * q] + a[4 * p];
+    float len2 = t * t + d * d;
+    if (len2 == 0.0f)
+      break;
+    float eps = kJacobiEps;
+    if (fabsf(d) <= fabsf(t) * eps && i > 0)
+      break;
+    float inv = (float)(1.0 / sqrt((double)len2));
+    for (int k = 0; k < 2; ++k) {
+      float x = a[3 * p + k];
+      float y = a[3 * q + k];
+      a[3 * q + k] = (y * t + x * d) * inv;
+      a[3 * p + k] = (x * t - y * d) * inv;
+    }
+    for (int k = 0; k < 2; ++k) {
+      float x = e[3 * p + k];
+      float y = e[3 * q + k];
+      e[3 * q + k] = (y * t + x * d) * inv;
+      e[3 * p + k] = (x * t - y * d) * inv;
+    }
+  }
 }
 
 // @ 0x00e853c0
-void __cdecl ComputeCenterOfMass()
+void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses, Vector3_s00e8_5dc0* center)
 {
+  *center = kZeroVector;
+  for (int i = 0; i < n; ++i) {
+    Vector3_s00e8_5dc0 w = positions[i] * masses[i];
+    center->x = center->x + w.x;
+    center->y = center->y + w.y;
+    center->z = center->z + w.z;
+  }
+  float inv = 1.0f / (float)n;
+  center->x = center->x * inv;
+  center->y = center->y * inv;
+  center->z = center->z * inv;
 }
 
 // @ 0x00e855e0
