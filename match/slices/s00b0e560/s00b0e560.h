@@ -164,6 +164,8 @@ struct AgentBlocks
     void** mpEnd;       // +0x04
     void** mpCapacity;  // +0x08
     void*  mAllocator;  // +0x0c
+
+    void destroyAgents(int budget);   // 0x00abec70 (SlotVector::destroyAgents, ret 4)
 };
 
 // spstl::slot_vector_base<...>::iterator — { owner, slot index }.
@@ -171,6 +173,8 @@ struct SlotIter
 {
     void*    mpOwner;   // +0x00
     uint32_t mIndex;    // +0x04
+
+    void increment();   // 0x00abe9b0 (SlotIter::increment)
 };
 
 // Fields of SP::cInteractionAgent touched by the interaction pass.
