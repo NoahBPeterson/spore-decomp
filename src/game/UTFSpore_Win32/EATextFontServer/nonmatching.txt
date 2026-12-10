@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+006ab760 1 other: wide-string equality (length compare, then dword/byte compare), rewritten from retail

@@ -597,7 +597,7 @@ unsigned CommandLine::FindSwitch(const wchar_t* sw, bool exact, WString* out, un
                                 int n = (int)(cur->mpEnd - cur->mpBegin);
                                 wchar_t* q = val;
                                 if (v0 == L'"' && cur->mpBegin[n - 1] == v0) {
-                                    out->assign(after + 2, after + (n - (int)(val - cur->mpBegin)) - 1);
+                                    out->assign(after + 2, after + (n - (int)(val - cur->mpBegin)));
                                     return i;
                                 }
                                 while (v0 != 0) {

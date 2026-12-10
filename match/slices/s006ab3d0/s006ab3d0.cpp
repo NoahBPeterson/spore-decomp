@@ -418,9 +418,19 @@ __declspec(noinline) bool FUN_006ab760(void* self, const wchar_t* key);
 //                  fixed_hashtable_allocator<6,36,4,4,0,1>>::DoFindNode<wchar_t*, equal_to_2<...>>
 bool FUN_006ab760(void* self, const wchar_t* key)
 {
-    // TODO(partial): fixed-hashtable node search by wchar_t* key.
-    (void)self; (void)key;
-    return false;
+    // wide-string equality: is the string at self equal to the zero-terminated key?
+    const WString* s = (const WString*)self;
+    const wchar_t* e = key;
+    while (*e)
+        ++e;
+    unsigned n = (unsigned)(e - key);
+    if ((unsigned)(s->mpEnd - s->mpBegin) != n)
+        return false;
+    for (unsigned i = 0; i < n; ++i) {
+        if (s->mpBegin[i] != key[i])
+            return false;
+    }
+    return true;
 }
 
 // @ 0x006ab840
