@@ -293,6 +293,7 @@ bool   __cdecl f_01029a10(void* planet, void* record);   // 0x01029a10 IsValidSp
 void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __cdecl f_01021300();                          // 0x01021300 GetPlayerEmpire
+void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
 struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
 StarManagerCalls* __cdecl f_00b3d2a0();              // 0x00b3d2a0 SP::StarManager (global getter)
@@ -841,7 +842,9 @@ bool f_00dbf9c0(Behaviour* self, int a2, int a3, int a4, int a5, BehaviourState*
     p[1] = centre[1];
     p[2] = centre[2];
 
-    self->SetAltitude(PlanetModel()->GetRadiusAt(p) + kUfoAltitudeA);
+    void* pm = f_00b3d350(p);
+    SP::cPlanetModel_s00db_f0c0* model = (SP::cPlanetModel_s00db_f0c0*)pm;
+    self->SetAltitude(model->GetRadiusAt() + kUfoAltitudeA);
 
     switch (self->kind) {
     case 3:

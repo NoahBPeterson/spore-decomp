@@ -507,7 +507,7 @@ struct Str16 {
     wchar_t* mpCapacity;
     void RangeInitialize(const wchar_t* s);               // 0x00579a90
 };
-struct cNameGenerator { void GetName(Str16* out, uint32_t id); };   // 0x005ecf80 (thiscall, ret 8)
+struct cNameGenerator { void FUN_005ecf80(Str16* out, uint32_t id); };   // 0x005ecf80 (thiscall, ret 8)
 cNameGenerator* __cdecl NameGenerator();                  // 0x004010a0 (global getter; ignores the pushed arguments)
 bool __stdcall CheckString(Str16* s);                     // 0x00e1de60 (ret 4)
 void* __cdecl NounManager();                              // 0x00b3d300
@@ -1555,7 +1555,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
         range.mpBegin = 0;
         range.mpEnd = 0;
         range.mpCapacity = 0;
-        NameGenerator()->GetName(&range, 0x51aa76bb);
+        NameGenerator()->FUN_005ecf80(&range, 0x51aa76bb);
         IWindow_s00e1_df10* listW = layout()->FindWindowByID(0x7d4c4be, 1);
         if (listW) {
             IWindowFull* list = (IWindowFull*)listW->QueryInterface(0xcf428691);

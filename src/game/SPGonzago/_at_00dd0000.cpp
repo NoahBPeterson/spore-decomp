@@ -283,8 +283,8 @@ struct eastl_wstring {
     void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     void DeallocateSelf();                              // 0x00933960
 };
-struct WStrCtor { void FromCStr(const wchar_t* pText, void* pTag); };   // 0x0041df50 (thiscall, ret 8; ecx = the string being built)
-#define WString_FromCStr(pOut, pText, pTag) ((WStrCtor*)(pOut))->FromCStr((pText), (pTag))
+struct WStrCtor { void FUN_0041df50(const wchar_t* pText, void* pTag); };   // 0x0041df50 (thiscall, ret 8; ecx = the string being built)
+#define WString_FromCStr(pOut, pText, pTag) ((WStrCtor*)(pOut))->FUN_0041df50((pText), (pTag))
 struct eastl_u32vec {
     uint32_t* mpBegin;                                  // +0x00
     uint32_t* mpEnd;                                    // +0x04
