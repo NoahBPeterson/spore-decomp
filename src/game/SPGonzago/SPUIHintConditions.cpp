@@ -239,9 +239,9 @@ struct cMissionTarget
 struct cMissionList { bool FUN_00c405e0(); };
 struct cSPMissionManager
 {
-    int                     GetNumNonEventMissions(int a);
-    cSPMission*             GetMissionByID(uint32_t id);
-    PtrVector<cSPMission>*  GetMissionList();
+    int                     GetNumNonEventMissions(int a);                  // 0x00fedd80
+    cSPMission*             GetMissionByID(uint32_t id);                    // 0x00fee480
+    PtrVector<cSPMission>*  GetMissionList();                               // 0x00fedd50
     bool                    FUN_00feba70();
 };
 struct cEmpire
@@ -289,7 +289,7 @@ static inline cPlayerInventoryLayout* Layout(cPlayerInventory* p)
 {
     return (cPlayerInventoryLayout*)p;
 }
-static inline bool IsTribeReady(cTribe* tribe)
+static __forceinline bool IsTribeReady(cTribe* tribe)
 {
     int          n     = tribe->vfa4();
     cTribeTable* table = FUN_00c9cec0(1);
