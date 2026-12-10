@@ -6972,10 +6972,8 @@ void CStub::FUN_00bdbbb0()
 {
     float acc = 0.0f;
     for (int i = 10; i != 0; --i) {
-        float f = FUN_00bdb960();
         float tmp[3];
-        int m = (**(int(__thiscall**)(CStub*, float*))(vpt(this) + 0x5c))(this, tmp);
-        acc += GetPlanetObj()->FUN_00b83620(m, f);
+        acc += GetPlanetObj()->FUN_00b83620((**(int(__thiscall**)(CStub*, float*))(*(volatile int*)this + 0x5c))(this, tmp), FUN_00bdb960());
     }
     m53c = acc * 0.1f;
 }
