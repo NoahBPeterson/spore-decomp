@@ -62,6 +62,7 @@ struct COrder {                                // citizen/order object (vptr at 
     int   FUN_00ac7ab0(float amount, COrder* order, int kind);
     void  Cleanup(COrder* order, void* noun);   // 0x00ac79e0: remove the noun registered at +0x128
     float FUN_00ac7d10(float amount, int list, int node);
+    void  FUN_00ac79e0(int* node, void* p);    // 0xac79e0 (ret 8)
     bool  FUN_00ac7de0(COrder* order);
     void  FUN_00ac7eb0(COrder* order, COrder* target);
     bool  FUN_00ac7ef0(int a, int b);
@@ -91,8 +92,8 @@ struct CThisThunk {
     float FUN_00cee380();                 // 0xcee380
     void* FUN_00cee330();                 // 0xcee330
     void  FUN_00cee820(void* p);          // 0xcee820
+    void  FUN_00cee650(void* p);          // 0xcee650 (ret 4)
     void  FUN_00c35b20(int a, float b);   // 0xc35b20
-    void* CreateNoun();                   // 0xb20c60
     void* CreateNounId(unsigned id);      // 0xb20c60 (cGameNounManager::CreateNoun(id))
 };
 extern "C" void* SP_BehaviorManager();                                    // 0xb3d260
@@ -127,19 +128,13 @@ struct CDirectPropertyList {
     void GetIntProperty(int id);          // 0x6a2660
 };
 extern CDirectPropertyList* g_15fd918;
-extern "C" int   FUN_00cee370(void* self);                                // 0xcee370
-extern "C" float FUN_00cee380(void* self);                                // 0xcee380
 extern "C" void* FUN_00cee330(void* self);                                // 0xcee330
-extern "C" void  FUN_00cee820(void* self, void* p);                       // 0xcee820
-extern "C" void  FUN_00cee650(void* self, void* p);                       // 0xcee650
 // The +0x134 node is a refcounted object whose time setter is a __thiscall member.
 struct CTimeNode {
     void FUN_00c35b40(float v);                                       // 0xc35b40
 };
-extern "C" void FUN_00c35b40(void* self, float v);   // 0xc35b40 (cdecl form used by FUN_00ac7de0)
 extern "C" void  FUN_00c35b20(void* self, int a, float b);                // 0xc35b20
 extern "C" int __stdcall FUN_00ac7790(int* self, float amount, int kind); // 0xac7790 (ret 0xc)
-extern "C" void  FUN_00ac79e0(int* self, void* p);                        // 0xac79e0
 
 // ===========================================================================
 // @ 0x00ac7ab0
@@ -183,8 +178,7 @@ int COrder::FUN_00ac7ab0(float amount, COrder* order, int kind)
             do {
                 float u = order->d3c();
                 if (((CThisThunk*)order)->FUN_00cee370() < order->field1c) {
-                    void* mgr = SP_NounManager(0x18c431c);
-                    int obj = (int)((CThisThunk*)mgr)->CreateNoun();
+                    int obj = (int)((CThisThunk*)((void* (*)())SP_NounManager)())->CreateNounId(0x18c431c);
                     ((CThisThunk*)obj)->FUN_00c35b20(kind, u);
                     ((CThisThunk*)order)->FUN_00cee820((void*)obj);
                     order->d08(obj);
@@ -198,8 +192,7 @@ int COrder::FUN_00ac7ab0(float amount, COrder* order, int kind)
         amount -= unit2 * n;
         if (amount > 1.5258789e-05f) {
             if (((CThisThunk*)order)->FUN_00cee370() < order->field1c) {
-                void* mgr = SP_NounManager(0x18c431c);
-                int obj = (int)((CThisThunk*)mgr)->CreateNoun();
+                int obj = (int)((CThisThunk*)((void* (*)())SP_NounManager)())->CreateNounId(0x18c431c);
                 ((CThisThunk*)obj)->FUN_00c35b20(kind, amount);
                 ((CThisThunk*)order)->FUN_00cee820((void*)obj);
                 order->d08(obj);
@@ -223,7 +216,7 @@ float COrder::FUN_00ac7d10(float amount, int list, int node)
             ((CTimeNode*)node)->FUN_00c35b40(cap - amount);
             return amount;
         }
-        FUN_00ac79e0((int*)node, *(void**)(node + 0x128));
+        this->FUN_00ac79e0((int*)node, *(void**)(node + 0x128));
         return cap;
     }
     if (list != 0 && amount > 0.0f) {
@@ -244,20 +237,20 @@ float COrder::FUN_00ac7d10(float amount, int list, int node)
 bool COrder::FUN_00ac7de0(COrder* order)
 {
     if (!order) return false;
-    if (FUN_00cee370(this) < order->field1c) {
+    if (((CThisThunk*)this)->FUN_00cee370() < order->field1c) {
         CSub* sub = (CSub*)this->m128;
         if (sub) {
             sub->e18();
             sub->e0c(this);
-            FUN_00cee650(this, this);
+            ((CThisThunk*)this)->FUN_00cee650(this);
         }
         float cap = this->m134;
-        float was = FUN_00cee380(this);
+        float was = ((CThisThunk*)this)->FUN_00cee380();
         float cur = order->d40();
         if (cur < was + cap) {
-            FUN_00c35b40(this, cur - was);
+            ((CTimeNode*)this)->FUN_00c35b40(cur - was);
         }
-        FUN_00cee820(this, this);
+        ((CThisThunk*)this)->FUN_00cee820(this);
         order->d08((int)this);
         if (sub) {
             sub->e1c();
