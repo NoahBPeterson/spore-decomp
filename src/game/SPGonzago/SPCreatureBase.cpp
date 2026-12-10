@@ -5794,6 +5794,7 @@ extern void* g_vtbl_cSub670;           // 0x0146a388
 class cSPCreatureBase_s00c1_bad0;
 class cLocomotiveObject_s00c1_bad0;
 extern const f32 _DivOneFifty;         // 0x013ec4b4
+extern const f32 g_1470f1c;            // 0x01470f1c
 extern const f32 _BigFloat;            // 0x0146a32c
 extern const f32 _Tolerance;           // 0x013ec4d0
 extern const f32 _SmallTolerance;      // 0x013ef480
@@ -5807,11 +5808,15 @@ struct tNavigationWaypoint
     void* mpPathOwner;                // +0x08   (owner passed to the vector helper)
     u8   mPad0c[0x08];
     Vec3f mPos;                        // +0x14   (destination position)
-    u8   mPad20[0x10];
+    f32  mf20;                        // +0x20
+    u32  mdw24;                       // +0x24
+    u8   mPad28[0x08];
     f32  mf30;                        // +0x30
     u8   mPad34[0x08];
     u8   mb3c;                        // +0x3c
-    u8   mPad3d[0x13];
+    u8   mPad3d[0x0f];
+    u8   mb4c;                        // +0x4c
+    u8   mPad4d[0x03];
     f32  mf50;                        // +0x50
     f32  mf54;                        // +0x54
     f32  mf58;                        // +0x58
@@ -5822,6 +5827,10 @@ struct tNavigationWaypoint
     f32  mf68;                        // +0x68   (facing tolerance)
     f32  mf6c;                        // +0x6c   (facing offset)
     void* mp70;                       // +0x70   (path-plan owner)
+
+    tNavigationWaypoint* FUN_00c1bad0(void* pPathOwner);   // 0x00c1bad0 (ret 4)
+    void FUN_00c1b790(void* pSrc);                         // 0x00c1b790 (Assign, ret 4)
+    void FUN_00b47520(void* pNode);                        // 0x00b47520 (EraseWaypoint, ret 4)
 };
 class cGameData_s00c1_bad0 {
 public:
@@ -5911,7 +5920,6 @@ class cSPCreatureBase_s00c1_bad0 : public cGameData_s00c1_bad0, public cInteract
 {
 public:
     // ---- helpers (thiscall) ----
-    tNavigationWaypoint* FUN_00c1bad0(tNavigationWaypoint* pGoal, void* pPathOwner);  // 0x00c1bad0
     void  FUN_00c1bbd0();                                                    // 0x00c1bbd0
     void  FUN_00c1c080(u32 a, Vec3f* pPos, Vec3f* pDir, f32 f1, f32 f2);       // 0x00c1c080
     void  MoveToPointAtSpeed(void* pTarget, Vec3f* pPos, f32 f0, f32 f1);     // 0x00c1c1d0
@@ -5976,8 +5984,6 @@ public:
     void* mp_2b98;   // +0x2b98
     void* mp_2b9c;   // +0x2b9c
 };
-void  FUN_00c1b790(tNavigationWaypoint* pGoal, void* pSrc);          // 0x00c1b790
-void  FUN_00b47520(void* p);                                          // 0x00b47520
 void  FUN_00ac4570(void* pBegin, void* pEnd);                         // 0x00ac4570
 void  FUN_00c0cff0(cSPCreatureBase_s00c1_bad0* pCreature, u32 a, f32 f, void* pHint,
                    void* pOut, u32 flags);                            // 0x00c0cff0
@@ -13273,40 +13279,43 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
 }
 
 // @ 0x00c1bad0
-tNavigationWaypoint* cSPCreatureBase_s00c1_bad0::FUN_00c1bad0(tNavigationWaypoint* pGoal, void* pPathOwner)
+tNavigationWaypoint* tNavigationWaypoint::FUN_00c1bad0(void* pPathOwner)
 {
-    pGoal->mpNext   = 0;                   // +0x00
-    pGoal->mPos.x   = 0.0f;                // +0x14
-    pGoal->mPos.y   = 0.0f;                // +0x18
-    pGoal->mPos.z   = 0.0f;                // +0x1c
-    pGoal->mf50     = 0.0f;                // +0x50
-    pGoal->mf54     = 0.0f;                // +0x54
-    pGoal->mf58     = 0.0f;                // +0x58
-    pGoal->mf60     = 1.0f;                // +0x60
-    pGoal->mf64     = _DivOneFifty;        // +0x64
-    pGoal->mf68     = 1.0f;                // +0x68
-    pGoal->mf6c     = 0.0f;                // +0x6c
-    pGoal->mp70     = pPathOwner;   // +0x70
-    pGoal->mb3c     = 0;                   // +0x3c
-    pGoal->mb5c     = 0;                   // +0x5c
+    mpNext          = 0;                    // +0x00
+    *(void**)mPad04 = 0;                    // +0x04
+    mpPathOwner     = 0;                    // +0x08
+    mPos.x          = g_DefaultGoalDir[0];  // +0x14
+    mPos.y          = g_DefaultGoalDir[1];  // +0x18
+    mPos.z          = g_DefaultGoalDir[2];  // +0x1c
+    mf20            = 1.0f;                 // +0x20
+    mdw24           = 0;                    // +0x24
+    mb4c            = 0;                    // +0x4c
+    mf50            = 0.0f;                 // +0x50
+    mf54            = 0.0f;                 // +0x54
+    mf58            = 0.0f;                 // +0x58
+    mf60            = g_1470f1c;            // +0x60
+    mf64            = _DivOneFifty;         // +0x64
+    mf68            = _BigFloat;            // +0x68
+    mf6c            = 0.0f;                 // +0x6c
+    mp70            = 0;                    // +0x70
 
     if (*(void**)pPathOwner != *(void**)((u8*)pPathOwner + 4))   // begin != end
     {
-        FUN_00c1b790(pGoal, pPathOwner);
-        tNavigationWaypoint* pSrc = pGoal->mpNext;
-        pGoal->mb5c = 1;
-        u32* pDst = (u32*)((u8*)pGoal + 0x14);
+        FUN_00c1b790(pPathOwner);
+        tNavigationWaypoint* pSrc = mpNext;
+        *(u32*)&mb5c = 1;
+        u32* pDst = (u32*)&mPos;
         u32* pS   = (u32*)pSrc;
         for (int i = 0; i < 0xf; ++i)
             pDst[i] = pS[i];
         FUN_00b47520(pSrc);
-        return pGoal;
+        return this;
     }
-    pGoal->mb5c   = 0;
-    pGoal->mPos.x = 0.0f;
-    pGoal->mPos.y = 0.0f;
-    pGoal->mPos.z = 0.0f;
-    return pGoal;
+    *(u32*)&mb5c = 0;
+    mPos.x = 0.0f;
+    mPos.y = 0.0f;
+    mPos.z = 0.0f;
+    return this;
 }
 
 // @ 0x00c1bbd0
@@ -13549,7 +13558,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* pOwner, Vec3_s
             mdw_330 &= 0xfffffffb;
 
             tNavigationWaypoint local;
-            FUN_00c1bad0(&local, pCurve);
+            local.FUN_00c1bad0(pCurve);
             (*(void(__thiscall**)(void*, void*))((u8*)*(void**)((u8*)this + 0xc0) + 0xdc))
                 ((u8*)this + 0xc0, &local);
             if (local.mpNext && *(int*)((u8*)local.mpNext - 4) != 0)
