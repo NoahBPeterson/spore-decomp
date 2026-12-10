@@ -166,13 +166,16 @@ extern "C" void* GetSpaceCombatTuning();               // 0x0102940
 extern "C" void* FUN_01049a10();                       // TerraformTuning getter
 extern "C" void* TerraformingManager();                // 0x00b3d430
 extern "C" int FUN_00fc2080(uint32_t a, uint32_t b);
-extern "C" int FUN_00c70e00(void* p);
-extern "C" void FUN_00c308e0(void* self, void* arg);
-extern "C" void FUN_00c73520(void* self, void** out);
+struct ViewEmpire_bb {
+    int FUN_00c308e0(void* arg);   // 0x00c308e0 (ret 4)
+};
 extern "C" void FUN_00bbd1f0(void* a, int b, int c, void* d, void* e, void* f);
 extern "C" void FUN_00bbcb90(int a, void* b);
-extern "C" void FUN_00401090(void* a, ...);
-extern "C" int  FUN_004df550(void* p);
+extern "C" void* __cdecl FUN_00401090();   // 0x00401090
+struct SpeciesMgr_bb {
+    void* FUN_004df550(const void* key);   // 0x004df550 (ret 4)
+};
+extern "C" void* __cdecl FUN_00b3d420();   // 0x00b3d420
 extern "C" float g_kOne;          // 0x01485720
 extern "C" float g_kTwoThirds2;   // 0x01470f1c
 #pragma pack(push, 4)
@@ -198,6 +201,9 @@ struct PlanetRecord {
     uint32_t p_d4;                 // +0xd4
     uint8_t  pade0[0x5c];
     uint32_t p_13c;                // +0x13c
+
+    int    FUN_00c70e00();                 // 0x00c70e00
+    void** FUN_00c73520(void** out);       // 0x00c73520 (ret 4)
 };
 extern "C" int  FUN_00bbd180_s00bb_e5f0(void* a, int b, int c, int d, void* e, void* f);
 extern "C" void FUN_00bbca30(void* out, int a, PlanetRecord* r);
@@ -216,7 +222,6 @@ struct ViewGonzago { void ctor();                          // 0x00b5b960
                      void dtor(); };                       // 0x00b5b9a0
 struct ViewRecord  {                                     // record methods
     void*       getNoun();                 // 0x00b8de30
-    int         FUN_00bbce40();            // 0x00bbce40
 };
 struct ViewStar    { void* FUN_00885c90(); };             // 0x00885c90
 struct ViewNoun    { void* GetAvatar(); };                // 0x00b1fdb0
@@ -229,12 +234,12 @@ struct ViewTerrMgr { int FUN_00bbe5f0(PlanetRecord* r); }; // 0x00bbe5f0 self ca
 struct RefObj { virtual void addRef(); virtual void release(); };
 struct RefObj2 { virtual void addRef(); virtual void release(); };
 struct ViewSpecies {
-    void* FUN_00b3d420();     // 0x00b3d420
-    void* FUN_00b90410();     // 0x00b90410
+    void* FUN_00b90410(void* e);   // 0x00b90410 (ret 4)
     int   FUN_00b8f860();     // 0x00b8f860
 };
 extern "C" int FUN_00bbcda0(int a, PlanetRecord* r);
 struct SimSelf {
+    int  FUN_00bbce40(PlanetRecord* r);   // 0x00bbce40 (ret 4)
     int  FUN_00bbe5f0(PlanetRecord* r);
     int  FUN_00bbe740(PlanetRecord* r);
     bool FUN_00bbe850(int n, int t, PlanetRecord* r);
@@ -1063,7 +1068,6 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
         float fVar2 = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] + cities[2] * cities[2]);
         void* tm = GetStarManager();
         float fVar1 = *(float*)((char*)tm + 0x1bc);
-        GetSpaceCombatTuning();
         float* lim = ((ViewSCTuning*)GetSpaceCombatTuning())->GetModelOffset();
         int cVar10 = fVar2 < lim[0] * fVar1;
         if (fVar2 < lim[1] * fVar1)
@@ -1080,7 +1084,7 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
 
     if ((record->flags2c & 0x800) != 0)
         return 1;
-    int tier = ((ViewRecord*)record)->FUN_00bbce40();
+    int tier = this->FUN_00bbce40(record);
     if (tier == 1) return ((ViewTuning*)FUN_01049a10())->getT1();
     if (tier == 2) return ((ViewTuning*)FUN_01049a10())->getT2();
     if (tier != 3) return 1;
@@ -1094,21 +1098,18 @@ int SimSelf::FUN_00bbe740(PlanetRecord* record)
     if (record == 0)
         record = GetActivePlanet();
 
-    if (FUN_00c70e00(record) == 5 && GetCurrentGameMode() == (void*)0x01654c05) {
+    if (record->FUN_00c70e00() == 5 && GetCurrentGameMode() == (void*)0x01654c05) {
         void* emp = GetPlayerEmpire();
-        FUN_00c308e0(emp, (void*)record->p_13c);
+        ((ViewEmpire_bb*)emp)->FUN_00c308e0((void*)record->p_13c);
         PlanetRecord* active = GetActivePlanet();
         if (record != active || GetUniverseContext() != 0) {
             void* begin = 0; void* end = 0;
-            FUN_00c73520(record, &begin);
+            record->FUN_00c73520(&begin);
             for (void** it = (void**)begin; it != (void**)end; ++it) {
                 void* city = *it;
                 int n = ((ViewCity*)city)->GetNumBuildings();
                 int t = ((ViewCity*)city)->GetNumTurrets();
-                void* arg = (void*)record->p_13c;
-                TerraformingManager();
-                int mx = ((ViewTerrMgr*)arg)->FUN_00bbe5f0(arg ? record : record);
-                (void)mx;
+                int mx = ((ViewTerrMgr*)TerraformingManager())->FUN_00bbe5f0((PlanetRecord*)record->p_13c);
                 if (mx < n + t) {
                     ((ViewCity*)city)->ClampBuildings(mx, (void*)record->p_13c);
                     total += (n + t) - mx;
@@ -1324,10 +1325,8 @@ int SimSelf::FUN_00bbecc0(int* buildingId, PlanetRecord* record, int param_2, ui
         int* e = (int*)(record->p_bc + off);
         if (buildingId[0] == e[0] && buildingId[1] == e[1] && buildingId[2] == e[2])
             return 1;
-        void* s1 = ((ViewSpecies*)e)->FUN_00b3d420();
-        (void)s1;
-        ((ViewSpecies*)e)->FUN_00b90410();
-        if (((ViewSpecies*)e)->FUN_00b8f860() == param_2)
+        ViewSpecies* sp = (ViewSpecies*)FUN_00b3d420();
+        if (((ViewSpecies*)sp->FUN_00b90410(e))->FUN_00b8f860() == param_2)
             ++matches;
     }
     ++matches;
@@ -1383,14 +1382,14 @@ int SimSelf::FUN_00bbee30(int* buildingId, int param_2, uint8_t param_3, PlanetR
     }
 
     int off = 0, a = 0, b = 0, n = 0;
-    FUN_00401090((void*)0);
+    SpeciesMgr_bb* mgr = (SpeciesMgr_bb*)FUN_00401090();
     int count = (int)(record->p_d4 - record->p_d0) / 0xc;
     int i = 0;
     for (; i < count; ++i, off += 0xc) {
         int* e = (int*)(record->p_d0 + off);
         if (buildingId[0] == e[0] && buildingId[1] == e[1] && buildingId[2] == e[2])
             return 1;
-        int o = FUN_004df550(e);
+        int o = (int)mgr->FUN_004df550(e);
         if (o != 0) {
             if (*(int*)(o + 0x608) == 0) ++a;
             else ++b;
@@ -1510,7 +1509,7 @@ void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
 
     for (int tier = 3; tier >= 1; --tier) {
         if (lim < tier) {
-            FUN_00bbcb90(tier, record);
+            ((TObj*)this)->FUN_00bbcb90(tier, (int)record);
         } else {
             PlanetRecord* r1 = (PlanetRecord*)record->p_13c;
             if (r1 == 0)
@@ -1519,17 +1518,17 @@ void SimSelf::FUN_00bbf2b0(PlanetRecord* record)
                 r1 = GetActivePlanetRecord();
             int lim2 = FUN_00fc2080(r1->p_b0, r1->p_b4);
             if (lim2 < tier) {
-                FUN_00bbcb90(tier, record);
+                ((TObj*)this)->FUN_00bbcb90(tier, (int)record);
             } else {
                 int tmp[3];
-                fn_bbc870(tmp, tier, 0x6d60a1cc, record);
-                fn_bbc870(tmp, tier, 0x29c388a, record);
-                fn_bbc870(tmp, tier, 0x3a8be428, record);
+                ((TObj*)this)->F_bbc870(tmp, tier, (void*)0x6d60a1cc, (int)record);
+                ((TObj*)this)->F_bbc870(tmp, tier, (void*)0x29c388a, (int)record);
+                ((TObj*)this)->F_bbc870(tmp, tier, (void*)0x3a8be428, (int)record);
                 if (((uVar2 >> 0xb) & 1) == 0) {
                     int out[3];
-                    fn_bbc950(out, tier, 1, record);
-                    fn_bbc950(out, tier, 0, record);
-                    FUN_00bbca30(out, tier, record);
+                    ((TObj*)this)->F_bbc950(out, tier, 1, (int)record);
+                    ((TObj*)this)->F_bbc950(out, tier, 0, (int)record);
+                    ((TObj*)this)->FUN_00bbca30(out, tier, (int)record);
                 }
             }
         }
