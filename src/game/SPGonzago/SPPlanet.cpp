@@ -2250,44 +2250,44 @@ namespace Simulator {
 // ---- items of slice s01315a50 end
 
 // ---- items of slice s0134f690 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gSimAttributeDefaultOffset;      // 0x00692ca0  Simulator::Attribute::DefaultOffset
-extern char FUN_00c724d0;                    // 0x00c724d0
-extern char cAgentOrderManager_ActivateOne;  // 0x00bca960
-extern char UTFWin_ILayoutElement_SetSerializer;  // 0x00c2e4e0
-extern char ClearBuffer;                     // 0x00692fb0
-extern char FUN_00b6f550;                    // 0x00b6f550
-extern char FUN_00ac8050;                    // 0x00ac8050
-extern char FUN_00c72500;                    // 0x00c72500
-extern char FUN_00bdd350;                    // 0x00bdd350
-extern char operator__SP_cPlanet;            // 0x00c3b930  operator>>(SP::cPlanet)
-extern char FUN_00b6e3a0;                    // 0x00b6e3a0
-extern char FUN_00ac88c0;                    // 0x00ac88c0
-extern char ParseVector3;                    // 0x006930f0
-extern char FUN_00695010;                    // 0x00695010
-extern char UTFWin_Window_Initialize;        // 0x00b1fbf0
-extern char FUN_00acbba0;                    // 0x00acbba0
-extern char FUN_00ae3470;                    // 0x00ae3470
-extern char FUN_00ae3490;                    // 0x00ae3490
-extern char FUN_00ae3310;                    // 0x00ae3310
-extern char FUN_00b72e30;                    // 0x00b72e30
-extern char FUN_00b74a40;                    // 0x00b74a40
-extern char FUN_00572810;                    // 0x00572810
-extern char WriteUint32Value;                // 0x00572840
-extern char ParseULong;                      // 0x00693090
-extern char FUN_00694f00;                    // 0x00694f00
-extern char ParseLong;                       // 0x00692ff0
-extern char FUN_00694ee0;                    // 0x00694ee0
-extern char FUN_0057cde0;                    // 0x0057cde0
-extern char FUN_00ac87c0;                    // 0x00ac87c0
-extern char FUN_00ac87f0;                    // 0x00ac87f0
-extern char FUN_00ac88f0;                    // 0x00ac88f0
-extern char FUN_00694c80;                    // 0x00694c80
-extern char FUN_00694c10;                    // 0x00694c10
-extern char FUN_00acbbc0;                    // 0x00acbbc0
-extern char ParseFloat;                      // 0x006930b0
-extern char FUN_00694fc0;                    // 0x00694fc0
-extern char FUN_00acbb80;                    // 0x00acbb80
-extern char Simulator_ToXml;                 // 0x00675ca0
+extern "C" void FUN_00692ca0();      // 0x00692ca0  Simulator::Attribute::DefaultOffset
+extern "C" void FUN_00c724d0();                    // 0x00c724d0
+extern "C" void FUN_00bca960();  // 0x00bca960
+extern "C" void FUN_00c2e4e0();  // 0x00c2e4e0
+extern "C" void FUN_00692fb0();                     // 0x00692fb0
+extern "C" void FUN_00b6f550();                    // 0x00b6f550
+extern "C" void FUN_00ac8050();                    // 0x00ac8050
+extern "C" void FUN_00c72500();                    // 0x00c72500
+extern "C" void FUN_00bdd350();                    // 0x00bdd350
+extern "C" void FUN_00c3b930();            // 0x00c3b930  operator>>(SP::cPlanet)
+extern "C" void FUN_00b6e3a0();                    // 0x00b6e3a0
+extern "C" void FUN_00ac88c0();                    // 0x00ac88c0
+extern "C" void FUN_006930f0();                    // 0x006930f0
+extern "C" void FUN_00695010();                    // 0x00695010
+extern "C" void FUN_00b1fbf0();        // 0x00b1fbf0
+extern "C" void FUN_00acbba0();                    // 0x00acbba0
+extern "C" void FUN_00ae3470();                    // 0x00ae3470
+extern "C" void FUN_00ae3490();                    // 0x00ae3490
+extern "C" void FUN_00ae3310();                    // 0x00ae3310
+extern "C" void FUN_00b72e30();                    // 0x00b72e30
+extern "C" void FUN_00b74a40();                    // 0x00b74a40
+extern "C" void FUN_00572810();                    // 0x00572810
+extern "C" void FUN_00572840();                // 0x00572840
+extern "C" void FUN_00693090();                      // 0x00693090
+extern "C" void FUN_00694f00();                    // 0x00694f00
+extern "C" void FUN_00692ff0();                       // 0x00692ff0
+extern "C" void FUN_00694ee0();                    // 0x00694ee0
+extern "C" void FUN_0057cde0();                    // 0x0057cde0
+extern "C" void FUN_00ac87c0();                    // 0x00ac87c0
+extern "C" void FUN_00ac87f0();                    // 0x00ac87f0
+extern "C" void FUN_00ac88f0();                    // 0x00ac88f0
+extern "C" void FUN_00694c80();                    // 0x00694c80
+extern "C" void FUN_00694c10();                    // 0x00694c10
+extern "C" void FUN_00acbbc0();                    // 0x00acbbc0
+extern "C" void FUN_006930b0();                      // 0x006930b0
+extern "C" void FUN_00694fc0();                    // 0x00694fc0
+extern "C" void FUN_00acbb80();                    // 0x00acbb80
+extern "C" void FUN_00675ca0();                 // 0x00675ca0
 struct SimAttribute {
     const char* mName;          // +0x00
     u32         mHash;          // +0x04
@@ -9907,179 +9907,32 @@ void InitPlantAttributes()
 }
 }  // namespace Simulator
 
+#define PA_FN(T, F) (T)&F
+#define ADDP(IDX, NAME, HASH, OFF, R, W, RT, WT, V, X) { Simulator::Attribute a(NAME, HASH, OFF, \
+    PA_FN(Simulator::ReadFunction_t, R), PA_FN(Simulator::WriteFunction_t, W), \
+    PA_FN(Simulator::ReadTextFunction_t, RT), PA_FN(Simulator::WriteTextFunction_t, WT), \
+    PA_FN(Simulator::ValidateFunction_t, V), PA_FN(Simulator::ToXmlFunction_t, X)); \
+    *(Simulator::Attribute*)&gPlanetAttributes[IDX] = a; }
+
 // @ 0x0134f690
 void RegisterPlanetAttributes()
 {
-    SimAttribute t;
-
-    t.mName = "mpPlanetSim";
-    t.mHash = 0x35d9760;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00c724d0;
-    t.mFnLoad = &cAgentOrderManager_ActivateOne;
-    t.mFnParse = &UTFWin_ILayoutElement_SetSerializer;
-    t.mFnEdit = &ClearBuffer;
-    t.mFnUI = &FUN_00b6f550;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x154;
-    gPlanetAttributes[0] = t;
-
-    t.mName = "mpVisiblePlanet";
-    t.mHash = 0x4457f99;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00c72500;
-    t.mFnLoad = &FUN_00bdd350;
-    t.mFnParse = &UTFWin_ILayoutElement_SetSerializer;
-    t.mFnEdit = &ClearBuffer;
-    t.mFnUI = &FUN_00b6f550;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x18c;
-    gPlanetAttributes[1] = t;
-
-    t.mName = "mParent";
-    t.mHash = 0x30d5fd2;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &operator__SP_cPlanet;
-    t.mFnLoad = &FUN_00bdd350;
-    t.mFnParse = &UTFWin_ILayoutElement_SetSerializer;
-    t.mFnEdit = &ClearBuffer;
-    t.mFnUI = &FUN_00b6f550;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x1c0;
-    gPlanetAttributes[2] = t;
-
-    t.mName = "mOrbitedPlanetLastKnownPosition";
-    t.mHash = 0x37d2e7b;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00b6e3a0;
-    t.mFnLoad = &FUN_00ac88c0;
-    t.mFnParse = &ParseVector3;
-    t.mFnEdit = &FUN_00695010;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &FUN_00acbba0;
-    t.mOffset = 0x148;
-    gPlanetAttributes[3] = t;
-
-    t.mName = "mTimeSinceLastColonyPlaced";
-    t.mHash = 0x57a58cf;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00ae3470;
-    t.mFnLoad = &FUN_00ae3490;
-    t.mFnParse = &UTFWin_ILayoutElement_SetSerializer;
-    t.mFnEdit = &ClearBuffer;
-    t.mFnUI = &FUN_00ae3310;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x198;
-    gPlanetAttributes[4] = t;
-
-    t.mName = "mPlanetFlags";
-    t.mHash = 0x35d5a50;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00b72e30;
-    t.mFnLoad = &FUN_00b74a40;
-    t.mFnParse = &UTFWin_ILayoutElement_SetSerializer;
-    t.mFnEdit = &ClearBuffer;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x1bc;
-    gPlanetAttributes[5] = t;
-
-    t.mName = "mPlanetKey";
-    t.mHash = 0x355f943;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &WriteUint32Value;
-    t.mFnParse = &ParseULong;
-    t.mFnEdit = &FUN_00694f00;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &Simulator_ToXml;
-    t.mOffset = 0x140;
-    gPlanetAttributes[6] = t;
-
-    t.mName = "mNumSpecializedBehaviorUFOs";
-    t.mHash = 0x519a04c;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &WriteUint32Value;
-    t.mFnParse = &ParseLong;
-    t.mFnEdit = &FUN_00694ee0;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &FUN_0057cde0;
-    t.mOffset = 0x108;
-    gPlanetAttributes[7] = t;
-
-    t.mName = "mImpostorModel";
-    t.mHash = 0x3742a6e;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00ac87c0;
-    t.mFnLoad = &FUN_00ac87f0;
-    t.mFnParse = &FUN_00694c80;
-    t.mFnEdit = &FUN_00694c10;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &FUN_00acbbc0;
-    t.mOffset = 0x15c;
-    gPlanetAttributes[8] = t;
-
-    t.mName = "mEffectScript";
-    t.mHash = 0x3742a83;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &WriteUint32Value;
-    t.mFnParse = &ParseULong;
-    t.mFnEdit = &FUN_00694f00;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &Simulator_ToXml;
-    t.mOffset = 0x16c;
-    gPlanetAttributes[9] = t;
-
-    t.mName = "mPlanetScale";
-    t.mHash = 0x3741dd7;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &FUN_00ac88f0;
-    t.mFnParse = &ParseFloat;
-    t.mFnEdit = &FUN_00694fc0;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &FUN_00acbb80;
-    t.mOffset = 0x184;
-    gPlanetAttributes[10] = t;
-
-    t.mName = "mStarterWorldID";
-    t.mHash = 0x3742ea6;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &gSimAttributeDefaultOffset;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &WriteUint32Value;
-    t.mFnParse = &ParseULong;
-    t.mFnEdit = &FUN_00694f00;
-    t.mFnUI = &UTFWin_Window_Initialize;
-    t.mFnExtra = &Simulator_ToXml;
-    t.mOffset = 0x144;
-    gPlanetAttributes[11] = t;
+    ADDP(0, "mpPlanetSim", 0x35d9760, 0x154, FUN_00c724d0, FUN_00bca960, FUN_00c2e4e0, FUN_00692fb0, FUN_00b6f550, FUN_00ac8050)
+    ADDP(1, "mpVisiblePlanet", 0x4457f99, 0x18c, FUN_00c72500, FUN_00bdd350, FUN_00c2e4e0, FUN_00692fb0, FUN_00b6f550, FUN_00ac8050)
+    ADDP(2, "mParent", 0x30d5fd2, 0x1c0, FUN_00c3b930, FUN_00bdd350, FUN_00c2e4e0, FUN_00692fb0, FUN_00b6f550, FUN_00ac8050)
+    ADDP(3, "mOrbitedPlanetLastKnownPosition", 0x37d2e7b, 0x148, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00b1fbf0, FUN_00acbba0)
+    ADDP(4, "mTimeSinceLastColonyPlaced", 0x57a58cf, 0x198, FUN_00ae3470, FUN_00ae3490, FUN_00c2e4e0, FUN_00692fb0, FUN_00ae3310, FUN_00ac8050)
+    ADDP(5, "mPlanetFlags", 0x35d5a50, 0x1bc, FUN_00b72e30, FUN_00b74a40, FUN_00c2e4e0, FUN_00692fb0, FUN_00b1fbf0, FUN_00ac8050)
+    ADDP(6, "mPlanetKey", 0x355f943, 0x140, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ADDP(7, "mNumSpecializedBehaviorUFOs", 0x519a04c, 0x108, FUN_00572810, FUN_00572840, FUN_00692ff0, FUN_00694ee0, FUN_00b1fbf0, FUN_0057cde0)
+    ADDP(8, "mImpostorModel", 0x3742a6e, 0x15c, FUN_00ac87c0, FUN_00ac87f0, FUN_00694c80, FUN_00694c10, FUN_00b1fbf0, FUN_00acbbc0)
+    ADDP(9, "mEffectScript", 0x3742a83, 0x16c, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ADDP(10, "mPlanetScale", 0x3741dd7, 0x184, FUN_00572810, FUN_00ac88f0, FUN_006930b0, FUN_00694fc0, FUN_00b1fbf0, FUN_00acbb80)
+    ADDP(11, "mStarterWorldID", 0x3742ea6, 0x144, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
 }
+
+#undef ADDP
+#undef PA_FN
 
 // ---- civ/city helper functions from slice s00c6f6e0 (landed by hand: stubs spelled with the _c7 suffix)
 static void* vc_c7(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
@@ -10360,52 +10213,52 @@ namespace Simulator {
 extern AttrSlot cTreeSpawner_sAttributes[17];   // 0x01567428
 
 // Callbacks (all outside this slice), by address.
-bool Read_00b6e3a0_t3(ISerializerReadStream*, void*);   // Vector3
-bool Read_00572810_t3(ISerializerReadStream*, void*);   // raw 4 bytes
-bool Read_00ae3430_t3(ISerializerReadStream*, void*);   // ResourceKey
-bool Read_00b04d20_t3(ISerializerReadStream*, void*);
-bool Read_00b0a310_t3(ISerializerReadStream*, void*);
-bool Write_00ac88c0_t3(ISerializerWriteStream*, void*);
-bool Write_00572840_t3(ISerializerWriteStream*, void*);
-bool Write_00ac88f0_t3(ISerializerWriteStream*, void*);
-bool Write_00ae3450_t3(ISerializerWriteStream*, void*);
-bool Write_00aca730_t3(ISerializerWriteStream*, void*);
-bool Write_00b00390_t3(ISerializerWriteStream*, void*);
-void ReadText_006930f0_t3(const string8&, void*);
-void ReadText_006930b0_t3(const string8&, void*);
-void ReadText_00693090_t3(const string8&, void*);
-void ReadText_00692ff0_t3(const string8&, void*);
-void ReadText_00693150_t3(const string8&, void*);
-void ReadText_00c2e4e0_t3(const string8&, void*);
-void WriteText_00695010_t3(char*, void*);
-void WriteText_00694fc0_t3(char*, void*);
-void WriteText_00694f00_t3(char*, void*);
-void WriteText_00694ee0_t3(char*, void*);
-void WriteText_00695080_t3(char*, void*);
-void WriteText_00692fb0_t3(char*, void*);
-bool Validate_00b1fbf0_t3();
-bool Validate_00b6f860_t3();
-bool Validate_00b00400_t3();
-bool ToXml_00acbba0_t3(void*, const char*, int);
-bool ToXml_00acbb80_t3(void*, const char*, int);
-bool ToXml_00675ca0_t3(void*, const char*, int);
-bool ToXml_0057cde0_t3(void*, const char*, int);
-bool ToXml_00ae5720_t3(void*, const char*, int);
-bool ToXml_00c6c390_t3(void*, const char*, int);
-bool ToXml_00b03fd0_t3(void*, const char*, int);
+bool Read_00b6e3a0(ISerializerReadStream*, void*);   // Vector3
+bool Read_00572810(ISerializerReadStream*, void*);   // raw 4 bytes
+bool Read_00ae3430(ISerializerReadStream*, void*);   // ResourceKey
+bool Read_00b04d20(ISerializerReadStream*, void*);
+bool Read_00b0a310(ISerializerReadStream*, void*);
+bool Write_00ac88c0(ISerializerWriteStream*, void*);
+bool Write_00572840(ISerializerWriteStream*, void*);
+bool Write_00ac88f0(ISerializerWriteStream*, void*);
+bool Write_00ae3450(ISerializerWriteStream*, void*);
+bool Write_00aca730(ISerializerWriteStream*, void*);
+bool Write_00b00390(ISerializerWriteStream*, void*);
+void ReadText_006930f0(const string8&, void*);
+void ReadText_006930b0(const string8&, void*);
+void ReadText_00693090(const string8&, void*);
+void ReadText_00692ff0(const string8&, void*);
+void ReadText_00693150(const string8&, void*);
+void ReadText_00c2e4e0(const string8&, void*);
+void WriteText_00695010(char*, void*);
+void WriteText_00694fc0(char*, void*);
+void WriteText_00694f00(char*, void*);
+void WriteText_00694ee0(char*, void*);
+void WriteText_00695080(char*, void*);
+void WriteText_00692fb0(char*, void*);
+bool Validate_00b1fbf0();
+bool Validate_00b6f860();
+bool Validate_00b00400();
+bool ToXml_00acbba0(void*, const char*, int);
+bool ToXml_00acbb80(void*, const char*, int);
+bool ToXml_00675ca0(void*, const char*, int);
+bool ToXml_0057cde0(void*, const char*, int);
+bool ToXml_00ae5720(void*, const char*, int);
+bool ToXml_00c6c390(void*, const char*, int);
+bool ToXml_00b03fd0(void*, const char*, int);
 
 // Per-field set-default callbacks.
-void SetDefault_00b00350_t3(Attribute*);   // mPosition
-void SetDefault_00affa00_t3(Attribute*);
-void SetDefault_00affa20_t3(Attribute*);
-void SetDefault_00affa40_t3(Attribute*);
-void SetDefault_00affa60_t3(Attribute*);
-void SetDefault_00affa80_t3(Attribute*);
-void SetDefault_00affaa0_t3(Attribute*);
-void SetDefault_00affac0_t3(Attribute*);
-void SetDefault_00affae0_t3(Attribute*);
-void SetDefault_00affb30_t3(Attribute*);
-void SetDefault_00affb80_t3(Attribute*);
+void SetDefault_00b00350(Attribute*);   // mPosition
+void SetDefault_00affa00(Attribute*);
+void SetDefault_00affa20(Attribute*);
+void SetDefault_00affa40(Attribute*);
+void SetDefault_00affa60(Attribute*);
+void SetDefault_00affa80(Attribute*);
+void SetDefault_00affaa0(Attribute*);
+void SetDefault_00affac0(Attribute*);
+void SetDefault_00affae0(Attribute*);
+void SetDefault_00affb30(Attribute*);
+void SetDefault_00affb80(Attribute*);
 
 // Class statics written between the records (unguarded).
 extern float    sDefault_0167baec;
@@ -10427,13 +10280,13 @@ extern uint8_t  sFlag_0167bb14; extern Triple sKey_0167bb08;
 extern uint8_t  sFlag_0167bb24; extern Triple sKey_0167bb18;
 extern uint8_t  sFlag_0167bb34; extern Triple sKey_0167bb28;
 
-#define VEC3_ATTR_T3  Read_00b6e3a0_t3, Write_00ac88c0_t3, ReadText_006930f0_t3, WriteText_00695010_t3, Validate_00b1fbf0_t3, ToXml_00acbba0_t3
-#define FLOAT_ATTR_T3 Read_00572810_t3, Write_00ac88f0_t3, ReadText_006930b0_t3, WriteText_00694fc0_t3, Validate_00b1fbf0_t3, ToXml_00acbb80_t3
-#define UINT_ATTR_T3  Read_00572810_t3, Write_00572840_t3, ReadText_00693090_t3, WriteText_00694f00_t3, Validate_00b1fbf0_t3, ToXml_00675ca0_t3
-#define INT_ATTR_T3   Read_00572810_t3, Write_00572840_t3, ReadText_00692ff0_t3, WriteText_00694ee0_t3, Validate_00b1fbf0_t3, ToXml_0057cde0_t3
-#define KEY_ATTR_T3   Read_00ae3430_t3, Write_00ae3450_t3, ReadText_00693150_t3, WriteText_00695080_t3, Validate_00b1fbf0_t3, ToXml_00ae5720_t3
-#define TREES_ATTR_T3 Read_00b04d20_t3, Write_00aca730_t3, ReadText_00c2e4e0_t3, WriteText_00692fb0_t3, Validate_00b6f860_t3, ToXml_00c6c390_t3
-#define DEPR_ATTR_T3  Read_00b0a310_t3, Write_00b00390_t3, ReadText_00c2e4e0_t3, WriteText_00692fb0_t3, Validate_00b00400_t3, ToXml_00b03fd0_t3
+#define VEC3_ATTR_T3  Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Validate_00b1fbf0, ToXml_00acbba0
+#define FLOAT_ATTR_T3 Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0, ToXml_00acbb80
+#define UINT_ATTR_T3  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00, Validate_00b1fbf0, ToXml_00675ca0
+#define INT_ATTR_T3   Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0, ToXml_0057cde0
+#define KEY_ATTR_T3   Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Validate_00b1fbf0, ToXml_00ae5720
+#define TREES_ATTR_T3 Read_00b04d20, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
+#define DEPR_ATTR_T3  Read_00b0a310, Write_00b00390, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b00400, ToXml_00b03fd0
 
 #define ADD3(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cTreeSpawner_sAttributes[IDX] = a; }
 
@@ -10444,32 +10297,32 @@ void InitTreeSpawnerAttributes()
     sVec3_0167bb40.a = gVec3Zero.a;
     sVec3_0167bb40.b = gVec3Zero.b;
     sVec3_0167bb40.c = gVec3Zero.c;
-    ADD3(0,  "mPosition", 0x056690e8, 0x0, VEC3_ATTR_T3, SetDefault_00b00350_t3)
-    ADD3(1,  "mRadius", 0x056690e9, 0xc, FLOAT_ATTR_T3, SetDefault_00affa00_t3)
-    ADD3(2,  "mSeqId", 0x056690ea, 0x10, UINT_ATTR_T3, SetDefault_00affa20_t3)
-    ADD3(3,  "mMaxLargeTreeFruit", 0x05669d6b, 0x14, INT_ATTR_T3, SetDefault_00affa40_t3)
+    ADD3(0,  "mPosition", 0x056690e8, 0x0, VEC3_ATTR_T3, SetDefault_00b00350)
+    ADD3(1,  "mRadius", 0x056690e9, 0xc, FLOAT_ATTR_T3, SetDefault_00affa00)
+    ADD3(2,  "mSeqId", 0x056690ea, 0x10, UINT_ATTR_T3, SetDefault_00affa20)
+    ADD3(3,  "mMaxLargeTreeFruit", 0x05669d6b, 0x14, INT_ATTR_T3, SetDefault_00affa40)
     sDefault_0167baec = 0.0f;
     sDefault_0167baf0 = 0;
     sDefault_0167baf4 = 0;
-    ADD3(4,  "mMaxMediumTreeFruit", 0x05669d6c, 0x18, INT_ATTR_T3, SetDefault_00affa60_t3)
+    ADD3(4,  "mMaxMediumTreeFruit", 0x05669d6c, 0x18, INT_ATTR_T3, SetDefault_00affa60)
     sDefault_0167baf8 = 0;
-    ADD3(5,  "mMaxSmallTreeFruit", 0x05669d6d, 0x1c, INT_ATTR_T3, SetDefault_00affa80_t3)
-    ADD3(6,  "mDropRate", 0x06288473, 0x14c, FLOAT_ATTR_T3, SetDefault_00affaa0_t3)
-    ADD3(7,  "mRegrowRate", 0x06288a5e, 0x150, FLOAT_ATTR_T3, SetDefault_00affac0_t3)
+    ADD3(5,  "mMaxSmallTreeFruit", 0x05669d6d, 0x1c, INT_ATTR_T3, SetDefault_00affa80)
+    ADD3(6,  "mDropRate", 0x06288473, 0x14c, FLOAT_ATTR_T3, SetDefault_00affaa0)
+    ADD3(7,  "mRegrowRate", 0x06288a5e, 0x150, FLOAT_ATTR_T3, SetDefault_00affac0)
     if (!(sFlag_0167bb14 & 1)) sFlag_0167bb14 |= 1;
     sDefault_0167bafc = 0;
     sDefault_0167bb00 = -1.0f;
     sDefault_0167bb04 = -1.0f;
     sKey_0167bb08.a = 0; sKey_0167bb08.b = 0;
-    ADD3(8,  "mLargeSpecies", 0x062d70cf, 0x20, KEY_ATTR_T3, SetDefault_00affae0_t3)
+    ADD3(8,  "mLargeSpecies", 0x062d70cf, 0x20, KEY_ATTR_T3, SetDefault_00affae0)
     sKey_0167bb08.c = 0;
     if (!(sFlag_0167bb24 & 1)) sFlag_0167bb24 |= 1;
     sKey_0167bb18.a = 0; sKey_0167bb18.b = 0;
-    ADD3(9,  "mMediumSpecies", 0x062d832b, 0x2c, KEY_ATTR_T3, SetDefault_00affb30_t3)
+    ADD3(9,  "mMediumSpecies", 0x062d832b, 0x2c, KEY_ATTR_T3, SetDefault_00affb30)
     sKey_0167bb18.c = 0;
     if (!(sFlag_0167bb34 & 1)) sFlag_0167bb34 |= 1;
     sKey_0167bb28.a = 0; sKey_0167bb28.b = 0;
-    ADD3(10, "mSmallSpecies", 0x062d70d8, 0x38, KEY_ATTR_T3, SetDefault_00affb80_t3)
+    ADD3(10, "mSmallSpecies", 0x062d70d8, 0x38, KEY_ATTR_T3, SetDefault_00affb80)
     sKey_0167bb28.c = 0;
     ADD3(11, "mLargeTrees", 0x06abf140, 0x44, TREES_ATTR_T3)
     ADD3(12, "mMediumTrees", 0x06abf141, 0x9c, TREES_ATTR_T3)
