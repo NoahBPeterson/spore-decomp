@@ -1,0 +1,1 @@
+slices/s007a4910/s007a4910.cpp  ?Reserve@cStaticBuffer@@QAE_NIPAI0HPAPAG@Z  007a4910  /O2 /MD /Gy /TP /arch:SSE /fp:fast
