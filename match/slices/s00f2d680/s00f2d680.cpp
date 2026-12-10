@@ -323,6 +323,7 @@ struct Constraint {
     ConstraintVec mNested;      // +0x10
     int           mPad20;       // +0x20
     void ctor(unsigned param, int kind, int value);   // 0x00558960 (thiscall, ret 0xc)
+    void CopyCtor(const Constraint& src);             // 0x00606880 (thiscall, ret 4)
     void DestroyNested()
     {
         mNested.destroy(mNested.mpBegin, mNested.mpEnd);
@@ -330,8 +331,6 @@ struct Constraint {
             EA_Delete(mNested.mpBegin);
     }
 };
-
-void __cdecl ConstraintCopyCtor(Constraint* dst, const Constraint& src);  // 0x00606880
 
 // 0x0c-byte result element returned by the template DB query.
 struct ConstraintResult { char mData[0xc]; };
@@ -356,7 +355,7 @@ static void AppendConstraint(ConstraintVec& v, Constraint& c)
     if (v.mpEnd < v.mpCapacity) {
         Constraint* slot = v.mpEnd++;
         if (slot)
-            ConstraintCopyCtor(slot, c);
+            slot->CopyCtor(c);
     } else {
         v.DoInsertValue(v.mpEnd, c);
     }
