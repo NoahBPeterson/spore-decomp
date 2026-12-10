@@ -49,11 +49,12 @@ class cJob {
   int AddRef();                                                          // 0x0068f950
   int Release();                                                         // 0x00690120
   void Resume();                                                         // 0x006909b0
+  void SetResult(void *);                                                // 0x0068f9b0
   void SetPriority(int);                                                 // dev only
-  void AddDependency(SP::cJob *);                                        // dev only
+  void AddDependency(SP::cJob *);                                        // 0x00691380
   void AddWeakDependency(SP::cJob *);                                    // 0x006913c0
-  bool Cancel(bool);                                                     // dev only
-  void Wait();                                                           // dev only
+  bool Cancel(bool);                                                     // 0x00692400
+  void Wait();                                                           // 0x006926b0
   bool CacheGameModelToDiskJob_Textures(SP::cJob &);                     // dev only
   bool SaveMeshComplete(SP::cJob &);                                     // dev only
   void DoFinishJob(SP::cJob &);                                          // dev only
