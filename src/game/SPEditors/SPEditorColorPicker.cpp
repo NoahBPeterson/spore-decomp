@@ -1061,6 +1061,8 @@ public:
 cWindowManager* WindowManager();                  // 0x0067caa0
 extern const float kHalf;                         // 0x01471064
 }
+extern "C" const float g_13f6adc;   // 0x013f6adc, 0.00125f
+extern "C" const float g_1485720;   // 0x01485720, 1.0f
 
 // @ 0x005a4990
 void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
@@ -1071,7 +1073,7 @@ void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
         scale = *pProp->GetFloat();
 
     const EA::RectT_s005a_4250& world = n5a4990::WindowManager()->GetMainWindow()->GetRealArea();
-    float span = world.Width() * 0.00125f;
+    float span = world.Width() * g_13f6adc;
     const EA::RectT_s005a_4250& screen = n5a4990::WindowManager()->GetMainWindow()->GetArea();
     const EA::RectT_s005a_4250& rootArea = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetArea();
     float centerY = (rootArea.bottom + rootArea.top) * n5a4990::kHalf;
@@ -1083,7 +1085,7 @@ void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
     float half = span * scale * n5a4990::kHalf;
     float x = pos.x;
     if (bKeepInside && x + half > screen.right)
-        x = (screen.right - half) - 1.0f;
+        x = (screen.right - half) - g_1485720;
     n5a4990::IWindow* expansion = (n5a4990::IWindow*)(IWindow_s005a_4250*)mWinExpansion;
     expansion->SetFlag(1, false);
     expansion->SetArea(EA::RectT_s005a_4250(x - half, pos.y - half, x + half, pos.y + half));
