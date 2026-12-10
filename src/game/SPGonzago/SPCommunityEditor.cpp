@@ -352,7 +352,9 @@ template <class T> struct sp_vector {                     // vector<T, sp_vector
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 enum { kGameModeCiv = 0x1654c04, kGameModeSpace = 0x1654c05 };
-struct cTerrainSphere { void ShowUIHint(uint32_t hintID); };   // 0x00c77bf0
+struct cTerrainSphere {
+    void ShowUIHint(uint32_t hintID);   // 0x00c77bf0
+};
 class cNounManager;
 struct cSPLivingUniverse;
 struct cGameNounManager;
@@ -368,7 +370,9 @@ cSPLivingUniverse*  GetActivePlanetOwner_01021260();      // 0x01021260
 void*               App_0067dd10();                       // 0x0067dd10
 cSPSimulatorSpaceGame* GetUFOSimulator_00ffbe50();        // 0x00ffbe50
 void*               NounHost_00b3d240();                  // 0x00b3d240
-struct cCameraCtl_s00d0_91c0 { void SetDir(const Vector3* pDir, int bInstant); };   // 0x00b13bb0
+struct cCameraCtl_s00d0_91c0 {
+    void SetDir(const Vector3* pDir, int bInstant);   // 0x00b13bb0
+};
 cCameraCtl_s00d0_91c0* CameraCtl_00b3d280();             // 0x00b3d280
 class cPlanetModel { public:
     void DirectionToSurface(Vector3* out, const Vector3* dir);        // 0x00b815a0
@@ -522,6 +526,7 @@ struct cModelTypeMap_s00bf_4170 {
     uint8_t mPad[0x1d];
     ResourceKey* Insert(const int* pKey);                 // 0x00bf3cb0 (ret 4)
 };
+extern "C" void __cdecl SporeFreeArray(void* p);                    // 0xf47380
 struct cAgentRefList_s00bf_4170 {                         // RefVector of counted refs
     IRefCounted_s00bf_4170** mpBegin;
     IRefCounted_s00bf_4170** mpEnd;
@@ -534,8 +539,8 @@ struct cAgentRefList_s00bf_4170 {                         // RefVector of counte
             if (*p)
                 (*p)->Release();
         }
-        if (mpBegin)
-            operator delete(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            SporeFreeArray(mpBegin);
     }
 };
 void __stdcall AgentCommand(uint32_t nAction, ResourceKey key);   // 0x00be3720
@@ -903,6 +908,9 @@ struct IApp {
   virtual void* Slot50();                  // 0x50
 };
 struct CommunityStub {
+  virtual void Slot00();
+  virtual void Slot04();
+  virtual void Slot08();
   virtual void* Slot0c(u32 id);          // 0x0c (query interface)
   u8 pad04[0x34 - 0x04];
   IWindow mNameProvider_34;              // 0x34 (embedded provider, slot 1 = name)
@@ -1041,7 +1049,7 @@ struct cIntVariant_s00d0_a160 {
   u16 mTypeId;
   cIntVariant_s00d0_a160() : mFlags(0), mTypeId(0) {}
   ~cIntVariant_s00d0_a160() { if (mFlags & 4) Destruct(false); }
-  cIntVariant_s00d0_a160& operator=(const int& nValue);   // 0x00422eb0
+  cIntVariant_s00d0_a160& Assign_00422eb0(const int& nValue);   // 0x00422eb0 (operator=)
   void Destruct(bool bFree);                     // 0x0093db80
 };
 s32   __cdecl FUN_00bda3b0(u32 nCategoryID, u32 nZero, u32 nNameID, s32 nDefault);   // 0xbda3b0
@@ -1067,7 +1075,7 @@ struct cVehicleCost_s00d0_a160 {
   virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
   virtual void v20(); virtual void v21(); virtual void v22();
   virtual float GetCost();               // 0x5c
-  u8  pad60[0x120 - 0x60];
+  u8  pad04[0x120 - 0x04];
   cCombatantPart_s00d0_a160 mCombatant_120;   // 0x120
 };
 struct cToolCost_s00d0_a160 {
@@ -1684,11 +1692,11 @@ struct AutoHandler {                                      // EA::Messaging::Auto
     }
 };
 struct cMsgBase { virtual void Base0(); };
-struct cMsgData { virtual void Data0(); int mField8; int mFieldC; cMsgData() : mField8(0) {} };
+struct cMsgData { virtual void Data0(); int mField8; int mFieldC; __forceinline cMsgData() : mField8(0) {} };
 struct cSetCreationMsg : cMsgBase, cMsgData {
     ResourceKey_s00d0_e170 mKey;
     int         mToolType;
-    explicit cSetCreationMsg(int toolType) : mToolType(toolType) {}
+    __forceinline explicit cSetCreationMsg(int toolType) : mToolType(toolType) {}
     virtual void Base0();
 };
 enum { kMsgSetCreation = 0x53850baf };
@@ -4332,12 +4340,13 @@ void cCivilization::CreateVehicleFromModelType(uint32_t modelType, const Resourc
     }
 
     int nLevel = (int)modelType;
+    int levelOne = 1;
     switch (modelType) {
     case 0x1f2a25b6: case 0x9ad7d4aa: case 0x449c040f:
-        nLevel = 1;
+        nLevel = levelOne;
         break;
     case 0xf670aa43: case 0x1a4e0708: case 0x2a5147a9:
-        nLevel = 2;
+        nLevel = levelOne + 1;
         break;
     case 0xc0b74287: case 0x8f963dcb: case 0x441cd3e6: case 0x7d433fad:
         nLevel = 0;
@@ -5467,7 +5476,7 @@ void cCommunityEditor_s00d0_a160::RefreshBuildingCosts()
       if (pmgr->Slot2c(item->mKeyA_0c, item->mKeyB_14, (void**)&inst) != 0 &&
           inst->Slot1c(0x2166464) != 0) {
         cIntVariant_s00d0_a160 var;
-        var = cost;
+        var.Assign_00422eb0(cost);
         inst->Slot14(0x2166464, &var);
       }
       if (inst != 0)
@@ -5521,6 +5530,9 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
   return (s32)cost;
 }
 
+extern const float g_14791c0;   // 0x014791c0 (15.0f)
+#pragma intrinsic(sqrt)
+
 // @ 0x00d0ae50
 u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
 {
@@ -5539,8 +5551,8 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
   float dx = t.x - mPreviewPos_108.x;
   float dy = t.y - mPreviewPos_108.y;
   float dz = t.z - mPreviewPos_108.z;
-  float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-  if (dist >= 15.0f) {
+  float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+  if (dist >= g_14791c0) {
     if (mpRollover_84 != 0) {
       void* sel = FUN_00b33e60(mpPreviewObject_c0);
       cString s;
@@ -7506,7 +7518,7 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
         void* esi = VRet0(pMsg, 0x14);
         nResult = 2;
         cIntVariant_s00d0_a160 variant;
-        variant = (int)nResult;
+        { int v = (int)nResult; variant.Assign_00422eb0(v); }
         VCall2(esi, 0x20, 0, &variant);
         if (variant.mFlags & 4)
             return 0;
@@ -7601,7 +7613,7 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
     {
         void* esi = VRet0(pMsg, 0x14);
         cIntVariant_s00d0_a160 variant;
-        variant = (int)nResult;
+        { int v = (int)nResult; variant.Assign_00422eb0(v); }
         VCall2(esi, 0x20, 0, &variant);
     }
     return 0;
