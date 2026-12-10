@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cPlanet.h"
 #include "SP/cPropertyManager.h"
@@ -233,11 +234,6 @@ public:
     void SetVisibility(int32_t nVisible);       // 0x00e01350
     void* FindWindowByID(uint32_t nId);         // 0x00e012b0
 };
-class cSPUIEventLog {
-public:
-    void SetVisibility(int32_t nVisible);       // 0x00dd8da0
-    void SetPosition(float x, float y);          // 0x00dd5a10
-};
 class cAvatar {
 public:
     bool IsDisplayMode();                       // 0x00c0c120
@@ -368,7 +364,10 @@ public:
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
-cSPUIEventLog* EventLog();                      // 0x00b3d3e0
+namespace SP {
+SP::cSPUIEventLog* EventLog();                   // 0x00b3d3e0
+}
+using SP::EventLog;
 void* NounManager();                            // 0x00b3d300
 void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
 void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
@@ -1145,7 +1144,7 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
             mpEventList->SetActive(0);
     }
 
-    cSPUIEventLog* pEventLog = EventLog();
+    SP::cSPUIEventLog* pEventLog = EventLog();
     if (pEventLog != nullptr)
         pEventLog->SetVisibility(nVisible);
 

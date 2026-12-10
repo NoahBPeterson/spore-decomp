@@ -60,6 +60,8 @@ class cSPUIEventLog {
     void add_to_history(cFeedbackEvent* ev);                               // 0x00dd6ec0
     uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);   // 0x00dd8640
     void RemoveAllEventsOfSameType();                                      // 0x00dd7620
+    void SetVisibility(int visible);                                       // 0x00dd8da0
+    void SetPosition(float x, float y);                                    // 0x00dd5a10
 };
 }
 #pragma pack(pop)
