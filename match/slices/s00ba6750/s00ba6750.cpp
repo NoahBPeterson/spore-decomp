@@ -8,6 +8,7 @@
 // field offsets the disassembly shows.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 // ---- unnamed retail callees (address in the comment) ----
@@ -25,9 +26,10 @@ unsigned char __cdecl FUN_00692e50(void*);             // 0x692e50 WriteBlob16
 struct GameObj {
   int  AddRef();                    // 0x801920
   int  Kind();                      // 0xbb9ae0
-  int  Q9c60();                     // 0xbb9c60
-  int  Qa900();                     // 0xbba900
-  int  Flag(int mask);              // 0xbb9af0
+  bool Q9c60();                     // 0xbb9c60 (al)
+  bool Qa900();                     // 0xbba900 (al)
+  bool Flag(int mask);              // 0xbb9af0 (al)
+  void* GetCities();                // 0x5c65e0 (lea eax, [ecx + 0x3c])
   void OnBan();                     // 0xbba2a0
   int  Pop(int a, int b);           // 0xbb9b00
   int  Kind2(int a);                // 0xbbaa60
@@ -165,36 +167,36 @@ StarSearchCriteria::StarSearchCriteria() {
 // ---------------------------- star-position selection ------------------------
 
 // @ 0x00ba68f0
+// The kind -> (first, second) pair of star-position bounds.  Retail's switch table sends kinds 1 and 3
+// to the same arm and kind 2 to the fixed 100 / 300 pair.
 void FUN_00ba68f0(float* out, int mode, int kind, float scale) {
-  float* src;
-  float hi;
+  float first;
+  float second;
   switch (kind) {
   case 0:
     {
       float v = (mode == 6) ? g_156c498 : (g_156c490 + g_1446660);
-      float r = (float)(int)(v * g_13ec478) * g_1465e90;
-      src = &g_1465e88;
-      if (r >= g_1465e88) src = &r;
-      hi = g_1465e8c;
+      float r = (float)SseRoundToInt(v * g_13ec478) * g_1465e90;
+      first = (g_1465e88 > r) ? g_1465e88 : r;
+      second = g_1465e8c;
     }
     break;
   case 1:
-  case 2:
-    if (mode == 6) { *(float*)&src = g_156c498; src = (float*)&src; }
-    else { float lo = g_156c490 + scale; src = &lo; }
-    hi = g_156c49c;
-    break;
   case 3:
-    *out = g_156c494;
-    out[1] = g_156c498;
-    return;
+    first = (mode == 6) ? g_156c498 : (g_156c490 + scale);
+    second = g_156c49c;
+    break;
+  case 2:
+    first = g_156c494;
+    second = g_156c498;
+    break;
   default:
-    *out = g_156c490 + scale;
-    out[1] = g_156c49c;
-    return;
+    first = g_156c490 + scale;
+    second = g_156c49c;
+    break;
   }
-  *out = *src;
-  out[1] = hi;
+  out[0] = first;
+  out[1] = second;
 }
 
 // @ 0x00ba6a40
@@ -253,27 +255,30 @@ int FUN_00ba6b40(int* vec, int start, void* civ, float threshold) {
 }
 
 // @ 0x00ba6bb0
-int FUN_00ba6bb0(GameObj* param_1, void* civ, unsigned* crit, float* out) {
-  int a = param_1->AddRef();
-  if ((crit[0] & (1u << (a & 0x1f))) == 0) return 0;
-  int b = param_1->Kind();
-  if ((crit[1] & (1u << (b & 0x1f))) == 0) return 0;
+// Whether star `obj` passes the search criteria `crit` for the query position `pos`;
+// the squared distance goes to *out when out is given.  Returns only al.
+bool FUN_00ba6bb0(float* pos, GameObj* obj, unsigned* crit, float* out) {
+  int a = obj->AddRef();
+  if ((crit[0] & (1u << (a & 0x1f))) == 0) return false;
+  int b = obj->Kind();
+  if ((crit[1] & (1u << (b & 0x1f))) == 0) return false;
   if (crit[2] & 1) {
     FUN_00b3d2a0();
-    if (*(char*)((char*)param_1 + 0xac) != 0) return 0;
-    if (param_1->Q9c60() != 0) return 0;
+    if (*(char*)((char*)obj + 0xac) != 0) return false;
+    if (obj->Q9c60()) return false;
   }
-  if (((crit[2] >> 1) & 1) && param_1->Qa900() == 0) return 0;
-  if (((crit[2] >> 2) & 1) && param_1->Flag(0x20000) == 0) return 0;
-  float fmin = (float)crit[3];
-  fmin = (fmin < 0.0f) ? -1.0f : fmin * fmin;
-  float fmax = (float)crit[4];
-  if (fmax <= 0.0f) fmax = g_156c638 * g_13ef54c;
-  void* cities = FUN_005c65e0(civ);
-  float score = FUN_010434c0(param_1, cities);
+  if (((crit[2] >> 1) & 1) && !obj->Qa900()) return false;
+  if (((crit[2] >> 2) & 1) && !obj->Flag(0x20000)) return false;
+  float fmin = ((float*)crit)[3];
+  fmin = (fmin < 0.0f) ? g_13eb1bc : fmin * fmin;
+  float fmax = ((float*)crit)[4];
+  if (!(fmax > 0.0f)) fmax = g_156c638 * g_13ef54c;
+  float fmax2 = fmax * fmax;
+  float score = FUN_010434c0(obj->GetCities(), pos);
   if (out) *out = score;
-  if (fmin < score && score < fmax * fmax) return 1;
-  return 0;
+  if (fmin >= score) return false;
+  if (score >= fmax2) return false;
+  return true;
 }
 
 // @ 0x00ba6cf0

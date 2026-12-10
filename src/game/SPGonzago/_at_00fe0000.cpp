@@ -1468,13 +1468,16 @@ void Brush::f8450()
     f30 = side * side;
     f40 = (side * side + r2) * DAT_015b44f8;
 
-    float inv = DAT_01485720 / mag;
-    float nx = f14 * inv;
-    float ny = f18 * inv;
-    float nz = f1c * inv;
+    // the unit axis is normalised again from the raw components (a fresh 1/sqrt), while the
+    // tail below scales by 1/mag taken from the length computed above
+    float invLen = 1.0f / sqrtf(f14 * f14 + f18 * f18 + f1c * f1c);
+    float nx = f14 * invLen;
+    float ny = f18 * invLen;
+    float nz = f1c * invLen;
     f44 = nx;
     f48 = ny;
     f4c = nz;
+    float inv = DAT_01485720 / mag;
 
     f50 = f4c * f08 - f48 * f0c;
     f54 = f44 * f0c - f04 * f4c;

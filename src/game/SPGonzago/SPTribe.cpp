@@ -2183,10 +2183,13 @@ virtual void v0c();
 virtual void v10();
 virtual void v14();
 virtual void v18();
-    virtual void v1c();                    // +0x1c (finish read)
-    virtual EA::IO::IStream* GetStream();  // +0x20
+    virtual bool v1c();                    // +0x1c (finish read)
+    virtual cStreamHolder* GetStream();    // +0x20 (its slot 0x18 answers the raw stream)
     virtual void* GetStreamOwner();        // +0x24
-    void ReadPositions(SpVector<Vector3_s00c9_47d0>* pOut);      // 0xc95780
+};
+struct Vec3VecOps {                        // the out-of-line SpVector<Vector3> members the reader calls
+    void Reserve(unsigned n);                                        // 0x0041e4d0 (ret 4)
+    void DoInsertValue(Vector3_s00c9_47d0* pPos, const Vector3_s00c9_47d0& value);   // 0x004e3e10 (ret 8)
 };
 void __cdecl Vec3Vec_Reserve(SpVector<Vector3_s00c9_47d0>* pVector, unsigned n);       // 0x41e4d0
 void __cdecl ReadPositionValue(cResourceReader* pReader, Vector3_s00c9_47d0* pOut);    // 0xae2ed0
@@ -6597,22 +6600,36 @@ cTextureAsyncQueueEntry_s00c9_47d0* __thiscall cTextureAsyncQueue::Insert(DequeI
 }
 
 // @ 0x00c95780
-void __thiscall cResourceReader::ReadPositions(SpVector<Vector3_s00c9_47d0>* pOut)
+// Attribute read callback: a vector of 3D positions.  Ends the entry with the stream's slot 0x1c (a tail call).
+namespace Simulator {
+bool Read_00c95780(ISerializerReadStream* pStream, void* pData)
 {
+    cResourceReader* pReader = (cResourceReader*)pStream;
+    SpVector<Vector3_s00c9_47d0>* pOut = (SpVector<Vector3_s00c9_47d0>*)pData;
     pOut->erase(pOut->mpBegin, pOut->mpEnd);
 
-    int count = 0;
-    EA::IO::ReadInt32(GetStream(), &count, 1, 0);
-    Vec3Vec_Reserve(pOut, count);
+    int32_t count = 0;
+    EA::IO::ReadInt32(pReader->GetStream()->GetStream(), &count, 1, 0);
+    ((Vec3VecOps*)pOut)->Reserve(count);
 
-    const unsigned n = (unsigned)count;
-    for (unsigned i = 0; i < n; ++i) {
+    for (unsigned i = 0; i < (unsigned)count; ++i) {
         Vector3_s00c9_47d0 pos(0.0f, 0.0f, 0.0f);
-        ReadPositionValue(this, &pos);
-        pOut->push_back(pos);
+        ReadPositionValue(pReader, &pos);
+        Vector3_s00c9_47d0* pEnd = pOut->mpEnd;
+        if (pEnd < pOut->mpCapacity) {
+            pOut->mpEnd = pEnd + 1;
+            if (pEnd != 0) {
+                pEnd->x = pos.x;
+                pEnd->y = pos.y;
+                pEnd->z = pos.z;
+            }
+        } else {
+            ((Vec3VecOps*)pOut)->DoInsertValue(pEnd, pos);
+        }
     }
 
-    v1c();      // finish the read (tail call in the original)
+    return pReader->v1c();
+}
 }
 
 // @ 0x00c95930
