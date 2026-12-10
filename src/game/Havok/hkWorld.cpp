@@ -507,7 +507,9 @@ void hkWorldOperationUtil_removePhantomBP(hkWorld_s0108_3400* pWorld, hkPhantom_
 void hkWorldOperationUtil_removeIslandFromDirtyList(hkWorld_s0108_3400* pWorld,
                                                     hkSimulationIsland_s0108_3400* pIsland);    // 0x0109fb40
 void hkWorldFUN_0109f280(hkWorld_s0108_3400* pWorld);                                           // 0x0109f280
-struct hkTypedBroadPhaseDispatcher_s0108_3400 { void destructBpDispatcher(); };     // 0x010cc3f0 ~hkTypedBroadPhaseDispatcher
+struct hkTypedBroadPhaseDispatcher_s0108_3400 {
+    void destructBpDispatcher(); // 0x010cc3f0 ~hkTypedBroadPhaseDispatcher
+};
 static __forceinline void releaseArray(void* pData, int sizeInBytes, uint capacityAndFlags)
 {
     if ((capacityAndFlags & 0x80000000) == 0) {

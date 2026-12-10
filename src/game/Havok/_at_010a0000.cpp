@@ -1752,8 +1752,12 @@ virtual void s29();
 };
 #define HK_MOTION_U32(m, off)  (*(uint32_t*)((char*)(m) + (off)))
 #define HK_MOTION_PTR(m, off)  (*(hkMotion_s0109_f870**)((char*)(m) + (off)))
-struct hkFixedRigidMotion : hkMotion_s0109_f870 { hkFixedRigidMotion(const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); };       // 0x01097110
-struct hkKeyframedRigidMotion : hkMotion_s0109_f870 { hkKeyframedRigidMotion(const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); };    // 0x01095B60
+struct hkFixedRigidMotion : hkMotion_s0109_f870 {
+    hkFixedRigidMotion(const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); // 0x01097110
+};
+struct hkKeyframedRigidMotion : hkMotion_s0109_f870 {
+    hkKeyframedRigidMotion(const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); // 0x01095B60
+};
 hkMotion_s0109_f870* hkRigidBody_createMotion(int motionType, const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation, float mass, const hkMatrix3_s0109_f870& inertiaLocal,
                           const hkVector4_s0109_f870& centerOfMassLocal, float linearDamping, float angularDamping); // 0x01087290
 class hkWorld_s0109_f870;
