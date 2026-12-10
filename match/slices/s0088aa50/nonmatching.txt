@@ -1,0 +1,3 @@
+0088aa50 6 schedule: same unlink and free; retail loads the node pointer and the output slot in a different order
+0088ac90 40 inline: same bucket walk; retail hoists the bucket count into ebx and returns through a stack temporary
+0088af80 31 inline: same find then insert; retail zero-fills the pair value once through eax, mine builds it with xorps
