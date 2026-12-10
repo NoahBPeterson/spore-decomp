@@ -972,17 +972,18 @@ void clock_setftime(double systime)
 namespace EA { namespace Audio { namespace Eapd {
 void sched_tick(float nexttime)
 {
-    double base;
+    double now = s_realtime;
+    double step;
     if (nexttime > 0.0f) {
-        base = s_realtime;
+        step = nexttime;
     } else {
-        base = s_systime - s_realtime;
-        if (base > (double)gTickScale)
-            nexttime = gTickScale;
+        step = now - s_systime;
+        if (step > (double)gTickScale)
+            step = gTickScale;
     }
-    s_systime = base;
-    double t = base + nexttime;
-    while (s_clocklist && s_clocklist->c_settime <= t) {
+    s_systime = now;
+    double t = step + now;
+    while (s_clocklist && s_clocklist->c_settime < t) {
         t_clock* c = s_clocklist;
         s_time = c->c_settime;
         if (c->c_set == 1)

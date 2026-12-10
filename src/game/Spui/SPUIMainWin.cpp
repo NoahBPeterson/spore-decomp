@@ -3,6 +3,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include <new>
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -40,6 +41,7 @@ extern uint32_t sCaptureUICheatId;                                          // 0
 extern uint8_t sIsZhCnLocale;                                               // 0x0164d211
 
 extern char sVtblIHandler[];                                                // 0x013eb394
+extern char sVtblGB1[];                                                     // 0x013eb384
 extern char sVtblRefCountVTemplate[];                                       // 0x013ec458
 extern char sVtblMainWinSerializable[];                                     // 0x01418838
 extern char sVtblMainWinRefCount[];                                         // 0x01418708
@@ -62,6 +64,7 @@ namespace EA {
 namespace Text {
 void __cdecl SetFontServer(FontServer* fs);                                 // 0x00885b00
 FontServer* __cdecl GetFontServer(int create);                              // 0x00885a60
+void __cdecl SetAllocator(EA::Allocator::ICoreAllocator* alloc);            // 0x008859e0
 }  // namespace Text
 namespace ResourceMan {
 Manager* __cdecl GetManager();                                              // 0x0067dcd0
@@ -74,6 +77,11 @@ void __cdecl SetManager(WindowMgr* mgr);                                    // 0
 extern "C" EA::Messaging::Server* SP_MessageServer();                       // 0x0067dcc0
 extern "C" EA::UTFWin::WindowMgr* SP_WindowManager();                       // 0x0067caa0
 extern "C" EA::Allocator::ICoreAllocator* ChooseUIAllocator(int mode);      // 0x00805510
+extern "C" void FUN_006abeb0();                                             // 0x006abeb0
+extern "C" void FUN_00f47410();                                             // 0x00f47410
+extern "C" void FUN_00900b10();                                             // 0x00900b10
+void __cdecl FUN_008a7790(void* a, void* b, void* c);                       // 0x008a7790 (ff_set_memfuncs)
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);
 
 struct IAppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1043,12 +1051,12 @@ void SPUIMainWin::Dtor()
 }
 
 // @ 0x008141b0
-SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
+SPUIMainWin* __fastcall MainWin_Ctor(SPUIMainWin* self)
 {
     self->ConstructWindowBase();
     self->mRefCountVtbl = sVtblRefCountVTemplate;
     self->mRefCount = 0;
-    self->mHandlerVtbl = sVtblIHandler;
+    self->mHandlerVtbl = sVtblGB1;
     self->mSerializableVtbl = sVtblMainWinSerializable;
     self->vtbl = &sVtblMainWinWindow;
     self->mRefCountVtbl = sVtblMainWinRefCount;
@@ -1059,7 +1067,7 @@ SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
     self->mbListenersDirty = 0;
     self->mbFlag222 = 0;
     self->mbFlag223 = 1;
-    StopwatchCtor(&self->mStopwatch, 5, 0);
+    new (&self->mStopwatch) Stopwatch(5, false);
     self->mpSlot240 = 0;
     self->mpTitleScreen = 0;
     for (int i = 0; i < 6; ++i) self->mpSlot248[i] = 0;
@@ -1082,6 +1090,28 @@ SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
     self->mpStringMan = 0;
     self->mpObject2a0 = 0;
     self->mpCursor = 0;
+    WindowListener** fixedBuf = (WindowListener**)&self->mListenerStorage[3];
+    self->mListenerStorage[1] = (uint32_t)fixedBuf;
+    self->mWindowListeners.mpEnd = fixedBuf;
+    self->mWindowListeners.mpBegin = fixedBuf;
+    self->mWindowListeners.mpCap = fixedBuf + 4;
+    self->mpPropEditor = 0;
+    self->mPropEditorInit = false;
+    self->mpDebugConsole = 0;
+    self->mbMouseEntered = 0;
+    FUN_008a7790((void*)FUN_006abeb0, (void*)FUN_00f47410, (void*)FUN_00900b10);
+    if (self->mStopwatch.mnStartTime == 0) {
+        if (self->mStopwatch.mnUnits == 1) {
+            self->mStopwatch.mnStartTime = __rdtsc();
+        } else {
+            int64_t now;
+            QueryPerformanceCounter(&now);
+            self->mStopwatch.mnStartTime = now;
+        }
+    }
+    *(uint32_t*)&self->mInputState[0] = 0;
+    self->mInputState[4] = 0;
+    EA::Text::SetAllocator(ChooseUIAllocator(1));
     return self;
 }
 
