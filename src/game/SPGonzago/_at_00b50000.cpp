@@ -590,9 +590,9 @@ struct PairTimerTable : FixedHashTable<PairTimerNode> {
     int   M_b51c20(int* key);
     PairTimerIter* M_b51cc0(PairTimerIter* out, PairTimerNode* node, PairTimerNode** slot);
     PairTimerInsert* M_b52120(PairTimerInsert* out, int* key, int* extra);   // returns `out` in eax (both paths)
-    u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
-    PairTimerNode*   FUN_00b576d0(void*);
-    void             FUN_00b4fbd0(u32_s00b5_1b00);
+    u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);   // 0x00c763d0
+    PairTimerNode*   FUN_00b576d0(void*);   // 0x00b576d0
+    void             FUN_00b4fbd0(u32_s00b5_1b00);   // 0x00b4fbd0
 };
 // Outer object that M_b51d50 and M_b51df0 run on: it embeds a PairTimerTable at +0x1858.
 struct Big {
@@ -639,6 +639,8 @@ extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
 extern "C" const float F_013f0620;                    // 0x013f0620
 extern "C" const float F_01470f1c;                    // 0x01470f1c
+extern "C" char g_154df28[];
+extern "C" char g_14614f4[];                          // 0x014614f4                          // 0x0154df28
 typedef unsigned int uint;
 struct __declspec(align(16)) Vec4_s00b5_37f0 { float x, y, z, w; };
 struct EIt { void* node; void* pad; };
@@ -1183,14 +1185,15 @@ void* g_18c6de8 = 0;  // 0x018c6de8
 // ---- items of slice s00b56fe0 end
 
 // ---- items of slice s00b5a260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct HKWorldCinfo {
-    uint8_t pad0[0x10];
+__declspec(align(16)) struct HKWorldCinfo {
+    uint32_t pad0[4];
     float   f10, f14, f18, f1c;     // +0x10
-    uint8_t pad20[0x48];
-    float   f68, f6c, f70;          // +0x68
-    uint8_t pad74[0x20];
-    uint8_t b94, b95;               // +0x94
-    uint8_t pad96[0x10];
+    uint32_t pad20[0x12];
+    uint32_t pad68;
+    float   f6c, f70, f74;          // +0x6c
+    uint32_t pad78[8];
+    uint8_t b98, b99;               // +0x98
+    uint16_t pad9a;
 
     void __thiscall ctor();                       // 0x010880e0
     void __thiscall setBroadPhaseWorldSize(float);  // 0x010881d0
@@ -1198,12 +1201,14 @@ struct HKWorldCinfo {
 struct hkBool_s00b5_a260 {
     uint8_t v;
     hkBool_s00b5_a260(int x) { v = (uint8_t)x; }
+    hkBool_s00b5_a260(const hkBool_s00b5_a260& o) { v = o.v; }
 };
 struct hkWorld_s00b5_a260 {
     uint8_t pad00[0x80];
     void*   field80;                // +0x80
     hkWorld_s00b5_a260* __thiscall CreateWorld(const HKWorldCinfo*, u32);      // 0x010840e0
     void __thiscall setCollisionFilter(void*, hkBool_s00b5_a260, int, int);    // 0x01086f80
+    void __thiscall addCollisionListener(void*);                               // 0x010834f0
 };
 struct hkGroupFilter {
     hkGroupFilter* __thiscall ctor();                    // 0x010c3cb0
@@ -2459,13 +2464,12 @@ InsertOut* TblB::DoInsertKey(InsertOut* out, const u32* key, int tag)
 // @ 0x00b51b00
 int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5, int* a6)
 {
-    char* n = (char*)a6[0];
-
     mnBucketCount = 0;
     mnElementCount = 0;
-    mRehashPolicy.mfMaxLoadFactor = 1.0f;
-    mRehashPolicy.mfGrowthFactor = *(float*)0x1470f1c;
+    mRehashPolicy.mfMaxLoadFactor = kOne;
+    mRehashPolicy.mfGrowthFactor = F_01470f1c;
     mRehashPolicy.mnNextResize = 0;
+    char* n = (char*)a6[0];
 
     mPool.mpHead = 0;
     mPool.FUN_00921260(n, 0x80, 0x10, 4, 0);
@@ -2478,7 +2482,7 @@ int PairTimerTable::M_b51b00(unsigned a0, int a1, int a2, int a3, int a4, int a5
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
         mnBucketCount = 1;
-        mpBucketArray = (PairTimerNode**)0x154df28u;
+        mpBucketArray = (PairTimerNode**)g_154df28;
         return (int)(size_t)this;
     }
 
@@ -3768,54 +3772,62 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
 // @ 0x00b54890
 cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
 {
-    EastlFixedPool pool;
+    {
+        EastlFixedPool pool;
+        pool.mpHead = 0;
+        uint8_t* nodes = mPoolBuf;
+        pool.init(nodes, 0x1000, 0x10, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0x1000;
+        pool.mpPoolEnd = nodes;
+        pool.mnNodeSize = 0x10;
+        pool.mpBucketBuffer = &mArenaHead;
+        void* p = FUN_00921340(0x101);
+        RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
+    }
+    {
     PoolScratch scratch;
-    pool.mpHead = 0;
-    uint8_t* nodes = mPoolBuf;
-    pool.init(nodes, 0x1000, 0x10, 4, 0);
-    pool.mpPoolBegin = nodes;
-    nodes += 0x1000;
-    pool.mpPoolEnd = nodes;
-    pool.mnNodeSize = 0x10;
-    pool.mpBucketBuffer = &mArenaHead;
-    void* p = FUN_00921340(0x101);
-    RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
-    scratch.mfMaxLoadFactor = 0x461c4000;
-    scratch.mfGrowthFactor = 0x40000000;
-    scratch.mnNextResize = 0;
+    scratch.mfMaxLoadFactorF = F_013f0620;
+    scratch.mfGrowthFactorF = F_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
+    scratch.mnNextResize = 0;
     m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
-    if (mnCapacity < n)
+    if (n > mnCapacity)
         Resize(n);
+    }
     return this;
 }
 
 // @ 0x00b54970
 cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
 {
-    EastlFixedPool pool;
+    {
+        EastlFixedPool pool;
+        pool.mpHead = 0;
+        uint8_t* nodes = mPoolBuf;
+        pool.init(nodes, 0x80, 0x10, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0x80;
+        pool.mpPoolEnd = nodes;
+        pool.mnNodeSize = 0x10;
+        pool.mpBucketBuffer = &mArenaHead;
+        void* p = FUN_00921340(9);
+        RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
+    }
+    {
     PoolScratch scratch;
-    pool.mpHead = 0;
-    uint8_t* nodes = mPoolBuf;
-    pool.init(nodes, 0x80, 0x10, 4, 0);
-    pool.mpPoolBegin = nodes;
-    nodes += 0x80;
-    pool.mpPoolEnd = nodes;
-    pool.mnNodeSize = 0x10;
-    pool.mpBucketBuffer = &mArenaHead;
-    void* p = FUN_00921340(9);
-    RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
-    scratch.mfMaxLoadFactor = 0x461c4000;
-    scratch.mfGrowthFactor = 0x40000000;
-    scratch.mnNextResize = 0;
+    scratch.mfMaxLoadFactorF = F_013f0620;
+    scratch.mfGrowthFactorF = F_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
+    scratch.mnNextResize = 0;
     m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
-    if (mnCapacity < n)
+    if (n > mnCapacity)
         Resize(n);
+    }
     return this;
 }
 
@@ -4188,27 +4200,26 @@ void __thiscall HavokSystem::FUN_00b5a2d0()
 void __thiscall HavokSystem::FUN_00b5a410()
 {
     HKWorldCinfo cinfo;
-    uint8_t      buf[4];
+    char         buf;
 
     cinfo.ctor();
     cinfo.f10 = 0.0f;
     cinfo.f14 = 0.0f;
     cinfo.f18 = 0.0f;
     cinfo.f1c = 0.0f;
-    cinfo.b94 = 1;
-    cinfo.b95 = DAT_01569a94;
+    cinfo.b98 = 1;
+    cinfo.b99 = DAT_01569a94;
     cinfo.setBroadPhaseWorldSize(DAT_0156b6ec * DAT_013eb95c);
-    cinfo.f70 = DAT_01569aa0;
-    cinfo.f68 = DAT_01569a98;
-    cinfo.f6c = DAT_01569a9c;
+    cinfo.f74 = DAT_01569aa0;
+    cinfo.f6c = DAT_01569a98;
+    cinfo.f70 = DAT_01569a9c;
 
-    void** memvt = *(void***)DAT_016e4178;
-    void* block = ((VFnAlloc)memvt[0x10 / 4])(DAT_016e4178, 0x2f0, 0x2c);
+    void* block = ((VFnAlloc)(*(void***)DAT_016e4178)[0x10 / 4])(DAT_016e4178, 0x2f0, 0x2c);
     *(uint16_t*)((uint8_t*)block + 4) = 0x2f0;
     DAT_0167ecd0 = ((hkWorld_s00b5_a260*)block)->CreateWorld(&cinfo, 0x765c);
     registerAllAgents(*(void**)((uint8_t*)DAT_0167ecd0 + 0x80));
 
-    void* raw = ((VFnAlloc)memvt[0x10 / 4])(DAT_016e4178, 0x9c, 0x24);
+    void* raw = ((VFnAlloc)(*(void***)DAT_016e4178)[0x10 / 4])(DAT_016e4178, 0x9c, 0x24);
     *(uint16_t*)((uint8_t*)raw + 4) = 0x9c;
     hkGroupFilter* filter = ((hkGroupFilter*)raw)->ctor();
     filter->FUN_010c3c60(-2, -2);
@@ -4257,12 +4268,12 @@ void __thiscall HavokSystem::FUN_00b5a410()
 
     void* obj = FUN_006abeb0(0x196c);
     if (obj != 0) {
-        *(void**)obj = (void*)0x14614f4;
-        FUN_00b54890((void*)((uint8_t*)obj + 4), buf, buf);
-        FUN_00b54970((void*)((uint8_t*)obj + 0x1858), buf, buf);
+        *(void**)obj = (void*)g_14614f4;
+        ((cPoolHolderB*)((uint8_t*)obj + 4))->Init((int)&buf, (int)&buf);
+        ((cPoolHolderC*)((uint8_t*)obj + 0x1858))->Init((int)&buf, (int)&buf);
     }
     DAT_0167ecdc = obj;
-    FUN_010834f0(DAT_0167ecd0, obj);
+    ((hkWorld_s00b5_a260*)DAT_0167ecd0)->addCollisionListener(obj);
 }
 
 // @ 0x00b5a750

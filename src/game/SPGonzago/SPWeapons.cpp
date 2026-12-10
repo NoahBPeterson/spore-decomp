@@ -1957,11 +1957,13 @@ int  __fastcall FUN_00c30c80(void* self);                 // 0x00c30c80
 void __fastcall FUN_00bdbc20(void* self, int dummy, int a); // 0x00bdbc20
 void* __cdecl do_copy(void* first, void* last, void* dst); // 0x006782c0
 void* __cdecl eastl_vector_insert(void* dst, void* pos, unsigned int bytes); // 0x011e0744
-void* __cdecl EAAllocate(unsigned int size, const char* file, int a, int b, int c, int line); // 0x00f473a0
-int   __fastcall FUN_00829110(void* self, int dummy, int a, int b, int c); // 0x00829110
-int   __fastcall FUN_00ac97a0(void* self, int dummy, void* a, void* b);    // 0x00ac97a0
-int   __fastcall FUN_00ea0350(void* self, int dummy, void* a, void* b, void* c); // 0x00ea0350
-int   __fastcall FUN_00b2ac90(void* self, int dummy, int count, void* src, void* dst); // 0x00b2ac90
+void* __cdecl EAAllocate(unsigned int size, const char* file, int a, int b, const void* alloc, int line); // 0x00f473a0
+extern "C" char g_13ebb38[];  // 0x013ebb38  allocator name
+extern "C" char g_13f09b4[];  // 0x013f09b4  "Simulator"
+void* __cdecl UninitCopyRefs5(void* res, void* first, void* last, void* dest, void* junk);   // 0x00829110
+void* __cdecl FUN_00ac97a0(void* first, void* last, void* destEnd);    // 0x00ac97a0
+void  __cdecl FUN_00ea0350(void* first, void* last, const void* value); // 0x00ea0350
+void  __cdecl FUN_00b2ac90(void* first, unsigned int n, const void* value, void* junk); // 0x00b2ac90
 void* __fastcall SpVector_erase(void* self, int dummy, void* first, void* last); // 0x0050f740
 void  __fastcall SpVector_DoInsertValue(void* self, int dummy, void* pos, const Vector3* val); // 0x004b5ad0
 int       __fastcall cSPTimer_IsRunning(void* self);                 // 0x00feba90
@@ -6130,39 +6132,44 @@ int __fastcall FUN_00cbbdc0(int s)
 }
 
 // @ 0x00cbc200
-void __fastcall FUN_00cbc200(int* v, int dummy, int pos, int count, int* val)
+// vector<IRef*>::insert(pos, count, const value&): count copies of *pValue inserted at pos.
+struct FillRefObj { virtual void AddRef(); virtual void Release(); };
+void __fastcall FUN_00cbc200(int* v, int dummy, int pos, int count, int* pValue)
 {
-	int obj = *val;
-	if (obj != 0)
-		(*(void (__fastcall**)(void*, int))(*(int*)obj))((void*)obj, 0);
-
 	unsigned int have = (unsigned int)((v[2] - v[1]) >> 2);
 	if ((unsigned int)count <= have)
 	{
 		if (count == 0)
 			return;
 
-		int begin = pos;
-		unsigned int tail = (unsigned int)((v[1] - begin) >> 2);
+		FillRefObj* obj = (FillRefObj*)*pValue;
+		int tmp = (int)obj;
+		if (obj != 0)
+			obj->AddRef();
+
+		int oldEnd = v[1];
+		unsigned int tail = (unsigned int)((oldEnd - pos) >> 2);
 		if ((unsigned int)count < tail)
 		{
-			int src = v[1] - count * 4;
-			FUN_00829110((void*)0, 0, src, v[1], v[1]);
+			int src = oldEnd - count * 4;
+			int* res;
+			UninitCopyRefs5(&res, (void*)src, (void*)oldEnd, (void*)oldEnd, (void*)pos);
 			v[1] += count * 4;
-			FUN_00ac97a0((void*)0, 0, (void*)src, (void*)v[1]);
-			FUN_00ea0350((void*)0, 0, (void*)begin, (void*)(begin + count * 4), (void*)0);
+			FUN_00ac97a0((void*)pos, (void*)src, (void*)oldEnd);
+			FUN_00ea0350((void*)pos, (void*)(pos + count * 4), &tmp);
 		}
 		else
 		{
-			FUN_00b2ac90((void*)0, 0, count - tail, (void*)v[1], (void*)val);
+			FUN_00b2ac90((void*)oldEnd, count - tail, &tmp, (void*)pos);
 			v[1] += (count - tail) * 4;
-			FUN_00829110((void*)0, 0, begin, v[1], v[1]);
+			int* res;
+			UninitCopyRefs5(&res, (void*)pos, (void*)oldEnd, (void*)v[1], (void*)pos);
 			v[1] += tail * 4;
-			FUN_00ea0350((void*)0, 0, (void*)begin, (void*)v[1], (void*)0);
+			FUN_00ea0350((void*)pos, (void*)oldEnd, &tmp);
 		}
 
 		if (obj != 0)
-			(*(void (__fastcall**)(void*, int))(*(int*)obj + 4))((void*)obj, 0);
+			obj->Release();
 		return;
 	}
 
@@ -6176,19 +6183,19 @@ void __fastcall FUN_00cbc200(int* v, int dummy, int pos, int count, int* val)
 
 	int* mem = 0;
 	if (cap2 != 0)
-		mem = (int*)EAAllocate(cap2 * 4, "Simulator", 0, 0, 0, 0xd1);
+		mem = (int*)EAAllocate(cap2 * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
 
-	int* dst = (int*)eastl_vector_insert(mem, (void*)v[0], (unsigned int)((pos - v[0]) & ~3));
-	(void)dst;
-	FUN_00b2ac90((void*)0, 0, count, (void*)val, (void*)pos);
-	FUN_00b2ac90((void*)0, 0, (v[1] - pos) >> 2, (void*)pos, (void*)(pos + count * 4));
-	eastl_vector_insert((void*)(pos + count * 4), (void*)pos, (unsigned int)(v[1] - pos));
+	int headBytes = pos - v[0];
+	int* newPos = (int*)eastl_vector_insert(mem, (void*)v[0], (unsigned int)headBytes) + (headBytes >> 2);
+	FUN_00b2ac90(newPos, count, pValue, (void*)pos);
+	int tailBytes = v[1] - pos;
+	int* newEnd = (int*)eastl_vector_insert(newPos + count, (void*)pos, (unsigned int)tailBytes) + (tailBytes >> 2);
 
 	if (v[0] != 0 && v[0] != v[4])
 		operator_delete((void*)v[0]);
 
 	v[0] = (int)mem;
-	v[1] = (int)(mem + used + count);
+	v[1] = (int)newEnd;
 	v[2] = (int)(mem + cap2);
 }
 

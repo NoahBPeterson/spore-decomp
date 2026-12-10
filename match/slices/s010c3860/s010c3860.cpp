@@ -202,31 +202,32 @@ class hkGroupFilterBase
 public:
     char pad[0x1c];
     uint32_t m_groupBits[32];           // +0x1c
-    void testEnabled(hkBool* out, uint32_t c, uint32_t d) const;
+    hkBool* testEnabled(hkBool* out, uint32_t c, uint32_t d) const;   // returns out (eax)
     void disableCollisionsBetween(uint32_t a, uint32_t b);   // 0x010c3c60
 };
 
 // @ 0x010c3b80
-void hkGroupFilterBase::testEnabled(hkBool* out, uint32_t c, uint32_t d) const
+hkBool* hkGroupFilterBase::testEnabled(hkBool* out, uint32_t c, uint32_t d) const
 {
     if ((((c ^ d) & 0xffff0000u) != 0) || ((c & 0xffff0000u) == 0))
     {
         uint32_t bit = 1u << (d & 0x1f);
         uint32_t word = m_groupBits[c & 0x1f];
         out->m_bool = (word & bit) != 0;
-        return;
+        return out;
     }
     if ((((d >> 5) ^ c) & 0x3e0u) == 0)
     {
         out->m_bool = 0;
-        return;
+        return out;
     }
     if ((((c >> 5) ^ d) & 0x3e0u) == 0)
     {
         out->m_bool = 0;
-        return;
+        return out;
     }
     out->m_bool = 1;
+    return out;
 }
 
 // ---------------------------------------------------------------------------
