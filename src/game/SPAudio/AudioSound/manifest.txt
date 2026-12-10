@@ -36,3 +36,6 @@
 ../src/game/SPAudio/AudioSound.cpp  ?RouteImpl@RetailAudioSound@@QAEXIIPAUIRetailAudioPrimitive@@@Z  00a1e1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?FindZone@ResourceInstrumentBank@Audio@EA@@QAE_NHHAAUtInstrumentZone@23@@Z  00a1b160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ConfigureNoteImpl@RetailAudioSound@@QAEDXZ  00a1eb50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ??0RetailAudioSound@@QAE@XZ  00a1fbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ctor@HashTableCtorSmall@@QAEPAXIABUAudioHashTag@@0000PAX@Z  00a1cdb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?ctor@HashTableCtorLarge@@QAEPAXIABUAudioHashTag@@0000PAX@Z  00a1ce60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
