@@ -20,7 +20,6 @@ extern char g_szPtrLine[];          // 0x01459b40 "%s (ptr 0x%08x)\n"
 extern char g_szDots[];             // 0x01459b38 "... \n"
 void* __cdecl SP_BehaviorManager();                              // 0x00b3d260
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
-void __cdecl FUN_00454cb0(void* pString, const char* pBegin, const char* pEnd); // 0x00454cb0 assign
 
 // TODO(rewrite): stand-in for the behavior manager SP_BehaviorManager() returns (no header yet)
 struct tBehaviorManager {
@@ -248,7 +247,7 @@ cInteraction* cInteractionAgent::GetActiveInteraction() const
 // @ 0x00abfbe0
 void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char, eastl::allocator>* pString) const
 {
-    FUN_00454cb0(pString, g_szStackHeader, g_szEmptyText);
+    pString->assign(g_szStackHeader, g_szEmptyText);
     EA::AutoRefCount<cInteraction>* pSlot = mDebugInteractionDeque.mItEnd.mpCurrent;
     EA::AutoRefCount<cInteraction>* pBlockEnd = mDebugInteractionDeque.mItEnd.mpEnd;
     EA::AutoRefCount<cInteraction>* pLastBlock = mDebugInteractionDeque.mItEnd.mpBegin;
