@@ -2151,6 +2151,7 @@ struct cGlobalOptions {
     void  CreateDialog();                            // 0x00e02430
     void* GetAccessFlags();                          // 0x00ff0420
     void  Enable(int a);                             // 0x00e018c0
+    void  OnClick2();                                // 0x00e02e80
 };
 struct cInventory { void ToggleExpanded(); };        // 0x005cb380
 struct cMenu {
@@ -2189,7 +2190,7 @@ cAchievements* __stdcall AchievementsController(uint32_t id, int count);  // 0x0
 struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
     virtual void b0();                               // +0x00
-    virtual bool DoBadgeMessage(int key, void* data, int unused);   // +0x04
+    virtual bool DoBadgeMessage(int key, void* data);   // +0x04 (ret 8)
     Panel_s00ed_6720* panel() { return (Panel_s00ed_6720*)((char*)this - 0x10); }
 };
 struct Panel_s00ed_6720 {                                       // primary object (cSPUIBadges)
@@ -5170,10 +5171,9 @@ void Panel_s00ed_6720::Deactivate2()
 }
 
 // @ 0x00ed6bf0
-bool PanelBase::DoBadgeMessage(int key, void* data, int unused)
+bool PanelBase::DoBadgeMessage(int key, void* data)
 {
     Panel_s00ed_6720* p = panel();
-    (void)unused;
     char* pb = (char*)data;
 
     if (key == 0x30c11c7) {
@@ -5195,7 +5195,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data, int unused)
 
     if (key == 0x462c656) {
         if (p->GetKey() != 0x7eaf739) {
-            switch (p->mMode68) {
+            switch (p->mMode) {
             case 1: case 3: case 4: case 6: case 7:
                 p->DropSelection();
                 break;
@@ -5271,7 +5271,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data, int unused)
             return false;
         p->Select(1);
         if (FUN_00e00ac0_s00ed_6720())
-            p->mMenu->OnClick2();
+            p->mOptions44->OnClick2();
         if (p->mOwned84 != 0) {
             void* o = p->mOwned84;
             p->mOwned84 = 0;
@@ -5318,9 +5318,9 @@ bool PanelBase::DoBadgeMessage(int key, void* data, int unused)
             p->ShowCallout();
             return false;
         }
-        void* where = (p != 0) ? (char*)p + 4 : 0;
+        void* where = (p != 0) ? (char*)p + 0xc : 0;
         UI_CalloutMessageBox(where, &g_15ac184);
-        p->mKey4c.a = g_15ac184.a;
+        p->mKey4c.c = g_15ac184.a;
         return false;
     }
 
