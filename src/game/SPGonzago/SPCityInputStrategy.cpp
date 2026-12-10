@@ -51,6 +51,10 @@ void* __cdecl FUN_00b30d70();                                     // 0x00b30d70
 SP::cGameNounManager* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 void* __cdecl FUN_00b3d280();                                     // 0x00b3d280
 struct CityElemKey;
+struct OriginCompare {                                             // compares two elements by distance from the origin
+    float x, y, z;
+    bool Compare(void* a, void* b);                                // 0x00ac0730 (thiscall, this = the origin)
+};
 struct CityElemCompare {
     float x, y, z;                                                  // the reference position the order is measured from
     bool FUN_00ac0730(CityElemKey* a, CityElemKey* b) const;       // 0x00ac0730
@@ -179,18 +183,17 @@ extern "C" void* __cdecl FUN_00b3d290();                          // 0x00b3d290
 extern "C" void* __cdecl FUN_00b3d320();                          // 0x00b3d320
 extern "C" void* __cdecl FUN_00ac15e0(void* o);                   // 0x00ac15e0
 extern "C" void  __cdecl FUN_00afba10(void* o);                   // 0x00afba10
-extern "C" int   __cdecl FUN_00af9dd0(float f, int n);            // 0x00af9dd0
+extern "C" long double __cdecl FUN_00af9dd0(float f, int n);   // 0x00af9dd0
 extern "C" void  __cdecl FUN_00af9cf0(float* center, float r, float* facing, float altitude);  // cActionCircle::SetAtCenter
 extern "C" void  __cdecl FUN_00afef10(int a, float f);            // 0x00afef10
 extern "C" void* __cdecl FUN_00af1450(void* o);                   // TimerOwner::Add
 extern "C" void  __cdecl FUN_00b2af00(void* a, void* b);          // 0x00b2af00 swap
-extern "C" void  __fastcall FUN_00b1dfc0(void* o, void* edx);      // 0x00b1dfc0
-extern "C" void  __cdecl FUN_00cf1380(void* base, int dummy, int pos);     // 0x00cf1380 heap-replace
-extern "C" void  __cdecl FUN_00cf1e70(int* a, int* b, float f, float g, float h);  // 0x00cf1e70
-extern "C" void  __cdecl FUN_00cf1ee0(int* a, int* b, float f, float g, float h);  // 0x00cf1ee0
+extern "C" void  __cdecl FUN_00b1dfc0(void* o);                   // 0x00b1dfc0
+extern "C" void  __cdecl FUN_00cf1e70(void** pFirst, void** pMiddle, OriginCompare compare);  // 0x00cf1e70
+extern "C" void  __cdecl FUN_00cf1ee0(void** pFirst, void** pMiddle, OriginCompare compare);  // 0x00cf1ee0
 extern "C" void* __cdecl FUN_00cf7500(void* o);                   // 0x00cf7500
 extern "C" void* __cdecl FUN_00579a90(const wchar_t* s);          // 0x00579a90 RangeInitialize
-extern "C" void* __cdecl FUN_0067cab0();                          // 0x0067cab0 GetCursorTable
+extern "C" void* __cdecl FUN_0067cab0();                          // 0x0067cab0
 extern "C" void  __cdecl FUN_00e25bd0(void* vec, void* first, void* last);  // vector::erase
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern float gZeroF;              // 0x01485378  0.0f
@@ -233,14 +236,13 @@ namespace SP {
 void WStr::RangeInit(const wchar_t* s) { FUN_00579a90(s); }
 }
 namespace SP {
-void __cdecl FUN_00cf1ca0(int* first, int top, int last, int pos, AutoRefCount* pivot, CityElemCompare compare);
+void __cdecl FUN_00cf1ca0(void** pFirst, int nTop, int nLen, int nHole, void* pValue, OriginCompare compare);
 }
 namespace SP {
 class cCityInputStrategy_s00cf_1ca0
 {
   public:
     bool RestoreCommunityEditorOrShopping(int id);          // 0x00cf1f50 (ret 4)
-    bool EndSelection(const Vec3_s00cf_1ca0* dir, const void* picked);  // 0x00cf2520 (ret 0xc)
     void SetDefaultPickPriorities();                        // 0x00cf28f0
 
     unsigned char pad000[0x80];
@@ -649,6 +651,7 @@ struct Vehicle {                   // SP::cVehicle (fields used here)
     void Func_CAC0E0(Vec3_s00cf_2fd0 pos, int n);            // 0x00cac0e0 (ret 0x10)
     void SetTimer(int t);                         // 0x00c9ee30 (ret 4)
     bool Func_CA8340(void* x);                    // 0x00ca8340 (ret 4)
+    bool CanOccupyTerrain(const Vec3_s00cf_2fd0* pPos);   // 0x00c9e960 (ret 4)
 };
 struct TerrainSphere {
     void Func_C77BF0(uint32_t id);  // 0x00c77bf0 (ret 4)
@@ -762,6 +765,7 @@ struct CityInputStrategy_s00cf_2fd0 {
     void ToggleTribeBanning();                            // 0x00cf2fd0 (ret 0)
     void ToggleCityBanning();                             // 0x00cf3040 (ret 0)
     bool HandleMenuItem(int id);
+    bool EndSelection(int nUnused, uint32_t nFlags, const Vec3_s00cf_1ca0* pDir);   // 0x00cf2520 (ret 0xc)
 };
 struct PathMgr {                       // singleton behind 0x00b3d290
     char pad[0x48];
@@ -814,6 +818,7 @@ struct IdSource {
 };
 struct PlanetModel {
     int GetContinent(const Vec3_s00cf_3bf0* pos);  // 0x00b88590
+    void* FUN_00b7f190(void* pOut, const void* pDir);   // 0x00b7f190 (BuildSurfaceOrientation, ret 8)
 };
 struct EventLog {
     void RemoveAllEventsOfSameType(uint32_t type, int a, int b);  // 0x00dd7620
@@ -1187,7 +1192,7 @@ void** __cdecl FUN_00cf1280(void** param_1, void** param_2, void** param_3,
 
 // @ 0x00cf1380
 void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_4,
-                          CityElemCompare compare)
+                          OriginCompare compare)
 {
     i32 iVar4 = param_3;
     i32 iParent = (iVar4 - 1) >> 1;
@@ -1195,8 +1200,8 @@ void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_
     {
         do
         {
-        u8 less = compare((CityElemKey*)(param_1[iParent] ? (void*)((u8*)param_1[iParent] + 0x34) : 0),
-                          (CityElemKey*)(param_4 ? (void*)((u8*)param_4 + 0x34) : 0));
+        u8 less = compare.Compare(param_1[iParent] ? (void*)((u8*)param_1[iParent] + 0x34) : 0,
+                                  param_4 ? (void*)((u8*)param_4 + 0x34) : 0);
         if (!less)
             break;
         void* a = param_1[iParent];
@@ -1602,44 +1607,45 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
 
 // @ 0x00cf1ca0
 namespace SP {
-void __cdecl FUN_00cf1ca0(int* first, int top, int last, int pos, AutoRefCount* pivot, CityElemCompare compare)
+void __cdecl FUN_00cf1ca0(void** pFirst, int nTop, int nLen, int nHole, void* pValue, OriginCompare compare)
 {
-    int* base = first;
-    int i = pos;
-    int child = i * 2 + 2;
-    while (child < last) {
-        int l = *(int*)((char*)base + (child - 1) * 4);
-        void* lp = (l == 0) ? 0 : (void*)(l + 0x34);
-        int r = *(int*)((char*)base + child * 4);
-        void* rp = (r == 0) ? 0 : (void*)(r + 0x34);
-        if (compare((CityElemKey*)rp, (CityElemKey*)lp)) {
-            child = i * 2 + 1;
+    int nChild = nHole * 2 + 2;
+    while (nChild < nLen) {
+        void* pLeft = pFirst[nChild - 1];
+        void* pLeftKey = pLeft ? (void*)((u8*)pLeft + 0x34) : 0;
+        void* pRight = pFirst[nChild];
+        void* pRightKey = pRight ? (void*)((u8*)pRight + 0x34) : 0;
+        if (compare.Compare(pRightKey, pLeftKey))
+            nChild--;
+        void* pNew = pFirst[nChild];
+        void* pOld = pFirst[nHole];
+        if (pNew != pOld) {
+            if (pNew)
+                (**(void (__thiscall***)(void*))pNew)(pNew);
+            pFirst[nHole] = pNew;
+            if (pOld)
+                Release(pOld);
         }
-        AutoRefCount* cl = (AutoRefCount*)*(int*)((char*)base + child * 4);
-        AutoRefCount* ci = (AutoRefCount*)*(int*)((char*)base + i * 4);
-        if (cl != ci) {
-            if (cl) cl->AddRef();
-            *(int*)((char*)base + i * 4) = (int)cl;
-            if (ci) ci->Release();
-        }
-        i = child;
-        child = i * 2 + 2;
+        nHole = nChild;
+        nChild = nChild * 2 + 2;
     }
-    if (child == last) {
-        AutoRefCount* cl = (AutoRefCount*)*(int*)((char*)base + (child - 1) * 4);
-        AutoRefCount* ci = (AutoRefCount*)*(int*)((char*)base + i * 4);
-        if (cl != ci) {
-            if (cl) cl->AddRef();
-            *(int*)((char*)base + i * 4) = (int)cl;
-            if (ci) ci->Release();
+    if (nChild == nLen) {
+        void* pNew = pFirst[nChild - 1];
+        void* pOld = pFirst[nHole];
+        if (pNew != pOld) {
+            if (pNew)
+                (**(void (__thiscall***)(void*))pNew)(pNew);
+            pFirst[nHole] = pNew;
+            if (pOld)
+                Release(pOld);
         }
-        i = child - 1;
+        nHole = nChild - 1;
     }
-    if (pivot)
-        pivot->AddRef();
-    FUN_00cf1380((void**)base, top, i, pivot, compare);
-    if (pivot)
-        pivot->Release();
+    if (pValue)
+        (**(void (__thiscall***)(void*))pValue)(pValue);
+    FUN_00cf1380(pFirst, nTop, nHole, pValue, compare);
+    if (pValue)
+        Release(pValue);
 }
 }  // namespace SP
 
@@ -1704,33 +1710,35 @@ CityElemRef* FUN_00cf2010(CityElemRef* first, CityElemRef* last, CityElemRef piv
 
 // @ 0x00cf20b0
 namespace SP {
-void __cdecl FUN_00cf20b0(int* first, int* last, int* value, CityElemCompare compare)
+void __cdecl FUN_00cf20b0(void** pFirst, void** pMiddle, void** pLast, OriginCompare compare)
 {
-    FUN_00cf1e70(first, last, compare.x, compare.y, compare.z);
-    int* p = last;
-    while (p < value) {
-        int lp = (*first == 0) ? 0 : *first + 0x34;
-        int vp = (*p == 0) ? 0 : *p + 0x34;
-        if (!compare((CityElemKey*)vp, (CityElemKey*)lp)) {
-            p++;
+    FUN_00cf1e70(pFirst, pMiddle, compare);
+    for (void** p = pMiddle; p < pLast; p++) {
+        void* pFirstElem = *pFirst;
+        void* pFirstKey = pFirstElem ? (void*)((u8*)pFirstElem + 0x34) : 0;
+        void* pElem = *p;
+        void* pElemKey = pElem ? (void*)((u8*)pElem + 0x34) : 0;
+        if (!compare.Compare(pElemKey, pFirstKey))
             continue;
+        void* pValue = *p;
+        if (pValue)
+            (**(void (__thiscall***)(void*))pValue)(pValue);
+        void* pTop = *pFirst;
+        void* pOld = *p;
+        if (pTop != pOld) {
+            if (pTop)
+                (**(void (__thiscall***)(void*))pTop)(pTop);
+            *p = pTop;
+            if (pOld)
+                Release(pOld);
         }
-        AutoRefCount* save = (AutoRefCount*)*p;
-        if (save) save->AddRef();
-        AutoRefCount* cur = (AutoRefCount*)*first;
-        AutoRefCount* oth = (AutoRefCount*)*p;
-        if (cur != oth) {
-            if (cur) cur->AddRef();
-            *p = (int)cur;
-            if (oth) oth->Release();
-        }
-        if (save)
-            save->AddRef();
-        FUN_00cf1ca0(first, 0, (int)(last - first), 0, save, compare);
-        if (save) save->Release();
-        p++;
+        if (pValue)
+            (**(void (__thiscall***)(void*))pValue)(pValue);
+        FUN_00cf1ca0(pFirst, 0, (int)(pMiddle - pFirst), 0, pValue, compare);
+        if (pValue)
+            Release(pValue);
     }
-    FUN_00cf1ee0(first, last, compare.x, compare.y, compare.z);
+    FUN_00cf1ee0(pFirst, pMiddle, compare);
 }
 }  // namespace SP
 
@@ -1773,60 +1781,107 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 }
 }  // namespace SP
 
-// @ 0x00cf2520
+struct CurMgr_s00cf_2520 {
+    char FindLocal(uint32_t nId);                                   // 0x00801bb0 (ret 4)
+};
 namespace SP {
-bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, const void* picked)
-{
-    (void)picked;
-    int success = 0;
+struct cActionCircleSlot_s00cf_2520 {                               // tSlot, 0x18 bytes
+    uint8_t mbOccupied;                                             // +0x00
+    uint8_t mPad01[0x0b];                                           // +0x01
+    Vec3_s00cf_2fd0 mPos;                                           // +0x0c
+    void FUN_00afa030(Vehicle* pVehicle);                           // 0x00afa030 (tSlot::Reserve, ret 4)
+};
+class cActionCircle_s00af_ab70 {
+  public:
+    cActionCircle_s00af_ab70();                                     // 0x00afba10
+    ~cActionCircle_s00af_ab70();                                    // 0x00afbad0
+    void FUN_00af9cf0(const Vec3_s00cf_1ca0* pCenter, float fRadius, const Vec3_s00cf_1ca0* pFacing,
+                      float fAltitude);                             // 0x00af9cf0 (SetAtCenter, ret 0x10)
+    void FUN_00afef10(uint32_t nA, float fB);                       // 0x00afef10 (ret 8)
 
-    TerrainCursor* c = (TerrainCursor*)GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, int))(*(char**)c + 0xb8))[0](c, 0);
-    c = (TerrainCursor*)GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*))(*(char**)c + 0xa4))[0](c);
-    c = (TerrainCursor*)GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xac))[0](c, 1.0f);
-    c = (TerrainCursor*)GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xb0))[0](c, 1.0f);
-
-    void* mgr = FUN_0067cab0();
-    FUN_00801bb0(mgr, 0, 0x1002);
-
-    if ((success & 2) == 0) {
-        return success;
-    }
-
-    // gather the picked spatial list
-    RefList list;
-    list.mBegin = 0; list.mEnd = 0; list.mCap = 0;
-    c = (TerrainCursor*)GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, void*))(*(char**)c + 0x5c))[0](c, &list);
-
-    if (list.mBegin == list.mEnd) {
-        success = 1;
-    } else {
-        float len2 = dir->x * dir->x + dir->y * dir->y + dir->z * dir->z;
-        if (len2 > gZeroF) {
-            // build a circle at the picked position and try to place vehicles
-            FUN_00b3d290();
-            void* gd = FUN_00ac15e0(0);
-            FUN_00afba10(0);
-            int n = FUN_00af9dd0(16.0f, (int)((char*)list.mEnd - (char*)list.mBegin) >> 2);
-            Vec3_s00cf_1ca0 facing = gSurfaceDir;
-            void* planet = FUN_00b3d350();
-            FUN_00b7f190(planet, &facing, dir);
-            FUN_00af9cf0((float*)dir, (float)n + 16.0f, (float*)&facing, 0.0f);
-            FUN_00afef10(0, 16.0f);
-            char* vec = (char*)this + 0xe8;
-            void* first = *(void**)(vec);
-            void* last  = *(void**)(vec + 4);
-            FUN_00e25bd0(vec, first, last);
-        }
-    }
-    (void)success;
-    return false;
-}
+    uint8_t mPad00[0x50];                                           // +0x00
+    cActionCircleSlot_s00cf_2520* mpSlotsBegin;                     // +0x50
+    cActionCircleSlot_s00cf_2520* mpSlotsEnd;                       // +0x54
+    uint8_t mPad58[0x0c];                                           // +0x58
+};
 }  // namespace SP
+extern int g_1581994;                                               // 0x01581994
+extern const float g_14763b0;                                       // 0x014763b0 (16.0f)
+
+// @ 0x00cf2520
+bool CityInputStrategy_s00cf_2fd0::EndSelection(int nUnused, uint32_t nFlags, const Vec3_s00cf_1ca0* pDir)
+{
+    (void)nUnused;
+    bool bSuccess = false;
+    VC1<void, int>(GetGameTerrainCursor(), 0xb8, 0);
+    VC0<void>(GetGameTerrainCursor(), 0xa4);
+    VC1<void, float>(GetGameTerrainCursor(), 0xac, 1.0f);
+    VC1<void, float>(GetGameTerrainCursor(), 0xb0, 1.0f);
+    ((CurMgr_s00cf_2520*)FUN_0067cab0())->FindLocal(0x1002);
+
+    if (nFlags & 2) {
+        ObjVec list;
+        VC1<void, void*>(GetGameTerrainCursor(), 0x5c, &list);
+        if (list.mpBegin == list.mpEnd) {
+            bSuccess = true;
+        } else {
+            float fLength2 = pDir->x * pDir->x + pDir->y * pDir->y + pDir->z * pDir->z;
+            if (fLength2 > 0.0f) {
+                int nPlaced = 0;
+                int nStamp = GetIdSource()->NextId();
+                SP::cActionCircle_s00af_ab70 circle;
+                float fRadius = (float)(FUN_00af9dd0(8.0f, (int)(list.mpEnd - list.mpBegin)) + g_14763b0);
+                Vec3_s00cf_1ca0 vFacing = gSurfaceDir;
+                Vec3_s00cf_1ca0 vSurface;
+                GetPlanetModel()->FUN_00b7f190(&vSurface, pDir);
+                circle.FUN_00af9cf0(pDir, fRadius, &vFacing, 0.0f);
+                circle.FUN_00afef10(0, 8.0f);
+                mSelected.erase(mSelected.mpBegin, mSelected.mpEnd);
+
+                Obj** ppIter = list.mpBegin;
+                while (ppIter != list.mpEnd) {
+                    Obj* pObject = *ppIter;
+                    if (pObject != 0) {
+                        Vehicle* pVehicle = VC1<Vehicle*, uint32_t>(pObject, 0xb8, 0x137e8e0);
+                        if (pVehicle != 0 && pVehicle->CanOccupyTerrain((const Vec3_s00cf_2fd0*)pDir)) {
+                            Vec3_s00cf_2fd0 vTarget;
+                            vTarget.x = pDir->x;
+                            vTarget.y = pDir->y;
+                            vTarget.z = pDir->z;
+                            int nSlots = (int)(circle.mpSlotsEnd - circle.mpSlotsBegin);
+                            for (int i = 0; i < nSlots; i++) {
+                                SP::cActionCircleSlot_s00cf_2520* pSlot = &circle.mpSlotsBegin[i];
+                                if (pSlot->mbOccupied == 0 && pVehicle->CanOccupyTerrain(&pSlot->mPos)) {
+                                    pSlot->FUN_00afa030(pVehicle);
+                                    vTarget = pSlot->mPos;
+                                    break;
+                                }
+                            }
+                            nPlaced++;
+                            pVehicle->SetTimer(nStamp);
+                            pVehicle->Func_CAC0E0(vTarget, (nPlaced >= g_1581994) ? 2 : 1);
+                            CivModeStrategy_s00cf_3bf0* pStrategy = GetCivModeStrategy_s00cf_3bf0();
+                            if (pStrategy->HasCivTutorialOccurred(0x64e667b))
+                                pStrategy->DoNextCivTutorial(0x64e667d, 1);
+                        }
+                    }
+                    ppIter++;
+                }
+                if (nPlaced > 0) {
+                    ((SP::PickWorld*)FUN_00b3d240())->v60((void*)0x1d1109f, (void*)pDir, (void*)&gSurfaceDir);
+                    AudioSystem* pAudio = GetSystemAT();
+                    KillSetiEffects(0xc45c1574, pAudio ? pAudio->GetToken() : 0);
+                } else {
+                    AudioSystem* pAudio = GetSystemAT();
+                    KillSetiEffects(0x594303b7, pAudio ? pAudio->GetToken() : 0);
+                }
+            }
+        }
+        list.Destroy();
+    }
+    VC0<void>(GetGameTerrainCursor(), 0x74);
+    return bSuccess;
+}
 
 // @ 0x00cf28f0
 namespace SP {

@@ -2993,6 +2993,7 @@ struct cCity_s00bd_de70
     void UpdateCityHallRollover(cSPUIRolloverCivCityHall* pUI);
     bool FUN_00c004c0(int which);                                      // 0x00c004c0
     int* FUN_00bde4a0();                                               // 0x00bde4a0 (__fastcall, this in ecx)
+    bool FUN_00bdfb00(void* entity, void* outTransform);               // 0x00bdfb00 (DamageCombatantsInRadius, ret 8)
 };
 static __forceinline int CharStrlen(const wchar_t* p)
 {
@@ -3144,6 +3145,20 @@ void* FUN_00b7e360(void* a);
 void  SP_cGameNounManager_RemoveNoun(void* self, void* noun);    // 0x00b225d0
 void* SP_basic_string_sprintf(void* self, const char* fmt, ...); // 0x00472fe0
 void* EA_IO_WriteUint32(void* a, void* b, void* c, void* d);     // 0x0093aa70
+struct DamageCircle_s00bd_fb00 {
+    int FUN_00afad30(void* pAgent);                              // 0x00afad30 (cActionCircle::FindSlotByAgent, ret 4)
+    void* FUN_00af9ff0(uint32_t nSlot);                          // 0x00af9ff0 (cActionCircle::SlotAt, ret 4)
+};
+struct DamageSlot_s00bd_fb00 {
+    void* FUN_00fcc210();                                        // 0x00fcc210 (ret 0)
+};
+struct DamageVec_s00bd_fb00 {
+    void FUN_00cd0550(void* pPos, void** pValue);                // 0x00cd0550 (fixed-vector overflow insert, ret 8)
+};
+struct DamageModel_s00bd_fb00 {
+    void* FUN_00b7f250(void* pDir);                              // 0x00b7f250 (BuildSurfaceOrientation2, ret 4)
+};
+void* EA_Random_RandomUint32Uniform(void* self, uint32_t n);     // 0x00a68fb0
 struct ElevRecord {
     float mf0, mf1, mf2;            // +0x0 .. +0x8
     uint32_t mu0, mu1, mu2;         // +0xc .. +0x14
@@ -3163,7 +3178,7 @@ struct WordVec {                    // vector-ish with 3 pointers, fallback buff
     uint32_t* mpBegin;              // +0x0
     uint32_t* mpEnd;                // +0x4
     uint32_t* mpCapacity;           // +0x8
-    void insert(uint32_t* pos, uint32_t* first, uint32_t* last);
+    void insert(uint32_t* pos, uint32_t* first, uint32_t* last, uint32_t* pUnused);   // 0x00bdefa0 (ret 0x10)
 };
 struct CElement_s00bd_ee20 {
     char pad00[0x80];
@@ -8055,8 +8070,9 @@ void ElevVec::insert(ElevRecord* pos, const ElevRecord& value)
 }
 
 // @ 0x00bdefa0
-void WordVec::insert(uint32_t* pos, uint32_t* first, uint32_t* last)
+void WordVec::insert(uint32_t* pos, uint32_t* first, uint32_t* last, uint32_t* pUnused)
 {
+    (void)pUnused;
     if (first == last)
         return;
     uint32_t* end = mpEnd;
@@ -8501,14 +8517,7 @@ void* CreatureHost::RemoveById(uint32_t id)
 }
 
 // @ 0x00bdfb00
-struct CandidateVec {
-    cGameData** mpBegin;                                    // +0x00
-    cGameData** mpEnd;                                      // +0x04
-    cGameData** mpCap;                                      // +0x08
-
-    void DoInsertValue(cGameData** pPos, cGameData* const* pValue);   // 0x00cd0550 ret 8
-};
-bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, cQuat* outTransform)
+bool cCity_s00bd_de70::FUN_00bdfb00(void* entity, void* outTransform)
 {
     cGameData* slotBuf[14];
     CandidateVec candidates;
@@ -8516,51 +8525,57 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
     candidates.mpEnd = slotBuf;
     candidates.mpCap = slotBuf + 14;
 
-    bool bResult = false;
-    int slot = self->m3ec.FUN_00afad30(entity);
-    if (slot != -1) {
-        for (uint32_t i = 0; i < 0xe; ++i) {
-            if (i == (uint32_t)slot || ((char*)self->m324)[slot * 0xe + 0x274 + i] == 0)
-                continue;
-            cLayoutSlot* pSlot = self->m3ec.FUN_00af9ff0(i);
-            if (!pSlot)
-                continue;
-            cGameData* pObject = pSlot->GetObject();
-            if (!pObject)
-                continue;
-            cGameData* q = pObject->Cast(0xe9cb8ba);
-            if (!q)
-                continue;
-            if (candidates.mpEnd < candidates.mpCap) {
-                if (candidates.mpEnd)
-                    *candidates.mpEnd = q;
-                ++candidates.mpEnd;
-            } else {
-                candidates.DoInsertValue(candidates.mpEnd, &q);
+    bool result = false;
+    uint32_t slot = (uint32_t)((DamageCircle_s00bd_fb00*)((char*)this + 0x3ec))->FUN_00afad30(entity);
+    if (slot != 0xffffffff) {
+        uint32_t i = 0;
+        do {
+            if (i != slot &&
+                *(char*)(*(int*)((char*)this + 0x324) + slot * 0xe + 0x274 + i) != 0) {
+                void* s = ((DamageCircle_s00bd_fb00*)((char*)this + 0x3ec))->FUN_00af9ff0(i);
+                if (s != 0) {
+                    void* o = ((DamageSlot_s00bd_fb00*)s)->FUN_00fcc210();
+                    if (o != 0) {
+                        void* q = ((void* (*)(void*, uint32_t))((void**)*(void**)o)[0xc / 4])(*(void**)o, 0xe9cb8ba);
+                        if (q != 0) {
+                            if ((char*)end < (char*)slotVec + sizeof(slotVec)) {
+                                *end = q;
+                                end++;
+                            } else {
+                                ((DamageVec_s00bd_fb00*)slotVec)->FUN_00cd0550(end, &q);
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-    if (slot != -1 && candidates.mpBegin != candidates.mpEnd) {
-        cVec3* pEntityPosition = entity->mSpatial.GetPosition();
-        cVec3 base;
-        base.x = pEntityPosition->x;
-        base.y = pEntityPosition->y;
-        base.z = pEntityPosition->z;
-        uint32_t n = (uint32_t)(candidates.mpEnd - candidates.mpBegin);
-        uint32_t idx = g_1601760_s00be_6310.RandomUint32Uniform(n);
-        cNoun* pChosen = (cNoun*)candidates.mpBegin[idx];
-        cVec3* q = pChosen->mSpatial.GetPosition();
-        float dx = q->x - base.x;
-        float dy = q->y - base.y;
-        float dz = q->z - base.z;
-        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + kZeroEpsilon);
-        cVec3 dir;
-        dir.x = inv * dx;
-        dir.y = dy * inv;
-        dir.z = dz * inv;
-        cQuat scratch;
-        *outTransform = *PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &base, &dir);
-        bResult = true;
+    if (slot != 0xffffffff && begin != end) {
+        float* p = (float*)((void* (*)(void*))((void**)*(void**)entity)[0x2c / 4])(entity);
+        // The original reads *entity's sub-object at +0x34, vt[0x2c]() -> Vec3.
+        float base[3];
+        base[0] = p[0]; base[1] = p[1]; base[2] = p[2];
+        uint32_t n = (uint32_t)(end - begin);
+        uint32_t idx = (uint32_t)EA_Random_RandomUint32Uniform((void*)0x01601760, n);
+        void* chosen = begin[idx];
+        float* q = (float*)(void* (*)(void*))((void**)*(void**)chosen)[0x2c / 4];
+
+        float dx = q[0] - base[0];
+        float dy = q[1] - base[1];
+        float dz = q[2] - base[2];
+        float inv = 1.0f / (float)sqrt((double)(dx*dx + dy*dy + dz*dz + 1e-8f));
+        float dir[3];
+        dir[0] = inv * dx;
+        dir[1] = dy * inv;
+        dir[2] = dz * inv;
+
+        float* m = (float*)((DamageModel_s00bd_fb00*)SP_PlanetModel())->FUN_00b7f250(dir);
+        uint32_t* out = (uint32_t*)outTransform;
+        out[0] = *(uint32_t*)&m[0];
+        out[1] = *(uint32_t*)&m[1];
+        out[2] = *(uint32_t*)&m[2];
+        out[3] = *(uint32_t*)&m[3];
+        result = true;
     }
     if (candidates.mpBegin != 0 && candidates.mpBegin != slotBuf)
         operator_delete2(candidates.mpBegin);

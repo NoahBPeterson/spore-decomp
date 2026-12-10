@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kNodeRatioThreshold;
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -2284,43 +2285,70 @@ void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
     pEffect->Start(0);
 }
 
+extern const float g_13ec4d0;                       // 0x013ec4d0 (100.0f)
+struct CamCtl_s00ce_a970 {
+    void*  FUN_00b13900(void* pOut);                // 0x00b13900
+    float* FUN_00b10200();                          // 0x00b10200 (cTerrainCameraController)
+};
+struct MiniMapWin_s00ce_a970 {
+    void FUN_00e0c490(float* pB, void* pA);         // 0x00e0c490
+};
+struct CivModeProbe_s00ce_a970 {
+    float FUN_00cf8e20(int nLevel);                 // 0x00cf8e20
+};
+struct GlobalCivUIProbe_s00ce_a970 {
+    void FUN_00e04540(float fProgress);             // 0x00e04540 (cSPUIGlobalUICiv SetProgress)
+};
+struct PosseItem_s00ce_a970 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d(); virtual void s0e(); virtual void s0f();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s1a(); virtual void s1b();
+    virtual void s1c(); virtual void s1d(); virtual void s1e(); virtual void s1f();
+    virtual void SetValue(uint32_t nId, float fValue, int nA, int nB);   // 0x80
+};
+
 // @ 0x00cea970
-void Simulator::cCityDisplayStrategy::RefreshCivUI()
+void Simulator::cCityDisplayStrategy::RefreshCivUI(void* pArg)
 {
-    void* cam = FUN_00b3d280();
-    if (cam != 0) {
-        if (mpMiniMapWin != 0) {
-            char tmp[0x10];
-            typedef void* (__thiscall* M)(void*, void*);
-            char* r = (char*)((M)0xb13900)(cam, tmp);
-            typedef void* (__thiscall* M2)(void*);
-            void* r2 = ((M2)0xb10200)(cam);
-            (void)r; (void)r2;
-        }
+    CamCtl_s00ce_a970* cam = (CamCtl_s00ce_a970*)FUN_00b3d280();
+    if (cam != 0 && mpMiniMapWin != 0) {
+        char tmp[0x10];
+        void* pA = cam->FUN_00b13900(tmp);
+        float* pB = cam->FUN_00b10200();
+        ((MiniMapWin_s00ce_a970*)mpMiniMapWin)->FUN_00e0c490(pB, pA);
     }
     SP::cGameNounManager* nm = FUN_00b3d300();
     void* civ = nm->GetPlayerCivilization();
     Update();
     if (mpGlobalCivUI != 0 && civ != 0) {
-        float f = *(float*)((char*)civ + 0x98);
-        int n = (int)f;
-        float fn = (float)n;
-        if (f < fn) n -= 1;
+        int n = SseFloorToInt(*(float*)((char*)civ + 0x98));
         void* v = mpGlobalCivUI;
-        void* ms = FUN_00cf74c0();
-        float r = ((float(__thiscall*)(void*, int))0xcf8e20)(ms, n);
-        typedef void(__thiscall* S)(void*, float);
-        ((S)0xe04540)(v, r);
+        float r = ((CivModeProbe_s00ce_a970*)FUN_00cf74c0())->FUN_00cf8e20(n);
+        ((GlobalCivUIProbe_s00ce_a970*)v)->FUN_00e04540(r);
     }
-    cSPUIPosse** posses = mPosses;
-    int n = 4;
-    do {
-        if (*posses != 0) {
-            void* item = FUN_00e24c90(*posses, 0, 0);
-            (void)item;
-        }
-        posses++;
-    } while (--n);
+    for (int i = 0; i < 4; i++) {
+        if (mPosses[i] == 0)
+            continue;
+        VehiclePosseMap& rMap = mVehiclePosseMaps[i];
+        eastl::rbtree_node_base* pEnd = &rMap.mAnchor;
+        VehiclePosseMap::Node* pNode = (VehiclePosseMap::Node*)pEnd->mpNodeLeft;
+        if ((void*)pNode == (void*)pEnd)
+            continue;
+        do {
+            void* pVehicle = pNode->mValue.first;
+            PosseItem_s00ce_a970* pItem = (PosseItem_s00ce_a970*)mPosses[i]->FindItem(pNode->mValue.second);
+            if (pVehicle != 0 && pItem != 0) {
+                float fRatio = ((CityDisplayRatioCalls*)((char*)pVehicle + 0x508))->NodeRatio();
+                pItem->SetValue(0x3d99162, fRatio * g_13ec4d0, 1, 0);
+            }
+            pNode = (VehiclePosseMap::Node*)FUN_00921580(pNode);
+        } while ((void*)pNode != (void*)pEnd);
+    }
+    FUN_010829f0(pArg);
 }
 
 // @ 0x00ceaac0

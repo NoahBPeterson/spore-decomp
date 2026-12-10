@@ -253,6 +253,10 @@ struct Strat {
     void  __thiscall SignalCivEvent(int, float, float, int); // 0x00cfaab0 (ret 0x14)
     void  __thiscall PreGameModeTransition(int oldMode, int newMode); // 0x00cfa610 (ret 8)
     void* __thiscall GetLaunchMarker(int);             // 0x00cf7d40
+    char  __thiscall FUN_00cfab90(int nKey, int nMod); // 0x00cfab90 (ret 8)
+    void  __thiscall FUN_00cfb2c0(void* pArg);         // 0x00cfb2c0 (ret 4)
+    void  __thiscall FUN_00cfe160(int nA, float fB);   // 0x00cfe160 (ret 8)
+    void  __thiscall FUN_00cfe5b0(int nA, int nMode);  // 0x00cfe5b0 (ret 8)
 
     // Retail object layout (the dev PDB's cCivModeStrategy is the smaller
     // single-player variant, so names are by role).
@@ -470,6 +474,13 @@ struct WStr {
     void __thiscall Assign(void*);                     // 0x00b6f380
     void __thiscall Append(const unsigned short*);     // 0x005c3d90
 };
+struct CivModeSecondary_s00cf_adf0 {   // second base of the strategy (this = strategy + 4)
+    char __thiscall FUN_00cfadf0(void* pParent);       // 0x00cfadf0 (ret 4)
+};
+void __stdcall FUN_00cfb140(void* pArg);               // 0x00cfb140 (ret 4)
+struct CityInputProbe {
+    char __thiscall FUN_00cf1540();                    // 0x00cf1540
+};
 struct UIHints {
     void __thiscall Show(int);                    // 0x0067c830
     void __thiscall Show2(int, int);              // 0x0067c8c0
@@ -485,7 +496,7 @@ virtual void v02();
 virtual void v03();
 virtual void v04();
 virtual void v05();
-virtual void v06();
+    virtual char IsKeyDown(int);                  // slot 0x18
 virtual void v07();
 virtual void v08();
 virtual void v09();
@@ -496,9 +507,9 @@ virtual void v13();
 virtual void v14();
 virtual void v15();
 virtual void v16();
-virtual void v17();
+    virtual char OnKeyDown(int, int);             // slot 0x44
 virtual void v18();
-virtual void v19();
+    virtual char OnKeyUp(int, int);               // slot 0x4c
 virtual void v20();
 virtual void v21();
 virtual void v22();
@@ -2507,12 +2518,64 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
 }
 
 // @ 0x00cfab90
-void FUN_00cfab90(void)
-{}
+char Strat::FUN_00cfab90(int nKey, int nMod)
+{
+    if (((GameInput*)SP_GameInputManager())->OnKeyDown(nKey, nMod))
+        return 1;
+    if (nKey == 0xc0 || nKey == 0x50) {
+        CityInputProbe* pInput = (CityInputProbe*)mpHintTarget_0xe8;
+        if (pInput != 0 && pInput->FUN_00cf1540())
+            return 1;
+    }
+    GameInput* gim = (GameInput*)SP_GameInputManager();
+    if (gim != 0 && ((Cfg*)SP_ConfigManager())->GetFlag(0x4ea96cb) != 0) {
+        void* e = mpHintTarget_0xe8;
+        if (e != 0 && !((CommunityEditor*)*(void**)((char*)e + 0x80))->IsActive()) {
+            if (HasCivTutorialOccurred(0x64e6671) && !HasCivTutorialOccurred(0x64e6673)) {
+                if (gim->IsKeyDown(1) || gim->IsKeyDown(2) || gim->IsKeyDown(3) || gim->IsKeyDown(4)) {
+                    if ((void*)SP_GetCurrentGameMode() == (void*)0x01654c04) {
+                        if (!HasCivTutorialOccurred(0x64e6673)) {
+                            if (FUN_00d004b0() != 0) {
+                                ((UIHints*)SP_0067cac0())->Show2(0x5f011813, 1);
+                                GTM* gtm = (GTM*)SP_GameTimeManager();
+                                gtm->DecPauseGate(0x64beb65);
+                                MarkCivEventAsOccurred(0x64e6673);
+                                CheckEvents();
+                            }
+                        }
+                    }
+                }
+            }
+            if (HasCivTutorialOccurred(0x64e6666) && !HasCivTutorialOccurred(0x64e666f)) {
+                if (gim->IsKeyDown(0x11) || gim->IsKeyDown(0x12))
+                    DoNext(0x64e666f, 1);
+            }
+            if (HasCivTutorialOccurred(0x64e6674) && !HasCivTutorialOccurred(0x64e6676)) {
+                if (gim->IsKeyDown(9) || gim->IsKeyDown(0x10)) {
+                    if ((void*)SP_GetCurrentGameMode() == (void*)0x01654c04) {
+                        if (!HasCivTutorialOccurred(0x64e6676)) {
+                            if (FUN_00d004b0() != 0) {
+                                ((UIHints*)SP_0067cac0())->Show2(0xdb5f195a, 1);
+                                GTM* gtm = (GTM*)SP_GameTimeManager();
+                                gtm->DecPauseGate(0x64beb65);
+                                MarkCivEventAsOccurred(0x64e6676);
+                                CheckEvents();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return ((GameInput*)SP_GameInputManager())->OnKeyUp(nKey, nMod);
+}
 
 // @ 0x00cfadf0
-void FUN_00cfadf0(void)
-{}
+char CivModeSecondary_s00cf_adf0::FUN_00cfadf0(void* pParent)
+{
+    (void)pParent;
+    return 1;
+}
 
 // The mode strategy remembers which of the 0x1c cursor states were enabled while it hides them all.
 struct cCursorByteVec {
@@ -2583,12 +2646,16 @@ void __fastcall FUN_00cfb0b0(cCursorSaveStrategy* self)
 }
 
 // @ 0x00cfb140
-void FUN_00cfb140(void)
-{}
+void __stdcall FUN_00cfb140(void* pArg)
+{
+    (void)pArg;
+}
 
 // @ 0x00cfb2c0
-void FUN_00cfb2c0(void)
-{}
+void Strat::FUN_00cfb2c0(void* pArg)
+{
+    (void)pArg;
+}
 
 // @ 0x00cfb610
 void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
@@ -2995,11 +3062,13 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
 }  // namespace SP
 
 // @ 0x00cfe160
-void __cdecl FUN_00cfe160()
+void Strat::FUN_00cfe160(int nA, float fB)
 {
+    (void)nA; (void)fB;
 }
 
 // @ 0x00cfe5b0
-void __cdecl FUN_00cfe5b0()
+void Strat::FUN_00cfe5b0(int nA, int nMode)
 {
+    (void)nA; (void)nMode;
 }
