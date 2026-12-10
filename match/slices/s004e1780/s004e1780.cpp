@@ -22,4 +22,3 @@ void D_004e1780::FUN_004e1780()
     ((C_004ab0d0*)(int)this)->FUN_004ab0d0();
     return;
 }
-
