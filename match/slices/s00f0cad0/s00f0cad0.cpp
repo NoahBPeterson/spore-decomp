@@ -70,7 +70,9 @@ extern void* g_16c7aa4;         // 0x16c7aa4
 extern float g_1485378;         // 0x1485378 == 0.0f
 
 extern "C" void* f_EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0xf473a0
-extern "C" void* f_00f0cb29(void* p);                                   // 0x810000 cConnectionDialog::ctor
+struct ConnDialogCtor {
+    void* ctor();    // 0x00810000 cConnectionDialog::ctor
+};
 extern "C" char  f_00f0cc_Init(void* self, void* key, int a, unsigned b); // 0x8120d0
 extern "C" void  f_00f0cc_Shutdown(void* self, unsigned a);             // 0x811ad0
 extern "C" char  f_00f0cc_SetParent(void* self, void* w, int a, unsigned b); // 0x8121b0
@@ -409,7 +411,13 @@ class cSPUILayout { public:
 // ---------------------------------------------------------------------------
 // SP property helpers + terrain-editor helpers used by the handlers.
 // ---------------------------------------------------------------------------
-struct SpVec { void* mpBegin; void* mpEnd; void* mpCap; int mAlloc[2]; };
+struct SpVec {
+    void* mpBegin; void* mpEnd; void* mpCap; int mAlloc[2];
+    void f_004afc80(int n);                         // 0x004afc80 SpVector<float>::resize
+    void f_004d04f0(void* a, void* b, int c);       // 0x004d04f0 DoAssignFromIterator
+    void f_00473810(int n);                         // 0x00473810 SpVector<Vector3>::resize
+    void f_0056fee0(int a, int b, int c);           // 0x0056fee0 Vec12Vector::DoAssign
+};
 
 namespace SP {
 bool GetBoolProperty(void* list, unsigned key, bool* out);          // 0x407190
@@ -446,36 +454,34 @@ struct CMWModelVec {
 
 extern "C" void  f_00eed0b0(void* a, void* b, void* c);            // 0xeed0b0 PropertyPairRead
 extern "C" void* f_EapdObjectError();                              // 0x8de1a0
-extern "C" float* f_PropertyGetFloat(void* prop);                  // 0x41ea70
-extern "C" char*  f_PropertyGetKeyArray(void* prop);
-extern "C" unsigned* f_PropertyGetWString(void* prop);
+struct Property {
+    float* GetFloat();        // 0x0041ea70
+    char* GetBool();          // 0x0041e920
+    unsigned* GetUInt();      // 0x0041ea00
+};
 extern "C" void* f_EffectsManager();                               // SP::EffectsManager
 extern "C" void* f_PropertyManager_Get(unsigned a, unsigned b, int c); // 0x67de30 helper
-extern "C" void  f_00f33bf0();
-extern "C" void  f_00f32240(void* self, float v);
-extern "C" void  f_00f31d80(void* self, float v);
-extern "C" void  f_00f31de0(void* self, float v);
-extern "C" void  f_00f31c20(void* self, int v);
-extern "C" void  f_00f31c40(void* self, int v);
-extern "C" void  f_00f31cb0(void* self, int v);
-extern "C" void  f_00f31d20(void* self, int v);
-extern "C" void  f_00f31d50(void* self, int v);
-extern "C" void  f_00f343a0(void* self, int v);
-extern "C" void  f_00f321a0(void* self, void* p);
-extern "C" void  f_00f321f0(void* self, void* p);
-extern "C" void  f_00f32100(void* self, void* p);
-extern "C" void  f_00f32150(void* self, void* p);
-extern "C" void  f_00f344e0(void* self, void* a, void* b);
-extern "C" void  f_00f374a0(void* self, void* p);
-extern "C" void  f_00f352c0(void* self, void* p);
-extern "C" void  f_00f31ea0(void* self);
-extern "C" void  f_00f34560(void* self);
+// Methods of the terrain-editor object that retail reaches through g_16c7aa4->+0x18 (this in ecx).
+struct TerrainObj {
+    void f_00f33bf0();                   // 0x00f33bf0
+    void f_00f32240(float v);            // 0x00f32240
+    void f_00f31d80(float v);            // 0x00f31d80
+    void f_00f31de0(float v);            // 0x00f31de0
+    void f_00f31c20(int v);              // 0x00f31c20
+    void f_00f31c40(int v);              // 0x00f31c40
+    void f_00f31cb0(int v);              // 0x00f31cb0
+    void f_00f31d20(int v);              // 0x00f31d20
+    void f_00f31d50(int v);              // 0x00f31d50
+    void f_00f343a0(int v);              // 0x00f343a0
+    void f_00f321a0(void* p);            // 0x00f321a0
+    void f_00f321f0(void* p);            // 0x00f321f0
+    void f_00f32100(void* p);            // 0x00f32100
+    void f_00f32150(void* p);            // 0x00f32150
+    void f_00f344e0(void* a, void* b);   // 0x00f344e0
+    void f_00f374a0(void* p);            // 0x00f374a0
+};
 extern "C" void  f_004548d0(void* p);
 extern "C" void  f_006a0990(void* list, unsigned key, void* a, void* b);
-extern "C" void  f_004afc80(void* v, int n);
-extern "C" void  f_004d04f0(void* a, void* b, int c);
-extern "C" void  f_00473810(void* v);
-extern "C" void  f_0056fee0(int a, int b, int c);
 extern "C" void  f_00540520(void* p);
 extern "C" void  f_004e1bf0(void* p);
 
@@ -586,7 +592,7 @@ void PaletteItemUIOneClickPaint::Init(void* item, void* parent, void* a, void* i
     void* obj = f_EAAllocate(0x18, (const char*)0x013f6b3c, 0, 0, 0, 0);
     void* pcVar4;
     if (obj)
-        pcVar4 = f_00f0cb29(obj);
+        pcVar4 = ((ConnDialogCtor*)obj)->ctor();
     else
         pcVar4 = 0;
 
@@ -651,8 +657,9 @@ int PaletteItemUIOneClickPaint::HandleMessage(unsigned messageID, void* message)
     if (*(int*)((char*)g_16c7aa4 + 0x18) == 0)
         return 0;
 
-    cTerrainEditor* ed = *(cTerrainEditor**)(s + 0x18);
-    if (!ed)
+    TerrainObj* tobj = *(TerrainObj**)((char*)g_16c7aa4 + 0x18);
+    cTerrainEditor* ed = (cTerrainEditor*)tobj;
+    if (!tobj)
         return 0;
 
     bool  v = false;
@@ -663,8 +670,7 @@ int PaletteItemUIOneClickPaint::HandleMessage(unsigned messageID, void* message)
     CMWModelVec  m1;
     CMWModelVec  m2;
     IPropertyList* pl = (IPropertyList*)f_PropertyManager_Get(*(unsigned*)(s + 0x08), *(unsigned*)(s + 0x10), 0);
-    if (!pl)
-        goto cleanup;
+    if (pl) {
 
     {
         SP::GetBoolProperty(pl, 0x7b18058, &v);
@@ -679,25 +685,25 @@ int PaletteItemUIOneClickPaint::HandleMessage(unsigned messageID, void* message)
         ed->UpdateEditedScript(m1.mpBegin, m1.mpEnd);
     }
 
-    f_00f33bf0();
+    tobj->f_00f33bf0();
 
     float f0 = *(float*)(a8 + 0x00);
     float f1 = *(float*)(a8 + 0x04);
     float f2 = *(float*)(a8 + 0x08);
-    if (0.0f <= f0) f_00f32240(this, f0);
-    if (0.0f <= f1) f_00f31d80(this, f1);
-    if (0.0f <= f2) f_00f31de0(this, f2);
+    if (0.0f <= f0) tobj->f_00f32240(f0);
+    if (0.0f <= f1) tobj->f_00f31d80(f1);
+    if (0.0f <= f2) tobj->f_00f31de0(f2);
 
     if (!v) {
-        f_00f31c20(this, 0);
+        tobj->f_00f31c20(0);
         float r[4];
         SP::GetPropertyAsVector4(pl, 0xf20664ef, r);
-        if (0.0f <= r[0]) f_00f31c40(this, (int)r[0]);
-        if (0.0f <= r[1]) f_00f31cb0(this, (int)r[1]);
-        if (0.0f <= r[2]) f_00f31d20(this, (int)r[2]);
-        if (0.0f <= r[3]) f_00f31d50(this, (int)r[3]);
-        f_00f343a0(this, 1);
-        f_00f31c20(this, 1);
+        if (0.0f <= r[0]) tobj->f_00f31c40((int)r[0]);
+        if (0.0f <= r[1]) tobj->f_00f31cb0((int)r[1]);
+        if (0.0f <= r[2]) tobj->f_00f31d20((int)r[2]);
+        if (0.0f <= r[3]) tobj->f_00f31d50((int)r[3]);
+        tobj->f_00f343a0(1);
+        tobj->f_00f31c20(1);
     } else {
         SpVec vecV;
         SpVec vecF;
@@ -708,23 +714,23 @@ int PaletteItemUIOneClickPaint::HandleMessage(unsigned messageID, void* message)
         SP::GetPropertyAsVector3(pl, 0x968c496a, x + 0x24);
         f_006a0990(pl, 0xb6929c93, &vecV, &vecF);
         SP::GetPropertyAsFloatArray(pl, 0xb6929c92, &vecF, &vecV.mpBegin);
-        f_004afc80(&vecF, (int)vecF.mpEnd);
-        f_004d04f0(vecF.mpBegin, vecF.mpEnd, 0);
-        f_00473810(vecV.mpBegin);
-        f_0056fee0(0, (int)vecV.mpEnd * 0xc, 0);
-        f_00f31c20(this, 1);
-        f_00f321a0(this, x + 0x00);
-        f_00f321f0(this, x + 0x0c);
-        f_00f32100(this, x + 0x24);
-        f_00f32150(this, x + 0x18);
-        f_00f344e0(this, x + 0x30, x + 0x3c);
+        vecF.f_004afc80((int)vecF.mpEnd);
+        vecF.f_004d04f0(vecF.mpBegin, vecF.mpEnd, 0);
+        vecV.f_00473810((int)vecV.mpEnd);
+        vecV.f_0056fee0(0, (int)vecV.mpEnd * 0xc, 0);
+        tobj->f_00f31c20(1);
+        tobj->f_00f321a0(x + 0x00);
+        tobj->f_00f321f0(x + 0x0c);
+        tobj->f_00f32100(x + 0x24);
+        tobj->f_00f32150(x + 0x18);
+        tobj->f_00f344e0(x + 0x30, x + 0x3c);
         f_00540520(x + 0x30);
         f_004e1bf0(x + 0x3c);
     }
 
-    f_00f374a0(this, a0);
+    tobj->f_00f374a0(a0);
+    }
 
-cleanup:
     if (*(void**)(s + 0x114))
         ((IRefObj*)*(void**)(s + 0x114))->Release();
     return 1;
@@ -751,26 +757,26 @@ void CPlaceableEffect::ReadProperties()
 
     void* prop = 0;
     if (pl->Query(0xcce9e754, &prop) && *(short*)((char*)prop + 0x12) == 0xd)
-        *(float*)(s + 0x148) = *f_PropertyGetFloat(prop);
+        *(float*)(s + 0x148) = *((Property*)prop)->GetFloat();
 
     SP::GetPropertyAsVector3(pl, 0xb14ca983, s + 0x150);
     SP::GetPropertyAsVector3(pl, 0x4888547a, s + 0x15c);
 
     if (pl->Query(0xc9a583f6, &prop) && *(short*)((char*)prop + 0x12) == 0xd)
-        *(float*)(s + 0x128) = *f_PropertyGetFloat(prop);
+        *(float*)(s + 0x128) = *((Property*)prop)->GetFloat();
     if (pl->Query(0x8d3ef5d0, &prop) && *(short*)((char*)prop + 0x12) == 0xd)
-        *(float*)(s + 0x138) = *f_PropertyGetFloat(prop);
+        *(float*)(s + 0x138) = *((Property*)prop)->GetFloat();
     if (pl->Query(0x4102db36, &prop) && *(short*)((char*)prop + 0x12) == 0xd)
-        *(float*)(s + 0x13c) = *f_PropertyGetFloat(prop);
+        *(float*)(s + 0x13c) = *((Property*)prop)->GetFloat();
     if (pl->Query(0x0eb4af2d, &prop) && *(short*)((char*)prop + 0x12) == 0xd)
-        *(float*)(s + 0x140) = *f_PropertyGetFloat(prop);
+        *(float*)(s + 0x140) = *((Property*)prop)->GetFloat();
     if (pl->Query(0x298a6aff, &prop) && *(short*)((char*)prop + 0x12) == 0xd)
-        *(float*)(s + 0x144) = *f_PropertyGetFloat(prop);
+        *(float*)(s + 0x144) = *((Property*)prop)->GetFloat();
     if (pl->Query(0x30c04a2a, &prop) && *(short*)((char*)prop + 0x12) == 1)
-        *(char*)(s + 0x11e) = *f_PropertyGetKeyArray(prop);
+        *(char*)(s + 0x11e) = *((Property*)prop)->GetBool();
 
     if (pl->Query(0x42b43056, &prop) && *(short*)((char*)prop + 0x12) == 10) {
-        unsigned id = *f_PropertyGetWString(prop);
+        unsigned id = *((Property*)prop)->GetUInt();
         IEffectsManager* em = (IEffectsManager*)f_EffectsManager();
         void* q = *(void**)(s + 0x118);
         if (q) {

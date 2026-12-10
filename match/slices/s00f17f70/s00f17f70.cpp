@@ -85,7 +85,7 @@ struct SubA {
     uint pad1c;
     void* mpField20;                                 // +0x20
     int  GetLevelData();                             // 0x00f12690
-    void SetAnimWindow(IWin* win);                   // 0x00f17b00
+    void SetAnimWindow(IWin* win, void* p);          // 0x00f17b00
 };
 struct LevelData { int GetMaxLevel(); };             // 0x005943b0
 struct CtxKeys;
@@ -583,7 +583,7 @@ void cSPUIProgress::Show(PanelIface* window)
             }
             if (!FUN_00eebfc0(mpPropList, &keys->f8) && value != FUN_00eec570()) {
                 IWin* anim = mpLayout->FindWindowByID(0x7c79cc8, 1);
-                mpSubA->SetAnimWindow(anim);
+                mpSubA->SetAnimWindow(anim, 0);
                 IWin* slot = mpLayout->FindWindowByID(0x7c79f90, 1);
                 float pos[3] = {1.0f, 1.0f, 1.0f};
                 GetUpdater490()->BindSlotCreature(scenario, 0, pos, &g_13ec468, 0, slot);

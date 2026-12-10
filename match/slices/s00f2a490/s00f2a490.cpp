@@ -410,6 +410,8 @@ struct Vec38 {
     void resize(uint32_t n);
     void insert(BuildData* pos, uint32_t count, BuildData* val);   // 0x00f28e40
     BuildData* erase(BuildData* first, BuildData* last);           // 0x00f28dd0
+    void reserve(int n);                                           // 0x00f28280
+    void insertOne(void* pos, void* val);                          // 0x00f29030
 };
 
 // @ 0x00f2ada0
@@ -434,9 +436,10 @@ void Vec38::resize(uint32_t n)
 // 0x00f2ae60  load building-data list
 // ---------------------------------------------------------------------------
 extern void EA_IO_ReadInt32(void*, int*, int, int);  // 0x0093a780
-extern void FUN_00f28280(int);                       // 0x00f28280
-extern void FUN_00f257f0(void*);                     // 0x00f257f0
-extern void FUN_00f29030(void*, void*);              // 0x00f29030
+struct BuildRecord {
+    char data[0x38];
+    void Read(void* stream);                         // 0x00f257f0 reads one record from the stream
+};
 
 // @ 0x00f2ae60
 void FUN_00f2ae60(char* self, int* vec)
@@ -447,24 +450,24 @@ void FUN_00f2ae60(char* self, int* vec)
     int* io = (int*)(*(int(__thiscall**)(char*))(*(int*)self + 0x20))(self);
     void* stream = (void*)(*(int(__thiscall**)(int*))(*(int*)io + 0x18))(io);
     EA_IO_ReadInt32(stream, &n, 1, 0);
-    FUN_00f28280(n);
+    v->reserve(n);
     if (n) {
         for (int i = 0; i < n; ++i) {
-            char rec[0x38];
-            for (int k = 0; k < 0x38; ++k) rec[k] = 0;
-            *(int*)(rec + 0x10) = -1;
-            *(int*)(rec + 0x14) = -1;
-            *(int*)(rec + 0x18) = -1;
-            *(int*)(rec + 0x2c) = -1;
-            *(int*)(rec + 0x30) = -1;
-            FUN_00f257f0(self);
+            BuildRecord rec;
+            for (int k = 0; k < 0x38; ++k) rec.data[k] = 0;
+            *(int*)(rec.data + 0x10) = -1;
+            *(int*)(rec.data + 0x14) = -1;
+            *(int*)(rec.data + 0x18) = -1;
+            *(int*)(rec.data + 0x2c) = -1;
+            *(int*)(rec.data + 0x30) = -1;
+            rec.Read(self);
             BuildData* p = (BuildData*)vec[1];
             if (p < (BuildData*)vec[2]) {
                 vec[1] = (int)(p + 1);
                 if (p)
-                    for (int k = 0; k < 0x38; ++k) ((char*)p)[k] = rec[k];
+                    for (int k = 0; k < 0x38; ++k) ((char*)p)[k] = rec.data[k];
             } else {
-                FUN_00f29030(p, rec);
+                v->insertOne(p, &rec);
             }
         }
     }

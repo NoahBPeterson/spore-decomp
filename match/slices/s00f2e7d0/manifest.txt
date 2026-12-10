@@ -5,3 +5,4 @@ slices/s00f2e7d0/s00f2e7d0.cpp  ?V27e0_Erase@@YIHPAUV27e0@@HPAUE27e0@@1@Z  00f2f
 slices/s00f2e7d0/s00f2e7d0.cpp  ?FUN_00f2f4f0@@YAXPAUVObj@@PAUV534@@@Z  00f2f4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00f2e7d0/s00f2e7d0.cpp  ?V27e8_Erase@@YIHPAUV27e8@@HPAUE27e8@@1@Z  00f2f340  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00f2e7d0/s00f2e7d0.cpp  ?FUN_00f2f5e0@@YAXPAUVObj@@PAUV27e0@@@Z  00f2f5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s00f2e7d0/s00f2e7d0.cpp  ?PushConst@V238@@QAEXXZ  00f2eb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

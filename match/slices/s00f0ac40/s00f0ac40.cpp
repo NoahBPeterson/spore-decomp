@@ -404,10 +404,8 @@ void RefreshEntries()
     }
 }
 
-extern "C" void* __stdcall AddBoundingBox_67cad0(IWin* panel, int a, int b);   // 0x67cad0
-struct BBox {
-    void Renderer();  // 0x0080d710 SPUIHelpers::Renderer
-};
+extern "C" void* AddBoundingBox_67cad0();   // 0x67cad0: returns a global, takes nothing
+extern "C" void __stdcall FUN_0080d710(IWin* panel, int a, char b);   // 0x0080d710
 
 // @ 0x00f0b940
 void SetToolMode(int mode)
@@ -445,7 +443,8 @@ void SetToolMode(int mode)
 // @ 0x00f0ba10
 void FinishTool()
 {
-    ((BBox*)AddBoundingBox_67cad0(g_16c7d90->tool->panel, 0, 1))->Renderer();
+    AddBoundingBox_67cad0();
+    FUN_0080d710(g_16c7d90->tool->panel, 0, 1);
     if (g_16c7d90->tool->state == -1) {
         IWin* w = ((Layout*)g_16c7d90->layout)->FindWindowByID(0xceff0000, 1);
         IWin* x = w->FindChild(0xcefa1000, 0);

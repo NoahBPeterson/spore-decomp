@@ -8,32 +8,15 @@
 
 // --- direct callees (address comments; call targets are relocations) --------
 // cVarListSerializer over `this`.
-void* __cdecl cVarListSerializer_Construct(void* dst, void* owner, void* desc, unsigned id); // 0x00692F90
-bool  __cdecl cVarListSerializer_Serialize(void* self, void* stream);                        // 0x00693E10
-void* __cdecl cVarListSerializer_ctorA(void*, void*, void*, void*, void*);                   // 0x00693CD0
-void  __cdecl cVarListSerializer_a(void*);                                                   // 0x00692EC0
-void  __cdecl cVarListSerializer_b(void*);                                                   // 0x00692EA0
-void  __cdecl cVarListSerializer_dtor(void*);                                                // 0x00693900
 
 // Allocation / streams.
 void* __cdecl EA_Allocate(unsigned, const char*, int, int, int, int);   // 0x00F473A0 (6-arg new)
 void  __cdecl EA_Delete(void*);                                        // 0x00F47380
-void* __cdecl EA_Trace_ZoneObject_new(int, int, int);                  // 0x00926020
-void* __cdecl memstream_ctor(void*, int, int);                         // 0x0093BA40
-bool  __cdecl memstream_SetData(void*, void*, void*);                  // 0x0093B8E0
-void* __cdecl DatabasePackedFile_ctor(void*, const wchar_t*, void*);   // 0x008D9F80
-void* __cdecl cObjectDatabase_ctor(void*, void*);                      // 0x0069FA60
-void* __cdecl byte_vector_ctor(void*, void*);                          // 0x006B73E0
+void* __cdecl EA_Trace_ZoneObject_new(unsigned, const char*, int, int, int, int);   // 0x00926020
 
 // Container ops.
-void  __cdecl set_capacity_27e8(void*, unsigned);       // 0x00F2EC10
-void  __cdecl set_capacity_18(void*, unsigned);         // 0x00F2ADA0
-void  __cdecl Erase27e0(void*, void*, void*);           // 0x00F2F2E0
-void  __cdecl elem_reset(void*, void*);                 // 0x00DFEE80
-void* __cdecl map_lookup_lhs(void*, void*, void*);      // 0x00ED37C0 (map,key,el) -> element
-void  __cdecl elem_copy_44(void*, void*);               // 0x00DFCB00 vector<0x44>::operator=
 void* __cdecl eastl_copy(void*, void*, void*);          // 0x00DFB930
-void  __cdecl pod_array_dtor(void*, void*, unsigned);   // 0x00DFAAF0
+void  __stdcall pod_array_dtor(void*, unsigned);        // 0x00DFAAF0
 bool  __cdecl check_something(void*);                   // 0x00F278F0
 struct B3D8C0 { void __thiscall init(); };              // 0x00B3D8C0 (some ctor)
 float __cdecl SqrtF(float);                             // inlined sqrt (x87 fsqrt)
@@ -63,7 +46,45 @@ static inline char& RB(int p, int off) { return *(char*)((char*)p + off); }
 static inline void* vfn(void* obj, int off) { return (void*)((char*)(*(void**)obj) + off); }
 
 // The serializer block used locally (0x34 bytes on stack).
-struct VarListSerializer { char pad[0x34]; };
+struct VarListSerializer {
+    char pad[0x34];
+    void* Construct(void* owner, void* desc, unsigned id);   // 0x00692f90
+    bool  Serialize(void* stream);                           // 0x00693e10
+    void* ctorA(void* db, void* a, void* b, void* c);        // 0x00693cd0
+    void  a(unsigned v);                                     // 0x00692ec0
+    void  b();                                               // 0x00692ea0
+    void  dtor();                                            // 0x00693900
+};
+struct MemStreamH {
+    MemStreamH* Init(int a, int b);                          // 0x0093ba40
+    bool SetData(void* data, unsigned size);                 // 0x0093b8e0
+};
+struct DbPackedFileH {
+    DbPackedFileH* ctor(const wchar_t* path, void* alloc);   // 0x008d9f80
+};
+struct ObjectDbH {
+    ObjectDbH* ctor(void* packed);                           // 0x0069fa60
+};
+struct ByteVecH {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    void resize(unsigned n);                                 // 0x006b73e0
+};
+struct RecordMapH {
+    void* Find(void* key);                                   // 0x00ed37c0
+};
+struct ElemB {
+    void CopyCtor(void* src);                                // 0x00dfee80
+};
+struct Vec44H {
+    void assignFrom(void* src);                              // 0x00dfcb00
+};
+struct Vec27e0H {
+    void set_capacity(unsigned n);                           // 0x00f2ec10
+    void Erase(void* first, void* last);                     // 0x00f2f2e0
+};
+struct Vec38H {
+    void resize(unsigned n);                                 // 0x00f2ada0
+};
 
 struct PairBlock;
 
@@ -79,25 +100,24 @@ bool Scenario::SerializeAll(void* stream)
 {
     char* self = (char*)this;
     VarListSerializer v;
-    cVarListSerializer_Construct(&v, self, &g_15af500, 0x1a80d26);
-    char ok = (char)cVarListSerializer_Serialize(&v, stream);
+    v.Construct(self, &g_15af500, 0x1a80d26);
+    char ok = (char)v.Serialize(stream);
 
     if (RI(self, 0x2bf4) == RI(self, 0x2bf8)) {
-        set_capacity_27e8((char*)self + 0x2c6c,
+        ((Vec27e0H*)(self + 0x2c6c))->set_capacity(
                           (unsigned)((RI(self, 0x2c70) - RI(self, 0x2c6c)) / 0x27e0));
         int n = (RI(self, 0x2c70) - RI(self, 0x2c6c)) / 0x27e0;
         int count = 0;
         for (; count < n; ++count) {
             int el = count * 0x27e0 + RI(self, 0x2c6c);
-            void* slot = map_lookup_lhs((char*)self + 0x2bf4, &count, (void*)el);
-            elem_reset(slot, (void*)el);
+            ((ElemB*)((RecordMapH*)(self + 0x2bf4))->Find(&count))->CopyCtor((void*)el);
         }
-        Erase27e0((char*)self + 0x2c6c, (void*)RI(self, 0x2c6c), (void*)RI(self, 0x2c70));
+        ((Vec27e0H*)(self + 0x2c6c))->Erase((void*)RI(self, 0x2c6c), (void*)RI(self, 0x2c70));
     }
 
     if (RI(self, 0x178) == RI(self, 0x17c) &&
         RI(self, 0x2c80) != RI(self, 0x2c84)) {
-        set_capacity_18((char*)self + 0x2c80,
+        ((Vec38H*)(self + 0x178))->resize(
                         (unsigned)((RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc));
         int n = (RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc;
         int dst = 0;
@@ -123,10 +143,9 @@ bool Scenario::SerializeAll(void* stream)
                 if ((RI(obj, 0x88) - RI(obj, 0x84)) / 0x188 == j) break;
                 int* e = (int*)(RI(obj, 0x84) + off);
                 if (*e == 2) {
-                    void* m = (void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0);
+                    void* m = (void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1);
                     if (!check_something((void*)(RI(m, 0x70) + d1 + 0x170))) {
-                        elem_copy_44((void*)(d1 + 0x170 + RI((void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0), 0x70)),
-                                     e + 6);
+                        ((Vec44H*)(d1 + 0x170 + RI(((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70)))->assignFrom(e + 6);
                     }
                 }
                 ++j; off += 0x188;
@@ -146,15 +165,15 @@ bool Scenario::SerializeAll(void* stream)
                 if ((RI(obj, 0x88) - RI(obj, 0x84)) / 0x188 == j) break;
                 int* e = (int*)(RI(obj, 0x84) + off);
                 if (*e == 2) {
-                    void* m = (void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0);
+                    void* m = (void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1);
                     if (!check_something((void*)(RI(m, 0x70) + d1 + 0x170))) {
-                        unsigned* dst = (unsigned*)(RI((void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0), 0x70) + d1 + 0x170);
-                        elem_copy_44(dst, e + 6);
-                        unsigned* q = (unsigned*)(RI((void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0), 0x70) + d1 + 0x170);
+                        unsigned* dst = (unsigned*)(RI((void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70) + d1 + 0x170);
+                        ((Vec44H*)dst)->assignFrom(e + 6);
+                        unsigned* q = (unsigned*)(RI((void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70) + d1 + 0x170);
                         unsigned lo = q[0];
                         unsigned hi = q[1];
                         unsigned* ne = (unsigned*)eastl_copy((void*)hi, (void*)hi, (void*)lo);
-                        pod_array_dtor(q, ne, q[1]);
+                        pod_array_dtor(ne, q[1]);
                         q[1] += ((q[1] - lo) / 0x44) * 0x44;
                     }
                 }
@@ -205,59 +224,60 @@ bool Scenario::LoadFrom(void* stream)
     ok = ok && (*(bool(__thiscall**)(void*, void*))vfn((char*)self + 0x18, 0x3c))(
                     (char*)self + 0x18, stream);
 
-    void* blk = 0;
-    unsigned u0 = 0, u1 = 0;
-    if (ok) {
-        ok = ReadInt32(stream, &u0, 1, 1);
-        if (ok) ok = ReadInt32(stream, &u1, 1, 1);
-    }
+    unsigned u0;
+    unsigned count = 0;
+    ByteVecH bytes;
+    bytes.mpBegin = 0; bytes.mpEnd = 0; bytes.mpCapacity = 0;
+    bool ok2 = ok && ReadInt32(stream, &u0, 1, 1) && ReadInt32(stream, &count, 1, 1);
 
-    void* ms = 0;
+    MemStreamH* ms = 0;
     void* p = EA_Allocate(0x18, g_simName, 0, 0, 0, 0);
-    if (p) { ms = memstream_ctor(p, 0, 0); if (ms) (*(void(__thiscall**)(void*))vfn(ms, 4))(ms); }
+    if (p) { ms = ((MemStreamH*)p)->Init(0, 0); if (ms) (*(void(__thiscall**)(void*))vfn(ms, 4))(ms); }
 
     void* packed = 0;
-    void* dpf = EA_Trace_ZoneObject_new(0x388, (int)g_simName, 0);
+    void* dpf = EA_Trace_ZoneObject_new(0x388, g_simName, 0, 0, 0, 0);
     if (dpf) {
-        packed = DatabasePackedFile_ctor(dpf, 0, 0);
+        packed = ((DbPackedFileH*)dpf)->ctor(0, 0);
         if (packed) (*(void(__thiscall**)(void*))vfn((char*)packed + 4, 0))((char*)packed + 4);
     }
 
-    byte_vector_ctor(0, 0);
-
-    ok = ok && (*(int(__thiscall**)(void*, void*, int))vfn(stream, 0x30))(stream, blk, 0) == 0;
-    if (ok) ok = memstream_SetData(blk, 0, 0);
-    if (ok) ok = (*(bool(__thiscall**)(void*, void*))vfn(packed, 0x50))(packed, ms);
-    if (ok) ok = (*(bool(__thiscall**)(void*))vfn(packed, 4))(packed);
+    bytes.resize(count);
+    void* buf = bytes.mpBegin;
+    bool ok3 = ok2
+        && (*(unsigned(__thiscall**)(void*, void*, unsigned))vfn(stream, 0x30))(stream, buf, count) == count
+        && ms->SetData(buf, count)
+        && (*(bool(__thiscall**)(void*, void*))vfn(packed, 0x50))(packed, ms)
+        && (*(bool(__thiscall**)(void*))vfn(packed, 4))(packed);
 
     void* odb = 0;
-    void* po = EA_Trace_ZoneObject_new(0x24, (int)g_simName, 0);
-    if (po) { odb = cObjectDatabase_ctor(po, packed); if (odb) (*(void(__thiscall**)(void*))vfn(odb, 0))(odb); }
+    void* po = EA_Trace_ZoneObject_new(0x24, g_simName, 0, 0, 0, 0);
+    if (po) { odb = ((ObjectDbH*)po)->ctor(packed); if (odb) (*(void(__thiscall**)(void*))vfn(odb, 0))(odb); }
 
-    if (ok) {
-        if ((*(bool(__thiscall**)(void*))vfn((char*)odb + 4, 4))((char*)odb + 4) &&
-            (*(bool(__thiscall**)(void*, int, int))vfn((char*)odb + 4, 0x3c))((char*)odb + 4, 1, 0)) {
-            cVarListSerializer_ctorA((char*)odb + 4, &g_1897c18, &g_1897c18, &g_1897c18, 0);
-            cVarListSerializer_a(&u0);
-            cVarListSerializer_b(&u1);
-            (*(void(__thiscall**)(void*, void*))vfn((char*)odb + 4, 0x20))((char*)odb + 4, ms);
-            bool r1 = SerializeAll(stream);
-            bool r2 = (*(bool(__thiscall**)(void*))vfn((char*)odb + 4, 0x1c))((char*)odb + 4);
-            bool r3 = (*(bool(__thiscall**)(void*))vfn((char*)odb + 4, 8))((char*)odb + 4);
-            bool result = r1 && r2 && r3;
-            cVarListSerializer_dtor((char*)odb + 4);
-            (*(void(__thiscall**)(void*))vfn((char*)odb + 4, 4))((char*)odb + 4);
+    if (ok3) {
+        void* sub = (char*)odb + 4;
+        if ((*(bool(__thiscall**)(void*))vfn(sub, 4))(sub) &&
+            (*(bool(__thiscall**)(void*, int, int))vfn(sub, 0x3c))(sub, 1, 0)) {
+            VarListSerializer ser;
+            ser.ctorA(odb, &g_1897c18, &g_1897c18, &g_1897c18);
+            ser.a(u0);
+            ser.b();
+            (*(void(__thiscall**)(void*, unsigned))vfn(odb, 0x20))(odb, u0);
+            bool result = SerializeAll(stream)
+                && (*(bool(__thiscall**)(void*))vfn(sub, 0x1c))(sub)
+                && (*(bool(__thiscall**)(void*))vfn(sub, 8))(sub);
+            ser.dtor();
+            (*(void(__thiscall**)(void*))vfn(odb, 4))(odb);
             if (packed) (*(void(__thiscall**)(void*))vfn((char*)packed + 4, 4))((char*)packed + 4);
             if (ms) (*(void(__thiscall**)(void*))vfn(ms, 8))(ms);
-            if (blk && RI((char*)blk - 4, 0)) EA_Delete(blk);
+            if (buf && ((int*)buf)[-1]) EA_Delete(buf);
             return result;
         }
     }
 
-    if (odb) (*(void(__thiscall**)(void*))vfn((char*)odb + 4, 4))((char*)odb + 4);
+    if (odb) (*(void(__thiscall**)(void*))vfn(odb, 4))(odb);
     if (packed) (*(void(__thiscall**)(void*))vfn((char*)packed + 4, 4))((char*)packed + 4);
     if (ms) (*(void(__thiscall**)(void*))vfn(ms, 8))(ms);
-    if (blk && RI((char*)blk - 4, 0)) EA_Delete(blk);
+    if (buf && ((int*)buf)[-1]) EA_Delete(buf);
     return false;
 }
 
@@ -346,11 +366,17 @@ void PairBlock::dtor(void)
 }
 
 // --- helpers used by the 00f30290 / 00f305d0 touch-damage pair --------------
-void* __cdecl SP_normalized_safe(void* out, const float* a, const float* b);   // 0x00449C20
+void* __cdecl SP_normalized_safe(void* out, const float* a);   // 0x00449C20
 void  __cdecl RayCastParts(const float*, const float*, void*, unsigned*, float*, float*, float*); // 0x009B6450
-void  __cdecl HitBody(void*, unsigned, const float*, unsigned, bool, float);   // 0x009BB680
-void  __cdecl RefHolder_Release(void*);                                        // 0x00AE6670
-void* __cdecl vfy_00c9f330(void*);                                             // 0x00C9F330
+struct CreatureInstanceH {
+    void HitBody(unsigned id, const float* dir, unsigned c, bool d, float e);   // 0x009bb680
+};
+struct RefHolderH {
+    void Release();                                                              // 0x00ae6670
+};
+struct CStubH {
+    float FUN_00c9f330();                                                        // 0x00c9f330
+};
 float __cdecl SqrtF(float x);
 
 float __cdecl SqrtF(float x)
@@ -383,7 +409,7 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
             int pb = (*(int(__thiscall**)(int*))(*b + 0x4c))(b);
             hitPred = (pa != pb);
         }
-        if (h2 != 0) vfy_00c9f330((void*)h2);
+        if (h2 != 0) ((CStubH*)h2)->FUN_00c9f330();
 
         if ((h1 != 0 || hitPred) && g_15b0120 < n2 && g_15b00c4 < scale) {
             float amount = (g_15b00c8 * n2) * scale;
@@ -398,10 +424,12 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
                 if (owner == 0) id = 0xffffffff;
                 else id = (*(unsigned(__thiscall**)(int*))(*owner + 0x10))(owner);
                 float tmp[3];
-                void* out = SP_normalized_safe(tmp, dir, (const float*)owner);
-                (*(void(__thiscall**)(int, unsigned, int, void*))(*(int*)(b[0x16a]) + 0x18))(
-                    b[0x16a], *(unsigned*)&amount, 6, out);
-                if (tmp[0] != 0.0f) RefHolder_Release(0);
+                void* out = SP_normalized_safe(tmp, dir);
+                void* sub = (char*)b + 0x5a8;
+                (*(void(__thiscall**)(void*, float, unsigned, int, void*, void*))vfn(sub, 0x18))(
+                    sub, amount, id, 6, out, owner);
+                if (h1 != 0)
+                    ((RefHolderH*)((char*)h1 + 0x10c))->Release();
             }
         }
     }
@@ -417,7 +445,7 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
     base[1] = dir[1];
     base[2] = dir[2];
     float out[3];
-    float* n = (float*)SP_normalized_safe(out, nrm, 0);
+    float* n = (float*)SP_normalized_safe(out, nrm);
     float nb[3];
     nb[0] = n[0]; nb[1] = n[1]; nb[2] = n[2];
     float store = 0.0f;
@@ -429,8 +457,7 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
     float k = *pmin;
     nb[0] *= k; nb[1] *= k; nb[2] *= k;
 
-    HitBody((void*)RI(anim, 0x17c), (unsigned)store, (const float*)0, (unsigned)0,
-            (bool)0, g_1550ac4);
+    ((CreatureInstanceH*)RI(anim, 0x17c))->HitBody((unsigned)store, nb, 0, false, g_1550ac4);
 }
 
 // @ 0x00f305d0
@@ -454,8 +481,8 @@ void __cdecl Scenario_Impact(int* a, int* b, int, float* pa, float* dir,
         float f = AreaRect((a0 * a0 + a1 * a1) + a2 * a2, scale);
         if (f > 0.0f) {
             float tmp[3];
-            void* out = SP_normalized_safe(tmp, dir, (const float*)q0);
-            (*(void(__thiscall**)(int*, float, int, int, void*))(*(int*)q1 + 0x18))(q1, f, 0, 8, out);
+            void* out = SP_normalized_safe(tmp, dir);
+            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q1, 0x18))(q1, f, 0, 8, out, q0);
         }
     }
 
@@ -463,8 +490,8 @@ void __cdecl Scenario_Impact(int* a, int* b, int, float* pa, float* dir,
         float f = AreaRect((d0 * d0 + d1 * d1) + d2 * d2, scale);
         if (f > 0.0f) {
             float tmp[3];
-            void* out = SP_normalized_safe(tmp, n2, (const float*)q1);
-            (*(void(__thiscall**)(int*, float, int, int, void*))(*(int*)q0 + 0x18))(q0, f, 0, 8, out);
+            void* out = SP_normalized_safe(tmp, n2);
+            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q0, 0x18))(q0, f, 0, 8, out, q1);
         }
     }
 }

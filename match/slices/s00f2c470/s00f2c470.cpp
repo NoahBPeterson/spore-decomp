@@ -68,10 +68,8 @@ struct ScenarioRecordVector {
 // Helpers resolved against the original image (targets are masked as relocs).
 extern "C" void* operator_new(uint size, const char* tag, int a, int b, const char* file, int line);  // 0xf473a0
 extern "C" void  operator_delete__(void* p);                     // 0xf47380
-extern "C" void* FUN_00f2b040(void* out, int a, int b);          // 0x00f2b040
 extern "C" int*  FUN_0067dcd0();                                 // 0x0067dcd0 GetManager
 extern "C" void  FUN_004f5720(void* a, void* b);                 // 0x004f5720
-extern "C" void  FUN_00f2ba80(void* a, void* b);                 // 0x00f2ba80
 extern "C" void* FUN_00f09db0(void* a, void* b, void* c);        // 0x00f09db0
 extern "C" void  FUN_00f07bd0(void* a, void* b, void* c);        // 0x00f07bd0
 extern "C" void  FUN_00f09880(void* a, void* b, void* c);        // 0x00f09880
@@ -89,7 +87,6 @@ extern "C" void* FUN_00dfaaf0();
 extern "C" void* FUN_00dfb930(void* a, void* b, void* c);        // 0x00dfb930 eastl::copy
 extern "C" char  FUN_00f25f80();
 extern "C" char  FUN_00f2bd50();
-extern "C" void* FUN_0067da60(int a, int b);                     // 0x0067da60
 extern "C" void  FUN_00dfae00();
 
 extern "C" void  __fastcall FUN_00f2c5d0(void* self, int edx, uint n);            // 0x00f2c5d0
@@ -192,7 +189,16 @@ static inline void DestroyScenarioValue(Val& value)
     value.cs.Dtor();
 }
 
-struct Ctx2c60 { char pad[0x2c60]; };
+struct Ctx2c60 {
+    char pad[0x2c60];
+    void* collect(void* out, int a, int b);     // 0x00f2b040
+};
+struct CtxList {
+    void insert(void* first, void* last);       // 0x00f2ba80
+};
+struct ZLibStream {
+    ZLibStream* ctor(int a, int b);             // 0x0067da60
+};
 
 struct Man {                                  // ResourceManager-shaped
     virtual void s00();                       // +0x00
@@ -216,7 +222,7 @@ void __fastcall FUN_00f2c470(Ctx2c60* p)
 
     uint a28 = 0, a24 = 0, a20 = 0;
     uint a14 = 0, a10 = 0, a0c = 0;
-    FUN_00f2b040(&a28, 7, 0);
+    p->collect(&a28, 7, 0);
     uint n = (a24 - a28) >> 2;
     for (uint i = 0; i < n; ++i) {
         uint* el = *(uint**)(a28 + i * 4);
@@ -229,7 +235,7 @@ void __fastcall FUN_00f2c470(Ctx2c60* p)
             VObj* q = res->Query(0x3c609f8);
             if (q) {
                 FUN_004f5720(q, &a14);
-                FUN_00f2ba80((void*)a14, (void*)a10);
+                ((CtxList*)base)->insert((void*)a14, (void*)a10);
             }
             res->Release();
         }
@@ -327,16 +333,12 @@ bool __stdcall FUN_00f2c810(VObj* a0, void* a1, VObj* a2, int type)
     if (type != 0xe22261b7)
         return ((TC1r)FUN_00f25f80)(r, a2->V18()) != 0;
     VObj* o = (VObj*)operator_new(0x30, "Simulator", 0, 0, 0, 0);
-    if (o) o = (VObj*)FUN_0067da60(0, -1);
-    if (!o->V3c(1)) goto L;
-    if (!o->V48(a2->V18(), -1)) goto L;
-    if (!((TC2rc)FUN_00f2bd50)(r, o, 0)) goto L;
-    if (o->V18()) {
-        o->s08();
-        return true;
-    }L:
+    if (o) o = (VObj*)((ZLibStream*)o)->ctor(0, -1);
+    if (o)
+        ((TC0)(*(void***)o)[1])(o);     // vtable +4 on a fresh stream: AddRef
+    bool ok = o->V3c(1) && o->V48(a2->V18(), -1) && ((TC2rc)FUN_00f2bd50)(r, o, 0) && o->V18();
     o->s08();
-    return false;
+    return ok;
 }
 
 // @ 0x00f2c950

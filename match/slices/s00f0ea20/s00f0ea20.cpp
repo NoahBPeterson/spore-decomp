@@ -18,25 +18,56 @@ typedef unsigned int uint;
 void* SP_NounManager();                              // 0x00b3d300
 void* SP_App();                                      // 0x0067dd10
 void* EA_Audio_GetSystemAT();                        // 0x00a206f0
-void* SP_GameTimeManager(int);                       // 0x00b3d380
+struct cGameTimeManager {
+    void SetTimeFlowSetting(int);                    // 0x00b32450
+};
+cGameTimeManager* SP_GameTimeManager();              // 0x00b3d380
 void* GetRecorderState();                            // 0x00435e90
 void  SP_KillSetiEffects();                          // 0x00435ed0
-void  SP_SetTimeFlowSetting(int);                    // 0x00b32450
 void* EA_InterfaceCast(void*, ...);                  // 0x005ca960
 void  SP_SetTooltipText(void*, void*);               // 0x00806de0
 bool  VerbTray_HandleRebuild(void*, void*);          // 0x00d4a570
-void  FUN_00d20950(uint);                            // 0x00d20950
+struct tCamCtrl {
+    void FUN_00d20950(uint);                         // 0x00d20950
+};
 void  FUN_00d491b0(int);                             // 0x00d491b0
 bool  FUN_00d49820(void*);                           // 0x00d49820
 void* FUN_00b60a50(void*);                           // 0x00b60a50
-void  FUN_00ed4890(uint);                            // 0x00ed4890
-void  FUN_00ef1360();                                // 0x00ef1360
-void  FUN_00f19050();                                // 0x00f19050
-void  FUN_00f1aae0(int);                             // 0x00f1aae0
-void  FUN_00f1dd90(int);                             // 0x00f1dd90
-void  FUN_00f1de30(int);                             // 0x00f1de30
-void  FUN_00f1f4e0(int);                             // 0x00f1f4e0
-void* FUN_00f3be30();                                // 0x00f3be30
+struct SimField14 {
+    void FUN_00ed4890(uint);                         // 0x00ed4890
+};
+struct Strategy {
+    void FUN_00ef1360();                             // 0x00ef1360
+};
+struct cScenarioPlayProgressBar {
+    void  Tick();                                    // 0x00f19050
+    void  SetState(int);                             // 0x00f1aae0
+    void  FUN_00f1dd90(int);                         // 0x00f1dd90
+    void  FUN_00f1de30(int);                         // 0x00f1de30
+    void  FUN_00f1f4e0(int);                         // 0x00f1f4e0
+    char  GetKind(int);                              // 0x00f19c80
+    void* EachChild(void*, int);                     // 0x00f19660
+};
+struct cSim {
+    int   FUN_00f3be30();                            // 0x00f3be30
+    void* FUN_00f3be60(void*);                       // 0x00f3be60
+};
+struct SimGlobals {
+    uint8_t                   pad00[0x14];
+    SimField14*               field_14;              // +0x14
+    uint8_t                   pad18[0x74 - 0x18];
+    cSim*                     sim;                   // +0x74
+    cScenarioPlayProgressBar* progress;              // +0x78
+};
+struct GameDataBig {
+    void* FindList(uint);                            // 0x00b204d0
+};
+struct DamageState {
+    int Get();                                       // 0x008e7f80
+};
+struct TimerBarHost {
+    void Terminate();                                // 0x00d2ba90
+};
 void  operator_delete(void*);                        // 0x00f47380
 void* EAAllocate(uint, const char*, int, int, int, int);   // 0x00f473a0
 void  RBTreeInsert(void*, void*, void*, int);        // 0x009216a0
@@ -45,18 +76,6 @@ void  RBTreeErase(void*, void*);                     // 0x00921880
 void* FUN_009512c0();                                // 0x009512c0
 void* FUN_009512d0(int, int, const char*, void*);    // 0x009512d0
 void* FUN_00d539d0();                                // 0x00d539d0
-void* FUN_00b204d0(uint);                            // 0x00b204d0
-void* FUN_00f3be60(void*);                           // 0x00f3be60
-void* FUN_00f19660(void*, int);                      // 0x00f19660
-bool  FUN_00f19c80(float);                           // 0x00f19c80
-int   FUN_00cCombatant_GetDamageState(void*);
-void  FUN_00e0df70(uint, void*, int);                // 0x00e0df70
-void  FUN_00e0c490(void*, void*);                    // 0x00e0c490
-void* FUN_00e0acf0();                                // 0x00e0acf0
-void  FUN_00e0c1f0(void*);                           // 0x00e0c1f0
-void  FUN_00e0e1a0();                                // 0x00e0e1a0
-uint  GetFileCount();                                // 0x008e7f80
-void  FUN_00d2ba90(void*);                           // 0x00d2ba90
 void* IsMaxValue(void*, int, int);
 
 extern uint8_t DAT_015ad6cc;                         // 0x015ad6cc
@@ -84,6 +103,11 @@ struct cSPUIMinimapWin
     void RemoveAllIcons();                           // 0x00e0fb50
     void FUN_00e0ad00(int);                          // 0x00e0ad00
     void RemoveIcon(void* id, int a, int b);         // 0x00e0f9c0
+    bool FindIcon(uint id, void* a, int b);          // 0x00e0df70
+    void FUN_00e0c490(void*, void*);                 // 0x00e0c490
+    void* FUN_00e0acf0();                            // 0x00e0acf0
+    void FUN_00e0c1f0(void*);                        // 0x00e0c1f0
+    void FUN_00e0e1a0();                             // 0x00e0e1a0
 };
 
 struct cGameNounManager
@@ -276,6 +300,10 @@ static inline uint  vt_callU(void* o, int off)
 {
     return (*(uint (__thiscall**)(void*))(*(char**)o + off))(o);
 }
+static inline SimGlobals* Sim()
+{
+    return *(SimGlobals**)&DAT_016c7aa4;
+}
 static inline float neg_nan()
 {
     uint32_t u = 0xffc00000u;
@@ -337,7 +365,7 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
                     case 3: r = 5; break;
                     default: return 0;
                     }
-                    FUN_00d20950(r);
+                    ((tCamCtrl*)w)->FUN_00d20950(r);
                     GetRecorderState();
                     SP_KillSetiEffects();
                     return 0;
@@ -355,7 +383,7 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
                 void* c = FUN_00b60a50(b);
                 if (c != 0)
                 {
-                    FUN_00d20950(0);
+                    ((tCamCtrl*)c)->FUN_00d20950(0);
                     return 0;
                 }
             }
@@ -388,15 +416,14 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
             if (id == 0x74b6421)
             {
                 r = 1;
-                SP_GameTimeManager(1);
-                SP_SetTimeFlowSetting(r);
+                SP_GameTimeManager()->SetTimeFlowSetting(r);
                 return 1;
             }
             if (id < 0x7104133)
             {
                 if (id == 0x7104132)
                 {
-                    FUN_00f19050();
+                    Sim()->progress->Tick();
                     r = 2;
                 }
                 else
@@ -405,7 +432,7 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
                     {
                         GetRecorderState();
                         SP_KillSetiEffects();
-                        FUN_00f1aae0(4);
+                        Sim()->progress->SetState(4);
                         return 1;
                     }
                     if (id == 0x562a141)
@@ -432,11 +459,11 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
                     }
                     if (id != 0x7104130)
                         return 0;
-                    FUN_00f19050();
+                    Sim()->progress->Tick();
                     r = 0;
                 }
-                FUN_00ed4890(r);
-                FUN_00ef1360();
+                Sim()->field_14->FUN_00ed4890(r);
+                ((Strategy*)Sim())->FUN_00ef1360();
             }
             else if (id == 0x74b5328)
             {
@@ -445,7 +472,7 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
                 int n = *(int*)(*(int*)(*(int*)&DAT_016c7aa4 + 0x78) + 0xb8);
                 if (0 < n)
                 {
-                    FUN_00f1f4e0(n + -1);
+                    Sim()->progress->FUN_00f1f4e0(n + -1);
                     return 1;
                 }
             }
@@ -456,17 +483,16 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
                     int d = id + -0x74b6420;
                     if (d != 0)
                         return 0;
-                    SP_GameTimeManager(0);
-                    SP_SetTimeFlowSetting(d);
+                    SP_GameTimeManager()->SetTimeFlowSetting(d);
                     return 1;
                 }
                 GetRecorderState();
                 SP_KillSetiEffects();
-                int tot = (int)FUN_00f3be30();
+                int tot = Sim()->sim->FUN_00f3be30();
                 int n = *(int*)(*(int*)(*(int*)&DAT_016c7aa4 + 0x78) + 0xb8);
                 if (n < tot + -1)
                 {
-                    FUN_00f1f4e0(n + 1);
+                    Sim()->progress->FUN_00f1f4e0(n + 1);
                     return 1;
                 }
             }
@@ -474,22 +500,21 @@ uint32_t cCreatureDisplayStrategy::DoMessage(uint32_t msg, int* data)
         }
         if (id < 0x792dcc8)
         {
-            if (id == 0x792dcc7) { FUN_00f1dd90(2); return 1; }
+            if (id == 0x792dcc7) { Sim()->progress->FUN_00f1dd90(2); return 1; }
             if (id == 0x74b6422)
             {
                 r = 2;
-                SP_GameTimeManager(2);
-                SP_SetTimeFlowSetting(r);
+                SP_GameTimeManager()->SetTimeFlowSetting(r);
                 return 1;
             }
-            if (id == 0x792dcc5) { FUN_00f1dd90(0); return 1; }
-            if (id == 0x792dcc6) { FUN_00f1dd90(1); return 1; }
+            if (id == 0x792dcc5) { Sim()->progress->FUN_00f1dd90(0); return 1; }
+            if (id == 0x792dcc6) { Sim()->progress->FUN_00f1dd90(1); return 1; }
         }
         else
         {
-            if (id == 0x792dd06) { FUN_00f1de30(0); return 1; }
-            if (id == 0x792dd07) { FUN_00f1de30(1); return 1; }
-            if (id == 0x792dd08) { FUN_00f1de30(2); return 1; }
+            if (id == 0x792dd06) { Sim()->progress->FUN_00f1de30(0); return 1; }
+            if (id == 0x792dd07) { Sim()->progress->FUN_00f1de30(1); return 1; }
+            if (id == 0x792dd08) { Sim()->progress->FUN_00f1de30(2); return 1; }
         }
     }
     return 0;
@@ -641,6 +666,7 @@ void cSPUISpace::UpdateIcons(float dt)
         return;
 
     float cxLast = 0.0f;
+    bool flag = this->flag_2e8 != 0;
     void* piVar1 = (char*)avatar + 0xc0;
     float* pfVar7 = (float*)(*(void* (__thiscall**)(void*))(*(char**)piVar1 + 0x2c))(piVar1);
     dt = this->timer - dt;
@@ -658,115 +684,97 @@ void cSPUISpace::UpdateIcons(float dt)
             float cy = pfVar7[1] * s;
             float cz = pfVar7[2] * s;
             cxLast = cx;
-            float* pfVar8 = (float*)FUN_00e0acf0();
+            float* pfVar8 = (float*)this->minimap->FUN_00e0acf0();
             if (f16 * f16 <
                 ((pfVar8[0] - cx) * (pfVar8[0] - cx) +
                  (pfVar8[2] - cz) * (pfVar8[2] - cz)) +
                  (pfVar8[1] - cy) * (pfVar8[1] - cy))
-                FUN_00e0c1f0(pfVar7);
+            {
+                flag = true;
+                this->minimap->FUN_00e0c1f0(pfVar7);
+            }
         }
     }
 
-    float best = neg_nan();
-    void* n = FUN_00f3be60(*(void**)(*(int*)(*(int*)&DAT_016c7aa4 + 0x78) + 0xb8));
+    int best = -1;
+    cScenarioPlayProgressBar* progress = Sim()->progress;
+    void* n = Sim()->sim->FUN_00f3be60(*(void**)((char*)progress + 0xb8));
     int iEnd = *(int*)((char*)n + 0x88);
-    float i = 0.0f;
-    float cur = best;
-    for (int e = *(int*)((char*)n + 0x84); (best = cur), e != iEnd; e += 0x188)
+    int i = 0;
+    for (int e = *(int*)((char*)n + 0x84); e != iEnd; e += 0x188, i++)
     {
-        if (FUN_00f19c80(i) == 0)
+        if (progress->GetKind(i) == 0)
         {
-            void* child = (void*)FUN_00f19660(*(void**)((char*)e + 4), 0);
-            best = i;
+            void* child = progress->EachChild(*(void**)((char*)e + 4), 0);
             if (child != 0)
+            {
+                best = i;
                 break;
-            best = cur;
-            if (cur == neg_nan())
+            }
+            if (best == -1)
                 best = i;
         }
-        i = (float)((int)i + 1);
-        cur = best;
     }
-    FUN_00e0df70(0x79965de, (void*)(*(int*)(*(int*)(*(int*)&DAT_016c7aa4 + 0x74) + 0x10) + 0x150), 0);
+    this->minimap->FindIcon(0x79965de, (void*)(*(int*)((char*)Sim()->sim + 0x10) + 0x150), 0);
 
     int node = *(int*)((char*)this + 0x2f4);
-    if (node != (int)((char*)this + 0x2f0))
+    while (node != (int)((char*)this + 0x2f0))
     {
-        int next;
-        do
+        void* uVar13 = *(void**)(node + 0x14);
+        int fStack_8 = *(int*)(node + 0x18);
+        void* uVar2 = *(void**)(node + 0x10);
+        bool bVar15 = fStack_8 != -1;
+        int* piVar10 = (int*)((GameDataBig*)SP_NounManager())->FindList((uint)(size_t)uVar13);
+        bool remove = false;
+        if (piVar10 == 0)
+            remove = true;
+        else if ((char)(*(uint (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10) != 0)
+            remove = true;
+        else if (bVar15 && progress->GetKind(fStack_8))
+            remove = true;
+        else
         {
-            void* uVar13 = *(void**)(node + 0x14);
-            float fStack_8 = *(float*)(node + 0x18);
-            void* uVar2 = *(void**)(node + 0x10);
-            int* piVar10 = (int*)FUN_00b204d0((uint)(size_t)uVar13);
-            if (piVar10 == 0)
-            {
-            LAB_remove:
-                this->minimap->RemoveIcon(uVar2, 1, 0);
-                *(int*)((char*)this + 0x300) = *(int*)((char*)this + 0x300) + -1;
-                next = (int)RBTreeIncrement((void*)node);
-            LAB_erase:
-                RBTreeErase((void*)node, (char*)this + 0x2f0);
-                operator_delete((void*)node);
-            }
+            int* p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0xd0036e08);
+            if (p != 0 && !bVar15 && ((DamageState*)((char*)p + 0x5a8))->Get() == 2)
+                remove = true;
             else
             {
-                char cVar4 = (char)(*(uint (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10);
-                if (cVar4 != 0)
-                {
-                LAB_remove2:
-                    this->minimap->RemoveIcon(uVar2, 1, 0);
-                    *(int*)((char*)this + 0x300) = *(int*)((char*)this + 0x300) + -1;
-                    next = (int)RBTreeIncrement((void*)node);
-                    goto LAB_erase;
-                }
-                bool bVar15 = fStack_8 != neg_nan();
-                if (bVar15 && FUN_00f19c80(fStack_8))
-                {
-                    this->minimap->RemoveIcon(uVar2, 1, 0);
-                    *(int*)((char*)this + 0x300) = *(int*)((char*)this + 0x300) + -1;
-                    next = (int)RBTreeIncrement((void*)node);
-                    goto LAB_erase;
-                }
-                int* p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0xd0036e08);
-                if (p != 0 && !bVar15 &&
-                    FUN_00cCombatant_GetDamageState((char*)p + 0x5a8) == 2)
-                    goto LAB_remove;
                 p = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)0x137e8e0);
-                if (p != 0 && !bVar15 &&
-                    FUN_00cCombatant_GetDamageState((char*)p + 0x508) == 2)
-                    goto LAB_remove2;
-                piVar10 = (int*)(*(void* (__thiscall**)(void*, void*))(*(char**)piVar10 + 0xc))(piVar10, &DAT_01186577);
-                if (piVar10 != 0)
-                {
-                    void* uVar12;
-                    void* uVar13b;
-                    if (bVar15 && best == fStack_8)
-                    {
-                        uVar12 = (void*)1;
-                        uVar13b = (void*)1;
-                    }
-                    else
-                    {
-                        uVar12 = 0;
-                        uVar13b = 0;
-                    }
-                    uVar12 = (*(void* (__thiscall**)(void*, void*))(*(char**)piVar10 + 0x2c))(piVar10, uVar12);
-                    FUN_00e0df70((uint)(size_t)uVar2, uVar12, (int)(size_t)uVar13b);
-                }
-                next = (int)RBTreeIncrement((void*)node);
+                if (p != 0 && !bVar15 && ((DamageState*)((char*)p + 0x508))->Get() == 2)
+                    remove = true;
             }
-            node = next;
-        } while (next != (int)((char*)this + 0x2f0));
+        }
+
+        int next;
+        if (remove)
+        {
+            this->minimap->RemoveIcon(uVar2, 1, 0);
+            *(int*)((char*)this + 0x300) = *(int*)((char*)this + 0x300) + -1;
+            next = (int)RBTreeIncrement((void*)node);
+            RBTreeErase((void*)node, (char*)this + 0x2f0);
+            operator_delete((void*)node);
+        }
+        else
+        {
+            piVar10 = (int*)(*(void* (__thiscall**)(void*, int))(*(char**)piVar10 + 0xc))(piVar10, (int)&DAT_01186577);
+            if (piVar10 != 0)
+            {
+                bool selected = bVar15 && best == fStack_8;
+                void* icon = (*(void* (__thiscall**)(void*))(*(char**)piVar10 + 0x2c))(piVar10);
+                this->minimap->FindIcon((uint)(size_t)uVar2, icon, selected);
+            }
+            next = (int)RBTreeIncrement((void*)node);
+        }
+        node = next;
     }
 
     void* v = (*(void* (__thiscall**)(void*, void*))(*(char**)piVar1 + 0x5c))(piVar1, (void*)&cxLast);
-    FUN_00e0c490(piVar1, v);
-    if ((GetFileCount() >> 0x18) != 0)
+    this->minimap->FUN_00e0c490(piVar1, v);
+    if (flag)
     {
         this->flag_2e8 = 0;
         this->minimap->FUN_00e0ad00(4);
-        FUN_00e0e1a0();
+        this->minimap->FUN_00e0e1a0();
     }
 }
 
@@ -812,7 +820,7 @@ void cSPUISpace::Destructor()
         (*(void (__thiscall**)(void*))(*(char**)*(void**)((char*)this + 0x12c) + 4))(*(void**)((char*)this + 0x12c));
     if (*(void**)((char*)this + 0x128) != 0)
         (*(void (__thiscall**)(void*))(*(char**)*(void**)((char*)this + 0x128) + 4))(*(void**)((char*)this + 0x128));
-    FUN_00d2ba90((char*)this + 0xb0);
+    ((TimerBarHost*)((char*)this + 0xb0))->Terminate();
     ((cGonzagoTimer*)((char*)this + 0x90))->Dtor();
     ((cGonzagoTimer*)((char*)this + 0x70))->Dtor();
     if (*(void**)((char*)this + 0x68) != 0)
