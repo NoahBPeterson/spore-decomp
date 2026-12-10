@@ -13657,13 +13657,13 @@ void SlotVector::Reserve(uint32_t n)
 {
     int const cap = (int)((char*)mpCapacity - (char*)mpBegin) / 0x250;
     if ((uint32_t)n <= (uint32_t)cap) return;
-    SlotEntry* p = n ? (SlotEntry*)ea_operator_new(n * 0x250, "Simulator", 0, 0, kAllocatorFile, 0xd1) : 0;
-    SlotEntry* const end = mpEnd;
+    SlotEntry* p = n ? (SlotEntry*)ea_operator_new(n * 0x250, "Simulator", 0, 0, kAllocFile, 0xd1) : 0;
     SlotEntry* const begin = mpBegin;
+    SlotEntry* const end = mpEnd;
     FUN_00db99a0(begin, end, p);
     FUN_00da82a0(begin, end, p);
     if (mpBegin) ea_operator_delete(mpBegin);
-    int const used = (int)((char*)mpEnd - (char*)begin);
+    int const used = (int)((char*)mpEnd - (char*)mpBegin);
     mpBegin = p;
     mpEnd = (SlotEntry*)((char*)p + used / 0x250 * 0x250);
     mpCapacity = (SlotEntry*)((char*)p + (int)n * 0x250);

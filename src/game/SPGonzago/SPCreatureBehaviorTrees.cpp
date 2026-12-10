@@ -2013,6 +2013,7 @@ extern "C" void* FUN_006782c0(void* first, void* last, void* dst);  // 0x006782c
 extern "C" float gDAT_158131c;                                   // 0x0158131c
 void* EAAllocate(unsigned int size, const char* name, int flags, int debugFlags, const char* file,
                  int line);                                        // 0x00f473a0
+extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
 void __cdecl EastlFree(void* p);                                   // 0x00f47380
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -4769,15 +4770,14 @@ void cSocialBandPool_s00da_49f0::Reserve(uint n)
     if ((uint)nCount < n) {
         cSocialBandEntry* pNew = 0;
         if (n != 0)
-            pNew = (cSocialBandEntry*)EAAlloc((int)(n * 0x210), "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            pNew = (cSocialBandEntry*)EAAlloc((int)(n * 0x210), "Simulator", 0, 0, g_13ebb38, 0xd1);
         cSocialBandEntry* pOldBegin = mpBegin;
         cSocialBandEntry* pOldEnd = mpEnd;
         FUN_00da55c0(pOldBegin, pOldEnd, pNew);
         FUN_00d9b7f0(pOldBegin, pOldEnd, pNew);
         if (mpBegin)
             EAFree(mpBegin);
-        int nOld = (int)((uint8_t*)pOldEnd - (uint8_t*)pOldBegin) / 0x210;
+        int nOld = (int)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 0x210;
         mpBegin = pNew;
         mpEnd = (cSocialBandEntry*)((uint8_t*)pNew + nOld * 0x210);
         mpCap = (cSocialBandEntry*)((uint8_t*)pNew + n * 0x210);
