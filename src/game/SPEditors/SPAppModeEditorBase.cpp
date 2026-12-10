@@ -4590,6 +4590,10 @@ struct cEditorModelStub {
     uint32_t mNameHash;         // +0x58
     cEditorBox GetBoundingBox(bool selectableOnly);             // 0x004ad550
     void GetBlockBoundingBoxes(vector<cEditorBox>& boxes);      // 0x004ad6f0
+    void FUN_004adc20(int v);                                   // 0x004adc20
+    void FUN_004adfc0(int v);                                   // 0x004adfc0
+    bool UsingSymmetry();                                       // 0x004adc40
+    void SaveResource(void* res);                               // 0x004af260
 };
 }
 namespace SP {
