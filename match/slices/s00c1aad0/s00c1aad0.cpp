@@ -522,9 +522,9 @@ struct cGoalVector {
     char* mpEnd;                     // +0x4
     char* mpCapacity;                // +0x8
     cGoalVector& Assign(const cGoalVector& src);        // 0x00c1b790 (ret 4)
+    char* FUN_00c19cb0(int n, const char* first, const char* last);   // 0x00c19cb0 thiscall ret 0xc (this = the destination vector)
 };
 
-char* FUN_00c19cb0(int n, const char* first, const char* last);             // 0x00c19cb0
 char* FUN_00ac4360(const char* first, const char* last, char* dest);        // 0x00ac4360
 cGoalRecord FUN_00b3f260(const char* first, const char* last, char* dest,
                          const char* extra);                            // 0x00b3f260
