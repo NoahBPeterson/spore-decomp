@@ -1270,8 +1270,28 @@ struct JobHolder {   // pair<const unsigned, SP::cPollinator::cActiveTransaction
     ~JobHolder() {}
 };
 // eastl::map<unsigned, cActiveTransaction> (the pollinator's active transactions, at +0x34)
+struct ActiveNodeBase {
+    ActiveNodeBase* mpRight; ActiveNodeBase* mpLeft; ActiveNodeBase* mpParent; char mColor; char pad0d[3];
+};
+struct ActiveNode : ActiveNodeBase {
+    uint32_t mKey;                                       // +0x10
+    SP::cPollinator::cActiveTransaction mValue;          // +0x14
+};
+struct ActiveIter {
+    ActiveNode* mpNode;
+    ActiveIter() : mpNode(0) {}
+    ActiveIter(ActiveNode* p) : mpNode(p) {}
+    ActiveIter(const ActiveIter& x) : mpNode(x.mpNode) {}
+};
 struct ActiveTransactionMap {
+    uint32_t mCompare;       // +0x0
+    ActiveNodeBase mAnchor;  // +0x4
+    uint32_t mnSize;         // +0x14
+    uint32_t mAllocator;     // +0x18
+    ActiveNode* end() { return (ActiveNode*)&mAnchor; }
     void* DoInsertValue(void* pResult, const JobHolder& value, bool bUniqueKeys);  // 0x0060f260
+    ActiveIter find(const uint32_t& key);                                           // 0x00e5c780
+    ActiveIter erase(ActiveIter position);                                          // 0x0060f820
 };
 void* operator new(size_t, const char*, int, int, const char*, int);
 void operator delete(void*, const char*, int, int, const char*, int);
@@ -1435,11 +1455,18 @@ namespace SP {
 struct UIntPair { uint32_t first, second; };
 }
 namespace SP {
+struct UIntInsertResult {
+    UIntPair* first; bool second;
+    UIntInsertResult(const UIntInsertResult& x) : first(x.first), second(x.second) {}
+};
+}
+namespace SP {
 struct UIntVectorMap {
     UIntPair* mpBegin;
     UIntPair* mpEnd;
     uint32_t pad[3];
     UIntPair* find(const uint32_t& key);                         // 0x00ea9bb0
+    UIntInsertResult insert(const UIntPair& value);              // 0x00564960
     UIntPair* end() const { return mpEnd; }
 };
 }
@@ -1449,6 +1476,7 @@ struct KeySetInsertResult { void* node; bool second; };
 namespace SP {
 struct KeySet {
     KeySetInsertResult insert(const EA::ResourceMan::Key& key);           // 0x0060ebc0
+    void erase(const EA::ResourceMan::Key* pKey);                         // 0x005648c0
 };
 }
 namespace SP {
@@ -1461,6 +1489,7 @@ struct cUploadRequest {
 namespace SP {
 struct UploadQueue_s0061_1860 {
     void push_back(const cUploadRequest& r);                     // 0x0060f080
+    void clear();                                                // 0x00c53a90
 };
 }
 namespace SP {
@@ -1599,11 +1628,61 @@ namespace SP {
 extern cAppProperties* sAppProperties;                           // 0x015fd918
 }
 namespace SP {
+// the message HandleTransactionResult receives; it is reference counted through its vtable
+struct cTransactionResultMessage {
+    virtual void v0();
+    virtual int AddRef();   // +0x4
+    virtual int Release();  // +0x8
+    int mRefCount;          // +0x4 of the object (the vptr is at +0)
+    uint32_t mPad08;
+    uint32_t mJobId;        // +0xc
+    int mResultCode;        // +0x10
+    void* mpResponse;       // +0x14
+};
+struct IAuthSub {
+    PV_s0061_1860
+    virtual bool IsRecoverable(void* pRequest, int);  // +0x4
+};
+struct IAuthManager {
+    PV8
+    virtual void OnAuthFailed(int);                   // +0x20
+    PV8 PV2 PV_s0061_1860
+    virtual void SetStatus(int);                      // +0x50
+    PV2 PV_s0061_1860
+    virtual IAuthSub* GetSub();                       // +0x60
+};
+namespace Pollen {
+IAuthManager* AuthManager();                          // 0x00607a60
+}
+// transactions whose results HandleTransactionResult reads (named by their TypeID)
+struct cTransaction_165fea3 : cITransaction {
+    EA::ResourceMan::Key mKey;   // +0x8
+    char mPad14[0x20 - 0x14];
+    uint64_t mAssetID;           // +0x20
+};
+struct cTransaction_3c88992 : cITransaction {
+    char mPad08[0x60 - 0x8];
+    uint64_t mAssetID;           // +0x60
+    uint32_t mPad68;
+    uint32_t mPad6c;
+    uint32_t mRefreshInterval;   // +0x70
+};
+struct cTransaction_68caf64 : cITransaction {
+    EA::ResourceMan::Key mKey;   // +0x8
+    char mPad14[0x20 - 0x14];
+    uint64_t mAssetID;           // +0x20
+    char mPad28[0x30 - 0x28];
+    bool mbHasKey;               // +0x30
+};
+}
+namespace SP {
 struct cPollinator_s0061_1860 {
     void* mpHandlerVtbl;                                         // +0x00 (IHandler)
     cHTTPClient* mpHTTPClient;                                   // +0x04
     Pollen::cTransactionQueue_s0061_1860 mTransactionQueue;                 // +0x08
-    uint32_t pad0c[(0x58 - 0x0c) / 4];
+    uint32_t pad0c[(0x34 - 0x0c) / 4];
+    ActiveTransactionMap mActiveTransactions;                    // +0x34
+    uint32_t pad50[(0x58 - 0x50) / 4];
     Pollen::cAssetDirectory_s0061_1860* mpAssetDirectory;                   // +0x58
     uint32_t pad5c;
     uint64_t mnNextAssetID;                                      // +0x60
@@ -1622,9 +1701,13 @@ struct cPollinator_s0061_1860 {
     bool mbPollinationEnabled;                                   // +0xf1
     uint8_t padf2[2];
     UIntVectorMap mAssetStatus;                                  // +0xf4
+    uint32_t pad108;
+    uint32_t mRefreshInterval;                                   // +0x10c
 
     void SetEnabledState(uint32_t state);                        // 0x0060cec0
-    void HandleTransactionResult(void* pResult);                 // 0x006111c0
+    void HandleTransactionResult(cTransactionResultMessage* pResult);  // 0x006111c0
+    bool RetryTransaction(SP::cPollinator::cActiveTransaction& entry);  // 0x00610070
+    void NextIDReady();                                          // 0x0060f010
     void CancelTransactions(uint32_t id);                        // 0x00611170
     void HandlePollinateRequest(const EA::ResourceMan::Key& key, bool a, bool b);  // 0x0060ee90
     void ProcessTransactionQueue();                              // 0x00610140
@@ -2613,8 +2696,90 @@ __declspec(noinline) void cPollinator_s0061_08a0::CancelTransactions(int id)
 }  // namespace SP
 
 // @ 0x006111c0
-void FUN_006111c0(void* self, void* a)
-{ (void)self; (void)a; }
+namespace SP {
+void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* pResult)
+{
+    AutoRefCount<cTransactionResultMessage> result(pResult);
+    ActiveNode* const pNode = mActiveTransactions.find(pResult->mJobId).mpNode;
+    if (pNode != mActiveTransactions.end()) {
+        cPollinator::cActiveTransaction& active = pNode->mValue;
+        const uint32_t id = active.mpTransaction.mpObject->TypeID();
+        bool bRetried = false;
+        if (pResult->mResultCode == 10 && id != 0x3c88992) {
+            IAuthManager* const pAuth = Pollen::AuthManager();
+            if (active.mRetries > 0) {
+                mbPollinationEnabled = false;
+                mbShutdownInProgress = false;
+                pAuth->OnAuthFailed(1);
+            } else if (pAuth) {
+                if (pAuth->GetSub()->IsRecoverable(active.mpRequest.mpObject, 0)) bRetried = RetryTransaction(active);
+            }
+        }
+        if (!bRetried) {
+            if (void* const pBodyStream = ((RetailRequest_s0061_0070*)active.mpRequest.mpObject)->mpRequestBodyStream) {
+                ((EA::IO::IStream*)pBodyStream)->Close();
+            }
+            const bool bHandled = active.mpTransaction.mpObject->HandleResult(
+                pResult->mResultCode, (EA::Internet::HTTPResponse*)pResult->mpResponse, (Pollen::cTransactionQueue&)mTransactionQueue);
+            const UIntPair status = { id, bHandled };
+            UIntPair* const pStatus = mFeedStatus.insert(status).first;
+            pStatus->second = (pStatus->second != 0 && bHandled) ? 1 : 0;
+            switch (id) {
+                case 0x165fea3: {
+                    cTransaction_165fea3* const pTransaction = (cTransaction_165fea3*)active.mpTransaction.mpObject;
+                    mnNextAssetID = pTransaction->mAssetID;
+                    if (((uint32_t)mnNextAssetID & (uint32_t)(mnNextAssetID >> 32)) != 0xffffffffu) {
+                        mPollinateRequests.erase(&pTransaction->mKey);
+                        NextIDReady();
+                    }
+                    PostBehaviorFloat(1.0f);
+                    break;
+                }
+                case 0x30d7c0b:
+                case 0x1774a64:
+                    PostBehaviorFloat(1.0f);
+                    break;
+                case 0x3c88992: {
+                    if (bHandled) {
+                        cTransaction_3c88992* const pTransaction = (cTransaction_3c88992*)active.mpTransaction.mpObject;
+                        mRefreshInterval = pTransaction->mRefreshInterval;
+                        mnNextAssetID = pTransaction->mAssetID;
+                        NextIDReady();
+                    }
+                    if (IAuthManager* const pAuth = Pollen::AuthManager()) {
+                        if (pResult->mResultCode != 8)
+                            pAuth->SetStatus((unsigned short)ClassifyCommand((short)pResult->mResultCode, (cAchievementSource*)pResult->mpResponse));
+                    }
+                    break;
+                }
+                case 0x68caf64: {
+                    cTransaction_68caf64* const pTransaction = (cTransaction_68caf64*)active.mpTransaction.mpObject;
+                    mnNextAssetID = pTransaction->mAssetID;
+                    if (bHandled) {
+                        if (pTransaction->mbHasKey) {
+                            mPollinateRequests.erase(&pTransaction->mKey);
+                            NextIDReady();
+                        }
+                    } else {
+                        mbPollinationEnabled = false;
+                        mbShutdownInProgress = false;
+                        Pollen::AuthManager()->OnAuthFailed(1);
+                        mPollinateRequests.erase(&pTransaction->mKey);
+                        mUploadQueue.clear();
+                    }
+                    break;
+                }
+            }
+            struct { uint32_t mbHandled; cITransaction* mpTransaction; } message;
+            message.mbHandled = bHandled;
+            AutoRefCount<cITransaction> transaction(active.mpTransaction.mpObject);
+            message.mpTransaction = transaction.mpObject;
+            MessageServer_s0061_1860()->PostMSG(0x1dd7bda9, &message, 0);
+        }
+        mActiveTransactions.erase(pNode);
+    }
+}
+}  // namespace SP
 
 // @ 0x00611480
 namespace SP {
@@ -2671,7 +2836,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         }
         break;
     case 0x164d214:
-        HandleTransactionResult(pMessage);
+        HandleTransactionResult((cTransactionResultMessage*)pMessage);
         break;
     case 0x238de9c: {
         mbFlushQueue = true;
