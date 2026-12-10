@@ -2667,7 +2667,7 @@ class cSPCreatureCitizen_s00db_9380 {
     void     SetCurrentToolEffect(int nEffect, int nArg);    // 0xc24f40
     void     SetToolState(int nArg);                         // 0xc26310
     void     CancelTool(int nToolId, bool bA, bool bB);      // 0xc196a0
-    void     MoveToPointAtSpeed(int nMode, const Vec3_s00db_9380* pPoint);   // 0xc1c1d0
+    void     MoveToPointAtSpeed(int nMode, const Vec3_s00db_9380* pPoint, float fSpeedA, float fSpeedB);   // 0xc1c1d0 (ret 16)
     void     SetFlag(int nId, void* pArg);                   // 0xc0b370
 
     char     pad00[0x24 - 0x04];
@@ -2832,7 +2832,7 @@ extern char   gNounQueryOptions;                              // 0x018ebadc
 namespace SP {
 class cPlanetModel_s00db_9380 {
   public:
-    const Vec3_s00db_9380* DirectionToSurfacePosition(Vec3_s00db_9380* pOut, const Vec3_s00db_9380* pIn, float fA, float fB); // 0xb815a0
+    const Vec3_s00db_9380* DirectionToSurfacePosition(Vec3_s00db_9380* pOut, const Vec3_s00db_9380* pIn); // 0xb815a0 (ret 8)
 };
 }
 namespace SP {
@@ -2942,13 +2942,14 @@ namespace SP {
 void* AchievementsController();                               // 0x675250
 }
 namespace SP {
-bool  HasAchievement(void* pController, unsigned nAchievement); // 0x675e80
-}
-namespace SP {
-unsigned GetAchievementTarget(unsigned nAchievement);         // 0x6766e0
-}
-namespace SP {
-void  AwardAchievement(void* pController, unsigned nAchievement); // 0x676710
+struct AchievementsController_s00db_9380 {                      // the object AchievementsController() returns (ecx = it)
+    bool     HasAchievement(unsigned nAchievement);             // 0x675e80 (ret 4)
+    unsigned GetAchievementTarget(unsigned nAchievement);       // 0x006766e0 (ret 4)
+    void     AwardAchievement(unsigned nAchievement);           // 0x676710 (ret 4)
+};
+inline bool HasAchievement(void* pController, unsigned nAchievement) { return ((AchievementsController_s00db_9380*)pController)->HasAchievement(nAchievement); }
+inline unsigned GetAchievementTarget(void* pController, unsigned nAchievement) { return ((AchievementsController_s00db_9380*)pController)->GetAchievementTarget(nAchievement); }
+inline void AwardAchievement(void* pController, unsigned nAchievement) { ((AchievementsController_s00db_9380*)pController)->AwardAchievement(nAchievement); }
 }
 namespace SP {
 void* ResolveNoun(int nHandle);                               // 0xd99470
@@ -2960,7 +2961,10 @@ namespace SP {
 const Vec3_s00db_9380* NormalizeSafe(Vec3_s00db_9380* pOut, const Vec3_s00db_9380* pIn);       // 0x449c20
 }
 namespace SP {
-int   CreatureStateCode(void* pCreature);                     // 0xc0ee60
+struct CreatureState_s00db_9380 {
+    int CreatureStateCode();                                    // 0x00c0ee60
+};
+inline int CreatureStateCode(void* pCreature) { return ((CreatureState_s00db_9380*)pCreature)->CreatureStateCode(); }
 }
 namespace SP {
 bool  CreatureFlag388(void* pCreature);                       // 0xc0c0e0
@@ -13405,7 +13409,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
             if (!HasAchievement(pController, 0x90ec8983)) {
                 int* pCounter = cTribeModeStrategy_Instance()->mCounters.Find(pSubject->mSpeciesKey);
                 ++*pCounter;
-                if (*pCounter >= GetAchievementTarget(0x90ec8983))
+                if (*pCounter >= GetAchievementTarget(pController, 0x90ec8983))
                     AwardAchievement(pController, 0x90ec8983);
             }
             c->mpEnv->mMotion.Play(0, 0x20, gHealTimeLimit, 0);
@@ -13433,8 +13437,8 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
 
     {
         Vec3_s00db_9380 surf;
-        PlanetModel_s00db_9380()->DirectionToSurfacePosition(&surf, &approach, 1.0f, 2.0f);
-        c->MoveToPointAtSpeed(2, &surf);
+        const Vec3_s00db_9380* pTarget = PlanetModel_s00db_9380()->DirectionToSurfacePosition(&surf, &approach);
+        c->MoveToPointAtSpeed(2, pTarget, 1.0f, 2.0f);
     }
     return true;
 }
