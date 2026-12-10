@@ -443,9 +443,14 @@ struct RefIt {
 };
 
 struct VecReserve { void Reserve(int n); };
-struct VecGrow { void* Grow(int n, void* first, void* last); };
-struct VecCore { void DestroyRange(void* first, void* last); };
-struct VecAssignOp { void Assign(int a, void* first, void* last, void* dst, int b); };
+struct VecGrow {
+    void* Grow(int n, void* first, void* last);   // 0x007b0370
+};
+struct VecCore {
+    void DestroyRange(void* first, void* last);   // 0x00b007f0
+};
+extern "C" void** __cdecl CopyPtrs(void** first, void** last, void** dest);   // 0x0042f530
+extern "C" void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** a, void** b);   // 0x004e8ee0
 
 struct T20 {
     int a, b, c, d, e, f, g;
@@ -1903,7 +1908,7 @@ SP::cTexturePreload::cTexturePreload(int n)
 }
 
 // @ 0x007b0980
-void** VecAssign(void** self, void** other)
+void** __fastcall VecAssign(void** self, int, void** other)
 {
     if (other != self) {
         int n = (int)((char*)other[1] - (char*)other[0]) >> 2;
@@ -1917,12 +1922,13 @@ void** VecAssign(void** self, void** other)
         } else {
             int cur = (int)((char*)self[1] - (char*)self[0]) >> 2;
             if (cur < n) {
-                ((VecCore*)self)->DestroyRange(other[0], (char*)other[0] + cur * 4);
-                ((VecAssignOp*)self)->Assign(0, (char*)other[0] + cur * 4, other[1], self[1], 0);
+                CopyPtrs((void**)other[0], (void**)((char*)other[0] + cur * 4), (void**)self[0]);
+                void* tmp;
+                ApplyCopyLoop8ee0(&tmp, (void**)((char*)other[0] + cur * 4), (void**)other[1], (void**)self[1], (void**)self[0]);
                 self[1] = (char*)self[0] + n * 4;
             } else {
-                ((VecCore*)other)->DestroyRange(other[0], other[1]);
-                ((VecCore*)self)->DestroyRange(self[0], self[1]);
+                void** end = CopyPtrs((void**)other[0], (void**)other[1], (void**)self[0]);
+                ((VecCore*)self)->DestroyRange(end, self[1]);
                 self[1] = (char*)self[0] + n * 4;
             }
         }
