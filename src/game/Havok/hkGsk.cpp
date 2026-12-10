@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -82,40 +83,41 @@ typedef float hkReal;
 // ---- items of slice s0110b3a0 end
 
 // ---- items of slice s0110dd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static __forceinline void hkCopy(hkVector4_s0110_dd70& d, const hkVector4_s0110_dd70& s) { d.x = s.x; d.y = s.y; d.z = s.z; d.w = s.w; }
+static __forceinline void hkSetNeg4(hkVector4& d, const hkVector4& a) { d.x = -a.x; d.y = -a.y; d.z = -a.z; d.w = -a.w; }
+static __forceinline void hkCopy(hkVector4& d, const hkVector4& s) { d.x = s.x; d.y = s.y; d.z = s.z; d.w = s.w; }
 class hkTransform_s0110_dd70 {
 public:
-    hkVector4_s0110_dd70 m_col0, m_col1, m_col2;   // rotation columns
-    hkVector4_s0110_dd70 m_translation;
+    hkVector4 m_col0, m_col1, m_col2;   // rotation columns
+    hkVector4 m_translation;
 };
 class hkConvexShape;
 struct hkGskOut {
-    hkVector4_s0110_dd70 m_normal;   // +0
-    hkVector4_s0110_dd70 m_point;    // +0x10
+    hkVector4 m_normal;   // +0
+    hkVector4 m_point;    // +0x10
     hkReal m_dist;        // +0x20
     hkReal m_half;        // +0x24
 };
 enum hkGskStatus { HK_GSK_OK = 0 };
 hkGskStatus hkCalculatePenetrationDepth(const hkConvexShape* shapeA, const hkConvexShape* shapeB,
                                         const hkTransform_s0110_dd70& aTb, hkReal tolerance,
-                                        hkVector4_s0110_dd70* simplexA, hkVector4_s0110_dd70* simplexB,
-                                        hkVector4_s0110_dd70* diffs, int* dim, hkGskOut& out);   // 0x01121e10
+                                        hkVector4* simplexA, hkVector4* simplexB,
+                                        hkVector4* diffs, int* dim, hkGskOut& out);   // 0x01121e10
 class hkCollideTriangleUtil_s0110_dd70 {
 public:
     struct ClosestLineSegLineSegResult {
-        hkVector4_s0110_dd70 m_closestPointA;
-        hkVector4_s0110_dd70 m_closestPointB;
-        hkVector4_s0110_dd70 m_closestAB;
+        hkVector4 m_closestPointA;
+        hkVector4 m_closestPointB;
+        hkVector4 m_closestAB;
         hkReal m_distanceSquared;
         hkReal m_t;
         hkReal m_u;
         hkReal m_pad;
     };
-    static int closestLineSegLineSeg(const hkVector4_s0110_dd70& A, const hkVector4_s0110_dd70& dA, const hkVector4_s0110_dd70& B,
-                                     const hkVector4_s0110_dd70& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
+    static int closestLineSegLineSeg(const hkVector4& A, const hkVector4& dA, const hkVector4& B,
+                                     const hkVector4& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
 };
-static inline unsigned int hkVertexId(const hkVector4_s0110_dd70& v) { return *(const unsigned int*)&v.w & 0xc0ffffffu; }
-static __forceinline void setTransformedPos_s0110_dd70(hkVector4_s0110_dd70& out, const hkTransform_s0110_dd70& t, const hkVector4_s0110_dd70& v) {
+static inline unsigned int hkVertexId(const hkVector4& v) { return *(const unsigned int*)&v.w & 0xc0ffffffu; }
+static __forceinline void setTransformedPos_s0110_dd70(hkVector4& out, const hkTransform_s0110_dd70& t, const hkVector4& v) {
     const hkReal vx = v.x, vy = v.y, vz = v.z;
     hkReal rx = t.m_col0.x * vx; rx += t.m_col1.x * vy; rx += t.m_col2.x * vz; rx += t.m_translation.x;
     hkReal ry = t.m_col0.y * vx; ry += t.m_col1.y * vy; ry += t.m_col2.y * vz; ry += t.m_translation.y;
@@ -138,11 +140,11 @@ public:
     bool m_doNotHandlePenetration;                  // +0x010
     int m_featureChange;                            // +0x014
     int m_pad18[2];
-    hkVector4_s0110_dd70 m_verticesA[4];                       // +0x020
-    hkVector4_s0110_dd70 m_verticesAinA[4];                    // +0x060 (unused here)
-    hkVector4_s0110_dd70 m_verticesBinA[4];                    // +0x0a0
-    hkVector4_s0110_dd70 m_verticesB[4];                       // +0x0e0
-    hkVector4_s0110_dd70 m_closestPointDir;                    // +0x120
+    hkVector4 m_verticesA[4];                       // +0x020
+    hkVector4 m_verticesAinA[4];                    // +0x060 (unused here)
+    hkVector4 m_verticesBinA[4];                    // +0x0a0
+    hkVector4 m_verticesB[4];                       // +0x0e0
+    hkVector4 m_closestPointDir;                    // +0x120
     hkCollideTriangleUtil_s0110_dd70::ClosestLineSegLineSegResult m_lineResult;   // +0x130
 };
 // ---- items of slice s0110dd70 end
@@ -154,8 +156,8 @@ public:
 // ---- items of slice s0110fe20 end
 
 // ---- items of slice s01105630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline hkVector4_s0110_5630 operator-(const hkVector4_s0110_5630& a, const hkVector4_s0110_5630& b)
-{ hkVector4_s0110_5630 r; r.setSub4(a, b); return r; }
+inline hkVector4 operator-(const hkVector4& a, const hkVector4& b)
+{ hkVector4 r; r.setSub4(a, b); return r; }
 // ---- items of slice s01105630 end
 
 // ---- items of slice s0110cec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -165,10 +167,10 @@ inline hkVector4_s0110_5630 operator-(const hkVector4_s0110_5630& a, const hkVec
 // ---- items of slice s0110e510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkTransform_s0110_e510 {
 public:
-    hkVector4_s0110_e510 m_col0, m_col1, m_col2;   // rotation columns
-    hkVector4_s0110_e510 m_translation;
+    hkVector4 m_col0, m_col1, m_col2;   // rotation columns
+    hkVector4 m_translation;
 };
-static __forceinline void setTransformedPos_s0110_e510(hkVector4_s0110_e510& out, const hkTransform_s0110_e510& t, const hkVector4_s0110_e510& v) {
+static __forceinline void setTransformedPos_s0110_e510(hkVector4& out, const hkTransform_s0110_e510& t, const hkVector4& v) {
     const hkReal vx = v.x, vy = v.y, vz = v.z;
     out.x = t.m_col2.x * vz + t.m_col1.x * vy + t.m_col0.x * vx + t.m_translation.x;
     out.y = t.m_col2.y * vz + t.m_col1.y * vy + t.m_col0.y * vx + t.m_translation.y;
@@ -187,24 +189,24 @@ virtual void v14();
 virtual void v18();
 virtual void v1c();
     virtual void v20();
-    virtual void getSupportingVertex(const hkVector4_s0110_e510& direction, hkVector4_s0110_e510& supportingVertexOut) const;  // 0x24
+    virtual void getSupportingVertex(const hkVector4& direction, hkVector4& supportingVertexOut) const;  // 0x24
 };
 class hkCollideTriangleUtil_s0110_e510 {
 public:
     struct ClosestLineSegLineSegResult {
-        hkVector4_s0110_e510 m_closestPointA;
-        hkVector4_s0110_e510 m_closestPointB;
-        hkVector4_s0110_e510 m_closestAB;
+        hkVector4 m_closestPointA;
+        hkVector4 m_closestPointB;
+        hkVector4 m_closestAB;
         hkReal m_distanceSquared;
         hkReal m_t;
         hkReal m_u;
         hkReal m_pad;
     };
     // returns a bit mask: 1/2 = A collapses to its end/start point, 4/8 = B likewise; 0 = interior
-    static int closestLineSegLineSeg(const hkVector4_s0110_e510& A, const hkVector4_s0110_e510& dA, const hkVector4_s0110_e510& B,
-                                     const hkVector4_s0110_e510& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
+    static int closestLineSegLineSeg(const hkVector4& A, const hkVector4& dA, const hkVector4& B,
+                                     const hkVector4& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
 };
-int hkGsk_checkTetrahedron(const hkVector4_s0110_e510* point, const hkVector4_s0110_e510* tetra, hkReal sign);  // 0x0110d990
+int hkGsk_checkTetrahedron(const hkVector4* point, const hkVector4* tetra, hkReal sign);  // 0x0110d990
 static const signed char s_triangleFeatureToIndex[16] = {
     -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };
 static const signed char s_triNext[5] = { 2, 0, 1, 2, 0 };
@@ -218,11 +220,11 @@ public:
     enum { TRIANGLE_INSIDE = 14 };
 
     int getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
-                          const hkTransform_s0110_e510& aTb, hkVector4_s0110_e510& separatingNormalOut);
+                          const hkTransform_s0110_e510& aTb, hkVector4& separatingNormalOut);
 
 protected:
-    int checkTriangleBoundaries(const hkVector4_s0110_e510& point, hkVector4_s0110_e510* triangle, SupportTypes type);  // 0x0110c330
-    int checkTriangleEdge(hkVector4_s0110_e510* triangleVerts, hkVector4_s0110_e510* edgeVerts, int* triangleDim,
+    int checkTriangleBoundaries(const hkVector4& point, hkVector4* triangle, SupportTypes type);  // 0x0110c330
+    int checkTriangleEdge(hkVector4* triangleVerts, hkVector4* edgeVerts, int* triangleDim,
                           int* edgeDim, bool wasEdge, int type);                                // 0x0110c720
     void handlePenetration(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,
                            const hkTransform_s0110_e510& aTb);                                            // 0x0110dd70
@@ -237,22 +239,22 @@ public:
     bool m_doNotHandlePenetration;                  // +0x010
     int m_featureChange;                            // +0x014
     int m_pad18[2];
-    hkVector4_s0110_e510 m_verticesA[4];                       // +0x020
-    hkVector4_s0110_e510 m_verticesAinA[4];                    // +0x060
-    hkVector4_s0110_e510 m_verticesBinA[4];                    // +0x0a0
-    hkVector4_s0110_e510 m_verticesB[4];                       // +0x0e0
-    hkVector4_s0110_e510 m_closestPointDir;                    // +0x120 (separating direction, A - B)
+    hkVector4 m_verticesA[4];                       // +0x020
+    hkVector4 m_verticesAinA[4];                    // +0x060
+    hkVector4 m_verticesBinA[4];                    // +0x0a0
+    hkVector4 m_verticesB[4];                       // +0x0e0
+    hkVector4 m_closestPointDir;                    // +0x120 (separating direction, A - B)
     hkCollideTriangleUtil_s0110_e510::ClosestLineSegLineSegResult m_lineResult;   // +0x130
     int m_lastSupportType;                          // +0x170
     int m_lastDimB;                                 // +0x174
 };
 __forceinline bool hkGsk_s0110_e510::addSupportVertexA(const hkConvexShape_s0110_e510* shapeA, hkReal threshold) {
     if (m_dimA == m_maxDimA || m_lastSupportType == SUPPORT_B) return false;
-    hkVector4_s0110_e510 dirA;
-    dirA.setNeg4(m_closestPointDir);
+    hkVector4 dirA;
+    hkSetNeg4(dirA, m_closestPointDir);
     shapeA->getSupportingVertex(dirA, m_verticesA[m_dimA]);
     const int n = m_dimA;
-    const hkVector4_s0110_e510& v = m_verticesA[n];
+    const hkVector4& v = m_verticesA[n];
     hkReal s = (v.x - m_verticesA[0].x) * dirA.x + (v.z - m_verticesA[0].z) * dirA.z +
                (v.y - m_verticesA[0].y) * dirA.y;
     if (signedSquare(s) <= threshold) return false;
@@ -275,7 +277,7 @@ __forceinline bool hkGsk_s0110_e510::addSupportVertexA(const hkConvexShape_s0110
 __forceinline bool hkGsk_s0110_e510::addSupportVertexB(const hkConvexShape_s0110_e510* shapeB, const hkTransform_s0110_e510& aTb,
                                             hkReal threshold) {
     if (m_dimB == m_maxDimB || m_lastSupportType == SUPPORT_A) return false;
-    hkVector4_s0110_e510 dirB;
+    hkVector4 dirB;
     const hkReal nx = m_closestPointDir.x, ny = m_closestPointDir.y, nz = m_closestPointDir.z;
     dirB.x = nz * aTb.m_col0.z + ny * aTb.m_col0.y + nx * aTb.m_col0.x;
     dirB.y = nz * aTb.m_col1.z + ny * aTb.m_col1.y + nx * aTb.m_col1.x;
@@ -283,7 +285,7 @@ __forceinline bool hkGsk_s0110_e510::addSupportVertexB(const hkConvexShape_s0110
     dirB.w = 0.0f;
     shapeB->getSupportingVertex(dirB, m_verticesB[m_dimB]);
     const int n = m_dimB;
-    const hkVector4_s0110_e510& v = m_verticesB[n];
+    const hkVector4& v = m_verticesB[n];
     hkReal s = (v.x - m_verticesB[0].x) * dirB.x + (v.z - m_verticesB[0].z) * dirB.z +
                (v.y - m_verticesB[0].y) * dirB.y;
     if (signedSquare(s) <= threshold) return false;
@@ -300,7 +302,7 @@ __forceinline bool hkGsk_s0110_e510::addSupportVertexB(const hkConvexShape_s0110
         break;
     }
     const hkReal bx = v.x, by = v.y, bz = v.z;
-    hkVector4_s0110_e510& out = m_verticesBinA[n];
+    hkVector4& out = m_verticesBinA[n];
     out.x = by * aTb.m_col1.x + bz * aTb.m_col2.x + bx * aTb.m_col0.x + aTb.m_translation.x;
     out.y = by * aTb.m_col1.y + bz * aTb.m_col2.y + bx * aTb.m_col0.y + aTb.m_translation.y;
     out.z = by * aTb.m_col1.z + bz * aTb.m_col2.z + bx * aTb.m_col0.z + aTb.m_translation.z;
@@ -348,10 +350,10 @@ void hkGsk::handlePenetration(const hkConvexShape* shapeA, const hkConvexShape* 
         }
     }
 
-    hkVector4_s0110_dd70 diffs[4];
+    hkVector4 diffs[4];
     for (int i = 0; i < n; i++) {
-        const hkVector4_s0110_dd70& a = m_verticesA[i];
-        const hkVector4_s0110_dd70& b = m_verticesBinA[i];
+        const hkVector4& a = m_verticesA[i];
+        const hkVector4& b = m_verticesBinA[i];
         diffs[i].x = a.x - b.x; diffs[i].y = a.y - b.y; diffs[i].z = a.z - b.z; diffs[i].w = a.w - b.w;
     }
 
@@ -395,7 +397,7 @@ void hkGsk::handlePenetration(const hkConvexShape* shapeA, const hkConvexShape* 
             reduceDimensionExtended();
         }
         if (m_dimA == 2 && m_dimB == 2) {
-            hkVector4_s0110_dd70 dA, dB;
+            hkVector4 dA, dB;
             dA.x = m_verticesA[1].x - m_verticesA[0].x;
             dA.y = m_verticesA[1].y - m_verticesA[0].y;
             dA.z = m_verticesA[1].z - m_verticesA[0].z;
@@ -412,7 +414,7 @@ void hkGsk::handlePenetration(const hkConvexShape* shapeA, const hkConvexShape* 
 }
 
 // @ 0x0110e510
-int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB, const hkTransform_s0110_e510& aTb, hkVector4_s0110_e510& separatingNormalOut)
+int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB, const hkTransform_s0110_e510& aTb, hkVector4& separatingNormalOut)
 {
     // bring B's simplex vertices into A space
     {
@@ -424,13 +426,13 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
 
     int iteration = 0;
     hkReal eps = 1e-10f;
-    hkVector4_s0110_e510* const vA = m_verticesA;
-    hkVector4_s0110_e510* const vB = m_verticesBinA;
+    hkVector4* const vA = m_verticesA;
+    hkVector4* const vB = m_verticesBinA;
     int oldDimSum;
     bool penetrating;
     hkReal threshold;
     int r, idx, next, next2;
-    hkVector4_s0110_e510 lenA, lenB;
+    hkVector4 lenA, lenB;
 
     for (;;) {
     eps += eps;
@@ -456,7 +458,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
             if (idx >= 0) {
                 next = s_triNext[idx];
                 next2 = s_triNext[idx + 2];
-                const hkVector4_s0110_e510& vI = vB[idx];
+                const hkVector4& vI = vB[idx];
                 const hkReal dx = vA[0].x - vI.x, dy = vA[0].y - vI.y, dz = vA[0].z - vI.z;
                 const hkReal e1x = vB[next].x - vI.x, e1y = vB[next].y - vI.y, e1z = vB[next].z - vI.z;
                 const hkReal e2x = vB[next2].x - vI.x, e2y = vB[next2].y - vI.y, e2z = vB[next2].z - vI.z;
@@ -485,7 +487,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
         }
         if (state == 0x0a) {  // point A - edge B
             const hkReal ex = vB[1].x - vB[0].x, ey = vB[1].y - vB[0].y, ez = vB[1].z - vB[0].z;
-            hkVector4_s0110_e510 v1, v0;
+            hkVector4 v1, v0;
             v1.x = vB[1].x - vA[0].x; v1.y = vB[1].y - vA[0].y; v1.z = vB[1].z - vA[0].z;
             v0.x = vB[0].x - vA[0].x; v0.y = vB[0].y - vA[0].y; v0.z = vB[0].z - vA[0].z;
             const int side0 = (v0.z * ez + v0.y * ey + v0.x * ex < 0.0f) ? 8 : 0;
@@ -523,7 +525,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
             if (idx >= 0) {
                 next = s_triNext[idx];
                 next2 = s_triNext[idx + 2];
-                const hkVector4_s0110_e510& vI = vA[idx];
+                const hkVector4& vI = vA[idx];
                 const hkReal dx = vB[0].x - vI.x, dy = vB[0].y - vI.y, dz = vB[0].z - vI.z;
                 const hkReal e1x = vA[next].x - vI.x, e1y = vA[next].y - vI.y, e1z = vA[next].z - vI.z;
                 const hkReal e2x = vA[next2].x - vI.x, e2y = vA[next2].y - vI.y, e2z = vA[next2].z - vI.z;
@@ -548,7 +550,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
         }
         if (state == 0x11) {  // edge A - point B
             const hkReal ex = vA[1].x - vA[0].x, ey = vA[1].y - vA[0].y, ez = vA[1].z - vA[0].z;
-            hkVector4_s0110_e510 v1, v0;
+            hkVector4 v1, v0;
             v1.x = vA[1].x - vB[0].x; v1.y = vA[1].y - vB[0].y; v1.z = vA[1].z - vB[0].z;
             v0.x = vA[0].x - vB[0].x; v0.y = vA[0].y - vB[0].y; v0.z = vA[0].z - vB[0].z;
             const int side0 = (v0.z * ez + v0.y * ey + v0.x * ex < 0.0f) ? 8 : 0;
@@ -614,7 +616,7 @@ int hkGsk_s0110_e510::getClosestFeature(const hkConvexShape_s0110_e510* shapeA, 
                                 (vA[0].y - vB[0].y) * m_closestPointDir.y +
                                 (vA[0].x - vB[0].x) * m_closestPointDir.x;
             if (dist < 0.0f) {
-                m_closestPointDir.setNeg4(m_closestPointDir);
+                hkSetNeg4(m_closestPointDir, m_closestPointDir);
             }
             penetrating = false;
             break;

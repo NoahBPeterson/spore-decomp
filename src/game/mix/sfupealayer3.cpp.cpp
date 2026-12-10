@@ -4,8 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
-#include "EA/Audio/System.h"
-using EA::Audio::System;
+using rw::audio::core::System;
 
 // ---- items of slice s01141a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SndFilter;
