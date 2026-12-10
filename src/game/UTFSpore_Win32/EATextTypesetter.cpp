@@ -976,5 +976,5 @@ unsigned int Typesetter::LayoutLine(
 // @ 0x011e0906
 double iat_floor(double x)
 {
-    return x;
+    return floor(x);
 }

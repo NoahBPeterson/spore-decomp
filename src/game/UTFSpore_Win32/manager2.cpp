@@ -41,6 +41,10 @@ typedef eastl::intrusive_list_node ListNode;
 
 // External constants and free helpers (retail address in comment).
 extern "C" const unsigned int g_mutexTimeout;         // 0x01440688 (EA::Thread::kTimeoutNone / Infinite)
+extern "C" const float g_1418f90;                         // 0x01418f90 (-10000.0f)
+extern "C" const float g_13f0620;                         // 0x013f0620 (10000.0f)
+extern "C" const float g_1471064;                         // 0x01471064 (0.5f)
+extern "C" const float g_1485720;                         // 0x01485720 (1.0f)
 extern const float g_zeroFloat;                       // 0x013eb1bc (0.0f)
 extern const float g_twoFloat;                        // 0x01470f1c (2.0f)
 extern uint32_t g_messageMaskTable[29];               // 0x01440748
@@ -266,7 +270,7 @@ public:
     RendererIface* mpRenderer;                      // +0x1e8
     uint32_t mUserData[8];                          // +0x1ec
 
-    char __thiscall AllAncestorsFocusable(int flag);     // 0x0095fbb0
+    char __thiscall AllAncestorsFocusable(char flag);     // 0x0095fbb0
     RetailWindow* __thiscall GetFocusableAncestor(int);  // 0x0095fc00
     void __thiscall FlushRemovedProcs();                 // 0x00961ae0
 
@@ -864,7 +868,7 @@ void RetailWindowMgr::InvalidateDisplayListOrdering()
 // @ 0x00958150
 void RetailWindowMgr::ComputeClip(EA::RectT<float>* out, RetailWindow* win)
 {
-    float xmin = -10000.0f, ymin = -10000.0f, xmax = 10000.0f, ymax = 10000.0f;
+    float xmin = g_1418f90, ymin = g_1418f90, xmax = g_13f0620, ymax = g_13f0620;
     for (; win != 0; win = win->mpWinParent) {
         if ((win->mFlags & 0x400) != 0) {
             float w = win->mArea.mRight - win->mArea.mLeft;
@@ -875,18 +879,18 @@ void RetailWindowMgr::ComputeClip(EA::RectT<float>* out, RetailWindow* win)
             } else {
                 TransformHelper* xform = &win->mRenderXform;
                 if (xform->mType < EA::UTFWin::Transform::kTypeRigid4x3) {
-                    float pt0[4] = { 0, 0, 0, 0 }, out0[4];
+                    float pt0[3] = { 0, 0, 0 }, out0[3];
                     xform->TransformPoint3(out0, pt0);
-                    float pt1[4] = { w, h, 0, 0 }, out1[4];
+                    float pt1[3] = { w, h, 0 }, out1[3];
                     xform->TransformPoint3(out1, pt1);
-                    pxmin = out0[0] < out1[0] ? out0[0] : out1[0];
-                    pymin = out0[1] < out1[1] ? out0[1] : out1[1];
-                    pxmax = out0[0] > out1[0] ? out0[0] : out1[0];
-                    pymax = out0[1] > out1[1] ? out0[1] : out1[1];
+                    pxmin = out0[0];
+                    pymin = out0[1];
+                    pxmax = out1[0];
+                    pymax = out1[1];
                 } else {
-                    float pt[4] = { 0, 0, 0, 0 }, c0[4], c1[4], c2[4], c3[4];
+                    float pt[3] = { 0, 0, 0 }, c0[3], c1[3], c2[3], c3[3];
                     xform->TransformPoint4(c0, pt);
-                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; xform->TransformPoint4(c1, pt);
+                    pt[0] = w; pt[1] = h; pt[2] = 0; xform->TransformPoint4(c1, pt);
                     pt[0] = w; pt[1] = 0; xform->TransformPoint4(c2, pt);
                     pt[0] = 0; pt[1] = h; xform->TransformPoint4(c3, pt);
                     pxmin = c0[0]; if (c1[0] < pxmin) pxmin = c1[0]; if (c2[0] < pxmin) pxmin = c2[0]; if (c3[0] < pxmin) pxmin = c3[0];
@@ -998,6 +1002,20 @@ void __cdecl PatchDisplayList(ListNode* displayList, ListNode* pending, ListNode
     }
 }
 
+struct LocalRenderCtxGuard {
+    char mRaw[sizeof(EA::UTFWin::RenderContextImpl)];
+    __forceinline LocalRenderCtxGuard(EA::UTFWin::IWindowMgr* mgr) {
+        ::new (mRaw) EA::UTFWin::RenderContextImpl(mgr);
+    }
+    __forceinline ~LocalRenderCtxGuard() {
+        reinterpret_cast<EA::UTFWin::Renderable2DBuilder*>(mRaw + 0x7c)->~Renderable2DBuilder();
+        reinterpret_cast<EA::UTFWin::Draw2D*>(mRaw + 0x58)->EA::UTFWin::Draw2D::~Draw2D();
+    }
+    __forceinline EA::UTFWin::RenderContextImpl* Ptr() {
+        return reinterpret_cast<EA::UTFWin::RenderContextImpl*>(mRaw);
+    }
+};
+
 // @ 0x00958640
 void RetailWindowMgr::UpdateDisplayList()
 {
@@ -1026,14 +1044,14 @@ void RetailWindowMgr::UpdateDisplayList()
 // @ 0x009586f0
 void RetailWindowMgr::Plot(const EA::RectT<float>* clipRect)
 {
-    EA::UTFWin::RenderContextImpl ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
+    LocalRenderCtxGuard ctx(reinterpret_cast<EA::UTFWin::IWindowMgr*>(this));
     mDisplayUpdateLock.Lock(g_mutexTimeout);
     ProcessPendingTextures();
     UpdateDisplayList();
     mDisplayUpdateLock.Unlock();
     mDisplayLock.Lock(g_mutexTimeout);
-    ctx.Render(*reinterpret_cast<const eastl::intrusive_list<EA::UTFWin::DisplayListEntry>*>(&mDisplayList.mAnchor),
-               *clipRect);
+    ctx.Ptr()->Render(*reinterpret_cast<const eastl::intrusive_list<EA::UTFWin::DisplayListEntry>*>(&mDisplayList.mAnchor),
+                      *clipRect);
     mDisplayLock.Unlock();
 }
 
@@ -1145,7 +1163,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
                                             char outbound, uint32_t mask)
 {
     char handled = 0;
-    win->ISerializableIface::AddRef();
+    win->AddRef();
     win->mInvalidationSpinCount++;
     ListNode* it = event->mNextProc;
     for (;;) {
@@ -1155,7 +1173,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
             if (outbound == 0 && handled == 0) {
                 handled = win->DoMessage(msg);
             }
-            win->ISerializableIface::Release();
+            win->Release();
             return handled;
         }
         WinProcNode* procNode = static_cast<WinProcNode*>(it);
@@ -1171,7 +1189,7 @@ char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, S
             if (outbound == 0 && handled == 0) {
                 handled = win->DoMessage(msg);
             }
-            win->ISerializableIface::Release();
+            win->Release();
             return handled;
         }
         if (proc) proc->Release();
@@ -1867,8 +1885,6 @@ void RetailWindowMgr::SendNotifyMsg(RetailWindow* win, const WindowMsg* srcMsg)
 // @ 0x0095a140
 void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char forceShade)
 {
-    char xformDirty = 0;
-    char shadeDirty = 0;
     if ((win->mStateBits0 & 0x20) != 0) {
         win->mStateBits0 &= 0xdf;
         win->mLocalXform.SetIdentityFn();
@@ -1878,15 +1894,15 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
         SendMsgFull(0, win, &ev, false, false);
         win->mInvLocalXform = win->mLocalXform;
         win->mInvLocalXform.Invert();
-        xformDirty = 1;
+        forceXform = 1;
     }
     if ((win->mStateBits0 & 0x40) != 0) {
         win->mStateBits0 &= 0xbf;
-        shadeDirty = 1;
+        forceShade = 1;
     }
-    if (xformDirty != 0) {
-        float cx = (win->mArea.mRight + win->mArea.mLeft) * 0.5f;
-        float cy = (win->mArea.mBottom + win->mArea.mTop) * 0.5f;
+    if (forceXform != 0) {
+        float cx = (win->mArea.mRight + win->mArea.mLeft) * g_1471064;
+        float cy = (win->mArea.mBottom + win->mArea.mTop) * g_1471064;
         win->mRenderXform = win->mLocalXform;
         float center[3] = { cx, cy, 0.0f };
         win->mRenderXform.PreTranslateFn(center);
@@ -1895,19 +1911,19 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
             win->mRenderXform.PostMultiplyFn(&parent->mRenderXform);
         }
         if (win->mpWinParent == 0) {
-            float one[3] = { 1.0f, 1.0f, 1.0f };
-            float neg[3] = { -cx, -cy, -0.0f };
+            float one[3] = { g_1485720, g_1485720, g_1485720 };
+            float neg[3] = { -center[0], -center[1], -center[2] };
             win->mInvGlobalXform.SetTranslationAndScaleFn(neg, one);
         } else {
             win->mInvGlobalXform = win->mpWinParent->mInvGlobalXform;
-            float neg[3] = { -cx, -cy, -0.0f };
+            float neg[3] = { -center[0], -center[1], -center[2] };
             win->mInvGlobalXform.PreTranslateFn(neg);
         }
         if (win->mInvLocalXform.mType != EA::UTFWin::Transform::kTypeNonInvertible) {
             win->mInvGlobalXform.PostMultiplyFn(&win->mInvLocalXform);
         }
-        float halfW = (win->mArea.mRight - win->mArea.mLeft) * 0.5f;
-        float halfH = (win->mArea.mBottom - win->mArea.mTop) * 0.5f;
+        float halfW = (win->mArea.mRight - win->mArea.mLeft) * g_1471064;
+        float halfH = (win->mArea.mBottom - win->mArea.mTop) * g_1471064;
         float halfExtent[3] = { halfW, halfH, 0.0f };
         win->mInvGlobalXform.PreTranslateFn(halfExtent);
         if (win->mRenderXform.mType == EA::UTFWin::Transform::kTypeIdentity)
@@ -1931,7 +1947,7 @@ void RetailWindowMgr::UpdateRenderState(RetailWindow* win, char forceXform, char
             PushBack(&mRenderStateUpdateWindows.mAnchor, static_cast<RenderStateListNode*>(win));
         }
     }
-    bool anyDirty = (xformDirty != 0 || forceShade != 0);
+    bool anyDirty = (forceXform != 0 || forceShade != 0);
     if ((win->mStateBits0 & 0x80) != 0) {
         win->mStateBits0 &= 0x7f;
     } else if (!anyDirty) {
@@ -1958,20 +1974,6 @@ void RetailWindowMgr::RenderWindow(RetailWindow* win, EA::UTFWin::RenderContextI
     SendMsgFull(0, &iw, &ev, false, false);
     ctx->End2D();
 }
-
-struct LocalRenderCtxGuard {
-    char mRaw[sizeof(EA::UTFWin::RenderContextImpl)];
-    __forceinline LocalRenderCtxGuard(EA::UTFWin::IWindowMgr* mgr) {
-        ::new (mRaw) EA::UTFWin::RenderContextImpl(mgr);
-    }
-    __forceinline ~LocalRenderCtxGuard() {
-        reinterpret_cast<EA::UTFWin::Renderable2DBuilder*>(mRaw + 0x7c)->~Renderable2DBuilder();
-        reinterpret_cast<EA::UTFWin::Draw2D*>(mRaw + 0x58)->EA::UTFWin::Draw2D::~Draw2D();
-    }
-    __forceinline EA::UTFWin::RenderContextImpl* Ptr() {
-        return reinterpret_cast<EA::UTFWin::RenderContextImpl*>(mRaw);
-    }
-};
 
 // @ 0x0095a580
 void RetailWindowMgr::BuildDisplayList(ListNode* out, RetailWindow* w, RebuildInfoPair* info)
@@ -2357,16 +2359,16 @@ bool RetailWindowMgr::SetMainWindow(IWindowIface* w, char release)
         if (release)
             old->Shutdown();
         if (old)
-            old->ISerializableIface::Release();
+            old->Release();
     }
 
     RetailWindow* old2 = mpMainWindow;
     if (nw != old2) {
         if (nw)
-            nw->ISerializableIface::AddRef();
+            nw->AddRef();
         mpMainWindow.p = nw;
         if (old2)
-            old2->ISerializableIface::Release();
+            old2->Release();
     }
 
     if (nw != 0) {
