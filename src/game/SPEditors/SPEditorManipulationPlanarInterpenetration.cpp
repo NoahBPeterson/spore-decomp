@@ -52,6 +52,21 @@ class RefCountVTemplate_s005b_4170 {
   T mRefCount;
 };
 }
+struct IObject_s005b_4170 {
+  virtual void* Cast(uint32_t id);   // +0x00
+  virtual int AddRef();              // +0x04
+  virtual int Release();             // +0x08
+};
+namespace SP {
+class cSPEditorAnimatedEventInfo_s005b_4170 : public IObject_s005b_4170 {
+ public:
+  uint32_t mData[11];
+  cSPEditorAnimatedEventInfo_s005b_4170();   // 0x0059d960
+  void MessagePost(uint32_t id, void* block, void* model, uint32_t a, bool b, float c, int d, int e,
+                   float f);   // 0x0059d840
+};
+}  // namespace SP
+void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
 namespace {
 struct RefA {  // AddRef slot 1, Release slot 2
   virtual ~RefA();
@@ -61,6 +76,27 @@ struct RefA {  // AddRef slot 1, Release slot 2
 struct RefB {  // Release slot 1
   virtual int AddRef();
   virtual int Release();
+};
+struct PileList {  // eastl::sp_vector<AutoRefCount<cSPEditorBlock> >: three pointers and the 8-byte retail sp_vector_allocator
+  RefA** mpBegin;
+  RefA** mpEnd;
+  RefA** mpCapacity;
+  uint32_t mAllocator[2];
+  PileList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  void erase(RefA** first, RefA** last);                        // 0x00454280
+  void DoInsertValueEnd(RefA** position, RefA* const& value);   // 0x00454ee0
+  __forceinline void push_back(RefA* const& value) {
+    if (mpEnd < mpCapacity) {
+      RefA** slot = mpEnd++;
+      if (slot) {
+        *slot = value;
+        if (value)
+          value->AddRef();
+      }
+    } else {
+      DoInsertValueEnd(mpEnd, value);
+    }
+  }
 };
 struct BaseManip : EA::COM::IUnknown32_s005b_4170 {
   virtual ~BaseManip();
@@ -102,6 +138,9 @@ struct Model {
   float GetScale();             // 0x004adaa0
   float GetFloorZ();            // 0x004adb00
   void SetUsingSymmetry(bool);  // 0x004adc20
+  bool UsingSymmetry();         // 0x004adc40
+  unsigned GetBlockCount();     // 0x004accf0
+  struct Blk* GetBlock(unsigned index);   // 0x004accb0
 };
 }
 namespace PM {
@@ -124,6 +163,7 @@ struct Blk {
   BBox* GetBBox(BBox* out, int a, int b, int c);  // 0x0044ae00
   void SetPosition(const V3& p, bool notify);     // 0x00448e90
   void SetOrientation(const M3& m, bool notify);  // 0x00449420
+  void SetSymmetrySign(int sign);                 // 0x0044e980
 };
 }
 namespace PM {
@@ -147,6 +187,8 @@ App* GetApp();  // 0x0067dd10
 namespace PM {
 struct MsgMgr {
   void SetTransform(uint32_t id, Blk* b);  // 0x0045b080
+  void Remove(uint32_t key);               // 0x0045b150
+  void PlayFrom(uint32_t key, int mode, char* src, int key2);   // 0x0045ae40
 };
 }
 namespace PM {
@@ -163,28 +205,87 @@ void MoveBlockAndPile(Blk* block, void* pile, V3 pos, M3 orient);  // 0x0049ecf0
 }
 namespace PM {
 void UpdateBlockAndPile(Blk* block, void* pile, int a, int b, int c, int d, int e, int f);  // 0x004a6d20
+void BuildPileList(Blk* block, void* pile, int depth);   // 0x0048c790
+void RecordBlockAndPileHistory(Blk* block, void* pile);  // 0x004961d0
+void ReleaseRefs(Blk* block, void* pile);                // 0x004a8860
+void SetSymmetricBlocksUIState(Blk* block, void* pile, int state);  // 0x004a7f30
+void DeleteInvalidBlocks(Blk* block, void* pile);        // 0x004a6f10
+RefA** RemoveCopyBlocks(RefA** first, RefA** last, RefA** result, RefA* const* value);  // 0x005aa740
 }
 class PlanarInter : public BaseManip, public EA::RefCountVTemplate_s005b_4170<int> {
  public:
   RefA* m1c;   // +0x1c
   void* m20;   // +0x20
-  void* m24;   // +0x24
-  void* m28;   // +0x28
-  void* m2c;   // +0x2c
-  char pad_30[0x38 - 0x30];
+  PileList mPile;  // +0x24 (eastl sp_vector<AutoRefCount<cSPEditorBlock> >)
   cSPVector3_s005b_4170 mV;  // +0x38
   bool m44;       // +0x44
   bool m45;       // +0x45
   bool m46;       // +0x46 originally-used-symmetry
   PlanarInter();
+  void PostEvent(uint32_t id);
+  bool OnMouseUp(int button, float x, float y, int mods);      // 0x005b4170
   bool DoOnMouseMove(float x, float y, int mods);   // 0x005b4340
+  bool DoOnMouseDown(int button, float x, float y, int mods);  // 0x005b4bf0
   void SetBlock(RefA** src, uint32_t a, uint32_t b, uint32_t c, bool d, bool e);
 };
+// Inlined eastl::remove over the pile: locate `block`, then shift the tail down with
+// remove_copy (0x005aa740).  Returns end when the block is not present.
+inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block) {
+  while (first != last && *first != block)
+    ++first;
+  if (first != last) {
+    RefA** next = first + 1;
+    return PM::RemoveCopyBlocks(next, last, first, &block);
+  }
+  return first;
+}
 // ---- items of slice s005b4170 end
 
+__forceinline void PlanarInter::PostEvent(uint32_t id)
+{
+  using namespace PM;
+  SP::cSPEditorAnimatedEventInfo_s005b_4170* msg = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedEventInfo_s005b_4170();
+  if (msg)
+    msg->AddRef();
+  Blk* target = (Blk*)m1c;
+  Model* model = target ? target->model : 0;
+  msg->MessagePost(id, target, model, 0, false, 0.0f, 0, -1, 1.0f);
+  if (msg)
+    msg->Release();
+}
+
 // @ 0x005b4170
-void Stub_005b4170()
-{}
+bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
+  (void)button; (void)x; (void)y; (void)mods;
+  if (mChangedObject) {
+    using namespace PM;
+    Blk* block = (Blk*)m1c;
+    uint32_t flags = block->flags;
+    if ((flags >> 1) & 1) {
+      PostEvent(0x428e920);
+    } else if (!((flags >> 2) & 1)) {
+      if (m44)
+        PostEvent(0x8e04ce1a);
+      else
+        PostEvent(0xda95baa5);
+    }
+  }
+  {
+    using namespace PM;
+    Blk* block = (Blk*)m1c;
+    Model* model = block->model;
+    if (model) {
+      int count = (int)model->GetBlockCount();
+      for (int i = 0; i < count; ++i) {
+        if (model->GetBlock(i)->socket == 0)
+          model->GetBlock(i)->SetSymmetrySign(-2);
+      }
+    }
+    DeleteInvalidBlocks(block, &mPile);
+  }
+  PM::GetMsgMgr()->Remove(0x16d0daed);
+  return true;
+}
 
 // @ 0x005b4340
 bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
@@ -270,7 +371,7 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
       }
     }
     block->model->SetUsingSymmetry(false);
-    MoveBlockAndPile(block, &m24, H, block->orient);
+    MoveBlockAndPile(block, &mPile, H, block->orient);
     if (!block->socket && block->sym && (((char*)block->kidsEnd - (char*)block->kidsBegin) & ~3) == 0) {
       Blk* sym = block->sym;
       sym->SetPosition(Mirror(H), false);
@@ -291,11 +392,11 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
       doUpdate = true;
     }
     if (doUpdate)
-      MoveBlockAndPile(block, &m24, H, block->orient);
+      MoveBlockAndPile(block, &mPile, H, block->orient);
     block->model->SetUsingSymmetry(m46);
   }
   ((Blk*)m1c)->model->SetUsingSymmetry(false);
-  UpdateBlockAndPile((Blk*)m1c, &m24, 0, 0, 0, outside, 1, 1);
+  UpdateBlockAndPile((Blk*)m1c, &mPile, 0, 0, 0, outside, 1, 1);
   ((Blk*)m1c)->model->SetUsingSymmetry(m46);
   if (!mChangedObject)
     mChangedObject = true;
@@ -304,5 +405,61 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
 }
 
 // @ 0x005b4bf0
-void Stub_005b4bf0()
-{}
+bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods) {
+  (void)button; (void)mods;
+  using namespace PM;
+  Blk* block = (Blk*)m1c;
+  Model* model = block->model;
+
+  mPile.erase(mPile.mpBegin, mPile.mpEnd);
+  m46 = model->UsingSymmetry();
+
+  if (m45) {
+    int count = (int)model->GetBlockCount();
+    for (int i = 0; i < count; ++i) {
+      if (model->GetBlock(i)->socket == 0) {
+        BuildPileList(model->GetBlock(i), &mPile, 0);
+        RefA* child = (RefA*)model->GetBlock(i);
+        if (child)
+          child->AddRef();
+        mPile.push_back(child);
+        if (child)
+          child->Release();
+      }
+    }
+  } else {
+    BuildPileList(block, &mPile, 0);
+    Blk* sym = block->sym;
+    if (sym) {
+      BuildPileList(sym, &mPile, 0);
+      RefA* child = (RefA*)sym;
+      child->AddRef();
+      mPile.push_back(child);
+      child->Release();
+    }
+  }
+
+  RefA** end = mPile.mpEnd;
+  RefA** it = RemoveBlockFromPile(mPile.mpBegin, end, m1c);
+  mPile.erase(it, end);
+  RecordBlockAndPileHistory(block, &mPile);
+
+  V3 origin, dir;
+  GetApp()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+
+  float vx = -origin.x;
+  float vy = -origin.y;
+  float inv = 1.0f / SqrtF(vx * vx + vy * vy);
+  float alignment = fabsf((inv * vy + inv * 0.0f) * 0.0f + inv * vx);
+  if (alignment > 0.5f && (block->flags & 1) == 0) {
+    block->model->SetUsingSymmetry(false);
+    MoveBlockAndPile(block, &mPile, V3(0.0f, block->pos.y, block->pos.z), block->orient);
+    block->model->SetUsingSymmetry(m46);
+  }
+
+  if (!model->UsingSymmetry())
+    ReleaseRefs(block, &mPile);
+  SetSymmetricBlocksUIState(block, &mPile, 0);
+  GetMsgMgr()->PlayFrom(0x16d0daed, 1, (char*)block, 0);
+  return true;
+}
