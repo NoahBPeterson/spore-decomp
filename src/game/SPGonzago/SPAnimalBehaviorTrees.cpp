@@ -12845,6 +12845,23 @@ void __cdecl FUN_00d88970(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
 }
 
 // @ 0x00d889b0
+struct PosseMatrix3 {
+    float m[9];
+    PosseMatrix3& Assign(const PosseMatrix3& src);                              // 0x0041cb40
+};
+struct PosseVec3 { float x, y, z; };
+struct PosseTransform {            // cSPTransform: flags, modification count, offset, scale, rotation
+    unsigned short mFlags;         // +0x00
+    unsigned short mModCount;      // +0x02
+    PosseVec3 mOffset;             // +0x04
+    float mScale;                  // +0x10
+    PosseMatrix3 mRotation;        // +0x14
+};
+extern const float g_13ec4b8;      // 0x013ec4b8  tiny epsilon added under the square root
+extern const float g_147c020;      // 0x0147c020  distance added to the creature radius
+extern PosseMatrix3 g_169f0b0;     // 0x0169f0b0  identity matrix
+extern PosseVec3 g_169f0d4;        // 0x0169f0d4  zero vector
+PosseMatrix3* __cdecl Matrix3FromQuaternion(PosseMatrix3* out, const void* quat);   // 0x0059c190
 namespace SP {
 bool JOIN_POSSE_Activate(void * p1, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block * a5, nSPBehaviorTree::behavior_memory_block * a6)
 {
@@ -12862,10 +12879,42 @@ bool JOIN_POSSE_Activate(void * p1, double a2, unsigned int a3, unsigned int a4,
         ((void (__thiscall*)(void*))VT(tmp)[1])(tmp);
     }
     if (((bool (__thiscall*)(void*, u32, u32, void*))VT(em)[0x2c / 4])(em, 0x33adb87, 0, &effect)) {
-        if (effect != 0) {
-            ((void (__thiscall*)(void*, void*))VT(em)[0x18 / 4])(em, &effect);
-            ((void (__thiscall*)(void*))VT(effect)[8 / 4])(effect);
-        }
+        void* body = (u8*)p1 + 0xc0;     // the object embedded in the creature
+        const PosseVec3* v = ((const PosseVec3* (__thiscall*)(void*))VT(body)[0x2c / 4])(body);
+        float inv = 1.0f / sqrtf(((v->x * v->x + v->y * v->y) + v->z * v->z) + g_13ec4b8);
+        PosseVec3 dir;
+        dir.x = v->x * inv;
+        dir.y = v->y * inv;
+        dir.z = v->z * inv;
+        const float* sizeInfo = ((const float* (__thiscall*)(void*))VT(body)[0x68 / 4])(body);
+        float dist = sizeInfo[5] + g_147c020;
+        PosseVec3 offset;
+        offset.x = dir.x * dist;
+        offset.y = dir.y * dist;
+        offset.z = dir.z * dist;
+        const PosseVec3* pos = ((const PosseVec3* (__thiscall*)(void*))VT(body)[0x2c / 4])(body);
+        PosseVec3 target;
+        target.x = pos->x + offset.x;
+        target.y = pos->y + offset.y;
+        target.z = pos->z + offset.z;
+
+        PosseTransform xform;
+        xform.mFlags = 0;
+        xform.mModCount = 0;
+        xform.mOffset = g_169f0d4;
+        xform.mScale = g_1485720;
+        xform.mRotation.Assign(g_169f0b0);
+        xform.mOffset = target;
+        xform.mFlags |= 4;
+        xform.mModCount++;
+        const void* quat = ((const void* (__thiscall*)(void*))VT(body)[0x30 / 4])(body);
+        PosseMatrix3 rot;
+        Matrix3FromQuaternion(&rot, quat);
+        xform.mRotation = rot;
+        xform.mFlags |= 2;
+        xform.mModCount++;
+        ((void (__thiscall*)(void*, void*))VT(effect)[0x18 / 4])(effect, &xform);
+        ((void (__thiscall*)(void*, u32))VT(effect)[8 / 4])(effect, 0);
     }
     if (effect != 0)
         ((void (__thiscall*)(void*))VT(effect)[1])(effect);
