@@ -108,6 +108,11 @@ void* __cdecl InsertAutoRef(void* out, void* src);                              
 void __cdecl ThrowBadPropListName();
 bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
 void* __cdecl VecDoInsertValue();                                               // @ 0x011e0744
+void* __cdecl MemCopy_011e0744(void* dst, const void* src, unsigned n);        // @ 0x011e0744
+void __cdecl FUN_0042f5b0(void* first, void* last, void* result);               // @ 0x0042f5b0 copy_backward of intrusive pointers
+void __cdecl FUN_007cde80(void* first, void* last, void* result);               // @ 0x007cde80 copy_backward of 0x10-byte refs
+void* __cdecl FUN_007cd9d0(void* first, void* last, void* dest);                // @ 0x007cd9d0 uninitialized copy of 0x10-byte refs
+void* __cdecl FUN_007cddf0(void* first, void* last, void* dest);                // @ 0x007cddf0 destroys 0x10-byte refs
 void* __cdecl VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
 void __cdecl VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
 void* __cdecl VecCopyImpl(void*, void*, void*);                                 // @ 0x006782c0
@@ -206,6 +211,8 @@ struct Vec4 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCap;
+    int mOverflowAlloc;
+    uint32_t* mpInline;
     void InsertOne(uint32_t* pos, uint32_t* value);             // @ 0x007c99e0
     void InsertN(uint32_t* pos, int n, uint32_t* value);        // @ 0x007c9bc0
 };
@@ -1858,35 +1865,46 @@ void Vec4::InsertOne(uint32_t* pos, uint32_t* value)
 {
     uint32_t* end = mpEnd;
     if (end != mpCap) {
-        if (pos <= value && value < end)
+        if (!(value < pos) && value < end)
             value++;
-        uint32_t last = 0;
-        if (end)
-            last = *(end - 1);
         if (end) {
+            uint32_t last = end[-1];
             *end = last;
             if (last)
                 ((RC*)last)->AddRef();
         }
-        VecCopyRange(pos, end - 1, end);
-        uint32_t old = *value;
-        uint32_t cur = *pos;
-        if (old != cur) {
-            if (old)
-                ((RC*)old)->AddRef();
-            *pos = old;
-            if (cur)
-                ((RC*)cur)->Release();
+        FUN_0042f5b0(pos, end - 1, end);
+        uint32_t nv = *value;
+        uint32_t ov = *pos;
+        if (nv != ov) {
+            if (nv)
+                ((RC*)nv)->AddRef();
+            *pos = nv;
+            if (ov)
+                ((RC*)ov)->Release();
         }
         mpEnd = end + 1;
         return;
     }
-    int count = (int)(end - mpBegin) >> 2;
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
+    unsigned count = (unsigned)(end - mpBegin);
+    unsigned cap = count ? count * 2 : 1;
+    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, g_13ebb38, 0xd1) : 0;
+    int pre = (int)((char*)pos - (char*)mpBegin);
+    uint32_t* mid = (uint32_t*)((char*)MemCopy_011e0744(buf, mpBegin, pre) + (pre >> 2) * 4);
+    if (mid) {
+        uint32_t nv = *value;
+        *mid = nv;
+        if (nv)
+            ((RC*)nv)->AddRef();
+    }
+    int suf = (int)((char*)mpEnd - (char*)pos);
+    uint32_t* nend = (uint32_t*)((char*)MemCopy_011e0744(mid + 1, pos, suf) + (suf >> 2) * 4);
+    uint32_t* ob = mpBegin;
+    if (ob && ob != mpInline)
+        EA_Free(ob);
+    mpEnd = nend;
     mpBegin = buf;
+    mpCap = buf + cap;
 }
 
 // @ 0x007c9bc0
@@ -1911,7 +1929,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 {
     AutoRef* end = mpEnd;
     if (end != mpCap) {
-        if (pos <= value && value < end)
+        if (!(value < pos) && value < end)
             value++;
         if (end) {
             end->m0 = end[-1].m0;
@@ -1920,7 +1938,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
             if (end->mRC)
                 end->mRC->AddRef();
         }
-        VecCopyRange(pos, end - 1, end);
+        FUN_007cde80(pos, end - 1, end);
         pos->m0 = value->m0;
         pos->m4 = value->m4;
         RC* s = value->mRC;
@@ -1933,12 +1951,25 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
         mpEnd = end + 1;
         return;
     }
-    int count = (int)(end - mpBegin);
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
+    unsigned count = (unsigned)(end - mpBegin);
+    unsigned cap = count ? count * 2 : 1;
+    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, g_13ebb38, 0xd1) : 0;
+    AutoRef* mid = (AutoRef*)FUN_007cd9d0(mpBegin, pos, buf);
+    FUN_007cddf0(mpBegin, pos, buf);
+    if (mid) {
+        mid->m0 = value->m0;
+        mid->m4 = value->m4;
+        mid->mRC = value->mRC;
+        if (mid->mRC)
+            mid->mRC->AddRef();
+    }
+    AutoRef* nend = (AutoRef*)FUN_007cd9d0(pos, mpEnd, mid + 1);
+    FUN_007cddf0(pos, mpEnd, mid + 1);
+    if (mpBegin)
+        EA_Free(mpBegin);
     mpBegin = buf;
+    mpEnd = nend;
+    mpCap = buf + cap;
 }
 
 // @ 0x007c9fa0
