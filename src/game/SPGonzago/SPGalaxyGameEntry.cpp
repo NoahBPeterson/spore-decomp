@@ -2064,10 +2064,11 @@ struct cTerrainSphere {
     uint32_t mu1170;            // +0x1170
     uint32_t mu1174;            // +0x1174
 };
+namespace SP {
 struct cGalaxyGameEntryUIStateMachine {
     uint8_t pad00[8];
     int mCountdown;             // +0x08
-    cGameInfo* mpGameInfo;      // +0x0c
+    ::cGameInfo* mpGameInfo;      // +0x0c
     uint8_t pad10[0x18];
     cSPUILayout mLayout;        // +0x28
     uint8_t pad40[0x44];
@@ -2086,9 +2087,9 @@ struct cGalaxyGameEntryUIStateMachine {
     uint8_t pad514[0xd0];
     uint32_t mu5e4;             // +0x5e4
     uint8_t pad5e8[0x40];
-    cGameInfo* mpGameInfo628;   // +0x628
+    ::cGameInfo* mpGameInfo628;   // +0x628
 
-    void SpawnBehaviorMessage(cGameInfo* gameInfo);     // 0x00deb840
+    void SpawnBehaviorMessage(::cGameInfo* gameInfo);     // 0x00deb840
     void StartGame();                                   // 0x00deb930
     bool OnMessageCloseZoom(uint32_t id, int arg);      // 0x00debe30
     void EnterPlanet(const WString& name);              // 0x00debec0
@@ -2105,9 +2106,11 @@ struct cGalaxyGameEntryUIStateMachine {
     void QueueEditorLaunch(uint32_t id, const uint32_t* key); // 0x00dec770
 
     void StopZoomTransition();                          // 0x00deb5d0
-    void SetupTerrainFromGame(cGameInfo* gameInfo);     // 0x00deb770
+    void SetupTerrainFromGame(::cGameInfo* gameInfo);     // 0x00deb770
     void SetWindowParam(uint32_t id, void* param);      // 0x00e00650
 };
+}  // namespace SP
+using SP::cGalaxyGameEntryUIStateMachine;
 struct UIBehaviorMessage {
     void** mpVfptr;             // +0x00
     uint32_t mnRefCount;        // +0x04
@@ -12761,7 +12764,7 @@ void __fastcall FUN_00deb770(void* self, void* unused)
 }
 
 // @ 0x00deb840
-void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(cGameInfo* gameInfo)
+void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(::cGameInfo* gameInfo)
 {
     if (!gameInfo)
         return;
@@ -12797,10 +12800,10 @@ void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(cGameInfo* gameInfo)
 // @ 0x00deb930
 void cGalaxyGameEntryUIStateMachine::StartGame()
 {
-    cGameInfo* gi = mpGameInfo;
+    ::cGameInfo* gi = mpGameInfo;
 
     ((NounMgr*)NounManager())->ResetEdits();
-    cTerrainSphere* sphere = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    ::cTerrainSphere* sphere = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     gpGGE->mb1f0 = false;
 
     ResourceKey query = gi->mKey4C;
@@ -12862,7 +12865,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
             gi->GetStarRecord()->Measure(1);
     }
 
-    cTerrainSphere* sphere2 = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
+    ::cTerrainSphere* sphere2 = ((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     sphere2->mu1150 = gi->mKey70.mnInstanceID;
     sphere2->mu1154 = gi->mKey70.mnTypeID;
     sphere2->mu1158 = gi->mKey70.mnGroupID;
@@ -12900,7 +12903,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
             cStarName* pName = gi->GetStarRecord()->GetName(0);
             Vector3 pos = *pName->GetPosition();
             pName->mName = gi->mPath;
-            ((cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
+            ((::cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
             ((cTriggerMgr*)GetTriggerMgr())->PostTrigger("GGE2CLG", 1, 0, 0, 0, 0);
         }
@@ -12996,7 +12999,7 @@ void cGalaxyGameEntryUIStateMachine::StartNewGameZoom()
 void cGalaxyGameEntryUIStateMachine::Update(int arg)
 {
     (void)arg;
-    cGameInfo* gi = mpGameInfo;
+    ::cGameInfo* gi = mpGameInfo;
     if (!gi || gpGGE->mb1f0)
         return;
 
@@ -13099,7 +13102,7 @@ void cGalaxyGameEntryUIStateMachine::ResetGameUI()
 // @ 0x00dec4a0
 bool cGalaxyGameEntryUIStateMachine::CanPlay()
 {
-    cGameInfo* gi = mpGameInfo628;
+    ::cGameInfo* gi = mpGameInfo628;
     if (!gi || gi->mA4 == 6)
         return false;
     PlayEntry* pEntry = &mEntries[gi->mA4];

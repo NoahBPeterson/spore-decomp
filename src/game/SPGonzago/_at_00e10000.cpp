@@ -68,6 +68,7 @@ struct cPanelHandler24 {            // +0x24  (HandleMessage's this)
 
     char   HandleMessage(u32 msg, void *arg); // 0x00e18380
 };
+namespace SP {
 struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandler24 {
     union {                 // +0x28: message-handler view / card-vector view
         struct {
@@ -114,6 +115,8 @@ struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandl
     void  RefreshFromMissionList();      // 0x00e184d0
     void  OnNotify(u32 a, u32 b, u32 c, u32 d); // 0x00e186d0
 };
+}  // namespace SP
+using SP::cUIMissionCardPanel;
 void cUIMissionCardPanel::ForEach(u32 a, u32 b)
 {
     if (m_field58 != 0) {
