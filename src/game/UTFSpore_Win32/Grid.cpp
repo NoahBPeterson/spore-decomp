@@ -5391,43 +5391,42 @@ bool EA::UTFWinControls::WinGrid::RemoveScrollBar(bool bHorizontal, bool bVertic
 }
 
 // @ 0x009726c0
-bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
+bool EA::UTFWinControls::WinGrid::SetScrollBarValues()
 {
-    EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
-    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
-    if (pVertical && pGrid->mVisibleRowCount > 0.0f) {
-        int nRows = pGrid->mnRowCount;
+    EA::UTFWinControls::IWinScrollbar* pVertical = mpScrollBarVertical;
+    if (pVertical && mfVisibleRowCount > 0.0f) {
+        int nRows = mnRowCount;
         if (nRows == 0 || nRows < 0)
-            nRows = (pGrid->mGridFlags & 0x10000) ? (int)pGrid->mVisibleRowCount : 0;
-        else if (pGrid->mGridFlags & 0x10000)
-            nRows = (int)pGrid->mVisibleRowCount;
+            nRows = (mGridFlags & 0x10000) ? (int)mfVisibleRowCount : 0;
+        else if (mGridFlags & 0x10000)
+            nRows = (int)mfVisibleRowCount;
         else {
-            EA::UTFWinControls::CRect_s0097_1eb0 used;
-            pGrid->GetCellUsedRange(used);
+            EA::RectT<int> used;
+            GetCellUsedRange(used);
             nRows = used.bottom + 1;
         }
         pVertical->SetMinimumValue(0, false);
         pVertical->SetMaximumValue(nRows, false);
-        pVertical->SetVisibleRange((int)pGrid->mVisibleRowCount, false);
-        pVertical->SetValue(pGrid->mnFirstVisibleRow, false);
+        pVertical->SetVisibleRange((int)mfVisibleRowCount, false);
+        pVertical->SetValue(mnFirstVisibleRow, false);
     }
 
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
-    if (pHorizontal && pGrid->mVisibleColumnCount > 0.0f) {
-        int nCols = pGrid->mnColumnCount;
+    EA::UTFWinControls::IWinScrollbar* pHorizontal = mpScrollBarHorizontal;
+    if (pHorizontal && mfVisibleColumnCount > 0.0f) {
+        int nCols = mnColumnCount;
         if (nCols == 0 || nCols < 0)
-            nCols = (pGrid->mGridFlags & 0x8000) ? (int)pGrid->mVisibleColumnCount : 0;
-        else if (pGrid->mGridFlags & 0x8000)
-            nCols = (int)pGrid->mVisibleColumnCount;
+            nCols = (mGridFlags & 0x8000) ? (int)mfVisibleColumnCount : 0;
+        else if (mGridFlags & 0x8000)
+            nCols = (int)mfVisibleColumnCount;
         else {
-            EA::UTFWinControls::CRect_s0097_1eb0 used;
-            pGrid->GetCellUsedRange(used);
+            EA::RectT<int> used;
+            GetCellUsedRange(used);
             nCols = used.right + 1;
         }
         pHorizontal->SetMinimumValue(0, false);
         pHorizontal->SetMaximumValue(nCols, false);
-        pHorizontal->SetVisibleRange((int)pGrid->mVisibleColumnCount, false);
-        pHorizontal->SetValue(pGrid->mnFirstVisibleColumn, false);
+        pHorizontal->SetVisibleRange((int)mfVisibleColumnCount, false);
+        pHorizontal->SetValue(mnFirstVisibleColumn, false);
     }
     return true;
 }
