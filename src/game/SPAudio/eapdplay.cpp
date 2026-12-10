@@ -313,6 +313,7 @@ namespace Eapd {
 struct PgVoiceList {
     PgListLink  mNode;               // +0x00 sentinel
     PgFixedPool mPool;               // +0x08
+    void Init(const char* name);     // 0x00a53c90
 };
 }
 }
@@ -340,6 +341,7 @@ namespace Eapd {
 // the instance's group table (ObjectHashMap::GetGroup, 0xa64cb0): thiscall, the symbol passed by value
 class ObjectHashMap { public:
     void* GetGroup(PgSymbol sym);        // 0xa64cb0
+    void* RealizeDollar(void* out);      // 0xa649d0
 };
 }
 }
@@ -349,6 +351,7 @@ namespace Audio {
 namespace Eapd {
 // a group object: thiscall, the sample/location written through the out pointer
 class PgGroup { public:
+    unsigned Size();                           // 0xa52bb0
     void* Sample(void* out, unsigned idx);     // 0xa52bc0
     void* Location(void* out);                 // 0xa529c0
 };
@@ -392,6 +395,7 @@ struct PgParamTable {
     PgFixedPool   mAllocator;     // +0x1c
     uint32_t      mnBucketCount2; // +0x4c
     void*         mpBucketBuffer; // +0x50
+    void Init(const char* name);  // 0x00a66260
 };
 }
 }
@@ -624,20 +628,6 @@ void  play_update(void* x);                                  // 0xa539d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  EapdVoiceList_Init(char* dst, const char* name);       // 0xa53c90
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  EapdParamTable_Init(char* dst, const char* name);      // 0xa66260
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* outlet_new(void* owner, PgSymbol s);                   // 0xa49d30
 }
 }
@@ -729,48 +719,6 @@ void* System_GetAllocator();                                 // 0xa67cb0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* Instance_GetGroup(void* a, uint32_t hash, const char* p);  // 0xa64cb0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* Play_GetLocation(void* out);                           // 0xa649d0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-unsigned Group_Size(void* group);                            // 0xa52bb0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* Group_Sample(void* out, void* group, unsigned i);      // 0xa52bc0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* Group_Location(void* out, void* group);                // 0xa529c0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  Play_Dispatch(void* a, uint32_t hash, const char* name, float time); // 0xa53d20
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 unsigned eapd_rand(unsigned n);                              // 0xa5ec90
 }
 }
@@ -835,8 +783,8 @@ void Play::StartVoice(void* a1, void* a2, float time)
 namespace EA { namespace Audio { namespace Eapd {
 Play_s00a5_3f90* Play_s00a5_3f90::Ctor(void* voiceManager, void* instance, uint32_t nameHash, const char* name, int steal, int updatePlaying, int stepRule, void* object)
 {
-    EapdVoiceList_Init((char*)this, "EAPd/VoiceList");
-    EapdParamTable_Init((char*)this + 0x38, "EAPd/ParameterMap");
+    mVoices.Init("EAPd/VoiceList");
+    mParameters.Init("EAPd/ParameterMap");
     mVoiceManager = voiceManager;
     mInstance = instance;
     mName.mHash = nameHash;
@@ -858,15 +806,15 @@ Play_s00a5_3f90* Play_s00a5_3f90::Ctor(void* voiceManager, void* instance, uint3
 namespace EA { namespace Audio { namespace Eapd {
 void Play_s00a5_3f90::Start(float time)
 {
-    void* group = Instance_GetGroup(mInstance, mName.mHash, mName.mpName);
+    void* group = ((ObjectHashMap*)mInstance)->GetGroup(mName);
     PgSymbol name;
     if (!group) {
-        name = *(PgSymbol*)Play_GetLocation(&name);
-        gPlaySymbol = name;
-        Play_Dispatch(mpObject, mName.mHash, mName.mpName, time);
+        Symbol* lp = (Symbol*)((ObjectHashMap*)mInstance)->RealizeDollar(&name);
+        Play::sPlayLocation = *lp;
+        ((Play*)this)->StartVoice((void*)mName.mHash, (void*)mName.mpName, time);
         return;
     }
-    unsigned n = Group_Size(group);
+    unsigned n = ((PgGroup*)group)->Size();
     unsigned idx = 0;
     if (n > 1) {
         if (mnStepRule == STEP_RANDOM) {
@@ -879,11 +827,12 @@ void Play_s00a5_3f90::Start(float time)
                 idx = n - 1;
         }
     }
-    PgSymbol loc = *(PgSymbol*)Group_Location(&loc, group);
-    gPlaySymbol = loc;
-    name = *(PgSymbol*)Group_Sample(&name, group, idx);
+    Symbol loc;
+    Symbol* lp = (Symbol*)((PgGroup*)group)->Location(&loc);
+    Play::sPlayLocation = *lp;
+    PgSymbol* sample = (PgSymbol*)((PgGroup*)group)->Sample(&name, idx);
     mnLastGroupID = idx;
-    Play_Dispatch(mpObject, name.mHash, name.mpName, time);
+    ((Play*)this)->StartVoice((void*)sample->mHash, (void*)sample->mpName, time);
 }
 }}}  // namespace EA::Audio::Eapd
 
