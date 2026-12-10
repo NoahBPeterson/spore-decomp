@@ -30,8 +30,8 @@ extern u32   g_rwFsAllocator;              // 0x016f4b10  ?g_rwFsAllocator@@3PAX
 extern u32   g_strmTag;                    // 0x015d0350  "STRM"
 
 // ---- callees (no recovered mangled names; named by address) ----------------
-void* getfreerequest(void);                                  // 0x011e6660
-void  queuerequest(void);                                    // 0x011e66d0
+u32*  __fastcall getfreerequest(void* self);                 // 0x011e6660
+void  __fastcall queuerequest(void* self, void* request);    // 0x011e66d0
 void* FUN_011e67a0(void);                                    // 0x011e67a0
 void* FUN_011e6840(void);                                    // 0x011e6840
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
@@ -54,7 +54,31 @@ void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
 u32   parsechunks(void* s);                                  // 0x011e6d70
 void  readcallback(void* s);                                 // 0x011e6fc0
 extern "C" __declspec(noinline) void readcallback_impl(void* s);  // 0x011e6fc0 (not inlined into the thunk)
+void  FUN_011e70f0(void);                                    // 0x011e70f0
 void  restartstream(void* s, u32 arg);                       // 0x011e7100
+
+// The absolute-timeout word EA::Thread::Mutex::Lock takes a pointer to: the filesys request queue
+// (Mutex at +4) uses 0x014f6558.
+extern const int g_timeout_14f6558;                          // 0x014f6558
+struct EAMutex {
+    void Lock(const int* pTimeout);                          // 0x011ec170
+    void Unlock();                                           // 0x011ec230
+};
+struct AsyncOp {
+    void SetPriority(u32 prio);                              // 0x011e8710
+    u32  GetResultSize();                                    // 0x011e87a0
+    void Begin(void* buf, u32 at, u32 offLo, u32 offHi, u32 lenLo, u32 lenHi,
+               void* cb, void* ctx, u32 arg);                // 0x011e8820
+    void Open(void* name, void* unused, void* cb, void* ctx, u32 arg);   // 0x011e8a40
+    void Reopen(void* op, void* cb, void* ctx, u32 arg);     // 0x011e89e0
+};
+struct IFsAllocator {
+    virtual void v0();
+    virtual void Alloc(void* out, const void* req, u32 flags);   // vtable +0x4
+    virtual void Release(void* req);                             // vtable +0x8
+};
+struct AllocReq { u32 size, align, a, b, c, d, e, f; };       // the 0x20-byte request record
+#define FSALLOC ((IFsAllocator*)g_rwFsAllocator)
 
 // ===========================================================================
 // 0x011e6870 -- startnextrequest
@@ -63,31 +87,34 @@ void  restartstream(void* s, u32 arg);                       // 0x011e7100
 void startnextrequest(void* s, u32 arg)
 {
     u32 pending = 0;
-    int stale = 0;
-    Mutex_Lock((char*)s + 4);
+    bool stale = false;
+    ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
     u32 cur = ld32(s, 0x90);
     if (cur == 0) {
-        stale = 1;
+        stale = true;
         st32(s, 0x68, 0);
     } else {
+        bool found = true;
         if (ld32((void*)cur, 4) != 1) {
-            if (ld32((void*)cur, 0xc) == 0) {
-                stale = 1;
+            u32 next = ld32((void*)cur, 0xc);
+            if (next == 0) {
+                stale = true;
                 st32(s, 0x68, 0);
-                goto unlock;
+                found = false;
+            } else {
+                st32(s, 0x90, next);
             }
-            st32(s, 0x90, ld32((void*)cur, 0xc));
         }
-        pending = ld32(s, 0x90);
-        stale = 0;
-        u32 v = (ld32(s, 0x84) + 0xf) & 0xfffffff0u;
-        st32(s, 0x84, v);
-        st32((void*)pending, 0x120, v);
-        st32((void*)pending, 4, 2);
-        st8((void*)pending, 0x124, 0);
+        if (found) {
+            u32 v = (ld32(s, 0x84) + 0xf) & 0xfffffff0u;
+            pending = ld32(s, 0x90);
+            st32(s, 0x84, v);
+            st32((void*)pending, 0x120, v);
+            st32((void*)pending, 4, 2);
+            st8((void*)pending, 0x124, 0);
+        }
     }
-unlock:
-    Mutex_Unlock((char*)s + 4);
+    ((EAMutex*)((char*)s + 4))->Unlock();
     if (stale) return;
 
     st32(s, 0x88, ld32(s, 0x84));
@@ -101,11 +128,12 @@ unlock:
         st32(s, 0x1ac, ld32((void*)pending, 0x11c));
         if (FUN_011e8b90((char*)pending + 0x14, (char*)s + 0xa4) != 0) {
             FUN_011e8b20((char*)s + 0xa4, (char*)pending + 0x14);
-            if (ld32(s, 0x1a4) == 0) {
-                FUN_011e8a40((char*)s + 0xa4, 0, (void*)FUN_011e67a0, s, (void*)(size_t)arg);
+            u32 op = ld32(s, 0x1a4);
+            if (op == 0) {
+                ((AsyncOp*)((char*)s + 0x1b0))->Open((char*)s + 0xa4, 0, (void*)&FUN_011e67a0, s, arg);
                 return;
             }
-            FUN_011e89e0((void*)(size_t)ld32(s, 0x1a4), (void*)FUN_011e6840, s, (void*)(size_t)arg);
+            ((AsyncOp*)((char*)s + 0x1b0))->Reopen((void*)op, (void*)&FUN_011e6840, s, arg);
             return;
         }
     }
@@ -119,7 +147,7 @@ unlock:
 u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u32 a, u32 b, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
-    void* r = getfreerequest();
+    u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x10, 0);
     StringnCopy((char*)r + 0x14, name, 0xff);
@@ -127,12 +155,12 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u32 a, u32 b,
     st32(r, 0x118, a);
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
-    queuerequest();
+    queuerequest(impl, r);
 
-    Mutex_Lock((char*)impl + 4);
+    ((EAMutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     u32 wasIdle = ld32(impl, 0x68);
     if (wasIdle == 0) st32(impl, 0x68, 1);
-    Mutex_Unlock((char*)impl + 4);
+    ((EAMutex*)((char*)impl + 4))->Unlock();
 
     if (wasIdle == 0) {
         if (ld8(impl, 0x78))
@@ -150,7 +178,7 @@ u32 __fastcall Stream_QueueFile(void* self, int, const char* name, u32 a, u32 b,
 u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
 {
     void* impl = (void*)ld32(self, 4);
-    void* r = getfreerequest();
+    u32* r = getfreerequest(impl);
     if (!r) return 0;
     st32(r, 0x114, a);
     st32(r, 0x118, (u32)b);
@@ -158,12 +186,12 @@ u32 __fastcall Stream_QueueMem(void* self, int, u32 a, i32 b, u32 c, u32 d)
     st32(r, 0x11c, (u32)(b >> 31));
     st32(r, 0x128, c ? c : ld32(impl, 0x9c));
     st32(r, 0x12c, d ? d : ld32(impl, 0xa0));
-    queuerequest();
+    queuerequest(impl, r);
 
-    Mutex_Lock((char*)impl + 4);
+    ((EAMutex*)((char*)impl + 4))->Lock(&g_timeout_14f6558);
     u32 wasIdle = ld32(impl, 0x68);
     if (wasIdle == 0) st32(impl, 0x68, 1);
-    Mutex_Unlock((char*)impl + 4);
+    ((EAMutex*)((char*)impl + 4))->Unlock();
 
     if (wasIdle == 0)
         startnextrequest(impl, 0);
@@ -326,10 +354,8 @@ void __fastcall FUN_011e6cd0(void* self, int, i32 pri)
         impl = (void*)ld32(self, 4);
         if (thr < pri) {
             st8(impl, 0x78, 1);
-            if (ld32(impl, 0x68) == 1) {
-                AsyncOp_SetPriority((char*)impl + 0x1b0);
-                return;
-            }
+            if (ld32(impl, 0x68) == 1)
+                ((AsyncOp*)((char*)impl + 0x1b0))->SetPriority(ld32(impl, 0x70));
         } else {
             st8(impl, 0x78, 0);
         }
@@ -342,57 +368,132 @@ void __fastcall FUN_011e6cd0(void* self, int, i32 pri)
 // @ 0x011e6d20
 void* FUN_011e6d20(u32 sz)
 {
-    struct Blk { u32 a, b, c, d, e, f, g, h; } blk;
-    blk.a = sz;
-    blk.b = 4;
-    blk.c = 0;
-    blk.d = 1;
-    blk.e = 0;
-    blk.f = 1;
-    blk.g = 0;
-    blk.h = 1;
-    void** allo = (void**)g_rwFsAllocator;
-    typedef void (__fastcall *Fn)(void*, int, void*, void*);
-    ((Fn)allo[1])(allo, 0, &blk.b, 0);
-    return (void*)blk.c;
+    AllocReq req;
+    req.size = sz;
+    req.align = 4;
+    req.a = 0;
+    req.b = 1;
+    req.c = 0;
+    req.d = 1;
+    req.e = 0;
+    req.f = 1;
+    struct { u32 p, q, r, t; } out;
+    FSALLOC->Alloc(&out, &req, 0);
+    return (void*)out.p;
 }
 
 // ===========================================================================
-// 0x011e70f0 -- readcallback thunk
+// 0x011e6d70 -- parsechunks (chunk walker; see docs: drives the state machine)
 // ===========================================================================
-// @ 0x011e70f0
-void FUN_011e70f0(void* self)
+// @ 0x011e6d70
+u32 parsechunks(void* s)
 {
-    readcallback_impl(*((void**)self + 5));
+    u32 result = (ld32(s, 0x84) >= ld32(s, 0x88)) ? 1u : 0u;
+    char* impl = (char*)ld32(s, 0x90);
+    if (result != 0)
+        return result;
+
+    u32 status = 0;
+    u32 span = 1;
+    while (ld32(impl, 4) != 4) {
+        u32 lo = 0;
+        for (char* cb = (char*)ld32(s, 0x38); cb != 0; cb = (char*)ld32(cb, 0)) {
+            typedef u32 (__cdecl *ChunkCb)(u32, u32, char*, u32, u32, u32, u32*);
+            ChunkCb f = (ChunkCb)ld32(impl, 0x128);
+            status = f(ld32(s, 0x84), ld32(s, 0x88) - ld32(s, 0x84), *(char**)impl,
+                       ld32(impl, 0x12c), ld32(cb, 4), ld32(cb, 8), &lo);
+            if (status != 0) {
+                span = ld32(cb, 0xc);
+                break;
+            }
+        }
+        if (status == 0) {
+            if (ld8((void*)ld32(s, 0x90), 0x124) == 0)
+                return 1;
+            lo = ld32(s, 0x88) - ld32(s, 0x84);
+            status = 2;
+            span = 1;
+            if (lo == 0)
+                return 2;
+        }
+        ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
+        if (ld32(impl, 4) == 4) {
+            ((EAMutex*)((char*)s + 4))->Unlock();
+            return 1;
+        }
+        AllocReq req;
+        req.size = 0x18;
+        req.align = 4;
+        req.a = 0;
+        req.b = 1;
+        req.c = 0;
+        req.d = 1;
+        req.e = 0;
+        req.f = 1;
+        struct { u32 p, q, r, t; } out;
+        FSALLOC->Alloc(&out, &req, 0);
+        char* nn = (char*)out.p;
+        if (nn != 0) {
+            st32(nn, 0x14, span);
+            st32(nn, 4, *(u32*)impl);
+            st32(nn, 0, 0);
+            st32(nn, 0x10, 0);
+            st32(nn, 8, lo);
+            st32(nn, 0xc, ld32(s, 0x84));
+        }
+        char* tail = (char*)ld32(s, 0x54);
+        st32(nn, 0, 0);
+        st32(s, 0x54, (u32)nn);
+        st32(s, 0x58, ld32(s, 0x58) + 1);
+        if (tail == 0)
+            st32(s, 0x50, (u32)nn);
+        else
+            st32(tail, 0, (u32)nn);
+        char* walk = (char*)ld32(s, 0x44);
+        for (u32 k = span - 1; k != 0; --k)
+            walk = (char*)ld32(walk, 0);
+        u32 sum = ld32(walk, 0xc) + lo;
+        st32(walk, 0xc, sum);
+        if (sum == lo)
+            st32(walk, 0x10, (u32)nn);
+        st32(s, 0x84, ld32(s, 0x84) + lo);
+        i32 thr = (i32)ld32(s, 0x7c);
+        i32 lim = (i32)ld32(s, 0x74);
+        i32 nsum = (i32)lo + thr;
+        st32(s, 0x7c, (u32)nsum);
+        if (thr < lim && nsum >= lim)
+            st8(s, 0x78, 0);
+        st32(nn, 0x10, 0);
+        ((EAMutex*)((char*)s + 4))->Unlock();
+        if (status == 2)
+            return 2;
+    }
+    return result;
 }
 
 // ===========================================================================
-// 0x011e6fc0 -- readcallback: account for just-read bytes, parse, schedule next
+// 0x011e6fc0 -- readcallback (an async read finished: account the bytes, parse, schedule next)
 // ===========================================================================
 // @ 0x011e6fc0
-__declspec(noinline) void readcallback(void* s)
+void readcallback(void* s)
 {
-    void* impl = (void*)ld32(s, 0x90);
+    char* impl = (char*)ld32(s, 0x90);
     u8 flag;
-    u32 got = 0;
-    u32 hi = 0;
+    u32 got;
+    u32 hi;
 
     if (ld32(impl, 0x10) == 1) {
-        u32 lo = ld32(s, 0x1f8);
-        u32 nhi = ld32(s, 0x1fc);
-        u32 clo = ld32(s, 0x1a8);
-        u32 chi = ld32(s, 0x1ac);
-        unsigned __int64 total = ((unsigned __int64)chi << 32 | clo) + ((unsigned __int64)nhi << 32 | lo);
-        unsigned __int64 need = ((unsigned __int64)ld32(impl, 0x11c) << 32 | ld32(impl, 0x118));
-        flag = (need <= total) ? 1 : 0;
-        got = (u32)total;
-        hi = (u32)(total >> 32);
+        got = ld32(s, 0x1f8);
+        hi = ld32(s, 0x1fc);
+        __int64 total = (((__int64)(i32)ld32(s, 0x1ac) << 32) | ld32(s, 0x1a8)) +
+                        (((__int64)(i32)hi << 32) | got);
+        __int64 need = ((__int64)(i32)ld32(impl, 0x11c) << 32) | ld32(impl, 0x118);
+        flag = (total >= need) ? 1 : 0;
     } else {
-        u32 r = AsyncOp_GetResultSize((char*)s + 0x1b0);
-        hi = (u32)((i32)r >> 31);
-        u32 cur = ld32(s, 0x1fc);
-        flag = (hi <= cur) && (hi < cur || r < ld32(s, 0x1f8)) ? 1 : 0;
-        got = r;
+        got = ((AsyncOp*)((char*)s + 0x1b0))->GetResultSize();
+        hi = (u32)((i32)got >> 31);
+        i32 cur = (i32)ld32(s, 0x1fc);
+        flag = ((i32)hi < cur || ((i32)hi == cur && got < ld32(s, 0x1f8))) ? 1 : 0;
     }
 
     st8(impl, 0x124, flag);
@@ -408,101 +509,14 @@ __declspec(noinline) void readcallback(void* s)
         return;
     }
     if (res == 2 || ld8(impl, 0x124)) {
-        Mutex_Lock((char*)s + 4);
-        if (ld32(impl, 4) != 4) st32(impl, 4, 3);
-        Mutex_Unlock((char*)s + 4);
+        ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
+        if (ld32(impl, 4) != 4)
+            st32(impl, 4, 3);
+        ((EAMutex*)((char*)s + 4))->Unlock();
         startnextrequest(s, ld32(s, 0x70));
     } else if (res == 1) {
         restartstream(s, ld32(s, 0x70) - 1);
     }
-}
-
-// ===========================================================================
-// 0x011e6d70 -- parsechunks (chunk walker; see docs: drives the state machine)
-// ===========================================================================
-// @ 0x011e6d70
-u32 parsechunks(void* s)
-{
-    u32 result = (*(u32*)((char*)s + 0x88) <= *(u32*)((char*)s + 0x84)) ? 1u : 0u;
-    char* impl = *(char**)((char*)s + 0x90);
-    if (result != 0)
-        return result;
-
-    u32 status = 0;
-    while (*(u32*)(impl + 4) != 4) {
-        char* cb = *(char**)((char*)s + 0x38);
-        u32 lo = 0;
-        u32 span = 0;
-        u32 count = 0;
-        for (; cb != 0; cb = *(char**)cb) {
-            typedef u32 (__cdecl *ChunkCb)(u32, u32, char*, u32, u32, u32, u32*);
-            ChunkCb f = (ChunkCb)*(void**)(impl + 0x128);
-            status = f(*(u32*)((char*)s + 0x84),
-                       *(u32*)((char*)s + 0x88) - *(u32*)((char*)s + 0x84),
-                       *(char**)impl,
-                       *(u32*)(impl + 0x12c),
-                       *(u32*)(cb + 4), *(u32*)(cb + 8), &lo);
-            if (status != 0) { span = *(u32*)(cb + 0xc); break; }
-        }
-        if (status == 0) {
-            if (*(char*)(*(char**)((char*)s + 0x90) + 0x124) == 0)
-                return 1;
-            lo = *(u32*)((char*)s + 0x88) - *(u32*)((char*)s + 0x84);
-            count = 2;
-            span = 1;
-            status = 2;
-            if (lo == 0) return 2;
-        }
-        Mutex_Lock((char*)s + 4);
-        if (*(u32*)(impl + 4) == 4) {
-            Mutex_Unlock((char*)s + 4);
-            return 1;
-        }
-        // allocate a 0x18-byte queue node through the filesys allocator
-        void** allo = (void**)g_rwFsAllocator;
-        char node[0x18];
-        *(u32*)(node + 0) = 0;
-        *(u32*)(node + 4) = 0x18;
-        *(u32*)(node + 8) = 0;
-        *(u32*)(node + 0xc) = 4;
-        *(u32*)(node + 0x10) = 0;
-        *(u32*)(node + 0x14) = 1;
-        typedef void (__fastcall *Fn)(void*, int, void*, void*);
-        ((Fn)allo[1])(allo, 0, node + 4, 0);
-        char* nn = *(char**)(node + 0);
-        if (nn == 0) {
-            nn = 0;
-        } else {
-            *(u32*)(nn + 0x14) = span;
-            *(u32*)(nn + 4) = *(u32*)impl;
-            *(u32*)(nn + 0) = 0;
-            *(u32*)(nn + 0x10) = 0;
-            *(u32*)(nn + 8) = lo;
-            *(u32*)(nn + 0xc) = *(u32*)((char*)s + 0x84);
-            status = count;
-        }
-        char* tail = *(char**)((char*)s + 0x54);
-        *(u32*)nn = 0;
-        *(char**)((char*)s + 0x54) = nn;
-        *(u32*)((char*)s + 0x58) = *(u32*)((char*)s + 0x58) + 1;
-        if (tail == 0) *(char**)((char*)s + 0x50) = nn;
-        else *(char**)tail = nn;
-        char* walk = *(char**)((char*)s + 0x44);
-        for (u32 k = span; k != 0; --k) walk = *(char**)walk;
-        u32 old = *(u32*)(walk + 0xc);
-        *(u32*)(walk + 0xc) = old + lo;
-        if (old + lo == lo) *(char**)(walk + 0x10) = nn;
-        *(u32*)((char*)s + 0x84) += lo;
-        u32 thr = *(u32*)((char*)s + 0x7c);
-        u32 nsum = lo + thr;
-        *(u32*)((char*)s + 0x7c) = nsum;
-        if (thr < *(u32*)((char*)s + 0x74) && *(u32*)((char*)s + 0x74) <= nsum)
-            *(u8*)((char*)s + 0x78) = 0;
-        *(u32*)(nn + 0x10) = 0;
-        Mutex_Unlock((char*)s + 4);
-        if (status == 2) return 2;
-    }
-    return result;
 }
 
 // ===========================================================================
@@ -511,118 +525,126 @@ u32 parsechunks(void* s)
 // @ 0x011e7100
 void restartstream(void* s, u32 arg)
 {
-    // 1. Retire buffered chunk nodes whose state is not "in flight" (4), releasing each back to
-    //    the filesys allocator, and recompute the window origin at +0x80.
-    char* node = *(char**)((char*)s + 0x50);
+    char* node = (char*)ld32(s, 0x50);
     while (node != 0) {
-        if (*(u32*)(node + 0x10) == 0 || *(u32*)(node + 0x10) == 1) {
-            *(u32*)((char*)s + 0x80) = *(u32*)(node + 0xc);
+        u32 state = ld32(node, 0x10);
+        if (state == 0 || state == 1) {
+            st32(s, 0x80, ld32(node, 0xc));
             break;
         }
-        char* head = *(char**)((char*)s + 0x50);
+        char* head = (char*)ld32(s, 0x50);
         if (head != 0) {
-            if (head == *(char**)((char*)s + 0x54)) {
-                *(char**)((char*)s + 0x50) = 0;
-                *(char**)((char*)s + 0x54) = 0;
+            if (head == (char*)ld32(s, 0x54)) {
+                st32(s, 0x50, 0);
+                st32(s, 0x54, 0);
             } else {
-                *(char**)((char*)s + 0x50) = *(char**)head;
+                st32(s, 0x50, *(u32*)head);
             }
-            *(u32*)((char*)s + 0x58) -= 1;
-            *(u32*)head = 0;
+            st32(s, 0x58, ld32(s, 0x58) - 1);
+            st32(head, 0, 0);
         }
-        if (*(char**)((char*)s + 0x50) == 0)
-            *(u32*)((char*)s + 0x80) = (*(u32*)(node + 0xc) + *(u32*)(node + 8)) & 0xfffffff0u;
-        // release node via allocator slot 8
-        void** allo = (void**)g_rwFsAllocator;
-        typedef void (__fastcall *Fn)(void*, int, void*);
-        ((Fn)allo[2])(allo, 0, node);
-        node = *(char**)((char*)s + 0x50);
+        if (ld32(s, 0x50) == 0)
+            st32(s, 0x80, (ld32(node, 0xc) + ld32(node, 8)) & 0xfffffff0u);
+        struct { u32 node, b, c, d; } rel;
+        rel.b = 0;
+        rel.c = 0;
+        rel.node = (u32)node;
+        rel.d = 0;
+        st32(node, 0, 0);
+        FSALLOC->Release(&rel);
+        node = (char*)ld32(s, 0x50);
     }
 
-    // 2. Under the lock, drop pending queue nodes that no longer fit the byte window.
-    Mutex_Lock((char*)s + 4);
-    char* q = *(char**)((char*)s + 0x8c);
-    char* next = *(char**)(q + 0xc);
-    while (next != 0 && *(u32*)(next + 4) != 1) {
-        u32 lo = *(u32*)((char*)s + 0x88);
-        u32 hi = *(u32*)((char*)s + 0x80);
-        u32 lim = *(u32*)(next + 0x120) - 1;
-        if (lo < hi) {
-            if (hi <= lim) break;
-            if (lim < lo) break;
-        } else {
-            if (hi <= lim) { if (lim < lo) break; }
+    ((EAMutex*)((char*)s + 4))->Lock(&g_timeout_14f6558);
+    char* q = (char*)ld32(s, 0x8c);
+    while (ld32(q, 0xc) != 0) {
+        char* next = (char*)ld32(q, 0xc);
+        if (ld32(next, 4) == 1)
+            break;
+        u32 lim = ld32(next, 0x120) - 1;
+        u32 lo = ld32(s, 0x88);
+        u32 hi = ld32(s, 0x80);
+        if (hi > lo) {
+            if (lim >= hi)
+                break;
+            if (lim < lo)
+                break;
+        } else if (lim >= hi) {
+            if (lim < lo)
+                break;
         }
-        if (q == *(char**)((char*)s + 0x8c))
-            *(char**)((char*)s + 0x8c) = next;
+        if (q == (char*)ld32(s, 0x8c))
+            st32(s, 0x8c, (u32)next);
         else
-            *(char**)(*(char**)(q + 8) + 0xc) = next;
-        if (q == *(char**)((char*)s + 0x94))
-            *(char**)((char*)s + 0x94) = *(char**)(q + 8);
+            st32((void*)ld32(q, 8), 0xc, (u32)next);
+        u32 prev = ld32(q, 8);
+        if (q == (char*)ld32(s, 0x94))
+            st32(s, 0x94, prev);
         else
-            *(char**)(*(char**)(q + 0xc) + 8) = *(char**)(q + 8);
-        if (q == *(char**)((char*)s + 0x90))
-            *(char**)((char*)s + 0x90) = *(char**)(q + 0xc) ? *(char**)(q + 0xc) : *(char**)(q + 8);
-        *(u32*)(q + 4) = 0;
-        *(u32*)(q + 0xc) = *(u32*)((char*)s + 0x98);
-        *(char**)((char*)s + 0x98) = q;
-        q = *(char**)((char*)s + 0x8c);
-        next = *(char**)(q + 0xc);
+            st32((void*)ld32(q, 0xc), 8, prev);
+        if (q == (char*)ld32(s, 0x90)) {
+            u32 n2 = ld32(q, 0xc);
+            if (n2 == 0)
+                n2 = ld32(q, 8);
+            st32(s, 0x90, n2);
+        }
+        st32(q, 4, 0);
+        st32(q, 0xc, ld32(s, 0x98));
+        st32(s, 0x98, (u32)q);
+        q = (char*)ld32(s, 0x8c);
     }
-    Mutex_Unlock((char*)s + 4);
+    ((EAMutex*)((char*)s + 4))->Unlock();
 
-    // 3. Recompute the read window and either refill from the memory image or issue an async read.
-    u32 avail = *(u32*)((char*)s + 0x80);
-    u32 cur = *(u32*)((char*)s + 0x88);
+    u32 avail = ld32(s, 0x80);
+    u32 cur = ld32(s, 0x88);
     i32 want;
     if (avail > cur) {
         want = (i32)(avail - cur - 0x11);
     } else {
-        i32 cap = (i32)(*(u32*)((char*)s + 0x64) - cur - 0x10);
-        if (cap < (i32)*(u32*)((char*)s + 0x200)) { want = cap; goto check; }
-        i32 room = (i32)((cur - *(u32*)((char*)s + 0x84)) - *(u32*)((char*)s + 0x60) - 0x11);
-        if (room < (i32)want) goto check;
-        want = (i32)cur - (i32)*(u32*)((char*)s + 0x84);
-        u32 rem = (u32)want & 0xf;
-        if (rem != 0 && *(u32*)(*(char**)((char*)s + 0x90) + 0x10) != 1)
-            *(u32*)((char*)s + 0x60) = *(u32*)((char*)s + 0x5c) - rem + 0x10;
-        else
-            *(u32*)((char*)s + 0x60) = *(u32*)((char*)s + 0x5c);
-        FUN_011ea910((void*)(size_t)*(u32*)((char*)s + 0x60),
-                     (void*)(size_t)*(u32*)((char*)s + 0x84), (void*)(size_t)want);
-        u32 base = *(u32*)((char*)s + 0x60);
-        *(u32*)((char*)s + 0x84) = base;
-        *(u32*)((char*)s + 0x88) = base + (u32)want;
-        want = (i32)(avail - *(u32*)((char*)s + 0x88) - 0x11);
+        want = (i32)(ld32(s, 0x64) - cur - 0x10);
+        if (want < (i32)ld32(s, 0x200)) {
+            u32 used = cur - ld32(s, 0x84);
+            i32 room = (i32)(avail - ld32(s, 0x60) - 0x11);
+            if (room >= (i32)used) {
+                i32 rem = (i32)used % 16;
+                if (rem != 0 && ld32((void*)ld32(s, 0x90), 0x10) != 1)
+                    st32(s, 0x60, ld32(s, 0x5c) - (u32)rem + 0x10);
+                else
+                    st32(s, 0x60, ld32(s, 0x5c));
+                FUN_011ea910((void*)(size_t)ld32(s, 0x60), (void*)(size_t)ld32(s, 0x84), (void*)(size_t)used);
+                u32 base = ld32(s, 0x60);
+                st32(s, 0x84, base);
+                st32(s, 0x88, base + used);
+                want = (i32)(avail - (base + used) - 0x11);
+            }
+        }
     }
-check:
-    if (want < (i32)*(u32*)((char*)s + 0x200)) {
-        *(u32*)((char*)s + 0x68) = 2;
+    if (want < (i32)ld32(s, 0x200)) {
+        st32(s, 0x68, 2);
         return;
     }
-    char* op = *(char**)((char*)s + 0x90);
-    if (*(u32*)(op + 0x10) == 1) {
-        u32 lim = *(u32*)(op + 0x11c);
-        u64 pos = ((u64)*(u32*)((char*)s + 0x1ac) << 32) | *(u32*)((char*)s + 0x1a8);
-        u64 need = ((u64)lim << 32) | *(u32*)(op + 0x118);
-        u32 rem;
-        if (need < pos) rem = (u32)(need - pos);
-        else rem = (u32)(pos & 0xffffffff);
-        // (window overshoot handling omitted; matches the memory-fill branch)
-        *(u32*)((char*)s + 0x1f8) = rem;
-        FUN_011ea910((void*)(size_t)*(u32*)((char*)s + 0x88), (void*)(size_t)*(u32*)(op + 0x114), (void*)(size_t)rem);
-        *(u32*)(op + 0x114) += *(u32*)((char*)s + 0x1f8);
+    char* op = (char*)ld32(s, 0x90);
+    if (ld32(op, 0x10) == 1) {
+        __int64 pos = ((__int64)(i32)ld32(s, 0x1ac) << 32) | ld32(s, 0x1a8);
+        __int64 need = ((__int64)(i32)ld32(op, 0x11c) << 32) | ld32(op, 0x118);
+        if (pos + (__int64)want > need) {
+            u32 dlo = ld32(op, 0x118) - ld32(s, 0x1a8);
+            u32 dhi = ld32(op, 0x11c) - ld32(s, 0x1ac) - (ld32(op, 0x118) < ld32(s, 0x1a8) ? 1u : 0u);
+            st32(s, 0x1f8, dlo);
+            st32(s, 0x1fc, dhi);
+        } else {
+            st32(s, 0x1f8, (u32)want);
+            st32(s, 0x1fc, (u32)(want >> 31));
+        }
+        FUN_011ea910((void*)(size_t)ld32(s, 0x88), (void*)(size_t)ld32(op, 0x114), (void*)(size_t)ld32(s, 0x1f8));
+        st32(op, 0x114, ld32(op, 0x114) + ld32(s, 0x1f8));
         readcallback(s);
     } else {
-        *(u32*)((char*)s + 0x1f8) = *(u32*)((char*)s + 0x1a8);
-        *(u32*)((char*)s + 0x1fc) = *(u32*)((char*)s + 0x1ac);
-        typedef void (__cdecl *Cb)();
-        AsyncOp_begin((char*)s + 0x1b0, *(void**)((char*)s + 0x1a4),
-                      (void*)FUN_011e70f0, s, (void*)(size_t)arg,
-                      (void*)(size_t)*(u32*)((char*)s + 0x88),
-                      (void*)(size_t)*(u32*)((char*)s + 0x1f8),
-                      (void*)(size_t)*(u32*)((char*)s + 0x1a8),
-                      (void*)(size_t)*(u32*)((char*)s + 0x1ac));
+        st32(s, 0x1f8, (u32)want);
+        st32(s, 0x1fc, (u32)(want >> 31));
+        ((AsyncOp*)((char*)s + 0x1b0))->Begin((void*)(size_t)ld32(s, 0x1a4), ld32(s, 0x88),
+                      ld32(s, 0x1a8), ld32(s, 0x1ac), ld32(s, 0x1f8), ld32(s, 0x1fc),
+                      (void*)&FUN_011e70f0, s, arg);
     }
 }
 
