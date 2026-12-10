@@ -39,6 +39,9 @@ struct cStarRecord : RefObj {
     const Vector3& GetPosition();               // 0x005c65e0
     uint   GetFlags();                          // 0x00c87040
     void   FUN_00bb9ab0(Vector3* pos);          // 0x00bb9ab0 (thiscall, ret 4)
+    char   FUN_00bb9af0(int v);                 // 0x00bb9af0 (thiscall, ret 4)
+    void   FUN_00a16a90(int v);                 // 0x00a16a90 (thiscall, ret 4)
+    void   FUN_00bbac80(cStarRecord* pStar, int v);   // 0x00bbac80 (thiscall, ret 8)
     void   FUN_00bb9ad0(int v);                 // 0x00bb9ad0 (thiscall, ret 4)
     void   FUN_00bb9b00(uint mask, int on);     // 0x00bb9b00 (thiscall, ret 8)
     void*  FUN_00bbaa60(int v);                 // 0x00bbaa60 (thiscall, ret 4)
@@ -127,11 +130,8 @@ void* GetManager();                                          // 0x0067dcd0
 void* FUN_00f48a80();                                        // 0x00f48a80
 void  FUN_004010a0();                                        // 0x004010a0
 char  FUN_00c8b520(int mode);                                // 0x00c8b520
-void  FUN_00b3d360();                                        // 0x00b3d360
-void  FUN_00b7dec0();                                        // 0x00b7dec0
 void  FUN_00c34140(void* node);                              // 0x00c34140
-void  FUN_00a16a90(int v);                                   // 0x00a16a90
-void  FUN_00bbac80(cStarRecord* rec, int v);                 // 0x00bbac80
+void  __cdecl FUN_00b96130(void* a, void* b, void* rnd);     // 0x00b96130 (plain cdecl Shuffle4)
 void  FUN_00ba8340(void* a, void* b);                        // 0x00ba8340
 void  FUN_00c77a00(int v);                                   // 0x00c77a00
 void* FUN_00baa8b0(void* a, void* b, void* c);               // 0x00baa8b0
@@ -164,7 +164,6 @@ extern uint  g_1601760;      // 0x01601760  (EA random LCG singleton)
 struct cStarManager {
     // thiscall helpers (ecx = this).
     void FUN_00ba7100(Vector3* pos, int* out1, int* out2);   // 0x00ba7100
-    char FUN_00bb9af0(cStarRecord* rec, int v);              // 0x00bb9af0
     void FUN_00ba8830(cStarRecord* rec);                     // 0x00ba8830
     cStarRecord* FUN_00bb3c70();                             // 0x00bb3c70
     char FUN_00bb2330(cStarRecord* rec, int v);              // 0x00bb2330
@@ -175,7 +174,6 @@ struct cStarManager {
     void FUN_00bb59b0(void* a, int b);                       // 0x00bb59b0
     void FUN_00bb6700(cStarRecord* rec, int arg2);           // 0x00bb6700
     void FUN_00bac150();                                     // 0x00bac150
-    void FUN_00b96130(void* a, void* b, void* rnd);          // 0x00b96130
 };
 
 // raw field accessors (avoid modelling every offset).
@@ -249,20 +247,38 @@ bool __cdecl FUN_00bb5d80(uint unused, StarInput* p, int mode)
 // ---------------------------------------------------------------------------
 // 0x00bb6040 -- rebuild the civ/star tables for the current galaxy.
 // ---------------------------------------------------------------------------
+// message-server slot 0x18: thiscall (event, 0, 0, 0).
+struct StarMsgServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void Post(uint nEvent, int a, int b, int c);
+};
+// local eastl::vector<Vector3> (begin / end / capacity only).
+struct Vec3Local {
+    Vector3* mpBegin;
+    Vector3* mpEnd;
+    Vector3* mpCapacity;
+    Vec3Local() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoInsertValue(Vector3* pos, const Vector3& v);      // 0x004b5ad0
+    void push_back(const Vector3& v)
+    {
+        if (mpEnd < mpCapacity) { Vector3* p = mpEnd++; if (p) { p->x = v.x; p->y = v.y; p->z = v.z; } }
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
 // @ 0x00bb6040
 void __fastcall FUN_00bb6040(cStarManager* self)
 {
     self->FUN_00bb23e0();
+    Vec3Local civs;
     if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
     if (P(self, 0xa0) != P(self, 0xa4)) {
-        Vec3Vec civs;
         int missing = 0;
-        uint n = (uint)((char*)P(self, 0xe0) - (char*)P(self, 0xdc)) >> 2;
+        uint n = (uint)((int)((char*)P(self, 0xe0) - (char*)P(self, 0xdc)) >> 2);
         for (uint i = 0; i < n; ++i) {
             cStarRecord* civ = (cStarRecord*)PV(self, 0xdc)[i];
-            const Vector3* c = ((const Vector3* (__cdecl*)(void*))0x005c65e0)(civ);
-            civs.push_back(*c);
-            if (!self->FUN_00bb9af0(civ, 2)) ++missing;
+            civs.push_back(civ->GetPosition());
+            if (!((cStarRecord*)PV(self, 0xdc)[i])->FUN_00bb9af0(2)) ++missing;
         }
         int have = (int)((char*)P(self, 0xf4) - (char*)P(self, 0xf0)) >> 2;
         int total = have + missing;
@@ -270,138 +286,178 @@ void __fastcall FUN_00bb6040(cStarManager* self)
             int room = (int)g_156c508 - missing;
             if (room > 0) {
                 if (room > (int)g_156c518 - total) room = (int)g_156c518 - total;
-                self->FUN_00b96130(P(self, 0x118), P(self, 0x11c), &g_1601760);
+                FUN_00b96130(P(self, 0x118), P(self, 0x11c), &g_1601760);
+                int nList = (int)((char*)P(self, 0x11c) - (char*)P(self, 0x118)) >> 2;
+                int idx = 0;
                 bool changed = false;
                 for (int k = 0; k < room; ++k) {
                     cStarRecord* rec = 0;
-                    int idx = 0;
-                    while ((uint)idx < ((char*)P(self, 0x11c) - (char*)P(self, 0x118)) >> 2) {
+                    while (idx < nList) {
                         rec = (cStarRecord*)PV(self, 0x118)[idx];
                         ++idx;
                         if (!self->FUN_00bb2330(rec, 0)) { rec = 0; continue; }
                         if (rec != 0) break;
                     }
-                    if (g_1689648 == 0 && rec == 0) rec = self->FUN_00bb3c70();
-                    if (rec != 0) {
-                        rec->FUN_00bb9ad0(0);
-                        rec->FUN_00bb9b00(1, 1);
-                        FUN_00a16a90(-1);
-                        if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
-                        if (P(self, 0xa0) != P(self, 0xa4)) {
-                            uint r = ((EALCG*)0x1601760)->RandomUint32Uniform(
-                                (uint)((char*)P(self, 0xa4) - (char*)P(self, 0xa0)) >> 2);
-                            FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
-                            PV(self, 0xa0)[r] = PV(self, 0xa4)[-1];
-                            P(self, 0xa4) = (char*)P(self, 0xa4) - 4;
-                        }
-                        civs.push_back(rec->GetPosition());
-                        self->FUN_00ba8830(rec);
-                        changed = true;
+                    if (g_1689648 != 0 || rec == 0) rec = self->FUN_00bb3c70();
+                    if (rec == 0) continue;
+                    rec->FUN_00bb9ad0(0);
+                    rec->FUN_00bb9b00(1, 1);
+                    rec->FUN_00a16a90(-1);
+                    if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
+                    if (P(self, 0xa0) != P(self, 0xa4)) {
+                        uint r = ((EALCG*)&g_1601760)->RandomUint32Uniform(
+                            (uint)((int)((char*)P(self, 0xa4) - (char*)P(self, 0xa0)) >> 2));
+                        rec->FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
+                        PV(self, 0xa0)[r] = PV(self, 0xa4)[-1];
+                        P(self, 0xa4) = (char*)P(self, 0xa4) - 4;
                     }
+                    civs.push_back(rec->GetPosition());
+                    self->FUN_00ba8830(rec);
+                    changed = true;
+                    StarRef ref(rec);
+                    ((StarVector*)((char*)self + 0xdc))->push_back(ref);
                 }
                 if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
                 if (changed && *(uchar*)((char*)self + 0x64) == 0) {
                     self->FUN_00bb4ba0();
-                    void* ms = MessageServer();
-                    ((void (__fastcall*)(void*, int, int, int, int))VSLOT(ms, 0x18))(ms, 0, 0, 0, 0x62d91c2);
+                    ((StarMsgServer*)MessageServer())->Post(0x62d91c2, 0, 0, 0);
                 }
             }
         }
     }
+    if (civs.mpBegin && ((uint*)civs.mpBegin)[-1] != 0)
+        operator delete[](civs.mpBegin);
 }
 
 // ---------------------------------------------------------------------------
 // 0x00bb6390 -- tear the manager's container members down (dtor body).
 // ---------------------------------------------------------------------------
+// thiscall callees: ecx = the sub-object, the arguments on the stack.
+struct TeardownManagerSingleton { void FUN_00b7dec0(); };         // 0x00b7dec0
+struct TeardownEmpire { void FUN_00c34140(); };                   // 0x00c34140
+struct TeardownTree { void FUN_00d0c930(void* pRoot); };          // 0x00d0c930
+struct TeardownNodeFree { void FUN_009a9600(void* pNode); };      // 0x009a9600
+struct TeardownVec15 { void* FUN_00e25bd0(void* pFirst, void* pLast); };   // 0x00e25bd0
+struct TeardownRow { uint d[5]; void FUN_01011cc0(const TeardownRow* pSrc); };   // 0x01011cc0
+struct TeardownRowVec {
+    TeardownRow* mpBegin; TeardownRow* mpEnd; TeardownRow* mpCap;
+    void FUN_00ba8340(void* pFirst, void* pLast);   // 0x00ba8340
+};
+TeardownManagerSingleton* __cdecl FUN_00b3d360();                  // 0x00b3d360
+void* __cdecl FUN_00921580(void* pNode);                           // 0x00921580
+void  __cdecl FUN_00f47380(void* pMem);                            // 0x00f47380 (operator delete[])
+// the recurring tree-header block: {head, head, 0, flag, count}, written over a reset tree.
+struct TeardownTreeHdr {
+    void*  mpHead;
+    void*  mpLeft;
+    uint   mRoot;
+    uchar  mFlag;
+    uint   mCount;
+};
+static inline void TeardownInitHdr(void* p)
+{
+    TeardownTreeHdr* h = (TeardownTreeHdr*)p;
+    h->mpHead = h;
+    h->mpLeft = h;
+    h->mRoot  = 0;
+    h->mFlag  = 0;
+    h->mCount = 0;
+}
+struct TeardownSvcSub { virtual void v00(); virtual void Release(); };   // +4 sub-object of an object
+struct TeardownSvc {
+    virtual void v00(); virtual void v04(); virtual void Method08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void Method1c();
+};
+struct TeardownMgr {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void Slot50(int a, void* pObj, int nMs);
+};
+struct TeardownGlobal {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void Method1c(int a);
+};
+void* __cdecl FUN_011e0744(void* pDst, const void* pSrc, uint nBytes);   // 0x011e0744
+
+static inline void TeardownFreeList(char* pNodeFree, void* pFirst)
+{
+    for (void* nd = pFirst; nd != 0; ) {
+        void* next = *(void**)((char*)nd + 4);
+        ((TeardownNodeFree*)pNodeFree)->FUN_009a9600(*(void**)nd);
+        FUN_00f47380(nd);
+        nd = next;
+    }
+}
+
+static inline void TeardownReleaseSvc(void* pSvc)
+{
+    ((TeardownSvc*)pSvc)->Method1c();
+    ((TeardownMgr*)GetManager())->Slot50(0, pSvc, 1000);
+    ((TeardownSvc*)pSvc)->Method08();
+}
+
 // @ 0x00bb6390
 void __fastcall FUN_00bb6390(cStarManager* self)
 {
-    FUN_00b3d360();
-    FUN_00b7dec0();
-    for (void* it = P(self, 0x158); it != (char*)self + 0x154;
-         it = ((void* (__cdecl*)(void*))0x00921580)(it)) {
-        FUN_00c34140(*(void**)((char*)it + 0x14));
-    }
-    ((void (__fastcall*)(void*, int))0x00d0c930)((char*)self + 0x154, 0);
-    P(self, 0x154) = (char*)self + 0x154;
-    P(self, 0x158) = (char*)self + 0x154;
-    F(self, 0x15c) = 0;
-    *(uchar*)((char*)self + 0x160) = 0;
-    F(self, 0x164) = 0;
+    char* pSelf = (char*)self;
+    FUN_00b3d360()->FUN_00b7dec0();
+
+    for (void* it = P(self, 0x158); it != pSelf + 0x154; it = FUN_00921580(it))
+        ((TeardownEmpire*)*(void**)((char*)it + 0x14))->FUN_00c34140();
+    ((TeardownTree*)(pSelf + 0x150))->FUN_00d0c930(P(self, 0x15c));
+    TeardownInitHdr(pSelf + 0x154);
 
     {
         void* e = P(self, 0x54);
         void* b = P(self, 0x50);
-        ((void (__cdecl*)(void*, void*, int))0x011e0744)(b, e, 0);
+        FUN_011e0744(b, e, 0);
         P(self, 0x54) = (char*)e + ((int)((char*)e - (char*)b) >> 2) * -4;
     }
 
-    for (void* nd = P(self, 0x2c); nd != 0; ) {
-        void* next = *(void**)((char*)nd + 4);
-        ((void (__fastcall*)(void*, int))0x009a9600)(nd, 0);
-        operator delete[](nd);
-        nd = next;
-    }
-    P(self, 0x24) = (char*)self + 0x24;
-    P(self, 0x28) = (char*)self + 0x24;
-    F(self, 0x2c) = 0;
-    *(uchar*)((char*)self + 0x30) = 0;
-    F(self, 0x34) = 0;
+    TeardownFreeList(pSelf + 0x20, P(self, 0x2c));
+    TeardownInitHdr(pSelf + 0x24);
 
-    ((void (__cdecl*)(void*, void*))0x00e25bd0)(P(self, 0xdc), P(self, 0xe0));
+    ((TeardownVec15*)(pSelf + 0xdc))->FUN_00e25bd0(P(self, 0xdc), P(self, 0xe0));
 
-    ((void (__fastcall*)(void*, int))0x00d0c930)((char*)self + 0x12c, 0);
-    P(self, 0x12c) = (char*)self + 0x12c;
-    P(self, 0x130) = (char*)self + 0x12c;
-    F(self, 0x134) = 0;
-    *(uchar*)((char*)self + 0x138) = 0;
-    F(self, 0x13c) = 0;
-    ((void (__cdecl*)(void*, void*))0x00e25bd0)(P(self, 0xf0), P(self, 0xf4));
-    ((void (__cdecl*)(void*, void*))0x00e25bd0)(P(self, 0x104), P(self, 0x108));
-    ((void (__cdecl*)(void*, void*))0x00e25bd0)(P(self, 0x118), P(self, 0x11c));
+    ((TeardownTree*)(pSelf + 0x12c))->FUN_00d0c930(P(self, 0x138));
+    TeardownInitHdr(pSelf + 0x130);
+    ((TeardownVec15*)(pSelf + 0xf0))->FUN_00e25bd0(P(self, 0xf0), P(self, 0xf4));
+    ((TeardownVec15*)(pSelf + 0x104))->FUN_00e25bd0(P(self, 0x104), P(self, 0x108));
+    ((TeardownVec15*)(pSelf + 0x118))->FUN_00e25bd0(P(self, 0x118), P(self, 0x11c));
 
-    for (void* nd = P(self, 0x190); nd != 0; ) {
-        void* next = *(void**)((char*)nd + 4);
-        ((void (__fastcall*)(void*, int))0x009a9600)(nd, 0);
-        operator delete[](nd);
-        nd = next;
-    }
-    P(self, 0x184) = (char*)self + 0x184;
-    P(self, 0x188) = (char*)self + 0x184;
-    F(self, 0x18c) = 0;
-    *(uchar*)((char*)self + 0x190) = 0;
-    F(self, 0x194) = 0;
+    TeardownFreeList(pSelf + 0x184, P(self, 0x190));
+    TeardownInitHdr(pSelf + 0x188);
 
     self->FUN_00bac150();
 
     {
-        char* end = (char*)P(self, 0xcc);
-        char* beg = (char*)P(self, 0xc8);
-        while (beg != end) {
-            ((void (__fastcall*)(void*, char*))0x01011cc0)(self, beg);
-            beg += 0x14;
-        }
-        FUN_00ba8340(beg, end);
+        // grid row vector clear: erase(begin, end) = copy [end, end) down to begin, destroy the tail, shrink.
+        TeardownRowVec* pRows = (TeardownRowVec*)(pSelf + 0xc8);
+        TeardownRow* pLast  = (TeardownRow*)pRows->mpEnd;
+        TeardownRow* pFirst = (TeardownRow*)pRows->mpBegin;
+        TeardownRow* pDst   = pFirst;
+        for (TeardownRow* pSrc = pLast; pSrc != pLast; ++pSrc, ++pDst)
+            pDst->FUN_01011cc0(pSrc);
+        pRows->FUN_00ba8340(pDst, pRows->mpEnd);
+        pRows->mpEnd -= pLast - pFirst;
     }
 
     void* r224 = P(self, 0x224);
     if (r224) {
-        ((void (__fastcall*)(void*, int))VSLOT(r224, 0x1c))(r224, 0);
-        void* rm = GetManager();
-        ((void (__fastcall*)(void*, int, void*, int))VSLOT(rm, 0x50))(rm, 0, r224, 1000);
-        ((void (__fastcall*)(void*, int))VSLOT(r224, 0x8))(r224, 0);
-        if (r224) { P(self, 0x224) = 0; ((void (__fastcall*)(void*, int))VSLOT(r224, 0x4))(r224, 0); }
+        TeardownReleaseSvc(r224);
+        r224 = P(self, 0x224);
+        if (r224) { P(self, 0x224) = 0; ((TeardownSvcSub*)((char*)r224 + 4))->Release(); }
     }
     void* r228 = P(self, 0x228);
     if (r228) {
-        ((void (__fastcall*)(void*, int))VSLOT(r228, 0x1c))(r228, 0);
-        void* rm = GetManager();
-        ((void (__fastcall*)(void*, int, void*, int))VSLOT(rm, 0x50))(rm, 0, r228, 1000);
-        ((void (__fastcall*)(void*, int))VSLOT(r228, 0x8))(r228, 0);
-        if (r228) { P(self, 0x228) = 0; ((void (__fastcall*)(void*, int))VSLOT(r228, 0x4))(r228, 0); }
+        TeardownReleaseSvc(r228);
+        r228 = P(self, 0x228);
+        if (r228) { P(self, 0x228) = 0; ((TeardownSvcSub*)((char*)r228 + 4))->Release(); }
     }
-    void* g = FUN_00f48a80();
-    ((void (__fastcall*)(void*, int))VSLOT(g, 0x1c))(g, 0);
+    ((TeardownGlobal*)FUN_00f48a80())->Method1c(0);
 }
 
 // ---------------------------------------------------------------------------
@@ -466,41 +522,64 @@ void VecRows::resize(uint n)
 // ---------------------------------------------------------------------------
 // 0x00bb67d0 -- deserialize a list of star-record rows.
 // ---------------------------------------------------------------------------
+// thiscall / cdecl callees of 0x00bb67d0.  ecx = the row vector (a 0x14-byte eastl vector), callee pops its arguments.
+struct RowReader { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+                   virtual void v10(); virtual void v14(); virtual void* Slot18(); };
+struct RowIo     { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+                   virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+                   virtual RowReader* Slot20(); };
+struct RowManager { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+                    virtual void v10(); virtual void v14(); virtual void v18(); virtual void Slot1c();
+                    virtual RowIo* Slot20(); };
+struct RowVec14 {
+    StarVector* mpBegin;
+    StarVector* mpEnd;
+    StarVector* mpCapacity;
+    sp_vector_allocator mAllocator;
+    void FUN_00ba8340(void* pFirst, void* pLast);        // 0x00ba8340
+    void FUN_00bb1df0(void* pPos, StarVector* pValue);   // 0x00bb1df0
+    void FUN_00c77a00(uint n);                           // 0x00c77a00
+};
+void* __cdecl FUN_00baa8b0(void* pFirst, void* pLast, void* pDest);                           // 0x00baa8b0
+void  __cdecl FUN_0093a780(void* pReader, int* pOut, int nCount, int nFlag);                   // 0x0093a780
+void  __cdecl FUN_00bb14a0(void* pSelf, StarVector* pOut);                                     // 0x00bb14a0
+void* __cdecl FUN_00829110(void* pOut, void* pFirst, void* pLast, void* pDest, void* pHint);   // 0x00829110
+void* __cdecl FUN_00f473a0(uint nSize, const void* pName, int a, int b, const void* pFile, int nLine);  // 0x00f473a0
+extern "C" char g_13ebb38[];
+extern "C" char g_13f09b4[];
+
 // @ 0x00bb67d0
 void __cdecl FUN_00bb67d0(cStarManager* self, StarVector* rows)
 {
-    StarRef* beg = rows->mpBegin;
-    StarRef* end = rows->mpEnd;
-    void* r = FUN_00baa8b0(end, end, beg);
-    FUN_00ba8340(r, rows->mpEnd);
-    int delta = (int)((char*)end - (char*)beg) / 0x14;
-    rows->mpEnd = (StarRef*)((char*)rows->mpEnd - delta * 0x14);
+    RowVec14* pRows = (RowVec14*)rows;
+    StarVector* beg = pRows->mpBegin;
+    StarVector* end = pRows->mpEnd;
+    pRows->FUN_00ba8340(FUN_00baa8b0(end, end, beg), pRows->mpEnd);
+    pRows->mpEnd -= end - beg;
 
     int count = 0;
-    void* io = ((void* (__fastcall*)(void*, int))VSLOT(self, 0x20))(self, 0);
-    void* rd = ((void* (__fastcall*)(void*, int))VSLOT(io, 0x18))(io, 0);
-    ((void (__cdecl*)(void*, int*, int, int))0x0093a780)(rd, &count, 1, 0);
-    FUN_00c77a00(count);
+    RowReader* rd = ((RowManager*)self)->Slot20()->Slot20();
+    FUN_0093a780(rd->Slot18(), &count, 1, 0);
+    pRows->FUN_00c77a00(count);
 
-    for (int i = 0; i < count; ++i) {
+    for (uint i = 0; i < (uint)count; ++i) {
         StarVector tmp;
         FUN_00bb14a0(self, &tmp);
-        if (rows->mpEnd < rows->mpCapacity) {
-            void** slot = (void**)rows->mpEnd;
-            rows->mpEnd = (StarRef*)(slot + 5);
+        StarVector* slot = pRows->mpEnd;
+        if (slot < pRows->mpCapacity) {
+            pRows->mpEnd = slot + 1;
             if (slot) {
-                int n2 = (int)((char*)tmp.mpEnd - (char*)tmp.mpBegin) >> 2;
-                void* mem = n2 ? EAAllocate((uint)(n2 * 4), "Simulator", 0, 0, 0, 0) : 0;
-                slot[0] = mem;
-                slot[1] = mem;
-                slot[2] = (char*)mem + n2 * 4;
+                int n2 = tmp.mpEnd - tmp.mpBegin;
+                StarRef* mem = n2 ? (StarRef*)FUN_00f473a0(n2 * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+                slot->mpBegin = mem;
+                slot->mpEnd = mem;
+                slot->mpCapacity = mem + n2;
+                void* out;
+                slot->mpEnd = (StarRef*)FUN_00829110(&out, tmp.mpBegin, tmp.mpEnd, mem, self);
             }
         } else {
-            FUN_00bb1df0(self, &tmp);
+            pRows->FUN_00bb1df0(slot, &tmp);
         }
-        for (StarRef* p = tmp.mpBegin; p < tmp.mpEnd; ++p)
-            if (p->mpObject) p->mpObject->Release();
-        if (tmp.mpBegin && ((uint*)tmp.mpBegin)[-1] != 0) operator delete[](tmp.mpBegin);
     }
-    ((void (__fastcall*)(void*, int))VSLOT(self, 0x1c))(self, 0);
+    ((RowManager*)self)->Slot1c();
 }

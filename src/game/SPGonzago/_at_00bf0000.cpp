@@ -2912,8 +2912,13 @@ RefObj** __fastcall FUN_00bf3420(RefVec* v, int dummy, RefObj** pos)
 	return pos;
 }
 
+// FUN_00ae2ed0 reads one Vector3 from the stream (cdecl: stream, out); FUN_00bf2710 inserts a pair into the id map.
+void __cdecl FUN_00ae2ed0(SP::cIObjectDatabaseIStream* stream, int* out);   // 0x00ae2ed0
+struct IdMapPair   { int key; int vec[3]; };
+struct IdMapResult { int* node; char inserted; };
+
 // @ 0x00bf34f0
-void __fastcall FUN_00bf34f0(SP::cIObjectDatabaseIStream* self, int dummy, int* map)
+void __cdecl FUN_00bf34f0(SP::cIObjectDatabaseIStream* self, int* map)
 {
 	((Eng*)map)->NukeSubtree((void*)map[3]);
 
@@ -2924,30 +2929,35 @@ void __fastcall FUN_00bf34f0(SP::cIObjectDatabaseIStream* self, int dummy, int* 
 	*(char*)((char*)map + 0x10) = 0;
 	map[5] = 0;
 
-	int count = 0;
+	uint count = 0;
 	EA::ResourceMan::Record* w = self->GetRecord();
 	EA::IO::IStream* stream = w->GetStream();
-	EA::IO::ReadInt32(stream, &count, 1, 0);
+	EA::IO::ReadInt32(stream, (int*)&count, 1, 0);
 
-	for (uint i = 0; i < (uint)count; i++)
+	for (uint i = 0; i < count; i++)
 	{
-		int key = 0;
-		int world[3] = { 0, 0, 0 };
+		int vec[3] = { 0, 0, 0 };
+		int key;
 
 		EA::ResourceMan::Record* w2 = self->GetRecord();
 		EA::IO::IStream* s2 = w2->GetStream();
 		EA::IO::ReadInt32(s2, &key, 1, 0);
 		self->IsGood();
-		((Eng*)self)->E2ed0(world);
+		FUN_00ae2ed0(self, vec);
 		self->IsGood();
 
-		int slot = 0;
-		int inserted = ((Eng*)map)->Bf2710(&key, world, 0);
-		if (inserted == 0)
+		IdMapPair pair;
+		pair.key = key;
+		pair.vec[0] = vec[0];
+		pair.vec[1] = vec[1];
+		pair.vec[2] = vec[2];
+		IdMapResult res;
+		((Eng*)map)->Bf2710(&res, &pair, 0);
+		if (res.inserted == 0)
 		{
-			*(int*)(slot + 0x14) = world[0];
-			*(int*)(slot + 0x18) = world[1];
-			*(int*)(slot + 0x1c) = world[2];
+			res.node[5] = vec[0];
+			res.node[6] = vec[1];
+			res.node[7] = vec[2];
 		}
 	}
 

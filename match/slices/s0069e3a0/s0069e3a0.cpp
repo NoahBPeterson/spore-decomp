@@ -472,9 +472,13 @@ bool F_ec20::f(int* io, unsigned index, unsigned* outCRC)
 
 // 0x0069f1d0  SP::cCOMSerializer::LoadClassObjects (thiscall on the cICOMSerializer base, real object = this-8)
 #define VT(o) (*(void***)(o))
-#define VC0(R, o, s)             ((R(__thiscall*)(void*))VT(o)[s])(o)
-#define VC1(R, A, o, s, a)       ((R(__thiscall*)(void*, A))VT(o)[s])(o, a)
-#define VC2(R, A, B, o, s, a, b) ((R(__thiscall*)(void*, A, B))VT(o)[s])(o, a, b)
+// virtual call through slot s of o's vtable (thiscall); o is evaluated once.
+template <class R> static inline R VCall0(void* o, int s) { return ((R(__thiscall*)(void*))VT(o)[s])(o); }
+template <class R, class A> static inline R VCall1(void* o, int s, A a) { return ((R(__thiscall*)(void*, A))VT(o)[s])(o, a); }
+template <class R, class A, class B> static inline R VCall2(void* o, int s, A a, B b) { return ((R(__thiscall*)(void*, A, B))VT(o)[s])(o, a, b); }
+#define VC0(R, o, s)             VCall0<R>(o, s)
+#define VC1(R, A, o, s, a)       VCall1<R, A>(o, s, a)
+#define VC2(R, A, B, o, s, a, b) VCall2<R, A, B>(o, s, a, b)
 
 extern const unsigned kMaxCRCDataLength;   // 0x014084ec == 1000000
 RBNode* RBTreeIncrement(RBNode* p);        // 0x00921580
@@ -603,7 +607,7 @@ bool CS8::LoadClassObjects(void* progress)
                                     SRef obj;
                                     F_e9e0* real = (F_e9e0*)((char*)this - 8);
                                     if (real->f(&obj.p, instanceID, classID)) {
-                                        VC1(void, void*, obj.p, 5, this);
+                                        VC1(void, void*, obj.p, 5, s2.p);
                                         int pos = VC1(int, int, VC0(void*, x2, 6), 9, 0);
                                         if (pos != (int)(recLen + posA))
                                             VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);

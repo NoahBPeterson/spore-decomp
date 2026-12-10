@@ -671,6 +671,8 @@ extern float g_13f1cac;    // 0x013f1cac
 extern "C" char g_1667bac[];  // 0x01667bac  eastl::gEmptyString16
 extern char  g_13ef094[];  // 0x013ef094  base vtable
 extern char  g_13eb938[];  // 0x013eb938  base vtable
+extern char  g_1444434[];  // 0x01444434  cEmpire vtable (Simulator)
+extern char  g_13eb8fc[];  // 0x013eb8fc  L"unknown"
 extern char  g_146b768[];  // 0x0146b768
 extern char  g_146b764[];  // 0x0146b764
 extern char  g_146b748[];  // 0x0146b748
@@ -2821,19 +2823,19 @@ void EVec::Resize_34710(uint32_t n, void* value)
 // @ 0x00c34830
 SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
 {
-    mpVtbl = (void*)0x1444434;
-    mpVtbl2 = (void*)0x13ef094;
+    mpVtbl = g_1444434;
+    mpVtbl2 = g_13ef094;
     mnRefCount = 0;
     mIdentity.Construct();
-    mpVtbl = (void*)0x146b768;
-    mpVtbl2 = (void*)0x146b764;
-    mIdentity.mpVtbl = (void*)0x146b748;
+    mpVtbl = g_146b768;
+    mpVtbl2 = g_146b764;
+    mIdentity.mpVtbl = g_146b748;
     {
         MC* s = (MC*)mEmpireName;
         *(void**)((char*)mEmpireName + 0) = 0;
         *(void**)((char*)mEmpireName + 4) = 0;
         *(void**)((char*)mEmpireName + 8) = 0;
-        s->f_00579a90(L"unknown");
+        s->f_00579a90((const wchar_t*)g_13eb8fc);
     }
     mFlags = 0;
     mTrait = 0;
@@ -2850,11 +2852,12 @@ SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
     mEmpireMoney = 0;
     mTravelDistance = 3;
     mFieldD8 = 0xffffffff;
-    mFieldDC = g_13eb1bc;
-    mFieldE0 = g_13eb1bc;
-    mFieldE4 = g_13eb1bc;
-    mFieldE8 = g_13eb1bc;
-    mFieldEC = g_13eb1bc;
+    float fNone = g_13eb1bc;
+    mFieldDC = fNone;
+    mFieldE0 = fNone;
+    mFieldE4 = fNone;
+    mFieldE8 = fNone;
+    mFieldEC = fNone;
     mFieldF0.mBegin = 0; mFieldF0.mEnd = 0; mFieldF0.mCapacity = 0;
     mpCityMusic = 0;
     ((MC*)mCultureSet)->f_00bf2c60();
@@ -2863,12 +2866,15 @@ SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
     mAdventureList.mpPrev = &mAdventureList;
 
     uint32_t sz = (uint32_t)(((char*)mFieldF0.mEnd - (char*)mFieldF0.mBegin) >> 2);
-    float v = -1.0f;
+    float v = fNone;
     if (sz < 0xc) {
         ((MC*)&mFieldF0)->f_004b0a10(mFieldF0.mEnd, (int)(0xc - sz), &v);
     } else {
-        memcpy((char*)mFieldF0.mBegin + 0x30, mFieldF0.mEnd, 0);
-        mFieldF0.mEnd = (char*)mFieldF0.mBegin + 0x30;
+        // eastl::vector::erase(begin + 12, end)
+        char* first = (char*)mFieldF0.mBegin + 0x30;
+        char* last = (char*)mFieldF0.mEnd;
+        memcpy(first, last, (char*)mFieldF0.mEnd - last);
+        mFieldF0.mEnd = (char*)mFieldF0.mEnd - ((last - first) >> 2) * 4;
     }
     mIdentity.mIDColorID = 0x53dbcf2;
 }
