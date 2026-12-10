@@ -1,0 +1,1 @@
+00e4d760 40 regalloc: same 14 bounds stores; retail holds the six constants in ebx/edi/esi/eax/ebp plus a stack slot and spills the loop counter to esp+0x10, ours keeps them in other registers

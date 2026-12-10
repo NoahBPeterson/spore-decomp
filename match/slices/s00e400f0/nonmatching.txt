@@ -1,0 +1,2 @@
+00e400f0 40 regalloc: same calls and clamp; retail keeps the Ref in a stack slot with edi/ebx live across, frame 0x24 vs 0x20
+00e40250 40 regalloc: same calls, two Ref scopes and the narrow-range widening; retail frame 0x2c with ebx=this, ours 0x24 with esi=this

@@ -1,0 +1,1 @@
+00e3ce60 30 other: retail keeps a stack local holding 0x30bdee3 (the interface id) and releases the old ref before the manager call differently; same calls and stores

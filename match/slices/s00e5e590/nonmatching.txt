@@ -1,0 +1,1 @@
+00e5e590 60 regalloc: same transform and stores as retail (old inverse rotation, new rotation, scale, new position); retail reloads the position table per iteration and keeps old scale/1.0 in xmm6/xmm7, ours hoists it; size 677 vs 696. quick check emulator said DIFFERS (cause not found; likely the Matrix3 copy-out slot)
