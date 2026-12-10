@@ -43,7 +43,8 @@ void Clue::Read(GenParams* src, int count, float value)
         mProc54[i * 0x18] = 0;
     }
 
-    m24 = (count < 0x80) ? count : kMaxClueCount;
+    const int* pCount = (count < 0x80) ? &count : &kMaxClueCount;     // 0x0146596c
+    m24 = *pCount;
     m28 = value;
 
     float scaled = src->m3c * kI16Scale;
