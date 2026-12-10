@@ -359,7 +359,6 @@ static inline InNode* InnerFind(RBTree* t, int key)
 struct Msg { int a, b; unsigned id; int tmp; int c, d; int* pCur; };
 struct WinGrid {
     void DoArrowKey(int vk, bool bExtend);             // 0x972e90
-    void DoCellWindowMove(int* msg);                   // 0x973330
     bool SetScrollBarDrawableVertical(void* p);        // 0x973390
     bool SetScrollBarDrawableHorizontal(void* p);      // 0x973410
     bool AddScrollBar(bool vert, bool horz);           // 0x973490
@@ -5664,16 +5663,16 @@ void EA::UTFWinControls::WinGrid::ClearSelection()
     }}
 
 // @ 0x00973330
-void WinGrid::DoCellWindowMove(int* msg)
+void EA::UTFWinControls::WinGrid::DoCellWindowMove(EA::UTFWinControls::IWinGrid::CellData* pMoved)
 {
-    if (msg[0] == 1) {
-        int w = msg[3];
+    if (pMoved->nCellType == 1) {
+        void* w = pMoved->pCellData;
         if (w != 0) {
-            RBNode* end = (RBNode*)((char*)this + 0x384);
+            RBNode* end = (RBNode*)((char*)&mCellWindowList + 4);
             for (RBNode* n = end->left; n != end; n = RBTreeIncrement(n)) {
-                if (FLD(int, n, 0x10) == 1 && FLD(int, n, 0x1c) == w) {
-                    FLD(int, n, 0x14) = msg[1];
-                    FLD(int, n, 0x18) = msg[2];
+                if (FLD(int, n, 0x10) == 1 && FLD(void*, n, 0x1c) == w) {
+                    FLD(int, n, 0x14) = pMoved->nColumn;
+                    FLD(int, n, 0x18) = pMoved->nRow;
                     return;
                 }
             }
