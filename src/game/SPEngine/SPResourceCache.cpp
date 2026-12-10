@@ -1161,7 +1161,7 @@ void ResourceCache::Update()
     } while (sub.Pop(&ev));
   }
   int limit = g_pDirectPropertyList->GetIntProperty(m10);
-  mLimit = (__int64)limit * 0x100000;
+  mLimit = __allmul(limit, limit >> 31, 0x100000, 0);
   if (mLimit != 0) {
     do {
       if (m40 <= mLimit) {
