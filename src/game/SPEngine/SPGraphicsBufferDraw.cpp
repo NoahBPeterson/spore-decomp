@@ -6,6 +6,7 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/IndexBuffer.h"
+#include "rw/graphics/CompiledState.h"
 
 inline rw::graphics::VertexBuffer::BatchIterator::BatchIterator() {}
 
@@ -84,12 +85,9 @@ extern int DAT_016f9200;
 extern AppPropertiesState* _sAppProperties;
 
 void __cdecl VecBool_DoInsertValue(void* dst, void* src, uint32_t size);
-void __cdecl CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
 BufferDrawTargetContext* __cdecl GetRenderContext();                          // 0x011f1120
 void __cdecl SubmitBufferDrawQuad(int primType, int state, int arg2, int stats); // 0x006ddd80
-void __cdecl FlushActiveBuffers();                                            // 0x006dd8b0
-void __cdecl IssueDrawActive(int stats);                                      // 0x006dd540
 
 class CBufferDraw {
  public:
@@ -405,7 +403,7 @@ void DrawFullscreenQuad(int compiledState, int arg2, int stats)
   uint32_t stride = 0;
   int lockedCount = g_bufferDraw->Lock(4, (void**)&verts, &stride, 0);
   if (lockedCount != 4) {
-    FlushActiveBuffers();
+    g_bufferDraw->Unlock();
     DAT_016f9200 = prevMode;
     return;
   }
@@ -437,10 +435,10 @@ void DrawFullscreenQuad(int compiledState, int arg2, int stats)
     return;
   }
 
-  FlushActiveBuffers();
-  CompiledState_Dispatch(*(void**)(compiledState + 4));
+  g_bufferDraw->Unlock();
+  (*(rw::graphics::CompiledState**)(compiledState + 4))->Dispatch();
   GlobalState_D3D9Sync();
   g_bufferDraw->mPrimitiveType = 5;
-  IssueDrawActive(stats);
+  g_bufferDraw->IssueDraw((DrawStats*)stats);
   DAT_016f9200 = prevMode;
 }
