@@ -2854,7 +2854,6 @@ struct cDefaultToolProjectile_s00cc_15b0 {
 
     bool UpdateBombPhase1();
     void FireGravityWave(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);           // 0x00cc1890
-    void FirePeaceBomb(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);             // 0x00cc0700
     void FireCashInfusion(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);          // 0x00cbc3c0
     void FirePlanetConversion(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);      // 0x00cbc7f0
 };
@@ -7372,7 +7371,7 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
 }
 
 // @ 0x00cc0700
-void FirePeaceBomb(cSPVector3_s00cc_0700 pos, cSPVector3_s00cc_0700 dir)
+void __stdcall FirePeaceBomb(cSPVector3_s00cc_0700 pos, cSPVector3_s00cc_0700 dir)
 {
     cGameNounManager_s00cc_0700* pMgr = NounManager_s00cc_0700();
     cGameDataList* pList = pMgr->GetGameDataVector(
@@ -7666,7 +7665,7 @@ bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
             return true;
         }
         if (*key == kPeaceBombTool) {
-            FirePeaceBomb(pos, dir);
+            FirePeaceBomb(cSPVector3_s00cc_0700(pos.x, pos.y, pos.z), cSPVector3_s00cc_0700(dir.x, dir.y, dir.z));
             return true;
         }
         if (*key == kCashInfusionTool) {
