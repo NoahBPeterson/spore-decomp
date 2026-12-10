@@ -91,8 +91,7 @@ extern void        __fastcall AssignRef(void* dst, void* src);                  
 extern void        PublishBakeResult(void* x);                                       // 0x00430900
 extern bool        RunModelBake(void** outRef, void* list, uint32_t a, uint32_t b, void* c, void* d,
                                 uint32_t e, void* f, uint32_t g, uint32_t h, void* i, void* j); // 0x007573a0
-extern void*       ThreadedObjectNew();                                              // 0x0077d1d0
-extern void*       PropertyListNew();                                                // 0x006a1c40
+struct PropertyListCtor { cPropertyList* Construct(); };                                 // 0x006a1c40 (SP::cPropertyList::cPropertyList, thiscall)
 extern void*       AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
 
 extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30
@@ -115,8 +114,8 @@ extern "C" void     __stdcall eh_vec_ctor_kd(void* p, unsigned sz, int n, void* 
 extern "C" void     __stdcall eh_vec_dtor_kd(void* p, unsigned sz, int n, void* dtor);             // 0x011e0b22
 extern "C" void     BaseResourceDescriptor_ctor(void* p);                                 // 0x006c0fa0
 extern "C" void     ReadText_dtor(void* p);                                               // 0x00c2e4e0
-extern "C" void     __cdecl eh_vec_ctor_006c0fa0(void* p, unsigned sz, unsigned n, void* ctor);
-extern "C" void     __cdecl eh_vec_dtor(void* p, unsigned sz, unsigned n, void* dtor);
+extern "C" void FUN_006c0fa0();   // Pair8 constructor (element ctor of the export descriptor vector)
+extern "C" void FUN_00c2e4e0();   // its destructor
 
 void InitModelVariantA(void*);                                                       // 0x007387f0
 void InitModelVariantB(void*, int);                                                  // 0x007389c0
@@ -225,6 +224,7 @@ struct ThreadedObject {
     void** vptr;
     volatile long mnRefCount;
     void Release();
+    ThreadedObject* Construct();   // 0x0077d1d0 (constructor, thiscall)
 };
 
 struct RefCountField {
@@ -1104,7 +1104,7 @@ bool BakeRequest::Bake()
 
     ThreadedObject* threaded = 0;
     void* mem = AllocateGraphics(0x1c, "Graphics", 0, 0, 0, 0);
-    ThreadedObject* created = mem ? (ThreadedObject*)ThreadedObjectNew() : 0;
+    ThreadedObject* created = mem ? ((ThreadedObject*)mem)->Construct() : 0;
     if (created != threaded) {
         ThreadedObject* old = threaded;
         if (created)
@@ -1147,7 +1147,7 @@ bool BakeRequest::Bake()
         EditorManager* ed = GetEditorMgr();
         ed->RegisterProperties(0x4529f96f, flags, GetRefSlot(&tmp));
         void* pm = AllocateGraphics(0x38, "Editor", 0, 0, 0, 0);
-        cPropertyList* newProps = pm ? (cPropertyList*)PropertyListNew() : 0;
+        cPropertyList* newProps = pm ? ((PropertyListCtor*)pm)->Construct() : 0;
         if (newProps != props) {
             cPropertyList* old = props;
             if (newProps)
@@ -2486,12 +2486,12 @@ int __cdecl HasAnimatedMeshExport(cArenaResource* res)
         char buf[0x38];
         ArenaExportedObject* exported = (ArenaExportedObject*)buf;
         memset(buf, 0, 0x18);
-        eh_vec_ctor_006c0fa0(buf + 0x18, 8, 4, (void*)0);
+        eh_vec_ctor_kd(buf + 0x18, 8, 4, (void*)FUN_006c0fa0, (void*)FUN_00c2e4e0);
         *(int*)(buf + 0x18) = 0;
         *(int*)(buf + 0x1c) = 1;
         a->GetExportedObjectByIndex((unsigned int)i, exported);
         bool hit = (exported->typeId == 0x200af);
-        eh_vec_dtor(buf + 0x18, 8, 4, (void*)0);
+        eh_vec_dtor_kd(buf + 0x18, 8, 4, (void*)FUN_00c2e4e0);
         if (hit) return 1;
     }
     return 0;
