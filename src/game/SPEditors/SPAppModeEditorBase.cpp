@@ -4686,7 +4686,6 @@ public:
     void RunSkinPaintOnEditorModel(int a, int b);           // 0x00582fe0
     void SaveSomething();                                   // 0x00577650
     void FUN_00585c10();
-    void FUN_00573f70(char a);
 };
 }
 // ---- items of slice s00585d40 end
@@ -5703,8 +5702,6 @@ public:
     void SetLocalState(LocalState* ls);                   // 0x0057C2F0
     Out16* SomeSetup(Out16* out, void* entry, uint v, int one);   // 0x0057AC00
     int  FUN_00576140();                                  // 0x00576140
-    void FUN_00572220(void* m);                           // 0x00572220
-    void FUN_0057bfb0();                                  // 0x0057BFB0
     void FUN_005802f0(int a, int b);                      // 0x005802F0
     void FUN_0057e8a0();                                  // 0x0057E8A0
     void FUN_0057c1e0();                                  // 0x0057C1E0
