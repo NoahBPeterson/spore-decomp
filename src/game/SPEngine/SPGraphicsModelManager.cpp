@@ -1249,10 +1249,11 @@ struct ResMgrW {
     virtual int Error58(ModelKey* key);                                                    // 0x58
 };
 ResMgrW* __cdecl GetResMgrW();    // 0x67dcd0
-ResMgrW* __cdecl GetResMgrW2();   // 0x67dd60
+ResMgrW* __cdecl FUN_0067dd60();   // 0x67dd60
+struct LoadResRC { virtual ~LoadResRC(); int mnRefCount; };   // counted resource: vtable slot 0 is the deleting destructor
 struct TmpVec {
-    uint32_t* b; uint32_t* e; void* owner; uint32_t pad[3]; uint32_t prefix; uint32_t buf[32];
-    TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
+    uint32_t* b; uint32_t* e; uint32_t* cap; uint32_t pad[2]; uint32_t prefix; uint32_t buf[32];
+    TmpVec() : b(buf), e(buf), cap(buf + 32), prefix(0) {}
 };
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
 void __cdecl FillResourceList(RefCounted* res, TmpVec* out, void* fn);   // 0x7141e0
@@ -6655,17 +6656,18 @@ bool LoadJob::Step(cJobW* cj)
             ((cJobW*)job)->Wait();
             r = job->res;
         }
-        ResMgrW* mgr = GetResMgrW2();
+        ResMgrW* mgr = FUN_0067dd60();
         RefCounted* old = refs[state];
         if (r != old) {
             if (r) ((uint32_t*)r)[1]++;
             refs[state] = r;
             if (old) {
-                int n = ((int*)old)[1] - 1;
-                ((int*)old)[1] = n;
+                LoadResRC* o = (LoadResRC*)old;
+                int n = o->mnRefCount - 1;
+                o->mnRefCount = n;
                 if (n == 0) {
-                    ((int*)old)[1] = 1;
-                    old->Release();
+                    o->mnRefCount = 1;
+                    delete o;
                 }
             }
         }
