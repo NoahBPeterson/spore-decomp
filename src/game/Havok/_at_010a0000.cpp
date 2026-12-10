@@ -11,7 +11,7 @@ extern unsigned long g_hkThreadMemoryTlsIndex;    // 0x016E4174
 extern unsigned long g_hkMonitorStreamCurrentTls; // 0x016E42A4
 extern unsigned long g_hkMonitorStreamEndTls;     // 0x016E42A8
 extern const char* const hkNullName;    // 0
-extern const char* const g_monitorStreamEndMarker;      // 0x0143CD94
+extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include <stddef.h>
 #include <intrin.h>
 #include <math.h>
@@ -478,7 +478,7 @@ void hkWorldOperationUtil_splitSimulationIslands(hkWorld_s010a_22b0* world);    
 void hkAgentMachineUtil_calcNnStatisticsContactMgrsOnly(const hkAgentNnTrack_s010a_22b0& track, hkStatisticsCollector* collector);   // 0x010FCF90
 void hkAgentMachineUtil_calcNnStatistics(const hkAgentNnTrack_s010a_22b0& track, hkStatisticsCollector* collector);   // 0x010FCEB0
 extern const char* const hkNullName;    // 0
-extern const char* const g_monitorStreamEndMarker;      // 0x0143CD94
+extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 // ---- items of slice s010a22b0 end
 
 // ---- items of slice s010a32c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
