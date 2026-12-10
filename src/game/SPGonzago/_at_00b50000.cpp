@@ -534,6 +534,7 @@ struct Pair8 { int a, b; };
 struct Ext {
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
     int*  FUN_00b51780(void*, u32_s00b5_1b00);
+    int*  FUN_00b51780(void*, const uint*);   // 0x00b51780
     void  FUN_00833840(void*, void*);
     int*  FUN_00645ed0(void*, void*);
     void  FUN_00b4f930(void*, void*, void*);
@@ -621,12 +622,14 @@ extern int* g_arr12;   // 0x1569cbc
 extern int  g_cnt12;   // 0x1569cc0
 extern int  g_cc4;     // 0x1569cc4
 extern "C" void   FUN_00b3d350();                       // 0x00b3d350  SP::PlanetModel()
-extern "C" void*  FUN_010c05d0(const float* v, float f);// 0x010c05d0  hkBoxShape::hkBoxShape
-extern "C" void*  FUN_010bfeb0(void* self, const void* shape, const float* v); // 0x010bfeb0
-extern "C" void*  FUN_01083320(void* world, void* phantom);  // 0x01083320 hkWorld::addPhantom
-extern "C" void   FUN_0109ae60(void* self);             // 0x0109ae60 removeReference
-extern "C" void   FUN_010c2570(void* collector);        // 0x010c2570 hkAllCdPointCollector::sortPoints
-extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWorld::removePhantom
+struct HkNewObj {
+    void* BoxCtor(const float* v, float f);                 // 0x010c05d0  hkBoxShape::hkBoxShape
+    void* ConvexTranslateCtor(const void* shape, const float* v); // 0x010bfeb0
+    void* PhantomCtor(void* shape, const void* xform, unsigned info); // 0x0108c750
+};
+struct HkThreadMem {
+    void deallocateChunk(void* mem, unsigned size, unsigned align);  // 0x0107db10
+};
 extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
 extern float g_convexRadius;                                             // 0x015ba104
@@ -634,19 +637,18 @@ extern "C" float  DAT_01471064;                         // 0x01471064  one half
 extern "C" float  DAT_01461294;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
 extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
-extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
 extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
 extern "C" const float F_013f0620;                    // 0x013f0620
 extern "C" const float F_01470f1c;                    // 0x01470f1c
 typedef unsigned int uint;
 struct __declspec(align(16)) Vec4_s00b5_37f0 { float x, y, z, w; };
-struct EIt { void* node; void* pad; };
+struct EIt { void* node; void* pad; EIt() {} };
 struct HT {
     int    f00;          // +0
     void** buckets;      // +4
     int    bucketCount;  // +8
-    EIt find(const uint& k) const;
+    EIt find(const uint& k) const;   // 0x00645ed0
 };
 struct hkBool_s00b5_37f0 { char b; };
 struct CObj {
@@ -721,8 +723,6 @@ struct HT12  { EIt12 find(const uint& k) const; void** add(const S12* k); };
 struct ObjB  { void d770(); };
 extern HT12 g_ht12;    // 0x1569cb8
 extern "C" void* FUN_00b51e80_s00b5_37f0(S12*, float);
-extern "C" void*  FUN_0108c750(void* self, void* shape, const void* xform, uint info); // 0x0108c750
-extern "C" void   FUN_0107db10(void* mem, uint size, uint align);  // 0x0107db10 deallocateChunk
 extern "C" void*  TlsGetValue_fn(uint idx);             // [0x13cc2bc] kernel32!TlsGetValue
 struct HkMemory {
 virtual void* v00();
@@ -767,6 +767,7 @@ struct HkPointCollector {
     int   mCount;        // +0x14
     char  _pad18[0x1c - 0x18];
     int   mCapacity;     // +0x1c
+    void  sortPoints();  // 0x010c2570  hkAllCdPointCollector::sortPoints
 };
 struct HkCdPoint {
     float mPos[3];       // +0x00 contact position
@@ -788,8 +789,8 @@ struct HkAabbPhantom {
     HkArray        mOverlaps;      // +0x90
 };
 struct HkWorld_s00b5_37f0 {
-    void* addPhantom(void* phantom);        // 0x1083320
-    void  removePhantom(void* phantom);     // 0x1083400
+    void* addPhantom(void* phantom);        // 0x01083320
+    void  removePhantom(void* phantom);     // 0x01083400
 };
 struct HkCdBody {
 virtual void*  v00();
@@ -835,16 +836,11 @@ extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4);  // 0x00b537f0 
 
 // ---- items of slice s00b547b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_00b3d310(...);                    // 0x00b3d310 (variadic)
-extern "C" void* __cdecl FUN_00b51780(void* a, void* b);       // 0x00b51780
 extern "C" char  __cdecl SP_GetPropertyAsKey(void* info, uint32_t key, void* out); // 0x006a1250
-extern "C" void  __cdecl FUN_00b4d540(void* dst);              // 0x00b4d540
 extern "C" char  __cdecl FUN_00b510b0(void* a, void* b);       // 0x00b510b0
 extern "C" int   __cdecl FUN_00b4f660(int a, float s, void* v, int b);  // 0x00b4f660
-extern "C" void  __cdecl FUN_00b4d3f0(void* dst);            // 0x00b4d3f0
-extern "C" void  __cdecl FUN_00b4d5d0(void* dst, int shape, float s, int kind, int a, int b); // 0x00b4d5d0
 extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkInertiaTensorComputer
 extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
-extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
 extern "C" float DAT_01481064;                                 // 0.5f
 struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
     void*    mpHead;        // +0x00
@@ -962,8 +958,21 @@ struct ShapeReq {                     // param_3
     uint8_t mbFlag;                   // +0x18
 };
 struct ExtRec { float x, y, z, w; };  // &local_1cc
+struct HkMat3Rec {
+    uint8_t m[0x30];
+    void mul(float s);                // 0x01081bb0 hkMatrix3::mul
+};
+struct Blk50 {
+    float f[8];                       // +0x00
+    HkMat3Rec mMat;                   // +0x20
+    void* copyFrom(const void* src);  // 0x00b4d3f0
+};
 struct WorkRec {                      // generic HK working record
-    uint8_t b[0x140];
+    uint8_t pad00[0x20];
+    Blk50   mBlk;                     // +0x20
+    uint8_t pad70[0x140 - 0x70];
+    void* Init();                     // 0x00b4d540
+    void  Record(void* key, int shape, float s, int kind, void* src, int flag); // 0x00b4d5d0
 };
 // ---- items of slice s00b547b0 end
 
@@ -1200,6 +1209,7 @@ struct hkBool_s00b5_a260 {
 struct hkWorld_s00b5_a260 {
     uint8_t pad00[0x80];
     void*   field80;                // +0x80
+    void    addCollisionListener(void* listener);   // 0x010834f0
     hkWorld_s00b5_a260* __thiscall CreateWorld(const HKWorldCinfo*, u32);      // 0x010840e0
     void __thiscall setCollisionFilter(void*, hkBool_s00b5_a260, int, int);    // 0x01086f80
 };
@@ -1215,9 +1225,6 @@ void  FUN_00b530e0(void*, void*);            // 0x00b530e0
 void* FUN_006abeb0(int);                     // 0x006abeb0  factory(size)
 void  CreateHavokEntityForObject(void*, void*, void*, void*);  // 0x00b56090
 void  registerAllAgents(void*);              // 0x010c25a0
-void  FUN_00b54890(void*, void*, void*);     // 0x00b54890
-void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
-void  FUN_010834f0(void*, void*);            // 0x010834f0
 #define DAT_0167ecd0 (*(void**)g_167ecd0)      // hkWorld*
 #define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
 #define DAT_0156b6ec (*(float*)0x0156b6ec)
@@ -1376,7 +1383,7 @@ public:
     hkSimpleShapePhantom(const hkShape_s00b5_a750* shape, const hkTransform_s00b5_a750& transform, u32 collisionFilterInfo);   // 0x0108c750
     u8 pad[0x130 - 0x10];
 };
-class hkBool_s00b5_a750 { public: char m_bool; };
+class hkBool_s00b5_a750 { public: char m_bool; hkBool_s00b5_a750() {} };
 class hkWorld_s00b5_a750 {
 public:
     hkRigidBody_s00b5_a750* addEntity(hkRigidBody_s00b5_a750* entity, int activation);             // 0x01082ee0
@@ -1485,6 +1492,7 @@ struct CityNode { u32 key[2]; cCityObject* mpObject; u32 pad; CityNode* mpNext; 
 struct CityIterator {
     CityNode* mpNode;
     CityNode** mpBucket;
+    CityIterator() {}
     void increment()
     {
         mpNode = mpNode->mpNext;
@@ -1520,7 +1528,7 @@ public:
 };
 cPlanetModel_s00b5_a750* PlanetModel();                                                 // 0x00b3d350
 struct BodyNode { u32 mKey; hkRigidBody_s00b5_a750* mpBody; BodyNode* mpNext; };
-struct BodyIterator { BodyNode* mpNode; BodyNode** mpBucket; };
+struct BodyIterator { BodyNode* mpNode; BodyNode** mpBucket; BodyIterator() {} };
 struct BodyMap : FixedHashTable<BodyNode> {
     u8 mBuffers[0x1440 - 0x34];
 
@@ -3431,7 +3439,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
 
         void* boxMem = ((HkMemory*)HKMEM_S_INSTANCE)->alloc(0x20, 0x24);
         *(unsigned short*)((char*)boxMem + 4) = 0x20;
-        void* box = FUN_010c05d0(size, DAT_015ba104);   // hkBoxShape
+        void* box = ((HkNewObj*)boxMem)->BoxCtor(size, DAT_015ba104);   // hkBoxShape
 
         float offset[4];                                // +0x20
         offset[0] = 0.0f; offset[1] = 0.0f; offset[2] = 0.0f; offset[3] = 0.0f;
@@ -3446,7 +3454,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
         }
         void* convMem = ((HkMemory*)HKMEM_S_INSTANCE)->alloc(0x30, 0x24);
         *(unsigned short*)((char*)convMem + 4) = 0x30;
-        shape = FUN_010bfeb0(convMem, box, offset);     // hkConvexTranslateShape
+        shape = ((HkNewObj*)convMem)->ConvexTranslateCtor(box, offset);     // hkConvexTranslateShape
         if (*(unsigned short*)((char*)box + 4) != 0 &&
             (*(unsigned short*)((char*)box + 6) -= 1) == 0)
             (**(void (***)(int))box)(1);
@@ -3456,10 +3464,10 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
 
     void* phMem = ((HkMemory*)HKMEM_S_INSTANCE)->alloc(0x130, 0x2e);
     *(unsigned short*)((char*)phMem + 4) = 0x130;
-    void* phantom = FUN_0108c750(phMem, shape, (void*)((char*)ent->mBodyTransform + 0x10),
-                                 a5 != 0 ? 7u : 4u);
-    FUN_01083320(HKWORLD_S_INSTANCE, phantom);
-    FUN_0109ae60(phantom);
+    void* phantom = ((HkNewObj*)phMem)->PhantomCtor(shape, (void*)((char*)ent->mBodyTransform + 0x10),
+                                                    a5 != 0 ? 7u : 4u);
+    ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->addPhantom(phantom);
+    ((HkPhantom*)phantom)->removeReference();
 
     float sweep[4];                                     // hkVector4 at +0x70
     sweep[0] = origin[0]; sweep[1] = origin[1]; sweep[2] = origin[2]; sweep[3] = 0.0f;
@@ -3477,15 +3485,16 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     char hit = 0;
     if (coll->mCount > 0) {
         int other = p != 0 ? p->m46(0x17f243b) : 0;
-        FUN_010c2570(coll);                             // sortPoints
+        coll->sortPoints();
         for (int i = 0, off = 0; i < coll->mCount; ++i, off += 0x30) {
             if (hit != 0)
                 break;
             HkCdPoint* pt = (HkCdPoint*)((char*)coll->mPoints + off);
             int id = *(int*)((char*)pt->mBody + 0x10);
+            EditEntity* bodyObj = (EditEntity*)((char*)pt->mBody + id);
             int rbuf[1];
-            int* f = FUN_00496140(rbuf, 0);
-            void* cand = (*f == 3) ? *(void**)((char*)pt->mBody + id + 0xc) : 0;
+            int* f = bodyObj->Find(rbuf, 0);
+            void* cand = (*f == 3) ? *(void**)((char*)bodyObj + 0xc) : 0;
             if (cand != (void*)other && (cand == 0 || ((HkBodyKey*)cand)->match((void*)0xce9f6639) == 0)) {
                 if (a4 != 0) {
                     a4[0] = pt->mPos[0];
@@ -3497,7 +3506,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
         }
     }
 
-    FUN_01083400(HKWORLD_S_INSTANCE, phantom);
+    ((HkWorld_s00b5_37f0*)HKWORLD_S_INSTANCE)->removePhantom(phantom);
     if (DAT_01569aba != 0 && *(unsigned short*)((char*)shape + 4) != 0 &&
         (*(unsigned short*)((char*)shape + 6) -= 1) == 0)
         (**(void (***)(int))shape)(1);
@@ -3506,8 +3515,7 @@ extern "C" char FUN_00b53bc0(CObj* p, float* a2, float* a3, float* a4, char a5)
     {
         uint cap = ((HkPointCollector*)collectorMem)->mCapacity;
         if ((int)cap >= 0) {
-            TlsGetValue_fn(0);
-            FUN_0107db10(collectorMem + 0x18, (cap & 0x3fffffff) * 0x30, 0x14);
+            ((HkThreadMem*)TlsGetValue_fn(0))->deallocateChunk(collectorMem + 0x18, (cap & 0x3fffffff) * 0x30, 0x14);
         }
     }
     return hit;
@@ -3539,10 +3547,10 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         child = *(int*)((char*)child + 0x10) + child;
         if (child == 0)
             continue;
-        int* f = FUN_00496140(buf, 0);
+        int* f = ((EditEntity*)child)->Find(buf, 0);
         if (*f != 3)
             continue;
-        int* o = FUN_00496140(buf + 2, 1);
+        int* o = ((EditEntity*)child)->Find(buf + 2, 1);
         HkCdBody* body = (HkCdBody*)*o;
         if (body == 0)
             continue;
@@ -3891,7 +3899,7 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
     bool built = false;
     uint32_t m1b0 = 0;
     uint32_t m1b4 = cenY;
-    ExtRec* pf = (ExtRec*)FUN_00b51780(&key, &m1b4);
+    ExtRec* pf = (ExtRec*)((Ext*)g_1569c98)->FUN_00b51780(&key, &m1b4);
     ext = *pf; ext.w = pf->w;
     uint32_t extcx = (uint32_t)&ext.x;
     (void)extcx;
@@ -3903,7 +3911,7 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
         key.a = 0; key.b = 0; key.c = 0;
         char c = (char)SP_GetPropertyAsKey(param_1->mpInfo, 0x532d802, &key);
         if (c != 0) {
-            FUN_00b4d540(&work);
+            work.Init();
             c = FUN_00b510b0(&key, &work);
             if (c != 0) {
                 req.m04 = m1b0;
@@ -3926,7 +3934,7 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
             int shape = FUN_00b4f660(param_3->mpShape, 1.0f, &ext, param_3->m04);
             if (shape == 0)
                 return (void*)(uint32_t)r;
-            FUN_00b4d5d0(&m1b4, shape, 1.0f, param_3->mnFlags, 0, 0);
+            work.Record(&m1b4, shape, 1.0f, param_3->mnFlags, 0, 0);
             if (param_3->mbFlag != 0)
                 FUN_01127680(shape, 1.0f, &work);
             int* p = FUN_00b54be0((int*)&work, 0);
@@ -3940,16 +3948,22 @@ void* __cdecl FUN_00b54c40(ShapeObj* param_1, float param_2, ShapeReq* param_3)
         int s2 = FUN_00b64a00(*(int*)((uint8_t*)r + 0xc), param_2);
         int ret = r;
         if (s2 != 0) {
-            FUN_00b4d5d0(&m1b4, s2, param_2, *(int*)((uint8_t*)r + 0x14), r, 0);
+            work.Record(&m1b4, s2, param_2, *(int*)((uint8_t*)r + 0x14), (void*)r, 0);
             if (0.0f < *(float*)((uint8_t*)r + 0x24)) {
-                FUN_00b4d3f0((uint8_t*)r + 0x20);
+                work.mBlk.copyFrom((uint8_t*)r + 0x20);
                 float s = (param_2 * param_2) * param_2;
-                FUN_01081bb0(s);
+                work.mBlk.f[4] *= s;
+                work.mBlk.f[5] *= s;
+                work.mBlk.f[6] *= s;
+                work.mBlk.f[7] *= s;
+                work.mBlk.mMat.mul(s);
+                work.mBlk.f[1] *= s;
+                work.mBlk.f[0] *= s;
             }
             int* p = FUN_00b54be0((int*)&work, 0);
             ret = (int)(p + 4);
             if (!built) {
-                ((CmdChain*)(void*)ret)->Unlink();
+                ((CmdChain*)(void*)r)->Unlink();
                 return (void*)(uint32_t)ret;
             }
         }
@@ -4252,11 +4266,11 @@ void __thiscall HavokSystem::FUN_00b5a410()
     void* obj = FUN_006abeb0(0x196c);
     if (obj != 0) {
         *(void**)obj = (void*)0x14614f4;
-        FUN_00b54890((void*)((uint8_t*)obj + 4), buf, buf);
-        FUN_00b54970((void*)((uint8_t*)obj + 0x1858), buf, buf);
+        ((cPoolHolderB*)((uint8_t*)obj + 4))->Init((int)buf, (int)buf);
+        ((cPoolHolderC*)((uint8_t*)obj + 0x1858))->Init((int)buf, (int)buf);
     }
     DAT_0167ecdc = obj;
-    FUN_010834f0(DAT_0167ecd0, obj);
+    ((hkWorld_s00b5_a260*)DAT_0167ecd0)->addCollisionListener(obj);
 }
 
 // @ 0x00b5a750
