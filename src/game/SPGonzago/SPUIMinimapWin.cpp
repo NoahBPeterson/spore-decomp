@@ -9,6 +9,7 @@
 #include <string.h>
 #include <math.h>
 #include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Window.h"
 #include "SP/cITerrainSphere.h"
@@ -787,19 +788,30 @@ static inline int FtoI(float f) { return (int)f; }
 // ---- items of slice s00e0df70 end
 
 // ---- items of slice s00e0f050 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" char g_147fce0[];   // vtbl_UI::CRG_Minimap
+extern "C" char g_147fbc0[];   // second-base vtable (+0x004)
+extern "C" char g_147fbb0[];   // third-base vtable (+0x20c)
+extern "C" char g_147fba0[];   // IHandler-side vtable (+0x214)
+extern "C" char g_13eb394[];   // IHandler vtable
+extern "C" char g_13ec458[];   // EA::RefCountVTemplate<int> vtable
 class cRefCounted {
 public:
     virtual void r00();                                  // +0x00
     virtual void Release();                              // +0x04
+    virtual void r08();                                  // +0x08
 };
 struct cIconNode {
     uint8_t         pad000[0x10];                        // +0x00 .. +0x0f
     uint32_t        mIconId;                             // +0x10
-    uint8_t         pad014[0x14];                        // +0x14 .. +0x27
+    uint8_t         pad014[0x10];                        // +0x14 .. +0x23
+    uint32_t        mFlags;                              // +0x24
     cRefCounted*    mpValue;                             // +0x28
 };
 struct cRBTreeHeader {
-    uint8_t pad000[0x10];                                // +0x00 .. +0x0f
+    uint8_t pad000[4];                                   // +0x00 (this+0x320)
+    cIconNode* mpFirstIcon;                              // +0x04 (this+0x324) leftmost node
+    cIconNode* mpRoot;                                   // +0x08 (this+0x328)
+    uint8_t pad00c[4];                                   // +0x0c
 };
 void* __cdecl RBTreeIncrement(cIconNode* pNode);         // 0x00921580
 void  __cdecl RBTreeErase(cIconNode* pNode, cRBTreeHeader* pTree); // 0x00921880
@@ -811,10 +823,10 @@ public:
     int32_t         mCount;                              // +0x14
 
     void FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode);
+    void DoNukeSubtree(cIconNode* pRoot);                // 0x00e0f160
 };
 class cSPUIMinimapWin_s00e0_f050 {
 public:
-    void FUN_00e0f050();
     void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
     void FUN_00e0f1a0();
     void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
@@ -824,11 +836,37 @@ public:
     void FUN_00e0fb90(uint32_t mask);
     void CRG_Minimap();
     void FUN_00e0ff80();
+    void WindowDtor();                                   // 0x00962740 (EA::UTFWin::Window::~Window)
+    EA::UTFWin::IWindow* WinIface() { return (EA::UTFWin::IWindow*)((char*)this + 4); }
 
-    uint8_t         pad000[0x324];                       // +0x000 .. +0x323
-    cIconNode*      mpFirstIcon;                         // +0x324
-    uint8_t         pad328[8];                           // +0x328 .. +0x32f
-    uint32_t        mIconCount;                          // +0x330
+    const void*     mpVtbl000;                           // +0x000
+    const void*     mpVtbl004;                           // +0x004 (second base, the window interface)
+    uint8_t         pad008[0x20c - 0x08];                // +0x008
+    const void*     mpVtbl20c;                           // +0x20c
+    uint8_t         pad210[4];                           // +0x210
+    const void*     mpVtbl214;                           // +0x214
+    uint8_t         pad218[0x224 - 0x218];               // +0x218
+    EA::Messaging::Server*   mpHandlerServer;            // +0x224
+    EA::Messaging::IHandler* mpHandlerArg228;            // +0x228
+    const unsigned* mpHandlerIds;                        // +0x22c
+    unsigned        mHandlerCount;                       // +0x230
+    int             mHandlerPriority;                    // +0x234
+    uint8_t         pad238[0x244 - 0x238];               // +0x238
+    cRefCounted*    mpRef244;                            // +0x244
+    cRefCounted*    mpRef248;                            // +0x248
+    cRefCounted*    mpRef24c;                            // +0x24c
+    cRefCounted*    mpRef250;                            // +0x250
+    cRefCounted*    mpRef254;                            // +0x254
+    cRefCounted*    mpRef258;                            // +0x258
+    uint8_t         pad25c[0x31c - 0x25c];               // +0x25c
+    cIconTree       mIconTree;                           // +0x31c
+    uint8_t         pad334[0x368 - 0x334];               // +0x334
+    int*            mpBlock368;                          // +0x368 (heap block with a count in the word before it)
+    uint8_t         pad36c[0x980 - 0x36c];               // +0x36c
+    cRefCounted*    mpRef980;                            // +0x980
+    cRefCounted*    mpRef984;                            // +0x984
+    cRefCounted*    mpRef988;                            // +0x988
+    cRefCounted*    mpRef98c;                            // +0x98c
 };
 // ---- items of slice s00e0f050 end
 
@@ -3224,9 +3262,35 @@ bool MinimapWin::Init()
     return ok;
 }
 
-// @ 0x00e0f050
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f050()
+static void AssignRefPtr(void** slot, void* value)
 {
+    void* old = *slot;
+    if (value != old) {
+        if (value)
+            ((cRefCounted*)value)->r00();
+        *slot = value;
+        if (old)
+            ((cRefCounted*)old)->Release();
+    }
+}
+
+// @ 0x00e0f050
+// copies [first, last) backward so that it ends at dstEnd; returns the new start of the copy
+void* __cdecl MoveBack(const void* first, void* last, void* dstEnd)
+{
+    cRec14_s00e1_00e0__g7* pFirst = (cRec14_s00e1_00e0__g7*)first;
+    cRec14_s00e1_00e0__g7* pLast = (cRec14_s00e1_00e0__g7*)last;
+    cRec14_s00e1_00e0__g7* pDst = (cRec14_s00e1_00e0__g7*)dstEnd;
+    while (pLast != pFirst) {
+        cRec14_s00e1_00e0__g7& s = *--pLast;
+        cRec14_s00e1_00e0__g7& d = *--pDst;
+        d.mField00 = s.mField00;
+        d.mSub.mp00 = s.mSub.mp00;
+        d.mSub.mb04 = s.mSub.mb04;
+        AssignRefPtr(&d.mSub.mp08, s.mSub.mp08);
+        AssignRefPtr(&d.mSub.mp0c, s.mSub.mp0c);
+    }
+    return pDst;
 }
 
 // @ 0x00e0f100
@@ -3262,15 +3326,42 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
 // @ 0x00e0f810
 cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
 {
+    mpVtbl000 = g_147fce0;
+    mpVtbl004 = g_147fbc0;
+    mpVtbl20c = g_147fbb0;
+    mpVtbl214 = g_147fba0;
+    _ReadWriteBarrier();
+    if (mpRef98c) mpRef98c->Release();
+    if (mpRef988) mpRef988->Release();
+    if (mpRef984) mpRef984->Release();
+    if (mpRef980) mpRef980->Release();
+    if (mpBlock368 && mpBlock368[-1] != 0)
+        operator_delete_array(mpBlock368);
+    cIconTree* tree = &mIconTree;
+    tree->DoNukeSubtree(tree->mTree.mpRoot);
+    if (mpRef258) mpRef258->r08();
+    if (mpRef254) mpRef254->Release();
+    if (mpRef250) mpRef250->Release();
+    if (mpRef24c) mpRef24c->Release();
+    if (mpRef248) mpRef248->Release();
+    if (mpRef244) mpRef244->Release();
+    if (mpHandlerServer) {
+        EA::Messaging::Server* server = mpHandlerServer;
+        mpHandlerServer = 0;
+        EA::Messaging::RemoveHandler(server, mpHandlerArg228, mpHandlerIds, mHandlerCount, mHandlerPriority);
+    }
+    mpVtbl214 = g_13eb394;
+    mpVtbl20c = g_13ec458;
+    WindowDtor();
 }
 
 // @ 0x00e0fb50
 bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveAllIcons()
 {
     bool ok = true;
-    while (mIconCount > 0) {
+    while ((uint32_t)mIconTree.mCount > 0) {
         if (ok) {
-            const uint32_t* iconId = &mpFirstIcon->mIconId;
+            const uint32_t* iconId = &mIconTree.mTree.mpFirstIcon->mIconId;
             if (RemoveIcon(*iconId, 1, 0)) {
                 ok = true;
                 continue;
@@ -3284,7 +3375,27 @@ bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveAllIcons()
 // @ 0x00e0fb90
 void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0fb90(uint32_t mask)
 {
-    (void)mask;
+    cIconNode* node = mIconTree.mTree.mpFirstIcon;
+    while (node != (cIconNode*)&mIconTree.mTree) {
+        uint32_t id = node->mIconId;
+        if ((node->mFlags & mask) != 0) {
+            EA::UTFWin::IWindow* win = WinIface();
+            EA::UTFWin::IWindow* child = win->GetChild(id, false);
+            if (child) win->ChildDelete(child);
+            --mIconTree.mCount;
+            cIconNode* next = (cIconNode*)RBTreeIncrement(node);
+            RBTreeErase(node, &mIconTree.mTree);
+            if (node->mpValue) node->mpValue->Release();
+            operator_delete_array(node);
+            node = next;
+            child = win->GetChild(id + 1, false);
+            if (child) win->ChildDelete(child);
+            child = win->GetChild(id + 3, false);
+            if (child) win->ChildDelete(child);
+        } else {
+            node = (cIconNode*)RBTreeIncrement(node);
+        }
+    }
 }
 
 // @ 0x00e0fc90
