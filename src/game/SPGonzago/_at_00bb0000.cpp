@@ -1261,8 +1261,8 @@ void SimSubDtor::FUN_00bbebb0()
 {
     ViewHash1c* h = (ViewHash1c*)((char*)this + 0x1c);
     char* p = (char*)this;
-    *(void**)p = (void*)g_1466670;
-    *(void**)(p + 4) = (void*)g_146666c;
+    *(void**)p = (void*)0x01466670;
+    *(void**)(p + 4) = (void*)0x0146666c;
     ((ViewVector*)(p + 0x68))->dtor();
     ((ViewRBTree*)(p + 0x48))->nuke(*(void**)(p + 0x54));
     h->release(*(void**)(p + 0x20), *(void**)(p + 0x24));
