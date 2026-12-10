@@ -442,8 +442,8 @@ void TestWin::Refresh()
 }
 TribeStrategy* TribeInstance();                    // 0x00cd40b0 (decl above)
 NounMgr* GetNounManager();                         // 0x00b3d300
-Target* __cdecl GetPlayerTribe(NounMgr* mgr);      // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe)
-bool __cdecl IsHerbivoreTribe();                   // 0x00c8e850
+Target* __fastcall GetPlayerTribe(NounMgr* mgr);   // 0x00bfc5f0 (cGameNounManager::GetPlayerTribe, ecx = manager)
+bool __fastcall IsHerbivoreTribe(Target* tribe);    // 0x00c8e850 (ecx = tribe)
 uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
 uint32 __cdecl MakeCommunityEditorID(uint32 a);    // 0x00bda3b0
 struct Panel12 {
@@ -458,8 +458,9 @@ struct Panel12 {
 
     bool OnMessage(uint32 msg, void* p);  // 0x00e20210
 };
+struct EditorKey { uint32 id, a, b; };
 struct PanelBase {
-    void OpenEditor(uint32* blk, uint32 a, uint32 b);   // 0x00e1e500
+    void OpenEditor(EditorKey key, uint32 a, uint32 b); // 0x00e1e500 (thiscall, key by value: ret 20)
     bool BaseOnMessage(uint32 msg, void* p);            // 0x00e18600
 };
 struct TestWin;
@@ -594,7 +595,7 @@ void  __cdecl FUN_006b9440(void*);                 // 0x006b9440 Basis3::Build
 void  __cdecl FUN_004e0850(void*, const wchar_t*, ...); // 0x004e0850 wstring format
 void  __cdecl FUN_0077d1d0(void*);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
 void* __cdecl FUN_004558a0(void*, void*, int); // 0x004558a0 VectorInsertU32
-void  __cdecl FUN_0061df40(void*);   // 0x0061df40 MessageBasicRC ctor wrapper
+struct RefObjHolder { void* mp; void FUN_0061df40(void* p); };   // 0x0061df40 RefObject ctor (thiscall, ret 4: stores p and adds a reference)
 void  __cdecl WStr_Append(void*, const wchar_t*); // 0x00429580
 void  __cdecl FUN_00e205e0(void*);   // 0x00e205e0 (same obj, thiscall reg-arg)
 void  __cdecl FUN_00e20f10(void*, void*); // 0x00e20f10 (same obj)
@@ -1019,18 +1020,16 @@ bool Panel12::OnMessage(uint32 msg, void* p)
     if (msg == 0x1e8c9e0) {
         if (f34 == 0 && id == 0x6722bd6) {
             uint32 tribe = *(uint32*)((char*)p + 8);
-            GetPlayerTribe(GetNounManager());
             if (tribe == (uint32)(uintptr_t)GetPlayerTribe(GetNounManager())) {
-                GetPlayerTribe(GetNounManager());
-                const char* name = IsHerbivoreTribe() ? "PaletteIDTribeHerbivore"
-                                                      : "PaletteIDTribeCarnivore";
+                const char* name = IsHerbivoreTribe(GetPlayerTribe(GetNounManager())) ? "PaletteIDTribeHerbivore"
+                                                                                        : "PaletteIDTribeCarnivore";
                 uint32 a = SPIDFromName(name, 0x41, 0);
                 uint32 b = SPIDFromName("CommunityEditor", 0, a);
                 uint32 c = MakeCommunityEditorID(b);
-                uint32 blk[3];
-                blk[0] = c;
-                blk[1] = 0xb1b104;
-                blk[2] = 0x406b6a00;
+                EditorKey blk;
+                blk.id = c;
+                blk.a = 0xb1b104;
+                blk.b = 0x406b6a00;
                 ((PanelBase*)((char*)this - 0xc))->OpenEditor(blk, 0xffffffff, 0);
             }
         }
@@ -1249,7 +1248,9 @@ void __fastcall FUN_00e20860(cInstaller* self, s32)
     self->mpfnEval(self->mpItems[self->mIndex].mContentId, &self->mControlValue, &out);
     if (out == 7 || out == 8 || out == 9 || out == 10) {
       BehaviorMessage* m = MakeBehaviorMessage();
-      FUN_0061df40(m);
+      RefObjHolder hold;
+      hold.FUN_0061df40(m);
+      m = (BehaviorMessage*)hold.mp;
       m->mKind = 0x5d676ed;
       switch (out) {
         case 7:  m->mSub = 1; break;
@@ -1301,7 +1302,9 @@ void __fastcall FUN_00e20860(cInstaller* self, s32)
       ((void(__thiscall*)(BehaviorMessage*))m->vtbl[2])(m);
     } else if (pid == 0) {
       BehaviorMessage* m = MakeBehaviorMessage();
-      FUN_0061df40(m);
+      RefObjHolder hold;
+      hold.FUN_0061df40(m);
+      m = (BehaviorMessage*)hold.mp;
       m->mKind = 0x5d676ed;
       m->mSub = 4;
       PostMessage(m->mKind, m);

@@ -989,6 +989,7 @@ struct cGrowlTarget {
 // ---- items of slice s00d8f7a0 end
 
 // @ 0x00d90320
+#pragma float_control(precise, off, push)
 namespace SP {
 i32 Creature_GrowlTargetInRange(cSPCreatureBase_s00d8_f7a0* pSelf, float range)
 {
@@ -1056,7 +1057,7 @@ i32 Creature_GrowlTargetInRange(cSPCreatureBase_s00d8_f7a0* pSelf, float range)
                         extra = 0.0f;
                     } else {
                         float rs = Spatial_Radius((void*)&pSelf->m_spatial_vftable) * scale;
-                        extra = sqrtf((float)(*(i32*)((u8*)pOwner + 0xf4)) * rs * rs);
+                        extra = (float)sqrt((double)((float)(*(i32*)((u8*)pOwner + 0xf4)) * rs * rs));
                     }
                     float rr = ((Fn_f_v)VTSLOT(pResolved, 0x60))(pResolved) + extra;
                     return distSq < rr * rr ? 1 : 0;
@@ -1071,6 +1072,7 @@ i32 Creature_GrowlTargetInRange(cSPCreatureBase_s00d8_f7a0* pSelf, float range)
     }
 }
 }  // namespace SP
+#pragma float_control(pop)
 
 // @ 0x00d90640
 namespace SP {
