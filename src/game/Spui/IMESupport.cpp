@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
+#include "EA/Text/Typesetter.h"
 #include <new>
 #include <intrin.h>
 
@@ -41,6 +42,7 @@ extern const char g_name_IMECandidateList[] = "UI/IME/IMECandidateList";
 extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
+extern const float g_two;    // 0x01470f1c = 2.0f
 
 extern void* SPGetMessageServer();
 extern void* UTFWinGetManager();
@@ -180,10 +182,18 @@ struct IMECand {
 struct IMECompositionS {
     void*         mpVtbl0;          // +0x000
     void*         mpVtbl4;          // +0x004
-    uint32_t      mWords8[0x80];    // +0x008..+0x207
+    uint32_t      mWords8a[0x2a];   // +0x008..+0xaf
+    const wchar16* mpText;          // +0x0b0 composition string begin
+    const wchar16* mpTextEnd;       // +0x0b4 composition string end
+    uint32_t      mWords8b[0x54];   // +0x0b8..+0x207
     void*         mpWinBase208;     // +0x208
     IMECompWindow mAt20c;           // +0x20c
-    uint32_t      mWords210[0x112]; // +0x210..+0x657
+    uint32_t      mWords210[4];     // +0x210..+0x21f
+    float         mTextOffsetX;     // +0x220
+    float         mTextOffsetY;     // +0x224
+    float         mTextPadW;        // +0x228
+    float         mTextPadH;        // +0x22c
+    uint32_t      mWords230[0x10a]; // +0x230..+0x657
     void*         mpVtbl658;        // +0x658
     uint32_t      mUnused65c;       // +0x65c
     uint8_t       mb660;            // +0x660
@@ -208,6 +218,7 @@ struct IMECompositionS {
     void SetFlag(int x);              // @ 0x7F4630
     void Helper(int param);           // @ 0x7F3BE0
     void SetWindowColors();           // @ 0x7F3A90
+    void PlaceWindow();               // @ 0x7F3750
     bool OnChar(int, unsigned short ch); // @ 0x7F3B70
 };
 
@@ -419,11 +430,99 @@ bool IMEComp::HandleMessage(int msg, void* arg)
 }
 
 // @ 0x007f3750
-void IMECompositionBig(void* self, int a, int b)
+struct P2 {
+    float x, y;
+};
+struct P4 {
+    float x1, y1, x2, y2;
+};
+struct WinTextEditS {
+    const P2* GetCursorPoint(P2* out, int index);        // 0x0098e3a0
+};
+struct TypesetterHost {
+    EA::Text::Typesetter* GetTypesetter();               // 0x0095fba0
+};
+void IMECompositionS::PlaceWindow()
 {
-    (void)self;
-    (void)a;
-    (void)b;
+    char* win = (char*)this + 4;
+    bool haveEditor = false;
+    if (mp688 != 0 && mp68c != 0) {
+        void* inner = ((FPR0)VSLOT((char*)mp68c + 0x20c, 0x10))((char*)mp68c + 0x20c);
+        haveEditor = ((FPR0)VSLOT(inner, 0x14))(inner) != 0;
+    }
+    if (haveEditor) {
+        ((FV0)VSLOT((char*)mp68c + 4, 0x38))((char*)mp68c + 4);
+        int idx = (int)(size_t)((FPR0)VSLOT((char*)mp68c + 0x20c, 0x88))((char*)mp68c + 0x20c);
+        P2 cursor;
+        const P2* at = ((WinTextEditS*)mp68c)->GetCursorPoint(&cursor, idx);
+        P2 arg;
+        arg.x = at->x;
+        arg.y = at->y;
+        char* cand = (char*)mp688 + 4;
+        P2 slot;
+        const P2* g = ((const P2*(__thiscall*)(void*, P2, P2*))VSLOT(cand, 0xc0))(cand, arg, &slot);
+        float gx = g->x;
+        float gy = g->y;
+        P4 unit;
+        unit.x1 = unit.y1 = unit.x2 = unit.y2 = g_two;
+        ((void(__thiscall*)(void*, P4*))VSLOT(&mAt20c, 0x28))(&mAt20c, &unit);
+        EA::Text::Typesetter* ts = ((TypesetterHost*)this)->GetTypesetter();
+        wchar16 fallback[2];
+        fallback[0] = 0x5757;
+        fallback[1] = 0;
+        const wchar16* text = mpText;
+        unsigned int len = (unsigned int)(mpTextEnd - mpText);
+        if (text == 0 || text[0] == 0) {
+            text = fallback;
+            len = 2;
+        }
+        ts->LayoutLine((const wchar_t*)text, len, mTextOffsetX, mTextOffsetY, (const EA::Text::TextStyle*)mp6b8);
+        EA::Text::LineLayout& ll = ts->GetLineLayout();
+        float w = (mTextPadW + ll.mLineMetrics.mfSpace) + mTextOffsetX;
+        float h = ((ll.mLineMetrics.mfBaseline - ll.mLineMetrics.mfDescent) + mTextPadH) + mTextOffsetY;
+        float top = gy - mTextOffsetY;
+    P4 rect;
+        rect.x1 = gx;
+        rect.y1 = top;
+        rect.x2 = gx + w;
+        rect.y2 = top + h;
+        ((void(__thiscall*)(void*, P4*))VSLOT(win, 0x6c))(win, &rect);
+    } else {
+        P2 size = {g_two, g_two};
+        ((void(__thiscall*)(void*, P2))VSLOT(win, 0x70))(win, size);
+    }
+    void* parent = ((FPR0)VSLOT(win, 0x10))(win);
+    const P4* pr = ((const P4*(__thiscall*)(void*))VSLOT(parent, 0x38))(parent);
+    float height = pr->y2 - pr->y1;
+    parent = ((FPR0)VSLOT(win, 0x10))(win);
+    pr = ((const P4*(__thiscall*)(void*))VSLOT(parent, 0x38))(parent);
+    float width = pr->x2 - pr->x1;
+    const P4* cur = ((const P4*(__thiscall*)(void*))VSLOT(win, 0x38))(win);
+    P4 r = *cur;
+    bool changed = false;
+    if (r.x1 <= 0.0f) {
+        r.x1 = 1.0f;
+        changed = true;
+    }
+    if (r.y1 <= 0.0f) {
+        r.y1 = 1.0f;
+        changed = true;
+    }
+    if (r.x2 >= width) {
+        float d = -((r.x2 - width) + 1.0f);
+        r.x1 = d + r.x1;
+        r.x2 = d + r.x2;
+        changed = true;
+    }
+    if (r.y2 >= height) {
+        float d = -((r.y2 - height) + 1.0f);
+        r.y1 = d + r.y1;
+        r.y2 = d + r.y2;
+        changed = true;
+    }
+    if (changed)
+        ((void(__thiscall*)(void*, P4*))VSLOT(win, 0x6c))(win, &r);
+    ((FV0)VSLOT(win, 0x90))(win);
 }
 
 // @ 0x007f3a90
