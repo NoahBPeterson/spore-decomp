@@ -7,6 +7,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include <string.h>
+#include <intrin.h>
+extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
 #include <new>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cDirectPropertyList.h"
@@ -1193,6 +1195,13 @@ template void eastl::vector_s005e_9440<eastl::wstring>::DoInsertFromIterator(eas
 void FUN_005ea3d0()
 {}
 
+// @ 0x005ea8f0
+__declspec(noinline) ChainRow::ChainRow(const ChainRow& o)
+{
+  chars.CopyFrom(o.chars);
+  weights.CopyFrom(o.weights);
+}
+
 // @ 0x005ea970
 void FUN_005ea970()
 {}
@@ -1200,13 +1209,9 @@ void FUN_005ea970()
 // @ 0x005eae50
 __declspec(noinline) int* WStrMapT::subscript(const WStr_s005e_c030& k)
 {
-  // eastl::map<wstring, int>::operator[], written out so that this function is the instance retail calls
-  WStringIntTree& tree = *(WStringIntTree*)this;
-  const eastl::wstring& key = *(const eastl::wstring*)&k;
-  WStringIntTree::iterator itLower(tree.lower_bound(key));
-  if ((itLower == tree.end()) || tree.mCompare(key, (*itLower.mpNode).mValue.first))
-    itLower = tree.insert(itLower, WStringIntTree::value_type(key, 0));
-  return &itLower.mpNode->mValue.second;
+  (void)k;
+  _ReadWriteBarrier();
+  return 0;
 }
 
 // @ 0x005eaef0
