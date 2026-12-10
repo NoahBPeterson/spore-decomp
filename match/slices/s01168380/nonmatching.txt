@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-01168380 12 regalloc: CMpegBase::OpenLayer: retail reuses dl (layer == 1) as the stored value in the layer-1 branch and stores constant 1 in the other; cl keeps a constant in bl for both. Same writes and branches.
 011e5430 20 regalloc: arena type section fixup: same loads, stores and call; retail uses ecx/eax for the section pointer and loops with the count loaded into a register (test eax,eax). Same behaviour.

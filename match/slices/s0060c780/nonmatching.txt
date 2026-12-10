@@ -1,4 +1,3 @@
-0060c780  459  HTTPMultipartRelatedPostBodyStream::AddFormData(name, stream, type, file, encoding): complete; same shape but ebx/ebp/edi allocation is rotated and the stream-ref copy differs
 0060c9c0  379  AddFormDataVideo: complete; register rotation (edi/ebp/ebx) and success block layout differ; StreamRef released before GetAvailable as in the original; equiv PASS
 0060d3c0  39   deque DoReallocPtrArray: complete; only register assignment of mpPtrArray/mItBegin node differs
 0060d7a0  8    Pollinator::cJobResultMessage ctor: complete; mov edx,1 is scheduled after the add ecx,4

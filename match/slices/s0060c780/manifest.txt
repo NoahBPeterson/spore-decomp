@@ -14,3 +14,4 @@ slices/s0060c780/s0060c780.cpp  ?distance@SP@@YAHUHashIterator@1@0@Z  0060d5d0  
 slices/s0060c780/s0060c780.cpp  ?copy@StreamDeque@@YA?AUIterator@1@U21@00@Z  0060d610  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0060c780/s0060c780.cpp  ?copy_backward@StreamDeque@@YA?AUIterator@1@U21@00@Z  0060d6e0  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s0060c780/s0060c780.cpp  ?NotificationFunction@@YAXPAX0IPAI@Z  0060d800  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s0060c780/s0060c780_lift.cpp  @FUN_0060c780@28  0060c780  /O2 /MD /Gy /TP /arch:SSE /GS-
