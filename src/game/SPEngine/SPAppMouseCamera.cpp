@@ -38,8 +38,19 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 void* Sub_6a3430(void* out, const float* m);          // matrix assignment
 void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 void  Matrix3_Assign(void* dst, const void* src);     // 0x0041cb40
-float* Property_GetFloat(void* prop);                 // 0x0041ea70
-char*  Property_GetBool(void* prop);                  // 0x0041e920
+// A property record: its accessors are __thiscall (ecx = the record).
+struct cPropertyRecord {
+    float* GetFloat();                                // 0x0041ea70
+    char*  GetBool();                                 // 0x0041e920
+};
+extern "C" float g_15d1168;                           // 0x015d1168  the value read when a record has another type
+extern "C" char g_13eb384[];                          // 0x013eb384  base-class vtables stored (then replaced) by the constructor
+extern "C" char g_13ef094[];                          // 0x013ef094
+extern "C" char g_14128a8[];                          // 0x014128a8  cMouseCameraController vtables
+extern "C" char g_1412894[];                          // 0x01412894
+extern "C" char g_1412890[];                          // 0x01412890
+extern "C" char g_1637eb8[];                          // 0x01637eb8  identity matrix
+extern float g_subjectOrigin[3];                      // 0x01637d78
 struct Vec3 { float x, y, z; };
 struct tLerpAngle  { float mCurrent; float mTarget; int mSteps; float mMinChange; };   // 0x10
 struct tLerpVector { Vec3 mCurrent; Vec3 mTarget; int mSteps; float mMinChange; };     // 0x20
@@ -92,9 +103,7 @@ struct cMouseCameraController {           // size 0x124
     bool Begin(int unused, float anchorX, float anchorY, int unused2); // 0x007d9bd0
     cMouseCameraController(cPropertyList* config);          // 0x007d9fb0
 };
-static bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
-    if (cfg == 0)
-        return false;
+static __forceinline bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
     if (!((bool(__thiscall*)(void*, unsigned))(*(void***)cfg)[0x1c / 4])(cfg, id))
         return false;
     unsigned* rec = (unsigned*)((unsigned(__thiscall*)(void*, unsigned))(*(void***)cfg)[0x28 / 4])(cfg, id);
@@ -102,11 +111,11 @@ static bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
     float* p;
     if (t == 0xd || t == 0x10) {
         if ((*(unsigned char*)((char*)rec + 0x10) & 0x30) == 0)
-            p = (float*)(-(unsigned)(t != 0) & (unsigned)(size_t)rec);
+            p = t ? (float*)rec : (float*)0;
         else
             p = (float*)(size_t)(*rec);
     } else {
-        p = (float*)0x015d1168;
+        p = &g_15d1168;
     }
     *out = *p;
     return true;
@@ -114,7 +123,6 @@ static bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
 // ---- items of slice s007d9460 end
 
 // ---- items of slice s007da2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_subjectOrigin[3];          // 0x01637d78
 extern "C" unsigned __int64 __rdtsc(void);   // 0x00f47582 (crt lib_)
 extern "C" long _InterlockedExchange(volatile long* Target, long Value);  // 0x00f4711d (crt lib_)
 #pragma intrinsic(expf, fabsf)
@@ -312,28 +320,28 @@ void cMouseCameraController::ConfigUpdated()
         void* rec = 0;
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b20, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mNearClip = *Property_GetFloat(rec);
+            mNearClip = *((cPropertyRecord*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b2f, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mFarClip = *Property_GetFloat(rec);
+            mFarClip = *((cPropertyRecord*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe23b2, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMinZoomDistance = *Property_GetFloat(rec);
+            mCameraMinZoomDistance = *((cPropertyRecord*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xfe2437, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mCameraMaxZoomDistance = *Property_GetFloat(rec);
+            mCameraMaxZoomDistance = *((cPropertyRecord*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e0f54, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mExponential = *Property_GetBool(rec) != 0;
+            mExponential = *((cPropertyRecord*)rec)->GetBool() != 0;
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e6baa, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
-            mExponentialPanScale = *Property_GetFloat(rec);
+            mExponentialPanScale = *((cPropertyRecord*)rec)->GetFloat();
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x15e84cd, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mPanSubjectPos = *Property_GetBool(rec) != 0;
+            mPanSubjectPos = *((cPropertyRecord*)rec)->GetBool() != 0;
         if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0xdfb41e3f, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 1)
-            mIsMayaStyle = *Property_GetBool(rec) != 0;
+            mIsMayaStyle = *((cPropertyRecord*)rec)->GetBool() != 0;
     }
     if (ConfigGetFloat(mConfig, 0x44c6220, &f))
         mFieldOfView.mCurrent = f;
@@ -458,12 +466,12 @@ bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
 // @ 0x007d9fb0
 cMouseCameraController::cMouseCameraController(cPropertyList* config)
 {
-    mHandlerVtbl = (void**)0x013eb384;
-    mRefVtbl = (void**)0x013ef094;
+    mHandlerVtbl = (void**)g_13eb384;
+    mRefVtbl = (void**)g_13ef094;
     mUnk0c = 0;
-    mIfaceVtbl = (void**)0x014128a8;
-    mHandlerVtbl = (void**)0x01412894;
-    mRefVtbl = (void**)0x01412890;
+    mIfaceVtbl = (void**)g_14128a8;
+    mHandlerVtbl = (void**)g_1412894;
+    mRefVtbl = (void**)g_1412890;
     mIsMayaStyle = false;
     mExponential = false;
     mPanSubjectPos = false;
@@ -479,7 +487,7 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
     mAnchorX = 0.0f;
     mAnchorY = 0.0f;
     mZUp = true;
-    ((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&mCameraBaseOrientation, (const void*)0x01637eb8);
+    ((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&mCameraBaseOrientation, (const void*)g_1637eb8);
     mCameraMinZoomDistance = 1.0f;
     mCameraMaxZoomDistance = 10000.0f;
     mStartCameraTheta = 0.0f;
@@ -510,12 +518,12 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
     mFieldOfView.mTarget = -1.0f;
     mFieldOfView.mMinChange = 0.001f;
     mFieldOfView.mSteps = 20;
-    mSubjectPosition.mCurrent.x = 0.0f;
-    mSubjectPosition.mCurrent.y = 0.0f;
-    mSubjectPosition.mCurrent.z = 0.0f;
-    mSubjectPosition.mTarget.x = 0.0f;
-    mSubjectPosition.mTarget.y = 0.0f;
-    mSubjectPosition.mTarget.z = 0.0f;
+    mSubjectPosition.mCurrent.x = g_subjectOrigin[0];
+    mSubjectPosition.mCurrent.y = g_subjectOrigin[1];
+    mSubjectPosition.mCurrent.z = g_subjectOrigin[2];
+    mSubjectPosition.mTarget.x = g_subjectOrigin[0];
+    mSubjectPosition.mTarget.y = g_subjectOrigin[1];
+    mSubjectPosition.mTarget.z = g_subjectOrigin[2];
     mSubjectPosition.mMinChange = 0.01f;
     mSubjectPosition.mSteps = 20;
     mCamOffset.mCurrent.x = 0.0f;
