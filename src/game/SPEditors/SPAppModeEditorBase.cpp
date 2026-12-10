@@ -4689,7 +4689,7 @@ public:
     char pad311[3];
     float mShaderParam;                  // +0x314
     char pad318[4];
-    int mQueuedAnim;                     // +0x31c
+    union { int mQueuedAnim; int mEditorMode; };   // +0x31c
     char pad320[0x360 - 0x320];
     cPaletteUI_s0058_5d40* mPaletteUILoaded;        // +0x360
     uint32_t mCreatureId;                // +0x364
@@ -4701,7 +4701,9 @@ public:
     char pad390[4];
     bool mLargeImageReady;               // +0x394
     bool mSmallImageReady;               // +0x395
-    char pad396[0x3dc - 0x396];
+    char pad396[0x39a - 0x396];
+    bool mb39a;                          // +0x39a
+    char pad39b[0x3dc - 0x39b];
     void* mpCaptureViewer;               // +0x3dc
     char pad3e0[0x3f0 - 0x3e0];
     uint32_t mCaptureFrame;              // +0x3f0
