@@ -1486,80 +1486,128 @@ void PositionPosseMembers()
     }
 }
 
+struct cPosseCreature {                    // the creature record (state at +0x714, mission timer at +0x7b8)
+    uint8_t mPad000[0x714];
+    int     mnState;                           // 0x714
+    bool FUN_00c372b0();                       // 0x00c372b0 (IsRunning on the timer)
+    void FUN_00c37270();                       // 0x00c37270 (clear the locomotion and restart the timer)
+};
+struct cPosseRefVec {                      // eastl::vector<EA::AutoRefCount<cPosseCreature>>
+    void** mpBegin;                            // 0x00
+    void** mpEnd;                              // 0x04
+    void** mpCapacity;                         // 0x08
+    void* mpAllocator;                         // 0x0c
+    void Append(void* pSource);                // 0x00ba95a0
+    __forceinline void ReleaseAll()
+    {
+        for (void** p = mpBegin; p < mpEnd; ++p) {
+            if (*p != nullptr)
+                (*(void(__thiscall**)(void*))(*(char**)*p + 4))(*p);
+        }
+        if (mpBegin != nullptr && ((uint32_t*)mpBegin)[-1] != 0)
+            operator_delete__(mpBegin);
+    }
+};
+struct cPosseGalaxyPlanet {                // a planet: a virtual call at +0xc0 releases it
+    void FUN_00c70bc0(int nArg);               // 0x00c70bc0
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void ReleaseRef();                 // +0xc0
+};
+struct cPosseStarManager {
+    bool FUN_00ba6460(void* pStar);            // 0x00ba6460 (stdcall; the manager is only in ecx)
+    void GetOrActivatePlanet(void* pRecord, cPosseGalaxyPlanet** ppPlanet);   // 0x00bb59b0
+};
+struct cPosseStarRecord {
+    cObjectVector* GetPlanetRecords();         // 0x00bba790
+};
+struct cPosseNounMgr {
+    int* GetGameDataVector(void*, void*, void*, void*, void*);               // 0x00b21340
+};
+extern "C" char __cdecl FUN_00fe3b10(void* pPlanet);                        // is this planet the active one
+extern "C" void __cdecl FUN_00829110(void** pOut, void** pFirst, void** pLast, void** pDest, int nArg);
+extern "C" void* __cdecl FUN_00f473a0(uint32_t nSize, const char* pArea, int a, int b, const char* pFile, int nLine);   // EAAllocate
+
 // @ 0x0102c0c0
 void ReleaseCreaturePosse(void* pNoun)
 {
     if (pNoun == nullptr)
         return;
-    if (ResolveSpaceObject(pNoun) == 0)
+    if (FUN_00fe3b10(pNoun) == 0)
         return;
 
-    cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-    (void)pCreatures;
-    cObjectVector list;
-    list.mpBegin = nullptr;
-    list.mpEnd = nullptr;
-    list.mpCapacity = nullptr;
+    cPosseRefVec list;
+    cPosseNounMgr* pNounMgr = (cPosseNounMgr*)FUN_00b3d300();
+    int* pVec = pNounMgr->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                                    (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
+                                                                    &DAT_018ebadc);
+    list.Append(pVec + 1);
 
-    int nCount = (int)(((uint8_t*)list.mpEnd - (uint8_t*)list.mpBegin) >> 2);
+    void** pBegin = list.mpBegin;
+    int nCount = (int)(list.mpEnd - pBegin);
     for (int i = 0; i < nCount; ++i) {
-        cCreatureData* pData = (cCreatureData*)(intptr_t)list.mpBegin[i];
-        int nState = pData->mnState;
-        if ((nState == 2 || nState == 4 || nState == 5 || nState == 0xb) &&
-            IsTribeOwned(pNoun) == 0)
-            ResetCreatureAction(list.mpBegin[i]);
+        cPosseCreature* pCreature = (cPosseCreature*)pBegin[i];
+        int nState = pCreature->mnState;
+        if ((nState == 2 || nState == 4 || nState == 5 || nState == 0xb) && !pCreature->FUN_00c372b0())
+            pCreature->FUN_00c37270();
     }
-    for (void** p = list.mpBegin; p != list.mpEnd; ++p) {
+    for (void** p = pBegin; p < list.mpEnd; ++p) {
         if (*p != nullptr)
-            ReleaseRef(*p);
+            (*(void(__thiscall**)(void*))(*(char**)*p + 4))(*p);
     }
-    if (list.mpBegin != nullptr && ((uint32_t*)list.mpBegin)[-1] != 0)
-        operator_delete__(list.mpBegin);
+    if (pBegin != nullptr && ((uint32_t*)pBegin)[-1] != 0)
+        operator_delete__(pBegin);
 }
 
 // @ 0x0102c1a0
-void UpdatePosseMembers(void* pNest)
+void UpdatePosseMembers(void* pStar)
 {
-    ResolveNoun(pNest);
-    if (ResolveSpaceObject(pNest) == 0)
+    if (!((cPosseStarManager*)StarManager())->FUN_00ba6460(pStar))
         return;
 
-    cIntVector* pList = (cIntVector*)GetCreatureCount(nullptr);
-    int nCount = (int)(((uint8_t*)pList->mpEnd - (uint8_t*)pList->mpBegin) >> 2);
-    int nLoop = nCount;
-    for (int i = 0; i < nLoop; ++i) {
-        void* pCreature = (void*)(intptr_t)pList->mpBegin[i];
-        void* pMember = nullptr;
-        ResolveNoun(pCreature);
-        (void)pMember;
-        if (ResolvePlanet(pMember) == 0) {
-            ClearActionGroup(0);
-            continue;
+    cPosseNounMgr* pNounMgr = (cPosseNounMgr*)FUN_00b3d300();
+    cObjectVector* pPlanets = ((cPosseStarRecord*)pStar)->GetPlanetRecords();
+    int nCount = (int)(pPlanets->mpEnd - pPlanets->mpBegin);
+    for (int i = 0; i < nCount; ++i) {
+        cPosseGalaxyPlanet* pPlanet = nullptr;
+        ((cPosseStarManager*)StarManager())->GetOrActivatePlanet(pPlanets->mpBegin[i], &pPlanet);
+        if (FUN_00fe3b10(pPlanet)) {
+            cObjectVector* pVec = (cObjectVector*)(pNounMgr->GetGameDataVector((void*)FUN_00cd7d10,
+                (void*)FUN_00d3d420, (void*)FUN_00ad48b0, (void*)FUN_00b1e500, &DAT_018ebadc) + 1);
+            int nMembers = (int)(pVec->mpEnd - pVec->mpBegin);
+            void** pBuffer;
+            if (nMembers != 0)
+                pBuffer = (void**)FUN_00f473a0(nMembers * 4, "Simulator", 0, 0,
+                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                    0xd1);
+            else
+                pBuffer = nullptr;
+            void** pEnd;
+            FUN_00829110((void**)&pEnd, pVec->mpBegin, pVec->mpEnd, pBuffer, nCount);
+            int nCopied = (int)(pEnd - pBuffer);
+            for (int j = 0; j < nCopied; ++j) {
+                cPosseCreature* pMember = (cPosseCreature*)pBuffer[j];
+                if (pMember->mnState == 6 && !pMember->FUN_00c372b0())
+                    pMember->FUN_00c37270();
+            }
+            cPosseRefVec members;
+            members.mpBegin = pBuffer;
+            members.mpEnd = pEnd;
+            members.ReleaseAll();
         }
-
-        cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-        int nCreatureCount = (int)(((uint8_t*)pCreatures->mpEnd -
-                                    (uint8_t*)pCreatures->mpBegin) >> 2);
-        uint32_t* pBuffer = nullptr;
-        if (nCreatureCount != 0)
-            pBuffer = (uint32_t*)pCreatures->mpBegin;
-        cObjectVector group;
-        group.mpBegin = (void**)pBuffer;
-        group.mpEnd = (void**)pBuffer;
-
-        int nGroup = (int)(((uint8_t*)group.mpEnd - (uint8_t*)group.mpBegin) >> 2);
-        for (int j = 0; j < nGroup; ++j) {
-            cCreatureData* pData = (cCreatureData*)(intptr_t)pBuffer[j];
-            if (pData->mnState == 6 && IsTribeOwned(pMember) == 0)
-                ResetCreatureAction((void*)(intptr_t)pBuffer[j]);
-        }
-        for (void** p = group.mpBegin; p != group.mpEnd; ++p) {
-            if (*p != nullptr)
-                ReleaseRef(*p);
-        }
-        if (pBuffer != nullptr && pBuffer[-1] != 0)
-            operator_delete__(pBuffer);
-        ClearActionGroup(0);
+        pPlanet->FUN_00c70bc0(0);
+        if (pPlanet != nullptr)
+            pPlanet->ReleaseRef();
     }
 }
 
