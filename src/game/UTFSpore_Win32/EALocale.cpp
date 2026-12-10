@@ -52,8 +52,13 @@ extern wchar_t*       g_defaultCountryEnd;   // 0x01549150
 extern char           g_localeMapSentinel[]; // 0x01549184
 extern void*          g_localeMapRoot;       // 0x01549188
 extern char           g_availTreeSentinel;   // 0x015491a0
-extern wchar_t*       g_crtLocaleBegin;      // 0x016510b8
-extern wchar_t*       g_crtLocaleEnd;        // 0x016510bc
+struct WideFixedBuf {
+    wchar_t* mpBegin;      // +0x00
+    wchar_t* mpEnd;        // +0x04
+    wchar_t* mpCapacity;   // +0x08
+    WideFixedBuf& Append(const wchar_t* first, const wchar_t* last);   // 0x0042f9d0
+};
+extern WideFixedBuf   g_crtLocale;           // 0x016510b8
 extern const wchar_t* g_currencyFmtDefault;  // 0x01650540
 extern const wchar_t* g_currencyFmtAlt;      // 0x01650574
 
@@ -65,8 +70,6 @@ extern unsigned CompareLocaleRanges(int, int);                                  
 extern void*    GetCanonicalLocaleIdHelper(void*, const wchar_t*);                                 // 0x0087f210
 extern void*    GetCountryIdHelper(void*, int*);                                                   // 0x0087edd0
 extern void*    GetClosestLanguageIdHelper(void*, int*);                                           // 0x0087ee50
-extern void     BuildAliasLocaleKey(void*);                                                        // 0x006962a0
-extern void     AppendWideBuffer(void* self, const wchar_t* b, const wchar_t* e);                  // 0x0042f9d0
 extern int __cdecl FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride,
                                        const wchar_t* pFormat); // 0x00881c50
 extern int __cdecl FtoaEnglish16(double a, uint16_t* buf, int n, int radix, int flags);
@@ -120,6 +123,9 @@ void* FixedWString<N>::CopyFrom(const FixedWString* src)
 }
 template void* FixedWString<16>::CopyFrom(const FixedWString<16>*);
 
+struct LocView;
+void __fastcall FixedString16Ctor(FixedWString<16>* self, int unusedEdx, const wchar_t* pStr);   // 0x006962a0 (thiscall: this in ecx, one stack argument)
+
 struct LocView {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -172,6 +178,8 @@ struct RbtNode {
 
 struct RbtIter {
     RbtNode* node;
+    RbtIter() {}
+    RbtIter(const RbtIter& o) { node = o.node; }   // not trivially copyable: retail returns it through a hidden pointer
 };
 
 struct RbtTree {
@@ -799,8 +807,8 @@ bool IsLocaleAvailable(const wchar_t** localeId)
     FixedWString<16> canon;
     FixedWString<16> tmp;
     GetCanonicalLocaleIdHelper(&canon, *localeId);
-    GetCountryIdHelper(&tmp, (int*)&canon);
-    RbtIter it = g_availLocaleTree.find(&tmp);
+    void* country = GetCountryIdHelper(&tmp, (int*)&canon);
+    RbtIter it = g_availLocaleTree.find(static_cast<const FixedWString<16>*>(country));
     bool missing = (it.node == (RbtNode*)&g_availTreeSentinel);
     tmp.Release();
     if (missing) {
@@ -847,8 +855,7 @@ int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
         if (entry != 0 && GetFieldAsString(1, entry, buf, 0x80, L'^') > 0 &&
             iswctype_s0087_f370((int)buf[0], 0x103) != 0) {
             FixedWString<16> aliasKey;
-            aliasKey.Init();
-            BuildAliasLocaleKey(&aliasKey);
+            FixedString16Ctor(&aliasKey, 0, buf);
             void* r = FindLocaleTableEntry((const wchar_t*)g_localeAliases, (const wchar_t*)&aliasKey);
             aliasKey.Release();
             canon.Release();
@@ -887,21 +894,21 @@ unsigned CRTSetLocale(const wchar_t** localeId)
         setlocale(4, crtName) == 0 ||
         setlocale(5, crtName) == 0) {
         setlocale(0, "");
-        if (g_crtLocaleBegin != g_crtLocaleEnd) {
-            *g_crtLocaleBegin = 0;
-            g_crtLocaleEnd = g_crtLocaleBegin;
+        if (g_crtLocale.mpBegin != g_crtLocale.mpEnd) {
+            *g_crtLocale.mpBegin = 0;
+            g_crtLocale.mpEnd = g_crtLocale.mpBegin;
         }
         return 1;
     }
-    if (g_crtLocaleBegin != aliasEntry) {
-        if (g_crtLocaleBegin != g_crtLocaleEnd) {
-            *g_crtLocaleBegin = 0;
-            g_crtLocaleEnd = g_crtLocaleBegin;
+    if (g_crtLocale.mpBegin != aliasEntry) {
+        if (g_crtLocale.mpBegin != g_crtLocale.mpEnd) {
+            *g_crtLocale.mpBegin = 0;
+            g_crtLocale.mpEnd = g_crtLocale.mpBegin;
         }
         const wchar_t* end = aliasEntry;
         while (*end != 0)
             ++end;
-        AppendWideBuffer(&g_crtLocaleBegin, aliasEntry, end);
+        g_crtLocale.Append(aliasEntry, end);
     }
     _setmbcp(-4);
     return 1;
