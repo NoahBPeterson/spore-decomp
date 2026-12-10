@@ -317,7 +317,7 @@ void        sel1_float(t_sel1* o, float v);                          // 0x00a5a2
 void        sel1_symbol(t_sel1* o, t_symbol s);                      // 0x00a5a2f0
 void        sel2_float(t_sel2* o, float v);                          // 0x00a5a330
 void        sel2_symbol(t_sel2* o, t_symbol s);                      // 0x00a5a3c0
-void*       select_new(int argc, void* argv, int mode, Atom* atoms); // 0x00a5a410
+void*       select_new(t_symbol s, int argc, Atom* atoms); // 0x00a5a410
 void        route_free(RouteObj* obj);                               // 0x00a5a960
 
 __forceinline void outlet_float_list(t_outlet* lst, float v)
@@ -749,9 +749,9 @@ void sel2_symbol(t_sel2* o, t_symbol s)
 
 // @ 0x00a5a410
 namespace EA { namespace Audio { namespace Eapd {
-void* select_new(int argc, void* argv, int mode, Atom* atoms)
+void* select_new(t_symbol s, int argc, Atom* atoms)
 {
-    (void)argv;
+    (void)s;
     Atom local;
     if (argc == 0)
     {
@@ -759,9 +759,8 @@ void* select_new(int argc, void* argv, int mode, Atom* atoms)
         local.sym.mHash = 0;
         local.sym.mpName = 0;
         atoms = &local;
-        mode = 1;
     }
-    if (mode == 0 || mode == 1)
+    if (argc == 0 || argc == 1)
     {
         t_sel1* o = static_cast<t_sel1*>(pd_new(gSelectClass));
         if (o != 0)
@@ -783,19 +782,20 @@ void* select_new(int argc, void* argv, int mode, Atom* atoms)
     t_sel2* o = static_cast<t_sel2*>(pd_new(gSelect2Class));
     if (o != 0)
     {
-        o->x_nelement = mode;
-        SelectElement* e = static_cast<SelectElement*>(getbytes(mode * sizeof(SelectElement), "EAPd/t_selectelement"));
+        t_symbol tmp;
+        o->x_nelement = argc;
+        SelectElement* e = static_cast<SelectElement*>(getbytes(argc * sizeof(SelectElement), "EAPd/t_selectelement"));
         o->x_vec = e;
         o->x_type = atoms[0].type;
-        for (int i = 0; i < mode; ++i)
+        for (int i = 0; i < argc; ++i)
         {
             e->mOutlet = outlet_new(o, gBangSymbol);
             int t = atoms[0].type;
             o->x_type = t;
             if (t == 1)
-                e->fKey = atom_getfloat_at(i, mode, atoms);
+                e->fKey = atom_getfloat_at(i, argc, atoms);
             else
-                e->sym = *atom_getsymbol_at(&e->sym, i, mode, atoms);
+                e->sym = *atom_getsymbol_at(&tmp, i, argc, atoms);
             ++e;
         }
         o->x_rejectout = outlet_new(o, gFloatSymbol);
@@ -914,7 +914,7 @@ void route_free(RouteObj* obj)
 
 // @ 0x00a5a980
 namespace EA { namespace Audio { namespace Eapd {
-void* route_new(t_symbol* s, int argc, Atom* argv)
+void* route_new(t_symbol s, int argc, Atom* argv)
 {
     (void)s;
     RouteObj* obj = static_cast<RouteObj*>(pd_new(spRouteClass));
@@ -1168,7 +1168,7 @@ byte unpack_setup()
 
 // @ 0x00a5b190
 namespace EA { namespace Audio { namespace Eapd {
-void* trigger_new(t_symbol* s, int argc, Atom* argv)
+void* trigger_new(t_symbol s, int argc, Atom* argv)
 {
     (void)s;
     TriggerObj* obj = static_cast<TriggerObj*>(pd_new(spTriggerClass));
@@ -1185,7 +1185,7 @@ void* trigger_new(t_symbol* s, int argc, Atom* argv)
     obj->count = argc;
     obj->outs = static_cast<OutElem*>(getbytes(argc * sizeof(OutElem), "EAPd/t_triggerout"));
     for (int i = 0; i < argc; i++) {
-        char c = argv[i].type == 2 ? argv[i].sym.s_name0[0] : (argv[i].type == 1 ? 'f' : 0);
+        char c = argv[i].type == 2 ? argv[i].sym.mpName[0] : (argv[i].type == 1 ? 'f' : 0);
         int type;
         t_symbol sym;
         switch (c) {
