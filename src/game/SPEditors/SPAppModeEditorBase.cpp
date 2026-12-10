@@ -11885,9 +11885,89 @@ void FUN_005810d0()
 void FUN_005812b0()
 {}
 
+namespace n5820a0 {
+void* __cdecl MemMove(void* dst, const void* src, unsigned n);   // 0x011e0744
+struct cBlock { void F830(unsigned char b); };                    // 0x0043a830
+struct cBlockWithPair { char pad[0x3e0]; unsigned mPaired; };
+struct cModel {
+    bool UsingSymmetry();                                         // 0x004adc40
+    unsigned GetBlockCount();                                     // 0x004accf0
+    void* GetBlock(unsigned i);                                   // 0x004accb0
+};
+struct UIntVec {
+    uint* mpBegin;
+    uint* mpEnd;
+    uint* mpCapacity;
+    void DoInsertValue(uint* pos, const uint& value);             // 0x004558a0
+    void push_back(const uint& value) {
+        if (mpEnd < mpCapacity) {
+            uint* p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    uint* erase(uint* first, uint* last) {
+        uint* position = (uint*)MemMove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return position;
+    }
+};
+void __cdecl GatherBlocks(void* block, UIntVec* out);             // 0x004a7c90
+}
+struct cAppModeEditorBase_5820a0 {
+    uint32_t pad00[0x3c / 4];
+    unsigned mFlags;                       // +0x3c
+    uint32_t pad40[(0x98 - 0x40) / 4];
+    n5820a0::cModel* mpModel;              // +0x98
+    uint32_t pad9c[(0xcc - 0x9c) / 4];
+    n5820a0::cBlockWithPair* mpBlock;      // +0xcc
+    uint32_t padd0[(0x39c - 0xd0) / 4];
+    n5820a0::UIntVec mBlocks;              // +0x39c
+    uint32_t pad3a8[2];
+    int mAnchor;                           // +0x3b0
+    int mSavedAnchor;                      // +0x3b4
+    void FUN_005820a0();                   // 0x005820a0
+};
+
 // @ 0x005820a0
-void FUN_005820a0()
-{}
+void cAppModeEditorBase_5820a0::FUN_005820a0()
+{
+    using namespace n5820a0;
+    UIntVec& vec = mBlocks;
+    uint v;
+    int n = vec.mpEnd - vec.mpBegin;
+    for (int i = 0; i < n; i++)
+        ((cBlock*)vec.mpBegin[i])->F830(0);
+    vec.clear();
+    if (mpBlock) {
+        v = (uint)mpBlock;
+        vec.push_back(v);
+        mAnchor = (mFlags & 2) ? -1 : mSavedAnchor;
+        if (mpModel->UsingSymmetry()) {
+            v = mpBlock->mPaired;
+            if (v)
+                vec.push_back(v);
+        }
+        unsigned f = mFlags;
+        if (!(f & 0x10)) {
+            if (f & 4) {
+                GatherBlocks(mpBlock, &vec);
+            } else if (f & 8) {
+                vec.clear();
+                for (int i = 0, cnt = mpModel->GetBlockCount(); i < cnt; i++) {
+                    v = (uint)mpModel->GetBlock(i);
+                    vec.push_back(v);
+                }
+            }
+        }
+        int m = vec.mpEnd - vec.mpBegin;
+        for (int i = 0; i < m; i++)
+            ((cBlock*)vec.mpBegin[i])->F830(1);
+    }
+}
 
 // @ 0x00582250
 namespace SP {
