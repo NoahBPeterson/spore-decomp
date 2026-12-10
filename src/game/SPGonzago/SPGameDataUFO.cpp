@@ -1988,13 +1988,6 @@ VPAD(9);
 VPAD(10);
     virtual const Vector3_s0105_c8d0* GetPosition();               // +0x2c
 };
-struct cSPTimer {
-    void Stop();                                        // 0x00bc3110
-    void Restart();                                     // 0x00bc3130
-    void Clear();                                       // 0x00bc3170
-    uint64_t GetElapsedTime();                          // 0x00bc3190
-    bool IsRunning();                                   // 0x00feba90
-};
 struct cSteerConfig {                                   // singleton at 0x0168df68
     uint32_t pad00[0x11c / 4];
     float mGalaxyMaxPlumpDistance;                      // +0x11c
@@ -2015,10 +2008,9 @@ struct cSteered {
     uint32_t pad618[(0x624 - 0x618) / 4];
     uint8_t mb624;
     uint8_t pad625[0x648 - 0x625];
-    cSPTimer mTimerA;                                   // +0x648
-    uint32_t pad64c[(0x668 - 0x64c) / 4];
-    cSPTimer mTimerB;                                   // +0x668
-    uint32_t pad66c[(0x718 - 0x66c) / 4];
+    SP::cSPTimer mTimerA;                                   // +0x648
+    SP::cSPTimer mTimerB;                                   // +0x668
+    uint32_t pad688[(0x718 - 0x688) / 4];
     Vector3_s0105_c8d0 mPos;                                       // +0x718
     Vector3_s0105_c8d0 mVel;                                       // +0x724
     uint32_t pad730[(0x74c - 0x730) / 4];
@@ -2058,8 +2050,8 @@ struct cSPGameDataUFO_s0105_c8d0 {                                 // the UFO's 
     uint32_t pad00[0x508 / 4];
     cWarpDaemon mWarpDaemon;                            // +0x508 (vptr; 15 vtable slots)
     uint8_t pad50c[0x628 - 0x50c];
-    cSPTimer mWarpClock;                                // +0x628 (methods only)
-    uint8_t pad629[0x714 - 0x629];
+    SP::cSPTimer mWarpClock;                            // +0x628
+    uint8_t pad648[0x714 - 0x648];
     int mMode;                                          // +0x714
     Vector3_s0105_c8d0 mPos;                                       // +0x718
     Vector3_s0105_c8d0 mVel;                                       // +0x724
@@ -3994,6 +3986,6 @@ void __stdcall UpdateWarpMode(cSPGameDataUFO_s0105_c8d0* ufo, const Vector3_s010
             ufo->mVel.y = ufo->mVel.y * s;
             ufo->mVel.z = ufo->mVel.z * s;
         }
-        ufo->mWarpClock.Clear();
+        ufo->mWarpClock.Reset();
     }
 }
