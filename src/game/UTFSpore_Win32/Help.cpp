@@ -7,6 +7,9 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
+extern "C" __declspec(dllimport) int   __cdecl isspace(int);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl memchr(const void* s, int c, unsigned n);
 extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern "C" unsigned int __cdecl strlen(const char*);
 extern char gEmptyString[];
@@ -158,7 +161,28 @@ void __cdecl SprintfAppend(eastl::string8_s0084_0250* out, const char* fmt, ...)
 
 // @ 0x00840cc0
 void __cdecl MakeCaseInsensitiveChars(char* p, int* s)
-{ (void)p; (void)s; }
+{
+    eastl::string8_s0084_0250* str = (eastl::string8_s0084_0250*)s;
+    unsigned len = (unsigned)strlen(p);
+
+    char* last = str->mpEnd;
+    unsigned current = (unsigned)(last - str->mpBegin);
+    if (len < current) {
+        char* newEnd = str->mpBegin + len;
+        if (newEnd != last) {
+            memmove(newEnd, last, (unsigned)(str->mpEnd - last) + 1);
+            str->mpEnd += newEnd - last;
+        }
+    } else if (len > current) {
+        str->resize(len - current, 0);
+    }
+
+    for (unsigned i = 0; i < (unsigned)(str->mpEnd - str->mpBegin); ++i, ++p) {
+        int c = *p;
+        char* dst = str->mpBegin + i;
+        *dst = (char)tolower(c);
+    }
+}
 
 // @ 0x00840d50
 struct FArgs_s00840d50 {
@@ -273,11 +297,104 @@ float* __cdecl ParseRangedVector3(float* out, int* expr, int arg, float lo, floa
 }
 
 // @ 0x00840ec0
-bool __cdecl StripCommentsAndWhiteSpace(uint8* s, int* out, int* depth)
+bool __cdecl StripCommentsAndWhiteSpace(unsigned char* text, int* outArg, int* depth)
 {
-    (void)s; (void)out; (void)depth; return false;
+    eastl::string8_s0084_0250* out = (eastl::string8_s0084_0250*)outArg;
+    if (out->mpBegin != out->mpEnd) {
+        *out->mpBegin = 0;
+        out->mpEnd = out->mpBegin;
+    }
+
+    const char* p = (const char*)text;
+    const char* end = p + strlen(p);
+
+    if (!depth || *depth == 0) {
+        while (p < end) {
+            if (!isspace(*(const unsigned char*)p))
+                break;
+            ++p;
+        }
+        while (end > p && isspace(*(const unsigned char*)(end - 1)))
+            --end;
+    }
+
+    const char* search = p;
+    for (;;) {
+        const char* found = (const char*)memchr(search, '#', (unsigned)(end - search));
+        if (!found)
+            break;
+        const char* marker = found + 1;
+        if (marker == end) {
+            end = found;
+            break;
+        }
+        char kind = *marker;
+        if (kind == '<') {
+            if ((!depth || *depth == 0) && found > p)
+                out->append(p, found);
+            if (depth)
+                ++*depth;
+            search = marker;
+            continue;
+        }
+        if (kind != '>') {
+            end = found;
+            break;
+        }
+        if (depth) {
+            if (*depth == 0)
+                throw cError("'#>' without matching '#<'");
+            --*depth;
+            if (*depth == 0)
+                p = marker + 1;
+        }
+        search = marker;
+    }
+
+    if ((!depth || *depth == 0) && end != p)
+        out->append(p, end);
+
+    return out->mpBegin != out->mpEnd;
 }
+
+// retail's inline string destructor is all Output needs of a temporary message string
+struct OutputMessage_841000 {
+    char*    mpBegin;
+    char*    mpEnd;
+    char*    mpCapacity;
+    unsigned mAllocator;
+    void append_sprintf_va_list(const char* fmt, void* args);   // 0x00475930
+    ~OutputMessage_841000()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+extern char gOutputBuf[];  // 0x0164ff80
 
 // @ 0x00841000
 void __cdecl Output(int* expr, const char* fmt, ...)
-{ (void)expr; (void)fmt; }
+{
+    if (!expr)
+        return;
+
+    void* sink = ((void*(__thiscall*)(int*))(*(void***)expr)[0xc4 / 4])(expr);
+    if (!sink)
+        return;
+
+    char* args = (char*)&fmt + 4;
+    int written = Vsnprintf8(gOutputBuf, 0x400, fmt, args);
+
+    if ((unsigned)written < 0x400u) {
+        unsigned len = (unsigned)strlen(gOutputBuf);
+        ((void(__thiscall*)(void*, const char*, unsigned))(*(void***)sink)[0x38 / 4])(sink, gOutputBuf, len);
+    } else {
+        OutputMessage_841000 message;
+        message.mpBegin = gEmptyString;
+        message.mpCapacity = gEmptyStringCap;
+        message.mpEnd = gEmptyString;
+        message.append_sprintf_va_list(fmt, args);
+        ((void(__thiscall*)(void*, const char*, unsigned))(*(void***)sink)[0x38 / 4])(
+            sink, message.mpBegin, (unsigned)(message.mpEnd - message.mpBegin));
+    }
+}

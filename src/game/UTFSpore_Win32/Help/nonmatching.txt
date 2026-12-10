@@ -1,2 +1,4 @@
 # va  diff-bytes  reason
 008409f0 150 inline: StringConvert complete (same calls and stores; quick check no mismatch); retail destroys the temp string at the end of each of its three paths, ours shares one destructor and orders the frame/registers differently; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+00840ec0 40 schedule: StripCommentsAndWhiteSpace complete (same calls and branches, 317 vs 318 bytes); retail lays the '#<' block out of line after the loop and ours keeps it inline before the '#>' test
+00841000 12 schedule: Output complete (same calls and stores); the local message string stores its begin/capacity before the va_list setup and its end pointer after it in retail, ours stores begin, capacity and end together; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
