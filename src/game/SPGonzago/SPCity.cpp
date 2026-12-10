@@ -4108,7 +4108,7 @@ struct cGameNounManager_s00be_6310 {
 cGameNounManager_s00be_6310* NounManager_s00be_6310();                             // 0x00b3d300
 cEffectsManager*  EffectsManager_s00be_6310();                          // 0x0067ddd0
 struct cSimOrnament {
-    void SetStyleModel(void* name, void* style);             // 0x00c6f770
+    void SetStyleModel(int nStyle, void* pArg, int nModel);  // 0x00c6f770 ret 0xc
 };
 struct cCityVtbl_s00be_6310 {
 virtual void d00();
@@ -4130,7 +4130,7 @@ virtual void d15();
 virtual void d16();
 virtual void d17();
 virtual void d18();
-    virtual void* Vfn4c(void* p);                            // +0x4c
+    virtual void* Vfn4c();                                   // +0x4c
 };
 struct cRandomGlobal {
     double RandomDouble();                                   // 0x009360d0
@@ -4816,8 +4816,8 @@ virtual void s17();
                                        CtxVec* out, int a, int b, int c);   // +0x48
 };
 AgentMgr* __cdecl FnB3d240();                        // 0x00b3d240
-struct Callback { void __thiscall FnAc8d40(); };     // 0x00ac8d40
-Callback* __stdcall FnB3d480(City* c);               // 0x00b3d480 (ret 4)
+struct Callback { void __thiscall FnAc8d40(City* pCity); };     // 0x00ac8d40 ret 4
+Callback* __cdecl FnB3d480();                        // 0x00b3d480 (ret 0)
 struct SimSingleton {                                // 0xc8 bytes
     char pad0[0xa8];
     u8   f0a8;                                       // +0xa8
@@ -4863,7 +4863,7 @@ cGameNounManager_s00be_9850* GetNounManager();         // 0x00b3d300
 cGameNounManager_s00be_9850* SpaceGameGet();           // 0x01002bd0
 int   GetPlayerEmpireID_s00be_9850();                  // 0x01021090
 struct cCivModeStrategy_s00be_9850 {
-    void FUN00cf9040(void* a, unsigned b, unsigned c, void* d);   // 0x00cf9040
+    void FUN00cf9040(void* a, unsigned b, unsigned c, void* d, int e, int f, int g);   // 0x00cf9040 ret 0x1c
 };
 cCivModeStrategy_s00be_9850* GetCivModeStrategy();     // 0x00cf74c0
 struct RandomLCG_s00be_9850 {
@@ -5126,7 +5126,7 @@ virtual void v8c();
 };
 void*    __cdecl NounManager_s00be_b6d0();                                    // 0x00b3d300
 int      __cdecl GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
-void*    __cdecl EventLog(uint32_t id, int a, uint32_t b);         // 0x00b3d3e0
+void*    __cdecl EventLog();                                       // 0x00b3d3e0
 uint32_t __cdecl FNV1_String16(const void* s, uint32_t hash, int len); // 0x00932f30
 float    __cdecl FUN_00b685e0(void* obj);                          // 0x00b685e0
 void     __cdecl FUN_00b69930(void* obj, float f, int a);          // 0x00b69930
@@ -5137,7 +5137,7 @@ struct TreeOps {                            // eastl rbtree node nuke
     void Nuke(void* node);                  // 0x009a9600
 };
 struct IdHash {                             // FUN_00bd8660
-    void* FindId(uint32_t id);
+    void* FindId();                         // 0x00bd8660 (fastcall in retail: ecx = object)
 };
 struct SimOps {                             // Sim
     void sub_beabb0();                      // 0x00beabb0
@@ -5145,7 +5145,7 @@ struct SimOps {                             // Sim
     void FUN_00bdbe50();                    // 0x00bdbe50
 };
 struct EventLogOps {                        // cSPUIEventLog
-    void RemoveAllEventsOfSameType();       // 0x00dd7620
+    void RemoveAllEventsOfSameType(uint32_t id, int a, uint32_t b);   // 0x00dd7620 ret 0xc
 };
 struct Sim_s00be_b6d0 {
     uint8_t pad_000[0x34];
@@ -9681,10 +9681,9 @@ void S::FUN_00be41b0()
     int* civ = ((int**)civs[0])[i];
     int* me = (int*)mp590;
     if (civ != me) {
-      int a = ((int (__thiscall*)(void*, int, float))VFn(me, 0x4c))(me, 0x5776d99, 1.0f);
+      int a = ((int (__thiscall*)(void*))VFn(me, 0x4c))(me);
       int b = ((int (__thiscall*)(void*))VFn(civ, 0x4c))(civ);
-      void* rm = FUN_00b3d2c0(b, a);
-      ((void (__thiscall*)(void*))FUN_00d06240)(rm);
+      ((RelMgrStub*)SP_RelationshipManager())->FUN_00d06240(b, a, 0x5776d99, 1.0f);
     }
   }
   char c = ((char (__thiscall*)(void*))VFn((char*)self + 0x120, 0x58))((char*)self + 0x120);
@@ -10066,8 +10065,7 @@ void cCity_s00be_6310::FUN_00be6900(char bSpawnEffect)
 
             // Pick the style model for this turret row and apply it.
             void* elem = *(void**)((char*)mVec528.mpBegin + a0);
-            void* style = ((cCityVtbl_s00be_6310*)this)->Vfn4c(elem);
-            ((cSimOrnament*)orn)->SetStyleModel((void*)0x2ae5ba7, style);
+            ((cSimOrnament*)orn)->SetStyleModel(0x2ae5ba7, ((cCityVtbl_s00be_6310*)this)->Vfn4c(), (int)elem);
 
             // Reset the ornament's transform sub-object.
             orn->mSub70.SetScale(1.0f);
@@ -10235,7 +10233,7 @@ void __thiscall City::Fn6f90()
     FnBDaf50();
     FnBD9710();
     FnBDbaa0();
-    FnB3d480(this)->FnAc8d40();
+    FnB3d480()->FnAc8d40(this);
     FnBDaea0();
     FnBD88c0();
 
@@ -10540,9 +10538,9 @@ void Sim::sub_be9980(int a1)
     void* noun = GetNounManager()->FUN00b25f40(key);
     void* civ  = GetNounManager()->GetPlayerCivilization();
     if (civ == this->p590) {
-        GetCivModeStrategy()->FUN00cf9040(this, 0xedd4a52f, 0x2bb7aff, V120M3(this, 0x2c, 0, 1, 0));
+        GetCivModeStrategy()->FUN00cf9040(this, 0xedd4a52f, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
     } else if (noun == civ) {
-        GetCivModeStrategy()->FUN00cf9040(this, 0x43d2843c, 0x2bb7aff, V120M3(this, 0x2c, 0, 1, 0));
+        GetCivModeStrategy()->FUN00cf9040(this, 0x43d2843c, 0x2bb7aff, V120M(this, 0x2c), 0, 1, 0);
     } else if (*((char*)noun + 0x8a) == 0) {
         this->sub_bd9a00(noun);
     }
@@ -11082,7 +11080,7 @@ void Sim_s00be_b6d0::sub_beb6d0()
         void* old  = *(void**)(base + i + 0x70);
         void* slot = *(void**)((char*)ids + (i >> 2) * 4);
         void* nu   = 0;
-        void* r    = ((IdHash*)slot)->FindId((uint32_t)(uintptr_t)slot);
+        void* r    = ((IdHash*)slot)->FindId();
         if (r) {
             void* fn = *(void**)(*(uint32_t*)r + 0x0c);
             nu = ((void* (__thiscall*)(void*, uint32_t))fn)(r, 0x01186577);
@@ -11107,7 +11105,7 @@ void Sim_s00be_b6d0::sub_beb6d0()
         if ((uint32_t)(t >> 32) == 0 && (uint32_t)t <= 999) {
             void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)sub_034 + 4))(sub_034);
             uint32_t h = FNV1_String16(s, 0x811c9dc5, 1);
-            ((EventLogOps*)EventLog(0x38320b95, 0, h))->RemoveAllEventsOfSameType();
+            ((EventLogOps*)EventLog())->RemoveAllEventsOfSameType(0x38320b95, 0, h);
         }
     }
 
