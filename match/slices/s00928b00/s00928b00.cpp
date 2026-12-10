@@ -568,7 +568,6 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
     }
     int count = 0;
     if (!EA_File_Exists(mName)) {
-    do_open:
         if (a3 == 3 || a3 == 5) {
             mnLastError = 0xcfde0004;
             return 0;
@@ -591,8 +590,6 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
                 break;
             }
         }
-        if (count == 0)
-            goto do_open;
         if (a3 == 1) {
             mnLastError = 0xcfde000a;
             return 0;
@@ -607,6 +604,7 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
     } else {
         this->FUN_00a80dd0(mpEnd, &fs);
     }
+    bool failed = false;
     {
         void* obj = mpEnd[-1];
         (*(void(__thiscall**)(void*))((char*)*(void**)obj + 4))(obj);
@@ -614,13 +612,8 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
         char ok = (*(char(__thiscall**)(void*, void*, u32, u32, u32))((char*)*(void**)obj2 + 0x4c))(
             obj2, buf, a3, a3, a4);
         if (!ok) {
-        fail:
-            void* obj3 = mpEnd[-1];
-            mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)obj3 + 0x14))(obj3);
-            FUN_00929290();
-            return 0;
-        }
-        if (a3 == 2 || a3 == 5) {
+            failed = true;
+        } else if (a3 == 2 || a3 == 5) {
             int i = 1;
             if (count > 1) {
                 do {
@@ -644,12 +637,20 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
                     void* obj5 = mpEnd[-1];
                     char ok2 = (*(char(__thiscall**)(void*, void*, u32, u32, u32))((char*)*(void**)obj5 + 0x4c))(
                         obj5, buf, 3, a3, a4);
-                    if (!ok2)
-                        goto fail;
+                    if (!ok2) {
+                        failed = true;
+                        break;
+                    }
                     i = i + 1;
                 } while (i < count);
             }
         }
+    }
+    if (failed) {
+        void* obj3 = mpEnd[-1];
+        mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)obj3 + 0x14))(obj3);
+        FUN_00929290();
+        return 0;
     }
     mnFlags = a3;
     mPad438[0] = a3;
@@ -757,27 +758,29 @@ char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
         want = (u32)(m >> 0x1e);
         wantOff = (u32)(m & 0x3fffffff) + 1;
     }
+    bool failed = false;
     while (want >= (u32)(mpEnd - mpBegin)) {
         u32 idx = (u32)(mpEnd - mpBegin) - 1;
         mnIndex = (int)idx;
         void* o = mpBegin[idx];
-        if (!(*(char(__thiscall**)(void*, u32, int))((char*)*(void**)o + 0x28))(o, 0x40000000, 0))
-            goto fail;
-        {
-            void* o2 = mpBegin[mnIndex];
-            if (!(*(char(__thiscall**)(void*, int, int))((char*)*(void**)o2 + 0x38))(o2, 0, 0))
-                goto fail;
+        if (!(*(char(__thiscall**)(void*, u32, int))((char*)*(void**)o + 0x28))(o, 0x40000000, 0)) {
+            failed = true;
+            break;
+        }
+        void* o2 = mpBegin[mnIndex];
+        if (!(*(char(__thiscall**)(void*, int, int))((char*)*(void**)o2 + 0x38))(o2, 0, 0)) {
+            failed = true;
+            break;
         }
         FUN_00929310();
     }
-    mnIndex = (int)want;
-    mnOffset = wantOff;
-    {
+    if (!failed) {
+        mnIndex = (int)want;
+        mnOffset = wantOff;
         void* o = mpBegin[want];
         if ((*(char(__thiscall**)(void*, u32, int))((char*)*(void**)o + 0x28))(o, wantOff, 0))
             return 1;
     }
-fail:
     {
         void* o = mpBegin[mnIndex];
         mnLastError = (*(u32(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
