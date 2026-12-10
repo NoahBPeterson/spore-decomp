@@ -25,13 +25,13 @@ extern void FUN_013c9e00(void);   // reverse-release callback for the second lay
 
 // posse state used by the ring/offset initializers
 extern float g_posseBase;         // 0x15b625c
-extern float g_pfo_048;           // 0x16dc048
-extern float g_pfo_04c;           // 0x16dc04c
-extern float g_pfo_050;           // 0x16dc050
-extern float g_pfo_054;           // 0x16dc054
-extern float g_pfo_058;           // 0x16dc058
-extern float g_pfo_05c;           // 0x16dc05c
-extern float g_pfo_out[15];       // 0x16dc060
+extern float g_16dc048;           // 0x16dc048
+extern float g_16dc04c;           // 0x16dc04c
+extern float g_16dc050;           // 0x16dc050
+extern float g_16dc054;           // 0x16dc054
+extern float g_16dc058;           // 0x16dc058
+extern float g_16dc05c;           // 0x16dc05c
+extern float g_16dc060[15];       // 0x16dc060
 extern float g_ring_0;            // 0x16dba24
 extern float g_ring_1;            // 0x16dba28
 extern float g_ring_2;            // 0x16dba30
@@ -180,107 +180,120 @@ void init_16d6d70()
 }
 
 // @ 0x013921c0
+// Eight-neighbour direction table: 24 unit-ish vectors built from 1/sqrt(2), -1/sqrt(2) and zero.
+extern double g_13f1298;       // 0x013f1298: 2.0
+extern float  g_13eb1bc;       // 0x013eb1bc: -1.0
+extern float  g_13f7120;       // 0x013f7120: -0.0
+extern float  g_16d6fa8[72];   // 0x016d6fa8
 void init_16d6fa8()
 {
-    *(float*)0x016d6fa8 = 0.0f;
-    *(float*)0x016d6fac = -0.70710678f;
-    *(float*)0x016d6fb0 = 0.70710678f;
-    *(float*)0x016d6fb4 = 0.70710678f;
-    *(float*)0x016d6fb8 = 0.0f;
-    *(float*)0x016d6fbc = 0.70710678f;
-    *(float*)0x016d6fc0 = 0.0f;
-    *(float*)0x016d6fc4 = 0.70710678f;
-    *(float*)0x016d6fc8 = 0.70710678f;
-    *(float*)0x016d6fcc = -0.70710678f;
-    *(float*)0x016d6fd0 = 0.0f;
-    *(float*)0x016d6fd4 = 0.70710678f;
-    *(float*)0x016d6fd8 = 0.0f;
-    *(float*)0x016d6fdc = -0.70710678f;
-    *(float*)0x016d6fe0 = -0.70710678f;
-    *(float*)0x016d6fe4 = 0.70710678f;
-    *(float*)0x016d6fe8 = 0.0f;
-    *(float*)0x016d6fec = -0.70710678f;
-    *(float*)0x016d6ff0 = 0.0f;
-    *(float*)0x016d6ff4 = 0.70710678f;
-    *(float*)0x016d6ff8 = -0.70710678f;
-    *(float*)0x016d6ffc = -0.70710678f;
-    *(float*)0x016d7000 = 0.0f;
-    *(float*)0x016d7004 = -0.70710678f;
-    *(float*)0x016d7008 = 0.70710678f;
-    *(float*)0x016d700c = -0.70710678f;
-    *(float*)0x016d7010 = 0.0f;
-    *(float*)0x016d7014 = 0.70710678f;
-    *(float*)0x016d7018 = 0.0f;
-    *(float*)0x016d701c = 0.70710678f;
-    *(float*)0x016d7020 = 0.70710678f;
-    *(float*)0x016d7024 = 0.70710678f;
-    *(float*)0x016d7028 = 0.0f;
-    *(float*)0x016d702c = 0.70710678f;
-    *(float*)0x016d7030 = 0.0f;
-    *(float*)0x016d7034 = -0.70710678f;
-    *(float*)0x016d7038 = -0.70710678f;
-    *(float*)0x016d703c = -0.70710678f;
-    *(float*)0x016d7040 = 0.0f;
-    *(float*)0x016d7044 = -0.70710678f;
-    *(float*)0x016d7048 = 0.0f;
-    *(float*)0x016d704c = 0.70710678f;
-    *(float*)0x016d7050 = -0.70710678f;
-    *(float*)0x016d7054 = 0.70710678f;
-    *(float*)0x016d7058 = 0.0f;
-    *(float*)0x016d705c = -0.70710678f;
-    *(float*)0x016d7060 = 0.0f;
-    *(float*)0x016d7064 = -0.70710678f;
-    *(float*)0x016d7068 = -0.70710678f;
-    *(float*)0x016d706c = 0.70710678f;
-    *(float*)0x016d7070 = 0.0f;
-    *(float*)0x016d7074 = -0.0f;
-    *(float*)0x016d7078 = 0.70710678f;
-    *(float*)0x016d707c = 0.70710678f;
-    *(float*)0x016d7080 = 0.70710678f;
-    *(float*)0x016d7084 = 0.70710678f;
-    *(float*)0x016d7088 = 0.0f;
-    *(float*)0x016d708c = 0.0f;
-    *(float*)0x016d7090 = 0.70710678f;
-    *(float*)0x016d7094 = -0.70710678f;
-    *(float*)0x016d7098 = -0.70710678f;
-    *(float*)0x016d709c = -0.70710678f;
-    *(float*)0x016d70a0 = 0.0f;
-    *(float*)0x016d70a4 = 0.0f;
-    *(float*)0x016d70a8 = -0.70710678f;
-    *(float*)0x016d70ac = 0.70710678f;
-    *(float*)0x016d70b0 = 0.70710678f;
-    *(float*)0x016d70b4 = -0.70710678f;
-    *(float*)0x016d70b8 = 0.0f;
-    *(float*)0x016d70bc = 0.0f;
-    *(float*)0x016d70c0 = -0.70710678f;
-    *(float*)0x016d70c4 = -0.70710678f;
+    float s = (float)(1.0 / sqrt(g_13f1298));
+    float zero = 0.0f;
+    float neg1 = g_13eb1bc;
+    g_16d6fa8[0] = s * zero;
+    g_16d6fa8[1] = s * neg1;
+    g_16d6fa8[4] = s * zero;
+    g_16d6fa8[5] = s;
+    g_16d6fa8[8] = s;
+    g_16d6fa8[10] = s * zero;
+    g_16d6fa8[6] = s * zero;
+    g_16d6fa8[9] = s * neg1;
+    g_16d6fa8[2] = s;
+    g_16d6fa8[3] = s;
+    g_16d6fa8[7] = s;
+    g_16d6fa8[11] = s;
+    g_16d6fa8[14] = s * neg1;
+    g_16d6fa8[12] = s * zero;
+    g_16d6fa8[13] = s * neg1;
+    g_16d6fa8[17] = s * neg1;
+    g_16d6fa8[16] = s * zero;
+    g_16d6fa8[20] = s * neg1;
+    g_16d6fa8[18] = s * zero;
+    g_16d6fa8[22] = s * zero;
+    g_16d6fa8[15] = s;
+    g_16d6fa8[19] = s;
+    g_16d6fa8[23] = s * neg1;
+    g_16d6fa8[21] = s * neg1;
+    g_16d6fa8[26] = s * zero;
+    g_16d6fa8[25] = s * neg1;
+    g_16d6fa8[28] = s * zero;
+    g_16d6fa8[24] = s;
+    g_16d6fa8[27] = s;
+    g_16d6fa8[29] = s;
+    g_16d6fa8[30] = s;
+    g_16d6fa8[32] = s * zero;
+    g_16d6fa8[34] = s * zero;
+    g_16d6fa8[35] = s * neg1;
+    g_16d6fa8[31] = s;
+    g_16d6fa8[33] = s;
+    g_16d6fa8[38] = s * zero;
+    g_16d6fa8[37] = s * neg1;
+    g_16d6fa8[39] = s * neg1;
+    g_16d6fa8[40] = s * zero;
+    g_16d6fa8[44] = s * zero;
+    g_16d6fa8[42] = s * neg1;
+    g_16d6fa8[36] = s * neg1;
+    g_16d6fa8[41] = s;
+    g_16d6fa8[43] = s;
+    g_16d6fa8[46] = s * zero;
+    g_16d6fa8[47] = s * neg1;
+    g_16d6fa8[45] = s * neg1;
+    g_16d6fa8[50] = s * zero;
+    g_16d6fa8[48] = s * neg1;
+    g_16d6fa8[51] = s * g_13f7120;
+    g_16d6fa8[56] = s * zero;
+    g_16d6fa8[53] = s;
+    g_16d6fa8[54] = s;
+    g_16d6fa8[59] = s * neg1;
+    g_16d6fa8[57] = s * zero;
+    g_16d6fa8[62] = s * zero;
+    g_16d6fa8[49] = s;
+    g_16d6fa8[52] = s;
+    g_16d6fa8[55] = s;
+    g_16d6fa8[58] = s;
+    g_16d6fa8[61] = s * neg1;
+    g_16d6fa8[60] = s * neg1;
+    g_16d6fa8[63] = s * zero;
+    g_16d6fa8[64] = s * neg1;
+    g_16d6fa8[65] = s;
+    g_16d6fa8[68] = s * zero;
+    g_16d6fa8[66] = s;
+    g_16d6fa8[67] = s * neg1;
+    g_16d6fa8[69] = s * zero;
+    g_16d6fa8[70] = s * neg1;
+    g_16d6fa8[71] = s * neg1;
 }
 
 // @ 0x0139bde0
+extern const float g_1471064;   // 0x01471064: 0.5
+extern const float g_13ec434;   // 0x013ec434: 0.4
+extern const float g_140ced0;   // 0x0140ced0: -0.4
+extern const float g_1486374;   // 0x01486374: 0.8
+extern const float g_1457c90;   // 0x01457c90: -0.8
 void PosseFlockOffsetsInit()
 {
-    float ix = g_pfo_048, iy = g_pfo_04c, iz = g_pfo_050;
-    float vx = g_pfo_054, vy = g_pfo_058, vz = g_pfo_05c;
+    float ix = g_16dc048, iy = g_16dc04c, iz = g_16dc050;
+    float vx = g_16dc054, vy = g_16dc058, vz = g_16dc05c;
 
-    float ax = ix * 0.5f;
-    float ay = iy * 0.5f;
-    float az = iz * 0.5f;
+    float ax = ix * g_1471064;
+    float ay = iy * g_1471064;
+    float az = iz * g_1471064;
 
-    g_pfo_out[0] = vx * 0.4f - ax;
-    g_pfo_out[1] = vy * 0.4f - ay;
-    g_pfo_out[2] = vz * 0.4f - az;
-    g_pfo_out[3] = vx * -0.4f - ax;
-    g_pfo_out[4] = vy * -0.4f - ay;
-    g_pfo_out[5] = vz * -0.4f - az;
-    g_pfo_out[6] = vx * 0.8f - ix;
-    g_pfo_out[7] = vy * 0.8f - iy;
-    g_pfo_out[8] = vz * 0.8f - iz;
-    g_pfo_out[9] = vx * 0.0f - ix;
-    g_pfo_out[10] = vy * 0.0f - iy;
-    g_pfo_out[11] = vz * 0.0f - iz;
-    g_pfo_out[12] = vx * -0.8f - ix;
-    g_pfo_out[13] = vy * -0.8f - iy;
-    g_pfo_out[14] = vz * -0.8f - iz;
+    g_16dc060[0] = vx * g_13ec434 - ax;
+    g_16dc060[1] = vy * g_13ec434 - ay;
+    g_16dc060[2] = vz * g_13ec434 - az;
+    g_16dc060[3] = vx * g_140ced0 - ax;
+    g_16dc060[4] = vy * g_140ced0 - ay;
+    g_16dc060[5] = vz * g_140ced0 - az;
+    g_16dc060[6] = vx * g_1486374 - ix;
+    g_16dc060[7] = vy * g_1486374 - iy;
+    g_16dc060[8] = vz * g_1486374 - iz;
+    g_16dc060[9] = vx * 0.0f - ix;
+    g_16dc060[10] = vy * 0.0f - iy;
+    g_16dc060[11] = vz * 0.0f - iz;
+    g_16dc060[12] = vx * g_1457c90 - ix;
+    g_16dc060[13] = vy * g_1457c90 - iy;
+    g_16dc060[14] = vz * g_1457c90 - iz;
 }
 
 // @ 0x0139bfe0

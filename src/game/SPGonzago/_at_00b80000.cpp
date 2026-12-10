@@ -35,6 +35,12 @@ extern "C" char g_13eb1bc[];          // 0x013eb1bc
 extern "C" char g_16882ac[];          // 0x016882ac
 extern "C" char g_16882b0[];          // 0x016882b0
 extern "C" char g_16882b4[];          // 0x016882b4
+extern "C" char g_13ebcdc[];          // 0x013ebcdc PropBaseA22 vtable
+extern "C" char g_14655a0[];          // 0x014655a0 Editor::cPropertyList vtable
+extern "C" char g_1667bac[];          // 0x01667bac eastl::gEmptyString16
+extern "C" char g_156b730[];          // 0x0156b730
+extern "C" char g_156b734[];          // 0x0156b734
+extern "C" char g_156b738[];          // 0x0156b738
 extern "C" uint32_t* __cdecl Memset32(uint32_t* pDst, uint32_t nValue, int nCount);  // 0x0092cb00
 extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f48af0
 #include <math.h>
@@ -669,7 +675,7 @@ struct cPropertyList : GmeEditorResBase {
     uint32_t m198, m19c, m1a0;         // +0x198
     uint32_t m1a4, m1a8, m1ac;         // +0x1a4
 
-    void Ctor();
+    cPropertyList* Ctor();   // returns this, like every constructor
     void Dtor();
     cPropertyList& operator=(const cPropertyList& o);
     cPropertyList& AssignCopy(const cPropertyList& o);
@@ -1211,26 +1217,26 @@ void* __cdecl FUN_00b8e0f0(void** out, const cBioElem* first, const cBioElem* la
 }
 
 // @ 0x00b8e180
-void cPropertyList::Ctor()
+cPropertyList* cPropertyList::Ctor()
 {
     undefined4* p = (undefined4*)this;
-    p[0] = (undefined4)0x013ebcdc;       // PropBaseA22 vtable
+    p[0] = (undefined4)g_13ebcdc;      // PropBaseA22 vtable
     _InterlockedExchange((volatile long*)(p + 1), 0);
     p[2] = 0;
     p[3] = 0;
     p[4] = 0;
     p[5] = 0;
-    p[0] = (undefined4)0x014655a0;       // Editor::cPropertyList vtable
-    p[8] = (undefined4)0x01667bae;
-    p[6] = (undefined4)0x01667bac;       // eastl::gEmptyString16
-    p[7] = (undefined4)0x01667bac;
+    p[0] = (undefined4)g_14655a0;       // Editor::cPropertyList vtable
+    p[8] = (undefined4)(g_1667bac + 2);
+    p[6] = (undefined4)g_1667bac;      // eastl::gEmptyString16
+    p[7] = (undefined4)g_1667bac;
     p[0xb] = 0;
     p[10] = 0xffffffff;
     *((uint8_t*)p + 0x30) = 1;
     *((uint8_t*)p + 0x98) = 1;
-    *((float*)p + 0x27) = *(const float*)0x0156b730;
-    *((float*)p + 0x28) = *(const float*)0x0156b734;
-    *((float*)p + 0x29) = *(const float*)0x0156b738;
+    *((float*)p + 0x27) = *(const float*)g_156b730;
+    *((float*)p + 0x28) = *(const float*)g_156b734;
+    *((float*)p + 0x29) = *(const float*)g_156b738;
     *((float*)p + 0x2a) = *(const float*)g_1485720;
     *((float*)p + 0x2c) = *(const float*)g_13eb1bc;
     *((float*)p + 0x2d) = *((float*)p + 0x2c);
@@ -1242,7 +1248,7 @@ void cPropertyList::Ctor()
     p[0x39] = 0; p[0x3a] = 0; p[0x3b] = 0;
     p[0x3e] = 0; p[0x3f] = 0; p[0x40] = 0;
     p[0x44] = 0; p[0x45] = 0; p[0x46] = 0;
-    p[0x49] = 0; p[0x4a] = 0; p[0x4b] = 0;
+    p[0x49] = 0; *((float*)p + 0x4a) = 0.0f; *((float*)p + 0x4b) = 0.0f;
     *((uint8_t*)p + 0x130) = 0;
     p[0x4d] = 0; p[0x4e] = 0; p[0x4f] = 0;
     p[0x52] = 0; p[0x53] = 0; p[0x54] = 0;
@@ -1254,6 +1260,7 @@ void cPropertyList::Ctor()
     p[0x67] = *(const uint32_t*)g_16882b0;
     p[0x68] = *(const uint32_t*)g_16882b4;
     p[0x69] = 0; p[0x6a] = 0; p[0x6b] = 0;
+    return this;
 }
 
 // @ 0x00b8e3f0
