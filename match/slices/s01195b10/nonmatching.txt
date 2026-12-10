@@ -1,2 +1,6 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
 011964f0  180  X509_check_purpose: complete translation; cl lays out the early return / -1 paths differently and shortens the id-1 range check
+011984b0  119  ASN1 ex-clear dispatcher: complete, but it forwards a value in EAX to FUN_01198420, a convention cl will not reproduce from C
+
+01198420 n/a other: asn1_item_clear (OpenSSL tasn_fre.c) with asn1_template_clear folded in, the whole body written: item type switch, template/extern/primitive arms, tail loop through the template item. Retail passes the item in eax and the slot in edx (LTCG), here __fastcall puts the item in ecx; the instructions are the same otherwise (ecx/eax swapped).
+01197550 n/a other: asn1_template_ex_i2d (OpenSSL tasn_enc.c) written in full: tagging from template or arguments, SET OF/SEQUENCE OF with ASN1_object_size/ASN1_put_object/asn1_set_seq_out, EXPLICIT tagging, and the plain ASN1_item_ex_i2d tail. Retail takes the tag in eax (LTCG), ours takes it as the fourth stack argument (pval, out, tt, tag, iclass); 695 vs 685 bytes.

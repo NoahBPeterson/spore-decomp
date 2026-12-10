@@ -34,9 +34,9 @@ extern void* DAT_016f2134;
 extern char DAT_015cd938;
 extern void* DAT_015cd944;
 
-// @ 0x011965f0  (DH_new)
+// DH_new at 0x011965f0 (defined below)
 void* __cdecl FUN_011965f0(int param_1);
-// @ 0x01198420  (asn1_ex_clear / primitive free, custom eax convention)
+// asn1_item_clear at 0x01198420 (defined below)
 void __fastcall FUN_01198420(void* in_eax, void* in_edx);
 
 // ---------------------------------------------------------------------------
@@ -222,17 +222,154 @@ int __cdecl FUN_01196d20(void)
 // ---------------------------------------------------------------------------
 // @ 0x01197550  (not reconstructed; see partial.txt)
 // ---------------------------------------------------------------------------
-int __cdecl FUN_01197550(void)
+// asn1_template_ex_i2d (OpenSSL 0.9.8g tasn_enc.c). Retail takes the tag in eax and the other four on the stack;
+// the arguments are taken here in the natural order (pval, out, tt, tag, iclass).
+struct Asn1Item;
+struct Asn1Template { unsigned flags; int tag; unsigned offset; const char* field; const Asn1Item* item; };
+int  __cdecl sk_num(void* st);
+int  __cdecl ASN1_item_ex_i2d(void** pval, unsigned char** out, const Asn1Item* it, int tag, int aclass);
+int  __cdecl ASN1_object_size(int constructed, int length, int tag);
+void __cdecl ASN1_put_object(unsigned char** pp, int constructed, int length, int tag, int xclass);
+void __cdecl ASN1_put_eoc(unsigned char** pp);
+void __cdecl asn1_set_seq_out(void* sk, unsigned char** out, int skcontlen, const Asn1Item* item, int do_sort, int iclass);
+
+int __cdecl FUN_01197550(void** pval, unsigned char** out, const Asn1Template* tt, int tag, int iclass)
 {
-    return 0;
+    int i, ret, ttag, tclass, ndef;
+    int flags = (int)tt->flags;
+    if ((flags & 0x18) != 0) {
+        if (tag != -1)
+            return -1;
+        ttag = tt->tag;
+        tclass = flags & 0xc0;
+    } else if (tag != -1) {
+        ttag = tag;
+        tclass = iclass & 0xc0;
+    } else {
+        ttag = -1;
+        tclass = 0;
+    }
+    iclass &= ~0xc0;
+    if ((flags & 0x800) != 0 && (iclass & 0x800) != 0)
+        ndef = 2;
+    else
+        ndef = 1;
+
+    if ((flags & 6) != 0) {
+        void* sk = *pval;
+        int isset, sktag, skaclass, skcontlen, sklen;
+        void* skitem;
+        if (sk == 0)
+            return 0;
+        if ((flags & 2) != 0) {
+            isset = 1;
+            if ((flags & 4) != 0)
+                isset = 2;
+        } else {
+            isset = 0;
+        }
+        if (ttag != -1 && (flags & 0x10) == 0) {
+            sktag = ttag;
+            skaclass = tclass;
+        } else {
+            skaclass = 0;
+            if (isset)
+                sktag = 17;
+            else
+                sktag = 16;
+        }
+        skcontlen = 0;
+        for (i = 0; i < sk_num(sk); i++) {
+            skitem = sk_value(sk, i);
+            skcontlen += ASN1_item_ex_i2d(&skitem, 0, tt->item, -1, iclass);
+        }
+        sklen = ASN1_object_size(ndef, skcontlen, sktag);
+        if ((flags & 0x10) != 0)
+            ret = ASN1_object_size(ndef, sklen, ttag);
+        else
+            ret = sklen;
+        if (out == 0)
+            return ret;
+        if ((flags & 0x10) != 0)
+            ASN1_put_object(out, ndef, sklen, ttag, tclass);
+        ASN1_put_object(out, ndef, skcontlen, sktag, skaclass);
+        asn1_set_seq_out(sk, out, skcontlen, tt->item, isset, iclass);
+        if (ndef == 2) {
+            ASN1_put_eoc(out);
+            if ((flags & 0x10) != 0)
+                ASN1_put_eoc(out);
+        }
+        return ret;
+    }
+
+    if ((flags & 0x10) != 0) {
+        i = ASN1_item_ex_i2d(pval, 0, tt->item, -1, iclass);
+        if (i == 0)
+            return 0;
+        ret = ASN1_object_size(ndef, i, ttag);
+        if (out != 0) {
+            ASN1_put_object(out, ndef, i, ttag, tclass);
+            ASN1_item_ex_i2d(pval, out, tt->item, -1, iclass);
+            if (ndef == 2)
+                ASN1_put_eoc(out);
+        }
+        return ret;
+    }
+    return ASN1_item_ex_i2d(pval, out, tt->item, ttag, tclass | iclass);
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x01198420  (asn1 primitive clear; custom eax register convention -- only a stub)
 // ---------------------------------------------------------------------------
+struct Asn1ExternFuncs { void* appData; void* newFn; void* freeFn; void (__cdecl* clearFn)(void** pval, const Asn1Item* it); };
+struct Asn1Item {
+    signed char itype; char pad[3];
+    int utype;
+    const Asn1Template* templates;   // +8
+    int tcount;
+    const Asn1ExternFuncs* funcs;    // +0x10
+};
+void __cdecl FUN_011981d0(void** pval, const Asn1Item* it);   // asn1_primitive_clear
+
+// asn1_item_clear (OpenSSL tasn_fre.c) with asn1_template_clear folded in. Retail passes the item in eax and
+// the value slot in edx; here: ecx = item, edx = pval (the same convention as the caller above).
 __declspec(noinline) void __fastcall FUN_01198420(void* in_eax, void* in_edx)
 {
-    (void)in_eax; (void)in_edx;
+    const Asn1Item* it = (const Asn1Item*)in_eax;
+    void** pval = (void**)in_edx;
+    for (;;) {
+        switch (it->itype) {
+        case 0: {
+            const Asn1Template* tt = it->templates;
+            if (tt == 0) {
+                FUN_011981d0(pval, it);
+                return;
+            }
+            if ((tt->flags & 0x306) != 0) {
+                *pval = 0;
+                return;
+            }
+            it = tt->item;
+            continue;
+        }
+        case 4: {
+            const Asn1ExternFuncs* ef = it->funcs;
+            if (ef != 0 && ef->clearFn != 0)
+                ef->clearFn(pval, it);
+            else
+                *pval = 0;
+            return;
+        }
+        case 5:
+            FUN_011981d0(pval, it);
+            return;
+        case 1: case 2: case 3: case 6:
+            *pval = 0;
+            return;
+        default:
+            return;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

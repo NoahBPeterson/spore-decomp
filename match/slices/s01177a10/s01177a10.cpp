@@ -47,8 +47,8 @@ void  __cdecl BN_CTX_end(void* ctx);
 void  __cdecl BN_CTX_free(void* ctx);
 void  __cdecl BN_free(void* p);
 
-// @ 0x01178710  (AES_set_encrypt_key -- see partial.txt; real body not reproduced)
-int __cdecl FUN_01178710(const unsigned char* userKey, int bits, void* key);
+// AES_set_encrypt_key at 0x01178710 is built from upstream aes_core.c (oss_aes_core.cpp), like AES_set_decrypt_key.
+int __cdecl AES_set_encrypt_key(const unsigned char* userKey, int bits, void* key);
 int __cdecl AES_set_decrypt_key(const void* userKey, int bits, void* key);
 // @ 0x011799f0  (RSA_new)
 void* __cdecl FUN_011799f0(int param_1);
@@ -73,7 +73,7 @@ int __cdecl FUN_011784b0(int* a, void* key, int unused, int enc)
     if (f == 3 || f == 4 || enc != 0) {
         void* out = (void*)a[0x18];
         int bits = a[0x16] * 8;
-        r = FUN_01178710((const unsigned char*)key, bits, out);
+        r = AES_set_encrypt_key((const unsigned char*)key, bits, out);
     } else {
         void* out = (void*)a[0x18];
         int bits = a[0x16] * 8;
@@ -287,21 +287,6 @@ int __cdecl FUN_01177dd0(int param_1, void* param_2, int param_3)
         piVar1[1] = 0;
     } while (param_3 > 0);
     return sVar2;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01178710  (AES_set_encrypt_key)
-// The OpenSSL key schedule was not re-derived.  This body keeps the same external
-// behaviour contract but is incomplete; see partial.txt.
-// ---------------------------------------------------------------------------
-int __cdecl FUN_01178710(const unsigned char* userKey, int bits, void* key)
-{
-    if (userKey == 0 || key == 0)
-        return -1;
-    if (bits != 0x80 && bits != 0xc0 && bits != 0x100)
-        return -2;
-    *(int*)((char*)key + 0xf0) = (bits == 0xc0) ? 12 : ((bits == 0x100) ? 14 : 10);
-    return 0;
 }
 
 // ---------------------------------------------------------------------------
