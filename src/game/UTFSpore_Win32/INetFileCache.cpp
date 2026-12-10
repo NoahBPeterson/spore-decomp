@@ -503,7 +503,7 @@ struct HT {
 struct MemBuf {                    // object held in Info::mpMemoryStream when cached in RAM
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
-    virtual int  Slot7(const char* pName);   // +0x1c
+    virtual int  GetSize();                  // +0x1c
     void* mpData;                            // +4 (after vptr)
 };
 Pair_s0094_8de0 MakePair(String key, Info info);                              // 0x948780 (by-value args, returns by sret)
@@ -570,7 +570,7 @@ using EA::Internet::INetFileCache_s0094_8de0;
 bool __cdecl IniFileCallbackFunction(const wchar_t* pKey, const wchar_t* pValue, void* pCache);
 bool __cdecl MIMEStringToMIMETypes(const char* s, uint* pA, uint* pB, int len);   // 0x94a3f0
 struct RawMem {                                                      // raw storage, constructed via thiscall ctors
-    IStream* MemoryStream_Ctor(void* pData, int size);              // 0x93c270
+    IStream* MemoryStream_Ctor(void* pData, int size, const char* pName); // 0x93c270
     IStream* FileStream_Ctor(const wchar_t* path);                  // 0x931e10
 };
 inline ListNode* FindReverse(ListNode* first, ListNode* last, IStream* value) {
@@ -1367,7 +1367,7 @@ bool EA::Internet::INetFileCache_s0094_8de0::GetCachedDataStream(const char* pUR
             if (pMem) {
                 MemBuf* pSrc = (MemBuf*)pNode->mValue.second.mpMemoryStream;
                 void* pData = pSrc->mpData;
-                IStream* pNew = ((RawMem*)pMem)->MemoryStream_Ctor(pData, pSrc->Slot7("UTFInternet/INetFileCache/MemoryStream"));
+                IStream* pNew = ((RawMem*)pMem)->MemoryStream_Ctor(pData, pSrc->GetSize(), "UTFInternet/INetFileCache/MemoryStream");
                 if (pNew) {
                     pNew->AddRef();
                     pNew->AddRef();
