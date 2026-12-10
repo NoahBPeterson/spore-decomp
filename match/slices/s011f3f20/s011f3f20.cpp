@@ -34,7 +34,7 @@ void FUN_011fb220(); void FUN_011fb1c0(); void FUN_011fb1f0(); void FUN_011fa370
 void FUN_011fa310(); void FUN_011fa630(); void FUN_011fa4f0(); void FUN_011fa5a0();
 void FUN_011fa480(); void FUN_011fa6d0(); void FUN_011fa8c0(); void FUN_011fa8f0();
 void FUN_011fa920(); void FUN_011fa9d0(); void FUN_011faa50(); void FUN_011faa80();
-void FUN_011fbea0(); void FUN_011fab10(); void FUN_011fab60(); void FUN_011fab90();
+void FUN_011fbea0(); void FUN_011faae0(); void FUN_011fab10(); void FUN_011fab60(); void FUN_011fab90();
 void FUN_011fbf50(); void FUN_011fcbc0(); void FUN_011fac30(); void FUN_011fc040();
 void FUN_011fc120(); void FUN_011fad70(); void FUN_011fc200(); void FUN_011face0();
 void FUN_011fc3d0(); void FUN_011fae40(); void FUN_011fcc70(); void FUN_011faea0();
@@ -119,7 +119,7 @@ Shader* __cdecl ShaderConstruct(Shader* s, u32 id, u32 geomType, u32 flags, u32 
                                 u32 vsMin, u32 vsMax, u32 psMin, u32 psMax); // 0x11f4440
 int  __cdecl ShaderDispatch();             // 0x11f42f0
 int  __cdecl ShaderCleanup();              // 0x11f4420
-Shader* __cdecl GetDefaultShader();        // 0x11f45d0
+__declspec(noinline) Shader* __cdecl GetDefaultShader();        // 0x11f45d0
 void __cdecl ReleaseDefaultShader();       // 0x11f45a0
 void __cdecl InitShaderTable();            // 0x11f4630
 
@@ -320,7 +320,7 @@ void __cdecl ReleaseDefaultShader()
 
 // ===========================================================================
 // @ 0x011f45d0
-Shader* __cdecl GetDefaultShader()
+__declspec(noinline) Shader* __cdecl GetDefaultShader()
 {
     u32 id = g_defaultShader.m_id;
     if (id == 0) {
@@ -343,6 +343,19 @@ void __cdecl RegisterArenaReadCallbacks()
 }
 
 // ===========================================================================
+// One table row, written the way SetShaderDef (0x011f4270) writes it; retail has it inlined here.
+static __forceinline void DefineShader(u16 id, u32 a, u32 b, u32 c, u32 d)
+{
+    g_shaderDefs[id].p10 = a;
+    g_shaderDefs[id].p14 = b;
+    g_shaderDefs[id].p18 = c;
+    g_shaderDefs[id].m_id = id;
+    g_shaderDefs[id].f04 = 0;
+    g_shaderDefs[id].f08 = 0;
+    g_shaderDefs[id].f09 = 0;
+    g_shaderDefs[id].p1c = d;
+}
+
 // @ 0x011f4630
 void __cdecl InitShaderTable()
 {
@@ -350,56 +363,48 @@ void __cdecl InitShaderTable()
         *p = 0;
     }
 
-    g_shaderDefs[3].p10 = (u32)&FUN_011fb220;
-    g_shaderDefs[3].p14 = (u32)&FUN_011fb220;
-    g_shaderDefs[3].p18 = (u32)&FUN_011fb220;
-    g_shaderDefs[3].p1c = 0;
-    g_shaderDefs[3].m_id = 3;
-    g_shaderDefs[3].f04 = 0;
-    g_shaderDefs[3].f08 = 0;
-    g_shaderDefs[3].f09 = 0;
-
-    g_shaderDefs[4].p10 = (u32)&FUN_011fb1c0;
-    g_shaderDefs[4].p14 = (u32)&FUN_011fb1f0;
-    g_shaderDefs[4].p18 = (u32)&FUN_011fb1f0;
-    g_shaderDefs[4].p1c = (u32)&FUN_011fa370;
-    g_shaderDefs[4].m_id = 4;
-    g_shaderDefs[4].f04 = 0;
-    g_shaderDefs[4].f08 = 0;
-    g_shaderDefs[4].f09 = 0;
-
-    g_shaderDefs[5].p10 = (u32)&FUN_011fb220;
-    g_shaderDefs[5].p14 = (u32)&FUN_011fb220;
-    g_shaderDefs[5].p18 = (u32)&FUN_011fb220;
-    g_shaderDefs[5].m_id = 5;
-    g_shaderDefs[5].f04 = 0;
-    g_shaderDefs[5].f08 = 0;
-    g_shaderDefs[5].f09 = 0;
-    g_shaderDefs[5].p1c = (u32)&FUN_011fa310;
-
-    static const u32 kP1c[40] = {
-        (u32)&FUN_011fa310, (u32)&FUN_011fa630, (u32)&FUN_011fa4f0, (u32)&FUN_011fa5a0,
-        (u32)&FUN_011fa480, (u32)&FUN_011fa6d0, (u32)&FUN_011fa8c0, (u32)&FUN_011fa8f0,
-        (u32)&FUN_011fa920, (u32)&FUN_011fa9d0, (u32)&FUN_011faa50, (u32)&FUN_011faa80,
-        (u32)&FUN_011fbea0, (u32)&FUN_011fab10, (u32)&FUN_011fab60, (u32)&FUN_011fbea0,
-        (u32)&FUN_011fab90, (u32)&FUN_011fbf50, (u32)&FUN_011fcbc0, (u32)&FUN_011fac30,
-        (u32)&FUN_011fc040, (u32)&FUN_011fc120, (u32)&FUN_011fad70, (u32)&FUN_011fc200,
-        (u32)&FUN_011face0, (u32)&FUN_011fc3d0, (u32)&FUN_011fae40, (u32)&FUN_011fcc70,
-        (u32)&FUN_011faea0, (u32)&FUN_011faf00, (u32)&FUN_011faf30, (u32)&FUN_011faf60,
-        (u32)&FUN_011fc470, (u32)&FUN_011faf90, (u32)&FUN_011fb030, (u32)&FUN_011fb0f0,
-        (u32)&FUN_011fbce0, (u32)&FUN_011fbda0, (u32)&FUN_011fbbf0, (u32)&FUN_011fa410,
-    };
-    for (int i = 6; i <= 44; ++i) {
-        ShaderDef* e = &g_shaderDefs[i];
-        e->p10 = 0;
-        e->p14 = 0;
-        e->p18 = 0;
-        e->m_id = (u16)i;
-        e->f04 = 0;
-        e->f08 = 0;
-        e->f09 = 0;
-        e->p1c = kP1c[i - 5];
-    }
+    DefineShader(3, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, 0);
+    DefineShader(4, (u32)&FUN_011fb1c0, (u32)&FUN_011fb1f0, (u32)&FUN_011fb1f0, (u32)&FUN_011fa370);
+    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fa310);
+    DefineShader(6, 0, 0, 0, (u32)&FUN_011fa630);
+    DefineShader(7, 0, 0, 0, (u32)&FUN_011fa4f0);
+    DefineShader(8, 0, 0, 0, (u32)&FUN_011fa5a0);
+    DefineShader(9, 0, 0, 0, (u32)&FUN_011fa480);
+    DefineShader(10, 0, 0, 0, (u32)&FUN_011fa6d0);
+    DefineShader(11, 0, 0, 0, (u32)&FUN_011fa8c0);
+    DefineShader(12, 0, 0, 0, (u32)&FUN_011fa8f0);
+    DefineShader(13, 0, 0, 0, (u32)&FUN_011fa920);
+    DefineShader(14, 0, 0, 0, (u32)&FUN_011fa9d0);
+    DefineShader(15, 0, 0, 0, (u32)&FUN_011faa50);
+    DefineShader(16, 0, 0, 0, (u32)&FUN_011faa80);
+    DefineShader(17, 0, 0, 0, (u32)&FUN_011faae0);
+    DefineShader(18, 0, 0, 0, (u32)&FUN_011fab10);
+    DefineShader(19, 0, 0, 0, (u32)&FUN_011fab60);
+    DefineShader(20, 0, 0, 0, (u32)&FUN_011fbea0);
+    DefineShader(21, 0, 0, 0, (u32)&FUN_011fab90);
+    DefineShader(22, 0, 0, 0, (u32)&FUN_011fbf50);
+    DefineShader(23, 0, 0, 0, (u32)&FUN_011fcbc0);
+    DefineShader(24, 0, 0, 0, (u32)&FUN_011fac30);
+    DefineShader(25, 0, 0, 0, (u32)&FUN_011fc040);
+    DefineShader(26, 0, 0, 0, (u32)&FUN_011fc120);
+    DefineShader(27, 0, 0, 0, (u32)&FUN_011fad70);
+    DefineShader(28, 0, 0, 0, (u32)&FUN_011fc200);
+    DefineShader(29, 0, 0, 0, (u32)&FUN_011face0);
+    DefineShader(30, 0, 0, 0, (u32)&FUN_011fc3d0);
+    DefineShader(31, 0, 0, 0, (u32)&FUN_011fae40);
+    DefineShader(32, 0, 0, 0, (u32)&FUN_011fcc70);
+    DefineShader(33, 0, 0, 0, (u32)&FUN_011faea0);
+    DefineShader(34, 0, 0, 0, (u32)&FUN_011faf00);
+    DefineShader(35, 0, 0, 0, (u32)&FUN_011faf30);
+    DefineShader(36, 0, 0, 0, (u32)&FUN_011faf60);
+    DefineShader(37, 0, 0, 0, (u32)&FUN_011fc470);
+    DefineShader(38, 0, 0, 0, (u32)&FUN_011faf90);
+    DefineShader(39, 0, 0, 0, (u32)&FUN_011fb030);
+    DefineShader(40, 0, 0, 0, (u32)&FUN_011fb0f0);
+    DefineShader(41, 0, 0, 0, (u32)&FUN_011fbce0);
+    DefineShader(42, 0, 0, 0, (u32)&FUN_011fbda0);
+    DefineShader(43, 0, 0, 0, (u32)&FUN_011fbbf0);
+    DefineShader(44, 0, 0, 0, (u32)&FUN_011fa410);
 
     GetDefaultShader();
 }
