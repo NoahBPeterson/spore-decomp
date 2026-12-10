@@ -13,7 +13,6 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <new>
-#include <string.h>
 
 extern "C" __declspec(dllimport) char* strstr(const char* s, const char* sub);
 static inline float sqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
@@ -290,6 +289,8 @@ void* CreateParticlesDescriptionCommand(void* param_1)
 // +0xf4/+0x198/+0x240 vectors), then runs the nested sub-object copy helpers.
 extern "C" char g_1458df8[];                           // 0x01458df8 vtbl_Swarm::ParticlesDescription
 
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // 0x011e0744
+
 // A small vector of 4-byte elements (evector<cSPEditorPart*>): begin, end, capacity and the allocator word.
 struct PDVec4 {
   unsigned* mpBegin;
@@ -372,6 +373,7 @@ struct ParticlesDescription {
   PDElemVector e200;          // +0x200
   float    f234, f238, f23c;
   PDVec4   v240;              // +0x240
+  unsigned m250;
   float    f254, f258;
   PDRecVec2 r25c;             // +0x25c
   ParticlesDescription(const ParticlesDescription& src);
