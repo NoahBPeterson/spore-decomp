@@ -111,7 +111,7 @@ class cCreatureDataObj : public cRefObj {
   char mPad08[0x9c - 0x8];
   float mLevel;                    // +0x9c
   char mPadA0[0x130 - 0xa0];
-  SP::cPropertyList* mpPropList;   // +0x130
+  cPropertyList_s005e_5470* mpPropList;   // +0x130
 };
 }
 namespace SP {
@@ -119,8 +119,9 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
  public:
   cSPEditorVerbIconData_s005e_4db0();
   virtual ~cSPEditorVerbIconData_s005e_4db0();
-  PV(2) PV(3) PV(4) PV(5) PV(6)
+  PV(2) PV(3) PV(4) PV(5)
   virtual void SetAbilityIndex(int index);   // +0x1c
+  PV(7)
   bool mUseDescription;  // +0x0c
   bool mShowLevel;       // +0x0d
   bool mShowHotKey;      // +0x0e
@@ -167,7 +168,7 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
   uint32_t mPadB4;       // +0xb4
   uint32_t mPadB8;       // +0xb8
   uint32_t mPadBc;       // +0xbc
-  uint32_t mPadC0;       // +0xc0
+  cPropertyList_s005e_5470* mConfig;   // +0xc0
   void Init(cPropertyList_s005e_5470* config);  // 0x005e5470 (SP::cSPEditorVerbIconData::Init)
   void SetHotKey(uint32_t key);  // 0x005e5c00 (SP::cSPEditorVerbIconData::SetHotKey)
   eastl::wstring GetIconName(bool withLevel);
@@ -297,7 +298,6 @@ float GetLevelForType(const CreatureStats* obj, int type)
 namespace SP {
 void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
 {
-  cPropertyList_s005e_5470*& mConfig = *(cPropertyList_s005e_5470**)&mPadC0;
   cPropertyList_s005e_5470* old = mConfig;
   if (config != old) {
     if (config)
@@ -309,9 +309,9 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   if (mConfig->HasProperty(0x4abbb0d)) {
     uint32_t value;
     GetPropertyAsKeyInstance(mConfig, 0x4abbb0d, &value);
-    mPad24 = value;
+    mTypeId = value;
   } else {
-    mPad24 = 0;
+    mTypeId = 0;
   }
   mField28 = -1;
   GetPropertyAsKeyInstance(mConfig, 0x4d7ff37, (uint32_t*)&mField28);
@@ -336,10 +336,13 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   mPadB0 = 0x40464100;
   GetPropertyAsKey(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
   float* color = (float*)mPad2c;
-  color[0] = g_1485720;
-  color[1] = g_1485720;
-  color[2] = g_1485720;
-  color[3] = g_1485720;
+  struct Rgba { float r, g, b, a; };
+  Rgba white;
+  white.r = g_1485720;
+  white.g = g_1485720;
+  white.b = g_1485720;
+  white.a = g_1485720;
+  *(Rgba*)color = white;
   mPadB8 = 0x510a95b;
   mPadBc = 0x40464100;
   GetPropertyAsColorRGBA(mConfig, 0x631704a, color);
@@ -355,12 +358,12 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
   ReadIntProp(mConfig, 0x4dad031, &mField14);
   if (mField14 > -1)
     SetAbilityIndex(mField14);
-  mMaxLevel = 0.0f;
+  mLevel = 0.0f;
   ReadBoolProp(mConfig, 0x5483e7f, &mUseDescription);
   if (mConfig->HasProperty(0x6678640)) {
     int value = 0;
     ReadIntProp(mConfig, 0x6678640, &value);
-    mType = (float)value;
+    mMaxLevel = (float)value;
   }
   ((bool*)&mField4c)[1] = false;
   ReadBoolProp(mConfig, 0x6678623, (bool*)&mField4c + 1);
@@ -402,14 +405,14 @@ void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj*
       }
     }
   }
-  if (mData && mpPropList && !mpPropList->HasProperty(0x4d7ff37))
+  if (mData && mConfig && !mConfig->HasProperty(0x4d7ff37))
     mField28 = 0;
   mLevel = GetLevelForType(stats, mTypeId);
   float maxLevel;
-  if (mpPropList->HasProperty(0x6678640)) {
+  if (mConfig->HasProperty(0x6678640)) {
     int value = 5;
-    const EA::Variant* prop;
-    if (mpPropList && mpPropList->GetProperty(0x6678640, &prop) && prop->mTypeId == 9)
+    Property_s005e_5470* prop;
+    if (mConfig && mConfig->GetProperty(0x6678640, prop) && prop->mType == 9)
       value = *prop->GetInt();
     maxLevel = (float)value;
   } else {
