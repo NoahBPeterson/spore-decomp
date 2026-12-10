@@ -20,7 +20,8 @@ static const char kEngInitFile[] = ".\\crypto\\engine\\eng_init.c";
 // @ 0x01182870 -- large cblock routine; approximated.
 void lib_cblock_FUN_01182870(void) {}
 
-// 0x01182ae0 is ssl23_get_client_hello: built from upstream s23_srvr.c (oss_s23_srvr.cpp).
+// @ 0x01182ae0 -- very large cblock routine; approximated.
+void lib_cblock_FUN_01182ae0(void) {}
 
 // @ 0x01182ac0
 void* lib_cblock_FUN_01182ac0(int id)
