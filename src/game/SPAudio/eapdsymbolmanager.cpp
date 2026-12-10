@@ -268,7 +268,7 @@ struct RehashResult {
 
 struct RehashPolicy {
     float    mfMaxLoadFactor;            // +0x00
-    uint32_t mnGrowthFactor;             // +0x04
+    float    mfGrowthFactor;             // +0x04
     uint32_t mnNextResize;               // +0x08
 
     RehashResult NeedRehash(uint32_t bucketCount, uint32_t elementCount, uint32_t insertCount); // 0x921440
@@ -1532,10 +1532,12 @@ bool Hashtable::Init(uint32_t a, uint32_t b, uint32_t c)
     bool r = mAlloc.InitTables(a, b, c);
     if (r) {
         Rehash(mAlloc.mnBucketCount - 1);
-        mRehashPolicy.mfMaxLoadFactor = 10000.0f;
-        mRehashPolicy.mnGrowthFactor = 2;
-        mRehashPolicy.mnNextResize = 0;
-        uint32_t n = mRehashPolicy.GetBucketCount(mnElementCount);
+        RehashPolicy policy;
+        policy.mfMaxLoadFactor = 10000.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        mRehashPolicy = policy;
+        uint32_t n = policy.GetBucketCount(mnElementCount);
         if (n > mnBucketCount)
             Rehash(n);
     }

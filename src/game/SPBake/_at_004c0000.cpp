@@ -421,7 +421,7 @@ struct EPtr {
     }
     ~EPtr() { if (p) p->ref.Release(); }
     void Dtor5d50();
-    EPtr& Assign5d80(EObj* np);
+    EPtr& Assign5d80(EObj* np);                        // 0x004c5d80
     EPtr* Copy6150(EPtr* o);
 };
 struct Pair { int key; EPtr ptr; };

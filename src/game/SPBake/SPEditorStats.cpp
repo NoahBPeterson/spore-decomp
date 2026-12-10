@@ -253,7 +253,7 @@ struct RefVec {
     void* mCap;
     uint32_t mAlloc[2];                  // allocator storage; vector size is 0x14
     RefVec() { mBegin = 0; mEnd = 0; mCap = 0; }
-    ~RefVec();
+    ~RefVec();                           // 0x004b5440
 };
 struct VerbSink {
     virtual void v00();

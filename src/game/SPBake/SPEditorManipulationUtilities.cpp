@@ -2935,6 +2935,7 @@ float VectorLength(const Vector3* v);                                 // 0x0040a
 struct WeightedPoint {
     float   weight;
     Vector3 point;
+    WeightedPoint() : weight(g_zero) {}   // retail loads the float at 0x01485378 first
 };
 struct WeightedPointVec {                     // SP::evector<WeightedPoint>
     WeightedPoint* mpBegin;

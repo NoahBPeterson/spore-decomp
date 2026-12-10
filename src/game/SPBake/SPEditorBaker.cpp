@@ -5606,8 +5606,12 @@ struct PropInfo {
     char pad[0x12]; short typeId;
     float* GetFloat();                   // 0x0041ea70
 };
-struct ScaledTransform { void Scale(float s); };   // 0x00409b30 (Transform::Scale), 0x38 bytes
-struct EditorModelRef { void Clear(); };           // 0x004ad330 (cSPEditorModel::Clear)
+struct ScaledTransform {   // 0x38 bytes
+    void Scale(float s);   // 0x00409b30 (Transform::Scale)
+};
+struct EditorModelRef {
+    void Clear();          // 0x004ad330 (cSPEditorModel::Clear)
+};
 struct IPropertyBag {
     virtual void v0();
     virtual void v1();
