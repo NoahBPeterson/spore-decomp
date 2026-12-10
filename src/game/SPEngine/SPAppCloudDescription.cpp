@@ -24,6 +24,7 @@ typedef unsigned char u8;
 
 extern "C" void* memcpy(void* d, const void* s, unsigned int n);
 extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* s, const char* sub); // IAT strstr
+extern "C" char  g_148e910[];          // 0x0148e910 cCloudDescription vtable
 extern const float kInv255;            // 0x013eecd4  0.003921569f
 extern const float kCloudAlphaScale;   // 0x013eecd4
 extern const float kDefaultAxisX;      // 0x016c9234
@@ -125,6 +126,8 @@ struct cArgParser {
     virtual void Slot41() {} virtual void Slot42() {} virtual void Slot43() {}
     virtual Vector3 EvaluateVector(const char* text);       // +0xb0 (slot 44)
 };
+
+extern "C" Vector3* FUN_007ec550(Vector3* first, Vector3* last, Vector3* dst); // 0x007ec550 (cdecl)
 
 struct Vec3Vec {
     Vector3* mpBegin;     // +0x0
@@ -729,33 +732,40 @@ extern "C" void SphereSurfaceParseExtraOptions(SphereSurface* self, EA::ArgScrip
 void Vec3Vec::ScaleCurve(Vector3* pos, Vector3* value)
 {
     if (mpEnd != mpCapacity) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        Vector3* dst = mpEnd;
-        Vector3* src = mpEnd;
-        while (src - 1 != pos) {
-            dst[-1] = src[-2];
-            --dst;
-            --src;
+        Vector3* v = value;
+        if (!(v < pos) && v < mpEnd)
+            ++v;
+        if (mpEnd) {
+            mpEnd->x = mpEnd[-1].x;
+            mpEnd->y = mpEnd[-1].y;
+            mpEnd->z = mpEnd[-1].z;
         }
-        *pos = *value;
-        ++mpEnd;
+        Vector3* dst = mpEnd;
+        Vector3* src = mpEnd - 1;
+        while (src != pos) {
+            --src;
+            --dst;
+            *dst = *src;
+        }
+        *pos = *v;
+        mpEnd += 1;
         return;
     }
-    uint32_t cap = (uint32_t)(mpEnd - mpBegin);
-    cap = (cap == 0) ? 1 : cap * 2;
+    uint32_t n = (uint32_t)(mpEnd - mpBegin);
+    uint32_t cap = n ? n * 2 : 1;
     Vector3* data = cap ? (Vector3*)operator new[](cap * sizeof(Vector3), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    Vector3* d = data;
-    for (Vector3* p = mpBegin; p != pos; ++p, ++d) *d = *p;
-    if (d) *d = *value;
-    ++d;
-    for (Vector3* p = pos; p != mpEnd; ++p, ++d) *d = *p;
-    if (mpBegin) operator delete(mpBegin);
+    Vector3* d = FUN_007ec550(mpBegin, pos, data);
+    if (d) {
+        d->x = value->x;
+        d->y = value->y;
+        d->z = value->z;
+    }
+    Vector3* newEnd = FUN_007ec550(pos, mpEnd, d + 1);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
     mpBegin = data;
-    mpEnd = d;
+    mpEnd = newEnd;
     mpCapacity = data + cap;
 }
 
@@ -842,26 +852,49 @@ extern "C" void* ReadVec3Vec(void* reader, Vec3Vec* v)
 }
 
 // @ 0x007edaf0
-extern "C" void ReadEffect(Archive* reader, void* unused, char* dst)
+extern "C" bool __cdecl FUN_0093a780(Archive* r, void* dst, int n, int flags);   // 0x0093a780 ReadInt32
+extern "C" bool __cdecl FUN_0093a700(Archive* r, void* dst, int n, int flags);   // 0x0093a700 ReadUInt16
+extern "C" bool __cdecl FUN_0093a800(Archive* r, void* dst, int n, int flags);   // 0x0093a800 ReadUInt64
+extern "C" void* __cdecl FUN_007d27d0(Archive* r, void* dst);                    // 0x007d27d0 read int vector
+struct EffectWStr {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    void* mAllocator;
+    void Resize(uint32_t n);        // 0x00429520
+};
+struct EffectRecord {
+    uint32_t m00, m04;
+    uint32_t mFlags;                // +0x08
+    EffectWStr mName;               // +0x0c
+    uint32_t m1c;
+    char m20[8];                    // +0x20
+    char m28[8];                    // +0x28
+    char m30[8];                    // +0x30
+    char m38[8];                    // +0x38
+    char m40[4];                    // +0x40
+    Vec3Vec mCurve;                 // +0x44
+    char m50[8];
+    char m58[0x14];                 // +0x58
+    char m6c[0x14];                 // +0x6c
+};
+extern "C" void ReadEffect(Archive* reader, void* unused, EffectRecord* dst)
 {
-    uint32_t flags = 0;
-    EA::IO::ReadInt32(reader, &flags, 1, 0);
-    *(uint32_t*)(dst + 8) = flags & 0xf;
-    uint32_t n = 0;
-    EA::IO::ReadInt32(reader, &n, 1, 0);
-    extern void WStringResize(void*, uint32_t);
-    WStringResize(dst, n);
-    extern void ReadRaw(void*, void*, uint32_t, int); // 0x0093a700
-    ReadRaw(reader, *(void**)(dst + 0xc), n, 0);
-    EA::IO::ReadTriple(reader, dst + 0x20, 1, 0);
-    EA::IO::ReadInt32(reader, dst + 0x28, 1, 0);
-    EA::IO::ReadTriple(reader, dst + 0x30, 1, 0);
-    reader->Read(dst + 0x38, 8);
-    EA::IO::ReadInt32(reader, dst + 0x40, 1, 0);
-    ReadVec3Vec(reader, (Vec3Vec*)(dst + 0x44));
-    extern void ReadPlaneVec(void*, void*); // 0x007d27d0
-    ReadPlaneVec(reader, dst + 0x58);
-    ReadPlaneVec(reader, dst + 0x6c);
+    uint32_t flags;
+    FUN_0093a780(reader, &flags, 1, 0);
+    dst->mFlags = flags & 0xf;
+    uint32_t n;
+    FUN_0093a780(reader, &n, 1, 0);
+    dst->mName.Resize(n);
+    FUN_0093a700(reader, dst->mName.mpBegin, n, 0);
+    FUN_0093a800(reader, dst->m20, 1, 0);
+    FUN_0093a780(reader, dst->m28, 1, 0);
+    FUN_0093a800(reader, dst->m30, 1, 0);
+    reader->Read(dst->m38, 8);
+    FUN_0093a780(reader, dst->m40, 1, 0);
+    ReadVec3Vec(reader, &dst->mCurve);
+    FUN_007d27d0(reader, dst->m58);
+    FUN_007d27d0(reader, dst->m6c);
 }
 
 // @ 0x00a6e600
@@ -1048,7 +1081,7 @@ cCloudDescription::~cCloudDescription()
 cCloudDescription::cCloudDescription()
 {
     mParser = 0;
-    mVtbl = (void*)0x148e910;
+    mVtbl = (void*)g_148e910;
     m08 = 0;
 
     f0c = 2.0f;
@@ -1144,7 +1177,19 @@ cCloudDescription::cCloudDescription()
     Vector3 one;
     one.x = 1.0f; one.y = 1.0f; one.z = 1.0f;
     v64.push_back(30.0f);
-    d0.push_back(one);
+    {
+        Vector3* p = d0.mpEnd;
+        if (p < d0.mpCapacity) {
+            d0.mpEnd = p + 1;
+            if (p) {
+                p->x = one.x;
+                p->y = one.y;
+                p->z = one.z;
+            }
+        } else {
+            d0.DoInsertValue(p, one);
+        }
+    }
     vf0.push_back(1.0f);
     v84.push_back(1.0f);
     v9c.push_back(1.0f);

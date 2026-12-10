@@ -180,6 +180,8 @@ struct cSurfaceElement {
     void CopyFrom(const cSurfaceElement* src);                      // 0x00a87280
 };
 
+struct NoInitTag {};
+
 struct SimpleVectorF {
     float* mpBegin;
     float* mpEnd;
@@ -187,6 +189,7 @@ struct SimpleVectorF {
     void* mpAllocData[2];
 
     SimpleVectorF() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SimpleVectorF(NoInitTag) {}
     __declspec(nothrow) ~SimpleVectorF();
     void push_back(float value);
     void DoInsertValue(float* pEnd, const float& value);
@@ -228,6 +231,7 @@ struct SimpleVectorV3 {
     void* mpAllocData[2];
 
     SimpleVectorV3() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SimpleVectorV3(NoInitTag) {}
     __declspec(nothrow) ~SimpleVectorV3();
     void push_back(const Vec3& value);
     void Insert(Vec3* pEnd, const Vec3& value);
@@ -260,6 +264,7 @@ struct SimpleVectorW {
     void* mpAllocData[2];
 
     SimpleVectorW() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SimpleVectorW(NoInitTag) {}
     __declspec(nothrow) ~SimpleVectorW();
     void Assign(const SimpleVectorW& rhs);                          // 0x00a9a3d0
 };
@@ -277,6 +282,7 @@ struct cSurfaceVector {
     void* mpAllocData[2];
 
     cSurfaceVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    cSurfaceVector(NoInitTag) {}
     void FreeRange(cSurfaceElement* pBegin, cSurfaceElement* pEnd); // 0x00a87300
     void Assign(const cSurfaceVector& rhs);                         // 0x00a87b90
     void GrowInsert(cSurfaceElement* end, const cSurfaceElement* src); // 0x00a87d20
@@ -309,6 +315,7 @@ struct SimpleVectorTail {
     void* mpAllocData[2];
 
     SimpleVectorTail() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SimpleVectorTail(NoInitTag) {}
     __declspec(nothrow) ~SimpleVectorTail();
     void AssignMove(const SimpleVectorTail& rhs);                   // 0x00a9a500
 };
@@ -1122,22 +1129,27 @@ cParticlesDescription::~cParticlesDescription()
 
 // @ 0x00aa3460
 cParticlesDescription::cParticlesDescription()
+    : mRateCurve(NoInitTag()), mSizeCurve(NoInitTag()), mAspectCurve(NoInitTag()),
+      mRotationCurve(NoInitTag()), mColorCurve(NoInitTag()), mAlphaCurve(NoInitTag()),
+      mWiggles(NoInitTag()), mLoopBoxColorCurve(NoInitTag()), mLoopBoxAlphaCurve(NoInitTag()),
+      mSurfaces(NoInitTag()), mWalkCurve(NoInitTag()), mAttractorCurve(NoInitTag()),
+      mCurve25c(NoInitTag())
 {
     mFlags          = 0;
     mFlags2         = 0;
-    mLifeMin        = kFloat2;
-    mLifeMax        = kFloat2;
+    mLifeMin        = 2.0f;
+    mLifeMax        = 2.0f;
     mPreroll        = 0.0f;
-    mEmitDelay.x    = kFloatMinus1;
-    mEmitDelay.y    = kFloatMinus1;
-    mTrigger.x      = kFloatMinus1;
-    mTrigger.y      = kFloatMinus1;
+    mEmitDelay.x    = -1.0f;
+    mEmitDelay.y    = -1.0f;
+    mTrigger.x      = -1.0f;
+    mTrigger.y      = -1.0f;
     mDir[0]         = 0.0f;
     mDir[1]         = 0.0f;
-    mDir[2]         = kFloat1;
+    mDir[2]         = 1.0f;
     mDir[3]         = 0.0f;
     mDir[4]         = 0.0f;
-    mDir[5]         = kFloat1;
+    mDir[5]         = 1.0f;
     mSpeedMin       = 0.0f;
     mSpeedMax       = 0.0f;
     mShape[0]       = 0.0f;
@@ -1146,15 +1158,21 @@ cParticlesDescription::cParticlesDescription()
     mShape[3]       = 0.0f;
     mShape[4]       = 0.0f;
     mShape[5]       = 0.0f;
-    mRingThickness  = kFloatMinus1;
-    mLoopTime       = kFloat1;
+    mRingThickness  = -1.0f;
+    mRateCurve.mpBegin = 0; mRateCurve.mpEnd = 0; mRateCurve.mpCapacity = 0;
+    mLoopTime       = 1.0f;
     mLoopMode       = 0;
     mSpeedScale     = 0.0f;
+    mSizeCurve.mpBegin = 0; mSizeCurve.mpEnd = 0; mSizeCurve.mpCapacity = 0;
     mSizeVary       = 0.0f;
+    mAspectCurve.mpBegin = 0; mAspectCurve.mpEnd = 0; mAspectCurve.mpCapacity = 0;
     mAspectVary     = 0.0f;
+    mRotationCurve.mpBegin = 0; mRotationCurve.mpEnd = 0; mRotationCurve.mpCapacity = 0;
     mRotationVary   = 0.0f;
     mRotationOffset = 0.0f;
+    mColorCurve.mpBegin = 0; mColorCurve.mpEnd = 0; mColorCurve.mpCapacity = 0;
     mColorVary      = gDefaultVector;
+    mAlphaCurve.mpBegin = 0; mAlphaCurve.mpEnd = 0; mAlphaCurve.mpCapacity = 0;
     mAlphaVary      = 0.0f;
     mTexture        = 0xffffffffffffffffULL;
     mField118       = 0;
@@ -1181,39 +1199,46 @@ cParticlesDescription::cParticlesDescription()
     mDrag           = 0.0f;
     mf164           = 0.0f;
     mScrew          = 0.0f;
+    mWiggles.mpBegin = 0; mWiggles.mpEnd = 0; mWiggles.mpCapacity = 0;
     mBloomAlphaMin  = 0;
     mBloomAlphaMax  = 0xff;
     mBloomSizeMin   = 0;
     mBloomSizeMax   = 0xff;
-    mBounce         = kFloat1;
+    mLoopBoxColorCurve.mpBegin = 0; mLoopBoxColorCurve.mpEnd = 0; mLoopBoxColorCurve.mpCapacity = 0;
+    mLoopBoxAlphaCurve.mpBegin = 0; mLoopBoxAlphaCurve.mpEnd = 0; mLoopBoxAlphaCurve.mpCapacity = 0;
+    mSurfaces.mpBegin = 0; mSurfaces.mpEnd = 0; mSurfaces.mpCapacity = 0;
+    mBounce         = 1.0f;
     mInterval       = 0.0f;
     mStrength       = 0.0f;
     mScout          = 0.0f;
     mVertical       = 0.0f;
-    mKillHeight     = kFloatNeg1e9;
+    mKillHeight     = -1.0e9f;
     mDeath          = 0.0f;
-    mAboveHeight    = kFloatNeg1e4;
-    mBelowHeight    = kFloatPos1e4;
+    mAboveHeight    = -10000.0f;
+    mBelowHeight    = 10000.0f;
     mPinToMapID     = -1;
     mSurface        = 0xffffffffffffffffULL;
     mMapID          = -1;
-    mWalkDelayMin   = kFloat5;
-    mWalkDelayMax   = kFloat5;
+    mWalkDelayMin   = 5.0f;
+    mWalkDelayMax   = 5.0f;
     mWalkStrengthMin = 0.0f;
     mWalkStrengthMax = 0.0f;
-    mWalkTurnMin    = kFloatQuarter;
+    mWalkTurnMin    = 0.25f;
     mWalkTurnMax    = 0.0f;
     mWalkMix        = 0.0f;
+    mWalkCurve.mpBegin = 0; mWalkCurve.mpEnd = 0; mWalkCurve.mpCapacity = 0;
     mWalkMode       = 2;
     mAttractorPos   = gDefaultVector;
-    mAttractorRange = kFloat1;
+    mAttractorCurve.mpBegin = 0; mAttractorCurve.mpEnd = 0; mAttractorCurve.mpCapacity = 0;
+    mAttractorRange = 1.0f;
     mKillRange      = 0.0f;
+    mCurve25c.mpBegin = 0; mCurve25c.mpEnd = 0; mCurve25c.mpCapacity = 0;
 
-    mRateCurve.push_back(kFloat30);
+    mRateCurve.push_back(30.0f);
     mColorCurve.push_back(gDefaultVector);
-    mAlphaCurve.push_back(kFloat1);
-    mSizeCurve.push_back(kFloat1);
-    mAspectCurve.push_back(kFloat1);
+    mAlphaCurve.push_back(1.0f);
+    mSizeCurve.push_back(1.0f);
+    mAspectCurve.push_back(1.0f);
     mRotationCurve.push_back(0.0f);
 }
 

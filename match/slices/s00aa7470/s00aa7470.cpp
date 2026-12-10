@@ -300,13 +300,14 @@ void Self::FUN_00aa7a80(void* args)
 void __cdecl FUN_00aa7b30(void* stream, int unused, char* dst)
 {
     (void)unused;
-    int tmp;
-    FUN_0093a780(stream, &tmp, 1, 0);
+    int tmp1;
+    int tmp2;
+    FUN_0093a780(stream, &tmp1, 1, 0);
     *(int*)(dst + 8) = 0;
-    *(unsigned int*)(dst + 0xc) = (unsigned int)tmp & 3;
-    FUN_0093a780(stream, &tmp, 1, 0);
-    *(unsigned int*)(dst + 8) |= (unsigned int)tmp;
-    *(unsigned int*)(dst + 0xc) = *(unsigned int*)(dst + 0xc);
+    *(unsigned int*)(dst + 0xc) = (unsigned int)tmp1 & 3;
+    FUN_0093a780(stream, &tmp2, 1, 0);
+    *(unsigned int*)(dst + 8) |= (unsigned int)tmp2;
+    *(volatile unsigned int*)(dst + 0xc) = *(volatile unsigned int*)(dst + 0xc);
     ((void(__thiscall*)(void*, void*, int))VTP(stream, 0x30))(stream, dst + 0x10, 8);
     FUN_0093a780(stream, dst + 0x18, 1, 0);
     ((void(__thiscall*)(void*, void*, int))VTP(stream, 0x30))(stream, dst + 0x1c, 8);
@@ -377,11 +378,23 @@ void __cdecl FUN_00aa7b30(void* stream, int unused, char* dst)
 
 // ===========================================================================
 // @ 0x00aa7fb0
+struct EffectKey {      // 0x20 bytes copied from (this+0x1c)+0x110
+    int lo;             // +0x00
+    int hi;             // +0x04
+    unsigned char tag;  // +0x08
+    unsigned char kind; // +0x09 (0xf = has extra range)
+    short pad0a;
+    int w0c, w10, w14;
+    int rangeLo;        // +0x18
+    int rangeHi;        // +0x1c
+};
+
 bool Self::FUN_00aa7fb0(int param_2, int* param_3, int param_4)
 {
     char* s = raw;
 
-    if (param_2 == 0) {
+    switch (param_2) {
+    case 0: {
         if (param_4 > 1 && param_3[1] != (int)*(unsigned char*)(*(int*)(s + 0x1c) + 0x131))
             return true;
         int v = *param_3;
@@ -397,34 +410,21 @@ bool Self::FUN_00aa7fb0(int param_2, int* param_3, int param_4)
         void* q = ((void*(__thiscall*)(void*))VTP(p, 0x20))(p);
         ((void(__thiscall*)(void*, int))VTP(q, 0x30))(q, *(int*)(s + 0x228));
 
-        char blk[0x20];
-        {
-            const char* src = (const char*)(*(int*)(s + 0x1c) + 0x110);
-            int i;
-            for (i = 0; i < 8; i++)
-                ((int*)blk)[i] = ((const int*)src)[i];
-        }
-        unsigned char tag9 = (unsigned char)blk[9];
-        int ecx = *(int*)(s + 0x1d4);
-        *(int*)(blk + 0) = v;
-        *(int*)(blk + 4) = ecx;
-        blk[8] = 9;
-        if (tag9 == 0x0f) {
+        EffectKey blk = *(EffectKey*)(*(int*)(s + 0x1c) + 0x110);
+        blk.lo = *(int*)(s + 0x1d0);
+        blk.hi = *(int*)(s + 0x1d4);
+        blk.tag = 9;
+        if (blk.kind == 0x0f) {
             void* a = ((void*(__thiscall*)(void*))VTP(*(void**)(s + 0x24), 0x30))(*(void**)(s + 0x24));
             void* b = ((void*(__thiscall*)(void*))VTP(a, 0x14))(a);
-            char c9 = blk[8];
-            int a2 = *(int*)(blk + 8);
-            int a3 = *(int*)(blk + 4);
-            ((void(__thiscall*)(void*, int, int, char))VTP(b, 0x24))(b, a3, a2, c9);
-            blk[8] = *(char*)&c9;
+            blk.tag = ((unsigned char(__thiscall*)(void*, int, int, unsigned char))VTP(b, 0x24))(b, blk.lo, blk.hi, blk.tag);
         }
 
         void* iVar8 = ((char*)this - 8) ? (void*)((char*)this - 4) : 0;
-        char cVar4 = ((char(__thiscall*)(void*, void*, void*, void*))VTP(q, 0x2c))(q, iVar8, blk, s + 0x228);
+        char cVar4 = ((char(__thiscall*)(void*, void*, void*, void*))VTP(q, 0x2c))(q, iVar8, &blk, s + 0x228);
         if (cVar4 != 0) {
-            char tag = blk[8];
-            ((void(__thiscall*)(void*, int, void*))VTP(q, 0x10))(q, (int)tag, s + 0x230);
-            s[0x234] = tag;
+                        ((void(__thiscall*)(void*, int, void*))VTP(q, 0x10))(q, (int)blk.tag, s + 0x230);
+            s[0x234] = blk.tag;
             if (s[0xc] == 0) return true;
             if (s[0xe] == 0) return true;
             ((void(__thiscall*)(void*, int, int))VTP(q, 0x38))(q, *(int*)(s + 0x228), 1);
@@ -434,7 +434,7 @@ bool Self::FUN_00aa7fb0(int param_2, int* param_3, int param_4)
         return true;
     }
 
-    if (param_2 == 1) {
+    case 1: {
         if (param_4 > 1 && param_3[1] != (int)*(unsigned char*)(*(int*)(s + 0x1c) + 0x131))
             return true;
         int v = *param_3;
@@ -443,55 +443,40 @@ bool Self::FUN_00aa7fb0(int param_2, int* param_3, int param_4)
             return true;
         *(int*)(s + 0x1d0) = v;
         *(int*)(s + 0x1d4) = 0;
-        if (*(int*)(s + 0x22c) < 0)
+        int* endp = (int*)(s + 0x22c);
+        if (*endp < 0)
             return true;
 
         void* p = *(void**)(s + 0x24);
         void* q = ((void*(__thiscall*)(void*))VTP(p, 0x20))(p);
-        ((void(__thiscall*)(void*, int))VTP(q, 0x1c))(q, *(int*)(s + 0x22c));
+        ((void(__thiscall*)(void*, int))VTP(q, 0x1c))(q, *endp);
 
-        char* base = (char*)(*(int*)(s + 0x1c));
-        char* src110 = base + 0x110;
+        EffectKey* src110 = (EffectKey*)(*(int*)(s + 0x1c) + 0x110);
         int uvar2 = *(int*)(s + 0x1d0);
-        unsigned int uvar3 = *(unsigned int*)(s + 0x1d4);
-
-        char blk[0x20];
-        {
-            int i;
-            for (i = 0; i < 8; i++)
-                ((int*)blk)[i] = ((const int*)src110)[i];
+        int uvar3 = *(int*)(s + 0x1d4);
+        EffectKey blk = *src110;
+        if ((uvar2 & uvar3) != -1) {
+            blk.lo = uvar2;
+            blk.hi = uvar3;
         }
-        int e1 = uvar2, e2 = (int)uvar3;
-        if ((uvar2 & uvar3) != 0xffffffffu) {
-            e1 = uvar2; e2 = (int)uvar3;
-        } else {
-            e1 = *(int*)(blk + 0);
-        }
-        unsigned char tag9 = (unsigned char)blk[9];
-        blk[8] = 0;
-        if (tag9 == 0x0f) {
-            if (((*(unsigned int*)(blk + 0x18) & *(unsigned int*)(blk + 0x1c)) != 0xffffffffu) &&
-                ((uvar2 & uvar3) != 0xffffffffu)) {
-                *(int*)(blk + 0x18) = uvar2;
-                *(int*)(blk + 0x1c) = (int)uvar3;
-                e1 = *(int*)(src110 + 0);
-                e2 = *(int*)(src110 + 4);
+        unsigned char kind = blk.kind;
+        blk.tag = 0;
+        if (kind == 0x0f) {
+            if ((blk.rangeLo & blk.rangeHi) != -1 && (uvar2 & uvar3) != -1) {
+                blk.rangeLo = uvar2;
+                blk.rangeHi = uvar3;
+                blk.lo = src110->lo;
+                blk.hi = src110->hi;
             }
             void* a = ((void*(__thiscall*)(void*))VTP(*(void**)(s + 0x24), 0x30))(*(void**)(s + 0x24));
             void* b = ((void*(__thiscall*)(void*))VTP(a, 0x14))(a);
-            char c9 = blk[8];
-            int a2 = *(int*)(blk + 8);
-            int a3 = *(int*)(blk + 4);
-            ((void(__thiscall*)(void*, int, int, char))VTP(b, 0x24))(b, a3, a2, c9);
-            blk[8] = *(char*)&c9;
+            blk.tag = ((unsigned char(__thiscall*)(void*, int, int, unsigned char))VTP(b, 0x24))(b, blk.lo, blk.hi, blk.tag);
         }
-        int* endp = (int*)(s + 0x22c);
-        if ((e1 | e2) != 0) {
-            char cVar4 = ((char(__thiscall*)(void*, void*, void*, void*))VTP(q, 0x18))(q, (char*)this - 8, blk, endp);
+        if ((blk.lo | blk.hi) != 0) {
+            char cVar4 = ((char(__thiscall*)(void*, void*, void*, void*))VTP(q, 0x18))(q, (char*)this - 8, &blk, endp);
             if (cVar4 != 0) {
-                char tag = blk[8];
-                ((void(__thiscall*)(void*, int, void*))VTP(q, 0x10))(q, (int)tag, s + 0x230);
-                s[0x234] = tag;
+                                ((void(__thiscall*)(void*, int, void*))VTP(q, 0x10))(q, (int)blk.tag, s + 0x230);
+                s[0x234] = blk.tag;
                 if (s[0xc] == 0) return true;
                 if (s[0xe] == 0) return true;
                 ((void(__thiscall*)(void*, int, int))VTP(q, 0x24))(q, *endp, 1);
@@ -502,7 +487,7 @@ bool Self::FUN_00aa7fb0(int param_2, int* param_3, int param_4)
         return true;
     }
 
-    if (param_2 == 2) {
+    case 2:
         *(int*)(s + 0x17c) = *param_3;
         return true;
     }
