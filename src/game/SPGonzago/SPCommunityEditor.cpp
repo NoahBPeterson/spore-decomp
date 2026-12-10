@@ -5191,6 +5191,7 @@ u8 cCommunityEditor_s00d0_a160::CanShowPreview()
 // @ 0x00d0a1e0
 void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
 {
+  u32 arg = 0;
   u32 want = 0;
   if (mpCommunity_40 != 0) {
     void* p = mpCommunity_40->Slot0c(0xee9b2232);
@@ -5212,7 +5213,6 @@ void cCommunityEditor_s00d0_a160::UpdateLimitMeter(s32 mode)
     SporeFreeArray(old);
     mpSellback_7c = 0;
   }
-  u32 arg = 0;
   if (mpCommunity_40 != 0)
     arg = (u32)(SIZE_T)mpCommunity_40->Slot0c(0xee9b2232);
   IWindow* win = (IWindow*)mEditorUI_88.FindWindowByID(0x499da93, 1);
