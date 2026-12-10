@@ -7,6 +7,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int  __cdecl tolower(int);
+extern "C" __declspec(dllimport) int __cdecl isspace(int);
+extern "C" __declspec(dllimport) int __cdecl isdigit(int);
+extern "C" __declspec(dllimport) int __cdecl isalpha(int);
+extern "C" __declspec(dllimport) int __cdecl toupper(int);
 extern "C" __declspec(dllimport) int  __cdecl towlower(int);
 extern "C" __declspec(dllimport) char* __cdecl _ecvt(double, int, int*, int*);
 extern "C" __declspec(dllimport) char* __cdecl _fcvt(double, int, int*, int*);
@@ -267,11 +271,97 @@ uint16_t* UInt64ToStrW2(unsigned long long v, uint16_t* out, int base)
 }
 
 // @ 0x0092d120
-__declspec(noinline) unsigned long long ParseInt64(uint8_t* s, uint8_t** end, unsigned base, char clamp)
+__declspec(noinline) unsigned long long ParseInt64(uint8_t* nptr, uint8_t** endptr, unsigned base, char clamp)
 {
-    (void)s; (void)base; (void)clamp;
-    if (end) *end = s;
-    return 0;
+    const uint8_t* s = nptr;
+    uint8_t c = *s++;
+    uint8_t sign = '+';
+    unsigned long long number = 0;
+    bool bDigits = false;
+    bool bOver = false;
+
+    while (isspace(c))
+        c = *s++;
+    if (c == '-' || c == '+') {
+        sign = c;
+        c = *s++;
+    }
+    if ((int)base < 0 || base == 1 || (int)base > 36) {
+        if (endptr)
+            *endptr = nptr;
+        return 0;
+    }
+    if (base == 0) {
+        if (c != '0') {
+            base = 10;
+        } else if (*s == 'x' || *s == 'X') {
+            base = 16;
+            c = s[1];
+            s += 2;
+        } else {
+            base = 8;
+        }
+    } else if (base == 16 && c == '0' && (*s == 'x' || *s == 'X')) {
+        c = s[1];
+        s += 2;
+    }
+
+    const unsigned long long maxQuot = ~(unsigned long long)0 / (long long)(int)base;
+    const unsigned long long maxRem = ~(unsigned long long)0 % (long long)(int)base;
+
+    for (;;) {
+        unsigned digit;
+        if (isdigit(c)) {
+            digit = (int)(char)c - '0';
+        } else if (isalpha(c)) {
+            digit = toupper(c) - ('A' - 10);
+        } else {
+            break;
+        }
+        if (digit >= base)
+            break;
+        bDigits = true;
+        if (number < maxQuot || (number == maxQuot && digit <= maxRem)) {
+            number = number * (long long)(int)base + digit;
+        } else {
+            bOver = true;
+        }
+        c = *s++;
+    }
+    --s;
+
+    if (!bDigits) {
+        if (endptr)
+            *endptr = nptr;
+    } else {
+        if (bOver) {
+            if (clamp != 0) {
+                number = ~(unsigned long long)0;
+            } else if (sign == '-') {
+                number = 0x8000000000000000ull;
+            } else {
+                number = 0x7fffffffffffffffull;
+            }
+            *_errno() = 0x22;
+        } else if (clamp == 0) {
+            if (sign == '-') {
+                if (number > 0x8000000000000000ull) {
+                    number = 0x8000000000000000ull;
+                    *_errno() = 0x22;
+                }
+            } else if (sign == '+') {
+                if (number > 0x7fffffffffffffffull) {
+                    number = 0x7fffffffffffffffull;
+                    *_errno() = 0x22;
+                }
+            }
+        }
+        if (endptr)
+            *endptr = (uint8_t*)s;
+    }
+    if (sign == '-')
+        number = (unsigned long long)(-(long long)number);
+    return number;
 }
 
 // @ 0x0092d3e0
