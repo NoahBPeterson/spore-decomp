@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s008978b0/s008978b0.cpp  ?ReverseGlyphs@Typesetter@Text@EA@@QAEXPAUGlyphLayoutInfo@23@0MM@Z  008978b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

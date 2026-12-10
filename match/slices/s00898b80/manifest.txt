@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00898b80/s00898b80.cpp  ??$uninitialized_copy_impl@V?$generic_iterator@PAUAnalysisInfo@Text@EA@@X@eastl@@V12@@eastl@@YA?AV?$generic_iterator@PAUAnalysisInfo@Text@EA@@X@0@V10@00U?$integral_constant_value@$0A@@0@@Z  00898b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

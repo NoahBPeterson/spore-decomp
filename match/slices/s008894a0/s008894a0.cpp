@@ -16,13 +16,13 @@
 // @ 0x00889c10  list<FontServer::FaceSource>::erase
 // @ 0x00889c80  EA::Text::GlyphCache::SetOption
 // @ 0x00889d90  EA::Text::GlyphCache::TryAllocateTextureArea
-// @ 0x00889f10  fixed_list<FontServer::FaceSource,...>::fixed_list
-// @ 0x00889fc0  EA::IO::MemoryStream::`scalar deleting destructor'
-// @ 0x0088a000  basic_string<...>::set_capacity
+// (now in its own slice) 0x00889f10  fixed_list<FontServer::FaceSource,...>::fixed_list
+// (now in its own slice) 0x00889fc0  EA::IO::MemoryStream::`scalar deleting destructor'
+// (now in its own slice) 0x0088a000  basic_string<...>::set_capacity
 // @ 0x0088a0f0  EA::Text::FontServer::AddSubstitution
-// @ 0x0088a240  EA::Text::GlyphCache::ClearTextureInternal
+// (now in its own slice) 0x0088a240  EA::Text::GlyphCache::ClearTextureInternal
 // 0x0088a2b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0088a2b0/s0088a2b0.cpp  EA::Text::GlyphCache::SetAllocator
-// @ 0x0088a2c0  EA::Text::GlyphCache::Init
+// (now in its own slice) 0x0088a2c0  EA::Text::GlyphCache::Init
 // 0x0088a330: not byte-exact; the byte-exact version is the lifted one in match/slices/s0088a330/s0088a330.cpp  fixed_hash_map<string,FontServer::Face,...>::fixed_hash_map
 // 0x0088a420: not byte-exact; the byte-exact version is the lifted one in match/slices/s0088a420/s0088a420.cpp  EA::Text::GlyphCache::~GlyphCache
 
