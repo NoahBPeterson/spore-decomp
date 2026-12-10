@@ -7,6 +7,7 @@ struct Vector3 { float x, y, z; Vector3() {} Vector3(float a,float b,float c):x(
 struct ObjectPool { void* Get(int h) const; void* GetChecked(int h) const; int Alloc(); void Free(int h); };
 
 struct cCellGame {
+    void Destroy();       // 0x00e63f90
     char pad0[0x410c];
     char mField410c;      // 0x410c
     char pad410d[0x4110 - 0x410d];
@@ -18,11 +19,15 @@ struct cCellGame {
     char pad4122[0x5190 - 0x4122];
     int* mLevelInfo;      // 0x5190
     char pad5194[0x519c - 0x5194];
-    int* mVec519c;        // 0x519c
-    int* mVec51a0;        // 0x51a0
+    struct cRefVec {
+        void** mpBegin;   // +0x00
+        void** mpEnd;     // +0x04
+        void DoDestroyValues(void** pFirst, void** pLast);   // 0x005f3680
+    } mRefs519c;          // 0x519c
 };
 
 struct cCellGfx {
+    void Destroy();       // 0x00e64090
     char pad0[0x40];
     char mArray40[0x10];   // 0x40
     int* mField50;         // 0x50
@@ -31,6 +36,7 @@ struct cCellGfx {
 };
 
 struct CellState {
+    void Destroy();       // 0x00e61b00
     char pad0[0xe0];
     int mFieldE0;
     char padE4[0xf4 - 0xe4];
@@ -97,7 +103,6 @@ int   FUN_00e823e0();                     // 0x00e823e0
 void  FUN_00e646d0();                     // 0x00e646d0
 void  FUN_00e647d0();                     // 0x00e647d0
 void  FUN_00e61aa0();                     // 0x00e61aa0
-void  FUN_00e61b00();                     // 0x00e61b00
 void  FUN_00e834d0();                     // 0x00e834d0
 void  FUN_00e4c8c0();                     // 0x00e4c8c0
 void  FUN_00e4db10();                     // 0x00e4db10
@@ -540,11 +545,27 @@ void FUN_00e81ba0()
 }
 
 // @ 0x00e81c90
-int FUN_00e81c90(int param_1, int param_2)
+struct sCellMessage {
+    uint8_t pad000[8];                  // +0x00 .. +0x07
+    void*   mpType;                     // +0x08
+    uint8_t pad00c[4];                  // +0x0c .. +0x0f
+    void*   mpData;                     // +0x10
+};
+extern char g_1654c08;                  // 0x01654c08
+
+bool FUN_00e81c90(int param_1, int param_2)
 {
-    if (*(int**)(param_2 + 8) == (int*)&gFieldL_01654c00)
-        return 1;   // NOTE: bool-returning handler body omitted (partial)
-    return 1;
+    sCellMessage* pMessage = (sCellMessage*)param_2;
+    if (pMessage->mpType == (void*)&gFieldL_01654c00) {
+        if (!gspCellGame->mByte4121) {
+            FUN_00e819b0(pMessage->mpData == (void*)&g_1654c08);
+            return true;
+        }
+    } else if (pMessage->mpType != (void*)0xdbdba1) {
+        if (gspCellGame->mByte4121 == 1)
+            FUN_00e81ba0();
+    }
+    return true;
 }
 
 // @ 0x00e81cf0
@@ -568,20 +589,75 @@ int __fastcall FUN_00e81cf0(int param_1)
 }
 
 // @ 0x00e81f30
-int __fastcall FUN_00e81f30(int param_1)
+void** __cdecl FUN_005f4e10(void** pFirst, void** pLast, void** pDest);   // 0x005f4e10
+void* FUN_0067dcc0();                      // 0x0067dcc0
+void* FUN_0067ddd0();                      // 0x0067ddd0
+extern float g_16b3be0; extern float g_16b3be4; extern float g_16b3be8; extern float g_16b3bec;
+extern float g_16b3bf0; extern int g_16b3bf4; extern int g_16b3bf8; extern int g_16b3bfc;
+extern float g_1550ae4; extern float g_1550ae0; extern float g_1550aec; extern float g_1550af0;
+extern float g_1550adc; extern int g_1550ad8; extern int g_1550a84; extern int g_166c004;
+
+struct IMessageServer {
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
+    virtual void m10(); virtual void m14(); virtual void m18(); virtual void m1c();
+    virtual void m20(); virtual void m24(); virtual void m28();
+    virtual void AddListener(void* pListener, int messageId, int priority);   // +0x2c
+    virtual void RemoveCallback(bool (*pCallback)(int, int), int messageId, int priority); // +0x30
+};
+struct IEffectsManagerX {
+    virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c();
+    virtual void e10(); virtual void e14(); virtual void e18(); virtual void e1c();
+    virtual void e20(); virtual void e24(); virtual void e28(); virtual void e2c();
+    virtual void e30(); virtual void e34(); virtual void e38(); virtual void e3c();
+    virtual void e40(); virtual void e44(); virtual void e48(); virtual void e4c();
+    virtual void e50(); virtual void e54(); virtual void e58(); virtual void e5c();
+    virtual void e60(); virtual void e64(); virtual void e68(); virtual void e6c();
+    virtual void e70(); virtual void e74(); virtual void e78(); virtual void e7c();
+    virtual void e80(); virtual void e84();
+    virtual void Stop(int id, int a, int b);                    // +0x88
+    virtual void e8c(); virtual void e90(); virtual void e94();
+    virtual void Set(int a, int b);                             // +0x98
+};
+
+template <class T> static inline void DeleteCell(T* p)
+{
+    if (p) {
+        p->Destroy();
+        FUN_00f47380(p);
+    }
+}
+
+bool __fastcall FUN_00e81f30(int param_1)
 {
     if (gspCellGame->mByte4121 != 0)
         FUN_00e81ba0();
+    cCellGame::cRefVec* pVec = &gspCellGame->mRefs519c;
+    void** pFirst = pVec->mpBegin;
+    void** pLast = pVec->mpEnd;
+    void** pNewEnd = FUN_005f4e10(pLast, pLast, pFirst);
+    pVec->DoDestroyValues(pNewEnd, pVec->mpEnd);
+    pVec->mpEnd -= (pLast - pFirst);
     CellDataShutdownForApp();
     FUN_00e4c9e0();
+    g_1550adc = g_16b3bf0;
+    g_1550af0 = g_16b3bec;
+    g_1550aec = g_16b3be8;
+    g_1550ae0 = g_16b3be4;
+    g_166c004 = g_16b3bfc;
+    g_1550a84 = g_16b3bf8;
+    g_1550ad8 = g_16b3bf4;
+    g_1550ae4 = g_16b3be0;
     FUN_00e83590(&gspCellGfx->mArray40);
-    int* p = (int*)EffectsManager();
-    (*(void(**)(int, int, int))(*p + 0x88))(0x1010003, 0, 0);
-    p = (int*)EffectsManager();
-    (*(void(**)(int, int))(*p + 0x98))(7, 0);
-    p = (int*)MessageServer();
-    (*(void(**)(int(*)(int,int), int, int))(*p + 0x30))(FUN_00e81c90, 0x212d3e7, 0xffffd8f1);
-    return 1;
+    ((IEffectsManagerX*)FUN_0067ddd0())->Stop(0x1010003, 0, 0);
+    ((IEffectsManagerX*)FUN_0067ddd0())->Set(7, 0);
+    ((IMessageServer*)FUN_0067dcc0())->RemoveCallback(FUN_00e81c90, 0x212d3e7, 0xffffd8f1);
+    DeleteCell(gspCellGame);
+    DeleteCell(gspCellGfx);
+    DeleteCell(gspCellState);
+    ((IMessageServer*)FUN_0067dcc0())->AddListener(param_1 ? (void*)(param_1 + 4) : 0, 0x5120262, 0xffffd8f1);
+    ((IMessageServer*)FUN_0067dcc0())->AddListener(param_1 ? (void*)(param_1 + 4) : 0, 0x539a4ce, 0xffffd8f1);
+    ((IMessageServer*)FUN_0067dcc0())->AddListener(param_1 ? (void*)(param_1 + 4) : 0, 0x539a4cf, 0xffffd8f1);
+    return true;
 }
 
 // @ 0x00e82520
