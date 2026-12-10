@@ -35,4 +35,3 @@ il2c_rv __cdecl FUN_00720d70(il2c_it a8, il2c_it a12, int a16)
     }
     return il2c_r;
 }
-
