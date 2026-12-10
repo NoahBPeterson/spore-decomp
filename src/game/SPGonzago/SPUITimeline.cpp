@@ -7,6 +7,7 @@ unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cUIHints.h"
 #include "sse_helpers.h"
 #include "SP/cTelemetry.h"
 #include "EA/Stopwatch.h"
@@ -2545,9 +2546,6 @@ struct cWindowManager {                                    // 0x0067caa0
     IOFF(20) IOFF(24) IOFF(28) IOFF(2c) IOFF(30) IOFF(34) IOFF(38) IOFF(3c)
     IOFF(40) IOFF(44) IOFF(48) IOFF(4c) IOFF(50) IOFF(54) IOFF(58)
     virtual void ShowWindow(int show, IWindow_s00e4_4200* window);    // +0x5c
-};
-struct cUIHints {
-    int  SetFlag(char flag, int value);                    // 0x0067c420
 };
 struct IAudioSystem_s00e4_4200 {                                      // EA::Audio::GetSystemAT result
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10) IOFF(14) IOFF(18) IOFF(1c)
@@ -6485,7 +6483,7 @@ void cSPUITimeline_s00e4_4200::Show(int show)
         }
     }
 
-    FUN_0067cac0()->SetFlag(show == 0, 1);
+    FUN_0067cac0()->SetEnabled(show == 0, 1);
 
     if (mpCreatureButton)
         mpCreatureButton->SetVisible(1, show);

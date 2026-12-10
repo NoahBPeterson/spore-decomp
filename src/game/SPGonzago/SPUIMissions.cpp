@@ -25,6 +25,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cString.h"
 #include "SP/cRelationshipManager.h"
 #include "cSPUILayout.h"
+#include "Spui/cUIHints.h"
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cViewer.h"
 #include <math.h>
@@ -634,10 +635,6 @@ class FeedListCategory {
 public:
     void ShutdownChildren();                        // 0x006657a0
     FeedItem* Find(int32_t nKey);                   // 0x006646c0
-};
-class cUIHints {
-public:
-    int32_t SetFlag(int32_t nFlag, int32_t nValue);     // 0x0067c420
 };
 cUIHints* __cdecl GetUIHints();                     // 0x0067cac0
 namespace SP {
@@ -2671,13 +2668,7 @@ public:
 };
 }
 namespace SP {
-class cUIHints_s00e1_bbc0 {
-public:
-    int SetFlag(int flag, int value);               // 0x0067c420
-};
-}
-namespace SP {
-cUIHints_s00e1_bbc0* FUN_0067cac0();                           // 0x0067cac0
+::cUIHints* FUN_0067cac0();                           // 0x0067cac0
 }
 namespace SP {
 class cSPUILayout {
@@ -5736,9 +5727,9 @@ void cUIMissionButton::ShutdownList()
         mpCategoryB->ShutdownChildren();
     mStars.erase(mStars.mpBegin, mStars.mpEnd);
     SetTracked();
-    cUIHints_s00e1_bbc0* pHints = FUN_0067cac0();
+    ::cUIHints* pHints = FUN_0067cac0();
     if (pHints != 0)
-        FUN_0067cac0()->SetFlag(1, 1);
+        FUN_0067cac0()->SetEnabled(1, 1);
     reinterpret_cast<cUIMissionCardPanel_s00e1_bbc0*>(this)->ShutdownA();
 }
 }  // namespace SP
@@ -5839,7 +5830,7 @@ void cUIMissionCardPanel_s00e1_d020::SetSlot(void* pMission)
 {    SetVisibleSlot(pMission);
 
     if (GetUIHints() != nullptr)
-        GetUIHints()->SetFlag(0, 1);
+        GetUIHints()->SetEnabled(0, 1);
 
     Refresh();
 
