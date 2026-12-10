@@ -98,7 +98,7 @@ extern const Vec3f kVector3One;                              // 0x01678230
 extern const Vec3f kVector3Zero;                             // 0x0167827c
 extern const Mat33f kMatrix3Identity;                        // 0x01678328
 extern const float kDegToRad;                                // 0x01678314
-extern const float kQuarter;                                 // 0x013eb8a0
+static const float kQuarter = 0.25f;                                 // 0x013eb8a0
 extern const float kRingAngleOffset4;                        // 0x014853e0
 extern const float kRingAngleOffset6;                        // 0x0147b9f0
 extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4

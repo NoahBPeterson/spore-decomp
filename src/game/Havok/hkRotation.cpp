@@ -41,6 +41,7 @@ virtual void s3();
     int m_stat28;   // +0x28
 };
 extern hkMemory* g_hkMemory; // 0x016e4178
+#define HK_CLASS_ALLOC(MEMCLASS) \
     static void* operator new(size_t sz) { void* p = g_hkMemory->allocateObject((int)sz, MEMCLASS); \
         *(uint16_t*)((char*)p + 4) = (uint16_t)sz; return p; } \
     static void operator delete(void* p) { g_hkMemory->deallocateObject(p, *(uint16_t*)((char*)p + 4), MEMCLASS); }

@@ -4550,7 +4550,7 @@ bool  CollectAndDestroy(IRecordCounted* rec, MemoryStream* ms);   // 0x0041aa40 
 // ---- items of slice s0041c1d0 end
 
 // ---- items of slice s00407280 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_GraphicsTag[];
+static const char g_GraphicsTag[] = "Graphics";
 struct ResourceKey_s0040_7280 { uint32_t instance, type, group; };
 struct IRefCounted_s0040_7280 {
     virtual void AddRef();
@@ -5127,7 +5127,7 @@ public:
 // ---- items of slice s004063d0 end
 
 // ---- items of slice s0040aeb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kEditorAllocName[];   // 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 extern const float kPartYaw;            // 0x015d1318
 struct Vector3_s0040_aeb0 { float x, y, z; };
 struct Matrix3_s0040_aeb0 { float m[9]; };

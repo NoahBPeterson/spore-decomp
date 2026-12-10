@@ -35,6 +35,7 @@ extern void* g_hkMemoryInstance;                 // 0x016e4178
 // ---- items of slice s010dcd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #ifdef _WIN32
 #endif
+typedef float hkTime;
 typedef uint16_t hkContactPointId_s010d_cd40;
 class hkContactPoint_s010d_cd40 { public:
     hkVector4 m_position;
@@ -52,18 +53,15 @@ struct hkProcessCollisionOutput_s010d_cd40 {
     uint32_t m_pad1[2];
     uint32_t* m_potentialContacts;             // +0x3040 (0x1008 bytes copied by the backup)
 };
-    struct ContactPoint { uint8_t m_dimA, m_dimB; hkContactPointId_s010d_cd40 m_id; uint32_t m_allVerts; } m_contactPoints[4];
-    hkVector4 m_separatingNormal;              // +0x20  (w = -1 when invalid)
-};
 struct hkProcessCollisionOutputBackup {
     hkProcessCdPoint_s010d_cd40* m_firstFreeContactPoint;     // +0
     uint32_t m_potentialContacts[0x402];           // +4 .. 0x100b  (0x402 dwords copied starting at +4)
+    uint32_t m_pad;                                // +0x100c (not touched)
     uint32_t m_toiContact[8];                      // +0x1010 .. 0x102c
     hkTime   m_toiTime;                            // +0x1030
     uint32_t m_toiProperties;                      // +0x1034
     hkProcessCollisionOutputBackup(const hkProcessCollisionOutput_s010d_cd40& out);
     hkProcessCollisionOutputBackup* restore(hkProcessCollisionOutput_s010d_cd40& out);
-    hkContactPoint_s010d_cd40 m_contact;                                           // +0x10 (distance w @ +0x2c)
 };
 // ---- items of slice s010dcd40 end
 

@@ -819,8 +819,8 @@ cSPColorRGB ColorFromID(uint32_t colorID);  // 0x00576ab0
 
 // ---- items of slice s005c4500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyString[2];  // 0x1667bac
-extern float g_PackPaneGap;  // 0x1486110 (5.0f)
-extern float g_TooltipOffsetY;  // 0x1473c70 (10.0f)
+static const float g_PackPaneGap = 5.0f;  // 0x1486110 (5.0f)
+static const float g_TooltipOffsetY = 10.0f;  // 0x1473c70 (10.0f)
 extern const char g_TooltipFlag[];  // 0x13f7f24
 typedef int(__thiscall* VF0)(void*);
 typedef int(__thiscall* VF1)(void*, int);

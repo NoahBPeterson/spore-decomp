@@ -15,7 +15,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
 extern void* gGamePropertyOwner;                 // 0x0158128c
-extern float gDefaultGatherRadius;               // 0x01473c70
+static const float gDefaultGatherRadius = 10.0f;               // 0x01473c70
 
 // ---- items of slice s00cd0aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
@@ -360,7 +360,6 @@ void __cdecl ShowSelection(void* pTarget, uint32_t nKey, int32_t nMode, float fV
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
 extern void* gGamePropertyOwner;                 // 0x0158128c
 extern cGameState* gGameState;                   // 0x0169b41c
-extern float gDefaultGatherRadius;               // 0x01473c70
 static const uint32_t kNounKey = 0x017f243b;
 static const uint32_t kCursorDataKey = 0x01186577;
 // ---- items of slice s00cd0aa0 end

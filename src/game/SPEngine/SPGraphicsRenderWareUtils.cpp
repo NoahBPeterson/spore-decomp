@@ -53,7 +53,7 @@ extern unsigned int g_16fa38c, g_16f9218, g_16f923c;
 extern unsigned int g_16f922c, g_16f9230, g_16f921c, g_16f9244, g_16f9240;
 extern unsigned int g_16fa3a8;
 extern unsigned int g_16fa380;
-extern float g_1485720;          // _HK_REAL_ONE == 1.0f
+static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 
 extern "C" void* __fastcall FUN_011f3220(void* p);   // 0x011f3220 (ecx = the descriptor)
 extern "C" void* __cdecl VectorDescr(int n);   // @ 0x761650

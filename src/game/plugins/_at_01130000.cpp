@@ -14,7 +14,7 @@ extern "C" char g_15bbb38[];
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_one;                          // 0x01485720
+static const float g_one = 1.0f;                          // 0x01485720
 extern void* g_p15bbb20;                           // 0x015bbb20
 extern void* g_pTimerList;                         // 0x016e6288
 extern void* g_pTimerList2;                        // 0x016e628c
@@ -145,7 +145,6 @@ class PlugIn_s0112_ce20 { public:
 }
 }
 extern rw::audio::core::System_s0113_88f0* g_pSystem;         // 0x016e61a8
-extern const float g_one;                          // 0x01485720
 extern void* g_p15bbb20;                           // 0x015bbb20
 extern void* g_pTimerList;                         // 0x016e6288
 extern void* g_pTimerList2;                        // 0x016e628c

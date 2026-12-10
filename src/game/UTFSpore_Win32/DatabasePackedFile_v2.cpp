@@ -24,8 +24,8 @@ extern char kVtblDbpfDtorSecondary[];           // 0x013eb938
 extern char kVtblDbpfDtorPrimary[];             // 0x013effb8
 extern wchar_t gEmptyString16[];                // 0x01667bac  eastl::gEmptyString16
 extern wchar_t gEmptyString16End[];             // 0x01667bae
-extern const float kRatio095;                   // 0x0140a098  (0.95f, kCompressRatio)
-extern const float kRatio015;                   // 0x0140a094  (0.15f, kHoleRatio)
+static const float kRatio095 = 0.95f;                   // 0x0140a098  (0.95f, kCompressRatio)
+static const float kRatio015 = 0.15f;                   // 0x0140a094  (0.15f, kHoleRatio)
 
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)

@@ -58,7 +58,7 @@ extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); /
 extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
 extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
 extern float gOne;               // 0x01485720
-extern float gTwo;               // 0x01470f1c
+static const float gTwo = 2.0f;               // 0x01470f1c
 
 __declspec(noreturn)
 void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912

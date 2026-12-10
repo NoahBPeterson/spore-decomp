@@ -10,14 +10,14 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
-extern const float kOne;                      // 0x01485720 = 1.0f
-extern const float kEps;                      // 0x0147c304
+static const float kOne = 1.0f;                      // 0x01485720 = 1.0f
+static const float kEps = 1.5258789e-05f;                      // 0x0147c304
 extern const float kUfoAltitudeA;             // 0x0159d5a0
 extern const float kUfoScaleA;                // 0x0159d5a4
 extern const float kUfoScaleB;                // 0x0159d5a8
 extern const float kUfoScaleC;                // 0x0159d5d0
 extern const float kUfoScaleD;                // 0x0159d5d4
-extern const float kThree;                    // 0x013eb95c = 3.0f
+static const float kThree = 3.0f;                    // 0x013eb95c = 3.0f
 
 // ---- items of slice s00dbe140 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
@@ -130,14 +130,11 @@ PlanetModelObj* __cdecl PlanetModel();        // 0x00b3d350
 StarMgrObj* __cdecl StarManager();            // 0x00b3d2a0
 PlanetRecord* __cdecl GetActivePlanetRecord();// 0x010212a0
 MissionRecord* __cdecl GetMissionRecord();    // 0x01021240
-extern const float kOne;                      // 0x01485720 = 1.0f
-extern const float kEps;                      // 0x0147c304
 extern const float kUfoAltitudeA;             // 0x0159d5a0
 extern const float kUfoScaleA;                // 0x0159d5a4
 extern const float kUfoScaleB;                // 0x0159d5a8
 extern const float kUfoScaleC;                // 0x0159d5d0
 extern const float kUfoScaleD;                // 0x0159d5d4
-extern const float kThree;                    // 0x013eb95c = 3.0f
 // ---- items of slice s00dbe140 end
 
 // ---- items of slice s00dbf0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)

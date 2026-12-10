@@ -33,10 +33,10 @@ inline void* __cdecl operator new(unsigned int, void* p, PlacementTagLocal) { re
 extern "C" __declspec(dllimport) char* __cdecl strncpy(char*, const char*, unsigned);
 
 // Retail float constants and RW audio system singleton.
-extern float kMaxPitchRatio;                       // 0x01473c70 (10.0f)
-extern float kMinTimeStretch;                      // 0x01471064 (0.5f)
-extern float kMaxTimeStretch;                      // 0x01470f1c (2.0f)
-extern float kUnitFloat;                           // 0x01485720 (1.0f)
+static const float kMaxPitchRatio = 10.0f;                       // 0x01473c70 (10.0f)
+static const float kMinTimeStretch = 0.5f;                      // 0x01471064 (0.5f)
+static const float kMaxTimeStretch = 2.0f;                      // 0x01470f1c (2.0f)
+static const float kUnitFloat = 1.0f;                           // 0x01485720 (1.0f)
 extern float kTwoPi;                               // 0x0166d884 (2*pi)
 extern float kRadToDeg;                            // 0x01449310 (180/pi)
 extern rw::audio::core::System* gRwAudioSystem;    // 0x016e61a8

@@ -134,8 +134,8 @@ struct Big5b50 {
 // ---- items of slice s00705660 end
 
 // ---- items of slice s00706170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char s_013eb8a4[];                   // 0x013eb8a4 "Graphics"
-extern const char s_013ebb38[];                   // 0x013ebb38 EA allocator tag
+static const char s_013eb8a4[] = "Graphics";                   // 0x013eb8a4 "Graphics"
+static const char s_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                   // 0x013ebb38 EA allocator tag
 extern const float g_13f9c6c;                     // 0x013f9c6c
 extern const float g_13ec4d0;                     // 0x013ec4d0
 extern const float g_13f1cac;                     // 0x013f1cac
@@ -156,8 +156,8 @@ extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower);
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
 extern const float  kOne;                 // 0x01485720  1.0f
-extern const float  g_negOne;             // 0x013eb1bc -1.0f
-extern const float  g_f13ec480;           // 0x013ec480
+static const float g_negOne = -1.0f;             // 0x013eb1bc -1.0f
+static const float g_f13ec480 = 0.2f;           // 0x013ec480
 extern const float kDefaultRiseSetScale = 10.0f;
 extern const float  g_f13ec5b4;           // 0x013ec5b4
 extern const float  g_f1471064;           // 0x01471064

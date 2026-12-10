@@ -28,7 +28,7 @@ extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
 extern "C" void* g_free_list;             // 0x1678fd8
 extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
-extern "C" const float  g_one;            // 0x1485720
+static const float g_one = 1.0f;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 extern "C" const float  g_minf;           // 0x13f0620
@@ -78,7 +78,6 @@ extern "C" uchar g_alloc_pool[0x40];      // 0x1678fc8
 extern "C" void* g_free_list;             // 0x1678fd8
 extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
-extern "C" const float  g_one;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 extern "C" const float  g_minf;           // 0x13f0620
@@ -115,7 +114,6 @@ extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_eastlName[];                                                 // 0x013f2150 "EASTL"
 extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
-extern const float g_one;                                                              // 0x01485720 1.0f
 struct Vector2 {
     float x, y;
     Vector2() {}

@@ -204,7 +204,7 @@ void* gFreeNodeList;
 // ---- items of slice s00a102e0 end
 
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kFloat16;    // 16.0f
+static const float kFloat16 = 16.0f;    // 16.0f
 extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
 u32   FUN_00921340(u32 n);

@@ -82,7 +82,7 @@ struct CubeOwner
 // ---- items of slice s00f6fc50 end
 
 // ---- items of slice s00f708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01485720;    // 1.0f
+static const float DAT_01485720 = 1.0f;    // 1.0f
 extern float DAT_013ec4b8;    // 1e-08f
 extern const float DAT_016c9a20;
 struct V4 {

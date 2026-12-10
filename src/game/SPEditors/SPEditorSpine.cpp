@@ -876,7 +876,7 @@ struct HkWorld : HkRef {
 struct hkThreadMem {
     void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
-extern const char kEditorAllocName[];   // 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
 struct Block_s005d_27e0;
 Block_s005d_27e0* NextVertebra(Block_s005d_27e0* b);           // 0x004a5970 (cdecl)

@@ -26,8 +26,8 @@ typedef unsigned char u8;
 
 extern "C" void* memcpy(void* d, const void* s, unsigned int n);
 extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* s, const char* sub); // IAT strstr
-extern const float kInv255;            // 0x013eecd4  0.003921569f
-extern const float kCloudAlphaScale;   // 0x013eecd4
+static const float kInv255 = 0.003921569f;            // 0x013eecd4  0.003921569f
+static const float kCloudAlphaScale = 0.003921569f;   // 0x013eecd4
 extern const float kDefaultAxisX;      // 0x016c9234
 extern const float kDefaultAxisY;      // 0x016c9238
 extern const float kDefaultAxisZ;      // 0x016c923c
@@ -36,8 +36,8 @@ extern float g_fEpsilon;               // 0x013ec4b8
 extern Vector3 g_cloudDir;             // 0x016c9234
 extern const char* kCloudCommandName;  // 0x015b0af4  ("cloud")
 extern uint16_t    gEmptyString16[];   // 0x01667bac
-extern const char  kTerrain[];         // 0x01455e4c  ("terrain")
-extern const char  kWater[];           // 0x01455e44  ("water")
+static const char kTerrain[] = "terrain";         // 0x01455e4c  ("terrain")
+static const char kWater[] = "water";           // 0x01455e44  ("water")
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line); // 0x00f473a0

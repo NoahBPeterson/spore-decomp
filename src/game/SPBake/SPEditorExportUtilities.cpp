@@ -245,23 +245,23 @@ extern const uint32_t kIndexMask[];                // 0x013eec84
 extern const char kPrimCountBias[];                // 0x0140cf84
 extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
-extern float gMaterialParam;                       // 0x013eeda0
+static const float gMaterialParam = 8.0f;                       // 0x013eeda0
 extern bool gUseAltModelKey;                       // 0x015d3c30
 extern unsigned char gGlobalExportFlag;            // 0x015d3c30
 extern wchar_t gEmptyWideStr;                      // 0x01667bac
 extern char gEmptyNarrowStr[];                     // 0x01667bac
-extern float kMatDefaultGloss;                     // 0x01485720 (1.0f)
-extern float kMatDefaultSpec;                      // 0x013eecd8
-extern float kMatDefaultBump;                      // 0x013ec480
-extern float kMatDefaultHalf;                      // 0x01471064 (0.5f)
+static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1.0f)
+static const float kMatDefaultSpec = 20.0f;                      // 0x013eecd8
+static const float kMatDefaultBump = 0.2f;                      // 0x013ec480
+static const float kMatDefaultHalf = 0.5f;                      // 0x01471064 (0.5f)
 extern float kDefaultLodThreshold;                 // 0x01486114
 extern int   kDefaultPieceFilter[3];               // 0x015d3e8c
-extern const float kFloatMax;                      // 0x013eec70
+static const float kFloatMax = 3.4028234663852886e+38f;                      // 0x013eec70
 extern const float kFloatZero;                     // 0x01485378
-extern const float kFloatOne;                      // 0x01485720
-extern const float kFloatThird;                    // 0x013eb8c8
-extern const float kBoundEpsilon;                  // 0x013ec478
-extern const float kDefaultBoundRadius;            // 0x01488874
+static const float kFloatOne = 1.0f;                      // 0x01485720
+static const float kFloatThird = 0.3f;                    // 0x013eb8c8
+static const float kBoundEpsilon = 0.05f;                  // 0x013ec478
+static const float kDefaultBoundRadius = 0.1f;            // 0x01488874
 extern const float kDefaultBoundX;                 // 0x015d4104
 extern const float kDefaultBoundY;                 // 0x015d4108
 extern const uint32_t kModePropGroup;              // 0x015d3eb4
@@ -1007,7 +1007,7 @@ struct CapabilityEntry {
 };
 extern CapabilityEntry gCapabilityNameTable[];     // 0x0150c050
 extern int gCapabilityNameCount;                   // 0x013ec430
-extern const char kUnknownCapabilityName[];        // 0x013eecec
+static const char kUnknownCapabilityName[] = "unknown";        // 0x013eecec
 extern "C" CapabilityEntry* LowerBound12(CapabilityEntry* start, CapabilityEntry* end, const void* key, unsigned char flag); // 0x00422430
 extern "C" void FeedbackLookupName(void* p);       // 0x009fc0f0
 extern "C" void CreatePlaceholderTextures(int a, unsigned int b, unsigned int c, int d, int e, int f); // 0x0052a400

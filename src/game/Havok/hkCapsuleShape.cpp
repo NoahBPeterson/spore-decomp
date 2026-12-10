@@ -21,6 +21,16 @@ extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // 0x0149cc34
 extern const char hkTtrcCapsule[];                  // 0x014a28bc ("TtrcCapsule")
 typedef float hkReal;
+struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN16
+{
+	union
+	{
+		hkReal m_quad[4];     // +0x00
+		struct { hkReal x, y, z, w; };
+	};
+};
+extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
+extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 class hkBool_s010c_2890
 {
 public:

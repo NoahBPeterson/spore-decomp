@@ -869,7 +869,7 @@ public:
                   int nDelay, int nOptions);                        // 0x0067aaf0
 };
 cHintManager* SP_HintManager();                                     // 0x0067caf0
-extern "C" const float g_13eb1bc;                                   // 0x013eb1bc (0.0f)
+static const float g_13eb1bc = -1.0f;                                   // 0x013eb1bc (0.0f)
 extern "C" char g_1400244[];                                        // 0x01400244
 class cSPUITools_s0107_b260 : public cToolWindow {
 public:

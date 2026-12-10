@@ -56,8 +56,8 @@ struct WindowSet4 {
 // ---- items of slice s0065ea00 end
 
 // ---- items of slice s0065f970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
-extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 "Editor"
+static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 EASTL allocator.h path
 extern uint32_t g_feedKey1;   // 0x0140042c
 extern uint32_t g_feedKey2;   // 0x0140041c
 extern uint32_t g_feedTable[24];  // 0x01400480

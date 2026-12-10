@@ -4,8 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
-#include "EA/Audio/System.h"
-using EA::Audio::System;
+using rw::audio::core::System;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* g_mixvoices;     // 0x16e8174

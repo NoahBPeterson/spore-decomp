@@ -9,7 +9,7 @@ extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
 extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
 extern "C" void __cdecl EASTL_deallocate(void* p);   // 0x00f47380
-extern double gMaxAge;   // 0x013f1298
+static const double gMaxAge = 2.0;   // 0x013f1298
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct EvSub {};
@@ -243,7 +243,6 @@ public:
     int mRefCount;
     RefCountT() : mRefCount(0) {}
 };
-extern double gMaxAge;   // 0x013f1298
 class SPAudioVoiceManagerEAPD : public IVoiceManager, public RefCountT {
 public:
     bool IsVoicePlaying(unsigned voiceId);                    // native primary-interface slot 8

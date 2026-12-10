@@ -237,7 +237,7 @@ bool  FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP:
 // ---- items of slice s00d70fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float   g_f01582e30;          // 0x01582e30
 extern float   g_f01687a00;          // 0x01687a00
-extern float   g_f0148fddc;          // 0x0148fddc (1.5258789e-05)
+static const float g_f0148fddc = 8.9090996e+20f;          // 0x0148fddc (1.5258789e-05)
 typedef unsigned int u32;
 typedef unsigned char u8;
 typedef unsigned short u16;

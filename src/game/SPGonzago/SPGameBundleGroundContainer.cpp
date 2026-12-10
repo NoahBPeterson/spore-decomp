@@ -45,7 +45,7 @@ extern float g_f1581338;         // 0x01581338
 extern float g_f15812f4;         // 0x015812f4
 extern float g_f15812f8;         // 0x015812f8
 extern float g_f13ec4b8;         // 0x013ec4b8  (epsilon)
-extern float g_f13ec5b4;         // 0x013ec5b4
+static const float g_f13ec5b4 = 1000.0f;         // 0x013ec5b4
 extern void* g_p157a1f8;         // 0x0157a1f8
 extern void* g_p1573038;         // 0x01573038
 extern uint8_t g_p146b998[];     // 0x0146b998  vtbl cGameBundle
@@ -90,7 +90,6 @@ extern float g_f1581338;         // 0x01581338
 extern float g_f15812f4;         // 0x015812f4
 extern float g_f15812f8;         // 0x015812f8
 extern float g_f13ec4b8;         // 0x013ec4b8  (epsilon)
-extern float g_f13ec5b4;         // 0x013ec5b4
 extern void* g_p157a1f8;         // 0x0157a1f8
 extern void* g_p1573038;         // 0x01573038
 extern uint8_t g_p146b998[];     // 0x0146b998  vtbl cGameBundle
