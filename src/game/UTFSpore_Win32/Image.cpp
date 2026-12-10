@@ -133,17 +133,14 @@ void __cdecl Fn00957c20(int a, int b)
 extern "C" void* __cdecl FPMemCopy(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
 extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);                  // 0x00f47380
 
-// A texture entry is a tagged pointer: bit 0 picks which of the two release-style virtuals runs before Release.
-struct PendingEntryVTab {
+// A texture entry is a tagged pointer: bit 0 picks which of the two virtuals runs before Release.
+struct PendingEntry {
     virtual void v00();
     virtual void Release();                                  // slot 1, +0x04
     virtual void v08();
     virtual void v0c();
     virtual void RunTagged();                                // slot 4, +0x10
     virtual void RunUntagged();                              // slot 5, +0x14
-};
-struct PendingEntry {
-    PendingEntryVTab* vtbl;
 };
 
 // eastl::vector of tagged entries (OTFLookup pointers) with the member the retail copy uses.
@@ -176,7 +173,7 @@ char __fastcall Fn00957c40(void* self)
         unsigned* last = table->end;
         unsigned* first = table->begin;
         FPMemCopy(first, last, (unsigned)((char*)table->end - (char*)last));
-        table->end += first - last;
+        table->end -= last - first;
     }
     Mutex_Unlock(self);
     unsigned* it = snap.mVec.mpBegin;
@@ -185,10 +182,10 @@ char __fastcall Fn00957c40(void* self)
         unsigned tagged = *it;
         PendingEntry* entry = (PendingEntry*)(tagged & ~1u);
         if (tagged & 1)
-            entry->vtbl->RunTagged();
+            entry->RunTagged();
         else
-            entry->vtbl->RunUntagged();
-        entry->vtbl->Release();
+            entry->RunUntagged();
+        entry->Release();
     }
     char result = (it != itEnd);
     if (snap.mVec.mpBegin && snap.mVec.mpBegin != snap.mVec.mpFixedBuffer)
