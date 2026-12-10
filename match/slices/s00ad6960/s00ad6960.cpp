@@ -121,7 +121,7 @@ struct CEditorRes {                   // 0x14-byte editor resource wrapper
 };
 struct EditorResCtor { void* ctor(); };                              // 0xad7c30
 struct ArgSpecParse { void parse(void* args, void* parser); };       // 0x83b9d0
-extern "C" void* SP_cAppStateManager_AddMessage(void* self, void* a, void* msg, int b); // 0x7e4190
+struct cAppStateManagerMsg { void AddMessage(void* a, void* msg, int b); };   // 0x7e4190
 void CArgCmd2::FUN_00ad6960(void* a)
 {
     SimCmd* c = (SimCmd*)this;
@@ -170,7 +170,7 @@ void CArgCmd2::FUN_00ad6960(void* a)
     m->mField8 = sub;
     if (sub) sub->v00();
     m->mFlags |= 1;
-    SP_cAppStateManager_AddMessage(*(void**)((char*)this + 0xc), a, m, 0);
+    ((cAppStateManagerMsg*)*(void**)((char*)this + 0xc))->AddMessage(a, m, 0);
     sub->v04();
     ((CRefVtbl*)m)->v08();
     ((CRefVtbl*)s)->v04();
@@ -318,7 +318,7 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
     m->mField8 = sub;
     if (sub) sub->v00();
     m->mFlags |= 1;
-    SP_cAppStateManager_AddMessage(*(void**)((char*)this + 0xc), a, m, 0);
+    ((cAppStateManagerMsg*)*(void**)((char*)this + 0xc))->AddMessage(a, m, 0);
     sub->v04();
     ((CRefVtbl*)m)->v08();
     ((CRefVtbl*)s)->v04();
