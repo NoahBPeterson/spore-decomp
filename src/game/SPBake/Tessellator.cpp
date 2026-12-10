@@ -153,7 +153,7 @@ namespace rw { namespace audio { namespace core {
 PosDst InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst)
 {
     if (pos < end) {
-        volatile f32 kFracBias = -128.0f;  // 0xC3000000, pushed as an immediate
+        static volatile const f32 kFracBias = -128.0f;  // 0xC3000000
         s32 limit = (s32)(end - (u32)step);         // end - step
         if ((s32)pos < limit) {
             do {
@@ -291,7 +291,9 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
         f32* dstLast = 0;
         f32* lastDstEnd = 0;
 
-        for (u32 ch = 0; ch < channels; ++ch)
+        // each channel keeps its own (previous, current) pair of ramp samples, 8 bytes apart from +0x50
+        f32* ramp = &self->mfRampCur;
+        for (u32 ch = 0; ch < channels; ++ch, ramp += 2)
         {
             f32* src = srcBuf->mpSamples + srcBuf->muStride * ch;
             f32* dst = dstBuf->mpSamples + dstBuf->muStride * ch;
@@ -300,13 +302,11 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
             // the original re-reads the accumulator for every channel (it only writes the
             // object field back after the whole channel loop)
             u32 p = (u32)self->miAcc16_16;
-            // each channel keeps its own (previous, current) pair of ramp samples, 8 bytes apart from +0x50
-            f32* ramp = &self->mfRampPrev + 2 * ch;
 
             if (dst != dstEnd && p + 0x20000 <= 0x10000)
             {
-                const f32 prev = ramp[0];
-                const f32 cur  = ramp[1];
+                const f32 prev = ramp[-1];
+                const f32 cur  = ramp[0];
                 const f32 diff = cur - prev;
                 p += 0x20000;
                 do
@@ -322,16 +322,16 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
 
             if ((s32)numSamples > 0)
             {
-                const f32 oldCur = ramp[1];
+                const f32 oldCur = ramp[0];
                 if (numSamples == 1)
                 {
-                    ramp[0] = oldCur;
-                    ramp[1] = src[0];
+                    ramp[-1] = oldCur;
+                    ramp[0] = src[0];
                 }
                 else
                 {
-                    ramp[0] = src[numSamples - 2];
-                    ramp[1] = src[numSamples - 1];
+                    ramp[-1] = src[numSamples - 2];
+                    ramp[0] = src[numSamples - 1];
                 }
 
                 if (dst != dstEnd && p > 0xFFFF0000)
