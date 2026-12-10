@@ -1,0 +1,1 @@
+00ee7bd0 20 other: complete; cl folds the empty `case 0` into the default so the jump table starts at 1 (lea eax,[ecx-1]; cmp eax,3) where retail keeps cases 0..4 (cmp ecx,4); the control flow and every call otherwise match (inlined SetMode(mode, 0) shape). tried case order and _ReadWriteBarrier in case 0 (breaks tail merge). flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

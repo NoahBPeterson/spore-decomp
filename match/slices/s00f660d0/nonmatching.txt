@@ -1,0 +1,1 @@
+00f660d0 25 regalloc: complete; all stores, both Matrix3 assigns, the overflow-checked operator new[] (count*6*0x18) and the delete of the old array match retail; cl keeps the shared zero in ebp where retail uses ebx, orders the 0xa8/0xaa halfword stores and the xor/add of the size computation differently. flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
