@@ -1,1 +1,1 @@
-slices/s0089c950/s0089c950.cpp  ?AdjustPositioning@Typesetter@Text@EA@@IAEXXZ  0089c950  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+slices/s0089c950/s0089c950.cpp  ?AdjustPositioning@Typesetter@Text@EA@@QAEXXZ  0089c950  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
