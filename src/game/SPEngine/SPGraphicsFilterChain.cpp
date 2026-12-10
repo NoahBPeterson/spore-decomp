@@ -179,12 +179,17 @@ struct FixedVec64 {
     }
 };
 
+// retail callees of Notify3, thiscall with ecx = the vector (the unused int is edx)
+extern "C" void __fastcall FUN_006f5bc0(void* vec, int, uint16_t* pos, const uint16_t* v);        // vector<u16>::DoInsertValue
+extern "C" void __fastcall FUN_006f9c70(void* vec, int, const FilterDesc* d);                    // vector<FilterDesc>::push_back
+extern "C" void __fastcall FUN_00426730(void* vec, int, unsigned char* pos, const unsigned char* v); // vector<u8>::DoInsertValue
+
 struct ByteVec {
     unsigned char* mpBegin;
     unsigned char* mpEnd;
     unsigned char* mpCap;
     unsigned char* DoAllocateAndCopy(unsigned n, const unsigned char* f, const unsigned char* l); // 0x00426950
-    void DoInsertValue(unsigned char* pos, const unsigned char& v); // 0x00426730
+    void DoInsertValue(unsigned char* pos, const unsigned char& v) { FUN_00426730(this, 0, pos, &v); }   // 0x00426730
     void erase(unsigned char* first, unsigned char* last) {
         memcpy(first, last, mpEnd - last);
         mpEnd -= (last - first);
@@ -199,7 +204,7 @@ struct U16Vec {
     uint16_t* mpBegin;
     uint16_t* mpEnd;
     uint16_t* mpCap;
-    void DoInsertValue(uint16_t* pos, const uint16_t& v); // 0x006f5bc0
+    void DoInsertValue(uint16_t* pos, const uint16_t& v) { FUN_006f5bc0(this, 0, pos, &v); }  // 0x006f5bc0
     void push_back(const uint16_t& v) {
         if (mpEnd < mpCap) { uint16_t* e = mpEnd++; if (e) *e = v; }
         else DoInsertValue(mpEnd, v);
@@ -210,7 +215,7 @@ struct DescVec {
     FilterDesc* mpBegin;
     FilterDesc* mpEnd;
     FilterDesc* mpCap;
-    void PushBack(const FilterDesc* d); // 0x006f9c70 (the cFilterChain's +0x120 vector)
+    void PushBack(const FilterDesc* d) { FUN_006f9c70(this, 0, d); }   // 0x006f9c70 (the cFilterChain's +0x120 vector)
 };
 
 struct RectVec {

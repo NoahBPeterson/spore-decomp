@@ -408,7 +408,6 @@ struct cFilterChain2 {
 
 // ---- items of slice s006f8380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_13eb384[];
-extern float g_1471064;   // 0x1471064  0.5f
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
@@ -595,6 +594,7 @@ struct FilterDesc {                                     // the 0x78-byte descrip
   void AssignDescA(const FilterDesc* src);             // 0x006f9520 (retail also returns this in eax)
   void AssignDescB(const FilterDesc* src);             // 0x006f95e0 (retail also returns this in eax)
 };
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (static CRT memcpy)
 void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst); // 0x0076ffd0
 void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst); // 0x00714bc0
 struct CFilterChain {
@@ -1698,9 +1698,9 @@ cFilterChain::cFilterChain()
   mTexCap = 0;
   m14c = g1477fbc;
   m150 = g13f1160;
-  m154 = g_1471064;
-  m158 = g_1470f1c;
-  m15c = g_1471064;
+  m154 = 0.5f;      // orig reads [0x1471064] (0.5f)
+  m158 = 2.0f;      // orig reads [0x1470f1c] (2.0f), not 1.0f
+  m15c = 0.5f;      // orig reads [0x1471064] (0.5f)
   m160 = g1477fbc;
   m170 = g1485720;
   mViewer = 0;
@@ -1713,7 +1713,7 @@ cFilterChain::cFilterChain()
   m19c = g_CameraPosZ;
   m1a0 = 0.0f;
   m1a4 = 0;
-  m1a8 = g_1471064;
+  m1a8 = 0.5f;      // orig keeps xmm1 = [0x1471064] (0.5f) alive and stores it here
   m1ac = 0.0f;
   m1b0 = g1485544;
   m1f8 = 0;
@@ -1797,7 +1797,7 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
     int n = (int)((char*)src->v28.end - (char*)src->v28.begin) >> 2;
     v28.InitFill(n, (const char*)src + 0x34);
     int bytes = (int)((char*)src->v28.end - (char*)src->v28.begin);
-    memcpy(v28.begin, src->v28.begin, bytes);
+    FUN_011e0744(v28.begin, src->v28.begin, bytes);
     v28.end = (char*)v28.begin + (bytes >> 2) * 4;
   }
   v3c.Assign(&src->v3c);                                // +0x3c vector<12-byte>
@@ -1812,7 +1812,7 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
     int n = (int)((char*)src->v64.end - (char*)src->v64.begin) >> 3;
     v64.InitFill(n, (const char*)src + 0x70);
     int bytes = (int)((char*)src->v64.end - (char*)src->v64.begin);
-    memcpy(v64.begin, src->v64.begin, bytes);
+    FUN_011e0744(v64.begin, src->v64.begin, bytes);
     v64.end = (char*)v64.begin + (bytes >> 3) * 8;
   }
 }
@@ -1977,24 +1977,24 @@ bool FragRec::Write(IO* io)
 void Vec25::insert_moved(void* pos, unsigned n, const void* src)
 {
   if (n <= (unsigned)(mpCap - mpEnd)) {
-    if (n != 0) {
+    if (n > 0) {
       FragRec seven = *(const FragRec*)src;
       FragRec* p = (FragRec*)pos;
+      unsigned after = (unsigned)(mpEnd - p);
       FragRec* end = mpEnd;
-      unsigned after = (unsigned)(end - p);
 
       if (n < after) {
         FragRec* mid = end - n;
         FUN_006fd170(&seven, mid, end, end, p);
-        mpEnd = end + n;
+        mpEnd += n;
         FUN_006fd250(p, mid, end);
         FUN_006fd140(p, p + n, &seven);
       } else {
         unsigned extra = n - after;
         FUN_006fd220(end, extra, &seven);
-        mpEnd = end + extra;
+        mpEnd += extra;
         FUN_006fd170(&seven, p, end, mpEnd, p);
-        mpEnd = mpEnd + after;
+        mpEnd += after;
         FUN_006fd140(p, end, &seven);
       }
     }
