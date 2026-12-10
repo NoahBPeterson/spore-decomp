@@ -328,7 +328,7 @@ struct RangeInfo {
 
 void BuildStream(RangeInfo* r, void* dst);                                  // 0x007201d0
 void BuildObj(int count, unsigned short w, void* dst);                      // 0x00720190
-void HandleAssign(void* dst, const void* src);                              // 0x00424f70
+struct HandleRaw { void Assign(const void* src); };                         // 0x00424f70 (Handle::Assign, thiscall)
 void BlendCopy(int a, int b, float f, int v1, int v2, void* out);           // 0x00799e70
 
 struct PairElem { int a, b, c; float f; };  // 16 bytes
@@ -1497,7 +1497,7 @@ ModelDst* GeomBuilder::Build(ModelSrc* src)
                 }
             }
         } else if (kind == 8) {
-            HandleAssign(&d->data, &e->data);
+            ((HandleRaw*)&d->data)->Assign(&e->data);
         }
     }
     return mDst;
