@@ -748,17 +748,23 @@ struct RecBridge {
     bool DoRead(u32 a, u32 b, u32 n);
 };
 
+struct RecMemStream {
+    void* GetData() const;           // 0x0093ba70 (thiscall, no arguments)
+};
+
+union RecPos64 { unsigned __int64 q; u32 d[2]; };
+
 bool RecBridge::DoRead(u32 a, u32 b, u32 n)
 {
     char bl = 0;
     if (access == 0)
         return 0;
     void* sB = (char*)this + 0x48;
-    if (!((bool(__thiscall*)(void*))(*(void***)sB)[0x10 / 4])(sB)) {
+    if (!((int(__thiscall*)(void*))(*(void***)sB)[0x10 / 4])(sB)) {
         void* sA = (char*)this + 0x24;
         u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
         if (avail < n) n = avail;
-        void* p = sub_93ba70(a, b, n);
+        void* p = ((RecMemStream*)sA)->GetData();
         return parent->FUN_006bcb50((u32)p, a, b, n);
     }
     void* factory = ((void*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
@@ -766,8 +772,11 @@ bool RecBridge::DoRead(u32 a, u32 b, u32 n)
         (factory, 0x4000, "Resource/RecordData", 0);
     if (scratch == 0)
         return bl;
-    u32 loaded = ((u32(__thiscall*)(void*))(*(void***)sB)[0x24 / 4])(sB);
+    u32 savedPos = ((u32(__thiscall*)(void*, int))(*(void***)sB)[0x24 / 4])(sB, 0);
     u32 done = 0;
+    RecPos64 pos;
+    pos.d[0] = a;
+    pos.d[1] = b;
     bl = 1;
     ((void(__thiscall*)(void*, int, int))(*(void***)sB)[0x28 / 4])(sB, 0, 0);
     while (done < n) {
@@ -777,12 +786,13 @@ bool RecBridge::DoRead(u32 a, u32 b, u32 n)
         if (((u32(__thiscall*)(void*, void*, u32))(*(void***)sB)[0x30 / 4])(sB, scratch, chunk) != chunk) {
             bl = 0;
         } else {
-            bl = parent->FUN_006bcb50((u32)scratch, a + loaded, b, chunk);
+            bl = parent->FUN_006bcb50((u32)scratch, pos.d[0], pos.d[1], chunk);
             done += chunk;
+            pos.q += chunk;
         }
     }
-    ((void(__thiscall*)(void*, void*, int))(*(void***)sB)[0x0c / 4])(sB, scratch, 0);
-    ((void(__thiscall*)(void*, u32, int))(*(void***)sB)[0x28 / 4])(sB, a, 0);
+    ((void(__thiscall*)(void*, void*, int))(*(void***)factory)[0x0c / 4])(factory, scratch, 0);
+    ((void(__thiscall*)(void*, u32, int))(*(void***)sB)[0x28 / 4])(sB, savedPos, 0);
     return bl;
 }
 

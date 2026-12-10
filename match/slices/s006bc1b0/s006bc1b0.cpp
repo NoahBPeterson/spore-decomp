@@ -141,8 +141,8 @@ void DatabasePackedFile::MakeIndexModifiable()
         }
         ((void(__thiscall*)(void*, void*))(*(void***)this)[0x80 / 4])(this, mpIndex);
     }
-    ((void(__thiscall*)(void*))(*(void***)this)[0x88 / 4])(this);
     mpIndex = pNew;
+    ((void(__thiscall*)(void*))(*(void***)this)[0x88 / 4])(this);
 }
 
 // @ 0x006bc310

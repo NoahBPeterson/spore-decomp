@@ -47,6 +47,8 @@ extern uint32_t* gMapBEnd;     // 0x15f5bd8
 extern uint8_t   gMapBCmp;     // 0x15f5be8
 extern char gEmptyString16[];                 // 0x01667bac
 extern const char gSchemeSeparators[];        // 0x013fce5c ":/\"
+extern "C" char g_13eb430[];                    // 0x013eb430 kEditorAllocName
+extern "C" char g_13ebb38[];                    // 0x013ebb38 allocator source-file name
 void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                              // 0xf473a0
 extern const wchar_t gURLFormat[];  // 0x13f3da0
@@ -182,8 +184,8 @@ void SanitizeURL(uint32_t key, char* url)
     text.mpBegin = gEmptyString16;
     text.mpCapacity = gEmptyString16 + 1;
   } else {
-    text.mpBegin = (char*)EA_Allocate((unsigned)(len + 1), "Editor", 0, 0,
-                                      "EASTL/allocator.h", 0xd1);
+    text.mpBegin = (char*)EA_Allocate((unsigned)(len + 1), g_13eb430, 0, 0,
+                                      g_13ebb38, 0xd1);
     text.mpCapacity = text.mpBegin + len + 1;
   }
   text.mpEnd = text.mpBegin;
@@ -199,7 +201,7 @@ void SanitizeURL(uint32_t key, char* url)
     text.erase((int)(text.mpEnd - text.mpBegin) - 1, 1);
   }
   if (text.mpBegin != text.mpEnd) {
-    String8* slot = ((URLMap*)&gMapB)->op_index(&key);
+    String8* slot = ((URLMap*)&gMapA)->op_index(&key);
     if (slot != &text) slot->assign(text.mpBegin, text.mpEnd);
   }
   if ((text.mpCapacity - text.mpBegin) > 1 && text.mpBegin) EA_Free(text.mpBegin);
