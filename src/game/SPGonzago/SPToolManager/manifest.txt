@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/SPToolManager.cpp  ?FUN_0104fc10@@YI_NPAUCToolManager@@HPAUCToolObject@@@Z  0104fc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?ShutdownGonzagoSubsystem@cSPToolManager@@QAEXXZ  0104f1f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolManager.cpp  ?GetChargesForDiscoverableTool@cSPToolManager@@QAEHABUKey@@@Z  0104e470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolManager.cpp  ?ActivateToolEffect@cSPToolManager@@SAXPAUIToolOwner_s0104_e570@@PBUKey@@PAHH@Z  0104e620  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

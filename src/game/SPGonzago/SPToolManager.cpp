@@ -630,12 +630,54 @@ struct cEffectLists {
     void* mpList3[3];                           // 0x24
     uint8_t mPad30[0x14];                       // 0x30
 };
+// Retail's tool-selection helpers take the owner and the tool they work on as stack arguments and leave ecx unused.
+#define TM_SLOT(n) virtual void s##n();
+struct IToolSelection_s0104_e570 {           // a selected tool entry
+    TM_SLOT(00) TM_SLOT(04)
+    virtual void Release();                  // +0x08
+    TM_SLOT(0c) TM_SLOT(10) TM_SLOT(14)
+    virtual void* v18();                     // +0x18
+    TM_SLOT(1c) TM_SLOT(20)
+    virtual void v24(IToolSelection_s0104_e570** ppOut);   // +0x24
+    uint8_t mPad04[0xc];                     // +0x04
+    uint32_t mnField10;                      // +0x10
+    uint32_t mnKey14;                        // +0x14
+};
+struct IToolOwner_s0104_e570 {               // the object that receives the selection
+    TM_SLOT(00) TM_SLOT(04) TM_SLOT(08) TM_SLOT(0c) TM_SLOT(10) TM_SLOT(14) TM_SLOT(18) TM_SLOT(1c) TM_SLOT(20) TM_SLOT(24)
+    TM_SLOT(28) TM_SLOT(2c) TM_SLOT(30) TM_SLOT(34) TM_SLOT(38) TM_SLOT(3c) TM_SLOT(40) TM_SLOT(44) TM_SLOT(48) TM_SLOT(4c)
+    TM_SLOT(50) TM_SLOT(54) TM_SLOT(58) TM_SLOT(5c) TM_SLOT(60) TM_SLOT(64) TM_SLOT(68) TM_SLOT(6c)
+    virtual bool v70(uint32_t nKey, void* pValue);   // +0x70
+    TM_SLOT(74) TM_SLOT(78) TM_SLOT(7c)
+    virtual void v80(IToolSelection_s0104_e570* pSelection, int nA, int nB);   // +0x80
+};
+struct SelectionLookup_s0104_e620 {
+    void* Find(const Key* pKey);             // 0x00b90410 (thiscall, ret 4)
+};
+struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
+    TM_SLOT(00)
+    virtual void AddRef();                   // +0x04
+    TM_SLOT(08) TM_SLOT(0c) TM_SLOT(10)
+    virtual void SetKey(const Key* pKey);    // +0x14
+    uint8_t mPad04[0xc];                     // +0x04
+    uint32_t mnField10;                      // +0x10
+    uint32_t mPad14;                         // +0x14
+    uint32_t mnField18;                      // +0x18
+    uint8_t mbField1c;                       // +0x1c
+    uint8_t mPad1d[0x5f];                    // +0x1d
+    int mnCharges;                           // +0x7c
+    void SetPropList(PropertyList* pList);   // 0x00c877f0 (cSpaceInventoryItem::SetPropList)
+};
+extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
+void* FUN_00b3d420(void);                    // 0x00b3d420
+void* FUN_00b3d450(void);                    // 0x00b3d450
+void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
-    bool CreateToolFromToolID(uint32_t nToolId);
+    bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);   // 0x0104e340 (ret 8)
     int GetChargesForDiscoverableTool(const Key& toolKey);
-    void SelectTool(void* pTool, int nFlags, int bInstant);
-    void ActivateToolEffect(void* pTool);
+    static void __cdecl SelectTool(struct IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4);          // 0x0104e570 (cdecl)
+    static void __cdecl ActivateToolEffect(struct IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4);  // 0x0104e620 (cdecl)
     void ShutdownGonzagoSubsystem();
     void ClearToolEffects();
     void TryDeselectAfterUse(class cSPSpaceToolData_s0104_e060* pTool);  // 0x0104e260
@@ -2099,29 +2141,6 @@ bool SP::cSPSpaceToolData_s0104_bcc0::NeedsCharges()
     return UsesAmmo() && mAmmo7c <= 0;
 }
 
-// @ 0x0104e340
-bool cSPToolManager::CreateToolFromToolID(uint32_t nToolId)
-{
-    cPropertyList* pPropertyManager = (cPropertyList*)PropertyManager();
-    pPropertyManager->v2c();
-
-    cSPSpaceToolData_s0104_e060* pTool = AllocateToolData();
-    pTool->SetPropertyList(0x30608f0bu);
-    pTool->mFlags = 0;
-    pTool->mnCharges = 1;
-
-    uint32_t nValue = 0;
-    if (HasToolProperty(0x30608f0bu, 0xf0609eceu, &nValue))
-        pTool->mpName = (void*)(intptr_t)nValue;
-    if (HasToolProperty(0x30608f0bu, 0xf0609ed9u, &nValue))
-        pTool->mDelayedValue = nValue;
-
-    mpSelectedTool = pTool;
-    pTool->Release();
-    SetToolProperty(nToolId);
-    return true;
-}
-
 struct PropertyManager_0104e470 {
     virtual void v00();
     virtual void v04();
@@ -2183,50 +2202,79 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
     return 1;
 }
 
-// @ 0x0104e570
-void cSPToolManager::SelectTool(void* pTool, int nFlags, int bInstant)
+// @ 0x0104e340
+bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut)
 {
-    if (pTool == nullptr)
+    PropertyList* pPropList = nullptr;
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    if (pPropList != nullptr) {
+        PropertyList* pOld = pPropList;
+        pPropList = nullptr;
+        pOld->v1();
+    }
+    pPropertyManager->GetPropertyList(pToolKey->instance, 0x30608f0bu, &pPropList);
+    if (pPropList == nullptr)
+        return false;
+
+    void* pMemory = operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+    ToolDataInit_s0104_e340* pTool = pMemory != nullptr ? (ToolDataInit_s0104_e340*)new (pMemory) SP::cSPSpaceToolData_s0104_bcc0() : nullptr;
+    pTool->SetKey(pToolKey);
+    pTool->mbField1c = 1;
+    pTool->mnField10 = 1;
+    pTool->SetPropList(pPropList);
+
+    Property_s0104_cf20* pProperty;
+    if (pPropList != nullptr && pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
+        pTool->mnField18 = *pProperty->GetUInt();
+    if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
+        pTool->mnCharges = *pProperty->GetInt();
+
+    *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
+    pTool->AddRef();
+    if (pPropList != nullptr)
+        pPropList->v1();
+    return true;
+}
+
+// @ 0x0104e570
+void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4)
+{
+    if (pKey->instance == g_16e12d8.instance && pKey->type == g_16e12d8.type && pKey->group == g_16e12d8.group)
         return;
 
-    void* pCandidate = nullptr;
-    SelectInventoryTool(pTool);
-    RemoveEffectFromTree(pCandidate, pTool);
-
-    cSpatialObject* pObject = (cSpatialObject*)pCandidate;
-    if (pObject != nullptr) {
-        uint32_t nValue = 0;
-        (void)nValue;
-        bool bAdded = AddSelectedToolToInventory(pCandidate);
-        if (mpSelectedTool != nullptr || bAdded) {
-            mpEffectTreeRoot = (void*)&pObject;
-            if (!bAdded)
-                mpEffectTreeRoot = (void*)((uint8_t*)mpEffectTreeRoot - 4);
+    IToolSelection_s0104_e570* pSelection = nullptr;
+    FUN_00ac0cb0(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
+    if (pSelection != nullptr) {
+        bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
+        if (*pnCount > 0 || bHandled) {
+            pOwner->v80(pSelection, 0, 1);
+            if (!bHandled)
+                --*pnCount;
         }
+        pSelection->Release();
     }
-    (void)nFlags;
-    (void)bInstant;
 }
 
 // @ 0x0104e620
-void cSPToolManager::ActivateToolEffect(void* pTool)
+void cSPToolManager::ActivateToolEffect(IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4)
 {
-    if (pTool == nullptr)
+    if (pKey->instance == g_16e12d8.instance && pKey->type == g_16e12d8.type && pKey->group == g_16e12d8.group)
         return;
 
-    void* pEffect = nullptr;
-    void* pObject = JoinToolEffect(pTool);
-    if (pObject != nullptr) {
-        bool bAdded = AddSelectedToolToInventory(pObject);
-        if (mpSelectedTool != nullptr || bAdded) {
-            void* pConfig = nullptr;
-            pConfig = GetToolEffectConfig(pObject);
-            mpEffectTreeRoot = (void*)&mpSelectedTool;
-            if (!bAdded)
-                mpEffectTreeRoot = (void*)((uint8_t*)mpEffectTreeRoot - 4);
+    IToolSelection_s0104_e570* pSource = (IToolSelection_s0104_e570*)((SelectionLookup_s0104_e620*)FUN_00b3d420())->Find(pKey);
+    if (pSource != nullptr) {
+        bool bHandled = pOwner->v70(pSource->mnKey14, pSource->v18());
+        if (*pnCount > 0 || bHandled) {
+            IToolSelection_s0104_e570* pSelection = nullptr;
+            pSource->v24(&pSelection);
+            pSelection->mnField10 = nArg4;
+            pOwner->v80(pSelection, 0, 1);
+            if (!bHandled)
+                --*pnCount;
+            if (pSelection != nullptr)
+                pSelection->Release();
         }
     }
-    (void)pEffect;
 }
 
 // @ 0x0104e6f0
