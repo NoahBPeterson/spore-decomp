@@ -52,6 +52,13 @@ extern const char kJobResultMessageType[];  // 0x0164d214
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete(void*);
 inline void* operator new(unsigned int, void* p) { return p; }
+void* FUN_006158b0(size_t n);
+void* FUN_00615a90(size_t n);
+void* FUN_00615af0(size_t n);
+void* FUN_00615b20(size_t n);
+void* FUN_00615b50(size_t n);
+void* FUN_00615b80(size_t n);
+void* FUN_00615ac0(size_t n);
 #define PV(n) virtual void pv##n();
 class IMessageListener {
  public:
@@ -601,7 +608,6 @@ struct DequeIterator_s0060_f910 {
         return *this;
     }
 };
-void PushFrontSlowHelper(void* value);  // 0x0060db40
 template <class T, int kSubarraySize = 64>
 struct deque_s0060_f910 {
     typedef DequeIterator_s0060_f910<T, kSubarraySize> iterator;
@@ -610,9 +616,10 @@ struct deque_s0060_f910 {
     iterator mItBegin;
     iterator mItEnd;
     eastl::allocator_s0060_f910 mAllocator;
+    void DoPushFrontSlow_0060db40(const T& value);  // 0x0060db40
     void push_front(const T& value) {
         if (mItBegin.mpCurrent == mItBegin.mpBegin) {
-            PushFrontSlowHelper((void*)&value);
+            DoPushFrontSlow_0060db40(value);
         } else {
             T* const p = mItBegin.mpCurrent - 1;
             mItBegin.mpCurrent = p;
@@ -705,9 +712,10 @@ template <class T, int N = 64>
 struct deque_s0061_08a0 {
     typedef DequeIterator_s0061_08a0<T, N> iterator;
     T** mpPtrArray; uint32_t mnPtrArraySize; iterator mItBegin; iterator mItEnd; eastl::allocator_s0061_08a0 mAllocator;
+    void DoPushFrontSlow_0060db40(const T& value);  // 0x0060db40
     void push_front(const T& value) {
         if (mItBegin.mpCurrent == mItBegin.mpBegin) {
-            PushFrontSlowHelper((void*)&value);
+            DoPushFrontSlow_0060db40(value);
         } else {
             T* const p = mItBegin.mpCurrent - 1;
             mItBegin.mpCurrent = p;
@@ -1377,7 +1385,7 @@ struct UIntVectorMap {
 };
 }
 namespace SP {
-struct KeySetInsertResult { void* node; bool second; };
+struct KeySetInsertResult { void* node; bool second; KeySetInsertResult() : node(0), second(false) {} };  // user ctor: returned through a hidden pointer, as retail does
 }
 namespace SP {
 struct KeySet {
@@ -1420,7 +1428,7 @@ namespace SP {
 namespace Pollen {
 struct cAssetStatusTransaction : cITransaction_s0061_1860 {                                 // 0xf0 bytes
     uint32_t mData[0xf0 / 4];
-    static void* operator new(size_t n);                         // 0x006158b0
+    static void* operator new(size_t n) { return FUN_006158b0(n); }  // 0x006158b0
     cAssetStatusTransaction(int type, uint32_t a, uint32_t b, int c);    // 0x00618d40
     cAssetStatusTransaction(int type, const char* id, int c);            // 0x00618da0
 };
@@ -1430,7 +1438,7 @@ namespace SP {
 namespace Pollen {
 struct cSnapshotUploadTransaction_s0061_1860 : cITransaction_s0061_1860 {                              // 0x54 bytes
     uint32_t mData[0x54 / 4];
-    static void* operator new(size_t n);                         // 0x00615a90
+    static void* operator new(size_t n) { return FUN_00615a90(n); }  // 0x00615a90
     cSnapshotUploadTransaction_s0061_1860(const EA::ResourceMan::Key& key, const char* a, const char* b, const char* c, const char* d);  // 0x00619250
 };
 }
@@ -1439,7 +1447,7 @@ namespace SP {
 namespace Pollen {
 struct cYouTubeAuthenticationTransaction_s0061_1860 : cITransaction_s0061_1860 {                       // 0x3c bytes
     uint32_t mData[0x3c / 4];
-    static void* operator new(size_t n);                         // 0x00615af0
+    static void* operator new(size_t n) { return FUN_00615af0(n); }  // 0x00615af0
     cYouTubeAuthenticationTransaction_s0061_1860(const char* a, const char* b, const char* c, bool d);  // 0x00619300
 };
 }
@@ -1448,7 +1456,7 @@ namespace SP {
 namespace Pollen {
 struct cYouTubeVideoUploadTransaction_s0061_1860 : cITransaction_s0061_1860 {                          // 0x74 bytes
     uint32_t mData[0x74 / 4];
-    static void* operator new(size_t n);                         // 0x00615b20
+    static void* operator new(size_t n) { return FUN_00615b20(n); }  // 0x00615b20
     cYouTubeVideoUploadTransaction_s0061_1860(const char* a, const char* b, const char* c, const char* d,
                                    const char* e, EA::ResourceMan::Key key, uint32_t f);  // 0x00619390
 };
@@ -1458,7 +1466,7 @@ namespace SP {
 namespace Pollen {
 struct cYouTubeVideoURLTransaction_s0061_1860 : cITransaction_s0061_1860 {                             // 0x48 bytes
     uint32_t mData[0x48 / 4];
-    static void* operator new(size_t n);                         // 0x00615b50
+    static void* operator new(size_t n) { return FUN_00615b50(n); }  // 0x00615b50
     cYouTubeVideoURLTransaction_s0061_1860(const char* a, const char* b, const char* c, const char* d);  // 0x00619470
 };
 }
@@ -1467,7 +1475,7 @@ namespace SP {
 namespace Pollen {
 struct cTransaction6166e0 : cITransaction_s0061_1860 {                                      // 0x10 bytes
     uint32_t mData[0x10 / 4];
-    static void* operator new(size_t n);                         // 0x00615b80
+    static void* operator new(size_t n) { return FUN_00615b80(n); }  // 0x00615b80
     cTransaction6166e0(uint32_t a, uint32_t b);                  // 0x006166e0
 };
 }
@@ -1476,7 +1484,7 @@ namespace SP {
 namespace Pollen {
 struct cTransaction616660 : cITransaction_s0061_1860 {                                      // 0x18 bytes
     uint32_t mData[0x18 / 4];
-    static void* operator new(size_t n);                         // 0x00615ac0
+    static void* operator new(size_t n) { return FUN_00615ac0(n); }  // 0x00615ac0
     cTransaction616660(ISporepediaQuery* q, uint64_t userID);  // 0x00616660
 };
 }
@@ -2256,7 +2264,7 @@ void cPollinator_s0060_f910::DeleteMyFeed(void* a)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         if (mTransactionQueue.mItBegin.mpCurrent == mTransactionQueue.mItBegin.mpBegin) {
-            PushFrontSlowHelper(&ref);
+            mTransactionQueue.DoPushFrontSlow_0060db40(ref);
         } else {
             mTransactionQueue.mItBegin.mpCurrent = mTransactionQueue.mItBegin.mpCurrent - 1;
             *mTransactionQueue.mItBegin.mpCurrent = ref;
@@ -2314,7 +2322,7 @@ void cPollinator_s0061_08a0::PostGetAssetFeedEx(void* a, void* b)
     if (t) {
         AutoRefCount<cITransaction> ref(t);
         if (mTransactionQueue.mItBegin.mpCurrent == mTransactionQueue.mItBegin.mpBegin) {
-            PushFrontSlowHelper(&ref);
+            mTransactionQueue.DoPushFrontSlow_0060db40(ref);
         } else {
             --mTransactionQueue.mItBegin.mpCurrent;
             *mTransactionQueue.mItBegin.mpCurrent = ref;

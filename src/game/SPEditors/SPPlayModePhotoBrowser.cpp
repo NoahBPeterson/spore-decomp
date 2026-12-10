@@ -504,7 +504,10 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {
     void GetPhotoDir(uint32_t guid, wstring16_s0063_2780* out);                 // 0x00631e50
     bool FUN_006312f0(void* a, void* b, void* c, wstring16_s0063_2780 s);
     uint32_t PhotoCountChanged();                                    // 0x00631b30
+    void DeleteSelectedPhotos();  // 0x00632660
+    void MoveSelectedPhotos();  // 0x006326f0
 };
+// Retail calls these two from DeleteAll/MoveAll with ecx still holding this from the SelectAll call (no mov ecx, esi): kept as plain calls to stay byte-exact.
 void FUN_00632660();
 void FUN_006326f0();
 struct Surface {
@@ -1529,7 +1532,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::DeleteOne()
         cPlayModePhoto_s0063_2780* p = mPhotos.mpBegin[mCurrentSelectedPhotoIndex].mpObject;
         if (p) {
             p->bIsSelected = 1;
-            FUN_00632660();
+            DeleteSelectedPhotos();
             ExitDeleteMode();
             ReleaseAsyncHandle();
         }
@@ -1548,7 +1551,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::MoveOne()
         cPlayModePhoto_s0063_2780* p = mPhotos.mpBegin[mCurrentSelectedPhotoIndex].mpObject;
         if (p) {
             p->bIsSelected = 1;
-            FUN_006326f0();
+            MoveSelectedPhotos();
             ExitMoveMode();
             ReleaseAsyncHandle();
         }

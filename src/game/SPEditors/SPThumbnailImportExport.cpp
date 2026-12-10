@@ -257,7 +257,7 @@ struct IWriter {  // 0x0067da60 memory writer
 struct IRequest {  // Graphics::GraphicsFactoryAsyncRequest
   IRequest(int a, int b, const char* name);  // 0x0093c270 (ret 0xc)
   void SetProperty(int id, float v);         // 0x0093bb40 (ret 8)
-  int Describe(int sz);                      // 0x0093ba70 (ret 4)
+  void* GetData_0093ba70();                  // 0x0093ba70 (ret 0)
   virtual void v0();
   virtual int AddRef();   // +4
   virtual int Release();  // +8
@@ -336,7 +336,7 @@ void __cdecl GetParentServerID(cAssetMetadata_s005f_9920* m, unsigned long long*
 }
 struct JobLock {
   bool H3(int a);  // 0x0068eef0
-  bool H(int a);   // 0x0068eca0
+  bool WriteData_0068eca0(const void* data, unsigned size);   // 0x0068eca0 (ret 8)
   bool H2(int a);  // 0x0068ed70
 };
 struct IStream {
@@ -2675,8 +2675,8 @@ bool SP::Thumbnail::cImportExport_s005f_9920::WriteAssetDataToImage(cAssetMetada
   if (w->IsOk() && ok) {
     result = true;
     if (mLock.H3(b)) {
-      int sz = req->GetSize();
-      result = mLock.H(req->Describe(sz)) && mLock.H2(1);
+      unsigned sz = req->GetSize();
+      result = mLock.WriteData_0068eca0(req->GetData_0093ba70(), sz) && mLock.H2(1);
     }
   }
   w->Release();

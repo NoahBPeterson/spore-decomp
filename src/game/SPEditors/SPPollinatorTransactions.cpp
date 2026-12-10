@@ -2608,7 +2608,11 @@ struct Vec70S {  // 0x14-byte eastl::vector<T, sp_allocator> header
 }
 namespace SP {
 namespace Pollen {
-long ByteVectorAllocate(unsigned int n, const void* src, unsigned int nbytes);  // 0x005968b0
+struct U64VecHeader {  // fixed_vector_u64: begin/end/capacity pointers
+  char* mpBegin; char* mpEnd; char* mpCapacity;
+  char* DoRealloc_005968b0(unsigned int n, const char* first, const char* last);  // 0x005968b0
+  U64VecHeader& Assign(const U64VecHeader& x);  // 0x0061c070
+};
 }
 }
 namespace SP {
@@ -3187,12 +3191,14 @@ struct VariantMapVec {   // fixed vector<EA::Variant,N> on the stack (0x18-byte 
 }
 namespace SP {
 namespace Pollen {
-struct Variant { Variant& operator=(const Variant& o); };              // 0x542b80
+struct Variant {
+  Variant& operator=(const Variant& o);  // 0x542b80
+  void Destruct_0093db80(bool bFlag);    // 0x0093db80 (EA::Variant::Destruct)
+};
 }
 }
 namespace SP {
 namespace Pollen {
-void VariantDestruct(void* v, int flag);                               // EA::Variant::Destruct 0x93db80, thiscall
 }
 }
 namespace SP {
@@ -5122,31 +5128,29 @@ void FixedString8::set_capacity(unsigned int n)
 
 // @ 0x0061c070
 namespace SP { namespace Pollen {
-void* VectorAssign(void* self, void* x)
+U64VecHeader& U64VecHeader::Assign(const U64VecHeader& x)
 {
-  if (x == self) return self;
-  char** s = (char**)self;
-  char** o = (char**)x;
-  unsigned int n = (unsigned int)(o[1] - o[0]) >> 3;
-  if ((unsigned int)(s[2] - s[0]) >> 3 < n) {
-    char* p = (char*)ByteVectorAllocate(n, o[0], (unsigned int)(o[1] - o[0]));
-    if (s[0] && *((int*)s[0] - 1) != 0) EASTL_allocator_deallocate(s[0]);
-    s[0] = p;
-    s[2] = p + n * 8;
-    s[1] = p + n * 8;
-    return self;
+  if (&x == this) return *this;
+  unsigned int n = (unsigned int)(x.mpEnd - x.mpBegin) >> 3;
+  if ((unsigned int)(mpCapacity - mpBegin) >> 3 < n) {
+    char* p = DoRealloc_005968b0(n, x.mpBegin, x.mpEnd);
+    if (mpBegin && *((int*)mpBegin - 1) != 0) EASTL_allocator_deallocate(mpBegin);
+    mpBegin = p;
+    mpCapacity = p + n * 8;
+    mpEnd = p + n * 8;
+    return *this;
   }
-  unsigned int have = (unsigned int)(s[1] - s[0]) >> 3;
+  unsigned int have = (unsigned int)(mpEnd - mpBegin) >> 3;
   if (have < n) {
-    VectorCopyBytes(s[0], o[0], have * 8);
-    char* src = o[0] + ((char*)s[1] - (char*)s[0]);
-    VectorCopyBytes(s[1], src, (unsigned int)(o[1] - src));
-    s[1] = s[0] + n * 8;
-    return self;
+    VectorCopyBytes(mpBegin, x.mpBegin, have * 8);
+    const char* src = x.mpBegin + (mpEnd - mpBegin);
+    VectorCopyBytes(mpEnd, src, (unsigned int)(x.mpEnd - src));
+    mpEnd = mpBegin + n * 8;
+    return *this;
   }
-  VectorCopyBytes(s[0], o[0], (unsigned int)(o[1] - o[0]));
-  s[1] = s[0] + n * 8;
-  return self;
+  VectorCopyBytes(mpBegin, x.mpBegin, (unsigned int)(x.mpEnd - x.mpBegin));
+  mpEnd = mpBegin + n * 8;
+  return *this;
 }
 }}  // namespace SP::Pollen
 
@@ -5387,7 +5391,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             }
             GetPollenMgr()->mpCache->AddAsset(ka, kb, &vv);
             for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
-              if (*(unsigned char*)(vp + 0x10) & 4) VariantDestruct(vp, 0);
+              if (*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp)->Destruct_0093db80(false);
             }
             if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator_delete_arr(vv.mpBegin);
           }
