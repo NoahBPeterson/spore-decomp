@@ -182,7 +182,7 @@ void*    __cdecl NounManager();                                    // 0x00b3d300
 void*    __cdecl GonzagoModelWorld();                              // 0x00b3d520
 void*    __cdecl PlanetModel();                                    // 0x00b3d350
 int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
-void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
+void     __fastcall FUN_00c6f770(void* pThis, void* pEdx, uint32_t id, int idx, uint32_t val); // 0x00c6f770
 struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
     bool  Write(void* s);                   // 0x00c88a90
@@ -240,8 +240,8 @@ struct cCityWalls {
 // ---- items of slice s00bec890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl EastlDelete(void* p);                                    // 0x00f47380
-extern "C" void* __cdecl FUN_00c8a420(void* p);                                   // 0x00c8a420
-extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
+extern "C" void* __fastcall FUN_00c8a420(void* p);                                   // 0x00c8a420
+extern "C" void* __fastcall FUN_00b184c0(void* p);                                   // 0x00b184c0
 extern "C" void  FUN_00bec790();                                                  // 0x00bec790
 extern "C" void* __cdecl FUN_00454cb0(void* str, const char* s);                  // 0x00454cb0
 extern "C" void* __cdecl FUN_0059c190(void* out, void* q);                        // 0x0059c190 Matrix3FromQuaternion
@@ -251,14 +251,16 @@ extern "C" void  __cdecl FUN_00a177f0(void* a, void* b, void* c);               
 extern "C" void  __cdecl FUN_006e5760(void* a, int n, void* v);                   // 0x006e5760 uninitialized_fill_n
 extern "C" void* __cdecl FUN_00a11310(void* a, void* b, void* c);                 // 0x00a11310
 extern "C" void* __cdecl FUN_00473500(void* v);                                   // 0x00473500
-extern "C" void* __cdecl FUN_00ae5c30(void* self);                                // 0x00ae5c30 Simulator::SimSingleton ctor
+extern "C" void* __fastcall FUN_00ae5c30(void* self);                              // 0x00ae5c30 Simulator::SimSingleton ctor
 extern "C" void* __cdecl FUN_00b3d350(void);      // SP::PlanetModel
 extern "C" void* __cdecl FUN_0067de30(void);       // SP::PropertyManager
 extern "C" void* __cdecl FUN_01021260(void);       // SP::cSPLivingUniverse::GetActivePlanet
-extern "C" void* __cdecl FUN_00c71e30(void);
-extern "C" char  __cdecl FUN_00c308b0(void);
-extern "C" void  __cdecl FUN_00b3d430(int);        // SP::TerraformingManager
-extern "C" char  __cdecl FUN_00bbe5c0(unsigned v);
+extern "C" void* __fastcall FUN_00c71e30(void* planet);       // 0x00c71e30 cPlanet::GetEmpire
+extern "C" char  __fastcall FUN_00c308b0(void* empire);       // 0x00c308b0
+struct TerraMgr_s00be_cd70 {
+  char has_unlocks(int n);                                      // 0x00bbe5c0
+};
+extern "C" TerraMgr_s00be_cd70* __cdecl FUN_00b3d430(void);    // 0x00b3d430 SP::TerraformingManager
 extern "C" void* __cdecl FUN_00bebd00(void* v);
 extern "C" void* __cdecl FUN_00bd81f0(void);
 extern "C" void* __cdecl FUN_0067ddd0(void);                      // SP::EffectsManager
@@ -576,7 +578,7 @@ struct cCity {
     void FUN_00be6f90();                // 0x00be6f90
 };
 struct cPlanetModel {
-    void FUN_00b83c40(int arg);   // 0x00b83c40
+    void FUN_00b83c40(const void* pos, float radius, unsigned flags, void* fn);   // 0x00b83c40
 };
 cPlanetModel* PlanetModel_s00be_e450();            // 0x00b3d350 (cdecl)
 struct cCityWalls_s00be_e450;
@@ -592,7 +594,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual int  v2c(float f, void* p, int a, int b);     // 0x2c
+    virtual Vector3_s00be_e450* v2c();                    // 0x2c  position
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -1207,7 +1209,7 @@ void cCityWalls::UpdateGatePosition(int idx)
     Vector3* slot = field_124.mpBegin + idx;
     (*(void (__thiscall*)(void*, Vector3*))*(void**)(*(uint32_t*)((uint32_t)noun + 0x70) + 0x94))(
         (void*)((uint32_t)noun + 0x70), slot);
-    FUN_00c6f770(0x065658d2, -1, *(uint32_t*)slot);
+    FUN_00c6f770(*(void**)(self + 0x10c), 0, 0x065658d2, -1, *(uint32_t*)slot);
 }
 
 // @ 0x00bec860
@@ -1390,17 +1392,14 @@ void S::FUN_00becd70(char param_2)
     }
   }
   void* lu = FUN_01021260();
-  (void)lu;
-  int iVar5 = (int)FUN_00c71e30();
+  int iVar5 = (int)FUN_00c71e30(lu);
   char cVar3;
-  if (iVar5 == 0 || (cVar3 = FUN_00c308b0(), cVar3 == 0)) cVar3 = 0;
+  if (iVar5 == 0 || (cVar3 = FUN_00c308b0((void*)iVar5), cVar3 == 0)) cVar3 = 0;
   else cVar3 = 1;
   bool bVar2 = (iVar5 != 0 && cVar3);
   cVar3 = 0;
   if (iVar5 != 0 && !bVar2) {
-    unsigned uVar7 = 0;
-    FUN_00b3d430(0);
-    if (FUN_00bbe5c0(uVar7) == 0) cVar3 = 1;
+    if (FUN_00b3d430()->has_unlocks(0) == 0) cVar3 = 1;
   }
   {
     int** piVar1 = (int**)(self + 0x354);
@@ -1914,9 +1913,7 @@ bool Spatial::LoadModelWalls(int arg)
 
         READ_FLOAT_PROP(0x5ef5f2d, mCityHallDiasHeight);
 
-        void* unused;
-        int r = v2c(mOuterRadius, unused, 0x10000000, 0);
-        PlanetModel_s00be_e450()->FUN_00b83c40(r);
+        PlanetModel_s00be_e450()->FUN_00b83c40(v2c(), mOuterRadius, 0x10000000, 0);
     mpCity->FUN_00be6f90();
     }
     }
