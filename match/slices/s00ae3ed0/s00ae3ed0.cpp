@@ -312,8 +312,10 @@ IManager* EffectsManager();                              // 0x0067ddd0
 IImageSource* GetImageSrc();                             // 0x0067dd60
 bool GetPropertyAsKey(void* out, int key, IManager* value);  // 0x006a1250
 void* Fun00bd8750(void* dst, void* src);                 // 0x00bd8750
-void* PlanetModel(void* out, float* position);           // 0x00b3d350
-void* BuildSurfaceOrientation(void* self, void* scratch);  // 0x00b7f250
+struct cPlanetModelOps {
+  void* BuildSurfaceOrientation2(float* out, float* position, void* other);  // 0x00b7f250
+};
+cPlanetModelOps* PlanetModel();                          // 0x00b3d350
 void* DirectionToSurfacePosition(void* self, float* dir, void* out);  // 0x00b815a0
 void* BlendImages(unsigned int imageId);                 // 0x00bef920
 void* CombineImages(void* a, void* b);                   // 0x00bebc90
@@ -619,9 +621,9 @@ tMarker* cGameplayMarkerView::AddMarker(int a1, unsigned int id, float* position
   rec->mId = (int)id;
   if (a5 == 0) {
     float tmp[12];
-    Fun00bd8750(tmp, position);
-    void* model = PlanetModel(tmp, position);
-    float* surface = (float*)BuildSurfaceOrientation(model, tmp);
+    float quat[4];
+    void* other = Fun00bd8750(tmp, position);
+    float* surface = (float*)PlanetModel()->BuildSurfaceOrientation2(quat, position, other);
     rec->mSurface[0] = surface[0];
     rec->mSurface[1] = surface[1];
     rec->mSurface[2] = surface[2];
