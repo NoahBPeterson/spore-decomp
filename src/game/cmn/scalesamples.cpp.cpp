@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include <xmmintrin.h>
 
 // @ 0x01148da0
 namespace rw {
@@ -15,16 +14,11 @@ void ScaleSamples(float * pData, float scale, int numSamples)
         return;
     if ((((unsigned int)pData) & 0xf) == 0 && ((unsigned int)numSamples & 0xf) == 0) {
         float* pEnd = pData + numSamples;
-        __m128 vs = _mm_set1_ps(scale);
         do {
-            __m128 a = _mm_mul_ps(_mm_load_ps(pData), vs);
-            __m128 b = _mm_mul_ps(_mm_load_ps(pData + 4), vs);
-            _mm_store_ps(pData, a);
-            _mm_store_ps(pData + 4, b);
-            __m128 c = _mm_mul_ps(_mm_load_ps(pData + 8), vs);
-            __m128 d = _mm_mul_ps(_mm_load_ps(pData + 12), vs);
-            _mm_store_ps(pData + 8, c);
-            _mm_store_ps(pData + 12, d);
+            pData[0] *= scale;  pData[1] *= scale;  pData[2] *= scale;  pData[3] *= scale;
+            pData[4] *= scale;  pData[5] *= scale;  pData[6] *= scale;  pData[7] *= scale;
+            pData[8] *= scale;  pData[9] *= scale;  pData[10] *= scale; pData[11] *= scale;
+            pData[12] *= scale; pData[13] *= scale; pData[14] *= scale; pData[15] *= scale;
             pData += 16;
         } while (pData != pEnd);
         return;
