@@ -648,7 +648,7 @@ ModelTexture** CopyTextureRange(ModelTexture** first, ModelTexture** last, Model
 void CollectTextures(void* material, ModelTextureScratch* out, bool (*filter)(void*));            // 0x007140e0
 
 struct ModelTextureBatch;
-void __cdecl TextureBatchStep(cJob* job, ModelTextureBatch* self);   // 0x00753fa0
+bool __cdecl TextureBatchStep(cJob& job, void* self);   // 0x00753fa0
 
 struct ModelTextureBatch {
     char mOpaque[0xc];
@@ -1837,7 +1837,7 @@ void ModelTextureBatch::ProcessSlot(cJob* job)
         void* srv = GetTextureManager();
         if (!(mTarget && srv) || (char)vc3(srv, 0x44, (int)mTextures.mpBegin[slot], (int)mTarget, 1)) {
             job->mSlot = slot + 1;
-            job->Continuation((bool(__cdecl*)(cJob&, void*))&TextureBatchStep, this);
+            job->Continuation((bool(__cdecl*)(cJob&, void*))0x753fa0, this);
         }
     } else {
         job->Continuation((bool(__cdecl*)(cJob&, void*))0x754300, this);
@@ -2056,7 +2056,7 @@ bool ModelTextureBatch::GatherTextures(cJob* job)
         }
     }
     job->mSlot = 0;
-    return job->Continuation((bool(__cdecl*)(cJob&, void*))&TextureBatchStep, this);
+    return job->Continuation(&TextureBatchStep, this);
 }
 
 void ModelTextureScratch::Clear()
