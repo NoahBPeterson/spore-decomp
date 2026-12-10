@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 00922050 168 Condition::Signal: algorithm 8a broadcast/normal paths; equiv: PASS flags: /O2 /MD /Gy /EHsc /TP
-009221b0 176 regalloc: EA::Thread::Mutex::Lock; 176 bytes (retail 177). Tried the intra-process TryEnter path first and last, a `result` local, and `while (!TryEnter())` around the wait loop; the best shape was 180 bytes. What still differs is one extra instruction / the register holding the entered flag around the TryEnter call
+009221b0 176 schedule: behaviour matches retail; branch order now intra-process first; cl caches the timeout and reloads TryEnterCriticalSection instead of keeping it in edi

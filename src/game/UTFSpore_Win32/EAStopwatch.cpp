@@ -36,7 +36,8 @@ void EA::Stopwatch::SetUnits(int units)
     case 0:
         break;
     case 1:
-        mfStopwatchCyclesToUnitsCoefficient = (float)mnStopwatchFrequency / (float)mnCPUFrequency;
+        if (mnStopwatchFrequency != mnCPUFrequency)
+            mfStopwatchCyclesToUnitsCoefficient = (float)((double)mnStopwatchFrequency / (double)mnCPUFrequency);
         break;
     case 2:
         mfStopwatchCyclesToUnitsCoefficient = mfStopwatchCyclesToNanosecondsCoefficient;
@@ -107,7 +108,14 @@ void EA::LimitStopwatch::SetTimeLimit(unsigned int ms, bool start)
 {
     int64_t now;
     QueryPerformanceCounter(&now);
-    int64_t ticks = (int64_t)((double)ms / (double)mfStopwatchCyclesToUnitsCoefficient);
+    // retail converts with fistp, which rounds to nearest even (a C cast would truncate)
+    double d = (double)ms / (double)mfStopwatchCyclesToUnitsCoefficient;
+    int64_t ticks = (int64_t)d;
+    double frac = d - (double)ticks;
+    if (frac > 0.5 || (frac == 0.5 && (ticks & 1)))
+        ticks++;
+    else if (frac < -0.5 || (frac == -0.5 && (ticks & 1)))
+        ticks--;
     mnEndTime = ticks + now;
     if (start && mnStartTime == 0) {
         if (mnUnits == 1) {

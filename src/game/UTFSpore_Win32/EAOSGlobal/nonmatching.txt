@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00935ad0 98 EA_ReleaseOSGlobal: complete, original uses a double `lock xadd` refcount read that no plain source shape reproduced
-00935b70 129 schedule: InitOSGlobalSystem: complete, but cl hoists the `gp != 0` early-out block ahead of the one-time-init body and the register roles of the cached pointer differ; 278 vs 262 bytes. flags: /O2 /MD /Gy /EHsc /TP /GS-
