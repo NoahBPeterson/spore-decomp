@@ -6,10 +6,13 @@
 #include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
-extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
-extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
-extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
+// the object slot 0x10 of the terrain object returns; its methods take their argument on the stack (this in ecx)
+struct cTerrainSub_s00eb_2600 {
+    void QuadSetSplit(float fSplit);                // 0x00fb7b30
+    int  QuadSetHeight(float fHeight);              // 0x00fb7bf0 (declared int so eax survives the call)
+    int  SetTemperature(float fTemperature);        // 0x00fbcc20 (declared int so eax survives the call)
+    int  SetPosition(const float* pPosition);       // 0x00fbacb0 (declared int so eax survives the call)
+};
 extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
 extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);           // 0x006a2710 GetFloatProperty
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
@@ -32,10 +35,6 @@ void FUN_00b8c0f0();                          // 0x00b8c0f0
 void FUN_00eb7010();                          // 0x00eb7010
 float* normalized_safe(float* out, const float* v);  // 0x00449c20 normalized_safe
 void* ModelManager();
-extern "C" void  __fastcall FUN_00fb7b30(void* self, int dummy);                    // 0x00fb7b30 QuadSetSplit
-extern "C" int   __fastcall FUN_00fb7bf0(void* self, int dummy);                    // 0x00fb7bf0 QuadSetHeight
-extern "C" int   __fastcall FUN_00fbcc20(void* self, int dummy, float f);           // 0x00fbcc20 SetTemperature (declared int so eax survives the call)
-extern "C" int   __fastcall FUN_00fbacb0(void* self, int dummy);                    // 0x00fbacb0 (declared int so eax survives the call)
 extern "C" void  __fastcall FUN_006a1910(void* self, int dummy, int key, float v);  // 0x006a1910 SetFloatProperty
 extern "C" float __fastcall FUN_006a2710(void* self, int dummy, int key);           // 0x006a2710 GetFloatProperty
 extern void* g_015fd918;                      // 0x015fd918 app-properties list (cDirectPropertyList*)
@@ -235,8 +234,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float f = (msg == 0x49102f1) ? 0.5f : *(float*)0x13f9990;
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
-        void* t = (void*)((FPf)VT(obj)[0x10 / 4])(obj, f);
-        int u = FUN_00fbcc20(t, 0, f);
+        int u = ((cTerrainSub_s00eb_2600*)((FP0)VT(obj)[0x10 / 4])(obj))->SetTemperature(f);
         return (unsigned)u & 0xffffff00u;
     }
     if (msg == 0x4065b23) {
@@ -260,8 +258,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         FUN_006a1910(g_015fd918, 0, 0x13d7382, *(float*)0x13ec4d0);
         int* pm = (int*)PLANETMODEL();
         int* obj = *(int**)((char*)pm + 0x24);
-        void* t = (void*)((FPf)VT(obj)[0x10 / 4])(obj, *(float*)0x13ef480);
-        int u = FUN_00fb7bf0(t, 0);
+        int u = ((cTerrainSub_s00eb_2600*)((FP0)VT(obj)[0x10 / 4])(obj))->QuadSetHeight(*(float*)0x13ef480);
         return (unsigned)u & 0xffffff00u;
     }
     if (msg == 0x4ebaca5) {
@@ -270,9 +267,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float vec[3]; vec[0] = 1.0f; vec[1] = 1.0f; vec[2] = 0.0f;
         float out[3];
         void* r = normalized_safe(out, vec);
-        void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
-        (void)cr;
-        FUN_00fbacb0(r, 0);
+        ((cTerrainSub_s00eb_2600*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition((const float*)r);
         void* v14 = *(void**)((char*)this + 0x14);
         int u = (int)((FP1)VT(v14)[0x30 / 4])(v14, 0x4b123339);
         return (unsigned)u & 0xffffff00u;
@@ -295,9 +290,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float vec[3]; vec[0] = 0.0f; vec[1] = 0.5f; vec[2] = 1.0f;
         float out[3];
         void* r = normalized_safe(out, vec);
-        void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
-        (void)cr;
-        FUN_00fbacb0(r, 0);
+        ((cTerrainSub_s00eb_2600*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition((const float*)r);
         void* v14 = *(void**)((char*)this + 0x14);
         int u = (int)((FP1)VT(v14)[0x30 / 4])(v14, 0x4b123338);
         return (unsigned)u & 0xffffff00u;
@@ -308,9 +301,7 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
         float vec[3]; vec[0] = 0.0f; vec[1] = *(float*)0x13ec4b0; vec[2] = 1.0f;
         float out[3];
         void* r = normalized_safe(out, vec);
-        void* cr = (void*)((FP1)VT(obj)[0x10 / 4])(obj, (int)r);
-        (void)cr;
-        int u = FUN_00fbacb0(r, 0);
+        int u = ((cTerrainSub_s00eb_2600*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition((const float*)r);
         return (unsigned)u & 0xffffff00u;
     }
     return msg & 0xffffff00u;
@@ -379,19 +370,16 @@ bool cGameCinematicsAppMode::Activate()
 
     int* pm = (int*)PLANETMODEL();
     int* terr = *(int**)((char*)pm + 0x24);
-    void* q = (void*)((FPf)VT(terr)[0x10 / 4])(terr, 0.5f);
-    FUN_00fb7b30(q, 0);
+    ((cTerrainSub_s00eb_2600*)((FP0)VT(terr)[0x10 / 4])(terr))->QuadSetSplit(0.5f);
 
     pm = (int*)PLANETMODEL();
     terr = *(int**)((char*)pm + 0x24);
-    void* r = (void*)((FPf)VT(terr)[0x10 / 4])(terr, *(float*)(s + 0x28));
-    FUN_00fbcc20(r, 0, *(float*)(s + 0x28));
+    ((cTerrainSub_s00eb_2600*)((FP0)VT(terr)[0x10 / 4])(terr))->SetTemperature(*(float*)(s + 0x28));
 
     pm = (int*)PLANETMODEL();
     terr = *(int**)((char*)pm + 0x24);
     float vec[3]; vec[0] = 0.0f; vec[1] = 1.0f; vec[2] = 0.5f;
-    void* w = (void*)((FP1)VT(terr)[0x10 / 4])(terr, (int)vec);
-    FUN_00fbacb0(w, 0);
+    ((cTerrainSub_s00eb_2600*)((FP0)VT(terr)[0x10 / 4])(terr))->SetPosition(vec);
 
     pm = (int*)PLANETMODEL();
     int* ebx = *(int**)((char*)pm + 0x24);
