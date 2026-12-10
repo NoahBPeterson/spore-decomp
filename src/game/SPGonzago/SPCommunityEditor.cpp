@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include <intrin.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPlanetModel.h"
@@ -1485,8 +1486,6 @@ class cSPUILayout_s00d0_e170 { public:                                      // 0
     void SetVisibility(bool visible);                     // 0x00810590
     IWindow_s00d0_e170* FindWindowByID(uint32_t controlID, bool recursive); // 0x008105b0
 };
-struct CursorAttachmentLayout { void SetWindow(IWindow_s00d0_e170* w); };   // 0x008017f0
-CursorAttachmentLayout* FUN_0067cab0();
 class cUIHints { public: uint32_t pad[0x12]; int mState; void UpdateHints(int a, bool b); }; // 0x0067c350
 cUIHints* FUN_0067cac0();
 struct cSwatchManager {
@@ -3424,7 +3423,6 @@ struct Ext {
     int   SetParentWin(void*, int, unsigned);      // 0x008121b0
     void* FUN_b6f0c0(int);                         // 0x00b6f0c0
     void* Singleton();                             // 0x00b3d240
-    u8    FindLocal(u32);                          // 0x00801bb0
     void* FindLocalV(unsigned);                    // vtable +0xc lookup
 
     void* Civ();                                   // 0x00bd9bf0
@@ -4305,7 +4303,7 @@ u8 C103::PickEventId(int unused)
         char* v4 = (char*)mgr->GetTool(0x436f315);
         char* v5 = (char*)mgr->GetTool(0x175cdc9);
         if (v1 != 0 && !v1->IsActive()) {
-            ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+            GetCursorTable()->SetLocalCursor(0x1002);
             return 0;
         }
         bool ok;
@@ -4313,7 +4311,7 @@ u8 C103::PickEventId(int unused)
             ok = ((Checker_s00d07ab0*)(v2 + 0x34))->IsReady();
         else if (v3 != 0) {
             if (!((Checker_s00d07ab0*)(v3 + 0x34))->IsReady()) {
-                ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+                GetCursorTable()->SetLocalCursor(0x1002);
                 return 0;
             }
             ok = (*(cCommunityEditor_s00d0_91c0**)((char*)this + 8))->FUN_00d09740(v3);
@@ -4322,15 +4320,15 @@ u8 C103::PickEventId(int unused)
         else if (v5 != 0)
             ok = ((Checker_s00d07ab0*)(v5 + 0x70))->IsReady();
         else {
-            ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+            GetCursorTable()->SetLocalCursor(0x1002);
             return 0;
         }
         if (ok) {
-            ((Ext*)FUN_0067cab0())->FindLocal(0x648fbf1);
+            GetCursorTable()->SetLocalCursor(0x648fbf1);
             return 0;
         }
     }
-    ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
+    GetCursorTable()->SetLocalCursor(0x1002);
     return 0;
 }
 
@@ -6061,7 +6059,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
         if (SP::EffectsManager()->GetEffect(0xb2540a24, 0, &effect))
             effect->Stop(0);
 
-        FUN_0067cab0()->SetWindow(0);
+        GetCursorTable()->SetCursorAttachment(0);
         mEditorUI.SetVisibility(true);
         SetManipulatedObject(0);
 
