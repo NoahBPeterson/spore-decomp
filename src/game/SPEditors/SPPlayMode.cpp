@@ -395,7 +395,9 @@ void* __cdecl PropertyManager();                                     // 0x67dd?
 void* __cdecl ModelManager();                                        // 0x67dd80
 void  __cdecl SetAllBabySitUp(cSPPlayMode_s0062_9c50* m);                       // 0x628? 
 uint32_t __cdecl GetMouthPartIdx(cSPPlayMode_s0062_9c50* m);                    // 0x628a80
-struct cSPEditorAnimMgr_s0062_9c50 { char* GetCreature(void* id); };   // 0x59ca70
+struct cSPEditorAnimMgr_s0062_9c50 {
+  char* GetCreature(void* id);   // 0x59ca70
+};
 struct EffectMgr_s0062_9c50 {
   void* LookupEffect(int handle);   // 0x009cab60
   void RemoveEffect(void* effect);  // 0x009cb460
@@ -1268,7 +1270,7 @@ void FUN_00629de0(cSPPlayMode_s0062_9c50* m)
 void StopWalk(cSPPlayMode_s0062_9c50* m, void* a, int b)
 { (void)m; (void)a; (void)b; }
 
-PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x62cb20
+__declspec(noinline) PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x62cb20
 
 // @ 0x0062a230
 void SetBabyPath(cSPPlayMode_s0062_9c50* m, uint32_t id, float x, float y, float z)
