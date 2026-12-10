@@ -670,6 +670,7 @@ struct prime_rehash_policy_s005f_a8d0 {
 }
 namespace eastl {
 extern void* gEmptyBucketArray;   // 0x0154df28
+extern "C" float g_1485720, g_1470f1c;   // 1.0f, 2.0f constants retail loads from the data section
 }
 namespace eastl {
 template <typename Value, typename KeyT, typename Hash, typename Equal = equal_to_s005f_a8d0>
@@ -1647,8 +1648,8 @@ class hashtable_s005f_c330 {
   allocator_s005f_c330 mAllocator;
 
   hashtable_s005f_c330() : mpBucketArray((node_type**)&gEmptyBucketArray), mnBucketCount(1), mnElementCount(0) {
-    mRehashPolicy.mfMaxLoadFactor = 1.0f;
-    mRehashPolicy.mfGrowthFactor = 2.0f;
+    mRehashPolicy.mfMaxLoadFactor = g_1485720;
+    mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mRehashPolicy.mnNextResize = 0;
   }
 
@@ -1767,12 +1768,12 @@ struct IHandlerBase8 {
   virtual void s1();
   virtual ~IHandlerBase8() {}
 };
-struct cImageDataEmbed8 {
+struct Coder {
   RefVec8 v0;
   char pad0[0x58 - 4];
   RefVec8 v58;
   char pad58[0x70 - 0x5c];
-  cImageDataEmbed8();
+  Coder();                                  // 0x0068e610
   void Serialize(void* stream, int flag);   // 0x0068e1a0
 };
 namespace IN {
@@ -1946,7 +1947,7 @@ struct cImportExportCtor : IHandlerBase8 {
   uint32_t mnMachineID;                        // +0x44
   SP::Thumbnail::GuidKeyMap_s005f_c330 mGuidToKeyMap;     // +0x48
   SP::Thumbnail::KeyGuidMap_s005f_c330 mKeyToGuidMap;     // +0x68
-  cImageDataEmbed8 mEmbed;                     // +0x88
+  Coder mEmbed;                                // +0x88
   uint32_t xf8, xfc, x100;                     // +0xf8
   eastl::string16_s005f_c330 s104, s114, s124, s134, s144, s154, s164, s174;
   unsigned char mFlag184;                      // +0x184
@@ -1958,7 +1959,6 @@ struct cImportExportCtor : IHandlerBase8 {
   bool ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut);   // 0x005fc330
   bool ScanFolder(const void* a, void* b, void* c);   // 0x005fc9f0
 };
-__declspec(noinline) cImageDataEmbed8::cImageDataEmbed8() { v0.mpBegin = 0; v58.mpBegin = 0; }
 // ---- items of slice s005fc330 end
 
 // ---- items of slice s005fd260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3489,9 +3489,16 @@ bool cImportExportCtor::ScanFolder(const void* a, void* b, void* c)
   return false;
 }
 
+extern "C" char g_13fa0c0[];   // cImportExportCtor vtable
+
 // @ 0x005fcf40
 cImportExportCtor::cImportExportCtor()
-{}
+{
+  xf8 = 0;
+  xfc = 0;
+  x100 = 0;
+  *(const void**)this = g_13fa0c0;
+}
 
 // @ 0x005fd0a0
 unsigned char cImportExportCtor::ScanForImports()

@@ -7,6 +7,8 @@
 // impractical), so this file aims for complete, behaviourally faithful C++. Flags:
 // /O2 /MD /Gy /EHsc /TP (the same set the neighbouring s011ebf70 RW4 slice uses).
 #include <intrin.h>
+#include <string.h>
+#pragma intrinsic(memcpy)
 #include "types.h"
 
 // ---------------------------------------------------------------------------------------------------------
@@ -37,8 +39,16 @@ struct RwFsAllocator
 
 // Arena subreference container (rw::core::arena::DynamicArenaSubreferencesData);
 // its ctor and AddNewSubreference are __thiscall, so model them as members.
+// The backing allocator object (this[0]): slot 1 hands out a block, slot 2 takes one back.
+struct RwArenaBlockAllocator
+{
+	virtual void slot0();
+	virtual void alloc(unsigned int* outHdr, unsigned int* desc, int flags);
+	virtual void release(unsigned int* hdr);
+};
 struct RwArenaSubrefsData
 {
+	void releaseBlocks();            // 0x011eb180
 	int* ctor(int arg);              // 0x011eb410
 	unsigned int addNew();           // 0x011eb490
 	void growRec(unsigned int requested);   // 0x011eb1d0
@@ -276,26 +286,25 @@ void rw_ArenaTypeRegistry::Add(unsigned int id)
 // the first non-null slot through its object's vtable[2].
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb180
-void FUN_011eb180(int* self)
+void RwArenaSubrefsData::releaseBlocks()
 {
-	int* a = self + 9;
-	for (unsigned int i = 0; i < 4; ++i)
-	{
-		if (a[i] != 0)
-		{
-			int* obj = (int*)self[8];
-			((void (__thiscall*)(void*, int*))((void**)*obj)[2])(obj, a);
-			break;
-		}
-	}
-
-	int* b = self + 1;
+	int* self = (int*)this;
+	unsigned int* b = (unsigned int*)self + 9;
 	for (unsigned int i = 0; i < 4; ++i)
 	{
 		if (b[i] != 0)
 		{
-			int* obj = (int*)self[0];
-			((void (__thiscall*)(void*, int*))((void**)*obj)[2])(obj, b);
+			((RwArenaBlockAllocator*)self[8])->release(b);
+			break;
+		}
+	}
+
+	unsigned int* a = (unsigned int*)self + 1;
+	for (unsigned int i = 0; i < 4; ++i)
+	{
+		if (a[i] != 0)
+		{
+			((RwArenaBlockAllocator*)self[0])->release(a);
 			break;
 		}
 	}
@@ -306,32 +315,22 @@ void FUN_011eb180(int* self)
 // against twice the current one (via the FP round), reallocate the backing store
 // through the object's vtable[1] and memcpy the old contents across.
 // ---------------------------------------------------------------------------------------------------------
-// @ 0x11eb1d0
-void RwArenaSubrefsData::growRec(unsigned int requested)
+// The grow helpers share one body; only the element size (in bytes) differs.
+static __forceinline void RwArenaGrow(int* self, unsigned int requested, unsigned int elemBytes)
 {
-	int* self = (int*)this;
 	unsigned int cur = (unsigned int)self[6];
-	if (cur > requested)
+	if (requested < cur)
 		return;
 
-	float fCur = (float)(int)cur;
-	if ((int)cur < 0)
-		fCur += 4294967296.0f;
-	float fReq = (float)(int)requested;
-	if ((int)requested < 0)
-		fReq += 4294967296.0f;
-
-	if (fReq <= fCur + fCur)
-	{
-		// _ftol2 of (fCur + fCur)
-		self[6] = (int)(fCur + fCur);
-	}
+	double dCur = (double)cur;
+	double dReq = (double)requested;
+	double dTwice = dCur + dCur;
+	if (dReq <= dTwice)
+		self[6] = (int)dTwice;
 	else
-	{
 		self[6] = (int)requested;
-	}
 
-	int* oldBuf = (int*)self[5];
+	void* oldBuf = (void*)self[5];
 
 	unsigned int hdr[4];
 	hdr[0] = (unsigned int)self[1];
@@ -339,96 +338,47 @@ void RwArenaSubrefsData::growRec(unsigned int requested)
 	hdr[2] = (unsigned int)self[3];
 	hdr[3] = (unsigned int)self[4];
 
-	unsigned int req2[8];
-	req2[0] = (unsigned int)self[6] << 3;   // 8 bytes per element
-	req2[1] = 4;
-	req2[2] = 0;
-	req2[3] = 1;
-	req2[4] = 0;
-	req2[5] = 1;
-	req2[6] = 0;
-	req2[7] = 1;
+	unsigned int desc[8];
+	desc[0] = (unsigned int)self[6] * elemBytes;
+	desc[1] = 4;
+	desc[2] = 0;
+	desc[3] = 1;
+	desc[4] = 0;
+	desc[5] = 1;
+	desc[6] = 0;
+	desc[7] = 1;
 
 	unsigned int out[4];
-	((void (__thiscall*)(int*, unsigned int*, unsigned int*, int))((void**)*self)[1])(self, out, req2, 0);
+	RwArenaBlockAllocator* alloc = (RwArenaBlockAllocator*)self[0];
+	alloc->alloc(out, desc, 0);
 
-	self[1] = out[0];
-	self[2] = out[1];
-	self[3] = out[2];
-	self[4] = out[3];
+	self[1] = (int)out[0];
+	self[2] = (int)out[1];
+	self[3] = (int)out[2];
+	self[4] = (int)out[3];
 	self[5] = (int)out[0];
 
 	if (oldBuf != 0)
 	{
-		unsigned int n = ((unsigned int)self[7] & 0x1fffffff) << 1;   // dwords
-		unsigned int* d = (unsigned int*)self[5];
-		unsigned int* s = (unsigned int*)oldBuf;
-		for (unsigned int i = 0; i < n; ++i)
-			d[i] = s[i];
-
-		int* obj = (int*)self[0];
-		((void (__thiscall*)(void*, unsigned int*))((void**)*obj)[2])(obj, hdr);
+		unsigned int bytes = (unsigned int)self[7] * elemBytes;
+		unsigned long* dst = (unsigned long*)self[5];
+		const unsigned long* src = (const unsigned long*)oldBuf;
+		__movsd(dst, src, bytes >> 2);
+		__movsb((unsigned char*)dst + (bytes & ~3u), (const unsigned char*)src + (bytes & ~3u), bytes & 3);
+		((RwArenaBlockAllocator*)self[0])->release(hdr);
 	}
+}
+
+// @ 0x11eb1d0
+void RwArenaSubrefsData::growRec(unsigned int requested)
+{
+	RwArenaGrow((int*)this, requested, 8);
 }
 
 // @ 0x11eb2f0
 void RwArenaSubrefsData::growDict(unsigned int requested)
 {
-	int* self = (int*)this;
-	unsigned int cur = (unsigned int)self[6];
-	if (cur > requested)
-		return;
-
-	float fCur = (float)(int)cur;
-	if ((int)cur < 0)
-		fCur += 4294967296.0f;
-	float fReq = (float)(int)requested;
-	if ((int)requested < 0)
-		fReq += 4294967296.0f;
-
-	if (fReq <= fCur + fCur)
-		self[6] = (int)(fCur + fCur);
-	else
-		self[6] = (int)requested;
-
-	int* oldBuf = (int*)self[5];
-
-	unsigned int hdr[4];
-	hdr[0] = (unsigned int)self[1];
-	hdr[1] = (unsigned int)self[2];
-	hdr[2] = (unsigned int)self[3];
-	hdr[3] = (unsigned int)self[4];
-
-	unsigned int req2[8];
-	req2[0] = ((unsigned int)self[6] * 3) << 3;   // 0x18 bytes per element
-	req2[1] = 4;
-	req2[2] = 0;
-	req2[3] = 1;
-	req2[4] = 0;
-	req2[5] = 1;
-	req2[6] = 0;
-	req2[7] = 1;
-
-	unsigned int out[4];
-	((void (__thiscall*)(int*, unsigned int*, unsigned int*, int))((void**)*self)[1])(self, out, req2, 0);
-
-	self[1] = out[0];
-	self[2] = out[1];
-	self[3] = out[2];
-	self[4] = out[3];
-	self[5] = (int)out[0];
-
-	if (oldBuf != 0)
-	{
-		unsigned int n = (((unsigned int)self[7] * 3) & 0x1fffffff) << 1;
-		unsigned int* d = (unsigned int*)self[5];
-		unsigned int* s = (unsigned int*)oldBuf;
-		for (unsigned int i = 0; i < n; ++i)
-			d[i] = s[i];
-
-		int* obj = (int*)self[0];
-		((void (__thiscall*)(void*, unsigned int*))((void**)*obj)[2])(obj, hdr);
-	}
+	RwArenaGrow((int*)this, requested, 0x18);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -574,7 +524,7 @@ void FUN_011eb5a0(unsigned int* out, int* cur, int* end)
 	out[0] = acc[0];
 	out[1] = acc[1];
 	out[2] = acc[2];
-	out[3] = acc[3];
+	out[3] = acc[2];   // retail copies the third dword twice
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -839,12 +789,13 @@ struct FileStream
 };
 
 // @ 0x11eba60
-void __stdcall FUN_011eba60(FileStream* stream, void* buf, unsigned long count,
+unsigned long __stdcall FUN_011eba60(FileStream* stream, void* buf, unsigned long count,
                             unsigned int unused4, unsigned int unused5)
 {
 	(void)unused4; (void)unused5;
 	ReadFile(stream->m_handle, buf, count, &count, 0);
 	stream->m_pos += count;
+	return count;
 }
 
 // @ 0x11ebaa0
@@ -860,13 +811,13 @@ void __stdcall FUN_011ebaa0(FileStream* stream, const void* buf, unsigned long c
 // 011ebae0: seek, keeping the cached 64-bit position in sync.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11ebae0
-void __stdcall FUN_011ebae0(FileStream* stream, long posLo, long posHi, unsigned long origin,
+unsigned long long __stdcall FUN_011ebae0(FileStream* stream, long posLo, long posHi, unsigned long origin,
                             unsigned int unused5, unsigned int unused6)
 {
 	(void)unused5; (void)unused6;
 	unsigned long long* pos = &stream->m_pos;
 	if (origin == 0 && posLo == *((long*)pos) && posHi == ((long*)pos)[1])
-		return;
+		return stream->m_pos;
 
 	unsigned long method;
 	if (origin == 1)
@@ -881,9 +832,10 @@ void __stdcall FUN_011ebae0(FileStream* stream, long posLo, long posHi, unsigned
 	if (r == 0xffffffff && GetLastError() != 0)
 	{
 		stream->m_pos = 0xffffffffffffffffull;
-		return;
+		return stream->m_pos;
 	}
 	stream->m_pos = ((unsigned long long)(unsigned int)high << 32) | r;
+	return stream->m_pos;
 }
 
 // ---------------------------------------------------------------------------------------------------------

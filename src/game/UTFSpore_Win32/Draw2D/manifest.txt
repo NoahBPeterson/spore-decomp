@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?uninitialized_copy_Rec40@@YAPAURec40@@PBU1@0PAU1@@Z  00951c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?SetFontMgr@@YAXPAUIFontMgr@@@Z  00951d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?Alloc@MemPool@@QAEPAXI@Z  00951d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Init@Draw2DConstructionView@@QAEPAU1@PAVIWindowMgr@UTFWin@EA@@@Z  009520a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetBounds@Bounds@@QAEDPAM@Z  00952100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?SetBounds@Bounds@@QAEXDPBM@Z  00952130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

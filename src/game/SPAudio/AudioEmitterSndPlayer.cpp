@@ -566,6 +566,23 @@ typedef char sizeof_check_EmitterSndPlayer[(sizeof(EmitterSndPlayer) == 0xe00) ?
 using EA::Audio::EmitterSndPlayer;
 using EA::Audio::EmitterTickable;
 
+// Owning reference to a resource: taking its address releases what it held (retail's inlined reset), and
+// the destructor releases it.
+struct ResourceHandle {
+    EA::ResourceMan::Resource* mpResource;
+    ResourceHandle() : mpResource(0) {}
+    ~ResourceHandle() { if (mpResource) mpResource->Release(); }
+    EA::ResourceMan::Resource** operator&()
+    {
+        if (mpResource) {
+            EA::ResourceMan::Resource* old = mpResource;
+            mpResource = 0;
+            old->Release();
+        }
+        return &mpResource;
+    }
+};
+
 // @ 0x00a10ef0
 uint32_t BitGetter::GetBits(uint32_t n)
 {
@@ -1260,7 +1277,7 @@ bool EmitterSndPlayer::CommitPosition(float* pos)
     lr[1] = dz * lm[7] + dy * lm[4] + dx * lm[1];
     lr[2] = dz * lm[8] + dy * lm[5] + dx * lm[2];
 
-    dist = SqrtFloat(lr[0] * lr[0] + lr[1] * lr[1] + lr[2] * lr[2]);
+    dist = SqrtFloat(lr[2] * lr[2] + lr[1] * lr[1] + lr[0] * lr[0]);
     SetDistance(dist);
 
     if (mFlags & 0x100u) {
@@ -1282,10 +1299,10 @@ bool EmitterSndPlayer::CommitPosition(float* pos)
     lr[1] = dy * lm[4] + dz * lm[7] + dx * lm[1];
     lr[2] = dy * lm[5] + dz * lm[8] + dx * lm[2];
 
-    dist = SqrtFloat(lr[0] * lr[0] + lr[1] * lr[1] + lr[2] * lr[2]);
+    dist = SqrtFloat(lr[2] * lr[2] + lr[1] * lr[1] + lr[0] * lr[0]);
 
     float angle = Atan2Float(lr[0], lr[1]);
-    if (!(angle >= 0.0f)) angle += kTwoPi;      // wrap to [0, 2pi)
+    if (angle < 0.0f) angle += kTwoPi;      // wrap to [0, 2pi)
     mVoiceContainer.AsCanonical()->SetProperty(0x4a77693au, angle * kRadToDeg);
 
     float atten = mMinDistance;
@@ -1297,7 +1314,7 @@ bool EmitterSndPlayer::CommitPosition(float* pos)
         if (atten != eff) {
             float v = eff;
             if (atten > dist) v = atten;
-            else if (dist <= eff) v = dist;
+            else if (!(dist > eff)) v = dist;
             mVoiceContainer.AsCanonical()->SetProperty(
                 0xce78d695u, 1.0f - (v - atten) / (eff - atten));
         }
@@ -1559,34 +1576,27 @@ bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& 
 // @ 0x00a13300
 bool EmitterSndPlayer::CreateVoice()
 {
-    if (mpConfiguration == 0)
-        return false;
-    if (!mpConfiguration->HasProperty(0x544e850b))
+    if (mpConfiguration == 0 || !mpConfiguration->HasProperty(0x544e850b))
         return false;
 
-    EA::ResourceMan::Key nameKey;
-    mpConfiguration->GetPropertyAsKey(0x544e850b, &nameKey);
     EA::ResourceMan::Key key;
-    key.mInstance = 0x29e333b;
-    key.mType = 0x21407ee;
+    key.mInstance = 0;
+    key.mType = 0;
     key.mGroup = 0;
+    mpConfiguration->GetPropertyAsKey(0x544e850b, &key);
+    key.mType = 0x29e333b;
+    key.mGroup = 0x21407ee;
 
-    EA::ResourceMan::Resource* handle = 0;
+    ResourceHandle handle;
     AudioSystemAT* sys = GetAudioSystemAT();
-    if (!sys->GetResource(&key, &handle)) {
-        if (handle)
-            handle->Release();
+    if (!sys->GetResource(&key, &handle))
         return false;
-    }
 
     mFlags |= 0x10;
     EA::Audio::ResourceVoiceTemplate* voiceTemplate =
-        static_cast<EA::Audio::ResourceVoiceTemplate*>(handle);
-    if (!voiceTemplate->ConstructVoice(mNumChannels, *mVoiceContainer.AsCanonical())) {
-        if (handle)
-            handle->Release();
+        static_cast<EA::Audio::ResourceVoiceTemplate*>(handle.mpResource);
+    if (!voiceTemplate->ConstructVoice(mNumChannels, *mVoiceContainer.AsCanonical()))
         return false;
-    }
 
     if (mpConfiguration->HasProperty(0x2fe09c83)) {
         const char* submixName = mpConfiguration->GetPropertyAsChar8Ptr(0x2fe09c83);
@@ -1596,11 +1606,8 @@ bool EmitterSndPlayer::CreateVoice()
         }
     }
 
-    if (mVoiceContainer.mPlugInChain.mpBegin == mVoiceContainer.mPlugInChain.mpEnd) {
-        if (handle)
-            handle->Release();
+    if (mVoiceContainer.mPlugInChain.mpBegin == mVoiceContainer.mPlugInChain.mpEnd)
         return false;
-    }
 
     {
         EA::Audio::AutoLockRWAC guard;
@@ -1621,10 +1628,7 @@ bool EmitterSndPlayer::CreateVoice()
     mpTimeStretchPlugin = vc->FindPlugin(0x54537430);
     mpPausePlugin = vc->FindPlugin(0x50617530);
 
-    bool ok = (mpSndPlayerPlugin != 0);
-    if (handle)
-        handle->Release();
-    return ok;
+    return mpSndPlayerPlugin != 0;
 }
 }  // namespace Audio
 }  // namespace EA

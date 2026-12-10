@@ -498,6 +498,7 @@ struct cInsertVec {
     void Insert(void* pos, void* first, void* last, int allocator);   // 0x01012030
 };
 
+extern "C" const char g_13ebb38[];   // 0x013ebb38 the allocator.h file-name string retail passes to operator new
 // eastl vector (4-byte EA::AutoRefCount elements) range-insert.
 //
 //   VecInsert(v, pos, first, last, allocator):
@@ -550,7 +551,7 @@ void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
 
         void* buf = 0;
         if (newCap != 0)
-            buf = operator_new(newCap * 4, "Simulator", 0, 0, (const char*)0x013ebb38, 0xd1);
+            buf = operator_new(newCap * 4, "Simulator", 0, 0, g_13ebb38, 0xd1);
 
         void* endOld   = mpEnd;
         int   posBytes = (int)((char*)pos - (char*)mpBegin);

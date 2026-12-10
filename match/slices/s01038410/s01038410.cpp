@@ -650,11 +650,12 @@ void __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap* pMap)
     ReadUint32FromStream(pStream, &count);
     for (uint32_t i = 0; i < count; i++) {
         cTradeRouteData data;
+        cTradeRouteData* pData = &data;
         TradeKey key = { 0, 0 };
         ReadUint32FromStream(pStream, &key.first);
         ReadUint32FromStream(pStream, &key.second);
         pStream->EndEntry();
-        data.Read(pStream);
+        pData->Read(pStream);
         pStream->EndEntry();
 
         TradeRoutePair value(key, data);

@@ -34,6 +34,11 @@ extern "C" char vtbl_WinButton_IWindow[];            // 0x01441120
 extern "C" char vtbl_WinButton_ISerializable[];      // 0x01441240
 
 // Retail float constants used for button sprite-sheet UVs.
+extern "C" char g_13fa72c[];                         // 0x013fa72c vtbl_Resource::Async
+extern "C" char g_141788c[];                         // 0x0141788c ButtonDrawableStandard IDrawable vtable
+extern "C" char g_14178b0[];                         // 0x014178b0 ButtonDrawableRadio IDrawable vtable
+extern "C" char g_1417874[];                         // 0x01417874 ButtonDrawable ISerializable vtable
+extern "C" char g_141785c[];                         // 0x0141785c ButtonDrawable IButtonDrawable vtable
 extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
 extern const float kSixth;                           // 0x01440f84 (1/6)
 extern const float kOne;                             // 0x01485720 (1.0f)
@@ -1060,14 +1065,14 @@ IWinButton* __cdecl WinButton::CreateDefault(uint32_t buttonType, uint32_t butto
         IButtonDrawable* drawableIface = 0;
         if (drawable != 0) {
             drawableIface = reinterpret_cast<IButtonDrawable*>(&drawable->mButtonDrawableVtbl);
-            drawable->mSerializableVtbl = 0x13fa72c;
+            *(volatile uint32_t*)&drawable->mSerializableVtbl = (uint32_t)g_13fa72c;
             drawable->mRefCount = 0;
-            drawable->mButtonDrawableVtbl = 0x13fa72c;
+            *(volatile uint32_t*)&drawable->mButtonDrawableVtbl = (uint32_t)g_13fa72c;
             drawable->mpImage = 0;
             drawable->mbTileable = 0;
-            drawable->mDrawableVtbl = 0x141788c;
-            drawable->mSerializableVtbl = 0x1417874;
-            drawable->mButtonDrawableVtbl = 0x141785c;
+            drawable->mDrawableVtbl = (uint32_t)g_141788c;
+            drawable->mSerializableVtbl = (uint32_t)g_1417874;
+            drawable->mButtonDrawableVtbl = (uint32_t)g_141785c;
         }
         iface->SetDrawable(drawableIface);
         iface->SetButtonCaptionColor(kBtnCaptionColorEnabled, 0xff00044a);

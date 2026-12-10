@@ -103,7 +103,7 @@ struct ElemVector {
 
 void* __cdecl EASTL_Allocate(void* allocator, uint32_t size, uint32_t alignment, int flags); // 0x0042dee0
 void __cdecl FreeRawBlock(void* block);                                                       // 0x00f47380
-Elem16* __cdecl CopyElems(Elem16* first, Elem16* last, Elem16* dst);                          // 0x004fdcb0
+extern "C" Elem16* __cdecl FUN_004fdcb0(Elem16* first, Elem16* last, Elem16* dst);                // 0x004fdcb0
 
 struct AABB {
     Vec3 mMin;              // +0x00
@@ -213,14 +213,14 @@ void ElemVector::Insert(Elem16* position, const Elem16& value)
         Elem16* newBegin = newCapacity != 0
             ? (Elem16*)EASTL_Allocate(&mAllocator, newCapacity * 16, 4, 0)
             : 0;
-        Elem16* inserted = CopyElems(mpBegin, position, newBegin);
+        Elem16* inserted = FUN_004fdcb0(mpBegin, position, newBegin);
         if (inserted != 0) {
             inserted->mData[0] = value.mData[0];
             inserted->mData[1] = value.mData[1];
             inserted->mData[2] = value.mData[2];
             inserted->mData[3] = value.mData[3];
         }
-        Elem16* newEnd = CopyElems(position, mpEnd, inserted + 1);
+        Elem16* newEnd = FUN_004fdcb0(position, mpEnd, inserted + 1);
         if (mpBegin != 0 && *(uint32_t*)((char*)mpBegin - 4) != 0)
             FreeRawBlock(mpBegin);
         mpBegin = newBegin;
@@ -252,28 +252,6 @@ void ElemVector::Insert(Elem16* position, const Elem16& value)
         position->mData[3] = source->mData[3];
         ++mpEnd;
     }
-}
-
-// 0x004fdcb0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004fdcb0/s004fdcb0.cpp
-Elem16* __cdecl CopyElems(Elem16* first, Elem16* last, Elem16* dst)
-{
-    Elem16* firstStart = first;
-    Elem16* dstStart = dst;
-    while (first != last) {
-        if (dst != 0) {
-            dst->mData[0] = first->mData[0];
-            dst->mData[1] = first->mData[1];
-            dst->mData[2] = first->mData[2];
-            dst->mData[3] = first->mData[3];
-        }
-        ++first;
-        ++dst;
-    }
-    Elem16* result = dst;
-    Elem16* q = dstStart;
-    for (Elem16* p = firstStart; p != last; ++p, ++q) {
-    }
-    return result;
 }
 
 // @ 0x004fde90

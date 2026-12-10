@@ -337,6 +337,7 @@ extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
 extern void* vtblCursorManagerSecondaryBase;    // 0x013eb938
 extern cSPUICursorManagerVtable vtblCursorManagerBase;      // 0x013effb8
+extern void* vtblRecordReadBase;                // 0x013effa8
 
 void LoadAttachmentOffsets();                                                // 0x008019f0
 bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res); // 0x008026b0
@@ -711,46 +712,56 @@ uint32_t cSPUICursorManager::AddCursor(cSPUICursorManager* self, uint32_t id, co
   return 1;
 }
 
+// The cursor table as AddCursor sees it: `this` in ecx and five stack arguments (ret 0x14).
+struct CursorTableView {
+  uint32_t AddCursor(uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
+};
+
 // @ 0x00802160
-int cSPUICursorManager::AddStandardCursors()
+bool cSPUICursorManager::AddStandardCursors()
 {
-  AddCursor(this, 0x1001, L"STD_None", 1, 0, 0);
-  AddCursor(this, 0x1005, L"STD_Center", 0, 0, 0);
-  AddCursor(this, 0x1004, L"STD_IBeam", 0, 0, 0);
-  AddCursor(this, 0x1006, L"cursor_link", 0, 0, 0);
-  AddCursor(this, 0x1007, L"STD_Help", 0, 0, 0);
-  AddCursor(this, 0x1008, L"STD_SizeNS", 0, 0, 0);
-  AddCursor(this, 0x1009, L"STD_SizeWE", 0, 0, 0);
-  AddCursor(this, 0x100a, L"STD_SizeNWSE", 0, 0, 0);
-  AddCursor(this, 0x100b, L"STD_SizeNESW", 0, 0, 0);
-  AddCursor(this, 0x100c, L"STD_SizeAll", 0, 0, 0);
-  AddCursor(this, 0x100d, L"cursor-dragselect", 1, 0, 0);
-  AddCursor(this, 0x1002, L"cursor-default", 1, 0, 0);
-  AddCursor(this, 0x1011, L"cursor-default-debug", 1, 0, 0);
-  AddCursor(this, 0x1003, L"cursor-wait", 1, 0, 0);
-  AddCursor(this, 0x1024, L"cursor-active-wait", 1, 0, 0);
-  AddCursor(this, 0x100e, L"cursor-magicwand", 1, 0, 0);
-  AddCursor(this, 0x100f, L"cursor-paint", 1, 0, 0);
-  AddCursor(this, 0x1010, L"cursor-eyedropper", 1, 0, 0);
-  AddCursor(this, 0x1012, L"cursor-default-alpha01", 1, 0, 0);
-  AddCursor(this, 0x1013, L"cursor-default-alpha02", 1, 0, 0);
-  AddCursor(this, 0x1014, L"cursor-default-alpha03", 1, 0, 0);
-  AddCursor(this, 0x1015, L"cursor-default-alpha04", 1, 0, 0);
-  AddCursor(this, 0x1016, L"cursor-default-alpha05", 1, 0, 0);
-  AddCursor(this, 0x1017, L"cursor-default-alpha06", 1, 0, 0);
-  AddCursor(this, 0x1018, L"cursor-default-alpha07", 1, 0, 0);
-  AddCursor(this, 0x1019, L"cursor-default-alpha08", 1, 0, 0);
-  AddCursor(this, 0x101a, L"cursor-default-alpha09", 1, 0, 0);
-  AddCursor(this, 0x101b, L"STD_Center-alpha01", 1, 0, 0);
-  AddCursor(this, 0x101c, L"STD_Center-alpha02", 1, 0, 0);
-  AddCursor(this, 0x101d, L"STD_Center-alpha03", 1, 0, 0);
-  AddCursor(this, 0x101e, L"STD_Center-alpha04", 1, 0, 0);
-  AddCursor(this, 0x101f, L"STD_Center-alpha05", 1, 0, 0);
-  AddCursor(this, 0x1020, L"STD_Center-alpha06", 1, 0, 0);
-  AddCursor(this, 0x1021, L"STD_Center-alpha07", 1, 0, 0);
-  AddCursor(this, 0x1022, L"STD_Center-alpha08", 1, 0, 0);
-  AddCursor(this, 0x1023, L"STD_Center-alpha09", 1, 0, 0);
-  return 1;
+  CursorTableView* table = reinterpret_cast<CursorTableView*>(this);
+  table->AddCursor(0x1001, L"STD_None", 1, 0, 0);
+  table->AddCursor(0x1005, L"STD_Center", 0, 0, 0);
+  table->AddCursor(0x1004, L"STD_IBeam", 0, 0, 0);
+  table->AddCursor(0x1006, L"cursor_link", 0, 0, 0);
+  table->AddCursor(0x1007, L"STD_Help", 0, 0, 0);
+  table->AddCursor(0x1008, L"STD_SizeNS", 0, 0, 0);
+  table->AddCursor(0x1009, L"STD_SizeWE", 0, 0, 0);
+  table->AddCursor(0x100a, L"STD_SizeNWSE", 0, 0, 0);
+  table->AddCursor(0x100b, L"STD_SizeNESW", 0, 0, 0);
+  table->AddCursor(0x100c, L"STD_SizeAll", 0, 0, 0);
+  table->AddCursor(0x100d, L"cursor-dragselect", 1, 0, 0);
+  table->AddCursor(0x1002, L"cursor-default", 1, 0, 0);
+  table->AddCursor(0x1011, L"cursor-default-debug", 1, 0, 0);
+  table->AddCursor(0x1003, L"cursor-wait", 1, 0, 0);
+  table->AddCursor(0x1024, L"cursor-active-wait", 1, 0, 0);
+  table->AddCursor(0x100e, L"cursor-magicwand", 1, 0, 0);
+  table->AddCursor(0x100f, L"cursor-paint", 1, 0, 0);
+  table->AddCursor(0x1010, L"cursor-eyedropper", 1, 0, 0);
+  table->AddCursor(0x1012, L"cursor-default-alpha01", 1, 0, 0);
+  table->AddCursor(0x1013, L"cursor-default-alpha02", 1, 0, 0);
+  table->AddCursor(0x1014, L"cursor-default-alpha03", 1, 0, 0);
+  table->AddCursor(0x1015, L"cursor-default-alpha04", 1, 0, 0);
+  table->AddCursor(0x1016, L"cursor-default-alpha05", 1, 0, 0);
+  table->AddCursor(0x1017, L"cursor-default-alpha06", 1, 0, 0);
+  table->AddCursor(0x1018, L"cursor-default-alpha07", 1, 0, 0);
+  table->AddCursor(0x1019, L"cursor-default-alpha08", 1, 0, 0);
+  table->AddCursor(0x101a, L"cursor-default-alpha09", 1, 0, 0);
+  table->AddCursor(0x101b, L"STD_Center-alpha01", 1, 0, 0);
+  table->AddCursor(0x101c, L"STD_Center-alpha02", 1, 0, 0);
+  table->AddCursor(0x101d, L"STD_Center-alpha03", 1, 0, 0);
+  table->AddCursor(0x101e, L"STD_Center-alpha04", 1, 0, 0);
+  table->AddCursor(0x101f, L"STD_Center-alpha05", 1, 0, 0);
+  table->AddCursor(0x1020, L"STD_Center-alpha06", 1, 0, 0);
+  table->AddCursor(0x1021, L"STD_Center-alpha07", 1, 0, 0);
+  table->AddCursor(0x1022, L"STD_Center-alpha08", 1, 0, 0);
+  table->AddCursor(0x1023, L"STD_Center-alpha09", 1, 0, 0);
+  CursorNode* it;
+  uint32_t key = 0x1003;
+  mCursorMap.Find(&it, &key);
+  mpOverrideCursor = (it != mCursorMap.EndNode()) ? &it->mValue.second : 0;
+  return true;
 }
 
 // @ 0x008024e0
@@ -794,12 +805,17 @@ bool cSPUICursorManager::Clear()
 // @ 0x008025e0
 cSPUICursorManager* __fastcall ConstructCursorManager(cSPUICursorManager* self)
 {
-  self->mpVtable = &vtblCursorManagerBase;
-  self->mRefCount = 0;
+  self->mpVtable = (cSPUICursorManagerVtable*)&vtblRecordReadBase;
+  _InterlockedExchange((long*)&self->mRefCount, 0);
   self->mpFactoryVtable = &vtblCursorManagerSecondaryBase;
+  _ReadWriteBarrier();
   self->mpVtable = &vtblCursorManager;
   self->mpFactoryVtable = &vtblCursorManagerFactory;
+  _ReadWriteBarrier();
   self->mCursorMap.mAnchor.mpNodeLeft = 0;
+  self->mCursorMap.mAnchor.mpNodeParent = 0;
+  reinterpret_cast<uint32_t&>(self->mCursorMap.mAnchor.mColor) = 0;
+  _ReadWriteBarrier();
   self->mCursorMap.mAnchor.mpNodeParent = 0;
   self->mCursorMap.mAnchor.mColor = 0;
   self->mCursorMap.mnSize = 0;

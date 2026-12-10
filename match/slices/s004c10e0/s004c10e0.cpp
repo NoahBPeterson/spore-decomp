@@ -1,6 +1,7 @@
 // Slice s004c10e0: EASTL sort/heap/vector instantiations used by the creature-editor
 // skin subsystem, plus a fixed_string<wchar_t,256> append helper.
 // Flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast (no /EHsc).
+#include <string.h>   // memmove: msvcr90 import (0x013cc480)
 #include "types.h"
 
 #pragma pack(push, 4)
@@ -222,6 +223,14 @@ template <> void vector<bool>::DoFree(bool* p, uint32_t)
         eastl_free(p);
 }
 
+// retail's helpers for the byte vector, by address
+extern "C" int*  __cdecl FUN_004c6ae0(int* out, char* dst, int n, char* value);      // 0x004c6ae0 uninitialized_fill_n
+extern "C" int*  __cdecl FUN_004c6b30(int* out, void* first, void* last, void* dst); // 0x004c6b30 uninitialized_copy
+extern "C" void* __cdecl FUN_0042dee0(void* allocator, uint32_t n, uint32_t align, uint32_t offset); // 0x0042dee0 EASTL_Allocate
+extern "C" void* __cdecl FUN_011e073e(void* dst, int c, uint32_t n);                 // 0x011e073e memset
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, uint32_t n);       // 0x011e0744 memcpy
+void __cdecl operator_delete__(void* p);                                              // 0x00f47380
+
 // @ 0x004c10e0 ?DoInsertValues@?$vector@_N@eastl@@QAEXPA_NIAB_N@Z  eastl::vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValues
 template <> void vector<bool>::DoInsertValues(bool* position, uint32_t n, const bool& value)
 {
@@ -229,27 +238,32 @@ template <> void vector<bool>::DoInsertValues(bool* position, uint32_t n, const 
         if (n > 0) {
             const bool temp = value;
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            bool* const pOldEnd = mpEnd;
+            int out;
             if (n < nExtra) {
-                eastl::uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
-                eastl::copy_backward(position, mpEnd - n, mpEnd);
-                eastl::fill(position, position + n, temp);
+                FUN_004c6b30(&out, pOldEnd - n, pOldEnd, pOldEnd);
+                mpEnd += n;
+                memmove(position + n, position, (uint32_t)((pOldEnd - n) - position));
+                FUN_011e073e(position, temp, (uint32_t)((position + n) - position));
             } else {
-                eastl::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
-                eastl::uninitialized_copy_ptr(position, mpEnd, mpEnd + n - nExtra);
-                eastl::fill(position, mpEnd, temp);
+                FUN_004c6ae0(&out, (char*)mpEnd, (int)(n - nExtra), (char*)&temp);
+                mpEnd += n - nExtra;
+                FUN_004c6b30(&out, position, pOldEnd, mpEnd);
+                mpEnd += nExtra;
+                FUN_011e073e(position, temp, (uint32_t)(pOldEnd - position));
             }
-            mpEnd += n;
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        bool* const pNewData = DoAllocate(nNewSize);
-        bool* pNewEnd = eastl::uninitialized_copy_ptr(mpBegin, position, pNewData);
-        eastl::uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = eastl::uninitialized_copy_ptr(position, mpEnd, pNewEnd + n);
-        eastl::destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        bool* const pNewData = nNewSize ? (bool*)FUN_0042dee0(&mAllocator, nNewSize, 1, 0) : 0;
+        int out;
+        bool* pNewEnd = (bool*)FUN_011e0744(pNewData, mpBegin, (uint32_t)(position - mpBegin)) + (position - mpBegin);
+        FUN_004c6ae0(&out, (char*)pNewEnd, (int)n, (char*)&value);
+        pNewEnd = (bool*)FUN_011e0744(pNewEnd + n, position, (uint32_t)(mpEnd - position)) + (mpEnd - position);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator_delete__(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

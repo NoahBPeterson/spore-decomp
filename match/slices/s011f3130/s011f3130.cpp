@@ -26,7 +26,8 @@ int   FUN_011f2c00(void*);                       // 0x011f2c00
 void  FUN_011f2e10(void);                        // 0x011f2e10
 struct VD2 { void FUN_011f2f10(int index, void* src); // 0x011f2f10
 };
-char  rwg_D3D9FindBestDeclType(void);            // 0x011f3070
+// argument in EAX in retail
+int   rwg_D3D9FindBestDeclType(u32);             // 0x011f3070
 u32   ElementHashFunction(u8, u8);               // 0x011f2fd0
 int   FUN_011f5330(int, u32, int, int, int*, int*);  // 0x011f5330
 void  FUN_011f5500(int, u32, int, void*, int);   // 0x011f5500
@@ -37,9 +38,11 @@ int   ArenaTypeRegGetType(u32);                  // 0x011e22c0
 struct Arena { void* IdToObject(u32 id); // 0x011e2300
 };
 
+// DevCapsManager::GetD3DCAPS9
+extern "C" const u32* __cdecl FUN_011f8af0(void);   // 0x011f8af0
 class DevCapsManager {
 public:
-  static const u32* GetD3DCAPS9(void);           // 0x011f8af0
+  static const u32* GetD3DCAPS9(void) { return FUN_011f8af0(); }
 };
 
 // ---- ActiveState subset used by the buffer manager -------------------------------
@@ -161,7 +164,7 @@ int __fastcall FUN_011f3220(int desc)
       do {
         int iVar4 = *(int*)(pc + 4);
         if (pc[0] == 0xff)
-          pc[0] = rwg_D3D9FindBestDeclType();
+          pc[0] = (u8)rwg_D3D9FindBestDeclType((u32)iVar4);
         if (pc[2] == 0xff)
           pc[2] = ((char*)DAT_014f73b8)[iVar4 * 8];
         if (pc[3] == 0xff)
@@ -398,20 +401,14 @@ int* FUN_011f36d0(int* param_1, int param_2, int param_3, u32 param_4)
     return p;
   }
 
-  int bVar2;
-  if ((createFlags & 0x800000) == 0) {
-    if ((createFlags & 0x400000) != 0) {
-      const u32* caps = DevCapsManager::GetD3DCAPS9();
-      if ((caps[0xd4 / 4] & 1) == 0) {
-        bVar2 = 1;
-        goto haveFlag;
-      }
-    }
-    bVar2 = 0;
-  } else {
+  int bVar2 = 0;
+  if ((createFlags & 0x800000) != 0) {
     bVar2 = 1;
+  } else if ((createFlags & 0x400000) != 0) {
+    const u32* caps = DevCapsManager::GetD3DCAPS9();
+    if ((caps[0xd4 / 4] & 1) == 0)
+      bVar2 = 1;
   }
-haveFlag:
   int r = FUN_011f5330(*(u8*)(p + 5), createFlags & 0xff3fffff, size, !bVar2, &param_2, p + 2);
   if (r < 0)
     return 0;
@@ -494,11 +491,10 @@ void VBi::FUN_011f38f0(int index, u32 value)
 // ===================================================================================
 void FUN_011f3900(void)
 {
-  void* dev = ActiveState::m_d3d9Device;
-
   for (int i = 0; i < 4; ++i) {
     if (ActiveState::m_renderTarget[i].raster != 0) {
       if (i != 0) {
+        void* dev = ActiveState::m_d3d9Device;
         (*(void(__stdcall**)(void*, u32, u32))(*(u32*)dev + 0x94))(dev, (u32)i, 0);
       }
       if ((ActiveState::m_renderTarget[i].flags & 9) == 9) {
@@ -510,6 +506,7 @@ void FUN_011f3900(void)
   }
 
   if (ActiveState::m_zBufferShadow != 0) {
+    void* dev = ActiveState::m_d3d9Device;
     (*(void(__stdcall**)(void*, u32))(*(u32*)dev + 0x9c))(dev, 0);
     ActiveState::m_zBufferShadow = 0;
   }
@@ -547,14 +544,13 @@ void __fastcall FUN_011f39b0(int par)
       if ((flags & 9) == 9) {
         int* inner = *(int**)(rtObj + 8);
         if (inner != 0) {
-          if ((flags & 0x1000) == 0) {
-            void* out = 0;
-            (*(void(__stdcall**)(void*, u32, void**))(*(u32*)inner + 0x48))(inner, 0, &out);
-            raster = out;
-          } else {
-            void* out = 0;
+          void* out;
+          if ((flags & 0x1000) != 0) {
             (*(void(__stdcall**)(void*, u32, u32, void**))(*(u32*)inner + 0x48))
                 (inner, *(u8*)(rtObj + 0x12), 0, &out);
+            raster = out;
+          } else {
+            (*(void(__stdcall**)(void*, u32, void**))(*(u32*)inner + 0x48))(inner, 0, &out);
             raster = out;
           }
         }

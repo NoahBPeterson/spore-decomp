@@ -55,11 +55,8 @@ struct Vector3 { float x, y, z; };
 inline Vector3 MakeVector3(float x, float y, float z) { Vector3 v; v.x = x; v.y = y; v.z = z; return v; }
 struct Vector2 { float x, y; };
 
-#pragma warning(disable : 4035)   // result returned in eax
-inline int FloatToInt(float f)
-{
-    __asm cvtss2si eax, f
-}
+#include "sse_helpers.h"
+#define FloatToInt SseRoundToInt
 
 extern float gF3000;  // 0x015a3000
 extern float gF3004;  // 0x015a3004

@@ -55,6 +55,8 @@ void  __fastcall FUN_011fd1f0(void*); // 0x011fd1f0
 int   FUN_011f57a0(u32, u32, void**, void**, u32*);   // 0x011f57a0
 void  FUN_011f5940(void*);            // 0x011f5940
 void  FUN_011f9920(void*, u32, u32, u32);             // 0x011f9920
+extern "C" float g_1485720;           // 0x01485720 (1.0f)
+extern "C" char g_15d0968[];          // 0x015d0968
 void* FUN_011ffa40(void*);            // 0x011ffa40
 void* FUN_01200800(void*);            // 0x01200800
 void  __fastcall FUN_011fda40(void*, u32);       // 0x011fda40 (__thiscall: this + fmt)
@@ -528,15 +530,13 @@ void __cdecl ControllerShiftBlock(void* self, void* oldbase)
 int __cdecl ControllerRebind(void* self, void* table)
 {
     u32* s = (u32*)self;
-    u32 c = *(u32*)((u8*)table + 0x7c);
-    s[0] = (u32)s + (s[0] - c);
-    s[0xb] = (u32)s + (s[0xb] - c);
-    s[4] = (u32)s + (s[4] - c);
-    s[5] = (u32)s + (s[5] - c);
-    u32 a = s[10];
-    u32 b = s[3];
-    s[10] = (u32)FUN_011ffa40((void*)a);
-    s[3] = (u32)FUN_01200800((void*)b);
+    u32 d = (u32)s - *(u32*)((u8*)table + 0x7c);
+    s[0] += d;
+    s[0xb] += d;
+    s[4] += d;
+    s[5] += d;
+    s[10] = (u32)FUN_011ffa40((void*)s[10]);
+    s[3] = (u32)FUN_01200800((void*)s[3]);
     return 1;
 }
 
@@ -735,7 +735,7 @@ int Ctl::Init(u32 size, u32 desc, u32 hasData)
 
     *(u32*)(s + 0x20) = 0;
     *(u32*)(s + 8) = p;
-    *(float*)(s + 0x24) = 1.0f;
+    *(float*)(s + 0x24) = g_1485720;
     *(u32*)(s + 0x28) = (u32)obj + (u32)s;
     *(u32*)(s + 0x1c) = 0;
     *(u32*)(s + 0x2c) = 0;
@@ -916,10 +916,10 @@ int Ctl::InitSimple(u32 size, u32 desc, u32 hasData)
 
     *(u32*)(s + 0x20) = 0;
     *(u32*)(s + 0x28) = (u32)obj + (u32)s;
-    *(u32*)(s + 4) = 0x015d0968;
+    *(u32*)(s + 4) = (u32)g_15d0968;   // vtable
     *(u32*)(s + 8) = table + (u32)s;
     *(u32*)(s + 0x1c) = 0;
-    *(float*)(s + 0x24) = 1.0f;
+    *(float*)(s + 0x24) = g_1485720;
     *(u32*)(s + 0x2c) = 0;
     *(u32*)(s + 0x30) = 0;
     return (int)s;

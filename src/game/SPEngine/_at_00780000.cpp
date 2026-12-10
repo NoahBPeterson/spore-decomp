@@ -343,14 +343,31 @@ void  FUN_00576620(void* p);
 struct Sub14 { void FreeRange(void* a, void* b); };
 struct ShadowBase { void Notify(); };
 void  FUN_Memset(void* dst, int val, unsigned size);        // 0x11e073e
-void __stdcall EhVecCtorIterator(void* p, unsigned elemSize, int count,
-                                 void (*ctor)(void*), void (*dtor)(void*));
-static void DecRefOrRestore(void* obj)
+// the compiler's `eh vector constructor iterator` (??_L@YGXPAXIHP6EX0@Z1@Z), named by its address
+void __stdcall FUN_011e0b85(void* p, unsigned elemSize, int count,
+                            void (*ctor)(void*), void (*dtor)(void*));   // 0x011e0b85
+// data the constructor stores by address (a vtable, and tables of the shadow renderer)
+extern "C" char g_1444e90[];
+extern "C" char g_140e9fc[];
+extern "C" char g_140e9a8[];
+extern "C" char g_140e8fc[];
+extern "C" char g_140e904[];
+extern "C" char g_140e90c[];
+extern "C" char g_140e910[];
+extern "C" char g_140e914[];
+// *slot = 0, then release the old object's reference (the counter is at +8; it is put back when it ran below 1)
+static void ReleaseRaster(void** slot)
 {
-    long* rc = (long*)((char*)obj + 8);
-    _InterlockedExchangeAdd(rc, -1);
-    if (_InterlockedExchangeAdd(rc, 0) < 1)
-        _InterlockedExchangeAdd(rc, 1);
+    void* obj = *slot;
+    if (obj) {
+        long* rc = (long*)((char*)obj + 8);
+        *slot = 0;
+        _InterlockedExchangeAdd(rc, -1);
+        if (_InterlockedExchangeAdd(rc, 0) < 1)
+            _InterlockedExchangeAdd(rc, 1);
+        else
+            _InterlockedExchangeAdd(rc, 0);
+    }
 }
 struct cShadowWorld_s0078_19d0 {
     void*   vtbl;                   // +0x000
@@ -621,12 +638,12 @@ E36Vec::~E36Vec()
 }
 
 // @ 0x00781d60
-cShadowWorld_s0078_19d0* cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)
+cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)   // retail passes `this` in ecx
 {
     p->refcount = 0;
-    p->vtbl2 = (void*)0x1444e90;
-    p->vtbl = (void*)0x140e9fc;
-    p->vtbl2 = (void*)0x140e9a8;
+    p->vtbl2 = (void*)g_1444e90;
+    p->vtbl = (void*)g_140e9fc;
+    p->vtbl2 = (void*)g_140e9a8;
     p->b0c = 0;
     p->b0d = 0;
     p->b0e = 0;
@@ -643,12 +660,12 @@ cShadowWorld_s0078_19d0* cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)
     p->ue8 = 0;
     p->uec = -1;
     p->uf0 = -1;
-    EhVecCtorIterator(p->rastA, 4, 2, &FUN_00743b50, &FUN_00576620);
+    FUN_011e0b85(p->rastA, 4, 2, &FUN_00743b50, &FUN_00576620);
     p->iafc[0] = -1;
     p->iafc[1] = -1;
     p->iafc[2] = -1;
     p->iafc[3] = -1;
-    EhVecCtorIterator(p->rastB, 4, 8, &FUN_00743b50, &FUN_00576620);
+    FUN_011e0b85(p->rastB, 4, 8, &FUN_00743b50, &FUN_00576620);
     for (int i = 0; i < 16; ++i)
         p->ib12c[i] = -1;
 
@@ -666,15 +683,15 @@ cShadowWorld_s0078_19d0* cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)
     p->f1d0 = 0.0f;       p->f1d4 = 0.0f;
     p->f1d8 = 0.0f;
     p->i1dc = 2;
-    p->p1e0 = (void*)0x140e8fc;
+    p->p1e0 = (void*)g_140e8fc;
     p->i1e4 = 2;
-    p->p1e8 = (void*)0x140e904;
+    p->p1e8 = (void*)g_140e904;
     p->i1ec = 1;
-    p->p1f0 = (void*)0x140e90c;
+    p->p1f0 = (void*)g_140e90c;
     p->i1f4 = 1;
-    p->p1f8 = (void*)0x140e910;
+    p->p1f8 = (void*)g_140e910;
     p->i1fc = 1;
-    p->p200 = (void*)0x140e914;
+    p->p200 = (void*)g_140e914;
     p->f204 = g_13ef61c;
     p->f208 = g_1485720;
     p->f20c = g_13eb1bc;
@@ -686,13 +703,9 @@ cShadowWorld_s0078_19d0* cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)
     p->i224 = 0;
 
     for (int i = 0; i < 2; ++i) {
-        if (p->rastA[i])
-            DecRefOrRestore(p->rastA[i]);
-        for (int j = 0; j < 2; ++j) {
-            int idx = i * 4 + j;
-            if (p->rastB[idx])
-                DecRefOrRestore(p->rastB[idx]);
-        }
+        ReleaseRaster(&p->rastA[i]);
+        for (int j = 0; j < 2; ++j)
+            ReleaseRaster(&p->rastB[i * 4 + j]);
     }
     return p;
 }

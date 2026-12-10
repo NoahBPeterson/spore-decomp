@@ -68,8 +68,8 @@ __declspec(noinline) void ObjEB3C70::FUN_00eb3c70(int mode)
         F4(p, 0xEC) = F4(p, 0xF0);
         {
             float tmp[4];
-            FUN_00472b80(tmp, p + 0x188, 0.0f);
-            unsigned* q = (unsigned*)tmp;      // copied as dwords: leaves the SSE file alone
+            unsigned* q = (unsigned*)FUN_00472b80(tmp, p + 0x188, 0.0f);   // the quaternion it returns
+            // copied as dwords: leaves the SSE file alone
             U4(p, 0x140) = q[0];
             U4(p, 0x144) = q[1];
             U4(p, 0x148) = q[2];
@@ -188,8 +188,7 @@ __declspec(noinline) void ObjEB3C70::FUN_00eb3c70(int mode)
                 F4(p, 0x30) = 0.0f;
                 {
                     float tmp[4];
-                    FUN_00472b80(tmp, p + 0x188, 0.0f);
-                    ((ExtEB*)(p + 0x140))->RectInit(tmp);
+                    ((ExtEB*)(p + 0x140))->RectInit((const float*)FUN_00472b80(tmp, p + 0x188, 0.0f));
                 }
                 F4(p, 0x130) = F4(p, 0x140);
                 F4(p, 0x134) = F4(p, 0x144);
@@ -210,10 +209,12 @@ __declspec(noinline) unsigned char __fastcall FUN_00eb4040(void* obj)
 {
     char* p = (char*)obj;
 
-    if (ABSF(F4(p, 0x30) - F4(p, 0x34)) > 0.15f) return 1;
-    if (ABSF(F4(p, 0x1C) - F4(p, 0x20)) > 0.15f) return 1;
-    if (ABSF(F4(p, 0x44) - F4(p, 0x48)) > 0.15f) return 1;
-    if (ABSF(F4(p, 0xF0) - F4(p, 0xF4)) > 0.0225f) return 1;
+    // The original subtracts in x87 (exact in extended precision) and compares there; doing the
+    // subtraction in double keeps it exact too, where a float subtraction would round first.
+    if (fabs((double)F4(p, 0x30) - (double)F4(p, 0x34)) > (double)0.15f) return 1;
+    if (fabs((double)F4(p, 0x1C) - (double)F4(p, 0x20)) > (double)0.15f) return 1;
+    if (fabs((double)F4(p, 0x44) - (double)F4(p, 0x48)) > (double)0.15f) return 1;
+    if (fabs((double)F4(p, 0xF0) - (double)F4(p, 0xF4)) > (double)0.0225f) return 1;
     {
         float dx = F4(p, 0x54) - F4(p, 0x60);
         float dz = F4(p, 0x5C) - F4(p, 0x68);

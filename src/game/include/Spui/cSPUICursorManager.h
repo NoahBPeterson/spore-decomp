@@ -107,7 +107,7 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   bool SetLocalCursor(uint32_t k);                                                   // 0x00801bb0
   bool FindCanvas(uint32_t k);                                                    // 0x00801c10
   uint32_t AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
-  int AddStandardCursors();                                                       // 0x00802160
+  bool AddStandardCursors();                                                       // 0x00802160
   bool Remove(uint32_t k);                                                        // 0x008024e0
   bool Clear();                                                                   // 0x00802580
   bool Shutdown();                                                                // 0x00802680

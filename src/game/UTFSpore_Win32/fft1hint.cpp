@@ -1068,26 +1068,25 @@ void FFT1HintClass_releaseMem(FFT1HintClass* h)
 void Delete_FFT1HintClass(FFT1HintClass* h)
 {
     if (h == 0) return;
-    tsiMemObject* m = h->mem;
-    tsi_DeAllocMem(m, h->extraXStrokeOrus_ptr);
-    tsi_DeAllocMem(m, h->extraYStrokeOrus_ptr);
-    tsi_DeAllocMem(m, h->extraXStrokeGlyphCount_ptr);
-    tsi_DeAllocMem(m, h->extraYStrokeGlyphCount_ptr);
-    tsi_DeAllocMem(m, h->extraXEdgeThresh_ptr);
-    tsi_DeAllocMem(m, h->extraYEdgeThresh_ptr);
-    tsi_DeAllocMem(m, h->extraXEdgeDelta_ptr);
-    tsi_DeAllocMem(m, h->extraYEdgeDelta_ptr);
-    tsi_DeAllocMem(m, h->extraXEdgeIndex_ptr);
-    tsi_DeAllocMem(m, h->extraYEdgeIndex_ptr);
-    tsi_DeAllocMem(m, h->extraXEdgeGlyphCount_ptr);
-    tsi_DeAllocMem(m, h->extraYEdgeGlyphCount_ptr);
-    tsi_DeAllocMem(m, h->xgcount_ptr);
-    tsi_DeAllocMem(m, h->ygcount_ptr);
-    tsi_DeAllocMem(m, h->xbgcount_ptr);
-    tsi_DeAllocMem(m, h->ybgcount_ptr);
-    tsi_DeAllocMem(m, h->xOrus_ptr);
-    tsi_DeAllocMem(m, h->yOrus_ptr);
-    tsi_DeAllocMem(m, h);
+    tsi_DeAllocMem(h->mem, h->extraXStrokeOrus_ptr);
+    tsi_DeAllocMem(h->mem, h->extraYStrokeOrus_ptr);
+    tsi_DeAllocMem(h->mem, h->extraXStrokeGlyphCount_ptr);
+    tsi_DeAllocMem(h->mem, h->extraYStrokeGlyphCount_ptr);
+    tsi_DeAllocMem(h->mem, h->extraXEdgeThresh_ptr);
+    tsi_DeAllocMem(h->mem, h->extraYEdgeThresh_ptr);
+    tsi_DeAllocMem(h->mem, h->extraXEdgeDelta_ptr);
+    tsi_DeAllocMem(h->mem, h->extraYEdgeDelta_ptr);
+    tsi_DeAllocMem(h->mem, h->extraXEdgeIndex_ptr);
+    tsi_DeAllocMem(h->mem, h->extraYEdgeIndex_ptr);
+    tsi_DeAllocMem(h->mem, h->extraXEdgeGlyphCount_ptr);
+    tsi_DeAllocMem(h->mem, h->extraYEdgeGlyphCount_ptr);
+    tsi_DeAllocMem(h->mem, h->xgcount_ptr);
+    tsi_DeAllocMem(h->mem, h->ygcount_ptr);
+    tsi_DeAllocMem(h->mem, h->xbgcount_ptr);
+    tsi_DeAllocMem(h->mem, h->ybgcount_ptr);
+    tsi_DeAllocMem(h->mem, h->xOrus_ptr);
+    tsi_DeAllocMem(h->mem, h->yOrus_ptr);
+    tsi_DeAllocMem(h->mem, h);
 }
 
 // @ 0x008a9220

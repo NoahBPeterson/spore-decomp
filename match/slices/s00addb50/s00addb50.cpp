@@ -9,6 +9,7 @@ typedef unsigned int u32;
 // ------------------------------------------------------------------ thiscall vtable thunks
 typedef void  (__thiscall *TC_v0)(void*);
 typedef char  (__thiscall *TC_c0)(void*);
+typedef char  (__thiscall *TC_c1)(void*, void*);
 typedef void* (__thiscall *TC_p0)(void*);
 typedef float (__thiscall *TC_f0)(void*);
 typedef void  (__thiscall *TC_ii)(void*, int, int);
@@ -120,17 +121,17 @@ struct SpVec3 {
 };
 
 // ---- globals / vtables ----------------------------------------------------------
-extern void* g_vtbl_145b38c;    // 0x145b38c
-extern void* g_vtbl_145b380;    // 0x145b380
-extern void* g_vtbl_13eb844;    // 0x13eb844
-extern void* g_vtbl_145b8d0;    // 0x145b8d0
-extern void* g_vtbl_145b880;    // 0x145b880
-extern void* g_vtbl_145b87c;    // 0x145b87c
-extern void* g_vtbl_145b81c;    // 0x145b81c
-extern void* g_vtbl_145b80c;    // 0x145b80c
-extern void* g_vtbl_145b2f8;    // 0x145b2f8
-extern void* g_vtbl_145b2ec;    // 0x145b2ec
-extern void* g_vtbl_13eb90c;    // 0x13eb90c
+extern "C" char g_145b38c[];    // 0x145b38c
+extern "C" char g_145b380[];    // 0x145b380
+extern "C" char g_13eb844[];    // 0x13eb844
+extern "C" char g_145b8d0[];    // 0x145b8d0
+extern "C" char g_145b880[];    // 0x145b880
+extern "C" char g_145b87c[];    // 0x145b87c
+extern "C" char g_145b81c[];    // 0x145b81c
+extern "C" char g_145b80c[];    // 0x145b80c
+extern "C" char g_145b2f8[];    // 0x145b2f8
+extern "C" char g_145b2ec[];    // 0x145b2ec
+extern "C" char g_13eb90c[];    // 0x13eb90c
 
 extern const char g_str_Simulator[];      // 0x13f09b4
 extern const float g_15664a8;             // 0x15664a8
@@ -141,7 +142,7 @@ extern const float g_167a54c;             // 0x167a54c
 extern const float g_167a550;             // 0x167a550
 extern const float g_1485720;             // 0x1485720
 extern const float g_1470f1c;             // 0x1470f1c
-extern void* g_vtbl_13ec458;    // 0x13ec458
+extern "C" char g_13ec458[];    // 0x13ec458
 
 // ================================================================================
 // The `this`-based helpers, expressed as members of a small receiver so the
@@ -194,8 +195,8 @@ void __fastcall FUN_00addb50(void* self, int /*edx*/)
         void* p140 = *(void**)(s + 0x140);
         void* p150 = *(void**)(s + 0x150);
         *(char*)(s + 0x15d) = 0;
-        if (VFN(p140, 0x24, TC_c0)(p140)) {
-            VFN(*(void**)(s + 0x140), 0x28, TC_pv)(*(void**)(s + 0x140), p150);
+        if (VFN(p140, 0x24, TC_c1)(p140, p150)) {
+            VFN(*(void**)(s + 0x140), 0x28, TC_pv)(*(void**)(s + 0x140), *(void* volatile*)(s + 0x150));
             return;
         }
         void* h = VFN(*(void**)(s + 0x140), 0x38, TC_ps)(*(void**)(s + 0x140), "switchToExitState");
@@ -227,14 +228,21 @@ void __fastcall FUN_00addc60(void* self, int /*edx*/)
             node = *bucket;
         }
     }
-    unsigned int end = h->arr[h->count];
-    if (node == end)
+    if (node == h->arr[h->count])
         return;
     do {
         EditorRes ed;
         ed.copyCtor((EditorRes*)(node + 4));
-        void* rc = ed.vt8;
+        void* rc = ed.fC;
         if (rc != 0 && VFN(rc, 0x10, TC_c0)(rc)) {
+            // still valid: keep it and move on
+            node = *(unsigned int*)(node + 0x38);
+            while (node == 0) {
+                unsigned int* np = bucket + 1;
+                bucket = bucket + 1;
+                node = *np;
+            }
+        } else {
             Iter pos;
             pos.node = (void*)node;
             pos.bucket = bucket;
@@ -242,17 +250,10 @@ void __fastcall FUN_00addc60(void* self, int /*edx*/)
             h->eraseA(&out, pos);
             node = (unsigned int)out.node;
             bucket = (unsigned int*)out.bucket;
-        } else {
-            node = *(unsigned int*)(node + 0x38);
-            while (node == 0) {
-                unsigned int* np = bucket + 1;
-                bucket = bucket + 1;
-                node = *np;
-            }
         }
         if (rc != 0)
             VFN(rc, 4, TC_v0)(rc);
-    } while (node != end);
+    } while (node != h->arr[h->count]);
 }
 
 // ================================================================================
@@ -372,10 +373,10 @@ void __fastcall FUN_00adde90(void* self, int /*edx*/, unsigned int /*unused*/, u
             o = 0;
         } else {
             float f0 = g_1485720;
-            o[2] = (int)&g_vtbl_13ec458;
+            o[2] = (int)g_13ec458;
             o[3] = 0;
-            o[0] = (int)&g_vtbl_145b81c;
-            o[2] = (int)&g_vtbl_145b80c;
+            o[0] = (int)g_145b81c;
+            o[2] = (int)g_145b80c;
             *(float*)(o + 8) = f0;
             *(float*)(o + 9) = g_1470f1c;
             o[6] = 1;
@@ -407,35 +408,36 @@ void __fastcall FUN_00adde90(void* self, int /*edx*/, unsigned int /*unused*/, u
 unsigned int __fastcall FUN_00addfa0(void* self, int /*edx*/, unsigned int* param_2)
 {
     HTbl* h = (HTbl*)self;
-    unsigned int local;
-    h->Find((Iter*)&local, param_2);
-    if (local != (unsigned int)h->arr[h->count])
-        return local + 4;
+    Iter local;
+    h->Find(&local, param_2);
+    if ((unsigned int)local.node != (unsigned int)h->arr[h->count])
+        return (unsigned int)local.node + 4;
 
     unsigned int key = *param_2;
-    unsigned char tmp[0x6c];
-    *(unsigned int*)(tmp + 0x00) = (unsigned int)&g_vtbl_145b2f8;
+    unsigned char buf[0x70];            // retail leaves 4 bytes between the find result and the key/payload block
+    unsigned char* tmp = buf + 4;
+    *(unsigned int*)(tmp + 0x00) = (unsigned int)g_145b2f8;
     *(unsigned int*)(tmp + 0x04) = 0;
-    *(unsigned int*)(tmp + 0x08) = (unsigned int)&g_vtbl_145b2ec;
+    *(unsigned int*)(tmp + 0x08) = (unsigned int)g_145b2ec;
     *(unsigned int*)(tmp + 0x0c) = 0;
     *(unsigned int*)(tmp + 0x34) = key;
 
     EditorRes* ed = (EditorRes*)(tmp + 0x38);
     ed->copyCtor((EditorRes*)tmp);
 
-    // The original reuses the (dead) Find-result slot for the 1-byte bool
-    // argument, so the upper three bytes are the node pointer's. Reproduce the
-    // exact stack word so the call argument matches; the callee only reads the
-    // low byte (flag == false).
-    unsigned int out;
-    ((NameTbl*)self)->MapInsert(&out, (void*)(tmp + 0x34), local & 0xFFFFFF00u);
+    // The original reuses the (dead) Find-result slot for both the 1-byte bool
+    // argument (its upper three bytes are the node pointer's) and the insert
+    // result; the callee only reads the low byte (flag == false).
+    *(unsigned char*)&local.node = 0;
+    ((NameTbl*)self)->MapInsert(&local, (void*)(tmp + 0x34), (unsigned int)local.node);
+    unsigned int result = (unsigned int)local.node + 4;
     void* r1 = *(void**)((char*)ed + 0x0c);
     if (r1 != 0)
         VFN(r1, 4, TC_v0)(r1);
     void* r2 = *(void**)(tmp + 0x0c);
     if (r2 != 0)
         VFN(r2, 4, TC_v0)(r2);
-    return out + 4;
+    return result;
 }
 
 // ================================================================================
@@ -523,9 +525,9 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     if (o != 0) {
         o[1] = 0;
         unsigned int* sub = o + 2;                 // +8 sub-object
-        *sub = (unsigned int)&g_vtbl_145b38c;      // dead store
-        *o = (unsigned int)&g_vtbl_145b38c;
-        *sub = (unsigned int)&g_vtbl_145b380;
+        *sub = (unsigned int)g_145b38c;      // dead store
+        *o = (unsigned int)g_145b38c;
+        *sub = (unsigned int)g_145b380;
         o[0x1b] = 0;
         o[0x1c] = 0;
         o[0x1d] = 0;
@@ -562,10 +564,10 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     unsigned int* m = (unsigned int*)operator new(0x40, "Simulator", 0, 0, 0, 0);
     if (m != 0) {
         m[0xc] = 0;
-        *m = (unsigned int)&g_vtbl_13eb90c;     // dead store
+        *m = (unsigned int)g_13eb90c;     // dead store
         m[1] = 0;
         m[0xe] = 0;
-        *m = (unsigned int)&g_vtbl_13eb844;
+        *m = (unsigned int)g_13eb844;
         VFN(m, 4, TC_v0)(m);
     } else {
         m = 0;
@@ -670,9 +672,9 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
 void __fastcall FUN_00ade680(void* self, int /*edx*/)
 {
     unsigned int* p = (unsigned int*)self;
-    p[0] = (unsigned int)&g_vtbl_145b8d0;
-    p[1] = (unsigned int)&g_vtbl_145b880;
-    p[2] = (unsigned int)&g_vtbl_145b87c;
+    p[0] = (unsigned int)g_145b8d0;
+    p[1] = (unsigned int)g_145b880;
+    p[2] = (unsigned int)g_145b87c;
 
     EASTL_vector_dtor((char*)p + 0x1ac);
 

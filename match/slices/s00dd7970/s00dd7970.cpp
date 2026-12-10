@@ -93,6 +93,8 @@ extern float g_016a0a3c;     // gap after the permanent events
 extern float g_016a0a4c;     // gap after the normal events
 extern float g_016a0a5c;     // iconic-mode lead time
 extern float g_016a0aec;     // fade-out delay
+extern float g_13eb1bc;      // 0x013eb1bc: -1.0f, the "never" value of mRemoveTime / mTimeToLive
+extern float g_1485378;      // 0x01485378: 0.0f
 
 // ------------------------------------------------------------------ cFeedbackEvent (retail layout)
 struct cFeedbackEvent : Object {
@@ -303,7 +305,7 @@ void cSPUIEventLog::Update(bool bForceLayout)
                 }
             }
 
-            if (ev->mRemoveTime != -1.0f && now > ev->mTimeCreated + ev->mRemoveTime)
+            if (ev->mRemoveTime != g_13eb1bc && now > ev->mTimeCreated + ev->mRemoveTime)
                 ev->set(kfRemove);
             if (ev->mbUniverseBound && ev->mpUniverseContext != GetUniverseContext_01021080())
                 ev->set(kfRemove);
@@ -376,7 +378,7 @@ void cSPUIEventLog::Update(bool bForceLayout)
                     update_event_ui_state(ev);
                 }
                 float timeToLive = ev->mTimeToLive;
-                if (timeToLive != -1.0f) {
+                if (timeToLive != g_13eb1bc) {
                     float endTime = ev->mTimeCreated + timeToLive;
                     if (now > endTime) {
                         ev->set(kfExpired);
@@ -409,7 +411,7 @@ void cSPUIEventLog::Update(bool bForceLayout)
                 ev->set(kfRemove);
             }
 
-            if (ev->mTimeAnimStarted > 0.0f && now > ev->mTimeAnimStarted + g_016a0aec)
+            if (ev->mTimeAnimStarted > g_1485378 && now > ev->mTimeAnimStarted + g_016a0aec)
                 FUN_00dd5bb0(ev, false);
         }
     }

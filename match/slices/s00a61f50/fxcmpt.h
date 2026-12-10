@@ -33,6 +33,11 @@ bool  __cdecl FUN_00a48b30(void* cls, void* method, uint32 a, uint32 b,
                                uint32 g);                                    // 0x00a48b30
 bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
+bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
+                            uint32 c, uint32 d);                             // 0x00a48a80 (6-dword class_addmethod1)
+extern "C" void FUN_00c2e4e0();   // 0x00c2e4e0
+extern "C" void FUN_00a57730();   // 0x00a57730 CollSetKey
+extern uint32 g_1675490;          // 0x01675490
 void* __cdecl FUN_00a49390(void* cls);                                   // 0x00a49390
 void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
 void  __cdecl FUN_00a49e40(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40

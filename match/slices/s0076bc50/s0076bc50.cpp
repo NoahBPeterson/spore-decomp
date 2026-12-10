@@ -13,7 +13,7 @@ static inline void Deallocate(void* p) { EASTL_allocator_deallocate(p); }
 struct cRenderTargetRectID { int mPageID; int mAllocID; };
 
 // Refcounted interface (vtable + int refcount at +4).
-struct RefCountV { virtual ~RefCountV(); int mRefCount; };
+struct RefCountV { RefCountV() : mRefCount(0) {} virtual ~RefCountV(); int mRefCount; };
 // Message handler interface at +8 (deleting dtor, HandleMessage, AddRef, Release).
 struct IHandlerRC {
     virtual ~IHandlerRC();
@@ -27,6 +27,7 @@ struct SpVec {
     void* mBegin;
     void* mEnd;
     void* mCapacity;
+    void* mAllocator;   // +0x0c: not written by the constructor
 };
 
 struct OwnedRefObj {
@@ -157,15 +158,14 @@ struct SnapshotMsg {
     int   mField28;   // +0x28
 };
 
+// @ 0x0076c660
 cRTTCapture::cRTTCapture()
-    : mCubemapFaceRectID(), mOutCoeffs(false),
-      mCoeffFilename(0), mBrightenDir(false), mGenerateSH(false),
-      mCubeCaptureMessage(0), mSnapshotViewer(0), mJobInProgress(false),
-      mRTTMgr(0), mGraphicsSystem(0),
+    : mCubemapFaceRectID(), mJobInProgress(false),
       mTempSnapRectID(), mTempSnapRegistered(0), mTempSnapZRaster(0),
       mTempSnapResolution(0), mOwnedBlock(0), mField8c(0), mField90(0),
       mEffectsListener(0), mResetDone(true)
 {
+    // retail writes only these fields (the object is not zeroed here)
     mCubemapFaceRectID.mPageID = -1;
     mCubemapFaceRectID.mAllocID = -1;
     mTempSnapRectID.mPageID = -1;

@@ -98,6 +98,7 @@ extern void* g_defaultZBufferRaster;         // 0x15d083c
 extern float g_tanScaleA;                    // 0x153c7a8
 extern float g_tanScaleB;                    // 0x1401c04
 extern float g_one;                          // 0x1485720
+extern float g_viewAngleScale;               // 0x1410354
 extern float g_aspectEps;                    // 0x153c98c
 extern u8    g_forceAspect;                  // 0x153c988
 extern float g_defaultFov;                   // 0x1410350
@@ -323,16 +324,18 @@ __declspec(noinline) void cViewer::SetViewportRectArgs(u16 x, u16 y, u16 w, u16 
 // ===========================================================================
 // @ 0x007c5350
 __declspec(noinline) void cViewer::SetViewAngle(float a) {
+    double arg = (double)g_tanScaleA * (double)g_tanScaleB * (double)a;
+    float one = g_one;
+    mCamera->m_projectionType = 1;
     rwCamera* cam = mCamera;
-    cam->m_projectionType = 1;
     float ratio = cam->m_viewWindow[0] / cam->m_viewWindow[1];
-    float t = tanf(g_tanScaleA * g_tanScaleB * a);
-    if (ratio != 1.0f) t *= 0.75f;
+    float t = (float)tan(arg);
+    if (ratio != one) t *= g_viewAngleScale;
     float w = ratio * t;
     cam->m_viewWindow[0] = w;
     cam->m_viewWindow[1] = t;
-    cam->m_recipViewWindow[0] = 1.0f / w;
-    cam->m_recipViewWindow[1] = 1.0f / t;
+    cam->m_recipViewWindow[0] = one / w;
+    cam->m_recipViewWindow[1] = one / t;
     UpdateTransforms();
 }
 

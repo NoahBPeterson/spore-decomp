@@ -571,8 +571,9 @@ struct cDistributeDescInit {
 
     cDistributeDescInit();
 };
+extern "C" char g_14580ec[];   // 0x014580ec cDistributeDescInit vtable
 static inline float* AllocFloats(int count) {
-    float* p = (float*)EAAllocate(count * 4, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    float* p = (float*)EAAllocate(count * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     return p;
 }
 struct cDescIO {
@@ -1362,7 +1363,7 @@ void __fastcall Heap5::Release()
 cDistributeDescInit::cDistributeDescInit()
 {
     mVtbl04 = 0;
-    mVtbl00 = 0x014580ec;
+    mVtbl00 = (uint32)(size_t)g_14580ec;
     mMask = 0;
     mParam0c = 0;
     mParam0d = 0;
@@ -1412,7 +1413,7 @@ cDistributeDescInit::cDistributeDescInit()
     mParam98 = 0;
     mParam9c = 0;
     mParamA0 = 0;
-    mParamA4 = 0x3f800000;
+    mParamA4 = DAT_01485720;
     mParamA8 = 0;
     mParamAC = 0;
     mParamB0 = 0xffffffff;
@@ -1420,9 +1421,9 @@ cDistributeDescInit::cDistributeDescInit()
 }
 
 // @ 0x00a85dd0
-void ReadDesc(EA::IO::IStream* stream, cDescIO* d)
+void ReadDesc(EA::IO::IStream* stream, int /*version*/, cDescIO* d)
 {
-    int32_t tmp = 0;
+    int32_t tmp;
     EA::IO::ReadInt32(stream, &tmp, 1, 0);
     d->mMask = tmp & 7;
     EA::IO::ReadBytes(stream, &d->mParam0c, 1);
@@ -1895,52 +1896,61 @@ VecAssigner* __thiscall VecAssigner::Assign(ElemVec* src)
 }
 
 // @ 0x00a87980
+extern "C" Elem* __cdecl FUN_00a87380(Elem* first, Elem* last, Elem* dst);                        // 0x00a87380 uninitialized copy
+extern "C" Elem* __cdecl FUN_00a87240(Elem* first, Elem* last, Elem* dst);                        // 0x00a87240 destroy range
+extern "C" Elem* __cdecl FUN_00a87440(Elem* dst, unsigned count, const Elem* v);                  // 0x00a87440 uninitialized fill
+extern "C" Elem** __cdecl FUN_00a87340(Elem** out, Elem* first, Elem* last, Elem* dst, Elem* unused); // 0x00a87340 uninitialized copy via out
+extern "C" Elem* __cdecl FUN_00a874b0(Elem* first, Elem* last, Elem* dstEnd);                     // 0x00a874b0 copy backward
+extern "C" void __cdecl FUN_00a87810(Elem* first, Elem* last, const Elem* v);                     // 0x00a87810 fill (assign)
 void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value)
 {
-    unsigned cap = (unsigned)(((char*)mpCapacity - (char*)mpBegin) / 0x58);
-    if (cap < count) {
-        unsigned oldCount = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x58);
-        unsigned newCap = oldCount * 2;
-        if (oldCount == 0)
+    if (count <= (unsigned)(mpCapacity - mpEnd)) {
+        if (count > 0) {
+        Elem tmp;
+        tmp.CopyFrom(value);
+        Elem* oldEnd = mpEnd;
+        unsigned after = (unsigned)(oldEnd - pos);
+        if (count < after) {
+            Elem* cut = oldEnd - count;
+            FUN_00a87340((Elem**)&pos, cut, oldEnd, oldEnd, pos);
+            mpEnd += count;
+            FUN_00a874b0(pos, cut, oldEnd);
+            FUN_00a87810(pos, pos + count, &tmp);
+        } else {
+            FUN_00a87440(oldEnd, count - after, &tmp);
+            mpEnd += count - after;
+            FUN_00a87340((Elem**)&pos, pos, oldEnd, mpEnd, pos);
+            mpEnd += after;
+            FUN_00a87810(pos, oldEnd, &tmp);
+        }
+        void* tb = (void*)tmp.tail.a;
+        if (tb && ((int*)tb)[-1] != 0)
+            operator_delete__(tb);
+        }
+    } else {
+        unsigned size = (unsigned)(mpEnd - mpBegin);
+        unsigned newCap = size * 2;
+        if (size == 0)
             newCap = 1;
-        unsigned needed = oldCount + count;
-        if (newCap < needed)
-            newCap = needed;
+        unsigned needed = size + count;
+        const unsigned& chosen = (newCap < needed) ? needed : newCap;
+        newCap = chosen;
         Elem* newMem = 0;
         if (newCap != 0)
             newMem = (Elem*)EAAllocate(newCap * 0x58, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        Elem* newPos = UninitCopy(mpBegin, pos, newMem);
-        DestroyRange3(mpBegin, pos, newMem);
-        Elem* newEnd = FillElems(newPos, count, value);
-        newEnd = UninitCopy(pos, mpEnd, newEnd);
-        DestroyRange3(pos, mpEnd, newMem + count);
+        Elem* newPos = FUN_00a87380(mpBegin, pos, newMem);
+        FUN_00a87240(mpBegin, pos, newMem);
+        FUN_00a87440(newPos, count, value);
+        Elem* fillEnd = newPos + count;
+        Elem* oldEnd = mpEnd;
+        Elem* newEnd = FUN_00a87380(pos, oldEnd, fillEnd);
+        FUN_00a87240(pos, oldEnd, fillEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator_delete__(mpBegin);
         mpBegin = newMem;
         mpEnd = newEnd;
         mpCapacity = newMem + newCap;
-        return;
-    }
-    if (count == 0)
-        return;
-    Elem tmp;
-    CopyCtorElem(&tmp, value);
-    Elem* oldEnd = mpEnd;
-    unsigned after = (unsigned)(((char*)oldEnd - (char*)pos) / 0x58);
-    if (count < after) {
-        Elem* cut = oldEnd - count;
-        VecDoAssign((void**)&pos, cut, oldEnd, oldEnd, pos);
-        mpEnd = oldEnd + count;
-        CopyBack3(pos, cut, oldEnd);
-        Elem* newEnd = pos + count;
-        DestroyLocal3(pos, newEnd, &tmp);
-    } else {
-        FillElems(oldEnd, count - after, &tmp);
-        mpEnd = oldEnd + (count - after);
-        VecDoAssign((void**)&pos, pos, oldEnd, mpEnd, pos);
-        mpEnd = mpEnd + after;
-        DestroyLocal3(pos, oldEnd, &tmp);
     }
 }
 
@@ -1977,30 +1987,28 @@ SimVector58* __thiscall SimVector58::Assign(SimVector58* src)
 // @ 0x00a87e60
 void __thiscall SimVector58::Resize(unsigned n)
 {
-    Elem* begin = mpBegin;
-    unsigned want = n;
-    int count = (int)((char*)mpEnd - (char*)begin) / 0x58;
-    if (want > (unsigned)count) {
+    if (n > (unsigned)(mpEnd - mpBegin)) {
         Elem def;
-        Fld<unsigned>(&def, 0x00) = 0;
-        Fld<unsigned>(&def, 0x40) = 0;
-        Fld<unsigned>(&def, 0x44) = 0;
-        Fld<unsigned>(&def, 0x48) = 0;
-        Fld<unsigned>(&def, 0x08) = 0xffffffff;
-        Fld<unsigned>(&def, 0x0c) = 0xffffffff;
-        Fld<unsigned>(&def, 0x3c) = 0xffffffff;
-        Fld<float>(&def, 0x1c) = 0.0f;
-        Fld<float>(&def, 0x20) = 0.0f;
-        Fld<float>(&def, 0x24) = 0.0f;
-        Fld<float>(&def, 0x2c) = 0.0f;
-        Fld<float>(&def, 0x30) = 0.0f;
-        Fld<float>(&def, 0x34) = 0.0f;
-        Fld<float>(&def, 0x14) = gf_one;
-        Fld<float>(&def, 0x18) = gf_one;
-        Fld<float>(&def, 0x28) = gf_one;
-        Fld<float>(&def, 0x38) = gf_def3c;
-        Insert(mpEnd, want - (unsigned)count, &def);
+        def.p0 = 0;
+        def.tail.a = 0;
+        def.tail.b = 0;
+        def.tail.c = 0;
+        def.p8 = (void*)0xffffffff;
+        def.pc = (void*)0xffffffff;
+        def.p38 = (void*)0xffffffff;
+        def.p3c = (void*)0xffffffff;
+        def.f10 = gf_one;
+        def.f14 = gf_one;
+        def.f24 = gf_one;
+        def.f18 = 0.0f;
+        def.f1c = 0.0f;
+        def.f20 = 0.0f;
+        def.f28 = 0.0f;
+        def.f2c = 0.0f;
+        def.f30 = 0.0f;
+        def.f34 = gf_def3c;
+        Insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), &def);
         return;
     }
-    EraseRange(begin + want, mpEnd);
+    EraseRange(mpBegin + n, mpEnd);
 }

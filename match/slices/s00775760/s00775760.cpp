@@ -23,16 +23,13 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 struct cRuntimeModelBuilder {
     char pad[0x140];
 
-    // @ 0x007763f0
     char setFlagA(int key, int unused);
-    // @ 0x00776470
     char setFlagB(int key, int unused);
-    // @ 0x007764c0
     int setBoneA(int unused, const float* v, float w, int unused2);
-    // @ 0x00776520
     int setBoneB(int unused, const float* v, float w, int unused2);
 };
 
+// @ 0x007763f0
 char cRuntimeModelBuilder::setFlagA(int key, int unused) {
     (void)unused;
     if (key == 0x692ea61) {
@@ -45,6 +42,7 @@ char cRuntimeModelBuilder::setFlagA(int key, int unused) {
     return 0;
 }
 
+// @ 0x00776470
 char cRuntimeModelBuilder::setFlagB(int key, int unused) {
     (void)unused;
     if (key == 0x692ea61) {
@@ -57,24 +55,38 @@ char cRuntimeModelBuilder::setFlagB(int key, int unused) {
     return 0;
 }
 
+// @ 0x007764c0
 int cRuntimeModelBuilder::setBoneA(int unused, const float* v, float w, int unused2) {
     (void)unused;
     (void)unused2;
-    *(float*)((char*)this + 0x120) = v[0];
-    *(float*)((char*)this + 0x124) = v[1];
-    *(float*)((char*)this + 0x128) = v[2];
-    *(float*)((char*)this + 0x12c) = w;
-    return *(const int*)(v + 2);   // original leaves v[2] in eax (copied via a stack temp)
+    int t[4];
+    ((float*)t)[0] = v[0];
+    ((float*)t)[1] = v[1];
+    ((float*)t)[2] = v[2];
+    int* d = (int*)((char*)this + 0x120);
+    d[0] = t[0];
+    ((float*)t)[3] = w;
+    d[1] = t[1];
+    d[2] = t[2];
+    d[3] = t[3];
+    return t[2];
 }
 
+// @ 0x00776520
 int cRuntimeModelBuilder::setBoneB(int unused, const float* v, float w, int unused2) {
     (void)unused;
     (void)unused2;
-    *(float*)((char*)this + 0x12c) = v[0];
-    *(float*)((char*)this + 0x130) = v[1];
-    *(float*)((char*)this + 0x134) = v[2];
-    *(float*)((char*)this + 0x138) = w;
-    return *(const int*)(v + 2);   // original leaves v[2] in eax (copied via a stack temp)
+    int t[4];
+    ((float*)t)[0] = v[0];
+    ((float*)t)[1] = v[1];
+    ((float*)t)[2] = v[2];
+    int* d = (int*)((char*)this + 0x12c);
+    d[0] = t[0];
+    ((float*)t)[3] = w;
+    d[1] = t[1];
+    d[2] = t[2];
+    d[3] = t[3];
+    return t[2];
 }
 
 // ---------------------------------------------------------------------------

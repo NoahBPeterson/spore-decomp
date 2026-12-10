@@ -16,7 +16,6 @@ bool CreateDirectoryPath(const wchar_t* dir);
 
 namespace EA { namespace IO {
 bool IsFilePathSeparator(wchar_t c);
-bool GetDriveFreeSpace(wchar_t* out);
 }}
 
 extern "C" {
@@ -32,10 +31,11 @@ __declspec(dllimport) __int64 __cdecl _time64(__int64*);
 
 extern "C" uint32_t g_folderTable[];
 extern void FreeMem(void*);
-__declspec(dllimport) int __cdecl Snprintf16(wchar_t*, int, const wchar_t*, ...);
+int Snprintf16(short*, unsigned int, const wchar_t*, ...);   // 0x00939a30
+int __cdecl FUN_00932190(wchar_t* out);                       // 0x00932190
 int __cdecl DetectEncoding(const void*, unsigned, int, int);
 bool DeleteDirectoryContents(wchar_t* path, uint32_t len);
-bool __cdecl MakeOneDirectory(const wchar_t*);                   // 0x009322e0
+bool __cdecl FUN_009322e0(const wchar_t*);                   // 0x009322e0
 void __cdecl FUN_00930dd0(const wchar_t* path, const wchar_t** outDir,
                           const wchar_t** outName, const wchar_t** outExt);
 wchar_t* __cdecl FUN_00930a30(const wchar_t* src, wchar_t* dst, wchar_t sep);
@@ -49,10 +49,10 @@ void ThreadSleep(uint32_t* ms);
 }}
 
 struct FileStream {
-    void Construct(const wchar_t* path);
-    void Destroy();
-    bool Open(int a, int b, int c, int d);
-    void CloseStream();
+    void Construct(const wchar_t* path);   // 0x00931e10
+    void Destroy();                        // 0x00931e70
+    bool Open(int a, int b, int c, int d); // 0x009318f0
+    void CloseStream();                    // 0x00931a70
 };
 
 // ---------------------------------------------------------------------------
@@ -332,13 +332,13 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
         suffix = L".tmp";
     if (dir == 0) {
         wchar_t tmp[260];
-        if (EA::IO::GetDriveFreeSpace(tmp) == 0)
+        if (FUN_00932190(tmp) == 0)
             return false;
         dir = tmp;
     }
     char fsbuf[0x22c];
     for (uint32_t i = 0; i < 5000; i++) {
-        int n = Snprintf16(path, 0x104, L"%ls%ls%lld%ls", dir, prefix, t, suffix);
+        int n = Snprintf16((short*)path, 0x104, L"%ls%ls%lld%ls", dir, prefix, t, suffix);
         if (n >= 0x104)
             return false;
         FileStream* fs = (FileStream*)fsbuf;
@@ -667,7 +667,7 @@ bool CreateDirectoryPath(const wchar_t* path) {
 
     bool result = true;
     if (p == pDir && *p != 0) {
-        result = MakeOneDirectory(buf);
+        result = FUN_009322e0(buf);
         if (!result)
             return result;
     }
@@ -680,7 +680,7 @@ bool CreateDirectoryPath(const wchar_t* path) {
             *f = L'\\';
             if (f >= pEnd)
                 return result;
-            if (!MakeOneDirectory(buf)) {
+            if (!FUN_009322e0(buf)) {
                 result = false;
                 for (; f > p; f--) {
                     if (*f == L'\\') {

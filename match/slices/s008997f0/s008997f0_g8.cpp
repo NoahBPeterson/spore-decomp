@@ -379,7 +379,7 @@ void VecGlyph::InsertRange(GlyphLayoutInfo* position, const GlyphLayoutInfo* fir
             mpEnd += n - nExtra;
             AIUninitCopy32(position, pEnd, mpEnd, first);
             mpEnd += nExtra;
-            AICopyBackward32(first, first + nExtra, position + n);
+            AICopyBackward32(first, first + nExtra, position + nExtra);
         }
     } else {
         unsigned int nPrev = (unsigned int)(mpEnd - mpBegin);

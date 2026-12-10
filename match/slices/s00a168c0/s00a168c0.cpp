@@ -27,7 +27,7 @@ struct FixedAllocatorBase { bool AddCore(int, int); };   // 0x00926650
 void      __cdecl op_delete(void*);      // 0x00f47380
 
 struct TimerManager {
-    bool AddTimer(void* key, void* cb, void* obj, const char* name, int a, int b);
+    bool AddTimer(void* key, void* cb, void* obj, const char* name, int a, int b);   // 0x0112d8e0
 };
 
 extern "C" void* g_freeList_6d900;
@@ -554,6 +554,7 @@ bool PResp::Reconfigure()
 }
 
 // ---- PResp::SetModificationSource @ 0x00a172e0 --------------------------
+// @ 0x00a172e0
 void PResp::SetModificationSource(float value, int mod)
 {
     if (mod != 0 && mModify == mod)
@@ -745,8 +746,10 @@ struct VuMeter {
     u8      pad5[0x158 - 0x128];
     bool    mb158;
     bool    mb159;
-    void Reset();                // 00a161c0
+    void Reset();                // 0x00a161c0
 };
+
+extern "C" void FUN_00a16290();   // 0x00a16290 timer callback (ResetMeter)
 
 // @ 0x00a16920
 bool VuMeter_Init(VuMeter* p)
@@ -769,7 +772,7 @@ bool VuMeter_Init(VuMeter* p)
     p->mA[3] = 0.0f; p->mB[3] = 0.0f;
     p->mA[4] = 0.0f; p->mB[4] = 0.0f;
     p->mA[5] = 0.0f; p->mB[5] = 0.0f;
-    if (p->mOwner->mTimers.AddTimer(p->mTimerKey, (void*)0xa16290, p, "VuMeter", 1, 1))
+    if (p->mOwner->mTimers.AddTimer(p->mTimerKey, (void*)FUN_00a16290, p, "VuMeter", 1, 1))
         return false;
     p->mb159 = true;
     return true;

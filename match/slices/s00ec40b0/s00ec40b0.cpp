@@ -7,6 +7,14 @@ extern "C" char g_148906c[];
 extern "C" char g_148907c[];
 extern "C" char g_1489090[];
 extern "C" char g_148918c[];
+extern "C" char g_13eb394[];
+extern "C" char g_14426a0[];
+extern "C" char g_148917c[];
+extern "C" char g_14891f4[];
+extern "C" char g_14891ec[];
+extern "C" char g_14891d0[];
+extern "C" char g_14891c4[];
+extern "C" char g_14891b4[];
 
 #include <intrin.h>
 // Slice s00ec40b0 -- Spore UI: Sporepedia timeline card / asset view + the introsort + binary-heap
@@ -80,7 +88,9 @@ namespace SPUIHelpers
 
 // (cSPUILayout members declared above.)
 
-namespace EA { namespace Stopwatch { void* Stopwatch(void* self, int a, int b); } }
+#include <new>
+namespace EA { class Stopwatch { public: void Construct(int units, bool startImmediately);   // 0x0093a560 (the constructor)
+    char mData[0x18]; }; }
 
 // =====================================================================================================
 // 0x00EC40B0 -- Sporepedia message registrar: allocate six tiny 3-slot messages and hand each to
@@ -570,18 +580,19 @@ void FUN_00ec4b50(Rec* first, Rec* last)
 }
 
 // @ 0x00ec4bb0
-void* FUN_00ec4bb0(void* self)
+void* __fastcall FUN_00ec4bb0(void* self)
 {
     void** p = (void**)self;
     p[1] = 0;
-    p[2] = (void*)0x0148918c;
-    p[3] = (void*)0x01489180;
-    p[5] = (void*)0x0148917c;
-    p[0] = (void*)0x014891f4;
-    p[2] = (void*)0x014891ec;
-    p[3] = (void*)0x014891d0;
-    p[4] = (void*)0x014891c4;
-    p[5] = (void*)0x014891b4;
+    void* volatile* vp = p;
+    vp[2] = (void*)g_13eb394;
+    vp[3] = (void*)g_14426a0;
+    vp[5] = (void*)g_148917c;
+    p[0] = (void*)g_14891f4;
+    p[2] = (void*)g_14891ec;
+    p[3] = (void*)g_14891d0;
+    p[4] = (void*)g_14891c4;
+    p[5] = (void*)g_14891b4;
     p[6] = 0;
     p[7] = 0;
     p[8] = 0;
@@ -600,7 +611,7 @@ void* FUN_00ec4bb0(void* self)
     p[0x19] = 0;
     p[0x1a] = 0;
     p[0x1d] = 0;
-    EA::Stopwatch::Stopwatch(p + 0x1e, 4, 0);
+    static_cast<EA::Stopwatch*>(static_cast<void*>(p + 0x1e))->Construct(4, false);
     p[0x24] = 0;
     p[0x25] = 0;
     p[0x26] = 0;

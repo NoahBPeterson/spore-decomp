@@ -11,6 +11,13 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1461330[];
+extern "C" char g_13eb384[];    // 0x013eb384  base vtable
+extern "C" char g_14611e0[];    // 0x014611e0
+extern "C" char g_1461230[];    // 0x01461230
+extern "C" char g_14611dc[];    // 0x014611dc
+extern "C" char g_154df28[];    // 0x0154df28
+extern "C" char g_1461268[];    // 0x01461268  "Simulator/cPhysics"
+extern "C" float g_f1486110;    // 0x01486110
 
 #include "types.h"
 #include <math.h>
@@ -590,14 +597,14 @@ void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
 // @ 0x00b4d220
 void* __fastcall FUN_00b4d220(char* self)
 {
-    st32(self, 0, 0x13eb384u);
+    st32(self, 0, (u32)(size_t)g_13eb384);
     ((HkObj*)(self + 4))->gonzagoCtor();
 
-    stf(self, 0x34, g_oneF);
+    stf(self, 0x34, g_f1486110);
     stf(self, 0x38, g_4f);
-    st32(self + 4, 0, 0x14611e0u);
-    st32(self, 0, 0x1461230u);
-    st32(self, 0x8, 0x14611dcu);
+    st32(self + 4, 0, (u32)(size_t)g_14611e0);
+    st32(self, 0, (u32)(size_t)g_1461230);
+    st32(self, 0x8, (u32)(size_t)g_14611dc);
     st32(self, 0x20, 2);
     st8(self, 0x24, 1);
     st8(self, 0x25, 1);
@@ -610,7 +617,7 @@ void* __fastcall FUN_00b4d220(char* self)
     st8(self, 0x31, 0);
     stf(self, 0x50, g_oneF);
     stf(self, 0x54, g_twoF);
-    st32(self, 0x44, 0x154df28u);
+    st32(self, 0x44, (u32)(size_t)g_154df28);
     st32(self, 0x4c, 0);
     st32(self, 0x58, 0);
     char* ring = self + 0x78;
@@ -620,25 +627,25 @@ void* __fastcall FUN_00b4d220(char* self)
     st32(self, 0x68, (u32)(size_t)(ring + 0x400));
     st32(self, 0x74, 0);
     st32(self, 0x478, 0);
-    char t[8];
-    ((HkObj*)(self + 0x47c))->b4b1d0(t + 4, t);
+    char t;
+    ((HkObj*)(self + 0x47c))->b4b1d0(&t, &t);
     stf(self, 0x14d8, g_oneF);
     stf(self, 0x14dc, g_twoF);
     st32(self, 0x14d0, 1);
-    st32(self, 0x14cc, 0x154df28u);
+    st32(self, 0x14cc, (u32)(size_t)g_154df28);
     st32(self, 0x14d4, 0);
     st32(self, 0x14e0, 0);
     g_someGlobal = 0;
     Obj_b5a410();
     ((HkObj*)self)->b4d930();
-    char* pool = (char*)EAAllocate(0xbc, "Simulator/cPhysics", 0, 0, 0, 0);
+    char* pool = (char*)EAAllocate(0xbc, g_1461268, 0, 0, 0, 0);
     if (pool) { ((HkObj*)pool)->b46ff0(); }
     else pool = 0;
     g_physPool = pool;
     *(u32*)pool = 0;
-    *(u32*)(pool + 4) = (u32)(size_t)Obj_bbb500(0x1000, 0x1000);
-    ((HkObj*)(pool + 8))->b72080(0x3c, 0x800);
-    ((HkObj*)(pool + 0x3c))->b72080(0x138, 0x1000);
+    *(u32*)(g_physPool + 4) = (u32)(size_t)Obj_bbb500(0x1000, 0x1000);
+    ((HkObj*)(g_physPool + 8))->b72080(0x3c, 0x800);
+    ((HkObj*)(g_physPool + 0x3c))->b72080(0x138, 0x1000);
     ((HkObj*)self)->b4d140();
     Obj_b41020();
     return self;

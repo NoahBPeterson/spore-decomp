@@ -5,6 +5,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145a6a8[];
 extern "C" char g_145afdc[];
+extern "C" char g_13ec458[], g_145af7c[], g_149bad8[], g_145aff4[], g_13eb90c[], g_13eb844[];
+extern "C" void FUN_00ad2910();   // 0x00ad2910
+extern "C" void FUN_00ad3190();   // 0x00ad3190
 
 #include "types.h"
 
@@ -80,10 +83,18 @@ struct CArgCmd2 {
 // ===========================================================================
 extern "C" char FUN_0083b9d0(void* self, void* a, void* b);           // 0x83b9d0
 // source-command payload at +0xd8..+0x103 (see the ArgScript spec in 00ad6b00)
+struct ArgSpecParse {                  // EA::ArgScript::cArgumentSpec, 0xc8 bytes
+    char  pad0[0x70];
+    int   mFlags;                      // +0x70 (option bits set by Parse)
+    char  pad74[0xc8 - 0x74];
+    void parse(void* args, void* parser);                            // 0x83b9d0
+};
 struct SimCmd {
-    char  pad0[0x80];
-    int   mFlags;                      // +0x80 (option bits set by Parse)
-    char  pad84[0x54];
+    void* mVtbl;                       // +0x00
+    void* mParser;                     // +0x04
+    int   pad08;                       // +0x08
+    void* mAppState;                   // +0x0c
+    ArgSpecParse mSpec;                // +0x10
     char* mObjectName;                 // +0xd8
     int   mObjectPosType;              // +0xdc
     char* mInitialPosName;             // +0xe0
@@ -120,21 +131,20 @@ struct CEditorRes {                   // 0x14-byte editor resource wrapper
     void* mCallback;                  // +0x10
 };
 struct EditorResCtor { void* ctor(); };                              // 0xad7c30
-struct ArgSpecParse { void parse(void* args, void* parser); };       // 0x83b9d0
-extern "C" void* SP_cAppStateManager_AddMessage(void* self, void* a, void* msg, int b); // 0x7e4190
+struct cAppStateMsg { void AddMessage(void* args, void* msg, char c); };   // 0x7e4190
 void CArgCmd2::FUN_00ad6960(void* a)
 {
     SimCmd* c = (SimCmd*)this;
     c->mObjectName = 0;
-    c->mObjectPosType = 1;
-    ((ArgSpecParse*)((char*)this + 0x10))->parse(a, *(void**)((char*)this + 4));
+    *(byte*)&c->mObjectPosType = 1;
+    c->mSpec.parse(a, c->mParser);
 
     CSummObj* s = (CSummObj*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
     if (s) {
-        s->mVtbl1 = (void*)0x13ec458;
+        s->mVtbl1 = (void*)g_13ec458;
         s->mField8 = 0;
-        s->mVtbl0 = (void*)0x145af7c;
-        s->mVtbl1 = (void*)0x149bad8;
+        s->mVtbl0 = (void*)g_145af7c;
+        s->mVtbl1 = (void*)g_149bad8;
         s->mHash = 0;
         s->mFlag = 1;
         ((CRefVtbl*)s)->v00();
@@ -145,9 +155,9 @@ void CArgCmd2::FUN_00ad6960(void* a)
     CBehavMsg* m = (CBehavMsg*)operator_new6(0x40, "Simulator", 0, 0, 0, 0);
     if (m) {
         m->mMsgId = 0;
-        m->mVtbl = (void*)0x13eb90c;
+        m->mVtbl = (void*)g_13eb90c;
         m->mField4 = 0;
-        m->mVtbl = (void*)0x13eb844;
+        m->mVtbl = (void*)g_13eb844;
         m->mFlags = 0;
         ((CRefVtbl*)m)->v04();
     }
@@ -156,7 +166,7 @@ void CArgCmd2::FUN_00ad6960(void* a)
     CEditorRes* r = (CEditorRes*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
     if (r) {
         r = (CEditorRes*)((EditorResCtor*)r)->ctor();
-        if (r) r->mObj->v00();
+        if (r) ((CRefVtbl*)&r->mObj)->v00();
     }
     CRefVtbl* old = r->mValue;
     if ((void*)s != (void*)old) {
@@ -164,13 +174,13 @@ void CArgCmd2::FUN_00ad6960(void* a)
         r->mValue = (CRefVtbl*)s;
         if (old) old->v04();
     }
-    r->mCallback = (void*)0xad2910;
-    CRefVtbl* sub = r->mObj;
+    r->mCallback = (void*)FUN_00ad2910;
+    CRefVtbl* sub = (CRefVtbl*)&r->mObj;
     if ((m->mFlags & 1) && m->mField8) ((CRefVtbl*)m->mField8)->v04();
     m->mField8 = sub;
     if (sub) sub->v00();
     m->mFlags |= 1;
-    SP_cAppStateManager_AddMessage(*(void**)((char*)this + 0xc), a, m, 0);
+    ((cAppStateMsg*)c->mAppState)->AddMessage(a, m, 0);
     sub->v04();
     ((CRefVtbl*)m)->v08();
     ((CRefVtbl*)s)->v04();
@@ -250,14 +260,14 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
     c->mFaceOffset[0] = gDefaultPosX;
     c->mFaceOffset[1] = gDefaultPosY;
     c->mFaceOffset[2] = gDefaultPosZ;
-    ((ArgSpecParse*)((char*)this + 0x10))->parse(a, *(void**)((char*)this + 4));
+    c->mSpec.parse(a, c->mParser);
 
     CSummActor* s = (CSummActor*)operator_new6(0x3c, "Simulator", 0, 0, 0, 0);
     if (s) {
-        s->mVtbl1 = (void*)0x13ec458;
+        s->mVtbl1 = (void*)g_13ec458;
         s->mField8 = 0;
-        s->mVtbl0 = (void*)0x145aff4;
-        s->mVtbl1 = (void*)0x149bad8;
+        s->mVtbl0 = (void*)g_145aff4;
+        s->mVtbl1 = (void*)g_149bad8;
         s->mHashName = 0;
         s->mPosType = 0;
         s->mFacingState = 3;
@@ -272,30 +282,30 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
         ((CRefVtbl*)s)->v00();
     }
     s->mHashName = EA_Hash_FNV1_String8(c->mObjectName, 0x811c9dc5, 1);
-    if (c->mFlags & 1) {
+    if (c->mSpec.mFlags & 1) {
         s->mInitialPos[0] = c->mInitialPos[0];
         s->mInitialPos[1] = c->mInitialPos[1];
         s->mInitialPos[2] = c->mInitialPos[2];
         s->mPosType = c->mObjectPosType;
         s->mHashPos = EA_Hash_FNV1_String8(c->mInitialPosName, 0x811c9dc5, 1);
     }
-    if (c->mFlags & 2) {
+    if (c->mSpec.mFlags & 2) {
         s->mFaceKind = c->mFaceState;
         s->mHashFace = EA_Hash_FNV1_String8(c->mFaceName, 0x811c9dc5, 1);
         s->mFaceOffset[0] = c->mFaceOffset[0];
         s->mFaceOffset[1] = c->mFaceOffset[1];
         s->mFaceOffset[2] = c->mFaceOffset[2];
     }
-    if (c->mFlags & 4) s->mFacingState = 0;
-    else if (c->mFlags & 8) s->mFacingState = 1;
-    else s->mFacingState = (~(c->mFlags >> 4)) & 1 | 2;
+    if (c->mSpec.mFlags & 4) s->mFacingState = 0;
+    else if (c->mSpec.mFlags & 8) s->mFacingState = 1;
+    else s->mFacingState = (~(c->mSpec.mFlags >> 4)) & 1 | 2;
 
     CBehavMsg* m = (CBehavMsg*)operator_new6(0x40, "Simulator", 0, 0, 0, 0);
     if (m) {
         m->mMsgId = 0;
-        m->mVtbl = (void*)0x13eb90c;
+        m->mVtbl = (void*)g_13eb90c;
         m->mField4 = 0;
-        m->mVtbl = (void*)0x13eb844;
+        m->mVtbl = (void*)g_13eb844;
         m->mFlags = 0;
         ((CRefVtbl*)m)->v04();
     }
@@ -304,7 +314,7 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
     CEditorRes* r = (CEditorRes*)operator_new6(0x14, "Simulator", 0, 0, 0, 0);
     if (r) {
         r = (CEditorRes*)((EditorResCtor*)r)->ctor();
-        if (r) r->mObj->v00();
+        if (r) ((CRefVtbl*)&r->mObj)->v00();
     }
     CRefVtbl* old = r->mValue;
     if ((void*)s != (void*)old) {
@@ -312,13 +322,13 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
         r->mValue = (CRefVtbl*)s;
         if (old) old->v04();
     }
-    r->mCallback = (void*)0xad3190;
-    CRefVtbl* sub = r->mObj;
+    r->mCallback = (void*)FUN_00ad3190;
+    CRefVtbl* sub = (CRefVtbl*)&r->mObj;
     if ((m->mFlags & 1) && m->mField8) ((CRefVtbl*)m->mField8)->v04();
     m->mField8 = sub;
     if (sub) sub->v00();
     m->mFlags |= 1;
-    SP_cAppStateManager_AddMessage(*(void**)((char*)this + 0xc), a, m, 0);
+    ((cAppStateMsg*)c->mAppState)->AddMessage(a, m, 0);
     sub->v04();
     ((CRefVtbl*)m)->v08();
     ((CRefVtbl*)s)->v04();

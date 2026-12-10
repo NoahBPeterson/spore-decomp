@@ -480,11 +480,9 @@ NOINLINE void VoiceList::PushBack(ListLink* anchor, const unsigned* value2)
 // @ 0xa53a80
 NOINLINE bool Play::GetParam(unsigned key, AtomValue* out)
 {
-    ParamTable* table = *(ParamTable**)((char*)this + 0x14);
-    struct HashPair { ParamNode* mpNode; ParamNode** mpBucket; };
-    HashPair found;
+    ParamTable_a53730* table = *(ParamTable_a53730**)((char*)this + 0x14);
     unsigned keyCopy = key;
-    table->Bucket((void**)&found.mpNode, (const Symbol*)&keyCopy, BucketTag());
+    BucketIter_a53730 found = table->Bucket_a53730((const Symbol*)&keyCopy, BucketTag(), BucketTag());
     ParamNode* node = found.mpNode;
     if ((ParamNode*)table->mpBucketArray[table->mnBucketCount] == node)
         return false;
@@ -629,8 +627,10 @@ void Play::StartVoice(void* a1, void* a2, float time)
 }
 
 // @ 0xa53e60
-NOINLINE void Play::ParamEvent(Symbol key, ParamPair* atom)
+NOINLINE void Play::ParamEvent(Symbol key, ParamPair* atomArg)
 {
+    // The caller passes a 12-byte atom (type at +0), which the mangled name calls ParamPair.
+    const AtomValue* atom = (const AtomValue*)atomArg;
     SetPlaying();
     if (mbUpdatePlaying && mnBusyVoices != 0) {
         VoiceManager vm = (VoiceManager)mVoiceManager;
@@ -640,22 +640,25 @@ NOINLINE void Play::ParamEvent(Symbol key, ParamPair* atom)
             ok = ((bool (__thiscall*)(VoiceManager, unsigned, unsigned, const char*, float))
                   (*(void***)vm)[7])(vm, last, key.mHash, key.mpName, atom->a_float);
         } else if (atom->a_type == 2) {
-            ok = ((bool (__thiscall*)(VoiceManager, unsigned, unsigned, const char*, float, const char*))
-                  (*(void***)vm)[6])(vm, last, key.mHash, key.mpName, atom->a_float, atom->a_sym2);
+            ok = ((bool (__thiscall*)(VoiceManager, unsigned, unsigned, const char*, const char*, const char*))
+                  (*(void***)vm)[6])(vm, last, key.mHash, key.mpName, atom->a_sym, atom->a_sym2);
         } else {
             char buf[1000];
-            atom_string(atom, buf, 1000);
+            atom_string(atomArg, buf, 1000);
             return;
         }
-        if (!ok || mParameters.mnElementCount >= mnMaxParameters) {
+        if (!ok) {
             char buf[1000];
-            atom_string(atom, buf, 1000);
+            atom_string(atomArg, buf, 1000);
             return;
         }
+        if (mParameters.mnElementCount >= mnMaxParameters)
+            return;
     }
-    ParamPair* slot = mParameters.LocateOrInsert(&key);
+    // LocateOrInsert returns the atom half of the stored pair (node + 8)
+    AtomValue* slot = (AtomValue*)mParameters.LocateOrInsert(&key);
     slot->a_type = atom->a_type;
-    slot->a_float = atom->a_float;
+    slot->a_sym = atom->a_sym;
     slot->a_sym2 = atom->a_sym2;
 }
 

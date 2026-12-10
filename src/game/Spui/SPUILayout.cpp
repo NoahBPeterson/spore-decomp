@@ -70,8 +70,10 @@ extern char vtbl_SimSummarizer;
 extern char vtbl_cSPUILayoutResource;                                  // 0x014181e8
 extern char vtbl_EditorResource;
 extern char vtbl_UI_BehaviorMessage;
+extern char vtbl_RefBaseA22;                                           // 0x013eb90c
 extern char vtbl_tSPMessage;                                           // 0x013eb844
 extern char vtbl_Editor_cPropertyList;
+extern char vtbl_PropBaseA22;                                          // 0x013ebcdc
 extern char vtbl_cSPUILayoutManager_IHandlerRC;                        // 0x014182a4
 extern char vtbl_cSPUILayoutManager_RefCount;                          // 0x014182a0
 extern char vtbl_SimCreatureAbility;
@@ -613,12 +615,16 @@ bool cSPUILayoutObjectCollection::SetVisibility(bool vis)
 // @ 0x008103a0
 void cSPUILayoutManager::set_world_visibility(cWorld *world, bool vis)
 {
-    int nv = world->mHiddenCount + (vis ? -1 : 1);
-    if (nv <= 0)
-        nv = 0;
-    if (nv >= 0 && nv < 2)
-        static_cast<IWindowVtbl *>(world->mpMainWindow)->SetFlag(1, nv == 0);
-    world->mHiddenCount = nv;
+    int delta = vis ? -1 : 1;
+    int sum = world->mHiddenCount + delta;
+    int zero = 0;
+    const int& pick = (sum > 0) ? sum : zero;
+    int nv = pick;
+    if (nv >= 0) {
+        if (nv < 2)
+            static_cast<IWindowVtbl *>(world->mpMainWindow)->SetFlag(1, nv == 0);
+        world->mHiddenCount = nv;
+    }
 }
 
 // @ 0x00810400
@@ -799,20 +805,20 @@ bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, 
         operator_new(sizeof(LayoutResourceRaw), "App/SPUILayoutResource", 0, 0, 0, 0));
     cSPUILayoutResource *res = 0;
     if (obj) {
-        obj->vtbl = &vtbl_Editor_cPropertyList;
-        obj->mRefCount = 0;
+        obj->vtbl = &vtbl_PropBaseA22;
+        _InterlockedExchange(reinterpret_cast<long *>(&obj->mRefCount), 0);
         obj->mKey.mInstance = 0;
         obj->mKey.mType = 0;
         obj->mKey.mGroup = 0;
         obj->mReleaseCb = 0;
-        obj->vtbl = &vtbl_cSPUILayoutResource;
+        *reinterpret_cast<void *volatile *>(&obj->vtbl) = &vtbl_cSPUILayoutResource;
         obj->mpBinaryStream = 0;
         obj->mpTokenList = 0;
         obj->mpTokenIOContext = 0;
         res = reinterpret_cast<cSPUILayoutResource *>(obj);
-        res->AddRef();
+        static_cast<EA::ResourceMan::Resource *>(static_cast<void *>(res))->AddRef();
     }
-    const Key &srcKey = rec->GetKey();
+    const Key srcKey = rec->GetKey();
     res->mKey.mInstance = srcKey.mInstance;
     res->mKey.mType = 0x0510a95b;
     res->mKey.mGroup = srcKey.mGroup;
@@ -973,10 +979,10 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
         LayoutMsgPayload *node = 0;
         if (m) {
             m->mData[10] = 0;
-            m->vtbl = &vtbl_UI_BehaviorMessage;
-            m->mSender = 0;
+            m->vtbl = &vtbl_RefBaseA22;
+            _InterlockedExchange(&m->mRef, 0);
             m->mFlags38 = 0;
-            m->vtbl = &vtbl_tSPMessage;
+            *reinterpret_cast<void *volatile *>(&m->vtbl) = &vtbl_tSPMessage;
             reinterpret_cast<RefCountedObj *>(m)->AddRef();
             node = m;
         }

@@ -627,6 +627,10 @@ int FUN_0112e700(int param)
     return 8;
 }
 
+extern float g_014a7d0c;   // 0x014a7d0c  100.0f
+extern float g_014a7d10;   // 0x014a7d10  1.0f
+extern float g_014a7d14;   // 0x014a7d14  averager seed 17066.667f
+
 // @ 0x0112e720 -- Voice::Voice (constructor).
 void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** outPlugIns,
                  System* system)
@@ -656,7 +660,7 @@ void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** out
         int* pp = (int*)(v + 0x4c);
         for (int k = numPlugIns; k != 0; --k) { *pp = 0; ++pp; }
     }
-    *(int*)(v + 0x24) = 0x3f800000; // mPitch = 1.0f
+    *(float*)(v + 0x24) = g_014a7d10; // mPitch = 1.0f
     *(u8*)(v + 0x48) = processingStage;
     *(int*)(v + 0x28) = 0;
     *(int*)(v + 0x2c) = 0;
@@ -667,14 +671,14 @@ void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** out
     *(u8*)(v + 0x47) = 0;
     *(u8*)(v + 0x49) = 0;
     *(int*)(v + 0x34) = system->mCommandTimeStamp;
-    *(int*)(v + 0x38) = 0x42c80000; // mPriority = 100.0f
+    *(float*)(v + 0x38) = g_014a7d0c; // mPriority = 100.0f
     unsigned locs = ((unsigned)(v + numPlugIns * 4 + 0x53)) & 0xfffffff8u;
     *(u8*)(v + 0x45) = 0;
     *(u8*)(v + 0x4a) = 0;
     *(int*)(v + 0x3c) = 0;
-    *(int*)(v + 0) = 0x46855556;
-    *(int*)(v + 4) = 0x46855556;
-    *(int*)(v + 8) = 0x46855556;
+    *(float*)(v + 0) = g_014a7d14;
+    *(float*)(v + 4) = g_014a7d14;
+    *(float*)(v + 8) = g_014a7d14;
     *(int*)(v + 0x18) = locs;
     unsigned dataCursor = locs + numPlugIns * 0xc;
     u8 firstStage = 0;
@@ -706,9 +710,8 @@ void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** out
                     {
                         if (*qq)
                         {
-                            int plug = *qq;
-                            ((void(*)(void))(*(int*)plug))();
-                            ((void(*)(int))(*(int*)(*(int*)plug + 0xc)))(0);
+                            ((PlugIn*)*qq)->ReleaseEvent();
+                            ((PlugIn*)*qq)->~PlugIn();
                         }
                         ++j; ++qq;
                     } while (j < *(u8*)(v + 0x44));

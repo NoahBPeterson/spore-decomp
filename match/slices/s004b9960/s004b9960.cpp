@@ -11,7 +11,6 @@ extern void* g_vtblD;   // Editor::cEditorResource
 extern void* g_vtblE;   // 0x013eeda4
 
 extern "C" {
-    void  FUN_004329e0();
     void  FUN_004b1700();
     void* __fastcall FUN_00429360(void* self, int dummy, void* arg);
     void  FUN_00427440();
@@ -23,6 +22,8 @@ extern "C" {
     void* SP_cResourceBase_AsInterface2(void* self, int type);
 }
 
+struct EditorTagged { void* FUN_00429360(char* pTag); };   // 0x00429360 (thiscall, ret 4)
+struct EditorResBase { void FUN_004329e0(); };   // 0x004329e0 (thiscall: initialises the shared base at this)
 struct cResourceBase;
 class cEditorResource;
 struct cResourceBase { cResourceBase* AsInterface(int type); };
@@ -120,7 +121,7 @@ void EditorModelVector::DoInsertValue(EditorModelRef* position, const EditorMode
 // @ 0x4b9c70
 int* __fastcall FUN_004b9c70(int* p)
 {
-    FUN_004329e0();
+    ((EditorResBase*)p)->FUN_004329e0();
     *p = (int)&g_vtblA;
     p[5] = 0;
     *p = (int)&g_vtblB;
@@ -147,8 +148,9 @@ void __fastcall FUN_004b9d40(int* p)
 // @ 0x4b9da0
 int* __fastcall FUN_004b9da0(int* p)
 {
-    char tag;
-    FUN_004329e0();
+    char tag1, tag2, tag3, tag4;
+    ScratchSlots<10>();     // the inlined member constructors' temporaries (frame size 0x34)
+    ((EditorResBase*)p)->FUN_004329e0();
     *p = (int)&g_vtblA;
     p[5] = 0;
     *p = (int)&g_vtblE;
@@ -157,13 +159,13 @@ int* __fastcall FUN_004b9da0(int* p)
     p[0x26] = 0;
     p[0x27] = 0;
     p[0x28] = 0;
-    FUN_00429360((char*)p + 0xa4, 0, &tag);
+    ((EditorTagged*)((char*)p + 0xa4))->FUN_00429360(&tag1);
     p[0x2b] = 0; p[0x2c] = 0; p[0x2d] = 0;
-    FUN_00429360((char*)p + 0xb8, 0, &tag);
+    ((EditorTagged*)((char*)p + 0xb8))->FUN_00429360(&tag2);
     p[0x30] = 0; p[0x31] = 0; p[0x32] = 0;
-    FUN_00429360((char*)p + 0xcc, 0, &tag);
+    ((EditorTagged*)((char*)p + 0xcc))->FUN_00429360(&tag3);
     p[0x35] = 0; p[0x36] = 0; p[0x37] = 0;
-    FUN_00429360((char*)p + 0xe0, 0, &tag);
+    ((EditorTagged*)((char*)p + 0xe0))->FUN_00429360(&tag4);
     p[0x3a] = 0; p[0x3b] = 0; p[0x3c] = 0;
     p[0x3f] = 0; p[0x40] = 0; p[0x41] = 0;
     p[0x45] = 0; p[0x46] = 0; p[0x47] = 0;

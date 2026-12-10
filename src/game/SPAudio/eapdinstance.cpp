@@ -1616,6 +1616,7 @@ void InstanceManager::RemoveCurrentClass(CursorValue value)
         mCurId = id;
         mCurId2 = 0xffffffffu;
         CreateCanvas(value.mKey, value.mValue, 0, 0);
+        mCurId2 = 0xffffffffu;   // the canvas may have changed it
     }
 
     mCurId = saved;

@@ -15,8 +15,8 @@
 00410dd0 348 /Od function: local slot layout and temp count differ (frame 0x54 vs 0x88); inlined copy-ctor/smart-pointer structure not reproduced flags: /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 00410f90 471 /Od function: inlined helper members (timer/vector/intrusive-ptr release with dead refcount block) not reproduced; float add uses x87 instead of addss flags: /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 004111e0 1124 /Od /Ob1 /arch:SSE /GS- (no EH); structure matches but inlined-helper stack slot order (frame 0x134 vs 0x150) and SetBool/Variant ctor inlining differ flags: /Od /MD /Gy /TP /Ob1 /arch:SSE /GS-
-00411890 317 same /Od flags; instruction sequence matches except stack slot layout (frame 0xe34 vs 0xe74, missing ~0x40 bytes of hidden temp slots) and dead xor/je branch in smart-pointer reset flags: /Od /MD /Gy /EHsc /TP
-00411b90 317 /Od frame layout: original uses distinct inlined-helper temp slots (frame 0x70 vs 0x30); partially structured; equiv UNSUPPORTED: 13 unresolved callee references (Owned/Seq helper methods not annotated resolvably) flags: /Od /MD /Gy /EHsc /TP
+00411890 317 same /Od flags; instruction sequence matches except stack slot layout (frame 0xe34 vs 0xe74, missing ~0x40 bytes of hidden temp slots) and dead xor/je branch in smart-pointer reset flags: /Od /Ob1 /MD /Gy /TP
+00411b90 317 /Od frame layout: original uses distinct inlined-helper temp slots (frame 0x70 vs 0x30); partially structured; equiv UNSUPPORTED: 13 unresolved callee references (Owned/Seq helper methods not annotated resolvably) flags: /Od /Ob1 /MD /Gy /TP
 00411e50 697 wrong inlining/layout of big Tick routine; behavioral approximation only (1149 vs 1627 bytes) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 004124b0 689 /Od /Ob1 module; frame layout differs (orig sub esp,0xe8 with 0x18-slot mgr below keys, extra inline temps for operator[]/Out()); ~972 vs 1098 bytes
 00412900 3405 5053-byte /Od rope-builder; behavioral approximation (4188 vs 5053 bytes), inlined vec helpers/temps not reproduced, Builder layout and some helper arities approximate flags: /Od /MD /Gy /EHsc /TP /arch:SSE /fp:fast

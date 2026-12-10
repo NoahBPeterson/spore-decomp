@@ -17,6 +17,8 @@ double iat_floor(double);  // 0x011e0906
 namespace Style { unsigned int BlendColor(unsigned int, unsigned int); }  // 0x008fb7e0
 using EA::XHTML::DOM::Document;
 
+extern "C" void* g_pEmptyBuckets[2];    // 0x0154df28  eastl empty bucket array {0, -1}
+
 // ---- items of slice s008fb7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class Page;
 namespace Style {
@@ -94,7 +96,7 @@ struct CounterMap {
         mnBucketCount = 1;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
-        mpBucketArray = (node**)0x154df28;
+        mpBucketArray = (node**)g_pEmptyBuckets;
     }
 };
 }
@@ -171,7 +173,6 @@ public:
 // ---- items of slice s008e4310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_vtbl_element2[];      // 0x013fcc88  Form-ish vftable
 extern "C" char g_vtbl_element3[];      // 0x01436d60
-extern "C" void* g_pEmptyBuckets[2];    // 0x0154df28  eastl empty bucket array {0, -1}
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
@@ -928,10 +929,8 @@ StyleState::StyleState(Page* pPage)
 // @ 0x008fc130
 namespace Style {
 StyleState::StyleState(const StyleState& src)
+: mpBase((StyleState*)&src), mpPage(src.mpPage), mTextStyle(src.mTextStyle)
 {
-    mpBase = (StyleState*)&src;
-    mpPage = src.mpPage;
-    new (&mTextStyle) TextStyle(src.mTextStyle);
     mFontSize = src.mFontSize;
     mFgColor = src.mFgColor;
     mLineHeight = src.mLineHeight;
@@ -951,6 +950,26 @@ StyleState::StyleState(const StyleState& src)
     mVerticalAlignKW = src.mVerticalAlignKW;
     mTextTransform = src.mTextTransform;
     mTextIndent = src.mTextIndent;
+    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Pixels;
+    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Pixels;
+    mEdges[0].mMargin.mValue = 1.0f; mEdges[0].mMargin.mUnits = Unit_Pixels;
+    mEdges[0].mBorderStyle = 0;
+    mEdges[0].mBorderColor = 0;
+    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Pixels;
+    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Pixels;
+    mEdges[1].mMargin.mValue = 1.0f; mEdges[1].mMargin.mUnits = Unit_Pixels;
+    mEdges[1].mBorderStyle = 0;
+    mEdges[1].mBorderColor = 0;
+    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Pixels;
+    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Pixels;
+    mEdges[2].mMargin.mValue = 1.0f; mEdges[2].mMargin.mUnits = Unit_Pixels;
+    mEdges[2].mBorderStyle = 0;
+    mEdges[2].mBorderColor = 0;
+    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Pixels;
+    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Pixels;
+    mEdges[3].mMargin.mValue = 1.0f; mEdges[3].mMargin.mUnits = Unit_Pixels;
+    mEdges[3].mBorderStyle = 0;
+    mEdges[3].mBorderColor = 0;
     mBoxX.mValue = 0.0f;
     mBoxX.mUnits = Unit_Auto;
     mBoxY.mValue = 0.0f;
@@ -971,18 +990,30 @@ StyleState::StyleState(const StyleState& src)
     mField42c = src.mField42c;
     mFontMetrics = src.mFontMetrics;
     mField44c = src.mField44c;
-    for (int i = 0; i < 4; ++i) {
-        mEdges[i].mMargin.mValue = 0.0f;
-        mEdges[i].mMargin.mUnits = Unit_Auto;
-        mEdges[i].mPadding.mValue = 0.0f;
-        mEdges[i].mPadding.mUnits = Unit_Auto;
-        mEdges[i].mBorder.mValue = 0.0f;
-        mEdges[i].mBorder.mUnits = Unit_Auto;
-        mEdges[i].mBorderStyle = 0;
-        mEdges[i].mBorderColor = 0;
-        mBoxOffset[i].mValue = 0.0f;
-        mBoxOffset[i].mUnits = Unit_Auto;
-    }
+    mEdges[0].mMargin.mValue = 0.0f;  mEdges[0].mMargin.mUnits = Unit_Auto;
+    mEdges[0].mPadding.mValue = 0.0f; mEdges[0].mPadding.mUnits = Unit_Auto;
+    mEdges[0].mBorder.mValue = 0.0f;  mEdges[0].mBorder.mUnits = Unit_Auto;
+    mEdges[0].mBorderStyle = 0;
+    mEdges[0].mBorderColor = 0;
+    mBoxOffset[0].mValue = 0.0f;      mBoxOffset[0].mUnits = Unit_Auto;
+    mEdges[1].mMargin.mValue = 0.0f;  mEdges[1].mMargin.mUnits = Unit_Auto;
+    mEdges[1].mPadding.mValue = 0.0f; mEdges[1].mPadding.mUnits = Unit_Auto;
+    mEdges[1].mBorder.mValue = 0.0f;  mEdges[1].mBorder.mUnits = Unit_Auto;
+    mEdges[1].mBorderStyle = 0;
+    mEdges[1].mBorderColor = 0;
+    mBoxOffset[1].mValue = 0.0f;      mBoxOffset[1].mUnits = Unit_Auto;
+    mEdges[2].mMargin.mValue = 0.0f;  mEdges[2].mMargin.mUnits = Unit_Auto;
+    mEdges[2].mPadding.mValue = 0.0f; mEdges[2].mPadding.mUnits = Unit_Auto;
+    mEdges[2].mBorder.mValue = 0.0f;  mEdges[2].mBorder.mUnits = Unit_Auto;
+    mEdges[2].mBorderStyle = 0;
+    mEdges[2].mBorderColor = 0;
+    mBoxOffset[2].mValue = 0.0f;      mBoxOffset[2].mUnits = Unit_Auto;
+    mEdges[3].mMargin.mValue = 0.0f;  mEdges[3].mMargin.mUnits = Unit_Auto;
+    mEdges[3].mPadding.mValue = 0.0f; mEdges[3].mPadding.mUnits = Unit_Auto;
+    mEdges[3].mBorder.mValue = 0.0f;  mEdges[3].mBorder.mUnits = Unit_Auto;
+    mEdges[3].mBorderStyle = 0;
+    mEdges[3].mBorderColor = 0;
+    mBoxOffset[3].mValue = 0.0f;      mBoxOffset[3].mUnits = Unit_Auto;
 }
 }  // namespace Style
 
@@ -1017,7 +1048,9 @@ void TextStyle_s008f_c670::Update()
             lineSz = 12.0f;
         else
             lineSz = u298.Resolve(base.v[0], &base);
-        const float& r = Clamp(sz, 6.0f, 256.0f);
+        float lo = 6.0f;
+        float hi = 256.0f;
+        const float& r = Clamp(sz, lo, hi);
         size = r;
         flag220 = lineSz < r;
         box.v[0] = r;
@@ -1030,7 +1063,7 @@ void TextStyle_s008f_c670::Update()
             FontObj* fo = srv->GetFont(font, 0, 0, 0xffff, -1, 1);
             if (fo) {
                 FontMetrics_s008f_c670 m;
-                m.f4 = 0;
+                m.f0 = 0;
                 if (fo->GetMetrics(&m)) {
                     box.v[2] = m.f24;
                     box.v[1] = m.f24;
@@ -1065,7 +1098,14 @@ void TextStyle_s008f_c670::Update()
         HItB it2 = tbl3dc.begin();
         while (it2.node != tbl3dc.end()) {
             HMapB* m = (HMapB*)&parent->tbl3bc;
-            (*m)[it2.node->key] += it2.node->val;
+            HItB f = m->find(it2.node->key);
+            if (f.node == m->end()) {
+                HNodeB v;
+                v.key = it2.node->key;
+                v.val = 0;
+                f = m->insert(v, false);
+            }
+            f.node->val += it2.node->val;
             it2.increment();
         }
     }

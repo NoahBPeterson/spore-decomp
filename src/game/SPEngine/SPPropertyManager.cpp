@@ -367,6 +367,12 @@ struct String8InlDtor {
     ~String8InlDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
 };
 inline String8Local& String8Local::append(const String8InlDtor& x) { return append(x.mpBegin, x.mpEnd); }
+struct String8TmpInl {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
+    String8TmpInl() { mpBegin = eastl::gEmptyString.mEmpty8; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    ~String8TmpInl() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
+    String8TmpInl& sprintf(const char* fmt, ...);       // 0x00472fe0
+};
 struct String16InlDtor {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     String16InlDtor() { mpBegin = eastl::gEmptyString.mEmpty16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
@@ -998,21 +1004,26 @@ unsigned int SP::cPropertyManager::GetSupportedTypes(unsigned int * p, unsigned 
     return 1;
 }
 
+#pragma float_control(precise, off, push)
+#pragma intrinsic(atan2, sqrt)
+extern const float g_13f9428;   // 0.001f
+
 // @ 0x006a3430
 float* EulerFromMatrix(float* out, const float* m)
 {
-    float len = sqrtf(m[0] * m[0] + m[1] * m[1]);
-    if (len > 0.001f) {
-        out[0] = atan2f_(m[5], m[8]);
-        out[1] = atan2f_(-m[2], len);
-        out[2] = atan2f_(m[1], m[0]);
+    double len = sqrt((double)(m[0] * m[0] + m[1] * m[1]));
+    if (len > g_13f9428) {
+        out[0] = (float)atan2((double)m[5], (double)m[8]);
+        out[1] = (float)atan2((double)-m[2], len);
+        out[2] = (float)atan2((double)m[1], (double)m[0]);
         return out;
     }
     out[2] = 0.0f;
-    out[0] = atan2f_(-m[7], m[4]);
-    out[1] = atan2f_(-m[2], len);
+    out[0] = (float)atan2((double)-m[7], (double)m[4]);
+    out[1] = (float)atan2((double)-m[2], len);
     return out;
 }
+#pragma float_control(pop)
 
 // @ 0x006a34a0
 VariantLocal& VariantLocal::SetVec21(const void* p)
@@ -2981,11 +2992,11 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
     if (!owner || !((IQueryable*)(owner + 4))->Query(0x226a1de)) {
         ok = list->Write(stream.p);
     } else {
-        String8Local line;
+        String8TmpInl line;
         VecU32 ids;
         ids.mpBegin = 0; ids.mpEnd = 0; ids.mpCapacity = 0;
         list->GetPropertyIDs(&ids);
-        String8Local desc;
+        String8TmpInl desc;
         int n = (int)(ids.mpEnd - ids.mpBegin);
         VMap* tree = (VMap*)(mgr->mParsingAndTree + 4);
         for (int i = 0; i < n; i++) {
@@ -2999,7 +3010,7 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
             }
             if (present) {
                 Property* prop = list->GetProperty(id);
-                GetVariantValueDescription(prop, &desc);
+                GetVariantValueDescription(prop, (String8Local*)&desc);
                 if (prop->mnFlags & 0x80)
                     stream.p->Write("array ", 6);
                 const char* name = ((IPropertyManager*)mgr)->GetPropertyName(ids.mpBegin[i]);
@@ -3024,7 +3035,7 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
             }
         }
         if (ids.mpBegin && ((int*)ids.mpBegin)[-1])
-            delete[] ids.mpBegin;
+            OperatorDelete_00f47380(ids.mpBegin);
         ok = true;
     }
     return ok;
@@ -3243,6 +3254,9 @@ bool cPropertyManager::Shutdown()
     return true;
 }
 
+extern "C" char g_13f662c[];
+extern "C" char g_13eb394[];
+
 // @ 0x006aa910
 bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<unsigned int, eastl::sp_vector_allocator>* out)
 {
@@ -3260,7 +3274,7 @@ bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<un
         uint32_t type;
         uint32_t group;
     };
-    FillRequest req = { (void*)0x13f662c, 0xb1b104, groupID };
+    FillRequest req = { (void*)g_13f662c, 0xb1b104, groupID };
 
     VecU32 local = { 0, 0, 0 };
     uint32_t count = ((uint32_t(__thiscall*)(void*, void*, void*, uint32_t))VFN(mResourceManager, 0x38))(
@@ -3270,7 +3284,7 @@ bool cPropertyManager::GetPropertyListIDs(unsigned int groupID, eastl::vector<un
     for (uint32_t i = 0; i < count; i++)
         v->mpBegin[i] = *(uint32_t*)((char*)local.mpBegin + i * 0xc);
 
-    req.vtbl = (void*)0x13eb394;
+    req.vtbl = (void*)g_13eb394;
 
     if (local.mpBegin != 0 && ((uint32_t*)local.mpBegin)[-1] != 0)
         OperatorDelete_00f47380(local.mpBegin);

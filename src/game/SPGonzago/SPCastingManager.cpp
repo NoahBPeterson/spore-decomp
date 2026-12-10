@@ -750,34 +750,52 @@ QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Ali
                                                        const Matrix33Template<T, Aligned>* mat, T epsilon)
 {
     const T trace = mat->xAxis.x + mat->yAxis.y + mat->zAxis.z;
+    T s0, inv0, s1, inv1, s2, inv2, s3, inv3;
+    // The results are gathered in a local triple first and stored afterwards, as the original does.
     if (trace > epsilon) {
-        const T s = sqrt(trace + 1.0f);
-        const T inv = 0.5f / s;
-        out->x = (mat->yAxis.z - mat->zAxis.y) * inv;
-        out->y = (mat->zAxis.x - mat->xAxis.z) * inv;
-        out->z = (mat->xAxis.y - mat->yAxis.x) * inv;
-        out->w = 0.5f * s;
+        T q[3];
+        s0 = sqrt(trace + 1.0f);
+        inv0 = 0.5f / s0;
+        q[0] = (mat->yAxis.z - mat->zAxis.y) * inv0;
+        q[1] = (mat->zAxis.x - mat->xAxis.z) * inv0;
+        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv0;
+        out->x = q[0];
+        out->y = q[1];
+        out->z = q[2];
+        out->w = 0.5f * s0;
     } else if (mat->xAxis.x > mat->yAxis.y && mat->xAxis.x > mat->zAxis.z) {
-        const T s = sqrt((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + 1.0f);
-        const T inv = 0.5f / s;
-        out->x = 0.5f * s;
-        out->y = (mat->xAxis.y + mat->yAxis.x) * inv;
-        out->z = (mat->xAxis.z + mat->zAxis.x) * inv;
-        out->w = (mat->yAxis.z - mat->zAxis.y) * inv;
+        T q[3];
+        s1 = sqrt((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + 1.0f);
+        inv1 = 0.5f / s1;
+        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv1;
+        q[1] = (mat->xAxis.z + mat->zAxis.x) * inv1;
+        q[2] = (mat->yAxis.z - mat->zAxis.y) * inv1;
+        out->x = 0.5f * s1;
+        out->y = q[0];
+        out->z = q[1];
+        out->w = q[2];
     } else if (mat->yAxis.y > mat->zAxis.z) {
-        const T s = sqrt((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + 1.0f);
-        const T inv = 0.5f / s;
-        out->x = (mat->xAxis.y + mat->yAxis.x) * inv;
-        out->y = 0.5f * s;
-        out->z = (mat->yAxis.z + mat->zAxis.y) * inv;
-        out->w = (mat->zAxis.x - mat->xAxis.z) * inv;
+        T q[3];
+        s2 = sqrt((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + 1.0f);
+        inv2 = 0.5f / s2;
+        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv2;
+        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv2;
+        q[2] = (mat->zAxis.x - mat->xAxis.z) * inv2;
+        out->x = q[0];
+        out->y = 0.5f * s2;
+        out->z = q[1];
+        out->w = q[2];
     } else {
-        const T s = sqrt((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + 1.0f);
-        const T inv = 0.5f / s;
-        out->x = (mat->xAxis.z + mat->zAxis.x) * inv;
-        out->y = (mat->yAxis.z + mat->zAxis.y) * inv;
-        out->z = 0.5f * s;
-        out->w = (mat->xAxis.y - mat->yAxis.x) * inv;
+        T q[3];
+        s3 = sqrt((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + 1.0f);
+        inv3 = 0.5f / s3;
+        q[0] = (mat->xAxis.z + mat->zAxis.x) * inv3;
+        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv3;
+        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv3;
+        out->x = q[0];
+        out->y = q[1];
+        out->z = 0.5f * s3;
+        out->w = q[2];
     }
     return out;
 }

@@ -17,6 +17,8 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 extern "C" __declspec(dllimport) void  __stdcall GetSystemInfo(void* info);
+inline void* operator new(size_t, void* p) { return p; }
+struct SystemInfoBuf { u32 a[9]; };
 struct MutexParameters
 {
     u8  pad[0x10];
@@ -27,6 +29,8 @@ struct Mutex
     u8 m_data[0x30];
 
     Mutex* ctor(void* p, int recursive);   // @ 0x9222a0
+    Mutex(void* p, int recursive);         // @ 0x9222a0
+
     void   Lock(u32 id);                   // @ 0x9221b0
     void   Unlock();                       // @ 0x922270
     void   dtor();                         // @ 0x922130
@@ -114,6 +118,7 @@ struct Node
     u8    m_tag;               // +0xe
     u8    pad2[0x15];          // +0xf
 };
+extern "C" char g_14a7c44[];
 struct System
 {
     u8  pad00[0x14];
@@ -174,6 +179,16 @@ struct System
     void setValue(u32* v);                    // @ 0x112c5f0
 
     TimerManager* timer() { return (TimerManager*)m_timer; }
+    __forceinline void LockInline()
+    {
+        if (mpLockFn == 0) mpMutexB->Lock((u32)g_14a7c44);
+        else ((void (__cdecl*)())mpLockFn)();
+    }
+    __forceinline void UnlockInline()
+    {
+        if (mpUnlockFn == 0) mpMutexB->Unlock();
+        else ((void (__cdecl*)())mpUnlockFn)();
+    }
 };
 struct AttributeSet
 {
@@ -246,7 +261,7 @@ void System::updateVoices()
 // @ 0x0112c6e0
 void System::pump()
 {
-    Lock();
+    LockInline();
 
     void* p = mpCmdList;
     if (p != 0)
@@ -262,11 +277,11 @@ void System::pump()
     }
 
     timer()->ExecuteTimers(0);
-    Unlock();
+    UnlockInline();
 
     updateVoices();
     m_dc = 0;
-    Lock();
+    LockInline();
 
     u8* cmd = (u8*)mpCmdBuffer;
     u8* end = cmd + m_b4;
@@ -274,8 +289,6 @@ void System::pump()
     {
         int sz = ((int (__cdecl*)(void*))*(void**)cmd)(cmd);
         cmd += sz;
-        if (cmd >= end)
-            break;
     }
 
     if (m_b4 > m_b8)
@@ -283,13 +296,13 @@ void System::pump()
     ++m_e0;
     m_b4 = 0;
     m_d0 = 0;
-    Unlock();
+    UnlockInline();
 
-    Lock();
+    LockInline();
     timer()->ExecuteTimers(1);
     timer()->Defragment();
     m_d4 = 0;
-    Unlock();
+    UnlockInline();
 }
 
 // @ 0x0112c820
@@ -367,13 +380,7 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     MutexParameters params;
     params.ctor(1, 0);
 
-    // The original loads the allocator's vtable slot into a register before the call
-    // (mov edx,[eax+4]; call edx).  Model that explicitly with an __fastcall thunk:
-    // ecx = this, edx = scratch, remaining arguments on the stack exactly as pushed.
-    typedef void* (__fastcall* AllocFn)(void* self, int edxArg, u32 size,
-                                        u32 flags, int one, u32 align, int zero);
-    AllocFn fn = *(AllocFn*)(*(u32**)alloc + 1);
-    System* s = (System*)fn(alloc, 0, 0x16c, (u32)"rw::audio::core::System", 1, 0x10, 0);
+    System* s = (System*)alloc->Alloc(0x16c, (u32)"rw::audio::core::System", 1, 0x10, 0);
     if (s == 0)
         return 0;
 
@@ -388,11 +395,11 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     s->m_a18 = 0;
     s->m_a1c = 0;
     s->mpMutexB = (Mutex*)p;
-    s->mpMutexB = p ? ((Mutex*)p)->ctor(0, 1) : 0;
+    s->mpMutexB = new (p) Mutex(0, 1);
 
     p = (u8*)(((u32)(p + 0x37)) & ~7u);
     s->mpMutexA = (Mutex*)p;
-    s->mpMutexA = p ? ((Mutex*)p)->ctor(0, 1) : 0;
+    s->mpMutexA = new (p) Mutex(0, 1);
 
     s->mp_a50 = (void*)(((u32)(p + 0x37)) & ~7u);
     s->mp_a54 = (void*)((((u32)s->mp_a50) + 0xb) & ~7u);
@@ -436,10 +443,10 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
             s->m_a3c = 0;
 
             {
-                u8 si[0x24];
-                GetSystemInfo(si);
+                SystemInfoBuf si;
+                GetSystemInfo(&si);
                 s->m_ec = 0;
-                s->m_f6 = (u8)(si[0x14] - 1);
+                s->m_f6 = (u8)(si.a[5] - 1);
             }
             s->m_e8 = 0xf;
             return s;
@@ -447,9 +454,9 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     }
 
     if (s->mpCmdBuffer != 0)
-        alloc->Free(s->mpCmdBuffer, 0);
+        s->mpAllocator->Free(s->mpCmdBuffer, 0);
     if (s->mpVoiceNodes != 0)
-        alloc->Free(s->mpVoiceNodes, 0);
+        s->mpAllocator->Free(s->mpVoiceNodes, 0);
 
     {
         TimerManager* t = (TimerManager*)((char*)s + 0x98);
@@ -459,7 +466,7 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
             t->dtor();
         }
     }
-    alloc->Free(s, 0);
+    s->mpAllocator->Free(s, 0);
     return 0;
 }
 

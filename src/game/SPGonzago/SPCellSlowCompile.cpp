@@ -385,7 +385,7 @@ struct cString8
 // ---- items of slice s00e83910 end
 
 // ---- items of slice s00e84850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl memcpy_(void* pDest, const void* pSrc, unsigned int size);
+extern "C" void* __cdecl memcpy_(void* pDest, const void* pSrc, unsigned int size);   // 0x011e0744
 struct tNameSource {
     const char* mpFirst;                                 // +0x00
     const char* mpLast;                                  // +0x04
@@ -1447,10 +1447,13 @@ cLayoutName* __thiscall cLayoutName::FUN_00e84850(tNameSource* pSource)
     mpBegin = 0;
     mpEnd = 0;
     mpCapacity = 0;
-    int32_t length = (int32_t)(pSource->mpLast - pSource->mpFirst);
+    const char* first = pSource->mpFirst;
+    const char* last = pSource->mpLast;
+    int32_t length = (int32_t)(last - first);
     RangeInitialize(length + 1);
-    memcpy_(mpBegin, pSource->mpFirst, (unsigned int)length);
-    mpEnd = mpBegin + length;
+    char* dest = mpBegin;
+    memcpy_(dest, first, (unsigned int)length);
+    mpEnd = (char*)((int)dest - (int)first + (int)last);
     *mpEnd = 0;
     mField10 = pSource->mField10;
     mField14 = pSource->mField14;

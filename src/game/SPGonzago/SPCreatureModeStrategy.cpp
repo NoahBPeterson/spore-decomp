@@ -2264,13 +2264,17 @@ struct cVarListSerializer {
   void Ctor(void* obj, void* list, u32 sig);  // 0x00692f90
   u8   Serialize(void* stream);               // 0x00693e10
 };
+struct PrimeRehashPolicyC {
+  float mfMaxLoadFactor;   // +0x00
+  float mfGrowthFactor;    // +0x04
+  u32   mnNextResize;      // +0x08
+  u32   GetBucketCount(u32 n) const;   // 0x009213c0
+};
 struct HashMapC {
   u8    pad00[8];
   u32   mField08;  // +0x08
   u32   mField0C;  // +0x0c
-  float mField10;  // +0x10
-  float mField14;  // +0x14
-  u32   mField18;  // +0x18
+  PrimeRehashPolicyC mPolicy;  // +0x10 eastl::prime_rehash_policy
   u8    pad1C[0x18];
   u32   mField34;       // +0x34 embedded object (address only)
   u8    pad38[0x100];
@@ -5222,10 +5226,8 @@ void cMaskMap::RemoveByMask(unsigned int mask)
 // @ 0x00d3b7c0
 void HeapSortIntro(SortEntry* begin, SortEntry* end, int depth, int cmp)
 {
-    for (;;)
+    while ((((int)((char*)end - (char*)begin)) & -8) > 0xe0)
     {
-        if (((int)((char*)end - (char*)begin) & 0xfffffff8) <= 0xe0)
-            break;
         if (depth <= 0)
             break;
 
@@ -7076,22 +7078,25 @@ u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream*
 void* __fastcall FUN_00d46610(HashMapC* self, void* dummy, void* a0, void* a1)
 {
   (void)dummy;
-  FixedPoolLocal local;
+  union {
+    FixedPoolLocal local;
+    PrimeRehashPolicyC policy;
+  } u;
   void* pool = self->mPool138;
-  local.mpHead = 0;
-  ((FixedPoolC*)&local)->Init(pool, 0x6200, 0x188, 4, 0);
-  local.p08 = pool;
-  local.p0C = (char*)pool + 0x6200;
-  local.x10 = 0x188;
-  local.p14 = &self->mField34;
+  u.local.mpHead = 0;
+  ((FixedPoolC*)&u.local)->Init(pool, 0x6200, 0x188, 4, 0);
+  u.local.p08 = pool;
+  u.local.p0C = (char*)pool + 0x6200;
+  u.local.x10 = 0x188;
+  u.local.p14 = &self->mField34;
   void* alloc = FUN_00921340(0x40);
-  void* pa1 = &a1;
-  self->Construct(alloc, a0, pa1, pa1, a1, pa1, &local);
-  self->mField10 = 10000.0f;
-  self->mField14 = 2.0f;
-  self->mField18 = 0;
-  u32 n = ((PoolAllocC*)&local)->Size(self->mField0C);
-  if (self->mField08 < n) self->Grow(n);
+  self->Construct(alloc, a0, &a1, &a1, a1, &a1, &u.local);
+  u.policy.mfMaxLoadFactor = 10000.0f;
+  u.policy.mfGrowthFactor = 2.0f;
+  u.policy.mnNextResize = 0;
+  self->mPolicy = u.policy;
+  u32 n = u.policy.GetBucketCount(self->mField0C);
+  if (n > self->mField08) self->Grow(n);
   return self;
 }
 

@@ -1,6 +1,8 @@
 // Slice s00bae6f0 - Simulator scenario setup / star-system and planet helpers.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include <stdlib.h>
+#include <math.h>
+#include "sse_helpers.h"
 
 typedef unsigned int uint;
 typedef unsigned char uint8;
@@ -349,70 +351,144 @@ struct SpaceTool
     void*  Create(InvObj* item, PlanetState* st, InvObj* opt); // 0x00baf130
 };
 
-// @ 0x00baf130
-void* __thiscall SpaceTool::Create(InvObj* item, PlanetState* st, InvObj* opt)
+// Callees of SpaceTool::Create, each declared as retail calls it (this in ecx where retail passes it there).
+extern "C" void* __cdecl FUN_00920090();                                    // 0x00920090
+extern "C" float* __cdecl FUN_00698180(float* out, const void* from, const void* to); // 0x00698180
+struct CreateStr
 {
-    void* mgr = NounManager_920090();
-    typedef void* (__thiscall *CreateFn)(void*, unsigned, unsigned, int);
-    InvObj* obj = (InvObj*)((CreateFn)(*(void***)mgr)[0x20 / 4])(mgr, 0x3275728, 0x3275872, 0);
+    wchar_t* b;
+    wchar_t* e;
+    wchar_t* c;
+    void __thiscall Init(const wchar_t* text);                              // 0x00579a90
+    ~CreateStr() { if (b && (((char*)e - (char*)b) & 0xfffffffe) > 2) operator_delete__(b); }
+};
+struct CreateState;
+struct CreateObj
+{
+    void** vtbl;
+    void  __thiscall Init(CreateState* st);                                 // 0x00c71750
+    void  __thiscall SetState2(InvObj* opt);                                // 0x00c714f0
+    bool  __thiscall IsRotationNull() const;                                // 0x00c708f0
+    void* __thiscall GetRotationAxis() const;                               // 0x00c70930
+    void  __thiscall SetName(CreateStr* str, int value);                    // 0x00c72a10
+};
+struct CreateItem
+{
+    unsigned char __thiscall GetItemInstanceID();                           // 0x00c87040
+};
+struct CreateState
+{
+    char  pad0[0x28];
+    int   state;                                    // +0x28
+    int   flags;                                    // +0x2c
+    char  pad1[0x14];
+    float pos[3];                                   // +0x44
+    char  pad2[0x48];
+    char  byte98;                                   // +0x98
+    char  pad3[0x14];
+    char  indexAD;                                  // +0xad
+    char  pad4[2];
+    float fB0;                                      // +0xb0
+    float fB4;                                      // +0xb4
+    unsigned __thiscall SortBanners();                                      // 0x00b8de30
+    int*  __thiscall GetStateWord();                                        // 0x00b8d8e0
+};
+struct CreateTool
+{
+    char   pad0[0x50];
+    PtrVec mItems;                                  // +0x50
+    void   __thiscall Bind(CreateState* st);                                // 0x00ba91b0
+    void   __thiscall UpdateVisibility(CreateState* st, void* sorted, int a, int b, int c); // 0x00badae0
+    void*  Create(CreateItem* item, CreateState* st, InvObj* opt);          // 0x00baf130
+};
+extern "C" void __cdecl FUN_00ba5fd0(CreateState* st);                      // 0x00ba5fd0
+extern "C" void __cdecl FUN_00ba6120(CreateState* st);                      // 0x00ba6120
+extern "C" const int g_156c4a8[];                                           // 0x0156c4a8
+extern "C" const int g_156c4d8[];                                           // 0x0156c4d8
+extern "C" char g_15b7437;                                                  // 0x015b7437
+extern "C" wchar_t g_13ec468[];                                             // 0x013ec468
+extern "C" char g_168965c[];                                                // 0x0168965c
+extern "C" char g_156c538[];                                                // 0x0156c538
+static const int kMaxRadiusStep = 12;
+
+// @ 0x00baf130
+void* __thiscall CreateTool::Create(CreateItem* item, CreateState* st, InvObj* opt)
+{
+    void* mgr = FUN_00920090();
+    typedef CreateObj* (__thiscall *CreateFn)(void*, unsigned, unsigned, int, int);
+    CreateObj* obj = ((CreateFn)(*(void***)mgr)[0x20 / 4])(mgr, 0x3275728, 0x3275872, 0, 0);
     if (mItems.end < mItems.cap) {
         void** p = mItems.end++;
         if (p) *p = obj;
     } else {
         mItems.DoInsertValue(mItems.end, (void**)&obj);
     }
-    if ((SpaceItem_GetID(item) & 3) != 0)
+    if ((item->GetItemInstanceID() & 3) != 0)
         st->flags |= 0x20;
-    SpaceItem_Init(obj, st);
+    obj->Init(st);
     if (st->state == 0) {
         st->byte98 = 1;
-        ((void (__thiscall*)(InvObj*, void*))(*(void***)obj)[0x38 / 4])(obj, (void*)0x168965c);
+        ((void (__thiscall*)(CreateObj*, void*))obj->vtbl[0x38 / 4])(obj, g_168965c);
     } else {
         if (opt) {
-            void* src = ((void* (__thiscall*)(InvObj*))(*(void***)opt)[0x2c / 4])(opt);
+            float* src = ((float* (__thiscall*)(InvObj*))opt->vtbl[0x2c / 4])(opt);
             *(int*)((char*)obj + 0x148) = ((int*)src)[0];
             *(int*)((char*)obj + 0x14c) = ((int*)src)[1];
             *(int*)((char*)obj + 0x150) = ((int*)src)[2];
-            src = ((void* (__thiscall*)(InvObj*))(*(void***)opt)[0x2c / 4])(opt);
+            src = ((float* (__thiscall*)(InvObj*))opt->vtbl[0x2c / 4])(opt);
             float p[3];
-            p[0] = ((float*)src)[0] + st->pos[0];
-            p[1] = ((float*)src)[1] + st->pos[1];
-            p[2] = ((float*)src)[2] + st->pos[2];
-            ((void (__thiscall*)(InvObj*, float*))(*(void***)obj)[0x38 / 4])(obj, p);
-            SpaceItem_SetState2(obj, opt);
+            p[0] = src[0] + st->pos[0];
+            p[1] = src[1] + st->pos[1];
+            p[2] = src[2] + st->pos[2];
+            ((void (__thiscall*)(CreateObj*, float*))obj->vtbl[0x38 / 4])(obj, p);
+            obj->SetState2(opt);
         } else {
-            ((void (__thiscall*)(InvObj*, float*))(*(void***)obj)[0x38 / 4])(obj, st->pos);
+            ((void (__thiscall*)(CreateObj*, float*))obj->vtbl[0x38 / 4])(obj, st->pos);
         }
-        SpaceItem_Bind(this, st);
-        const void* dir = SpaceItem_Flag(obj) ? (const void*)0x156c538 : SpaceItem_DataGet(obj);
+        Bind(st);
+        const void* dir = obj->IsRotationNull() ? g_156c538 : obj->GetRotationAxis();
         float quat[4];
-        QuaternionFromDirections(quat, (const void*)0x156c538, dir);
-        ((void (__thiscall*)(InvObj*, float*))(*(void***)obj)[0x3c / 4])(obj, quat);
+        float* q = FUN_00698180(quat, g_156c538, dir);
+        ((void (__thiscall*)(CreateObj*, float*))obj->vtbl[0x3c / 4])(obj, q);
         if (st->state != 1 && st->state != 0) {
-            if (!(st->fB4 > 0.0f) || !(st->fB0 > 0.0f)) {
-                void* v = BioSortCall(0, 0, 0);
-                AddEntryHelper(obj, v, 0, 0, 0);
-            }
-            if (*(int*)SpaceItem_StateDefault(obj) == 0) {
-                if (st->state == 2) SpaceItem_StateA(obj);
-                else SpaceItem_StateB(obj);
+            if (st->fB4 < 0.0f || st->fB0 < 0.0f)
+                UpdateVisibility(st, (void*)(size_t)st->SortBanners(), 0, 0, 0);
+            if (*st->GetStateWord() == 0) {
+                if (st->state == 2) FUN_00ba5fd0(st);
+                else FUN_00ba6120(st);
             }
         }
     }
-    int value = 0;
     if (st->state == 0) {
-        value = st->indexAD;
+        if (g_15b7437) {
+            CreateStr str;
+            str.b = str.e = str.c = 0;
+            str.Init(g_13ec468);
+            obj->SetName(&str, 0x431c8c8);
+        } else {
+            float x = st->pos[0], y = st->pos[1], z = st->pos[2];
+            float f = (float)((sqrt(((double)x * x + (double)y * y) + (double)z * z) - 60.0f) * 0.05f);
+            int idx = SseRoundToInt(f);
+            const int zero = 0;
+            const int* pick = (idx < kMaxRadiusStep) ? &idx : &kMaxRadiusStep;
+            pick = (*pick > zero) ? pick : &zero;
+            int step = *pick;
+            CreateStr str;
+            str.b = str.e = str.c = 0;
+            str.Init(g_13ec468);
+            obj->SetName(&str, g_156c4d8[step]);
+        }
     } else if (st->state == 1) {
-        value = (int)(unsigned char)st->indexAD;
+        CreateStr str;
+        str.b = str.e = str.c = 0;
+        str.Init(g_13ec468);
+        obj->SetName(&str, g_156c4a8[st->indexAD]);
     } else {
-        value = 0;
+        CreateStr str;
+        str.b = str.e = str.c = 0;
+        str.Init(L"planet_radius5_terraformed");
+        obj->SetName(&str, 0);
     }
-    void* str[3];
-    str[0] = str[1] = str[2] = 0;
-    RangeInitialize(str, L"planet_radius5_terraformed");
-    SpaceItem_SetName(obj, str, value);
-    if (str[0] && (((char*)str[1] - (char*)str[0]) & 0xfffffffe) > 2)
-        operator_delete__(str[0]);
     return obj;
 }
 

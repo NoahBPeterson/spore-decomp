@@ -82,6 +82,7 @@ extern char g_vtblLayerIdWinProcSec;   // 0x141a538
 extern wchar_t g_emptyW[];             // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
+extern float g_1485720;                // 0x01485720 (1.0f)
 
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
@@ -90,12 +91,12 @@ extern "C" void __cdecl operator_delete__(void*);                               
 extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t basis, int lower);       // 0x932e80
 extern "C" uint32_t __cdecl FNV1_String16(const wchar_t*, uint32_t basis, int lower);   // 0x932f30
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
-extern "C" SPRenderer2* __cdecl GetRenderer2();                                         // 0x67cad0
-extern "C" int __cdecl GetFrameTokenCheck();                                            // 0x67de10
+extern "C" SPRenderer2* __cdecl FUN_0067cad0();                                         // 0x67cad0
+extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
 extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
-extern "C" void __cdecl ReleaseShaderProxyHook(void*);                                  // 0x951d10
+extern "C" void __cdecl FUN_00951d10(void*);                                  // 0x951d10
 extern "C" bool __cdecl Check2DSystemReady(int);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
@@ -138,7 +139,7 @@ struct CallbackObj {
 struct SPRenderer2 {
     void Draw(void*, void*, unsigned);
     void DrawC(void*, void*, unsigned);
-    int GetFrameToken();                        // 0xa1ad10
+    int FUN_00a1ad10();                        // 0xa1ad10
 };
 struct UpdObj { void Update(); };               // 0x7c4fd0
 struct BlobObj {
@@ -299,13 +300,12 @@ struct ParamMap {
 };
 
 struct FixedWString {
-    void*    alloc0;      // +0x00
-    wchar_t* begin;       // +0x04
-    wchar_t* end;         // +0x08
-    wchar_t* capacity;    // +0x0c
-    wchar_t* unused10;    // +0x10
-    wchar_t* pool;        // +0x14
-    wchar_t  buffer[32];  // +0x18
+    wchar_t* begin;       // +0x00
+    wchar_t* end;         // +0x04
+    wchar_t* capacity;    // +0x08
+    wchar_t* unused0c;    // +0x0c
+    wchar_t* pool;        // +0x10
+    wchar_t  buffer[32];  // +0x14
     void assign(const wchar_t* first, const wchar_t* last);   // 0x678ee0
 };
 
@@ -376,6 +376,11 @@ struct cArguments
     bool HasArgument(const char* name);            // 0x837ee0
 };
 
+// plain results of the parser (no constructors: retail leaves its temporaries uninitialised)
+struct ParsedVec2 { float x, y; };
+struct ParsedVec3 { float x, y, z; };
+struct ParsedVec4 { float x, y, z, w; };
+
 struct cParser
 {
     uint32_t mWords[0x6c];
@@ -383,10 +388,10 @@ struct cParser
     ~cParser();   // 0x847200
     bool ParseBool(const char* s);       // 0x8413e0
     float ParseFloat(const char* s);     // 0x8413f0
-    cSPVector2* ParseVector2(cSPVector2& out, const char* s);   // 0x841540
-    cSPVector3* ParseVector3(cSPVector3& out, const char* s);   // 0x841590
-    cSPVector4* ParseRGBA(cSPVector4& out, const char* s);      // 0x841610
-    cSPVector4* ParseRGB(cSPVector4& out, const char* s);       // 0x8416b0
+    ParsedVec2* ParseVector2(ParsedVec2& out, const char* s);   // 0x841540
+    ParsedVec3* ParseVector3(ParsedVec3& out, const char* s);   // 0x841590
+    ParsedVec4* ParseRGBA(ParsedVec4& out, const char* s);      // 0x841610
+    ParsedVec4* ParseRGB(ParsedVec4& out, const char* s);       // 0x8416b0
 };
 
 struct PropertyList
@@ -438,10 +443,10 @@ struct KeyVec { uint32_t* b; uint32_t* e; void resize(unsigned n); };   // 0x4cd
 
 // Helper functions implemented on cSPUIShaderProxy (not modifying cSPUIShaderProxy.h)
 __declspec(noinline) cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self); // 0x0082f410
-static void DestroyShaderProxy(cSPUIShaderProxy* self);                       // 0x0082f500
-static bool GetShaderProxyParam(cSPUIShaderProxy* self, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8); // 0x0082f5c0
+void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self);                       // 0x0082f500
+__declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self, int, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8); // 0x0082f5c0
 void __fastcall ShaderProxy_CopyFloats(cSPUIShaderProxy* self, int, float* src, int start, int count); // 0x0082e380
-static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args); // 0x0082f9a0
+bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args); // 0x0082f9a0
 
 // @ 0x0082e380
 void __fastcall ShaderProxy_CopyFloats(cSPUIShaderProxy* self, int, float* src, int start, int count)
@@ -591,10 +596,10 @@ void RenderLayer(void* p)
         unsigned u = o->mLayerParam;
         if (o->mUseDrawC) {
             void* v = o->mpVtx;
-            GetRenderer2()->DrawC(o->mpQuad, v, u);
+            FUN_0067cad0()->DrawC(o->mpQuad, v, u);
         } else {
             void* v = o->mpVtx;
-            GetRenderer2()->Draw(o->mpQuad, v, u);
+            FUN_0067cad0()->Draw(o->mpQuad, v, u);
         }
     }
 }
@@ -693,8 +698,8 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
         return;
 
     int saved = proxy->mLayerId;
-    SPRenderer2* r = GetRenderer2();
-    if (saved != r->GetFrameToken())
+    SPRenderer2* r = FUN_0067cad0();
+    if (saved != r->FUN_00a1ad10())
         return;
 
     int q[4];
@@ -961,7 +966,7 @@ cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self)
 }
 
 // @ 0x0082f500
-static void DestroyShaderProxy(cSPUIShaderProxy* self)
+void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self)
 {
     for (int i = 1; i >= 0; --i) {
         void* p = *(void**)&self->mTextures[i];
@@ -985,7 +990,7 @@ static void DestroyShaderProxy(cSPUIShaderProxy* self)
 }
 
 // @ 0x0082f5c0
-static bool GetShaderProxyParam(cSPUIShaderProxy* self, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8)
+__declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self, int, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8)
 {
     ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
     uint32_t* end = pm->mpEnd;
@@ -1090,9 +1095,9 @@ bool Init2DSystem()
         if (p->Init())
             ok = true;
     }
-    ReleaseShaderProxyHook(GetShaderProxy());
+    FUN_00951d10(GetShaderProxy());
     if (ok) {
-        int x = GetFrameTokenCheck();
+        int x = FUN_0067de10();
         if (Check2DSystemReady(x))
             return true;
     }
@@ -1137,7 +1142,7 @@ uint32_t* ParamMap::findInsert(uint32_t* key)
 }
 
 // @ 0x0082f9a0
-static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
+bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
 {
     g_keyVec.resize(0);
     {
@@ -1223,7 +1228,7 @@ static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int,
                                 uint32_t tmp = 0x10;
                                 off = 0x10;
                                 uint32_t h2 = FNV1_String8(arg + 1, 0x811c9dc5, 1);
-                                if (GetShaderProxyParam(self, h2, &tmp, 0, &type)) off = tmp;
+                                if (GetShaderProxyParam(self, 0, h2, &tmp, 0, &type)) off = tmp;
                                 continue;
                             }
                         }
@@ -1232,16 +1237,16 @@ static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int,
                             switch (type)
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
-                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? 1.0f : 0.0f; break;
-                            case 2: { cSPVector2 tmp; const cSPVector2* r = parser.ParseVector2(tmp, arg);
+                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? g_1485720 : 0.0f; break;
+                            case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
                                       float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
-                            case 3: { cSPVector3 tmp; const cSPVector3* r = parser.ParseVector3(tmp, arg);
+                            case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 4: { cSPVector4 tmp; const cSPVector4* r = parser.ParseRGBA(tmp, arg);
+                            case 4: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGBA(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
-                            case 5: { cSPVector3 tmp; const cSPVector3* r = parser.ParseVector3(tmp, arg);
+                            case 5: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 6: { cSPVector4 tmp; const cSPVector4* r = parser.ParseRGB(tmp, arg);
+                            case 6: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGB(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
                             }
                         }

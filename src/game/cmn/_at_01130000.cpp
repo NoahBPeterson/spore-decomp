@@ -13,6 +13,7 @@ extern "C" char g_16e8110[];
 extern "C" char g_16e8114[];
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "rw/audio/core/System.h"
 
 // Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
@@ -605,16 +606,16 @@ int __cdecl SNDSTRMI_queue(uint32_t id, int a2, int a3, int a4, int a5)
 
 	if (a5 == 0)
 	{
-		st->m_stream = ((RwStream*)st->m_handle)->QueueFile(a2, a3, a3 >> 31,
+		st->m_stream = ((RwStream*)st->m_handle)->QueueFile(a3, a4, a4 >> 31,
 		                                                   (void*)&SNDSTRMI_parsedata, 0);
 	}
 	else if (a5 == 1)
 	{
-		st->m_stream = ((RwStream*)st->m_handle)->QueueMem(a2, a3, (void*)&SNDSTRMI_parsedata, 0);
+		st->m_stream = ((RwStream*)st->m_handle)->QueueMem(a3, a4, (void*)&SNDSTRMI_parsedata, 0);
 	}
 	else
 	{
-		st->m_stream = a3;
+		st->m_stream = a4;
 	}
 
 	if (st->m_stream == 0)
@@ -836,10 +837,12 @@ int __cdecl FUN_01133470(uint32_t id, int* out)
 		sr = *(uint16_t*)(a + 0x1c);
 	}
 
-	float rate = 1000.0f / (float)(int)sr;
-	out[1] = (int)((float)(uint32_t)*(int*)(b + 0x14) * rate);
-	out[2] = (int)((float)(uint32_t)(*(int*)(b + 0x18) - *(int*)(b + 0x14)) * rate);
-	out[3] = (int)((float)(uint32_t)*(int*)(b + 0x1c) * rate);
+	// Retail keeps the rate in the x87 stack (no rounding to float), rounds each product to float, then converts
+	// with cvtss2si (round to nearest), not a truncating cast.
+	double rate = 1000.0f / (float)(int)sr;
+	out[1] = SseRoundToInt((float)((double)(float)(uint32_t)*(int*)(b + 0x14) * rate));
+	out[2] = SseRoundToInt((float)((double)(float)(uint32_t)(*(int*)(b + 0x18) - *(int*)(b + 0x14)) * rate));
+	out[3] = SseRoundToInt((float)((double)(float)(uint32_t)*(int*)(b + 0x1c) * rate));
 	return 0;
 }
 
@@ -1037,28 +1040,29 @@ int F_0113f1c0(int n)
 }
 
 // @ 0x0113f1d0
+extern "C" int* g_16e7fcc[];   // 0x016e7fcc  one slot per stream
 int F_0113f1d0(int a, int b, int c, int* obj, int sizeParam)
 {
     if (g_16e7c1c == 0) return -10;
-    Sub_1133450();
+    FUN_01133450();
+    int count = g_numStreams;
     int i = 0;
-    if (A8(0x16e7bfe) != 0) {
+    if (count > 0) {
         do {
-            unsigned* tbl = (unsigned*)0x16e7fcc;
-            if (tbl[i] == 0) {
-                ((short*)obj)[8] = (short)((sizeParam - 0x98) >> 5);
+            if (g_16e7fcc[i] == 0) {
+                ((short*)obj)[0x20] = (short)((unsigned)(sizeParam - 0x98) >> 5);   // +0x40
                 obj[0x14] = a;
                 obj[0x15] = b;
                 obj[0x16] = c;
                 *obj = -1;
-                tbl[i] = (unsigned)obj;
-                Sub_1133460();
+                g_16e7fcc[i] = obj;
+                FUN_01133460();
                 return i;
             }
             i++;
-        } while (i < (int)A8(0x16e7bfe));
+        } while (i < count);
     }
-    Sub_1133460();
+    FUN_01133460();
     return -9;
 }
 

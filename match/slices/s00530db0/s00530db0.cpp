@@ -53,37 +53,52 @@ PairIter uninitialized_copy(PairIF* first, PairIF* last, PairIF* dest)
 }
 
 // ---------------------------------------------------------------- @ 0x00530db0
+extern "C" void     __cdecl FUN_0052c8f0(PairIF* dst, uint32_t n, const PairIF* value, uint8_t tag);  // 0x0052c8f0 fill_n (retail passes a fourth, unused byte)
+extern "C" PairIF*  __cdecl FUN_004554f0(const PairIF* first, const PairIF* last, PairIF* dest);       // 0x004554f0 copy
+
+// @ 0x00530db0
 void VectorIF::DoInsertValues(PairIF* position, uint32_t n, const PairIF& value)
 {
-    if (n == 0)
-        return;
-    uint32_t nOld = (uint32_t)(mpEnd - mpBegin);
-    uint32_t nIndex = (uint32_t)(position - mpBegin);
-    if (nOld + n > (uint32_t)(mpCapacity - mpBegin)) {
-        uint32_t nNewCapacity = nOld * 2;
-        if (nNewCapacity < nOld + n)
-            nNewCapacity = nOld + n;
-        PairIF* pNew = (nNewCapacity == 0) ? 0
-                                           : (PairIF*)EASTL_Allocate(mAlloc, nNewCapacity * 8, 4, 0);
-        PairIF* p = pNew;
-        for (uint32_t i = 0; i < nIndex; ++i)
-            *p++ = mpBegin[i];
-        for (uint32_t i = 0; i < n; ++i)
-            *p++ = value;
-        for (uint32_t i = nIndex; i < nOld; ++i)
-            *p++ = mpBegin[i];
-        if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n != 0) {
+            PairIF temp = value;
+            uint32_t nExtra = (uint32_t)(mpEnd - position);
+            PairIF* oldEnd = mpEnd;
+            if (n < nExtra) {
+                uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd = mpEnd + n;
+                PairIF* src = oldEnd - n;
+                PairIF* dst = oldEnd;
+                while (src != position) {
+                    --src;
+                    --dst;
+                    *dst = *src;
+                }
+                for (PairIF* p = position; p != position + n; ++p)
+                    *p = temp;
+            } else {
+                FUN_0052c8f0(mpEnd, n - nExtra, &temp, 0);
+                mpEnd = mpEnd + (n - nExtra);
+                uninitialized_copy(position, oldEnd, mpEnd);
+                mpEnd = mpEnd + nExtra;
+                for (PairIF* p = position; p != oldEnd; ++p)
+                    *p = temp;
+            }
+        }
+    } else {
+        uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        PairIF* pNewData = nNewSize ? (PairIF*)EASTL_Allocate(mAlloc, nNewSize << 3, 4, 0) : 0;
+        PairIF* pNewEnd = FUN_004554f0(mpBegin, position, pNewData);
+        FUN_0052c8f0(pNewEnd, n, &value, 0);
+        pNewEnd = FUN_004554f0(position, mpEnd, pNewEnd + n);
+        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
             EASTL_allocator_deallocate(mpBegin);
-        mpBegin = pNew;
-        mpEnd = p;
-        mpCapacity = pNew + nNewCapacity;
-        return;
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    for (uint32_t i = nOld; i > nIndex; --i)
-        mpBegin[i + n - 1] = mpBegin[i - 1];
-    for (uint32_t i = 0; i < n; ++i)
-        mpBegin[nIndex + i] = value;
-    mpEnd = mpBegin + nOld + n;
 }
 
 // ---------------------------------------------------------------- Swarm component

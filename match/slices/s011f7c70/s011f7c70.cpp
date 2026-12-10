@@ -168,7 +168,8 @@ void __cdecl FUN_011f8120(int param_1)
         void* d = g_d3d9dev;
         r = ((int(__stdcall*)(void*, int, int, int, int))VTD(d)[0x44 / 4])(d, 0, 0, 0, 0);
     } else {
-        r = ((int(__stdcall*)(void*, int))VTD(p)[3])(p, 0);
+        // IDirect3DSwapChain9::Present(src, dst, hwnd, dirty, flags): five zeroes after the interface pointer
+        r = ((int(__stdcall*)(void*, int, int, int, int, int))VTD(p)[3])(p, 0, 0, 0, 0, 0);
     }
     if (r == (int)0x88760868)
         rwg_D3D9ResetAndRestoreDevice();
@@ -188,7 +189,7 @@ void __cdecl FUN_011f81d0(void)
         ((void(__stdcall*)(void*))VTD(s)[2])(s);
     }
     g_shader1 = g_shader0;
-    if (g_171247c <= 2) {
+    if ((unsigned int)g_171247c <= 2u) {   // retail compares unsigned (ja)
         void* d2 = g_d3d9dev;
         int r = ((int(__stdcall*)(void*, int, void**))VTD(d2)[0x1d8 / 4])(d2, 8, &g_shader0);
         if (r >= 0) {

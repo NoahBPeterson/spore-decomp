@@ -180,22 +180,22 @@ extern "C" int __cdecl png_handle_as_unknown(png_structp, png_bytep);           
 extern "C" void __cdecl png_handle_IHDR(png_structp, png_infop, png_uint_32);               // 0x008733a0
 extern "C" void __cdecl png_handle_PLTE(png_structp, png_infop, png_uint_32);               // 0x00873560
 extern "C" void __cdecl png_handle_IEND(png_structp, png_infop, png_uint_32);               // 0x00873700
-extern "C" void __cdecl png_handle_bKGD(png_structp, png_infop);                            // 0x00874860
-extern "C" void __cdecl png_handle_cHRM(png_structp, png_infop);                            // 0x00873a60
-extern "C" void __cdecl png_handle_gAMA(png_structp, png_infop);                            // 0x00873750
-extern "C" void __cdecl png_handle_hIST(png_structp, png_infop);                            // 0x00874a80
-extern "C" void __cdecl png_handle_oFFs(png_structp, png_infop);                            // 0x00874d20
-extern "C" void __cdecl png_handle_pCAL(png_structp, png_infop);                            // 0x00874e40
-extern "C" void __cdecl png_handle_sCAL(png_structp, png_infop);                            // 0x00875100
-extern "C" void __cdecl png_handle_pHYs(png_structp, png_infop);                            // 0x00874c00
-extern "C" void __cdecl png_handle_sBIT(png_structp, png_infop);                            // 0x008738e0
-extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop);                            // 0x00873f70
-extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop);                            // 0x00874180
-extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop);                            // 0x00874340
-extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop);                            // 0x008753c0
-extern "C" void __cdecl png_handle_tIME(png_structp, png_infop);                            // 0x008752b0
-extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop);                            // 0x008745a0
-extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop);                            // 0x008754e0
+extern "C" void __cdecl png_handle_bKGD(png_structp, png_infop, png_uint_32);                            // 0x00874860
+extern "C" void __cdecl png_handle_cHRM(png_structp, png_infop, png_uint_32);                            // 0x00873a60
+extern "C" void __cdecl png_handle_gAMA(png_structp, png_infop, png_uint_32);                            // 0x00873750
+extern "C" void __cdecl png_handle_hIST(png_structp, png_infop, png_uint_32);                            // 0x00874a80
+extern "C" void __cdecl png_handle_oFFs(png_structp, png_infop, png_uint_32);                            // 0x00874d20
+extern "C" void __cdecl png_handle_pCAL(png_structp, png_infop, png_uint_32);                            // 0x00874e40
+extern "C" void __cdecl png_handle_sCAL(png_structp, png_infop, png_uint_32);                            // 0x00875100
+extern "C" void __cdecl png_handle_pHYs(png_structp, png_infop, png_uint_32);                            // 0x00874c00
+extern "C" void __cdecl png_handle_sBIT(png_structp, png_infop, png_uint_32);                            // 0x008738e0
+extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop, png_uint_32);                            // 0x00873f70
+extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop, png_uint_32);                            // 0x00874180
+extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop, png_uint_32);                            // 0x00874340
+extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop, png_uint_32);                            // 0x008753c0
+extern "C" void __cdecl png_handle_tIME(png_structp, png_infop, png_uint_32);                            // 0x008752b0
+extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);                            // 0x008745a0
+extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
 extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
 extern "C" png_structp __cdecl png_create_png_struct(int, png_malloc_ptr, png_voidp);       // 0x0086d690
 extern "C" void __cdecl png_destroy_png_struct(png_structp, png_free_ptr, png_voidp);       // 0x0086d710
@@ -223,6 +223,9 @@ extern "C" void __cdecl png_do_read_interlace(png_structp);                     
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, png_size_t, const char*, ...);
 extern "C" __declspec(dllimport) void __cdecl abort(void);
 enum { Z_OK = 0, Z_STREAM_ERROR = -2, Z_MEM_ERROR = -4, Z_VERSION_ERROR = -6 };
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
+#pragma intrinsic(memcmp)
+#define PNG_CHUNK_IS_I(name, lit) (memcmp((name), (lit), 4) == 0)
 #define PNG_CHUNK_IS(name, lit) (*(const png_uint_32*)(name) == *(const png_uint_32*)(lit))
 #define PNG_ROWBYTES(pixel_bits, width) \
     ((pixel_bits) >= 8 ? (((pixel_bits) >> 3) * (width)) : (((width) * (pixel_bits) + 7) >> 3))
@@ -239,22 +242,22 @@ extern "C" int __cdecl png_handle_as_unknown(png_structp, png_bytep);           
 extern "C" void __cdecl png_handle_IHDR(png_structp, png_infop, png_uint_32);               // 0x008733a0
 extern "C" void __cdecl png_handle_PLTE(png_structp, png_infop, png_uint_32);               // 0x00873560
 extern "C" void __cdecl png_handle_IEND(png_structp, png_infop, png_uint_32);               // 0x00873700
-extern "C" void __cdecl png_handle_bKGD(png_structp, png_infop);                            // 0x00874860
-extern "C" void __cdecl png_handle_cHRM(png_structp, png_infop);                            // 0x00873a60
-extern "C" void __cdecl png_handle_gAMA(png_structp, png_infop);                            // 0x00873750
-extern "C" void __cdecl png_handle_hIST(png_structp, png_infop);                            // 0x00874a80
-extern "C" void __cdecl png_handle_oFFs(png_structp, png_infop);                            // 0x00874d20
-extern "C" void __cdecl png_handle_pCAL(png_structp, png_infop);                            // 0x00874e40
-extern "C" void __cdecl png_handle_sCAL(png_structp, png_infop);                            // 0x00875100
-extern "C" void __cdecl png_handle_pHYs(png_structp, png_infop);                            // 0x00874c00
-extern "C" void __cdecl png_handle_sBIT(png_structp, png_infop);                            // 0x008738e0
-extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop);                            // 0x00873f70
-extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop);                            // 0x00874180
-extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop);                            // 0x00874340
-extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop);                            // 0x008753c0
-extern "C" void __cdecl png_handle_tIME(png_structp, png_infop);                            // 0x008752b0
-extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop);                            // 0x008745a0
-extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop);                            // 0x008754e0
+extern "C" void __cdecl png_handle_bKGD(png_structp, png_infop, png_uint_32);                            // 0x00874860
+extern "C" void __cdecl png_handle_cHRM(png_structp, png_infop, png_uint_32);                            // 0x00873a60
+extern "C" void __cdecl png_handle_gAMA(png_structp, png_infop, png_uint_32);                            // 0x00873750
+extern "C" void __cdecl png_handle_hIST(png_structp, png_infop, png_uint_32);                            // 0x00874a80
+extern "C" void __cdecl png_handle_oFFs(png_structp, png_infop, png_uint_32);                            // 0x00874d20
+extern "C" void __cdecl png_handle_pCAL(png_structp, png_infop, png_uint_32);                            // 0x00874e40
+extern "C" void __cdecl png_handle_sCAL(png_structp, png_infop, png_uint_32);                            // 0x00875100
+extern "C" void __cdecl png_handle_pHYs(png_structp, png_infop, png_uint_32);                            // 0x00874c00
+extern "C" void __cdecl png_handle_sBIT(png_structp, png_infop, png_uint_32);                            // 0x008738e0
+extern "C" void __cdecl png_handle_sRGB(png_structp, png_infop, png_uint_32);                            // 0x00873f70
+extern "C" void __cdecl png_handle_iCCP(png_structp, png_infop, png_uint_32);                            // 0x00874180
+extern "C" void __cdecl png_handle_sPLT(png_structp, png_infop, png_uint_32);                            // 0x00874340
+extern "C" void __cdecl png_handle_tEXt(png_structp, png_infop, png_uint_32);                            // 0x008753c0
+extern "C" void __cdecl png_handle_tIME(png_structp, png_infop, png_uint_32);                            // 0x008752b0
+extern "C" void __cdecl png_handle_tRNS(png_structp, png_infop, png_uint_32);                            // 0x008745a0
+extern "C" void __cdecl png_handle_zTXt(png_structp, png_infop, png_uint_32);                            // 0x008754e0
 extern "C" void __cdecl png_handle_unknown(png_structp, png_infop, png_uint_32);            // 0x00875640
 extern "C" png_structp __cdecl png_create_png_struct(int, png_malloc_ptr, png_voidp);       // 0x0086d690
 extern "C" void __cdecl png_destroy_png_struct(png_structp, png_free_ptr, png_voidp);       // 0x0086d710
@@ -407,42 +410,42 @@ void __cdecl png_read_info(png_structp png_ptr, png_infop info_ptr)
 
     do
     {
-        png_byte png_IHDR[8] = {'I', 'H', 'D', 'R'};
-        png_byte png_IDAT[8] = {'I', 'D', 'A', 'T'};
-        png_byte png_IEND[8] = {'I', 'E', 'N', 'D'};
-        png_byte png_PLTE[8] = {'P', 'L', 'T', 'E'};
-        png_byte png_bKGD[8] = {'b', 'K', 'G', 'D'};
-        png_byte png_cHRM[8] = {'c', 'H', 'R', 'M'};
-        png_byte png_gAMA[8] = {'g', 'A', 'M', 'A'};
-        png_byte png_hIST[8] = {'h', 'I', 'S', 'T'};
-        png_byte png_iCCP[8] = {'i', 'C', 'C', 'P'};
-        png_byte png_oFFs[8] = {'o', 'F', 'F', 's'};
-        png_byte png_pCAL[8] = {'p', 'C', 'A', 'L'};
-        png_byte png_pHYs[8] = {'p', 'H', 'Y', 's'};
-        png_byte png_sBIT[8] = {'s', 'B', 'I', 'T'};
-        png_byte png_sCAL[8] = {'s', 'C', 'A', 'L'};
-        png_byte png_sPLT[8] = {'s', 'P', 'L', 'T'};
-        png_byte png_sRGB[8] = {'s', 'R', 'G', 'B'};
-        png_byte png_tEXt[8] = {'t', 'E', 'X', 't'};
-        png_byte png_tIME[8] = {'t', 'I', 'M', 'E'};
-        png_byte png_tRNS[8] = {'t', 'R', 'N', 'S'};
-        png_byte png_zTXt[8] = {'z', 'T', 'X', 't'};
+        png_byte png_IHDR[5] = {'I', 'H', 'D', 'R', 0};
+        png_byte png_IDAT[5] = {'I', 'D', 'A', 'T', 0};
+        png_byte png_IEND[5] = {'I', 'E', 'N', 'D', 0};
+        png_byte png_PLTE[5] = {'P', 'L', 'T', 'E', 0};
+        png_byte png_bKGD[5] = {'b', 'K', 'G', 'D', 0};
+        png_byte png_cHRM[5] = {'c', 'H', 'R', 'M', 0};
+        png_byte png_gAMA[5] = {'g', 'A', 'M', 'A', 0};
+        png_byte png_hIST[5] = {'h', 'I', 'S', 'T', 0};
+        png_byte png_iCCP[5] = {'i', 'C', 'C', 'P', 0};
+        png_byte png_oFFs[5] = {'o', 'F', 'F', 's', 0};
+        png_byte png_pCAL[5] = {'p', 'C', 'A', 'L', 0};
+        png_byte png_pHYs[5] = {'p', 'H', 'Y', 's', 0};
+        png_byte png_sBIT[5] = {'s', 'B', 'I', 'T', 0};
+        png_byte png_sCAL[5] = {'s', 'C', 'A', 'L', 0};
+        png_byte png_sPLT[5] = {'s', 'P', 'L', 'T', 0};
+        png_byte png_sRGB[5] = {'s', 'R', 'G', 'B', 0};
+        png_byte png_tEXt[5] = {'t', 'E', 'X', 't', 0};
+        png_byte png_tIME[5] = {'t', 'I', 'M', 'E', 0};
+        png_byte png_tRNS[5] = {'t', 'R', 'N', 'S', 0};
+        png_byte png_zTXt[5] = {'z', 'T', 'X', 't', 0};
 
         png_read_data(png_ptr, chunk_length, 4);
         length = png_get_uint_31(png_ptr, chunk_length);
         png_reset_crc(png_ptr);
         png_crc_read(png_ptr, png_ptr->chunk_name, 4);
 
-        if (PNG_CHUNK_IS(png_ptr->chunk_name, png_IDAT) &&
+        if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_IDAT) &&
             (png_ptr->mode & PNG_AFTER_IDAT) != 0)
             png_ptr->mode |= PNG_MULTIPLE_IDAT;
 
-        if (PNG_CHUNK_IS(png_ptr->chunk_name, png_IHDR))
+        if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_IHDR))
         {
             png_handle_IHDR(png_ptr, info_ptr, length);
             continue;
         }
-        if (PNG_CHUNK_IS(png_ptr->chunk_name, png_IEND))
+        if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_IEND))
         {
             png_handle_IEND(png_ptr, info_ptr, length);
             continue;
@@ -450,100 +453,112 @@ void __cdecl png_read_info(png_structp png_ptr, png_infop info_ptr)
 
         if (png_handle_as_unknown(png_ptr, png_ptr->chunk_name) != 0)
         {
-            if (PNG_CHUNK_IS(png_ptr->chunk_name, png_IDAT))
+            if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_IDAT))
                 png_ptr->mode |= PNG_HAVE_IDAT;
             png_handle_unknown(png_ptr, info_ptr, length);
-            if (PNG_CHUNK_IS(png_ptr->chunk_name, png_PLTE))
-            {
+            if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_PLTE))
                 png_ptr->mode |= PNG_HAVE_PLTE;
-                continue;
+            else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_IDAT))
+            {
+                if ((png_ptr->mode & PNG_HAVE_IHDR) == 0)
+                    png_error(png_ptr, "Missing IHDR before IDAT");
+                else if (png_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
+                         (png_ptr->mode & PNG_HAVE_PLTE) == 0)
+                    png_error(png_ptr, "Missing PLTE before IDAT");
+                break;
             }
-            if (!PNG_CHUNK_IS(png_ptr->chunk_name, png_IDAT))
-                continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_PLTE))
-        {
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_PLTE))
             png_handle_PLTE(png_ptr, info_ptr, length);
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_IDAT))
+        {
+            if ((png_ptr->mode & PNG_HAVE_IHDR) == 0)
+                png_error(png_ptr, "Missing IHDR before IDAT");
+            else if (png_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
+                     (png_ptr->mode & PNG_HAVE_PLTE) == 0)
+                png_error(png_ptr, "Missing PLTE before IDAT");
+            png_ptr->idat_size = length;
+            png_ptr->mode |= PNG_HAVE_IDAT;
+            break;
+        }
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_bKGD))
+        {
+            png_handle_bKGD(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_bKGD))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_cHRM))
         {
-            png_handle_bKGD(png_ptr, info_ptr);
+            png_handle_cHRM(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_cHRM))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_gAMA))
         {
-            png_handle_cHRM(png_ptr, info_ptr);
+            png_handle_gAMA(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_gAMA))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_hIST))
         {
-            png_handle_gAMA(png_ptr, info_ptr);
+            png_handle_hIST(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_hIST))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_oFFs))
         {
-            png_handle_hIST(png_ptr, info_ptr);
+            png_handle_oFFs(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_oFFs))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_pCAL))
         {
-            png_handle_oFFs(png_ptr, info_ptr);
+            png_handle_pCAL(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_pCAL))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_sCAL))
         {
-            png_handle_pCAL(png_ptr, info_ptr);
+            png_handle_sCAL(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_sCAL))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_pHYs))
         {
-            png_handle_sCAL(png_ptr, info_ptr);
+            png_handle_pHYs(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_pHYs))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_sBIT))
         {
-            png_handle_pHYs(png_ptr, info_ptr);
+            png_handle_sBIT(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_sBIT))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_sRGB))
         {
-            png_handle_sBIT(png_ptr, info_ptr);
+            png_handle_sRGB(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_sRGB))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_iCCP))
         {
-            png_handle_sRGB(png_ptr, info_ptr);
+            png_handle_iCCP(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_iCCP))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_sPLT))
         {
-            png_handle_iCCP(png_ptr, info_ptr);
+            png_handle_sPLT(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_sPLT))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tEXt))
         {
-            png_handle_sPLT(png_ptr, info_ptr);
+            png_handle_tEXt(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_tEXt))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tIME))
         {
-            png_handle_tEXt(png_ptr, info_ptr);
+            png_handle_tIME(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_tIME))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_tRNS))
         {
-            png_handle_tIME(png_ptr, info_ptr);
+            png_handle_tRNS(png_ptr, info_ptr, length);
             continue;
         }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_tRNS))
+        else if (PNG_CHUNK_IS_I(png_ptr->chunk_name, png_zTXt))
         {
-            png_handle_tRNS(png_ptr, info_ptr);
-            continue;
-        }
-        else if (PNG_CHUNK_IS(png_ptr->chunk_name, png_zTXt))
-        {
-            png_handle_zTXt(png_ptr, info_ptr);
+            png_handle_zTXt(png_ptr, info_ptr, length);
             continue;
         }
         else
@@ -552,22 +567,13 @@ void __cdecl png_read_info(png_structp png_ptr, png_infop info_ptr)
             continue;
         }
 
-        /* IDAT */
-        if ((png_ptr->mode & PNG_HAVE_IHDR) == 0)
-            png_error(png_ptr, "Missing IHDR before IDAT");
-        else if (png_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
-                 (png_ptr->mode & PNG_HAVE_PLTE) == 0)
-            png_error(png_ptr, "Missing PLTE before IDAT");
-        png_ptr->mode |= PNG_HAVE_IDAT;
-        png_ptr->idat_size = length;
-        return;
     } while (1);
 }
 
 // @ 0x0086bd90
 void __cdecl png_read_row(png_structp png_ptr, png_bytep row, png_bytep dsp_row)
 {
-    png_byte png_IDAT[8] = {'I', 'D', 'A', 'T'};
+    png_byte png_IDAT[5] = {'I', 'D', 'A', 'T', 0};
     png_uint_32 mask[14] = {0xff, 0x0f, 0xff, 0x33, 0xff, 0x55, 0xff,
                             0x80, 0x08, 0x88, 0x22, 0xaa, 0x55, 0xff};
     png_byte chunk_length[4];

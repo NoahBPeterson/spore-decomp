@@ -1102,7 +1102,34 @@ EA::ArgScript::PaintVarModifier::PaintVarModifier()
 // @ 0x0053cd80
 void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintEvalEntry& value)
 {
-    if (static_cast<uint32_t>(mpCapacity - mpEnd) < n) {
+    if (n <= static_cast<uint32_t>(mpCapacity - mpEnd)) {
+        if (n != 0) {
+            PaintEvalEntry saved(value);
+            uint32_t tail = static_cast<uint32_t>(mpEnd - position);
+            PaintEvalEntry* oldEnd = mpEnd;
+            if (n < tail) {
+                PaintEvalEntry* out;
+                UninitCopyEntries(&out, mpEnd - n, mpEnd, mpEnd, 0);
+                mpEnd = mpEnd + n;
+                PaintEvalEntry* src = oldEnd - n;
+                PaintEvalEntry* dst = oldEnd;
+                while (src != position) {
+                    --src;
+                    --dst;
+                    *dst = *src;
+                }
+                for (PaintEvalEntry* p = position; p != position + n; ++p)
+                    *p = saved;
+            } else {
+                UninitFillEntries(mpEnd, static_cast<int>(n - tail), &saved, 0);
+                mpEnd = mpEnd + (n - tail);
+                MoveBack(position, oldEnd, mpEnd);
+                mpEnd = mpEnd + tail;
+                for (PaintEvalEntry* p = position; p != oldEnd; ++p)
+                    *p = saved;
+            }
+        }
+    } else {
         uint32_t oldSize = static_cast<uint32_t>(mpEnd - mpBegin);
         uint32_t newCapacity = oldSize > 0 ? oldSize * 2 : 1;
         if (newCapacity <= oldSize + n)
@@ -1121,31 +1148,6 @@ void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintE
         mpBegin = newBegin;
         mpEnd = next;
         mpCapacity = newBegin + newCapacity;
-    } else if (n != 0) {
-        PaintEvalEntry saved(value);
-        uint32_t tail = static_cast<uint32_t>(mpEnd - position);
-        PaintEvalEntry* oldEnd = mpEnd;
-        if (n < tail) {
-            PaintEvalEntry* out;
-            UninitCopyEntries(&out, mpEnd - n, mpEnd, mpEnd, 0);
-            mpEnd = mpEnd + n;
-            PaintEvalEntry* src = oldEnd - n;
-            PaintEvalEntry* dst = oldEnd;
-            while (src != position) {
-                --src;
-                --dst;
-                *dst = *src;
-            }
-            for (PaintEvalEntry* p = position; p != position + n; ++p)
-                *p = saved;
-        } else {
-            UninitFillEntries(mpEnd, static_cast<int>(n - tail), &saved, 0);
-            mpEnd = mpEnd + (n - tail);
-            MoveBack(position, oldEnd, mpEnd);
-            mpEnd = mpEnd + tail;
-            for (PaintEvalEntry* p = position; p != oldEnd; ++p)
-                *p = saved;
-        }
     }
 }
 

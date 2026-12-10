@@ -560,23 +560,26 @@ void __cdecl FUN_00ba5fd0(int obj)
     float dup = *(float*)(obj + 0xb4);
     bool gt = 0.66f < dup;
     bool lt = dup < 0.34f;
-    for (int i = 100; ; ) {
-        if (--i < 0) {
-            *(float*)(obj + 0xb0) = save0;
-            *(float*)(obj + 0xb4) = dup;
-            return;
-        }
-        ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)obj, (void*)0, 0);
+    for (int i = 100; --i >= 0; ) {
+        int key[3];
+        key[0] = 0; key[1] = 0; key[2] = 0;
+        void* gen = SP_IDGenerator();
+        ((void (__thiscall*)(void*, int*, int, int, int, int, int))((void**)*(void**)gen)[1])(
+            gen, key, 0xb1b104, 0x84, 0, 0xb0, 0);
+        ((void (__thiscall*)(void*, void*, int))FUN_00b8dde0)((void*)obj, key, 0);
         void* g = FUN_00f48a80();
-        float tmp[2];
+        float tmp[4];
+        void** slot = *(void***)g + 2;
         int v = ((int (__thiscall*)(void*, void*))FUN_00b8d8e0)((void*)obj, tmp);
-        ((void (__thiscall*)(void*, int))((void**)*(void**)g)[2])(g, v);
-        *(float*)(obj + 0xb0) = tmp[1];
-        float f = tmp[0];
+        ((void (__thiscall*)(void*, int))*slot)(g, v);
+        *(float*)(obj + 0xb0) = tmp[3];
+        float f = tmp[2];
         *(float*)(obj + 0xb4) = f;
-        if ((0.66f < f) != gt || (f < 0.34f) != lt)
+        if ((0.66f < f) == gt && (f < 0.34f) == lt)
             return;
     }
+    *(float*)(obj + 0xb0) = save0;
+    *(float*)(obj + 0xb4) = dup;
 }
 
 // ---------------------------------------------------------------- 0x00ba6120

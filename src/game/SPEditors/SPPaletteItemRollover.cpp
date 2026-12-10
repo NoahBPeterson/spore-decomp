@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
 
 // Declaration-only base view. No object or vtable is emitted here.
 class cSPUIPropertyLayout {
@@ -32,9 +33,11 @@ class cRefObj3 {
   virtual void Release();  // +0x08
 };
 
-void* __cdecl SPUIHelpers_GetLayoutManager(int tag);                 // 0x00805070
-void* __fastcall cSPUILayoutManager_GetWorldMainWindow(void* self);  // 0x00810620
+cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager();          // 0x00805070
 void operator delete(void*);
+extern "C" void __fastcall FUN_008286d0(void* self);   // 0x008286d0 base layout ctor (this in ecx)
+extern "C" char g_13f9854[];   // 0x013f9854 vtable
+extern "C" char g_13f9844[];   // 0x013f9844 second vtable
 
 // ---- items of slice s005ecf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -80,8 +83,8 @@ class cSPPaletteItemRollover_s005e_cf80 {
 namespace SP {
 cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(bool flag)
 {
-  // Base layout ctor.
-  ((void (__thiscall*)(cSPPaletteItemRollover_s005e_cf80*))0x008286d0)(this);
+  // Base layout ctor (receiver in ecx).
+  FUN_008286d0(this);
   mWinPrice = 0;
   mWinVerbIcons = 0;
   mWinAbilityLines = 0;
@@ -89,19 +92,18 @@ cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(bool flag)
   mWinHeader = 0;
   mInfo = 0;
   mAbilities = 0;
+  mInitFlags = 0;
+  mField9c = 0;
+  mIconImageGroup = 0;
   mFieldA4 = 0;
   mFieldAc = 0;
+  *(void**)this = (void*)g_13f9854;
+  *(void**)((char*)this + 4) = (void*)g_13f9844;
   mFieldB0 = 0;
   mFieldB4 = 0;
-  *(void**)this = (void*)0x013f9854;
-  *(void**)((char*)this + 4) = (void*)0x013f9844;
   mFieldB8 = true;
   mFieldB9 = flag;
   mFieldBc = 0.0f;
-  mInitFlags = 0;
-  mField9c = 0;
-  mFieldA8 = 0;
-  mIconImageGroup = 0;
   ((cSPUIPropertyLayout*)this)->SetKey(L"EditorPaletteItemRollover", 0x40464100);
   ((cSPUIPropertyLayout*)this)->SetRootWindowId(0x5011ad2);
 }
@@ -152,8 +154,7 @@ uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
     mFieldAc = (int)layout->FindWindowByID(0x440b6b8, 1);
 
     if (vslot<int (__thiscall*)(void*)>(mWinPrice, 0x10)(mWinPrice) == 0) {
-      void* mgr = SPUIHelpers_GetLayoutManager(0x5b598f6);
-      void* world = cSPUILayoutManager_GetWorldMainWindow(mgr);
+      void* world = SPUIHelpers_GetLayoutManager()->GetWorldMainWindow(0x5b598f6);
       vslot<void (__thiscall*)(void*, void*)>(world, 0xd8)(world, mWinPrice);
     }
 

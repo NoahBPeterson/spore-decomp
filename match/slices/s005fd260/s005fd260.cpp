@@ -453,9 +453,9 @@ void AchievementNotifier::Update()
     void* a = *(void**)(t + 0x30);
     void* b = *(void**)(t + 0x34);
     if (a != b) {
-      void* elem = *(void**)((char*)b - 4);
-      if (elem != 0) ((SP::cSPPaletteItemUIHutStyle*)elem)->Init(0);
-      *(void**)(t + 0x34) = (char*)b - 4;
+      uint32_t id = *(uint32_t*)((char*)b - 4);
+      ((SP::cSPPaletteItemUIHutStyle*)this)->Init(id);
+      *(char**)(t + 0x34) = *(char**)(t + 0x34) - 4;
       *(int*)(t + 0x24) = 1;
       return;
     }

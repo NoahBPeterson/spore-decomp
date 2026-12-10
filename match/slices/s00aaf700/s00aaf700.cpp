@@ -2,6 +2,7 @@
 // emitter's color / alpha / scale / rotation curves at age/lifetime, builds a cTransform,
 // and writes a 3x4 scaled matrix plus an rgb+alpha record into the acquired vertex stream.
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 struct Vector3 {
@@ -335,9 +336,9 @@ struct cParticleStream
 // Particle helpers are members of the complete effect object (this - 8).
 struct cParticlesEffectCore
 {
-    cParticle* AllocParticle();                             // 0x00AAF630
+    cParticle* FUN_00aaf630();                             // 0x00AAF630
     bool InitParticle(cParticle* p);                        // 0x00AAEB90
-    void F58620(cParticle* p);                              // 0x00F58620
+    void FUN_00f58620(cParticle* p);                              // 0x00F58620
     void DestroyParticle(cParticle* p);                     // 0x00AAF670
     void SetPath(const float* data);                        // 0x00AA89D0
 };
@@ -428,9 +429,9 @@ bool __thiscall cParticlesEffectView::SetParameter(int opcode, const float* data
 
         while (mParticleCount < target)
         {
-            cParticle* p = core->AllocParticle();
+            cParticle* p = core->FUN_00aaf630();
             if (core->InitParticle(p))
-                core->F58620(p);
+                core->FUN_00f58620(p);
         }
 
         cParticle* p = mParticles.mpHead;
@@ -459,7 +460,7 @@ bool __thiscall cParticlesEffectView::SetParameter(int opcode, const float* data
     case 0x10:
         if (count != 2)
         {
-            int v = (int)data[2];
+            int v = SseRoundToInt(data[2]);   // retail: cvtss2si (round to nearest), not a truncating cast
             if (v != (int)mDesc->mByte131)
                 return false;
         }
@@ -534,9 +535,9 @@ bool __thiscall cParticlesEffectView::SetParameter(int opcode, const float* data
         cParticlesEffectCore* core = (cParticlesEffectCore*)((char*)this - 8);
         while (mParticleCount < target)
         {
-            cParticle* p = core->AllocParticle();
+            cParticle* p = core->FUN_00aaf630();
             if (core->InitParticle(p))
-                core->F58620(p);
+                core->FUN_00f58620(p);
         }
 
         cParticle* p = mParticles.mpHead;

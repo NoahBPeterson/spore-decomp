@@ -1031,6 +1031,10 @@ struct BannerList {
   char padE4[0x14c - 0xe4];
   void* m14C;  // +0x14c
   bool Match(void* arg);   // 0x00ba6e00
+  void FUN_00ba6cf0();     // 0x00ba6cf0
+};
+struct CivDataHost {
+  void* FUN_005c65e0();    // 0x005c65e0 cCivData::GetCities (thiscall)
 };
 struct GMStub {
   void M50(int a, int b);   // 0xb5b800-dispatch: vt[3]
@@ -1125,7 +1129,6 @@ void  FUN_00c71910(void* p);                 // 0x00c71910
 void  FUN_00c8b7d0(void* p);                 // 0x00c8b7d0
 void  FUN_00c33580(void* p);                 // 0x00c33580
 void* SP_NounManager_GetCurrentTerrainSphere(void* nm); // 0x00f67d90
-void  FUN_00ba6cf0(void* self);              // 0x00ba6cf0
 void  FUN_00bb9bb0(void* p, int x);          // 0x00bb9bb0
 void  FUN_00bb9be0(void* p, int x);          // 0x00bb9be0
 int   FUN_00801920(void* p);                 // 0x00801920
@@ -1286,17 +1289,17 @@ namespace SP {
 }
 struct VRandom { double RandomDoubleUniform(); };
 extern VRandom sMathRandom;   // 0x16... _sMathRandom
-static const float kAxisX[3] = { 1.0f, 0.0f, 0.0f };   // 0x156c52c
-static const float kAxisZ[3] = { 0.0f, 0.0f, 1.0f };   // 0x156c538
-static const float kfDegToRad = 0.017453292f;   // 0x1465eb0
-static const float kfHalf = 0.5f;               // 0x1471064
-static const float kfMaxInclination = 89.0f;    // 0x1466024
-static const float kfWeightMax = 0.99f;         // 0x13ef480
-static const float kfEpsilon = 1e-8f;           // 0x13ec4b8
-static const float kfDensityDefault = 100.0f;   // 0x13ec4d0
-static const float kfDensityGas = 10.0f;        // 0x1473c70
-static const float kfVolumeScaleRocky = 0.001f; // 0x13f9428
-static const float kfVolumeScaleStar = 1e-6f;   // 0x13f11c8
+extern float g_156c52c[6];                      // 0x156c52c: X axis (1,0,0), then Z axis (0,0,1) at 0x156c538
+extern float g_1465eb0;                         // 0x1465eb0: degrees to radians
+extern float g_1471064;                         // 0x1471064: 0.5
+extern float g_1466024;                         // 0x1466024: 89.0, inclination limit
+extern float g_13ef480;                         // 0x13ef480: 0.99, weight limit
+extern float g_13ec4b8;                         // 0x13ec4b8: 1e-8, vector length epsilon
+extern float g_13ec4d0;                         // 0x13ec4d0: 100.0, star density default
+extern float g_1473c70;                         // 0x1473c70: 10.0, planet density default
+extern float g_13f9428;                         // 0x13f9428: 0.001, planet volume scale
+extern float g_13f11c8;                         // 0x13f11c8: 1e-6, star volume scale
+extern float g_1485378;                         // 0x1485378: 0.0
 typedef void (__thiscall* VCall1)(void*);
 static inline void StarBody_Release(void* o)
 {
@@ -3289,11 +3292,11 @@ int FUN_00ba6ab0(unsigned* flags)
 }
 
 // @ 0x00ba6cf0
-void FUN_00ba6cf0(BannerList* self)
+void BannerList::FUN_00ba6cf0()
 {
-  int n = (int)(((char*)self->mCC - (char*)self->mC8)) / 0x14;
+  int n = (int)(((char*)mCC - (char*)mC8)) / 0x14;
   for (int i = 0; i < n; ++i) {
-    char* grp = (char*)self->mC8 + i * 0x14;
+    char* grp = (char*)mC8 + i * 0x14;
     void** begin = *(void***)(grp + 0);
     int cnt = ((int)*(void***)(grp + 4) - (int)begin) >> 2;
     for (int j = 0; j < cnt; ++j) {
@@ -3346,7 +3349,7 @@ int __stdcall FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
         boundary = w;
         if (maxGroups != 0 && group > maxGroups) return w;
       }
-      void* cities = FUN_005c65e0((void*)vec[i]);
+      void* cities = ((CivDataHost*)((int*)vec[0])[i])->FUN_005c65e0();
       w = FUN_00ba6b40(vec, w, cities, threshold);
     }
   }
@@ -3821,7 +3824,7 @@ void ModelWorldCheatExecute(char* self)
 
     void* nm = SP_NounManager();
     char* sphere = (char*)SP_NounManager_GetCurrentTerrainSphere(nm);
-    FUN_00ba6cf0(self);
+    ((BannerList*)self)->FUN_00ba6cf0();
 
     bool cond = g_0168964c < 0x21000f;
 
@@ -3992,33 +3995,34 @@ void ElemCSortHeap(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, cons
 // @ 0x00ba8650
 float* RandomConeDirection(float* out, float spread)
 {
-    float r1 = DAT_01689c4c * (float)RandomDoubleUniform(&g_sMathRandom);
-    float a = (float)RandomDoubleUniform(&g_sMathRandom) * spread * 0.5f;
+    float r1 = DAT_01689c4c * (float)SP::sMathRandom.RandomDoubleUniform();
+    double a = SP::sMathRandom.RandomDoubleUniform() * spread;
+    a = a * DAT_01471064;
     float b = r1 * DAT_01471064;
 
-    float sinA = sinf(a);
-    float cosA = cosf(a);
-    float sinB = sinf(b);
-    float cosB = cosf(b);
+    float w = (float)(DAT_0156c52c * sin(a));
+    float u = (float)(DAT_0156c530 * sin(a));
+    float v = (float)(sin(a) * DAT_0156c534);
+    float cosA = (float)cos(a);
+    float sinB = (float)sin((double)b);
+    float cosB = (float)cos((double)b);
 
     float x = DAT_0156c538 * sinB;
     float y = DAT_0156c53c * sinB;
     float z = DAT_0156c540 * sinB;
-    float w = sinA * DAT_0156c52c;
-    float u = sinA * DAT_0156c530;
-    float v = sinA * DAT_0156c534;
 
-    float c0 = z * u - y * v;
-    float c1 = x * v - z * w;
-    float c2 = y * w - x * u;
+    float c[3];
+    c[0] = z * u - y * v;
+    c[1] = x * v - z * w;
+    c[2] = y * w - x * u;
 
-    out[0] = (x * cosA + cosB * w) + c0;
-    out[1] = (y * cosA + cosB * u) + c1;
-    out[2] = (z * cosA + cosB * v) + c2;
-    out[3] = cosB * cosA - ((z * v + y * u) + x * w);
+    float q[4];
+    q[0] = (x * cosA + cosB * w) + c[0];
+    q[1] = (y * cosA + cosB * u) + c[1];
+    q[2] = (z * cosA + cosB * v) + c[2];
+    q[3] = cosB * cosA - ((z * v + y * u) + x * w);
 
-    void* r = FUN_0059aed0(&c0, &DAT_0156c538, out);
-    float* rr = (float*)r;
+    float* rr = (float*)FUN_0059aed0(c, &DAT_0156c538, q);
     out[0] = rr[0];
     out[1] = rr[1];
     out[2] = rr[2];
@@ -4104,7 +4108,7 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
 
     // Split the requested feature amount between p4 and p5.
     float feat = p5 - p4;
-    if (feat > 0.0f) {
+    if (feat > g_1485378) {
         float t = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)feat);
         if (t > feat) t = feat;
         if (t < 0.0f) t = 0.0f;
@@ -4121,8 +4125,8 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     // Inclination (degrees, clamped) converted to radians.
     float incl = FUN_010431e0(mpProperties, 0x1960001);
     if (incl < 0.0f) incl = 0.0f;
-    if (incl > kfMaxInclination) incl = kfMaxInclination;
-    incl *= kfDegToRad;
+    if (incl > g_1466024) incl = g_1466024;
+    incl *= g_1465eb0;
 
     // Random full turn, then a spin angle uniformly inside [-incl, incl].
     float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
@@ -4131,15 +4135,15 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     float spin = (float)(SP::sMathRandom.RandomDoubleUniform() * ((double)hi - (double)lo) + (double)lo);
     if (spin >= hi) spin = hi;
     else if (spin < lo) spin = lo;
-    float half1 = spin * kfHalf;
-    float half2 = turn * kfHalf;
+    float half1 = spin * g_1471064;
+    float half2 = turn * g_1471064;
 
     float s1 = (float)sin((double)half1), c1 = (float)cos((double)half1);
     float s2 = (float)sin((double)half2), c2 = (float)cos((double)half2);
 
     // q = (axisZ * sin2, cos2) * (axisX * sin1, cos1)
-    float x0 = kAxisX[0] * s1, x1 = kAxisX[1] * s1, x2 = kAxisX[2] * s1;
-    float z0 = kAxisZ[0] * s2, z1 = kAxisZ[1] * s2, z2 = kAxisZ[2] * s2;
+    float x0 = g_156c52c[0] * s1, x1 = g_156c52c[1] * s1, x2 = g_156c52c[2] * s1;
+    float z0 = g_156c52c[0+3] * s2, z1 = g_156c52c[1+3] * s2, z2 = g_156c52c[2+3] * s2;
     float q[4];
     q[0] = (c2 * x0 + c1 * z0) + (z1 * x2 - z2 * x1);
     q[1] = (c2 * x1 + c1 * z1) + (z2 * x0 - z0 * x2);
@@ -4148,15 +4152,15 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
 
     // Surface normal: rotate the Z axis; tangent frame: rotate the X axis.
     float up[3];
-    FUN_0059aed0(up, (void*)kAxisZ, q);
+    FUN_0059aed0(up, (void*)(g_156c52c + 3), q);
     *(float*)(o + 4)  = up[0];
     *(float*)(o + 8)  = up[1];
     *(float*)(o + 12) = up[2];
 
     float side[3];
-    FUN_0059aed0(side, (void*)kAxisX, q);
+    FUN_0059aed0(side, (void*)g_156c52c, q);
     float lenSq = (side[0] * side[0] + side[2] * side[2]) + side[1] * side[1];
-    float inv = (float)(1.0 / sqrt((double)(lenSq + kfEpsilon)));
+    float inv = (float)(1.0 / sqrt((double)(lenSq + g_13ec4b8)));
     *(float*)(o + 0x14) = (inv * side[0]) * p4;
     *(float*)(o + 0x18) = (inv * side[1]) * p4;
     *(float*)(o + 0x1c) = (inv * side[2]) * p4;
@@ -4164,22 +4168,22 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     // Density weight: the smaller of the property and the radius ratio.
     float w1 = FUN_010431e0(mpProperties, 0x1960000);
     if (w1 < 0.0f) w1 = 0.0f;
-    if (w1 > kfWeightMax) w1 = kfWeightMax;
+    if (w1 > g_13ef480) w1 = g_13ef480;
     float ratio = (p5 - p4) / (p4 + p5);
     if (ratio < 0.0f) ratio = 0.0f;
-    if (ratio > kfWeightMax) ratio = kfWeightMax;
+    if (ratio > g_13ef480) ratio = g_13ef480;
     *(float*)(o + 0x10) = (w1 <= ratio) ? w1 : ratio;
 
     if (p6 == 0) {
         float mass = FUN_00c841a0(FUN_00801920(system, 0));
-        float density = GetPropertyFloat(mpProperties, 0x1960021, kfDensityDefault);
+        float density = GetPropertyFloat(mpProperties, 0x1960021, g_13ec4d0);
         float dm = density / mass;
-        *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * kfVolumeScaleStar));
+        *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * g_13f11c8));
     } else {
         int kind = *(int*)((char*)p6 + 0x28);
         uint32_t key = 0x1960020u + (kind != 1 ? 0x3bb977bu : 0u);
-        float density = GetPropertyFloat(mpProperties, key, kfDensityGas);
-        *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * kfVolumeScaleRocky));
+        float density = GetPropertyFloat(mpProperties, key, g_1473c70);
+        *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * g_13f9428));
     }
     FUN_00fe8450(out, 0);
 }
@@ -4192,10 +4196,10 @@ void FUN_00ba91b0(void* self, void* star)
     void* props = *(void**)((char*)self + 0x1a4);
 
     float f = FUN_010431e0(props, 0x1960010);
-    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= 89.0f) a = 89.0f;
+    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= g_1466024) a = g_1466024;
 
-    double d = 0.0;
-    float* v = (float*)FUN_00ba8650(&d, a * 0.017453292f);
+    float cone[3] = { 0.0f, 0.0f, 0.0f };
+    float* v = (float*)FUN_00ba8650(cone, a * g_1465eb0);
     *(float*)(p + 0x9c) = v[0];
     *(float*)(p + 0xa0) = v[1];
     *(float*)(p + 0xa4) = v[2];
@@ -4456,31 +4460,42 @@ bool SaveAreaHasType(IGameSave* pSave, const char* pCommandLine, const char* pFi
 }
 
 // @ 0x00ba9bc0
+// A wide string with eastl's destructor: frees only a heap buffer (more than one character of capacity).
+struct HdbString {
+    wchar_t16* mpBegin;
+    wchar_t16* mpEnd;
+    wchar_t16* mpCapacityEnd;
+    HdbString() {}
+    HdbString(const wchar_t16* pStr) {
+        mpBegin = 0; mpEnd = 0; mpCapacityEnd = 0;
+        RangeInitialize(pStr);
+    }
+    ~HdbString() {
+        if ((mpCapacityEnd - mpBegin) > 1 && mpBegin != 0)
+            delete[] mpBegin;
+    }
+    void RangeInitialize(const wchar_t16* pStr);                        // 0x00579a90
+    void assign(const wchar_t16* pFirst, const wchar_t16* pLast);       // 0x00423650
+};
 bool StarManager_HasDatabaseFile()
 {
-    cWideString namesA;
-    cWideString namesB;
-    namesA.RangeInitialize(GetSaveArea(0x4729a47)->v28());
-    namesB.RangeInitialize(GetSaveArea(0x4729a47)->v28());
+    HdbString namesA(GetSaveArea(0x4729a47)->v28());
+    HdbString namesB(GetSaveArea(0x4729a47)->v28());
 
-    cWideString joined;
-    cWideString* pResult = PathJoin(&joined, &namesA, gDbReadInitiated);
-    if (pResult != &namesA) namesA.assign(pResult->mpBegin, pResult->mpEnd);
-    delete[] joined.mpBegin;
-
-    pResult = PathJoin(&joined, &namesB, gDbReadCompleted);
-    if (pResult != &namesB) namesB.assign(pResult->mpBegin, pResult->mpEnd);
-    delete[] joined.mpBegin;
-
-    if (!FileExists(namesA.mpBegin)) {
-        delete[] namesB.mpBegin;
-        delete[] namesA.mpBegin;
-        return true;
+    {
+        HdbString joined;
+        HdbString* pResult = (HdbString*)PathJoin((cWideString*)&joined, (const cWideString*)&namesA, gDbReadInitiated);
+        if (pResult != &namesA) namesA.assign(pResult->mpBegin, pResult->mpEnd);
     }
-    bool bHasCompleted = FileExists(namesB.mpBegin);
-    delete[] namesB.mpBegin;
-    delete[] namesA.mpBegin;
-    return bHasCompleted;
+    {
+        HdbString joined;
+        HdbString* pResult = (HdbString*)PathJoin((cWideString*)&joined, (const cWideString*)&namesB, gDbReadCompleted);
+        if (pResult != &namesB) namesB.assign(pResult->mpBegin, pResult->mpEnd);
+    }
+
+    if (!FileExists(namesA.mpBegin))
+        return true;
+    return FileExists(namesB.mpBegin);
 }
 
 // @ 0x00ba9d60

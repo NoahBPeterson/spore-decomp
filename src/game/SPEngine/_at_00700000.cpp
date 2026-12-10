@@ -6,6 +6,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
 extern "C" char g_140c460[];
+extern "C" char g_140c464[];
+extern "C" char g_13ebcdc[];
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -187,13 +189,13 @@ int CellAccessor::Get(int* out)
 CellArray::CellArray(const SpCellRecord* src, unsigned n)
 {
     f04 = 0;
-    vt = (void*)0x140c460;
+    vt = (void*)g_140c460;
     unsigned __int64 sz = (unsigned __int64)n * 0xa0u;
     unsigned size = (unsigned)sz | (unsigned)-(int)((sz >> 32) != 0);
     data = (SpCellRecord*)operator_new(size, 0x10, 0, "Graphics", 0, 0, 0, 0);
     count = n;
     FUN_011e073e(data, 0, n * 0xa0);
-    for (unsigned i = 0; i < n; i++)
+    for (int i = 0; i < (int)n; i++)
         new (&data[i]) SpCellRecord(src[i]);
 }
 
@@ -212,13 +214,13 @@ void* CellArray::Destroy(unsigned flags)
 // @ 0x007004d0
 cCellList* cCellList::Construct()
 {
-    vt = (void*)0x13ebcdc;
+    vt = (void*)g_13ebcdc;
     _InterlockedExchange(&f004, 0);
     f008 = 0;
     f00c = 0;
     f010 = 0;
     f014 = 0;
-    vt = (void*)0x140c464;
+    vt = (void*)g_140c464;
 
     v018.f14 = 0;
     v018.begin = v018.buf;

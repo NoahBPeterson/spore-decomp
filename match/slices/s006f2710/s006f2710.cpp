@@ -364,23 +364,8 @@ EA::Swarm::cResourcesBase::cResourcesBase()
 {
 }
 
-cEffectsResources* __fastcall Ctor2fb0(cEffectsResources* this_)
-{
-    this_->mpVtbl = g_baseVtable;
-    this_->mA14 = kOne;
-    this_->mA18 = kTwo;
-    this_->mTableA.mBucketCount = 1;
-    this_->mTableA.mBuckets = g_emptyBucketArray;
-    this_->mTableA.mElementCount = 0;
-    this_->mA1c = 0.0f;
-    this_->mB34 = kOne;
-    this_->mB38 = kTwo;
-    this_->mTableB.mElementCount = 0;
-    this_->mB3c = 0.0f;
-    this_->mTableB.mBucketCount = 1;
-    this_->mTableB.mBuckets = g_emptyBucketArray;
-    return this_;
-}
+// retail's cResourcesBase constructor (above), called as a separate function by the derived constructors
+extern "C" cEffectsResources* __fastcall FUN_006f2fb0(cEffectsResources* this_);   // 0x006f2fb0
 
 // @ 0x006f2e80
 EA::Swarm::cResourcesBase::~cResourcesBase() {
@@ -427,7 +412,7 @@ void __fastcall Dtor3030(cEffectsResources* this_)
 // @ 0x006f31b0
 cEffectsResources* __fastcall Ctor31b0(cEffectsResources* this_)
 {
-    Ctor2fb0(this_);
+    FUN_006f2fb0(this_);
     this_->mpSecA = g_abilityVtable;
     this_->mRefCount = 0;
     this_->mpSecB = g_refcountVtable;

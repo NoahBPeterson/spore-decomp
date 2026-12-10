@@ -8,6 +8,7 @@
 // item through the two placement helpers.
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 #pragma pack(push, 4)
 
@@ -24,17 +25,12 @@ inline float ClampF(float v, float lo, float hi)
 // Rounding float->int (cvtss2si, current MXCSR rounding).
 inline int RoundToInt(float f)
 {
-    int r;
-    __asm {
-        cvtss2si eax, f
-        mov r, eax
-    }
-    return r;
+    return SseRoundToInt(f);
 }
 
 struct RandomLinearCongruential {
-    int    RandomUint32Uniform(uint32_t n);     // 0x00A68FB0
-    double RandomDoubleUniform();               // 0x009360D0
+    int    RandomUint32Uniform(uint32_t n);     // 0x00a68fb0
+    double RandomDoubleUniform();               // 0x009360d0
 };
 extern RandomLinearCongruential sMathRandom;    // 0x01601760
 
@@ -46,18 +42,18 @@ struct Interval {       // 12 bytes
 // Minimal EASTL-style vectors (begin, end, capacity) with out-of-line grow/reserve.
 struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCap;
-    void reserve(int n);                                // 0x004E0880
+    void reserve(int n);                                // 0x004e0880
     void push_back_slow(float* pEnd, const float* v);   // 0x00455660
 };
 struct IntVec {
     int* mpBegin; int* mpEnd; int* mpCap;
-    void reserve(int n);                                // 0x00D01790
-    void push_back_slow(int* pEnd, const int* v);       // 0x00B96600
+    void reserve(int n);                                // 0x00d01790
+    void push_back_slow(int* pEnd, const int* v);       // 0x00b96600
 };
 struct IntervalVec {
     Interval* mpBegin; Interval* mpEnd; Interval* mpCap;
-    void reserve(int n);                                // 0x00BAA200
-    void push_back_slow(Interval* pEnd, const Interval* v);   // 0x00BAA530
+    void reserve(int n);                                // 0x00baa200
+    void push_back_slow(Interval* pEnd, const Interval* v);   // 0x00baa530
 };
 
 struct LayoutItem {
@@ -71,31 +67,31 @@ struct LayoutContainer {
     char pad[0xAC];
     uint8_t count;                  // +0xAC
     int         GetMode();          // 0x00801920
-    LayoutItem* GetItem(int i);     // 0x00BBAA60
+    LayoutItem* GetItem(int i);     // 0x00bbaa60
 };
 
-extern float gParam0;       // 0x0156C490
-extern float gParam1;       // 0x0156C494
-extern float gParam2;       // 0x0156C498
-extern float gTailExtra;    // 0x0156C49C
-extern float gSubLo;        // 0x0156C4A0
-extern float gSubHi;        // 0x0156C4A4
-extern float gKindWidth[4]; // 0x01465E94
+extern float gParam0;       // 0x0156c490
+extern float gParam1;       // 0x0156c494
+extern float gParam2;       // 0x0156c498
+extern float gTailExtra;    // 0x0156c49c
+extern float gSubLo;        // 0x0156c4a0
+extern float gSubHi;        // 0x0156c4a4
+extern float gKindWidth[4]; // 0x01465e94
 
-float  GetModeParam(int mode, int which);                       // 0x00C84C60 cdecl
-float* GetKindRange(float* out, int mode, int type, float w);   // 0x00BA68F0 cdecl
-float  PickInRange(float* range);                               // 0x004DF2D0 cdecl
-bool   IntervalLess(const Interval& a, const Interval& b);      // 0x00B72560
-void operator delete[](void* p);                                 // 0x00F47380
+float  GetModeParam(int mode, int which);                       // 0x00c84c60 cdecl
+float* GetKindRange(float* out, int mode, int type, float w);   // 0x00ba68f0 cdecl
+float  PickInRange(float* range);                               // 0x004df2d0 cdecl
+bool   IntervalLess(const Interval& a, const Interval& b);      // 0x00b72560
+void operator delete[](void* p);                                 // 0x00f47380
 typedef bool (*IntervalCmp)(const Interval&, const Interval&);
-void   IntroLoop(Interval* first, Interval* last, int depth, IntervalCmp cmp);   // 0x00BABD30
-void   InsertionSort(Interval* first, Interval* last, IntervalCmp cmp);          // 0x00BA77E0
-void   UnguardedInsertion(Interval* first, Interval* last, IntervalCmp cmp);    // 0x00BA7880
+void   IntroLoop(Interval* first, Interval* last, int depth, IntervalCmp cmp);   // 0x00babd30
+void   InsertionSort(Interval* first, Interval* last, IntervalCmp cmp);          // 0x00ba77e0
+void   UnguardedInsertion(Interval* first, Interval* last, IntervalCmp cmp);    // 0x00ba7880
 
 struct LayoutPass {
-    void PlaceItem(LayoutContainer* c, void* sub, float a, float b, LayoutItem* prev);                // 0x00BA8C40
-    void PlaceExtra(LayoutItem* item, LayoutContainer* c, LayoutItem* prev, int a, int b);            // 0x00BADAE0
-    void Run(LayoutContainer* c);                                                                     // 0x00BAFAE0
+    void PlaceItem(LayoutContainer* c, void* sub, float a, float b, LayoutItem* prev);                // 0x00ba8c40
+    void PlaceExtra(LayoutItem* item, LayoutContainer* c, LayoutItem* prev, int a, int b);            // 0x00badae0
+    void Run(LayoutContainer* c);                                                                     // 0x00bafae0
 };
 
 // Random value between base and target (target has priority, then base).

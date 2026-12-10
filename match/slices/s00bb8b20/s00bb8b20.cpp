@@ -409,6 +409,7 @@ struct cStarManager
     bool LoadStarDatabase();
 };
 
+// @ 0x00bb8b20
 bool cStarManager::LoadStarDatabase()
 {
     if (!CanLoad())

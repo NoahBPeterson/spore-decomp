@@ -65,11 +65,17 @@ struct SystemAT;
 SystemAT* FUN_00a206f0();                      // EA::Audio::GetSystemAT
 void* FUN_00a16ad0(u32 size);
 struct PAggC {
-    PAggC(int id); // 0x00a16d00
+    PAggC(int group); // 0x00a16d00 (retail passes the owning Group in this int)
+    void SetMessageServer(u32 id);   // 0x00a16a30 (stores at +0x5c)
+    void SetMethod(void* handle);    // 0x00a16a90 (stores at +0x54)
 };
-void  FUN_00a16a30(void* self, void* server);
-void  FUN_00a16a90(void* self, void* v);
-void  FUN_00a136f0(void* out, void* key, int unused);
+struct AggInsertResult { PHNode* node; PHNode** bucket; bool inserted; };
+struct AggPair { u32 key; void* value; };   // value is ref-counted: AddRef = vtable[0], Release = vtable[1]
+struct AggIterator {
+    PHNode*  mpNode;
+    PHNode** mpBucket;
+    AggIterator() {}          // non-trivial: returned through a hidden pointer, as retail does
+};
 struct PHTable_s00a1_3fc0 {
     u32      m00;
     PHNode** mpBuckets;        // +0x04
@@ -86,6 +92,9 @@ struct PHTable_s00a1_3fc0 {
     void*    mpInline;         // +0x30
 
     void FreeBuckets(PHNode** buckets, u32 count);  // 0x00a24480 (PHTable::FreeBuckets)
+    AggIterator find(const u32& key) const;         // 0x00645ed0
+    AggIterator begin();                            // 0x00594410
+    AggInsertResult* Insert(AggInsertResult* out, const AggPair* pair, bool unused);  // 0x00a136f0
     ~PHTable_s00a1_3fc0();
 };
 PHTable_s00a1_3fc0::~PHTable_s00a1_3fc0()
@@ -408,50 +417,53 @@ bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
     if (handle == 0)
         return false;
 
-    PHNode** b = mAggregates.mTable.mpBuckets;
-    PHNode* n = b[0];
-    unsigned bi = 0;
-    if (!n) {
-        do { n = b[++bi]; } while (!n);
-    }
-    PHNode* end = b[mAggregates.mTable.mnBucketCount];
-    void* obj;
-    if (n != end) {
-        obj = n->value;
-        if (obj) {
-            ((void (__thiscall*)(void*))(*(void***)obj)[0x00 / 4])(obj);
+    PAggC* obj = 0;
+    void* sub;
+    AggIterator it = mAggregates.mTable.find(id);
+    if (it.mpNode != mAggregates.mTable.mpBuckets[mAggregates.mTable.mnBucketCount]) {
+        void* found = it.mpNode->value;
+        if (found) {
+            ((void (__thiscall*)(void*))(*(void***)found)[0x00 / 4])(found);
+            obj = (PAggC*)found;
         }
-        ((void (__thiscall*)(void*, void*))(*(void***)obj)[0x10 / 4])(obj, prim);
+        sub = (char*)obj + 4;
+        ((void (__thiscall*)(void*, void*))(*(void***)sub)[0x10 / 4])(sub, prim);
     } else {
         void* mem = FUN_00a16ad0(0x6c);
-        obj = 0;
+        PAggC* fresh = 0;
         if (mem)
-            obj = (void*)new (mem) PAggC(id);
-        if (obj) {
-            ((void (__thiscall*)(void*))(*(void***)obj)[0x00 / 4])(obj);
+            fresh = new (mem) PAggC((int)this);
+        if (fresh) {
+            ((void (__thiscall*)(void*))(*(void***)fresh)[0x00 / 4])(fresh);
+            obj = fresh;
         }
-        FUN_00a16a30(obj, handle);
-        FUN_00a16a90(obj, handle);
-        ((void (__thiscall*)(void*, void*))(*(void***)obj)[0x10 / 4])(obj, prim);
+        obj->SetMessageServer(id);
+        obj->SetMethod(handle);
+        sub = (char*)obj + 4;
+        ((void (__thiscall*)(void*, void*))(*(void***)sub)[0x10 / 4])(sub, prim);
         ((void (__thiscall*)(void*))(*(void***)obj)[0x10 / 4])(obj);
-        FUN_00a136f0(&mAggregates, &id, 0);
+        AggPair pair;
+        pair.key = id;
+        pair.value = obj;
+        ((void (__thiscall*)(void*))(*(void***)obj)[0x00 / 4])(obj);
+        AggInsertResult res;
+        mAggregates.mTable.Insert(&res, &pair, false);
+        if (pair.value)
+            ((void (__thiscall*)(void*))(*(void***)pair.value)[0x04 / 4])(pair.value);
     }
 
-    int r = ((int (__thiscall*)(void*))(*(void***)obj)[0x18 / 4])(obj);
+    int r = ((int (__thiscall*)(void*))(*(void***)sub)[0x18 / 4])(sub);
     if (r == 1) {
         ((void (__thiscall*)(void*, int))(*(void***)obj)[0x2c / 4])(obj, 1);
-        PHNode** b2 = mMixees.mTable.mpBuckets;
-        PHNode* n2 = b2[0];
-        unsigned bi2 = 0;
-        if (!n2) {
-            do { n2 = b2[++bi2]; } while (!n2);
-        }
-        PHNode* end2 = b2[mMixees.mTable.mnBucketCount];
+        AggIterator mi = mMixees.mTable.begin();
+        PHNode* end2 = mMixees.mTable.mpBuckets[mMixees.mTable.mnBucketCount];
+        PHNode* n2 = mi.mpNode;
+        PHNode** bk = mi.mpBucket;
         while (n2 != end2) {
             void* v = n2->value;
-            ((void (__thiscall*)(void*, void*))(*(void***)v)[0x18 / 4])(v, obj);
+            ((void (__thiscall*)(void*, u32, void*))(*(void***)v)[0x18 / 4])(v, id, obj);
             n2 = n2->next;
-            if (!n2) { do { n2 = b2[++bi2]; } while (!n2); }
+            while (!n2) n2 = *++bk;
         }
     }
     ((void (__thiscall*)(void*))(*(void***)obj)[0x04 / 4])(obj);

@@ -22,6 +22,7 @@ extern "C" char g_1466058[];
 extern "C" char g_1466050[];
 extern "C" char g_1466040[];
 extern "C" char g_13eb394[];
+extern "C" char g_13eb428[];
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -183,97 +184,96 @@ struct StarVec {
     void FUN_00babb70(void* pPos, u32 n, const void* pValue);
 };
 
+void  __cdecl FUN_00b2ac90(void* pDest, u32 n, const void* pValue, void* pHint);               // 0x00b2ac90
+void* __cdecl FUN_00829110(void* pOut, void* pFirst, void* pLast, void* pDest, void* pHint);   // 0x00829110
+void  __cdecl FUN_00ac97a0(void* pFirst, void* pLast, void* pDestEnd);                         // 0x00ac97a0
+void  __cdecl FUN_00ea0350(void* pFirst, void* pLast, const void* pValue);                     // 0x00ea0350
+void* __cdecl FUN_00f473a0(u32 nSize, void* pName, int a, int b, void* pFile, int nLine);       // 0x00f473a0
+void  __cdecl FUN_00f47380(void* pMem);                                                          // 0x00f47380
+void* __cdecl FUN_011e0744(void* pDst, const void* pSrc, u32 nBytes);                          // 0x011e0744
+extern "C" char g_13ebb38[];
+extern "C" char g_13f09b4[];
+
 // @ 0x00babb70
-// eastl::vector<T>::insert(position, n, value).  Out-of-line algorithm helpers
-// are the same ones the sibling slices use.
+// eastl::vector<AutoRefCount<T>>::insert(position, n, value).  The refcounted value is copied by pointer, so
+// pValue points at the smart pointer to fill with; the room path takes its own reference first.
 void StarVec::FUN_00babb70(void* pPos, u32 n, const void* pValue)
 {
-    if (n == 0)
-        return;
-    u32 nFree = (u32)((u8*)mpCapacity - (u8*)mpEnd) / 4;
-    if (n > nFree) {
-        u32 nOld   = (u32)((u8*)mpEnd - (u8*)mpBegin) / 4;
+    void* pSlot;
+    if (n <= (u32)(mpCapacity - mpEnd)) {
+        if (n == 0)
+            return;
+        // enough room: hold one reference to the value, then shift the tail.
+        void* pVal = *(void**)pValue;
+        RefAddRef(pVal);
+        u32 nTail = (u32)(mpEnd - (void**)pPos);
+        void** pOldEnd = mpEnd;
+        if (n < nTail) {
+            void** pShift = pOldEnd - n;
+            FUN_00829110(&pSlot, pShift, pOldEnd, pOldEnd, pPos);
+            mpEnd += n;
+            FUN_00ac97a0(pPos, pShift, pOldEnd);
+            FUN_00ea0350(pPos, (u8*)pPos + n * 4, &pVal);
+        } else {
+            FUN_00b2ac90(pOldEnd, n - nTail, &pVal, pPos);
+            mpEnd += n - nTail;
+            FUN_00829110(&pSlot, pPos, pOldEnd, mpEnd, pPos);
+            mpEnd += nTail;
+            FUN_00ea0350(pPos, pOldEnd, &pVal);
+        }
+        RefRelease(pVal);
+    } else {
+        u32 nOld    = (u32)(mpEnd - mpBegin);
         u32 nNewCap = nOld > 0 ? nOld * 2 : 1;
         if (nOld + n > nNewCap)
             nNewCap = nOld + n;
-        void** pNew = 0;
+        void* pNew = 0;
         if (nNewCap)
-            pNew = (void**)EAAlloc(nNewCap * 4, "Simulator", 0, 0,
-                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            pNew = FUN_00f473a0(nNewCap * 4, (void*)g_13f09b4, 0, 0, (void*)g_13ebb38, 0xd1);
         u32 nPrefix = (u32)((u8*)pPos - (u8*)mpBegin);
-        void** pMid = (void**)((u8*)MemMove(pNew, mpBegin, nPrefix) + nPrefix);
-        FillCompute(pMid, n, (void*)((u8*)pMid + n * 4), pValue);
-        void** pTail = (void**)((u8*)pMid + n * 4);
-        void** pNewEnd = (void**)((u8*)MemMove(pTail, pPos, (u8*)mpEnd - (u8*)pPos) + ((u8*)mpEnd - (u8*)pPos));
+        void** pMid = (void**)FUN_011e0744(pNew, mpBegin, nPrefix) + ((int)nPrefix >> 2);
+        FUN_00b2ac90(pMid, n, pValue, pPos);
+        u32 nSuffix = (u32)((u8*)mpEnd - (u8*)pPos);
+        void** pNewEnd = (void**)FUN_011e0744(pMid + n, pPos, nSuffix) + ((int)nSuffix >> 2);
         if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            EAFree(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCapacity = pNew + nNewCap;
-        return;
+            FUN_00f47380(mpBegin);
+        mpBegin    = (void**)pNew;
+        mpEnd      = pNewEnd;
+        mpCapacity = (void**)pNew + nNewCap;
     }
-
-    // enough room: hold one reference to the value, then shift the tail.
-    void* pVal = *(void**)pValue;
-    RefAddRef(pVal);
-    u32 nTail = (u32)((u8*)mpEnd - (u8*)pPos) / 4;
-    if (n >= nTail) {
-        void** pOldEnd = mpEnd;
-        u32 nInit = n - nTail;
-        FillCompute(pOldEnd, nInit, (void*)((u8*)pOldEnd + nInit * 4), (void*)&pVal);
-        mpEnd = (void**)((u8*)mpEnd + nInit * 4);
-        void** pNewEnd = (void**)((u8*)mpEnd + nTail * 4);
-        FillRange(pPos, nTail, (void*)&pVal);
-        mpEnd = pNewEnd;
-    } else {
-        void** pOldEnd = mpEnd;
-        void** pShift = mpEnd - n;
-        UninitMoveN(pShift, mpEnd, pOldEnd, 0);
-        mpEnd = (void**)((u8*)mpEnd + n * 4);
-        MoveBackwardC(pShift, pPos, pOldEnd);
-        FillRange(pPos, n, (void*)&pVal);
-    }
-    RefRelease(pVal);
 }
 
 // ---------------------------------------------------------------------------
 // 0x00babd30 -- introsort-style loop over 12-byte {float,float,uint} triples.
 // ---------------------------------------------------------------------------
-typedef char (*SortPred12)(const void*, const void*);
+struct SortTriple {   // 12 bytes
+    float mKey; float mValue; u32 mIndex;
+    SortTriple(const SortTriple& o) : mKey(o.mKey), mValue(o.mValue), mIndex(o.mIndex) {}
+};
+typedef char (*SortPred12)(const SortTriple*, const SortTriple*);
+SortTriple* __cdecl FUN_00baa810(SortTriple* pBegin, SortTriple* pEnd, SortTriple pivot, SortPred12 pPred); // 0x00baa810
+void        __cdecl FUN_00ba9810(SortTriple* pBegin, SortTriple* pMid, SortTriple* pEnd, SortPred12 pPred); // 0x00ba9810
 
 // @ 0x00babd30
-void FUN_00babd30(void* pBegin, void* pEnd, int nDepth, SortPred12 pPred)
+// introsort loop: recurse into the upper part, iterate on the lower part, falling back to the base sort when the
+// depth limit runs out.
+void FUN_00babd30(SortTriple* pBegin, SortTriple* pEnd, int nDepth, SortPred12 pPred)
 {
-    int nCount = (int)(((u8*)pEnd - (u8*)pBegin) / 0xc);
-    for (;;) {
-        if (nCount <= 0x1c)
-            break;
-        if (nDepth <= 0)
-            break;
-        u8* pMid = (u8*)pBegin + (nCount / 2) * 0xc;
-        u8  pivot[0xc];
-        if (pPred(pBegin, pMid)) {
-            if (pPred(pMid, (u8*)pEnd - 0xc))
-                *(u32*)&pivot[0] = ((u32*)pMid)[0], *(u32*)&pivot[4] = ((u32*)pMid)[1], *(u32*)&pivot[8] = ((u32*)pMid)[2];
-            else if (pPred(pBegin, (u8*)pEnd - 0xc))
-                *(u32*)&pivot[0] = ((u32*)pEnd)[-3], *(u32*)&pivot[4] = ((u32*)pEnd)[-2], *(u32*)&pivot[8] = ((u32*)pEnd)[-1];
-            else
-                *(u32*)&pivot[0] = ((u32*)pBegin)[0], *(u32*)&pivot[4] = ((u32*)pBegin)[1], *(u32*)&pivot[8] = ((u32*)pBegin)[2];
-        } else {
-            if (pPred(pBegin, (u8*)pEnd - 0xc))
-                *(u32*)&pivot[0] = ((u32*)pBegin)[0], *(u32*)&pivot[4] = ((u32*)pBegin)[1], *(u32*)&pivot[8] = ((u32*)pBegin)[2];
-            else if (pPred(pMid, (u8*)pEnd - 0xc))
-                *(u32*)&pivot[0] = ((u32*)pEnd)[-3], *(u32*)&pivot[4] = ((u32*)pEnd)[-2], *(u32*)&pivot[8] = ((u32*)pEnd)[-1];
-            else
-                *(u32*)&pivot[0] = ((u32*)pMid)[0], *(u32*)&pivot[4] = ((u32*)pMid)[1], *(u32*)&pivot[8] = ((u32*)pMid)[2];
-        }
-        void* pCut = Partition12(pBegin, pEnd, pivot, (void*)pPred);
-        FUN_00babd30(pBegin, pCut, nDepth - 1, pPred);
-        pBegin = pCut;
-        nCount = (int)(((u8*)pEnd - (u8*)pCut) / 0xc);
+    while (pEnd - pBegin > 0x1c && nDepth > 0) {
+        SortTriple* pMid  = pBegin + (pEnd - pBegin) / 2;
+        SortTriple* pLast = pEnd - 1;
+        const SortTriple* pPivot;
+        if (pPred(pBegin, pMid))
+            pPivot = pPred(pMid, pLast) ? pMid : (pPred(pBegin, pLast) ? pLast : pBegin);
+        else
+            pPivot = pPred(pBegin, pLast) ? pBegin : (pPred(pMid, pLast) ? pLast : pMid);
+        SortTriple* pCut = FUN_00baa810(pBegin, pEnd, *pPivot, pPred);
+        --nDepth;
+        FUN_00babd30(pCut, pEnd, nDepth, pPred);
+        pEnd = pCut;
     }
     if (nDepth == 0)
-        TriplesBaseSort(pBegin, pEnd, pEnd, (void*)pPred);
+        FUN_00ba9810(pBegin, pEnd, pEnd, pPred);
 }
 
 // ---------------------------------------------------------------------------
@@ -518,7 +518,7 @@ void Manager::FUN_00babe70()
 void Manager::FUN_00bac150()
 {
     EventKey event;
-    event.mpVtbl = (void*)0x13eb428;
+    event.mpVtbl = (void*)g_13eb428;
     event.mTag   = 0x5220cb8;
 
     u32 rowOffset = 0;
@@ -540,7 +540,7 @@ void Manager::FUN_00bac150()
         pending.pEnd   = 0;
         pending.pCap   = 0;
         ((PendingSource*)mp224)->Collect(&pending, 0);
-        for (int k = 0; k < (int)((u8*)pending.pEnd - (u8*)pending.pBegin) / 0xc; ++k)
+        for (u32 k = 0; k < (u32)(((int)((u8*)pending.pEnd - (u8*)pending.pBegin)) / 0xc); ++k)
             ((PendingSource*)mp224)->Visit((u8*)pending.pBegin + k * 0xc);
         ((PendingSource*)mp224)->Finish();
         if (pending.pBegin && ((u32*)pending.pBegin)[-1] != 0)
@@ -552,7 +552,7 @@ void Manager::FUN_00bac150()
 void Manager::FUN_00bac3a0()
 {
     EventKey event;
-    event.mpVtbl = (void*)0x13eb428;
+    event.mpVtbl = (void*)g_13eb428;
     event.mTag   = 0x5220cb8;
 
     EventNode list;

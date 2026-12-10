@@ -14,4 +14,4 @@
 009fe1a0  221  PurgeCapabilityTables: complete registry teardown (VirtualFree + table clears); inline frame differs | difftest UNSUPPORTED (0 valid inputs: read/write faults, VirtualFree)
 009fe390  141  cAddCapabilityCommand::Execute: complete; virtual dispatch + scheduling differ | difftest WEAK (26 valid, 7.9% cov)
 009fe560  140  rbtree<u32,SimpleVector<u32>>::operator[]: complete find-or-insert; branch layout differs | difftest WEAK (33 valid, 50.0% cov)
-009fe6c0  957  ReadPartsCapsBinary: complete binary reader (format scan + append); large inline frame differs | difftest UNSUPPORTED (0 valid inputs: fake-arity/read/write faults)
+009fe6c0  957  ReadPartsCapsBinary: complete binary reader (format scan + append); large inline frame differs | difftest UNSUPPORTED (0 valid inputs: fake-arity/read/write faults) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

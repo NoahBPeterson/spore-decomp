@@ -17,13 +17,13 @@ struct Box { float minX, minY, minZ, maxX, maxY, maxZ; };
 
 struct Matrix3 {
     float m[9];
-    Matrix3(const Matrix3& o);                       // 0x0041cb40
+    Matrix3& Assign(const Matrix3& o);               // 0x0041cb40
 };
 
-extern Vector3 g_DefaultPos1;                        // 0x0167a548
-extern Vector3 g_DefaultPos2;                        // 0x0167a5a4
-extern Matrix3 g_DefaultRot;                         // 0x0167a5b0
-extern float   g_One;                                // 0x01485720 (1.0f)
+extern Vector3 g_167a548;                        // 0x0167a548
+extern Vector3 g_167a5a4;                        // 0x0167a5a4
+extern Matrix3 g_167a5b0;                         // 0x0167a5b0
+extern float   g_1485720;                                // 0x01485720 (1.0f)
 
 struct Transform {
     uint16_t flags;
@@ -31,7 +31,6 @@ struct Transform {
     Vector3  pos;
     float    scale;
     Matrix3  rot;
-    Transform() : flags(0), mod(0), pos(g_DefaultPos2), scale(1.0f), rot(g_DefaultRot) {}
 };
 
 // Object found by id; vtable slots as used here.
@@ -66,18 +65,29 @@ public:
 };
 
 // Pose holder filled by Owner::Lookup (0x30 bytes).
-struct Holder {
+struct HolderData {
     Vector3 pos;
     Quat    rot;
     float   sc[4];
     IPose*  obj;
-    Holder() : pos(g_DefaultPos1), rot(Quat(0.0f, 0.0f, 0.0f, 0.0f)), obj(0)
-    {
-        sc[0] = sc[1] = sc[2] = sc[3] = g_One;
-    }
-    ~Holder() { if (obj) obj->Release(); }
     Vector3* ad7b90(Vector3* out);                   // 0x00ad7b90
     Quat*    getOrientation();                       // 0x00ad7b70
+};
+// Placer::GetPose builds its pose holders inline (retail has the stores there).
+struct Holder : HolderData {
+    ~Holder() { if (obj) obj->Release(); }
+    Holder()
+    {
+        pos = g_167a548;
+        rot = Quat(0.0f, 0.0f, 0.0f, 0.0f);
+        obj = 0;
+        sc[0] = sc[1] = sc[2] = sc[3] = g_1485720;
+    }
+};
+// Placer::UpdateTarget calls cActionTarget's constructor.
+struct ActionTarget : HolderData {
+    ActionTarget();                                  // 0x00ad7940
+    __forceinline ~ActionTarget() { if (obj) obj->Release(); }
 };
 
 struct Cfg {
@@ -138,12 +148,13 @@ public:
     CamOwnerFields* owner;                           // +0x168
     Cfg*     cfg;                                    // +0x16c
 
-    bool Lookup(uint32_t id, Holder* h);             // 0x00adb2a0
+    bool Lookup(uint32_t id, HolderData* h);             // 0x00adb2a0
     bool LookupSource(uint32_t id, IPoseSource** out);   // 0x00adb1b0
     void GetPose(Vector3* outPos, Quat* outRot, float* outA, float* outB, float* outC);   // 0x00adbca0
     bool UpdateTarget();                             // 0x00adc490
 };
 
+// @ 0x00adbca0
 void Placer::GetPose(Vector3* outPos, Quat* outRot, float* outA, float* outB, float* outC)
 {
     Holder h1;
@@ -200,6 +211,11 @@ void Placer::GetPose(Vector3* outPos, Quat* outRot, float* outA, float* outB, fl
     } else {
         PlanetMdl* pm = PlanetModel();
         Transform xf;
+        xf.pos = g_167a5a4;
+        xf.flags = 0;
+        xf.mod = 0;
+        xf.scale = 1.0f;
+        xf.rot.Assign(g_167a5b0);
         src->GetTransform(&xf);
         *outPos = xf.pos;
         Quat qtmp;
@@ -248,11 +264,11 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 extern void* __cdecl operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 extern void  __cdecl operator_delete(void* p);                                                                    // 0x00f47380
 
-extern const char g_SimulatorName[];             // 0x013f09b4  "Simulator"
-extern const char g_EastlAllocFile[];            // 0x013ebb38  allocator file name
-extern Vector3    g_UnsetPos;                    // 0x0156649c  (FLT_MAX, FLT_MAX, FLT_MAX)
-extern const unsigned char g_NotifyTargetA[];    // 0x0101b534
-extern const unsigned char g_NotifyTargetB[];    // 0x0101b537
+extern const char g_13f09b4[];             // 0x013f09b4  "Simulator"
+extern const char g_13ebb38[];            // 0x013ebb38  allocator file name
+extern Vector3    g_156649c;                    // 0x0156649c  (FLT_MAX, FLT_MAX, FLT_MAX)
+extern const unsigned char g_101b534[];    // 0x0101b534
+extern const unsigned char g_101b537[];    // 0x0101b537
 
 void __cdecl FUN_00ad7400(void** first, void** last, void** dest);              // 0x00ad7400
 void __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);               // 0x00436ce0
@@ -378,16 +394,15 @@ struct CamOwnerFields : public ICamOwnerBase {
 // @ 0x00adc490
 bool Placer::UpdateTarget()
 {
-    Cfg* c = cfg;
-    if (!c)
+    if (!cfg)
         return true;
-    if (!c->activeFlag)
+    if (!cfg->activeFlag)
         return true;
 
-    Holder h;
-    bool found = Lookup(c->id, &h);
+    ActionTarget h;
+    bool found = Lookup(cfg->id, &h);
 
-    if (c->trackTarget) {
+    if (cfg->trackTarget) {
         Vector3 p = { 0.0f, 0.0f, 0.0f };
         if (owner) {
             Vector3 look;
@@ -395,43 +410,44 @@ bool Placer::UpdateTarget()
         }
         if (found && h.obj) {
             p = *h.obj->GetPosition();
-            if (c->mode == 1) {
+            if (cfg->mode == 1) {
                 Vector3 tmp;
                 p = *h.ad7b90(&tmp);
-            } else if (c->mode == 2) {
+            } else if (cfg->mode == 2) {
                 Vector3 n;
                 Vector3_Normalize(&n, &p);
                 TerrainMapSet* ts = PlanetModel()->terrain->GetMapSet();
                 float hgt = ts->GetHeightAt(&p);
                 float lim = ts->waterHeight * ts->maxHeight + ts->radius;
-                float m = (hgt > lim) ? hgt : lim;
+                const float& m = (hgt > lim) ? hgt : lim;
                 p.x = n.x * m;
                 p.y = n.y * m;
                 p.z = n.z * m;
             }
         }
-        if (p.x == g_UnsetPos.x && p.y == g_UnsetPos.y && p.z == g_UnsetPos.z) {
-            c->activeFlag = false;
+        if (p.x == g_156649c.x && p.y == g_156649c.y && p.z == g_156649c.z) {
+            cfg->activeFlag = false;
             return true;
         }
         Quat q(0.0f, 0.0f, 0.0f, 1.0f);
         if (found && h.obj)
             q = *h.getOrientation();
+        Cfg* oc = cfg;
         float mbuf[9];
         const Matrix3& m = *QuatToMatrix((Matrix3*)mbuf, &q);
         Vector3 w;
-        w.x = p.x + ((m.m[3] * c->ofs.y + m.m[6] * c->ofs.z) + m.m[0] * c->ofs.x);
-        w.y = p.y + ((m.m[4] * c->ofs.y + m.m[7] * c->ofs.z) + m.m[1] * c->ofs.x);
-        w.z = p.z + ((m.m[5] * c->ofs.y + m.m[8] * c->ofs.z) + m.m[2] * c->ofs.x);
+        w.x = p.x + ((m.m[3] * oc->ofs.y + m.m[6] * oc->ofs.z) + m.m[0] * oc->ofs.x);
+        w.y = p.y + ((m.m[1] * oc->ofs.x + m.m[4] * oc->ofs.y) + m.m[7] * oc->ofs.z);
+        w.z = p.z + ((m.m[2] * oc->ofs.x + m.m[5] * oc->ofs.y) + m.m[8] * oc->ofs.z);
         owner->flag10b = false;
-        if (c->useNotifyB)
-            notify->send(g_NotifyTargetB, &w);
+        if (cfg->useNotifyB)
+            notify->send(g_101b537, &w);
         else
-            notify->send(g_NotifyTargetA, &w);
-        if (c->sendQuat)
+            notify->send(g_101b534, &w);
+        if (cfg->sendQuat)
             owner->setQuat(q);
     }
-    if (c->extraCheck && owner->blocked())
+    if (cfg->extraCheck && owner->blocked())
         return false;
     return true;
 }
@@ -493,6 +509,10 @@ Iter* HTbl::erase(Iter* out, SimNode* node, SimNode** bucket)
     return out;
 }
 
+extern char g_145b2f8[];
+extern char g_145b2ec[];
+extern char g_13eb938[];
+extern char g_13ef094[];
 // @ 0x00adc9f0
 IterA* HTbl::eraseA(IterA* out, BigNode* node, BigNode** bucket)
 {
@@ -514,13 +534,13 @@ IterA* HTbl::eraseA(IterA* out, BigNode* node, BigNode** bucket)
         prev->mpNext = node->mpNext;
     }
     BigNode* dead = node;
-    dead->mpVptrA = (void*)0x0145b2f8;
-    dead->mpVptrB = (void*)0x0145b2ec;
+    dead->mpVptrA = (void*)g_145b2f8;
+    dead->mpVptrB = (void*)g_145b2ec;
     IRef* ref = dead->mpRef;
     if (ref)
         ref->Release();
-    dead->mpVptrB = (void*)0x013eb938;
-    dead->mpVptrA = (void*)0x013ef094;
+    dead->mpVptrB = (void*)g_13eb938;
+    dead->mpVptrA = (void*)g_13ef094;
     operator_delete(dead);
     --mnSize;
     return out;
@@ -556,7 +576,7 @@ void AutoRefVec::DoInsertValue(CountedObj** pos, CountedObj** value)
     unsigned n = (unsigned)(mpEnd - mpBegin);
     unsigned newCap = (n > 0u) ? (n * 2) : 1;
     CountedObj** buf = newCap != 0
-        ? (CountedObj**)operator new(newCap * 4, g_SimulatorName, 0, 0, g_EastlAllocFile, 0xd1)
+        ? (CountedObj**)operator new(newCap * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1)
         : 0;
 
     int off = (int)((char*)pos - (char*)mpBegin);

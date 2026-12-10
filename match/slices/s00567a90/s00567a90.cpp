@@ -8,7 +8,7 @@ void FUN_00511f70(void* first, void* last, void* dst);
 void FUN_0050eb40(void* first, void* last, void* dst);
 void* FUN_0050f8b0(void* first, void* last, void* dst);
 void FUN_00457450(void* dst, int bytes, void* value, void* unused);
-void FUN_00512050(void* a, void* b, void* c, void* unused);
+void FUN_00512050(void* out, void* a, void* b, void* c, void* unused);
 void* FUN_004554f0(void* first, void* last, void* dst);
 void* FUN_00569980();
 void* FUN_005699f0(void* src, void* dst);
@@ -19,7 +19,7 @@ void FUN_00566900(void* node);
 void FUN_00566900_();
 void FUN_004e1780(void* p);
 void FUN_005156b0(void* p);
-void RBTreeInsert(void* node, void* where, void* anchor, char flag);   // 0x009216a0 (equiv t2)
+void RBTreeInsert(void* node, void* where, void* anchor, int side);   // 0x009216a0 (equiv t2)
 void RBTreeErase(void* node, void* anchor);
 
 struct RBTreeIntStub { int CopyCtor(void* src); };
@@ -31,6 +31,7 @@ struct VecRangeStub { void RangeCtor(int* first, int* last, int flag); };
 struct RBTreeOps {
     void* FUN_005699f0(void* src, void* dst);   // 0x5699f0
     void* FUN_00569b10(void* key);              // 0x569b10
+    void* FUN_00569b80(void* src, void* dst);   // 0x569b80
 };
 struct NodeSlot {
     void FUN_00566c50(void* node);              // 0x566c50
@@ -46,77 +47,52 @@ struct Vec8Stub {
 
 // @ 0x00567a90  (large vector DoInsertValue helper, 12-byte elements)
 void Vec12Stub::DoInsertValue(void* pos, int n, void* value) {
-    struct Vec12 { char pad[0xc]; };
+    struct Vec12 { int a, b, c; };
+    struct Hdr { char* b; char* e; char* c; };
+    Hdr* h = (Hdr*)this;
     char* self = (char*)this;
-    int size = (*(int*)(self + 8) - *(int*)(self + 4)) / 0xc;
-    if ((unsigned)n > (unsigned)size) {
+    if ((unsigned)n > (unsigned)((h->c - h->e) / 0xc)) {
         // --- grow ---
-        int oldCount = (*(int*)(self + 4) - *(int*)(self)) / 0xc;
-        int newCount;
-        if (oldCount == 0)
-            newCount = 1;
-        else
-            newCount = oldCount * 2;
-        int grow;
-        if (newCount < oldCount + n)
-            grow = oldCount + n;
-        else
-            grow = newCount;
-        char* mem;
-        if (grow == 0)
-            mem = 0;
-        else
-            mem = (char*)FUN_0042dee0(self + 0xc, grow * 0xc, 4, 0);
-        char* mid = (char*)FUN_0050f8b0(*(void**)(self + 0), *(void**)(self + 4), mem);
-        FUN_00457450(mid, n * 0xc, pos, value);
-        char* end2 = (char*)FUN_0050f8b0(mid + n * 0xc, *(void**)(self + 4), *(void**)(self + 4));
-        if (*(void**)(self + 0) != 0)
-            FUN_004e1780(*(void**)(self));
-        *(void**)(self + 0) = mem;
-        *(void**)(self + 4) = end2;
-        *(void**)(self + 8) = mem + grow * 0xc;
-        (void)end2;
-        (void)mid;
+        unsigned oldCount = (unsigned)((h->e - h->b) / 0xc);
+        unsigned newCount = (oldCount > 0) ? oldCount * 2 : 1;
+        unsigned grow = (newCount > oldCount + (unsigned)n) ? newCount : oldCount + (unsigned)n;
+        char* mem = grow ? (char*)FUN_0042dee0(self + 0xc, grow * 0xc, 4, 0) : 0;
+        char* mid = (char*)FUN_0050f8b0(h->b, pos, mem);
+        FUN_00457450(mid, n, value, 0);
+        char* end2 = (char*)FUN_0050f8b0(pos, h->e, mid + n * 0xc);
+        if (h->b)
+            EASTL_allocator_deallocate(h->b);
+        h->b = mem;
+        h->e = end2;
+        h->c = mem + grow * 0xc;
     } else if (n != 0) {
         // --- insert in place ---
         Vec12 tmp = *(Vec12*)value;
-        int after = (*(int*)(self + 4) - (int)pos) / 0xc;
-        char* oldEnd = (char*)(*(int*)(self + 4));
-        if (n < after) {
-            FUN_00512050(*(void**)(self + 4), (void*)(*(int*)(self + 4) + n * -0xc), *(void**)(self + 4), 0);
-            *(int*)(self + 4) = n * 0xc + *(int*)(self + 4);
+        unsigned after = (unsigned)((h->e - (char*)pos) / 0xc);
+        char* oldEnd = h->e;
+        if ((unsigned)n < after) {
+            char* split = oldEnd - n * 0xc;
+            char out[8];
+            FUN_00512050(out, split, oldEnd, oldEnd, 0);
+            h->e += n * 0xc;
             char* dst = oldEnd;
-            char* src = oldEnd + n * -0xc;
+            char* src = split;
             while (src != (char*)pos) {
-                *(int*)(dst - 0xc) = *(int*)(src - 0xc);
-                *(int*)(dst - 8) = *(int*)(src - 8);
-                *(int*)(dst - 4) = *(int*)(src - 4);
-                dst -= 0xc;
                 src -= 0xc;
+                dst -= 0xc;
+                *(Vec12*)dst = *(Vec12*)src;
             }
-            char* it = (char*)pos;
-            char* stop = (char*)pos + n * 0xc;
-            while (it != stop) {
-                *(int*)(it + 0) = *(int*)&tmp;
-                *(int*)(it + 4) = *(int*)((char*)&tmp + 4);
-                *(int*)(it + 8) = *(int*)((char*)&tmp + 8);
-                it += 0xc;
-            }
+            for (char* it = (char*)pos; it != (char*)pos + n * 0xc; it += 0xc)
+                *(Vec12*)it = tmp;
         } else {
-            FUN_00457450(*(void**)(self + 4), (n - after) * 0xc, value, 0);
-            *(int*)(self + 4) = (n - after) * 0xc + *(int*)(self + 4);
-            FUN_0050eb40(pos, oldEnd, *(void**)(self + 4));
-            *(int*)(self + 4) = after * 0xc + *(int*)(self + 4);
-            char* it = (char*)pos;
-            while (it != oldEnd) {
-                *(int*)(it + 0) = *(int*)&tmp;
-                *(int*)(it + 4) = *(int*)((char*)&tmp + 4);
-                *(int*)(it + 8) = *(int*)((char*)&tmp + 8);
-                it += 0xc;
-            }
+            FUN_00457450(oldEnd, n - after, &tmp, 0);
+            h->e += (n - after) * 0xc;
+            FUN_0050eb40(pos, oldEnd, h->e);
+            h->e += after * 0xc;
+            for (char* it = (char*)pos; it != oldEnd; it += 0xc)
+                *(Vec12*)it = tmp;
         }
     }
-    (void)pos;
 }
 
 // @ 0x00567e70  (large vector insert helper, 8-byte elements)
@@ -259,7 +235,7 @@ int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
     else
         local = 0;
     void* node = FUN_00569980(key);
-    RBTreeInsert(node, pos, self + 4, (char)local);
+    RBTreeInsert(node, pos, self + 4, local);
     *(int*)(self + 0x14) += 1;
     ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;
@@ -279,7 +255,7 @@ int RBTreeFloatStub::CopyCtor(void* src) {
     *(char*)((char*)this_ + 0x10) = 0;
     *(int*)((char*)this_ + 0x14) = 0;
     if (*(int*)((char*)src + 0xc) != 0) {
-        void* u = FUN_005699f0(*(void**)((char*)src + 0xc), (char*)this_ + 4);
+        void* u = ((RBTreeOps*)this_)->FUN_00569b80(*(void**)((char*)src + 0xc), (char*)this_ + 4);
         *(void**)((char*)this_ + 0xc) = u;
         int* local_8;
         for (local_8 = *(int**)((char*)this_ + 0xc); *local_8 != 0; local_8 = (int*)*local_8) {
@@ -298,12 +274,12 @@ int RBTreeFloatStub::CopyCtor(void* src) {
 int RBTreeFloatStub::InsertFloat(int retval, void* pos, float* key, char flag) {
     void* this_ = this;
     int local;
-    if (flag == 0 && pos != (char*)this_ + 4 && *(float*)((char*)pos + 0x10) <= *key)
+    if (flag == 0 && pos != (char*)this_ + 4 && !(*(float*)((char*)pos + 0x10) > *key))
         local = 1;
     else
         local = 0;
     void* node = ((RBTreeOps*)this_)->FUN_00569b10(key);
-    RBTreeInsert(node, pos, (char*)this_ + 4, (char)local);
+    RBTreeInsert(node, pos, (char*)this_ + 4, local);
     *(int*)((char*)this_ + 0x14) += 1;
     ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;

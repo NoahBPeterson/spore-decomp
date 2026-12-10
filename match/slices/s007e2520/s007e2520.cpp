@@ -9,36 +9,24 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
 
-struct AllocFunction {                          // eastl::allocator's AllocateFunction
-    void* Allocate(int n, int flags, const char* name);   // 0x00f473a0
-};
-
-struct AllocatorRef {                           // eastl::allocator
-    AllocFunction* mpAllocate;                  // +0x00
-};
-
 struct VecCopy2 {
     char*         mpBegin;                      // +0x00
     char*         mpEnd;                        // +0x04
     char*         mpCapacity;                   // +0x08
-    AllocatorRef  mAllocator;                   // +0x0c
+    void*         mAllocator;                   // +0x0c
 
-    void growCopy(const VecCopy2* src);         // 0x007e2520
+    VecCopy2* DoAllocate(int n, const void* alloc);   // 0x006a40a0: allocate n 8-byte elements, begin = end = block, capacity = block + n
+    VecCopy2* growCopy(const VecCopy2* src);          // 0x007e2520
 };
 
 extern "C" void* eastl_uninitialized_copy(void** out, void* first, void* last, void* dst, void* alloc); // 0x007e17a0
 
 // @ 0x007e2520
-void VecCopy2::growCopy(const VecCopy2* src)
+VecCopy2* VecCopy2::growCopy(const VecCopy2* src)
 {
-    try {
-        int n = (int)((src->mpEnd - src->mpBegin) >> 3);
-        mpBegin = (char*)src->mAllocator.mpAllocate->Allocate(n * 8, 0x13ebc58, (const char*)0x13ebb38);
-        mpCapacity = mpBegin + n * 8;
-        void* out = 0;
-        eastl_uninitialized_copy(&out, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
-        mpEnd = (char*)out;
-    } catch (...) {
-        throw;
-    }
+    DoAllocate((int)((src->mpEnd - src->mpBegin) >> 3), &src->mAllocator);
+    void* out = 0;
+    eastl_uninitialized_copy(&out, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
+    mpEnd = (char*)out;
+    return this;
 }

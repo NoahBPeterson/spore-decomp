@@ -102,6 +102,7 @@ struct NTbl {
 extern "C" char g_154df28[];
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char*);
 extern wchar_t* g_pNullStr;             // 0x1667b88
+extern "C" char g_143d820[];   // 0x143d820  (lock timeout)
 extern unsigned g_boundLo[];   // 0x143d850
 extern unsigned g_boundHi[];   // 0x143dc50
 #pragma warning(disable:4035)
@@ -450,7 +451,7 @@ EapdSymbolTable* EapdSymbolTable::ctor()
 bool EapdSymbolTable::LoadSymbols(EapdStream* stream)
 {
     bool ok = true;
-    mLock.Lock(2, (void*)0x143d820);
+    mLock.Lock(2, (void*)g_143d820);
     unsigned keys[0x80];
     unsigned count = stream->Read(keys, 0x80);
     for (unsigned i = 0; i < count; ++i) {
@@ -529,7 +530,7 @@ bool EapdSymbolTable::LoadSymbols(EapdStream* stream)
 unsigned HashTable::lookup(unsigned key)
 {
     EapdLock* lk = (EapdLock*)((char*)this + 8);
-    lk->Lock(1, (void*)0x143d820);
+    lk->Lock(1, (void*)g_143d820);
     EapdEastlTable* t = (EapdEastlTable*)((char*)this + 0x108);
     EapdFind it;
     t->find(&it, &key);
@@ -565,7 +566,7 @@ unsigned HashTable::lookup(unsigned key)
 unsigned HashTable::find2(unsigned key, unsigned* out)
 {
     EapdLock* lk = (EapdLock*)((char*)this + 8);
-    lk->Lock(1, (void*)0x143d820);
+    lk->Lock(1, (void*)g_143d820);
     EapdGroupTable* t = (EapdGroupTable*)((char*)this + 0x128);
     EapdGroupFind it;
     t->Find(&it, &key);
@@ -603,7 +604,7 @@ unsigned HashTable::find2(unsigned key, unsigned* out)
 // @ 0x00920b30
 bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
 {
-    mLock.Lock(2, (void*)0x143d820);
+    mLock.Lock(2, (void*)g_143d820);
     unsigned keys[0x80];
     unsigned count = stream->Read(keys, 0x80);
     for (unsigned i = 0; i < count; ++i) {

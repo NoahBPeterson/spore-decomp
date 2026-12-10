@@ -1,39 +1,13 @@
 // Slice s00aa9b70 (batch big0, slice 17): unnamed per-mode basis-colour / normal
 // builder. __cdecl, default /O2, scalar SSE sqrt.
 #include "types.h"
-#include <xmmintrin.h>
+#include <math.h>
 
-static __forceinline float SqrtF(float x) {
-    return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x)));
+static __forceinline double Len3(float a, float b, float c) {
+    return sqrt((double)a * a + (double)b * b + (double)c * c);
 }
 
-static __forceinline float Sqrt3(float a, float b, float c) {
-    float m = a < 0.0f ? -a : a;
-    float t = b < 0.0f ? -b : b;
-    if (t > m) m = t;
-    t = c < 0.0f ? -c : c;
-    if (t > m) m = t;
-    if (m == 0.0f)
-        return 0.0f;
-    /* Power-of-two rescaling keeps the x87-extended dot product inside the
-       single-precision exponent range; the significand and rounding are
-       unchanged, so this matches the original's inline fsqrt. */
-    float s = 1.0f;
-    for (int k = 0; k < 126; ++k) {
-        float ms = m * s;
-        if (ms > 2.0f)
-            s *= 0.5f;
-        else if (ms < 0.5f)
-            s *= 2.0f;
-        else
-            break;
-    }
-    float x = a * s;
-    float y = b * s;
-    float z = c * s;
-    float d = (x * x + y * y) + z * z;
-    return SqrtF(d) / s;
-}
+struct V3 { float x, y, z; };
 
 struct VecXform {
     unsigned char data[0x38];
@@ -67,12 +41,11 @@ struct BasisSource {
     VecXform transform1;                                   // +0x100
 };
 extern float DAT_01679444, DAT_01679448, DAT_0167944c;     // basis vectors
-extern float DAT_016794a0, DAT_016794a4, DAT_016794a8, DAT_016794ac;
-extern float DAT_016794b0, DAT_016794b4;
+extern V3 DAT_016794a0[2];// 0x016794a0
 
 struct EffectOutput {
-    float basis0, basis1, basis2;       // +0x00
-    float normal0, normal1, normal2;    // +0x0c
+    V3 basis;                           // +0x00
+    V3 normal;                          // +0x0c
     float color0, color1, color2, color3; // +0x18
     unsigned char modeFlags;            // +0x28
     unsigned char pad29[3];
@@ -85,99 +58,94 @@ int FUN_00aa9b70(BasisSource* source, EffectParams* params, EffectOutput* out)
 {
     float local_18, local_14, local_10, local_c, local_8, local_4;
     float fVar6, fVar2;
-    unsigned uVar5;
+    double dInv;
+    int uVar5;
     unsigned char uVar4;
 
     switch (params->mode) {
     case 1:
-    case 5:
-        local_18 = (params->vecB0 + params->vecA0) * 0.5f;
-        local_14 = (params->vecB1 + params->vecA1) * 0.5f;
-        local_10 = (params->vecB2 + params->vecA2) * 0.5f;
+    case 5: {
+        V3 v;
+        v.x = (params->vecB0 + params->vecA0) * 0.5f;
+        v.y = (params->vecB1 + params->vecA1) * 0.5f;
+        v.z = (params->vecB2 + params->vecA2) * 0.5f;
         if (params->mode == 1) {
-            source->transform0.Apply(&local_18);
-            source->transform1.Apply(&local_18);
+            source->transform0.Apply(&v.x);
+            source->transform1.Apply(&v.x);
         }
-        local_c = local_14 * DAT_0167944c - local_10 * DAT_01679448;
-        local_8 = local_10 * DAT_01679444 - local_18 * DAT_0167944c;
-        local_4 = local_18 * DAT_01679448 - local_14 * DAT_01679444;
-        fVar6 = Sqrt3(local_4, local_8, local_c);
+        V3 c;
+        c.x = v.y * DAT_0167944c - v.z * DAT_01679448;
+        c.y = v.z * DAT_01679444 - v.x * DAT_0167944c;
+        c.z = v.x * DAT_01679448 - v.y * DAT_01679444;
+        fVar6 = (float)Len3(c.z, c.y, c.x);
         if (!(fVar6 > 0.0001f)) {
-            out->basis0 = DAT_016794a0;
-            out->basis1 = DAT_016794a4;
-            out->basis2 = DAT_016794a8;
-            out->normal0 = DAT_016794ac;
-            out->normal1 = DAT_016794b0;
-            fVar6 = DAT_016794b4;
+            out->basis = DAT_016794a0[0];
+            out->normal = DAT_016794a0[1];
         } else {
             fVar6 = 1.0f / fVar6;
-            local_18 = fVar6 * local_c;
-            local_14 = local_8 * fVar6;
-            out->basis0 = local_18;
-            local_10 = local_4 * fVar6;
-            out->basis1 = local_14;
-            out->basis2 = local_10;
-            local_c = out->basis2 * DAT_01679448 - out->basis1 * DAT_0167944c;
-            local_8 = out->basis0 * DAT_0167944c - out->basis2 * DAT_01679444;
-            local_4 = out->basis1 * DAT_01679444 - out->basis0 * DAT_01679448;
-            out->normal0 = local_c;
-            out->normal1 = local_8;
-            fVar6 = local_4;
+            v.x = fVar6 * c.x;
+            v.y = c.y * fVar6;
+            v.z = c.z * fVar6;
+            out->basis = v;
+            c.x = out->basis.z * DAT_01679448 - out->basis.y * DAT_0167944c;
+            c.y = out->basis.x * DAT_0167944c - out->basis.z * DAT_01679444;
+            c.z = out->basis.y * DAT_01679444 - out->basis.x * DAT_01679448;
+            out->normal = c;
         }
-        out->normal2 = fVar6;
         if (params->mode == 5) {
-            source->transform0.Apply(&out->basis0);
-            source->transform0.Apply(&out->normal0);
-            source->transform1.Apply(&out->basis0);
-            source->transform1.Apply(&out->normal0);
+            source->transform0.Apply(&out->basis.x);
+            source->transform0.Apply(&out->normal.x);
+            source->transform1.Apply(&out->basis.x);
+            source->transform1.Apply(&out->normal.x);
         }
         break;
+    }
     case 6: {
-        float* pfVar1 = &out->normal0;
+        float* pfVar1 = &out->normal.x;
         *pfVar1 = DAT_01679444;
-        out->normal1 = DAT_01679448;
-        out->normal2 = DAT_0167944c;
+        out->normal.y = DAT_01679448;
+        out->normal.z = DAT_0167944c;
         source->transform0.Apply(pfVar1);
         source->transform1.Apply(pfVar1);
-        out->basis0 = source->data->caseBasis0;
-        out->basis1 = source->data->caseBasis1;
-        out->basis2 = source->data->caseBasis2;
-        fVar6 = out->basis1;
-        fVar2 = out->basis0;
-        out->basis0 = out->normal2 * fVar6 - out->normal1 * out->basis2;
-        out->basis1 = *pfVar1 * out->basis2 - out->normal2 * fVar2;
-        out->basis2 = out->normal1 * fVar2 - *pfVar1 * fVar6;
-        fVar6 = 1.0f / (Sqrt3(out->basis0, out->basis1, out->basis2) + 0.1f);
-        out->basis0 = fVar6 * out->basis0;
-        out->basis1 = out->basis1 * fVar6;
-        out->basis2 = fVar6 * out->basis2;
+        out->basis.x = source->data->caseBasis0;
+        out->basis.y = source->data->caseBasis1;
+        out->basis.z = source->data->caseBasis2;
+        fVar6 = out->basis.y;
+        fVar2 = out->basis.x;
+        out->basis.x = out->normal.z * fVar6 - out->normal.y * out->basis.z;
+        out->basis.y = *pfVar1 * out->basis.z - out->normal.z * fVar2;
+        out->basis.z = out->normal.y * fVar2 - *pfVar1 * fVar6;
+        dInv = 1.0 / (Len3(out->basis.x, out->basis.y, out->basis.z) + 0.1f);
+        out->basis.x = (float)(dInv * out->basis.x);
+        out->basis.y = (float)(out->basis.y * dInv);
+        out->basis.z = (float)(dInv * out->basis.z);
         break;
     }
     case 7: {
-        out->normal0 = source->data->caseNormal0;
-        out->normal1 = source->data->caseNormal1;
-        out->normal2 = source->data->caseNormal2;
-        out->basis0 = source->data->caseBasis0;
-        out->basis1 = source->data->caseBasis1;
-        out->basis2 = source->data->caseBasis2;
-        fVar6 = out->basis1;
-        fVar2 = out->basis0;
-        out->basis0 = out->normal2 * fVar6 - out->normal1 * out->basis2;
-        out->basis1 = out->normal0 * out->basis2 - out->normal2 * fVar2;
-        out->basis2 = out->normal1 * fVar2 - out->normal0 * fVar6;
-        fVar6 = 1.0f / (Sqrt3(out->basis0, out->basis1, out->basis2) + 0.1f);
-        out->basis0 = fVar6 * out->basis0;
-        out->basis1 = out->basis1 * fVar6;
-        out->basis2 = fVar6 * out->basis2;
+        out->normal.x = source->data->caseNormal0;
+        out->normal.y = source->data->caseNormal1;
+        out->normal.z = source->data->caseNormal2;
+        out->basis.x = source->data->caseBasis0;
+        out->basis.y = source->data->caseBasis1;
+        out->basis.z = source->data->caseBasis2;
+        fVar6 = out->basis.y;
+        fVar2 = out->basis.x;
+        out->basis.x = out->normal.z * fVar6 - out->normal.y * out->basis.z;
+        out->basis.y = out->normal.x * out->basis.z - out->normal.z * fVar2;
+        out->basis.z = out->normal.y * fVar2 - out->normal.x * fVar6;
+        dInv = 1.0 / (Len3(out->basis.x, out->basis.y, out->basis.z) + 0.1f);
+        out->basis.x = (float)(dInv * out->basis.x);
+        out->basis.y = (float)(out->basis.y * dInv);
+        out->basis.z = (float)(dInv * out->basis.z);
         break;
     }
     default:
-        out->basis0 = source->data->defaultBasis0;
-        out->basis1 = source->data->defaultBasis1;
-        out->basis2 = source->data->defaultBasis2;
-        out->normal0 = source->data->defaultNormal0;
-        out->normal1 = source->data->defaultNormal1;
-        out->normal2 = source->data->defaultNormal2;
+        out->basis.x = source->data->defaultBasis0;
+        out->basis.y = source->data->defaultBasis1;
+        out->basis.z = source->data->defaultBasis2;
+        out->normal.x = source->data->defaultNormal0;
+        out->normal.y = source->data->defaultNormal1;
+        out->normal.z = source->data->defaultNormal2;
         break;
     }
 
@@ -198,10 +166,10 @@ int FUN_00aa9b70(BasisSource* source, EffectParams* params, EffectOutput* out)
     out->countX = (int)params->countX - 1;
     out->countY = (int)params->countY - 1;
     out->levels = 0;
-    uVar5 = (unsigned)params->countX;
+    uVar5 = (int)params->countX;
     while (1 < uVar5) {
         uVar5 >>= 1;
         ++out->levels;
     }
-    return (int)uVar5;
+    return uVar5;
 }

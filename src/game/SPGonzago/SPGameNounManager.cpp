@@ -3478,6 +3478,23 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23a40(uint32_t nID)
     return 0;
 }
 
+extern const float g_13f9428;                   // 0x013f9428 0.001f
+// the object vb8() answers with; its slot 0x2c returns a flag in al
+struct IQueried2c {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual bool v2c();                         // +0x02c
+};
+
 // @ 0x00b23ab0
 uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventMsg* pMsg)
 {
@@ -3498,7 +3515,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     vPosition.x = pMsg->mf08;
     vPosition.y = pMsg->mf10;
     vPosition.z = pMsg->mf18;
-    if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > 0.001f)
+    if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > g_13f9428)
     {
         cSPVector3 vSurface = pModel->DirectionToSurfacePosition(vPosition);
         vPosition.x = vSurface.x;
@@ -3516,9 +3533,10 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
         cInteractable* pObject = (cInteractable*)*ppObject;
         if (pObject == 0)
             continue;
-        if (pObject->vb8(0x17f243b) != 0)
+        IQueried2c* pQueried = (IQueried2c*)pObject->vb8(0x17f243b);
+        if (pQueried != 0)
         {
-            if (pObject->v2c())
+            if (pQueried->v2c())
                 continue;
         }
         tVec3* pObjectPos = (tVec3*)pObject->v2c();

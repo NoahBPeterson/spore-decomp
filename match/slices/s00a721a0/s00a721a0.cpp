@@ -5,6 +5,7 @@
 // Passes repeat over effects appended while updating (0x00a711c0).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
+#include "sse_helpers.h"
 
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
@@ -18,19 +19,10 @@ struct Vector3 {
     Vector3 operator+(const Vector3& o) const { return Vector3(x + o.x, y + o.y, z + o.z); }
     Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
     float Dot(const Vector3& o) const { return x * o.x + y * o.y + z * o.z; }
-    float Length() const { return (float)sqrt(x * x + y * y + z * z); }
+    float Length() const { return (float)sqrt(x * x + z * z + y * y); }
 };
 
-// SSE clamp helper written in inline asm in the original (memory operands, no 16-byte frame alignment)
-inline float Clamp(float v, float lo, float hi) {
-    __asm {
-        movss xmm0, v
-        maxss xmm0, lo
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
-}
+static __forceinline float Clamp(float v, float lo, float hi) { return SseClamp(v, lo, hi); }
 
 inline bool IsNaN(float f) {
     return (*(uint32_t*)&f & 0x7fffffff) > 0x7f800000;
@@ -320,9 +312,11 @@ void EA::Swarm::cTransform::FixPoint(float* p)
     float a = x * s;
     float b = y * s;
     float c = z * s;
-    float rz = mRow2Z * c + mRow0Z * a + mRow1Z * b;
-    float ry = mRow2Y * c + mRow0Y * a + mRow1Y * b;
     float rx = mRow2X * c + mRow1X * b + mRow0X * a;
+    float ry = mRow2Y * c + mRow0Y * a;
+    ry += mRow1Y * b;
+    float rz = mRow2Z * c + mRow0Z * a;
+    rz += mRow1Z * b;
     mTranslationX += x - rx;
     mTranslationY += y - ry;
     mTranslationZ += z - rz;

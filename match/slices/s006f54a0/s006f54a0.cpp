@@ -23,6 +23,9 @@ void  __cdecl FUN_00714bc0(void** a, int b, int c, int d, int e);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* d, const void* s, unsigned n);
 void* __cdecl FUN_00f473a0(unsigned n, void* name, int a, int b, void* file, int line);  // eastl operator new
 void  __cdecl FUN_00f47380(void* p);                                                     // eastl operator delete
+extern "C" char g_13eb8a4[];                                              // 0x013eb8a4 "Graphics"
+extern "C" char g_13ebb38[];                                              // 0x013ebb38 EASTL allocator.h path
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
 
 struct cColorCtx {
     char pad0[0x10];
@@ -427,24 +430,28 @@ void VecU16::Insert(unsigned short* pos, const unsigned short& value)
         unsigned short* v = (unsigned short*)&value;
         if (v >= pos && v < mpEnd) v += 1;
         if (mpEnd) *mpEnd = mpEnd[-1];
-        memmove(pos + 1, pos, (unsigned)(mpEnd - pos - 1) * sizeof(unsigned short));
+        int nBytes = (int)((char*)(mpEnd - 1) - (char*)pos);
+        memmove(mpEnd - (nBytes >> 1), pos, nBytes);
         *pos = *v;
         mpEnd += 1;
         return;
     }
     unsigned n = (unsigned)(mpEnd - mpBegin);
     if (n == 0) n = 1;
-    n *= 2;
-    unsigned short* p = (unsigned short*)FUN_00f473a0(n * 2, (void*)0x13eb8a4, 0, 0, (void*)0x13ebb38, 0xd1);
-    memmove(p, mpBegin, (unsigned)(pos - mpBegin) * 2);
-    unsigned short* dest = p + (pos - mpBegin);
-    *dest = value;
-    memmove(dest + 1, pos, (unsigned)(mpEnd - pos) * 2);
+    else n *= 2;
+    unsigned short* p = n ? (unsigned short*)FUN_00f473a0(n * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    int nHead = (int)((char*)pos - (char*)mpBegin);
+    unsigned short* dest = (unsigned short*)FUN_011e0744(p, mpBegin, nHead);
+    dest += nHead >> 1;
+    if (dest) *dest = value;
+    int nTail = (int)((char*)mpEnd - (char*)pos);
+    unsigned short* tail = (unsigned short*)FUN_011e0744(dest + 1, pos, nTail);
+    tail += nTail >> 1;
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
         FUN_00f47380(mpBegin);
-    mpCapacity = p + n;
     mpBegin = p;
-    mpEnd = dest + 1 + (mpEnd - pos);
+    mpEnd = tail;
+    mpCapacity = p + n;
 }
 
 struct Elem0C { unsigned d[3]; };   // Text::AnalysisInfo, 0xc bytes

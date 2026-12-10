@@ -806,7 +806,7 @@ unsigned int SP::cTextRenderer::CreateGlyphCacheTexture(void* p)
             if (value.mpObject)
                 _InterlockedExchangeAdd((volatile long*)((char*)value.mpObject + 8), 1);
         } else {
-            ((TextureVector*)mpVecBegin)->DoInsertValue(mpVecEnd, value);
+            ((TextureVector*)&mpVecBegin)->DoInsertValue(mpVecEnd, value);
         }
     }
 

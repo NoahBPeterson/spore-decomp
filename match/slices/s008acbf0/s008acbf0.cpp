@@ -654,8 +654,8 @@ static TTZone* fnt_SH_Common(TTExecCtx* c, int* dx, int* dy, int* point)
         z = c->mZp1;
     }
 
-    int d = c->mProjFn(c, z->mOrgX[idx] - z->mCurX[idx],
-                          z->mOrgY[idx] - z->mCurY[idx]);
+    int d = c->mProjFn(c, z->mCurX[idx] - z->mOrgX[idx],
+                          z->mCurY[idx] - z->mOrgY[idx]);
     if (c->mAaField != 0x4000) {
         if (c->mSingleX != 0) {
             int f = util_FixDiv((int)c->mSingleX << 4, c->mAaField);

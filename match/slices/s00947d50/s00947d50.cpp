@@ -749,7 +749,9 @@ bool INetFileCache::RemoveUnusedCachedFiles() {
     if (finder.Find(msCacheDirectory.mpBegin, &files, L"*.cache", 2, 0x100000, 0)) {
         DirEntry* cur = files.mItBegin.mpCurrent;
         DirEntry* chunkEnd = files.mItBegin.mpEnd;
-        DirEntry** arr = files.mItBegin.mpCurrentArrayPtr;
+        // retail copies only the first three words of the begin iterator; its chunk-array pointer stays at the zero
+        // the local iterator was constructed with
+        DirEntry** arr = 0;
         while (cur != files.mItEnd.mpCurrent) {
             Node** p = mDataMap.mpBucketArray;
             Node* n = *p;
@@ -787,7 +789,6 @@ bool INetFileCache::RemoveUnusedCachedFiles() {
             }
         }
     }
-    files.~DirEntryDeque();
     return true;
 }
 

@@ -300,7 +300,7 @@ typedef enum XML_Error PTRCALL Processor(XML_Parser parser,
 Processor prologProcessor;
 Processor prologInitProcessor;
 Processor contentProcessor;
-Processor cdataSectionProcessor;
+Processor cdataSectionProcessor;   // 0x00905870
 #ifdef XML_DTD
 Processor ignoreSectionProcessor;
 Processor externalParEntProcessor;
@@ -308,7 +308,7 @@ Processor externalParEntInitProcessor;
 Processor entityValueProcessor;
 Processor entityValueInitProcessor;
 #endif /* XML_DTD */
-Processor epilogProcessor;
+Processor epilogProcessor;   // 0x00906e00
 Processor errorProcessor;
 Processor externalEntityInitProcessor;
 Processor externalEntityInitProcessor2;
@@ -336,7 +336,7 @@ doContent(XML_Parser parser, int startTagLevel, const ENCODING *enc,
           XML_Bool haveMore);
 enum XML_Error
 doCdataSection(XML_Parser parser, const ENCODING *, const char **startPtr,
-               const char *end, const char **nextPtr, XML_Bool haveMore);
+               const char *end, const char **nextPtr, XML_Bool haveMore);   // 0x009046d0
 #ifdef XML_DTD
 enum XML_Error
 doIgnoreSection(XML_Parser parser, const ENCODING *, const char **startPtr,
@@ -345,7 +345,7 @@ doIgnoreSection(XML_Parser parser, const ENCODING *, const char **startPtr,
 
 enum XML_Error
 storeAtts(XML_Parser parser, const ENCODING *, const char *s,
-          TAG_NAME *tagNamePtr, BINDING **bindingsPtr);
+          TAG_NAME *tagNamePtr, BINDING **bindingsPtr);   // 0x009074d0
 enum XML_Error
 addBinding(XML_Parser parser, PREFIX *prefix, const ATTRIBUTE_ID *attId,
            const XML_Char *uri, BINDING **bindingsPtr);   // 0x009037a0 (equiv t2)
@@ -376,7 +376,7 @@ void
 reportDefault(XML_Parser parser, const ENCODING *enc, const char *start,
               const char *end);   // 0x00903bb0 (equiv t2)
 
-const XML_Char * getContext(XML_Parser parser);
+const XML_Char * getContext(XML_Parser parser);   // 0x00904cb0
 XML_Bool
 setContext(XML_Parser parser, const XML_Char *context);
 

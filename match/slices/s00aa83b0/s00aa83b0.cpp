@@ -75,7 +75,7 @@ uint8_t __cdecl FUN_00aa83b0(int param_1, float param_2, int param_3, int param_
     *(float*)(param_1 + 0x20) = nv2;
     *(float*)(param_1 + 0x24) = nv3;
 
-    float damp = 1.0f - *(float*)(param_3 + 0x160) * param_2;
+    float damp = g_01485720 - *(float*)(param_3 + 0x160) * param_2;
     nv1 *= damp;
     nv2 *= damp;
     nv3 *= damp;
@@ -83,7 +83,7 @@ uint8_t __cdecl FUN_00aa83b0(int param_1, float param_2, int param_3, int param_
     *(float*)(param_1 + 0x20) = nv2;
     *(float*)(param_1 + 0x24) = nv3;
 
-    float half = param_2 * 0.5f;
+    float half = param_2 * g_01471064;
     *(float*)(param_1 + 0x10) = *(float*)(param_1 + 0x10) + (nv1 + fVar2) * half;
     *(float*)(param_1 + 0x14) = *(float*)(param_1 + 0x14) + (nv2 + fVar4) * half;
     *(float*)(param_1 + 0x18) = *(float*)(param_1 + 0x18) + (nv3 + fVar1) * half;
@@ -212,16 +212,14 @@ void SwarmObj::FUN_00aa86a0(int param_2)
                     *(uint8_t*)(self + 0xd) = 0;
                     *(uint8_t*)(self + 0xc) = 1;
                 }
-                *(uint32_t*)(self + 0x40) = 0;
-                *(uint32_t*)(self + 0x44) = 0;
-                *(uint32_t*)(self + 0x30) = 0;
-                *(uint32_t*)(self + 0x34) = 0;
+                *(double*)(self + 0x40) = 0.0;
+                *(double*)(self + 0x30) = 0.0;
                 *(uint32_t*)(self + 0x130) = *(uint32_t*)(self + 0xc4);
                 *(uint32_t*)(self + 0x134) = *(uint32_t*)(self + 0xc8);
                 int iVar = *(int*)(self + 0x1c);
                 *(uint32_t*)(self + 0x138) = *(uint32_t*)(self + 0xcc);
                 *(uint32_t*)(self + 0x48) = 0;
-                *(uint32_t*)(self + 0x58) = 0;
+                *(float*)(self + 0x58) = 0.0f;
                 *(uint32_t*)(self + 0x5c) = *(uint32_t*)(iVar + 0x13c);
                 *(uint32_t*)(self + 0x60) = *(uint32_t*)(iVar + 0x140);
                 *(uint32_t*)(self + 0x64) = *(uint32_t*)(iVar + 0x144);
@@ -342,7 +340,7 @@ void SwarmEmitter::FUN_00aa88c0(int param_2, int param_3)
             int iv = *(int*)(iVar1 + 0x88);
             fVar5 = fVar5 - (float)iVar3;
             fVar4 = *(float*)(iv + iVar3 * 4);
-            if (fVar5 > 0.0f)
+            if (fVar5 > g_01485378)
                 fVar4 = (*(float*)(iv + 4 + iVar3 * 4) - fVar4) * fVar5 + fVar4;
         }
         fVar6 = fVar4 * fVar6;

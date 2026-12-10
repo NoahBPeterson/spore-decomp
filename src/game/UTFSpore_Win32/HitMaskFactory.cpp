@@ -419,22 +419,17 @@ void* Obj34::ScalarDtor(unsigned flags)
 bool HMFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
     char* self = (char*)this;
-    char* obj = (char*)operator new[](0x3c, "UTFWin/HitMaskResource", 0, 0, 0, 0);
-    if (obj == 0) {
-        // fall through as 0
-    } else {
-        ((Obj34*)obj)->ctor();
-    }
+    Obj34* mem = (Obj34*)operator new[](0x3c, "UTFWin/HitMaskResource", 0, 0, 0, 0);
+    char* obj = mem ? (char*)mem->ctor() : 0;     // the constructor returns the object
     (*(void(__thiscall**)(char*))*(void**)obj)(obj);
-    char* res = obj + 0x28;
     if (param2 != 0) {
         char ok = (*(char(__thiscall**)(char*, int, char*, void*, void*))((char*)*(void**)self + 0x24))(
-            self, param2, res, p4, p5);
+            self, param2, obj + 0x28, p4, p5);
         if (!ok) {
             (*(void(__thiscall**)(char*))((char*)*(void**)obj + 4))(obj);
             return false;
         }
     }
-    *out = res;
+    *out = obj + 0x28;
     return true;
 }

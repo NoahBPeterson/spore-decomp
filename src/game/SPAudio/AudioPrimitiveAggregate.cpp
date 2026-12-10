@@ -154,7 +154,12 @@ void   __cdecl    opDelete(void* p);                                            
 namespace EA {
 namespace Audio {
 class PrimitiveAggregate_s00a3_5d20 { public:
-    char pad[0x100];
+    char pad0[0x10];
+    void** mpBegin;                 // +0x10
+    void** mpEnd;                   // +0x14
+    char pad1[0x3c];
+    unsigned int mMode;             // +0x54
+    char pad2[0xa8];
 
     float CalculateAggregate();     // 0xa367a0
     bool  ShouldUpdate(u32 b);      // 0xa36750
@@ -306,16 +311,22 @@ PAggC::PAggC(int arg)
 // @ 0x00a16da0
 bool PAgg::UpdatePrimitives()
 {
-    ((IPrimitive*)this)->v2c(0);
-    for (void** it = mpBegin; it != mpEnd; ++it) {
-        IPrimitive* e = (IPrimitive*)*it;
-        int a = e->v30();
-        if (a == ((IPrimitive*)this)->v30())
-            e->v14();
-        e->v04();
+    void** end;
+    void** it;
+    ((void (__thiscall*)(PAgg*, int))((void**)vtbl0)[0x2c / 4])(this, 0);
+    end = mpEnd;
+    for (it = mpBegin; it != end; ++it) {
+        void* e = *it;
+        int a = ((int (__thiscall*)(void*))(*(void***)e)[0x30 / 4])(e);
+        if (a == ((int (__thiscall*)(PAgg*))((void**)vtbl0)[0x30 / 4])(this))
+            ((void (__thiscall*)(void*))(*(void***)e)[0x14 / 4])(e);
+        ((void (__thiscall*)(void*))(*(void***)e)[0x04 / 4])(e);
     }
-    while (mpEnd != mpBegin)
-        --mpEnd;
+    // vector erase(begin, end): memcpy(begin, end, end - end), then shrink by (end - begin)
+    void** last = mpEnd;
+    void** first = mpBegin;
+    memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+    mpEnd -= (last - first);
     return true;
 }
 
@@ -344,41 +355,35 @@ bool Agg::PushBack(IPrimitive* p)
 namespace EA { namespace Audio {
 float PrimitiveAggregate_s00a3_5d20::CalculateAggregate()
 {
-    char* self = (char*)this;
-    int n = (*(int*)(self + 0x14) - *(int*)(self + 0x10)) >> 2;
+    int n = (int)(mpEnd - mpBegin);
     if (n <= 0) return 0.0f;
-    void* base = *(void**)(self + 0x10);
-    if (n == 1) return ElemValue(base, 0);
+    if (n == 1) return ElemValue(mpBegin, 0);
 
-    u32 mode = *(u32*)(self + 0x54);
     float acc = 0.0f;
     int i;
-
-    if (mode == 0x467e1ea3) {                    // minimum
-        acc = ElemValue(base, 0);
-        for (i = 1; i < n; ++i) { float v = ElemValue(base, i); if (v < acc) acc = v; }
-        return acc;
-    }
-    if (mode == 0x3e7e124d) {                    // maximum
-        acc = ElemValue(base, 0);
-        for (i = 1; i < n; ++i) { float v = ElemValue(base, i); if (acc < v) acc = v; }
-        return acc;
-    }
-    if (mode == 0xd256aaba) {                    // product
-        acc = ElemValue(base, 0);
-        for (i = 1; i < n; ++i) acc *= ElemValue(base, i);
-        return acc;
-    }
-    if (mode == 0xf524f3a6) {                    // average
-        for (i = 0; i < n; ++i) acc += ElemValue(base, i);
+    switch (mMode) {
+    case 0x467e1ea3:                             // minimum
+        acc = ElemValue(mpBegin, 0);
+        for (i = 1; i < n; ++i) { float v = ElemValue(mpBegin, i); if (acc > v) acc = v; }
+        break;
+    case 0x3e7e124d:                             // maximum
+        acc = ElemValue(mpBegin, 0);
+        for (i = 1; i < n; ++i) { float v = ElemValue(mpBegin, i); if (acc < v) acc = v; }
+        break;
+    case 0xd256aaba:                             // product
+        acc = ElemValue(mpBegin, 0);
+        for (i = 1; i < n; ++i) acc *= ElemValue(mpBegin, i);
+        break;
+    case 0xf524f3a6:                             // average
+        for (i = 0; i < n; ++i) acc += ElemValue(mpBegin, i);
         if (n > 1) acc = acc / (float)n;
-        return acc;
-    }
-    if (mode == 0x1d3454e5) {                    // last
-        return ElemValue(base, n - 1);
-    }
-    if (mode == 0x3b83da79) {                    // first
-        return ElemValue(base, 0);
+        break;
+    case 0x1d3454e5:                             // last
+        acc = ElemValue(mpEnd - 1, 0);
+        break;
+    case 0x3b83da79:                             // first
+        acc = ElemValue(mpBegin, 0);
+        break;
     }
     return acc;
 }

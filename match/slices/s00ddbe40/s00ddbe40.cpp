@@ -127,7 +127,7 @@ IAudioSystem* GetSystemAT();                                           // 0x00a2
 void* FUN_00ddaf70(Key* out, int id);                                  // 0x00ddaf70 (cdecl)
 // Internal static helper: ecx = up, eax = dir, esi = out (results returned in eax).
 Quat* FUN_00dd91b0(const Vec3* up, const Vec3* dir, Quat* out);        // 0x00dd91b0
-extern "C" int __stdcall QueryPerformanceCounter(long long* ctr);      // import 0x13cc2b8
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* ctr);      // import 0x13cc2b8
 extern "C" unsigned __int64 __cdecl __rdtsc();
 #pragma intrinsic(__rdtsc)
 
@@ -229,6 +229,9 @@ struct Boid                                                            // 0x100 
     Boid();                                                            // 0x00dd9510 (fastcall ctor)
 };
 
+extern const float g_13ec4b8;   // 0x013ec4b8 kVectorEpsilon
+extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask
+extern const float g_1471064;   // 0x01471064 0.5f
 extern Vec3 g_v0b0c;                                                   // 0x016a0b0c
 extern Vec3 g_v0ba4;                                                   // 0x016a0ba4
 extern Vec3 g_axis;                                                    // 0x016a0c3c
@@ -647,7 +650,7 @@ void Swarm::FUN_00ddc910(const Vec3* pos, const Vec3* dir, unsigned char a, unsi
     d.x = dir->x - pos->x;
     d.y = dir->y - pos->y;
     d.z = dir->z - pos->z;
-    float f = 1.0f / sqrtf((d.x * d.x + d.z * d.z + d.y * d.y) + 1e-8f);
+    float f = 1.0f / sqrtf((d.x * d.x + d.z * d.z + d.y * d.y) + g_13ec4b8);
     d.x = f * d.x;
     d.y = f * d.y;
     d.z = f * d.z;
@@ -705,13 +708,14 @@ void Swarm::FUN_00ddcad0(const Vec3* pos, const Vec3* dir)
     c.y = pos->x * g_v0ba4.z - pos->z * g_v0ba4.x;
     c.z = pos->y * g_v0ba4.x - pos->x * g_v0ba4.y;
 
-    float n2 = 1.0f / sqrtf((dir->y * dir->y + dir->x * dir->x) + dir->z * dir->z + 1e-8f);
-    float n1 = 1.0f / sqrtf((pos->z * pos->z + (pos->y * pos->y + pos->x * pos->x)) + 1e-8f);
+    float n2 = 1.0f / sqrtf((dir->y * dir->y + dir->x * dir->x) + dir->z * dir->z + g_13ec4b8);
+    float n1 = 1.0f / sqrtf((pos->z * pos->z + (pos->y * pos->y + pos->x * pos->x)) + g_13ec4b8);
     if ((dir->y * n2) * (pos->x * n1) - (pos->y * n1) * (dir->x * n2) < 0.0f)
     {
-        c.x = -c.x;
-        c.y = -c.y;
-        c.z = -c.z;
+        uint32_t mask = *(const uint32_t*)&g_13eb8b0;
+        *(uint32_t*)&c.x ^= mask;
+        *(uint32_t*)&c.y ^= mask;
+        *(uint32_t*)&c.z ^= mask;
     }
 
     Quat q;
@@ -729,8 +733,8 @@ void Swarm::FUN_00ddcad0(const Vec3* pos, const Vec3* dir)
         if (v < 0.0)
             v = 0.0;
     }
-    float s = (float)sin(v * 0.5);
-    float co = (float)cos(v * 0.5);
+    float s = (float)sin(v * g_1471064);
+    float co = (float)cos(v * g_1471064);
 
     Quat qa;
     qa.x = s * g_v0ba4.x;

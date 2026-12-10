@@ -2,6 +2,7 @@
 // Built with VC .NET 2003 (cl 13.10) + /GL /LTCG; single-object compiles cannot match most callers.
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 #include "types.h"
+#include <xmmintrin.h>
 
 // ---------------------------------------------------------------------------
 // Globals / helpers
@@ -575,10 +576,21 @@ SndMixer::SndMixer(void)
 void __cdecl FUN_01134200(float* dst, float* src, float scale, int count)
 {
 	float* end = dst + count;
+	__m128 vscale = _mm_set1_ps(scale);
 	do
 	{
-		for (int k = 0; k < 16; k++)
-			dst[k] = src[k] * scale;
+		__m128 a0 = _mm_load_ps(src);
+		__m128 a1 = _mm_load_ps(src + 4);
+		a0 = _mm_mul_ps(a0, vscale);
+		a1 = _mm_mul_ps(a1, vscale);
+		_mm_store_ps(dst, a0);
+		_mm_store_ps(dst + 4, a1);
+		__m128 a2 = _mm_load_ps(src + 8);
+		__m128 a3 = _mm_load_ps(src + 12);
+		a2 = _mm_mul_ps(a2, vscale);
+		a3 = _mm_mul_ps(a3, vscale);
+		_mm_store_ps(dst + 8, a2);
+		_mm_store_ps(dst + 12, a3);
 		src += 16;
 		dst += 16;
 	} while (dst != end);

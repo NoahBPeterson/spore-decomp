@@ -1,6 +1,7 @@
 // Slice s00969e30 -- EA::UTFWinControls::ConsoleWindow (scrollable console text control)
 // Module flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 
 extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t, uint32_t);  // 0x932e80
 
@@ -76,7 +77,7 @@ void CW::Refresh(char force)
     if (*(int*)((char*)this + 0x864) != 0) {
         volatile float dx = ((*(float*)((char*)this + 0x94) - *(float*)((char*)this + 0x8c))
                   - *(float*)((char*)this + 0x850)) - *(float*)((char*)this + 0x858);
-        int iVar2 = (int)dx;
+        int iVar2 = SseTruncToInt(dx);
         int iVar1 = *(int*)((char*)this + 0x228);
         int* p = *(int**)((char*)this + 0x864);
         (*(void(__thiscall**)(int*, int, int))((char*)*p + 0x34))(p, iVar1, 1);

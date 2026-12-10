@@ -154,6 +154,7 @@ int   FUN_0093aa70(void*, unsigned*, int, int);        // 0x0093aa70 EA::IO::Wri
 void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
 char  FUN_00926650(void*, void*, unsigned);            // 0x00926650 FixedAllocatorBase::AddCore
 void* EAAllocate(unsigned, const char*, int, int, int, int); // 0x00f473a0
+extern "C" char g_13ebb38[];                                 // 0x013ebb38: EASTL allocator.h path
 void  FUN_00f47380(void*);                             // 0x00f47380 operator delete
 void* FUN_007f1890(void*, void*, void*, void*, void*); // 0x007f1890 UninitCopy16
 void* FUN_00edba80(void*, void*, void*);               // 0x00edba80 eastl copy_backward
@@ -869,26 +870,25 @@ void cAgentOrderManager::DoInsertValues(char* pos, u32 n, void* val)
     char* self = (char*)this;
     char* begin = *(char**)self;
     char* end = *(char**)(self + 4);
-    u32 cap = (u32)(end - begin) >> 4;
-    if (n > cap) {
-        u32 oldLen = (u32)(end - begin) >> 4;
+    u32 room = (int)(*(char**)(self + 8) - end) >> 4;   // free elements: capacity - end
+    if (n > room) {
+        u32 oldLen = (int)(end - begin) >> 4;
         u32 newCap = oldLen * 2;
         if (oldLen == 0) {
             newCap = 1;
         }
         u32 need = oldLen + n;
-        u32 alloc = need > newCap ? need : newCap;
+        u32 alloc = newCap > need ? newCap : need;
         char* mem;
         if (alloc == 0) {
             mem = 0;
         } else {
-            mem = (char*)EAAllocate(alloc << 4, "Simulator", 0, 0,
-                                    (int)0x13ebb38, 0xd1);
+            mem = (char*)EAAllocate(alloc << 4, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
         }
         char* first = (char*)FUN_00c7ea30(begin, pos, mem);
         FUN_0088f820(first, n, val, pos);
         char* cur = *(char**)(self + 4);
-        char* second = (char*)FUN_00c7ea30(pos, cur, mem + (n << 4) + (first - mem));
+        char* second = (char*)FUN_00c7ea30(pos, cur, first + (n << 4));
         if (begin != 0 && *(int*)(begin - 4) != 0) {
             FUN_00f47380(begin);
         }
@@ -906,8 +906,8 @@ void cAgentOrderManager::DoInsertValues(char* pos, u32 n, void* val)
     v.c = *((u32*)val + 2);
     v.d = *((u32*)val + 3);
 
-    u32 tail = (u32)(end - pos) >> 4;
-    if (n > tail) {
+    u32 tail = (int)(end - pos) >> 4;
+    if (n >= tail) {
         u32 extra = n - tail;
         FUN_0088f820(end, extra, &v, pos);
         *(char**)(self + 4) = *(char**)(self + 4) + (extra << 4);
@@ -917,7 +917,7 @@ void cAgentOrderManager::DoInsertValues(char* pos, u32 n, void* val)
         FUN_00898580(pos, end, &v);
     } else {
         char* src = end - (n << 4);
-        FUN_007f1890(&val, src, end, end, 0);
+        FUN_007f1890(&val, src, end, end, pos);
         *(char**)(self + 4) = *(char**)(self + 4) + (n << 4);
         FUN_00edba80(pos, src, end);
         FUN_00898580(pos, pos + (n << 4), &v);

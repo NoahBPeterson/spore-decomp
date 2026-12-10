@@ -8,11 +8,35 @@
 extern "C" char g_16e61a8[];
 extern "C" char g_16f16d0[];
 extern "C" char g_16e8174[];
+extern "C" unsigned char  g_16e7bff;      // 0x16e7bff  number of speakers
+extern "C" float          g_16e7bd0[];    // 0x16e7bd0  speaker azimuths
+extern "C" unsigned char* g_16f16b8[];    // 0x16f16b8  per-speaker azimuth tables
+extern "C" int            g_15bfe38;      // 0x15bfe38
+extern "C" void*          g_16f16fc;      // 0x16f16fc
+extern "C" void*          g_16e8084;      // 0x16e8084
+extern "C" void*          g_16e8170;      // 0x16e8170
+extern "C" int**          g_16f1704;      // 0x16f1704
+extern "C" int            g_16f1710;      // 0x16f1710
+extern "C" unsigned short g_16e7c8c[];    // 0x16e7c8c
+extern "C" unsigned short g_16e7ca4[];    // 0x16e7ca4
+extern "C" unsigned short g_16e7cbc[];    // 0x16e7cbc
+extern "C" const float    g_14ce780;      // 0x14ce780  360 / 65536
+extern "C" const float    g_14ce784;      // 0x14ce784  degrees to radians
+extern "C" const float    g_1447a08;      // 0x1447a08  pi / 2
+extern "C" const float    g_13ec4d4;      // 0x13ec4d4  360.0f
+extern "C" const float    g_13eb1bc;      // 0x13eb1bc  -1.0f
+extern "C" const float    g_13f2100;      // 0x13f2100  255.0f
+extern "C" const float    g_140f330;      // 0x140f330  45.0f
+extern "C" const float    g_14ce7a0;      // 0x14ce7a0  135.0f
+extern "C" const float    g_14771f8;      // 0x14771f8  225.0f
+extern "C" const float    g_140f32c;      // 0x140f32c  315.0f
+#define SYS ((rw::audio::core::System*)*(void**)g_16e61a8)
 
 #include "../../include/types.h"
 #include <math.h>
 #include <intrin.h>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 // ---- direct global access (image .data) ------------------------------------
 #define A8(a)  (*(unsigned char*)(a))
@@ -33,8 +57,8 @@ struct OSVERSIONINFOA {
 extern "C" __declspec(dllimport) int __stdcall GetVersionExA(OSVERSIONINFOA* osvi); // 0x13cc0e0
 
 // ---- callees ---------------------------------------------------------------
-void  __cdecl Sub_1133450(void);                       // 0x1133450
-void  __cdecl Sub_1133460(void);                       // 0x1133460
+void  __cdecl FUN_01133450(void);                       // 0x1133450
+void  __cdecl FUN_01133460(void);                       // 0x1133460
 void  __cdecl SNDMEMI_alloc(void* dst, int size);      // 0x113ec90
 void* __fastcall Sys16_Alloc(void* self, int pad, unsigned size, const char* name,
                              unsigned align, unsigned zero);          // 0x112c820
@@ -43,15 +67,16 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
 class System {
 public:
+    void* Alloc(unsigned size, const char* name, unsigned align, EA::Allocator::ICoreAllocator* allocator);   // 0x112c820
     void Free(void* p, EA::Allocator::ICoreAllocator* allocator);   // 0x112c850
 };
 } } }
 void  __cdecl Sub_11e0744(void* dst, void* src, unsigned count);      // 0x11e0744
 void  __cdecl Sub_11594e0(int a);                      // 0x11594e0
-int   __cdecl Sub_11686e0(void);                       // 0x11686e0
-void  __cdecl Sub_11686fd(int* out, int leaf);         // 0x11686fd
-float __cdecl Sub_1163ce0(float x);                    // 0x1163ce0
-float __cdecl Sub_1163c30(float x);                    // 0x1163c30
+int   __cdecl FUN_011686e0(void);                       // 0x11686e0
+void  __cdecl FUN_011686fd(int* out, int leaf);         // 0x11686fd
+float __cdecl FUN_01163ce0(float x);                    // 0x1163ce0
+float __cdecl FUN_01163c30(float x);                    // 0x1163c30
 void  __cdecl Sub_1168960(void* st, int a, int b);     // 0x1168960
 void  __cdecl Sub_11596d0(void* a, void* b);           // 0x11596d0
 void  __cdecl Sub_1168730(void* st, int pitch);        // 0x1168730
@@ -238,54 +263,56 @@ int FUN_01155e10(int obj, int ctx) {
 
 // @ 0x01155f40
 void SNDI_precalcaztospkrvol(void) {
-    Sub_1133450();
-    A32(0x16f16d0) = (unsigned)Sys16_Alloc(Ap(0x16e61a8), 0,
-                                           (unsigned)A8(0x16e7bff) << 8,
-                                           "Azimuth to Spkr Table", 0x10, 0);
-    Sub_1133460();
+    FUN_01133450();
+    *(void**)g_16f16d0 = SYS->Alloc((unsigned)g_16e7bff << 8, "Azimuth to Spkr Table", 0x10, 0);
+    FUN_01133460();
 
-    unsigned nch = A8(0x16e7bff);
-    unsigned p = A32(0x16f16d0);
-    for (int i = 0; i < (int)nch; i++) { A32(0x16f16b8 + i * 4) = p; p += 0x100; }
+    unsigned char* p = *(unsigned char**)g_16f16d0;
+    for (int i = 0; i < (int)g_16e7bff; i++) { g_16f16b8[i] = p; p += 0x100; }
 
-    for (unsigned sp = 0; sp < 0x100; sp++) {
-        float ang = (float)((sp & 0xff) << 8) * 0.005493164f;
-        if (nch == 1) {
-            *(unsigned char*)(A32(0x16f16b8) + sp) = 0x7f;
+    for (int sp = 0; sp < 0x100; sp++) {
+        float ang = (float)(unsigned short)(sp << 8) * g_14ce780;
+        if (g_16e7bff == 1) {
+            g_16f16b8[0][sp] = 0x7f;
             continue;
         }
-        for (int i = 0; i < (int)nch; i++)
-            *(unsigned char*)(sp + A32(0x16f16b8 + i * 4)) = 0;
+        for (int i = 0; i < (int)g_16e7bff; i++)
+            g_16f16b8[i][sp] = 0;
 
-        if (ang > Af(0x16e7bd0)) {
-            if (ang < Af(0x16e7bcc + nch * 4)) {
-                for (int i = 0; i < (int)nch; i++) {
-                    if (Af(0x16e7bd0 + i * 4) <= ang && ang <= Af(0x16e7bd4 + i * 4)) {
-                        float hi = Af(0x16e7bd4 + i * 4) * 0.017453294f;
-                        float t = ((ang * 0.017453294f - hi) /
-                                   (Af(0x16e7bd0 + i * 4) * 0.017453294f - hi)) * 1.5707964f;
-                        *(unsigned char*)(sp + A32(0x16f16b8 + i * 4)) = (unsigned char)Rnd255(Sub_1163ce0(t));
-                        *(unsigned char*)(sp + A32(0x16f16bc + i * 4)) = (unsigned char)Rnd255(Sub_1163c30(t));
+        float az0 = g_16e7bd0[0];
+        if (az0 >= ang) {
+            float a0 = ang * g_14ce784;
+            float b0 = az0 * g_14ce784;
+            if (g_16e7bff >= 5) {
+                float hi = g_16e7bd0[1] * g_14ce784;
+                float t = ((a0 - hi) / (b0 - hi)) * g_1447a08;
+                g_16f16b8[0][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
+                g_16f16b8[1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
+            } else {
+                float hi = ((g_13ec4d4 - g_16e7bd0[g_16e7bff - 1]) * g_13eb1bc) * g_14ce784;
+                float t = ((a0 - hi) / (b0 - hi)) * g_1447a08;
+                g_16f16b8[0][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
+                g_16f16b8[g_16e7bff - 1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
+            }
+        } else {
+            float last = g_16e7bd0[g_16e7bff - 1];
+            if (ang >= last) {
+                float hi = ((g_13ec4d4 - last) * g_13eb1bc) * g_14ce784;
+                float t = ((((g_13ec4d4 - ang) * g_13eb1bc) * g_14ce784 - hi) /
+                           (az0 * g_14ce784 - hi)) * g_1447a08;
+                g_16f16b8[0][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
+                g_16f16b8[g_16e7bff - 1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
+            } else {
+                for (int i = 0; i < (int)g_16e7bff; i++) {
+                    float lo = g_16e7bd0[i];
+                    if (ang >= lo && g_16e7bd0[i + 1] >= ang) {
+                        float hi = g_16e7bd0[i + 1] * g_14ce784;
+                        float t = ((ang * g_14ce784 - hi) / (lo * g_14ce784 - hi)) * g_1447a08;
+                        g_16f16b8[i][sp] = (unsigned char)SseRoundToInt(FUN_01163ce0(t) * g_13f2100);
+                        g_16f16b8[i + 1][sp] = (unsigned char)SseRoundToInt(FUN_01163c30(t) * g_13f2100);
                     }
                 }
-            } else {
-                float hi = ((360.0f - Af(0x16e7bcc + nch * 4)) * -1.0f) * 0.017453294f;
-                float t = ((((360.0f - ang) * -1.0f) * 0.017453294f - hi) /
-                           (Af(0x16e7bd0) * 0.017453294f - hi)) * 1.5707964f;
-                *(unsigned char*)(A32(0x16f16b8) + sp) = (unsigned char)Rnd255(Sub_1163ce0(t));
-                *(unsigned char*)(sp + A32(0x16f16b4 + nch * 4)) = (unsigned char)Rnd255(Sub_1163c30(t));
             }
-        } else if (nch < 5) {
-            float hi = ((360.0f - Af(0x16e7bcc + nch * 4)) * -1.0f) * 0.017453294f;
-            float t = ((ang * 0.017453294f - hi) /
-                       (Af(0x16e7bd0) * 0.017453294f - hi)) * 1.5707964f;
-            *(unsigned char*)(A32(0x16f16b8) + sp) = (unsigned char)Rnd255(Sub_1163ce0(t));
-            *(unsigned char*)(sp + A32(0x16f16b4 + nch * 4)) = (unsigned char)Rnd255(Sub_1163c30(t));
-        } else {
-            float t = (((ang * 0.017453294f - Af(0x16e7bd4) * 0.017453294f) /
-                        (Af(0x16e7bd0) * 0.017453294f - Af(0x16e7bd4) * 0.017453294f))) * 1.5707964f;
-            *(unsigned char*)(A32(0x16f16b8) + sp) = (unsigned char)Rnd255(Sub_1163ce0(t));
-            *(unsigned char*)(A32(0x16f16bc) + sp) = (unsigned char)Rnd255(Sub_1163c30(t));
         }
     }
 }
@@ -304,33 +331,33 @@ void FUN_01156310(int param_1, float* param_2) {
 
 // @ 0x01156380
 void FUN_01156380(void) {
-    Sub_1133450();
+    FUN_01133450();
     void* p = Ap((int)g_16f16d0);
     if (p != 0)
         ((rw::audio::core::System*)Ap((int)g_16e61a8))->Free(p, 0);
     A32((int)g_16f16d0) = 0;
-    Sub_1133460();
+    FUN_01133460();
 }
 
 // @ 0x011563b0
 void FUN_011563b0(void) {
-    A32(0x16e7bd0) = 0;
-    A16(0x16e7c8c) = 0xe000;
-    A16(0x16e7c8e) = 0x2000;
-    A16(0x16e7ca4) = 0xe000;
-    A32(0x16e7bd4) = 0x42340000;   // 45.0f
-    A16(0x16e7ca6) = 0x2000;
-    A16(0x16e7ca8) = 0xa000;
-    A16(0x16e7caa) = 0x6000;
-    A32(0x16e7bd8) = 0x43070000;   // 135.0f
-    A16(0x16e7cbc) = 0xe000;
-    A16(0x16e7cbe) = 0;
-    A16(0x16e7cc0) = 0x2000;
-    A32(0x16e7bdc) = 0x43610000;   // 225.0f
-    A32(0x16e7be0) = 0x439d8000;   // 315.0f
-    A16(0x16e7cc2) = 0xa000;
-    A16(0x16e7cc4) = 0x6000;
-    A16(0x16e7cc6) = 0;
+    g_16e7bd0[0] = 0.0f;
+    g_16e7c8c[0] = 0xe000;
+    g_16e7c8c[1] = 0x2000;
+    g_16e7ca4[0] = 0xe000;
+    g_16e7bd0[1] = g_140f330;
+    g_16e7ca4[1] = 0x2000;
+    g_16e7ca4[2] = 0xa000;
+    g_16e7ca4[3] = 0x6000;
+    g_16e7bd0[2] = g_14ce7a0;
+    g_16e7cbc[0] = 0xe000;
+    g_16e7cbc[1] = 0;
+    g_16e7cbc[2] = 0x2000;
+    g_16e7bd0[3] = g_14771f8;
+    g_16e7bd0[4] = g_140f32c;
+    g_16e7cbc[3] = 0xa000;
+    g_16e7cbc[4] = 0x6000;
+    g_16e7cbc[5] = 0;
 }
 
 // six words of 0x015c3828.. offset by the argument into 0x016f16d4..
@@ -398,34 +425,35 @@ int FUN_01156660(int param_1, int* param_2) {
 
 // @ 0x011566f0
 void MIX_createFxglobals(void) {
-    int n = *(int*)0x15bfe38;
+    int n = g_15bfe38;
     int sz = n * 0xc;
-    void* p = Sys16_Alloc(Ap(0x16e61a8), 0, (unsigned)sz, "Global FX mems", 0x10, 0);
-    A32(0x16f16fc) = (unsigned)p;
-    A32(0x16e8084) = (unsigned)p + n * 4;
-    A32(0x16e8170) = (unsigned)p + n * 8;
+    void* p = SYS->Alloc((unsigned)sz, "Global FX mems", 0x10, 0);
+    g_16f16fc = p;
+    g_16e8084 = (char*)p + g_15bfe38 * 4;
+    g_16e8170 = (char*)g_16e8084 + g_15bfe38 * 4;
     SNDMEMI_alloc(p, sz);
-    void* q = Sys16_Alloc(Ap(0x16e61a8), 0, (unsigned)(n * 4), "Global FX mems", 0x10, 0);
-    A32(0x16f1704) = (unsigned)q;
-    SNDMEMI_alloc(q, n * 4);
-    A32(0x16f1710) = 1;
+    void* q = SYS->Alloc((unsigned)(g_15bfe38 * 4), "Global FX mems", 0x10, 0);
+    g_16f1704 = (int**)q;
+    SNDMEMI_alloc(q, g_15bfe38 * 4);
+    g_16f1710 = 1;
 }
 
 // @ 0x01156780
 void FUN_01156780(void) {
-    if (A32(0x16f1710) != 0) {
-        Sys16_Free(Ap(0x16e61a8), 0, Ap(0x16f16fc), 0);
-        int* tbl = (int*)A32(0x16f1704);
-        for (int i = 0; i < *(int*)0x15bfe38; i++) {
-            int* node = (int*)tbl[i];
-            while (node != 0) {
-                int* next = (int*)node[0];
-                Sys16_Free(Ap(0x16e61a8), 0, node, 0);
-                node = next;
+    if (g_16f1710 != 0) {
+        SYS->Free(g_16f16fc, 0);
+        for (int i = 0; i < g_15bfe38; i++) {
+            if (g_16f1704[i] != 0) {
+                int* node = g_16f1704[i];
+                while (node != 0) {
+                    int* next = (int*)node[0];
+                    SYS->Free(node, 0);
+                    node = next;
+                }
             }
         }
-        Sys16_Free(Ap(0x16e61a8), 0, (void*)A32(0x16f1704), 0);
-        A32(0x16f1710) = 0;
+        SYS->Free(g_16f1704, 0);
+        g_16f1710 = 0;
     }
 }
 
@@ -437,13 +465,13 @@ unsigned FUN_01156800(void) {
     GetVersionExA(&os);
     unsigned r = 1;
     if (os.dwPlatformId == 1 && os.dwMinorVersion == 0) win95 = 1;
-    if (Sub_11686e0() != 0) {
-        int cpu[4];
-        Sub_11686fd(cpu, 0);
+    if (FUN_011686e0() != 0) {
+        unsigned cpu[4];
+        FUN_011686fd((int*)cpu, 0);
         if (cpu[0] >= 1) {
-            Sub_11686fd(cpu, 1);
+            FUN_011686fd((int*)cpu, 1);
             if ((cpu[3] & 0x2000000) && !win95) r = 3;
-            Sub_11686fd(cpu, 0x80000001);
+            FUN_011686fd((int*)cpu, 0x80000001);
             if (cpu[3] & 0x80000000) r |= 4;
         }
     }

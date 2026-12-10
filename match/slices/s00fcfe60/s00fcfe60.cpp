@@ -51,7 +51,9 @@ struct Vp6Ctx
     u32  mCurFilter80;          // +0x80 (pointer value, compared to 0)
     u32  pad84[(0xc4 - 0x84) / 4];   // +0x84 .. +0xc3 (four 16-byte predictor rows)
     u32  mPredBaseC4;           // +0xc4
-    u32  padc8[(0x158 - 0xc8) / 4];  // +0xc8
+    u32  mPredBaseC8;           // +0xc8
+    u32  mPredBaseCC;           // +0xcc
+    u32  padd0[(0x158 - 0xd0) / 4];  // +0xd0
     u32  mWidth158;             // +0x158
     u32  mWidth15c;             // +0x15c
     u32  mSpans160;             // +0x160
@@ -192,7 +194,7 @@ void FUN_00fd0120(Vp6Ctx* c, int x, u32 y)
     if (c->mCurFilter80 == 0) { step = 8; c->mStride6c = w; }
     else                      { step = 1; c->mStride6c = w * 2; }
 
-    c->mRowSrcA  = (u8*)c + 0xdc;
+    c->mRowSrcB  = (u8*)c + 0xdc;
     c->mStride60 = x * 0x10;
     c->mFlags70  = 0;
     u32 xo = yy * 0x10;
@@ -204,12 +206,12 @@ void FUN_00fd0120(Vp6Ctx* c, int x, u32 y)
     c->mMvSize78 = 3;
     c->pad64     = xo;
     c->mRowDest  = (u8*)(c->mPredBaseC4 + yo);
-    c->mRowSrcA  = (u8*)c + 0xdc;
+    c->mRowSrcA  = (u8*)c + 0x84;
     FUN_00fcfc70(c, x, yy, 0);
     c->mRowOff68 += 8;
     c->pad64     += 8;
     c->mRowDest   = (u8*)(c->mPredBaseC4 + 0x10 + yo);
-    c->mRowSrcA   = (u8*)c + 0xdc;
+    c->mRowSrcA   = (u8*)c + 0x84;
     FUN_00fcfc70(c, x, yy, 1);
     c->pad64     -= 8;
     c->mStride60 += step;
@@ -231,13 +233,13 @@ void FUN_00fd0120(Vp6Ctx* c, int x, u32 y)
     c->mRowOff68    = x * 8 * w2 + c->mVOff198 + yy * 8;
     c->mMvSize74    = 3;
     c->mMvSize78    = 7;
-    c->mRowDest     = (u8*)(c->mPredBaseC4 + xo);
+    c->mRowDest     = (u8*)(c->mPredBaseC8 + xo);
     c->mRowSrcA     = (u8*)c + 0xa4;
     c->mRowSrcB     = (u8*)c + 0xe4;
     c->mFlags70     = 1;
     FUN_00fcfc70(c, x, yy, 4);
     c->mRowOff68 = c->mWidth15c * c->mStride60 + c->mPrevOff19c + c->pad64;
-    c->mRowDest  = (u8*)(c->mPredBaseC4 + xo);
+    c->mRowDest  = (u8*)(c->mPredBaseCC + xo);
     c->mRowSrcA  = (u8*)c + 0xb4;
     c->mRowSrcB  = (u8*)c + 0xec;
     c->mFlags70  = 2;
@@ -548,50 +550,33 @@ void FUN_00fd0aa0(const u8* src, u8* dst, int srcStride, int unused, int rows, i
     _mm_empty();
 }
 
-// @ 0x00fd0b40 -- 2-tap row-pair accumulation filter, 16 pixels per iteration.
-void FUN_00fd0b40(const u8* src, u8* dst, int srcStride, const s16* k, int dstStride, int rows, const s16* k2)
+// @ 0x00fd0b40 -- two-pass SSE filter: 2-tap horizontal pass over each source row, then a 2-tap vertical pass
+// over the previous and the current row's results; eight 16-byte output rows.
+void FUN_00fd0b40(const u8* src, u8* dst, int srcStride, const s16* k, const s16* kv)
 {
-    const __m128i* kp = (const __m128i*)k;
-    __m128i k1 = _mm_load_si128(kp);
-    __m128i k2v = _mm_load_si128(kp + 1);
-    __m128i k3 = _mm_load_si128(kp + 2);
-    __m128i zero = _mm_setzero_si128();
-    __m128i bias = _mm_load_si128((const __m128i*)g_vp6Bias5b3350);
-    u8* dstEnd = dst + 0x80;
-    const u8* s = src;
-    int stride = srcStride;
-    (void)k2; (void)rows; (void)dstStride;
+    const __m128i k0 = _mm_load_si128((const __m128i*)k);
+    const __m128i k1 = _mm_load_si128((const __m128i*)k + 1);
+    const __m128i zero = _mm_setzero_si128();
+    u8* const dstEnd = dst + 0x80;
+
+    __m128i row = _mm_loadu_si128((const __m128i*)src);
+    __m128i next = _mm_srli_si128(row, 1);
+    __m128i prev = _mm_add_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(row, zero), k0),
+                                 _mm_mullo_epi16(_mm_unpacklo_epi8(next, zero), k1));
+    prev = _mm_srai_epi16(_mm_add_epi16(prev, _mm_load_si128((const __m128i*)g_vp6Bias5b3350)), 7);
+    src += srcStride;
     do {
-        __m128i a = _mm_loadu_si128((const __m128i*)s);
-        __m128i b = a;
-        a = _mm_unpacklo_epi8(a, zero);
-        b = _mm_srli_si128(b, 1);
-        a = _mm_mullo_epi16(a, k1);
-        b = _mm_unpacklo_epi8(b, zero);
-        b = _mm_mullo_epi16(b, k2v);
-        a = _mm_add_epi16(a, b);
-        a = _mm_add_epi16(a, bias);
-        a = _mm_srai_epi16(a, 7);
-        __m128i acc = _mm_mullo_epi16(a, k1);
-        s += stride;
-        __m128i c = _mm_loadu_si128((const __m128i*)s);
-        __m128i d = c;
-        c = _mm_unpacklo_epi8(c, zero);
-        d = _mm_srli_si128(d, 1);
-        c = _mm_mullo_epi16(c, k1);
-        d = _mm_unpacklo_epi8(d, zero);
-        __m128i avg = a;
-        d = _mm_mullo_epi16(d, k2v);
-        c = _mm_add_epi16(c, d);
-        c = _mm_add_epi16(c, bias);
-        c = _mm_srai_epi16(c, 7);
-        avg = _mm_mullo_epi16(avg, k1);
-        c = _mm_mullo_epi16(c, k3);
-        acc = _mm_add_epi16(acc, c);
-        acc = _mm_add_epi16(acc, bias);
-        acc = _mm_srai_epi16(acc, 7);
-        _mm_storeu_si128((__m128i*)dst, acc);
-        s += stride;
+        __m128i p = _mm_mullo_epi16(prev, _mm_load_si128((const __m128i*)kv));
+        row = _mm_loadu_si128((const __m128i*)src);
+        next = _mm_srli_si128(row, 1);
+        __m128i cur = _mm_add_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(row, zero), k0),
+                                    _mm_mullo_epi16(_mm_unpacklo_epi8(next, zero), k1));
+        cur = _mm_srai_epi16(_mm_add_epi16(cur, _mm_load_si128((const __m128i*)g_vp6Bias5b3350)), 7);
+        prev = cur;
+        __m128i out = _mm_add_epi16(p, _mm_mullo_epi16(cur, _mm_load_si128((const __m128i*)kv + 1)));
+        out = _mm_srai_epi16(_mm_add_epi16(out, _mm_load_si128((const __m128i*)g_vp6Bias5b3350)), 7);
+        _mm_storeu_si128((__m128i*)dst, out);
+        src += srcStride;
         dst += 0x10;
     } while (dst != dstEnd);
 }

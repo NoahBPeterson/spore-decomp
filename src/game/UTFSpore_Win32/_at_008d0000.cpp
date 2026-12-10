@@ -11,6 +11,8 @@ extern "C" char g_1436624[];
 extern "C" char g_143692c[];
 extern "C" char g_1436968[];
 extern "C" char g_1436a00[];
+extern "C" const float g_1485548;   // 0x01485548
+extern "C" const float g_13ef574;   // 0x013ef574
 
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -826,10 +828,10 @@ virtual void w06();
     virtual void SetPosition(int delta, int mode);   // +0x28
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
-    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);
-    void* GetData();
-    void  SetOption(int option, float value);
-    void  Construct(const char* name);
+    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);  // 0x0093be30
+    void* GetData();                                // 0x0093ba70
+    void  SetOption(int option, float value);       // 0x0093bb40
+    void  Construct(const char* name);              // 0x0093bd50
     void  Destroy();
     int   Attach(void* a, unsigned b);
 };
@@ -848,7 +850,7 @@ virtual void f03();
     virtual void f11();                         // +0x2c
     virtual int  f12();                         // +0x30
     virtual void f13();                         // +0x34
-    virtual bool f14();                         // +0x38
+    virtual bool f14(void* buf, int n);         // +0x38
     virtual void f15();                         // +0x3c
     virtual void f16();                         // +0x40
     virtual int  GetPath(void* buf, int n);     // +0x44
@@ -863,7 +865,7 @@ struct PFRecordWrite {
     char  WriteRecordToParent(void* data, unsigned size);  // 0x8dc890
     void  IStreamDestroy();                      // 0x8dcbf0
     bool  IStreamAddRef();                       // 0x8dcc50
-    PFRecordWrite(unsigned access, unsigned size, const Key& key, DatabasePackedFile* parent); // 0x8dcea0
+    PFRecordWrite(unsigned offset, unsigned size, const Key& key, DatabasePackedFile* parent); // 0x8dcea0
 };
 // ---- items of slice s008dc1a0 end
 
@@ -2061,7 +2063,7 @@ bool DatabaseDirectoryFiles_s008d_62f0::GetRecordName(const Key_s008d_62f0& key,
 }}  // namespace EA::ResourceMan
 
 // @ 0x008dcea0
-PFRecordWrite::PFRecordWrite(unsigned access, unsigned size, const Key& key, DatabasePackedFile* parent)
+PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, DatabasePackedFile* parent)
 {
     *(void**)raw = vtbl_ZoneObject_PFRecordRead;
     _InterlockedExchange((volatile long*)(raw + 4), 0);
@@ -2073,6 +2075,7 @@ PFRecordWrite::PFRecordWrite(unsigned access, unsigned size, const Key& key, Dat
     *(void**)(raw + 0x18) = parent;
     *(unsigned*)(raw + 0x1c) = 3;
     *(void**)(raw + 0x20) = vtbl_IStream_default;
+    _ReadWriteBarrier();
     *(void**)raw = vtbl_PFRecordWrite;
     *(void**)(raw + 0x20) = vtbl_PFRecordWrite_IStream;
     MemStreamW* ms = (MemStreamW*)(raw + 0x24);
@@ -2084,48 +2087,40 @@ PFRecordWrite::PFRecordWrite(unsigned access, unsigned size, const Key& key, Dat
     ms->w01();
     fs->f01();
     ms->SetOption(1, 1.0f);
-    ms->SetOption(2, 1.5f);
-    ms->SetOption(3, 1024.0f);
+    ms->SetOption(2, g_1485548);
+    ms->SetOption(3, g_13ef574);
     if (size == 0)
         return;
-    if (size <= 0x1e8480 || *(unsigned char*)(raw + 0x274) != 0)
-        goto tail;
-    *(unsigned char*)(raw + 0x274) = 1;
-    if (!OpenTempFile())
-        goto tail;
-    {
-        IAllocator* alloc = ((DatabasePackedFile*)*(void**)(raw + 0x18))->GetAllocator();
-        void* buf = alloc->Alloc(0x4000, "Resource/Raw", 0);
-        if (buf == 0)
-            goto deltemp;
-        unsigned done = 0;
-        char ok = 1;
-        while (done < size && ok) {
-            unsigned chunk = size - done;
-            if (chunk > 0x4000)
-                chunk = 0x4000;
-            ok = ((DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-                     buf, done, (int)chunk) ? 1 : 0;
-            if (ok) {
-                ok = fs->f14() ? 1 : 0;
-                done += chunk;
+    if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
+        *(unsigned char*)(raw + 0x274) = 1;
+        if (OpenTempFile()) {
+            IAllocator* alloc = parent->GetAllocator();
+            void* buf = alloc->Alloc(0x4000, "Resource/Raw", 0);
+            if (buf != 0) {
+                unsigned pos = offset;
+                char ok = 1;
+                while (pos < size && ok) {
+                    unsigned chunk = size - pos;
+                    if (chunk > 0x4000)
+                        chunk = 0x4000;
+                    ok = parent->ReadFileSpan(buf, pos, (int)chunk) ? 1 : 0;
+                    if (ok) {
+                        ok = fs->f14(buf, (int)chunk) ? 1 : 0;
+                        pos += chunk;
+                    }
+                }
+                if (ok)
+                    fs->f10(0, 0);
+                alloc->Free(buf, 0);
+                if (ok)
+                    return;
             }
+            DeleteTempFile();
         }
-        if (ok)
-            fs->f10(0, 0);
-        alloc->Free(buf, 0);
-        if (ok)
-            return;
     }
-deltemp:
-    DeleteTempFile();
-tail:
-    {
-        IAllocator* alloc = ((DatabasePackedFile*)*(void**)(raw + 0x18))->GetAllocator();
-        if (ms->SetData(0, size, 0, 1, alloc))
-            ((DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(ms->GetData(), 0, (int)size);
-    }
-    (void)access;
+    IAllocator* alloc2 = parent->GetAllocator();
+    if (ms->SetData(0, size, 0, 1, alloc2))
+        parent->ReadFileSpan(ms->GetData(), offset, (int)size);
 }
 
 // @ 0x008dd0d0

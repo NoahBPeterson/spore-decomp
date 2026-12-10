@@ -1,2 +1,2 @@
 # <va>  <diff-bytes>  <reason>
-0051e5b0  1723  /Od inline-temp/stack-slot order differs (frame 0xb8 vs 0xcc, size 1697 vs 1723); complete DeviceRestore
+0051e5b0  1723  frame: /Od inline-temp/stack-slot order differs (frame 0xb8 vs 0xcc, size 1697 vs 1723); complete DeviceRestore; callees, globals, strings and the two job callbacks now name their retail addresses (FUN_/g_ names); behaves like retail

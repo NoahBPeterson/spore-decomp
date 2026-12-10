@@ -792,6 +792,12 @@ struct DrawSpanCtx {
 struct Elem0C {
   uint32_t m0, m4, m8;
 };
+struct Vec0C {
+  Elem0C* mpBegin;
+  Elem0C* mpEnd;
+  Elem0C* mpCapacity;
+  Elem0C* erase(Elem0C* first, Elem0C* last);  // 0x009e0480
+};
 struct ResourceHolder {
   uint32_t mMutex[10];     // +0x0 (EA::Thread::Mutex storage)
   char pad0[0x30 - 0x28];  // +0x28
@@ -1382,7 +1388,7 @@ void* MemPool::Alloc(unsigned size)
         *p += -4;
         return v;
     }
-    return FUN_009289f0((unsigned)g_pMemPool16c8b44, (int)size, 0, 0, 0, 0);
+    return g_pMemPool_s0095_3430->LockedAlloc(size, 0, 0, 0, 0, 0);
 }
 
 // @ 0x00951dc0
@@ -1584,7 +1590,20 @@ Renderable2D* Renderable2DPool::AcquireRenderable()
   if (mpBegin == pEnd) {
     Renderable2D* p = (Renderable2D*)operator new[](0x2c, "UTFWin/Renderable2D", 0, 0, 0, 0);
     Renderable2D* r = 0;
-    if (p) r = new (p) Renderable2D();
+    if (p) {
+      *(void**)p = (void*)g_14404ac;
+      p->mpPartsBegin = 0;
+      p->mpPartsEnd = 0;
+      p->mpVertsBegin = 0;
+      p->mpVertsEnd = 0;
+      p->mpSpansBegin = 0;
+      p->mpSpansEnd = 0;
+      p->mpGlyphsBegin = 0;
+      p->mpGlyphsEnd = 0;
+      p->mpMemoryBuffer = 0;
+      _InterlockedExchange(&p->mRefCount, 0);
+      r = p;
+    }
     r->AddRef();
     ++mCount;
     return r;
@@ -1837,10 +1856,15 @@ Renderable2D* Renderable2DBuilder_s0095_2390::Build()
                                                             (Elem0C*)p->mpGlyphsBegin);
   p->mpMemoryBuffer = pBuf;
 
-  mParts.erase(mParts.mpBegin, mParts.mpEnd);
+  // the copies own the images and fonts now: only the elements go, nothing is released
+  ((Vec0C*)&mParts)->erase((Elem0C*)mParts.mpBegin, (Elem0C*)mParts.mpEnd);
   mVerts.clear();
-  mTextSpans.clear();
-  mGlyphInfos.erase(mGlyphInfos.mpBegin, mGlyphInfos.mpEnd);
+  {
+    const ptrdiff_t n = mTextSpans.mpEnd - mTextSpans.mpBegin;
+    copy_vec20(mTextSpans.mpEnd, mTextSpans.mpEnd, mTextSpans.mpBegin);
+    mTextSpans.mpEnd = (Renderable2DTextSpan_s0095_2390*)((char*)mTextSpans.mpEnd + n * (ptrdiff_t)0x14);
+  }
+  ((Vec0C*)&mGlyphInfos)->erase((Elem0C*)mGlyphInfos.mpBegin, (Elem0C*)mGlyphInfos.mpEnd);
   return p;
 }
 }}  // namespace EA::UTFWin

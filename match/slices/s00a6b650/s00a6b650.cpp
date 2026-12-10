@@ -30,7 +30,6 @@ void  __cdecl FreeRange(void* first, void* last, void* out);       // 0x00a6a610
 void* __cdecl FillRecs(void* dest, unsigned count, const void* value);   // 0x00a6b620
 void* __cdecl ShiftTailUninit(void* out, void* first, void* last, void* dest, void* src); // 0x00a6b330
 void  __cdecl FillRange(void* first, void* last, const void* value);     // 0x00a6bcc0
-void  __cdecl DestroyRec58(void* self);                            // 0x00a69f40
 
 typedef unsigned int  uint;
 typedef unsigned char uint8;
@@ -119,7 +118,7 @@ struct BigRec {                        // 0x58 effect record (vector element of 
     int      m00, m04, m08;            // +0x00
     float    m0c, m10, m14;            // +0x0c
     uint8    m18;                      // +0x18
-    char     mPad19[3];
+    uint8    mPad19a, mPad19b, mPad19c;   // not an array: an array member makes cl add a /GS cookie to every local BigRec
     FloatVec mV1;                      // +0x1c
     float    m30, m34, m38;            // +0x30
     float    m3c;                      // +0x3c
@@ -132,6 +131,7 @@ struct BigRec {                        // 0x58 effect record (vector element of 
 
     BigRec(const BigRec& o);                                     // 0x00a6b290
     BigRec& operator=(const BigRec& o);                          // 0x00a6bb80 (this slice)
+    void DestroyRec58();                                         // 0x00a69f40 (thiscall, no stack args)
 };
 
 struct Rec58Vec {                      // 0x14 -- class member at +0x34
@@ -383,9 +383,6 @@ void* __cdecl MoveBackward58(BigRec* first, BigRec* last, BigRec* dest)
 // @ 0x00a6bd40
 void Rec58Vec::insert_n(BigRec* pos, unsigned count, const BigRec* value)
 {
-    if (count == 0)
-        return;
-
     if ((unsigned)(mpCap - mpEnd) < count) {
         // no room: reallocate, move the two halves across and flood-fill the hole
         unsigned oldSize = (unsigned)(mpEnd - mpBegin);
@@ -398,36 +395,38 @@ void Rec58Vec::insert_n(BigRec* pos, unsigned count, const BigRec* value)
         BigRec* newBuf = (BigRec*)operator_new(newCap * sizeof(BigRec), kEastlTag, 0, 0,
                                                kEastlAllocFile, 0xd1);
         BigRec* mid = (BigRec*)MoveRange(mpBegin, pos, newBuf);
-        FreeRange(mpBegin, pos, mid);
-        BigRec* tail = (BigRec*)FillRecs(mid, count, value);
+        FreeRange(mpBegin, pos, newBuf);
+        FillRecs(mid, count, value);
+        BigRec* tail = mid + count;
         BigRec* end  = (BigRec*)MoveRange(pos, mpEnd, tail);
-        FreeRange(pos, mpEnd, end);
+        FreeRange(pos, mpEnd, tail);
 
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
             operator_delete__(mpBegin);
         mpBegin = newBuf;
         mpEnd   = end;
         mpCap   = newBuf + newCap;
-    } else {
+    } else if (count != 0) {
         // room already: shift the tail apart and overwrite the hole with copies
         BigRec tmp(*value);
-        unsigned elemsAfter = (unsigned)(mpEnd - pos);
+        BigRec* oldEnd = mpEnd;
+        unsigned elemsAfter = (unsigned)(oldEnd - pos);
         if (count < elemsAfter) {
-            BigRec* split = mpEnd - count;
-            BigRec* dst   = mpEnd;
-            ShiftTailUninit(split, mpEnd, dst, mpEnd, pos);
+            BigRec* split = oldEnd - count;
+            // the helper's result slot is the caller's `value` argument; pos stays intact
+            ShiftTailUninit(&value, split, oldEnd, oldEnd, pos);
             mpEnd += count;
-            MoveBackward58(pos, split, mpEnd);
-            FillRange(dst, pos, &tmp);
+            MoveBackward58(pos, split, oldEnd);
+            FillRange(pos, pos + count, &tmp);
         } else {
-            BigRec* dst = mpEnd;
-            FillRecs(dst, count - elemsAfter, &tmp);
+            BigRec* first = pos;
+            FillRecs(oldEnd, count - elemsAfter, &tmp);
             mpEnd += count - elemsAfter;
-            ShiftTailUninit(pos, mpEnd - count, dst, mpEnd, pos);
+            ShiftTailUninit(&pos, first, oldEnd, mpEnd, first);   // the result slot is pos's own
             mpEnd += elemsAfter;
-            FillRange(dst, pos, &tmp);
+            FillRange(first, oldEnd, &tmp);
         }
-        DestroyRec58(&tmp);
+        tmp.DestroyRec58();
     }
 }
 
@@ -468,7 +467,14 @@ void Rec58Vec::resize(unsigned n)
     if (n > (unsigned)(mpEnd - mpBegin)) {
         BigRec value;
         insert_n(mpEnd, n - (unsigned)(mpEnd - mpBegin), &value);
-        DestroyRec58(&value);
+        // ~BigRec, inlined as in retail: the 0x84-byte vector, then the float vector
+        Rec84* b2 = value.mV2.mpBegin;
+        value.mV2.DestroyRange(b2, value.mV2.mpEnd);
+        if (b2 != 0 && ((int*)b2)[-1] != 0)
+            operator_delete__(b2);
+        float* b1 = value.mV1.mpBegin;
+        if (b1 != 0 && ((int*)b1)[-1] != 0)
+            operator_delete__(b1);
     } else {
         erase(mpBegin + n, mpEnd);
     }

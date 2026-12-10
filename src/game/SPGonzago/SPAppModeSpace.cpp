@@ -810,7 +810,7 @@ extern float DAT_015b4034;                 // 0x015b4034
 extern float DAT_015b4038;                 // 0x015b4038
 extern float DAT_015b403c;                 // 0x015b403c
 extern float DAT_015b4040;                 // 0x015b4040
-extern float DAT_01428874;                 // 0x01428874
+extern float DAT_01488874;                 // 0x01488874
 extern float DAT_0142eae0;                 // 0x0142eae0
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 struct B91 : B90 { virtual void a91() {} };
@@ -1311,7 +1311,7 @@ struct Transform {
     Vector3_s00fe_2ec0 mOffset;
     float mfScale;
     Matrix3 mRotation;
-    Transform();
+    Transform();                            // 0x00434040
     void SetOffset(const Vector3_s00fe_2ec0& v) { mnFlags |= 4; mnTransformCount++; mOffset = v; }
     void SetRotation(const Matrix3& m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
 };
@@ -5105,18 +5105,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         return;
     ((V40p*)this)->X40(a2);
 
-    if (a1 != 0x1654c05) {
-        if (a1 == 0x1654c10) {
-            void* host = DAT_016c7aa4;
-            if (host != 0 && ((cD0*)host)->mD0 == 2 && msg == 0x2ccd1d2) {
-                ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003230();
-                ((cSelf_s00fd_cd40*)((cHostHdr*)this - 1))->FUN_00fdc980();
-            }
-        }
-        ((V48*)this)->OnEvent();
-        return;
-    }
-
+    if (a1 == 0x1654c05) {
     void* fx = FUN_0067ddd0();
     ((V98*)fx)->SetFx(0xc, 0);
 
@@ -5127,7 +5116,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         if (rc > 1)
             ((cRefObj*)o)->mRef40 = rc - 1;
         else
-            ((V170*)o)->Release2(o, (int)((((cRefObj*)o)->m04 >> 31) & 1));
+            ((V170*)((cRefObj*)o)->vftable)->Release2(o, (int)((((cRefObj*)o)->m04 >> 31) & 1));   // retail: this = [o], its slot 0x170
     }
 
     ((cSelf_s00fd_cd40*)DAT_015fd918)->FUN_006a17e0m(0x28, 0);
@@ -5138,7 +5127,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         void* e = FUN_00b3d280();
         if (e != 0) {
             ((cSelf_s00fd_cd40*)e)->FUN_00b11870(0x5c1c6351);
-            float f = DAT_01428874;
+            float f = DAT_01488874;
             ((cSelf_s00fd_cd40*)e)->FUN_00b0f720(f, f, f, f, f);
             Vec3Pad v;
             v.tag = 0; v.x = 0.0f; v.y = 0.0f; v.z = 0.0f;
@@ -5210,6 +5199,16 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
     }
     ((cSelf_s00fd_cd40*)FUN_00b3d360())->FUN_00b7dec0();
     ((V48*)this)->OnEvent();
+    } else {
+        if (a1 == 0x1654c10) {
+            void* host = DAT_016c7aa4;
+            if (((cD0*)host)->mD0 == 2 && msg == 0x2ccd1d2) {
+                ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003230();
+                ((cSelf_s00fd_cd40*)((cHostHdr*)this - 1))->FUN_00fdc980();
+            }
+        }
+        ((V48*)this)->OnEvent();
+    }
 }
 
 // @ 0x00fdd200

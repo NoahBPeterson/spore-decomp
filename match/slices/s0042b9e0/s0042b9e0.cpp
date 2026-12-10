@@ -13,7 +13,7 @@
 typedef unsigned int uint32_t;
 typedef unsigned char uint8_t;
 
-extern "C" void* memmove(void*, const void*, unsigned int);
+extern "C" void* (__cdecl* g_13cc480)(void*, const void*, unsigned int);   // msvcr90!memmove import slot
 extern "C" void* memcpy(void*, const void*, unsigned int);
 
 struct Alloc { int mPool; int mFlags; };   // 8-byte EASTL allocator header
@@ -52,7 +52,7 @@ void VecU32::InsertRange(uint32_t* pos, const uint32_t* first, const uint32_t* l
             Empty tag;
             UninitCopy4(&tag, mEnd - n, mEnd, mEnd);
             mEnd += n;
-            memmove(oldEnd - (elemsAfter - n), pos, (elemsAfter - n) * 4);
+            g_13cc480(oldEnd - (elemsAfter - n), pos, (elemsAfter - n) * 4);
             memcpy((void*)pos, first, (last - first) * 4);
         } else {
             const uint32_t* mid = first + elemsAfter;
@@ -62,7 +62,7 @@ void VecU32::InsertRange(uint32_t* pos, const uint32_t* first, const uint32_t* l
             Empty tag2;
             UninitCopy4(&tag2, pos, oldEnd, mEnd);
             mEnd += elemsAfter;
-            memmove(pos, first, (mid - first) * 4);
+            g_13cc480(pos, first, (mid - first) * 4);
         }
     } else {
         uint32_t oldSize = mEnd - mBegin;

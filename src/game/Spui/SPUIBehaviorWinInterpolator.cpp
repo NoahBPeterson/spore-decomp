@@ -6,6 +6,10 @@
 #include <cstddef>
 #include <math.h>
 
+namespace EA { namespace UTFWin { namespace Color {
+unsigned int Lerp(unsigned int c1, unsigned int c2, float t);   // 0x007f5eb0
+} } }
+
 // ---- items of slice s007fed20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* VCallR(void* o, int off) {
     return ((void*(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
@@ -48,14 +52,15 @@ struct Scale {
 // @ 0x007ff570
 void ShadeColor::Apply(float t, int a)
 {
-    void* w = *(void**)((char*)this + 0x10);
-    if (w && a == 0) {
+    if (mpWindow && a == 0) {
         if (mbUseWin && !mbFrom) {
             VCallV(this, 0x28);
             mbFrom = 1;
         }
-        unsigned c = 0; // EA::UTFWin::Color::Lerp(mColorFrom, mColorTo, t)
-        VCallI1(w, 0x5c, (int)c);
+        void* w = mpWindow;
+        void** vt = *(void***)w;
+        unsigned c = EA::UTFWin::Color::Lerp(mColorFrom, mColorTo, t);
+        ((void(__thiscall*)(void*, int))vt[0x5c / 4])(w, (int)c);
     }
 }
 

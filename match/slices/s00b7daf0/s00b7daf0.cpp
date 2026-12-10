@@ -7,49 +7,49 @@
 #include <intrin.h>
 
 // ---- free callees --------------------------------------------
-void* __cdecl SP_GetUniverseContext();                    // 0x1021080
-void* __cdecl SP_GetActivePlanet();                       // 0x1021260
-void* __cdecl SP_PropertyManager();                       // 0x67de30
-void* __cdecl SP_PlanetModel();                           // 0xb3d350
-void* __cdecl SP_TerrainEditor();                         // 0xf48a70
-void* __cdecl SP_MessageServer();                         // 0x67dcc0
-void* __cdecl SP_App();                                   // 0x67dd10
-void* __cdecl SP_GetCurrentGameMode();                    // 0xb5b800
-void  __cdecl FUN_00572660(void*);                        // 0x572660
-bool  __cdecl SP_GetPropertyAsKey(void*, uint32_t, void*);// 0x6a1250
+void* __cdecl SP_GetUniverseContext();                    // 0x01021080
+void* __cdecl SP_GetActivePlanet();                       // 0x01021260
+void* __cdecl SP_PropertyManager();                       // 0x0067de30
+void* __cdecl SP_PlanetModel();                           // 0x00b3d350
+void* __cdecl SP_TerrainEditor();                         // 0x00f48a70
+void* __cdecl SP_MessageServer();                         // 0x0067dcc0
+void* __cdecl SP_App();                                   // 0x0067dd10
+void* __cdecl SP_GetCurrentGameMode();                    // 0x00b5b800
+void  __cdecl FUN_00572660(void*);                        // 0x00572660
+bool  __cdecl SP_GetPropertyAsKey(void*, uint32_t, void*);// 0x006a1250
 struct ListNode;
-ListNode** __cdecl FUN_00d61ce0(ListNode**, ListNode*, ListNode*, void**); // 0xd61ce0
-void  __stdcall FUN_007a4420(int,int,int,int);            // 0x7a4420
-bool  __cdecl FUN_00f678a0();                             // 0xf678a0
-bool  __cdecl FUN_00f678c0();                             // 0xf678c0
-void  __cdecl FUN_00f6bc10();                             // 0xf6bc10
-void  __cdecl FUN_00f67890(int);                          // 0xf67890
-void  __cdecl FUN_00f678b0(int);                          // 0xf678b0
-void  __cdecl FUN_00b8c0f0();                             // 0xb8c0f0
-void* __cdecl operator_new(unsigned, const char*, int, int, int, int); // 0xf473a0
-void  __cdecl operator_delete__(void*);                   // 0xf47380
-void  __cdecl Memset32(void*, int, unsigned);             // 0x92cb00
-void  __cdecl FUN_00a16f40(void*, int);                   // 0xa16f40
-void  __cdecl FUN_00b7d710(void*);                        // 0xb7d710
-void  __cdecl FUN_00b7d750(void*, void*);                 // 0xb7d750
+ListNode** __cdecl FUN_00d61ce0(ListNode**, ListNode*, ListNode*, void**); // 0x00d61ce0
+void  __stdcall FUN_007a4420(int,int,int,int);            // 0x007a4420
+bool  __cdecl FUN_00f678a0();                             // 0x00f678a0
+bool  __cdecl FUN_00f678c0();                             // 0x00f678c0
+void  __cdecl FUN_00f6bc10();                             // 0x00f6bc10
+void  __cdecl FUN_00f67890(int);                          // 0x00f67890
+void  __cdecl FUN_00f678b0(int);                          // 0x00f678b0
+void  __cdecl FUN_00b8c0f0();                             // 0x00b8c0f0
+void* __cdecl operator_new(unsigned, const char*, int, int, int, int); // 0x00f473a0
+void  __cdecl operator_delete__(void*);                   // 0x00f47380
+void  __cdecl Memset32(void*, int, unsigned);             // 0x0092cb00
+void  __cdecl FUN_00a16f40(void*, int);                   // 0x00a16f40
+void  __cdecl FUN_00b7d710(void*);                        // 0x00b7d710
+void  __cdecl FUN_00b7d750(void*, void*);                 // 0x00b7d750
 
 struct RandomLCG {
   uint32_t mnSeed;
-  double __thiscall Uniform();   // 0x9360d0
+  double __thiscall Uniform();   // 0x009360d0
 };
-extern RandomLCG gMathRandom;                             // 0x1601760
+extern RandomLCG gMathRandom;                             // 0x01601760
 
-extern char  gMode_1654c10;   // 0x1654c10
-extern float gF_1688270;      // 0x1688270
-extern float gF_156b5d4;      // 0x156b5d4
-extern float gF_1465414;      // 0x1465414 = 500.0f
-extern uint32_t g_156b588;    // 0x156b588
-extern void* g_16c9e5c;       // 0x16c9e5c
+extern char  gMode_1654c10;   // 0x01654c10
+extern float gF_1688270;      // 0x01688270
+extern float gF_156b5d4;      // 0x0156b5d4
+extern float gF_1465414;      // 0x01465414 = 500.0f
+extern uint32_t g_156b588;    // 0x0156b588
+extern void* g_16c9e5c;       // 0x016c9e5c
 
 struct S15ddc84 { void __thiscall FUN_007a4420(int,int,int,int); };
-extern S15ddc84* g_15ddc84;   // 0x15ddc84 (a pointer to the object)
-extern uint8_t DAT_014653b9[]; // 0x14653b9
-extern uint8_t DAT_014653ba[]; // 0x14653ba
+extern S15ddc84* g_15ddc84;   // 0x015ddc84 (a pointer to the object)
+extern uint8_t DAT_014653b9[]; // 0x014653b9
+extern uint8_t DAT_014653ba[]; // 0x014653ba
 
 // =======================================================================
 struct cTerrainMapSet;
@@ -62,8 +62,8 @@ struct cTerrainMapSet {
   float mRadius;      // +0x34
   float mMaxHeight;   // +0x38
   float mWaterHeight; // +0x3c
-  float __thiscall GetHeightAt(float* p);    // 0xf927c0
-  void  __thiscall ComputeHeight(int a, int b); // 0xf92c20
+  float __thiscall GetHeightAt(float* p);    // 0x00f927c0
+  void  __thiscall ComputeHeight(int a, int b); // 0x00f92c20
 };
 
 struct cPlanetModel {
@@ -375,7 +375,7 @@ struct Gm {
   Gm*  __thiscall dtor(char del);
   void __thiscall FUN_00b7dec0();
 };
-struct GmList { void __thiscall FUN_00b7d710(); };   // 0xb7d710 (list at +0x20)
+struct GmList { void __thiscall FUN_00b7d710(); };   // 0x00b7d710 (list at +0x20)
 struct GmSec { void __thiscall FUN_00b7e070(); };
 
 struct GmListNode { GmListNode* next; GmListNode* prev; };
@@ -442,11 +442,11 @@ Gm* __thiscall Gm::dtor(char del) {
 
 // @ 0x00b7dec0
 struct TerrainEd_s00b7dec0 {
-  bool __thiscall FUN_00f678a0();                // 0xf678a0
-  bool __thiscall FUN_00f678c0();                // 0xf678c0
-  void __thiscall ResetEditor();                 // 0xf6bc10
-  void __thiscall FUN_00f67890(int);             // 0xf67890
-  void __thiscall FUN_00f678b0(int);             // 0xf678b0
+  bool __thiscall FUN_00f678a0();                // 0x00f678a0
+  bool __thiscall FUN_00f678c0();                // 0x00f678c0
+  void __thiscall ResetEditor();                 // 0x00f6bc10
+  void __thiscall FUN_00f67890(int);             // 0x00f67890
+  void __thiscall FUN_00f678b0(int);             // 0x00f678b0
 };
 struct Vis_s00b7dec0 {
   virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
@@ -473,7 +473,7 @@ struct Obj34_s00b7dec0 {
 struct PlanetModel_s00b7dec0 {
   char pad00[0x24];
   Vis_s00b7dec0* mpVis;                          // +0x24
-  void __thiscall Shutdown();                    // 0xb8c0f0
+  void __thiscall Shutdown();                    // 0x00b8c0f0
 };
 void __thiscall Gm::FUN_00b7dec0() {
   PlanetModel_s00b7dec0* pm = (PlanetModel_s00b7dec0*)SP_PlanetModel();
@@ -593,7 +593,7 @@ struct PlanetCtx {
 };
 
 struct CtxSource {
-  PlanetCtx* __thiscall GetCtx();               // 0xc713e0
+  PlanetCtx* __thiscall GetCtx();               // 0x00c713e0
 };
 
 struct ListNode {
@@ -605,7 +605,7 @@ struct ListNode {
 struct ListHead {
   ListNode* next;      // +0x00
   ListNode* prev;      // +0x04
-  void __thiscall push_back(ListHead* self, void** obj);   // 0xb7d750
+  void __thiscall push_back(ListHead* self, void** obj);   // 0x00b7d750
 };
 
 struct IPlanet {
@@ -629,15 +629,15 @@ struct cPropertyList {
   virtual void AddRef();                         // +0x00
   virtual void Release();                        // +0x04
   char pad08[0x34];                              // +0x08..0x37
-  cPropertyList(const char* name);               // 0x6a1b90
-  void __thiscall SetParent(cPropertyList* parent); // 0x6a1710
+  cPropertyList(const char* name);               // 0x006a1b90
+  void __thiscall SetParent(cPropertyList* parent); // 0x006a1710
 };
 
 struct PropRef {
   cPropertyList* p;                              // +0x00
   PropRef() : p(0) {}
-  PropRef(cPropertyList* obj);                   // 0x572660
-  cPropertyList** AsPPTypeParam();               // 0xa16f40
+  PropRef(cPropertyList* obj);                   // 0x00572660
+  cPropertyList** AsPPTypeParam();               // 0x00a16f40
   ~PropRef() { if (p) p->Release(); }
   cPropertyList* operator->() const { return p; }
   operator cPropertyList*() const { return p; }

@@ -3,6 +3,8 @@
 // helpers of the same module (Sim:: lookups, camera transform, ribbon commands).
 
 typedef unsigned int u32;
+extern "C" unsigned int __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
 
 void* operator new(unsigned int size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 extern void __cdecl operator_delete_array(void* p);          // 0xf47380
@@ -21,26 +23,32 @@ public:
 
 extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
 
-// ---- message object (0x40): RefBase primary base (vtable +0, refcount +4),
-//      MsgData secondary base at +8, flags at +0x38 ------------------------------
-struct MsgData {
-    int f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, tag;
-    MsgData() : tag(0) {}
-};
-
-struct RefBase {                              // vtable 0x13eb90c
+// ---- message object (0x40): vptr +0, refcount +4, MsgData fields +8..+0x37, flags +0x38 -------
+// The vtables are retail's (0x13eb90c for the refcount base, then 0x13eb844 for the message): the class is
+// novtable and the constructor stores them by address, as retail does.
+extern "C" char g_13eb90c[];    // 0x013eb90c: vtable of the refcount base
+extern "C" char g_13eb844[];    // 0x013eb844: vtable of the message
+struct __declspec(novtable) Msg {
     virtual void v0();
     virtual void AddRef();                    // slot 1
     virtual void Release();                   // slot 2
     long rc;                                  // +0x04
-    RefBase() { _InterlockedExchange(&rc, 0); }
-};
-
-struct Msg : MsgData, RefBase {               // vtable 0x13eb844
+    int f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c;
+    int tag;                                  // +0x30
     int f34;                                  // +0x34
     int flags;                                // +0x38
     int f3c;                                  // +0x3c
-    Msg() : MsgData(), flags(0) {}
+    Msg()
+    {
+        tag = 0;
+        _ReadWriteBarrier();
+        *(const char**)this = g_13eb90c;
+        _ReadWriteBarrier();
+        _InterlockedExchange(&rc, 0);
+        _ReadWriteBarrier();
+        *(const char**)this = g_13eb844;
+        flags = 0;
+    }
 };
 
 struct cAppState {
@@ -183,6 +191,8 @@ extern void __fastcall FUN_00b5cde0(void* p);                       // 0xb5cde0
 struct Copy_ad9010 { void FUN_00ad9010(void* p); };                 // 0xad9010 (thiscall)
 extern AudioSys* __cdecl FUN_00a206f0();                            // 0xa206f0
 extern void __cdecl FUN_011e0744(void* dst, const char* src, int count);   // 0x11e0744
+struct Str8  { char* b;  char* e;  char* c; };                   // eastl::string8 {begin, end, capacity}
+struct Str16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 extern void* __cdecl FUN_0093c6d0(void* out, const void* in);              // 0x93c6d0
 extern bool __cdecl SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);  // 0x68d5a0
 extern Quat* __cdecl QuaternionFromMatrix33(Quat* out, const Mat3* m);     // 0x472b80
@@ -192,9 +202,9 @@ extern void* g_vtbl_145b2ec;    // 0x145b2ec
 extern void* g_vtbl_13eb938;    // 0x13eb938
 extern void* g_vtbl_13ef094;    // 0x13ef094
 
-extern char g_emptyString16[];  // 0x1667bac  (eastl::gEmptyString16)
-extern const char g_allocator_file[];  // 0x13ebb38
-extern const char g_hide[];            // 0x145b804
+extern "C" char g_1667bac[];   // 0x1667bac  (eastl::gEmptyString16)
+extern "C" char g_13ebb38[];          // 0x13ebb38  allocator.h path
+extern "C" char g_145b804[];         // 0x145b804  "hide"
 extern const float g_167a548;          // 0x167a548
 extern const float g_167a54c;          // 0x167a54c
 extern const float g_167a550;          // 0x167a550
@@ -491,37 +501,40 @@ void __fastcall FUN_00adb700(void* self, int /*edx*/, cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
-    if (args->HasFlag(g_hide)) {
+    if (args->HasFlag(g_145b804)) {
         m->tag = 0x05b70e8b;
     } else {
         m->tag = 0x04448b85;
         int n = 0;
         const char** av = args->MainArguments(&n, 1, 2);
+        Str8 t;
+        t.b = 0; t.e = 0; t.c = 0;
         const char* src = av[0];
-        int len = 0;
-        while (src[len] != 0) ++len;
+        unsigned int len = strlen(src);
         char* p;
-        char* end;
-        if (len + 1 < 2) {
-            p = g_emptyString16;
-            end = g_emptyString16 + 1;
+        char* cap;
+        if (len + 1 > 1) {
+            p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
+            cap = p + len + 1;
         } else {
-            p = (char*)operator new(len + 1, "Simulator", 0, 0, g_allocator_file, 0xd1);
-            end = p + len + 1;
+            p = g_1667bac;
+            cap = g_1667bac + 1;
         }
+        t.b = p; t.e = p; t.c = cap;
         FUN_011e0744(p, src, len);
-        p[len] = 0;
+        t.e = p + len;
+        *t.e = 0;
 
+        Str16 w;
+        FUN_0093c6d0(&w, &t);
         ResKey key;
         key.f0 = -1; key.f4 = -1; key.f8 = -1;
-        void* w[4];
-        FUN_0093c6d0(w, &p);
-        if (n >= 2) SPKeyFromName(&key, av[1], 0, 0);
+        if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
         m->f08 = key.f8;
         m->f10 = key.f0;
 
-        if (((int)(end - p) & ~1) > 2 && p) operator_delete_array(p);
-        if ((int)((char*)w[1] - (char*)w[0]) > 1 && w[0]) operator_delete_array(w[0]);
+        if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
+        if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
     }
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
@@ -532,37 +545,40 @@ void __fastcall FUN_00adb8d0(void* self, int /*edx*/, cArguments* args)
 {
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
-    if (args->HasFlag(g_hide)) {
+    if (args->HasFlag(g_145b804)) {
         m->tag = 0x07982226;
     } else {
         m->tag = 0x0798207d;
         int n = 0;
         const char** av = args->MainArguments(&n, 1, 2);
+        Str8 t;
+        t.b = 0; t.e = 0; t.c = 0;
         const char* src = av[0];
-        int len = 0;
-        while (src[len] != 0) ++len;
+        unsigned int len = strlen(src);
         char* p;
-        char* end;
-        if (len + 1 < 2) {
-            p = g_emptyString16;
-            end = g_emptyString16 + 1;
+        char* cap;
+        if (len + 1 > 1) {
+            p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
+            cap = p + len + 1;
         } else {
-            p = (char*)operator new(len + 1, "Simulator", 0, 0, g_allocator_file, 0xd1);
-            end = p + len + 1;
+            p = g_1667bac;
+            cap = g_1667bac + 1;
         }
+        t.b = p; t.e = p; t.c = cap;
         FUN_011e0744(p, src, len);
-        p[len] = 0;
+        t.e = p + len;
+        *t.e = 0;
 
+        Str16 w;
+        FUN_0093c6d0(&w, &t);
         ResKey key;
         key.f0 = -1; key.f4 = -1; key.f8 = -1;
-        void* w[4];
-        FUN_0093c6d0(w, &p);
-        if (n >= 2) SPKeyFromName(&key, av[1], 0, 0);
+        if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
         m->f08 = key.f8;
         m->f10 = key.f0;
 
-        if (((int)(end - p) & ~1) > 2 && p) operator_delete_array(p);
-        if ((int)((char*)w[1] - (char*)w[0]) > 1 && w[0]) operator_delete_array(w[0]);
+        if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
+        if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
     }
     STATE(self)->AddMessage(args, m, 0);
     m->Release();
@@ -576,26 +592,29 @@ void __fastcall FUN_00adbaa0(void* self, int /*edx*/, cArguments* args)
     m->tag = 0x067a195b;
     int n = 0;
     const char** av = args->MainArguments(&n, 1, 2);
+    Str8 t;
+    t.b = 0; t.e = 0; t.c = 0;
     const char* src = av[0];
-    int len = 0;
-    while (src[len] != 0) ++len;
+    unsigned int len = strlen(src);
     char* p;
-    char* end;
-    if (len + 1 < 2) {
-        p = g_emptyString16;
-        end = g_emptyString16 + 1;
+    char* cap;
+    if (len + 1 > 1) {
+        p = (char*)operator new(len + 1, "Simulator", 0, 0, g_13ebb38, 0xd1);
+        cap = p + len + 1;
     } else {
-        p = (char*)operator new(len + 1, "Simulator", 0, 0, g_allocator_file, 0xd1);
-        end = p + len + 1;
+        p = g_1667bac;
+        cap = g_1667bac + 1;
     }
+    t.b = p; t.e = p; t.c = cap;
     FUN_011e0744(p, src, len);
-    p[len] = 0;
+    t.e = p + len;
+    *t.e = 0;
 
+    Str16 w;
+    FUN_0093c6d0(&w, &t);
     ResKey key;
     key.f0 = -1; key.f4 = -1; key.f8 = -1;
-    void* w[4];
-    FUN_0093c6d0(w, &p);
-    if (n >= 2) SPKeyFromName(&key, av[1], 0, 0);
+    if (n >= 2 && n > 1) SPKeyFromName(&key, av[1], 0, 0);
 
     float duration = 2.0f;
     const char** d = args->OptionArguments("duration", 1);
@@ -607,7 +626,7 @@ void __fastcall FUN_00adbaa0(void* self, int /*edx*/, cArguments* args)
 
     STATE(self)->AddMessage(args, m, 0);
 
-    if (((int)(end - p) & ~1) > 2 && p) operator_delete_array(p);
-    if ((int)((char*)w[1] - (char*)w[0]) > 1 && w[0]) operator_delete_array(w[0]);
+    if ((((char*)w.c - (char*)w.b) & ~1) > 2 && w.b) operator_delete_array(w.b);
+    if ((t.c - t.b) > 1 && t.b) operator_delete_array(t.b);
     m->Release();
 }

@@ -1173,14 +1173,14 @@ void VisualEffectRetail::Shutdown()
     mEffectID = 0xffffffffffffffffui64;
     mDescID = -1;
     mFlags &= ~0x800u;
-    ComponentRecLayout* begin = mComponentRecs.mpBegin;
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    for (ComponentRecLayout* rec = begin; rec < end; ++rec) {
-        IComponentMethods* cmpt = rec->mComponent;
+    for (int i = 0; i < (int)(mComponentRecs.mpEnd - mComponentRecs.mpBegin); ++i) {
+        IComponentMethods* cmpt = mComponentRecs.mpBegin[i].mComponent;
         if (cmpt != 0)
             cmpt->Shutdown();
     }
+    ComponentRecLayout* begin = mComponentRecs.mpBegin;
+    ComponentRecLayout* end = mComponentRecs.mpEnd;
     ComponentRecLayout* tail = CopyComponentRecRange(end, end, begin);
-    mComponentRecs.DestroyRange(tail, end);
-    mComponentRecs.mpEnd = begin;
+    mComponentRecs.DestroyRange(tail, mComponentRecs.mpEnd);
+    mComponentRecs.mpEnd = mComponentRecs.mpEnd - (end - begin);
 }

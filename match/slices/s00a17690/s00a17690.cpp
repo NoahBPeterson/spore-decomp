@@ -306,19 +306,24 @@ bool __stdcall FUN_00a17a00(void* reader, EAString* str) {
     return true;
 }
 
+extern "C" char g_13ebcdc[];
+extern "C" char g_1449248[];
+extern "C" char g_14523e8[];
+extern "C" char g_1452398[];
+
 // @ 0x00A17BE0
 // EA::ResourceMan::Resource base ctor (vptr, interlocked refcount = 0, the three-word
 // Key) then the EA::Audio::IConfiguration sub-object ctor (its vptr), both inlined.
 void ResourceConfiguration::ctor() {
     uint8_t* const h = (uint8_t*)this;
-    *(void**)(h + 0) = (void*)0x13ebcdc;
+    *(void**)(h + 0) = (void*)g_13ebcdc;
     _InterlockedExchange((volatile long*)(h + 4), 0);
     *(uint32_t*)(h + 8) = 0;
     *(uint32_t*)(h + 0xc) = 0;
     *(uint32_t*)(h + 0x10) = 0;
-    *(void**)(h + 0x14) = (void*)0x1449248;
-    *(void**)(h + 0) = (void*)0x14523e8;
-    *(void**)(h + 0x14) = (void*)0x1452398;
+    *(void**)(h + 0x14) = (void*)g_1449248;
+    *(void**)(h + 0) = (void*)g_14523e8;
+    *(void**)(h + 0x14) = (void*)g_1452398;
     *(uint8_t*)(h + 0x20) = 0;
     *(uint32_t*)(h + 0x24) = 0;
     *(uint32_t*)(h + 0x28) = 0;

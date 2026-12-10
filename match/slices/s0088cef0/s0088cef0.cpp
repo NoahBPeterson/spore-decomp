@@ -11,7 +11,7 @@ struct Str16 {
     const uint16_t* mpAlloc;
 };
 
-extern "C" void* __cdecl FUN_0088c720(void* bucketHead, const Str16& keyRef, unsigned hash);
+extern "C" void* __stdcall FUN_0088c720(void* bucketHead, const Str16& keyRef, unsigned hash);
 
 struct HashIter {
     void*  mpNode;
