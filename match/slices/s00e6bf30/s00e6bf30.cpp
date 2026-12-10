@@ -27,11 +27,10 @@ extern "C" {
     void  FUN_00e68000(unsigned int, unsigned int, void*);
     void  FUN_00e63480(unsigned int, unsigned int, void*);   // 0x00e63480 SP::sPartIntersectTarget
     void  FUN_00e65a00(unsigned int);
-    int   FUN_00b72210(unsigned int);
     int __fastcall FUN_00e4ee60(int, int);      // 0x00e4ee60 SP::sGetSourceLevel (level in edx)
     int   FUN_00e4ce40(void*);
-    void  FUN_00743b50();
-    void  FUN_00e82130();
+    void  __fastcall FUN_00743b50(void*);   // 0x00743b50 (ecx = this)
+    void  __fastcall FUN_00e82130(void*);   // 0x00e82130 (ecx = this)
     int   FUN_00e87200(unsigned int, void*, void*, void*, unsigned int, unsigned int);
     char  FUN_00e62120(void*, unsigned int);
     char  FUN_00e6b500(void*);
@@ -55,8 +54,9 @@ extern "C" {
     float FUN_00e696a0(unsigned int, unsigned int, unsigned int, unsigned int);
     float FUN_00e69740(unsigned int, unsigned int, unsigned int, unsigned int);
     int   FUN_00932e80(const char*, unsigned int, int);   // 0x00932e80 FNV1_String8 (hash of a name)
-    void  FUN_007c4900(void*, void*);
 }
+struct cViewer_e6c780 { void FUN_007c4900(void* a, void* b); };   // 0x007c4900
+struct cObjectPool_e6c780 { void* At(unsigned int id); };          // 0x00b72210
 // The vector-grow helper at 0x004558a0 is a thiscall member: ecx is the vector,
 // the stack args are (insertion slot, const value&).  Original mangled name:
 // ?DoInsertValue@?$SimpleVector@I@SP@@QAEXPAIABI@Z.
@@ -260,11 +260,11 @@ void FUN_00e6c330(void)
         *(int*)(g_CellGfx + 0x16258) = iVar3;
         int iVar4 = FUN_00e679e0(*(unsigned int*)(iVar2 + 0xfc), *(unsigned int*)(iVar2 + 0x100),
                                  *(unsigned int*)(iVar2 + 0x104));
-        FUN_00743b50();
         unsigned char la[4];
+        FUN_00743b50(la);
         int iVar5 = FUN_00e4ce40(la);
         iVar5 = *(int*)(iVar5 + 0xe4);
-        FUN_00e82130();
+        FUN_00e82130(la);
         unsigned int uVar7 = DAT_016b449c;
         void* piVar6;
         if (iVar5 == 0)
@@ -316,8 +316,8 @@ int FUN_00e6c780(void)
     unsigned char local_80c[12];
     unsigned int auStack_800[512];
 
-    ((void(__thiscall*)(void*, void*, void*))VFN(piVar2, 0x58))(piVar2, local_818, local_80c);
-    FUN_007c4900(local_818, local_80c);
+    void* viewer = ((void*(__thiscall*)(void*))VFN(piVar2, 0x58))(piVar2);
+    ((cViewer_e6c780*)viewer)->FUN_007c4900(local_818, local_80c);
     int iVar3 = FUN_00e87200(*(unsigned int*)(g_CellGame + 0x40fc), local_818, local_80c,
                              auStack_800, 0x200, 0x7f7fffff);
     int iVar4 = 0;
@@ -325,7 +325,7 @@ int FUN_00e6c780(void)
     {
         do
         {
-            int* piVar2b = (int*)FUN_00b72210(auStack_800[iVar4]);
+            int* piVar2b = (int*)((cObjectPool_e6c780*)(g_CellGame + 0x1c))->At(auStack_800[iVar4]);
             if (*piVar2b != *(int*)(g_CellGame + 0x411c) && *(char*)((char*)piVar2b + 0x112) == 0)
             {
                 char cVar1 = FUN_00e62120(piVar2b, DAT_016b3c0c + 0x910);
@@ -363,11 +363,11 @@ unsigned int FUN_00e6c860(int param_1, unsigned int param_2, unsigned int param_
     unsigned int uVar1 = FUN_00e6c780();
     if (param_1 == 1000 && uVar1 != 0)
         FUN_00e643e0(uVar1);
-    FUN_00743b50();
     unsigned char auStack_81c[4];
+    FUN_00743b50(auStack_81c);
     int iVar2 = FUN_00e4ce40(auStack_81c);
     iVar2 = *(int*)(iVar2 + 0xd4);
-    FUN_00e82130();
+    FUN_00e82130(auStack_81c);
     if (iVar2 == 1)
     {
         if ((param_1 == 1000 || param_1 == 0x3ea) && uVar1 != 0)
