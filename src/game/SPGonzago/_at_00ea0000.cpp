@@ -149,7 +149,7 @@ extern float gVecB0;                // 0x016c71dc
 extern float gVecB1;                // 0x016c71e0
 extern float gVecB2;                // 0x016c71e4
 extern void* gScenarioState;        // 0x016c7aa4
-extern "C" void* FUN_006c0200();                              // 0x006c0200
+extern "C" void* __fastcall FUN_006c0200(void* self);           // 0x006c0200 (thiscall getter: returns this->field 0x18)
 extern "C" void RecordEvent4(uint32_t handle, uint32_t event, float value, uint32_t flag);  // 0x00435f40
 extern "C" void SetGlobalProperty(uint32_t id, float v);      // 0x005ca880
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
@@ -538,7 +538,7 @@ struct cSPVector3_s00ea_c530 { float x, y, z; };
 struct cSPTransform_s00ea_c530 {
     float m[12];                                     // opaque 0x30-byte transform
     cSPTransform_s00ea_c530();                                  // 0x00409930
-    void SetA(const cSPVector3_s00ea_c530* v);                  // 0x006ba800
+    void SetA(const cSPVector3_s00ea_c530* v, float angle);     // 0x006ba800 (thiscall, ret 8)
     void TransformVector(const cSPVector3_s00ea_c530* v);       // 0x0049d640
 };
 float*     FUN_0059aed0(float* out, const void* key, uint32_t value);  // 0x0059aed0
@@ -559,7 +559,7 @@ struct CityMusicVoice {
     virtual void         V20();
     virtual void         V24();
     virtual void         V28();
-    virtual cSPVector3_s00ea_c530*  V2c(float t);               // +0x2c
+    virtual cSPVector3_s00ea_c530*  V2c();                      // +0x2c
     virtual void         V30();
     virtual void         V34();
     virtual void         V38();
@@ -623,7 +623,7 @@ void cPlaceableSound::CommitAllProperties()
 {
     float level1 = 1.0f;
     float level0 = 1.0f;
-    void* p = FUN_006c0200();
+    void* p = FUN_006c0200(this);
     if (p) {
         level1 = *(float*)((char*)p + 0x1e4);
         level0 = *(float*)((char*)p + 0x1e0);
@@ -797,7 +797,7 @@ void cPlaceableSound::Update()
     if (state == 2 && mD0 != 0)
         *(uint32_t*)((char*)mD0 + 4) &= ~1u;
 
-    void* obj = FUN_006c0200();
+    void* obj = FUN_006c0200(this);
     if (!obj)
         return;
     if (m14 == 0)
@@ -1061,9 +1061,9 @@ void CityMusicVoice::FUN_00eaca50(uint32_t id)
             lo = m11c;
             hi = m120;
         }
-        cSPVector3_s00ea_c530* n = normalized_safe(&v,
-            V2c((creature->m1e0 - lo) * g_15a9108 / (hi - lo)));   // 0x00449c20
-        xf.SetA(n);                                  // 0x006ba800
+        float angle = (creature->m1e0 - lo) * g_15a9108 / (hi - lo);
+        cSPVector3_s00ea_c530* n = normalized_safe(&v, V2c());   // 0x00449c20
+        xf.SetA(n, angle);                           // 0x006ba800
         xf.TransformVector(&mV124);                  // 0x0049d640
         mF4 = 1;
     }
