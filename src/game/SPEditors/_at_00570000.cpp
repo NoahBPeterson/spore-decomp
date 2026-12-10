@@ -113,7 +113,7 @@ struct cTraitQuery {
     float Op2(cFeatureVector* a, cFeatureVector* b);       // 0x570e50
     float Op3(cFeatureVector* a, cFeatureVector* b);       // 0x571100
 };
-struct Range { Key12* first; Key12* second; };
+struct Range { Key12* first; Key12* second; Range() {} };   // user constructor: returned through a hidden pointer, as retail's equal_range does
 struct cTraitSet : cFeatureVector {
     Range FUN_00555980(const Key12& key);    // 0x00555980  equal_range
 };
