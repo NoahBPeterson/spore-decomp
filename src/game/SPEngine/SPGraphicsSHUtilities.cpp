@@ -11,7 +11,8 @@ extern float kSH_Y_00, kSH_Y_1x;
 extern float kSH_Y_2_2, kSH_Y_2_1, kSH_Y_20, kSH_Y_21, kSH_Y_22;
 extern float kSH_Y_3_3, kSH_Y_3_2, kSH_Y_3_1, kSH_Y_30, kSH_Y_31, kSH_Y_32, kSH_Y_33;
 extern float kSH_Y_4_4, kSH_Y_4_3, kSH_Y_4_2, kSH_Y_4_1, kSH_Y_40, kSH_Y_41, kSH_Y_42, kSH_Y_43, kSH_Y_44;
-extern float kPi; // 0x0153ae10
+extern float g_153ae10; // 0x0153ae10  pi
+extern float g_140eadc, g_140eae0, g_140eae4; // 0x0140eadc, 0x0140eae0, 0x0140eae4
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
@@ -47,9 +48,9 @@ static inline void shAddCross(__m128* po, const __m128* pa, const __m128* pb, in
     _mm_store_ps(shVecMut(po, acc), v);
 }
 
-void BuildGroundBounceConsts(float* out); // 0x00783380
-void SP_MirrorSHInZ(int n, float* data);
-void SP_ApplyDiffuseReflection(int n, const float* lit, const float* diff, float* out);
+void FUN_00783380(float* out); // 0x00783380: the seven ground-bounce constants
+void MirrorSHInZ(int n, float* data);
+float* ApplyDiffuseReflection(int order, const float* lit, const float* diff, float* out);
 
 extern float k05c;  // 0x0163405c
 extern float k064;  // 0x01634064
@@ -166,7 +167,7 @@ template <class T> inline T dp(int n, const T* a, const float* b)
 }
 // ---- items of slice s007864c0 end
 
-struct CubeFaceDesc { int xOff, yOff; int uSignX, uSignY; int vSignX, vSignY; };
+struct CubeFaceDesc { int xOff, yOff; float uSignX, uSignY; float vSignX, vSignY; };  // 0x18 bytes: two ints, four floats
 struct CubeAxisMap { unsigned char uAxis, vAxis, wAxis, pad; };
 struct SphereLight { float color[4]; float pos[3]; float radius; };
 
@@ -258,83 +259,79 @@ static inline void shAcc2(__m128 c, float* dst, float k, __m128 p, __m128 q)
 // @ 0x00783590
 void ApplyNormalizationConstants(int order, float* v)
 {
-#define MUL4(c, o) do { float a=v[(o)+1], b=v[(o)+2], d=v[(o)+3]; v[(o)]=(c)*v[(o)]; v[(o)+1]=(c)*a; v[(o)+2]=(c)*b; v[(o)+3]=(c)*d; } while(0)
-    MUL4(kSH_Y_00, 0);
-    if (1 < order) {
-        MUL4(kSH_Y_1x, 4);
-        float y1 = kSH_Y_1x;
-        v[8] = y1 * v[8]; v[9] = y1 * v[9]; v[0xa] = y1 * v[0xa]; v[0xb] = y1 * v[0xb];
-        v[0xc] = y1 * v[0xc]; v[0xd] = y1 * v[0xd]; v[0xe] = y1 * v[0xe]; v[0xf] = y1 * v[0xf];
-        if (2 < order) {
-            MUL4(kSH_Y_2_2, 0x10);
-            MUL4(kSH_Y_2_1, 0x14);
-            MUL4(kSH_Y_20, 0x18);
-            MUL4(kSH_Y_21, 0x1c);
-            MUL4(kSH_Y_22, 0x20);
-            if (3 < order) {
-                MUL4(kSH_Y_3_3, 0x24);
-                MUL4(kSH_Y_3_2, 0x28);
-                MUL4(kSH_Y_3_1, 0x2c);
-                MUL4(kSH_Y_30, 0x30);
-                MUL4(kSH_Y_31, 0x34);
-                MUL4(kSH_Y_32, 0x38);
-                MUL4(kSH_Y_33, 0x3c);
-                if (4 < order) {
-                    MUL4(kSH_Y_4_4, 0x40);
-                    MUL4(kSH_Y_4_3, 0x44);
-                    MUL4(kSH_Y_4_2, 0x48);
-                    MUL4(kSH_Y_4_1, 0x4c);
-                    MUL4(kSH_Y_40, 0x50);
-                    MUL4(kSH_Y_41, 0x54);
-                    MUL4(kSH_Y_42, 0x58);
-                    MUL4(kSH_Y_43, 0x5c);
-                    MUL4(kSH_Y_44, 0x60);
-                }
-            }
-        }
-    }
-#undef MUL4
+    __m128* p = reinterpret_cast<__m128*>(v);
+    p[0] = _mm_mul_ps(_mm_set1_ps(kSH_Y_00), p[0]);
+    if (order < 2)
+        return;
+    p[1] = _mm_mul_ps(_mm_set1_ps(kSH_Y_1x), p[1]);
+    p[2] = _mm_mul_ps(_mm_set1_ps(kSH_Y_1x), p[2]);
+    p[3] = _mm_mul_ps(_mm_set1_ps(kSH_Y_1x), p[3]);
+    if (order < 3)
+        return;
+    p[4] = _mm_mul_ps(_mm_set1_ps(kSH_Y_2_2), p[4]);
+    p[5] = _mm_mul_ps(_mm_set1_ps(kSH_Y_2_1), p[5]);
+    p[6] = _mm_mul_ps(_mm_set1_ps(kSH_Y_20), p[6]);
+    p[7] = _mm_mul_ps(_mm_set1_ps(kSH_Y_21), p[7]);
+    p[8] = _mm_mul_ps(_mm_set1_ps(kSH_Y_22), p[8]);
+    if (order < 4)
+        return;
+    p[9] = _mm_mul_ps(_mm_set1_ps(kSH_Y_3_3), p[9]);
+    p[10] = _mm_mul_ps(_mm_set1_ps(kSH_Y_3_2), p[10]);
+    p[11] = _mm_mul_ps(_mm_set1_ps(kSH_Y_3_1), p[11]);
+    p[12] = _mm_mul_ps(_mm_set1_ps(kSH_Y_30), p[12]);
+    p[13] = _mm_mul_ps(_mm_set1_ps(kSH_Y_31), p[13]);
+    p[14] = _mm_mul_ps(_mm_set1_ps(kSH_Y_32), p[14]);
+    p[15] = _mm_mul_ps(_mm_set1_ps(kSH_Y_33), p[15]);
+    if (order < 5)
+        return;
+    p[16] = _mm_mul_ps(_mm_set1_ps(kSH_Y_4_4), p[16]);
+    p[17] = _mm_mul_ps(_mm_set1_ps(kSH_Y_4_3), p[17]);
+    p[18] = _mm_mul_ps(_mm_set1_ps(kSH_Y_4_2), p[18]);
+    p[19] = _mm_mul_ps(_mm_set1_ps(kSH_Y_4_1), p[19]);
+    p[20] = _mm_mul_ps(_mm_set1_ps(kSH_Y_40), p[20]);
+    p[21] = _mm_mul_ps(_mm_set1_ps(kSH_Y_41), p[21]);
+    p[22] = _mm_mul_ps(_mm_set1_ps(kSH_Y_42), p[22]);
+    p[23] = _mm_mul_ps(_mm_set1_ps(kSH_Y_43), p[23]);
+    p[24] = _mm_mul_ps(_mm_set1_ps(kSH_Y_44), p[24]);
 }
 
 // @ 0x00783830
 void RemoveNormalizationConstants(int order, float* v)
 {
-#define MUL4(c, o) do { float a=1.0f/(c); v[(o)]=a*v[(o)]; v[(o)+1]=a*v[(o)+1]; v[(o)+2]=a*v[(o)+2]; v[(o)+3]=a*v[(o)+3]; } while(0)
-    MUL4(kSH_Y_00, 0);
-    if (1 < order) {
-        float a = 1.0f / kSH_Y_1x;
-        v[4] = a * v[4]; v[5] = a * v[5]; v[6] = a * v[6]; v[7] = a * v[7];
-        v[8] = a * v[8]; v[9] = a * v[9]; v[0xa] = a * v[0xa]; v[0xb] = a * v[0xb];
-        v[0xc] = a * v[0xc]; v[0xd] = a * v[0xd]; v[0xe] = a * v[0xe]; v[0xf] = a * v[0xf];
-        if (2 < order) {
-            MUL4(kSH_Y_2_2, 0x10);
-            MUL4(kSH_Y_2_1, 0x14);
-            MUL4(kSH_Y_20, 0x18);
-            MUL4(kSH_Y_21, 0x1c);
-            MUL4(kSH_Y_22, 0x20);
-            if (3 < order) {
-                MUL4(kSH_Y_3_3, 0x24);
-                MUL4(kSH_Y_3_2, 0x28);
-                MUL4(kSH_Y_3_1, 0x2c);
-                MUL4(kSH_Y_30, 0x30);
-                MUL4(kSH_Y_31, 0x34);
-                MUL4(kSH_Y_32, 0x38);
-                MUL4(kSH_Y_33, 0x3c);
-                if (4 < order) {
-                    MUL4(kSH_Y_4_4, 0x40);
-                    MUL4(kSH_Y_4_3, 0x44);
-                    MUL4(kSH_Y_4_2, 0x48);
-                    MUL4(kSH_Y_4_1, 0x4c);
-                    MUL4(kSH_Y_40, 0x50);
-                    MUL4(kSH_Y_41, 0x54);
-                    MUL4(kSH_Y_42, 0x58);
-                    MUL4(kSH_Y_43, 0x5c);
-                    MUL4(kSH_Y_44, 0x60);
-                }
-            }
-        }
-    }
-#undef MUL4
+    __m128* p = reinterpret_cast<__m128*>(v);
+    p[0] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_00), p[0]);
+    if (order < 2)
+        return;
+    p[1] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_1x), p[1]);
+    p[2] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_1x), p[2]);
+    p[3] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_1x), p[3]);
+    if (order < 3)
+        return;
+    p[4] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_2_2), p[4]);
+    p[5] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_2_1), p[5]);
+    p[6] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_20), p[6]);
+    p[7] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_21), p[7]);
+    p[8] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_22), p[8]);
+    if (order < 4)
+        return;
+    p[9] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_3_3), p[9]);
+    p[10] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_3_2), p[10]);
+    p[11] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_3_1), p[11]);
+    p[12] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_30), p[12]);
+    p[13] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_31), p[13]);
+    p[14] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_32), p[14]);
+    p[15] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_33), p[15]);
+    if (order < 5)
+        return;
+    p[16] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_4_4), p[16]);
+    p[17] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_4_3), p[17]);
+    p[18] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_4_2), p[18]);
+    p[19] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_4_1), p[19]);
+    p[20] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_40), p[20]);
+    p[21] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_41), p[21]);
+    p[22] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_42), p[22]);
+    p[23] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_43), p[23]);
+    p[24] = _mm_mul_ps(_mm_set1_ps(1.0f / kSH_Y_44), p[24]);
 }
 
 // @ 0x00783b20
@@ -347,14 +344,14 @@ float* ApplyDiffuseReflection(int order, const float* lit, const float* diff, fl
     _mm_store_ps(p, _mm_mul_ps(_mm_add_ps(_mm_load_ps(lit), _mm_load_ps(diff)), _mm_load_ps(p)));
     if (order < 2)
         return end;
-    __m128 m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(0.6666667f), _mm_load_ps(lit)), _mm_load_ps(diff));
+    __m128 m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(g_140eadc), _mm_load_ps(lit)), _mm_load_ps(diff));
     for (int i = 0; i < 3; ++i) {
         p += 4;
         _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), m));
     }
     if (order < 3)
         return end;
-    m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(0.25f), _mm_load_ps(lit)), _mm_load_ps(diff));
+    m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(g_140eae0), _mm_load_ps(lit)), _mm_load_ps(diff));
     for (int i = 0; i < 5; ++i) {
         p += 4;
         _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), m));
@@ -367,7 +364,7 @@ float* ApplyDiffuseReflection(int order, const float* lit, const float* diff, fl
     }
     if (order < 5)
         return end;
-    m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(-0.041666668f), _mm_load_ps(lit)), _mm_load_ps(diff));
+    m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(g_140eae4), _mm_load_ps(lit)), _mm_load_ps(diff));
     for (int i = 0; i < 9; ++i) {
         p += 4;
         _mm_store_ps(p, _mm_mul_ps(_mm_load_ps(p), m));
@@ -443,7 +440,7 @@ void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* 
     const unsigned char* row = env->mData;
     const float wf = (float)w;
     const float hf = (float)h;
-    const float scale = (kPi * 2.0f) / wf;
+    const float scale = (g_153ae10 * 2.0f) / wf;
     const float scale2 = scale * scale;
     for (int y = 0; y < h; ++y) {
         const float ny = (float)(1.0 - 2.0 * ((double)y + 0.5) / hf);
@@ -454,7 +451,7 @@ void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* 
             const float r2 = nx * nx + ny2;
             if (r2 > 1.0f)
                 continue;
-            const float pr = sqrtf(r2) * kPi;
+            const float pr = sqrtf(r2) * g_153ae10;
             const float ang = atan2f(ny, nx);
             const float sp = sinf(pr);
             const float q = sp / pr;
@@ -493,7 +490,7 @@ const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst)
         __m128 br = _mm_set1_ps(a);
         int i = 1;
         do {
-            float t = (float)sqrt((float)i * kPi * 4.0f);
+            float t = (float)sqrt((float)i * g_153ae10 * 4.0f);
             __m128 scale = _mm_set1_ps(t);
             _mm_store_ps(p, _mm_mul_ps(scale, x));
             x = _mm_mul_ps(br, x);
@@ -515,7 +512,7 @@ const float* CalcHGPhaseZHAdd(float a, const float* src, int order, float* dst)
         __m128 br = _mm_set1_ps(a);
         int i = 1;
         do {
-            float t = (float)sqrt((float)i * kPi * 4.0f);
+            float t = (float)sqrt((float)i * g_153ae10 * 4.0f);
             __m128 scale = _mm_set1_ps(t);
             _mm_store_ps(p, _mm_add_ps(_mm_mul_ps(scale, x), _mm_load_ps(p)));
             x = _mm_mul_ps(br, x);
@@ -533,10 +530,10 @@ void SP_AddGroundBounce(int order, float* sh, const float* lit, const float* dif
 {
     int n = order * order;
     float consts[7];
-    float basis[103];
+    float basis[100];
     float work[100];
 
-    BuildGroundBounceConsts(consts);
+    FUN_00783380(consts);
     memset(work, 0, n * 16);
 
     for (int i = 0; i < order; ++i) {
@@ -557,8 +554,8 @@ void SP_AddGroundBounce(int order, float* sh, const float* lit, const float* dif
             *dst++ = *src++;
     }
 
-    SP_MirrorSHInZ(order, sh);
-    SP_ApplyDiffuseReflection(order, lit, diff, sh);
+    MirrorSHInZ(order, sh);
+    ApplyDiffuseReflection(order, lit, diff, sh);
 
     if (0 < n) {
         float* d = sh;
@@ -1890,6 +1887,18 @@ void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const ZH
     }
 }
 
+extern const double g_140c4f0; // 0x0140c4f0  0.5
+extern const double g_13f1298; // 0x013f1298  2.0
+extern const double g_13f1688; // 0x013f1688  1.0
+extern const float g_140f320;  // 0x0140f320  6.1e-05f (1 / 16384, rounded up)
+extern const float g_13eb8b0;  // 0x013eb8b0  -0.0f (sign mask)
+extern const float g_13eb95c;  // 0x013eb95c  3.0f
+extern const float g_1485720;  // 0x01485720  1.0f
+extern const float g_1486110;  // 0x01486110  5.0f
+extern const float g_13f8698;  // 0x013f8698  7.0f
+extern const float g_14853bc;  // 0x014853bc  30.0f
+extern const float g_13f7670;  // 0x013f7670  35.0f
+extern const float g_147b9f0;  // 0x0147b9f0  6.0f
 // @ 0x007948d0
 void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
 {
@@ -1920,7 +1929,7 @@ void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
     // l = 2: xy, yz, 3z^2-1, xz, x^2-y^2
     shAcc(c, dst + 16, kSH_Y_2_2, _mm_set1_ps(xy));
     shAcc(c, dst + 20, kSH_Y_2_1, _mm_set1_ps(yz));
-    shAcc(c, dst + 24, kSH_Y_20,  _mm_set1_ps(zz * 3.0f - 1.0f));
+    shAcc(c, dst + 24, kSH_Y_20,  _mm_set1_ps(zz * g_13eb95c - g_1485720));
     const float xz = x * z;
     shAcc(c, dst + 28, kSH_Y_21,  _mm_set1_ps(xz));
     shAcc(c, dst + 32, kSH_Y_22,  _mm_set1_ps(xx - yy));
@@ -1930,27 +1939,27 @@ void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
 
     // l = 3: y(3x^2-y^2), xyz, y(5z^2-1), z(5z^2-3), x(5z^2-1),
     //        z(x^2-y^2), x(x^2-3y^2)
-    shAcc2(c, dst + 36, kSH_Y_3_3, _mm_set1_ps(xx * 3.0f - yy), _mm_set1_ps(y));
+    shAcc2(c, dst + 36, kSH_Y_3_3, _mm_set1_ps(xx * g_13eb95c - yy), _mm_set1_ps(y));
     shAcc2(c, dst + 40, kSH_Y_3_2, _mm_set1_ps(xy), _mm_set1_ps(z));
-    shAcc2(c, dst + 44, kSH_Y_3_1, _mm_set1_ps(zz * 5.0f - 1.0f), _mm_set1_ps(y));
-    shAcc2(c, dst + 48, kSH_Y_30,  _mm_set1_ps(zz * 5.0f - 3.0f), _mm_set1_ps(z));
-    shAcc2(c, dst + 52, kSH_Y_31,  _mm_set1_ps(zz * 5.0f - 1.0f), _mm_set1_ps(x));
+    shAcc2(c, dst + 44, kSH_Y_3_1, _mm_set1_ps(zz * g_1486110 - g_1485720), _mm_set1_ps(y));
+    shAcc2(c, dst + 48, kSH_Y_30,  _mm_set1_ps(zz * g_1486110 - g_13eb95c), _mm_set1_ps(z));
+    shAcc2(c, dst + 52, kSH_Y_31,  _mm_set1_ps(zz * g_1486110 - g_1485720), _mm_set1_ps(x));
     shAcc2(c, dst + 56, kSH_Y_32,  _mm_set1_ps(xx - yy),         _mm_set1_ps(z));
-    shAcc2(c, dst + 60, kSH_Y_33,  _mm_set1_ps(xx - 3.0f * yy),  _mm_set1_ps(x));
+    shAcc2(c, dst + 60, kSH_Y_33,  _mm_set1_ps(xx - yy * g_13eb95c),  _mm_set1_ps(x));
 
     if (n < 5)
         return;
 
     // l = 4
     shAcc2(c, dst + 64, kSH_Y_4_4, _mm_set1_ps(xx - yy),             _mm_set1_ps(xy));
-    shAcc2(c, dst + 68, kSH_Y_4_3, _mm_set1_ps(xx * 3.0f - yy),      _mm_set1_ps(yz));
-    shAcc2(c, dst + 72, kSH_Y_4_2, _mm_set1_ps(zz * 7.0f - 1.0f),    _mm_set1_ps(xy));
-    shAcc2(c, dst + 76, kSH_Y_4_1, _mm_set1_ps(zz * 7.0f - 3.0f),    _mm_set1_ps(yz));
-    shAcc(c,  dst + 80, kSH_Y_40,  _mm_set1_ps(3.0f - zz * 30.0f + zz * zz * 35.0f));
-    shAcc2(c, dst + 84, kSH_Y_41, _mm_set1_ps(zz * 7.0f - 3.0f),     _mm_set1_ps(xz));
-    shAcc2(c, dst + 88, kSH_Y_42, _mm_set1_ps(zz * 7.0f - 1.0f),     _mm_set1_ps(xx - yy));
-    shAcc2(c, dst + 92, kSH_Y_43, _mm_set1_ps(xx - 3.0f * yy),       _mm_set1_ps(xz));
-    shAcc(c,  dst + 96, kSH_Y_44, _mm_set1_ps(xx * xx - 6.0f * xx * yy + yy * yy));
+    shAcc2(c, dst + 68, kSH_Y_4_3, _mm_set1_ps(xx * g_13eb95c - yy),      _mm_set1_ps(yz));
+    shAcc2(c, dst + 72, kSH_Y_4_2, _mm_set1_ps(zz * g_13f8698 - g_1485720),    _mm_set1_ps(xy));
+    shAcc2(c, dst + 76, kSH_Y_4_1, _mm_set1_ps(zz * g_13f8698 - g_13eb95c),    _mm_set1_ps(yz));
+    shAcc(c,  dst + 80, kSH_Y_40,  _mm_set1_ps(g_13eb95c - zz * g_14853bc + zz * zz * g_13f7670));
+    shAcc2(c, dst + 84, kSH_Y_41, _mm_set1_ps(zz * g_13f8698 - g_13eb95c),     _mm_set1_ps(xz));
+    shAcc2(c, dst + 88, kSH_Y_42, _mm_set1_ps(zz * g_13f8698 - g_1485720),     _mm_set1_ps(xx - yy));
+    shAcc2(c, dst + 92, kSH_Y_43, _mm_set1_ps(xx - yy * g_13eb95c),       _mm_set1_ps(xz));
+    shAcc(c,  dst + 96, kSH_Y_44, _mm_set1_ps(xx * xx - yy * xx * g_147b9f0 + yy * yy));
 }
 
 // @ 0x00794e80
@@ -2211,27 +2220,34 @@ void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* sh
     if (((faceSize & (faceSize - 1)) == 0) && ((int)faceSize * 4 == width) &&
         ((int)faceSize * 3 == image->mHeight)) {
         const unsigned short* pixels = reinterpret_cast<const unsigned short*>(image->mData);
-        for (int face = 0; face < 6; ++face) {
-            const CubeFaceDesc& desc = kCubeFaces[face];
+        const float fs = (float)(int)faceSize;
+        const float weightBase = g_140f320 / (fs * fs);
+        int face = 0;
+        for (const CubeFaceDesc* pdesc = kCubeFaces; pdesc < kCubeFaces + 6; ++pdesc, ++face) {
+            const CubeFaceDesc& desc = *pdesc;
             const CubeAxisMap& axes = kCubeAxes[face >> 1];
             const unsigned short* row = pixels + (desc.yOff * width * 3 + desc.xOff * 3) * (int)faceSize;
             for (int y = 0; y < (int)faceSize; ++y) {
-                float ny = (float)(1.0 - (((double)y + 0.5) * 2.0) / (double)(int)faceSize);
+                double nyd = g_13f1688 - ((double)y + g_140c4f0) * g_13f1298 / (double)fs;
+                float ny = (float)nyd;
+                float yy = ny * ny;
                 const unsigned short* tex = row;
                 for (int x = 0; x < (int)faceSize; ++x) {
-                    double nx = (((double)x + 0.5) * 2.0) / (double)(int)faceSize - 1.0;
-                    double u = (double)(float)desc.uSignX * nx + (double)(float)desc.uSignY * (double)ny;
-                    float weight = (float)((6.103609e-05 / ((float)(int)faceSize * (float)(int)faceSize)) /
-                                           (((float)nx * (float)nx + ny * ny) + 1.0f));
-                    double v = (double)(float)desc.vSignY * (double)ny + (double)(float)desc.vSignX * nx;
+                    double nx = ((double)x + g_140c4f0) * g_13f1298 / (double)fs - g_13f1688;
+                    double u = (double)desc.uSignX * nx + (double)desc.uSignY * nyd;
+                    float nxf = (float)nx;
+                    float weight = weightBase / ((nxf * nxf + yy) + g_1485720);
+                    double v = (double)desc.vSignX * nx + (double)desc.vSignY * nyd;
                     float sampleColor[4] = {
                         (float)tex[0] * weight,
                         (float)tex[1] * weight,
                         (float)tex[2] * weight,
                         0.0f
                     };
-                    float invLen = (float)(1.0 / sqrt((v * v + u * u) + 1.0));
-                    float signedInvLen = ((face & 1) != 0) ? -invLen : invLen;
+                    float invLen = (float)(1.0 / sqrt((v * v + u * u) + g_13f1688));
+                    float signedInvLen = invLen;
+                    if ((face & 1) != 0)
+                        signedInvLen = _mm_cvtss_f32(_mm_xor_ps(_mm_set_ss(invLen), _mm_set1_ps(g_13eb8b0)));
                     float dir[3];
                     dir[axes.uAxis] = signedInvLen * (float)u;
                     dir[axes.vAxis] = invLen * (float)v;
@@ -2250,10 +2266,10 @@ void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands, float* sh
 void AddSphereLighting(float px, float py, float pz, float intensity, int count, const SphereLight* lights, float* shOut)
 {
     if (count > 0) {
-        float c0 = kSphereBand0 * kPi;
-        float c2 = kSphereBand2 * kPi;
-        float c1 = kSphereBand1 * kPi;
-        float c3 = kSphereBand3 * kPi;
+        float c0 = kSphereBand0 * g_153ae10;
+        float c2 = kSphereBand2 * g_153ae10;
+        float c1 = kSphereBand1 * g_153ae10;
+        float c3 = kSphereBand3 * g_153ae10;
         for (int i = 0; i < count; ++i) {
             const SphereLight& light = lights[i];
             float dx = light.pos[0] - px;
