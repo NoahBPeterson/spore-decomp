@@ -10,6 +10,7 @@
 #include "EA/Thread/AtomicInt.h"
 #include "SP/cChartPacker.h"
 #include "SP/cClusterInfo.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cDualEdge.h"
 #include "SP/cEltArrayRef.h"
 #include "SP/cEltArrayRefT.h"
@@ -55,6 +56,26 @@ using SP::cHeapEntry;
 using SP::cMeshClusterer;
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+
+// Retail inlines the reference counting of SP::cMeshData (no out-of-line AddRef / Release).
+template <> inline int EA::RefCountTemplate<EA::Thread::AtomicInt<int> >::AddRef()
+{
+    return _InterlockedExchangeAdd((volatile long*)&mRefCount.mValue, 1) + 1;
+}
+template <> inline int EA::RefCountTemplate<EA::Thread::AtomicInt<int> >::Release()
+{
+    int rc = _InterlockedExchangeAdd((volatile long*)&mRefCount.mValue, -1) - 1;
+    if (rc != 0)
+        return rc;
+    _InterlockedExchange((volatile long*)&mRefCount.mValue, 1);
+    delete this;
+    return 0;
+}
+
+extern "C" char g_13f1ab0[];  // 0x013f1ab0 vtable
+extern "C" char g_13ef094[];  // 0x013ef094 vtable (GmeRefCount)
+extern "C" char g_140d0d4[];  // 0x0140d0d4 vtable
+extern "C" char g_140d0d0[];  // 0x0140d0d0 vtable
 
 #define EASTL_ALLOCATOR_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -288,26 +309,60 @@ struct Chart68 {
 struct FChartNode { float kx, ky, kz; int f0c; FChartNode* next; };
 struct IChartNode { int k0, k1, k2; int f0c; IChartNode* next; };
 struct HashFind { void* pNode; void* pSlot; };
+// eastl::prime_rehash_policy's answer: whether to rehash and to how many buckets.
+struct ChartRehash {
+    bool mNeeded;
+    uint32_t mNewBucketCount;
+    ChartRehash() : mNeeded(false), mNewBucketCount(0) {}
+};
+struct ChartRehashPolicy {
+    ChartRehash GetRehashRequired(uint32_t bucketCount, uint32_t elementCount, uint32_t insertCount);  // 0x00921440
+};
 struct ChartHash {
     void* mFunctors;
     void** mBuckets;
     uint32_t mCapacity;
     uint32_t mCount;
-    char state[0x30];
+    ChartRehashPolicy mPolicy;
+    char state[0x2f];
     void GrowF(uint32_t newSize);
     void FindF(int* out, float* key);
-    void InsertF(int* out, float* key);
+    void InsertF(int* out, float* key, bool unused);
     void FindI(int* out, int* key);
-    void InsertI(int* out, int* key);
+    void InsertI(int* out, int* key, bool unused);
+    int* FindOrInsertF(float* key);  // 0x00722b20
+};
+
+// Retail eastl::vector<Pair8, 4>: the three pointers; a buffer whose count word (at [-1]) is 0 is not heap owned.
+struct Pair8 { int a, b; };
+template <typename T, int N>
+struct vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    vector() {}
+    ~vector() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+    void FUN_00473a60(const vector& other);  // 0x00473a60 copy construction
+    void FUN_00473b00(const vector& other);  // 0x00473b00 assignment
+    void SwapVecIfOwned(vector& other);      // 0x00722ba0
 };
 
 struct TwoVtbl { void* vt0; void* vt1; int mRefCount; void* p0c; };
 
-struct VecAppend8 {
-    void Append(void* e, void* val);  // 0x00722410
-};
 struct Vec8 { float x, y; };
+// Retail eastl::fixed_vector<Vec8>: the three pointers, the allocator, then the start of its inline buffer.
+struct VecAppend8 {
+    Vec8* mpBegin;
+    Vec8* mpEnd;
+    Vec8* mpCapacity;
+    int mAllocator;
+    Vec8* mpPoolBegin;
+    void Append(void* pos, void* val);  // 0x00722410
+};
 struct VecAny { int* begin; int* end; int* cap; void Assign(int n, int value, int dummy); void Push8(Vec8* val); };
+
+// Out-of-line EASTL helpers the vector inserts below call.
+extern "C" void* __cdecl FUN_004763a0(void* first, void* last, void* dest);  // 0x004763a0 uninitialized copy of 8-byte elements
 
 // Retail vector<int> owns its three pointers and the allocator tail as a base.
 // If value initialization throws, the base releases storage through 0x00425990.
@@ -345,9 +400,15 @@ struct Vertex3D {
     Vertex3D() { w[0] = 0; w[1] = 0; w[2] = 0; w[4] = 0; w[5] = 0; }
 };
 Vertex3D* __cdecl CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // 0x00720250
+extern "C" Vertex3D* __cdecl FUN_00720200(Vertex3D* first, Vertex3D* last, Vertex3D* dest);   // 0x00720200 relocate range
+extern "C" void __cdecl FUN_00720d70(Vertex3D** out, const Vertex3D* first, const Vertex3D* last, Vertex3D* dest, Vertex3D* tag);  // 0x00720d70
+extern "C" void* __cdecl FUN_00714910(Vertex3D* dest, uint32_t n, const Vertex3D* value);     // 0x00714910 fill n
+extern "C" void __cdecl FUN_007144b0(Vertex3D* first, Vertex3D* last, const Vertex3D* value); // 0x007144b0 assign range
+extern "C" void __cdecl FUN_00cc8b50(Vertex3D* first, Vertex3D* last, Vertex3D* destEnd);     // 0x00cc8b50 copy backward
 struct Vec24 {
     Vertex3D* mpBegin;
     Vertex3D* mpEnd;
+    Vertex3D* mpCapacity;
     void Insert(Vertex3D* pos, uint32_t n, const Vertex3D* val);  // 0x00722580
     void resize(uint32_t n);                                      // 0x007237a0
     void resize(uint32_t n, const Vertex3D* val);                 // 0x007238b0
@@ -374,6 +435,7 @@ struct VecInt {
     void Alloc(uint32_t n, const void* tag);  // 0x004aa350
     void Fill(uint32_t n, int val);           // 0x00722ca0
 };
+extern "C" void __cdecl FUN_0071ec20(SP::cMeshData* mesh, VecInt* out, int a, int b, int c);  // 0x0071ec20 CollectVertexIndices
 struct Vec8Buf {
     char* mpBegin;
     char* mpEnd;
@@ -462,7 +524,6 @@ struct PairVec {
     char* mpCapacity;
     int mAlloc[2];
     Vec24 mVerts;
-    char* mVertsCap;
     char pad20[8];
     int mCount;
     int mField2C;
@@ -473,7 +534,7 @@ struct PairVec {
     PairVec() {
         mpBegin = mpEnd = mpCapacity = 0;
         mVerts.mpBegin = mVerts.mpEnd = 0;
-        mVertsCap = 0;
+        mVerts.mpCapacity = 0;
         mCount = 0;
         mField2C = 0;
         mField34 = 0;
@@ -671,6 +732,7 @@ struct ChartRect {
     ChartRect() {}
     ChartRect(int ia, int ib, float p, int m, cSPVector2 mn, cSPVector2 mx, float ww, float hh)
         : a(ia), b(ib), prim(p), mesh(m), minUV(mn), maxUV(mx), w(ww), h(hh) {}
+    void FUN_006de7f0(const ChartRect& src);  // 0x006de7f0 out-of-line assignment
     ChartRect(const ChartRect& o)
         : a(o.a), b(o.b), prim(o.prim), mesh(o.mesh), minUV(o.minUV), maxUV(o.maxUV),
           w(o.w), h(o.h), g0(o.g0), g1(o.g1), g2(o.g2) {}
@@ -697,19 +759,20 @@ struct MeshXform {
     char pad2c[8];
     float vz;
 };
-struct PropList { int GetIntProperty(unsigned id); };  // 0x006a2660
-extern PropList* g_AppProps;                           // 0x015fd918
+extern SP::cDirectPropertyList* g_AppProps;           // 0x015fd918
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
 void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
 }  // namespace UV
 
+extern "C" SP::cClusterInfo* __cdecl FUN_00722a80(SP::cClusterInfo* first, SP::cClusterInfo* last, SP::cClusterInfo* dest);  // 0x00722a80
+extern "C" void __cdecl FUN_00722d00(int mesh);  // 0x00722d00 BuildTextureChart
+__declspec(noinline) void __cdecl FUN_00735470(SP::cMeshData* meshData, int flag);  // 0x00735470
+__declspec(noinline) void __cdecl FUN_007366e0(SP::cMeshData* meshData);            // 0x007366e0
 extern "C" void FUN_00726c20(void* p, float f, int one, void* p4);
 extern "C" void FUN_00725130(void* p);
 extern "C" void FUN_00735a90(void* p);
 extern "C" void FUN_00737ef0(void* p);
-extern "C" void FUN_00733070(int n, void* alloc);
 extern "C" void FUN_0047c800(void** srcPtr, void* begin, void* end, void* dst, void* src);
-extern "C" void FUN_00723af0(void* dst, void* end, void* src);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
 extern "C" void FUN_00726960(void* begin, void* end);
@@ -758,14 +821,22 @@ struct ClusterVec {
     void Resize(unsigned n);
     void DoInsertValues(SP::cClusterInfo* pos, unsigned n, const SP::cClusterInfo* val);  // 0x007269b0
     void Erase(SP::cClusterInfo* first, SP::cClusterInfo* last);  // 0x00726960
+    void FUN_00721810(SP::cClusterInfo* first, SP::cClusterInfo* last);  // 0x00721810 destroy range
 };
 
+// The mesh-pointer vector at the start of the job: PtrVec's two pointers, then capacity and allocator.
+struct UVMeshVec : UV::PtrVec {
+    void** mpCapacity;
+    void* mAllocator[2];
+    void FUN_00733070(uint32_t n, const void* allocator);  // 0x00733070
+};
 struct UVGenJobInfo {
     void* mVtbl0; void* mVtbl1; int mRefCount;
-    void* mField0C; void* mField10; void* mField14; void* mField18; void* mField1C;
-    int mField20; eastl::vector_s004c_f770<eastl::Word32> mWords; void* mField34;  // +0x24 (the stand-in has a 4-byte allocator; retail's is 8)
-    void* mField38; void* mField3C; void* mField40;
-    UVGenJobInfo* Init(void* src, int mode, const eastl::Word32* p4, void* p5);
+    UVMeshVec mMeshes;
+    float mScale; eastl::vector_s004c_f770<eastl::Word32> mWords; void* mField34;  // +0x24 (the stand-in has a 4-byte allocator; retail's is 8)
+    Vec56 mXforms;
+    UVGenJobInfo* Init(void* src, float scale, const eastl::Word32* p4, const Xform56* p5, int unused);  // 0x007280b0
+    bool Run(int unused);  // 0x00729290
     void Destroy();
 };
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
@@ -842,13 +913,13 @@ struct VertexMesh {
     VertexVec mVerts;
 };
 int FindVertexIndex(VertexMesh* m, unsigned a, unsigned b, unsigned c, int d);  // 0x0071ddc0
-struct EltRefAssignView { void Assign(const SP::cEltArrayRef* src); };  // 0x00424f70
+struct EltRefAssignView { void FUN_00424f70(const SP::cEltArrayRef* src); };  // 0x00424f70
 inline void CopyVertex(SP::cMDElementArray* dst, const VertexKey& src) {
     dst->mSemantic = (SP::tMDSemantic)src.mA;
     dst->mNumber = (int)src.mB;
     dst->mType = (SP::tMDDataType)src.mC;
     dst->mClass = (SP::tMDElementClass)src.mD;
-    ((EltRefAssignView*)&dst->mArray)->Assign(&src.mHandle);
+    ((EltRefAssignView*)&dst->mArray)->FUN_00424f70(&src.mHandle);
 }
 static inline uint32_t ViewU32Index(const SP::cIndexArrayRef& v, int i) {
     return *(uint32_t*)(v.mData + (uint32_t)v.mEltStride * i) & gBitMask[v.mEltSize];
@@ -1628,36 +1699,37 @@ void ChartHash::FindF(int* out, float* key)
 }
 
 // @ 0x00721a80
-void ChartHash::InsertF(int* out, float* key)
+void ChartHash::InsertF(int* out, float* key, bool unused)
 {
+    (void)unused;
     uint32_t h = HashVec(key);
-    uint32_t cap = mCapacity;
-    uint32_t b = h % cap;
+    uint32_t b = h % mCapacity;
     FChartNode** slot = (FChartNode**)&mBuckets[b];
-    FChartNode* n = *slot;
-    while (n != 0) {
+    for (FChartNode* n = *slot; n != 0; n = n->next) {
         if (key[0] == n->kx && key[1] == n->ky && key[2] == n->kz) {
             out[0] = (int)n;
             *((unsigned char*)out + 8) = 0;
             out[1] = (int)slot;
             return;
         }
-        n = n->next;
     }
+    ChartRehash rehash = mPolicy.GetRehashRequired(mCapacity, mCount, 1);
     FChartNode* nn = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (nn != 0) {
         nn->kx = key[0]; nn->ky = key[1]; nn->kz = key[2]; nn->f0c = *(int*)((char*)key + 0xc);
     }
     nn->next = 0;
-    b = h % mCapacity;
-    slot = (FChartNode**)&mBuckets[b];
-    nn->next = *slot;
-    *slot = nn;
+    if (rehash.mNeeded) {
+        b = h % rehash.mNewBucketCount;
+        GrowF(rehash.mNewBucketCount);
+    }
+    nn->next = (FChartNode*)mBuckets[b];
+    mBuckets[b] = nn;
     mCount++;
     out[0] = (int)nn;
     *((unsigned char*)out + 8) = 1;
-    out[1] = (int)slot;
+    out[1] = (int)&mBuckets[b];
 }
 
 // @ 0x00721bb0
@@ -1683,37 +1755,39 @@ void ChartHash::FindI(int* out, int* key)
 }
 
 // @ 0x00721c30
-void ChartHash::InsertI(int* out, int* key)
+void ChartHash::InsertI(int* out, int* key, bool unused)
 {
+    (void)unused;
     uint32_t h = (uint32_t)(key[0] ^ key[1] ^ key[2]);
-    uint32_t cap = mCapacity;
-    uint32_t b = h % cap;
+    uint32_t b = h % mCapacity;
     IChartNode** slot = (IChartNode**)&mBuckets[b];
-    IChartNode* n = *slot;
-    while (n != 0) {
+    for (IChartNode* n = *slot; n != 0; n = n->next) {
         if (n->k0 == key[0] && n->k1 == key[1] && n->k2 == key[2]) {
             out[0] = (int)n;
             *((unsigned char*)out + 8) = 0;
             out[1] = (int)slot;
             return;
         }
-        n = n->next;
     }
+    ChartRehash rehash = mPolicy.GetRehashRequired(mCapacity, mCount, 1);
     IChartNode* nn = (IChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (nn != 0) {
         nn->k0 = key[0]; nn->k1 = key[1]; nn->k2 = key[2]; nn->f0c = key[3];
     }
     nn->next = 0;
-    b = h % mCapacity;
-    slot = (IChartNode**)&mBuckets[b];
-    nn->next = *slot;
-    *slot = nn;
+    if (rehash.mNeeded) {
+        b = h % rehash.mNewBucketCount;
+        ((HashTable*)this)->Grow(rehash.mNewBucketCount);
+    }
+    nn->next = (IChartNode*)mBuckets[b];
+    mBuckets[b] = nn;
     mCount++;
     out[0] = (int)nn;
     *((unsigned char*)out + 8) = 1;
-    out[1] = (int)slot;
+    out[1] = (int)&mBuckets[b];
 }
+
 
 struct CopyTag68 {};
 void __cdecl UninitCopy8_68(void** outEnd, const void* first, const void* last, void* dest, CopyTag68 tag);
@@ -1783,16 +1857,77 @@ void cMeshClusterer::CollapseEdges()
 }
 
 // @ 0x007222f0
-void* __cdecl Insert34Vec(void* v, void* pos, void* val)
+void UV::RectVec::DoInsertValue(UV::ChartRect* pos, const UV::ChartRect& val)
 {
-    (void)v; (void)pos; (void)val;
-    return 0;
+    if (mpEnd != mpCapacity) {
+        const UV::ChartRect* v = &val;
+        if (v >= pos && v < mpEnd)
+            ++v;
+        if (mpEnd != 0)
+            mpEnd->FUN_006de7f0(mpEnd[-1]);
+        UV::ChartRect* s = mpEnd - 1;
+        UV::ChartRect* d = mpEnd;
+        while (s != pos) {
+            --s;
+            --d;
+            *d = *s;
+        }
+        *pos = *v;
+        mpEnd++;
+        return;
+    }
+    uint32_t count = (uint32_t)(mpEnd - mpBegin);
+    uint32_t newCap = count != 0 ? count * 2 : 1;
+    UV::ChartRect* newBuf = newCap != 0 ? (UV::ChartRect*)EASTL_allocator_allocate(
+        newCap * sizeof(UV::ChartRect), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+    UV::ChartRect* out = MoveCopy34(mpBegin, pos, newBuf);
+    if (out != 0)
+        out->FUN_006de7f0(val);
+    ++out;
+    UV::ChartRect* end = MoveCopy34(pos, mpEnd, out);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
+    mpCapacity = newBuf + newCap;
+    mpEnd = end;
+    mpBegin = newBuf;
 }
 
 // @ 0x00722410
-void __cdecl VectorAppend8Impl(void* dstEnd, void* val)
+void VecAppend8::Append(void* posV, void* valV)
 {
-    (void)dstEnd; (void)val;
+    Vec8* pos = (Vec8*)posV;
+    Vec8* val = (Vec8*)valV;
+    Vec8* end = mpEnd;
+    if (end != mpCapacity) {
+        const Vec8* v = val;
+        if (v >= pos && v < end)
+            ++v;
+        if (end != 0)
+            *end = end[-1];
+        Vec8* s = mpEnd - 1;
+        Vec8* d = mpEnd;
+        while (s != pos) {
+            --s;
+            --d;
+            *d = *s;
+        }
+        *pos = *v;
+        mpEnd++;
+        return;
+    }
+    uint32_t count = (uint32_t)(end - mpBegin);
+    uint32_t newCap = count != 0 ? count * 2 : 1;
+    Vec8* newBuf = newCap != 0 ? (Vec8*)EASTL_allocator_allocate(
+        newCap * sizeof(Vec8), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+    Vec8* out = (Vec8*)FUN_004763a0(mpBegin, pos, newBuf);
+    if (out != 0)
+        *out = *val;
+    Vec8* tail = (Vec8*)FUN_004763a0(pos, mpEnd, out + 1);
+    if (mpBegin != 0 && mpBegin != mpPoolBegin)
+        operator_delete__(mpBegin);
+    mpBegin = newBuf;
+    mpEnd = tail;
+    mpCapacity = newBuf + newCap;
 }
 
 // @ 0x00722520
@@ -1815,15 +1950,96 @@ void __thiscall VecAny::Assign(int n, int value, int dummy)
 }
 
 // @ 0x00722580
-void __cdecl VecInsert18(int* v, void* pos, uint32_t n, void* val)
+void Vec24::Insert(Vertex3D* pos, uint32_t n, const Vertex3D* val)
 {
-    (void)v; (void)pos; (void)n; (void)val;
+    Vertex3D* end = mpEnd;
+    if (n <= (uint32_t)(mpCapacity - end)) {
+        if (n == 0)
+            return;
+        Vertex3D tmp = *val;
+        uint32_t after = (uint32_t)(end - pos);
+        Vertex3D* junk;
+        if (n < after) {
+            FUN_00720d70(&junk, end - n, end, end, pos);
+            mpEnd += n;
+            FUN_00cc8b50(pos, end - n, end);
+            FUN_007144b0(pos, pos + n, &tmp);
+        } else {
+            FUN_00714910(end, n - after, &tmp);
+            mpEnd += n - after;
+            FUN_00720d70(&junk, pos, end, mpEnd, pos);
+            mpEnd += after;
+            FUN_007144b0(pos, end, &tmp);
+        }
+        return;
+    }
+    uint32_t count = (uint32_t)(end - mpBegin);
+    uint32_t newCap = count != 0 ? count * 2 : 1;
+    if (newCap < count + n)
+        newCap = count + n;
+    Vertex3D* newBuf = newCap != 0 ? (Vertex3D*)EASTL_allocator_allocate(
+        newCap * sizeof(Vertex3D), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+    Vertex3D* mid = FUN_00720200(mpBegin, pos, newBuf);
+    FUN_00714910(mid, n, val);
+    Vertex3D* tail = FUN_00720200(pos, mpEnd, mid + n);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
+    mpBegin = newBuf;
+    mpEnd = tail;
+    mpCapacity = newBuf + newCap;
+}
+
+// Out-of-line helpers of the 0x28-byte face-cluster vector insert.
+extern "C" void __cdecl FUN_00fb3210(cFaceCluster* first, cFaceCluster* last, cFaceCluster* destEnd);  // 0x00fb3210 copy backward
+extern "C" void __cdecl FUN_00952790(cFaceCluster* first, cFaceCluster* last, const cFaceCluster* value);  // 0x00952790 assign range
+
+// Retail inlines the copy (dev only, no body in SP/cFaceCluster.h).
+inline SP::cFaceCluster::cFaceCluster(const SP::cFaceCluster& o)
+    : mSumAreaPoint(o.mSumAreaPoint.x, o.mSumAreaPoint.y, o.mSumAreaPoint.z),
+      mSumAreaNormal(o.mSumAreaNormal.x, o.mSumAreaNormal.y, o.mSumAreaNormal.z), mArea(o.mArea),
+      mFirstEdge(o.mFirstEdge), mParentCluster(o.mParentCluster), mPreviousDE(o.mPreviousDE)
+{
 }
 
 // @ 0x00722770
-void __cdecl VecInsert28(int* v, void* pos, uint32_t n, void* val)
+template <>
+void SpVector<cFaceCluster>::DoInsertValues(cFaceCluster* pos, unsigned n, const cFaceCluster& val)
 {
-    (void)v; (void)pos; (void)n; (void)val;
+    cFaceCluster* end = mpEnd;
+    if (n <= (unsigned)(mpCapacity - end)) {
+        if (n == 0)
+            return;
+        cFaceCluster tmp = val;
+        unsigned after = (unsigned)(end - pos);
+        cFaceCluster* junk;
+        if (n < after) {
+            UninitCopyFace28(&junk, end - n, end, end);
+            mpEnd += n;
+            FUN_00fb3210(pos, end - n, end);
+            FUN_00952790(pos, pos + n, &tmp);
+        } else {
+            FillFace28(end, n - after, &tmp);
+            mpEnd += n - after;
+            UninitCopyFace28(&junk, pos, end, mpEnd);
+            mpEnd += after;
+            FUN_00952790(pos, end, &tmp);
+        }
+        return;
+    }
+    unsigned count = (unsigned)(end - mpBegin);
+    unsigned newCap = count != 0 ? count * 2 : 1;
+    if (newCap < count + n)
+        newCap = count + n;
+    cFaceCluster* newBuf = (cFaceCluster*)(newCap != 0 ? EASTL_allocator_allocate(
+        newCap * sizeof(cFaceCluster), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0);
+    cFaceCluster* mid = CopyFace28(mpBegin, pos, newBuf);
+    FillFace28(mid, n, &val);
+    cFaceCluster* tail = CopyFace28(pos, mpEnd, mid + n);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator_delete__(mpBegin);
+    mpBegin = newBuf;
+    mpEnd = tail;
+    mpCapacity = newBuf + newCap;
 }
 
 // One-pointer forward iterator returned by EASTL's nontrivial range-copy path.
@@ -1860,20 +2076,34 @@ void* __cdecl CopyChartRecord(void* dst, void* src)
 }
 
 // @ 0x00722b20
-int __cdecl FindOrInsertF(void* hash, float* key)
+int* ChartHash::FindOrInsertF(float* key)
 {
-    (void)hash;
-    int* p = (int*)((char*)key + 0xc);
-    return *p;
+    int found[3];
+    FindF(found, key);
+    if (found[0] == (int)mBuckets[mCapacity]) {
+        struct { float x, y, z; int value; } entry = { key[0], key[1], key[2], 0 };
+        InsertF(found, (float*)&entry, false);
+    }
+    return (int*)(found[0] + 0xc);
 }
 
 // @ 0x00722ba0
-void __cdecl SwapVecIfOwned(int* a, int* b)
+template <typename T, int N>
+void vector<T, N>::SwapVecIfOwned(vector& other)
 {
-    int* t0 = (int*)a[0]; int* t1 = (int*)a[1]; int* t2 = (int*)a[2];
-    a[0] = b[0]; a[1] = b[1]; a[2] = b[2];
-    b[0] = (int)t0; b[1] = (int)t1; b[2] = (int)t2;
+    if ((mpBegin != 0 && ((int*)mpBegin)[-1] == 0) || (other.mpBegin != 0 && ((int*)other.mpBegin)[-1] == 0)) {
+        // One side lives in an inline buffer: swap through a copy.
+        vector tmp;
+        tmp.FUN_00473a60(*this);
+        FUN_00473b00(other);
+        other.FUN_00473b00(tmp);
+        return;
+    }
+    int* t0 = (int*)mpBegin; int* t1 = (int*)mpEnd; int* t2 = (int*)mpCapacity;
+    mpBegin = other.mpBegin; mpEnd = other.mpEnd; mpCapacity = other.mpCapacity;
+    other.mpBegin = (T*)t0; other.mpEnd = (T*)t1; other.mpCapacity = (T*)t2;
 }
+template void vector<Pair8, 4>::SwapVecIfOwned(vector<Pair8, 4>&);
 
 // @ 0x00722c60
 void __thiscall VecAny::Push8(Vec8* val)
@@ -3123,27 +3353,31 @@ void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
 }
 
 // @ 0x007280b0
-UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, void* p5)
+UVGenJobInfo* UVGenJobInfo::Init(void* src, float scale, const eastl::Word32* p4, const Xform56* p5, int unused)
 {
-    int* s = (int*)src;
-    mVtbl0 = 0;
-    mVtbl1 = 0;
-    mRefCount = 0;
-    FUN_00733070((s[1] - s[0]) >> 2, (char*)src + 0xc);
-    FUN_0047c800((void**)&src, *(void**)src, ((void**)src)[1], mField0C, src);
-    mField10 = src;
-    mField20 = mode;
+    (void)unused;
+    UV::PtrVec* srcMeshes = (UV::PtrVec*)src;
+    mVtbl0 = (void*)g_13f1ab0;
+    mVtbl1 = (void*)g_13ef094;
+    _InterlockedExchange((volatile long*)&mRefCount, 0);
+    mVtbl0 = (void*)g_140d0d4;
+    mVtbl1 = (void*)g_140d0d0;
+    mMeshes.FUN_00733070((uint32_t)(srcMeshes->mpEnd - srcMeshes->mpBegin), (char*)src + 0xc);
+    void** end;
+    FUN_0047c800((void**)&end, srcMeshes->mpBegin, srcMeshes->mpEnd, mMeshes.mpBegin, src);
+    mMeshes.mpEnd = end;
+    mScale = scale;
     mWords.mpBegin = 0;
     mWords.mpEnd = 0;
     mWords.mpCapacity = 0;
-    mField38 = 0;
-    mField3C = 0;
-    mField40 = 0;
-    int count = (int)((char*)mField10 - (char*)mField0C) >> 2;
+    mXforms.mpBegin = 0;
+    mXforms.mpEnd = 0;
+    mXforms.mpCapacity = 0;
+    int count = (int)(mMeshes.mpEnd - mMeshes.mpBegin);
     if (p4)
         mWords.DoAssignFromIterator(p4, p4 + count, eastl::random_access_iterator_tag());
     if (p5)
-        FUN_00723af0(p5, (char*)p5 + count * 0x38, src);
+        mXforms.DoAssign(p5, p5 + count, 0);
     return this;
 }
 
@@ -3284,9 +3518,36 @@ void __fastcall FUN_007289a0(Vec68* vec)
 }
 
 // @ 0x00728af0
-void FUN_00728af0(void* self, void* meshData, int n)
+void SP::cMeshClusterer::Cluster(SP::cMeshData* meshData, float maxError)
 {
-    (void)self; (void)meshData; (void)n;
+    mCostType = UV::g_AppProps->GetIntProperty(0x05b56990);
+    SP::cClusterInfo* first = mClusterInfo.mpBegin;
+    SP::cClusterInfo* last = mClusterInfo.mpEnd;
+    SP::cClusterInfo* dest = FUN_00722a80(last, last, first);
+    ((ClusterVec*)&mClusterInfo)->FUN_00721810(dest, mClusterInfo.mpEnd);
+    mClusterInfo.mpEnd -= last - first;
+    mNumClusterElements = 0;
+    SP::cEltArrayRefT<unsigned int> noIndices;
+    ((EltRefAssignView*)&mClusterIndices)->FUN_00424f70(&noIndices);
+    mMeshData = meshData;
+    mMaxError = maxError;
+    if (mMeshData->mSections.mpBegin != mMeshData->mSections.mpEnd) {
+        FUN_007366e0(mMeshData);
+        FUN_00735470(mMeshData, 1);
+        ExportSubMeshRemap(mMeshData);
+        VecInt indices;
+        indices.mpBegin = 0;
+        indices.mpEnd = 0;
+        indices.mpCapacity = 0;
+        FUN_0071ec20(mMeshData, &indices, 0x16, 0xf, 0xe);
+        SetupMeshClusterer(this);
+        if (mEdgeHeap.mHeapEntries.mpEnd != mEdgeHeap.mHeapEntries.mpBegin) {
+            CollapseEdges();
+            CreateClusterInfo();
+        }
+        if (indices.mpBegin != 0 && indices.mpBegin[-1] != 0)
+            operator_delete__(indices.mpBegin);
+    }
 }
 
 // @ 0x00728c90
@@ -3363,16 +3624,25 @@ void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* s
 }
 
 // @ 0x00729290
-int FUN_00729290(void* self)
+bool UVGenJobInfo::Run(int unused)
 {
-    (void)self;
-    return 1;
+    (void)unused;
+    int count = (int)(mMeshes.mpEnd - mMeshes.mpBegin);
+    for (int i = 0; i < count; i++)
+        FUN_00722d00((int)mMeshes.mpBegin[i]);
+    const Xform56* xforms = mXforms.mpBegin == mXforms.mpEnd ? 0 : mXforms.mpBegin;
+    const uint32_t* scales = mWords.mpBegin == mWords.mpEnd ? 0 : (const uint32_t*)mWords.mpBegin;
+    FUN_00728c90(&mMeshes, mScale, (const float*)scales, (const UV::MeshXform*)xforms);
+    return true;
 }
 
+// The two skeletons below are empty: keep the optimizer from deleting the calls to them.
+#pragma optimize("", off)
 // @ 0x00735470
-void FUN_00735470(void)
+__declspec(noinline) void __cdecl FUN_00735470(SP::cMeshData* meshData, int flag)
 {
     // PARTIAL: ~1.2 KB container routine; skeleton only.
+    (void)meshData; (void)flag;
 }
 
 // @ 0x00735960
@@ -3383,11 +3653,12 @@ void FUN_00735960(int* param_1, int* param_2)
 }
 
 // @ 0x007366e0
-void FUN_007366e0(int param_1)
+__declspec(noinline) void __cdecl FUN_007366e0(SP::cMeshData* param_1)
 {
     // PARTIAL: rebuild per-cluster index arrays (0x8c-byte records, refcounted); skeleton only.
     (void)param_1;
 }
+#pragma optimize("", on)
 
 // @ 0x007368a0
 void FUN_007368a0(int* param_1)
