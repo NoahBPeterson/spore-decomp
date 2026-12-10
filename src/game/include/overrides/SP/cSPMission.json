@@ -1,5 +1,8 @@
 {
   "SP::cSPMission": {
+    "retype": [
+      {"name": "mFlags", "type": "prim:uint", "size": 4}
+    ],
     "insert": [
       {"after": "mGiveOnAcceptMoney", "name": "mRetailInt188", "size": 4, "desc": "prim:int"},
       {"after": "mRetailInt188", "name": "mVisibleInStarmap", "size": 1, "desc": "prim:bool"},

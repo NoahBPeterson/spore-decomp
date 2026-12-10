@@ -235,7 +235,7 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   unsigned int mStarMapDestEffectID;                           // 0x0dc relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mStarMapEffects; // 0x0e0 relaid
   eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mUnlockToolIDList; // 0x0f4 (dev 0x0f0) relaid
-  unsigned char mFlags[0x4] /* eastl::bitset<4>: no hand template for eastl::bitset */; // 0x108 (dev 0x100) relaid
+  unsigned int mFlags /* eastl::bitset<4>, one dword in retail */; // 0x108 (dev 0x100) relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mEventLogsToRemove; // 0x10c (dev 0x104) relaid
   unsigned int mProgressEventID;                               // 0x120 (dev 0x114) relaid
   eastl::basic_string<wchar_t,eastl::allocator> mUIText;       // 0x124 (dev 0x118) relaid
