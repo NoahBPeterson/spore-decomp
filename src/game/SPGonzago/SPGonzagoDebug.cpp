@@ -41,7 +41,7 @@ struct String8 {
 // ---- items of slice s007ec220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1414388[];
 extern int g_1667bac, g_1667bae;
-extern float g_1639970, g_1639974, g_13f6b68;
+extern float g_1639970, g_1639974;
 #undef REGISTER_TEXT_CMD
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* file, int line); // 0x00f473a0
@@ -199,7 +199,7 @@ SwarmEffect::SwarmEffect()
       f0c((uint32_t)(size_t)&g_1667bac),
       f10((uint32_t)(size_t)&g_1667bac),
       f14((uint32_t)(size_t)&g_1667bae),
-      f20(0xffffffff), f24(0xffffffff), f28(g_13f6b68),
+      f20(0xffffffff), f24(0xffffffff), f28(12.0f),
       f30(0xffffffff), f34(0xffffffff),
       f38(g_1639970), f3c(g_1639974), f40(0.0f),
       f44(0), f48(0), f4c(0), f58(0), f5c(0),

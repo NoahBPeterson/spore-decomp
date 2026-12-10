@@ -873,14 +873,6 @@ struct Vec3f {
 };
 extern Vec3f g_vec3_01678e1c;     // 0x01678e1c (runtime-initialised constant, copied per word)
 extern Vec3f g_vec3_01678dd0;     // 0x01678dd0
-extern float g_1470f1c;   // 2.0f
-extern float g_13eb1bc;   // -1.0f
-extern float g_1457d54;   // -1.0e9f
-extern float g_1418f90;   // -10000.0f
-extern float g_13f0620;   // 10000.0f
-extern float g_1486110;   // 5.0f
-extern float g_14853bc;   // 30.0f
-extern float g_13eb8a0;   // 0.25f
 extern "C" char g_1458aec[];        // cEffectParams vtable
 struct FloatVec_s00a9_9640 {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpExtra;
@@ -1359,11 +1351,6 @@ typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
 extern uint32 g_1679034;   // 0x01679034  timestep flag mask A
-extern float g_1471064;   // 0.5f
-extern float g_13ec478;   // 0.05f
-extern float g_1485378;   // 0.0f
-extern float g_13eb95c;   // 3.0f
-extern float g_1458c30;   // -999.0f
 extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
 struct cMetaParticle {
     char pad[0x28];
@@ -1580,7 +1567,7 @@ static inline float AtanApprox(float y, float x)
     float ax = fabsf(x);
     float r = (ay - ax) / (ax + ay);
     r = (0.9817f - (r * r) * 0.1963f) * r;
-    if (x < 0.0f) r = g_HalfPi * g_13eb95c - r;
+    if (x < 0.0f) r = g_HalfPi * 3.0f - r;
     else r = r + g_HalfPi;
     if (y < 0.0f) r = -r;
     return r;
@@ -3235,13 +3222,13 @@ cEffectParams::cEffectParams()
 {
     SetVtbl((void*)g_1458aec);
     i08 = 0; i0c = 0;
-    f10 = g_1470f1c; f14 = g_1470f1c; f18 = 0.0f;
-    f1c = g_13eb1bc; f20 = g_13eb1bc; f24 = g_13eb1bc; f28 = g_13eb1bc;
-    f2c = 0.0f; f30 = 0.0f; f34 = g_1485720; f38 = 0.0f; f3c = 0.0f; f40 = g_1485720;
+    f10 = 2.0f; f14 = 2.0f; f18 = 0.0f;
+    f1c = -1.0f; f20 = -1.0f; f24 = -1.0f; f28 = -1.0f;
+    f2c = 0.0f; f30 = 0.0f; f34 = 1.0f; f38 = 0.0f; f3c = 0.0f; f40 = 1.0f;
     f44 = 0.0f; f48 = 0.0f; f4c = 0.0f; f50 = 0.0f; f54 = 0.0f; f58 = 0.0f; f5c = 0.0f; f60 = 0.0f;
-    f64 = g_13eb1bc;
+    f64 = -1.0f;
     v68.Init();
-    f7c = g_1485720;
+    f7c = 1.0f;
     i80 = 0;
     v84.Init();
     f98 = 0.0f;
@@ -3263,32 +3250,32 @@ cEffectParams::cEffectParams()
     v188.mpBegin = 0; v188.mpEnd = 0; v188.mpCap = 0;
     v19c.mpBegin = 0; v19c.mpEnd = 0; v19c.mpCap = 0;
     v1b0.mpBegin = 0; v1b0.mpEnd = 0; v1b0.mpCap = 0;
-    f1d8 = g_1457d54;
-    f1c4 = g_1485720; f1c8 = 0.0f; f1cc = 0.0f; f1d0 = 0.0f; f1d4 = 0.0f;
-    f1dc = 0.0f; f1e0 = g_1418f90; f1e4 = g_13f0620;
+    f1d8 = -1000000000.0f;
+    f1c4 = 1.0f; f1c8 = 0.0f; f1cc = 0.0f; f1d0 = 0.0f; f1d4 = 0.0f;
+    f1dc = 0.0f; f1e0 = -10000.0f; f1e4 = 10000.0f;
     i1e8 = -1; i1ec = -1; i1f0 = -1; i1f4 = -1; i1f8 = -1; i1fc = -1;
-    f200 = g_1486110; f204 = g_1486110; f208 = 0.0f; f20c = 0.0f; f210 = g_13eb8a0; f214 = 0.0f; f218 = 0.0f;
+    f200 = 5.0f; f204 = 5.0f; f208 = 0.0f; f20c = 0.0f; f210 = 0.25f; f214 = 0.0f; f218 = 0.0f;
     v21c.mpBegin = 0; v21c.mpEnd = 0; v21c.mpCap = 0;
-    f234 = g_1486110; f238 = g_1486110;
+    f234 = 5.0f; f238 = 5.0f;
     b230 = 2;
-    f23c = 0.0f; f240 = 0.0f; f244 = g_13eb8a0; f248 = 0.0f; f24c = 0.0f;
+    f23c = 0.0f; f240 = 0.0f; f244 = 0.25f; f248 = 0.0f; f24c = 0.0f;
     v250.mpBegin = 0; v250.mpEnd = 0; v250.mpCap = 0;
     b264 = 2;
     v268.x = g_vec3_01678e1c.x; v268.y = g_vec3_01678e1c.y; v268.z = g_vec3_01678e1c.z;
     f274 = 0.0f; f278 = 0.0f; f27c = 0.0f;
     v280.x = g_vec3_01678e1c.x; v280.y = g_vec3_01678e1c.y; v280.z = g_vec3_01678e1c.z;
     v28c.mpBegin = 0; v28c.mpEnd = 0; v28c.mpCap = 0;
-    f2a0 = g_1485720; f2a4 = 0.0f;
+    f2a0 = 1.0f; f2a4 = 0.0f;
     v2a8.mpBegin = 0; v2a8.mpEnd = 0; v2a8.mpCap = 0;
     f2bc = 0.0f;
 
-    float t30 = g_14853bc;
+    float t30 = 30.0f;
     v68.push_back(t30);
     Vec3f d = g_vec3_01678dd0;
     vf0.push_back(d);
-    float t1 = g_1485720;
+    float t1 = 1.0f;
     v110.push_back(t1);
-    float t2 = g_1485720;
+    float t2 = 1.0f;
     v84.push_back(t2);
     v9c.push_back(0.0f);
     vb0.push_back(0.0f);
@@ -3911,19 +3898,19 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         char* d = *(char**)(self + 0xc);
         float w = *(float*)(d + 0x44);
         float size[3];
-        size[0] = w * ((*(float*)(d + 0x2c) + *(float*)(d + 0x38)) * g_1471064);
-        size[1] = w * ((*(float*)(d + 0x3c) + *(float*)(d + 0x30)) * g_1471064);
-        size[2] = w * ((*(float*)(d + 0x40) + *(float*)(d + 0x34)) * g_1471064);
+        size[0] = w * ((*(float*)(d + 0x2c) + *(float*)(d + 0x38)) * 0.5f);
+        size[1] = w * ((*(float*)(d + 0x3c) + *(float*)(d + 0x30)) * 0.5f);
+        size[2] = w * ((*(float*)(d + 0x40) + *(float*)(d + 0x34)) * 0.5f);
         float box[3];
-        box[0] = (*(float*)(d + 0x58) + *(float*)(d + 0x4c)) * g_1471064;
-        box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * g_1471064;
-        box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * g_1471064;
+        box[0] = (*(float*)(d + 0x58) + *(float*)(d + 0x4c)) * 0.5f;
+        box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * 0.5f;
+        box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * 0.5f;
 
         if (!FUN_00a79f60(path, dt, target, box, size, self + 0x30))
             return false;
 
         char* d2 = *(char**)(self + 0xc);
-        if (*(float*)(d2 + 0x278) != g_1485378)
+        if (*(float*)(d2 + 0x278) != 0.0f)
             FUN_00a9b120(d2, pos, (float*)((char*)p + 0x1c), dt, p);
         return true;
     }
@@ -3931,7 +3918,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
     // Cheap integrator while the description has no active timestep flags and the step is short.
     if ((*(uint32*)(desc + 0xc) & g_1679038) == 0 &&
         (*(uint32*)(desc + 8) & g_1679034) == 0 &&
-        !(*(float*)(desc + 0x168) * dt > g_13ec478))
+        !(*(float*)(desc + 0x168) * dt > 0.05f))
         return UpdateParticleCheap(p, dt);
     return UpdateParticleFull(p, dt);
 }
@@ -3994,7 +3981,7 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
             float dz = p->pos.z - d->attractPos.z;
             float dx = p->pos.x - d->attractPos.x;
             float m2 = (dz * dz + dy * dy) + dx * dx;
-            if (m2 > g_13f11c8) {
+            if (m2 > 1e-6f) {
                 float s = k / sqrtf(m2);
                 Vec3_s00a9_ddd0 a = V3Mul(dx, dy, dz, s);
                 V3AddTo(p->vel, a);
@@ -4125,12 +4112,12 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
                     float yx = qy * qx;
                     float wy = qw * qy;
                     float vx = p->vel.x;
-                    nx = ((wy + qz * qx) * p->vel.z + (yx - qw * qz) * p->vel.y) * kTwo
-                         + (kOne - (qz * qz + qy * qy) * kTwo) * vx;
-                    ny = ((qw * qz + yx) * vx + (zy - qw * qx) * p->vel.z) * kTwo
-                         + (kOne - (qz * qz + qx * qx) * kTwo) * p->vel.y;
-                    nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * kTwo
-                         + (kOne - (qy * qy + qx * qx) * kTwo) * p->vel.z;
+                    nx = ((wy + qz * qx) * p->vel.z + (yx - qw * qz) * p->vel.y) * 2.0f
+                         + (1.0f - (qz * qz + qy * qy) * 2.0f) * vx;
+                    ny = ((qw * qz + yx) * vx + (zy - qw * qx) * p->vel.z) * 2.0f
+                         + (1.0f - (qz * qz + qx * qx) * 2.0f) * p->vel.y;
+                    nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * 2.0f
+                         + (1.0f - (qy * qy + qx * qx) * 2.0f) * p->vel.z;
                     hasQuat = true;
                     p->vel.x = nx;
                     p->vel.y = ny;
@@ -4153,9 +4140,9 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     if (!fromVolume && Bit(desc->flags[0], 3)) {
         float g = **(float**)&desc->p84;
         float inv = 1.0f / spd;
-        pv->x = ((p->vel.x * g_1471064) * g) * inv + pv->x;
-        pv->y = ((p->vel.y * g_1471064) * g) * inv + pv->y;
-        pv->z = ((p->vel.z * g_1471064) * g) * inv + pv->z;
+        pv->x = ((p->vel.x * 0.5f) * g) * inv + pv->x;
+        pv->y = ((p->vel.y * 0.5f) * g) * inv + pv->y;
+        pv->z = ((p->vel.z * 0.5f) * g) * inv + pv->z;
     }
 
     if (!hasQuat && desc->mode134 == 1) {
@@ -4171,7 +4158,7 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
             if (!hasQuat)
                 p->f48 = (1.0f / g_Inv) * AtanApprox(xf30.m[1], xf30.m[0]);
         } else {
-            p->f48 = g_1458c30;
+            p->f48 = -999.0f;
         }
     }
 
@@ -4198,8 +4185,11 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
 
     if (!fromVolume && Bit(desc->flags[0], 0x14)) {
         int f = (desc->flags[0] >> 0x15) & 1;
-        for (int i = 0; i < 2; i++)
-            p->st[i].Init(&desc->subs[i], &dir, f != 0);
+        FxState_s00a9_ddd0* st = p->st;
+        for (int off = 0; off < 0x68; off += 0x34) {
+            st->Init((FxSub_s00a9_ddd0*)((char*)desc + 0x200 + off), &dir, f != 0);
+            st = (FxState_s00a9_ddd0*)((char*)st + 0x18);
+        }
     }
     return true;
 }
