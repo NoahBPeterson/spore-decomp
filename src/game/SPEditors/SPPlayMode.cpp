@@ -50,6 +50,7 @@ using SP::cSPPlayModeAnimLoadInfo;
 #define PV8 PV4 PV4
 #define PV16 PV8 PV8
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* __cdecl EAAllocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 namespace SP {
 struct ISubMode {
     PV4 PV2 PV
@@ -309,7 +310,7 @@ struct Flagged { uint32_t pad; uint32_t flags; };
 struct CreatureMgr {
   Creature* GetCreature(uint32_t id);   // 0x0059ca70 (equiv t2)
   void GetCreaturePosition(uint32_t id, V3* out);   // 0x0059d110 (equiv t2)
-  CreatureStruct* GetCreatureStructure(uint32_t id);
+  CreatureStruct* GetCreatureStructure(uint32_t id);   // 0x0059cac0
   bool IsPlayingAnimation(uint32_t id);   // 0x0059cd20 (equiv t2)
 };
 struct Editor {
@@ -1387,7 +1388,10 @@ void cSPPlayMode_s0062_9c50::SetBabyPath(uint32_t id, float x, float y, float z)
     if (mCreaturesBegin[i]->mCreatureID == id) break;
   if (i >= n) return;
   PlayModeCreature* c = mCreaturesBegin[i];
-  const Vec3& cur = c->mData->mActualPosition;
+  Vec3 cur;
+  cur.x = c->mData->mActualPosition.x;
+  cur.y = c->mData->mActualPosition.y;
+  cur.z = c->mData->mActualPosition.z;
   if (cur.x != x || cur.y != y || z != 0.0f) {
     // the creature's first queued target is already this point: nothing to do
     bool queued = (c->mPathList.mpEnd - c->mPathList.mpBegin) != 0;
@@ -1432,7 +1436,8 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   mEditor = editor;
   mFlag370a = flag;
 
-  cPlayModeTokenTranslator* pTranslator = new (kEditorAllocName, 0, 0, 0, 0) cPlayModeTokenTranslator();
+  void* memTranslator = EAAllocate(0x60, kEditorAllocName, 0, 0, 0, 0);
+  cPlayModeTokenTranslator* pTranslator = memTranslator ? new (memTranslator) cPlayModeTokenTranslator() : 0;
   cPlayModeTokenTranslator* pOldTranslator = gTokenTranslator;
   if (pTranslator != pOldTranslator) {
     if (pTranslator) pTranslator->AddRef();
@@ -1440,7 +1445,8 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
     if (pOldTranslator) pOldTranslator->Release();
   }
 
-  cSPPlayModeUI_s0063_4490* pUI = new (kEditorAllocName, 0, 0, 0, 0) cSPPlayModeUI_s0063_4490();
+  void* memUI = EAAllocate(0x70, kEditorAllocName, 0, 0, 0, 0);
+  cSPPlayModeUI_s0063_4490* pUI = memUI ? new (memUI) cSPPlayModeUI_s0063_4490() : 0;
   cSPPlayModeUI_s0063_4490* pOldUI = mpUI;
   if (pUI != pOldUI) {
     if (pUI) pUI->AddRef();
@@ -1769,14 +1775,16 @@ struct cSPPlayModeMsgHandler_s0062_b5c0 {
   unsigned mEnvEffectID;                            // +0x36c4
   char pad2[0x3701 - 0x36c8];
   bool mFlag3701;                                   // +0x3701
-  char pad3[3];
+  char pad3[2];
   WStrM mMoviePrefixStr;                            // +0x3704
   char pad4[0x4744 - 0x3714];
   WStrM mGifNameStr;                                // +0x4744
 
   bool HandleMessage(unsigned messageID, void* pMessage);   // 0x0062b5c0 (cSPPlayMode::HandleMessage)
 };
-struct MissionStub { void SetSerializer(); };       // 0x00c2e4e0 (an empty member: the sub-mode's Deactivate)
+struct MissionStub {
+  void SetSerializer();       // 0x00c2e4e0 (an empty member: the sub-mode's Deactivate)
+};
 
 // @ 0x0062b5c0
 bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* pMessage)

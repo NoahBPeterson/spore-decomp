@@ -230,6 +230,8 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
                    const char* file, int line); // 0x00f473a0
 void* operator new[](unsigned int size, const char* name, int flags, int debugFlags,
                      int file, int line); // 0x00f473a0
+void* __cdecl EAAllocate(unsigned int size, const char* name, int flags, unsigned int debugFlags,
+                         const char* file, int line);   // 0x00f473a0
 void operator delete[](void* p);
 
 template <int N> inline void ScratchSlots() { uint32_t s[N]; (void)s; }
@@ -2236,12 +2238,23 @@ void CreateExportCreatureModel(cRetailSkinPart* pSkin, const wchar_t* modelpath,
 void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureModel* data); // 0x0046e450
 }}
 
+// The same string as EasyWString, whose destructor retail calls out of line (0x004237d0) in ExportModelToDir.
+struct OutOfLineWString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    OutOfLineWString(CtorSprintf, const wchar_t* fmt, ...);   // 0x00473020
+    ~OutOfLineWString();                                      // 0x004237d0
+    const wchar_t* c_str() const { return mpBegin; }
+};
+
 // @ 0x004647b0
 void ExportModelToDir(SP::cSPEditorModel* model, cRetailSkinPart* skin, const wchar_t* dir)
 {
     wchar_t name[260];
     EA::IO::SplitPath(model->GetCleanFileName(), 0, 0, name, 0, 4);
-    EasyWString path(CtorSprintf(), L"%ls/%ls", dir, name);
+    OutOfLineWString path(CtorSprintf(), L"%ls/%ls", dir, name);
 
     nSPSkinner::cExportHelper helper;
     cBlockGeomExporter accum;
@@ -2985,7 +2998,7 @@ struct Vec14 {
 // Seven such vectors (0x8c bytes) live at BuildJob+0x14 and at BuildSource+0.
 struct SevenVec {
     Vec14 v[7];                            // v[4] at +0x50
-    SevenVec& operator=(const SevenVec& o);    // 0x004696d0
+    SevenVec& Assign_004696d0(const SevenVec& o);   // 0x004696d0 (operator=)
 };
 
 struct BuildSource {
@@ -3095,6 +3108,18 @@ public:
     uint32_t pad1c8[(0x20cc - 0x1c8) / 4];
 };
 
+struct BuildJobRef {
+    BuildJob* p;
+    BuildJobRef(BuildJob* o) : p(o)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~BuildJobRef();                        // 0x004a9b10 (virtual Release)
+    BuildJob* operator->() const { return p; }
+    operator BuildJob*() const { return p; }
+};
+
 struct IJobManager {
     virtual void v0();
     virtual void v1();
@@ -3143,7 +3168,7 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
         return false;
     uint32_t zero = 0;
     pMesh->mVec98.resize(total, zero);
-    AutoRef<BuildJob> pJob(new ("Editor", 0, 0, 0, 0) BuildJob());
+    BuildJobRef pJob(new (EAAllocate(sizeof(BuildJob), "Editor", 0, 0, 0, 0)) BuildJob());
     pJob->mpMesh = pMesh;
     pJob->mpHolder = pHolder;
     pJob->mThread = pThread;
@@ -3159,9 +3184,10 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
         bool ok = pJob->Prep(0) && pJob->Run(0);
         return ok;
     }
-    pJob->mSeven = pSource->mSeven;
+    pJob->mSeven.Assign_004696d0(pSource->mSeven);
     if (flag) {
-        pJob->mSeven.v[4].erase(pJob->mSeven.v[4].mpBegin, pJob->mSeven.v[4].mpEnd);
+        Vec14& parts = pJob->mSeven.v[4];
+        parts.erase(parts.mpBegin, parts.mpEnd);
         pJob->mSeven.v[4].resize(nParts);
     }
     JobRef pNewJob;
@@ -4542,7 +4568,7 @@ struct cEditorModelPtr {
         if (mp)
             mp->mRef.Release();
     }
-    cEditorModelPtr& operator=(cEditorModelObj* p);   // 0x0041d980
+    void Reset_0041d980(cEditorModelObj* p);          // 0x0041d980 (AutoRefCount::operator=)
     cEditorModelObj* operator->() const { return mp; }
 };
 struct cEditorSkinObj {                            // 0xbc bytes, atomically reference counted
@@ -4598,7 +4624,7 @@ void __cdecl ShiftEditorModel(cEditorModelObj* model, Vec3Copy offset, unsigned 
 // @ 0x0046d840
 bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
 {
-    cEditorModelPtr model(new ("Editor", 0, 0, 0, 0) cEditorModelObj());
+    cEditorModelPtr model(new (EAAllocate(sizeof(cEditorModelObj), "Editor", 0, 0, 0, 0)) cEditorModelObj());
     if (!model->LoadFromBinary(in) || !model->Init(GetCreatorRetail()->GetHost(), 0, 0, false))
         return false;
 
@@ -4606,12 +4632,12 @@ bool BuildCreatureSkinBlocks(cEditorModelRes* in, cEditorThumbRes* out)
     GetModelTranslationOffset(&offset, model.mp);
     ShiftEditorModel(model.mp, offset, 0);
 
-    cEditorSkinPtr skin(new ("Editor", 0, 0, 0, 0) cEditorSkinObj());
+    cEditorSkinPtr skin(new (EAAllocate(sizeof(cEditorSkinObj), "Editor", 0, 0, 0, 0)) cEditorSkinObj());
     AssignCreatureRef(skin->mpCreature, (IObject*)out);
     bool ok = skin->UpdateBlocks(model->GetBlocks(), model->GetBlockCount(), 0);
     skin = 0;
     model->Clear();
-    model = 0;
+    model.Reset_0041d980(0);
     out->mSerialized = in->mSerialized;
     return ok;
 }
@@ -4652,16 +4678,16 @@ inline void AssignJobRef(cThreadedJobObj*& slot, cThreadedJobObj* job)
 void BuildEditorMaterials(cRetailSkinPart* ed, uint32_t id, cAtomicObj* a, cAtomicObj* b)
 {
     float gloss = kDefaultMaterialGloss;
-    AssignJobRef(ed->mpMaterialJob, new ("Editor", 0, 0, 0, 0) cThreadedJobObj());
+    AssignJobRef(ed->mpMaterialJob, new (EAAllocate(sizeof(cThreadedJobObj), "Editor", 0, 0, 0, 0)) cThreadedJobObj());
     BuildMaterialInfoCall(ed->mpMaterialJob, id, a, b, gloss, 1);
     ed->mBlockMaterialJobs.clear();
     ed->mBlockMaterialJobs.resize(ed->mBlocks.size());
     for (int i = 0, n = ed->mBlocks.size(); i < n; i++) {
         if (ed->mpBlocks[i] && !ed->mpBlocks[i]->IsFlagSet(10)) {
             EA::RectT<float>* rect = &ed->mUVRects.mpBegin[i];
-            cThreadedJobPtr job(new ("Editor", 0, 0, 0, 0) cThreadedJobObj());
+            cThreadedJobPtr job(new (EAAllocate(sizeof(cThreadedJobObj), "Editor", 0, 0, 0, 0)) cThreadedJobObj());
             BuildMaterialInfoCall(job.get(), id, a, b, gloss, 1);
-            cBlockUvParams* uv = new ("Editor", 0, 0, 0, 0) cBlockUvParams();
+            cBlockUvParams* uv = new (EAAllocate(sizeof(cBlockUvParams), "Editor", 0, 0, 0, 0)) cBlockUvParams();
             uv->mQuad.Set(rect->mTop, rect->mLeft, rect->mRight - rect->mLeft, rect->mBottom - rect->mTop);
             job.get()->PushBack(uv);
             AssignJobRef(ed->mBlockMaterialJobs.mpBegin[i], job.get());

@@ -15,7 +15,6 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/DateTime/DateTime.h"
 #include "EA/IO/FileUtil.h"
-#include <string.h>
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
@@ -59,6 +58,7 @@ void PollenNotifyHelper(void* self);
 // ---- items of slice s0061e250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
+extern "C" void* __cdecl memset(void*, int, unsigned);    // 0x011e073e
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall DeleteCriticalSection(void*);

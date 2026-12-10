@@ -723,7 +723,8 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
         TryGetUIntProperty(mpPropList, 0x429d69c, &mMaxTimeMin);
     }
 
-    if (mEmpireStack.mpBegin != mEmpireStack.mpEnd) {
+    Vec* volatile stack = &mEmpireStack;   // retail keeps this pointer in a stack slot
+    if (stack->mpBegin != stack->mpEnd) {
         uint32_t empireID = ((uint32_t*)mEmpireStack.mpEnd)[-1];
         mEmpireStack.mpEnd = (char*)mEmpireStack.mpEnd - 4;
         TakeTurn(empireID);
@@ -784,7 +785,7 @@ void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
             }
         }
 
-        if (mEmpireStack.mpBegin != mEmpireStack.mpEnd)
+        if (stack->mpBegin != stack->mpEnd)
             ((IMessageServer*)MessageServer())->s14(0x609f3d9, 0, 0);
         recs.Destroy_00ae6970();
     }
