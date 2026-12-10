@@ -36,7 +36,6 @@ extern bool  F_b187d0(void* obj);                                    // 0x00b187
 extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
 extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
 extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern void* F_bc96a0(void* self, unsigned a, int b);                // 0x00bc96a0, thiscall, ret 8
 extern void* F_d999d0(void* obj);                                    // 0x00d999d0, cdecl
 extern int   GetPlayerEmpireID();                                    // 0x01021090
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
@@ -68,7 +67,6 @@ extern bool  F_b187d0(void* obj);                                    // 0x00b187
 extern bool  F_b18830(void* obj);                                    // 0x00b18830, cdecl
 extern bool  F_b18760(void* obj);                                    // 0x00b18760, cdecl
 extern bool  F_b18870(void* obj);                                    // 0x00b18870, cdecl
-extern void* F_bc96a0(void* self, unsigned a, int b);                // 0x00bc96a0, thiscall, ret 8
 extern void* F_d999d0(void* obj);                                    // 0x00d999d0, cdecl
 extern int   GetPlayerEmpireID();                                    // 0x01021090
 extern void* GetUFOSimulator();                                      // 0x00ffbe50
@@ -241,24 +239,28 @@ void   FUN_00b69930(void* a, float f);                          // 0x00B69930
 void   operator_delete__(void* p);                              // 0x00F47380
 void*  GetCurrentGameMode_s00bf_cc80();                                    // 0x00B5B800
 void*  SpaceGameGet();                                          // 0x01002BD0
-void*  GetPlayerInventory(void* game);                          // 0x00A1AD60
-int    GetToolFromToolID(void* inv, void* id);                  // 0x00FF3D40
-char   FUN_0104bde0(void* tool);                                // 0x0104BDE0
-float  FUN_0104bdc0(void* tool);                                // 0x0104BDC0
-char   TimerIsRunning(void* t);                                 // 0x00FEBA90
-int    TimerGetElapsedTime(void* t);                            // 0x00BC3190
-void*  FUN_0108db30(void* sim);                                 // 0x0108DB30
+// `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
+struct ThisCall {
+    void*  FUN_00bc96a0(unsigned a, int b);                         // 0x00BC96A0 Stimuli::Find (ret 8)
+    void*  GetPlayerInventory();                                    // 0x00A1AD60
+    void*  FUN_00ff3d40(void* id);                                  // 0x00FF3D40 GetToolFromToolID (ret 4)
+    int    FUN_0104bde0();                                          // 0x0104BDE0
+    float  FUN_0104bdc0();                                          // 0x0104BDC0
+    bool   FUN_00feba90();                                          // 0x00FEBA90 IsRunning
+    unsigned long long FUN_00bc3190() const;                        // 0x00BC3190 GetElapsedTime
+    void*  FUN_0108db30();                                          // 0x0108DB30
+    void*  FUN_00b18530();                                          // 0x00B18530 GetDefinition
+    bool   FUN_00f25370();                                          // 0x00F25370
+    void*  FUN_00421c80(unsigned z);                                // 0x00421C80 SlotMessage::Construct (ret 4)
+    void   FUN_00421cf0();                                          // 0x00421CF0 SlotMessage::Destruct
+    void*  FUN_0041cb40(const void* src);                           // 0x0041CB40 Matrix3::Assign (ret 4)
+};
 void*  FUN_00d61ce0(void* out, unsigned a, void* b, void* c);   // 0x00D61CE0
 void   FUN_00bfca80(void* o);                                   // 0x00BFCA80
-void*  FUN_00b18530(void* gd);                                  // 0x00B18530
-char   FUN_00f25370(void* gd);                                  // 0x00F25370
 void   FUN_00f24b30(void* o);                                   // 0x00F24B30
-void   SlotMessage_Construct(void* m, int z);                   // 0x00421C80
-void   SlotMessage_Destruct(void* m);                           // 0x00421CF0
 void*  PlanetModelGet(void* out, void* model);                  // 0x00B3D350
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up); // 0x0069B440
-void   Matrix3_Assign(void* self, const void* src);             // 0x0041CB40
 struct RcSlot {                                                 // a released effect handle
     virtual void _v0();
     virtual void Release4();                                    // vtable +0x04
@@ -514,7 +516,7 @@ static bool TrikeCheck(VtObj* self, int arg)
             return true;
         if (o->flags & 0x100)
             return true;
-        void* anim = F_bc96a0((char*)o->p_b4c + 8, 0x400, 0);
+        void* anim = ((ThisCall*)((char*)o->p_b4c + 8))->FUN_00bc96a0(0x400, 0);
         if (anim == 0)
             return false;
         AnimObj* w = (AnimObj*)F_d999d0(anim);
@@ -727,14 +729,15 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         char destroyed = ((GetChar)(*(void***)o)[0xb])(o);          // +0x2c
         if (destroyed == 0) {
             if (GetCurrentGameMode_s00bf_cc80() == (void*)0x1654c05) {
-                void* inv = GetPlayerInventory(SpaceGameGet());
-                if (((char (*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
-                    int tool = GetToolFromToolID(GetPlayerInventory(SpaceGameGet()), (void*)0x168d064);
-                    int id = FUN_0104bde0((void*)(char*)tool);
-                    if (id != -1 && TimerIsRunning((void*)((char*)tool + 0x88))) {
-                        int elapsed = TimerGetElapsedTime((void*)((char*)tool + 0x88));
+                void* inv = ((ThisCall*)SpaceGameGet())->GetPlayerInventory();
+                if (((char (__thiscall*)(void*, void*))(*(void***)inv)[0x1d])(inv, (void*)0x168d064)) {
+                    ThisCall* tool = (ThisCall*)((ThisCall*)((ThisCall*)SpaceGameGet())->GetPlayerInventory())->FUN_00ff3d40((void*)0x168d064);
+                    int id = tool->FUN_0104bde0();
+                    ThisCall* timer = (ThisCall*)((char*)tool + 0x88);
+                    if (id != -1 && timer->FUN_00feba90()) {
+                        int elapsed = (int)timer->FUN_00bc3190();
                         if (id != elapsed && id - elapsed > 0) {
-                            void* sim = FUN_0108db30(GetUFOSimulator());
+                            void* sim = ((ThisCall*)GetUFOSimulator())->FUN_0108db30();
                             int emp = ((int (*)(void*))(*(void***)source)[4])(source);  // +0x10
                             bool unchanged = false;
                             if (emp != GetPlayerEmpireID()) {
@@ -743,7 +746,7 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
                                 unchanged = (*(void**)hit == sim);
                             }
                             if (!unchanged)
-                                amount = FUN_0104bdc0((void*)(char*)tool) * amount;
+                                amount = tool->FUN_0104bdc0() * amount;
                         }
                     }
                 }
@@ -757,8 +760,8 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
     if (GetCurrentGameMode_s00bf_cc80() == (void*)0x1654c10) {
         void* gd = ((GetAccessor2)(*(void***)self)[0x17])(self, (void*)0x17f243b);   // +0x5c
         if (gd != 0) {
-            void* d = FUN_00b18530(gd);
-            if (d != 0 && !FUN_00f25370(d))
+            void* d = ((ThisCall*)gd)->FUN_00b18530();
+            if (d != 0 && !((ThisCall*)d)->FUN_00f25370())
                 return;
         }
     }
@@ -807,12 +810,12 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
         self->mHealth38 = 0.0f;
         self->mField34 = 2;
         Msg5 msg;
-        SlotMessage_Construct(&msg, 0);
+        ((ThisCall*)&msg)->FUN_00421c80(0);
         msg.mData08 = self;
         msg.mField10 = (uint32_t)(uintptr_t)source;
         ((RcMsg*)MessageServer())->Send(0x1622184, &msg, 0);
         FUN_00f24b30(((GetAccessor2)(*(void***)self)[3])(self, (void*)(uintptr_t)type));
-        SlotMessage_Destruct(&msg);
+        ((ThisCall*)&msg)->FUN_00421cf0();
     }
 }
 
@@ -844,7 +847,7 @@ void __fastcall Combatant_PartialRepair(Combatant* self, int, float amount)
         msg.vftable = (void**)0x13eb844;
         msg.mField0c = 0;
         ((RcMsg*)MessageServer())->Send(0x1622184, &msg, 0);
-        SlotMessage_Destruct(&msg);
+        ((ThisCall*)&msg)->FUN_00421cf0();
     }
 }
 
@@ -860,7 +863,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     p.pos.y = *(float*)0x168d178;
     p.pos.z = *(float*)0x168d17c;
     p.scale = 1.0f;
-    Matrix3_Assign(&p.basis, (const void*)0x168d150);
+    ((ThisCall*)&p.basis)->FUN_0041cb40((const void*)0x168d150);
 
     void* a = ((GetAccessor)(*(void***)self)[2])(self);
     p.pos = *((Vector3*)((GetVector)(*(void***)a)[0xb])(a));

@@ -4,6 +4,10 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_167a3d0[];
+extern "C" char g_145a1c8[];
+extern "C" char g_145a1c4[];
+extern "C" char g_145a1bc[];
+extern "C" char g_13eb394[];
 
 #include "game/types.h"
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
@@ -11,6 +15,11 @@ struct ThisCall {
     void  FUN_00b95070();                          // 0xb95070
     void  FUN_00ac9d90();                          // 0xac9d90
     void  FUN_007c4900(void* a, void* b);          // 0x7c4900
+    void  FUN_00693230(void* buckets, unsigned n); // 0x693230 hashtable DoFreeBuckets (ret 8)
+    void  FUN_00accd70(int* first, int* last);     // 0xaccd70 (ret 8; the callee never reads its this)
+    void  FUN_00aca7b0(int* first, int* last);     // 0xaca7b0 (ret 8; same)
+    void  FUN_00aca820(int* first, int* last);     // 0xaca820 (ret 8; same)
+    bool  FUN_00693e10(void* stream);              // 0x693e10 cVarListSerializer::Serialize(cIObjectDatabaseIStream&)
     void* FUN_00bd9e80(unsigned idx);              // 0xbd9e80
     void  FUN_00bd9ea0(int a, int b, int c);       // 0xbd9ea0
     void* FUN_00bd9480(void* out);                 // 0xbd9480
@@ -156,9 +165,6 @@ extern "C" void* SP_GetCurrentGameMode();                            // 0xb5b800
 extern "C" void* FUN_00b33f40();                                     // 0xb33f40
 extern "C" void  FUN_00acc9b0(int n);                                // 0xacc9b0
 extern "C" int   FUN_00ac9310(int a, void* b, bool c);               // 0xac9310
-extern "C" void __stdcall FUN_00accd70(int* a, int* b);         // 0xaccd70
-extern "C" void __stdcall FUN_00aca7b0(int* a, int* b);         // 0xaca7b0
-extern "C" void __stdcall FUN_00aca820(int* a, int* b);         // 0xaca820
 extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
 extern "C" int* eastl_copy_dummy(int* a, int* b, int* c);   // 0x6782c0
 extern "C" void FUN_01008600(void* p);   // 0x1008600
@@ -2552,7 +2558,7 @@ void Vec3_s00ac_d4a0::FUN_00acd920(unsigned n)
 // @ 0x00acda30
 void FUN_00acda30(int* self, int* p)
 {
-    FUN_00accd70((int*)*(int*)((char*)p + 4), (int*)*(int*)((char*)p + 8));
+    ((ThisCall*)p)->FUN_00accd70((int*)*(int*)((char*)p + 4), (int*)*(int*)((char*)p + 8));
     *(int*)((char*)p + 0xc) = 0;
     uint32 count = 0;
     int* q = (int*)(*(void* (__thiscall*)(int*))((char*)*(void**)self + 0x20))(self);
@@ -2569,7 +2575,7 @@ void FUN_00acda30(int* self, int* p)
         (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
         char srl[0xa14];
         SP::cVarListSerializer* ser = new (srl) SP::cVarListSerializer(&rec, (SP::cDataSerializerGeneric*)0x15661a8, 0x1a80d26);
-        ser->Serialize(*(SP::cIObjectDatabaseIStream*)self);
+        ((ThisCall*)ser)->FUN_00693e10(self);
         (*(void (__thiscall*)(int*))((char*)*(void**)self + 0x1c))(self);
         int tmp[2];
         ((ThisCall*)p)->FUN_00acc8c0(tmp, &one, 0);
@@ -2598,17 +2604,17 @@ int CSet::FUN_00ace170(int* p)
 // @ 0x00ace320
 void GonzagoSub2::FUN_00ace320()
 {
-    *(void**)this = (void*)0x145a1c8;
-    *((void**)this + 1) = (void*)0x145a1c4;
-    *((void**)this + 7) = (void*)0x145a1bc;
+    *(void**)this = (void*)g_145a1c8;
+    *((void**)this + 1) = (void*)g_145a1c4;
+    *((void**)this + 7) = (void*)g_145a1bc;
     int* g = *(int**)((char*)this + 0xa4);
     if (g) {
-        (*(void (__thiscall*)(int*, int))(*g))(g, 1);
+        ((void (__thiscall*)(int*, int))**(void***)g)(g, 1);
         *(void**)((char*)this + 0xa4) = 0;
     }
     int* b = *(int**)((char*)this + 0xbc);
     if (b) {
-        (*(void (__thiscall*)(int*, int))(*b))(b, 1);
+        ((void (__thiscall*)(int*, int))**(void***)b)(b, 1);
         *(void**)((char*)this + 0xbc) = 0;
     }
     ((ThisCall*)((char*)this + 0x160))->FUN_00b95070();
@@ -2616,20 +2622,26 @@ void GonzagoSub2::FUN_00ace320()
     ((ThisCall*)((char*)this + 0x118))->FUN_00ac9d90();
     int* p104 = *(int**)((char*)this + 0x104);
     int d = *(int*)((char*)this + 0x10c) - (int)p104;
-    if ((d & 0xfffffffe) > 2 && p104) operator_delete(p104);
-    FUN_00693230((CellMap*)((char*)this + 0xe0), 0, *(void**)((char*)this + 0xe4), *(uint32*)((char*)this + 0xe8));
-    *(int*)((char*)this + 0xec) = 0;
-    if (*(uint32*)((char*)this + 0xe8) > 1) operator_delete(*(void**)((char*)this + 0xe4));
-    FUN_00accd70((int*)*(int*)((char*)this + 0xc4), (int*)*(int*)((char*)this + 0xc8));
-    *(int*)((char*)this + 0xcc) = 0;
-    if (*(uint32*)((char*)this + 0xc8) > 1) operator_delete(*(void**)((char*)this + 0xc4));
-    FUN_00aca820((int*)*(int*)((char*)this + 0xa8), (int*)*(int*)((char*)this + 0xac));
+    if ((int)(d & 0xfffffffe) > 2 && p104) operator_delete(p104);
+    {
+        int* h = (int*)((char*)this + 0xe0);
+        ((ThisCall*)h)->FUN_00693230((void*)h[1], (uint32)h[2]);
+        h[3] = 0;
+        if ((uint32)h[2] > 1) operator_delete((void*)h[1]);
+    }
+    {
+        int* h = (int*)((char*)this + 0xc0);
+        ((ThisCall*)h)->FUN_00accd70((int*)h[1], (int*)h[2]);
+        h[3] = 0;
+        if ((uint32)h[2] > 1) operator_delete((void*)h[1]);
+    }
+    ((ThisCall*)((char*)this + 0xa8))->FUN_00aca820((int*)*(int*)((char*)this + 0xa8), (int*)*(int*)((char*)this + 0xac));
     { void* v = *(void**)((char*)this + 0xa8); if (v && *(int*)((char*)v - 4)) operator_delete(v); }
-    FUN_00aca7b0((int*)*(int*)((char*)this + 0x88), (int*)*(int*)((char*)this + 0x8c));
+    ((ThisCall*)((char*)this + 0x88))->FUN_00aca7b0((int*)*(int*)((char*)this + 0x88), (int*)*(int*)((char*)this + 0x8c));
     if (*(void**)((char*)this + 0x88)) operator_delete(*(void**)((char*)this + 0x88));
     void* e = *(void**)((char*)this + 0x20);
     if (e && *(int*)((char*)e - 4)) operator_delete(e);
-    *(void**)((char*)this + 0x1c) = (void*)0x13eb394;
+    *(void**)((char*)this + 0x1c) = (void*)g_13eb394;
     ((cGonzagoSubsystem*)this)->~cGonzagoSubsystem();
 }
 
