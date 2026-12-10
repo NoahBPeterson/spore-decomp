@@ -32,6 +32,7 @@
 #include "SP/cRotationRing.h"
 #include "SP/cTribeTool.h"
 #include "SP/cVehicle.h"
+#include "SP/SlotMessage.h"
 #include "SP/cRelationshipManager.h"
 using SP::cGameData;
 using SP::cSPPaletteUI;
@@ -1243,7 +1244,6 @@ struct cMapInsert {
     tTreeHead mHeader;                                  // +0x04 (sentinel node)
     int32_t   mCount;                                   // +0x14
     int32_t   mPad18;                                   // +0x18
-    int32_t   mPad1c;                                   // +0x1c
 };
 }
 namespace SP {
@@ -1279,7 +1279,7 @@ namespace SP {
 class ISpaceObject {
 public:
     virtual void o00();
-    virtual void o04();
+    virtual void Release();                              // +0x04
     virtual void o08();
     virtual void* QueryInterface(uint32_t interfaceId);  // +0x0c
 };
@@ -1299,18 +1299,153 @@ struct cTerrainEditor {
 namespace SP {
 cTerrainEditor* __cdecl GetCurrentTerrainSphere();        // 0x00f67d90
 }
+// eastl map node header (the key and value follow at +0x10)
+struct RBNode {
+    RBNode*  mpRight;                                   // +0x00
+    RBNode*  mpLeft;                                    // +0x04
+    RBNode*  mpParent;                                  // +0x08
+    uint32_t mColor;                                    // +0x0c
+};
+RBNode* RBTreeIncrement(RBNode* p);                     // 0x00921580
+// Object with the two virtual slots the placement list uses: +0x38 moves it, +0xb8 looks up a component.
+namespace SP { class cVehicle_s00d1_30d0; }
+class ITreeObj_s00d0_c760 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void SetPosition(const SP::tVec3* pPos);     // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8();
+    virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual SP::cVehicle_s00d1_30d0* GetComponent(uint32_t id);  // +0xb8
+};
+// placement list node: object pointer and its position at +0x10
+struct tObjNode : RBNode {
+    ITreeObj_s00d0_c760* mpObject;                      // +0x10
+    SP::tVec3            mPosition;                     // +0x14
+};
+// Reference-counted objects released through different vtable slots.
+class IRel04_s00d0_cca0 { public: virtual void v00(); virtual void Release(); };                       // +0x04
+class IRel08_s00d0_cca0 { public: virtual void v00(); virtual void v04(); virtual void Release(); };    // +0x08
+class IRel0C_s00d0_cca0 { public: virtual void v00(); virtual void v04(); virtual void v08(); virtual void Release(); };  // +0x0c
+class IRel0CArg_s00d0_cca0 { public: virtual void v00(); virtual void v04(); virtual void v08(); virtual void Release(int flags); };
+class cCounted_s00d0_cca0 {
+public:
+    virtual void Dtor(int flags);                       // +0x00
+    volatile int mnRefCount;                            // +0x04
+};
+struct tHandlerPair { IRel0CArg_s00d0_cca0* mpFirst; IRel0CArg_s00d0_cca0* mpSecond; };   // value at node +0x18
+struct tPairNode : RBNode { uint32_t mKeyA; uint32_t mKeyB; tHandlerPair mValue; };
+struct tSingle { IRel0CArg_s00d0_cca0* mp; };
+struct tSingleNode : RBNode { uint32_t mKey; tSingle mValue; };  // value at node +0x14
+struct tPairMap {                                       // eastl::map, 0x1c bytes
+    uint32_t pad00;                                     // +0x00
+    RBNode*  mpRight;                                   // +0x04
+    RBNode*  mpLeft;                                    // +0x08
+    RBNode*  mpParent;                                  // +0x0c
+    uint8_t  mColor;                                    // +0x10
+    uint32_t mSize;                                     // +0x14
+    const char* mpAllocName;                            // +0x18
+    void Destroy() { ((SP::cListOwner*)this)->FUN_00d0c8e0((SP::tListChild*)mpParent); }
+    void Clear() {
+        ((SP::cListOwner*)this)->FUN_00d0c8e0((SP::tListChild*)mpParent);
+        mpRight = (RBNode*)&mpRight;
+        mpLeft = (RBNode*)&mpRight;
+        mpParent = 0;
+        mColor = 0;
+        mSize = 0;
+    }
+};
+struct tSingleMap {                                     // eastl::map with a different node type, 0x1c bytes
+    uint32_t pad00;
+    RBNode*  mpRight;                                   // +0x04
+    RBNode*  mpLeft;                                    // +0x08
+    RBNode*  mpParent;                                  // +0x0c
+    uint8_t  mColor;                                    // +0x10
+    uint32_t mSize;                                     // +0x14
+    const char* mpAllocName;                            // +0x18
+    void DoNukeSubtree(void* pNode);                    // 0x00d0c930
+    void Destroy() { DoNukeSubtree(mpParent); }
+    void Clear() {
+        DoNukeSubtree(mpParent);
+        mpRight = (RBNode*)&mpRight;
+        mpLeft = (RBNode*)&mpRight;
+        mpParent = 0;
+        mColor = 0;
+        mSize = 0;
+    }
+};
+struct RefVector { void* mpBegin; void* mpEnd; void* mpCap; void Destroy(); };   // 0x00ae6970
+struct Vec2b { uint32_t pad[0x98 / 4]; void Free(); };                          // 0x008e2b20
+struct tUILayoutMember { uint32_t pad[6]; void Dtor(); };                       // 0x00811fe0
+struct tVectorB { uint32_t pad[6]; void Destroy(); };                           // 0x004b5440
+namespace EA { namespace Messaging {
+class Server; class IHandler;
+bool RemoveHandler(Server* pServer, IHandler* pHandler, const uint32_t* pIds, uint32_t nCount, int nPriority);  // 0x00571db0
+} }
+extern "C" char g_147961c[]; extern "C" char g_1479618[]; extern "C" char g_14795fc[]; extern "C" char g_14795ec[];
+extern "C" char g_13ec458[]; extern "C" char g_13eb938[]; extern "C" char g_13eb394[];
 namespace SP {
 struct cCommunityEditor_s00d0_c010 {
-    uint8_t       pad000[0x3c];                          // +0x000
+    const void*   mpVftable[4];                          // +0x000
+    uint32_t      pad010;                                // +0x010
+    EA::Messaging::Server*   mpServerB;                  // +0x014
+    EA::Messaging::IHandler* mpHandlerB;                 // +0x018
+    const uint32_t*          mpIdsB;                     // +0x01c
+    uint32_t                 mCountB;                    // +0x020
+    int                      mPriorityB;                 // +0x024
+    EA::Messaging::Server*   mpServerA;                  // +0x028
+    EA::Messaging::IHandler* mpHandlerA;                 // +0x02c
+    const uint32_t*          mpIdsA;                     // +0x030
+    uint32_t                 mCountA;                    // +0x034
+    int                      mPriorityA;                 // +0x038
     ISpaceObject* mpSpaceObject;                         // +0x03c
-    int32_t       mPad040;                               // +0x040
-    int32_t       mLastSelection;                        // +0x044
+    IRel04_s00d0_cca0* mp040;                            // +0x040
+    union {
+        IRel08_s00d0_cca0* mp044;                        // +0x044
+        int32_t            mLastSelection;               // +0x044 (set to -1 after a selection)
+    };
     uint8_t       pad048[0x14];                          // +0x048 .. +0x05b
     int32_t       mModelType;                            // +0x05c
-    uint8_t       pad060[0xb4];                          // +0x060 .. +0x113
+    uint8_t       pad060[8];                             // +0x060 .. +0x067
+    cCounted_s00d0_cca0* mp068;                          // +0x068
+    IRel0C_s00d0_cca0*   mp06c;                          // +0x06c
+    uint8_t       pad070[8];                             // +0x070 .. +0x077
+    IRel04_s00d0_cca0* mp078;                            // +0x078
+    uint8_t       pad07c[8];                             // +0x07c .. +0x083
+    IRel04_s00d0_cca0* mp084;                            // +0x084
+    tUILayoutMember mLayout088;                          // +0x088
+    IRel04_s00d0_cca0* mp0a0;                            // +0x0a0
+    IRel04_s00d0_cca0* mp0a4;                            // +0x0a4
+    uint8_t       pad0a8[4];                             // +0x0a8 .. +0x0ab
+    IRel04_s00d0_cca0* mp0ac;                            // +0x0ac
+    IRel08_s00d0_cca0* mp0b0;                            // +0x0b0
+    IRel04_s00d0_cca0* mp0b4;                            // +0x0b4
+    uint8_t       pad0b8[0x5c];                          // +0x0b8 .. +0x113
     cMapInsert    mTree;                                 // +0x114
+    RefVector     mVec130;                               // +0x130
+    uint8_t       pad13c[8];                             // +0x13c .. +0x143
+    Vec2b         mVec144;                               // +0x144
+    RefVector     mVec1dc;                               // +0x1dc
+    uint8_t       pad1e8[8];                             // +0x1e8 .. +0x1ef
+    RefVector     mVec1f0;                               // +0x1f0
+    uint8_t       pad1fc[0x10];                          // +0x1fc .. +0x20b
+    tPairMap      mMap20c;                               // +0x20c
+    tPairMap      mMap228;                               // +0x228
+    tSingleMap    mMap244;                               // +0x244
+    tVectorB      mVec260;                               // +0x260
+    IRel04_s00d0_cca0* mp278;                            // +0x278
+    uint8_t       pad27c[0x7c];                          // +0x27c .. +0x2f7
+    IRel04_s00d0_cca0* mp2f8;                            // +0x2f8
 
-    void UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt);  // 0x00d0c820 (SP::cCommunityEditor::UpdateSwatchForModelType)
+    bool UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt);  // 0x00d0c820 (SP::cCommunityEditor::UpdateSwatchForModelType)
     void SetKeyForModelType(int modelType, const tVec3* pPos);   // 0x00d09560
     void OnAssetBrowserSelection(const tVec3* pPos);
 };
@@ -1418,6 +1553,7 @@ struct rbtree_map {                                       // eastl::map<K,V> (0x
     uint32_t mnSize;
     const char* mAllocName;
     void DoNukeSubtree(void* node);                       // 0x009a9600
+    void Destroy() { DoNukeSubtree(mAnchor.mpNodeParent); }
     void clear() {
         DoNukeSubtree(mAnchor.mpNodeParent);
         mAnchor.mpNodeRight  = &mAnchor;
@@ -5729,19 +5865,66 @@ void __fastcall FUN_00d0c5b0(cCommunityEditor_s00d0_c010* this_, int unused, int
 namespace SP {
 void __fastcall FUN_00d0c760(cCommunityEditor_s00d0_c010* this_)
 {
-    if (!this_)
-        return;
+    RBNode* const pEnd = (RBNode*)&this_->mTree.mHeader;
+    tObjNode* pNode = (tObjNode*)this_->mTree.mHeader.mpLeft;
+    while (pNode != pEnd) {
+        ITreeObj_s00d0_c760* pObject = pNode->mpObject;
+        if (pObject) {
+            tVec3 pos = { pNode->mPosition.mX, pNode->mPosition.mY, pNode->mPosition.mZ };
+            cVehicle_s00d1_30d0* pComponent = pObject->GetComponent(0x137e8e0);
+            if (pComponent)
+                pComponent->SetSpeedBoost(10);
+            pObject->SetPosition(&pos);
+            pNode = (tObjNode*)RBTreeIncrement(pNode);
+        }
+    }
+    ((rbtree_map*)&this_->mTree)->clear();
 }
 }  // namespace SP
 
 // @ 0x00d0c820
+extern "C" char g_13eb844[];                             // SlotMessage vtable
+extern "C" char g_13eb90c[];                             // BehaviorMessage (base) vtable
+// Stack copy of the 0x40-byte SlotMessage head: vtable, reference count, then slots of 8 bytes (value, unused).
+struct tSwatchMessage {
+    const void*   mpVftable;                             // +0x00
+    volatile long mRefCount;                             // +0x04
+    uint32_t      mSlot[14];                             // +0x08
+};
+void __fastcall FUN_00421cf0(void* pMessage);            // 0x00421cf0 (SlotMessage::Destruct)
 namespace SP {
-void __thiscall cCommunityEditor_s00d0_c010::UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt)
+bool __thiscall cCommunityEditor_s00d0_c010::UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt)
 {
     // Posts the swatch-update message that carries the model type and the two positions.
-    (void)modelType;
-    (void)pPos;
-    (void)pAlt;
+    tVec3 posA = *pPos;
+    tVec3 posB;
+    if (pAlt) {
+        const uint32_t* pAltSrc = (const uint32_t*)pAlt;
+        uint32_t* pAltDst = (uint32_t*)&posB;
+        pAltDst[0] = pAltSrc[0];
+        pAltDst[1] = pAltSrc[1];
+        pAltDst[2] = pAltSrc[2];
+    } else {
+        // moved as raw words, as retail does
+        const uint32_t* pSrc = (const uint32_t*)pPos;
+        uint32_t* pDst = (uint32_t*)&posB;
+        pDst[2] = pSrc[2];
+        pDst[0] = pSrc[0];
+        pDst[1] = 0x2f7d0004;
+    }
+    tSwatchMessage msg;
+    msg.mSlot[10] = 0;
+    msg.mpVftable = g_13eb90c;
+    _InterlockedExchange(&msg.mRefCount, 0);
+    msg.mpVftable = g_13eb844;
+    msg.mSlot[12] = 0;
+    msg.mSlot[0] = modelType;
+    msg.mSlot[2] = (uint32_t)&posA;
+    msg.mSlot[4] = (uint32_t)&posB;
+    msg.mSlot[6] = 0;
+    MessageServer_s00d0_b090()->PostMSG(0x4a344e9, &msg, 0);
+    FUN_00421cf0(&msg);
+    return true;
 }
 }  // namespace SP
 
@@ -5872,19 +6055,111 @@ void __thiscall cCommunityEditor_s00d0_c010::OnAssetBrowserSelection(const tVec3
 
 // @ 0x00d0cca0
 namespace SP {
-void __fastcall FUN_00d0cca0(cTribeToolView* this_)
+void __fastcall FUN_00d0cca0(cCommunityEditor_s00d0_c010* this_)
 {
-    if (!this_)
-        return;
+    this_->mpVftable[0] = g_147961c;
+    this_->mpVftable[1] = g_1479618;
+    this_->mpVftable[2] = g_14795fc;
+    this_->mpVftable[3] = g_14795ec;
+    _ReadWriteBarrier();
+    if (this_->mp2f8)
+        this_->mp2f8->Release();
+    if (this_->mp278)
+        this_->mp278->Release();
+    this_->mVec260.Destroy();
+    this_->mMap244.Destroy();
+    this_->mMap228.Destroy();
+    this_->mMap20c.Destroy();
+    this_->mVec1f0.Destroy();
+    this_->mVec1dc.Destroy();
+    this_->mVec144.Free();
+    this_->mVec130.Destroy();
+    ((rbtree_map*)&this_->mTree)->Destroy();
+    if (this_->mp0b4)
+        this_->mp0b4->Release();
+    if (this_->mp0b0)
+        this_->mp0b0->Release();
+    if (this_->mp0ac)
+        this_->mp0ac->Release();
+    if (this_->mp0a4)
+        this_->mp0a4->Release();
+    if (this_->mp0a0)
+        this_->mp0a0->Release();
+    this_->mLayout088.Dtor();
+    if (this_->mp084)
+        this_->mp084->Release();
+    if (this_->mp078)
+        this_->mp078->Release();
+    if (this_->mp06c)
+        this_->mp06c->Release();
+    cCounted_s00d0_cca0* pCounted = this_->mp068;
+    if (pCounted) {
+        const int n = (*(volatile int*)&pCounted->mnRefCount += -1);
+        if (n == 0) {
+            *(volatile int*)&pCounted->mnRefCount = 1;
+            _ReadWriteBarrier();
+            pCounted->Dtor(1);
+        }
+    }
+    if (this_->mp044)
+        this_->mp044->Release();
+    if (this_->mp040)
+        this_->mp040->Release();
+    if (this_->mpSpaceObject)
+        this_->mpSpaceObject->Release();
+    if (this_->mpServerA) {
+        EA::Messaging::Server* pServer = this_->mpServerA;
+        this_->mpServerA = 0;
+        EA::Messaging::RemoveHandler(pServer, this_->mpHandlerA, this_->mpIdsA, this_->mCountA, this_->mPriorityA);
+    }
+    if (this_->mpServerB) {
+        EA::Messaging::Server* pServer = this_->mpServerB;
+        this_->mpServerB = 0;
+        EA::Messaging::RemoveHandler(pServer, this_->mpHandlerB, this_->mpIdsB, this_->mCountB, this_->mPriorityB);
+    }
+    this_->mpVftable[3] = g_13ec458;
+    this_->mpVftable[2] = g_13eb938;
+    this_->mpVftable[0] = g_13eb394;
 }
 }  // namespace SP
 
 // @ 0x00d0cec0
 namespace SP {
-void __fastcall FUN_00d0cec0(cTribeToolView* this_)
+void __fastcall FUN_00d0cec0(cCommunityEditor_s00d0_c010* this_)
 {
-    if (!this_)
-        return;
+    for (tPairNode* pNode = (tPairNode*)this_->mMap20c.mpLeft; pNode != (tPairNode*)&this_->mMap20c.mpRight;
+         pNode = (tPairNode*)RBTreeIncrement(pNode)) {
+        tHandlerPair* pPair = &pNode->mValue;
+        if (pPair) {
+            IRel0CArg_s00d0_cca0* pFirst = pPair->mpFirst;
+            if (pFirst)
+                pFirst->Release(0);
+            IRel0CArg_s00d0_cca0* pSecond = pPair->mpSecond;
+            if (pSecond)
+                pSecond->Release(0);
+        }
+    }
+    this_->mMap20c.Clear();
+    for (tPairNode* pNode = (tPairNode*)this_->mMap228.mpLeft; pNode != (tPairNode*)&this_->mMap228.mpRight;
+         pNode = (tPairNode*)RBTreeIncrement(pNode)) {
+        tHandlerPair* pPair = &pNode->mValue;
+        if (pPair) {
+            IRel0CArg_s00d0_cca0* pFirst = pPair->mpFirst;
+            if (pFirst)
+                pFirst->Release(0);
+            IRel0CArg_s00d0_cca0* pSecond = pPair->mpSecond;
+            if (pSecond)
+                pSecond->Release(0);
+        }
+    }
+    this_->mMap228.Clear();
+    for (tSingleNode* pNode = (tSingleNode*)this_->mMap244.mpLeft; pNode != (tSingleNode*)&this_->mMap244.mpRight;
+         pNode = (tSingleNode*)RBTreeIncrement(pNode)) {
+        tSingle* pValue = &pNode->mValue;
+        if (pValue && pValue->mp)
+            pValue->mp->Release(0);
+    }
+    this_->mMap244.Clear();
 }
 }  // namespace SP
 
