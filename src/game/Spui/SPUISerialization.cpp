@@ -276,9 +276,14 @@ template<class T> struct AutoRefCount {
     ~AutoRefCount() { if (mp) mp->Release(); }
     void Set(T* p);                                         // @ 0x68F5B0 (ClsF5B0::Set)
 };
-struct ObjectList {
+struct ObjectList {                                         // fixed_vector<AutoRefCount<IUnknown32>, 128>
     AutoRefCount<IUnknown32>* mpBegin;      // +0x00
     AutoRefCount<IUnknown32>* mpEnd;        // +0x04
+    AutoRefCount<IUnknown32>* mpCapacity;   // +0x08
+    uint32_t mOverflowAllocator;            // +0x0c
+    AutoRefCount<IUnknown32>* mpPoolBegin;  // +0x10
+    uint32_t mUnknown14;                    // +0x14
+    char mBuffer[0x200];                    // +0x18 (128 pointers)
     void Reserve(unsigned n);                               // @ 0x82C650
     void push_back(const AutoRefCount<IUnknown32>& v);      // @ 0x82CCF0
     void push_back_null();                                  // @ 0x82CCB0
@@ -306,8 +311,15 @@ struct AllocScope {
     void Release();                                         // @ 0x82AAC0
 };
 struct AllocVBase { virtual void a0(); };
-struct TempAllocator : AllocVBase, StackAllocator {};
+struct TempAllocator : AllocVBase, StackAllocator {
+    TempAllocator() : StackAllocator(0, 0xffffffffu, 0, 0, 0) {}
+};
+struct LocalizerString {                                    // SP::cString (0x14 bytes)
+    char mData[0x14];
+    LocalizerString();                                      // 0x006b5060
+};
 struct ImageBinder {                                        // cSPUIImageToTextureBinder (embedded at +0x264)
+    ImageBinder();                                         // 0x00833790
     virtual void b00(); virtual void b04(); virtual void b08(); virtual void b0C();
     virtual void Bind(void* desc, int kind, void* key);    // +0x10
     virtual void End();                                    // +0x14
@@ -337,9 +349,9 @@ struct DeserializeHelper {
     IStream* mpStream;                      // +0x000
     SerCollection* mpOutput;                // +0x004
     ObjectList mObjects;                    // +0x008 (fixed_vector<AutoRefCount<IUnknown32>,128>)
-    char mObjectsStorage[0x224 - 0x10];     // +0x010 fixed storage, error message, ...
+    const char* mpErrorText;                // +0x220
     int mFormatVersion;                     // +0x224
-    char mLocalizer[0x23c - 0x228];         // +0x228
+    LocalizerString mLocalizer;             // +0x228
     TempAllocator mTempAlloc;               // +0x23C (StackAllocator subobject at +0x240)
     ImageBinder mImageBinder;               // +0x264
     char mTail[0x270 - 0x268];                // retail size is 0x270
@@ -627,9 +639,23 @@ void SerializeHelperNuke2()
 {
 }
 
+extern char sz_13ec47c[];   // 0x013ec47c
+
 // @ 0x0082c770
-void SerializeHelperWrite3()
+DeserializeHelper::DeserializeHelper(IStream* stream, void* output)
 {
+    mpStream = stream;
+    if (stream)
+        stream->AddRef();
+    mpOutput = static_cast<SerCollection*>(output);
+    AutoRefCount<IUnknown32>* buffer = reinterpret_cast<AutoRefCount<IUnknown32>*>(mObjects.mBuffer);
+    mObjects.mpPoolBegin = buffer;
+    mObjects.mpEnd = buffer;
+    mObjects.mpBegin = buffer;
+    mObjects.mpCapacity = buffer + 128;
+    mpErrorText = sz_13ec47c;
+    mFormatVersion = 0;
+    mImageBinder.b00();
 }
 
 // @ 0x0082c810
