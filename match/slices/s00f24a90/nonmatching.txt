@@ -1,1 +1,0 @@
-00f24a90 3 regalloc: complete, same calls and branches (angr: very likely EQUIVALENT); retail pushes the null owner twice (xor eax,eax; push eax; push eax) where cl pushes the constant 0 twice; tried 0 literals, a local null, and passing the owner pointer. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
