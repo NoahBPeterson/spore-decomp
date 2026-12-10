@@ -379,20 +379,17 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
 }  // namespace SP
 
 // @ 0x005c85d0
-bool cSPPalettePage::CommonInit(int a, int b)
+bool cSPPalettePage::CommonInit(EA::ResourceMan::Key const& key)
 {
-  (void)a;
-  (void)b;
+  (void)key;
   return false;
 }
 
 // @ 0x005c8ad0
-bool cSPPalettePage::Init(int a, int b, int c, int d, float e)
+bool cSPPalettePage::Init(EA::ResourceMan::Key const& key, unsigned int b, unsigned int c)
 {
-  (void)a;
+  (void)key;
   (void)b;
   (void)c;
-  (void)d;
-  (void)e;
   return false;
 }
