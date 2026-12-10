@@ -145,7 +145,7 @@ public:
 };
 }
 namespace SP {
-struct LayoutMgr { bool LookupA(); };                 // 0x00af0af0 (thiscall, no stack args)
+struct LayoutMgr { bool LookupA(cSPCreatureBase_s00d7_0080* creature, int mode, float* out); };   // 0x00af0af0 (thiscall, pops 12)
 }
 namespace SP {
 struct cPlanetModel_s00d7_0080 {
@@ -156,7 +156,7 @@ namespace SP {
 cPlanetModel_s00d7_0080* PlanetModel();                                      // 0x00b3d350
 }
 namespace SP {
-void* __stdcall FUN_00af13b0(cSPCreatureBase_s00d7_0080* self, int a, int b); // 0x00af13b0
+LayoutMgr* FUN_00af13b0();                                                      // 0x00af13b0 (takes no argument)
 }
 namespace SP {
 extern const float kA_1687a20;     // 0x1687a20
@@ -221,7 +221,7 @@ bool SP::SLEEP_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, unsigne
         if (!c || c->mpBehaviorTree->m1d8 != 0x2d852f4)
             return false;
     } else {
-        if (!((SP::LayoutMgr*)SP::FUN_00af13b0(self, 2, 0))->LookupA())
+        if (!SP::FUN_00af13b0()->LookupA(self, 2, 0))
             return false;
     }
 
