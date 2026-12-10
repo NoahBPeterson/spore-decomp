@@ -1676,11 +1676,15 @@ template<class R> static inline R vc0(void* o, int off)
 template<class R, class A1> static inline R vc_s00a3_0460(void* o, int off, A1 a1)
 { return ((R (__thiscall*)(void*, A1))(*(void***)o)[off / 4])(o, a1); }
 struct MapNode { u32 key; float val; u32 next; };
+struct SysMapPair { u32 key; float val; };
+struct SysMapOwner;
+struct SysMapInsertRes { void* node; void** bucket; bool inserted; };
+struct SysMapTag { bool b; };
 struct SysMap {
     void* f0;
     MapNode** buckets;   // +4
     u32       count;     // +8
-    void insert(u32 key, float val);
+    void insert(SysMapInsertRes* out, const SysMapPair* pair, SysMapTag tag);   // 0x00a26ce0
 };
 struct FixedPoolBase {
     void* mpHead;
@@ -10540,10 +10544,15 @@ EA::Audio::Submix::~Submix()
 {
 }
 
+struct SoundListOwner { char pad[0x157438]; void* soundList; };   // the intrusive list head: first link, at +0x157438
+struct SysMapOwner { char pad[0x13777c]; SysMap map; };   // the property-value map at +0x13777c
+static __forceinline char* SoundFromLink(char* link) { return link ? link - 0x10 : 0; }   // entries link 0x10 bytes in
+
 // @ 0x00a30460
 void EA::Audio::System::SetProperty(unsigned int key, float value)
 {
     char* s = (char*)this;
+    SysMap* m = &((SysMapOwner*)this)->map;
     if (key < 0x194f967d) {
         if (key == 0x194f967c) {
             s[0x97] = (value == 0.0f);
@@ -10589,31 +10598,37 @@ void EA::Audio::System::SetProperty(unsigned int key, float value)
                 sub, mPerformanceLevel, (void*)maskVec[0], (u32)(((int)maskVec[1] - (int)maskVec[0]) >> 2));
         }
         // and every live sound (the list links entries 0x10 bytes into each object)
-        char* head = s + 0x157438;
-        char* link = *(char**)head;
-        char* snd = link ? link - 0x10 : 0;
-        char* sndEnd = head ? head - 0x10 : 0;
+        SoundListOwner* owner = (SoundListOwner*)this;
+        char* snd = SoundFromLink(*(char**)&owner->soundList);
+        char* sndEnd = SoundFromLink((char*)&owner->soundList);
         while (snd != sndEnd) {
             void* part = snd + 4;
             ((void(__thiscall*)(void*, u32, float, int))(*(void***)part)[0xc / 4])(
                 part, 0x6df5822d, (float)mPerformanceLevel, 1);
-            char* next = *(char**)(snd + 0x10);
-            snd = next ? next - 0x10 : 0;
+            snd = SoundFromLink(*(char**)(snd + 0x10));
         }
     } else if (key == 0x899eb157) {
         s[0x99] = (value != 0.0f);
     }
 
-    SysMap* m = (SysMap*)(s + 0x13777c);
-    MapNode** buckets = m->buckets;
     u32 n = m->count;
+    MapNode** buckets = m->buckets;
     MapNode* node = buckets[key % n];
     while (node != 0 && node->key != key)
         node = (MapNode*)node->next;
     if (node == 0)
-        m->insert(key, value);
-    else
+        node = buckets[n];                  // not found: the end iterator
+    if (node == buckets[n]) {
+        SysMapPair pair;
+        pair.key = key;
+        pair.val = value;
+        SysMapTag tag;
+        tag.b = false;
+        SysMapInsertRes res;
+        m->insert(&res, &pair, tag);
+    } else {
         node->val = value;
+    }
 }
 
 // @ 0x00a30790
