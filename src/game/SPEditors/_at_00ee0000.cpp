@@ -1251,7 +1251,7 @@ extern u32      DAT_0148aa40[5];      // 0x148aa40 message ids
 extern "C" void*  EAAllocate(u32 size, const char* name, int, int, int, int);            // 0xf473a0
 extern "C" bool   cSPUILayout_SetParentWin_s00ee_6880(void* layout, void* win, int a, int b);       // 0x8121b0
 extern "C" u32    FUN_00458a40(const float* rgb);                                        // 0x458a40 ColorRGBToU32
-struct SelCtx {
+struct ObjCtx_f31c20 {
     void FUN_00f31c20(int a);                                                                // 0x00f31c20
 };
 extern "C" void   FUN_00435ed0(void* sys, u32 id);                                       // 0x435ed0 KissSetiEffects
@@ -3236,7 +3236,7 @@ void __cdecl f_ee1510(int key, float increment)
         IObj* obj = (*it == 0) ? 0 : (IObj*)(*it)->Query(0x1186577);
         if (!obj->FUN_00c88940(0xb78987ff)) {
             obj->FUN_00c8b1a0(0xb78987ff);
-            obj->FUN_00c88a00(0xb78987ff, 3.4028235e+38f);
+            obj->FUN_00c88a00(0xb78987ff, 3.402823466e+38f);
         }
         float f = obj->GetFloat();
         obj->FUN_00c8a020(0xb78987ff, f + increment);
@@ -4856,11 +4856,11 @@ u32 __fastcall FUN_00ee70e0(Pane* this_, int, void* ev, void* arg)
         if (msg == 0x9694210d) {
             if (ctx != 0) {
                 if (FUN_00f31e50(ctx)) {
-                    ((SelCtx*)ctx)->FUN_00f31c20(0);
+                    ((ObjCtx_f31c20*)ctx)->FUN_00f31c20(0);
                     return ret & 0xffffff00;
                 }
                 FUN_00f343a0(ctx, 1);
-                ((SelCtx*)ctx)->FUN_00f31c20(1);
+                ((ObjCtx_f31c20*)ctx)->FUN_00f31c20(1);
                 FUN_00ee6bd0(this_);
                 ret = 0;
             }
