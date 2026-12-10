@@ -51,7 +51,7 @@ struct RCArray {
   RCObj** mEnd;
   RCObj** mCap;
   void Init(int n, void* src);
-  void DoInsertValue(RCObj** end, RCObj** src);
+  void DoInsertValue(RCObj** end, RCObj** src);   // 0x006ec4a0
 };
 
 struct M3 {
@@ -469,7 +469,7 @@ extern "C" {
   void __cdecl TeardownLightArrays(int n, void* p);                     // 0x00762d70
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
   void __cdecl CollectMeshParts(void* in, void* out);                   // 0x0072fff0
-  void* __cdecl SP_MaterialManager();
+  void* __cdecl SP_MaterialManager();                                   // 0x0067dd70
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __cdecl PushShaderDataNull(void);                                // 0x00777bf0
   void __cdecl PopShaderData(void);                                     // 0x00777c10
