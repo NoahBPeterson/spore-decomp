@@ -807,13 +807,16 @@ void hkDiscreteSimulation::stepIntegrate(hkWorld* world, const hkStepInfo& stepI
 // ===================================================================================================
 // hkPointerMap-driven collide helper
 // ===================================================================================================
-void hkPointerMapBase_ctor(void* map);                                  // 0x0107de00
-void hkPointerMapBase_dtor(void* map);                                  // 0x0107de50
-void hkPointerMapBase_reserve(void* map, int size);                     // 0x0107e5b0
-void hkPointerMapBase_insert(void* map, void* key, void* value);        // 0x0107de70
-int  hkPointerMapBase_find(void* map, void* key);                       // 0x0107def0
+struct hkPointerMapStub {
+    char mData[12];  // table pointer, count, mask
+    void Init();                                  // 0x0107de00 (thiscall)
+    void Destroy();                               // 0x0107de50 (thiscall)
+    void Reserve(int size);                       // 0x0107e5b0 (thiscall)
+    void Insert(void* key, void* value);          // 0x0107de70 (thiscall)
+    int  Find(void* key);                         // 0x0107def0 (thiscall)
+};
 
-typedef void (*hkCollideFunc)(void* pair, void* input, void* output);   // 0x01099670 as passed by the caller
+typedef void (__fastcall *hkCollideFunc)(void* self, void* unusedEdx, void* pair, void* input, void* output);   // 0x01099670 as passed by the caller
 
 // Address 0x01099670 (hkDiscreteSimulation::processAgentResetCollisionInformation) taken as a raw
 // free-function pointer, as FUN_01099cb0 does when it pushes the constant before the call.
@@ -824,42 +827,44 @@ extern "C" void FUN_01099670(void* pair, void* input, void* output);
 extern char hkDiscreteSimulation_processAgentResetCollisionInformation_Address;
 
 // @ 0x01099be0
-void __stdcall FUN_01099be0(void* entities, int numEntities, void* collideInput, hkCollideFunc collideFunc)
+void __fastcall FUN_01099be0(void* self, void* unusedEdx, void* entities, int numEntities, void* collideInput, hkCollideFunc collideFunc)
 {
-    char map[0x3060];
+    hkPointerMapStub map;
     hkProcessCollisionOutput output;
 
-    hkPointerMapBase_ctor(map);
-    hkPointerMapBase_reserve(map, numEntities);
+    map.Init();
+    map.Reserve(numEntities);
 
     output.m_earlyOutDistanceOrMax = 0x7f7fffee;
 
-    for (int i = 0; i < numEntities; ++i) {
+    bool done = false;
+    for (int i = 0; i < numEntities && !done; ++i) {
         char* entity = *(char**)((char*)entities + i * 4);
         entity += 0x1c;
 
-        hkPointerMapBase_insert(map, entity, 0);
+        map.Insert(entity, 0);
 
         for (int k = 0; k < *(int*)(entity + 0x28); ++k) {
             char* pair = entity + k * 8;
-            if (hkPointerMapBase_find(map, *(void**)(pair + 4)) > 0) {
-                collideFunc(*(void**)pair, collideInput, output.m_scratch);
-                if (hkMemory::s_instance->m_o04 == 1)
-                    goto done;
+            if (map.Find(*(void**)(pair + 4)) > 0) {
+                collideFunc(self, 0, *(void**)pair, collideInput, output.m_scratch);
+                if (hkMemory::s_instance->m_o04 == 1) {
+                    done = true;
+                    break;
+                }
             }
         }
     }
-done:
-    hkPointerMapBase_dtor(map);
+    map.Destroy();
 }
 
 // @ 0x01099cb0
-void __stdcall FUN_01099cb0(void* entities, int numEntities, void* world)
+void __fastcall FUN_01099cb0(void* self, void* unusedEdx, void* entities, int numEntities, void* world)
 {
     // The original loads world->m_o78 and pushes the address of processAgentResetCollisionInformation as a
     // plain immediate (0x01099670) before the call; expressed as a real function-pointer argument.
     void* collideInput = *(void**)((char*)world + 0x78);
-    FUN_01099be0(entities, numEntities, collideInput, (hkCollideFunc)FUN_01099670);
+    FUN_01099be0(self, unusedEdx, entities, numEntities, collideInput, (hkCollideFunc)FUN_01099670);
 }
 
 // ===================================================================================================
