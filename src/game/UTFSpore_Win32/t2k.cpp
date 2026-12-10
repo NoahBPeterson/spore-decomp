@@ -613,9 +613,8 @@ static void T2K_PurgeMemoryInternal(T2K* t, int level)
 // @ 0x008c0710
 void T2K_PurgeMemory(T2K* t, int level, int* errOut)
 {
-    int err = setjmp(t->mem->env);
-    if (err == 0) {
-        *errOut = err;
+    *errOut = setjmp(t->mem->env);
+    if (*errOut == 0) {
         T2K_PurgeMemoryInternal(t, level);
         return;
     }
