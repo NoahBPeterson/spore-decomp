@@ -52,7 +52,9 @@ extern "C" void  __cdecl EA_IO_WriteUint32(void*, const void*, int, int); // 0x0
 extern "C" int   __cdecl SP_AsyncSave(cPropertyList*, void*); // 0x006b4b60
 extern "C" cPropertyList* __cdecl PropertyList_ctor(void*, const char*); // 0x006a1b90
 extern "C" void  __cdecl PropertyList_SetParent(cPropertyList*, void*); // 0x006a1710
-extern "C" void  __cdecl RangeConstruct12(void*, void*, void*, void*); // 0x00512050
+extern "C" void  __cdecl RangeConstruct12(void*, void*, void*, void*, void*); // 0x00512050 (retail's caller pushes a fifth word the callee ignores)
+extern "C" char g_13f09b4[];                              // "Simulator"
+extern "C" char g_13ebb38[];                              // allocator descriptor
 extern "C" void* __cdecl CopyToNewStorage12(void*, void*, void*); // 0x00a11310
 extern "C" void* __cdecl CopyBackward12(void*, void*, void*); // 0x00abced0
 extern "C" void* __cdecl CopyRange12(void*, void*, void*); // 0x00b84c80
@@ -340,27 +342,39 @@ extern "C" void __stdcall SP_RemovePlanetProperties(const Key* key)
 }
 
 // @ 0x00f938b0
-extern "C" void SP_ClearSaveAreaPlanets(void* vec)
+extern "C" char g_1490124[];  // vtable of the local key-vector object
+extern "C" char g_13eb394[];  // IHandler vtable (reset before the buffer is freed)
+struct LocalKeyVector12 {
+    const void* mpVtbl;   // +0x00
+    char* mpBegin;        // +0x04
+    char* mpEnd;          // +0x08
+    char* mpCap;          // +0x0c
+};
+extern "C" void SP_ClearSaveAreaPlanets()
 {
+    LocalKeyVector12 v;
     void* mgr = EA_ResourceMan_GetManager();
-    unsigned int block[4];
-    block[0] = 0x1490124;
-    block[1] = 0;
-    block[2] = 0;
-    block[3] = 0;
-    ((VCallI2)(*(void***)mgr)[0x34 / 4])(mgr, (int)&block[1], (int)&block[0]);
+    v.mpBegin = 0;
+    v.mpEnd = 0;
+    v.mpCap = 0;
+    v.mpVtbl = g_1490124;
+    ((VCallI2)(*(void***)mgr)[0x34 / 4])(mgr, (int)&v.mpBegin, (int)&v);
     void* pm = SP_PropertyManager();
-    int count = (int)((block[0] - (unsigned int)vec) / 0xc);
-    ((VCallI2)(*(void***)pm)[0x3c / 4])(pm, (int)vec, count);
+    int count = (int)(v.mpEnd - v.mpBegin) / 12;
+    ((VCallI2)(*(void***)pm)[0x3c / 4])(pm, (int)v.mpBegin, count);
     void* sa = SP_GetSaveArea(0x31389b5);
-    int n = ((VCallI2)(*(void***)sa)[0x30 / 4])(sa, (int)&block[0], (int)&block[1]);
+    int n = ((VCallI2)(*(void***)sa)[0x30 / 4])(sa, (int)&v.mpBegin, (int)&v);
     if (n > 0) {
-        int base = (int)block[1];
-        for (int i = 0; i < n; ++i)
-            ((VCallI1)(*(void***)sa)[0x40 / 4])(sa, base + i);
+        int off = 0;
+        for (int i = n; i != 0; --i) {
+            ((VCallI1)(*(void***)sa)[0x40 / 4])(sa, (int)(v.mpBegin + off));
+            off += 12;
+        }
     }
-    if (block[0] && *(unsigned int*)(block[0] - 4))
-        op_delete((void*)block[0]);
+    v.mpVtbl = g_13eb394;
+    _ReadWriteBarrier();
+    if (v.mpBegin && ((int*)v.mpBegin)[-1])
+        op_delete(v.mpBegin);
 }
 
 // @ 0x00f939b0
@@ -408,7 +422,7 @@ extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int 
         if (n < nMove) {
             int tail = mpEnd - (int)n * 0xc;
             unsigned int local = 0;
-            RangeConstruct12(&local, (void*)tail, (void*)mpEnd, (void*)mpEnd);
+            RangeConstruct12(&local, (void*)tail, (void*)mpEnd, (void*)mpEnd, (void*)first);
             v[1] = (unsigned int)mpEnd + n * 0xc;
             CopyBackward12((void*)position, (void*)tail, (void*)mpEnd);
             CopyRange12((void*)first, (void*)last, (void*)position);
@@ -416,11 +430,11 @@ extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int 
         }
         int fplus = first + (int)nMove * 0xc;
         unsigned int outA = 0;
-        RangeConstruct12(&outA, (void*)fplus, (void*)last, (void*)mpEnd);
+        RangeConstruct12(&outA, (void*)fplus, (void*)last, (void*)mpEnd, (void*)first);
         v[1] = (unsigned int)mpEnd + (n - nMove) * 0xc;
         int mpEnd2 = (int)v[1];
         unsigned int outB = 0;
-        RangeConstruct12(&outB, (void*)position, (void*)mpEnd, (void*)mpEnd2);
+        RangeConstruct12(&outB, (void*)position, (void*)mpEnd, (void*)mpEnd2, (void*)first);
         v[1] = (unsigned int)mpEnd2 + nMove * 0xc;
         CopyBackward12((void*)first, (void*)fplus, (void*)(position + (int)nMove * 0xc));
         return;
@@ -433,14 +447,12 @@ extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int 
         newCap = n + size;
     void* buf = 0;
     if (newCap != 0)
-        buf = EAAllocate(newCap * 0xc, (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
-    CopyToNewStorage12((void*)v[0], (void*)position, buf);
-    void* mid = (char*)buf + (unsigned int)(position - v[0]);
+        buf = EAAllocate(newCap * 0xc, g_13f09b4, 0, 0, (int)g_13ebb38, 0xd1);
+    void* mid = CopyToNewStorage12((void*)v[0], (void*)position, buf);
     unsigned int outC = 0;
-    RangeConstruct12(&outC, (void*)first, (void*)last, mid);
+    RangeConstruct12(&outC, (void*)first, (void*)last, mid, (void*)first);
     void* newEnd = (void*)outC;
-    CopyToNewStorage12((void*)position, (void*)v[1], newEnd);
-    void* finalEnd = (char*)newEnd + (unsigned int)(v[1] - position);
+    void* finalEnd = CopyToNewStorage12((void*)position, (void*)v[1], newEnd);
     unsigned int oldBegin = v[0];
     if (oldBegin && oldBegin != v[4])
         op_delete((void*)oldBegin);
@@ -519,70 +531,105 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
 }
 
 // @ 0x00f93dd0
+namespace EA {
+struct Variant_s0093_d740 {
+    bool Construct(unsigned short, unsigned short, const void*, unsigned int, unsigned int);  // 0x0093dd80
+};
+}
+extern "C" char g_16778dc[];                               // Swarm random generator
+extern "C" int __cdecl FUN_006a0990(cPropertyList*, unsigned int, unsigned int*, unsigned int*);  // optional key array
+extern "C" int __cdecl FUN_006a0ae0(cPropertyList*, unsigned int, unsigned int*, unsigned int*);  // key array
+struct KeyRaw {
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mGroup;
+};
+struct KeyVecHdr {
+    KeyRaw* mpBegin;                                       // +0x00
+    KeyRaw* mpEnd;                                         // +0x04
+    KeyRaw* mpCap;                                         // +0x08
+    int     mAlloc;                                        // +0x0c
+    KeyRaw* mpFixedBuf;                                    // +0x10
+    void DoInsertValue(KeyRaw* pos, const KeyRaw* value);  // 0x00425d30
+    void Resize(unsigned int n);                           // 0x00bed3e0
+};
+struct KeyVec16 : KeyVecHdr { KeyRaw mBuf[16]; };
+struct KeyVec32 : KeyVecHdr { KeyRaw mBuf[32]; };
+
 extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResourceManager* self, int, unsigned int seed, cPropertyList* props)
 {
     SP_SetEffectSeed(seed);
 
-    Key vecBuf[24];
-    Key* vbeg = vecBuf;
-    Key* vend = vecBuf;
-    Key* vcap = vecBuf + 24;
+    KeyVec16 picked;
+    picked.mpBegin = picked.mBuf;
+    picked.mpEnd = picked.mBuf;
+    picked.mpCap = picked.mBuf + 16;
+    picked.mpFixedBuf = picked.mBuf;
     for (unsigned int propId = 0x40cf84e; propId < 0x40cf858; ++propId) {
-        unsigned int count = 0, ptr = 0;
-        if ((unsigned char)PropertyList_GetKeyArray(props, (int)propId, &count, &ptr)) {
-            unsigned int r = RandomUint32Uniform((void*)0x016778dc, 0, count);
-            Key* src = (Key*)ptr + r;
-            if (vend < vcap) {
-                if (vend)
-                    *vend = *src;
-                ++vend;
+        unsigned int count, ptr;
+        if ((unsigned char)FUN_006a0ae0(props, propId, &count, &ptr)) {
+            unsigned int r = RandomUint32Uniform(g_16778dc, 0, count);
+            KeyRaw* src = (KeyRaw*)ptr + r;
+            KeyRaw* end = picked.mpEnd;
+            if (end < picked.mpCap) {
+                picked.mpEnd = end + 1;
+                if (end)
+                    *end = *src;
             } else {
-                Vec12_DoInsertValue(vend, src);
-                ++vend;
+                picked.DoInsertValue(end, src);
             }
             props->RemoveProperty(propId);
         }
     }
 
-    if (vbeg != vend) {
-        Key extra[24];
-        Key* ebeg = extra;
-        Key* eend = extra;
-        unsigned int count = 0, ptr = 0;
-        if ((unsigned char)PropertyList_GetKeyArray(props, 0x3abb0af, &count, &ptr)) {
-            PropertyRefresh(&count, &ptr);
-            Key* src = (Key*)ptr;
-            for (unsigned int k = 0; k < count; ++k)
-                *eend++ = *src++;
+    if (picked.mpBegin != picked.mpEnd) {
+        KeyVec32 extra;
+        extra.mpBegin = extra.mBuf;
+        extra.mpEnd = extra.mBuf;
+        extra.mpCap = extra.mBuf + 32;
+        extra.mpFixedBuf = extra.mBuf;
+        unsigned int count, ptr;
+        if ((unsigned char)FUN_006a0ae0(props, 0x3abb0af, &count, &ptr)) {
+            extra.Resize(count);
+            KeyRaw* dst = extra.mpBegin;
+            KeyRaw* src = (KeyRaw*)ptr;
+            KeyRaw* srcEnd = src + count;
+            if (src != srcEnd) {
+                do {
+                    *dst = *src;
+                    ++src;
+                    ++dst;
+                } while (src != srcEnd);
+            }
         }
-        SpVector12_Insert(self->mVec, 0, (int)ebeg, (int)eend, 0, 0);
-        EA::Variant var;
-        Variant_Construct(&var, 0x20, 0x98, ebeg, 0xc, (unsigned int)(eend - ebeg));
-        props->SetProperty(0x3abb0af, var);
-        if (var.mFlags & EA::Variant::kfDestruct)
-            Variant_Destruct(&var, 0);
-        if (ebeg && ebeg != extra + 24)
-            op_delete(ebeg);
+        SpVector12_Insert(&extra, 0, (int)extra.mpEnd, (int)picked.mpBegin, (int)picked.mpEnd, 0);
+        {
+            EA::Variant var;
+            ((EA::Variant_s0093_d740*)&var)->Construct(0x20, 0x98, extra.mpBegin, 0xc, (unsigned int)(extra.mpEnd - extra.mpBegin));
+            props->SetProperty(0x3abb0af, var);
+        }
+        if (extra.mpBegin && extra.mpBegin != extra.mpFixedBuf)
+            op_delete(extra.mpBegin);
     }
 
-    unsigned int count = 0, ptr = 0;
-    if ((unsigned char)PropertyList_GetKeyArrayOpt(props, 0x40d6a39, &count, &ptr)) {
-        unsigned int r = RandomUint32Uniform((void*)0x016778dc, 0, count);
-        Key* src = (Key*)ptr + r;
-        EA::Variant var;
-        var.mPointer.mpData = (void*)src->mInstance;
-        var.mPointer.mElementSize = src->mType;
-        var.mPointer.mElementCount = src->mGroup;
-        var.mTypeId = 0x31;
-        var.mFlags = EA::Variant::kfInvariant;
-        props->SetProperty(0x3a23f99, var);
-        if (var.mFlags & EA::Variant::kfDestruct)
-            Variant_Destruct(&var, 0);
+    unsigned int count, ptr;
+    if ((unsigned char)FUN_006a0990(props, 0x40d6a39, &count, &ptr)) {
+        unsigned int r = RandomUint32Uniform(g_16778dc, 0, count);
+        KeyRaw* src = (KeyRaw*)ptr + r;
+        {
+            EA::Variant var;
+            var.mPointer.mpData = (void*)src->mInstance;
+            var.mPointer.mElementSize = src->mType;
+            var.mPointer.mElementCount = src->mGroup;
+            var.mTypeId = 0x31;
+            var.mFlags = EA::Variant::kfInvariant;
+            props->SetProperty(0x3a23f99, var);
+        }
         props->RemoveProperty(0x40d6a39);
     }
 
-    if (vbeg && vbeg != vecBuf)
-        op_delete(vbeg);
+    if (picked.mpBegin && picked.mpBegin != picked.mpFixedBuf)
+        op_delete(picked.mpBegin);
 }
 
 // @ 0x00f940a0
