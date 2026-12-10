@@ -262,16 +262,14 @@ struct TutorialState {
     int mActive;                                // +0xb8 currently active tutorial index
 };
 struct SimGlobals {
-    char pad00[0x10];
-    void* mpInner;                              // +0x10 (read by FUN_00f3e8a0)
-    char pad14[0x78 - 0x14];
+    char pad00[0x78];
     TutorialState* mTutorials;                  // +0x78
     char pad7c[0xcc - 0x7c];
     int mMode;                                  // +0xcc
-    SimRow* FUN_00f3e8a0(void* key);            // 0x00F3E8A0 (thiscall: passes this through)
-    int GetTutorialRowOffset(SlotRef* slot);    // 0x00F3F950
+    int GetTutorialRowOffset(SlotRef* slot);    // 0x00F3F950 (does not touch `this`)
 };
 extern SimGlobals* g_simGlobals;                // 0x016C7AA4
+extern "C" SimRow* __stdcall FUN_00f3e8a0(void* key);    // 0x00F3E8A0
 extern "C" int __cdecl ScenarioTutorials_GetActive();    // 0x00EFC520
 
 // @ 0x00F3F950
