@@ -22,33 +22,11 @@
 #include <string.h>
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-#define PV(n) virtual void pv##n();
-namespace EA {
-namespace UTFWin {
-class IWindow_s005c_bfd0 : public EA::COM::IUnknown32 {
- public:
-  virtual void* GetLayout();                    // +0x10
-  PV(5) PV(6) PV(7) PV(8) PV(9)
-  virtual int GetFlag();                        // +0x28
-  PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
-  virtual void SetStyle(int style);             // +0x5c
-  PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
-  virtual void SetFlag(int flag, bool value);   // +0x7c
-  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43)
-  PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52)
-  PV(53)
-  virtual void SetParent(IWindow_s005c_bfd0* parent);      // +0xd8
-};
-}
-}
-using EA::UTFWin::IWindow_s005c_bfd0;
-class cSPUILayout_s005c_bfd0 {
- public:
-  IWindow_s005c_bfd0* FindWindowByID(unsigned int id, bool recursive);  // 0x008105b0
-};
+using EA::UTFWin::IWindow;
+// retail calls 0x00810620 with no argument here, so this file keeps a view with that signature
 class cSPUILayoutManager_s005c_bfd0 {
  public:
-  IWindow_s005c_bfd0* GetWorldMainWindow();  // 0x00810620
+  IWindow* GetWorldMainWindow();  // 0x00810620
 };
 cSPUILayoutManager_s005c_bfd0* __stdcall SPUIHelpers_GetLayoutManager(unsigned int id);  // 0x00805070
 class cDetachedRollover {
@@ -59,15 +37,15 @@ class cDetachedRollover {
   bool IsWinVisible();               // 0x005cc100
 
   char pad0[0xc];
-  cSPUILayout_s005c_bfd0 mLayout;               // +0xc
-  char pad10[0x78 - 0x10];
-  IWindow_s005c_bfd0* mWin;                     // +0x78
-  IWindow_s005c_bfd0* mWin7c;                   // +0x7c
-  IWindow_s005c_bfd0* mWin80;                   // +0x80
-  IWindow_s005c_bfd0* mWin84;                   // +0x84
-  IWindow_s005c_bfd0* mWin88;                   // +0x88
-  IWindow_s005c_bfd0* mWin8c;                   // +0x8c
-  IWindow_s005c_bfd0* mWin90;                   // +0x90
+  cSPUILayout mLayout;                          // +0xc
+  char pad24[0x78 - 0x24];
+  IWindow* mWin;                     // +0x78
+  IWindow* mWin7c;                   // +0x7c
+  IWindow* mWin80;                   // +0x80
+  IWindow* mWin84;                   // +0x84
+  IWindow* mWin88;                   // +0x88
+  IWindow* mWin8c;                   // +0x8c
+  IWindow* mWin90;                   // +0x90
   unsigned short mWord94;            // +0x94
   bool mFlag96;                      // +0x96
 };
@@ -116,18 +94,18 @@ bool cDetachedRollover::Init(unsigned short value)
   if (ok) {
     mWin = mLayout.FindWindowByID(0, true);
     if (mWin) {
-      mWin->SetStyle(0xffffff);
+      mWin->SetShadeColor(0xffffff);
       mWin7c = mLayout.FindWindowByID(0x125f2c4f, true);
       mWin80 = mLayout.FindWindowByID(0x325f2c75, true);
       mWin8c = mLayout.FindWindowByID(0x70524f6b, true);
       mWin90 = mLayout.FindWindowByID(0xb25f2df9, true);
       mWin84 = mLayout.FindWindowByID(0x23288a3, true);
-      IWindow_s005c_bfd0* p88 = mLayout.FindWindowByID(0x925f2dc4, true);
+      IWindow* p88 = mLayout.FindWindowByID(0x925f2dc4, true);
       mWord94 = value;
       mWin88 = p88;
-      if (!mWin->GetLayout()) {
-        IWindow_s005c_bfd0* main = SPUIHelpers_GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
-        main->SetParent(mWin);
+      if (!mWin->GetParent()) {
+        IWindow* main = SPUIHelpers_GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
+        main->ChildAdd(mWin);
       }
     }
     mFlag96 = false;
@@ -153,7 +131,7 @@ void cDetachedRollover::HideWin()
 bool cDetachedRollover::IsWinVisible()
 {
   if (!mFlag96 && mWin)
-    return mWin->GetFlag() & 1;
+    return mWin->GetFlags() & 1;
   return false;
 }
 
