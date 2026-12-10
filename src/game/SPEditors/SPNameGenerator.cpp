@@ -710,9 +710,8 @@ void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
   wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc, pad;
   void DoInsertValue(wchar_t* pos, const wchar_t& v);  // @ 0x005e9a00
-  SpVecW() {}
   void Construct(uint32_t n, const uint32_t& allocator);  // @ 0x005e92c0 (VectorBase ctor)
-  SpVecW(const SpVecW& o) {
+  void CopyFrom(const SpVecW& o) {
     Construct((uint32_t)(o.e - o.b), o.alloc);
     const int bytes = (int)((char*)o.e - (char*)o.b);
     e = (wchar_t*)memcpy(b, o.b, bytes) + (bytes >> 1);
@@ -721,9 +720,8 @@ struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
 struct SpVecF {  // vector<float, sp_vector_allocator> (0x14 bytes)
   float* b; float* e; float* c; uint32_t alloc, pad;
   void push_back_slow(float* pos, const float& v);  // @ 0x00455660
-  SpVecF() {}
   void Construct(uint32_t n, const uint32_t& allocator);  // @ 0x004aa350 (evector ctor)
-  SpVecF(const SpVecF& o) {
+  void CopyFrom(const SpVecF& o) {
     Construct((uint32_t)(o.e - o.b), o.alloc);
     const int bytes = (int)((char*)o.e - (char*)o.b);
     e = (float*)memcpy(b, o.b, bytes) + (bytes >> 2);
@@ -1193,9 +1191,6 @@ template void eastl::vector_s005e_9440<eastl::wstring>::DoInsertFromIterator(eas
 // @ 0x005ea3d0
 void FUN_005ea3d0()
 {}
-
-// @ 0x005ea8f0
-__declspec(noinline) ChainRow::ChainRow(const ChainRow& o) : chars(o.chars), weights(o.weights) {}
 
 // @ 0x005ea970
 void FUN_005ea970()
@@ -1985,3 +1980,4 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
   }
   return out;
 }
+
