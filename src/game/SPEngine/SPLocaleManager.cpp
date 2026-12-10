@@ -12,6 +12,7 @@
 #include <string.h>
 #include <new>
 
+extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void* GetManager();                                     // 0x0067dcd0
 extern "C" void operator_delete_arr(void* p);                      // 0x00f47380
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac
@@ -800,7 +801,12 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
 
     if (GetDirString(0x06cbed3a, &path, 0)) {
         void* alloc = GetDefaultAllocator();
-        LocaleDeque dq = {};
+        LocaleDeque dq;
+        dq.vtbl0 = dq.vtbl1 = 0;
+        dq.mpFirstBegin = dq.mpFirstEnd = dq.mpFirstCap = 0;
+        dq.mpFirstBlock = 0;
+        dq.mpLastBegin = dq.mpLastEnd = dq.mpLastCap = 0;
+        dq.mpLastBlock = 0;
         dq.mpAlloc = static_cast<EA::Allocator::ICoreAllocator*>(alloc);
         dq.DoInit(0);
         ReadPackageDir(path.mBegin, &dq, L"*.package", 2, 0x100000, 0);
@@ -819,22 +825,23 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
                 full.append(path.mBegin, path.mBegin + eastl::CharStrlenW(path.mBegin));
             }
             full.append(cur->mpBegin, cur->mpBegin + eastl::CharStrlenW(cur->mpBegin));
-            LocalePackageDB* db = new ("App/DatabasePackedFile", 0, 0, 0, 0) LocalePackageDB(0, 0);
-            if (db) db->LocaleRefSub::AddRef();
+            LocalePackageDB* db = static_cast<LocalePackageDB*>(ZoneObject_new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0));
+            if (db) new (db) LocalePackageDB(0, 0);
+            if (db) static_cast<LocaleRefSub*>(db)->AddRef();
             db->Init();
             db->SetPath(full.mBegin);
             if (db->Open(1, 6, 0)) {
                 if (!bFlag) RecStream(db, -1000);
-                db->LocaleRefSub::AddRef();
+                static_cast<LocaleRefSub*>(db)->AddRef();
                 void* dbv = db;
                 LocaleListNode* node = head->NewNode(&dbv);
                 node->mNext = head->mNext;
                 node->mPrev = head->mPrev;
                 head->mNext->mNext = node;
                 head->mPrev = node;
-                db->LocaleRefSub::Release();
+                static_cast<LocaleRefSub*>(db)->Release();
             }
-            db->LocaleRefSub::Release();
+            static_cast<LocaleRefSub*>(db)->Release();
             ++cur;
             if (cur == blockEnd) {
                 ++block;
