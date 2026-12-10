@@ -12,3 +12,4 @@
 00f94480  466  completed reconstruction; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (285 valid, 17.6% cov) -- SP::cTerrainResourceManager::CreatePlanetDefinitionFromScript
 00f94660 418 /O2 /MD /Gy /TP /arch:SSE equiv UNSUPPORTED -- reconstruction (size 276 vs 440); 0/400 valid (fake-arity=348, fault(read)=52); DatabasePackedFile IO-driver, codegen not chased flags: /O2 /MD /Gy /TP /arch:SSE
 00f94820 886 /O2 /MD /Gy /TP /arch:SSE equiv UNSUPPORTED -- SP::cTerrainResourceManager::SavePlanetDefinitions (size 791 vs 1059); 0/400 valid (fault(read)=363, budget=31, pool-limit=6) flags: /O2 /MD /Gy /TP /arch:SSE
+00f93560 60 inline: Get complete (property lookup, then round-robin over the key vectors mVec[0xb0..0xb3] or the manager's instance list for the group); one call site and the loop/stack layout differ (521 vs 550 bytes); emulator found no mismatch

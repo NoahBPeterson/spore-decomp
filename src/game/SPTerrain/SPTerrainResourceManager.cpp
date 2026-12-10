@@ -117,6 +117,10 @@ struct cTerrainResourceManagerBase {
     virtual void v1() {}
 };
 
+struct Key12 {
+    int mInstance, mType, mGroup;
+};
+
 template <class T>
 struct SpVector {
     T* mpBegin;                                            // +0x00
@@ -277,12 +281,21 @@ bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float
 }
 
 // @ 0x00f93560
+struct PropsSlot {
+    void Assign(cPropertyList* p);                         // 0x004535d0 AutoRefCount<cPropertyList>::operator=
+};
+struct UIntVec {
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+};
 void* cTerrainResourceManager::Get(int* keyParts)
 {
     void* pm = SP_PropertyManager();
     cPropertyList* props = 0;
     void** pvt = *(void***)pm;
     bool ok = ((bool(__thiscall*)(void*, int, int, cPropertyList**))pvt[0x2c / 4])(pm, keyParts[0], keyParts[2], &props);
+    typedef cPropertyList*(__thiscall * GetFn)(void*, int*, int, int);
     if (!ok) {
         unsigned int group = (unsigned int)keyParts[2];
         if ((group & 0xff0000) != 0x840000) {
@@ -298,11 +311,45 @@ void* cTerrainResourceManager::Get(int* keyParts)
                     props->Release();
                 return 0;
             }
+            for (unsigned int i = 0; props == 0; ++i) {
+                unsigned int count = (unsigned int)(((char*)v->mpEnd - (char*)v->mpBegin) / (int)sizeof(Key12));
+                const Key12* e = &((const Key12*)v->mpBegin)[((unsigned int)keyParts[0] + i) % count];
+                ((PropsSlot*)&props)->Assign(((GetFn)(*(void***)this)[0x10 / 4])(this, keyParts, e->mInstance, e->mGroup));
+            }
+        } else {
+            unsigned int typeId = (group & 0xffffff) | 0x41000000;
+            UIntVec vec = {0, 0, 0};
+            ((void(__thiscall*)(void*, unsigned int, UIntVec*))pvt[0x48 / 4])(pm, typeId, &vec);
+            if (vec.mpBegin == vec.mpEnd) {
+                if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
+                    op_delete(vec.mpBegin);
+                if (props != 0)
+                    props->Release();
+                return 0;
+            }
+            if (props == 0) {
+                for (unsigned int i = 0; props == 0; ++i) {
+                    unsigned int count = (unsigned int)(vec.mpEnd - vec.mpBegin);
+                    unsigned int inst = vec.mpBegin[((unsigned int)keyParts[0] + i) % count];
+                    cPropertyList* found = ((GetFn)(*(void***)this)[0x10 / 4])(this, keyParts, (int)inst, (int)typeId);
+                    if (found != props) {
+                        cPropertyList* old = props;
+                        if (found != 0)
+                            found->AddRef();
+                        props = found;
+                        if (old != 0)
+                            old->Release();
+                    }
+                }
+            }
+            if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
+                op_delete(vec.mpBegin);
         }
     }
+    cPropertyList* result = props;
     if (props != 0)
         props->Release();
-    return 0;
+    return result;
 }
 
 // @ 0x00f93790
