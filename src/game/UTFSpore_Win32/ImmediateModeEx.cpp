@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/graphics/BuildState.h"
+#include "rw/graphics/IndexBuffer.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_011f5010(int*, int, int, int, int, int);  // 0x11f5010
@@ -12,15 +13,14 @@ extern void* g_pfnIndexBuffer;                                         // 0x16f4
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011f36d0(int*, int, int, int);            // 0x11f36d0
 extern "C" void* __cdecl FUN_011f34a0(int* a, int b, int c);      // 0x011f34a0
-extern "C" int   __cdecl FUN_011f4f20(int a, int* out);            // 0x011f4f20
-extern "C" void  __cdecl FUN_011f4fd0(int* p);                     // 0x011f4fd0
 extern "C" void* __cdecl FUN_011f9a90(int* a, int b);              // 0x011f9a90
 extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e50
-extern "C" void  __cdecl FUN_011f9ba0(int a, int b, int c);       // 0x011f9ba0
-extern "C" void  __cdecl FUN_011f9c10(int a, int b);               // 0x011f9c10
-extern "C" void  __cdecl FUN_011f9b10();                           // 0x011f9b10
 extern void* g_pfnFree;              // 0x016f4aec
 extern char  g_texParams;            // 0x015d07b0
+struct IndexBufferStandIn {
+    void* Lock(unsigned flags, rw::graphics::IndexBuffer::Locked& locked);   // 0x011f4f20
+    void* Unlock(rw::graphics::IndexBuffer::Locked& locked);                 // 0x011f4fd0
+};
 struct ResDesc { int a, b, c, d, e; };
 extern "C" void __cdecl  FUN_011f51d0_s0096_2ff0(ResDesc*, int, int, int, int);   // GetResourceDescriptor 0x11f51d0
 struct VertexElement { unsigned short stream, offset; unsigned char type, method, usage, usageIndex; int rwDecl; };
@@ -75,6 +75,9 @@ struct BuildState {
     unsigned m_maxShaderData;                // +0x1238
 
     void D3D9SetVertexDescriptor(void* vdesc, int flags);        // 0x011f9e20
+    void D3D9SetRenderState(unsigned state, unsigned value, int behaviour); // 0x011f9ba0
+    void D3D9SetPrimitiveType(int type, int behaviour);          // 0x011f9c10
+    void Release();                                              // 0x011f9b10
     void D3D9SetShaderData(int a, void* b, int c, int d, int e, int f); // 0x011f9cb0
 };
 extern "C" BuildState* __cdecl FUN_011f9eb0(int* a, unsigned p, int b); // 0x011f9eb0
@@ -126,7 +129,6 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
 {
     char* self = (char*)selfPtr;
     int localVd[4];
-    int localIb[3];
     int localDesc[2];
     int cb[5];
     int stateAlloc[4];
@@ -163,8 +165,9 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
     *(unsigned*)(self + 0x10) = 0;
     *(void**)(self + 0x1c) = (void*)FUN_00963060((int)&g_texParams, (int)&g_texParams, 0x800, 0x1800, 8, 4);
 
-    if (FUN_011f4f20(2, localIb) != 0) {
-        short* p = (short*)(localIb[0] + 4);
+    rw::graphics::IndexBuffer::Locked locked;
+    if ((*(IndexBufferStandIn**)(self + 0x1c))->Lock(2, locked) != 0) {
+        short* p = (short*)((char*)locked.indices + 4);
         short s = 2;
         do {
             p[-2] = s - 2;
@@ -180,7 +183,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
             if (next >= 0x1000)
                 break;
         } while (1);
-        FUN_011f4fd0(localIb);
+        (*(IndexBufferStandIn**)(self + 0x1c))->Unlock(locked);
     }
 
     void* sampler = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x28, 4);
@@ -227,13 +230,13 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
         bs->m_samplerState[i][2] = 3;
     }
 
-    FUN_011f9ba0(0x13, 5, 0);
-    FUN_011f9ba0(0x14, 6, 0);
-    FUN_011f9ba0(0x1b, 1, 0);
-    FUN_011f9ba0(0x16, 1, 0);
-    FUN_011f9ba0(0x19, 8, 0);
-    FUN_011f9ba0(7, 0, 0);
-    FUN_011f9ba0(0x1c, 0, 0);
+    bs->D3D9SetRenderState(0x13, 5, 0);
+    bs->D3D9SetRenderState(0x14, 6, 0);
+    bs->D3D9SetRenderState(0x1b, 1, 0);
+    bs->D3D9SetRenderState(0x16, 1, 0);
+    bs->D3D9SetRenderState(0x19, 8, 0);
+    bs->D3D9SetRenderState(7, 0, 0);
+    bs->D3D9SetRenderState(0x1c, 0, 0);
 
     bs->m_rasterDirty |= 3;
     bs->m_rasterDynamic |= 3;
@@ -250,7 +253,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
         cb[1] = 0; cb[2] = 0; cb[3] = 0; cb[4] = 0;
         bs->D3D9SetShaderData(p3, cb, 1, 1, 4, 3);
     }
-    FUN_011f9c10(4, 1);
+    bs->D3D9SetPrimitiveType(4, 1);
     D3D9GetResourceDescriptor(localDesc, bs, bs);
 
     void* compiled = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
@@ -265,7 +268,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
         compiled = FUN_011ef6f0(stateAlloc, bs);
     }
     *(void**)(self + 4) = compiled;
-    FUN_011f9b10();
+    bs->Release();
     ((void (__cdecl*)(BuildState*))g_pfnFree)(bs);
     return 1;
 }
