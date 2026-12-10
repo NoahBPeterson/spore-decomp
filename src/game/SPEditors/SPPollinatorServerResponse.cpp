@@ -162,7 +162,7 @@ extern HandlerMap gElementHandlers;   // 0x015f5088
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; char color; char side; };
 struct StrNode : RBNode { StrPair mValue; };
 void RBTreeInsert(RBNode* n, RBNode* parent, RBNode* anchor, int side);   // 0x009216a0
-struct StrMapIter { StrNode* mpNode; };
+struct StrMapIter { StrNode* mpNode; StrMapIter() {} StrMapIter(StrNode* n) : mpNode(n) {} };  // user ctors: returned through a hidden pointer, as retail does
 struct StrMap {
     char pad0[4];
     RBNode mAnchor;       // +4
@@ -420,7 +420,7 @@ struct RBNode_s0061_4f20 {
 };
 struct StrNode_s0061_4f20 : RBNode_s0061_4f20 { StrPair_s0061_4f20 mValue; };
 RBNode_s0061_4f20* RBTreeDecrement(RBNode_s0061_4f20* n);   // 0x009215c0
-struct StrMapIter_s0061_4f20 { StrNode_s0061_4f20* mpNode; };
+struct StrMapIter_s0061_4f20 { StrNode_s0061_4f20* mpNode; StrMapIter_s0061_4f20() {} StrMapIter_s0061_4f20(StrNode_s0061_4f20* n) : mpNode(n) {} };
 struct StrInsertResult { StrNode_s0061_4f20* first; bool second; StrInsertResult(StrNode_s0061_4f20* f, bool s) : first(f), second(s) {} };
 struct TrueTag {};
 struct StrMap_s0061_4f20 {
@@ -706,7 +706,7 @@ StrMapIter StrMap::DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, 
     if (&n->mValue) new (&n->mValue) StrPair(value);
     RBTreeInsert(n, pNodeParent, &mAnchor, side);
     ++mnSize;
-    StrMapIter it = { n };
+    StrMapIter it(n);
     return it;
 }
 
