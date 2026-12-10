@@ -545,11 +545,19 @@ struct PluginRegistry {
 };
 struct RCObj { virtual int AddRef(); virtual int Release(); };
 RCObj** __cdecl RCCopyBackward(RCObj** first, RCObj** last, RCObj** destEnd); // 0x00ac97a0
+struct AutoRC {      // EA::AutoRefCount<RCObj>: AddRef in the constructor, Release in the destructor
+    RCObj* mpObject;
+    AutoRC(RCObj* p) : mpObject(p) { if (p) p->AddRef(); }
+    AutoRC(const AutoRC& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRC() { if (mpObject) mpObject->Release(); }
+};
 struct RCVec {
     RCObj** mpBegin;
     RCObj** mpEnd;
     RCObj** mpCapacity;
     void DoInsertValue(RCObj** position, RCObj* const* value);
+    void PushBack(const AutoRC& value);                   // 0x007e9350
+    void* Erase(RCObj** first, RCObj** last);             // 0x00e25bd0 (clear: erase [first, last))
 };
 
 extern uint32_t gJobPriority;       // 0x0163939c
@@ -686,10 +694,13 @@ struct cAppSystem {
     AppInit::cGraphicsSystem*   mGraphicsSystem;    // +0x5c
     void*    mEffectsManager;    // +0x60
     void*    mEffectsParser;     // +0x64
-    char     pad68[0x98 - 0x68];
+    char     pad68[0x88 - 0x68];
+    uint32_t mWatchedValue;      // +0x88 (low byte: the quality level)
+    char     pad8c[0x98 - 0x8c];
     uint32_t* mEffectCollectionIDs; // +0x98
     void*    mEffectCollections;    // +0x9c
-    char     pad_a0[0xb8 - 0xa0];
+    RCVec    mEffectRefs;        // +0xa0
+    char     pad_ac[0xb8 - 0xac];
     float    mGameInfoPaused;    // +0xb8
     char     pad_bc[0xc0 - 0xbc];
     float    mFieldC0;           // +0xc0
@@ -730,6 +741,7 @@ struct cAppSystem {
     bool FUN_007e6630();
     void FUN_007e65d0(bool add);
     int  PreShutdown();
+    void LoadEffectCollections();
     bool Init(CommandLine* cmd);
     bool LoadPlugins();
     bool InitPlugins(void* commandLine);
@@ -1451,8 +1463,8 @@ struct cAppSystemObject {
     float mFloat80;
     int mInt84;
     PropWatcher32Obj mPropWatcher;        // +0x88
-    const void* mSub98Vptr;               // +0x98
-    const void* mSub9cVptr;               // +0x9c
+    const uint32_t* mEffectCollectionIDs; // +0x98
+    const uint32_t* mEffectCollections;  // +0x9c
     AppRefVec mRefs;                      // +0xa0
     char padac[8];
     bool mBoolB4;
@@ -1499,7 +1511,7 @@ cAppSystemObject::cAppSystemObject()
       mFloat68(g_1485720), mFloat6c(g_1485720), mFloat70(g_13ec4b4), mFloat74(0.0f), mFloat78(g_1485720),
       mBool7c(true), mFloat80(g_13ec434), mInt84(0),
       mPropWatcher(&gAppPropertiesSlot, (void*)0x3ebeecc, 1),
-      mSub98Vptr(g_1413914), mSub9cVptr(g_141391c),
+      mEffectCollectionIDs((const uint32_t*)g_1413914), mEffectCollections((const uint32_t*)g_141391c),
       mBoolB4(false), mBoolB6(false), mIntB8(0), mIntBc(0), mIntC0(0), mIntC4(0),
       mInt120(0), mBool124(false), mPublicDirName(L"My Spore Creations/"), mPrivateDirName(L"Spore"),
       mBaseGameMode(false), mDevDirs(false), mURLCount(0), mFloat164(g_1485720), mInt168(0), mLockCount(0),
@@ -1947,12 +1959,81 @@ void cAppSystemShutdown(void* self)
     (void)self;
 }
 
+extern const char g_13eb898[];       // 0x013eb898 (the key filter's vtable)
+struct EffectKeyFilter {             // EA::ResourceMan::ResourceKeyFilter: wildcards except the group and the type
+    const void* mVptr;
+    uint32_t mInstance, mGroup, mType, mMask;
+    EffectKeyFilter(uint32_t group)
+        : mVptr(g_13eb898), mInstance(0xffffffff), mGroup(group), mType(0xea5118b0), mMask(0xffffffff) {}
+};
+struct EffectKeyVec {                // vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    EffectKeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~EffectKeyVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    void clear() { mpEnd -= mpEnd - mpBegin; }
+};
+struct EffectResource {              // a loaded resource: the effect collection sits at +0x14
+    virtual int AddRef();
+    virtual int Release();
+    int mPad[4];
+    RCObj* mpData;
+};
+struct EffectResourceRef {
+    EffectResource* mpObject;
+    EffectResourceRef() : mpObject(0) {}
+    void reset() { EffectResource* p = mpObject; if (p) { mpObject = 0; p->Release(); } }
+    ~EffectResourceRef() { if (mpObject) mpObject->Release(); }
+};
+struct EffectResMgr {                // the resource manager's vtable, as far as this function uses it
+    P1(v0) P1(v4) P1(v8)
+    virtual bool GetResource(const EA::ResourceMan::Key* key, EffectResourceRef* out, int a, int b, int c, int d);   // +0x0c
+    P4(v1) P4(v2) P1(v30) P1(v34)
+    virtual int GetKeyList(EffectKeyVec* keys, EffectKeyFilter* filter, bool flag);                                   // +0x38
+};
+EffectResMgr* GetEffectResMgr();                         // 0x0067dcd0
+
 // @ 0x007e9a00
-int cAppSystemLoadEffectCollections(void* self)
+void cAppSystem::LoadEffectCollections()
 {
-    // Effect-collection loading not reconstructed; see partial.txt.
-    (void)self;
-    return 0;
+    int count = (int)(mEffectRefs.mpEnd - mEffectRefs.mpBegin);
+    for (int i = 0; i < count; i++)
+        VC1(mEffectsManager, 0x68, (int)mEffectRefs.mpBegin[i]);
+    mEffectRefs.Erase(mEffectRefs.mpBegin, mEffectRefs.mpEnd);
+
+    EffectResMgr* mgr = GetEffectResMgr();
+    for (const uint32_t* id = mEffectCollectionIDs; *id; ++id) {
+        EA::ResourceMan::Key key;
+        key.mInstance = *id;
+        key.mType = 0xea5118b0;
+        key.mGroup = (uint8_t)mWatchedValue | 0x40450200;
+        EffectResourceRef res;
+        if (mgr->GetResource(&key, &res, 0, 0, 0, 0)) {
+            RCObj* data = res.mpObject->mpData;
+            VC1(mEffectsManager, 0x64, (int)data);
+            AutoRC ref(data);
+            mEffectRefs.PushBack(ref);
+        }
+    }
+
+    EffectKeyVec keys;
+    for (const uint32_t* coll = (const uint32_t*)mEffectCollections; *coll; ++coll) {
+        EffectKeyFilter filter((*coll & 0xffffff00) | (uint8_t)mWatchedValue);
+        keys.clear();
+        mgr->GetKeyList(&keys, &filter, false);
+        EffectResourceRef res;
+        int n = (int)(keys.mpEnd - keys.mpBegin);
+        for (int i = 0; i < n; i++) {
+            res.reset();
+            if (mgr->GetResource(&keys.mpBegin[i], &res, 0, 0, 0, 0)) {
+                RCObj* data = res.mpObject->mpData;
+                VC1(mEffectsManager, 0x64, (int)data);
+                AutoRC ref(data);
+                mEffectRefs.PushBack(ref);
+            }
+        }
+    }
 }
 
 // @ 0x007e9d00
