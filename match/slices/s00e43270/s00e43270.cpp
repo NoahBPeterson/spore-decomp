@@ -189,20 +189,21 @@ struct TimelineSub560 {
 };
 
 // ------------------------------------------------------------------ bases
-struct ITimelineIfc0 {                       // vptr at +0
-    virtual void Ifc0Slot0();
-    virtual void Ifc0Slot1() = 0;
-};
-struct ITimelineIfc1 {                       // vptr at +4
-    virtual void Ifc1Slot0() = 0;
-    virtual void Ifc1Slot1() = 0;
-    virtual void Ifc1Slot2();
-};
+// The bases are plain structs holding their vptr: the retail vtables are data at fixed addresses
+// (the constructor stores them), so no vtable is generated here.
+extern "C" char g_13eb384[];   // 0x013eb384  base-phase vtable (+0x00)
+extern "C" char g_14426a0[];   // 0x014426a0  base-phase vtable (+0x04)
+extern "C" char g_1481eb4[];   // 0x01481eb4  final vtable (+0x00)
+extern "C" char g_1481e98[];   // 0x01481e98  final vtable (+0x04)
+extern "C" char g_1481e48[];   // 0x01481e48  cGonzagoSubsystem final vtable (+0x08)
+extern "C" char g_1481e44[];   // 0x01481e44  RefCountTemplateInt final vtable (+0x0c)
+extern "C" char g_1481e2c[];   // 0x01481e2c  cStringTokenTranslator final vtable (+0x24)
 
 namespace SP {
-class cIGonzagoSubsystem { public: virtual void GonzagoSlot0(); };
-struct RefCountTemplateInt { virtual void RefSlot0(); int mnRefCount; };
-class cGonzagoSubsystem : public cIGonzagoSubsystem, public RefCountTemplateInt { public:
+class cGonzagoSubsystem { public:
+    const void* mpVtblGonzago;               // +0x00
+    const void* mpVtblRefCount;              // +0x04
+    int mnRefCount;                          // +0x08
     int mPreModeTransitionState;
     int mPostModeTransitionState;
     int mCurrentTransition;
@@ -210,28 +211,22 @@ class cGonzagoSubsystem : public cIGonzagoSubsystem, public RefCountTemplateInt 
     cGonzagoSubsystem();                     // 0x00b5b960
 };
 class cStringTokenTranslator { public:
-    virtual void TokenSlot0();
+    const void* mpVtbl;                      // +0x00
     int mnRefCount;
     cStringTokenTranslator();                // 0x006b5870
 };
 }  // namespace SP
 
 // ------------------------------------------------------------------ the class
-class cUITimelineSubsystem
-    : public ITimelineIfc0, public ITimelineIfc1, public SP::cGonzagoSubsystem,
-      public SP::cStringTokenTranslator {
+class cUITimelineSubsystem {
 public:
     cUITimelineSubsystem();
     void Reset();                            // 0x00e43280
-    virtual void Ifc0Slot0();
-    virtual void Ifc0Slot1();
-    virtual void Ifc1Slot0();
-    virtual void Ifc1Slot1();
-    virtual void Ifc1Slot2();
-    virtual void GonzagoSlot0();
-    virtual void RefSlot0();
-    virtual void TokenSlot0();
 
+    const void* mpVtbl0;                     // +0x000
+    const void* mpVtbl1;                     // +0x004
+    SP::cGonzagoSubsystem mGonzago;          // +0x008
+    SP::cStringTokenTranslator mTranslator;  // +0x024
     uint32_t m02c, m030, m034, m038, m03c, m040, m044, m048, m04c, m050, m054, m058, m05c,
         m060, m064;                          // +0x02c
     uint32_t m068, m06c, m070, m074;         // +0x068
@@ -312,8 +307,9 @@ public:
         mStr6e4, mStr6f4;                    // +0x5d4
 };
 
+// @ 0x00e43830
 cUITimelineSubsystem::cUITimelineSubsystem()
-    : m02c(0), m030(0), m034(0), m038(0), m03c(0), m040(0), m044(0), m048(0), m04c(0),
+    : mpVtbl0(g_13eb384), mpVtbl1(g_14426a0), m02c(0), m030(0), m034(0), m038(0), m03c(0), m040(0), m044(0), m048(0), m04c(0),
       m050(0), m054(0), m058(0), m05c(0), m060(0), m064(0),
       m068(0), m06c(0), m070(0), m074(0),
       m088(0.0f), m08c(0.0f), m090(0.0f), m094(0.0f), m098(0.0f), m09c(0.0f), m0a0(0.0f),
@@ -357,6 +353,11 @@ cUITimelineSubsystem::cUITimelineSubsystem()
       m580(0), m584(0), m588(0), m58c(0), m590(0), m594(0), m598(0), m59c(0), m5a0(0),
       m5a4(0), m5a8(0), m5ac(0), m5b0(0), m5b4(0), m5b8(0), m5bc(0), m5c0(0), m5c4(0),
       m5c8(0), m5cc(0), m5d0(0) {
+    mTranslator.mpVtbl = g_1481e2c;
+    mpVtbl0 = g_1481eb4;
+    mpVtbl1 = g_1481e98;
+    mGonzago.mpVtblGonzago = g_1481e48;
+    mGonzago.mpVtblRefCount = g_1481e44;
 }
 
 // ------------------------------------------------------------------ page interface
