@@ -36,7 +36,7 @@ struct MC {
     bool  f_00bb9c00();                  // 0x00bb9c00
     bool  f_00bb9bd0();                  // 0x00bb9bd0
     void  f_00b962d0(void* src);         // 0x00b962d0
-    void  f_00bb1080();                  // 0x00bb1080
+    void  f_00bb1080(void* pPos, void* pQuery, void* pOut);   // 0x00bb1080 (ret 12)
     void  f_00c344f0(void* a, int b);    // 0x00c344f0
     void  f_00ae6970();                  // 0x00ae6970  vector dtor
     void  f_009a9600(void* root);        // 0x009a9600  rbtree nuke
@@ -53,7 +53,7 @@ struct MC {
     void  f_0093a1a0(int units);         // 0x0093a1a0  Stopwatch::SetUnits
     void  f_00b32250(unsigned id);       // 0x00b32250  DecPauseGate
     void* f_008105b0(unsigned id, int b);// 0x008105b0  FindWindowByID
-    void* f_00c8b360(void* a, void* b);  // 0x00c8b360  StarManager::Query
+    void* f_00c8b360();                  // 0x00c8b360  cStar::GetPosition (ecx only)
 };
 extern float    g_14853bc;      // 0x014853bc
 extern float    g_13eb1bc;      // 0x013eb1bc
@@ -244,9 +244,8 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
     q.mField14 = g_13eb1bc;
     q.mField10 = radius;
 
-    void* found = ((MC*)sm)->f_00c8b360(&q, &mNearbyEmpireStars);
-    if (found != 0)
-        ((MC*)found)->f_00bb1080();
+    void* pos = ((MC*)empire)->f_00c8b360();
+    ((MC*)FUN_00b3d2a0())->f_00bb1080(pos, &q, &mNearbyEmpireStars);
 }
 
 // @ 0x00fe6dc0
@@ -308,11 +307,9 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
         if (count > 0) {
             for (int i = 0; i < count; ++i) {
                 void* planet = begin[i];
-                __int64 n = 0;
                 void* p = *(void**)((char*)planet + 0x134);
-                n = (*(uint32_t*)((char*)planet + 0x138) - *(uint32_t*)((char*)planet + 0x134));
-                (void)n;
-                int cnt2 = (int)(n / 0x2c);
+                int n = (int)(*(uint32_t*)((char*)planet + 0x138) - *(uint32_t*)((char*)planet + 0x134));
+                int cnt2 = n / 0x2c;
                 for (int j = 0; j < cnt2; ++j) {
                     uint32_t vv = *(uint32_t*)((char*)p + j * 0x2c);
                     if (vv == gLoyaltyBoostEntryType)
