@@ -1,0 +1,2 @@
+01601760 sMathRandom
+01473c70 kTen
