@@ -10,6 +10,8 @@ extern "C" char g_145a158[];
 extern "C" char g_145a164[];
 extern "C" char g_145a184[];
 extern "C" char g_1566000[];
+extern "C" char g_1459be5[];   // "Interaction History:\n"
+extern "C" char g_1459bd0[];   // ""
 extern "C" char g_15661a8[];
 
 #include "EA/IO/StreamAdapter.h"
@@ -22,6 +24,10 @@ extern "C" char g_15661a8[];
 #include <string.h>
 #include <xmmintrin.h>
 #include "SP/cInteractionAgent.h"
+#include "SP/cVarListSerializer.h"
+#include "SP/cDataSerializerGeneric.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "eastl/string.h"
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -420,6 +426,12 @@ struct CargoItem {
     u8              mPad18[0x64];                   // +0x18
     SpeciesProfile* mpSpeciesProfile;               // +0x7c
 };
+struct tStringAssign_s00ac {
+    void assign(const char* pBegin, const char* pEnd);      // 0x00454cb0
+};
+struct PtrVec_ac0570 {
+    void DoInsertValue(int* pos, int** value);      // 0x00aea5d0
+};
 struct ThiscallStub {
     void Object_Cast(int* entity);                  // 0xac0570
     int  FUN_00ac05d0(int classId);                 // 0xac05d0
@@ -505,9 +517,6 @@ struct CAnim {
 // ---- items of slice s00ac8d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_006bb5d0(void);                          // 0x6bb5d0
 extern int DAT_0164dc58;
-extern "C" void SP_cVarListSerializer_ctor(void* self, void* a, void* b, int c);  // 0x692f90
-extern "C" char SP_cVarListSerializer_Serialize(void* self, void* p);              // 0x692900
-extern "C" char FUN_00ac0730(void* a, void* b);               // 0xac0730
 extern float DAT_0167a390, DAT_0167a394, DAT_0167a398;
 extern int   DAT_01565ce0, DAT_01565ce4, DAT_01565ce8;
 extern int   DAT_01565cec, DAT_01565cf0, DAT_01565cf8;
@@ -721,9 +730,9 @@ struct String16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    void RangeInitialize(const wchar_t* p);                 // 0x00579a90
 };
 String16 __cdecl FUN_0093c5a0(const char* s, int len);   // EA::ConvertToString16
-String16 __cdecl FUN_00579a90(const wchar_t* s);         // RangeInitialize(empty)
 static void destroy16(String16& s) {
     if (s.mpBegin && (((char*)s.mpEnd - (char*)s.mpBegin) & ~1) > 2)
         operator delete[](s.mpBegin);
@@ -1046,8 +1055,7 @@ bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
 // @ 0x00ac0270
 void __fastcall FUN_00ac0270(int self, void* str)
 {
-    extern void __cdecl ebg_string_assign(void*, const char*, const char*); // 0x454cb0
-    ebg_string_assign(str, (const char*)VBASE_01459be5, (const char*)VBASE_01459bd0);
+    ((tStringAssign_s00ac*)str)->assign(g_1459be5, g_1459bd0);
     int cur    = *(int*)(self + 0x20);
     int last   = *(int*)(self + 0x24);
     int capEnd = *(int*)(self + 0x2c);
@@ -1088,8 +1096,7 @@ void ThiscallStub::Object_Cast(int* entity)
                 ((void(__fastcall*)(void*))(*(void***)entity)[0])(entity);
         }
     } else {
-        extern void __cdecl FUN_00aea5d0(int, void*, int*); // 0xaea5d0 DoInsertPtr
-        FUN_00aea5d0((int)begin, (void*)(self + 1), (int*)&entity);
+        ((PtrVec_ac0570*)(self + 1))->DoInsertValue(begin, &entity);
     }
     if (entity != 0)
         ((void(__fastcall*)(void*))(*(void***)entity)[1])(entity);
@@ -1511,7 +1518,6 @@ int FUN_00ac8fa0(int* p, int a, int b)
 }
 
 // @ 0x00ac9040
-struct SP_cVarListSerializer { uchar mBytes[0xa14]; };
 void FUN_00ac9040(int* self, int** arr)
 {
     int* first = arr[0];
@@ -1526,9 +1532,8 @@ void FUN_00ac9040(int* self, int** arr)
         void* stream2 = (*(void* (__thiscall**)(int*))((char*)VT(q2) + 0x18))(q2);
         WriteUint32v(stream2, it, 1, 0);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
-        SP_cVarListSerializer srl;
-        SP_cVarListSerializer_ctor(&srl, (uchar*)it + 4, (void*)g_1566000, 0x1a80d26);
-        SP_cVarListSerializer_Serialize(&srl, self);
+        SP::cVarListSerializer srl((uchar*)it + 4, (SP::cDataSerializerGeneric*)g_1566000, 0x1a80d26);
+        srl.Serialize(*(SP::cIObjectDatabaseOStream*)self);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
         it += 8;
     }
@@ -1586,7 +1591,7 @@ void* S28::FUN_00ac9200(S28* s)
 }
 
 // @ 0x00ac93c0
-void FUN_00ac93c0(int base, int start, int idx, int* value)
+void FUN_00ac93c0(int base, int start, int idx, int* value, SortValue cmp)
 {
     int i = idx;
     while (start < i) {
@@ -1598,7 +1603,7 @@ void FUN_00ac93c0(int base, int start, int idx, int* value)
         void* a;
         if (e == 0) a = 0;
         else a = (char*)e + 0x120;
-        if (!FUN_00ac0730(a, b)) break;
+        if (!cmp.FUN_00ac0730(a, b)) break;
         RCObj* pv = *(RCObj**)(base + parent * 4);
         RCObj* pi = *(RCObj**)(base + i * 4);
         if (pv != pi) {
@@ -1959,9 +1964,8 @@ void FUN_00ac9df0(int* self, int* p)
         int nv = *node;
         WriteUint32((void*)(*(void* (__thiscall**)(int*))((char*)VT(q) + 0x18))(q), &nv, 1, 0);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
-        char srl[0xa14];
-        SP_cVarListSerializer_ctor(srl, node + 1, (void*)0x15661a8, 0x1a80d26);
-        SP_cVarListSerializer_Serialize(srl, self);
+        SP::cVarListSerializer srl(node + 1, (SP::cDataSerializerGeneric*)g_15661a8, 0x1a80d26);
+        srl.Serialize(*(SP::cIObjectDatabaseOStream*)self);
         (*(void (__thiscall**)(int*))((char*)VT(self) + 0x1c))(self);
         node = (int*)node[0x1a];
         while (!node) {
@@ -2571,7 +2575,15 @@ char FUN_00acb1b0(int* obj, int p2, int p3)
     int* ht = (int*)p3;
     if (ht[3] == 0) return 1;
     char ok = 1;
-    String16 s = p2 ? FUN_0093c5a0((const char*)p2, -1) : FUN_00579a90(0);
+    String16 s;
+    if (p2) {
+        s = FUN_0093c5a0((const char*)p2, -1);
+    } else {
+        s.mpBegin = 0;
+        s.mpEnd = 0;
+        s.mpCapacity = 0;
+        s.RangeInitialize(0);
+    }
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
     int* buckets = (int*)ht[1];
@@ -2608,7 +2620,15 @@ char FUN_00acb340(int* obj, int p2, int* p3)
     Archive* ar = (Archive*)obj;
     if (p3[0] == p3[1]) return 1;
     char ok = 1;
-    String16 s = p2 ? FUN_0093c5a0((const char*)p2, -1) : FUN_00579a90(0);
+    String16 s;
+    if (p2) {
+        s = FUN_0093c5a0((const char*)p2, -1);
+    } else {
+        s.mpBegin = 0;
+        s.mpEnd = 0;
+        s.mpCapacity = 0;
+        s.RangeInitialize(0);
+    }
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
     uchar* end = (uchar*)p3[1];
@@ -2811,7 +2831,15 @@ char FUN_00acbc10(int* obj, int p2, int p3)
     int* ht = (int*)p3;
     if (ht[3] == 0) return 1;
     char ok = 1;
-    String16 s = p2 ? FUN_0093c5a0((const char*)p2, -1) : FUN_00579a90(0);
+    String16 s;
+    if (p2) {
+        s = FUN_0093c5a0((const char*)p2, -1);
+    } else {
+        s.mpBegin = 0;
+        s.mpEnd = 0;
+        s.mpCapacity = 0;
+        s.RangeInitialize(0);
+    }
     const wchar_t* nm = s.mpBegin == s.mpEnd ? DAT_013f6254 : s.mpBegin;
     ar->v0(nm);
     int* buckets = (int*)ht[1];
