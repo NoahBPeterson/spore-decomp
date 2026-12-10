@@ -5584,7 +5584,9 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             xf.rev = 0;
             xf.pos = g_defaultPos;
             xf.scale = 1.0f;
-            xf.m = g_identityBasisRender;
+            xf.m.row0 = RenderVec3(g_identityBasisRender.row0.x, g_identityBasisRender.row0.y, g_identityBasisRender.row0.z);
+            xf.m.row1 = RenderVec3(g_identityBasisRender.row1.x, g_identityBasisRender.row1.y, g_identityBasisRender.row1.z);
+            xf.m.row2 = RenderVec3(g_identityBasisRender.row2.x, g_identityBasisRender.row2.y, g_identityBasisRender.row2.z);
             mpViewer->SetXForm(&xf);
 
             float theta, phi, radius;
