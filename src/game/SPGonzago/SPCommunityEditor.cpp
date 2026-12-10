@@ -33,6 +33,7 @@
 #include "SP/cTribeTool.h"
 #include "SP/cVehicle.h"
 #include "SP/SlotMessage.h"
+#include "sse_helpers.h"
 #include "SP/cRelationshipManager.h"
 using SP::cGameData;
 using SP::cSPPaletteUI;
@@ -1322,7 +1323,7 @@ class ITreeObj_s00d0_c760 {
 public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual const SP::tVec3* GetPosition();   // +0x2c
     virtual void v30(); virtual void v34();
     virtual void SetPosition(const SP::tVec3* pPos);     // +0x38
     virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
@@ -5887,13 +5888,49 @@ void __fastcall FUN_00d0c010(cCommunityEditor_s00d0_b090* this_)
 }  // namespace SP
 
 // @ 0x00d0c5b0
+extern "C" float g_13f9ea0;                              // 0.012f, seconds per millisecond step
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pHeader); }   // 0x00921880
 namespace SP {
-void __fastcall FUN_00d0c5b0(cCommunityEditor_s00d0_c010* this_, int unused, int param)
+// moves pPos toward pTarget by the fraction t
+static __forceinline void Blend(tVec3* pPos, const tVec3* pTarget, float t)
+{
+    pPos->mZ = (pTarget->mZ - pPos->mZ) * t + pPos->mZ;
+    pPos->mY = (pTarget->mY - pPos->mY) * t + pPos->mY;
+    pPos->mX = (pTarget->mX - pPos->mX) * t + pPos->mX;
+}
+void __fastcall FUN_00d0c5b0(cCommunityEditor_s00d0_c010* this_, int unused, unsigned int param)
 {
     (void)unused;
-    if (!this_)
-        return;
-    (void)param;
+    float t = SseClamp01((float)param * g_13f9ea0);
+    RBNode* const pEnd = (RBNode*)&this_->mTree.mHeader;
+    tObjNode* pNode = (tObjNode*)this_->mTree.mHeader.mpLeft;
+    RBNode* pNext;
+    while (pNode != pEnd) {
+        ITreeObj_s00d0_c760* pObject = pNode->mpObject;
+        if (pObject) {
+            tVec3 start = { pNode->mPosition.mX, pNode->mPosition.mY, pNode->mPosition.mZ };
+            const tVec3* pCurrent = pObject->GetPosition();
+            tVec3 pos;
+            pos.mX = pCurrent->mX;
+            pos.mY = pCurrent->mY;
+            pos.mZ = pCurrent->mZ;
+            Blend(&pos, &start, t);
+            float dx = pos.mX - start.mX;
+            float dy = pos.mY - start.mY;
+            float dz = pos.mZ - start.mZ;
+            if (dz * dz + dy * dy + dx * dx <= 0.25f) {
+                pos = start;
+                --this_->mTree.mCount;
+                pNext = RBTreeIncrement(pNode);
+                eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pEnd);
+                operator_delete__(pNode);
+                pNode = (tObjNode*)pNext;
+            } else {
+                pNode = (tObjNode*)RBTreeIncrement(pNode);
+            }
+            pObject->SetPosition(&pos);
+        }
+    }
 }
 }  // namespace SP
 
