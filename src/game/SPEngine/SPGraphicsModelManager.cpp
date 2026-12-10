@@ -2867,7 +2867,6 @@ extern "C" void  DestroyRange_mw(void* a, void* b);                   // 0x0070f
 extern "C" void  SortWithCmp_mw(void* range, void* cmp);              // 0x0073bd60
 extern "C" int   Cmp_mw(void* a, void* b);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
-extern "C" void  FinishBackgroundLoad_mw(void* self, void* entry);    // 0x00751560
 extern "C" int  ChunkFind_lq(void* p, void* a, void* b);              // 0x00745560
 extern "C" void StartFeedbackJobs_lq(void* self, void** range);       // 0x0074fea0
 extern "C" void helper_50180_lq(void* dst, void* a);                  // 0x00750180
@@ -2916,6 +2915,11 @@ struct cJob_mw {
   void Wait();       // 0x006926b0
   void GetStatus();  // 0x00690120 (Release is used here in practice)
   void Release();    // 0x00690120
+};
+struct LoadEntry_mw;
+struct LoadOwner_mw {
+  void FinishBackgroundLoad(LoadEntry_mw* entry);   // 0x00751560
+  void ProcessEntry(LoadEntry_mw* entry);           // 0x00753270
 };
 struct LoadEntry_mw {
   MwModel_mw* mpModel;   // +0x00
@@ -8075,12 +8079,10 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
 }  // namespace SP
 
 // @ 0x00751560
-namespace SP {
-void cModelWorld_FinishBackgroundLoad(void* self)
+void LoadOwner_mw::FinishBackgroundLoad(LoadEntry_mw* entry)
 {
-  (void)self;
+  (void)entry;   // stub: body (1475 bytes) not yet reconstructed
 }
-}  // namespace SP
 
 // @ 0x00751b30
 namespace SP {
@@ -8154,7 +8156,7 @@ void cEffectsRenderer_RenderMainEffectsLayer(void* self)
 }  // namespace SP
 
 // @ 0x00753270
-void FUN_00753270(void* self, LoadEntry_mw* entry)
+void LoadOwner_mw::ProcessEntry(LoadEntry_mw* entry)
 {
   MwModel_mw* model = entry->mpModel;
   if (model != 0)
@@ -8201,7 +8203,7 @@ void FUN_00753270(void* self, LoadEntry_mw* entry)
       }
     }
 
-    FinishBackgroundLoad_mw(self, entry);
+    FinishBackgroundLoad(entry);
     DestroyRange_mw(scratch[0], scratch[1]);
     if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
       operator_delete__(scratch[0]);
@@ -8246,9 +8248,10 @@ inline MWGroupFixedVecStorage::~MWGroupFixedVecStorage()
 }
 
 // @ 0x00753630
-void FUN_00753630(void* self, void* param)
+struct LoadQueueSelf_mw { void FUN_00753630(void* param); };   // 0x00753630
+void LoadQueueSelf_mw::FUN_00753630(void* param)
 {
-  char* base = (char*)self;
+  char* base = (char*)this;
   for (;;) {
     // Phase 1: look for a free / matching slot among the 8 fixed ones.
     QueueSlot_lq* found = 0;
@@ -8264,7 +8267,7 @@ void FUN_00753630(void* self, void* param)
           if (range[0] != *(int*)(base + 0x29c)) {
             StartFeedbackJobs_lq(found, (void**)range[0]);
             helper_50180_lq((char*)base + 0x284, &range[0]);
-            FUN_00753270(*(void**)base, (LoadEntry_mw*)found);
+            (*(LoadOwner_mw**)base)->ProcessEntry((LoadEntry_mw*)found);
           }
         }
         return;
@@ -8291,7 +8294,7 @@ void FUN_00753630(void* self, void* param)
 
       if (found->m1c == 0)
         break;
-      FUN_00753270(*(void**)base, (LoadEntry_mw*)found);
+      (*(LoadOwner_mw**)base)->ProcessEntry((LoadEntry_mw*)found);
       if (found->m1c == 0)
         break;
     } while (true);
