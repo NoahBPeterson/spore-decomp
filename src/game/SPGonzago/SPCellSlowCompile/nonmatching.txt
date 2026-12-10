@@ -8,25 +8,6 @@
 00e84600 362 FUN_00e84600: the three-way launch branch (a1->payload 1000, a1==0&&a6==0->ref-swap a7 at +0x94 with payload a9, a6!=0->payload a1) with the 0x9c "App" cEditorLaunch allocation, +0x20/+0xc/+0x10/14/18/+0x90/+0x60 fields, +0x34..+0x3d/+0x64 flags, 0x5a9200 launch and vtbl[8], then the 0x40 registration message (vtables 0x13eb90c/0x13eb844, interlocked +4 store, +0x30=0x90a03fdf, +8=payload, +0x18=1, MessageServer vtbl[0x18]) is reconstructed; 454 vs 482 bytes: the inlined interlocked refcount store (xchg) and several field-store orderings differ.
 00e847f0 48 cString8::FUN_00e847f0: the eastl::basic_string range construction (zero begin/end/cap, src[0]/src[1] range, 0x475ab0 RangeInitialize(count+1), 0x11e0744 memcpy, +4 end write, NUL, mKey0/mKey1 from key) is reconstructed; 89 vs 91 bytes is a register-allocation coin flip (the original keeps end in ebx / begin in ebp and spills end across the memcpy, this source swaps ebx/ebp) plus the add esp,0xc scheduling.
 00e84850 78 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 90 bytes - layout-name range init: the zero fill, RangeInitialize(len+1), memcpy(mpBegin,first,len), end pointer, NUL and the +0x10/+0x14 copies all match, but retail spills last and the length into the dead argument slot and a push-ecx scratch slot (and caches first/last in ebx/eax) which this source shape does not reproduce (90 vs 97).
-
-004e1780 - /Od /Ob1 /MD /Gy /TP: inline: written as the recursive destroy loop with the scalar-deleting-destructor flag test (delete never runs); /Od original not rebuilt, behaviour the same
-
-00e82520 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: regalloc: retail takes r, hi, lo in xmm0-xmm2 (custom convention) and g, b on the stack; ours is an ordinary 5-argument cdecl function with the same arithmetic
-
-00e82a10 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: schedule: same world-visibility switch and calls; case arms are laid out in a different order
-
-00e82e00 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: frame: same texture bump-map build; frame is 0xc smaller, hoisted gOne clamp bound and the final error call is a tail jump
-
-00e83040 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: regalloc: same grid-to-ARGB pack; retail passes the packer's first three floats in xmm registers
-
-00e831d0 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: regalloc: same normal-map read-back; x87 temporaries scheduled differently
-
-00e836f0 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: inline: same curve min/max query; Release is merged into one tail
-
-00e837c0 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: inline: same piecewise-linear curve evaluation; retail repeats the Release at each exit
-
-00e84bf0 - /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: other: same eviction loop; only add eax,-5 vs sub eax,5 differs (the time is truncated to int before the 64-bit compare)
-
-00e84e40 - /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: frame: same vsnprintf, string copy, map insert and time store; retail keeps ebp/ebx as string pointers and a 0x110 frame
-
-00e84f30 - /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: inline: same constraint vector build, ObjectTemplateDB query and result copy; temporaries differ
+00e84a20 29 regalloc: StrTree::FUN_00e84a20 now takes ecx=tree and (out, key, flag) with ret 0xc like retail: the descend over eastl::Compare, the RBTreeDecrement step and the node insert via 00e84990 are all present; 215 vs 244 bytes, the key length is hoisted and the registers differ.
+00e84c80 4 regalloc: StrTree::FUN_00e84c80 (hinted insert, ret 0x10) now has the real body: end/begin hint goes to 00e84a20 or 00e84990, otherwise the RBTreeIncrement neighbour check with 00812210; 266 vs 262 bytes.
+00e84d90 19 regalloc: StrTree::FUN_00e84d90 (find-or-insert, ret 4) calls 00b19cb0 LowerBound, 00812210, builds the key string with 00e847f0, inserts via 00e84c80 and frees the temp; 185 vs 166 bytes.
