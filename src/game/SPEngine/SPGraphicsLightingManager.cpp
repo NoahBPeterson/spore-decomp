@@ -1635,11 +1635,8 @@ extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void*);
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
 extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
-extern "C" void  __cdecl Pool_26840(void*, int);     // 0x00926840
-extern "C" void* __cdecl Pool_26c20(void*, unsigned, int); // 0x00926c20
 extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
 extern void* g_poolHookList;   // 0x01668ec0
-typedef void (__thiscall* PoolCreateSegmentFn)(void*, unsigned*, unsigned, int, int, unsigned, unsigned);
 struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18
@@ -1676,6 +1673,9 @@ struct MemPool {
     uint8_t   mCSStorage[0x24];         // +0x4e8..+0x50b
     uint8_t   mHooked;                  // +0x50c
 
+    void  SetTopAndLink(uint32_t* chunk, char link); // 0x00926840
+    uint32_t* NewSegment(unsigned size, char isMapped); // 0x00926c20
+    bool  CreateSegment(int core, unsigned size, char, char, int, int); // 0x00927140
     void  Init(int, int, int, int, int, int);       // 0x00927860
     void* Alloc(unsigned);                          // 0x009272c0
     void  ShrinkHeap();                             // 0x00927700
@@ -1685,9 +1685,9 @@ struct MemPool {
     void  Release(int param);                       // 0x009276c0
     static MemPool* Create(int, int, int, int, int, int);
 };
-static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned n, bool fresh)
+// cuts `n` bytes off the front of `chunk` (`size` bytes) and gives the rest back: as the new top, or to the unsorted bin
+static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
 {
-    uint32_t size = chunk[1] & 0x7ffffff8;
     if (n < size) {
         chunk[1] = n | 1;
         uint32_t* rem = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + n);
@@ -1695,19 +1695,18 @@ static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned n, 
         rem[0] = n;
         rem[1] = size;
         *reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(rem) + size) = size;
-        uint32_t* top = self->mTopChunk;
-        if (fresh) {
+        if (isTop) {
             self->mTopChunk = rem;
             rem[3] = reinterpret_cast<uint32_t>(rem);
-            *reinterpret_cast<uint32_t*>(top + 8) = *reinterpret_cast<uint32_t*>(top + 0xc);
+            self->mTopChunk[2] = self->mTopChunk[3];
             if (self->mTopFlag == 0)
-                self->mTopLimit = ((top[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(top);
+                self->mTopLimit = ((self->mTopChunk[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(self->mTopChunk);
         } else {
-            uint32_t tail = self->mBinHeaders[3];
+            uint32_t* tail = reinterpret_cast<uint32_t*>(self->mBinHeaders[3]);
             rem[2] = reinterpret_cast<uint32_t>(self->mBinHeaders);
-            rem[3] = tail;
+            rem[3] = reinterpret_cast<uint32_t>(tail);
             self->mBinHeaders[3] = reinterpret_cast<uint32_t>(rem);
-            *reinterpret_cast<uint32_t*>(tail + 8) = reinterpret_cast<uint32_t>(rem);
+            tail[2] = reinterpret_cast<uint32_t>(rem);
         }
     }
     return chunk;
@@ -4479,6 +4478,7 @@ void* MemPool::Alloc(unsigned n)
     uint32_t got = 0;
     bool fresh = false;
     uint32_t* chunk = 0;
+    uint32_t size = 0;
 
     if (seg != sentinel) {
         do {
@@ -4487,7 +4487,7 @@ void* MemPool::Alloc(unsigned n)
                 if (n < mMinAlloc)
                     got = mMinAlloc;
                 uint32_t avail = seg[2] - seg[1];
-                if (avail < got)
+                if (got > avail)
                     got = avail;
                 if (VirtualAlloc(reinterpret_cast<void*>(seg[1] + reinterpret_cast<uint32_t>(seg)), got, 0x1000, 4) == 0)
                     seg[2] = seg[1];
@@ -4498,7 +4498,7 @@ void* MemPool::Alloc(unsigned n)
 
         if (seg != sentinel) {
             uint32_t used = seg[1];
-            uint32_t size = got;
+            size = got;
             if (used != 0) {
                 uint32_t* prev = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0x10);
                 if ((*reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0xc) & 1) == 0) {
@@ -4529,7 +4529,7 @@ void* MemPool::Alloc(unsigned n)
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
-                Pool_26840(chunk, 1);
+                SetTopAndLink(chunk, 1);
                 fresh = true;
             }
             seg[1] += got;
@@ -4537,13 +4537,14 @@ void* MemPool::Alloc(unsigned n)
     }
 
     if (chunk == 0) {
-        chunk = static_cast<uint32_t*>(Pool_26c20(this, n, 0));
+        chunk = NewSegment(n, 0);
         if (chunk == 0)
             return 0;
-        Pool_26840(chunk, 1);
+        SetTopAndLink(chunk, 1);
+        size = chunk[1] & 0x7ffffff8;
         fresh = true;
     }
-    return PoolFinishChunk(this, chunk, n, fresh);
+    return PoolFinishChunk(this, chunk, size, n, fresh);
 }
 
 // @ 0x009274d0
@@ -4598,7 +4599,7 @@ bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
         }
     }
     if (a != 0 || b != 0)
-        reinterpret_cast<PoolCreateSegmentFn>(0x00927140)(this, reinterpret_cast<unsigned*>(a), static_cast<unsigned>(b), c, d, e, f);
+        CreateSegment(a, static_cast<unsigned>(b), c, d, e, f);
     if (mHooked == 0) {
         mHooked = 1;
         for (void** p = static_cast<void**>(g_poolHookList); p != 0; p = static_cast<void**>(p[2]))
