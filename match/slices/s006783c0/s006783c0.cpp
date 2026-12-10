@@ -51,6 +51,7 @@ extern "C" void* __cdecl FUN_0082f630();                                 // 0x00
 extern "C" void __cdecl FUN_00678310(void* text, void* w, char flag);    // 0x00678310
 extern "C" unsigned __cdecl GetRecorderState();                          // 0x00435e90
 extern "C" void __cdecl RecordEvent2(unsigned id, unsigned state);       // 0x00435ed0
+extern "C" float g_13eb1bc;    // 0x013eb1bc = -1.0f
 extern float g_013f9428;   // 0x013f9428 = 0.001f
 
 struct WinText {
@@ -100,7 +101,7 @@ Thunk4* Thunk4::Init(int a, int b, int c, int d) {
     char* t = (char*)this;
     *(int*)(t + 4) = a;
     *(int*)(t + 8) = b;
-    float neg = -1.0f;
+    float neg = g_13eb1bc;
     *(int*)(t + 0xc) = c;
     *(int*)(t + 0x10) = d;
     char* base = t + 0x2c;

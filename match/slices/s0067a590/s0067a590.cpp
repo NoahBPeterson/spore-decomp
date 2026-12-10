@@ -1,6 +1,7 @@
 // Slice s0067a590: UI/HintManager region functions (0x0067a590-0x0067b370).
 // Mostly /O2 with SSE, no /EHsc, no /GS cookie in the big locals.
 #include "../../include/types.h"
+#include <xmmintrin.h>
 
 static inline void** VT(void* p) { return *(void***)p; }
 
@@ -468,6 +469,9 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
 // ===========================================================================
 // ---- [0x0067a880] hint-manager window/timer setup
 // ===========================================================================
+extern "C" void __cdecl FUN_00678670();
+extern "C" void __cdecl FUN_00678910();
+extern "C" float g_1488874, g_13ec480, g_1486374, g_140141c, g_1401418;
 extern "C" void* __cdecl FUN_009512c0();
 extern "C" void* __cdecl FUN_009512d0(int, int, const char*, void*);
 extern "C" void __cdecl FUN_00929da0(void*, void*, void*);
@@ -517,17 +521,17 @@ static void SetTimer_67a880(SmoothRamp** slot, SmoothRamp* nv)
 // @ 0x0067a880
 void HM880::setup()
 {
-    ((Sub1b4*)((char*)this + 0x1b4))->Register((void*)0x678670, this, this ? (char*)this + 8 : 0);
-    ((Sub1b4*)((char*)this + 0x1d8))->Register((void*)0x678910, this, this ? (char*)this + 8 : 0);
-    ((Sub1b4*)((char*)this + 0x1fc))->Register((void*)0x67a850, this, this ? (char*)this + 8 : 0);
-    SetTimer_67a880(&t1, MakeCallout_67a880(0.0f, 0.1f));
-    ((void (__thiscall*)(void*, int, float))VT(t1)[0x40 / 4])(t1, 0, 0.2f);
-    SetTimer_67a880(&t2, MakeCallout_67a880(0.1f, 0.1f));
-    ((void (__thiscall*)(void*, int, float))VT(t2)[0x40 / 4])(t2, 0, 0.8f);
-    SetTimer_67a880(&t3, MakeCallout_67a880(0.1f, 0.1f));
-    ((void (__thiscall*)(void*, int, float))VT(t3)[0x40 / 4])(t3, 0, 0.16f);
-    SetTimer_67a880(&t4, MakeCallout_67a880(0.1f, 0.1f));
-    ((void (__thiscall*)(void*, int, float))VT(t4)[0x40 / 4])(t4, 0, 0.48f);
+    ((Sub1b4*)((char*)this + 0x1b4))->Register((void*)FUN_00678670, this, this ? (char*)this + 8 : 0);
+    ((Sub1b4*)((char*)this + 0x1d8))->Register((void*)FUN_00678910, this, this ? (char*)this + 8 : 0);
+    ((Sub1b4*)((char*)this + 0x1fc))->Register((void*)cb_67a850, this, this ? (char*)this + 8 : 0);
+    SetTimer_67a880(&t1, MakeCallout_67a880(0.0f, g_1488874));
+    ((void (__thiscall*)(void*, int, float))VT(t1)[0x40 / 4])(t1, 0, g_13ec480);
+    SetTimer_67a880(&t2, MakeCallout_67a880(g_1488874, g_1488874));
+    ((void (__thiscall*)(void*, int, float))VT(t2)[0x40 / 4])(t2, 0, g_1486374);
+    SetTimer_67a880(&t3, MakeCallout_67a880(g_1488874, g_1488874));
+    ((void (__thiscall*)(void*, int, float))VT(t3)[0x40 / 4])(t3, 0, g_140141c);
+    SetTimer_67a880(&t4, MakeCallout_67a880(g_1488874, g_1488874));
+    ((void (__thiscall*)(void*, int, float))VT(t4)[0x40 / 4])(t4, 0, g_1401418);
     Start();
     void* ms = MessageServer();
     ((void (__thiscall*)(void*, void*, int))VT(ms)[0x20 / 4])(ms, (char*)this + 0xc, 0x670eccd);
@@ -611,7 +615,9 @@ void HMAdd::add(int a, int b, int c, int d, int* p6, float f7, float f8, float f
 // ===========================================================================
 // ---- [0x0067ad00] cUIHints::UpdateVisibleHint
 // ===========================================================================
-extern "C" float __cdecl sinf_f(float);
+extern "C" double __cdecl sin(double);
+#pragma intrinsic(sin)
+extern "C" float g_1473c70, g_1485720, g_1471064, g_13f2100;
 
 struct LayoutD {
     void* FindWindowByID(unsigned int id, int mode);   // 0x008105b0
@@ -628,6 +634,7 @@ struct cUIHintsD {
     void update(int b, float dt);
 };
 
+#pragma float_control(precise, off, push)
 // @ 0x0067ad00
 void cUIHintsD::update(int b, float dt)
 {
@@ -639,20 +646,20 @@ void cUIHintsD::update(int b, float dt)
         if (win) {
             dt = f50 + dt;
             f50 = dt;
-            float s = sinf_f(dt * 10.0f);
-            int alpha = (int)(((s + 1.0f) * 0.5f) * 255.0f);
-            unsigned arg = (unsigned)(alpha << 24) | 0xffffff;
+            float s = (float)sin((double)(dt * g_1473c70));
+            int alpha = (int)(((s + g_1485720) * g_1471064) * g_13f2100);
+            unsigned arg = (unsigned)((unsigned char)alpha << 24) | 0xffffff;
             ((void (__thiscall*)(void*, unsigned))VT(win)[0x5c / 4])(win, arg);
             ((void (__thiscall*)(void*))VT(win)[0x90 / 4])(win);
         }
     }
-    float f = 1.0f;
+    float f = g_1485720;
     int t = *(int*)(b + 0x90);
     if (t == 4)
         f = *(float*)(b + 0x94) / *(float*)(b + 0x54);
     else if ((unsigned)(t - 6) < 2)
-        f = 1.0f - *(float*)(b + 0x94) / *(float*)(b + 0x58);
-    unsigned hi = (unsigned)(int)(long long)(f * 255.0f) << 24;
+        f = g_1485720 - *(float*)(b + 0x94) / *(float*)(b + 0x58);
+    unsigned hi = (unsigned)_mm_cvtss_si32(_mm_set_ss(f * g_13f2100)) << 24;
     void* w1 = p3c->FindWindowByID(0x52432e0, 1);
     void* w2 = p3c->FindWindowByID(0x5244c68, 1);
     void* w3 = p3c->FindWindowByID(0x5244c08, 1);
@@ -661,6 +668,7 @@ void cUIHintsD::update(int b, float dt)
     ((void (__thiscall*)(void*, unsigned))VT(w2)[0x5c / 4])(w2, col);
     ((void (__thiscall*)(void*, unsigned))VT(w3)[0x5c / 4])(w3, col);
 }
+#pragma float_control(pop)
 
 // ===========================================================================
 // ---- [0x0067b030] / [0x0067b370] eastl vector inserts (template instantiations)
