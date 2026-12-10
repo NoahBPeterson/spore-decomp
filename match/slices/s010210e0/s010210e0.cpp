@@ -28,4 +28,3 @@ extern "C" void __cdecl FUN_010210e0(int a4)
     ((C_00c82f00*)(t1015))->FUN_00c82f00();
     return;
 }
-
