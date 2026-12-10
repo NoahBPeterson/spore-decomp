@@ -128,20 +128,20 @@ struct cImportInfo {
   void Dtor();                                            // 0x005f8e40
 };
 struct cImportReader {
-  bool Read();                                            // 0x005fbb00
+  bool Read(FileStream* pStream, cImportInfo* pInfo, int32_t zero);  // 0x005fbb00
 };
-void* __stdcall FUN_005f7930(FileStream* pStream, cImportInfo* pInfo, int32_t zero); // 0x005f7930
-bool __stdcall FUN_004bbe20(uint32_t asset, int32_t zero);                 // 0x004bbe20 SetAssetData
+cImportReader* GetImportReader();                                          // 0x005f7930
+bool __cdecl FUN_004bbe20(uint32_t asset, int32_t zero);                  // 0x004bbe20 SetAssetData
 struct V3Vector {                                          // eastl::sp_vector<V3>
   V3* mpBegin;                                             // +0x00
   V3* mpEnd;                                               // +0x04
   V3* mpEndCapacity;                                       // +0x08
   void Destroy();                                          // 0x00540520
 };
-void* __stdcall FUN_005f7930(V3Vector* pGrid, void* pObj);                 // 0x005f7930 fill helper
 struct cFillResult {
-  void Commit();                                           // 0x005fd260
+  void Commit(V3Vector* pGrid, void* pObj);                // 0x005fd260
 };
+cFillResult* GetFillResult();                              // 0x005f7930
 int32_t __cdecl FUN_00efe870(const V3* pPoint);           // 0x00efe870 FindSurfacePoint
 struct cIconService {
   int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
@@ -197,8 +197,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
     }
     cImportInfo info;
     info.Ctor();
-    cImportReader* pReader = (cImportReader*)FUN_005f7930(&stream, &info, 0);
-    bool bRead = pReader->Read();
+    bool bRead = GetImportReader()->Read(&stream, &info, 0);
     uint32_t asset = bRead ? info.mAsset : 0;
     stream.Close();
     info.Dtor();
@@ -216,8 +215,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
   grid.mpBegin = 0;
   grid.mpEnd = 0;
   grid.mpEndCapacity = 0;
-  cFillResult* pFill = (cFillResult*)FUN_005f7930(&grid, pObj);
-  pFill->Commit();
+  GetFillResult()->Commit(&grid, pObj);
   int32_t count = (int32_t)((uint8_t*)grid.mpEnd - (uint8_t*)grid.mpBegin) / 12;
   if (count == 0) {
     if (grid.mpBegin != 0 && ((int32_t*)grid.mpBegin)[-1] != 0)

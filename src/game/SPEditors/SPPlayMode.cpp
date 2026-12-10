@@ -390,13 +390,18 @@ struct cSPPlayMode_s0062_9c50 {
   void SetBabySitState(uint32_t index);  // 0x0062aa90 (cSPPlayMode::SetBabySitState)
   void SetAllBabySitState();  // 0x0062ab80 (cSPPlayMode::SetAllBabySitState)
 };
-void* __cdecl FUN_0062cb20(const float* p, float a, int b, float c);   // 0x62cb20
-void  __cdecl FUN_0062cb90();                                        // 0x62cb90
+void  __fastcall FUN_0062cb90(void* self);                           // 0x62cb90
 void* __cdecl PropertyManager();                                     // 0x67dd? 
 void* __cdecl ModelManager();                                        // 0x67dd80
 void  __cdecl SetAllBabySitUp(cSPPlayMode_s0062_9c50* m);                       // 0x628? 
 uint32_t __cdecl GetMouthPartIdx(cSPPlayMode_s0062_9c50* m);                    // 0x628a80
-void  __cdecl cSPEditorAnimMgr_GetCreature(char* cm, void* id);      // 0x59ca70
+struct cSPEditorAnimMgr_s0062_9c50 {
+  char* GetCreature(void* id);   // 0x59ca70
+};
+struct EffectMgr_s0062_9c50 {
+  void* LookupEffect(int handle);   // 0x009cab60
+  void RemoveEffect(void* effect);  // 0x009cb460
+};
 struct Mgr029 {
   void* Find(int id);        // 0x9cab60
   void  Remove(void* p);     // 0x9cb460
@@ -438,7 +443,7 @@ struct cSPPlayModeAnimation {
   ~cSPPlayModeAnimation();
 };
 struct HkWorldObject { void removeReference(); };
-struct Bp { void FUN_01083110(int a); };
+struct Bp { void FUN_01083110(char* result, void* entity); };   // 0x01083110 (hkWorld::removeEntity)
 // ---- items of slice s0062abd0 end
 
 // ---- items of slice s0062bb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1265,6 +1270,8 @@ void FUN_00629de0(cSPPlayMode_s0062_9c50* m)
 void StopWalk(cSPPlayMode_s0062_9c50* m, void* a, int b)
 { (void)m; (void)a; (void)b; }
 
+__declspec(noinline) PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x62cb20
+
 // @ 0x0062a230
 void SetBabyPath(cSPPlayMode_s0062_9c50* m, uint32_t id, float x, float y, float z)
 {
@@ -1279,8 +1286,8 @@ void SetBabyPath(cSPPlayMode_s0062_9c50* m, uint32_t id, float x, float y, float
   char* data = *(char**)(c + 0x10);
   if (data == 0) return;
   if (((*(float*)(data + 0x38) != x) || (*(float*)(data + 0x3c) != y)) || z != 0.0f) {
-    FUN_0062cb90();
-    void* t = FUN_0062cb20(&x, 1.0f, 0, 0.5f);
+    FUN_0062cb90(data);
+    void* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, 0.5f);
     *(uint8_t*)((char*)t + 0x2a) = 1;
     (void)t;
   }
@@ -1398,23 +1405,23 @@ void BabyStartSocialCallEffect(cSPPlayMode_s0062_9c50* m)
 // @ 0x0062aa90
 void SetBabySitState(cSPPlayMode_s0062_9c50* m, uint32_t index)
 {
-  char* cm = *(char**)((char*)m + 0x3610);
+  char* cm = *(char**)((char*)m + 0x3614);
   char* vec = *(char**)(cm + 0x36c);
   int n = (*(int*)(cm + 0x370) - (int)vec) / 0x30;
   void* id = (index < (uint32_t)n) ? *(void**)(vec + index * 0x30) : *(void**)vec;
   int off = index * 0x30;
   if (*(int*)(vec + off + 0x2c) != -1) {
-    cSPEditorAnimMgr_GetCreature(*(char**)(cm + 0x360), id);
+    char* creature = (*(cSPEditorAnimMgr_s0062_9c50**)(cm + 0x360))->GetCreature(id);
     int h = *(int*)(vec + off + 0x2c);
     if (h != -1) {
-      Mgr029* mgr = *(Mgr029**)((char*)m + 0x3610);
-      (void)mgr;
-      void* v = 0;
+      EffectMgr_s0062_9c50* effects = *(EffectMgr_s0062_9c50**)(creature + 0x17c);
+      void* v = effects->LookupEffect(h);
       if (v) {
         if (*(void**)((char*)v + 0x8c)) {
           void* o = *(void**)((char*)v + 0x8c);
           ((void(__thiscall*)(void*, int))Vt(o)[3])(o, 1);
         }
+        (*(EffectMgr_s0062_9c50**)(creature + 0x17c))->RemoveEffect(v);
       }
     }
     *(int*)(vec + off + 0x2c) = -1;
@@ -1511,7 +1518,7 @@ void __fastcall FUN_0062b000(void* self)
     char* o = *(char**)(*(unsigned*)(s + 0x3694) + i * 4);
     int x = *(int*)(o + 8);
     char b = 0;
-    ((Bp*)(char*)x)->FUN_01083110((int)&b);
+    ((Bp*)(char*)x)->FUN_01083110(&b, o);
     ((HkWorldObject*)o)->removeReference();
   }
   for (unsigned k = m; k != 0; --k) {

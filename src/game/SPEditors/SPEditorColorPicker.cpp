@@ -648,8 +648,8 @@ bool GetPropertyAsKeyInstance(const cPropertyList_s005a_51c0* list, uint32_t id,
 void* __cdecl FUN_009512c0();
 void* __cdecl FUN_009512d0(unsigned size, unsigned align, const char* name, void* alloc);
 struct WindowRaw { WindowRaw* Ctor(); };            // 0x00962a10 EA::UTFWin::Window::Window
-struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(); };   // 0x00810620
-LayoutMgr* __stdcall GetLayoutManager(unsigned id);   // 0x00805070
+struct LayoutMgr { IWindow_s005a_51c0* GetWorldMainWindow(unsigned id); };   // 0x00810620
+LayoutMgr* GetLayoutManager();   // 0x00805070
 struct EffectSub {
     PV(0) PV(1) PV(2) PV(3)
     virtual IWinProc_s005a_51c0* GetWinProc();               // +0x10
@@ -1176,7 +1176,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
         SetArea(mOriginalArea, false);
 
         if (hasExpansion && mOwner && ((UnkCast*)(EA::COM::IUnknown32_s005a_51c0*)mOwner)->Cast(0xd0d22119)) {
-            IWindow_s005a_51c0* world = GetLayoutManager(0x5b598fa)->GetWorldMainWindow();
+            IWindow_s005a_51c0* world = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
             mWinExpansion = SPUIHelpers::CreateImageWindow(Key3(key4, 0x2f7d0004, keyGroup), Pt2(0.0f, 0.0f), world);
             if (mWinExpansion) {
                 SetExpansionArea(false);

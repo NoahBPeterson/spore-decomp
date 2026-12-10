@@ -374,7 +374,6 @@ float   SnapRollAngle(float a);                                          // 0x00
 bool    IntersectRayPlane(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t);  // 0x0044e640
 bool    IntersectRaySphere(const Vector3* origin, const Vector3* dir, const Vector3* center,
                            float radius, float* t);                      // 0x005a9c40
-void    GetSymmetryAxis(int* axis, float* a, float* b);                  // 0x0044c0e0
 inline bool IntersectRayPlaneInline(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t)
 {
     float denom = Dot(plane->n, *dir);
@@ -487,6 +486,7 @@ struct PileList { void* mpBegin; void* mpEnd; void* mpCapacity; void* mAllocator
 namespace SP {
 class cSPEditorBlock_s005b_5a30 {
 public:
+    void GetDirectionIndices(int& axis, int& a, int& b);   // 0x0044c0e0
     char pad00[0x28];
     cSPEditorModel_s005b_5a30* mEditorModel;               // +0x28
     char pad2c[0x48 - 0x2c];
@@ -1101,8 +1101,8 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             Vector3 handlePos = mBlock->mRotationBallHandle->GetPosition();
             Vector3 center(handlePos.x, mBlock->mPosition.y, mBlock->mPosition.z);
             int symAxis;
-            float symA, symB;
-            GetSymmetryAxis(&symAxis, &symA, &symB);
+            int symA, symB;
+            mBlock->GetDirectionIndices(symAxis, symA, symB);
             ballAxis[symAxis] = 0.0f;
             down = -kUpVector;
             ballOrientation = RotationBetween(down, Normalize(ballAxis));

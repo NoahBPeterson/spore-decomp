@@ -122,6 +122,7 @@ struct cAnimatingCreature_s0062_4fb0 {
 namespace SP {
 class cCreatureCameraDepends_s0062_4fb0 {
 public:
+    void SetLocalExtents();                               // 0x00628100
     tAvatarData_s0062_4fb0 mAvatar;                       // +0x00
     cSPVector3_s0062_4fb0 mTargetCameraPositionOffset;    // +0x5c
     cSPVector3_s0062_4fb0 mActualCameraPositionOffset;    // +0x68
@@ -335,7 +336,7 @@ struct Depends {
 class cCreatureCameraBase : public cICameraController, public IRef2_s0062_5e70 {
 public:
   int padA[2];                 // +0x08
-  char mDependsRaw[0x78];      // +0x10 (cCreatureCameraDepends)
+  SP::cCreatureCameraDepends_s0062_4fb0 mDepends;  // +0x10
   int mCameraInputState;       // +0x88
   int mCameraState;            // +0x8c
   int mCameraMode;             // +0x90
@@ -449,6 +450,10 @@ struct cCreatureCameraBase_s0062_6db0 {
   void InitCameraData();                       // 0x625830
   void InitCreatureData(void* pCreature);      // 0x627060
   void FUN_00627660();                         // 0x627660
+  void UpdateDesiredLookAt();                  // 0x625a90
+  void UpdateVelocity();                       // 0x625bf0
+  void AimTowardsTarget(bool snap);            // 0x625e70
+  void FUN_00625f70();                         // 0x625f70
   cCreatureCameraBase_s0062_6db0();                       // 0x6271f0
   ~cCreatureCameraBase_s0062_6db0();                      // 0x6275d0
 };
@@ -459,11 +464,6 @@ static inline cQuat& platformOrientation(cCreatureCameraBase_s0062_6db0* c) { re
 static inline cQuat& newPlatformOrientation(cCreatureCameraBase_s0062_6db0* c) { return *(cQuat*)((char*)c + 0x114); }
 static inline cVec3& desiredPositionTmp(cCreatureCameraBase_s0062_6db0* c) { return *(cVec3*)((char*)c + 0xdc); }
 static inline cVec3& newPlatformVelSource(cCreatureCameraBase_s0062_6db0* c) { return *(cVec3*)((char*)c + 0x108); }
-void  __cdecl FUN_00625a90_proxy(cCreatureCameraBase_s0062_6db0* c);   // 0x625a90
-void  __cdecl FUN_00625bf0_proxy(cCreatureCameraBase_s0062_6db0* c);   // 0x625bf0
-void  __cdecl FUN_00625f70_proxy(cCreatureCameraBase_s0062_6db0* c);   // 0x625f70
-void  __cdecl AimProxy(cCreatureCameraBase_s0062_6db0* c);             // 0x625e70
-void  __cdecl cCreatureCameraDepends_SetLocalExtents(void* d);  // 0x628100 (__thiscall: ecx = this)
 extern cVec3 gCamLocalPos;  // 0x15f65fc
 extern cVec3 gCamForward;   // 0x15f6774
 extern cVec3 gCamRight;     // 0x15f6720
@@ -631,7 +631,7 @@ public:
     void Update(unsigned ticks, ICameraHelper* pHelper);   // 0x627eb0
     void NormalizeTheta();                      // 0x6252c0
     void UpdateCamera_StandardControl(float dt);// 0x626ee0
-    static void CalculateCameraToWorldMatrix(); // 0x6268a0
+    void CalculateCameraToWorldMatrix();        // 0x6268a0
     void FUN_00627660();  // 0x00627660 (SP::cCreatureCameraBase::FUN_00627660)
 };
 }
@@ -1230,7 +1230,7 @@ void cCreatureCameraBase_s0062_6db0::GetCurrentCameraPosition(float* out)
 void cCreatureCameraBase_s0062_6db0::UpdateCamera_StandardControl(float dt)
 {
   currentPlayerTheta = dt;                 // +0x98 (mCameraData.dt)
-  ((Thiscall1)FUN_00625a90_proxy)(this);
+  UpdateDesiredLookAt();
   float x = desiredLookAtV.x, y = desiredLookAtV.y, z = desiredLookAtV.z;
   desiredLookAt(this).x = x;
   desiredLookAt(this).y = y;
@@ -1238,8 +1238,8 @@ void cCreatureCameraBase_s0062_6db0::UpdateCamera_StandardControl(float dt)
   desiredPositionTmp(this).x = x - gOffX;
   desiredPositionTmp(this).y = y - gOffY;
   desiredPositionTmp(this).z = z - gOffZ;
-  ((Thiscall1)FUN_00625f70_proxy)(this);
-  ((Thiscall1)FUN_00625bf0_proxy)(this);
+  FUN_00625f70();
+  UpdateVelocity();
   float px = desiredPositionTmp(this).x, py = desiredPositionTmp(this).y, pz = desiredPositionTmp(this).z;
   {
     cVec3& npp = *(cVec3*)((char*)this + 0xfc);
@@ -1251,7 +1251,7 @@ void cCreatureCameraBase_s0062_6db0::UpdateCamera_StandardControl(float dt)
   platformVelocity(this).x = v.x;
   platformVelocity(this).y = v.y;
   platformVelocity(this).z = v.z;
-  ((ThiscallBool)AimProxy)(this, false);
+  AimTowardsTarget(false);
   platformOrientation(this) = newPlatformOrientation(this);
 }
 
@@ -1294,7 +1294,7 @@ void SP::cCreatureCameraBase::InitCreatureData(SP::cAnimatingCreature * pCreatur
   if (radius > 0.1f) dist = radius;
   mCameraData.desiredPlayerDistance = dist;
   *(SP::cAnimatingCreature**)((char*)this + 0x74) = pCreature;  // mDepends.mAnimCreature
-  ((Thiscall1)cCreatureCameraDepends_SetLocalExtents)((char*)this + 0x10);
+  mDepends.SetLocalExtents();
   InitCameraData();
 }
 

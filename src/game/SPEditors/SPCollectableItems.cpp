@@ -296,7 +296,7 @@ struct RowMap {
 
     __declspec(noinline) RowNode* DoCreateNode(const RowValue* v);              // 0x00598260
     __declspec(noinline) void DoInsertValueImpl(void* out, RowNode* parent, const RowValue* v, int side); // 0x005982e0
-    __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v);      // 0x00598340
+    __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v, int tag);      // 0x00598340
     void find(RowIter* out, const RowKey* key);                                 // 0x00a05730
     void find64(RowIter* out, const RowKey* key);                               // 0x00a057f0
     __declspec(noinline) void* insert_hint(void* out, RowNode* pos, const RowValue* v, void* x); // 0x00598b50
@@ -1713,7 +1713,7 @@ cItemSetIterator cItemSetRBTree::DoInsertValueImpl(cItemSetTreeNode* pNodeParent
 }  // namespace SP
 
 // @ 0x00598340
-void RowMap::DoInsertUnique(void* out, const RowValue* v)
+void RowMap::DoInsertUnique(void* out, const RowValue* v, int)
 {
     RowNode* const header = (RowNode*)&mAnchor;
     const RowKey vk = v->first;
@@ -1911,7 +1911,7 @@ void* RowMap::insert_hint(void* out, RowNode* pos, const RowValue* v, void* x)
     }
     {
         InsertResult r;
-        DoInsertUnique(&r, v);
+        DoInsertUnique(&r, v, 0);
         *(RowNode**)out = r.node;
         return out;
     }
