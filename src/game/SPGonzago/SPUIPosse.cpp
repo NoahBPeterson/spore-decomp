@@ -2291,9 +2291,10 @@ void cSPUIPosse_s00e2_2860::SetWindowRect(const cVec3* rect, int unused)
 }
 
 // @ 0x00e23710
-u8 __fastcall FUN_00e23710(void* self, void* dummy, void* hit, s32 mode)
+u8 __fastcall FUN_00e23710(void* self, void* dummy, void* arg0, s32 mode, void* hit)
 {
   (void)dummy;
+  (void)arg0;
   if (mode != 1) return 0;
   u32 modState = GetModifierState();
   Ref mSel = *(Ref*)((char*)self + 0x13c);
