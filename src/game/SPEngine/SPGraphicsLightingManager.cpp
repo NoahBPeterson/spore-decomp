@@ -4519,16 +4519,15 @@ void* MemPool::Alloc(unsigned n)
                 bound[3] = 9;
             } else {
                 chunk = reinterpret_cast<uint32_t*>((reinterpret_cast<uint32_t>(seg) + 0x27) & ~7u);
-                uint32_t tail = reinterpret_cast<uint32_t>(seg) + (got - reinterpret_cast<uint32_t>(chunk));
-                uint32_t tsz = tail & ~7u;
-                uint32_t tprev = tsz - 0x10;
+                uint32_t tail = (reinterpret_cast<uint32_t>(seg) - reinterpret_cast<uint32_t>(chunk) + got) | 1;
+                uint32_t tprev = ((tail & 0x7ffffff8) - 9) & ~7u;
                 seg[0] = reinterpret_cast<uint32_t>(chunk);
-                chunk[1] = (tail & 0x80000007u) | 1 | tprev;
+                chunk[1] = (tail & 0x80000007u) | tprev;
                 chunk[0] = 0;
                 *reinterpret_cast<uint32_t*>(tprev + reinterpret_cast<uint32_t>(chunk)) = tprev;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tprev + 4) = 8;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tprev + 8) = 8;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tprev + 12) = 9;
                 SetTopAndLink(chunk, 1);
                 fresh = true;
             }

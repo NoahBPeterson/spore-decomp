@@ -1,4 +1,5 @@
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 
@@ -108,14 +109,8 @@ void EA::LimitStopwatch::SetTimeLimit(unsigned int ms, bool start)
 {
     int64_t now;
     QueryPerformanceCounter(&now);
-    // retail converts with fistp, which rounds to nearest even (a C cast would truncate)
-    double d = (double)ms / (double)mfStopwatchCyclesToUnitsCoefficient;
-    int64_t ticks = (int64_t)d;
-    double frac = d - (double)ticks;
-    if (frac > 0.5 || (frac == 0.5 && (ticks & 1)))
-        ticks++;
-    else if (frac < -0.5 || (frac == -0.5 && (ticks & 1)))
-        ticks--;
+    // retail rounds with fld/fistp (round to nearest), as the helper does
+    int64_t ticks = X87RoundToInt64((float)((double)ms / (double)mfStopwatchCyclesToUnitsCoefficient));
     mnEndTime = ticks + now;
     if (start && mnStartTime == 0) {
         if (mnUnits == 1) {
