@@ -1,0 +1,1 @@
+00c014c0 19 regalloc: same calls and branches; retail keeps this in ebp, the array in edi and the iterator and end in stack slots, with a 0x2c frame, ours uses esi/ebp and a 0x28 frame (behaviour same)
