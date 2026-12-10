@@ -184,7 +184,6 @@ struct Combatant {
     Combatant();                                                // 0x00BFD4E0
     ~Combatant();                                               // 0x00BFCD00
     void  TakeHit(float amount, void* pos, int type, void* flags, void* source); // 0x00BFCDD0
-    void  PartialRepair(float amount);                          // 0x00BFD1A0
 };
 struct Matrix3 { float m[9]; };                                 // 0x24 (column-major rows)
 struct Placement {
@@ -817,30 +816,30 @@ void __fastcall Combatant_TakeHit(Combatant* self, int, float amount, void* sour
 }
 
 // @ 0x00bfd1a0
-void __fastcall Combatant_PartialRepair(Combatant* self, int, float amount)
+void SP::cCombatant::PartialRepair(float amount)
 {
     if (!(0.0f < amount))
         return;
-    if (self->mHealth38 < ((GetFloat)(*(void***)self)[0x16])(self)) {
-        void* a = ((GetAccessor)(*(void***)self)[3])(self);
+    if (mHealthPoints < GetMaxHealthPoints()) {
+        void* a = AsGameData();
         void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
-        void* c = ((GetAccessor)(*(void***)self)[3])(self);
+        void* c = AsGameData();
         if (FUN_00bfc900(b) && FUN_00b673c0(c)) {
             float f = FUN_00b685e0(c);
             FUN_00b69930(c, f);
         }
     }
-    int oldState = self->mField34;
-    self->mField34 = 0;
-    self->mHealth38 += amount;
-    float mx = ((GetFloat)(*(void***)self)[0x16])(self);
-    if (self->mHealth38 > mx)
-        self->mHealth38 = mx;
-    if (oldState != self->mField34) {
+    eDamageState oldState = mDamageState;
+    mDamageState = kUndamaged;
+    mHealthPoints += amount;
+    float mx = GetMaxHealthPoints();
+    if (mHealthPoints > mx)
+        mHealthPoints = mx;
+    if (oldState != mDamageState) {
         Msg5 msg;
         msg.vftable = (void**)0x13eb90c;
         msg.mField04 = 0;
-        msg.mData08 = self;
+        msg.mData08 = this;
         msg.vftable = (void**)0x13eb844;
         msg.mField0c = 0;
         ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);

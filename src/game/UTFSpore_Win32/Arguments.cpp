@@ -78,14 +78,7 @@ struct cArguments {
     void  Advance();                                   // 0x837ed0
     bool  HasArgument(const char* p);                  // 0x837ee0
     bool  HasFlag(const char* label);                  // 0x8380b0
-    void  FindUnprocessed();                           // 0x837f40
-    void  MarkAllProcessed();                          // 0x837f60
-    void  GetArguments(int* count, char*** begin);     // 0x837f80
     void  GatherUnprocessed(void* outList);            // 0x838350
-    __declspec(noinline) char** MainArguments(int* count, int min, int max);     // 0x838020
-    char** OptionArguments(const char* label, int* count, int min, int max); // 0x838130
-    void  MainArguments(int n);                        // 0x838320
-    void  OptionArguments(const char* label, int n);   // 0x838330
     void  SplitIntoArguments(const char* text);        // 0x8383c0
 };
 template <class T>
@@ -110,26 +103,26 @@ struct cArgumentsEH {
 // ---- items of slice s00837820 end
 
 // @ 0x00837f40
-void cArguments::FindUnprocessed()
+void EA::ArgScript::cArguments::CheckForUnhandledOptions() const
 {
-    for (cOptionArgInfo* it = mOptionArguments.mpBegin;
+    for (const EA::ArgScript::cArguments::cOptionArgInfo* it = mOptionArguments.mpBegin;
          it != mOptionArguments.mpEnd && it->mProcessed; ++it) {
     }
 }
 
 // @ 0x00837f60
-void cArguments::MarkAllProcessed()
+void EA::ArgScript::cArguments::MarkAllOptionsHandled()
 {
-    for (cOptionArgInfo* it = mOptionArguments.mpBegin; it != mOptionArguments.mpEnd; ++it) {
+    for (EA::ArgScript::cArguments::cOptionArgInfo* it = mOptionArguments.mpBegin; it != mOptionArguments.mpEnd; ++it) {
         it->mProcessed = true;
     }
 }
 
 // @ 0x00837f80
-void cArguments::GetArguments(int* count, char*** begin)
+void EA::ArgScript::cArguments::AsArgV(int* count, char const*** begin) const
 {
     *count = (int)(mArguments.mpEnd - mArguments.mpBegin);
-    *begin = (char**)mArguments.mpBegin;
+    *begin = mArguments.mpBegin;
 }
 
 // @ 0x00837fa0
@@ -163,7 +156,7 @@ cArguments::cArguments()
 }
 
 // @ 0x00838020
-char** cArguments::MainArguments(int* count, int min, int max)
+char const* const* EA::ArgScript::cArguments::MainArguments(int* count, int min, int max) const
 {
     int n = mNumMainArguments;
     if (n < min) {
@@ -176,7 +169,7 @@ char** cArguments::MainArguments(int* count, int min, int max)
     }
     if (count) *count = n;
     if (mNumMainArguments > 0) {
-        return (char**)mArguments.mpBegin + mMainArgumentsStart;
+        return mArguments.mpBegin + mMainArgumentsStart;
     }
     return 0;
 }
@@ -202,9 +195,9 @@ bool EA::ArgScript::cArguments::HasFlag(char const * label)
 }
 
 // @ 0x00838130
-char** cArguments::OptionArguments(const char* label, int* count, int min, int max)
+char const* const* EA::ArgScript::cArguments::OptionArguments(const char* label, int* count, int min, int max)
 {
-    cOptionArgInfo* it = mOptionArguments.mpBegin;
+    EA::ArgScript::cArguments::cOptionArgInfo* it = mOptionArguments.mpBegin;
     if (it != mOptionArguments.mpEnd) {
         do {
             if (!it->mProcessed && _stricmp(it->mName, label) == 0) {
@@ -219,7 +212,7 @@ char** cArguments::OptionArguments(const char* label, int* count, int min, int m
                 }
                 if (count) *count = n;
                 it->mProcessed = true;
-                return (char**)mArguments.mpBegin + it->mFirstArgumentIndex;
+                return mArguments.mpBegin + it->mFirstArgumentIndex;
             }
             ++it;
         } while (it != mOptionArguments.mpEnd);
@@ -228,15 +221,15 @@ char** cArguments::OptionArguments(const char* label, int* count, int min, int m
 }
 
 // @ 0x00838320
-void cArguments::MainArguments(int n)
+char const* const* EA::ArgScript::cArguments::MainArguments(int n) const
 {
-    MainArguments(0, n, n);
+    return MainArguments(0, n, n);
 }
 
 // @ 0x00838330
-void cArguments::OptionArguments(const char* label, int n)
+char const* const* EA::ArgScript::cArguments::OptionArguments(const char* label, int n)
 {
-    OptionArguments(label, 0, n, n);
+    return OptionArguments(label, 0, n, n);
 }
 
 // @ 0x00838350

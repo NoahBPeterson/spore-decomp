@@ -2913,8 +2913,7 @@ struct ICityName
 };
 struct RBNode { RBNode* mpRight; RBNode* mpLeft; RBNode* mpParent; int mColor; unsigned int mKey; int mValue; };
 RBNode* RBTreeIncrement(RBNode* p);                                    // 0x00921580 (cdecl)
-struct cCombatant_s00bd_de70 { int GetDamageState(); };                           // 0x008e7f80
-struct cCitizen { char pad[0x588]; cCombatant_s00bd_de70 mCombatant; };           // +0x588
+struct cCitizen { char pad[0x588]; SP::cCombatant mCombatant; };           // +0x588
 cGameNounManager_s00bd_de70* NounManager_s00bd_de70();                                       // 0x00b3d300
 int GetCurrentGameMode_s00bd_de70();                                              // 0x00b5b800
 float GetRelationshipValue(int otherEmpire, int myEmpire);             // 0x00d00d00 (cdecl, float in st0)
