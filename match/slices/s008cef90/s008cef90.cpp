@@ -357,7 +357,7 @@ GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outA
         g->f76 = (uint16)glyph;
         return g;
     }
-    if (t->head->glyphDataFormat == 2000) {
+    if (t->head->glyphDataFormat == 2002) {
         g = (GlyphClass*)BuildGlyphT2KS(t, NULL, glyph, outAW, (int16*)outVAW, NULL, NULL);
         g->f76 = (uint16)glyph;
         return g;
@@ -369,14 +369,14 @@ GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outA
         hi = t->loca->offsets[glyph + 1];
         if (t->hmtx != NULL) {
             aw = t->hmtx->aw[glyph];
-            lsb = t->hmtx->lsb[glyph];
+            lsb = (uint16)t->hmtx->lsb[glyph];
         } else {
             aw = 0x800;
             lsb = 0;
         }
         if (t->vmtx != NULL) {
             vaw = t->vmtx->aw[glyph];
-            vlsb = t->vmtx->lsb[glyph];
+            vlsb = (uint16)t->vmtx->lsb[glyph];
         } else {
             vaw = 0;
             vlsb = 0;

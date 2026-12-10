@@ -136,7 +136,7 @@ int32 fnt_RoundToGridX(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac0b0
 int32 fnt_RoundToGrid(fnt_Ctx* ctx, int32 d, int32 c);   // 0x008ac040
 int32 fnt_Super45Round(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac100
 int32 fnt_GetCVTScale(fnt_Ctx* ctx);                     // 0x008ac370
-void  fnt_ChangeCvt(fnt_Ctx* ctx);                       // 0x008ac460
+void  fnt_ChangeCvt(fnt_Ctx* ctx, fnt_Zone* unused, int32 idx, int32 delta); // 0x008ac460
 void  fnt_SetRoundValues();  // 0x008ad190 (ctx in eax, period in edx, flag on stack)
 __declspec(noreturn) fnt_FuncDef* fnt_Error(fnt_Ctx* ctx); // 0x008abf90
 }
@@ -380,15 +380,15 @@ void fnt_MD(fnt_Ctx* ctx)
         int32 lim = state->round.minDist;
         if (dist < 0) {
             lim = -lim;
-            if (value <= lim) goto move;
+            if (value > lim) value = lim;
         }
-        else if (lim <= value) goto move;
-        value = lim;
+        else if (value < lim) {
+            value = lim;
+        }
     }
-move:
     int32 proj = ctx->project(ctx,
-                              zp2->curX[point] - zp1->curX[np],
-                              zp2->curY[point] - zp1->curY[np]);
+                              zp2->orgX[point] - zp1->orgX[np],
+                              zp2->orgY[point] - zp1->orgY[np]);
     ctx->movePoint(ctx, zp2, point, value - proj);
     ctx->savedNp    = np;
     ctx->savedPoint = point;
@@ -413,13 +413,13 @@ void fnt_MIRP(fnt_Ctx* ctx)
             int32 t = -d - comp;
             if (t < 0) t = -t;
             d = -d;
-            if (t < rs->cutIn) d = comp;
+            if (t < rs->enabled) d = comp;
             d = -d;
         }
         else {
             int32 t = d - comp;
             if (t < 0) t = -t;
-            if (t < rs->cutIn) d = comp;
+            if (t < rs->enabled) d = comp;
         }
     }
     ctx->stackTop--;
@@ -432,9 +432,9 @@ void fnt_MIRP(fnt_Ctx* ctx)
     }
     if (zp2 == (fnt_Zone*)ctx->stackLimit) {
         zp2->curX[point] = util_ShortFracMul(d, (int32)ctx->vecX) + zp1->curX[np];
-        zp1->orgX[point] = zp2->curX[point];
+        zp2->orgX[point] = zp2->curX[point];
         zp2->curY[point] = util_ShortFracMul(d, (int32)ctx->vecY) + zp1->curY[np];
-        zp1->orgY[point] = zp2->curY[point];
+        zp2->orgY[point] = zp2->curY[point];
     }
     int32 dx;
     if (ctx->project2 == fnt_Project) {
@@ -471,12 +471,12 @@ void fnt_MIRP(fnt_Ctx* ctx)
         int32 lim = rs->minDist;
         if (dx < 0) {
             lim = -lim;
-            if (d <= lim) goto move;
+            if (d > lim) d = lim;
         }
-        else if (lim <= d) goto move;
-        d = lim;
+        else if (d < lim) {
+            d = lim;
+        }
     }
-move:
     ctx->movePoint(ctx, zp2, point, d - along);
 }
 
@@ -610,9 +610,9 @@ void fnt_SetRp1(fnt_Ctx* ctx)
     ctx->state->rp1 = (uint16)ctx->stackTop[0];
 }
 
-// Applies a DELTAP/DELTAC nibble run.  ctx arrives in esi in the retail build.
+// Applies a DELTAP/DELTAC nibble run.  Retail passes ctx in esi; every caller is in this file, so a plain call is equivalent.
 // @ 0x008af3d0
-void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
+__declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
 {
     fnt_State* state = ctx->state;
     ctx->stackTop--;
@@ -623,7 +623,7 @@ void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
     if (state->grayscale == 0) {
         coord = (uint32)((util_FixMul((int32)(coord * 2), fnt_GetCVTScale(ctx)) + 1) >> 1);
     }
-    int32 delta = (int32)(coord - (uint32)rp0);
+    int32 delta = (int32)(coord - (uint32)(int32)(int16)rp0);
     if ((uint32)delta < 0x10) {
         int32 key = delta * 0x10;
         int32 x   = 0;
@@ -650,8 +650,6 @@ void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveFunc, int32 rp0, int32 shift)
     }
 }
 
-// The DELTAP/DELTAC wrappers pass ctx in esi (retail convention) and push the
-// three arguments (shift, rp0, move function) themselves.
 // @ 0x008af4a0
 void fnt_DeltaP1(fnt_Ctx* ctx)
 {
@@ -659,16 +657,7 @@ void fnt_DeltaP1(fnt_Ctx* ctx)
     int32 shift = (int32)(state->rp1 & 0xffff);
     int32 rp0   = (int32)(state->rp0 & 0xffff);
     PF_FNT_MOVE fn = ctx->movePoint;
-    __asm {
-        push esi
-        mov  esi, ctx
-        push shift
-        push rp0
-        push fn
-        call fnt_DeltaEngine
-        add  esp, 0xc
-        pop  esi
-    }
+    fnt_DeltaEngine(ctx, fn, rp0, shift);
 }
 
 // @ 0x008af4d0
@@ -678,16 +667,7 @@ void fnt_DeltaP2(fnt_Ctx* ctx)
     int32 rp0   = (int32)((uint16)(state->rp0 + 0x10) & 0xffff);
     int32 shift = (int32)(state->rp1 & 0xffff);
     PF_FNT_MOVE fn = ctx->movePoint;
-    __asm {
-        push esi
-        mov  esi, ctx
-        push shift
-        push rp0
-        push fn
-        call fnt_DeltaEngine
-        add  esp, 0xc
-        pop  esi
-    }
+    fnt_DeltaEngine(ctx, fn, rp0, shift);
 }
 
 // @ 0x008af500
@@ -697,16 +677,7 @@ void fnt_DeltaP3(fnt_Ctx* ctx)
     int32 rp0   = (int32)((uint16)(state->rp0 + 0x20) & 0xffff);
     int32 shift = (int32)(state->rp1 & 0xffff);
     PF_FNT_MOVE fn = ctx->movePoint;
-    __asm {
-        push esi
-        mov  esi, ctx
-        push shift
-        push rp0
-        push fn
-        call fnt_DeltaEngine
-        add  esp, 0xc
-        pop  esi
-    }
+    fnt_DeltaEngine(ctx, fn, rp0, shift);
 }
 
 // @ 0x008af530
@@ -715,16 +686,7 @@ void fnt_DeltaC1(fnt_Ctx* ctx)
     fnt_State* state = ctx->state;
     int32 shift = (int32)(state->rp1 & 0xffff);
     int32 rp0   = (int32)(state->rp0 & 0xffff);
-    __asm {
-        push esi
-        mov  esi, ctx
-        push shift
-        push rp0
-        push fnt_ChangeCvt
-        call fnt_DeltaEngine
-        add  esp, 0xc
-        pop  esi
-    }
+    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
 }
 
 // @ 0x008af560
@@ -733,16 +695,7 @@ void fnt_DeltaC2(fnt_Ctx* ctx)
     fnt_State* state = ctx->state;
     int32 rp0   = (int32)((uint16)(state->rp0 + 0x10) & 0xffff);
     int32 shift = (int32)(state->rp1 & 0xffff);
-    __asm {
-        push esi
-        mov  esi, ctx
-        push shift
-        push rp0
-        push fnt_ChangeCvt
-        call fnt_DeltaEngine
-        add  esp, 0xc
-        pop  esi
-    }
+    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
 }
 
 // @ 0x008af5a0
@@ -751,16 +704,7 @@ void fnt_DeltaC3(fnt_Ctx* ctx)
     fnt_State* state = ctx->state;
     int32 rp0   = (int32)((uint16)(state->rp0 + 0x20) & 0xffff);
     int32 shift = (int32)(state->rp1 & 0xffff);
-    __asm {
-        push esi
-        mov  esi, ctx
-        push shift
-        push rp0
-        push fnt_ChangeCvt
-        call fnt_DeltaEngine
-        add  esp, 0xc
-        pop  esi
-    }
+    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
 }
 
 // @ 0x008af5e0

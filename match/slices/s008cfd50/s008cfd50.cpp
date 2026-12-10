@@ -342,7 +342,7 @@ void tsi_DeAllocMem(tsiMemObject* mem, void* p);
 void tsi_Error(tsiMemObject* mem, int32 errCode);                                  // 0x008d10c0
 int32 ReadInt32(InputStream* in);                                                  // 0x008cc0f0
 int16 ReadInt16(InputStream* in);                                                  // 0x008cc190
-int16 PeekInt16(InputStream* in);                                                  // 0x008cc220
+void PeekInt16(InputStream* in, void* dst, int32 n);                               // 0x008cc220
 int32 GetStreamLength(InputStream* in);                                            // 0x008cc2a0
 void Rewind_InputStream(InputStream* in);                                          // 0x008cc550
 void Seek_InputStream(InputStream* in, uint32 offset);
@@ -900,7 +900,7 @@ static CMap2* New_cmapClass(tsiMemObject* mem, InputStream* in, uint16 platformI
     Rewind_InputStream(in);
     t->length = GetStreamLength(in);
     t->data = (uint8*)tsi_AllocMem(mem, t->length);
-    PeekInt16(in);
+    PeekInt16(in, t->data, t->length);
     t->selected = 0;
     for (i = 0; i <= 4; i++) {
         for (j = 0; j < t->nTables; j++) {
