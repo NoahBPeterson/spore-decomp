@@ -970,8 +970,8 @@ public:
     u8   mPad_1018[0x102c - 0x1018];
     i32_s00c2_5a50   mnToolEffectIndex;                // +0x102c
 };
-void* FUN_005727b0(void* p);                                    // 0x005727b0
-void* FUN_005727e0(void* p);                                    // 0x005727e0
+void* __fastcall FUN_005727b0(void* p);                                    // 0x005727b0
+void* __fastcall FUN_005727e0(void* p);                                    // 0x005727e0
 // ---- items of slice s00c25a50 end
 
 // ---- items of slice s00c267e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
