@@ -344,10 +344,10 @@ extern "C" char* CloneEffect(char* dst, char* src) {
   *(uint32_t*)(dst + 0x14) = 0;
   void* pv = *(void**)(src + 0xc);
   uint32_t n = (uint32_t)(*(int*)(src + 0x10) - (int)pv) >> 1;
-  extern void* AllocStr(uint32_t);
-  void* d = AllocStr(n + 1);
+  extern void __fastcall AllocStr(void* self, int, uint32_t);   // 0x00429760 WStr::AllocateSelf: sets begin, end and capacity
+  AllocStr(dst + 0xc, 0, n + 1);
+  void* d = *(void**)(dst + 0xc);
   memcpy(d, pv, n * 2);
-  *(uint32_t*)(dst + 0xc) = (uint32_t)(size_t)d;
   *(uint32_t*)(dst + 0x10) = (uint32_t)(size_t)((char*)d + n * 2);
   *(uint16_t*)((char*)d + n * 2) = 0;
   for (int off = 0x20; off <= 0x40; off += 4) *(uint32_t*)(dst + off) = *(uint32_t*)(src + off);

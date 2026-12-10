@@ -16,7 +16,7 @@ extern char g_vtblConsoleSec;          // 0x141a884
 extern char g_vtblPaintSystem;         // 0x13eb394
 
 extern "C" void __cdecl EA_Free(void *);          // 0xf47380
-extern "C" int  __cdecl FUN_00987900();           // 0x987900
+extern "C" void __fastcall FUN_00987900(void* self);   // 0x987900 StdDrawable member, no arguments
 extern "C" void __cdecl _ReadWriteBarrier(void);
 
 struct ShadowDesc {
@@ -163,8 +163,10 @@ struct BehaviorRamp {
     float mValue;                   // +0x0c
     float mSpan;                    // +0x10
     char  pad14[0x1c];              // +0x14..+0x30
-    void  Build(float duration, float a, float b, float c, float d);   // 0x007f60d0
 };
+
+// 0x007f60d0: builds the ramp into *out (cdecl; the caller pops the six arguments).
+extern "C" void* __cdecl FUN_007f60d0(BehaviorRamp* out, float duration, float a, float b, float c, float d);
 
 // Message object posted to the UI messaging server (0x0040 bytes).
 struct UiBehaviorMessage {
@@ -262,7 +264,7 @@ struct DebugConsole {
 // @ 0x00831ef0
 void DebugConsole::ResetImages()
 {
-    FUN_00987900();
+    FUN_00987900(this);
     for (int i = 0; i < 8; ++i) {
         void *p = mImageInfos[i];
         if (p == 0) {
@@ -643,7 +645,7 @@ bool DebugConsole::LayoutCheck(int animate)
     float span = rect->mLeft - rect->mRight;
 
     BehaviorRamp ramp;
-    ramp.Build(remaining, 0.0f, 0.0f, 0.0f, 0.0f);
+    FUN_007f60d0(&ramp, remaining, 0.0f, 0.0f, 0.0f, 0.0f);
 
     Vec2 anchor;
     anchor.x = 0.0f;
