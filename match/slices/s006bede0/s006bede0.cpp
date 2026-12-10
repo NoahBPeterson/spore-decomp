@@ -62,7 +62,7 @@ struct HoleTree {
     void DoNukeSubtree(void* p);   // 0x9a9600
     HoleIter DoInsertValueImpl(HoleNodeBase* pNodeParent, const HoleValue& value, bool bForceToLeft);
     HolePairIB DoInsertValue(const HoleValue& value, true_type);
-    void DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value); // 0x6bf8f0
+    void DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value, true_type); // 0x6bf8f0
 };
 
 // @ 0x006bef70
@@ -661,7 +661,7 @@ void FUN_006bf5d0(HoleNode** first, HoleNode** last, int depth, HoleLess cmp)
 // ---------------------------------------------------------------------------
 // @ 0x006bf8f0  HoleTree::DoInsertValueHint (rbtree insert with a hint node)
 // ---------------------------------------------------------------------------
-void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value)
+void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value, true_type)
 {
     HoleNodeBase* const pAnchor = &mAnchor;
     HoleNode* const pFirst = (HoleNode*)mAnchor.mpNodeParent;
@@ -701,7 +701,7 @@ void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const Hole
 // ---------------------------------------------------------------------------
 void* FUN_006bfc20(HoleTree* tree, uint32* outIter, HoleNode* hintNode, const HoleValue* value)
 {
-    tree->DoInsertValueHint(outIter, hintNode, value);
+    tree->DoInsertValueHint(outIter, hintNode, value, true_type());
     return outIter;
 }
 
@@ -742,6 +742,7 @@ uint64 HoleTreeC::FindHole(uint32 a, uint32 b)
             const uint32 tailHi = holeHi - b - (holeLo < a ? 1 : 0);
 
             --mnSize;
+            HoleNode* const pNext = (HoleNode*)RBTreeIncrement(pBest);   // the node after the erased one
             RBTreeErase(pBest, pAnchor);
             DeleteTreeNode(pBest);
 
@@ -752,7 +753,7 @@ uint64 HoleTreeC::FindHole(uint32 a, uint32 b)
                 v.mB      = tailHi;
                 uint32 outIter = 0;
                 // Route through the shared insert helper on the tree view.
-                ((HoleTree*)((char*)this - 8))->DoInsertValueHint(&outIter, 0, &v);
+                ((HoleTree*)((char*)this - 8))->DoInsertValueHint(&outIter, pNext, &v, true_type());
             }
             return oldStart;
         }
