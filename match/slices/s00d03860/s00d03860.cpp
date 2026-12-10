@@ -23,12 +23,44 @@ struct tVectorMap {
     uint32_t* Index(const uint32_t& key);                // 0x00564a10
 };
 
+// Key of the pairwise relationship table (two civilization ids).
+struct tRelKey {
+    uint32_t mFirst;                                    // +0x00
+    uint32_t mSecond;                                   // +0x04
+};
+
+struct tRelNode;
+
+// Result of an insert: the node and whether it was newly created.
+struct tRelInsertResult {
+    tRelNode* mpNode;                                   // +0x00
+    uint8_t   mbInserted;                               // +0x04
+};
+
+// eastl rbtree anchor node (the tree header; its address is the end() sentinel).
+struct tRBAnchor {
+    tRelNode* mpRight;                                  // +0x00
+    tRelNode* mpLeft;                                   // +0x04  leftmost node when used as the header
+    tRelNode* mpParent;                                 // +0x08
+    uint32_t  mColor;                                   // +0x0c
+};
+
 // map used for the pairwise relationship table (member of the manager at +0x60).
 struct tRelMap {
-    uint8_t pad000[0x18];                               // +0x00 .. +0x17
+    uint32_t  mPad000;                                  // +0x00
+    tRBAnchor mAnchor;                                  // +0x04
+    uint32_t  mSize;                                    // +0x14
 
     __declspec(noinline) void FUN_00d03e00(uint32_t first, uint32_t second);
+    tRelNode* FUN_00d03e90(const tRelKey* pValue);       // 0x00d03e90 (ret 4) builds a node
+    tRelInsertResult* FUN_00d040a0(tRelInsertResult* pOut, const tRelKey* pValue, const void* pUnused);   // 0x00d040a0 (ret 0xc)
 };
+
+// eastl rbtree helpers (cdecl).
+tRelNode* __cdecl FUN_00921580(tRelNode* pNode);                                    // 0x00921580 RBTreeIncrement
+tRelNode* __cdecl FUN_009215c0(const tRelNode* pNode);                              // 0x009215c0 RBTreeDecrement
+void      __cdecl FUN_00921880(tRelNode* pNode, tRBAnchor* pAnchor);                // 0x00921880 RBTreeErase
+void      __cdecl FUN_009216a0(tRelNode* pNode, tRelNode* pParent, tRBAnchor* pAnchor, uint32_t side); // 0x009216a0 RBTreeInsert
 
 // ---- relationship entries -------------------------------------------------
 
@@ -67,14 +99,34 @@ struct tRelChainSub {
 
 // 0x30-byte relationship node released by FUN_00d03b10.
 struct tRelNode {
-    tRelNode*     mpFirst;                              // +0x00
-    tRelNode*     mpNext;                               // +0x04
-    uint8_t       pad008[0x18];                         // +0x08 .. +0x1f
+    tRelNode*     mpFirst;                              // +0x00  (rbtree right link)
+    tRelNode*     mpNext;                               // +0x04  (rbtree left link)
+    uint8_t       pad008[0x08];                         // +0x08 .. +0x0f
+    uint32_t      mKeyA;                                // +0x10  first civilization of the pair
+    uint32_t      mKeyB;                                // +0x14  second civilization of the pair
+    uint8_t       pad018[0x08];                         // +0x18 .. +0x1f
     tRelChainSub  mSub;                                 // +0x20
     tRelChild*    mpChildList;                          // +0x2c
 };
 
 // ---- relationship manager -------------------------------------------------
+
+// Players' relationship lookup table at cRelationshipManager+0xe4.
+struct tRelLookup {
+    uint8_t pad000[0x04];
+
+    uint32_t FUN_00d039a0(const uint32_t* pKey);        // 0x00d039a0 (ret 4)
+};
+
+struct cEmpire;
+// SP::cStarManager (only the lookup used here).
+struct cStarManager {
+    cEmpire* FUN_00ba9370(uint32_t id);                 // 0x00ba9370 GetEmpireByID (ret 4)
+};
+cStarManager* __cdecl SP_StarManager();                 // 0x00b3d2a0
+uint32_t __cdecl FUN_00b5b800();                        // 0x00b5b800 GetCurrentGameMode
+uint32_t __fastcall FUN_00c30e80(cEmpire* pEmpire);     // 0x00c30e80
+void __cdecl FUN_00d009a0(uint32_t* pA, uint32_t* pB);  // 0x00d009a0 orders a pair of ids
 
 class cRelationshipManager {
 public:
@@ -91,9 +143,12 @@ public:
     uint8_t      pad0a4[0x10];                          // +0x0a4 .. +0x0b3
     tTreeMap     mTreeMap;                              // +0x0b4
     tVectorMap   mVectorMap;                            // +0x0cc
+    tRelLookup   mLookup;                               // +0x0e4
 
     tRelSub* FUN_00d01ab0(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4); // 0x00d01ab0
     void*    FUN_00d01410(tRelSub* pSub);               // 0x00d01410
+    tRelSub* FUN_00d01ab0(uint32_t a1, uint32_t a2);    // 0x00d01ab0 (ret 8): the relationship between two civs
+    void     FUN_00d015d0(tRelSub* pSub, uint32_t a1, uint32_t a2, uint32_t event, uint32_t value); // 0x00d015d0 (ret 0x14)
 
     void FUN_00d03860(uint32_t a1, uint32_t a2, bool enabled);
     unsigned char FUN_00d038a0(uint32_t a1, uint32_t a2);
@@ -101,11 +156,9 @@ public:
     void FUN_00d039a0(uint32_t a1);
     void FUN_00d03a40(uint32_t a1);
     void FUN_00d03c40();
-    void CalculateRelationshipEvent(uint32_t a1, uint32_t a2);
+    void CalculateRelationshipEvent(uint32_t a1, uint32_t a2, uint32_t a3);   // 0x00d03d70 (ret 0xc)
     void FUN_00d03f60();
-    void FUN_00d03fd0();
     void FUN_00d04080(tRelEntry* pEntry);
-    void FUN_00d040a0(uint32_t a1);
     void FUN_00d04210();
     void FUN_00d04290(uint32_t a1);
     void CalculateRelationshipCityProximity(uint32_t a1, uint32_t a2);
@@ -194,10 +247,20 @@ void __fastcall FUN_00d03c40(cRelationshipManager* this_, int unused)
 }
 
 // @ 0xd03d70 cRelationshipManager::CalculateRelationshipEvent
-void __thiscall cRelationshipManager::CalculateRelationshipEvent(uint32_t a1, uint32_t a2)
+void __thiscall cRelationshipManager::CalculateRelationshipEvent(uint32_t a1, uint32_t a2, uint32_t a3)
 {
-    (void)a1;
-    (void)a2;
+    FUN_00d009a0(&a1, &a2);
+
+    uint32_t value = 0x4e5855b9;
+    if (FUN_00b5b800() == 0x1654c05) {
+        cEmpire* pEmpire = SP_StarManager()->FUN_00ba9370(a1);
+        if (pEmpire)
+            value = FUN_00c30e80(pEmpire);
+    }
+    uint32_t key = value;
+    uint32_t extra = mLookup.FUN_00d039a0(&key);
+    tRelSub* pSub = FUN_00d01ab0(a1, a2);
+    FUN_00d015d0(pSub, a1, a2, a3, extra);
 }
 
 // @ 0xd03e00 FUN_00d03e00
@@ -240,9 +303,31 @@ void __thiscall cRelationshipManager::FUN_00d03f60()
 }
 
 // @ 0xd03fd0 FUN_00d03fd0
-void __fastcall FUN_00d03fd0(cRelationshipManager* this_, int unused)
+// Removes every relationship that involves the given civilization; returns how many were removed.
+uint32_t __stdcall FUN_00d03fd0(tRelMap* pMap, uint32_t civilizationId)
 {
-    (void)this_;
+    uint32_t removed = 0;
+    tRelNode* pNode = pMap->mAnchor.mpLeft;
+    while (pNode != (tRelNode*)&pMap->mAnchor) {
+        if (pNode->mKeyA != civilizationId && pNode->mKeyB != civilizationId) {
+            pNode = FUN_00921580(pNode);
+            continue;
+        }
+        --pMap->mSize;
+        tRelNode* pNext = FUN_00921580(pNode);
+        FUN_00921880(pNode, &pMap->mAnchor);
+        tRelChild* pChild = pNode->mpChildList;
+        while (pChild) {
+            pNode->mSub.DoNukeSubtree(pChild->mId);
+            tRelChild* pChildNext = pChild->mpNext;
+            delete[] pChild;
+            pChild = pChildNext;
+        }
+        delete[] pNode;
+        pNode = pNext;
+        ++removed;
+    }
+    return removed;
 }
 
 // @ 0xd04080 FUN_00d04080
@@ -252,10 +337,56 @@ void __thiscall cRelationshipManager::FUN_00d04080(tRelEntry* pEntry)
 }
 
 // @ 0xd040a0 FUN_00d040a0
-void __fastcall FUN_00d040a0(cRelationshipManager* this_, int unused, uint32_t a1)
+// Unique insert of a civilization pair into the relationship table (eastl::rbtree::insert).
+tRelInsertResult* __thiscall tRelMap::FUN_00d040a0(tRelInsertResult* pOut, const tRelKey* pValue, const void* pUnused)
 {
-    (void)this_;
-    (void)a1;
+    (void)pUnused;
+    tRelNode* pCurrent = mAnchor.mpParent;
+    tRelNode* pLowerBound = (tRelNode*)&mAnchor;
+    bool canInsertLeft = true;
+
+    while (pCurrent) {
+        canInsertLeft = pValue->mFirst < pCurrent->mKeyA ||
+                        (pValue->mFirst == pCurrent->mKeyA && pValue->mSecond < pCurrent->mKeyB);
+        pLowerBound = pCurrent;
+        pCurrent = canInsertLeft ? pCurrent->mpNext : pCurrent->mpFirst;
+    }
+
+    tRelNode* pParent = pLowerBound;
+    if (canInsertLeft) {
+        if (pLowerBound == mAnchor.mpLeft) {
+            uint32_t side = 0;
+            if (pLowerBound != (tRelNode*)&mAnchor)
+                side = !(pValue->mFirst < pLowerBound->mKeyA ||
+                         (pValue->mFirst == pLowerBound->mKeyA && pValue->mSecond < pLowerBound->mKeyB));
+            tRelNode* pNew = FUN_00d03e90(pValue);
+            FUN_009216a0(pNew, pLowerBound, &mAnchor, side);
+            ++mSize;
+            pOut->mpNode = pNew;
+            pOut->mbInserted = 1;
+            return pOut;
+        }
+        pLowerBound = FUN_009215c0(pLowerBound);
+    }
+
+    if (pLowerBound->mKeyA < pValue->mFirst ||
+        (pLowerBound->mKeyA == pValue->mFirst && pLowerBound->mKeyB < pValue->mSecond)) {
+        uint32_t side = 1;
+        if (pParent == (tRelNode*)&mAnchor ||
+            pParent->mKeyA > pValue->mFirst ||
+            (pParent->mKeyA == pValue->mFirst && pValue->mSecond < pParent->mKeyB))
+            side = 0;
+        tRelNode* pNew = FUN_00d03e90(pValue);
+        FUN_009216a0(pNew, pParent, &mAnchor, side);
+        ++mSize;
+        pOut->mpNode = pNew;
+        pOut->mbInserted = 1;
+        return pOut;
+    }
+
+    pOut->mpNode = pLowerBound;
+    pOut->mbInserted = 0;
+    return pOut;
 }
 
 // @ 0xd041d0 FUN_00d041d0
