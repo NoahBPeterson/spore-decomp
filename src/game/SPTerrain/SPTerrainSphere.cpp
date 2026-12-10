@@ -3463,6 +3463,7 @@ void*    __cdecl QuaternionFromMatrix33(void* out, const void* m, int a);  // 0x
 struct ImageResHeader {                    // 0x78-byte block used by GetImageResource
     char pad000[0x78];
 };
+extern const char g_1490428[];             // 0x01490428 default decal-builder parameter table (0x44 bytes)
 struct BuilderParam {                      // 0x7c-byte block
     char pad000[0x7c];
 };
@@ -7173,7 +7174,7 @@ Quat TerrainSphereQ::BuildSurfaceOrientationFromDir(const Vec3& dir) const
 }
 
 // @ 0x00fa01e0
-void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned id /*arg2*/, void* a3 /*arg3*/)
+void __stdcall BuildDecalBox(void* xform /*arg0*/, float z /*arg1*/, unsigned id /*arg2*/, void* a3 /*arg3*/)
 {
     ImageResHeader res;
     BuilderParam    bp;
@@ -7183,12 +7184,12 @@ void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned i
     operator_new_arr(&res, 0, 0x78);
     GetImageResourceImpl(&res, id);
     v[0] = (id == 0);
-    v[1] = 0x3f800000;
-    v[2] = (unsigned)data;
+    v[1] = *(const unsigned*)&z;
+    v[2] = 0;
     v[3] = 0;
 
     operator_new_arr(&bp, 0, 0x7c);
-    memcpy(&bp, (const void*)0x01490428, 0x44);
+    memcpy(&bp, g_1490428, 0x44);
 
     QuaternionFromMatrix33(&q, (const char*)xform + 0x14, 0);
 
