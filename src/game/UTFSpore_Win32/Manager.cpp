@@ -22,9 +22,6 @@ extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x00
 extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
 extern "C" void* EA_Allocator_GetDefaultAllocator();                     // 0x00925cb0
-extern "C" void FixedAllocatorCtor(void* pThis, int a, int b, int c, int d, int e,
-                                   void* f, void* g, int h);             // 0x00926720
-extern "C" int FixedAllocatorAddCore(void* pThis, int a, int b);         // 0x00926650
 extern "C" void __cdecl EAOperatorDelete(void* p);                       // 0x00F47380
 extern "C" void __cdecl Fn5f8700(void* pOut, void* pKey, void* pStr);    // 0x005F8700
 extern const wchar_t gEmptyString16[];                                   // 0x01667BAC
@@ -271,6 +268,9 @@ struct DatabaseListImpl {
     struct FixedAllocData {
         uint8 mData[0x24];
         void Fn926640();                            // 0x00926640
+        void Init(int objectSize, int alignment, int countPerBlock, int pCoreBlock, int nSize,
+                  void* pAllocFn, void* pFreeFn, int context);   // 0x00926720 (constructor, thiscall)
+        bool AddCore(int pCoreBlock, int nSize);    // 0x00926650
     }                              mFixedAlloc;     // +0x54
 
     DatabaseListImpl(EA::Allocator::ICoreAllocator* a); // 0x008de8e0
@@ -792,7 +792,7 @@ EA::ResourceMan::DatabaseListImpl::DatabaseListImpl(EA::Allocator::ICoreAllocato
     mpCapacity = 0;
     mpCoreAllocator = alloc;
     mpName = 0;
-    FixedAllocatorCtor(&mFixedAlloc, 0xc, 0, 0xc8, 0, 0,
+    mFixedAlloc.Init(0xc, 0, 0xc8, 0, 0,
                        reinterpret_cast<void*>(0x8de1c0), reinterpret_cast<void*>(0x89ed40), reinterpret_cast<int>(a));
 }
 
@@ -816,7 +816,7 @@ void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
             pNode = head;
             break;
         }
-        if (!FixedAllocatorAddCore(alloc, 0, 0)) { pNode = 0; break; }
+        if (!mFixedAlloc.AddCore(0, 0)) { pNode = 0; break; }
     }
     pNode->mpValue = pDatabase;
     pNode->mnPriority = a;
