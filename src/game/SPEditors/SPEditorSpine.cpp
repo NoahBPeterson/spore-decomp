@@ -1892,6 +1892,7 @@ struct CircleOffset {
 };
 int FUN_005d5630(CirclePoint origin, CirclePoint target, CircleShape shape, float* out);   // 0x005d5630 (cdecl)
 }
+static inline float SqrtSS(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
 bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, char forward, float* outPoint, int* outId)
 {
   for (unsigned int visited = 0; visited < (unsigned int)(list->end - list->begin); ++visited) {
@@ -1918,7 +1919,7 @@ bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, cha
       SP::Circle* other = list->begin + j;
       float dx = point.x - other->x;
       float dy = point.y - other->y;
-      if (other->r - 1.5258789e-05f > sqrtf(dx * dx + dy * dy))
+      if (other->r - 1.5258789e-05f > SqrtSS(dx * dx + dy * dy))
         break;
     }
     if (j == others) {
