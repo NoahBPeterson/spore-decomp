@@ -198,3 +198,206 @@ void cSimObject::ResetTree()
     Grid_ResetEntry(d * g_13f9428, (char*)t->mpRoot, (char*)this, (char*)t + 0x1d0, t->m5e8, t->m5fc);
     mpTree->Reset();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Write counterpart with the behaviour tree flag, species-key fixup, snap-to-planet, nano drone factory.
+struct cCombatantW { char __thiscall Write(void* s); };               // 0x00bfc4a0 ret 4
+bool __cdecl StreamWrite(void* io, const void* p, int n);              // 0x0093a9a0
+struct cVarListEditorW { void __thiscall Write(void* s); };            // 0x00bc9a80 ret 4
+
+struct cSimObject2 {
+    char pad0[0x1d0];
+    cVarListEditorW* mpTree;                                           // +0x1d0
+    char WriteWithTree(void* s);                                       // 0x00c69300
+};
+
+// @ 0x00c69300
+char cSimObject2::WriteWithTree(void* s)
+{
+    void* x = ((void*(__thiscall*)(void*))VF(s, 8))(s);
+    u32 ver;
+    void* (__thiscall* f6)(void*) = (void*(__thiscall*)(void*))VF(x, 6);
+    ver = 0x6ef0ec9;
+    void* w = f6(x);
+    EA_IO_WriteUint32(w, &ver, 1, 0);
+    bool ok = ((cGameData*)this)->Write(s) != 0 &&
+              ((cSpatialObject*)((char*)this + 0x34))->Write(s) != 0 &&
+              ((cCombatantW*)((char*)this + 0x108))->Write(s) != 0;
+    cVarListSerializer vl;
+    vl.Construct(this, g_1577820, 0x1a80d26);
+    bool res = ok && vl.Serialize(s) != 0;
+    char flag;
+    void* (__thiscall* f8)(void*) = (void*(__thiscall*)(void*))VF(s, 8);
+    if (mpTree) {
+        void* x2 = f8(s);
+        void* w2 = ((void*(__thiscall*)(void*))VF(x2, 6))(x2);
+        flag = 1;
+        StreamWrite(w2, &flag, 1);
+        mpTree->Write(s);
+    } else {
+        void* x2 = f8(s);
+        void* w2 = ((void*(__thiscall*)(void*))VF(x2, 6))(x2);
+        flag = 0;
+        StreamWrite(w2, &flag, 1);
+    }
+    return res;
+}
+
+// ---------------------------------------------------------------------------------------------
+struct Vec3_ { float x, y, z; };
+struct Quat_ { float x, y, z, w; };
+struct cSnapSub {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual Vec3_* GetPosition();                                      // +0x2c
+    virtual void v0c(); virtual void v0d();
+    virtual void GetUp(Vec3_* out);                                    // +0x38
+    virtual void SetOrientation(void* q);                              // +0x3c
+};
+struct cPlanetModel {
+    void __thiscall SnapB(Vec3_* out, Vec3_* in, char flag);           // 0x00b82970 ret 0xc
+    void* __thiscall BuildSurfaceOrientation(void* out, Vec3_* up);    // 0x00b7f190 ret 8
+};
+cPlanetModel* __cdecl SP_PlanetModel();                                // 0x00b3d350
+
+// @ 0x00c6a100
+void __cdecl SnapToPlanet(char* obj)
+{
+    *(u32*)(obj + 0x84) |= 0x4000;
+    cSnapSub* sub = (cSnapSub*)(obj + 0x34);
+    obj[0xa5] = 1;
+    cPlanetModel* pm = SP_PlanetModel();
+    Vec3_ v;
+    Vec3_* pos = sub->GetPosition();
+    SP_PlanetModel()->SnapB(&v, pos, 0);
+    sub->GetUp(&v);
+    Quat_ q;
+    sub->SetOrientation(pm->BuildSurfaceOrientation(&q, &v));
+}
+
+// ---------------------------------------------------------------------------------------------
+struct cSpeciesManager {
+    void* __thiscall GetProfile(void* key);                            // 0x004df550 ret 4
+    char __thiscall GetReplacementKey(void* key, u32 id, void* out);   // 0x004df7d0 ret 0xc
+};
+cSpeciesManager* __cdecl FUN_00401090();                               // 0x00401090
+void __cdecl FUN_00ba5df0(void* key, void* other);                     // 0x00ba5df0
+
+struct cSpeciesObject {
+    char pad0[0x88];
+    u32  mId;                                                          // +0x88
+    char pad8c[0x98 - 0x8c];
+    u32  mKey[3];                                                      // +0x98
+    char Validate();                                                   // 0x00c69ee0
+};
+
+// @ 0x00c69ee0
+char cSpeciesObject::Validate()
+{
+    u32* key = mKey;
+    if (key[0]) {
+        if (!FUN_00401090()->GetProfile(key)) {
+            u32 repl[3] = { 0, 0, 0 };
+            if (FUN_00401090()->GetReplacementKey(key, mId, repl)) {
+                FUN_00ba5df0(key, repl);
+                key[0] = repl[0];
+                key[1] = repl[1];
+                key[2] = repl[2];
+            } else {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+// ---------------------------------------------------------------------------------------------
+extern "C" char* g_15d9770;      // 0x015d9770 end of the float list
+extern "C" char* g_15d976c;      // 0x015d976c begin of the float list
+extern "C" float g_150c8cc;      // 0x0150c8cc
+extern "C" float g_150c8dc;      // 0x0150c8dc
+extern "C" float g_14718ec;      // 0x014718ec
+extern "C" float g_1485720;      // 0x01485720
+
+// @ 0x00c6a180
+float __cdecl PickScaledValue(float dt)
+{
+    float thr = g_150c8cc * g_150c8dc * dt;
+    float limit = g_14718ec;
+    float best = 0.0f;
+    const float* begin = (const float*)g_15d976c;
+    unsigned n = (unsigned)((const float*)g_15d9770 - begin);
+    for (unsigned i = 0; i < n; ++i) {
+        float x = begin[i];
+        if (limit > best || !(thr < x))
+            best = x;
+    }
+    if (limit > best)
+        dt = g_1485720;
+    return dt;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Nano drone view factory.
+extern "C" char g_147189c[];     // 0x0147189c "Simulator/cNanoDroneView"
+extern "C" char g_1471868[];     // 0x01471868 vtbl_Simulator::cNanoDrone
+struct cSpatialObjectView { void __thiscall Construct(); };            // 0x00e92af0
+void* __cdecl SP_GonzagoModelWorld();                                  // 0x00b3d520
+
+struct cDroneModel {
+    char pad[0x40];
+    int  mRefs;                                                        // +0x40
+    char pad44[0x90 - 0x44];
+    char* mpData;                                                      // +0x90
+};
+struct cDroneView {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08();
+    virtual void SetOwner(void* owner);                                // +0x24
+    virtual void Init(void* owner, void* world, void* data, void* extra); // +0x28
+};
+
+struct cDroneFactory {
+    char pad[0x18];
+    char mExtra[4];                                                    // +0x18
+    cDroneView* Create(void* owner);                                   // 0x00c69880
+};
+
+// @ 0x00c69880
+cDroneView* cDroneFactory::Create(void* owner)
+{
+    void* mem = EAAllocate(0x34, g_147189c, 0, 0, 0, 0);
+    cDroneView* v;
+    if (mem) {
+        ((cSpatialObjectView*)mem)->Construct();
+        *(void**)mem = g_1471868;
+        v = (cDroneView*)mem;
+    } else {
+        v = 0;
+    }
+    v->SetOwner(owner);
+    if (owner) {
+        void* o = ((void*(__thiscall*)(void*, int))VF(owner, 3))(owner, 0x6ef0ec9);
+        if (o) {
+            char* sub = (char*)o + 0x34;
+            if (!((int(__thiscall*)(void*))VF(sub, 0xac / 4))(sub)) {
+                void* world = SP_GonzagoModelWorld();
+                cDroneModel* r = (cDroneModel*)((void*(__thiscall*)(void*, int, int, int))VF(world, 3))(world, (int)0x83a34042, 0, 0);
+                if (r)
+                    r->mRefs++;
+                ((void(__thiscall*)(void*, void*, void*))VF(sub, 0xa8 / 4))(sub, r, world);
+                v->Init(owner, world, r->mpData + 8, mExtra);
+                if (r->mRefs > 1) {
+                    r->mRefs--;
+                } else {
+                    void* ro = *(void**)r;
+                    ((void(__thiscall*)(void*, void*, unsigned char))VF(ro, 0x170 / 4))(ro, r, (unsigned char)((*(u32*)((char*)r + 4) >> 31) & 1));
+                }
+            } else {
+                v->SetOwner(owner);
+            }
+        }
+    }
+    return v;
+}
