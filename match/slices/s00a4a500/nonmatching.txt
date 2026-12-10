@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00a4a6b0  23  complete; canvas_loadbanghandler - 44 vs 40 bytes (4 trailing int3); xor eax,eax is scheduled before the +0x80 store in the original, after it in ours. Tried: returning the stored value (int r = 0; *(int*)c+0x80 = r; return r), void* store of the 0, (void*)r store, plain 0 store - cl always materialises the constant store directly and hoists xor past it. difftest PASS (267 inputs, 100% coverage)
-00a4a750  31  complete; canvas_coords - 6 atom loads; the argc>7 branch layout and call scheduling differ. difftest PASS (399 inputs, 100% coverage)
 00a4a810  75  complete; canvas_makebindsym - strcat/gensym inlined differently (1000-byte buffer build). difftest UNSUPPORTED (strcat_i is an inlined helper with no emulated body)
 00a4a870  223  complete; canvas_reflecttitle - 500-byte name buffer, atom_string/strcat loop inlined differently. difftest UNSUPPORTED (str*_i helpers unresolved)
 00a4aa00  79  complete; editor_new - 0x54-byte alloc, binbuf_new/guiconnect_new prologue differs. difftest UNSUPPORTED (needs a real allocator/global PD instance)

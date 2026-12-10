@@ -1,8 +1,6 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
 0113fca0  79  F_0113fca0 (decoder object init) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (400 valid, 100% coverage)
-0113fd00  36  F_0113fd00 (set per-voice format byte) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (9.4% coverage)
 0113fdd0  149  F_0113fdd0 (set per-voice channel volume) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (8.6% coverage)
-0113ff00  223  F_0113ff00 (set per-voice pitch) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (6.8% coverage)
 01140110  93  F_01140110 (scan for a 4-byte tag, special-case "data") complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (397 valid, 82.2% coverage)
 01140190  253  F_01140190 (SND 10-byte extended float -> double) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (400 valid, 100% coverage). Original uses fild (signed) for mid+2^31 and lo+2^31; source casts through int to match.
 011402f0  116  SndDecoder::DecodeS16 complete, thiscall. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (367 valid, 100% coverage)

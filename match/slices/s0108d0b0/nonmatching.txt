@@ -1,6 +1,5 @@
 0108d0b0 265 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (192 valid, 100% cov, no mismatches); chk 255 vs 265 (219 diff): x87 fistp emulated with integer ops so xmm0 stays untouched; schedule/size differ
 0108d1c0 605 havok-equivalent
-0108d420 299 havok-equivalent
 0108d590 700 havok-equivalent
 0108d900 155 havok-equivalent
 0108db50 82 havok-equivalent

@@ -2,3 +2,4 @@
 slices/s00662d70/s00662d70.cpp  ?ShutdownCategories@cSPUIFeedList@@QAEXXZ  00663490  /O2 /MD /Gy /EHsc /TP
 slices/s00662d70/s00662d70.cpp  ?FUN_00663680@@YAXPADHD@Z  00663680  /O2 /MD /Gy /TP /arch:SSE2
 slices/s00662d70/s00662d70.cpp  ?Dtor@cSPUIFeedList@@QAEXXZ  006630e0  /O2 /MD /Gy /TP /arch:SSE2
+slices/s00662d70/s00662d70_lift.cpp  @FUN_00662d70@8  00662d70  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS-

@@ -4,4 +4,3 @@
 00921e60  372  condition init: uses ConditionParameters + canonical SemaphoreParameters/Mutex init; equiv: PASS; not byte-exact (SemaphoreParameters ctor inlined, /GS cookie) flags: /O2 /MD /Gy /TP /GS-
 00922050  316  Condition::Signal: algorithm 8a broadcast/normal paths; equiv: PASS
 009221b0  122  Mutex::Lock: timeout/TryEnterCriticalSection loop shape differs
-00922480  210  RWMutex::Unlock: writer/readers/waiters ordering; equiv: PASS

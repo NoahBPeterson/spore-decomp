@@ -1,0 +1,82 @@
+// 0x0086cf70: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
+#include <string.h>
+extern "C" void __cdecl FUN_008676e0(...);
+extern "C" void __cdecl FUN_0086d850(...);
+
+extern "C" void __cdecl FUN_0086cf70(int a4)
+{
+    int x4;
+    int t1001;
+    int t1004;
+    int t1010;
+    int t1014;
+    int t1018;
+    int t1022;
+    int t1026;
+    int t1030;
+    int t1034;
+    int t1038;
+    int t1042;
+    int t1046;
+    int t1050;
+    int t1054;
+    int t1058;
+    int t1062;
+    int t1063;
+    int t1065;
+    int t1066;
+    int v_l64[16];
+    int t1070;
+    int t1071;
+    int t1075;
+    int t1077;
+    int t1078;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)(t1001 + (int)116);
+    FUN_008676e0((unsigned int)(t1004));
+    t1010 = (int)(*(int*)((char*)(t1001) + 172));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1010));
+    t1014 = (int)(*(int*)((char*)(t1001) + 236));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1014));
+    t1018 = (int)(*(int*)((char*)(t1001) + 232));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1018));
+    t1022 = (int)(*(int*)((char*)(t1001) + 240));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1022));
+    t1026 = (int)(*(int*)((char*)(t1001) + 244));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1026));
+    t1030 = (int)(*(int*)((char*)(t1001) + 248));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1030));
+    t1034 = (int)(*(int*)((char*)(t1001) + 252));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1034));
+    t1038 = (int)(*(int*)((char*)(t1001) + 528));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1038));
+    t1042 = (int)(*(int*)((char*)(t1001) + 508));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1042));
+    t1046 = (int)(*(int*)((char*)(t1001) + 512));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1046));
+    t1050 = (int)(*(int*)((char*)(t1001) + 516));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1050));
+    t1054 = (int)(*(int*)((char*)(t1001) + 520));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1054));
+    t1058 = (int)(*(int*)((char*)(t1001) + 524));
+    FUN_0086d850((unsigned int)(t1001), (unsigned int)(t1058));
+    t1062 = (int)(*(int*)((char*)(t1001) + 588));
+    t1063 = (int)(*(int*)((char*)(t1001) + 72));
+    t1065 = (int)(t1001);
+    t1066 = (int)((int)&v_l64);
+    memcpy((void*)(t1066), (const void*)(t1065), (unsigned int)((int)64));
+    t1070 = (int)(*(int*)((char*)(t1001) + 64));
+    t1071 = (int)(*(int*)((char*)(t1001) + 68));
+    *(int*)&(x4) = (int)(t1062);
+    memset((void*)((unsigned int)(t1001)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)640)));
+    t1075 = (int)((int)(x4));
+    *(int*)((char*)(t1001) + 64) = (int)(t1070);
+    *(int*)((char*)(t1001) + 68) = (int)(t1071);
+    *(int*)((char*)(t1001) + 72) = (int)(t1063);
+    *(int*)((char*)(t1001) + 588) = (int)(t1075);
+    t1077 = (int)(t1001);
+    t1078 = (int)((int)&v_l64);
+    memcpy((void*)(t1077), (const void*)(t1078), (unsigned int)((int)64));
+    return;
+}

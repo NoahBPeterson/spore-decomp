@@ -1,7 +1,6 @@
 # Slice s00e23710 nonmatching functions (compiled; behaviourally faithful but not byte-exact).
 # Format: <va> <difftest-verdict> <reason>
 00e23710 336 regalloc: cSPUIPosseItem click feedback: retail keeps the hit pointer in ecx and computes the selection byte with the 32-bit xor edx,edx/jmp/edx,1 ladder (the load sits right after the [esi+0xa1] test, making the arm order different); cl15 keeps hit on the stack and uses xor dl,dl + a 0/1 tail, so the frame (340 vs 336) and every esp offset differ. Tried: dummy second register, hit hoisted to a local, u8/u32 selection temporaries.
-00e239a0 UNSUPPORTED 1 unresolved reference (?SetBlinkerMotive@PosseItemC); cSPUIPosseItem::SetDistress; member-modeled thiscall call target (00e21cf0) not defined for link + distress/blinker float-constant reconstruction (244 diff; 282 vs 305 bytes)
 00e23d50 UNSUPPORTED only 0/400 inputs valid (fake-arity 290, fault(read) 104); cSPUIPosse::toggle_select_all; audio-system vtable chain with fake-arity and deferred-branch scheduling tie (GetSystem test / vtable slot fetch order) (102 diff; 123 vs 136 bytes)
 00e23f30 WEAK 42 valid inputs (need 200), 14.0% coverage; insertion sort (move variant) over AutoRefCount pairs; move/copy-assign inlining and register scheduling differ widely (357 diff; 352 vs 376 bytes)
 00e240b0 UNSUPPORTED only 0/400 inputs valid (fault(read) 341, fault(pool-limit) 53); insertion sort variant 2; refcounted-pair deref faults on synthetic inputs plus sort-codegen reconstruction (336 diff; 314 vs 357 bytes)

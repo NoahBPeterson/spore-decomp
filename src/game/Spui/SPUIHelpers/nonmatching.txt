@@ -10,7 +10,6 @@
 00807590 4 schedule: retail tests the first m10c result and falls straight into the loop body; c2 lays out a rotated-entry loop with a jmp+lea pad, so only that 2-instruction pad plus the following branch displacements differ
 00807600 106 complete; ctor/control-flow differences
 00807a50 215 complete; button-drawable selection/register schedule differs
-00807cb0 70 complete; register/scheduling differences
 00807f50 185 complete; rotation switch/register differences
 00808370 337 complete: recursive union-of-bounds walk (v28/v38/vtable 0xcc/0xd0 + FUN_0064e6b0 empty-rect test + min/max merge); original batches all four addss before the compare chain, ours interleaves; equiv: UNSUPPORTED 0/400 valid inputs (needs a live window + child list)
 00808b20 268 frame: complete rollover-frame placement (both useChildren paths, clamp math, FnC4 Pt-by-value + Fn70 reposition); retail saves ebx up front with the other three callee-saved registers (single epilogue, M at +0x48), c2 shrink-wraps ebx so M lands at +0x44 and every stack offset shifts; the float expression order after the rect loads also differs [equiv: WEAK (195 valid inputs, 13.5% coverage; no mismatch)]

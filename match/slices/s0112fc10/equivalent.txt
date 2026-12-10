@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s0112fc10/s0112fc10.cpp  ?AiffPlayer_acquireSampleBlock@core@audio@rw@@YAHHIHPAUAiffPlayer@123@PAI@Z  01130430  /vc71 /O2 /MD /Gy /TP /arch:SSE

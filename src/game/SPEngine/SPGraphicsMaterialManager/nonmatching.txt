@@ -5,7 +5,6 @@
 006e5bd0 156 ShaderState::Reset complete; erase loop is strength-reduced in mine, original keeps separate src/dst increments flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0070e4e0 123 graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
 0070e5e0 88 regalloc: graphics resource release; fine register/order differences. Retail builds an 8-byte frame from `self` and `n` locals, `lea esi,[eax+0x88]`, and reloads `*(void***)g_device` in each branch (a local vt/dev does not reproduce it); no 8-byte npad. c2force: `slot _n$ -8` and `scratch t256 ecx` refused, 2 of 4 directives applied -> FAIL
-0070eac0 39 fill with atomic refcount; deferred-release shape differs
 0070eea0 128 SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070efa0 146 SP::cMaterialManager::ReadShaders; io/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070f8c0 176 SP::cMaterialManager::HasMaterial; map/mutex register shape differs

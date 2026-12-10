@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00ec6ee0 220  UI virtual-call chain: slot indexing and temp order differ [equiv UNSUPPORTED (0/1200 valid, read faults)]
 00ec6fc0 213  UI transform/temp locals not reproduced [equiv UNSUPPORTED (0/1200 valid, read faults)]
-00ec7320 110  UI virtual-call sequence differs [equiv UNSUPPORTED (0/1200 valid, read faults)]
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).
 00ec7580 169  property lookup reconstructed: property-manager query, typed bool at +0x12, value accessor at 0x0041ea00, refcounted release; the dead pre-release block retained by retail is dropped by the compiler here (156 vs 186).
 00ec7640 120  stage-mode predicate reconstructed for kinds 1, 2 and 8 incl. the 0x00f25680, 0x00f25670, 0x00f25720 and 0x00ec7580 chain; the frame lookup and stage-set compare use a typed 0x4e0-byte record (164 vs 158).
@@ -9,4 +8,3 @@
 00ec7a80 197  credits-tab float layout reconstructed: holder Cast, FindChild(0xcdfb1002 and 0xcdfb1003, flag 1), three slot-0x38 x/x2 pairs and the combined width stored to 0x016c7580 (207 vs 270).
 00ec7b90 other: 197  resource-image menu builder reconstructed: stage record at kind 2, image-from-resource + wide-string name cleanup, else id lookup via 0x00ec6b20 with the kind-derived selector (272 vs 269).
 00ec73c0  -  regalloc: complete body (cell highlight); same calls, stores and branches as retail; only register choice differs; quick check EQUIVALENT by register renaming
-00ec78e0  -  schedule: complete body; same shape as retail (87% alike), argument evaluation order of the two FindChild calls differs; retail's third argument is whatever the caller left on the stack, the one caller here passes 0

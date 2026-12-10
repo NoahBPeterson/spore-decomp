@@ -2,3 +2,4 @@
 slices/s00dea870/s00dea870.cpp  ?FUN_00deb4a0@@YIXPAUcGalaxyGameEntryImpl@@@Z  00deb4a0  /O2 /MD /Gy /EHsc /TP
 slices/s00dea870/s00dea870.cpp  ?FUN_00deb670@@YIPAXPAX@Z  00deb670  /O2 /MD /Gy /EHsc /TP
 slices/s00dea870/s00dea870.cpp  ?DestroyDeb@cGalaxyGameEntryDeb@@QAEPAXI@Z  00deb6a0  /O2 /MD /Gy /TP
+slices/s00dea870/s00dea870_lift.cpp  @FUN_00dea870@16  00dea870  /O2 /MD /Gy /TP /GS-

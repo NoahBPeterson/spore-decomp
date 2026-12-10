@@ -4,4 +4,3 @@
 00d7adc0 85 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: xmm product spilled differently before the vtable 0x58 float call; equiv UNSUPPORTED (no valid inputs: fake-arity)
 00d7b060 110 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: block layout and register allocation around the GetSpeciesProfile chain; equiv WEAK (35% coverage)
 00d7b110 88 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: block layout and register allocation; equiv WEAK (42% coverage)
-00d7b1a0 198 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: cl tail-merges both exit blocks (99 vs 226 bytes); equiv PASS

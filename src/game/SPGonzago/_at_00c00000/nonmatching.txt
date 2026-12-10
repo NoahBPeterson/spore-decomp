@@ -13,5 +13,4 @@
 00c05a80 336 Simulator::cSPCreatureBase::func5a8h: complete; equiv UNSUPPORTED (6 unresolved callees); XformMsg stack object / vtable arg-passing shape differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c05bf0 195 Simulator::cSPCreatureBase::func5bf0: complete; equiv UNSUPPORTED (1 unresolved callee); branchy rounding (cvtss2si+cvtsi2ss) and global loads differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c06070 161 intrusive pool AllocChunk: complete; equiv FAIL (5/5 mismatch, execution); allocate/append schedule and allocator args differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c061b0 241 ~cCreatureAnimal (vtable/wall teardown): complete; equiv UNSUPPORTED (0/400 valid inputs, fault(read)/VirtualFree); cGonzagoTimer dtor call shape differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0dee0 148 PASS         find entry in +0x8c array (optional erase); complete; returns bool (was char: 16-bit eax mask false FAIL) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

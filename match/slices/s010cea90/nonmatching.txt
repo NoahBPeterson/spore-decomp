@@ -5,5 +5,4 @@
 010ced60  273  complete; difftest PASS (307 valid, 100% cov). Two-collector rebuild; 12-float copy + collector stack layout and branch order differ.
 010cf0d0  -  complete; difftest FAIL (fault in hkTransform::setMulInverseMul under synthetic body). Full 924-byte getClosestPoints body emitted at 806 bytes: transform setup and the two transformed 16-byte vectors are scheduled/spilled differently, so no same-size symbol is produced.
 010cf470  -  complete; difftest FAIL (same inlined-body gap). Static getClosestPoints; identical to 010cf0d0 apart from the ABI.
-010cf850  106  complete; difftest PASS (282 valid, 79.1% cov). hkMultiRayConvexAgent ctor; tag/flags words now at +4/+6, array growth branch and zero-fill loop layout differ.
 010cf8d0  -  complete; difftest FAIL (fault in setMulInverseMul under synthetic body). processCollision body emitted at 780 bytes vs 922: same transform/vector scheduling and matrix-store ordering gap, no same-size symbol.

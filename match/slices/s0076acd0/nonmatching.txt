@@ -1,6 +1,5 @@
 0076b240  283  cube-map refresh: helper register schedule differs
 0076b350   67  D350 ctor: flattened to two named vptr members with explicit base/derived vtable stores (13ec458/140e254/140e244); EH frame not reproduced
-0076b5d0  122  reset refs: thiscall (no stack args); JobRelease/PhysFini/PhysDel invoked thiscall and each refcounted member cleared before its release; EH/tail-call schedule differs [equiv: PASS 207 valid inputs, 84.2% coverage]
 0076b660   62  D660 ctor: flattened to two named vptr members with explicit base/derived vtable stores (13ec458/140e278/140e268); EH frame not reproduced
 0076b9a0  110  copy-range 0x28: field copy schedule differs
 0076acd0  517  RegisterListener (SP::cRTTCapture::Startup): complete - register the nine graphics-resource message tags on the message server (slot 0x20, listener = this+8), create the main physics world (0x174 allocation -> 0x007c3f70) and the two six-element world arrays (+0x14 mode 0, +0x2c mode 1, both with radius 90.0 and the second with 2.0), enable the app renderer and latch the two app helpers into +0x6c/+0x70; retail unrolls the nine registrations, cl keeps them in a loop and additionally has the VC8 try-level frame (364 vs 625 bytes). equiv UNSUPPORTED (0/400 valid, discards fault(read)=192, fault(write)=188, fault(write-prot)=14).

@@ -4,5 +4,4 @@
 005e8130  -  complete draft carried over from s005e7830 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 804, retail 819
 005e7030 - other: complete; same shape; level to int uses cvttss2si in all three branches (retail uses x87 fistp in the two cString branches)
 005e71d0 - schedule: complete; same shape; register allocation and frame slots differ
-005e75c0 - schedule: complete; same shape; x87 fabs/compare ordering differs
 005e76b0 - regalloc: complete; same shape, 95% alike; only jump offsets differ

@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/ComboBox.cpp  ?GetValue@WinComboBoxIface@@QAEII@Z  00968c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?CreateInstance@ComboBoxDrawable@@SGPAXPAX0@Z  00969060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ??0WinComboBox@@QAE@XZ  00969450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ComboBox.cpp  ?OnModalWindowEnd@WinComboBoxIface@@QAEXPAX0@Z  00967d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

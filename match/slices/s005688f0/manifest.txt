@@ -2,3 +2,4 @@
 slices/s005688f0/s005688f0.cpp  ?Deallocate@DequeBase@@  00569260  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005688f0/s005688f0.cpp  ??FDequeIter@@  005692d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005688f0/s005688f0.cpp  ?SetSubarray@DequeIter@@  00569340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s005688f0/s005688f0_lift.cpp  ?FUN_005688f0@D_005688f0@@QAEXHHHH@Z  005688f0  /Od /Ob1 /MD /Gy /EHsc /TP

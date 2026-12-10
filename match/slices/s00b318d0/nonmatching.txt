@@ -1,4 +1,3 @@
-00b318d0 315 complete; vcall order/arg scheduling differs (loads of d[i] before the stream vcalls)
 00b31cc0 321 complete; "settime" ParseLine, locals/frame layout and float clamp ordering differ; difftest FAIL is a checker artifact: it resolved our OptionArguments(const char*,int) call by qualified name to the 4-argument overload 0x838130 instead of the 2-argument wrapper 0x838330 the original calls; with the address put in the callee's name it is WEAK (115 valid, 21% coverage, most inputs throw)
 00b31ea0 66 complete; store ordering of member inits (vptr stores earlier in original)
 00b31fa0 198 complete; old pause bits kept in a stack slot in original, bitset byte ops

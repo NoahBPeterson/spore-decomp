@@ -4,7 +4,6 @@
 009680f0 205 WinComboBox_TransformComponent /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest UNSUPPORTED (fault-read, 0/400 valid) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00968400 543 Refresh /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL (5/285; component-area layout uncertain) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009686b0 710 ShowListBox /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest WEAK (317 valid, 4.0% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00968c10 27 GetValue /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest PASS 317/317 flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00968da0 396 complete (((int*)this)[i+5] renderable dispatch + DrawStdButton/UV-quad paths) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest WEAK (312 valid, 18.3% cov); size 548 vs 600, structural: MSVC vectorized the switch into a jump table the decompiler cannot reproduce from plain C
 00969060 15 complete (BasicFactory_ComboBoxDrawable::CreateInstance) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (unresolved ?g_szComboBoxDrawable@@3QBDB); size 74 vs 94
 009690c0 475 complete (WinComboBox::OnRebuild) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest UNSUPPORTED (0/400 valid; _decode_pointer + read faults on fabricated ctx); size 573 vs 666

@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0095fec0 54 Window::ResizeBy: complete; area composition order differs
-0095ff20 35 Window::MoveBy: complete; +0x60 call and SSE add schedule differ
 00960be0 600 geometry rect accumulation: frame size and SSE schedule differ (706 vs 830 bytes); equiv: FAIL (now testable via member Geom; output rect differs)
 00960fe0 330 TestHit: float compare and event-block layout differ (misassigned to SerUpdate slot)
 00961150 211 ScreenToWindow: manager scan / transform schedule differs
@@ -8,6 +7,5 @@
 00961300 122 ListInsert: list relink register schedule differs
 00961760 200 SetFlag: switch tree and event-block layout differ
 00961860 84 Show: flag test/event schedule differs
-00961990 108 other: list walk, found-node test, unlink stores and callee register order now follow retail (esi stays the found node, `mov [ecx],edx` / `mov [ecx+4],edx` pair, `push eax; push esi` for the free call); what remains is frame (retail sub esp,0x1c vs 0xc: a 0x1c-byte stack buffer, not the 12-byte one) and the +0x18 vcall's register order is not reproducible without changing those call-shape levers; fix1: quick check UNSUPPORTED (emulator timeout)
 00961a50 schedule: Win::ClearProcs complete. Best 139B vs retail 136B: retail keeps `this` in ebp, the list head (this+0x64) in ebx and the current node in edi, hoists `lea ebx,[ebp+0x64]` and the first `mov edi,[ebx]` above the loop, and in the purge pass caches `[ebx+8]` (the allocator) in ecx before the loop; ours puts this in ebx/head in ebp, reads the head node twice, and its second loop reloads the allocator per iterate. Tried: node loop forms (for/while/do), hoisting the first node, caching the allocator, delaying local[0]=0x1001 until after the virtcall, `int local[3]={0x1001}` and zero-init forms.
 00962180 123 complete hashtable DoEraseNode; bucket-advance loop/pointer scheduling differs

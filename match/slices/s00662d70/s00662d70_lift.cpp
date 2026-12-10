@@ -1,0 +1,263 @@
+// 0x00662d70: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00662d70/s00662d70.cpp, src/game/SPEditors/SPUIFeedList.cpp.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual int s16();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19(int);
+};
+struct il2c_vc6 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
+
+extern "C" int __cdecl FUN_00401030(...);
+extern "C" int __cdecl FUN_004e1c30(...);
+struct C_0082a500 { void FUN_0082a500(unsigned int); };
+
+extern "C" void __fastcall FUN_00662d70(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1008;
+    float t1011;
+    int t1012;
+    int v_l16[4];
+    float t1013;
+    float t1014;
+    float t1015;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1024;
+    int t1028;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1035;
+    float t1036;
+    int t1037;
+    int t1040;
+    float t1043;
+    float t1044;
+    int t1045;
+    float t1046;
+    float t1047;
+    int t1050;
+    int t1054;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1061;
+    int t1064;
+    int t1067;
+    int t1068;
+    int t1071;
+    int t1074;
+    int t1075;
+    int t1080;
+    int t1086;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 52) != (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 48));
+        if (t1003 != (int)0) {
+            t1008 = (int)((il2c_vc0*)(t1003))->s14();
+            t1011 = (float)(*(float*)((char*)(t1008)));
+            t1012 = (int)(*(int*)((char*)(t1002) + 52));
+            (*(float*)&v_l16[0]) = (float)(t1011);
+            t1013 = (float)(*(float*)((char*)(t1008) + 4));
+            (*(float*)&v_l16[1]) = (float)(t1013);
+            t1014 = (float)(*(float*)((char*)(t1008) + 8));
+            (*(float*)&v_l16[2]) = (float)(t1014);
+            t1015 = (float)(*(float*)((char*)(t1008) + 12));
+            (*(float*)&v_l16[3]) = (float)(t1015);
+            ((C_0082a500*)(t1012))->FUN_0082a500((unsigned int)((int)0));
+            t1019 = (int)(*(int*)((char*)(t1002) + 52));
+            t1020 = (int)(*(int*)((char*)(t1019) + 32));
+            t1023 = (int)(t1020);
+            t1024 = (int)((il2c_vc1*)(t1023))->s16();
+            t1028 = (int)(t1024);
+            t1030 = (int)(t1020);
+            t1031 = (int)((il2c_vc2*)(t1030))->s14();
+            t1034 = (int)(*(int*)((char*)(t1002) + 52));
+            t1035 = (int)(t1031 - t1028);
+            t1036 = (float)(t1035);
+            *(float*)((char*)(t1002) + 28) = (float)(t1036);
+            t1037 = (int)(*(int*)((char*)(t1034) + 24));
+            t1040 = (int)((il2c_vc3*)(t1037))->s14();
+            t1043 = (float)(*(float*)((char*)(t1040)));
+            t1044 = (float)(*(float*)((char*)(t1040) + 8));
+            t1045 = (int)(*(int*)((char*)(t1002) + 48));
+            _ReadWriteBarrier();
+            t1046 = (float)(t1044 - t1043);
+            t1047 = (float)(t1046 + t1043);
+            (*(float*)&v_l16[2]) = (float)(t1047);
+            t1050 = (int)((int)&v_l16);
+            ((il2c_vc4*)(t1045))->s27((int)(t1050));
+            t1054 = (int)(*(int*)((char*)(t1002) + 52));
+            t1055 = (int)(*(int*)((char*)(t1054) + 32));
+            if (t1055 != (int)0) {
+                t1056 = (int)((int)150);
+                t1057 = (int)((int)8);
+                t1058 = (int)FUN_00401030();
+                if (t1058 != (int)0) {
+                    t1061 = (int)FUN_00401030();
+                    if ((int)*(int*)((char*)(t1061) + 24) != (int)0) {
+                        t1064 = (int)FUN_00401030();
+                        t1067 = (int)(*(int*)((char*)(t1064) + 24));
+                        t1068 = (int)FUN_004e1c30((unsigned int)(t1067), (unsigned int)((int)647018606), (unsigned int)(t1056));
+                        t1056 = (int)(t1068);
+                        t1071 = (int)FUN_00401030();
+                        t1074 = (int)(*(int*)((char*)(t1071) + 24));
+                        t1075 = (int)FUN_004e1c30((unsigned int)(t1074), (unsigned int)((int)(-1869890003)), (unsigned int)(t1057));
+                        t1057 = (int)(t1075);
+                    }
+                }
+                t1080 = (int)(t1055);
+                ((il2c_vc5*)(t1080))->s19((int)(t1056));
+                t1086 = (int)(t1055);
+                ((il2c_vc6*)(t1086))->s21((int)(t1057));
+            }
+        }
+    }
+    return;
+}

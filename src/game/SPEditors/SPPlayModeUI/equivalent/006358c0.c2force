@@ -1,2 +1,0 @@
-# 0x006358c0: c2's choices that make cl 15.00 build retail's bytes from SPPlayModeUI.cpp (tools/c2force/c2force.py)
-reg ?Init@cSPPlayModeUI_s0063_54c0@SP@@QAE_NPAVcAppModeEditorBase_s0063_54c0@2@PAVcSPPlayMode_s0063_54c0@2@@Z cl ebx
