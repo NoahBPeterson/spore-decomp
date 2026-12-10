@@ -1110,6 +1110,48 @@ virtual void v44();
 virtual void* CastB(uint32_t typeID);
     virtual void* CastC(uint32_t typeID);  // +0xb8
 };
+struct tDamageState_s00d0_b090 { int FUN_008e7f80(); };         // 0x008e7f80
+class cCombatant_s00d0_b090 {                                      // cast target 0x0e9cb8ba
+public:
+    uint8_t pad00[0x34];
+    cSpatialObject_s00d0_b090 mSpatial;                            // +0x34
+    bool FUN_00c3f540();                                           // 0x00c3f540
+};
+class cSnapObject_s00d0_b090 {                                     // cast target 0x0436f315
+public:
+    uint8_t pad00[0x34];
+    cSpatialObject_s00d0_b090 mSpatial;                            // +0x34
+    uint8_t pad38[0x588 - 0x38];
+    tDamageState_s00d0_b090 mDamage;                               // +0x588
+};
+class cCityLayout_s00d0_b090 {                                     // the city's snap-layout owner
+public:
+    void* FUN_00bd7f40();                                          // 0x00bd7f40
+    bool  FUN_00bda000(int arg);                                   // 0x00bda000
+};
+class cSnapTarget_s00d0_b090 {                                     // object a snap point belongs to
+public:
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint32_t typeID);                           // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual uint32_t GetKind();                                    // +0x38
+};
+struct cSnapElement {                                              // 0x18 bytes
+    uint8_t mbUsed;                                                // +0x00
+    uint8_t pad01[3];
+    uint32_t mpObjectField;                                        // +0x04
+    uint32_t pad08;
+    V3       mPosition;                                            // +0x0c
+    cSnapTarget_s00d0_b090* GetObject();                           // 0x00fcc210
+};
+struct cSnapLayout_s00d0_b090 {
+    uint8_t pad00[0x50];
+    cSnapElement* mpBegin;                                         // +0x50
+    cSnapElement* mpEnd;                                           // +0x54
+};
+extern "C" float __cdecl DistancePointSegment(const V3* pA, const V3* pB, const V3* pPoint);   // 0x00698b30
 class cCommunityEditor_s00d0_b090 { public:
     virtual void v00();
     uint32_t pad04[4];
@@ -1140,7 +1182,7 @@ class cCommunityEditor_s00d0_b090 { public:
     bool  IsPositionInsideCommunityBounds(V3 pos);  // 0x00d0b4d0 (cCommunityEditor::IsPositionInsideCommunityBounds)
     void  BoundPositionInsideCommunity(V3* out, float x, float y, float z);  // 0x00d0b540 (cCommunityEditor::BoundPositionInsideCommunity)
     void  BoundPositionInsideCommunity(Vector3* out, V3ByValue pos);        // 0x00d0b540 (same function, vector passed by value)
-    int   GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out);  // 0x00d0b710 (cCommunityEditor::GetIndexOfClosestSnapPoint)
+    int   GetIndexOfClosestSnapPoint(cSnapLayout_s00d0_b090* pLayout, V3 position, bool bIgnoreUsed, void** ppSwapObject);  // 0x00d0b710 (cCommunityEditor::GetIndexOfClosestSnapPoint)
     void* CreateOneShotEffect(int id, float x, float y, float z);  // 0x00d0ba80 (cCommunityEditor::CreateOneShotEffect)
     void  FUN_00d0bbd0(void** effect, float x, float y, float z);
     void  SetSelectedObject(cSpatialObject_s00d0_b090* o);
@@ -1156,7 +1198,7 @@ struct cCameraCtl {
     void FUN_00b10540(float a, float b, float c);  // 0x00b10540
     void GetAnglesA(float* a, float* b, float* c); // 0x00b0f210
     void GetAnglesB(float* a, float* b, float* c); // 0x00b0f240
-    void GetTargetOrientation(Quat* out);          // 0x00b137d0
+    V3* GetTargetOrientation(V3* out);             // 0x00b137d0 (returns out)
     float* GetTargetPosition();                    // 0x00b10200
     void FUN_00b13bb0(const V3* target, bool snap); // 0x00b13bb0
     float FUN_00c37540();                           // 0x00c37540
@@ -5650,54 +5692,79 @@ void cCommunityEditor_s00d0_b090::BoundPositionInsideCommunity(V3* out, float x,
 }
 
 // @ 0x00d0b710
-int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out)
+int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(cSnapLayout_s00d0_b090* pLayout, V3 position, bool bIgnoreUsed, void** ppSwapObject)
 {
     bool excludeAnchor = false;
     if (mpRotationAnchor) {
-        cSpatialObject_s00d0_b090* obj = (cSpatialObject_s00d0_b090*)mpRotationAnchor->CastB(kCastCombatant);
-        if (obj && FUN_00c3f540(obj)) excludeAnchor = true;
+        cCombatant_s00d0_b090* pCombatant = (cCombatant_s00d0_b090*)mpRotationAnchor->CastC(kCastCombatant);
+        if (pCombatant && pCombatant->FUN_00c3f540())
+            excludeAnchor = true;
     }
     if (mpRotationAnchor) {
-        cSpatialObject_s00d0_b090* snap = (cSpatialObject_s00d0_b090*)mpRotationAnchor->CastB(kCastSnap);
-        if (snap) {
+        cSnapObject_s00d0_b090* pSnap = (cSnapObject_s00d0_b090*)mpRotationAnchor->CastC(kCastSnap);
+        if (pSnap) {
             void** it = mpNounBegin;
-            while (it != mpNounEnd && *it != (void*)snap) ++it;
-            if (it != mpNounEnd && GetFileCount((uint8_t*)snap + 0x588) != 2)
+            while (it != mpNounEnd && *it != (void*)pSnap)
+                ++it;
+            if (it != mpNounEnd && pSnap->mDamage.FUN_008e7f80() != 2)
                 excludeAnchor = true;
         }
     }
-    int best = -1;
     int bestIdx = -1;
     if (mpCommunity.mpObject) {
-        cSpatialObject_s00d0_b090* city = (cSpatialObject_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity);
+        cCityLayout_s00d0_b090* pCity = mpCommunity.mpObject ? (cCityLayout_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity) : 0;
         float maxDist = FLT_MAX;
-        if (!b && GetCameraCtl_s00d0_b090()) {
-            float zoom = GetPropertyF(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f);
-            cCameraCtl* cam = GetCameraCtl_s00d0_b090();
-            Quat orient;
-            cam->GetTargetOrientation(&orient);
-            float dist = PlanetModel()->DistanceBetweenPoints((const V3*)cam->GetTargetPosition(),
-                                                              (const V3*)&orient);
-            maxDist = zoom * dist;
+        if (!bIgnoreUsed && GetCameraCtl_s00d0_b090()) {
+            V3 target;
+            maxDist = GetPropertyF(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f)
+                      * (float)PlanetModel()->DistanceBetweenPoints(GetCameraCtl_s00d0_b090()->GetTargetOrientation(&target),
+                                                                    (const V3*)GetCameraCtl_s00d0_b090()->GetTargetPosition());
         }
-        if (snapPoints) {
-            int count = ((int*)((uint8_t*)snapPoints + 0x54))[0] - ((int*)((uint8_t*)snapPoints + 0x50))[0];
+        if (pLayout) {
+            int count = (int)(pLayout->mpEnd - pLayout->mpBegin);
             float bestDist = FLT_MAX;
-            for (int i = 0; i < count; i += 0x18) {
-                uint8_t* elem = *(uint8_t**)((uint8_t*)snapPoints + 0x50) + i;
-                // scoring loop (see card disassembly)
-                (void)elem; (void)bestDist;
+            for (int i = 0; i < count; ++i) {
+                cSnapElement* pElem = &pLayout->mpBegin[i];
+                if (bIgnoreUsed && pElem->mbUsed)
+                    continue;
+                if (pElem->GetObject() && (!pElem->GetObject() || pElem->GetObject()->GetKind() == 0x1007ae63u))
+                    continue;
+                bool allowed = true;
+                if (pCity && pLayout == pCity->FUN_00bd7f40() && !pCity->FUN_00bda000(0))
+                    allowed = false;
+                if (i != mSnapIndices[0] && excludeAnchor)
+                    allowed = false;
+                cSnapTarget_s00d0_b090* pTarget = pElem->GetObject();
+                if (pTarget) {
+                    cCombatant_s00d0_b090* pCombatant = (cCombatant_s00d0_b090*)pTarget->Cast(kCastCombatant);
+                    if (pCombatant && &pCombatant->mSpatial != mpRotationAnchor && pCombatant->FUN_00c3f540())
+                        allowed = false;
+                }
+                pTarget = pElem->GetObject();
+                if (pTarget) {
+                    cSnapObject_s00d0_b090* pSnap = (cSnapObject_s00d0_b090*)pTarget->Cast(kCastSnap);
+                    if (pSnap && &pSnap->mSpatial != mpRotationAnchor
+                        && ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d096e0(pSnap)
+                        && pSnap->mDamage.FUN_008e7f80() != 2)
+                        continue;
+                }
+                if (allowed && GetCameraCtl_s00d0_b090()) {
+                    V3 target;
+                    float d = DistancePointSegment(&pElem->mPosition,
+                                                   GetCameraCtl_s00d0_b090()->GetTargetOrientation(&target), &position);
+                    if (d < maxDist && d < bestDist) {
+                        bestDist = d;
+                        bestIdx = i;
+                    }
+                }
             }
-            best = bestIdx;
         }
     }
-    if (out) {
-        *out = 0;
+    if (ppSwapObject) {
+        *ppSwapObject = 0;
         if (bestIdx != -1) {
-            uint8_t* elem = *(uint8_t**)((uint8_t*)snapPoints + 0x50) + bestIdx * 0x18;
-            cSpatialObject_s00d0_b090* o = (cSpatialObject_s00d0_b090*)FUN_00fcc210(elem);
-            if (o) { *out = o->Cast(kCastSnapOut); return bestIdx; }
-            *out = 0;
+            cSnapTarget_s00d0_b090* pObject = pLayout->mpBegin[bestIdx].GetObject();
+            *ppSwapObject = pObject ? pObject->Cast(kCastSnapOut) : 0;
         }
     }
     return bestIdx;
