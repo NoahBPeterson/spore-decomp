@@ -12,7 +12,7 @@
 00903400  XmlBufferGrow   size 323 vs 331, 309 diff. Equivalence WEAK (282 valid, 40% coverage). The mode check lowers differently: the original does `sub eax,2; je; sub eax,1; je` (a two-case switch on mode-2) where MSVC emits our `test/jne/cmp`. Remaining body matches structurally.
 
 
-009036b0  storeRawNames   size 165 vs 152, 177 diff. Equivalence FAIL (eax: the function returns the bool in al, ours in eax, and the eastl DoInsertValue call is indirect in ours). Body is the correct walker.
+009036b0  60 schedule: storeRawNames size 165 vs 152. Now returns bool (al) and calls memcpy 0x011e0744 directly (it was called through a number cast to a function pointer); same calls, stores and branches as retail, emulator finds no mismatch; the difference left is the frame (parser reloaded from the stack for the realloc call, one extra push).
 
 
 009038f0  handleUnknownEncoding size 246 vs 281, 248 diff. Equivalence UNSUPPORTED (all inputs fault(read) -- the state arrives in esi). Body follows the Ghidra control flow (handler call, decoder alloc, init dispatch) but the register-passed state and the 0x414 stack buffer prologue differ.
