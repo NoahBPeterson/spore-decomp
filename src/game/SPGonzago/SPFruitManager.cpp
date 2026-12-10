@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the sFruitCount attribute
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <intrin.h>

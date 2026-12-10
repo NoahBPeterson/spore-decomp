@@ -2,6 +2,7 @@
 // SP::cSPEditorPageControls: the page-number control under the palette category UI (prev/next page buttons and "n/m" text).
 // Object file: SPEditors/SPEditorPageControls.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"

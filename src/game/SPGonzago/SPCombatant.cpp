@@ -7,6 +7,7 @@ extern "C" char g_14698f0[];
 extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cCombatant.h"

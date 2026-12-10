@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)

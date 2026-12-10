@@ -1,6 +1,7 @@
 // src/game/Spui/SPUILayers.cpp -- Spore UI layer manager, layered objects, and 3D model/effects renderer
 // Object file: Spui/SPUILayers.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>

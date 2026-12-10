@@ -23,6 +23,7 @@ extern "C" char g_1572560[];
 extern "C" char g_1572960[];
 extern "C" char g_1572a18[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cPropertyList.h"

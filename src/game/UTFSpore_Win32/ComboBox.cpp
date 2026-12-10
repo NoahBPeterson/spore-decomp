@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/ComboBox.cpp
 // Object file: UTFSpore_Win32/ComboBox.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Stopwatch.h"

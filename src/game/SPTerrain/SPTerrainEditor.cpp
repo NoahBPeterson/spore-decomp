@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148f598[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <intrin.h>

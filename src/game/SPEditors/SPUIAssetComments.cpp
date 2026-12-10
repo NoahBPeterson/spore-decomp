@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1525ba4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPEditorNaming.h"

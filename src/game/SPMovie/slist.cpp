@@ -9,6 +9,7 @@ extern "C" char g_1491ef8[];
 extern "C" char g_1491fa0[];
 extern "C" char g_1491fb8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #pragma intrinsic(__rdtsc)

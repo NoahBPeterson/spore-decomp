@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef52c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "cSPMatrix3.h"

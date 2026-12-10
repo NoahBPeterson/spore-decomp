@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/XmlParser.cpp
 // EA::XHTML::DOM::XmlParser: Expat-backed XHTML DOM parser.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include <stddef.h>
 #include <string.h>

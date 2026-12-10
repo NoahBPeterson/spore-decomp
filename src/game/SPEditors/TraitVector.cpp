@@ -4,6 +4,7 @@
 // Feature vectors (an eastl::vector_map of cID -> weight) and the similarity operators that compare them:
 // the set-membership Manhattan distance, the blend operators, and the vector reallocation helpers.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/Traits/cFeatureVector.h"
 #include <new>

@@ -20,6 +20,7 @@ extern "C" char g_15451ec[];
 extern "C" char g_15fd918[];
 extern "C" char g_164d858[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "cSPUILayoutObjectCollection.h"

@@ -9,6 +9,7 @@ extern "C" char g_1458c38[];
 extern "C" char g_1458c3c[];
 extern "C" char g_1565550[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>

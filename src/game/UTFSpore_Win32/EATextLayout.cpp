@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EATextLayout.cpp -- EA::Text::Layout and FontSelection helpers.
 // Object file: UTFSpore_Win32/EATextLayout.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/Font.h"

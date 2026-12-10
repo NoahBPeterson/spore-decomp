@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsSplitModel.cpp
 // Object file: SPEngine/SPGraphicsSplitModel.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include <intrin.h>

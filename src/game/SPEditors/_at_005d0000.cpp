@@ -4,6 +4,7 @@
 // 2D curve and circle-intersection geometry helpers, the SPEditors token translator
 // constructor, and the resource-loader / shared-object globals the SPEditors module uses.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include <math.h>

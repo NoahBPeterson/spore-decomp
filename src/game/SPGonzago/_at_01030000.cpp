@@ -8,6 +8,7 @@ extern "C" char g_15b7844[];
 extern "C" char g_15b79b8[];
 float gLastAnimationPosition[3] = {0.0f, 0.0f, 0.0f};
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 

@@ -28,6 +28,7 @@ extern "C" char g_1480e10[];
 extern "C" char sPosseUIProperties[];  // 0x015a5524
 extern "C" char g_16ac2c8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "cSPUILayout.h"

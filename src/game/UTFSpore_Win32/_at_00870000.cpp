@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include <stddef.h>
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)

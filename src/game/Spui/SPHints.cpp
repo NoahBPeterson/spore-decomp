@@ -1,6 +1,7 @@
 // src/game/Spui/SPHints.cpp
 // Object file: Spui/SPHints.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <new>

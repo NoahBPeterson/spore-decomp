@@ -1,6 +1,7 @@
 // src/game/Spui/SPUICursorManager.cpp -- Spui/SPUICursorManager.obj
 // Each matched function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include <intrin.h>

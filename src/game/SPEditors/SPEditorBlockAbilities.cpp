@@ -4,6 +4,7 @@
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cISPEditorAbilityProvider.h"

@@ -32,6 +32,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_NPC[];  // 0x016b0fe8
 extern "C" char g_16b1020[];
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // ---- items of slice s01373120 begin (TODO(rewrite): local stubs, replace by canonical classes)

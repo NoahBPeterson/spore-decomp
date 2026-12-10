@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "SP/cGameData.h"

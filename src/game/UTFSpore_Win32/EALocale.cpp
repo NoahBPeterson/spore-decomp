@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EALocale.cpp -- migrated from slice(s) s00881730, s0087f370, s0087e510, s0087d6d0, s0087bdc0, s0057bfb0
 // Object file: UTFSpore_Win32/EALocale.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"

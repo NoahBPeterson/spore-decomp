@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00ab0000.obj.  SP::cInteractionAgent (its interaction stack and debug strings) and the two
 // eastl::deque instantiations it holds (SP/InteractionDeques.h).  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/InteractionDeques.h"
 #include "SP/cInteraction.h"

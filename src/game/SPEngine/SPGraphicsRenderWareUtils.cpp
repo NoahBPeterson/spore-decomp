@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"

@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 // src/game/SPTerrain/SPTerrainBrushDescription.cpp -- migrated from slice(s) s00f49b30, s00f48b80 by tools/migrate/rewrite.py
 // Object file: SPTerrain/SPTerrainBrushDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the

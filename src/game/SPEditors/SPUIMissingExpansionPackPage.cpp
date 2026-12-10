@@ -9,6 +9,7 @@ extern "C" char g_1400934[];
 extern "C" char g_1400944[];
 extern "C" void FUN_00623f40();
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 

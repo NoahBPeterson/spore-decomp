@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPLocaleManager.cpp
 // Object file: SPEngine/SPLocaleManager.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "EA/Allocator/ICoreAllocator.h"

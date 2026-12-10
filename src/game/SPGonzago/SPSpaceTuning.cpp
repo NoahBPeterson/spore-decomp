@@ -2,6 +2,7 @@
 //
 // Space-stage tuning values, read from the game's property-list store.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"

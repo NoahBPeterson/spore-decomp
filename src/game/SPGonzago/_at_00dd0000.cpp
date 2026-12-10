@@ -12,6 +12,7 @@ extern "C" char g_147cbb0[];
 extern "C" char g_147cc78[];
 extern "C" char g_147cc88[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
