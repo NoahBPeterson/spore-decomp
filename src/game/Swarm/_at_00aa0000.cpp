@@ -19,7 +19,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e074
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
+extern "C" void __cdecl operator_delete(void* p);          // 0x00f47380 ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -55,7 +55,7 @@ struct PoolAlloc{ int add(void* a, uint b); };                       // 0x926650
 struct MatDst   { void assign(const void* src); };                   // 0x41cb40
 struct EffVec   { void push(void* p); };                             // 0xa7f430
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
+extern "C" void __cdecl operator_delete(void* p);          // 0x00f47380 ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -239,12 +239,12 @@ struct cModelDescription {
 // @ 0x00aa0030
 GObj* GObj::ctor(int a, int b)
 {
-    at<int>(this, 4) = (int)0x13ef094;
+    at<int>(this, 4) = (int)g_13ef094;
     at<int>(this, 8) = 0;
     at<int>(this, 0xc) = a;
     at<int>(this, 0x10) = b;
-    at<int>(this, 0) = (int)0x1458c3c;
-    at<int>(this, 4) = (int)0x1458c38;
+    at<int>(this, 0) = (int)g_1458c3c;
+    at<int>(this, 4) = (int)g_1458c38;
     at<int>(this, 0x14) = 0;
     at<int>(this, 0x18) = 0;
     at<int>(this, 0x1c) = 0;
@@ -507,7 +507,7 @@ void GObj::on_msg(void* msg)
         }
 
         if (at<int>(this, 0x1fc) != 0) {
-            int i = at<int>(m, 0x24);
+            int i = at<int>(m, 0x90);
             int* p = (int*)at<int>(this, 0x1bc);
             int base = at<int>(this, 0x1e8);
             while (p != (int*)at<int>(this, 0x1c0)) {
@@ -520,7 +520,7 @@ void GObj::on_msg(void* msg)
             if (dst < (int*)at<int>(this, 0x208)) {
                 at<int>(this, 0x204) = (int)(dst + 1);
                 if (dst != 0)
-                    *dst = at<int>(m, 0x24);
+                    *dst = at<int>(m, 0x90);
             } else {
                 ((IntVec*)op(this, 0x200))->insert(dst, (char*)m + 0x90);
             }
@@ -733,6 +733,8 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
                 mpEnd += nExtra;
                 fill_curves(position, pEnd, &temp);
             }
+            if (temp.mCurve.mpBegin != 0 && *(int*)((char*)temp.mCurve.mpBegin - 4) != 0)
+                operator_delete(temp.mCurve.mpBegin);
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);

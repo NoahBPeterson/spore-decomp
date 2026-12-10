@@ -550,13 +550,18 @@ void cMapInfo_s00a7_5dd0::Init13(const float* rect, int a2, int a3, uint8_t a4, 
 }}  // namespace EA::Swarm
 
 // @ 0x00a76cf0
+extern "C" char g_13ef094[];    // 0x013ef094 GmeRefCount vtable
+extern "C" char g_1457620[];    // 0x01457620 Swarm::MapInfo vtable
+extern "C" char g_145761c[];    // 0x0145761c Swarm::MapInfo second vtable pointer
 MapInfo::MapInfo()
 {
-    *(void* volatile*)this = 0;      // placeholder for the GmeRefCount vtable
-    *(void* volatile*)((char*)this + 4) = 0;   // second store of the same vtable
+    *(void* volatile*)((char*)this + 4) = g_13ef094;   // GmeRefCount base subobject
     m08 = 0;
+    *(void* volatile*)this = g_1457620;
+    *(void* volatile*)((char*)this + 4) = g_145761c;
     m0c = 0;
-    m10 = 1;
+    m10 = 0;
+    m14 = 1;
     m28 = 0xffffffff;
     m2c = 0xffffffff;
     m30 = 0xffffffff;
