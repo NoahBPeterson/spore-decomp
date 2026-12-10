@@ -18,11 +18,11 @@ extern "C" bool  OpenEffectsFile(const char* x);                                
 extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
 extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void  MakeCaseInsensitive(void* s);                                       // 0x008409b0
-extern "C" void  Stopwatch_ctor(void* sw, int units, bool b);                        // 0x0093a560
-extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
-extern "C" void  CollectionVec_Insert(void* vec, void* a, void* b);                  // 0x00a0a360
-extern "C" void  RefreshCollections(void* obj);                                      // 0x00a69310
-extern "C" void  ResetWorldEffects(void* core, int filter);                          // 0x00a72060
+// retail's Stopwatch::Stopwatch(int, bool) and cGlobalParams::cGlobalParams(): thiscall, this in ecx
+struct StopwatchInit { void Construct(int units, bool b); // 0x0093a560
+};
+struct GlobalParamsInit { void Construct(); // 0x00a6cdb0
+};
 extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);               // 0x013cc4a0
 extern "C" __declspec(dllimport) int isdigit(int);                                   // 0x013cc4cc
 extern "C" __declspec(dllimport) unsigned long strtoul(const char*, char**, int);    // 0x013cc4f8
@@ -60,6 +60,7 @@ extern char  kVtAcc[];               // 0x01455acc
 extern char  kVtRel[];               // 0x01455a60
 extern char  kVtEffMgr[];            // 0x01455b80
 extern char  kVtRefCnt[];            // 0x01455b7c
+extern char  g_154df28[];            // 0x0154df28 (empty hash bucket array)
 extern char  kVtGme[];               // 0x013ef094
 
 struct ICollBase {
@@ -261,7 +262,18 @@ struct VecBase {
     }
 };
 
+struct cEffectsManager;
+struct ICollection;
+// retail's vector<ICollection*>::DoInsertValue and cEffectsWorld's per-filter reset: thiscall, this in ecx
+struct CollectionVec {
+    void Insert(ICollection** pos, ICollection** value);   // 0x00a0a360
+};
+struct EffectsWorldCore {
+    void ResetEffects(int filter);                          // 0x00a72060
+};
+
 struct ICollection : IRefCounted {
+    void RegisterWith(cEffectsManager* mgr);                // 0x00a69310
     virtual char v08();                       // 0x08
     virtual void v0c();                       // 0x0c
     virtual void v10();
@@ -458,6 +470,7 @@ public:
     void        Decal2c(int a, int b);                            // 0x00a6cd30
     void        Coll14(int a, int b, int c);                      // 0x00a6cd50
     long long   GetS1c(int t);                                    // 0x00a6cd70
+    cEffectsManager* ctor();                                      // 0x00a6e1a0 (retail constructor, this in ecx)
 
     void        DoUpdate(float a, float b);                       // 0x00a6d020
     bool        RemoveCollection(ICollection* p);                 // 0x00a6d3b0
@@ -1239,6 +1252,17 @@ cEffectsManager::~cEffectsManager()
 
 // @ 0x00a6dc60
 namespace EA { namespace Swarm {
+static __forceinline void AddSurface(cEffectsManager* mgr, const char* vt, unsigned hash)
+{
+    void** surface = (void**)EAAllocate(0xc, kSwarmSurface, 0, 0, 0, 0);
+    if (surface != 0) {
+        surface[2] = 0;
+        surface[0] = (void*)vt;
+        surface[1] = (void*)kVtRel;
+    }
+    ((Vfn78)(*(void***)mgr)[0x78 / 4])(mgr, hash, 0, surface);
+}
+
 bool cEffectsManager::Init()
 {
     if (mInitialized)
@@ -1250,7 +1274,7 @@ bool cEffectsManager::Init()
     params.f0 = kOne;
     params.f4 = kOne;
     params.f8 = kPoint9;
-    params.fc = kZero;
+    params.fc = 0.0f;
     params.f10 = kOne;
     params.b14 = true;
     params.f18 = kPoint4;
@@ -1259,17 +1283,10 @@ bool cEffectsManager::Init()
 
     mE8 = 1000;
 
-    const char* surfaceVt[4] = { kVtA2c, kVtA64, kVtA98, kVtAcc };
-    const unsigned surfaceHash[4] = { 0x8e88fab0u, 0xce9f4d94u, 0xae88fac6u, 0xee8a4494u };
-    for (int i = 0; i < 4; ++i) {
-        void** surface = (void**)EAAllocate(0xc, kSwarmSurface, 0, 0, 0, 0);
-        if (surface != 0) {
-            surface[2] = 0;
-            surface[0] = (void*)surfaceVt[i];
-            surface[1] = (void*)kVtRel;
-        }
-        ((Vfn78)(*(void***)this)[0x78 / 4])(this, surfaceHash[i], 0, surface);
-    }
+    AddSurface(this, kVtA2c, 0x8e88fab0u);
+    AddSurface(this, kVtA64, 0xce9f4d94u);
+    AddSurface(this, kVtA98, 0xae88fac6u);
+    AddSurface(this, kVtAcc, 0xee8a4494u);
 
     {
         int* pA = gTblA;
@@ -1406,36 +1423,49 @@ bool cEffectsManager::AddCollection(ICollection* coll)
             return true;
     }
 
-    bool inserted = false;
-    for (int i = 0; i < count; ++i) {
-        if (mCollectionsBegin[i] == 0) {
+    int n = (int)(mCollectionsEnd - mCollectionsBegin);
+    int slot = 0;
+    for (; slot < n; ++slot) {
+        if (mCollectionsBegin[slot] == 0)
+            break;
+    }
+
+    if (slot < n) {
+        ICollection* old = mCollectionsBegin[slot];
+        if (coll != old) {
             if (coll != 0)
                 coll->AddRef();
-            mCollectionsBegin[i] = coll;
-            inserted = true;
-            break;
+            mCollectionsBegin[slot] = coll;
+            if (old != 0)
+                old->Release();
         }
     }
-
-    if (!inserted) {
-        if (coll != 0)
-            coll->AddRef();
+    else {
+        ICollection* temp = coll;
+        if (temp != 0)
+            temp->AddRef();
         if (mCollectionsEnd < mCollectionsCapacity) {
-            ICollection** slot = mCollectionsEnd;
-            mCollectionsEnd = slot + 1;
-            *slot = coll;
+            ICollection** dst = mCollectionsEnd;
+            mCollectionsEnd = dst + 1;
+            if (dst != 0) {
+                *dst = coll;
+                if (coll != 0)
+                    coll->AddRef();
+            }
         }
         else {
-            CollectionVec_Insert(&mCollectionsBegin, mCollectionsEnd, &coll);
+            ((CollectionVec*)&mCollectionsBegin)->Insert(mCollectionsEnd, &temp);
         }
+        if (temp != 0)
+            temp->Release();
     }
 
-    RefreshCollections(this);
+    coll->RegisterWith(this);
     HashNode** bucket = mHash.mpBucketArray;
     HashNode* node = HashFirst(bucket);
     HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
     while (node != end) {
-        ResetWorldEffects(node->mValue, -1);
+        ((EffectsWorldCore*)node->mValue)->ResetEffects(-1);
         HashNext(bucket, node);
     }
     return true;
@@ -1444,12 +1474,12 @@ bool cEffectsManager::AddCollection(ICollection* coll)
 
 // @ 0x00a6e1a0
 namespace EA { namespace Swarm {
-void* cEffectsManager_ctor(void* self)
+cEffectsManager* cEffectsManager::ctor()
 {
-    cEffectsManager* mgr = (cEffectsManager*)self;
+    cEffectsManager* mgr = this;
     mgr->mpRefVtbl = (void*)vtbl_GmeRefCount;
     mgr->mnRefCount = 0;
-    Stopwatch_ctor(&mgr->mTimer, 4, false);
+    ((StopwatchInit*)&mgr->mTimer)->Construct(4, false);
     *(void**)mgr = (void*)kVtEffMgr;
     mgr->mpRefVtbl = (void*)kVtRefCnt;
     mgr->mInitialized = 0;
@@ -1474,11 +1504,11 @@ void* cEffectsManager_ctor(void* self)
     mgr->mStatsStr.mpBegin = emptyStr;
     mgr->mStatsStr.mpEnd = emptyStr;
     mgr->mStatsStr.mpCapacity = emptyStr + 1;
-    cGlobalParams_ctor(&mgr->mDensity);
+    ((GlobalParamsInit*)&mgr->mDensity)->Construct();
     mgr->m1f0 = 0;
     for (int i = 0; i < 12; ++i)
         mgr->m1f4[i] = 0;
-    mgr->mHash.mpBucketArray = (HashNode**)0x154df28;
+    mgr->mHash.mpBucketArray = (HashNode**)g_154df28;
     mgr->mHash.mnBucketCount = 1;
     mgr->mHash.mnElementCount = 0;
     *(float*)&mgr->mHash.mExtra[0] = kOne;

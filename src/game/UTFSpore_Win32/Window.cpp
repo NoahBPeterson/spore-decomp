@@ -33,6 +33,7 @@
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
 
 using EA::UTFWin::Transform;
 
@@ -54,9 +55,11 @@ extern void (*gOperatorDeleteThunk)(void*);                                     
 extern "C" void* __cdecl operator_new_size(unsigned int, const char*, int, int, const char*, int);
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern EA::Allocator::ICoreAllocator* GetDefaultUTFWinAllocator();                      // 0x009512c0
-extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
 extern bool CompareWideStringEqual(eastl::string16* str, const wchar_t* text);           // 0x006ab760
-extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
+// retail RectF::Intersect: this = result, thiscall, two rect arguments
+struct RectFIntersect {
+  bool Intersect(const EA::RectT<float>& a, const EA::RectT<float>& b);                       // 0x00634b60
+};
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
 static const EA::COM::InterfaceId kIID_ISerializable = static_cast<EA::COM::InterfaceId>(0xeec58382);
@@ -83,7 +86,7 @@ struct WinProcPool {
   void* mpVtable;               // +0x00
   unsigned int mState[7];       // +0x04..+0x1f
 
-  void Init(void* heap);        // 0x00925f30
+  void Init(EA::Allocator::ICoreAllocator* pAllocator, int blockSize, int blockCount); // 0x00925f30
   void Shutdown();              // 0x00925d60
   void Destroy();               // 0x00925e60
 };
@@ -120,6 +123,10 @@ struct UserDataNode {
   EA::COM::IUnknown32* mpValue;       // +0x04
   UserDataNode* mpNext;               // +0x08
 };
+struct UserDataPair {
+  unsigned int mKey;                  // +0x00
+  EA::COM::IUnknown32* mpValue;       // +0x04
+};
 struct UserDataMap {
   unsigned int mFunctors;             // +0x00
   UserDataNode** mpBucketArray;       // +0x04
@@ -131,7 +138,7 @@ struct UserDataMap {
   unsigned int mAllocator;            // +0x1c
 
   void FindNode(UserDataNode** outNode, const unsigned int* key);   // 0x00645ed0
-  void InsertKey(UserDataNode** outIter, const unsigned int* key, int zero); // 0x009615c0
+  void InsertKey(UserDataNode** outIter, const UserDataPair* pair, int zero); // 0x009615c0
   EA::COM::IUnknown32** GetOrInsert(const unsigned int* key);       // 0x00962100
   void EraseKey(const unsigned int* key);                           // 0x009621xx
   void FreeBuckets(UserDataNode** buckets, unsigned int count);     // 0x00961d60
@@ -245,6 +252,9 @@ struct ChildListRetail : public eastl::intrusive_list<eastl::intrusive_list_node
 // Dev-only base destructors that retail inlines as empty.
 inline EA::UTFWin::ISerializable::~ISerializable() {}
 inline EA::UTFWin::IWindow::~IWindow() {}
+inline EA::UTFWin::ISerializable::ISerializable() {}
+inline EA::UTFWin::IWindow::IWindow() {}
+inline EA::UTFWin::WindowNode::WindowNode() {}
 inline EA::UTFWin::WindowNode::~WindowNode() {}
 
 // Retail EA::UTFWin::Window layout (0x20c bytes; dev EA/UTFWin/Window.h is 0x1f8 with different field order).
@@ -990,7 +1000,7 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
     bounds.mTop = 0.0f;
     bounds.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
     bounds.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-    IntersectRects(&clipRect, &clipRect, &bounds);
+    reinterpret_cast<RectFIntersect*>(&clipRect)->Intersect(clipRect, bounds);
     if (pt.x < clipRect.mLeft) return false;
     if (pt.y < clipRect.mTop) return false;
     if (clipRect.mRight <= pt.x) return false;
@@ -998,7 +1008,11 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
   }
   bool hit = true;
   if (mpWinMgr != 0 && (((mFlags & 0x20) != 0) || ((mStateBits1 & 0xc) != 0))) {
-    EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeHitTest);
+    EA::UTFWin::Message msg(0x14);
+    unsigned int* args = reinterpret_cast<unsigned int*>(msg.mArgs);
+    args[0] = *reinterpret_cast<unsigned int*>(&pt.x);
+    args[1] = *reinterpret_cast<unsigned int*>(&pt.y);
+    args[3] = reinterpret_cast<unsigned int>(&hit);
     EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
     mpWinMgr->SendMsg(self, self, msg, false);
   }
@@ -1071,7 +1085,7 @@ void WindowLayout::ChildToFront(IRetailWindow* child)
     }
   }
   if (node != target) {
-    SpliceIntrusiveList(node, target, head);
+    SpliceIntrusiveList(node, head, target);
     if (mpWinMgr != 0)
       mpWinMgr->InvalidateDisplayListOrdering();
   }
@@ -1282,7 +1296,10 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
   }
   if (mpWinMgr != 0) {
     EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeStateChange);
-    msg.mArgs[0] = 1;
+    unsigned int* args = reinterpret_cast<unsigned int*>(msg.mArgs);
+    args[0] = 1;
+    args[1] = oldFlags;
+    args[2] = newFlags;
     EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
     mpWinMgr->SendMsg(self, self, msg, false);
   }
@@ -1588,10 +1605,16 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
   bestPos->mpPrev->mpNext = node;
   bestPos->mpPrev = node;
   CheckWinProcsForTick();
-  EA::UTFWin::Message emptyMsg;
-  proc->DoMessage(static_cast<IRetailWindow*>(this), emptyMsg);
-  if (mpWinMgr != 0)
-    proc->DoMessage(static_cast<IRetailWindow*>(this), emptyMsg);
+  IRetailWindow* self = static_cast<IRetailWindow*>(this);
+  EA::UTFWin::Message msg;
+  msg.mSrc = self;
+  msg.mType = 0x1000;
+  proc->DoMessage(self, msg);
+  if (mpWinMgr != 0) {
+    msg.mSrc = self;
+    msg.mType = EA::UTFWin::Message::kTypeDetach;
+    proc->DoMessage(self, msg);
+  }
 }
 
 // @ 0x00962100
@@ -1601,10 +1624,15 @@ EA::COM::IUnknown32** UserDataMap::GetOrInsert(const unsigned int* key)
   FindNode(&found, key);
   if (found != mpBucketArray[mnBucketCount])
     return &found->mpValue;
-  unsigned int k = *key;
-  UserDataNode* inserted[3];
-  InsertKey(inserted, &k, 0);
-  return &inserted[0]->mpValue;
+  UserDataPair pair;
+  pair.mKey = *key;
+  pair.mpValue = 0;
+  UserDataNode* inserted[2];
+  InsertKey(inserted, &pair, 0);
+  EA::COM::IUnknown32** slot = &inserted[0]->mpValue;
+  if (pair.mpValue != 0)
+    pair.mpValue->Release();
+  return slot;
 }
 
 // @ 0x00962180
@@ -1754,10 +1782,28 @@ void* WindowLayout::GetChildAs(unsigned int id, EA::COM::InterfaceId iid, bool r
 }
 
 // @ 0x009625f0
+// eastl::fixed_vector<AutoRef<IWindow>, 64>: windows kept alive until every cache entry that names win is gone.
+struct WindowRefVec {
+  IRetailWindow** mpBegin;                 // +0x00
+  IRetailWindow** mpEnd;                   // +0x04
+  IRetailWindow** mpCapacity;              // +0x08
+  unsigned int mAllocFlags;                // +0x0c
+  IRetailWindow** mpFixedBuffer;           // +0x10
+  IRetailWindow* mBuffer[64];              // +0x14
+
+  void DoInsertValue(IRetailWindow** pos, IRetailWindow* const* value);   // 0x00962210
+  IRetailWindow** erase(IRetailWindow** first, IRetailWindow** last);     // 0x00e25bd0
+  void Free();                                                            // 0x008e2b20
+};
+
 void ChildCacheTable::RemoveWindow(IRetailWindow* win)
 {
-  IRetailWindow* deferred[64];
-  IRetailWindow** vecEnd = deferred;
+  WindowRefVec deferred;
+  deferred.mpBegin = deferred.mBuffer;
+  deferred.mpEnd = deferred.mBuffer;
+  deferred.mpCapacity = deferred.mBuffer + 64;
+  deferred.mpFixedBuffer = deferred.mBuffer;
+
   ChildCacheNode** buckets = mpBucketArray;
   ChildCacheNode* it = *buckets;
   ChildCacheNode** bit = buckets;
@@ -1769,30 +1815,45 @@ void ChildCacheTable::RemoveWindow(IRetailWindow* win)
       it = *bit;
     }
   }
-  ChildCacheNode* sentinel = buckets[mnBucketCount];
-  while (it != sentinel) {
-    ChildCacheNode* next = it->mpNext;
-    ChildCacheNode** nextBucket = bit;
-    while (next == 0) {
-      nextBucket++;
-      next = *nextBucket;
+  while (it != mpBucketArray[mnBucketCount]) {
+    ChildCacheNode* node = it;
+    ChildCacheNode** nodeBucket = bit;
+    it = node->mpNext;
+    while (it == 0) {
+      bit++;
+      it = *bit;
     }
-    if (it->mpKeyWindow == win || it->mpWindow == win || it->mpWindowParent == win) {
-      if (vecEnd < deferred + 64) {
-        *vecEnd++ = it->mpWindow;
-        if (it->mpWindow != 0)
-          it->mpWindow->AddRef();
+    if (node->mpKeyWindow == win || node->mpWindow == win || node->mpWindowParent == win) {
+      if (deferred.mpEnd < deferred.mpCapacity) {
+        IRetailWindow** dst = deferred.mpEnd;
+        deferred.mpEnd = dst + 1;
+        if (dst != 0) {
+          *dst = node->mpWindow;
+          if (node->mpWindow != 0)
+            node->mpWindow->AddRef();
+        }
       }
-      if (vecEnd < deferred + 64) {
-        *vecEnd++ = it->mpWindowParent;
-        if (it->mpWindowParent != 0)
-          it->mpWindowParent->AddRef();
+      else {
+        deferred.DoInsertValue(deferred.mpEnd, &node->mpWindow);
       }
-      EraseNode(0, it, nextBucket);
+      if (deferred.mpEnd < deferred.mpCapacity) {
+        IRetailWindow** dst = deferred.mpEnd;
+        deferred.mpEnd = dst + 1;
+        if (dst != 0) {
+          *dst = node->mpWindowParent;
+          if (node->mpWindowParent != 0)
+            node->mpWindowParent->AddRef();
+        }
+      }
+      else {
+        deferred.DoInsertValue(deferred.mpEnd, &node->mpWindowParent);
+      }
+      ChildCacheIter removed;
+      EraseNode(&removed, node, nodeBucket);
     }
-    bit = nextBucket;
-    it = next;
   }
+  deferred.erase(deferred.mpBegin, deferred.mpEnd);
+  deferred.Free();
 }
 
 // @ 0x00962740
@@ -1839,7 +1900,7 @@ bool WindowLayout::ChildAdd(IRetailWindow* child)
   if (childWin->Init()) {
     UpdateChildClipFlags();
     UpdateAncestorFlags();
-    InvalidateRecursive();
+    childWin->InvalidateRecursive();
     return true;
   }
   ChildDelete(child);
@@ -1863,6 +1924,7 @@ void ChildCacheTable::Reset()
   mpBucketArray = sEmptyChildCacheBuckets;
   mnElementCount = 0;
   mnNextResize = 0;
+  saved.FreeBuckets(saved.mpBucketArray, saved.mnBucketCount);
   if (saved.mnBucketCount > 1)
     saved.mpAllocator->Free(saved.mpBucketArray, saved.mnBucketCount * sizeof(ChildCacheNode*) + sizeof(ChildCacheNode*));
 }
@@ -1878,7 +1940,7 @@ WindowLayout::WindowLayout()
   mTickNode.mpPrev = 0;
   mRenderStateUpdateNode.mpNext = 0;
   mRenderStateUpdateNode.mpPrev = 0;
-  mRefCount = 0;
+  _InterlockedExchange(&mRefCount, 0);
   mStateBits1 &= 0xf0;
   mFlags = 3;
   mStateBits0 = 0;
@@ -1886,8 +1948,7 @@ WindowLayout::WindowLayout()
   mpWinParent = 0;
   mChildList.mAnchor.mpPrev = &mChildList.mAnchor;
   mChildList.mAnchor.mpNext = &mChildList.mAnchor;
-  void* poolHeap = GetWinProcPoolHeap(0x10, 0x10);
-  mWinProcPool.Init(poolHeap);
+  mWinProcPool.Init(GetDefaultUTFWinAllocator(), 0x10, 0x10);
   mWinProcList.mAllocFlags = 0;
   mWinProcList.mpAllocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mWinProcPool);
   mWinProcList.mAnchor.mpNext = static_cast<WinProcNode*>(&mWinProcList.mAnchor);
