@@ -16,6 +16,9 @@
 #include <string.h>
 #include <math.h>
 
+extern "C" void* FUN_011e073e(void* dst, int value, unsigned int count);          // 0x011e073e memset
+extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned int count);    // 0x011e0744 memcpy
+
 namespace rw
 {
 namespace audio
@@ -386,8 +389,7 @@ unsigned char SlotPool::AddSlot(void* pData, int state, uint8_t channel, int len
         mLastLength = pSlot->mLength;
     if (++mNextSlot >= mWrapSlot)
         mNextSlot = 0;
-    unsigned char answer = (unsigned char)(index + (index | (index & 0)));
-    return answer;
+    return index;
 }
 
 // ---------------------------------------------------------------------------
@@ -528,164 +530,172 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
     Region* pRegion = pVoice->CurrentRegion();
     unsigned int found = 0;
     int srcPos = 0;
-    unsigned int queueSave = 0;
-    unsigned int queueLeft = 0;
+    int queueSave = 0;
+    int queueLeft = 0;
     int copied = 0;
     pVoice->mpQueued = 0;
 
-    if (pRegion->mState == 4 || pRegion->mState == 0)
-        goto done;
-
-    while (pRegion->mLength == 0)
+    // One pass: every `break` leaves for the common tail (the original's `done` label).
+    do
     {
-        pRegion->mState = 4;
-        pVoice->StopCurrent();
-        pRegion = pVoice->CurrentRegion();
         if (pRegion->mState == 4 || pRegion->mState == 0)
-            goto done;
-    }
+            break;
 
-    if (pRegion->mRate != pVoice->mLastRate || pRegion->mSourceChannel != pVoice->mChannels)
-    {
-        pMix->mFrames = 0;
-        pMix->mChannels = pRegion->mSourceChannel;
-        pMix->mOutRate = pRegion->mRate;
-        pVoice->mLastRate = pRegion->mRate;
-        pVoice->mChannels = pRegion->mSourceChannel;
-        return 1;
-    }
-
-    if (pVoice->mSlots[pVoice->mCurrentChannel].mState == 0)
-    {
-        unsigned char channel = pVoice->mCurrentChannel;
-        while (channel != pVoice->mFirstChannel)
-        {
-            channel = (unsigned char)((channel + 1) & -(((unsigned char)(channel + 1) == 0x14) - 1));
-            pVoice->mCurrentChannel = channel;
-            if (pVoice->mSlots[channel].mState != 0)
-                break;
-        }
-    }
-    if (pVoice->mSlots[pVoice->mCurrentChannel].mState != 1)
-        goto done;
-
-    if (pRegion->mTime != 0.0)
-    {
-        if (!pVoice->FindPosition(pMix, pRegion->mTime, &found))
-        {
-            pVoice->mQueuedLength = 0;
-            goto done;
-        }
-        if (found != 0)
-        {
-            unsigned int count = found;
-            if (count >= pVoice->mMaxSamples)
-                count = pVoice->mMaxSamples;
-            MixBuffer* pBuf = pMix->mpMixOut;
-            queueSave = (unsigned int)pBuf;
-            for (int i = 0; i < pRegion->mSourceChannel; ++i)
-                memset(pBuf->mpData + pBuf->mStride * i, 0, count * 4);
-            pMix->SwapBuffers();
-            pMix->mFrames = (int)count;
-            pMix->mChannels = pRegion->mSourceChannel;
-            pMix->mOutRate = pRegion->mRate;
-            pVoice->mQueuedLength = 0;
-            return 1;
-        }
-        pRegion->mTime = 0.0;
-    }
-
-    QueueState* pQueue = *pVoice->mppQueue;
-    int remaining = pQueue->mRemaining;
-    queueSave = (unsigned int)remaining;
-    remaining -= (pRegion->mAlignment + 0x7f) & ~0x7f;
-    pQueue->mRemaining = remaining;
-    queueLeft = (unsigned int)remaining;
-    pVoice->mpQueued = pRegion->mpBlock;
-
-    int available = GetSourceLength(pVoice->mSlots[pVoice->mCurrentChannel].mSourceChannel);
-    int take = pRegion->mChunkLength;
-    if (available < take)
-        take = available;
-    int srcLeft = available - take;
-    srcPos = (int)pVoice->mMaxSamples;
-    if (srcPos >= srcLeft)
-        srcPos = srcLeft;
-
-    MixBuffer* pBuf = pMix->mpMixOut;
-    while (take != 0)
-    {
-        int chunk = take < 0x100 ? take : 0x100;
-        copied += pVoice->mpQueued->Read(pBuf->mpData, chunk);
-        take -= chunk;
-    }
-    int written = pVoice->mpQueued->Read(pBuf->mpData, srcPos);
-    pMix->SwapBuffers();
-    pMix->mFrames = written;
-    pMix->mChannels = pRegion->mSourceChannel;
-    pMix->mOutRate = pRegion->mRate;
-    pVoice->mGain = pRegion->mGain;
-    if (pVoice->mQueuedLength == 0)
-        pVoice->mQueuedLength = pRegion->mLoopLength + pRegion->mLoopOffset;
-    pVoice->mQueuedLength += written + copied;
-    pVoice->mSlotRate = pRegion->mRate;
-    pVoice->mChunkLength = pRegion->mLength;
-    pVoice->mSlots[pVoice->mCurrentChannel].mWritten += written + copied;
-
-    unsigned int left = (unsigned int)(available - (written + copied));
-    if (pVoice->mQueuedLength == pRegion->mLength)
-    {
-        if (pRegion->mLoopStart >= 0)
-        {
-            pVoice->mQueuedLength = pRegion->mLoopStart;
-        }
-        else
+        bool finished = false;
+        while (pRegion->mLength == 0)
         {
             pRegion->mState = 4;
-            if (pVoice->mpQueued != 0)
-            {
-                pVoice->mpQueued = 0;
-                (*pVoice->mppQueue)->mRemaining = (int)queueSave;
-            }
             pVoice->StopCurrent();
             pRegion = pVoice->CurrentRegion();
-            if (pVoice->HasSource(pRegion->mState) && pRegion->mpBlock != 0)
+            if (pRegion->mState == 4 || pRegion->mState == 0)
             {
-                int remaining2 = (*pVoice->mppQueue)->mRemaining;
-                queueSave = (unsigned int)remaining2;
-                remaining2 -= (pRegion->mAlignment + 0x7f) & ~0x7f;
-                (*pVoice->mppQueue)->mRemaining = remaining2;
-                queueLeft = (unsigned int)remaining2;
-                pVoice->mpQueued = pRegion->mpBlock;
+                finished = true;
+                break;
             }
         }
-    }
+        if (finished)
+            break;
 
-    if (left == 0)
-    {
-        do
+        if (pRegion->mRate != pVoice->mLastRate || pRegion->mSourceChannel != pVoice->mChannels)
         {
-            if (pVoice->mSlots[pVoice->mCurrentChannel].mState != 1)
+            pMix->mFrames = 0;
+            pMix->mChannels = pRegion->mSourceChannel;
+            pMix->mOutRate = pRegion->mRate;
+            pVoice->mLastRate = pRegion->mRate;
+            pVoice->mChannels = pRegion->mSourceChannel;
+            return 1;
+        }
+
+        if (pVoice->mSlots[pVoice->mCurrentChannel].mState == 0)
+        {
+            unsigned char first = pVoice->mFirstChannel;
+            while (pVoice->mCurrentChannel != first)
+            {
+                unsigned char next = (unsigned char)(pVoice->mCurrentChannel + 1);
+                if (next == 0x14)
+                    next = 0;
+                pVoice->mCurrentChannel = next;
+                if (pVoice->mSlots[next].mState != 0)
+                    break;
+            }
+        }
+        if (pVoice->mSlots[pVoice->mCurrentChannel].mState != 1)
+            break;
+
+        if (pRegion->mTime != 0.0)
+        {
+            if (!pVoice->FindPosition(pMix, pRegion->mTime, &found))
+            {
+                pVoice->mQueuedLength = 0;
                 break;
-            pVoice->mSlots[pVoice->mCurrentChannel].mState = 2;
-            unsigned char channel = pVoice->mCurrentChannel + 1;
+            }
+            if (found != 0)
+            {
+                unsigned int count = found;
+                if (count >= pVoice->mMaxSamples)
+                    count = pVoice->mMaxSamples;
+                MixBuffer* pBuf = pMix->mpMixOut;
+                for (int i = 0; i < pRegion->mSourceChannel; ++i)
+                    FUN_011e073e(pBuf->mpData + pBuf->mStride * i, 0, count * 4);
+                pMix->SwapBuffers();
+                pMix->mFrames = (int)count;
+                pMix->mChannels = pRegion->mSourceChannel;
+                pMix->mOutRate = pRegion->mRate;
+                pVoice->mQueuedLength = 0;
+                return 1;
+            }
+            pRegion->mTime = 0.0;
+        }
+
+        QueueState* pQueue = *pVoice->mppQueue;
+        int remaining = pQueue->mRemaining;
+        queueSave = remaining;
+        remaining -= (pRegion->mAlignment + 0x7f) & ~0x7f;
+        pQueue->mRemaining = remaining;
+        queueLeft = remaining;
+        pVoice->mpQueued = pRegion->mpBlock;
+
+        int available = GetSourceLength(pVoice->mSlots[pVoice->mCurrentChannel].mSourceChannel);
+        int take = pRegion->mChunkLength;
+        if (available < take)
+            take = available;
+        int srcLeft = available - take;
+        int limit = (int)pVoice->mMaxSamples;
+        if (limit >= srcLeft)
+            limit = srcLeft;
+
+        MixBuffer* pBuf = pMix->mpMixOut;
+        while (take != 0)
+        {
+            int chunk = take < 0x100 ? take : 0x100;
+            take -= chunk;
+            copied += pVoice->mpQueued->Read(pBuf, chunk);
+        }
+        int written = pVoice->mpQueued->Read(pBuf, limit);
+        pMix->SwapBuffers();
+        pMix->mFrames = written;
+        pMix->mChannels = pRegion->mSourceChannel;
+        pMix->mOutRate = pRegion->mRate;
+        srcPos = written;
+        pVoice->mGain = pRegion->mGain;
+        if (pVoice->mQueuedLength == 0)
+            pVoice->mQueuedLength = pRegion->mLoopLength + pRegion->mLoopOffset;
+        pVoice->mQueuedLength += written + copied;
+        pVoice->mSlotRate = pRegion->mRate;
+        pVoice->mChunkLength = pRegion->mLength;
+        pVoice->mSlots[pVoice->mCurrentChannel].mWritten += written + copied;
+
+        int left = available - (written + copied);
+        if (pVoice->mQueuedLength == pRegion->mLength)
+        {
+            if (pRegion->mLoopStart >= 0)
+            {
+                pVoice->mQueuedLength = pRegion->mLoopStart;
+            }
+            else
+            {
+                pRegion->mState = 4;
+                if (pVoice->mpQueued != 0)
+                {
+                    pVoice->mpQueued = 0;
+                    (*pVoice->mppQueue)->mRemaining = queueSave;
+                }
+                pVoice->StopCurrent();
+                pRegion = pVoice->CurrentRegion();
+                if (pVoice->HasSource(pRegion->mState) && pRegion->mpBlock != 0)
+                {
+                    QueueState* pQ = *pVoice->mppQueue;
+                    int remaining2 = pQ->mRemaining;
+                    queueSave = remaining2;
+                    remaining2 -= (pRegion->mAlignment + 0x7f) & ~0x7f;
+                    pQ->mRemaining = remaining2;
+                    queueLeft = remaining2;
+                    pVoice->mpQueued = pRegion->mpBlock;
+                }
+            }
+        }
+
+        while (left == 0)
+        {
+            ChannelSlot& slot = pVoice->mSlots[pVoice->mCurrentChannel];
+            if (slot.mState != 1)
+                break;
+            slot.mState = 2;
+            unsigned char channel = (unsigned char)(pVoice->mCurrentChannel + 1);
             if (channel == 0x14)
                 channel = 0;
             pVoice->mCurrentChannel = channel;
             if (pVoice->mpQueued != 0 && pVoice->mSlots[channel].mState == 1)
-            {
-                left = (unsigned int)GetSourceLength(pVoice->mSlots[channel].mSourceChannel);
-                srcPos = (int)left;
-            }
-        } while (left == 0);
-    }
+                left = GetSourceLength(pVoice->mSlots[channel].mSourceChannel);
+        }
+    } while (0);
 
-done:
+    // done:
     if (pVoice->mpQueued != 0)
     {
         pVoice->mpQueued = 0;
         if (queueLeft != 0)
-            (*pVoice->mppQueue)->mRemaining = (int)queueSave;
+            (*pVoice->mppQueue)->mRemaining = queueSave;
     }
     pMix->mChannels = pVoice->mChannels;
     pMix->mOutRate = pVoice->mLastRate;
@@ -707,7 +717,7 @@ done:
         pVoice->mbDone = 1;
         return 1;
     }
-    if (copied != 0 || pVoice->mMaxSamples != 0)
+    if (copied != 0 || pVoice->mMaxSamples == 0)
     {
         pMix->mFrames = 0;
         return 1;
@@ -734,12 +744,12 @@ struct VibratoBuffers
 int CopyVibratoBuffers(VibratoBuffers* pVoice, MixTarget* pMix)
 {
     MixBuffer* pBuf = pMix->mpMixOut;
-    memcpy(pBuf->mpData, pVoice->mpPlane5, 0x400);
-    memcpy(pBuf->mpData + pBuf->mStride, pVoice->mpPlane0, 0x400);
-    memcpy(pBuf->mpData + pBuf->mStride * 2, pVoice->mpPlane1, 0x400);
-    memcpy(pBuf->mpData + pBuf->mStride * 3, pVoice->mpPlane3, 0x400);
-    memcpy(pBuf->mpData + pBuf->mStride * 4, pVoice->mpPlane4, 0x400);
-    memcpy(pBuf->mpData + pBuf->mStride * 5, pVoice->mpPlane2, 0x400);
+    FUN_011e0744(pBuf->mpData, pVoice->mpPlane5, 0x400);
+    FUN_011e0744(pBuf->mpData + pBuf->mStride, pVoice->mpPlane0, 0x400);
+    FUN_011e0744(pBuf->mpData + pBuf->mStride * 2, pVoice->mpPlane1, 0x400);
+    FUN_011e0744(pBuf->mpData + pBuf->mStride * 3, pVoice->mpPlane3, 0x400);
+    FUN_011e0744(pBuf->mpData + pBuf->mStride * 4, pVoice->mpPlane4, 0x400);
+    FUN_011e0744(pBuf->mpData + pBuf->mStride * 5, pVoice->mpPlane2, 0x400);
     pMix->SwapBuffers();
     return 1;
 }

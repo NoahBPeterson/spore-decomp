@@ -32,12 +32,23 @@ struct FsManager {                                   // 07 style manager (retail
 };
 FsManager* __cdecl GetFsManager();                   // 0x011e58f0
 
-struct Allocator {
-    virtual void v0();
-    virtual void* Alloc(unsigned int size, const char* name, unsigned int flags, unsigned int align, unsigned int offset); // +0x04
-    virtual void Free(void* p);                      // +0x08
+// What the filesystem allocator is handed and gives back (retail passes pointers to 16- and 32-byte records).
+struct AllocMem {                                    // result / free record
+    void* mpNode;                                    // +0x00
+    int mReserved[3];                                // +0x04
 };
-extern Allocator* g_AllocatorManager;                // 0x016f4b10
+struct AllocReq {                                    // request record built on the caller's stack
+    unsigned int mSize;                              // +0x00
+    unsigned int mAlign;                             // +0x04
+    int mFlags[6];                                   // +0x08: 0,1,0,1,0,1
+};
+class Allocator {
+public:
+    virtual void v0();
+    virtual void Alloc(AllocMem* out, const AllocReq* req, int flag);   // +0x04
+    virtual void Free(AllocMem* mem);                // +0x08
+};
+extern void* g_rwFsAllocator;                        // 0x016f4b10 ?g_rwFsAllocator@@3PAXA
 
 void* __cdecl StreamImplOperatorNew(unsigned int size);                 // 0x011e6d20
 void* __cdecl MemoryCopy(void* dst, const void* src, unsigned int n);   // 0x011ea910
@@ -156,7 +167,7 @@ char* StringCopy(char* dst, const char* src);        // 0x011e8b20
 char* StringAppend(char* dst, const char* src);      // 0x011e8b50
 int  StringCompare(const char* a, const char* b);    // 0x011e8b90
 int  StringCompareNoCase(const char* a, const char* b);   // 0x011e8bd0
-int  StringLength(const char* s);                    // 0x011e8c40
+__declspec(noinline) int  StringLength(const char* s);                    // 0x011e8c40
 char* StringFindChar(const char* s, char c);         // 0x011e8c60
 void ConvertDtoA(double value, int* exp10, double* mantissa);          // 0x011e8c90
 int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e8f10
@@ -166,12 +177,6 @@ void ConvertIToA(int value, char* out, int base);    // 0x011ed0f0
 char* ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
 void __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
 
-struct UnsizedList {
-    void* mpNode;                                    // +0x00
-    void* mpNext;                                    // +0x04
-    void* mpPrev;                                    // +0x08
-    void* mpOwner;                                   // +0x0c
-};
 
 // ---------------------------------------------------------------------------
 // AsyncOp::DoWrite  (exec callback for Write)
@@ -196,25 +201,25 @@ int __cdecl AsyncOpDoWrite(AsyncOp* op)
 // @ 0x011e8920
 int __cdecl AsyncOpDoOpen(AsyncOp* op)
 {
-    UnsizedList list;
+    AllocMem list;
     Handle* handle = new Handle((const char*)op->mData, (unsigned int)op->mValue, op->mDevice);
     op->mFileHandle = (IoStream*)handle;
-    list.mpNext = 0;
-    list.mpPrev = 0;
-    list.mpOwner = 0;
+    list.mReserved[0] = 0;
+    list.mReserved[1] = 0;
+    list.mReserved[2] = 0;
     list.mpNode = op->mData;
-    g_AllocatorManager->Free(&list);
+    ((Allocator*)g_rwFsAllocator)->Free(&list);
     IoStream* stream = op->mFileHandle;
     if (((Handle*)stream)->mbIsOpen)
         return 1;
     if (stream)
     {
         ((Handle*)stream)->Close();
-        list.mpNext = 0;
-        list.mpPrev = 0;
-        list.mpOwner = 0;
+        list.mReserved[0] = 0;
+        list.mReserved[1] = 0;
+        list.mReserved[2] = 0;
         list.mpNode = stream;
-        g_AllocatorManager->Free(&list);
+        ((Allocator*)g_rwFsAllocator)->Free(&list);
     }
     op->mFileHandle = 0;
     return -2;
@@ -272,9 +277,9 @@ int __cdecl AsyncOpDoClose(AsyncOp* op)
     if (stream)
     {
         ((Handle*)stream)->Close();
-        UnsizedList list = {};
+        AllocMem list = {};
         list.mpNode = stream;
-        g_AllocatorManager->Free(&list);
+        ((Allocator*)g_rwFsAllocator)->Free(&list);
     }
     op->mFileHandle = 0;
     return 1;
@@ -351,8 +356,6 @@ void AsyncOp::Close(IoStream* stream, CompletionCallback cb, void* context, int 
 // @ 0x011e8a40
 void AsyncOp::Open(const char* name, unsigned int flags, CompletionCallback cb, void* context, int prio)
 {
-    Device* dev = DeviceGetInstance(name, 0);
-    int len = StringLength(name) + 1;
     mStatus = 0;
     mCancelled = false;
     mIsRead = false;
@@ -361,16 +364,19 @@ void AsyncOp::Open(const char* name, unsigned int flags, CompletionCallback cb, 
     mContext = context;
     mValue = flags;
     mAmount = 0;
-    mData = 0;
     mTotalBytes = 0;
-    mDevice = 0;
-    mExecFunc = AsyncOpDoOpen;
-    mData = g_AllocatorManager->Alloc(len, "rw::core::filesystem::Manager::Allocate", 0, 4, 0);
-    MemoryCopy(mData, name, len);
+    Device* dev = DeviceGetInstance(name, 0);
     mDevice = dev;
-    mCallbackFunc = cb;
+    int len = StringLength(name) + 1;
+    AllocReq req = { (unsigned int)len, 4, { 0, 1, 0, 1, 0, 1 } };
+    AllocMem mem;
+    ((Allocator*)g_rwFsAllocator)->Alloc(&mem, &req, 0);
+    mData = mem.mpNode;
+    MemoryCopy(mData, name, len);
     if (cb == 0)
-        mCallbackFunc = NoOpCallback;
+        cb = NoOpCallback;
+    mCallbackFunc = cb;
+    mExecFunc = AsyncOpDoOpen;
     if (dev->mIsVirtual)
         dev = GetFsManager()->mpDefaultDevice;
     dev->InsertOp(this);
