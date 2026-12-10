@@ -51,4 +51,3 @@ il2c_R D_009a3980::FUN_009a3980(int a8, int a12, int a16)
     *(int*)((char*)(t1006) + 20) += (int)1;
     return il2c_R((t1014));
 }
-
