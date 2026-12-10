@@ -3526,7 +3526,7 @@ void  __cdecl SPUIHelpers_EndModal(void* p, int a, int b);              // 0x008
 void* __cdecl SPUIHelpers_GetMainWindowArea_s00df_5670(Vec4* out);                 // 0x00805ea0 (ret 4)
 Obj*  __cdecl SP_App();                                                 // 0x0067dd10
 Obj*  __cdecl SP_StarManager();                                         // 0x00b3d2a0
-void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
+__declspec(noinline) void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
 void  __cdecl FUN_00e00670(uint a, void* b);                            // 0x00e00670 (ret 8)
 void  __cdecl FUN_00e00650(uint a, void* b);                            // 0x00e00650 (ret 8)
 void  __cdecl FUN_00de86d0(uint a, int b);                              // 0x00de86d0 (ret 8)
@@ -16063,15 +16063,17 @@ float* FUN_00df5f50(float* out, const float* r)
 // @ 0x00df6040
 void cDownloadDialog::FUN_00df6040()
 {
-    int n = (int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc;
-    if (n != 0) {
-        char* base = (char*)mpVal_08;
-        for (int i = 0; i < n; i++) {
-            char* e = base + i * 0xbc;
+    if ((int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc != 0) {
+        unsigned i = 0;
+        unsigned off = 0;
+        do {
+            char* e = (char*)mpVal_08 + off;
             float a, b;
             FUN_00de3c70(e + 0x80, &a, &b);
-            ((IWinNode*)this)->v64(a, b);
-        }
+            ((void(__thiscall*)(void*, void*, float, float))(*(void***)this)[0x64 / 4])(this, e, a, b);
+            i++;
+            off += 0xbc;
+        } while (i < (unsigned)((int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc));
     }
     float z[3] = { 0.0f, 0.0f, 0.0f };
     float a, b;

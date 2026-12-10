@@ -420,7 +420,7 @@ bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
   m18 = d;
   cJobRef job;
   IJobManager* mgr = FUN_0068f4d0();
-  if (!mgr->CreateJob((void**)&job)) {
+  if (!mgr->CreateJob((void**)job.Out())) {
     return false;
   }
   job.p->mpCallback = &FUN_00755d30;
