@@ -808,7 +808,7 @@ struct queued_blender_s00a0_aca0 {
     void FUN_00a01c70();                                                                 // 0x00a01c70 (~anim_qb)
     void Init(creature_instance_data* cid, BakedAnimManager* mgr);      // 0x00a00910 (ret 8)
 };
-struct CountedRef { int Release(); };   // 0x0040f360
+struct Counted { int Release(); };   // 0x0040f360
 struct anim_creature {                  // 0x19c bytes
     void*    vtbl;                      // +0x00
     uint32_t pad_004[(0x50 - 4) / 4];
@@ -7772,7 +7772,7 @@ void SL71::v0a6d0(void* a2)
     }
     if (c->instance->model == 0)
     {
-        CountedRef* pCounted = *(CountedRef**)((char*)c + 0x180);
+        Counted* pCounted = *(Counted**)((char*)c + 0x180);
         if (pCounted)
             pCounted->Release();
     }
@@ -7817,8 +7817,9 @@ void SL71::v0a6d0(void* a2)
         int lc = FUN_009a37e0((int)saved);
         lc = iVar6 + 1 + lc;
         CacheNode* pNode;
-        ((StaticDataCache*)(*(char**)(self + 0x1c) + 0x18))->find(&pNode, (const uint64_t*)((char*)saved + 0x310));
-        bool b = (char*)pNode != *(char**)(self + 0x1c) + 0x1c;
+        char* cache = *(char**)(self + 0x1c);
+        ((StaticDataCache*)(cache + 0x18))->find(&pNode, (const uint64_t*)((char*)saved + 0x310));
+        bool b = (char*)pNode != cache + 0x1c;
         if (b)
             lc += 1;
         if (saved->refcount == lc)
