@@ -110,6 +110,9 @@ public:
     void    CreateEffect1(void* a);                                           // 0x00c8b080
     void    DestroyAllEffects(int param);                                     // 0x00c8b0a0
     SpatialEffect* CreateAndStartEffect(void* p2, int p3, void* p4);                 // 0x00c8b130
+    void    F00(int id, float v);                                             // 0x00c88a00
+    void    sub_b1a0(void* p);                                                // 0x00c8b1a0
+    void    sub_b210(void* p);                                                // 0x00c8b210
     SpatialEffect* sub_b1b0(void* p2, int p3, void* p4);                             // 0x00c8b1b0
     bool    sub_b220(int param2, int id, char create, void** out);            // 0x00c8b220
     void    sub_b2e0();                                                       // 0x00c8b2e0
