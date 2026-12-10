@@ -1,0 +1,1 @@
+slices/s00d77320/s00d77320.cpp  ?FUN_00d77320@@YA_NPAUcCreature@@HHHHPAH@Z  00d77320  /O2 /MD /Gy /TP /arch:SSE /fp:fast

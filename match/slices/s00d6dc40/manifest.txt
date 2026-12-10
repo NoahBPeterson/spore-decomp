@@ -1,0 +1,2 @@
+slices/s00d6dc40/s00d6dc40.cpp  ?FUN_00d6dcf0@@YA_NPAUcNode@@PAUcCreature@@@Z  00d6dcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d6dc40/s00d6dc40.cpp  ?FUN_00d6dd30@@YA_NPAUcCreature@@@Z  00d6dd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
