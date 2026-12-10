@@ -24,7 +24,7 @@ extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void  FreeMem(void* p);                                                                           // 0xf47380
 extern "C" void* AllocMem(unsigned n, const char* name, int a, int b, const char* file, int line);           // 0xf473a0
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                              // 0x6ec4a0
-struct SpanIntVec { void resize(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
+struct SpanIntVec { void FUN_004746c0(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
 extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int offset);                    // 0x71ddc0
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
@@ -259,6 +259,7 @@ struct Cluster {
 
 struct ChartSet : ClusterMap {
     void ScaleCluster(Cluster* cluster, float factor);  // 0x006dec60
+    void ScaleCluster_6e04d0(Cluster* cluster, float factor);
     bool BuildSpans(Cluster* cluster);                   // 0x006e0030
     bool RectPackCharts(int flag);
     void FillVertices(int* list);
@@ -994,9 +995,9 @@ bool ChartSet::BuildSpans(Cluster* cluster)
     cluster->mMaxSpansEnd = cluster->mMaxSpansBegin;
 
     int spanCount = maxCol + 1;
-    ((SpanIntVec*)&cluster->mMinSpansBegin)->resize(spanCount, gGridResolution);
+    ((SpanIntVec*)&cluster->mMinSpansBegin)->FUN_004746c0(spanCount, gGridResolution);
     int zero = 0;
-    ((SpanIntVec*)&cluster->mMaxSpansBegin)->resize(spanCount, zero);
+    ((SpanIntVec*)&cluster->mMaxSpansBegin)->FUN_004746c0(spanCount, zero);
 
     cluster->mMaxSpanHeight = 0;
     int count = (int)(cluster->mVertEnd - cluster->mVertBegin);
@@ -1110,6 +1111,33 @@ struct IntVector_006e04d0 {
     }
 };
 
+static inline void MulBy_6e04d0(float& v, float s) { v *= s; }
+
+void ChartSet::ScaleCluster_6e04d0(Cluster* cluster, float factor)
+{
+    if (cluster->mExcluded == '\0')
+    {
+        float linearScale = (float)sqrt((double)factor);
+        VertexStreamDesc& stream = ((VertexStreamDesc*)mpVecBegin)[cluster->mMeshIndex];
+        for (int v = cluster->mStartIndex; v < cluster->mEndIndex; ++v)
+        {
+            float* uv = (float*)(stream.mpVertices + stream.mStride * v);
+            uv[0] = uv[0] * linearScale;
+            uv[1] = uv[1] * linearScale;
+        }
+        int vertCount = (int)(cluster->mVertEnd - cluster->mVertBegin);
+        for (int i = 0; i < vertCount; ++i)
+        {
+            Vector2& v = cluster->mVertBegin[i];
+            v.x = v.x * linearScale;
+            v.y = v.y * linearScale;
+        }
+        MulBy_6e04d0(cluster->mWidth, linearScale);
+        MulBy_6e04d0(cluster->mHeight, linearScale);
+        MulBy_6e04d0(cluster->mAreaWeight, factor);
+    }
+}
+
 #pragma warning(push)
 #pragma warning(disable : 4701)
 // @ 0x006e04d0
@@ -1132,7 +1160,7 @@ bool ChartSet::RectPackCharts(int flag)
     for (int i = 0; i < n0; ++i)
     {
         Cluster* cl = mpListBegin[i];
-        ScaleCluster(cl, (cl->mArea * invTotalArea) * scaleFactor);
+        ScaleCluster_6e04d0(cl, (cl->mArea * invTotalArea) * scaleFactor);
     }
 
     KeyCompare keyCompare;
@@ -1216,7 +1244,7 @@ bool ChartSet::RectPackCharts(int flag)
 
         int cnt2 = (int)(mpListEnd - mpListBegin);
         for (; j < cnt2; ++j)
-            ScaleCluster(mpListBegin[j], gChartPackStep);
+            ScaleCluster_6e04d0(mpListBegin[j], gChartPackStep);
     } while (iter < 0x20);
 
     int i = 0;
