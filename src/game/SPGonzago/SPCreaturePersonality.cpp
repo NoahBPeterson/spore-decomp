@@ -118,66 +118,19 @@ struct Creature : StimulusTarget {
 };
 // ---- items of slice s00d6e3a0 end
 
-// ---- items of slice s00d6f1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s00d6f1c0 begin
 #pragma warning(disable : 4100)
-namespace SP {
-struct cBehaviorStimuli {
-    uint8_t pad000[8];                                  // +0x00 .. +0x07
-
-    void ClearAll(uint32_t mask, uint32_t flags);        // 0x00bc98f0
-};
-}
-namespace SP {
-struct cBehaviorTree {
-    uint8_t        pad000[8];                           // +0x00 .. +0x07
-    cBehaviorStimuli mStimuli;                          // +0x08
-};
-}
-namespace SP {
-class cBehaviorActor {
-public:
-virtual void v000();
-virtual void v004();
-virtual void v008();
-virtual void v00c();
-virtual void v010();
-virtual void v014();
-virtual void v018();
-virtual void v01c();
-virtual void v020();
-virtual void v024();
-virtual void v028();
-virtual void v02c();
-virtual void v030();
-virtual void v034();
-virtual void v038();
-virtual void v03c();
-virtual void v040();
-virtual void v044();
-virtual void v048();
-virtual void v04c();
-virtual void v050();
-virtual void v054();
-virtual void v058();
-virtual void v05c();
-virtual void v060();
-virtual void v064();
-virtual void v068();
-virtual void v06c();
-virtual void v070();
-virtual void v074();
-virtual void v078();
-virtual void v07c();
-    virtual void v080();
-    virtual void PushTargetAction(void* pTarget, int mode, int flags); // +0x84
-
-    uint8_t        pad004[0xb48];                       // +0x004 .. +0xb4b
-    cBehaviorTree* mpBehavior;                          // +0xb4c
-};
-}
-namespace SP {
-bool __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int param, int32_t* pResult); // 0x00d6f430
-}
+void*  FUN_00c0bbd0(void*);                           // 0x00c0bbd0 thiscall (GetSpeciesProfile)
+char   FUN_00c13c60(void*, void*, void*, int);        // 0x00c13c60 thiscall, ret 0xc (self, entity, 0, 1)
+float  FUN_00d99ac0(void*, void*, unsigned);          // 0x00d99ac0 cdecl (ComputeBodyDistance)
+float  FUN_004e1c70(void*, int, float);               // 0x004e1c70 cdecl (GetPropertyFloat)
+unsigned __int64 FUN_00bc3190(void*);                 // 0x00bc3190 thiscall (cSPTimer::GetElapsedTime)
+float            g_1485378;    // 0x01485378
+float            g_1582f64;    // 0x01582f64
+float            g_14853bc;    // 0x014853bc
+float            g_13f9428;    // 0x013f9428
+struct PropGlobals { char _p000[0xb4]; void* mpProps; };   // +0xb4
+PropGlobals*     g_169e294;    // 0x0169e294
 // ---- items of slice s00d6f1c0 end
 
 // ---- items of slice s00d6ddd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -772,21 +725,103 @@ float __cdecl FUN_00d6f090(Creature* self)
 }
 
 // @ 0x00d6f1c0
-namespace SP {
-void __fastcall FUN_00d6f1c0(cBehaviorActor* this_, int unused)
+float __cdecl FUN_00d6f1c0(Creature* self)
 {
-    (void)this_;
+    if (TC0(int, FUN_00c0f570)((void*)self) != 0)
+        return 0.0f;
+    if (!(*(float*)((char*)TC0(void*, FUN_00c0bbd0)((void*)self) + 0x590) > g_1485378))
+        return 0.0f;
+
+    NIter it;
+    it.mpCur = self->mpBegin1124;
+    it.mpEnd = self->mpEnd1128;
+    if (it.mpCur == it.mpEnd)
+        return 0.0f;
+
+    if (!TC1(char, FUN_00c02600)(&it.mpFilt, *it.mpCur))
+        TC0(void, FUN_00b3d850)(&it);
+
+    while (it.mpCur != it.mpEnd) {
+        int* e = (int*)*it.mpCur;
+        Creature* owner = (Creature*)e[2];
+        if (owner->mpB20 != self->mpB20) {
+            if ((TC1(char, FUN_00c0b860)((void*)self, (void*)owner)
+                 || (TCS(char, (void*, void*, int), FUN_00c0e8d0)((void*)self, (void*)owner, 4)
+                     && ((unsigned char)(owner->mFlagsB58 >> 9) & 1) != 0))
+                && *(char*)((char*)e + 4) != 0
+                && (owner->mByteB5E == 0 || g_1582df6 != 0))
+            {
+                float sq = g_1582f64 * g_1582f64;
+                NIter it2;
+                it2.mpCur = self->mpBegin140c;
+                it2.mpEnd = self->mpEnd1410;
+                if (it2.mpCur == it2.mpEnd)
+                    return 0.0f;
+
+                if (!TC1(char, FUN_00c03520)(&it2.mpFilt, *it2.mpCur))
+                    TC0(void, FUN_00b3d870)(&it2);
+
+                while (it2.mpCur != it2.mpEnd) {
+                    int* d = (int*)*it2.mpCur;
+                    void* o2 = (void*)d[2];
+                    if (o2 != 0) {
+                        void* ent = ((void*(__thiscall*)(void*, int))(*(void***)o2)[0xc / 4])(o2, 0x1186577);
+                        if (ent != 0) {
+                            char* tgt = (char*)((void*(__thiscall*)(void*, int))(*(void***)ent)[0xb8 / 4])(ent, 0x398420d);
+                            if (*(char*)((char*)d + 4) != 0
+                                && TCS(char, (void*, void*, void*, int), FUN_00c13c60)((void*)self, ent, 0, 1)
+                                && *((char*)ent + 0x70) != 0
+                                && FUN_00d99ac0((void*)&owner->mLoco, ent, 1) > sq
+                                && (tgt == 0 || *(Creature**)(tgt + 0x108) == 0 || *(Creature**)(tgt + 0x108) == self))
+                            {
+                                Stimulus* r = self->mpB4C->mStimuli.Add(0, 0x40000, g_1473c70, (StimulusTarget*)o2);
+                                if (r != 0) {
+                                    r->pad0c[0] = 4;
+                                    return 1.0f;
+                                }
+                            }
+                        }
+                    }
+                    do {
+                        it2.mpCur = it2.mpCur + 1;
+                        if (it2.mpCur == it2.mpEnd)
+                            return 0.0f;
+                    } while (!TC1(char, FUN_00c03520)(&it2.mpFilt, *it2.mpCur));
+                }
+                return 0.0f;
+            }
+        }
+        do {
+            it.mpCur = it.mpCur + 1;
+            if (it.mpCur == it.mpEnd)
+                return 0.0f;
+        } while (!TC1(char, FUN_00c02600)(&it.mpFilt, *it.mpCur));
+    }
+    return 0.0f;
 }
-}  // namespace SP
 
 // @ 0x00d6f430
-namespace SP {
-bool __cdecl PATROL_TOOFAR_Decide(cBehaviorActor* pActor, int param, int32_t* pResult)
+float __cdecl PATROL_TOOFAR_Decide(Creature* self, int, int, int flags, void*, char*, int, void*)
 {
-    (void)pActor;
-    (void)param;
-    if (pResult)
-        *pResult = 0;
-    return true;
+    if (flags & 0x8400)
+        return 0.0f;
+    char* home = (char*)TC0(void*, FUN_00c04590)((void*)self);
+    float lim = g_14853bc;
+    float* pick = (lim > *(float*)(home + 0x108)) ? &lim : (float*)(home + 0x108);
+    float r = ((float(__thiscall*)(void*))(*(void***)&self->mLoco)[0x74 / 4])((void*)&self->mLoco);
+    float reach = r + r + *pick;
+    float* hp = TC0(float*, FUN_00c6acc0)((void*)home);
+    float* sp = ((float*(__thiscall*)(void*))(*(void***)&self->mLoco)[0x2c / 4])((void*)&self->mLoco);
+    float dz = sp[2] - hp[2];
+    float dx = sp[0] - hp[0];
+    float dy = sp[1] - hp[1];
+    if (reach * reach > dz * dz + dx * dx + dy * dy)
+        return 0.0f;
+    float prop = FUN_004e1c70(g_169e294->mpProps, 0x4bae2a99, g_1473c70);
+    if (TCS(int, (void*, int, int), FUN_00bc96a0)((void*)&self->mpB4C->mStimuli, 0x400, 0) != 0)
+        return 0.0f;
+    unsigned __int64 t = TC0(unsigned __int64, FUN_00bc3190)((char*)self + 0xfc0);
+    if (prop < (float)t * g_13f9428)
+        return 1.0f;
+    return 0.0f;
 }
-}  // namespace SP
