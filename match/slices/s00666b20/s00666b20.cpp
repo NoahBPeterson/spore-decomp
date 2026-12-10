@@ -63,4 +63,3 @@ il2c_R __cdecl FUN_00666b20(int a8, int a12, float a16, float a20, float a24, fl
     t1022 = (float)((float)(a28));
     return il2c_R((t1019), (t1020), (t1021), (t1022));
 }
-
