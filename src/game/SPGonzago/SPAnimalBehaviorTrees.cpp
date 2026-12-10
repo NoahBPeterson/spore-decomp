@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include <intrin.h>
+#include <new>
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
@@ -109,7 +110,8 @@ class cBehaviorRecordSlot {
 public:
     uint32_t mFilter[5];                        // 0x00
     uint32_t mMask[5];                          // 0x14
-    uint8_t mPad28[0x20];                       // 0x28
+    SP::cString mName;                          // 0x28
+    uint8_t mPad3c[0x0c];                       // 0x3c
 };
 class cBehaviorRange {
 public:
@@ -181,6 +183,12 @@ public:
 namespace EA { namespace ResourceMan {
 Manager* GetManager();                               // 0x0067dcd0
 }}
+struct BehaviorRecordPtrVec {
+    cBehaviorRecordSlot** mpBegin;
+    cBehaviorRecordSlot** mpEnd;
+    cBehaviorRecordSlot** mpCap;
+    void DoInsertKey4(cBehaviorRecordSlot** pos, cBehaviorRecordSlot* const& value);   // 0x00b96600
+};
 class BehaviorTextSelector {
 public:
     bool SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
@@ -269,7 +277,7 @@ struct CB {
   void* __thiscall Get();                        // 00c04590
   int   __thiscall GetSpeciesProfile();          // 00c0bbd0
   void* __thiscall GetTargetAsCreature();        // 00c0ee70
-  void  __thiscall ClampHunger(float);           // 00c0b9d0
+  void  __thiscall ClampHunger(float);           // 0x00c0b9d0
   bool  __thiscall Prox(void*, float, float);    // 00c0d560
   bool  __thiscall AnimationFinished(int);       // 00c123f0
   bool  __thiscall AnimationFinishedX(int);      // 00c12400
@@ -4822,6 +4830,9 @@ virtual void v15();
     virtual void Register(int mode, PFRecordRead* record, int arg); // +0x44
 };
 ResourceManager* GetManager();                     // 0x0067dcd0
+struct Dword4 {
+    uint        v[4];
+};
 struct SubEntry {
     uint        mMaskLo[5];     // +0x00
     uint        mMaskHi[5];     // +0x14
@@ -4839,7 +4850,7 @@ struct OuterEntry {
     char        mPad00[0x28];
     uint        mMaskA[5];      // +0x28
     uint        mMaskB[5];      // +0x3c
-    uint        mData[4];       // +0x50
+    Dword4      mData;          // +0x50
     SubEntryVec mSubs;          // +0x60
     char        mPad6c[0xc4 - 0x6c];
 };
@@ -4852,16 +4863,77 @@ struct CStringVec {
     cString*    mpBegin;
     cString*    mpEnd;
     cString*    mpCap;
+    void DoInsertValue(cString* pos, const cString& value);     // 0x00aee150
 };
 struct Dword4Vec {
-    uint*       mpBegin;
-    uint*       mpEnd;
-    uint*       mpCap;
+    Dword4*     mpBegin;
+    Dword4*     mpEnd;
+    Dword4*     mpCap;
+    void DoInsertValue(Dword4* pos, const Dword4& value);       // 0x00c19d10
 };
 struct ByteVec {
     uint8_t*    mpBegin;
     uint8_t*    mpEnd;
     uint8_t*    mpCap;
+    void DoInsertValue(uint8_t* pos, const uint8_t& value);     // 0x00426730
+};
+struct BehaviorMapIter {
+    void*       mpNode;
+};
+struct BehaviorTableEntry {
+    char        mPad00[0x10];
+    uint8_t     mFlag10;        // +0x10
+    uint8_t     mFlag11;        // +0x11
+    uint8_t     mFlag12;        // +0x12
+    uint8_t     mFlag13;        // +0x13
+    char        mPad14[4];
+    uint        mVector[4];     // +0x18
+    SubEntryVec mSubs;          // +0x28
+    char        mPad34[8];
+    OuterEntryVec mOuter;       // +0x3c
+};
+struct BehaviorTableMap {
+    char        mCompare[4];
+    char        mAnchor[0x10];  // +0x04 (the end node)
+    BehaviorMapIter     find(const int& key);                   // 0x00e39fb0
+    BehaviorTableEntry* Idx(const int& key);                    // 0x00684610
+    void*       End() { return mAnchor; }
+};
+class BehaviorTableResourceView : public EA::ResourceMan::Resource {
+public:
+    char        mPad14[4];
+    BehaviorTableMap mTable;                                    // +0x18
+};
+struct BehaviorHashChoice {
+    char        mPad00[0x10];
+    uint*       mBBegin;        // +0x10
+    uint*       mBEnd;          // +0x14
+    char        mPad18[0xc];
+    uint*       mABegin;        // +0x24
+    uint*       mAEnd;          // +0x28
+};
+struct BehaviorHashMap {
+    char        mCompare[4];
+    char        mAnchor[0x10];
+    BehaviorMapIter     find(const int& key);                   // 0x00e39fb0
+    BehaviorHashChoice* Idx(const int* key);                    // 0x00683d10
+    void*       End() { return mAnchor; }
+};
+struct BehaviorHashRecord {
+    char        mPad00[0x10];
+    BehaviorHashMap mInner;                                     // +0x10
+};
+struct BehaviorTypeMap {
+    char        mCompare[4];
+    char        mAnchor[0x10];
+    BehaviorMapIter     find(const int& key);                   // 0x00e39fb0
+    BehaviorHashRecord* Idx(const int& key);                    // 0x00684980
+    void*       End() { return mAnchor; }
+};
+class BehaviorHashResourceView : public EA::ResourceMan::Resource {
+public:
+    char        mPad14[0x3c];
+    BehaviorTypeMap mTypes;                                     // +0x50
 };
 struct RandomGlobal {
     uint RandomUint32Uniform(uint count);        // 0x00a68fb0
@@ -4884,7 +4956,13 @@ virtual bool v9();
     bool FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
                       void* arg4, cString* outName, void* arg6);
     void FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names,
-                      Dword4Vec* datas, ByteVec* flags);
+                      Dword4Vec* datas, ByteVec* flags, void* unused);
+    uint* GetBehaviorVectorFromResource(uint* pOut, uint instance, int entry, uint* mask, void* arg5,
+                                        void* arg6, cString* outName, CStringVec* names,
+                                        Dword4Vec* datas, ByteVec* flags, void* arg11);   // 0x00aeec90
+    void GetBehaviorFlags(uint instance, int entry, uint8_t* pA, uint8_t* pB, uint8_t* pC,
+                          uint8_t* pD);                                                     // 0x00aeee50
+    void DEBUG_BEHAVIOR_Tick(int entry, uint selector, uint* pOutA, uint* pOutB);          // 0x00aef0e0
 };
 bool RelationBuilder::FUN_00aed580(OuterEntry* entry, uint* mask)
 {
@@ -5676,8 +5754,8 @@ extern "C" float DAT_01485720;      // 1.0f
 extern "C" float DAT_01470f1c;      // 2.0f
 extern "C" float DAT_013ec4b4;      // 0.9f
 extern "C" float DAT_0147c030;      // FLT_MAX
-extern "C" float DAT_015d9c6c;      // float of an empty property variant
 extern "C" float DAT_01486110;      // reload default A
+extern "C" float DAT_0147c034;      // 1.52587890625e-05f
 extern "C" float DAT_013f0e84;      // reload default B
 extern "C" float DAT_0169f0f0;      // reloaded tummy values
 extern "C" float DAT_0169f0f4;
@@ -5718,7 +5796,7 @@ struct Variant_s00d8_b220 {
                 return *mpData;
             return *(const float*)(mType12 != 0 ? (const void*)this : 0);
         }
-        return DAT_015d9c6c;
+        return *(const float*)g_15d9c6c;   // 0x015d9c6c: retail reads the float at this address
     }
 };
 struct cModifiers {
@@ -6323,14 +6401,21 @@ typedef float    (__thiscall *Fn_f_v)(void*);
 typedef Vec3Pod* (__thiscall *Fn_v3_v)(void*);
 typedef void*    (__thiscall *Fn_p_v)(void*);
 typedef i32      (__thiscall *Fn_i_ff)(void*, float, float);
+typedef i32      (__thiscall *Fn_i_pff)(void*, void*, float, float);
+typedef void*    (__thiscall *Fn_p_u)(void*, u32);
+typedef bool     (__thiscall *Fn_i_up)(void*, u32, void*);
 struct cSPCreatureBase_s00d8_f7a0;                       // defined below
 struct behavior_stimuli_s00d8_f7a0 {                     // reached as nSPBehaviorTree + 0x08
     void ClearAll(i32 kind, i32 value);       // 0x00bc98f0
     i32  Play(i32 anim, i32 flags);           // 0x00bc96a0
 };
+struct TreeSlot_s00d8_f7a0;
 struct nSPBehaviorTree_s00d8_f7a0 {
     u8               m_pad00[0x08];
     behavior_stimuli_s00d8_f7a0 m_stimuli;               // +0x08
+    u8               m_pad09[0x1d8 - 0x09];
+    u32              m_key1d8;                           // +0x1d8
+    i32              m_index1dc;                         // +0x1dc
 };
 struct cAgentOrderManager_s00d8_f7a0 {                   // creature + 0xb48
     i32  Activate(i32 a, i32 b, void* sim, float f, void* p, void* sim2); // 0x00bca810
@@ -6394,11 +6479,47 @@ struct cSPCreatureBase_s00d8_f7a0 {
     void** m_iterEnd1410;                      // +0x1410
 
     i32  CanGrowl();                           // 0x00c0c0e0  (?Flag388@C@@QAE_NXZ)
-    void FUN_00c0cff0(i32 v);                  // 0x00c0cff0  ?cff0@CCB@@QAEXH@Z
-    void FUN_00c14750(i32 v);                  // 0x00c14750
-    cSPCreatureBase_s00d8_f7a0* GetTargetAsCreature();   // 0x00c0ee70
-    bool Proximity(void* pTarget, float fNear, float fRange);   // 0x00c0d560
-    i32  InterruptAnimationWithTarget(u32 nAnim, void* pTarget, i32 nA, i32 nB);   // 0x00c149c0
+    bool Prox(void* other, float a, float b);  // 0x00c0d560
+    void InterruptAnimationWithTargetObj(u32 anim, void* target, i32 a, i32 b);   // 0x00c149c0
+    cSPCreatureBase_s00d8_f7a0* GetTargetAsCreature();                            // 0x00c0ee70
+    void* Get();                               // 0x00c04590
+};
+struct RefCountPtr_s00d8_f7a0 {
+    void* mpObj;
+    RefCountPtr_s00d8_f7a0(void* obj);         // 0x00572660
+};
+struct RefVec_s00d8_f7a0 {
+    void** mpBegin;                            // +0x00
+    void** mpEnd;                              // +0x04
+    void Append(RefCountPtr_s00d8_f7a0* ref);  // 0x00e1c7f0
+};
+struct TreeSlot_s00d8_f7a0 {
+    u8     m_pad00[0x40];
+    u32    m_maxRefs;                          // +0x40
+    RefVec_s00d8_f7a0 m_refs;                  // +0x44
+    u8     m_pad4c[0xac - 0x4c];
+};
+struct GoalMgr_s00d8_f7a0 {
+    i32 Resolve(const void* slot, void* target, void* self);   // 0x00ba3f90
+};
+GoalMgr_s00d8_f7a0* GoalMgr_Get();             // 0x00b3d4c0
+struct SpatialEffectArgs_s00d8_f7a0 {
+    void*  mpBuffer;                           // +0x00 (callee fills; freed by the caller)
+    u32    m_zero04, m_zero08, m_zero0c;       // +0x04
+    u32    m_pad10;
+    float  m_color[4];                         // +0x14
+    u32    m_pad24;
+    u32    m_zero28;                           // +0x28
+    u8     m_pad2c[0x50 - 0x2c];
+    u8     m_flag50;                           // +0x50
+    u8     m_pad51[3];
+    float  m_zero54, m_zero58, m_zero5c;       // +0x54
+    float  m_scale60;                          // +0x60
+    float  m_factor64;                         // +0x64
+    u32    m_pad68;
+    float  m_max6c;                            // +0x6c
+    float  m_zero70;                           // +0x70
+    u32    m_zero74;                           // +0x74
 };
 cGameNounManager_s00d8_f7a0* SP_NounManager();                 // 0x00b3d300
 cSpeciesProfile_s00d8_f7a0*  SP_GetSpeciesProfile(cSPCreatureBase_s00d8_f7a0* self);   // 0x00c0bbd0
@@ -6410,7 +6531,6 @@ i32   FUN_00d99470_s00d8_f7a0(u32 v);                          // 0x00d99470
 cHoldingState_s00d8_f7a0* __stdcall FUN_00b3d4c0_s00d8_f7a0(void* slot, void* a, void* b);   // 0x00b3d4c0
 void* FUN_00c04590(cSPCreatureBase_s00d8_f7a0* self);          // 0x00c04590
 extern "C" cCreatureModeStrategy_s00d8_f7a0* _spInstance_cCreatureModeStrategy = 0;  // 0x0169e294
-extern "C" float  DAT_015d9c6c_s00d8_f7a0 = 0.0f;
 extern "C" u32    DAT_01582f00 = 0;
 extern "C" u32    DAT_01582f04 = 0;
 extern "C" u32    DAT_018c6d19 = 0;
@@ -6434,7 +6554,7 @@ static float Property_GetFloat(Property* p)
             return *p->mpData;
         return *(float*)(t != 0 ? (void*)p : 0);
     }
-    return DAT_015d9c6c_s00d8_f7a0;
+    return *(float*)g_15d9c6c;   // 0x015d9c6c: retail reads the float at this address
 }
 namespace SP {
 struct LocatingAction {
@@ -6962,8 +7082,9 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
 }
 
 // @ 0x00aee4c0
-void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names, Dword4Vec* datas, ByteVec* flags)
+void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names, Dword4Vec* datas, ByteVec* flags, void* unused)
 {
+    (void)unused;
     for (OuterEntry* e = entries->mpBegin; e != entries->mpEnd; e++) {
         if (!FUN_00aed580(e, mask))
             continue;
@@ -7002,69 +7123,82 @@ void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVe
             }
         }
 
-        if (names->mpEnd < names->mpCap) {
-            *names->mpEnd = name;
-            names->mpEnd++;
-        }
+        if (names->mpEnd < names->mpCap)
+            new (names->mpEnd++) cString(name);
+        else
+            names->DoInsertValue(names->mpEnd, name);
 
-        if (datas->mpEnd + 4 <= datas->mpCap) {
-            datas->mpEnd[0] = e->mData[0];
-            datas->mpEnd[1] = e->mData[1];
-            datas->mpEnd[2] = e->mData[2];
-            datas->mpEnd[3] = e->mData[3];
-            datas->mpEnd += 4;
-        }
+        if (datas->mpEnd < datas->mpCap)
+            *datas->mpEnd++ = e->mData;
+        else
+            datas->DoInsertValue(datas->mpEnd, e->mData);
 
+        uint8_t flagValue = flag ? 1 : 0;
         if (flags->mpEnd < flags->mpCap)
-            *flags->mpEnd++ = flag ? 1 : 0;
+            *flags->mpEnd++ = flagValue;
+        else
+            flags->DoInsertValue(flags->mpEnd, flagValue);
     }
 }
 
 // @ 0x00aee680
-uint32_t FilterAvoidanceRecords(cBehaviorRange* pRange, const uint32_t* pMask)
+bool BehaviorTextSelector::SelectRecord(const BehaviorTextRecords* records, const BehaviorTextMask* mask,
+                                        SP::cString* text)
 {
-    cBehaviorRecordSlot* pSlot = (cBehaviorRecordSlot*)pRange->mpBegin;
-    while (pSlot != pRange->mpEnd) {
-        uint32_t localMask[5];
-        localMask[0] = pMask[0] & pSlot->mMask[0];
-        localMask[1] = pMask[1] & pSlot->mMask[1];
-        localMask[2] = pMask[2] & pSlot->mMask[2];
-        localMask[3] = pMask[3] & pSlot->mMask[3];
-        localMask[4] = pMask[4] & pSlot->mMask[4];
+    BehaviorRecordPtrVec candidates;
+    candidates.mpBegin = 0;
+    candidates.mpEnd = 0;
+    candidates.mpCap = 0;
 
-        uint32_t i = 0;
-        bool bHasMask = false;
-        while (i < 5) {
-            if (localMask[i] != 0) {
-                bHasMask = true;
+    for (cBehaviorRecordSlot* slot = records->mpBegin; slot != records->mpEnd; slot++) {
+        uint32_t blocked[5];
+        blocked[0] = mask->mBits[0] & slot->mMask[0];
+        blocked[1] = mask->mBits[1] & slot->mMask[1];
+        blocked[2] = mask->mBits[2] & slot->mMask[2];
+        blocked[3] = mask->mBits[3] & slot->mMask[3];
+        blocked[4] = mask->mBits[4] & slot->mMask[4];
+        bool reject = false;
+        for (uint32_t i = 0; i < 5; i++) {
+            if (blocked[i] != 0) {
+                reject = true;
                 break;
             }
-            ++i;
         }
+        if (reject)
+            continue;
 
-        if (!bHasMask) {
-            uint32_t localFilter[5];
-            localFilter[0] = pSlot->mFilter[0] ^ (pMask[0] & pSlot->mFilter[0]);
-            localFilter[1] = pSlot->mFilter[1] ^ (pMask[1] & pSlot->mFilter[1]);
-            localFilter[2] = pSlot->mFilter[2] ^ (pMask[2] & pSlot->mFilter[2]);
-            localFilter[3] = pSlot->mFilter[3] ^ (pMask[3] & pSlot->mFilter[3]);
-            localFilter[4] = pSlot->mFilter[4] ^ (pMask[4] & pSlot->mFilter[4]);
-
-            i = 0;
-            bool bHasFilter = false;
-            while (i < 5) {
-                if (localFilter[i] != 0) {
-                    bHasFilter = true;
-                    break;
-                }
-                ++i;
+        uint32_t missing[5];
+        missing[0] = slot->mFilter[0] ^ (mask->mBits[0] & slot->mFilter[0]);
+        missing[1] = slot->mFilter[1] ^ (mask->mBits[1] & slot->mFilter[1]);
+        missing[2] = slot->mFilter[2] ^ (mask->mBits[2] & slot->mFilter[2]);
+        missing[3] = slot->mFilter[3] ^ (mask->mBits[3] & slot->mFilter[3]);
+        missing[4] = slot->mFilter[4] ^ (mask->mBits[4] & slot->mFilter[4]);
+        for (uint32_t i = 0; i < 5; i++) {
+            if (missing[i] != 0) {
+                reject = true;
+                break;
             }
-            if (!bHasFilter)
-                NotifyAvoidanceUpdated(0, pSlot);
         }
-        pSlot = (cBehaviorRecordSlot*)((uint8_t*)pSlot + 0x48);
+        if (reject)
+            continue;
+
+        if (candidates.mpEnd < candidates.mpCap)
+            *candidates.mpEnd++ = slot;
+        else
+            candidates.DoInsertKey4(candidates.mpEnd, slot);
     }
-    return 0;
+
+    bool found = false;
+    uint32_t count = (uint32_t)(candidates.mpEnd - candidates.mpBegin);
+    if ((int)count > 0) {
+        uint32_t index = gRandom.RandomUint32Uniform(count);
+        cBehaviorRecordSlot* chosen = candidates.mpBegin[index];
+        *text = chosen->mName;
+        found = true;
+    }
+    if (candidates.mpBegin && ((int*)candidates.mpBegin)[-1] != 0)
+        operator_delete_array(candidates.mpBegin);
+    return found;
 }
 
 // @ 0x00aee830
@@ -7236,22 +7370,35 @@ void BehaviorTextSelector::SelectResourceText(unsigned instance, int entry,
 }
 
 // @ 0x00aeec90
-uint32_t* GetBehaviorVectorFromResource(uint32_t* pOut, void* pKey, int a, int b, int c)
+uint* RelationBuilder::GetBehaviorVectorFromResource(uint* pOut, uint instance, int entry, uint* mask,
+                                                     void* arg5, void* arg6, cString* outName,
+                                                     CStringVec* names, Dword4Vec* datas, ByteVec* flags,
+                                                     void* arg11)
 {
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable != nullptr) {
-        GatherBehaviorValues((uint8_t*)pTable + 0x3c, pKey, a, b, c);
-        GatherBehaviorVectors(&pTable->mnId24, pKey, (void*)b, a, c);
-        pOut[0] = pTable->mnId18;
-        pOut[1] = pTable->mnId1c;
-        pOut[2] = pTable->mnId20;
-        pOut[3] = pTable->mnId24;
-        ((cPropertyList*)pTable)->Release();
+    EA::ResourceMan::Resource* resource = nullptr;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x55ada23;
+    key.mInstance = instance;
+    EA::ResourceMan::GetManager()->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    BehaviorTableResourceView* view = static_cast<BehaviorTableResourceView*>(resource);
+    if (view->mTable.find(entry).mpNode != view->mTable.End()) {
+        BehaviorTableEntry* rec = view->mTable.Idx(entry);
+        FUN_00aee4c0(&rec->mOuter, mask, names, datas, flags, arg11);
+        FUN_00aee290(&rec->mSubs, mask, arg5, arg6, outName, arg11);
+        pOut[0] = rec->mVector[0];
+        pOut[1] = rec->mVector[1];
+        pOut[2] = rec->mVector[2];
+        pOut[3] = rec->mVector[3];
+        if (resource != nullptr)
+            resource->Release();
         return pOut;
     }
     pOut[1] = 0;
     pOut[2] = 0;
     pOut[3] = 0;
+    if (view != nullptr)
+        view->Release();
     return pOut;
 }
 
@@ -7267,16 +7414,25 @@ uint8_t GetBehaviorUnlockFlag(void* pKey)
 }
 
 // @ 0x00aeee50
-void GetBehaviorFlags(uint8_t* pFlags, void* pKey)
+void RelationBuilder::GetBehaviorFlags(uint instance, int entry, uint8_t* pA, uint8_t* pB, uint8_t* pC,
+                                       uint8_t* pD)
 {
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResourceRecord(pKey);
-    if (pTable != nullptr) {
-        pFlags[0] = pTable->mbFlag13;
-        pFlags[1] = pTable->mbFlag10;
-        pFlags[2] = pTable->mbFlag11;
-        pFlags[3] = pTable->mbFlag12;
-        ((cPropertyList*)pTable)->Release();
+    EA::ResourceMan::Resource* resource = nullptr;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x55ada23;
+    key.mInstance = instance;
+    EA::ResourceMan::GetManager()->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    BehaviorTableResourceView* view = static_cast<BehaviorTableResourceView*>(resource);
+    if (view->mTable.find(entry).mpNode != view->mTable.End()) {
+        BehaviorTableEntry* rec = view->mTable.Idx(entry);
+        *pA = rec->mFlag13;
+        *pB = rec->mFlag10;
+        *pC = rec->mFlag11;
+        *pD = rec->mFlag12;
     }
+    if (resource != nullptr)
+        resource->Release();
 }
 
 // 0x00aeef00: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aeef00/s00aeef00.cpp
@@ -7332,51 +7488,52 @@ uint32_t* GetBehaviorSubRecordValues(uint32_t* pOut, void* pKey, int nWanted, in
 }
 
 // @ 0x00aef0e0
-void DEBUG_BEHAVIOR_Tick(void* pBehavior, uint32_t nAction, uint32_t* pOutA, uint32_t* pOutB)
+void RelationBuilder::DEBUG_BEHAVIOR_Tick(int entry, uint selector, uint* pOutA, uint* pOutB)
 {
-    switch (nAction) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 7:
-    case 8:
-    case 9:
-    case 0xb:
-    case 0xe:
-    case 0x12:
-    case 10:
-    case 0xf:
-    case 0x11:
-    case 0xc:
-    case 0xd:
-    case 0x10:
-    default:
-        break;
+    int hash = 0x60678523;
+    switch (selector) {
+    case 0:  hash = 0x24baa909; break;
+    case 1:  hash = 0xda05d5c1; break;
+    case 2:  hash = 0x519c1e5d; break;
+    case 3:  hash = 0xd91d5c7b; break;
+    case 4:  hash = 0x4bf9b404; break;
+    case 5:  hash = 0xf9f35d90; break;
+    case 7:  hash = 0x89f8a63a; break;
+    case 8:  hash = 0x280852f1; break;
+    case 9: case 11: case 14: case 18:
+        hash = 0x8278b673; break;
+    case 10: case 15: case 17:
+        hash = 0x8278b67b; break;
+    case 12: case 13: case 16:
+        hash = 0x8278b67d; break;
+    default: break;
     }
 
     *pOutA = 0;
     *pOutB = 0;
-
-    cBehaviorTable* pTable = (cBehaviorTable*)LookupResource(&gRandomState);
-    if (pTable != nullptr) {
-        uint32_t nMaskCount = (pTable->mnId28 - pTable->mnId24) >> 2;
-        if (0 < (int)nMaskCount) {
-            uint32_t nIndex = 0;
-            nIndex = g_mathRandom.RandomUint32Uniform(nMaskCount);
-            *pOutA = *(uint32_t*)(pTable->mnId24 + nIndex * 4);
+    EA::ResourceMan::Resource* resource = nullptr;
+    EA::ResourceMan::Key key;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x55ada23;
+    key.mInstance = 0x7c6dc224;
+    EA::ResourceMan::GetManager()->GetResource(key, &resource, nullptr, nullptr, nullptr, nullptr);
+    BehaviorHashResourceView* view = static_cast<BehaviorHashResourceView*>(resource);
+    if (view->mTypes.find(entry).mpNode != view->mTypes.End()) {
+        BehaviorHashRecord* rec = view->mTypes.Idx(entry);
+        if (rec != nullptr) {
+            if (rec->mInner.find(hash).mpNode != rec->mInner.End()) {
+                BehaviorHashChoice* choice = rec->mInner.Idx(&hash);
+                int countA = (int)(choice->mAEnd - choice->mABegin);
+                if (countA > 0)
+                    *pOutA = choice->mABegin[gRandom.RandomUint32Uniform(countA)];
+                int countB = (int)(choice->mBEnd - choice->mBBegin);
+                if (countB > 0)
+                    *pOutB = choice->mBBegin[gRandom.RandomUint32Uniform(countB)];
+            }
         }
-        uint32_t nFilterCount = (pTable->mnId1c - pTable->mnId18) >> 2;
-        if (0 < (int)nFilterCount) {
-            uint32_t nIndex = 0;
-            nIndex = g_mathRandom.RandomUint32Uniform(nFilterCount);
-            *pOutB = *(uint32_t*)(pTable->mnId18 + nIndex * 4);
-        }
-        ((cPropertyList*)pTable)->Release();
     }
-    (void)pBehavior;
+    if (resource != nullptr)
+        resource->Release();
 }
 
 // @ 0x00d7a070
@@ -9325,7 +9482,7 @@ float __cdecl FUN_00d7d910(int* pCreature)
     cCreatureBase_s00d7_d370* pAnim = (cCreatureBase_s00d7_d370*)WatchMemoryBlock(id);
     if (pAnim && ((pAnim->mFlags58 >> 9) & 1) != 0 && pAnim->mId != pCreature[0xb20 / 4] &&
         (pAnim->mpHolder == 0 || pAnim->mpHolder == (cCreatureBase_s00d7_d370*)pCreature)) {
-        ((cCreatureBase_s00d7_d370*)pCreature)->ClampHunger(gClampHungerAmount);
+        ((CB*)pCreature)->ClampHunger(g_1687a0c);
         return 1.0f;
     }
     return 0.0f;
@@ -15864,18 +16021,17 @@ i32 LOCATING_CALL_RESPOND_Activate(cSPCreatureBase_s00d8_f7a0* pCreature, i32 a1
 
 // @ 0x00d8fdf0
 namespace SP {
-i32 GROWL_TIMER_Activate(cSPCreatureBase_s00d8_f7a0* pSelf, i32 a1, i32 a2, i32 a3, GrowlTimer* pTimer, GrowlInput* pInput, float* pfOut)
+i32 GROWL_TIMER_Activate(cSPCreatureBase_s00d8_f7a0* pSelf, i32 a1, i32 a2, i32 a3, i32 a4, GrowlTimer* pTimer, GrowlInput* pInput)
 {
     if (pTimer != 0)
         pTimer->m_pObj08 = 0;
 
     // Countdown seed read out of the creature-mode strategy property list.
     float seed = 10.0f;
-    if (_spInstance_cCreatureModeStrategy != 0 &&
-        _spInstance_cCreatureModeStrategy->m_pPropOwner != 0) {
+    void* owner = _spInstance_cCreatureModeStrategy->m_pPropOwner;
+    if (owner != 0) {
         Property* pProp = 0;
-        void* owner = _spInstance_cCreatureModeStrategy->m_pPropOwner;
-        if (((Fn_i_vp)VTSLOT(owner, 0x24))(owner, &pProp, 0x6848e35e))
+        if (((Fn_i_up)VTSLOT(owner, 0x24))(owner, 0x6848e35e, &pProp))
             seed = Property_GetFloat(pProp);
     }
 
@@ -15884,14 +16040,14 @@ i32 GROWL_TIMER_Activate(cSPCreatureBase_s00d8_f7a0* pSelf, i32 a1, i32 a2, i32 
     pTimer->m_flag0d   = 0;
     pTimer->m_target10 = 0;
 
-    // Optional target identifiers from the input pair.
-    i32 idA = 0;
+    // Optional creature (pA) and tracked object (pB) read from the input pair.
+    cSPCreatureBase_s00d8_f7a0* pA = 0;
     void* pB = 0;
     if (pInput != 0) {
         if (pInput->m_pA04 != 0)
-            idA = ((Fn_i_v)(VTSLOT(pInput->m_pA04, 0x5c)))(pInput->m_pA04);
+            pA = (cSPCreatureBase_s00d8_f7a0*)((Fn_p_u)(VTSLOT(pInput->m_pA04, 0x5c)))(pInput->m_pA04, 0xce9f6639);
         if (pInput->m_pB08 != 0)
-            pB = ((Fn_p_v)(VTSLOT(pInput->m_pB08, 0xc)))  (pInput->m_pB08);
+            pB = ((Fn_p_u)(VTSLOT(pInput->m_pB08, 0xc)))(pInput->m_pB08, 0x1186577);
     }
 
     // Swap the tracked object.
@@ -15910,79 +16066,96 @@ i32 GROWL_TIMER_Activate(cSPCreatureBase_s00d8_f7a0* pSelf, i32 a1, i32 a2, i32 
 
     float f1 = FUN_00d38a30(1, pSelf);
     float f2 = FUN_00d38a30(2, pSelf);
-    (void)f1; (void)f2;
 
-    if (FUN_00d99470_s00d8_f7a0((u32)idA) == 0)
+    if (FUN_00d99470_s00d8_f7a0((u32)pA) == 0)
         return 0;
 
     // Distance between the two creatures' positions minus their radii.
-    Vec3Pod* pA = Spatial_Position((void*)&pSelf->m_spatial_vftable);
-    Vec3Pod* pB2 = Spatial_Position((void*)pB);
-    float dx = pB2->x - pA->x;
-    float dy = pB2->y - pA->y;
-    float dz = pB2->z - pA->z;
+    void* spatialSelf = (void*)&pSelf->m_spatial_vftable;
+    void* spatialA = (void*)&pA->m_spatial_vftable;
+    Vec3Pod* posSelf = Spatial_Position(spatialSelf);
+    Vec3Pod* posA = Spatial_Position(spatialA);
+    float dx = posA->x - posSelf->x;
+    float dy = posA->y - posSelf->y;
+    float dz = posA->z - posSelf->z;
     float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-    float range = dist - (Spatial_Radius((void*)&pSelf->m_spatial_vftable) +
-                          Spatial_Radius((void*)pB));
+    float range = dist - (Spatial_Radius(spatialA) + Spatial_Radius(spatialSelf));
     if (range < 0.0f)
         range = 0.0f;
 
-    if (!pSelf->Proximity(pB, f1, range)) {
-        if (!((Fn_i_ff)VTSLOT(pSelf, 0xc0))(pSelf, f2, range))
+    if (!pSelf->Prox(pA, f1, range)) {
+        if (!((Fn_i_pff)VTSLOT(pSelf, 0xc0))(pSelf, pA, f2, range))
             return 0;
     }
 
-    // Size query on the target's behaviour-tree payload ("tMineState").
+    // Record the growler on the other creature's behaviour tree ("tMineState" payload).
+    i32 noTarget = 0;
     {
-        u8* inner = (u8*)pSelf->m_pBehaviorTree;
-        if (inner != 0 && *(u32*)(inner + 0x1d8) == 0x2d852ed) {
-            u8* vec = inner + *(i32*)(inner + 0x1dc) * 0xac + 0x160;
-            u32* begin = *(u32**)(vec + 0x44);
-            u32* end   = *(u32**)(vec + 0x48);
-            u32  cap   = *(u32*)(vec + 0x40);
-            if ((u32)(end - begin) >= cap)
+        nSPBehaviorTree_s00d8_f7a0* tree = pA->m_pBehaviorTree;
+        if (tree != 0 && tree->m_key1d8 == 0x2d852ed) {
+            TreeSlot_s00d8_f7a0* slot = (TreeSlot_s00d8_f7a0*)((u8*)tree + 0x160 + tree->m_index1dc * 0xac);
+            u32 count = (u32)(slot->m_refs.mpEnd - slot->m_refs.mpBegin);
+            if (count >= slot->m_maxRefs)
                 return 0;
 
-            cRefPtr_s00d8_f7a0 tmp(pSelf);
-            ((cRefPtrVec_s00d8_f7a0*)(vec + 0x44))->push_back(tmp);
-            if (tmp.mp != 0)
-                SP_ReleaseRef(tmp.mp);
+            RefCountPtr_s00d8_f7a0 ref(pSelf);
+            slot->m_refs.Append(&ref);
+            if (ref.mpObj != 0)
+                SP_ReleaseRef(ref.mpObj);
             pTimer->m_flag0c = 1;
 
             float thresh = SP_GetPropertyTFloat(_spInstance_cCreatureModeStrategy->m_pPropOwner,
                                                 0xd5f935bc, 0.0f);
-            if (!pSelf->CanGrowl() && FUN_00d38a30(2, pSelf) < thresh)
+            if (!pSelf->CanGrowl() && thresh > gRandomLCG_1601760.RandomDoubleUniform())
                 pTimer->m_flag0d = 1;
         }
     }
 
-    ((Fn_void_iii)VTSLOT(pSelf, 0x84))(pSelf, (i32)((u8*)pSelf + 0x5a8), 1, 0);
-    pSelf->InterruptAnimationWithTarget(0x2481dfc, pB, -1, -1);
+    ((Fn_void_iii)VTSLOT(pSelf, 0x84))(pSelf, (i32)((u8*)pA + 0x5a8), 1, noTarget);
+    pSelf->InterruptAnimationWithTargetObj(0x2481dfc, pA, -1, -1);
 
     {
-        struct XformArgs { void* mpBuffer; u8 m_pad[0x74 - 4]; } xa;
-        void* spatial = (void*)&pSelf->m_spatial_vftable;
-        ((Fn_void_vp)VTSLOT(spatial, 0xdc))(spatial, &xa);
+        SpatialEffectArgs_s00d8_f7a0 xa;
+        xa.m_zero04 = 0;
+        xa.m_zero08 = 0;
+        xa.m_zero0c = 0;
+        xa.m_color[0] = DAT_0169f03c;
+        xa.m_color[1] = DAT_0169f040;
+        xa.m_color[2] = DAT_0169f044;
+        xa.m_color[3] = DAT_01485720;
+        xa.m_zero28 = 0;
+        xa.m_flag50 = 0;
+        xa.m_zero54 = 0.0f;
+        xa.m_zero58 = 0.0f;
+        xa.m_zero5c = 0.0f;
+        xa.m_scale60 = DAT_01470f1c;
+        xa.m_factor64 = DAT_013ec4b4;
+        xa.m_scale60 = 0.0f;
+        xa.m_max6c = DAT_0147c030;
+        xa.m_zero70 = 0.0f;
+        xa.m_zero74 = 0;
+        ((Fn_void_vp)VTSLOT(spatialSelf, 0xdc))(spatialSelf, &xa);
         SpReleaseVectorBuffer_s00d8_f7a0(xa.mpBuffer);
     }
 
     cSPCreatureBase_s00d8_f7a0* pTarget = pSelf->GetTargetAsCreature();
-    if (pSelf == 0 && pTarget != 0) {
-        if (FUN_00b3d4c0_s00d8_f7a0((u8*)pTarget + 0xb28, pTarget, pSelf)->FUN_00ba3f90() == 5)
-            *pfOut = (float)DAT_01582f04;
+    if (a4 == 0 && pTarget != 0) {
+        GoalMgr_s00d8_f7a0* goals = GoalMgr_Get();
+        if (goals->Resolve((u8*)pTarget + 0xb28, pTarget, pSelf) == 5)
+            pTimer->m_out00 = (float)DAT_01582f04;
         else
-            *pfOut = (float)DAT_01582f00;
+            pTimer->m_out00 = (float)DAT_01582f00;
 
-        void* gd = FUN_00c04590(pSelf);
-        if (*(i32*)((u8*)gd + 0x164) == 0 && *(void**)((u8*)gd + 0x168) != (void*)((u8*)gd + 0x168) &&
-            !(*pfOut > 1.5258789e-05f)) {
-            if (DAT_01582f00 == 0)
-                *pfOut = 5.0f;
+        u8* gd = (u8*)pSelf->Get();
+        if (*(void**)(gd + 0x164) == (void*)pSelf && *(void**)(gd + 0x168) != (void*)(gd + 0x168) &&
+            DAT_0147c034 > pTimer->m_out00) {
+            if (DAT_01582f00 != 0)
+                pTimer->m_out00 = (float)DAT_01582f00;
             else
-                *pfOut = (float)DAT_01582f00;
+                pTimer->m_out00 = DAT_01486110;
         }
     } else {
-        *pfOut = (float)(i32)pSelf;
+        pTimer->m_out00 = (float)(u32)a4;
     }
 
     return pSelf->GetTargetAsCreature() != 0;

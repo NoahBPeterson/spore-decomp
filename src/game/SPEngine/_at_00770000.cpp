@@ -828,7 +828,7 @@ extern void* g_pData6df0;                       // 0x016f6df0
 extern void* g_pData6e28;                       // 0x016f6e28
 float* gpShaderTime;                            // 0x016f6ec8  seconds counter the shaders animate with
 extern char g_emptyString16[];                  // 0x01667bac
-extern void* g_graphicsAllocator;               // 0x013ebb38
+extern char g_graphicsAllocator[];              // 0x013ebb38
 extern "C" void* memset(void* dst, int value, unsigned int count);
 extern void* BuildStateLookupShader(void* key);                          // 0x011fa000
 extern void RemoveShader(void* key);                                     // 0x011fa050
@@ -1001,6 +1001,7 @@ extern int          g_transformType;       // 0x16f8b50  ActiveState::m_transfor
 extern const float* g_inverseTransform;    // 0x16f9120  ActiveState::m_inverseTransform (lazily built)
 extern float        g_invScratch[16];      // 0x1632c90  storage for the cached inverse transform
 extern float        g_M[16];               // 0x16f8be0  the 4x4 matrix that is inverted
+extern float        g_01485378;            // 0x01485378 _HK_REAL_ZERO (the singular-determinant test)
 float* __cdecl Matrix4_invert(float* out, const float* m, int type);   // @ 0x778060
 static __forceinline float Minor3(const float* m, int r, int c) {
     float a[9];
@@ -1031,7 +1032,7 @@ static __forceinline void Inverse44(const float* m, float* n) {
             c[i * 4 + j] = (((i + j) & 1) ? -1.0f : 1.0f) * Minor3(m, i, j);   // cofactor C(i,j)
     float det = ((c[0] * m[0] + c[1] * m[1]) + c[2] * m[2]) + c[3] * m[3];     // expansion along row 0
     for (int k = 0; k < 16; ++k) n[k] = 0.0f;
-    if (det != 0.0f) {
+    if (det != g_01485378) {
         float r = RcpRefined(det);
         for (int i = 0; i < 4; ++i)
             for (int j = 0; j < 4; ++j)
@@ -2265,14 +2266,18 @@ bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserv
         EA::IO::ReadInt32(io, &len, 1, 0);
         unsigned int cap = (unsigned int)len + 1;
         char* buf;
-        if (cap <= 1)
+        char* bufEnd;
+        if (cap <= 1) {
             buf = g_emptyString16;
-        else
-            buf = (char*)gfxAlloc(cap, "Graphics", 0, 0, g_graphicsAllocator, 0xd1);
+            bufEnd = g_emptyString16 + 1;
+        } else {
+            buf = (char*)gfxAlloc(cap, kAllocName, 0, 0, (void*)g_graphicsAllocator, 0xd1);
+            bufEnd = buf + cap;
+        }
         memset(buf, 0x20, (unsigned int)len);
         buf[len] = 0;
         gfxRead(io, buf, len);
-        if (cap > 1 && buf)
+        if (bufEnd - buf > 1 && buf)
             gfxFree(buf);
     }
     return ok;
@@ -2881,15 +2886,26 @@ void FUN_00779f20(unsigned reg, unsigned count, int isVS)
 void __cdecl FUN_0077a160(unsigned reg, unsigned count, int isVS)
 {
     if (g_inverseTransform == 0) {                       // build and cache the inverse of m_transform
-        for (int i = 0; i < 16; ++i) g_invScratch[i] = g_transform[i];
+        _mm_store_ps(&g_invScratch[0], _mm_load_ps(&g_transform[0]));
+        _mm_store_ps(&g_invScratch[4], _mm_load_ps(&g_transform[4]));
+        _mm_store_ps(&g_invScratch[8], _mm_load_ps(&g_transform[8]));
+        _mm_store_ps(&g_invScratch[12], _mm_load_ps(&g_transform[12]));
         float tmp[19];
         const float* inv = Matrix4_invert(tmp, g_invScratch, g_transformType);
-        for (int i = 0; i < 16; ++i) g_invScratch[i] = inv[i];
+        _mm_store_ps(&g_invScratch[0], _mm_load_ps(&inv[0]));
+        _mm_store_ps(&g_invScratch[4], _mm_load_ps(&inv[4]));
+        _mm_store_ps(&g_invScratch[8], _mm_load_ps(&inv[8]));
+        _mm_store_ps(&g_invScratch[12], _mm_load_ps(&inv[12]));
         g_inverseTransform = g_invScratch;
     }
     const float* B = g_inverseTransform;
     float n[16];
-    Inverse44(g_M, n);
+    __declspec(align(16)) float m[16];
+    _mm_store_ps(&m[0], _mm_load_ps(&g_M[0]));
+    _mm_store_ps(&m[4], _mm_load_ps(&g_M[4]));
+    _mm_store_ps(&m[8], _mm_load_ps(&g_M[8]));
+    _mm_store_ps(&m[12], _mm_load_ps(&g_M[12]));
+    Inverse44(m, n);
     float v[16];                                         // v = n * B (row k = n.row(k) * B)
     for (int k = 0; k < 4; ++k) {
         for (int j = 0; j < 4; ++j) {

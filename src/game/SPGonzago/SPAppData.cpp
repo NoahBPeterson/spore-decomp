@@ -90,12 +90,15 @@ struct IntRbTree {
 extern "C" void* __cdecl operator_new(uint32_t size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void __cdecl operator_delete_array(void* p);                                                          // 0x00f47380
 extern char szNameSimulator[];   // 0x013f09b4 "Simulator"
-extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
-extern char szCellGame[];        // 0x015a5c1c
-extern char szDataDir[];         // data dir name used by the .cel scan
+extern const wchar_t* gpCatalogFileName;   // 0x015a5c20 catalog file name (a pointer; retail reads the value)
+extern const wchar_t* gpDataDirName;       // 0x015a5c1c data dir name used by the .cel scan (a pointer)
+extern const wchar_t kFmtStrStr[];         // 0x013ff580 L"%s%s"
+extern const wchar_t kMaskCel[];           // 0x01482560 L"*.cel"
+extern const char kFmtVersion[];           // 0x0148253c "%d version"
+extern const char kFmtNameValue[];         // 0x01482534 "%s %d"
 extern wchar_t gEmptyString16[]; // 0x01667bac
 extern void* GetManager();       // 0x0067dcd0  EA::ResourceMan::GetManager
-extern void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
+extern const wchar_t* GetDataDir();  // 0x00688cb0  SP::GetDataDir
 uint32_t FNV1_String16(const wchar_t* pText, uint32_t hash, uint32_t flags); // 0x00932f30
 int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
@@ -453,9 +456,9 @@ extern char g_fmtPctS[];     // 0x013fc850
 extern void** g_appDataBegin;   // 0x016ad100
 extern void** g_appDataEnd;     // 0x016ad104
 extern void** g_appDataCap;     // 0x016ad108
-extern char g_zero2[];    // 0x016ad068
-extern char g_zero9[];    // 0x016ad174
-extern char g_def3v[];    // 0x016ad070  default 3-vector
+extern unsigned int g_zero2[];    // 0x016ad068  default 2-vector
+extern unsigned int g_zero9[];    // 0x016ad174  default 9-float matrix
+extern unsigned int g_def3v[];    // 0x016ad070  default 3-vector
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -472,10 +475,9 @@ void  FUN_00e82490(void);                        // 0x00e82490
 void* ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b390(void* h);                     // 0x00e4b390  SP::sFileInfo
 void* FUN_00b1c220(void);                        // 0x00b1c220  map<string,int>::operator[]
-struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
-    void Dtor(void* p);                                 // 0x009276c0
-    void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
-};
+void  FUN_00e4a8a0(void);                        // 0x00e4a8a0
+int   FUN_006b8d60(const char* pSrc, u16* pDst, int n);   // 0x006b8d60
+void* FUN_009289f0(uint a, uint b, uint c, uint d, uint e, uint f); // 0x009289f0  cSPMemPool::LockedAlloc
 struct EaString {
     char* mpBegin_00;    // +0x00
     char* mpEnd_04;      // +0x04
@@ -599,8 +601,9 @@ void* FindNext(void* h, uint a);                                   // 0x0092e8e0
 void  FindFinish(void* h);                                         // 0x0092e9b0
 int   wcscmp_(const u16* a, const u16* b);
 struct FieldDefArg {
-    uint  mPad_00[3];
-    uint  mFieldOff_0c;       // +0x0c  element size / field offset
+    uint  mPad_00[2];
+    uint  mFieldOff_08;       // +0x08  byte offset of the field in the object
+    uint  mSize_0c;           // +0x0c  field size in bytes
     uint  mType_10;           // +0x10  data type id
 };
 struct FieldDefFull {
@@ -1169,18 +1172,19 @@ void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
 void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
 {
     string16 path;
-    path.sprintf(L"%s%s", pDir, (const wchar_t*)szCatalogTxt);
+    path.sprintf(kFmtStrStr, pDir, gpCatalogFileName);
     FileStream fs(0);
     fs.SetPath16(path.c_str());
     fs.Open(2, 2, 1, 0);
     string8 line;
-    line.sprintf("%d version", version);
-    WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
-    for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
+    line.sprintf(kFmtVersion, version);
+    fs.WriteString(line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
+    cVarMap* pMap = &gspAppDataGlobals->mVarMap;
+    for (cMapNode* pNode = pMap->begin(); pNode != pMap->end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
-        entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
-        WriteString(&fs, entry.mpBegin, (int)(entry.mpEnd - entry.mpBegin), 1);
+        entry.sprintf(kFmtNameValue, pVar->mName.c_str(), pVar->mValue);
+        fs.WriteString(entry.mpBegin, (int)(entry.mpEnd - entry.mpBegin), 1);
     }
     fs.Close();
 }
@@ -1207,8 +1211,8 @@ cResManager* FUN_00e4b6c0(void* p1, void* p2)
 bool FUN_00e4b870()
 {
     string16 dir;
-    dir.sprintf(L"%s%s", GetDataDir(szCellGame), (const wchar_t*)szDataDir);
-    void* pFind = DirectoryFindFirst(dir.c_str(), L"*.cel", 0, 0);
+    dir.sprintf(kFmtStrStr, GetDataDir(), gpDataDirName);
+    void* pFind = DirectoryFindFirst(dir.c_str(), kMaskCel, 0, 0);
     if (pFind) {
         DirectoryFindFinish(pFind);
         return true;
@@ -1623,14 +1627,14 @@ void SP_sCellResourceCompileAll(const char* dir, void* arg)
 // @ 0x00e4c520
 __declspec(noinline) void SP_sAppendData(void* objBase, void* value, FieldDefArg* fd)
 {
-    char* dst = (char*)objBase + fd->mFieldOff_0c;
+    char* dst = (char*)objBase + fd->mFieldOff_08;
     switch (fd->mType_10) {
     case 0: case 4:
         return;
     case 1:
         *(void**)dst = value; return;
     case 2:
-        *(void**)dst = value; return;
+        *(float*)dst = *(float*)&value; return;
     case 5:
         *(uint*)dst = (uint)value; return;
     case 6:
@@ -1642,18 +1646,18 @@ __declspec(noinline) void SP_sAppendData(void* objBase, void* value, FieldDefArg
         *(void**)dst = FUN_00e4be50((const char*)value); return;
     case 8:
         if (value != 0) { ((uint*)dst)[0] = ((uint*)value)[0]; ((uint*)dst)[1] = ((uint*)value)[1]; ((uint*)dst)[2] = ((uint*)value)[2]; return; }
-        memcpy_(dst, g_def3v, 12); return;
+        ((uint*)dst)[0] = g_def3v[0]; ((uint*)dst)[1] = g_def3v[1]; ((uint*)dst)[2] = g_def3v[2]; return;
     case 9:
         memcpy_(dst, value ? value : g_zero9, 0x24); return;
     case 10:
-        if (value != 0) { FUN_006b8d60((const char*)value, (wchar_t*)dst, 0x50); return; }
+        if (value != 0) { FUN_006b8d60((const char*)value, (u16*)dst, 0x50); return; }
         *(u16*)dst = 0; return;
     case 11:
         if (value != 0) { ((uint*)dst)[0] = ((uint*)value)[0]; ((uint*)dst)[1] = ((uint*)value)[1]; return; }
-        memcpy_(dst, g_zero2, 8); return;
+        ((uint*)dst)[0] = g_zero2[0]; ((uint*)dst)[1] = g_zero2[1]; return;
     default:
-        if (value == 0) { memset_(dst, 0, fd->mFieldOff_0c); return; }
-        memcpy_(dst, value, fd->mFieldOff_0c); return;
+        if (value == 0) { memset_(dst, 0, fd->mSize_0c); return; }
+        memcpy_(dst, value, fd->mSize_0c); return;
     }
 }
 
