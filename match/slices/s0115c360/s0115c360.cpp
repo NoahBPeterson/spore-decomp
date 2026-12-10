@@ -13,16 +13,16 @@
 
 namespace rw { namespace audio { namespace core {
 
-extern "C" const int16_t g_sfBandIndex[];       // 0x014cb4e0: 30 shorts per sample-rate index
-extern "C" const float g_pow43[32];             // 0x014cb460  i^(4/3), i < 32
-extern "C" const uint8_t g_linbits[];           // 0x014cbcd0  per table_select
+extern "C" const int16_t g_14cb4e0[];       // 0x014cb4e0: 30 shorts per sample-rate index
+extern "C" const float g_14cb460[32];             // 0x014cb460  i^(4/3), i < 32
+extern "C" const uint8_t g_14cbcd0[];           // 0x014cbcd0  per table_select
 
 struct Count1Table {                            // 0x015c0004, 8 bytes each
     const uint8_t* mTable;                      // +0  (flags, length) byte pairs
     uint16_t mBits;                             // +4
     uint16_t mShift;                            // +6  32 - mBits
 };
-extern "C" Count1Table g_count1Tables[];        // 0x015c0004
+extern "C" Count1Table g_15c0004[];        // 0x015c0004
 
 struct GrInfo {                                 // 0x18 bytes, one per [granule][channel]
     uint16_t part2_3_length;                    // +0x00
@@ -46,7 +46,7 @@ public:
     int GetBitsB(int n);                                             // 0x01134A60 (thiscall, ret 4)
 
     // decoder entry points (same object; the retail class is the layer-III decoder)
-    int SetGranuleInfo(unsigned v);                                  // 0x0115CBB0 (ret 4)
+    int FUN_0115cbb0(unsigned v);                                  // 0x0115CBB0 (ret 4)
     int InitFrame(void* data, int unused);                           // 0x0115CC60 (ret 8)
     int DecodeFrame(int* chanOffsets);                               // 0x0115CCB0 (ret 4)
 
@@ -148,8 +148,8 @@ void HELPER_CMpegLayer3B::HuffmanDecode(int gr, int ch, float* xr, int extraBits
         lim[1] = 576;
     } else {
         const int base = sfreq * 30;
-        lim[0] = g_sfBandIndex[base + g->region0_count + 1];
-        lim[1] = g_sfBandIndex[base + g->region0_count + g->region1_count + 2];
+        lim[0] = g_14cb4e0[base + g->region0_count + 1];
+        lim[1] = g_14cb4e0[base + g->region0_count + g->region1_count + 2];
     }
     lim[2] = g->big_values * 2;
     short s = 0;
@@ -164,7 +164,7 @@ void HELPER_CMpegLayer3B::HuffmanDecode(int gr, int ch, float* xr, int extraBits
     int16_t vals[32];
 
     for (int r = 0; r < 3; r++) {
-        const int linbits = g_linbits[g->table_select[r]];
+        const int linbits = g_14cbcd0[g->table_select[r]];
         tree = mTrees[r];
         if (tree == 0) {
             memset(&xr[s], 0, (lim[r] - s) * 4);
@@ -204,7 +204,7 @@ void HELPER_CMpegLayer3B::HuffmanDecode(int gr, int ch, float* xr, int extraBits
             if (x != 0) {
                 xr[s] = ((int)mCache < 0) ? ngain : gain;
                 if (x < 32) {
-                    xr[s] = g_pow43[x] * xr[s];
+                    xr[s] = g_14cb460[x] * xr[s];
                 } else {
                     idx[n] = s;
                     vals[n] = (int16_t)x;
@@ -228,7 +228,7 @@ void HELPER_CMpegLayer3B::HuffmanDecode(int gr, int ch, float* xr, int extraBits
             if (y != 0) {
                 xr[s + 1] = ((int)mCache < 0) ? ngain : gain;
                 if (y < 32) {
-                    xr[s + 1] = g_pow43[y] * xr[s + 1];
+                    xr[s + 1] = g_14cb460[y] * xr[s + 1];
                 } else {
                     idx[n] = s + 1;
                     vals[n] = (int16_t)y;
@@ -248,7 +248,7 @@ void HELPER_CMpegLayer3B::HuffmanDecode(int gr, int ch, float* xr, int extraBits
     ApplyEscapes(this, n, vals, idx, tmp, xr);
 
     // count1 region
-    const Count1Table* t = &g_count1Tables[g->count1table_select];
+    const Count1Table* t = &g_15c0004[g->count1table_select];
     int pos = BitPos();
     while (pos < endBit && s < 0x240) {
         Fill(endBit);
@@ -280,8 +280,8 @@ void HELPER_CMpegLayer3B::HuffmanDecode(int gr, int ch, float* xr, int extraBits
 
 // ---- neighbours used by the frame decoder ---------------------------------
 extern "C" const uint16_t g_sfbWidths[];        // 0x014ce43c  width table indexed by m41
-extern "C" const uint8_t g_count1Table0Data[];  // 0x014cbc30
-extern "C" const uint8_t g_count1Table1Data[];  // 0x014cbcb0
+extern "C" const uint8_t g_14cbc30[];  // 0x014cbc30
+extern "C" const uint8_t g_14cbcb0[];  // 0x014cbcb0
 void FUN_01165fa0(float* dst, float* src);                              // 0x01165fa0
 void HELPER_SignFlip(float* buf);                                       // 0x01146940
 void HELPER_GatherHistories(float* buf, float* out);                    // 0x01146a10
@@ -319,7 +319,7 @@ void FUN_0115cfb0(DequantCtx* d, float* in, unsigned n)
 }
 
 // @ 0x0115CBB0
-int HELPER_CMpegLayer3B::SetGranuleInfo(unsigned v)
+int HELPER_CMpegLayer3B::FUN_0115cbb0(unsigned v)
 {
     unsigned r0 = (v >> 6) & 3;
     unsigned r1 = (v >> 4) & 3;
@@ -368,7 +368,7 @@ int HELPER_CMpegLayer3B::DecodeFrame(int* chanOffsets)
 {
     mBase = mPtr;
     unsigned hdr = GetBitsB(8);
-    SetGranuleInfo(hdr);
+    FUN_0115cbb0(hdr);
 
     char small[12];
     __declspec(align(16)) char a10[2304];
@@ -406,12 +406,12 @@ int HELPER_CMpegLayer3B::DecodeFrame(int* chanOffsets)
                 for (int k = 0; k < cnt; k++)
                     dst[k] = mTables[g->table_select[k] * 2];
             }
-            g_count1Tables[0].mBits = 6;
-            g_count1Tables[0].mShift = 0x1a;
-            g_count1Tables[1].mShift = 0x1c;
-            g_count1Tables[0].mTable = g_count1Table0Data;
-            g_count1Tables[1].mTable = g_count1Table1Data;
-            g_count1Tables[1].mBits = 4;
+            g_15c0004[0].mBits = 6;
+            g_15c0004[0].mShift = 0x1a;
+            g_15c0004[1].mShift = 0x1c;
+            g_15c0004[0].mTable = g_14cbc30;
+            g_15c0004[1].mTable = g_14cbcb0;
+            g_15c0004[1].mBits = 4;
             HuffmanDecode(ch, which, (float*)buf[ch], endBit);
             Dequantize(ch, which, (float*)buf[ch]);
             g = (GrInfo*)((char*)g + 0x30);
