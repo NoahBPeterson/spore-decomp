@@ -5,6 +5,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinControls/WinGrid.h"
+#include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWin/RenderContext.h"
 #include <intrin.h>
 #include <math.h>
@@ -5366,36 +5367,26 @@ EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* EA::UTFWinControls::IWinGrid_
 }
 
 // @ 0x00972600
-bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, bool bVertical)
+bool EA::UTFWinControls::WinGrid::RemoveScrollBar(bool bHorizontal, bool bVertical)
 {
     bool bChanged = false;
 
-    if (bHorizontal && mpScrollBarA) {
-        EA::UTFWinControls::WindowBase* pWin = Window();
+    if (bHorizontal && mpScrollBarVertical) {
         bChanged = true;
-        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarA->GetWindow());
-        if (mpScrollBarA) {
-            EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarA;
-            mpScrollBarA = 0;
-            pBar->Release();
-        }
+        ChildDelete(mpScrollBarVertical->AsIWindow());
+        mpScrollBarVertical = 0;
     }
 
-    if (bVertical && mpScrollBarB) {
-        EA::UTFWinControls::WindowBase* pWin = Window();
-        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarB->GetWindow());
-        if (mpScrollBarB) {
-            EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarB;
-            mpScrollBarB = 0;
-            pBar->Release();
-        }
+    if (bVertical && mpScrollBarHorizontal) {
+        ChildDelete(mpScrollBarHorizontal->AsIWindow());
+        mpScrollBarHorizontal = 0;
     }
     else if (!bChanged) {
         return true;
     }
 
-    mbPendingUpdate = 1;
-    mWindow.SetFlag(8, 1);
+    mbRecalculateAllNeeded = true;
+    SetFlag(8, true);
     return true;
 }
 
