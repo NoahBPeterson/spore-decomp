@@ -204,7 +204,8 @@ struct SocialValues {
     float mDrainAmount;                 // +0x08
     bool  mbDrain;                      // +0x0c
     bool  mbFailed;                     // +0x0d
-    char  pad0e[6];
+    char  pad0e[2];
+    float mPendingDrain;                // +0x10
     bool  mbTimerRunning;               // +0x14
     char  pad15[3];
     int   mHandle0;                     // +0x18 (behaviour node / anim handle)
@@ -1094,26 +1095,12 @@ struct cTuningObj {
     uint32_t GetAt(uint i);                                                  // 0x004d3cd0
 };
 struct cSPCreatureBase_s00da_49f0;
-struct StubField {
-    bool FUN_00e31a90();                                                     // 0x00e31a90
-};
 struct cLocomotiveObject_s00da_49f0 {
     uint8_t mData[0x40];                                                     // +0x00
     bool IsNearGoal();                                                       // 0x00c42e20
 };
-struct cSocialProgressValues {
-    float mField00;                                                          // +0x00
-    uint8_t mPad04[4];                                                       // +0x04
-    int32_t mField08;                                                        // +0x08
-    uint8_t mField0c;                                                        // +0x0c
-    uint8_t mField0d;                                                        // +0x0d
-    uint8_t mPad0e[2];                                                       // +0x0e
-    int32_t mField10;                                                        // +0x10
-    uint8_t mPad14[0x0c];                                                    // +0x14
-
+struct cSocialProgressValues : SocialValues {
     void Update(float dt, int32_t a, cSPCreatureBase_s00da_49f0* pCreature, cSPCreatureBase_s00da_49f0* pTarget); // 0x00d9ba60
-    bool FUN_00d9b010();                                                     // 0x00d9b010
-    void FUN_00d9b040(int32_t v);                                            // 0x00d9b040
     void FUN_00d9b090(float v, int32_t anim);                                // 0x00d9b090
 };
 struct SocialProposeMemoryBlock {
@@ -1124,7 +1111,6 @@ struct SocialProposeMemoryBlock {
     int32_t mField10;                                                        // +0x10
     int32_t mField14;                                                        // +0x14
     cSocialProgressValues mProgress;                                         // +0x18
-    StubField* mpField38;                                                    // +0x38
     int32_t mField3c;                                                        // +0x3c
     uint8_t mField40;                                                        // +0x40
     uint8_t mPad41[3];                                                       // +0x41
@@ -4337,7 +4323,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         if (*(int32_t*)((uint8_t*)pMem->mpField04->mpFieldb4c + 0x1d8) != (int32_t)0x941bd4bf)
             return 0;
         pMem->mProgress.Update(dt, pMem->mField3c, pCreature, pMem->mpField04);
-        if (pMem->mpField38->FUN_00e31a90() && pState->mState != 8) {
+        if (pMem->mProgress.mpWidget->IsBusy() && pState->mState != 8) {
             int32_t anim = pMem->RewardPlayer(pCreature, pMem->mpField04);
             if (anim != -1) {
                 pState->mAnimHandle = pCreature->PlayAnimation(anim, 1, -1);
@@ -4388,7 +4374,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         pMem->mField48 = pMem->mField48 - dt;
         if (!(0.0f > pMem->mField48) && pMem->mField4c != pMem->mField50)
             return 1;
-        pMem->mProgress.mField00 = (float)(uint)(pMem->mField4c + 1) * pMem->mProgress.mField00;
+        pMem->mProgress.mTotal = (float)(uint)(pMem->mField4c + 1) * pMem->mProgress.mTotal;
         pMem->mField58 |= 0x20;
         pMem->mField54 = pMem->mField4c;
         pState->mState = 4;
@@ -4409,9 +4395,9 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
             pMem->FUN_00d9b230(pCreature, (void*)pB, (int32_t)v);
             return 1;
         }
-        if (pMem->mProgress.FUN_00d9b010())
+        if (pMem->mProgress.AnyActive())
             return 1;
-        pMem->mProgress.FUN_00d9b040(1);
+        pMem->mProgress.SetDrainDelay(true);
         pState->mAnimHandle = pCreature->PlayAnimation(0x53685d8f, 1, -1);
         pMem->FUN_00d9b230(pCreature, (void*)pB, 0x53685d8f);
         pState->mState = 8;
@@ -4445,14 +4431,14 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
         }
         flags = pMem->mField58;
         if ((flags & 1) && !(flags & 2)) {
-            if (!pMem->mProgress.FUN_00d9b010()
-                && pMem->mProgress.mField0d == 0
-                && pMem->mProgress.mField0c == 0) {
-                pMem->mProgress.mField08 = pMem->mProgress.mField10;
-                pMem->mProgress.mField0c = 1;
+            if (!pMem->mProgress.AnyActive()
+                && pMem->mProgress.mbFailed == 0
+                && pMem->mProgress.mbDrain == 0) {
+                pMem->mProgress.mDrainAmount = pMem->mProgress.mPendingDrain;
+                pMem->mProgress.mbDrain = 1;
             }
         }
-        if (pMem->mProgress.mField0d != 0) {
+        if (pMem->mProgress.mbFailed != 0) {
             if (!pCreature->CCM_e0c0(0x61e0670)) {
                 pState->mAnimHandle = pCreature->PlayAnimation(0x61e0670, 1, -1);
                 pMem->FUN_00d9b230(pCreature, (void*)pB, 0x61e0670);
@@ -4464,7 +4450,7 @@ uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int
             return 1;
         if (!(flags & 4))
             return 1;
-        if (pMem->mProgress.FUN_00d9b010())
+        if (pMem->mProgress.AnyActive())
             return 1;
         pMem->mField0c++;
         if (pMem->mField58 & 8) {
