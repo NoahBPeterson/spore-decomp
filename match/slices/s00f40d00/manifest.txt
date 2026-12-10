@@ -2,3 +2,4 @@
 # (no byte-exact functions in this slice)
 slices/s00f40d00/s00f40d00.cpp  ?FUN_00f41820@@YIXHHPAH@Z  00f41820  /O2 /MD /Gy /TP
 slices/s00f40d00/s00f40d00.cpp  ?FUN_00f40ea0@@YIHPAXHPAH@Z  00f40ea0  /O2 /MD /Gy /TP /arch:SSE
+slices/s00f40d00/s00f40d00.cpp  ?FUN_00f41aa0@@YIPAHPAHH0@Z  00f41aa0  /O2 /MD /Gy /TP
