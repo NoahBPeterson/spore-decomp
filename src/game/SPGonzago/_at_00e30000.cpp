@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "Spui/SPUIHelpers.h"
@@ -30,6 +29,10 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
 

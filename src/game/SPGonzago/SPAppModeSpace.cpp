@@ -4,8 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/GameMode.h"
 #include "SP/cSPTimer.h"
@@ -43,6 +41,29 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cGameCameraController; class cGameInputManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cGonzagoPhysics; class cIApp; class cICheatManager; class cIPropertyManager; class cPlanetImpostorManager; class cPlanetModel; class cSPSpaceTrading; class cSPUIEventLog; class cStarManager; }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cICheatManager* CheatManager();  // 0x0067de20
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cPlanetImpostorManager* PlanetImpostorManager();  // 0x00b3d360
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+cSPSpaceTrading* SpaceTrading();  // 0x00b3d3d0
+cSPUIEventLog* EventLog();  // 0x00b3d3e0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cPropertyList;
@@ -1668,6 +1689,7 @@ namespace SP {
 cEventLog* EventLog();                      // 0xb3d3e0
 }
 namespace SP {
+cGameTimeManager* GameTimeManager();        // 0xb3d380
 }
 namespace SP {
 cDD4* Fn4d0();                              // 0xb3d4d0
@@ -2175,6 +2197,7 @@ class cStarManager
 public:
     cEmpire* GetEmpireByID(int id);                                        // 0x00ba9370 (ret 4)
 };
+cStarManager* StarManager();                                               // 0x00b3d2a0
 struct PlanetTemplateRef { uint32_t mKey; uint32_t mField04; uint32_t mField08; };
 struct PlanetTemplateVec { PlanetTemplateRef* mpBegin; PlanetTemplateRef* mpEnd; };
 struct cPlanetRecord
@@ -5499,7 +5522,7 @@ void NotifyActivePlanetRecord(void* record_)
     sort = record->SortBanners();
     if (sort->Func_bb9ae0() == 5)
     {
-        cEmpire* empire = SP::StarManager()->GetEmpireByID(sort->GetAvatar());
+        cEmpire* empire = StarManager()->GetEmpireByID(sort->GetAvatar());
         if (empire != 0)
             ObjectTemplateDB()->Unregister(empire->GetUFOKey());
     }
@@ -6958,7 +6981,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
         return false;
 
     case 0x6148657: {
-        if (SP::GameTimeManager()->mFlags & 1)
+        if (GameTimeManager()->mFlags & 1)
             return false;
         if (GetUniverseContext())
             return false;
@@ -6986,7 +7009,7 @@ bool cAppModeSpace_s00fe_2ec0::HandleMessage(uint32 messageID, void* pMsg)
     case 0x6148658:
         if (GetUniverseContext())
             return false;
-        if (!(SP::GameTimeManager()->mFlags & 1)) {
+        if (!(GameTimeManager()->mFlags & 1)) {
             if (mWarpTimer.GetElapsedTime() > 250)
                 GetUFOSimulator()->SetPlanetDestination(GetUFOSimulator()->GetPlayerInventory()->m34.GetDestination(), 1, 0, 1, 0);
         }

@@ -7,8 +7,6 @@ namespace SP { struct cDataSerializerGeneric; }
 extern "C" SP::cDataSerializerGeneric g_15b85a0;
 extern "C" char g_16e0688[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cStarRecord.h"
@@ -25,6 +23,12 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 
 // unnamed retail callees and globals (address in the comment)
 // still called as FUN_ from the two goto functions (0x01046160, 0x010463b0), which may not be edited

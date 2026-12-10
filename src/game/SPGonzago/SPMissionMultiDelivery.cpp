@@ -10,7 +10,6 @@ extern "C" char g_146f174[];
 extern "C" char g_146f184[];
 extern "C" char g_146f198[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
@@ -990,6 +989,7 @@ struct cStarManager {
     void ActivatePlanetRecordsForQuery(cStarRecord* record, i32 flag); // 0x00bb4af0
     void GetOrActivatePlanet(cPlanet_s00c5_8920* planet, void** out);           // 0x00bb59b0
 };
+cStarManager* __cdecl StarManager();                // 0x00b3d2a0
 cPlanet_s00c5_8920* __cdecl GetPlayerHomePlanet();             // 0x01021370
 struct cSPSimulatorPlayerUFO {
     f32 GetMaxTravelDistance();                     // 0x00ffbfc0
@@ -2458,7 +2458,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
     criteria.mMaxTravel = GetUFOSimulator_s00c5_8920()->GetMaxTravelDistance();
     criteria.mNumJumps = numJumps;
 
-    SP::StarManager()->GetStarRecords(targetStar->GetPosition(), criteria, records);
+    StarManager()->GetStarRecords(targetStar->GetPosition(), criteria, records);
 
     i32 count = (i32)((u8*)records.mpEnd - (u8*)records.mpBegin) / 4;
     i32 index = (i32)gRandom.RandomUint32Uniform(count);
@@ -2470,7 +2470,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
         if (record == targetStar)
             goto advance;
 
-        SP::StarManager()->ActivatePlanetRecordsForQuery(record, 0);
+        StarManager()->ActivatePlanetRecordsForQuery(record, 0);
         {
             cPlanetVector* planets = record->GetPlanets();
             if (planets->mpBegin == planets->mpEnd)
@@ -2484,7 +2484,7 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
                 goto advance;
 
             void* activated = 0;
-            SP::StarManager()->GetOrActivatePlanet(planet, &activated);
+            StarManager()->GetOrActivatePlanet(planet, &activated);
             if (!IsInBuyerPlanetList(activated)) {
                 tItemInfo_s00c5_8920 item;
                 mItemVec.Add(item.FUN_00c57a80(activated, 0, gDefaultPosition));

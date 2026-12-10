@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13fa1d4[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cEmpire.h"
@@ -13,6 +12,10 @@ extern "C" char g_13fa1d4[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
+namespace SP { class cStarManager; }
+namespace SP {
+cStarManager* StarManager();  // 0x00b3d2a0
+}
 
 // ---- items of slice s0102be20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -543,6 +546,7 @@ struct cStarRecordRef {
 struct cUFOSimulator {
     float GetMaxTravelDistance(); // 0x00ffbfc0  returns [this+0x48]
 };
+extern "C" cStarManager* __cdecl StarManager_s0102_daa0();        // 0x00b3d2a0
 extern "C" void*        __cdecl GetUFOSimulator_s0102_daa0();     // 0x00ffbe50
 struct tStarSearchCriteria {
     uint  mFlags;       // +0x00 = 0x1fff
@@ -1077,7 +1081,7 @@ void FUN_0102daa0(cGameNounManager* param_1)
     float maxDistance = ((cUFOSimulator*)GetUFOSimulator_s0102_daa0())->GetMaxTravelDistance();
     criteria.mMaxDistance = maxDistance;
 
-    cStarManager* starMgr = SP::StarManager();
+    cStarManager* starMgr = StarManager_s0102_daa0();
     starMgr->GetStarRecords(cities, &criteria, &star);
 
     // ---- Phase 2: pick the closest civilization per avatar.

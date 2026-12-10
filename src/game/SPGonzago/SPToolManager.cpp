@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPToolManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
@@ -44,6 +42,18 @@ using SP::cSpatialObject;
 #include "SP/cInteraction.h"
 using SP::cInteraction;
 #include "rw/math/vpu/Quaternion.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cIApp; class cIPropertyManager; class cPlanetModel; class cSPToolManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cSPToolManager* ToolManager();  // 0x00b3d390
+}
 using rw::math::vpu::Quaternion;
 extern "C" void _ReadWriteBarrier(void);
 extern float     DAT_014853bc;               // 0x014853bc
@@ -1250,6 +1260,7 @@ struct cPlanetModel {
     IPlanetEffects* mpEffects;                              // +0x24
     Quaternion BuildSurfaceOrientation(const Vector3& pos); // 0x00b7f190
 };
+cPlanetModel* PlanetModel_s0105_1850();                // 0x00b3d350
 struct cSimulationEvent {   // 0x30 bytes; ctor 0x00ad79d0, dtor 0x00ad7ad0
     uint32_t pad[0x30 / 4];
     cSimulationEvent(const Vector3& pos, const Quaternion& orientation);   // 0x00ad79d0
@@ -1381,6 +1392,7 @@ struct cGameNounManager {
     const CreatureVector& GetCreatures();                   // 0x00ace2f0
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
+cGameNounManager* NounManager();            // 0x00b3d300
 struct cPositionTracker {
     void Update(const ResourceKey& key, const Vector3& pos);    // 0x00acf3e0
 };
@@ -1876,7 +1888,7 @@ bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
     if (gSoothingSongItemID.instanceID == mItemID.instanceID &&
         gSoothingSongItemID.typeID == mItemID.typeID &&
         gSoothingSongItemID.groupID == mItemID.groupID) {
-        cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
+        cTerrainEditor* te = (cTerrainEditor*)NounManager();
         return te->GetCurrentTerrainSphere()->Check();
     }
     return result;
@@ -3684,7 +3696,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
         if (EffectsManager2()->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
-            int handle = SP::PlanetModel()->mpEffects->AttachEffect(transform, effect.get());
+            int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
         }
@@ -3692,10 +3704,10 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x04a32d09:
-        if (SP::PlanetModel() && SP::PlanetModel()->mpEffects) {
+        if (PlanetModel_s0105_1850() && PlanetModel_s0105_1850()->mpEffects) {
             uint32_t id = msg->mID;
             Transform* xf = msg->mpTransform;
-            SP::PlanetModel()->mpEffects->PlaceAt(*xf, id, 0);
+            PlanetModel_s0105_1850()->mpEffects->PlaceAt(*xf, id, 0);
             return true;
         }
         return true;
@@ -3704,11 +3716,11 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         uint32_t value = msg->mValue;
         if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
-            cOrnament* ornament = SP::NounManager()->CreateNoun(0x018c88e4);
+            cOrnament* ornament = NounManager()->CreateNoun(0x018c88e4);
             if (ornament) {
                 ornament->SetModelKey(0x0345bd5d, -1, 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
-                ornament->mSpatial.SetOrientation(SP::PlanetModel()->BuildSurfaceOrientation(field_290));
+                ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
                 GetActivePlanet()->mpPlanetRecord->mPlanetObjects.push_back_planetobj(data);
             }
@@ -3736,7 +3748,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
 
         PlantSwapData swap;
-        SP::NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
+        NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
 
         int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
         int iSmall = 0, iMedium = 0, iLarge = 0;
@@ -3866,7 +3878,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         if (planet->GetTechLevel() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;
-            const CreatureVector& creatures = SP::NounManager()->GetCreatures();
+            const CreatureVector& creatures = NounManager()->GetCreatures();
             for (cCreatureAnimal** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
                 cCreatureAnimal* creature = *it;
                 if (creature && creature->mbAlive && !creature->mbIsPlayer && !creature->IsInTribe()) {

@@ -2,7 +2,6 @@
 // Object file: SPEditors/_at_00610000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
@@ -20,6 +19,10 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);

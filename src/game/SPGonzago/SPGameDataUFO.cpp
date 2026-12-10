@@ -7,8 +7,6 @@ extern "C" char g_146be89[];
 extern "C" char g_146be9c[];
 extern "C" char g_1570858[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -47,6 +45,13 @@ using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/list.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cIPropertyManager; class cSPToolManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cSPToolManager* ToolManager();  // 0x00b3d390
+}
 using eastl::ListNodeBase;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
@@ -1065,6 +1070,7 @@ namespace SP {
 cRelationshipManager_s00c3_cd60* RelationshipManager();                // 0xb3d2c0
 }
 namespace SP {
+cSPUIEventLog* EventLog();                                  // 0xb3d3e0
 }
 namespace SP {
 cTerrainEditor_s00c3_cd60* NounManager_s00c3_cd60();                              // 0xb3d300
@@ -3359,7 +3365,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                     int politicalID = GetPoliticalID();
                     if (politicalID != -1 && politicalID != GetPlayerEmpireID()) {
                         RelationshipManager()->RecordEvent(GetPoliticalID(), GetPlayerEmpireID(), 0x526e542, 1.0f);
-                        SP::EventLog()->PostFeedbackEvent(0x86862dec, 0x131a9f54, 0, 0, 1, 0);
+                        EventLog()->PostFeedbackEvent(0x86862dec, 0x131a9f54, 0, 0, 1, 0);
                     }
                     EA::AutoRefCount_s00c3_cd60<EA::Swarm::cIVisualEffect_s00c3_cd60> effect;
                     if (EffectsManager()->CreateVisualEffect(0x3e2cc60, 0, effect.AsPPTypeParam())) {

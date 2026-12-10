@@ -2,8 +2,6 @@
 // Object file: SPGonzago/_at_00d90000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -27,6 +25,10 @@
 #include "SP/cObstacleManager.h"
 #include "SP/MathUtilities.h"
 #include "SP/MathHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cActionCircle;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -264,6 +266,7 @@ void* CastCreature(void* obj);                         // 0x00ae66f0
 struct C41Obj { char* Method(); };                     // 0x00c41ec0 (__thiscall)
 void  FUN_0059aed0(void* dst, const void* src, int a); // 0x0059aed0
 void* FUN_00b3d240(...);                               // 0x00b3d240 (query builder)
+cObstacleManager* FUN_00b3d3c0();                     // 0x00b3d3c0 (obstacle manager getter)
 void* FUN_00b3d350(...);                               // 0x00b3d350 (planet model / query context)
 struct Query     { bool Run(); };                      // 0x00b35bf0
 void* FUN_00b815a0(...);                               // 0x00b815a0 (transform point)
@@ -1811,7 +1814,7 @@ void FUN_00d9aa20(void* self)
     void** candEnd   = candStore;
 
     // The obstacle manager lists the nearby obstacles within `tag` of the centre.
-    SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
+    FUN_00b3d3c0()->Query(centre, &nearList, 0x1f, tag, 0, 0);
 
     void* sorter = FUN_00b3d240();
     // The query fills the sorted candidate vector using the interaction predicate

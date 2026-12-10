@@ -2,7 +2,6 @@
 // Object file: SPEngine/SPAppStateManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cAppStateManager.h"
 #include "SP/cAppStateCheat.h"
@@ -27,6 +26,12 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cICheatManager; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cICheatManager* CheatManager();  // 0x0067de20
+}
 
 using SP::cAppStateManager;
 using EA::ArgScript::cArguments;

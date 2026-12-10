@@ -8,8 +8,6 @@ extern "C" char g_1468e20[];
 extern "C" char g_1468e90[];
 extern "C" char g_1567e48[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVehicle.h"
@@ -35,6 +33,16 @@ extern "C" char g_1567e48[];
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cIPropertyManager; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;

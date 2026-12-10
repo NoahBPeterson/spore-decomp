@@ -28,8 +28,6 @@ extern "C" char g_1480e10[];
 extern "C" char sPosseUIProperties[];  // 0x015a5524
 extern "C" char g_16ac2c8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -41,6 +39,13 @@ extern "C" char g_16ac2c8[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cIPropertyManager; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_013ec4d0;                               // 1.0f clamp

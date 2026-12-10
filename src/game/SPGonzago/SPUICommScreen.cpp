@@ -9,8 +9,6 @@ extern "C" char g_147cd8c[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cDirectPropertyList.h"
@@ -31,6 +29,15 @@ extern "C" char g_1667bae[];
 #include "SP/cPlanet.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cStarManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTexturePreload;
 #pragma warning(disable : 4100)
@@ -985,6 +992,7 @@ Empire* GetPlayerEmpire_s00dd_3ed0();                                  // 0x0102
 Simulator* GetUFOSimulator_s00dd_3ed0();                               // 0x00ffbe50
 StarMgr* StarManager_s00dd_3ed0();                                     // 0x00b3d2a0
 cRelationshipManager* RelationshipManager_s00dd_3ed0();                // 0x00b3d2c0
+cGameNounManager* GetNounManager();                         // 0x00b3d300
 void FUN_00cd7d10();                                        // 0x00cd7d10
 void FUN_00d3d420();                                        // 0x00d3d420
 void FUN_00ad48b0();                                        // 0x00ad48b0
@@ -2657,7 +2665,7 @@ bool cSPUICommScreen_s00dd_3ed0::GetResponseText(void* pTarget, uint32_t* pOutTe
     if (pInv->mF540 != SubFloat(&pInv->mpSubVtbl))
         return true;
 
-    GameDataVector* v = SP::NounManager()->GetGameDataVector(
+    GameDataVector* v = GetNounManager()->GetGameDataVector(
         (void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00ad48b0,
         (void*)&FUN_00b1e500, (void*)0x018ebadc);
     int count = (int)(v->mpEnd - v->mpBegin);

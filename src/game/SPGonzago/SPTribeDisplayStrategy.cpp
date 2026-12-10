@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
@@ -29,6 +27,17 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameCameraController; class cGameNounManager; class cGonzagoSystem; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 using EA::COM::IRefCount;
 using SP::cString;
 
@@ -251,6 +260,7 @@ struct cSPUIEventLog {                          // SP::cSPUIEventLog
     void SetVisibility(int visible);            // 0x00dd8da0
 };
 namespace SP {
+ cSPUIEventLog* EventLog();   // 0x00b3d3e0
 }
 struct CurMgr {                                 // CurMgr
     char FindLocal(unsigned id);                // 0x00801bb0

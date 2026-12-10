@@ -10,8 +10,6 @@ extern "C" char g_1465d70[];
 extern "C" char g_1465d78[];
 extern "C" char g_1465dc8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cDataSerializerGeneric.h"
@@ -34,6 +32,13 @@ using eastl::rbtree_node_base;
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { class cGameNounManager; class cIPropertyManager; }
+namespace SP {
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 using SP::cVarListSerializer;
 using EA::IO::IStream;
 
@@ -263,6 +268,7 @@ struct cPlanetModel
     bool  FindClosestWater(float* pos, float radius, void* out);   // 0x00b8bb70
     void  BuildSurfaceOrientation2(float* rotation, float* quat, float* scale); // 0x00b7f250
 };
+cPlanetModel* __cdecl SP_PlanetModel();              // 0x00b3d350
 void*         __cdecl SP_TerraformingManager();      // 0x00b3d430
 void*         __cdecl SP_StarManager(unsigned id);   // 0x00b3d2a0
 void*         __cdecl SP_LivingUniverse_GetPlayerEmpire();   // 0x01021300
@@ -1557,7 +1563,7 @@ void FUN_00ba0080(SimCtx* ctx)
 {
     if (SP::NounManager() == 0)
         return;
-    cPlanetModel* planet = SP::PlanetModel();
+    cPlanetModel* planet = SP_PlanetModel();
     if (planet == 0)
         return;
 

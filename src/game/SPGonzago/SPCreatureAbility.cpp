@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPCreatureAbility.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
@@ -22,6 +21,10 @@ extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include "SP/cTribe.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/GonzagoCreatureHelpers.h"
+namespace SP { class cGameNounManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 using SP::cCommunity;
 
 // ---- items of slice s00d1df40 begin (TODO(rewrite): local stubs, replace by canonical classes)

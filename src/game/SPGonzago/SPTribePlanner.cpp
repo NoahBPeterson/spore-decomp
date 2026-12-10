@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPTribePlanner.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -22,6 +20,11 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+namespace SP { class cGameTimeManager; class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using EA::Random::RandomLinearCongruential;
 using SP::cCombatant;
 
@@ -874,6 +877,7 @@ void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pF
 void* GetSimulatorContext();
 void* GetActiveContext();
 cTribePlanConfiguration_s00ce_3eb0* GetTribePlanConfiguration(uint32_t tribeId);
+cGameNounManager* NounManager();
 void* FindToolByType(uint32_t nType);
 uint32_t GameTimeFlags();
 uint64_t GameTimeDelta(uint nFlags);
@@ -2754,7 +2758,7 @@ void cGonzagoSimulator::Update(float fDeltaTime, uint nFlags)
             nDirty |= 1u << (nDamageState & 0x1f);
     }
 
-    cGameNounManager* pNouns = SP::NounManager();
+    cGameNounManager* pNouns = NounManager();
     cTribe_s00ce_3eb0* pPlayerTribe = pNouns->GetPlayerTribe();
     if (pPlayerTribe != nullptr) {
         uint32_t nPlayer = pPlayerTribe->GetAdultPopulation();

@@ -2,7 +2,6 @@
 // Object file: SPEditors/SPUILargeAssetView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
@@ -10,6 +9,10 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+namespace SP { class cIAppSystem; }
+namespace SP {
+cIAppSystem* AppSystem();  // 0x0067dd00
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern float gF13eb960;   // 0x013eb960

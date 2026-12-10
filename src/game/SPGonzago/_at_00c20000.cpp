@@ -6,7 +6,6 @@
 extern "C" void FUN_00ac8980();
 extern "C" void FUN_00c29ab0();
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cActionCircle.h"
 #include "SP/cCommunity.h"
@@ -35,6 +34,10 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/cOrnament.h"
 #include "SP/cSpatialObject.h"
 #include "EA/UTFWin/Transform.h"
+namespace SP { class cGonzagoPhysics; }
+namespace SP {
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+}
 using EA::UTFWin::Transform;
 
 // ---- items of slice s00c278e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -188,6 +191,7 @@ public:
     void* FUN_00b816f0(void* pOut, void* pIn);            // 0x00b816f0
     void  FUN_00b7f250(void* pOut, void* pPos, void* pDir); // 0x00b7f250
 };
+cPlanetModel* __cdecl PlanetModel();            // 0x00b3d350
 class cTribe {
 public:
     void FUN_00c8f540(Vec3* pOut, f32 fA, i32 nB, void* pC, void* pD, void* pE);  // 0x00c8f540
@@ -1160,7 +1164,7 @@ u8* __cdecl FUN_00c28000(u8* pBegin, u8* pEnd, u8* pOut, bool (__cdecl* pPred)(u
 void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, float* p5, float* p6, float* p7)
 {
     if (bUseModel != 0) {
-        SP::PlanetModel()->FUN_00b7e430(p5, 1);
+        PlanetModel()->FUN_00b7e430(p5, 1);
 
         f32 dx = p5[0] - p1[0];
         f32 dy = p5[1] - p1[1];
@@ -1202,7 +1206,7 @@ void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir, fl
     }
 
     Vec3 local;
-    SP::PlanetModel()->FUN_00b816f0(&local, p5);
+    PlanetModel()->FUN_00b816f0(&local, p5);
     p6[0] = local.x;
     p6[1] = local.y;
     p6[2] = local.z;

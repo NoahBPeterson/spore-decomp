@@ -11,7 +11,6 @@ extern "C" char g_1474744[];
 extern "C" char g_1474758[];
 extern "C" char g_14747c0[];
 
-#include "SP/GonzagoAccessor.h"
 #include <float.h>
 #include "game/types.h"
 #include "SP/cTribeTool.h"
@@ -119,6 +118,7 @@ struct cPlanetModel {
 struct PmBuf {                                     // the 16-byte scratch handed to PlanetModel
     cPlanetModel* Init(void* v);                   // 0x00b3d350
 };
+cPlanetModel* PlanetModel();                       // 0x00b3d350 (singleton accessor)
 struct LocExt {                                    // box returned by the spatial +0xac slot
     uint8_t pad00[0x90];
     void*   mp90;                                  // +0x90
@@ -287,6 +287,7 @@ extern cTribeToolData* gTribeTools[12];              // 01699a14
 float   FUN_00bfc490(void* p);                      // 00bfc490
 void* FUN_00b18460(void* p);                         // 00b18460
 uint32_t FUN_011e0810(float f);                      // 011e0810
+cPlanetModel* PlanetModel_s00c9_c1b0();                         // 00b3d350
 class cTribeTool_s00c9_c1b0 {
 public:
     // --- vtable (this+0x00)
@@ -843,7 +844,7 @@ extern "C" void _ReadWriteBarrier(void);
 // @ 0x00c9d030
 void cTribeTool_s00c9_c1b0::ReleaseToolIcon()
 {
-    Worm* p = SP::PlanetModel() ? SP::PlanetModel()->mp24 : 0;
+    Worm* p = PlanetModel_s00c9_c1b0() ? PlanetModel_s00c9_c1b0()->mp24 : 0;
     _ReadWriteBarrier();
     if (p && mpField248) {
         p->vf58(mpField248, 1);
@@ -984,7 +985,7 @@ void cTribeTool::Init(DefObj* p)
     struct { uint32_t pad; uint8_t buf[12]; } frame;   // retail's out buffer sits 4 bytes above the frame bottom
     SpatialVt*   svt = *(SpatialVt**)&spatial;
     void*        v  = svt->f2c(&spatial, (void*)g_01699a84);
-    void*        r  = SP::PlanetModel()->BuildSurfaceOrientation2((void*)frame.buf, v);
+    void*        r  = PlanetModel()->BuildSurfaceOrientation2((void*)frame.buf, v);
     svt->f3c(&spatial, r);
 
     if (combatant.mpOwner) {
@@ -1005,8 +1006,8 @@ void cTribeTool::FUN_00c9d4d0()
 
     if (combatant.m128) {
         Worm* w = 0;
-        if (SP::PlanetModel())
-            w = SP::PlanetModel()->mp24;
+        if (PlanetModel())
+            w = PlanetModel()->mp24;
         if (w && combatant.m128) {
             w->vf58((void*)combatant.m128, 1);
             combatant.m128 = 0;
@@ -1185,7 +1186,7 @@ bool cTribeTool::Read(Stream* s)
 // @ 0x00c9dd50
 void cTribeTool::FUN_00c9dd50()
 {
-    Worm* w = SP::PlanetModel()->mp24;
+    Worm* w = PlanetModel()->mp24;
     if (!w)
         return;
     if (combatant.m128)

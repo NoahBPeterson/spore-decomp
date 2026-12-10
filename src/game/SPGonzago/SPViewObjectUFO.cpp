@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPViewObjectUFO.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cEffectInfo.h"
@@ -38,6 +36,10 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIApp; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
 
@@ -1149,6 +1151,7 @@ virtual void v24();
 cModelManager* ModelManager();                                           // 0x0067dd80
 class cEmpire { public: void GetColor(Vector3_s00e9_a7c0* out); };                  // 0x00c32cd0
 class cStarManager { public: cEmpire* GetEmpireByID(int id); };          // 0x00ba9370 (ret 4)
+cStarManager* StarManager();                                             // 0x00b3d2a0
 uint32_t GetCurrentGameMode();                                           // 0x00b5b800
 int GetUniverseContext();                                                // 0x01021080
 class cSpatialObject_s00e9_a7c0 {
@@ -3254,9 +3257,9 @@ void cSPUFOGfx_s00e9_a7c0::SetUFOModel(ResourceKey* key, bool announce)
                 oldEffect->Release();
         }
 
-        if (SP::StarManager()->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
+        if (StarManager()->GetEmpireByID(ufo->GetEmpireID()) && ufo->mMode != 0 && ufo->mMode != 5) {
             Vector3_s00e9_a7c0 colour;
-            SP::StarManager()->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
+            StarManager()->GetEmpireByID(ufo->GetEmpireID())->GetColor(&colour);
             mColor = colour;
             model->mFlags |= 4;
             model->mColor = mColor;

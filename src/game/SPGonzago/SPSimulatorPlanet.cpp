@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPSimulatorPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cGameNounManager.h"
@@ -48,6 +46,13 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cIPropertyManager; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
@@ -161,6 +166,8 @@ struct cCivilization;
 struct cPlanetRecordObj;
 struct cCityData_s00ff_9100;
 struct cCitySummary_s00ff_9100;
+cPlanetModel*          __cdecl FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
+cGameNounManager*      __cdecl FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 cTerraformingManager*  __cdecl FUN_00b3d430();   // 0x00b3d430 SP::TerraformingManager
 cTriggerMgr*           __cdecl FUN_00b3d4d0();   // 0x00b3d4d0 SP::GetTriggerMgr
 cMessageServer*        __cdecl FUN_0067dcc0();   // 0x0067dcc0 MessageServer
@@ -2256,8 +2263,8 @@ char __thiscall cSPSimPlanetHighLOD::Read(IStream* s)
 // @ 0x00ff5d20
 cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactParams* pm)
 {
-    cPlanetModel* mdl = SP::PlanetModel();
-    RefObj* noun = (RefObj*)SP::NounManager()->CreateNoun((void*)0x2dd8c42);
+    cPlanetModel* mdl = FUN_00b3d350();
+    RefObj* noun = (RefObj*)FUN_00b3d300()->CreateNoun((void*)0x2dd8c42);
     if (noun == 0)
         return 0;
     cSPPlanetaryArtifact* art = (cSPPlanetaryArtifact*)noun->v0c((void*)0x2dd8c33);
@@ -2300,7 +2307,7 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
 // @ 0x00ff5ee0
 void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
 {
-    cCity* city = SP::NounManager()->FUN_00b25c30();
+    cCity* city = FUN_00b3d300()->FUN_00b25c30();
     if (city == 0)
         return;
     if (city != mpCity) {
@@ -2348,7 +2355,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::ShowUFOForTransition()
         ((cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
     if (inv == 0)
         return;
-    cCity* city = SP::NounManager()->FUN_00b25c30();
+    cCity* city = FUN_00b3d300()->FUN_00b25c30();
     cCityHall* hall = city ? city->GetCityHall() : 0;
     Vec3 v;
     u32  unk;
@@ -2457,7 +2464,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff62d0()
 // @ 0x00ff6380
 void __cdecl FUN_00ff6380()
 {
-    cPlanetModel*  pm  = SP::PlanetModel();
+    cPlanetModel*  pm  = FUN_00b3d350();
     cZooMarkerMgr* mgr = (cZooMarkerMgr*)FUN_010212a0();
     for (ResourceKey* it = mgr->mBegin; it != mgr->mEnd; ++it) {
         Vec3 pt;
@@ -2469,7 +2476,7 @@ void __cdecl FUN_00ff6380()
 // @ 0x00ff63e0
 void __cdecl FUN_00ff63e0()
 {
-    SP::PlanetModel();
+    FUN_00b3d350();
     cZooMarkerMgr* mgr = (cZooMarkerMgr*)FUN_010212a0();
     for (ResourceKey* it = mgr->mBegin; it != mgr->mEnd; ++it)
         FUN_01043c60(mgr, it);
@@ -3176,7 +3183,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
         return 0;
 
     cSpeciesProfile_s00ff_9100* pProfile = pSpecies->FUN_004df420();
-    cGameNounManager_s00ff_8460* pNouns = (cGameNounManager_s00ff_8460*)SP::NounManager();
+    cGameNounManager_s00ff_8460* pNouns = (cGameNounManager_s00ff_8460*)FUN_00b3d300();
     GameDataList* pVector = pNouns->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                       (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                                       (void*)0x018c43e8);
@@ -3187,11 +3194,11 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
     if (pCity == 0)
         return 0;
 
-    cCivilization* pPlayer = SP::NounManager()->GetPlayerCivilization();
+    cCivilization* pPlayer = FUN_00b3d300()->GetPlayerCivilization();
     if (pPlayer == 0) {
-        cNounObj_s00ff_9100* pCreated = SP::NounManager()->FUN_00b20c60(0x18c816a);
+        cNounObj_s00ff_9100* pCreated = FUN_00b3d300()->FUN_00b20c60(0x18c816a);
         pPlayer = pCreated ? pCreated->v0c(0x901f1362) : 0;
-        pPlayer->FUN_00bf8170((int)SP::NounManager()->FUN_00b1f9d0(), 1, 0x53dbcf2, 0);
+        pPlayer->FUN_00bf8170((int)FUN_00b3d300()->FUN_00b1f9d0(), 1, 0x53dbcf2, 0);
     }
     pPlayer->AddCity(pCity);
 

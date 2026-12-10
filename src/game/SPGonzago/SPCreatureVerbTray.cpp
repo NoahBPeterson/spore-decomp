@@ -2,9 +2,12 @@
 // Object file: SPGonzago/SPCreatureVerbTray.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+namespace SP { class cGameNounManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* SP_GetCurrentGameMode(void);               // 0x00b5b800
@@ -45,6 +48,7 @@ struct Avatar;
 struct cGameNounManager {
     Avatar* GetAvatar();
 };
+extern "C" cGameNounManager* SP_NounManager(void);          // 0x00b3d300
 struct Avatar {
     PV8 PV8 PV8 PV4 PV4 PV8 PV4
     virtual int   SlotB0();                                 // +0xb0
@@ -386,7 +390,7 @@ void FUN_00d49190(void)
 // @ 0x00d491b0
 void FUN_00d491b0(char param)
 {
-    cGameNounManager* mgr = SP::NounManager();
+    cGameNounManager* mgr = SP_NounManager();
     Avatar* av = mgr->GetAvatar();
     int mode = FUN_00d2e490();
     int id;
@@ -413,7 +417,7 @@ void FUN_00d491b0(char param)
             w2->Slot7C(1, 1);
         }
     }
-    cGameNounManager* mgr2 = SP::NounManager();
+    cGameNounManager* mgr2 = SP_NounManager();
     Avatar* av2 = mgr2->GetAvatar();
     AbilityUI* x = (AbilityUI*)av2->SlotB4(id);
     void* img = GetImageFromLayout(x->mImage);
@@ -427,7 +431,7 @@ int FUN_00d49270(int param_1)
     if (p != 0) {
         if (SP_GetCurrentGameMode() == (void*)0x1654c10) {
             AttackTargeter* f = (AttackTargeter*)g_16c7aa4->mField78;
-            cGameNounManager* mgr = SP::NounManager();
+            cGameNounManager* mgr = SP_NounManager();
             Avatar* av = mgr->GetAvatar();
             void* t = av->ApplyCombatTarget();
             if (f->FUN_00f1b360(t)) {
@@ -564,10 +568,10 @@ namespace  {
 void sPlayerUseAbility(int param)
 {
     int r = FUN_00d49270((int)param);
-    cGameNounManager* mgr = SP::NounManager();
+    cGameNounManager* mgr = SP_NounManager();
     Avatar* av = mgr->GetAvatar();
     if (av != 0) {
-        Avatar* av2 = SP::NounManager()->GetAvatar();
+        Avatar* av2 = SP_NounManager()->GetAvatar();
         int m = FUN_00d2e490();
         int verb1;
         if (m == 0) {
@@ -591,7 +595,7 @@ void sPlayerUseAbility(int param)
                 }
             }
         }
-        Avatar* av3 = SP::NounManager()->GetAvatar();
+        Avatar* av3 = SP_NounManager()->GetAvatar();
         int m2 = FUN_00d2e490();
         int verb2;
         if (m2 == 0) {
@@ -663,7 +667,7 @@ void sPlayerUseAbility(int param)
 // @ 0x00d49920
 bool FUN_00d49920(unsigned param)
 {
-    cGameNounManager* mgr = SP::NounManager();
+    cGameNounManager* mgr = SP_NounManager();
     if (mgr->GetAvatar() != 0) {
         sPlayerUseAbility(param);
         return true;

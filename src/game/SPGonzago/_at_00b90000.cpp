@@ -6,8 +6,6 @@
 extern "C" char g_14659cc[];
 extern "C" char g_14659e8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -37,6 +35,13 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include "SP/cSpeciesProfile.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameNounManager; class cIPropertyManager; class cPlanetModel; class cStarManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Random::RandomLinearCongruential;
 
@@ -1366,6 +1371,7 @@ public:
     bool FUN_00ac6960(void* grid, const Vector3& start, const Vector3& end, GridNodeVector* out,
                       float a, float b);
 };
+cGameNounManager* NounManager_s00b9_caa0();       // 0x00b3d300
 IPropManager*     PropertyManager_s00b9_caa0();   // 0x0067de30
 cPlanetModel_s00b9_caa0*     PlanetModel_s00b9_caa0();       // 0x00b3d350
 cPathFinder*      FUN_00b3d290();
@@ -5041,10 +5047,10 @@ void __cdecl FUN_00b9c830(int propList, float* pos, float maxDistSq, int propSpa
 // @ 0x00b9caa0
 void FUN_00b9caa0(void)
 {
-    SP::NounManager();
+    NounManager_s00b9_caa0();
     IPropManager* pm = PropertyManager_s00b9_caa0();
     PropertyListPtr list;
-    uint32_t listID = g_TribeSetupLists[SP::NounManager()->GetCurrentTerrainSphere()->FUN_00c75420() + 3];
+    uint32_t listID = g_TribeSetupLists[NounManager_s00b9_caa0()->GetCurrentTerrainSphere()->FUN_00c75420() + 3];
     if (GetPropList(pm, listID, 0x0302a1c9, list)) {
     cPlanetModel_s00b9_caa0* planet = PlanetModel_s00b9_caa0();
     Vector3 pos;
@@ -5097,7 +5103,7 @@ void FUN_00b9caa0(void)
     if (buildPaths && maxPaths > 0) {
         SpatialPtrVector sites;
         sites.reserve(placed);
-        GameDataPtrVector& data = SP::NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+        GameDataPtrVector& data = NounManager_s00b9_caa0()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                         (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
@@ -5154,7 +5160,7 @@ void FUN_00b9caa0(void)
     eastl::fixed_set_uint8 continents;
     uint32_t continent = planet->GetContinent(pos);
     continents.insert(continent);
-    GameDataPtrVector& sites = SP::NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                                 (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
     for (cGameData** it = sites.mpBegin, **itEnd = sites.mpEnd; it != itEnd; ++it) {

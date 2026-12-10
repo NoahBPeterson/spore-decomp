@@ -1,7 +1,6 @@
 // src/game/SPTerrain/SPTerrainMap.cpp -- terrain cube-map operations, normal-map generation, and raycasting.
 // Object file: SPTerrain/SPTerrainMap.obj.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include <xmmintrin.h>
 #include <math.h>
@@ -16,6 +15,10 @@
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
 #include "eastl/allocator.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+}
 
 #ifndef NULL
 #define NULL 0

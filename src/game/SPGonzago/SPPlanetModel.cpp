@@ -6,8 +6,6 @@
 extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -28,6 +26,14 @@ extern "C" char g_13ef094[];
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cGameNounManager; class cIPropertyManager; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 using eastl::sp_vector_allocator;
 using SP::cPlanet;
 using SP::cCivilization;

@@ -8,7 +8,6 @@ extern "C" char g_169543c[];
 extern "C" char g_1695458[];
 extern "C" char g_1695460[];
 
-#include "SP/GonzagoAccessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -53,6 +52,13 @@ extern "C" char g_1695460[];
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cBundleManager; class cGameBehaviorManager; class cGameNounManager; class cPlanetModel; }
+namespace SP {
+cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
+cBundleManager* BundleManager();  // 0x00b3d2b0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cTribePlanner;
 using SP::cPropertyManager;

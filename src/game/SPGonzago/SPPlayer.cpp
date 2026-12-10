@@ -13,8 +13,6 @@ extern "C" void FUN_00ae3490();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c76300();
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
@@ -40,6 +38,15 @@ extern "C" void FUN_00c76300();
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cIPropertyManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 
 // ---- items of slice s00c74d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;

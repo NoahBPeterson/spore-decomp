@@ -11,8 +11,6 @@ extern "C" char g_156dba8[];
 extern "C" char g_156dbe4[];
 extern "C" char g_157a1f8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -45,6 +43,13 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+namespace SP { class cGameNounManager; class cGameViewManager; class cGonzagoPhysics; class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameNounManager* NounManager();  // 0x00b3d300
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cGonzagoTimer;

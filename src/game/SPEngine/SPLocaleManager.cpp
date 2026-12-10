@@ -1,7 +1,6 @@
 // src/game/SPEngine/SPLocaleManager.cpp
 // Object file: SPEngine/SPLocaleManager.obj.
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -13,6 +12,12 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+}
 
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac

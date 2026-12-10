@@ -10,7 +10,6 @@ extern "C" char g_1569c98[];
 extern "C" char g_146144c[];
 extern "C" char g_13ef534[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -1796,6 +1795,7 @@ public:
     // options are bool-like dwords tested as bytes by the callee
     Vector3* ProjectToSurface(Vector3* out, const Vector3* pos, int a, int b, int c, int d);       // 0x00b82df0
 };
+cPlanetModel* PlanetModel_s00b5_2690();                                                 // 0x00b3d350
 void SyncBodyBefore(cSpatialObject* obj, hkRigidBody_s00b5_2690* body);                 // 0x00b523e0
 void SyncBodyAfter(cSpatialObject* obj, hkRigidBody_s00b5_2690* body);                  // 0x00b52230
 struct HNode {
@@ -2985,7 +2985,7 @@ void __cdecl FUN_00b523e0(void* a1, void* a2)
 // @ 0x00b52690
 void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC)
 {
-    cPlanetModel* planet = SP::PlanetModel();
+    cPlanetModel* planet = PlanetModel_s00b5_2690();
 
     Quaternion tmp1, tmp2, tmp3;
     const Quaternion* r = 0;

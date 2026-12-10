@@ -22,8 +22,6 @@ extern "C" char g_1489e64[];
 extern "C" char g_1489e54[];
 extern "C" char g_13eb90c[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPUIFeedEditAssetView.h"
 #include "SP/cSPUIFeedEdit.h"
@@ -55,6 +53,18 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cGonzagoPhysics; class cICheatManager; class cPlanetModel; }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cICheatManager* CheatManager();  // 0x0067de20
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // The asset window's fill drawable answers interface 0xef3c47cf with the object that holds the thumbnail image.
@@ -1673,6 +1683,7 @@ struct S_5508a0 {
 };
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
+cObstacleManager* __cdecl FUN_00b3d3c0(void);
 void  __cdecl FUN_00efc8c0(int);
 void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
@@ -4018,10 +4029,10 @@ void Obj4b70::f()
         *(int*)(s + 0x58) = 0;
         return;
     case 4: {
-        ((Ctl_ed4b70*)SP::ObstacleManager())->FUN_00b781d0();
+        ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b781d0();
         ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b5a390();
         ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b515e0();
-        SP::ObstacleManager()->Destroy();
+        FUN_00b3d3c0()->Destroy();
         FUN_00efc8c0(0);
         (*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x78))->FUN_00f190a0();
         if ((*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x74))->FUN_00f46630(s + 0x48))

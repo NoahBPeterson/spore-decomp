@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPSpaceUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/cIVisualEffect.h"
@@ -23,6 +21,11 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "cRefObject.h"
+namespace SP { class cGameTimeManager; class cIApp; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // ---- items of slice s010433e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kEps;              // 0x013ec4b8  1e-8f

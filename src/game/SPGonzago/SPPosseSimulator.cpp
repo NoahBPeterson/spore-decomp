@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 extern "C" char g_13eb938[];
@@ -17,6 +15,11 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/cVarListSerializer.h"
 #include "EA/IO/StreamAdapter.h"
 #include <math.h>
+namespace SP { class cGameNounManager; class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int*  __cdecl FUN_00b1f9c0();         // GetItemID (thiscall body)

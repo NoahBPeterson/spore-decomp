@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00dc0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 
@@ -569,6 +568,7 @@ struct cGameNounManager {
     IntVec* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, uint32_t id);
     IntVec* GetSomething();                       // 0x00ad49b0
 };
+cGameNounManager* NounManager_s00dc_3940();                  // 0x00b3d300
 struct BehaviorStimuli {
     void ClearAll(int a, int b);                  // 0x00bc98f0
     int PlayIdleAnimation(int a, int b);          // 0x00bc96a0
@@ -1474,7 +1474,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
 {
     void* self = owner;
     out[4] = kRingWeightA;
-    cGameNounManager* nm = SP::NounManager();
+    cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
@@ -1538,7 +1538,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
         return 1;
     void* av = ((SpaceGame*)SP_SpaceGameGet())->GetAvatar();
     ((Avatar*)av)->Notify(0x638207a);
-    IntVec* vec = SP::NounManager()->GetSomething();
+    IntVec* vec = NounManager_s00dc_3940()->GetSomething();
     int** p = vec->mData.mpBegin;
     int** end = vec->mData.mpEnd;
     for (; p != end; ++p) {
@@ -1581,7 +1581,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     float nx = pos[0] * inv;
     float ny = pos[1] * inv;
     float nz = pos[2] * inv;
-    cGameNounManager* nm = SP::NounManager();
+    cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                    (void*)&F_00ad48b0, (void*)&F_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
@@ -1614,7 +1614,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
 // @ 0x00dc3e10
 double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 {
-    cGameNounManager* nm = SP::NounManager();
+    cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                         (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     NounVec& v = vec->mData;
@@ -1637,7 +1637,7 @@ double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
 // @ 0x00dc3eb0
 double __cdecl FUN_00dc3eb0()
 {
-    cGameNounManager* nm = SP::NounManager();
+    cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                         (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
@@ -1653,7 +1653,7 @@ double __cdecl FUN_00dc3eb0()
 // @ 0x00dc3f10
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
-    cGameNounManager* nm = SP::NounManager();
+    cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                         (void*)&F_00ad4930, (void*)&F_00b1e500, 0x2dd8c42);
     NounVec& v = vec->mData;
@@ -1705,7 +1705,7 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
 {
     if (FUN_00c38b80(self) != 0)
         return 0.0;
-    cGameNounManager* nm = SP::NounManager();
+    cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* list = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                          (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
@@ -1774,7 +1774,7 @@ double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
 {
     Empire* e = SP_StarManager()->GetEmpireByID(VC0(self, 0x4c));
     if (e != 0 && e->IsHostileToPlayer()) {
-        cGameNounManager* nm = SP::NounManager();
+        cGameNounManager* nm = NounManager_s00dc_3940();
         IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                        (void*)&F_00dc3250, (void*)&F_00b1e500, 0x4e3fab5);
         NounVec& v = vec->mData;
@@ -1802,7 +1802,7 @@ char __cdecl FUN_00dc4460(void* self)
         Vec3f pos;
         pm->ToGround(&pos);
         if (D(self, 0x714) == 6) {
-            cGameNounManager* nm = SP::NounManager();
+            cGameNounManager* nm = NounManager_s00dc_3940();
             IntVec* vec = nm->GetGameDataVector((void*)&F_00cd7d10, (void*)&F_00d3d420,
                                                            (void*)&F_00acdff0, (void*)&F_00b1e500, 0x18c43e8);
             NounVec& v = vec->mData;

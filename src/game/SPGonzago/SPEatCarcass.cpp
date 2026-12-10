@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPEatCarcass.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cCombatant.h"
@@ -251,6 +250,7 @@ public:
     void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
     void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
 };
+cPlanetModel* PlanetModel();                                   // 0x00b3d350
 class Stimuli {
 public:
     void ClearAll(int mask, int flags);    // 0x00bc98f0
@@ -707,7 +707,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
                 spot = *(Vector3*)loco->v2c();
 
             Vector3 surface;
-            SP::PlanetModel()->ToSurface(&surface, &spot);
+            PlanetModel()->ToSurface(&surface, &spot);
 
             Vector3 dir;
             Vector3* here = (Vector3*)loco->v2c();

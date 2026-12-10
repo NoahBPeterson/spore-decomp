@@ -18,8 +18,6 @@ extern "C" char g_1475ee8[];
 extern "C" char g_1475fe4[];
 extern "C" char g_1475ff8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -65,6 +63,14 @@ char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include "SP/cAttachment.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cGameViewManager; class cPlanetModel; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cDataSerializationInfo;
 using SP::cCity;
@@ -1524,6 +1530,7 @@ public:
     IVtblObject* CreateNoun(uint32_t nameHash);   // 0x00b20c60
     void RemoveNoun(IVtblObject* pNoun);          // 0x00b225d0
 };
+extern "C" cGameNounManager* __cdecl NounManager();    // 0x00b3d300
 class cSpaceDefenseMissileLocomotion {
 public:
     Vtbl* volatile    mpVtbl;        // +0x00
@@ -3598,7 +3605,7 @@ void cSpaceDefenseMissile::RemoveOwner()
     mLoco.Shutdown();
     mLoco.FUN_00c421b0(0);
     if (mpHitSphere != 0) {
-        SP::NounManager()->RemoveNoun(mpHitSphere);
+        NounManager()->RemoveNoun(mpHitSphere);
         cInteractableObject* hit = mpHitSphere;
         if (hit != 0) {
             mpHitSphere = 0;
@@ -4972,7 +4979,7 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
     *(Vector3*)&mProjSuper.mTargetPosX = *pos;     // copied as a struct (three dwords)
     mLifeTimer.Restart();
     if (cSPLivingUniverse_GetUniverseContext() == 0) {
-        cGameNounManager* manager = SP::NounManager();
+        cGameNounManager* manager = NounManager();
         IVtblObject* noun = manager->CreateNoun(0x2e72cae);
         IVtblObject* hitSphere;
         if (noun)

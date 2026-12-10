@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14862c4[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGonzagoTimer.h"
@@ -32,6 +30,13 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cIPropertyManager; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
@@ -1033,6 +1038,7 @@ struct cSPSimulatorSpaceGame {
 u32 __cdecl GetCurrentGameMode_s00e8_7cf0();                                              // 0x00b5b800
 cSPSimulatorSpaceGame* __cdecl SpaceGameGet_s00e8_7cf0();                                 // 0x01002bd0
 cSPSpaceColonyTuning* __cdecl GetSpaceColonyTuning();                          // 0x01029790
+cPlanetModel* __cdecl PlanetModel();                                           // 0x00b3d350
 void __cdecl QuaternionFromDirections(Quaternion* out, const Vector3* from, const Vector3* to);   // 0x00698180
 class cCityTerritoryView {
 public:
@@ -1849,7 +1855,7 @@ void cCityTerritoryView::UpdateSelection()
     const int numFloats = count * 3 + 3;
     Quaternion q;
     QuaternionFromDirections(&q, &dir, &mCenter);
-    cPlanetModel* planet = SP::PlanetModel();
+    cPlanetModel* planet = PlanetModel();
     const float step = g_ringAngleRange / (float)count;
 
     float innerRing[1503];

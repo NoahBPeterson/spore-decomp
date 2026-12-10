@@ -10,8 +10,6 @@ extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
 char gBrushVarListTable[0xec];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
@@ -43,6 +41,15 @@ char gBrushVarListTable[0xec];
 #include "SP/cVehicleData.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPEditors/EditorHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cGameModeManager; class cGameNounManager; class cGameTimeManager; class cIApp; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+cGameNounManager* NounManager();  // 0x00b3d300
+cGameModeManager* GameModeManager();  // 0x00b3d320
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int32_t     __cdecl GetUniverseContext();                  // 0x01021080

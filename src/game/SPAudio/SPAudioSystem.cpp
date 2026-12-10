@@ -1,6 +1,5 @@
 // src/game/SPAudio/SPAudioSystem.cpp -- Audio system implementation (SPAudio/SPAudioSystem.obj)
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/System.h"
@@ -17,6 +16,10 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 
 using EA::Audio::Command;
 using EA::Messaging::Server;

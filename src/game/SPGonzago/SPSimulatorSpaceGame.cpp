@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPSimulatorSpaceGame.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPlanetRecord.h"
@@ -32,6 +30,24 @@ using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cGameTimeManager; class cIApp; class cIModelManager; class cIPropertyManager; class cObstacleManager; class cPlanetModel; class cSPSimTicker; class cSPSpaceGfx; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+cIApp* App();  // 0x0067dd10
+cIModelManager* ModelManager();  // 0x0067dd80
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+cSPSimTicker* SimTicker();  // 0x00b3d330
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+cObstacleManager* ObstacleManager();  // 0x00b3d3c0
+cSPSpaceGfx* SpaceGfx();  // 0x00b3d470
+}
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;

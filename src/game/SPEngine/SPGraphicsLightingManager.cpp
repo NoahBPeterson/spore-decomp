@@ -2,7 +2,6 @@
 // Object file: SPEngine/SPGraphicsLightingManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cLightingManager.h"
 #include "SP/cShaderDataLightingInfo.h"
@@ -33,6 +32,10 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+namespace SP { class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+}
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
 extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // 0x011e0744
 using SP::cLocalLightInfo;

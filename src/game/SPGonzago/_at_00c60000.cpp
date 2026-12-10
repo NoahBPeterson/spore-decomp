@@ -31,8 +31,6 @@ extern "C" char g_146a34c[];
 extern "C" char g_1475114[];
 extern "C" char g_1578618[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -63,6 +61,15 @@ using SP::cPropertyList;
 #include "rw/math/vpu/Vector4.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameBehaviorManager; class cGameNounManager; class cIModelManager; class cSPUIEventLog; }
+namespace SP {
+cIModelManager* ModelManager();  // 0x0067dd80
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
+cGameNounManager* NounManager();  // 0x00b3d300
+cSPUIEventLog* EventLog();  // 0x00b3d3e0
+}
 using rw::math::vpu::Vector4;
 using SP::cGameData;
 
@@ -237,6 +244,7 @@ public:
     void GetUITitle(wstring* pOut);                     // 0x00c61070
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c61300
 };
+cGameNounManager* __cdecl NounManager();                // 0x00b3d300
 int  __cdecl GetUniverseContext();                      // 0x01021080
 void* __cdecl GetActivePlanetRecord();                  // 0x010212a0
 int  __cdecl IsArchivedMission();                       // 0x01021240
@@ -1634,7 +1642,7 @@ void cSPMissionTerraform::OnTerraformSphereChange(int param)
             return;
         if (GetTargetPlanet() != GetActivePlanet())
             return;
-        cTerrainSphere* pSphere = SP::NounManager()->GetCurrentTerrainSphere();
+        cTerrainSphere* pSphere = NounManager()->GetCurrentTerrainSphere();
         if (pSphere == 0)
             return;
         if (pSphere->FUN_00c772c0(0x6626789))

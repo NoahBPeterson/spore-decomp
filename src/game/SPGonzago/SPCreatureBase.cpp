@@ -14,7 +14,6 @@ extern "C" unsigned g_15716d0;
 // s00c19b60's items define the slices' own placement new(size_t, void*); s00c0acd0 adds <algorithm>, which reaches
 // <new> through <memory>/<xmemory> (C2084).  Same hand guard as SPGraphicsModelManager.cpp (rewrite.py placement_new_guard).
 #define __PLACEMENT_NEW_INLINE
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cPropertyList.h"
@@ -73,6 +72,18 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPVector3.h"
 #include <xmmintrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameBehaviorManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cIPropertyManager; class cPlanetModel; class cStarManager; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using EA::ResourceMan::DatabasePackedFile;
 using EA::Random::RandomLinearCongruential;
 using SP::cSPTimer;
@@ -4371,6 +4382,7 @@ struct cGameNounManager {
     cCreatureBase_s00c0_7480* GetAvatar();                     // 0x00b1fdb0
     struct cTerrainSphere* GetPlanet();             // 0x00f67d90
 };
+cGameNounManager* GameNounManager();                // 0x00b3d300
 void __cdecl LogEvent(uint32_t eventID, const ResourceKey_s00c0_7480* a, const ResourceKey_s00c0_7480* b,
                       const ResourceKey_s00c0_7480* c, uint32_t color, int d, int e);   // 0x00e3c7c0
 struct cTerrainSphere { void OnCreatureKilled(float value, int arg); };   // 0x00c756a0
@@ -6479,12 +6491,12 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
             mCharmTime = kCharmDuration;
             mCharmDamage = 0.0f;
             if (GetCurrentGameMode() == kGameCiv
-                && attackerPoliticalID == SP::NounManager()->GetPlayerPoliticalID()
+                && attackerPoliticalID == GameNounManager()->GetPlayerPoliticalID()
                 && IsEpic())
             {
-                cCivilization* pCiv = SP::NounManager()->GetPlayerCivilization();
+                cCivilization* pCiv = GameNounManager()->GetPlayerCivilization();
                 ResourceKey_s00c0_7480 key(0, 0, 0);
-                LogEvent(0x13525C87, &SP::NounManager()->GetPlayerCivilization()->GetSpeciesProfile()->mCreatureKey,
+                LogEvent(0x13525C87, &GameNounManager()->GetPlayerCivilization()->GetSpeciesProfile()->mCreatureKey,
                          &mpSpeciesProfile->mCreatureKey, &key, pCiv->GetIdentityColor(), 0, 0);
                 AudioManager()->PlayForSpecies(0x280FCA87, GetSpeciesKey());
             }
@@ -6567,7 +6579,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pAttackerAnimal->IsMoving())
             bProvoked = true;
         else if (RelationshipManager()->GetRelationship(&pAttackerAnimal->mSpeciesKey,
-                     SP::NounManager()->GetAvatar(), pAttackerAnimal) == 6
+                     GameNounManager()->GetAvatar(), pAttackerAnimal) == 6
                  && mLastAvatarDamageTimer.IsRunning()
                  && (float)mLastAvatarDamageTimer.GetElapsedTime() * 0.001f < kAvatarProvokeTime)
             bProvoked = true;
@@ -6593,7 +6605,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (bProvoked) {
             float value = GetAttackDamage(0);
             NotifyCreatureKilled(value);
-            SP::NounManager()->GetPlanet()->OnCreatureKilled(value, 0);
+            GameNounManager()->GetPlanet()->OnCreatureKilled(value, 0);
         }
         if (bRetaliate || bProvoked)
             RelationshipManager()->ApplyEvent(IsBaby() ? 0 : 5, &mSpeciesKey, this);
@@ -6645,12 +6657,12 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         }
 
         if (GetCurrentGameMode() == kGameCiv
-            && attackerPoliticalID == SP::NounManager()->GetPlayerPoliticalID()
+            && attackerPoliticalID == GameNounManager()->GetPlayerPoliticalID()
             && IsEpic())
         {
-            cCivilization* pCiv = SP::NounManager()->GetPlayerCivilization();
+            cCivilization* pCiv = GameNounManager()->GetPlayerCivilization();
             ResourceKey_s00c0_7480 key(0, 0, 0);
-            LogEvent(0x1ECB526C, &SP::NounManager()->GetPlayerCivilization()->GetSpeciesProfile()->mCreatureKey,
+            LogEvent(0x1ECB526C, &GameNounManager()->GetPlayerCivilization()->GetSpeciesProfile()->mCreatureKey,
                      &mpSpeciesProfile->mCreatureKey, &key, pCiv->GetIdentityColor(), 0, 0);
         }
     }

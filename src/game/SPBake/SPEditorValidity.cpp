@@ -2,7 +2,6 @@
 // Object file: SPBake/SPEditorValidity.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
@@ -29,6 +28,10 @@ using eastl::sp_vector_allocator;
 #include "eastl/map.h"
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
+namespace SP { class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+}
 typedef hkMonitorStreamAnalyzer::Node Node;
 
 extern int g_15daa00;                        // 0x015daa00 (property group of the editor's lists)

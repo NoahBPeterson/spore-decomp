@@ -6,7 +6,6 @@
 extern "C" char g_1695294[];
 extern "C" char g_16952a0[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/NoOp.h"
 #include "SP/cViewer.h"
@@ -37,6 +36,11 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "SP/cSolarSystem.h"
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGonzagoPhysics; class cPlanetModel; }
+namespace SP {
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::UTFWin::Transform;
 using SP::cCombatant;
@@ -792,6 +796,8 @@ class cStarManager {
 public:
     void* GetEmpireByID(void* pAvatar);             // 0x00ba9370
 };
+cGameNounManager* __cdecl NounManager();            // 0x00b3d300
+cStarManager*     __cdecl StarManager();            // 0x00b3d2a0
 cGameNounManager* __cdecl SpaceGameGet();           // 0x01002bd0
 int32_t  __cdecl GetPlayerEmpireID();               // 0x01021090
 int32_t  __cdecl GetUniverseContext();              // 0x01021080
@@ -1447,7 +1453,7 @@ void FUN_00c8c9d0(cPlanet* pPlanet)
             cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
             if (GetUniverseContext() == 0 && GetActivePlanetRecord() == pCur)
             {
-                cGameNounManager* pManager = SP::NounManager();
+                cGameNounManager* pManager = NounManager();
                 tGameDataList* pList = pManager->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                                    (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                                                    g_nounListPlanet);
@@ -1487,7 +1493,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
 
     if (pPlanet == GetActivePlanetRecord() && GetUniverseContext() == 0)
     {
-        cGameNounManager* pManager = SP::NounManager();
+        cGameNounManager* pManager = NounManager();
         tGameDataList* pList = pManager->GetGameDataVector((void*)FUN_00b21080, (void*)FUN_00d3d420,
                                                            (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                                            g_nounListTribe);
@@ -1512,7 +1518,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                 void* pEntry = pNew[k];
                 if (nRemaining > 0)
                 {
-                    SP::NounManager()->RemoveNoun(pEntry);
+                    NounManager()->RemoveNoun(pEntry);
                     --nRemaining;
                 }
                 else
@@ -1615,7 +1621,7 @@ void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         nRemaining = nCount - nMin;
 
     void* pAvatar = pPlanet->GetAvatar();
-    SP::StarManager()->GetEmpireByID(pAvatar);
+    StarManager()->GetEmpireByID(pAvatar);
 
     for (int32_t i = 0; i < nCount; ++i)
     {
@@ -1729,7 +1735,7 @@ void FUN_00c8d060(cPlanet* pPlanet)
         pAudio->v58();
         _ReadWriteBarrier();
     }
-    cTerrainSphere* pSphere = (cTerrainSphere*)SP::NounManager()->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = (cTerrainSphere*)NounManager()->GetCurrentTerrainSphere();
     if (pSphere != 0 && !pSphere->FUN_00c772c0(0x06627823))
     {
         pSphere->FUN_00c77bf0(0x06627823);

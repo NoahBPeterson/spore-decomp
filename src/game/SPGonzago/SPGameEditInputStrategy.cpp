@@ -7,7 +7,6 @@ extern "C" char g_14771e0[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -35,6 +34,10 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cICheatManager; }
+namespace SP {
+cICheatManager* CheatManager();  // 0x0067de20
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ArgScript::cArgumentSpec;

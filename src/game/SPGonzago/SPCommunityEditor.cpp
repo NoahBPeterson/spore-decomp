@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPCommunityEditor.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -44,6 +42,20 @@ using SP::cSPEditorBudget;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cGameCameraController; class cGameInputManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cIApp; class cIPropertyManager; }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cGameNounManager* NounManager();  // 0x00b3d300
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
@@ -379,6 +391,7 @@ void                FUN_007c4900(Vector3*, Vector3*);     // 0x007c4900
 class cPlanetModel { public:
     void DirectionToSurface(Vector3* out, const Vector3* dir);        // 0x00b815a0
 };
+cPlanetModel*       PlanetModel_00b3d350();      // 0x00b3d350
 void                FUN_00fe5430(void*, int);             // 0x00fe5430
 void                FUN_00c8f470(void*, void*, int, int, float, int);  // 0x00c8f470 (cTribe::SetStimuli)
 int  FUN_00bd7f60();                                      // 0x00bd7f60
@@ -1576,6 +1589,7 @@ namespace SP {
 class cGameTimeManager { public: void IncPauseGate(uint32_t gate); };                 // 0x00b32220
 }
 namespace SP {
+cGameTimeManager* GameTimeManager();                      // 0x00b3d380
 }
 namespace SP {
 struct cCommunityCamera {                                 // 0x00b3d280 accessor
@@ -4853,7 +4867,7 @@ Vector3* cCommunityEditor_s00d0_91c0::SnapPointToPlanetIfNecessary(Vector3* out,
         out->x = x; out->y = y; out->z = z;
         return out;
     }
-    SP::PlanetModel()->DirectionToSurface(out, (Vector3*)&x);
+    PlanetModel_00b3d350()->DirectionToSurface(out, (Vector3*)&x);
     return out;
 }
 

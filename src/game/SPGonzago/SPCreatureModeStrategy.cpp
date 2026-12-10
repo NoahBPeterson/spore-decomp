@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_147adf8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cPlanet.h"
@@ -52,6 +50,18 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameInputManager; class cGameNounManager; class cIApp; class cPlanetModel; class cSPUIEventLog; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cSPUIEventLog* EventLog();  // 0x00b3d3e0
+}
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -419,6 +429,7 @@ public:
     cAvatarProfile* GetAvatarProfile();              // 0x004df420
 };
 cEditorSpeciesManager* GetEditorSpeciesManager();    // 0x00401090
+cGameNounManager* NounManager();                     // 0x00b3d300
 class cAvatarMood {
 public:
     double FUN_00bfc490();                           // 0x00bfc490  st0 result
@@ -832,6 +843,7 @@ namespace SP {
 cGameNounManager_s00d3_8930* NounManager_s00d3_8930();                          // 0x00b3d300
 }
 namespace SP {
+cGameTimeManager* GameTimeManager();                      // 0x00b3d380
 }
 namespace SP {
 cTriggerMgr* GetTriggerMgr();                             // 0x00b3d4d0
@@ -2137,6 +2149,7 @@ struct cPlanetModel {
     float GetRadius();                                                // 0x00b7e4d0
     int GetContinent(uint32_t key);                                   // 0x00b88590
 };
+extern cPlanetModel* __cdecl PlanetModel();                           // 0x00b3d350
 struct cQuery { void Run(const Vec3* pos, float radius, void* out, int a, int b); };   // 0x00b09340
 extern cQuery* __cdecl FUN_00b3d440_s00d4_25f0();                                // 0x00b3d440
 struct cInfoB { uint32_t GetKey(); };                                 // 0x00c6acc0
@@ -4745,7 +4758,7 @@ void StopModeResources()
     if (world->mpCached != 0)
         world->mpCached->Stop(1);
 
-    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
+    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)NounManager()->GetAvatar();
     if (((cAvatarExtra*)av->mpExtra_b20)->mnFlag618 == 0)
     {
         cCreatureModeStrategy_s00d3_a830* self = spInstance_cCreatureModeStrategy;
@@ -4839,7 +4852,7 @@ void HandleSimulationUpdate()
     if (self->mpTexturePreload == 0)
         return;
 
-    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
+    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)NounManager()->GetAvatar();
     float* fwd = av->AvatarForward();
 
     float f15 = fwd[0];
@@ -4893,7 +4906,7 @@ void HandleSimulationUpdate()
 void SkipToGame()
 {
     cBroadcastPayload ev;
-    ev.mpAvatar = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
+    ev.mpAvatar = (cAvatar_s00d3_a830*)NounManager()->GetAvatar();
     ev.pad = 0;
     ev.pad2 = 0;
     cCreatureModeStrategy_s00d3_a830* self = spInstance_cCreatureModeStrategy;
@@ -4916,7 +4929,7 @@ void cCreatureModeStrategy_s00d3_a830::SwitchToMode(int mode)
         for (cScenarioEntry** it = mScenariosBegin; it != mScenariosEnd; ++it)
             (*it)->HandleEvent(0xd3353633, &ev);
 
-        cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
+        cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)NounManager()->GetAvatar();
         if (av != 0)
             av->SetModePlaying(0, 0, 0);       // vtable +0x84
 
@@ -4978,7 +4991,7 @@ Vec3* cCreatureModeStrategy_s00d3_a830::CalcVisiblePosition(Vec3* out, const Vec
     out->y = in->y;
     out->z = in->z;
 
-    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
+    cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)NounManager()->GetAvatar();
     if (av == 0)
         return out;
 
@@ -5625,7 +5638,7 @@ void FUN_00d3c610()
 void cCreatureModeStrategy_s00d3_b920::FUN_00d3c6a0(char flag)
 {
     if (flag != 0) {
-        cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
+        cAvatar* avatar = (cAvatar*)NounManager()->GetAvatar();
         if (avatar != 0) {
             cNearNounStub* info = avatar->FUN_00c04590();
             FUN_00d51660()->FUN_00d4d6c0();
@@ -5637,7 +5650,7 @@ void cCreatureModeStrategy_s00d3_b920::FUN_00d3c6a0(char flag)
     // NOTE: the original queries the avatar noun, its species key and the planet name to
     // build the editor transition request (cEditorLaunchData, 0x5a9080, then 0x5a9200);
     // only the lookups are reproduced.
-    cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
+    cAvatar* avatar = (cAvatar*)NounManager()->GetAvatar();
     avatar->FUN_00c0bc00();
 }
 
@@ -6866,7 +6879,7 @@ void __cdecl sUpdateMinimap(float dt)
         g_t2 = 2.5f;
         cProfile* profile = FUN_00401090_s00d4_25f0()->GetAvatarProfile();
         cOwner* herd = GetDesiredAvatarHerd(0);
-        float ratio = aggro / SP::PlanetModel()->GetRadius();
+        float ratio = aggro / PlanetModel()->GetRadius();
         float range2 = ratio * ratio;
         const Vec3* cam = g_minimap->GetOrigin();
         cGameDataResult* list = NounManager_s00d4_25f0()->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420, FUN_00bbf9b0,
@@ -6947,7 +6960,7 @@ void __cdecl sUpdateMinimap(float dt)
     if (g_flag2 || flag) {
         g_flag2 = 0;
         g_minimap->Clear(0x8000);
-        cPlanetModel* pm = SP::PlanetModel();
+        cPlanetModel* pm = PlanetModel();
         int cont = pm->GetContinent(((cInfoB*)avatar->GetInfo())->GetKey());
         FixedPtrVec found;
         found.mpBegin = (void**)found.mBuf;

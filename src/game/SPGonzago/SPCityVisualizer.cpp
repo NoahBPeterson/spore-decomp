@@ -9,8 +9,6 @@ extern "C" char g_145a1c4[];
 extern "C" char g_145a1bc[];
 extern "C" char g_13eb394[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
@@ -92,6 +90,17 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include "SP/cSPTimer.h"
 #include <new>
 #include "nSPBehaviorTree/behavior_stimuli.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cGameBehaviorManager; class cGameModeManager; class cGameTimeManager; class cIApp; class cIPropertyManager; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
+cGameModeManager* GameModeManager();  // 0x00b3d320
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Stopwatch.h"
@@ -445,6 +454,7 @@ struct cGameNounManager {
     void* __thiscall GetGameDataVector(void* create, void* destroy, void* add, void* find, uint32_t size); // 0xb21340
 };
 IApp*             SP_App();                                         // 0x67dd10
+cPlanetModel*     SP_PlanetModel();                                 // 0xb3d350
 cGameNounManager* SP_NounManager_s00ac_f4c0();                                 // 0xb3d300
 cTerrainCameraController* GetTerrainCameraController();             // 0xb3d280
 cPlanet*          GetActivePlanet();                                // 0x1021260
@@ -3086,7 +3096,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
     // drop any previous culling regions
     cull.end = cull.begin;
 
-    cPlanetModel* model = SP::PlanetModel();
+    cPlanetModel* model = SP_PlanetModel();
     float waterHeight = model->GetWaterHeight();
     float cullRX = g_CullRadiusX;
     float cullRZ = g_CullRadiusZ;

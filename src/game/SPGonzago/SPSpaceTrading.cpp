@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPSpaceTrading.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
@@ -36,6 +34,13 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
+namespace SP { class cGameNounManager; class cIPropertyManager; class cPlanetModel; class cSPToolManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cSPToolManager* ToolManager();  // 0x00b3d390
+}
 using EA::Random::RandomLinearCongruential;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;

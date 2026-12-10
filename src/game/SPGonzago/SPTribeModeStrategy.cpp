@@ -9,8 +9,6 @@ extern "C" char g_14774c4[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
@@ -53,6 +51,27 @@ using SP::cPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameCameraController; class cGameInputManager; class cGameModeManager; class cGameNounManager; class cGamePersistenceManager; class cGameTimeManager; class cGameViewManager; class cGonzagoSystem; class cIAppSystem; class cIModelManager; class cIPropertyManager; class cObstacleManager; class cPlanetModel; class cSPSimTicker; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIAppSystem* AppSystem();  // 0x0067dd00
+cIModelManager* ModelManager();  // 0x0067dd80
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cGameNounManager* NounManager();  // 0x00b3d300
+cGameModeManager* GameModeManager();  // 0x00b3d320
+cSPSimTicker* SimTicker();  // 0x00b3d330
+cGamePersistenceManager* GamePersistenceManager();  // 0x00b3d340
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+cObstacleManager* ObstacleManager();  // 0x00b3d3c0
+}
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -1353,6 +1372,7 @@ struct cStarManager {
         VTABLE_SLOT_CALL(void (__thiscall*)(cStarManager*, cPlanetTree*, void*), this, 0x00)(this, pTree, pParams);
     }
 };
+cStarManager* StarManager();                                     // 0x00b3d2a0
 cPlanet* FUN_01021260_s00cd_d500();                                         // 0x01021260
 void FUN_00c71560(cPlanet* pPlanet, s32 nMode);                  // 0x00c71560
 void FUN_00c73310(cPlanet* pPlanet);                             // 0x00c73310
@@ -2140,6 +2160,7 @@ struct cGameTimeManager {
     void DecPauseGate_00b32250(uint32_t id);
     int  f_00b31c60(int ms);                       // 0x00b31c60: scaled game time
 };
+cGameTimeManager* GameTimeManager_00b3d380();
 struct cGameInputManager {
 virtual void v00();
 virtual void v04();
@@ -2151,6 +2172,7 @@ virtual void v14();
     char pad[0x110 - 4];
     int mPauseCount;                           // +0x110
 };
+cGameInputManager* GameInputManager_00b3d250();
 struct cCameraController {
     char pad[0x390]; bool field_390;
     Vector3* GetAnchorDirection0_00b10200();
@@ -7615,7 +7637,7 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
             FUN_00c71560(pPlanet, -9);
             FUN_00c73310(pPlanet);
             FUN_00c73330(pPlanet);
-            SP::StarManager()->BuildTribeSites(pTree, &params);
+            StarManager()->BuildTribeSites(pTree, &params);
             void* pSiteOwner;
             if (FUN_00c70c00(pPlanet))
                 pSiteOwner = pPlanet;
@@ -8267,7 +8289,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         mTimerB.Stop_00bc3170();
         if (ConfigManager_0067dd30()->GetSetting(0x4ea96cb) &&
             ConfigManager_0067dd30()->GetSetting(0x5b5bb5e) && !f_00cd4460(0x56d1871))
-            { cGameTimeManager* gtm = SP::GameTimeManager(); gtm->IncPauseGate_00b32220(0x64beb65); }
+            { cGameTimeManager* gtm = GameTimeManager_00b3d380(); gtm->IncPauseGate_00b32220(0x64beb65); }
     }
     if (mpDisplayStrategy)
         mpDisplayStrategy->UpdateUI_00cc99b0(msGame);
@@ -8282,11 +8304,11 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
             f_00cd6390(0);
             if (FUN_00b3d280())
                 FUN_00b3d280()->field_390 = false;
-            cGameTimeManager* gtm = SP::GameTimeManager();
+            cGameTimeManager* gtm = GameTimeManager_00b3d380();
             if (gtm->GetPauseGateCount_00b320d0(0x64beb65) > 0) {
-                gtm = SP::GameTimeManager();
+                gtm = GameTimeManager_00b3d380();
                 gtm->DecPauseGate_00b32250(0x64beb65);
-                SP::GameInputManager()->mPauseCount--;
+                GameInputManager_00b3d250()->mPauseCount--;
             }
             FUN_00b3d4f0()->f_00e2f270(0);
             mpMusic->f_00b700f0(0x11ade9ce);
@@ -8299,7 +8321,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         }
     }
 
-    cGameInputManager* input = SP::GameInputManager();
+    cGameInputManager* input = GameInputManager_00b3d250();
     if (input && (input->IsMouseButtonDown(1) || input->IsMouseButtonDown(2) ||
                   input->IsMouseButtonDown(3) || input->IsMouseButtonDown(4)))
         f_00cd4b70(0);
@@ -8323,7 +8345,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
     if (playerTribe)
         FUN_00b3d480_s00cd_ef00()->f_00acc700(playerTribe->mSub.v2c(75.0f, 112.5f));
 
-    int gameMs = SP::GameTimeManager()->f_00b31c60(msGame);
+    int gameMs = GameTimeManager_00b3d380()->f_00b31c60(msGame);
     FUN_00b3d230_s00cd_ef00()->Update2c(msGame);
     float dt = (float)(uint32_t)gameMs * 0.001f;
     playerTribe->GetPoliticalID();
@@ -8374,7 +8396,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         }
     }
 
-    if (!(SP::GameTimeManager()->mFlags & 1)) {
+    if (!(GameTimeManager_00b3d380()->mFlags & 1)) {
         AdvanceBackgroundSim(gameMs);
         CitizenVector& sel = mSelected;
         if (sel.mpBegin != sel.mpEnd) {

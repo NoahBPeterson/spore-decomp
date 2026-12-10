@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPUITCCCursorStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cBuilding.h"
 #include "SP/cCity.h"
@@ -18,6 +17,10 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameNounManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
@@ -408,8 +411,10 @@ struct cGameNounManager {
     void* GetCurrentCityInfo();                  // 0x00B25C30
     cCivilization* GetPlayerCivilization();      // 0x00B25FB0
 };
+cGameNounManager* __cdecl NounManager();                          // 0x00B3D300
 struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
 struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
+cPlanetModel* __cdecl PlanetModel();                              // 0x00B3D350
 extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
 class cSPUITCCCursorStrategy {
@@ -833,7 +838,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 cCity* city = (cCity*)cityHall->GetOwner();
                 if (city) {
                     if (!mpCityRollover->mbVisible) {
-                        cCityInfo* info = (cCityInfo*)SP::NounManager()->GetCurrentCityInfo();
+                        cCityInfo* info = (cCityInfo*)NounManager()->GetCurrentCityInfo();
                         if (info)
                             mbCityHallArrowWasHidden = info->IsArrowHidden(0);
                     }
@@ -876,7 +881,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     Vector3 pos = commodity->mSpatial.GetPosition();
                     int nodeOwner = commodity->GetPoliticalID();
                     int playerID = -1;
-                    cCivilization* civ = SP::NounManager()->GetPlayerCivilization();
+                    cCivilization* civ = NounManager()->GetPlayerCivilization();
                     if (civ)
                         playerID = civ->GetPoliticalID();
                     bool unclaimed = nodeOwner == -1;
@@ -972,7 +977,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     }
                     GameView()->GetTerrainPoint(&pos, 0, gInvalidScreenPos);
                     if (!Vector3Equal(pos, gInvalidScreenPos) && !building && !turret && !commodity) {
-                        SP::PlanetModel()->UpdateTerrainPoint(&pos);
+                        PlanetModel()->UpdateTerrainPoint(&pos);
                         bool canReach = false;
                         static eastl::vector_s00e3_5370<ObjectRef> sVehicles;
                         terrainCursor->GetSelectedVehicles(&sVehicles);

@@ -6,7 +6,6 @@
 extern "C" char g_13f5c04[];
 extern "C" char g_146f688[];
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -21,6 +20,10 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using SP::cSpatialObject;
 using SP::cEmpire;
 

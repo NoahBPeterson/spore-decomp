@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -40,6 +39,11 @@
 using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameNounManager; class cGamePlantManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+cGamePlantManager* GamePlantManager();  // 0x00b3d3b0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
@@ -623,6 +627,7 @@ public:
 };
 bool __stdcall StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vector3* pTarget,
                          void* pParam);                             // 0x010568b0
+cGameNounManager* __cdecl NounManager_s0105_6f40();                            // 0x00b3d300
 cEffectsManager_s0105_6f40* __cdecl EffectsManagerPtr_s0105_6f40();                       // 0x0067ddd0
 void __stdcall LaunchProjectile(cSPToolStrategy_s0105_6f40* pSelf, void* pProjectile,
                                 const Vector3* pOrigin,
@@ -3987,7 +3992,7 @@ bool __stdcall DefaultProjectile_StartTool(cSPToolStrategy_s0105_6f40* pSelf, co
     if (fDX * fDX + fDY * fDY + fDZ * fDZ < gProjectileMinDistance2)
         return false;
 
-    cSPNoun* pProjectile = SP::NounManager()->CreateNoun(0x24270c5);
+    cSPNoun* pProjectile = NounManager_s0105_6f40()->CreateNoun(0x24270c5);
     void* pNoun = (pProjectile != nullptr) ? pProjectile->Slot0c(0x24270c4) : nullptr;
     LaunchProjectile(pSelf, pNoun, &position, pTarget);
 
@@ -4074,7 +4079,7 @@ bool __stdcall TurretDefenseMissile_StartTool(cSPToolStrategy_s0105_6f40* pSelf,
     origin.y += velocity.y;
     origin.z += velocity.z;
 
-    cSPNoun* pMissile = SP::NounManager()->CreateNoun(0x244d3c8);
+    cSPNoun* pMissile = NounManager_s0105_6f40()->CreateNoun(0x244d3c8);
     cSPNoun* pObject = (pMissile != nullptr) ? (cSPNoun*)pMissile->Slot0c(0x244d3c0)
                                              : nullptr;
 
@@ -4198,7 +4203,7 @@ bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vec
     shot.y = aim.y * fRatio;
     shot.z = aim.z * fRatio;
 
-    cSPNoun* pShell = SP::NounManager()->CreateNoun(0x240e3bf);
+    cSPNoun* pShell = NounManager_s0105_6f40()->CreateNoun(0x240e3bf);
     cSPNoun* pObject = (pShell != nullptr) ? (cSPNoun*)pShell->Slot0c(0x240e3b7)
                                            : nullptr;
 

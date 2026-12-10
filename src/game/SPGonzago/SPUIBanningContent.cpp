@@ -11,8 +11,6 @@ extern "C" char g_147f5c8[];
 extern "C" char g_147f5d8[];
 extern "C" char g_147f5f4[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
@@ -34,6 +32,13 @@ extern "C" char g_147f5f4[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGrid.h"
 #include "cRefObject.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cGameTimeManager; class cIApp; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SomeMessage {
@@ -416,6 +421,7 @@ public:
 };
 }
 namespace SP {
+cGameTimeManager* __cdecl GameTimeManager();            // 0x00b3d380
 }
 namespace SP {
 void* __cdecl GetPlayerEmpire();                        // 0x01021300
@@ -887,7 +893,7 @@ void cUIBanningContent::ToggleBanningContent(bool playSound)
     SetModeWindows(true);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, true);
-    cGameTimeManager* pGameTime = SP::GameTimeManager();
+    cGameTimeManager* pGameTime = GameTimeManager();
     pGameTime->IncPauseGate(0x4bf38a7);
 }
 }  // namespace SP
@@ -901,7 +907,7 @@ void cUIBanningContent::EndBanMode(bool playSound)
     SetModeWindows(false);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, false);
-    cGameTimeManager* pGameTime = SP::GameTimeManager();
+    cGameTimeManager* pGameTime = GameTimeManager();
     pGameTime->DecPauseGate(0x4bf38a7);
     gbBanModeActive = false;
     MessageServer()->Send(0x5d1536c, 0, 0);

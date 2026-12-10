@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPTerraform.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cPlanetModel.h"
 
@@ -238,6 +237,7 @@ struct cPlantFloodMgr { void Flood(bool b); };                             // 0x
 struct cCubemapState { uint8_t pad[5]; uint8_t mEnabled; };               // 0x00f48a60 object, +5
 cPlantSpeciesManager* PlantSpeciesManager();       // 0x00b3d420
 cAnimalSpeciesManager* AnimalSpeciesManager();     // 0x00b3d450
+cPlanetModel* PlanetModel();                       // 0x00b3d350
 cPlantFloodMgr* PlantFloodManager();               // 0x00b3d3b0
 cTerraformMgr* TerraformingManager();              // 0x00b3d430
 cCubemapState* CubemapState();                     // 0x00f48a60
@@ -324,7 +324,7 @@ void cCommandTerraform::Execute(cArguments* args)
 
 	if (args->HasFlag("biomecolors"))
 	{
-		cPlanetModel* model = SP::PlanetModel();
+		cPlanetModel* model = PlanetModel();
 		cBiomeHolder* holder = model->mHolder;
 		cBiomeSub* sub = holder->GetSub();
 		if (gBiomeColorsOn)

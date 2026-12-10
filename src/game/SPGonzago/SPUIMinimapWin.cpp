@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPUIMinimapWin.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
@@ -21,6 +19,11 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIApp; class cPlanetModel; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 

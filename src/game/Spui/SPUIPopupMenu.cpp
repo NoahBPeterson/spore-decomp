@@ -1,7 +1,6 @@
 // src/game/Spui/SPUIPopupMenu.cpp
 // Object file: Spui/SPUIPopupMenu.obj.
 
-#include "SP/Accessor.h"
 #include <intrin.h>
 #include <wchar.h>
 #include "game/types.h"
@@ -12,6 +11,10 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWin/IWindow.h"
 #include "cSPUILayout.h"
+namespace SP { class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+}
 
 using EA::LimitStopwatch;
 using EA::Text::LineLayout;

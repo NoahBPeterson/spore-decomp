@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPCreatureBehaviorTrees.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -28,6 +27,10 @@
 using EA::COM::IRefCount;
 using SP::cTribe;
 #include "EA/Text/GlyphLayoutInfo.h"
+namespace SP { class cGameNounManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)

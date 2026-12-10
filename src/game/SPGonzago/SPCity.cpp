@@ -19,8 +19,6 @@ extern "C" char g_1468608[];
 extern "C" char g_1468618[];
 extern "C" char g_168bd4c[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cCity.h"
@@ -74,6 +72,17 @@ using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cIPropertyManager; class cPlanetModel; class cSPToolManager; }
+namespace SP {
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+cSPToolManager* ToolManager();  // 0x00b3d390
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
@@ -833,7 +842,9 @@ struct cCity_s00bd_91e0 {
 namespace UI {
     void __cdecl CalloutMessageBox(const ResourceKey* pTable, const ResourceKey* pMessage);   // 0x00809db0
 }
+cGameTimeManager*     __cdecl GameTimeManager();            // 0x00b3d380
 cGameNounManager_s00bd_91e0*     __cdecl NounManager();                // 0x00b3d300
+cStarManager*         __cdecl StarManager();                // 0x00b3d2a0
 cPlanetModel_s00bd_91e0*         __cdecl PlanetModel();                // 0x00b3d350
 cTerraformingManager* __cdecl TerraformingManager();        // 0x00b3d430
 cVec<cCity_s00bd_91e0*>*         __fastcall GetCityList(int32_t nReason);   // 0x00bef6c0
@@ -5927,7 +5938,7 @@ void cCity_s00bd_91e0::ShowTransitionWarning()
             UI::CalloutMessageBox(&kTransitionWarningTable, &kTransitionWarningEco);
         break;
     }
-    cGameTimeManager* pTimeManager = SP::GameTimeManager();
+    cGameTimeManager* pTimeManager = GameTimeManager();
     pTimeManager->IncPauseGate(0x4bf38a7);
 }
 
@@ -6096,8 +6107,8 @@ float __cdecl GetForeignCityMood(void* pObject)
     fValue = 0.0f;
     if (((cProtectorSource*)pObject)->GetCategory() == 5) {
         if (pNouns->GetAvatar() != GetPlayerEmpireID()) {
-            cStarEmpire* pEmpire = SP::StarManager()->GetEmpireByID((int32_t)pNouns->GetAvatar());
-            cGameData* pEmpireData = SP::StarManager()->GetEmpireData(pEmpire);
+            cStarEmpire* pEmpire = StarManager()->GetEmpireByID((int32_t)pNouns->GetAvatar());
+            cGameData* pEmpireData = StarManager()->GetEmpireData(pEmpire);
             if (HasTerraformEvent(pObject) || TerraformingManager()->HasEvent(pObject))
                 GetPropertyFloat(pEmpireData, 0x68086e9, &fValue);
             else

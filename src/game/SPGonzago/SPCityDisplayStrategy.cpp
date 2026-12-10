@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kNodeRatioThreshold;
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -27,6 +25,17 @@ extern const float kNodeRatioThreshold;
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameCameraController; class cGameNounManager; class cPlanetModel; class cSPUIEventLog; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cSPUIEventLog* EventLog();  // 0x00b3d3e0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -530,6 +539,7 @@ struct IVertexSink {
 };
 struct GameState { uint8_t pad[0x2c]; int m_mode; };
 GameState* FUN_00b3d4d0();                                  // 0x00b3d4d0
+cPlanetModel* PlanetModel();                                // SP::PlanetModel 0x00b3d350
 uint32_t GetCurrentGameMode();                              // 0x00b5b800
 cApp* App();                                                // SP::App 0x0067dd10
 ITerrainCursor* GetGameTerrainCursor();                     // 0x00b30d70
@@ -2699,7 +2709,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
     if (gs->m_mode == 1 || gs->m_mode == 2)
         return;
 
-    cPlanetModel* planet = SP::PlanetModel();
+    cPlanetModel* planet = PlanetModel();
     bool terrainMode = (GetCurrentGameMode() == kGameModeTerrain);
     bool hasCamera = false;
 

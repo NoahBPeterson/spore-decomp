@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_01040000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
@@ -20,6 +19,10 @@
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);

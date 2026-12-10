@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPSimulatorPlayerUFO.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
@@ -27,6 +25,18 @@
 #include "SP/cViewer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cGameTimeManager; class cGonzagoSystem; class cIApp; class cStarManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 
@@ -64,6 +74,7 @@ public:
     tUFOData*      CreateNoun(void* pNoun);                                                    // 0x00b20c60
     void*          GetAvatar();                                                                // 0x00b1fdb0
 };
+cGameNounManager* __cdecl NounManager();        // 0x00b3d300
 class tRefObject {
 public:
     virtual void AddRef();                      // +0x00
@@ -1441,7 +1452,7 @@ bool cSPSimPlanetHighLOD::FUN_00ffbfe0()
 // @ 0x00ffc030
 void cSPSimPlanetHighLOD::FUN_00ffc030()
 {
-    cTerrainSphere* pSphere = (cTerrainSphere*)SP::NounManager()->GetCurrentTerrainSphere();
+    cTerrainSphere* pSphere = (cTerrainSphere*)NounManager()->GetCurrentTerrainSphere();
     pSphere->FUN_00c77bf0(0x05c2d1ab);
     tEffectsGlobal* pEffects = FUN_0067cac0();
     if (pEffects->mp4c != 0 && ((uint32_t*)pEffects->mp4c)[2] == (uint32_t)0x43c18587)
@@ -1459,7 +1470,7 @@ bool cSPSimPlanetHighLOD::CheckAndReplaceData(void* pKey, void* pB, void* pC)
     if (pKey != 0)
         pOwnKey->SetUFOKey(&pKey);
 
-    tUFOData* pNoun = SP::NounManager()->CreateNoun(g_nounListUFO);
+    tUFOData* pNoun = NounManager()->CreateNoun(g_nounListUFO);
     tUFOData* pNew = pNoun != 0 ? (tUFOData*)pNoun->v0c(0xb033b403) : 0;
 
     tUFOData* pOld = mp40;

@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPAnimalBehaviorTrees.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -59,6 +57,16 @@ using SP::cPropertyList;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cGameViewManager; class cGonzagoPhysics; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameNounManager* NounManager();  // 0x00b3d300
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
@@ -4776,6 +4784,7 @@ cEmpire*                GetPlayerEmpire();           // 0x01021300
 cPlanetRef*             GetPlayerHomePlanet();       // 0x01021370
 cTerrainEditor*         NounManager_s00ae_d700();               // 0x00b3d300
 RelationshipManager*    GetRelationshipManager();    // 0x00b3d2c0
+cStarManager*           StarManager();               // 0x00b3d2a0
 cSPSpaceEconomyTuning*  GetSpaceEconomyTuning();     // 0x0102f810
 cSPRelationshipTuning*  GetSpaceRelationshipTuning();// 0x010407c0
 cSpaceGame*             SpaceGameGet();              // 0x01002bd0
@@ -6622,7 +6631,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
             if (n >= 4) out[4] |= 0x8000;
             if (g_016decac.mpBegin != g_016decac.mpEnd && g_015b751c != -1) {
                 cPlanetRecord* rec = g_016decac.mpBegin[g_015b751c];
-                int cost = GetSpaceEconomyTuning()->CalcAttackRequestCost(SP::StarManager()->LookupPlanetRecord(rec));
+                int cost = GetSpaceEconomyTuning()->CalcAttackRequestCost(StarManager()->LookupPlanetRecord(rec));
                 if (cost <= player->GetMoney())
                     out[4] |= 0x10000;
             }
@@ -6676,9 +6685,9 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                     else
                         out[1] &= ~0x10u;
                 }
-                if (SP::StarManager()->GetTradeInfo()->CanTradeWith(planet->GetStarRecord(), a->mpStar))
+                if (StarManager()->GetTradeInfo()->CanTradeWith(planet->GetStarRecord(), a->mpStar))
                     out[3] |= 0x40000;
-                float fTrade = SP::StarManager()->GetTradeInfo()->SystemHasTradeRouteWithPlayer(planet->GetStarRecord(), a->mpStar);
+                float fTrade = StarManager()->GetTradeInfo()->SystemHasTradeRouteWithPlayer(planet->GetStarRecord(), a->mpStar);
                 if (100.0f <= fTrade)
                     out[3] |= 0x80000;
             }

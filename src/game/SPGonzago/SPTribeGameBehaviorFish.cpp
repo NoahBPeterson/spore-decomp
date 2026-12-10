@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPTribeGameBehaviorFish.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -31,6 +30,10 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)

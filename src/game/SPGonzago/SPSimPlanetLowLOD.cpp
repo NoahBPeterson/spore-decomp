@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPSimPlanetLowLOD.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "SP/cDataSerializerGeneric.h"
 
 // addresses retail relocates here, named so the build relocates them too
@@ -37,6 +36,12 @@ extern "C" char g_1694bb4[];
 #include "SP/cSolarSystem.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+namespace SP { class cGameNounManager; class cPlanetModel; class cStarManager; }
+namespace SP {
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c7f060 begin (TODO(rewrite): local stubs, replace by canonical classes)

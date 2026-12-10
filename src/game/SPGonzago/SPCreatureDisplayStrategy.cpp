@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPCreatureDisplayStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
@@ -27,6 +25,10 @@
 #include <string.h>
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
+namespace SP { class cIApp; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+}
 using SP::cString;
 using rw::math::vpu::Vector3;
 
@@ -879,6 +881,7 @@ class cPlanetModel {
 public:
     Vector3* GetNormalAt(Vector3* pOut, const Vector3* pPos);    // 0x00b7e3b0
 };
+cPlanetModel* PlanetModel();                                     // 0x00b3d350
 void  OrthogonalVector(Vector3* pOut, const Vector3* pIn);       // 0x006985b0
 void* Matrix3FromFacingAndUp(Matrix3Rows* pOut, const Vector3* pFacing,
                              const Vector3* pUp);                // 0x0069b440
@@ -1866,7 +1869,7 @@ void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int ti
             Vector3 normal;
             Vector3 tangent;
             Matrix3Rows matrix;
-            SP::PlanetModel()->GetNormalAt(&normal, &pos);
+            PlanetModel()->GetNormalAt(&normal, &pos);
             OrthogonalVector(&tangent, &normal);
             Matrix3FromFacingAndUp(&matrix, &tangent, &normal);
             xmsg.mMatrix = matrix;

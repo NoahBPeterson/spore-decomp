@@ -8,8 +8,6 @@ extern "C" char g_13ec458[];
 extern "C" char g_147b090[];
 extern "C" char g_147b278[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/NoOp.h"
 #include "EA/IO/StreamAdapter.h"
@@ -35,6 +33,19 @@ using SP::cVarListSerializer;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cIApp; class cIPropertyManager; class cPlanetModel; class cSPUIEventLog; class cStarManager; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+cSPUIEventLog* EventLog();  // 0x00b3d3e0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 

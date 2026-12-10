@@ -24,8 +24,6 @@ extern "C" char g_148ad00[];
 extern "C" char g_148ad1c[];
 extern "C" char g_15ac738[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <xmmintrin.h>
 // src/game/SPEditors/_at_00ee0000.cpp -- migrated from slice(s) s00eede20, s00eed3f0, s00eeb770, s00eea7c0, s00ee9840, s00ee8860, s00ee7990, s00ee6880, s00ee4390, s00ee3800, s00ee2860, s00ee16f0, s00ee0d70, s00edfed0 by tools/migrate/rewrite.py
@@ -64,6 +62,19 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cGameNounManager; class cGamePlantManager; }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGameNounManager* NounManager();  // 0x00b3d300
+cGamePlantManager* GamePlantManager();  // 0x00b3d3b0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 

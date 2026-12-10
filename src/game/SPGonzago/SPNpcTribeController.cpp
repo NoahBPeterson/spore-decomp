@@ -5,11 +5,14 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_156ad88[];
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // ---- items of slice s00cc4fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int64_t  gTimeLimit;               // 0x015812c0
@@ -174,6 +177,7 @@ public:
     float x, y, z;
 };
 class cPlanetModel;
+cPlanetModel* PlanetModel();                                  // 0x00b3d350
 class cWorldOwner
 {
 public:
@@ -592,6 +596,7 @@ public:
     cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d,
                                        const char* pszName);   // 0x00b21340
 };
+cGameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00cc4fa0 end
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1251,10 +1256,10 @@ cEventTimerValue::cEventTimerValue(const cEventTimerValue& x)
 // @ 0x00cc5290
 void __declspec(noinline) cWorldMapReset()
 {
-    cPlanetModel* pModel = SP::PlanetModel();
+    cPlanetModel* pModel = PlanetModel();
     if (pModel)
     {
-        cWorldOwner* pOwner = SP::PlanetModel()->mpWorldOwner;
+        cWorldOwner* pOwner = PlanetModel()->mpWorldOwner;
         if (pOwner)
         {
             for (cWorldNode* pNode = gWorldMap.mpNodeRight;
@@ -1368,7 +1373,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
     if (pTribe->mHerdSphere.IsTracking())
         return;
 
-    cPlanetModel* pModel = SP::PlanetModel();
+    cPlanetModel* pModel = PlanetModel();
     cWorldOwner* pOwner = pModel->mpWorldOwner;
     if (!pOwner)
         return;
@@ -1566,9 +1571,9 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
 // @ 0x00cc5f80
 void __declspec(noinline) ValidateAllTribes()
 {
-    SP::NounManager()->SetGameDataOwner2();
+    NounManager()->SetGameDataOwner2();
 
-    cGameDataVector* pVector = SP::NounManager()->GetGameDataVector(
+    cGameDataVector* pVector = NounManager()->GetGameDataVector(
         (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00accbb0,
         (void*)0x00b1e500, (const char*)0x018c6d19);
 

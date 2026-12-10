@@ -2,7 +2,6 @@
 // Object file: SPBake/SPEditorBudget.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPEditorBudget.h"
 #include "SP/cSPEditorEconomy.h"
@@ -18,6 +17,10 @@ extern int   FUN_00458b80(int id);                  // 0x00458b80
 extern float kOne;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 using SP::cSPEditorEconomy;
 
 // ---- items of slice s004575d0 begin (TODO(rewrite): local stubs, replace by canonical classes)

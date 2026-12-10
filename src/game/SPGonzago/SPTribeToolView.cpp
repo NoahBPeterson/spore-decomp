@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPTribeToolView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cTribe.h"
@@ -13,6 +12,10 @@
 #include <math.h>
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using EA::Swarm::cIVisualEffect;
 
 // ---- items of slice s00c91a40 begin (TODO(rewrite): local stubs, replace by canonical classes)

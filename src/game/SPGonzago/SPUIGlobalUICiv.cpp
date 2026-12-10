@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPUIGlobalUICiv.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
@@ -17,6 +15,12 @@
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cIPropertyManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoSubsystem;
 
@@ -367,6 +371,7 @@ public:
     IGameObject* mpOwner;       // +0x040
 };
 void __cdecl operator_delete(void* pBlock);                             // 0x00f47380
+cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
 IGameObject* __cdecl SaveLoadManager();                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
 float __cdecl cStar_GetOrbitRadius(void* pSolarSystem, int32_t nIndex,
@@ -2033,7 +2038,7 @@ void cStarManager::Shutdown()
     };
     ((Vec*)&mppAgents)->Erase(mppAgents, mppAgentsEnd);
 
-    SP::NounManager()->RemoveNounsOfType(0x18eb9d2);
+    NounManager()->RemoveNounsOfType(0x18eb9d2);
     gCheatStarCount = 0;
 }
 

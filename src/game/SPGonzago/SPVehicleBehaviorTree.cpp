@@ -10,7 +10,6 @@ extern "C" char g_147c468[];
 extern "C" char g_147c4b4[];
 extern "C" char g_147c4d8[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cPlanetModel.h"
@@ -60,6 +59,10 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cAStar; }
+namespace SP {
+cAStar* GamePathManager();  // 0x00b3d290
+}
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;
 #pragma pack(push,1)

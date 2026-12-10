@@ -2,8 +2,6 @@
 extern "C" void FUN_00c7e9f0();
 extern "C" void FUN_00cd44e0();
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include <string.h>
 #include <float.h>
 #pragma intrinsic(strlen)
@@ -66,6 +64,11 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cSPSpaceToolData.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/SwarmMath.h"
+namespace SP { class cIPropertyManager; class cSPToolManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cSPToolManager* ToolManager();  // 0x00b3d390
+}
 using SP::cVarListSerializer;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cString;
@@ -693,6 +696,8 @@ struct cGameNounManager {
     cCivilization* GetPlayerCivilization(); // 0x00b25fb0
     cCivilization* Func00b25f40(int id);    // 0x00b25f40
 };
+cGameNounManager* NounManager();            // 0x00b3d300
+cPlanetModel* PlanetModel();                // 0x00b3d350
 cConfigManager* ConfigManager();            // 0x0067dd30
 cCivModeStrategy* CivModeStrategyGet();     // 0x00cf74c0
 void PropertyPairRead(const uint32_t* pair, float* outFirst, float* outSecond);  // 0x00eed0b0
@@ -3155,7 +3160,7 @@ bool cLoco::IsLocalPlayer()
     const uint8_t* pMode = (const uint8_t*)GetCurrentGameMode();
     if (pMode == &gModeTen)
         return false;
-    int empire = SP::NounManager()->GetPlayerEmpireOrMinus1();
+    int empire = NounManager()->GetPlayerEmpireOrMinus1();
     // mLoco sits at +0x34 of the complete vehicle object.
     cVehicle* pOwner = (cVehicle*)((char*)this - 0x34);
     return pOwner->Slot4c() == empire;
@@ -3178,7 +3183,7 @@ void cVehicle::UpdateDamageState()
         return;
     if (kModeScaleA >= mCombatant.GetValue()) {
         if (mCombatant.GetValue() > 0.0f)
-            SP::NounManager()->GetPlayerCivilization()->mField430 = 1;
+            NounManager()->GetPlayerCivilization()->mField430 = 1;
     }
 }
 
@@ -3205,7 +3210,7 @@ float cVehicle::GetHealthFraction()
     float value = mCombatant.mValue;
     float ratio = value / mCombatant.GetFraction();
     ratio = SseClamp(ratio, 0.0f, 1.0f);
-    cCivilization* civilization = SP::NounManager()->Func00b25f40(Slot4c());
+    cCivilization* civilization = NounManager()->Func00b25f40(Slot4c());
     return civilization->Func00bf2170(mFieldB20, mFieldB1c) * (ratio * 0.5f);
 }
 
@@ -3220,7 +3225,7 @@ void cVehicle::GetC3C(Float3* out, float* a, float* b)
 // @ 0x00c9e8e0
 bool TerrainFlagForType(int type, int data)
 {
-    cPlanetModel* pModel = SP::PlanetModel();
+    cPlanetModel* pModel = PlanetModel();
     switch (type) {
     case 0:
         return (int)(pModel->GetAverageRadius(data) & 0x98000000) == 0;
@@ -3239,7 +3244,7 @@ bool cVehicle::CanOccupyTerrain(int data)
         return false;
     if (mFieldB1c == 2)
         return true;
-    cPlanetModel* pModel = SP::PlanetModel();
+    cPlanetModel* pModel = PlanetModel();
     int continent = pModel->GetContinent(mLoco.Slot2c());
     return continent == pModel->GetContinent(data);
 }

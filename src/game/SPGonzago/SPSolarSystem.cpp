@@ -24,8 +24,6 @@ extern "C" char g_1579db4[];
 extern "C" char g_1579df0[];
 extern "C" char g_1579e2c[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
@@ -55,6 +53,11 @@ extern "C" char g_1579e2c[];
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameNounManager; class cIApp; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cEmpire;
 using SP::cPlanetRecord;
@@ -359,6 +362,7 @@ struct cGameNounManager {
     void FUN_00b25ee0();                                    // 0x00b25ee0
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
+cGameNounManager* NounManager();                            // 0x00b3d300
 namespace EA {
 namespace COM {
 struct IUnknown32_s00c8_30f0 {
@@ -1517,7 +1521,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
         for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
             cCelestialBody* body = *it;
             if (!body->mHitSphere.mpObject) {
-                cGameNounManager* nouns = SP::NounManager();
+                cGameNounManager* nouns = NounManager();
                 cGameData* noun = nouns->CreateNoun(0x32f9778);
                 cHitSphere* sphere = noun ? (cHitSphere*)noun->v0c(0x32f9777) : 0;
                 body->mHitSphere = sphere;
@@ -1530,7 +1534,7 @@ void cSolarSystem_s00c8_30f0::ActivateHitSpheres(bool activate)
         for (cCelestialBody** it = mpCelestialBodiesBegin; it != mpCelestialBodiesEnd; ++it) {
             cCelestialBody* body = *it;
             if (body->mHitSphere.mpObject) {
-                SP::NounManager()->RemoveNoun((cGameData*)body->mHitSphere.mpObject);
+                NounManager()->RemoveNoun((cGameData*)body->mHitSphere.mpObject);
                 body->mHitSphere = 0;
             }
         }

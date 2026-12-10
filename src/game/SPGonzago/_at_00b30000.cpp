@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00b30000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cPropertyList.h"
@@ -18,6 +17,12 @@ using SP::cSPEditorPhysicsWorld;
 using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cIPropertyManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;

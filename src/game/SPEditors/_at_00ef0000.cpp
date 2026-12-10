@@ -23,8 +23,6 @@ extern "C" char g_148b3e8[];
 extern "C" char g_148b3f8[];
 extern "C" char g_15acd1c[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
@@ -64,6 +62,24 @@ int gGameMode;                    // 4 == in-game
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cGameCameraController; class cGameInputManager; class cGameNounManager; class cGonzagoPhysics; class cGonzagoSystem; class cIApp; class cIConfigManager; class cIPropertyManager; class cPlanetModel; }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+cIApp* App();  // 0x0067dd10
+cIConfigManager* ConfigManager();  // 0x0067dd30
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cGameNounManager* NounManager();  // 0x00b3d300
+cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 using EA::Stopwatch;

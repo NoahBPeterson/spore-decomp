@@ -9,8 +9,6 @@ extern "C" wchar_t g_149c200[];   // L"RolloverSpaceCityButton"
 extern "C" char g_149c230[];      // CmdObj vtable
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
@@ -52,6 +50,28 @@ using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { class cGameInputManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cGonzagoSystem; class cIApp; class cIPropertyManager; class cPlanetModel; class cSPSpaceGfx; class cSPSpaceTrading; class cStarManager; }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+cSPSpaceTrading* SpaceTrading();  // 0x00b3d3d0
+cSPSpaceGfx* SpaceGfx();  // 0x00b3d470
+}
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00435d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1078,6 +1098,7 @@ struct cEmpire_s0106_c930 {
 struct cStarManager {
     cEmpire_s0106_c930* GetEmpireByID(uint32_t avatarID);   // 0x00ba9370 (ret 4)
 };
+cStarManager* FUN_00b3d2a0_s0106_c930();            // 0x00b3d2a0  SP::StarManager
 struct cStar {
     uint8_t  mPad00[0x70];
     uint32_t mKey;                       // +0x70
@@ -9263,7 +9284,7 @@ void cSPUISpace_s0106_c930::FUN_0106c930()
             cStar* star = FUN_00ffbe50()->GetStarRecordUnderMouse();
             if (star != 0 && star->GetState() == 5) {
                 uint32_t avatar = star->GetAvatar();
-                cEmpire_s0106_c930* empire = SP::StarManager()->GetEmpireByID(avatar);
+                cEmpire_s0106_c930* empire = FUN_00b3d2a0_s0106_c930()->GetEmpireByID(avatar);
                 uint32_t starKey = star->mKey;
                 uint32_t empireKey = empire->mEmpireKey;
                 if (FUN_00b3d4a0(empireKey, starKey)->Has())

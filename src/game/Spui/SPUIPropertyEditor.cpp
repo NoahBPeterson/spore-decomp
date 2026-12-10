@@ -1,7 +1,6 @@
 // src/game/Spui/SPUIPropertyEditor.cpp
 // Object file: Spui/SPUIPropertyEditor.obj.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cSPUIPropertyEditor.h"
@@ -38,6 +37,10 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <wchar.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 
 using EA::ResourceMan::Key;
 

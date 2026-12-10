@@ -16,8 +16,6 @@ extern "C" char g_148be34[];
 extern "C" char g_148be24[];
 extern "C" char g_148be14[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPaletteItemUI.h"
@@ -41,6 +39,17 @@ extern "C" char g_148be14[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cGameNounManager; class cGameViewManager; class cIModelManager; class cIPropertyManager; }
+namespace SP { namespace Audio { class cISystem; } }
+namespace SP {
+Audio::cISystem* AudioSystem();  // 0x0067cb00
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIModelManager* ModelManager();  // 0x0067dd80
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
@@ -2756,6 +2765,7 @@ struct NounMgr {
     Avatar* GetAvatar();   // 0x00b1fdb0
 };
 extern "C" AssetBrowserT* FUN_00401030();
+extern "C" cGameTimeManager* FUN_00b3d380();
 extern "C" NounMgr* FUN_00b3d300();
 extern "C" TriggerMgr* FUN_00b3d4d0();
 extern "C" EffectsManagerT* FUN_0067ddd0();
@@ -2849,6 +2859,7 @@ struct Avatar_s00f1_9e70
     int Next(int idx);                                // 0x00c0f810
     void SetSprinting(int b);                         // 0x00c1ad10
 };
+cGameNounManager* __cdecl NounManager();              // 0x00b3d300
 struct cGameTimeManager_s00f1_9e70
 {
     void IncPauseGate(uint32_t gate);                 // 0x00b32220
@@ -6536,7 +6547,7 @@ bool __cdecl cScenarioPlayProgressBar_Pred(void* a)
 // @ 0x00f19e70
 void __stdcall FUN_00f19e70(void* target, bool* outA, bool* outB)
 {
-    cGameNounManager* nouns = SP::NounManager();
+    cGameNounManager* nouns = NounManager();
     Avatar_s00f1_9e70* avatar = nouns->GetAvatar();
 
     ISpatial* targetSp = 0;
@@ -6598,7 +6609,7 @@ void __stdcall FUN_00f19e70(void* target, bool* outA, bool* outB)
 // @ 0x00f1a070
 bool __stdcall FUN_00f1a070(ObjHdr* target)
 {
-    Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+    Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
     ISpatial* targetSp;
     if (target)
         targetSp = (ISpatial*)target->Query(0x1186577);
@@ -6643,7 +6654,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a120(void* refA, cScenario
     cActionTarget action(classRef);
     GetTriggerMgr()->PostAction(0x57c38207, &action, 0);
 
-    Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+    Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
     ObjHdr* comp = 0;
     if (avatar)
         comp = (ObjHdr*)((ObjHdr*)avatar)->Query(0xce9f6639);
@@ -6755,7 +6766,7 @@ int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who
 // @ 0x00f1a440
 bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* target)
 {
-    Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+    Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
     ObjHdr* obj = avatar->At(idx);
     void* ref = 0;
     if (obj)
@@ -6838,7 +6849,7 @@ bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* targ
 bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a640(int idx)
 {
     bool result = true;
-    Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+    Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
     ObjHdr* obj = avatar->At(idx);
     void* ref = 0;
     if (obj)
@@ -6942,7 +6953,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
 // @ 0x00f1a890
 void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a890()
 {
-    int* vec = (int*)SP::NounManager()->GetItemID();
+    int* vec = (int*)NounManager()->GetItemID();
     int count = (vec[1] - vec[0]) >> 2;
     for (int i = 0; i < count; ++i)
     {
@@ -6961,11 +6972,11 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a890()
 // @ 0x00f1a910
 void __cdecl FUN_00f1a910()
 {
-    Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+    Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
     if (avatar)
         ((ICreatureAnim*)((char*)avatar + 0x5a8))->FUN_00bfc470(1);
 
-    void* vecP = SP::NounManager()->GetItemID();
+    void* vecP = NounManager()->GetItemID();
     int* vec = (int*)vecP;
     int count = (vec[1] - vec[0]) >> 2;
     for (int i = 0; i < count; ++i)
@@ -7053,7 +7064,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
         FUN_00f1a910();
         FUN_00f1a970(1);
         {
-            Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+            Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
             if (avatar)
                 avatar->SetSprinting(0);
         }
@@ -7080,7 +7091,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
             bool b = (sScenarioMode->mPlayType == 1 || sScenarioMode->mPlayType == 2);
             FUN_00f1a910();
             FUN_00f1a970(0);
-            Avatar_s00f1_9e70* avatar = SP::NounManager()->GetAvatar();
+            Avatar_s00f1_9e70* avatar = NounManager()->GetAvatar();
             if (avatar)
                 avatar->SetSprinting(0);
             if (field_F0)
@@ -7148,7 +7159,7 @@ void __cdecl FUN_00f1ad00(int param)
                 if (b9)
                 {
                     if (b10)
-                        SP::NounManager()->RemoveNoun(obj);
+                        NounManager()->RemoveNoun(obj);
                 }
                 else if (!b10)
                 {
@@ -9108,11 +9119,11 @@ void Ctl::Update(uint32_t dt)
     char on = FUN_00401030()->flag1c;
     if (on) {
         if (!fb4) {
-            cGameTimeManager* g = SP::GameTimeManager();
+            cGameTimeManager* g = FUN_00b3d380();
             g->IncPauseGate(0x4bf38a7);
         }
     } else if (fb4) {
-        cGameTimeManager* g = SP::GameTimeManager();
+        cGameTimeManager* g = FUN_00b3d380();
         g->DecPauseGate(0x4bf38a7);
     }
     fb4 = on;
@@ -9186,7 +9197,7 @@ void Ctl::Update(uint32_t dt)
     }
     case 5: {
         if (f94 == 0) {
-            cGameTimeManager* gtm = SP::GameTimeManager();
+            cGameTimeManager* gtm = FUN_00b3d380();
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroEffectDelayMs && eff.p == 0) {
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;
@@ -9223,7 +9234,7 @@ void Ctl::Update(uint32_t dt)
     }
     case 6: {
         if (f94 == 0) {
-            cGameTimeManager* gtm = SP::GameTimeManager();
+            cGameTimeManager* gtm = FUN_00b3d380();
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroEffectDelayMs && eff.p == 0) {
                 g_UIRoot->panels->FUN_00f0e4a0(0);
                 cUICard* c = g_UIRoot->panels->card;

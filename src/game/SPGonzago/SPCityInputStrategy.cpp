@@ -10,8 +10,6 @@ extern "C" char g_13ec458[];
 extern "C" char g_13eb394[];
 extern "C" char g_14771e0[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -28,6 +26,19 @@ extern "C" char g_14771e0[];
 #include "SP/cGameNounManager.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cGameCameraController; class cGameInputManager; class cGameModeManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cGonzagoSystem; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameCameraController* ActiveGameCamera();  // 0x00b3d280
+cGameNounManager* NounManager();  // 0x00b3d300
+cGameModeManager* GameModeManager();  // 0x00b3d320
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00cf0cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -876,6 +887,7 @@ struct cGameTimeManager {
     int  GetPauseGateCount(uint32_t gate);                 // 0x00b320d0
     void TogglePauseGate(uint32_t gate);                   // 0x00b32280
 };
+cGameTimeManager* __cdecl GameTimeManager();               // 0x00b3d380
 struct cGameInputManager {
     uint32_t mPad000[0x110 / 4];                           // +0x000
     int32_t  mField110;                                    // +0x110
@@ -2439,9 +2451,9 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vec3_s00cf_3bf0* pPos)
     FUN_00fd9c60()->mVec = pos;
     mpRollover->Func_E35350();
 
-    SP::GameTimeManager()->DecPauseGate(0x4bf38a6);
-    if (SP::GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
-        SP::GameTimeManager()->TogglePauseGate(0x4bf38a8);
+    GameTimeManager()->DecPauseGate(0x4bf38a6);
+    if (GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
+        GameTimeManager()->TogglePauseGate(0x4bf38a8);
 
     GameInputManager_s00cf_3bf0()->mField110--;
     cCameraControl* cam = GetCameraCtl();

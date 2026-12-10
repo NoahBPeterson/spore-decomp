@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00d60000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cCity.h"
@@ -68,8 +67,10 @@ struct cDramaManager {
     char mPad00[0x6c];
     u32  mMode6c;                             // +0x6c  bit 4 = "idle actives allowed"
 };
+cGameNounManager* __cdecl NounManager();                  // 0x00b3d300
 void*             __cdecl FUN_00d51660();                 // 0x00d51660
 cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
+cPlanetModel*     __cdecl PlanetModel();                  // 0x00b3d350 (0 args)
 struct AnimPlayRes {
     char mPad00[0xc];
     u32  mAnimId;                             // +0x0c
@@ -321,7 +322,7 @@ float FUN_00d61be0(void* a1)
 // @ 0x00d61c20
 bool __cdecl FUN_00d61c20(cSPCreatureBase* c, int, int, int, int, int* st)
 {
-    cGameNounManager* nouns = SP::NounManager();
+    cGameNounManager* nouns = NounManager();
     nouns->GetAvatar();
     cDramaManager* dm = (cDramaManager*)FUN_00d51660();
     if (((u8)(dm->mMode6c >> 4) & 1) == 0)
@@ -410,10 +411,10 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     want.z = wz;
 
     Vec3 surf;
-    SP::PlanetModel()->DirectionToSurfacePosition(&surf, &want);
+    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
 
     Vec3 rnd;
-    SP::PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
 
     cSPCreatureBase* tc = owner->GetTargetAsCreature();
     c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);

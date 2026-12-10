@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "hkVector4.h"
@@ -39,6 +38,10 @@ extern float g_f1569648;   // 0x01569648
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include <intrin.h>
 #include <stddef.h>
+namespace SP { class cPlanetModel; }
+namespace SP {
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 
 // ---- items of slice s00b40a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -944,6 +947,7 @@ virtual void v31();
     char pad[0x48];
     uint32_t flags;                               // +0x50
 };
+cPlanetModel* PlanetModel();                      // 0x00b3d350
 Vec3f* Normalize(Vec3f* out, Vec3f* in);          // 0x00436ce0 (cdecl)
 float Dot3(Vec3f* v);                             // 0x004885d0 (v . v)
 float VectorLength(Vec3f* v);                     // 0x0040ae50
@@ -4067,7 +4071,7 @@ void cSurfaceMover::Update(float dt)
     case 1: {
         Vec3f* pv = &vel;
         if (pv->x != g_ZeroVec.x || pv->y != g_ZeroVec.y || pv->z != g_ZeroVec.z) {
-            cPlanetModel* planet = SP::PlanetModel();
+            cPlanetModel* planet = PlanetModel();
             float scale = planet->GetScale();
             if (onSurface) {
                 Vec3f t1, n1, t2;

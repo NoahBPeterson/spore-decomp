@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ebc58[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cGameEditInputStrategy.h"
 #include "SP/cGameNounManager.h"
@@ -24,6 +22,21 @@ using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
 using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameInputManager; class cGameModeManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cGonzagoSystem; class cIApp; class cPlanetModel; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIApp* App();  // 0x0067dd10
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cGonzagoSystem* GonzagoSystem();  // 0x00b3d230
+cGameViewManager* GameViewManager();  // 0x00b3d240
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cGameNounManager* NounManager();  // 0x00b3d300
+cGameModeManager* GameModeManager();  // 0x00b3d320
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
@@ -188,6 +201,7 @@ extern void* gListSrcC;              // 0x00ace070
 extern void* gListSrcD;              // 0x00b1e500
 extern void  FUN_00b3d3b0(void);
 extern void  FUN_00b3d3b0v(void*);
+extern cObstacleManager* FUN_00b3d3c0(void);
 extern void  FUN_00b3d440(void*);
 extern void  FUN_00b3d440x(void);
 extern void  FUN_00b2ed10(void);
@@ -857,7 +871,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dt)
         FUN_00b2f140();
         FUN_00b3d440x();
         FUN_00b0c1(0);
-        SP::ObstacleManager();
+        FUN_00b3d3c0();
         FUN_00b781d0();
         gEditState_169dca4 = 2;
     } else if (gEditState_169dca4 == 2) {
@@ -880,7 +894,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dt)
         FUN_00b01db0(gm);
         FUN_00b3d440x();
         FUN_00b0b150();
-        SP::ObstacleManager()->Destroy();
+        FUN_00b3d3c0()->Destroy();
         gEditState_169dca4 = 0;
         FUN_00ba0770v(FUN_00b5b820());
     }

@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPCreatureCamera.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
@@ -22,6 +20,11 @@
 #include <new>
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameInputManager; class cIApp; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+cGameInputManager* GameInputManager();  // 0x00b3d250
+}
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
@@ -146,6 +149,8 @@ extern const Vec3  kZeroVec;      // 0x0169deb0  (0,0,0)
 struct cGameNounManager;
 struct cPlanetModel;
 struct cApp;
+cGameNounManager* NounManager();                       // 0x00b3d300
+cPlanetModel* PlanetModel();                           // 0x00b3d350
 cApp*  App();                                          // 0x0067dd10
 void* FUN_0067cab0();                                 // 0x0067cab0
 float* normalized_safe(float* out, const float* v);    // 0x00449c20
@@ -1687,9 +1692,9 @@ float cCreatureCamera::GetPitch(float a, float b)
         b = ((tCamCtrl*)this)->FUN_00d20700(a, b);
     }
 
-    cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
+    cAvatar* avatar = (cAvatar*)NounManager()->GetAvatar();
     if (avatar) {
-        if (SP::PlanetModel()) {
+        if (PlanetModel()) {
             Vec3 pos = *avatar->mLoco.vf2c();
             float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
             float inv = 1.0f / sqrtf(mV48.x * mV48.x + mV48.y * mV48.y + mV48.z * mV48.z + 1e-8f);
@@ -1699,7 +1704,7 @@ float cCreatureCamera::GetPitch(float a, float b)
             scaled.z = (mV48.z * inv) * len;
 
             Vec3 target;
-            ((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(&target, &mV48);
+            ((cPlanetModel*)PlanetModel())->FUN_00b81630(&target, &mV48);
 
             Vec3 d;
             d.x = scaled.x - pos.x;
@@ -1762,7 +1767,7 @@ void cCreatureCamera::FUN_00d21bc0(float x, float y, float z)
 // @ 0x00d21c50
 Vec3* cCreatureCamera::GetAudioAnchorPosition(Vec3* out)
 {
-    cPlanetModel* planet = (cPlanetModel*)SP::PlanetModel();
+    cPlanetModel* planet = (cPlanetModel*)PlanetModel();
     if (planet) {
         planet->DirectionToSurfacePosition(out, &mAudioAnchor);
         return out;
@@ -1810,7 +1815,7 @@ Vec3* FUN_00d21d10(Vec3* out, const Vec3* v, const Vec3* axis, float angle)
 // @ 0x00d21d90
 void cCreatureCamera::UpdateCamera_Free()
 {
-    cAvatar* avatar = (cAvatar*)SP::NounManager()->GetAvatar();
+    cAvatar* avatar = (cAvatar*)NounManager()->GetAvatar();
     cViewer* viewer = (cViewer*)App()->vf58();
     if (avatar && viewer) {
         cLoco* loco = &avatar->mLoco;

@@ -8,8 +8,6 @@ extern "C" void FUN_00b1e500();
 extern "C" void FUN_00cd7d10();
 extern "C" void FUN_00d3d420();
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "Simulator/cCityDisplayStrategy.h"
@@ -25,6 +23,21 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { class cGameInputManager; class cGameNounManager; class cGameTimeManager; class cICheatManager; class cIConfigManager; class cIPropertyManager; class cPlanetModel; class cStarManager; }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+cIConfigManager* ConfigManager();  // 0x0067dd30
+EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
+cICheatManager* CheatManager();  // 0x0067de20
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameInputManager* GameInputManager();  // 0x00b3d250
+cStarManager* StarManager();  // 0x00b3d2a0
+cGameNounManager* NounManager();  // 0x00b3d300
+cPlanetModel* PlanetModel();  // 0x00b3d350
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *GetTriggerMgr();                          // 0x00b3d4d0
@@ -723,12 +736,14 @@ virtual void v1c();
     uint8_t pad04[0x110 - 4];
     int mLockCount;                        // +0x110
 };
+cGameInputManager* GameInputManager_s00cf_d3a0();     // 0x00b3d250
 struct cGameTimeManager {
     void IncPauseGate(uint32_t reason);    // 0x00b32220
 };
+cGameTimeManager* GameTimeManager_s00cf_d3a0();       // 0x00b3d380
 __forceinline void PauseForHint()
 {
-    cGameTimeManager* timeManager = SP::GameTimeManager();
+    cGameTimeManager* timeManager = GameTimeManager_s00cf_d3a0();
     timeManager->IncPauseGate(0x4bf38a7);
 }
 struct cPreloadParams {
@@ -2688,7 +2703,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             if (id == MessageManager()->GetTransitionID("CVG_UnlockUFO")) {
                 gCivModeStrategy->mpInputStrategy->mbFlag = true;
                 PauseForHint();
-                SP::GameInputManager()->mLockCount++;
+                GameInputManager_s00cf_d3a0()->mLockCount++;
                 cCameraManager_s00cf_d3a0* camera = CameraManager();
                 if (camera)
                     camera->mbLocked = false;
@@ -2838,7 +2853,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     case 0x679c40d:
         if (GetCurrentGameMode() == kGameCiv) {
             mpInputStrategy->SetMode(ConfigManager()->GetConfig(0x679b873));
-            SP::GameInputManager()->SetHandler(mpInputStrategy->mHandler, 0, 0);
+            GameInputManager_s00cf_d3a0()->SetHandler(mpInputStrategy->mHandler, 0, 0);
         }
         break;
     }

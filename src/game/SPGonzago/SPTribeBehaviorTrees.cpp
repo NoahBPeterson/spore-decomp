@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_147c2c4[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cCombatant.h"
 #include "SP/cLocomotiveObject.h"
@@ -41,6 +40,11 @@ using EA::UTFWin::Image;
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cBundleManager; class cGameNounManager; }
+namespace SP {
+cBundleManager* BundleManager();  // 0x00b3d2b0
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
