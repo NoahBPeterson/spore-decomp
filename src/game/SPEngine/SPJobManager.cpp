@@ -735,7 +735,7 @@ void cJobManager::PreShutdown()
 // @ 0x0068fda0
 bool cJobManagerExt::GetFreeJob(cJob** ppOut)
 {
-    mMutex.Lock(g_MutexFlags);
+    MutexScopedLock lock(&mMutex);
     cJobData* pJob;
     intrusive_list_node* pFree = &mJobs[SP::kJobStatusFree].mAnchor;
     if (!IsListEmpty(pFree)) {
@@ -772,32 +772,27 @@ bool cJobManagerExt::GetFreeJob(cJob** ppOut)
     }
     *ppOut = pOut;
     bool ok = (pJob != 0);
-    mMutex.Unlock();
     return ok;
 }
 
 // @ 0x0068fed0
 bool cJobManagerExt::IsAffinityInUse(unsigned int affinity)
 {
-    mMutex.Lock(g_MutexFlags);
+    MutexScopedLock lock(&mMutex);
     if (affinity == 0xffffffff && !IsListEmpty(&mJobs[SP::kJobStatusRunning].mAnchor)) {
-        mMutex.Unlock();
         return true;
     }
     for (int i = 0; i < 0x20; ++i) {
         if ((affinity & (1u << i)) && !IsListEmpty(&mReadyList[i].mAnchor)) {
-            mMutex.Unlock();
             return true;
         }
     }
     for (intrusive_list_node* it = mJobs[SP::kJobStatusRunning].mAnchor.mpNext;
          it != &mJobs[SP::kJobStatusRunning].mAnchor; it = it->mpNext) {
         if (static_cast<cJobData*>(it)->mThreadAffinity & affinity) {
-            mMutex.Unlock();
             return true;
         }
     }
-    mMutex.Unlock();
     return false;
 }
 
@@ -845,26 +840,25 @@ void cJobManager::InsertJobByPriority(intrusive_list<cJobData>& list, cJobData& 
 // @ 0x00690050
 cJobLink* cJobManagerExt::GetFreeLink()
 {
-    cJobLink* link = 0;
     intrusive_list_node* pAnchor = &mFreeLinks.mAnchor;
     if (IsListEmpty(pAnchor)) {
-        link = (cJobLink*)EAAllocate(sizeof(cJobLink), "App/cJobManager/cJobLink", 0, 0, 0, 0);
-        if (link == 0)
-            return link;
-    } else {
-        intrusive_list_node* pNode = pAnchor->mpNext;
-        intrusive_list_node* pPrev = pNode->mpPrev;
-        pPrev->mpNext = pAnchor;
-        pAnchor->mpPrev = pPrev;
+        cJobLink* link = (cJobLink*)EAAllocate(sizeof(cJobLink), "App/cJobManager/cJobLink", 0, 0, 0, 0);
+        if (link != 0) {
+            static_cast<JobDependencyNode*>(link)->mpPrev = 0;
+            static_cast<JobDependencyNode*>(link)->mpNext = 0;
+            static_cast<JobDependentNode*>(link)->mpPrev = 0;
+            static_cast<JobDependentNode*>(link)->mpNext = 0;
+        }
+        return link;
+    }
+    intrusive_list_node* pNode = pAnchor->mpPrev;
+    pNode->mpPrev->mpNext = pAnchor;
+    pAnchor->mpPrev = pAnchor->mpPrev->mpPrev;
+    if (pNode != pAnchor) {
         pNode->mpPrev = 0;
         pNode->mpNext = 0;
-        return static_cast<cJobLink*>(static_cast<JobDependencyNode*>(pNode));
     }
-    static_cast<JobDependencyNode*>(link)->mpPrev = 0;
-    static_cast<JobDependencyNode*>(link)->mpNext = 0;
-    static_cast<JobDependentNode*>(link)->mpPrev = 0;
-    static_cast<JobDependentNode*>(link)->mpNext = 0;
-    return link;
+    return static_cast<cJobLink*>(static_cast<JobDependencyNode*>(pNode));
 }
 
 struct JobMutexLock {
@@ -1031,12 +1025,24 @@ void cJobManager::ScheduleJob(cJobData& job)
     }
 }
 
+struct KeepList : intrusive_list_node {
+    KeepList() { mpPrev = this; mpNext = this; }
+    ~KeepList()
+    {
+        intrusive_list_node* p = mpNext;
+        while (p != this) {
+            intrusive_list_node* pNext = p->mpNext;
+            p->mpPrev = 0;
+            p->mpNext = 0;
+            p = pNext;
+        }
+    }
+};
+
 // @ 0x00690630
 void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
 {
-    intrusive_list_node keep;
-    keep.mpPrev = &keep;
-    keep.mpNext = &keep;
+    KeepList keep;
     intrusive_list_node* pList = &job.mDependents.mAnchor;
     while (!IsListEmpty(pList)) {
         cJobLink* pLink = static_cast<cJobLink*>(static_cast<JobDependentNode*>(pList->mpPrev));
@@ -1050,18 +1056,14 @@ void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
                 intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
                 UnlinkNode(pSelf);
                 AppendTail(&mFreeLinks.mAnchor, pSelf);
-                FailJob(*dep);
+                if (IsListEmpty(&dep->mDependencies.mAnchor) && dep->mStatus == SP::kJobStatusWaiting)
+                    ScheduleJob(*dep);
             }
         } else {
             intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
             UnlinkNode(pSelf);
             AppendTail(&mFreeLinks.mAnchor, pSelf);
-            if (weakOnly) {
-                if (IsListEmpty(&dep->mDependencies.mAnchor) && dep->mStatus == SP::kJobStatusWaiting)
-                    ScheduleJob(*dep);
-            } else {
-                FailJob(*dep);
-            }
+            FailJob(*dep);
         }
     }
     while (!IsListEmpty(&keep)) {
@@ -1069,13 +1071,12 @@ void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
         UnlinkNode(pNode);
         AppendTail(pList, pNode);
     }
-    ClearList(&keep);
 }
 
 // @ 0x006907e0
 void cJobManagerExt::QueueJobUnderLock(cJobData* job)
 {
-    mMutex.Lock(g_MutexFlags);
+    MutexScopedLock lock(&mMutex);
     if (job->mStatus == SP::kJobStatusSuspended) {
         job->AddRef();
         if (IsListEmpty(&job->mDependencies.mAnchor)) {
@@ -1087,24 +1088,22 @@ void cJobManagerExt::QueueJobUnderLock(cJobData* job)
             AppendTail(&mJobs[SP::kJobStatusWaiting].mAnchor, pNode);
         }
     }
-    mMutex.Unlock();
 }
 
 // @ 0x006908a0
 void cJobManager::PromoteJobPriorityUnderLock(cJobData& job, int priority)
 {
+    job.mRealPriority = priority;
     if (job.mStatus == SP::kJobStatusReady) {
         intrusive_list_node* pNode = static_cast<intrusive_list_node*>(&job);
         UnlinkNode(pNode);
-        job.mStatus = SP::kJobStatusWaiting;
         AppendTail(&mJobs[SP::kJobStatusWaiting].mAnchor, pNode);
+        job.mStatus = SP::kJobStatusWaiting;
         ScheduleJob(job);
     }
-    job.mRealPriority = priority;
-    intrusive_list_node* pAnchor = &job.mDependents.mAnchor;
+    intrusive_list_node* pAnchor = &job.mDependencies.mAnchor;
     for (intrusive_list_node* it = pAnchor->mpNext; it != pAnchor; it = it->mpNext) {
-        cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(it));
-        cJobData* dep = link->mpDependent;
+        cJobData* dep = static_cast<cJobLink*>(static_cast<JobDependencyNode*>(it))->mpDependency;
         if (dep->mRealPriority < job.mRealPriority)
             PromoteJobPriorityUnderLock(*dep, job.mRealPriority);
     }
@@ -1241,7 +1240,7 @@ void cJobManager::FailNonRunnableJobs()
 // @ 0x00691260
 void cJobManager::AddJobDependency(cJobData& dependent, cJobData& dependency, bool weak)
 {
-    mMutex.Lock(g_MutexFlags);
+    MutexScopedLock lock(&mMutex);
     switch (dependent.mStatus) {
     case SP::kJobStatusSuspended:
     case SP::kJobStatusWaiting:
@@ -1270,7 +1269,6 @@ void cJobManager::AddJobDependency(cJobData& dependent, cJobData& dependency, bo
     default:
         break;
     }
-    mMutex.Unlock();
 }
 
 // @ 0x00691380
