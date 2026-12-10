@@ -8,6 +8,7 @@ extern "C" char g_1468e20[];
 extern "C" char g_1468e90[];
 extern "C" char g_1567e48[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVehicle.h"
 #include "SP/cGameNounManager.h"
@@ -238,8 +239,6 @@ struct cCityWalls {
 // ---- items of slice s00beb6d0 end
 
 // ---- items of slice s00bec890 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl EastlDelete(void* p);                                    // 0x00f47380
 void  __fastcall FUN_00c8a420(void* p);                                           // 0x00c8a420
 extern "C" void* __cdecl FUN_00b184c0(void* p);                                   // 0x00b184c0
 extern "C" void  FUN_00bec790();                                                  // 0x00bec790
@@ -910,7 +909,6 @@ typedef unsigned char u8;
 void* __cdecl SP_NounManager();                        // 0x00b3d300
 void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
 void* __cdecl SP_MessageServer();                      // 0x0067dcc0
-void* __cdecl EA_Allocate(unsigned n, const char* tag, int a, int b, int c, int d); // 0x00f473a0
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
@@ -1231,7 +1229,7 @@ struct IReleasable { virtual void v0(); virtual void Destroy(); };
 static inline void ReleaseThis(void* o) { if (o) ((IReleasable*)o)->Destroy(); }
 static inline void FreeVec(int p)
 {
-  if (p != 0 && *(int*)(p - 4) != 0) EastlDelete((void*)p);
+  if (p != 0 && *(int*)(p - 4) != 0) operator delete[]((void*)p);
 }
 void S::FUN_00bec890()
 {
@@ -1521,12 +1519,12 @@ void S::FUN_00bed200(unsigned n, void* pos, void* val)
     unsigned need = used + n;
     if (need < nc) need = nc;
     int* nb = 0;
-    if (need != 0) nb = (int*)EastlNew(need * 0xc, "Simulator", 0, 0, (const char*)ALLOC_H, 0xd1);
+    if (need != 0) nb = (int*)operator new[](need * 0xc, "Simulator", 0, 0, (const char*)ALLOC_H, 0xd1);
     int first = (int)FUN_00a11310((void*)a[0], pos, nb);
     FUN_006e5760((void*)first, (int)n, val);
     int second = (int)FUN_00a11310(pos, (void*)a[1], (void*)(first + n * 0xc));
     int oldp = a[0];
-    if (oldp != 0 && oldp != a[4]) EastlDelete((void*)oldp);
+    if (oldp != 0 && oldp != a[4]) operator delete[]((void*)oldp);
     a[0] = (int)nb;
     a[1] = second;
     a[2] = (int)nb + need * 0xc;
@@ -1571,7 +1569,7 @@ void S::FUN_00bed460()
   // original implementation to keep behaviour identical.
   void* base = *(void**)0x0167a60c;
   if (base == 0) {
-    void* p = EastlNew(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+    void* p = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
     if (p != 0) FUN_00ae5c30(p);
     *(void**)0x0167a60c = p;
   }
@@ -2130,7 +2128,7 @@ void CStub::FUN_00befc40(CivObject* src)
     if (m274 == 0) {
         void* ms = SP_MessageServer();
         (**(void(__thiscall**)(void*, void*, int))(*(void***)ms + 0x20 / 4))(ms, (char*)this + 0x38, 0x20c089c);
-        void* p = EA_Allocate(0x220, g_13f09b4, 0, 0, 0, 0);
+        void* p = operator new[](0x220, g_13f09b4, 0, 0, 0, 0);
         if (p) ((CtorStub*)p)->CityMusic_ctor();
         if (p != m274) {
             if (p) ((RefObj*)p)->AddRef();
@@ -2145,7 +2143,7 @@ void CStub::FUN_00befc40(CivObject* src)
 void* SimSingletonAccessor_00befd30()
 {
     if (g_167a60c == 0) {
-        CtorStub* p = (CtorStub*)EA_Allocate(0xc8, g_145f924, 0, 0, 0, 0);
+        CtorStub* p = (CtorStub*)operator new[](0xc8, g_145f924, 0, 0, 0, 0);
         if (p) {
             g_167a60c = p->SimSingleton_ctor();
             return *(void**)((char*)g_167a60c + 0xac);

@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsMeshData.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
@@ -19,9 +20,7 @@ extern signed char g_PrimTab90[12]; // 0x0140cf90
 extern signed char g_PrimTab9c[12]; // 0x0140cf9c
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 typedef unsigned int size_t_;
-void* operator_new(size_t_ n, const char* name, int, int, const char* file, int line);   // 0x00f473a0
-void  operator_delete__(void* p);                                                         // 0x00f47380
-#define NEW_ARRAY_BYTES(n) operator_new((n), "Graphics", 0, 0, \
+#define NEW_ARRAY_BYTES(n) operator new[]((n), "Graphics", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL\\allocator.h", 0xd1)
 int*  CopyInts(int* first, int* last, int* dest);                 // 0x007eb060 (uninitialized_copy)
 int*  CopyBackwardInts(int* first, int* last, int* destEnd);      // 0x00c16090 (copy_backward)
@@ -756,7 +755,7 @@ void VecInt::DoInsertValues(int* position, unsigned n, const int* value)
         UInitFillNI(pNewEnd, n, value);
         pNewEnd = UInitCopyI(position, mpEnd, pNewEnd + n);
         if (mpBegin && mpBegin != mpFixed)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -795,7 +794,7 @@ void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluste
         UninitFillNFC(pNewEnd, n, value, position);
         pNewEnd = UninitCopy3FC(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

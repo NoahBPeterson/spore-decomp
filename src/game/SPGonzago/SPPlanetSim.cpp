@@ -587,7 +587,6 @@ bool WriteSTLSequenceT(cOutStream* pStream, const cBuildingList* pBuildings);  /
 
 // ---- items of slice s00ff11c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
-void __cdecl operator_delete_array(void* p);      // 0x00f47380
 void* __cdecl memcpy_fn(void* dst, const void* src, unsigned int n);   // 0x011e0744
 struct cWString {
     void* mpBegin;                 // 0x00
@@ -1551,7 +1550,6 @@ struct cOrnamentDataA_s00ff_1290 {
 // ---- items of slice s00ff1290 end
 
 // ---- items of slice s00ff13c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl operator_delete_arr(void* p);
 struct Sim_s00ff_13c0 {                    // size 0xa8
     char  pad00[0x40];                     // +0x00
     void* mpData40;                        // +0x40  range A, start
@@ -1574,7 +1572,6 @@ struct Sim_s00ff_13c0 {                    // size 0xa8
 
 // ---- items of slice s00ff1450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl EAAllocate(uint size, const char* name, int, int, const char* file, int line); // 0x00f473a0
-void  __cdecl operator_delete__(void* p);                            // 0x00f47380
 struct HandleVec {                                                   // 3 pointers, 4-byte elements
     int* mpBegin_00;                                                 // +0x00
     int* mpEnd_04;                                                   // +0x04
@@ -1605,7 +1602,6 @@ struct cOrnamentDataA_s00ff_1530 {
     float mF08;                    // 0x08
     cOrnamentTail_s00ff_1530 mTail;           // 0x0c
 };
-void* AllocateBlocks(uint32_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void FreeArray(void* p);                                                                          // 0x00f47380
 cOrnamentDataA_s00ff_1530* CopyOrnamentRange(cOrnamentDataA_s00ff_1530* first, cOrnamentDataA_s00ff_1530* last, cOrnamentDataA_s00ff_1530* dest); // 0x00ff1290
 static const char* const kAllocName = "cOrnamentDataA";
@@ -1622,7 +1618,6 @@ struct OrnamentVector {
 
 // ---- items of slice s00ff1650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl EAAllocate(uint size, const char* name, int a, int b, int file, int line); // 0x00f473a0
-void  __cdecl EASTL_allocator_deallocate(void* p);                                        // 0x00f47380
 struct TElement {
     float mf00, mf04, mf08, mf0c;   // +0x00
     float mf10, mf14, mf18, mf1c;   // +0x10
@@ -1650,7 +1645,7 @@ struct ElemVec {
     void DoFree(TElement* p)
     {
         if (p && ((int*)p)[-1])
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
     }
     void insert(TElement* position, const TElement& value);
 };
@@ -1695,7 +1690,7 @@ struct OrnamentVec {
     void DoFree(TElement_s00ff_18a0* p)
     {
         if (p && ((int*)p)[-1])
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
     }
     void insert(TElement_s00ff_18a0* position, const TElement_s00ff_18a0& value);
 };
@@ -2429,19 +2424,19 @@ cOrnamentDataA_s00ff_1290* CopyOrnamentRange(cOrnamentDataA_s00ff_1290* first, c
 void __thiscall Sim_s00ff_13c0::Release()
 {
     if (mpBlockA4 && ((int*)mpBlockA4)[-1] != 0)
-        operator_delete_arr(mpBlockA4);
+        operator delete[](mpBlockA4);
     if (mpBlock90 && ((int*)mpBlock90)[-1] != 0)
-        operator_delete_arr(mpBlock90);
+        operator delete[](mpBlock90);
     if (mpBlock7c && ((int*)mpBlock7c)[-1] != 0)
-        operator_delete_arr(mpBlock7c);
+        operator delete[](mpBlock7c);
 
     int bytesB = (int)((char*)mpData58 - (char*)mpData50);
     if ((bytesB & ~1) > 2 && mpData50)
-        operator_delete_arr(mpData50);
+        operator delete[](mpData50);
 
     int bytesA = (int)((char*)mpData48 - (char*)mpData40);
     if ((bytesA & ~1) > 2 && mpData40)
-        operator_delete_arr(mpData40);
+        operator delete[](mpData40);
 }
 
 // @ 0x00ff1450
@@ -2456,7 +2451,7 @@ void HandleVec::reserve(unsigned newCap)
     for (int* q = mpBegin_00; q != end; ++q, ++d)
         if (d) *d = *q;
     if (mpBegin_00 && mpBegin_00[-1] != 0)
-        operator_delete__(mpBegin_00);
+        operator delete[](mpBegin_00);
     int n = mpEnd_04 - mpBegin_00;
     mpBegin_00 = p;
     mpEnd_04 = p + n;
@@ -2483,7 +2478,7 @@ void OrnamentVector::reserve(uint32_t n)
     if (n <= (uint32_t)(mpCapacity - mpBegin))
         return;
 
-    cOrnamentDataA_s00ff_1530* p = n ? (cOrnamentDataA_s00ff_1530*)AllocateBlocks(n * sizeof(cOrnamentDataA_s00ff_1530),
+    cOrnamentDataA_s00ff_1530* p = n ? (cOrnamentDataA_s00ff_1530*)operator new[](n * sizeof(cOrnamentDataA_s00ff_1530),
                                                             kAllocName,
                                                             0, 0,
                                                             kAllocFile,
@@ -2606,7 +2601,7 @@ void cCivData::EraseCity(int index)
     cCityData* city = mpCities3c[index];
     if (city != 0) {
         city->~cCityData();
-        operator_delete_array(city);
+        operator delete[](city);
     }
     mpCities3c[index] = mpCitiesEnd40[-1];
     --mpCitiesEnd40;
@@ -2621,7 +2616,7 @@ void cCivData::EraseValue(int value)
         ++first;
     if (first != mpValuesEnd2c) {
         if (value != 0)
-            operator_delete_array((void*)value);
+            operator delete[]((void*)value);
         int* next = first + 1;
         if (next < mpValuesEnd2c)
             memcpy_fn(first, next, (unsigned int)((char*)mpValuesEnd2c - (char*)next));

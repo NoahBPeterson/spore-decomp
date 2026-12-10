@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const float kFMConstraintTolerance = 1e-5f;
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIFeedEdit.h"
 #include "SP/cSPUIFeedEditAssetView.h"
@@ -61,7 +62,6 @@ extern uint32_t g_feedKey2;   // 0x0140041c
 extern uint32_t g_feedTable[24];  // 0x01400480
 extern char g_animTargetVtbl[];                 // 0x013f6400
 extern char g_animTargetVtbl2[];                // 0x013f63fc
-void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 void  __cdecl EASTL_allocator_deallocate(void* p);                                                                                 // 0x00f47380
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct IWindow_s0065_f970 {
@@ -1100,7 +1100,7 @@ void __cdecl cSPUIFeedFilter_ReloadCallback(FeedFilterB* self, void* a, char b)
 // @ 0x0065fbc0
 Node14* __stdcall CloneNode14(const Node14* src)
 {
-    Node14* p = (Node14*)EASTL_allocator_allocate(0x14, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    Node14* p = (Node14*)operator new[](0x14, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
     if (p) {
         p->a = src->a;
         p->b = src->b;
@@ -1685,7 +1685,7 @@ __declspec(noinline) E34* Vec34::FUN_006614d0(E34* pos, E34* value)
     unsigned n = (unsigned)(end - v->begin);
     unsigned nc = n ? n * 2 : 1;
     E34* buf = 0;
-    if (nc) buf = (E34*)EASTL_allocator_allocate(nc * 0x34, kEditorAllocName, 0, 0,
+    if (nc) buf = (E34*)operator new[](nc * 0x34, kEditorAllocName, 0, 0,
                                                 kEastlAllocFile, 0xd1);
     if (buf) {
         E34* p = (E34*)Fun0066_0b30(v->begin, pos, buf);
@@ -2065,7 +2065,7 @@ void FeedList::FUN_006625f0(int* param2, void* param3)
     }
     m14 = (int)param3;
     m18 = (int)param3;
-    cSPUILayout_s0066_1d10* nl = (cSPUILayout_s0066_1d10*)EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
+    cSPUILayout_s0066_1d10* nl = (cSPUILayout_s0066_1d10*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
     if (nl) nl = nl->Construct();
     cSPUILayout_s0066_1d10* old = mLayout64;
     if (nl != old) {

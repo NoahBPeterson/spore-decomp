@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPResourceAsync.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
@@ -122,7 +123,6 @@ static inline bool KeyLess3(unsigned a0, unsigned a1, unsigned a2,
     return a1 < b1;
 }
 extern "C" void* F_926020(int, const char*, int, int, int, int);   // 0x926020 zone new
-extern "C" void* F_f473a0(int, const char*, int, int, int, int);   // 0xf473a0 eastl/EA alloc
 extern "C" void  F_6aec50(void);                                   // 0x6aec50 continuation
 extern "C" void* F_921580(void*);                                  // 0x921580 RBTreeIncrement
 extern "C" void  F_9216a0(void*, void*, void*, int);               // 0x9216a0 RBTreeInsert
@@ -529,7 +529,7 @@ char __fastcall FUN_006aee60(void* self, int, void* job)
         }
     }
     if (local != 0) {
-        void* mem2 = F_f473a0(0x24, "App/AsyncRequest/MemoryStream", 0, 0, 0, 0);
+        void* mem2 = operator new[](0x24, "App/AsyncRequest/MemoryStream", 0, 0, 0, 0);
         void* s = mem2 ? F_93c270(mem2, 0, local, arg, "App/SimpleAsync/StreamToMemory") : 0;
         void* d = *(void**)((char*)self + 0x10);
         void* old = *(void**)((char*)d + 0x0c);       // AsyncData::mpStream
@@ -586,7 +586,7 @@ char __fastcall FUN_006af150(void* self, int, AsyncKey* key, void** out, void* c
     Mutex2* mutex = (Mutex2*)((char*)self + 0x10);
     mutex->Lock((void*)0x1409448);
     void* obj = 0;
-    void* mem = F_f473a0(0x10, "Resource/Async", 0, 0, 0, 0);
+    void* mem = operator new[](0x10, "Resource/Async", 0, 0, 0, 0);
     if (mem) obj = F_6ae510(mem, 0, ctorArg);
     if (obj)
         ((void(__fastcall*)(void*, int))(*(void***)obj)[0])(obj, 0);      // AddRef

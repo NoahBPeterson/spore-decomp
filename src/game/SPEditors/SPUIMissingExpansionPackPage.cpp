@@ -9,6 +9,7 @@ extern "C" char g_1400934[];
 extern "C" char g_1400944[];
 extern "C" void FUN_00623f40();
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 
@@ -27,7 +28,6 @@ typedef void   (__thiscall *FnV1)(void*);
 typedef void   (__thiscall *FnV2ii)(void*, int, int);
 typedef int    (__thiscall *FnVi2ii)(void*, int, int);
 typedef void*  (__thiscall *FnV0)(void*);
-void DeleteObj(void* p);                 // 0x00f47380: operator delete
 struct FrameSet {
     void  Ctor(void* factory);                                   // 0x00996cc0
     void  Dtor();                                                // 0x009968a0
@@ -129,7 +129,7 @@ MissingPage* MissingPage::Destroy(unsigned flags)
     ((FrameSet*)((char*)this + 0xc))->Dtor();
     *(void**)((char*)this + 4) = (void*)g_13ec458;
     *(void**)this = (void*)g_13eb938;
-    if (flags & 1) DeleteObj(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

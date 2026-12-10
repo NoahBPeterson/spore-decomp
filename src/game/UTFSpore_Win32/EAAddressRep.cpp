@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAAddressRep.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
@@ -22,9 +23,6 @@ template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ?
 // ---- items of slice s00919620 end
 
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(size_t nSize, const char* pName, int nFlags, int nAlign,
-                                      const char* pFile, int nLine);    // 0x00f473a0
-extern "C" void  operator_delete_array(void* pBlock);                   // 0x00f47380
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 extern const char gEastlAllocatorFile[];    // 0x013ebb38 ".../EASTL/allocator.h"
@@ -202,7 +200,7 @@ inline void* __cdecl operator new(unsigned int, void* p)
 void cAddressRepLookupSet::PushBack(void* pValue)
 {
     cLookupNode* pHead = &mListHead;
-    cLookupNode* pNode = (cLookupNode*)operator_new(0x0c, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
+    cLookupNode* pNode = (cLookupNode*)operator new[](0x0c, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
     if (&pNode->mpValue) pNode->mpValue = pValue;
     pNode->mpNext = pHead;
     pNode->mpPrev = pHead->mpPrev;
@@ -335,7 +333,7 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         char* pText;
         char* pTextEnd;
         if ((uint32_t)(nSize + 1) > 1) {
-            pText = (char*)operator_new(nSize + 1, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
+            pText = (char*)operator new[](nSize + 1, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
             pTextEnd = pText + nSize + 1;
         } else {
             pText = (char*)gEmptyString16;
@@ -367,7 +365,7 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
             }
             pCur = pNext;
         }
-        if (pTextEnd - pText > 1 && pText) operator_delete_array(pText);
+        if (pTextEnd - pText > 1 && pText) operator delete[](pText);
     }
     stream.Destruct();
     if (nResult == 0) {
@@ -396,7 +394,7 @@ void cAddressRepCache::DoInsert(void** ppIter, const cHashNode* pSource, uint32_
 
     uint32_t aRebuild[2];
     ((cRehashPolicy*)&mfMaxLoadFactor)->DoRebuild(aRebuild, mnBucketCount, mnElementCount, 1);
-    cHashNode* pNew = (cHashNode*)operator_new(0x4c, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
+    cHashNode* pNew = (cHashNode*)operator new[](0x4c, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
     if (pNew) pNew->CopyFrom(pSource);
     pNew->mpNext = 0;
     (void)bFlag;
@@ -442,11 +440,11 @@ void cAddressRepCache::DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount)
             do {
                 cWString* s = pBlock - 1;
                 int nBytes = (int)((char*)s->mpEnd - (char*)s->mpBegin);
-                if (nBytes > 1 && s->mpBegin) operator_delete_array(s->mpBegin);
+                if (nBytes > 1 && s->mpBegin) operator delete[](s->mpBegin);
                 --pBlock;
                 --k;
             } while (k >= 0);
-            operator_delete_array(pNode);
+            operator delete[](pNode);
             pNode = pNext;
         }
         ppBuckets[i] = 0;
@@ -507,12 +505,12 @@ cAddressRepCache::~cAddressRepCache()
     cLookupNode* pNode = mLookupSet.mListHead.mpNext;
     while (pNode != &mLookupSet.mListHead) {
         cLookupNode* pNext = pNode->mpNext;
-        operator_delete_array(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
-    if (mnBucketCount > 1) operator_delete_array(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
 }
 
 // @ 0x0091b0f0
@@ -535,7 +533,7 @@ uint32_t cAddressRepCache::GetAddressRep(uint32_t nMask, const void* const& pKey
         for (int k = 3; k >= 0; k--) {
             cWString* s = &aTemp[k].mBlocks[0];
             int nBytes = (int)((char*)s->mpEnd - (char*)s->mpBegin);
-            if (nBytes > 1 && s->mpBegin) operator_delete_array(s->mpBegin);
+            if (nBytes > 1 && s->mpBegin) operator delete[](s->mpBegin);
         }
     }
 

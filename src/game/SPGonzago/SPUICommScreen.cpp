@@ -1020,7 +1020,6 @@ struct ResourceKey {
     ResourceKey(const ResourceKey& k) : instanceID(k.instanceID), typeID(k.typeID), groupID(k.groupID) {}
 };
 struct ColorRGB { float r, g, b; };
-void __cdecl ea_delete(void* p);   // 0x00f47380
 struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1030,7 +1029,7 @@ struct string16 {
     ~string16()
     {
         if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            ea_delete(mpBegin);
+            operator delete[](mpBegin);
     }
     string16& operator=(const string16& x)
     {

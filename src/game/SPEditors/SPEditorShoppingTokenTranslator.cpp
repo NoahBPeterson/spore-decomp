@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorShoppingTokenTranslator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include "EA/UTFWin/IWindow.h"
@@ -16,7 +17,6 @@
 #include <intrin.h>
 
 // ---- items of slice s005cbfd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern char    vtbl_013f8798[];
 extern wchar_t g_01667bac[2];
 class cStringTokenTranslator {
@@ -92,11 +92,11 @@ cSPEditorShoppingTokenTranslator::~cSPEditorShoppingTokenTranslator()
   mpVftable = vtbl_013f8798;
   _ReadWriteBarrier();
   if (((int)((char*)mStr3.mpCap - (char*)mStr3.mpBegin) & ~1) > 2 && mStr3.mpBegin)
-    EASTL_allocator_deallocate(mStr3.mpBegin);
+    operator delete[](mStr3.mpBegin);
   if (((int)((char*)mStr2.mpCap - (char*)mStr2.mpBegin) & ~1) > 2 && mStr2.mpBegin)
-    EASTL_allocator_deallocate(mStr2.mpBegin);
+    operator delete[](mStr2.mpBegin);
   if (((int)((char*)mStr1.mpCap - (char*)mStr1.mpBegin) & ~1) > 2 && mStr1.mpBegin)
-    EASTL_allocator_deallocate(mStr1.mpBegin);
+    operator delete[](mStr1.mpBegin);
 }
 
 // @ 0x005ccc90

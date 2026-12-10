@@ -1,6 +1,7 @@
 // src/game/SPBake/SPEditorPaintTheme.cpp -- SP::cSPEditorPaintTheme and supporting container instantiations.
 // Object file: SPBake/SPEditorPaintTheme.obj. Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorPaintTheme.h"
 #include "SP/tSPEditorPaint.h"
@@ -53,11 +54,9 @@ extern "C" void ClearClosestRegions(eastl::vector<int, eastl::sp_vector_allocato
 extern "C" void PushClosestRegion(int* value);                                                      // 0x004b5xxx
 extern "C" void AssignRbTreeIterator(void* treeNode);                                               // 0x00566c50
 extern "C" void* __cdecl MemoryMove(void* dst, const void* src, uint32_t n);                        // 0x011e0744 (CRT memmove)
-void __cdecl EASTL_allocator_deallocate(void* p);                                                   // 0x00f47380
 void* operator new(size_t, const char*, int, int, int, int);                                        // 0x00f473a0
-void* __cdecl EAAllocate(unsigned int n, const char* tag, int a, int b, int c, int d);                // 0x00f473a0
 inline void* operator new(unsigned int, void* p) { return p; }
-inline void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+inline void operator delete(void* p) { operator delete[](p); }
 
 extern void* g_vtbl_EditorResource;
 extern void* g_vtbl_BakeSprites;
@@ -444,7 +443,7 @@ struct SpVectorAlloc : public eastl::sp_vector_allocator {
     {
         if (static_cast<uint32_t*>(p)[-1]) {
             void* pBlock = p;
-            EASTL_allocator_deallocate(pBlock);
+            operator delete[](pBlock);
         }
     }
 };
@@ -456,14 +455,14 @@ struct FixedVectorAlloc {
     void deallocate(void* p, uint32_t)
     {
         if (p != mpPoolBegin) {
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
         }
     }
 };
 void* __cdecl allocate_memory(FixedVectorAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 struct NodeAlloc : public eastl::allocator {
-    void deallocate(void* p, uint32_t) { void* pBlock = p; EASTL_allocator_deallocate(pBlock); }
+    void deallocate(void* p, uint32_t) { void* pBlock = p; operator delete[](pBlock); }
 };
 void* __cdecl allocate_memory(NodeAlloc& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset); // 0x0042dee0
 
@@ -836,13 +835,13 @@ template void NukeTree::DoNuke(NukeTree::node_type*);
 struct Deletable {
     virtual void Destroy0();
     virtual void Destroy();
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 
 struct DeletablePtr {
     Deletable* p;
     ~DeletablePtr() { if (p) p->Destroy(); }
-    static void operator delete(void* q) { EASTL_allocator_deallocate(q); }
+    static void operator delete(void* q) { operator delete[](q); }
 };
 
 struct DeletablePtrRange {
@@ -1726,7 +1725,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* mod
     EA::Random::RandomLinearCongruential rng(0xffffffffu);
     rng.SetSeed(seed);
     SkinEffectKeyVec sets[3];
-    PaletteCursorRef cursor(new(EAAllocate(0x20, kEditorAllocName, 0, 0, 0, 0)) PaletteCursor());
+    PaletteCursorRef cursor(new(operator new[](0x20, kEditorAllocName, 0, 0, 0, 0)) PaletteCursor());
     if (!cursor.mp)
         return false;
 
@@ -2149,7 +2148,7 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
             pTemp->Release();
         }
         if (mgr->GetResource(key, &stream, 0, 0, 0, 0)) {
-            LoadedEditorModel* model = new(EAAllocate(0xe0, kEditorAllocName, 0, 0, 0, 0)) LoadedEditorModel;
+            LoadedEditorModel* model = new(operator new[](0xe0, kEditorAllocName, 0, 0, 0, 0)) LoadedEditorModel;
             if (model)
                 model->mRefCount.AddRef();
             if (model->LoadFromBinary(stream)) {

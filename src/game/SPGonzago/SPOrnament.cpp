@@ -456,7 +456,6 @@ struct IQuery {
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
-extern "C" void  __cdecl operator_delete_array(void* pBlock);                                                          // 0x00f47380
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern char g_varListBase[];        // 0x0157a9e0
@@ -490,7 +489,7 @@ public:
     {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
     void DoDestroyValues(tRefPtr* pBegin, tRefPtr* pEnd);   // 0x005f3680
 };
@@ -505,7 +504,7 @@ public:
     ~tUIntVector_s00c8_d800()
     {
         if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct tGameDataBase {              // first base subobject (vtable at +0x00)
@@ -1116,7 +1115,7 @@ void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tA
         uint32_t nBytes = nCount * sizeof(tAnalysisInfo);
         void* pEnd = FUN_007ec550(pPosition, mpEnd, (uint32_t)((uint8_t*)pMid + nBytes));
         if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = (tAnalysisInfo*)pEnd;
         mpCapacity = (tAnalysisInfo*)((uint8_t*)pNew + nCapacity * sizeof(tAnalysisInfo));

@@ -163,9 +163,6 @@ void*  __stdcall FUN_00401090(void* key);                        // 0x00401090
 float  __cdecl FUN_004d12a0(void* a);                            // 0x004d12a0
 void*  __cdecl FUN_00c028b0(void* a, int b);                     // 0x00c028b0
 void   __cdecl FUN_00881ea0(double v, void* buf, int a, int b);  // 0x00881ea0
-void*  __cdecl operator_new_sp(unsigned size, const char* name,
-                               int a, int b, int c, int d);       // 0x00f473a0
-void   __cdecl operator_delete(void* p);                         // 0x00f47380
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
     void* f_004df550();                  // 0x004df550
@@ -1035,7 +1032,7 @@ cSimOwner::cSimOwner()
     mbFieldBC = 0;
     ((MC*)((char*)this + 0x10))->f_0093a1a0(4);
 
-    cSimOwner* p = (cSimOwner*)operator_new_sp(0x5c, "Simulator", 0, 0, 0, 0);
+    cSimOwner* p = (cSimOwner*)operator new[](0x5c, "Simulator", 0, 0, 0, 0);
     if (p == 0)
         p = 0;
     else
@@ -1068,7 +1065,7 @@ void* cSimOwner::Destroy(int flags)
     mpVtbl2 = (void*)g_13eb394;
     mpVtbl  = (void*)g_13eb938;
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 

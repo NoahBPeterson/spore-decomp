@@ -7,6 +7,7 @@ extern "C" char g_14422a4[];
 extern "C" char g_14422e0[];
 extern "C" char g_14422f8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/graphics/BuildState.h"
 #include "EA/Stopwatch.h"
@@ -64,9 +65,6 @@ extern void* g_16f6568;         // shader state object pointer
 // ---- items of slice s00962ff0 end
 
 // ---- items of slice s00966b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl FUN_00f47380(void* p);                            // 0xf47380
-extern "C" void* __cdecl FUN_00f473a0(uint32_t size, const char* name,
-                                       int, int, int, int);                // 0xf473a0
 static inline const uint32_t& max_u32(const uint32_t& a, const uint32_t& b)
 {
     return a < b ? b : a;
@@ -322,7 +320,7 @@ void S_9676f0::m(uint32_t param_2, const char* param_3)
     if (this_[1] - base == param_2)
         return;
     if (base != 0) {
-        FUN_00f47380((void*)base);
+        operator delete[]((void*)base);
         this_[3] = 0;
         this_[2] = 0;
         this_[1] = 0;
@@ -331,7 +329,7 @@ void S_9676f0::m(uint32_t param_2, const char* param_3)
     if (param_2 > 0) {
         if (param_3 == 0)
             param_3 = "UTFWin/CircularAllocator";
-        void* p = FUN_00f473a0(param_2, param_3, 0, 0, 0, 0);
+        void* p = operator new[](param_2, param_3, 0, 0, 0, 0);
         this_[0] = (uint32_t)p;
         this_[1] = (uint32_t)p + param_2;
         this_[3] = (uint32_t)p;
@@ -368,7 +366,7 @@ uint32_t* S_9677d0::m(uint32_t param_2)
         return this_;
     if (!(param_2 > 0))
         return this_;
-    void* p = FUN_00f473a0(param_2, "UTFWin/CircularAllocator", 0, 0, 0, 0);
+    void* p = operator new[](param_2, "UTFWin/CircularAllocator", 0, 0, 0, 0);
     this_[0] = (uint32_t)p;
     this_[1] = (uint32_t)p + param_2;
     this_[3] = (uint32_t)p;
@@ -399,12 +397,12 @@ void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
         if (cap == 0)
             nb = 0;
         else
-            nb = (unsigned char*)FUN_00f473a0(cap << 5, "EASTL", 0, 0, 0, 0xd1);
+            nb = (unsigned char*)operator new[](cap << 5, "EASTL", 0, 0, 0, 0xd1);
         unsigned char* mid = (unsigned char*)FUN_00c033a0((void*)v[0], pos, nb);
         FUN_00898550(mid, n, val);
         unsigned char* tail = (unsigned char*)FUN_00c033a0(pos, (void*)v[1], mid + n * 0x20);
         if (v[0] != 0 && *(int*)((char*)v[0] - 4) != 0)
-            FUN_00f47380((void*)v[0]);
+            operator delete[]((void*)v[0]);
         v[0] = (unsigned)nb;
         v[1] = (unsigned)tail;
         v[2] = (unsigned)(nb + cap * 0x20);

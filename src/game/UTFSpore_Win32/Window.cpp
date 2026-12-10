@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/Window.cpp -- EA::UTFWin::Window and cGetChildWindowCache.
 // Object file: UTFSpore_Win32/Window.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <stddef.h>
@@ -51,7 +52,6 @@ extern "C" wchar_t sEmptyStringBuf[];                                           
 extern "C" wchar_t sEmptyStringEnd[];                                                   // 0x01667bae
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
-extern "C" void* __cdecl operator_new_size(unsigned int, const char*, int, int, const char*, int);
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern EA::Allocator::ICoreAllocator* GetDefaultUTFWinAllocator();                      // 0x009512c0
 extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
@@ -832,7 +832,7 @@ struct UserDataEntry {
 };
 UserDataNode* __stdcall AllocUserDataNode(UserDataEntry* entry)
 {
-  UserDataNode* node = static_cast<UserDataNode*>(operator_new_size(
+  UserDataNode* node = static_cast<UserDataNode*>(operator new[](
       0xc, "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1));

@@ -1,6 +1,7 @@
 // src/game/SPBake/SPSkinnerPaintSystem.cpp
 // Object file: SPBake/SPSkinnerPaintSystem.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "sse_helpers.h"
@@ -112,7 +113,6 @@ extern void* gPaintSystemRefVtbl;                                           // 0
 extern void* gRefCountBaseVtbl;                                             // 0x013ef094
 extern void* gHandlerBaseVtbl;                                              // 0x013eb394
 
-void* EA_alloc(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void* VarBlockCoreAlloc(unsigned size, void* ctx);                           // 0x00541600
 void  VarBlockCoreFree(void* p, void* ctx);                                  // 0x00541660
 
@@ -1640,7 +1640,7 @@ void nSPSkinner::cPaintSystem::SetCreatureSkin(SP::cSkinObject* skinObj, bool ke
 // @ 0x00523570
 nSPSkinner::cMesh* nSPSkinner::cMesh::Clone()
 {
-    void* mem = EA_alloc(0x1d0, "Skinner", 0, 0, 0, 0);
+    void* mem = operator new[](0x1d0, "Skinner", 0, 0, 0, 0);
     return mem ? ((cRetailMesh*)mem)->CopyInit(this) : 0;
 }
 

@@ -2,6 +2,7 @@
 // Object file: Swarm/LightDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
@@ -161,7 +162,6 @@ extern const char g_str_GroupLight[];        // 0x01458988
 extern const char g_str_ambient[];           // 0x01565248 (table->name)
 extern const char g_str_penumbra[];          // 0x014589b8
 extern const char g_str_Swarm[];             // 0x013f1fdc
-extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 extern void* g_vtbl_LightType;      // 0x01458870
 extern void* g_vtbl_LightLife;      // 0x01458888
 extern void* g_vtbl_LightColor;     // 0x014588a0
@@ -179,7 +179,7 @@ void* __stdcall ArgScript_OptionArguments(const void* args, const char* name, in
 unsigned char __stdcall ArgScript_ParseEnum(const char* s, const void* tbl); // 0x840bb0
 inline void* EAAlloc(unsigned int n, const char* name)
 {
-    return EAAllocate(n, name, 0, 0, 0, 0);
+    return operator new[](n, name, 0, 0, 0, 0);
 }
 template<class P>
 struct CurveIter_ea0 {
@@ -511,12 +511,12 @@ void ArgCommand::OnRegister(void* parser, void* state)
 // @ 0x00a98990
 void AddToScript(void* state, void* parser)
 {
-    unsigned char* le = (unsigned char*)EAAllocate(0xa0, g_str_LightEffect, 0, 0, 0, 0);
+    unsigned char* le = (unsigned char*)operator new[](0xa0, g_str_LightEffect, 0, 0, 0, 0);
     if (le) ((CtorHost*)le)->ctor();          // ArgScript::LightEffect::LightEffect (0xa98670)
     else    le = 0;
     ((IVtScript*)parser)->AddCommand(gLightScriptKeywords[0], le, state);
 
-    unsigned char* cmd = (unsigned char*)EAAllocate(0x10, g_str_GroupLight, 0, 0, 0, 0);
+    unsigned char* cmd = (unsigned char*)operator new[](0x10, g_str_GroupLight, 0, 0, 0, 0);
     if (cmd) {
         ((CtorHost*)cmd)->ctor();             // cCommandBase::cCommandBase (0x83c800)
         *(void**)cmd = (void*)g_vtbl_GroupLight;

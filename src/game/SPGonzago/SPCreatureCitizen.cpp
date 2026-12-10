@@ -9,6 +9,7 @@ extern "C" char g_146ad08[];
 extern "C" char g_146ad4c[];
 extern "C" char g_146ad60[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 // src/game/SPGonzago/SPCreatureCitizen.cpp -- migrated from slice(s) s00c278e0, s00c24e80, s00c0ddb0, s01335f70, s00da7780, s00c267e0, s00c25a50, s00c23f80, s00c22fc0, s00c22010 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCreatureCitizen.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -1161,9 +1162,6 @@ public:
     int32_t mnFlagsB;
     int32_t mnFlagsC;
 };
-void* __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nFlags,
-                           int32_t nAlignment, const char* pFile, int32_t nLine);
-void __cdecl operator_delete_array(void* pBlock);
 cSimulatorService* GetSimulatorService();       // 0x00b3d310
 void PlanetLocomotionStrategy();
 void SpaceLocomotionStrategy();
@@ -4029,7 +4027,7 @@ cStarRecordVector& cStarRecordVector::CopyFrom(cStarRecordVector* pOther)
     int32_t nCount = (int32_t)(((uint8_t*)pOther->mpEnd - (uint8_t*)pOther->mpBegin) / 0x18);
     void* pBuffer;
     if (nCount != 0)
-        pBuffer = operator_new(nCount * 0x18, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
+        pBuffer = operator new[](nCount * 0x18, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
     else
         pBuffer = nullptr;
 
@@ -4049,7 +4047,7 @@ void cCreatureCitizen::SetCreatureName(const char* pName)
     SetLocalizedName(&temp.mpText);
     if (temp.mpText != nullptr) {
         if (((cTextAllocation*)temp.mpText - 1)->mnSize != 0)
-            operator_delete_array(temp.mpText);
+            operator delete[](temp.mpText);
     }
 }
 

@@ -2,6 +2,7 @@
 // Object file: SPAudio/SPAudioObjectTrixie.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
@@ -56,7 +57,6 @@ extern "C" void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);  
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" double atof(const char*);
 
-void* __cdecl EAAllocate(unsigned int n, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
 void* __cdecl ConvertToString8Impl(void* out, const void* in, unsigned n);  // 0x0093c440
 void* __cdecl ConvertToString8(void* out, const void* in);                  // 0x0093c570
 
@@ -441,11 +441,11 @@ void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
     tItem* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<tItem*>(EAAllocate(n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<tItem*>(EAAllocate(n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlFile, 0xd1));
     }
     tItem* p = mpBegin;
     tItem* endp = UninitCopyItems(p, pos, nd);
@@ -472,7 +472,7 @@ VecTE::VecTE(const VecTE& src)
     int n = src.mpEnd - src.mpBegin;
     TrackEntry* p = 0;
     if (n != 0)
-        p = static_cast<TrackEntry*>(EAAllocate(n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        p = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
     mpBegin = p;
     mpEnd = p;
     mpCapacity = p + n;
@@ -579,11 +579,11 @@ void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
     TrackEntry* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<TrackEntry*>(EAAllocate(n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<TrackEntry*>(EAAllocate(n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlFile, 0xd1));
     }
     TrackEntry* oldBegin = mpBegin;
     TrackEntry* endp = UninitCopyTrackEntries(oldBegin, pos, nd);
@@ -710,11 +710,11 @@ void VecTrack::DoInsertValue(Track* pos, const Track& value)
     Track* nd;
     if (n == 0) {
         n = 1;
-        nd = static_cast<Track*>(EAAllocate(n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
     } else {
         n = n * 2;
         if (n == 0) nd = 0;
-        else nd = static_cast<Track*>(EAAllocate(n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
+        else nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlFile, 0xd1));
     }
     Track* oldBegin = mpBegin;
     Track* endp = UninitCopyTracks(oldBegin, pos, nd);

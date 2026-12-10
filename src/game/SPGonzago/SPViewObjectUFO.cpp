@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPViewObjectUFO.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cEffectInfo.h"
 #include "SP/cLocomotiveObject.h"
@@ -492,9 +493,6 @@ float __cdecl FUN_00c37520();                    // 0x00c37520
 float __cdecl FUN_00c37530();                    // 0x00c37530
 float __cdecl FUN_00c37540();                    // 0x00c37540
 cPlanet* __cdecl SP_GetCurrentGameMode();        // 0x00b5b800
-void* __cdecl operator_new(uint32_t nSize, const char* pType,
-                           uint32_t a, uint32_t b, uint32_t c,
-                           uint32_t d);          // 0x00f473a0
 void __cdecl SP_PlanetModel(void* pOut, const Vector3* pDir);      // 0x00b3d350
 void __cdecl SP_Matrix3FromQuaternion(void* pOut, const void* pQuat);
 class cPlanetModel {
@@ -2610,7 +2608,7 @@ cSPUFOGfx_00e993c0::cSPUFOGfx_00e993c0()
 // @ 0x00e994f0
 cSPUFOGfx* __stdcall FUN_00e994f0(void* pOwner)
 {
-    cSPUFOGfx* pMemory = (cSPUFOGfx*)operator_new(0xd8, "Simulator/cUFOGfx", 0,
+    cSPUFOGfx* pMemory = (cSPUFOGfx*)operator new[](0xd8, "Simulator/cUFOGfx", 0,
                                                   0, 0, 0);
     cSPUFOGfx* pGfx;
     if (pMemory != nullptr)

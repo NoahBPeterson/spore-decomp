@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/Heaps.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWin/DisplayListEntry.h"
 #include "EA/Thread/Mutex.h"
@@ -15,7 +16,6 @@ extern const char g_scopeHeaps[];    // 0x1440548
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
-void* __cdecl operator_new(unsigned int, const char*, int, int, const char*, int); // 0xf473a0 (EASTL allocator.h form)
 void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 extern void*  g_pFreeRLChunk;        // 0x166b0f8
 extern void*  g_pFreeDLHead;         // 0x154ed20
@@ -79,7 +79,7 @@ RLChunk* __cdecl AllocRenderableListChunk()
         g_pFreeRLChunk = p->p0;
     m->Unlock();
     if (p == 0)
-        p = (RLChunk*)operator_new(0x30, "UTFWin/RenderableListChunk", 0, 0, 0, 0);
+        p = (RLChunk*)operator new[](0x30, "UTFWin/RenderableListChunk", 0, 0, 0, 0);
     p->p4 = 0;
     p->p0 = 0;
     return p;

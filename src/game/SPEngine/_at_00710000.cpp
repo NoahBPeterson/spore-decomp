@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00710000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -16,7 +17,6 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EastlNew(uint32_t n, const char* name, int flags, int dbg, const char* file, int line); // 0xF473A0
 void __cdecl EastlFree(void* p) throw();                      // 0xF47380
 void* __cdecl GetMaterialManager();                     // 0x67DD70
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b); // 0x68D840
@@ -181,7 +181,6 @@ struct AdapterCtor {
 typedef unsigned int  u32;
 typedef unsigned char u8;
 void* __cdecl ea_alloc(const char* tag, unsigned size, int a, int b, const char* file, int line);
-void  __cdecl ea_free(void* p);
 void* __cdecl move_ret(void* dst, const void* src, unsigned n);
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);
 void* __cdecl mem_move(void* dst, const void* src, unsigned n);
@@ -191,7 +190,7 @@ int* __cdecl median3(int* a, int* b, int* c, Cmp4 cmp);
 static inline void ea_del(void* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
-        ea_free(p);
+        operator delete[](p);
 }
 static inline void* ea_new(unsigned size)
 {
@@ -441,7 +440,6 @@ struct SelEditor {
     SelRec50*  r50End;       // +0x138
 };
 void* __cdecl EA_Allocate(unsigned size, const char* area, int a, int b, void* allocator, int line); // 0x00f473a0
-void  __cdecl EA_Free(void* p);                                     // 0x00f47380
 static unsigned* gfxCountArray(int count)
 {
     unsigned* a = 0;
@@ -473,7 +471,7 @@ static void PushU32(IntVec* v, int value)
         p[k] = v->begin[k];
     p[cur] = value;
     if (v->begin != 0 && ((int*)v->begin)[-1] != 0)
-        EA_Free(v->begin);
+        operator delete[](v->begin);
     v->begin = p;
     v->end = p + cur + 1;
     v->cap = p + ncap;
@@ -584,8 +582,6 @@ typedef void (__thiscall* TailFn)(void*, u8*, u8*);
 #define ELEM_D0 0xd0
 #define ELEM_50 0x50
 void* __cdecl xmemcpy(void* d, const void* s, size_t n);          // 0x011e0744
-void* __cdecl EAAlloc(size_t n, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-void  __cdecl EAFree(void* p);                                    // 0x00f47380
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Vec2_s0071_8640 { float x, y; Vec2_s0071_8640() {} Vec2_s0071_8640(const Vec2_s0071_8640& o) : x(o.x), y(o.y) {}
   Vec2_s0071_8640& operator=(const Vec2_s0071_8640& o) { x = o.x; y = o.y; return *this; } };
@@ -597,12 +593,12 @@ template <class T, class D> struct SVecBase {
     T* mpBegin; T* mpEnd; T* mpCapacity;
     SVecBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     explicit SVecBase(u32 n) {
-        mpBegin = n ? (T*)EAAlloc(n * sizeof(T), "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
+        mpBegin = n ? (T*)operator new[](n * sizeof(T), "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
         mpEnd = mpBegin + n;
         mpCapacity = mpEnd;
         for (T* p = mpBegin; n; --n) { *p = T(); ++p; }
     }
-    ~SVecBase() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) EAFree(mpBegin); }
+    ~SVecBase() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     int size() const { return (int)(mpEnd - mpBegin); }
     void erase(T* first, T* last) {
         xmemcpy(first, last, (char*)mpEnd - (char*)last);
@@ -810,7 +806,6 @@ struct Obj8C {
         return *this;
     }
 };
-void SpFree(void* p);                                       // 0x00f47380
 void* SpAlloc(uint32_t size, const char* area, int a, int b, const char* file, int line); // 0x00f473a0
 T28*  UninitMove28(T28* first, T28* last, T28* dest);        // 0x00718570
 void  Destroy28(T28* first, T28* last, T28* dest);           // 0x00714c70
@@ -1055,7 +1050,7 @@ void __cdecl CollectMaterials(uint32_t* ids, int n, void** out)
             uint32_t id = ids[i];
             void* item = *(void**)((char*)((MaterialManager*)GetMaterialManager())->at28(id) + 0x1c);
             if (item != 0 && *out == 0) {
-                void* obj = EastlNew(0x20, (const char*)0x13eb8a4, 0, 0, 0, 0);
+                void* obj = operator new[](0x20, (const char*)0x13eb8a4, 0, 0, 0, 0);
                 if (obj) {
                     // two stores to +4: the base vtable then the final one; keep the first alive.
                     *(void* volatile*)((char*)obj + 4) = (void*)0x13ef094;
@@ -1374,7 +1369,7 @@ void Vec4::Reserve(uint32_t n)
 {
     if (n <= (uint32_t)((int)((char*)mpCap - (char*)mpBegin) >> 2))
         return;
-    uint32_t* dst = n ? (uint32_t*)EastlNew(n * 4, "Graphics", 0, 0,
+    uint32_t* dst = n ? (uint32_t*)operator new[](n * 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     uint32_t* end = mpEnd;
     uint32_t* src = mpBegin;
@@ -1401,7 +1396,7 @@ AdapterCtor::AdapterCtor()
 // 0x00714ec0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00714ec0/s00714ec0.cpp
 void __stdcall AllocAndCopy(uint32_t n, uint32_t* first, uint32_t* last)
 {
-    uint32_t* dst = n ? (uint32_t*)EastlNew(n * 4, "Graphics", 0, 0,
+    uint32_t* dst = n ? (uint32_t*)operator new[](n * 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     if (first != last) {
         intptr_t delta = (intptr_t)((char*)first - (char*)dst);
@@ -1419,10 +1414,10 @@ void __stdcall f714f20(Elem40* first, Elem40* last)
     for (Elem40* it = first; it < last; ++it) {
         void* a = it->p14;
         if (a != 0 && ((int*)a)[-1] != 0)
-            ea_free(a);
+            operator delete[](a);
         void* b = it->p0;
         if (b != 0 && ((int*)b)[-1] != 0)
-            ea_free(b);
+            operator delete[](b);
     }
 }
 
@@ -2015,11 +2010,11 @@ void __fastcall FUN_007173e0(SelEditor* self)
         }
     }
     if (c3 != 0 && ((int*)c3)[-1] != 0)
-        EA_Free(c3);
+        operator delete[](c3);
     if (c2 != 0 && ((int*)c2)[-1] != 0)
-        EA_Free(c2);
+        operator delete[](c2);
     if (c1 != 0 && ((int*)c1)[-1] != 0)
-        EA_Free(c1);
+        operator delete[](c1);
 }
 
 // @ 0x00717820
@@ -2109,7 +2104,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
     out.cap = out.end;
     FUN_0052c730(dst, 0, &out);
     if (out.begin != 0 && ((int*)out.begin)[-1] != 0)
-        EA_Free(out.begin);
+        operator delete[](out.begin);
 }
 
 // @ 0x00717cb0
@@ -2174,11 +2169,11 @@ void __fastcall FUN_00717ce0(SelEditor* self)
             FUN_00717bd0((int*)&groups, (int*)&r->view2Begin);
         r->count = (int)(groups.end - groups.begin);
         if (gids != 0 && ((int*)gids)[-1] != 0)
-            EA_Free(gids);
+            operator delete[](gids);
         if (groups.begin != 0 && ((int*)groups.begin)[-1] != 0)
-            EA_Free(groups.begin);
+            operator delete[](groups.begin);
         if (order != 0 && ((int*)order)[-1] != 0)
-            EA_Free(order);
+            operator delete[](order);
     }
 }
 
@@ -2228,12 +2223,12 @@ void __fastcall FUN_00718050(SelEditor* self)
         }
         r->remap.assign(accum);
         if (accum.begin != 0 && ((int*)accum.begin)[-1] != 0)
-            EA_Free(accum.begin);
+            operator delete[](accum.begin);
     }
     Span5* first = spans.begin;
     FUN_00715120((void*)&self->entBegin, 0, (IntVec*)&spans);
     if (first != 0 && ((int*)first)[-1] != 0)
-        EA_Free(first);
+        operator delete[](first);
 }
 
 // @ 0x00718370
@@ -2444,7 +2439,7 @@ void MeshBuilderUV::CompactAttributeVertices()
             }
         }
     }
-    if (verts.mpBegin && ((u32*)verts.mpBegin)[-1]) EAFree(verts.mpBegin);
+    if (verts.mpBegin && ((u32*)verts.mpBegin)[-1]) operator delete[](verts.mpBegin);
 }
 
 // @ 0x00719170
@@ -2518,7 +2513,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
         if (size == 0) grown = 1;
         u32 cap = size + n;
         if (cap < grown) cap = grown;
-        u8* buf = cap ? (u8*)EAAlloc(cap * ELEM_D0, "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
+        u8* buf = cap ? (u8*)operator new[](cap * ELEM_D0, "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
         u8* oldBegin = mpBegin;
         u8* mid = (u8*)FUN_007165c0(oldBegin, position, buf);
         FUN_00714960(oldBegin, position, buf);
@@ -2528,7 +2523,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
         u8* newEnd  = (u8*)FUN_007165c0(position, oldEnd, tailDst);
         FUN_00714960(position, oldEnd, tailDst);
         if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
         mpEnd      = newEnd;
         mpBegin    = buf;
         mpCapacity = buf + cap * ELEM_D0;
@@ -2593,7 +2588,7 @@ void Vec50::insert(T50* position, uint32_t n, const T50& value)
         pNewEnd = UninitMove50(position, mpEnd, pNewEnd);
         Destroy50(position, mpEnd, pNewEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            SpFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -2645,7 +2640,7 @@ void Vec28::insert(T28* position, uint32_t n, const T28& value)
         T28* pNewEnd2 = UninitMove28(position, oldEnd, pInsertEnd);
         Destroy28(position, oldEnd, pInsertEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            SpFree(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd2;
         mpCapacity = pNewData + nNewSize;

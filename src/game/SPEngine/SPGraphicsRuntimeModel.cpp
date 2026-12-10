@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsRuntimeModel.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "rw/core/arena/Arena.h"
@@ -9,7 +10,6 @@
 
 // ---- items of slice s00775760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(noinline) int FUN_00776320(int a, int b, int c, int d, int e);   // @ 0x00776320
-void operator_delete_array(void* p);                       // 0x00f47380 (operator delete[])
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
 void operator delete(void*, const char*, int, int, int, int) {}
 struct RCObj { void** vptr; volatile long rc; };
@@ -67,13 +67,13 @@ __forceinline void PushBack(RefVec* v, RCObj** src) {
 }
 struct FixBase { char* b; char* e; char* cap; uint32_t alloc; char* pool; uint32_t pad; };
 struct FixA : FixBase { uint32_t buf[256]; void sub_4c0570(int n, int v);
-    ~FixA() { if (b && b != pool) operator_delete_array(b); } };
+    ~FixA() { if (b && b != pool) operator delete[](b); } };
 struct FixB : FixBase { uint32_t buf[12 * 256]; void sub_774df0(int n);
-    ~FixB() { if (b && b != pool) operator_delete_array(b); } };
+    ~FixB() { if (b && b != pool) operator delete[](b); } };
 struct FixC : FixBase { uint32_t buf[44 * 256]; void sub_774e50(int n);
-    ~FixC() { if (b && b != pool) operator_delete_array(b); } };
+    ~FixC() { if (b && b != pool) operator delete[](b); } };
 struct FixD : FixBase { uint32_t buf[12 * 256]; void sub_774eb0(int n);
-    ~FixD() { if (b && b != pool) operator_delete_array(b); } };
+    ~FixD() { if (b && b != pool) operator delete[](b); } };
 struct SkelInfo { uint32_t pad[2]; int* ids; int count; };    // arena/rest-pose record
 struct BakeRec { uint32_t pad[3]; SkelInfo* rec; int valid; };
 struct SInfo {
@@ -141,8 +141,6 @@ void __cdecl AllocB0(int self, int zero, int size);    // 0x011e073e
 // ---- items of slice s0076ed30 end
 
 // ---- items of slice s00774f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  EASTL_allocator_deallocate(void* p);   // 0x00f47380
-extern "C" void* EASTL_allocator_allocate(unsigned n, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 extern "C" void eastl_sort_14(void* first, void* last, void* compare);  // 0x007749e0
 extern "C" void* LessPage;   // 0x0076f540
 extern "C" void* Model_findStream(void* m, int semantic, int usageIdx, int number, int type);  // 0x0071de40
@@ -173,7 +171,7 @@ struct FixVec14 {
     void init_range(void* first, void* last);   // @ 0x00774f10
     ~FixVec14() {
         if (mpBegin != 0 && mpBegin != mpFixed)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CellVec;
@@ -500,7 +498,7 @@ void RuntimeModelBuilder::BuildCellArray(void** out)
         } while (idx < mCount);
     }
 
-    char* p = (char*)EASTL_allocator_allocate(0x10, "Graphics", 0, 0, 0, 0);
+    char* p = (char*)operator new[](0x10, "Graphics", 0, 0, 0, 0);
     char* result = 0;
     if (p == 0) {
         result = 0;
@@ -560,7 +558,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
     } while (sem < g_0140e5d4);
 
     if (table.mpEntries != 0 && (void*)table.mpEntries != table.data())
-        EASTL_allocator_deallocate(table.mpEntries);
+        operator delete[](table.mpEntries);
     return true;
 }
 

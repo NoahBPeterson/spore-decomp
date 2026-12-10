@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EALocale.cpp -- migrated from slice(s) s00881730, s0087f370, s0087e510, s0087d6d0, s0087bdc0, s0057bfb0
 // Object file: UTFSpore_Win32/EALocale.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
@@ -20,7 +21,6 @@ void operator delete[](void* p);
 // Callees defined outside this object file
 int CopyWideRange(wchar_t* dst, int cap, const wchar_t* src, const wchar_t* srcEnd);  // 0x0087d5d0
 int __cdecl LocFieldToken(int idx, const wchar_t* src, wchar_t* dst, int cap, wchar_t sep);
-void __cdecl LocFree(void* p);                                                        // 0x00f47380
 void* __cdecl LocNew(unsigned size, const char* name, int flags, int align,
                      const char* file, int line);                                     // 0x00f473a0
 void* __cdecl LocVecInsert(void* dst, const void* src, unsigned n);
@@ -520,7 +520,7 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
                             if (at != -1 && _wcsicmp((wchar_t*)(buf + at), name) == 0) {
                                 uint32_t r = LocFieldToken(1, *pp, out, cap, L'^');
                                 if (((int)((char*)bufEnd - (char*)buf) & ~1) > 2 && buf != 0)
-                                    LocFree(buf);
+                                    operator delete[](buf);
                                 return r;
                             }
                             break;
@@ -530,7 +530,7 @@ uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out, int cap)
                 }
             }
             if (((int)((char*)bufEnd - (char*)buf) & ~1) > 2 && buf != 0)
-                LocFree(buf);
+                operator delete[](buf);
             n = LocFieldToken(idx, a, b, 0x20, L',');
         }
     }

@@ -13,6 +13,7 @@ extern "C" char g_148fed8[];
 extern "C" char g_148ff14[];
 extern "C" char g_148ff18[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
@@ -98,7 +99,6 @@ inline void*  EffGet(void* mgr, unsigned int key, void* p) { return ((void*(*)(v
 inline void   EffAddRef(IEff* e)                           { ((void(*)(IEff*))(e->mpVtbl[0]))(e); }
 inline void   EffRelease(IEff* e)                          { ((void(*)(IEff*))(e->mpVtbl[1]))(e); }
 inline float  EffCall20(IEff* e, const V4* dir)            { return ((float(*)(IEff*,const V4*))(e->mpVtbl[0x20/4]))(e, dir); }
-void EAFreeOp(void* p);       // 0x00f47380
 float SqrtF(float f);         // 0x006be790 (linker-resolved CRT sqrt helper)
 struct CCubeQuery {
     char pad0[0x0c];
@@ -1655,7 +1655,6 @@ extern "C" char  FUN_00f79bb0(void);                                  // 0x00f79
 extern "C" void  FUN_00f74480(void);                                  // 0x00f74480 GroundCoverAddCommands
 extern "C" char  EA_AddCore(void*, int, int);                         // 0x00bbc... FixedAllocatorBase::AddCore
 typedef unsigned char uchar;
-extern "C" void* FUN_00f473a0(u32, const char*, int, int, int, int);  // 0x00f473a0 EAAllocate
 struct AllocObj { void* FUN_00f7afd0(void*, void*); };                // 0x00f7afd0 (thiscall)
 int FUN_00f7be20(int, int);                                           // defined below
 typedef int* (__thiscall *PFN_Get)(void*);
@@ -2951,7 +2950,7 @@ void* RefCountedHolder_f71760::Dtor(unsigned char flags)
     }
     mpVtbl1 = g_13ef094;
     if (flags & 1)
-        EAFreeOp(this);
+        operator delete[](this);
     return this;
 }
 
@@ -4243,7 +4242,7 @@ void Swarm_s00f7_b520::FUN_00f7bd70()
 // @ 0x00f7be20
 int FUN_00f7be20(int param_1, int param_2)
 {
-    char* p = (char*)FUN_00f473a0(0x230, "Swarm", 0, 0, 0, 0);
+    char* p = (char*)operator new[](0x230, "Swarm", 0, 0, 0, 0);
     if (p != 0) {
         char* r = (char*)((AllocObj*)p)->FUN_00f7afd0((void*)param_1, (void*)param_2);
         if (r != 0)

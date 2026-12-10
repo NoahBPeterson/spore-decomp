@@ -1,5 +1,6 @@
 // src/game/SPEngine/SPGraphicsHierGrid.cpp -- Spore hierarchical spatial grid (SP::cHierGrid / SP::cGrid).
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
@@ -38,7 +39,6 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 }
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 inline void* operator new(size_t, void* p) { return p; }
-void* __cdecl EAllocGraphics(unsigned size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 void EFreeNothrow(void* p) throw();                                 // 0x00f47380
 void __cdecl MemSetZero(void* dst, int value, unsigned count);      // 0x011e073e
 void* __cdecl VecDoInsertValue(void* dst, void* src, int bytes);    // 0x011e0744
@@ -440,7 +440,7 @@ unsigned __thiscall SlotDeque::DestroySlot(unsigned index)
 // @ 0x00701050
 ObjListNode** __stdcall ListInsertBefore(ObjListNode** out, ListIterator position, void** value)
 {
-    ObjListNode* node = static_cast<ObjListNode*>(EAllocGraphics(sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
+    ObjListNode* node = static_cast<ObjListNode*>(operator new[](sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
     if (&node->mValue)
         new (&node->mValue) void*(*value);
     node->mpNext = position.mpNode;
@@ -460,7 +460,7 @@ void __stdcall ListInsertRange(ObjListNode* pos, ListIterator first, ListIterato
     (void)tag;
     for (; first.mpNode != last.mpNode; first.mpNode = static_cast<ObjListNode*>(first.mpNode->mpNext)) {
         void** val = &first.mpNode->mValue;
-        ObjListNode* node = static_cast<ObjListNode*>(EAllocGraphics(sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
+        ObjListNode* node = static_cast<ObjListNode*>(operator new[](sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
         if (&node->mValue)
             new (&node->mValue) void*(*val);
         node->mpNext = pos;

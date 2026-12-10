@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/Arguments.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
@@ -16,7 +17,6 @@ extern "C" unsigned int __cdecl strlen(const char*);
 
 // ---- items of slice s00837820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_14f9174[];
-void  __cdecl operator_delete__(void*);                                          // 0x00f47380
 __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl isspace(int);
 extern "C" __declspec(dllimport) int __cdecl isalpha(int);
@@ -96,7 +96,7 @@ struct sp_vector_d {
     char mAlloc[8];
     sp_vector_d() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~sp_vector_d() {
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
 };
 struct cArgumentsEH {
@@ -136,13 +136,13 @@ void cArguments::GetArguments(int* count, char*** begin)
 cArguments::~cArguments()
 {
     if (mOptionArguments.mpBegin && ((int*)mOptionArguments.mpBegin)[-1] != 0) {
-        operator_delete__(mOptionArguments.mpBegin);
+        operator delete[](mOptionArguments.mpBegin);
     }
     if (mArguments.mpBegin && ((int*)mArguments.mpBegin)[-1] != 0) {
-        operator_delete__((void*)mArguments.mpBegin);
+        operator delete[]((void*)mArguments.mpBegin);
     }
     if (mArgStorage.mpBegin && ((int*)mArgStorage.mpBegin)[-1] != 0) {
-        operator_delete__(mArgStorage.mpBegin);
+        operator delete[](mArgStorage.mpBegin);
     }
 }
 

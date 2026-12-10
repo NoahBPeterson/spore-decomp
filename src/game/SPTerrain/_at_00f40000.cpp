@@ -2,6 +2,7 @@
 // Object file: SPTerrain/_at_00f40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -219,7 +220,6 @@ public:
     void* mpTexture;                         // +0xc0
     BrushVertexVector mRibbonBrushList;      // +0xc4
 };
-void  EAAllocatorDeallocate(void* p);                                       // 0x00f47380
 __forceinline void ReleaseNoRef(void* p)
 {
     long* c = (long*)((char*)p + 8);
@@ -427,8 +427,6 @@ struct cTerrainBrushDescription_s00f4_baa0 {     // 0x108
     bool   mRibbonBrush;              // +0xec
     char   padEd[0x108 - 0xed];       // +0xed
 };
-void* EAAllocate(size_t size, const char* name, unsigned a, unsigned b, const char* file,
-                 int line);           // 0x00f473a0
 void  operator delete[](void* p);     // 0x00f47380
 namespace eastl {
 struct sp_vector_allocator_s00f4_baa0 {
@@ -583,7 +581,7 @@ SWARM_TerrainBrushCreate::~SWARM_TerrainBrushCreate()
     vtbl = (void*)&kBrushCreateVtbl;
     vtbl2 = (void*)&kBrushCreateVtbl2;
     if (mPc4 != 0 && *(int*)((char*)mPc4 - 4) != 0)
-        EAAllocatorDeallocate(mPc4);
+        operator delete[](mPc4);
     if (mPc0 != 0)
         ReleaseNoRef(mPc0);
     vtbl = (void*)&kGmeIComponentVtbl;
@@ -785,7 +783,7 @@ void BrushVertexVector_s00f4_baa0::DoInsertValue(SP::cBrushVertex_s00f4_baa0* po
     unsigned int nPrevSize = (unsigned int)(this->mpEnd - this->mpBegin);
     unsigned int nNewSize = nPrevSize ? (2 * nPrevSize) : 1;
     SP::cBrushVertex_s00f4_baa0* pNewData = nNewSize
-        ? (SP::cBrushVertex_s00f4_baa0*)EAAllocate(nNewSize * sizeof(SP::cBrushVertex_s00f4_baa0), gSimulatorName, 0, 0,
+        ? (SP::cBrushVertex_s00f4_baa0*)operator new[](nNewSize * sizeof(SP::cBrushVertex_s00f4_baa0), gSimulatorName, 0, 0,
                                     gAllocatorPath, 0xd1)
         : 0;
     SP::cBrushVertex_s00f4_baa0* pNewEnd = CopyVerticesForward(this->mpBegin, position, pNewData);

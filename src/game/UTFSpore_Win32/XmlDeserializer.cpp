@@ -6,6 +6,7 @@
 extern "C" char g_1446c44[];
 extern "C" char g_14613b8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
 
@@ -338,7 +339,6 @@ NameEntry gXmlTypeNameTable[22] = {
 
 // ---- items of slice s0099afe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
-extern void FUN_f47380(void*);     // operator delete(void*)
 extern "C" void* __cdecl MemSetThunk(void* p, int v, unsigned n);   // 0x011e073e
 extern "C" void* __cdecl FormatPos(const void* p);       // 0x0113ae10
 extern "C" int  __cdecl ParseTypeName(const wchar_t* s);             // 0x0099a380
@@ -1171,7 +1171,7 @@ void S99b5e0::f()
   *(int*)self = (int)g_1446c44;
   ((S693230*)ht)->f(*(void**)(ht + 4), *(unsigned*)(ht + 8));
   *(int*)(ht + 0xc) = 0;
-  if (*(unsigned*)(ht + 8) > 1) FUN_f47380(*(void**)(ht + 4));
+  if (*(unsigned*)(ht + 8) > 1) operator delete[](*(void**)(ht + 4));
   ((S620230b*)(self + 0x5c))->f();
   ((S928dc0*)(self + 0x28))->f();
   ((S928dc0*)(self + 4))->f();

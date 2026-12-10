@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00790000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -55,8 +56,6 @@ extern int V_140f560;
 extern int V_140f568;
 extern int V_140f570;
 extern int V_140f578;
-extern "C" void* EASTL_allocator_allocate(size_t size, const char* name, int flags,
-                                         int debugFlags, const char* file, int line);
 extern "C" const char g_013eb8a4[];
 extern "C" const char g_013ebb38[];
 extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
@@ -96,18 +95,16 @@ struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart
 // ---- items of slice s00798d30 end
 
 // ---- items of slice s0079b020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  __cdecl EASTL_free(void* p);                                                                       // 0x00f47380
 extern uint32_t g_IndexMask[];          // 0x0140f544: mask per index-format code
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
-extern void* __cdecl EASTL_allocate(size_t size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 static inline void* DoAlloc(size_t n)
 {
-    return EASTL_allocate(n, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
+    return operator new[](n, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
 }
 static inline void DoFree(void* p)
 {
-    if (p && ((int*)p)[-1] != 0) EASTL_free(p);
+    if (p && ((int*)p)[-1] != 0) operator delete[](p);
 }
 inline void* operator new(size_t, void* p) { return p; }
 struct UShortVecBase {
@@ -2668,7 +2665,7 @@ VCtor *VCtor::c0(const float *pSrc)
 // @ 0x00799840
 AllocThing* AllocThing::alloc(size_t count, int)
 {
-    mpBegin = count ? static_cast<uint16_t*>(EASTL_allocator_allocate(
+    mpBegin = count ? static_cast<uint16_t*>(operator new[](
         count * sizeof(*mpBegin), g_013eb8a4, 0, 0, g_013ebb38, 0xd1)) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + count;

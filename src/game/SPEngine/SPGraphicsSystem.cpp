@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -41,9 +42,6 @@ using SP::cTextRenderer;
 using SP::cTextureInstance;
 using SP::cViewer;
 
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
-                                          unsigned debugFlags, const char* file, int line);
-extern "C" void  EASTL_allocator_deallocate(void* p);              // 0x00f47380
 extern "C" long  _InterlockedExchangeAdd(volatile long* addend, long value);
 extern "C" void* VectorDoInsertValue(void* dest, void* position, unsigned int bytes);
 extern "C" void  VectorErase(void*, void*, void*);                 // eastl::vector<...>::erase
@@ -1479,7 +1477,7 @@ void ModelVector::InsertAt(void* position, void* value)
     void* newBegin;
     if (count == 0) {
         newCap = 1;
-        newBegin = EASTL_allocator_allocate((unsigned)(newCap * 4), "Graphics", 0, 0,
+        newBegin = operator new[]((unsigned)(newCap * 4), "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     } else {
@@ -1487,7 +1485,7 @@ void ModelVector::InsertAt(void* position, void* value)
         if (newCap == 0) {
             newBegin = 0;
         } else {
-            newBegin = EASTL_allocator_allocate((unsigned)(newCap * 4), "Graphics", 0, 0,
+            newBegin = operator new[]((unsigned)(newCap * 4), "Graphics", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
         }
@@ -1504,7 +1502,7 @@ void ModelVector::InsertAt(void* position, void* value)
     int tail = (int)((char*)mpEnd - (char*)position);
     void* last = VectorDoInsertValue((void**)slot + 1, position, tail);
     if (mpBegin && *((int*)mpBegin - 1) != 0)
-        EASTL_allocator_deallocate(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = (char*)last + (tail & ~3u);
     mpBegin = newBegin;
     mpCapacity = (void**)newBegin + newCap;

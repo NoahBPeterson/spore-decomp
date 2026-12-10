@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPMissionManagerBase.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
@@ -20,11 +21,9 @@ extern "C" bool __cdecl WriteUint32(void* stream, const void* src, int count, in
 // ---- items of slice s00b6f4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_00b3d400();
 extern "C" bool __cdecl ReadInt32(void* stream, void* dst, int count, int endian);          // 0x0093a780
-void* __cdecl opnew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-void  __cdecl opdel(void* p);                                                                     // 0x00f47380
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-#define SPORE_NEW(n) opnew((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
+#define SPORE_NEW(n) operator new[]((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
 struct ARCObj { IRefLite* p; };
 struct MMgr {
     void NotifyAll();               // 0x00b6f7d0
@@ -635,7 +634,7 @@ int __thiscall StratMapErase::Erase(unsigned* key)
             *pp = node->next;
             IRefLite* v = node->value;
             if (v) v->Release();
-            opdel(node);
+            operator delete[](node);
             map->mnElementCount--;
         }
     }
@@ -907,7 +906,7 @@ bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map)
             ws.RangeInitialize(0);
         WString16 copy;
         copy.CopyCtor(ws);
-        if ((ws.mpCapacity - ws.mpBegin) > 1 && ws.mpBegin) opdel(ws.mpBegin);
+        if ((ws.mpCapacity - ws.mpBegin) > 1 && ws.mpBegin) operator delete[](ws.mpBegin);
 
         ((NameObj*)nameObj)->SetName(copy.mpBegin ? copy.mpBegin : L"");
 
@@ -929,7 +928,7 @@ bool __cdecl FUN_00b70410(void* nameObj, unsigned name, HashTripleARC* map)
             while (!node) { ++bucket; node = *bucket; }
         }
         ((NameObj*)nameObj)->GetName(copy.mpBegin ? copy.mpBegin : L"");
-        if ((copy.mpCapacity - copy.mpBegin) > 1 && copy.mpBegin) opdel(copy.mpBegin);
+        if ((copy.mpCapacity - copy.mpBegin) > 1 && copy.mpBegin) operator delete[](copy.mpBegin);
     }
     return result;
 }
@@ -951,11 +950,11 @@ void __thiscall MissionMgr::Dtor()
     HashTripleARC* tm = &mTripleMap;
     ((TriOps*)tm)->FreeNodes((void**)tm->mpBucket, tm->mnBucketCount);
     tm->mnElementCount = 0;
-    if (tm->mnBucketCount > 1) opdel(tm->mpBucket);
+    if (tm->mnBucketCount > 1) operator delete[](tm->mpBucket);
     HashUIntARC* sm = &mStrategyMap;
     ((HashOps*)sm)->DoFreeNodes((void**)sm->mpBucket, sm->mnBucketCount);
     sm->mnElementCount = 0;
-    if (sm->mnBucketCount > 1) opdel(sm->mpBucket);
+    if (sm->mnBucketCount > 1) operator delete[](sm->mpBucket);
     ((VecOps*)&mObjectsBegin)->Dtor();
     *(void**)((char*)this + 0x10) = g_13eb394;
     *(void**)((char*)this + 8)    = g_13eb938;

@@ -2,6 +2,7 @@
 // Object file: SPAudio/eapdinstance.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 
@@ -29,7 +30,6 @@ extern "C" void SendFloatToAll();               // 0x00a647b0
 extern "C" void SendSymbolToAll();              // 0x00a64820
 extern "C" void SendSymbolList();               // 0x00a64870
 
-void     EAFree(void* p);                       // 0x00f47380
 uint32_t GetPrevBucketCount(uint32_t n);        // 0x00921340  (SP::GetPrevBucketCountOnly)
 extern "C" void* memset_f(void* d, int c, unsigned n); // 0x011e073e
 
@@ -765,7 +765,7 @@ EditorHashIter* EditorHashTable::Erase(EditorHashIter* pOut, EditorHashNode* pNo
     if (prev == pNode) {
         _ReadWriteBarrier();
         *pBucket = prev->mpNext;
-        EAFree(pNode);
+        operator delete[](pNode);
     } else {
         EditorHashNode* cur = prev->mpNext;
         while (cur != pNode) {
@@ -773,7 +773,7 @@ EditorHashIter* EditorHashTable::Erase(EditorHashIter* pOut, EditorHashNode* pNo
             cur = cur->mpNext;
         }
         prev->mpNext = cur->mpNext;
-        EAFree(pNode);
+        operator delete[](pNode);
     }
     mnElementCount -= 1;
     return pOut;

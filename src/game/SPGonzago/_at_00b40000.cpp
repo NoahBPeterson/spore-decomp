@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "hkVector4.h"
 
@@ -266,9 +267,6 @@ public:
     void GetWorldPoints(Vector3* a, Vector3* b);
     void ProjectDirection(const Vector3& dir, float* centerDot, float* extent);
 };
-void* __cdecl EAAllocate(uint32_t size, const char* pName, int a, int b, const char* file,
-                         int line);                       // 0x00f473a0
-void __cdecl operator_delete(void* p);                    // 0x00f47380
 void __cdecl TriangleNormal(Vector3* out, const Vector3* a, const Vector3* b, Vector3 c); // 0x00b3d8d0
 struct RaycastFanCaster {
     bool CastFan(const float* fan, void* a2, void* a3, void* a4, const Vector3* contacts,
@@ -659,8 +657,6 @@ struct X {
 // ---- items of slice s00b43290 end
 
 // ---- items of slice s00b45170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void     FUN_00f47380(void* p);
-extern "C" void*    FUN_00f473a0(unsigned size, void* name, int p1, int p2, void* file, int line);
 struct cIface2c;
 extern "C" cIface2c* FUN_0067dcc0();
 extern "C" void     FUN_00b4d720();
@@ -741,7 +737,7 @@ struct cHash16 {
     {
         SetBuckets(mBuckets, mBucketCount);
         mNodeCount = 0;
-        if ((unsigned)mBucketCount > 1u) FUN_00f47380(mBuckets);
+        if ((unsigned)mBucketCount > 1u) operator delete[](mBuckets);
     }
 };
 struct cHash30 {
@@ -1256,9 +1252,6 @@ struct Vec44 {
     Elem44* mpCapacity;                             // +0x08
     void DoInsertValue(Elem44* position, const Elem44& value);   // 0x00b47600
 };
-void* F_f473a0(unsigned size, const char* pName, int flags, int dbgFlags,
-               const char* pFile, int line);        // 0x00f473a0  operator new
-void  F_f47380(void* p);                            // 0x00f47380  operator delete
 Elem44* F_b3d890(Elem44* first, Elem44* last, Elem44* dest);   // 0x00b3d890
 inline Elem44* UninitializedCopy44(Elem44* first, Elem44* last, Elem44* dest)
 {
@@ -1273,7 +1266,7 @@ static const char kAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static Elem44* DoAllocate44(unsigned n)
 {
-    return n ? (Elem44*)F_f473a0(n * sizeof(Elem44), "Simulator", 0, 0,
+    return n ? (Elem44*)operator new[](n * sizeof(Elem44), "Simulator", 0, 0,
                                  kAllocFile, 0xd1) : 0;
 }
 struct cObj {
@@ -3042,7 +3035,7 @@ HashTable::HashTable(const HashTable& other)
     if (mnElementCount != 0) {
         unsigned size = mnBucketCount * 4;
         HNode* buckets =
-            (HNode*)EAAllocate(
+            (HNode*)operator new[](
                 size + 4, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
@@ -3053,7 +3046,7 @@ HashTable::HashTable(const HashTable& other)
             HNode** link = &mpBucketArray[i];
             for (HNode* src = other.mpBucketArray[i]; src; src = src->mpNext) {
                 HNode* node =
-                    (HNode*)EAAllocate(
+                    (HNode*)operator new[](
                         0xc, "Simulator", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                         0xd1);
@@ -3084,7 +3077,7 @@ PoolNode* Pool::NewNode(Obj** ppObj)
         mpFreeList = (PoolNode*)node->mpObject;
     else {
         uint32_t nodeSize = mNodeSize;
-        node = (PoolNode*)EAAllocate(
+        node = (PoolNode*)operator new[](
             nodeSize, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
@@ -3113,7 +3106,7 @@ void Pool::FreeBuckets(PoolNode** buckets, uint32_t count)
                     node->mpObject = mpFreeList;
                     mpFreeList = node;
                 } else {
-                    operator_delete(node);
+                    operator delete[](node);
                 }
             }
             node = next;
@@ -3636,13 +3629,13 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact)
 // @ 0x00b45170
 void cObj45170::Destroy()
 {
-    if (mPtr90 != 0) FUN_00f47380(mPtr90);
-    if (mPtr78 != 0) FUN_00f47380(mPtr78);
+    if (mPtr90 != 0) operator delete[](mPtr90);
+    if (mPtr78 != 0) operator delete[](mPtr78);
 
     mSub58.Teardown();
 
     mSub3c.Destroy();
-    if (mPtr24 != 0) FUN_00f47380(mPtr24);
+    if (mPtr24 != 0) operator delete[](mPtr24);
     mSub08.Destroy();
 }
 
@@ -3959,7 +3952,7 @@ int cHash30::Remove(void* keyPtr)
         {
             if ((void*)n < mPoolLo || (void*)n >= mPoolHi)
             {
-                FUN_00f47380(n);
+                operator delete[](n);
             }
             else
             {
@@ -4023,7 +4016,7 @@ void* cVec3c::InitCopy(const cVec3c* src)
 {
     int   count = (int)((char*)src->mEnd - (char*)src->mBegin) / 0x3c;
     void* mem   = (count != 0)
-                ? FUN_00f473a0(count * 0x3c, g_13f09b4, 0, 0, g_13ebb38, 0xd1)
+                ? operator new[](count * 0x3c, g_13f09b4, 0, 0, g_13ebb38, 0xd1)
                 : 0;
 
     mCap   = (char*)mem + count * 0x3c;
@@ -4450,7 +4443,7 @@ void Vec44::DoInsertValue(Elem44* position, const Elem44& value)
         new(pNewPosition) Elem44(value);
         Elem44* pNewEnd = UninitializedCopy44(position, mpEnd, pNewPosition + 1);
         if (mpBegin && ((int*)mpBegin)[-1])
-            F_f47380(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNewData;
         mpCapacity = pNewData + nNewSize;
@@ -6270,7 +6263,7 @@ void SP::cGonzagoPhysics::IgnoreCollisions(SP::cSpatialObject* pA, SP::cSpatialO
 // @ 0x00b4c6d0
 void* __stdcall FUN_00b4c6d0(void* src)
 {
-    char* node = (char*)FUN_00f473a0(0x2c, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+    char* node = (char*)operator new[](0x2c, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     if (node != 0) {
         *(uint*)(node + 0)  = *(uint*)((char*)src + 0);
         void* p = *(void**)((char*)src + 4);
@@ -6383,10 +6376,10 @@ void __fastcall FUN_00b4ca60(void* /*self*/, int /*edx*/, void** arr, uint n)
             HT_s00b4_c270*   ht   = (HT_s00b4_c270*)(node + 8);
             ht->freePairs(ht->arr, ht->count);
             ht->f0c = 0;
-            if (ht->count > 1) FUN_00f47380(ht->arr);
+            if (ht->count > 1) operator delete[](ht->arr);
             void* r = *(void**)(node + 4);
             if (r != 0) ((RefObj_s00b4_c270*)r)->Release();
-            FUN_00f47380(node);
+            operator delete[](node);
         }
         arr[i] = 0;
     }
@@ -6434,7 +6427,7 @@ void* Sim_s00b4_c270::caf0(const void* key)
     HT_s00b4_c270*   nht = (HT_s00b4_c270*)((char*)it.node + 8);
     nht->freePairs(nht->arr, nht->count);
     nht->f0c = 0;
-    if (nht->count > 1) FUN_00f47380(nht->arr);
+    if (nht->count > 1) operator delete[](nht->arr);
     ((HT_s00b4_c270*)v.ht)->freePairs((void*)0x0154df28, 1);
     return (char*)it.node + 4;
 }
@@ -6490,7 +6483,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         w = g_167eb70_s00b4_c270;
         if (w != 0) {
             FUN_00b45170(w);
-            FUN_00f47380(w);
+            operator delete[](w);
         }
         g_167eb70_s00b4_c270 = 0;
     }
@@ -6500,7 +6493,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         HT_s00b4_c270* ht = (HT_s00b4_c270*)(s + 0x14c8);
         FUN_00b4ca60(ht, 0, ht->arr, ht->count);
         ht->f0c = 0;
-        if (ht->count > 1) FUN_00f47380(ht->arr);
+        if (ht->count > 1) operator delete[](ht->arr);
     }
 
     // hashtable at +0x47c
@@ -6511,7 +6504,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         *(uint*)(h + 0xc) = 0;
         if (*(uint*)(h + 8) > 1 && p != *(void**)(h + 0x30)) {
             if (p < *(void**)(h + 0x24) || p >= *(void**)(h + 0x28)) {
-                FUN_00f47380(p);
+                operator delete[](p);
             } else {
                 *(void**)p = *(void**)(h + 0x1c);
                 *(void**)(h + 0x1c) = p;
@@ -6526,7 +6519,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         char* h = s + 0x40;
         ((Recv*)h)->FUN_007611f0(*(void**)(h + 4), *(uint*)(h + 8));
         *(uint*)(h + 0xc) = 0;
-        if (*(uint*)(h + 8) > 1) FUN_00f47380(*(void**)(h + 4));
+        if (*(uint*)(h + 8) > 1) operator delete[](*(void**)(h + 4));
     }
 
     FUN_00b5b9a0(s + 4);                // ~SP::cGonzagoSubsystem
@@ -6663,7 +6656,7 @@ void Sim_s00b4_c270::d140()
     }
 
     void* hdr = vec[1];
-    if (hdr != 0 && *(int*)((char*)hdr - 4) != 0) FUN_00f47380(hdr);
+    if (hdr != 0 && *(int*)((char*)hdr - 4) != 0) operator delete[](hdr);
     if (ref != 0) ((RefObj_s00b4_c270*)ref)->Release();
 }
 

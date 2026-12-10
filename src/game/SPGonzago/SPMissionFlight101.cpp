@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPMissionFlight101.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cHerd.h"
 #include <intrin.h>
@@ -278,7 +279,6 @@ public:
     uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
 };
 extern cRandom gMathRandom;                      // 0x01601760
-void operator_delete__(void* pMemory);
 struct MissionTargetBinding {
     uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
     SP::cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
@@ -619,7 +619,7 @@ void* cSPMissionFlight101::Destroy(char bDelete)
     mHerds.Clear();
     BaseDestroy();
     if ((bDelete & 1) != 0)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

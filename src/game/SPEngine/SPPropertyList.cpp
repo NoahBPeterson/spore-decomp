@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPPropertyList.cpp
 // Object file: SPEngine/SPPropertyList.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
@@ -31,8 +32,6 @@ extern EA::Variant g_sNullVariant;                                            //
 extern const float kDefaultFloat;                                             // 0x015d1168
 extern const int kDefaultInt;                                                 // 0x015d1160
 
-void* EASTLAllocate(uint32_t size, const char* name, int flags,
-                    int debugFlags, const char* file, int line);              // 0x00f473a0
 void EASTLFree(void* p);                                                      // 0x00f47380
 void ZoneFree(void* p) throw();                                               // 0x00f47380
 void* PollNew(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
@@ -126,7 +125,7 @@ struct fixed_vector_allocator {
     if (p != mpPoolBegin) EASTLFree(p);
   }
   void* allocate(size_t n) {
-    return EASTLAllocate((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    return operator new[]((uint32_t)n, "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
   }
 };
 

@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsTextureUtilities.cpp -- retail SPGraphicsTextureUtilities.obj
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "game/typedefs.h"
 #include <intrin.h>
@@ -62,7 +63,6 @@ static const __m64 kMaskRGB = { 0x0000000000ffffffULL };                        
 static const __m64 kThird = { 0x5555555555555555ULL };                            // @ 0x0140fbc8
 
 void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
-void* __cdecl EAAlloc(uint32_t size, const char* name, int f, int df, const char* file, int line); // @ 0x00f473a0
 void* __cdecl EASTLAlloc(void* alloc, uint32_t n, uint32_t align, uint32_t offset); // @ 0x0042dee0
 // Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
@@ -641,7 +641,7 @@ static __forceinline void AccWeighted(uint8_t& dest, int srcByte, int weight)
 
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
-    return EAAlloc((uint32_t)size, pName, flags, (int)dbg, file, line);
+    return operator new[]((uint32_t)size, pName, flags, (int)dbg, file, line);
 }
 void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
 
@@ -1830,7 +1830,7 @@ bool CreateDXTCompressJob(SP::cImageDataRaw* src, int mode, int quality, CJob** 
         outData->mWidth = src->mWidth;
         outData->mHeight = src->mHeight;
         outData->mFormat = (SP::cIImageData::tFormatType)mode;
-        outData->mData = (unsigned char*)EAAlloc(
+        outData->mData = (unsigned char*)operator new[](
             ((src->mHeight + 3) >> 2) * ((src->mWidth + 3) >> 2) * blockBytes,
             "Graphics", 0, 0, 0, 0);
         {
@@ -1935,7 +1935,7 @@ void C20::grow(T20* pos, const T20& v)
     }
     int n = (int)(e - begin);
     n = (n == 0) ? 1 : n * 2;
-    T20* p = n ? (T20*)EAAlloc(n << 5, "Graphics", 0, 0,
+    T20* p = n ? (T20*)operator new[](n << 5, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     T20* q = (T20*)MoveNodes(begin, pos, p);
     if (q)
@@ -1978,7 +1978,7 @@ void C20::InsertN(T20* pos, unsigned n, const T20* v)
         unsigned nc = cnt ? cnt * 2 : 1;
         n = cnt + n0;
         if (n < nc) n = nc;
-        T20* p = n ? (T20*)EAAlloc(n << 5, "Graphics", 0, 0,
+        T20* p = n ? (T20*)operator new[](n << 5, "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T20* q = (T20*)MoveNodes(begin, pos, p);
         FillN(q, n0, v, pos);

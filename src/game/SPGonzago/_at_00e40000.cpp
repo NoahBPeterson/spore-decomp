@@ -540,7 +540,6 @@ extern "C" unsigned short gEmptyString16;       // 0x1667bac
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void  __cdecl operator_delete(void* p);                                      // 0xf47380  ??3
 struct CPL_s00e4_6600 { void dtor(); };                                                 // 0x828670  ??1CPL
 struct CPL { void dtor(); void ctor(); };                                    // 0x828670 ??1CPL, 0x8286d0 ??0CPL
 struct Helper4b {
@@ -829,7 +828,6 @@ struct SPUIPropertyLayout {
     void  FUN_00e47300();           // dtor body
     void* FUN_00e47180(u8 flags);   // deleting destructor
 };
-void* __cdecl operator_new(unsigned size, const char* name, int, int, int, int); // 0xf473a0
 void  __cdecl FUN_00806e40(void* win, int a, int b);             // 0x806e40
 PL*   __cdecl FUN_00b3d410();                                    // 0xb3d410
 // ---- items of slice s00e47520 end
@@ -1271,8 +1269,6 @@ struct PtrVec_s00e4_8bb0 {  // 0xe25bd0
     void Erase(void*, void*);
 };
 struct SpVecF { float* begin; float* end; float* cap; void resize(int); };      // 0x4afc80
-void* __cdecl EAAllocate(u32_s00e4_8bb0 size, const char* name, int a, int b,
-                         const char* file, int line);            // 0xf473a0
 void* __cdecl VecInsert(void* dst, const void* src, u32_s00e4_8bb0 n);      // 0x11e0744
 void* __cdecl memmove_(void* d, const void* s, u32_s00e4_8bb0 n);
 void* __cdecl PropertyManager_s00e4_8bb0();                                 // 0x67de30
@@ -2923,7 +2919,7 @@ void* SPUIPropertyLayout::FUN_00e47180(u8 flags)
         mpOwnerE->Release();
     ((CPL_s00e4_6600*)this)->dtor();
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2992,7 +2988,7 @@ void SPUIPropertyLayout::FUN_00e47300()
     mpVtbl1 = &PTR_FUN_01482398;
     mVecB.dtor();
     if (mEntries.mBegin != 0 && mEntries.mBegin[-1] != 0)
-        operator_delete(mEntries.mBegin);
+        operator delete[](mEntries.mBegin);
     if (mpOwnerJ != 0)
         mpOwnerJ->Release();
     if (mpOwnerI != 0)
@@ -3006,12 +3002,12 @@ void SPUIPropertyLayout::FUN_00e47300()
     {
         u32 bytes = ((u32)mpTextCap - (u32)mpTextBegin) & 0xfffffffe;
         if ((int)bytes > 2 && mpTextBegin != 0)
-            operator_delete(mpTextBegin);
+            operator delete[](mpTextBegin);
     }
     if (mpOwnerD != 0)
         mpOwnerD->Release();
     if (mpCounted != 0 && mpCounted[-1] != 0)
-        operator_delete(mpCounted);
+        operator delete[](mpCounted);
     mVecA.dtor();
     mHelper.dtor();
     if (mpOwnerC != 0)
@@ -3089,7 +3085,7 @@ void PL::FUN_00e47520(int flag, PL* t)
         if (var.mFlags & 4)
             var.Destruct(false);
         if (((((int)vec.mCapacity - (int)vec.mBegin) & ~1) > 2) && vec.mBegin != 0)
-            operator_delete((void*)vec.mBegin);
+            operator delete[]((void*)vec.mBegin);
 
         func20h();
         if (m80 != 0) {
@@ -3115,7 +3111,7 @@ void PL::FUN_00e47700(PtrVec* src)
         return;
 
     PL* p;
-    if (PL* t = (PL*)operator_new(0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+    if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
         p = t->Fn471e0();
     else
         p = 0;
@@ -3143,7 +3139,7 @@ void PL::FUN_00e47700(PtrVec* src)
     int n = (int)(mVec.mEnd - mVec.mBegin);
     for (int i = 0; i < n; ++i) {
         PL* q;
-        if (PL* t = (PL*)operator_new(0x10c, DAT_013f6b3c, 0, 0, 0, 0))
+        if (PL* t = (PL*)operator new[](0x10c, DAT_013f6b3c, 0, 0, 0, 0))
             q = t->Fn471e0();
         else
             q = 0;
@@ -3681,7 +3677,7 @@ void C::Setup()
 {
     if (!mbSetup) {
         if (mpParentWin && mLayoutKey) {
-            void* mem = EAAllocate(0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
+            void* mem = operator new[](0x18, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
             CSpuiLayout* lay = mem ? (CSpuiLayout*)LayoutCtor(mem) : 0;
             mLayout.Set(lay);
 
@@ -3834,7 +3830,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
     }
 
     if (vec.begin && ((int*)vec.begin)[-1])
-        operator_delete(vec.begin);
+        operator delete[](vec.begin);
 }
 
 // @ 0x00e492d0
@@ -3895,10 +3891,10 @@ void C::SetX(void* p)
 // @ 0x00e493c0
 void C::RefreshBig(int p2, int p3, int p4)
 {
-    void* mem = EAAllocate(0x14, (const char*)0x13f6b3c, 0, 0, 0, 0);
+    void* mem = operator new[](0x14, (const char*)0x13f6b3c, 0, 0, 0, 0);
     ImageBase* base = mem ? ((ImageBase*)mem)->Construct(*(void**)((char*)this + 0x1c)) : 0;
 
-    mem = EAAllocate(0x2c, "UI/Image", 0, 0, 0, 0);
+    mem = operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
     ImageObj* img = 0;
     if (mem) {
         int h = ((TexWrap*)base)->GetHeight(0.0f, 0.0f, 1.0f, 1.0f, 0);
@@ -4024,7 +4020,7 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
         u32_s00e4_8bb0 base = maxref(*(u32_s00e4_8bb0*)((char*)this + 4), n);
         u32_s00e4_8bb0 at = atEnd ? 0 : n;
         u32_s00e4_8bb0 newcap = base + *(u32_s00e4_8bb0*)((char*)this + 4) + 2;
-        int* nb = (int*)EAAllocate(newcap * 4, "Simulator", 0, 0,
+        int* nb = (int*)operator new[](newcap * 4, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         int* src = *(int**)((char*)this + 0x14);
         dst = (int*)((char*)nb + ((((int)src - *(int*)this) >> 2) + (int)at) * 4);
@@ -4032,7 +4028,7 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
             VecInsert(dst, src, (*(int*)((char*)this + 0x24) - (int)src) + 4);
         _ReadWriteBarrier();
         if (*(int*)this)
-            operator_delete(*(void**)this);
+            operator delete[](*(void**)this);
         *(int*)this = (int)nb;
         *(u32_s00e4_8bb0*)((char*)this + 4) = newcap;
     } else {
@@ -4063,13 +4059,13 @@ void BlkVec::Init(u32_s00e4_8bb0 n)
     u32_s00e4_8bb0 nn = n / 16 + 1;
     cap = maxref((u32_s00e4_8bb0)8, nn + 2);
     u32_s00e4_8bb0 sz = cap * 4;
-    T_12** pa = (T_12**)EAAllocate(sz, "Simulator", 0, 0,
+    T_12** pa = (T_12**)operator new[](sz, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     T_12** pb = pa + ((cap - nn) / 2);
     T_12** pe = pb + nn;
     *(T_12***)this = pa;
     for (T_12** c = pb; c < pe; ++c) {
-        *c = (T_12*)EAAllocate(0xc0, "Simulator", 0, 0,
+        *c = (T_12*)operator new[](0xc0, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
 

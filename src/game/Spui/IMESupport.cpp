@@ -2,6 +2,7 @@
 // Object file: Spui/IMESupport.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
 #include <new>
@@ -54,7 +55,6 @@ void* __cdecl EA_Messaging_GetServer();
 void* __cdecl EA_UTFWin_GetManager();
 void* __cdecl interface_cast(void* window);
 bool  __cdecl DoFindNode(void* table, const wchar_t* key);
-void  __cdecl deallocate(void* p);
 void* __cdecl GetTypesetter();                                                      // 0x0095fba0
 void  __cdecl IMEComp_CalculateTextSize(void* out, void* a, int b, void* c, void* d);
 
@@ -643,7 +643,7 @@ void IMECompositionS::Dtor()
     _ReadWriteBarrier();
     void* p1 = mp694;
     if (p1 && *(int*)((char*)p1 - 4) != 0)
-        deallocate(p1);
+        operator delete[](p1);
     void* p2 = mp68c;
     if (p2)
         ((FV0)VTOBJ(p2)[4 / 4])(p2);

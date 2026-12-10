@@ -15,6 +15,7 @@
 //   * HandleMessage 0x7db950 is IHandlerRC's slot: retail addresses the object relative to the IHandlerRC subobject
 //     (this + 4); it views the object as `self = this - 4` and names the members.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 #include <stdio.h>
@@ -98,7 +99,6 @@ extern unsigned g_defaultUInt;      // 0x015d1164
 #pragma intrinsic(memset)
 typedef unsigned int size_type;
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* __cdecl EA_Alloc(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 void  __cdecl EA_Free(void* p) throw();                                                                                       // 0x00f47380
 inline void* operator new(size_t, void* p) { return p; }
 struct FloatVec {
@@ -108,7 +108,7 @@ struct FloatVec {
     // vector(n): allocate n floats and zero-fill (variable n compiles to `rep stosd`)
     __forceinline FloatVec(size_type n)
     {
-        mpBegin = n ? (float*)EA_Alloc(n * 4, "App", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        mpBegin = n ? (float*)operator new[](n * 4, "App", 0, 0, ALLOC_FILE, 0xd1) : 0;
         mpCapacity = mpBegin + n;
         for (size_type i = 0; i < n; ++i) mpBegin[i] = 0.0f;
         mpEnd = mpBegin + n;
@@ -116,7 +116,7 @@ struct FloatVec {
     // same, for compile-time sizes (inline memset: integer-register zero stores)
     __forceinline FloatVec(size_type n, int)
     {
-        mpBegin = n ? (float*)EA_Alloc(n * 4, "App", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        mpBegin = n ? (float*)operator new[](n * 4, "App", 0, 0, ALLOC_FILE, 0xd1) : 0;
         mpCapacity = mpBegin + n;
         memset(mpBegin, 0, n * 4);
         mpEnd = mpBegin + n;

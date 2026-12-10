@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/manager1.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Sockets/Manager.h"
 #include "EA/Sockets/DatagramSocket.h"
@@ -28,8 +29,6 @@ using EA::Sockets::StreamSocket;
 extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);             // kernel32
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* mod, const char* name); // kernel32
 extern "C" __declspec(dllimport) long long __cdecl _time64(long long* timer);                // msvcr90
-void* __cdecl operator_new(unsigned int size, const char* pName, int a3, int a4,
-                           const char* file, int line);                           // 0x00F473A0
 struct WSAData_s0094_bb50 {
     unsigned short wVersion;        // +0x000
     unsigned short wHighVersion;    // +0x002
@@ -97,7 +96,7 @@ struct Manager {
 Manager* spManagerForDial;   // 0x0166AA74
 inline void* operator new(size_t size, const char* pName, int a3, int a4, const char* file, int line)
 {
-    return operator_new(size, pName, a3, a4, file, line);
+    return operator new[](size, pName, a3, a4, file, line);
 }
 inline void operator delete(void*, const char*, int, int, const char*, int) {}
 struct SocketSub_s0094 {

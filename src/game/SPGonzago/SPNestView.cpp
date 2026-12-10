@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPNestView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cSpatialObject.h"
@@ -115,7 +116,6 @@ struct cNestHerd_s00e8_df50 {                           // the herd a nest belon
 
 // ---- items of slice s00e8e0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
-void* __cdecl operator_new(unsigned size, const char* file, int a, int b, int c, int d);  // 0xf473a0
 void __cdecl Matrix3FromQuaternion(float* pBasis, const void* pQuaternion);   // 0x?
 struct cSPTransform_s00e8_e0d0;
 struct cEffect;
@@ -525,7 +525,7 @@ cEggView::cEggView()
 // @ 0x00e8e0d0
 cEggView_s00e8_e0d0* __stdcall CreateEggView(cSpatialObject_s00e8_e0d0* pOwner)
 {
-    cEggView_s00e8_e0d0* pMem = (cEggView_s00e8_e0d0*)operator_new(sizeof(cEggView_s00e8_e0d0), "Simulator/cEggView", 0, 0, 0, 0);
+    cEggView_s00e8_e0d0* pMem = (cEggView_s00e8_e0d0*)operator new[](sizeof(cEggView_s00e8_e0d0), "Simulator/cEggView", 0, 0, 0, 0);
     cEggView_s00e8_e0d0* pView;
     if (pMem)
         pView = new (pMem) cEggView_s00e8_e0d0();
@@ -539,7 +539,7 @@ extern void* gVtableNest;      // 0x014866e4
 // @ 0x00e8e160
 cNestView_s00e8_e0d0* __stdcall CreateNestView(cSimulatorObject* pOwner)
 {
-    cNestView* pNestView = (cNestView*)operator_new(0x34, "Simulator/cNestView", 0, 0, 0, 0);
+    cNestView* pNestView = (cNestView*)operator new[](0x34, "Simulator/cNestView", 0, 0, 0, 0);
     if (pNestView) {
         new ((cSpatialObjectView*)pNestView) cSpatialObjectView();
         pNestView->mColor = Vec3(1.0f, 1.0f, 1.0f);

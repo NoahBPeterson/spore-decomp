@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 // src/game/SPTerrain/SPTerrainBrushDescription.cpp -- migrated from slice(s) s00f49b30, s00f48b80 by tools/migrate/rewrite.py
 // Object file: SPTerrain/SPTerrainBrushDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -38,7 +39,6 @@ extern "C" char    kVtblTerrainBrushDesc[];                           // 0x0148d
 extern "C" char    gEmptyString[];                                    // 0x01667bac
 extern "C" void* __cdecl eastl_vector_insert(void* dst, const void* src, uint32 bytes);  // 0x011e0744
 void* EAAllocate(uint32 size, const char* name, int a, int b, const char* file, int d); // 0x00f473a0
-extern "C" void __cdecl EAFree(void* p);                              // 0x00f47380
 
 struct BrushString {
     typedef uint32 size_type;
@@ -70,7 +70,7 @@ struct BrushString {
     }
     void DoFree(char* p, size_type) {
         if (p)
-            EAFree(p);
+            operator delete[](p);
     }
     char* DoAllocate(size_type n) {
         return static_cast<char*>(EAAllocate(n, kEASTLName, 0, 0, kAllocatorFile, 0xd1));

@@ -32,6 +32,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_NPC[];  // 0x016b0fe8
 extern "C" char g_16b1020[];
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // ---- items of slice s01373120 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -172,7 +173,6 @@ extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/con
 extern char vtbl_1482de8[], vtbl_13ebcdc[], vtbl_13eb938[], vtbl_1482d38[], vtbl_1482d24[];
 static inline void** Vt(void* p) { return *(void***)p; }
 void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // 0xf473a0
-void  operator_delete__(void* p);                       // 0x00f47380
 void* ZoneObject_operator_new(unsigned size, const char* name, int a, int b, int c, int d); // 0x00926020
 void  FUN_00e4b910(const wchar_t* s);                   // 0x00e4b910
 void  FUN_00e82280();                                   // 0x00e82280
@@ -316,7 +316,7 @@ void CellDataShutdownForApp()
         void* cm2 = SP_CheatManager();
         (*(void(__thiscall**)(void*, void*))((char*)Vt(cm2) + 0x1c))(cm2, *(void**)g_15a5dd8);
     }
-    operator_delete__(g_pCellCellData);
+    operator delete[](g_pCellCellData);
 }
 }  // namespace SP
 
@@ -356,7 +356,7 @@ void* cLightObj::FUN_00e4ce80(unsigned flags)
     *(void**)this = vtbl_1482de8;
     if (mp18) ((cLightCtx*)g_lightCtx)->Dtor(mp18);
     *(void**)this = vtbl_13eb938;
-    if (flags & 1) operator_delete__(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -662,7 +662,7 @@ struct WStr_e4d840 {                    // eastl::string16
     wchar_t* mpCapacity;
     int      mAllocator;
     WStr_e4d840() : mpBegin(eastl::gEmptyString16), mpEnd(eastl::gEmptyString16), mpCapacity(eastl::gEmptyString16 + 1) {}
-    ~WStr_e4d840() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin); }
+    ~WStr_e4d840() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 WStr_e4d840* WStr_Format_e4d840(WStr_e4d840* out, const wchar_t* fmt, ...);   // 0x0041e050
 struct DDFiles_e4d840 {

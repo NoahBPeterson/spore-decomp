@@ -698,7 +698,6 @@ public:
 };
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
-void operator_delete__(void* pMemory);
 void* PropertyManager();
 void* App();
 void* SpaceGameGet();
@@ -1077,7 +1076,6 @@ public:
 
 // ---- items of slice s01051850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) throw() { return p; }
-void EASTL_allocator_deallocate(void* p);   // 0x00f47380 (operator delete[])
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -1152,7 +1150,7 @@ struct PlantProfileArray {   // 0x418 bytes: fixed_vector<cPlantProfile*, 256>
     ~PlantProfileArray()
     {
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct IVisualEffect {
@@ -2312,13 +2310,13 @@ void cSPSpaceToolData_s0104_e060::FreeEffectBuffers()
 {
     uint8_t** ppBlock = (uint8_t**)this;
     if (ppBlock[0xf] != nullptr && *(int*)(ppBlock[0xf] - 4) != 0)
-        operator_delete__(ppBlock[0xf]);
+        operator delete[](ppBlock[0xf]);
     if (ppBlock[10] != nullptr && *(int*)(ppBlock[10] - 4) != 0)
-        operator_delete__(ppBlock[10]);
+        operator delete[](ppBlock[10]);
     if (ppBlock[5] != nullptr && *(int*)(ppBlock[5] - 4) != 0)
-        operator_delete__(ppBlock[5]);
+        operator delete[](ppBlock[5]);
     if (ppBlock[0] != nullptr && *(int*)(ppBlock[0] - 4) != 0)
-        operator_delete__(ppBlock[0]);
+        operator delete[](ppBlock[0]);
 }
 
 // 0x0104e7b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0104e7b0/s0104e7b0.cpp

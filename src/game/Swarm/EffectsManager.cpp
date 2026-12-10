@@ -1,6 +1,7 @@
 // src/game/Swarm/EffectsManager.cpp
 // Object file: Swarm/EffectsManager.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "EA/Swarm/cGlobalParams.h"
@@ -13,10 +14,8 @@ using EA::Swarm::cGlobalParams;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  vtbl_GmeRefCount[];                                                 // 0x013ef094
-extern "C" void  operator_delete__(void* p);
 extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
 extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
-extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void  MakeCaseInsensitive(void* s);                                       // 0x008409b0
 extern "C" void  Stopwatch_ctor(void* sw, int units, bool b);                        // 0x0093a560
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
@@ -817,7 +816,7 @@ int GmeRefCount::ScalarDeletingDestructor(unsigned flags)
 {
     mpRefVtbl = vtbl_GmeRefCount;
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return (int)this;
 }
 
@@ -1204,7 +1203,7 @@ cEffectsManager::~cEffectsManager()
     mpRefVtbl = (void*)kVtRefCnt;
 
     if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
-        operator_delete__(mName.mpBegin);
+        operator delete[](mName.mpBegin);
 
     if (mWorld != 0)
         mWorld->Release();
@@ -1212,7 +1211,7 @@ cEffectsManager::~cEffectsManager()
     ((HashOps*)&mHash)->DoFreeNodes((void**)mHash.mpBucketArray, mHash.mnBucketCount);
     mHash.mnElementCount = 0;
     if (mHash.mnBucketCount > 1)
-        operator_delete__(mHash.mpBucketArray);
+        operator delete[](mHash.mpBucketArray);
 
     for (int i = 11; i >= 0; --i) {
         IComponent* c = m1f4[i];
@@ -1223,7 +1222,7 @@ cEffectsManager::~cEffectsManager()
         m1f0->Release2();
 
     if ((mStatsStr.mpCapacity - mStatsStr.mpBegin) > 1 && mStatsStr.mpBegin != 0)
-        operator_delete__(mStatsStr.mpBegin);
+        operator delete[](mStatsStr.mpBegin);
 
     if (m48 != 0)
         m48->r04();
@@ -1262,7 +1261,7 @@ bool cEffectsManager::Init()
     const char* surfaceVt[4] = { kVtA2c, kVtA64, kVtA98, kVtAcc };
     const unsigned surfaceHash[4] = { 0x8e88fab0u, 0xce9f4d94u, 0xae88fac6u, 0xee8a4494u };
     for (int i = 0; i < 4; ++i) {
-        void** surface = (void**)EAAllocate(0xc, kSwarmSurface, 0, 0, 0, 0);
+        void** surface = (void**)operator new[](0xc, kSwarmSurface, 0, 0, 0, 0);
         if (surface != 0) {
             surface[2] = 0;
             surface[0] = (void*)surfaceVt[i];
@@ -1292,7 +1291,7 @@ bool cEffectsManager::Init()
 
     IWorld* w;
     {
-        void* mem = EAAllocate(0xa4, kSwarm, 0, 0, 0, 0);
+        void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
         if (mem != 0)
             w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
         else
@@ -1351,7 +1350,7 @@ IWorld* cEffectsManager::CreateWorld(unsigned id, unsigned b)
     (void)b;
     IWorld* w;
     {
-        void* mem = EAAllocate(0xa4, kSwarm, 0, 0, 0, 0);
+        void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
         if (mem != 0)
             w = (IWorld*)((cEffectsWorld*)mem)->ctor(this, &mDensity);
         else

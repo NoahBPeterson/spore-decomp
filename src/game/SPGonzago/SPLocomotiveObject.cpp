@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPLocomotiveObject.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cLocomotiveObject.h"
 #include <math.h>
@@ -531,9 +532,6 @@ struct Vec16_s00c4_3cc0 {
 
     uint32_t Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc0* pValue);
 };
-void* __cdecl operator_new(uint32_t size, const char* pName, int a, int b,
-                           const char* pFile, uint32_t line);            // 0x00f473a0
-void __cdecl operator_delete(void* pBlock);                              // 0x00f47380
 void* __cdecl FUN_00ba7920(void* pFirst, const void* pMiddle, void* pDest); // 0x00ba7920 uninitialized move
 void __cdecl FUN_00edba80(void* pFirst, const void* pLast, void* pDest);    // 0x00edba80 copy_backward
 // ---- items of slice s00c43cc0 end
@@ -1064,7 +1062,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
             n = 1;
         Elem16_s00c4_3cc0* pNew;
         if (n)
-            pNew = (Elem16_s00c4_3cc0*)operator_new(n << 4, g_szSimulator, 0, 0,
+            pNew = (Elem16_s00c4_3cc0*)operator new[](n << 4, g_szSimulator, 0, 0,
                                                     g_szAllocatorH, 0xd1);
         else
             pNew = 0;
@@ -1080,7 +1078,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
         Elem16_s00c4_3cc0* oldEnd = mpEnd;
         p = (Elem16_s00c4_3cc0*)FUN_00ba7920(pos, oldEnd, p + 1);
         if (mpBegin != 0 && mpBegin != mpInline)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = p;
         mpCapacity = pNew + n;
         mpBegin = pNew;

@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/ResourceProvider.cpp
 // Object file: UTFSpore_Win32/ResourceProvider.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Internet/HTTPClient.h"
@@ -26,9 +27,6 @@ extern uint16_t gEmptyStr[2];        // 0x01667bac
 extern const uint16_t gDefaultMsg[]; // 0x01439fe4
 extern void* gEmptyBuckets[1];       // 0x0154df28
 
-void __cdecl operator_delete__(void* p); // 0x00f47380
-void* __cdecl operator_new(unsigned n, const char* name, int a, int b, const char* file, int line);
-void* __cdecl operator_new_eastl(unsigned n, const char* name, int a, int b, const char* file, int line);
 
 struct IHTableWIter {
     int* mpNode;
@@ -352,7 +350,7 @@ struct PMap {
         FreeNodes(mBuckets, mBucketCount);
         mCount = 0;
         if (mBucketCount > 1)
-            operator_delete__(mBuckets);
+            operator delete[](mBuckets);
     }
 };
 
@@ -494,7 +492,7 @@ struct RCVec {
         DestroyRange(mpBegin, mpEnd);
         RCObjN** b = mpBegin;
         if (b && b != mpFixed)
-            operator_delete__(b);
+            operator delete[](b);
     }
     RCObjN** erase(RCObjN** pos);
     void InsertValue(RCObjN** pos, RCObjN** val);
@@ -614,7 +612,7 @@ struct WMap {
         FreeNodes(mBuckets, mBucketCount);
         mCount = 0;
         if (mBucketCount > 1)
-            operator_delete__(mBuckets);
+            operator delete[](mBuckets);
     }
     __forceinline void Notify(Evt* evt)
     {
@@ -877,7 +875,7 @@ void ResourceCache::Remove(ResourceCacheEntry* e)
     mSize -= e->mDataSize;
     if (e->mpData.mp)
         e->mpData.mp->Release();
-    operator_delete__(e);
+    operator delete[](e);
 }
 
 // @ 0x008fe930
@@ -915,7 +913,7 @@ SIter* SMap::find(SIter* out, const uint16_t* const* key)
 // @ 0x008fea30
 HNode* __stdcall AllocHNode(SrcNode* s)
 {
-    HNode* n = (HNode*)operator_new(sizeof(HNode), "EASTL", 0, 0, "eastl/allocator.h", 0xd1);
+    HNode* n = (HNode*)operator new[](sizeof(HNode), "EASTL", 0, 0, "eastl/allocator.h", 0xd1);
     if (n) {
         n->key = s->key;
         n->val = s->val;
@@ -944,7 +942,7 @@ void ResourceCache::Clear()
         if (ce) {
             if (ce->mpData.mp)
                 ce->mpData.mp->Release();
-            operator_delete__(ce);
+            operator delete[](ce);
         }
         LRUEntry* first = (LRUEntry*)mLRUList.mpNext;
         ((LRUEntry*)first->mpNext)->mpPrev = (LRUEntry*)&mLRUList;
@@ -953,7 +951,7 @@ void ResourceCache::Clear()
             first->mpPrev = 0;
             first->mpNext = 0;
         }
-        operator_delete__(le);
+        operator delete[](le);
     }
     mSize = 0;
 }
@@ -1089,12 +1087,12 @@ void* ResourceProvider::ResolveProtocol(const uint16_t* s)
         m.find(&it, &tk.key);
         if (it.node == m.mBuckets[m.mBucketCount]) {
             if (((int)((char*)str.c - (char*)b) & ~1) > 2 && b)
-                operator_delete__(b);
+                operator delete[](b);
             return 0;
         }
         void* r = it.node->val;
         if (((int)((char*)str.c - (char*)b) & ~1) > 2 && b)
-            operator_delete__(b);
+            operator delete[](b);
         return r;
     }
     return 0;
@@ -1124,7 +1122,7 @@ unsigned PMap::erase(const uint16_t* const* key)
             *slot = node->next;
             if (node->val)
                 node->val->ReleaseVirt();
-            operator_delete__(node);
+            operator delete[](node);
             mCount += -1;
         }
     }
@@ -1152,8 +1150,8 @@ void WMap::FreeNodes(WNode** buckets, unsigned n)
                 p = p->next;
                 void* buf = cur->mpBegin;
                 if (buf != 0 && *((int*)buf - 1) != 0)
-                    operator_delete__(buf);
-                operator_delete__(cur);
+                    operator delete[](buf);
+                operator delete[](cur);
             } while (p);
         }
         buckets[i] = 0;
@@ -1187,7 +1185,7 @@ int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
         }
         c->log->Report(0x23f0000, c->id, -1, -1, s.b);
         if (((int)((char*)s.c - (char*)s.b) & ~1) > 2 && s.b)
-            operator_delete__(s.b);
+            operator delete[](s.b);
     }
     return 1;
 }
@@ -1265,8 +1263,8 @@ SIter* SMap::erase(SIter* out, SNode* n, SNode** slot)
     }
     void* arr = n->arr;
     if (arr && ((int*)arr)[-1] != 0)
-        operator_delete__(arr);
-    operator_delete__(n);
+        operator delete[](arr);
+    operator delete[](n);
     mCount -= 1;
     return out;
 }
@@ -1282,7 +1280,7 @@ VOut* __cdecl BuildVec(VOut* out, const uint16_t* key, void* valPtr, char* begin
     EastlCopy(&endOut, begin, end, o->val.v.mpBegin, o);
     o->val.v.mpEnd = endOut;
     if (begin && ((int*)begin)[-1] != 0)
-        operator_delete__(begin);
+        operator delete[](begin);
     return o;
 }
 
@@ -1321,7 +1319,7 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
     }
     RCObjN** nb;
     if (newCap)
-        nb = (RCObjN**)operator_new_eastl(newCap * 4, "EASTL", 0, 0,
+        nb = (RCObjN**)operator new[](newCap * 4, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         nb = 0;
@@ -1338,7 +1336,7 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
     RCObjN** q = (RCObjN**)memcpy(p + 1, pos, bytes2);
     RCObjN** ne = q + (bytes2 >> 2);
     if (mpBegin && mpBegin != mpFixed)
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = nb;
     mpEnd = ne;
     mpCap = nb + newCap;
@@ -1376,7 +1374,7 @@ bool ResourceProvider::CancelRequest(unsigned id)
     if (r->mpResource)
         r->mpResource->Release();
     if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
-        operator_delete__(r->mTypeBegin);
+        operator delete[](r->mTypeBegin);
     a->Free(r, 0);
     UPair* s = it + 1;
     UPair* e2 = mRequests.mpEnd;
@@ -1423,7 +1421,7 @@ bool ResourceProvider::CancelAll()
             if (r->mpResource)
                 r->mpResource->Release();
             if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
-                operator_delete__(r->mTypeBegin);
+                operator delete[](r->mTypeBegin);
             a->Free(r, 0);
             p++;
         } while (p != mRequests.mpEnd);
@@ -1480,7 +1478,7 @@ WIns* WMap::DoInsertValue(WIns* out, WKV* kv, TagT)
     if (found == 0) {
         RehashR r;
         mPolicy.GetRehashRequired(&r, n, mCount, 1);
-        WNode* node = (WNode*)operator_new(sizeof(WNode), "EASTL", 0, 0,
+        WNode* node = (WNode*)operator new[](sizeof(WNode), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (node) {
             node->key = kv->key;
@@ -1562,7 +1560,7 @@ void ResourceProvider::FinishRequest(ResourceRequest* r0, int stage)
     if (r->mpResource)
         r->mpResource->Release();
     if (r->mTypeCap - r->mTypeBegin > 1 && r->mTypeBegin)
-        operator_delete__(r->mTypeBegin);
+        operator delete[](r->mTypeBegin);
     a->Free(r, 0);
     if (evt.obj)
         evt.obj->Release();
@@ -1600,7 +1598,7 @@ ResourceProvider::~ResourceProvider()
     mProtocolTable.Destroy();
     mCache.Destroy();
     if (mRequests.mpBegin)
-        operator_delete__(mRequests.mpBegin);
+        operator delete[](mRequests.mpBegin);
     mFactories.Destroy();
 }
 
@@ -1670,9 +1668,9 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
     WIns ins;
     mWaiting.DoInsertValue(&ins, &kv, TagT());
     if (kv.val.v.mpBegin && ((int*)kv.val.v.mpBegin)[-1] != 0)
-        operator_delete__(kv.val.v.mpBegin);
+        operator delete[](kv.val.v.mpBegin);
     if (bv.val.v.mpBegin && ((int*)bv.val.v.mpBegin)[-1] != 0)
-        operator_delete__(bv.val.v.mpBegin);
+        operator delete[](bv.val.v.mpBegin);
     ins.node->req = r;
     mCurrentId = *outId;
     bool ok = h->Start(r, noCache);

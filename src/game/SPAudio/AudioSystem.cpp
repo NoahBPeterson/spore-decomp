@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1452970[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cIReleaseCallback.h"
@@ -240,7 +241,6 @@ struct OrdInfo {
 // ---- items of slice s00a22220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*);
 #pragma warning(disable:4035)
-void __cdecl op_delete(void*);            // operator_delete__ (0x00f47380)
 struct HNode28 { u32 key; u32 pad; HNode28* next; };   // next at +8
 struct HNode20 { u32 key; HNode20* next; };            // next at +4
 struct HTable28 {
@@ -1404,7 +1404,6 @@ extern "C" AudioLock_d790* DAT_016e61a8;
 // ---- items of slice s00a2e650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl ObjectError();  // 0x008de1a0
 void* __cdecl EaNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
-void __cdecl EaDelete(void* p);                                                                    // 0xf47380
 struct MapUU {
     __declspec(noalias) int& operator[](const uint32_t& key);  // 0x00a2e060
 };
@@ -1597,7 +1596,7 @@ struct Snap {
         while (p) {
             tree.DoNukeSubtree(p->sub);
             SNode_s00a2_e650* nx = p->next;
-            EaDelete(p);
+            operator delete[](p);
             p = nx;
         }
     }
@@ -1614,7 +1613,7 @@ struct EVec {
     ~EVec()
     {
         if (b && ((int*)b)[-1] != 0)
-            EaDelete(b);
+            operator delete[](b);
     }
 };
 struct HT5 {  // table at +0x33d4
@@ -2412,7 +2411,6 @@ extern float kPromptReleaseTime;            // 0x013ef548
 #define V1(n) virtual void n();
 #define V4(n) V1(n##a) V1(n##b) V1(n##c) V1(n##d)
 #define V16(n) V4(n##a) V4(n##b) V4(n##c) V4(n##d)
-void __cdecl operator_delete_array(void* p);                       // 0x00f47380 operator delete[]
 struct ResKey { uint32_t instance, type, group; };
 struct ListNode_s00a3_1170 {
     ListNode_s00a3_1170* mpNext;
@@ -2439,7 +2437,7 @@ struct ByteVec {
     ~ByteVec()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
     void resize(unsigned n);            // 0x004c0410
 };
@@ -2939,7 +2937,6 @@ __declspec(noinline) void __fastcall disconnect_00a21590(char* self);
 // ---- items of slice s00a26e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_EmptyStrRep[];            // 0x01667bac
 #define EASTL_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* eaNew(size_t size, const char* name, int flags, unsigned dbgFlags, const char* file, int line);   // 0x00f473a0
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);                           // 0x00f473a0 (new-expression form)
 void  operator delete(void*);                                                                           // 0x00f47380
 template <class T> static inline T& fld(void* p, int off) { return *(T*)((char*)p + off); }
@@ -3525,7 +3522,6 @@ void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);              
 struct InsertRes_s00a2_8120 { void* node; void** bucket; };
 struct ENode_s00a2_8120 { unsigned pad[3]; void* owner; ENode_s00a2_8120* next; void* prev; };
 struct KeyNode { unsigned pad[1]; void* value; };
-void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 struct Voice {
     virtual void DestroyV(int flag);                         // slot 0 (deleting destructor)
     virtual void Release2();                                 // slot 1 (+0x4) r=1
@@ -5744,7 +5740,7 @@ void HTable28::Rehash(u32 n)
             bucketCount = n;
             return;
         }
-        op_delete(old);
+        operator delete[](old);
     }
     buckets = nb;
     bucketCount = n;
@@ -5758,7 +5754,7 @@ void PoolList::FreeNodes()
         void** cur = n;
         n = (void**)*n;
         if ((void*)cur < poolBegin || (void*)cur >= poolEnd) {
-            op_delete(cur);
+            operator delete[](cur);
         } else {
             *cur = freeList;
             freeList = cur;
@@ -5789,7 +5785,7 @@ void HTable20::Rehash(u32 n)
             bucketCount = n;
             return;
         }
-        op_delete(old);
+        operator delete[](old);
     }
     buckets = nb;
     bucketCount = n;
@@ -7224,7 +7220,7 @@ InsertRes* KTable::Insert(InsertRes* out, const Key4* k, int)
     if (n == 0) {
     RehashRes r;
     mPolicy.GetRehashRequired(&r, mnBuckets, mnElements, 1);
-    KNode* nn = (KNode*)eaNew(0x14, "EASTL", 0, 0, EASTL_FILE, 0xd1);
+    KNode* nn = (KNode*)operator new[](0x14, "EASTL", 0, 0, EASTL_FILE, 0xd1);
     if (nn) {
         nn->key = *k;
     }
@@ -7280,7 +7276,7 @@ inline void** NodePoolAlloc_a27010(NodePool* pool)
     if (node)
         pool->mpFree = (void**)*node;
     else
-        node = (void**)eaNew(pool->mnNodeSize, "EASTL", 0, 0, EASTL_FILE, 0xd1);
+        node = (void**)operator new[](pool->mnNodeSize, "EASTL", 0, 0, EASTL_FILE, 0xd1);
     return node;
 }
 
@@ -7455,7 +7451,7 @@ void RcVector::DoInsertValue(RcPtr* pos, const RcPtr* value)
     } else {
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
-        RcPtr* pNew = nNew ? (RcPtr*)eaNew(nNew * sizeof(RcPtr), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
+        RcPtr* pNew = nNew ? (RcPtr*)operator new[](nNew * sizeof(RcPtr), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         size_t nBefore = (char*)pos - (char*)mpBegin;
         RcPtr* pNewPos = (RcPtr*)memcpy_11e0744(pNew, mpBegin, nBefore) + nBefore / sizeof(RcPtr);
         ::new (pNewPos) RcPtr(*value);
@@ -7487,7 +7483,7 @@ void Rec12Vector::DoInsertValue(Rec12* pos, const Rec12* value)
     } else {
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
-        Rec12* pNew = nNew ? (Rec12*)eaNew(nNew * sizeof(Rec12), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
+        Rec12* pNew = nNew ? (Rec12*)operator new[](nNew * sizeof(Rec12), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         Rec12* pNewEnd = RelocateRec12(mpBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
         pNewEnd = RelocateRec12(pos, mpEnd, pNewEnd + 1);
@@ -7511,7 +7507,7 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
     } else {
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
-        Rec24* pNew = nNew ? (Rec24*)eaNew(nNew * sizeof(Rec24), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
+        Rec24* pNew = nNew ? (Rec24*)operator new[](nNew * sizeof(Rec24), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         Rec24* pNewEnd = RelocateRec24(mpBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
         pNewEnd = RelocateRec24(pos, mpEnd, pNewEnd + 1);
@@ -7541,7 +7537,7 @@ void ZoneVector::DoInsertValue(Zone* pos, const Zone* value)
     } else {
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
-        Zone* pNew = nNew ? (Zone*)eaNew(nNew * sizeof(Zone), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
+        Zone* pNew = nNew ? (Zone*)operator new[](nNew * sizeof(Zone), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         Zone* pNewEnd = RelocateZone(mpBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
         pNewEnd = RelocateZone(pos, mpEnd, pNewEnd + 1);
@@ -7896,7 +7892,7 @@ bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, 
         if (v)
             ++v->rc;
     } else {
-        Voice* nv = (Voice*)EAAllocate(0xa0, (char*)0x140a5a0, 0, 0, 0, 0);
+        Voice* nv = (Voice*)operator new[](0xa0, (char*)0x140a5a0, 0, 0, 0, 0);
         if (nv) {
             nv->rc = 0;
             char* base = (char*)nv + 0x20;
@@ -8781,7 +8777,7 @@ void ARVector::DoInsertValue(AR_s00a2_af30* pos, const AR_s00a2_af30* value)
     } else {
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
-        AR_s00a2_af30* pNew = nNew ? (AR_s00a2_af30*)eaNew(nNew * sizeof(AR_s00a2_af30), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
+        AR_s00a2_af30* pNew = nNew ? (AR_s00a2_af30*)operator new[](nNew * sizeof(AR_s00a2_af30), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
         AR_s00a2_af30* pNewEnd = ARUninitCopy(mpBegin, pos, pNew);
         ARDestroyRange(mpBegin, pos, pNew);
         ::new (pNewEnd) AR_s00a2_af30(*value);
@@ -9258,7 +9254,7 @@ bool Sys_s00a2_bfa0::GetAudioA(u32 key, u32 param)
         val = *(void**)((char*)iter[0] + 4);
         if (val) ((void(__thiscall*)(void*))VFN(val, 0))(val);
     } else {
-        void* mem = eaNew(0x1874, "Audio", 0, 0, 0, 0);
+        void* mem = operator new[](0x1874, "Audio", 0, 0, 0, 0);
         void* nw = mem ? ((CtorT*)mem)->ctor(key) : 0;
         if (nw) {
             ((void(__thiscall*)(void*))VFN(nw, 0))(nw);
@@ -9287,7 +9283,7 @@ bool Sys_s00a2_bfa0::GetAudioB(u32 key)
     if (iter[0] != audioTable.buckets[audioTable.count])
         return false;
 
-    void* mem = eaNew(0x1874, "Audio", 0, 0, 0, 0);
+    void* mem = operator new[](0x1874, "Audio", 0, 0, 0, 0);
     void* nw = mem ? ((CtorT*)mem)->ctor(key) : 0;
     if (nw) ((void(__thiscall*)(void*))VFN(nw, 0))(nw);
     ((void(__thiscall*)(void*))VFN(nw, 0x20))(nw);
@@ -9897,7 +9893,7 @@ int AudioSystem::FUN_00a2e0e0(uint* p)
         for (E0Sub_s00a2_e0e0* s = *(E0Sub_s00a2_e0e0**)(node + 0x14); s; ) {
             ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree(s->sub);
             E0Sub_s00a2_e0e0* nx = s->next;
-            EaDelete(s);
+            operator delete[](s);
             s = nx;
         }
         if (node != *(uchar**)(ht + 0x30)) {
@@ -9905,7 +9901,7 @@ int AudioSystem::FUN_00a2e0e0(uint* p)
                 *(uchar**)node = *(uchar**)(ht + 0x1c);
                 *(uchar**)(ht + 0x1c) = node;
             } else {
-                EaDelete(node);
+                operator delete[](node);
             }
         }
         *(int*)(ht + 0xc) -= 1;
@@ -11018,7 +11014,7 @@ bool cSystem::ShutdownAT()
 
     if (mpLogReporterList) {
         mpLogReporterList->Destroy();
-        operator_delete_array(mpLogReporterList);
+        operator delete[](mpLogReporterList);
     }
     mpLogReporterList = 0;
     mReporterVec.erase(mReporterVec.mpBegin, mReporterVec.mpEnd);

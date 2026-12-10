@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_00610000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/UTFWin/CustomWinProc.h"
@@ -56,7 +57,6 @@ void PollenNotifyHelper(void* self);
 // ---- items of slice s0061d240 end
 
 // ---- items of slice s0061e250 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" unsigned int __cdecl wcslen(const wchar_t*);
 extern "C" void* __cdecl memset(void*, int, unsigned);    // 0x011e073e
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
@@ -418,9 +418,6 @@ extern uint16_t g_nBoolClose;         // 0x15f5890
 extern uint16_t g_nStringOpen;        // 0x15f5898
 extern uint16_t g_nStringClose;       // 0x15f58c4
 int  __cdecl Sprintf8(char* dst, const char* fmt, ...);                             // 0x938470
-void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
-                          const char* file, int line);                              // 0xf473a0
-void  __cdecl EA_Free(void* p);                                                     // 0xf47380
 struct FileStreamCtor {
   void* Ctor(void* path);                                                           // 0x00931e10
 };
@@ -933,7 +930,7 @@ O96* O96::DeletingDtor(unsigned int flags)
   if (v20.mType & 4) v20.Destroy(0);
   *(void**)((char*)this + 4) = V_13ef094;
   *(void**)this = V_13eb938;
-  if (flags & 1) EASTL_allocator_deallocate(this);
+  if (flags & 1) operator delete[](this);
   return this;
 }
 }}  // namespace SP::Pollen
@@ -967,7 +964,7 @@ void ConvertToString8(void* out, const wchar_t* wide)
   F_93c440(&tmp, wide + n - 0x10, -1);
   memcpy(out, tmp.mpBegin, (unsigned int)(tmp.mpEnd - tmp.mpBegin));
   if ((tmp.mpCapacity - tmp.mpBegin) > 1) {
-    if (tmp.mpBegin) EASTL_allocator_deallocate(tmp.mpBegin);
+    if (tmp.mpBegin) operator delete[](tmp.mpBegin);
   }
 }
 }}  // namespace SP::Pollen
@@ -1054,7 +1051,7 @@ void PaintSystem::Dtor()
   ((volatile void**)this)[0x0e] = V_13fcabc;
   _ReadWriteBarrier();
   if ((m70c - m70a) > 1) {
-    if (m70a) EASTL_allocator_deallocate(m70a);
+    if (m70a) operator delete[](m70a);
   }
   DeleteCriticalSection(&mCS);
   if (m40) m40->Release();
@@ -1357,7 +1354,7 @@ void cFeedManager::OnPoll(void* pFeed)
 {
   if (pFeed != 0) {
     ((FBool_V)Vt(pFeed)[6])(pFeed);         // +0x18
-    PollinatorRequest* reqObj = (PollinatorRequest*)EA_Allocate(0x214, "Pollinator", 0, 0, 0, 0);
+    PollinatorRequest* reqObj = (PollinatorRequest*)operator new[](0x214, "Pollinator", 0, 0, 0, 0);
     void* req = reqObj;
     if (req == 0) {
       req = 0;
@@ -1452,7 +1449,7 @@ bool cFeedManager::Load(void* arg)
   char path[0x214];   // wide-path scratch (local_608 + guards)
   if (!FUN_0061e040(path, 0)) return true;
 
-  void* fs = EA_Allocate(0x22c, "Pollinator", 0, 0, 0, 0);
+  void* fs = operator new[](0x22c, "Pollinator", 0, 0, 0, 0);
   if (fs) fs = ((FileStreamCtor*)fs)->Ctor(path);
   void* old = mpStream;
   if (fs != old) {
@@ -1461,7 +1458,7 @@ bool cFeedManager::Load(void* arg)
     if (old) RefRelease(old);
   }
 
-  void* es = EA_Allocate(0xb0, "Pollinator", 0, 0, 0, 0);
+  void* es = operator new[](0xb0, "Pollinator", 0, 0, 0, 0);
   if (es) es = ((EncryptedStreamCtor*)es)->Ctor(mpStream);
   old = mpOut;
   if (es != old) {
@@ -1487,7 +1484,7 @@ bool cFeedManager::Load(void* arg)
     char* strCap;
     uint32_t allocLen = patLen + 1;
     if (allocLen > 1) {
-      strBeg = (char*)EA_Allocate(allocLen, "Editor", 0, 0,
+      strBeg = (char*)operator new[](allocLen, "Editor", 0, 0,
                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                   0xd1);
       strCap = strBeg + allocLen;
@@ -1539,13 +1536,13 @@ bool cFeedManager::Load(void* arg)
               if (((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400) == 0) break;
             }
             ((FInt_V)Vt(mpStream)[6])(mpStream);                // +0x18
-            EA_Free(strBeg);                                    // (eastl string dtor)
+            operator delete[](strBeg);                                    // (eastl string dtor)
             return true;
           }
         }
         ((FInt_V)Vt(mpOut)[6])(mpOut);                          // +0x18
         File_Remove(name);
-        if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
+        if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
         failed = true;
       }
     }
@@ -1554,7 +1551,7 @@ bool cFeedManager::Load(void* arg)
       File_Remove(name);
       if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
       if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-      if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
+      if (strCap - strBeg > 1 && strBeg != 0) operator delete[](strBeg);
       return true;
     }
   }

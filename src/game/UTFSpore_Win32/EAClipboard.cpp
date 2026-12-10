@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAClipboard.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Thread/Mutex.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -188,8 +189,6 @@ extern "C" __declspec(dllimport) LONG __stdcall SetWindowLongA(HWND, int, LONG);
 extern "C" __declspec(dllimport) HWND __stdcall CreateWindowExA(DWORD, LPCSTR, LPCSTR, DWORD, int, int, int, int, HWND, void*, HMODULE, LPVOID);
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleA(LPCSTR);
 extern "C" __declspec(dllimport) DWORD __stdcall GetVersion();
-void* operator_new(uint32_t n, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void  operator_delete__(void* p);            // 0x00f47380
 void* FUN_006abeb0(unsigned n);              // 0x6abeb0
 struct PoolStub {
     void* LockedAlloc(int size, int a, int b, int c, int d, int e);   // 0x9289f0
@@ -471,7 +470,7 @@ bool Clipboard_s0092_abb0::DestroyPlatform()
             ChangeClipboardChain(os->mHWND, os->mNextHWND);
             DestroyWindow(os->mHWND);
         }
-        operator_delete__(os);
+        operator delete[](os);
         mpOSData = 0;
     }
     return true;
@@ -482,7 +481,7 @@ void* FUN_0092ad50(bool create)
 {
     char* g = (char*)g_ClipboardAutoPtr;
     if (*(void**)(g + 0x10) == 0 && create) {
-        void* mem = operator_new(0x150, "Clipboard", 0, 0, 0, 0);
+        void* mem = operator new[](0x150, "Clipboard", 0, 0, 0, 0);
         return FUN_0092ac90(mem ? new (mem) EA::Clipboard::Clipboard() : 0);
     }
     return *((void**)((char*)g_ClipboardAutoPtr + 0x10));

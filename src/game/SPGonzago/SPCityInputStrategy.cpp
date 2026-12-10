@@ -383,7 +383,6 @@ struct PickPriorityVec
 extern "C" void* __cdecl GameInputManager();          // 0x00b3d250
 extern "C" void* __cdecl MessageServer();             // 0x0067dcc0
 extern "C" void* __cdecl FUN_01021260();              // active planet
-extern "C" void  __cdecl op_del_array(void* p);                // 0x00f47380
 extern "C" void  __cdecl RemoveHandler(void* h, void* a, void* b,
                                        void* c, void* d);       // 0x00571db0
 extern "C" void* __cdecl FUN_00ba5e10(void* o, int v);
@@ -391,8 +390,6 @@ extern "C" void* __cdecl FUN_00ba57a0(void* o, int v);
 extern "C" void* __cdecl FUN_00ba58e0(void* o, int v);
 extern "C" void* __cdecl FUN_00b3d4f0();
 extern "C" void* __cdecl NounManager_s00cf_4660();               // 0x00b3d300
-extern "C" void* __cdecl op_new(u32 size, const char* name,
-                                int a, int b, int c, int d);   // 0x00f473a0
 struct TreeOps {
     void ResetA(u32 alloc);      // 0x00b1b830
     void ResetB(u32 alloc);      // 0x00e4b990
@@ -2595,7 +2592,7 @@ void CityInputStrategy::Init()
                 (server, handler, ((u32*)0x14782f0)[i]);
     }
 
-    CommEditor* ce = (CommEditor*)op_new(0x2fc, (const char*)0x1477120, 0, 0, 0, 0);
+    CommEditor* ce = (CommEditor*)operator new[](0x2fc, (const char*)0x1477120, 0, 0, 0, 0);
     if (ce != 0)
         ce = ce->Ctor();
 
@@ -2630,27 +2627,27 @@ void CityInputStrategy::Init()
     local.SetName((const char*)0x1478450);
     local.Finish();
 
-    PieMenu* menu = (PieMenu*)op_new(0x1c, (const char*)0x147843c, 0, 0, 0, 0);
+    PieMenu* menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
     if (menu != 0)
         menu = menu->Ctor();
     mp50 = menu;
-    menu = (PieMenu*)op_new(0x1c, (const char*)0x147843c, 0, 0, 0, 0);
+    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
     if (menu != 0)
         menu = menu->Ctor();
     mp54 = menu;
-    menu = (PieMenu*)op_new(0x1c, (const char*)0x147843c, 0, 0, 0, 0);
+    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
     if (menu != 0)
         menu = menu->Ctor();
     mp5C = menu;
-    menu = (PieMenu*)op_new(0x1c, (const char*)0x147843c, 0, 0, 0, 0);
+    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
     if (menu != 0)
         menu = menu->Ctor();
     mp60 = menu;
-    menu = (PieMenu*)op_new(0x1c, (const char*)0x147843c, 0, 0, 0, 0);
+    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
     if (menu != 0)
         menu = menu->Ctor();
     mp64 = menu;
-    menu = (PieMenu*)op_new(0x1c, (const char*)0x147843c, 0, 0, 0, 0);
+    menu = (PieMenu*)operator new[](0x1c, (const char*)0x147843c, 0, 0, 0, 0);
     if (menu != 0)
         menu = menu->Ctor();
     mp68 = menu;
@@ -2755,7 +2752,7 @@ CityInputStrategy* CityInputStrategy::Ctor(u32 param)
     mbDC = 0;
     mnE0 = 0;
 
-    SmallObj* obj = (SmallObj*)op_new(0x28, (const char*)0x13f09b4, 0, 0, 0, 0);
+    SmallObj* obj = (SmallObj*)operator new[](0x28, (const char*)0x13f09b4, 0, 0, 0, 0);
     if (obj != 0)
         obj = obj->Ctor();
     mpE4 = obj;
@@ -2799,43 +2796,43 @@ void CityInputStrategy::Destroy()
     if (v != 0) {
         v->DestroyRange(v->mpBegin, v->mpEnd);
         if (v->mpBegin != 0 && ((u32*)v->mpBegin)[-1] != 0)
-            op_del_array(v->mpBegin);
-        op_del_array(v);
+            operator delete[](v->mpBegin);
+        operator delete[](v);
     }
     v = (PieMenuVec*)mp54;
     if (v != 0) {
         v->DestroyRange(v->mpBegin, v->mpEnd);
         if (v->mpBegin != 0 && ((u32*)v->mpBegin)[-1] != 0)
-            op_del_array(v->mpBegin);
-        op_del_array(v);
+            operator delete[](v->mpBegin);
+        operator delete[](v);
     }
     v = (PieMenuVec*)mp5C;
     if (v != 0) {
         v->DestroyRange(v->mpBegin, v->mpEnd);
         if (v->mpBegin != 0 && ((u32*)v->mpBegin)[-1] != 0)
-            op_del_array(v->mpBegin);
-        op_del_array(v);
+            operator delete[](v->mpBegin);
+        operator delete[](v);
     }
     v = (PieMenuVec*)mp60;
     if (v != 0) {
         v->DestroyRange(v->mpBegin, v->mpEnd);
         if (v->mpBegin != 0 && ((u32*)v->mpBegin)[-1] != 0)
-            op_del_array(v->mpBegin);
-        op_del_array(v);
+            operator delete[](v->mpBegin);
+        operator delete[](v);
     }
     v = (PieMenuVec*)mp64;
     if (v != 0) {
         v->DestroyRange(v->mpBegin, v->mpEnd);
         if (v->mpBegin != 0 && ((u32*)v->mpBegin)[-1] != 0)
-            op_del_array(v->mpBegin);
-        op_del_array(v);
+            operator delete[](v->mpBegin);
+        operator delete[](v);
     }
     v = (PieMenuVec*)mp68;
     if (v != 0) {
         v->DestroyRange(v->mpBegin, v->mpEnd);
         if (v->mpBegin != 0 && ((u32*)v->mpBegin)[-1] != 0)
-            op_del_array(v->mpBegin);
-        op_del_array(v);
+            operator delete[](v->mpBegin);
+        operator delete[](v);
     }
 
     void* o = mpE4;

@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorManipulationCellPinning.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cMeshData.h"
@@ -165,7 +166,6 @@ public:
 // ---- items of slice s005a9d40 end
 
 // ---- items of slice s005aad00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 namespace rw {
@@ -207,7 +207,7 @@ struct sp_vector_allocator_s005a_ad00 {
   sp_vector_allocator_s005a_ad00() {}
   void deallocate(void* p, uint32_t) {
     if (((int*)p)[-1])
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }
@@ -439,7 +439,7 @@ struct sp_vector_allocator_s005a_c950 {
   sp_vector_allocator_s005a_c950() {}
   void deallocate(void* p, uint32_t) {
     if (((int*)p)[-1])
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }
@@ -658,7 +658,7 @@ struct sp_vector_allocator_s005a_d9a0 {
   uint32_t mData[2];
   void deallocate(void* p, uint32_t) {
     if (((int*)p)[-1])
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }

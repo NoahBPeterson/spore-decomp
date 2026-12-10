@@ -2,6 +2,7 @@
 // Object file: Spui/SPUISerialization.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include <math.h>
@@ -167,7 +168,6 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 #pragma intrinsic(wcscmp)
-void __cdecl operator_delete_array(void* p);     // @ 0xf47380 (operator delete[])
 struct SerObject;
 struct Token {
     Token* mpNext;              // +0x00
@@ -223,7 +223,7 @@ struct PropStackVector {
     ~PropStackVector()
     {
         if (mpBegin && mpBegin != mpPoolBegin)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
     void push_back(Prop* const& value)
     {

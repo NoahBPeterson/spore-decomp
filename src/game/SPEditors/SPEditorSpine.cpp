@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorSpine.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include "SP/cSPEditorSpine.h"
@@ -399,8 +400,6 @@ template <class T> inline const T& MinRef(const T& a, const T& b) { return (a < 
 // ---- items of slice s005ce9b0 end
 
 // ---- items of slice s005d02d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void EASTL_allocator_deallocate(void* p);  // 0x00f47380
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 namespace SP {
 struct Leg {
   char pad[0xdc0];
@@ -418,7 +417,7 @@ class LimbVector {
   LimbVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~LimbVector() {
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   Leg* operator[](unsigned int i) const { return mpBegin[i]; }
@@ -839,7 +838,6 @@ extern unsigned long g_tlsThreadMem;                 // 0x016e4174
 extern char vtbl_collector[];                       // 0x013ef55c
 extern char vtbl_13f89d4[], vtbl_13f89c4[], vtbl_cEditorResource[], vtbl_cContentValidationSummarizer[];
 extern float g_015ba0d0, g_015ba0d4;
-void operator_delete__(void* p);   // 0x00f47380 (cdecl)
 struct RefObj {
     virtual void v0();
     virtual void AddRef();
@@ -918,7 +916,7 @@ struct VMap {                       // eastl::map<unsigned, VertVal> at spine+0x
         while (p) {
             DoNukeSubtree(p->mpRight);
             nxt = p->mpLeft;
-            operator_delete__(p);
+            operator delete[](p);
             p = nxt;
         }
         RbNode* anchor = Anchor();
@@ -984,7 +982,7 @@ struct FixedVec8 {
         BlockT** e = mpEnd;
         for (BlockT** p = mpBegin; p < e; p++)
             if (*p) (*p)->Release();
-        if (mpBegin && mpBegin[-1]) operator_delete__(mpBegin);
+        if (mpBegin && mpBegin[-1]) operator delete[](mpBegin);
     }
     void Fill(void* src);                       // 0x00453f20
 };
@@ -2362,7 +2360,7 @@ cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
     if (n > (unsigned)(mpCoordsCap - mpCoordsBegin)) {
       E20* buf = AllocCopy(n, other.mpCoordsBegin, other.mpCoordsEnd);
       if (mpCoordsBegin && ((int*)mpCoordsBegin)[-1]) {
-        EASTL_allocator_deallocate(mpCoordsBegin);
+        operator delete[](mpCoordsBegin);
       }
       mpCoordsCap = buf + n;
       mpCoordsBegin = buf;
@@ -2439,7 +2437,7 @@ void cSpine76::EnableBody()
   int count = (int)(limbs.mpEnd - limbs.mpBegin);
   for (i = 0; i < count; ++i) {
     LimbVec* lv = &mLimbs;
-    void* memory = EASTL_allocator_allocate(0x54, kEditorAllocName, 0, 0, 0, 0);
+    void* memory = operator new[](0x54, kEditorAllocName, 0, 0, 0, 0);
     cSpineLimb* limb = memory ? ((cSpineLimb*)memory)->Ctor() : 0;
     void* growVal = limb;
     limb->BuildLimb(limbs.mpBegin[i], 0, false);
@@ -2453,7 +2451,7 @@ void cSpine76::EnableBody()
     }
   }
   if (limbs.mpBegin && ((int*)limbs.mpBegin)[-1])
-    operator_delete__(limbs.mpBegin);
+    operator delete[](limbs.mpBegin);
 }
 }  // namespace SP
 
@@ -2506,7 +2504,7 @@ bool cSpine76::UpdateBlockCoordinates()
         (*it)->Release();
     }
     if (children.mpBegin && ((int*)children.mpBegin)[-1])
-      operator_delete__(children.mpBegin);
+      operator delete[](children.mpBegin);
   }
   return true;
 }
@@ -2551,7 +2549,7 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
       if (*it) (*it)->Release();
     }
     if (children.mpBegin && ((int*)children.mpBegin)[-1]) {
-      EASTL_allocator_deallocate(children.mpBegin);
+      operator delete[](children.mpBegin);
     }
   }
   int nb = (int)(blocks.mpEnd - blocks.mpBegin);
@@ -2567,7 +2565,7 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
     b->mFieldDC4 = oldY;
   }
   if (blocks.mpBegin && ((int*)blocks.mpBegin)[-1]) {
-    EASTL_allocator_deallocate(blocks.mpBegin);
+    operator delete[](blocks.mpBegin);
   }
 }
 
@@ -2609,7 +2607,7 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
       if (*it) (*it)->Release();
     }
     if (children.mpBegin && ((int*)children.mpBegin)[-1]) {
-      EASTL_allocator_deallocate(children.mpBegin);
+      operator delete[](children.mpBegin);
     }
   }
   int nb = (int)(blocks.mpEnd - blocks.mpBegin);
@@ -2618,7 +2616,7 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
     Extrude(b, b->mFieldDC0, b->mFieldDC4, a4);
   }
   if (blocks.mpBegin && ((int*)blocks.mpBegin)[-1]) {
-    EASTL_allocator_deallocate(blocks.mpBegin);
+    operator delete[](blocks.mpBegin);
   }
 }
 
@@ -3146,13 +3144,13 @@ void Spine::FUN_005d31b0()
     Ob* rt = route1;
     if (rt) {
         rt->FUN_005d59c0();
-        operator_delete__(rt);
+        operator delete[](rt);
         route1 = 0;
     }
     rt = route2;
     if (rt) {
         rt->FUN_005d59c0();
-        operator_delete__(rt);
+        operator delete[](rt);
         route2 = 0;
     }
 }
@@ -3219,7 +3217,7 @@ void Spine::FUN_005d3300(BlockT* b)
         vertebrae.size--;
         RBTreeIncrement(y);
         RBTreeErase(y, vertebrae.Anchor());
-        operator_delete__(y);
+        operator delete[](y);
     }
     ((Ob*)cookie)->FUN_004acab0(b, 0);
     FUN_005d1f30();
@@ -3241,7 +3239,7 @@ void Spine::FUN_005d35c0()
     FUN_005d31b0();
     if (p18) p18->Delete(1);
     unsigned* arr = vecBegin;
-    if (arr && arr[-1]) operator_delete__(arr);
+    if (arr && arr[-1]) operator delete[](arr);
     if (lastHandle.mp) lastHandle.mp->Release();
     if (firstHandle.mp) firstHandle.mp->Release();
     if (lastVertebra.mp) lastVertebra.mp->Release();
@@ -3764,7 +3762,7 @@ cPathShape::cPathShape(int type, const void* desc)
 cPathSegmentList::~cPathSegmentList()
 {
   for (unsigned int i = 0; i < mSegments.size(); i++)
-    EASTL_allocator_deallocate(mSegments[i]);
+    operator delete[](mSegments[i]);
   {
     cPathSegment** first = mSegments.mpBegin;
     cPathSegment** last = mSegments.mpEnd;
@@ -3772,7 +3770,7 @@ cPathSegmentList::~cPathSegmentList()
     mSegments.mpEnd -= (last - first);
   }
   if (mSegments.mpBegin && ((int*)mSegments.mpBegin)[-1] != 0)
-    EASTL_allocator_deallocate(mSegments.mpBegin);
+    operator delete[](mSegments.mpBegin);
 }
 
 // @ 0x005d5a30

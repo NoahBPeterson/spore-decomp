@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsModelUtilities.obj.
 // Canonical headers under src/game/include are used for all available types.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <new>
@@ -71,7 +72,6 @@ extern "C" char vtbl_MessageBasicRC5[];              // 0x013eb844
 void* operator new(unsigned int, const char*, int, int, int, int);                  // 0x00f473a0
 void  operator delete(void*, const char*, int, int, int, int);
 void  EASTL_allocator_deallocate(void* p) throw();                                   // 0x00f47380
-void* __cdecl EASTL_allocator_allocate(size_t n, const char* name, int flags, int a, const char* file, int line); // 0x00f473a0
 void* __cdecl EASTL_allocator_allocate_aligned(size_t n, size_t align, size_t off, const char* name, int flags, int a, const char* file, int line); // 0x00f473d0
 
 static const char kEastlAllocatorFile[] =
@@ -94,7 +94,6 @@ extern bool        RunModelBake(void** outRef, void* list, uint32_t a, uint32_t 
 struct PropertyListCtor {
     cPropertyList* Construct();   // 0x006a1c40
 };
-extern void*       AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
 
 extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30
 extern void*              GetResourceManager();                                      // 0x0067dcd0
@@ -1105,7 +1104,7 @@ bool BakeRequest::Bake()
     }
 
     ThreadedObject* threaded = 0;
-    void* mem = AllocateGraphics(0x1c, "Graphics", 0, 0, 0, 0);
+    void* mem = operator new[](0x1c, "Graphics", 0, 0, 0, 0);
     ThreadedObject* created = mem ? ((ThreadedObject*)mem)->Construct() : 0;
     if (created != threaded) {
         ThreadedObject* old = threaded;
@@ -1118,7 +1117,7 @@ bool BakeRequest::Bake()
     InitThreadedObject(threaded, keyLow, keyHigh);
 
     BakeQueue* queue = GetBakeQueue();
-    void* mem2 = AllocateGraphics(0x18, "Graphics", 0, 0, 0, 0);
+    void* mem2 = operator new[](0x18, "Graphics", 0, 0, 0, 0);
     BakeJob* job = mem2 ? new (mem2) BakeJob(keyLow, keyHigh) : 0;
     if (job)
         ((IRefCount*)job)->AddRef();
@@ -1148,7 +1147,7 @@ bool BakeRequest::Bake()
         uint32_t flags = (keyHigh & 0xffff00ff) | (0x71 << 8);
         EditorManager* ed = GetEditorMgr();
         ed->RegisterProperties(0x4529f96f, flags, GetRefSlot(&tmp));
-        void* pm = AllocateGraphics(0x38, "Editor", 0, 0, 0, 0);
+        void* pm = operator new[](0x38, "Editor", 0, 0, 0, 0);
         cPropertyList* newProps = pm ? ((PropertyListCtor*)pm)->Construct() : 0;
         if (newProps != props) {
             cPropertyList* old = props;
@@ -1323,7 +1322,7 @@ void* EASTL_Allocate(void* /*allocator*/, size_t n, size_t align, size_t offset)
     void* p;
     void* q;
     if (align <= 8) {
-        p = EASTL_allocator_allocate(n, "Editor", 0, 0, kEastlAllocatorFile, 0xd1);
+        p = operator new[](n, "Editor", 0, 0, kEastlAllocatorFile, 0xd1);
         return p;
     }
     q = EASTL_allocator_allocate_aligned(n, align, offset, "Editor", 0, 0, kEastlAllocatorFile, 0xe5);

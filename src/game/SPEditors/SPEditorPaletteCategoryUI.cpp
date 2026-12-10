@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorPaletteCategoryUI.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cSPPaletteCategoryUI.h"
@@ -1127,7 +1128,6 @@ static void AddPackButton(cSPPaletteCategoryUI_s005c_4500* ui, void* container, 
 // ---- items of slice s005c4500 end
 
 // ---- items of slice s005c53c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void EAFreeArray(void* p);  // operator delete[] (0x00f47380), cdecl
 namespace SP {
 class cSPPaletteCategory_s005c_53c0;
 }
@@ -1355,7 +1355,7 @@ struct WinVec {
   WinVec() : mBegin(0), mEnd(0), mCap(0) {}
   ~WinVec() {
     if (mBegin && ((int*)mBegin)[-1] != 0)
-      EAFreeArray(mBegin);
+      operator delete[](mBegin);
   }
 };
 }
@@ -1461,7 +1461,6 @@ class cSPPaletteCategoryUI_s005c_53c0 {
 
 // ---- items of slice s005c3cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gChildLinkOffset;  // 0x01440aec
-void* __cdecl EASTL_allocator_allocate(unsigned sz, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
 struct ChildLink { ChildLink* mpNext; };
 struct ChildIter { ChildLink* mpLink; };
 namespace EA {
@@ -2535,7 +2534,7 @@ void PageUIVec::insert(PageUIEntry_s005c_3cb0* position, const PageUIEntry_s005c
   }
   unsigned int prevSize = (unsigned int)(mpEnd - mpBegin);
   unsigned int newSize = (prevSize > 0) ? prevSize * 2 : 1;
-  PageUIEntry_s005c_3cb0* newData = newSize ? (PageUIEntry_s005c_3cb0*)EASTL_allocator_allocate(
+  PageUIEntry_s005c_3cb0* newData = newSize ? (PageUIEntry_s005c_3cb0*)operator new[](
                                        newSize * sizeof(PageUIEntry_s005c_3cb0), "Editor", 0, 0,
                                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                        0xd1)

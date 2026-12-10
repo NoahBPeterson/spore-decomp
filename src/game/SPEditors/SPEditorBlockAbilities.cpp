@@ -4,6 +4,7 @@
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cISPEditorAbilityProvider.h"
@@ -367,7 +368,6 @@ extern char vtbl_BlockAbilities1[];      // 0x013f6910
 extern char vtbl_BlockAbilitiesBase0[];  // 0x013f68c4
 extern char vtbl_BlockAbilitiesBase1[];  // 0x013ef094
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
-void  EASTL_deallocate(void* p);   // 0x00f47380
 class cSPUILayout_s0059_f510 { public:
     char pad[0x18];
     cSPUILayout_s0059_f510();                          // 0x00810000
@@ -1215,7 +1215,7 @@ void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const 
         cSPUILayout_s0059_f510* const pNewEnd2 = UninitCopy(position, mpEnd, pNewEnd);
         RelocateCommit(position, mpEnd, pNewEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            EASTL_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd2;
         mpCapacity = pNewData + nNewSize;
@@ -1308,7 +1308,7 @@ void* cSPEditorBlockAbilities_s0059_f510::ScalarDeletingDtor(unsigned char flags
     *(void**)((char*)this + 4) = vtbl_BlockAbilitiesBase1;
     *(void**)this = vtbl_BlockAbilitiesBase0;
     if (flags & 1)
-        EASTL_deallocate(this);
+        operator delete[](this);
     return this;
 }
 

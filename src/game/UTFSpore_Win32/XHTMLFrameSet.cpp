@@ -3,6 +3,7 @@
 // EA::UTFWinExtras::cXHTMLFrameSet, retail layout (sizeof 0x64): the IWinProc / ISerializable vtable
 // pointers and reference count at +0x00..+0x0b, then the frame map, the job deque and four cursor IDs.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
@@ -174,8 +175,6 @@ struct FormOps {
 
 extern "C" void*              GetDefaultAllocator(void);                                                     // 0x009512c0
 extern "C" void*              AllocAligned(int size, int align, const char* name, void* alloc);              // 0x009512d0
-extern "C" void               EA_DeleteArray(void* p);                                                       // 0x00f47380
-extern "C" void* __cdecl      EA_OperatorNew(uint32_t n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" IResourceProvider* GetResourceProvider(void);                                                     // 0x008fe480
 extern "C" void               LoadRequestCallbackThunk(void);                                                // 0x00997720
 extern "C" uint32_t __cdecl   FNV1_String16(const wchar_t* s, uint32_t seed, int len);                       // 0x00932f30
@@ -184,7 +183,7 @@ extern "C" FrameMapEntry* __cdecl CopyFrameMapEntries(const FrameMapEntry* first
 extern "C" void __stdcall     DequeGrowPtrArray(int count, int atBack);                                      // 0x00883de0
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-#define EASTL_NEW(n) EA_OperatorNew((n), "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1)
+#define EASTL_NEW(n) operator new[]((n), "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1)
 
 template <class T> inline const T& eastl_max(const T& a, const T& b) { return a > b ? a : b; }
 
@@ -325,7 +324,7 @@ __thiscall cXHTMLFrameSet::~cXHTMLFrameSet()
     mVftable2 = g_vftableFrameSetSer;
     mJobQueue.Destroy();
     if (mFrameMap.mpBegin != 0)
-        EA_DeleteArray(mFrameMap.mpBegin);
+        operator delete[](mFrameMap.mpBegin);
     mVftable2 = g_vftableSerializableBase;
     mVftable = g_vftableWinProcBase;
 }
@@ -361,11 +360,11 @@ void* __thiscall cXHTMLFrameSet::DeletingDestructor(uint8_t flags)
     mVftable2 = g_vftableFrameSetSer;
     mJobQueue.Destroy();
     if (mFrameMap.mpBegin != 0)
-        EA_DeleteArray(mFrameMap.mpBegin);
+        operator delete[](mFrameMap.mpBegin);
     mVftable2 = g_vftableSerializableBase;
     mVftable = g_vftableWinProcBase;
     if ((flags & 1) != 0)
-        EA_DeleteArray(this);
+        operator delete[](this);
     return this;
 }
 
@@ -402,7 +401,7 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
         *p1 = *value;
     FrameMapEntry* p2 = CopyFrameMapEntries(pos, mpEnd, p1 + 1);
     if (mpBegin != 0)
-        EA_DeleteArray(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = nb;
     mpEnd = p2;
     mpCapacity = nb + newCap;
@@ -472,7 +471,7 @@ JobDequeIter* JobDeque::erase(JobDequeIter* out, JobDequeIter pos)
         next.move_backward(&mItBegin, &pos, out);
         if (mItBegin.mpCurrent + 1 == mItBegin.mpEnd) {
             if (mItBegin.mpBegin)
-                EA_DeleteArray(mItBegin.mpBegin);
+                operator delete[](mItBegin.mpBegin);
             mItBegin.mpCurrentArrayPtr++;
             mItBegin.mpBegin = *mItBegin.mpCurrentArrayPtr;
             mItBegin.mpEnd = mItBegin.mpBegin + 16;
@@ -485,7 +484,7 @@ JobDequeIter* JobDeque::erase(JobDequeIter* out, JobDequeIter pos)
         pos.move_forward(&tmp, &next, &mItEnd, out);
         if (mItEnd.mpCurrent == mItEnd.mpBegin) {
             if (mItEnd.mpBegin)
-                EA_DeleteArray(mItEnd.mpBegin);
+                operator delete[](mItEnd.mpBegin);
             mItEnd.mpCurrentArrayPtr--;
             mItEnd.mpBegin = *mItEnd.mpCurrentArrayPtr;
             mItEnd.mpEnd = mItEnd.mpBegin + 16;
@@ -733,11 +732,11 @@ bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Fo
         formOps->GatherFormData(FormParamCallback, &s);
         HandleLocationChange(p, s.mpBegin, 0, 0);
         if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)
-            EA_DeleteArray(s.mpBegin);
+            operator delete[](s.mpBegin);
         result = true;
     }
     if ((fs.mpCapacity - fs.mpBegin) > 1 && fs.mpBegin && fs.mpBegin != fs.mpPoolBegin)
-        EA_DeleteArray(fs.mpBegin);
+        operator delete[](fs.mpBegin);
     return result;
 }
 
@@ -761,7 +760,7 @@ bool cXHTMLFrameSet::Attach(WindowOps* root, uint32_t id)
                 st.push_back((WindowOps*)(cur + g_listNodeOffset));
         }
         if (st.mpBegin && ((int*)st.mpBegin)[-1])
-            EA_DeleteArray(st.mpBegin);
+            operator delete[](st.mpBegin);
     }
     return mFrameMap.mpBegin != mFrameMap.mpEnd;
 }

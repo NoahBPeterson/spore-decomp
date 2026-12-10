@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPSwatchManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cCollectableItems.h"
@@ -159,8 +160,6 @@ extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s005e_f440* pNode, eastl:
                                eastl::rbtree_node_base_s005e_f440* pNodeAnchor, int insertionSide);  // 0x009216a0
 eastl::rbtree_node_base_s005e_f440* RBTreeIncrement(const eastl::rbtree_node_base_s005e_f440* pNode);       // 0x00921580
 void RBTreeErase(eastl::rbtree_node_base_s005e_f440* pNode, eastl::rbtree_node_base_s005e_f440* pNodeAnchor);  // 0x00921880
-void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                               const char* file, int line);
 namespace eastl {
 template <typename T1, typename T2>
 struct pair_s005e_f440 {
@@ -204,7 +203,7 @@ class rbtree_s005e_f440 {
   iterator find(const K& key);  // out of line (0x00e5c780)
 
   node_type* DoCreateNode(const value_type& value) {
-    node_type* const pNode = (node_type*)EASTL_allocator_allocate(
+    node_type* const pNode = (node_type*)operator new[](
         sizeof(node_type), "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
     ::new (&pNode->mValue) value_type(value);
     return pNode;

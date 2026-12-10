@@ -566,7 +566,6 @@ struct cBillboardRenderer {
 // ---- items of slice s00cec6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                            const char* pFile, int32_t nLine);                       // 0x00f473a0
-void  __cdecl operator_delete(void* pBlock);                                        // 0x00f47380
 double __cdecl sqrt(double dValue);                                                 // CRT intrinsic
 float g_fRealZero;                      // 0x01485378 _HK_REAL_ZERO
 float g_fRealOne;                       // 0x01485720 _HK_REAL_ONE
@@ -2949,7 +2948,7 @@ void cCityDisplayStrategy::RefreshMinimapVehicles()
 
     // the allocator counts its live blocks in the word in front of the buffer
     if (local.mpBegin != 0 && ((uint32_t*)local.mpBegin)[-1] != 0)
-        operator_delete(local.mpBegin);
+        operator delete[](local.mpBegin);
 }
 }  // namespace Simulator
 

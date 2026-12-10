@@ -9,6 +9,7 @@ extern "C" char g_145a1c4[];
 extern "C" char g_145a1bc[];
 extern "C" char g_13eb394[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
 struct ThisCall {
@@ -447,7 +448,6 @@ cGameNounManager* SP_NounManager_s00ac_f4c0();                                 /
 cTerrainCameraController* GetTerrainCameraController();             // 0xb3d280
 cPlanet*          GetActivePlanet();                                // 0x1021260
 void*             GetCurrentGameMode();                             // 0xb5b800
-void __cdecl operator_delete_array(void* p);                        // 0xf47380
 extern Vector3 g_InvalidPos;        // 0x167a390
 extern cDirectPropertyList* g_AppProperties;   // 0x15fd918
 struct FixedFloatVec {
@@ -1036,7 +1036,6 @@ class cAudioSystem {
 public:
     IGameObject* GetSystemAT();
 };
-void __cdecl operator_delete(void* pBlock);         // 0x00f47380
 class FixedVector3s {
 public:
     FixedVector3s()
@@ -1049,7 +1048,7 @@ public:
     ~FixedVector3s()
     {
         if (mpBegin != mBuffer && mpBegin != nullptr)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
     }
 
     void push_back(const Vector3_s00d5_d880& rValue)
@@ -1250,7 +1249,6 @@ extern Rand sMathRandom;                    // 0x1601760
 
 // ---- items of slice s00ac7ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  WriteUint32(void* stream, void* pValue, int one, int zero); // 0x93aa70
-extern "C" void* operator_new6(int size, const char* tag, int a, int b, int c, int d); // 0xf473a0
 extern "C" void  LoadArithmeticaFile(int a, int b, void* p);              // 0x7f2240
 extern "C" void* FUN_00b95050(void* self);                     // 0xb95050
 extern "C" void* FUN_00b93810(void* self, float a, float b);   // 0xb93810
@@ -1930,45 +1928,45 @@ void Vec12::DoAssignValues(Vec3f* position, const Vec3f& value)
 // 0x00ac8130: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ac8130/s00ac8130.cpp
 void cCastingManager::FUN_00ac8130()
 {
-    void* a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
+    void* a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
     void* ta = a ? FUN_00b95050(a) : 0;
-    void* b = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    void* b = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     void* tb = b ? FUN_00b93810(b, 0x41a00000, 0x41f00000) : 0;
     FUN_00b981a0(ta, 1, tb);
-    void* c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    void* c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     void* tc = c ? FUN_00b93840(c, 0x40a00000, 0x41000000) : 0;
     FUN_00b981a0(ta, 3, tc);
     FUN_00b981a0(ta, 1, tb);
-    a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
+    a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
     ta = a ? FUN_00b95050(a) : 0;
-    b = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    b = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tb = b ? FUN_00b93810(b, 0x41700000, 0x41a00000) : 0;
     FUN_00b981a0(ta, 1, tb);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b93840(c, 0x40800000, 0x41000000) : 0;
     FUN_00b981a0(ta, 6, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b94a90(c, 0x40800000, 0x40c00000) : 0;
     FUN_00b981a0(ta, 6, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b93810(c, 0x40400000, 0x40e00000) : 0;
     FUN_00b981a0(ta, 1, tc);
     FUN_00b981a0(ta, 1, tb);
-    a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
+    a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
     ta = a ? FUN_00b95050(a) : 0;
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b93810(c, 0x40400000, 0x40e00000) : 0;
     FUN_00b981a0(ta, 1, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b94a90(c, 0x40800000, 0x40c00000) : 0;
     FUN_00b981a0(ta, 4, tc);
     FUN_00b981a0(ta, 1, tb);
-    a = operator_new6(0x34, "Simulator", 0, 0, 0, 0);
+    a = operator new[](0x34, "Simulator", 0, 0, 0, 0);
     ta = a ? FUN_00b95050(a) : 0;
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b93810(c, 0x41700000, 0x41a00000) : 0;
     FUN_00b981a0(ta, 1, tc);
-    c = operator_new6(0x10, "Simulator", 0, 0, 0, 0);
+    c = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     tc = c ? FUN_00b93840(c, 0x41000000, 0x40c00000) : 0;
     FUN_00b981a0(ta, 6, tc);
     FUN_00b981a0(ta, 1, tb);
@@ -2255,7 +2253,7 @@ bool VO::FUN_00accf80(void* p)
                 vcall1(child, 0xdc, &temp);
                 void* mem = temp.mpAllocated;
                 if (mem && ((AllocHeader*)mem)[-1].mSize != 0)
-                    operator_delete(mem);
+                    operator delete[](mem);
 
                 void* q = ((PtrIntFn)vc(child, 0xb8))(child, 0xce9f6639);
                 if (q)
@@ -2622,25 +2620,25 @@ void GonzagoSub2::FUN_00ace320()
     ((ThisCall*)((char*)this + 0x118))->FUN_00ac9d90();
     int* p104 = *(int**)((char*)this + 0x104);
     int d = *(int*)((char*)this + 0x10c) - (int)p104;
-    if ((int)(d & 0xfffffffe) > 2 && p104) operator_delete(p104);
+    if ((int)(d & 0xfffffffe) > 2 && p104) operator delete[](p104);
     {
         int* h = (int*)((char*)this + 0xe0);
         ((ThisCall*)h)->FUN_00693230((void*)h[1], (uint32)h[2]);
         h[3] = 0;
-        if ((uint32)h[2] > 1) operator_delete((void*)h[1]);
+        if ((uint32)h[2] > 1) operator delete[]((void*)h[1]);
     }
     {
         int* h = (int*)((char*)this + 0xc0);
         ((ThisCall*)h)->FUN_00accd70((int*)h[1], (int*)h[2]);
         h[3] = 0;
-        if ((uint32)h[2] > 1) operator_delete((void*)h[1]);
+        if ((uint32)h[2] > 1) operator delete[]((void*)h[1]);
     }
     ((ThisCall*)((char*)this + 0xa8))->FUN_00aca820((int*)*(int*)((char*)this + 0xa8), (int*)*(int*)((char*)this + 0xac));
-    { void* v = *(void**)((char*)this + 0xa8); if (v && *(int*)((char*)v - 4)) operator_delete(v); }
+    { void* v = *(void**)((char*)this + 0xa8); if (v && *(int*)((char*)v - 4)) operator delete[](v); }
     ((ThisCall*)((char*)this + 0x88))->FUN_00aca7b0((int*)*(int*)((char*)this + 0x88), (int*)*(int*)((char*)this + 0x8c));
-    if (*(void**)((char*)this + 0x88)) operator_delete(*(void**)((char*)this + 0x88));
+    if (*(void**)((char*)this + 0x88)) operator delete[](*(void**)((char*)this + 0x88));
     void* e = *(void**)((char*)this + 0x20);
-    if (e && *(int*)((char*)e - 4)) operator_delete(e);
+    if (e && *(int*)((char*)e - 4)) operator delete[](e);
     *(void**)((char*)this + 0x1c) = (void*)g_13eb394;
     ((cGonzagoSubsystem*)this)->~cGonzagoSubsystem();
 }
@@ -2992,7 +2990,7 @@ template <> void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cT
 
         cTribeEntry* pOld = mpBegin;
         if (pOld && ((int*)pOld)[-1] != 0)
-            operator_delete(pOld);
+            operator delete[](pOld);
 
         mpEnd = pNewEnd;
         mpBegin = newBuf;
@@ -3393,7 +3391,7 @@ void cPlantSpawner::Update(uint32_t dt, uint32_t dtAlt)
                         }
 
                         if (acc.begin && *((int*)acc.begin - 1) != 0)
-                            operator_delete_array(acc.begin);
+                            operator delete[](acc.begin);
                     }
 
                     // reap finished extra objects
@@ -5918,7 +5916,7 @@ void __fastcall FUN_00d58a80(CityVis* self, void* edx)
             if (*p)
                 ((IObj*)*p)->Slot4();
         if (v->mpBegin && ((uint32_t*)v->mpBegin)[-1] != 0)
-            operator_delete_array(v->mpBegin);
+            operator delete[](v->mpBegin);
     }
     ActionCircle* c = self->mCircles + 2;
     for (int i = 1; i >= 0; --i) {
@@ -6267,7 +6265,7 @@ void __stdcall FUN_00d595d0(void* begin, void* end)
                 ((IObj*)*p)->Slot4();
         void* buf = r->mp08;
         if (buf && ((uint32_t*)buf)[-1] != 0)
-            operator_delete_array(buf);
+            operator delete[](buf);
     }
 }
 
@@ -6337,7 +6335,7 @@ void* FUN_00d598d0(void* begin, void* end, void* out)
                 ((IObj*)*p)->Slot4();
         void* buf = r->mp08;
         if (buf && ((uint32_t*)buf)[-1] != 0)
-            operator_delete_array(buf);
+            operator delete[](buf);
         ++r;
         cur += 0x1c;
         if (r == last)
@@ -6504,7 +6502,7 @@ void* VecHeader::Insert8(Elem8* pos, const Elem8* pValue)
             *p = *pValue;
         p = (Elem8*)FUN_004554f0(pos, mpEnd, p + 1);
         if (mpBegin != 0 && mpBegin != mpInline)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = p;
         mpCapacity = (char*)pNew + n * 8;
@@ -6526,7 +6524,7 @@ void* VecHeader::Assign12(void** src)
     {
         void* buf = Grow12((uint32)n, srcBegin, (const char*)src[1]);
         if (selfBegin != 0 && selfBegin != (char*)mpInline)
-            operator_delete(selfBegin);
+            operator delete[](selfBegin);
         mpCapacity = (char*)buf + n * 12;
         mpBegin = buf;
         mpEnd = (char*)buf + n * 12;
@@ -6596,7 +6594,7 @@ void* VecHeader::Insert16(Elem16_s00d5_9b00* pos, const Elem16_s00d5_9b00* pValu
         Elem16_s00d5_9b00* oldEnd = (Elem16_s00d5_9b00*)mpEnd;
         p = (Elem16_s00d5_9b00*)FUN_00d577b0(pos, oldEnd, p + 1);
         if (mpBegin != 0 && mpBegin != mpInline)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = p;
         mpCapacity = (char*)pNew + (n << 4);
         mpBegin = pNew;
@@ -7991,7 +7989,7 @@ void SlotVector::Insert(CitySlot* pPos, const CitySlot* pValue)
     DestroyRangeSlots(pPos, pPrevEnd, pGapEnd + 1);
 
     if (mpBegin != nullptr && *(int32_t*)((uint8_t*)mpBegin - 4) != 0)
-        operator_delete(mpBegin);
+        operator delete[](mpBegin);
 
     mpEnd = pNewEnd;
     mpBegin = pNew;

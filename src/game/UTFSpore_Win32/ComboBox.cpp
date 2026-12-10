@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/ComboBox.cpp
 // Object file: UTFSpore_Win32/ComboBox.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Stopwatch.h"
@@ -36,7 +37,6 @@ extern void* GetUTFWinAllocator();                                              
 extern void* operator new(unsigned int size, int align, const char* name, void* alloc);   // 0x009512d0
 extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
 extern "C" void* FactoryAlloc(int size, int align, const char* name, void* ctx);          // 0x009512d0
-extern "C" void  OperatorDelete(void* p);                                                 // 0x00f47380
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
@@ -1196,7 +1196,7 @@ WinComboBox::~WinComboBox()
         &this->mValueList, this->mValueList.mpBegin, this->mValueList.mpEnd);
     eastl::string16* begin = this->mValueList.mpBegin;
     if (begin && *reinterpret_cast<int*>(reinterpret_cast<char*>(begin) - 4) != 0)
-        OperatorDelete(begin);
+        operator delete[](begin);
     this->mComboVptr = reinterpret_cast<uint32_t>(g_vtbl_GmeEditorResBase);
     ((void (__thiscall*)(void*))CustomWindow_Dtor)(this);
 }
@@ -1294,7 +1294,7 @@ void WinComboBox::AddValue(const wchar_t* s)
         vec->DoInsertValue(end, &tmp);
     }
     if ((static_cast<int>(reinterpret_cast<char*>(tmp.mpCapacity) - reinterpret_cast<char*>(tmp.mpBegin)) & -2) > 2 && tmp.mpBegin)
-        OperatorDelete(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
 }
 
 // 0x009699d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009699d0/s009699d0.cpp
@@ -1313,7 +1313,7 @@ bool WinComboBox::InsertValue(unsigned idx, const wchar_t* s)
     WStringVectorLayout* vec = &this->mAltValues;
     vec->insert(&vec->mpBegin[idx], &tmp);
     if ((static_cast<int>(reinterpret_cast<char*>(tmp.mpCapacity) - reinterpret_cast<char*>(tmp.mpBegin)) & 0xfffffffe) > 2 && tmp.mpBegin)
-        OperatorDelete(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
     return true;
 }
 

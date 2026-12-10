@@ -21,7 +21,6 @@ using SP::cSPEditorBlock;
 void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
 void* operator new(size_t n, const char* name, int a, int b, const char* file, int line);
 void RBTreeInsert(void* node, void* parent, void* anchor, int side);   // 0x009216a0
-void operator_delete__(void* p);                                              // 0x00f47380
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
 typedef Vec3 Vec3C;
 inline void* operator new(size_t, void* p, int) { return p; }
@@ -233,7 +232,7 @@ struct SpineRef {                      // EA::AutoRefCount<cSPEditorSpine>
 }
 namespace SP {
 struct cSPVec { cSPEditorBlock_s005b_ccc0** mpBegin; cSPEditorBlock_s005b_ccc0** mpEnd; cSPEditorBlock_s005b_ccc0** mpCapacity;
-                ~cSPVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); } };
+                ~cSPVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); } };
 }
 namespace SP {
 class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase, public cRefCountBase {
@@ -260,7 +259,6 @@ class cSPEditorManipulationTranslateCreature : public cSPEditorManipulationBase,
 // ---- items of slice s005bccc0 end
 
 // ---- items of slice s005beaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 namespace rw {
 namespace math {
@@ -371,7 +369,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }

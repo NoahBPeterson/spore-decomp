@@ -11,6 +11,7 @@ extern "C" char g_156dba8[];
 extern "C" char g_156dbe4[];
 extern "C" char g_157a1f8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cCity.h"
@@ -813,7 +814,6 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 struct AABB { float minx, miny, minz, maxx, maxy, maxz; };
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
-void  FreeObj(void* p);                                      // 0x00f47380 operator delete
 float GetPropertyFloat(u32 id, int a, void* b, float fDef);  // 0x00bcea30
 void  Fn_00bcebc0(void);                                     // 0x00bcebc0
 struct cWString {
@@ -953,7 +953,6 @@ extern "C" void* __cdecl FUN_00b1e500();                           // 0x00b1e500
 extern "C" void* __cdecl EA_ConvertToString16(void* out, const char* src, int len);  // 0x0093c5a0
 extern "C" void  __fastcall WStringRangeInitialize(void* self, void* a, void* b);    // 0x00579a90
 extern "C" void  __cdecl WStringConstruct(void* self, const void* src);           // 0x0056e2d0
-extern "C" void* __cdecl operator_delete(void* p);                                   // 0x00f47380
 extern "C" char  __cdecl TypedValueToStringShort(void* self, const char* a, const void* b, const wchar_t* t);  // 0x00675990
 struct Vector3_s00bd_2840 { float x, y, z; };                       // plain copies go through integer registers
 struct cSPTransform_s00bd_2840 {
@@ -1460,8 +1459,6 @@ extern "C" u8  g_13ec458;    // 0x013ec458  base vtable stored by the ctor
 extern "C" u8  g_1466c50;    // 0x01466c50  primary vtable of the new object
 extern "C" u8  g_1475114;    // 0x01475114  second vtable of the new object
 bool __cdecl EA_IO_ReadInt32(void* io, void* p, u32 count, i32 flags); // 0x0093a780
-void* __cdecl EAAllocate(u32 size, const char* name, i32 a, i32 b,
-                         const char* file, i32 line);                  // 0x00f473a0
 struct GameDataPart {
     void Read(void* stream);                                   // 0x00b18600
 };
@@ -2629,7 +2626,7 @@ bool cTurret_s00bc_e740::Read(void* stream)
             (*(void***)&mLoco)[0x94 / 4])(&mLoco, mC4);
 
     m224 = 5;
-    NewLoco* loco = (NewLoco*)EAAllocate(0x24, (const char*)&g_1466ee4,
+    NewLoco* loco = (NewLoco*)operator new[](0x24, (const char*)&g_1466ee4,
                                          0, 0, 0, 0);
     if (loco) {
         *(void* volatile*)&loco->m08 = &g_13ec458;
@@ -3084,7 +3081,7 @@ void __fastcall Fn_00bd27d0(cBuilding_s00bd_1820* pThis)
     pVec->DestroyRange(pVec->mpBegin, pVec->mpEnd);
     u32* pBegin = pVec->mpBegin;
     if (pBegin != 0 && pBegin[-1] != 0)
-        FreeObj(pBegin);
+        operator delete[](pBegin);
     dtor_cBuilding(pThis);
 }
 
@@ -3107,13 +3104,13 @@ uint8_t FUN_00bd2840(int* visitor, const char* name, PropBlock* block)
         ((void (__thiscall*)(void*, const void*))WStringConstruct)((void*)zeroed, 0);
         pName = (wchar_t*)zeroed[1];
         if (2 < (int)((char*)zeroed[2] - (char*)zeroed[1] & 0xfffffffe) && zeroed[1] != 0)
-            operator_delete((void*)zeroed[1]);
+            operator delete[]((void*)zeroed[1]);
     }
     else {
         void* s = EA_ConvertToString16(bufA, name, -1);
         ((void (__thiscall*)(void*, const void*))WStringConstruct)(bufB, s);
         if (2 < (int)((char*)bufA[2] - (char*)bufA[0] & 0xfffffffe) && bufA[0] != 0)
-            operator_delete((void*)bufA[0]);
+            operator delete[]((void*)bufA[0]);
         pName = bufB;
     }
 
@@ -3141,7 +3138,7 @@ uint8_t FUN_00bd2840(int* visitor, const char* name, PropBlock* block)
     const wchar_t* lbl = pName;
     ((PropVisitor*)visitor)->SetValue(lbl);
     if (2 < (int)((char*)block->mpCur - (char*)pName & 0xfffffffe) && pName != 0)
-        operator_delete(pName);
+        operator delete[](pName);
 
     return result;
 }

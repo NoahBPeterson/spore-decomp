@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EACanvas.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -9,7 +10,6 @@ extern "C" __declspec(dllimport) int __stdcall SetWindowTextW(void* hwnd, const 
 
 // ---- items of slice s008491a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall SetWindowTextW(void* hwnd, const wchar_t* text);
-void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 inline size_t EAStrLenW(const wchar_t* s)
 {
     const wchar_t* p = s;
@@ -1409,9 +1409,9 @@ Canvas* Canvas::ScalarDtor(unsigned flags)
     Shutdown();
     int n = (int)((char*)msCaption.mpCapacity - (char*)msCaption.mpBegin);
     if ((n & ~1) > 2 && msCaption.mpBegin)
-        EASTL_allocator_deallocate(msCaption.mpBegin);
+        operator delete[](msCaption.mpBegin);
     if (flags & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 

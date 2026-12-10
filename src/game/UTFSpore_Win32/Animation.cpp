@@ -5,6 +5,7 @@
 extern "C" char g_1440200[];
 extern "C" char g_1440250[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <new>
@@ -26,8 +27,6 @@ struct CustomWinProc_s0095_0bb0 {
 }
 }
 
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, int x, const char* file, int line); // 0x00f473a0
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 namespace eastl {
 
 struct false_type {};
@@ -84,13 +83,13 @@ class vector_s0095_15e0 {
   void assign(const T* first, const T* last) { DoAssignFromIterator(first, last, random_access_iterator_tag()); }
 
   T* DoAllocate(unsigned n) {
-    return n ? (T*)EASTL_allocator_allocate(n * sizeof(T), "EASTL", 0, 0,
+    return n ? (T*)operator new[](n * sizeof(T), "EASTL", 0, 0,
                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
              : 0;
   }
   void DoFree(T* p, unsigned) {
     if (p && ((int*)p)[-1] != 0)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
   // @ 0x009518A0  vector<CurvePoint>::DoRealloc
   // @ 0x00951900  vector<Math::Vector3>::DoRealloc

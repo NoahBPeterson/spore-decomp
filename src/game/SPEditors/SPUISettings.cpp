@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUISettings.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "SP/cAudioTab.h"
@@ -441,7 +442,6 @@ static inline int FloatToInt(float f) { __asm cvtss2si eax, f }
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
 void  operator delete(void* p); // 0x00f47380
-void __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, size_t n);   // 0x011e0744 memcpy
 inline void* operator new(size_t, void* p) throw() { return p; }
 namespace EA {
@@ -776,7 +776,7 @@ struct KeyHash_s0060_0e80 {
 namespace eastl {
 struct allocator_s0060_0e80 {
   void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, "allocator.h", 0xd1); }
-  void deallocate(void* p) { FUN_00f47380(p); }
+  void deallocate(void* p) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -1148,7 +1148,6 @@ struct WString {
   void erase(uint32_t position, uint32_t n);              // 0x004228e0
 };
 const wchar_t* FindEnd(const wchar_t* a, const wchar_t* b, const wchar_t* c, const wchar_t* d);   // 0x005728f0
-void operator_delete_array_00f47380(void* p);             // operator delete[]
 namespace SP {
 class cString_s0060_1fd0 {
  public:
@@ -2032,7 +2031,7 @@ typedef eastl::hashtable_s0060_3820<KeyGuidPair_s0060_3820, EA::ResourceMan::Key
 struct ConfigIdVec14 {   // eastl::vector<uint32_t> as retail inlines it: the array is freed when its size header is nonzero
   uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
   ConfigIdVec14() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~ConfigIdVec14() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) FUN_00f47380(mpBegin); }
+  ~ConfigIdVec14() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct ConfigManagerStub14 {
   PV_s0060_3820(0) PV_s0060_3820(1) PV_s0060_3820(2) PV_s0060_3820(3) PV_s0060_3820(4) PV_s0060_3820(5) PV_s0060_3820(6) PV_s0060_3820(7) PV_s0060_3820(8) PV_s0060_3820(9) PV_s0060_3820(10)
@@ -2741,7 +2740,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
     SP::FUN_0067de40()->GetTarget()->SetPath(path.mpBegin, 0);
     text.Load(0xad7b2086, 0x631825f, 0);
     if (((((uint32_t)path.mpCapacity) - ((uint32_t)path.mpBegin)) & ~1u) > 2 && path.mpBegin)
-      operator_delete_array_00f47380(path.mpBegin);
+      operator delete[](path.mpBegin);
   }
 
   IWindow_s0060_1fd0* w = mLayout.FindWindowByID(0x6317e08, true);
@@ -2816,7 +2815,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
     label->SetCaption(text.mpBegin);
     SP::ConfigManager()->SetValue(id, value);
     if ((((uint32_t)text.mpCapacity - (uint32_t)text.mpBegin) & ~1u) > 2 && text.mpBegin)
-      operator_delete_array_00f47380(text.mpBegin);
+      operator delete[](text.mpBegin);
     return true;
   }
   return false;

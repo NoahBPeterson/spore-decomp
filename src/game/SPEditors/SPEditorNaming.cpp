@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorNaming.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IWindow.h"
@@ -172,7 +173,6 @@ class cSPEditorNaming_s005b_eaf0 : public cSPEditorNamingWinProc {
 // ---- items of slice s005beaf0 end
 
 // ---- items of slice s005bfb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 namespace eastl {
 extern wchar_t gEmptyString[2];
@@ -200,7 +200,7 @@ class wstring {
   wstring(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   ~wstring() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   void RangeInitialize(const wchar_t* p);
   wstring& trim();

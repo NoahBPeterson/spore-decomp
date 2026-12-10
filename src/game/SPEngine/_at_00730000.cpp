@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00730000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
@@ -122,8 +123,6 @@ struct VecHolder
 void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
 int   FUN_00a11310(int, int, int);
-void* EAAlloc(int, const char*, int, int, const char*, int);
-void  EAFree(void*);
 void  FUN_00733a50_ext(void*);   // 0x00733A50 (external view of the same callee)
 void  FUN_00733f20(void*);
 int   FUN_0071ddc0(void*, int, int, int, int);
@@ -800,7 +799,7 @@ void VecHolder::Insert(void* param_2, void* param_3)
     if (iVar5 == 0)
     {
         iVar5 = 1;
-        iVar2 = (int)EAAlloc(iVar5 * 0xc, "Graphics", 0, 0,
+        iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     else
@@ -809,7 +808,7 @@ void VecHolder::Insert(void* param_2, void* param_3)
         if (iVar5 == 0)
             iVar2 = 0;
         else
-            iVar2 = (int)EAAlloc(iVar5 * 0xc, "Graphics", 0, 0,
+            iVar2 = (int)operator new[](iVar5 * 0xc, "Graphics", 0, 0,
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
     puVar3 = (int*)FUN_00a11310(*param_1, (int)param_2, iVar2);
@@ -821,7 +820,7 @@ void VecHolder::Insert(void* param_2, void* param_3)
     }
     int iVar4 = FUN_00a11310((int)param_2, param_1[1], (int)(puVar3 + 3));
     if (*param_1 != 0)
-        EAFree((void*)*param_1);
+        operator delete[]((void*)*param_1);
     *param_1 = iVar2;
     param_1[1] = iVar4;
     param_1[2] = iVar2 + iVar5 * 0xc;
@@ -860,7 +859,7 @@ void FUN_00733f20(void* pm)
         if (e->mFormat > 0 && e->mFormat < 5)
         {
             uint32_t count = (uint32_t)e->mSrc.mNumElts;
-            CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+            CtorObj* res = (CtorObj*)operator new[](0x24, "Graphics", 0, 0, 0, 0);
             if (res)
                 new (res) ResObj760((int)count);
             else
@@ -919,7 +918,7 @@ void FUN_00733f20(void* pm)
         if (e->mFormat == 8 || e->mFormat == 9)
         {
             uint32_t count = (uint32_t)e->mSrc.mNumElts;
-            CtorObj* res = (CtorObj*)EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+            CtorObj* res = (CtorObj*)operator new[](0x24, "Graphics", 0, 0, 0, 0);
             if (res)
                 new (res) ResObj760((int)count);
             else
@@ -985,7 +984,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
     uint8_t* src = slot->mElt.mData;
     uint16_t stride = slot->mElt.mEltStride;
 
-    void* mem = EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
+    void* mem = operator new[](0x24, "Graphics", 0, 0, 0, 0);
     void* obj;
     if (mem != 0) obj = ((Fn_pvi)FUN_00733760)(mem, (int)n);
     else          obj = 0;
@@ -1070,7 +1069,7 @@ Vec3Vec* Vec3Vec::AssignInts(Vec3Vec* p2)
             int iVar3 = (int)FUN_00758630(uVar5, pvVar1, iVar2);
             int t = *param_1;
             if (t != 0 && t != param_1[4])
-                EAFree((void*)t);
+                operator delete[]((void*)t);
             *param_1 = iVar3;
             param_1[2] = iVar3 + uVar5 * 4;
             param_1[1] = iVar3 + uVar5 * 4;
@@ -1106,7 +1105,7 @@ void Vec::FUN_007353c0(Vec* other)
     this->assign(other);
     other->assign(&tmp);
     if (tmp.mBegin != 0 && tmp.mBegin != (int*)tmp.mEmptyRef)
-        EAFree(tmp.mBegin);
+        operator delete[](tmp.mBegin);
 }
 
 // @ 0x0073a7a0

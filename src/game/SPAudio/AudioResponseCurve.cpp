@@ -32,7 +32,6 @@ struct Rec20 { int a[5]; };
 
 // ---- items of slice s00a196f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* f_00f473a0(int size, const char* name, int a, int b, const char* file, int line);
-extern void  f_00f47380(void* p);                                        // operator delete
 extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoInsertValue
 extern void* f_00951bb0(void* a, void* b, void* c);
 extern void* f_00951bf0(void* a, void* b, void* c);
@@ -195,7 +194,7 @@ void FloatVec::insert(float* pos, const float& value)
             float* oldend = mpEnd;
             float* q = (float*)f_011e0744(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
             float* oldbegin = mpBegin;
-            if (oldbegin != 0 && oldbegin != mpCap) f_00f47380(oldbegin);
+            if (oldbegin != 0 && oldbegin != mpCap) operator delete[](oldbegin);
             mpBegin = dst;
             mpEnd = (float*)((char*)q + ((((unsigned)((char*)oldend - (char*)pos)) >> 2) * 4));
             mpCap = (float*)((char*)dst + newcap * 4);
@@ -211,7 +210,7 @@ void FloatVec::insert(float* pos, const float& value)
     float* oldend = mpEnd;
     float* q = (float*)f_011e0744(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
     float* oldbegin = mpBegin;
-    if (oldbegin != 0 && oldbegin != mpCap) f_00f47380(oldbegin);
+    if (oldbegin != 0 && oldbegin != mpCap) operator delete[](oldbegin);
     mpBegin = dst;
     mpEnd = (float*)((char*)q + ((((unsigned)((char*)oldend - (char*)pos)) >> 2) * 4));
     mpCap = (float*)((char*)dst + newcap * 4);
@@ -234,7 +233,7 @@ void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
         f_008f0640(mid, (char*)count, (void*)&value, p);
         char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
         char* old = (char*)mpBegin;
-        if (old != 0 && old != (char*)mpFixed) f_00f47380(old);
+        if (old != 0 && old != (char*)mpFixed) operator delete[](old);
         mpBegin = (ResponseCurveData*)dst;
         mpEnd = (ResponseCurveData*)newend;
         mpCap = (ResponseCurveData*)(dst + total * 0x14);

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCreatureBehaviorTrees.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cSPCreatureBase.h"
@@ -1078,8 +1079,6 @@ struct cSocialBandEntry {
 void* FUN_00da55c0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest); // 0x00da55c0
 void  FUN_00da5620(cSocialBandEntry* pSrcBegin, cSocialBandEntry* pSrcEnd, cSocialBandEntry* pDestEnd); // 0x00da5620
 void  FUN_00d9b7f0(cSocialBandEntry* pFirst, cSocialBandEntry* pLast, cSocialBandEntry* pDest);  // 0x00d9b7f0
-void* EAAlloc(int nSize, const char* pTag, int n0, int n1, const char* pFile, int nLine); // 0x00f473a0
-void  EAFree(void* p);                                                       // 0x00f47380
 struct cSocialBandPool_s00da_49f0 {
     cSocialBandEntry* mpBegin;                                               // +0x00
     cSocialBandEntry* mpEnd;                                                 // +0x04
@@ -1796,7 +1795,6 @@ struct CandVec {
 };
 void __cdecl SortCands(Cand* first, Cand* last, bool (__cdecl* less)(const Cand*, const Cand*));   // 0x00da1e00
 bool __cdecl CandLess(const Cand* a, const Cand* b) { return a->dist2 < b->dist2; }
-void __cdecl operator_delete_array(void* p);                        // 0x00f47380
 struct SocialRespond;
 int __cdecl MoveToTarget(Creature_s00da_3b90* c, unsigned pick, CandVec* cands, Obj*** targets);   // 0x00d9bee0
 inline Vec3_s00da_3b90 Target(const Vec3_s00da_3b90& origin, const Vec3_s00da_3b90& dir, float scale)
@@ -2020,10 +2018,7 @@ extern "C" float gDAT_1485378;                    // 0.0f
 extern "C" float gDAT_158137c;                    // clamp upper bound
 extern "C" void* FUN_006782c0(void* first, void* last, void* dst);  // 0x006782c0
 extern "C" float gDAT_158131c;                                   // 0x0158131c
-void* EAAllocate(unsigned int size, const char* name, int flags, int debugFlags, const char* file,
-                 int line);                                        // 0x00f473a0
 extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
-void __cdecl EastlFree(void* p);                                   // 0x00f47380
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Cmp3 { float a, b, c; };      // 12-byte by-value sort predicate
@@ -3200,13 +3195,13 @@ void GlyphVec::insert(GlyphLayoutInfo* position, unsigned n, const GlyphLayoutIn
         if (newCap == 0)
             buf = 0;
         else
-            buf = (GlyphLayoutInfo*)EAAllocate(newCap << 5, "Simulator", 0, 0, EASTL_FILE, 0xd1);
+            buf = (GlyphLayoutInfo*)operator new[](newCap << 5, "Simulator", 0, 0, EASTL_FILE, 0xd1);
         GlyphLayoutInfo* p = FUN_00d9db30(mpBegin, position, buf);
         FUN_00d9d940(p, n, value, position);
         GlyphLayoutInfo* newEnd = FUN_00d9db30(position, mpEnd, (GlyphLayoutInfo*)((char*)buf + (n << 5)));
         GlyphLayoutInfo* old = mpBegin;
         if (old != 0 && old != mpInline)
-            EastlFree(old);
+            operator delete[](old);
         mpBegin = buf;
         mpEnd = newEnd;
         mpCap = (GlyphLayoutInfo*)((char*)buf + (newCap << 5));
@@ -4136,7 +4131,7 @@ int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
         }
     }
     if (cands.mpBegin && cands.mpBegin != cands.mpPool)
-        operator_delete_array(cands.mpBegin);
+        operator delete[](cands.mpBegin);
     return result;
 }
 
@@ -4798,13 +4793,13 @@ void cSocialBandPool_s00da_49f0::Reserve(uint n)
     if ((uint)nCount < n) {
         cSocialBandEntry* pNew = 0;
         if (n != 0)
-            pNew = (cSocialBandEntry*)EAAlloc((int)(n * 0x210), "Simulator", 0, 0, g_13ebb38, 0xd1);
+            pNew = (cSocialBandEntry*)operator new[]((int)(n * 0x210), "Simulator", 0, 0, g_13ebb38, 0xd1);
         cSocialBandEntry* pOldBegin = mpBegin;
         cSocialBandEntry* pOldEnd = mpEnd;
         FUN_00da55c0(pOldBegin, pOldEnd, pNew);
         FUN_00d9b7f0(pOldBegin, pOldEnd, pNew);
         if (mpBegin)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
         int nOld = (int)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 0x210;
         mpBegin = pNew;
         mpEnd = (cSocialBandEntry*)((uint8_t*)pNew + nOld * 0x210);
@@ -4843,7 +4838,7 @@ void cSocialBandPool_s00da_49f0::Insert(cSocialBandEntry* pPos, cSocialBandEntry
 
     cSocialBandEntry* pNew = 0;
     if (nNew != 0)
-        pNew = (cSocialBandEntry*)EAAlloc(nNew * 0x210, "Simulator", 0, 0,
+        pNew = (cSocialBandEntry*)operator new[](nNew * 0x210, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
 
     cSocialBandEntry* pOldBegin = mpBegin;
@@ -4860,7 +4855,7 @@ void cSocialBandPool_s00da_49f0::Insert(cSocialBandEntry* pPos, cSocialBandEntry
         (cSocialBandEntry*)((uint8_t*)pDest + 0x210));
     FUN_00d9b7f0(pOldEnd, pPos, (cSocialBandEntry*)((uint8_t*)pDest + 0x210));
     if (mpBegin)
-        EAFree(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = pNewEnd;
     mpCap = (cSocialBandEntry*)((uint8_t*)pNew + nNew * 0x210);

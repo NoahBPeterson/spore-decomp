@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/ealog_imp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/AutoRefCount.h"
@@ -37,8 +38,6 @@ using EA::COM::IUnknown32;
 using EA::Stopwatch;
 
 extern unsigned g_timeoutP;  // 0x0143dc78
-extern "C" void  EA_operator_delete(void* p);                                   // 0xf47380
-extern "C" void* EA_operator_new(unsigned size, const char* name, int f1, int f2, int f3, int f4); // 0xf473a0
 extern "C" int   Vsnprintf8(char* buf, size_t n, const char* fmt, void* ap);    // 0x938400
 extern "C" char DAT_01667bac;
 extern "C" double __cdecl sqrt(double);
@@ -545,8 +544,8 @@ unsigned EA::Trace::ServerTracer::TraceVaList(const EA::Trace::TraceHelper* send
                             mnHeapBufferSize = sz;
                         } while (sz < n);
                     }
-                    EA_operator_delete(mpHeapBuffer);
-                    mpHeapBuffer = (char*)EA_operator_new((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
+                    operator delete[](mpHeapBuffer);
+                    mpHeapBuffer = (char*)operator new[]((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
                 }
             }
             n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
@@ -786,7 +785,7 @@ bool EA::Trace::LogFilterGroupLevels::RemoveGroupLevel(char const * name)
     if (name == 0 || *name == 0) {
         eastl::rbtree_node_base* end = &tree->mAnchor;
         for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft; n != (EA::Trace::RBNode*)end; n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
-            EA_operator_delete((void*)n->mpKey);
+            operator delete[]((void*)n->mpKey);
         eastl::rbtree_node_base* root = end->mpNodeParent;
         while (root) {
             tree->DoNukeSubtree((EA::Trace::RBNode*)((EA::Trace::RBNode*)root)->mpRight);
@@ -804,7 +803,7 @@ bool EA::Trace::LogFilterGroupLevels::RemoveGroupLevel(char const * name)
     EA::Trace::RBNode* found;
     tree->find(&found, &name);
     if (found != (EA::Trace::RBNode*)&tree->mAnchor) {
-        EA_operator_delete((void*)found->mpKey);
+        operator delete[]((void*)found->mpKey);
         EA::Trace::RBNode* next = found;
         tree->erase(&next, found);
         return true;
@@ -837,13 +836,13 @@ EA::Trace::LogReporterDtor::~LogReporterDtor()
 {
     _ReadWriteBarrier();
     if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
-        EA_operator_delete(mName.mpBegin);
+        operator delete[](mName.mpBegin);
 }
 
 // @ 0x00923d40
 EA::Trace::ServerCtor::ServerCtor()
     : mbIsReporting(0),
-      mpHeapBuffer((char*)EA_operator_new(0x1000, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0)),
+      mpHeapBuffer((char*)operator new[](0x1000, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0)),
       mnHeapBufferSize(0x1000),
       mLogRecordCounter(0),
       mLogReporters(),
@@ -888,10 +887,10 @@ EA::Trace::LogFormatterSimpleDtor::~LogFormatterSimpleDtor()
 {
     EA::Trace::FixedString2048* line = &mLine;
     if ((line->mpCapacity - line->mpBegin) > 1 && line->mpBegin != 0 && line->mpBegin != line->mpPool)
-        EA_operator_delete(line->mpBegin);
+        operator delete[](line->mpBegin);
     EA::Trace::FixedString2048* nm = &mName;
     if ((nm->mpCapacity - nm->mpBegin) > 1 && nm->mpBegin != 0 && nm->mpBegin != nm->mpPool)
-        EA_operator_delete(nm->mpBegin);
+        operator delete[](nm->mpBegin);
 }
 
 // @ 0x00923ed0
@@ -899,10 +898,10 @@ EA::Trace::LogFormatterFancyDtor::~LogFormatterFancyDtor()
 {
     EA::Trace::FixedString2048* line = &mLine;
     if ((line->mpCapacity - line->mpBegin) > 1 && line->mpBegin != 0 && line->mpBegin != line->mpPool)
-        EA_operator_delete(line->mpBegin);
+        operator delete[](line->mpBegin);
     EA::Trace::FixedString512* nm = &mName;
     if ((nm->mpCapacity - nm->mpBegin) > 1 && nm->mpBegin != 0 && nm->mpBegin != nm->mpPool)
-        EA_operator_delete(nm->mpBegin);
+        operator delete[](nm->mpBegin);
 }
 
 // @ 0x00923f30
@@ -939,7 +938,7 @@ EA::Trace::LogFilterGroupLevelsDtor::~LogFilterGroupLevelsDtor()
     EA::Trace::RBTreeMap* groupLevels = &mGroupLevelMap;
     groupLevels->DoNukeSubtree((EA::Trace::RBNode*)groupLevels->mAnchor.mpNodeParent);
     if ((mName.mpCapacity - mName.mpBegin) > 1 && mName.mpBegin != 0)
-        EA_operator_delete(mName.mpBegin);
+        operator delete[](mName.mpBegin);
 }
 
 // @ 0x00923fe0
@@ -1092,7 +1091,7 @@ void EA::Trace::LogFormatterSimple::SetName(char const * name)
 // @ 0x00924490
 EA::Trace::ILogFormatter * EA::Trace::LogFormatterSimple::Clone()
 {
-    EA::Trace::LogFormatterSimple* p = (EA::Trace::LogFormatterSimple*)EA_operator_new(0x1030, "EATrace/LogFormatterSimple/LogFormatterSimple", 0, 0, 0, 0);
+    EA::Trace::LogFormatterSimple* p = (EA::Trace::LogFormatterSimple*)operator new[](0x1030, "EATrace/LogFormatterSimple/LogFormatterSimple", 0, 0, 0, 0);
     if (p != 0) {
         EA::Trace::FixedString2048* nm = (EA::Trace::FixedString2048*)mName;
         return new (p) EA::Trace::LogFormatterSimple(nm->mpBegin);
@@ -1139,7 +1138,7 @@ void EA::Trace::LogFormatterFancy::SetName(char const * name)
 // @ 0x009245b0
 EA::Trace::ILogFormatter * EA::Trace::LogFormatterFancy::Clone()
 {
-    void* m = EA_operator_new(0xa58, "EATrace/LogFormatterFancy/LogFormatterFancy", 0, 0, 0, 0);
+    void* m = operator new[](0xa58, "EATrace/LogFormatterFancy/LogFormatterFancy", 0, 0, 0, 0);
     LogFormatterFancy* r;
     if (m) {
         const char* name = ((EA::Trace::FixedString512*)mName)->mpBegin;
@@ -1160,7 +1159,7 @@ void EA::Trace::LogFilterGroupLevels::AddGroupLevel(char const * group, int leve
         ((EA::Trace::RBTreeMap*)&mGroupLevelMap)->find(&it, &group);
         if (it == (EA::Trace::RBNode*)&mGroupLevelMap.mAnchor) {
             size_t n = strlen(group) + 1;
-            char* copy = (char*)EA_operator_new((unsigned)n, "EATrace/LogFilterGroupLevels/GroupContainer/char[]", 0, 0, 0, 0);
+            char* copy = (char*)operator new[]((unsigned)n, "EATrace/LogFilterGroupLevels/GroupContainer/char[]", 0, 0, 0, 0);
             strcpy(copy, group);
             struct { const char* k; int v; } val = { copy, level };
             EA::Trace::InsertTag tag;
@@ -1177,7 +1176,7 @@ void EA::Trace::LogFilterGroupLevels::AddGroupLevel(char const * group, int leve
 // @ 0x009246c0
 EA::Trace::ILogFilter * EA::Trace::LogFilterGroupLevels::Clone()
 {
-    LogFilterGroupLevels* p = (LogFilterGroupLevels*)EA_operator_new(0x3c, "EATrace/LogFilterGroupLevels/LogFilterGroupLevels", 0, 0, 0, 0);
+    LogFilterGroupLevels* p = (LogFilterGroupLevels*)operator new[](0x3c, "EATrace/LogFilterGroupLevels/LogFilterGroupLevels", 0, 0, 0, 0);
     if (p) {
         *(void**)p = g_vtbl_LogFilterGroupLevels;
         p->mnRefCount = 0;
@@ -1234,7 +1233,7 @@ void EA::Trace::Server::Init()
 {
     mMutex.Lock(g_timeoutP);
     if (!mDefaultFilter.mpObject) {
-        void* m = EA_operator_new(0x3c, "EATrace/Server/DefaultFilter/LogFilterGroupLevels", 0, 0, 0, 0);
+        void* m = operator new[](0x3c, "EATrace/Server/DefaultFilter/LogFilterGroupLevels", 0, 0, 0, 0);
         ILogFilter* f = m ? new (m) LogFilterGroupLevels("DefaultFilter") : 0;
         ILogFilter* old = mDefaultFilter.mpObject;
         if (f != old) {
@@ -1244,7 +1243,7 @@ void EA::Trace::Server::Init()
         }
     }
     if (!mDefaultFormatter.mpObject) {
-        void* m = EA_operator_new(0x1030, "EATrace/Server/DefaultFormatter/LogFormatterSimple", 0, 0, 0, 0);
+        void* m = operator new[](0x1030, "EATrace/Server/DefaultFormatter/LogFormatterSimple", 0, 0, 0, 0);
         ILogFormatter* f = m ? new (m) LogFormatterSimple("DefaultFormatter") : 0;
         ILogFormatter* old = mDefaultFormatter.mpObject;
         if (f != old) {
@@ -1256,10 +1255,10 @@ void EA::Trace::Server::Init()
     IServerDispatch* self = (IServerDispatch*)this;
     if (mLogReporters.mpBegin == mLogReporters.mpEnd) {
         ILogReporter* r;
-        void* m = EA_operator_new(0x24, "EATrace/Server/LogReporterDebugger", 0, 0, 0, 0);
+        void* m = operator new[](0x24, "EATrace/Server/LogReporterDebugger", 0, 0, 0, 0);
         if (m) { new (m) LogReporter("AppDebugger"); *(void**)m = g_vtbl_ReporterDebugger; r = (ILogReporter*)m; } else r = 0;
         self->AddLogReporter(r);
-        m = EA_operator_new(0x24, "EATrace/Server/LogReporterDialog", 0, 0, 0, 0);
+        m = operator new[](0x24, "EATrace/Server/LogReporterDialog", 0, 0, 0, 0);
         if (m) { new (m) LogReporter("AppAlertDialog"); *(void**)m = g_vtbl_ReporterDialog; r = (ILogReporter*)m; } else r = 0;
         self->AddLogReporter(r);
     }

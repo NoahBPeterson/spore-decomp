@@ -6,6 +6,7 @@
 extern "C" char g_13ef094[];
 extern "C" char g_13f05a8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
@@ -577,8 +578,6 @@ struct BlockVec {
 // ---- items of slice s004ca430 end
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*    FUN_00f473a0(uint32_t size, const char* name,
-                                 int, int, int, int);                    // 0x00f473a0 operator new (editor)
 extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern float g_014854c8;                                                 // 0x014854c8
 extern float g_013ec434;                                                 // 0x013ec434
@@ -1124,7 +1123,7 @@ int SP::cSkinObject_s004c_b340::BuildBones()
         }
         d = d * g_013ec434 + kSkinPartRadiusBias;
 
-        SkinBuildData* p = (SkinBuildData*)FUN_00f473a0(0x94, kEditorAllocName, 0, 0, 0, 0);
+        SkinBuildData* p = (SkinBuildData*)operator new[](0x94, kEditorAllocName, 0, 0, 0, 0);
         if (p != 0)
             p->SkinBuildData::SkinBuildData();
         p->mIndex = (uint32_t)partCount;

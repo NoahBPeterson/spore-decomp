@@ -7,6 +7,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54acb9f2, 0x54acb9f5 };
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIAssetVerbs.h"
 #include "SP/cSPUIAssetView.h"
@@ -18,7 +19,6 @@ using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __fastcall cSPUILayout_Ctor(void* self);
-extern "C" void* __cdecl EA_operator_new(int size, const char* name, int a, int b, int c, int d);
 extern "C" void __cdecl RemoveHandler5(void* a, void* b, void* c, void* d, void* e);
 extern "C" void __cdecl SPUIHelpers_SetWindowAreaToParent(void* w);
 extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH, gVtI;
@@ -126,7 +126,6 @@ Game* GetGame();
 bool FUN_004bbe20(uint32_t type, int);
 int FUN_00432f10(int);
 void FUN_00806bf0(int);
-void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct Panel {
   char pad0[0x10];
   bool m10;
@@ -423,7 +422,7 @@ cSPUIAssetVerbs* __fastcall cSPUIAssetVerbs_ctor(cSPUIAssetVerbs* self)
 void cSPUIAssetVerbs::Init(void* parent)
 {
     AssignWin(&mWinParent, parent);
-    void* p = EA_operator_new(0x18, "Sporepedia", 0, 0, 0, 0);
+    void* p = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
     void* layout;
     if (p) layout = cSPUILayout_Ctor(p);
     else layout = 0;
@@ -526,5 +525,5 @@ void Panel::Update(bool show, const Params* p, IItem* item)
     b = v.mpBegin;
   }
   Update(show, p, &v);
-  if (b && ((int*)b)[-1]) EASTL_allocator_deallocate(b);
+  if (b && ((int*)b)[-1]) operator delete[](b);
 }

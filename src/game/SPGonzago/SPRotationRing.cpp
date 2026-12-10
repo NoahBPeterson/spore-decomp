@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00d10000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -29,7 +30,6 @@ extern char  gEmptyStr16b[];     // 0x01667bad  &gEmptyStr16 + 1
 extern void* gCurrentRot_169dda4; // 0x0169dda4
 typedef unsigned int   uint;
 typedef unsigned char  u8;
-void  operator_delete_array(void* p);                     // 0x00f47380
 void __fastcall cSpatialObject_dtor(void* self);    // 0x00c8a420
 void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
 typedef void   (__thiscall *VFn0) (void*);
@@ -52,7 +52,7 @@ struct EaString {                // eastl::basic_string<char>
     void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = gEmptyStr16b; }
     void FreeIfOwned() {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
-            operator_delete_array(mpBegin_00);
+            operator delete[](mpBegin_00);
     }
     void assign(const char* first, const char* last);   // 0x00454cb0  (external)
 };

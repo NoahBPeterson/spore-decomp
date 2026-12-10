@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1486ca4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cSPTimer.h"
@@ -37,7 +38,6 @@ extern uint32_t kDamageScaleFlags;                           // 0x016c5c84
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
 extern const Vec3     kDefaultOffset;                        // 0x016c5c70
-void* operator_new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
 void*  GetCurrentGameMode();                                 // 0x00b5b800
@@ -394,7 +394,7 @@ cTribeView_s00e9_2ca0::~cTribeView_s00e9_2ca0()
 namespace SP {
 cTribeView* cSpatialObjectView::CreateTribeView(cTribe_s00e9_3c60* iface)
 {
-    void* mem = operator_new(0x68, "Simulator/cTribeView", 0, 0, 0, 0);
+    void* mem = operator new[](0x68, "Simulator/cTribeView", 0, 0, 0, 0);
     cTribeView* view = mem ? new(mem) cTribeView() : 0;
     cTribe_s00e9_3c60* t = iface ? (cTribe_s00e9_3c60*)iface->AsInterface(0xee02c7) : 0;
     cTribe_s00e9_3c60* tribe = t ? (cTribe_s00e9_3c60*)t->GetTribe() : 0;
@@ -635,7 +635,7 @@ void cTribeView::UpdateDamageState(cTribe_s00e9_3c60* param_2, cTribe_s00e9_3c60
     {
         if (gSimSingleton == 0)
         {
-            void* mem = operator_new(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+            void* mem = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
             gSimSingleton = mem ? new(mem) cSimSingleton() : 0;
         }
         if (gSimSingleton->FUN_00ae3d40(param_3))

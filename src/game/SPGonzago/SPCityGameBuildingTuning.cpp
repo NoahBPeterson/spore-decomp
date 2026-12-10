@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCityGameBuildingTuning.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <intrin.h>
@@ -41,7 +42,6 @@ virtual void v11();
     virtual bool GetPropertyList(unsigned id, PropList** out);   // +0x30
 };
 PropertyManager* __cdecl PropertyManager_Get();    // 0x67de30 (SP::PropertyManager)
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, const char* file, int line);
 void  __cdecl operator_delete__(void* p);
 extern PropList* g_propList;             // 0x169c1e4
 struct EStr {                            // eastl::basic_string<char, allocator>
@@ -52,7 +52,7 @@ template <unsigned N>
 struct TmpStr {                          // temporary built from a literal
     char* b; char* e; char* c; int al;
     TmpStr(const char (&s)[N]) {
-        b = (char*)operator_new(N, "Simulator", 0, 0,
+        b = (char*)operator new[](N, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         memcpy(b, s, N - 1);
         e = b + N - 1;

@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EATextShapeArabic.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <stdlib.h>
@@ -147,7 +148,6 @@ struct ArabicLayout {
 // ---- items of slice s008a1a10 end
 
 // ---- items of slice s008a2a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void FreeRawBlock(void* p);                                  // 0x00f47380 (EASTL operator delete)
 namespace EA {
 namespace Text {
 typedef unsigned short GlyphId;
@@ -458,7 +458,7 @@ struct FeatureLookupArray {
     ~FeatureLookupArray() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && (mpBegin != mpFixedBuffer))
-            FreeRawBlock(mpBegin);
+            operator delete[](mpBegin);
     }
 
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }

@@ -2050,7 +2050,6 @@ class cBehaviorMgr : public IWin {             // SP::BehaviorManager()
 // ---- items of slice s00db2060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void *SP__EffectsManager();
 extern "C" void *FUN_00b3d350(void *pOut, const void *pIn);
-extern "C" void  operator_delete_array(void *p);
 extern "C" float  sqrtf(float);
 extern "C" float FUN_0104bdb0(void);
 extern "C" void *FUN_00c9d9e0();
@@ -2469,7 +2468,6 @@ class cTribe_s00db_3e90 {
 public:
     void* GetToolOfType(int nType);  // 0x00c8f6e0 (cTribe::GetToolOfType)
 };
-void operator_delete__(void* pMemory);
 void* ResizablePoolGet(uint32_t nHandle);
 char IsSocialQueryActive();
 cObject* GetSocialQueryObject();
@@ -10612,7 +10610,7 @@ char FUN_00db2060(void *pCreature, TaskCtx *pCtx)
 
     void *pArr = *(void **)(buf + 0x0c);
     if (pArr != 0 && *(int *)((char *)pArr - 4) != 0)
-        operator_delete_array(pArr);
+        operator delete[](pArr);
     return 1;
 }
 
@@ -11581,7 +11579,7 @@ void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetSt
     if (pBlock != nullptr) {
         int nRefs = ((int*)pBlock)[-1];
         if (nRefs != 0)
-            operator_delete__(pBlock);
+            operator delete[](pBlock);
     }
 
     SocialTargetRef* pTarget = pState->mpTarget;
@@ -11889,9 +11887,9 @@ void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
                     (*(cObject**)(intptr_t)*p)->Call(0xc0);
             }
             if (pListA != nullptr && *(pListA - 1) != 0)
-                operator_delete__(pListA);
+                operator delete[](pListA);
             if (pListB != nullptr && *(pListB - 1) != 0)
-                operator_delete__(pListB);
+                operator delete[](pListB);
             return;
         }
 

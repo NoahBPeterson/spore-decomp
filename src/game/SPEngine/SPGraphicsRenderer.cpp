@@ -4,6 +4,7 @@
 // Note: SP/cRenderer.h has a retail-vs-dev layout shift (+8B at mMutex +0x20->+0x28, +16B from
 // mViewers +0x6c->+0x7c onward); RendererImpl models the retail layout.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <new>
@@ -61,12 +62,8 @@ extern "C" void  __cdecl EAThreadSleep(unsigned int* t);                        
 extern "C" float __cdecl CIpow_stub(float, float);                                   // @ 0x011e08f0
 extern "C" int   __cdecl SetBoolProperty(int, int);                                  // @ 0x006a17e0
 extern "C" int   __cdecl StateCacheReset();                                          // @ 0x011fd770
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int a, int b,
-                                                  const char* file, int line);       // @ 0x00f473a0
-extern "C" void  __cdecl EASTL_deallocate(void* p);                                  // @ 0x00f47380
 extern "C" void* __cdecl memset(void*, int, size_t);
 extern "C" void* __cdecl operator_new(unsigned int size, int align, const char* name);
-extern "C" void  __cdecl operator_delete_(void* p);
 
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -390,7 +387,7 @@ Elem3* Vec3::insert(Elem3* position, const Elem3& value)
     if (newPos) { *newPos = value; if (newPos->p) newPos->p->AddRef(); }
     Elem3* newEnd = move_elems2(position, mpEnd, newPos + 1);
     destroy_range(position, mpEnd);
-    if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) operator_delete_(mpBegin);
+    if (mpBegin && *(int*)((char*)mpBegin - 4) != 0) operator delete[](mpBegin);
     mpEnd = newEnd;
     mpBegin = newBuf;
     mpCapacity = newBuf + cap;
@@ -1034,7 +1031,7 @@ bool AddPreRenderJob(void* a, void* b, void* c)
 // @ 0x0075f770
 void* __stdcall AllocElemArray(unsigned count, void* dst, void* src)
 {
-    void* mem = count ? EASTL_allocator_allocate(count * 0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
+    void* mem = count ? operator new[](count * 0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
     _ReadWriteBarrier();
     ConstructElemArray(&count, dst, src, mem, count);
     return mem;
@@ -1058,7 +1055,7 @@ bool RendererImpl::RemovePostRenderJob(unsigned int id)
             reinterpret_cast<RenderJobLinks*>(target)->Unlink();
             RNode* object = target->obj;
             if (object) object->Release();
-            EASTL_deallocate(target);
+            operator delete[](target);
             return true;
         }
         n = n->next;
@@ -1078,7 +1075,7 @@ bool RendererImpl::RemovePreRenderJob(unsigned int id)
             reinterpret_cast<RenderJobLinks*>(target)->Unlink();
             RNode* object = target->obj;
             if (object) object->Release();
-            EASTL_deallocate(target);
+            operator delete[](target);
             return true;
         }
         n = n->next;

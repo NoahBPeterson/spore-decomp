@@ -2,6 +2,7 @@
 // Object file: Swarm/ShakeDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 
@@ -57,8 +58,6 @@ extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
 struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
-void* __cdecl EAAllocate(uint32_t sz, const char* name, int, int, int, int); // 0x00f473a0
-void  __cdecl EADealloc(void* p);                                            // 0x00f47380
 void  __cdecl ReadInt32(void* s, void* out, int n, int a);                   // 0x0093a780
 void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
 void  __cdecl Ser7d27d0(void* s, void* out);                                 // 0x007d27d0
@@ -95,7 +94,6 @@ extern "C" void FUN_00abb820(void* dst, int count, void* src);
 extern "C" void FUN_00d018d0(void* first, void* last);
 extern "C" void FUN_008399d0(void* pos, const void* value);
 typedef unsigned int u32;
-void* __cdecl operator_new(u32 size, const char* tag, int a, int b, int c, int d);
 namespace EA {
 namespace Swarm {
 struct cShakeDescription {
@@ -165,13 +163,13 @@ void* Eff::FUN_00abd970(char del)
 {
     int x = D(this, 0x2c);
     if (x != 0 && D((char*)x - 4, 0) != 0)
-        EADealloc((void*)x);
+        operator delete[]((void*)x);
     x = D(this, 0x18);
     if (x != 0 && D((char*)x - 4, 0) != 0)
-        EADealloc((void*)x);
+        operator delete[]((void*)x);
     D(this, 0) = (int)&vtbl_13ef094;
     if ((del & 1) != 0)
-        EADealloc(this);
+        operator delete[](this);
     return this;
 }
 
@@ -372,7 +370,7 @@ void Eff::FUN_00abdbb0(float a, float b, int unused)
 // @ 0x00abe010
 void* __cdecl FUN_00abe010(int arg)
 {
-    int* p = (int*)EAAllocate(0x40, kSwarm, 0, 0, 0, 0);
+    int* p = (int*)operator new[](0x40, kSwarm, 0, 0, 0, 0);
     if (p != 0) {
         SV(p, 8) = 0;
         SV(p, 4) = (int)&vtbl_13ef094;
@@ -459,7 +457,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
 namespace EA { namespace Swarm {
 cShakeDescription* cShakeDescription::create(void* a, void* b)
 {
-  cShakeDescription* p = (cShakeDescription*)operator_new(0x4c, "Swarm", 0, 0, 0, 0);
+  cShakeDescription* p = (cShakeDescription*)operator new[](0x4c, "Swarm", 0, 0, 0, 0);
   cShakeDescription* result = 0;
   if (p) {
     float zero = 0.0f;

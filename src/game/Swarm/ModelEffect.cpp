@@ -9,6 +9,7 @@ extern "C" char g_1458c38[];
 extern "C" char g_1458c3c[];
 extern "C" char g_1565550[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -20,7 +21,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e074
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -499,14 +499,14 @@ void* cModelEffect::Destroy(uint32_t flags)
     mpRefCountVtbl = g_vtbl_cModelEffectRefCount;
     _ReadWriteBarrier();
     if (mAnimationInfo.mpBegin != 0 && *(int*)((char*)mAnimationInfo.mpBegin - 4) != 0)
-        operator_delete(mAnimationInfo.mpBegin);
+        operator delete[](mAnimationInfo.mpBegin);
     if (mRenderer != 0)
         mRenderer->Release();
     _ReadWriteBarrier();
     mpVtbl = g_vtbl_GmeIComponent;
     mpRefCountVtbl = g_vtbl_GmeRefCount;
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 

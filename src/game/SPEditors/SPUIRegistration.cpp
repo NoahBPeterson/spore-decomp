@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00623f40();
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include "SP/Pollen/cRegistrationDialog.h"
@@ -27,7 +28,6 @@ extern "C" void FUN_00623f40();
 #include "Spui/SPUIHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
                                           const char* file, int line);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -104,7 +104,7 @@ struct basic_string_s0061_fbd0 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -636,8 +636,6 @@ struct Str8Fmt {                                      // eastl::basic_string<cha
   Str8Fmt(int unused, const char* fmt, ...);          // 0x00472f50
   ~Str8Fmt() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
-void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
-                          const char* file, int line);                              // 0xf473a0
 void* __cdecl FUN_009512c0();                                                       // 0x9512c0
 void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc); // 0x9512d0
 bool  __cdecl FUN_00809db0(void* a, const void* b);                                 // 0x809db0
@@ -1141,7 +1139,7 @@ void cRegDialog::SubmitRegistrationForm()
       pos = code.find(gLineBreakSeq, 0);
     }
     code.make_upper();
-    void* pHandler = EA_Allocate(0x50, "Pollinator/Registration/FormControl", 0, 0, 0, 0);
+    void* pHandler = operator new[](0x50, "Pollinator/Registration/FormControl", 0, 0, 0, 0);
     RegElement* pControl = pHandler ? ((RegElement*)pHandler)->ConstructHandler(pDoc, 0x17, gRegistrationCodeName) : 0;
     pControl->SetAttrValue(gTypeAttr, L"hidden", 1);
     pControl->SetAttrValue(gNameAttr, gRegistrationCodeName, 1);

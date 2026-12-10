@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "sse_helpers.h"
 // src/game/SPGonzago/SPUIEventLog.cpp -- migrated from slice(s) s00dd4b20, s00dd7970, s00dd6a70, s00dd5a30 by tools/migrate/rewrite.py
@@ -459,7 +460,6 @@ class cSPUILayout_s00dd_4b20 { public:
     void SetVisibility(int b);                                     // 0x00810590
     IWindow_s00dd_4b20* FindWindowByID(uint32_t id, bool recursive);          // 0x008105b0
 };
-void* __cdecl SPUIOperatorNew(int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 extern cSPUILayout_s00dd_4b20** gpLayoutStackBegin;                           // 0x015a2c40
 extern cSPUILayout_s00dd_4b20** gpLayoutStackEnd;                             // 0x015a2c44
 // ---- items of slice s00dd4b20 end
@@ -565,7 +565,7 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
         return layout;
     }
 
-    cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)SPUIOperatorNew(0x18, gEventLogLayoutName, 0, 0, 0, 0);
+    cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)operator new[](0x18, gEventLogLayoutName, 0, 0, 0, 0);
     layout = layout ? layout->ctor() : 0;
     layout->AddRef();
     layout->Init(gEventLogItemName, 0x40464100, true, 0x3469e7a3);

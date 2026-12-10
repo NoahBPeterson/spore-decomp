@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAString.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
@@ -10,8 +11,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
-extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
-extern "C" void* EASTL_allocate(size_t n, const char*, int, int, int, int);  // 0x00f473a0
 #include <intrin.h>
 #include <new>
 
@@ -36,19 +35,19 @@ eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_
     unsigned n = (unsigned)EA::Text::ConvertEncoding(src, count, 0x10, buf, &len, 8);
     if (count > n) {
         // did not fit: redo with an exact-size buffer
-        char* heap = (char*)EASTL_allocate(count * 4, 0, 0, 0, 0, 0);
+        char* heap = (char*)operator new[](count * 4, 0, 0, 0, 0, 0);
         len = count * 4;
         EA::Text::ConvertEncoding(src, count, 0x10, heap, &len, 8);
         out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
-        char* data = (char*)EASTL_allocate((size_t)len + 1, 0, 0, 0, 0, 0);
+        char* data = (char*)operator new[]((size_t)len + 1, 0, 0, 0, 0, 0);
         MemCpyThunk(data, heap, len);
         data[len] = 0;
         out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
-        EASTL_deallocate(heap);
+        operator delete[](heap);
         return pOut;
     }
     out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
-    char* data = (char*)EASTL_allocate((size_t)len + 1, 0, 0, 0, 0, 0);
+    char* data = (char*)operator new[]((size_t)len + 1, 0, 0, 0, 0, 0);
     MemCpyThunk(data, buf, len);
     data[len] = 0;
     out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
@@ -80,21 +79,21 @@ eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_
     unsigned n = (unsigned)EA::Text::ConvertEncoding(src, count, 8, buf, &len, 0x10);
     if (count <= n) {
         out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
-        wchar_t* data = (wchar_t*)EASTL_allocate(((size_t)len + 1) * 2, 0, 0, 0, 0, 0);
+        wchar_t* data = (wchar_t*)operator new[](((size_t)len + 1) * 2, 0, 0, 0, 0, 0);
         MemCpyThunk(data, buf, (size_t)len * 2);
         data[len] = 0;
         out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
         return pOut;
     }
-    wchar_t* heap = (wchar_t*)EASTL_allocate(((size_t)count * 2), 0, 0, 0, 0, 0);
+    wchar_t* heap = (wchar_t*)operator new[](((size_t)count * 2), 0, 0, 0, 0, 0);
     len = count * 2;
     EA::Text::ConvertEncoding(src, count, 8, heap, &len, 0x10);
     out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
-    wchar_t* data = (wchar_t*)EASTL_allocate(((size_t)len + 1) * 2, 0, 0, 0, 0, 0);
+    wchar_t* data = (wchar_t*)operator new[](((size_t)len + 1) * 2, 0, 0, 0, 0, 0);
     MemCpyThunk(data, heap, (size_t)len * 2);
     data[len] = 0;
     out.mpBegin = data; out.mpEnd = data + len; out.mpCapacity = data + len + 1;
-    EASTL_deallocate(heap);
+    operator delete[](heap);
     return pOut;
 }
 }  // namespace EA

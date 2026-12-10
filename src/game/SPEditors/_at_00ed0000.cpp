@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_00ed0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteUI.h"
@@ -31,7 +32,6 @@ struct VecAt5cae30 {
 };
 typedef void* (__thiscall* FV_i)(void*, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
-void* __cdecl EAAllocate(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
 void* __cdecl FUN_009512c0(void);                                  // 0x009512c0
 void* __cdecl FUN_009512d0(int, int, const char*, void*);          // 0x009512d0
 void* __cdecl FUN_00ece870(void*, void*);                          // 0x00ece870
@@ -111,7 +111,6 @@ extern unsigned g_015da7c8; // 0x015da7c8
 extern unsigned g_015da7cc; // 0x015da7cc
 extern unsigned g_015da7d0; // 0x015da7d0
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
-void  __cdecl operator_delete(void*);                                           // 0xf47380
 int   __stdcall FUN_00ed1f00(void*, int);                                         // 0xed1f00
 void* __cdecl eastl_RBTreeIncrement(void*);              // 0x00921580
 void  __cdecl eastl_RBTreeErase(void*, void*);           // 0x00921880
@@ -363,7 +362,7 @@ void RefMap::Nuke(RBNode* node)
         void* value = node->mpValue;
         if (value)
             ((RefObj*)value)->mpVtbl->mSlot0c(value);
-        operator_delete(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -1252,7 +1251,7 @@ void* __stdcall FUN_00ed1d70(int a, void* spec)
 // @ 0x00ed1dc0
 void* __stdcall FUN_00ed1dc0(int a, void* spec)
 {
-    void* p = EAAllocate(0x6c, "UI/cSPScenarioSwatchItemUI", 0, 0, 0, 0);
+    void* p = operator new[](0x6c, "UI/cSPScenarioSwatchItemUI", 0, 0, 0, 0);
     if (p != 0) {
         p = ((SwatchUIRaw*)p)->CtorItem();
         if (p != 0) {
@@ -1410,7 +1409,7 @@ void __stdcall FUN_00ed2130(void** slot, void* value)
     if (qi == 0)
         return;
     void* made = 0;
-    void* alloced = EAAllocate(0x24, "UI/cSPScenarioPaletteItemUIBase", 0, 0, 0, 0);
+    void* alloced = operator new[](0x24, "UI/cSPScenarioPaletteItemUIBase", 0, 0, 0, 0);
     if (alloced != 0) {
         made = ((Ece870Obj*)alloced)->Wrap(qi);
         ((void(__thiscall*)(void**, void*))FUN_00572620)(slot, made);
@@ -1553,7 +1552,7 @@ void __fastcall FUN_00ed2410(Container* self, int* unused, int param2, int param
                         void* qi = ((FV_i)(*(void***)((char*)e->a + 8))[0xc / 4])(
                                         (char*)e->a + 8, 0x722de52);
                         if (qi != 0) {
-                            void* made = EAAllocate(0x24, "UI/cSPScenarioPaletteItemUIBase",
+                            void* made = operator new[](0x24, "UI/cSPScenarioPaletteItemUIBase",
                                                     0, 0, 0, 0);
                             if (made != 0)
                                 made = ((Ece870Obj*)made)->Wrap(qi);
@@ -1743,7 +1742,7 @@ void RefMap::Erase(void** result, RBNode* node)
     eastl_RBTreeErase(n, &mAnchor);
     if (RefObj* v = (RefObj*)n->mpValue)
         v->mpVtbl->mSlot0c(v);
-    operator_delete(n);
+    operator delete[](n);
     *result = next;
 }
 
@@ -1771,11 +1770,11 @@ void SimPalette::Destroy()
 
     ((ObjVec*)((char*)this + 0x70))->Destroy(mpVec70Begin, mpVec70End);
     if (mpVec70Begin && ((int*)mpVec70Begin)[-1])
-        operator_delete(mpVec70Begin);
+        operator delete[](mpVec70Begin);
 
     ((ObjVec*)((char*)this + 0x5c))->Destroy(mpVec5cBegin, mpVec5cEnd);
     if (mpVec5cBegin && ((int*)mpVec5cBegin)[-1])
-        operator_delete(mpVec5cBegin);
+        operator delete[](mpVec5cBegin);
 
     if (mp50)
         mp50->mpVtbl->mRelease(mp50);
@@ -1873,7 +1872,7 @@ void SimPalette::UpdateCategory(CategoryUI* cat, char flag)
     UpdateMap(cat, cat->mCurrentPage, -1);
 
     if (flags.mpBegin && flags.mpBegin != flags.mInline)
-        operator_delete(flags.mpBegin);
+        operator delete[](flags.mpBegin);
 }
 
 // 0x00ed3350: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ed3350/s00ed3350.cpp
@@ -1953,7 +1952,7 @@ struct FixedVec_00ed34a0 {
     void Destroy() {
         DestroyRange_00ed34a0(mpBegin, mpEnd);
         if (mpBegin && *(int*)((char*)mpBegin - 4))
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct BigInner_00ed34a0 {
@@ -2007,7 +2006,7 @@ void BigVector::Insert(BigElem* pos, BigElem* value)
         newEnd = FUN_00ed3520(pos, mpEnd, newEnd + 1);
         FUN_00ed34a0((int)pos, (int)mpEnd, (int)(newEnd));
         if (mpBegin)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newData;
         mpEnd = newEnd;
         mpCap = newData + newSize;
@@ -2358,7 +2357,7 @@ void Obj4730::f(Vec_ed4730* list)
         S_644b60* obj = *(S_644b60**)((char*)this + 0x38);
         if (obj != 0) {
             obj->f();
-            operator_delete(obj);
+            operator delete[](obj);
             *(int*)((char*)this + 0x38) = 0;
         }
     }
@@ -2689,7 +2688,7 @@ void __cdecl FUN_00ed8950(int id, int effect)
     }
     int* base = vec.begin;
     if (base != 0 && base[-1] != 0)
-        operator_delete(base);
+        operator delete[](base);
 }
 
 // @ 0x00ed9040
@@ -3139,7 +3138,7 @@ void InputStrategy::FUN_00eda130()
     uint32_t local[3] = {0, 0, 0};
     ((FnII)(*(void***)b)[0x2c / 4])(b, (int)local, 1);
     if (local[0] != 0 && *(uint32_t*)(local[0] - 4) != 0)
-        operator_delete((void*)local[0]);
+        operator delete[]((void*)local[0]);
 }
 
 // @ 0x00eda2f0

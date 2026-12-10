@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPPropertyManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cPropertyList.h"
@@ -69,8 +70,6 @@ using EA::ArgScript::cError;
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned int FNVHash(const char* s, unsigned int seed, int dummy); // 0x00932e80
 extern void* g_sAppProperties;      // 0x015fd918
-extern "C" void  EA_Dealloc(void* p);
-extern "C" void* EA_Alloc(unsigned size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" float atan2f_(float, float);
 extern "C" void Fill16a(void* begin, int n, void* tmp, const void* value);   // 0x0047cae0
 extern "C" void Fill16b(void* begin, int n, void* tmp, const void* value);   // 0x00b11580
@@ -1173,7 +1172,7 @@ struct cPropertyListCommand {
 void cPropertyListCommand::Execute(cArguments* args)
 {
     const char* const* argv = args->MainArguments(1);
-    SP::cPropertyList* pList = (SP::cPropertyList*)EA_Alloc(sizeof(SP::cPropertyList), "App", 0, 0, 0, 0);
+    SP::cPropertyList* pList = (SP::cPropertyList*)operator new[](sizeof(SP::cPropertyList), "App", 0, 0, 0, 0);
     if (pList)
         pList = new (pList) SP::cPropertyList(argv[0]);
     mPropList = pList;
@@ -1272,7 +1271,7 @@ void* CopyVec12(void* dst, unsigned n, const void* src)
 Vec38* Vec38::Init(int n, const void* alloc)
 {
     (void)alloc;
-    char* p = n ? (char*)EA_Alloc(n * 0x38, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    char* p = n ? (char*)operator new[](n * 0x38, "App", 0, 0, kAllocPath, 0xd1) : 0;
     begin = p;
     end = p;
     cap = p + n * 0x38;
@@ -1372,7 +1371,7 @@ void cDealloc::Release()
 {
     char* b = *(char**)((char*)this + 4);
     if (1 < (*(char**)((char*)this + 0xc) - b) && b != 0) {
-        EA_Dealloc(b);
+        operator delete[](b);
     }
 }
 
@@ -1444,7 +1443,7 @@ HIter* HMap::Erase(HIter* ret, HIter pos)
 Vec208* Vec208::Init(unsigned n, const void* alloc)
 {
     (void)alloc;
-    char* p = n ? (char*)EA_Alloc(n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    char* p = n ? (char*)operator new[](n * 0x208, "App", 0, 0, kAllocPath, 0xd1) : 0;
     cap = p + n * 0x208;
     E208 v;
     v.a = -1;
@@ -1469,7 +1468,7 @@ Vec208* Vec208::Init(unsigned n, const void* alloc)
 VecC* VecC::Init(unsigned n, const void* alloc)
 {
     (void)alloc;
-    char* p = n ? (char*)EA_Alloc(n * 0xc, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    char* p = n ? (char*)operator new[](n * 0xc, "App", 0, 0, kAllocPath, 0xd1) : 0;
     unsigned bytes = n * 0xc;
     E12 zero;
     zero.x = 0;
@@ -1517,7 +1516,7 @@ Vec10* Vec10::Init(int n, const void* value)
 // @ 0x006a46a0
 VecC* VecC::InitValue(unsigned n, const float* value)
 {
-    char* p = n ? (char*)EA_Alloc(n * 0xc, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    char* p = n ? (char*)operator new[](n * 0xc, "App", 0, 0, kAllocPath, 0xd1) : 0;
     begin = p;
     end = p;
     cap = p + n * 0xc;
@@ -1551,7 +1550,7 @@ Vec10b* Vec10b::Init(int n, const void* value)
 Vec18* Vec18::Init(unsigned n, const void* alloc)
 {
     (void)alloc;
-    char* p = n ? (char*)EA_Alloc(n * 0x18, "App", 0, 0, kAllocPath, 0xd1) : 0;
+    char* p = n ? (char*)operator new[](n * 0x18, "App", 0, 0, kAllocPath, 0xd1) : 0;
     cap = p + n * 0x18;
     Box18 v;
     v.x = FLT_MAX;
@@ -1855,7 +1854,7 @@ bool cPropertyManager::GetGroupIDFromName(const char* name, unsigned int* out)
         p = gEmptyStr;
         cap = (unsigned)(size_t)(gEmptyStr + 1);
     } else {
-        p = (char*)EA_Alloc(n, "App", 0, 0, kAllocPath, 0xd1);
+        p = (char*)operator new[](n, "App", 0, 0, kAllocPath, 0xd1);
         cap = (unsigned)(size_t)(p + n);
     }
     char* first = p;
@@ -1865,7 +1864,7 @@ bool cPropertyManager::GetGroupIDFromName(const char* name, unsigned int* out)
     HMap* map = (HMap*)&mPropertyGroupNameToIDMap;
     map->Find(&iter, p);
     if (1 < (int)(cap - (unsigned)(size_t)first) && first)
-        EA_Dealloc(first);
+        operator delete[](first);
     if (iter != map->mpBuckets[map->mnBucketCount]) {
         *out = ((uint32_t*)iter)[4];
         return true;

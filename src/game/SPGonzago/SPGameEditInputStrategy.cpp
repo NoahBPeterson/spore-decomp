@@ -7,6 +7,7 @@ extern "C" char g_14771e0[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
@@ -278,8 +279,6 @@ struct cCurMgr {
 struct cTerraformingManager {
     void SetMode(int32_t nMode);                            // 0x00bc08d0
 };
-void* __cdecl operator_new(uint32_t nSize, const char* pFile, int32_t a, int32_t b,
-                           const char* pAlloc, int32_t nLine);      // 0x00f473a0
 cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 void* __cdecl SP_GetGameTerrainCursor_s00d1_4460();                    // 0x00b30d70
 void* __cdecl SP_TerraformingManager();                     // 0x00b3d430
@@ -2441,7 +2440,7 @@ void __stdcall FUN_00d15160(const cVec3* pAlpha, int32_t nUnused)
         cParser* pParser = (cParser*)ArgScript_CreateParser();
         pParser->v008();
         cCommandGameplayMarkerTemplate* pTemplate =
-            (cCommandGameplayMarkerTemplate*)operator_new(0x16c, "App/cCommandGameplayMarkerTemplate",
+            (cCommandGameplayMarkerTemplate*)operator new[](0x16c, "App/cCommandGameplayMarkerTemplate",
                                                          0, 0, 0, 0);
         if (pTemplate)
             pTemplate->Init(pAlpha, &vForward);

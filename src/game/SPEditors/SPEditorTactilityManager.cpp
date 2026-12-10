@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorTactilityManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"
@@ -475,7 +476,6 @@ struct CtorAf : CtorAfBase {
 // ---- items of slice s005dae60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kEditorAllocName[];             // 0x013EB430
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);
-void FreeRawBlock(void* p);                       // 0x00F47380
 struct cSPVector3_s005d_ae60 {
     float x, y, z;
     cSPVector3_s005d_ae60() {}
@@ -1325,7 +1325,7 @@ void TactileOwner::Add(TactileSource* source, int type, float arg2, float arg3, 
     }
 
     if (temp.mpBegin != 0 && *((int*)temp.mpBegin - 1) != 0)
-        FreeRawBlock(temp.mpBegin);
+        operator delete[](temp.mpBegin);
 
     if (source != 0) {
         if (source->mRefCount > 1) {

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUIMinimapWin.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "SP/GameMode.h"
@@ -803,7 +804,6 @@ struct cRBTreeHeader {
 };
 void* __cdecl RBTreeIncrement(cIconNode* pNode);         // 0x00921580
 void  __cdecl RBTreeErase(cIconNode* pNode, cRBTreeHeader* pTree); // 0x00921880
-void  __cdecl operator_delete_array(void* p);            // 0x00f47380
 class cIconTree {
 public:
     uint8_t         pad000[4];                           // +0x00
@@ -3250,7 +3250,7 @@ void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
     cRefCounted* pValue = pNode->mpValue;
     if (pValue)
         pValue->Release();
-    operator_delete_array(pNode);
+    operator delete[](pNode);
     *ppOut = pNext;
 }
 

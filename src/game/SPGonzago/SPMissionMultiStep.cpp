@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPMissionMultiStep.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cEmpire.h"
@@ -219,7 +220,6 @@ extern u32 g_vtbl_0146f3f0;      // 0x0146f3f0  cMissionMultiStep interface vtab
 extern u32 g_vtbl_0146f3e0;      // 0x0146f3e0  cMissionMultiStep interface vtable (+0x34)
 struct VectorDtorStub { void Destroy(); };   // 0x00ae6970  vector<T*>::~vector
 struct MissionDtorStub { void Destroy(); };  // 0x00c47680  cSPMission::~cSPMission
-void __cdecl operator_delete(void* p);   // 0x00f47380
 struct cMissionMultiStep_dtor {
     u32   mVtbl00;              // +0x00
     u32   mVtbl04;              // +0x04
@@ -592,10 +592,10 @@ void cMissionMultiStep_dtor::Destroy()
     mVtbl34 = (u32)&g_vtbl_0146f3e0;
     _ReadWriteBarrier();
     if (mpSchedulePtr != 0 && *(i32*)((u8*)mpSchedulePtr - 4) != 0) {
-        operator_delete(mpSchedulePtr);
+        operator delete[](mpSchedulePtr);
     }
     if (mpRewardPtr != 0 && *(i32*)((u8*)mpRewardPtr - 4) != 0) {
-        operator_delete(mpRewardPtr);
+        operator delete[](mpRewardPtr);
     }
     ((VectorDtorStub*)((u8*)this + 0x1f0))->Destroy();
     ((MissionDtorStub*)this)->Destroy();

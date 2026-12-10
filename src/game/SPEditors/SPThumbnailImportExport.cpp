@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPThumbnailImportExport.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <stdarg.h>
 #include "eastl/string.h"
@@ -188,7 +189,6 @@ int __cdecl CompareI16(const wchar_t* a, const wchar_t* b, unsigned n);  // 0x00
 
 // ---- items of slice s005f9920 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gEmptyString[];  // 0x01667bac (EASTL empty-string storage)
-void EA_Deallocate(void* p);  // 0x00f47380
 struct Str8 {  // eastl::basic_string<char> (3 pointers)
   char* mpBegin;
   char* mpEnd;
@@ -201,7 +201,7 @@ struct Str8 {  // eastl::basic_string<char> (3 pointers)
   }
   ~Str8() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      EA_Deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 struct WStr {  // eastl::basic_string<wchar_t>
@@ -217,7 +217,7 @@ struct WStr {  // eastl::basic_string<wchar_t>
   WStr(const WStr& o);  // 0x0056e2d0
   ~WStr() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      EA_Deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   void resize(unsigned n);                          // 0x00429520
   void assign(const wchar_t* b, const wchar_t* e);  // 0x00423650
@@ -418,7 +418,6 @@ struct PairKK {
 struct IterBool { int it[3]; };
 extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
 extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
-void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 struct RehashPolicyB {
   float mMaxLoad, mGrowth;
   unsigned mNextResize;
@@ -2566,7 +2565,7 @@ void MapWK::Insert(IterBool* out, const ValueWK& v, bool)
     }
   }
   RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
-  NodeWK* node = (NodeWK*)EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+  NodeWK* node = (NodeWK*)operator new[](0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
   if (node)
     new (node) ValueWK(*(const PairWK*)&v);
   node->next = 0;
@@ -2589,7 +2588,7 @@ void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
   if (r.first)
     Rehash(r.second);
   unsigned idx = (v.k.a ^ v.k.c) % mBucketCount;
-  NodeKW* node = (NodeKW*)EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+  NodeKW* node = (NodeKW*)operator new[](0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
   if (node)
     new (node) ValueKW(*(const PairKW*)&v);
   node->next = 0;
@@ -2797,8 +2796,8 @@ unsigned StrTable::erase(const WStr* key)
         break;
       *pp = n->next;
       if ((n->key.mpCapacity - n->key.mpBegin) > 1 && n->key.mpBegin)
-        EA_Deallocate(n->key.mpBegin);
-      EA_Deallocate(n);
+        operator delete[](n->key.mpBegin);
+      operator delete[](n);
       mSize--;
     }
   }
@@ -2814,8 +2813,8 @@ void __stdcall ClearBucketsA(int** buckets, unsigned count)
       int* cur = p;
       p = (int*)p[7];
       if ((int)((cur[2] - cur[0]) & 0xfffffffe) > 2 && cur[0] != 0)
-        EA_Deallocate((void*)cur[0]);
-      EA_Deallocate(cur);
+        operator delete[]((void*)cur[0]);
+      operator delete[](cur);
     }
     buckets[i] = 0;
   }
@@ -2830,8 +2829,8 @@ void __stdcall ClearBucketsB(int** buckets, unsigned count)
       int* cur = p;
       p = (int*)p[7];
       if ((int)((cur[5] - cur[3]) & 0xfffffffe) > 2 && cur[3] != 0)
-        EA_Deallocate((void*)cur[3]);
-      EA_Deallocate(cur);
+        operator delete[]((void*)cur[3]);
+      operator delete[](cur);
     }
     buckets[i] = 0;
   }
@@ -3551,7 +3550,7 @@ bool cImportExportCtor::Init(unsigned char useFirst)
     ((SP::Thumbnail::cImportExport_s005f_a8d0*)this)->Save();
   SP::Thumbnail::GetMessageServer24()->AddListener(0x24ce123, this);
   if ((((char*)drive.mpCapacity - (char*)drive.mpBegin) & ~1) > 2 && drive.mpBegin)
-    EA_Deallocate(drive.mpBegin);
+    operator delete[](drive.mpBegin);
   return true;
 }
 

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioAmbienceLayerManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
@@ -141,7 +142,6 @@ public:
     void Destroy();                         // 0x00e9e3a0
 };
 CheatManager* __cdecl SP_CheatManager();                     // 0x0067de20
-void          __cdecl operator_delete_array(void*);           // 0x00f47380
 void          __cdecl EA_Messaging_RemoveHandler(void*, uint, uint, uint, uint); // 0x00571db0
 extern uint32_t gAmbCheatArg;    // 0x01487138  (arg to CheatManager::s1c)
 extern cAmbienceTag* gTagFreeListHead;   // 0x016c6a04
@@ -644,12 +644,9 @@ struct Vector12 {
     void insert(Element12* pos, const Element12& value);
 };
 Element12* __cdecl CopyInto(Element12* first, Element12* last, Element12* dest);
-void* __cdecl AllocateDebug(unsigned size, const char* file, int a, int b,
-                            const char* name, int line);
-void __cdecl FreeDebug(void* p);
 __forceinline Element12* DoAllocate(int n)
 {
-    return n ? (Element12*)AllocateDebug(n * sizeof(Element12), "vector.cpp", 0,
+    return n ? (Element12*)operator new[](n * sizeof(Element12), "vector.cpp", 0,
                                          0, "Vector12", 209)
              : 0;
 }
@@ -865,9 +862,9 @@ void cAmbLayer::DestroyCubeMap()
         InnerVec* e = mMapBegin[i];
         if (e != 0) {
             if (e->mpBegin != 0) {
-                operator_delete_array(e->mpBegin);
+                operator delete[](e->mpBegin);
             }
-            operator_delete_array(e);
+            operator delete[](e);
         }
         mMapBegin[i] = 0;
     }
@@ -881,23 +878,23 @@ void cAmbLayer::Destroy()
     mpVtbl8 = &g_vtbl_0148713c;
     _ReadWriteBarrier();
     if ((mStr.mCap - mStr.mBegin) > 1 && mStr.mBegin != 0)
-        operator_delete_array(mStr.mBegin);
+        operator delete[](mStr.mBegin);
     if (mCurveB.mBegin != 0 && mCurveB.mBegin != mCurveB.mCap)
-        operator_delete_array(mCurveB.mBegin);
+        operator delete[](mCurveB.mBegin);
     if (mCurveA.mBegin != 0 && mCurveA.mBegin != mCurveA.mCap)
-        operator_delete_array(mCurveA.mBegin);
+        operator delete[](mCurveA.mBegin);
     if (mpC4 != 0)
-        operator_delete_array(mpC4);
+        operator delete[](mpC4);
     mSubB0.dtor();
     mIdToTagMap.Destroy();
     if (mDynTagsBegin != 0)
-        operator_delete_array(mDynTagsBegin);
+        operator delete[](mDynTagsBegin);
     if (mViewTagsBegin != 0)
-        operator_delete_array(mViewTagsBegin);
+        operator delete[](mViewTagsBegin);
     if (mViewIdxBegin != 0)
-        operator_delete_array(mViewIdxBegin);
+        operator delete[](mViewIdxBegin);
     if (mMapBegin != 0)
-        operator_delete_array(mMapBegin);
+        operator delete[](mMapBegin);
     if (mpAutoMsgHandler != 0) {
         void* h = mpAutoMsgHandler;
         mpAutoMsgHandler = 0;
@@ -946,7 +943,7 @@ void Vector12::insert(Element12* pos, const Element12& value)
     newend = CopyInto(pos, oldfinish, ++newend);
 
     if (mBegin != 0)
-        FreeDebug(mBegin);
+        operator delete[](mBegin);
 
     mBegin = newvec;
     mFinish = newend;
@@ -1349,7 +1346,7 @@ bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx)
         void* s = EA_ConvertToString8(&tmp, (const int*)iter);
         ((Thiscall*)self)->FUN_00e9faa0(*(void**)s);
         if (tmp)
-            operator_delete_array(tmp);
+            operator delete[](tmp);
         iter = (char*)iter + 0x10;
     }
     return true;

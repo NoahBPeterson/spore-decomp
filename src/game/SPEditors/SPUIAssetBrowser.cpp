@@ -39,7 +39,6 @@ extern "C" char g_13ff800[];
 using EA::UTFWin::IModalWindowCallback;
 
 // ---- items of slice s00644b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EASTL_allocator_allocate(size_t, const char*, int, int, const char*, int); // 0x00f473a0
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define AT(T, off) (*(T*)((char*)this + (off)))
 struct IRC { virtual void AddRef(); virtual void Release(); };
@@ -345,15 +344,12 @@ struct cSPUIAssetBrowser {
 // ---- items of slice s00645620 end
 
 // ---- items of slice s00646370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl eastl_dealloc(void* p);                    // 0x00f47380
-extern "C" void* __cdecl eastl_alloc(uint32_t n, const char* name, int a, int b,
-                                     const char* file, int line);    // 0x00f473a0
 extern "C" void* __cdecl uninit_copy14(void* first, void* last, void* dest);    // 0x00645450
 extern "C" void* __cdecl uninit_destroy14(void* first, void* last, void* dest); // 0x006454c0
 extern wchar_t gEmptyString16[];                       // 0x01667bac
 inline void FreeChecked(void* p) {
     if (p && ((uint32_t*)p)[-1])
-        eastl_dealloc(p);
+        operator delete[](p);
 }
 struct Key8 { uint32_t first; uint32_t second; };
 struct InsertResult { void* node; void* bucket; bool inserted; };
@@ -1191,7 +1187,6 @@ void* __cdecl AudioSystem();                                      // 0x00a206f0
 AchievementsSystem* __cdecl AchievementsController();             // 0x00675250
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);          // 0x00435ed0
 Pollinator* __cdecl GetPollinator();                              // 0x0067cb30
-void  __cdecl OperatorDelete(void* p);                            // 0x00f47380
 void  __fastcall StopwatchRestart(StopwatchData* self);           // 0x00571e80
 typedef AssetKey* (__fastcall *VCall_Key)(void*);
 typedef bool (__fastcall *VCall_Bool_Key)(void*, int, AssetKey*);
@@ -1410,7 +1405,6 @@ struct LocaleMsg {
 // ---- items of slice s00643b50 end
 
 // ---- items of slice s00647f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete(void* p);                                                                // 0xf47380
 extern "C" void EA_RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x571db0
 struct Primary {
     virtual void p0();
@@ -1545,7 +1539,6 @@ struct AssetVerbPanel_s0064_8d90 {
   void UpdateItems_00656c70(bool show, const AssetVerbParams_s0064_8d90* p, Vec14_s0064_8d90* keys); // 0x00656c70 (ret 12)
 };
 float* __cdecl ComputeWindowScreenRect_00805fe0(float* out, void* window);   // 0x00805fe0
-void  __cdecl  FreeBlock(void* p);                                      // 0x00f47380
 struct FilterMsg {
   uint32_t  pad0[3];
   IViewRef* mpView;  // +0x0c
@@ -1951,7 +1944,7 @@ void MakeLaunchData(char flag, RCObj** out)
         bl = 0; nb = 0; bb = 1; nb2 = bl;
     }
     if (g_15fd918->inner->flag != 0) bl = 0;
-    void* mem = EASTL_allocator_allocate(0x9c, "Editor", 0, 0, 0, 0);
+    void* mem = operator new[](0x9c, "Editor", 0, 0, 0, 0);
     char* o = (char*)(mem ? ((EditorLaunchData*)mem)->ctor() : 0);
     OF(uint32_t, 0x24) = q.a;
     OF(uint32_t, 0x28) = q.b;
@@ -2186,7 +2179,7 @@ void SP::cSPUIAssetBrowser::PreloadTextures()
         ResourceKey(0x84f7a71d, 0x510a95b, 0x851d4139), ResourceKey(0xdecdb609, 0x510a95b, 0x851d4139),
         ResourceKey(0xc1966e00, 0x510a95b, 0x851d4139), ResourceKey(0x5a71fb79, 0x510a95b, 0x851d4139),
         ResourceKey(0xd525562b, 0x510a95b, 0x851d4139), ResourceKey(0x993618cc, 0x510a95b, 0x851d4139) };
-    void* mem = EASTL_allocator_allocate(0x34, "", 0, 0, 0, 0);
+    void* mem = operator new[](0x34, "", 0, 0, 0, 0);
     TexturePreload* tp = mem ? ((TexturePreload*)mem)->ctor(-1) : 0;
     PlainRC* old = AT(PlainRC*, 0x218);
     if (tp != (TexturePreload*)old) {
@@ -2273,7 +2266,7 @@ uint32_t Browser::Get_10()
 // @ 0x00645340
 Node12* __stdcall AllocNode12(const Node12* src)
 {
-    Node12* n = (Node12*)EASTL_allocator_allocate(0xc, "Editor", 0, 0, EASTL_ALLOC_FILE, 0xd1);
+    Node12* n = (Node12*)operator new[](0xc, "Editor", 0, 0, EASTL_ALLOC_FILE, 0xd1);
     if (n) {
         n->a = src->a;
         n->b = src->b;
@@ -2745,7 +2738,7 @@ void Vec14::reserve(uint32_t n)
     if (n > (uint32_t)((mpCapacity - mpBegin) / 0x14)) {
         uint8_t* pNewData;
         if (n)
-            pNewData = (uint8_t*)eastl_alloc(n * 0x14, "Editor", 0, 0,
+            pNewData = (uint8_t*)operator new[](n * 0x14, "Editor", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
         else
@@ -2755,7 +2748,7 @@ void Vec14::reserve(uint32_t n)
         uninit_copy14(pOldBegin, pOldEnd, pNewData);
         uninit_destroy14(pOldBegin, pOldEnd, pNewData);
         if (mpBegin)
-            eastl_dealloc(mpBegin);
+            operator delete[](mpBegin);
         const uint32_t nPrevSize = (uint32_t)((mpEnd - mpBegin) / 0x14);
         mpBegin = pNewData;
         mpEnd = pNewData + nPrevSize * 0x14;
@@ -2962,25 +2955,25 @@ void cSPUIAssetGrid::Dtor()
     ((AssetBrowserExt*)((char*)this + 0x15c))->DoFreeNodes_00961d60(AT(void*, 0x160), AT(unsigned int, 0x164));
     AT(unsigned int, 0x168) = 0;
     if (AT(unsigned int, 0x164) > 1)
-        operator_delete(AT(void*, 0x160));
+        operator delete[](AT(void*, 0x160));
     if (AT(void*, 0x158)) ((Fn_v0)VSLOT(AT(void*, 0x158), 4))(AT(void*, 0x158));
     ((AssetBrowserExt*)((char*)this + 0x138))->DoFreeNodes_00961d60(AT(void*, 0x13c), AT(unsigned int, 0x140));
     AT(unsigned int, 0x144) = 0;
     if (AT(unsigned int, 0x140) > 1)
-        operator_delete(AT(void*, 0x13c));
+        operator delete[](AT(void*, 0x13c));
     ((AssetBrowserExt*)((char*)this + 0x118))->DoFreeBuckets_00693230(AT(void*, 0x11c), AT(unsigned int, 0x120));
     AT(unsigned int, 0x124) = 0;
     if (AT(unsigned int, 0x120) > 1)
-        operator_delete(AT(void*, 0x11c));
+        operator delete[](AT(void*, 0x11c));
     ((AssetBrowserExt*)((char*)this + 0xf8))->DoFreeBuckets_00693230(AT(void*, 0xfc), AT(unsigned int, 0x100));
     AT(unsigned int, 0x104) = 0;
     if (AT(unsigned int, 0x100) > 1)
-        operator_delete(AT(void*, 0xfc));
+        operator delete[](AT(void*, 0xfc));
     if (AT(void*, 0xe4) && *(uint32_t*)((char*)AT(void*, 0xe4) - 4))
-        operator_delete(AT(void*, 0xe4));
+        operator delete[](AT(void*, 0xe4));
     reinterpret_cast<GridOps*>(this)->DestroyRange(AT(Entry14*, 0xcc), AT(Entry14*, 0xd0));
     if (AT(void*, 0xcc))
-        operator_delete(AT(void*, 0xcc));
+        operator delete[](AT(void*, 0xcc));
     for (;;) {
         void* p;
         p = AT(void*, 0xc8); if (p) { ((Fn_v0)VSLOT(p, 4))(p); }
@@ -3195,7 +3188,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
     self->mBan.mpCapacity = tmp.mpCapacity;
     ListDestroy(oldB, oldE);
     if (oldB != 0)
-      FreeBlock(oldB);
+      operator delete[](oldB);
 
     if (self->mpCallerData != 0) {
       Vec14_s0064_8d90 keys;
@@ -3224,7 +3217,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
         panel->UpdateItems_00656c70(true, &params, &keys);
       }
       if (keys.mpBegin != 0 && ((uint32_t*)keys.mpBegin)[-1] != 0)
-        FreeBlock(keys.mpBegin);
+        operator delete[](keys.mpBegin);
     }
   }
 
@@ -4464,7 +4457,7 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self)
     if (keyVec.mpBegin) {
         uint32_t* header = (uint32_t*)keyVec.mpBegin;
         if (header[-1] != 0)
-            OperatorDelete(keyVec.mpBegin);
+            operator delete[](keyVec.mpBegin);
     }
 }
 

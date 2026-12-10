@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIAnimation.obj.  Uses canonical headers under src/game/include.
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/Point2DT.h"
 #include "game/types.h"
 #include "cSPUIAnimator.h"
@@ -95,9 +96,6 @@ class DampedPeriodicTimeFunction : public cISPUIBehaviorTimeFunction {
 
 // External SPUI / EASTL helpers.
 extern "C" float __cdecl SPUIHelpers_GetElapsedSeconds();
-extern "C" void* __cdecl EASTLAllocatorAlloc(int size, void* alloc, int flags, int align,
-                                             const char* file, int line);         // 0x00f473a0
-extern "C" void __cdecl EASTL_allocator_deallocate(void* p);                      // 0x00f47380
 void* __cdecl GetUIAllocator();                                                   // 0x009512c0
 void* __cdecl AllocUIAligned(int size, int align, const char* name, void* alloc); // 0x009512d0
 void __cdecl WindowAnimRefAdd(IWindowMethods* win);                               // 0x007fd140
@@ -421,7 +419,7 @@ void* AnimInfoStorage::ScalarDeletingDtor(char flags)
     if (mAnimation.mTimer.mpTimeFunction)
         mAnimation.mTimer.mpTimeFunction->Release();
     if ((flags & 1) != 0)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1474,7 +1472,7 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
 {
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
     AnimInfoStorage* mem = count != 0
-        ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+        ? static_cast<AnimInfoStorage*>(operator new[](
             count * static_cast<int>(sizeof(AnimInfoStorage)), g_eastlVectorName_007f8350, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
         : 0;
@@ -1508,7 +1506,7 @@ AnimInfoVector* AnimInfoVector::Assign(const AnimInfoVector* src)
             AnimInfoStorage* mem = ReallocCopy(count, src->mpBegin, src->mpEnd);
             DestroyElements(mpBegin, mpEnd);
             if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0) {
-                EASTL_allocator_deallocate(mpBegin);
+                operator delete[](mpBegin);
             }
             mpBegin = mem;
             mpCapacity = mem + count;
@@ -1573,7 +1571,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
         uint32_t want = oldSize + count;
         uint32_t newCap = (cap > want) ? cap : want;
         AnimInfoStorage* mem = newCap != 0
-            ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+            ? static_cast<AnimInfoStorage*>(operator new[](
                 static_cast<int>(newCap * sizeof(AnimInfoStorage)), g_eastlAllocTag, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
             : 0;
@@ -1586,7 +1584,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
         AnimInfoStorage* newEnd = UninitializedMoveStartAnimInfo(pos, oldEnd, afterFill);
         UninitializedMoveCommitAnimInfoDst(pos, oldEnd, afterFill);
         if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = mem;
         mpEnd = newEnd;
         mpCapacity = mem + newCap;
@@ -1614,7 +1612,7 @@ void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* va
     uint32_t oldSize = static_cast<uint32_t>(mpEnd - mpBegin);
     uint32_t newCap = oldSize ? oldSize * 2u : 1u;
     AnimInfoStorage* mem = newCap != 0
-        ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+        ? static_cast<AnimInfoStorage*>(operator new[](
             static_cast<int>(newCap * sizeof(AnimInfoStorage)), g_eastlAllocTag, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
         : 0;
@@ -1627,7 +1625,7 @@ void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* va
     AnimInfoStorage* newEnd = UninitializedMoveStartAnimInfo(pos, oldEnd, mid + 1);
     UninitializedMoveCommitAnimInfoDst(pos, oldEnd, mid + 1);
     if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
-        EASTL_allocator_deallocate(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = mem;
     mpEnd = newEnd;
     mpCapacity = mem + newCap;
@@ -1734,7 +1732,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
 {
     if (count != 0xffffffffu && count > static_cast<uint32_t>(mpEnd - mpBegin)) {
         AnimInfoStorage* mem = count != 0
-            ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
+            ? static_cast<AnimInfoStorage*>(operator new[](
                 static_cast<int>(count * sizeof(AnimInfoStorage)),
                 g_eastlVectorName, 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
@@ -1744,7 +1742,7 @@ void AnimInfoVector::SetCapacity(uint32_t count)
         UninitializedMoveStartAnimInfo(oldBegin, oldEnd, mem);
         UninitializedMoveCommitAnimInfo(oldBegin, oldEnd, mem);
         if (mpBegin != 0 && *(static_cast<const int*>(static_cast<const void*>(mpBegin)) - 1) != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         int have = static_cast<int>(mpEnd - mpBegin);
         mpBegin = mem;
         mpEnd = mem + have;

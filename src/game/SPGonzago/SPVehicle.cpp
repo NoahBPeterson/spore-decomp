@@ -87,7 +87,6 @@ void* __stdcall SP_NounManager(int id);                // 0x00b3d300 ret 4
 void* __cdecl   GetCurrentGameMode();                  // 0x00b5b800
 void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
 void* __cdecl   SP_ToolManager();                      // 0x00b3d390 ?ToolManager@@YAPAVcSPToolManager@@XZ (no args)
-void* __cdecl   EAAllocate(int size, const char* name, int a, int b, int c, int d);
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
@@ -2921,7 +2920,6 @@ bool       __cdecl FUN_00cb2480(SimWorld* w, PathSlot* p, float* a, float* b, vo
 uint32_t   __cdecl FUN_00cb2770(SimWorld* w, float* a, PathSlot* p, float* b, float* c,
                                 float* d, void** e);                               // 0x00cb2770
 void       __cdecl FUN_00b47520(void* p);                                          // 0x00b47520
-void       __cdecl operator_delete_array(void* p);                                 // 0x00f47380
 char* __cdecl PlanetModel_s00cb_2f70();                              // 0x00b3d350
 void  __cdecl FUN_00cae280(NavObj* obj);                  // 0x00cae280
 struct Sim34d0 {
@@ -3090,8 +3088,6 @@ struct GameGlobal
     GameGlobalAt78* m_at78;                            // +0x78
 };
 extern GameGlobal* gpGameGlobal;                       // 0x016c7aa4
-void* __cdecl operator_new(uint32_t size, const char* name,
-                           int a, int b, int c, int d);   // 0x00f473a0
 int GetCurrentGameMode_s00ca_4320();                              // 0x00b5b800
 struct cVehicle_s00ca4320
 {
@@ -3716,13 +3712,13 @@ float* CStub_s00c9_ef20::FUN_00c9f650(Vec3& out)
 void CStub_s00c9_ef20::FUN_00c9f6c0()
 {
     if (g_1699ab8 == 0) {
-        void* p = EAAllocate(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
+        void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i1 = mMode;
     ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a50[i1]);
     if (g_1699ab8 == 0) {
-        void* p = EAAllocate(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
+        void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i2 = mModeB;
@@ -5140,7 +5136,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
         ProcessEA();
 
         cObjectInstanceInventoryItem* item = (cObjectInstanceInventoryItem*)
-            operator_new(0x80, "Simulator/cObjectInstanceInventoryItem", 0, 0, 0, 0);
+            operator new[](0x80, "Simulator/cObjectInstanceInventoryItem", 0, 0, 0, 0);
         if (item != 0) {
             item = item->Construct();
             if (item != 0) {
@@ -6992,7 +6988,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
                 ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, r);
                 int* rp = (int*)req.mData;
                 if (rp != 0 && rp[-1] != 0)
-                    operator_delete_array(rp);
+                    operator delete[](rp);
                 flag = false;
             }
             else {
@@ -7054,7 +7050,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
                 ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, &req);
                 int* data = *(int**)&req;
                 if (data != 0 && data[-1] != 0)
-                    operator_delete_array(data);
+                    operator delete[](data);
             }
         }
         else {

@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPAppConfigManager.cpp -- retail SPAppConfigManager.obj
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "game/typedefs.h"
 #include <ctype.h>
@@ -83,7 +84,6 @@ struct DateTime_s0092_e3d0 {
     void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
     void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
 };
-void* __cdecl EA_New(unsigned size, const char* name, int, int, const char*, int); // @ 0x00f473a0
 void __cdecl EA_Free(void* p) throw();                                          // @ 0x00f47380
 struct IParser;
 struct IFileParser;
@@ -130,7 +130,7 @@ extern "C" __declspec(dllimport) int __stdcall IsDebuggerPresent();
 
 inline void* operator new(size_t size, const char* pName, int flags, unsigned dbg, const char* file, int line)
 {
-    return EA_New((unsigned)size, pName, flags, (int)dbg, file, line);
+    return operator new[]((unsigned)size, pName, flags, (int)dbg, file, line);
 }
 void operator delete(void* p, const char* pName, int flags, unsigned dbg, const char* file, int line);
 
@@ -492,7 +492,7 @@ struct EastlVector : EastlVectorBase<T, A> {
     }
     T* DoAllocate(size_type n) {
         if (n == 0) return 0;
-        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
+        return (T*)operator new[]((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
     }
     void DoFree(T* p, size_type) { if (p) EA_Free(p); }
     T* DoRealloc(size_type n, const T* first, const T* last) {
@@ -1950,7 +1950,7 @@ void Vec4::InsertOne(uint32_t* pos, uint32_t* value)
     }
     int count = (int)(end - mpBegin) >> 2;
     unsigned cap = count ? (unsigned)count * 2 : 1;
-    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, 0, 0xd1) : 0;
+    uint32_t* buf = cap ? (uint32_t*)operator new[](cap * 4, "App", 0, 0, 0, 0xd1) : 0;
     (void)VecDoInsertValue();
     (void)value;
     mpBegin = buf;
@@ -1966,7 +1966,7 @@ void Vec4::InsertN(uint32_t* pos, int n, uint32_t* value)
         if (count == 0) cap = 1;
         unsigned need = (unsigned)count + n;
         if (need < cap) need = cap;
-        uint32_t* buf = need ? (uint32_t*)EA_New(need * 4, "App", 0, 0, 0, 0xd1) : 0;
+        uint32_t* buf = need ? (uint32_t*)operator new[](need * 4, "App", 0, 0, 0, 0xd1) : 0;
         (void)VecDoInsertValue();
         mpBegin = buf;
     }
@@ -2002,7 +2002,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
     }
     int count = (int)(end - mpBegin);
     unsigned cap = count ? (unsigned)count * 2 : 1;
-    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
+    AutoRef* buf = cap ? (AutoRef*)operator new[](cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
     (void)VecDoInsertValue();
     (void)value;
     mpBegin = buf;

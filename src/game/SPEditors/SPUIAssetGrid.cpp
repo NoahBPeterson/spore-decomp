@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIAssetGrid.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorNaming.h"
 #include "SP/cSPUIAssetComments.h"
@@ -25,8 +26,6 @@ inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement 
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00647f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* operator_new(unsigned int n, const char* tag, int a, int b, const char* file, int line); // 0xf473a0
-extern "C" void  operator_delete(void* p);                                                                // 0xf47380
 struct Primary {
     virtual void p0();
     uint8_t pad[0xc];
@@ -499,8 +498,6 @@ struct GridEntry_s0065_0630 {
 
 // ---- items of slice s006515a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* lpPerformanceCount);
-extern "C" void* EASTL_allocator_allocate(unsigned n, const char* name, int a, int b, const char* file, int line); // 0xf473a0
-extern "C" void  EASTL_allocator_deallocate(void* p);                   // 0xf47380
 extern unsigned int g_layoutKeyId;                                      // 0x01525e7c
 extern const char g_assetViewName[];                                    // 0x013f6b3c
 extern const unsigned int g_msgIds[3];                                  // 0x013ffaec
@@ -655,7 +652,7 @@ struct GridVec_s0065_15a0 {
     ~GridVec_s0065_15a0() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && ((unsigned*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct AutoHandler {                 // EA::Messaging::AutoHandler
@@ -1649,7 +1646,7 @@ void GridVec_s0064_7f40::DoInsertValuesEnd(Entry14_s0064_7f40* pos, unsigned int
             want = newCapacity;
         Entry14_s0064_7f40* pNew;
         if (want)
-            pNew = (Entry14_s0064_7f40*)operator_new(want * 0x14, "Editor", 0, 0,
+            pNew = (Entry14_s0064_7f40*)operator new[](want * 0x14, "Editor", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         else
             pNew = 0;
@@ -1661,7 +1658,7 @@ void GridVec_s0064_7f40::DoInsertValuesEnd(Entry14_s0064_7f40* pos, unsigned int
         Entry14_s0064_7f40* pNewEnd2 = f645450(pos, oldEnd, pFillEnd);
         f6454c0(pos, oldEnd, pFillEnd);
         if (mpBegin)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd2;
         mpCapacity = pNew + want;
@@ -1721,7 +1718,7 @@ void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7
         unsigned int newCapacity = oldSize ? oldSize * 2 : 1;
         Entry14_s0064_7f40* pNew;
         if (newCapacity)
-            pNew = (Entry14_s0064_7f40*)operator_new(newCapacity * 0x14, "Editor", 0, 0,
+            pNew = (Entry14_s0064_7f40*)operator new[](newCapacity * 0x14, "Editor", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         else
             pNew = 0;
@@ -1731,7 +1728,7 @@ void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7
         ++pNewEnd;
         pNewEnd = UninitMove_006485e0(pos, mpEnd, pNewEnd);
         if (mpBegin)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNew;
         mpCapacity = pNew + newCapacity;
@@ -2808,7 +2805,7 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
             hit = (m->mId == (uint32_t)sf->mpChild->GetId());
         }
         if (hit) {
-            EventPayload_fa20* ev = (EventPayload_fa20*)EASTL_allocator_allocate(0x1c, g_assetViewName, 0, 0, 0, 0);
+            EventPayload_fa20* ev = (EventPayload_fa20*)operator new[](0x1c, g_assetViewName, 0, 0, 0, 0);
             if (ev) {
                 ev->m08 = 0;
                 ev->mpVtbl0 = (void**)g_13ff800;
@@ -3228,7 +3225,7 @@ void cSPUIAssetGrid_s0065_15a0::SetupWindows(IWindow_s0065_15a0* a, IWindow_s006
     w20.Set(b);
     w24.Set(c);
 
-    void* mem = EASTL_allocator_allocate(0x108, g_assetViewName, 0, 0, 0, 0);
+    void* mem = operator new[](0x108, g_assetViewName, 0, 0, 0, 0);
     AssetView* view = mem ? AssetView_ctor(mem) : 0;
     if (view) view->AddRef();
     view->Attach((IWindow_s0065_15a0*)w1c.mpObject, 0, 0, 0);
@@ -3238,7 +3235,7 @@ void cSPUIAssetGrid_s0065_15a0::SetupWindows(IWindow_s0065_15a0* a, IWindow_s006
     view->Detach();
     view->Release();
 
-    void* lmem = EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
+    void* lmem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
     ILayout* layout = lmem ? Layout_ctor(lmem) : 0;
     mLayout.Set(layout);
     unsigned int key[3];
@@ -3367,7 +3364,7 @@ GridVec_s0065_25d0& GridVec_s0065_25d0::operator=(const GridVec_s0065_25d0& x)
             GridEntry_s0065_25d0* pNewData = ReallocateAndCopy(n, x.mpBegin, x.mpEnd);
             DoDestroyValues(mpBegin, mpEnd);
             if (mpBegin && ((unsigned*)mpBegin)[-1])
-                EASTL_allocator_deallocate(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewData;
             mpEnd = pNewData + n;
             mpCapacity = pNewData + n;
@@ -3398,7 +3395,7 @@ void GridVec_s0065_25d0::DoInsertValues(GridEntry_s0065_25d0* position, unsigned
         if (nNew < grow)
             nNew = grow;
         GridEntry_s0065_25d0* pNewData =
-            (GridEntry_s0065_25d0*)EASTL_allocator_allocate(nNew * sizeof(GridEntry_s0065_25d0), "Editor", 0, 0,
+            (GridEntry_s0065_25d0*)operator new[](nNew * sizeof(GridEntry_s0065_25d0), "Editor", 0, 0,
                                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
                                                  "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
                                                  "EASTL/allocator.h",
@@ -3408,7 +3405,7 @@ void GridVec_s0065_25d0::DoInsertValues(GridEntry_s0065_25d0* position, unsigned
         pNewEnd += n;
         UninitializedCopy(position, mpEnd, pNewEnd);
         if (mpBegin && ((unsigned*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewData + nSize + n;
         mpCapacity = pNewData + nNew;
@@ -3455,7 +3452,7 @@ void GridVec_s0065_25d0::swap(GridVec_s0065_25d0& other)
         other = temp;
         temp.DoDestroyValues(temp.mpBegin, temp.mpEnd);
         if (temp.mpBegin && ((unsigned*)temp.mpBegin)[-1])
-            EASTL_allocator_deallocate(temp.mpBegin);
+            operator delete[](temp.mpBegin);
     }
 }
 
@@ -3474,7 +3471,7 @@ void GridVec_s0065_35b0::DoInsertValue(GridEntry_s0065_35b0* position, const Gri
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         unsigned nNewSize = (nPrevSize == 0) ? 1 : nPrevSize * 2;
         GridEntry_s0065_35b0* pNewData = nNewSize
-            ? (GridEntry_s0065_35b0*)EASTL_allocator_allocate(nNewSize * sizeof(GridEntry_s0065_35b0), "Editor", 0, 0,
+            ? (GridEntry_s0065_35b0*)operator new[](nNewSize * sizeof(GridEntry_s0065_35b0), "Editor", 0, 0,
                                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
                                                    "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
                                                    "EASTL/allocator.h",
@@ -3488,7 +3485,7 @@ void GridVec_s0065_35b0::DoInsertValue(GridEntry_s0065_35b0* position, const Gri
         GridEntry_s0065_35b0* pEnd = UninitializedCopy(position, mpEnd, pNewEnd);
         DestroyRange(position, mpEnd, pNewEnd);
         if (mpBegin && ((unsigned*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pEnd;
         mpCapacity = pNewData + nNewSize;
@@ -3517,7 +3514,7 @@ int* Filter16(int* p, int* end, int* keysBegin, int* keysEnd, int* unused5, int*
             break;
     }
     if (keysBegin && keysBegin != (int*)attr)
-        EASTL_allocator_deallocate(keysBegin);
+        operator delete[](keysBegin);
     return p;
 }
 
@@ -3536,7 +3533,7 @@ void* Filter16Copy(int* p, int* end, int* out, int* keysBegin, int* keysEnd, cha
         out += 4;
     }
     if (keysBegin && (char*)keysBegin != attr)
-        EASTL_allocator_deallocate(keysBegin);
+        operator delete[](keysBegin);
     return out;
 }
 
@@ -3820,7 +3817,7 @@ void GridVec_s0065_35b0::reserve(unsigned n)
     const unsigned cur = (unsigned)(mpEnd - mpBegin);
     if (n > cur) {
         GridEntry_s0065_35b0* pNewData = n
-            ? (GridEntry_s0065_35b0*)EASTL_allocator_allocate(n * sizeof(GridEntry_s0065_35b0), "Editor", 0, 0,
+            ? (GridEntry_s0065_35b0*)operator new[](n * sizeof(GridEntry_s0065_35b0), "Editor", 0, 0,
                                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
                                                    "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
                                                    "EASTL/allocator.h",
@@ -3829,7 +3826,7 @@ void GridVec_s0065_35b0::reserve(unsigned n)
         UninitializedCopy(mpBegin, mpEnd, pNewData);
         DestroyRange(mpBegin, mpEnd, pNewData);
         if (mpBegin && ((unsigned*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
         GridEntry_s0065_35b0* pEnd = pNewData + (unsigned)(mpEnd - mpBegin);
         mpBegin = pNewData;
         mpCapacity = pNewData + n;
@@ -3845,7 +3842,7 @@ void GridVec_s0065_35b0::reserve(unsigned n)
         swap(temp);
         temp.DoDestroyValues(temp.mpBegin, temp.mpEnd);
         if (temp.mpBegin && ((unsigned*)temp.mpBegin)[-1])
-            EASTL_allocator_deallocate(temp.mpBegin);
+            operator delete[](temp.mpBegin);
     }
 }
 
@@ -4381,7 +4378,7 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
                     if (it == r.second)
                         it = cont->mpEnd;
                     if (it != cont->mpEnd) {
-                        void* mem = EASTL_allocator_allocate(0x1c, g_assetViewName, 0, 0, 0, 0);
+                        void* mem = operator new[](0x1c, g_assetViewName, 0, 0, 0, 0);
                         IMsg* msg;
                         if (mem) {
                             msg = AssetMsg_ctor(mem, 0, mGridEntries.mpBegin[i].mView.mpObject, 0, 0, 1, 0);
@@ -4636,7 +4633,7 @@ void* FUN_00656240(void* first, void* last, IntKeyVec keys)
     if (pos != last)
         pos = FUN_00653780((char*)pos + 0x10, last, pos, IntKeyVec(keys.mpBegin, keys.mpEnd, last));
     if (keys.mpBegin && keys.mpBegin != keys.mAllocBuf)
-        EASTL_allocator_deallocate(keys.mpBegin);
+        operator delete[](keys.mpBegin);
     return pos;
 }
 

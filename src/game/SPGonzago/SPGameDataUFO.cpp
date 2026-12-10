@@ -555,8 +555,6 @@ struct RefHolder {
         return *this;
     }
 };
-void* __cdecl operator_new(U32 size, const char* pName, int a, int b, void* pAlloc, U32 line);  // 0xf473a0
-void  __cdecl operator_delete(void* p);                                                          // 0xf47380
 Vector3* __cdecl GetCities();           // 0x005c65e0 cCivData::GetCities
 struct FnB18660  { void  __thiscall f(); };                  // 0x00b18660 cGameData::cGameData
 struct FnC43860  { void  __thiscall f(); };                  // 0x00c43860
@@ -745,7 +743,7 @@ __forceinline void EmitDestParam(cSPGameDataUFO* self)
     void* pLoco = (char*)self + 0x34;
     ((VfDest)(*(void**)((char*)self->mpVftbl34 + 0xdc)))(pLoco, &dp);
     if (dp.mpArray != 0 && ((int*)dp.mpArray)[-1] != 0)
-        operator_delete(dp.mpArray);
+        operator delete[](dp.mpArray);
 }
 // ---- items of slice s00c3bfe0 end
 
@@ -3043,7 +3041,7 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
         CollisionNode* pNode = (CollisionNode*)pHead->mpNext;
         pNode->mpPrev->mpNext = pNode->mpNext;
         pNode->mpNext->mpPrev = pNode->mpPrev;
-        operator_delete(pNode);
+        operator delete[](pNode);
         return nounID;
     }
     return 0;
@@ -3052,7 +3050,7 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
 // @ 0x00c3c810
 void __stdcall FUN_00c3c810(ListNodeBase* pHead, const CollisionInfo* pValue)
 {
-    CollisionNode* pNode = (CollisionNode*)operator_new(0x18, g_sz_Simulator, 0, 0,
+    CollisionNode* pNode = (CollisionNode*)operator new[](0x18, g_sz_Simulator, 0, 0,
                                                         g_allocator_13ebb38, 0xd1);
     CollisionInfo* pDst = &pNode->mValue;
     if (pDst != 0) {
@@ -3205,7 +3203,7 @@ cSPGameDataUFO::cSPGameDataUFO()
     mf03c = gF_15731c0;
     mf040 = gF_15731c4;
 
-    void* p = operator_new(0x10, g_sz_Simulator, 0, 0, 0, 0);
+    void* p = operator new[](0x10, g_sz_Simulator, 0, 0, 0, 0);
     if (p != 0)
         p = ((Fn105D1D0*)p)->f();
     else

@@ -1,6 +1,7 @@
 // src/game/Spui/SPUICursorManager.cpp -- Spui/SPUICursorManager.obj
 // Each matched function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include <intrin.h>
@@ -322,8 +323,6 @@ void* __cdecl UI_Window_Ctor(void* mem);                                        
 
 void* __cdecl operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
                            const char* file, int line);
-extern "C" void __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
-void __cdecl operator_delete(void* p);
 CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
 void __cdecl RBTreeErase(eastl::rbtree_node_base* node, eastl::rbtree_node_base* anchor);  // 0x00921880
 IPropertyManagerView* __cdecl SP_PropertyManager();
@@ -642,7 +641,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
       result = LoadCursorFile(pathBuf, resource);
       FileRemove(pathBuf);
       if (data && data[-1])
-        operator_delete(data);
+        operator delete[](data);
     }
   }
   return result;
@@ -658,8 +657,8 @@ CursorMapIter CursorMap::Erase(CursorMapIter position)
   wchar_t* begin = node->mValue.second.mName.mpBegin;
   int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
   if (capBytes > 2 && begin)
-    operator_delete(begin);
-  operator_delete(node);
+    operator delete[](begin);
+  operator delete[](node);
   return position;
 }
 
@@ -673,8 +672,8 @@ void CursorMap::NukeSubtree(eastl::rbtree_node_base* baseNode)
     eastl::rbtree_node_base* next = node->mpNodeLeft;
     int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
     if (capBytes > 2 && begin)
-      operator_delete(begin);
-    operator_delete(node);
+      operator delete[](begin);
+    operator delete[](node);
     baseNode = next;
   }
 }
@@ -785,8 +784,8 @@ bool cSPUICursorManager::Clear()
     wchar_t* begin = node->mValue.second.mName.mpBegin;
     int capBytes = ((int)node->mValue.second.mName.mpCapacity - (int)begin) & 0xfffffffe;
     if (capBytes > 2 && begin)
-      EASTL_allocator_deallocate(begin);
-    EASTL_allocator_deallocate(node);
+      operator delete[](begin);
+    operator delete[](node);
   }
   return true;
 }

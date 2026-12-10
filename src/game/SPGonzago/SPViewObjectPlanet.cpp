@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPViewObjectPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -204,7 +205,6 @@ void  FUN_00b7d440(void*);                                         // 0x00b7d440
 void  FUN_00c72450(void*, void*);                                  // 0x00c72450
 float* FUN_00c713e0(cCreature*);                                   // 0x00c713e0
 void* GetUniverseContext();                                        // 0x01021080
-void* EAAllocate(int size, const char* tag, int, int, int, int);   // 0x00f473a0
 void  VectorInsertU32(unsigned* end, const unsigned* value);       // 0x004558a0
 void  v0a360(void* end, void** value);                             // 0x00a0a360
 typedef void* (__thiscall *PF_this_v)(void*);
@@ -590,7 +590,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
                 VTSLOT(pOld, 0x04, PF_this_v)(pOld);
         }
 
-        cMapDescription* pDesc = (cMapDescription*)EAAllocate(0x10c, "App", 0, 0, 0, 0);
+        cMapDescription* pDesc = (cMapDescription*)operator new[](0x10c, "App", 0, 0, 0, 0);
         if (pDesc)
         {
             pDesc->m_u04    = 0x206;
@@ -602,7 +602,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
                     pDesc->m_f00c[i * 4 + j] = (i == j) ? 1.0f : 0.0f;
         }
 
-        cCreatureAbility* pAbility = (cCreatureAbility*)EAAllocate(0x1c, "Simulator", 0, 0, 0, 0);
+        cCreatureAbility* pAbility = (cCreatureAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
         if (pAbility)
             pAbility = (cCreatureAbility*)cCreatureAbility_Ctor(pAbility);
 
@@ -644,7 +644,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
                 VTSLOT(pOld, 0x04, PF_this_v)(pOld);
         }
 
-        cMapDescription* pDesc = (cMapDescription*)EAAllocate(0x10c, "App", 0, 0, 0, 0);
+        cMapDescription* pDesc = (cMapDescription*)operator new[](0x10c, "App", 0, 0, 0, 0);
         if (pDesc)
         {
             pDesc->m_u04    = 0x206;
@@ -656,7 +656,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
                     pDesc->m_f00c[i * 4 + j] = (i == j) ? 1.0f : 0.0f;
         }
 
-        cCreatureAbility* pAbility = (cCreatureAbility*)EAAllocate(0x1c, "Simulator", 0, 0, 0, 0);
+        cCreatureAbility* pAbility = (cCreatureAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
         if (pAbility)
             pAbility = (cCreatureAbility*)cCreatureAbility_Ctor(pAbility);
 
