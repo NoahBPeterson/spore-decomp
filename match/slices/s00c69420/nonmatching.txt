@@ -1,0 +1,2 @@
+00c69420 ~2 schedule: the 'mov byte ptr [esp+0xf], 0' initialising the bool sits between 'mov ecx, esi' and the call in retail; ours puts it before or after the call setup
+00c69c60 ~12 schedule: the store of the 0x1b92b27 version word comes right before the second virtual call in retail (eax holds the slot); ours picks different registers for it
