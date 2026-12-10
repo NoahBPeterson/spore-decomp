@@ -50,6 +50,7 @@ struct GroupData {                  // result of FUN_00c04590
     int f104;
     char pad1[0x5c];
     cSPCreatureBase* f164;
+    Vec3* FUN_00c6acc0();           // 0x00c6acc0 (thiscall, ecx = the group data)
 };
 
 struct cSPCreatureBase {
@@ -127,7 +128,6 @@ Obj67c* FUN_0067cac0();
 void FUN_00449c20(Vec3* out, Vec3* in);       // SP::normalized_safe (cdecl)
 float FUN_00572a10(float lo, float hi);       // random float in range (cdecl)
 cSPCreatureBase* interface_cast_Creature(void* p);   // 0x00ac8960 (cdecl)
-Vec3* FUN_00c6acc0(GroupData* g);
 void EASTL_dealloc(void* p);                  // 0x00f47380 (cdecl)
 
 namespace nSPBehaviorTree { struct behavior_memory_block { int state; }; }
@@ -534,7 +534,7 @@ bool BehaviorTick_00d64a90(cSPCreatureBase* c, double d, unsigned a, unsigned b,
         }
         // fallthrough
     case 10: {
-        Vec3* g = FUN_00c6acc0(avatar->FUN_00c04590());
+        Vec3* g = avatar->FUN_00c04590()->FUN_00c6acc0();
         Vec3* ap = avatar->L()->GetPosition();
         float dz = ap->z - g->z;
         float dy = ap->y - g->y;

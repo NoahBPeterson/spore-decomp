@@ -60,7 +60,7 @@ extern Rng g_Rng;                                           // 0x1601760
 
 struct Sub120 { bool FUN_00bfc480(); };
 struct Obj1 { void FUN_00bcf490(unsigned v); void FUN_00bcda90(); void FUN_00ca04a0(); bool FUN_00c9ef20(); void FUN_00ca4320(unsigned v); };
-struct Noun { void FUN_00b225d0(); };
+struct cGameNounManager { void FUN_00b225d0(void* noun); };   // 0x00b225d0 RemoveNoun (thiscall, ret 4)
 
 struct Creature {
     char pad00[0xc0];
@@ -107,7 +107,7 @@ void* __cdecl FUN_00ac80d0(void* o, unsigned id);
 Obj1* __cdecl FUN_00cb4610(void* p);
 Obj1* __cdecl FUN_00bd8440(void* p);
 unsigned __cdecl FUN_00ebfdc0(void* c);
-Noun* __cdecl NounManager(void* v);
+cGameNounManager* __cdecl NounManager();                      // 0x00b3d300
 float __cdecl FUN_00d38a30(int k, void* c);
 void* __cdecl FUN_00d99470(void* c);
 float __cdecl FUN_00572a10(float lo, float hi);
@@ -347,7 +347,7 @@ bool __cdecl Tick_Interact(Creature* c, void* a2, void* a3, void* a4, void* a5, 
                 if (((Sub120*)((char*)r1 + 0x120))->FUN_00bfc480()) {
                     if (GetCurrentGameMode() == 0x1654c10)
                         ((GameAsset*)AT(void*, g_Game, 0x78))->FUN_00f1aff0(r1, v);
-                    NounManager(v)->FUN_00b225d0();
+                    NounManager()->FUN_00b225d0(v);
                     st->state = 2;
                 } else {
                     r1->FUN_00bcf490((unsigned)v);
@@ -356,7 +356,7 @@ bool __cdecl Tick_Interact(Creature* c, void* a2, void* a3, void* a4, void* a5, 
             } else if (r2 != 0) {
                 c->FUN_00c15d50(st->tgtObj, 1, 0);
                 if (r2->FUN_00c9ef20()) {
-                    NounManager(v)->FUN_00b225d0();
+                    NounManager()->FUN_00b225d0(v);
                     st->state = 2;
                 } else {
                     r2->FUN_00ca4320((unsigned)v);
