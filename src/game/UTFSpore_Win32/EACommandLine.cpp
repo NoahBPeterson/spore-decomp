@@ -15,10 +15,9 @@ typedef const wchar_t* LPCWSTR;
 typedef const char* LPCSTR;
 extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
-void  operator_delete__(void* p);
+void  operator_delete__(void* p) throw();   // 0x00f47380
 void* CopyWStrings(const void* first, const void* last, void* dst);  // 0x84ab40
 void  FUN_004228e0(int a, int b);            // 0x4228e0
-void  WString_Assign(void* s, const void* first, const void* last); // 0x423650
 void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
 void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
 void  WStr_RangeInitialize(void* s, const wchar_t* p); // 0x579a90
@@ -32,7 +31,7 @@ struct WString {
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
     WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyStringCapacity) {}
-    void assign(const wchar_t* first, const wchar_t* last) { WString_Assign(this, first, last); }
+    WString& assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
@@ -75,11 +74,12 @@ struct WString_s0092_b840 {
     char mAllocator;        // +0x0c (empty allocator, padding)
     WString_s0092_b840() : mpBegin(gEmptyString), mpEnd(gEmptyString),
                 mpCapacity(gEmptyStringCapacity) {}
-    void Construct(const WString_s0092_b840& other);                     // 0x0056E2D0 copy ctor (placement)
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 do_assign
-    void resize(unsigned count);                              // 0x00429520 resize
-    void erase(unsigned pos, unsigned count);                 // 0x004228E0 erase(pos,count)
-    void make_lower();                                        // 0x005E8E80 make_lower
+    void Construct(const WString_s0092_b840& other) throw();                     // 0x0056E2D0 copy ctor (placement)
+    void assign(const wchar_t* first, const wchar_t* last) throw();   // 0x00423650 do_assign
+    void resize(unsigned count) throw();                              // 0x00429520 resize
+    void erase(unsigned pos, unsigned count) throw();                 // 0x004228E0 erase(pos,count)
+    void make_lower() throw();                                        // 0x005E8E80 make_lower
+    void RangeInitialize(const wchar_t* p) throw();                   // 0x00579A90 RangeInitialize(const wchar_t*)
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     wchar_t& operator[](unsigned i) { return mpBegin[i]; }
@@ -90,9 +90,24 @@ struct WStringVec {
     WString_s0092_b840* mpCapacity;    // +0x08
     int mAllocator;         // +0x0c
     WStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    WString_s0092_b840* erase(WString_s0092_b840* pos);                          // 0x0092B700
-    void DoInsertValue(WString_s0092_b840* pos, const WString_s0092_b840& value); // 0x00554C30
+    WString_s0092_b840* erase(WString_s0092_b840* pos) throw();                          // 0x0092B700
+    void DoInsertValue(WString_s0092_b840* pos, const WString_s0092_b840& value) throw(); // 0x00554C30
+    void insert(WString_s0092_b840* pos, const WString_s0092_b840& value) throw();       // 0x0092B750
 };
+void __cdecl FUN_011e073e(void* dst, int c, unsigned n) throw();   // 0x011E073E memset
+extern const wchar_t g_143e438[];   // 0x0143E438  L"\\/:"
+extern const wchar_t g_13f5ca8[];   // 0x013F5CA8  L"."
+
+// A string that frees its heap buffer when it dies (the eastl basic_string destructor), for the locals below.
+struct OwnedString : WString_s0092_b840 {
+    OwnedString() {}
+    OwnedString(int) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~OwnedString() {
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin)
+            operator_delete__(mpBegin);
+    }
+};
+
 struct SplitBase {
     WStringVec mArgs;       // +0x04
     int mUnknown14;         // +0x14
@@ -191,30 +206,22 @@ WString* WStringVector::Erase(WString* pos)
 void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
 {
     unsigned n = (unsigned)((char*)mStringArray.mpEnd - (char*)mStringArray.mpBegin) >> 4;
-    if (index > n)
+    if ((unsigned)index > n)
         index = n;
-    eastl::basic_string<wchar_t,eastl::allocator> tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    WStr_RangeInitialize(&tmp, arg);
-    void* at = (char*)mStringArray.mpBegin + (index << 4);
-    void* ins = 0;
-    (void)at;
-    (void)ins;
+    OwnedString tmp(0);
+    tmp.RangeInitialize(arg);
+    ((WStringVec*)&mStringArray)->insert((WString_s0092_b840*)mStringArray.mpBegin + index, tmp);
     if (msCommandLine.mpBegin != msCommandLine.mpEnd) {
         *msCommandLine.mpBegin = 0;
         msCommandLine.mpEnd = msCommandLine.mpBegin;
     }
-    if ((((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & 0xfffffffe) > 2 && tmp.mpBegin)
-        operator_delete__(tmp.mpBegin);
 }
 
 // helpers FixCommandLine (0x0092bbe0) uses; the slice keeps them in an anonymous namespace
 const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
-                          const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
-int MakeLocaleAvailable(const void* a, const void* b);               // 0x0087D9A0
-int GetCurrentAppPath(WString_s0092_b840* out);                      // 0x0092B5F0
+                          const wchar_t* patBegin, const wchar_t* patEnd) throw(); // 0x005728F0
+bool MakeLocaleAvailable(const void* a, const void* b) throw();              // 0x0087D9A0
+int GetCurrentAppPath(WString_s0092_b840* out) throw();                      // 0x0092B5F0
 
 static unsigned WStrLen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -224,30 +231,30 @@ static unsigned WStrLen(const wchar_t* s) {
 
 // Index of the last occurrence of any character of `pat` in `s`, or -1.
 static int LastIndexOf(const WString_s0092_b840& s, const wchar_t* pat) {
+    if (s.size() == 0)
+        return -1;
     const wchar_t* end = s.mpBegin + s.size();
-    const wchar_t* p = FindLastOf(end, s.mpBegin, pat, pat + 1);
+    const wchar_t* p = FindLastOf(end, s.mpBegin, pat, pat + WStrLen(pat));
     return (int)(p - s.mpBegin) - 1;
 }
 
 // @ 0x0092bbe0
 void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
-    const bool hasArgs = (cmdline->mArgs.mpEnd != cmdline->mArgs.mpBegin);
+    const bool hasArgs = (((int)((char*)cmdline->mArgs.mpEnd - (char*)cmdline->mArgs.mpBegin) & 0xfffffff0) > 0);
 
-    WString_s0092_b840 firstArg;
+    OwnedString appPath;
+    OwnedString firstArg;
     if (hasArgs) {
-        WString_s0092_b840* src = (cmdline->mArgs.mpEnd == cmdline->mArgs.mpBegin)
-                           ? &cmdline->mEmpty
-                           : cmdline->mArgs.mpBegin;
+        unsigned count = (unsigned)((char*)cmdline->mArgs.mpEnd - (char*)cmdline->mArgs.mpBegin) >> 4;
+        WString_s0092_b840* src = (count == 0) ? &cmdline->mEmpty : cmdline->mArgs.mpBegin;
         if (src != &firstArg)
             firstArg.assign(src->mpBegin, src->mpEnd);
     }
 
     wchar_t buffer[512];
     buffer[0] = 0;
-    for (int k = 1; k < 512; ++k)
-        buffer[k] = 0;
+    FUN_011e073e(buffer + 1, 0, 0x3fe);
 
-    WString_s0092_b840 appPath;
     if (arg != 0) {
         wchar_t* d = buffer;
         const wchar_t* s = arg;
@@ -265,27 +272,27 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
         if (appPath.size() == 0)
             appPath.assign(buffer, buffer + WStrLen(buffer));
 
-        // Directory portion of the application path, made lower case.
-        WString_s0092_b840 exeDir;
+        // The executable's file name, without its directory and extension, in lower case.
+        OwnedString exeDir;
         exeDir.assign(appPath.mpBegin, appPath.mpEnd);
-        int slash = LastIndexOf(exeDir, L"/");
-        if (slash >= 0)
+        int slash = LastIndexOf(exeDir, g_143e438);
+        if ((unsigned)slash < exeDir.size())
             exeDir.erase(0, (unsigned)slash + 1);
-        slash = LastIndexOf(exeDir, L"\\");
-        if (slash >= 0)
+        slash = LastIndexOf(exeDir, g_13f5ca8);
+        if ((unsigned)slash < exeDir.size())
             exeDir.erase((unsigned)slash, (unsigned)-1);
         exeDir.make_lower();
 
-        // Directory portion of the first argument, made lower case.
-        WString_s0092_b840 argDir;
+        // The same for the first argument.
+        OwnedString argDir;
         argDir.assign(firstArg.mpBegin, firstArg.mpEnd);
-        slash = LastIndexOf(argDir, L"/");
-        if (slash >= 0 &&
+        slash = LastIndexOf(argDir, g_143e438);
+        if ((unsigned)slash < argDir.size() &&
             ((isalpha((unsigned char)argDir[0]) && argDir[1] == L':') ||
              argDir[0] == L'\\' || argDir[0] == L'/'))
             argDir.erase(0, (unsigned)slash + 1);
-        slash = LastIndexOf(argDir, L"\\");
-        if (slash >= 0)
+        slash = LastIndexOf(argDir, g_13f5ca8);
+        if ((unsigned)slash < argDir.size())
             argDir.erase((unsigned)slash, (unsigned)-1);
         argDir.make_lower();
 
@@ -298,16 +305,12 @@ void FixCommandLine(SplitBase* cmdline, const wchar_t* arg) {
                 }
             }
             cmdline->InsertArgument(appPath.mpBegin, 0);
-        } else {
-            appPath.assign(buffer, buffer + WStrLen(buffer));
-            if (appPath.size() != 0)
-                cmdline->InsertArgument(appPath.mpBegin, 0);
+            return;
         }
-    } else {
-        appPath.assign(buffer, buffer + WStrLen(buffer));
-        if (appPath.size() != 0)
-            cmdline->InsertArgument(appPath.mpBegin, 0);
     }
+    appPath.assign(buffer, buffer + WStrLen(buffer));
+    if (appPath.size() != 0)
+        cmdline->InsertArgument(appPath.mpBegin, 0);
 }
 
 // @ 0x0092c1b0
