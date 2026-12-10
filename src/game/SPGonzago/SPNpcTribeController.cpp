@@ -1220,8 +1220,8 @@ int64_t __declspec(noinline) cFeedbackTimerMap::GetRemainingTime(cFeedbackEvent*
 // @ 0x00cc5100
 long double __declspec(noinline) cFeedbackTimerMap::GetElapsedRatio(cFeedbackEvent* pEvent)
 {
-    long double nRemaining = (long double)GetRemainingTime(pEvent);
-    return 1.0L - nRemaining / (long double)gTimeLimit;
+    long double nRemaining = (long double)(uint64_t)GetRemainingTime(pEvent);
+    return 1.0L - nRemaining / (long double)(uint64_t)gTimeLimit;
 }
 
 // @ 0x00cc5170

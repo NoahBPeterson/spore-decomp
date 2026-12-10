@@ -433,11 +433,13 @@ struct StringAlloc {
         *mpEnd = 0;
     }
 };
-struct cDamageDisplay;
+struct cNoun;
+struct NounList {                   // list of ARC<cNoun>, sentinel at the manager's +0x10c
+    void Remove(cNoun** key);       // 0x00b2bf40: erases every node holding *key
+};
 struct cGameNounManager_s00b1_fd50 {
     char pad[0x10c];
-    cDamageDisplay* mDamageDisplay;  // +0x10c
-    char* mListHead;                 // +0x110
+    NounList mPending;               // +0x10c
     void* CreateNoun(unsigned id);   // 0xb20c60
     void  PostRemove(void* n);       // 0xb20d30
     void* CreateDebugNoun(unsigned a, void* b);  // 0xb20e40
@@ -576,10 +578,21 @@ virtual void v6();
 virtual void v7();
     virtual int GetType();           // 8  (+0x20)
     virtual bool Init(void* desc, void* a, void* b); // 9 (+0x24)
+virtual void v10();
+    virtual bool IsRemoved();        // 11 (+0x2c)
+virtual void v12();
+virtual void v13();
+virtual void v14();
+virtual void v15();
+virtual void v16();
+    virtual void OnRemoved();        // 17 (+0x44)
     char pad04[8];
     ListNode node;                   // +0x0c
     char pad14[0xc];
     bool removed;                    // +0x20
+    bool mDead;                      // +0x21
+    char pad22[0xa];
+    cNoun* mpOwnerRef;               // +0x2c
     static cNoun* FromNode(ListNode* n) { return n ? (cNoun*)((char*)n - 0xc) : 0; }
 };
 struct NounVec {
@@ -670,6 +683,32 @@ virtual void v12();
 virtual void v13();
     virtual void SetA(void* a);       // 14 (0x38)
     virtual void SetB(void* b);       // 15 (0x3c)
+virtual void v16();
+virtual void v17();
+virtual void v18();
+virtual void v19();
+virtual void v20();
+virtual void v21();
+virtual void v22();
+virtual void v23();
+virtual void v24();
+virtual void v25();
+virtual void v26();
+virtual void v27();
+virtual void v28();
+virtual void v29();
+virtual void v30();
+virtual void v31();
+virtual void v32();
+virtual void v33();
+virtual void v34();
+virtual void v35();
+virtual void v36();
+virtual void v37();
+virtual void v38();
+virtual void v39();
+virtual void v40();
+    virtual void Detach();            // 41 (0xa4)
     char pad04[0x54];
     unsigned f58;                     // +0x58
     char pad5c[0x15];
@@ -832,7 +871,7 @@ struct PInfo { int pad; unsigned f4; char pad8[0x68]; char data[1]; };  // data 
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
 struct UIMessage {
     void __thiscall Destruct();   // 0x00421cf0
-    void** vptr; int rc; int d0; int padc; void* d1; char pad14[0x1c]; int id; char pad34[4]; int flags;
+    void** vptr; int rc; int d0; int padc; void* d1; int pad14[7]; int id; int pad34; int flags;
 };
 struct MsgServer {
 virtual void s0();
@@ -2705,14 +2744,84 @@ SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
 // @ 0x00b20d30
 void __thiscall cGameNounManager_s00b1_fd50::PostRemove(void* p)
 {
-    (void)p;
+    cNoun* pNoun = (cNoun*)p;
+    if (pNoun == 0 || pNoun->IsRemoved())
+        return;
+    pNoun->GetType();
+    struct FullUIMessage : UIMessage { int pad3c; } msg;   // the retail message is 0x40 bytes
+    msg.id = 0;
+    msg.rc = 0;
+    msg.vptr = vtbl_UIMessageBase;
+    msg.vptr = vtbl_UIMessage;
+    msg.flags = 0;
+    msg.d0 = 4;
+    msg.d1 = pNoun;
+    GetMessageServer()->Post(0x1a0219e, &msg, 0);
+    msg.Destruct();
+    pNoun->OnRemoved();
+    cNounData* pData = (cNounData*)pNoun->Cast(0x1186577);
+    if (pData)
+        pData->Detach();
+    pNoun->mDead = true;
+    cNoun* pRef = pNoun->mpOwnerRef;
+    if (pRef) {
+        pNoun->mpOwnerRef = 0;
+        pRef->Release();
+    }
+    pNoun->AddRef();
+    mPending.Remove((cNoun**)&p);
+    pNoun->Release();
+    if (pNoun->node.next != 0 || pNoun->node.prev != 0) {
+        ListNode* pNext = pNoun->node.next;
+        ListNode* pPrev = pNoun->node.prev;
+        pPrev->next = pNext;
+        pNext->prev = pPrev;
+        pNoun->node.next = 0;
+        pNoun->node.prev = 0;
+        pNoun->Release();
+    }
 }
+
+struct DebugVec3 { float x, y, z; };
+struct DebugPlanetModel {
+    DebugVec3* DirectionToSurfacePosition(DebugVec3* pOut, const DebugVec3* pDir);   // 0x00b815a0
+    void BuildSurfaceOrientation(float* pOut, const DebugVec3* pPos);                // 0x00b7f190
+};
+extern DebugPlanetModel* __cdecl GetDebugPlanetModel();   // 0x00b3d350
+struct DebugLocation {                  // the noun's embedded location object, +0x34
+    virtual void l0(); virtual void l1(); virtual void l2(); virtual void l3(); virtual void l4();
+    virtual void l5(); virtual void l6(); virtual void l7(); virtual void l8(); virtual void l9(); virtual void l10();
+    virtual const DebugVec3* GetPosition();                 // 11 (+0x2c)
+    virtual void l12(); virtual void l13();
+    virtual void SetPosition(const DebugVec3* pPos);        // 14 (+0x38)
+    virtual void SetOrientation(const float* pQuat);        // 15 (+0x3c)
+};
+struct DebugNoun {
+    char pad00[0x34];
+    DebugLocation mLocation;            // +0x34
+    char pad38[0x128 - 0x38];
+    IRefCount* mpRef;                   // +0x128
+    void Finish();                      // 0x00c2e4e0
+};
 
 // @ 0x00b20e40
 void* __thiscall cGameNounManager_s00b1_fd50::CreateDebugNoun(unsigned a, void* b)
 {
-    (void)a; (void)b;
-    return 0;
+    DebugNoun* pNoun = (DebugNoun*)CreateNoun(0x52aa6122);
+    DebugVec3 position;
+    float orientation[4];
+    pNoun->mLocation.SetPosition(GetDebugPlanetModel()->DirectionToSurfacePosition(&position, (const DebugVec3*)a));
+    GetDebugPlanetModel()->BuildSurfaceOrientation(orientation, pNoun->mLocation.GetPosition());
+    pNoun->mLocation.SetOrientation(orientation);
+    IRefCount* pNew = (IRefCount*)b;
+    IRefCount* pOld = pNoun->mpRef;
+    if (pNew != pOld) {
+        if (pNew) pNew->AddRef();
+        pNoun->mpRef = pNew;
+        if (pOld) pOld->Release();
+    }
+    pNoun->Finish();
+    return pNoun;
 }
 
 // @ 0x00b21490
@@ -4024,30 +4133,72 @@ cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const cSPVector3_s00
     }
     return 0;
 }
+// the nouns copied out of the list (each held with a reference) before they are removed
+struct NounSnapshot : NounVec {
+    NounSnapshot() { begin = 0; end = 0; cap = 0; }
+    ~NounSnapshot()
+    {
+        for (cNoun** p = begin; p < end; ++p)
+            if (*p) (*p)->Release();
+        if (begin && ((int*)begin)[-1])
+            operator_delete__(begin);
+    }
+};
+
 // @ 0x00b26320
 void cGameNounManager_s00b2_5c30::FUN_00b26320()
 {
+    struct FullUIMessage : UIMessage { int pad3c; } msg;   // the retail message is 0x40 bytes
+    msg.id = 0;
+    msg.rc = 0;
+    msg.vptr = vtbl_UIMessageBase;
+    msg.vptr = vtbl_UIMessage;
+    msg.flags = 0;
+    msg.d0 = 0;
+    GetMessageServer()->Post(0x1a0219e, &msg, 0);
+    FUN_00b25fe0();
+    Flush();
+    mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     if (mpPlayer.mpObject != 0) {
         RemoveNoun((cGameData_s00b2_5c30*)mpPlayer.mpObject);
         ProcessPending();
         mpPlayer.Reset();
     }
-    FUN_00b25fe0();
-    Flush();
-    mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
+    ListNode* pAnchor = (ListNode*)&mNounListNext;
+    for (ListNode* pNode = pAnchor->next; pNode != pAnchor; pNode = pNode->next) {}   // size of the noun list, unused
     ValidateClassSets();
+    {
+    NounSnapshot nouns;
+    cNoun* pLast = cNoun::FromNode(pAnchor);
+    for (cNoun* pNoun = cNoun::FromNode(pAnchor->next); pNoun != pLast; pNoun = cNoun::FromNode(pNoun->node.next)) {
+        ARC<cNoun> ref(pNoun);
+        nouns.push_back(ref);
+    }
+    int nCount = nouns.end - nouns.begin;
+    for (int i = 0; i < nCount; i++)
+        RemoveNoun((cGameData_s00b2_5c30*)nouns.begin[i]);
     mPlanetaryContextPoliticalMap.mTree.clear();
     mAvatar.Reset();
     mAvatarHerd.Reset();
-    for (cGameData_s00b2_5c30** pp = mPosseMembers.mpBegin; pp != mPosseMembers.mpEnd; ++pp)
-        (*pp)->ClearPosseMemberFlag();                       // clears bit 0x100 at +0xb58
-    mPosseMembers.mpEnd = mPosseMembers.mpBegin;
+    int nPosse = mPosseMembers.mpEnd - mPosseMembers.mpBegin;
+    for (int i = 0; i < nPosse; i++)
+        mPosseMembers.mpBegin[i]->ClearPosseMemberFlag();    // clears bit 0x100 at +0xb58
+    ((NounVec*)&mPosseMembers)->erase((cNoun**)mPosseMembers.mpBegin, (cNoun**)mPosseMembers.mpEnd);
     mPlayerTribe.Reset();
     mpPlayer.Reset();
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
+    }
+    msg.vptr = vtbl_UIMessage;
+    for (int i = 0; i < 32; i++) {                           // the message destructor, inline: release every slot the mask marks
+        if (msg.flags & (1 << i)) {
+            IRefCount* pRef = ((IRefCount**)&msg)[2 + i * 2];
+            if (pRef)
+                pRef->Release();
+        }
+    }
 }
 
 // @ 0x00b26600
