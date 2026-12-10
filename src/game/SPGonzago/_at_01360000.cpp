@@ -83,7 +83,7 @@ extern "C" void FUN_00de4d50();
 extern "C" void FUN_00de4d90();
 extern "C" void FUN_00de6840();
 extern "C" void FUN_00de70a0();
-extern const float kStimulusMaxRange;                      // 0x0147c030 FLT_MAX
+static const float kStimulusMaxRange = 3.4028234663852886e+38f;                      // 0x0147c030 FLT_MAX
 extern void        FUN_013c5790();                         // 0x013c5790 atexit destructor
 extern float g_halfPi;                                     // 0x015a303c
 extern float g_negativeHalfPi;                             // 0x015a3078

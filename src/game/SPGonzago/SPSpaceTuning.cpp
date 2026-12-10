@@ -12,8 +12,8 @@
 extern "C" void _ReadWriteBarrier(void);
 extern "C" void* __stdcall FUN_00b3d2a0(void* a);                  // 0x00b3d2a0 SP::StarManager
 extern "C" float __cdecl FUN_010307a0(void* p, int a, int b);      // 0x010307a0
-extern float     gMillisecondsPerSecond;     // 0x013ec5b4 1000.0f
-extern float     gSecondsPerTick;            // 0x013eb960 0.01f
+static const float gMillisecondsPerSecond = 1000.0f;     // 0x013ec5b4 1000.0f
+static const float gSecondsPerTick = 0.01f;            // 0x013eb960 0.01f
 #pragma intrinsic(_ReadWriteBarrier)
 
 // Reads a virtual function pointer from an object's vtable slot.

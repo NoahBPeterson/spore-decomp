@@ -29,7 +29,7 @@
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 
-extern "C" const char kEditorAllocName[];  // 0x013eb430
+static const char kEditorAllocName[] = "Editor";  // 0x013eb430
 void* __cdecl operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, int a, int b) throw();
 void __cdecl operator delete(void*);       // 0x00f47380
 

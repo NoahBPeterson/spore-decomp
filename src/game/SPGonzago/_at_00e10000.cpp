@@ -718,7 +718,7 @@ struct cTreeOwner {
 };
 // ---- items of slice s00e18ac0 end
 
-extern const char g_allocName_13f6b3c[];   // 0x013f6b3c allocation name
+static const char g_allocName_13f6b3c[] = "UI";   // 0x013f6b3c allocation name
 
 // @ 0x00e188b0
 void cUIMissionCardPanel::InitHints(void *param)

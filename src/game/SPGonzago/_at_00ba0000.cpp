@@ -782,7 +782,7 @@ void  __cdecl EA_ConvertToString16(void* out, const char* s, uint n); // 0x0093c
 char  __cdecl FUN_00ac8050(void* iface, int a, void* e);    // 0x00ac8050
 void* __cdecl UninitCopy16(char* const* dstEnd, const void* src, const void* srcEnd, void* dst, void* tag); // 0x007f1890
 void* __cdecl Copy8(char* const* dstEnd, const void* src, const void* srcEnd, void* dst, void* tag);        // 0x0076ffd0
-char  g_1654c10;                                            // 0x01654c10
+extern char  g_1654c10;                                            // 0x01654c10
 float g_f1485720 = 1.0f;                                    // 0x01485720
 float g_f1470f1c = 2.0f;                                    // 0x01470f1c
 void* g_154df28;                                            // 0x0154df28

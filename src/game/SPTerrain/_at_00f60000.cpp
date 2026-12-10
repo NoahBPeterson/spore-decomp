@@ -184,9 +184,9 @@ public:
 // ---- items of slice s00f66050 end
 
 // ---- items of slice s00f66f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_c_1488874;                // 0x01488874 = 0.1f
-extern float g_c_13fff7c;                // 0x013fff7c = 0.35f
-extern float g_c_1485544;                // 0x01485544 = 0.75f
+static const float g_c_1488874 = 0.1f;                // 0x01488874 = 0.1f
+static const float g_c_13fff7c = 0.35f;                // 0x013fff7c = 0.35f
+static const float g_c_1485544 = 0.75f;                // 0x01485544 = 0.75f
 void* __cdecl RWVertexBufferUnlock(void* self);                                                   // 0x011f36a0
 void  __cdecl RWCompiledStateDispatch(void* cs);                                                  // 0x011ee580
 void  __cdecl RWGlobalStateD3D9Sync();                                                            // 0x011f21a0

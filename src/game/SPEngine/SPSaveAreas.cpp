@@ -274,7 +274,7 @@ extern SaveAreaMap g_saveAreas;
 // ---- items of slice s006b27f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void EnsureDirectoryExists(const wchar_t* dir);           // 0x00932ae0
 extern void ReadExtensionMappingsFromPropFile(uint32_t group, void* db);   // 0x006b2110
-extern float g_13eb95c;                                          // 0x013eb95c
+static const float g_13eb95c = 3.0f;                                          // 0x013eb95c
 extern bool CreateDirectorySave(uint32_t id, const wchar_t* a, void* b, void* c);   // 0x006b2620
 extern const wchar_t kEmpty13ec468[];                            // 0x0013ec468
 struct RefVt5 { virtual void AddRef(); virtual void Release(); };

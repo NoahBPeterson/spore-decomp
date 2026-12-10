@@ -69,7 +69,7 @@ extern "C" void __fastcall FUN_00c8b2e0(void*);                             // 0
 // ---- items of slice s00c432e0 end
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_OneThird;                     // 0x013f26dc (0.33333334f)
+static const float g_OneThird = 0.33333334f;                     // 0x013f26dc (0.33333334f)
 extern float g_HkRealZero;                   // 0x01485378 (0.0f)
 struct Vector3 {
     float x, y, z;

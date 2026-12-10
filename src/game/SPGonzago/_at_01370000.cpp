@@ -77,17 +77,17 @@ extern const char g_propKey14811f0;                    // 0x014811f0
 extern const char g_propKey1481e20;                    // 0x01481e20
 
 // Line color constants (addresses in the comments).
-extern const float kLineColorTopA;                     // 0x0144359c 0.03
-extern const float kLineColorTopB;                     // 0x0148223c 0.44
-extern const float kLineColorTopC;                     // 0x01482238 0.22
-extern const float kLineColorMiddleA;                  // 0x01482254 0.29
-extern const float kLineColorMiddleB;                  // 0x01482250 0.74
-extern const float kLineColorMiddleC;                  // 0x013f6a20 0.85
-extern const float kColorOne;                          // 0x01485720 1.0F
-extern const float kColorRed;                          // 0x01482268
-extern const float kColorGreen;                        // 0x013fe160
-extern const float kColorBlue;                         // 0x01481ca8
-extern const float kColorBorder;                       // 0x01482290
+static const float kLineColorTopA = 0.03f;                     // 0x0144359c 0.03
+static const float kLineColorTopB = 0.44f;                     // 0x0148223c 0.44
+static const float kLineColorTopC = 0.22f;                     // 0x01482238 0.22
+static const float kLineColorMiddleA = 0.29f;                  // 0x01482254 0.29
+static const float kLineColorMiddleB = 0.74f;                  // 0x01482250 0.74
+static const float kLineColorMiddleC = 0.85f;                  // 0x013f6a20 0.85
+static const float kColorOne = 1.0f;                          // 0x01485720 1.0F
+static const float kColorRed = 0.86f;                          // 0x01482268
+static const float kColorGreen = 0.13f;                        // 0x013fe160
+static const float kColorBlue = 0.2f;                         // 0x01481ca8
+static const float kColorBorder = 0.87f;                       // 0x01482290
 
 // Color list, and the three line colors that are pushed onto it.
 extern cColorEntry*  gpColorList;                      // 0x015a59f4

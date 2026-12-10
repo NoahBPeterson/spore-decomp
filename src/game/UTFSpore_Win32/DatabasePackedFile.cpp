@@ -49,10 +49,10 @@ extern char vtbl_DPF4[];               // 0x143679c
 extern char vtbl_Base4[];              // 0x13eb938
 extern char vtbl_Base0[];              // 0x13effb8
 extern wchar_t kEmptyWString[];        // 0x1667bac
-extern const char kStrRaw[];           // "Resource/Raw"
+static const char kStrRaw[] = "Resource/Raw";           // "Resource/Raw"
 extern const char kStrPackedRecord[];  // 0x0140a10c "Resource/PackedRecord"
 extern const char kStrRecordData[];    // "Resource/RecordData"
-extern const char kBusy[];             // "BUSY"
+static const char kBusy[] = "BUSY";             // "BUSY"
 extern const float kHoleRatio;         // 0x1436794 (0.15f)
 extern const float kCompressRatio;     // 0x1436798 (0.95f)
 #pragma intrinsic(_InterlockedExchange)
@@ -2573,7 +2573,7 @@ extern "C" void FUN_008db630(int* lo, int* mid, int* hi, int d)
 
 extern "C" char g_1436878[];        // 0x01436878 PFIndexModifiable vtable
 extern "C" char g_154df28[];        // 0x0154df28
-extern "C" const float g_1485720;   // 0x01485720
+static const float g_1485720 = 1.0f;   // 0x01485720
 extern "C" const float g_1470f1c;   // 0x01470f1c
 struct FixedPool_8db730 {
     void* FUN_00925f30(void* alloc, unsigned n, unsigned size);   // 0x00925f30

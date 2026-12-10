@@ -349,9 +349,9 @@ virtual void v25();
 // ---- items of slice s00c015e0 end
 
 // ---- items of slice s00c00b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_Milli;   // 0x013f9428  0.001f (ticks -> seconds)
-extern const float g_Sixty;   // 0x013ebc4c  60.0f
-extern const float g_One;     // 0x01485720  1.0f
+static const float g_Milli = 0.001f;   // 0x013f9428  0.001f (ticks -> seconds)
+static const float g_Sixty = 60.0f;   // 0x013ebc4c  60.0f
+static const float g_One = 1.0f;     // 0x01485720  1.0f
 extern "C" char g_13eb90c[];  // 0x013eb90c  vtbl_UI::BehaviorMessage (symbols/vtable_names.txt)
 extern "C" char g_13eb844[];  // 0x013eb844
 typedef unsigned int u32;

@@ -95,7 +95,7 @@ struct VectorSetU32 {
     uint32_t mAllocator;                // +0xc
     void  equal_range(SetPair* out, const void* value);   // 0x00555980
 };
-VectorSetU32 g_rigBlockSet;             // 0x015e4a1c
+extern VectorSetU32 g_rigBlockSet;             // 0x015e4a1c
 struct Key1c {
     uint32_t a; uint32_t b;
     bool operator<(const Key1c& k) const;    // @ 0x005715d0

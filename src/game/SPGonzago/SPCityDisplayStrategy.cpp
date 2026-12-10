@@ -370,7 +370,7 @@ extern unsigned int gHandledMessageIds[3];                 // the message ids th
 extern const unsigned int kModeErrorReticleFlags[12];            // per-mode flag (error-reticle effect wanted)
 extern const unsigned int kModeReticleEffectIds[12];             // per-mode targeting/error reticle effect id
 extern "C" const float g_146138c;                                  // 0x0146138c
-extern const float g_13eb1bc;                                      // 0x013eb1bc = -1.0f
+static const float g_13eb1bc = -1.0f;                                      // 0x013eb1bc = -1.0f
 void  __cdecl FUN_0040ce80(void*);                                 // 0x0040ce80
 void  __cdecl FUN_00f33a80(void*, void*, void*);                   // 0x00f33a80
 void* __cdecl FUN_00537dc0(void*, const void*);                    // 0x00537dc0 cSPTransformOps::Assign
@@ -571,9 +571,9 @@ void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t nA, int32_
 double __cdecl sqrt(double dValue);                                                 // CRT intrinsic
 float g_fRealZero;                      // 0x01485378 _HK_REAL_ZERO
 float g_fRealOne;                       // 0x01485720 _HK_REAL_ONE
-uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
-uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
-uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
+extern uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
+extern uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
+extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
 uint8_t  g_funAE5EA0;                   // 0x00ae5ea0 game-data vector callback
 uint8_t  g_funACDFF0;                   // 0x00acdff0 game-data vector callback
 uint8_t  g_funAE72D0;                   // 0x00ae72d0 game-data vector callback
@@ -1113,7 +1113,7 @@ struct CityDisplayRatioCalls {
 extern const float g_ElemX;        // 0x0169ba50
 extern const float g_ElemY;        // 0x0169ba54
 extern const float g_ElemZ;        // 0x0169ba58
-extern const float g_ElemScale;    // 0x01485720
+static const float g_ElemScale = 1.0f;    // 0x01485720
 struct Vec3 {
     float x;
     float y;

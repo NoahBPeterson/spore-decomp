@@ -221,7 +221,7 @@ void* __cdecl FUN_00805ea0(void*);                 // 0x00805ea0 GetMainWindowAr
 // ---- items of slice s00e32580 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gSimulatorName[];      // 0x013f3f09 "Simulator"
+static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
 extern const char gEastlAllocatorName[]; // 0x013ebb38
 typedef unsigned int uint;
 struct IUnknown32 {

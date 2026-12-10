@@ -34,7 +34,7 @@ void* g_polyClass_16756ac;
 void* g_stripnoteClass_16756b0;
 void* g_makenoteClass_16756b8;
 t_symbol g_floatSymbol_16758c4;         // "float"
-int g_outletCount_167545c;
+extern int g_outletCount_167545c;
 byte makenote_setup();
 byte stripnote_setup();
 void* makenote_new(float f1, float f2);

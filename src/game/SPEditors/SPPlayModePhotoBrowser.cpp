@@ -1362,7 +1362,7 @@ void __fastcall FUN_00429580(wstring16_s0063_2780* self, int, const wchar_t* fir
 void __fastcall FUN_00423650(wstring16_s0063_2780* self, int, const wchar_t* first, const wchar_t* last);   // 0x00423650 assign
 extern "C" void __cdecl FUN_00932960(const wchar_t* path);                                     // 0x00932960 Directory::CreatePath
 extern "C" void __cdecl FUN_0062ffd0(void* first, void* last, void* result);                   // 0x0062ffd0 move down
-extern const char kEditorAllocName[];                 // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?kEditorAllocName@@3QBDB
 void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 extern const wchar_t g_013fe62c[];         // 0x013fe62c  L"BackUp\\"

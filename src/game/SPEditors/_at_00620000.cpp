@@ -193,7 +193,7 @@ extern void* gVt13ec458;    // 0x13ec458
 extern void __fastcall VecDtorFn(void*);
 extern const float kGridStep;  // 0x013fe21c  (1/63)
 extern const float kNegHalf;   // 0x013ec488  (-0.5)
-extern const float kAtTargetEps;  // 0x013fe220  (distance under which a point counts as reached)
+static const float kAtTargetEps = 1.5258789e-05f;  // 0x013fe220  (distance under which a point counts as reached)
 typedef void (__thiscall *TF0)(void*);
 struct Vec12 { void* a; void* b; void* c; };
 struct BlockPath { void BlockCircle(float x, float y, float z, int one); };

@@ -27,8 +27,8 @@ using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
-extern const float kOne;              // 0x01485720  1.0f
-extern const float kColorScale;       // 0x013eecd4  1/255
+static const float kOne = 1.0f;              // 0x01485720  1.0f
+static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
@@ -227,8 +227,6 @@ void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
 void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
 int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
-extern const float kOne;              // 0x01485720  1.0f
-extern const float kColorScale;       // 0x013eecd4  1/255
 extern const Matrix3 kIdentityMatrix;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac

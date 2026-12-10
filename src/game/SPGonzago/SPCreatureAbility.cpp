@@ -9,7 +9,7 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  gRealOne;          // 0x01485720 (_HK_REAL_ONE)
+static const float gRealOne = 1.0f;          // 0x01485720 (_HK_REAL_ONE)
 extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 #include <math.h>
@@ -146,13 +146,12 @@ void* __cdecl SP_NounManager();                     // 0x00b3d300
 void* __cdecl FUN_00d51660();                       // 0x00d51660
 SocialProbe* __cdecl FUN_00b3d4c0();                // 0x00b3d4c0
 void* __cdecl GetSetting9();                        // 0x00401090
-extern const float  gRealOne;          // 0x01485720 (_HK_REAL_ONE)
 extern const unsigned char gByte1582df5; // 0x01582df5 (byte gate)
 extern uint32_t     gTable169de64[6];  // 0x0169de64
 // ---- items of slice s00d1df40 end
 
 // ---- items of slice s00d1e930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_147a2d8;                                      // 0x0147a2d8 FLT_MAX
+static const float g_147a2d8 = 3.4028234663852886e+38f;                                      // 0x0147a2d8 FLT_MAX
 extern float g_1473c70;                                      // 0x01473c70 10.0f
 extern char  g_1582df5;                                      // 0x01582df5
 struct cTerrainEditor {
@@ -256,7 +255,7 @@ char g_1654c10;                                              // 0x01654c10 game-
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_gameModeTribe;     // 0x01654c01
 extern char g_gameModeTribe2;    // 0x01654c02
-extern const float g_kOne;       // 0x01485720
+static const float g_kOne = 1.0f;       // 0x01485720
 extern const float g_kTen;       // 0x01473c70
 struct ModeState {
     char     pad00[0x6c];

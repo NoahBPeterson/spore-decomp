@@ -268,7 +268,7 @@ virtual void v5();
 // ---- items of slice s0056a7b0 end
 
 // ---- items of slice s0056b680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kPartCountWeight;     // 0x01473c70 (10.0f)
+static const float kPartCountWeight = 10.0f;     // 0x01473c70 (10.0f)
 extern uint32_t gTextureGroup;           // 0x015e45a4
 
 struct Alloc { Alloc() {} };

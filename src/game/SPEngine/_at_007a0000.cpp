@@ -430,7 +430,7 @@ struct cStaticBufferDraw : SingletonBaseStub {
     void SetVertexFormat(int fmt);
     static void sInstanceReset();
 };
-cStaticBufferDraw* gStaticBufferDraw;
+extern cStaticBufferDraw* gStaticBufferDraw;
 struct ShaderData;
 extern "C" void __cdecl SetShaderData(ShaderData* sd);        // 0x00777b50
 struct D3DDevice { void** vt; };

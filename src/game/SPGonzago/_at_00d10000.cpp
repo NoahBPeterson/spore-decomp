@@ -287,8 +287,8 @@ struct IdVec {                            // grow-able uint32 vector
     uint32_t* mpEnd;                      // +0x04
     uint32_t* mpCap;                      // +0x08
 };
-char g_1654c01;                           // 0x01654c01  game-mode tag
-char g_1654c02;                           // 0x01654c02
+extern char g_1654c01;                           // 0x01654c01  game-mode tag
+extern char g_1654c02;                           // 0x01654c02
 void* FUN_00f67d90();                     // 0x00f67d90 thiscall GetCurrentTerrainSphere
 // ---- items of slice s00d1e930 end
 

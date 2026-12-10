@@ -10,7 +10,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern uint8_t  gShowVehiclePaths;                           // 0x016c5c88
-extern const float    kZeroPoint1;                           // 0x01488874  (0.1f)
+static const float kZeroPoint1 = 0.1f;                           // 0x01488874  (0.1f)
 extern const float    kExactlyOne;                           // 0x01485720  (1.0f)
 extern const float    kEmitterDivisor;                       // 0x015a8aac
 extern uint32_t kEffectId3c;                                 // 0x015a8a3c
@@ -47,7 +47,6 @@ class RandomLinearCongruential_s00e9_3c60 {
 }
 extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x01601760
 extern uint8_t  gShowVehiclePaths;                           // 0x016c5c88
-extern const float    kZeroPoint1;                           // 0x01488874  (0.1f)
 extern const float    kExactlyOne;                           // 0x01485720  (1.0f)
 extern const float    kEmitterDivisor;                       // 0x015a8aac
 extern uint32_t kEffectId3c;                                 // 0x015a8a3c

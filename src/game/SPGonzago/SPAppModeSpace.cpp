@@ -166,7 +166,7 @@ extern float   DAT_015b41fc;                 // 0x015b41fc
 extern float   DAT_015b4028;                 // 0x015b4028
 extern float   DAT_015b402c;                 // 0x015b402c
 extern float   DAT_015b4030;                 // 0x015b4030
-extern float   DAT_01486110;                 // 0x01486110  (5.0f)
+static const float DAT_01486110 = 5.0f;                 // 0x01486110  (5.0f)
 extern float   DAT_0145c464;                 // 0x0145c464  (0.4166666f)
 extern float   DAT_01471064;                 // 0x01471064
 extern char     DAT_013f09b4[];              // 0x013f09b4  "Simulator"

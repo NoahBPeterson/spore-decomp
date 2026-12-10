@@ -10,7 +10,7 @@
 #pragma intrinsic(sqrt)
 
 extern "C" const float g_13f64b0;   // 5.0f, the target-position length limit
-extern "C" const float g_13ec5b4;   // 1000.0f
+static const float g_13ec5b4 = 1000.0f;   // 1000.0f
 extern "C" const float g_1465544;   // 500.0f
 
 namespace SP {

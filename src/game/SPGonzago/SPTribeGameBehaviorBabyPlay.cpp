@@ -233,7 +233,7 @@ extern float   g_f0169e278;          // 0x0169e278
 extern float   g_f0156c194f;         // 0x0156c194
 extern int     g_i0156c194;          // 0x0156c194
 extern float   g_f01582e68;          // 0x01582e68
-extern float   g_f0148fddc;          // 0x0148fddc (1.5258789e-05)
+static const float g_f0148fddc = 8.9090996e+20f;          // 0x0148fddc (1.5258789e-05)
 extern float   g_f0148fde0;          // 0x0148fde0 (10.0)
 
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0

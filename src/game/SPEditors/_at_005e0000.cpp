@@ -497,7 +497,7 @@ class AbilityLayoutData {
 // ---- items of slice s005e0930 end
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kEditorAllocName[];   // "Editor" @ 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // "Editor" @ 0x013eb430
 namespace EA {
 namespace ResourceMan {
 struct Key_s005e_16c0 {

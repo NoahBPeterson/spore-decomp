@@ -16,7 +16,7 @@ extern float g_one;  // 0x01485720
 using SP::cSPPaletteItem;
 
 // ---- items of slice s005c85d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_half;  // 0x01471064 (0.5f, the grid-cell centring bias)
+static const float g_half = 0.5f;  // 0x01471064 (0.5f, the grid-cell centring bias)
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -171,7 +171,7 @@ struct PagePartDef {
 void* SPUIHelpers_GetMainWindowArea(void* outVec4);   // 0x00805ea0
 void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
                           AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
-extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
 void* PagePartAlloc(unsigned n, const char* name, int flags, unsigned align, int allocName, int line);  // 0x00f473a0
 void* EaBulkMove(void* a, const void* b, unsigned n);                   // 0x011e0744

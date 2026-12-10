@@ -23,7 +23,7 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 using EA::Text::AnalysisInfo;
 
 // ---- Shared declarations and unified retail gait types
-extern const char kAllocatorFile[];  // 0x013ebb38
+static const char kAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
 extern int g_allocatorTag;           // 0x013ebb38
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);  // 0x00f473a0
@@ -36,11 +36,11 @@ extern int g_skipScalars;
 extern int g_useGaitPaths;             // 0x015515dc
 extern const float g_gait_default_id;  // 0x013f1cac 50.0f
 extern float g_Zero;                   // 0x01485378 0.0f
-extern float g_One;                    // 0x01485720 1.0f
+static const float g_One = 1.0f;                    // 0x01485720 1.0f
 extern float g_Half;                   // 0x01471064 0.5f
 extern float g_Eps;                    // 0x01447c88 1e-7f
 extern float g_OneMinusEps;            // 0x01447ccc ~0.99999f
-extern float g_ChannelGain;            // 0x01447cbc 0.8f
+static const float g_ChannelGain = 0.8f;            // 0x01447cbc 0.8f
 
 // Retail default group_gait tuning values
 extern float g_defaultStepHeight;           // 0x01550b20 1.0f

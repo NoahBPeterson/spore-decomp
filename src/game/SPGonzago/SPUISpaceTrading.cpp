@@ -717,7 +717,7 @@ typedef void  (__thiscall *Fn_v_pff)(void*, float, float);
 typedef Obj*  (__thiscall *Fn_p_p)(void*);
 extern "C" u32 DAT_015b9550 = 0;    // 0x015b9550  tooltip window id
 extern "C" u32 DAT_015b9554 = 0;    // 0x015b9554  tooltip layout id
-extern "C" u32 DAT_015b9558 = 0;    // 0x015b9558  tooltip style id
+extern "C" u32 DAT_015b9558;    // 0x015b9558  tooltip style id
 struct cScrollElem {
     void* mpObj;         // +0x00
     float mField4;       // +0x04

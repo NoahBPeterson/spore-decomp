@@ -238,7 +238,7 @@ extern RandomLCG gMathRandom;                    // 0x01601760
 
 // ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl FUN_00801920(void* a, void* b);
-extern float g_13ec4d0;   // 0x013ec4d0 = 100.0f
+static const float g_13ec4d0 = 100.0f;   // 0x013ec4d0 = 100.0f
 struct Sub48 {
     uint32_t mReserved00[0x70 / 4];
     int mField70;

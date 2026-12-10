@@ -3479,7 +3479,7 @@ extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
 float kNearestDistStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern uint8_t DAT_01601760;                    // EA::Random RNG
-extern const char STR_0148c304[];               // "0 1 1 1"
+static const char STR_0148c304[] = "0 1 1 1";               // "0 1 1 1"
 using UI::Vector3;
 using UI::ScenarioGoal;
 struct HashIt { void* node; void** bucket; };

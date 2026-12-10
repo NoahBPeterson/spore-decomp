@@ -182,7 +182,7 @@ struct cSO {
 // ---- items of slice s00c89d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_016952a0, DAT_016952a4, DAT_016952a8;   // direction basis
 extern float DAT_016952f4, DAT_016952f8, DAT_016952fc;   // secondary basis
-extern float DAT_01485720;                               // 1.0f
+static const float DAT_01485720 = 1.0f;                               // 1.0f
 extern float DAT_01695248, DAT_0169524c, DAT_01695250;
 extern char g_empty13ec47c;   // 0x13ec47c  empty-string sentinel
 typedef unsigned char  u8;

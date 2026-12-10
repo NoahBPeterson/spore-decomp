@@ -9,8 +9,8 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_lowInit;    // 0x013f70b0 (FLT_MAX)
-extern const float g_highInit;   // 0x013f70ac (FLT_MIN)
+static const float g_lowInit = 3.4028234663852886e+38f;    // 0x013f70b0 (FLT_MAX)
+static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include <math.h>
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"

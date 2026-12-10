@@ -97,7 +97,7 @@ extern "C" void  __cdecl FUN_00449c20(void* out, const void* in);     // normali
 extern "C" void* __cdecl FUN_0067dd10();                              // SP::App
 extern "C" void  __cdecl FUN_007c3d30(void* viewer, void* a, void* b, void* c, void* d);  // GetCameraLocationInfo
 extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
-extern float gHalf;              // 0x01471064  0.5f
+static const float gHalf = 0.5f;              // 0x01471064  0.5f
 extern float gEpsilon;           // 0x014718ec  1.52587890625e-05f
 extern float gZeroF;             // 0x01485378  0.0f
 extern float gFiveF;             // 0x01486110  5.0f

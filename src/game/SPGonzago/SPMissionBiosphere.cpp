@@ -296,15 +296,15 @@ extern "C" double __cdecl fabs(double);
 void* gPlaceBiostabilizerKey;      // hash key "placebiostabilizer", passed to SetBiostabilizer
 int gHerbivoreTimeAccumulated;     // accumulated herbivore time
 int gHerbivoreTimeThreshold = 5000;
-extern "C" float g_1471064;        // 0x01471064
+static const float g_1471064 = 0.5f;        // 0x01471064
 extern "C" float g_146da50;        // 0x0146da50
 extern "C" float g_13ef580;        // 0x013ef580
-extern "C" float g_13f9428;        // 0x013f9428  (0.001f)
-extern "C" float g_13f1f04;        // 0x013f1f04  default biosphere value
-extern "C" float g_14853bc;        // 0x014853bc  default biosphere value
+static const float g_13f9428 = 0.001f;        // 0x013f9428  (0.001f)
+static const float g_13f1f04 = 120.0f;        // 0x013f1f04  default biosphere value
+static const float g_14853bc = 30.0f;        // 0x014853bc  default biosphere value
 extern "C" void* __cdecl FUN_0107bcb0();
 extern "C" double ceil(double);
-extern "C" float g_13ec5b4;                                // 0x013ec5b4
+static const float g_13ec5b4 = 1000.0f;                                // 0x013ec5b4
 struct cBiosphereValueSource {                           // the object stored at mission+0x180
     float FUN_00c06330();                                // 0x00c06330
     float FUN_00fd9440();                                // 0x00fd9440

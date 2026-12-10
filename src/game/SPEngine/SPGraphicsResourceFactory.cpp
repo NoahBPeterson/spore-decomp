@@ -84,9 +84,9 @@ extern "C" void FUN_007632f0();
 extern "C" void FUN_00763cb0();
 extern "C" void FUN_00763df0();
 extern "C" char g_140dfe0[];
-extern "C" const float g_14853e0;
+static const float g_14853e0 = 4.0f;
 
-extern float g_one_01485720;                // 0x01485720
+static const float g_one_01485720 = 1.0f;                // 0x01485720
 extern unsigned char g_flags1630180;        // 0x01630180
 extern void* g_sAppProperties;              // 0x015fd918
 extern void* g_arena16303f0;                // 0x016303f0
@@ -99,7 +99,7 @@ extern void* g_texStageRaster1;             // 0x016303fc
 extern uint32_t g_texStageCreate[3];        // 0x016304d4
 extern uint32_t g_texStageRasterType[3];    // 0x016304c8
 extern char kRasterRecordTypes[];           // 0x0140e000
-extern const char g_allocFile[];            // 0x13ebb38
+static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x13ebb38
 extern char g_allocFile_s0076_5f80[];
 extern char g_file[];
 extern unsigned char DAT_015d07a8[];        // 0x15d07a8

@@ -1638,8 +1638,8 @@ struct AssetCardEntry_e2fda0 {
 struct AssetCardMap_e2fda0 {
     AssetCardEntry_e2fda0* DoAllocateNode(const AssetCardValue_e2fda0& v);
 };
-extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
-extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
+static const char g_simulatorName_13f09b4[] = "Simulator";   // 0x013f09b4 "Simulator"
+static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 EASTL allocator.h path
 AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_e2fda0& v)
 {
     AssetCardEntry_e2fda0* node = (AssetCardEntry_e2fda0*)(intptr_t)operator_new(

@@ -196,7 +196,7 @@ extern char  g_cachesEnd[]; // 0x1604118
 extern "C" void ea_dealloc(void*);          // 0x00f47380
 extern char g_callbackMap[];                // 0x152f79c  hash_map<unsigned, vector>
 extern void* vtbl_154df28;
-extern const char DAT_013ebc58[];   // 0x013ebc58  EASTL zone name "App"
+static const char DAT_013ebc58[] = "App";   // 0x013ebc58  EASTL zone name "App"
 extern void* vtbl_14093cc;
 extern void* vtbl_13effb8;
 extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0

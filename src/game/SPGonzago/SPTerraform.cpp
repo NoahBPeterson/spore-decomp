@@ -25,7 +25,7 @@ extern int gCubemapB;             // 0x016e06e8
 extern bool gBullseye;            // 0x016e06ec
 extern bool gWaterLava;           // 0x016e06ed
 extern bool gBiosphere;           // 0x016e06ee
-extern const float kBiomeScaleValue;   // 0x0149a6c4 = 0.984375
+static const float kBiomeScaleValue = 0.984375f;   // 0x0149a6c4 = 0.984375
 #include <math.h>
 
 // ---- items of slice s01049040 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -263,7 +263,6 @@ extern int gCubemapB;             // 0x016e06e8
 extern bool gBullseye;            // 0x016e06ec
 extern bool gWaterLava;           // 0x016e06ed
 extern bool gBiosphere;           // 0x016e06ee
-extern const float kBiomeScaleValue;   // 0x0149a6c4 = 0.984375
 struct cCommandTerraform
 {
 	virtual void pv0();

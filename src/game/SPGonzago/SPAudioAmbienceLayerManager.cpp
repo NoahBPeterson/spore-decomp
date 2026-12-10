@@ -654,11 +654,11 @@ __forceinline Element12* DoAllocate(int n)
 
 // ---- items of slice s00e9e750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char eastl_gEmptyString16[];     // 0x01667bac
-extern const float g_ambCurveConst;     // 0x01473c70
+static const float g_ambCurveConst = 10.0f;     // 0x01473c70
 extern float g_ambOriginX;              // 0x016c6964
 extern float g_ambOriginY;              // 0x016c6968
 extern float g_ambOriginZ;              // 0x016c696c
-extern float g_ambFreqConst;            // 0x01470f1c
+static const float g_ambFreqConst = 2.0f;            // 0x01470f1c
 typedef unsigned char u8;
 struct __declspec(novtable) AmbPrimaryBase {
     virtual void p0();

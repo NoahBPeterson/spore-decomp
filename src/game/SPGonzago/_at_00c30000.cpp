@@ -39,7 +39,7 @@ extern float g_kFive;            // 0x01486110   5.0
 extern float g_kTen;             // 0x01473c70   10.0
 extern float g_kTwentyFive;      // 0x013ebc5c   25.0
 extern float g_kFifty;           // 0x013f1cac   50.0
-extern float g_kOne;             // 0x01485720   1.0
+static const float g_kOne = 1.0f;             // 0x01485720   1.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
@@ -85,7 +85,6 @@ extern float g_kFive;            // 0x01486110   5.0
 extern float g_kTen;             // 0x01473c70   10.0
 extern float g_kTwentyFive;      // 0x013ebc5c   25.0
 extern float g_kFifty;           // 0x013f1cac   50.0
-extern float g_kOne;             // 0x01485720   1.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
@@ -492,7 +491,7 @@ struct EffectC {
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gF_13ec488;   // 0x013ec488  0.5f
-extern float gF_1485720;   // 0x01485720  1.0f
+static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float gF_13eb1bc;   // 0x013eb1bc  -1.0f
 extern void* g_168e568;    // 0x0168e568
 extern int   g_168e56c;    // 0x0168e56c

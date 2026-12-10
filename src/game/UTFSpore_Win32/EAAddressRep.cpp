@@ -27,7 +27,7 @@ template <class T> inline const T& vmax(const T& a, const T& b) { return b < a ?
 // ---- items of slice s0091a680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
-extern const char gEastlAllocatorFile[];    // 0x013ebb38 ".../EASTL/allocator.h"
+static const char gEastlAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 ".../EASTL/allocator.h"
 extern const wchar_t gEmptyString16[];      // 0x01667bac
 extern const void* gWideTokenTable;         // 0x01667b34
 extern "C" void __stdcall FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540

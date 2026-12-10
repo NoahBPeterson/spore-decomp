@@ -39,7 +39,7 @@ extern const wchar_t* gTagSelect;       // 0x0154c5e4
 extern const wchar_t* gTagTextArea;     // 0x0154c5e0
 extern "C" const wchar_t* g_pAttrName;  // 0x0154c6f8
 extern "C" const wchar_t* g_pAttrValue; // 0x0154c700
-extern "C" const char     STR_ssfactory_1436e4c[];   // 0x01436e4c
+static const char STR_ssfactory_1436e4c[] = "XHTML/Page/Style/Stylesheet";   // 0x01436e4c
 extern "C" const wchar_t  STR_href_13f36b0[];        // 0x013f36b0
 extern "C" const wchar_t  STR_rel_13f36a8[];         // 0x013f36a8
 extern "C" const wchar_t  STR_type_13f36bc[];        // 0x013f36bc

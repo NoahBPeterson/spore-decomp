@@ -238,7 +238,7 @@ extern const unsigned char latin1_type[];                        // 0x0143bcac  
 extern const void *const encodingListDefault[];                  // 0x0154dc54  (6 entries)
 extern const void *const encodingListNS[];                       // 0x0154dc70  (6 entries)
 extern const char *const encodingNames[];                        // 0x0154dc3c  (6 char* names)
-extern const char kUTF16Name[];                                  // 0x0143c9a8  "UTF-16"
+static const char kUTF16Name[] = "UTF-16";                                  // 0x0143c9a8  "UTF-16"
 __declspec(noinline)
 static int streqci(const char *s1, const char *s2)
 {

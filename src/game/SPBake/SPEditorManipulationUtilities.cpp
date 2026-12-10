@@ -2704,7 +2704,7 @@ struct Block_s0048_e590 {
 
 // ---- items of slice s0048ef30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl acos(double);
-extern const float kFloatMax;                            // 0x13ef4c0
+static const float kFloatMax = 3.4028234663852886e+38f;                            // 0x13ef4c0
 #pragma intrinsic(fabs, acos)
 inline float Abs_s0048_ef30(float x) { return (float)fabs(x); }
 struct Vector3_s0048_ef30 {
@@ -2951,7 +2951,7 @@ struct WeightedPointVec {                     // SP::evector<WeightedPoint>
     int  Count() const { return (int)(mpEnd - mpBegin); }
 };
 extern const float g_zero_013eb1bc;           // 0x013eb1bc (0.0f)
-extern const float g_InitialBestWeight;       // 0x013ef548
+static const float g_InitialBestWeight = 1000000.0f;       // 0x013ef548
 static inline Vector3 CenterOf(BoundingBox* b)   // cSPBoundingBox::Center, 0x00409b90
 {
     cSPVector3 c = b->Center();
@@ -3108,7 +3108,7 @@ void BuildOrientation_4a89e0(cSPMatrix3_s0049_c210* out, const cSPVector3_s0049_
 extern "C" cSPMatrix3_s0049_c210 g_15d63a8;
 #define kUp (*(const cSPVector3_s0049_c210*)&g_15d6324)
 extern "C" float g_13ef4bc;
-extern "C" float g_13ec4b4;
+static const float g_13ec4b4 = 0.9f;
 extern "C" const float g_13ef4c0;
 struct cSPEditorSkinManager_s0049_c210 {
     cSPEditorBlock_s0049_c210* GetBlockOnSkin(int id, cSPVector3_s0049_c210 v);   // @ 0x4c4d30
@@ -3175,11 +3175,11 @@ struct bitset60_s0049_cfd0 {
 };
 
 // ---- global float constants ----
-extern "C" const float g_13f9428;
+static const float g_13f9428 = 0.001f;
 extern "C" const float g_13ef56c;
-extern "C" const float g_1485720;
+static const float g_1485720 = 1.0f;
 extern "C" const float g_1485548;
-extern "C" const float g_13eb1bc;
+static const float g_13eb1bc = -1.0f;
 extern "C" const float g_1470f1c;
 
 // ---- block types ----
@@ -11557,8 +11557,6 @@ bool PostXformEffect(unsigned int id, char* src, void** out)
 }
 
 extern "C" const float g_13ef588;
-extern "C" const float g_1485720;
-extern "C" const float g_13eb1bc;
 struct V3_s004a_89e0b {
     float x, y, z;
     V3_s004a_89e0b() {}
