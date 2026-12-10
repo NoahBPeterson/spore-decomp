@@ -916,7 +916,7 @@ void hkAabbPhantom_constructFinishLoaded(hkAabbPhantom* self)
     self->m_overlappingCollidables.m_capacityAndFlags = (int32_t)0x80000000;
 }
 
-// @ 0x0108dfe0
+// @ 0x0108dfe0 ??0hkAabbPhantom@@QAE@ABVhkAabb@@I@Z
 hkAabbPhantom::hkAabbPhantom(const hkAabb& aabb, uint32_t collisionFilterInfo) : hkPhantom((hkShape*)0, 2)
 {
     m_overlapListeners.m_data = 0; m_overlapListeners.m_size = 0; m_overlapListeners.m_capacityAndFlags = (int32_t)0x80000000;
