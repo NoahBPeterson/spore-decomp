@@ -41,13 +41,13 @@ class cRibbonEmitter {
 public:
     // -- helpers implemented elsewhere (RenderWare core) --
     void SegmentBase(int i);
-    void SegmentBaseXY();
+    void FUN_01150b80();   // 0x01150b80 (__thiscall)
 
     void AddSegmentOffset(int nIndex);
     void BuildSegments();
     void BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* pSaved, float fScale);
     void EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst);
-    int  Update(char* pStream, u8 bRebuild);
+    static int __cdecl Update(cRibbonEmitter* pThis, char* pStream, u8 bRebuild);   // 0x01151c30
     void ComputeCurve();
 
     // ---- layout (offsets read off the disassembly) ------------------------------------------
@@ -297,24 +297,26 @@ void cRibbonEmitter::EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst)
 }
 
 // ---- top-level per-frame update (468 bytes) -------------------------------------------------
+// Retail takes the emitter as its first stack argument (cdecl), not in ecx.
 // @ 0x1151c30
-int cRibbonEmitter::Update(char* pStream, u8 bRebuild)
+int __cdecl cRibbonEmitter::Update(cRibbonEmitter* pThis, char* pStream, u8 bRebuild)
 {
-    float f0 = mField28, f1 = mField30, f2 = mField38, f3 = mField40;
-    float f4 = mField48, f5 = mField50, f6 = mField58;
+    float f0 = pThis->mField28, f1 = pThis->mField30, f2 = pThis->mField38, f3 = pThis->mField40;
+    float f4 = pThis->mField48, f5 = pThis->mField50, f6 = pThis->mField58;
     u32   uA = *(u32*)(pStream + 0x3000c);
     u32   uB = *(u32*)(pStream + 0x30010);
 
-    bool bSame = (f0 == mField60) && (f1 == mField64) && (f2 == mField68)
-              && (f3 == mField6c) && (f4 == mField70) && (f5 == mField74)
-              && (f6 == mField78);
+    bool bSame = (f0 == pThis->mField60) && (f1 == pThis->mField64) && (f2 == pThis->mField68)
+              && (f3 == pThis->mField6c) && (f4 == pThis->mField70) && (f5 == pThis->mField74)
+              && (f6 == pThis->mField78);
+    bool bEmit = true;
     if (!bSame) {
-        float fAlpha = mField138;
-        float afSave[40];
-        if (mCount1 > 0) {
-            float* pSrcS = (float*)((char*)this + 0xd4);
+        float fAlpha = pThis->mField138;
+        float afSave[20];
+        if (pThis->mCount1 > 0) {
+            float* pSrcS = (float*)((char*)pThis + 0xd4);
             float* pDstS = afSave;
-            for (int i = mCount1; i != 0; i--) {
+            for (int i = pThis->mCount1; i != 0; i--) {
                 pDstS[0] = pSrcS[0];
                 pDstS[1] = pSrcS[1];
                 pDstS[2] = pSrcS[2];
@@ -323,27 +325,23 @@ int cRibbonEmitter::Update(char* pStream, u8 bRebuild)
                 pSrcS += 5; pDstS += 5;
             }
         }
-        SegmentBaseXY();
-        BuildSegments();
-        mField60 = f0; mField64 = f1; mField68 = f2; mField6c = f3;
-        mField70 = f4; mField74 = f5; mField78 = f6;
+        pThis->FUN_01150b80();
+        pThis->BuildSegments();
+        pThis->mField60 = f0; pThis->mField64 = f1; pThis->mField68 = f2; pThis->mField6c = f3;
+        pThis->mField70 = f4; pThis->mField74 = f5; pThis->mField78 = f6;
         if (bRebuild == 0) {
-            BuildVertexBuffers((cVertexBuffer*)uB, (cVertexBuffer*)uA, afSave, fAlpha);
-            goto done;
+            pThis->BuildVertexBuffers((cVertexBuffer*)uB, (cVertexBuffer*)uA, afSave, fAlpha);
+            bEmit = false;
         }
-    } else {
-        if (bRebuild) {
-            SegmentBaseXY();
-            BuildSegments();
-        }
+    } else if (bRebuild) {
+        pThis->FUN_01150b80();
+        pThis->BuildSegments();
     }
-    EmitSegments((cVertexBuffer*)uB, (cVertexBuffer*)uA);
-done:
-    {
-        u32 t = *(u32*)(pStream + 0x3000c);
-        *(u32*)(pStream + 0x3000c)  = *(u32*)(pStream + 0x30010);
-        *(u32*)(pStream + 0x30010) = t;
-    }
+    if (bEmit)
+        pThis->EmitSegments((cVertexBuffer*)uB, (cVertexBuffer*)uA);
+    u32 t = *(u32*)(pStream + 0x3000c);
+    *(u32*)(pStream + 0x3000c)  = *(u32*)(pStream + 0x30010);
+    *(u32*)(pStream + 0x30010) = t;
     return 1;
 }
 
