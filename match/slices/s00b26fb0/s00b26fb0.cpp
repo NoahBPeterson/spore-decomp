@@ -53,17 +53,28 @@ struct WStringFwd {
     void Assign(const void* first, const void* last);    // 0x00423650
 };
 #define WString_Assign(t, a, b) (((WStringFwd*)(t))->Assign((a), (b)))
-extern void* __stdcall FUN_00b3d320(const void*);         // 0x00b3d320
-extern void  __fastcall FUN_00b1e410(int x);             // 0x00b1e410
-extern void* SP_StarManager();                           // 0x00b3d2a0
-extern void  FUN_00bad940(void*);                        // 0x00bad940
-extern void* SP_NounManager();                           // 0x00b3d300
-extern void* GetCurrentTerrainSphere(void*);             // 0x00f67d90
-extern void  FUN_00c75a20(void*);                        // 0x00c75a20
-extern void  FUN_00c75580(void*);                        // 0x00c75580
-extern void  FUN_00c75410(void*);                        // 0x00c75410
-extern void* AchievementsController();                   // 0x00675250
-extern void  AchievementsReset(void*);                   // 0x00675590
+// Singleton getters return the object whose method the caller then runs with it in ECX.
+struct cPlayModeMgr {
+    bool SetPlayMode(const void* name);                  // 0x00b1e410 (thiscall, ret 4)
+};
+extern cPlayModeMgr* FUN_00b3d320();                     // 0x00b3d320 (returns the global manager, no arguments)
+struct cStarManager {
+    void LoadFromObject(void* saved);                    // 0x00bad940 (thiscall, ret 4)
+};
+extern cStarManager* SP_StarManager();                   // 0x00b3d2a0
+struct cTerrainSphereSM {
+    void FUN_00c75a20(const void* v3);                   // 0x00c75a20 (thiscall, ret 4)
+    void SetTheme(uint32_t theme);                       // 0x00c75580 (thiscall, ret 4)
+    void FUN_00c75410(int kind);                         // 0x00c75410 (thiscall, ret 4)
+};
+struct cNounManagerSM {
+    cTerrainSphereSM* GetCurrentTerrainSphere();         // 0x00f67d90 (thiscall field getter)
+};
+extern cNounManagerSM* SP_NounManager();                 // 0x00b3d300
+struct cAchievements {
+    void Reset();                                        // 0x00675590 (thiscall, no arguments)
+};
+extern cAchievements* AchievementsController();          // 0x00675250
 extern void* FUN_0057cba0(void*, const void*, const void*); // 0x0057cba0
 struct SavedGameTreeNode;
 struct SavedGameTree {
@@ -73,7 +84,6 @@ struct SavedGameTree {
     ~SavedGameTree() { DoNukeSubtree(mpRoot_0c); }
 };
 extern void* SP_GetSaveArea(uint32_t);                   // 0x006b1f90
-extern void  RangeInitialize(void*, const wchar_t*);     // 0x00579a90
 struct SavedGameString {
     wchar_t* begin;
     wchar_t* end;
@@ -87,6 +97,8 @@ struct SavedGamePath {
     SavedGameString path;
     bool hasPath;
     SavedGameString* GetSavedGamePath(SavedGameString* out);
+    bool ValidateSavedGameFile(const wchar_t* name, uint32_t* out1, uint32_t* out2);   // 0x00b275a0 (ret 0xc)
+    void LoadSavedGameStream(const wchar_t* name);                                     // 0x00b279e0 (ret 4)
 };
 struct SaveAreaPath {
     virtual void slot00();
@@ -102,20 +114,24 @@ struct SaveAreaPath {
     virtual const wchar_t* GetPath(); // +0x28
 };
 
-extern void  FUN_00692f60(int);                          // 0x00692f60 (thiscall-ish)
-extern int   FUN_00ab30c0();                             // 0x00ab30c0
-extern void  FUN_00692850();                             // 0x00692850
-extern void* SP_GetDataDir();                            // 0x00b3d2e0-ish data dir
-extern void  Stopwatch_SetUnits(void*, int);             // 0x00b1e410-style timer
-extern void* SP_MessageServer();                         // 0x00b3d300-like server getter
+struct cRegNode {
+    cRegNode* Construct(void* p);                        // 0x00692f60 (thiscall, ret 4)
+    bool IsResolved();                                   // 0x00ab30c0 (thiscall, no arguments)
+    bool Resolve();                                      // 0x00692850 (thiscall, no arguments)
+};
+extern cRegNode g_167e080;
+extern cRegNode g_167e06c;
+extern void* SP_GetDataDir();                            // 0x00688cb0
+struct Stopwatch {
+    void SetUnits(int units);                            // 0x0093a1a0 (thiscall, ret 4)
+};
+extern Stopwatch g_167df70;
+extern Stopwatch g_167df88;
+extern void* SP_MessageServer();                         // 0x0067dcc0
 extern void  FUN_013c2240();                             // 0x013c2240 atexit callback
 extern void  FUN_013c2230();                             // 0x013c2230 atexit callback
 extern "C" int atexit(void (*)(void));
 extern void* FUN_00688f00(void* out, void* a, void* b);  // 0x00688f00 path normalize
-extern void* FUN_00693cd0(void* a, void* b, void* c, void* d); // 0x00693cd0
-extern void  FUN_00693900();                             // 0x00693900
-extern void  FUN_00692ec0(uint32_t);                     // 0x00692ec0
-extern void  FUN_00692ea0();                             // 0x00692ea0
 extern void* FUN_00b3d230(void);                         // 0x00b3d230
 extern void  FUN_00ba7dc0();                             // 0x00ba7dc0
 extern void  FUN_00b5cd90(void*);                        // 0x00b5cd90
@@ -125,16 +141,52 @@ extern void* FUN_00f48a80();                             // 0x00f48a80
 extern void  FUN_00675250(void*);                        // 0x00675250
 extern void  FUN_006768b0(void*, void*);                 // 0x006768b0
 extern void  FUN_00e61510(void*);                        // 0x00e61510
-extern void  FUN_00d414e0(int);                          // 0x00d414e0
+struct cCreatureModeMgr {
+    void FUN_00d414e0(const void* name);                 // 0x00d414e0 (thiscall, ret 4; the call goes through the thunk at 0x00d45700)
+};
+extern cCreatureModeMgr* GetCreatureModeMgr();           // 0x00d38840
 extern void* PropertyManager();                          // 0x00b3d260
 extern uint32_t g_dat_1568b08;                           // 0x01568b08
 extern void  operator_delete__(void*);                   // 0xf47380
 extern int   File_Exists(const void*);                   // 0x004e5b70-ish EA::IO::File::Exists
 extern void* ZoneObject_New(unsigned size, const char* pool, int a, int b, int c, int d);
-extern void* DatabasePackedFile_Ctor(void*, int, int);
-extern void* cObjectDatabase_Ctor(void*, void*);
-extern void* cVarListSerializer_Ctor(void*, void*, void*, int);
-extern void  cVarListSerializer_Serialize(void*, void*);
+struct DatabasePackedFile {
+    DatabasePackedFile* Construct(const wchar_t* path, void* alloc);   // 0x008d9f80 (thiscall, ret 8)
+};
+struct cObjectDatabase {
+    cObjectDatabase* Construct(void* packedFile);        // 0x0069fa60 (thiscall, ret 4)
+};
+// The serialized-stream cursor the object database hands out.
+struct C3Cursor {
+    void* f00;
+    void* f04;
+    void* stream;                                        // +0x08
+    void* f0c;
+    C3Cursor* ctorA(void* db, void* a, void* b, void* c);   // 0x00693cd0 (thiscall, ret 0x10)
+    void FUN_00692ec0(uint32_t packed);                  // 0x00692ec0 (thiscall, ret 4)
+    void FUN_00692ea0();                                 // 0x00692ea0 (thiscall, no arguments)
+    void Destroy();                                      // 0x00693900 (thiscall, no arguments)
+};
+// The object cVarListSerializer reads the saved-game header into (a cSavedGameHeader local).
+struct SaveHeaderTarget {
+    uint32_t pad00[3];
+    uint32_t major;                                      // +0x0c
+    uint32_t minor;                                      // +0x10
+    uint32_t pad14[0x13];
+};
+struct cVarListSerializer {
+    char pad[0x20];
+    cVarListSerializer* Construct(const void* target, void* table, uint32_t id);   // 0x00692f90 (thiscall, ret 0xc)
+    bool Serialize(void* stream);                        // 0x00693e10 (thiscall, ret 4)
+};
+extern "C" char g_1897c18[];
+
+template<class R> static inline R vc0(void* o, int off)
+{ return ((R(__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
+template<class R, class A> static inline R vc1(void* o, int off, A a)
+{ return ((R(__thiscall*)(void*, A))(*(void***)o)[off / 4])(o, a); }
+template<class R, class A, class B> static inline R vc2(void* o, int off, A a, B b)
+{ return ((R(__thiscall*)(void*, A, B))(*(void***)o)[off / 4])(o, a, b); }
 
 static const uint32_t ADDR_df50 = 0x0167df50;
 static const uint32_t ADDR_df60 = 0x0167df60;
@@ -210,8 +262,7 @@ bool ResetDefaultSavedGame()
     if ((void*)&DAT_0167df60 != (void*)&gDefaultSavedGameFilename) {
         ((WStringFwd*)&gDefaultSavedGameFilename)->Assign(DAT_0167df60, DAT_0167df64);
     }
-    void* p = FUN_00b3d320(&DAT_01654c08);
-    FUN_00b1e410((int)p);
+    FUN_00b3d320()->SetPlayMode(&DAT_01654c08);
     return true;
 }
 
@@ -241,7 +292,7 @@ void* SavedGameCleanup::Destroy(uint32_t flags)
 // ===========================================================================
 // @ 0x00b271f0  load the saved game named by the command string
 // ===========================================================================
-void LoadSavedGame(void* p)
+void __stdcall LoadSavedGame(void* p)
 {
     uint8_t* s = (uint8_t*)p;
     At<uint8_t>(0x015689ac) = 1;
@@ -270,56 +321,51 @@ void LoadSavedGame(void* p)
     default: name = (uint8_t*)ADDR_c00; break;
     }
 
-    SP_StarManager();
-    FUN_00bad940(p);
-    void* nt = SP_NounManager();
-    if (GetCurrentTerrainSphere(nt) != 0) {
-        SP_NounManager();
-        FUN_00c75a20(s + 0x58);
-        SP_NounManager();
-        FUN_00c75580(*(void**)(s + 0xb0));
+    SP_StarManager()->LoadFromObject(p);
+    if (SP_NounManager()->GetCurrentTerrainSphere() != 0) {
+        SP_NounManager()->GetCurrentTerrainSphere()->FUN_00c75a20(s + 0x58);
+        SP_NounManager()->GetCurrentTerrainSphere()->SetTheme(*(uint32_t*)(s + 0xb0));
         uint32_t k = *(uint32_t*)(s + 0xa0);
         if (k == 0) {
-            SP_NounManager();
-            FUN_00c75410(0);
+            SP_NounManager()->GetCurrentTerrainSphere()->FUN_00c75410(0);
         } else if (k == 1) {
-            SP_NounManager();
-            FUN_00c75410((void*)1);
+            SP_NounManager()->GetCurrentTerrainSphere()->FUN_00c75410(1);
         } else if (k == 2) {
-            SP_NounManager();
-            FUN_00c75410((void*)2);
+            SP_NounManager()->GetCurrentTerrainSphere()->FUN_00c75410(2);
         }
     }
 
-    AchievementsReset(AchievementsController());
-    FUN_00b1e410((int)FUN_00b3d320(name));
+    AchievementsController()->Reset();
+    FUN_00b3d320()->SetPlayMode(name);
 }
+
+struct SimSavedGameHost { void SimSavedGameHandler2(); };   // thiscall: the handler receives the simulator object in ECX
 
 // ===========================================================================
 // @ 0x00b27360  (large) simulator saved-game handler
 // ===========================================================================
-void SimSavedGameHandler2(void* p)
+void SimSavedGameHost::SimSavedGameHandler2()
 {
-    uint8_t* self = (uint8_t*)p;
+    uint8_t* self = (uint8_t*)this;
     static uint32_t s_flag094 = 0;
 
     if ((s_flag094 & 1) == 0) {
         s_flag094 |= 1;
-        FUN_00692f60(0);
+        g_167e080.Construct(0);
         *(void**)(0x0167e080) = (void*)0x0145f948;
         atexit(FUN_013c2240);
     }
-    if (FUN_00ab30c0() == 0)
-        FUN_00692850();
+    if (!g_167e080.IsResolved())
+        g_167e080.Resolve();
 
     if ((s_flag094 & 2) == 0) {
         s_flag094 |= 2;
-        FUN_00692f60(0);
+        g_167e06c.Construct(0);
         *(void**)(0x0167e06c) = (void*)0x0145f958;
         atexit(FUN_013c2230);
     }
-    if (FUN_00ab30c0() == 0)
-        FUN_00692850();
+    if (!g_167e06c.IsResolved())
+        g_167e06c.Resolve();
 
     uint16_t* dir = (uint16_t*)SP_GetDataDir();
     uint16_t* end = dir;
@@ -335,8 +381,8 @@ void SimSavedGameHandler2(void* p)
     if (((local_8 - local_10[0]) & 0xfffffffeu) > 2 && local_10[0] != 0)
         operator_delete((void*)local_10[0]);
 
-    Stopwatch_SetUnits((void*)0x0167df70, 4);
-    Stopwatch_SetUnits((void*)0x0167df88, 4);
+    g_167df70.SetUnits(4);
+    g_167df88.SetUnits(4);
 
     int iVar1 = (int)self - 4;
     int* msgSrv = (int*)SP_MessageServer();
@@ -348,8 +394,7 @@ void SimSavedGameHandler2(void* p)
     if (msgSrv != 0 && iVar1 != 0) {
         uint32_t off = 0;
         do {
-            ((void (*)(int, int))*(int*)(*msgSrv + 0x24))(
-                iVar1, *(int*)(0x0145f8e0 + off));
+            vc2<void, int, int>(msgSrv, 0x24, iVar1, *(int*)(0x0145f8e0 + off));
             off += 4;
         } while (off < 0x10);
     }
@@ -403,21 +448,24 @@ SavedGameString* SavedGamePath::GetSavedGamePath(SavedGameString* out)
     return out;
 }
 
-// ===========================================================================
-// @ 0x00b275a0  validate a saved-game file, reporting via the command string
-// ===========================================================================
-void ValidateSavedGameFile(void* self, void* a2, void* a3)
+static inline void FreeSavedGameString(const SavedGameString& str)
 {
-    uint8_t* p = (uint8_t*)self;
-    int* out1 = (int*)a2;
-    int* out2 = (int*)a3;
-    uint32_t local_ab0 = 0, local_aac = 0, local_aa8 = 0;
-    uint32_t flags = 0;
+    unsigned bytes = (unsigned)((char*)str.capacity - (char*)str.begin) & 0xfffffffeu;
+    if ((int)bytes > 2 && str.begin != 0)
+        operator_delete__(str.begin);
+}
 
-    // build the full saved-game path into a wide string
-    RangeInitialize(p, 0);
+// ===========================================================================
+// @ 0x00b275a0  validate a saved-game file, reporting its version through out1 / out2
+// ===========================================================================
+bool SavedGamePath::ValidateSavedGameFile(const wchar_t* name, uint32_t* out1, uint32_t* out2)
+{
+    SavedGameString nameStr;
+    nameStr.begin = 0; nameStr.end = 0; nameStr.capacity = 0;
+    nameStr.RangeInitialize(name);
+
     void* local_aa0 = 0; void* local_a9c = 0; int local_a98 = 0;
-    ((SavedGamePath*)p)->GetSavedGamePath((SavedGameString*)&local_aa0);
+    GetSavedGamePath((SavedGameString*)&local_aa0);
     void* src = local_aa0;
     int len = ((int)local_a9c - (int)local_aa0) >> 1;
 
@@ -430,83 +478,81 @@ void ValidateSavedGameFile(void* self, void* a2, void* a3)
     if (norm != &buf)
         ((WStringFwd*)(*(void**)norm))->Assign(*(void**)norm,
                                               *(void**)((char*)norm + 4));
-    if (norm != 0)
-        operator_delete__(norm);
 
     if (File_Exists(buf) == 0) {
         *out1 = 0;
         *out2 = 0;
         if (src) operator_delete__(src);
-        flags = local_aa8 - local_ab0;
-        if (flags > 2 && local_ab0 != 0)
-            operator_delete__((void*)local_ab0);
-        return;
+        FreeSavedGameString(nameStr);
+        return false;
     }
 
     void* pHdr = ZoneObject_New(0x388, "Simulator", 0, 0, 0, 0);
-    int res = 0;
+    DatabasePackedFile* res = 0;
     if (pHdr != 0) {
-        res = (int)DatabasePackedFile_Ctor(pHdr, 0, 0);
+        res = ((DatabasePackedFile*)pHdr)->Construct(0, 0);
         if (res != 0)
-            (*(void(**)(int))*(int*)(res + 4))(res);
+            vc0<void>((char*)res + 4, 0);
     }
     void* pDb = ZoneObject_New(0x24, "Simulator", 0, 0, 0, 0);
-    int* piVar9 = 0;
+    cObjectDatabase* piVar9 = 0;
     if (pDb != 0) {
-        piVar9 = (int*)cObjectDatabase_Ctor(pDb, (void*)res);
+        piVar9 = ((cObjectDatabase*)pDb)->Construct(res);
         if (piVar9 != 0)
-            (*(void(**)(int*))*piVar9)(piVar9);
+            vc0<void>(piVar9, 0);
     }
-    (*(void(**)(void))(piVar9[1] + 4))();
-    (*(void(**)(int*, wchar_t*))(*(int*)(piVar9 + 1) + 0x2c))(piVar9 + 1, buf);
-    char ok = (*(char(**)(int*, int, int))(*piVar9 + 0x3c))(piVar9, 1, 0);
+    void* sub = (char*)piVar9 + 4;
+    vc0<void>(sub, 4);
+    vc1<void, wchar_t*>(sub, 0x2c, buf);
+    char ok = vc2<char, int, int>(piVar9, 0x3c, 1, 0);
+    bool valid = false;
     if (ok != 0) {
-        void* local_a8c = 0, *local_a88 = 0;
-        FUN_00693cd0(piVar9, &local_a88, &local_a88, &local_a88);
-        int serial = (int)local_a8c;
-        char sz[0x20];
-        cVarListSerializer_Ctor(sz, &local_a8c, &g_dat_1568b08, 0x1a0d26);
-        cVarListSerializer_Serialize(sz, (void*)serial);
-        FUN_00693900();
-        (*(void(**)(void))(piVar9[1] + 0x1c))();
-        (*(void(**)(void))(piVar9[1] + 8))();
-        *out2 = (int)0x0145fa98;
-        *out1 = (int)0x0145faa8;
-        uint32_t r = (uint32_t)*out1;
-        (*(void(**)(int*))*piVar9)(piVar9);
+        C3Cursor c3;
+        c3.ctorA(piVar9, g_1897c18, g_1897c18, g_1897c18);
+        void* serial = c3.stream;
+        SaveHeaderTarget hdr = {};
+        char sz[0x40];
+        ((cVarListSerializer*)sz)->Construct(&hdr, &g_dat_1568b08, 0x1a80d26);
+        ((cVarListSerializer*)sz)->Serialize(serial);
+        c3.Destroy();
+        vc0<void>(sub, 0x1c);
+        vc0<void>(sub, 8);
+        *out1 = hdr.major;
+        *out2 = hdr.minor;
+        valid = *out1 >= 0x21;
+        vc0<void>(piVar9, 4);
         if (res != 0)
-            (*(void(**)(int))*(int*)(res + 4))(res);
+            vc0<void>((char*)res + 4, 4);
         if (src) operator_delete__(src);
-        flags = local_aa8 - local_ab0;
-        if (flags > 2 && local_ab0 != 0)
-            operator_delete__((void*)local_ab0);
-        return;
+        FreeSavedGameString(nameStr);
+        return valid;
     }
     *out1 = 0;
     *out2 = 0;
-    (*(void(**)(int*))*piVar9)(piVar9);
+    vc0<void>(piVar9, 4);
     if (res != 0)
-        (*(void(**)(int))*(int*)(res + 4))(res);
+        vc0<void>((char*)res + 4, 4);
     if (src) operator_delete__(src);
-    flags = local_aa8 - local_ab0;
-    if (flags > 2 && local_ab0 != 0)
-        operator_delete__((void*)local_ab0);
+    FreeSavedGameString(nameStr);
+    return false;
 }
 
 // ===========================================================================
 // @ 0x00b279e0  (large) load saved game from stream
 // ===========================================================================
-void LoadSavedGameStream(void* self, void* a2)
+void SavedGamePath::LoadSavedGameStream(const wchar_t* name)
 {
-    uint8_t* p = (uint8_t*)self;
-    int local_adc = 0;
+    uint32_t local_adc = 0;
     uint32_t local_ae0 = 0;
 
-    ValidateSavedGameFile(p, &local_adc, &local_ae0);
+    ValidateSavedGameFile(name, &local_adc, &local_ae0);
 
-    RangeInitialize(p, 0);
+    SavedGameString nameStr;
+    nameStr.begin = 0; nameStr.end = 0; nameStr.capacity = 0;
+    nameStr.RangeInitialize(name);
+
     void* local_aa0 = 0; void* local_a9c = 0; int local_a98 = 0;
-    ((SavedGamePath*)p)->GetSavedGamePath((SavedGameString*)&local_aa0);
+    GetSavedGamePath((SavedGameString*)&local_aa0);
     void* src = local_aa0;
     int len = ((int)local_a9c - (int)local_aa0) >> 1;
 
@@ -519,56 +565,54 @@ void LoadSavedGameStream(void* self, void* a2)
     if (norm != &buf)
         ((WStringFwd*)(*(void**)norm))->Assign(*(void**)norm,
                                               *(void**)((char*)norm + 4));
-    if (norm != 0)
-        operator_delete__(norm);
 
     void* pHdr = ZoneObject_New(0x388, "Simulator", 0, 0, 0, 0);
-    int res = 0;
+    DatabasePackedFile* res = 0;
     if (pHdr != 0) {
-        res = (int)DatabasePackedFile_Ctor(pHdr, 0, 0);
-        local_adc = res;
+        res = ((DatabasePackedFile*)pHdr)->Construct(0, 0);
+        local_adc = (uint32_t)res;
         if (res != 0)
-            (*(void(**)(int))*(int*)(res + 4))(res);
+            vc0<void>((char*)res + 4, 0);
     }
     void* pDb = ZoneObject_New(0x24, "Simulator", 0, 0, 0, 0);
-    int* piVar6 = 0;
+    cObjectDatabase* piVar6 = 0;
     if (pDb != 0) {
-        piVar6 = (int*)cObjectDatabase_Ctor(pDb, (void*)res);
+        piVar6 = ((cObjectDatabase*)pDb)->Construct(res);
         if (piVar6 != 0)
-            (*(void(**)(int*))*piVar6)(piVar6);
+            vc0<void>(piVar6, 0);
     }
-    int* piVar1 = piVar6 + 1;
-    (*(void(**)(void))(piVar6[1] + 4))();
-    (*(void(**)(int*, wchar_t*))(*(int*)piVar1 + 0x2c))(piVar1, buf);
-    (*(void(**)(int*, int, int))(*piVar6 + 0x3c))(piVar6, 1, 0);
+    void* piVar1 = (char*)piVar6 + 4;
+    vc0<void>(piVar1, 4);
+    vc1<void, wchar_t*>(piVar1, 0x2c, buf);
+    vc2<char, int, int>(piVar6, 0x3c, 1, 0);
 
-    void* local_a8c = 0, *local_a88 = 0;
-    FUN_00693cd0(piVar6, &local_a88, &local_a88, &local_a88);
-    int serial = (int)local_a8c;
+    C3Cursor c3;
+    c3.ctorA(piVar6, g_1897c18, g_1897c18, g_1897c18);
+    void* serial = c3.stream;
+    SaveHeaderTarget hdr = {};
     char sz[0x40];
-    cVarListSerializer_Ctor(sz, &local_a8c, &g_dat_1568b08, 0x1a0d26);
-    cVarListSerializer_Serialize(sz, (void*)serial);
+    ((cVarListSerializer*)sz)->Construct(&hdr, &g_dat_1568b08, 0x1a80d26);
+    ((cVarListSerializer*)sz)->Serialize(serial);
 
-    uint32_t packed = ((uint32_t)(unsigned long)local_a88 << 16) |
-                      (uint32_t)(unsigned long)local_a8c;
-    FUN_00692ec0(packed);
-    FUN_00692ea0();
-    void* pm = FUN_00b3d230();
-    FUN_00d414e0((int)pm);
+    uint32_t packed = (hdr.major << 16) | hdr.minor;
+    c3.FUN_00692ec0(packed);
+    c3.FUN_00692ea0();
+    GetCreatureModeMgr()->FUN_00d414e0(name);
 
-    char ok = (*(char(**)(int*, uint32_t))(*piVar6 + 0x20))(piVar6, packed);
+    char ok = vc1<char, uint32_t>(piVar6, 0x20, packed);
     if (ok != 0) {
         int* piVar7 = (int*)PropertyManager();
         (*(char(**)(int*, uint32_t, void*))(*piVar7 + 0x2c))(piVar7, 0xbb3685dc, 0);
         void* nm = (void*)FUN_00b3d230();
         (*(void(**)(void*, void*))(*(int*)nm + 0x4c))(nm, src);
-        FUN_00693900();
+        c3.Destroy();
     }
-    FUN_00693900();
-    (*(void(**)(void))(*piVar1 + 0x1c))();
-    (*(void(**)(void))(*piVar1 + 8))();
-    (*(void(**)(int*))(*piVar6))(piVar6);
+    c3.Destroy();
+    vc0<void>(piVar1, 0x1c);
+    vc0<void>(piVar1, 8);
+    vc0<void>(piVar6, 4);
     if (res != 0)
-        (*(void(**)(int))*(int*)(res + 4))(res);
+        vc0<void>((char*)res + 4, 4);
     if (src) operator_delete__(src);
+    FreeSavedGameString(nameStr);
 }
