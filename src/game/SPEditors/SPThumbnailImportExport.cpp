@@ -1424,17 +1424,6 @@ namespace UpdateThumb {
 ResourceManager* GetManager_s005f_b430();           // 0x0067dcd0
 }
 namespace UpdateThumb {
-class FileStream_s005f_b430 {
- public:
-    char mStorage[0x238];
-    FileStream_s005f_b430(const wchar_t* place);    // 0x00931e10, ret 4
-    int  AddRef();                       // 0x009317b0
-    bool Open(int a, int b, int c, int d);  // 0x009318f0, ret 0x10
-    void Close();                        // 0x00931a70
-    ~FileStream_s005f_b430();                       // 0x00931e70
-};
-}
-namespace UpdateThumb {
 struct PathBuilder {                     // thiscall(0) at 0x00414e10
     int GetField78();                    // 0x00414e10, [this+0x78]
 };
@@ -1891,16 +1880,6 @@ namespace IN {
 void FUN_006ac0a0(int a, void* p);
 }
 namespace IN {
-struct FileStream {
-  void* vptr; char pad[0x21c - 4];
-  FileStream(const wchar_t* path);                  // 0x00931e10
-  void AddRef();                                    // 0x009317b0
-  bool Open(int a, int b, int c, int d);            // 0x009318f0
-  void Close();                                     // 0x00931a70
-  ~FileStream();                                    // 0x00931e70
-};
-}
-namespace IN {
 static wchar_t sEmptyStr[2];
 }
 namespace IN {
@@ -1952,7 +1931,7 @@ struct cImportExportCtor : IHandlerBase8 {
   unsigned char mFlag184;                      // +0x184
 
   cImportExportCtor();                         // 0x005fcf40
-  bool CreateKey(IN::FileStream* s, IN::ImpInfo* info, IN::IRefObj** pp);   // 0x005fbb00
+  bool CreateKey(EA::IO::FileStream* s, IN::ImpInfo* info, IN::IRefObj** pp);   // 0x005fbb00
   unsigned char ScanForImports();              // 0x005fd0a0
   bool Init(unsigned char useFirst);           // 0x005fd880
   bool ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut);   // 0x005fc330
@@ -3138,13 +3117,14 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         {
             eastl::KeyNameMap_s005f_b430::iterator it = range.first;
             do {
-                UpdateThumb::FileStream_s005f_b430 fs((const wchar_t*)((char*)it.mpNode->mValue.second.mpBegin));
-                fs.AddRef();
-                if (fs.Open(2, 2, 1, 0)) {
-                    result = (unsigned char)self->Coder()->Serialize(&fs, 0);
-                    fs.Close();
+                {
+                    EA::IO::FileStream fs((const wchar_t*)((char*)it.mpNode->mValue.second.mpBegin));
+                    fs.AddRef();
+                    if (fs.Open(2, 2, 1, 0)) {
+                        result = (unsigned char)self->Coder()->Serialize(&fs, 0);
+                        fs.Close();
+                    }
                 }
-                fs.~FileStream_s005f_b430();
                 ++it;
             } while (it.mpNode != range.second.mpNode);
         }
@@ -3380,7 +3360,7 @@ bool cImportExportCtor::ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut
   pOut->typeID = (uint32_t)-1;
   pOut->groupID = (uint32_t)-1;
   bool bResult = false;
-  IN::FileStream stream(path);
+  EA::IO::FileStream stream(path);
   stream.AddRef();
   if (stream.Open(1, 3, 1, 0)) {
     IN::PollenModule* pollen = IN::GetPollenModule();

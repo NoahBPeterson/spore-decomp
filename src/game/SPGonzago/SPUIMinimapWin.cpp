@@ -276,6 +276,7 @@ struct ObjC {                     // 0x24 bytes, ref-counted pointer at 0x14
 
     ObjC* FUN_00e0bdc0(const ObjC& o);                 // 0x00e0bdc0
 };
+struct cIconNode;
 struct cSPUIMinimapWin {
     void* mp000;                                       // 0x000
     void* mpObj4;                                      // 0x004  object (vtable at +4)
@@ -295,7 +296,11 @@ struct cSPUIMinimapWin {
     char  pad25C[0x280 - 0x25c];
     u8    mBytes280[0x84];                             // 0x280
     float mVec304[3];                                  // 0x304
-    char  pad310[0x338 - 0x310];
+    char  pad310[0x324 - 0x310];
+    cIconNode* mpFirstIcon;                            // 0x324  first node of the icon tree
+    char  pad328[8];
+    u32   mIconCount;                                  // 0x330
+    char  pad334[0x338 - 0x334];
     float mVec338[3];                                  // 0x338  icon position
     float mVec344[3];                                  // 0x344
     float mF350;                                       // 0x350
@@ -310,6 +315,15 @@ struct cSPUIMinimapWin {
     u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
     void  ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4); // 0x00e0bf40
+    void FUN_00e0f050();
+    void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
+    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
+    ~cSPUIMinimapWin();
+    bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
+    bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
+    void FUN_00e0fb90(uint32_t mask);
+    void CRG_Minimap();
+    void FUN_00e0ff80();
 };
 // ---- items of slice s00e0b350 end
 
@@ -814,24 +828,6 @@ public:
     int32_t         mCount;                              // +0x14
 
     void FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode);
-};
-class cSPUIMinimapWin_s00e0_f050 {
-public:
-    void FUN_00e0f050();
-    void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
-    void FUN_00e0f1a0();
-    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
-    ~cSPUIMinimapWin_s00e0_f050();
-    bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
-    bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
-    void FUN_00e0fb90(uint32_t mask);
-    void CRG_Minimap();
-    void FUN_00e0ff80();
-
-    uint8_t         pad000[0x324];                       // +0x000 .. +0x323
-    cIconNode*      mpFirstIcon;                         // +0x324
-    uint8_t         pad328[8];                           // +0x328 .. +0x32f
-    uint32_t        mIconCount;                          // +0x330
 };
 // ---- items of slice s00e0f050 end
 
@@ -3227,12 +3223,12 @@ bool MinimapWin::Init()
 }
 
 // @ 0x00e0f050
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f050()
+void __thiscall cSPUIMinimapWin::FUN_00e0f050()
 {
 }
 
 // @ 0x00e0f100
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4)
+void __thiscall cSPUIMinimapWin::FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4)
 {
     cMinimapOverlay* self = (cMinimapOverlay*)this;
     Vec2 uv;
@@ -3257,17 +3253,17 @@ void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
 }
 
 // @ 0x00e0f2c0
-void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
+void __thiscall cSPUIMinimapWin::draw_civilization_borders()
 {
 }
 
 // @ 0x00e0f810
-cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
+cSPUIMinimapWin::~cSPUIMinimapWin()
 {
 }
 
 // @ 0x00e0fb50
-bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveAllIcons()
+bool __thiscall cSPUIMinimapWin::RemoveAllIcons()
 {
     bool ok = true;
     while (mIconCount > 0) {
@@ -3284,18 +3280,18 @@ bool __thiscall cSPUIMinimapWin_s00e0_f050::RemoveAllIcons()
 }
 
 // @ 0x00e0fb90
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0fb90(uint32_t mask)
+void __thiscall cSPUIMinimapWin::FUN_00e0fb90(uint32_t mask)
 {
     (void)mask;
 }
 
 // @ 0x00e0fc90
-void __thiscall cSPUIMinimapWin_s00e0_f050::CRG_Minimap()
+void __thiscall cSPUIMinimapWin::CRG_Minimap()
 {
 }
 
 // @ 0x00e0ff80
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0ff80()
+void __thiscall cSPUIMinimapWin::FUN_00e0ff80()
 {
 }
 

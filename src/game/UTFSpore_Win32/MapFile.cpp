@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/MapFile.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/FileStream.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/map.h"
@@ -29,16 +30,7 @@ namespace {
 const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
-// ---- EA::IO::FileStream (virtual dtor and Read; ctor/Open/GetSize/Close are plain thiscall).
-struct FileStream {
-    FileStream(const wchar_t* path);                          // 0x00931e10
-    virtual ~FileStream();                                    // 0x00931e70
-    virtual int Read(void* dst, unsigned size);               // 0x00931ce0
-    bool Open(int access, int create, int sharing, int usage);  // 0x009318f0
-    unsigned GetSize();                                       // 0x00931b70
-    bool Close();                                             // 0x00931a70
-    char pad[0x228];
-};
+using EA::IO::FileStream;
 
 // ---- eastl::vector<unsigned char> (fill constructor, inlined dtor test).
 struct ByteVector {
