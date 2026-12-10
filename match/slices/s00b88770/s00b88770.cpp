@@ -325,15 +325,15 @@ bool cPlanetModel::RayCellNormal(const Vec3* dir, float maxDist, Vec3* out)
         for (int u = r->uBegin; u < r->uEnd; ++u) {
             for (int v = r->vBegin; v < r->vEnd; ++v) {
                 if ((int)mpCells[(r->face * 128 + u) * 128 + v] < 0) {
-                    unsigned axes = (unsigned)(r->face >> 1) * 4;
+                    const unsigned char* axes = &g_faceAxes[(unsigned)(r->face >> 1) * 4];
                     float fv = ((float)v + 0.5f) * 0.015625f - 1.0f;
                     float fu = ((float)u + 0.5f) * 0.015625f - 1.0f;
                     float t = 1.0f / (float)sqrt(fu * fu + fv * fv + 1.0f);
                     float s = (r->face & 1) ? -t : t;
                     float pt[3];
-                    pt[g_faceAxes[axes + 0]] = s * fv;
-                    pt[g_faceAxes[axes + 1]] = t * fu;
-                    pt[g_faceAxes[axes + 2]] = s;
+                    pt[axes[0]] = s * fv;
+                    pt[axes[1]] = t * fu;
+                    pt[axes[2]] = s;
                     float dx = c[0] - pt[0];
                     float dy = c[1] - pt[1];
                     float dz = c[2] - pt[2];

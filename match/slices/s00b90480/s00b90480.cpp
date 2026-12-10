@@ -442,12 +442,11 @@ bool FUN_00b90d70(int* param_1, int param_2, float param_3)
     float fVar8 = fVar4;
     if ((param_1[2] & 1U) != 0)
         fVar8 = -fVar4;
-    unsigned char bVar2 = kCellBasis[iVar1 * 4 + 1];
-    unsigned char bVar3 = kCellBasis[iVar1 * 4 + 2];
+    const unsigned char* basis = &kCellBasis[iVar1 * 4];
     float local_c[3];
-    local_c[kCellBasis[iVar1 * 4]] = fVar8 * fVar6;
-    local_c[bVar2] = fVar4 * fVar7;
-    local_c[bVar3] = fVar8;
+    local_c[basis[0]] = fVar8 * fVar6;
+    local_c[basis[1]] = fVar4 * fVar7;
+    local_c[basis[2]] = fVar8;
     float fVar6b = (float)fabs((double)(((double)local_c[1] + (double)local_c[0]) * 0.0 + (double)local_c[2]));
     float fVar5 = (float)cos((double)((90.0f - param_3) * 0.017453292f));
     return fVar5 > fVar6b;
@@ -532,15 +531,15 @@ void Model90EA0::F(float* param_2, float param_3, float param_4, float param_5)
                                 if ((uVar4 & 7) == 0) {
                                     float fVar11 = (((float)iVar6c + 0.5f) * (1.0f / (float)iVar3)) * 2.0f - 1.0f;
                                     fVar10 = (((float)iVar8 + 0.5f) * (1.0f / (float)iVar3)) * 2.0f - 1.0f;
-                                    int iVar3b = ((int)uVar2 >> 1) * 4;
+                                    const unsigned char* basis3 = &kCellBasis[((int)uVar2 >> 1) * 4];
                                     fVar9 = 1.0f / (float)sqrt((double)((fVar10 * fVar10 + fVar11 * fVar11) + 1.0f));
                                     fVar12 = fVar9;
                                     if ((uVar2 & 1) != 0)
                                         fVar12 = -fVar9;
                                     float local_8c[4];
-                                    local_8c[kCellBasis[iVar3b]] = fVar12 * fVar10;
-                                    local_8c[kCellBasis[iVar3b + 1]] = fVar9 * fVar11;
-                                    local_8c[kCellBasis[iVar3b + 2]] = fVar12;
+                                    local_8c[basis3[0]] = fVar12 * fVar10;
+                                    local_8c[basis3[1]] = fVar9 * fVar11;
+                                    local_8c[basis3[2]] = fVar12;
                                     fVar9 = ((local_8c[2] - local_a8) * (local_8c[2] - local_a8) +
                                              (local_8c[1] - local_ac) * (local_8c[1] - local_ac)) +
                                             (local_8c[0] - local_b0) * (local_8c[0] - local_b0);
