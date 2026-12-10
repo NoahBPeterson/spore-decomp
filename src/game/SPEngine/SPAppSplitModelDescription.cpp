@@ -1,5 +1,6 @@
 // src/game/SPEngine/SPAppSplitModelDescription.cpp -- Spore split-model kernel and controller ArgScript descriptions.
 
+#include <new>
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "EA/IO/IStream.h"
@@ -164,6 +165,10 @@ union KernelDataPtr {
 
 }  // namespace
 
+// the block command base members, as free thiscall-shaped functions in the global namespace so their retail addresses are named
+void __fastcall BaseOnRegister_0083c780(void* self, int dummy, EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);   // 0x0083c780
+void __fastcall SetUserData_00fd9450(void* self, int dummy, void* data);   // 0x00fd9450
+
 struct cSafeDynamicKernelStorage {
     int mKernelType;                    // +0x0
     KernelDataPtr mKernelData;          // +0x4
@@ -289,21 +294,21 @@ void SplitControllerSysGui();                                       // 0x00c2e4e
 void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
     mpEffectsParser = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
-    BaseOnRegister(parser, state);
-    SetUserData(&mUnused34);
+    BaseOnRegister_0083c780(this, 0, parser, state);
+    SetUserData_00fd9450(this, 0, &mUnused34);
     EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
     block->RegisterCommand(gCmdKeySplitKernelType,
-        new ("ArgScript/SplitModelKernelType", 0, 0, 0, 0) cSplitModelKernelTypeCommand());
+        new (EAllocSwarm(sizeof(cSplitModelKernelTypeCommand), "ArgScript/SplitModelKernelType", 0, 0, 0, 0)) cSplitModelKernelTypeCommand());
     block->RegisterCommand(gCmdKeySplitKernelOffset,
-        new ("ArgScript/SplitModelKernelOffset", 0, 0, 0, 0) cSplitModelKernelOffsetCommand());
+        new (EAllocSwarm(sizeof(cSplitModelKernelOffsetCommand), "ArgScript/SplitModelKernelOffset", 0, 0, 0, 0)) cSplitModelKernelOffsetCommand());
     block->RegisterCommand(gCmdKeySplitKernelRadius,
-        new ("ArgScript/SplitModelKernelRadius", 0, 0, 0, 0) cSplitModelKernelRadiusCommand());
+        new (EAllocSwarm(sizeof(cSplitModelKernelRadiusCommand), "ArgScript/SplitModelKernelRadius", 0, 0, 0, 0)) cSplitModelKernelRadiusCommand());
     block->RegisterCommand(gCmdKeySplitKernelNormal,
-        new ("ArgScript/SplitModelKernelNormal", 0, 0, 0, 0) cSplitModelKernelNormalCommand());
+        new (EAllocSwarm(sizeof(cSplitModelKernelNormalCommand), "ArgScript/SplitModelKernelNormal", 0, 0, 0, 0)) cSplitModelKernelNormalCommand());
     block->RegisterCommand(gCmdKeySplitKernelDirection,
-        new ("ArgScript/SplitModelKernelDirection", 0, 0, 0, 0) cSplitModelKernelDirectionCommand());
+        new (EAllocSwarm(sizeof(cSplitModelKernelDirectionCommand), "ArgScript/SplitModelKernelDirection", 0, 0, 0, 0)) cSplitModelKernelDirectionCommand());
     block->RegisterCommand(gCmdKeySplitKernelOrigin,
-        new ("ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0) cSplitModelKernelOriginCommand());
+        new (EAllocSwarm(sizeof(cSplitModelKernelOriginCommand), "ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0)) cSplitModelKernelOriginCommand());
 }
 
 // @ 0x007e0110
@@ -324,7 +329,7 @@ void SplitModelKernelDestroy()
 void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
 {
     if (!atEnd) {
-        cMapDescription* desc = new ("Swarm", 0, 0, 0, 0) cMapDescription();
+        cMapDescription* desc = new (EAllocSwarm(sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
         mpEffectsParser->InstallDescription(mName.mpBegin, 0x29, desc);
     }
 }
