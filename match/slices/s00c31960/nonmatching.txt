@@ -8,6 +8,4 @@
 00c322f0 FAIL 5/5 valid inputs mismatched (execution); large empire/economy update; multiple thiscall helper ABI reconstructions and register allocation (595 vs 800 bytes)
 00c32610 UNSUPPORTED 0/400 valid inputs (fault(read) 383, fault(write) 17); turret-health / property lookup; property-manager thiscall chain arg ABI mismatch (101 vs 147 bytes)
 00c326b0 WEAK 342 valid inputs (need 200), 16.9% coverage; UFO/empire lookup path; thiscall arg plumbing and register scheduling (206 vs 236 bytes)
-00c327a0 FAIL 5/141 valid inputs mismatched (execution); remove-by-id from mEnemies; loop shape (index vs pointer) and thiscall friend ABI (169 vs 134 bytes)
-00c32830 FAIL 5/108 valid inputs mismatched (execution); remove-by-id from mAllies; loop shape (index vs pointer) and thiscall friend ABI (169 vs 134 bytes)
 00c328c0 WEAK 400 valid inputs (need 200), 59.4% coverage; empire flag removal + list cleanup; just under 60% coverage threshold; thiscall helper ABI (166 vs 190 bytes)

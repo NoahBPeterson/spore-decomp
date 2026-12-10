@@ -3,4 +3,3 @@
 00bbea40 158 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/35 valid mismatched; vcall addRef sret + FUN_00bbd1f0 call shape
 00bbecc0 322 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first ecx untouched by original
 00bbee30 512 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first eax
-00bbf1f0 114 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first xmm1 untouched by original

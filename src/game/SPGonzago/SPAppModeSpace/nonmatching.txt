@@ -3,9 +3,7 @@
 00fdb0c0 223 FUN_00fdb0c0: size 360 vs 320; equiv WEAK (400 valid, coverage 16.7% < 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00fdb330 670 FUN_00fdb330: size 985 vs 918; equiv WEAK (244 valid, coverage 40.8% < 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00fdba50 249 TransitionFromCivToSpace: size 454 vs 413; equiv WEAK (220 valid, coverage 16.0% < 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00fdbd60 71 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) space-game bring-up; the effects reset, gonzago world, starmap manager and terrain lookups are unresolved so the bounds vector and the mode switch collapse; equiv UNSUPPORTED (unresolved space services) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00fdbf90 198 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) space achievement sweep; the empire item walk, the property keys and the inventory add are unresolved so the nested key tests collapse; equiv UNSUPPORTED (unresolved property and inventory services) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00fdc240 110 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) new-game planet load; the planet view creation, the model view switch and the star record selection are unresolved; equiv UNSUPPORTED (unresolved planet services) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00fdc800 100 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) editor-to-planet transition; the planet view creation, the message post and the three context arms are unresolved; equiv UNSUPPORTED (unresolved transition services) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00fdcee0 563 PreGameModeTransition: size 794 vs 797; equiv UNSUPPORTED (only 0/400 inputs valid; fake-arity=394, fault(read)=4, fault(write)=2) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00fdd200 212 FUN_00fdd200: size 277 vs 282; equiv WEAK (275 valid, coverage 49.0% < 60%) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

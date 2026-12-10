@@ -1,4 +1,3 @@
 # complete behaviourally-equivalent source, not byte-exact (yet)
 # slice s006ad5c0 (resource manager / LRU cache module)
 # flags "/O2 /MD /Gy /EHsc /TP"; diff byte counts from `run_all.py`
-006ae060   39  4-IID test: cl 15 emits a linear compare chain instead of the original median tree

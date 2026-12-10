@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPAudio/SPAudioMixMode.cpp  ?Ctor1@Prim@@QAEPAU1@XZ  00ea5830  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include

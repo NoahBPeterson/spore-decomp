@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-006ac0a0 35 cache-type setter via vtable+0xc: complete; vtable call shape differs
-006ac0d0 34 cache-type getter: complete; division/compare schedule differs
 006ac630 90 schedule: OnRegister: refcount add arm (jmp), release arm (dec ecx/jne) and callback loop shape differ; retail evaluates the loop count from [n+8]-[n+4] and keeps the vector as the push-source (ours hoists the bucket check and uses sar before the bound test), 176 vs 177 bytes; stores are identical flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ac7d0 83 schedule: Registry::ClearAll: complete; retail peels the 64-bit zero scan (`add edi,4; cmp [edi],esi; jne` then `add edi,4; cmp [edi],0; je`), reads ebx->0x10/0x14 inside the loop and takes its end sentinel from the live map at the loop head; ours emits the flat do/while + cached eax form (94 vs 105 bytes); ebp/ebx rotation follows from the peeling flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ac840 102 Registry::Lookup: complete; EH state/guard layout differs; difftest WEAK after fixing the spin-lock this pointer (AcquireShared/Exclusive are methods of the lock at Registry+0x48, not of Registry) flags: /O2 /MD /Gy /EHsc /TP /GS-

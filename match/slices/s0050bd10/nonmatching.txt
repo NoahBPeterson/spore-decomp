@@ -1,1 +1,0 @@
-0050bd10 26 frame: retail keeps the inlined max() pointers in slots (frame 0x1c); mine frame 0x14

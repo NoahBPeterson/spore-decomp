@@ -3,4 +3,3 @@
 00e2f980  625  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) tuning reload; the property manager lookup and the seven keyed float/int reads are modelled through helper stubs instead of the retail inlined chain; equiv UNSUPPORTED (unresolved property services)
 00e2fcb0  112  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) card frame apply; the three property reads and the variant release are unresolved; equiv UNSUPPORTED (unresolved property services)
 00e30230  871  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) manager update; the six animation stages are modelled but the animator, window and timing helpers are unresolved so the state machine collapses; equiv UNSUPPORTED (unresolved animation services)
-00e30680  154  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) manager reset; the card release loop is modelled but the reset helper and free are unresolved; equiv UNSUPPORTED (unresolved teardown helpers)

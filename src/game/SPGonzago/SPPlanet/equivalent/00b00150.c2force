@@ -1,3 +1,0 @@
-# 0x00b00150: c2's choices that make cl 15.00 build retail's bytes from SPPlanet.cpp (tools/c2force/c2force.py)
-order ?Reset@cSplitSerializer@@QAEXXZ 0 2 < 4 < 5 < 6 < 7 < 8
-order ?Reset@cSplitSerializer@@QAEXXZ 4 1 < 2

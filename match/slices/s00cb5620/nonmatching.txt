@@ -4,4 +4,3 @@
 00cb5d80  114  shared failure epilogue, addss operand order, integer vs x87 orientation copy
 00cb5e10  396  large complex function; register allocation and scheduling diverge throughout
 00cb5fe0  47  pointer load folds to [eax+0x118]; original materializes eax + add eax,imm
-00cb61d0  274  repeated item lookups materialize eax + add eax,imm; large function

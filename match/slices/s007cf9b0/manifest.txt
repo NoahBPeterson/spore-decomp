@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s007cf9b0/s007cf9b0.cpp  ?FUN_007cf9b0@@YIXPADH@Z  007cf9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-

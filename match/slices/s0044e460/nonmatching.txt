@@ -2,4 +2,3 @@
 0044e720  160  GetBounds: inlined Bounds construct/destroy and snap-axis (0x234 base, stride 0x20) handling not reproduced
 0044e830  237  GetBlockType: /Od property-list virtual calls, per-branch ResourceKey frames and hash-ordered locals not reproduced
 0044ea80  778  RefreshLinkedFlag: AutoRefCount reset/assign chains (vtable+4 AddRef, vtable+8 Release) now modelled; the flag test reads mpSocketConnector, not this. Equivalence PASS (317 valid, 90.6% coverage). Not byte-exact: the twice-inlined reset chain and /Od frames differ.
-0044efb0  153  RecursiveFlagC: inlined release chain and /Od frame layout not reproduced

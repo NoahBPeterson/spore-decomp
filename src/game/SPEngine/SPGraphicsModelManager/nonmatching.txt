@@ -17,7 +17,6 @@
 00745f90 181 0x94-byte render/cull record ctor shape differs
 007460b0 352 FilterModelFrustum register allocation differs
 00746b90 233 cModelWorld::ShutdownModel shape/order differs
-00746fc0 140 load-entry destructor shape differs
 007470c0 142 member release sequence shape differs; equiv: WEAK 81.8% cov
 00747270 90 cLoadingModel dtor shape differs; equiv: FAIL 5/5 mismatch (execution)
 00747b70 179 uninitialized_copy of refcounted 0x3c elements shape differs

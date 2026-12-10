@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 0094f2a0 67 BIO_new_file_override: complete (mode string -> (type,flags) map via inline strcmp chain, fs->OpenFile, BIO_ctrl 0x6a, st slots 0x18/0x08); regalloc differs; difftest WEAK (243 valid, 55.5% coverage)
 0094f4d0 308 file_ctrl: complete (switch cmd 1/2/3/8/9/0xb/0xc/0x6a/0x6b/0x6c, 0x80/0x85 aliases, mode-string open path); large jump table, block layout/regalloc differ; difftest WEAK (398 valid, 43.9% coverage)
-0094f870 135 SessionOwner::FindAndRelease: complete (rbtree find on FNV hash key, optional erase, calls DoNukeSubtree); rbtree walk/regalloc differ; difftest WEAK (375 valid, 51.6% coverage)
 0094fb80  121  THREAD_cleanup: complete (clear 5 CRYPTO callbacks, destroy+free each mutex in manager vector, vector clear, return 1); regalloc/order differ; difftest PASS (217 valid, 73.0% coverage)
 0094fed0 202 SSLManager_Init: complete (register SSL mem funcs, THREAD_setup, RAND_seed, build SSL_CTX, set ciphers/verify/purpose/tmp_dh); large OpenSSL control flow, regalloc differ; difftest WEAK (269 valid, 7.6% coverage)
 0094f0e0  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py

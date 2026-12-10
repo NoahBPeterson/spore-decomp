@@ -5,7 +5,6 @@
 008dc600  279  PFRecordWrite::OpenTempFile; filename format + CreateTempFile/FileStream codegen differs (equiv UNSUPPORTED: import _time64)
 008dc890  350  PFRecordWrite::WriteRecordToParent chunked write loop; codegen differs (equiv UNSUPPORTED: unresolved stub MemoryStream::GetData)
 008dcab0  161  PFRecordReadIstream::SetPosition seek arithmetic; branch/regalloc differs (equiv PASS)
-008dcb70  104  PFRecordReadIstream::Read; clamp/ReadSpan codegen differs (equiv PASS)
 008dcc80  146  PFRecordRead ctor (copy); InitReadStream inlining + Attach path codegen differs (equiv PASS)
 008dcdc0  178  PFRecordRead ctor (info); InitReadStream inlining codegen differs (equiv PASS)
 008dcea0  414  PFRecordWrite ctor; MemoryStream/FileStream Construct + temp-file open path codegen differs (equiv UNSUPPORTED: unresolved stub MemoryStream SetOption/SetData/GetData)

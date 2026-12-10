@@ -6,7 +6,6 @@
 # checked with tools/difftest/equiv.py (verdicts at the end of this file).  /arch:SSE is
 # mandatory: without it cl 13.10 emits x87 where the original uses movss/mulss/comiss,
 # which changes float-compare semantics, not just byte layout (see papercut note).
-011fd3a0  272  StateCacheApplyPixel: complete; the three indexed-state loops and the two
                 custom-command paths are exact, but the plain-command branch computes
                 `a`/`b` into eax/ecx where the original uses eax/edx, so the scratch value
                 left in ecx at the generated-pointer call differs (see verdict note below)

@@ -3,4 +3,3 @@
 00c05810   477  Simulator::cSPCreatureBase::func58h: complete; equiv UNSUPPORTED (13 unresolved callees); 64-bit timer compare and vtable slot dispatch schedules differ
 00c05a80   384  Simulator::cSPCreatureBase::func5a8h: complete; equiv UNSUPPORTED (6 unresolved callees); XformMsg stack object / vtable arg-passing shape differs
 00c05bf0   253  Simulator::cSPCreatureBase::func5bf0: complete; equiv UNSUPPORTED (1 unresolved callee); branchy rounding (cvtss2si+cvtsi2ss) and global loads differ
-00c06070   197  intrusive pool AllocChunk: complete; equiv FAIL (5/5 mismatch, execution); allocate/append schedule and allocator args differ

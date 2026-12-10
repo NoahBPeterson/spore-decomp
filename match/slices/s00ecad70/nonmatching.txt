@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00ecad70 476  ban-mode update: x87/SSE mix, float spills and loop register assignment differ; equiv UNSUPPORTED: only 0/400 inputs valid (discards: import:GetSystemMetrics=400)
 00ecb150 115  row-find + reset + copy: register schedule differs; equiv UNSUPPORTED: only 0/1200 inputs valid (discards: fault(read)=1200)
-00ecb1f0 601  event/message dispatcher: jump-table and chained virtual-slot call shapes differ; equiv WEAK: 400/400 valid, no mismatches, 6.4% coverage (branch reachability limit is the harness's, not a divergence)
 00ecb7a0 114  slider clamp: needs __asm Min/Max helper shape (not reproduced); equiv FAIL: 5/433 valid inputs mismatched; first: st0
 00ecb830 114  slider clamp: needs __asm Min/Max helper shape (not reproduced); equiv FAIL: 3/1200 valid inputs mismatched; first: st0

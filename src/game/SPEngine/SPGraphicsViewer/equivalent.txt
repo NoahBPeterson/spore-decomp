@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetAspectRatio@cViewer@SP@@QAEXM@Z  007c4b50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetCameraToWorldFromBasis@cViewerOps@@QAEXPAM@Z  007c4d20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

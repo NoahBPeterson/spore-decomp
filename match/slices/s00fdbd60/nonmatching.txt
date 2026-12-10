@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00fdbd60  296  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) space-game bring-up; the effects reset, gonzago world, starmap manager and terrain lookups are unresolved so the bounds vector and the mode switch collapse; equiv UNSUPPORTED (unresolved space services)
 00fdbf90  370  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) space achievement sweep; the empire item walk, the property keys and the inventory add are unresolved so the nested key tests collapse; equiv UNSUPPORTED (unresolved property and inventory services)
-00fdc240  189  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) new-game planet load; the planet view creation, the model view switch and the star record selection are unresolved; equiv UNSUPPORTED (unresolved planet services)
 00fdc800  255  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) editor-to-planet transition; the planet view creation, the message post and the three context arms are unresolved; equiv UNSUPPORTED (unresolved transition services)

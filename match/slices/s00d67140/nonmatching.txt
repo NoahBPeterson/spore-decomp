@@ -38,7 +38,6 @@
 #                the tree re-seed differently.  equiv UNSUPPORTED: 5 unresolved references
 #                (behaviour-stimuli ClearAll, the fight-action reset stub, memcpy, the
 #                handle-release stub and the tree-nuke stub are external).
-00d67410  174  FightAction teardown (creature, ..., FightAction*), the stealth/sprint
 #                variant -- clears the stealth flag, conditionally drops the current
 #                ability object, clears the spatial target, clears the sprint flag and the
 #                behaviour-data block, resets the action, truncates the effect vectors,

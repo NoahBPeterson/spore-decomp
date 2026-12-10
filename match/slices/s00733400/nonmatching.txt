@@ -1,6 +1,5 @@
 00733400    99  COMPLETE vector reserve/zero-fill (0x1c elems); rep-movsd/register scheduling differs. FUN_006fa770 is the vector's thiscall DoAllocate(n,flags) (ret 8); made it a VecHolder member so the caller does not add esp,8 too. [equiv: PASS]
 00733510   149  COMPLETE merge of two keyed ranges; mask load hoisting and memcpy tail differ.
-00733640    84  COMPLETE resource ctor (count + base ctor); no EH unwind frame.
 00733760    75  COMPLETE resource ctor (zero-fill array); no EH unwind frame.
 00733920   230  COMPLETE vector insert with reallocation; EASTL allocator/move helpers and regs differ. equiv: UNSUPPORTED (0/274 valid inputs; faults) after ecx member fix.
 00733a50   911  COMPLETE stream-entry reformat: tags 7/10 = index-remap (mIndexFmt 2..4) or packed-byte4->float4 (scale 1 or 1/255), 8/11 = int16 pair->float2, 9/12 = two int16 pairs->float4; ctor choice, handle Assign and tmp mRC release reproduced; residual diff is cl's EH state machine (cookie stores) and the EAAlloc/mempool call shape. equiv UNSUPPORTED (1 unresolved reference: EAAlloc) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

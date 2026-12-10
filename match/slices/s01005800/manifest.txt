@@ -1,3 +1,4 @@
 # source  symbol  original VA  [flags override]
 slices/s01005800/s01005800.cpp  ?FUN_01006600@@YA_NPAXPAPAX@Z  01006600  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01005800/s01005800.cpp  ?FUN_01006280@@YAPAXPAD00@Z  01006280  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01005800/s01005800_lift.cpp  @FUN_01005800@12  01005800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

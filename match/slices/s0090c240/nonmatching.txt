@@ -5,7 +5,6 @@
 # reproduce them.  Diff counts are masked byte differences against the correctly resolved
 # symbol (tools/matching/chk.py pairs same-size siblings for some of these VAs, so its
 # counts are not used here).  Equiv verdicts are from tools/difftest/equiv.py default inputs.
-0090c240    7  internalSubset: complete.  Every instruction matches the original; the only
                difference is block placement.  cl.exe assigns the minimum switch value
                (XML_TOK_NONE = -4) jump-table slot 0 and emits that case's 7-byte
                `return XML_ROLE_NONE` block last, while the LTCG build emitted it first

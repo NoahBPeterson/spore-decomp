@@ -4,4 +4,3 @@
 00dbf5e0  248  complete  register-ABI applicability callback; 6-arg frame + x87 float helper results [equiv: WEAK]
 00dbf9c0  110  complete  orbit-state builder; x87 float helper results + switch on kind [equiv: WEAK]
 00dbfad0  787  complete  SP::UFO_STRAFE_ATTACK_TARGET_Tick; LTCG register ABI (10 args), whole body reordered [equiv: UNSUPPORTED]
-00dbfe80  365  complete  target reselection; LTCG register ABI, jump-table/vtable slot differences [equiv: UNSUPPORTED]

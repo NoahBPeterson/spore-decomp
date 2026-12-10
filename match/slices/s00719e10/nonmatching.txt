@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0071aa20  189  SP::cMeshBuilder::BeginMesh(): complete; Release now uses _InterlockedDecrement + _InterlockedExchange (dec/jne and xchg), matching the original's interlocked sequence; remaining differences are count-store scheduling/register allocation; difftest PASS 522/600 valid, 100% coverage
 00719e10  -1  cMeshBuilder::EndPrimitive (flush current primitive into its section, fan-triangulate, open batch): complete; register allocation/spill layout differs (1811 B vs 2085 B)

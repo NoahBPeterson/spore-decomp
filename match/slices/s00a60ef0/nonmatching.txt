@@ -8,7 +8,6 @@
 
 
 
-00a61610  voutlet_new       size 162 vs 154, 95 diff. Same early-return restructure as vinlet_new but the inlet_new call has different stack-arg shapes. UNSUPPORTED (pd globals). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#3 esp]
 
 
 

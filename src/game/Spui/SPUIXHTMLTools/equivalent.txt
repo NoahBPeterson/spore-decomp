@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/Spui/SPUIXHTMLTools.cpp  ??0cDataURI@@QAE@PB_W@Z  008371e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIXHTMLTools.cpp  ?Init@BoolVec@@QAEPAU1@ABU1@@Z  00836850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIXHTMLTools.cpp  ?Swap@RawFixed@@QAEXAAU1@@Z  00836a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIXHTMLTools.cpp  ?FindByExt@ResFinder@@QAEIPA_W@Z  00836740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -32,7 +32,6 @@
                flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
                cmd-list head/mutex in ebx/esi across both Lock() calls, ours re-loads them.
                flags /O2 /MD /Gy /EHsc /TP
-0112c880 225  System::shutdown: complete teardown (command enqueue, pump loop, voice release);
                the loop bodies use different registers than the original's /GL allocation.
                flags /O2 /MD /Gy /EHsc /TP
 0112c9e0 387  System::CreateInstance: full constructor reconstructed (allocator dispatch,

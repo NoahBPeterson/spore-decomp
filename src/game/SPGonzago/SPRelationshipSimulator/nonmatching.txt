@@ -6,6 +6,5 @@
 00d03b10 11 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 11 bytes - subtree release; only the hoisting of the node's sub-object address (lea before the child test instead of inside the loop) differs.
 00d05560 63 map-key erase; MSVC assigns this to esi and end to edi (original keeps this in edi, end in esi); block layout of the p==end||key<p->key test differs, 100 vs 109 bytes
 00d05d90 5 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 656 bytes - RecordEvent sink not reconstructed.
-00d03b80  -  other: complete body written for the linked build (same calls, stores and branches as retail); remaining byte differences are scheduling or register choices
 00d06400  -  other: complete body written for the linked build (same calls, stores and branches as retail); remaining byte differences are scheduling or register choices
 00d06920  -  other: complete body written for the linked build (same calls, stores and branches as retail); remaining byte differences are scheduling or register choices

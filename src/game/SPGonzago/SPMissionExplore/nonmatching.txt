@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00c50ba0 108 complete: serialize one 0x14 record; not byte-exact (movss + reg tie) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00c50c30 152 complete: cSPMissionExplore::MarkCityVisitedInMiniMap; not byte-exact (frame/inline schedule) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00c50d20 175 complete: find visited-city record within 100 units; not byte-exact (reg/schedule) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 013413f0 426 explore-mission registrar, 9 records (/O2 /MD /Gy /EHsc /TP): body complete; the original keeps only 0x692ca0 in edx (simple esi/edi frame, temp at [esp+8]) while ours hoists three constants, so the prologue, the temp base and every store displacement differ (size 872 vs 918); difftest PASS (400/400 valid, 100% coverage)

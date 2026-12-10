@@ -1,8 +1,6 @@
 # va  diff-bytes  reason
 00c6a6e0 102 Complete egg state machine; residual is SetState scheduling order (mov eax,[esi+0x1f4] before store).
 00c6a7f0 115 logic: e[2]/e[3] were swapped (retail puts ext[3] in e[3] and 0 in e[2]) and FUN_00c89160 was called as __cdecl with self on the stack; it is __thiscall (ecx=self, extents, flag). Residual x87 fabs/faddp ordering. fix1: quick check UNSUPPORTED
-00c6aab0 110 regalloc: cNest::MoveNest; footprint-owner vcall keeps pm in eax and the arg in ecx (retail: pm ecx, vtable eax, arg edx), so ours has an extra mov ecx,eax; loading mpFootprint12c first makes pm ecx but then c2 hoists that load above the third PlanetModel() call (c2force order blocked by mem-anti).
-00c6ae70 81 Complete copy_if filter; residual is iterator/refcount register allocation and ordering.
 00c6b040 567 Complete cEgg::Update hatch path; residual is large scheduling delta across vector/quat temps.
 00c6bf20 382 Vector2 "list"/"type" serializer: retail shares one empty-string path for the name/type wstrings; ours keeps the empty-name branch separate. equiv=UNSUPPORTED (0/400 inputs valid; every input hits import _fcvt) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c6c390 244 list<AutoRefCount> serializer: retail evaluates the empty-list early-out and caches the wstring in a tighter frame. equiv=FAIL (return eax&0xffff 0xc401 vs 1) -- retail leaves a non-zero high byte of eax on return flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

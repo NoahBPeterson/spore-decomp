@@ -19,3 +19,4 @@ slices/s011fd3a0/s011fd3a0.cpp  ?ControllerCreateSimple@@YAPAXPAPAXIII@Z  011fe0
 slices/s011fd3a0/s011fd3a0.cpp  ?ControllerGetTable@@YIPAXPAX@Z  011fe030  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?Bind@Ctl@@QAEHPAX@Z  011fdff0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011fd3a0/s011fd3a0.cpp  ?Advance@Ctl@@QAEXM@Z  011fdc00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011fd3a0/s011fd3a0_lift.cpp  @FUN_011fd3a0@8  011fd3a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

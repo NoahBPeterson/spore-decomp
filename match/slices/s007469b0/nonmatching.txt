@@ -3,7 +3,6 @@
 00746b90 233 cModelWorld::ShutdownModel shape/order differs
 00746cf0 180 cModelManager::DebugPick complete; pick-protocol shape differs (equiv: UNSUPPORTED 0/400 valid)
 00746e50 227 cLoadingModel ctor complete; SEH try-level frame absent (equiv: UNSUPPORTED 5 unresolved globals)
-00746fc0 140 load-entry destructor shape differs
 007470c0 210 member release sequence complete; vtable+4 releases take no stack arg; equiv: PASS 100% cov
 007471f0 110 cLoadingModel::cLoadingModel complete; SEH frame absent (equiv: PASS 100% cov) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
 00747270 178 cLoadingModel dtor complete; SEH frame absent; equiv: PASS 80.3% cov

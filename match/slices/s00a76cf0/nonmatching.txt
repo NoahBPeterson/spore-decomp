@@ -6,4 +6,3 @@
 00a77250  726  EvalVec3: original copies the returned triples through integer registers and reuses one stack temp; ours allocates per-block temps and touches extra xmm regs. Semantics identical. [equiv FAIL 5/5 (xmm3 clobber)]
 00a775a0  538  EvalVec4: same integer-copy/layout difference as EvalVec3. Semantics identical. [equiv FAIL 5/5 (xmm3 clobber)]
 00a77830  706  EvalVec4b: same integer-copy/layout difference as EvalVec3. Semantics identical. [equiv FAIL 5/5 (xmm4 clobber)]
-00a77b70   18  Set: float rect copy uses fld/fstp in the original vs movss in ours; refcount swap matches. [equiv PASS 392 valid, 100.0% cov]

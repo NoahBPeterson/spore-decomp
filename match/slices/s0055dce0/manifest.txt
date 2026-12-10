@@ -1,1 +1,2 @@
 slices/s0055dce0/s0055dce0.cpp  ?FUN_0055ec10@PaintStub@@QAEPAXI@Z  0055ec10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s0055dce0/s0055dce0_lift.cpp  _FUN_0055dce0  0055dce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

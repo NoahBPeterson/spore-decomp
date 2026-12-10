@@ -1,5 +1,4 @@
 00bda200  199  GetCulturalTargetPosition; complete, but the region kind test, planet lookup and the two GetPosition calls are scheduled differently (frame/SSE-vs-x87 and branch layout)
-00bda2f0  139  IsOnCulturalTarget; complete, but branch layout and planet-lookup scheduling differ
 00bda500  121  frame: SerializeCultureTargetInfo; complete, but the cVarListSerializer stack object (0x600+ bytes) has no known retail layout so the frame differs (retail sub esp,0xa18 with the object at +0x10, ours 120 B with no object); giving the struct a padding array makes cl emit a /GS cookie and a different frame, so it needs the real layout
 00bdaae0  129  AssignRefPairRangeBackward; complete, but the backward loop keeps pLast/pDstEnd in memory instead of ebp/esi
 00bdad60  263  cCulturalTarget::RemoveAttacker; complete, but the search and compaction loops differ in register allocation and the tail exception path

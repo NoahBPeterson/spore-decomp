@@ -1,2 +1,0 @@
-# 0x008dee90: c2's choices that make cl 15.00 build retail's bytes from Manager.cpp (tools/c2force/c2force.py)
-order ?DoInsertValueImpl@RbTree@@QAEPAXPAXPAD0D@Z 5 10 < 9

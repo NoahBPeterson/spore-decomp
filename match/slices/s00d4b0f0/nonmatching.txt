@@ -1,1 +1,0 @@
-00d4b0f0 6 schedule: retail stores the 0x9226d7d3 signature local between the two vtable-slot loads of the stream chain (after mov eax,[edx+0x18]); ours stores it before the first call or after the chain

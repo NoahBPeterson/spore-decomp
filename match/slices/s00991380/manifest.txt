@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00991380/s00991380.cpp  _FUN_00991380@8  00991380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -1,4 +1,3 @@
 # va  verdict  notes
 00b64470  UNSUPPORTED  no symbol: the 869-byte convex-vertex-cloud builder was not reconstructed in this pass (only the registry and the two dispatch helpers were added)
-00b64870  WEAK  254 valid inputs (need 200), 50.9% coverage (need 60%): the GetMeshes fail path, the index>=count release path and the ref-vector teardown run identically; coverage stops at the fake mesh-group calls
 00b65250  UNSUPPORTED  no symbol: the 378-byte convex-hull builder was not reconstructed in this pass

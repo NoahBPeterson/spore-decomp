@@ -1,4 +1,3 @@
-00967d80 186 OnModalWindowEnd /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest UNSUPPORTED (fake-arity/fault-read, 0/400 valid)
 009680f0 214 WinComboBox_TransformComponent /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest UNSUPPORTED (fault-read, 0/400 valid)
 00968400 591 Refresh /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL (5/285; component-area layout uncertain)
 009686b0 1241 ShowListBox /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest WEAK (317 valid, 4.0% coverage)

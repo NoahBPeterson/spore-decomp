@@ -17,3 +17,4 @@ slices/s00dbe140/s00dbe140.cpp  ?FUN_00dbefc0@@YAXPAUUfoBehaviour@@@Z  00dbefc0 
 slices/s00dbe140/s00dbe140.cpp  ?FUN_00dbefe0@@YA_NPAUUfoBehaviour@@@Z  00dbefe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00dbe140/s00dbe140.cpp  ?FUN_00dbf000@@YA_NPAUUfoBehaviour@@HHHHPAM@Z  00dbf000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00dbe140/s00dbe140.cpp  ?FUN_00dbf060@@YA_NPAUUfoBehaviour@@@Z  00dbf060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00dbe140/s00dbe140_lift.cpp  @FUN_00dbe140@12  00dbe140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00ea1900 151 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) large asset view constructor; the music object and viewer factories are modelled as external creators instead of the retail inlined constructors; equiv UNSUPPORTED (unresolved construction helpers)
-00ea1c10 497 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) bind windows; the six layout lookups, the area helper and the viewer init are unresolved so the text assignments collapse; equiv UNSUPPORTED (unresolved layout services)
 00ea1f90 126 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) show; the asset data test and the music load path are unresolved so the body reduces to the ref-count swaps; equiv UNSUPPORTED (unresolved asset and music services)

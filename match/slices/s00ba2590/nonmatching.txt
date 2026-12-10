@@ -4,4 +4,3 @@
 00ba31d0   98  hashtable erase: complete; unlink pointer bookkeeping differs
 00ba3550  179  vector assign (stride 16): complete; capacity/overlap branches
 00ba3620  180  vector assign (stride 8): complete; capacity/overlap branches
-00ba36f0  143  PlayerPlanetData array dtor: complete; stride/order of frees

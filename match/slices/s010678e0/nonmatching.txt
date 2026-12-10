@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 01067aa0  160  UpdateToolChargeBar(float): complete; the target keeps the charge fraction in an SSE register (movss/comiss/mulss) while our x87 build reloads the globals per operation. [equiv UNSUPPORTED: unresolved ?FindWindowByID@cGlobalUI@@QAEPAXI@Z]
 01067e70  11  FUN_01067e70: complete; the target schedules `lea edx,&local` one slot before the `local.m1 = 0x2f7d0004` store; our build emits the store first. [equiv WEAK: 115/400 valid (29%), 40.5% coverage]
-01067fb0  178  ToggleSlotsUI: complete; the bool-argument home (`mov byte [esp+N],bl; mov eax,[esp+N]`) and the window vtable-call register order differ from the target (179 vs 197 bytes). [equiv UNSUPPORTED: unresolved ?FindWindowByID@cGlobalUI@@QAEPAXI@Z]
 010684b0  107  Blk28 range copy-construct (out,first,last,dst): complete; the target keeps the begin cursor in the parameter stack slot across the loop and we keep it in a register. [equiv WEAK: 95/400 valid (24%), 25.0% coverage]
 01068530  80  Blk28 fill/copy over `count` elements: complete; the target pre-biases the destination pointer by +0x10 and reuses esi-relative displacements (103 vs 109 bytes). [equiv PASS: 320 inputs, 100.0% coverage]
 01068710  140  Blk28 range assign (first,last,src,srcEnd): complete; same out-of-line early-return layout difference plus `sub` vs `add -,0x28` strength reduction (143 vs 135 bytes). [equiv UNSUPPORTED: 0/400 inputs valid (fault(read)=349, fault(pool-limit)=44, fault(write)=3)]

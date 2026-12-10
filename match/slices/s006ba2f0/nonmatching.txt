@@ -6,4 +6,3 @@
 006baba0  190  XForm2::SetA: complete source, (int,float) temporary matrix build and Matrix3::Assign call schedule differs; equiv PASS 100.0% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast]
 006bac90  205  XForm2::SetB: complete source, (int,int) temporary matrix build and Matrix3::Assign call schedule differs; equiv PASS 100.0% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast]
 006badd0  115  LogManager::LogManager: complete source, field store order/EStrW insert-elide schedule differs (SEH frame omitted; 72 vs 124 bytes); equiv PASS 90.7% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast]
-006bb0b0  180  FUN_006bb0b0: complete source, wide alert/cString formatting path not reproduced; equiv UNSUPPORTED 1 unresolved reference (?EStrW_format) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast]
