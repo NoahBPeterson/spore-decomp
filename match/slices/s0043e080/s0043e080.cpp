@@ -17,4 +17,3 @@ int D_0043e080::FUN_0043e080(int a4)
     *(float*)((char*)a4 + 8) = *(float*)((char*)v_l32 + 8);
     return a4;
 }
-
