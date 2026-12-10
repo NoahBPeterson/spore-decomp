@@ -1509,7 +1509,6 @@ public:
     bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
-    bool FUN_00558bf0(int a, int b);
 };
 }
 namespace SP {
@@ -1659,13 +1658,6 @@ struct CJob70 {
     void AddWeakDependency(int type);                   // 0x006913c0
     unsigned char RestoreContinuation(void* p);         // 0x00564f90
     unsigned char RemoveContinuation(void* p);          // 0x00564fb0
-};
-struct LookupDB70 {
-    void OnIndexComplete();                             // 0x00563e10
-    void FUN_00561cc0();                                 // no-argument thiscall
-    int  FindAssetIndex(const void* key);               // 0x005631e0
-    void DecreasePopulation(int index);                 // 0x00561970
-    void UpdateGroupMembership(int index);              // 0x00561850
 };
 struct VecSet70 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
@@ -2023,6 +2015,14 @@ public:
     bool GetFloatParameterTable(uint32_t paramID, eastl::vector_s0056_1970<float>& values, eastl::vector_s0056_1970<ResourceKey_s0056_1970>& keys);
     bool GetIntParameterTable(uint32_t paramID, eastl::vector_s0056_1970<int>& values, eastl::vector_s0056_1970<ResourceKey_s0056_1970>& keys);
     void ClearExcludedParameter();
+    bool IsKeyMatching(const ResourceKey_s0056_1970& key, const Constraint_s0056_1970& c);
+};
+}
+namespace SP {
+struct LookupDB70 : cSPObjectTemplateDB_s0056_1970 {
+    void OnIndexComplete();                             // 0x00563e10
+    int  FindAssetIndex(const void* key);               // 0x005631e0
+    void UpdateGroupMembership(int index);              // 0x00561850
 };
 }
 // ---- items of slice s00561970 end
@@ -3617,19 +3617,11 @@ namespace SP {
 int __fastcall FUN_005631e0(void* self, int dummy, void* key);   // thiscall: FindAssetIndex(key) -> int
 }
 namespace SP {
-void __fastcall FUN_00562280(void* self, int dummy, void* vec, void* c); // thiscall: FindMatching(&vec, c)
-}
-namespace SP {
 void __fastcall FUN_004769b0(void* self, int dummy, void* first, void* last); // thiscall: SimpleVector::erase
 }
 namespace SP {
-void __fastcall FUN_00561cc0(void* self, int dummy);              // thiscall: no args
-}
-namespace SP {
 struct EcxStubFc {
-    void FUN_0055fed0();
     bool FUN_00560880(void* key, unsigned* out);
-    bool FUN_005608d0(uint32_t* key, void* c);
 };
 }
 namespace SP {
@@ -3785,7 +3777,6 @@ struct DBView {
     UIntSet mPopulation;                                                 // 0x64
     UIntSet mRefill;                                                     // 0x7c
     int  FUN_005631e0(const ResourceKey_s0055_fc10& key);                           // FindAssetIndex
-    void FUN_00561970(uint32_t index);                                   // DecreasePopulation
 };
 }
 namespace SP {
@@ -4326,7 +4317,6 @@ public:
     bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
-    bool FUN_00558bf0(int a, int b);
 };
 }
 namespace SP {
@@ -5895,7 +5885,7 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055d9e0(void* pObj, int count, void* p
     if (!flag) {
         int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
         int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-        add = FUN_00558bf0(b, a);
+        add = IsPillRecordStale(b, a);
     }
     for (int i = 0; i < count; ++i) {
         uint32_t item = ((uint32_t*)pItems)[i];
@@ -5929,7 +5919,7 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055db30(void* pObj)
     }
     int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
     int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-    char add = FUN_00558bf0(b, a);
+    char add = IsPillRecordStale(b, a);
     int n = ((IRefObj_s0055_ce80*)pObj)->GetCount();
     result = (n != 0);
     for (int i = 0; i < n; ++i) {
@@ -6103,7 +6093,7 @@ void PopulationDB::UpdatePopulation(unsigned key, unsigned value)
 void SP::cSPObjectTemplateDB::slot_26()
 {
     ((UIntSet*)((char*)this + 0x64))->clear();
-    ((LookupDB70*)this)->FUN_00561cc0();
+    ((LookupDB70*)this)->RebuildFreeList();
 }
 
 // @ 0x0055ff10
@@ -6147,7 +6137,7 @@ bool DBMethods::LoadDatabase()
                 if (index != -1) {
                     void* result;
                     db->mPopulation.FUN_00554020(&result, (uint32_t)index);
-                    db->FUN_00561970((uint32_t)index);
+                    ((LookupDB70*)db)->DecreasePopulation(index);
                     if (nVersion < 3) {
                         db->mAssetList.mpBegin[index].mnTimeStamp = defaultStamp.mValue;
                     } else if (ok) {
@@ -6248,16 +6238,13 @@ bool EcxStubFc::FUN_00560880(void* key, unsigned* out)
 
 // @ 0x005608d0
 namespace SP {
-bool EcxStubFc::FUN_005608d0(uint32_t* key, void* c)
+bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970& key, const Constraint_s0056_1970& c)
 {
-    void* this_ = this;
-    FUN_004769b0((char*)this_ + 0x144, 0, *(void**)((char*)this_ + 0x144), *(void**)((char*)this_ + 0x148));
-    FUN_00562280(this_, 0, (char*)this_ + 0x144, c);
-    uint32_t* it = *(uint32_t**)((char*)this_ + 0x144);
-    uint32_t* end = *(uint32_t**)((char*)this_ + 0x148);
-    for (; it != end; ++it) {
-        uint32_t* asset = (uint32_t*)(*it * 0x50 + *(int*)((char*)this_ + 0x14));
-        if (asset[0] == key[0] && asset[1] == key[1] && asset[2] == key[2])
+    FUN_004769b0(&mResultSet, 0, mResultSet.begin(), mResultSet.end());
+    FindMatching(&mResultSet, c);
+    for (uint32_t* it = mResultSet.begin(); it != mResultSet.end(); ++it) {
+        const ResourceKey_s0056_1970& k = mAssetList[*it].mKey;
+        if (k.mInstanceID == key.mInstanceID && k.mTypeID == key.mTypeID && k.mGroupID == key.mGroupID)
             return true;
     }
     return false;

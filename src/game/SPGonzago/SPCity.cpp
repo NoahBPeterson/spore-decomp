@@ -3010,10 +3010,6 @@ static __forceinline void SetFloatProp(cSPUIRolloverCivCityHall* pUI, unsigned i
     if (v.mFlags & 4)
         v.Destruct(0);
 }
-struct EmptyBubble {                // SP::cEmptyBubble  (0x14): 4 floats + an id
-    float f00, f04, f08, f0c;
-    int   f10;
-};
 struct EmptyBubbleRaw { int f00, f04, f08, f0c, f10; };   // trivial-view for eastl::copy
 struct CityBubble {                 // 0x50-byte element (Simulator bubble)
     int f00, f04, f08, f0c, f10, f14, f18, f1c;
@@ -3027,7 +3023,6 @@ struct RunInfoRaw { int a, b, c, d; };   // trivial-view for eastl::copy
 template <class T> struct Vec3 { T* b; T* e; T* cap; void DoInsertValue(T* pos, T* value); };
 extern void* operator new(unsigned int, const char*, int, int, const char*, int);   // 0x00F473A0
 void __cdecl FUN_00c50ad0(void* first, void* last, void* dst);      // 0x00c50ad0 (copy_backward, 0x14 elems)
-void* __cdecl FUN_00bda850(void* src, void* dst, void* out);        // 0x00bda850 (uninitialized_copy, 0x14 elems)
 void* __cdecl FUN_00bdaa00(void* src, void* dst, void* out);        // 0x00bdaa00 (uninitialized_copy, 0x50 elems)
 void* __cdecl FUN_00b115c0(void* src, void* dst, void* out);        // 0x00b115c0 (uninitialized_copy, 0x10 elems)
 RunInfo* do_copy(RunInfo* first, RunInfo* last, RunInfo* result);  // 0x00edba80 (copy_backward, RunInfo)
@@ -3125,7 +3120,6 @@ void*  __cdecl FUN_00cac000(void* obj, int a, int b);                    // 0x00
 // ---- items of slice s00bdee20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator_new(uint32_t size);                              // 0x00f473a0
 void  operator_delete2(void* p);                                // 0x00f47380
-void* FUN_00bdaa90(void* src, void* dst, void* dstend);         // range move
 void* FUN_00bdaa40(void* a, void* b, void* c, void* d, void* e); // range move
 void* FUN_00ad8220(void* a, void* b, void* c);
 void* FUN_00c8ee40(void* a, void* b, void* c);
@@ -6388,24 +6382,18 @@ cAutoRef12* AssignRefPairRange(cAutoRef12* pSrc, cAutoRef12* pEnd, cAutoRef12* p
     return pDst;
 }
 
-struct Bucket28 {
-    float mA, mB, mC;
-    uint32_t mD, mE, mF;
-    uint8_t mG;
-};
-
 // @ 0x00bdaa90
-Bucket28* CopyBucket28(Bucket28* pSrc, Bucket28* pEnd, Bucket28* pDst)
+ElevRecord* CopyBucket28(ElevRecord* pSrc, ElevRecord* pEnd, ElevRecord* pDst)
 {
     while (pSrc != pEnd) {
         if (pDst) {
-            pDst->mA = pSrc->mA;
-            pDst->mB = pSrc->mB;
-            pDst->mC = pSrc->mC;
-            pDst->mD = pSrc->mD;
-            pDst->mE = pSrc->mE;
-            pDst->mF = pSrc->mF;
-            pDst->mG = pSrc->mG;
+            pDst->mf0 = pSrc->mf0;
+            pDst->mf1 = pSrc->mf1;
+            pDst->mf2 = pSrc->mf2;
+            pDst->mu0 = pSrc->mu0;
+            pDst->mu1 = pSrc->mu1;
+            pDst->mu2 = pSrc->mu2;
+            pDst->mb0 = pSrc->mb0;
         }
         ++pSrc;
         ++pDst;
@@ -7840,37 +7828,37 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
 }
 
 // @ 0x00bde910
-template <> void Vec3<EmptyBubble>::DoInsertValue(EmptyBubble* pos, EmptyBubble* value)
+template <> void Vec3<Bucket20>::DoInsertValue(Bucket20* pos, Bucket20* value)
 {
-    EmptyBubble* end = e;
+    Bucket20* end = e;
     if (end != cap) {
         if (value >= pos && value < end)
             value = value + 1;
         if (end) {
-            end->f00 = end[-1].f00;
-            end->f04 = end[-1].f04;
-            end->f08 = end[-1].f08;
-            end->f0c = end[-1].f0c;
-            end->f10 = end[-1].f10;
+            end->mA = end[-1].mA;
+            end->mB = end[-1].mB;
+            end->mC = end[-1].mC;
+            end->mD = end[-1].mD;
+            end->mE = end[-1].mE;
         }
         FUN_00c50ad0(pos, e - 1, e);
         *(EmptyBubbleRaw*)pos = *(EmptyBubbleRaw*)value;        ++e;
         return;
     }
     int n = (int)(end - b);
-    EmptyBubble* nb = 0;
+    Bucket20* nb = 0;
     if (n == 0)
         n = 1;
     else
         n *= 2;
     if (n != 0)
-        nb = (EmptyBubble*)operator new(n * 0x14, "Simulator", 0, 0, kEastlFile, 0xd1);
-    EmptyBubble* p = (EmptyBubble*)FUN_00bda850(b, pos, nb);
+        nb = (Bucket20*)operator new(n * 0x14, "Simulator", 0, 0, kEastlFile, 0xd1);
+    Bucket20* p = CopyBucket20(b, pos, nb);
     if (p) {
-        p->f00 = value->f00; p->f04 = value->f04; p->f08 = value->f08;
-        p->f0c = value->f0c; p->f10 = value->f10;
+        p->mA = value->mA; p->mB = value->mB; p->mC = value->mC;
+        p->mD = value->mD; p->mE = value->mE;
     }
-    EmptyBubble* ne = (EmptyBubble*)FUN_00bda850(pos, e, p + 1);
+    Bucket20* ne = CopyBucket20(pos, e, p + 1);
     if (b && *(int*)((char*)b - 4) != 0)
         operator delete[](b);
     b = nb;
@@ -7996,7 +7984,7 @@ void ElevVec::insert(ElevRecord* pos, const ElevRecord& value)
         ElevRecord* buf = 0;
         if (newCap != 0)
             buf = (ElevRecord*)operator_new((uint32_t)newCap * sizeof(ElevRecord));
-        ElevRecord* mid = (ElevRecord*)FUN_00bdaa90(mpBegin, pos, buf);
+        ElevRecord* mid = CopyBucket28(mpBegin, pos, buf);
         if (mid != 0) {
             mid->mf0 = value.mf0;
             mid->mf1 = value.mf1;
@@ -8006,8 +7994,7 @@ void ElevVec::insert(ElevRecord* pos, const ElevRecord& value)
             mid->mu2 = value.mu2;
             mid->mb0 = value.mb0;
         }
-        ElevRecord* newEnd = (ElevRecord*)FUN_00bdaa90(pos, mpEnd,
-                                                       (char*)mid + sizeof(ElevRecord));
+        ElevRecord* newEnd = CopyBucket28(pos, mpEnd, mid + 1);
         ElevRecord* old = mpBegin;
         if (old != 0 && old != mpSentinel)
             operator_delete2(old);

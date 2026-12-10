@@ -1977,7 +1977,6 @@ extern void* __fastcall FUN_00b72210(void* ht, int edx, void* val);
 extern void* __fastcall FUN_00b47570(void* ht, int edx, void* out);
 extern uint* __fastcall FUN_00564a10(void* map, int edx, void* key);  // vector_map::operator[]
 extern void* __cdecl  FUN_00bbbe20(void* o, void* key);
-extern void  __fastcall FUN_00b4b2b0(void* ht, int edx, void* key);
 extern void  __cdecl  FUN_00b43790(void* a, void* b, void* c, float f);
 extern void  __cdecl  FUN_00b43990(void* a, void* b, void* c, float f);
 extern void  __cdecl  FUN_00b43bc0(void* a, void* b, void* c, float f);
@@ -2007,11 +2006,7 @@ struct World70 {
     uint   mTick;               // +0x00
     void*  mpObjectGrid;        // +0x04
     char   mRecords[0x1c];      // +0x08  collision-record pool (0x00b72160 / 0x00b72210 / 0x00b721d0)
-    void*  mpPairBegin;         // +0x24  uint pair key -> record map (vector_map, 0x00b4b7f0)
-    void*  mpPairEnd;           // +0x28
-    char   pad2c[0xc];          // +0x2c
-    uchar  mPairCompare;        // +0x38
-    char   pad39[3];            // +0x39
+    PairVec mPairs;             // +0x24  uint pair key -> record map (vector_map, 0x00b4b7f0)
     char   mObjects[0x1c];      // +0x3c  scene objects by id (0x00b721d0)
     HT     ht58;                // +0x58
     char   pad68[0x10];
@@ -2558,7 +2553,6 @@ extern void  __cdecl FUN_00b54b80();
 extern void  __fastcall FUN_00b48920(void* self);
 extern void  __cdecl FUN_00b4c0e0(float dt);
 extern void  __cdecl FUN_00b4b4a0();
-extern void  __cdecl FUN_00b46d10(float dt);
 extern void  __cdecl FUN_00b48ea0(float dt);
 extern void* __fastcall FUN_00e31100(void* self);       // UTFWin::IWinProc::GetPriority
 extern void  __cdecl FUN_00b3dbb0(void* e);
@@ -5876,21 +5870,21 @@ void __cdecl FUN_00b4b910(uint /*mode*/)
 // @ 0x00b4bae0
 int __cdecl FUN_00b4bae0(uint a, uint b)
 {
-    union { uint u; struct { uint16_t lo, hi; } s; } pair;
+    union { uint u; int i; struct { uint16_t lo, hi; } s; } pair;
     if (a < b) { pair.s.hi = (uint16_t)a; pair.s.lo = (uint16_t)b; }
     else       { pair.s.hi = (uint16_t)b; pair.s.lo = (uint16_t)a; }
 
     World70* w = g_167eb70_s00b4_b590;
-    void* end = w->mpPairEnd;
-    void* it  = FUN_00b41ea0(w->mpPairBegin, end, &pair, w->mPairCompare);
+    void* end = w->mPairs.end;
+    void* it  = FUN_00b41ea0(w->mPairs.begin, end, &pair, w->mPairs.flags14);
     if (it == end || pair.u < *(uint*)it) it = end;
 
-    if (it != w->mpPairEnd) {
-        uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mpPairBegin, 0, (int*)&pair.u);
+    if (it != w->mPairs.end) {
+        uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mPairs, 0, (int*)&pair.u);
         void* node = FUN_00b721d0(g_167eb70_s00b4_b590->mRecords, 0, (void*)*v);
         if (node != 0 && *(uint*)((char*)node + 4) == a && *(uint*)((char*)node + 8) == b)
             return (int)node;
-        FUN_00b4b2b0(&g_167eb70_s00b4_b590->mpPairBegin, 0, &pair);
+        g_167eb70_s00b4_b590->mPairs.remove(&pair.i);
     }
     return 0;
 }
@@ -5910,7 +5904,7 @@ int __cdecl FUN_00b4bba0(uint a, uint b)
 
     uint* key = &a;
     uint  k = *key;
-    uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mpPairBegin, 0, (int*)key);
+    uint* v = (uint*)FUN_00b4b7f0(&g_167eb70_s00b4_b590->mPairs, 0, (int*)key);
     *v = (uint)rec;
     return node;
 }
@@ -6226,7 +6220,7 @@ void Sim_s00b4_c270::tick(uint param)
 
         FUN_00b4c0e0(dt);
         FUN_00b4b4a0();
-        FUN_00b46d10(dt);
+        Fn_00b46d10(dt);
         FUN_00b48ea0(dt);
         break;
     }

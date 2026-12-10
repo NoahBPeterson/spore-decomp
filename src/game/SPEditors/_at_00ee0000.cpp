@@ -546,7 +546,6 @@ extern "C" __declspec(dllimport) long __cdecl _wtol(const wchar_t*);   // 0x13cc
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" int  FUN_00f0bea0();
 extern "C" int   FUN_00ecb730();
-extern "C" int  FUN_00ee1630(int);
 extern "C" void* SP_MessageServer();
 extern "C" void  SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void* FUN_00a206f0();                  // EA::Audio::GetSystemAT
@@ -711,7 +710,6 @@ extern "C" void* FUN_0067caa0();                                     // WindowMa
 extern "C" void* FUN_0080fee0();                                     // global at 0x0164cf5c
 extern "C" void* FUN_00f473a0(int, const char*, int, int, int, int); // operator new
 extern "C" void  FUN_00f47380(void*);                                // operator delete[]
-extern "C" void  FUN_00ee3230(void);                                 // handler callback address
 typedef unsigned char  u8;
 extern u32   DAT_0148a960[];                                            // 5 UI column ids
 struct Mgrs_s00ee_3800;
@@ -1901,7 +1899,6 @@ void* operator new(unsigned int size, const char* pName, int flags,
 void  operator delete(void* p);                             // 0xf47380
 void* MessageServer_s00ee_8860();                                      // 0x67dcc0
 void* EffectsManagerPtr();                                  // 0x67ddd0
-int   FUN_00ee7cb0(uint32_t key, int* a, int* b);           // 0xee7cb0
 void* GetActivePlanet();                                    // 0x1021260
 void* GetActivePlanetRecord();                              // 0x10212a0
 struct EAThunk {
@@ -1984,7 +1981,6 @@ struct IAudioSystem {
     virtual void F58() {}                                      // 0x58
 };
 void*  FUN_00ee7850(void* p);                // 0xee7850
-void   FUN_00ee7cb0(void* a, void* b, uint32_t c); // 0xee7cb0
 uint32_t FUN_00ee7810(Msg* msg);             // 0xee7810
 uint8_t FUN_00c70c00(void* pThis);            // 0xc70c00
 void*  FUN_008414c0(void* pThis);            // 0x8414c0
@@ -3624,7 +3620,7 @@ void Beh::F30D0()
         return;
     FUN_00f0bea0();
     FUN_00ecb730();
-    FUN_00ee1630(mPage);
+    f_ee1630(mPage);
     FEDF240();
     FEDF410();
     m28 = 0;
@@ -3651,7 +3647,7 @@ void Beh::F3140(int param)
             F30D0();
             return;
         }
-        FUN_00ee1630(mPage);
+        f_ee1630(mPage);
         mPage = param;
         m28 = 0;
         FEDF4C0();
@@ -4063,7 +4059,7 @@ bool Bee::F3940()
         SpSet<0, 1>(&mpBC, p);
         if (p) {
             VC5(p, 0x20, 0x15ac694, 0x15ac6a0, 1, mp28, 1);
-            p->SetHandlers((int)&FUN_00ee3230, this);
+            p->SetHandlers((int)&f00ee3230, this);
         }
     }
     if (mp28)
@@ -5668,7 +5664,7 @@ void OBJ174::Update()
     for (int k = 9; k != 0; --k) {
         IWindow_s00ee_8860* w = mLayout->FindWindowByID(id, 1);
         if (w) {
-            int idx = FUN_00ee7cb0(id, 0, 0);
+            int idx = FindPlanetSlot(id, 0, 0);
             bool found = (idx != -1);
             IWindow_s00ee_8860* c = (IWindow_s00ee_8860*)w->Vf0(0x73d54a0, 1);
             if (c) c->V7c(1, found ? 0 : 1);
@@ -5901,7 +5897,7 @@ void OBJ174::AddEntry(LayoutRecord* e)
 {
     void* planet = GetActivePlanet();
     PlanetRecord* rec = (PlanetRecord*)GetActivePlanetRecord();
-    int idx = FUN_00ee7cb0(e->Fn1c(), 0, 0);
+    int idx = FindPlanetSlot(e->Fn1c(), 0, 0);
     if (idx == -1) return;
 
     Space* space = (Space*)GetSpacePtr();
@@ -5937,7 +5933,7 @@ void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg)
     void* planet = GetActivePlanet();
     PlanetRecord* rec = (PlanetRecord*)GetActivePlanetRecord();
     int a, b;
-    int idx = FUN_00ee7cb0(e->Fn1c(), &a, &b);
+    int idx = FindPlanetSlot(e->Fn1c(), &a, &b);
 
     Space* space = (Space*)GetSpacePtr();
     space->F33BF0();
@@ -6026,10 +6022,10 @@ uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
             void* p = FUN_00ee7850(msg->mObj);
             ProfileVector vec;
             vec.Ctor(1);
-            uint32_t a, b;
+            int a, b;
             uint32_t r = vcallRA<uint32_t, Obj, 0x1c>((Obj*)p, &b);
             (void)a;
-            FUN_00ee7cb0(&a, &b, r);
+            FindPlanetSlot(r, &a, &b);
             int n = ((SpeciesMgr*)GetSpeciesManager())
                         ->GetMatchingPlantProfiles(&vec, 1, FUN_00ee7810(msg));
             if (n == 1) {

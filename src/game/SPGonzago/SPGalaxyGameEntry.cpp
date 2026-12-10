@@ -4002,6 +4002,7 @@ struct GGUI {
     void*    m16c;               // +0x16c
 
     void      FUN_00df95d0();                            // 0x00df95d0
+    void      FUN_00df8330();                            // 0x00df8330
     void      FUN_00df6c40();                            // 0x00df6c40
     void      FUN_00df6980();                            // 0x00df6980
     void      FUN_00df97d0();                            // 0x00df97d0
@@ -4019,7 +4020,6 @@ struct GGUI {
     void      FUN_00df9be0();                            // 0x00df9be0
     void      FUN_00df9fc0();                            // 0x00df9fc0
     void      FUN_00dfa460(int*, unsigned char);         // 0x00dfa460
-    void      FUN_00df8330();                            // 0x00df8330
     void      FUN_00df9650();                            // 0x00df9650
     void      FUN_00e00640();                            // 0x00e00640
 };
@@ -4979,7 +4979,6 @@ extern uint32_t        g_dw1897c18;                    // 0x01897c18
 extern uint32_t        g_dw15a38b8;                    // 0x015a38b8
 extern uint32_t        g_dw15a41d4;                    // 0x015a41d4
 extern uint32_t        g_dw15a3860;                    // 0x015a3860
-extern "C" uint32_t __cdecl FUN_00de4e70(uint32_t a, uint32_t b);
 typedef unsigned int uint32;
 struct Property {
     char pad[0x12];
@@ -11286,7 +11285,7 @@ void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask)
         tSimElem* pElem = &v.begin[i];
         uint32_t nHi = pElem->m4;
         uint32_t nKey = pElem->m0;
-        uint32_t nRes = FUN_00de4e70(nKey, nHi);
+        uint32_t nRes = ReadIntPropertyPair(nKey, nHi);
         if ((nMask & nRes) != 0)
             pObj->Insert(pElem->m0, pElem->m4);
     }

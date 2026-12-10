@@ -331,7 +331,6 @@ extern "C" SAvatarObj*  FUN_00b1fdb0(void* mgr);                        // 0xb1f
 extern "C" void   FUN_00f31830(void* out, void* a, void* b);            // 0xf31830
 void RefreshUITooltips();  // 0xb6c280
 extern "C" void   FUN_00eeff80();                                       // 0xeeff80
-extern "C" void   FUN_00ef0060();                                       // 0xef0060
 extern "C" void*  FUN_00b3d3c0_0();                                     // 0xb3d3c0 (no-arg query)
 extern "C" void   FUN_00b3d3c0_1(float* v, float r);                    // 0xb3d3c0 (translate helper)
 extern "C" void   FUN_00b76d20(float* v, float r, int a, int b, int c); // 0xb76d20
@@ -2081,10 +2080,6 @@ struct Stub {  // generic thiscall target carrier (only conventions matter)
     void  ReleaseAll();        // 0x00ef7b40
     void* FUN_00ef7b90(void*);
     void* FUN_00ef7a00();
-    void* FUN_00ef75b0(int, int, int);
-    void* FUN_00ef7640(int, int);
-    void* FUN_00ef7600(int, int, int);
-    void* FUN_00ef76a0(int, int);
 };
 struct VObj {  // polymorphic subobject (vtable slot access)
     virtual void s0();
@@ -3759,7 +3754,7 @@ void __thiscall Strategy::FUN_00ef07d0(u32 k)
         SP::GameInputManager()->v38(3);
     }
     FUN_00eeff80();
-    FUN_00ef0060();
+    g_16c7b34.Reset();
 }
 
 // @ 0x00ef08b0
@@ -7104,20 +7099,20 @@ int CEditor_s00ef_7d90::FUN_00ef8940(int mode)
 }
 
 // @ 0x00ef8a10
-void FUN_00ef8a10(int param_1, unsigned param_2)
+void FUN_00ef8a10(CAssetView* param_1, unsigned param_2)
 {
     switch (param_2) {
-        case 0x19: ((Stub*)param_1)->FUN_00ef75b0(0, 0x1a, 0x1b); ((Stub*)param_1)->FUN_00ef7640(0, 1); break;
-        case 0x27: *(char*)(param_1 + 0x38) = 1; *(char*)(param_1 + 0x3a) = 1; break;
-        case 0x2b: ((Stub*)param_1)->FUN_00ef75b0(2, 0x2c, 0x2d); ((Stub*)param_1)->FUN_00ef7640(2, 1); break;
-        case 0x31: ((Stub*)param_1)->FUN_00ef75b0(5, 0x32, 0x33); ((Stub*)param_1)->FUN_00ef7640(5, 1); break;
-        case 0x3f: ((Stub*)param_1)->FUN_00ef75b0(0, 0x40, 0x41); ((Stub*)param_1)->FUN_00ef7640(0, 1); break;
-        case 0x55: ((Stub*)param_1)->FUN_00ef75b0(1, 0x56, 0x57); ((Stub*)param_1)->FUN_00ef7640(1, 1); break;
-        case 0x88: ((Stub*)param_1)->FUN_00ef7600(0, 0x89, 0x8a); ((Stub*)param_1)->FUN_00ef76a0(0, 1); break;
-        case 0x8e: ((Stub*)param_1)->FUN_00ef7600(1, 0x8f, 0x90); ((Stub*)param_1)->FUN_00ef76a0(1, 1); break;
-        case 0x9a: ((Stub*)param_1)->FUN_00ef7600(2, 0x9b, 0x9c); ((Stub*)param_1)->FUN_00ef76a0(2, 0); break;
-        case 0x9e: ((Stub*)param_1)->FUN_00ef7600(3, 0x9f, 0xa0); ((Stub*)param_1)->FUN_00ef76a0(3, 0); break;
-        case 0xa4: ((Stub*)param_1)->FUN_00ef7600(4, 0xa5, 0xa6); ((Stub*)param_1)->FUN_00ef76a0(4, 1); break;
+        case 0x19: param_1->sub_ef75b0(0, 0x1a, 0x1b); param_1->sub_ef7640(0, 1); break;
+        case 0x27: *((char*)param_1 + 0x38) = 1; *((char*)param_1 + 0x3a) = 1; break;
+        case 0x2b: param_1->sub_ef75b0(2, 0x2c, 0x2d); param_1->sub_ef7640(2, 1); break;
+        case 0x31: param_1->sub_ef75b0(5, 0x32, 0x33); param_1->sub_ef7640(5, 1); break;
+        case 0x3f: param_1->sub_ef75b0(0, 0x40, 0x41); param_1->sub_ef7640(0, 1); break;
+        case 0x55: param_1->sub_ef75b0(1, 0x56, 0x57); param_1->sub_ef7640(1, 1); break;
+        case 0x88: param_1->sub_ef7600(0, 0x89, 0x8a); param_1->sub_ef76a0(0, 1); break;
+        case 0x8e: param_1->sub_ef7600(1, 0x8f, 0x90); param_1->sub_ef76a0(1, 1); break;
+        case 0x9a: param_1->sub_ef7600(2, 0x9b, 0x9c); param_1->sub_ef76a0(2, 0); break;
+        case 0x9e: param_1->sub_ef7600(3, 0x9f, 0xa0); param_1->sub_ef76a0(3, 0); break;
+        case 0xa4: param_1->sub_ef7600(4, 0xa5, 0xa6); param_1->sub_ef76a0(4, 1); break;
         default: break;
     }
 }

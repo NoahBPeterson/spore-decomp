@@ -1333,9 +1333,7 @@ struct LastInstr;
 struct XF {
     void* hashtable_find(void* out, void* key);      // 0x645ed0 (arg1 = out iterator, arg2 = key)
     void* rbtree_find(void* out, void* key);         // 0xe5c780
-    void* FUN_00a2a150(void* out);
     void* FUN_00a2a510(void* out);
-    void  FUN_00a276e0(void* a, void* b);
     void  FUN_00a2b230(void* a, void* b, void* c, void* d);
     void  FUN_00a26a20(void* a, void* b, void* c);
     void  FUN_00a26ce0(void* a, void* b, void* c);
@@ -1343,9 +1341,7 @@ struct XF {
     void  FUN_00a2ac20(void* a, void* b);
     void  FUN_00a2af30(void* a, void* b);
     void  FUN_00a22220(uint n);
-    void  FUN_00a2bb30();
-    void  FUN_00a21390();
-    void  AutoRef_op(uint* p);
+    void  AutoRef_op(void* p);
     void* DoInsertValue(void* a, void* b, void* c);
     int   DoFreeNodes(void* a, void* b);
     void  DoNukeSubtree(void* a);
@@ -1367,12 +1363,8 @@ struct AudioSystem {
     bool RegisterPrimitive(void* p);
     // 00a2d880
     bool  FUN_00a2d880(uint key, void* out);
-    // 00a2d940 : ctor
-    void* FUN_00a2d940(void* arg);
     // 00a2d990
     int FUN_00a2d990(void* arg);
-    // 00a2d9d0 : dtor
-    void* FUN_00a2d9d0(uchar flags);
     // 00a2da30
     void FUN_00a2da30();
     // 00a2dc40
@@ -4325,7 +4317,6 @@ extern void  FUN_00d2c9f0();                 // cNodeList::Erase
 extern void  FUN_00a2f660();                 // eastl::hash_node<...>::~hash_node
 typedef unsigned short u16;
 typedef unsigned __int64 u64;
-extern u8    FUN_00a24850(const char*, u8*); // ParseResman
 extern u32   FUN_00a2e4c0(u32);              // audio system helper
 extern u32   FUN_0093a3a0();                 // Stopwatch::GetElapsedTimeFloat (thiscall)
 extern u8    FUN_0112c640(u32);              // System predicate
@@ -9619,13 +9610,13 @@ bool EA::Audio::System::RegisterPrimitive(EA::Audio::IPrimitive * p)
     typedef char (__thiscall *F0)(void*);
     if (!((F0)vc_s00a2_d790(p, 0x10))(p)) return false;
     uint id = ((uint (__thiscall*)(void*))vc_s00a2_d790(p, 0x18))(p);
-    uint key = id;
+    int key = id;
     void* it = 0;
     ((XF*)((uchar*)this + 0x13f4))->hashtable_find(&key, &it);
     if (*(uint*)it != *(uint*)(*(uint*)((uchar*)this + 0x13f8) +
                               *(int*)((uchar*)this + 0x13fc) * 4))
         return false;
-    void* elem = ((XF*)((uchar*)this + 0x13f4))->FUN_00a2a150(&key);
+    void* elem = (void*)((SmallStubs*)((uchar*)this + 0x13f4))->GetOrInsert(&key);
     ((XF*)elem)->AutoRef_op(&key);
     ((void (__thiscall*)(void*, uint))vc_s00a2_d790(this, 0x38))(this, 0x399197f);
     ((void (__thiscall*)(void*, uint, uint))vc_s00a2_d790(this, 0x40))(this, 0x3475385, id);
@@ -9727,17 +9718,17 @@ bool EA::Audio::System::DestroySubmixes()
     uint* begin = *(uint**)((uchar*)this + 0x119ba4);
     uint* end = *(uint**)((uchar*)this + 0x119ba8);
     for (uint* it = begin; it != end; ++it) {
-        void* o = (void*)*it;
+        Submix* o = (Submix*)*it;
         if (o) ((void (__thiscall*)(void*))vc_s00a2_d790(o, 0))(o);
-        ((XF*)o)->FUN_00a21390();
+        o->DisconnectFromSubmix();
         ((void (__thiscall*)(void*, void*))vc_s00a2_d790(this, 0x170))(this, o);
         if (o) ((void (__thiscall*)(void*))vc_s00a2_d790(o, 4))(o);
     }
     for (uint* it = *(uint**)((uchar*)this + 0x119ba4),
              * ie = *(uint**)((uchar*)this + 0x119ba8); it != ie; ++it) {
-        void* o = (void*)*it;
+        Submix* o = (Submix*)*it;
         if (o) ((void (__thiscall*)(void*))vc_s00a2_d790(o, 0))(o);
-        ((XF*)o)->FUN_00a2bb30();
+        o->Shutdown();
         if (o) ((void (__thiscall*)(void*))vc_s00a2_d790(o, 4))(o);
     }
     // vector::erase(begin(), end()): move nothing, destroy the tail, drop the size
@@ -10229,7 +10220,7 @@ u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 		return 0;
 
 	u8 params[0xc] = { 0 };
-	if (FUN_00a24850(resName, params) == 0)
+	if (ParseResman(resName, params) == 0)
 		return 0;
 
 	void* const pHook = (*(void*(__thiscall**)(void*, void*))(*(char**)pDebug + 0x58))(pDebug, params);

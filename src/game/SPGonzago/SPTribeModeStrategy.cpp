@@ -1023,7 +1023,6 @@ void* __cdecl FUN_00b3d4d0_s00cd_ab10();                       // 0x00b3d4d0 Get
 void* __cdecl FUN_00675250(u32, u32);               // 0x00675250 Achievements::Controller
 void* __cdecl FUN_0067dcc0();                       // 0x0067dcc0 MessageServer
 void  __cdecl FUN_00cd98e0(u32);                    // 0x00cd98e0
-void  __cdecl FUN_00cd3f20(u32);                    // 0x00cd3f20 SetTerrainSphereParam
 void* __cdecl FUN_00b6f0c0(u32);                    // 0x00b6f0c0
 void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
@@ -6843,7 +6842,7 @@ void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 
     u32 n = (u32)((u8*)end - (u8*)mpHistBegin) >> 4;
     FUN_00cd98e0(n);
-    FUN_00cd3f20(n);
+    F_cd3f20(n);
 
     u32 goalId = (u32)last->mU_04;
     void* tribeObj = last->mpObj;
