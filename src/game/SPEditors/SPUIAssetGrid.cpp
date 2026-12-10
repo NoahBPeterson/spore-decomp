@@ -2507,13 +2507,144 @@ void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
     }
 }
 
+#include "sse_helpers.h"
+// ---- bodies of the grid card loop and layout helpers (0x64fc40, 0x64fd00, 0x650020, 0x650470)
+namespace b09 {
+struct CardView {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30();
+    virtual void StartLoad();   // +0x34
+    uint8_t pad04[0xf0];
+    uint8_t mFlagF4;   // +0xf4
+    uint8_t mFlagF5;   // +0xf5
+};
+struct CardEntry {
+    uint32_t mKey[4];    // +0x00
+    CardView* mpCard;    // +0x10
+    float mPosX;         // +0x14
+    float mPosY;         // +0x18
+    uint32_t pad1c;      // +0x1c
+};
+struct AreaWindow {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual float* GetArea();            // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void SetArea(float* rect);   // +0x6c
+};
+struct ScrollInner {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual int GetVisibleHeight();      // +0x40
+};
+struct ScrollHolder {
+    uint8_t pad00[0x20];
+    ScrollInner* mpInner;   // +0x20
+};
+struct PropOwner {
+    uint8_t pad00[0x18];
+    void* mpProps;          // +0x18
+};
+struct GridView {
+    uint8_t pad00[0x2c];
+    AreaWindow* mpWinFeedHeader;   // +0x2c
+    uint8_t pad30[0xe8 - 0x30];
+    CardEntry* mpBegin;            // +0xe8
+    CardEntry* mpEnd;              // +0xec
+    uint8_t padf0[0xfc - 0xf0];
+    CardEntry* mpPending;          // +0xfc
+    bool mbPendingReady;           // +0x100
+    uint8_t pad101[3];
+    float mCellW;                  // +0x104
+    float mCellH;                  // +0x108
+    uint8_t pad10c[4];
+    int mColumns;                  // +0x110
+    int mRows;                     // +0x114
+    float mStepX;                  // +0x118
+    float mStepY;                  // +0x11c
+    float mOriginX;                // +0x120
+    float mOriginY;                // +0x124
+    float mExtra;                  // +0x128
+    uint8_t pad12c[0x18c - 0x12c];
+    ScrollHolder* mpScroll;        // +0x18c
+    uint8_t pad190[4];
+    int mScrollDir;                // +0x194
+
+    void FUN_64fc40();
+    bool FUN_64fd00();
+    void ComputeCardLayoutParameters();
+    void FUN_650470();
+};
+}
+extern "C" b09::PropOwner* __cdecl FUN_00401030();                          // 0x00401030 GetSetting3
+extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   // 0x004e1c70 GetPropertyFloat
+extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
+extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
+extern const float g_1486110;                                                  // 0x01486110 (5.0f)
+extern const float g_13eb95c;                                                  // 0x013eb95c (3.0f)
+// ---- end of bodies
+
 // @ 0x0064fc40
-void __fastcall sub_64fc40(void*)
-{}
+void b09::GridView::FUN_64fc40()
+{
+    int idx, end, step;
+    if (mScrollDir == 0) {
+        idx = (int)(mpEnd - mpBegin) - 1;
+        end = -1;
+        step = -1;
+    } else {
+        idx = 0;
+        end = (int)(mpEnd - mpBegin);
+        step = 1;
+    }
+    for (; idx != end; idx += step) {
+        CardView* card = mpBegin[idx].mpCard;
+        if (!((R7d0*)this)->Test((uint32_t)idx) && card && card->mFlagF5 && &mpBegin[idx] != mpPending) {
+            card->StartLoad();
+            return;
+        }
+    }
+}
 
 // @ 0x0064fd00
-void __fastcall sub_64fd00(void*)
-{}
+bool b09::GridView::FUN_64fd00()
+{
+    int idx, end, step;
+    if (mScrollDir == 0) {
+        idx = (int)(mpEnd - mpBegin) - 1;
+        end = -1;
+        step = -1;
+    } else {
+        idx = 0;
+        end = (int)(mpEnd - mpBegin);
+        step = 1;
+    }
+    for (; idx != end; idx += step) {
+        CardView* card = mpBegin[idx].mpCard;
+        if (!((R7d0*)this)->Test((uint32_t)idx))
+            continue;
+        if (card == 0)
+            continue;
+        if (card->mFlagF4 == 0)
+            continue;
+        if (card->mFlagF5 != 0)
+            continue;
+        if (FUN_00657dd0(card))
+            continue;
+        mbPendingReady = (FUN_00659270(card) == 0);
+        mpPending = &mpBegin[idx];
+        return true;
+    }
+    return false;
+}
 
 // @ 0x0064fde0
 bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
@@ -2593,8 +2724,40 @@ bool __stdcall CompareGridKeys(uint32_t a1, uint32_t a2, uint32_t a3, Holder10_f
 }
 
 // @ 0x00650020
-void __fastcall sub_650020(void*)
-{}
+void b09::GridView::ComputeCardLayoutParameters()
+{
+    if (mpWinFeedHeader == 0)
+        return;
+
+    if (FUN_00401030() && FUN_00401030()->mpProps) {
+        PropOwner* owner = FUN_00401030();
+        mOriginX = FUN_004e1c70(owner->mpProps, 0xce9d3dfau, g_1486110);
+        PropOwner* owner2 = FUN_00401030();
+        mStepY = FUN_004e1c70(owner2->mpProps, 0x419d8685u, g_13eb95c);
+        PropOwner* owner3 = FUN_00401030();
+        mExtra = FUN_004e1c70(owner3->mpProps, 0xf0de9b7fu, 0.0f);
+    }
+    mOriginY = mStepY;
+
+    float* area = mpWinFeedHeader->GetArea();
+    float x0 = area[0];
+    float x1 = area[2];
+    float span = x1 - x0;
+    mColumns = (int)(span / mCellW);
+    if (mColumns <= 0)
+        mColumns = 1;
+    float step = (span - (float)mColumns * mCellW) / (float)(mColumns + 1);
+    mStepX = step;
+    mOriginX = step;
+
+    ScrollInner* inner = mpScroll ? mpScroll->mpInner : 0;
+    if (inner) {
+        float rows = (float)inner->GetVisibleHeight() / (mCellH + mStepY);
+        mRows = SseCeilToInt(rows) + 1;
+    } else {
+        mRows = 1;
+    }
+}
 
 // @ 0x00650190
 bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
@@ -2680,8 +2843,31 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
 }
 
 // @ 0x00650470
-void __fastcall sub_650470(void*)
-{}
+void b09::GridView::FUN_650470()
+{
+    ComputeCardLayoutParameters();
+
+    int count = (int)(mpEnd - mpBegin);
+    for (int i = 0; i < count; ++i) {
+        float* pos = &mpBegin[i].mPosX;
+        if (mColumns > 0) {
+            pos[0] = (float)SseRoundToInt((mStepX + mCellW) * (float)(i % mColumns)) + mOriginX;
+            pos[1] = (float)SseRoundToInt((mStepY + mCellH) * (float)(i / mColumns)) + mOriginY;
+        }
+    }
+
+    float lastY = 0.0f;
+    if (mpBegin != mpEnd)
+        lastY = mpBegin[(int)(mpEnd - mpBegin) - 1].mPosY;
+
+    float rect[4];
+    float* area = mpWinFeedHeader->GetArea();
+    rect[0] = area[0];
+    rect[1] = area[1];
+    rect[2] = area[2];
+    rect[3] = mCellH + lastY;
+    mpWinFeedHeader->SetArea(rect);
+}
 
 // @ 0x006505d0
 GridEntry* Grid::Find(uint32_t id)

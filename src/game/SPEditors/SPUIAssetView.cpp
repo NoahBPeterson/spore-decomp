@@ -447,11 +447,51 @@ extern uint32_t g_15f9f40_s0065_af90;
 void SporepediaVecSetSize(int n);  // 0x0065aed0
 // ---- items of slice s0065af90 end
 
+// ---- helpers of the AssetView resource functions (0x657f70, 0x659270, 0x659340)
+extern "C" char g_13ec458[];   // 0x013ec458
+extern "C" char g_13ffcd8[];   // 0x013ffcd8
+extern "C" char g_13ffcc8[];   // 0x013ffcc8
+extern "C" void* __cdecl FUN_0067dd60();   // 0x0067dd60
+struct EAStopwatchB09 {
+    uint8_t pad[0x18];
+    void Construct(int resolution, bool start);   // 0x0093a560 (EA::Stopwatch::Stopwatch)
+    void SetTimeLimit(unsigned int limit, bool b);   // 0x0093a480
+};
+struct ImageRefB09 {
+    void* mpResource;
+    void GetImageResource(void* resource);   // 0x00576650
+};
+struct KeyB09 { uint32_t a, b, c; };
+struct AtomicRcB09 {
+    uint32_t p0, p4;
+    volatile long rc;   // +0x08
+    int Release()
+    {
+        _InterlockedDecrement(&rc);
+        if (_InterlockedExchangeAdd(&rc, 0) < 1) {
+            _InterlockedIncrement(&rc);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&rc, 0);
+    }
+};
+struct IThumbB09 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual KeyB09* GetKeyA(KeyB09* out);   // +0x18
+    virtual KeyB09* GetKeyB(KeyB09* out);   // +0x1c
+};
+struct IImageMgrB09 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void* CreateImage(KeyB09 key, int flags);   // +0x1c
+};
+
 // ---- items of slice s006596b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPUILayoutS69 {                                      // this+0x20
     void* FindWindowByID(uint32_t id, bool recurse);         // 0x008105B0
 };
-void  FUN_00659270(void* self);                              // 0x00659270
+bool __fastcall FUN_00659270(void* self);                   // 0x00659270
 void  FUN_008068D0(void* pWin, void* pImage, int flags);     // 0x008068D0
 void  SPUIHelpers_SetWindowImage(void* pWin, const void* pRect, int b);  // 0x00807BB0
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
@@ -1069,10 +1109,68 @@ void AssetView::UpdateVerbIcon()
 }
 
 // @ 0x00657f70
-void* FUN_00657f70(void* self, void* parent)
+void* __fastcall FUN_00657f70(void* pSelf)
 {
-    (void)parent;
-    return self;
+    char* s = (char*)pSelf;
+    *(void* volatile*)(s + 4) = (void*)g_13ec458;
+    *(uint32_t*)(s + 8) = 0;
+    *(void**)(s + 0) = (void*)g_13ffcd8;
+    *(void**)(s + 4) = (void*)g_13ffcc8;
+    *(uint8_t*)(s + 0x14) = 0;
+    *(uint8_t*)(s + 0x15) = 0;
+    *(uint8_t*)(s + 0x16) = 1;
+    *(uint8_t*)(s + 0x17) = 0;
+    *(uint32_t*)(s + 0x18) = 0;
+    *(uint8_t*)(s + 0x1c) = 0;
+    *(uint32_t*)(s + 0x20) = 0;
+    *(uint32_t*)(s + 0x24) = 0;
+    *(uint32_t*)(s + 0x28) = 0;
+    *(uint32_t*)(s + 0x2c) = 0;
+    *(uint32_t*)(s + 0x30) = 0;
+    *(uint32_t*)(s + 0x34) = 0;
+    *(uint32_t*)(s + 0x38) = 0;
+    *(uint32_t*)(s + 0x3c) = 0;
+    *(uint32_t*)(s + 0x40) = 0;
+    *(uint32_t*)(s + 0x44) = 0;
+    *(uint32_t*)(s + 0x48) = 0;
+    *(uint32_t*)(s + 0x4c) = 0;
+    *(uint32_t*)(s + 0x50) = 0;
+    *(uint32_t*)(s + 0x54) = 0;
+    *(uint32_t*)(s + 0x58) = 0;
+    *(uint32_t*)(s + 0x5c) = 0;
+    *(uint32_t*)(s + 0x60) = 0;
+    *(uint32_t*)(s + 0x64) = 0;
+    *(uint32_t*)(s + 0x68) = 0;
+    *(uint32_t*)(s + 0x6c) = 0;
+    *(uint32_t*)(s + 0x70) = 0;
+    *(uint32_t*)(s + 0x74) = 0;
+    *(uint32_t*)(s + 0x78) = 0;
+    *(uint32_t*)(s + 0x7c) = 0;
+    *(uint32_t*)(s + 0x80) = 0;
+    *(uint32_t*)(s + 0x84) = 0;
+    *(uint32_t*)(s + 0x88) = 0;
+    *(uint32_t*)(s + 0x8c) = 0;
+    *(uint32_t*)(s + 0x90) = 0;
+    *(uint32_t*)(s + 0x94) = 0;
+    *(uint32_t*)(s + 0x98) = 0;
+    *(uint32_t*)(s + 0x9c) = 0;
+    _ReadWriteBarrier();
+    ((EAStopwatchB09*)(s + 0xa0))->Construct(4, false);
+    ((EAStopwatchB09*)(s + 0xb8))->Construct(4, false);
+    EAStopwatchB09* limit = (EAStopwatchB09*)(s + 0xd0);
+    limit->Construct(4, false);
+    limit->SetTimeLimit(0, false);
+    *(uint8_t*)(s + 0xf0) = 0;
+    *(uint8_t*)(s + 0xf1) = 0;
+    *(uint8_t*)(s + 0xf2) = 0;
+    *(uint8_t*)(s + 0xf3) = 0;
+    *(uint8_t*)(s + 0xf5) = 0;
+    *(uint8_t*)(s + 0xf6) = 0;
+    *(uint8_t*)(s + 0xf7) = 0;
+    *(uint32_t*)(s + 0x100) = 0;
+    *(uint8_t*)(s + 0xf4) = 1;
+    *(float*)(s + 0xf8) = 0.0f;
+    return pSelf;
 }
 
 // @ 0x006580b0
@@ -1124,9 +1222,326 @@ void cSPUIAssetView_s0065_a070::SetRefs(void* p24, void* p90, char fc, char fd)
     }
 }
 
+// ---- helpers of FUN_00658e80 (copied from the slice draft, in their own namespace)
+namespace b09v {
+inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
+inline void  vc1(void* p, int off, int a) { ((void(__thiscall*)(void*, int))(*(void**)((char*)*(void**)p + off)))(p, a); }
+inline void  vc2(void* p, int off, int a, int b) { ((void(__thiscall*)(void*, int, int))(*(void**)((char*)*(void**)p + off)))(p, a, b); }
+inline int   vcr0(void* p, int off) { return ((int(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
+inline void* vcp0(void* p, int off) { return ((void*(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
+inline void* vcp1(void* p, int off, void* a) { return ((void*(__thiscall*)(void*, void*))(*(void**)((char*)*(void**)p + off)))(p, a); }
+inline int   vcri4(void* p, int off, int a, int b, int c, int d) {
+    typedef int(__thiscall* F)(void*, int, int, int, int);
+    return ((F)(*(void**)((char*)*(void**)p + off)))(p, a, b, c, d);
+}
+struct Vec3i { int x, y, z; };
+inline int vcvec3(void* p, int off, Vec3i v, int d) {
+    typedef int(__thiscall* F)(void*, Vec3i, int);
+    return ((F)(*(void**)((char*)*(void**)p + off)))(p, v, d);
+}
+inline void  vc3(void* p, int off, int a, int b, int c) {
+    ((void(__thiscall*)(void*, int, int, int))(*(void**)((char*)*(void**)p + off)))(p, a, b, c);
+}
+
+// ---------------------------------------------------------------------------
+// External callees (retail addresses; resolved by the equivalence checker).
+// ---------------------------------------------------------------------------
+struct cSPUIAnimatorB09 {
+    void RemoveAnimation(void* win, int channel);              // 0x007f6210
+    void AddAnimation(void* target, void* win, int channel);   // 0x007f8d10
+};
+
+void* __cdecl AssetBrowser();                                  // 0x00401030
+void* __cdecl MessageServer();                                 // 0x0067dcc0
+void* __cdecl GetSystemAT();                                   // 0x00a206f0
+void  __cdecl KillSetiEffects(int id, int handle);             // 0x00435ed0
+float __cdecl GetElapsedSeconds(float dur, int a);  // 0x00805080
+float __cdecl GetPropertyF(void* obj, unsigned int id, float def);    // 0x004e1c70
+void  __cdecl FUN_008082f0(void* win, float a, float b);       // 0x008082f0
+void  __cdecl FUN_00808190(void* win, float a, float b);       // 0x00808190
+void  __cdecl SetGlobalProperty(unsigned int id, float v);     // 0x005ca880
+void  __cdecl FUN_00572020(void* p, int b);                    // 0x00572020
+void  __cdecl FUN_0103a330(void* a, void* b);                  // 0x0103a330
+void  __cdecl FUN_00657370();                                  // 0x00657370
+void  __cdecl FUN_00657a30(void* self, int a, int b, int c, int d, int e);  // 0x00657a30 (SelectAsset)
+void* __cdecl AllocDbg(int size, const void* tag, int a, int b, int c, int d);  // 0x00f473a0
+
+struct LimitStopwatch {
+    void SetTimeLimit(int ms, int flag);                       // 0x0093a480
+    bool IsDone();                                             // 0x005ff1c0
+};
+
+struct IAssetViewWin {
+    void Show();                                               // 0x00657810
+    void SetFirstUpdate(int first);                            // 0x00657930
+};
+
+struct cSPUILayout2 {
+    void Shutdown(int flag);                                   // 0x00811ad0
+    void SetParentWin(void* parent, int a, unsigned int id);   // 0x008121b0
+    void SetReloadCallback(void* fn, void* self);              // 0x00810090
+};
+
+// Animation construction helpers (cdecl, first argument is the result buffer).
+void* __cdecl CreateTimerInterpolation(void* out, float t);            // 0x007f7eb0
+void* __cdecl CreatePositionTarget(void* out, void* win, float x, float y, void* timer);  // 0x007f7050
+void* __cdecl CreateSizeTarget(void* out, void* win, float* size, void* timer);  // 0x007f73e0
+void* __cdecl CreateShadeTarget(void* out, void* win, int shade, void* timer);   // 0x007f75d0
+void* __cdecl CreateScaleTarget(void* out, void* win, float scale, void* timer); // 0x007f7340
+void* __cdecl CreateRawTarget(void* out, void* win, float x, float y, void* timer);  // 0x007f7100
+void* __cdecl CreateCallbackTarget(void* out, void* cb, void* p, void* variant); // 0x007f7830
+void* __cdecl CreateSequenceTarget(void* out, void* innerOut);          // 0x007f9340
+struct AnimHolderB09 {
+    void Append(void* target, void* win, int channel);   // 0x007f8fd0
+};
+inline void SequenceAdd(void* seq, void* target, void* win, int channel) {
+    ((AnimHolderB09*)seq)->Append(target, win, channel);
+}
+struct VariantB09 {
+    void Destruct(bool flag);   // 0x0093db80
+};
+inline void VariantDestruct(void* v, int flag) {
+    ((VariantB09*)v)->Destruct(flag != 0);
+}
+
+struct IStopwatchHolder {
+    void Reset(int a);                                         // 0x00834c60
+    void Unk();                                                // 0x00834e30
+};
+
+struct IImageSlot {
+    void Set(void* handle);                                    // 0x00576650
+};
+
+
+// ---------------------------------------------------------------------------
+// Data / vtable symbols.
+// ---------------------------------------------------------------------------
+extern int gAllocTag;         // 0x013f6b3c
+extern int gVt13ef094;        // 0x013ef094
+extern int gVt13ff800;        // 0x013ff800
+extern int gVt13ff7fc;        // 0x013ff7fc
+extern int gVt6400;           // 0x013f6400
+extern int gVt63fc;           // 0x013f63fc
+
+// Temporary animation target / timer records.
+struct AnimTargetX {
+    void* vtbl;   // +0x00
+    void* update; // +0x04
+    void* vtbl2;  // +0x08
+    void* ref;    // +0x0c
+    void* win;    // +0x10
+    int   p14;    // +0x14
+    int   p18;    // +0x18
+    int   p1c;    // +0x1c
+};
+struct TimerX {
+    void* vtbl;   // +0x00
+    void* ref;    // +0x04
+};
+inline void EndTarget(AnimTargetX* t) {
+    t->vtbl = &gVt6400;
+    t->vtbl2 = &gVt63fc;
+    if (t->ref) vc0(t->ref, 4);
+}
+inline void EndTimer(TimerX* t) {
+    t->vtbl = &gVt63fc;
+    if (t->ref) vc0(t->ref, 4);
+}
+inline void ClearRelease(void** slot) {
+    void* p = *slot;
+    if (p) {
+        *slot = 0;
+        vc0(p, 4);
+    }
+}
+inline void AssignWin(void** slot, void* p) {
+    void* old = *slot;
+    if (p != old) {
+        if (p) vc0(p, 0);
+        *slot = p;
+        if (old) vc0(old, 4);
+    }
+}
+// EA intrusive refcount release sequence (Interlocked decrement then revive if <= 0).
+inline void ReleaseRefCount(void* p) {
+    volatile long* rc = (volatile long*)((char*)p + 8);
+    _InterlockedExchangeAdd(rc, -1);
+    if (_InterlockedExchangeAdd(rc, 0) < 1) _InterlockedExchangeAdd(rc, 1);
+    else _InterlockedExchangeAdd(rc, 0);
+}
+
+struct ViewS { void SelectUpdate(); void Update(); };
+}
+
+// ---- helpers of FUN_00658440 (Update)
+namespace b09v {
+struct F2B09 { float a, b; };
+struct PosB09 { float x, y; };
+struct Vec3B09 { float x, y, z; };
+void* __cdecl CreatePositionTarget_2(void* out, void* win, float x, float y, void* timer);   // 0x007f7050
+void* __cdecl CreateSizeTarget_2(void* out, void* win, F2B09* size, void* timer);            // 0x007f73e0
+struct ZoomNameB09 {
+    void Construct();                                   // 0x008345c0
+    unsigned char SetTargetWindow(void* a, void* b);    // 0x00834fa0
+    unsigned char Activate(int a);                      // 0x00834a00
+};
+struct AutoPtrB09 {
+    void* mpObject;
+    void Assign(void* obj);                             // 0x00572620
+};
+struct RefPtrB09 {
+    void* mp;
+    void Assign(void* other);                           // 0x00ac9480
+};
+struct PropsHolderB09 {
+    void* mpObject;
+    void* AsPPVoidParam(int a, int b, int c, int d);    // 0x0041d870
+};
+void* __cdecl ObjectError();                            // 0x008de1a0
+void* __cdecl AudioSystem();                            // 0x0067cb00
+unsigned int __cdecl GetRecorderState();                // 0x00435e90
+void __cdecl RecordEvent4(unsigned int a, unsigned int b, float c, int d);   // 0x00435f40
+void __cdecl LogEvent_657240(unsigned int a, unsigned int b, void* c);       // 0x00657240
+void __cdecl LogEvent_6572f0(void* a, unsigned int b);                        // 0x006572f0
+void __cdecl LogEvent_6572b0(unsigned int a);                                 // 0x006572b0
+void __cdecl GetPropertyAsUint32B09(void* props, unsigned int id, unsigned int* out);   // 0x004af210
+char __cdecl GetFloatPropertyB09(void* props, unsigned int id, float* out);             // 0x0040cf10
+extern char gDat016e3a19;   // 0x016e3a19
+}
+
 // @ 0x00658440
-void FUN_00658440(void* self)
-{ (void)self; }
+void b09v::ViewS::Update()
+{
+    char* s = (char*)this;
+    if (!*(void**)(s + 0x28))
+        return;
+    if (!*(unsigned char*)(s + 0xf4))
+        return;
+    void* sys = GetSystemAT();
+    KillSetiEffects(0x3e623019, sys ? vcr0(sys, 0x20) : 0);
+    {
+        void* inner = vcp0(*(void**)(s + 0x28), 0x10);
+        vc1(inner, 0xe8, (int)*(void**)(s + 0x28));
+    }
+    cSPUIAnimatorB09* anim = AssetBrowser() ? (cSPUIAnimatorB09*)*(void**)((char*)AssetBrowser() + 0x14) : 0;
+    if (anim) {
+        float* r = vcfp(*(void**)(s + 0x28), 0x38);
+        float w = r[2] - r[0];
+        float h = r[3] - r[1];
+        float dx = (w * 1.1f - w) * 0.5f;
+        float dy = (h * 1.1f - h) * 0.5f;
+        float left = -dx;
+        float top = -dy;
+        float right = w + dx;
+        float bottom = h + dy;
+        anim->RemoveAnimation(*(void**)(s + 0x2c), 1);
+        anim->RemoveAnimation(*(void**)(s + 0x2c), 0);
+        {
+            AnimTargetX t;
+            TimerX tm;
+            float e = GetElapsedSeconds(0.1f, 2);
+            CreateTimerInterpolation(&tm, e);
+            void* target = CreatePositionTarget_2(&t, *(void**)(s + 0x2c), left, top, &tm);
+            anim->AddAnimation(target, *(void**)(s + 0x2c), 1);
+            EndTarget(&t);
+            EndTimer(&tm);
+        }
+        {
+            F2B09 size;
+            size.a = right - left;
+            size.b = bottom - top;
+            AnimTargetX t;
+            TimerX tm;
+            float e = GetElapsedSeconds(0.1f, 2);
+            CreateTimerInterpolation(&tm, e);
+            void* target = CreateSizeTarget_2(&t, *(void**)(s + 0x2c), &size, &tm);
+            anim->AddAnimation(target, *(void**)(s + 0x2c), 0);
+            EndTarget(&t);
+            EndTimer(&tm);
+        }
+        ZoomNameB09* zoom = (ZoomNameB09*)AllocDbg(0x78, "UI/TextZoomName", 0, 0, 0, 0);
+        if (zoom)
+            zoom->Construct();
+        ((AutoPtrB09*)(s + 0x94))->Assign(zoom);
+        void* p = *(void**)(s + 0x44);
+        if (p)
+            vc0(p, 0);
+        if (*(void**)(s + 0x68)) {
+            unsigned char f = (unsigned char)vcr0(*(void**)(s + 0x68), 0x28);
+            if (f & 1) {
+                RefPtrB09 ref;
+                ref.mp = p;
+                ref.Assign(s + 0x6c);
+                p = ref.mp;
+            }
+        }
+        void* win = *(void**)(s + 0x28);
+        void* handle = p ? (void*)((unsigned int(__thiscall*)(void*, unsigned int))(*(void***)p)[0xc / 4])(p, 0xf15f4bdu) : 0;
+        ZoomNameB09* z = *(ZoomNameB09**)(s + 0x94);
+        Vec3B09 zero;
+        zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f;
+        void* target = ((void*(__thiscall*)(void*, int, int, Vec3B09))(*(void***)win)[0x10 / 4])(win, 0, 0, zero);
+        if (z->SetTargetWindow(handle, target))
+            (*(ZoomNameB09**)(s + 0x94))->Activate(0);
+        if (p)
+            vc0(p, 4);
+    }
+    if (*(void**)(s + 0x38) && *(unsigned char*)(s + 0xf2)) {
+        vc2(*(void**)(s + 0x38), 0x7c, 1, 1);
+        ((IAssetViewWin*)this)->SetFirstUpdate(*(unsigned char*)(s + 0x15));
+    }
+    if (*(void**)(s + 0x90) && (char)vcr0(*(void**)(s + 0x90), 0x64))
+        vc0(this, 0x2c);
+    if (!*(void**)(s + 0x90))
+        return;
+    if (!GetSystemAT())
+        return;
+    uint32_t* vec = (uint32_t*)vcp0(*(void**)(s + 0x90), 0x40);
+    Vec3i key;
+    key.x = vec[0];
+    key.y = vec[1];
+    key.z = vec[2];
+    if (key.y != 0xb1b104)
+        return;
+    PropsHolderB09 props;
+    props.mpObject = 0;
+    void* dbg = ObjectError();
+    void** slot = (void**)((char*)*(void**)dbg + 0xc);
+    Vec3B09 aux;
+    ((void(__thiscall*)(void*, void*, void*))*slot)(dbg, &aux, props.AsPPVoidParam(0, 0, 0, 0));
+    if (!props.mpObject)
+        return;
+    unsigned int handle = 0;
+    GetPropertyAsUint32B09(props.mpObject, 0xb6878619u, &handle);
+    if (handle) {
+        float fA, fB, fC;
+        bool ok = GetFloatPropertyB09(props.mpObject, 0x66ef9abau, &fA) != 0;
+        if (ok)
+            ok = GetFloatPropertyB09(props.mpObject, 0xe4dd1818u, &fB) != 0;
+        if (ok)
+            ok = GetFloatPropertyB09(props.mpObject, 0xcd928a9u, &fC) != 0;
+        SetGlobalProperty(0x8dff6314u, 1.0f);
+        unsigned int state = GetRecorderState();
+        *(unsigned int*)(s + 0x100) = state;
+        void* audio = AudioSystem();
+        void* a1 = vcp0(audio, 0x1c);
+        float* pos = (float*)vcp1(a1, 0x10, 0);
+        Vec3B09 p;
+        p.x = pos[0]; p.y = pos[1]; p.z = pos[2];
+        LogEvent_657240(handle, *(unsigned int*)(s + 0x100), &p);
+        RecordEvent4(*(unsigned int*)(s + 0x100), 0x12d2a4d4u, 0.0f, 0);
+        RecordEvent4(*(unsigned int*)(s + 0x100), 0xba134192u, 0.0f, 0);
+        LogEvent_6572f0(&gDat016e3a19, *(unsigned int*)(s + 0x100));
+        if (ok) {
+            RecordEvent4(*(unsigned int*)(s + 0x100), 0x66ef9abau, fA, 0);
+            RecordEvent4(*(unsigned int*)(s + 0x100), 0xe4dd1818u, fB, 0);
+            RecordEvent4(*(unsigned int*)(s + 0x100), 0xcd928a9u, fC, 0);
+        }
+        LogEvent_6572b0(*(unsigned int*)(s + 0x100));
+    }
+    vc0(props.mpObject, 4);
+}
 
 // @ 0x006589d0
 void cSPUIAssetView_s0065_a070::FUN_006589d0(char force)
@@ -1263,16 +1678,130 @@ void AssetViewS68::SetPos(float x, float y, char snap)
 }
 
 // @ 0x00658e80
-void FUN_00658e80(void* self, void* a, void* b, void* c)
-{ (void)self; (void)a; (void)b; (void)c; }
+void b09v::ViewS::SelectUpdate() {
+    char* s = (char*)this;
+    void* ab = AssetBrowser();
+    void* anim = 0;
+    if (ab) {
+        ab = AssetBrowser();
+        anim = *(void**)((char*)ab + 0x14);
+    }
+    if (anim != 0 && *(void**)(s + 0x28) != 0) {
+        void*& win = *(void**)(s + 0x28);
+        ((cSPUIAnimatorB09*)anim)->RemoveAnimation(win, -1);
+        int shade = vcr0(win, 0x30);
+        vc1(win, 0x5c, shade & 0xffffff);
+        float dur = 0.1f;
+        if (AssetBrowser() != 0 && *(void**)((char*)AssetBrowser() + 0x18) != 0) {
+            void* ab3 = AssetBrowser();
+            dur = GetPropertyF(*(void**)((char*)ab3 + 0x18), 0x24ccfb15u, 0.1f);
+        }
+        float* r1 = (float*)vcp0(win, 0x38);
+        float halfW = (r1[2] - r1[0]) * 0.5f;
+        float* r2 = (float*)vcp0(win, 0x38);
+        float halfH = (r2[3] - r2[1]) * 0.5f;
+        FUN_008082f0(win, 0.0f, 0.0f);
+        FUN_00808190(win, 1.52587890625e-05f, 1.52587890625e-05f);
+        {
+            AnimTargetX t;
+            TimerX tm;
+            float e = GetElapsedSeconds(dur, 2);
+            CreateTimerInterpolation(&tm, e);
+            void* target = CreateShadeTarget(&t, win, shade, &tm);
+            ((cSPUIAnimatorB09*)anim)->AddAnimation(target, win, 4);
+            EndTarget(&t);
+            EndTimer(&tm);
+        }
+        AnimTargetX seq;
+        void* seqObj = 0;
+        CreateSequenceTarget(&seq, &seqObj);
+        {
+            AnimTargetX t;
+            TimerX tm;
+            float e = GetElapsedSeconds(dur * 0.5f, 0);
+            CreateTimerInterpolation(&tm, e);
+            void* target = CreateRawTarget(&t, win, -halfW, -halfH, &tm);
+            SequenceAdd(seqObj, target, win, 5);
+            EndTarget(&t);
+            EndTimer(&tm);
+        }
+        {
+            AnimTargetX t;
+            int variant[3];
+            variant[0] = 0;
+            variant[1] = 0;
+            variant[2] = 0;
+            void* target = CreateCallbackTarget(&t, (void*)FUN_00657370, 0, variant);
+            SequenceAdd(seqObj, target, win, 5);
+            EndTarget(&t);
+            if (((unsigned char*)variant)[0] & 4)
+                VariantDestruct(variant, 0);
+        }
+        {
+            AnimTargetX t;
+            TimerX tm;
+            float e = GetElapsedSeconds(dur, 2);
+            CreateTimerInterpolation(&tm, e);
+            void* target = CreateRawTarget(&t, win, 0.0f, 0.0f, &tm);
+            SequenceAdd(seqObj, target, win, 5);
+            EndTarget(&t);
+            EndTimer(&tm);
+        }
+        ((cSPUIAnimatorB09*)anim)->AddAnimation(&seq, win, 5);
+        {
+            AnimTargetX t;
+            TimerX tm;
+            float e = GetElapsedSeconds(dur, 2);
+            CreateTimerInterpolation(&tm, e);
+            void* target = CreateScaleTarget(&t, win, 1.0f, &tm);
+            ((cSPUIAnimatorB09*)anim)->AddAnimation(target, win, 2);
+            EndTarget(&t);
+            EndTimer(&tm);
+        }
+        EndTarget(&seq);
+    }
+    return ((IAssetViewWin*)this)->Show();
+}
 
 // @ 0x00659270
-void FUN_00659270(void* self)
-{ (void)self; }
+bool __fastcall FUN_00659270(void* pSelf)
+{
+    char* s = (char*)pSelf;
+    void* thumb = *(void**)(s + 0x90);
+    if (thumb) {
+        KeyB09 tmp;
+        void* mgr = FUN_0067dd60();
+        void** createSlot = (void**)((char*)*(void**)mgr + 0x1c);
+        KeyB09* key = ((IThumbB09*)thumb)->GetKeyA(&tmp);
+        void* image = ((void*(__thiscall*)(void*, KeyB09, int))*createSlot)(mgr, *key, 0);
+        ((ImageRefB09*)(s + 0x98))->GetImageResource(image);
+        thumb = *(void**)(s + 0x90);
+        mgr = FUN_0067dd60();
+        createSlot = (void**)((char*)*(void**)mgr + 0x1c);
+        key = ((IThumbB09*)thumb)->GetKeyB(&tmp);
+        image = ((void*(__thiscall*)(void*, KeyB09, int))*createSlot)(mgr, *key, 0);
+        ((ImageRefB09*)(s + 0x9c))->GetImageResource(image);
+    }
+    if (*(void**)(s + 0x98) != 0 && *(void**)(s + 0x9c) != 0)
+        return true;
+    return false;
+}
 
 // @ 0x00659340
-void FUN_00659340(void* self)
-{ (void)self; }
+void __fastcall FUN_00659340(void* pSelf)
+{
+    char* s = (char*)pSelf;
+    AtomicRcB09* a = *(AtomicRcB09**)(s + 0x98);
+    if (a) {
+        *(AtomicRcB09**)(s + 0x98) = 0;
+        a->Release();
+    }
+    AtomicRcB09* b = *(AtomicRcB09**)(s + 0x9c);
+    if (b) {
+        *(AtomicRcB09**)(s + 0x9c) = 0;
+        b->Release();
+    }
+}
 
 // 0x006593c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006593c0/s006593c0.cpp
 void FUN_006593c0(void* self)
