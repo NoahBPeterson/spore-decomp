@@ -35,7 +35,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 // External retail callees and globals (retail addresses in comments)
 extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t, uint32_t); // 0x00932e80
 extern "C" void __cdecl CopyMemoryBlock(void*, const void*, int);          // 0x011e0744
-extern "C" int __cdecl IsByteSpace(unsigned char);                         // 0x00a66e30
+extern "C" __declspec(dllimport) int __cdecl isspace(int);                 // 0x013cc508
 extern "C" void* __cdecl GetDefaultAllocator();                            // 0x009512c0
 extern "C" void* __cdecl AllocAligned(int size, int align, const char* tag, void* allocator); // 0x009512d0
 extern int (*IsWideSpace)(unsigned short, int);                            // 0x00a63a70 (import slot)
@@ -677,11 +677,11 @@ void ConsoleWindow::Append(char* str, uint32_t color)
 {
   char* s = str;
   while (*s) s++;
-  int len = static_cast<int>(s - (str + 1));
+  int len = static_cast<int>(s - str);
   int conv = -1;
   if (len != 0) {
     while (len != 0) {
-      if (IsByteSpace(static_cast<unsigned char>(str[len - 1])) == 0)
+      if (isspace(static_cast<unsigned char>(str[len - 1])) == 0)
         break;
       len--;
     }
