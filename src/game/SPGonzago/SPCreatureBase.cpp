@@ -11234,15 +11234,16 @@ bool CreatureBase_s00c1_4350::ReadGameData(cGameData_s00c1_4350* stream)
     ok = ser.FUN_00693e10(stream) & ok;
 
     if (stream->GetID() < 0x250001) {
-        for (int i = 0; i < 0x40; ++i) {
-            uint64_t bit = (uint64_t)1 << i;
-            if ((((uint64_t)mMaskC10[1] << 32) | mMaskC10[0]) & bit) {
-                if ((unsigned)i < 0x58)
-                    mBitsBEC[(unsigned)i >> 5] |= 1u << ((unsigned)i & 0x1f);
+        for (unsigned i = 0; i < 0x40; ++i) {
+            unsigned half = i >> 5;
+            uint32_t bit = 1u << (i & 0x1f);
+            if (mMaskC10[half] & bit) {
+                if (i < 0x58)
+                    mBitsBEC[i >> 5] |= bit;
             }
-            if ((((uint64_t)mMaskC18[1] << 32) | mMaskC18[0]) & bit) {
-                if ((unsigned)i < 0x58)
-                    mBitsBF8[(unsigned)i >> 5] |= 1u << ((unsigned)i & 0x1f);
+            if (mMaskC18[half] & bit) {
+                if (i < 0x58)
+                    mBitsBF8[i >> 5] |= bit;
             }
         }
     }
@@ -11540,12 +11541,13 @@ static bool AnyBitSet(const u32* pWords)
 void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
 {
   // Recharge the abilities whose bit is set in mRechargeBits_bf8.
-  if (AnyBitSet(mRechargeBits_bf8)) {
+  const u32* pBits = mRechargeBits_bf8;
+  if (AnyBitSet(pBits)) {
     u32 count = ((cSPCreatureBaseVtbl*)this)->GetAbilitiesCount();
     u32 words[3];
-    words[0] = mRechargeBits_bf8[0];
-    words[1] = mRechargeBits_bf8[1];
-    words[2] = mRechargeBits_bf8[2];
+    words[0] = pBits[0];
+    words[1] = pBits[1];
+    words[2] = pBits[2];
     float fDelta = g_1582eec * a3;
     for (unsigned long long i = 0; AnyBitSet(words); ++i) {
       if (i >= count)
