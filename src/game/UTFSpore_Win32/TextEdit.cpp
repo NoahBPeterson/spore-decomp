@@ -1053,6 +1053,7 @@ void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
     mVisibleArea.mLeft = 0.0f;
     mVisibleArea.mBottom = h;
     mVisibleArea.mTop = 0.0f;
+    _ReadWriteBarrier();
     mVisibleArea.mLeft += mBorders.mLeft;
     mVisibleArea.mTop += mBorders.mTop;
     mVisibleArea.mRight -= mBorders.mRight;
@@ -1061,7 +1062,7 @@ void EA::UTFWinControls::WinTextEdit::CalculateVisibleArea()
         mVisibleArea.mRight -= mScroll.mScrollbars[1].prefWidth;
     if (IsScrollbarVisible(kScrollbarHorizontal))
         mVisibleArea.mBottom -= mScroll.mScrollbars[0].prefHeight;
-    if (mVisibleArea.mRight < mVisibleArea.mLeft || mVisibleArea.mBottom < mVisibleArea.mTop) {
+    if (!(mVisibleArea.mRight >= mVisibleArea.mLeft) || !(mVisibleArea.mBottom >= mVisibleArea.mTop)) {
         mVisibleArea.mRight = mVisibleArea.mLeft;
         mVisibleArea.mBottom = mVisibleArea.mTop;
     }
@@ -1998,11 +1999,11 @@ void EA::UTFWinControls::ParagraphVector::reserve(unsigned n)
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
         }
         ParagraphMoveUninitialized(mpBegin, mpEnd, mem);
-        Paragraph* old = mpBegin;
-        if (old != 0 && *(static_cast<int*>(static_cast<void*>(old)) - 1) != 0)
-            operator_delete__(old);
+        if (mpBegin != 0 && *(static_cast<int*>(static_cast<void*>(mpBegin)) - 1) != 0)
+            operator_delete__(mpBegin);
+        Paragraph* end = mem + (mpEnd - mpBegin);
         mpBegin = mem;
-        mpEnd = mem + (mpEnd - old);
+        mpEnd = end;
         mpCap = mem + n;
     }
 }
@@ -2097,16 +2098,16 @@ void EA::UTFWinControls::WinTextEdit::TrimUndoList(unsigned n)
         void** cur = mUndoList.mItEnd.mpCurrent;
         void** beg = mUndoList.mItEnd.mpBegin;
         if (cur == beg) {
-            void***& ap = mUndoList.mItEnd.mpCurrentArrayPtr;
-            void** blk = *--ap;
+            void*** ap = mUndoList.mItEnd.mpCurrentArrayPtr;
+            void** blk = *(ap - 1);
             cur = blk + 64;
         }
         TextUndoAction* a = static_cast<TextUndoAction*>(cur[-1]);
         if (a != 0) {
-            if (a->mOldText.mpCapacity - a->mOldText.mpBegin > 1 && a->mOldText.mpBegin != 0)
-                operator_delete__(a->mOldText.mpBegin);
             if (a->mNewText.mpCapacity - a->mNewText.mpBegin > 1 && a->mNewText.mpBegin != 0)
                 operator_delete__(a->mNewText.mpBegin);
+            if (a->mOldText.mpCapacity - a->mOldText.mpBegin > 1 && a->mOldText.mpBegin != 0)
+                operator_delete__(a->mOldText.mpBegin);
             operator_delete__(a);
         }
         void** c2 = mUndoList.mItEnd.mpCurrent;
@@ -2138,8 +2139,8 @@ void EA::UTFWinControls::WinTextEdit::TrimRedoList(unsigned n)
     do {
         void** cur = mRedoList.mItEnd.mpCurrent;
         if (cur == mRedoList.mItEnd.mpBegin) {
-            void***& ap = mRedoList.mItEnd.mpCurrentArrayPtr;
-            void** blk = *--ap;
+            void*** ap = mRedoList.mItEnd.mpCurrentArrayPtr;
+            void** blk = *(ap - 1);
             cur = blk + 64;
         }
         TextUndoAction* a = static_cast<TextUndoAction*>(cur[-1]);
