@@ -3423,6 +3423,15 @@ namespace SP {
 void  MatrixFromQuaternion(void* out, const void* quat);    // 0x00698650
 }
 namespace SP {
+void  FUN_0040ce80(void* dst, const void* src);             // 0x0040ce80
+}
+namespace SP {
+void  FUN_00537dc0(void* a, const void* b);                 // 0x00537dc0
+}
+namespace SP {
+void  ComposeTransforms(void* a, const void* b);            // 0x0040ccb0
+}
+namespace SP {
 struct SwatchMatrix3 { float m[9]; void Assign(const void* src); };  // 0x0041cb40
 struct XfData_s005f_5f20 {   // cSPTransform fields (0x38 bytes)
   uint16_t mFlags;
@@ -4726,13 +4735,14 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnLeftMouseDown()
       rollover = rollover2;
     } else {
       void* mem = operator new(0x64, "Editor", 0, 0, 0, 0);
-      cSPEditorVehicleAbilities* obj = 0;
+      cSPEditorVehicleAbilities* obj;
       if (mem != 0) {
-        obj = new (mem) cSPEditorVehicleAbilities(mPaletteItem->mKey, mInfo->mUnk2c, 0x14880158,
-                                                  0, true);
-        if (obj != 0)
-          obj->FUN_0059f064();
-      }
+        const Key_s005f_4310* key = &mPaletteItem->mKey;
+        obj = new (mem) cSPEditorVehicleAbilities(*key, mInfo->mUnk2c, 0x14880158, 0, true);
+      } else
+        obj = 0;
+      if (obj != 0)
+        obj->FUN_0059f064();
       rollover->FUN_005ee480(mPaletteItem, mInfo, obj, 1);
       if (obj != 0)
         obj->FUN_0059f068();
@@ -5212,15 +5222,12 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     char* e = (char*)tr + i * 0xc;
     if (*(void**)e == 0)
       continue;
-    XfData_s005f_5f20 xf;
-    xf.mRotation.Assign((const void*)0x15f1e14);
+    SwatchMatrix3 basis;
+    basis.Assign((const void*)0x15f1e14);
     cMWModel_s005f_5f20* m = m3DView.AddModel(*(uint32_t*)e, *(int*)(e + 8));
     if (m)
       ++m->mRefCount;
     char* trs = (char*)tr2 + i * 0x38;
-    xf.mTranslation[0] = *(float*)(trs + 4);
-    xf.mTranslation[1] = *(float*)(trs + 8);
-    xf.mTranslation[2] = *(float*)(trs + 0xc);
     SwatchMatrix3 rot;
     rot.Assign(trs + 0x14);
     SwatchMatrix3 local;
@@ -5228,12 +5235,12 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     MatrixFromQuaternion(&local, (void*)(s + 0x30));
     float w = *(float*)(e + 0x10);
     for (int k = 0; k < 9; k++)
-      xf.mRotation.m[k] = local.m[k];
-    xf.mFlags = 6;
-    xf.mCount = 3;
-    xf.mScale = w;
-    m->mTransform.Assign_00537dc0(&mModel.mpObject->mTransform);
-    m->mTransform.Accumulate_0040ccb0(xf);
+      basis.m[k] = local.m[k];
+    basis.m[0] = w;
+    basis.m[5] = 6;
+    basis.m[6] = 3;
+    FUN_00537dc0((char*)s + 0x24, (const void*)&basis);
+    ComposeTransforms((char*)s + 0x24, (const void*)&local);
     ModelPtrVec* vec = &mStaticEffects;
     if (vec->mpEnd < vec->mpCapacity) {
       cMWModel_s005f_5f20** slot = vec->mpEnd;
@@ -5246,14 +5253,14 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     } else {
       ((ThisCallExterns*)vec)->FUN_00423c40(vec->mpEnd, &m);
     }
-    XfVec_s005f_5f20* tvec = &mStaticEffectsTransforms;
+    ModelPtrVec* tvec = (ModelPtrVec*)&mStaticEffectsTransforms;
     if (tvec->mpEnd < tvec->mpCapacity) {
-      XfOps_s005f_5f20* slot = tvec->mpEnd;
+      char* slot = (char*)tvec->mpEnd;
       tvec->mpEnd = tvec->mpEnd + 1;
       if (slot)
-        slot->Construct_0040ce80(xf);
+        FUN_0040ce80(slot, &local);
     } else {
-      ((ThisCallExterns*)tvec)->FUN_00423960(tvec->mpEnd, &xf);
+      ((ThisCallExterns*)tvec)->FUN_00423960(tvec->mpEnd, &local);
     }
     if (m) {
       if (m->mRefCount > 1)
