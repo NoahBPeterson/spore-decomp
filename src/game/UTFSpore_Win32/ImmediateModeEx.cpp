@@ -144,14 +144,18 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
     }
     *(VertexDescription**)(self + 8) = vd;
     vd->lockFlags |= 2;
-    vd->elements[0].rwDecl = 0;
-    vd->elements[0].type = 1;
-    vd->elements[1].type = 4;
-    vd->elements[1].rwDecl = 3;
-    vd->elements[2].rwDecl = 5;
-    vd->elements[2].type = 4;
-    vd->elements[3].rwDecl = 6;
-    vd->elements[3].type = 1;
+    VertexElement* e = vd->elements;
+    e->rwDecl = 0;
+    e->type = 1;
+    e[1].type = 4;
+    ++e;
+    e->rwDecl = 3;
+    ++e;
+    e->rwDecl = 5;
+    e->type = 4;
+    ++e;
+    e->rwDecl = 6;
+    e->type = 1;
     vd->Finalize();
 
     *(void**)(self + 0x18) = (void*)FUN_00962ff0((int)&g_166b1b6, *(int*)(self + 8), 0x1000, 1);
