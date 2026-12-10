@@ -207,11 +207,14 @@ void* gFreeNodeList;
 extern const float kFloat16;    // 16.0f
 extern char gType_14bc0fc;      // "type" pointer stored at object +0
 typedef unsigned short u16;
-void  FUN_00a22220(void* self, u32 n);
-void  FUN_00a240b0(void* self, void* a, void* b, void* c, void* d, void* e, void* f);
 u32   FUN_00921340(u32 n);
-u32   FUN_009213c0(void* self, u32 v);
-void  FUN_00921260(void* pool, void* begin, u32 n, u32 size, u32 align, u32 flags);
+struct FixedPoolB {
+    void* mpHead;
+    void init(void* begin, u32 n, u32 size, u32 align, u32 flags);   // 0x00921260
+};
+struct PrimePolicyH {
+    u32 GetBucketCount(u32 n);                                       // 0x009213c0
+};
 struct SoundList {
     unsigned* mpBegin;      // +0x00
     unsigned* mpEnd;        // +0x04
@@ -331,6 +334,8 @@ struct HTable28 {
     char    mPad[0x438 - sizeof(PHTable)];
     HTable28() {}
     __declspec(noinline) HTable28(unsigned& a, unsigned& b);
+    void ctorBase(u32 nBuckets, void* a, void* b, void* c, void* d, void* e, FixedPoolB* alloc); // 0x00a240b0
+    void Rehash(u32 n);                                                                       // 0x00a22220
 };
 struct MixableBase {
     void* mVtbl;
@@ -610,17 +615,17 @@ Group::~Group()
 // @ 0x00a144c0
 HTable28::HTable28(unsigned& a, unsigned& b)
 {
-    char* pool = (char*)this + 0x104;
-    FUN_00921260((char*)this + 0x0c, pool, 600, 0xc, 4, 0);
+    FixedPoolB fb;
+    fb.mpHead = 0;
+    fb.init((char*)this + 0x104, 600, 0xc, 4, 0);
+    u32 h = FUN_00921340(0x33);
+    ctorBase(h, &a, &b, &b, &a, &b, &fb);
     mTable.m10 = 0x461c4000;      // 10000.0f
     mTable.m14 = 0x40000000;      // 2.0f
     mTable.m18 = 0;
-    u32 h = FUN_00921340(0x33);
-    FUN_00a240b0(this, &a, &b, &a, &b, &a, &b);
-    (void)h;
-    u32 cap = FUN_009213c0(this, mTable.m10);
+    u32 cap = ((PrimePolicyH*)&mTable.m10)->GetBucketCount(mTable.mnElementCount);
     if (mTable.mnBucketCount < cap)
-        FUN_00a22220(this, cap);
+        Rehash(cap);
 }
 
 // @ 0x00a145c0
