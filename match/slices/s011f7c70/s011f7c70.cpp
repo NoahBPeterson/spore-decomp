@@ -11,8 +11,8 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 
 // ---- D3D9 / D3DX entry points ----------------------------------------------
-extern "C" void* __stdcall Direct3DCreate9(u32 sdkVersion);          // 0x0120bb50 (jmp [d3d9!Direct3DCreate9])
-extern "C" int   __stdcall D3DXCheckVersion(u32 d3dVersion, u32 d3dxVersion);   // 0x0120bb56 (jmp [d3dx9!D3DXCheckVersion])
+extern "C" __declspec(dllimport) void* __stdcall Direct3DCreate9(u32 sdkVersion);
+extern "C" __declspec(dllimport) int   __stdcall D3DXCheckVersion(u32 d3dVersion, u32 d3dxVersion);
 
 // ---- interfaces / globals (addresses from the card) ------------------------
 extern void* g_d3d9;            // 0x016f89c8 IDirect3D9*
@@ -22,8 +22,6 @@ extern void* g_shader1;         // 0x016f911c
 extern void* g_shaders[3];      // 0x016f9114
 extern int   g_n16f8cf8;        // 0x016f8cf8
 extern void* g_window;          // 0x016f658c
-extern char g_1712480[];        // 0x01712480 raster storage (the aligned object is used)
-extern char g_17124a0[];        // 0x017124a0
 extern void* g_rasterA;         // 0x015d0838
 extern void* g_rasterB;         // 0x015d083c
 extern int   g_adapterCount;    // 0x01712438
@@ -49,7 +47,7 @@ extern char* g_1711ef8;         // 0x01711ef8 current descriptor string
 extern char  DAT_01711fd0;      // adapter identifier buffer
 extern char  DAT_017121d0;
 extern int   DAT_015d0814[9];
-extern int   DAT_015d07e0[3];
+extern int   DAT_015d07e0[4];
 extern int   DAT_015d07ec[4];
 
 // ---- callees ---------------------------------------------------------------
@@ -111,26 +109,19 @@ struct OSVERSIONINFOA {
     u32 dwBuildNumber;
     u32 dwPlatformId;
     char szCSDVersion[128];
-    u16 wServicePackMajor;
-    u16 wServicePackMinor;
-    u16 wSuiteMask;
-    unsigned char wProductType;
-    unsigned char wReserved;
 };
-typedef OSVERSIONINFOA OSVERSIONINFOEXA;
-struct CSDBLOCK { char c[0x80]; };
 struct DEVINFO {
     char pad000[0x168];
     u32 major, minor, build, platform;  // +0x168
     u16 sp0, sp1;                       // +0x178
-    CSDBLOCK csdCopy;                   // +0x17c
+    char csd[0x80];                     // +0x17c
 };
 
 #define VTD(p) (*(void***)(p))
 
 // thiscall members live on a stub Device class
 struct Device {
-    static int Reset(int* p);                // 0x011f7fd0: cdecl, returns 1
+    void Reset(int* p);
     void* GetDefaultParameters(int which);   // returns `this` (the D3DPRESENT_PARAMETERS block) in eax
     int  StartInternal(int* p);
 };
@@ -236,12 +227,16 @@ int __cdecl FUN_011f8160(void)
 // ---------------------------------------------------------------------------
 // @ 0x011f82a0
 // ---------------------------------------------------------------------------
-__declspec(noinline) int __cdecl FUN_011f82a0(int a, int b, int c, int d, int e)
+int __cdecl FUN_011f82a0(int a, int b, int c, int d, int e)
 {
-    if (((int(__stdcall*)(void*, int, int, int, int, int, int))VTD(g_d3d9)[0x28 / 4])(g_d3d9, a, b, c, 2, 1, e) < 0 ||
-        ((int(__stdcall*)(void*, int, int, int, int, int))VTD(g_d3d9)[0x30 / 4])(g_d3d9, a, b, c, d, e) < 0)
-        return 0;
-    return 1;
+    void* p = g_d3d9;
+    int r = ((int(__stdcall*)(void*, int, int, int, int, int, int))VTD(p)[0x28 / 4])(p, a, b, c, 2, 1, e);
+    if (r >= 0) {
+        r = ((int(__stdcall*)(void*, int, int, int, int, int))VTD(p)[0x30 / 4])(p, a, b, c, d, e);
+        if (r >= 0)
+            return 1;
+    }
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -249,19 +244,23 @@ __declspec(noinline) int __cdecl FUN_011f82a0(int a, int b, int c, int d, int e)
 // ---------------------------------------------------------------------------
 void __cdecl FUN_011f8b00(void)
 {
-    OSVERSIONINFOEXA info;
+    OSVERSIONINFOA info;
     u32* q = (u32*)&info;
     for (int i = 0; i < 0x27; ++i)
         q[i] = 0;
     info.dwOSVersionInfoSize = 0x9c;
     GetVersionExA(&info);
-    ((DEVINFO*)g_deviceInfo)->major = info.dwMajorVersion;
-    ((DEVINFO*)g_deviceInfo)->minor = info.dwMinorVersion;
-    ((DEVINFO*)g_deviceInfo)->build = info.dwBuildNumber;
-    ((DEVINFO*)g_deviceInfo)->platform = info.dwPlatformId;
-    ((DEVINFO*)g_deviceInfo)->sp0 = info.wServicePackMajor;
-    ((DEVINFO*)g_deviceInfo)->sp1 = info.wServicePackMinor;
-    ((DEVINFO*)g_deviceInfo)->csdCopy = *(CSDBLOCK*)info.szCSDVersion;
+    DEVINFO* d = (DEVINFO*)g_deviceInfo;
+    d->major = info.dwMajorVersion;
+    d->minor = info.dwMinorVersion;
+    d->build = info.dwBuildNumber;
+    d->platform = info.dwPlatformId;
+    d->sp0 = *(u16*)((char*)&info + 0x9c);
+    d->sp1 = *(u16*)((char*)&info + 0x9e);
+    char* src = info.szCSDVersion;
+    u32* dst = (u32*)((char*)d + 0x17c);
+    for (int i = 0x20; i != 0; --i)
+        *dst++ = *(u32*)src, src += 4;
 }
 
 // ---------------------------------------------------------------------------
@@ -325,7 +324,7 @@ void __cdecl FUN_011f7f10(void)
 // ---------------------------------------------------------------------------
 // @ 0x011f7fd0  (Device::Reset)
 // ---------------------------------------------------------------------------
-int Device::Reset(int* p)
+void Device::Reset(int* p)
 {
     int changed = 0;
     if ((g_presentW != p[2]) || (g_presentH != p[3]))
@@ -343,7 +342,6 @@ int Device::Reset(int* p)
         *(u16*)((char*)g_rasterB + 0xc) = (u16)p[2];
         *(u16*)((char*)g_rasterB + 0xe) = (u16)p[3];
     }
-    return 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -351,25 +349,29 @@ int Device::Reset(int* p)
 // ---------------------------------------------------------------------------
 void __cdecl FUN_011f8070(void* hwnd, u16 w, u16 h)
 {
+    u16 ww = w;
+    u16 hh = h;
     if (g_state != 2)
         return;
     if (hwnd == g_window) {
-        if (g_presentW == (int)w && g_presentH == (int)h) {
+        if (g_presentW == (int)ww && g_presentH == (int)hh) {
             void* d = g_d3d9dev;
             int r = ((int(__stdcall*)(void*))VTD(d)[3])(d);
             if (r != (int)0x88760869)
                 return;
         }
-        g_presentW = w;
-        g_presentH = h;
+        g_presentW = ww;
+        g_presentH = hh;
         FUN_011f7d00(g_params);
     }
     rwg_D3D9ResetAndRestoreDevice();
     if (hwnd == g_window) {
-        *(u16*)((char*)g_rasterA + 0xc) = w;
-        *(u16*)((char*)g_rasterA + 0xe) = h;
-        *(u16*)((char*)g_rasterB + 0xc) = w;
-        *(u16*)((char*)g_rasterB + 0xe) = h;
+        void* a = g_rasterA;
+        *(u16*)((char*)a + 0xc) = ww;
+        *(u16*)((char*)a + 0xe) = hh;
+        void* b = g_rasterB;
+        *(u16*)((char*)b + 0xc) = ww;
+        *(u16*)((char*)b + 0xe) = hh;
     }
 }
 
@@ -385,11 +387,10 @@ int __cdecl FUN_011f8400(u32 fmt)
             return 6;
         if (fmt == 0xffff0200 || fmt == 0xffff0261 || fmt == 0xffff0300)
             return 0x10;
-        struct { const char* file; int line; } loc;
-        loc.file = "\\Spore\\SporeEP1ML\\Core\\RenderWare\\platform\\src\\graphics\\core\\device\\target\\dx9\\rwgdrvgraph.cpp";
-        loc.line = 0xcca;
+        char* file = "\\Spore\\SporeEP1ML\\Core\\RenderWare\\platform\\src\\graphics\\core\\device\\target\\dx9\\rwgdrvgraph.cpp";
+        int line = 0xcca;
         int caps = DevCapsManager_GetD3DCAPS9();
-        DocMessage_Send(&loc, 0,
+        DocMessage_Send(&file, 0,
             "Unable to identity pixel shader version 0x%x - using MaxTextureBlendStages (%d)",
             fmt, *(int*)(caps + 0x94));
     }
@@ -578,7 +579,7 @@ int __cdecl FUN_011f84b0(void)
 {
     FUN_011f0840();
 
-    void* d3d = Direct3DCreate9(0x20);
+    void* d3d = ((void*(__stdcall*)(u32))Direct3DCreate9)(0x20);
     g_d3d9 = d3d;
     if (d3d == 0)
         return 0;
@@ -599,54 +600,55 @@ int __cdecl FUN_011f84b0(void)
     int mode = 1;
     unsigned char caps[0x130];
 
-    bool found = false;
-    if (g_adapterCount != 0) {
-        do {
+    if ((u32)g_adapterCount > 0) {
+        for (;;) {
             void* d = g_d3d9;
             int hr = ((int(__stdcall*)(void*, u32, int, void*))VTD(d)[0x38 / 4])(d, adapter, 1, caps);
-            if (hr >= 0) {
-                found = adapter < (u32)g_adapterCount;
+            if (hr >= 0)
                 break;
-            }
             ++adapter;
-        } while (adapter < (u32)g_adapterCount);
+            if (adapter >= (u32)g_adapterCount)
+                break;
+        }
     }
 
-    bool ok = true;
-    if (!found) {
+    if ((u32)g_adapterCount == 0 || adapter >= (u32)g_adapterCount) {
         void* d = g_d3d9;
-        ok = ((int(__stdcall*)(void*, u32, int, void*))VTD(d)[0x38 / 4])(d, 0, 2, caps) >= 0;
+        if (((int(__stdcall*)(void*, u32, int, void*))VTD(d)[0x38 / 4])(d, 0, 2, caps) < 0) {
+            ((void(__stdcall*)(void*))VTD(d)[2])(d);
+            g_d3d9 = 0;
+            return 0;
+        }
         adapter = 0;
         mode = 2;
     }
-    if (ok) {
+
+    {
         void* d = g_d3d9;
-        ok = ((int(__stdcall*)(void*, u32, void*))VTD(d)[0x20 / 4])(d, adapter, &g_171241c) >= 0;
-    }
-    if (!ok) {
-        void* d = g_d3d9;
-        ((void(__stdcall*)(void*))VTD(d)[2])(d);
-        g_d3d9 = 0;
-        return 0;
+        if (((int(__stdcall*)(void*, u32, void*))VTD(d)[0x20 / 4])(d, adapter, &g_171241c) < 0) {
+            ((void(__stdcall*)(void*))VTD(d)[2])(d);
+            g_d3d9 = 0;
+            return 0;
+        }
     }
 
     int selectedFormat = 0;
-    int i = 0;
-    do {
-        selectedFormat = DAT_015d0814[i];
-        if (FUN_011f82a0(adapter, mode, g_1712428, g_1712428, selectedFormat) != 0)
-            break;
-        ++i;
-    } while (i < 9);
-    if (i == 9) {
+    for (int i = 0; i < 9; ++i) {
+        if (FUN_011f82a0(adapter, mode, g_1712428, g_1712428, DAT_015d0814[i]) != 0) {
+            selectedFormat = DAT_015d0814[i];
+            goto selected;
+        }
+    }
+    {
         void* d = g_d3d9;
         ((void(__stdcall*)(void*))VTD(d)[2])(d);
         g_d3d9 = 0;
         return 0;
     }
 
-    g_params[0] = adapter;
-    g_params[1] = mode;
+selected:
+    g_params[0] = 0;
+    g_params[1] = 1;
     g_params[2] = g_171241c;
     g_params[3] = g_1712420;
     g_params[4] = g_1712424;
@@ -681,8 +683,8 @@ int __cdecl FUN_011f84b0(void)
 // helpers and finally records a performance-counter baseline.
 int __cdecl FUN_011f8680(int* p)
 {
-    g_rasterA = (void*)(((u32)g_1712480 + 3) & ~3u);
-    g_rasterB = (void*)(((u32)g_17124a0 + 3) & ~3u);
+    g_rasterA = (void*)0x1712480;
+    g_rasterB = (void*)0x17124a0;
 
     FUN_011f7d00(p);
 
@@ -700,8 +702,6 @@ int __cdecl FUN_011f8680(int* p)
     if (g_1712474 != 0) {
         if ((p[14] & 0x10000) != 0)
             flags |= 0x80;
-        else
-            flags |= 0x20;
     } else if (g_1712470 == 0 && (p[14] & 0x10000) != 0) {
         if ((p[14] & 0x100000) == 0)
             flags |= 0x40;
@@ -843,7 +843,7 @@ void* __cdecl FUN_011f88c0(void** p, int n)
         record += 0x44;
         ++adapter;
         adapterDwords += 0x11;
-    } while ((unsigned)adapter < (unsigned)g_adapterCount);
+    } while (adapter < g_adapterCount);
 
     return base;
 }

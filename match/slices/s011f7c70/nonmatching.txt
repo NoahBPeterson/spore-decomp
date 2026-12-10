@@ -4,13 +4,14 @@
 011f7d00   74  rwg_SetPresent: complete; D3DPRESENT_PARAMETERS field mapping fixed (g_present[6]=(p[9]==0)?3:1, [7]=g_window, [13]=the HRESULT, which is also returned in eax); only the register assignment of the many stores differs [equiv PASS 400 valid, 100% cov]
 011f7fd0   70  Device::Reset: complete; the 15-dword rep movsd block copies and the
                changed-check schedule differ
-011f8070   75  Device::D3D9WindowResize: complete; vcall form and register schedule differ
 011f8120   38  Device::ShowRaster: complete; vcall form differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, ret#3 esp]
 011f81d0   53  Device::RestoreVertexShader: complete; vcall form differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'ret'] vs ['call', 'call', 'call', 'call', 'ret']]
 011f82a0   78  Device::D3D9CreateDevice: complete; vcall form / 6-arg schedule differ
 011f8340  151  Device::GetDefaultParameters: complete; returns `this` in eax (Device* return type) with the 15-dword copy and switch constants in the original order; only the rep movsd/switch register layout differs [equiv PASS 400 valid, 100% cov]
+011f8400  139  Device::D3D9GetMaxSamplerStage: complete; DevCapsManager/DocMessage argument [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp]
                schedule differs
 011f8a40  117  Device::GetAdapterInfo: complete; nested-loop register schedule differs
+011f8b00  146  DevCapsManager::GetNonD3DDeviceInfo: complete; OSVERSIONINFOA zeroing and
                the GetVersionExA call schedule differ
 011f84b0  273  Device::Initialize: complete; Direct3DCreate9/D3DXCheckVersion, adapter enumeration with HAL then REF fallback, GetAdapterDisplayMode into 0x0171241c..28, the 9-entry depth-format scan via FUN_011f82a0, present-parameter fields, MXCSR|=0x8000, state=1 and FUN_011f94a0(0); remaining bytes are the caps-buffer/frame layout and loop schedule (507 vs 457 bytes) [equiv UNSUPPORTED 0/400 valid: import Direct3DCreate9 not modeled]
 011f8680  340  Device::StartInternal: complete; sets g_rasterA/g_rasterB to 0x01712480/0x017124a0, builds present flags from g_1712470/74/78 and p[14], CreateDevice, both Raster::Initialize calls with 6-field init records, render-target/state-block captures, start-up helpers, g_state=2 and QueryPerformanceCounter(&0x016f9128); only vcall/arg-schedule bytes differ (580 vs 576 bytes) [equiv UNSUPPORTED 0/400 valid: 320 GetClientRect import, 80 fault(read)]
