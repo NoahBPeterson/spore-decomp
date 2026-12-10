@@ -57,6 +57,10 @@ struct WindowSet4 {
 extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
 extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
 extern uint32_t g_feedKey1;   // 0x0140042c
+extern "C" char g_13eb384[], g_13ec458[], g_14000e0[], g_14000d0[], g_14000c0[], g_154df28[];   // vtables and the empty bucket array
+extern float g_1485720;   // 1.0f
+extern float g_1470f1c;   // 2.0f
+extern uint32_t g_1526fb4;   // 0x01526fb4
 extern uint32_t g_feedKey2;   // 0x0140041c
 extern uint32_t g_feedTable[24];  // 0x01400480
 extern char g_animTargetVtbl[];                 // 0x013f6400
@@ -341,7 +345,7 @@ struct PropRef {
     ~PropRef() { if (p) p->Release(); }
 };
 IPropManager* __cdecl SP_PropertyManager_s0065_f970();                                      // 0x0067de30
-void  __cdecl SP_GetPropertyAsKeyInstance(IProp* prop, uint32_t key, uint32_t* out);   // 0x006a12a0
+bool  __cdecl SP_GetPropertyAsKeyInstance(IProp* prop, uint32_t key, uint32_t* out);   // 0x006a12a0
 FilterButton* __cdecl GetFilterButton(int index);                                // 0x0066a800
 bool  __cdecl GetArrayProperty(IProp* prop, uint32_t key, int* pCount, uint32_t** pItems);   // 0x006a0ae0
 struct cSPUIFeedFilter_s0065_f970 {
@@ -457,6 +461,8 @@ struct MapVal20 {
     void*   mp1C;       // +0x1c
 };
 struct MapEntry24 { uint32_t mKey; MapVal20 mVal; };
+struct MapNode24;
+struct MapIter { MapNode24* mpNode; };
 struct MapNode24 {
     MapNode24* pLeft;   // +0x00
     MapNode24* pRight;  // +0x04
@@ -472,7 +478,7 @@ struct AreaRecStub {
     void* AssignChecked(const void* key, const void* src);   // 0x006603d0
 };
 struct MapInsertStub {
-    void DoInsertValue(void** out, MapNode24* hint, MapEntry24* value, uint32_t key);   // 0x00660ca0
+    void DoInsertValue(void** out, MapIter hint, MapEntry24* value, uint32_t key);   // 0x00660ca0
 };
 struct MapRoot34 {
     void*      pAlloc;  // +0x00
@@ -575,11 +581,13 @@ struct FMConstraintVec {                             // eastl::vector<Constraint
     }
 };
 enum FMEqual { kEquals = 0 };
+enum FMSentinel { kSentinel = 0 };
 enum FMTolerance { kWithin = 0 };
 struct FMConstraint {                                // 0x24 bytes
     uint32_t mParameter, mType;
     int mMin, mMax;
     FMConstraintVec mConstraints;
+    FMConstraint(FMSentinel);                                                  // 0x00558830
     FMConstraint(uint32_t param, FMEqual, int value);                          // 0x00558960
     FMConstraint(uint32_t param, FMTolerance, float value, float tolerance);   // 0x00558880
     FMConstraint(const FMConstraint& x);                                       // 0x00606880
@@ -600,6 +608,8 @@ struct KeyVecE {                                     // eastl::vector<ResourceKe
     KeyRange* erase(KeyRange* first, KeyRange* last);                          // 0x0050F740
 };
 void __cdecl SortKeys(KeyRange* first, KeyRange* last);                        // 0x004F6B70
+struct FMConstraintBits { char b[0x24]; };            // a Constraint passed by value (copied bitwise)
+static inline const FMConstraintBits& ConsBits(const FMConstraint& c) { return *(const FMConstraintBits*)&c; }
 struct IObjectTemplateDB {
 virtual void v00();
 virtual void v04();
@@ -614,7 +624,7 @@ virtual void v24();
 virtual void v28();
 virtual void v2C();
 virtual void v30();
-virtual void v34();
+    virtual void __cdecl Query(KeyVecE* out, FMConstraintBits filter, FMConstraintBits extra);   // 0x34
     virtual void FindTemplates(KeyVecE* out, FMConstraintVec* pConstraints);   // 0x38
 };
 IObjectTemplateDB* __cdecl ObjectTemplateDB();       // 0x0067CB40
@@ -1520,9 +1530,9 @@ E34* CopyBackward34(E34* first, E34* last, E34* dest)
 void cSPUIFeedFilter::dtor()
 {
     char* p = (char*)this;
-    *(void**)(p + 0) = (void*)0x14000e0;
-    *(void**)(p + 4) = (void*)0x14000d0;
-    *(void**)(p + 8) = (void*)0x14000c0;
+    *(void**)(p + 0) = (void*)g_14000e0;
+    *(void**)(p + 4) = (void*)g_14000d0;
+    *(void**)(p + 8) = (void*)g_14000c0;
     void* v = *(void**)(p + 0xf4);
     if (v) EASTL_allocator_deallocate(v);
     ((SubD8*)(p + 0xd8))->FUN_0065f9e0();
@@ -1548,7 +1558,7 @@ void cSPUIFeedFilter::dtor()
       Vec34* w = (Vec34*)(p + 0x1c);
       ((FRange2)&FUN_00646d70)(w, w->begin, w->end);
       if (w->begin && *(int*)((char*)w->begin - 4) != 0) EASTL_allocator_deallocate(w->begin); }
-    *(void**)(p + 8) = (void*)0x13ec458;
+    *(void**)(p + 8) = (void*)g_13ec458;
     *(void**)(p + 4) = (void*)0x13eb394;
     *(void**)(p + 0) = (void*)0x13eb938;
 }
@@ -1557,33 +1567,36 @@ void cSPUIFeedFilter::dtor()
 void* cSPUIFeedFilter::ctor()
 {
     char* p = (char*)this;
-    *(void**)(p + 4) = (void*)0x13eb384;
-    *(void**)(p + 8) = (void*)0x13ec458;
+    *(void**)(p + 4) = (void*)g_13eb384;
+    *(void**)(p + 8) = (void*)g_13ec458;
+    _ReadWriteBarrier();
     *(void**)(p + 0xc) = 0;
-    *(void**)(p + 0) = (void*)0x14000e0;
-    *(void**)(p + 4) = (void*)0x14000d0;
-    *(void**)(p + 8) = (void*)0x14000c0;
+    *(void**)(p + 0) = (void*)g_14000e0;
+    *(void**)(p + 4) = (void*)g_14000d0;
+    *(void**)(p + 8) = (void*)g_14000c0;
     *(char*)(p + 0x10) = 0;
     *(void**)(p + 0x1c) = 0; *(void**)(p + 0x20) = 0; *(void**)(p + 0x24) = 0;
     *(void**)(p + 0x30) = 0; *(void**)(p + 0x34) = 0; *(void**)(p + 0x38) = 0;
-    ((FlagKeyStub*)(p + 0x44))->Set(1, *(int*)0x140042c);
+    ((FlagKeyStub*)(p + 0x44))->Set(1, (int)g_feedKey1);
     *(void**)(p + 0x64) = 0; *(void**)(p + 0x68) = 0; *(void**)(p + 0x6c) = 0;
     *(void**)(p + 0x70) = 0; *(void**)(p + 0x74) = 0; *(void**)(p + 0x78) = 0;
     *(void**)(p + 0x7c) = 0; *(void**)(p + 0x80) = 0; *(void**)(p + 0x84) = 0;
     *(void**)(p + 0x88) = 0; *(void**)(p + 0x8c) = 0;
     *(float*)(p + 0x90) = 0.0f; *(float*)(p + 0x94) = 0.0f; *(float*)(p + 0x98) = 0.0f;
+    _ReadWriteBarrier();
     *(void**)(p + 0xa0 + 4) = 0; *(void**)(p + 0xa0 + 8) = 0; *(void**)(p + 0xa0 + 0xc) = 0;
+    _ReadWriteBarrier();
     *(void**)(p + 0xa4) = p + 0xa0;
     *(void**)(p + 0xa8) = 0;
     *(char*)(p + 0xac) = 0;
     *(void**)(p + 0xb0) = 0;
     *(void**)(p + 0xa0) = p + 0xa0;
-    *(float*)(p + 0xc8) = 1.0f;
-    *(float*)(p + 0xcc) = *(float*)0x1470f1c;
+    *(float*)(p + 0xc8) = g_1485720;
+    *(float*)(p + 0xcc) = g_1470f1c;
     *(void**)(p + 0xc4) = 0;
     *(void**)(p + 0xd0) = 0;
     *(void**)(p + 0xc0) = (void*)1;
-    *(void**)(p + 0xbc) = (void*)0x154df28;
+    *(void**)(p + 0xbc) = (void*)g_154df28;
     *(void**)(p + 0xe0) = 0; *(void**)(p + 0xe4) = 0; *(void**)(p + 0xe8) = 0;
     *(void**)(p + 0xec) = 0; *(void**)(p + 0xf0) = 0; *(void**)(p + 0xf4) = 0;
     *(void**)(p + 0xf8) = 0; *(void**)(p + 0xfc) = 0;
@@ -1594,18 +1607,19 @@ void* cSPUIFeedFilter::ctor()
 // @ 0x00661180
 char FUN_00661180(void* vec, void* key)
 {
-    ((Vec12Stub*)vec)->erase(*(void**)((char*)vec + 0), *(void**)((char*)vec + 4));
-    void* pm = SP_PropertyManager();
-    void* local = 0;
-    (*(void(__thiscall*)(void*, int, void**))Vslot(pm, 0x2c))(pm, 0xcc489c6f, &local);
-    char r = 0;
-    if (local) {
-        Key3 k;
-        r = FUN_006a12a0(local, 0x14593fac, &k);
-        if (r) { r = 1; }
-        if (r == 0 && local) (*(FnP)Vslot(local, 4))(local);
-    }
-    return r;
+    KeyVecE* out = (KeyVecE*)vec;
+    out->erase(out->mpBegin, out->mpEnd);
+    PropRef_s0066_0dd0 list;
+    PropertyMgr* mgr = (PropertyMgr*)SP_PropertyManager();
+    mgr->GetPropertyList((uint32_t)key, 0xcc489c6f, list.Out());
+    if (!list.p)
+        return 0;
+    uint32_t value = 0;
+    if (!SP_GetPropertyAsKeyInstance((IProp*)list.p, 0x14593fac, &value) || value == 0)
+        return 0;
+    ObjectTemplateDB()->Query(out, ConsBits(FMConstraint(0x52def3f, kEquals, (int)value)), ConsBits(FMConstraint(kSentinel)));
+    SortKeys(out->mpBegin, out->mpEnd);
+    return 1;
 }
 
 // @ 0x006612b0
@@ -1621,11 +1635,16 @@ void* MapRoot34::FUN_006612b0(void* key)
         else { found = node; node = node->pRight; }
     }
     if (found == head || k < found->mKey) {
-        MapVal20 src = {};                       // zero-initialised value source
+        MapVal20 src;                            // zero value source
+        src.mp0 = 0; src.mb4 = 0; src.mb5 = 0;
+        src.mf8 = 0.0f; src.mfC = 0.0f; src.mf10 = 0.0f; src.mf14 = 0.0f;
+        src.mp18 = 0; src.mp1C = 0;
         MapEntry24 tmp;                          // key + value built by AssignChecked
-        ((AreaRecStub*)&tmp)->AssignChecked(key, &src);
-        uint32_t masked = (uint32_t)(uintptr_t)key & 0xffffff00u;
-        ((MapInsertStub*)p)->DoInsertValue(&key, found, &tmp, masked);
+        MapIter hint;
+        hint.mpNode = found;
+        MapEntry24* entry = (MapEntry24*)((AreaRecStub*)&tmp)->AssignChecked(key, &src);
+        ((uint8_t*)&key)[0] = 0;
+        ((MapInsertStub*)p)->DoInsertValue(&key, hint, entry, (uint32_t)(uintptr_t)key);
         found = (MapNode24*)key;                 // the insert writes the new node back through arg0
         if (tmp.mVal.mp0) ((FnP)Vslot(tmp.mVal.mp0, 4))(tmp.mVal.mp0);
         if (src.mp0) ((FnP)Vslot(src.mp0, 4))(src.mp0);
@@ -2065,8 +2084,10 @@ void FeedList::FUN_006625f0(int* param2, void* param3)
     }
     m14 = (int)param3;
     m18 = (int)param3;
-    cSPUILayout_s0066_1d10* nl = (cSPUILayout_s0066_1d10*)EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
-    if (nl) nl = nl->Construct();
+    cSPUILayout_s0066_1d10* mem = (cSPUILayout_s0066_1d10*)EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
+    cSPUILayout_s0066_1d10* nl;
+    if (mem) nl = mem->Construct();
+    else nl = 0;
     cSPUILayout_s0066_1d10* old = mLayout64;
     if (nl != old) {
         if (nl) nl->s1();
@@ -2076,16 +2097,19 @@ void FeedList::FUN_006625f0(int* param2, void* param3)
     uint32_t area[3];
     area[0] = 0xab75403;
     area[1] = 0x510a95b;
-    area[2] = *(uint32_t*)0x1526fb4;
+    area[2] = g_1526fb4;
     mLayout64->Init(area, 1, 0x5b598fa);
     mLayout64->SetParentWin(m68, 1, 0x5b598fa);
-    mLayout64->SetReloadCallback((void*)0x65faa0, this);
+    mLayout64->SetReloadCallback((void*)ReloadCallback, this);
     ReloadCallback(this, mLayout64, 1);
-    if (m74) {
-        float* a = m74->GetArea();
-        float* b = m74->GetArea();
-        m90 = b[0];
-        m94 = a[1];
+    IWindow_s0066_1d10* w = m74;
+    if (w) {
+        float* top = &w->GetArea()[1];
+        float* b = w->GetArea();
+        float l = b[0];
+        float t = *top;
+        m90 = l;
+        m94 = t;
         float* c = m74->GetArea();
         m98 = c[2] - c[0];
     }

@@ -23,6 +23,7 @@ struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
 typedef void (__thiscall *FnV2ii)(void*, int, int);
 typedef void (__thiscall *FnV2ip)(void*, int, void*);
+typedef void (__thiscall *FnV3iii)(void*, int, int, int);
 typedef void* (__thiscall *FnV0)(void*);
 typedef void* (__thiscall *FnV1p)(void*, void*);
 void AddRefObj(void* p) { if (p) ((FnV1)((VObj*)p)->vt[0])(p); }
@@ -35,7 +36,7 @@ enum {
   kWindowSetText = 0x80 / 4,       // IWindow::SetText
 };
 struct BigInt { int lo; int hi; };
-void QueryPerformanceCounter(BigInt* out);
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(BigInt* out);   // 0x013cc2b8
 
 void* WindowManager();
 void* AssetBrowser(); // 0x00401030
@@ -129,7 +130,7 @@ void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
 
 // The body: (search box, layout, reload) as cSPUILayout passes them.
 // @ 0x00671ca0
-void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
+__declspec(noinline) void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
 {
   (void)layout;                                        // the layout argument is unused here
   cSPUISearchBox* self = (cSPUISearchBox*)selfArg;
@@ -176,17 +177,22 @@ void cSPUISearchBox::SetParentWindow(void* w)
     this->mWinParent = w;
     ReleaseObj(old);
   }
-  void* obj = operator_new(0x18, "Sporepedia", 0, 0, 0, 0);
-  if (obj) obj = ((LayoutCtorStub*)obj)->Ctor();
+  void* mem = operator_new(0x18, "Sporepedia", 0, 0, 0, 0);
+  void* obj;
+  if (mem) obj = ((LayoutCtorStub*)mem)->Ctor();
+  else obj = 0;
   void* oldL = this->mLayout;
   if (obj != oldL) {
     if (obj) ((FnV1)((VObj*)obj)->vt[1])(obj);
     this->mLayout = obj;
     if (oldL) ((FnV1)((VObj*)oldL)->vt[2])(oldL);
   }
+  {
+  cSPUILayout* lay = (cSPUILayout*)this->mLayout;
   EA::ResourceMan::Key key;
   key.mInstance = 0xdecdb609; key.mType = 0x510a95b; key.mGroup = g_1528cf0;
-  ((cSPUILayout*)this->mLayout)->Init(key, true, 0x5b598fa);
+  lay->Init(key, true, 0x5b598fa);
+  }
   ((cSPUILayout*)this->mLayout)->SetParentWin((EA::UTFWin::IWindow*)this->mWinParent, true, 0x5b598fa);
   ((cSPUILayout*)this->mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))ReloadCallback_s0067_1840, this);
   ReloadCallback_s0067_1840(this, this->mLayout, 1);   // retail: push 1; push layout; push self; call 0x00671CA0
@@ -278,7 +284,6 @@ void cSPUISearchBox::Update_(int unused)
       FUN_006b8f40((char*)es);
     }
     void* ms = MessageServer();
-    typedef void (__thiscall *FnV3iii)(void*, int, int, int);
     ((FnV3iii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937185, 0, 0);
     mSearchMessageSent = true;
   }
@@ -303,7 +308,7 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
     if (msg[3] == (int)0xb4935a77) {
       this->EmptySearch();
       void* ms = MessageServer();
-      ((FnV2ii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937186, 0);
+      ((FnV3iii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937186, 0, 0);
     }
     return true;
   }
@@ -314,8 +319,9 @@ bool cSPUISearchBox::DoMessage(int unused, int* msg)
       unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
       char got = 0;
       if (s) {
-        while (*s) ++s;
-        if (s != (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox)) got = 1;
+        unsigned short* e = s + 1;
+        do {} while (*s++);
+        if (s - e) got = 1;
       }
       void* w = ((cSPUILayout*)mLayout)->FindWindowByID( 0xb4935a77, 1);
       if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, got);

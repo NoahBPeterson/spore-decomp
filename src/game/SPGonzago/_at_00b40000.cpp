@@ -2411,6 +2411,8 @@ bool  __cdecl SP_GetPropertyAsVector3(void* set, unsigned int key, Vector3_s00b4
 
 // ---- items of slice s00b4fd80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_167ece4;   // 0x0167ece4
+extern float g_13eecd8;      // 0x013eecd8  20.0f
+extern void* g_164dc58;      // 0x0164dc58
 extern float    g_1569ae8;   // 0x01569ae8
 extern float    g_1569aec;   // 0x01569aec
 extern float    g_1569af0;   // 0x01569af0
@@ -2442,25 +2444,33 @@ static __forceinline int ReadIntProp(IVarHost* obj, unsigned id, int def)
     if (obj) {
         Variant* v;
         if (obj->GetProp(id, &v)) {
-            short t = v->mType;
+            unsigned short t = (unsigned short)v->mType;
+            int* src;
             if (t == 10 || t == 0x10) {
-                if (v->mFlags & 0x30) return *(int*)v->mData;
-                return *(int*)(v ? v : 0);
+                if (v->mFlags & 0x30) src = *(int**)v;
+                else src = t ? *(int**)&v : 0;
+            } else {
+                src = (int*)&g_164dc58;
             }
+            return *src;
         }
     }
     return def;
 }
-static __forceinline float ReadFloatProp(IVarHost* obj, unsigned id, float def)
+static __forceinline float ReadFloatProp(IVarHost* obj, unsigned id, const float& def)
 {
     if (obj) {
         Variant* v;
         if (obj->GetProp(id, &v)) {
-            short t = v->mType;
+            unsigned short t = (unsigned short)v->mType;
+            float* src;
             if (t == 0xd || t == 0x10) {
-                if (v->mFlags & 0x30) return *(float*)v->mData;
-                return *(float*)(v ? v : 0);
+                if (v->mFlags & 0x30) src = *(float**)v;
+                else src = t ? *(float**)&v : 0;
+            } else {
+                src = &g_defaultFloat;
             }
+            return *src;
         }
     }
     return def;
@@ -2573,7 +2583,7 @@ extern void  __cdecl FUN_00bbb100(void* p);
 extern void  __cdecl FUN_00b45170(void* p);
 extern void  __fastcall FUN_00b5b9a0(void* self);
 extern void  __fastcall FUN_00ad92d0(void* self);
-extern void  __cdecl FUN_00b41b30(void* out, const void* key);
+extern void  __stdcall FUN_00b41b30(void* out, const void* key);
 extern float g_1470f1c_s00b4_c270;         // 0x01470f1c  2.0f
 extern uchar g_167eb74;         // 0x0167eb74
 extern uchar g_167ece0;         // 0x0167ece0
@@ -6395,48 +6405,56 @@ void __fastcall FUN_00b4ca60(void* /*self*/, int /*edx*/, void** arr, uint n)
 // @ 0x00b4caf0
 void* Sim_s00b4_c270::caf0(const void* key)
 {
-    Iter it;
+    struct Iter3 { void* node; void* bucket; uint pad; } it;
     FUN_00b41b30(&it, key);
 
     HT_s00b4_c270* ht = (HT_s00b4_c270*)this;
     if (it.node != ht->arr[ht->count]) return (char*)it.node + 4;
 
-    // The value record stored for a new key: a 0x38-byte record whose last
-    // member is the eastl hashtable of pending tool strategies.
-    struct NodeVal {
-        uint  f00;                      // +0x00
-        uint  pad04[1];
-        void* f08;                      // +0x08  0x0154df28
-        uint  f0c;                      // +0x0c  1
-        float f10;                      // +0x10  1.0f
-        uint  pad14[1];
-        float f18;                      // +0x18  2.0f
-        uint  f1c;                      // +0x1c  0
-        uint  pad20[1];
-        uint  f24;                      // +0x24  key
-        uint  f28;                      // +0x28  0
-        char  ht[0x0c];                 // +0x2c  embedded hashtable header
+    // The pair stored for a new key: the key, a reference-counted pointer (null here) and an
+    // eastl hashtable copied from a default-constructed one.
+    struct EmptyHt {
+        uint  zero;                     // +0x00
+        uint  m0;                       // +0x04  (left unwritten, copied as is)
+        void* arr;                      // +0x08  the shared empty bucket array 0x0154df28
+        uint  count;                    // +0x0c  1
+        uint  nElem;                    // +0x10  0
+        float maxLoad;                  // +0x14  1.0f
+        float growth;                   // +0x18  2.0f
+        uint  m18;                      // +0x1c  0
+        uint  pad20;                    // +0x20
     };
-    NodeVal v;
-    v.f00 = 0;
-    v.f08 = (void*)0x0154df28;
-    v.f0c = 1;
-    v.f10 = g_1485720;
-    v.f18 = g_1470f1c_s00b4_c270;
-    v.f1c = 0;
-    v.f24 = *(uint*)key;
-    v.f28 = 0;
-    ((Recv*)v.ht)->FUN_00b41c80(&v);
+    struct KeyPair {
+        uint  key;                      // +0x00
+        RefObj_s00b4_c270* ref;         // +0x04
+        char  ht[0x1c];                 // +0x08  eastl hashtable header
+        uint  pad24;                    // +0x24
+    };
+    EmptyHt src;
+    src.zero = 0;
+    src.count = 1;
+    src.arr = (void*)0x0154df28;
+    src.nElem = 0;
+    src.maxLoad = g_1485720;
+    src.growth = g_1470f1c_s00b4_c270;
+    src.m18 = 0;
+    KeyPair pair;
+    pair.key = *(const uint*)key;
+    pair.ref = 0;
+    ((Recv*)pair.ht)->FUN_00b41c80(&src.m0);
 
-    Iter dummy;
-    ((Recv*)this)->FUN_00b4c9a0(&dummy, &v, (int)((uint)key & 0xffffff00));
+    ((uchar*)&key)[0] = 0;
+    ((Recv*)this)->FUN_00b4c9a0(&it, &pair, (int)key);
 
-    HT_s00b4_c270*   nht = (HT_s00b4_c270*)((char*)it.node + 8);
-    nht->freePairs(nht->arr, nht->count);
-    nht->f0c = 0;
-    if (nht->count > 1) FUN_00f47380(nht->arr);
-    ((HT_s00b4_c270*)v.ht)->freePairs((void*)0x0154df28, 1);
-    return (char*)it.node + 4;
+    HT_s00b4_c270* pht = (HT_s00b4_c270*)pair.ht;
+    void** parr = pht->arr;
+    uint   pcnt = pht->count;
+    char*  res = (char*)it.node + 4;
+    pht->freePairs(parr, pcnt);
+    if (pcnt > 1) FUN_00f47380(parr);
+    if (pair.ref != 0) pair.ref->Release();
+    ((HT_s00b4_c270*)&src.m0)->freePairs((void*)0x0154df28, 1);
+    return res;
 }
 
 // @ 0x00b4cbf0
@@ -6572,67 +6590,76 @@ void Sim_s00b4_c270::ce30(void* obj)
 // @ 0x00b4cee0
 uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
 {
-    if (msg <= 0x1a0219e) {
-        if (msg == 0x1a0219e) {
-            void* p = *(void**)(data + 0x10);
-            if (*(int*)(data + 8) == 3) FUN_00b4b590(p);
-            if (*(int*)(data + 8) == 4) ((Recv*)self)->FUN_00b470b0(p);
-        } else if (msg == 0xf62def) {
-            uint key = *(uint*)(data + 0x10);
-            uint val = *(uint*)(data + 0x18);
-            if (key == 0x2a8cb47) {
-                void* ref = 0;
-                void* pmgr = FUN_0067de30();
-                if (((FnC3P)VFN(pmgr, 0x2c))(pmgr, 0, val, 0x2a8cb47, &ref) != 0)
-                    ((Sim_s00b4_c270*)self)->ce30(ref);
-                if (ref != 0) {
-                    void* r = ref;
-                    ref = 0;
-                    ((RefObj_s00b4_c270*)r)->Release();
-                }
-            } else if (key == 0 && val == 0x93e8e9b7) {
-                FUN_00b41020();
+    switch (msg) {
+    case 0x1a0219e: {
+        void* p = *(void**)(data + 0x10);
+        if (*(int*)(data + 8) == 3) FUN_00b4b590(p);
+        if (*(int*)(data + 8) == 4) ((Recv*)self)->FUN_00b470b0(p);
+        break;
+    }
+    case 0xf62def: {
+        uint key = *(uint*)(data + 0x10);
+        uint val = *(uint*)(data + 0x18);
+        if (key == 0x2a8cb47) {
+            void* ref = 0;
+            void* pmgr = FUN_0067de30();
+            if (ref != 0) {
+                void* r = ref;
+                ref = 0;
+                ((RefObj_s00b4_c270*)r)->Release();
             }
-        } else if (msg == 0x182c582) {
-            void* planet = FUN_00b3d350();
-            if (planet != 0 && *(void**)((char*)planet + 0x24) != 0) {
-                float* d = (float*)data;
-                float x = d[2];
-                float y = d[4];
-                float z = d[6];
-                if (!(g_13f9428 > x * x + z * z + y * y)) {
-                    float dir[3];
-                    float pos[3];
-                    dir[0] = x;
-                    dir[1] = y;
-                    dir[2] = z;
-                    ((Recv*)planet)->FUN_00b815a0(pos, dir);
+            if (((FnC3P)VFN(pmgr, 0x2c))(pmgr, 0, val, 0x2a8cb47, &ref) != 0)
+                ((Sim_s00b4_c270*)self)->ce30(ref);
+            if (ref != 0) {
+                void* r = ref;
+                ref = 0;
+                ((RefObj_s00b4_c270*)r)->Release();
+            }
+        } else if (key == 0 && val == 0x93e8e9b7) {
+            FUN_00b41020();
+        }
+        break;
+    }
+    case 0x182c582: {
+        void* planet = FUN_00b3d350();
+        if (planet != 0 && *(void**)((char*)planet + 0x24) != 0) {
+            float* d = (float*)data;
+            float dir[3];
+            float pos[3];
+            dir[0] = d[2];
+            dir[1] = d[4];
+            dir[2] = d[6];
+            if (!(g_13f9428 > dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2])) {
+                ((Recv*)planet)->FUN_00b815a0(pos, dir);
 
-                    float r2 = d[8] * d[8];
-                    FUN_00b515e0(self);
+                float r2 = d[8] * d[8];
+                FUN_00b515e0(self);
 
-                    uint* it  = *(uint**)((char*)self + 0x60);
-                    uint* end = *(uint**)((char*)self + 0x64);
-                    for (; it != end; ++it) {
-                        char* o = (char*)FUN_00c41ec0_s00b4_c270((void*)*it);
-                        if (*(int*)(o + 0x5c) != 0) {
-                            float dx = *(float*)(o + 0x14) - pos[0];
-                            float dy = *(float*)(o + 0x18) - pos[1];
-                            float dz = *(float*)(o + 0x1c) - pos[2];
-                            if (r2 > dx * dx + dy * dy + dz * dz) {
-                                float tmp[3];
-                                ((Recv*)planet)->FUN_00b815a0(tmp, o + 0x14);
-                                *(float*)(o + 0x14) = tmp[0];
-                                *(float*)(o + 0x18) = tmp[1];
-                                *(float*)(o + 0x1c) = tmp[2];
-                            }
+                uint* it  = *(uint**)((char*)self + 0x60);
+                uint* end = *(uint**)((char*)self + 0x64);
+                for (; it != end; ++it) {
+                    char* o = (char*)FUN_00c41ec0_s00b4_c270((void*)*it);
+                    if (*(int*)(o + 0x5c) != 0) {
+                        float dx = *(float*)(o + 0x14) - pos[0];
+                        float dy = *(float*)(o + 0x18) - pos[1];
+                        float dz = *(float*)(o + 0x1c) - pos[2];
+                        if (r2 > dx * dx + dy * dy + dz * dz) {
+                            float tmpbuf[3];
+                            float* tmp = (float*)((Recv*)planet)->FUN_00b815a0(tmpbuf, o + 0x14);
+                            *(float*)(o + 0x14) = tmp[0];
+                            *(float*)(o + 0x18) = tmp[1];
+                            *(float*)(o + 0x1c) = tmp[2];
                         }
                     }
                 }
             }
         }
-    } else if (msg == 0x25630b7 || msg == 0x31018b9) {
+        break;
+    }
+    case 0x25630b7:
+    case 0x31018b9:
         g_167ece0 = 1;
+        break;
     }
     return 0;
 }
@@ -7477,12 +7504,12 @@ void __cdecl FUN_00b4fc80(PropHolder_s00b4_ed50* self, void* unused, void* props
 void __cdecl FUN_00b4fd80(IVarHost* obj)
 {
     g_167ece4 = (unsigned)ReadIntProp(obj, 0x7a2456e2, 0x3759d899);
-    g_1569ae8 = ReadFloatProp(obj, 0x19b1e0f2, 1.0f);
-    float f = ReadFloatProp(obj, 0x9c9f1c1b, 20.0f);
+    g_1569ae8 = ReadFloatProp(obj, 0x19b1e0f2, g_hkRealOne);
+    float f = ReadFloatProp(obj, 0x9c9f1c1b, g_13eecd8);
     g_1569aec = f * f;
-    f = ReadFloatProp(obj, 0x421ce80f, 100.0f);
+    f = ReadFloatProp(obj, 0x421ce80f, g_013ec4d0);
     g_1569af0 = f * f;
-    g_1569af4 = ReadFloatProp(obj, 0x8ca0ae12, 100.0f);
+    g_1569af4 = ReadFloatProp(obj, 0x8ca0ae12, g_013ec4d0);
 }
 
 // @ 0x00b4ffb0

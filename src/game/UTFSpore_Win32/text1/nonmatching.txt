@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
-009887e0 126 default 134; under /fp:fast 26 — compare chain byte-identical, only the vtable-slot load placement vs the four stores differs (same size 123). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00988920 282 full layout/draw routine; large scheduling differences (this-0x208 slot 0x14/0x8c/0x23 chain, 9-arg Layout call, shadow-draw call). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00988920 282 full layout/draw routine; large scheduling differences (this-0x208 slot 0x14/0x8c/0x23 chain, 9-arg Layout call, shadow-draw call). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 00988ad0 219 schedule+other: with /arch:SSE2 the Layout call and the first min clamp come out SSE (retail: movss/addss/comiss), but retail keeps clamp 2 in x87 (fst/fld/fcompi) while cl compares it with comiss, and the min operand loads are ordered differently; retail also computes (b4-b0) as edx minus eax with sar while cl uses shr after reloading eax. c2force only shaves ~26 bytes. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00988cd0 626 large CalcSize variant; heavy scheduling + float-register differences. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00988cd0 626 large CalcSize variant; heavy scheduling + float-register differences. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 00989000 154 constructor init sequence; store ordering differs throughout. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

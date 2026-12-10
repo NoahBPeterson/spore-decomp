@@ -13,7 +13,6 @@
                  [ecx-0x208]; mov edx,[eax+0x90]; movss [ecx+8]; add ecx,-0x208; call edx`,
                  cl schedules the vtable-slot load after the store). Same size (48),
                  identical logic; /fp:fast fixes the whole SSE compare.
-009887e0 134/26  default 134; under /fp:fast 26 — compare chain byte-identical, only the
                  vtable-slot load placement vs the four stores differs (same size 123).
 00988920   294   full layout/draw routine; large scheduling differences (this-0x208 slot
                  0x14/0x8c/0x23 chain, 9-arg Layout call, shadow-draw call).
