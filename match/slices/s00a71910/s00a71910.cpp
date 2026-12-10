@@ -89,4 +89,3 @@ extern "C" void __stdcall FUN_00a71910(int a4)
     ((il2c_m1_00a71910*)((int)((int)(a4) + (int)324)))->f();
     return;
 }
-
