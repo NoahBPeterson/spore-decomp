@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00831ef0  153 ResetImages: complete; final CopyFrom is called on the default-info object (ECX=this+0x7c) copying from mImageInfos[0]; descriptor/refcount schedule differs; equiv PASS 566 valid, 74.1%
 00831810  1281 cSPUIStdDrawable::Draw: complete (6-pass layer draw + drop-shadow raster); needs /O2 /MD /Gy /TP /arch:SSE /fp:fast without /EHsc; pass-array/loop schedule differs
 00832230  339 LayoutCheck(bool): complete; bails while CheckTimeout/HasAnimation(0x61ee327) hold, rebuilds the smooth-ramp (0x007f60d0) from the remaining time and the view root rect, then AddAnimation(0x007f8d10) and releases the two builder refs.  The target object is reached through two interface views (slot 4 with and without the window-build args); the ramp/ref release schedule is approximated, so the frame is 353 vs 320 bytes; equiv UNSUPPORTED (0/400 valid, fault(read)=378)
-008326c0  4   Update: complete; idle tick that applies ApplyPending when b38 is set, polls CheckTimeout (RefreshValues on expiry) and tail-calls the animator update; equiv PASS 212 valid, 71.4%

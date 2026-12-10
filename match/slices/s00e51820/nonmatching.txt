@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e51990  132  compact destroyed effect pointers from a vector: complete; loop/register schedule differs
 00e51ee0  215  construct an effect spawn descriptor: complete (all field stores + default vectors); parameter/register schedule differs

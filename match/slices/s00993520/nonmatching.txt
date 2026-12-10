@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete but not byte-exact; equivalence verdict in the note)
 00993520  438  WinXHTML::CreateScrollbar: complete; equivalence WEAK (185 valid, 45.9% coverage) -- the near path is right but the drawable teardown/create block order and the size-hint/attach register allocation differ
 00993900  420  WinXHTML::GetFormControlSize: complete; equivalence UNSUPPORTED (2 unresolved references: _wcstol, __wcsicmp) -- the textarea/select/default attribute parse reads correctly but the SSE/attr-call schedule differs
-009940f0   94  WinXHTML::CalculateVisibleArea: complete; equivalence PASS (248 valid, 100% coverage) -- original computes both edge deltas before storing the zeroed area and uses x87 fld/fstp for the clamp, whereas the source computes in place

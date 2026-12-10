@@ -9,7 +9,6 @@
 # uses an LTCG-style register ABI (ecx/esi/edi carry the first args instead of the stack)
 # and a different register allocation / loop layout.  Per-row difftest verdicts are given
 # where they were re-run.
-00f07e10  170  complete; original passes the game-state in ESI (custom/LTCG ABI), ours via the first stack arg; difftest UNSUPPORTED (entry ECX)
 00f07e90  158  complete; thiscall (window in ECX) in the original; difftest UNSUPPORTED (entry ECX)
 00f07fd0  726  complete; 5 callee-saved regs vs 4, loop/branch layout and FindWindowByID site differ; difftest UNSUPPORTED (unresolved Layout/Animator/wcscspn references)
 00f08350  323  regalloc: (2026-11-30) x87 reciprocal-sqrt normalisation is right (libm sqrt is inlined at /fp:fast); what still differs is which value is in which register and the schedule of the fill loop (`b->GetArea()[i]` re-read per use tried, same). Original passes the game-state in ESI; difftest UNSUPPORTED (entry ESI)

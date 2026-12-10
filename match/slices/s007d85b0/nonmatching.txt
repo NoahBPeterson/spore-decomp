@@ -2,5 +2,4 @@
 007d85b0  n/a  SP::cApp::ApplyAppMode; complete (leave old mode, set index, send 2 app-mode messages, enter new mode), MessageBasicRC/EH schedule differs
 007d8ab0  n/a  `anonymous namespace'::cAppModeCheat::Execute; complete (find-by-name, list flag, current-mode print + no-such-mode throw), vtable/EH schedule differs
 007d8e40  n/a  SP::cApp::InsertAppMode; complete in-place shift + grow/reallocate paths, call/inlining schedule differs
-007d9120  n/a  SP::cApp::Shutdown; complete (unregister 3 messages, leave mode, cheat, mode Apply/assign/destroy, viewer release), EH/schedule differs
 007d8740  37  cAppModeInfo copy ctor (modeled as layout twin cAppModeInfoC); register allocation only (sb/n/d swap), complete [equiv: WEAK]

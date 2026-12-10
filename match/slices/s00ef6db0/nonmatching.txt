@@ -1,7 +1,6 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not yet byte-exact)
 00ef6ea0  65   RemoveKey: lower_bound inline schedule and the dead always-false iterator compare
 00ef6f20  763  HandleMessage: 860-byte dispatch; branch tree/EA::AutoRef-count schedule differs
-00ef7780  36   register allocation of `this` vs the space-game/inventory chain
 00ef7810  96   inventory scan: GetAllocator chain and loop register allocation
 00ef7c00  69   hashtable DoRehash: complete; the bucket allocator at 0x00ef7b90 is a thiscall member (reads ecx=this, ends `ret 4`), now declared as CHash::AllocBuckets instead of a cdecl free function (the cdecl form let the callee pop the argument and then popped it again, so the function returned through a bogus address / fake-arity), and the old-bucket release calls FreeNode@0x00f47380 instead of the C free import (different function: it returns the node to the pool and writes the pool link). equiv PASS (257 valid, 100% coverage). Residual 69 bytes: i/buckets are allocated to ebx/edi instead of edi/ebx, the inner loop recomputes `p` with an lea instead of reloading `[this+4]`, and the tail puts the free path out of line with the epilogue stores in a different order
 00ef7d00  84   Variant save: local Variant layout/ctor-dtor schedule differs

@@ -1,4 +1,3 @@
-006035d0  50  SP::ShowSettingsWindow: complete; the nothrow-new null path (xor esi,esi) was folded differently so the byte image does not converge.
 00602940  1785  SP::cOnlineTab::InitUIState: complete (all branches/calls); /O2 scheduling and register assignment differ.
 006031c0  120 regalloc: SP::cSPUISettings::AddTab: complete; retail holds `this` in edi and the tab in esi (ui in edx, id in ecx) and loads ui before the prologue pushes, while ours keeps `this` in esi and reloads the tab from the stack. Tried: reordering `tab->L()` before FindWindowByID, hoisting t/u/i locals, an inlined push_back (mpEnd < capacity / DoInsertValue) instead of mTabs.push_back; the parameter/`this` assignment does not move.
 00603260  645  SP::cSPUISettings::Init: complete; scheduling/regalloc differ (float rotation compare, AddTab call sequence).

@@ -8,7 +8,6 @@
 00cee380  sum of +0x134 floats over vector -- SSE accumulation + x87 double return; duplicate begin/end checks collapsed
 00cee540  nearest/far-object search with occupancy +0x120 and threshold +0x134; expression order differs
 00cee650  remove-value from vector -- addref value, linear scan, copy_impl tail, release popped element; loop layout and epilogue duplication differ
-00cee820  bundle-vector push -- addref value, grow-or-insert via DoInsertPtr, release temp; parameter register allocation differs
 00cee890  bundle-vector deleting destructor -- same as 00cee7a0 plus operator_delete_array; cl hoists begin/end loads and swaps registers
 00cee9c0  sin(pow)-based height blend -- x87 pow/sin with double promotion; first multiply loads the float constant before the argument
 00ceead0  pow(int,exp)*0.5 + c*5, *30, floor at 1 -- x87; first multiply loads the float constant before c; return path differs

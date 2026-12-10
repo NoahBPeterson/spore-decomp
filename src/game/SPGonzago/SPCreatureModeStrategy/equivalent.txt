@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d46970@@YIPAUTrigInfo@@PAU1@PAX0@Z  00d46970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3b9b0@@YIPAUcCreatureModeStrategy_s00d3_b920@@PAU1@@Z  00d3b9b0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

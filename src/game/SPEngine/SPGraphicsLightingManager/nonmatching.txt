@@ -27,7 +27,6 @@
 0070ae70 71 cLightingManager::RemoveLightingWorld: complete eastl rbtree erase(key); iterator kept in eax instead of esi and spill/restore schedule differs. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 0070aed0 2370 regalloc: FillLightingStateFromConfig; Property::GetBool (0x0041e920) is called, FUN_006a0a70/006bb5e0/006bb600/006bb640 named by address, constants read from 0x01485720, 0x013ec4b8, 0x013eb8b0, 0x013f1160, 0x013f11c8, 0x013f5628 (double, runtime sqrt) and 0x0140c658 (fcos); frame is larger (0x624 vs 0x584) and the point-light/float copies use x87 where retail uses movss
 0070c410 110 cLightingWorld::CreateLocalLightSample: complete; zeroed local cell init and slot create call schedule differ
-0070c7c0 80 cLocalLightInfo copy ctor: complete; origin copies every float via x87 fld/fstp, cl uses integer/SSE moves
 0070ced0 324 eastl::vector<SP::cLightingConfig>::DoInsertValue; compare/order correct, cl EH state machine differs
 0070d080 451 schedule: eastl::vector<LightCfg>::DoInsertValues; element is the retail 0x144-byte LightCfg (was the 0x16c header class); helpers 0x708400/0x708480/0x708f00/0x70a270 take retail's args (uninitialised out/tag local); in-place branch first like retail; frame 4 bytes larger
 0070d2c0 699 SP::cLightingWorld::cLightingWorld; all field stores/calls reproduced, scheduling/SSE differ

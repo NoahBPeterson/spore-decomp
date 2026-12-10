@@ -1,4 +1,3 @@
 # va  diff-bytes  short reason
 00ee3800  226  selection predicate complete; branch layout and flag tests differ (equiv PASS)
-00ee3f60  322  message dispatch complete; switch tree/register base differ, size 417 vs 388 (equiv WEAK)
 00ee3e40  188  char-param register handling and branch layout differ (behavior complete)

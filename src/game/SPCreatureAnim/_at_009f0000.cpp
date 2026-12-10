@@ -785,10 +785,10 @@ void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body)
 	F_009b4ba0(v, &body->m148, 0);
 	if (v[3] > 1e-6f)
 	{
-		float f = -(((v[3] * 1.6f + 1.0f) * v[3]) * g_01550aec);
-		out[0] = f * v[0];
-		out[1] = f * v[1];
-		out[2] = f * v[2];
+		float t = ((v[3] * 1.6f + 1.0f) * v[3]) * g_01550aec;
+		out[0] = (-t) * v[0];
+		out[1] = (-t) * v[1];
+		out[2] = (-t) * v[2];
 		return;
 	}
 	out[0] = 0.0f;

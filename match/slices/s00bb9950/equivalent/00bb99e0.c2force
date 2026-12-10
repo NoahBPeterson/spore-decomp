@@ -1,4 +1,0 @@
-# 0x00bb99e0: c2's choices that make cl 15.00 build retail's bytes from s00bb9950.cpp (tools/c2force/c2force.py)
-reg ?PickBannerForStar@cStarManager@@QAEPAXPAUcStarRecordRef@@@Z it ebx
-reg ?PickBannerForStar@cStarManager@@QAEPAXPAUcStarRecordRef@@@Z old ebp
-scratch ?PickBannerForStar@cStarManager@@QAEPAXPAUcStarRecordRef@@@Z t186 ebx

@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-slices/s00e64a00/s00e64a00.cpp  ?erase@ObjVec@@QAEPAXPAX0@Z  00e65180  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e64a00/s00e64a00.cpp  ?erase@KeyMap@@QAEHPAUKPair@@@Z  00e64fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

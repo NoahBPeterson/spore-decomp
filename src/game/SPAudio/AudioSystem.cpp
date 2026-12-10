@@ -6318,20 +6318,19 @@ RDDCtorView::RDDCtorView() : RDDDriverBase("resman:")
 }
 
 // @ 0x00a24850
-u32 __cdecl ParseResman(const char* pSrc, u8* pDst)
+bool __cdecl ParseResman(const char* pSrc, u8* pDst)
 {
-    char c = *pSrc;
-    while (c != 0) {
-        char hi = (char)(pSrc[1] << 4);
-        c = (char)(c - 0x41);
-        c = (char)(c | hi);
-        *pDst = (u8)c;
-        pSrc = pSrc + 1;
-        c = *pSrc;
-        pSrc = pSrc + 1;
-        pDst = pDst + 1;
+    if (_strnicmp(pSrc, "resman:", 7) == 0)
+        pSrc += 7;
+    u8* out = pDst;
+    while (*pSrc != 0) {
+        char lo = *pSrc++;
+        char hi = *pSrc++;
+        hi -= 'A';
+        lo -= 'A';
+        *out++ = (u8)((hi * 16) | lo);
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00a248a0
@@ -7508,9 +7507,12 @@ void Rec24Vector::DoInsertValue(Rec24* pos, const Rec24* value)
         size_t nPrev = mpEnd - mpBegin;
         size_t nNew = nPrev ? nPrev * 2 : 1;
         Rec24* pNew = nNew ? (Rec24*)operator new[](nNew * sizeof(Rec24), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        Rec24* pNewEnd = RelocateRec24(mpBegin, pos, pNew);
+        Rec24* oldBegin = mpBegin;
+        Rec24* pNewEnd = RelocateRec24(oldBegin, pos, pNew);
         if (pNewEnd) *pNewEnd = *value;
-        pNewEnd = RelocateRec24(pos, mpEnd, pNewEnd + 1);
+        Rec24* oldEnd = mpEnd;
+        Rec24* pNext = pNewEnd + 1;
+        pNewEnd = RelocateRec24(pos, oldEnd, pNext);
         if (mpBegin && mpBegin != mpFixed) operator delete(mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;

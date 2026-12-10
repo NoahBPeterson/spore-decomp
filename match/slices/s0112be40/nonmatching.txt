@@ -15,7 +15,6 @@
                passes difftest, but the original folds several helper calls (/GL) that a
                single-object rebuild keeps out of line.
                flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-0112c4f0  52  registerList: same cycle and call sequence; cl keeps the loop cursor in a
                pointer register and materialises the vtable slot (`mov edx,[edx+8]; call edx`)
                instead of `call [edx+8]`.  The pointer form is required to pass difftest: the
                direct form leaves the fake callee's return value in eax and the harness sees a

@@ -76,8 +76,6 @@
 0049c210 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049c630 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049d1f0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
-0049d390 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
-0049d550 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0049d6b0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 004a3920 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 004a89e0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)

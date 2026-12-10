@@ -10543,12 +10543,18 @@ void Sim::sub_be9980(int a1)
     this->map2.clear();
     this->map3.clear();
     int v = this->f64c;
-    this->map1[key] = v;
+    int* pSlot = &this->map1[key];
+    int argA1 = *(volatile int*)&a1;
+    int k = key;
+    *pSlot = v;
     this->f98 = 0;
     this->f9c = 0;
-    this->sub_be92e0(key, 0, 0, a1, 0);
-    if (this->p320 != 0)
-        V120M1(this->p320, 0x2c, 0);
+    this->sub_be92e0(k, 0, 0, argA1, 0);
+    if (this->p320 != 0) {
+        void* p = (char*)this->p320 + 0x120;
+        void** vt = *(void** volatile*)p;
+        ((void (__thiscall*)(void*, int))vt[0x2c / 4])(p, 0);
+    }
 }
 
 // @ 0x00be9b20

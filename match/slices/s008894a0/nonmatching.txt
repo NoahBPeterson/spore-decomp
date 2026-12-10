@@ -3,7 +3,6 @@
 00889610 390 upstream EAWebKit EAText source; retail allocator/template config differs
 008897a0 184 upstream EAWebKit EAText source; retail allocator/template config differs
 00889880 90 upstream EAWebKit EAText source; retail allocator/template config differs
-00889900 120 upstream EAWebKit EAText source; retail allocator/template config differs
 008899b0 369 upstream EAWebKit EAText source; retail allocator/template config differs
 00889b40 166 upstream EAWebKit EAText source; retail allocator/template config differs
 00889c80 211 upstream EAWebKit EAText source; retail allocator/template config differs
