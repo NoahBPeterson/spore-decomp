@@ -32,15 +32,15 @@ struct TrailParams {
 
 struct Vec3Vector {           // eastl::vector<Vec3>
     Vec3* mpBegin; Vec3* mpEnd; Vec3* mpCap;
-    void resize(unsigned n);                       // 00ab9f70
-    void resize(unsigned n, const Vec3& v);        // 00ab9fe0
+    void resize(unsigned n);                       // 0x00ab9f70
+    void resize(unsigned n, const Vec3& v);        // 0x00ab9fe0
 };
 
 struct FloatVector {          // eastl::vector<float>
     float* mpBegin; float* mpEnd; float* mpCap;
-    void resize(unsigned n);                       // 00aba330
-    void resize(unsigned n, const float& v);       // 00aba390
-    void Insert(float* pos, unsigned n, const float* v); // 00aba040
+    void resize(unsigned n);                       // 0x00aba330
+    void resize(unsigned n, const float& v);       // 0x00aba390
+    void Insert(float* pos, unsigned n, const float* v); // 0x00aba040
 };
 
 struct IField {
@@ -99,6 +99,7 @@ struct Trail {
     void Update(float dt);
 };
 
+// @ 0x00aba3f0
 void Trail::Update(float dt)
 {
     uint32_t flags = mParams->flags;
@@ -322,8 +323,8 @@ struct TrailBase : TrailBaseVtbl {
     RefObj* mpObj6d4;         // +0x6d4
     RefObj* mpObj6d8;         // +0x6d8
 
-    void Cleanup();                               // 00aba240
-    void UpdateEx(float dt, float t, void* p4);   // 00ababd0
+    void Cleanup();                               // 0x00aba240
+    void UpdateEx(float dt, float t, void* p4);   // 0x00ababd0
 };
 
 // @ 0x00aba330
