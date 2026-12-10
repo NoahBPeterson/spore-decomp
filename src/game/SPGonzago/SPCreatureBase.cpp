@@ -4816,12 +4816,25 @@ struct cAnimatedCreature {
     PV4                                              // 0x48..0x58
     virtual void* V58(uint32_t id, int a, int b, int c, void* out);  // +0x58
 };
+struct cEffectHandle;
+struct IEffectHandleOwner {
+    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV4  // slots 0x00..0x16c
+    virtual void Destroy(cEffectHandle* pHandle, int flag);   // +0x170
+};
+struct cEffectHandle {
+    IEffectHandleOwner* mpOwner;                     // +0x00
+    uint32_t mField04;                               // +0x04
+    uint32_t pad08[0x0e];                            // 0x08..0x40
+    uint32_t mRefCount;                              // +0x40
+    uint32_t pad44[0x08];                            // 0x44..0x64
+    cRefObj* mpField64;                              // +0x64
+};
 struct cCreatureEffect {
     virtual void AddRef();                           // +0x00
     virtual void Release();                          // +0x04
-    PV8 PV8 PV8 PV8                                  // 0x08..0x18
+    uint32_t pad04[0x05];                            // 0x04..0x18
     Quaternion mQuat;                                // +0x18
-    PV8 PV8 PV8 PV8 PV8 PV8                          // 0x28..0x40
+    uint32_t pad28[0x06];                            // 0x28..0x40
     uint32_t mRefCount;                              // +0x40
     uint32_t pad44[0x03];                            // 0x44..0x50
     uint32_t mStateFlags;                            // +0x50
@@ -4830,16 +4843,15 @@ struct cCreatureEffect {
     uint32_t pad68[0x02];                            // 0x68..0x70
     uint8_t mFlag70;                                 // +0x70
     uint8_t mFlag71;                                 // +0x71
-    uint16_t pad72;
+    uint8_t pad72[0x03];                             // 0x72..0x75
     uint8_t mFlag75;                                 // +0x75
-    uint32_t pad76[0x05];                            // 0x76..0x8c
+    uint8_t pad76[0x16];                             // 0x76..0x8c
     cRefObj* mpField8C;                              // +0x8c
-    cCreatureEffect* mpField90;                      // +0x90
+    cEffectHandle* mpField90;                        // +0x90
     uint32_t pad94[0x04];                            // 0x94..0xa4
     void* mpEffect;                                  // +0xa4
     void (*mpCallback)();                            // +0xa8
     uint32_t padAC[0x31];                            // 0xac..0x170
-    virtual void V170(int release);                  // +0x170
 };
 struct cEffectSource {
     PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8
@@ -5342,7 +5354,7 @@ void   FUN_00c3c10Serializer(void* self, void* stream);                         
 void   ExitHandler(void);                                                                     // 0x013c3590
 void   AddSetAnimationTargetModifier3(CreatureBase_s00c1_4350* self, int handle, void* target);          // 0x00c0b570
 void   AddSetAnimationTargetModifier4(CreatureBase_s00c1_4350* self, int handle, void* target, void* obj); // 0x00c0b510
-void   DetachBodyEffect(void* rec, bool release);                                             // 0x00c12080
+void   __stdcall DetachBodyEffect(void* rec, bool release);                                             // 0x00c12080
 void   FUN_00c0cff0(CreatureBase_s00c1_4350* self, int a);                                               // 0x00c0cff0
 cEffectsManager* EffectsManager_s00c1_4350();                   // 0x0067ddd0
 struct PoolNode {
@@ -10117,10 +10129,14 @@ bool CreatureBase::CreateBodyEffect(int partIdx, void* effect, void* obj, uint32
     return true;
 }
 
+struct cObj452xx_00c1_2080 {
+    void FUN_00b453a0(void* pEffect);   // 0x00b453a0
+};
 // @ 0x00c12080
-void DetachBodyEffect(cCreatureEffect* rec, bool release)
+void __stdcall DetachBodyEffect(cCreatureEffect* rec, bool release)
 {
     cCreatureEffect* r = 0;
+    bool bSkip = false;
     if (rec->mpEffect) {
         cRefObj* p = (cRefObj*)rec->mpEffect;
         r = (cCreatureEffect*)p->V0C((void*)0x01186577);
@@ -10129,28 +10145,30 @@ void DetachBodyEffect(cCreatureEffect* rec, bool release)
         cRefObj* inner = rec->mpField90->mpField64;
         if (inner)
             r = (cCreatureEffect*)inner->V0C((void*)0x01186577);
+        else
+            bSkip = true;
     }
-    if (r) {
+    if (!bSkip && r) {
         rec->mpCallback = 0;
         r->mStateFlags &= ~4u;
         r->mFlag70 = 1;
         r->mFlag71 = 0;
         if (r->mFlag75) {
-            if (FUN_00b3d310(r)) {
-                FUN_00b453a0(FUN_00b3d310(r));
+            if (FUN_00b3d310()) {
+                ((cObj452xx_00c1_2080*)FUN_00b3d310())->FUN_00b453a0(r);
                 FUN_00b54200(r);
             }
         }
-        cCreatureEffect* h = rec->mpField90;
+        cEffectHandle* h = rec->mpField90;
         if (h) {
             rec->mpField90 = 0;
             if ((int)h->mRefCount <= 1)
-                h->V170((int)(((unsigned)h->mRefCount) >> 31) & 1);
+                h->mpOwner->Destroy(h, (int)(h->mField04 >> 31) & 1);
             else
                 h->mRefCount--;
         }
         cCreatureEffect* e = (cCreatureEffect*)rec->mpEffect;
-        if (e) {
+        if (e != 0) {
             rec->mpEffect = 0;
             e->Release();
         }
