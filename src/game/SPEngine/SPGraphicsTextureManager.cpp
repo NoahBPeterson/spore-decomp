@@ -119,7 +119,7 @@ extern "C" void  RehashTextureTable(void*, int);                                
 extern "C" void  SP_SetCachingType(int type, void* p);                                      // 0x006ac040
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
 extern "C" unsigned int FNV1aHash(const char*, unsigned int, int);                          // 0x00932e80
-extern "C" int*  VariantGetInt();                                                           // 0x0041e990
+struct VariantRaw { int* GetInt(); };                                                        // 0x0041e990 (thiscall)
 extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
 extern "C" void* __fastcall AllocTextureNode(void* pClassId);                               // 0x007aa800
 extern "C" int   ArenaGetNumExportedObjects(void* arena);                                   // 0x011e23a0
@@ -330,7 +330,7 @@ public:
     }
     void         DoFreeNodes(void*, uint32_t);    // 0x007611f0
 
-    struct MapRehashResult { bool first; uint32_t second; };
+    struct MapRehashResult { bool first; uint32_t second; MapRehashResult() {} MapRehashResult(bool f, uint32_t s) : first(f), second(s) {} };  // non-POD: returned through a hidden pointer, as retail does
     struct RehashPolicy {
         float    mfMaxLoadFactor; // +0x00
         float    mfGrowthFactor;  // +0x04
@@ -1021,7 +1021,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
             int out;
             if (((bool(__thiscall*)(void*, int, void*))VT(g_AppProperties)[9])(g_AppProperties, 0x2840048, &out)
                 && *(short*)((char*)out + 0x12) == 9)
-                self->mCurrentMipLodSetting = *VariantGetInt();
+                self->mCurrentMipLodSetting = *((VariantRaw*)(size_t)out)->GetInt();
         }
         self->mLoadQueue.mpManager = self;
 
@@ -2071,7 +2071,7 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
         cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((char*)it.mpNode + 0xc);
         void* handle = inst;
         if ((*(uint8_t*)((char*)inst + 0xc) & 1) == 0)
-            DequeRemoveMatching(&mLoadQueue, &handle);
+            ((void(__thiscall*)(void*, void*))(void*)DequeRemoveMatching)(&mLoadQueue, &handle);
 
         cTIRefCounted* pOld = (cTIRefCounted*)inst->mResource.get();
         if (obj != (int*)pOld) {
