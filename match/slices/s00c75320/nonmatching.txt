@@ -1,0 +1,1 @@
+00c75320 ~16 schedule: retail stores each version/value word into the stack slot just before the GetStream call (after the slot is loaded into eax) and keeps the global in ebx; ours stores it earlier

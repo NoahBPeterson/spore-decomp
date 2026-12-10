@@ -1,0 +1,109 @@
+// Slice s00c64db0 -- cArrowMorphHandle transform updates (0x00c64db0 position, 0x00c64f00 orientation, 0x00c65780 refresh).
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+typedef unsigned int u32;
+typedef unsigned short u16;
+struct Vec3_ { float x, y, z; };
+struct Quat_ { float x, y, z, w; };
+struct Mat3_ { float m[9]; };
+
+Quat_* __cdecl QuaternionFromFacingAndUp(Quat_* out, const Vec3_* facing, const Vec3_* up);  // 0x0069b600
+Mat3_& __cdecl QuaternionToMatrix(Mat3_& out, const Quat_& q);                                // 0x004a9b40
+bool __cdecl NotEqual(const void* a, const void* b);                                          // 0x0041dd90
+
+struct cTargetObject {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual const Vec3_* GetPosition();                                // +0x2c
+    virtual const Quat_* GetOrientation();                             // +0x30
+};
+struct cOutSub {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d();
+    virtual void SetPosition(const Vec3_* p);                          // +0x38
+    virtual void SetOrientation(const Quat_* q);                       // +0x3c
+};
+struct cFlagsBlock { char pad[4]; u32 mFlags; };                       // +0x04
+
+struct cArrowMorphHandle {
+    char pad0[0x34];
+    cOutSub* mpOutVtbl;                                                // placeholder (the sub-object lives at +0x34)
+    void UpdatePosition();                                             // 0x00c64db0
+    void UpdateOrientation();                                          // 0x00c64f00
+    void Refresh(cTargetObject* target);                               // 0x00c65780
+};
+#define MF(T, off) (*(T*)((char*)this + (off)))
+#define SUB() ((cOutSub*)((char*)this + 0x34))
+
+static inline void Rotate(const Mat3_* m, Vec3_& v)
+{
+    float x = v.x, y = v.y, z = v.z;
+    v.x = z * m->m[6] + y * m->m[3] + x * m->m[0];
+    v.y = z * m->m[7] + y * m->m[4] + x * m->m[1];
+    v.z = z * m->m[8] + y * m->m[5] + x * m->m[2];
+}
+
+// @ 0x00c64db0 ?UpdatePosition@cArrowMorphHandle@@QAEXXZ
+void cArrowMorphHandle::UpdatePosition()
+{
+    float s = MF(float, 0x17c);
+    Vec3_ p;
+    p.x = MF(float, 0x150) + MF(float, 0x15c) * s;
+    p.y = MF(float, 0x154) + MF(float, 0x160) * s;
+    p.z = MF(float, 0x158) + MF(float, 0x164) * s;
+    if (MF(char, 0x118) & 2)
+        Rotate((const Mat3_*)((char*)this + 0x12c), p);
+    float k = MF(float, 0x128);
+    Vec3_ out;
+    out.x = MF(float, 0x11c) + k * p.x;
+    out.y = MF(float, 0x120) + k * p.y;
+    out.z = MF(float, 0x124) + k * p.z;
+    SUB()->SetPosition(&out);
+}
+
+// @ 0x00c64f00 ?UpdateOrientation@cArrowMorphHandle@@QAEXXZ
+void cArrowMorphHandle::UpdateOrientation()
+{
+    Vec3_ facing = { MF(float, 0x15c), MF(float, 0x160), MF(float, 0x164) };
+    Vec3_ up = { MF(float, 0x168), MF(float, 0x16c), MF(float, 0x170) };
+    if (MF(char, 0x118) & 2) {
+        Rotate((const Mat3_*)((char*)this + 0x12c), facing);
+        Rotate((const Mat3_*)((char*)this + 0x12c), up);
+    }
+    Quat_ q;
+    QuaternionFromFacingAndUp(&q, &facing, &up);
+    SUB()->SetOrientation(&q);
+}
+
+// @ 0x00c65780 ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z
+void cArrowMorphHandle::Refresh(cTargetObject* target)
+{
+    cFlagsBlock* fb = MF(cFlagsBlock*, 0xd0);
+    if (fb) {
+        if (!target) {
+            fb->mFlags &= ~1u;
+            return;
+        }
+        fb->mFlags |= 1;
+    }
+    if (!target)
+        return;
+    Vec3_ pos = *target->GetPosition();
+    bool moved = !(MF(float, 0x11c) == pos.x && MF(float, 0x120) == pos.y && MF(float, 0x124) == pos.z);
+    MF(u16, 0x118) |= 4;
+    MF(u16, 0x11a)++;
+    MF(float, 0x11c) = pos.x;
+    MF(float, 0x120) = pos.y;
+    MF(float, 0x124) = pos.z;
+    Mat3_ tmp;
+    Mat3_ m = QuaternionToMatrix(tmp, *target->GetOrientation());
+    bool rotated = NotEqual((char*)this + 0x12c, &m) != 0;
+    *(Mat3_*)((char*)this + 0x12c) = m;
+    MF(u16, 0x118) |= 2;
+    MF(u16, 0x11a)++;
+    if (moved || rotated)
+        UpdatePosition();
+    if (rotated)
+        UpdateOrientation();
+}
