@@ -1,0 +1,1 @@
+slices/s00803710/s00803710.cpp  ?FUN_00803710@@YAHHHPAUDragDropCaptureWin@@@Z  00803710  /O2 /MD /Gy /TP /arch:SSE /fp:fast
