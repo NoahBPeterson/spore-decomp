@@ -203,7 +203,8 @@ struct BindObj {
   uint      mDiv;          // +0xd10
   int       mDefault;      // +0xd14
   uint8_t   mHasName;      // +0xd18
-  void AddBindRecord(uint x, int index, uint8_t kind, int typeKey, uint lo, uint hi, uint c);
+  // retail passes c in eax; __fastcall puts it in edx, so the callee pops exactly the six stack arguments.
+  void __fastcall AddBindRecord(uint c, uint x, int index, uint8_t kind, int typeKey, uint lo, uint hi);   // 0x009a0f10
 };
 
 extern "C" uint FUN_0099c670(void* rec, void* ctxEntry, uint c);
@@ -235,8 +236,8 @@ static void AddRecordCountedS(BindObj* b, BindRec* r) {
 // ===========================================================================
 // @ 0x009a0f10  compute and append the bind record(s) for one (channel, variant)
 // ===========================================================================
-void BindObj::AddBindRecord(uint x, int index, uint8_t kind, int typeKey,
-                           uint lo, uint hi, uint c) {
+void __fastcall BindObj::AddBindRecord(uint c, uint x, int index, uint8_t kind, int typeKey,
+                                      uint lo, uint hi) {
   BindObj* self = this;
   AnimRec2* cur = self->mpCur;
   int iVar7 = (int)FUN_0099c670(cur, (char*)self->mpCtx->mpEntries + index * 0x468, c);
@@ -416,8 +417,8 @@ static void __stdcall EmitVariantS(Gen* g, void* p3) {
                       ++i;
                     } while (i < g->mEndIdx);
                   }
-                  g->mpBind->AddBindRecord(arg, (int)v, (uint8_t)r, (int)typeKey,
-                                (uint)mask, (uint)(mask >> 32), (uint)(unsigned)(size_t)p3);
+                  g->mpBind->AddBindRecord((uint)(unsigned)(size_t)p3, arg, (int)v, (uint8_t)r, (int)typeKey,
+                                (uint)mask, (uint)(mask >> 32));
                   ++k;
                 } while (k < outCount);
               }
@@ -651,13 +652,14 @@ void Vec8b::resize(uint n) {
 }
 
 // ===========================================================================
-// @ 0x009a17d0  slot copy-construct
+// slot copy-construct (0x009a17d0, below)
 // ===========================================================================
 static inline int* CopyInts_009a17d0(const int* first, const int* last, int* result) {
   int bytes = (int)((const char*)last - (const char*)first);
   return (int*)memcpy(result, first, (uint)bytes) + (last - first);
 }
 
+// @ 0x009a17d0
 SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
   mState = o->mState;
   mBlock = o->mBlock;

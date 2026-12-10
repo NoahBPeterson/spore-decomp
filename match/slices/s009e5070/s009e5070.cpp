@@ -245,7 +245,7 @@ void   LCG_SetSeed(Rng* lcg, uint32 seed);                               // 0x00
 float  LCG_RandomDoubleUniform(Rng* lcg);                                // 0x009360d0
 extern "C" double iat_floor(double);                                     // 0x011e0906
 void*  EAAllocate(unsigned size, const char* tag, int a, int b, int* allocator, int line); // 0x00f473a0
-int    FUN_009d0c80(int a, int b);                                       // 0x009d0c80
+struct GaitSource { unsigned Count(); };                                 // 0x009d0c80 (thiscall, no arguments)
 
 extern void* g_name_map;        // 0x0166c06c name -> object map
 
@@ -319,8 +319,8 @@ struct SrcBuf {
 
 void GaitRecordReadFromText(SrcBuf* buf);   // 0x009e4e30
 
-void*  GcmdstBuild(void* gameData, const void* src);            // 0x009e56d0
-void*  BuildGaits(void* self, void* g);                         // 0x009e2490
+void* __stdcall GcmdstBuild(void* gameData, const void* src);   // 0x009e56d0 (pops 8)
+struct GaitOwner { void* __thiscall BuildGaits(void* g); };      // 0x009e2490
 void   StreamReset(Src* stream, int a, int b);                  // 0x009e1760
 
 // stream vtable helpers used by 009e59b0
@@ -401,36 +401,37 @@ void Matrix33_Multiply(float* out, const float* a, const float* b)
 }
 
 // @ 0x009e5b40
-int GaitRecordLookupOrBuild(int self, unsigned nameHash, void* src)
+// Retail: ecx = the owner, three stack arguments (name, source data, one unused).
+void* __fastcall GaitRecordLookupOrBuild(GaitOwner* self, int, const char* name, GaitSource* source, int)
 {
     RBTree* map = (RBTree*)g_name_map;
-    unsigned key = nameHash;
+    unsigned key = HashName(name, 0x811c9dc5u, 1);
 
     RBNode* node;
     map->Find(&node, &key);
 
-    int result = 0;
+    void* result;
+    bool reuse = false;
     if (node != (RBNode*)((char*)map + 4) && node->value != 0) {
         // already built and complete enough: reuse it
-        int inner = *(int*)((char*)node->value + 0x1c);
-        unsigned have = ((*(int*)((char*)inner + 0x14) - *(int*)((char*)inner + 0x10)) / 12) & 0xffffffff;
-        unsigned want = (unsigned)FUN_009d0c80((int)(size_t)&node, 0);
-        if (want >= have)
-            goto done;
+        result = node->value;
+        int inner = *(int*)((char*)result + 0x1c);
+        unsigned have = (unsigned)((*(int*)(inner + 0x14) - *(int*)(inner + 0x10)) / 12);
+        reuse = have >= source->Count();
     }
-
-    result = (int)GcmdstBuild((void*)self, src);
-    if (result != 0) {
-        void** slot = map->find_or_insert(&key);
-        *slot = (void*)result;
+    if (!reuse) {
+        result = GcmdstBuild(source, (const void*)key);
+        if (result != 0) {
+            void** slot = map->find_or_insert(&key);
+            *slot = result;
+        }
     }
-done:
-    BuildGaits((void*)self, (void*)result);
+    self->BuildGaits(result);
     return result;
 }
 
 // @ 0x009e56d0
-void* GcmdstBuild(void* gameData, const void* src)
+void* __stdcall GcmdstBuild(void* gameData, const void* src)
 {
     Inner in;                       // results built from the sampled walk data
     MtTable* recs;                  // the per-motion walk table

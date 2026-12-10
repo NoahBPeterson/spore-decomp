@@ -1,3 +1,7 @@
 009eab60 nSPCreatureAnim::IKCreatureRetargetGoals  # name guessed; retail-only ik_solver pass (creature_instance_data&, const vector_4& rootRot): re-targets goals to new root rotation/scale without rebuilding constraints
 009e9af0 nSPCreatureAnim::IKSumDelegatedGoals  # name guessed; (creature*, body*, int* count, vector_3* sumPos, vector_4* sumRot), result averaged and normalized by the caller
 009ea370 nSPCreatureAnim::IKFinishRetargetGoals  # name guessed; (creature*, root body*), called after the per-body retarget loop
+009e8210 nSPCreatureAnim::IKComputeRootGoal  # name guessed (match/slices/s009e7bb0); (creature*, root body*, const vector_4* rootOrientation, vector_3* rootPos), called by IKCreatureToGoals and IKCreatureRetargetGoals
+009e90a0 nSPCreatureAnim::IKBodyGoal  # name guessed; (body*, restPos*, jointR*, outPos*, outRot*), per-body goal of a non-anchored body
+009e92f0 nSPCreatureAnim::IKBodyGoalAnchored  # name guessed; (body*, restPos*, jointR*, outPos*, outRot*), per-body goal of an anchored body
+009e9430 nSPCreatureAnim::IKBodyGoalAnchoredBlend  # name guessed; (body*, jointR*, center*, hasPos, hasRot, hasPosExtra, hasRotExtra)
