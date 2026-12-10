@@ -467,7 +467,7 @@ public:
     void SetMutexLocked(bool bLock);                                  // 0x008d5de0
     bool OpenRecord(void* pKey, void* pName, void* pContext, RecordOpenResult* pResult);  // 0x008d5e10
     bool OpenRecordFromPath(const wchar_t* pPath, void* pResult);     // 0x008d5ea0
-    bool SetLocation(unsigned int nFlags, int nType);                 // 0x008d5fe0
+    bool SetLocation(unsigned int nFlags, int nType, int nReserved);  // 0x008d5fe0
     int  GetTypeByExtension(const wchar_t* pExtension);               // 0x008d61e0
     const wchar_t* GetExtensionByType(unsigned int nType);            // 0x008d6290
 
@@ -1838,7 +1838,7 @@ bool BackgroundRecordLoad::Release()
 
 // @ 0x008d5fe0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType)
+bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nReserved)
 {
     if (!mbInitialized)
         return false;
