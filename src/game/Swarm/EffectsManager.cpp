@@ -19,9 +19,11 @@ extern "C" void  MemSet(void* dst, int val, int size);                          
 extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void  MakeCaseInsensitive(void* s);                                       // 0x008409b0
 // retail's Stopwatch::Stopwatch(int, bool) and cGlobalParams::cGlobalParams(): thiscall, this in ecx
-struct StopwatchInit { void Construct(int units, bool b); // 0x0093a560
+struct StopwatchInit {
+    void InitStopwatch(int units, bool b);                          // 0x0093a560
 };
-struct GlobalParamsInit { void Construct(); // 0x00a6cdb0
+struct GlobalParamsInit {
+    void InitGlobalParams();                                        // 0x00a6cdb0
 };
 extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);               // 0x013cc4a0
 extern "C" __declspec(dllimport) int isdigit(int);                                   // 0x013cc4cc
@@ -1479,7 +1481,7 @@ cEffectsManager* cEffectsManager::ctor()
     cEffectsManager* mgr = this;
     mgr->mpRefVtbl = (void*)vtbl_GmeRefCount;
     mgr->mnRefCount = 0;
-    ((StopwatchInit*)&mgr->mTimer)->Construct(4, false);
+    ((StopwatchInit*)&mgr->mTimer)->InitStopwatch(4, false);
     *(void**)mgr = (void*)kVtEffMgr;
     mgr->mpRefVtbl = (void*)kVtRefCnt;
     mgr->mInitialized = 0;
@@ -1504,7 +1506,7 @@ cEffectsManager* cEffectsManager::ctor()
     mgr->mStatsStr.mpBegin = emptyStr;
     mgr->mStatsStr.mpEnd = emptyStr;
     mgr->mStatsStr.mpCapacity = emptyStr + 1;
-    ((GlobalParamsInit*)&mgr->mDensity)->Construct();
+    ((GlobalParamsInit*)&mgr->mDensity)->InitGlobalParams();
     mgr->m1f0 = 0;
     for (int i = 0; i < 12; ++i)
         mgr->m1f4[i] = 0;
