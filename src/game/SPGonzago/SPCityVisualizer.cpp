@@ -84,6 +84,8 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include <intrin.h>
 #include "SP/cSpeciesProfile.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "SP/cActionCircle.h"
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
@@ -769,11 +771,6 @@ struct cNounManager {
     int GetPlayerEmpireOrMinus1();                         // 0x00b1f9d0
 };
 cNounManager* __cdecl FUN_00b3d300();                      // 0x00b3d300
-struct RandomLC {
-    u32    RandomUint32Uniform(u32 n);                     // 0x00a68fb0 (ret 4)
-    double RandomDoubleUniform();                          // 0x009360d0
-};
-extern RandomLC g_Random;                                  // 0x01601760
 struct SimB {
     int  FUN_00bc3db0(void* id);                           // 0x00bc3db0 (ret 4)
     void FUN_00bc52a0(void* id, void* arg);                // 0x00bc52a0 (ret 8)
@@ -1202,7 +1199,6 @@ struct StimSet_s00d5_fb60 {                   // the Stimuli at creature+0xb4c -
     int FUN_00bc9980(float dt);                               // 0xbc9980
 };
 struct GameTimeMgr { u64 FUN_00b316c0(); };                   // 0xb316c0
-struct Rand { double RandomDoubleUniform(); };                // 0x9360d0
 struct Avatar { void* FUN_00ff5b80(); };                      // 0xff5b80 (returns list head)
 struct SpaceGame { Avatar* GetAvatar(); };                    // 0xb1fdb0
 struct Profile { void* GetAvatarProfile(); };                 // 0x4df420
@@ -1247,7 +1243,6 @@ extern GameTimeMgr* SP_GameTimeManager();   // 0xb3d380
 extern void* FUN_00b3d480_s00d5_fb60();
 extern Profile* FUN_00401090_s00d5_fb60();
 extern void FUN_00d57800(void* effect, Viz* viz, void* profile, int civ, int idx, Vec3* pos, float a, float b, float c);
-extern Rand sMathRandom;                    // 0x1601760
 // ---- items of slice s00d5fb60 end
 
 // ---- items of slice s00ac7ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3892,13 +3887,6 @@ struct cCityWalls {
 // ---- items of slice s00beb6d0 end
 
 // ---- items of slice s00d56c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-struct RandomLinearCongruential {
-    uint   RandomUint32Uniform(uint nRange);     // 0x00a68fb0
-    double RandomDouble();                       // 0x009360d0
-};
-}
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
 struct CGridQueue;                               // 0x01593270 (s_TribeQueue)
 struct CModel {
     char mPad00[4];
@@ -4418,10 +4406,6 @@ struct FixedIntVec16 {                           // eastl::fixed_vector<int,16>
     int* mpEnd;                                  // +0x40
     void push_back(const int* value) { *mpEnd++ = *value; }   // 0x00422380
 };
-struct RandomLCG {                               // EA::RandomLinearCongruential
-    u32 RandomUint32Uniform(u32 range);          // 0x00a68fb0
-};
-extern RandomLCG g_randomGlobal;                 // 0x01601760
 struct CityVehicles {
     float         mMinBand;         // +0x78c
     float         mMaxBand;         // +0x790
@@ -5274,7 +5258,7 @@ void __cdecl PlaceCitizen(CCitizen* pCitizen, CTribe* pTribe, int nUnusedA, int 
     pCitizen->mFlags |= 0x80;
     GetAnimShortcut()->SetTarget(pCitizen, 1);
     pCitizen->mbFieldFBC = true;
-    double fRand = g_random.RandomDouble();
+    double fRand = sMathRandom.RandomDoubleUniform();
     float fAngle = (float)((fBase + fRand * fRange - fRange * 0.5) * fScale);
     pCitizen->mVisual.SetAngle(fAngle);
     pCitizen->SetState(nState);
@@ -5474,12 +5458,12 @@ void __fastcall FUN_00d57ef0(CityVis* self, void* /*edx*/, void* arg)
   Pair_d57ef0 v = *(Pair_d57ef0*)&self->mpCityAF0->mKind640;
   switch (v.a) {
     case 0: {
-      u32 r = g_randomGlobal.RandomUint32Uniform(3);
+      u32 r = sMathRandom.RandomUint32Uniform(3);
       self->mChoiceIndex9F4 = r + 1;
       return;
     }
     case 1: {
-      u32 r = g_randomGlobal.RandomUint32Uniform(2);
+      u32 r = sMathRandom.RandomUint32Uniform(2);
       self->mChoiceIndex9F4 = r + 3;
       return;
     }
@@ -6025,7 +6009,7 @@ void __fastcall FUN_00d58d50(CityVis* self, void* edx)
     }
     self->mIndexA44 = -1;
     for (int i = 0; i < 8; ++i) {
-        uint32_t r = ((ThisCall*)&sMathRandom)->FUN_00a68fb0((uint32_t)count);
+        uint32_t r = sMathRandom.RandomUint32Uniform((uint32_t)count);
         void* slot = ((ActionCircle*)circle)->SlotAt(r);
         void* obj = ((ThisCall*)slot)->FUN_00fcc210();
         (void)slot;
@@ -7147,7 +7131,7 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
                 found.push_back(&i);
         }
         if (found.mpEnd != found.mBuffer) {
-            int pick = found.mBuffer[g_randomGlobal.RandomUint32Uniform(
+            int pick = found.mBuffer[sMathRandom.RandomUint32Uniform(
                             ((u32)found.mpEnd - (u32)found.mBuffer) >> 2)];
             if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
                 operator_delete__(found.mBuffer);
@@ -7309,7 +7293,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                 if (members[0] == members[1]) {
                     sx = pos.x; sy = pos.y; sz = pos.z;
                 } else {
-                    u32 k = g_Random.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
+                    u32 k = sMathRandom.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
                     float* v = VC0<float*>(&((SubObj*)((char*)members[k] + 0x34))->mVtbl, 11);
                     sx = v[0]; sy = v[1]; sz = v[2];
                 }
@@ -7330,7 +7314,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                 if (rc) rc->Release();
                 VC4<void, void*, int, int, void*>(vin, 58, mCity, 0, 1, &vpos);   // slot 0xe8
                 FUN_00d58c50(vin);
-                double rnd = g_Random.RandomDoubleUniform();
+                double rnd = sMathRandom.RandomDoubleUniform();
                 float value = (float)(((rnd * range.y + range.z) - range.y * 0.5f) * pos.x);
                 VC1<void, float>((char*)vin + 0xc0, 16, value);                    // slot 0x40
                 int emp3 = VC0<int>(mCity->GetCivilization(), 19);
@@ -7870,7 +7854,7 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
     ((ThisCall*)this)->FUN_00d5ae80();
     if ((int32_t)(((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() >> 32) != 0
         || (uint32_t)((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() > 5000) {
-        mPacking = (float)((ThisCall*)&sMathRandom)->FUN_00a68fb0(3);
+        mPacking = (float)sMathRandom.RandomUint32Uniform(3);
         ((cSPTimer*)((uint8_t*)this + 0x0c80))->Restart();
     }
 
