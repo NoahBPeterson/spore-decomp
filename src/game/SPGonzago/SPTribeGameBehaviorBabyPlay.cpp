@@ -455,7 +455,7 @@ int    FUN_00c0b8e0(cSPCreatureBase* animal);            // 0x00c0b8e0
 void   FUN_00ba48b0(int a, void* b, int c);              // 0x00ba48b0
 int    RandomUint32Uniform(int range);                   // 0x00a68fb0
 void   FUN_00f924e0(float f);                            // 0x00f924e0
-void   EatFood(cSPCreatureBase* self, const char* name, int a, int b);  // 0x00d85ad0
+void   EatFood(cSPCreatureBase* self, float fAmount, int a, int b);  // 0x00d85ad0
 void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
 void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
@@ -937,7 +937,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             if (loco->v58())
                 NotificationMgr()->Send(7, (char*)food->mpField1f4 + 0x98, 0);
 
-            EatFood(self, (const char*)&g_f01687a48, 0x133b8599, 1);
+            EatFood(self, g_f01687a48, 0x133b8599, 1);
             AchievementCtx ac;
             ac.mpSelf = self;
             ac.mpTarget = food;
