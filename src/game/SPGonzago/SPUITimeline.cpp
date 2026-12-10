@@ -7,6 +7,9 @@ unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "sse_helpers.h"
 #include "SP/cTelemetry.h"
 #include "EA/Stopwatch.h"
@@ -827,10 +830,6 @@ struct CString {
   u8          Load(u32 id, u32 value, s32 a); // 0x006b54b0
   const u16*  GetText();                 // 0x006b55c0
 };
-struct Rand {
-  u32 RandomUint32Uniform(u32 n);        // 0x00a68fb0
-};
-#define G_RAND          ((Rand*)0x01601760)
 #define G_LAST_RANDOM   (*(u32*)0x016acc60)
 static u32 NowMs(void)
 {
@@ -3014,11 +3013,9 @@ struct SixDwords {
 extern "C" int   __cdecl IsWorldLayoutFlagSet_s00e3_dca0(int flag);                             // 0x00685520
 struct Builder { void Init(int n, SixDwords v); };                                   // 0x00e3d9e0 __thiscall, ret 0x1c
 extern "C" void* __cdecl WStr_Ctor(void* pOut, const char16* pSrc);                  // 0x0041df50
-struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t n); };                      // 0x00a68fb0 __thiscall
 extern "C" void  __cdecl SpVector_DoInsertKey(KeyTriple* pos, KeyTriple* value);      // 0x004e3e10
 extern "C" void* __cdecl eastl_wstring_appendAssign(void* pStr, const char16* pSrc); // 0x005c3d90
 extern "C" const char16* __cdecl cString_GetText(void* pStr);                        // 0x006b55c0
-extern RandomLCG gRandomGlobal;                                                      // 0x01601760
 extern char16 gEmptyString16[];                                                      // 0x01667bac
 void KeyVec_s00e3_dca0::Clear() {
     SpVector_erase(mpBegin, mpEnd);
@@ -4012,7 +4009,7 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
   str.ctor();
   u32 idx;
   do {
-    idx = G_RAND->RandomUint32Uniform(n);
+    idx = sMathRandom.RandomUint32Uniform(n);
   } while (idx == G_LAST_RANDOM);
   G_LAST_RANDOM = idx;
   str.Load(0x8c509d6cu, table[idx], 0);
@@ -5487,7 +5484,7 @@ void cBigEditorObject_s00e3_dca0::RandomKey(KeyTriple* out)
 
     for (;;) {
         count = (int)((char*)vec460.mpEnd - (char*)vec460.mpBegin) / 12;
-        uint32_t idx = gRandomGlobal.RandomUint32Uniform((uint32_t)count);
+        uint32_t idx = sMathRandom.RandomUint32Uniform((uint32_t)count);
 
         KeyTriple* e = vec460.mpBegin + idx;
         KeyTriple v;

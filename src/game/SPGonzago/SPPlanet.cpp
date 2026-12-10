@@ -1319,14 +1319,11 @@ struct Stream {
     static void __cdecl ReadTreeRefVector(Stream *pStream, TreeVec_s00b0_a310 *pVec);  // 0x00b0a310
 };
 extern "C" Mgr  *FUN_00b3d440_s00b0_9570();
-struct RandomLCG {
-    void   SetSeed(u32 nSeed);                                           // 0x00936090
-    double RandomDoubleUniform();                                        // 0x009360d0
-    u32    RandomUint32Uniform(u32 n);                                   // 0x00a68fb0
-};
-extern "C" char g_167bbe0[];                                             // 0x0167bbe0: the Random in use here
-extern "C" char g_1601760[];                                             // 0x01601760: cRandomGlobal
-#define RAND_LCG ((RandomLCG *)g_167bbe0)
+#include "EA/Random/RandomLinearCongruential.h"
+extern EA::Random::RandomLinearCongruential g_167bbe0;                   // 0x0167bbe0: the Random in use here
+#define RAND_LCG g_167bbe0
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 extern "C" int    ReadInt32_s00b0_9570(void *pIO, u32 *pOut, u32 n, u32 z);
 extern "C" void *SP__NounManager(u32 h);
 extern "C" void  SP__cGameNounManager__RemoveNoun(void *pThis, u32 h);
@@ -8353,7 +8350,7 @@ void Mgr::UpdateFruit(int period)
     float dt = (float)period * 0.001f;
     if ((*(u32 *)0x0167bbe4 & 1) == 0) {
         *(u32 *)0x0167bbe4 |= 1;
-        RAND_LCG->SetSeed(0xffffffff);
+        RAND_LCG.SetSeed(0xffffffff);
     }
     char buf[0x100];
     int *pAnchors[3] = { (int *)buf, (int *)buf, (int *)buf + 0x40 };
@@ -8386,12 +8383,12 @@ void Mgr::UpdateFruit(int period)
             float v = *(float *)(e + 0x150) - dt;
             *(float *)(e + 0x150) = v;
             if (v < 0.0f) {
-                RAND_LCG->SetSeed(0xffffffff);
-                float f = (float)(((RandomLCG *)g_1601760)->RandomDoubleUniform() * 2.0 - 1.0);
+                RAND_LCG.SetSeed(0xffffffff);
+                float f = (float)(sMathRandom.RandomDoubleUniform() * 2.0 - 1.0);
                 if (f > 1.0f) f = 1.0f;
                 if (f < -1.0f) f = -1.0f;
                 *(float *)(e + 0x150) = f + gElementTimerBase;
-                int *pVec = (RAND_LCG->RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
+                int *pVec = (RAND_LCG.RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
                                                            : (int *)(e + 0x9c);
                 if (*pVec != pVec[1]) {
                     int cnt = (pVec[1] - *pVec) >> 2;
@@ -8402,7 +8399,7 @@ void Mgr::UpdateFruit(int period)
                     bool found = false;
                     while (left != 0) {
                         left--;
-                        u32 r = RAND_LCG->RandomUint32Uniform((u32)cnt);
+                        u32 r = RAND_LCG.RandomUint32Uniform((u32)cnt);
                         t = *(int *)(*pVec + r * 4);
                         lo = *(u32 *)(t + 0x48);
                         hi = *(u32 *)(t + 0x4c);
@@ -8450,9 +8447,9 @@ void Mgr::UpdateFruit(int period)
             float v = *(float *)(e + 0x14c) - dt;
             *(float *)(e + 0x14c) = v;
             if (v < 0.0f) {
-                RAND_LCG->SetSeed(0xffffffff);
+                RAND_LCG.SetSeed(0xffffffff);
                 *(float *)(e + 0x14c) = FUN_00b00000f();
-                int *pVec = (RAND_LCG->RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
+                int *pVec = (RAND_LCG.RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
                                                            : (int *)(e + 0x9c);
                 int cnt = (pVec[1] - *pVec) >> 2;
                 int left = cnt;
@@ -8460,7 +8457,7 @@ void Mgr::UpdateFruit(int period)
                 bool found = false;
                 while (left != 0) {
                     left--;
-                    u32 r = RAND_LCG->RandomUint32Uniform((u32)cnt);
+                    u32 r = RAND_LCG.RandomUint32Uniform((u32)cnt);
                     t = *(int *)(*pVec + r * 4);
                     if (*(u32 *)(t + 0x48) != 0) {
                         found = true;

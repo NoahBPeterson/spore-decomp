@@ -12,7 +12,7 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?Destroy@ContentValidationSummarizer@@QAEPAXE@Z  00b95e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?Realloc@Vec16@@QAEXI@Z  00b95ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?Find@HashTable@@QAE?AUHashTableIter@@PBI@Z  00b95f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00b90000.cpp  ?Shuffle4@@YAXPAPAX0PAURandomLCG@@@Z  00b96130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?Shuffle4@@YAXPAPAX0PAVRandomLinearCongruential@Random@EA@@@Z  00b96130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?fn@S96180@@QAE?AUS96180Iter@@PBUS96180Pair@@H@Z  00b96180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?fn@S965d0@@QAEIII@Z  00b965d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b96900@@YAPAIPAI00@Z  00b96900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

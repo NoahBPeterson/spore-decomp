@@ -14,6 +14,8 @@ extern "C" char g_147b278[];
 #include "SP/cSPCreatureAnimal.h"
 #include "EA/Variant.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -399,10 +401,6 @@ void  __cdecl ApplyFilterConstraints(void* a, char b);      // 0x0102c7f0
 void  __cdecl WriteUint32(void* stream, const u32* v, int n, int endian); // 0x0093aa70
 void  __fastcall FUN_00fc6f00(void* self, Vec3 pos, float a);// 0x00fc6f00
 void  __cdecl FUN_00aca360(void* self, void* o);            // 0x00aca360
-struct RandomLCG {
-    double RandomDoubleUniform();                 // 0x009360d0
-};
-RandomLCG gRand;                                  // 0x01601760
 extern const float gVec0169e440_s00d4_bc60[3];               // 0x0169e440
 extern u8     gGameModeA;                         // 0x01654c01
 extern u8     gVec147aed8;                        // 0x0147aed8
@@ -900,11 +898,6 @@ struct SpawnedObj {
     u8     m_pad193[0x1c];    // +0x193 .. +0x1af
     u32    m_dword1af_pad;    // padding to make m_nFields reach +0xf4 range below
 };
-struct RandomLCG_s00d5_0380 {
-    u32    RandomUint32Uniform(u32 range);   // 0x00a68fb0
-    double RandomDoubleUniform();            // 0x009360d0
-};
-extern RandomLCG_s00d5_0380 gRand_s00d5_0380;         // 0x01601760
 struct cGameNounManager_s00d5_0380 {
     void* GetAvatar();          // 0x00b1fdb0
     void  RemoveNoun(void* n);  // 0x00b225d0
@@ -2236,7 +2229,7 @@ bool SP::cNightPredatorEvent::ShouldActivate()
         if (mpPropList40->FindProperty(0x360b94a0, &p) && p->m_type12 == 13)
             chance = *p->GetFloat();
     }
-    if (gRand.RandomDoubleUniform() < chance) return true;
+    if (sMathRandom.RandomDoubleUniform() < chance) return true;
     return false;
 }
 
@@ -3362,7 +3355,7 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d505a0(void* pAvatar, float dt)
             if (t <= 0.0f) {
                 double lo = (double)m_rangeA0.v[i].x;
                 double hi = (double)m_rangeA0.v[i].y;
-                double rv = gRand_s00d5_0380.RandomDoubleUniform() * (hi - lo) + lo;
+                double rv = sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
                 if (rv >= hi) rv = hi; else if (rv < lo) rv = lo;
                 m_timerB0.f[i] = (float)rv;
 
@@ -3423,7 +3416,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d509f0(int flag)
     ((cDramaEventInstanceData *)this)->InitFromTuning(flag);
     if (m_pPropList40 != 0 && (u8)flag == 0) {
         int n = (int)m_thresh20.x;
-        u32 r = gRand_s00d5_0380.RandomUint32Uniform(0);
+        u32 r = sMathRandom.RandomUint32Uniform(0);
         u32 key = 0x5f10ce1;
         *m_data44.Index(key) = r + (u32)n;
     }

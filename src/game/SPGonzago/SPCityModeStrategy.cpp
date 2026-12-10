@@ -22,6 +22,8 @@ extern "C" void FUN_00d3d420();
 #include "SP/cRelationshipManager.h"
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include <math.h>
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 void* FUN_00befc00(void*, void*);  // 0x00befc00
@@ -1019,7 +1021,6 @@ struct App;
 struct CProp;
 struct PosSub;
 struct PosObj;
-struct RandomLCG;
 Noun_s00cf_7dc0*       __cdecl SP_NounManager_s00cf_7dc0();        // 0x00b3d300
 TriggerMgr_s00cf_7dc0* __cdecl GetTriggerMgr_s00cf_7dc0();         // 0x00b3d4d0
 void* __cdecl SP_MessageServer();            // 0x0067dcc0
@@ -1039,17 +1040,12 @@ virtual void m06();
 virtual void m07();
     virtual void Reg(void*, unsigned);         // slot 8 (0x20)
 };
-struct RandomLCG {
-    unsigned __thiscall RandomUint32Uniform(unsigned range);   // 0x00a68fb0
-    float    __thiscall RandomDouble();                        // 0x009360d0
-};
 Strat_s00cf_7dc0*       DAT_0169d2b8;                   // 0x0169d2b8
 void*        DAT_015fd918;                   // 0x015fd918 app-properties pointer
 float        DAT_0169cc48;                   // 0x0169cc48
 float        DAT_0169cc4c;                   // 0x0169cc4c
 float        DAT_0169cc50;                   // 0x0169cc50
 float        DAT_0169cc54;                   // 0x0169cc54
-RandomLCG    g_cRandomGlobal;                // 0x01601760
 struct CivList {
     void** mpBegin;                          // +0x00
     void** mpEnd;                            // +0x04
@@ -1924,7 +1920,7 @@ void __stdcall FUN_00cf8920(float* p)
                 float dy = pos[1] - p[1];
                 float dz = pos[2] - p[2];
                 float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                score += (int)dist + (int)g_cRandomGlobal.RandomUint32Uniform(100);
+                score += (int)dist + (int)sMathRandom.RandomUint32Uniform(100);
                 if (score > bestScore) {
                     bestIndex = i;
                     bestScore = score;
@@ -1954,7 +1950,7 @@ void __stdcall FUN_00cf8ba0(int param)
                 SimElem* e = DAT_0167a60c->mpBegin_0x14 + i;
                 if (e->mbFlag_24 != 0)
                     continue;
-                float f = g_cRandomGlobal.RandomDouble();
+                float f = sMathRandom.RandomDoubleUniform();
                 int r;
                 if (e->mbFlag_25 == 1) {
                     if (f < DAT_0169cc50)      r = 0;

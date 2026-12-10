@@ -52,6 +52,8 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 using EA::Random::RandomLinearCongruential;
+namespace SP { extern RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
 #pragma warning(disable: 4035)
@@ -3295,11 +3297,6 @@ public:
     int Query(void* subject, int a, int b);          // 0x00ba3f90 (ret 0xc)
 };
 cGlobalMood* GetGlobalMood();                        // 0x00b3d4c0
-struct RandomLinearCongruential_s00d4_8010
-{
-    double RandomDoubleUniform();   // 0x009360d0
-};
-extern RandomLinearCongruential_s00d4_8010 sMathRandom;         // 0x01601760
 struct ScenarioEvent
 {
     cSporeCreature* actor;              // +0
@@ -3353,11 +3350,6 @@ struct cSPCreatureBase {
 // ---- items of slice s00d38a30 end
 
 // ---- items of slice s00d38f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct RandomLinearCongruential_s00d3_8f40 {
-    double RandomDoubleUniform();                        // 0x009360d0
-    u32 RandomUint32Uniform(u32 n);                      // 0x00a68fb0 (pops 4)
-};
-extern RandomLinearCongruential_s00d3_8f40 g_random;                // 0x01601760
 struct KeyedEntry {
     int mValue;                                          // +0x00
     int mKey;                                            // +0x04
@@ -4543,8 +4535,8 @@ void ShuffleEqualKeyRuns()
         j--;
         if (i < j) {
             while (i < j) {
-                float r = (float)g_random.RandomDoubleUniform();
-                if (g_random.RandomDoubleUniform() >= r) {
+                float r = (float)sMathRandom.RandomDoubleUniform();
+                if (sMathRandom.RandomDoubleUniform() >= r) {
                     KeyedEntry t = g_keyedEntries.mBegin[i];
                     g_keyedEntries.mBegin[i] = g_keyedEntries.mBegin[j];
                     g_keyedEntries.mBegin[j] = t;
@@ -5502,7 +5494,7 @@ u64 FUN_00d3bfa0(int self, char a2, int a3, int a4)
     FUN_00594ee0();
     u32 v = 0;
     if (a2 != 0)
-        v = g_random.RandomUint32Uniform(1);
+        v = sMathRandom.RandomUint32Uniform(1);
     return (u64)v;
 }
 
