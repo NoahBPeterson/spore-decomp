@@ -2135,7 +2135,8 @@ struct cSPCreatureBase_s00c1_5310 {
   u8        mBodyBlock_eb0[0x34];                   // 0xeb0
   u32       mFlags_ee4;                            // 0xee4
 
-  void __thiscall func64h(s32 a2, float a3);       // 0xc15310
+  void __thiscall func64h(float a3);               // 0xc15310 (ret 4)
+  void FUN_00c12640(float fDelta);                 // 0xc12640 (UpdateRangedAttacks)
   float FUN_00c15920();                            // 0xc15920
   float FUN_00c15970();                            // 0xc15970
   void  FUN_00c15470(s32 a2, RefCnt* a3, u8 a4);   // 0xc15470
@@ -2259,6 +2260,7 @@ void   __cdecl FUN_00b453a0(void*);                   // 0xb453a0
 void   __cdecl FUN_00b54200(void*);                   // 0xb54200
 void   __cdecl FUN_00d7d2c0(void*, void*);            // 0xd7d2c0
 void   __cdecl FUN_00c12640(float);                   // 0xc12640
+extern float g_1582eec;                               // 0x01582eec
 void*  __cdecl FUN_0099c1a0(Vec3f* out, void* quat, Vec3f* in);  // 0x99c1a0
 void*  __cdecl FUN_0069b440(void* out, void* facing, void* up); // 0x69b440
 void*  __cdecl FUN_009cab60(u32 a1, s32 a2);                   // 0x9cab60
@@ -11509,62 +11511,40 @@ void CreatureBase_s00c1_4350::SetBodyEffectParam(uint32_t param)
 }
 
 // @ 0x00c15310
-void __thiscall cSPCreatureBase_s00c1_5310::func64h(s32 a2, float a3)
+void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
 {
-  (void)a2;
-  // Refresh ability-recharge timers.
-  u32 n = 0;
-  u32* pBits = this->mRechargeBits_bf8;
-  do {
-    if (pBits[0] != 0) {
-      SimCreature* pSim = (SimCreature*)this;
-      u32 count = pSim->mpVtbl->GetAbilitiesCount();
-      u32 words[3];
-      words[0] = pBits[0];
-      words[1] = pBits[1];
-      words[2] = pBits[2];
-      u32 idx = 0;
-      // first: check recharging words for set bits
-      while (words[idx] == 0) {
-        idx++;
-        if (idx >= 3) break;
-      }
-      if (idx >= 3)
+  // Recharge the abilities whose bit is set in mRechargeBits_bf8.
+  if (mRechargeBits_bf8[0] != 0 || mRechargeBits_bf8[1] != 0 || mRechargeBits_bf8[2] != 0) {
+    u32 count = ((SimCreature*)this)->mpVtbl->GetAbilitiesCount();
+    u32 words[3];
+    words[0] = mRechargeBits_bf8[0];
+    words[1] = mRechargeBits_bf8[1];
+    words[2] = mRechargeBits_bf8[2];
+    float fDelta = g_1582eec * a3;
+    for (unsigned long long i = 0; words[0] != 0 || words[1] != 0 || words[2] != 0; ++i) {
+      if (i >= count)
         break;
-      while (idx < count) {
-        if (idx < 0x58) {
-          u32 bit = 1u << (idx & 0x1f);
-          u32 wi = idx >> 5;
-          if ((words[wi] & bit) == 0) { idx++; continue; }
-          cAbilityState* pStates = (cAbilityState*)this->mpAbilityStates_c28;
-          u32 clearMask = ~bit;
-          words[wi] &= clearMask;
-          if (pStates[idx].mF_04 >= 1.0f) {
-            pStates[idx].mF_04 = 1.0f;
-            this->mRechargeBits_bf8[wi] &= clearMask;
-          } else {
+      u32 idx = (u32)i;
+      if (idx < 0x58) {
+        u32 bit = 1u << (idx & 0x1f);
+        u32 wi = idx >> 5;
+        if ((words[wi] & bit) != 0) {
+          cAbilityState* pState = (cAbilityState*)mpAbilityStates_c28 + idx;
+          words[wi] &= ~bit;
+          if (1.0f > pState->mF_04) {
             cCreatureAbility* pAb = ((SimCreature*)this)->mpVtbl->GetAbility(idx);
-            u32 delta = (u32)((1.0f / pAb->mF_9c) * (float)count);
-            pStates[idx].mF_04 = (float)delta + pStates[idx].mF_04;
+            pState->mF_04 = (1.0f / pAb->mF_9c) * fDelta + pState->mF_04;
+          } else {
+            pState->mF_04 = 1.0f;
+            mRechargeBits_bf8[wi] &= ~bit;
           }
         }
-        idx++;
       }
     }
-    n++;
-    pBits++;
-  } while (n < 3);
+  }
 
-  n = 0;
-  u32* pDirty = this->mAbilityDirty_c04;
-  do {
-    if (pDirty[0] != 0) {
-      FUN_00c12640(a3);
-      return;
-    }
-    n++;
-    pDirty++;
-  } while (n < 3);
+  if (mAbilityDirty_c04[0] != 0 || mAbilityDirty_c04[1] != 0 || mAbilityDirty_c04[2] != 0)
+    FUN_00c12640(a3);
 }
 
 // @ 0x00c15470
