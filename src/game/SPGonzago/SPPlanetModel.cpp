@@ -350,7 +350,7 @@ static inline bool BlockIsOurs(const void *p)
 {
     return p != 0 && ((const u32 *)p)[-1] != 0;
 }
-extern "C" __declspec(dllimport) void *__cdecl memmove(void *d, const void *s, u32 n);   // via [0x13cc480]
+extern "C" void *memmove(void *d, const void *s, u32 n);                // via [0x13cc480]
 extern "C" u32   FUN_00921340(u32 n);                                   // 0x00921340
 struct Vec20B {
     u32 m0; u32 m4; u32 m8; u32 mc; u32 m10;
@@ -560,7 +560,9 @@ struct cGonzagoListener {
     cGonzagoListener *Ctor();   // 0x00b863e0 (returns this)
 };
 // the cGonzagoSubsystem constructor embedded at cGonzagoListener +0x04 (thiscall)
-struct cGonzagoSubsystemBase { void Ctor(); };   // 0x00b5b960
+struct cGonzagoSubsystemBase {
+    void Ctor();   // 0x00b5b960
+};
 // ---- items of slice s00b85380 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
