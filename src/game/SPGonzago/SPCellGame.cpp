@@ -16,6 +16,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cIApp.h"
 #include "SP/cCellGame.h"
 #include "SP/cCellGfx.h"
+#include "SP/cPartGfx.h"
 #include "cSPTransform.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Swarm/cIVisualEffect.h"
@@ -2396,8 +2397,8 @@ struct RandomLCG_s00e7_6880 {                    // EA::Random::RandomLinearCong
     double RandomDoubleUniform();               // 0x009360d0
 };
 extern RandomLCG_s00e7_6880 gRandomLCG_s00e7_6880;          // 0x01601760
-unsigned FUN_00e68630_s00e7_6880(int cell);                                   // 0x00e68630
-char     FUN_00e69580(int* cell);                                  // 0x00e69580
+char     FUN_00e68630_s00e7_6880(int cell);                                   // 0x00e68630
+int      FUN_00e69580(int* cell);                                  // 0x00e69580
 void     FUN_00e68000(int cell, int arg, cSPTransform_s00e7_6880* xf);        // 0x00e68000
 void     FUN_00e76660(int* cell, int arg, void* xf);               // 0x00e76660
 void     FUN_00e71980(float dt);                                   // 0x00e71980
@@ -5319,9 +5320,9 @@ void __cdecl FUN_00e64980(int param1)
 }
 
 // @ 0x00e65ad0
-void FUN_00e65ad0(void* self, u8 destroy)
+void SP::cPartGfx::Clear(bool destroy)
 {
-    char* this_ = (char*)self;
+    char* this_ = (char*)this;
 
     // release one effect handle: route through FUN_00e65a00 when destroying, else vtable-release
     #define RELS(off) do {                                                       \
@@ -5452,7 +5453,7 @@ void FUN_00e66010(int hCell, u8 destroy)
     if (I(cell, 0x35c) == I(gCellGame, 0x4100))
         FUN_00e4f680(I(cell, 0x35c));
     I(cell, 0x248) = 0;
-    FUN_00e65ad0(parts, destroy);
+    ((SP::cPartGfx*)parts)->Clear(destroy != 0);
     ((cObjectPool*)(gspCellGfx + 0x168))->Free(hParts);
     int n = I(cell, 0x250);
     if (n > 1) {
@@ -5804,7 +5805,7 @@ void FUN_00e66980(void)
     int it = ((Pool_s00e6_6980*)(g + 0x168))->Begin();
     void* o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
     while (o != 0) {
-        FUN_00e65ad0(o, 1);            // SP::cPartGfx::Clear(1)
+        ((SP::cPartGfx*)o)->Clear(true);
         g = gspCellGfx;
         o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
     }
@@ -8755,7 +8756,7 @@ void FUN_00e76880(void* cell, float dt)
     B_s00e7_6880(cell, 0x1ac) = 0;
     if (FUN_00e68630_s00e7_6880((int)cell)) {
         B_s00e7_6880(cell, 0x1ac) = 1;
-        FUN_00e69580((int*)cell);
+        int hSource = FUN_00e69580((int*)cell);
         int* res = GetCellResource(*(ResourceKey*)((char*)cell + 0xfc));
         float s = F(cell, 0x90) * F(cell, 0x90) +
                   F(cell, 0x94) * F(cell, 0x94) +
@@ -8769,14 +8770,18 @@ void FUN_00e76880(void* cell, float dt)
             cSPTransform_s00e7_6880 xf;
             xf.mFlags = 0;
             xf.mModCount = 0;
-            xf.mTranslation[0] = gOrientUp[0];
-            xf.mTranslation[1] = gOrientUp[1];
-            xf.mTranslation[2] = gOrientUp[2];
+            xf.mTranslation[0] = gCellWorldCenter_s00e6_db70.x;
+            xf.mTranslation[1] = gCellWorldCenter_s00e6_db70.y;
+            xf.mTranslation[2] = gCellWorldCenter_s00e6_db70.z;
             xf.mScale = gOne;
-            Matrix33_ctor(xf.mRotation, &gMatrix_016b3dac);
+            for (int k = 0; k < 3; k++) {
+                xf.mRotation[k * 3 + 0] = gCellTileOrient.m[k].x;
+                xf.mRotation[k * 3 + 1] = gCellTileOrient.m[k].y;
+                xf.mRotation[k * 3 + 2] = gCellTileOrient.m[k].z;
+            }
             for (int i = 0; i < n; i++) {
                 FUN_00e68000((int)cell, I(res, 0x1278 + i * 4), &xf);
-                FUN_00e76660((int*)cell, I(res, 0x1278 + i * 4), &xf);
+                FUN_00e76660((int*)cell, hSource, &xf.mScale);
                 F(cell, 0x374) = 0.0f;
             }
         }
@@ -10294,8 +10299,11 @@ void FUN_00e7ce10(int add, char flag)
     lvl = *(char**)(gCellGame + 0x5190);
     int old = I(lvl, 0x1c);
     I(lvl, 0x1c) = I(lvl, 0x1c) + add;
-    if (I(lvl, 0x1c) > 0x3e8)
-        I(lvl, 0x1c) = g_levelMaxTime;
+    {
+        int& level = I(lvl, 0x1c);
+        const int& clamped = (level > 0x3e8) ? g_levelMaxTime : level;
+        level = clamped;
+    }
     int delta = (old - I(lvl, 0x1c)) + add;
     if (delta > 0) {
         if (flag != 0) I(lvl, 0x24) += delta;
