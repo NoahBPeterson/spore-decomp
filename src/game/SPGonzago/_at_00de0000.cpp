@@ -5,6 +5,20 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
+#include "sse_helpers.h"
+#include <math.h>
+
+extern "C" float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
+extern "C" char g_14426a0[];   // 0x014426a0
+extern "C" char g_13eb384[];   // 0x013eb384
+extern "C" char g_147e0fc[];   // 0x0147e0fc
+extern "C" char g_147e0e0[];   // 0x0147e0e0
+extern "C" char g_147e0d0[];   // 0x0147e0d0
+extern "C" char g_147e0c4[];   // 0x0147e0c4
+extern "C" char g_1897c18[];   // 0x01897c18
+extern "C" char g_15a38b8[];   // 0x015a38b8
+extern "C" char g_1654c05[];   // 0x01654c05
+extern "C" wchar_t g_1667bac[2];   // 0x01667bac (eastl empty string)
 
 // unnamed retail callees and globals (address in the comment)
 extern float gInterfaceBlend;
@@ -435,7 +449,7 @@ struct CFileSink {
 struct CDatabasePackedFile {
     void*     mPad00;                          // +0x00
     CFileSink mSink;                           // +0x04
-    void Construct(const wchar_t* path, void* alloc, void* alloc2);   // 0x8d9f80
+    void Construct(const wchar_t* path, void* alloc);   // 0x8d9f80
 };
 struct CDbBase {
     virtual void B00();                        // +0x00
@@ -832,8 +846,7 @@ extern uint8_t  g_CBIndex;        // 0x16a0fa8
 extern float    g_fAbsThreshold;  // 0x16a0f68
 extern uint8_t  g_bSomeFlag;      // 0x16a0e78
 extern void*    kGUI_PanelIDs_s00de_81b0;    // 0x16a1344
-static const float kfMsScale = 1000.0f;   // 0x13ec5b4
-static const float kfHalf    = 0.5f;      // 0x1471064
+extern "C" float g_1471064;   // 0x1471064 (0.5f)
 typedef void (__thiscall* VFn0)(void*);
 typedef void (__thiscall* VFn1)(void*, int);
 typedef char (__thiscall* VFnC)(void*);
@@ -1083,7 +1096,7 @@ void __fastcall FUN_00de63e0(void* owner)
     CDatabasePackedFile* file = 0;
     void* fileMem = EA_ZoneObjectNewSim(0x388, "Simulator", 0, 0, 0, 0);
     if (fileMem != 0) {
-        ((CDatabasePackedFile*)fileMem)->Construct(fullPath.mpBegin, 0, 0);
+        ((CDatabasePackedFile*)fileMem)->Construct(0, 0);
         file = (CDatabasePackedFile*)fileMem;
         if (file != 0)
             file->mSink.AddRef();
@@ -1103,8 +1116,8 @@ void __fastcall FUN_00de63e0(void* owner)
 
     if (db->mBase.Init(1, 0)) {
         CVarListSerializer serializer;
-        scratch.mRecord.Ctor(db, (void*)0x1897c18, (void*)0x1897c18, (void*)0x1897c18);
-        serializer.Construct(owner, (const void*)0x15a38b8, 0x1a80d26);
+        scratch.mRecord.Ctor(db, (void*)g_1897c18, (void*)g_1897c18, (void*)g_1897c18);
+        serializer.Construct(owner, (const void*)g_15a38b8, 0x1a80d26);
         serializer.Read(scratch.mRecord.mpPayload);
         db->mStream.Advance();
         scratch.mRecord.Destroy();
@@ -1124,45 +1137,44 @@ void __fastcall FUN_00de63e0(void* owner)
 // @ 0x00de6650
 void CGGEUserData::FUN_00de6650(float x, float y)
 {
-    int roundedY = (int)(y * 1000.0f);
-    int roundedX = (int)(x * 1000.0f);
+    float scale = g_13ec5b4;
+    int roundedY = SseRoundToInt(y * scale);
+    int roundedX = SseRoundToInt(x * scale);
     CSimState* sim = FUN_00b3d360();
-    if (sim->mListHead.mpNext == &sim->mListHead && sim->mCount34 == 0) {
-        if (DAT_016a140c == 0) {
-            mTree58.DoNukeSubtree(mTree58.mpRoot);
-            mTree58.mpLeft = &mTree58.mpLeft;
-            mTree58.mpRight = &mTree58.mpLeft;
-            mTree58.mpRoot = 0;
-            mTree58.mFlag = 0;
-            mTree58.mCount = 0;
-        } else {
-            mTree58.DoNukeSubtree(mTree58.mpRoot);
-            mTree58.mpLeft = &mTree58.mpLeft;
-            mTree58.mpRight = &mTree58.mpLeft;
-            mTree58.mpRoot = 0;
-            mTree58.mFlag = 0;
-            mTree58.mCount = 0;
-            DAT_016a140c = 0;
-            if (DAT_016a0e18 != 0)
-                FUN_00b3d410()->Activate(0, (const char*)0x1654c05, 0);
-        }
-    } else if (DAT_016a0e08 == 0) {
-        if (DAT_016a140c != 0) {
+    if (sim->mListHead.mpNext != &sim->mListHead || sim->mCount34 != 0) {
+        if (DAT_016a0e08 != 0) {
+            DAT_016a140c = 1;
+            CSimState* counted = FUN_00b3d360();
+            unsigned int count = 0;
+            for (CListNode* n = counted->mListHead.mpNext; n != &counted->mListHead; n = n->mpNext)
+                count++;
+            CSimState* target = FUN_00b3d360();
+            target->mSink.SetMinimap(roundedY, roundedX);
+            SP_PlanetModel()->UpdateMinimap(roundedY, 0, 0);
+            if (count != DAT_016a1408)
+                DAT_016a1408 = count;
+        } else if (DAT_016a140c != 0) {
             DAT_016a140c = 0;
             if (DAT_016a0e18 != 0)
                 FUN_00b3d410()->Activate(0, (const char*)0x2ccd1d2, 0);
         }
+    } else if (DAT_016a140c == 0) {
+        mTree58.DoNukeSubtree(mTree58.mpRoot);
+        mTree58.mpLeft = &mTree58.mpLeft;
+        mTree58.mpRight = &mTree58.mpLeft;
+        mTree58.mpRoot = 0;
+        mTree58.mFlag = 0;
+        mTree58.mCount = 0;
     } else {
-        DAT_016a140c = 1;
-        CSimState* counted = FUN_00b3d360();
-        unsigned int count = 0;
-        for (CListNode* n = counted->mListHead.mpNext; n != &counted->mListHead; n = n->mpNext)
-            count++;
-        CSimState* target = FUN_00b3d360();
-        target->mSink.SetMinimap(roundedY, roundedX);
-        SP_PlanetModel()->UpdateMinimap(roundedY, 0, 0);
-        if (count != DAT_016a1408)
-            DAT_016a1408 = count;
+        mTree58.DoNukeSubtree(mTree58.mpRoot);
+        mTree58.mpLeft = &mTree58.mpLeft;
+        mTree58.mpRight = &mTree58.mpLeft;
+        mTree58.mpRoot = 0;
+        mTree58.mFlag = 0;
+        mTree58.mCount = 0;
+        DAT_016a140c = 0;
+        if (DAT_016a0e18 != 0)
+            FUN_00b3d410()->Activate(0, g_1654c05, 0);
     }
 }
 
@@ -1289,12 +1301,12 @@ void* CWorldContainer::Insert(void** out, CWorldNode* pos, CWorldKey* key, unsig
 CGGEUserData* __fastcall FUN_00de6be0(CGGEUserData* p)
 {
     // Known vtables/labels installed by the original sequence.
-    p->mpVtbl04 = (void*)0x14426a0;
-    p->mpVtbl08 = (void*)0x13eb384;
-    p->mpVtbl00 = (void*)0x147e0fc;
-    p->mpVtbl04 = (void*)0x147e0e0;
-    p->mpVtbl08 = (void*)0x147e0d0;
-    p->mpVtbl0c = (void*)0x147e0c4;
+    p->mpVtbl04 = (void*)g_14426a0;
+    p->mpVtbl08 = (void*)g_13eb384;
+    p->mpVtbl00 = (void*)g_147e0fc;
+    p->mpVtbl04 = (void*)g_147e0e0;
+    p->mpVtbl08 = (void*)g_147e0d0;
+    p->mpVtbl0c = (void*)g_147e0c4;
 
     p->mpHandler = 0;
     p->mHandlerArg0 = 0;
@@ -1311,9 +1323,9 @@ CGGEUserData* __fastcall FUN_00de6be0(CGGEUserData* p)
     p->mFlagC9 = 0;
     p->mZeroCc = 0;
     p->mFlagC8 = 1;
-    p->mPath.mpCap = (wchar_t*)0x1667bae;
-    p->mPath.mpBegin = (wchar_t*)0x1667bac;   // eastl::gEmptyString16
-    p->mPath.mpEnd = (wchar_t*)0x1667bac;
+    p->mPath.mpCap = g_1667bac + 1;
+    p->mPath.mpBegin = g_1667bac;   // eastl::gEmptyString16
+    p->mPath.mpEnd = g_1667bac;
     p->mFlagE4 = 1;
     p->mFlag103 = 1;
     p->mZeroE0 = 0;
@@ -1481,25 +1493,25 @@ void CFeedbackStore::FUN_00de7010()
 
     CWorldEntry* node = (CWorldEntry*)mTree3c.mpLeft;
     void* end = (void*)&mTree3c.mpNode;
-    void* iter[2];
-    unsigned int n = 0;
+    int n = 0;
     if ((void*)node == end)
         return;
     do {
         if (n >= 10)
             return;
         unsigned int* pKey = &node->mKey;
-        unsigned int* pId = &node->mId;
         bool skip = false;
         if (FUN_00b3d360()->IsWorldActive(pKey)) {
-            if (*(void**)mTree00.find(iter, pKey) != (void*)&mTree00.mpLeft)
+            void* iter0;
+            void* iter1;
+            if (*(void**)mTree00.find(&iter0, pKey) != (void*)&mTree00.mpLeft)
                 skip = true;
-            else if (*(void**)mTree1c.find(iter, pKey) != (void*)&mTree1c.mpLeft)
+            else if (*(void**)mTree1c.find(&iter1, pKey) != (void*)&mTree1c.mpLeft)
                 skip = true;
         }
         if (!skip) {
             n++;
-            FUN_00de6f20(pId, pKey);
+            FUN_00de6f20(&node->mId, pKey);
         }
         node = (CWorldEntry*)RBTreeIncrement(node);
     } while ((void*)node != end);
@@ -1641,10 +1653,9 @@ Handler** IntMap::Slot(int* pKey)
     RbNode* pHeader = &mAnchor;
     RbNode* pCandidate = pHeader;
     RbNode* pNode = mAnchor.mpParent;
-    int nKey = *pKey;
 
     while (pNode) {
-        if (((IntNode*)pNode)->mKey < nKey) {
+        if (((IntNode*)pNode)->mKey < *pKey) {
             pNode = pNode->mpLeft;
         } else {
             pCandidate = pNode;
@@ -1652,13 +1663,14 @@ Handler** IntMap::Slot(int* pKey)
         }
     }
 
-    if (pCandidate != pHeader && nKey >= ((IntNode*)pCandidate)->mKey)
+    if (pCandidate != pHeader && *pKey >= ((IntNode*)pCandidate)->mKey)
         return &((IntNode*)pCandidate)->mpValue;
 
     InsertResult res;
     res.mpNode = 0;
     res.mFlag = 0;
-    Insert(&res.mpNode, pCandidate, &nKey, 0);
+    int nKey = *pKey;
+    Insert(&res.mpNode, pCandidate, &nKey, res.mFlag);
     return &((IntNode*)res.mpNode)->mpValue;
 }
 
@@ -2016,15 +2028,12 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mpModeTarget)
         ((void (__thiscall*)(void*, float))VT(self->mpModeTarget)[5])(self->mpModeTarget, dt);
 
-    {
-        int ms = (int)(total * kfMsScale);
-        FUN_00ddc6d0(FUN_00dd9190(), 0, ms);
-    }
+    FUN_00ddc6d0(FUN_00dd9190(), 0, (unsigned int)(total * g_13ec5b4));
 
     if (self->mb103) {
         self->mb103 = 0;
 
-        uint32_t rect[4] = { 0, 0, 0, 0 };
+        uint32_t rect[4];
         void* app = FUN_0067dd10();
         void* viewer = VCallP(app, 0x16);                    // vt +0x58
         FUN_007c4010(viewer, 0, rect);
@@ -2032,13 +2041,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         float cx = (float)((int)(rect[2] - rect[0]) / 2);
         float cy = (float)((int)(rect[3] - rect[1]) / 2);
 
-        void* win = FUN_00e012b0(&self->mp184, 0, 0x3685038);
+        void* win = FUN_00e012b0(self->mp184, 0, 0x3685038);
         if (win) {
             float* r = (float*)VCallP(win, 0xe);             // vt +0x38
             ((void (__thiscall*)(void*, float, float))VT(win)[0x19])(
                 win,
-                cx - (r[2] - r[0]) * kfHalf,
-                cy - (r[3] - r[1]) * kfHalf);
+                cx - (r[2] - r[0]) * g_1471064,
+                cy - (r[3] - r[1]) * g_1471064);
         }
     }
 
@@ -2051,9 +2060,9 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
 
     FUN_00de6650(self, 0, dt, total);
 
+    total = FUN_00dde5c0(self->mp198, 0);
     {
-        float v = FUN_00dde5c0(self->mp198, 0);
-        float av = v < 0 ? -v : v;
+        float av = fabsf(total);
         void* p;
         if (FUN_008d3200(0x11, 0x3ff) && FUN_008d3200(0x10, 0x3ff)) {
             p = self->mp170;
@@ -2068,29 +2077,29 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
 
     // Mode machine.
     if (self->mn108 != self->mn10c) {
-        if (self->mn108 == 0) {
-            if (self->mn1ec == 6) {
-                void* galaxy = FUN_00b3d340();
-                if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
-                    int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
-                    FUN_00809db0(&self->mpCalloutTarget, msg);
-                    self->mn10c = 0;
-                    self->mn108 = 0;
-                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
-                    goto mode_target;
-                }
-                self->mn108 = self->mn10c;
-                FUN_00de5470(self, 0, true);
+        switch (self->mn108) {
+        case 0:
+            if (self->mn1ec != 6)
+                break;
+            if (*(uint8_t*)((char*)FUN_00b3d340() + 0x47) != 0 || g_bSomeFlag != 0) {
+                int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
+                FUN_00809db0(&self->mpCalloutTarget, msg);
+                self->mn10c = 0;
+                self->mn108 = 0;
+                ((uint8_t*)FUN_00b3d340())[0x47] = 0;
+                break;
             }
-        } else if (self->mn108 == 1) {
+            // fall through
+        case 1:
             self->mn108 = self->mn10c;
             FUN_00de5470(self, 0, true);
-        } else {
+            break;
+        default:
             self->mn108 = self->mn10c;
+            break;
         }
     }
 
-mode_target:
     {
         int* sel = (int*)FUN_00de7630(&self->mpMapRoot, 0, &self->mn108);
         int selected = *sel;

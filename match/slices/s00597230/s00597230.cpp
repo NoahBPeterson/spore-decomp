@@ -977,7 +977,7 @@ public:
 inline cCollectableItemsBase::~cCollectableItemsBase()
 {
     vtbl4 = CollectableItemsVtables::construction();
-    (*(void**)this) = CollectableItemsVtables::primary();
+    (*(void**)this) = CollectableItemsVtables::editorResource();
 }
 
 
@@ -1154,27 +1154,28 @@ void cCollectableItems::Reset()
 // @ 0x00597b80
 cCollectableItems::~cCollectableItems()
 {
-    (*(void**)this) = CollectableItemsVtables::refCounted();   // +0x0, written first
-    vtbl4 = CollectableItemsVtables::primary();                 // +0x4
+    (*(void**)this) = CollectableItemsVtables::primary();       // +0x0, written first
+    vtbl4 = CollectableItemsVtables::refCounted();              // +0x4
     mItemLevels.reset_buckets();
     mNewItems.erase();
     if (mNumUnlocksPerLevel.mpBegin && ((int*)mNumUnlocksPerLevel.mpBegin)[-1] != 0)
         operator delete[](mNumUnlocksPerLevel.mpBegin);
     mItemStatusInfos.reset_buckets();
     mStaticItemInfos.reset_buckets();
-    mItemSets.DoNukeSubtree(mItemSets.mAnchor.mpNodeParent);
-    vtbl4 = CollectableItemsVtables::editorResource();
+    cItemSetRBTree* tree = &mItemSets;
+    tree->DoNukeSubtree(tree->mAnchor.mpNodeParent);
     cCollectableItemsBase::~cCollectableItemsBase();
 }
 
-void __fastcall ConstructItemSetTree(cItemSetRBTree* tree);   // 0x00597ad0
+extern "C" void __fastcall FUN_00597ad0(cItemSetRBTree* tree);   // 0x00597ad0
 // The two fixed_hash_map sub-objects are constructed in place by the storage
 // constructor at 0x00595c60 / 0x00595dd0; the original materialises the two
 // predicate/hash bytes as stack temporaries whose addresses it pushes.
-void __fastcall ConstructStaticInfoMap(StaticInfoMap* map, const uint8_t* h, const uint8_t* e);   // 0x00595c60
-void __fastcall ConstructItemStatusMap(ItemStatusMap* map, const uint8_t* h, const uint8_t* e);   // 0x00595dd0
+struct StaticInfoCtor { void __thiscall Construct(const uint8_t* h, const uint8_t* e); };   // 0x00595c60 (ret 8)
+struct ItemStatusCtor { void __thiscall Construct(const uint8_t* h, const uint8_t* e); };   // 0x00595dd0 (ret 8)
 extern uint32_t gpEmptyBucketArray[2];   // 0x0154DF28
 extern const float kRealOne;             // 0x01485720  _HK_REAL_ONE
+extern "C" const float g_1470f1c;       // 0x01470f1c  (2.0f, the rehash growth factor)
 // 0x00597e00: the constructor. The original writes the intermediate +0x4 vtable
 // (0x13ec458) first, then stores both final vtables, and initialises every member
 // in one tight group after the two map constructions.
@@ -1184,7 +1185,7 @@ __forceinline void cCollectableItems::resetItemLevels()
     mItemLevels.mnBucketCount = 1;
     mItemLevels.mnElementCount = 0;
     mItemLevels.mRehashPolicy.mfMaxLoadFactor = kRealOne;
-    mItemLevels.mRehashPolicy.mfGrowthFactor = 2.0f;
+    mItemLevels.mRehashPolicy.mfGrowthFactor = g_1470f1c;
     mItemLevels.mRehashPolicy.mnNextResize = 0;
 }
 
@@ -1198,10 +1199,10 @@ cCollectableItems::cCollectableItems()
     (*(void**)this) = CollectableItemsVtables::primary();
     vtbl4 = CollectableItemsVtables::refCounted();
     mbUnknownItemsAreUnlocked = true;
-    ConstructItemSetTree(&mItemSets);
+    FUN_00597ad0(&mItemSets);
     uint8_t e = 0, h = 0;
-    ConstructStaticInfoMap(&mStaticItemInfos, &h, &e);
-    ConstructItemStatusMap(&mItemStatusInfos, &h, &e);
+    ((StaticInfoCtor*)&mStaticItemInfos)->Construct(&h, &e);
+    ((ItemStatusCtor*)&mItemStatusInfos)->Construct(&h, &e);
     mNumUnlocksPerLevel.mpBegin = 0;
     mNumUnlocksPerLevel.mpEnd = 0;
     mNumUnlocksPerLevel.mpCapacity = 0;

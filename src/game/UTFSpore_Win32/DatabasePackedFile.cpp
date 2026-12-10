@@ -1313,13 +1313,13 @@ bool EA::ResourceMan::DatabasePackedFile::WriteEmptyHeaderRecord()
     for (int i = 2; i < 10; ++i)
         ((uint32_t *)&mHeader)[i] = 0;
     mbHeaderHasChanged = true;
-    uint32_t r = (uint32_t)WriteHeaderRecord();
-    if ((char)r != 0) {
+    bool ok = WriteHeaderRecord();
+    if (ok) {
         if (mpMemoryLocation)
-            return r & 0xffffff00u;
-        r = (uint32_t)mpStream.mpObject->SetSize(0x60);
+            return false;
+        ok = mpStream.mpObject->SetSize(0x60);
     }
-    return r;
+    return ok;
 }
 
 // @ 0x008d8ee0
@@ -1345,12 +1345,11 @@ bool EA::ResourceMan::DatabasePackedFile::WriteHeaderRecord()
     b[4] = mnUserVersionMinor;
     b[8] = mHeader.mnIndexRecordType;
     b[9] = mHeader.mnIndexRecordEntryCount;
-    b[10] = (mHeader.mnIndexRecordPosition & 0x80000000) ? 0 : mHeader.mnIndexRecordPosition;
+    b[10] = ((int)mHeader.mnIndexRecordPosition >= 0) ? 0 : mHeader.mnIndexRecordPosition;
     b[11] = mHeader.mnIndexRecordSize;
     b[15] = 3;
     b[16] = mHeader.mnIndexRecordPosition;
-    b[17] = mHeader.mnIndexRecordEntryCount;
-    b[19] = mHeader.mnIndexRecordPosition;
+    b[17] = (uint32_t)((int)mHeader.mnIndexRecordPosition >> 31);
     if (mpMemoryLocation)
         return false;
     if (!mpStream.mpObject->Write((void const *)buf, 0x60))
@@ -2343,7 +2342,7 @@ bool PFIndexModifiable_s008d_aff0::Write(void** ppBuf, unsigned* pSize, unsigned
     int nTotal = (int)*pSize + (nElem - 4) * (int)count;
     *pSize = (unsigned)nTotal;
     unsigned* pBuf = (unsigned*)((void* (__thiscall*)(void*, unsigned, const char*, int))
-                                 (*(void***)mpAllocator)[8 / 4])(mpAllocator, (unsigned)nTotal, (const char*)0x140a1dc, 0);
+                                 (*(void***)mpAllocator)[8 / 4])(mpAllocator, (unsigned)nTotal, "Resource/PFIndexModifiable_image", 0);
     *ppBuf = pBuf;
     if (pBuf == 0)
         return false;
@@ -2610,7 +2609,7 @@ void* PFIndexModifiable_s008d_aff0::_virtual_dtor(int flags)
         ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)a))[0xc / 4]))(a, bucket, sz);
     }
     ((Fn925e60)FUN_00925e60)((char*)this + 8);
-    *(void**)this = (void*)0x13effb8;
+    *(void**)this = (void*)vtbl_Base0;
     if (flags & 1)
         ZoneObject_delete(this);
     return this;
