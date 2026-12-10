@@ -75,4 +75,3 @@ extern "C" bool __cdecl FUN_00db0b80(int a4, int a8, int a12, int a16, int a20, 
     ((C_00bcb480*)(((int)(*(int*)((char*)((int)(a4)) + 2892)))))->FUN_00bcb480((unsigned int)(t1057), (unsigned int)((int)(a4)), (unsigned int)((int)0), (unsigned int)((int)0));
     return (bool)((true));
 }
-
