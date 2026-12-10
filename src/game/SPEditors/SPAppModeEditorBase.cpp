@@ -12823,11 +12823,11 @@ void cEditorCleanup_585c10::FUN_00585c10()
         if (p != 0) {
             n585c10::cRefSub* sub = &p->mSub;
             mpPedestal = 0;
-            int n = sub->mRefCount;
-            --n;
-            sub->mRefCount = n;
+            volatile int& rc = *(volatile int*)&sub->mRefCount;
+            int n = rc - 1;
+            rc = n;
             if (n == 0) {
-                sub->mRefCount = 1;
+                rc = 1;
                 sub->Destroy(1);
             }
         }
