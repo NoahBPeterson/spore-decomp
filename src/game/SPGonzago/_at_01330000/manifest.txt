@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_01330000.cpp  ?FUN_01335f70@@YAXXZ  01335f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_01330000.cpp  ?StaticStringInit@@YAXXZ  0133b9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_01330000.cpp  ?FUN_0133ed00@@YAXXZ  0133ed00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
