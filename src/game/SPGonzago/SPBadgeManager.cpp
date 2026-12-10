@@ -1374,7 +1374,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
     int data = 0;
     EnumRequirements(reqs, 0x2cc641b, &count, &data);
     float total = 0.0f;
-    uint8* pReq = (uint8*)data;
+    char* pReq = (char*)data;
     for (int i = 0; i < count; ++i, pReq += 0xc) {
         uint32 reqId = *(uint32*)pReq;
         int have = reqs ? reqs->Amount(reqId) : 0;
