@@ -350,6 +350,7 @@ struct cGonzagoTimer_s00c7_b120 {
 }
 namespace SP {
 struct cSpacePlayerWarData_s00c7_b120 {
+    cSpacePlayerWarData_s00c7_b120* __thiscall ctor(const cSpacePlayerWarData_s00c7_b120& src);   // 0x00C76F60
     uint32_t mpVftbl00;                             // 0x00
     uint32_t mInt04;                                // 0x04
     uint32_t mEnemyEmpireID;                        // 0x08
@@ -367,8 +368,22 @@ struct WarFlagMap {
 };
 }
 namespace SP {
+struct WarDataNode {                                // eastl rbtree node of map<unsigned, cSpacePlayerWarData>
+    WarDataNode* mpRight;                           // 0x00
+    WarDataNode* mpLeft;                            // 0x04
+    WarDataNode* mpParent;                          // 0x08
+    uint32_t     mColor;                            // 0x0c
+    uint32_t     mKey;                              // 0x10
+    uint32_t     pad14;                             // 0x14
+    cSpacePlayerWarData_s00c7_b120 mValue;          // 0x18
+};
 struct WarDataMap {
+    uint32_t     pad00;                             // 0x00
+    WarDataNode* mpAnchorRight;                     // 0x04 (the anchor node starts here: right, left, parent)
+    WarDataNode* mpAnchorLeft;                      // 0x08
+    WarDataNode* mpRoot;                            // 0x0c
     cSpacePlayerWarData_s00c7_b120* __thiscall operator[](const uint32_t* key); // 0x00C7BC50
+    void __thiscall DoInsertValue(WarDataNode** pOut, WarDataNode* pHint, const void* pPair, bool bForceLeft); // 0x00C7ABA0
 };
 }
 namespace SP {
@@ -380,7 +395,7 @@ public:
     WarFlagMap mWarFlags;                           // 0x11d8
     uint32_t  pad_11dc[0x11f8/4 - 0x11dc/4];        // 0x11dc..0x11f8
     WarDataMap mWarData;                            // 0x11f8
-    uint32_t  pad_11fc[0x1214/4 - 0x11fc/4];        // 0x11fc..0x1214
+    uint32_t  pad_1208[0x1214/4 - 0x1208/4];        // 0x1208..0x1214 (WarDataMap is 0x10 bytes)
     // a 0x1214-based vector of 0x28-byte elements (the war timers); 0x08 = capacity ptr, 0x04 = end
     uint32_t  mTimerBegin;                          // 0x1214
     uint32_t  mTimerEnd;                            // 0x1218

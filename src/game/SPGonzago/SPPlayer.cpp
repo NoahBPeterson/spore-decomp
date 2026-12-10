@@ -1040,6 +1040,7 @@ typedef unsigned __int64 U64;
 struct EA_IO_Stream;                                                       // opaque IO stream
 void __cdecl IO_WriteUint32(EA_IO_Stream* s, const U32* p, U32 n, U32 flags);   // 0x0093aa70
 bool __cdecl IO_WriteBool8(EA_IO_Stream* s, const bool* p, U32 n);              // 0x0093a9a0
+bool __cdecl IO_ReadBool8(EA_IO_Stream* s, bool* p);                            // 0x0093ac80
 struct ISerializerStream {
 virtual void v00();
 virtual void v01();
@@ -1059,6 +1060,8 @@ virtual void v05();
 virtual void v06();
     virtual void EndItem();                         // +0x1c
     virtual ISerializerStream* GetStreamHolder();   // +0x20
+    virtual void v24();
+    virtual void ReadObject(U32 typeId, void* pOut, int flag);   // +0x28
 };
 template <typename T>
 struct cVector {
@@ -1735,22 +1738,18 @@ struct cTimerVector {
     cTimerElem* mpCapacity;              // +0x8
 
     void Insert(cTimerElem* position, const cTimerElem& value);          // 0x00c7aa40
+    void erase(cTimerElem* first, cTimerElem* last);                     // 0x00c798a0
+    void reserve(unsigned n);                                            // 0x00c79530
+};
+struct PlTimerRd {                                                       // SP::cGonzagoTimer, read through its stream reader
+    uint32_t w[8];
+    PlTimerRd();                                                         // 0x00b63890
+    ~PlTimerRd();                                                        // 0x00b638b0
+    char Read(void* stream);                                             // 0x00b63930
 };
 // ---- items of slice s00c7a1f0 end
 
 // ---- items of slice s00c7b120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-void FUN_00c7b120();                                // 0x00C7B120
-}
-namespace SP {
-void FUN_00c7b390();                                // 0x00C7B390
-}
-namespace SP {
-void FUN_00c7b510();                                // 0x00C7B510
-}
-namespace SP {
-void FUN_00c7b670();                                // 0x00C7B670
-}
 namespace SP {
 void FUN_00c7b790();                                // 0x00C7B790
 }
@@ -2078,13 +2077,76 @@ static void* GetIOStream_s00c7_aef0(ISerializerReadStream_s00c7_aef0* pStream)
 }
 // ---- items of slice s00c7aef0 end
 
+struct PlProp;
+struct PlPropList {
+  virtual void v0();  // +0x0
+  virtual void Release();  // +0x4
+  virtual void v8();  // +0x8
+  virtual void vc();  // +0xc
+  virtual void v10();  // +0x10
+  virtual void v14();  // +0x14
+  virtual void v18();  // +0x18
+  virtual void v1c();  // +0x1c
+  virtual void v20();  // +0x20
+  virtual bool GetProp(unsigned id, struct PlProp** out);  // +0x24
+};
+struct PlProp {
+  char _pad[0x12];
+  unsigned short type;   // +0x12
+  unsigned* GetUInt();   // 0x0041ea00
+  int* GetInt();         // 0x0041e990
+};
+struct PlPropMgr {
+  virtual void v0();  // +0x0
+  virtual void v4();  // +0x4
+  virtual void v8();  // +0x8
+  virtual void vc();  // +0xc
+  virtual void v10();  // +0x10
+  virtual void v14();  // +0x14
+  virtual void v18();  // +0x18
+  virtual void v1c();  // +0x1c
+  virtual void v20();  // +0x20
+  virtual void v24();  // +0x24
+  virtual void v28();  // +0x28
+  virtual bool GetList(unsigned key, unsigned group, PlPropList** out);  // +0x2c
+};
+extern "C" PlPropMgr* __cdecl FUN_0067de30();
+extern "C" unsigned g_156c188;
+extern "C" int g_156c18c;
+extern "C" int g_156c190;
+extern "C" int g_156c194;
+extern "C" int g_156c198;
+extern "C" char g_156c208[];
+
+
 // @ 0x00ba2af0
 void __cdecl FUN_00ba2af0()
 {
-  void* local = 0;
-  void* pm = SP_PropertyManager();
-  (*(bool(__thiscall*)(void*, int, int, void**))((*(void***)pm)[0x2c / 4]))(pm, 0x48f5d7cd, 0xad56080c, &local);
-  if (local) Release(local);
+  PlPropList* list = 0;
+  PlPropMgr* mgr = FUN_0067de30();
+  if (list) { PlPropList* t = list; list = 0; t->Release(); }
+  if (mgr->GetList(0x48f5d7cd, 0xad56080c, &list)) {
+    PlProp* prop;
+    unsigned secs;
+    if (list && list->GetProp(0xcc78a1b9, &prop) && prop->type == 10)
+      secs = *prop->GetUInt();
+    else
+      secs = g_156c188;
+    g_156c188 = secs * 1000;
+    if (list) {
+      if (list->GetProp(0x979544c5, &prop) && prop->type == 9) g_156c18c = *prop->GetInt();
+      if (list) {
+        if (list->GetProp(0x2e42a492, &prop) && prop->type == 9) g_156c190 = *prop->GetInt();
+        if (list) {
+          if (list->GetProp(0xa0163f98, &prop) && prop->type == 9) g_156c194 = *prop->GetInt();
+          if (list) {
+            if (list->GetProp(0xfd73046b, &prop) && prop->type == 9) g_156c198 = *prop->GetInt();
+          }
+        }
+      }
+    }
+  }
+  if (list) list->Release();
 }
 
 // @ 0x00ba2c70
@@ -2097,13 +2159,38 @@ uint8_t __stdcall FUN_00ba2c70(int key, void* p)
 }
 
 // @ 0x00ba2ca0
-void __thiscall W::Run_00ba2ca0(void* p2)
+void __cdecl FUN_00ba2ca0(cHashTableC* table, ISerializer* pWriter)
 {
-  uint32_t v = *(uint32_t*)((char*)p2 + 0xc);
-  void* io = (*(void*(__thiscall*)(void*))((*(void***)this)[0x20 / 4]))(this);
-  void* wr = (*(void*(__thiscall*)(void*))((*(void***)io)[0x18 / 4]))(io);
-  EA_IO_WriteUint32(wr, &v, 1, 0);
-  (*(void(__thiscall*)(void*))((*(void***)this)[0x1c / 4]))(this);
+    U32 nCount = table->mnElements;
+    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
+
+    cHashNodeC** pBucket = table->mpBuckets;
+    cHashNodeC* pNode = *pBucket;
+    if (pNode == 0) {
+        ++pBucket;
+        if (*pBucket == 0) {
+            do {
+                ++pBucket;
+            } while (*pBucket == 0);
+        }
+        pNode = *pBucket;
+    }
+    cHashNodeC* pEnd = table->mpBuckets[table->mnBuckets];
+    while (pNode != pEnd) {
+        FUN_00ae2e40(pWriter, pNode);
+        pWriter->EndItem();
+        SP::cVarListSerializer ser((char*)pNode + 0xc, (SP::cDataSerializerGeneric*)g_156c208, 0x1a80d26);
+        ser.Serialize(*(SP::cIObjectDatabaseOStream*)pWriter);
+        pWriter->EndItem();
+        pNode = *(cHashNodeC**)((char*)pNode + 0x20);
+        if (pNode == 0) {
+            do {
+                ++pBucket;
+                pNode = *pBucket;
+            } while (pNode == 0);
+        }
+    }
+    pWriter->EndItem();
 }
 
 // @ 0x00ba2d80
@@ -4356,29 +4443,202 @@ bool __cdecl Read_00c7aef0(ISerializerReadStream_s00c7_aef0* pStream, cWarMap_s0
 
 // @ 0x00c7b120
 namespace SP {
-void FUN_00c7b120()
+void __cdecl FUN_00c7b120(ISerializer* s, cTimerVector* v)
 {
+  v->erase(v->mpBegin, v->mpEnd);
+  U32 n = 0;
+  ReadInt32(s->GetStreamHolder()->GetStream(), &n, 1, 0);
+  v->reserve(n);
+  for (U32 i = 0; i < n; ++i) {
+    struct { U32 key; U32 pad; PlTimerRd timer; } pair;
+    pair.key = 0;
+    ReadInt32(s->GetStreamHolder()->GetStream(), &pair.key, 1, 0);
+    pair.timer.Read(s);
+    cTimerElem* e = v->mpEnd;
+    if (e < v->mpCapacity) {
+      v->mpEnd = e + 1;
+      if (e) {
+        e->mKey = pair.key;
+        e->mTimerVtable = (U32)&g_vtblTimerBase;
+        e->mRefCount = 0;
+        e->mElapsedLo = pair.timer.w[2];
+        e->mElapsedHi = pair.timer.w[3];
+        e->mBaseLo = pair.timer.w[4];
+        e->mBaseHi = pair.timer.w[5];
+        e->mbRunning = (uint8_t)pair.timer.w[6];
+        e->mFn = pair.timer.w[7];
+        e->mTimerVtable = (U32)&g_vtblTimer;
+      }
+    } else {
+      v->Insert(e, *(const cTimerElem*)&pair);
+    }
+  }
+  s->EndItem();
 }
 }  // namespace SP
 
 // @ 0x00c7b390
 namespace SP {
-void FUN_00c7b390()
+struct PlKeyBoolEntry { U32 k0; U32 k1; U32 k2; U32 val; };      // EA::ResourceMan::Key + bool, 0x10 bytes
+struct PlKeyBoolMap {                                            // vector_map<Key, bool>
+    PlKeyBoolEntry* mpBegin;
+    PlKeyBoolEntry* mpEnd;
+    PlKeyBoolEntry* mpCap;
+    U32 pad0c;
+    U32 pad10;
+    uint8_t mCompareFlag;                                        // +0x14
+    void __thiscall Insert(PlKeyBoolEntry* pos, const PlKeyBoolEntry* value);   // 0x00b96710
+};
+extern "C" void* __cdecl FUN_00705250(void* first, void* last, void* dst);
+void __cdecl FUN_00c7b390(ISerializer* s, PlKeyBoolMap* m)
 {
+    FUN_00705250(m->mpEnd, m->mpEnd, m->mpBegin);
+    m->mpEnd = m->mpBegin;
+    U32 n = 0;
+    ReadInt32(s->GetStreamHolder()->GetStream(), &n, 1, 0);
+    for (U32 i = 0; i < n; ++i) {
+        U32 key[3] = { 0, 0, 0 };
+        ReadKey3(s, key);
+        s->EndItem();
+        bool b;
+        IO_ReadBool8(s->GetStreamHolder()->GetStream(), &b);
+        s->EndItem();
+        PlKeyBoolEntry entry;
+        entry.k0 = key[0];
+        entry.k1 = key[1];
+        entry.k2 = key[2];
+        entry.val = b;
+        PlKeyBoolEntry* pEnd = m->mpEnd;
+        PlKeyBoolEntry* pFound = ((PlKeyBoolEntry*(__cdecl*)(PlKeyBoolEntry*, PlKeyBoolEntry*, const U32*, int))FUN_00ba2e50)(m->mpBegin, pEnd, &entry.k0, m->mCompareFlag);
+        bool less = (key[0] != pFound->k0) ? key[0] < pFound->k0
+                  : (key[2] != pFound->k2) ? key[2] < pFound->k2
+                  : key[1] < pFound->k1;
+        if (pFound != pEnd && !less) {
+            *(uint8_t*)&pFound->val = b;
+        } else if (pFound == pEnd && pEnd != m->mpCap) {
+            m->mpEnd = pEnd + 1;
+            if (pEnd) {
+                pEnd->k0 = entry.k0;
+                pEnd->k1 = entry.k1;
+                pEnd->k2 = entry.k2;
+                pEnd->val = entry.val;
+            }
+        } else {
+            m->Insert(pFound, &entry);
+        }
+    }
+    s->EndItem();
 }
 }  // namespace SP
 
 // @ 0x00c7b510
 namespace SP {
-void FUN_00c7b510()
+struct PlKeyBoolEntry8 { U32 key; U32 val; };                    // unsigned + bool, 8 bytes
+struct PlKeyBoolMap8 {                                           // vector_map<unsigned, bool>
+    PlKeyBoolEntry8* mpBegin;
+    PlKeyBoolEntry8* mpEnd;
+    PlKeyBoolEntry8* mpCap;
+    void __thiscall erase(PlKeyBoolEntry8* first, PlKeyBoolEntry8* last);       // 0x00d018d0
+    void __thiscall Insert(PlKeyBoolEntry8* pos, const PlKeyBoolEntry8* value); // 0x00c72a70
+};
+void __cdecl FUN_00c7b510(ISerializer* s, PlKeyBoolMap8* m)
 {
+    m->erase(m->mpBegin, m->mpEnd);
+    U32 n = 0;
+    ReadInt32(s->GetStreamHolder()->GetStream(), &n, 1, 0);
+    for (U32 i = 0; i < n; ++i) {
+        U32 key = 0;
+        ReadInt32(s->GetStreamHolder()->GetStream(), &key, 1, 0);
+        s->EndItem();
+        bool b;
+        IO_ReadBool8(s->GetStreamHolder()->GetStream(), &b);
+        s->EndItem();
+        PlKeyBoolEntry8 entry;
+        entry.key = key;
+        *(uint8_t*)&entry.val = b;
+        PlKeyBoolEntry8* pEnd = m->mpEnd;
+        PlKeyBoolEntry8* pLo = m->mpBegin;
+        int count = (int)(pEnd - pLo);
+        while (count > 0) {
+            int half = count >> 1;
+            if (pLo[half].key < key) {
+                pLo = &pLo[half + 1];
+                count = count - half - 1;
+            } else {
+                count = half;
+            }
+        }
+        if (pLo != pEnd && key >= pLo->key) {
+            *(uint8_t*)&pLo->val = b;
+        } else if (pLo == pEnd && pEnd != m->mpCap) {
+            m->mpEnd = pEnd + 1;
+            if (pEnd) {
+                pEnd->key = entry.key;
+                pEnd->val = entry.val;
+            }
+        } else {
+            m->Insert(pLo, &entry);
+        }
+    }
+    s->EndItem();
 }
 }  // namespace SP
 
 // @ 0x00c7b670
 namespace SP {
-void FUN_00c7b670()
+struct PlRefObj {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual void AddRef();                                        // +0xbc
+    virtual void Release();                                       // +0xc0
+};
+struct PlRefVec {                                                 // vector of intrusive refs
+    PlRefObj** mpBegin;
+    PlRefObj** mpEnd;
+    PlRefObj** mpCap;
+    void __thiscall insert(PlRefObj** pos, U32 n, PlRefObj** value);     // 0x00c795f0
+    void __thiscall erase(PlRefObj** first, PlRefObj** last);            // 0x00b48e40
+};
+ISerializer* __cdecl FUN_00c7b670(ISerializer* s, PlRefVec* vec)
 {
+    U32 n = 0;
+    ReadInt32(s->GetStreamHolder()->GetStream(), &n, 1, 0);
+    U32 size = (U32)(vec->mpEnd - vec->mpBegin);
+    if (n > size) {
+        PlRefObj* nullRef = 0;
+        vec->insert(vec->mpEnd, n - size, &nullRef);
+    } else {
+        vec->erase(vec->mpBegin + n, vec->mpEnd);
+    }
+    PlRefObj* ref = 0;
+    for (U32 i = 0; i < n; ++i) {
+        if (ref) {
+            PlRefObj* old = ref;
+            ref = 0;
+            old->Release();
+        }
+        s->ReadObject(0x1186577, &ref, 0);
+        PlRefObj** slot = &vec->mpBegin[i];
+        PlRefObj* prev = *slot;
+        PlRefObj* cur = ref;
+        if (cur != prev) {
+            if (cur) cur->AddRef();
+            *slot = cur;
+            if (prev) prev->Release();
+        }
+    }
+    if (ref) ref->Release();
+    return s;
 }
 }  // namespace SP
 
@@ -4488,10 +4748,47 @@ void cPlayer_s00c7_b120::SetWarFlag20(int key, char value)
 
 // @ 0x00c7bc50
 namespace SP {
+// retail's map operator[]: the symbol table knows this address as cPlayer::WarDataAt, but `this` is the war-data map
+// (player + 0x11f8), the same object callers reach as mWarData.
+static __forceinline cSpacePlayerWarData_s00c7_b120* LookupWarData(WarDataMap* self, const uint32_t* key)
+{
+    WarDataNode* pHeader = (WarDataNode*)&self->mpAnchorRight;
+    WarDataNode* pPos = pHeader;
+    for (WarDataNode* pNode = self->mpRoot; pNode != 0; ) {
+        if (pNode->mKey < *key) {
+            pNode = pNode->mpRight;
+        } else {
+            pPos = pNode;
+            pNode = pNode->mpLeft;
+        }
+    }
+    if (pPos == pHeader || *key < pPos->mKey) {
+        cSpacePlayerWarData_s00c7_b120 def;
+        def.mpVftbl00 = (uint32_t)&g_vtblWarData;
+        def.mEnemyEmpireID = (uint32_t)-1;
+        new (&def.mTimer) cGonzagoTimer_s00c7_b120();
+        def.mPlayerStartStars = (uint32_t)-1;
+        def.mEnemyStartStars = (uint32_t)-1;
+        def.mPlayerCaptured = (uint32_t)-1;
+        def.mEnemyCaptured = (uint32_t)-1;
+        struct { uint32_t key; uint32_t pad; cSpacePlayerWarData_s00c7_b120 second; } pair;
+        pair.key = *key;
+        pair.second.ctor(def);
+        bool bForceLeft = false;
+        WarDataNode* pResult;
+        self->DoInsertValue(&pResult, pPos, &pair, bForceLeft);
+        pair.second.mpVftbl00 = (uint32_t)&g_vtblWarData;
+        ((cGonzagoTimer_s00c7_b120*)&pair.second.mTimer)->~cGonzagoTimer_s00c7_b120();
+        def.mpVftbl00 = (uint32_t)&g_vtblWarData;
+        ((cGonzagoTimer_s00c7_b120*)&def.mTimer)->~cGonzagoTimer_s00c7_b120();
+        return &pResult->mValue;
+    }
+    return &pPos->mValue;
+}
+
 cSpacePlayerWarData_s00c7_b120* cPlayer_s00c7_b120::WarDataAt(const uint32_t* key)
 {
-    (void)key;
-    return 0;
+    return LookupWarData((WarDataMap*)this, key);
 }
 }  // namespace SP
 

@@ -11,6 +11,8 @@ extern "C" char g_147b810[];
 void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator, null until created
 
 #include "game/types.h"
+#include "SP/cVarListSerializer.h"
+#include "EA/IO/StreamAdapter.h"
 #include <math.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -327,10 +329,28 @@ void __cdecl F52cb0(int* arr, int start, int hole, int value, Cmp cmp)
     arr[hole] = value;
 }
 
+// stream interface used by the serializers below (slots as retail calls them)
+struct PsIo;
+struct PsSub {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual PsIo* GetIO();  // +0x18
+};
+struct PsStream {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6();
+    virtual void EndRecord();  // +0x1c
+    virtual PsSub* GetSub();   // +0x20
+};
+extern "C" char g_1583d30[];  // serializer field list for the posse simulator
+
 // @ 0x00d52d80
 void __fastcall F52d80(void* self, int, int* stream)
 {
-    (void)self; (void)stream;
+    PsStream* s = (PsStream*)stream;
+    uint32_t tag = 0x70dbc9ed;
+    EA::IO::WriteUint32((EA::IO::IStream*)s->GetSub()->GetIO(), &tag, 1, 0);
+    SP::cVarListSerializer ser((char*)self - 8, (SP::cDataSerializerGeneric*)g_1583d30, 0x1a80d26);
+    ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
 }
 
 // @ 0x00d52df0
@@ -357,9 +377,34 @@ int __fastcall F52e10(void* self)
 }
 
 // @ 0x00d52e40
+struct PsNoun {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4();
+    virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void vdc(); virtual void ve0(); virtual void ve4();
+    virtual void SetFlag(int arg);   // +0xe8
+};
+struct PsLinkObj { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void Notify(int flag);   // +0x2c
+};
+struct PsNounLink { char _pad[0x5a8]; PsLinkObj link; };
 void __fastcall F52e40(void* self, int, int arg)
 {
-    (void)self; (void)arg;
+    int* v = ((int*(__thiscall*)(void*))FUN_00b1f9c0)(FUN_00b3d300());
+    for (PsNoun** p = (PsNoun**)v[0], **e = (PsNoun**)v[1]; p != e; ++p) {
+        PsNoun* noun = *p;
+        noun->SetFlag(arg);
+        ((PsNounLink*)noun)->link.Notify(1);
+    }
 }
 
 // @ 0x00d52e90

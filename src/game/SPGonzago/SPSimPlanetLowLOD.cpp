@@ -233,6 +233,8 @@ namespace SP {
 class cSimPlanetLowLOD_s00c8_29e0 {
 public:
     void FUN_00c829e0();  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
+    void FUN_00c829e0(void* pRecord);  // 0x00c829e0, takes the planet record
+    void UpdateFloraAndFauna(cPlanet_s00c8_29e0* pPlanet, void* pCtx);  // 0x00c810e0
     __declspec(noinline) void FUN_00c82d50(cPlanet_s00c8_29e0* pPlanet, bool bValue);
     void FUN_00c82ea0();  // 0x00c82ea0 (SP::cSimPlanetLowLOD::FUN_00c82ea0)
     void FUN_00c82f00();
@@ -702,6 +704,7 @@ struct cGameNounManager_s00c8_30f0 {
 cGameNounManager_s00c8_30f0* NounManager();                            // 0x00b3d300
 struct cTerraformingManager {
     int  GetTerraformLevel(cPlanetRecord_s00c8_30f0* record);          // 0x00bbc670
+    bool has_unlocks(cPlanetRecord_s00c8_30f0* record);                // 0x00bbe5c0
     bool DestroyEcosystemLevel(int level, cPlanet_s00c8_30f0* planet); // 0x00bbcb90
     void UpdatePlanetScores(cPlanet_s00c8_30f0* planet, float atmosphere, float temperature, bool b);  // 0x00bbcf00
     void FUN_00bbe740(cPlanet_s00c8_30f0* planet);                     // 0x00bbe740
@@ -1685,10 +1688,113 @@ void* __fastcall FUN_00c7ff60(void* self, void* dummy, void* p)
   return p;
 }
 
+extern "C" char g_154df28[];
+extern "C" float g_1485720;
+extern "C" float g_1470f1c;
+struct PlHashTableHdr {                          // eastl::hashtable header, default-constructed
+    uint32_t mAlloc;
+    void*    mpBuckets;                          // &gEmptyBucketArray
+    uint32_t mnBuckets;
+    uint32_t mnElements;
+    float    mMaxLoad;
+    float    mGrowth;
+    uint32_t mRehashThreshold;
+    uint32_t pad1c;
+};
 // @ 0x00c7ff90
-void __fastcall cSimPlanetLowLODCtorSTUB(void* this_, int unused)
+struct PlLowLODGameData {
+    void ctor();   // 0x00b18660 SP::cGameData::cGameData
+};
+struct PlLowLODTimer {
+    uint32_t w[8];
+    void ctor();   // 0x00b63890 SP::cGonzagoTimer::cGonzagoTimer
+};
+struct PlLowLODCells {
+    void* ctor();   // 0x00c7ea70
+};
+struct PlLowLODView {                                             // retail layout of the members the constructor sets
+    uint32_t mVtbl0;                                              // +0x00
+    uint32_t mVtbl4;                                              // +0x04
+    char     pad08[0x34 - 0x08];
+    uint32_t mVtbl34;                                             // +0x34
+    uint32_t mF38, mF3c, mF40, mF44, mF48, mF4c;                  // +0x38 .. +0x4c
+    char     mCells[0x1fd0 - 0x50];                               // +0x50 the 6x4x4 cell grid
+    uint8_t  mb1fd0;                                              // +0x1fd0
+    char     pad1fd1[3];
+    float    mF1fd4, mF1fd8, mF1fdc, mF1fe0, mF1fe4;             // +0x1fd4 ..
+    int      mI1fe8;                                              // +0x1fe8
+    char     pad1fec[4];
+    PlLowLODTimer mTimer1ff0;                                     // +0x1ff0
+    PlLowLODTimer mTimer2010;                                     // +0x2010
+    uint8_t  mb2030, mb2031;                                      // +0x2030, +0x2031
+    char     pad2032[0x2038 - 0x2032];
+    PlLowLODTimer mTimer2038;                                     // +0x2038
+    uint8_t  mb2058;                                              // +0x2058
+    char     pad2059[3];
+    int      mI205c;                                              // +0x205c
+    uint32_t pad2060;
+    PlHashTableHdr mT1;                                           // +0x2060 (alloc at +0)
+    PlHashTableHdr mT2;                                           // +0x2080
+    uint32_t mCompare20a0;                                        // +0x20a0
+    void*    mpMapRight;                                          // +0x20a4
+    void*    mpMapLeft;                                           // +0x20a8
+    void*    mpMapParent;                                         // +0x20ac
+    uint8_t  mbMapColor;                                          // +0x20b0
+    char     pad20b1[3];
+    uint32_t mMapSize;                                            // +0x20b4
+};
+extern "C" float g_13eb1bc;
+extern "C" char g_14733a8[];
+extern "C" char g_1473398[];
+extern "C" char g_1473388[];
+extern "C" char g_13eb384[];
+void* __fastcall cSimPlanetLowLODCtorSTUB(void* this_, int unused)
 {
-    (void)this_;
+    PlLowLODView* self = (PlLowLODView*)this_;
+    ((PlLowLODGameData*)this_)->ctor();
+    self->mVtbl34 = (uint32_t)g_13eb384;
+    self->mVtbl0 = (uint32_t)g_14733a8;
+    self->mVtbl4 = (uint32_t)g_1473398;
+    self->mVtbl34 = (uint32_t)g_1473388;
+    self->mF38 = 0;
+    self->mF3c = 0;
+    self->mF40 = 0;
+    self->mF44 = 0;
+    self->mF48 = 0;
+    ((PlLowLODCells*)self->mCells)->ctor();
+    self->mF4c = 0;
+    self->mF1fd4 = 0.0f;
+    self->mF1fd8 = 0.0f;
+    self->mb1fd0 = 0;
+    self->mF1fdc = g_13eb1bc;
+    self->mF1fe0 = g_13eb1bc;
+    self->mF1fe4 = g_13eb1bc;
+    self->mI1fe8 = -1;
+    self->mTimer1ff0.ctor();
+    self->mTimer2010.ctor();
+    self->mb2030 = 0;
+    self->mb2031 = 0;
+    self->mTimer2038.ctor();
+    self->mb2058 = 0;
+    self->mI205c = -1;
+    self->mT1.mMaxLoad = g_1485720;
+    self->mT1.mGrowth = g_1470f1c;
+    self->mT1.mnElements = 0;
+    self->mT1.mRehashThreshold = 0;
+    self->mT1.mnBuckets = 1;
+    self->mT1.mpBuckets = g_154df28;
+    self->mT2.mMaxLoad = g_1485720;
+    self->mT2.mGrowth = g_1470f1c;
+    self->mT2.mpBuckets = g_154df28;
+    self->mT2.mnBuckets = 1;
+    self->mT2.mnElements = 0;
+    self->mT2.mRehashThreshold = 0;
+    self->mpMapParent = 0;
+    self->mpMapLeft = &self->mpMapRight;
+    self->mpMapRight = &self->mpMapRight;
+    self->mbMapColor = 0;
+    self->mMapSize = 0;
+    return this_;
 }
 
 // @ 0x00c80110
@@ -2095,9 +2201,55 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0()
 }
 
 // @ 0x00c82d50
+struct PlVtSlot10 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void Call10(); };
+struct PlFloraCtx {                              // scratch passed to UpdateFloraAndFauna
+    uint8_t  f0, f1, f2;
+    uint32_t i4;
+    PlHashTableHdr t1;                           // +0x08
+    PlHashTableHdr t2;                           // +0x28
+};
+struct PlTriggerMgr { char pad[0x2c]; int mState; };
+extern "C" PlTriggerMgr* __cdecl FUN_00b3d4d0();
+extern "C" float g_147b9f0;
+extern "C" float g_13f9428;
 __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d50(SP::cPlanet_s00c8_29e0* pPlanet, bool bValue)
 {
-    SP::gStubSink = pad000[0];                               // side effect keeps the call
+    (*(PlVtSlot10**)((char*)FUN_00b3d350() + 0x24))->Call10();
+    FUN_01049a10();
+    PlFloraCtx ctx;
+    ctx.f0 = 0;
+    ctx.f1 = 0;
+    ctx.f2 = 0;
+    ctx.i4 = 0;
+    ctx.t1.mpBuckets = g_154df28;
+    ctx.t1.mnBuckets = 1;
+    ctx.t1.mnElements = 0;
+    ctx.t1.mMaxLoad = g_1485720;
+    ctx.t1.mGrowth = g_1470f1c;
+    ctx.t1.mRehashThreshold = 0;
+    ctx.t2.mpBuckets = g_154df28;
+    ctx.t2.mnBuckets = 1;
+    ctx.t2.mnElements = 0;
+    ctx.t2.mMaxLoad = g_1485720;
+    ctx.t2.mGrowth = g_1470f1c;
+    ctx.t2.mRehashThreshold = 0;
+    UpdateFloraAndFauna(pPlanet, &ctx);
+    cPlanet_s00c8_30f0* planet = (cPlanet_s00c8_30f0*)pPlanet;
+    if (GetCurrentGameMode() == 0x1654c05 && planet->GetTechLevel() > 2) {
+        int state = FUN_00b3d4d0()->mState;
+        if (state != 1 && state != 2) {
+            cPlanetRecord_s00c8_30f0* record = planet->mpPlanetRecord;
+            if (TerraformingManager()->has_unlocks(record)) {
+                cSPTimer_s00c8_30f0* timer = (cSPTimer_s00c8_30f0*)((char*)this + 0x2010);
+                float seconds = (float)timer->GetElapsedTime() * g_13f9428;
+                if (seconds > g_147b9f0) {
+                    timer->Restart();
+                    FUN_00c829e0(record);
+                }
+            }
+        }
+    }
+    FUN_00c7ff00(&ctx, 0);
 }
 
 // @ 0x00c82ea0
@@ -2154,8 +2306,22 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82f00()
 }
 
 // @ 0x00c82f80
+struct PlCell54 { uint32_t mId; uint32_t mF[20]; };      // one 0x54-byte cell of the 6x4x4 grid at +0x50
 void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82f80()
 {
+    cSimPlanetLowLOD_s00c8_30f0* self = (cSimPlanetLowLOD_s00c8_30f0*)this;
+    if (self->mbPlanetKeyLoaded_2058 == 0) {
+        FUN_00c82f00();
+        return;
+    }
+    PlCell54 (*grid)[4][4] = (PlCell54 (*)[4][4])((char*)this + 0x50);
+    for (int a = 0; a < 6; ++a)
+        for (int b = 0; b < 4; ++b)
+            for (int c = 0; c < 4; ++c)
+                for (int k = 0; k < 20; ++k)
+                    grid[a][b][c].mF[k] = 0;
+    self->FUN_00c82870();
+    FUN_00c82ea0();
 }
 
 // @ 0x00c83050
