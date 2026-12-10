@@ -220,6 +220,8 @@ struct cSpatialObject {
     char  pad004[0x134 - 0x004];
     void* mpSpaceToolData;                           // 0x134  space-tool bound to this object
     void  DestroyAllEffects(int a);                  // 0x00c8b0a0
+    void  StartEffect(u32 kind, int a, int b);       // 0x00c8b130
+    void  SetEffectScale(int key, float scale);      // 0x00c88a00
     u8    GetEffect(int key);                        // 0x00c88910
     void* GetEffectObject(int key);                  // 0x00c888e0
     u64   FUN_00cb41b0();                            // 0x00cb41b0
@@ -270,8 +272,26 @@ struct cSpatialObjectView_s00cc_3220 {
     void  FUN_00cc3c30(u32 fbits, u32 f2);           // 0x00cc3c30
     void  FUN_00cc3f40(u32 fbits, u32 f2);           // 0x00cc3f40
 };
+struct cProjectileQuery {
+    bool FUN_00c8e7c0();                             // 0x00c8e7c0
+};
+struct cNounLookup {
+    void* FindNounByEmpireID(u32 id);                // 0x00b25f40
+};
+cNounLookup* __cdecl SP_NounLookup();                // 0x00b3d300
+struct cEffectHandle {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40();
+    virtual void SetParam(int kind, const float* pValue, int count);   // +0x44
+};
+extern const float g_14767c4;                        // 0x014767c4  1024.0f
+extern char g_1460b2c[];                             // 0x01460b2c  "Simulator/cResourceProjectileView"
+extern char g_14607a8[];                             // 0x014607a8  cResourceProjectileView vtable
 struct cResourceProjectileView : cSpatialObjectView_s00cc_3220 {
-    static void* MakeView(cSpatialObject* p);        // 0x00cc3380
+    static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3380
 };
 struct cSpaceDefenseMissileView_s00cc_3220 : cSpatialObjectView_s00cc_3220 {
     static void* MakeView(cSpatialObject* p);        // 0x00cc3570
@@ -862,32 +882,35 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
 }
 
 // @ 0x00cc3380
-void* cResourceProjectileView::MakeView(cSpatialObject* p)
+void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
 {
     cResourceProjectileView* v = (cResourceProjectileView*)
         EANew(0x34, "Simulator/cResourceProjectileView", 0, 0, 0, 0);
     if (v) {
         v->ctor();
-        v->mpVtbl = (void*)0x14607a8;
+        v->mpVtbl = g_14607a8;
     }
     VT_24_1(v, p);
 
     u32 kind = 0x4aad8baf;
     if (p) {
-        void* hit = (void*)VT_0C_1(p, 0x5776a28);
-        if (hit && FUN_00c8e7c0())
+        cProjectileQuery* hit = (cProjectileQuery*)VT_0C_1(p, 0x5776a28);
+        if (hit && hit->FUN_00c8e7c0())
             kind = 0xf95108a3;
     }
-    FUN_00c8b130(kind, 0, 0);
-    FUN_00c88a00(0, 1024.0f);
-    void* e = ((cSpatialObject*)v)->GetEffectObject(0);
+    cSpatialObject* obj = (cSpatialObject*)v->mpObject;
+    obj->StartEffect(kind, 0, 0);
+    obj->SetEffectScale(0, g_14767c4);
+    cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
     if (e) {
-        int id = VT_4C_0(p);
-        if (SP::NounManager(id)->GetCivilizationById(id)) {
-            EffectUpdate blk;
-            blk.mFlags = 0;
-            blk.mCount = 0;
-            VT_44_3(e, 5, (float*)&blk, 3);
+        u32 empireId = VT_4C_0(p);
+        u8* noun = (u8*)SP_NounLookup()->FindNounByEmpireID(empireId);
+        if (noun) {
+            Vector3 pos;
+            pos.x = *(float*)(noun + 0xc4);
+            pos.y = *(float*)(noun + 0xc8);
+            pos.z = *(float*)(noun + 0xcc);
+            e->SetParam(5, &pos.x, 3);
         }
     }
     return v;
