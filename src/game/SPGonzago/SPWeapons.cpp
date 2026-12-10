@@ -31,6 +31,7 @@ extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/Random/RandomLinearCongruential.h"
 
 // unnamed retail callees and globals (address in the comment)
 char gArtilleryProjectileSerializerList[0x440];   // zero-initialized serializer table
@@ -207,6 +208,7 @@ struct CResourceProjectileW2 {
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1em5;                          // 0x01475160
 extern float g_1em3;                          // 0x013f9428
+extern float g_13ec4b8;                       // 0x013ec4b8  1e-8f
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -796,7 +798,10 @@ struct cSPTimer {
     void Reset();                            // 0x00bc3170
 };
 struct cPathFollowingLocomotion {
-    u8   mPad00[0x24];
+    u8   mPad00[0x10];
+    Vec3* mpPathBegin;                       // +0x010
+    Vec3* mpPathEnd;                         // +0x014
+    u8   mPad18[0x24 - 0x18];
     int  m24;                                // +0x024
     u8   mPad28[0x30 - 0x28];
     int  m30;                                // +0x030
@@ -805,6 +810,10 @@ struct cPathFollowingLocomotion {
 struct cSPSpaceTool {
     u8    mPad000[0x114];
     void* mpTarget;                          // +0x114
+    u8    mPad118[0x154 - 0x118];
+    Vec3  mAimStart;                         // +0x154
+    Vec3  mAimEnd;                           // +0x160
+    uint32_t m_104c100();                    // 0x0104c100  tool type id
     int   m_104bfa0();                       // 0x0104bfa0
     bool  m_104cd20();                       // 0x0104cd20
     bool  m_104cd30();                       // 0x0104cd30
@@ -834,6 +843,8 @@ struct cLocomotiveObject_s00cb_b020 {
     void  m_c432e0();                        // 0x00c432e0
     void  m_c43f90();                        // 0x00c43f90  Shutdown
     void  m_c421b0(void* p);                 // 0x00c421b0
+    void  Write(IStream* s);                 // 0x00c448a0
+    void  Read(IStream* s);                  // 0x00c43c10
 };
 }
 namespace Simulator {
@@ -847,7 +858,11 @@ struct cGameData_s00cb_b020 {
     cSPSpaceTool* mpSpaceTool;               // +0x518
     cPathFollowingLocomotion* mpLocomotion;  // +0x51c
     Vec3  mLastPosition;                     // +0x520
-    u8    mPad52c[0x14];
+    int   mField52c;                         // +0x52c
+    int   mField530;                         // +0x530
+    float mField534;                         // +0x534
+    int   mField538;                         // +0x538
+    float mField53c;                         // +0x53c
     float mField540;                         // +0x540
     int   mField544;                         // +0x544
     cSPTimer mTimer;                         // +0x548
@@ -856,7 +871,10 @@ struct cGameData_s00cb_b020 {
     u8    mPad588[0x04];
     Vec3  mHomePosition;                     // +0x58c
     int   mField598;                         // +0x598
-    u8    mPad59c[0x30];
+    u8    mPad59c[0x0c];
+    Vec3  mBasisRow5a8;                      // +0x5a8
+    Vec3  mBasisRow5b4;                      // +0x5b4
+    Vec3  mBasisRow5c0;                      // +0x5c0
     void* mpField5cc;                        // +0x5cc
     int   mState5d0;                         // +0x5d0
     void* mpField5d4;                        // +0x5d4
@@ -864,6 +882,12 @@ struct cGameData_s00cb_b020 {
     u8    mVector5dc[0x10];                  // +0x5dc  eastl vector
 
     bool CheckSpaceToolTarget();
+    void SetTool(cSPSpaceTool* pTool, int a, int b, float c, int d, float e);   // 0x00cb4d40
+    Vec3* GetDirection(Vec3* pOut);          // 0x00cb5140
+    bool WriteState(IStream* s);             // 0x00cb5330
+    bool ReadState(IStream* s);              // 0x00cb7ce0
+    void ReadBaseGameData(IStream* s);       // 0x00b18600  SP::cGameData::Read
+    void WriteBaseGameData(IStream* s);      // 0x00b18590  SP::cGameData::Write
     void FUN_00cbb6f0();                     // 0x00cbb6f0  teardown
     void RemoveOwner();                      // 0x00cbb790
     bool FUN_00cbb840();                     // 0x00cbb840  space-tool update
@@ -1386,6 +1410,7 @@ extern uint8_t gGameModeTribe;
 // ---- items of slice s00cb7e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g01477fbc;   // 200.0f  (mMaxBeamLength)
 extern const float g01485720;   // 1.0f
+extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g0157d350;   // locomotion speed scale
 extern const float g0157d364;   // beam turn rate base
 extern const float g013eeda0;   // 8.0f
@@ -1433,6 +1458,35 @@ virtual void v50();
 virtual void v54();
 virtual void v58();
     virtual void GetForward(Vector3* out);                                  // +0x5c
+virtual void v60();
+virtual void v64();
+virtual void v68();
+virtual void v6c();
+virtual void v70();
+virtual void v74();
+virtual void v78();
+virtual void v7c();
+virtual void v80();
+virtual void v84();
+virtual void v88();
+virtual void v8c();
+virtual void v90();
+virtual void v94();
+virtual void v98();
+virtual void v9c();
+virtual void va0();
+virtual void va4();
+virtual void va8();
+virtual void vac();
+virtual void vb0();
+virtual void vb4();
+virtual void vb8();
+virtual void vbc();
+virtual void vc0();
+virtual void vc4();
+    virtual float GetMaxSpeed();                                            // +0xc8
+virtual void vcc();
+    virtual float GetAcceleration();                                        // +0xd0
     const Vector3& GetVelocity();                                           // 0x00d20610
 };
 struct cSPTimer_s00cb_7e50 {  // 0x00bc3190
@@ -1921,18 +1975,20 @@ struct cPathFollowingLocomotion_s00cb_a050 {
     uint32_t mField0c;                       // +0x0c
     Vector3Vector_s00cb_a050 mPath;                     // +0x10
     int      m20;                            // +0x20
-    int      mDistanceFromLastPoint;         // +0x24
-    float    mCurrentSegmentLength;          // +0x28
-    float    mLastPointReached;              // +0x2c
+    int      mDistanceFromLastPoint;         // +0x24  last point index
+    float    mSegmentProgress;          // +0x28
+    float    mSegmentLength;              // +0x2c
     int      m30;                            // +0x30
     Vector3  mToNextPoint;                   // +0x34
     int      m40;                            // +0x40
     float    mLowestAltitude;                // +0x44
     float    mLastSpeed;                     // +0x48
-    uint32_t m4c;                            // +0x4c
+    float    m4c;                            // +0x4c  current speed
 
     cPathFollowingLocomotion_s00cb_a050(const Vector3Vector_s00cb_a050& points, int motionID);  // 0x00cbaf00 (Simulator::cPathFollowingLocomotion::cPathFollowingLocomotion_s00cb_a050)
     void PathUpdated();                      // 0x00cb4a70
+    void UpdateEndPoint(const Vector3* pEnd);  // 0x00cb4ae0
+    void Update(struct StepArgs* pArgs);     // 0x00cb76f0
 };  // namespace Simulator
 }
 // ---- items of slice s00cba050 end
@@ -2795,7 +2851,6 @@ struct cDefaultToolProjectile_s00cc_15b0 {
 
     bool UpdateBombPhase1();
     void FireGravityWave(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);           // 0x00cc1890
-    void FirePeaceBomb(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);             // 0x00cc0700
     void FireCashInfusion(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);          // 0x00cbc3c0
     void FirePlanetConversion(cSPVector3_s00cc_15b0 pos, cSPVector3_s00cc_15b0 dir);      // 0x00cbc7f0
 };
@@ -3272,31 +3327,30 @@ void Simulator::cPathFollowingLocomotion_s00cb_a050::PathUpdated()
 }
 
 // @ 0x00cb4ae0
-void f00cb4ae0(int self, Vector3* p)
+void Simulator::cPathFollowingLocomotion_s00cb_a050::UpdateEndPoint(const Vector3* pEnd)
 {
-    float* begin = *(float**)(self + 0x10);
-    int cnt = (int)((*(float**)(self + 0x14) - begin) * ((float)0x2aaaaaab));
-    // recompute count properly: (end-begin)/12
-    cnt = (int)((*(char**)(self + 0x14) - (char*)begin) / 12);
-    float* last = begin + (cnt - 1) * 3;
-    float dx = p->x - last[0];
-    float dy = p->y - last[1];
-    float dz = p->z - last[2];
+    Vector3* begin = mPath.mpBegin;
+    int cnt = (int)(mPath.mpEnd - begin);
+    Vector3* last = &begin[cnt - 1];
+    float dx = pEnd->x - last->x;
+    float dy = pEnd->y - last->y;
+    float dz = pEnd->z - last->z;
     if (dx * dx + dy * dy + dz * dz <= g_1em5)
         return;
-    last[0] = p->x; last[1] = p->y; last[2] = p->z;
-    int idx = cnt - 2;
+    *last = *pEnd;
     float f = 0.9f;
-    while (idx > *(int*)(self + 0x30)) {
-        float* e = begin + idx * 3;
-        e[1] = dy * f + e[1];
-        float f2 = f - 0.1f;
-        e[0] = dx * f + e[0];
-        e[2] = dz * f + e[2];
-        f = f2;
-        if (!(0.0f < f))
-            break;
+    int idx = cnt - 1;
+    for (;;) {
         idx--;
+        if (idx <= m30)
+            break;
+        Vector3* e = &mPath.mpBegin[idx];
+        e->y = dy * f + e->y;
+        e->x = dx * f + e->x;
+        e->z = dz * f + e->z;
+        f = f - 0.1f;
+        if (!(f > 0.0f))
+            break;
     }
 }
 
@@ -3411,11 +3465,59 @@ void __stdcall f00cb4cc0(VerticalLocoState* self)
 }
 
 // @ 0x00cb4d40
-int f00cb4d40(int self, int a, int b, int c, int d, int e)
+Vec3 normalized_safe(const Vec3& v);          // 0x00449c20  SP::normalized_safe
+Vec3 OrthogonalVector(const Vec3& v);         // 0x006985b0  SP::FindOrthoVector
+
+void Simulator::cGameData_s00cb_b020::SetTool(cSPSpaceTool* pTool, int a, int b, float c, int d, float e)
 {
-    // complex projectile configuration; complete but not byte-exact
-    (void)self; (void)a; (void)b; (void)c; (void)d; (void)e;
-    return 0;
+    cSPSpaceTool* old = mpSpaceTool;
+    if (pTool != old) {
+        if (pTool)
+            ((RefCounted*)pTool)->r04();
+        mpSpaceTool = pTool;
+        if (old)
+            ((RefCounted*)old)->r08();
+    }
+    mField52c = a;
+    mField530 = b;
+    mField534 = c;
+    mField538 = d;
+    mField53c = e;
+    RefCounted* prev = (RefCounted*)mpField5d4;
+    if (prev) {
+        mpField5d4 = 0;
+        prev->r04();
+    }
+    cSPSpaceTool* tool = mpSpaceTool;
+    if (!tool || tool->m_104c100() != 0xeb54070)
+        return;
+    Vec3 fwd;
+    float inv = 1.0f / (float)sqrt(tool->mAimStart.x * tool->mAimStart.x
+                                   + tool->mAimStart.y * tool->mAimStart.y
+                                   + tool->mAimStart.z * tool->mAimStart.z + g_13ec4b8);
+    fwd.x = tool->mAimStart.x * inv;
+    fwd.y = tool->mAimStart.y * inv;
+    fwd.z = tool->mAimStart.z * inv;
+    Vec3 delta;
+    delta.x = tool->mAimEnd.x - tool->mAimStart.x;
+    delta.y = tool->mAimEnd.y - tool->mAimStart.y;
+    delta.z = tool->mAimEnd.z - tool->mAimStart.z;
+    Vec3 side;
+    if ((float)sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) > g_1em5)
+        side = normalized_safe(delta);
+    else
+        side = normalized_safe(OrthogonalVector(fwd));
+    Vec3 row0;
+    row0.x = side.y * fwd.z - side.z * fwd.y;
+    row0.y = side.z * fwd.x - side.x * fwd.z;
+    row0.z = side.x * fwd.y - side.y * fwd.x;
+    Vec3 row1;
+    row1.x = row0.z * fwd.y - row0.y * fwd.z;
+    row1.y = row0.x * fwd.z - row0.z * fwd.x;
+    row1.z = row0.y * fwd.x - row0.x * fwd.y;
+    mBasisRow5a8 = row0;
+    mBasisRow5b4 = row1;
+    mBasisRow5c0 = fwd;
 }
 
 // @ 0x00cb5050
@@ -3470,28 +3572,30 @@ void __stdcall f00cb5090(Vector3* self)
 }
 
 // @ 0x00cb5140
-float* f00cb5140(int self, float* out)
+Vec3* Simulator::cGameData_s00cb_b020::GetDirection(Vec3* pOut)
 {
-    int path = *(int*)(self + 0x51c);
-    if (path && (uint)((*(int*)(path + 0x14) - *(int*)(path + 0x10)) / 12) > 1) {
-        float* p = *(float**)(path + 0x10);
-        float dz = p[5] - p[2];
-        float dy = p[4] - p[1];
-        float dx = p[3] - p[0];
-        float inv = 1.0f / (dx * dx + dy * dy + dz * dz);
-        out[0] = inv * dx; out[1] = inv * dy; out[2] = dz * inv;
-        return out;
+    cPathFollowingLocomotion* path = mpLocomotion;
+    if (path && (uint)(path->mpPathEnd - path->mpPathBegin) > 1) {
+        const Vec3* p = path->mpPathBegin;
+        float dz = p[1].z - p[0].z;
+        float dy = p[1].y - p[0].y;
+        float dx = p[1].x - p[0].x;
+        float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
+        pOut->x = dx * inv;
+        pOut->y = dy * inv;
+        pOut->z = dz * inv;
+        return pOut;
     }
-    float x = *(float*)(self + 0x1fc);
-    float y = *(float*)(self + 0x200);
-    float z = *(float*)(self + 0x204);
-    if (x * x + y * y + z * z > 0.0f) {
-        float inv = 1.0f / (x * x + y * y + z * z);
-        out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
-        return out;
+    const Vec3& v = mLoco.mVec1c8;
+    if ((float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z) > 0.0f) {
+        float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+        pOut->x = v.x * inv;
+        pOut->y = v.y * inv;
+        pOut->z = v.z * inv;
+        return pOut;
     }
-    (*(void(**)(int, float*))(*(int*)(self + 0x34) + 0x5c))(self + 0x34, out);
-    return out;
+    ((void (__thiscall*)(void*, Vec3*))((void**)mLoco.mVftable)[0x5c / 4])(&mLoco, pOut);
+    return pOut;
 }
 
 // @ 0x00cb52c0
@@ -3515,29 +3619,26 @@ bool Simulator::cGameData_s00cb_b020::CheckSpaceToolTarget()
 }
 
 // @ 0x00cb5330
-int f00cb5330_write(cGameData_s00cb_44b0* self, cOutStream* stream)
+extern char g_157d890;   // [0x0157d890]
+extern char g_157d540;   // [0x0157d540]
+bool Simulator::cGameData_s00cb_b020::WriteState(IStream* s)
 {
-    void* w  = ((GetStreamObj*)stream)->GetStream();
-    void* wr = ((GetStreamObj*)w)->GetStream();
-    uint sig = 0x24270c4;
-    EA_IO_WriteUint32(wr, &sig, 1, 0);
-    self->Write(stream);
-    cLocomotiveObject_Write((cLocomotiveObject_s00cb_44b0*)((char*)self + 0x34), stream);
-    char ser[12];
-    cVarListSerializer_ctor(ser, self, (void*)0x0157d890, 0x1a80d26);
-    bool ok = cVarListSerializer_Serialize(ser, stream);
-    float flag = *(float*)((char*)self + 0x51c);
-    w  = ((GetStreamObj*)stream)->GetStream();
-    wr = ((GetStreamObj*)w)->GetStream();
-    char b = (flag != 0.0f);
-    StreamWrite(wr, 1, b);
-    if (flag != 0.0f) {
-        char ser2[12];
-        cVarListSerializer_ctor(ser2, (void*)(int)flag, (void*)0x0157d540, 0x1a80d26);
-        cVarListSerializer_Serialize(ser2, stream);
+    WriteSigId(WriterValue(StreamWriter(s)), 0x24270c4);
+    WriteBaseGameData(s);
+    mLoco.Write(s);
+    cVarListSerializer ser(this, &g_157d890, 0x1a80d26);
+    bool ok = ser.Serialize(s);
+    cPathFollowingLocomotion* loco = mpLocomotion;
+    char present = (loco != 0);
+    StreamWrite(WriterValue(StreamWriter(s)), (int)&present, 1);
+    if (mpLocomotion) {
+        cVarListSerializer pathSer(mpLocomotion, &g_157d540, 0x1a80d26);
+        pathSer.Serialize(s);
     }
     return ok;
 }
+
+
 
 // @ 0x00cb5420
 void* cLocomotionObj14::GetToolStrategy()
@@ -4654,13 +4755,82 @@ bool ProjSub::Update()
 }
 
 // @ 0x00cb7310
-void __cdecl FUN_00cb7310()
+void __cdecl FUN_00cb7310(Vector3* pOut, const Vector3* p0, const Vector3* p1, const Vector3* p2, const Vector3* p3, float t)
 {
 }
 
-// @ 0x00cb76f0
-void __cdecl FUN_00cb76f0()
+static inline int ClampPointIndex(int i, int last)
 {
+    if (i < 0)
+        return 0;
+    return i > last ? last : i;
+}
+
+// @ 0x00cb76f0
+void Simulator::cPathFollowingLocomotion_s00cb_a050::Update(StepArgs* pArgs)
+{
+    if (mPath.mpBegin == mPath.mpEnd)
+        return;
+    float speed = pArgs->mpLoco->GetMaxSpeed();
+    float effective;
+    if (m40 == 0x63aa81ae || m40 == 0xba57653 || m40 == 0x3307b570) {
+        float accel = pArgs->mpLoco->GetAcceleration() * pArgs->mDt + m4c;
+        m4c = accel;
+        if (accel > speed)
+            m4c = speed;
+        effective = m4c;
+    } else if (m40 == 0x6a93cd4e) {
+        const Vector3* pos = pArgs->mpLoco->GetPosition();
+        float altitude = (float)sqrt(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z);
+        float r = (altitude - mLastSpeed) / (mLowestAltitude - mLastSpeed);
+        effective = ((1.0f - r) + 1.0f) * g_1471064 * speed;
+    } else {
+        effective = speed;
+    }
+    float step = pArgs->mDt * effective;
+    while (step > 0.0f && m30 < mDistanceFromLastPoint) {
+        float remaining = mSegmentLength - mSegmentProgress;
+        if (remaining > step) {
+            mSegmentProgress = step + mSegmentProgress;
+            break;
+        }
+        m30++;
+        step -= remaining;
+        mSegmentProgress = 0.0f;
+        if (m30 != mDistanceFromLastPoint) {
+            const Vector3* seg = &mPath.mpBegin[m30];
+            mToNextPoint.y = seg[1].y - seg[0].y;
+            mToNextPoint.x = seg[1].x - seg[0].x;
+            mToNextPoint.z = seg[1].z - seg[0].z;
+            float len = (float)sqrt(mToNextPoint.z * mToNextPoint.z + mToNextPoint.y * mToNextPoint.y
+                                    + mToNextPoint.x * mToNextPoint.x);
+            mSegmentLength = len;
+            float inv = g01485720 / len;
+            mToNextPoint.x = inv * mToNextPoint.x;
+            mToNextPoint.y = mToNextPoint.y * inv;
+            mToNextPoint.z = mToNextPoint.z * inv;
+        }
+    }
+    int last = mDistanceFromLastPoint;
+    int i0 = ClampPointIndex(m30 - 1, last);
+    int i1 = ClampPointIndex(m30, last);
+    int i2 = ClampPointIndex(m30 + 1, last);
+    int i3 = ClampPointIndex(m30 + 2, last);
+    Vector3 next;
+    FUN_00cb7310(&next, &mPath.mpBegin[i0], &mPath.mpBegin[i1], &mPath.mpBegin[i2], &mPath.mpBegin[i3],
+                 mSegmentProgress / mSegmentLength);
+    const Vector3* cur = pArgs->mpLoco->GetPosition();
+    float invDt = g01485720 / pArgs->mDt;
+    float vx = (next.x - cur->x) * invDt;
+    float vy = (next.y - cur->y) * invDt;
+    float vz = (next.z - cur->z) * invDt;
+    pArgs->mVelocity.x = vx;
+    pArgs->mVelocity.y = vy;
+    pArgs->mVelocity.z = vz;
+    if (vz * vz + vy * vy + vx * vx > g_1em3) {
+        Quaternion q;
+        pArgs->mpLoco->SetOrientation(QuaternionFromDirections_s00cb_7e50(&q, &kForward, &pArgs->mVelocity));
+    }
 }
 
 extern void* g_vft_1475650[];             // 0x01475650  cFlakProjectile vtable 0
@@ -4802,8 +4972,49 @@ void FlakProjectile::SetStraightLine(const uint32_t* src, char flag)
 }
 
 // @ 0x00cb7ce0
-void __cdecl Read()
+bool ReadBool8(IStream* s, bool* p);   // 0x0093ac80  EA::IO::ReadBool
+extern char g_1475500;   // [0x01475500]  cPathFollowingLocomotion vtable
+extern char g_14754f0;   // [0x014754f0]  cPathFollowingLocomotion refcount vtable
+extern char g_1475710;   // [0x01475710]  "Simulator/cPathFollowingLocomotion"
+bool Simulator::cGameData_s00cb_b020::ReadState(IStream* s)
 {
+    uint32_t id;
+    EA_IO_ReadInt32(WriterValue(StreamWriter(s)), &id, 1, 0);
+    ReadBaseGameData(s);
+    mLoco.Read(s);
+    cVarListSerializer ser(this, &g_157d890, 0x1a80d26);
+    bool ok = ser.SerializeRead(s);
+    if (((uint32_t(__thiscall*)(void*))((VObj*)s)->vt[0x3c / 4])(s) > 0x1f0000) {
+        bool present;
+        ReadBool8((IStream*)WriterValue(StreamWriter(s)), &present);
+        if (present) {
+            Simulator::cPathFollowingLocomotion_s00cb_a050* loco =
+                (Simulator::cPathFollowingLocomotion_s00cb_a050*)operator_new(0x50, &g_1475710, 0, 0, 0, 0);
+            if (loco) {
+                loco->mField0c = 0;
+                loco->mpVftable8 = g_13ec458;
+                _ReadWriteBarrier();
+                loco->mpVftable0 = &g_1475500;
+                loco->mpVftable8 = &g_14754f0;
+                loco->mPath.mpBegin = 0;
+                loco->mPath.mpEnd = 0;
+                loco->mPath.mpCapacity = 0;
+            }
+            cPathFollowingLocomotion* prev = mpLocomotion;
+            if ((cPathFollowingLocomotion*)loco != prev) {
+                if (loco)
+                    ((RefCounted*)loco)->r00();
+                mpLocomotion = (cPathFollowingLocomotion*)loco;
+                if (prev)
+                    ((RefCounted*)prev)->r04();
+            }
+            cVarListSerializer pathSer(mpLocomotion, &g_157d540, 0x1a80d26);
+            pathSer.SerializeRead(s);
+            mLoco.m_c421b0(mpLocomotion);
+        }
+    }
+    mTimer.Start();
+    return ok;
 }
 
 // @ 0x00cb7e50
@@ -5426,7 +5637,7 @@ TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLef
 // @ 0x00cb9810
 void TObj::FUN_00cb9810()
 {
-    void* mgr = FUN_00b3d240_s00cb_91d0();
+    void* mgr = SP_ToolManager();
     uint32_t state = *(uint32_t*)((char*)this + 0x530);
     TObj* loco = (TObj*)((char*)this + 0x34);
     if (state == 0) {
@@ -5537,27 +5748,55 @@ void* TObj::FUN_00cb9b90(uint8_t deleteFlags)
     return this;
 }
 
+struct RowMatrix3 { Vec3 r0, r1, r2; };
+RowMatrix3* Matrix3FromFacingAndUp(RowMatrix3* pOut, const Vec3* pFacing, const Vec3* pUp);   // 0x0069b440
+extern const RowMatrix3 g_169a9f4;                                                       // 0x0169a9f4
+// the placement record handed to an effect (slot 0x18): flags/count of what was set, a position, a scale, a rotation
+struct EffectPlacement {
+    uint16_t mFlags;
+    uint16_t mCount;
+    Vec3     mPos;
+    float    mScale;
+    RowMatrix3 mRot;
+};
+struct cFlakToolData {                                   // SP::cSPSpaceToolData at projectile +0x518
+    u8     mPad000[0x114];
+    void*  mpArea;                                       // +0x114
+    float  FUN_0104bdb0(void* pVector, int a, int b, int c);   // 0x0104bdb0 SP::cSPSpaceToolData::GetDamageArea
+    float  FUN_0104bdc0();                               // 0x0104bdc0 SP::cSPSpaceToolData::GetMaxDamage
+    float  FUN_00ce6940();                               // 0x00ce6940
+    unsigned int FUN_0104bf10();                         // 0x0104bf10
+    unsigned int FUN_0104bef0();                         // 0x0104bef0
+};
+struct cFlakObjVec {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void   FUN_00ad92d0();                               // 0x00ad92d0 eastl::vector<AutoRefCount<cSpatialObject>> dtor
+};
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+
 // @ 0x00cb9bd0
 void TObj::FUN_00cb9bd0()
 {
-    void* mgr = FUN_00b3d240_s00cb_91d0();
-    ObjVec vec;
+    void* mgr = SP_ToolManager();
+    cFlakObjVec vec;
     vec.mpBegin = 0;
     vec.mpEnd = 0;
     vec.mpCap = 0;
-    void* holder = *(void**)((char*)this + 0x518);
+    cFlakToolData* holder = *(cFlakToolData**)((char*)this + 0x518);
     if (holder == 0) {
-        FUN_00ad92d0(&vec);
+        vec.FUN_00ad92d0();
         return;
     }
 
     TObj* loco = (TObj*)((char*)this + 0x34);
-    float radius = FUN_0104bdb0(&vec, 0, 0, 0);
+    float radius = holder->FUN_0104bdb0(&vec, 0, 0, 0);
     void* hit = ((void*(__thiscall*)(void*, float))VF(loco, 0x2c))(loco, radius);
     ((void(__thiscall*)(void*, void*))VF(mgr, 0x48))(mgr, hit);
 
     int count = (int)((char*)vec.mpEnd - (char*)vec.mpBegin) >> 2;
-    char any = 0;
+    bool any = false;
     for (int i = 0; i < count; i++) {
         void* el = vec.mpBegin[i];
         if (el == 0) {
@@ -5567,45 +5806,43 @@ void TObj::FUN_00cb9bd0()
         if (filter == 0) {
             continue;
         }
-        void* holderObj = *(void**)((char*)holder + 0x114);
+        void* holderObj = holder->mpArea;
         void* tail = 0;
         if (holderObj != 0) {
             tail = ((void*(__thiscall*)(void*, uint32_t))VF(holderObj, 0xb8))(holderObj, 0x13f94d4);
         }
-        float* from = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
+        Vec3* from = ((Vec3*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
         TObj* fself = (TObj*)((char*)filter + 0x34);
-        float* to = ((float*(__thiscall*)(void*))VF(fself, 0x2c))(fself);
-        float dx = to[0] - from[0];
-        float dy = to[1] - from[1];
-        float dz = to[2] - from[2];
+        Vec3* to = ((Vec3*(__thiscall*)(void*))VF(fself, 0x2c))(fself);
+        float dx = to->x - from->x;
+        float dy = to->y - from->y;
+        float dz = to->z - from->z;
         float inv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz));
-        float dir[3];
-        dir[0] = inv * dx;
-        dir[1] = dy * inv;
-        dir[2] = dz * inv;
+        Vec3 dir;
+        dir.x = inv * dx;
+        dir.y = dy * inv;
+        dir.z = dz * inv;
 
-        float lo = FUN_0104bdc0(holder);
-        float hi = FUN_00ce6940(holder);
-        double range = (double)(lo - hi);
-        double spread = RandomDoubleUniform(&gMathRandom) * range;
+        double range = (double)(holder->FUN_0104bdc0() - holder->FUN_00ce6940());
+        double spread = SP::sMathRandom.RandomDoubleUniform() * range;
         if (spread >= range) {
             spread = range;
         } else if (spread < 0.0) {
             spread = 0.0;
         }
 
-        void* effect = ((void*(__thiscall*)(void*, uint32_t, float*, void*))VF(this, 0x4c))(
-            this, 0, dir, tail);
-        float offset = (float)((double)FUN_00ce6940(holder) + spread);
+        void* effect = ((void*(__thiscall*)(void*, uint32_t, Vec3*, void*))VF(this, 0x4c))(
+            this, 0, &dir, tail);
+        float offset = (float)((double)holder->FUN_00ce6940() + spread);
         ((void(__thiscall*)(void*, float, void*))VF(filter, 0x18))(filter, offset, effect);
         if (*(uint32_t*)((char*)filter + 0x714) == 0) {
-            any = 1;
+            any = true;
         }
     }
 
-    unsigned int tag = FUN_0104bf10(holder);
-    if (any != 0) {
-        tag = FUN_0104bef0(holder);
+    unsigned int tag = holder->FUN_0104bf10();
+    if (any) {
+        tag = holder->FUN_0104bef0();
     }
 
     void* em = FUN_0067ddd0();
@@ -5613,30 +5850,27 @@ void TObj::FUN_00cb9bd0()
     void* ref = 0;
     char ok = ((char(__thiscall*)(void*, uint32_t, int, void**))VF(es, 8))(es, tag, 0, &ref);
     if (ok != 0) {
-        Rec rec;
-        rec.x = DAT_0169aa18;
-        rec.y = DAT_0169aa1c;
-        rec.flags0 = 0;
-        rec.z = DAT_0169aa20;
-        rec.cnt0 = 0;
-        rec.one = DAT_01485720;
-        ((TObj*)&rec.m[0])->F_0041cb40(&DAT_0169a9f4);
-        float* pl = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
-        rec.x = pl[0];
-        rec.y = pl[1];
-        rec.z = pl[2];
-        rec.flags0 |= 4;
-        rec.cnt0++;
-        float* pl2 = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
-        uint8_t tmp[0x10];
-        void* fr = ((void*(__thiscall*)(void*, void*, float*))VF(loco, 0x5c))(loco, tmp, pl2);
-        float mtmp[9];
-        float* mret = (float*)FUN_0069b440(mtmp, fr);
-        for (int i = 0; i < 9; i++) {
-            rec.m[i] = mret[i];
-        }
-        rec.flags1 |= 2;
-        rec.cnt1++;
+        EffectPlacement rec;
+        rec.mPos.x = DAT_0169aa18;
+        rec.mPos.y = DAT_0169aa1c;
+        rec.mFlags = 0;
+        rec.mPos.z = DAT_0169aa20;
+        rec.mCount = 0;
+        rec.mScale = DAT_01485720;
+        rec.mRot = g_169a9f4;
+        Vec3* pl = ((Vec3*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
+        rec.mPos.x = pl->x;
+        rec.mPos.y = pl->y;
+        rec.mPos.z = pl->z;
+        rec.mFlags |= 4;
+        rec.mCount++;
+        Vec3* up = ((Vec3*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
+        Vec3 facing;
+        RowMatrix3 rot;
+        rec.mRot = *Matrix3FromFacingAndUp(
+            &rot, ((Vec3*(__thiscall*)(void*, Vec3*))VF(loco, 0x5c))(loco, &facing), up);
+        rec.mFlags |= 2;
+        rec.mCount++;
         ((void(__thiscall*)(void*, void*))VF(ref, 0x18))(ref, &rec);
         ((void(__thiscall*)(void*, int))VF(ref, 8))(ref, 0);
     }
@@ -5962,7 +6196,7 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
 
     mPath.CopyFrom(points);
 
-    mCurrentSegmentLength = 0.0f;
+    mSegmentProgress = 0.0f;
     m30 = 0;
     m40 = motionID;
     mLowestAltitude = 0.0f;
@@ -5981,7 +6215,7 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
             mToNextPoint.y = dy;
             mToNextPoint.z = dz;
             float len = sqrtf(dx * dx + dy * dy + dz * dz);
-            mLastPointReached = len;
+            mSegmentLength = len;
             float inv = 1.0f / len;
             mToNextPoint.x *= inv;
             mToNextPoint.y *= inv;
@@ -7138,7 +7372,7 @@ void __cdecl FindProjectilePath(IObj* param_1, IObj* param_2, VecList* param_3, 
 }
 
 // @ 0x00cc0700
-void FirePeaceBomb(cSPVector3_s00cc_0700 pos, cSPVector3_s00cc_0700 dir)
+void __stdcall FirePeaceBomb(cSPVector3_s00cc_0700 pos, cSPVector3_s00cc_0700 dir)
 {
     cGameNounManager_s00cc_0700* pMgr = NounManager_s00cc_0700();
     cGameDataList* pList = pMgr->GetGameDataVector(
@@ -7432,7 +7666,7 @@ bool cDefaultToolProjectile_s00cc_15b0::UpdateBombPhase1()
             return true;
         }
         if (*key == kPeaceBombTool) {
-            FirePeaceBomb(pos, dir);
+            FirePeaceBomb(cSPVector3_s00cc_0700(pos.x, pos.y, pos.z), cSPVector3_s00cc_0700(dir.x, dir.y, dir.z));
             return true;
         }
         if (*key == kCashInfusionTool) {
