@@ -40,6 +40,9 @@ extern const char g_name_IMECandidateList[] = "UI/IME/IMECandidateList";
 extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
+extern const float g_rectOrigin;   // 0x01473c70
+extern const float g_rectExtent;   // 0x013ec4d0
+extern const float g_noMetric;     // 0x0140c6e8
 
 extern void* SPGetMessageServer();
 extern void* UTFWinGetManager();
@@ -67,8 +70,10 @@ struct IMEServerWin32Ctor {
 };
 struct IMECandidateList {
     void* Ctor();
-    void Init(void* msg);
+    bool Init(void* msg);               // 0x007f3d20
+    void WindowInitialize();            // 0x00b1fbf0
 };
+struct WinGridCtorHelper { void* Ctor(); };   // 0x009770e0
 struct IMECompositionInitHelper { void Init(void* msg); };
 struct IMECompositionCtorStub { IMECompositionCtorStub* Construct(); };
 struct IMEProxyInit { bool Init(void* server, void* svc); };
@@ -519,12 +524,65 @@ void IMECandidateListDtor(void* self)
     (void)self;
 }
 
+extern "C" void* __cdecl EA_Text_GetFontServer(char create);                         // 0x00885a60
+struct FontServerS { void* GetFont(const void* style, int a, int b, int c, int d, int e); };   // slot 0x1c
+
 // @ 0x007f3d20
-void IMECandidateListPaint(void* self, int a, int b)
+bool IMECandidateList::Init(void* /*unused*/)
 {
-    (void)self;
-    (void)a;
-    (void)b;
+    char* self = (char*)this;
+    if (self[0x214])
+        return true;
+    char* win = self + 4;
+    float rect[4];
+    rect[0] = rect[1] = g_rectOrigin;
+    rect[2] = rect[3] = g_rectExtent;
+    self[0x214] = 1;
+    ((void(__thiscall*)(void*, float*))VSLOT(win, 0x6c))(win, rect);
+    void* w = ((void*(__thiscall*)(void*))VSLOT(win, 0x14))(win);
+    void* q = ((void*(__thiscall*)(void*, int))VSLOT(w, 0x48))(w, 0);
+    void* a = q ? (char*)q - 4 : 0;
+    AssignRef<0, 4>((void**)(self + 0x234), a);
+    void* f = *(void**)(self + 0x234);
+    if (f) {
+        float* r = ((float*(__thiscall*)(void*))VSLOT((char*)f + 4, 0x38))((char*)f + 4);
+        ((void(__thiscall*)(void*, float, float))VSLOT(win, 0x70))(win, r[0], r[3]);
+    } else {
+        ((void(__thiscall*)(void*, float, float))VSLOT(win, 0x70))(win, g_noMetric, g_noMetric);
+    }
+    ((void(__thiscall*)(void*, int))VSLOT(win, 0xac))(win, (int)0x80808080);
+    WindowInitialize();
+    const void* style = ((StyleManager*)GetStyleManager(true))->GetStyle(*(uint32_t*)(self + 0xc0), 0);
+    *(const void**)(self + 0x23c) = style;
+    void* fs = EA_Text_GetFontServer(1);
+    void* font = ((void*(__thiscall*)(void*, const void*, int, int, int, int, int))VSLOT(fs, 0x1c))(fs, style, 0, 0, 0xffff, -1, 1);
+    AssignRef<8, 0xc>((void**)(self + 0x240), font);
+    void* mem = AllocAligned(0xa90, 8, "UI/IME/WinGrid", GetAllocCaller());
+    void* grid = mem ? ((WinGridCtorHelper*)mem)->Ctor() : 0;
+    AssignRef<0, 4>((void**)(self + 0x238), grid);
+    char* g = *(char**)(self + 0x238) + 0x20c;
+    ((void(__thiscall*)(void*, float, float, float, float))VSLOT(g, 0x58))(g, 0.0f, 0.0f, 0.0f, 0.0f);
+    ((void(__thiscall*)(void*, int, int, int))VSLOT(g, 0x74))(g, 2, 1, 1);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 2, 0);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 4, 0);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x200, 1);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x20, 1);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x40, 0);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x1000, 1);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 1, 0);
+    void* w2 = ((void*(__thiscall*)(void*))VSLOT(g, 0x10))(g);
+    ((void(__thiscall*)(void*, int, int))VSLOT(w2, 0x7c))(w2, 2, 0);
+    void* w3 = ((void*(__thiscall*)(void*))VSLOT(g, 0x10))(g);
+    ((void(__thiscall*)(void*, int))VSLOT(w3, 0xac))(w3, (int)0xffefefef);
+    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x3c))(g, (int)0xffefefef, 1);
+    void* w4 = ((void*(__thiscall*)(void*))VSLOT(g, 0x10))(g);
+    ((void(__thiscall*)(void*, void*))VSLOT(win, 0xd8))(win, w4);
+    void* ms = IME_MessageServer();
+    *(void**)(self + 0x210) = ms;
+    void* h = self + 0x20c;
+    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(ms, 0x24))(ms, h, 0x2ac44ed8);
+    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(ms, 0x24))(ms, h, 0x2ac44ef0);
+    return true;
 }
 
 // @ 0x007f4090
