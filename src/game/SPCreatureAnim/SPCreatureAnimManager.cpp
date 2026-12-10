@@ -3280,7 +3280,8 @@ extern "C" void FUN_00a001f0(void* qb, int h, int a);                         //
 extern "C" void FUN_00a00240(void* qb, int h, unsigned char v);                // 0x00a00240
 extern "C" void FUN_00a00290(void* qb, int h, float v);                        // 0x00a00290
 extern "C" void FUN_009ffee0(void* qb, int h, float v);                        // 0x009ffee0
-extern "C" void FUN_00a00080(void* qb, int h, uint32_t id);                    // 0x00a00080
+extern "C" void FUN_00a00080(void* qb, int h, uint32_t id);
+extern "C" void FUN_00a00450(void* qb, int h, void* cb, uint32_t id);                   // 0x00a00450 SetGoalFieldE8
 bool  __cdecl qb_enable(void* qb, int animID);                                // 0x00a01b50
 struct AnimFbOwner {                    // `this` for the feedback dispatch
     uint32_t pad000[0x184 / 4];         // +0x000
@@ -3721,7 +3722,7 @@ int __cdecl SetGoalFieldE0(QueuedBlender_s009f_fa00* b, uint32_t handle, int lo,
 }
 
 // @ 0x00a002f0
-int __cdecl SetGoalFlagD4(QueuedBlender_s009f_fa00* b, uint32_t handle, char v)
+__declspec(noinline) int __cdecl SetGoalFlagD4(QueuedBlender_s009f_fa00* b, uint32_t handle, char v)
 {
     GoalPair p;
     ResolveGoalPair(&p, b, handle);
@@ -8546,16 +8547,15 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
     tmp.resize(n);
 
     for (uint32_t i = 0; i < n; ++i) {
-        Rec_s00a0_bcf0* s = (Rec_s00a0_bcf0*)((char*)chosen->items.mpBegin + i * 0x1c);
-        buf[i].animID = s->f8;
-        buf[i].duration = s->f4;
-        buf[i].durationScale = s->f0;
+        tmp.mpBegin[i].animID = chosen->items.mpBegin[i].f8;
+        tmp.mpBegin[i].duration = chosen->items.mpBegin[i].f4;
+        tmp.mpBegin[i].durationScale = chosen->items.mpBegin[i].f0;
     }
 
     char* holder = self->mpAnimDefHolder;
     int def = *(int*)(*(char**)holder + 0x14);
     void* qb = self->mpQB;
-    int h = qb_add_query((anim_qb*)qb, def, buf, n);
+    int h = qb_add_query((anim_qb*)qb, def, tmp.mpBegin, n);
     FUN_00a001f0(qb, h, 0);
     FUN_00a00240(qb, h, node->b30);
     float f2c = node->f2c;
@@ -8567,7 +8567,7 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
         SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 1);
         FUN_009ffee0(qb, h, g_kNegOne_13eb1bc);
         if (node->b32 != 0 && subCount > 1)
-            SetGoalFieldE8((QueuedBlender_s009f_fa00*)qb, h, (int)(size_t)&GetFeedbackRecords, (int)id);
+            FUN_00a00450(qb, h, (void*)&GetFeedbackRecords, id);
     } else if (node->i3c == 2) {
         SetGoalFlagD4((QueuedBlender_s009f_fa00*)qb, h, 0);
         FUN_009ffee0(qb, h, g_kNegOne_13eb1bc);
