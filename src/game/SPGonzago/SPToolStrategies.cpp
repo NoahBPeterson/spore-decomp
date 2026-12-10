@@ -2904,18 +2904,92 @@ void* CastToPlantCargoInfo(IItemHolder* pHolder)
     return nullptr;
 }
 
+struct cToolEffectRef_s010537e0 {          // the reference-counted effect held by a tool
+    virtual void v00();
+    virtual void Release();                    // +0x04
+    virtual void v08();
+    virtual void v0c();
+    virtual bool IsAlive();                    // +0x10
+};
+struct cToolItem_s010537e0 {               // the item a tool is aimed at
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual float* GetPosition();              // +0x2c
+    virtual void* GetPropertyOwner();          // +0x30
+};
+struct cToolData_s010537e0 {               // the tool being activated
+    uint8_t mPad000[0x114];
+    cToolItem_s010537e0* mpTargetItem;         // +0x114
+    uint8_t mPad118[0x140 - 0x118];
+    cToolEffectRef_s010537e0* mpActiveObject;  // +0x140
+    bool FUN_0104ccd0();                       // 0x0104ccd0
+    bool FUN_0104cd90();                       // 0x0104cd90
+};
+struct cToolPoint_s010537e0 {
+    float x, y, z;
+    cToolPoint_s010537e0() {}
+    cToolPoint_s010537e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static __forceinline cToolPoint_s010537e0 operator*(const cToolPoint_s010537e0& v, float f)
+{
+    return cToolPoint_s010537e0(v.x * f, v.y * f, v.z * f);
+}
+static __forceinline cToolPoint_s010537e0 operator+(const cToolPoint_s010537e0& a, const cToolPoint_s010537e0& b)
+{
+    return cToolPoint_s010537e0(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+struct cToolPlanetModel_s010537e0 {
+    cToolPoint_s010537e0* GetPoint(cToolPoint_s010537e0* pOut, const cToolPoint_s010537e0* pPosition);   // 0x00b81630 (ret 8)
+};
+struct cToolManager_s010537e0 {
+    void* CreateGenericToolEffect(cToolData_s010537e0* pTool);                                        // 0x01050640 (ret 4)
+    unsigned PlayerUseToolStart(cToolData_s010537e0* pTool, float* pPosition, unsigned nFlag);        // 0x01050bb0 (ret 0xc)
+    void TryDeselectAfterUse(cToolData_s010537e0* pTool);                                             // 0x0104e260 (ret 4)
+};
+extern "C" char g_15b8c88[];                                                                         // property key
+extern float g_radius10;                                                                             // 0x01473c70
+float* __cdecl FUN_0059aed0(void* pOut, const void* pKey, void* pOwner);                              // 0x0059aed0
+void* __cdecl FUN_00b3d350();                                                                         // 0x00b3d350 PlanetModel()
+void* __cdecl FUN_00b3d390();                                                                         // 0x00b3d390 ToolManager()
+
 // @ 0x010537e0
 bool cSPToolStrategy::ActivateTool(int nToolId)
 {
-    if (mpActiveObject != nullptr && !mpActiveObject->IsAlive()) {
-        IRefCounted* pOld = mpActiveObject;
-        mpActiveObject = nullptr;
-        pOld->AddRef();
+    cToolData_s010537e0* pTool = (cToolData_s010537e0*)nToolId;
+    if (pTool->mpActiveObject != nullptr && !pTool->mpActiveObject->IsAlive()) {
+        if (pTool->mpActiveObject != nullptr) {
+            cToolEffectRef_s010537e0* pOld = pTool->mpActiveObject;
+            pTool->mpActiveObject = nullptr;
+            pOld->Release();
+        }
     }
 
-    if (CanUseToolAt(nToolId, 1)) {
-        (void)nToolId;
-        mpEffectRef = mpEffectRef;
+    if (pTool->FUN_0104ccd0() && CanUseToolAt(nToolId, 1, 0)) {
+        cToolItem_s010537e0* pItem = pTool->mpTargetItem;
+        cToolPoint_s010537e0 point;
+        if (pTool->FUN_0104cd90()) {
+            float aSpare[3];
+            float* pDirection = FUN_0059aed0(aSpare, g_15b8c88, pItem->GetPropertyOwner());
+            cToolPoint_s010537e0 offset = *(cToolPoint_s010537e0*)pDirection * g_radius10;
+            cToolPoint_s010537e0 target = *(cToolPoint_s010537e0*)pItem->GetPosition() + offset;
+            point = *((cToolPlanetModel_s010537e0*)FUN_00b3d350())->GetPoint(&offset, &target);
+        } else {
+            cToolPoint_s010537e0 scratch;
+            point = *((cToolPlanetModel_s010537e0*)FUN_00b3d350())->GetPoint(&scratch,
+                        (cToolPoint_s010537e0*)pTool->mpTargetItem->GetPosition());
+        }
+        ((cToolManager_s010537e0*)FUN_00b3d390())->CreateGenericToolEffect(pTool);
+        ((cToolManager_s010537e0*)FUN_00b3d390())->PlayerUseToolStart(pTool, &point.x, 1);
+        ((cToolManager_s010537e0*)FUN_00b3d390())->TryDeselectAfterUse(pTool);
     }
     return true;
 }
