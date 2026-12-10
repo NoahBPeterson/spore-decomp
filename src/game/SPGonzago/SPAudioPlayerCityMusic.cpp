@@ -405,19 +405,28 @@ struct VecU {                     // 12-byte u32/float vector (begin/end/cap)
 struct PlayerMusic {
     u8     mPad00[0x2c];
     float  mTempo;                // +0x2c
-    u8     mPad30[0x38];
+    u8     mPad30[0x10];
+    u32   *mpRows;                // +0x40 (per-beat-set modulus table)
+    u8     mPad44[0x10];
+    float **mpTables;             // +0x54 (per-beat-set threshold tables)
+    u8     mPad58[0x10];
     i32s   mTranspose;            // +0x68
     u8     mPad6c[0x08];
     u32   *mpVolTable;            // +0x74
-    u8     mPad78[0x8c];
+    u32    mWeights[7];           // +0x78
+    u32   *mpSuggestions[7];      // +0x94
+    u8     mPadB0[0x54];
     u8     mRng[1];               // +0x104 (random generator state)
-    u8     mPad105[0x24];
+    u8     mPad105[0x23];
     VecU   mVec128;               // +0x128
+    u8     mPad134[0x08];
     VecU   mVec13c;               // +0x13c
+    u8     mPad148[0x08];
     float  mLastTime;             // +0x150
     u32    mNoteIndex;            // +0x154
     u8     mPad158[0x74];
     VecU   mVec1cc;               // +0x1cc
+    u8     mPad1d8[0x08];
     VecU   mVec1e0;               // +0x1e0
 
     void AddNote(u32 *pOut);           // 0x00eaf510
@@ -2339,86 +2348,79 @@ ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDs
 // @ 0x00eaf510
 void PlayerMusic::AddNote(u32 *pOut)
 {
-    PlayerMusic *pThis = this;
-    // Step 1: pick a note index (uniform if the degree list is empty, else a
-    // weighted choice keyed by the last degree).
-    u32 degreeCount = (u32)((char *)pThis->mVec13c.mpEnd - (char *)pThis->mVec13c.mpBegin) >> 2;
+    // Step 1: pick a degree (uniform if the degree list is empty, else a weighted choice keyed by the last degree).
+    u32 noteIndex = (u32)((char *)mVec13c.mpEnd - (char *)mVec13c.mpBegin) >> 2;
     u32 drawn;
-    if (pThis->mVec13c.mpBegin == pThis->mVec13c.mpEnd) {
-        drawn = ((cRng_00a68fb0*)pThis->mRng)->RandomUint32Uniform(7);
+    if (mVec13c.mpBegin == mVec13c.mpEnd) {
+        drawn = ((cRng_00a68fb0*)mRng)->RandomUint32Uniform(7);
     } else {
-        u32 lastKey = ((u32 *)pThis->mVec13c.mpEnd)[-1];
-        u32 weight = ((u32 *)(void *)((char *)pThis + 0x78))[lastKey];
-        drawn = RandomUint32WeightedChoice(pThis->mRng, 7, weight);
+        u32 lastKey = ((u32 *)mVec13c.mpEnd)[-1];
+        drawn = RandomUint32WeightedChoice(mRng, 7, mWeights[lastKey]);
     }
     // push the drawn degree onto the degree history
-    if (pThis->mVec13c.mpEnd < pThis->mVec13c.mpCap) {
-        float *p = pThis->mVec13c.mpEnd;
-        pThis->mVec13c.mpEnd = p + 1;
+    if (mVec13c.mpEnd < mVec13c.mpCap) {
+        float *p = mVec13c.mpEnd;
+        mVec13c.mpEnd = p + 1;
         if (p != 0)
             *(u32 *)p = drawn;
     } else {
-        ((cIntVec*)&pThis->mVec13c)->FUN_00ea9440((int*)pThis->mVec13c.mpEnd, &drawn);
+        ((cIntVec*)&mVec13c)->FUN_00ea9440((int*)mVec13c.mpEnd, &drawn);
     }
 
     // Step 2: absolute pitch for the drawn degree
-    u32 lastKey2 = ((u32 *)pThis->mVec13c.mpEnd)[-1];
-    u32 pitch = pThis->mpVolTable[lastKey2] + (u32)pThis->mTranspose;
-    if (pThis->mVec1cc.mpEnd < pThis->mVec1cc.mpCap) {
-        float *p = pThis->mVec1cc.mpEnd;
-        pThis->mVec1cc.mpEnd = p + 1;
+    u32 lastKey2 = ((u32 *)mVec13c.mpEnd)[-1];
+    u32 pitch = mpVolTable[lastKey2] + (u32)mTranspose;
+    if (mVec1cc.mpEnd < mVec1cc.mpCap) {
+        float *p = mVec1cc.mpEnd;
+        mVec1cc.mpEnd = p + 1;
         if (p != 0)
             *(u32 *)p = pitch;
     } else {
-        ((cIntVec*)&pThis->mVec1cc)->FUN_00ea9440((int*)pThis->mVec1cc.mpEnd, &pitch);
+        ((cIntVec*)&mVec1cc)->FUN_00ea9440((int*)mVec1cc.mpEnd, &pitch);
     }
 
     // Step 3: whether this degree differs from the previous one (rest = 2)
-    u32 noteIndex = degreeCount;
     u32 diffFlag;
-    u32 cur = ((u32 *)pThis->mVec13c.mpBegin)[noteIndex];
+    u32 cur = ((u32 *)mVec13c.mpBegin)[noteIndex];
     if (cur == 0xffffffff)
         diffFlag = 2;
     else if (noteIndex == 0)
         diffFlag = 0;
     else {
-        u32 prev = ((u32 *)pThis->mVec13c.mpBegin)[noteIndex - 1];
-        u32 *row = (u32 *)(void *)((char *)pThis + 0x94 + prev * 4);
-        diffFlag = (row[cur] == 0) ? 1 : 0;
+        u32 prev = ((u32 *)mVec13c.mpBegin)[noteIndex - 1];
+        diffFlag = (mpSuggestions[prev][cur] == 0) ? 1 : 0;
     }
-    if (pThis->mVec128.mpEnd < pThis->mVec128.mpCap) {
-        float *p = pThis->mVec128.mpEnd;
-        pThis->mVec128.mpEnd = p + 1;
+    if (mVec128.mpEnd < mVec128.mpCap) {
+        float *p = mVec128.mpEnd;
+        mVec128.mpEnd = p + 1;
         if (p != 0)
             *(u32 *)p = diffFlag;
     } else {
-        ((cIntVec*)&pThis->mVec128)->FUN_00ea9440((int*)pThis->mVec128.mpEnd, &diffFlag);
+        ((cIntVec*)&mVec128)->FUN_00ea9440((int*)mVec128.mpEnd, &diffFlag);
     }
 
-    // Step 4: compute the next onset time and record the delta.
-    float frac = pThis->mLastTime / pThis->mTempo;
-    u32 notePos = pThis->mNoteIndex;
-    u32 rows = ((u32 *)(void *)((char *)pThis + 0x40))[notePos];
-    float *table = *(float **)((char *)(void *)((char *)pThis + 0x54) + notePos * 4);
-
-    u32 step = (u32)(long long)(frac + 0.5) + 1;
-    float r;
-    do {
-        r = (float)((cRng_00a68fb0*)pThis->mRng)->RandomDoubleUniform();
+    // Step 4: pick the next onset time (rejection sampling against the beat table) and record the delta.
+    float frac = mLastTime / mTempo;
+    u32 rows = mpRows[mNoteIndex];
+    float *table = mpTables[mNoteIndex];
+    u32 step = (u32)X87RoundToInt64(frac) + 1;
+    float r = (float)((cRng_00a68fb0*)mRng)->RandomDoubleUniform();
+    while (r > table[step % rows]) {
         step++;
-    } while (table[(step - 1) % rows] < r);
+        r = (float)((cRng_00a68fb0*)mRng)->RandomDoubleUniform();
+    }
 
-    float newTime = (float)step * pThis->mTempo;
-    float delta = newTime - pThis->mLastTime;
-    if (pThis->mVec1e0.mpEnd < pThis->mVec1e0.mpCap) {
-        float *p = pThis->mVec1e0.mpEnd;
-        pThis->mVec1e0.mpEnd = p + 1;
+    float newTime = (float)step * mTempo;
+    float delta = newTime - mLastTime;
+    if (mVec1e0.mpEnd < mVec1e0.mpCap) {
+        float *p = mVec1e0.mpEnd;
+        mVec1e0.mpEnd = p + 1;
         if (p != 0)
             *p = delta;
     } else {
-        ((cIntVec*)&pThis->mVec1e0)->FUN_00eae430((int*)pThis->mVec1e0.mpEnd, &delta);
+        ((cIntVec*)&mVec1e0)->FUN_00eae430(mVec1e0.mpEnd, &delta);
     }
-    pThis->mLastTime = newTime;
+    mLastTime = newTime;
 
     // Step 5: emit the debug/trace channel values.
     void *pSys;
@@ -2426,36 +2428,38 @@ void PlayerMusic::AddNote(u32 *pOut)
     if (pSys != 0) {
         ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
         ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xe7b72656);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)noteIndex);
+        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)noteIndex);
         ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
     }
+    float pitchNow = (float)((u32 *)mVec1cc.mpEnd)[-1];
     pSys = EA__Audio__GetSystemAT();
     if (pSys != 0) {
         ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
         ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xfe31e5d9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)((u32 *)pThis->mVec1cc.mpEnd)[-1]);
+        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, pitchNow);
         ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
     }
+    float deltaNow = mVec1e0.mpEnd[-1];
     pSys = EA__Audio__GetSystemAT();
     if (pSys != 0) {
         ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
         ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xc309bcc9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, pThis->mVec1e0.mpEnd[-1]);
+        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, deltaNow);
         ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
     }
+    float countNow = (float)((u32)((char *)mVec1cc.mpEnd - (char *)mVec1cc.mpBegin) >> 2);
     pSys = EA__Audio__GetSystemAT();
     if (pSys != 0) {
         ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
         ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0x0ead8248);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa,
-                (float)(i32s)((u32)((char *)pThis->mVec1cc.mpEnd - (char *)pThis->mVec1cc.mpBegin) >> 2));
+        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, countNow);
         ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
     }
 
     // Step 6: return the newly-appended values.
-    pOut[0] = ((u32 *)pThis->mVec1cc.mpEnd)[-1];
-    pOut[1] = ((u32 *)pThis->mVec1e0.mpEnd)[-1];
-    pOut[2] = ((u32 *)pThis->mVec128.mpEnd)[-1];
+    pOut[0] = ((u32 *)mVec1cc.mpEnd)[-1];
+    *(float *)&pOut[1] = mVec1e0.mpEnd[-1];
+    pOut[2] = ((u32 *)mVec128.mpEnd)[-1];
 }
 
 // @ 0x00eaf8d0
