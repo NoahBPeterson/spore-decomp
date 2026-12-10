@@ -230,8 +230,6 @@ struct Vec3 {
     float z;    // +0x08
 };
 extern void FUN_00bc97f0(int iA, uint32_t uFlags, float fRange, int iB);         // 0x00bc97f0
-extern void FUN_00ce0bf0(uint32_t* pResult, const void* pSource);                // 0x00ce0bf0
-extern void FUN_00ce0c50(uint32_t* pResult, uint32_t* pValue, uint32_t uFlags);  // 0x00ce0c50
 extern void AssignVariantUInt(Variant* pVariant, uint32_t uValue);               // Variant::operator=
 extern void GetOrderPosition(void* pOrder, Vec3* pPosition);                     // +0x120 vtable +0x2c
 extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
@@ -240,7 +238,13 @@ extern void* EventLog(uint32_t uId, uint32_t uSubId, void* pPos, int iA, int iB,
 extern void PostFeedbackEvent(void* pLog, uint32_t uId, uint32_t uSubId, void* pPos,
                               int iA, int iB, int iC);
 extern void Start3dSoundByName(uint32_t uName, int iHandle, float x, float y, float z);
-PlanTableEntry* FUN_00ce0e60(PlanTable* pTable, uint32_t uPlanId, uint32_t uIndex);
+struct PlanConfigTable;                                                                  // eastl::hash_map of tribe plan configurations
+struct PlanConfigPair;
+// thiscall members of the table, written as __fastcall functions (ecx = table, edx unused)
+PlanTableEntry* __fastcall FUN_00ce0e60(PlanTable* pTable, int iUnused, uint32_t uPlanId, uint32_t uIndex);   // 0x00ce0e60
+extern void __fastcall FUN_00ce0bf0(PlanConfigTable* pTable, int iUnused, uint32_t** ppResult, const uint32_t* pKey);   // 0x00ce0bf0
+extern void __fastcall FUN_00ce0c50(PlanConfigTable* pTable, int iUnused, uint32_t** ppResult, PlanConfigPair* pValue, uint32_t uFlags);   // 0x00ce0c50
+PlanTableEntry* __cdecl FUN_00612db0(PlanTableEntry* pFirst, PlanTableEntry* pLast, const uint32_t* pKey, uint32_t uFlag);   // 0x00612db0 (lower_bound)
 static bool ReadVariant(cPropertyList* pList, uint32_t uPropertyId, Variant** ppValue)
 {
     if (!pList)
@@ -681,7 +685,7 @@ float* __fastcall GetClosestWater(SP::cTribe* pTribe);                          
 float __fastcall FUN_00cee380(void* pValue);                                        // 0x00cee380
 void  __fastcall GetAny(behavior_stimuli* pStimuli);                                 // 0x00d997e0
 void* __cdecl PropertyManager();                                                     // 0x0067de30
-int   __fastcall FUN_00ce0ed0(void* pTable, const void* pEntry);                     // 0x00ce0ed0
+uint32_t* __fastcall FUN_00ce0ed0(PlanConfigTable* pTable, int iUnused, const uint32_t* pKey);   // 0x00ce0ed0
 void  __fastcall LoadTuning(cTribePlanConfiguration_s00ce_2330* pThis);                         // 0x00ce0150
 cTribePlanConfiguration_s00ce_2330* __cdecl GetTribePlanConfiguration_s00ce_2330(uint32_t uTribeId);       // 0x00ce2d20
 struct PtrVector {
@@ -1049,7 +1053,6 @@ public:
     float               mAccumulatedDeltaTime;      // +0x78
 };
 void* FUN_00bca2c0_s00ce_4e10();                               // cAgentOrderManager::FirstPending
-void* FUN_00ce0e60(void* pTable, uint32_t uPlanId, uint32_t uIndex);
 bool  FUN_00cdfea0(void* pOrder);
 void  FUN_00cdff70(void* pOrder);
 void  FUN_009fbc50(void* pTarget, float fX, float fY, float fZ);
@@ -1422,13 +1425,11 @@ void __stdcall FUN_00ce0e00(char* pBegin, char* pEnd)
 }
 
 // @ 0x00ce0e60
-PlanTableEntry* FUN_00ce0e60(PlanTable* pTable, uint32_t uPlanId, uint32_t uIndex)
+PlanTableEntry* __fastcall FUN_00ce0e60(PlanTable* pTable, int iUnused, uint32_t uPlanId, uint32_t uIndex)
 {
     PlanTableEntry* pEnd = pTable->mpEnd;
-    PlanTableEntry* pEntry = pTable->mpBegin;
-    while (pEntry != pEnd && pEntry->mKey < uPlanId)
-        ++pEntry;
-    if (pEntry == pEnd || uPlanId < pEntry->mKey)
+    PlanTableEntry* pEntry = FUN_00612db0(pTable->mpBegin, pEnd, &uPlanId, pTable->mByte28);
+    if (pEntry == pEnd || uPlanId < pEntry->mKey || pEntry == pEntry + 1)
         pEntry = pEnd;
     if (pEntry != pEnd) {
         uint32_t uCount = (uint32_t)(((char*)pEntry->mpEnd - (char*)pEntry->mpBegin) / 0x58);
@@ -1438,27 +1439,34 @@ PlanTableEntry* FUN_00ce0e60(PlanTable* pTable, uint32_t uPlanId, uint32_t uInde
     return 0;
 }
 
+// the hash table's operator[]: finds the configuration for a key, inserting a default one when it is missing
+struct PlanConfigTable {
+    uint32_t mPad00;                // +0x00
+    uint32_t* mpBuckets;            // +0x04  bucket array (the end sentinel is its last slot)
+    int32_t  mBucketCount;          // +0x08
+};
+struct PlanConfigPair {
+    uint32_t mKey;                  // +0x00
+    PlanEntry mValue;               // +0x04
+};
 // @ 0x00ce0ed0
-int FUN_00ce0ed0(PlanTable* pTable, const PlanEntry* pOrder)
+uint32_t* __fastcall FUN_00ce0ed0(PlanConfigTable* pTable, int iUnused, const uint32_t* pKey)
 {
-    uint32_t uEntry[2] = { 0, 0 };
-    FUN_00ce0bf0(uEntry, pOrder);
-
-    uint32_t uCurrent = pTable->mpEntries[pTable->mEntryIndex];
-    if (uEntry[0] != uCurrent)
-        return (int)(uEntry[0] + 4);
+    uint32_t* pFound;
+    FUN_00ce0bf0(pTable, 0, &pFound, pKey);
+    if (pFound != (uint32_t*)pTable->mpBuckets[pTable->mBucketCount])
+        return pFound + 1;
 
     PlanEntry entry;
-    uint32_t uValue[18];
-    uValue[0] = *(const uint32_t*)pOrder;
-    entry.mpObject = 0;
-    entry.Assign(pOrder);
-    uEntry[0] &= 0xffffff00u;
-    FUN_00ce0c50(uEntry, uValue, uEntry[0]);
-    int iResult = (int)(uEntry[0] + 4);
-    if (entry.mpObject)
-        (*(void (__thiscall**)(void*))(*(int*)entry.mpObject + 4)) (entry.mpObject);
-    return iResult;
+    PlanConfigPair pair;
+    pair.mKey = *pKey;
+    pair.mValue.Assign(&entry);
+    pFound = (uint32_t*)((uint32_t)pFound & 0xffffff00u);
+    FUN_00ce0c50(pTable, 0, &pFound, &pair, (uint32_t)pFound);
+    uint32_t* pResult = pFound + 1;
+    if (pair.mValue.mpObject)
+        (*(void (__thiscall**)(void*))(*(int*)pair.mValue.mpObject + 4)) (pair.mValue.mpObject);
+    return pResult;
 }
 
 // @ 0x00ce0f70
@@ -1493,10 +1501,13 @@ void __fastcall FUN_00ce0f70(cTribePlanData* pData)
     ((EraseRangeThunk)FUN_00e25bd0)(pWorkers, pWorkers->mpBegin, pWorkers->mpEnd);
 }
 
+// retail's plan-data lookup is a thiscall member of the planner; FUN_00ce0e60 is its __fastcall spelling (edx unused)
+typedef PlanTableEntry* (__fastcall* RawGetPlanDataFn)(PlanTable*, int, uint32_t, uint32_t);
+typedef cTribePlanData* (__thiscall* GetPlanDataThunk)(void* pPlanner, uint32_t uPlanId, uint32_t uIndex);
 // 0x00ce0ff0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ce0ff0/s00ce0ff0.cpp
 cPlanTimer* FUN_00ce0ff0(int iUnused, PlanTable* pTable, uint32_t uKey, uint32_t uIndex, int iPlanId)
 {
-    cPlanTimer* pTimer = (cPlanTimer*)FUN_00ce0e60(pTable, uKey, uIndex);
+    cPlanTimer* pTimer = (cPlanTimer*)((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pTable, uKey, uIndex);
     int iPlan = iPlanId;
     uint32_t uFrequency = pTimer->mPad00[2];
     if (uFrequency != 0xffffffffu && uFrequency != 0)
@@ -1511,8 +1522,6 @@ cPlanTimer* FUN_00ce0ff0(int iUnused, PlanTable* pTable, uint32_t uKey, uint32_t
 }
 
 // retail's plan-data lookup is a thiscall member of the planner; the timer restart is a plain cdecl call
-typedef PlanTableEntry* (__cdecl* RawGetPlanDataFn)(PlanTable*, uint32_t, uint32_t);
-typedef cTribePlanData* (__thiscall* GetPlanDataThunk)(void* pPlanner, uint32_t uPlanId, uint32_t uIndex);
 typedef cPlanTimer* (__cdecl* PlanTimerThunk)(void* pContext, uint32_t uPlanId, uint32_t uIndex, int iKind,
                                               void* pTarget);
 
@@ -1559,9 +1568,9 @@ bool FUN_00ce1130(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
     pOut[1] = pRecord->mValue1c;
     *(float*)&pOut[2] = 0.0f;
 
-    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, pOut[0], pOut[1]);
-    uint32_t uId = pOut[0];
     uint32_t uState = pOut[1];
+    uint32_t uId = pOut[0];
+    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, uId, uState);
     if (!pData)
         return false;
 
@@ -1585,7 +1594,7 @@ bool PLANNER_RAIDING_Activate(cTribePlanner* pPlanner, int iUnused1, int iUnused
     pOut[1] = uTargetId;
 
     PlanTable* pTable = (PlanTable*)pPlanner->mpAuxObject;
-    cTribePlanData* pData = (cTribePlanData*)FUN_00ce0e60(pTable, uPlanId, uTargetId);
+    cTribePlanData* pData = (cTribePlanData*)FUN_00ce0e60(pTable, 0, uPlanId, uTargetId);
     if (!pData)
         return false;
 
@@ -2201,7 +2210,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
             }
             if (pm->GetProperty(uKey, 0x72d02c25, &pValue)) {
                 cTribePlanConfiguration_s00ce_2330* pConfig =
-                    (cTribePlanConfiguration_s00ce_2330*)FUN_00ce0ed0(g_planTable, &uKey);
+                    (cTribePlanConfiguration_s00ce_2330*)FUN_00ce0ed0((PlanConfigTable*)g_planTable, 0, &uKey);
                 void* pOldList = pConfig->mpPropertyList;
                 if (pValue != pOldList) {
                     if (pValue != 0)
@@ -2963,7 +2972,7 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
     if (!pOrder)
         return 0;
 
-    void* pPlanData = FUN_00ce0e60(pPlanTable, pKey->mPlanId, pKey->mIndex);
+    void* pPlanData = FUN_00ce0e60((PlanTable*)pPlanTable, 0, pKey->mPlanId, pKey->mIndex);
     if (!pPlanData)
         return 0;
 
