@@ -365,10 +365,13 @@ extern "C" void   __cdecl SetGlobalProperty(int key, float v);                  
 extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
 extern "C" void   __cdecl FUN_00808b20(void* a, void* b, char c);                   // 0x00808b20
-extern "C" void   __cdecl FUN_005e4560(void* a, void* b);                           // 0x005e4560
-extern "C" void*  __cdecl FUN_005e2cb0(void* a);                                    // 0x005e2cb0
-extern "C" void   __cdecl FUN_005e2ca0(void* a);                                    // 0x005e2ca0
-extern "C" void   __cdecl FUN_00e3b390(void* evt, int a, int b);                    // 0x00e3b390
+struct PopupCalls {                                                                 // the popup object (thiscall)
+    void  FUN_005e4560(void* pWin);                                                 // 0x005e4560 UpdateRollover (ret 4)
+    void* FUN_005e2cb0();                                                           // 0x005e2cb0 getter
+    void  FUN_005e2ca0();                                                           // 0x005e2ca0
+};
+struct UIMgrCalls { bool FUN_00e3b390(int kind, int a, int b); };                   // 0x00e3b390 HandleMessage (thiscall, ret 12)
+extern "C" UIMgrCalls* __cdecl UIMgr_00b3d410();                                       // 0x00b3d410 (global getter, ignores pushed arguments)
 extern uint8_t DAT_015a5a85;                                // 0x015a5a85 (used in a goto function)
 struct TimelineItemColor { float r, g, b; };
 TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
@@ -578,7 +581,7 @@ struct WString {
 void* __cdecl SP_PropertyManager();                                          // 0x67de30
 char  __cdecl SP_VectorReserve(void* pm, u32 key, void* out, void* out2);    // 0x6a0ae0
 void* __cdecl SP_GlobalGet();                                                // 0xb3d410 (returns *(void**)0x167eb28)
-void* __cdecl cSPUILayout_FindWindowByID(void* layout, u32 id, int b);       // 0x8105b0
+struct LayoutCalls { void* FUN_008105b0(u32 id, int b); };                       // 0x8105b0 cSPUILayout::FindWindowByID (thiscall, ret 8)
 struct Vec2 {
     float x, y;
     Vec2() {}
@@ -1161,7 +1164,7 @@ struct UIMgr {
 };
 struct SpeciesEntry { char pad[0x130]; IPropList* props; };
 struct SpeciesMgr { char pad[0x6d4]; SpeciesEntry** begin; SpeciesEntry** end; };
-struct SpeciesRoot { SpeciesMgr* Get(); };     // 0x004df550
+struct SpeciesRoot { SpeciesMgr* Get(KeyPtr* pKey); };     // 0x004df550 GetProfile (thiscall, ret 4)
 struct DT { void Set(int a); };                // 0x0092e3d0
 struct TLocal : DT { uint32_t dt2[2]; void* arr; void* e; void* c; };
 UIMgr* GetUIMgr();                                                  // 0x00b3d410
@@ -1178,7 +1181,7 @@ void SetWindowImage(IWindow_s00e4_7930* w, Key3* k, int a);                    /
 void SetWindowScale(IWindow_s00e4_7930* w, float s);                           // 0x00808210
 void SetImageFromLayout(IWindow_s00e4_7930* w, cSPUILayout_s00e4_7930* l, uint32_t id, int a);   // 0x00806a60
 uint32_t ColorFromId(uint32_t id);                                  // 0x00b6f0d0
-SpeciesRoot* GetSpeciesRoot(KeyPtr* k);                             // 0x00401090
+SpeciesRoot* GetSpeciesRoot();                                      // 0x00401090 (global getter; ignores the pushed key)
 void FillTimelineData(Owner* o, TLocal* t, uint32_t inst, IPropList* p);  // 0x00e45e90
 void FillKey(Owner* o, int a, Key3* k);                             // 0x00e39420
 void* GetAlloc();                                                   // 0x009512c0
@@ -1298,11 +1301,11 @@ struct Timeline_s00e4_8bb0 {
     void FUN_00e46d80(float a, float b, int c, float d, float e, int f); // 0xe46d80
 };
 struct TexWrap {
-    int GetWidth(int h);                                         // 0x8332a0
-    int GetHeight(float a, float b, float c, float d, int e);    // 0x8332d0
+    int GetWidth();                                              // 0x8332a0 (thiscall getter)
+    int GetHeight();                                             // 0x8332d0 (thiscall getter)
 };
 struct ImageObj {
-    void* Construct(void* src, int w, int h);                    // 0x9579f0
+    void* Construct(void* src, int w, int h, float a, float b, float c, float d, int e);   // 0x9579f0 (thiscall, ret 32)
 };
 struct ImageBase {
     ImageBase* Construct(void* parent);                          // 0x8333b0
@@ -2518,12 +2521,11 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
                 int* p1 = *(int**)((char*)msg + 4);
                 int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
                 if (v == 0x94e2c6d2) {
-                    int* eax = (int*)f_b3d410(1);
-                    FUN_00e3b390(eax, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+                    UIMgr_00b3d410()->FUN_00e3b390(1, (int)(uintptr_t)this, (int)(uintptr_t)p1);
                 }
             } else {
-                FUN_005e4560(mpPopup, mpWin20);
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)FUN_005e2cb0(mpPopup);
+                ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
+                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((PopupCalls*)mpPopup)->FUN_005e2cb0();
                 if (pcVar6 != 0) {
                     void* root = pcVar6->GetRootWindow();
                     FUN_00808b20(mpWin20, root, 0);
@@ -2538,15 +2540,14 @@ uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
         result = (uint32_t)GetBoolProperty(mpProps, 0x95503503, &flag);
         if ((char)result != 0 && flag != 0) {
             if (mpPopup != 0) {
-                FUN_005e2ca0(mpPopup);
+                ((PopupCalls*)mpPopup)->FUN_005e2ca0();
                 result &= 0xffffff00u;
                 break;
             }
             int* p1 = *(int**)((char*)msg + 4);
             int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
             if (v == 0x94e2c6d2) {
-                int* eax = (int*)f_b3d410(0);
-                FUN_00e3b390(eax, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+                UIMgr_00b3d410()->FUN_00e3b390(0, (int)(uintptr_t)this, (int)(uintptr_t)p1);
             }
         }
         result &= 0xffffff00u;
@@ -2726,7 +2727,7 @@ void Timeline::FUN_00e46880(int param_2)
     }
     if (this->p10 != 0) {
         if (SP_GlobalGet() != 0) {
-            void* piVar4 = cSPUILayout_FindWindowByID(this->p10, 0x55541be1, 1);
+            void* piVar4 = ((LayoutCalls*)this->p10)->FUN_008105b0(0x55541be1, 1);
             if (this->p20 != 0) {
                 if (piVar4 != 0) {
                     if (((void* (*)(void*))VTOBJ(piVar4)[0x10 / 4])(piVar4) != 0) {
@@ -2758,7 +2759,7 @@ void Timeline::FUN_00e46880(int param_2)
         }
     }
     if (this->p14 != 0) {
-        void* piVar4 = cSPUILayout_FindWindowByID(this->p14, 0x355430a0, 1);
+        void* piVar4 = ((LayoutCalls*)this->p14)->FUN_008105b0(0x355430a0, 1);
         if (this->p20 != 0) {
             if (((void* (*)(void*))VTOBJ(this->p20)[0x10 / 4])(this->p20) != 0) {
                 if (piVar4 != 0) {
@@ -3469,7 +3470,7 @@ void cEditorVerbIconPanel::RefreshUI()
         IPropMgr* pm = PropertyManager();
         pr.Clear();
         pm->Get(kk.a, kk.c, &pr);
-        SpeciesMgr* sm = GetSpeciesRoot(&kp)->Get();
+        SpeciesMgr* sm = GetSpeciesRoot()->Get(&kp);
         if (sm) {
             int n = (int)(sm->end - sm->begin);
             if (n > 0) {
@@ -3897,9 +3898,9 @@ void C::RefreshBig(int p2, int p3, int p4)
     mem = operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
     ImageObj* img = 0;
     if (mem) {
-        int h = ((TexWrap*)base)->GetHeight(0.0f, 0.0f, 1.0f, 1.0f, 0);
-        int w = ((TexWrap*)base)->GetWidth(h);
-        img = (ImageObj*)((ImageObj*)mem)->Construct(base, w, h);
+        int h = ((TexWrap*)base)->GetHeight();
+        int w = ((TexWrap*)base)->GetWidth();
+        img = (ImageObj*)((ImageObj*)mem)->Construct(base, w, h, 0.0f, 0.0f, 1.0f, 1.0f, 0);
         if (img)
             CALL0(img, 0);
     }

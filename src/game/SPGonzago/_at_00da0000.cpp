@@ -736,8 +736,8 @@ TriggerMgr* FUN_00b3d4d0();
 extern float  g_half;         // 0x01471064  0.5
 typedef long double    float10;
 struct Vec3_s00da_8630 { float x, y, z; };
-void* GetTribe(void* c);                              // 0x00c22f50 (thiscall)
-void* GetChieftain(void* tribe);                      // 0x00c8fd30 (thiscall)
+void* __fastcall GetTribe(void* c);                   // 0x00c22f50 (thiscall, ecx = creature)
+void* __fastcall GetChieftain(void* tribe);           // 0x00c8fd30 (thiscall, ecx = tribe)
 double RandomDoubleUniform(void* rng);                // 0x009360d0
 struct Rng { double RandomDoubleUniform(); };         // 0x009360d0 (thiscall, ecx=rng)
 // ---- items of slice s00da8630 end
