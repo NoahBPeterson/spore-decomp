@@ -59,47 +59,12 @@ static inline void WStrAllocateSelf(eastl::string16* pThis, unsigned int nCapaci
 }
 void  cWStringRangeInitialize(eastl::string16* pThis, const wchar_t* pStr);                             // 0x00579a90
 void  WStrFormat(eastl::string16* pString, const wchar_t* pFormat, ...);                                // 0x0041e050
-// retail's tree helpers take the tree in ecx and pop their stack arguments: members of a tree proxy
-struct TreeProxy {
-    void** RbFind(void** ppOut, const void* pKey);                                                      // 0x00a21dc0
-    void** HoleFind(void** ppOut, const void* pKey);                                                    // 0x00e5c780
-    void   HoleErase(void* pNode);                                                                      // 0x008dae70
-    void   HoleInsert(void** ppOut, const void* pKey);                                                  // 0x00a17a70
-};
-static inline void** RbTreeFind(void* pTree, void** ppOut, const void* pKey)
-{
-    return static_cast<TreeProxy*>(pTree)->RbFind(ppOut, pKey);
-}
-static inline void** HoleFind(void* pTree, void** ppOut, const void* pKey)
-{
-    return static_cast<TreeProxy*>(pTree)->HoleFind(ppOut, pKey);
-}
-static inline void HoleErase(void* pTree, void* pNode)
-{
-    static_cast<TreeProxy*>(pTree)->HoleErase(pNode);
-}
-static inline void HoleInsert(void* pTree, void** ppOut, const void* pKey)
-{
-    static_cast<TreeProxy*>(pTree)->HoleInsert(ppOut, pKey);
-}
-// eastl::vector<Key>: push_back is inlined, only the growing path is a call (thiscall: ecx = the vector)
-struct KeyVector {
-    EA::ResourceMan::Key* mpBegin;      // +0x00
-    EA::ResourceMan::Key* mpEnd;        // +0x04
-    EA::ResourceMan::Key* mpCapacity;   // +0x08
-    void DoInsertValue(EA::ResourceMan::Key* pPosition, const EA::ResourceMan::Key* pValue);                // 0x004e3e10
-    void push_back(const EA::ResourceMan::Key* pKey)
-    {
-        EA::ResourceMan::Key* pEnd = mpEnd;
-        if (pEnd < mpCapacity) {
-            mpEnd = pEnd + 1;
-            if (pEnd)
-                ::new (pEnd) EA::ResourceMan::Key(*pKey);
-        } else {
-            DoInsertValue(pEnd, pKey);
-        }
-    }
-};
+void** RbTreeFind(void* pTree, void** ppOut, const void* pKey);                                         // 0x00a21dc0
+extern "C" void __fastcall FUN_00e5c780(void* pTree, int, void** ppOut, const void* pKey);              // 0x00e5c780 (find)
+extern "C" void __fastcall FUN_008dae70(void* pTree, int, void** ppOut, void* pNode);                   // 0x008dae70 (erase)
+extern "C" void __fastcall FUN_00a17a70(void* pTree, int, void** ppOut, const void* pKey, bool bTag);   // 0x00a17a70 (insert)
+extern "C" void __fastcall FUN_009337f0(void* pThis, int, const eastl::string16* pSrc);                 // 0x009337f0 (string16 copy)
+void   KeyVecPushBack(void* pVector, const EA::ResourceMan::Key* pKey);                                 // 0x004e3e10
 
 static inline void SetObjectVtable(void* pObj, void* pVtbl)
 {
@@ -230,6 +195,9 @@ struct RBNodeIter {
     RBNodeIter& operator=(const RBNodeIter& o) { mpNode = o.mpNode; return *this; }
 };
 
+struct KeyInsertResult { RBNode* first; bool second; };   // pair<iterator, bool>
+struct KeyTrueType {};                                     // eastl::true_type tag (passed as a stack slot)
+
 struct EmptyLess {
     EmptyLess() {}
 };
@@ -257,6 +225,9 @@ struct RBTree {
     void EraseRecordIter(RBNode** ppOut, RBNodeIter it);                   // 0x008d7200
     void InsertValue(RBNode** ppOut, const void* pValue, const void* pKey);// 0x008d7220
     RBNodeIter DoInsertValueImpl(RBNode* pPosition, const void* pKey, bool bLeft); // 0x008d6e20
+    void ExtDoInsertValueImpl(RBNode** ppOut, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
+    void KeyDoNukeSubtree(RBNode* pNode);                                  // 0x008d6d90
+    KeyInsertResult DoInsertValue(const KeyPair& value, KeyTrueType);      // 0x008d7220
     RBNodeIter Erase(RBNodeIter it);                                       // 0x008d6d20
     RBNodeIter EraseIterator(RBNodeIter it);                               // 0x008d7200
 };
@@ -290,13 +261,10 @@ inline RBNode* AllocTreeNode(RBTree* pTree, unsigned int nSize)
 }
 
 RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
-void    RBTreeDoInsertValueImpl(RBTree* pTree, RBNode* pNode, bool bLeft, const Key& key, const void* pValue);
 void    RBTreeNukeSubtree(RBTree* pTree, RBNode* pNode);
 RBNode* RBTreeDecrement(RBNode* pNode);                                                          // 0x009215c0
 void    ExtTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6be0
-void    KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6d90
-void    ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
-void    ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
+void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0 (callee pops 16)
 void    ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, const eastl::string16* pKey); // 0x008d69f0
 
 struct RecordOpenResult {
@@ -373,16 +341,11 @@ public:
     bool ReadExtensionToTypeMapFile();                                                               // 0x008d6ed0
     bool Close();                                                                                    // 0x008d72f0
     bool DeleteRecord(const Key& key);                                                               // 0x008d7350
-    void DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, DDFRecord* pRecord); // 0x008d7610
-    bool AddFileRecord(const Key& key, const wchar_t* pFileName, int nHighTime, int nLowTime, int* pOutProc); // 0x008d77a0
-    int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, int nFlags);                    // 0x008d77a0
+    void DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, ListAnchor* pList); // 0x008d7610
+    int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pChanged);  // 0x008d77a0
     int  UpdateAllRecordData(int nFlags);                                                            // 0x008d7960
     int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
     bool OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6); // 0x008d7cb0
-
-    struct RecordMapOps {
-        static RBNode* DoInsertValue(RBTree* pTree, RBNode** ppOutNode, const Key* pKey);            // 0x008d7220
-    };
 
     // ---- exact retail layout (0x168 bytes) ----
     bool   mbInitialized;                              // +0x00c
@@ -403,7 +366,7 @@ public:
 };
 
 struct SecondaryRefPrimaryBase {
-    void* mpPrimaryVtbl;
+    virtual void PrimaryVirtual() = 0;   // gives the entry its own vtable pointer at +0; the ref interface follows at +4
 };
 
 struct SecondaryRefInterface {
@@ -414,9 +377,17 @@ struct SecondaryRefInterface {
 struct HoleSetEntry : SecondaryRefPrimaryBase, SecondaryRefInterface {
 };
 
+// The hole set's map key: the entry and whether the call adds it (retail passes both stack arguments as one object).
+struct HoleKey {
+    HoleSetEntry* mpEntry;
+    bool          mbAdd;
+};
+
 struct HoleSet {
     uint8_t mHeaderData[0x444]; // +0x000
     RBTree  mMap;               // +0x444
+
+    bool InsertRemove(HoleKey key);   // 0x008d68c0
 };
 
 }  // namespace ResourceMan
@@ -601,7 +572,7 @@ ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
 
 // @ 0x008d65e0
 namespace EA { namespace ResourceMan {
-void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused)
+void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused)
 {
     (void)bUnused;
     for (ListRefNode* p = pFirst; p != pLast; p = static_cast<ListRefNode*>(p->mpNext))
@@ -736,55 +707,56 @@ void DatabaseDirectoryFiles::CloseOpenRecords()
 
 // @ 0x008d6830
 namespace EA { namespace ResourceMan {
-void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft)
+void RBTree::ExtDoInsertValueImpl(RBNode** ppOut, RBNode* pPosition, const eastl::string16* pKey, bool bLeft)
 {
-    bool bInsertLeft = false;
-    if (!bLeft && pPosition != &pTree->mAnchor)
+    int nSide = 0;
+    if (!bLeft && pPosition != &mAnchor)
     {
         const eastl::string16* pPosKey = &static_cast<ExtRBNode*>(pPosition)->mValue.mKey;
         if (BasicStringCompare(pKey->mpBegin, pKey->mpEnd, pPosKey->mpBegin, pPosKey->mpEnd) >= 0)
-            bInsertLeft = true;
+            nSide = 1;
     }
 
-    RBNode* pNode = AllocTreeNode(pTree, 0x24);
-    if (pNode != 0) {
-        ExtRBNode* pExtNode = static_cast<ExtRBNode*>(pNode);
-        pExtNode->mValue.Construct(*pKey, pExtNode->mValue.mnValue);
-    }
+    ExtRBNode* pNode = static_cast<ExtRBNode*>(AllocTreeNode(this, 0x24));
+    eastl::string16* pNodeKey = &pNode->mValue.mKey;
+    if (pNodeKey != 0)
+        FUN_009337f0(pNodeKey, 0, pKey);
 
-    RBTreeInsert(pNode, pPosition, &pTree->mAnchor, bInsertLeft ? 1 : 0);
-    ++pTree->mnCount;
+    RBTreeInsert(pNode, pPosition, &mAnchor, nSide);
+    ++mnCount;
+    *ppOut = pNode;
 }
 }}  // namespace EA::ResourceMan
 
 // @ 0x008d68c0
 namespace EA { namespace ResourceMan {
-bool HoleSetInsertRemove(HoleSet* pThis, HoleSetEntry* pEntry, bool bAdd)
+bool HoleSet::InsertRemove(HoleKey key)
 {
-    uint32_t nCountBefore = pThis->mMap.mnCount;
+    uint32_t nCountBefore = mMap.mnCount;
 
-    if (pEntry != 0)
+    if (key.mpEntry != 0)
     {
         void* pNodePtr = 0;
-        HoleFind(&pThis->mMap, &pNodePtr, pEntry);
+        FUN_00e5c780(&mMap, 0, &pNodePtr, &key);
         RBNode* pNode = static_cast<RBNode*>(pNodePtr);
 
-        if (!bAdd)
+        if (key.mbAdd)
         {
-            if (pNode != &pThis->mMap.mAnchor)
+            if (pNode == &mMap.mAnchor)
             {
-                HoleErase(&pThis->mMap, pNode);
-                pEntry->Release();
+                key.mpEntry->AddRef();
+                key.mbAdd = false;
+                FUN_00a17a70(&mMap, 0, &pNodePtr, &key, key.mbAdd);
             }
         }
-        else if (pNode == &pThis->mMap.mAnchor)
+        else if (pNode != &mMap.mAnchor)
         {
-            pEntry->AddRef();
-            HoleInsert(&pThis->mMap, &pNodePtr, pEntry);
+            FUN_008dae70(&mMap, 0, &pNodePtr, pNode);
+            key.mpEntry->Release();
         }
     }
 
-    return nCountBefore != pThis->mMap.mnCount;
+    return nCountBefore != mMap.mnCount;
 }
 }}  // namespace EA::ResourceMan
 
@@ -929,11 +901,11 @@ RBNodeIter RBTree::Erase(RBNodeIter it)
 
 // @ 0x008d6d90
 namespace EA { namespace ResourceMan {
-void KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode)
+void RBTree::KeyDoNukeSubtree(RBNode* pNode)
 {
     while (pNode != 0)
     {
-        KeyTreeDoNukeSubtree(pTree, pNode->mpLeft);
+        KeyDoNukeSubtree(pNode->mpLeft);
         RBNode* pRight = pNode->mpRight;
 
         DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
@@ -949,7 +921,7 @@ void KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode)
         }
 
         FreeString16(&pValue->mName);
-        FreeTreeNode(pTree, pNode, 0x48);
+        FreeTreeNode(this, pNode, 0x48);
         pNode = pRight;
     }
 }
@@ -1106,43 +1078,43 @@ RBNodeIter RBTree::EraseIterator(RBNodeIter it)
 
 // @ 0x008d7220
 namespace EA { namespace ResourceMan {
-RBNode* DatabaseDirectoryFiles::RecordMapOps::DoInsertValue(RBTree* pTree, RBNode** ppOutNode, const Key* pKey)
+KeyInsertResult RBTree::DoInsertValue(const KeyPair& value, KeyTrueType)
 {
-    RBNode* pNode = &pTree->mAnchor;
-    RBNode* r     = pTree->mAnchor.mpParent;
+    RBNode* pNode = &mAnchor;
+    RBNode* r     = mAnchor.mpParent;
     bool    bLeft = true;
 
-    if (r != 0)
+    while (r != 0)
     {
-        do
-        {
-            pNode = r;
-            bLeft = KeyLess(*pKey, static_cast<KeyRBNode*>(r)->mValue.mKey);
-            r = bLeft ? r->mpLeft : r->mpRight;
-        } while (r != 0);
+        pNode = r;
+        bLeft = KeyLess(value.mKey, static_cast<KeyRBNode*>(r)->mValue.mKey);
+        r = bLeft ? r->mpLeft : r->mpRight;
     }
 
     RBNode* pInsertAfter = pNode;
     if (bLeft)
     {
-        if (pNode == pTree->mAnchor.mpRight)
+        if (pNode == mAnchor.mpRight)
         {
-            RBTreeDoInsertValueImpl(pTree, pNode, true, *pKey, 0);
-            *ppOutNode = pNode;
-            return pNode;
+            KeyInsertResult result;
+            result.first  = DoInsertValueImpl(pNode, &value, false).mpNode;
+            result.second = true;
+            return result;
         }
         pInsertAfter = RBTreeDecrement(pNode);
     }
 
-    if (KeyLess(static_cast<KeyRBNode*>(pInsertAfter)->mValue.mKey, *pKey))
+    KeyInsertResult result;
+    if (KeyLess(static_cast<KeyRBNode*>(pInsertAfter)->mValue.mKey, value.mKey))
     {
-        RBTreeDoInsertValueImpl(pTree, pNode, false, *pKey, 0);
-        *ppOutNode = pNode;
-        return pNode;
+        result.first  = DoInsertValueImpl(pNode, &value, false).mpNode;
+        result.second = true;
+        return result;
     }
 
-    *ppOutNode = pInsertAfter;
-    return pInsertAfter;
+    result.first  = pInsertAfter;
+    result.second = false;
+    return result;
 }
 }}  // namespace EA::ResourceMan
 
@@ -1339,9 +1311,10 @@ void DatabaseDirectoryFiles::DoCreateNode(const Key* pKey, const wchar_t* pName,
 
 // @ 0x008d77a0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles::AddFileRecord(const Key& key, const wchar_t* pFileName, int nHighTime, int nLowTime, int* pOutProc)
+int DatabaseDirectoryFiles::AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pChanged)
 {
     wchar_t directory[260];
+    wchar_t fullPath[260];
 
     EA::IO::FilePath filePath(pFileName);
     const wchar_t* pExt = filePath.GetExtension();
@@ -1352,47 +1325,47 @@ bool DatabaseDirectoryFiles::AddFileRecord(const Key& key, const wchar_t* pFileN
     if (_wcsicmp(directory, L"DDFList") == 0)
         return false;
 
-    RecordOpenResult newKeyResult;
-    if (!OpenRecord(directory, const_cast<wchar_t*>(pExt), const_cast<wchar_t*>(pFileName), &newKeyResult))
+    RecordOpenResult result;
+    if (!OpenRecord(directory, const_cast<wchar_t*>(pExt), const_cast<wchar_t*>(pFileName), &result))
         return false;
-
-    Key mapKey = key;
+    const Key* pKey = reinterpret_cast<const Key*>(&result);
 
     mMutex.Lock(kTimeoutNone);
 
-    RBNode* pFound = RBTreeFindNode(&mRecordDataMap, mapKey);
+    RBNode* pFound;
+    mRecordDataMap.Find(&pFound, pKey);
+    EA::IO::ConcatenatePathComponents(fullPath, msDirectory.mpBegin, pFileName);
 
     bool bChanged = false;
+    uint64_t nTime = static_cast<uint64_t>(nWriteTime);
     if (pFound == &mRecordDataMap.mAnchor)
     {
-        DoCreateNode(&mapKey, 0, 0, 0, 0);
+        if (nTime == 0)
+            nTime = EA::IO::File::GetTime(fullPath, 2);
+        DoCreateNode(pKey, pFileName, static_cast<uint32_t>(nTime), static_cast<uint32_t>(nTime >> 32), 0);
         if (mpManager != 0)
         {
-            typedef void (__thiscall* NotifyFn)(Manager*, const Key*);
+            typedef void (__thiscall* NotifyFn)(Manager*, const Key*, const wchar_t*);
             NotifyFn* vtbl = *static_cast<NotifyFn**>(static_cast<void*>(mpManager));
-            if (vtbl[0x80 / 4])
-                vtbl[0x80 / 4](mpManager, &mapKey);
+            vtbl[0x80 / 4](mpManager, pKey, pFileName);
         }
+        bChanged = true;
+        if (pChanged != 0)
+            pChanged->push_back(*pKey);
     }
     else
     {
-        if (nHighTime != 0 || nLowTime != 0)
+        if (nTime == 0)
+            nTime = EA::IO::File::GetTime(fullPath, 2);
+        DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pFound)->mValue.mValue;
+        if (pValue->mFileTime != nTime)
         {
-            DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pFound)->mValue.mValue;
-            if (pValue->mnTimeHigh == static_cast<uint32_t>(nHighTime) &&
-                pValue->mnTimeLow  == static_cast<uint32_t>(nLowTime))
-            {
-                mMutex.Unlock();
-                return false;
-            }
-            pValue->mnTimeHigh = static_cast<uint32_t>(nHighTime);
-            pValue->mnTimeLow  = static_cast<uint32_t>(nLowTime);
+            pValue->mFileTime = nTime;
+            bChanged = true;
+            if (pChanged != 0)
+                pChanged->push_back(*pKey);
         }
     }
-
-    bChanged = true;
-    if (pOutProc != 0)
-        *pOutProc = 1;
 
     mMutex.Unlock();
     return bChanged;
@@ -1479,7 +1452,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
             iter.Read(msDirectory.mpBegin, &entries, 0, 2, 0x100000, true);
 
         for (DirDequeIter_008d7960 it = entries.begin(), itEnd = entries.end(); it != itEnd; ++it)
-            nUpdated += AddFileRecord((*it).mName.mpBegin, (*it).mTimes[1], nFlags);
+            nUpdated += AddFileRecord((*it).mName.mpBegin, (*it).mTimes[1], reinterpret_cast<KeyVector_008d7a70*>(nFlags));
     }
 
     return nUpdated;

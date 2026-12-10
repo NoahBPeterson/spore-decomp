@@ -549,9 +549,9 @@ struct CSSTokenReader {
     bool    MatchAscii(const char* s);                                        // 0x008f3480
     template <int> bool MatchAscii(const char* s);                            // 0x008f3480
     bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
-    int     SkipToSemicolonOrBrace();                                         // 0x008f35d0
+    int     SkipToSemicolonOrBrace(const void* unused);                       // 0x008f35d0 (the argument is ignored)
     template <class Pred>
-    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
+    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0 (retail call sites pass a reference)
     bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
     template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
     void    SkipLine();                                                       // 0x008f36c0
@@ -1357,7 +1357,7 @@ const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end, 
 }
 
 // @ 0x008f35d0
-int CSSTokenReader::SkipToSemicolonOrBrace()
+int CSSTokenReader::SkipToSemicolonOrBrace(const void*)
 {
     wchar_t* p = mpScanPos;
     for (;;) {

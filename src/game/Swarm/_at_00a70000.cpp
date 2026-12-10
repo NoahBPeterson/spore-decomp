@@ -73,7 +73,6 @@ struct cMapInfo {
     void   SetPoint(int idx, uint32_t a, uint32_t b);        // 0x00a75340
 
     Vec4   UnpackColor(int packed, uint32_t a);  // 0x00a754f0
-    int    ClassifyOrientation(const float* n, int* out);    // 0x00a75560
 
     void   SetVec3(float* out, uint32_t a);                  // 0x00a756a0 (stdcall)
     float* MulScale(float* out, float* s);                   // 0x00a756d0
@@ -822,9 +821,13 @@ Vec4 cMapInfo::UnpackColor(int packed, uint32_t a)
 }
 }}  // namespace EA::Swarm
 
+extern const float DAT_01471064;   // 0.5f
+extern const float DAT_01485378;   // 0.0f
+extern const float DAT_01485720;   // 1.0f
+
 // @ 0x00a75560
 namespace EA { namespace Swarm {
-int cMapInfo::ClassifyOrientation(const float* n, int* out)
+int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv)
 {
     float ax = n[0], ay = n[1], az = n[2];
     float aax = ax < 0 ? -ax : ax;
@@ -832,29 +835,28 @@ int cMapInfo::ClassifyOrientation(const float* n, int* out)
     float aaz = az < 0 ? -az : az;
     float u, v;
     int cls;
-    if (aaz >= aay && aaz >= aax) {
-        u = -ax / az;
+    if (aaz >= aax && aaz >= aay) {
+        u = -(ax / az);
         v = ay / aaz;
-        if (az < 0.0f) {
-            *out = 2;
-        } else {
-            *out = 0;
-        }
+        cls = (az < DAT_01485378) ? 2 : 0;
+        *out = cls;
     } else if (aay >= aax) {
-        u = -ax / aay;
+        u = ax / aay;
         v = az / ay;
-        cls = (ay < 0.0f) ? 1 : 3;
+        cls = (ay < DAT_01485378) ? 1 : 3;
         *out = cls;
     } else {
-        u = -az / ax;
-        v = ay / aax;
-        cls = (ax < 0.0f) ? 5 : 4;
+        u = az / aax;
+        v = ay / ax;
+        cls = (ax < DAT_01485378) ? 5 : 4;
         *out = cls;
         if (cls == 4) {
             u = -u;
             v = -v;
         }
     }
+    *pu = (u + DAT_01485720) * DAT_01471064;
+    *pv = (v + DAT_01485720) * DAT_01471064;
     return cls;
 }
 }}  // namespace EA::Swarm
