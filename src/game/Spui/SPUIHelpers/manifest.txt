@@ -74,3 +74,6 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?Create@SFV@@QAE_NH_NI@Z  0082a140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_CreateRolloverFrame@@YAPAUUIWindowInterface@@PB_WMMMMPAPAU1@DHMI@Z  008093b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?SPUIHelpers_UpdateRolloverFrame@@YA_NPAUUIWindowInterface@@MMMM_NM@Z  00808d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SetWindowAlpha@SPUIHelpers@@YAXPAVIWindow@UTFWin@EA@@M@Z  00804fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SetWindowAreaToParent@@YAXPAUUIWindowInterface@@@Z  00806bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?InitButtonWindow@@YAXPAUcButtonWin@@HHPAUUIPoint@@PAUUIWindowInterface@@@Z  00806610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
