@@ -34,6 +34,8 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 int FUN_00bef920(int);  // 0x00bef920
 using SP::cVarListSerializer;
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 using EA::IO::IStream;
 
 extern "C" void _ReadWriteBarrier();
@@ -173,12 +175,7 @@ struct StarRec
     int            mPad10C;     // +0x10c
     int            mSubType;    // +0x110
 };
-struct RandomLCG
-{
-    unsigned RandomUint32Uniform(unsigned a, unsigned b = 0);
-};
 extern Vector3 g_starPos;                       // 0x01688890
-extern RandomLCG g_random;                      // 0x01601760
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 struct cEmpireRef                           // object reachable through SimCtx+0xd4
 {
@@ -356,7 +353,6 @@ struct SurfacePlacement
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern Vector3 g_starPos;                       // 0x01688890
-extern RandomLCG g_random;                      // 0x01601760
 
 // ---- items of slice s00ba0770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool         g_bFillRegions;    // 0x168888c
@@ -996,10 +992,6 @@ struct GameObj {
   int  Kind2(int a);                // 0xbbaa60
   bool Match(void* arg);            // 0xbbaa80
 };
-struct Rng {
-  double Next();        // 0x9360d0 RandomDoubleUniform
-  unsigned NextU(unsigned n); // 0xa68fb0 RandomUint32Uniform
-};
 struct IWriter {
 virtual void s0();
 virtual void s1();
@@ -1158,10 +1150,7 @@ struct TwoArrayOwner {
     void* mp34;                 // +0x34
     void Free();                // 0x00ba8220
 };
-struct RandomLCG_s00ba_7720 { void* vtbl; };
-double RandomDoubleUniform(RandomLCG_s00ba_7720* r);    // 0x009360d0
 void*  FUN_0059aed0(void* a, void* b, void* c);// 0x0059aed0
-extern RandomLCG_s00ba_7720 g_sMathRandom;              // 0x01601760
 // ---- items of slice s00ba7720 end
 
 // ---- items of slice s00ba8830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1273,19 +1262,6 @@ struct StarBody {
     int      mn194;                           // +0x194
 };
 typedef WStr* (__cdecl* GetWStrFn)(void*);
-namespace EA {
-namespace Random {
-class RandomLinearCongruential_s00ba_8830 {
-public:
-    double RandomDoubleUniform();   // 0x009360d0
-};
-}
-}
-namespace SP {
- extern EA::Random::RandomLinearCongruential_s00ba_8830 sMathRandom; 
-}
-struct VRandom { double RandomDoubleUniform(); };
-extern VRandom sMathRandom;   // 0x16... _sMathRandom
 static const float kAxisX[3] = { 1.0f, 0.0f, 0.0f };   // 0x156c52c
 static const float kAxisZ[3] = { 0.0f, 0.0f, 1.0f };   // 0x156c538
 static const float kfDegToRad = 0.017453292f;   // 0x1465eb0
@@ -1620,7 +1596,7 @@ void FUN_00ba0080(SimCtx* ctx)
                 city->SetSize(size);
                 city->SetPosition(star->mpShape->GetPosition());
                 int economy = ctx->GetCityEconomy();
-                unsigned s = (economy == 5) ? 0 : g_random.RandomUint32Uniform(3);
+                unsigned s = (economy == 5) ? 0 : sMathRandom.RandomUint32Uniform(3);
                 city->SetStyle(FUN_00bef920(s));
             }
         }
@@ -1694,7 +1670,7 @@ void FUN_00ba0080(SimCtx* ctx)
         pos[1] = 600.0f;
         pos[2] = 0.0f;
         city->SetPosition(pos);
-        city->SetStyle(FUN_00bef920(g_random.RandomUint32Uniform(3)));
+        city->SetStyle(FUN_00bef920(sMathRandom.RandomUint32Uniform(3)));
         if (prop != 0)
             ((iRefCounted*)prop)->Release();
     }
@@ -3280,7 +3256,7 @@ int FUN_00ba6ab0(unsigned* flags)
   if ((f >> 1) & 1) n++;
   if ((f >> 2) & 1) n++;
   if ((f >> 3) & 1) n++;
-  int pick = (n > 1) ? (int)((Rng*)0x1601760)->NextU((unsigned)n) : 0;
+  int pick = (n > 1) ? (int)sMathRandom.RandomUint32Uniform((unsigned)n) : 0;
   f = *flags;
   if (f & 1) { if (pick == 0) return 0; --pick; }
   if (f & 2) { if (pick == 0) return 1; --pick; }
@@ -3477,7 +3453,7 @@ int FUN_00ba7320(int* vec)
   if (p == e) return (int)((int)e - (int)p) >> 2;
   for (; p != e; ++p) total += (double)*p;
   if (total <= 0.0) return (int)((int)e - (int)(int*)vec[0]) >> 2;
-  double r = ((Rng*)0x1601760)->Next() * total;
+  double r = sMathRandom.RandomDoubleUniform() * total;
   if (r < total) {
     double acc = 0.0;
     int idx = 0;
@@ -3992,8 +3968,8 @@ void ElemCSortHeap(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, cons
 // @ 0x00ba8650
 float* RandomConeDirection(float* out, float spread)
 {
-    float r1 = DAT_01689c4c * (float)RandomDoubleUniform(&g_sMathRandom);
-    float a = (float)RandomDoubleUniform(&g_sMathRandom) * spread * 0.5f;
+    float r1 = DAT_01689c4c * (float)sMathRandom.RandomDoubleUniform();
+    float a = (float)sMathRandom.RandomDoubleUniform() * spread * 0.5f;
     float b = r1 * DAT_01471064;
 
     float sinA = sinf(a);
@@ -4105,12 +4081,12 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     // Split the requested feature amount between p4 and p5.
     float feat = p5 - p4;
     if (feat > 0.0f) {
-        float t = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)feat);
+        float t = (float)(sMathRandom.RandomDoubleUniform() * (double)feat);
         if (t > feat) t = feat;
         if (t < 0.0f) t = 0.0f;
         float rem = feat - t;
         if (rem > 0.0f) {
-            float t2 = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)rem);
+            float t2 = (float)(sMathRandom.RandomDoubleUniform() * (double)rem);
             if (t2 >= rem) t2 = rem;
             if (t2 < 0.0f) t2 = 0.0f;
             p4 += t2;
@@ -4125,10 +4101,10 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     incl *= kfDegToRad;
 
     // Random full turn, then a spin angle uniformly inside [-incl, incl].
-    float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
+    float turn = (float)(sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
     float lo = -incl;
     float hi = incl;
-    float spin = (float)(SP::sMathRandom.RandomDoubleUniform() * ((double)hi - (double)lo) + (double)lo);
+    float spin = (float)(sMathRandom.RandomDoubleUniform() * ((double)hi - (double)lo) + (double)lo);
     if (spin >= hi) spin = hi;
     else if (spin < lo) spin = lo;
     float half1 = spin * kfHalf;
