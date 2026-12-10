@@ -134,4 +134,3 @@ extern "C" int __cdecl FUN_00b00220(void)
     }
     return (int)(t1006);
 }
-
