@@ -1893,6 +1893,7 @@ struct NounMgr {
     void*    __thiscall GetAvatar();                       // 0x00b1fdb0
     void*    __thiscall GetCurrentTerrainSphere();         // 0x00f67d90
     NounVec_s00d3_f9e0* __thiscall GetGameDataVector(int a, int b, int c, int d, int e); // 0x00b21340
+    NounVec_s00d3_f9e0* __thiscall FUN_00bc0710();         // 0x00bc0710
 };
 struct TriggerMgr {
     char pad0[0x2c];
@@ -1910,7 +1911,7 @@ struct Scenario {
 
     void __thiscall StartDeathCutScreen(int tag);        // 0x00d38e60
     bool __thiscall EvalTrigger(int event, int* ctx);    // 0x00d400e0
-    int  __thiscall EvaluateEvent(float dt);             // 0x00d40230
+    bool __thiscall EvaluateEvent(float dt);             // 0x00d40230 (ret 4)
     int  __thiscall Finish();                            // 0x00d40640
 };
 // ---- items of slice s00d3f9e0 end
@@ -2128,7 +2129,11 @@ public:
 };
 extern cMinimapWin* g_minimap;                                        // 0x0169e3e4
 struct cPropList;
-struct cStrategy { char pad[0xb4]; cPropList* mpProps; };
+struct cStrategy {
+    char pad[0xb4];
+    cPropList* mpProps;
+    void __thiscall CalcVisiblePosition(V3* pOut, const V3* pPos);   // 0x00d3b0c0 (ret 8)
+};
 extern cStrategy* g_strategy;                                         // 0x0169e294
 extern float __cdecl GetPropertyT_float(cPropList* p, uint32_t id, float def);   // 0x004e1c70
 struct cGameDataResult { uint32_t pad0; void** mpBegin; void** mpEnd; };
@@ -6475,32 +6480,47 @@ bool Scenario::EvalTrigger(int event, int* ctx)
     return true;
 }
 
+struct cEditorSpeciesMgr {
+    void __thiscall GetAvatarProfile();                  // 0x004df420
+};
+struct cNestObj {
+    char __thiscall CanSpawn();                          // 0x00c6aa50
+};
+struct cTransformMsgInit : TransformMsg {
+    cTransformMsgInit();                                 // 0x00434040
+};
+extern "C" void* __cdecl FUN_0059c190(void* pOut, void* pQuat);   // 0x0059c190 Matrix3FromQuaternion
+extern float kScenarioNestTimer;                         // 0x01486110
+extern float kFltMaxScenario;                            // 0x0147aaa8
+extern float kNestPositionT;                             // 0x014853bc
+typedef void* (__thiscall* TFnPosT)(void*, float);       // vtable +0x2c with a time argument
+
 // @ 0x00d40230
-int Scenario::EvaluateEvent(float dt)
+bool Scenario::EvaluateEvent(float dt)
 {
-    void* av = SP_NounManager()->GetAvatar();
+    char* av = (char*)SP_NounManager()->GetAvatar();
     if (av == 0) {
         ((TFnV)VT(this, 0x14))(this);
-        return 0;
+        return false;
     }
 
     if (this->miState == 1) {
-        if ((*(unsigned*)((char*)av + 0x110) & 0x100) == 0 &&
-            *(int*)(*(int*)((char*)av + 0xb4c) + 0x1d8) != 0x03845d9d) {
+        if ((*(unsigned*)(av + 0x110) & 0x100) == 0 &&
+            *(int*)(*(int*)(av + 0xb4c) + 0x1d8) != 0x03845d9d) {
             this->StartDeathCutScreen(this->miTag);
 
             SP_NounManager()->GetAvatar();
             float prop = 1.0f;
-            FUN_0040cf10(*(void**)(0x0169e294 + 0xb4), 0x57ae947d, &prop);
+            FUN_0040cf10((void*)g_strategy->mpProps, 0x57ae947d, &prop);
             float t = FUN_00d2e350() * prop;
             FUN_00d2e480(t);
 
-            void* sphere = SP_NounManager()->GetCurrentTerrainSphere();
-            float one = *(float*)0x01485720;               // 1.0f
-            FUN_0040cf10(*(void**)(0x0169e294 + 0xb4), 0x98c83c48, &one);
-            float cur = *(float*)((char*)sphere + 0x10f0);
-            float d = FUN_011e08c2(one);
-            *(float*)((char*)sphere + 0x10f0) = cur - d;
+            char* sphere = (char*)SP_NounManager()->GetCurrentTerrainSphere();
+            float one = kRealOne;
+            FUN_0040cf10((void*)g_strategy->mpProps, 0x98c83c48, &one);
+            float step = (kRealOne > one) ? kRealOne : one;
+            float cur = *(float*)(sphere + 0x10f0);
+            *(float*)(sphere + 0x10f0) = cur - fmodf(cur, step);
         }
     } else if (this->miState == 2) {
         TriggerMgr* tm = SP_GetTriggerMgr();
@@ -6514,88 +6534,80 @@ int Scenario::EvaluateEvent(float dt)
 
     int st = ((TFnI)VT(av, 0xa4))(av);
     if ((unsigned)(st - 4) <= 1) {
-        float old = this->mfTimer;
-        this->mfTimer = old - dt;
-        if (old - dt < 0.0f) {
-            this->mfTimer = *(float*)0x01486110;           // 5.0f
+        float timer = this->mfTimer - dt;
+        this->mfTimer = timer;
+        if (0.0f < timer) {
+            this->mfTimer = kScenarioNestTimer;
 
-            V3* from = (V3*)((TFnPU)VT((char*)av + 0xc0, 0x2c))((char*)av + 0xc0);
-            float best = *(float*)0x0147aaa8;              // FLT_MAX
-            float bestObj = 0.0f;
-            void* setting = FUN_00401090();
-            ((TC_V)0x004df420)(setting);
-            NounVec_s00d3_f9e0* vec = (NounVec_s00d3_f9e0*)((TC_P)0x00bc0710)(SP_NounManager());
+            V3* from = (V3*)((TFnPU)VT(av + 0xc0, 0x2c))(av + 0xc0);
+            float best = kFltMaxScenario;
+            char* bestNest = 0;
+            ((cEditorSpeciesMgr*)FUN_00401090())->GetAvatarProfile();
+            NounVec_s00d3_f9e0* vec = SP_NounManager()->FUN_00bc0710();
             void** it = vec->mpBegin;
             void** end = vec->mpEnd;
-            if (it != end) {
-                do {
-                    char* n = (char*)*it;
-                    if (n[0xa9] != 0) {
-                        V3* p = (V3*)((TFnPU)VT(n + 0x34, 0x2c))(n + 0x34);
-                        float dx = from->x - p->x;
-                        float dy = from->y - p->y;
-                        float dz = from->z - p->z;
-                        float d2 = (dz * dz + dy * dy) + dx * dx;
-                        if (d2 < best && ((TC_I)0x00c6aa50)(n) != 0) {
-                            best = d2;
-                            bestObj = (float)(size_t)n;
-                        }
+            for (; it != end; ++it) {
+                char* n = (char*)*it;
+                if (n[0xa9] != 0) {
+                    V3* p = (V3*)((TFnPU)VT(n + 0x34, 0x2c))(n + 0x34);
+                    float dx = from->x - p->x;
+                    float dy = from->y - p->y;
+                    float dz = from->z - p->z;
+                    float d2 = (dz * dz + dy * dy) + dx * dx;
+                    if (best > d2 && ((cNestObj*)n)->CanSpawn() != 0) {
+                        best = d2;
+                        bestNest = n;
                     }
-                    ++it;
-                } while (it != end);
+                }
+            }
 
-                if (bestObj != 0.0f) {
-                    char* target = (char*)(size_t)bestObj;
-                    TransformMsg msg;
-                    ((TC_V)0x00434040)(&msg);
+            if (bestNest != 0) {
+                cTransformMsgInit msg;
+                char* sub = bestNest + 0x34;
+                V3 visible;
+                g_strategy->CalcVisiblePosition(&visible, (const V3*)((TFnPosT)VT(sub, 0x2c))(sub, kNestPositionT));
+                msg.mTranslation = visible;
+                msg.mFlags0 |= 4;
+                msg.mCount0 += 1;
 
-                    V3* tpos = (V3*)((TFnPU)VT(target + 0x34, 0x2c))(target + 0x34);
-                    ((TC_VPP)0x00d3b0c0)((void*)0x0169e294, &msg.mTranslation, tpos);
+                void* rot = ((TFnPU)VT(sub, 0x30))(sub);
+                M33 rotation;
+                void* m = FUN_0059c190(&rotation, rot);
+                msg.mRotation = *(M33*)m;
+                msg.mFlags1 |= 2;
+                msg.mCount1 += 1;
 
-                    msg.mFlags0 |= 4;
-                    msg.mCount0 += 1;
+                if (this->mpEffect != 0) {
+                    ((TFnVP)VT(this->mpEffect, 0x18))(this->mpEffect, &msg);
+                    return true;
+                }
 
-                    void* rot = ((TFnPU)VT(target + 0x34, 0x30))(target + 0x34);
-                    void* m = ((TC_PP)0x0059c190)(&msg.mRotation, rot);
-                    for (int k = 0; k < 9; ++k)
-                        msg.mRotation.m[k] = ((float*)m)[k];
-
-                    msg.mFlags1 |= 2;
-                    msg.mCount1 += 1;
-
-                    if (this->mpEffect != 0) {
-                        ((TFnVP)VT(this->mpEffect, 0x18))(this->mpEffect, &msg);
-                        return 1;
-                    }
-
-                    int flag = *(int*)(*(int*)((char*)av + 0xb20) + 0x618);
-                    void* fx = SP_EffectsManager();
-                    if (this->mpEffect != 0) {
-                        void* oldFx = this->mpEffect;
-                        this->mpEffect = 0;
-                        ((TFnV)VT(oldFx, 4))(oldFx);
-                    }
-                    int effectId = (-(int)(flag == 0) & 0x8c9af24f) + 0xbed2ad51;
-                    int ok = ((TFnIIP)VT(fx, 0x2c))(fx, effectId, 0, &this->mpEffect);
-                    if (ok != 0) {
-                        ((TFnVIP)VT(this->mpEffect, 0x44))(this->mpEffect, 5,
-                                                           (char*)av + 0xb20 + 0x4ec, 3);
-                        ((TFnVP)VT(this->mpEffect, 0x18))(this->mpEffect, &msg);
-                        ((TFnVI)VT(this->mpEffect, 8))(this->mpEffect, 0);
-                        return 1;
-                    }
+                int bNoHat = (*(int*)(*(int*)(av + 0xb20) + 0x618) == 0);
+                void* fx = SP_EffectsManager();
+                if (this->mpEffect != 0) {
+                    void* oldFx = this->mpEffect;
+                    this->mpEffect = 0;
+                    ((TFnV)VT(oldFx, 4))(oldFx);
+                }
+                int effectId = (-bNoHat & 0x8c9af24f) + 0xbed2ad51;
+                if (((TFnIIP)VT(fx, 0x2c))(fx, effectId, 0, &this->mpEffect) != 0) {
+                    ((TFnVIP)VT(this->mpEffect, 0x44))(this->mpEffect, 5, av + 0xb20 + 0x4ec, 3);
+                    ((TFnVP)VT(this->mpEffect, 0x18))(this->mpEffect, &msg);
+                    ((TFnVI)VT(this->mpEffect, 8))(this->mpEffect, 0);
+                    return true;
                 }
             }
         }
     } else if (this->mpEffect != 0) {
         void* oldFx = this->mpEffect;
         ((TFnVI)VT(oldFx, 0xc))(oldFx, 1);
-        if (this->mpEffect != 0) {
+        void* cur = this->mpEffect;
+        if (cur != 0) {
             this->mpEffect = 0;
-            ((TFnV)VT(oldFx, 4))(oldFx);
+            ((TFnV)VT(cur, 4))(cur);
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d40640
