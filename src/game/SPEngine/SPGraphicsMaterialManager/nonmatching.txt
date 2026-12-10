@@ -5,17 +5,16 @@
 006e5bd0 156 ShaderState::Reset complete; erase loop is strength-reduced in mine, original keeps separate src/dst increments flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2
 0070e4e0 123 graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
 0070e5e0 88 regalloc: graphics resource release; fine register/order differences. Retail builds an 8-byte frame from `self` and `n` locals, `lea esi,[eax+0x88]`, and reloads `*(void***)g_device` in each branch (a local vt/dev does not reproduce it); no 8-byte npad. c2force: `slot _n$ -8` and `scratch t256 ecx` refused, 2 of 4 directives applied -> FAIL
-0070eac0 39 fill with atomic refcount; deferred-release shape differs
+0070eac0 4 schedule: fill with atomic refcount (interlocked add, clamped release); the compiler merges the two final xadd tails
 0070eea0 128 SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070efa0 146 SP::cMaterialManager::ReadShaders; io/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070f8c0 176 SP::cMaterialManager::HasMaterial; map/mutex register shape differs
-007101f0 123 hash_map<uint32_t,T>::operator[]; equiv FAIL (5/5 inputs mismatched: ours faults at a bad address, guessed helper roles); EH frame/locals and insert-return shape not reproduced
-007102b0 123 hash_map<uint32_t,T>::operator[] second instantiation; equiv FAIL (5/5 inputs mismatched: ours faults, guessed helper roles); same shape mismatch
-007106d0 114 other: vector::assign(first,last); helper roles (ReallocRef/copy/move) guessed, slot order off. Retail's DAG order (cmp edi,ecx/jbe before the realloc, count re-read after the copy) cannot be produced from source; the second param of ReallocRef/DestroyRange0 is an implicit 0 in retail (no xor edx,edx), retail's out param is `&n`, and retail's final order (begin, end, capacity) is unreachable. The first test is `mpBegin != mpCapacity` and the second has no test, only the `cmp type,0x13` guard, with the free test folded into the same je at the copy site; a 4-byte size local (size_t/uint32_t/ptrdiff_t/int32_t, `/4` and `>>2`) always emits `jae xor edx,edx`. Variants tried: ptrdiff/int32 n, uint32_t*/ptrdiff_t diff, self_match, move-out expression, cast call sites, pOld begin/dst locals, empty-branch reorder. c2force: 1 scratch directive, forced 186 vs 190 -> FAIL
-00711070 63 vector::resize(uint32_t); inlined resize(n,value) / DoInsertValues call shape not reproduced
-007110f0 63 vector::resize(uint32_t) second instantiation; same shape mismatch
-00711220 69 vector::resize(uint32_t); inlined resize(n,value_type()) call shape and slot order not reproduced
-00711400 69 cMaterialManager::GetTexturesFromMaterial; atomic AutoRefCount assignment dance not reproduced
+007101f0 16 other: hash_map<uint32_t,AutoRef>::operator[] rewritten as find (0x645ed0) + insert (0x70f5a0) with a value-initialised pair; EH frame/locals differ
+007102b0 16 other: hash_map<uint32_t,AutoRef>::operator[] second instantiation; same shape as 0x007101f0
+007106d0 4 regalloc: vector::assign(first,last) rewritten with retail callees (FUN_00710190 realloc, DestroyRange, FUN_006f43e0 copy, FUN_0070ea70 uninitialized copy) and signed sar counts; register choice and final store order differ
+00711070 54 other: vector::resize(uint32_t) calls InsertA (0x70fb00) / Shrink (0x70fa60) as members like retail; the EH frame retail wraps around it is missing
+007110f0 54 other: vector::resize(uint32_t) second instantiation (InsertB 0x70fd50, Shrink 0x70fab0); same EH frame difference
+00711220 49 other: vector::resize(uint32_t) calls InsertAtom (0x70ffa0) / FUN_006f43e0 + DestroyRange like retail; the EH frame retail wraps around it is missing
 00711630 104 cMaterialManager::GetExternalReferenceKeys; Key temp/loop counter live in memory in original (frame 4 bytes larger) [equiv: WEAK]
 00711780 737 cMaterialManager::ReadMaterials; complete (all paths), register allocation/block layout differs [equiv: WEAK]
 00711b80 3 frame: cMaterialManager::UnregisterArenaContents; the ExportDesc zero-init order differs and retail's frame is 8 bytes narrower (0x48 vs ours 0x50, plus /GS). Retail's ExportDesc ctor takes its 8-byte arg in a stack slot, so retail calls the 9-arg operator new(size,align,a,b,c,d,e): the pair it pushes (0xc2e4e0, 0x6c0fa0) is not the operator-new pair we pass, and 0x11e0b85/0x11e0b22 are the SubDesc ctor/dtor thunks. Ruled out: guard after the arena cast, inline zero-init, `self` local for the hash, arena/pa local. Setting the real 9-arg operator-new overloads and ExportDesc ctor is needed first.
