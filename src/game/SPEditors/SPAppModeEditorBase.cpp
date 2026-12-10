@@ -6277,10 +6277,15 @@ namespace SP {
 struct TutorialShownMap {
     struct iterator { void* mpNode; };
     uint32_t mCompare;                      // +0x00 (+0x454 in the editor)
-    char mAnchor[0x10];                     // +0x04 (+0x458)
+    eastl::rbtree_node_base mAnchor;        // +0x04 (+0x458)
     iterator find(const uint32_t& key);                               // @ 0xe5c780
     bool& operator[](const uint32_t& key);                            // @ 0x5841b0
-    bool IsEnd(const iterator& it) { return it.mpNode == (void*)mAnchor; }
+    struct Node : eastl::rbtree_node_base { eastl::pair<const uint32_t, bool> mValue; };
+    struct Iterator { Node* mpNode; };
+    struct InsertResult { Iterator first; bool second; };
+    struct TrueType {};
+    InsertResult DoInsertValue(Iterator position, const eastl::pair<const uint32_t, bool>& value, TrueType tag);   // @ 0x006432d0
+    bool IsEnd(const iterator& it) { return it.mpNode == (void*)&mAnchor; }
 };
 }
 namespace SP {
@@ -12020,9 +12025,27 @@ void cIntVec::Resize(uint32_t n)
     Erase(begin + n, end);
 }
 
-// @ 0x005841b0
-void FUN_005841b0()
-{}
+// @ 0x005841b0 ??ATutorialShownMap@SP@@QAEAA_NABI@Z
+bool& SP::TutorialShownMap::operator[](const uint32_t& key)
+{
+    Node* hint = (Node*)&mAnchor;
+    Node* node = (Node*)mAnchor.mpNodeParent;
+    while (node) {
+        if (node->mValue.first < key) {
+            node = (Node*)node->mpNodeRight;
+        } else {
+            hint = node;
+            node = (Node*)node->mpNodeLeft;
+        }
+    }
+    if (hint == (Node*)&mAnchor || key < hint->mValue.first) {
+        eastl::pair<const uint32_t, bool> value = { key, false };
+        Iterator position = { hint };
+        InsertResult result = DoInsertValue(position, value, TrueType());
+        return result.first.mpNode->mValue.second;
+    }
+    return hint->mValue.second;
+}
 
 // @ 0x00584230
 void FUN_00584230()
