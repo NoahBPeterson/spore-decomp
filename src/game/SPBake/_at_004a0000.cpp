@@ -1026,7 +1026,7 @@ void cSPEditorModel_s004a_d550::SetBBoxesOverride(const vector_s004a_d550<cSPBou
 
 // @ 0x004adc60
 namespace SP {
-uint32_t cSPEditorModel_s004a_d550::GetSkinEffect(int i)
+unsigned int cSPEditorModel::GetSkinEffect(unsigned int i) const
 {
     return mSkinEffects[i];
 }
@@ -1034,7 +1034,7 @@ uint32_t cSPEditorModel_s004a_d550::GetSkinEffect(int i)
 
 // @ 0x004adc80
 namespace SP {
-uint32_t cSPEditorModel_s004a_d550::GetSkinEffectSeed(int i)
+unsigned int cSPEditorModel::GetSkinEffectSeed(unsigned int i) const
 {
     return mSkinEffectSeeds[i];
 }
@@ -1050,7 +1050,7 @@ cSPColorRGB cSPEditorModel::GetSkinColor(unsigned int i) const
 
 // @ 0x004adcf0
 namespace SP {
-void cSPEditorModel_s004a_d550::SetSkinEffect(int i, uint32_t effect)
+void cSPEditorModel::SetSkinEffect(unsigned int i, unsigned int effect)
 {
     mSkinEffects[i] = effect;
 }
@@ -1058,7 +1058,7 @@ void cSPEditorModel_s004a_d550::SetSkinEffect(int i, uint32_t effect)
 
 // @ 0x004add10
 namespace SP {
-void cSPEditorModel_s004a_d550::SetSkinEffectSeed(int i, uint32_t seed)
+void cSPEditorModel::SetSkinEffectSeed(unsigned int i, unsigned int seed)
 {
     mSkinEffectSeeds[i] = seed;
 }
@@ -1066,7 +1066,7 @@ void cSPEditorModel_s004a_d550::SetSkinEffectSeed(int i, uint32_t seed)
 
 // @ 0x004add30
 namespace SP {
-void cSPEditorModel_s004a_d550::SetSkinColor(int i, cSPColorRGB_s004a_d550 color)
+void cSPEditorModel::SetSkinColor(unsigned int i, cSPColorRGB color)
 {
     mSkinColors[i] = color;
 }
