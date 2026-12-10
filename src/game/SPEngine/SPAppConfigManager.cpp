@@ -189,6 +189,7 @@ struct AutoRefVecView {
     AutoRef* mpEnd;
     AutoRef* mpCap;
     AutoRef mInline[4];
+    void DoAssignFromIterator(AutoRef* first, AutoRef* last);   // @ 0x007c9fa0
     void InsertOne(AutoRef* pos, AutoRef* value);               // @ 0x007c9dc0
 };
 
@@ -2008,6 +2009,33 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 }
 
 
+// @ 0x007c9fa0
+void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
+{
+    AutoRef* b = mpBegin;
+    int n = (int)(last - first);
+    if (n > (int)(mpCap - b)) {
+        AutoRef* nb = (AutoRef*)VecAllocGrow(n, first, last);
+        VecDestroyRange16(b, mpEnd);
+        if (b != 0 && b != mInline)
+            EA_Free(b);
+        mpBegin = nb;
+        mpEnd = nb + n;
+        mpCap = nb + n;
+        return;
+    }
+    if (n <= (int)(mpEnd - b)) {
+        AutoRef* e = (AutoRef*)VecCopyImpl(first, last, b);
+        VecDestroyRange16(e, mpEnd);
+        mpEnd = e;
+        return;
+    }
+    AutoRef* mid = first + (mpEnd - b);
+    VecCopyImpl(first, mid, b);
+    VecUninitCopy(0, mid, last, mpEnd, 0);
+    mpEnd = mpBegin + n;
+}
+
 // @ 0x007ca060
 PairVec& PairVec::operator=(const PairVec& x)
 {
@@ -2766,5 +2794,3 @@ void SP::cConfigManager::ParseConfigFile()
     cmdLine.fini();
 }
 
-// @ 0x007c9fa0 ??$DoAssignFromIterator@PBU?$RefPtr@UPropList@@@@@?$EastlVector@U?$RefPtr@UPropList@@@@V?$EastlFixedVectorAllocator@$03$03$03$0A@$00@@@@QAEXPBU?$RefPtr@UPropList@@@@0Urandom_access_iterator_tag@std@@@Z
-template void PropFixVec::base_type::DoAssignFromIterator<const RefPtr<PropList>*>(const RefPtr<PropList>*, const RefPtr<PropList>*, std::random_access_iterator_tag);
