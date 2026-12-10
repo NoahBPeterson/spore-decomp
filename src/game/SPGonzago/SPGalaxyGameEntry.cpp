@@ -14,6 +14,7 @@ extern "C" char g_1667bae[];
 
 #include "sse_helpers.h"
 #include "game/types.h"
+#include "cSPUILayoutManager.h"
 #include "SP/cString.h"
 #include "EA/DateTime/DateTime.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -4392,7 +4393,7 @@ struct cModelSetup {
     void Setup();
 };
 void* __cdecl WindowManager();                                                                   // 0x0067caa0
-void* __cdecl GetLayoutManager();                                                                // 0x00805070
+cSPUILayoutManager* __cdecl GetLayoutManager();                                                                // 0x00805070
 
 void  __fastcall FUN_00c2e4e0(void* p);                                                          // 0x00c2e4e0
 void  __fastcall FUN_00e20800(void* p);                                                          // 0x00e20800
@@ -4424,10 +4425,6 @@ extern cGUIPanel* kGUI_PanelIDs_s00dd_cdc0;   // 0x016a1344
 struct cGUIHandler {
     char mPad0c[0xc];
     void* mp0c;                // +0x0c
-};
-struct LayoutOps {
-    char Is(int id);           // 0x00810760
-    void M660(int id, int v);  // 0x00810660
 };
 // ---- items of slice s00ddcdc0 end
 
@@ -8895,9 +8892,9 @@ char __fastcall FUN_00ddd9b0(void* self)
     cISPObjectTemplateDB_s00dd_cdc0* db = ObjectTemplateDB_s00dd_cdc0();
     if (db)
         ((void (__thiscall*)(void*))VFn(db, 0x54))(db);
-    LayoutOps* lm = (LayoutOps*)GetLayoutManager();
-    if (lm->Is(0x614de4c))
-        lm->M660(0x614de4c, 0);
+    cSPUILayoutManager* lm = GetLayoutManager();
+    if (lm->GetWorldVisibility(0x614de4c))
+        lm->SetWorldVisibility(0x614de4c, 0);
     return 1;
 }
 

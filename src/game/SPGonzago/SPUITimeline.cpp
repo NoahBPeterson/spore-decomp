@@ -2520,10 +2520,6 @@ struct KeyVec {
     void* mpCap;                                           // +0x08
     void  DoCopy(void* first, void* last);                 // 0x0050f740
 };
-struct cSPUILayoutManager_s00e4_4200 {
-    void SetAllWorldsVisibility(bool visible);             // 0x008106a0
-    void SetLayerVisible(uint32_t id, bool visible);       // 0x00810660
-};
 struct IMessageServer {
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10)
     virtual void BeginModal(uint32_t id, int a, int b);    // +0x14
@@ -2555,7 +2551,7 @@ struct IAudioSystem_s00e4_4200 {                                      // EA::Aud
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10) IOFF(14) IOFF(18) IOFF(1c)
     virtual void* GetListener();                           // +0x20
 };
-cSPUILayoutManager_s00e4_4200* SPUIHelpers_GetLayoutManager();        // 0x00805070
+cSPUILayoutManager* SPUIHelpers_GetLayoutManager();        // 0x00805070
 void SPUIHelpers_BeginModal(IWindow_s00e4_4200* owner, int a, int b);  // 0x008099a0
 void SPUIHelpers_EndModal(IWindow_s00e4_4200* owner, int a, int b);    // 0x00809c50
 void SP_KillSetiEffects(uint32_t id, void* system);        // 0x00435ed0
@@ -6450,16 +6446,16 @@ void cSPUITimeline_s00e4_4200::Show(int show)
         return;
 
     if (show != mpLayout->IsVisible()) {
-        cSPUILayoutManager_s00e4_4200* mgr = SPUIHelpers_GetLayoutManager();
+        cSPUILayoutManager* mgr = SPUIHelpers_GetLayoutManager();
         if (show) {
             mgr->SetAllWorldsVisibility(false);
-            mgr->SetLayerVisible(0x8c509d6c, true);
-            mgr->SetLayerVisible(0x5b598f6, true);
-            mgr->SetLayerVisible(0x5b598f7, true);
+            mgr->SetWorldVisibility(0x8c509d6c, true);
+            mgr->SetWorldVisibility(0x5b598f6, true);
+            mgr->SetWorldVisibility(0x5b598f7, true);
         } else {
-            mgr->SetLayerVisible(0x8c509d6c, false);
-            mgr->SetLayerVisible(0x5b598f6, false);
-            mgr->SetLayerVisible(0x5b598f7, false);
+            mgr->SetWorldVisibility(0x8c509d6c, false);
+            mgr->SetWorldVisibility(0x5b598f6, false);
+            mgr->SetWorldVisibility(0x5b598f7, false);
             mgr->SetAllWorldsVisibility(true);
         }
     }

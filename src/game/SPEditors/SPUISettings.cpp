@@ -231,12 +231,7 @@ class cSPUILayout_s005f_f230 {
   void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
   char pad[0x18 - 4];
 };
-class cSPUILayoutManager_s005f_f230 {
- public:
-  void SetWorldVisibility(uint32_t worldID, bool visible);  // FUN_00810660
-  void SetAllWorldsVisibility(bool visible);  // 0x008106a0 (cSPUILayoutManager::SetAllWorldsVisibility)
-};
-cSPUILayoutManager_s005f_f230* SPUILayoutManager();  // 0x80fee0
+cSPUILayoutManager* SPUILayoutManager();  // 0x80fee0
 namespace SPUIHelpers {
 void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
@@ -2274,7 +2269,7 @@ void SP::cSPUISettings_s005f_f230::BeginClose()
     mpModal->Close(0);
     mpModal = 0;
   }
-  cSPUILayoutManager_s005f_f230* manager = SPUILayoutManager();
+  cSPUILayoutManager* manager = SPUILayoutManager();
   manager->SetWorldVisibility(0x5b598f7, false);
   manager->SetWorldVisibility(0x5b598f6, false);
   manager->SetAllWorldsVisibility(true);
