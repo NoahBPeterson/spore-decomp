@@ -111,13 +111,13 @@ public:
     cBuildingView();                                     // 0x00e87b70
     ~cBuildingView();                                    // 0x00e87be0
 };
-void cSpatialObjectView_DestroyAllEffects(void* obj, int flag);                 // 0x00c8b0a0
-void  FUN_00c8b220(u32 key, u32 id, int flag, float* out);                      // 0x00c8b220
-void  FUN_00bd9480(void* self, float* out);                                     // 0x00bd9480
-bool  FUN_00bd8240(void* self);                                                 // 0x00bd8240
-bool  FUN_00bfc600(void* self);                                                 // 0x00bfc600
-void* FUN_00bce5c0(void* self);                                                 // 0x00bce5c0
-void* FUN_00fc7e50(void* self);                                                 // 0x00fc7e50
+void __fastcall cSpatialObjectView_DestroyAllEffects(void* obj, void* edx, int flag);   // 0x00c8b0a0
+bool __fastcall FUN_00c8b220(void* obj, void* edx, u32 key, u32 id, int flag, float* out);   // 0x00c8b220
+void* __fastcall FUN_00bd9480(void* self, void* edx, float* out);                  // 0x00bd9480
+bool __fastcall FUN_00bd8240(void* self, void* edx);                              // 0x00bd8240
+bool __fastcall FUN_00bfc600(void* self, void* edx);                              // 0x00bfc600
+void* __fastcall FUN_00bce5c0(void* self, void* edx);                             // 0x00bce5c0
+void* __fastcall FUN_00fc7e50(void* self, void* edx);                             // 0x00fc7e50
 void* FUN_010666a0();                                             // 0x010666a0 (cdecl, no args)
 struct MinimapHost { void* GetPanel(); };                         // 0x01067e60 (this=host, +0x31c)
 struct cMinimapWin { void RemoveIcon(void* view, int a, int b); };// 0x00e0f9c0 (thiscall on the window)
@@ -135,7 +135,7 @@ extern void* vtbl_cCityTerritory;       // 0x01486208
 extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
 extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
 extern "C" void* GetCurrentGameMode();                    // 0x00b5b800
-extern "C" void* FUN_00bd99e0(void* v);                   // 0x00bd99e0
+void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
 extern "C" void* GonzagoModelWorld();                      // 0x00b3d520
 extern "C" void* PropertyManager();                       // 0x0067de30
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
@@ -563,9 +563,9 @@ public:
 };
 class cPlanetModel_s00e8_99b0 {
 public:
-    void* BuildSurfaceOrientation2();               // 0x00b7f250
+    Quaternion* BuildSurfaceOrientation2(Quaternion* out, const Float3* from, const Float3* to);   // 0x00b7f250
 };
-void* __stdcall PlanetModel(Float3* a, Float3* b, Float3* c);      // 0x00b3d350
+cPlanetModel_s00e8_99b0* __cdecl PlanetModel_s00e8_99b0();      // 0x00b3d350
 Matrix3* __cdecl Matrix3FromQuaternion(Matrix3* dst, void* q);      // 0x0059c190
 void __cdecl RecordEvent4(u32 a, u32 b, float c, u32 d);            // 0x00435f40
 struct MapIter { void* mpNode; void* mpBucket; };
@@ -781,15 +781,15 @@ struct cBuilding_s00e8_a510 {                                    // the QI(0x0E9
 struct cCamera { void GetRight(Vec3* out); };
 struct cCombatantQI { bool sub_c3f540(); };      // 0x00c3f540 (ecx = QI(0xE9CB8BA) obj)         // 0x00b13900 (ret 4)
 struct cEntityPtr { cNounInfo* GetInfo(); };          // 0x00ca71d0
-struct cNounRef { bool sub_ac8d60(); };               // 0x00ac8d60
+struct cNounRef { bool sub_ac8d60(void* who); };     // 0x00ac8d60
 int            GetCurrentGameMode_s00e8_a510();                  // 0x00b5b800
 cHolder*       GetHolder();                           // 0x00cf74c0
 cSpaceGame*    SpaceGameGet();                        // 0x01002bd0
 void*          EffectsManager();                      // 0x0067ddd0
-void**         AsPPTypeParam(void** ref);             // 0x00a16f40 (ecx = ref)
+void** __fastcall AsPPTypeParam(void** ref, void* edx);   // 0x00a16f40 (ecx = ref)
 cGameNounManager_s00e8_a510* NounManager();                      // 0x00b3d300
 cCamera*       GetCamera();                           // 0x00b3d280
-cNounRef*      sub_b3d480(void* p);                   // 0x00b3d480 (cdecl)
+cNounRef*      sub_b3d480();                          // 0x00b3d480 (cdecl, no args)
 void*          sub_b3d240();                          // 0x00b3d240
 Vec3*          normalized_safe(Vec3* out, const Vec3* in);   // 0x00449c20
 Vec3*          Swarm_Normalize(Vec3* out, const Vec3* in);   // 0x006e6df0
@@ -1579,7 +1579,7 @@ struct cItemInfo {              // returned by FUN_00ca71d0
     char  pad04[0x10 - 0x04];
     i32   m10;                  // +0x10
 };
-void* FUN_00ca71d0(void* pItem);   // 0x00ca71d0
+void* __fastcall FUN_00ca71d0(void* pItem, void* edx);   // 0x00ca71d0
 class cSpatialObjectView_s00e8_b7a0 {
 public:
     void** mpVtbl;              // +0x00
@@ -1641,7 +1641,7 @@ void cBuildingView::SetVisible(u8 b)
 namespace SP {
 void UpdateCloudTendril(cSpatialObjectView * view)
 {
-    void* obj = FUN_00fc7e50(view);
+    void* obj = FUN_00fc7e50(view, 0);
     if (obj == 0)
         return;
 
@@ -1651,18 +1651,18 @@ void UpdateCloudTendril(cSpatialObjectView * view)
     if (building != 0) {
         if (VC1(void*, building, 0xc, u32, 0x1a55e4d) == 0)
             return;
-        alive = FUN_00bfc600((char*)building + 0x120);
+        alive = FUN_00bfc600((char*)building + 0x120, 0);
         body = (void*)VC0(void*, building, 0x84);
     } else {
         building = (void*)VC1(void*, obj, 0xb8, u32, 0x436f315);
         if (building == 0)
             return;
-        alive = FUN_00bfc600((char*)building + 0x588);
-        body = FUN_00bce5c0(building);
+        alive = FUN_00bfc600((char*)building + 0x588, 0);
+        body = FUN_00bce5c0(building, 0);
     }
 
     void* span = body;
-    bool ok = FUN_00bd8240(span);
+    bool ok = FUN_00bd8240(span, 0);
 
     float length = 0.0f;
     int flag;
@@ -1670,12 +1670,12 @@ void UpdateCloudTendril(cSpatialObjectView * view)
         flag = 1;
     else
         flag = 0;
-    FUN_00c8b220(0x487eb45b, 0x5de3055, flag, &length);
+    FUN_00c8b220(((cSpatialObjectView_s00e8_b7a0*)view)->mpObject, 0, 0x487eb45b, 0x5de3055, flag, &length);
     if (length == 0.0f)
         return;
 
     float dir[3];
-    FUN_00bd9480(span, dir);
+    FUN_00bd9480(span, 0, dir);
 
     float inv = 1.0f / sqrtf(dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]) + kTiny);
     dir[0] = dir[0] * inv * kForty + dir[0];
@@ -1748,7 +1748,7 @@ cBuildingView::~cBuildingView()
         }
     }
 
-    cSpatialObjectView_DestroyAllEffects(mpObject, 1);
+    cSpatialObjectView_DestroyAllEffects(mpObject, 0, 1);
     if (mpEffect_84 != 0)
         VC0(void, mpEffect_84, 4);
     if (mpEffect_80 != 0)
@@ -2199,7 +2199,7 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
         mColor = g_cityColor_15a87b4;
     } else {
         Vec3* w = (Vec3*)VC0(void*, p, 0x84);
-        Vec3* q = (Vec3*)FUN_00bd99e0(w);
+        Vec3* q = (Vec3*)FUN_00bd99e0(w, 0);
         mColor = *q;
     }
 
@@ -2674,8 +2674,8 @@ void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
     msg.mRefs++;
 
     Float3 d(pa->x - pos.x, pa->y - pos.y, pa->z - pos.z);
-    cPlanetModel_s00e8_99b0* pm = (cPlanetModel_s00e8_99b0*)PlanetModel(&dir, &pos, &d);
-    void* quat = pm->BuildSurfaceOrientation2();
+    Quaternion qOut;
+    void* quat = PlanetModel_s00e8_99b0()->BuildSurfaceOrientation2(&qOut, &dir, &d);
     Matrix3 mtx;
     Matrix3FromQuaternion(&mtx, quat);
     msg.mRot = mtx;
@@ -2739,7 +2739,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
                 bool sticky = ((cCombatantQI*)C)->sub_c3f540();
                 if (!sticky && mEffect == 0 && key[0] != 0 && (key[2] & 0xff00) != 0x7e00) {
                     void* em = EffectsManager();
-                    VC3(void, em, 0x2c, int, 0xee9148d8, int, 0, void**, AsPPTypeParam(&mEffect));
+                    VC3(void, em, 0x2c, int, 0xee9148d8, int, 0, void**, AsPPTypeParam(&mEffect, 0));
                     if (mEffect) {
                         u32 buf[2];
                         buf[0] = key[0];
@@ -3020,7 +3020,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 
     if (VC0(int, C, 0x20) == 0x18ea2cc) {
         void* owner = VC0(void*, C, 0x84);
-        if (sub_b3d480(owner)->sub_ac8d60()) {
+        if (sub_b3d480()->sub_ac8d60(owner)) {
             int v = FI32(C, 0x294);
             int cap = 0x4b0;
             int* sel = (v > 0x4b0) ? &cap : &v;
@@ -3151,7 +3151,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
         int n = (int)(pVec->mpEnd - pVec->mpBegin);
         for (int i = 0; i < n; ++i) {
             void* pItem = pVec->mpBegin[i];
-            cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0(pItem);
+            cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0(pItem, 0);
             if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
                 u32 id = vint0(pItem, 0x4c);
                 cNoun* pNoun = (cNoun*)((cNounMgr*)FUN_00b3d300())->FUN_00b25f40(id);
