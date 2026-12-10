@@ -827,9 +827,8 @@ typedef void (__cdecl* StringFn)(StrOut*, int, int, int, int, int);
 extern StringFn g_pfnString;                     // 0x0154c464
 struct RbIter { int* n; RbIter() {} RbIter(const RbIter& o) { n = o.n; } };
 struct RbTree {
-    int  mCompare;  // +0x00
-    int  anchor[4]; // +0x04 header node (the end() sentinel)
-    int  size;      // +0x14
+    char pad[0x10];
+    int  size;      // tree object at owner+4: size at owner+0x14
     RbIter find(const unsigned& key);    // 0x00e5c780
 };
 void RBTreeIncrement(void* n);                 // 0x00921580
@@ -1823,7 +1822,11 @@ struct FHMapBase {
     void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
     void Rehash(uint n);                                                              // FUN_00a22110
 };
+extern const float g_13f0620;   // 0x013f0620 (10000.0f)
 struct PrimePolicy {
+    float mfMaxLoad;
+    float mfGrowth;
+    uint  mnNext;
     uint GetBucketCount(uint n);   // 0x009213c0
 };
 struct FixedHashMap {
@@ -6501,11 +6504,11 @@ void RcMap::Release(unsigned key)
     RbTree* t = &mTree;
     RbIter it = t->find(key);
     int* node = it.n;
-    if (t->anchor != node) {
+    if ((int*)(t + 1) != node) {
         if ((*(volatile int*)&node[5] += -1) == 0) {
             t->size += -1;
             RBTreeIncrement(node);
-            RBTreeErase(node, t->anchor);
+            RBTreeErase(node, (char*)t + 4);
             operator_delete__(node); // 0x00f47380
         }
     }
@@ -7105,8 +7108,9 @@ TreeOwner_00a26860::~TreeOwner_00a26860()
 // @ 0x00a268b0
 void AudioSystem_s00a2_5c40::Shutdown_268b0()
 {
-    mProfHash_13795c.FreeBuckets(mProfHash_13795c.mpBucketArray, mProfHash_13795c.mnBucketCount);
-    mProfHash_13795c.mnElementCount = 0;
+    HTable* prof = &mProfHash_13795c;
+    prof->FreeBuckets(prof->mpBucketArray, prof->mnBucketCount);
+    prof->mnElementCount = 0;
     ++mX_15b6b0;
     mbX_9b = 0;
     if (!mbX_3f5) {
@@ -7894,12 +7898,14 @@ bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, 
         Voice* nv = (Voice*)EAAllocate(0xa0, (char*)0x140a5a0, 0, 0, 0, 0);
         if (nv) {
             nv->rc = 0;
-            nv->f0c = (char*)nv + 0x20;
-            nv->f08 = (char*)nv + 0x20;
-            nv->f18 = (char*)nv + 0x20;
-            nv->f10 = (char*)nv->f18 + 0x78;
+            char* base = (char*)nv + 0x20;
+            nv->f18 = base;
+            nv->f0c = base;
+            nv->f08 = base;
+            base += 0x78;
+            nv->f10 = base;
             nv->f98 = 0;
-            nv->f9c = nv->f0c;
+            nv->f9c = *(void* volatile*)&nv->f0c;
             *(void**)nv = (void*)g_voiceVT;            ++nv->rc;
             v = nv;
         }
@@ -10285,6 +10291,7 @@ void NodeAllocator::DoFreeNodes(HashNode0** pNodeArray, u32 n)
 // @ 0x00a2f730
 u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 {
+	Submix_s00a2_f660* volatile self = this;
 	ProfileTimer_s00a2_f660 timer((char*)this + 0x5c);
 	void* const pDebug = FUN_008de1a0();
 	if (pDebug == 0)
@@ -10310,7 +10317,7 @@ u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 				(pHook, &extra, nKind, 6, 1, 0) != 0) {
 			pRef = pHook;
 			if ((*(void*(__thiscall**)(void*))(*(char**)pHook + 0x18))(pHook) != 0) {
-				void* const pFound = FUN_00a2e4c0(pHook);
+				void* const pFound = self->FUN_00a2e4c0(pHook);
 				(*(void(__thiscall**)(void*))(*(char**)pHook + 0x04))(pHook);
 				timer.Accumulate();
 				return (u32)pFound;
@@ -10688,10 +10695,14 @@ int FixedMap30e10::ctor(void* a2, void* a3)
     u32 v = FUN_00921340(0xbb9);
     ((HashBaseCD*)this)->ctor(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
                               (void*)&a3, &fb);
-    *(u32*)((char*)this + 0x10) = 0x461c4000;
-    *(u32*)((char*)this + 0x14) = 0x40000000;
-    *(u32*)((char*)this + 0x18) = 0;
-    u32 u = ((PrimePolicy*)((char*)this + 0x10))->GetBucketCount(*(u32*)((char*)this + 0xc));
+    PrimePolicy policy;
+    policy.mfMaxLoad = g_13f0620;
+    policy.mfGrowth = g_fQuadVal;
+    policy.mnNext = 0;
+    *(float*)((char*)this + 0x10) = policy.mfMaxLoad;
+    *(float*)((char*)this + 0x14) = policy.mfGrowth;
+    *(u32*)((char*)this + 0x18) = policy.mnNext;
+    u32 u = policy.GetBucketCount(*(u32*)((char*)this + 0xc));
     if (*(u32*)((char*)this + 8) < u)
         ((HashBaseCD*)this)->rehash(u);
     return (int)this;
