@@ -27,13 +27,13 @@ struct PropertyMgr : Vt15 {
   virtual void Call40(void*);
   virtual bool Call44(int, void*);
 };
-extern PropertyMgr* SP_PropertyManager();        // 0x0067de30
+extern PropertyMgr* FUN_0067de30();
 
 // Resource manager object (slot 0x14).
 struct ResourceMgr : Vt5 {
   virtual bool Call14(void*, int);
 };
-extern ResourceMgr* ResourceMan_GetManager();    // 0x0067dcd0
+extern ResourceMgr* FUN_0067dcd0();
 
 // Callback with slot 0x40 (0x6b1000) / 0x38 (0x6b10a0), stream slots.
 struct Callback40 : Vt16 { virtual void Call40(void*); };
@@ -43,7 +43,7 @@ struct Callback38 : Vt14 { virtual uint32_t Call38(void*); };
 struct Stream : Vt7 {
   virtual uint32_t GetSize();                    // 0x1c
   virtual void s8(); virtual void s9();
-  virtual bool SetPosition(int64_t, int);        // 0x28
+  virtual bool SetPosition(int, int);              // 0x28
   virtual uint32_t Get2();                       // 0x2c
 };
 
@@ -83,27 +83,34 @@ struct RecordProvider {
   virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
   virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
   virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11();
-  virtual void GetRecords(void* out);                                             // +0x30
+  virtual void GetRecords(void* out, int a);                                     // +0x30
   virtual bool GetRecordJob(Record12* rec, void** out, int a, int b, int c, int d); // +0x34
 };
 
 // Job object returned by RecordProvider::GetRecordJob (slots 0x18/0x1c/0x24).
 struct RecordJob {
-  virtual void j0(); virtual void j1(); virtual void j2(); virtual void j3();
-  virtual void j4(); virtual void j5();
+  virtual void j0(); virtual void j1();
+  virtual void Release();               // +0x08
+  virtual void j3(); virtual void j4(); virtual void j5();
   virtual RecordJob* Step();            // +0x18
   virtual uint32_t Value();             // +0x1c
-  virtual void j8(); virtual void j9();
-  virtual void Release();               // +0x24
+  virtual void j8();
+  virtual void Close();                 // +0x24
 };
 
 // Allocator / free helpers (masked relocations).
-extern void*  EAlloc(uint32_t, const char*, int, int, const char*, int);   // 0x00f473a0
-extern void   EFree(void*);                                              // 0x00f47380
+extern void*  FUN_00f473a0(uint32_t, const char*, int, int, const char*, int);
+extern void   FUN_00f47380(void*);
+extern "C" char g_13ebb38[];                                              // allocator source-file string
+extern "C" char g_14095cc[];                                              // vtable (first base)
+extern "C" char g_13ef094[];                                              // vtable (GmeRefCount)
+extern "C" char g_14096c4[];                                              // vtable (LRUCache)
+extern "C" char g_14096c0[];                                              // vtable (LRUCache, second base)
+extern void* __stdcall FUN_006b08a0(void*, void*);
 extern void   DoInsertValue(void*, Entry*, const Entry*);                // 0x007efb70 (thiscall)
 extern void   Vec12DoInsertValue(void*, void*, void*);                   // 0x00425d30
-extern bool   IO_ReadInt32(Stream*, void*, int, int);                    // 0x0093a780
-extern bool   IO_ReadBytes(Stream*, void*, int, int);                    // 0x0093a800
+extern bool   FUN_0093a780(Stream*, void*, int, int);                    // ReadInt32
+extern bool   FUN_0093a800(Stream*, void*, int, int);                    // ReadInt64
 extern void   MemStreamCtor(MemStream*, const char*);                    // 0x0093bd50
 extern void   SetSomething(int, float);                                  // 0x0093bb40
 
@@ -142,7 +149,7 @@ struct CacheList {
   int64_t  total;        // 0x08
   VectorBase vec;        // 0x10..0x1b
 
-  void AddOrUpdate(const Key12& k, uint32_t score);  // 0x6b0f40
+  int64_t AddOrUpdate(const Key12& k, uint32_t score);  // 0x6b0f40
   uint64_t Remove(const Key12& k);                   // 0x6b0b80
   uint64_t Flush(Callback40* cb);                    // 0x6b1000
   bool Load(Callback38* cb);                         // 0x6b10a0

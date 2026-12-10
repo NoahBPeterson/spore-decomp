@@ -813,18 +813,18 @@ bool LockFreeQueue::Pop(void* out)
 // @ 0x006b04a0
 void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
 {
-    int side = 0;
-    if (flag == 0 && pos != &mHead) {
-        unsigned p14 = *(unsigned*)(pos + 0x14);
-        unsigned p10 = *(unsigned*)(pos + 0x10);
-        if (p14 <= key[1] && (key[1] != p14 || p10 <= key[0]))
-            side = 1;
-    }
+    int side;
+    if (flag == 0 && pos != &mHead && key[1] >= *(unsigned*)(pos + 0x14) &&
+        (key[1] != *(unsigned*)(pos + 0x14) || key[0] >= *(unsigned*)(pos + 0x10)))
+        side = 1;
+    else
+        side = 0;
     char* node = (char*)EAlloc(0x20, "App", 0, 0, kEastlAllocFile, 0xd1);
-    if (node != 0) {
-        *(unsigned*)(node + 0x10) = key[0];
-        *(unsigned*)(node + 0x14) = key[1];
-        *(unsigned*)(node + 0x18) = key[2];
+    unsigned* dst = (unsigned*)(node + 0x10);
+    if (dst != 0) {
+        dst[0] = key[0];
+        dst[1] = key[1];
+        dst[2] = key[2];
     }
     RBTreeInsert(node, pos, &mHead, side);
     ++mSize;
@@ -836,18 +836,24 @@ void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
 void* __stdcall FUN_006b0530(void* src)
 {
     LockFreeNode* p = (LockFreeNode*)EAlloc(0x20, "App", 0, 0, 0, 0);
-    if (!p)
-        return 0;
-    if (!src) {
-        p->mData[0] = 0;
-        p->mData[4] = 0;
-        p->mData[1] = 0;
-        p->mData[2] = 0;
-        p->mData[3] = 0;
-    } else {
-        for (int i = 0; i < 5; ++i)
-            p->mData[i] = ((int*)src)[i];
+    if (src != 0) {
+        if (p == 0)
+            return 0;
+        p->mData[0] = ((int*)src)[0];
+        p->mData[1] = ((int*)src)[1];
+        p->mData[2] = ((int*)src)[2];
+        p->mData[3] = ((int*)src)[3];
+        p->mData[4] = ((int*)src)[4];
+        p->mNext.Init(0, 0);
+        return p;
     }
+    if (p == 0)
+        return 0;
+    p->mData[0] = 0;
+    p->mData[4] = 0;
+    p->mData[1] = 0;
+    p->mData[2] = 0;
+    p->mData[3] = 0;
     p->mNext.Init(0, 0);
     return p;
 }

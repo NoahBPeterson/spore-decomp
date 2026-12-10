@@ -3,9 +3,6 @@
 #include "s006b09b0.h"
 #include <intrin.h>
 
-static const char* kAllocFile =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-
 // @ 0x6b09b0
 // Lock-free ref-counted update of the +0x60 sub-object's map. The retail body
 // performs a `lock cmpxchg8b` CAS loop over a 64-bit handle slot (see the
@@ -75,13 +72,14 @@ uint64_t CacheList::Remove(const Key12& k) {
   return 0;
 }
 // @ 0x6b0f40
-void CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
+int64_t CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
   for (Entry* it = vec.begin; it != vec.end; ++it) {
     if (it->a == k.a && it->b == k.b && it->c == k.c) {
       uint32_t old = it->score;
       it->score = score;
-      total += (int64_t)score - (int64_t)old;
-      return;
+      int64_t delta = (int64_t)score - (int64_t)old;
+      total += delta;
+      return delta;
     }
   }
   Entry tmp;
@@ -97,13 +95,16 @@ void CacheList::AddOrUpdate(const Key12& k, uint32_t score) {
     vec.DoInsertValue(vec.end, tmp);
   }
   total += (int64_t)score;
+  return (int64_t)score;
 }
 
 // @ 0x6b0c00
 Cache::Cache(int a, int b) {
-  vt0 = 0x014096c4;
-  vt1 = 0x014096c0;
-  refcnt = 0;
+  vt0 = (uint32_t)g_14095cc;
+  vt1 = (uint32_t)g_13ef094;
+  _InterlockedExchange((long*)&refcnt, 0);
+  vt0 = (uint32_t)g_14096c4;
+  vt1 = (uint32_t)g_14096c0;
   m0c = a;
   if (a != 0) {
     RefObj* r = (RefObj*)(a + 4);
@@ -130,8 +131,8 @@ Cache::Cache(int a, int b) {
 
 // @ 0x6b0da0
 void** Cache::Insert(void** out, uint32_t key, uint32_t val) {
-  uint32_t payload = helper08a0(key, val);
-  uint32_t* node = (uint32_t*)EAlloc(0xc, "App", 0, 0, kAllocFile, 0xd1);
+  uint32_t payload = (uint32_t)FUN_006b08a0((void*)key, (void*)val);
+  uint32_t* node = (uint32_t*)FUN_00f473a0(0xc, "App", 0, 0, g_13ebb38, 0xd1);
   if (node + 2 != 0) {
     node[2] = payload;
   }
@@ -152,35 +153,30 @@ void** Cache::Insert(void** out, uint32_t key, uint32_t val) {
 // @ 0x6b0e40
 void Cache::Clear() {
   ((Map*)&m18)->DoNukeSubtree(m24);
-  m1c = (uint32_t)&m1c;
   m20 = (uint32_t)&m1c;
   m24 = 0;
-  m28 = 0;
+  ((uint8_t*)this)[0x28] = 0;
   m2c = 0;
+  m1c = (uint32_t)&m1c;
   uint32_t base = (uint32_t)&nodeNext;
-  m3c = base + 4;
-  m40 = 0;
-  m48 = 0;
-  nodePrev = base + 4;
   while (nodeNext != base) {
     uint32_t node = nodeNext;
     uint32_t payload = *(uint32_t*)(node + 8);
     if (payload != 0) {
       uint32_t buf = *(uint32_t*)(payload + 0x10);
       if (buf != 0 && *(int*)(buf - 4) != 0) {
-        EFree((void*)buf);
+        FUN_00f47380((void*)buf);
       }
-      EFree((void*)payload);
+      FUN_00f47380((void*)payload);
     }
     uint32_t n = nodeNext;
     uint32_t prev = *(uint32_t*)(n + 4);
     uint32_t next = *(uint32_t*)n;
     *(uint32_t*)prev = next;
     *(uint32_t*)(next + 4) = prev;
-    EFree((void*)n);
+    FUN_00f47380((void*)n);
   }
   m40 = 0;
-  m48 = 0;
   ((uint8_t*)this)[0x15] = 1;
 }
 
@@ -193,7 +189,7 @@ Cache* Cache_Create(uint32_t a, uint32_t b) {
 uint64_t CacheList::Flush(Callback40* cb) {
   for (Entry* it = vec.begin; it != vec.end; ++it) {
     if (it->b == 0xb1b104) {
-      SP_PropertyManager()->Call3c(1, it);
+      FUN_0067de30()->Call3c(1, it);
     }
     cb->Call40(it);
   }
@@ -222,13 +218,13 @@ bool CacheList::Load(Callback38* cb) {
     if (it->b == 0xb1b104) {
       local[n++] = *reinterpret_cast<Key12*>(it);
     } else {
-      if (ResourceMan_GetManager()->Call14(it, 0)) {
+      if (FUN_0067dcd0()->Call14(it, 0)) {
         return true;
       }
     }
   }
   if (n != 0) {
-    if (SP_PropertyManager()->Call44((int)n, local)) {
+    if (FUN_0067de30()->Call44((int)n, local)) {
       return true;
     }
   }
@@ -238,20 +234,20 @@ bool CacheList::Load(Callback38* cb) {
 // @ 0x6b1200
 // Deserializes one per-key cache list from `s`. `p` points at the caller's
 // remaining-byte counter and `q` receives the 64-bit running total read from the
-// head of the blob. The entry count is the low 32 bits of the counter *pointer*
-// (the engine reuses the argument slot as the loop counter), each entry consumes
-// 12 stream bytes and the header consumes a fixed 12 bytes.
+// head of the blob. The entry count is read into a local; each entry consumes 12
+// stream bytes and the header (total + count) consumes 12 bytes.
 bool CacheList::Read(Stream* s, uint32_t* p, uint64_t* q) {
   uint32_t size = p[0];
   if (size < 0xc) return false;
   p[0] = size - 0xc;
-  if (!IO_ReadBytes(s, &total, 1, 0)) return false;
+  if (!FUN_0093a800(s, &total, 1, 0)) return false;
   *q = (uint64_t)total;
-  if (!IO_ReadInt32(s, p, 1, 0)) return false;
-  uint32_t count = (uint32_t)p;
-  uint32_t n = p[0];
-  if (n < count * 12) return false;
-  p[0] = n - count * 12;
+  uint32_t count;
+  if (!FUN_0093a780(s, &count, 1, 0)) return false;
+  uint32_t need = count * 12;
+  uint32_t left = p[0];
+  if (left < need) return false;
+  p[0] = left - need;
   uint64_t sum = 0;
   vec.Reset();
   vec.Prepare(count);
@@ -261,9 +257,9 @@ bool CacheList::Read(Stream* s, uint32_t* p, uint64_t* q) {
   tmp.c = 0;
   while (count != 0) {
     --count;
-    if (!IO_ReadInt32(s, &tmp.c, 1, 0)) return false;
-    if (!IO_ReadInt32(s, &tmp.b, 1, 0)) return false;
-    if (!IO_ReadInt32(s, &tmp.score, 1, 0)) return false;
+    if (!FUN_0093a780(s, &tmp.c, 1, 0)) return false;
+    if (!FUN_0093a780(s, &tmp.b, 1, 0)) return false;
+    if (!FUN_0093a780(s, &tmp.score, 1, 0)) return false;
     if (vec.end < vec.cap) {
       Entry* pos = vec.end;
       vec.end = pos + 1;
@@ -280,21 +276,21 @@ bool CacheList::Read(Stream* s, uint32_t* p, uint64_t* q) {
 // @ 0x6b13b0
 bool Cache::ReadStream(Stream* s) {
   int magic = 0;
-  if (!IO_ReadInt32(s, &magic, 1, 0) || magic != 0x4c525531) return false;
+  if (!FUN_0093a780(s, &magic, 1, 0) || magic != 0x4c525531) return false;
   int count = 0;
-  if (!IO_ReadInt32(s, &count, 1, 0)) return false;
+  if (!FUN_0093a780(s, &count, 1, 0)) return false;
   if ((uint32_t)count + 4 > s->GetSize()) return false;
   if (!s->SetPosition(count, 0)) return false;
   uint32_t n = 0;
-  if (!IO_ReadInt32(s, &n, 1, 0)) return false;
+  if (!FUN_0093a780(s, &n, 1, 0)) return false;
   if (n > s->Get2()) return false;
   while (n != 0) {
     if (n < 8) return false;
     n -= 8;
     Key12 k;
-    if (!IO_ReadBytes(s, &k, 1, 0)) return false;
+    if (!FUN_0093a800(s, &k, 1, 0)) return false;
     void* nodeOut = 0;
-    Insert(&nodeOut, k.a, 0);
+    Insert(&nodeOut, k.a, k.b);
     uint32_t node = (uint32_t)nodeOut;
     CacheList* cl = 0;
     if (node != (uint32_t)&nodeNext) {
@@ -307,24 +303,25 @@ bool Cache::ReadStream(Stream* s) {
   return true;
 }
 
+struct AutoJob {
+  RecordJob* p;
+  AutoJob() : p(0) {}
+  ~AutoJob() { if (p != 0) p->Release(); }
+};
+
 // @ 0x6b14f0
 void Cache::Load() {
   Clear();
-  uint32_t obj = 0;
-  uint32_t key[4];
-  key[0] = 0;
-  key[1] = 0x2e5a9763;
-  key[2] = 0x2e5a9763;
-  key[3] = 0;
-  RefObj* src = (RefObj*)m0c;
-  if (src->Call34(0, &obj, 1, 3, 1)) {
-    if (!ReadStream((Stream*)obj)) {
+  AutoJob obj;
+  Key12 key;
+  key.a = 0x2e5a9763;
+  key.b = 0x2e5a9763;
+  key.c = 0;
+  if (((RecordProvider*)m0c)->GetRecordJob((Record12*)&key, (void**)&obj.p, 1, 3, 1, 0)) {
+    if (!ReadStream((Stream*)obj.p->Step())) {
       Clear();
     }
-    ((RefObj*)obj)->Call24();
-  }
-  if (obj != 0) {
-    ((RefObj*)obj)->Call18();
+    obj.p->Close();
   }
 }
 
@@ -334,13 +331,11 @@ void Cache::Load() {
 // map at +0x18, inserts a fresh list node when absent, and for keys not yet in
 // the list creates a job whose score is folded into the running total at +0x40.
 void Cache::Refresh() {
-  Record12* begin = 0;
-  Record12* end = 0;
-  Record12* cap = 0;
-  ((RecordProvider*)m0c)->GetRecords(&begin);
+  struct RecordVec { Record12* begin; Record12* end; Record12* cap; } recs = { 0, 0, 0 };
+  ((RecordProvider*)m0c)->GetRecords(&recs, 0);
 
-  Record12* endSaved = end;
-  Record12* it = begin;
+  Record12* endSaved = recs.end;
+  Record12* it = recs.begin;
   if (it != endSaved) {
     do {
       if (it->b != 0x2e5a9763) {
@@ -352,12 +347,12 @@ void Cache::Refresh() {
 
         Key12 key;
         key.a = it->a;
-        key.b = 0;
+        key.b = score;
         key.c = 0;
         void* found = 0;
         ((Map*)&m18)->Find((uint32_t*)&found, &key);
         uint32_t listHead = (uint32_t)&nodeNext;
-        uint32_t node = (found != (void*)((uint32_t)&nodeNext - 0x18))
+        uint32_t node = (found != (void*)((uint32_t)&m1c))
                             ? *(uint32_t*)((uint32_t)found + 0x18)
                             : listHead;
         if (node == listHead) {
@@ -367,51 +362,42 @@ void Cache::Refresh() {
         }
 
         CacheList* cl = (node != listHead) ? (CacheList*)*(uint32_t*)(node + 8) : 0;
-        if (cl != 0) {
-          bool present = false;
-          for (Entry* e = cl->vec.begin; e != cl->vec.end; ++e) {
-            if (e->a == it->a && e->b == it->b && e->c == it->c) {
-              present = true;
-              break;
-            }
-          }
-          if (present) goto next;
+        Entry* e = cl->vec.begin;
+        for (; e != cl->vec.end; ++e) {
+          if (e->a == it->a && e->b == it->b && e->c == it->c)
+            break;
         }
-
-        {
-          RecordJob* job = 0;
-          if (((RecordProvider*)m0c)->GetRecordJob(it, (void**)&job, 1, 6, 1, 0)) {
-            job->Step();
-            uint32_t v = job->Value();
-            cl->AddOrUpdate(key, v);
-            m40 += (int64_t)v;
-            job->Release();
-            if (node != listHead) {
-              uint32_t head = (uint32_t)&nodeNext;
-              uint32_t nxt = *(uint32_t*)node;
-              if (head != node && head != nxt) {
-                *(uint32_t*)(*(uint32_t*)(nxt + 4)) = head;
-                *(uint32_t*)(*(uint32_t*)(node + 4)) = nxt;
-                *(uint32_t*)(*(uint32_t*)(head + 4)) = node;
-                *(uint32_t*)(node + 4) = *(uint32_t*)(nxt + 4);
-                *(uint32_t*)(nxt + 4) = *(uint32_t*)(node + 4);
-              }
+        if (e == cl->vec.end) {
+          AutoJob job;
+          if (((RecordProvider*)m0c)->GetRecordJob(it, (void**)&job.p, 1, 6, 1, 0)) {
+            uint32_t v = job.p->Step()->Value();
+            m40 += (uint64_t)cl->AddOrUpdate(*(Key12*)it, v);
+            job.p->Close();
+            uint32_t head = (uint32_t)&nodeNext;
+            uint32_t nxt = *(uint32_t*)node;
+            if (head != node && head != nxt) {
+              **(uint32_t**)(nxt + 4) = head;
+              **(uint32_t**)(node + 4) = nxt;
+              **(uint32_t**)(head + 4) = node;
+              uint32_t oldHeadPrev = *(uint32_t*)(head + 4);
+              *(uint32_t*)(head + 4) = *(uint32_t*)(nxt + 4);
+              *(uint32_t*)(nxt + 4) = *(uint32_t*)(node + 4);
+              *(uint32_t*)(node + 4) = oldHeadPrev;
             }
             ((uint8_t*)this)[0x15] = 1;
           }
         }
       }
-    next:
       it = (Record12*)((char*)it + 0xc);
     } while (it != endSaved);
   }
-  if (begin != 0 && ((uint32_t*)begin)[-1] != 0)
-    EFree(begin);
+  if (recs.begin != 0 && ((uint32_t*)recs.begin)[-1] != 0)
+    FUN_00f47380(recs.begin);
 }
 
 // @ 0x6b17a0
 void Cache::Init() {
-  MemStream* s = (MemStream*)EAlloc(0x24, "App/LRUCache/MemoryStream", 0, 0, 0, 0);
+  MemStream* s = (MemStream*)FUN_00f473a0(0x24, "App/LRUCache/MemoryStream", 0, 0, 0, 0);
   if (s != 0) {
     s->Ctor("LRUCache/MemoryStream");
   } else {

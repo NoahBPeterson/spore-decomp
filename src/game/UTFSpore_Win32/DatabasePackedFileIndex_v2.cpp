@@ -64,17 +64,17 @@ void FUN_006bf8f0(void* a, void* b, void* c, void* d); // 0x6bf8f0
 // ---- items of slice s006bede0 end
 
 // ---- items of slice s006bfda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* sub_9215c0(void*);                     // RBTreeDecrement  (cdecl)
-extern void* sub_921580(void*);                     // RBTreeIncrement  (cdecl)
-extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
-extern void  sub_f47380(void*);                     // allocator deallocate (cdecl)
-extern void  sub_9a9600(void*);                     // rbtree nuke subtree
-extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
-extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
+extern void* FUN_009215c0(void*);                     // RBTreeDecrement  (cdecl)
+extern void* FUN_00921580(void*);                     // RBTreeIncrement  (cdecl)
+extern void  FUN_00921880(void*, void*);              // RBTreeErase      (cdecl)
+extern void  FUN_00f47380(void*);                     // allocator deallocate (cdecl)
+extern void  __fastcall FUN_006be890(void*, int, void*, const void*); // lowerBound (set, out, key)
+extern void  __fastcall FUN_008dae70(void*, int, void*, void*);       // Erase (set, out next, node)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 struct RBSet {
     void  Find(void* out, const void* key);                      // 0xa057f0 ret 8
+    void  Nuke(void* subtree);                                   // 0x9a9600 ret 4 (rbtree free subtree)
     void  DoInsertValue(void* a, void* node, void* b, u32 tag);  // 0x6bf8f0 ret 0x10
 };
 struct HoleRec { u32 startLo, startHi, sizeLo, sizeHi; };
@@ -515,55 +515,55 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
 {
     char* base = data;
     char* set = base + 8;
-    HoleRange start = { a, b };
-    HoleRange size  = { c, d };
+    HoleNode* anchor = (HoleNode*)(set + 4);     // end(): the tree's header node
+    HoleRec rec = { a, b, c, d };
     HoleNode* root;
-    ((RBSet*)set)->Find(&root, &start);
-    if (root != *(HoleNode**)(set + 4)) {
-        HoleNode* prev = (HoleNode*)sub_9215c0(root);
+    ((RBSet*)set)->Find(&root, &rec);
+    if (root != *(HoleNode**)(base + 0x10)) {    // not begin(): a hole may end where this one starts
+        HoleNode* prev = (HoleNode*)FUN_009215c0(root);
         u32 endLo = prev->rec.startLo + prev->rec.sizeLo;
         u32 endHi = prev->rec.startHi + prev->rec.sizeHi
                   + (endLo < prev->rec.startLo ? 1 : 0);
-        if (endLo == start.lo && endHi == start.hi) {
-            u32 nLo = prev->rec.sizeLo + size.lo;
-            u32 nHi = prev->rec.sizeHi + size.hi + (nLo < prev->rec.sizeLo ? 1 : 0);
-            start.lo = prev->rec.startLo;
-            start.hi = prev->rec.startHi;
-            size.lo = nLo;
-            size.hi = nHi;
-            (*(int*)(set + 0x0c))--;
-            sub_921580(prev);
-            sub_921880(prev, set + 4);
-            sub_f47380(prev);
+        if (endLo == a && endHi == b) {
+            u32 nLo = prev->rec.sizeLo + c;
+            u32 nHi = prev->rec.sizeHi + d + (nLo < prev->rec.sizeLo ? 1 : 0);
+            rec.startLo = prev->rec.startLo;
+            rec.startHi = prev->rec.startHi;
+            rec.sizeLo = nLo;
+            rec.sizeHi = nHi;
+            (*(int*)(set + 0x14))--;
+            FUN_00921580(prev);
+            FUN_00921880(prev, set + 4);
+            FUN_00f47380(prev);
         }
     }
-    if (root == *(HoleNode**)(set + 4)) {
+    if (root == anchor) {
         u32 extLo = *(u32*)(base + 0);
-        if (start.lo + size.lo == extLo &&
-            start.hi + size.hi + (start.lo + size.lo < start.lo ? 1 : 0) == *(u32*)(base + 4)) {
-            *(u32*)(base + 0) = extLo - size.lo;
-            *(u32*)(base + 4) -= size.hi + (extLo < size.lo ? 1 : 0);
+        u32 extHi = *(u32*)(base + 4);
+        u32 tailLo = a + c;
+        u32 tailHi = b + d + (tailLo < a ? 1 : 0);
+        if (tailLo == extLo && tailHi == extHi) {
+            *(u32*)(base + 0) = extLo - c;
+            *(u32*)(base + 4) = extHi - d - (extLo < c ? 1 : 0);
             return;
         }
     } else {
-        u32 eLo = root->rec.startLo + root->rec.sizeLo;
-        u32 eHi = root->rec.startHi + root->rec.sizeHi + (eLo < root->rec.startLo ? 1 : 0);
-        if (start.lo + size.lo == eLo &&
-            start.hi + size.hi + (start.lo + size.lo < start.lo ? 1 : 0) == eHi) {
-            u32 carry = (start.lo + root->rec.startLo < start.lo) ? 1 : 0;
-            start.lo = start.lo + root->rec.startLo;
-            start.hi = start.hi + root->rec.startHi + carry;
-            size.lo = root->rec.sizeLo;
-            size.hi = root->rec.sizeHi;
-            HoleNode* nxt = (HoleNode*)sub_921580(root);
-            (*(int*)(set + 0x0c))--;
-            sub_921580(root);
-            sub_921880(root, set + 4);
-            sub_f47380(root);
+        u32 eLo = rec.sizeLo + rec.startLo;
+        u32 eHi = rec.sizeHi + rec.startHi + (eLo < rec.sizeLo ? 1 : 0);
+        if (eLo == root->rec.startLo && eHi == root->rec.startHi) {
+            u32 nLo = rec.sizeLo + root->rec.sizeLo;
+            rec.sizeHi = rec.sizeHi + root->rec.sizeHi + (nLo < rec.sizeLo ? 1 : 0);
+            rec.sizeLo = nLo;
+            HoleNode* nxt = (HoleNode*)FUN_00921580(root);
+            (*(int*)(set + 0x14))--;
+            FUN_00921580(root);
+            FUN_00921880(root, set + 4);
+            FUN_00f47380(root);
             root = nxt;
         }
     }
-    ((RBSet*)set)->DoInsertValue(&size, root, &start, size.lo & 0xffffff00u);
+    HoleNode* out;
+    ((RBSet*)set)->DoInsertValue(&out, root, &rec, c & 0xffffff00u);
 }
 
 // @ 0x006bff10
@@ -572,17 +572,17 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     char* o = other->data;
     char* set = o + 8;
     HoleNode* it  = *(HoleNode**)(set + 8);
-    HoleNode* end = *(HoleNode**)(set + 4);
+    HoleNode* end = (HoleNode*)(set + 4);
     while (it != end) {
         FUN_006bfda0(it->rec.startLo, it->rec.startHi, it->rec.sizeLo, it->rec.sizeHi);
-        it = (HoleNode*)sub_921580(it);
+        it = (HoleNode*)FUN_00921580(it);
     }
     HoleNode* n = *(HoleNode**)(o + 0x14);
     char* p = o + 8;
     while (n) {
-        sub_9a9600(*(void**)n);
+        ((RBSet*)p)->Nuke(*(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
-        sub_f47380(n);
+        FUN_00f47380(n);
         n = nxt;
     }
     *(void**)(p + 0x0c) = 0;
@@ -612,18 +612,18 @@ bool HoleTable::FUN_006bff90(u32 startLo, u32 startHi, u32 sizeLo, u32 sizeHi)
         key.sizeLo  = sizeLo;  key.sizeHi  = sizeHi;
 
         HoleNode* node;
-        sub_6be890(data + 8, 0, &node, &key);               // 0x6be890 lowerBound
+        FUN_006be890(data + 8, 0, &node, &key);               // 0x6be890 lowerBound
         if (node == *(HoleNode**)(data + 0x10))             // set.end()
             return false;
 
-        HoleNode* prev = (HoleNode*)sub_9215c0(node);       // RBTreeDecrement
+        HoleNode* prev = (HoleNode*)FUN_009215c0(node);       // RBTreeDecrement
         u32 plo   = prev->rec.startLo;
         u32 phi   = prev->rec.startHi;
         u32 pEndLo = plo + prev->rec.sizeLo;
         u32 pEndHi = phi + prev->rec.sizeHi + (pEndLo < plo ? 1 : 0);
 
         HoleNode* erased;
-        sub_8dae70(data + 8, 0, &erased, prev);             // erase prev -> next
+        FUN_008dae70(data + 8, 0, &erased, prev);             // erase prev -> next
 
         if (phi < startHi || (phi == startHi && plo < startLo)) {
             // [prevStart, start) stays free.
