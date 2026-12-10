@@ -40,7 +40,7 @@ void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
                              const char* file, int line);
 namespace EA {
 namespace Text {
-inline unsigned int Strlen(const char* pString) {
+__forceinline unsigned int Strlen(const char* pString) {
     const char* pBegin = pString + 1;
     while (*pString++)
         ;
@@ -50,7 +50,7 @@ inline unsigned int Strlen(const char* pString) {
 }
 namespace EA {
 namespace Text {
-inline unsigned int Strlen(const wchar_t* pString) {
+__forceinline unsigned int Strlen(const wchar_t* pString) {
     const wchar_t* pBegin = pString + 1;
     while (*pString++)
         ;
