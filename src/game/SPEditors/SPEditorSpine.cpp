@@ -630,6 +630,23 @@ static hkRefObj* hkAlloc(int size) {
 }
 }
 namespace SP {
+// eastl::vector<T*> with the sp_vector_allocator: begin, end, capacity
+struct LimbVec {
+  void** mpBegin;     // +0
+  void** mpEnd;       // +4
+  void** mpCapacity;  // +8
+  void Grow(void** pos, void* const* value);   // 0x00630b30
+};
+// the limb structure the spine builds for each limb (0x54 bytes in retail)
+class cSpineLimb {
+ public:
+  cSpineLimb* Ctor();                                            // 0x00488850 (constructs in place, returns this)
+  void* BuildLimb(void* block, void* joint, bool flag);          // 0x004891a0
+  char mData[0x54];
+};
+void FUN_004a0020(void* head, LimbVec* out, bool unique);   // 0x004a0020 (EditorUtils::GetAllLimbs, cdecl)
+}
+namespace SP {
 class cSpine76 {
  public:
   char pad00[0x14];
@@ -657,7 +674,9 @@ class cSpine76 {
   VertebraMap mVertebrae;          // +0xcc
   cSPEditorBlock_s005d_1f30* mFirstVertebra;  // +0xe8
   cSPEditorBlock_s005d_1f30* mLastVertebra;   // +0xec
-  char padf0[0x2c];
+  char padf0[0x18];
+  LimbVec mLimbs;            // +0x108
+  char pad114[8];
   float mVertebraHalfWidth;  // +0x11c
 
   void SetTuning(int unused);                        // 005d2740
@@ -666,6 +685,8 @@ class cSpine76 {
   __declspec(noinline) void FUN_005d1e70();          // 005d1e70
   __declspec(noinline) void FUN_005d1d40();          // 005d1d40
   void FUN_005d1f30();                               // 005d1f30 (ReconstructChain)
+  void DisableBody();                                // 005d14a0
+  void EnableBody();                                 // 005d1530
   __declspec(noinline) void FUN_005d2480(int key);   // 005d2480
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 005d25c0
   __declspec(noinline) int* AddVertebraBody(int* pOut, float f, const hkTransform_s005d_1f30& t);
@@ -731,6 +752,7 @@ struct HkWorld : HkRef {
 struct hkThreadMem {
     void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
+extern const char kEditorAllocName[];   // 0x013eb430
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
 struct Block_s005d_27e0;
 Block_s005d_27e0* NextVertebra(Block_s005d_27e0* b);           // 0x004a5970 (cdecl)
@@ -2075,8 +2097,32 @@ void FUN_005d14a0(int)
 
 // @ 0x005d1530
 namespace SP {
-void FUN_005d1530(int)
-{}
+void cSpine76::EnableBody()
+{
+  DisableBody();
+  int i = 0;
+  LimbVec limbs;
+  limbs.mpBegin = 0;
+  limbs.mpEnd = 0;
+  limbs.mpCapacity = 0;
+  FUN_004a0020((void*)mFirstVertebra, &limbs, false);
+  int count = (int)(limbs.mpEnd - limbs.mpBegin);
+  for (i = 0; i < count; ++i) {
+    void* memory = operator new(0x54, kEditorAllocName, 0, 0, 0, 0);
+    cSpineLimb* limb = memory ? ((cSpineLimb*)memory)->Ctor() : 0;
+    limb->BuildLimb(limbs.mpBegin[i], 0, false);
+    if (mLimbs.mpEnd < mLimbs.mpCapacity) {
+      void** slot = mLimbs.mpEnd;
+      mLimbs.mpEnd = slot + 1;
+      if (slot)
+        *slot = limb;
+    } else {
+      mLimbs.Grow(mLimbs.mpEnd, (void**)&limb);
+    }
+  }
+  if (limbs.mpBegin && ((int*)limbs.mpBegin)[-1])
+    operator_delete__(limbs.mpBegin);
+}
 }  // namespace SP
 
 // @ 0x005d1600
@@ -2128,7 +2174,35 @@ void SP::cSPEditorSpine::UpdateVertebraeOrderAndCollisionFilters()
 // @ 0x005d1e70
 namespace SP {
 __declspec(noinline) void cSpine76::FUN_005d1e70()
-{ g_spine76Sink = 3; }
+{
+  if (mpChain) {
+    unsigned int key = (unsigned int)(size_t)mFirstVertebra;
+    while (key) {
+      RBNodeBase* anchor = &mVertebrae.mAnchor;
+      RBNodeBase* hit = anchor;
+      for (RBNodeBase* n = mVertebrae.mAnchor.mpNodeParent; n;) {
+        if (((RBNode*)n)->mKey < key)
+          n = n->mpNodeRight;
+        else {
+          hit = n;
+          n = n->mpNodeLeft;
+        }
+      }
+      if (hit != anchor && key < ((RBNode*)hit)->mKey)
+        hit = anchor;
+      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &mVertebrae.mAnchor) ? &mVertebrae[key] : 0;
+      if (info->mpHingeConstraint) {
+        char removed;
+        mpHavokWorld_14->removeConstraint(&removed, info->mpHingeConstraint);
+        info->mpHingeConstraint = 0;
+      }
+      key = (unsigned int)(size_t)FUN_004a5970((void*)(size_t)key);
+    }
+    char removed;
+    mpHavokWorld_14->removeConstraint(&removed, mpChain);
+  }
+  mpChain = 0;
+}
 }  // namespace SP
 
 // @ 0x005d1f30
