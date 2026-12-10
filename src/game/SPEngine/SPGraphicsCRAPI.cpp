@@ -7,7 +7,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __stdcall galloc(unsigned n);   // 0x0087d4a0 (equiv t2)
 extern "C" void  __stdcall gfree(void* p);       // 0x0087d4c0 (equiv t2)
-extern "C" void  zero_mem(void* dst, int val, unsigned n);   // misnamed operator_new in the decompile
+extern "C" void  zero_mem(void* dst, int val, unsigned n);   // 0x011e073e memset
 
 extern "C" int gColorCacheIndex[];      // 0x016100f0
 extern "C" unsigned int gColorCacheKey[]; // 0x016080f0
@@ -405,7 +405,7 @@ int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, void* pixels, 
 }
 
 // @ 0x006e1db0
-void* WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount)
+void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount)
 {
     WuData* data = ctx->data;
     WuBox* boxes = (WuBox*)galloc(nColors * sizeof(WuBox));
@@ -649,7 +649,7 @@ unsigned char CRAPI_getcolour(unsigned int color, int n, const unsigned char* pa
 }
 
 // @ 0x006e25f0
-void CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dstStride, unsigned char* src, int srcStride,
+void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dstStride, unsigned char* src, int srcStride,
                  int wide, const WuInvPal* invPal, int diffuse, unsigned int count, unsigned int rows)
 {
     bool alphaBlend = ctx->alphaBlend > 0;

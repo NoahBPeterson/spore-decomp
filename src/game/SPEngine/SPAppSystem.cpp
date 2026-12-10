@@ -79,7 +79,7 @@ __declspec(dllimport) long __cdecl _wtol(const wchar_t*);
 __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, size_t);
 long __cdecl atol(const char*);
 void* __cdecl memcpy(void*, const void*, size_t);
-void operator_delete__(void* p);
+void operator_delete__(void* p); // 0x00f47380
 }
 
 void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
@@ -90,10 +90,11 @@ void operator delete(void* p, const char* name, int a, int b, int c, int d); // 
 
 struct MServer {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14();
+    virtual void v10();
+    virtual void PostMessage(int id, void* data, int c); // +0x14
     virtual void SendMessage(int a, int b, int c, int d); // +0x18
 };
-MServer* SP_MessageServer();
+MServer* SP_MessageServer(); // 0x0067dcc0
 
 struct Canvas {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -163,7 +164,7 @@ struct LoaderVtbl {
 
 void SetPauseGameFlag(int id, void* obj, int v); // 0x00777ae0
 void* GetCursorManager();                        // 0x0067dd50
-void ThreadSleep(uint32_t* ms);                  // EA::Thread::ThreadSleep
+void ThreadSleep(uint32_t* ms);                  // 0x00921df0 EA::Thread::ThreadSleep
 
 HHOOK gSuppressAppSwitchHook;   // 0x16393a4
 uint32_t gSleepMs;              // 0x153fb30
@@ -681,10 +682,14 @@ struct cAppSystem {
     AppInit::cGraphicsSystem*   mGraphicsSystem;    // +0x5c
     void*    mEffectsManager;    // +0x60
     void*    mEffectsParser;     // +0x64
-    char     pad68[0x98 - 0x68];
+    char     mEffectProperties[0x20]; // +0x68
+    char     mPropWatcher[0x10];      // +0x88 (a PropWatcher)
     uint32_t* mEffectCollectionIDs; // +0x98
     void*    mEffectCollections;    // +0x9c
-    char     pad_a0[0xb8 - 0xa0];
+    char     pad_a0[0xb2 - 0xa0];
+    bool     mFlagB2;            // +0xb2
+    char     pad_b3;
+    float    mFieldB4;           // +0xb4
     float    mGameInfoPaused;    // +0xb8
     char     pad_bc[0xc0 - 0xbc];
     float    mFieldC0;           // +0xc0
@@ -733,6 +738,10 @@ struct cAppSystem {
     void FUN_007e7b50();
     void SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir);
     void OpenURL(const wchar_t* url);
+    bool HandleMessage(uint32_t msg, void* data);           // 0x007e70b0
+    bool Configure(CommandLine* cmd);                       // 0x007e7380
+    bool InitGraphics(CommandLine* cmd, const char* name);  // 0x007eaa10
+    int  LoadEffectCollections();                           // 0x007e9a00
 };
 
 typedef unsigned char u8;
@@ -1284,12 +1293,65 @@ bool cAppSystem::Init(CommandLine* cmd)
     return true;
 }
 
+// the message record a resource request carries
+struct ResourceRequestMsg {
+    char pad00[8];
+    int  f08;       // +0x08 key
+    char pad0c[4];
+    int  f10;       // +0x10
+    char pad14[4];
+    int  f18;       // +0x18
+    char pad1c[4];
+    int  f20;       // +0x20
+    char pad24[4];
+    int  f28;       // +0x28
+};
+struct ResourceRequestKey { int f00, f04, f08; };
+void* __cdecl GetResourceRequestManager();                  // 0x0067dcd0
+
 // @ 0x007e70b0
-int cAppSystemHandleMessage(cAppSystem* self, uint32_t msg, int data)
+bool cAppSystem::HandleMessage(uint32_t msg, void* data)
 {
-    // Custom message dispatch (ResourceMan / effect messages); not reconstructed.
-    (void)self; (void)msg; (void)data;
-    return 0;
+    ResourceRequestMsg* d = (ResourceRequestMsg*)data;
+    if (msg > 0x255abf5u) {
+        if (msg != 0xae1cfe73u)
+            return false;
+    } else if (msg == 0x255abf5u) {
+        mFlagB2 = d->f08 != 0;
+        return true;
+    } else if (msg == 0xf62add) {
+        void* mgr = GetResourceRequestManager();
+        ResourceRequestKey key;
+        key.f00 = d->f18;
+        key.f04 = d->f08;
+        key.f08 = d->f10;
+        key.f04 = ((int (__thiscall*)(void*, int))(*(void***)mgr)[0x2c / 4])(mgr, key.f04);
+        d->f08 = key.f04;
+        void* obj = ((void* (__thiscall*)(void*, ResourceRequestKey*))(*(void***)mgr)[0x68 / 4])(mgr, &key);
+        if (obj) {
+            void* handle = 0;
+            if (((bool (__thiscall*)(void*, ResourceRequestKey*, void**))(*(void***)obj)[0x18 / 4])(obj, &key, &handle)) {
+                for (int tries = 10; tries != 0; --tries) {
+                    if (((bool (__thiscall*)(void*, ResourceRequestKey*, void*, int, int, int))
+                             (*(void***)mgr)[0x18 / 4])(mgr, &key, handle, d->f28, d->f20, 0))
+                        break;
+                    uint32_t ms = 250;
+                    ThreadSleep(&ms);
+                }
+            }
+            if (handle)
+                ((void (__thiscall*)(void*))(*(void***)handle)[4 / 4])(handle);
+        }
+        MServer* server = SP_MessageServer();
+        if (server)
+            server->PostMessage(0xf62ade, data, 0);
+        return true;
+    } else if (msg != 0x212d3e7u) {
+        return false;
+    }
+    mGameInfoPaused = 0.0f;
+    mFieldB4 = 0.0f;
+    return true;
 }
 
 // @ 0x007e7260
@@ -1322,11 +1384,88 @@ void QuitCheat::Execute(cArguments* args)
     SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
 }
 
+// the stack viewer the configure step opens a window with
+struct cViewerLocal {
+    char pad00[0x174];
+    cViewerLocal* Construct();                  // 0x007c3f70
+    bool Init(bool b);                          // 0x007c4dd0
+    void SetAspect(float f);                    // 0x007c4b50
+    void Clear(unsigned flags) const;           // 0x007c3c50
+    void Run();                                 // 0x007c3ba0
+    void Destroy();                             // 0x007c4000
+};
+bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out);   // 0x00410370
+bool __cdecl GetBoolProperty(void* props, uint32_t id, char* out);     // 0x00407190
+void __cdecl AutomateEntry(CommandLine* cmd, char* out);               // 0x007db570
+void __cdecl ReportFatal(const char* msg, unsigned code, unsigned severity, const char* extra); // 0x006bb1c0
+bool __cdecl ResetVertexShader();                                      // 0x011f8160
+void __cdecl RestoreVertexShader();                                    // 0x011f81d0
+void __cdecl ShowRaster(void* raster);                                 // 0x011f8120
+extern void* gDefaultCameraRaster;                                     // 0x015d0838
+extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wchar_t* fmt, ...); // 0x013cc4e0
+
 // @ 0x007e7380
-int cAppSystemConfigure(void* self, void* a, int b)
+bool cAppSystem::Configure(CommandLine* cmd)
 {
-    (void)self; (void)a; (void)b;
-    return 0;
+    VC1(mCanvas, 0x50, 0);
+    void* graphics = GetCursorManager();
+    if (graphics && !((bool (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x14 / 4])(graphics, 0x280, 0x1e0, 0, 0)) {
+        ReportFatal("Could not create the Graphics Device.\nDirect X is unavailable.", 0x3ea, 2, 0);
+        return false;
+    }
+    if (!((bool (__thiscall*)(void*))(*(void***)mConfigManager)[0x28 / 4])(mConfigManager))
+        return false;
+    char automated = 0;
+    AutomateEntry(cmd, &automated);
+    if (automated)
+        return false;
+
+    void* properties = gAppProperties;
+    int width = 800;
+    int height = 600;
+    int third = 0;
+    union { int dword; char flag; } mode;
+    mode.flag = 0;
+    int minWidth = 0;
+    int minHeight = 0;
+    TryGetUIntProperty(properties, 0x38d0a06, &width);
+    TryGetUIntProperty(properties, 0x38d0a07, &height);
+    TryGetUIntProperty(properties, 0x38d0a08, &third);
+    GetBoolProperty(properties, 0x38d0a09, &mode.flag);
+    TryGetUIntProperty(properties, 0x46c0c15, &minWidth);
+    TryGetUIntProperty(properties, 0x46c0c16, &minHeight);
+
+    WStr sizeSwitch;
+    int parsedWidth;
+    int parsedHeight;
+    if (cmd->FindSwitch(L"r", 0, (eastl::string16*)&sizeSwitch, 0) != -1 &&
+        swscanf(sizeSwitch.mpBegin, L"%dx%d", &parsedWidth, &parsedHeight) == 2) {
+        width = parsedWidth;
+        height = parsedHeight;
+    }
+    if (width < minWidth || height < minHeight) {
+        width = minWidth;
+        height = minHeight;
+    }
+    if (cmd->FindSwitch(L"w", 0, 0, 0) != -1)
+        mode.flag = 0;
+    if (cmd->FindSwitch(L"f", 0, 0, 0) != -1)
+        mode.flag = 1;
+    if (graphics)
+        ((void (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x18 / 4])(graphics, mode.dword, width, height, third);
+    VC1(mCanvas, 0x50, 1);
+
+    cViewerLocal viewer;
+    viewer.Construct();
+    viewer.Init(false);
+    if (ResetVertexShader()) {
+        viewer.Clear(7);
+        RestoreVertexShader();
+    }
+    ShowRaster(gDefaultCameraRaster);
+    viewer.Run();
+    viewer.Destroy();
+    return true;
 }
 
 // @ 0x007e7630
@@ -1745,13 +1884,214 @@ void cAppSystemUpdate(void* self)
     (void)self;
 }
 
+// the argument script command that dumps application state
+void __cdecl ArgOutput(void* out, const char* fmt, ...);                    // 0x00841000 EA::ArgScript::Output
+char __cdecl IsWorldLayoutFlagSet(int index);                               // 0x00685520
+int  __cdecl GetWorldLayoutValue(int index);                                // 0x00685500
+void __cdecl GetAddOnNames(void* names, void* ids);                         // 0x00687a20
+void* __cdecl GetPropertyManagerGlobal();                                   // 0x0067de30
+void* __cdecl GetAppSystemGlobal();                                         // 0x0067dd00
+void* __cdecl GetMessageServerGlobal();                                     // 0x0067dcc0
+bool __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);          // 0x006a1250
+bool __cdecl GetPropertyAsText(void* list, uint32_t id, void* out);         // 0x006a1360
+WStr* __cdecl ConvertToString16(WStr* out, const void* src, int len);       // 0x0093c5a0
+extern char gDocSep[];                                                      // 0x01401b70 one-character record separator
+
+struct DumpArgs {                       // EA::ArgScript::cArguments
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    int   NumArguments();               // 0x00837f30
+    char* operator[](int i);            // 0x00837f20
+};
+struct cArgumentSpec {                  // EA::ArgScript::cArgumentSpec
+    char pad[0x10];
+    const char* HelpString(const char* name, int style);   // 0x0083a2f0
+    void Parse(DumpArgs* args, void* output);              // 0x0083b9d0
+};
+struct DumpString {                     // SP::cString
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mpAllocator;
+    void ctor();                        // 0x006b5060
+    void dtor();                        // 0x006b5240
+    const wchar_t* GetText();           // 0x006b55c0
+};
+struct DumpKey { uint32_t instance, type, group; };
+// a property value: [+0x10] storage flags, [+0x12] type tag
+struct DumpProperty {
+    uint32_t* mpValue;                  // +0x0 (heap value when mFlags & 0x30)
+    char pad04[0xc];
+    uint8_t   mFlags;                   // +0x10
+    char      pad11;
+    uint16_t  mType;                    // +0x12
+    const void* Bytes() const { return (mFlags & 0x30) ? (const void*)mpValue : (const void*)this; }
+    bool Get(uint32_t id, DumpProperty** out) { return ((bool (__thiscall*)(DumpProperty*, uint32_t, DumpProperty**))(*(void***)this)[0x24 / 4])(this, id, out); }
+    bool IsSigned() { return ((bool (__thiscall*)(DumpProperty*, int))(*(void***)this)[0x1c / 4])(this, 0); }
+    void Release() { ((void (__thiscall*)(DumpProperty*))(*(void***)this)[4 / 4])(this); }
+};
+struct DumpStringVec {
+    WStr* mpBegin;
+    WStr* mpEnd;
+    WStr* mpCapacity;
+    DumpStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~DumpStringVec() {
+        for (WStr* p = mpBegin; p != mpEnd; ++p)
+            p->DeallocateSelf();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator_delete__(mpBegin);
+    }
+};
+struct DumpU32Vec {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~DumpU32Vec() {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator_delete__(mpBegin);
+    }
+};
+
+// the application dump command: vtable +0, output stream +4, argument spec +0x10, what to dump at +0x80
+struct AppSysCheat {
+    void*     mpVtbl;                   // +0x0
+    void*     mpOutput;                 // +0x4
+    char      pad08[8];
+    cArgumentSpec mSpec;                // +0x10
+    char      pad20[0x80 - 0x20];
+    uint32_t  mFlags;                   // +0x80
+    char      pad84[0xd8 - 0x84];
+    float     mfD8;                     // +0xd8
+    int       mDC;                      // +0xdc
+    void*     mpE0;                     // +0xe0
+    int       mE4;                      // +0xe4
+    AppSysCheat();                      // 0x007ea2f0
+    void Execute(void* args);           // 0x007ea440
+};
+
 // @ 0x007ea2f0
-void FUN_007ea2f0(void* self)
-{ (void)self; }
+AppSysCheat::AppSysCheat()
+{
+}
 
 // @ 0x007ea440
-void FUN_007ea440(void* self)
-{ (void)self; }
+void AppSysCheat::Execute(void* argsRaw)
+{
+    DumpArgs* const args = (DumpArgs*)argsRaw;
+    if (args->NumArguments() == 1) {
+        ArgOutput(mpOutput, mSpec.HelpString((*args)[0], 1));
+        return;
+    }
+    mSpec.Parse(args, mpOutput);
+
+    if ((mFlags >> 1) & 1) {
+        for (int i = 0; i < 3; i++) {
+            if (IsWorldLayoutFlagSet(i))
+                ArgOutput(mpOutput, "%02d = 0x%08x\n", i, GetWorldLayoutValue(i));
+        }
+        DumpStringVec names;
+        DumpU32Vec ids;
+        GetAddOnNames(&names, &ids);
+        int n = (int)(names.mpEnd - names.mpBegin);
+        for (int i = 0; i < n; i++) {
+            WStr key = names.mpBegin[i];
+            ArgOutput(mpOutput, "Add-on 0x%08x has key %ls\n", ids.mpBegin[i], key.mpBegin);
+        }
+    }
+
+    if (mFlags & 1) {
+        void* const pm = GetPropertyManagerGlobal();
+        DumpU32Vec ids;
+        ((void (__thiscall*)(void*, uint32_t, void*))(*(void***)pm)[0x48 / 4])(pm, 0x40404000, &ids);
+        int n = (int)(ids.mpEnd - ids.mpBegin);
+        DumpProperty* prev = 0;
+        for (int i = 0; i < n; i++) {
+            uint32_t id = ids.mpBegin[i];
+            if (id == 1)
+                continue;
+            if (prev != 0)
+                prev->Release();
+            if (!((bool (__thiscall*)(void*, uint32_t, uint32_t, DumpProperty**))(*(void***)pm)[0x2c / 4])(pm, id, 0x40404000, &prev))
+                continue;
+
+            DumpKey K = { 0, 0, 0 };
+            DumpString text;
+            text.ctor();
+            uint32_t key = 0;
+            DumpProperty* pk = 0;
+            if (prev != 0 && prev->Get(0x6ef59e7, &pk) && pk->mType == 10)
+                key = *(const uint32_t*)pk->Bytes();
+            else if (GetPropertyAsKey(prev, 0x6ef59e7, &K))
+                key = K.instance;
+
+            GetPropertyAsText(prev, 0x6ef59e4, &text);
+            ArgOutput(mpOutput, "%3d. 0x%08x  %ls (0x%08x)", i, id, text.GetText(), key);
+
+            if (prev->IsSigned())
+                ArgOutput(mpOutput, "[signed]");
+
+            if (prev != 0) {
+                DumpProperty* pb = 0;
+                if (prev->Get(0x6ef59e8, &pb) && pb->mType == 1 && *(const char*)pb->Bytes() != 0)
+                    ArgOutput(mpOutput, "[bless]");
+                DumpProperty* pe = 0;
+                if (prev->Get(0x6ef59eb, &pe) && pe->mType == 1 && *(const char*)pe->Bytes() != 0)
+                    ArgOutput(mpOutput, "[entitle]");
+            }
+            ArgOutput(mpOutput, gDocSep);
+            text.dtor();
+        }
+        if (prev != 0)
+            prev->Release();
+    }
+
+    if ((mFlags >> 2) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*))(*(void***)a)[0x2c / 4])(a);
+    }
+    if ((mFlags >> 3) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*))(*(void***)a)[0x30 / 4])(a);
+    }
+    if ((mFlags >> 4) & 1) {
+        void* const m = GetMessageServerGlobal();
+        ((void (__thiscall*)(void*, int, int, int, int))(*(void***)m)[0x18 / 4])(m, 0x153c326, 0, 0, 0);
+    }
+    if ((mFlags >> 5) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*, float))(*(void***)a)[0x38 / 4])(a, mfD8);
+    }
+    if ((mFlags >> 6) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*, int))(*(void***)a)[0x3c / 4])(a, mDC);
+    }
+    if ((mFlags >> 7) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*))(*(void***)a)[0x6c / 4])(a);
+    }
+    if ((mFlags >> 8) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*))(*(void***)a)[0x70 / 4])(a);
+    }
+    if ((mFlags >> 9) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*))(*(void***)a)[0x60 / 4])(a);
+    }
+    if ((mFlags >> 0xa) & 1) {
+        void* const a = GetAppSystemGlobal();
+        WStr tmp;
+        ConvertToString16(&tmp, mpE0, -1);
+        ((void (__thiscall*)(void*, const wchar_t*))(*(void***)a)[0x5c / 4])(a, tmp.mpBegin);
+    }
+    if ((mFlags >> 0xb) & 1) {
+        void* const a = GetAppSystemGlobal();
+        ((void (__thiscall*)(void*))(*(void***)a)[0x8c / 4])(a);
+    }
+    if ((mFlags >> 0xc) & 1)
+        operator new((unsigned)(mE4 << 0x14), "App", 0, 0, 0, 0);
+}
 
 // @ 0x007eaa10
 int cAppSystemInitGraphics(void* self)
