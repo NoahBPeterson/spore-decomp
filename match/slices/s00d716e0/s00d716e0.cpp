@@ -52,8 +52,11 @@ bool FUN_00d716e0(cCreature* self, int, int, int, int, cOut* out)
         cStimulus* s = Find(ord, 0x02a0349a);
         if (s) {
             out->mRef = s;
-            typedef void (__thiscall* SetTargetFn)(cCreature*, cHandle*, int, int);
-            ((SetTargetFn)(*(void***)self)[0x84 / 4])(self, &s->mHandle, 0, 0);
+            struct StimHead { char pad[0x120]; };
+            struct HandleBase {};
+            struct StimWithHandle : StimHead, HandleBase {};
+            cHandle* h = (cHandle*)(void*)static_cast<HandleBase*>(reinterpret_cast<StimWithHandle*>(s));
+            self->SetTarget(h, 0, 0);
             return true;
         }
     }
