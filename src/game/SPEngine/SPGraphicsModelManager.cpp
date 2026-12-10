@@ -1028,7 +1028,12 @@ extern const Mat3f gIdentity3;      // 0x0162ec4c
 extern const Vec3f gZeroVec3;       // 0x0162eb0c
 static __forceinline float Len3(const Vec3f& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 static __forceinline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
-__forceinline const float* ValFloat(Property* p);  // 0x0074b760 (defined below; used by a stub's inline body)
+__forceinline const float* ValFloat(Property* p)
+{
+    if (p->mnType == 0xd || p->mnType == 0x10) return (const float*)p->Items();
+    return &kDefaultFloat;
+}
+// @ 0x0074b760
 void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
 {
     ModelRec* m = (ModelRec*)mdl;
@@ -1131,9 +1136,10 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
     }
     if (pl->Get(0xfba612, &prop)) {
         const float* q = ValVec4(prop);
-        float a = q[0], b2 = q[1], c = q[2];
-        float d = q[3];
-        m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
+        V3 v(*(const V3*)q);
+        float w = q[3];
+        *(Vec3f*)&m->mQuat[0] = *(Vec3f*)&v;
+        m->mQuat[3] = w;
         m->mFlags |= 2;
     }
     AddAttachments((ListNode_s0074_b170*)m);
@@ -2757,7 +2763,6 @@ class cModelWorld_s0074_b170_s0074_b170 { public:
     void AddAttachments(ListNode_s0074_b170_s0074_b170* n);      // @ 0x74ac80
     void ShutdownModel(ListNode_s0074_b170_s0074_b170* n);       // @ 0x746b90
     void SetInWorld(ListNodeTail* n, bool b);
-    void UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused);
 };
 }
 struct SlotEntry_s0074_b170 {                                      // 0x1c-byte local (EH-scoped)
@@ -2766,11 +2771,6 @@ struct SlotEntry_s0074_b170 {                                      // 0x1c-byte 
     ~SlotEntry_s0074_b170();
 };
 SlotEntry_s0074_b170::~SlotEntry_s0074_b170() {}
-__forceinline const float* ValFloat_s0074_b170(Property* p)
-{
-    if (p->mnType == 0xd || p->mnType == 0x10) return (const float*)p->Items();
-    return &kDefaultFloat;
-}
 struct Quad { uint32_t v[4]; };
 extern "C" Quad ChunkFind(Quad a, Quad b, int key);                          // 0x00745560
 struct Stub747190 { void* F(int*); };                                         // 0x00747190
@@ -2804,14 +2804,14 @@ extern "C" void  FinishBackgroundLoad_mw(void* self, void* entry);    // 0x00751
 extern "C" int  ChunkFind_lq(void* p, void* a, void* b);              // 0x00745560
 extern "C" void StartFeedbackJobs_lq(void* self, void** range);       // 0x0074fea0
 extern "C" void helper_50180_lq(void* dst, void* a);                  // 0x00750180
-extern "C" void cHierGrid_ctor_cw(void* p);                            // 0x00703ce0
+extern "C" void __fastcall cHierGrid_ctor_cw(void* p);                 // 0x00703ce0 (thiscall: this in ecx)
 extern "C" void __stdcall eh_vec_ctor_cw(void* p, unsigned sz, int n,
                                    void* ctor, void* dtor);                // 0x011e0b85
 extern "C" void Small7_Init_cw(void* p);                               // 0x007453a0
 extern "C" void Small7_Dtor_cw(void* p);                               // 0x007445a0
 extern "C" void IPtrVec_Ctor_cw(void* p);                              // 0x006e5790
 extern "C" void IPtrVec_Dtor_cw(void* p);                              // 0x0041e640
-extern "C" void cLoadQueue_ctor_cw(void* p);                           // 0x00753880
+extern "C" void __fastcall cLoadQueue_ctor_cw(void* p);                // 0x00753880 (thiscall: this in ecx)
 extern float g_f1470f1c;   // 0x01470f1c = 2.0
 extern float g_f1473c70;   // 0x01473c70
 extern float g_f1471064;   // 0x01471064 = 0.5
@@ -2920,6 +2920,8 @@ struct cLoadQueue_00753880 {
   uint32_t           m2b0;     // +0x2b0
   cLoadQueue_00753880();
 };
+extern "C" char g_13f1ab0[], g_13eb384[], g_13ef094[];                         // base-class vtables
+extern "C" char g_140d790[], g_140d780[], g_140d770[], g_140d760[], g_140d75c[]; // cModelWorld vtables
 class cModelWorld_00753900 {
  public:
   cModelWorld_00753900(unsigned arg0, unsigned char arg1);
@@ -2966,9 +2968,11 @@ class cModelWorld_00753900 {
   uint32_t m300;            // +0x300
   uint32_t m304;            // +0x304
   uint32_t m308;            // +0x308
-  cLoadQueue_00753880 m314; // +0x314
+  char     pad30c[0x314 - 0x30c];
+  char     m314[0x2b4];     // +0x314 cLoadQueue (constructed by the explicit call 0x00753880 below)
   uint32_t m5c8;            // +0x5c8
   uint8_t  m5cc;            // +0x5cc
+  char     pad5cd[3];
   char     m5d0[16 * 0x14]; // +0x5d0
   char     m710[16 * 0x14]; // +0x710
   float    m850;            // +0x850
@@ -6441,118 +6445,6 @@ void SP::cModelWorld_s0074_b170_s0074_b170::SetInWorld(ListNodeTail* n, bool b)
     }
 }
 
-// @ 0x0074b760
-void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
-{
-    ModelRec* m = (ModelRec*)mdl;
-    XForm* t = &m->mXform;
-    BBoxMember* box = &m->mBox;
-    t->mRot = gIdentity3;
-    t->mScale = 1.0f;
-    t->mOffset = gZeroVec3;
-    t->mFlags = 0;
-    t->mCount = 0;
-    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
-    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
-    m->mRadius = 1.0f;
-
-    Property* prop = 0;
-    bool hasBBox = false;
-
-    if (pl->Get(0xfba611, &prop)) {
-        t->mScale = *ValFloat_s0074_b170(prop);
-        t->mCount++;
-    }
-    if (pl->Get(0xfba610, &prop)) {
-        V3 v(*(const V3*)ValVec3(prop));
-        t->mFlags |= 4;
-        t->mCount++;
-        t->mOffset = *(Vec3f*)&v;
-    }
-    if (pl->Get(0xfba613, &prop)) {
-        const Vec3f* d = ValVec3(prop);
-        float dx = d->x, dy = d->y, dz = d->z;
-        V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
-        RwMat33 rot(Matrix33FromEulerXYZ(e));
-        t->mFlags |= 2;
-        t->mCount++;
-        *(RwMat33*)&t->mRot = rot;
-    }
-    if (pl->Get(0x3704e55, &prop) && !*ValBool(prop))
-        m->mFlags |= 0x40000;
-    else
-        m->mFlags &= 0xfffbffff;
-
-    if (m->f9c == 0 && m->fac == 0) {
-        if (pl->Get(0x31d2791, &prop)) {
-            hasBBox = true;
-            BBoxf* b = prop->GetBBox();
-            box->mMax = b->mMax;
-            box->mMin = b->mMin;
-            if (t->mScale != 1.0f || (t->mFlags & 6))
-                box->TransformBy(t);
-        }
-        if (pl->Get(0x31d2792, &prop)) {
-            hasBBox = false;
-            m->mRadius = *prop->GetFloat();
-            if (t->mScale != 1.0f || (t->mFlags & 6)) {
-                float r = m->mRadius.v * t->mScale;
-                m->mRadius.v = r;
-                m->mRadius.v = Len3(t->mOffset) + r;
-            }
-        }
-    }
-    m->mFlags &= 0xfffcffff;
-
-    if (pl->Get(0xf9efba, &prop)) {
-        hasBBox = true;
-        const BBoxf* b = ValBBox(prop);
-        box->mMax = b->mMax;
-        box->mMin = b->mMin;
-        if (t->mScale != 1.0f || (t->mFlags & 6))
-            box->TransformBy(t);
-        m->mFlags |= 0x10000;
-        m->mFlags |= 0x20000;
-    }
-    if (pl->Get(0xf9efb9, &prop)) {
-        m->mRadius = *ValFloat_s0074_b170(prop);
-        if (t->mScale != 1.0f || (t->mFlags & 6)) {
-            float r = t->mScale * m->mRadius.v;
-            m->mRadius.v = r;
-            m->mRadius.v = Len3(t->mOffset) + r;
-        }
-        m->mFlags |= 0x20000;
-    } else if (hasBBox) {
-        Vec3f n;
-        n.x = -box->mMin.x;
-        n.y = -box->mMin.y;
-        n.z = -box->mMin.z;
-        const Vec3f& mx = m->mBox.mMax;
-        const float& cz = MaxF(n.z, mx.z);
-        const float& cy = MaxF(n.y, mx.y);
-        const float& cx = MaxF(n.x, mx.x);
-        m->mRadius.v = sqrtf(cz * cz + cy * cy + cx * cx);
-    }
-    if (!(flags & 0x10000000)) {
-        int count;
-        if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
-            if (count > 0)
-                m->mCount129 = (uint8_t)count;
-            else
-                m->mpArr = 0;
-        }
-    }
-    if (pl->Get(0xfba612, &prop)) {
-        const float* q = ValVec4(prop);
-        float a = q[0], b2 = q[1], c = q[2];
-        float d = q[3];
-        m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
-        m->mFlags |= 2;
-    }
-    AddAttachments((ListNode_s0074_b170_s0074_b170*)m);
-    m->mUpdateCount++;
-}
-
 // @ 0x0074bda0
 void SlotList::Find(void* key_)
 {
@@ -8108,19 +8000,19 @@ cLoadQueue_00753880::cLoadQueue_00753880()
 // @ 0x00753900
 cModelWorld_00753900::cModelWorld_00753900(unsigned arg0, unsigned char arg1)
 {
-  mvptr04 = (void*)0x013f1ab0;   // cILayer vtable
-  mvptr08 = (void*)0x013eb384;   // cListenerBase vtable
-  mvptr0c = (void*)0x013f1ab0;
-  mvptr10 = (void*)0x013ef094;   // hkReferencedObject vtable
+  mvptr04 = g_13f1ab0;   // cILayer vtable
+  mvptr08 = g_13eb384;   // cListenerBase vtable
+  mvptr0c = g_13f1ab0;
+  mvptr10 = g_13ef094;   // hkReferencedObject vtable
   m14     = 0;
   m1e     = arg1;
 
   // Final vtables / model-world header.
-  *(void**)this      = (void*)0x0140d790;
-  mvptr04            = (void*)0x0140d780;
-  mvptr08            = (void*)0x0140d770;
-  mvptr0c            = (void*)0x0140d760;
-  mvptr10            = (void*)0x0140d75c;
+  *(void**)this      = g_140d790;
+  mvptr04            = g_140d780;
+  mvptr08            = g_140d770;
+  mvptr0c            = g_140d760;
+  mvptr10            = g_140d75c;
   m18                = arg0;
   m1c                = 0;
   m1d                = 0;
@@ -8152,7 +8044,7 @@ cModelWorld_00753900::cModelWorld_00753900(unsigned arg0, unsigned char arg1)
   m304 = 0;
   m308 = 0;
 
-  cLoadQueue_ctor_cw(&m314);
+  cLoadQueue_ctor_cw(m314);
 
   m5c8 = 0;
   m5cc = 0;
