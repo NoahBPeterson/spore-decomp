@@ -12,6 +12,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include <string.h>
 #include <wchar.h>
+#include <new>
 #include "SP/cDirectPropertyList.h"
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
@@ -227,7 +228,7 @@ struct VSet : VectorBase {
     uint32_t mPadding;
     VSet(const Alloc& a = Alloc());   // 0x00540470
     ~VSet() { for (ResourceKey* p = mpBegin; p < mpEnd; ++p) {} }
-    void push_back(const DeclareParam& v);
+    void push_back(const DeclareParam& v);   // 0x004e19a0
     ResourceKey* begin() { ResourceKey* it = mpBegin; return it; }
     int size() { return mpEnd - mpBegin; }
     ResourceKey* data() { return mpBegin; }
@@ -1519,11 +1520,12 @@ struct RWXform {
     RenderObj* mp00;   // +0x00  (render object)
     void*      mp04;   // +0x04  (refcounted object)
     Vector3_s004e_88a0    mVec08; // +0x08
-    Vector3_s004e_88a0    mVec14; // +0x14
+    float                 mVec14[3]; // +0x14
     Matrix33   mMat20; // +0x20
     int        mInt44; // +0x44
     char       mChar48;// +0x48
 
+    float* Coef(int i) { return &mVec14[i]; }
     RWXform();                                                                              // @ 0x004e8f70
     void Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void* a5, void* a6);  // @ 0x004e9050
     char Attach(RenderObj* a0, int a1, char a2);                                            // @ 0x004e9500
@@ -1574,9 +1576,9 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     Vector3_s004e_88a0 r1 = Row3(local_78, 1);
     Vector3_s004e_88a0 r2 = Row3(local_78, 2);
     Vector3_s004e_88a0 basis = FUN_00499b40(r0, r1, r2, vf);
-    mVec14.x = basis.x;
-    mVec14.y = basis.y;
-    mVec14.z = basis.z;
+    mVec14[0] = basis.x;
+    mVec14[1] = basis.y;
+    mVec14[2] = basis.z;
 
     Vector3_s004e_88a0 copy78;
     Vector3_CopyCtor(&copy78, 0, &local_78);
@@ -1648,9 +1650,9 @@ void RWXform::GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat)
     float* c1 = &basis.m[3];
     float* c2 = &basis.m[6];
     float t2[3], t1[3], t0[3], s0[3], s1[3];
-    MulVectorScalar(t2, c2, &mVec14.z);
-    MulVectorScalar(t1, c1, &mVec14.y);
-    MulVectorScalar(t0, c0, &mVec14.x);
+    MulVectorScalar(t2, c2, Coef(2));
+    MulVectorScalar(t1, c1, Coef(1));
+    MulVectorScalar(t0, c0, Coef(0));
     float* partial = AddVectors(s0, t0, t1);
     float* sum = AddVectors(s1, partial, t2);
     float q[3];
@@ -1766,6 +1768,7 @@ void UpgradeParts(DeclareParam param, Vec* out)
 
 // Palette objects used by the paint/part collectors (constructors and members are plain calls in retail).
 extern "C" const char kEditorAllocName[];   // 0x013eb430
+extern "C" void* EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 struct PaletteG4e {
     virtual void v0();
     virtual void AddRef();                  // +0x04
@@ -1787,7 +1790,7 @@ struct PropHolderG4e {                      // owning pointer to a property list
     IRef* mp;
     PropHolderG4e() : mp(0) {}
     ~PropHolderG4e() { if (mp) mp->Release(); }
-    IRef** operator&();                     // 0x0041d870 (releases the old list, returns the slot)
+    IRef** Reset();                         // 0x0041d870 (releases the old list, returns the slot)
 };
 
 // @ 0x004e9ca0
@@ -1797,19 +1800,21 @@ void FUN_004e9ca0(Vec* out)
 {
     PropHolderG4e holder;
     int modelType = RemapTypeIdG4f((int)0xdfad9f51);
-    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, &holder);
+    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, holder.Reset());
     if (holder.mp) {
         DeclareParam key;
         key.key = 0;
         key.a = 0;
         key.b = 0;
         if (GetPropertyAsKey(holder.mp, 0xf5cbe065, &key)) {
-            PaletteG4e* pal = new (kEditorAllocName, 0, 0, 0, 0) PaletteG4e();
+            void* palMem = EASTL_allocator_allocate(0x40, kEditorAllocName, 0, 0, 0, 0);
+            PaletteG4e* pal = palMem ? new (palMem) PaletteG4e() : 0;
             if (pal)
                 pal->AddRef();
             if (pal) {
                 if (pal->Init(&key, 0xdfad9f51, 0, 0, 0, 0, 0)) {
-                    PaletteCursorG4e* cursor = new (kEditorAllocName, 0, 0, 0, 0) PaletteCursorG4e();
+                    void* curMem = EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, 0, 0);
+                    PaletteCursorG4e* cursor = curMem ? new (curMem) PaletteCursorG4e() : 0;
                     if (cursor)
                         cursor->AddRef();
                     if (cursor) {
@@ -3140,6 +3145,10 @@ Vec3G4f operator-(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041db10
 Vec3G4f operator+(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041dc10
 Vec3G4f operator*(const Vec3G4f& a, const float& s);      // 0x0041dca0
 Mat3G4f operator*(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
+Vec3G4f SubVec3G4f(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041db10
+Vec3G4f AddVec3G4f(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041dc10
+Vec3G4f ScaleVec3G4f(const Vec3G4f& a, const float& s);    // 0x0041dca0
+Mat3G4f MulMat3G4f(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
 float VectorLengthG4f(const Vec3G4f* v);                  // 0x0040ae50
 bool GetPropertyAsVector3G4f(IRef* list, uint32_t id, Vec3G4f* out);   // 0x006a1110
 struct TransformG4f {
@@ -3198,7 +3207,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
         }
         if (boneLength == g_13eb1bc)
             boneLength = block->mHandlePositions[0];
-        Vec3G4f tip = minOffset + (maxOffset - minOffset) * boneLength;
+        Vec3G4f tip = AddVec3G4f(minOffset, ScaleVec3G4f(SubVec3G4f(maxOffset, minOffset), boneLength));
         float length = VectorLengthG4f(&tip);
         Vec3G4f* hi = &bbox->mMax;
         float w = radius * g_13ec4cc;
@@ -3222,7 +3231,7 @@ void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
     }
     TransformG4f t;
     t.SetTranslation(block->mPosition);
-    t.SetRotation(block->mUserOrientation * block->mBaseOrientation);
+    t.SetRotation(MulMat3G4f(block->mUserOrientation, block->mBaseOrientation));
     t.SetScale(block->mScale);
     bbox->TransformBy(t);
 }

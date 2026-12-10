@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004e95e0  -  incomplete: 868-byte /Od vector-math composer, skeleton only; Earlier, fuller draft: match/slices/s004e95e0/s004e95e0.cpp (left behind by the migration); start from it.
