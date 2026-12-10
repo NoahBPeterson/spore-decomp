@@ -626,6 +626,19 @@ float  FUN_00bfc400();                                  // 0x00bfc400
 int    __fastcall GetDamageState(void* combatant);      // SP::cCombatant
 char   __fastcall Flag388(void* obj);                   // 0x00c0c0e0
 NounManagerObj* NounManager(uint32_t noun);             // 0x00b3d300
+struct CityRefList { void** mpBegin; void** mpEnd; void** mpCap; uint32_t mAlloc; };      // vector<AutoRefCount<cCity>>
+struct CityRefVec {
+  void** mpBegin;             // +0x00
+  void** mpEnd;               // +0x04
+  void** mpCap;               // +0x08
+  uint32_t mAlloc;            // +0x0c
+  void ctor(uint32_t n, const void* alloc);   // 0x00b93c60
+  void Destroy();                             // 0x00ae6970
+};
+struct CivObj { CityRefList* GetCities(); };                 // 0x00bef6c0
+struct CityObj { int GetVehicleSpecialty(); };               // 0x00bd81d0
+void   __cdecl UninitCopyCityRefs(void*** out, void** first, void** last, void** dest, void* junk);   // 0x00829110
+void   FUN_00dc3170(void** first, void** last, rw::math::fpu::Vector3Template<float, 0> pos);   // 0x00dc3170
 void*  FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude); // 0x00dcc440
 uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt); // 0x00dcc0a0
 void   FUN_00dcc610(BehaviorObj* self);                 // 0x00dcc610
@@ -3989,20 +4002,56 @@ void BehaviorObj::AddFeedback(void* event)
 }
 
 // @ 0x00dcc440
+// copies the empire's city list, sorts it by distance from the vehicle and returns the first city that
+// is usable for the vehicle and has the wanted specialty (any usable city when specialty is -1; otherwise
+// the nearest usable one of another specialty)
 __declspec(noinline) void* FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude)
 {
-  if (self->mpObj508 == 0)
-    return 0;
+  void* fallback = 0;
+  typedef char (__thiscall* FnCityBool)(void*);
+  typedef void (__thiscall* FnCityVoid)(void*);
 
-  int handle = CallV(self->mpObj508, 0x10);
-  NounManagerObj* nm = NounManager((uint32_t)handle);
-  if (nm == 0)
-    return 0;
+  int empireId = CallV(&self->mpObj508, 0x10);
+  CivObj* civ = (CivObj*)NounManager()->GetEmpire((uint32_t)empireId);
+  if (civ != 0) {
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
+    planet->GetContinent(CallVPos(&self->mLoco, 0x2c));
 
-  void* first = 0;
-  (void)specialty;
-  (void)exclude;
-  return first;
+    CityRefList* cities = civ->GetCities();
+    CityRefVec cityVec;
+    cityVec.ctor((uint32_t)(cities->mpEnd - cities->mpBegin), &cities->mAlloc);
+    void** first = cityVec.mpBegin;
+    void** copyEnd;
+    UninitCopyCityRefs(&copyEnd, cities->mpBegin, cities->mpEnd, first, self);
+    void** last = copyEnd;
+    cityVec.mpEnd = last;
+
+    FUN_00dc3170(first, last, *(rw::math::fpu::Vector3Template<float, 0>*)CallVPos(&self->mLoco, 0x2c));
+
+    for (void** it = first; it != last; ++it) {
+      void* city = *it;
+      if (city == exclude)
+        continue;
+      if ((*(FnCityBool*)((char*)*(void**)city + 0x2c))(city))
+        continue;
+      if (!FUN_00dc4d40((Obj*)self, (Obj*)city))
+        continue;
+      if (specialty == -1 || ((CityObj*)city)->GetVehicleSpecialty() == specialty) {
+        cityVec.Destroy();
+        return city;
+      }
+      if (fallback == 0)
+        fallback = city;
+    }
+
+    for (void** it = first; it < last; ++it) {
+      if (*it != 0)
+        (*(FnCityVoid*)((char*)*(void**)*it + 4))(*it);
+    }
+    if (first != 0 && ((uint32_t*)first)[-1] != 0)
+      operator delete(first);
+  }
+  return fallback;
 }
 
 // @ 0x00dcc5c0
