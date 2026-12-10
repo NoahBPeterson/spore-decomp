@@ -227,4 +227,3 @@ extern "C" float __cdecl FUN_00ec0530(int a4)
     }
     return (float)((float)0);
 }
-
