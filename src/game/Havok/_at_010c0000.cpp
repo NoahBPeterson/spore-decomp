@@ -1383,14 +1383,45 @@ void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 }
 
 // @ 0x010cae40
+// the sphere-representation slots of a convex shape's vtable: +0x1c writes the sphere count, +0x20 returns the spheres
+struct hkSphereRepProbe {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void getNumCollisionSpheres(int* num);       // +0x1c
+    virtual const float* getCollisionSpheres(void* buf); // +0x20
+};
+struct hkSphereXYZW { float x, y, z, w; };
+#define HK_XFORM_SPHERE(S, D)                                                      \
+    do {                                                                           \
+        hkSphereXYZW sp_ = (S);                                                    \
+        float rx_ = c2x * sp_.z + c1x * sp_.y + c0x * sp_.x + tx;                  \
+        float ry_ = c2y * sp_.z + c1y * sp_.y + c0y * sp_.x + ty;                  \
+        float rz_ = c2z * sp_.z + c1z * sp_.y + c0z * sp_.x + tz;                  \
+        (D).x = rx_; (D).y = ry_; (D).z = rz_; (D).w = sp_.w;                      \
+    } while (0)
 int hkConvexTransformShape::getCollisionSpheres(void* p1)
 {
-    hkConvexShape* child = m_childShape;
-    hkConvexShapeVtbl* cv = (hkConvexShapeVtbl*)(*(void**)child);
-    int num = cv->getCollisionSpheres(p1);
-    (void)num;
+    hkSphereRepProbe* child = reinterpret_cast<hkSphereRepProbe*>(m_childShape);
+    const hkSphereXYZW* src = reinterpret_cast<const hkSphereXYZW*>(child->getCollisionSpheres(p1));
+    int num;
+    child->getNumCollisionSpheres(&num);
+    float c0x = m_transform.m_col[0],  c0y = m_transform.m_col[1],  c0z = m_transform.m_col[2];
+    float c1x = m_transform.m_col[4],  c1y = m_transform.m_col[5],  c1z = m_transform.m_col[6];
+    float c2x = m_transform.m_col[8],  c2y = m_transform.m_col[9],  c2z = m_transform.m_col[10];
+    float tx  = m_transform.m_col[12], ty  = m_transform.m_col[13], tz  = m_transform.m_col[14];
+    hkSphereXYZW* dst = reinterpret_cast<hkSphereXYZW*>(p1);
+    int i = 0;
+    for (; i <= num - 4; i += 4) {
+        HK_XFORM_SPHERE(src[i],     dst[i]);
+        HK_XFORM_SPHERE(src[i + 1], dst[i + 1]);
+        HK_XFORM_SPHERE(src[i + 2], dst[i + 2]);
+        HK_XFORM_SPHERE(src[i + 3], dst[i + 3]);
+    }
+    for (; i < num; ++i)
+        HK_XFORM_SPHERE(src[i], dst[i]);
     return (int)p1;
 }
+#undef HK_XFORM_SPHERE
 
 // @ 0x010cb250
 void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])

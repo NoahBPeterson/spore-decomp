@@ -81,7 +81,19 @@ struct hkEntityCallbackUtil {
     static void fireContactProcessInternal(hkEntity_s0109_e8e0* e, hkContactProcessEvent& ev);
     static void fireEntityRemoved(hkEntity_s0109_e8e0* e);
 };
-#define HK_FIRE_LISTENERS(ARR, T, CALL)                               \
+#define HK_FIRE_LISTENERS(ARR, T, CALL)                                       \
+    for (int i_ = (ARR).m_size - 1; i_ >= 0; --i_) {                          \
+        T l_ = (ARR).m_data[i_];                                              \
+        if (l_ != 0)                                                          \
+            CALL(l_);                                                         \
+    }                                                                         \
+    for (int j_ = (ARR).m_size - 1; j_ >= 0; --j_) {                          \
+        if ((ARR).m_data[j_] == 0) {                                          \
+            --(ARR).m_size;                                                   \
+            for (int k_ = j_; k_ < (ARR).m_size; ++k_)                        \
+                (ARR).m_data[k_] = (ARR).m_data[k_ + 1];                      \
+        }                                                                     \
+    }
 // ---- items of slice s0109e8e0 end
 
 // @ 0x0109e8e0

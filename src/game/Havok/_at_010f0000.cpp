@@ -1014,6 +1014,10 @@ public:
     unsigned int m_pad[2];      // +0x4, +0x8
     float        m_radius;      // +0xc
 };
+class hkBoxShape_s010f_d4c0 : public hkShape_s010f_d4c0 {
+public:
+    hkVector4_s010f_d4c0 m_halfExtents;   // +0x10
+};
 class hkCdBody_s010f_d4c0 {
 public:
     const hkShape_s010f_d4c0*     m_shape;     // +0x0
@@ -2847,8 +2851,21 @@ void* __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& input, hkAgentE
 
     const hkCdBody_s010f_d4c0* bodyA = input.m_bodyA;
     const hkCdBody_s010f_d4c0* bodyB = input.m_bodyB;
-    const hkShape_s010f_d4c0*  shapeA = bodyA->m_shape;
-    const hkShape_s010f_d4c0*  shapeB = bodyB->m_shape;
+    const hkBoxShape_s010f_d4c0* boxA = (const hkBoxShape_s010f_d4c0*)bodyA->m_shape;
+    const hkBoxShape_s010f_d4c0* boxB = (const hkBoxShape_s010f_d4c0*)bodyB->m_shape;
+
+    // box half extents grown by the convex radius
+    hkVector4_s010f_d4c0 radiusA, radiusB;
+    const float rA = boxA->m_radius;
+    const float rB = boxB->m_radius;
+    radiusA.x = rA + boxA->m_halfExtents.x;
+    radiusA.y = rA + boxA->m_halfExtents.y;
+    radiusA.z = rA + boxA->m_halfExtents.z;
+    radiusA.w = rA + boxA->m_halfExtents.w;
+    radiusB.x = rB + boxB->m_halfExtents.x;
+    radiusB.y = rB + boxB->m_halfExtents.y;
+    radiusB.z = rB + boxB->m_halfExtents.z;
+    radiusB.w = rB + boxB->m_halfExtents.w;
 
     hkBoxBoxCollisionDetection cd;
     cd.m_bodyA = bodyA;
@@ -2858,20 +2875,26 @@ void* __cdecl hkBoxBoxAgent3_process(const hkAgent3ProcessInput& input, hkAgentE
     cd.m_result = &result;
     cd.m_wTa = bodyA->m_motion;
     cd.m_wTb = bodyB->m_motion;
+    cd.m_aRb = input.m_aTb.m_rotation;
+    cd.m_aTb = input.m_aTb.m_translation;
+    cd.m_radiusA = radiusA;
+    cd.m_radiusB = radiusB;
 
-    // bounding radii of both boxes in the same frame
-    hkVector4_s010f_d4c0 radiusA, radiusB;
-    radiusA.x = shapeA->m_radius + bodyA->m_motion->m_translation.x;
-    radiusA.y = shapeA->m_radius + bodyA->m_motion->m_translation.y;
-    radiusA.z = shapeA->m_radius + bodyA->m_motion->m_translation.z;
-    radiusA.w = shapeA->m_radius + bodyA->m_motion->m_translation.w;
-    radiusB.x = shapeB->m_radius + bodyB->m_motion->m_translation.x;
-    radiusB.y = shapeB->m_radius + bodyB->m_motion->m_translation.y;
-    radiusB.z = shapeB->m_radius + bodyB->m_motion->m_translation.z;
-    radiusB.w = shapeB->m_radius + bodyB->m_motion->m_translation.w;
-    (void)radiusB;
-
-    cd.m_tolerance = 0.01f;
+    const float tolerance = ((const hkCollisionInput_s010f_d4c0*)input.m_input)->m_tolerance;
+    cd.m_tolerance = tolerance;
+    cd.m_tolerance4.x = tolerance;
+    cd.m_tolerance4.y = tolerance;
+    cd.m_tolerance4.z = tolerance;
+    cd.m_tolerance4.w = tolerance;
+    cd.m_boundaryToleranceA.x = cd.m_radiusA.x + tolerance;
+    cd.m_boundaryToleranceA.y = cd.m_radiusA.y + tolerance;
+    cd.m_boundaryToleranceA.z = cd.m_radiusA.z + tolerance;
+    cd.m_boundaryToleranceA.w = cd.m_radiusA.w + tolerance;
+    cd.m_boundaryToleranceB.x = cd.m_radiusB.x + tolerance;
+    cd.m_boundaryToleranceB.y = cd.m_radiusB.y + tolerance;
+    cd.m_boundaryToleranceB.z = cd.m_radiusB.z + tolerance;
+    cd.m_boundaryToleranceB.w = cd.m_radiusB.w + tolerance;
+    *(float*)&cd.m_padb4[0] = 0.01f;
 
     hkBoxBoxManifold* manifold = (hkBoxBoxManifold*)agentData;
     cd.calcManifold(*manifold);

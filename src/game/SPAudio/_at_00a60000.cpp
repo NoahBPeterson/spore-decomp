@@ -830,6 +830,18 @@ struct InsertResult {
     uint32_t mBucketIndex;  // +0x04
     uint8_t  mbInserted;    // +0x08
 };
+struct CursorList {
+    CursorList* mpNext;
+    CursorList* mpPrev;
+    CursorList() { mpNext = this; mpPrev = this; }
+    ~CursorList() throw();                    // 0x00620230
+};
+struct CursorPair {
+    uint32_t mKey;
+    uint32_t mValue;
+    CursorList mList;
+    CursorPair(const CursorValue* v) : mKey(v->mKey), mValue(v->mValue) {}
+};
 struct CursorTable {
     void*    mpAllocVtbl;    // +0x00
     void**   mpBucketArray;  // +0x04
@@ -2156,9 +2168,9 @@ CursorValue* CursorTable::InsertIfAbsent(const CursorValue* value)
     CursorIter it = FindNode(value);
     if (it.mpNode != mpBucketArray[mnBucketCount])
         return (CursorValue*)((char*)it.mpNode + 8);
-    CursorValue pair = *value;
+    CursorPair pair(value);
     InsertResult res;
-    Insert(&res, &pair, false);
+    Insert(&res, (const CursorValue*)&pair, false);
     return (CursorValue*)((char*)res.mpNode + 8);
 }
 
