@@ -180,30 +180,33 @@ struct AdapterCtor {
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-void* __cdecl ea_alloc(const char* tag, unsigned size, int a, int b, const char* file, int line);
-void  __cdecl ea_free(void* p);
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0 EASTL allocate
+extern "C" void  __cdecl FUN_00f47380(void* p);                                                                          // 0x00f47380 EASTL free
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);                                          // 0x011e0744 memcpy
+extern "C" char g_13eb8a4[];                                                                                             // "Graphics"
+extern "C" char g_13ebb38[];                                                                                             // "EASTL/allocator.h"
 void* __cdecl move_ret(void* dst, const void* src, unsigned n);
-void* __cdecl mem_copy(void* dst, const void* src, unsigned n);
-void* __cdecl mem_move(void* dst, const void* src, unsigned n);
-struct Cmp4 { bool operator()(int a, int b) const; };
+struct Cmp4 : RecordCmp { bool operator()(int a, int b) const { return less((uint32_t)a, (uint32_t)b); } };   // record comparator (0x007144f0)
 void __cdecl adjust_heap(int* first, int hole, int length, int top, int value, Cmp4 cmp);
-int* __cdecl median3(int* a, int* b, int* c, Cmp4 cmp);
 static inline void ea_del(void* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
-        ea_free(p);
+        FUN_00f47380(p);
 }
 static inline void* ea_new(unsigned size)
 {
-    return ea_alloc("Graphics", size, 0, 0, "EASTL/allocator.h", 0xd1);
+    return FUN_00f473a0(size, g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
 }
 struct Elem40 { void* p0; void* pad0[4]; void* p14; void* pad1[4]; };
 void* __cdecl alloc20(int count, const void* first, const void* last);
 void* __cdecl copy20(const void* first, const void* last, void* dst);
 void  __cdecl uninit20(void* out, const void* first, const void* last, void* end, void* tmp);
+extern "C" void  __cdecl FUN_008f05f0(void** out, const void* first, const void* last, void* dest, const void* tag); // 0x008f05f0 uninitialized copy
+extern "C" void* __cdecl FUN_00951bf0(const void* first, const void* last, void* dst);                              // 0x00951bf0 copy
 struct Vec20 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Vec20& assign(const Vec20& x);
+    char* FUN_00774980(int n, const void* first, const void* last);   // 0x00774980 allocate n elements, copy [first,last)
 };
 void* __cdecl alloc4(int count, const void* first, const void* last);
 void* __cdecl copy4(const void* first, const void* last, void* dst);
@@ -214,13 +217,15 @@ struct Vec4_s0071_4f20 {
     void  insert(int* position, const int* value);
     void  insert_range(int* position, const int* first, const int* last, int unused);
 };
-void* __cdecl uninit_copy48(const void* first, const void* last, void* dst);
-void  __cdecl fill48(void* dst, unsigned n, const void* value, void* arg);
-void  __cdecl move48(const void* first, const void* last, void* dst);
-void  __cdecl copy48_assign(void* dst, const void* value);   // Matrix34::operator=
-void  __cdecl fill48b(void* dst, unsigned n, const void* value, void* arg);
-void  __cdecl shift48(void* dst, const void* first, const void* last, void* arg);
-void  __cdecl copy48_range(const void* first, const void* last, void* dst);
+struct Float12;
+extern "C" Float12* __cdecl FUN_007149a0(Float12* first, Float12* last, Float12* dst);                                  // 0x007149a0 copy-construct 0x30-byte records, returns the end
+extern "C" void __cdecl FUN_0042f020(void** out, const void* first, const void* last, void* dest, const void* tag);     // 0x0042f020 uninitialized copy / relocate
+extern "C" void __cdecl FUN_0042f0a0(void* dest, unsigned n, const void* value, const void* tag);                       // 0x0042f0a0 uninitialized fill n
+extern "C" void __cdecl FUN_00714f70(void* first, void* last, void* resultEnd);                                         // 0x00714f70 copy backward
+extern "C" void __cdecl FUN_00714850(void* first, void* last, const void* value);                                       // 0x00714850 fill range
+struct Matrix34Tmp { float f[12];
+    void FUN_0042cbf0(const void* src);                                                                                  // 0x0042cbf0 Matrix34::operator=
+};
 struct Vec48 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     void insert(char* position, unsigned n, const void* value);
@@ -256,12 +261,17 @@ template<class T> struct EAVec {
     }
 };
 template<class T> struct VecSlot { EAVec<T> v; char pad[8]; };  // 0x14 bytes
-struct Elem120 { EAVec<u32> u; char p0[8]; EAVec<float> f; char p1[8]; };
+struct EAVecU32 : EAVec<u32> { void FUN_004558a0(u32* pos, const u32& v); };   // 0x004558a0 eastl::vector<uint32_t>::DoInsertValue
+struct EAVecF32 : EAVec<float> { void FUN_00455660(float* pos, const float& v); };   // 0x00455660 eastl::vector<float>::DoInsertValue
+struct Elem120 { EAVecU32 u; char p0[8]; EAVecF32 f; char p1[8]; };
 struct Elem134 {
     EAVec<u32> u0;  char p0[8];
     EAVec<Vec3> v14; char p1[8];
     EAVec<u32> u28;  char p2[8];
     EAVec<Vec3> v3c; char p3[8];
+};
+struct VecF8 : EAVec<Vec8_s0071_6110> {
+    void FUN_006ec390(Vec8_s0071_6110* pos, const Vec8_s0071_6110& v);   // 0x006ec390 grow and insert
 };
 struct MeshBuilder {
     char pad0[8];                    // +0x00
@@ -272,7 +282,7 @@ struct MeshBuilder {
     VecSlot<u32>  vA8;               // +0xa8
     VecSlot<u32>  vBC;               // +0xbc
     char padD0[0xf8 - 0xd0];         // +0xd0
-    EAVec<Vec8_s0071_6110>   vF8;               // +0xf8
+    VecF8                    vF8;               // +0xf8
     char pad104[0x120 - 0x104];      // +0x104
     Elem120*      p120;              // +0x120
     char pad124[0x134 - 0x124];      // +0x124
@@ -295,7 +305,7 @@ struct MeshBuilder {
     void pushV30(const Vec2& v, int index);     // 0x716780
     void resizeV8(int n, const Vec3& v);        // 0x7168c0
     void resizeV1c(int n, const Vec3& v);       // 0x716930
-    void addPair120(int elemIdx, float value, int delta);        // 0x716e40
+    void addPair120(int elemIdx, int delta, float value);        // 0x716e40
     void addBulk120(int elemIdx, int n, const int* idx, const float* vals); // 0x716ed0
     void pushV188_2(u32 v, int index);   // 0x716bf0
     void pushV188_6(u32 v, int index);   // 0x716c30
@@ -336,11 +346,10 @@ static __forceinline u32 PackColor(const Vec4_s0071_6110& c)
 // ---- items of slice s00716110 end
 
 // ---- items of slice s007173e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned char g_eastlAllocator;                              // 0x13ebb38
 struct VecN {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     VecN& operator=(const VecN& o);   // masked (eastl::vector<T>::operator=)
-    void insert(void* pos, void* first, void* last, int tag); // masked range insert
+    void FUN_00715ec0(void* pos, void* first, void* last, int tag); // 0x00715ec0 range insert (Vec4_s0071_4f20::insert_range)
 };
 struct VecSlotN { VecN v; char pad[8]; };   // 0x14 bytes
 struct Elem28 { VecN v0; char p0[8]; VecN v14; char p1[8]; };
@@ -437,13 +446,11 @@ struct SelEditor {
     SelRec50*  r50Begin;     // +0x134
     SelRec50*  r50End;       // +0x138
 };
-void* __cdecl EA_Allocate(unsigned size, const char* area, int a, int b, void* allocator, int line); // 0x00f473a0
-void  __cdecl EA_Free(void* p);                                     // 0x00f47380
 static unsigned* gfxCountArray(int count)
 {
     unsigned* a = 0;
     if (count != 0) {
-        a = (unsigned*)EA_Allocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+        a = (unsigned*)FUN_00f473a0((unsigned)(count * 4), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
         for (int k = 0; k < count; ++k)
             a[k] = 0;
     }
@@ -453,6 +460,10 @@ struct IntVec { int* begin; int* end; int* cap; };
 void __fastcall FUN_0052c730(IntVec* self, int unused, IntVec* other); // 0x0052c730 eastl vector swap (this in ecx)
 int  __cdecl FUN_00921240(int* vec);                               // 0x00921240 sort key for a group vector
 void __cdecl FUN_00715e50(int* first, int* last, int key);         // 0x00715e50 stable sort by that key
+struct GroupVec {
+    int* begin; int* end; int* cap;
+    void DoInsertValue(int* pos, const int& value);   // 0x004558a0 eastl::vector<uint32_t>::DoInsertValue
+};
 static void PushU32(IntVec* v, int value)
 {
     if (v->end < v->cap) {
@@ -465,12 +476,12 @@ static void PushU32(IntVec* v, int value)
     int ncap = cap * 2;
     if (ncap < cur + 1)
         ncap = cur + 1;
-    int* p = (int*)EA_Allocate((unsigned)(ncap * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+    int* p = (int*)FUN_00f473a0((unsigned)(ncap * 4), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
     for (int k = 0; k < cur; ++k)
         p[k] = v->begin[k];
     p[cur] = value;
     if (v->begin != 0 && ((int*)v->begin)[-1] != 0)
-        EA_Free(v->begin);
+        FUN_00f47380(v->begin);
     v->begin = p;
     v->end = p + cur + 1;
     v->cap = p + ncap;
@@ -482,12 +493,17 @@ struct Span5 {                        // 0x14-byte description span
     int end;     // +0x0c
     int inner;   // +0x10
 };
-struct IntVecF { float* begin; float* end; float* cap; };
-void __cdecl FUN_0042b9e0(float* dst, const int* first, const int* last, int count);  // 0x0042b9e0
-void __cdecl FUN_00428900(Span5* pos, const Span5* value);       // eastl vector<cAnimationCurve>::DoInsertValue
-void __cdecl FloatVec_Release(IntVecF* v);                        // eastl::vector<float>::~vector
+struct IntVecF { int* begin; int* end; int* cap; };
+void __fastcall FUN_0042b9e0(IntVecF* self, int unused, int* pos, const int* first, const int* last, int tag);  // 0x0042b9e0 eastl::vector<int>::DoInsertFromIterator<int*> (this in ecx)
+void __fastcall FUN_0050d4e0(int** self, int unused, const IntVecF* src);   // 0x0050d4e0 vector::operator= (this in ecx, ret 4)
+struct SpanVec {
+    Span5* mpBegin; Span5* mpEnd; Span5* mpCapacity;
+    void FUN_00428900(Span5* pos, const Span5* value);   // 0x00428900 eastl::vector<Span5>::DoInsertValue
+};
 void __fastcall FUN_00715120(void* self, int unused, IntVec* other); // 0x00715120 vector<0x14-record> copy-assign (this in ecx)
-void __fastcall FUN_004aa350(void* self, int unused, unsigned count, void** allocator); // 0x004aa350 eastl reserve (this in ecx)
+struct EVecP { int* mpBegin; int* mpEnd; int* mpCapacity;
+    void FUN_004aa350(unsigned count, void** allocator);   // 0x004aa350 evector<cSPEditorPart*>(count, allocator) constructor body (this in ecx)
+};
 // ---- items of slice s007173e0 end
 
 // ---- items of slice s00718640 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -505,7 +521,7 @@ extern "C" void  FUN_00717b30(void*, void*, void*);       // move an element ran
 struct VecN_s0071_8640 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     VecN_s0071_8640& operator=(const VecN_s0071_8640& o);                                // masked
-    void  insert(void* pos, const void* first, const void* last, int tag); // masked range insert
+    void  FUN_00715ec0(void* pos, const void* first, const void* last, int tag); // 0x00715ec0 range insert (Vec4_s0071_4f20::insert_range)
 };
 struct VecSlotN_s0071_8640 { VecN_s0071_8640 v; char pad[8]; };   // 0x14 bytes
 struct Elem28_s0071_8640 { VecN_s0071_8640 v0; char p0[8]; VecN_s0071_8640 v14; char p1[8]; };
@@ -581,9 +597,6 @@ typedef void (__thiscall* CopyCtorFn)(void*, const void*);
 typedef void (__thiscall* TailFn)(void*, u8*, u8*);
 #define ELEM_D0 0xd0
 #define ELEM_50 0x50
-void* __cdecl xmemcpy(void* d, const void* s, size_t n);          // 0x011e0744
-void* __cdecl EAAlloc(size_t n, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
-void  __cdecl EAFree(void* p);                                    // 0x00f47380
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct Vec2_s0071_8640 { float x, y; Vec2_s0071_8640() {} Vec2_s0071_8640(const Vec2_s0071_8640& o) : x(o.x), y(o.y) {}
   Vec2_s0071_8640& operator=(const Vec2_s0071_8640& o) { x = o.x; y = o.y; return *this; } };
@@ -595,15 +608,15 @@ template <class T, class D> struct SVecBase {
     T* mpBegin; T* mpEnd; T* mpCapacity;
     SVecBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     explicit SVecBase(u32 n) {
-        mpBegin = n ? (T*)EAAlloc(n * sizeof(T), "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
+        mpBegin = n ? (T*)FUN_00f473a0(n * sizeof(T), g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
         mpEnd = mpBegin + n;
         mpCapacity = mpEnd;
         for (T* p = mpBegin; n; --n) { *p = T(); ++p; }
     }
-    ~SVecBase() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) EAFree(mpBegin); }
+    ~SVecBase() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
     int size() const { return (int)(mpEnd - mpBegin); }
     void erase(T* first, T* last) {
-        xmemcpy(first, last, (char*)mpEnd - (char*)last);
+        FUN_011e0744(first, last, (char*)mpEnd - (char*)last);
         mpEnd = mpEnd - (last - first);
     }
     void clear() { erase(mpBegin, mpEnd); }
@@ -693,15 +706,18 @@ struct spv {
     spv() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~spv() throw();
 };
+struct spv28 {
+    int* mpBegin; int* mpEnd; int* mpCapacity; uint32_t mAlloc[1];
+    spv28() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~spv28() throw() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) FUN_00f47380(mpBegin); }
+};
 struct T28 {
-    spv<int> m0;      // +0x00
+    spv28 m0;         // +0x00
     uint32_t m1;      // +0x10
-    spv<int> m2;      // +0x14
+    spv28 m2;         // +0x14
     uint32_t m3;      // +0x24
     T28() {}
-    ~T28() throw();
-    T28(const T28&);
-    T28& operator=(const T28&);
+    void FUN_00718370(const T28& src);   // 0x00718370 copy-construct in place (this in ecx, ret 4)
 };
 struct T50 {
     spv<int> m0;      // +0x00
@@ -809,12 +825,12 @@ struct Obj8C {
 };
 void SpFree(void* p);                                       // 0x00f47380
 void* SpAlloc(uint32_t size, const char* area, int a, int b, const char* file, int line); // 0x00f473a0
-T28*  UninitMove28(T28* first, T28* last, T28* dest);        // 0x00718570
-void  Destroy28(T28* first, T28* last, T28* dest);           // 0x00714c70
-T28*  FillN28(T28* dest, uint32_t n, const T28* value, T28* extra); // 0x007184a0
-T28*  MoveUninit28(T28* dest, T28* first, T28* last, T28* extra);   // 0x00718420
-void  FillRange28(T28* first, T28* last, const T28* value);  // 0x00719200
-void  CopyBackward28(T28* first, T28* last, T28* dest);      // 0x00718640
+extern "C" T28* __cdecl FUN_00718570(T28* first, T28* last, T28* dest);                                  // 0x00718570 uninitialized move
+extern "C" void __cdecl FUN_00714c70(T28* first, T28* last, T28* dest);                                  // 0x00714c70 destroy range
+extern "C" void __cdecl FUN_007184a0(T28* dest, uint32_t n, const T28* value, const void* tag);          // 0x007184a0 uninitialized fill n
+extern "C" void __cdecl FUN_00718420(T28** out, T28* first, T28* last, T28* dest, const void* tag);      // 0x00718420 uninitialized move (out slot, tag)
+extern "C" void __cdecl FUN_00719200(T28* first, T28* last, const T28* value);                           // 0x00719200 fill range
+extern "C" void __cdecl FUN_00718640(T28* first, T28* last, T28* dest);                                  // 0x00718640 copy backward
 T50*  UninitMove50(T50* first, T50* last, T50* dest);        // 0x00716650
 void  Destroy50(T50* first, T50* last, T50* dest);           // 0x00714a20
 T50*  FillN50(T50* dest, uint32_t n, const T50* value, T50* extra); // 0x00716540
@@ -889,14 +905,7 @@ extern const Vector3 g_axisY;      // 0x0153670c
 extern const Vector3 g_axisZ;      // 0x01536718
 typedef void (__thiscall* FnPvi)(IVt*, const void*, int);
 typedef void (__thiscall* FnVii)(IVt*, int, const int*, int);
-static const int s_boxQuads[6][4] = {
-    { 1, 3, 7, 5 },
-    { 2, 0, 4, 6 },
-    { 3, 2, 6, 7 },
-    { 0, 1, 5, 4 },
-    { 4, 5, 7, 6 },
-    { 2, 3, 1, 0 },
-};
+extern "C" const int g_140ce70[6][4];   // 0x0140ce70 box face quads
 // ---- items of slice s0071c900 end
 
 // ---- items of slice s0071d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1011,7 +1020,8 @@ __declspec(noinline) void __cdecl CollectTextures(void* obj, void* outVec, Textu
                                 *cur = v;
                                 if (old != 0) {
                                     int* rc = (int*)(old + 8);
-                                    if (_InterlockedExchangeAdd((volatile long*)rc, -1) < 1)
+                                    _InterlockedExchangeAdd((volatile long*)rc, -1);
+                                    if (_InterlockedExchangeAdd((volatile long*)rc, 0) < 1)
                                         _InterlockedExchangeAdd((volatile long*)rc, 1);
                                     else
                                         _InterlockedExchangeAdd((volatile long*)rc, 0);
@@ -1243,7 +1253,7 @@ void* __cdecl Fill24(uint32_t* dst, uint32_t n, const uint32_t* src)
 }
 
 // @ 0x007149a0
-void __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
+Float12* __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
 {
     for (; first != last; first += 1, dst += 1) {
         if (dst != 0) {
@@ -1265,6 +1275,7 @@ void __cdecl CopyFloats48(Float12* first, Float12* last, Float12* dst)
             d2[5] = s2[5];
         }
     }
+    return dst;
 }
 
 // @ 0x00714a20
@@ -1416,10 +1427,10 @@ void __stdcall f714f20(Elem40* first, Elem40* last)
     for (Elem40* it = first; it < last; ++it) {
         void* a = it->p14;
         if (a != 0 && ((int*)a)[-1] != 0)
-            ea_free(a);
+            FUN_00f47380(a);
         void* b = it->p0;
         if (b != 0 && ((int*)b)[-1] != 0)
-            ea_free(b);
+            FUN_00f47380(b);
     }
 }
 
@@ -1490,12 +1501,11 @@ Vec20& Vec20::assign(const Vec20& x)
     if (&x == this)
         return *this;
 
-    char* srcBegin = x.mpBegin;
-    int count = (int)(x.mpEnd - x.mpBegin) / 0x14;
-    int have = (int)(mpCapacity - mpBegin) / 0x14;
-    if (have < count) {
+    unsigned count = (unsigned)((x.mpEnd - x.mpBegin) / 0x14);
+    unsigned have = (unsigned)((mpCapacity - mpBegin) / 0x14);
+    if (count > have) {
         // Not enough room: allocate a fresh block and re-seat all three pointers.
-        char* buf = (char*)alloc20(count, x.mpBegin, x.mpEnd);
+        char* buf = FUN_00774980((int)count, x.mpBegin, x.mpEnd);
         ea_del(mpBegin);
         mpCapacity = buf + count * 0x14;
         mpBegin = buf;
@@ -1503,16 +1513,17 @@ Vec20& Vec20::assign(const Vec20& x)
         return *this;
     }
 
-    int cur = (int)(mpEnd - mpBegin) / 0x14;
-    if (cur < count) {
+    unsigned cur = (unsigned)((mpEnd - mpBegin) / 0x14);
+    if (count > cur) {
         // Copy the overlap, then fill the new tail with copies of the source elements.
-        copy20(x.mpBegin, x.mpBegin + cur * 0x14, mpBegin);
-        uninit20(mpEnd, x.mpBegin + cur * 0x14, x.mpEnd, mpEnd, 0);
+        FUN_00951bf0(x.mpBegin, x.mpBegin + cur * 0x14, mpBegin);
+        void* out = x.mpEnd;
+        FUN_008f05f0(&out, x.mpBegin + cur * 0x14, x.mpEnd, mpEnd, x.mpEnd);
         mpEnd = mpBegin + count * 0x14;
         return *this;
     }
 
-    copy20(x.mpBegin, x.mpEnd, mpBegin);
+    FUN_00951bf0(x.mpBegin, x.mpEnd, mpBegin);
     mpEnd = mpBegin + count * 0x14;
     return *this;
 }
@@ -1597,18 +1608,18 @@ void Vec48::insert(char* position, unsigned n, const void* value)
 {
     if ((unsigned)((mpCapacity - mpEnd) / 0x30) < n) {
         // Grow to max(2 * count, count + n) elements and rebuild the array.
-        int old = (int)(mpEnd - mpBegin) / 0x30;
-        unsigned cap = old ? (unsigned)old * 2 : 1;
-        unsigned need = (unsigned)old + n;
-        if (need < cap)
+        unsigned old = (unsigned)((mpEnd - mpBegin) / 0x30);
+        unsigned cap = old ? old * 2 : 1;
+        unsigned need = old + n;
+        if (cap > need)
             need = cap;
         char* buf = need ? (char*)ea_new(need * 0x30) : 0;
-        char* p = (char*)uninit_copy48(mpBegin, position, buf);
-        fill48(p, n, value, position);
-        char* q = (char*)uninit_copy48(position, mpEnd, p + n * 0x30);
+        char* head = (char*)FUN_007149a0((Float12*)mpBegin, (Float12*)position, (Float12*)buf);
+        FUN_0042f0a0(head, n, value, position);
+        char* end = (char*)FUN_007149a0((Float12*)position, (Float12*)mpEnd, (Float12*)(head + n * 0x30));
         ea_del(mpBegin);
         mpBegin = buf;
-        mpEnd = q;
+        mpEnd = end;
         mpCapacity = buf + need * 0x30;
         return;
     }
@@ -1617,27 +1628,28 @@ void Vec48::insert(char* position, unsigned n, const void* value)
         return;
 
     // Materialise `value` into a local Matrix34 first (retail copies it up front).
-    char local[0x30];
-    copy48_assign(local, value);
+    Matrix34Tmp local;
+    local.FUN_0042cbf0(value);
 
-    int tail = (int)(mpEnd - position) / 0x30;
-    if ((int)n < tail) {
-        // Shift the last n elements out of the way, rotate, then stamp value in.
-        char* moved = mpEnd - n * 0x30;
-        shift48(moved, mpEnd, mpEnd, position);
+    char* oldEnd = mpEnd;
+    unsigned tail = (unsigned)((oldEnd - position) / 0x30);
+    if (n < tail) {
+        // Relocate the last n elements past the end, slide the rest up, then stamp value in.
+        char* moved = oldEnd - n * 0x30;
+        FUN_0042f020((void**)&value, moved, oldEnd, oldEnd, position);
         mpEnd += n * 0x30;
-        move48(position, moved, mpEnd - n * 0x30);
-        copy48_range(position, position + n * 0x30, local);
+        FUN_00714f70(position, moved, oldEnd);
+        FUN_00714850(position, position + n * 0x30, &local);
         return;
     }
 
-    // Tail shorter than n: fill the new slots beyond mpEnd, then fill the rest.
-    unsigned grow = n - (unsigned)tail;
-    fill48b(mpEnd, grow, local, position);
-    mpEnd += grow * 0x30;
-    shift48(position, mpEnd, mpEnd, position);
-    mpEnd += (unsigned)tail * 0x30;
-    copy48_range(position, position + (unsigned)tail * 0x30, local);
+    // Tail no longer than n: fill the new slots past the end, relocate the old tail after them, then stamp value over the old tail.
+    FUN_0042f0a0(oldEnd, n - tail, &local, position);
+    mpEnd += (n - tail) * 0x30;
+    char* first = position;
+    FUN_0042f020((void**)&position, first, oldEnd, mpEnd, first);
+    mpEnd += tail * 0x30;
+    FUN_00714850(first, oldEnd, &local);
 }
 
 // @ 0x00715630
@@ -1706,42 +1718,45 @@ void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* l
     if (first == last)
         return;
 
-    int count = (int)(last - first);
-    int spare = (int)(mpCapacity - mpEnd);
+    unsigned count = (unsigned)(last - first);
+    unsigned spare = (unsigned)(mpCapacity - mpEnd);
     if (count <= spare) {
-        int tail = (int)(mpEnd - position);
+        int* oldEnd = mpEnd;
+        unsigned tail = (unsigned)(oldEnd - position);
         if (count < tail) {
             // Move the last `count` elements to the very end, then slide the
             // remaining tail right and drop [first,last) into the hole.
-            int* moved = mpEnd - count;
-            mem_copy(mpEnd, moved, (unsigned)(count * 4));
+            int* moved = oldEnd - count;
+            FUN_011e0744(oldEnd, moved, count * 4);
             mpEnd += count;
-            int* dst = mpEnd - count - (int)((char*)moved - (char*)position);
-            mem_move(dst, position, (unsigned)((char*)moved - (char*)position));
-            mem_copy(position, first, (unsigned)((char*)last - (char*)first));
+            memmove(oldEnd - (moved - position), position, (unsigned)((char*)moved - (char*)position));
+            FUN_011e0744(position, first, (unsigned)((char*)last - (char*)first));
             return;
         }
-        // Tail is shorter than the inserted range: duplicate the tail, copy the
-        // new elements in, then memmove the original tail into place.
-        int* out = mpEnd + count;
-        int* dst = out - count;
-        mem_copy(dst, position, (unsigned)((char*)mpEnd - (char*)position));
-        mpEnd += count;
-        mem_copy(dst + count, first, (unsigned)((char*)last - (char*)first));
-        mem_move(mpEnd - count - count, first + count, (unsigned)(count * 4));
+        // Tail is no longer than the inserted range: the part of the new range
+        // past the tail goes to the end, the old tail follows it, and the head
+        // of the new range overwrites the old tail's slots.
+        const int* mid = first + tail;
+        FUN_011e0744(oldEnd, mid, (unsigned)((char*)last - (char*)mid));
+        mpEnd += count - tail;
+        FUN_011e0744(mpEnd, position, (unsigned)((char*)oldEnd - (char*)position));
+        mpEnd += tail;
+        memmove(position, first, (unsigned)((char*)mid - (char*)first));
         return;
     }
 
     // Grow: allocate a buffer large enough and copy the three segments.
-    int old = (int)(mpEnd - mpBegin);
-    unsigned cap = old ? (unsigned)old * 2 : 1;
-    unsigned need = (unsigned)old + (unsigned)count;
-    if (need < cap)
+    unsigned old = (unsigned)(mpEnd - mpBegin);
+    unsigned cap = old ? old * 2 : 1;
+    unsigned need = old + count;
+    if (cap > need)
         need = cap;
     int* buf = need ? (int*)ea_new(need * 4) : 0;
-    int* p = (int*)mem_copy(buf, mpBegin, (unsigned)((char*)position - (char*)mpBegin));
-    int* q = (int*)mem_copy(p, first, (unsigned)((char*)last - (char*)first));
-    q = (int*)mem_copy(q, position, (unsigned)((char*)mpEnd - (char*)position));
+    unsigned head = (unsigned)((char*)position - (char*)mpBegin);
+    int* p = (int*)FUN_011e0744(buf, mpBegin, head) + (head >> 2);
+    p = (int*)FUN_011e0744(p, first, (unsigned)((char*)last - (char*)first)) + count;
+    unsigned rest = (unsigned)((char*)mpEnd - (char*)position);
+    int* q = (int*)FUN_011e0744(p, position, rest) + (rest >> 2);
     ea_del(mpBegin);
     mpEnd = q;
     mpBegin = buf;
@@ -1753,7 +1768,7 @@ void __cdecl f716080(int* first, int* last, int depth, Cmp4 cmp)
 {
     while (((char*)last - (char*)first) > 0x70 && depth > 0) {
         int* mid = first + ((last - first) / 2);
-        int pivot = *median3(first, mid, last - 1, cmp);
+        int pivot = *(int*)MinOfThree((uint32_t*)first, (uint32_t*)mid, (uint32_t*)(last - 1), cmp);
         int* p = f714fa0(first, last, pivot, cmp);
         --depth;
         f716080(p, last, depth, cmp);
@@ -1831,7 +1846,14 @@ void MeshBuilder::uniqueAdd(int key)
         Vec8_s0071_6110 e;
         e.a = key;
         e.b = n14c;
-        vF8.push_back(e);
+        Vec8_s0071_6110* pe = vF8.mpEnd;
+        if (pe < vF8.mpCapacity) {
+            vF8.mpEnd = pe + 1;
+            if (pe)
+                *pe = e;
+        } else {
+            vF8.FUN_006ec390(pe, e);
+        }
     }
 }
 
@@ -1867,12 +1889,26 @@ void MeshBuilder::addMasked(u8 mask, u32 value)
 }
 
 // @ 0x00716e40
-void MeshBuilder::addPair120(int elemIdx, float value, int delta)
+void MeshBuilder::addPair120(int elemIdx, int delta, float value)
 {
     Elem120& e = p120[elemIdx];
     u32 index = (u32)(n168 + delta);
-    e.u.push_back(index);
-    e.f.push_back(value);
+    u32* pu = e.u.mpEnd;
+    if (pu < e.u.mpCapacity) {
+        e.u.mpEnd = pu + 1;
+        if (pu)
+            *pu = index;
+    } else {
+        e.u.FUN_004558a0(pu, index);
+    }
+    float* pf = e.f.mpEnd;
+    if (pf < e.f.mpCapacity) {
+        e.f.mpEnd = pf + 1;
+        if (pf)
+            *pf = value;
+    } else {
+        e.f.FUN_00455660(pf, value);
+    }
 }
 
 // @ 0x00716ed0
@@ -2012,11 +2048,11 @@ void __fastcall FUN_007173e0(SelEditor* self)
         }
     }
     if (c3 != 0 && ((int*)c3)[-1] != 0)
-        EA_Free(c3);
+        FUN_00f47380(c3);
     if (c2 != 0 && ((int*)c2)[-1] != 0)
-        EA_Free(c2);
+        FUN_00f47380(c2);
     if (c1 != 0 && ((int*)c1)[-1] != 0)
-        EA_Free(c1);
+        FUN_00f47380(c1);
 }
 
 // @ 0x00717820
@@ -2095,7 +2131,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
     int n = (int)(map[1] - map[0]) >> 2;
     out.begin = 0;
     if (n != 0)
-        out.begin = (int*)EA_Allocate((unsigned)(n * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+        out.begin = (int*)FUN_00f473a0((unsigned)(n * 4), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
     out.end = out.begin + n;
     for (int k = 0; k < n; ++k)
         out.begin[k] = 0;
@@ -2106,14 +2142,14 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
     out.cap = out.end;
     FUN_0052c730(dst, 0, &out);
     if (out.begin != 0 && ((int*)out.begin)[-1] != 0)
-        EA_Free(out.begin);
+        FUN_00f47380(out.begin);
 }
 
 // @ 0x00717cb0
 void AppEditor::insertRange(int count, char* first, int index)
 {
     Vec14x4* e = (Vec14x4*)((char*)this + index * 0x14);
-    e->v.v.insert(e->v.v.mpEnd, first, first + count * 8, index);
+    e->v.v.FUN_00715ec0(e->v.v.mpEnd, first, first + count * 8, index);
 }
 
 // @ 0x00717ce0
@@ -2135,13 +2171,13 @@ void __fastcall FUN_00717ce0(SelEditor* self)
             FUN_00715e50(order, order + count, FUN_00921240((int*)&r->idxBegin));
         int* gids = 0;
         if (count != 0) {
-            gids = (int*)EA_Allocate((unsigned)(count * 4), "Graphics", 0, 0, &g_eastlAllocator, 0xd1);
+            gids = (int*)FUN_00f473a0((unsigned)(count * 4), g_13eb8a4, 0, 0, g_13ebb38, 0xd1);
             for (int k = 0; k < count; ++k)
                 gids[k] = -1;
         }
-        IntVec groups = { 0, 0, 0 };
+        GroupVec groups = { 0, 0, 0 };
         int cur = *ov.begin;
-        PushU32(&groups, cur);
+        groups.DoInsertValue(0, cur);
         gids[cur] = 0;
         int remaining = count - 1;
         if (remaining > 0) {
@@ -2152,7 +2188,14 @@ void __fastcall FUN_00717ce0(SelEditor* self)
                 if (r->idxBegin[cur] != r->idxBegin[idx] ||
                     (r->view1Begin != r->view1End && r->view1Begin[cur] != r->view1Begin[idx]) ||
                     (r->view2Begin != r->view2End && r->view2Begin[cur] != r->view2Begin[idx])) {
-                    PushU32(&groups, idx);
+                    if (groups.end < groups.cap) {
+                        int* slot = groups.end;
+                        groups.end = slot + 1;
+                        if (slot)
+                            *slot = idx;
+                    } else {
+                        groups.DoInsertValue(groups.end, *it);
+                    }
                     idx = *it;
                     cur = idx;
                 }
@@ -2171,11 +2214,11 @@ void __fastcall FUN_00717ce0(SelEditor* self)
             FUN_00717bd0((int*)&groups, (int*)&r->view2Begin);
         r->count = (int)(groups.end - groups.begin);
         if (gids != 0 && ((int*)gids)[-1] != 0)
-            EA_Free(gids);
+            FUN_00f47380(gids);
         if (groups.begin != 0 && ((int*)groups.begin)[-1] != 0)
-            EA_Free(groups.begin);
+            FUN_00f47380(groups.begin);
         if (order != 0 && ((int*)order)[-1] != 0)
-            EA_Free(order);
+            FUN_00f47380(order);
     }
 }
 
@@ -2183,9 +2226,7 @@ void __fastcall FUN_00717ce0(SelEditor* self)
 void __fastcall FUN_00718050(SelEditor* self)
 {
     IntVecF accum = { 0, 0, 0 };
-    Span5* spans = 0;
-    Span5* spansEnd = 0;
-    Span5* spansCap = 0;
+    SpanVec spans = { 0, 0, 0 };
     int recs = (int)(self->recEnd - self->recBegin);
     for (int i = 0; i < recs; ++i) {
         SelRecD0* r = self->recBegin + i;
@@ -2200,52 +2241,55 @@ void __fastcall FUN_00718050(SelEditor* self)
                     AttrEnt* en = self->entBegin + e;
                     if (en->rec != i || en->tag != tag || en->inner != j)
                         continue;
-                    FUN_0042b9e0(accum.end, r->remapBegin + en->begin * 4,
-                                 r->remapBegin + en->end * 4, recs);
+                    FUN_0042b9e0(&accum, 0, accum.end, r->remapBegin + en->begin,
+                                 r->remapBegin + en->end, recs);
                     int end = (int)(accum.end - accum.begin);
                     if (tag != 4 && start < end) {
                         Span5 s = { tag, i, start, end, j };
-                        if (spansEnd < spansCap) {
-                            *spansEnd = s;
-                            ++spansEnd;
+                        if (spans.mpEnd < spans.mpCapacity) {
+                            Span5* slot = spans.mpEnd;
+                            spans.mpEnd = slot + 1;
+                            if (slot)
+                                *slot = s;
                         } else {
-                            FUN_00428900(spansEnd, &s);
+                            spans.FUN_00428900(spans.mpEnd, &s);
                         }
                     }
                 }
                 int end = (int)(accum.end - accum.begin);
                 if (tag == 4 && start < end) {
                     Span5 s = { 4, i, start, end, j };
-                    if (spansEnd < spansCap) {
-                        *spansEnd = s;
-                        ++spansEnd;
+                    if (spans.mpEnd < spans.mpCapacity) {
+                        Span5* slot = spans.mpEnd;
+                        spans.mpEnd = slot + 1;
+                        if (slot)
+                            *slot = s;
                     } else {
-                        FUN_00428900(spansEnd, &s);
+                        spans.FUN_00428900(spans.mpEnd, &s);
                     }
                 }
             }
         }
-        FloatVec_Release(&accum);
+        FUN_0050d4e0(&r->remapBegin, 0, &accum);
         if (accum.begin != 0 && ((int*)accum.begin)[-1] != 0)
-            EA_Free(accum.begin);
+            FUN_00f47380(accum.begin);
     }
-    Span5* first = spans;
-    IntVec spansVec = { (int*)spans, (int*)spansEnd, (int*)spansCap };
-    FUN_00715120((void*)&self->entBegin, 0, &spansVec);
+    Span5* first = spans.mpBegin;
+    FUN_00715120((void*)&self->entBegin, 0, (IntVec*)&spans);
     if (first != 0 && ((int*)first)[-1] != 0)
-        EA_Free(first);
+        FUN_00f47380(first);
 }
 
 // @ 0x00718370
 void* __fastcall FUN_00718370(int* self, int unused, int* src)
 {
     int n0 = src[1] - src[0];
-    FUN_004aa350((void*)self, 0, (unsigned)(n0 >> 2), (void**)(src + 3));
-    int* end0 = (int*)memcpy((void*)self[0], (const void*)src[0], (unsigned)n0);
+    ((EVecP*)self)->FUN_004aa350((unsigned)(n0 >> 2), (void**)(src + 3));
+    int* end0 = (int*)FUN_011e0744((void*)self[0], (const void*)src[0], (unsigned)n0);
     self[1] = (int)end0 + (n0 >> 2) * 4;
     int n1 = src[6] - src[5];
-    FUN_004aa350((void*)(self + 5), 0, (unsigned)(n1 >> 2), (void**)(src + 8));
-    int* end1 = (int*)memcpy((void*)self[5], (const void*)src[5], (unsigned)n1);
+    ((EVecP*)(self + 5))->FUN_004aa350((unsigned)(n1 >> 2), (void**)(src + 8));
+    int* end1 = (int*)FUN_011e0744((void*)self[5], (const void*)src[5], (unsigned)n1);
     self[6] = (int)end1 + (n1 >> 2) * 4;
     return self;
 }
@@ -2289,7 +2333,7 @@ Elem28_s0071_8640* copyBack28(Elem28_s0071_8640* first, Elem28_s0071_8640* last,
 // @ 0x00718680
 void MeshBuilder8::addIndices0(int count, const int* values, int delta)
 {
-    v188[0].v.insert(v188[0].v.mpEnd, values, values + count, count);
+    v188[0].v.FUN_00715ec0(v188[0].v.mpEnd, values, values + count, count);
     if (delta != 0) {
         int* p = (int*)v188[0].v.mpEnd - count;
         while (p != (int*)v188[0].v.mpEnd) {
@@ -2302,7 +2346,7 @@ void MeshBuilder8::addIndices0(int count, const int* values, int delta)
 // @ 0x007186e0
 void MeshBuilder8::addIndices1(int count, const int* values, int delta)
 {
-    v188[1].v.insert(v188[1].v.mpEnd, values, values + count, count);
+    v188[1].v.FUN_00715ec0(v188[1].v.mpEnd, values, values + count, count);
     if (delta != 0) {
         int* p = (int*)v188[1].v.mpEnd - count;
         while (p != (int*)v188[1].v.mpEnd) {
@@ -2316,7 +2360,7 @@ void MeshBuilder8::addIndices1(int count, const int* values, int delta)
 void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int delta)
 {
     VecN_s0071_8640& v = v188[2 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
+    v.FUN_00715ec0(v.mpEnd, values, values + count, count);
     if (delta != 0) {
         int* p = (int*)v.mpEnd - count;
         while (p != (int*)v.mpEnd) {
@@ -2330,7 +2374,7 @@ void MeshBuilder8::addIndicesSlot(int count, const int* values, int index, int d
 void MeshBuilder8::addIndicesSlot6(int count, const int* values, int index, int delta)
 {
     VecN_s0071_8640& v = v188[6 + index].v;
-    v.insert(v.mpEnd, values, values + count, count);
+    v.FUN_00715ec0(v.mpEnd, values, values + count, count);
     if (delta != 0) {
         int* p = (int*)v.mpEnd - count;
         while (p != (int*)v.mpEnd) {
@@ -2444,7 +2488,7 @@ void MeshBuilderUV::CompactAttributeVertices()
             }
         }
     }
-    if (verts.mpBegin && ((u32*)verts.mpBegin)[-1]) EAFree(verts.mpBegin);
+    if (verts.mpBegin && ((u32*)verts.mpBegin)[-1]) FUN_00f47380(verts.mpBegin);
 }
 
 // @ 0x00719170
@@ -2518,7 +2562,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
         if (size == 0) grown = 1;
         u32 cap = size + n;
         if (cap < grown) cap = grown;
-        u8* buf = cap ? (u8*)EAAlloc(cap * ELEM_D0, "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
+        u8* buf = cap ? (u8*)FUN_00f473a0(cap * ELEM_D0, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
         u8* oldBegin = mpBegin;
         u8* mid = (u8*)FUN_007165c0(oldBegin, position, buf);
         FUN_00714960(oldBegin, position, buf);
@@ -2528,7 +2572,7 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
         u8* newEnd  = (u8*)FUN_007165c0(position, oldEnd, tailDst);
         FUN_00714960(position, oldEnd, tailDst);
         if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            EAFree(mpBegin);
+            FUN_00f47380(mpBegin);
         mpEnd      = newEnd;
         mpBegin    = buf;
         mpCapacity = buf + cap * ELEM_D0;
@@ -2536,21 +2580,22 @@ void MeshVecD0::insert(u8* position, u32 n, const void* value)
     else if (n != 0) {
         ElemD0 temp;
         ((CopyCtorFn)(void*)FUN_00716110)(&temp, value);
-        u32 tail = (u32)((ptrdiff_t)(mpEnd - position) / ELEM_D0);
+        void* out;   // result slot of the range helpers; retail also passes its (never set) contents as their last argument
+        u8* oldEnd = mpEnd;
+        u32 tail = (u32)((ptrdiff_t)(oldEnd - position) / ELEM_D0);
         if (n < tail) {
             // the tail is longer than n: shift the last n elements on by n, then fill
-            u8* split = mpEnd - n * ELEM_D0;
-            FUN_007163c0(&temp.mpAux, split, mpEnd, mpEnd, temp.mpAux);
+            u8* split = oldEnd - n * ELEM_D0;
+            FUN_007163c0(&out, split, oldEnd, oldEnd, out);
             mpEnd = mpEnd + n * ELEM_D0;
-            FUN_00717b30(position, split, mpEnd);
+            FUN_00717b30(position, split, oldEnd);
             FUN_007191d0(position, position + n * ELEM_D0, &temp);
         }
         else {
             // construct the overflow past the end, then shift the whole tail
-            FUN_00716440(mpEnd, n - tail, &temp, temp.mpAux);
-            u8* oldEnd = mpEnd;
+            FUN_00716440(oldEnd, n - tail, &temp, out);
             mpEnd = mpEnd + (n - tail) * ELEM_D0;
-            FUN_007163c0(&temp.mpAux, position, oldEnd, mpEnd, temp.mpAux);
+            FUN_007163c0(&out, position, oldEnd, mpEnd, out);
             mpEnd = mpEnd + tail * ELEM_D0;
             FUN_007191d0(position, oldEnd, &temp);
         }
@@ -2614,39 +2659,38 @@ void Vec28::insert(T28* position, uint32_t n, const T28& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n != 0) {
-            const T28 temp = value;
+            T28 temp;
+            temp.FUN_00718370(value);
+            T28* out;
             T28* const oldEnd = mpEnd;
             const uint32_t nExtra = (uint32_t)(oldEnd - position);
             if (n < nExtra) {
-                T28* r;
-                MoveUninit28(r, oldEnd - n, oldEnd, oldEnd);
+                FUN_00718420(&out, oldEnd - n, oldEnd, oldEnd, position);
                 mpEnd += n;
-                CopyBackward28(position, oldEnd - n, oldEnd);
-                FillRange28(position, position + n, &temp);
+                FUN_00718640(position, oldEnd - n, oldEnd);
+                FUN_00719200(position, position + n, &temp);
             } else {
-                FillN28(oldEnd, n - nExtra, &temp, position);
+                FUN_007184a0(oldEnd, n - nExtra, &temp, position);
                 mpEnd += n - nExtra;
-                T28* r;
-                MoveUninit28(r, position, oldEnd, mpEnd);
+                FUN_00718420(&out, position, oldEnd, mpEnd, position);
                 mpEnd += nExtra;
-                FillRange28(position, oldEnd, &temp);
+                FUN_00719200(position, oldEnd, &temp);
             }
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T28* const pNewData = nNewSize ? (T28*)SpAlloc(nNewSize * sizeof(T28),
-            "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        T28* pNewEnd = UninitMove28(mpBegin, position, pNewData);
-        Destroy28(mpBegin, position, pNewData);
-        FillN28(pNewEnd, n, &value, pNewEnd);
+        T28* const pNewData = nNewSize ? (T28*)FUN_00f473a0(nNewSize * sizeof(T28), g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+        T28* pNewEnd = FUN_00718570(mpBegin, position, pNewData);
+        FUN_00714c70(mpBegin, position, pNewData);
+        FUN_007184a0(pNewEnd, n, &value, pNewEnd);
         T28* const pInsertEnd = pNewEnd + n;
         T28* const oldEnd = mpEnd;
-        T28* pNewEnd2 = UninitMove28(position, oldEnd, pInsertEnd);
-        Destroy28(position, oldEnd, pInsertEnd);
+        T28* pNewEnd2 = FUN_00718570(position, oldEnd, pInsertEnd);
+        FUN_00714c70(position, oldEnd, pInsertEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            SpFree(mpBegin);
+            FUN_00f47380(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd2;
         mpCapacity = pNewData + nNewSize;
@@ -2764,22 +2808,20 @@ void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 {
     ((Fn0)self->mpVtbl[3])(self);
 
+    ((FnPv)self->mpVtbl[6])(self, &vmin);
     Vector3 p;
-    p = vmin;
-    ((FnPv)self->mpVtbl[6])(self, &p);
     p.x = vmax.x; p.y = vmin.y; p.z = vmin.z;
     ((FnPv)self->mpVtbl[6])(self, &p);
-    p = vmax;
-    ((FnPv)self->mpVtbl[6])(self, &p);
+    ((FnPv)self->mpVtbl[6])(self, &vmax);
     p.x = vmin.x; p.y = vmax.y; p.z = vmax.z;
     ((FnPv)self->mpVtbl[6])(self, &p);
 
     // Normal points along the axis of the thinner dimension.
-    float dz = vmax.z - vmin.z;
     float dy = vmax.y - vmin.y;
-    if (dz < 0.0f) dz = -dz;
-    if (dy < 0.0f) dy = -dy;
-    const Vector3* n = (dz <= dy) ? &g_axisZ : &g_axisY;
+    float dz = vmax.z - vmin.z;
+    float ay = (float)fabs(dy);
+    float az = (float)fabs(dz);
+    const Vector3* n = (az <= ay) ? &g_axisZ : &g_axisY;
     ((FnPv)self->mpVtbl[7])(self, n);
 
     Vector3 uv;
@@ -2842,7 +2884,7 @@ void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
     for (int k = 0; k < 6; ++k) {
         ((Fn1)self->mpVtbl[0x14])(self, 9);     // +0x50
         ((Fn1)self->mpVtbl[0x16])(self, k);     // +0x58
-        ((FnVii)self->mpVtbl[0x1a])(self, 4, s_boxQuads[k], 0); // +0x68
+        ((FnVii)self->mpVtbl[0x1a])(self, 4, g_140ce70[k], 0); // +0x68
         ((Fn0)self->mpVtbl[0x1f])(self);        // +0x7c
     }
 
