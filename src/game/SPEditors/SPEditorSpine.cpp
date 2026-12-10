@@ -448,14 +448,68 @@ struct Elem24 {
 };
 }
 namespace SP {
+struct FloatSpan { const float* mpBegin; const float* mpEnd; };
+struct BlockVector_s005d_12c0 {
+  struct cSPEditorBlock_s005d_12c0** mpBegin;     // +0x00
+  struct cSPEditorBlock_s005d_12c0** mpEnd;       // +0x04
+  struct cSPEditorBlock_s005d_12c0** mpCapacity;  // +0x08
+  unsigned mAllocator[2];                         // +0x0c
+};
+// Ref-counted editor block.  Slots 1 and 2 of the vtable are AddRef / Release.
+struct cSPEditorBlock_s005d_12c0 {
+  virtual void v0();
+  virtual void AddRef();
+  virtual void Release();
+  char pad04[0x340 - 0x04];
+  BlockVector_s005d_12c0 mChildren;  // +0x340
+  char pad354[0xdc0 - 0x354];
+  float mFieldDC0;        // +0xdc0
+  float mFieldDC4;        // +0xdc4
+  unsigned mFlags;        // +0xdc8
+};
+// eastl::fixed_vector<BlockRef, 8>: inline 8-element buffer.
+struct FixedBlockVector_s005d_12c0 : BlockVector_s005d_12c0 {
+  unsigned mOverflow;     // +0x14
+  void* mBuffer[8];       // +0x18
+  FixedBlockVector_s005d_12c0() {
+    mpBegin = mpEnd = (cSPEditorBlock_s005d_12c0**)mBuffer;
+    mpCapacity = mpBegin + 8;
+    mOverflow = 0;
+  }
+  FixedBlockVector_s005d_12c0& operator=(const BlockVector_s005d_12c0& src);  // 0x00453f20
+};
+// eastl::vector<unsigned int>.
+struct U32Vector_s005d_12c0 {
+  unsigned* mpBegin;     // +0x00
+  unsigned* mpEnd;       // +0x04
+  unsigned* mpCapacity;  // +0x08
+  void DoInsertValueI(unsigned* pos, const unsigned& value);  // 0x004558a0
+};
+struct E20TagType { E20TagType() {} };
+E20* copy_E20(const E20* first, const E20* last, E20* dest);  // 0x00951bf0
+E20Iter CopyE20Tagged(E20Iter first, E20Iter last, E20Iter dest, E20TagType);  // 0x005cf7a0 (same function as CopyE20: retail's caller also pushes the empty tag)
+cSPEditorBlock_s005d_12c0* NextBlock_s005d_12c0(cSPEditorBlock_s005d_12c0* block);  // 0x004a5970 (cdecl)
 class cSpine75 {
  public:
-  char pad00[0xc5];
+  E20* mpCoordsBegin;            // +0x00
+  E20* mpCoordsEnd;              // +0x04
+  E20* mpCoordsCap;              // +0x08
+  char pad0c[0xc5 - 0x0c];
   bool mFieldC5;  // +0xc5
+  char padc6[0xe8 - 0xc6];
+  cSPEditorBlock_s005d_12c0* mpBlockHead;   // +0xe8
+  char padec[0x120 - 0xec];
+  void* mpCurve120;              // +0x120
+  void* mpCurve124;              // +0x124
 
   void SetFlag(bool enable, int unused);  // 005d1600
   void EnableBody();                      // 005d1530
   void DisableBody();                     // 005d14a0
+  cSpine75* RecordBlockCoordinates(const cSpine75& other);   // 0x005d12c0
+  E20* AllocCopy(unsigned n, const E20* first, const E20* last);   // 0x005d0e40
+  void RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys);   // 0x005d1780
+  void RepinArea(float lo, float hi, int a4);   // 0x005d19e0
+  void Extrude(cSPEditorBlock_s005d_12c0* block, float t, float s, int a4);   // 0x005cf4f0
 };
 }
 // ---- items of slice s005d12c0 end
@@ -2031,8 +2085,36 @@ void FUN_005d0ea0(int)
 
 // @ 0x005d12c0
 namespace SP {
-void RecordBlockCoordinatesSkeleton(void*, void*)
-{}
+cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
+{
+  if (&other != this) {
+    unsigned n = (unsigned)(other.mpCoordsEnd - other.mpCoordsBegin);
+    if (n > (unsigned)(mpCoordsCap - mpCoordsBegin)) {
+      E20* buf = AllocCopy(n, other.mpCoordsBegin, other.mpCoordsEnd);
+      if (mpCoordsBegin && ((int*)mpCoordsBegin)[-1]) {
+        EASTL_allocator_deallocate(mpCoordsBegin);
+      }
+      mpCoordsCap = buf + n;
+      mpCoordsBegin = buf;
+      mpCoordsEnd = buf + n;
+    } else {
+      unsigned sz = (unsigned)(mpCoordsEnd - mpCoordsBegin);
+      if (n > sz) {
+        copy_E20(other.mpCoordsBegin, other.mpCoordsBegin + sz, mpCoordsBegin);
+        E20Iter res = CopyE20Tagged(E20Iter(other.mpCoordsBegin + sz),
+                                E20Iter(other.mpCoordsEnd),
+                                E20Iter(mpCoordsEnd), E20TagType());
+        (void)res;
+        mpCoordsEnd = mpCoordsBegin + n;
+      } else {
+        copy_E20(other.mpCoordsBegin, other.mpCoordsEnd, mpCoordsBegin);
+        mpCoordsEnd = mpCoordsBegin + n;
+      }
+    }
+  }
+  return this;
+}
+
 }  // namespace SP
 
 // @ 0x005d13f0
@@ -2105,14 +2187,110 @@ void FUN_005d1640(int)
 
 // @ 0x005d1780
 namespace SP {
-void FUN_005d1780(int)
-{}
+void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
+{
+  U32Vector_s005d_12c0 blocks;
+  blocks.mpBegin = 0;
+  blocks.mpEnd = 0;
+  blocks.mpCapacity = 0;
+  if (!mpCurve120 || !mpCurve124) return;
+  int count = (int)(xs->mpEnd - xs->mpBegin);
+  float lo = xs->mpBegin[0];
+  float hi = xs->mpBegin[count - 1];
+  cSPEditorBlock_s005d_12c0* block = mpBlockHead;
+  while (block) {
+    FixedBlockVector_s005d_12c0 children;
+    children = block->mChildren;
+    int n = (int)(children.mpEnd - children.mpBegin);
+    for (int i = 0; i < n; ++i) {
+      cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
+      if (child) child->AddRef();
+      if (!((child->mFlags >> 7) & 1) && lo <= child->mFieldDC0 && child->mFieldDC0 < hi) {
+        unsigned val = (unsigned)child;
+        if (blocks.mpEnd < blocks.mpCapacity) {
+          unsigned* slot = blocks.mpEnd;
+          blocks.mpEnd = slot + 1;
+          if (slot) *slot = val;
+        } else {
+          blocks.DoInsertValueI(blocks.mpEnd, val);
+        }
+      }
+      child->Release();
+    }
+    block = NextBlock_s005d_12c0(block);
+    for (cSPEditorBlock_s005d_12c0** it = children.mpBegin; it < children.mpEnd; ++it) {
+      if (*it) (*it)->Release();
+    }
+    if (children.mpBegin && ((int*)children.mpBegin)[-1]) {
+      EASTL_allocator_deallocate(children.mpBegin);
+    }
+  }
+  int nb = (int)(blocks.mpEnd - blocks.mpBegin);
+  for (int i = 0; i < nb; ++i) {
+    cSPEditorBlock_s005d_12c0* b = (cSPEditorBlock_s005d_12c0*)blocks.mpBegin[i];
+    float v = b->mFieldDC0;
+    int k = 0;
+    while (v > xs->mpBegin[k + 1]) ++k;
+    float ny = (v - xs->mpBegin[k]) / (xs->mpBegin[k + 1] - xs->mpBegin[k]) *
+                   (ys->mpBegin[k + 1] - ys->mpBegin[k]) + ys->mpBegin[k];
+    float oldY = b->mFieldDC4;
+    b->mFieldDC0 = ny;
+    b->mFieldDC4 = oldY;
+  }
+  if (blocks.mpBegin && ((int*)blocks.mpBegin)[-1]) {
+    EASTL_allocator_deallocate(blocks.mpBegin);
+  }
+}
+
 }  // namespace SP
 
 // @ 0x005d19e0
 namespace SP {
-void FUN_005d19e0(int)
-{}
+void cSpine75::RepinArea(float lo, float hi, int a4)
+{
+  U32Vector_s005d_12c0 blocks;
+  blocks.mpBegin = 0;
+  blocks.mpEnd = 0;
+  blocks.mpCapacity = 0;
+  if (!mpCurve120 || !mpCurve124) return;
+  cSPEditorBlock_s005d_12c0* block = mpBlockHead;
+  while (block) {
+    FixedBlockVector_s005d_12c0 children;
+    children = block->mChildren;
+    int n = (int)(children.mpEnd - children.mpBegin);
+    for (int i = 0; i < n; ++i) {
+      cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
+      if (child) child->AddRef();
+      if (!((child->mFlags >> 7) & 1) && lo <= child->mFieldDC0 && child->mFieldDC0 <= hi) {
+        unsigned val = (unsigned)child;
+        if (blocks.mpEnd < blocks.mpCapacity) {
+          unsigned* slot = blocks.mpEnd;
+          blocks.mpEnd = slot + 1;
+          if (slot) *slot = val;
+        } else {
+          blocks.DoInsertValueI(blocks.mpEnd, val);
+        }
+      }
+      child->Release();
+    }
+    block = NextBlock_s005d_12c0(block);
+    for (cSPEditorBlock_s005d_12c0** it = children.mpBegin; it < children.mpEnd; ++it) {
+      if (*it) (*it)->Release();
+    }
+    if (children.mpBegin && ((int*)children.mpBegin)[-1]) {
+      EASTL_allocator_deallocate(children.mpBegin);
+    }
+  }
+  int nb = (int)(blocks.mpEnd - blocks.mpBegin);
+  for (int i = 0; i < nb; ++i) {
+    cSPEditorBlock_s005d_12c0* b = (cSPEditorBlock_s005d_12c0*)blocks.mpBegin[i];
+    Extrude(b, b->mFieldDC0, b->mFieldDC4, a4);
+  }
+  if (blocks.mpBegin && ((int*)blocks.mpBegin)[-1]) {
+    EASTL_allocator_deallocate(blocks.mpBegin);
+  }
+}
+
 }  // namespace SP
 
 // @ 0x005d1ba0
