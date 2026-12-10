@@ -64,6 +64,7 @@ struct TranslationVector {          // eastl vector<TranslationEntry>, 0x14
     TranslationEntry* mpEnd;        // +0x04
     TranslationEntry* mpCapacity;   // +0x08
     uint32_t mAllocator[2];         // +0x0c
+    TranslationEntry* erase(TranslationEntry* first, TranslationEntry* last);   // 0x009e0480
 };
 }
 }
@@ -71,7 +72,6 @@ struct TranslationVector {          // eastl vector<TranslationEntry>, 0x14
 namespace EA {
 namespace XHTML {
 namespace Layout {
-void  __cdecl ScrollVectorClear(void* a, void* b);               // 0x00e25bd0
 }
 }
 }
@@ -502,7 +502,7 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
         }
     }
     EA::XHTML::Layout::Scroll_End(this, 0, 1);
-    EA::XHTML::Layout::ScrollVectorClear(mVecBegin564, mVecEnd568);
+    reinterpret_cast<EA::XHTML::Layout::TranslationVector*>(&mVecBegin564)->erase(mVecBegin564, mVecEnd568);
     mCount560 = 0;
     return 0;
 }
