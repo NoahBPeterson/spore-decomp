@@ -10,6 +10,7 @@
 #include "EA/Thread/AtomicInt.h"
 #include "SP/cChartPacker.h"
 #include "SP/cClusterInfo.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cDualEdge.h"
 #include "SP/cEltArrayRef.h"
 #include "SP/cEltArrayRefT.h"
@@ -337,8 +338,8 @@ struct vector {
     T* mpCapacity;
     vector() {}
     ~vector() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
-    vector& operator=(const vector& other);  // 0x00473b00
     void FUN_00473a60(const vector& other);  // 0x00473a60 copy construction
+    void FUN_00473b00(const vector& other);  // 0x00473b00 assignment
     void SwapVecIfOwned(vector& other);      // 0x00722ba0
 };
 
@@ -754,8 +755,7 @@ struct MeshXform {
     char pad2c[8];
     float vz;
 };
-struct PropList { int GetIntProperty(unsigned id); };  // 0x006a2660
-extern PropList* g_AppProps;                           // 0x015fd918
+extern SP::cDirectPropertyList* g_AppProps;           // 0x015fd918
 void __cdecl RectPackCharts(PtrVec* meshes, RectVec* rects, float total, int size);  // 0x006e09d0
 void __cdecl FinishMesh(void* mesh);                                                 // 0x00735a90
 }  // namespace UV
@@ -909,13 +909,13 @@ struct VertexMesh {
     VertexVec mVerts;
 };
 int FindVertexIndex(VertexMesh* m, unsigned a, unsigned b, unsigned c, int d);  // 0x0071ddc0
-struct EltRefAssignView { void Assign(const SP::cEltArrayRef* src); };  // 0x00424f70
+struct EltRefAssignView { void FUN_00424f70(const SP::cEltArrayRef* src); };  // 0x00424f70
 inline void CopyVertex(SP::cMDElementArray* dst, const VertexKey& src) {
     dst->mSemantic = (SP::tMDSemantic)src.mA;
     dst->mNumber = (int)src.mB;
     dst->mType = (SP::tMDDataType)src.mC;
     dst->mClass = (SP::tMDElementClass)src.mD;
-    ((EltRefAssignView*)&dst->mArray)->Assign(&src.mHandle);
+    ((EltRefAssignView*)&dst->mArray)->FUN_00424f70(&src.mHandle);
 }
 static inline uint32_t ViewU32Index(const SP::cIndexArrayRef& v, int i) {
     return *(uint32_t*)(v.mData + (uint32_t)v.mEltStride * i) & gBitMask[v.mEltSize];
@@ -2124,8 +2124,8 @@ void vector<T, N>::SwapVecIfOwned(vector& other)
         // One side lives in an inline buffer: swap through a copy.
         vector tmp;
         tmp.FUN_00473a60(*this);
-        *this = other;
-        other = tmp;
+        FUN_00473b00(other);
+        other.FUN_00473b00(tmp);
         return;
     }
     int* t0 = (int*)mpBegin; int* t1 = (int*)mpEnd; int* t2 = (int*)mpCapacity;
@@ -3554,10 +3554,10 @@ void SP::cMeshClusterer::Cluster(SP::cMeshData* meshData, float maxError)
     SP::cClusterInfo* last = mClusterInfo.mpEnd;
     SP::cClusterInfo* dest = FUN_00722a80(last, last, first);
     ((ClusterVec*)&mClusterInfo)->FUN_00721810(dest, mClusterInfo.mpEnd);
-    mClusterInfo.mpEnd += last - first;
+    mClusterInfo.mpEnd += first - last;
     mNumClusterElements = 0;
     SP::cEltArrayRefT<unsigned int> noIndices;
-    ((EltRefAssignView*)&mClusterIndices)->Assign(&noIndices);
+    ((EltRefAssignView*)&mClusterIndices)->FUN_00424f70(&noIndices);
     mMeshData = meshData;
     mMaxError = maxError;
     if (mMeshData->mSections.mpBegin != mMeshData->mSections.mpEnd) {
