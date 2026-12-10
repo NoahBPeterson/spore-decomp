@@ -968,7 +968,7 @@ void  __cdecl FUN_00698e00(void* out, const void* point, const void* segA, const
 void* __stdcall FUN_00b3d350(void* out, void* pos, void* obj);  // 0x00b3d350 (SP::PlanetModel)
 void  __fastcall FUN_00b7f1f0(void* planetModel, int unused);   // 0x00b7f1f0 (BuildSurfaceOrientation_2)
 void* __cdecl FUN_00b33e60(u32 a);        // 0xb33e60
-struct C_8017f0 { bool Set(void* attachment); };                // 0x008017f0
+struct C_8017f0 { bool FUN_008017f0(void* attachment); };       // 0x008017f0 (Set)
 C_8017f0* __cdecl FUN_0067cab0_cursorTable();                    // 0x0067cab0
 void* __cdecl GetPropertyAsKeyInstance(void* p, u32 id, void** out); // 0x6a12a0
 void  __cdecl DeclareMenuCommands();      // 0x?
@@ -5340,7 +5340,7 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement(void* /*unused*/, void* 
   float dx = t.x - mPreviewPos_108.x;
   float dy = t.y - mPreviewPos_108.y;
   float dz = t.z - mPreviewPos_108.z;
-  float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+  float dist = (float)sqrt(dx * dx + dy * dy + dz * dz);
   if (15.0f > dist) {
     t = mPreviewPos_108;
     if (mpRollover_84 != 0)
@@ -5352,7 +5352,7 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement(void* /*unused*/, void* 
     s32 cost = GetSelectedCost((SelectableObj*)sel);
     SP::cSPEditorSellBackRollover* rollover = (SP::cSPEditorSellBackRollover*)mpRollover_84;
     rollover->Show(s.c_str(), cost, true);
-    FUN_0067cab0_cursorTable()->Set(rollover ? (void*)(cISPUICursorAttachment*)rollover : 0);
+    FUN_0067cab0_cursorTable()->FUN_008017f0(rollover ? (void*)(cISPUICursorAttachment*)rollover : 0);
   }
   placed->SetPosition(&t);
   placed->SetOrientation(&out);
