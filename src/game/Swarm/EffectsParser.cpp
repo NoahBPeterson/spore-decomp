@@ -81,9 +81,6 @@ extern "C" void  MakeCaseInsensitive(void* s);                              // 0
 extern "C" void  v00a6e9e0(void** out, void* map);                          // 0xa6e9e0 map find
 extern "C" void  v00a6ea80(void** out, void* map);                          // 0xa6ea80 map insert
 extern "C" void  v00b20930(void** out, void* key);                          // 0xb20930 MapStrFind::Find
-extern "C" const char** v00838330(void* args, const char* name, int n);      // 0x838330 OptionArguments
-extern "C" const char** v00838130(void* args, const char* name, int* count, int lo, int hi); // 0x838130
-extern "C" int   v008380b0(void* args, const char* flag);                   // 0x8380b0 HasFlag
 extern "C" unsigned char v00840bb0(const char* s, const void* tbl);         // 0x840bb0 ParseEnum
 extern const char  kTextureOpt[];   // 0x1455d84 "texture"
 extern const char  kDrawOpt[];      // 0x1455e94 "draw"
@@ -137,7 +134,7 @@ class cEffectsParser_s00a6_dfc0 { public:
     long long MapFindB(const char* s, int idx);                     // 00a6eb60
     long long MapFindC(const char* s, int idx);                     // 00a6ebd0
     long long LookupRes(int idx, const char* s);                    // 00a6ec40
-    void      ParseDrawInfoOptions(void* args, void* obj, DrawInfoTarget* t); // 00a6ed80 0x00a6ed80
+    void      ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t); // 00a6ed80 0x00a6ed80
     int       GetInheritedA(int a, int depth, void* c);             // 00a6f090
     int       GetInheritedB(int a, int depth, void* c);             // 00a6f0d0
 };
@@ -301,13 +298,12 @@ struct cEffectsParser_s00a6_f110__g7 {
 
 // @ 0x00a6ed80
 namespace EA { namespace Swarm {
-void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, DrawInfoTarget* t)
+void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t)
 {
     void* self = this;
     char* ebp = (char*)self;
-    char* edi = (char*)args;
     if (t->mType == 0x0f) {
-        const char** oa = v00838330(args, kTextureOpt, 1);
+        const char* const* oa = args->OptionArguments(kTextureOpt, 1);
         if (oa != 0) {
             char* name = (char*)oa[0];
             char* e = name;
@@ -351,7 +347,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
     }
     else {
         int lc = 0;
-        const char** oa = v00838130(args, kDrawOpt, &lc, 1, 2);
+        const char* const* oa = args->OptionArguments(kDrawOpt, &lc, 1, 2);
         (void)lc;
         if (oa != 0) {
             t->mType = (char)v00840bb0(oa[0], gDecalEnumTbl);
@@ -363,41 +359,41 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
         }
     }
     {
-        const char** oa = v00838330(args, kBufferOpt, 1);
+        const char* const* oa = args->OptionArguments(kBufferOpt, 1);
         if (oa != 0) {
             unsigned char r = (*(unsigned char(__thiscall**)(void*, const char*))(*((char**)obj) + 0xa0))(obj, oa[0]);
             t->mBuffer = (char)r;
         }
     }
     {
-        const char** oa = v00838330(args, kLayerOpt, 1);
+        const char* const* oa = args->OptionArguments(kLayerOpt, 1);
         if (oa != 0) {
             short r = (*(short(__thiscall**)(void*, const char*))(*((char**)obj) + 0x9c))(obj, oa[0]);
             t->mLayer = r;
         }
     }
     {
-        const char** oa = v00838330(args, kSortOffsetOpt, 1);
+        const char* const* oa = args->OptionArguments(kSortOffsetOpt, 1);
         if (oa != 0) {
             float r = (*(float(__thiscall**)(void*, const char*))(*((char**)obj) + 0x98))(obj, oa[0]);
             t->mSortOffset = r;
         }
     }
-    if (v008380b0(edi, kLightFlag))
+    if (args->HasFlag(kLightFlag))
         t->mFlags |= 1;
-    if (v008380b0(edi, kNoFogFlag))
+    if (args->HasFlag(kNoFogFlag))
         t->mFlags |= 2;
-    if (v008380b0(edi, kShadowFlag))
+    if (args->HasFlag(kShadowFlag))
         t->mFlags |= 8;
-    if (v008380b0(edi, kNoShadowFlag))
+    if (args->HasFlag(kNoShadowFlag))
         t->mFlags &= (char)0xf7;
-    if (v008380b0(edi, kNoCullFlag))
+    if (args->HasFlag(kNoCullFlag))
         t->mFlags |= 0x10;
-    if (v008380b0(edi, gFlagUser1))
+    if (args->HasFlag(gFlagUser1))
         t->mFlags |= 0x20;
-    if (v008380b0(edi, gFlagUser2))
+    if (args->HasFlag(gFlagUser2))
         t->mFlags |= 0x40;
-    if (v008380b0(edi, gFlagUser3))
+    if (args->HasFlag(gFlagUser3))
         t->mFlags |= 0x80;
 }
 }}  // namespace EA::Swarm
