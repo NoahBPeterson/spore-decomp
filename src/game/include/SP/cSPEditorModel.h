@@ -46,7 +46,7 @@ class cSPEditorModel : public SP::cISPEditorNameProvider /* +0x0 */, public EA::
   unsigned int GetTranslationOptions();                                  // dev only
   void SetTranslationOptions(unsigned int);                              // dev only
   void AddTranslationOption(SP::eEditorModelTranslation);                // dev only
-  unsigned int GetBlockCount() const;                                    // dev only
+  unsigned int GetBlockCount() const;                                    // 0x004accf0
   void SetBounds(float);                                                 // dev only
   float GetBounds() const;                                               // dev only
   void SetFeetBounds(float);                                             // dev only
