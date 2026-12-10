@@ -1429,12 +1429,31 @@ struct PtrFixedVec {
     ~PtrFixedVec() { if (begin && begin != buf) operator delete[](begin); }
 };
 struct BBox6 { float mn[3]; float mx[3]; };
-struct CaptureCam {
+struct cImageResource { int v; void Set(int resKey); };  // 0x576650 (thiscall, 1 arg), object at target+0x1c
+extern "C" char g_1667bac[];            // 0x01667bac (empty string storage)
+struct EaString {                       // eastl::basic_string<char>
+    const char* mpBegin;                // +0x00
+    const char* mpEnd;                  // +0x04
+    const char* mpCapacity;             // +0x08
+    const char* mpAllocator;            // +0x0c
+    EaString* assign(const char* first, const char* last);  // 0x00454cb0
+};
+struct CaptureCam {                     // 0x28 bytes, "Graphics" heap
     virtual void v0();
     virtual void AddRef();
     virtual void Release();
-    int pad[2];
-    float radius;                       // +0xc
+    unsigned m04;                       // +0x04
+    cImageResource mResource;           // +0x08
+    float radius;                       // +0x0c
+    IRefObj* mImage;                    // +0x10
+    int m14;                            // +0x14
+    EaString mName;                     // +0x18
+    CaptureCam() : m04(0), mImage(0) {
+        mResource.v = 0;
+        mName.mpBegin = g_1667bac;
+        mName.mpEnd = g_1667bac;
+        mName.mpCapacity = g_1667bac + 1;
+    }
 };
 struct Vec3 {
     float x, y, z;
@@ -1450,13 +1469,20 @@ struct CapBoxVec {
 unsigned int __cdecl FNV1_String8(const char* s, unsigned int h, int n);   // 00932e80
 void* LightingManager();                                                  // 0067dd90
 void* CaptureService();                                                   // 0067ddb0
-struct cPlanetCapture {
-    char pad0[0xc];
+struct cPlanetCapture : IJobBase, CVSBase {     // 0x1c bytes, "Graphics" heap
     bool mInit;                         // +0xc
     char pad1[3];
     cViewer_s007b_87f0* mViewer;                   // +0x10
     CaptureCam* mCam;                   // +0x14
-    void Setup(CaptureCam* cam);
+    void* m18;                          // +0x18
+    cPlanetCapture() : mInit(false), mViewer(0), mCam(0), m18(0) {}
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2();
+    virtual void v3();
+    virtual int* Build(int zero, void* msg);
+    virtual void cv0();
+    void Setup(CaptureCam* cam);        // 0x007b91f0
 };
 struct ResKey { unsigned int a, b, c; };
 struct cCSAJobParams {
@@ -2702,7 +2728,6 @@ struct cThumbJobB : cThumbRef, cThumbBase2
     void Run(void* arg1, cViewer_s007b_de20* world, cThumbTarget* tgt);  // 0x7b2ca0
 };
 cThumbJobB::cThumbJobB() : m0c(false), m10(0), m18(-1), m1c(-1), m2c(0), m30(0) {}
-struct cImageResource { int v; void Set(int resKey); };  // 0x576650 (thiscall, 1 arg), object at target+0x1c
 struct cThumbTarget
 {
     virtual void dummy();
@@ -2859,6 +2884,7 @@ struct cThumbnailManager_s007b_edb0 {
     void DispatchCaptureDone(CaptureDoneMsg* msg);             // 0x007bf720
     void SetupThumbnailRTTs(int a, char b);                    // 0x007b26a0
     void StartViewerJob(struct ViewerSetupArg* arg);           // 0x007b7530
+    void CapturePlanet(struct PlanetCaptureParams* params, int key);   // 0x007ba0b0
     void FinishViewerJob(struct ViewerFinishArg* arg);         // 0x007b77a0
     void InitPostProcessEffect(int type, cThumbEffect_s007b_edb0* chain, bool enable, bool alt,
                                struct Vec2f v, float f);       // 0x007ba350
@@ -5320,7 +5346,7 @@ struct ViewerJobInfo : IJobBase, CVSBase {  // 0x1c bytes, "Graphics" heap
     void AttachViewer(ViewerHolder* holder);        // 0x007b3760
 };
 struct ViewerRenderMsg : MsgBase {          // 0x20 bytes, "Graphics" heap
-    ViewerJobInfo* job;                     // +0x08
+    IJobBase* job;                          // +0x08
     int pad0c;
     int arg10;                              // +0x10
     int pad14;
@@ -6032,9 +6058,63 @@ void __stdcall PostFilterOnceC(cViewer_s007b_ced0* viewer, const RectID* src, co
     filter.mpObject->Shutdown();
 }
 
+struct PlanetCaptureParams {
+    char pad0[8];
+    float radius;                       // +0x08
+    int m0c;                            // +0x0c
+    IRefObj* image;                     // +0x10
+    int resource;                       // +0x14
+    EaString name;                      // +0x18
+    unsigned requestId;                 // +0x28
+};
+
 // @ 0x007ba0b0
-void partial_007ba0b0(void)
-{}
+void cThumbnailManager_s007b_edb0::CapturePlanet(PlanetCaptureParams* params, int key)
+{
+    SmartP<cPlanetCapture> capture(new ("Graphics", 0, 0, 0, 0) cPlanetCapture);
+
+    RectID_s007b_edb0 id = mRTTMgr->AllocateRTT(key, key, 0x15, 0, -1, 0);
+    mThumbRectID = id;
+    mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "ThumbnailRTT");
+    mThumbRaster = mRTTMgr->GetRaster(mThumbRectID.mPageID, mThumbRectID.mAllocID);
+
+    SmartP<CaptureCam> cam(new ("Graphics", 0, 0, 0, 0) CaptureCam);
+    IRefObj* oldImage = cam->mImage;
+    IRefObj* image = params->image;
+    if (image != oldImage) {
+        if (image)
+            image->AddRef();
+        cam->mImage = image;
+        if (oldImage)
+            oldImage->Release();
+    }
+    cam->radius = params->radius;
+    cam->mResource.Set(params->resource);
+    cam->m14 = params->m0c;
+    if (&params->name != &cam->mName)
+        cam->mName.assign(params->name.mpBegin, params->name.mpEnd);
+    capture->Setup(cam.p);
+
+    ViewerMsgBuf mb;
+    mb.a = 1;
+    mb.b = 0;
+    mb.flag = 1;
+    mb.d = 0;
+    mb.e = 0;
+    mb.tag = 0;
+    mb.msg = 0;
+    mb.g = 0;
+    mb.h = 0;
+    mb.i = 0;
+    mb.j = 0;
+    SmartP<ViewerRenderMsg> msg(new ("Graphics", 0, 0, 0, 0) ViewerRenderMsg);
+    msg->job = capture.p;
+    msg->arg10 = params->requestId;
+    mb.flag = 0;
+    mb.msg = msg.p;
+    mb.tag = 0x5fc2c38;
+    GetSink()->Post(reinterpret_cast<int>(capture->Build(0, &mb)));
+}
 
 namespace SP {
 // A post filter, allocated through 0x00f473a0 and constructed in place (0x007b8550). Retail inlines this at each of
