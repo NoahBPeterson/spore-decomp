@@ -164,7 +164,8 @@ struct AssetKey {
 
 struct cAssetMetadata {
     const AssetKey& GetAssetID() const;   // 0x005507a0 / 0x00550800 / 0x00550820
-    void SetID(const AssetKey& id);       // 0x00551b60 / 0x00551b80
+    void SetAssetIdA_00551b60(unsigned lo, unsigned hi);   // 0x00551b60 SetParentAssetID
+    void SetAssetIdB_00551b80(unsigned lo, unsigned hi);   // 0x00551b80 SetOriginalParentAssetID
 };
 
 // eastl-backed growable array of 8-byte {keyLo, keyHi} entries.
@@ -233,21 +234,19 @@ struct GalaxyGameEntry {
 
     void DeleteGame(int reason, SlideBlock* slide);        // 0x006708d0
     void SetupPage(void* layout, cAssetMetadata* meta);    // 0x00670eb0
+    void FUN_0066f9f0(int a);                              // 0x0066f9f0
 };
 
 extern const AssetKey* FUN_005507a0(cAssetMetadata* self);  // 0x005507a0 GetAssetID (slot A)
 extern const AssetKey* FUN_00550800(cAssetMetadata* self);  // 0x00550800 GetAssetID (slot B)
 extern const AssetKey* FUN_00550820(cAssetMetadata* self);  // 0x00550820 GetAssetID (slot C)
-void SetAssetIdA(unsigned lo, unsigned hi);           // 0x00551b60
-void SetAssetIdB(unsigned lo, unsigned hi);           // 0x00551b80
 
 bool  FUN_00670370(unsigned lo, unsigned hi, const void* field);  // 0x00670370
 void  FUN_006707a0(int a, int b, int c);                          // 0x006707a0
 int   FUN_00670610(GalaxyGameEntry* self);                        // 0x00670610
-void  FUN_0066f9f0(int a);                                        // 0x0066f9f0
 void* GetManager();                                               // 0x0067dcd0
-void  FUN_0067cb30(void* out);                                    // 0x0067cb30
-void  FUN_00610460(void* p);                                      // 0x00610460
+struct cPollinator { void FUN_00610460(void* p); };               // 0x00610460 PostEatFeed (thiscall)
+cPollinator* FUN_0067cb30();                                      // 0x0067cb30 (no arguments)
 void  FUN_004786e0(void* dst, const void* src);                   // 0x004786e0
 void  operator_delete__(void* p);                                 // 0x00f47380
 void* SP_MessageServer();                                         // 0x0067dcc0
@@ -307,7 +306,7 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
             if (wantPrimary && e->assetLo == FUN_005507a0(mpMetaThumb)->lo &&
                 e->assetHi == 0) {
                 if ((e->flags38 & e->flags3c) != 0xffffffffu) {
-                    SetAssetIdA(e->flags38, e->flags3c);
+                    mpMetaThumb->SetAssetIdA_00551b60(e->flags38, e->flags3c);
                     changed = true;
                 }
                 unsigned lo = e->altKeyLo, hi = e->altKeyHi;
@@ -315,11 +314,11 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
                     lo = e->flags38;
                     hi = e->flags3c;
                     if ((lo & hi) != 0xffffffffu) {
-                        SetAssetIdB(lo, hi);
+                        mpMetaThumb->SetAssetIdB_00551b80(lo, hi);
                         changed = true;
                     }
                 } else {
-                    SetAssetIdB(lo, hi);
+                    mpMetaThumb->SetAssetIdB_00551b80(lo, hi);
                     changed = true;
                 }
 
@@ -374,7 +373,7 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
                 }
                 const AssetKey& k = *FUN_00550820(mpMetaThumb);
                 if (k.lo != wantLo || k.hi != wantHi) {
-                    SetAssetIdB(wantLo, wantHi);
+                    mpMetaThumb->SetAssetIdB_00551b80(wantLo, wantHi);
                     changed = true;
                 }
                 mKeyA.lo = e->assetLo;
@@ -463,8 +462,7 @@ void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
                 dst += 2;
             }
             if (tmp != dst) {
-                FUN_0067cb30(tmp);
-                FUN_00610460(tmp);
+                FUN_0067cb30()->FUN_00610460(tmp);
             }
             if (tmp != 0 && tmp[-1] != 0) {
                 operator_delete__(tmp);
@@ -577,7 +575,6 @@ void GalaxyGameEntry::SetupPage(void* layout, cAssetMetadata* meta) {
 // ---- 0x00671440 : message handler (complete, non-matching) ------------
 struct MsgHandler { unsigned Handle(unsigned msg, int* arg); };
 
-extern int* FUN_0067cb30();
 extern bool SP_AddPollinatorDebugInfo(int* a, unsigned* b, int c);
 extern unsigned FUN_0066f8e0(int a, int b, unsigned lo, unsigned hi);
 
