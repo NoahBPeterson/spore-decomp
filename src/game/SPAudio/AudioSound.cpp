@@ -2489,9 +2489,11 @@ void RetailAudioSound::CopyStateFromImpl(RetailAudioSound* src)
 void FixedHashSmall::ConstructPrim(void* a1, void* a2)
 {
     FixedPoolDesc pool;
-    pool.init(mStorage + 0x58, 0xf0, 0xc, 4, 0);
-    pool.mpBegin = mStorage + 0x58;
-    pool.mpEnd = mStorage + 0x58 + 0xf0;
+    uint8_t* poolBuf = mStorage + 0x58;
+    pool.init(poolBuf, 0xf0, 0xc, 4, 0);
+    pool.mpBegin = poolBuf;
+    poolBuf += 0xf0;
+    pool.mpEnd = poolBuf;
     pool.mnCount = 0xc;
     pool.mpBuckets = mStorage;
     uint32_t buckets = FixedPoolAllocBuckets(0x15);
