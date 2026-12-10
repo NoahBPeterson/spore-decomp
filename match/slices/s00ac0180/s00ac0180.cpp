@@ -24,9 +24,7 @@ typedef void* (__fastcall* VFnP)(void*);
 // Imports (names are irrelevant; relocations are masked on both sides).
 // ---------------------------------------------------------------------------
 extern "C" {
-    void  __cdecl FUN_00401090(void*);              // 0x401090 GetSetting9
-    void* __cdecl FUN_004dff50(void*);              // 0x4dff50 load resource key
-    void  __cdecl FUN_004cea40(void*, int, void*);  // 0x4cea40 vector insert
+    void* __cdecl FUN_00401090(void*);              // 0x401090 GetSetting9 (returns the species manager)
     void* __cdecl SP_ObjectTemplateDB();            // 0x67cb40 SP::ObjectTemplateDB
     void* __cdecl operator_new(u32, const char*, int, int, int, int); // 0xf473a0
     void  __cdecl operator_delete_array(void*);     // 0xf47380
@@ -34,6 +32,14 @@ extern "C" {
 }
 
 void* __cdecl SP_NounManager();                     // 0xb3d300
+
+struct SpeciesMgr {
+    void* FUN_004dff50(void* vec, u32 key, int a, int b, int c);   // 0x004dff50 (ret 20)
+};
+struct PtrVec {
+    void* mpBegin; void* mpEnd; void* mpCap; int mAlloc;
+    void FUN_004cea40(void* pos, u32 n, void* val);                // 0x004cea40 (ret 12)
+};
 
 // ---------------------------------------------------------------------------
 // Image constants (named by address).
@@ -817,28 +823,30 @@ int* ThiscallStub::FUN_00ac1060(int arg2, int arg3)
 // @ 0x00ac10a0
 void* ThiscallStub::FUN_00ac10a0(void* arg1)
 {
-    (void)arg1;
     char local[0x400];
-    void* vbegin = local;
+    SpeciesMgr* mgr = (SpeciesMgr*)FUN_00401090(0);
     int   val = 0;
-    void* vend = vbegin;
-    FUN_004cea40(vbegin, 1, &val);
-    void* res = FUN_004dff50(&vbegin);
+    PtrVec vec;
+    vec.mpBegin = local;
+    vec.mpEnd = local;
+    vec.mpCap = local + 0x400;
+    vec.mAlloc = 0;
+    vec.FUN_004cea40(vec.mpBegin, 1, &val);
+    void* res = mgr->FUN_004dff50(&vec, (u32)arg1, 1, 0, 0);
     if (res == 0) {
-        res = FUN_004dff50(&vbegin);
+        res = mgr->FUN_004dff50(&vec, 0xdada0591, 1, 0, 0);
         if (res == 0) {
-            if (vbegin != 0 && *((int*)vbegin - 1) != 0)
-                operator_delete_array(vbegin);
+            if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
+                operator_delete_array(vec.mpBegin);
             return 0;
         }
     }
     void* db = SP_ObjectTemplateDB();
     ((void(__fastcall*)(void*, int, int))(*(void***)db)[0x58 / 4])(
-        db, *(int*)vbegin + 0x504, 1);
-    void* out = *(void**)vbegin;
-    if (*((int*)vbegin - 1) != 0)
-        operator_delete_array(vbegin);
-    (void)vend;
+        db, *(int*)vec.mpBegin + 0x504, 1);
+    void* out = *(void**)vec.mpBegin;
+    if (*((int*)vec.mpBegin - 1) != 0)
+        operator_delete_array(vec.mpBegin);
     return out;
 }
 
@@ -871,26 +879,27 @@ void* __fastcall FUN_00ac1190(int self, u32 category)
         break;
     }
 
-    FUN_00401090(0);
+    SpeciesMgr* mgr = (SpeciesMgr*)FUN_00401090(0);
     char local[0x400];
-    void* vbegin = local;
     int   z = 0;
-    void* vend = vbegin;
-    FUN_004cea40(vbegin, 1, &z);
-    void* res = FUN_004dff50(&vbegin);
+    PtrVec vec;
+    vec.mpBegin = local;
+    vec.mpEnd = local;
+    vec.mpCap = local + 0x400;
+    vec.mAlloc = 0;
+    vec.FUN_004cea40(vec.mpBegin, 1, &z);
+    void* res = mgr->FUN_004dff50(&vec, key, 1, 0, 0);
     int result;
     if (res != 0) {
         void* db = SP_ObjectTemplateDB();
-        void* e = *(void**)vbegin;
+        void* e = *(void**)vec.mpBegin;
         ((void(__fastcall*)(void*, int, int))(*(void***)db)[0x58 / 4])(
             db, (int)e + 0x504, 1);
         result = (int)e;
     } else {
         result = (int)((ThiscallStub*)self)->FUN_00ac10a0((void*)0xfc5a17bc);
     }
-    if (vbegin != 0 && *((int*)vbegin - 1) != 0)
-        operator_delete_array(vbegin);
-    (void)key;
-    (void)vend;
+    if (vec.mpBegin != 0 && *((int*)vec.mpBegin - 1) != 0)
+        operator_delete_array(vec.mpBegin);
     return (void*)result;
 }
