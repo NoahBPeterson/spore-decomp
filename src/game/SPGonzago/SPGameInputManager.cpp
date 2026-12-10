@@ -523,6 +523,7 @@ struct StringIntNode : RBNodeBase {
 struct StringIntMap {
   struct iterator {
     StringIntNode* mpNode;
+    iterator() {}  // non-aggregate: returned through a hidden pointer, as retail's find (0x00b20930) does
     StringIntPair* operator->() const { return &mpNode->mValue; }
     bool operator==(const iterator& x) const { return mpNode == x.mpNode; }
   };

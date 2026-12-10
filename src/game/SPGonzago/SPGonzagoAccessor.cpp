@@ -306,7 +306,7 @@ extern void* g_167eae4;              // 0x0167eae4
 #define G43 G42 virtual void z43();
 struct V1C { G6  virtual SP::cIModelWorld* f1C(unsigned id); };
 struct V70 { G27 virtual float     f70(); };
-struct VAC { G42 virtual void*     fAC(void* a); };
+struct VAC { G42 virtual void*     fAC(); };
 struct VB0 { G43 virtual void*     fB0(); };
 namespace SP { cIModelManager* ModelManager(); }   // 0x0067dd80
 bool  __cdecl IsFinite(float f);              // 0x0059ab10
@@ -316,7 +316,8 @@ inline bool IsNormalOrZero(float f)
     unsigned bits = *(unsigned*)&f;
     return (bits & 0x7fffffffu) == 0 || ((bits - 0x00800000u) & 0x7f800000u) < 0x7f000000u;
 }
-void* __cdecl FUN_00b3d3c0(void* p);          // 0x00b3d3c0
+struct C7C;
+C7C* __cdecl FUN_00b3d3c0();                  // 0x00b3d3c0
 SP::cRelationshipManager* __cdecl FUN_010212f0();   // 0x010212f0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
@@ -330,7 +331,10 @@ struct SP::cCollidable::Object {
     char pad76[0x1f0 - 0x76];
     int  n1f0;                       // +0x1f0
 };
-struct C7C   { void* f360(void*); void* f480(void*); }; // 0xb7c360 / 0xb7c480
+struct C7C {
+    void* f360(void* pFirst, void* pSecond);   // 0x00b7c360 (ret 8)
+    void* f480(void* pObject);                 // 0x00b7c480 (ret 4)
+};
 struct C4F { SP::cRelationshipManager* f(); };    // 0x00c4f030 (ecx = g_167eae4)
 // ---- items of slice s00b3cf00 end
 
@@ -451,18 +455,14 @@ void* SP::cCollidable::M_d6a0()
     switch (mType) {
     case 0: {
         Object* o = pObject;
-        void* a = ((VB0*)o)->fB0();
-        void* b = ((VAC*)o)->fAC(a);
-        return ((C7C*)FUN_00b3d3c0(b))->f360(b);
+        return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 1: {
         Object* o = pObject;
-        void* a = ((VB0*)o)->fB0();
-        void* b = ((VAC*)o)->fAC(a);
-        return ((C7C*)FUN_00b3d3c0(b))->f360(b);
+        return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
-        return ((C7C*)FUN_00b3d3c0(pObject))->f480(pObject);
+        return FUN_00b3d3c0()->f480(pObject);
     }
     return 0;
 }

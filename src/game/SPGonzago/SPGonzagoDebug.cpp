@@ -123,7 +123,8 @@ struct GroupModelCommand {
   void Execute(void* args);
 };
 struct cError_s007e_c220 {
-  cError_s007e_c220(const char* msg);  // 0x0052DF30
+  unsigned int mData[4];                    // sizeof 0x10, as retail's cError
+  cError_s007e_c220(const char* fmt, ...);  // 0x0052DF30 (variadic: cdecl, this on the stack)
 };
 void WStr_Format(void* dst, const void* fmt, int arg);  // 0x0041E050
 struct EffGuard {
