@@ -152,12 +152,14 @@ struct cModelFilter {
 };
 #pragma pack(pop)
 
+struct Mat3 { float m[9]; Mat3& FUN_0041cb40(const Mat3& o); };   // 0x0041cb40 Matrix3::Assign
+
 struct cSPTransform {          // size 0x38
   uint16_t mFlags;             // +0
   uint16_t mModCount;          // +2
   float mT[3];                 // +4
   float mScale;                // +0x10
-  float mRot[9];               // +0x14
+  Mat3 mRot;                   // +0x14
   cSPTransform& operator=(const cSPTransform& o);   // 0x00537dc0
 };
 
@@ -166,7 +168,7 @@ struct cGlobalA { char pad[0x3c]; cAppProps* sub; };
 extern cGlobalA* g_015fd918;    // 0x015fd918 (SP::sAppProperties)
 
 extern float gV3Init[3];        // 0x0162eb0c default translation
-extern float gRotInit[9];       // 0x0162ec4c default rotation
+extern Mat3 gRotInit;           // 0x0162ec4c default rotation
 extern float gOne;              // 0x01485720 1.0f
 extern float gFltMax;           // 0x0140d674  3.4028235e38
 extern float gNegFltMax;        // 0x013f51ac -3.4028235e38
@@ -393,7 +395,7 @@ bool cModelWorld::CollectSweep(const float* p0, const float* p1, PtrVec* out, co
   xf.mModCount = 0;
   xf.mT[0] = gV3Init[0]; xf.mT[1] = gV3Init[1]; xf.mT[2] = gV3Init[2];
   xf.mScale = gOne;
-  for (int i = 0; i < 9; ++i) xf.mRot[i] = gRotInit[i];
+  xf.mRot.FUN_0041cb40(gRotInit);
 
   cBBox box;
   box.mn[0] = box.mn[1] = box.mn[2] = gFltMax;
