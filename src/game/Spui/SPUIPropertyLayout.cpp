@@ -17,6 +17,7 @@ extern void FormatFloat(double v, char* dst, unsigned size, const wchar_t* fmt);
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/Message.h"
 #include "Spui/SPUIHelpers.h"
 using EA::Variant;
 
@@ -444,20 +445,20 @@ struct Record_s0082_84a0 {
 // ---- items of slice s008284a0 end
 
 // @ 0x00828070
-unsigned int CPL::GetEventMask()
+unsigned int cSPUIPropertyLayout::GetEventMask() const
 {
   return mbFlag ? 2 : 0;
 }
 
 // @ 0x00828080
-bool CPL::DoMessage(int a, void* b)
+bool cSPUIPropertyLayout::DoMessage(EA::UTFWin::IWindow* a, const EA::UTFWin::Message& b)
 {
-  if (*(int*)((char*)b + 8) == 0xc) {
-    if (mTime > mInterval) {
-      ((void(__thiscall*)(void*))(*(void***)this)[0x20 / 4])(this);
+  if (b.mType == 0xc) {
+    if (mTimeSinceLastUpdate > mAutoUpdateIntervalSeconds) {
+      Update();
     }
-    Stopwatch& sw = mStopwatch;
-    mTime = (float)sw.GetElapsedTimeFloat() * sw.mUnitsPerSecond;
+    EA::Stopwatch& sw = mStopwatch;
+    mTimeSinceLastUpdate = (float)sw.GetElapsedTimeCycles() * sw.mfStopwatchCyclesToUnitsCoefficient;
   }
   return false;
 }
@@ -480,7 +481,7 @@ EA::UTFWin::IWindow * cSPUIPropertyLayout::GetRootWindow()
 }
 
 // @ 0x00828110
-void CPL::ForceVisibleLocation()
+void cSPUIPropertyLayout::ForceVisibleLocation()
 {  IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
   if (w) {
     if (w->Get10()) {
@@ -510,11 +511,11 @@ void CPL::ForceVisibleLocation()
 }
 
 // @ 0x00828250
-bool CPL::Init()
+bool cSPUIPropertyLayout::Init()
 {
   if (!mbInitialized) {
-    mTime = 1.0e30f;
-    EA::ResourceMan::Key k((unsigned)mKey24, 0x510a95b, (unsigned)mKey28);
+    mTimeSinceLastUpdate = 1.0e30f;
+    EA::ResourceMan::Key k(mResInstanceId, 0x510a95b, mResGroupId);
     mbInitialized = mLayout.Init(k, false, 0x5b598fa);
     if (mbInitialized) {
       IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
@@ -538,7 +539,7 @@ bool CPL::Init()
 }
 
 // @ 0x008283a0
-void CPL::SetPositionAndOffset(float x, float y, float offX, float offY)
+void cSPUIPropertyLayout::SetPositionAndOffset(float x, float y, float offX, float offY)
 {
   mOffsetX = offX;
   mOffsetY = offY;

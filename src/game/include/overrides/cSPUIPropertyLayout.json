@@ -1,0 +1,11 @@
+{
+  "cSPUIPropertyLayout": {
+    "remove": ["mOffset"],
+    "insert": [
+      {"after": "mTimeSinceLastUpdate", "name": "mOffsetX", "type": "float", "size": 4, "desc": "prim:float"},
+      {"after": "mOffsetX", "name": "mOffsetY", "type": "float", "size": 4, "desc": "prim:float"},
+      {"after": "mOffsetY", "name": "mbFlag", "type": "bool", "size": 1, "desc": "prim:bool"}
+    ],
+    "evidence": "retail SetPositionAndOffset 0x008283a0 stores its offX/offY arguments at +0x6c/+0x70 and ForceVisibleLocation 0x00828110 reads them back; GetEventMask 0x00828070 returns 2 or 0 from the byte at +0x74, set by the constructor 0x008286d0 and the setter 0x00828020 (all byte-exact in Spui/SPUIPropertyLayout.cpp)."
+  }
+}
