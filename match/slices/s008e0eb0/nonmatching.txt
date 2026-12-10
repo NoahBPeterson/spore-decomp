@@ -11,9 +11,9 @@
 008e0f50  127  reconstruction (hashtable<uint,string>::erase node-1c variant); flags as above; difftest UNSUPPORTED (0/400 valid inputs: node-chain reads fault on the synthesized iterator)
 008e0fe0  127  reconstruction (hashtable<Key,string>::erase node-20 variant); flags as above; difftest UNSUPPORTED (0/400 valid inputs: node-chain reads fault on the synthesized iterator)
 008e1070  349  reconstruction (AutoRefVec::insert grow path); flags as above; difftest UNSUPPORTED (0/400 valid inputs: the vector allocator call faults under the harness)
-008e12c0  329  reconstruction (AutoRefVec::insertAt); flags as above; difftest WEAK (112 valid inputs, 54.1% coverage) -- equivalent on the covered paths
 008e14e0  142  reconstruction (Manager::ForgetKeyName); flags as above; difftest FAIL (5/5 valid inputs mismatched); the map find/erase pair is passed a synthesized 8-byte {node,key} temp in retail, which the reconstruction cannot express
 008e1610  142  reconstruction (Manager::ResetTypename); flags as above; difftest FAIL (5/5 valid inputs mismatched); same {node,key} temp shape as ForgetKeyName
-008e1700  n/a  reconstruction (Manager::Shutdown); flags as above; difftest FAIL (5/6 valid inputs mismatched; first: eax) -- not proven equivalent
-008e1930  n/a  reconstruction (Manager::Fn8e1930, type-id map rebuild); flags as above; difftest WEAK (155 valid inputs, 19.0% coverage) -- equivalent on the covered paths
 008e1a50  n/a  reconstruction (Manager::RegisterFactory); flags as above; difftest FAIL (5/5 valid inputs mismatched; first: eax) -- not proven equivalent
+008e12c0  12  regalloc: AutoRefVec::insertAt, full body (shift-in-place path and doubling grow path inlined as retail does); only the new buffer pointer lives in a register here, retail keeps it in a stack slot; emulator/angr gave no verdict
+008e1700  0x30  schedule: Manager::Shutdown, full body (compressor release + erase, factory set walk with eastl set, map clear, database list release); returns bool (retail ends mov al,1: symbols row says int, stale); local tree sits 4 bytes lower, bool flag pushed as an immediate
+008e1930  0x40  frame: Manager::Fn8e1930 complete (erase key, build temp {key, vector<uint32>} and insert, resize + memcpy ids, map each id to the key, free temp vector); retail zero-fills the temp entry and keeps the bool in the dead arg slot
