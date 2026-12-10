@@ -36,4 +36,3 @@ FUN_006bf430::~FUN_006bf430()
     char* self = (char*)this;
     ((il2c_m1_006bf430*)((int)((int)(self) + (int)40)))->f();
 }
-
