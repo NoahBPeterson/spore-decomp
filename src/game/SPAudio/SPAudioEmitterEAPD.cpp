@@ -309,7 +309,7 @@ bool cEmitterEAPD::Load()
     if (local) {
         void* t = local;
         local = 0;
-        ((void (__thiscall*)(void*))((*(void***)t)[0 / 4]))(t);
+        ((void (__thiscall*)(void*))((*(void***)t)[4 / 4]))(t);
     }
     bool ok = ((bool (__thiscall*)(void*, void*, void**))((*(void***)s)[0x18c / 4]))(
         s, &mKey[0], &local);
@@ -370,7 +370,7 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                     char* p = FUN_00a37ae0();
                     val = (*p == 0) ? 0.0f : f_01485720;
                 } else {
-                    if (t - 0xc != 0) {
+                    if (t != 0xd) {
                         it = RBTreeIncrement(it);
                         if (it == &g_01553330) break;
                         continue;
