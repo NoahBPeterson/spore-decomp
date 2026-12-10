@@ -14057,9 +14057,244 @@ bool SP::cAppModeEditorBase::OnKeyDown(unsigned int a, unsigned int b)
 bool SP::cAppModeEditorBase::OnMouseUp(unsigned int x, float y, float button, unsigned int flags)
 { (void)x; (void)y; (void)button; (void)flags; return 0; }
 
+namespace n58ba60 {
+struct PickResult {
+    void* block;        // +0x00
+    void* handle;       // +0x04
+    float hit[3];       // +0x08
+    bool pickedSkin;    // +0x14
+    int region;         // +0x18
+};
+struct cModel {
+    int GetBlockCount();                   // 0x004accf0
+    void* GetBlock(int index, int zero);   // 0x004accb0
+};
+struct cBlockF {
+    void F830(int b);                      // 0x0043a830
+};
+struct cHandle {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual int GetTypeId();               // +0x10
+    void* GetEditorBlock();                // 0x0047e6c0
+};
+struct cPalette { bool IsPaintByNumber(); };   // 0x005ca920
+void* GetBoneForHandle(int* handle);       // 0x004aa030
+bool AreInSameLimb(void* a, void* b);      // 0x004a60a0
+bool IsBlockLocked(void* p);               // 0x004a6120
+void RefreshLimbSkins(void* p, int v);     // 0x004a6660
+void RebuildLimbSkins(void* p, void* q);   // 0x004a6640
+struct cBoolVecF { void EraseAll(); };     // 0x005810a0
+}
+struct cEditorMouseMove_58ba60 {
+    uint32_t pad00[0x34 / 4];
+    int m34;                               // +0x34
+    bool mb38;                             // +0x38
+    uint8_t pad39[3];
+    uint32_t mFlags;                       // +0x3c
+    uint32_t pad40[(0x68 - 0x40) / 4];
+    float m68;                             // +0x68
+    uint32_t pad6c[(0x98 - 0x6c) / 4];
+    n58ba60::cModel* mpModel;              // +0x98
+    uint32_t pad9c[(0xcc - 0x9c) / 4];
+    n58ba60::cBlockF* mpBlock;             // +0xcc
+    uint32_t padd0[(0xe4 - 0xd0) / 4];
+    n58ba60::cHandle* mpHandle;            // +0xe4
+    bool mbE8;                             // +0xe8
+    uint8_t padE9[3];
+    uint32_t padEC[(0x148 - 0xec) / 4];
+    int m148;                              // +0x148
+    void* mp14c;                           // +0x14c
+    void* mpFactory;                       // +0x150
+    uint32_t pad154[(0x2b0 - 0x154) / 4];
+    uint8_t pad2b0[2];
+    bool mb2b2;                            // +0x2b2
+    uint8_t pad2b3[(0x2f1 - 0x2b3)];
+    bool mb2f1;                            // +0x2f1
+    uint8_t pad2f2[(0x31c - 0x2f2)];
+    int mEditorMode;                       // +0x31c
+    uint32_t pad320[(0x384 - 0x320) / 4];
+    uint8_t pad384;
+    bool mb385;                            // +0x385
+    uint8_t pad386[(0x39c - 0x386)];
+    n58ba60::cBoolVecF mBoolVec;           // +0x39c
+    uint32_t pad39c[(0x3c4 - 0x39c - 4) / 4];
+    n58ba60::cPalette* mpPalette;          // +0x3c4
+    uint32_t pad3c8[(0x470 - 0x3c8) / 4];
+    uint8_t pad470[2];
+    bool mb472;                            // +0x472
+    uint8_t pad473;
+    float m474;                            // +0x474
+    float m478;                            // +0x478
+    float m47c;                            // +0x47c
+    float m480;                            // +0x480
+    float m484;                            // +0x484
+    float m488;                            // +0x488
+    uint32_t pad48c[(0x4d4 - 0x48c) / 4];
+    bool mb4d4;                            // +0x4d4
+
+    __forceinline bool OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b);
+    n58ba60::PickResult* Pick(n58ba60::PickResult* out, float x, float y, bool blocksOnly);   // 0x0057af00
+    void FUN_00586960();                   // 0x00586960
+    bool IsMousedOverModel(float x, float y);   // 0x00573a60
+    void SomeLoader();                     // 0x00577dd0
+    void UpdateHint();                     // 0x00573970
+    void FUN_005724a0();                   // 0x005724a0
+    void SetRolloverHandle(void* handle, int mode);   // 0x00573d70
+    void SetActiveBlock(void* block, int region);     // 0x00573c00
+    void FUN_005820a0();                   // 0x005820a0
+};
+
+__forceinline bool cEditorMouseMove_58ba60::OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b)
+{
+    using namespace n58ba60;
+    (void)a;
+    bool pickedSkin = false;
+    PickResult pick;
+    if (mb472) {
+        float deadline = (float)((double)b * 0.001f + m474);
+        m474 = deadline;
+
+        bool expired = deadline >= m478;
+        if (!expired) {
+            float dx = x - m480;
+            float dy = y - m484;
+            float dist = sqrtf(dx * dx + dy * dy);
+            expired = dist > m47c;
+        }
+        if (expired)
+            FUN_00586960();
+    }
+
+    if (!mb38)
+        return true;
+
+    bool cVar5 = mb385;
+    mb38 = false;
+
+    if (cVar5 && mEditorMode == 0) {
+        if (!mb4d4) {
+            if (IsMousedOverModel(x, y)) {
+                m68 = 0.0f;
+                SomeLoader();
+                UpdateHint();
+            }
+        } else {
+            float dx = x - m480;
+            float dy = y - m484;
+            float m = m488;
+            if (dx * dx + dy * dy > m * m)
+                FUN_005724a0();
+        }
+    }
+
+    if (!mb472) {
+        switch (mEditorMode) {
+        case 1:
+            if (mb2f1)
+                return true;
+
+            mBoolVec.EraseAll();
+
+            {
+                int n = mpModel->GetBlockCount();
+                for (int i = 0; i < n; ++i)
+                    ((cBlockF*)mpModel->GetBlock(i, 0))->F830(0);
+            }
+
+            Pick(&pick, x, y, true);
+            mFlags &= ~1u;
+
+            if (mpPalette == 0)
+                return true;
+            if (!mpPalette->IsPaintByNumber())
+                return true;
+
+            ++mFlags;
+
+            if (pick.block != 0 && ((*(unsigned*)((char*)pick.block + 0xdc8) >> 3) & 1) == 0) {
+                SetActiveBlock(pick.block, pick.region);
+                if (mpBlock != 0) {
+                    FUN_005820a0();
+                    return true;
+                }
+            }
+
+            SetActiveBlock(0, -1);
+            return true;
+        case 0:
+            if (m148 == 0 && m34 == 0) {
+            cHandle* pc8 = mpHandle;
+            void* pc10 = mpBlock;
+
+            if (pc8 != 0 && pc10 == 0) {
+                if (pc8->GetTypeId() == 0x50e8e23)
+                    pc10 = pc8->GetEditorBlock();
+            }
+            if (pc10 != 0 && ((*(unsigned*)((char*)pc10 + 0xdc8) >> 1) & 1) != 0)
+                pc10 = 0;
+
+            Pick(&pick, x, y, false);
+            pickedSkin = pick.pickedSkin;
+
+            cHandle* bone = 0;
+            if (pick.handle != 0 && *(unsigned*)((char*)pick.handle + 0x64) != 0)
+                bone = (cHandle*)GetBoneForHandle((int*)((char*)pick.handle + 0x64));
+
+            SetRolloverHandle(bone, 1);
+
+            if (mpHandle == 0)
+                SetActiveBlock(pick.block, -1);
+
+            if (pick.block != 0 || pick.handle != 0)
+                m68 = 0.0f;
+
+            void* active = mpBlock;
+            if (bone != 0 && bone->GetTypeId() == 0x50e8e23)
+                active = bone->GetEditorBlock();
+
+            bool same = AreInSameLimb(active, pc8);
+            if (!same && pc8 != active) {
+                if (pc8 != 0 && IsBlockLocked(pc8))
+                    RefreshLimbSkins(pc8, 0);
+                if (active != 0 && IsBlockLocked(active))
+                    RebuildLimbSkins(active, mpFactory);
+            }
+            }
+            break;
+        }
+    }
+
+    if (mp14c == 0)
+        return true;
+
+    {
+        void* block = mpBlock;
+        bool b3 = false;
+        bool b4 = false;
+        if (block != 0) {
+            unsigned flags = *(unsigned*)((char*)block + 0xdc8);
+            b3 = ((flags >> 7) & 1) == 0;
+            b4 = ((flags >> 7) & 1) != 0;
+        }
+
+        unsigned char u = 0;
+        if (mb2b2 && m148 == 0 && !b3 && (b4 || pickedSkin))
+            u = 1;
+
+        if ((unsigned char)mbE8 != u)
+            mbE8 = u != 0;
+    }
+
+    return true;
+}
+
 // @ 0x0058ba60
 bool SP::cAppModeEditorBase::OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b)
-{ (void)x; (void)y; (void)a; (void)b; return 0; }
+{
+    (void)a;
+    cEditorMouseMove_58ba60* v = (cEditorMouseMove_58ba60*)this;
+    return v->OnMouseMoveUpdate(x, y, a, b);
+}
 
 // @ 0x0058be50
 namespace SP {
