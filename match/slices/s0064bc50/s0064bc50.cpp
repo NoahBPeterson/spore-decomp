@@ -487,6 +487,7 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self) {
 }
 
 
+// @ 0x0064c400 ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z
 void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
     if (self->mActive) {
         if (self->mpSomethingC0)

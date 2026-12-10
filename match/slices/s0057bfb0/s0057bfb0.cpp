@@ -808,7 +808,7 @@ public:
 };
 
 // NM 0x0057ce20: original omits the entry vptr stores (only base vptrs restored at the end)
-// @ 0x0057ce20 ??_GcLocaleChangeMessage@
+// @ 0x0057ce20 ??_GcLocaleChangeMessage@SP@@UAEPAXI@Z
 cLocaleChangeMessage::~cLocaleChangeMessage()
 {
 }
@@ -860,7 +860,7 @@ bool WriteTypedValue(IXmlWriter* writer, const char* name, const T& value, const
 }
 
 // NM 0x0057c770: element/attribute short-circuit chain and stack slots of the string temporaries differ
-// @ 0x0057c770 ??$WriteTypedValue@_K
+// @ 0x0057c770 ??$WriteTypedValue@_K@SP@@YA_NPAVIXmlWriter@0@PBDAB_KPB_W@Z
 template bool WriteTypedValue<unsigned __int64>(IXmlWriter*, const char*, const unsigned __int64&, const wchar_t*);
 // NM 0x0057c940: element/attribute short-circuit chain and stack slots of the string temporaries differ
 // @ 0x0057c940 ??$WriteTypedValue@M

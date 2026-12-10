@@ -436,7 +436,7 @@ template StaticInfoMap::iterator StaticInfoMap::find<uint64_t>(const uint64_t&);
 struct cItemPair { uint64_t first; uint32_t mData[2]; };
 typedef eastl::hashtable<cItemPair, eastl::allocator> ItemPairMap;
 // NM 0x00594b60: scheduling of the bucket/element-count stores at the end differs
-// @ 0x00594b60 ?DoInsertValue@?$hashtable@UcItemPair
+// @ 0x00594b60 ?DoInsertValue@?$hashtable@UcItemPair@@Vallocator@eastl@@I@eastl@@QAE?AUinsert_return_type@12@ABUcItemPair@@Utrue_type@2@@Z
 template ItemPairMap::insert_return_type ItemPairMap::DoInsertValue(const cItemPair&, eastl::true_type);
 
 // @ 0x00594410 ?begin@?$hashtable@UcItemSetRow

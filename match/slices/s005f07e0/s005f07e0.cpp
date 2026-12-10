@@ -497,7 +497,7 @@ template <> SwatchIDMap::iterator SwatchIDMap::erase(SwatchIDMap::iterator posit
 
 // @ 0x005F0B40 (SwatchIDMap::operator[])
 template AutoRefCount<SP::cSPSwatch>& SwatchIDMap::operator[](const unsigned int&);
-// @ 0x005F0BC0 (SwatchFloatMap::operator[])
+// (superseded by s005f0bc0) 0x005F0BC0 (SwatchFloatMap::operator[])
 template float& SwatchFloatMap::operator[](const AutoRefCount<SP::cSPSwatch>&);
 
 namespace SP {
