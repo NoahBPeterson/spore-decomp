@@ -7,6 +7,7 @@
 // is spaced exactly 0x14 apart, which is what the original code shows at +0x14 .. +0xb4.
 #include "types.h"
 #include <new>
+#include <string.h>
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -76,6 +77,7 @@ struct SimpleVector {
     void clear_range(T* first, T* last);
     void resize(u32 n, const T& value);
     void DoAssignFromIterator(const T* first, const T* last, void* ctx);
+    void Resize(u32 n);   // 0x004cd3c0
 
     void push_back(const T& v)
     {
@@ -143,6 +145,8 @@ struct SpVectorV {
     u32 mAllocA;
     u32 mAllocB;
 
+    SpVectorV() : mBegin(0), mEnd(0), mCap(0), mAllocA(0), mAllocB(0) {}
+    SpVectorV(const SpVectorV& src);   // 0x00473460
     void resize(int n);
     void erase(Vector3* first, Vector3* last);
     int  count() const { return (int)(mEnd - mBegin); }
@@ -155,6 +159,13 @@ struct SpVectorF {
     u32 mAllocA;
     u32 mAllocB;
 
+    SpVectorF() : mBegin(0), mEnd(0), mCap(0), mAllocA(0), mAllocB(0) {}
+    SpVectorF(const SpVectorF& src)
+    {
+        Reserve((int)(src.mEnd - src.mBegin), (u32*)&src.mAllocA);
+        mEnd = (float*)memcpy(mBegin, src.mBegin, (char*)src.mEnd - (char*)src.mBegin) + (src.mEnd - src.mBegin);
+    }
+    void Reserve(int n, u32* alloc);   // 0x004aa350
     void resize(int n);
     void FUN_0052c380(int n, const float* value);
     void FUN_004d04f0(const float* first, const float* last, void* ctx);
@@ -187,18 +198,17 @@ struct cProperty {
 };
 
 struct cIngredient {
-    cIngredient* FUN_00b90410();   // 0x00b90410
+    cIngredient* FUN_00b90410(void* key);   // 0x00b90410
     u32          FUN_00b8f860();   // 0x00b8f860
 };
 
-cIngredient* FUN_00b3d420(void* p);                                    // 0x00b3d420
+cIngredient* FUN_00b3d420();                                           // 0x00b3d420
 bool __cdecl GetPropertyAsIntArray(void* props, u32 key, int* outPtr, int* outCount);
 bool __cdecl GetPropertyAsFloatArray(void* props, u32 key, float** outPtr, int* outCount);
 bool __cdecl GetPropertyAsVector3Array(void* props, u32 key, Vector3** outPtr, int* outCount);
 bool __cdecl GetPropertyAsVector3(void* props, u32 key, Vector3* out);
 void __cdecl FUN_006a0990(void* props, u32 key, void** outPtr, int* outCount);
 void __cdecl FUN_004d04f0(const void* begin, const void* end, void* planet);
-void __cdecl FUN_004cd3c0(void* self, int n);
 void __cdecl FUN_00b2bbe0();
 void* __cdecl FUN_01021260();
 void* __cdecl FUN_010212a0();
@@ -230,7 +240,7 @@ struct cManager {
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual bool v3(void* p);                   // slot 3 / +0x0c
+    virtual bool v3(void* slot, void** out, int a, int b, int c, int d);                   // slot 3 / +0x0c
 };
 cManager* __cdecl GetManager();                 // 0x0067dcd0
 void* __cdecl FUN_0067dd50();                   // 0x0067dd50
@@ -247,7 +257,7 @@ struct cTerrainOp {
     void  FUN_00fbd6e0(float x, float y, float z);
     void  FUN_00fbd7b0(float x, float y, float z);
     void  FUN_00fb9240(float x, float y, float z);
-    void  FUN_00fbf1c0(void* arg);              // 0x00fbf1c0
+    void  FUN_00fbf1c0(SpVectorF heights, SpVectorV points);              // 0x00fbf1c0
 };
 
 struct cPlanetModelInner {
@@ -265,14 +275,14 @@ struct cPlanetModelInner {
 
 struct cPlanetModel {
     void* m_24;                                 // +0x24
-    void FUN_00b8d8a0(void* obj);               // 0x00b8d8a0
+    bool FUN_00b8d8a0(void* slot, bool flag, int value);   // 0x00b8d8a0
 };
 cPlanetModel* __cdecl PlanetModel();            // 0x00b3d350
 
 struct cTerraformManager {
-    int FUN_00bbc670();                         // 0x00bbc670
+    int FUN_00bbc670(void* target);             // 0x00bbc670
 };
-cTerraformManager* __cdecl TerraformingManager(void* obj);   // 0x00b3d430
+cTerraformManager* __cdecl TerraformingManager();   // 0x00b3d430
 
 struct cScriptTarget {
     char  pad000[0x28];
@@ -281,8 +291,8 @@ struct cScriptTarget {
     float m_b0;                                 // +0xb0
     float m_b4;                                 // +0xb4
 
-    void* FUN_00b8da60(void** out, int a, int b, int c, int d);   // 0x00b8da60
-    void* FUN_00b8d8e0(int a, int b);                             // 0x00b8d8e0
+    void* FUN_00b8da60();                                         // 0x00b8da60
+    void* FUN_00b8d8e0();                                         // 0x00b8d8e0
 };
 
 struct cSceneObject {
@@ -465,8 +475,8 @@ void cEditor::FUN_00f35c80()
         u32 kindC = 0;
         for (int i = 0; i < ingCount; i++)
         {
-            u32 id = FUN_00b3d420((char*)record->m_block + i * 0xc)
-                         ->FUN_00b90410()
+            u32 id = FUN_00b3d420()
+                         ->FUN_00b90410((char*)record->m_block + i * 0xc)
                          ->FUN_00b8f860();
             if (id == 0x29c388a)
             {
@@ -526,7 +536,7 @@ void cEditor::FUN_00f35c80()
         if (posCount > n)
             n = posCount;
         record->FUN_004548d0(n);
-        FUN_004cd3c0(planet, n);
+        record->m_ints.Resize(n);
         record->m_floats.resize(n);
     }
 
@@ -668,23 +678,13 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
     int     floatCount = 0;
     Vector3* vecArray = 0;
     int     vecCount = 0;
-    SpVectorF heights = { 0, 0, 0, 0, 0 };
-    SpVectorV vecs = { 0, 0, 0, 0, 0 };
+    SpVectorF heights;
+    SpVectorV vecs;
 
     cManager* mgr = GetManager();
-    if (refTemp)
-    {
-        void* old = refTemp;
-        refTemp = 0;
-        ((cRefCounted*)old)->Release();
-    }
 
-    void* temp = target->FUN_00b8da60(&refTemp, 0, 0, 0, 0);
-    if (!mgr->v3(temp))
-        goto done;
-    if (!refTemp)
-        goto done;
-
+    void* temp = target->FUN_00b8da60();
+    if (mgr->v3(temp, &refTemp, 0, 0, 0, 0) && refTemp)
     {
         cPropertyList* props = (cPropertyList*)((char*)refTemp + 0x18);
         void* prop = 0;
@@ -717,17 +717,16 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
             vecs.mBegin[i] = vecArray[i];
     }
 
-done:
     {
-        void* planetEntry = target->FUN_00b8d8e0(0, 1);
-        PlanetModel()->FUN_00b8d8a0(planetEntry);
+        void* planetEntry = target->FUN_00b8d8e0();
+        PlanetModel()->FUN_00b8d8a0(planetEntry, false, 1);
 
         cPlanetModelInner* inner = (cPlanetModelInner*)((cPlanetModel*)PlanetModel())->m_24;
         cTerrainOp* op = inner->GetOp();
 
         target->m_b4 = op->FUN_00fb8a00();
         target->m_b0 = op->FUN_00fb7b90();
-        target->m_28 = (u32)(TerraformingManager(target)->FUN_00bbc670() + 2);
+        target->m_28 = (u32)(TerraformingManager()->FUN_00bbc670(target) + 2);
         op->FUN_00fbaf50(idA);
         op->FUN_00fbaf10(idB);
         op->FUN_00fbd880((pos1.z - 0.5f) * 0.015625f,
@@ -740,21 +739,7 @@ done:
         op->FUN_00fbd7b0(pos3.x, pos3.y, pos3.z);
         op->FUN_00fb9240(pos4.x, pos4.y, pos4.z);
 
-        // hand the heights over as an eastl vector and release the temporaries
-        int n = (int)(heights.mEnd - heights.mBegin);
-        float** arg = (float**)&heights;      // 5-word aggregate passed by value
-        if (n != 0)
-        {
-            float* block = (float*)EAAllocate(n * 4, "Simulator", 0, 0, 0xd1,
-                                              g_eastlAllocator);
-            for (int i = 0; i < n; i++)
-                block[i] = heights.mBegin[i];
-            heights.mBegin = block;
-            heights.mEnd = block + n;
-            heights.mCap = block + n;
-        }
-        (void)arg;
-        op->FUN_00fbf1c0(&heights);
+        op->FUN_00fbf1c0(heights, vecs);
 
         if (refTemp)
         {

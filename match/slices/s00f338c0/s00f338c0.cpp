@@ -352,12 +352,11 @@ struct Variant {
     uint32_t mData[4];             // +0x00
     uint16_t mnFlags;              // +0x10
     uint16_t mnType;               // +0x12
+    bool Wrap(uint16_t type, uint16_t subType, const void* data, uint32_t size, uint32_t count);   // 0x0093dd80
+    void Destroy(bool freeMemory);                                                                 // 0x0093db80
 };
 struct VariantKey { uint32_t mInstance, mType, mGroup; };
 
-bool __cdecl WrapVariant(Variant* out, uint16_t type, uint16_t subType,
-                         const void* data, uint32_t size, uint32_t count);   // 0x0093dd80
-void __cdecl DestroyVariant(Variant* v, int freeMemory);                     // 0x0093db80
 bool __cdecl GetPropertyAsVector3(cPropertyList* list, uint32_t id, Vector3* out);   // 0x006a1110
 void __cdecl SetPropertyVector3(cPropertyList* list, uint32_t id, int copy, const Vector3* v); // 0x006a0e50
 void* __cdecl GetScriptManager();                                            // 0x00f48a80
@@ -820,8 +819,8 @@ void cTerrainSphere::SetPlayerColorIDs()
     var.mData[3] = 0;
     var.mnFlags = 0;
     var.mnType = 0;
-    WrapVariant(&var, 0x20, 0x98, begin, 0xc, (uint32_t)(end - begin));
+    var.Wrap(0x20, 0x98, begin, 0xc, (uint32_t)(end - begin));
     mpProps->SetProperty(0x3abb0af, &var);
     if (var.mnFlags & 4)
-        DestroyVariant(&var, 0);
+        var.Destroy(false);
 }
