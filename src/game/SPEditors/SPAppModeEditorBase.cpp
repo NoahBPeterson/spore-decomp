@@ -1178,7 +1178,7 @@ cGameView* GameViewB();                                                      // 
 }
 namespace SP {
 struct cLocalObject {
-    uint32_t mData[3];
+    uint32_t mData[4];
     void Release();                                                          // 0x0093a2e0
     void Close() { Release(); mData[0] = 0; mData[1] = 0; mData[2] = 0; mData[3] = 0; }
 };
