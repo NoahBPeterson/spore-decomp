@@ -3660,28 +3660,39 @@ char __fastcall Func76a300(void* self, int, int unused)
     return c;
 }
 
+// the stream object ReadResource receives: slot 4 names the resource, slots 6 and 7 hand back the
+// stream the reader should consume
+struct ResourceStreamSource {
+    struct Id { int mInstance; int mType; int mGroup; };
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual const Id* GetId();                    // +0x10
+    virtual void v14();
+    virtual EA::IO::IStream* GetStream();         // +0x18
+    virtual EA::IO::IStream* GetAlternateStream();// +0x1c
+};
+
+struct FactoryResourceReader {
+    bool ReadResource(ResourceStreamSource* source, EA::ResourceMan::Resource* res, void* key, unsigned int kind);   // 0x0076a340
+};
+
 // @ 0x0076a340
-char __fastcall ReadResource(void* self, int, void* a1, void* a2, void* a3)
+bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::ResourceMan::Resource* res, void*, unsigned int kind)
 {
-    char* o = (char*)a1;
-    void* p = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-    int t0 = *(int*)p, t1 = *(int*)((char*)p + 4), t2 = *(int*)((char*)p + 8);
-    (void)t1;
-    *(int*)(o + 8) = t0;
-    *(int*)(o + 0xc) = (int)(size_t)a3;
-    *(int*)(o + 0x10) = t2;
-    if ((size_t)a3 == 0x2f4e681c) {
-        void* q = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-        if (*(int*)((char*)q + 4) == 0x2f4e681b) {
-            void* r = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-            void* u = (void*)((int(__thiscall**)(void*, void*, void*))*(void***)self)[7](self, a1, r);
-            return FUN_007655f0b(u, a1, r);
-        }
+    char* out = (char*)res;
+    const ResourceStreamSource::Id* id = source->GetId();
+    int instance = id->mInstance;
+    int group = id->mGroup;
+    *(int*)(out + 8) = instance;
+    *(unsigned int*)(out + 0xc) = kind;
+    *(int*)(out + 0x10) = group;
+    if (kind == 0x2f4e681c && source->GetId()->mType == 0x2f4e681b) {
+        FactoryRasterHelper* helper = (FactoryRasterHelper*)this;
+        return helper->ReadResourceRasterFromArena((void*)source->GetAlternateStream(), res, (void*)source->GetId());
     }
-    void* q = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-    void* t = *(void**)((char*)q + 4);
-    void* u = (void*)((int(__thiscall**)(void*, void*, void**, void*))*(void***)self)[6](self, a1, &t, t);
-    return FUN_00769d80v(u, a1, &t, t);
+    int localKey[3] = { instance, kind, group };
+    int type = source->GetId()->mType;
+    return ((cGraphicsResourceFactory*)this)->ReadResourceFromStream(source->GetStream(), res,
+                                                                      *(EA::ResourceMan::Key*)localKey, type);
 }
 
 // @ 0x0076a400
