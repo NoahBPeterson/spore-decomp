@@ -8,6 +8,7 @@
 #include "SP/cShaderBase.h"
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
+#include "EA/IO/StreamAdapter.h"
 #include <xmmintrin.h>
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -54,5 +55,21 @@ int FUN_00777740(int* a)
 { (void)a; return 0; }
 
 // @ 0x00777760
-int FUN_00777760(int a, int b)
-{ (void)a; (void)b; return 1; }
+namespace SP {
+bool cShaderBase::Write(EA::IO::IStream* io)
+{
+    uint32_t geomType = (uint32_t)m_geomType;
+    uint32_t flags = m_flags;
+    uint32_t elementTypes = m_elementTypes;
+    uint32_t maxVS = m_maxVSVersionSupported ? (uint32_t)m_maxVSVersionSupported | 0xfffe0000 : 0;
+    uint32_t maxPS = m_maxPSVersionSupported ? (uint32_t)m_maxPSVersionSupported | 0xffff0000 : 0;
+    uint32_t behavior = *(const uint32_t*)&mName;   // retail keeps the behaviour flags at 0x44 (the header's mBehaviorFlags is relaid)
+    EA::IO::WriteUint32(io, &flags, 1, 0);
+    EA::IO::WriteUint32(io, &geomType, 1, 0);
+    EA::IO::WriteUint32(io, &elementTypes, 1, 0);
+    EA::IO::WriteUint32(io, &maxVS, 1, 0);
+    EA::IO::WriteUint32(io, &maxPS, 1, 0);
+    EA::IO::WriteUint32(io, &behavior, 1, 0);
+    return true;
+}
+}  // namespace SP
