@@ -4612,7 +4612,7 @@ struct ObjV
     void* FUN_00c0bbd0();                        // 0x00c0bbd0  GetSpeciesProfile
     void  FUN_00c042e0();                        // 0x00c042e0
     void  FUN_00c0d950(int);                     // 0x00c0d950
-    u32   FUN_00c0bc00(void*, u32, int, int);    // 0x00c0bc00
+    void* FUN_00c0bc00();                        // 0x00c0bc00 GetSpeciesKey
     char  FUN_00c0b770();                        // 0x00c0b770
     char  FUN_00c24560();                        // 0x00c24560
     void* FUN_00c22f50();                        // 0x00c22f50  cSPCreatureCitizen::GetTribe
@@ -4657,7 +4657,7 @@ void* __cdecl FUN_00b3d2c0(void*, void*, int);           // 0x00b3d2c0  Relation
 void* __cdecl FUN_00b3d300();                            // 0x00b3d300  NounManager
 void* __cdecl FUN_00675250(u32);                         // 0x00675250  Achievements::Controller
 void* __cdecl FUN_0067cb30(u32, void*);                  // 0x0067cb30
-void* __cdecl FUN_00e398e0(u32, void*, void*);           // 0x00e398e0
+void* __cdecl FUN_00e398e0(u32, void*, void*, void*, u32, u32, u32);   // 0x00e398e0 (cdecl, 7 arguments)
 void* __cdecl FUN_00b3d3e0(u32, u32, void*);             // 0x00b3d3e0  EventLog
 struct FVecV
 {
@@ -12106,11 +12106,11 @@ char __cdecl FUN_00db5e80(void* creature_, void* tribe_)
                 u32 loc0 = 0;
                 u32 loc1 = 0;
                 u32 loc2 = 0;
-                u32 bc   = ((ObjV*)creature_)->FUN_00c0bc00(&loc0, *(u32*)(tribe + 0x234), 0, 0);
+                void* bc = ((ObjV*)creature_)->FUN_00c0bc00();
                 void* prof = (char*)((ObjV*)creature_)->FUN_00c0bbd0() + 0x504;
                 void* r12  = (char*)((ObjV*)tribe_)->FUN_00c8e820(0) + 0x504;
                 void* prop;
-                FUN_00e398e0(0x7a7d8111, r12, (void*)bc);
+                FUN_00e398e0(0x7a7d8111, r12, bc, &loc0, *(u32*)(tribe + 0x234), 0, 0);
                 prop = FUN_0067cb30(0x3110f7cf, prof);
                 ((ObjV*)prop)->FUN_0060d860(0x3110f7cf, prof);
             }
