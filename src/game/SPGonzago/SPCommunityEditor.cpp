@@ -830,6 +830,7 @@ struct IApp {
   virtual void* Slot50();                  // 0x50
 };
 struct CommunityStub {
+  virtual void v00(); virtual void v04(); virtual void v08();
   virtual void* Slot0c(u32 id);          // 0x0c (query interface)
   u8 pad04[0x34 - 0x04];
   IWindow mNameProvider_34;              // 0x34 (embedded provider, slot 1 = name)
@@ -933,7 +934,7 @@ struct cCommunityEditor_s00d0_a160 {
   void Init(u32 const* pLayoutId, u32 propKey, IWindow* pBudget, u8 bFlag); // 0x00d0a760
   void RefreshBuildingCosts();           // 0x00d0aa70
   s32  GetObjectCost(IWindow* pObj, u8 bRefund, u32 typeKey); // 0x00d0abd0
-  u32  UpdateVehiclePlacement();         // 0x00d0ae50
+  u32  UpdateVehiclePlacement(void* a, void* b); // 0x00d0ae50
   void SetRotationRingVisibility(u8 bShow); // 0x00d0b010
 };
 extern "C" void* __cdecl NounMgr_CreateNoun(void* mgr, u32 id);      // 0xb20c60
@@ -961,16 +962,14 @@ void  __fastcall City_GetCivilization(void* city, int dummy, u32 a, u32 b); // 0
 s32   __cdecl FUN_00cf74c0();             // 0xcf74c0
 float GetTerrainEditModeHeight();  // 0xcf7a50
 s32   __cdecl GetDamageState(void* combatant); // 0xc??
-void  __cdecl FUN_007c4900(void* a, void* b);  // 0x7c4900
+void  __fastcall FUN_007c4900(void* self, int unused);  // 0x007c4900
 void* __cdecl FUN_00b3d240();             // 0xb3d240
-void  __cdecl FUN_00698e00(void* a, void* b, void* c, void* d); // 0x698e00
-void  __cdecl PlanetModel(void* out, void* a, void* b);        // 0x?
-void  __cdecl FUN_00b7f1f0(void* a, void* b, void* c);         // 0xb7f1f0
+void  __cdecl FUN_00698e00(void* out, const void* point, const void* segA, const void* segB); // 0x00698e00
+void* __stdcall FUN_00b3d350(void* out, void* pos, void* obj);  // 0x00b3d350 (SP::PlanetModel)
+void  __fastcall FUN_00b7f1f0(void* planetModel, int unused);   // 0x00b7f1f0 (BuildSurfaceOrientation_2)
 void* __cdecl FUN_00b33e60(u32 a);        // 0xb33e60
-void  __cdecl Rollover_Show(IRollover* r, u32 v1, u32 v2, u32 v3); // 0x?
-void  __cdecl FUN_0067cab0(void* a);      // 0x67cab0
-void  __cdecl FUN_008017f0(void* a);      // 0x8017f0
-void  __cdecl FUN_005cc690();             // 0x5cc690
+struct C_8017f0 { bool Set(void* attachment); };                // 0x008017f0
+C_8017f0* __cdecl FUN_0067cab0_cursorTable();                    // 0x0067cab0
 void* __cdecl GetPropertyAsKeyInstance(void* p, u32 id, void** out); // 0x6a12a0
 void  __cdecl DeclareMenuCommands();      // 0x?
 void* __cdecl SellbackDetachedRollover_ctor(void* p);  // 0x?
@@ -1222,18 +1221,18 @@ struct tMapValue {
 }
 namespace SP {
 struct tTreeNode {
-    tTreeNode* mpParent;                                // +0x00
+    tTreeNode* mpRight;                                 // +0x00
     tTreeNode* mpLeft;                                  // +0x04
-    tTreeNode* mpRight;                                 // +0x08
+    tTreeNode* mpParent;                                // +0x08
     uint32_t   mColor;                                  // +0x0c
     tMapValue  mValue;                                  // +0x10
 };
 }
 namespace SP {
 struct tTreeHead {
-    tTreeNode* mpParent;                                // +0x00
+    tTreeNode* mpRight;                                 // +0x00
     tTreeNode* mpLeft;                                  // +0x04
-    tTreeNode* mpRight;                                 // +0x08
+    tTreeNode* mpParent;                                // +0x08
     uint32_t   mColor;                                  // +0x0c
 };
 }
@@ -5307,53 +5306,56 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
   return (s32)cost;
 }
 
+struct IPlacedObject_s00d0_ae50 {   // the preview object at cCommunityEditor +0xc0
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void* GetModelKey();                 // 0x30
+  virtual void v34();
+  virtual void SetPosition(const void* pos);   // 0x38
+  virtual void SetOrientation(const void* q);  // 0x3c
+};
 // @ 0x00d0ae50
-u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
+u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement(void* /*unused*/, void* /*unused*/)
 {
   if (mpCommunity_40 == 0)
     return 0;
-  if (mpCommunity_40->Slot0c(0) == 0 || mpPreviewObject_c0 == 0)
+  if (mpCommunity_40->Slot0c(0xee9b2232) == 0 || mpPreviewObject_c0 == 0)
     return 0;
   IApp* app = (IApp*)AppObject();
   IApp* sub = (IApp*)app->Slot50();
-  u8 a[8], b[4];
-  sub->Slot1c(a, b);
-  FUN_007c4900(a, b);
-  void* pm = FUN_00b3d240();
-  ((IWindow*)pm)->Slot3c(b, 1);
-  Vec3_s00d0_a160 pos = mPreviewPos_108;
-  float t[4];
-  FUN_00698e00(t, &pos, a, b);
-  void* v = ((IWindow*)mpPreviewObject_c0)->Slot30();
+  Vec3_s00d0_a160 segA, mouse;
+  void* r = sub->Slot1c(&segA, &mouse);
+  FUN_007c4900(r, 0);
+  void* cam = FUN_00b3d240();
+  Vec3_s00d0_a160 segB;
+  ((IWindow*)cam)->Slot3c(&segB, 1);
+  Vec3_s00d0_a160 t;
+  FUN_00698e00(&t, &mPreviewPos_108, &segA, &segB);
+  IPlacedObject_s00d0_ae50* placed = (IPlacedObject_s00d0_ae50*)mpPreviewObject_c0;
+  void* v = placed->GetModelKey();
   Vec3_s00d0_a160 out;
-  PlanetModel(&out, t, v);
-  FUN_00b7f1f0(&out, t, v);
-  float dx = t[0] - mPreviewPos_108.x;
-  float dy = t[1] - mPreviewPos_108.y;
-  float dz = t[2] - mPreviewPos_108.z;
-  float dist = dx * dx + dy * dy + dz * dz;
-  if (dist >= 225.0f) {
-    if (mpRollover_84 != 0) {
-      u32 sel = (u32)(SIZE_T)FUN_00b33e60((u32)(SIZE_T)mpPreviewObject_c0);
-      cString s;
-      s.Ctor();
-      s.Load(0xdc351566, 0x40000010, 0);
-      u32 cost = (u32)GetSelectedCost((SelectableObj*)sel);
-      u8 maxv = 0;
-      (void)maxv;
-      Rollover_Show(mpRollover_84, cost, 0, 1);
-      if (mpRollover_84 != 0)
-        FUN_0067cab0((u8*)mpRollover_84 + 0x78);
-      FUN_0067cab0(mpRollover_84);
-      FUN_008017f0(mpRollover_84);
-      s.GetText();
-      s.Dtor();
-    }
+  void* model = FUN_00b3d350(&out, &t, v);
+  FUN_00b7f1f0(model, 0);
+  float dx = t.x - mPreviewPos_108.x;
+  float dy = t.y - mPreviewPos_108.y;
+  float dz = t.z - mPreviewPos_108.z;
+  float dist = sqrtf(dx * dx + dy * dy + dz * dz);
+  if (15.0f > dist) {
+    t = mPreviewPos_108;
+    if (mpRollover_84 != 0)
+      ((SP::cSPEditorSellBackRollover*)mpRollover_84)->Hide();
   } else if (mpRollover_84 != 0) {
-    FUN_005cc690();
+    u32 sel = (u32)(SIZE_T)FUN_00b33e60((u32)(SIZE_T)mpPreviewObject_c0);
+    SP::cString s;
+    s.Load(0xdc351566, 0x40000010, L"Sell For ");
+    s32 cost = GetSelectedCost((SelectableObj*)sel);
+    SP::cSPEditorSellBackRollover* rollover = (SP::cSPEditorSellBackRollover*)mpRollover_84;
+    rollover->Show(s.c_str(), cost, true);
+    FUN_0067cab0_cursorTable()->Set(rollover ? (void*)(cISPUICursorAttachment*)rollover : 0);
   }
-  ((IWindow*)mpPreviewObject_c0)->Slot38();
-  ((IWindow*)mpPreviewObject_c0)->Slot3c(b, 0);
+  placed->SetPosition(&t);
+  placed->SetOrientation(&out);
   return 0;
 }
 
@@ -5788,6 +5790,22 @@ void __fastcall FUN_00d0c970(cMapInsert* this_, int unused, tTreeNode** ppResult
 
 // @ 0x00d0ca00
 namespace SP {
+// Second tree key type: an 8-byte signed lexicographic key and a CopyValue payload.
+struct Key2Value {
+    int32_t   mKeyA;
+    int32_t   mKeyB;
+    CopyValue mValue;
+
+    Key2Value(const Key2Value& other)
+        : mKeyA(other.mKeyA), mKeyB(other.mKeyB) { mValue.AssignFrom(&other.mValue); }
+};
+struct TreeNode2 {
+    TreeNode2* mpRight;
+    TreeNode2* mpLeft;
+    TreeNode2* mpParent;
+    uint32_t   mColor;
+    Key2Value  mValue;
+};
 // Tree insert for the second key type (8-byte signed lexicographic key, CopyValue payload).
 // Retail ABI: stack args are (ppResult, pParentNode, pKey, sideKnown) — the parent node is the
 // second stack argument and the key+payload the third, verified from the retail reads of
@@ -5795,21 +5813,6 @@ namespace SP {
 tTreeNode** __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** ppResult, tTreeNode* pParentNode, tMapValue* pKey, bool sideKnown)
 {
     (void)unused;
-    struct Key2Value {
-        int32_t   mKeyA;
-        int32_t   mKeyB;
-        CopyValue mValue;
-
-        Key2Value(const Key2Value& other)
-            : mKeyA(other.mKeyA), mKeyB(other.mKeyB) { mValue.AssignFrom(&other.mValue); }
-    };
-    struct TreeNode2 {
-        TreeNode2* mpParent;
-        TreeNode2* mpLeft;
-        TreeNode2* mpRight;
-        uint32_t   mColor;
-        Key2Value  mValue;
-    };
     TreeNode2* pParent2 = (TreeNode2*)pParentNode;
     Key2Value* pKeyValue = (Key2Value*)pKey;
 
@@ -5835,11 +5838,50 @@ tTreeNode** __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** p
 }  // namespace SP
 
 // @ 0x00d0cb30
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);   // 0x009215c0
+}
 namespace SP {
-void* __fastcall FUN_00d0cb30(cMapInsert* this_, int unused, void* pOut, void* pValue)
+struct MapInsertResult {
+    TreeNode2* mpNode;
+    bool       mbInserted;
+};
+// Unique insert of a Key2Value into the second tree: finds the leaf, checks the in-order predecessor for an equal key,
+// then inserts through FUN_00d0ca00. Retail pops three stack arguments (result, key, one unused).
+MapInsertResult* __fastcall FUN_00d0cb30(cMapInsert* this_, int unused, MapInsertResult* pOut, Key2Value* pKey, void* pUnused)
 {
     (void)unused;
-    (void)pValue;
+    (void)pUnused;
+    eastl::rbtree_node_base* anchor = (eastl::rbtree_node_base*)&this_->mHeader;
+    eastl::rbtree_node_base* parent = anchor;
+    bool goLeft = true;
+    TreeNode2* node = (TreeNode2*)anchor->mpNodeParent;
+    while (node) {
+        parent = (eastl::rbtree_node_base*)node;
+        goLeft = pKey->mKeyA < node->mValue.mKeyA
+              || (pKey->mKeyA == node->mValue.mKeyA && pKey->mKeyB < node->mValue.mKeyB);
+        node = goLeft ? node->mpLeft : node->mpRight;
+    }
+    eastl::rbtree_node_base* insertParent = parent;
+    eastl::rbtree_node_base* pred = parent;
+    if (goLeft) {
+        if (parent != anchor->mpNodeLeft)
+            pred = eastl::RBTreeDecrement(parent);
+        else
+            pred = 0;
+    }
+    bool insert = pred == 0
+        || ((TreeNode2*)pred)->mValue.mKeyA < pKey->mKeyA
+        || (((TreeNode2*)pred)->mValue.mKeyA == pKey->mKeyA && ((TreeNode2*)pred)->mValue.mKeyB < pKey->mKeyB);
+    if (insert) {
+        tTreeNode* pInserted;
+        FUN_00d0ca00(this_, 0, &pInserted, (tTreeNode*)insertParent, (tMapValue*)pKey, false);
+        pOut->mpNode = (TreeNode2*)pInserted;
+        pOut->mbInserted = true;
+        return pOut;
+    }
+    pOut->mpNode = (TreeNode2*)pred;
+    pOut->mbInserted = false;
     return pOut;
 }
 }  // namespace SP
