@@ -942,9 +942,9 @@ public:
     bool RandomizeFirstN(ParamVec<Key3>* v, int n);  // 0x0055c2e0 (SP::cSPObjectTemplateDB::RandomizeFirstN)
     void* AsInterface(uint32_t type);  // 0x0055c690 (SP::cSPObjectTemplateDB::AsInterface)
     void CheckForMinPopulations();      // 0x00561bd0
-    void FUN_00561220(void* p);
-    void FUN_0055e190(int a, int b);
-    void FUN_00560470();
+    void FUN_00561220(void* p);   // 0x00561220
+    void FUN_0055e190(int a, int b);   // 0x0055e190
+    void FUN_00560470();   // 0x00560470
     void SetMode(const char* name);   // 0x0052e650
 };
 }
@@ -1520,8 +1520,8 @@ struct DBSub {
     void* Deref(void* it);
     void Insert(void* out, void* val);
     void AddVal(int a, void* p, unsigned value);
-    void AddKey0(void* out, void* val, char flag);
-    void AddKey1(void* out, void* val);
+    void* AddKey0(void* out, void* val, char flag);   // 0x00566d20
+    void* AddKey1(void* out, void* val);              // 0x00554020
     void Destroy();
     void AddIter(void* outIt, void* it);
 };
@@ -1551,7 +1551,7 @@ struct TreeIter {
     void Set(void* pNode);                               // 0x00566c50
     void Copy(const TreeIter* pSrc);                     // 0x005673e0
 };
-struct IterBoolResult { TreeIter mIter; uint8_t mbInserted; uint8_t mPad[3]; };
+struct IterBoolResult { TreeIter mIter; uint8_t mbInserted; uint8_t mPad0, mPad1, mPad2; };
 struct IterRange { TreeIter mFirst; TreeIter mSecond; };
 struct ParamTree {
     uint32_t mCompare;    // +0x00  empty eastl::less
@@ -1577,7 +1577,7 @@ struct U32Set_s0055_ce80 {
     const char* mpName;      // +0x0c  sp_vector_allocator
     uint32_t mFlags;         // +0x10
     uint8_t mCompare;        // +0x14
-    uint8_t mComparePad[3];
+    uint8_t mComparePad0, mComparePad1, mComparePad2;
 
     void SetCtor(const void* pAllocator);                // 0x00540470
     void DoDestroyValues();                              // 0x00553fb0
@@ -5670,7 +5670,7 @@ bool SP::cSPObjectTemplateDB_s0055_beb0::HandleMessage(uint32_t msgID, void* msg
             uint32_t* last = mVec.mpEnd;
             uint32_t* first = mVec.mpBegin;
             for (uint32_t* it = first; it != last; ++it) {
-                char tmp[8];
+                uint32_t tmp[2];
                 uint32_t holeA[5];
                 mSet.insert(tmp, it);
             }
@@ -6250,7 +6250,7 @@ bool DBMethods::LoadDatabase()
     if (!ok)
         return ok;
 
-    int nVersion = 0;
+    unsigned nVersion = 0;
     ok = (stream->ReadBlock(&nVersion, 4) == 4);
     ok = (nVersion <= 4);
 
@@ -6464,25 +6464,34 @@ bool EcxStub9a::FUN_005609a0(void* pKey, char flag)
 }
 }  // namespace SP
 
+struct IndexFreeList_00560c30 {
+    void EraseOne(void* item);     // 0x0048c720 (thiscall, ret 4)
+};
+struct AssetListVec_00560c30 {
+    void PushBackEmpty();          // 0x00564820 (thiscall)
+};
+struct FeatureVec_00560c30 {
+    void Clear();                  // 0x00571680 (thiscall)
+};
 // @ 0x00560c30
 namespace SP {
 int EcxStub9a::FUN_00560c30(void* pKey)
 {
     void* this_ = this;
     int index = -1;
-    if (!((DBSub*)((char*)this_ + 0x28))->GetResType()) {
+    if (!((SmallVec<uint32_t>*)((char*)this_ + 0x28))->Empty()) {
         index = **(int**)((char*)this_ + 0x28);
-        FUN_0048c720((char*)this_ + 0x28, 0, *(void**)((char*)this_ + 0x28));
+        ((IndexFreeList_00560c30*)((char*)this_ + 0x28))->EraseOne(*(void**)((char*)this_ + 0x28));
     } else {
         index = (int)((*(int*)((char*)this_ + 0x18) - *(int*)((char*)this_ + 0x14)) / 0x50);
-        FUN_00564820((char*)this_ + 0x14, 0);
+        ((AssetListVec_00560c30*)((char*)this_ + 0x14))->PushBackEmpty();
     }
     char* asset = (char*)(index * 0x50 + *(int*)((char*)this_ + 0x14));
     *(uint32_t*)(asset + 0) = ((uint32_t*)pKey)[0];
     *(uint32_t*)(asset + 4) = ((uint32_t*)pKey)[1];
     *(uint32_t*)(asset + 8) = ((uint32_t*)pKey)[2];
     *(uint32_t*)(asset + 0xc) = 0xffffffff;
-    FUN_00571680(asset + 0x10, 0);
+    ((FeatureVec_00560c30*)(asset + 0x10))->Clear();
     *(uint32_t*)(asset + 0x48) = 0xffffffff;
     *(uint32_t*)(asset + 0x4c) = 0xffffffff;
     return index;
