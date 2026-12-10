@@ -167,8 +167,8 @@ void* GonzagoModelWorld();
 void* GetEffectManager();
 void* GetEffectSystem();
 void* GetRenderManager();
-void* GetLayoutManager(uint32_t nId);
-void* GetWorldMainWindow(void* pLayout);
+void* GetLayoutManager();                        // 0x00805070
+struct cSPUILayoutManager { void* GetWorldMainWindow(unsigned int id); };   // 0x00810620
 void* GetUUIManager();
 void* CreateFrame(uint32_t nSize, uint32_t nAlign, const char* pName, void* pManager);
 void* CreateWindow(uint32_t nSize, uint32_t nAlign, const char* pName, void* pManager);
@@ -508,8 +508,8 @@ cGameTerrainCursorView::~cGameTerrainCursorView()
     }
 
     if (mpFrame != nullptr) {
-        void* pLayout = GetLayoutManager(0x5b598fa);
-        void* pWindow = GetWorldMainWindow(pLayout);
+        cSPUILayoutManager* pLayout = (cSPUILayoutManager*)GetLayoutManager();
+        void* pWindow = pLayout->GetWorldMainWindow(0x5b598fa);
         if (pWindow != nullptr)
             ((cDispatchObject*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
         if (mpFrame != nullptr) {
@@ -562,8 +562,8 @@ void cGameTerrainCursorView::HandleSimulationUpdate()
 
     if (((cDispatchObject*)mpAnimated)->CallChar(0xa8) == 0) {
         if (mpFrame != nullptr) {
-            void* pLayout = GetLayoutManager(0x5b598fa);
-            void* pWindow = GetWorldMainWindow(pLayout);
+            cSPUILayoutManager* pLayout = (cSPUILayoutManager*)GetLayoutManager();
+            void* pWindow = pLayout->GetWorldMainWindow(0x5b598fa);
             ((cDispatchObject*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
             if (mpFrame != nullptr) {
                 Frame* pOld = mpFrame;
@@ -605,8 +605,8 @@ void cGameTerrainCursorView::HandleSimulationUpdate()
         ((cDispatchObject*)mpFrame)->Call(0xb0, pFrame);
         ((cDispatchObject*)mpFrame)->Call(0xac, PackColor(aColor2[2], fSize, aColor2[0],
                                                         aColor2[1]));
-        void* pLayout = GetLayoutManager(0x5b598fa);
-        void* pMain = GetWorldMainWindow(pLayout);
+        cSPUILayoutManager* pLayout = (cSPUILayoutManager*)GetLayoutManager();
+        void* pMain = pLayout->GetWorldMainWindow(0x5b598fa);
         ((cDispatchObject*)pMain)->Call(0xd8, (uint32_t)(intptr_t)mpFrame);
         if (mpFrame == nullptr)
             return;
