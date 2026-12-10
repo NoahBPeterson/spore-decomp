@@ -2,9 +2,9 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /GS-
 
 // --- external runtime / engine entry points (calls are relocation-masked) ---
-extern "C" int        iswctype(int, int);
-extern "C" wchar_t*   wcsncpy(wchar_t*, const wchar_t*, unsigned int);
-extern "C" wchar_t*   _wcslwr(wchar_t*);
+extern "C" __declspec(dllimport) int        __cdecl iswctype(unsigned short, unsigned short);
+extern "C" __declspec(dllimport) wchar_t*   __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned int);
+extern "C" __declspec(dllimport) wchar_t*   __cdecl _wcslwr(wchar_t*);
 void operator_delete__(void*);
 
 // LocaleFormatter::AppendElement(this, begin, end) lives at 0x68cc10.
@@ -150,19 +150,21 @@ void* FUN_0087edd0(Loc16* dst, int* src) {
 
 // @ 0x0087f210
 void* FUN_0087f210(Loc16* dst, const wchar_t* src) {
+    int (__cdecl* pIsWctype)(unsigned short, unsigned short) = iswctype;
     wchar_t buf[6] = {0};
     const wchar_t* p = src;
+    const wchar_t* first = src + 1;
     wchar_t c;
     do { c = *p; p++; } while (c != 0);
-    unsigned count = (unsigned)((int)p - (int)(src + 1)) >> 1;
+    unsigned count = (unsigned)(p - first);
     if (count != 0) {
         if (count == 2 || count == 5) {
             wcsncpy(buf, src, count);
             buf[count] = 0;
         } else if (count > 2) {
             if (src[2] == L'-') {
-                if (count > 4 && iswctype(src[3], 0x103) != 0 &&
-                    iswctype(src[4], 0x103) != 0) {
+                if (count > 4 && pIsWctype(src[3], 0x103) != 0 &&
+                    pIsWctype(src[4], 0x103) != 0) {
                     wcsncpy(buf, src, 5);
                     buf[5] = 0;
                 }

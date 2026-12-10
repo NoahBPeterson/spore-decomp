@@ -26,7 +26,7 @@ extern void        e_vecdtor(void*, int, int, void*);                  // 0x4019
 
 extern "C" char* __cdecl setlocale(int, const char*);
 extern "C" int   __cdecl _setmbcp(int);
-extern "C" int   __cdecl iswctype(int, int);
+extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short, unsigned short);
 
 // ---------------------------------------------------------------------------
 // fixed string / formatter buffer  (begin/cur/cap + inline buffer at +0x14)
@@ -45,6 +45,7 @@ struct Loc {
     void Assign(const wchar_t** key);                         // 0x87e0d0
     void FUN_0087fab0(int c);                                 // 0x87fab0
     void RepeatChar(int n, int c);                            // 0x68c8c0 (thiscall: ecx = formatter)
+    void* FromStr(const wchar_t* s);                          // 0x6962a0 (constructor from a C string)
 
     void Release() {
         int d = (int)((char*)f08 - (char*)f00);
@@ -359,6 +360,7 @@ bool IsLocaleAvailable(int* param_1) {
 // ---------------------------------------------------------------------------
 namespace EA { namespace Locale { namespace {
 int CRTFindAliasDataByLocaleId(int* param_1) {
+    int (__cdecl* pIsWctype)(unsigned short, unsigned short) = iswctype;
     Loc<16> la;
     wchar_t buf[128];
     e_f210(&la, (const wchar_t*)*param_1);
@@ -372,7 +374,8 @@ int CRTFindAliasDataByLocaleId(int* param_1) {
                 lx.InitCap(16);
                 const wchar_t* end = buf;
                 while (*end != 0) ++end;
-                lx.AppendElement(buf, end);
+                int n = (int)(end - buf);
+                lx.AppendElement(buf, buf + n);
                 int r = CRTFindAliasDataByLocaleId((int*)&lx);
                 lx.Release();
                 la.Release();
@@ -380,18 +383,17 @@ int CRTFindAliasDataByLocaleId(int* param_1) {
             }
             ++p;
         }
-    } else if (len > 2) {
+    } else if ((unsigned)len > 2) {
         void* f = e_findshort((const wchar_t*)g_short_01548fb8, (const wchar_t*)param_1);
         if (f != 0 && e_fmt(1, (const wchar_t*)f, buf, 0x80, 0x5e) > 0 &&
-            iswctype((int)buf[0], 0x103) != 0) {
+            pIsWctype(buf[0], 0x103) != 0) {
             Loc<16> lxx;
-            lxx.InitCap(16);
-            e_fixstr(&lxx);
-            void* r = e_findshort((const wchar_t*)g_short_01548fb8, (const wchar_t*)&lxx);
+            lxx.FromStr(buf);
+            f = e_findshort((const wchar_t*)g_short_01548fb8, (const wchar_t*)&lxx);
             lxx.Release();
-            la.Release();
-            return (int)r;
         }
+        la.Release();
+        return (int)f;
     }
     la.Release();
     return 0;

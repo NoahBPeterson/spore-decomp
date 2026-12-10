@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-008476b0 181 FUN_008476b0: complete; SEH-framed include-command bootstrap; string16/vtable dispatch scheduling differs; difftest WEAK (236 valid, 23.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS-
+008476b0  n/a  other: FUN_008476b0 (include-command bootstrap) now follows retail's calls: parser a1 (arg 1) gets RegisterCommand/ParseBegin/ParseStreamNoThrow/ParseEnd, the stream comes from local->vf18, the IncludeRecord fields sit at +0x10/+0x14, the base constructor is a thiscall; retail also has an SEH frame that releases local and the record on exceptions, which this source lacks.
 0084a230 206 SetEnabled: repeated mpCanvas/mD0 member reloads and vcall register schedule differ flags: /O2 /MD /Gy /TP
 0084fa60 137 TGA_display_check: original uses a non-C register convention (array in EBX, elem size in EDI, count on stack); complete faithful C rewrite, ABI not reproducible from C; difftest FAIL-KEPT (LTCG reg ABI: array EBX, elem size EDI); fixed compare-against-element-0 and early return flags: /O2 /MD /Gy /EHsc /TP /GS-
 0084faf0 869 EmitSamples: register-ABI pack loop, schedule and operand forms differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

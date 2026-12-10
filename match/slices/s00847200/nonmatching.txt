@@ -1,2 +1,2 @@
-008476b0 350 FUN_008476b0: complete; SEH-framed include-command bootstrap; string16/vtable dispatch scheduling differs; difftest WEAK (236 valid, 23.8% coverage)
+008476b0  n/a  other: FUN_008476b0 (include-command bootstrap) now follows retail's calls: parser a1 (arg 1) gets RegisterCommand/ParseBegin/ParseStreamNoThrow/ParseEnd, the stream comes from local->vf18, the IncludeRecord fields sit at +0x10/+0x14, the base constructor is a thiscall; retail also has an SEH frame that releases local and the record on exceptions, which this source lacks.
 00847cc0 220 FUN_00847cc0: complete; resize-edge switch; original precomputes all four deltas in callee-saved regs, ours recomputes per case; difftest WEAK (355 valid, 8.9% coverage)

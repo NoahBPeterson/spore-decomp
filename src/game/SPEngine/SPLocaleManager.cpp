@@ -319,7 +319,7 @@ struct ILocaleBroadcastTarget {
     virtual void* slot_10(); virtual void* slot_14(); virtual void* slot_18(); virtual void* slot_1c();
     virtual void* slot_20(); virtual void* slot_24(); virtual void* slot_28(); virtual void* slot_2c();
     virtual void* slot_30();
-    virtual int Dispatch(void* list, LocaleBroadcastMessage* msg); // +0x34
+    virtual int Dispatch(const wchar_t* name, LocaleBroadcastMessage* msg); // +0x34
 };
 }  // namespace SP
 
@@ -597,7 +597,6 @@ extern "C" void __fastcall ClearLocaleDeque(LocaleDeque* dq)
 namespace SP {
 int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
 {
-    (void)name;
     if (GetManager() == 0) return 0;
 
     List16 head;
@@ -620,7 +619,7 @@ int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
     {
         LocaleBroadcastMessage msg;
         msg.mList = &head;
-        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(list, &msg);
+        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(name, &msg);
     }
     for (LocaleNode* n = static_cast<LocaleNode*>(head.mNext);
          n != reinterpret_cast<LocaleNode*>(&head); ) {
