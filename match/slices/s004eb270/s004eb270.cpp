@@ -62,12 +62,20 @@ struct Elem16Vec : VecBase16 {                       // eastl::vector<Elem16, sp
     void push_back(const Elem16& v);                 // 0x004fd5e0
 };
 
-struct IKeyFilter { virtual ~IKeyFilter() {} virtual bool IsValid(const ResKey& k) = 0; };
+extern "C" char g_13eb394[];                         // 0x013eb394 base key-filter vtable
+extern "C" char g_13eb898[];                         // 0x013eb898 StandardFileFilter vtable
+// Key filter handed to GetRecordKeyList: retail stores the base vtable, then the derived one, then the fields,
+// and its destructor puts the base vtable back.
+struct IKeyFilter { void* vt; };
 struct StandardFileFilter : IKeyFilter {
     uint32_t instanceID, groupID, typeID, groupMask;
     StandardFileFilter(uint32_t i, uint32_t g, uint32_t t, uint32_t m)
-        : instanceID(i), groupID(g), typeID(t), groupMask(m) {}
-    virtual bool IsValid(const ResKey& k);
+    {
+        vt = g_13eb394;
+        vt = g_13eb898;
+        instanceID = i; groupID = g; typeID = t; groupMask = m;
+    }
+    ~StandardFileFilter() { vt = g_13eb394; }
 };
 
 struct IResMgr {                                     // slot 0x38 = GetRecordKeyList
@@ -75,7 +83,7 @@ struct IResMgr {                                     // slot 0x38 = GetRecordKey
     virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
     virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
     virtual void s0c(); virtual void s0d();
-    virtual uint32_t GetRecordKeyList(KeyVec& dst, IKeyFilter* filter, void* pDbs);
+    virtual uint32_t GetRecordKeyList(KeyVec& dst, void* filter, void* pDbs);
 };
 IResMgr* FUN_0067dcd0();                             // GetManager, cdecl
 
