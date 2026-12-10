@@ -1022,18 +1022,61 @@ void cSPEditorColorPicker_s005a_4250::SetPaletteColor(const cSPColorRGB_s005a_42
     }
 }
 
+namespace n5a4990 {
+#define PV4(n) virtual void pv##n();
+struct Point { float x, y; Point() {} Point(float a, float b) : x(a), y(b) {} };
+class IWindow {
+public:
+    virtual int AddRef();                         // +0x00
+    virtual int Release();                        // +0x04
+    PV4(2) PV4(3)
+    virtual IWindow* GetParent();                 // +0x10
+    PV4(5) PV4(6) PV4(7) PV4(8) PV4(9) PV4(10) PV4(11) PV4(12)
+    virtual const EA::RectT_s005a_4250& GetRealArea();       // +0x34
+    virtual const EA::RectT_s005a_4250& GetArea();           // +0x38
+    PV4(15) PV4(16) PV4(17) PV4(18) PV4(19) PV4(20) PV4(21) PV4(22) PV4(23)
+    virtual void SetArea(const EA::RectT_s005a_4250& area);  // +0x60
+    PV4(25) PV4(26) PV4(27) PV4(28) PV4(29) PV4(30)
+    virtual void SetFlag(int flag, bool value);   // +0x7c
+    PV4(32) PV4(33) PV4(34) PV4(35) PV4(36) PV4(37) PV4(38) PV4(39)
+    PV4(40) PV4(41) PV4(42) PV4(43) PV4(44) PV4(45) PV4(46) PV4(47)
+    virtual const Point& ToClient(Point p);        // +0xc0
+    virtual const Point& ToScreen(Point p);        // +0xc4
+};
+class cWindowManager {
+public:
+    virtual void v0();
+    virtual IWindow* GetMainWindow();             // +0x04
+};
+cWindowManager* WindowManager();                  // 0x0067caa0
+extern const float kHalf;                         // 0x01471064
+}
+
 // @ 0x005a4990
-void cSPColorSwatch_s005a_4250::SetExpansionArea(bool b)
+void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
 {
     float scale = 0.0f;
-    if (mColorPickerConfig) {
-        Property_s005a_4250* prop;
-        if (mColorPickerConfig->GetProperty(0xd29675ea, prop) && prop->mType == 0xd) {
-            float* p = prop->GetFloat();
-            scale = *p;
-        }
-    }
-    (void)b; (void)scale;
+    Property_s005a_4250* pProp;
+    if (mColorPickerConfig && mColorPickerConfig->GetProperty(0xd29675ea, pProp) && pProp->mType == 0xd)
+        scale = *pProp->GetFloat();
+
+    const EA::RectT_s005a_4250& world = n5a4990::WindowManager()->GetMainWindow()->GetRealArea();
+    float span = world.Width() * 0.00125f;
+    const EA::RectT_s005a_4250& screen = n5a4990::WindowManager()->GetMainWindow()->GetArea();
+    const EA::RectT_s005a_4250& rootArea = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetArea();
+    float centerY = (rootArea.bottom + rootArea.top) * n5a4990::kHalf;
+    float centerX = (rootArea.right + rootArea.left) * n5a4990::kHalf;
+    n5a4990::IWindow* pParent = ((n5a4990::IWindow*)(IWindow_s005a_4250*)mWinRoot)->GetParent();
+    n5a4990::Point client = pParent->ToClient(n5a4990::Point(centerX, centerY));
+    const n5a4990::Point& pos = n5a4990::WindowManager()->GetMainWindow()->ToScreen(n5a4990::Point(client.x, client.y));
+
+    float half = span * scale * n5a4990::kHalf;
+    float x = pos.x;
+    if (bKeepInside && x + half > screen.right)
+        x = (screen.right - half) - 1.0f;
+    n5a4990::IWindow* expansion = (n5a4990::IWindow*)(IWindow_s005a_4250*)mWinExpansion;
+    expansion->SetFlag(1, false);
+    expansion->SetArea(EA::RectT_s005a_4250(x - half, pos.y - half, x + half, pos.y + half));
 }
 
 // @ 0x005a4b80
