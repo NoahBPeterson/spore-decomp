@@ -358,9 +358,12 @@ void __cdecl FUN_00efd970(uint32_t handle);              // 0x00efd970
 void __cdecl FUN_00efdc00();                             // 0x00efdc00
 void __cdecl FUN_00f011b0();                             // 0x00f011b0 UI::cScenarioTutorialsChecklistUI::BuildScene
 void __cdecl FUN_00ed4e90();                             // 0x00ed4e90
-// The icon bookkeeping service at g_Svc + 0x14 (this in ecx, the entity on the stack).
+
+// icon bookkeeping service hanging off g_Svc + 0x14
 struct cIconService {
-  void Refresh(Ent* pEnt);                               // 0x00ed54b0
+  void Refresh(Ent* pEnt);                                // 0x00ed54b0 (this in ecx, the entity on the stack)
+  int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
+  void RemoveIcon(int32_t id);                            // 0x00ed38a0
 };
 
 struct cSelectionService {
@@ -466,11 +469,6 @@ struct cFillResult {
 int32_t __cdecl FUN_00efe870(const V3* pPoint);           // 0x00efe870 FindSurfacePoint
 int32_t __cdecl FUN_00eece20(const V3* pPoint);           // 0x00eece20 ResourceKeyToIcon
 
-// icon bookkeeping service hanging off g_Svc + 0x14
-struct cIconService {
-  int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
-  void RemoveIcon(int32_t id);                            // 0x00ed38a0
-};
 // table owned by the editor, maps a grid point to an icon id
 struct cPointTable {
   int32_t FindPoint(const V3* pPoint);                    // 0x00f46450
