@@ -29,7 +29,6 @@ namespace ArgScript {
 class cArguments { public:
   const char** MainArguments(int* countOut, int minArgs, int maxArgs);
   const char** MainArguments(int minArgs);
-  const char** MainArgumentsMin(const char** a, int minArgs);
   const char** OptionArguments(const char* name, int minArgs);
   const char** OptionArguments(const char* name, int* countOut, int minArgs, int maxArgs);
   bool  HasFlag(const char* name);
@@ -76,17 +75,18 @@ void BitDoInsertFloat(float* begin, float* end, int count);   // 0x011e0744
 
 // ---- external helpers ------------------------------------------------------------
 void FUN_00aa3040(cArguments* args, int dst, void* eval);   // shared colour-atom parser
-void FUN_004aa350(int n, int vec);                          // resize helper
-void FUN_004afc80(int n);                                   // ?resize@?$SpVector@M@@QAEXH@Z
+// ecx = the destination member vector; the source's matching member is the argument.
+struct EVec_004aa350 { void Construct(unsigned n, const void* alloc); };   // 0x004aa350 (ret 8)
+struct SpVector_004afc80 { void resize(int n); };                         // 0x004afc80 (ret 4)
 void FUN_007ecc30(uint32_t scale, int vec);                 // scale a float vector
 struct DescInstaller { void Install(void* a, int b, void* desc); };  // 0x00a6f9c0 (__thiscall)
 uint32_t g_descKeep1 = 0xff1e599d;   // 0x01679394
 uint32_t g_descKeep2 = 0xff1a579e;   // 0x01679398
-void FUN_006f50f0(void* v);
-void FUN_00a87920(void* v);
-void FUN_00a9a310(void* v);
-void FUN_00a9a370(void* v);
-void FUN_00a9a7f0(void* v);
+struct Op_006f50f0 { void Do(const void* src); };   // 0x006f50f0 (ret 4)
+struct Op_00a87920 { void Do(const void* src); };   // 0x00a87920 (ret 4)
+struct Op_00a9a310 { void Do(const void* src); };   // 0x00a9a310 (ret 4)
+struct Op_00a9a370 { void Do(const void* src); };   // 0x00a9a370 (ret 4)
+struct Op_00a9a7f0 { void Do(const void* src); };   // 0x00a9a7f0 (ret 4)
 void* operator_new(unsigned size, const char* tag, int a, int b, int c, int d);
 void* EA_Swarm_ScaleCurve(void* end, void* value);          // 0x00a9xxxx
 void* FUN_00aa2fe0(void* out, void* eval, void* a, void* b);
@@ -318,10 +318,10 @@ void cCommand::ExecuteSingleColor(cArguments* args)
 // and a "hold"/"kill" option setting flag 0x10000000 or 0x8000000 + bit 0x14:1.
 void cCommand::ExecuteColorRamp(cArguments* args)
 {
-  const char** main = args->MainArgumentsMin((const char**)0, 1);
+  const char** main = args->MainArguments(1);
   Desc* d = mDesc;
 
-  FUN_004afc80(1);
+  ((SpVector_004afc80*)(d->p + 0x70))->resize(1);
   float* dst = d->at<float*>(0x70);
   *dst = mEval->Evaluate(main[0]);
 
@@ -399,20 +399,20 @@ ParticlesDescription::ParticlesDescription(const ParticlesDescription& src)
   for (int i = 2; i <= 0x19; ++i)
     dst[i] = *(const uint32_t*)(s + i * 4);
 
-  FUN_004aa350((*(int*)(s + 0x6c) - *(int*)(s + 0x68)) >> 2, (int)(s + 0x74));
-  FUN_004aa350((*(int*)(s + 0x8c) - *(int*)(s + 0x88)) >> 2, (int)(s + 0x94));
-  FUN_004aa350((*(int*)(s + 0xa4) - *(int*)(s + 0xa0)) >> 2, (int)(s + 0xac));
-  FUN_004aa350((*(int*)(s + 0xbc) - *(int*)(s + 0xb8)) >> 2, (int)(s + 0xc4));
-  FUN_004aa350((*(int*)(s + 0xf8) - *(int*)(s + 0xf4)) >> 2, (int)(s + 0x100));
-  FUN_004aa350((*(int*)(s + 0x19c) - *(int*)(s + 0x198)) >> 2, (int)(s + 0x1a4));
-  FUN_004aa350((*(int*)(s + 0x244) - *(int*)(s + 0x240)) >> 2, (int)(s + 0x24c));
+  ((EVec_004aa350*)(m + 0x68))->Construct((*(int*)(s + 0x6c) - *(int*)(s + 0x68)) >> 2, s + 0x74);
+  ((EVec_004aa350*)(m + 0x88))->Construct((*(int*)(s + 0x8c) - *(int*)(s + 0x88)) >> 2, s + 0x94);
+  ((EVec_004aa350*)(m + 0xa0))->Construct((*(int*)(s + 0xa4) - *(int*)(s + 0xa0)) >> 2, s + 0xac);
+  ((EVec_004aa350*)(m + 0xb8))->Construct((*(int*)(s + 0xbc) - *(int*)(s + 0xb8)) >> 2, s + 0xc4);
+  ((EVec_004aa350*)(m + 0xf4))->Construct((*(int*)(s + 0xf8) - *(int*)(s + 0xf4)) >> 2, s + 0x100);
+  ((EVec_004aa350*)(m + 0x198))->Construct((*(int*)(s + 0x19c) - *(int*)(s + 0x198)) >> 2, s + 0x1a4);
+  ((EVec_004aa350*)(m + 0x240))->Construct((*(int*)(s + 0x244) - *(int*)(s + 0x240)) >> 2, s + 0x24c);
 
   for (int i = 0x44; i <= 0x4b; ++i)
     dst[i] = *(const uint32_t*)(s + i * 4);
-  FUN_006f50f0((void*)(s + 0xd4));
-  FUN_00a9a310((void*)(s + 0x16c));
-  FUN_006f50f0((void*)(s + 0x184));
-  FUN_00a87920((void*)(s + 0x1ac));
-  FUN_00a9a7f0((void*)(s + 0x200));
-  FUN_00a9a370((void*)(s + 0x25c));
+  ((Op_006f50f0*)(m + 0xd4))->Do(s + 0xd4);
+  ((Op_00a9a310*)(m + 0x16c))->Do(s + 0x16c);
+  ((Op_006f50f0*)(m + 0x184))->Do(s + 0x184);
+  ((Op_00a87920*)(m + 0x1ac))->Do(s + 0x1ac);
+  ((Op_00a9a7f0*)(m + 0x200))->Do(s + 0x200);
+  ((Op_00a9a370*)(m + 0x25c))->Do(s + 0x25c);
 }
