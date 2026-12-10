@@ -412,17 +412,17 @@ hkAction* hkDashpotAction::clone(const hkArray<hkEntity*>& newEntities, const hk
 // hkConstrainedSystemFilter
 // =====================================================================================================================
 
-// @ 0x0112a2b0
+// @ 0x0112a2b0 ?isCollisionEnabled@hkConstrainedSystemFilter@@UBE?AVhkBool@@ABUhkCollisionInput@@ABUhkCdBody@@1ABVhkShapeCollection@@I@Z
 hkBool hkConstrainedSystemFilter::isCollisionEnabled(const hkCollisionInput& input, const hkCdBody& a, const hkCdBody& b,
                                                      const hkShapeCollection& bCollection, hkUint32 keyB) const
 {
-    if (m_otherFilter != 0)
-    {
-        const hkShapeCollectionFilter* f = static_cast<const hkShapeCollectionFilter*>(m_otherFilter);
-        if (!f->isCollisionEnabled(input, a, b, bCollection, keyB))
-            return false;
-    }
-    return true;
+    hkBool result;
+    if (m_otherFilter != 0 &&
+        !static_cast<const hkShapeCollectionFilter*>(m_otherFilter)->isCollisionEnabled(input, a, b, bCollection, keyB))
+        result = false;
+    else
+        result = true;
+    return result;
 }
 
 // @ 0x0112a300
