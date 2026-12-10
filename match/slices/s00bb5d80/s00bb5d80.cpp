@@ -39,6 +39,9 @@ struct cStarRecord : RefObj {
     const Vector3& GetPosition();               // 0x005c65e0
     uint   GetFlags();                          // 0x00c87040
     void   FUN_00bb9ab0(Vector3* pos);          // 0x00bb9ab0 (thiscall, ret 4)
+    char   FUN_00bb9af0(int v);                 // 0x00bb9af0 (thiscall, ret 4)
+    void   FUN_00a16a90(int v);                 // 0x00a16a90 (thiscall, ret 4)
+    void   FUN_00bbac80(cStarRecord* pStar, int v);   // 0x00bbac80 (thiscall, ret 8)
     void   FUN_00bb9ad0(int v);                 // 0x00bb9ad0 (thiscall, ret 4)
     void   FUN_00bb9b00(uint mask, int on);     // 0x00bb9b00 (thiscall, ret 8)
     void*  FUN_00bbaa60(int v);                 // 0x00bbaa60 (thiscall, ret 4)
@@ -128,8 +131,7 @@ void* FUN_00f48a80();                                        // 0x00f48a80
 void  FUN_004010a0();                                        // 0x004010a0
 char  FUN_00c8b520(int mode);                                // 0x00c8b520
 void  FUN_00c34140(void* node);                              // 0x00c34140
-void  FUN_00a16a90(int v);                                   // 0x00a16a90
-void  FUN_00bbac80(cStarRecord* rec, int v);                 // 0x00bbac80
+void  __cdecl FUN_00b96130(void* a, void* b, void* rnd);     // 0x00b96130 (plain cdecl Shuffle4)
 void  FUN_00ba8340(void* a, void* b);                        // 0x00ba8340
 void  FUN_00c77a00(int v);                                   // 0x00c77a00
 void* FUN_00baa8b0(void* a, void* b, void* c);               // 0x00baa8b0
@@ -162,7 +164,6 @@ extern uint  g_1601760;      // 0x01601760  (EA random LCG singleton)
 struct cStarManager {
     // thiscall helpers (ecx = this).
     void FUN_00ba7100(Vector3* pos, int* out1, int* out2);   // 0x00ba7100
-    char FUN_00bb9af0(cStarRecord* rec, int v);              // 0x00bb9af0
     void FUN_00ba8830(cStarRecord* rec);                     // 0x00ba8830
     cStarRecord* FUN_00bb3c70();                             // 0x00bb3c70
     char FUN_00bb2330(cStarRecord* rec, int v);              // 0x00bb2330
@@ -173,7 +174,6 @@ struct cStarManager {
     void FUN_00bb59b0(void* a, int b);                       // 0x00bb59b0
     void FUN_00bb6700(cStarRecord* rec, int arg2);           // 0x00bb6700
     void FUN_00bac150();                                     // 0x00bac150
-    void FUN_00b96130(void* a, void* b, void* rnd);          // 0x00b96130
 };
 
 // raw field accessors (avoid modelling every offset).
@@ -247,20 +247,38 @@ bool __cdecl FUN_00bb5d80(uint unused, StarInput* p, int mode)
 // ---------------------------------------------------------------------------
 // 0x00bb6040 -- rebuild the civ/star tables for the current galaxy.
 // ---------------------------------------------------------------------------
+// message-server slot 0x18: thiscall (event, 0, 0, 0).
+struct StarMsgServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void Post(uint nEvent, int a, int b, int c);
+};
+// local eastl::vector<Vector3> (begin / end / capacity only).
+struct Vec3Local {
+    Vector3* mpBegin;
+    Vector3* mpEnd;
+    Vector3* mpCapacity;
+    Vec3Local() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoInsertValue(Vector3* pos, const Vector3& v);      // 0x004b5ad0
+    void push_back(const Vector3& v)
+    {
+        if (mpEnd < mpCapacity) { Vector3* p = mpEnd++; if (p) { p->x = v.x; p->y = v.y; p->z = v.z; } }
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
 // @ 0x00bb6040
 void __fastcall FUN_00bb6040(cStarManager* self)
 {
     self->FUN_00bb23e0();
+    Vec3Local civs;
     if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
     if (P(self, 0xa0) != P(self, 0xa4)) {
-        Vec3Vec civs;
         int missing = 0;
-        uint n = (uint)((char*)P(self, 0xe0) - (char*)P(self, 0xdc)) >> 2;
+        uint n = (uint)((int)((char*)P(self, 0xe0) - (char*)P(self, 0xdc)) >> 2);
         for (uint i = 0; i < n; ++i) {
             cStarRecord* civ = (cStarRecord*)PV(self, 0xdc)[i];
-            const Vector3* c = ((const Vector3* (__cdecl*)(void*))0x005c65e0)(civ);
-            civs.push_back(*c);
-            if (!self->FUN_00bb9af0(civ, 2)) ++missing;
+            civs.push_back(civ->GetPosition());
+            if (!((cStarRecord*)PV(self, 0xdc)[i])->FUN_00bb9af0(2)) ++missing;
         }
         int have = (int)((char*)P(self, 0xf4) - (char*)P(self, 0xf0)) >> 2;
         int total = have + missing;
@@ -268,44 +286,47 @@ void __fastcall FUN_00bb6040(cStarManager* self)
             int room = (int)g_156c508 - missing;
             if (room > 0) {
                 if (room > (int)g_156c518 - total) room = (int)g_156c518 - total;
-                self->FUN_00b96130(P(self, 0x118), P(self, 0x11c), &g_1601760);
+                FUN_00b96130(P(self, 0x118), P(self, 0x11c), &g_1601760);
+                int nList = (int)((char*)P(self, 0x11c) - (char*)P(self, 0x118)) >> 2;
+                int idx = 0;
                 bool changed = false;
                 for (int k = 0; k < room; ++k) {
                     cStarRecord* rec = 0;
-                    int idx = 0;
-                    while ((uint)idx < ((char*)P(self, 0x11c) - (char*)P(self, 0x118)) >> 2) {
+                    while (idx < nList) {
                         rec = (cStarRecord*)PV(self, 0x118)[idx];
                         ++idx;
                         if (!self->FUN_00bb2330(rec, 0)) { rec = 0; continue; }
                         if (rec != 0) break;
                     }
-                    if (g_1689648 == 0 && rec == 0) rec = self->FUN_00bb3c70();
-                    if (rec != 0) {
-                        rec->FUN_00bb9ad0(0);
-                        rec->FUN_00bb9b00(1, 1);
-                        FUN_00a16a90(-1);
-                        if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
-                        if (P(self, 0xa0) != P(self, 0xa4)) {
-                            uint r = ((EALCG*)0x1601760)->RandomUint32Uniform(
-                                (uint)((char*)P(self, 0xa4) - (char*)P(self, 0xa0)) >> 2);
-                            FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
-                            PV(self, 0xa0)[r] = PV(self, 0xa4)[-1];
-                            P(self, 0xa4) = (char*)P(self, 0xa4) - 4;
-                        }
-                        civs.push_back(rec->GetPosition());
-                        self->FUN_00ba8830(rec);
-                        changed = true;
+                    if (g_1689648 != 0 || rec == 0) rec = self->FUN_00bb3c70();
+                    if (rec == 0) continue;
+                    rec->FUN_00bb9ad0(0);
+                    rec->FUN_00bb9b00(1, 1);
+                    rec->FUN_00a16a90(-1);
+                    if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
+                    if (P(self, 0xa0) != P(self, 0xa4)) {
+                        uint r = ((EALCG*)&g_1601760)->RandomUint32Uniform(
+                            (uint)((int)((char*)P(self, 0xa4) - (char*)P(self, 0xa0)) >> 2));
+                        rec->FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
+                        PV(self, 0xa0)[r] = PV(self, 0xa4)[-1];
+                        P(self, 0xa4) = (char*)P(self, 0xa4) - 4;
                     }
+                    civs.push_back(rec->GetPosition());
+                    self->FUN_00ba8830(rec);
+                    changed = true;
+                    StarRef ref(rec);
+                    ((StarVector*)((char*)self + 0xdc))->push_back(ref);
                 }
                 if (P(self, 0xa0) == P(self, 0xa4)) self->FUN_00bac620(0);
                 if (changed && *(uchar*)((char*)self + 0x64) == 0) {
                     self->FUN_00bb4ba0();
-                    void* ms = MessageServer();
-                    ((void (__fastcall*)(void*, int, int, int, int))VSLOT(ms, 0x18))(ms, 0, 0, 0, 0x62d91c2);
+                    ((StarMsgServer*)MessageServer())->Post(0x62d91c2, 0, 0, 0);
                 }
             }
         }
     }
+    if (civs.mpBegin && ((uint*)civs.mpBegin)[-1] != 0)
+        operator delete[](civs.mpBegin);
 }
 
 // ---------------------------------------------------------------------------
