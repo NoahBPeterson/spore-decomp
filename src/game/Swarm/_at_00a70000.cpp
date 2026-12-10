@@ -926,13 +926,13 @@ float cMapInfo::SampleBilinear(const float* p)
     int sh = m48;
     uint8_t* px = (uint8_t*)mpPixels40;
 
-    float v00 = (float)px[stride * cy + (int)cx];
-    float v10 = (float)px[stride * (cy + 1) + (int)cx];
-    float top = v00 + (v10 - v00) * fy;
+    float v00 = (float)px[stride * cy + (cx << sh)];
+    float v10 = (float)px[stride * (cy + 1) + (cx << sh)];
+    float top = v00 + (v10 - v00) * fx;
     int c1 = cx + 1;
-    float v01 = (float)px[stride * cy + c1];
-    float v11 = (float)px[stride * (cy + 1) + c1];
-    float bot = v01 + (v11 - v01) * fy;
+    float v01 = (float)px[stride * cy + (c1 << sh)];
+    float v11 = (float)px[stride * (cy + 1) + (c1 << sh)];
+    float bot = v01 + (v11 - v01) * fx;
     return (top + (bot - top) * fy) * (1.0f / 255.0f);
 }
 }}  // namespace EA::Swarm
@@ -1361,8 +1361,8 @@ float MapInfo::Eval(float x)
     case 1: return b + a;
     case 2: return b * a;
     case 3: return a - b;
-    case 4: return a < b ? a : b;
-    case 5: return a <= b ? b : a;
+    case 4: return a > b ? b : a;
+    case 5: return b > a ? b : a;
     case 6: return c + b * a;
     default: return 0.0f;
     }
