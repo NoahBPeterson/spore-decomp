@@ -280,6 +280,15 @@ struct SphQuad {
                       int* p5, int* p6, int arg7);      // 0x00fb4e10
     void FUN_00fb4a50(int* arg);                        // 0x00fb4a50
     bool FUN_00fb3f10(DecalRec* d);                     // 0x00fb3f10 (RebuildDecalIndices)
+    void BuildSpanMask(int* job);                       // 0x00fb2550
+    void FUN_00faf890();                                // 0x00faf890
+    void ApplyFaceAxes();                               // 0x00fb1b80
+    void UpdateBoundsAndDraw(int n);                    // 0x00fb0bd0
+};
+
+// the decal-job vector at SphQuad+0x154 (thiscall on the vector)
+struct DecalVec {
+    void DoInsertValue(void* pos, void* value);        // 0x00c19d10
 };
 
 // vector-of-200-byte-element helpers (__thiscall on the same vector: ecx is passed through).
@@ -290,12 +299,7 @@ struct Fb39b0Ops {
 // __thiscall image callees: MSVC 7.1 rejects __thiscall on free functions, so declare them as
 // members of a holder whose qualified names still end with the target identifiers.
 struct Fb3e20Ops { void FUN_00fb3e20(); void FUN_00fb4340(); };
-extern "C" void __stdcall FUN_00fb2550(void* p);                          // 0x00fb2550
-extern "C" void __stdcall FUN_00c19d10(void* dst, void* src);             // 0x00c19d10
-extern "C" void __stdcall FUN_00fb1b80();                                 // 0x00fb1b80
-extern "C" void __stdcall FUN_00faf890();                                 // 0x00faf890
 extern "C" void __stdcall FUN_00faef90();                                 // 0x00faef90
-extern "C" void __stdcall FUN_00fb0bd0(int n);                            // 0x00fb0bd0
 #include <math.h>
 extern const uint8_t DAT_01491094[];
 extern int DAT_015b1544;
@@ -452,9 +456,9 @@ void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
     }
     self[0x25] = iVar2b;
     FUN_00faf890();
-    FUN_00fb1b80();
+    ApplyFaceAxes();
     FUN_00faef90();
-    FUN_00fb0bd0(1);
+    UpdateBoundsAndDraw(1);
     *(uint8_t*)(self + 0x24) = 1;
     *(uint8_t*)((char*)self + 0x91) = 1;
     if (arg3 != 0) {
@@ -502,7 +506,7 @@ void SphQuad::FUN_00fb4a50(int* arg)
         int local_8 = 0;
         int local_4 = 0;
         if (arg[0x70 / 4] == 9)
-            FUN_00fb2550(&local_10);
+            BuildSpanMask(&local_10);
 
         int* vertsBegin = (int*)self[0x154 / 4];
         int* vertsEnd = (int*)self[0x158 / 4];
@@ -530,7 +534,7 @@ void SphQuad::FUN_00fb4a50(int* arg)
                 vertsBegin[3] = local_4;
             }
         } else {
-            FUN_00c19d10(entry, &local_10);
+            ((DecalVec*)((char*)self + 0x154))->DoInsertValue(entry, &local_10);
         }
         if (local_8 != 0 || local_4 != 0) {
             self[0x168 / 4] |= local_8;
