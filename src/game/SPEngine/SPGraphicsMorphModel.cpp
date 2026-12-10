@@ -192,6 +192,7 @@ struct Elem14 {
   void Clear(int);                                 // 0x00758ee0
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   Elem14* OpAssign(Elem14* o);                     // 0x00758a10
+  void DoInsertValue(int* pos, const int* value);  // 0x006ec4a0
 };
 
 struct Elem14d {
@@ -201,6 +202,8 @@ struct Elem14d {
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
   Elem14d* OpAssign(Elem14d* o);                   // 0x0050d4e0
+  void Resize(unsigned n);                         // 0x004cd3c0
+  void DoInsertValue(int* pos, const int* value);  // 0x004558a0
 };
 
 struct Elem50 {
@@ -209,6 +212,7 @@ struct Elem50 {
   Elem14 c;
   Elem14d d;
   Elem50* Ctor(int* src);                          // 0x00758b60
+  void Rebuild(void* source);                      // 0x0075a140
 };  // size 0x50
 
 struct Sub9100 {
@@ -355,14 +359,31 @@ struct WeightObj {
   int Weight();
 };
 
+struct MorphDrawParams;
+struct MorphShaderParams;
+struct AppPropertyList {
+  bool HasProperty(unsigned int id) const;               // 0x006a25a0
+};
+extern AppPropertyList* g_AppProperties;                 // 0x015fd918
+
 struct MorphWeightList {
-  uint32_t mReserved[8];  // +0x00
+  uint32_t mReserved00[3];  // +0x00
+  void** mpModelsBegin;     // +0x0c
+  void** mpModelsEnd;       // +0x10
+  uint32_t mReserved14[3];  // +0x14
   WeightObj** mBegin;     // +0x20
   WeightObj** mEnd;       // +0x24
+  uint32_t mReserved28[3];  // +0x28
+  Elem14* mpNamesBegin;     // +0x34
+  uint32_t mReserved38[4];  // +0x38
+  Elem50* mpCacheBegin;     // +0x48
+  uint32_t mReserved4c[4];  // +0x4c
+  int* mpFrameCounts;       // +0x5c
   int Sum();                                            // 0x00759e80
   bool CopyTo(RCArray* out);                            // 0x0075a4e0
   void Iterate();                                      // 0x00759100
-  void* F59ff0(void* a, void* b);                       // 0x00759ff0
+  bool CollectMaterials(RCArray* out);                  // 0x00759ff0
+  void Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream);   // 0x0075a260
   bool Bounds(unsigned* bounds, unsigned* flag);        // 0x0075a420
 };
 
@@ -395,6 +416,19 @@ struct MeshCacheEntry {
   int* mMatKeys;            // +0x3c
 
   void Dispatch(MaterialMap* matMap, void* shaderData);  // 0x00759ec0
+};
+
+struct MorphDrawParams {
+  uint32_t mReserved00[0x11];   // +0x00
+  void** mpMaterialsBegin;      // +0x44
+  void** mpMaterialsEnd;        // +0x48
+  uint32_t mReserved4c[3];      // +0x4c
+  MaterialMap mMaterialMap;     // +0x58
+};
+
+struct MorphShaderParams {
+  uint32_t mReserved00[0x11];   // +0x00
+  void* mpShaderData;           // +0x44
 };
 
 struct RawVec {
@@ -929,24 +963,133 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
 }
 
 // @ 0x00759ff0
-void* MorphWeightList::F59ff0(void* a, void* b)
+bool MorphWeightList::CollectMaterials(RCArray* out)
 {
-  (void)a;
-  (void)b;
-  return 0;
+  MatMgr* mm = (MatMgr*)SP_MaterialManager();
+  int n = (int)(mpModelsEnd - mpModelsBegin);
+  for (int i = 0; i < n; ++i) {
+    void* model = mpModelsBegin[i];
+    int idx = FindEltArrayIndex(model, 0x15, 0, 6, 0xe);
+    if (idx < 0)
+      continue;
+    StreamEntry e = *(StreamEntry*)(*(char**)((char*)model + 8) + idx * 0x20 + 0x10);
+    char* data = (char*)e.mpData;
+    for (int k = 0; k < e.mCount; ++k) {
+      RCObj* material = (RCObj*)mm->FindMaterial(*(void**)data);
+      if (out->mEnd < out->mCap) {
+        RCObj** slot = out->mEnd;
+        out->mEnd = slot + 1;
+        if (slot)
+          *slot = material;
+      } else {
+        out->DoInsertValue(out->mEnd, &material);
+      }
+      data += e.mB;
+    }
+  }
+  return true;
 }
 
+// the shader state a morph mesh's material points at
+struct MorphShaderState {
+  uint32_t mReserved00[2];   // +0x00
+  uint8_t mFlags;            // +0x08  bit 3: carries shader data
+  int* GetShaderData(short id);   // 0x011edcf0
+};
+struct MorphShaderHolder {
+  void* mReserved00;         // +0x00
+  MorphShaderState* mpState; // +0x04
+};
+struct MorphMeshInfo {
+  uint32_t mReserved00[9];   // +0x00
+  int* mpValue;              // +0x24
+};
+
+void __cdecl BuildMeshStreams(void* source, void* flags, Elem14* meshes, Elem14* streams, int a, int b, int c, int d, int e);  // 0x0072b630
+void __cdecl StreamMeshToRw(void* mesh, int stream, void* shaderData, MaterialMap* materials, int a, int b);                  // 0x0072ace0
+
 // @ 0x0075a140
-void* __cdecl FreezeMeshCacheEntry(void* a)
+void Elem50::Rebuild(void* source)
 {
-  (void)a;
-  return 0;
+  if (a.begin != a.end) {
+    TeardownLightArrays((int)(a.end - a.begin), a.begin);
+    a.Clear(0);
+    c.Clear(0);
+    b.Clear(0);
+    d.Resize(0);
+  }
+  BuildMeshStreams(source, 0, &a, &b, 0, 0, 0, 0, -1);
+  int n = (int)(a.end - a.begin);
+  for (int i = 0; i < n; ++i) {
+    MorphShaderHolder* holder = (MorphShaderHolder*)b.begin[i];
+    int value = *((MorphMeshInfo*)a.begin[i])->mpValue;
+    int flag = -1;
+    if (holder && holder->mpState && (holder->mpState->mFlags & 8)) {
+      int* r = holder->mpState->GetShaderData(0x20f);
+      if (r)
+        flag = *r;
+    }
+    if (c.end < c.cap) {
+      int* slot = c.end;
+      c.end = slot + 1;
+      if (slot)
+        *slot = value;
+    } else {
+      c.DoInsertValue(c.end, &value);
+    }
+    if (d.end < d.cap) {
+      int* slot = d.end;
+      d.end = slot + 1;
+      if (slot)
+        *slot = flag;
+    } else {
+      d.DoInsertValue(d.end, &flag);
+    }
+  }
 }
 
 // @ 0x0075a260
-void __fastcall DispatchMorphDraw(MorphWeightList* self)
+void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream)
 {
-  (void)self;
+  if (!g_AppProperties->HasProperty(0x26edb8f))
+    return;
+  PushShaderDataNull();
+  void* shaderData = shader->mpShaderData;
+  int n = (int)(mpModelsEnd - mpModelsBegin);
+  for (int i = 0; i < n; ++i) {
+    MaterialObj* material = FindMorphMaterial((MaterialObj*)mpModelsBegin[i]);
+    int* weights = 0;
+    if (material && (material->mWords[1] & 8))
+      weights = ((MorphShaderState*)material)->GetShaderData(0x200);
+    void* mesh = (void*)mBegin[i];
+    bool changed = UpdateMorphVector((unsigned*)weights, (IntVec*)&mpNamesBegin[i], (int)mpModelsBegin[i], (int)mesh);
+    if (!changed) {
+      int* count = &mpFrameCounts[i];
+      if (*count >= 10) {
+        if (*count == 10) {
+          mpCacheBegin[i].Rebuild(mesh);
+          ++*count;
+        }
+        MaterialMap* materials = (params->mpMaterialsBegin == params->mpMaterialsEnd) ? 0 : &params->mMaterialMap;
+        ((MeshCacheEntry*)&mpCacheBegin[i])->Dispatch(materials, shaderData);
+        continue;
+      }
+      ++*count;
+    } else {
+      Elem50* entry = &mpCacheBegin[i];
+      if (entry->a.begin != entry->a.end) {
+        TeardownLightArrays((int)(entry->a.end - entry->a.begin), entry->a.begin);
+        entry->a.Clear(0);
+        entry->c.Clear(0);
+        entry->b.Clear(0);
+        entry->d.Resize(0);
+      }
+      mpFrameCounts[i] = 0;
+    }
+    MaterialMap* materials = (((char*)params->mpMaterialsEnd - (char*)params->mpMaterialsBegin) & ~3) ? &params->mMaterialMap : 0;
+    StreamMeshToRw(mesh, stream, shaderData, materials, 0, 0);
+  }
+  PopShaderData();
 }
 
 // @ 0x0075a420
