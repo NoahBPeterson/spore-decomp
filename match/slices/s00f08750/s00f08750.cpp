@@ -188,4 +188,3 @@ extern "C" int __cdecl FUN_00f08750(int a4, int a8, int a12, int a16, int a20)
     }
     return (int)(t1006);
 }
-
