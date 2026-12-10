@@ -853,49 +853,9 @@ bool RayPlaneIntersectZ(const Vec3f* origin, const Vec3f* dir, Vec3f* out, float
     return true;
 }
 
-// cAnimatingCreature vtable view for the part-count query (slot +0x74).
-struct AnimPartKey_s0063_8e90 {
-    uint32_t mZero; uint32_t mFourCC; uint32_t mC; uint32_t mD;
-    AnimPartKey_s0063_8e90(uint32_t fourcc) : mZero(0), mFourCC(fourcc), mC(0), mD(0) {}
-};
-struct cAnimatingCreatureVt_s0063_8e90 {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
-    virtual int QueryParts(void* buf, uint32_t flags, uint32_t id, const AnimPartKey_s0063_8e90& key, int zero);  // +0x74
-};
-
 // @ 0x00638e90
-bool cSPPlayModeSubModeAction_s0063_9bd0::HasRequiredPart(int part)
-{
-    const uint32_t* const pHandle = &mAnimCreature->mEffectSlots->mHandle;
-    char buf[0x3fc];
-    const AnimPartKey_s0063_8e90 kMout('tuom');
-    const int mout = ((cAnimatingCreatureVt_s0063_8e90*)mAnimCreature)->QueryParts(buf, 0xff, *pHandle, kMout, 0);
-    const AnimPartKey_s0063_8e90 kGrsp('psrg');
-    const int grsp = ((cAnimatingCreatureVt_s0063_8e90*)mAnimCreature)->QueryParts(buf, 0xff, *pHandle, kGrsp, 0);
-    const AnimPartKey_s0063_8e90 kFoot('toof');
-    const int foot = ((cAnimatingCreatureVt_s0063_8e90*)mAnimCreature)->QueryParts(buf, 0xff, *pHandle, kFoot, 0);
-    switch (part) {
-    case 1: case 11: case 14:
-        if (mout != 0) return true;
-        break;
-    case 10:
-        return true;
-    case 12: case 13:
-        if (grsp != 0) return true;
-        break;
-    case 15:
-        if (grsp != 0 && foot != 0) return true;
-        break;
-    case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
-        break;
-    }
-    return false;
-}
+bool SP::cSPPlayModeSubModeAction::HasRequiredPart(int a1)
+{ return false; }
 
 // @ 0x00638fd0
 float SP::cSPPlayModeSubModeAction::SetIdleAnimation(SP::cAnimatingCreature * a, unsigned int b, bool c, bool d)
@@ -1065,8 +1025,9 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)
         }
         mLayer->Reset(0);
         mLayer->SetViewer(mViewer, 0);
-        cLayerObj_s0063_9bd0* const pLayer = mLayer;
-        GetLayerMgr()->SetRoot(pLayer->GetLayerRoot(0x1c, 0));
+        cLayerMgr_s0063_9bd0* const pMgr = GetLayerMgr();
+        void* const pRoot = mLayer->GetLayerRoot(0x1c, 0);
+        pMgr->SetRoot(pRoot);
         if (!mEffectWorld) {
             mEffectWorld = EffectsManager()->CreateEffectWorld(0x61c8236, "Movement Cursor Effects World");
             mEffectWorld->SetOwner(mLayer);
