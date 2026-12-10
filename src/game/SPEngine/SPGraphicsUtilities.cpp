@@ -41,8 +41,8 @@ static inline uint32_t Expand565(uint16_t c)
 extern const wchar_t kDefaultSavePath[];             // 0x013ec468
 extern char gEmptyStr[];                  // 0x01667bac
 extern float gDefaultDelay;                                    // 0x015d1168
-extern void* vtbl_BehaviorMessage;                             // 0x013eb90c
-extern void* vtbl_MessageRC;                                   // 0x013eb844
+extern void* vtbl_BehaviorMessage[];                            // 0x013eb90c
+extern void* vtbl_MessageRC[];                                   // 0x013eb844
 static inline unsigned DXT_Expand565(unsigned c)
 {
     unsigned t = (c & 0xf800) * 0x20 + (c & 0x1f);
