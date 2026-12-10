@@ -144,8 +144,7 @@ template<class KEY> void hkPointerMapBase<KEY>::insert(KEY k, KEY v)
     int idx = (int)(h & (KEY)mMask);
     while (mTable[idx] != 0 && mTable[idx] != k)
         idx = (idx + 1) & mMask;
-    if (mTable[idx] != k)
-        ++mCount;
+    mCount += (mTable[idx] != k);
     mTable[idx] = k;
     mTable[mMask + 1 + idx] = v;
 }

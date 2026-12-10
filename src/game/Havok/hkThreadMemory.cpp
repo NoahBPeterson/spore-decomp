@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_149c848[];
 extern "C" char g_149c85c[];
 extern "C" char g_149c894[];
 
@@ -142,7 +143,7 @@ void hkThreadMemory::setStackArea(void* p, int n)
 // @ 0x0107d7e0
 hkThreadMemory::hkThreadMemory(hkMemory* memory, int stackSize)
 {
-    mpVtbl = (void*)0x149c848;
+    mpVtbl = (void*)g_149c848;
     mnRefCount = 1;
     mStackBase = 0;
     mStackAlloc = 0;

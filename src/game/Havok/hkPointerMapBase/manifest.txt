@@ -5,3 +5,4 @@
 ../src/game/Havok/hkPointerMapBase.cpp  ?getWithDefault@?$hkPointerMapBase@K@@QBEKKK@Z  0107e540  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkPointerMapBase.cpp  ?remove@?$hkPointerMapBase@K@@QAE?AW4hkResult@@K@Z  0107e560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkPointerMapBase.cpp  ??1?$hkPointerMapBase@K@@QAE@XZ  0107de50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkPointerMapBase.cpp  ?insert@?$hkPointerMapBase@K@@QAEXKK@Z  0107de70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

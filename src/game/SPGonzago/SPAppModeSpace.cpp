@@ -580,17 +580,25 @@ public:
 class cGonzagoSubsystem : public cGonzagoSubsystemPart {
 public:
     ~cGonzagoSubsystem();
-    uint8_t mPad14[0x54];               // 0x14
+    uint8_t mPad04[0x18];               // 0x04 (second vtable pointer, then the subsystem's data; retail size 0x1c)
 };
 class cIModeStrategy : public IRefCounted {
-public:
-    uint8_t mPad14[0x04];               // 0x14
 };
 class cIHandler : public IRefCounted {
-public:
-    uint8_t mPad14[0x04];               // 0x14
 };
-class cAppModeSpace_s00fd_bd60 : public cIModeStrategy, public cGonzagoSubsystem, public cIHandler {
+extern "C" char g_1477530[];   // 0x01477530
+extern "C" char g_13eb384[];   // 0x013eb384
+extern "C" char g_1493fc0[];   // 0x01493fc0 (cAppModeSpace vtable)
+extern "C" char g_1493fb0[];   // 0x01493fb0
+extern "C" char g_1493f60[];   // 0x01493f60
+extern "C" char g_1493f58[];   // 0x01493f58
+void __fastcall cGonzagoSubsystem_ctor_00b5b960(void* p) throw();     // 0x00b5b960
+void __fastcall cGonzagoTimer_ctor_00b63890(void* p) throw();         // 0x00b63890
+void* __fastcall ZeroLocalInputState_00697960(void* p) throw();       // 0x00697960
+struct StopwatchTarget_0093a560 {
+    void Init(int units, bool startNow) throw();              // 0x0093a560 (EA::Stopwatch::Stopwatch)
+};
+class cAppModeSpace_s00fd_bd60 : public cIModeStrategy, public cIHandler, public cGonzagoSubsystem {
 public:
     cAppModeSpace_s00fd_bd60();
     ~cAppModeSpace_s00fd_bd60();
@@ -606,6 +614,7 @@ public:
     void StopEditorPlay();
     bool OnMouseDown(int nButton, int nX, int nY, int nFlags);  // 0x00fdc520 (cAppModeSpace::OnMouseDown)
 
+    uint8_t mPad24[0x44];               // 0x24..0x67
     void* mpStarMap;                    // 0x68
     void* mpUniverse;                   // 0x6c
     void* mpTerrain;                    // 0x70
@@ -616,24 +625,49 @@ public:
     void* mpStrategy;                   // 0x84
     uint8_t mbInitialized;              // 0x88
     uint8_t mPad89[0x03];               // 0x89
-    uint8_t mPad8c[0x3c];               // 0x8c
-    cLocalInputState mLocalInput;       // 0xc8
+    uint32_t m8c;                       // 0x8c
+    uint32_t m90;                       // 0x90
+    uint32_t m94;                       // 0x94
+    uint32_t m98;                       // 0x98
+    uint32_t m9c;                       // 0x9c
+    uint32_t ma0;                       // 0xa0
+    uint32_t ma4;                       // 0xa4
+    uint8_t mTimer[0x20];               // 0xa8 (cGonzagoTimer, ctor 0x00b63890)
+    cLocalInputState mLocalInput;       // 0xc8 (0x48 bytes of input state, then the Stopwatch at 0x110)
     int   mnDragStartX;                 // 0x128
     int   mnDragStartY;                 // 0x12c
-    int   mnDragKind;                   // 0x130
+    uint8_t mb130;                      // 0x130
+    uint8_t mb131;                      // 0x131
+    uint8_t mPad132[0x02];              // 0x132
     void* mpEmpire;                     // 0x134
     void* mpPlayer;                     // 0x138
     int   mnPlayerId;                   // 0x13c
     void* mpGonzagoAsset;               // 0x140
-    uint8_t mPad144[0x14];              // 0x144
+    uint32_t m144;                      // 0x144
+    uint32_t m148;                      // 0x148
+    uint32_t m14c;                      // 0x14c
+    uint32_t m150;                      // 0x150
+    uint32_t m154;                      // 0x154
     uint8_t mbSpaceGameActive;          // 0x158
     uint8_t mPad159[0x03];              // 0x159
     cSPModeStrategy* mpGameMode;        // 0x15c
     void* mpHandler;                    // 0x160
     void* mpUISpace;                    // 0x164
-    int   mnOldGameMode;                // 0x168
+    union {
+        int   mnOldGameMode;            // 0x168
+        struct {
+            uint8_t mb168;              // 0x168
+            uint8_t mb169;              // 0x169
+            uint8_t mb16a;              // 0x16a
+            uint8_t mb16b;              // 0x16b
+        };
+    };
     void* mpEditor;                     // 0x16c
-    uint8_t mPad170[0x1c];              // 0x170
+    void* mpList170[2];                 // 0x170 (circular list head: next, prev)
+    uint32_t m178;                      // 0x178 (element count)
+    void* mpList17c[2];                 // 0x17c (circular list head: next, prev)
+    uint32_t m184;                      // 0x184 (element count)
+    uint32_t m188;                      // 0x188
     uint8_t mbEditorPlaying;            // 0x18c
     uint8_t mbFlag18d;                  // 0x18d
     uint8_t mbFlag18e;                  // 0x18e
@@ -4965,28 +4999,47 @@ void cAppModeSpace_s00fd_bd60::PlanetOnMouseDown()
 // @ 0x00fdca00
 cAppModeSpace_s00fd_bd60::cAppModeSpace_s00fd_bd60()
 {
+    ((void**)this)[0] = (void*)g_1477530;
+    ((void**)this)[1] = (void*)g_13eb384;
+    cGonzagoSubsystem_ctor_00b5b960((char*)this + 8);
+    ((void**)this)[0] = (void*)g_1493fc0;
+    ((void**)this)[1] = (void*)g_1493fb0;
+    ((void**)this)[2] = (void*)g_1493f60;
+    ((void**)this)[3] = (void*)g_1493f58;
     mpStarMap = nullptr;
     mpUniverse = nullptr;
     mpTerrain = nullptr;
-    mpPlanetKeyData = nullptr;
-    mnPlanetContext = 0;
     mpGonzagoWorld = nullptr;
     mpPlanetView = nullptr;
     mpStrategy = nullptr;
     mbInitialized = 0;
-    mnDragStartX = 0;
-    mnDragStartY = 0;
-    mnDragKind = 0;
+    m8c = 0;
+    m90 = 0;
+    m94 = 0;
+    m98 = 0;
+    m9c = 0;
+    ma0 = 0;
+    cGonzagoTimer_ctor_00b63890(mTimer);
+    ZeroLocalInputState_00697960(&mLocalInput);
+    ((StopwatchTarget_0093a560*)((char*)this + 0x110))->Init(4, false);
+    mb131 = 0;
     mpEmpire = nullptr;
-    mpPlayer = nullptr;
-    mnPlayerId = 0;
     mpGonzagoAsset = nullptr;
+    m144 = 0;
+    m148 = 0;
+    m14c = 0;
     mbSpaceGameActive = 0;
     mpGameMode = nullptr;
     mpHandler = nullptr;
     mpUISpace = nullptr;
-    mnOldGameMode = 0;
+    mb169 = 0;
     mpEditor = nullptr;
+    mb16a = 1;
+    mpList170[0] = mpList170;
+    mpList170[1] = mpList170;
+    mpList17c[0] = mpList17c;
+    mpList17c[1] = mpList17c;
+    m188 = 0;
     mbEditorPlaying = 0;
     mbFlag18d = 0;
     mbFlag18e = 0;
@@ -4995,8 +5048,7 @@ cAppModeSpace_s00fd_bd60::cAppModeSpace_s00fd_bd60()
     mbFlag191 = 0;
     mbFlag192 = 0;
     mpListHead = nullptr;
-
-    mpListHead = this;
+    mPad24[0] = 0;
     gSpaceAppMode = this;
 }
 

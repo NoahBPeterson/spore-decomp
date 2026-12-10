@@ -17,12 +17,23 @@ class hkDefaultError : public hkError
 {
 public:
 	hkDefaultError(void (*reportFn)(const char*, void*), void* reportObj);                    // 0x005D6AE0
+	// retail's hkDefaultError is 0x28 bytes (its members are declared where its constructor is built)
+	static void* operator new(size_t)
+	{
+		void* p = hkMemory::s_instance->allocateChunk(0x28, HK_MEMORY_CLASS_BASE);
+		((hkReferencedObject*)p)->m_memSizeAndFlags = 0x28;
+		return p;
+	}
+	static void operator delete(void* p)
+	{
+		hkMemory::s_instance->deallocateChunk(p, 0x28, HK_MEMORY_CLASS_BASE);
+	}
 	virtual void message(int severity, int id, const char* description, const char* file, int line);
 };
 struct hkErrorSingleton { static void replaceInstance(hkError* e); };                          // 0x005D6120
 struct hkUnknownBaseObject { virtual void v0(); virtual void v1(); virtual void v2(); };      // object at 0x016E417C
 extern hkUnknownBaseObject* g_hkBaseObject;
-extern void* SporeAlloc(size_t nbytes);                                                        // 0x006ABEB0
+extern "C" void* __cdecl FUN_006abeb0(unsigned int size);                                                        // 0x006ABEB0
 extern bool g_hkBaseSystemInitialized;                                                         // 0x016E4180
 extern hkReferencedObject* g_hkStreambufFactoryInstance;                                       // 0x016E42B4
 
@@ -261,7 +272,7 @@ hkResult hkBaseSystem::init(hkMemory* memoryManager, hkThreadMemory* threadMemor
 		hkMemory::replaceInstance(memoryManager);
 		if (threadMemory == 0)
 		{
-			void* mem = SporeAlloc(0x330);
+			void* mem = FUN_006abeb0(0x330);
 			hkThreadMemory* tm = mem ? new (mem) hkThreadMemory(memoryManager, 0) : 0;
 			hkThreadMemory::replaceInstance(tm);
 			hkMonitorStream::init();
@@ -273,8 +284,7 @@ hkResult hkBaseSystem::init(hkMemory* memoryManager, hkThreadMemory* threadMemor
 			hkMonitorStream::init();
 		}
 		hkSingletonStreambufFactory::replaceInstance(new hkDefaultStreambufFactory());
-		hkErrorSingleton::replaceInstance((hkError*)new (hkMemory::s_instance->allocateChunk(0x28, HK_MEMORY_CLASS_BASE))
-			hkDefaultError(errorReportFunction, errorReportObject));
+		hkErrorSingleton::replaceInstance(new hkDefaultError(errorReportFunction, errorReportObject));
 		initSingletons();
 		g_hkBaseObject->v2();
 		g_hkBaseSystemInitialized = true;

@@ -162,7 +162,7 @@ public:
     unsigned    getWithDefault(const char* key, unsigned def) const;
 
 protected:
-    void        resizeTable(int slots);
+    void        resizeTable(int slots);   // 0x01209ad0
 
 private:
     int* m_table;              // +0x00
@@ -474,15 +474,16 @@ void hkStringMapBase::insert(const char* key, unsigned value)
         resizeTable(m_mask * 2 + 2);
 
     unsigned i = (unsigned)m_mask & h;
-    while (m_table[i] != -1) {
+    for (;;) {
+        if (m_table[i] == -1) {
+            ++m_numEntries;
+            break;
+        }
         if ((unsigned)m_table[i] == h &&
             hkString_strCmp(key, (const char*)m_table[m_mask + i + 1]) == 0)
             break;
         i = (i + 1) & (unsigned)m_mask;
     }
-
-    if (m_table[i] == -1)
-        ++m_numEntries;
     m_table[i] = (int)h;
     m_table[m_mask + i + 1] = (int)key;
     m_table[i + m_mask * 2 + 2] = (int)value;
