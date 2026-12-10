@@ -49,15 +49,18 @@ extern "C" {
   void      __cdecl FUN_00e18200(void*, int, int, int);
   void*     __cdecl FUN_00b3d4d0();
   void      __cdecl FUN_00ad7e40(void*);
-  unsigned long long __cdecl FUN_00593980(void* mgr, int instance, ...);
-  void      __cdecl FUN_00596da0(unsigned long long, int);
-  void      __cdecl FUN_00596e10(unsigned long long);
+  unsigned long long __cdecl FUN_00593980(void* mgr, int instance);
+  extern void* g_150d6d8;   // 0x0150d6d8 the collectable-items manager
+  struct cCollItems16 {
+    void UnlockItem(unsigned long long key, int a);   // 0x00596da0 (thiscall, ret 12)
+    void ResetItem(unsigned long long key);           // 0x00596e10 (thiscall, ret 8)
+    void FUN_00598db0(int, int, int, int, int, int, int, float, int);   // 0x00598db0 (thiscall, ret 36)
+  };
   void      __cdecl FUN_00597a20(void*);
 
   struct cSpaceInv16 { bool Load(int a, int b, void* c); }; // 0x00599440
   void __cdecl LoadInv16();  // 0x00599440 (this in ECX)
   void      __cdecl FUN_00599440(int, int, void*);
-  void      __cdecl FUN_00598db0(int, int, int, int, int, int, int, float, int);
   struct cCollectableItems16 { void FUN_005942e0(); };
 }
 
@@ -398,22 +401,22 @@ extern "C" float FUN_00e4f9d0_standin(int h) { return FUN_00e4f9d0(h); }
 // @ 0x00e4fac0  configure collectable items for the current state
 void FUN_00e4fac0(char* self, int* state) {
   int* table = state;
-  int* const at = (int*)0x150d6d8;
+  void* const at = g_150d6d8;
   FUN_00597a20(self);
-  ((cSpaceInv16*)self)->Load(0, 0, (int*)0x150d6d8);
+  ((cSpaceInv16*)self)->Load(0, 0, g_150d6d8);
   self[0xc] = 0;
   int* p = (int*)0x1483e9c;
   do {
-    FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
+    ((cCollItems16*)self)->FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
     int v = table[p[-1]];
-    if (v == 1) { unsigned long long k = FUN_00593980(at, p[0], 0); FUN_00596da0(k, 0); }
-    else if (v == 0) { unsigned long long k = FUN_00593980(at, p[0]); FUN_00596e10(k); }
+    if (v == 1) { unsigned long long k = FUN_00593980(at, p[0]); ((cCollItems16*)self)->UnlockItem(k, 0); }
+    else if (v == 0) { unsigned long long k = FUN_00593980(at, p[0]); ((cCollItems16*)self)->ResetItem(k); }
     p += 2;
   } while ((int)p < 0x1483efc);
   ((cCollectableItems16*)self)->FUN_005942e0();
   p = (int*)0x1483e9c;
   do {
-    if (table[p[-1]] == 2) { unsigned long long k = FUN_00593980(at, p[0], 0); FUN_00596da0(k, 0); }
+    if (table[p[-1]] == 2) { unsigned long long k = FUN_00593980(at, p[0]); ((cCollItems16*)self)->UnlockItem(k, 0); }
     p += 2;
   } while ((int)p < 0x1483efc);
 }
