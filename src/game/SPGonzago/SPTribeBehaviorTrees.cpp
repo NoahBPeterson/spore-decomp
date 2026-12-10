@@ -332,7 +332,7 @@ virtual void c1c();
 virtual void c20();
 virtual void c24();
 virtual void c28();
-    virtual int  v2c(float);                                     // +0x2c
+    virtual void* v2c();                                         // +0x2c  position
     int   GetDamageState();                                      // 0x008e7f80
     float GetHealthPct();                                        // 0x00bfc490
 };
@@ -366,7 +366,7 @@ virtual void d64();
 virtual void d68();
 virtual void  d6c();
 virtual void d70();
-    virtual float v74(float);                                    // +0x74
+    virtual float v74();                                         // +0x74  radius
 virtual void  d78();
 virtual void d7c();
 virtual void d80();
@@ -542,7 +542,6 @@ struct cSPCreatureCitizen : Crt {
     char    AnimationFinished(u32 id);                           // 0x00c12400
 };
 extern const u32   g_a147c220[10];      // 0x0147c220 tool-type table
-void  __cdecl FUN_00b81780(void* model);                        // 0x00b81780 MakeRandomWorldPosition
 struct MoveGoal {                                                // FUN_00c41ec0() result (flags word at +0x70)
     char mPad0[0x70];
     u32 mFlags70;                                                // +0x70
@@ -6758,20 +6757,22 @@ void __cdecl FUN_00da7330(cSPCreatureCitizen* c)
     c->FUN_c14750(0);
 }
 
-void* __cdecl FUN_00b3d350_s00da_6880(void* out, u32 v);   // 0x00b3d350 PlanetModel
+struct PlanetModel_s00da_6880 {
+    void* MakeRandomWorldPosition(void* out, void* center, float a, float b);   // 0x00b81780 (ret 16)
+};
+PlanetModel_s00da_6880* __cdecl FUN_00b3d350_s00da_6880(void);   // 0x00b3d350 PlanetModel
 
 // @ 0x00da7340
 u8 __cdecl FUN_00da7340(cSPCreatureCitizen* c)
 {
     cTribe* t = c->GetTribe();
     float f10 = t->v60();
-    float f9 = c->mSubC0.v74(f10);
-    int v = t->mCombat.v2c(f9);
+    float f9 = c->mSubC0.v74();
+    void* v = t->mCombat.v2c();
     char buf[12];
-    void* pm = FUN_00b3d350_s00da_6880(buf, v);
-    FUN_00b81780(pm);
+    FUN_00b3d350_s00da_6880()->MakeRandomWorldPosition(buf, v, f9, f10);
     c->InterruptAnimation(0x2c38d92, -1, 0);
-    float d = c->mSubC0.v74(f10);
+    float d = c->mSubC0.v74();
     c->MoveToPointAtSpeed(3, buf, d, d + d);
     MoveGoal* l = (MoveGoal*)c->mSubC0.FUN_c41ec0();
     l->mFlags70 |= 2;
