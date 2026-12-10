@@ -17,7 +17,7 @@ int   sub_704620(void*, void*);
 int   sub_704670(void*, void*);
 int   sub_7046c0(void*, void*);
 void* sub_f473a0(unsigned size, const char* name, int, int, int, int); // EA_alloc
-void  sub_b5f950(void**, void*);                                       // AutoRefCount::operator=
+struct ARefSlot { void* mp; void Assign_00b5f950(void* p); };           // 0x00b5f950 AutoRefCount::operator= (thiscall, one argument)
 
 extern int g_types[6];     // 0x140c5f4 (masked)
 
@@ -456,8 +456,10 @@ bool __stdcall FUN_00704dc0(void** out, int type, int param_3)
     default:
         return false;
     }
-    void* local = 0;
-    sub_b5f950(&local, p);
+    ARefSlot slot;
+    slot.mp = 0;
+    slot.Assign_00b5f950(p);
+    void* local = slot.mp;
     if (local != 0) {
         *out = local;
         ((void(__thiscall*)(void*))(*(void***)local)[0])(local);
