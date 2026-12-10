@@ -58,7 +58,9 @@ class cSPPlayMode : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::Mes
   // virtual ~cSPPlayMode();                                              // slot 0, (no retail slot) (declared above)
   virtual bool HandleMessage(unsigned int, void *);                      // slot 1, 0x0062b5c0
 
-  bool IsWalkTypeAnim(unsigned int);                                     // 0x00628610
+  static bool __stdcall IsWalkTypeAnim(unsigned int);                    // 0x00628610
+  int FindBabyAnimSlot(int);                                             // 0x00628720
+  unsigned char GetBabyPhotoMode(int);                                   // 0x00628750
   unsigned int GetRandomEnvironmentReactionAnim();                       // 0x006286a0
   float SetMomCelebrationAnim(bool *);                                   // 0x00628780
   float SetMomCrouchAnimation();                                         // 0x00628830

@@ -54,28 +54,6 @@ using SP::cSPPlayModeAnimLoadInfo;
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* __cdecl EAAllocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 namespace SP {
-struct ISubMode {
-    PV4 PV2 PV
-    virtual bool OnMouseUp(int a, float b, float c, int d);   // +0x1c
-    virtual bool OnMouseMove(float a, float b, int c);        // +0x20
-    virtual bool OnKeyDown(int a, int b);                     // +0x24
-    virtual bool OnKeyUp(int a, int b);                       // +0x28
-};
-}
-namespace SP {
-struct IAnimator {   // cSPPlayModeAnimation (vtable at +0)
-    PV2 PV
-    virtual float PlayAnim(unsigned creatureId, unsigned animId, int a, int b, int c);   // +0x0c
-    void ResetCurAnimWindow();    // 0x62e7a0
-    void UpdatePageCount();       // 0x62e600
-};
-}
-namespace SP {
-struct cSPPlayModeAnimation_s0062_7d50 : IAnimator {
-    char data[0x8c - 4];
-};
-}
-namespace SP {
 struct IEventInfo {
     void Fire(int arg);           // 0x59aea0 (cSPEditorAnimatedEventInfo ctor)
 };
@@ -113,11 +91,6 @@ struct tEditorState {
 };
 }
 namespace SP {
-struct cSPPlayModeUI_s0062_7d50 {
-    void* FindEditorUIWindow(unsigned id);   // 0x634e40
-};
-}
-namespace SP {
 namespace EA {
 namespace Random {
 class RandomLinearCongruential {
@@ -134,36 +107,6 @@ extern EA::Random::RandomLinearCongruential sMathRandomA;   // 0x1601760
 namespace SP {
 class cSPPlayMode_s0062_7d50 {
 public:
-    char pad0[0x0c];
-    cSPPlayModeUI_s0062_7d50* mpUI;                   // +0x0c
-    char pad1[0x4e - 0x10];
-    unsigned char mBabyPhotoMode[3];       // +0x4e
-    char pad2[0xc8 - 0x51];
-    ISubMode* mSubModes[4];                // +0xc8
-    char pad3[0x3588 - 0xd8];
-    cSPPlayModeAnimation_s0062_7d50 mAnimation;       // +0x3588
-    tEditorState* mpState;                 // +0x3614
-    char pad4[0x36d0 - 0x3618];
-    unsigned char mLevel;                  // +0x36d0
-    char pad5[3];
-    unsigned mLastEnvAnim;                 // +0x36d4
-    int mBabyAnimIds[3];                   // +0x36d8
-
-    unsigned char OnMouseUp(int a, float b, float c, int d);   // 0x628520
-    unsigned char OnMouseMove(float a, float b, int c);        // 0x628570
-    unsigned char OnKeyUp(int a, int b);                       // 0x6285c0
-    static bool __stdcall IsWalkTypeAnim(unsigned id);         // 0x628610
-    unsigned GetRandomEnvironmentReactionAnim();               // 0x6286a0
-    int FindFreeBabyAnimSlot();                                // 0x628500
-    int FindBabyAnimSlot(int id);                              // 0x628720
-    unsigned char GetBabyPhotoMode(int id);                    // 0x628750
-    float SetMomCelebrationAnim(bool* pOut);                   // 0x628780
-    float SetMomCrouchAnimation();                             // 0x628830
-    float SetBabyCrouchAnimation(unsigned creatureId);         // 0x628860
-    void SetAllBabyPhotoModes(bool b);                         // 0x6288a0
-    float GetHeightOffset();                                   // 0x628a40
-    int GetMouthPartIdx();                                     // 0x628a80
-    unsigned char OnKeyDown(int key, int flag);                // 0x628af0
     bool W628940();                                            // 0x628940
 };
 }
@@ -771,7 +714,7 @@ void __fastcall FUN_0062cb90(void* self);                                       
 
 // @ 0x00628610
 namespace SP {
-bool __stdcall cSPPlayMode_s0062_7d50::IsWalkTypeAnim(unsigned id)
+bool __stdcall cSPPlayMode::IsWalkTypeAnim(unsigned id)
 {
     switch (id) {
     case 0x44828e9:
@@ -792,7 +735,7 @@ bool __stdcall cSPPlayMode_s0062_7d50::IsWalkTypeAnim(unsigned id)
 
 // @ 0x006286a0
 namespace SP {
-unsigned cSPPlayMode_s0062_7d50::GetRandomEnvironmentReactionAnim()
+unsigned cSPPlayMode::GetRandomEnvironmentReactionAnim()
 {
     unsigned anim;
     do {
@@ -816,18 +759,18 @@ unsigned cSPPlayMode_s0062_7d50::GetRandomEnvironmentReactionAnim()
             anim = 0x44d7999;
             break;
         }
-    } while (mLastEnvAnim == anim);
-    mLastEnvAnim = anim;
+    } while (mLastEnvReactAnimID == anim);
+    mLastEnvReactAnimID = anim;
     return anim;
 }
 }  // namespace SP
 
 // @ 0x00628720
 namespace SP {
-int cSPPlayMode_s0062_7d50::FindBabyAnimSlot(int id)
+int cSPPlayMode::FindBabyAnimSlot(int id)
 {
     unsigned i = 0;
-    int* p = mBabyAnimIds;
+    unsigned* p = mBabyIDs;
     do {
         if (*p == id)
             return i;
@@ -840,13 +783,13 @@ int cSPPlayMode_s0062_7d50::FindBabyAnimSlot(int id)
 
 // @ 0x00628750
 namespace SP {
-unsigned char cSPPlayMode_s0062_7d50::GetBabyPhotoMode(int id)
+unsigned char cSPPlayMode::GetBabyPhotoMode(int id)
 {
     unsigned i = 0;
-    int* p = mBabyAnimIds;
+    unsigned* p = mBabyIDs;
     do {
         if (*p == id)
-            return mBabyPhotoMode[i];
+            return mBabyPhotoModes[i];
         ++i;
         ++p;
     } while (i < 3);
@@ -867,9 +810,9 @@ void cSPPlayMode::ClearMomStates()
 
 // @ 0x00628860
 namespace SP {
-float cSPPlayMode_s0062_7d50::SetBabyCrouchAnimation(unsigned creatureId)
+float cSPPlayMode::SetBabyCrouchAnimation(unsigned creatureId)
 {
-    return mAnimation.PlayAnim(creatureId, 0x43736cd, 0, 1, 0);
+    return mAnimation.StartNewAnimation(creatureId, 0x43736cd, false, 1, 0);
 }
 }  // namespace SP
 
