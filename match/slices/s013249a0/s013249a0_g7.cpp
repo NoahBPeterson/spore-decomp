@@ -103,16 +103,16 @@ bool ToXml_00675ca0(void* pData, const char* pName, int depth);
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 
 // 0x01325db0 callbacks.
-bool Read_00ba66b0(ISerializerReadStream* pStream, void* pData);   // savedGameVersionOnGenerate
+bool FUN_00ba66b0(ISerializerReadStream* pStream, void* pData);   // savedGameVersionOnGenerate
 bool Read_00ba9400(ISerializerReadStream* pStream, void* pData);   // buildVersionOnSave
 bool Write_00ac87c0(ISerializerWriteStream* pStream, void* pData);
-bool Write_00ac87f0(ISerializerWriteStream* pStream, void* pData);
-void ReadText_00694c80(const string8& text, void* pData);
-void WriteText_00694c10(char* pBuffer, void* pData);
-bool ToXml_00acbbc0(void* pData, const char* pName, int depth);
+bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData);
+void FUN_00694c80(const string8& text, void* pData);
+void FUN_00694c10(char* pBuffer, void* pData);
+bool FUN_00acbbc0(void* pData, const char* pName, int depth);
 bool Read_00ba9470(ISerializerReadStream* pStream, void* pData);   // buildVersionOnGenerate
-bool Read_00b26970(ISerializerReadStream* pStream, void* pData);   // timestampOn*
-bool Write_00b26990(ISerializerWriteStream* pStream, void* pData);
+bool FUN_00b26970(ISerializerReadStream* pStream, void* pData);   // timestampOn*
+bool FUN_00b26990(ISerializerWriteStream* pStream, void* pData);
 void ReadText_00c2e4e0(const string8& text, void* pData);
 bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 
@@ -126,10 +126,18 @@ struct eastl_wstring
     wchar_t* mpBegin;   // +0x0
     wchar_t* mpEnd;     // +0x4
     wchar_t* mpCap;     // +0x8
-    eastl_wstring() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCap(gEmptyString16 + 1) {}
-    ~eastl_wstring();
-    void assign(const wchar_t* pBegin, const wchar_t* pEnd);
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00423650
 };
+
+// The two function-local statics, written out: the once-guard bits and the atexit stubs
+// (the destructor thunks live elsewhere in the module and are registered by address).
+extern "C" int __cdecl atexit(void (__cdecl*)(void));   // 0x011e07ef
+void FUN_013c2f90();                                    // 0x013c2f90
+void FUN_013c2f60();                                    // 0x013c2f60
+extern eastl_wstring g_buildVersionOnSaveStr;           // 0x01689dfc
+extern unsigned int  g_buildVersionOnSaveGuard;         // 0x01689e0c
+extern eastl_wstring g_buildVersionOnGenerateStr;       // 0x01689e10
+extern unsigned int  g_buildVersionOnGenerateGuard;     // 0x01689e20
 
 // The field-name descriptor written at the end of 0x01325db0. The zeroed dwords at
 // 0x01689dd0..0x01689df0 skip 0x01689dd8, which holds the offset function (StaticOffset);
@@ -185,37 +193,49 @@ void InitSaveGameAttributes()
         AlwaysValid<uint32_t>, ToXml_00675ca0)
     ADD(cSaveGame_sAttributes, 1,
         "savedGameVersionOnGenerate", 0x3f140b7, 0,
-        Read_00ba66b0, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
+        FUN_00ba66b0, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteText_00694f00,
         AlwaysValid<uint32_t>, ToXml_00675ca0)
 
     // buildVersionOnSave: once-initialized eastl::basic_string<wchar_t> static.
     g_fieldNameZeroF4 = 0;                          // 0x01689df4
     {
         Attribute a("buildVersionOnSave", 0x3f140b8, 0x18,
-                    Read_00ba9400, Write_00ac87c0, ReadText_00694c80, WriteText_00694c10,
-                    AlwaysValid<uint32_t>, ToXml_00acbbc0);
-        static eastl_wstring s_buildVersionOnSave;  // 0x01689dfc (guard 0x01689e0c)
-        s_buildVersionOnSave.assign(gEmptyString16, gEmptyString16);
+                    Read_00ba9400, Write_00ac87c0, FUN_00694c80, FUN_00694c10,
+                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+        if (!(g_buildVersionOnSaveGuard & 1)) {
+            g_buildVersionOnSaveGuard |= 1;
+            g_buildVersionOnSaveStr.mpBegin = gEmptyString16;
+            g_buildVersionOnSaveStr.mpEnd = gEmptyString16;
+            g_buildVersionOnSaveStr.mpCap = gEmptyString16 + 1;
+            atexit(FUN_013c2f90);
+        }
+        g_buildVersionOnSaveStr.assign(gEmptyString16, gEmptyString16);
         *(Attribute*)&cSaveGame_sBuildVersionOnSave[0] = a;
     }
 
     // buildVersionOnGenerate: second once-initialized wstring static.
     {
         Attribute a("buildVersionOnGenerate", 0x3f140b9, 8,
-                    Read_00ba9470, Write_00ac87c0, ReadText_00694c80, WriteText_00694c10,
-                    AlwaysValid<uint32_t>, ToXml_00acbbc0);
-        static eastl_wstring s_buildVersionOnGenerate;  // 0x01689e10 (guard 0x01689e20)
-        s_buildVersionOnGenerate.assign(gEmptyString16, gEmptyString16);
+                    Read_00ba9470, Write_00ac87c0, FUN_00694c80, FUN_00694c10,
+                    AlwaysValid<uint32_t>, FUN_00acbbc0);
+        if (!(g_buildVersionOnGenerateGuard & 1)) {
+            g_buildVersionOnGenerateGuard |= 1;
+            g_buildVersionOnGenerateStr.mpBegin = gEmptyString16;
+            g_buildVersionOnGenerateStr.mpEnd = gEmptyString16;
+            g_buildVersionOnGenerateStr.mpCap = gEmptyString16 + 1;
+            atexit(FUN_013c2f60);
+        }
+        g_buildVersionOnGenerateStr.assign(gEmptyString16, gEmptyString16);
         *(Attribute*)&cSaveGame_sBuildVersionOnGenerate[0] = a;
     }
 
     ADD(cSaveGame_sTimestampOnSave, 0,
         "timestampOnSave", 0x3f140ba, 0x4c,
-        Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
+        FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
         AlwaysValid<uint32_t>, ToXml_00ac8050)
     ADD(cSaveGame_sTimestampOnGenerate, 0,
         "timestampOnGenerate", 0x3f140bb, 0x28,
-        Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
+        FUN_00b26970, FUN_00b26990, ReadText_00c2e4e0, WriteText_00692fb0,
         AlwaysValid<uint32_t>, ToXml_00ac8050)
 
     g_fieldNameZerosLo[0] = 0;                      // 0x01689dd0
