@@ -80,7 +80,7 @@ struct ToolMgr_s00c3_b5c0 {
     void UseToolStop(void* pTool);                          // 0x0104fa90 (ret 4)
 };
 ToolMgr_s00c3_b5c0* __cdecl FUN_00b3d390();   // 0x00b3d390 ToolManager(): returns [0x167eb08]
-void* __cdecl FUN_00801920(void*);          // 0x00801920 (this+0x48)
+struct Fn801920 { void* __thiscall f(); };    // 0x00801920 field getter (this in ecx)
 int   __cdecl FUN_00c8b520(void*);          // 0x00c8b520 (bool)
 float __cdecl FUN_01017030(int);            // 0x01017030
 float __cdecl FUN_01017070(int);            // 0x01017070
@@ -116,7 +116,7 @@ struct Fn692F90 { void  __thiscall f(void*, void*, int); };          // 0x00692f
 struct Fn695960 { int   __thiscall f(void*); };      // 0x00695960 cVarListSerializer::GetFields (ret 4)
 struct Fn6A08B0 { int   __cdecl f(void*, int, int*, float**); };     // 0x006a08b0 GetPropertyAsFloatArray
 int __cdecl FUN_6a08b0(void* pList, int id, int* pCount, float** pArray);  // 0x006a08b0
-struct Fn571DB0 { void  __thiscall f(void*, void*, void*, void*, void*); };  // 0x00571db0 RemoveHandler
+void __cdecl RemoveHandler(void*, void*, void*, void*, void*);  // 0x00571db0 Messaging::RemoveHandler (cdecl, pops 0)
 
 // ---------------------------------------------------------------- app / camera chain
 struct cViewer { void __thiscall GetCameraLocationInfo(Vector3* out, void*, void*, void*); };  // 0x7c3d30
@@ -617,7 +617,7 @@ float cSPGameDataUFO::GetScale()
             return pTuning->mMaxUFODamagePush;           // +0x124
         int arch = (int)IsArchivedState();
         if (arch != 0) {
-            int v = (int)FUN_00c8b520(FUN_00801920((void*)arch));
+            int v = (int)FUN_00c8b520(((Fn801920*)arch)->f());
             if (v == 0)
                 return pTuning->mUFODamageVelocityDecayRate;   // +0x128
         }
@@ -953,7 +953,7 @@ void cSPGameDataUFO::Destroy()
         void* c = (void*)md810;
         void* d = (void*)md814;
         mp804 = 0;
-        ((Fn571DB0*)this)->f(pHandler, a, b, c, d);
+        RemoveHandler(pHandler, a, b, c, d);
     }
     if (mp800 != 0)
         ((IRefObject*)mp800)->Release();

@@ -226,6 +226,22 @@ struct F_c35d40 { bool __thiscall f(); };
 struct F_ba3f90 { int __thiscall f(void*, CB*, unsigned int); };
 struct F_b48770 { void __thiscall f(CB*, int); };
 
+// thiscall stand-ins (this in ecx); the name carries the address
+struct F_bc9cc0 { void __thiscall f(float); };                 // 0x00bc9cc0 (this = mp_1624), ret 4
+struct F_c09410 { void __thiscall f(float); };                 // 0x00c09410, ret 4
+struct F_c05810 { void __thiscall f(float); };                 // 0x00c05810, ret 4
+struct F_c03ec0 { void __thiscall f(float); };                 // 0x00c03ec0, ret 4
+struct F_c1cdd0 { void __thiscall f(unsigned int); };          // 0x00c1cdd0, ret 4
+struct F_c1aad0 { void __thiscall f(unsigned int); };          // 0x00c1aad0, ret 4
+struct F_c05a80 { void __thiscall f(float); };                 // 0x00c05a80, ret 4
+struct F_c14750 { void __thiscall f(int); };                   // 0x00c14750, ret 4
+struct F_c0d0c0 { void __thiscall f(unsigned int, char); };    // 0x00c0d0c0, ret 8
+struct F_b18590 { bool __thiscall f(void*); };                 // 0x00b18590 (this = creature), ret 4
+struct F_cee3d0 { bool __thiscall f(void*); };                 // 0x00cee3d0 (this = creature+0x34), ret 4
+struct F_c448a0 { bool __thiscall f(void*); };                 // 0x00c448a0 (this = creature+0xc0), ret 4
+struct F_bfc4a0 { bool __thiscall f(void*); };                 // 0x00bfc4a0 (this = creature+0x5a8), ret 4
+struct F_bc9a80 { bool __thiscall f(void*); };                 // 0x00bc9a80 (this = creature+0xb4c object), ret 4
+
 // generic accessor callees
 int  __fastcall FUN_00b3d4c0(CB*);
 void* __fastcall FUN_00b3d310(CB*);
@@ -234,24 +250,10 @@ bool __fastcall FUN_00c0e420(CB*);
 int  __fastcall FUN_00a02ba0(void*);
 bool __fastcall FUN_00c0bb90(CB*);
 extern "C" {
-void  __cdecl FUN_00bc9cc0(void*, float);
 void  __fastcall FUN_00c050b0(CB*);
-void  __fastcall FUN_00c09410(CB*, float);
 void  __fastcall FUN_00c03f90(CB*);
-void  __fastcall FUN_00c05810(CB*, float);
-void  __fastcall FUN_00c03ec0(CB*, float);
-void  __fastcall FUN_00c1cdd0(CB*, unsigned int);
-void  __fastcall FUN_00c1aad0(CB*, unsigned int);
-void  __fastcall FUN_00c05a80(CB*, float);
-void  __fastcall FUN_00c14750(CB*, int);
 int   __cdecl FUN_00d998f0(void*);
 float __fastcall FUN_00bfc490(void*);
-void  __fastcall FUN_00c0d0c0(CB*, int, int);
-bool  __cdecl FUN_00b18590(CB*, void*);
-bool  __cdecl FUN_00cee3d0(void*, void*);
-bool  __cdecl FUN_00c448a0(void*, void*);
-bool  __cdecl FUN_00bfc4a0(void*, void*);
-bool  __cdecl FUN_00bc9a80(void*, void*);
 void  __fastcall FUN_00ae6670(RefHolder*);
 }
 
@@ -277,10 +279,10 @@ void Simulator::cCreatureBase::Update(unsigned int delta)
   (*(void (__thiscall**)(CB*, int))(*(void***)this)[0xac / 4])(this, 0);
 
   if (((this->mGeneralFlags >> 9) & 1) == 0 && this->m_eac == 2)
-    FUN_00c0d0c0(this, 1, FUN_00c0bb90(this));
+    ((F_c0d0c0*)this)->f(1, FUN_00c0bb90(this));
 
   if (!this->mbDead) {
-    FUN_00bc9cc0(this->mp_1624, dt);
+    ((F_bc9cc0*)this->mp_1624)->f(dt);
     (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x88 / 4])(this, dt);
   }
 
@@ -291,7 +293,7 @@ void Simulator::cCreatureBase::Update(unsigned int delta)
     FUN_00c050b0(this);
 
   if (((this->mGeneralFlags >> 9) & 1) == 0)
-    FUN_00c09410(this, dt);
+    ((F_c09410*)this)->f(dt);
 
   if ((*(bool (__thiscall**)(CB*))(*(void***)this)[0x2c / 4])(this))
     return;
@@ -302,20 +304,20 @@ void Simulator::cCreatureBase::Update(unsigned int delta)
   if (FUN_008e7f80((char*)this + 0x5a8) == 2) {
     this->m_b80 = 0.0f;
   } else {
-    FUN_00c05810(this, dt);
+    ((F_c05810*)this)->f(dt);
     if (!this->mbDead && FUN_00c0e420(this) && this->mpAnimCreature != 0 &&
         FUN_00a02ba0(this->mpAnimCreature) < 1)
-      FUN_00c14750(this, 0);
+      ((F_c14750*)this)->f(0);
   }
 
   (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x70 / 4])(this, dt);
   if (((this->mGeneralFlags >> 9) & 1) != 0)
-    FUN_00c03ec0(this, dt);
+    ((F_c03ec0*)this)->f(dt);
   (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x64 / 4])(this, dt);
   (*(void (__thiscall**)(CB*, float))(*(void***)this)[0x68 / 4])(this, dt);
-  FUN_00c1cdd0(this, delta);
-  FUN_00c1aad0(this, delta);
-  FUN_00c05a80(this, dt);
+  ((F_c1cdd0*)this)->f(delta);
+  ((F_c1aad0*)this)->f(delta);
+  ((F_c05a80*)this)->f(dt);
   (*(void (__thiscall**)(CB*, unsigned int))(*(void***)this)[0x6c / 4])(this, delta);
 
   if (this->m_169c != 0.0f) {
@@ -756,13 +758,13 @@ bool SP::cSPCreatureBase::Write(void* stream) const
   unsigned int sig = 0xce9f6639;
   WriteUint32(s, &sig, 1, 0);
 
-  bool ok = FUN_00b18590(self, stream);
+  bool ok = ((F_b18590*)self)->f(stream);
   if (ok)
-    ok = FUN_00cee3d0((char*)self + 0x34, stream);
+    ok = ((F_cee3d0*)((char*)self + 0x34))->f(stream);
   if (ok)
-    ok = FUN_00c448a0((char*)self + 0xc0, stream);
+    ok = ((F_c448a0*)((char*)self + 0xc0))->f(stream);
   if (ok)
-    FUN_00bfc4a0((char*)self + 0x5a8, stream);
+    ((F_bfc4a0*)((char*)self + 0x5a8))->f(stream);
 
   inner = (*(void* (__thiscall**)(void*))(*(void***)stream)[0x20 / 4])(stream);
   s = (*(void* (__thiscall**)(void*))(*(void***)inner)[0x18 / 4])(inner);
@@ -786,7 +788,7 @@ bool SP::cSPCreatureBase::Write(void* stream) const
     }
   }
 
-  FUN_00bc9a80(*(void**)((char*)self + 0xb4c), stream);
+  ((F_bc9a80*)*(void**)((char*)self + 0xb4c))->f(stream);
 
   SP::cVarListSerializer serializer(self, (SP::cDataSerializerGeneric*)g_1571798, 0x1a80d26);
   serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);

@@ -65,10 +65,10 @@ float*   SP_Matrix3FromFacingAndUp(float* out, float* v);               // 0x006
 void     FUN_00bff2d0(void* self, uint32_t id, uint32_t mode);          // 0x00bff2d0, thiscall
 void     FUN_00bfe450(void* self, uint32_t id, void* p);                // 0x00bfe450, thiscall
 void*    FUN_00ae3350(void* p);                                         // 0x00ae3350, cdecl
-int      FUN_00c70e00(void* planet);                                    // 0x00c70e00, thiscall
+struct PlanetRef { int FUN_00c70e00(); };                               // 0x00c70e00, thiscall (this = planet)
 int      FUN_00b1f9d0(void* noun);                                      // 0x00b1f9d0, thiscall
 void*    FUN_00b25fb0(void* noun);                                      // 0x00b25fb0, thiscall
-void     FUN_00d06270(void* mgr, uint32_t a, uint32_t b, uint32_t c, float d);   // thiscall, ret 0x10
+struct RelationshipMgr { void FUN_00d06270(uint32_t a, uint32_t b, uint32_t c, float d); };   // 0x00d06270 thiscall, ret 0x10
 uint64_t FUN_00b316c0(void* gtm);                                       // thiscall
 void*    FUN_00dd8640_log(void* log, uint32_t a, uint32_t b, void* c, uint32_t d, uint32_t e);   // thiscall, ret 0x18
 
@@ -100,7 +100,7 @@ void Simulator_ISS::func18h(float dt, uint32_t id, int kind, uint32_t p5, void* 
     }
     if (SP_GetCurrentGameMode() == 0x1654c05) {
         void* planet = SP_GetActivePlanet();
-        if (FUN_00c70e00(planet) != 4) {
+        if (((PlanetRef*)planet)->FUN_00c70e00() != 4) {
             return;
         }
         if (id == SP_GetPlayerEmpireID()) {
@@ -111,12 +111,13 @@ void Simulator_ISS::func18h(float dt, uint32_t id, int kind, uint32_t p5, void* 
         return;
     }
     if (SP_GetCurrentGameMode() != 0x1654c04) {
-        goto LAB_00c00107;
+        (void)dt;
+        return;
     }
     if (id != 0xffffffff) {
         if (kind == 3) {
             void* mgr = SP_RelationshipManager();
-            FUN_00d06270(mgr, ((FnU32)VT(a, 0x4c))(a), id, 0x526e504, 1.0f);
+            ((RelationshipMgr*)mgr)->FUN_00d06270(((FnU32)VT(a, 0x4c))(a), id, 0x526e504, 1.0f);
             if (pT != 0) {
                 void* d = self - 0xd4;
                 if (((FnBool)VT(d, 0x48))(d)) {
@@ -134,10 +135,9 @@ void Simulator_ISS::func18h(float dt, uint32_t id, int kind, uint32_t p5, void* 
             }
         } else {
             void* mgr = SP_RelationshipManager();
-            FUN_00d06270(mgr, ((FnU32)VT(a, 0x4c))(a), id, 0x526e501, 1.0f);
+            ((RelationshipMgr*)mgr)->FUN_00d06270(((FnU32)VT(a, 0x4c))(a), id, 0x526e501, 1.0f);
         }
     }
-LAB_00c00107:
     (void)dt;
     return;
 }

@@ -275,7 +275,7 @@ struct cVarListSerializer {
 };
 
 struct cStarManager {
-    U32 __thiscall GetBannerId();                                          // 0x00ba6d80
+    U32 __thiscall GetBannerId(U32 list);                                  // 0x00ba6d80 ret 4
     cPlanet* __thiscall GetEmpireByID(U32 id);                             // 0x00ba9370
 };
 struct cNounManagerForUFO {
@@ -283,7 +283,6 @@ struct cNounManagerForUFO {
 };
 
 cStarManager* __cdecl GetStarManager(); // 0x00b3d2a0
-cStarManager* __cdecl StarManager(U32 at);                                 // 0x00b3d2a0
 U32 __cdecl MessageServerRaw();                                            // 0x0067dcc0
 cNounManagerForUFO* __cdecl NounManager();                                 // 0x00b3d300
 U32 __cdecl GameTimeManager();                                             // 0x00b3d380
@@ -373,11 +372,11 @@ bool cSPGameDataUFO::Read(void* pRawStream)
         bOk = false;
 
     if (g_pBannerListB != 0)
-        mInt7b0 = StarManager(g_pBannerListB)->GetBannerId();
+        mInt7b0 = GetStarManager()->GetBannerId(g_pBannerListB);
     else
         mInt7b0 = 0;
     if (g_pBannerListA != 0)
-        mInt764 = StarManager(g_pBannerListA)->GetBannerId();
+        mInt764 = GetStarManager()->GetBannerId(g_pBannerListA);
     else
         mInt764 = 0;
     cSPGameDataUFO_SetDesiredModel(this, &mDesiredModelKey, true);
