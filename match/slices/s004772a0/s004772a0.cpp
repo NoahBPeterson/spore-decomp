@@ -49,4 +49,3 @@ int D_004772a0::FUN_004772a0(int a4, int a8)
     *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4 >> 4 << 4));
     return a4;
 }
-
