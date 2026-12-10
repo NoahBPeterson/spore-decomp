@@ -6,10 +6,6 @@
                receiver is resolved wrongly). flags /O2 /MD /Gy /TP /arch:SSE
 01021110   89  planet float-order comparator: approximate; the two FUN_00c70f90
                calls are written as int casts rather than x87 floats.
-01021260  size  GetActivePlanet: approximate; the AutoRefCount cleanup block the [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
-               original emits (dead) is omitted.
-010212a0   63  GetActivePlanetRecord: approximate; same dropped AutoRefCount [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
-               cleanup block. flags /O2 /MD /Gy /TP /arch:SSE
 01021300   77  GetPlayerEmpire: approximate; the StarManager vtable call is [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 target, ret#4 esi, ret#4 edi]
                written as a slot-0 call rather than GetEmpireByID.
                refcount addref/release helpers match but the loop schedule does not.
@@ -17,8 +13,6 @@
 010215e0  167  sift-up: approximate; the parent walk and addref/release order differ.
 010216a0   86  swap two AutoRefCounts: approximate; the temporary addref schedule
                differs. flags /O2 /MD /Gy /TP /arch:SSE
-01021740  size  model/hologram update: approximate; only the guard is implemented.
-010219b0  231  activate-planet + background records: approximate.
 01021ab0  174  RemovePlayerColony: approximate; the vector scan is present but the
                release/achievement tail differs. flags /O2 /MD /Gy /TP /arch:SSE
 01021b70    9  message handler: complete but difftest FAILs the return value.

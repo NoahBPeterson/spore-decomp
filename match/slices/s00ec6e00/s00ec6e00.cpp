@@ -37,7 +37,7 @@ void  __cdecl FUN_00806aa0(void*, void*, int);          // 0x00806aa0
 int   __cdecl FUN_00ec6b20(int*, int);                  // 0x00ec6b20
 int   __cdecl FUN_00ec6a00(void*);                      // 0x00ec6a00
 int   __cdecl FUN_00ec6940(float*, float);              // 0x00ec6940
-void  __cdecl FUN_008d2f30(void*, void*);               // 0x008d2f30
+void  __cdecl FUN_008d2f30(int*, int*);               // 0x008d2f30
 bool  __cdecl FUN_00809970(void);                       // 0x00809970
 bool  __cdecl FUN_008053b0(void);                       // 0x008053b0
 bool  __fastcall FUN_00f25730(void* self);              // 0x00f25730
@@ -68,6 +68,10 @@ struct VecCore_00ec7ca0 {
 struct VecObjTyped_00ec7ca0 { int field0; VecCore_00ec7ca0 core; };
 int*  __fastcall FUN_0041ea00(void* self);               // 0x0041ea00 (thiscall: value accessor)
 void  __cdecl FUN_00f47380(void*);                       // 0x00f47380 (operator delete)
+struct LayerMgr_00ec73c0 {
+    void __thiscall SetHighlight(void* win, bool a, bool b);   // 0x0080d710 (ret 12)
+};
+LayerMgr_00ec73c0* __cdecl SP_LayerManager_00ec73c0();         // 0x0067cad0
 struct ILayout {
     void* FindWindowByID(unsigned, int);   // 0x008105b0 (thiscall: this=[g])
 };
@@ -97,7 +101,7 @@ struct CellUIState {
     int        pad_00[1];
     CellEntry  entries[10]; // +0x04
     int        count;       // +0x144
-    int        pad_148;
+    CellEntry* selected;    // +0x148
     CellEntry* current;     // +0x14c
     int        posX;        // +0x150
     int        posY;        // +0x154
@@ -308,18 +312,30 @@ void FUN_00ec7320(int* param_1)
 // @ 0x00ec73c0
 bool FUN_00ec73c0(int param_1)
 {
-    char* g = (char*)*g_16c7584;
-    char* esi = g + 4;
+    CellUIState* s = (CellUIState*)g_16c7584;
+    CellEntry* e = &s->entries[0];
     int i = 0;
-    while (!(esi[0] != 0 && *(int*)(esi + 4) == param_1)) {
+    for (;;) {
+        if (e->used != 0 && (int)e->window == param_1)
+            break;
         ++i;
-        esi += 0x20;
-        if (i > 9)
-            return false;
-    }
-    (void)param_1;
-    if (esi == g + 0x14c)
+        ++e;
+        if (i < 10)
+            continue;
         return false;
+    }
+    if (e == s->current)
+        return false;
+    UIObject* w = (UIObject*)e->window;
+    UIObject* r = (UIObject*)((FV_1)w->vt[0x10 / 4])(w);
+    ((void(__thiscall*)(void*, void*))r->vt[0xe8 / 4])(r, e->window);
+    SP_LayerManager_00ec73c0()->SetHighlight(e->window, 1, 1);
+    UIObject* big = (UIObject*)((ILayout*)*g_16c7584)->FindWindowByID(0x08de6960u, 1);
+    big->SetVisible(0x400, 0);
+    FUN_008d2f30(&((CellUIState*)g_16c7584)->posX, &((CellUIState*)g_16c7584)->posY);
+    if (((CellUIState*)g_16c7584)->current != 0)
+        ((UIObject*)((CellUIState*)g_16c7584)->current->window)->SetVisible(1, 0);
+    ((CellUIState*)g_16c7584)->selected = e;
     return true;
 }
 
@@ -473,11 +489,12 @@ void FUN_00ec7770(void* menu, UIObject* win, void* resource, int mode, const wch
 
 // ---------------------------------------------------------------- 0x00ec78e0
 // @ 0x00ec78e0
-void FUN_00ec78e0(int param_1, int param_2)
+void FUN_00ec78e0(void* menu, int id, int mode)
 {
-    char* w = (char*)((ILayout*)*g_16c7584)->FindWindowByID(param_2, 1);
-    (void)w;
-    (void)param_1;
+    UIObject* w = (UIObject*)((ILayout*)*g_16c7584)->FindWindowByID(id, 1);
+    UIObject* panel = (UIObject*)w->FindChild(0xcdfb1002u, 0);
+    UIObject* sub = (UIObject*)w->FindChild(0xcdfb1003u, 0);
+    FUN_00ec7770(menu, panel, 0, mode, (const wchar_t*)sub->GetText());
 }
 
 // ---------------------------------------------------------------- 0x00ec7950
@@ -566,7 +583,7 @@ void FUN_00ec7b90(void* owner, int* desc)
     }
     int sel = (kind == 1 || kind == 3 || kind == 8) ? 1 : 0;
     int id = FUN_00ec6b20(desc, sel);
-    FUN_00ec78e0((int)owner, id);
+    FUN_00ec78e0(owner, id, 0);
 }
 
 // ---------------------------------------------------------------- 0x00ec7ca0

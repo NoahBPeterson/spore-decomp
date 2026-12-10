@@ -13,3 +13,4 @@ slices/s00feff80/s00feff80.cpp  ?RemoveTurret@cCityData@SP@@QAEXXZ  00ff07e0  /O
 slices/s00feff80/s00feff80.cpp  ?GetNumBuildings@cCityData@SP@@QBEHXZ  00ff0870  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00feff80/s00feff80.cpp  ?Init@cSpatialSnapshot@SP@@QAEPAV12@PAVcNoun@2@@Z  00ff0db0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00feff80/s00feff80.cpp  ?Set@cSpatialSnapshot@SP@@QAEAAV12@PBUcVector3@2@HH@Z  00ff0df0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
+slices/s00feff80/s00feff80.cpp  ?CopyTerrainKeys@cCivData@SP@@QAEXXZ  00ff0940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -8,8 +8,17 @@ typedef unsigned int   uint;
 typedef unsigned char  uint8_t;
 typedef unsigned long long uint64_t;
 
-struct Sub { void assign(Sub* other); };          // 0x00473500
-struct Elem34 { float f; int d[12]; };            // 0x34
+struct Sub {                                       // 0x14-byte vector<Pod12>
+    char d[0x14];
+    Sub& operator=(const Sub& other);              // 0x00473500
+};
+struct Elem34 {                                    // 0x34
+    float f;
+    int a, b, c;
+    int e0, e1, e2;
+    Sub sub;                                       // +0x1c
+    int tail;                                      // +0x30
+};
 struct BuildData {                                 // 0x38, scalar fields (no /GS buffer)
     int  f00, f04, f08, f0c;
     int  f10, f14, f18;
