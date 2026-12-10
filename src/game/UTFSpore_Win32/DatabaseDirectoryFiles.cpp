@@ -335,7 +335,7 @@ public:
     bool Close();                                                                                    // 0x008d72f0
     bool DeleteRecord(const Key& key);                                                               // 0x008d7350
     void DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, ListAnchor* pList); // 0x008d7610
-    bool AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pChanged);  // 0x008d77a0
+    int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pChanged);  // 0x008d77a0
     int  UpdateAllRecordData(int nFlags);                                                            // 0x008d7960
     int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
     bool OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6); // 0x008d7cb0
@@ -1281,7 +1281,7 @@ void DatabaseDirectoryFiles::DoCreateNode(const Key* pKey, const wchar_t* pName,
 
 // @ 0x008d77a0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles::AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pChanged)
+int DatabaseDirectoryFiles::AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pChanged)
 {
     wchar_t directory[260];
     wchar_t fullPath[260];
