@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
@@ -247,6 +245,7 @@ public:
 // ---- items of slice s00e36150 end
 
 // ---- items of slice s00e36ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*  __cdecl SP_WindowManager();                          // 0x0067caa0
 extern "C" long long __stdcall allmul(long long a, long long b);     // 0x011e0a90
 extern "C" unsigned long long __stdcall aulldiv(unsigned long long a,
                                                 unsigned long long b); // 0x011e0970
@@ -505,7 +504,7 @@ static inline bool TimelineKeyValid(int k)
 static float cSPUITimeline_GetScreenWidth();
 static float cSPUITimeline_GetScreenWidth()
 {
-    int* p = (int*)SP::WindowManager();
+    int* p = (int*)SP_WindowManager();
     p = (int*)((int (__thiscall*)(int*))(*(void**)(*p + 4)))(p);
     float* r = (float*)((float* (__thiscall*)(int*))(*(void**)(*p + 0x38)))(p);
     return r[2] - r[0];
@@ -718,6 +717,7 @@ struct Pool;
 cSPUILayout_s00e3_8ce0* __cdecl FUN_0067de90_s00e3_8ce0();          // 0x0067de90 - active layout
 void*        __cdecl FUN_0067cb30();          // 0x0067cb30
 void*        __cdecl SP_GetCurrentGameMode_s00e3_8ce0(); // 0x00b5b800
+void*        __cdecl SP_GameTimeManager();    // 0x00b3d380
 void*        __cdecl SPUIHelpers_GetMainWindowArea(void* out); // 0x00805ea0
 float        __cdecl SPUIHelpers_GetElapsedSeconds(float a, s32 b, void* c, s32 d); // 0x00805080
 float        __cdecl RandomFloatRange(float lo, float hi);     // 0x00572a10
@@ -832,7 +832,7 @@ struct Rand {
 #define G_LAST_RANDOM   (*(u32*)0x016acc60)
 static u32 NowMs(void)
 {
-  GameTimeMgr* m = (GameTimeMgr*)SP::GameTimeManager();
+  GameTimeMgr* m = (GameTimeMgr*)SP_GameTimeManager();
   u64_s00e3_8ce0 t = m->GetTicks();
   return (u32)(t / 1000);
 }
@@ -1159,6 +1159,7 @@ void  FUN_00677360(int);                                    // 0x00677360
 void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
 float* FUN_00e3a000(void*, Vector2*, Vector2*, Vector2*, Vector2*, float); // 0x00e3a000
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
+void* SP_MessageServer();                                   // 0x0067dcc0
 void* FUN_0067de90();                                       // 0x0067de90
 void  SP_cTelemetry_Reset(void*);                           // 0x007ebb60
 void  eastl_rbtree_DoNukeSubtree(unsigned int);             // 0x009a9600
@@ -1978,6 +1979,7 @@ struct cSPUILayoutManager_s00e3_eca0 {
     void PreloadModelBounds();
 };
 struct ModelHash;
+void*    EA_ResourceMan_GetManager();                             // 0x0067dcd0
 PropertyManager* SP_PropertyManager();                            // 0x0067de30
 bool     SP_GetPropertyAsKeyInstance(Property* pProp, uint32_t prop,
                                      uint32_t* pOut);             // 0x006a12a0
@@ -2656,9 +2658,11 @@ extern "C" void __cdecl EA_Messaging_RemoveHandler(void* server, void* a, void* 
 extern char gVt_1481eb4[], gVt_1481e98[], gVt_1481e48[], gVt_1481e44[], gVt_1481e2c[];
 extern char gVt_13eb938[], gVt_13eb394[];
 extern "C" void* __cdecl GetPlayerEmpire();                                          // 0x01021300
+extern "C" void* __cdecl ResourceMan_GetManager();                                   // 0x0067dcd0
 extern "C" void* __cdecl MsgServer();                                                // 0x0067dcc0
 extern "C" void* __cdecl FUN_0067de40();                                             // 0x0067de40
 extern "C" void* __cdecl FUN_0067cab0();                                             // 0x0067cab0
+extern "C" void* __cdecl GameTimeManager();                                          // 0x00b3d380
 bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
 extern "C" void  __cdecl FUN_00e3b0f0(void* pThis);                                  // 0x00e3b0f0
 extern "C" void  __cdecl FUN_00e3b180(void* pThis);                                  // 0x00e3b180
@@ -3416,7 +3420,7 @@ void cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, flo
         int   i17;
         float f18, f19;
     } st;
-    extern float _HK_REAL_ONE;
+    static const float _HK_REAL_ONE = 1.0f;
     st.f0  = a;
     st.f1  = b;
     st.i2  = -1;
@@ -5066,7 +5070,7 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
             float uStack_70 = r[0], fStack_6cb = r[1];
             float fStack_4c = fVar10b / DAT_016acecc;
 
-            void* wm = SP::WindowManager();
+            void* wm = SP_WindowManager();
             wm = (void*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)wm)[4 / 4])(wm);
             float* pf2 = (float*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)wm)[0x38 / 4])(wm);
             if (fStack_48 < (pf2[2] - pf2[0]) * local_54)
@@ -5120,7 +5124,7 @@ void FUN_00e3c6f0(char param_1, unsigned int param_2)
         msg.mData0 = param_1 != 0;
         msg.mF38 = 0;
         msg.mData1 = param_2;
-        ((MsgServer_e3c6f0*)SP::MessageServer())->PostMessage(0x06256b62u, &msg, target);
+        ((MsgServer_e3c6f0*)SP_MessageServer())->PostMessage(0x06256b62u, &msg, target);
         msg.Destruct();
     }
 }
@@ -5267,7 +5271,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             ak.mGroup    = gKeyA_15accc8 ? gKeyA_15accd0 : gKeyB_15accdc;
 
             void* hRes = 0;
-            IResourceManager* pMan = (IResourceManager*)SP::ResourceManager();
+            IResourceManager* pMan = (IResourceManager*)ResourceMan_GetManager();
             if (hRes) { void* p = hRes; hRes = 0; ((AssetMeta*)p)->Release(); }
             pMan->Find(&ak, &hRes, 0, 0, 0, 0);
 
@@ -5345,7 +5349,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)MsgServer();
         pMsg->Post(0x490a868, (void*)&pKey, 0);
         if (bFlag) {
-            void* pGT = SP::GameTimeManager();
+            void* pGT = GameTimeManager();
             IncPauseGate(pGT, 0x4bf38a7);
         }
     } else {
@@ -5355,7 +5359,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
         if (mb48c)
             FUN_00e3b180(this);
         if (bFlag) {
-            void* pGT = SP::GameTimeManager();
+            void* pGT = GameTimeManager();
             DecPauseGate(pGT, 0x4bf38a7);
         }
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)MsgServer();
@@ -5413,7 +5417,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
         ak.mType     = 0x30bdee3;
         ak.mGroup    = v1e4;
         void* hRes = 0;
-        IResourceManager* pMan = (IResourceManager*)SP::ResourceManager();
+        IResourceManager* pMan = (IResourceManager*)ResourceMan_GetManager();
         if (hRes) {
             void* pOld = hRes;
             hRes = 0;
@@ -5637,7 +5641,7 @@ void cSPUILayoutManager_s00e3_eca0::PreloadModelBounds()
     KeyVector12  models  = { 0, 0, 0 };
     ResourceKey_s00e3_eca0  listKey = { 0x013f662c, 0x00b1b104, 0xe1d7164f };
 
-    ((ModelManager*)SP::ResourceManager())->GetModels(&models, &listKey, 0);
+    ((ModelManager*)EA_ResourceMan_GetManager())->GetModels(&models, &listKey, 0);
 
     ResetTree(m_worlds);
     ResetTree(m_bounds);

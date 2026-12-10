@@ -16,8 +16,6 @@ extern "C" char g_146c8f0[];
 extern "C" char g_1573a60[];
 extern "C" char g_157a1f8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
@@ -41,7 +39,7 @@ extern float g_kFive;            // 0x01486110   5.0
 extern float g_kTen;             // 0x01473c70   10.0
 extern float g_kTwentyFive;      // 0x013ebc5c   25.0
 extern float g_kFifty;           // 0x013f1cac   50.0
-extern float g_kOne;             // 0x01485720   1.0
+static const float g_kOne = 1.0f;             // 0x01485720   1.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
@@ -87,7 +85,6 @@ extern float g_kFive;            // 0x01486110   5.0
 extern float g_kTen;             // 0x01473c70   10.0
 extern float g_kTwentyFive;      // 0x013ebc5c   25.0
 extern float g_kFifty;           // 0x013f1cac   50.0
-extern float g_kOne;             // 0x01485720   1.0
 extern float g_f168df38;         // 0x0168df38
 extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
@@ -115,6 +112,7 @@ extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
 uint32_t __cdecl FUN_01021090();                     // 0x01021090 (GetPlayerEmpireID)
+void*   __cdecl FUN_0067dcc0();                      // 0x0067dcc0 (MessageServer)
 uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
 uint32_t __cdecl FUN_00b3d2b0();                     // 0x00b3d2b0
 uint32_t __cdecl FUN_00b3d300();                     // 0x00b3d300 (NounManager)
@@ -123,6 +121,7 @@ uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
 uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
+void*    __cdecl FUN_0067ddd0();                      // 0x0067ddd0 (EffectsManagerPtr)
 void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
 class cEmpire {
 public:
@@ -463,6 +462,7 @@ u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
+void*  __cdecl FUN_00b3d240();                 // 0x00b3d240
 void   __cdecl FUN_00cd7d10();
 void   __cdecl FUN_00d3d420();
 void   __cdecl FUN_00ace0f0();
@@ -491,7 +491,7 @@ struct EffectC {
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gF_13ec488;   // 0x013ec488  0.5f
-extern float gF_1485720;   // 0x01485720  1.0f
+static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float gF_13eb1bc;   // 0x013eb1bc  -1.0f
 extern void* g_168e568;    // 0x0168e568
 extern int   g_168e56c;    // 0x0168e56c
@@ -765,7 +765,7 @@ bool cEmpire::Remove(void* planet)
         typedef uint32_t (__cdecl* FnSM)(uint32_t, uint32_t);
         uint32_t sm = ((FnSM)FUN_00b3d2a0)(mEmpireId, 0);
         FUN_00baf630(sm);
-        MsgSrv* ms = (MsgSrv*)SP::MessageServer();
+        MsgSrv* ms = (MsgSrv*)FUN_0067dcc0();
         ms->Emit4(0x43f2586, 0, 0, 0);
     }
 
@@ -777,7 +777,7 @@ bool cEmpire::Remove(void* planet)
         {
             if (mAlliesBegin[k] == pid)
             {
-                MsgSrv* ms = (MsgSrv*)SP::MessageServer();
+                MsgSrv* ms = (MsgSrv*)FUN_0067dcc0();
                 ms->Emit4(0x43f2585, 0, 0, 0);
                 break;
             }
@@ -1120,7 +1120,7 @@ void FF360F0::Push()
 void FUN_00c36300(void* self)
 {
     void* held = 0;
-    EffMgr* em = (EffMgr*)SP::EffectsManager();
+    EffMgr* em = (EffMgr*)FUN_0067ddd0();
     if (held)
     {
         void* p = held;
@@ -1404,7 +1404,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       PtrVec vec;
       vec.mBegin = buf;
       vec.mEnd = buf;
-      void** mgr = (void**)SP::GameViewManager();
+      void** mgr = (void**)FUN_00b3d240();
       void* h = ((TFmix)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco, radius, &vec,
                                                              0, (void*)&FUN_00c36870, (void*)obj);
       ((TFv1)((void**)*mgr)[0x48 / 4])(mgr, (u32)h);

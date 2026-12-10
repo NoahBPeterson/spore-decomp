@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00cc0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cDefaultAoEArea.h"
 #include "SP/cEffectInfo.h"
@@ -217,6 +216,8 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 void*  GetGameTerrainCursor_s00cc_fc20();                 // 0x00b30d70
+void*  FUN_00b3d240();                         // 0x00b3d240
+void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
 int GetRecorderState();  // 0x00435e90  GetRecorderState
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
 uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
@@ -527,7 +528,7 @@ void FUN_00ccff40()
     if (g_ccff40Gate != 0)
         return;
 
-    void* o  = SP::GameViewManager();
+    void* o  = FUN_00b3d240();
     void* ob = ((void*(__thiscall*)(void*)) (*(void***)o)[0x30 / 4])(o);
     uint32_t di = 0;
     if (ob != 0)
@@ -566,7 +567,7 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(SP::NounManager());
+        void* o2 = ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(FUN_00b3d300());
         FUN_00b69990(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2));
         break;
     }

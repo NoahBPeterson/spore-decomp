@@ -6,8 +6,6 @@
 extern "C" char g_1473324[];
 extern "C" char g_1473354[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
@@ -28,15 +26,15 @@ extern "C" char g_1473354[];
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_13f08c0;   // 0x013f08c0
+static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void* NounManager();                                                       // 0x00b3d300
 void* eastl_lower_bound(void* b, void* e, void* k, unsigned char c);       // 0x00ba2e50
 void* FUN_00d01260(void* b, void* e, void* k, unsigned char c);            // 0x00d01260
 void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
-extern float g_13f08c0;   // 0x013f08c0
 struct Notifier { void Notify(); };
 struct EaMap {
     void*         begin;          // +0x00
@@ -123,6 +121,8 @@ class  cSpatialObject;
 class  cSpatialObjectF;
 class  cGameNounManager;
 bool  __cdecl FUN_0064f350(void* state, int a, int b);                                                  // 0x0064f350
+void* __cdecl FUN_00b3d3b0();                                                                            // 0x00b3d3b0
+void* __cdecl FUN_00b3d350();                                                                            // 0x00b3d350
 class cGameNounManager {
 public:
     void* Find(uint32_t objType, uint32_t id);                          // 0x00b21000
@@ -272,7 +272,7 @@ public:
 // ---- items of slice s00c7c0c0 end
 
 // ---- items of slice s00c7d120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13ec4b8;     // 0x013ec4b8  1e-08f
+static const float g_13ec4b8 = 1e-08f;     // 0x013ec4b8  1e-08f
 extern float g_13ef61c;     // 0x013ef61c  -2.0f
 extern float g_13f7344;     // 0x013f7344  ~0.7f
 extern void* g_1694b70;     // 0x01694b70  current selection / query filter
@@ -413,6 +413,7 @@ static inline void EraseU32Vec(u32** v)
 
 // ---- items of slice s00c7e1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CS;
+void*   MessageServer_0067dcc0();
 void*   SpaceGameGet_01002bd0();
 void     __fastcall FUN_00bc3170_00(void*);
 void     __fastcall cSPTimer_Start_00bc30f0(void*);
@@ -484,7 +485,7 @@ void PlanetCls::FUN_00c73ff0()
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
 
@@ -516,7 +517,7 @@ void PlanetCls::FUN_00c74210(void* key)
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
     if (!FUN_00c741a0(key))
@@ -529,11 +530,11 @@ void PlanetCls::FUN_00c74280()
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[2];
 
-    void* vec = FUN_00b21340(SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
+    void* vec = FUN_00b21340(NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
                              (void*)0x00ae72d0, (void*)0x00b1e500, (void*)0x018c6de8);
     int n = (*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) / 4;
     for (int i = 0; i < n; ++i) {
@@ -554,7 +555,7 @@ void PlanetCls::FUN_00c74470(void* key)
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[3];
     if (!FUN_00c74400(key))
@@ -566,7 +567,7 @@ void PlanetCls::FUN_00c74470(void* key)
 char PlanetCls::FUN_00c744e0(unsigned* key)
 {    void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* __restrict m = &node->mMaps[4];
     struct Pair {
@@ -593,7 +594,7 @@ void PlanetCls::FUN_00c74650()
 {
     void* k;
     k = ((ComCtxRef*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     node->mFlagA2 = 1;
 }
@@ -640,7 +641,7 @@ void cRock::UpdateModel()
         return;
 
     uint32_t id = mField28;
-    void* noun = ((cGameNounManager*)SP::NounManager())->Find(0x2a8fb3f, id);
+    void* noun = ((cGameNounManager*)NounManager())->Find(0x2a8fb3f, id);
     if (noun == 0)
         return;
     void* obj = *(void**)((char*)noun + 0xc);
@@ -653,7 +654,7 @@ void cRock::UpdateModel()
     cSpatialObject* sp = (cSpatialObject*)&mSpatial;
     Vec3* pos = sp->GetPosition();
     float r = sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z) * 0.00390625f;
-    ((cPlanetModel*)SP::PlanetModel())->FUN_00b83c40(
+    ((cPlanetModel*)FUN_00b3d350())->FUN_00b83c40(
         sp->GetPosition(),
         r + ((cSpatialObjectF*)sp)->GetDistance(),
         0x10000000,
@@ -672,7 +673,7 @@ void cRock::FUN_00c7cf50(void* arg)
     if (mp13C == 0)
         return;
 
-    void* mgr = SP::GamePlantManager();
+    void* mgr = FUN_00b3d3b0();
     cFeedbackMgr* fb = (cFeedbackMgr*)((char*)mgr + 0x190);
     void* node;
     fb->find(&node, &mp13C);
@@ -691,7 +692,7 @@ bool cRock::FUN_00c7cfc0(void* arg)
     bool bl = FUN_00b183f0(arg);
     int* tag = ((cSpatialObject*)&mSpatial)->GetTag();
     if (*tag == (int)0xc5bba049 && (mFlags84 & 0x100) == 0) {
-        ((cFeedbackMgr*)SP::GamePlantManager())->FUN_00b2a2a0(this, 1);
+        ((cFeedbackMgr*)FUN_00b3d3b0())->FUN_00b2a2a0(this, 1);
         return false;
     }
     if (bl)
@@ -717,7 +718,7 @@ bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)
     case 2:
         return ((int32_t*)p1)[7] == p2[1];
     case 8:
-        return p1 == ((cGameNounManager*)SP::NounManager())->GetAvatar();
+        return p1 == ((cGameNounManager*)NounManager())->GetAvatar();
     default:
         return false;
     }
@@ -1103,7 +1104,7 @@ void CS::FUN_00c7e280(void* a)
     FUN_00bc3170_00(h.timer2010);
     cSPTimer_Start_00bc30f0(h.timer2010);
     void* hTarget = (void*)&h.mp34;
-    void* ms = SP::MessageServer();
+    void* ms = MessageServer_0067dcc0();
     h.mp38 = ms;
     h.mp3C = hTarget;
     h.mp40 = (void*)g_1473354;

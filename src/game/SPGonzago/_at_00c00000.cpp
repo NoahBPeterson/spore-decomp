@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00c00000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cVarListSerializer.h"
@@ -86,6 +85,7 @@ extern "C" char g_1654c10[];
 extern void* g_168d828;                                 // cached reflection object
 extern unsigned g_168d82c;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
+void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
@@ -104,6 +104,7 @@ void  __cdecl FUN_00c17350(void*, unsigned, int);       // 0xc17350
 void* __cdecl FUN_00c032c0(void*, void*, void*, void*); // 0xc032c0
 struct GameDataStub { int GetObjectData(); };
 struct ThingMgrStub { int GetThing(); };
+void* __cdecl SP_PlanetModel();                         // 0xb3d350
 void  __cdecl FUN_00c042e0(void*);                      // 0xc042e0
 struct LocomotionRequest { void* mpData; char pad[0x48]; };
 struct Vec3 { float x, y, z; };
@@ -609,7 +610,7 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float par
   }
   FUN_00401090();
   if ((void*)mpSpeciesProfile == FUN_004df420()) {
-    cGameNounManagerStub* nm = (cGameNounManagerStub*)SP::NounManager();
+    cGameNounManagerStub* nm = (cGameNounManagerStub*)SP_NounManager();
     GameThing* av = (GameThing*)nm->GetAvatar();
     if (av != 0)
       return v * FUN_00c0b440(av->GetProfile()) * gF_1582df0;
@@ -778,7 +779,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   Vec3 a;
   a.x = p->x; a.y = p->y; a.z = p->z;
   Vec3 b;
-  ((PlanetModelStub*)SP::PlanetModel())->SnapA(b, 0, a);
+  ((PlanetModelStub*)SP_PlanetModel())->SnapA(b, 0, a);
   bool far = 49.0f < (a.z - b.z) * (a.z - b.z) + (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x);
 
   if ((g_168d82c & 1) == 0) {
@@ -801,7 +802,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
     XformMsg_s00c0_45a0 msg;
     (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
     Quaternion q;
-    ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
+    ((PlanetModelStub*)SP_PlanetModel())->BuildSurfaceOrientation(q, a);
     Matrix33T* m = &Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
     (*(FnVoid)(*(char**)loco + 0x74))(loco);
     (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
@@ -822,7 +823,7 @@ void CreatureBase_s00c0_45a0::Sub50b0()
   XformMsg_s00c0_45a0 msg;
   (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
   Quaternion q;
-  ((PlanetModelStub*)SP::PlanetModel())->BuildSurfaceOrientation(q, a);
+  ((PlanetModelStub*)SP_PlanetModel())->BuildSurfaceOrientation(q, a);
   Matrix3FromQuaternion(*(Matrix33T*)&msg.mMat, q);
   (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
 }

@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPMissionGenericPressure.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cCity.h"
@@ -210,6 +209,7 @@ public:
 };
 }
 namespace SP {
+cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
 }
 namespace SP {
 struct IRefCounted {
@@ -450,15 +450,15 @@ void cSPMissionFlight101::OnAbort()
 namespace SP {
 void cSPGenericPressureEvent_s00c5_62b0::OnComplete()
 {
-    SP::EventLog()->RemoveEvent(mEventID, 1);
+    EventLog()->RemoveEvent(mEventID, 1);
     mEventID = 0;
 
     WString text;
     GetText(0xa4742587, &text);
 
-    uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    SP::EventLog()->ModifyEventText(eventID, text.mpBegin);
-    SP::EventLog()->EventDoNotAddToHistory(eventID, 1);
+    uint32_t eventID = EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    EventLog()->ModifyEventText(eventID, text.mpBegin);
+    EventLog()->EventDoNotAddToHistory(eventID, 1);
     text.Release();
 }
 }  // namespace SP
@@ -479,8 +479,8 @@ bool cSPGenericPressureEvent_s00c5_62b0::Init()
 
     WString text;
     GetText(0xf5e91374, &text);
-    mEventID = SP::EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
-    SP::EventLog()->ModifyEventText(mEventID, text.mpBegin);
+    mEventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
+    EventLog()->ModifyEventText(mEventID, text.mpBegin);
     mEventIDList.push_back((uint32_t)mEventID);
 
     mpActivePlanet->FUN_00c71430(3, 1);
@@ -503,13 +503,13 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
         }
 
         if (mPressureTarget >= 0 && mElapsedTime / 1000 > (uint32_t)required) {
-            SP::EventLog()->RemoveEvent(mEventID, 1);
+            EventLog()->RemoveEvent(mEventID, 1);
             mEventID = 0;
 
             WString text;
             GetText(0x40951cd1, &text);
-            uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
-            SP::EventLog()->ModifyEventText(eventID, text.mpBegin);
+            uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
+            EventLog()->ModifyEventText(eventID, text.mpBegin);
             FUN_00c48e50(eventID);
             mEventID = (int32_t)eventID;
 

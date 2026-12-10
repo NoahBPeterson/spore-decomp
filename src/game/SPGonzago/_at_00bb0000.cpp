@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00bb0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cCityData.h"
 #include "SP/cCivData.h"
@@ -30,6 +29,7 @@ struct RecordKeyLess {
 extern "C" void* __cdecl FUN_01021260();                       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_01043c60(void*, void*);           // cZooMarkerMgr helper
 extern "C" void __cdecl FUN_00d52cb0(void*, int, int, int, void*);   // 0xd52cb0  push_heap-ish
+extern "C" void* __cdecl FUN_00b3d3b0();                       // 0xb3d3b0  PlanetModel (0 args)
 extern "C" void  __cdecl FUN_00cd7d10();
 extern "C" void  __cdecl FUN_00d3d420();
 extern "C" void  __cdecl FUN_00ae5ea0();
@@ -253,6 +253,7 @@ struct SimSaveGame { void* FUN_00bbf1f0(); };
 // ---- items of slice s00bbf630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
 extern "C" int   FUN_01021080();                                                               // 0x01021080 GetUniverseContext
+extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 uint gLastEntryId;   // 0x0168a478, bumped for each new entry
 struct AutoRef {
     virtual void AddRef();     // vtable +0x00
@@ -373,7 +374,7 @@ struct cGameNounManager {
     void  RemoveNoun(void* noun);                                                // 0x00b225d0
     void* CreateNoun(uint32_t type);                                             // 0x00b20c60
 };
-inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
+inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)FUN_00b3d300(); }
 struct WNode {
     uint8_t  pad00[0x3c];
     void**   mpBegin;   // +0x3c
@@ -613,14 +614,14 @@ void __cdecl FUN_00bbd1f0(int* arr, int param_2, int param_3, void* param_4, Cmp
 // @ 0x00bbd6c0
 void __stdcall FUN_00bbd6c0(int* param_1)
 {
-    TObj* hud = (TObj*)*(void**)((char*)SP::GamePlantManager() + 0x38);
+    TObj* hud = (TObj*)*(void**)((char*)FUN_00b3d3b0() + 0x38);
     hud->F_f921d0(0x80, 0);
     unsigned n = (unsigned)((param_1[1] - param_1[0]) >> 4);
     for (unsigned i = 0; i < n; i++) {
         char* e = (char*)param_1[0] + i * 0x10;
         FUN_00bbd2a0(e, *(float*)(e + 0xc), hud);
     }
-    ((TObj*)SP::GamePlantManager())->F_b2a750(0xf);
+    ((TObj*)FUN_00b3d3b0())->F_b2a750(0xf);
 }
 
 // @ 0x00bbd730

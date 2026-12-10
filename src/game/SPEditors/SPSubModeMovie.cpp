@@ -13,8 +13,6 @@ extern "C" char g_148b850[];
 extern "C" char g_148b858[];
 extern "C" char g_148b864[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
@@ -222,13 +220,13 @@ struct cConnectingDialog {
 
 // ---- items of slice s0063ba50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char gDialogText[];   // 0x013EC468
-extern const float gRotationSpeed;   // 0x013FA9C8 (-4.18879f)
+static const float gRotationSpeed = -4.1887903f;   // 0x013FA9C8 (-4.18879f)
 extern const char* const gFmtMsg;      // 0x01524438
 extern const char* const gFmtMsgNoArg; // 0x0152443C
 const wchar_t* gYTPropName = L"ytlogin";   // 0x01524440
 extern char gMsgA[], gMsgB[];   // 0x0152481C, 0x015247A4
 extern const wchar_t gFmtW[];    // 0x013F5C04
-extern const char gFmtS[];       // 0x013F5B98
+static const char gFmtS[] = "%s";       // 0x013F5B98
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
 void* operator new(size_t size, int align, const char* name, void* alloc);   // 0x009512D0
@@ -2134,8 +2132,11 @@ extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
 extern "C" void __cdecl UpdateMouseFocus(int on);                  // 0x804f50
 extern "C" void* __cdecl SP_GetSaveArea(int id);                   // 0x6b1f90
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
+extern "C" void* __cdecl WindowManager();              // 0x67caa0
+extern "C" void* __cdecl GameTimeManager();            // 0xb3d380
 extern "C" void __cdecl SPUIHelpers_BeginModal(void*, int, int);      // 0x8099a0
 extern "C" void __cdecl AutoSizeWindowForText(void* win, int a, int b); // 0x806e40
+extern "C" void* __cdecl PropertyManager();                       // 0x67de30
 extern "C" void* g_ytLoginKey;                                     // 0x15ad36c
 typedef unsigned char  uchar;
 typedef unsigned short ushort;
@@ -2261,6 +2262,7 @@ struct EStr8_s00f0_5ee0 {   // eastl::string (char), 0x10 bytes
 struct FourStrings_s00f0_5ee0 { void Dtor_00637570(); };                       // 0x00637570 (cFourStrings destructor)
 char  __cdecl FindParentDir2(EStr8_s00f0_5ee0 name);          // 0x006375e0 (string by value, freed by the callee)
 void* __cdecl FUN_0067dd60();                                 // 0x0067dd60
+void* __cdecl FUN_0067dcc0();                                 // 0x0067dcc0 MessageServer
 void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00809db0(MovieHandler* obj, u32 msg);       // 0x00809db0 UI::CalloutMessageBox
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
@@ -4109,7 +4111,7 @@ void Movie::LayoutYouTube()
 // @ 0x00f055c0
 void Movie::SaveUploadSettings()
 {
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager();
     void* pl = 0;
     ((void (__thiscall*)(void*, int, int, void**))
      ((void**)*(void**)pm)[0x2c / 4])(pm, 0x3a39cb0d, 0x11ac192, &pl);
@@ -4206,10 +4208,10 @@ void Movie::RefreshPanel()
     }
 
     void* dialog = lay->FindWindowByID(0xffffffff, 1);
-    void* wm = SP::WindowManager();
+    void* wm = WindowManager();
     if (!((uchar (__thiscall*)(void*, void*))((void**)*(void**)wm)[0x80 / 4])(wm, dialog)) {
         SPUIHelpers_BeginModal(dialog, 0, 0);
-        void* gt = SP::GameTimeManager();
+        void* gt = GameTimeManager();
         ((SpGameTime*)gt)->IncPauseGate(0x4bf38a4);
     }
     at<int>(this, 0x28) = 1;
@@ -4370,7 +4372,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
     }
     sprintfA(msg + 0x60, "%s", *((void**) (msg + 0x68)));
 
-    void* msvr = SP::MessageServer();
+    void* msvr = FUN_0067dcc0();
     ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x55e8bc8, msg + 0x10, (void*) 0);
 
     ((::cEditorYouTubeVideoUploadMessage*)msg)->::cEditorYouTubeVideoUploadMessage::~cEditorYouTubeVideoUploadMessage();   // 0x0063c750
@@ -4449,7 +4451,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         sprintfA(s2, "%s", *((void**) s));
     }
     if (!failed) {
-        void* msvr = SP::MessageServer();
+        void* msvr = FUN_0067dcc0();
         ((FnR3) VT(msvr, 0x14))(msvr, (void*) 0x56cd8c4, s1, (void*) 0);
     }
     {

@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00d20000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocalInputState.h"
@@ -92,6 +91,7 @@ typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
 void   FUN_00ad92d0(void* vec);              // 0x00ad92d0 eastl::vector<>::~vector
 void*  GetCurrentGameMode();                 // 0x00b5b800
+void*  NounManager();                        // 0x00b3d300
 void*  GetGameTerrainCursor();               // 0x00b30d70
 // ---- items of slice s00d1f650 end
 
@@ -278,7 +278,7 @@ unsigned char F_d201f0(AbilityInfo* ability)
     if (ability->mFieldC == 4)
         return 1;
 
-    cTribe* tribe = (cTribe*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+    cTribe* tribe = (cTribe*)((cGameNounManager*)NounManager())->GetPlayerTribe();
     int tool;
     switch (ability->mType - 5) {
     case 0:  if (tribe->GetToolOfType(4) == 0) return 0; tool = 4; break;

@@ -6,7 +6,6 @@
 extern "C" char g_1465850[];
 extern "C" char g_1465858[];
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
@@ -418,6 +417,7 @@ extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f4
 // ---- items of slice s00b8d190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 namespace SP {
+    void* __cdecl StarManager();                         // 0x00b3d2a0
 }
 namespace SP {
     void* __cdecl GetMissionManager();                   // 0x00feb9f0

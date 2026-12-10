@@ -14,8 +14,6 @@ extern "C" char g_146fe60[];
 extern "C" char g_1470118[];
 extern "C" char g_1470128[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanet.h"
@@ -132,6 +130,7 @@ namespace SP {
 namespace SP {
   void* __stdcall SpaceGameGet();             // 0x01002bd0 (no-arg overload)
 }
+void* MessageServer();              // 0x0067dcc0
 void  FUN_00c47a10();               // 0x00c47a10
 void* FUN_01021370();               // 0x01021370
 int   FUN_01021240();               // 0x01021240
@@ -245,6 +244,8 @@ struct cGameNounManager {
 void  FUN_00c46b80();      // 0x00c46b80
 void* FUN_01021260();      // 0x01021260  (cSPLivingUniverse::GetActivePlanet)
 void* FUN_01021230();      // 0x01021230
+void* StarManager();       // 0x00b3d2a0
+void* NounManager();       // 0x00b3d300
 void* GetCurrentGameMode();// 0x00b5b800
 void* GetUniverseContext();// 0x01021080
 cMissionMgr* __stdcall GetMissionManager();         // 0x00feb9f0
@@ -514,6 +515,7 @@ public:
 };  // namespace Simulator
 }
 void* __cdecl SpaceGameGet();                           // 0x01002bd0
+void* __cdecl PlanetModel();                            // 0x00b3d350
 cGameNounManager_s00c6_02b0* __cdecl NounManager_s00c6_02b0();                // 0x00b3d300
 cTriggerManager* __cdecl GetTriggerMgr();               // 0x00b3d4d0
 void* __cdecl CommManager();                            // 0x00b3d4a0
@@ -553,7 +555,7 @@ void Mission::FUN_00c5edb0()
 
   void* dst = (void*)&mpField34;
   void*& dstRef = dst;
-  void* ms = SP::MessageServer();
+  void* ms = MessageServer();
   ((FnV2)(*(Vtbl**)ms)->p[0x20 / 4])(ms, dstRef, 0x2489760);
 }
 
@@ -570,7 +572,7 @@ void Mission::FUN_00c5ee40()
 
   void* dst = (void*)&mpField34;
   void*& dstRef = dst;
-  void* ms = SP::MessageServer();
+  void* ms = MessageServer();
   ((FnV3)(*(Vtbl**)ms)->p[0x2c / 4])(ms, dstRef, 0x2489760, 0xffffd8f1);
 }
 
@@ -825,7 +827,7 @@ bool cSPMissionStory201::PickUFOWreckPlanet()
                             old->v0c0();
                         }
                         p = (cPlanet*)p->m13c;
-                        ((cStarManager*)SP::StarManager())->GetOrActivatePlanet(p, &m1f4);
+                        ((cStarManager*)StarManager())->GetOrActivatePlanet(p, &m1f4);
                         return true;
                     }
                 }
@@ -888,7 +890,7 @@ void* FUN_00c5fd90()
 {
     if (GetCurrentGameMode() == (void*)0x01654c05) {
         if (GetUniverseContext() == 0) {
-            cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
+            cGameNounManager* nm = (cGameNounManager*)NounManager();
             tVecData* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                 (void*)FUN_00c5fc70, (void*)FUN_00b1e500,
                                                 (void*)0x018c88e4);
@@ -928,7 +930,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         if (mpScannedPlanet == pMessagePlanet) {
             if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
-                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
+                int count = ((cPlanetModel*)PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
@@ -950,7 +952,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         } else if (Mission()->GetTargetPlanet() == pMessagePlanet) {
             if (((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetAvatar()) {
                 void* pList = 0;
-                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
+                int count = ((cPlanetModel*)PlanetModel())->mp24->GetPlanetList(&pList);
                 cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];

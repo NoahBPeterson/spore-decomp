@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00f24a90();
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
@@ -240,6 +238,7 @@ void* __cdecl   sub_rbtinc(void* n);
 void  __cdecl   sub_c889c0(int e, int b);
 void* __cdecl   sub_6bb640();
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
+void* __cdecl   sub_b3d300_0();            // NounManager()
 void* __cdecl   sub_planetmodel(void* v);
 float* __cdecl  sub_59aed0(float* out, void* vec, void* mat);
 float __cdecl   sub_getprop_f(void* prop, int key, float def);
@@ -531,6 +530,7 @@ void* FUN_00ac8fa0(void* owner, unsigned int key, int d);               // 0x00a
 void  FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid); // 0x00f21d30
 void  FUN_00f22630(void* noun, void* spid);                             // 0x00f22630
 void* SP_NounManager(void);                                             // 0x00b3d300
+void* FUN_00b3d240(void);                                               // 0x00b3d240
 void  FUN_00f21080(void* a, void* b, float c, float d, float e);        // 0x00f21080
 void  FUN_00f20a60(void* out, void* in);                                // 0x00f20a60
 void  FUN_00f20be0(void* out, void* a, unsigned int b, unsigned int c,
@@ -538,6 +538,7 @@ void  FUN_00f20be0(void* out, void* a, unsigned int b, unsigned int c,
 void  FUN_00f20cb0(void* a, void* b);                                   // 0x00f20cb0
 int*  FUN_00f213f0(void* a, void* b, int c);                            // 0x00f213f0
 unsigned int FNV1_String8(const char* s, unsigned int basis, int flags); // 0x00932e80
+void* SP_PropertyManager(void);                                         // 0x0067de30
 struct Fns {
     void   c0d0c0(unsigned a, int b);            // 0x00c0d0c0  CCB::d0c0
     void   c41d60(void* key);                    // 0x00c41d60
@@ -1336,7 +1337,7 @@ void __cdecl FUN_00f20d80(IdObj* self)
         int id = *(int*)((char*)node + 0x10);
         if (self->m4() == id) {
             int v = (int)node->value;
-            ((Mgr*)SP::NounManager())->RemoveNoun((void*)v);
+            ((Mgr*)sub_b3d300_0())->RemoveNoun((void*)v);
         }
         node = (TreeNode*)sub_rbtinc(node);
         g = g_pEventLog;
@@ -1414,7 +1415,7 @@ void __cdecl FUN_00f20ef0(V4* self)
     float dist = sub_getprop_f(prop, g_016c8404, 0.0f);
     int fxId = (int)sub_ac8fa0(s->mProp, g_016c8408, 0);
     EffectObj_00f20ef0* obj = s->GetObj();
-    Mgr* mgr = (Mgr*)SP::NounManager();
+    Mgr* mgr = (Mgr*)sub_b3d300_0();
     char* av = (char*)mgr->GetAvatar();
     if (!obj->HasEffect(fxId)) {
         obj->AddEffect(fxId);
@@ -1624,7 +1625,7 @@ void FUN_00f23220(int* a, void* b, float c, float d, float e)
     vec.a = 0;
     vec.b = 0;
     vec.c = 0;
-    void* w = SP::GameViewManager();
+    void* w = FUN_00b3d240();
     ((Evt*)w)->v48(b, d, &vec, 0, 0, 0);
     FUN_00f21080(a, &vec, c, d, e);
 }
@@ -1661,7 +1662,7 @@ void* FUN_00f238e0(int* arg)
 {
     void* local = 0;
     unsigned int h = FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
-    void* pm = SP::PropertyManager();
+    void* pm = SP_PropertyManager();
     if (local) {
         void* t = local;
         local = 0;

@@ -5,15 +5,13 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1494378[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/HandlerHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float    g_14853bc;      // 0x014853bc
-extern float    g_13eb1bc;      // 0x013eb1bc
+static const float g_14853bc = 30.0f;      // 0x014853bc
+static const float g_13eb1bc = -1.0f;      // 0x013eb1bc
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
 uint32_t gLoyaltyBoostEntryType;      // 0x016da84c
 uint32_t gBioProtectionEntryType;      // 0x016da858
@@ -23,6 +21,8 @@ extern uint32_t g_3f10658;      // 0x03f10658
 typedef unsigned int uintptr_t;
 void*  __cdecl FUN_01021300(void);                               // 0x01021300
 void*  __cdecl FUN_01021230(void);                               // 0x01021230
+void*  __cdecl FUN_00b3d2a0(void);                               // 0x00b3d2a0
+void*  __cdecl FUN_0067dcc0(void);                               // 0x0067dcc0
 void*  __cdecl FUN_00921580(void* node);                         // 0x00921580
 void   __cdecl FUN_00fe3b90(void* a);                            // 0x00fe3b90
 struct MC {
@@ -55,8 +55,6 @@ struct MC {
     void* f_008105b0(unsigned id, int b);// 0x008105b0  FindWindowByID
     void* f_00c8b360();                  // 0x00c8b360  cStar::GetPosition (ecx only)
 };
-extern float    g_14853bc;      // 0x014853bc
-extern float    g_13eb1bc;      // 0x013eb1bc
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
 extern uint32_t g_3f10658;      // 0x03f10658
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
@@ -166,7 +164,7 @@ void cCachedEventData::RebuildInactivePlayersCache()
     s->mField14 = 0;
 
     void* cur = FUN_01021300();
-    void* sm  = SP::StarManager();
+    void* sm  = FUN_00b3d2a0();
     void* all = ((MC*)sm)->f_00ba6430();
 
     char* it  = *(char**)((char*)all + 8);
@@ -213,7 +211,7 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
     if (empire == 0)
         return;
 
-    void* sm = SP::StarManager();
+    void* sm = FUN_00b3d2a0();
 
     float radius = g_14853bc;
     void* u = *(void**)(g_16dc798 + 0x10);
@@ -245,7 +243,7 @@ void cCachedEventData::RebuildNearbyEmpireStarsCache()
     q.mField10 = radius;
 
     void* pos = ((MC*)empire)->f_00c8b360();
-    ((MC*)SP::StarManager())->f_00bb1080(pos, &q, &mNearbyEmpireStars);
+    ((MC*)FUN_00b3d2a0())->f_00bb1080(pos, &q, &mNearbyEmpireStars);
 }
 
 // @ 0x00fe6dc0
@@ -264,7 +262,7 @@ void cCachedEventData::RebuildAllyColonyPlanetCache()
         void* e = (*(void***)list)[i];
         if (e == empire)
             continue;
-        void* sm = SP::StarManager();
+        void* sm = FUN_00b3d2a0();
         if (e == ((MC*)sm)->f_00ba93b0())
             continue;
         ((MC*)e)->f_00c344f0(v, 0);
@@ -290,7 +288,7 @@ void cCachedEventData::RebuildPlayerColonyPlanetCache()
     s->mSizeByte = 0;
     s->mField14 = 0;
 
-    SP::StarManager();
+    FUN_00b3d2a0();
     void* u = *(void**)(g_16dc798 + 0x10);
     if (u != 0) {
         void* val = 0;
@@ -428,7 +426,7 @@ void cCachedEventData::Prime()
         ((MC*)v)->f_00e25bd0(v->mBegin, v->mEnd);
     }
 
-    void* sm = SP::StarManager();
+    void* sm = FUN_00b3d2a0();
     void* o  = ((MC*)sm)->f_00ba93b0();
     if (o != 0)
         ((MC*)o)->f_00c344f0(&mGrobPlanetList, 0);
@@ -443,7 +441,7 @@ void cCachedEventData::Init()
     Flush();
     Prime();
 
-    void* server = SP::MessageServer();
+    void* server = FUN_0067dcc0();
 
     // the embedded message handler at +0x04 registers this object with the server
     EA::Messaging::AutoHandler* h = (EA::Messaging::AutoHandler*)&mpHandlerServer;

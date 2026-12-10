@@ -10,7 +10,6 @@ extern "C" char g_146dfa4[];
 extern "C" char g_146dfb4[];
 extern "C" char g_146dfc8[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
@@ -271,6 +270,8 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_00b3d300();                   // SP::NounManager
+extern "C" void* __cdecl FUN_00b3d3d0();
 extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
 extern "C" void* __cdecl FUN_00675250();
 extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
@@ -700,11 +701,11 @@ void cSPMissionBiosphere::TriggerHerbivoreBonus()
     case 0xda05d5c1u: ev = 0xb7cb9f7a; break;
     case 0xf9f35d90u: ev = 0x2b35f523; break;
     }
-    ((cNounObj*)((cNounManager*)SP::NounManager())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
+    ((cNounObj*)((cNounManager*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
     ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe()->FUN_00fe5430(0x1e, 1);
     ((c6_75250Obj*)FUN_00675250())->FUN_00676e90(0x4a559e78, 1);
     ((cSpaceGame*)FUN_01002bd0())->FUN_01005d80(0, 1);
-    ((cB3d3d0Obj*)SP::SpaceTrading())->FUN_0103dcc0();
+    ((cB3d3d0Obj*)FUN_00b3d3d0())->FUN_0103dcc0();
 }
 
 // @ 0x00c4db00

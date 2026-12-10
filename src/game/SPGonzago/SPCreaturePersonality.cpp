@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPCreaturePersonality.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
@@ -38,6 +37,7 @@ struct ThisStub {                                        // every member is a th
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
+void*  SP_NounManager();                              // 0x00b3d300 cdecl
 void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
@@ -216,7 +216,7 @@ class cNearNoun {
 public:
     const Vector3* GetPosition(); // 0x00c6acc0
 };
-extern const float g_1470f1c_s00d6_de00; // 0x01470f1c, 2.0f
+static const float g_1470f1c_s00d6_de00 = 2.0f; // 0x01470f1c, 2.0f
 // ---- items of slice s00d6de00 end
 
 // ---- items of slice s00d6de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -420,7 +420,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
 float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stimuli* stimuli, char* out)
 {
     (void)a1; (void)a2; (void)a3;
-    void* mgr = SP::NounManager();
+    void* mgr = SP_NounManager();
     void* av  = ((ThisStub*)(mgr))->FUN_00b1fdb0();
     Creature* other = (Creature*)FUN_00d99500(av);
     if (other != 0) {
@@ -479,13 +479,13 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
 
     if (pfVar6 == 0) {
         if (((ThisStub*)(&self->mpB4C->mStimuli))->FUN_00bc96a0(0x4000000, 0)) {
-            void* av = ((ThisStub*)(SP::NounManager()))->FUN_00b1fdb0();
+            void* av = ((ThisStub*)(SP_NounManager()))->FUN_00b1fdb0();
             pcVar3 = (cSPCreatureBase*)av;
             if (av == 0)
                 pfVar6 = 0;
             else
                 pfVar6 = &((cSPCreatureBase*)av)->mLocomotive;
-            void* av2 = ((ThisStub*)(SP::NounManager()))->FUN_00b1fdb0();
+            void* av2 = ((ThisStub*)(SP_NounManager()))->FUN_00b1fdb0();
             void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
             stimuli->mField04 = val;
         }

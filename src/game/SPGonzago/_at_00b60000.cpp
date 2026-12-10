@@ -8,8 +8,6 @@ extern "C" char g_16c7aa4[];
 extern "C" char g_146494c[];
 extern "C" char g_14613b8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
@@ -790,7 +788,10 @@ struct LabelMgr
 {
 	void* Func_b721d0(int* entry);                    // 0x00b721d0  find entry
 };
+void* __cdecl SP_NounManager();                       // 0x00b3d300
+void* __cdecl SP_StarManager();                       // 0x00b3d2a0
 void* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
+void* __cdecl SP_App();                               // 0x0067dd10
 int   __cdecl FUN_01021090();                         // 0x01021090  player empire id
 void* __cdecl FUN_00b3d4c0();                         // 0x00b3d4c0
 void* __cdecl FUN_00401090();                         // 0x00401090  species manager
@@ -2171,7 +2172,9 @@ struct Mgr_s00b6_94a0 {
 };
 Mgr_s00b6_94a0* g_pMgr_s00b6_94a0;                                // 0x01687348
 void*  __cdecl GetTriggerMgr();             // 0x00b3d4d0
+void*  __cdecl FUN_00b3d230();              // 0x00b3d230
 struct Checkable { unsigned char Check(); };// 0x00b5ca60
+void*  __cdecl WindowManager();             // 0x0067caa0
 int    __cdecl GetRecorderState();          // 0x00435e90
 void   __cdecl KillSetiEffects(uint32_t id, int state);   // 0x00435ed0
 int    __cdecl FUN_00b67c70(IV_s00b6_94a0* o);         // 0x00b67c70
@@ -3307,7 +3310,7 @@ Vec3 FUN_00b677e0(Obj* o)
 	case 0xecade42:
 	case 0x1007ae63:
 		{
-			void* v = ((NounMgr*)SP::NounManager())->Func_b25f40(o->vt->m4c(o));
+			void* v = ((NounMgr*)SP_NounManager())->Func_b25f40(o->vt->m4c(o));
 			if (v != 0)
 				return *(Vec3*)((char*)v + 0xc4);
 		}
@@ -3324,7 +3327,7 @@ Vec3 FUN_00b677e0(Obj* o)
 	case 0xb033b403:
 		{
 			int id = o->vt->m4c(o);
-			EmpireObj* e = (EmpireObj*)((StarMgr*)SP::StarManager())->Func_ba9370(id);
+			EmpireObj* e = (EmpireObj*)((StarMgr*)SP_StarManager())->Func_ba9370(id);
 			if (e != 0)
 				return e->GetColor();
 		}
@@ -3480,7 +3483,7 @@ int FUN_00b67c70(Obj* o)
 // @ 0x00b67dc0
 bool FUN_00b67dc0(const Vec3* in, Vec2* out)
 {
-	App* app = (App*)SP::App();
+	App* app = (App*)SP_App();
 	float* m = (float*)app->vt->m58(app);
 	float x = in->x, y = in->y, z = in->z;
 
@@ -3558,7 +3561,7 @@ int FUN_00b68090(Obj* o)
 	int player;
 	if (SP_GetCurrentGameMode() == &DAT_01654c02)
 	{
-		Obj* t = (Obj*)((NounMgr*)SP::NounManager())->Func_bfc5f0();
+		Obj* t = (Obj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
 		player = t->vt->m4c(t);
 	}
 	else if (SP_GetCurrentGameMode() == &DAT_01654c05)
@@ -3567,7 +3570,7 @@ int FUN_00b68090(Obj* o)
 	}
 	else
 	{
-		player = ((NounMgr*)SP::NounManager())->Func_b1f9d0();
+		player = ((NounMgr*)SP_NounManager())->Func_b1f9d0();
 	}
 
 	int owner = o->vt->m4c(o);
@@ -3713,7 +3716,7 @@ int FUN_00b682a0(Obj* o)
 			Obj* p = (Obj*)o->vt->query(o, 0x137e8e0);
 			if (SP_GetCurrentGameMode() == (void*)0x01654c10)
 				return 0;
-			void* v = ((NounMgr*)SP::NounManager())->Func_b25f40(p->vt->m4c(p));
+			void* v = ((NounMgr*)SP_NounManager())->Func_b25f40(p->vt->m4c(p));
 			if (v == 0)
 				return 0;
 			return FUN_00b68090((Obj*)v);
@@ -4361,9 +4364,9 @@ void FUN_00b69990(IV_s00b6_94a0* o)
     void* trig = GetTriggerMgr();
     int st = *(int*)((char*)trig + 0x2c);
     if (st == 1 || st == 2) return;
-    Checkable* c = (Checkable*)SP::GonzagoSystem();
+    Checkable* c = (Checkable*)FUN_00b3d230();
     if (c->Check()) {
-        IV_s00b6_94a0* wm = (IV_s00b6_94a0*)SP::WindowManager();
+        IV_s00b6_94a0* wm = (IV_s00b6_94a0*)WindowManager();
         IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int))VT(wm, 0x48))(wm, 1);
         if (GetCurrentGameMode() != DAT_01654c02_s00b6_94a0 && GetCurrentGameMode() != DAT_01654c01_s00b6_94a0)
             return;
@@ -4532,7 +4535,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
         pos.x = ux * h + dx;
         pos.y = uy * h + dy;
         pos.z = uz * h + dz;
-        void* app = SP::App();
+        void* app = SP_App();
         char* cam = (char*)((void*(__thiscall*)(void*))VT(app, 0x58))(app);
         float z = (((*(float*)(cam + 0x48) * pos.x + *(float*)(cam + 0x68) * pos.z) +
                     *(float*)(cam + 0x58) * pos.y) + *(float*)(cam + 0x78)) * g_1687948;
@@ -4571,7 +4574,7 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
     pos.x = kDir.x * h + d->x;
     pos.y = kDir.y * h + d->y;
     pos.z = kDir.z * h + d->z;
-    void* app = SP::App();
+    void* app = SP_App();
     char* cam = (char*)((void*(__thiscall*)(void*))VT(app, 0x58))(app);
     Vec2 q;
     FUN_007c4180(&q, &pos);

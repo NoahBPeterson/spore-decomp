@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPEmpire.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cString.h"
@@ -250,6 +248,8 @@ void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
 void*  __cdecl FUN_00b3d300(u32 id);                   // 0x00b3d300 SP::NounManager
 s32    __cdecl FUN_01021090(void);                     // 0x01021090 GetPlayerEmpireID
 void*  __cdecl FUN_00b3d2c0(void);                     // 0x00b3d2c0 SP::RelationshipManager
+void*  __cdecl FUN_00b3d2a0(void);                     // 0x00b3d2a0 SP::StarManager
+void*  __cdecl FUN_0067de30(void);                     // 0x0067de30 SP::PropertyManager
 char   __cdecl FUN_00410370(void* a, u32 b, void* c);  // 0x00410370 TryGetUIntProperty
 void*  __cdecl FUN_00fd9c60(void);                     // 0x00fd9c60
 void*  __cdecl FUN_005bf0e0(void* a, void* b);         // 0x005bf0e0 GetEditorPropertyList
@@ -264,7 +264,9 @@ extern char     g_13ebb38[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
+void* __cdecl FUN_0067dcc0(void);                              // 0x0067dcc0  MessageServer
 void* __cdecl FUN_00b3d300(void);                              // 0x00b3d300  NounManager
+void* __cdecl FUN_00b3d3e0(void);                              // 0x00b3d3e0  EventLog
 void* __cdecl FUN_01021240(void);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
@@ -533,7 +535,9 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
+void*  FUN_00b3d3d0();
 void*  FUN_00b3d3f0();
+void*  MessageServer_67dcc0();
 class cString12;
 class SimSlot
 {
@@ -1993,7 +1997,7 @@ void* __fastcall FUN_00c326b0(void* self, void* dummy)
     return out;
   }
   void* held = 0;
-  void* pm = SP::PropertyManager();
+  void* pm = FUN_0067de30();
   void* pk = held;
   if (held != 0) {
     held = 0;
@@ -2159,7 +2163,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         if (((mFlags >> 6) & 1) != 0) {
             MC_s00c3_2980* banner = 0;
             if (mUFOKey.groupID != 0xffffffff) {
-                banner = (MC_s00c3_2980*)((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80(mUFOKey.groupID);
+                banner = (MC_s00c3_2980*)((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(mUFOKey.groupID);
             }
             if (banner && banner->f_00bb9ae0() == 5 && mIdentity.mIDColorID == 0x53dbcf1) {
                 if (FUN_004232c0(&mIdentity.mColor, &g_168de78)) {
@@ -2173,7 +2177,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
                 return mIdentity.mColor;
             }
         }
-        MC_s00c3_2980* sm = (MC_s00c3_2980*)SP::StarManager();
+        MC_s00c3_2980* sm = (MC_s00c3_2980*)FUN_00b3d2a0();
         if (sm->f_00885c90() == (int)mPoliticalID) {
             cSPColorRGB_s00c3_2980 r;
             r.r = g_1572b54; r.g = g_1572b58; r.b = g_1572b5c;
@@ -2196,7 +2200,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             (void)pad34; (void)pad38; (void)pad3c;
             void* banner = 0;
             if (key.groupID != 0xffffffff) {
-                banner = ((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80(key.groupID);
+                banner = ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(key.groupID);
             }
             void* cities = ((MC_s00c3_2980*)banner)->f_005c65e0();
             // the array header GetStarRecords fills is an eastl vector header
@@ -2205,25 +2209,25 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             // tStarSearchCriteria
             struct { int f48; int f4c; float f50; float f54; float f58; float f5c; int f60; } criteria
                 = { f48, f4c, f50, f54, f58, f5c, f60 };
-            MC_s00c3_2980* sm2 = (MC_s00c3_2980*)SP::StarManager();
+            MC_s00c3_2980* sm2 = (MC_s00c3_2980*)FUN_00b3d2a0();
             sm2->f_00bb1080(cities, &criteria, &list);
             for (int* it = list.b; it != list.e; ++it) {
                 MC_s00c3_2980* star = (MC_s00c3_2980*)*it;
                 int av = star->f_00b1fdb0();
                 if (av == -1) continue;
                 int av2 = star->f_00b1fdb0();
-                MC_s00c3_2980* sm3 = (MC_s00c3_2980*)SP::StarManager();
+                MC_s00c3_2980* sm3 = (MC_s00c3_2980*)FUN_00b3d2a0();
                 MC_s00c3_2980* emp = (MC_s00c3_2980*)sm3->f_00ba9370(av2);
                 if (!emp) continue;
                 u32 ci = (u32)(*(u32*)((char*)emp + 0x10) - 0x53dbcf3);
                 if (ci > 0xb) continue;
                 void* b1 = 0;
                 if (*(u32*)((char*)emp + 0xb0) != 0xffffffff) {
-                    b1 = ((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80(*(u32*)((char*)emp + 0xb0));
+                    b1 = ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(*(u32*)((char*)emp + 0xb0));
                 }
                 void* b2 = 0;
                 if (mUFOKey.groupID != 0xffffffff) {
-                    b2 = ((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80(mUFOKey.groupID);
+                    b2 = ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(mUFOKey.groupID);
                 }
                 float* p1 = (float*)((MC_s00c3_2980*)b2)->f_005c65e0();
                 float* p2 = (float*)((MC_s00c3_2980*)b1)->f_005c65e0();
@@ -2248,7 +2252,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         int hs = (int)((SP::cEmpire_s00c3_2980*)FUN_01021300())->mHomeStar;
         MC_s00c3_2980* spec = 0;
         if (hs != -1) {
-            MC_s00c3_2980* b = (MC_s00c3_2980*)((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80((u32)hs);
+            MC_s00c3_2980* b = (MC_s00c3_2980*)((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80((u32)hs);
             if (b) spec = (MC_s00c3_2980*)b->f_00bba500();
         }
         float* src = (float*)((char*)spec + 0x4ec);
@@ -2325,13 +2329,13 @@ void SP::cEmpire_s00c3_2980::Destroy_33410()
 void SP::cEmpire_s00c3_2980::RefreshName_33580()
 {
     if ((int)mHomeStar == -1) return;
-    MC_s00c3_2980* banner = (MC_s00c3_2980*)((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80(mHomeStar);
+    MC_s00c3_2980* banner = (MC_s00c3_2980*)((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(mHomeStar);
     if (!banner) return;
     int* p = (int*)banner->f_00bb9b80();
     Key kk = *(Key*)p;
     if (kk.instanceID == 0) return;
     if ((int)mHomeStar == -1) return;
-    MC_s00c3_2980* b2 = (MC_s00c3_2980*)((MC_s00c3_2980*)SP::StarManager())->f_00ba6d80(mHomeStar);
+    MC_s00c3_2980* b2 = (MC_s00c3_2980*)((MC_s00c3_2980*)FUN_00b3d2a0())->f_00ba6d80(mHomeStar);
     if (!b2) return;
     MC_s00c3_2980* spec = (MC_s00c3_2980*)b2->f_00bba500();
     if (!spec) return;
@@ -2371,7 +2375,7 @@ void SP::cEmpire_s00c3_2980::SetSpecies(void* speciesp)
         nameBuf[1] = (wchar_t*)g;
         nameBuf[2] = (wchar_t*)(g_1667bac + 2);
         ((Fn_v_pp)FUN_004da330)(speciesp, nameBuf);
-        ((MC_s00c3_2980*)SP::StarManager())->f_00bb5b50(nameBuf);
+        ((MC_s00c3_2980*)FUN_00b3d2a0())->f_00bb5b50(nameBuf);
         wchar_t* nb = nameBuf[0];
         wchar_t* ne = nameBuf[2];
         if ((int)(((char*)ne - (char*)nb) & 0xfffffffe) > 2 && nb) operator delete[](nb);
@@ -2526,7 +2530,7 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
     anchor->mpPrev = p;
     int count = 0;
     for (ListNode* q = anchor->mpNext; q != anchor; q = q->mpNext) ++count;
-    void* sm = SP::StarManager();
+    void* sm = FUN_00b3d2a0();
     int limit = ((MC*)sm)->f_00ba7280();
     if (count > limit) {
         ListNode* first = anchor->mpNext;
@@ -2626,12 +2630,12 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
 
     mFlags |= 0x10;
     if (mHomeStar != 0xffffffffu) {
-        void* p2 = ((MC*)SP::StarManager())->f_00ba6d80(mHomeStar);
+        void* p2 = ((MC*)FUN_00b3d2a0())->f_00ba6d80(mHomeStar);
         if (p2 != 0) {
             ((MC*)star)->f_00bb9b90(((MC*)p2)->f_00bb9b80());
             void* ms = FUN_01021240();
             if (ms == star && FUN_01021080() == 0) {
-                void* srv = SP::MessageServer();
+                void* srv = FUN_0067dcc0();
                 ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, uint32_t))VF(srv, 0x18))
                     (srv, 0x490d429, 0, 0, 0);
             }
@@ -2651,14 +2655,14 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
     }
 
     mFieldD8 = 0xffffffff;
-    void* srv = SP::MessageServer();
+    void* srv = FUN_0067dcc0();
     ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t))VF(srv, 0x14))(srv, 0x55bd8f7, 0, 0);
 }
 
 // @ 0x00c34320
 void SP::cEmpire_s00c3_3ab0::Destroy()
 {
-    if (((MC*)SP::StarManager())->f_00885c90() == (void*)mPoliticalID) {
+    if (((MC*)FUN_00b3d2a0())->f_00885c90() == (void*)mPoliticalID) {
         void* a = FUN_01002bd0();
         void* b = ((MC*)a)->f_00bfc5f0();
         ((MC*)b)->f_00fe5430(0xf, 1);
@@ -2676,7 +2680,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
     p->mId = 0x4b33711;
     p->mEmpire = this;
     {
-        void* srv = SP::MessageServer();
+        void* srv = FUN_0067dcc0();
         ((void(__thiscall*)(void*, uint32_t, void*, uint32_t, uint32_t))VF(srv, 0x18))
             (srv, p->mId, p, 0, 0);
     }
@@ -2705,7 +2709,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
     if (g_16e0d08 != 0) *(void**)((char*)g_16e0d08 + 0x1c) = this;
 
     {
-        void* log = SP::EventLog();
+        void* log = FUN_00b3d3e0();
         ((MC*)log)->f_00dd8640(0x88426556, 0x131a9f54, 0, 0, 1, 0);
     }
 
@@ -3246,7 +3250,7 @@ void cEmpire_s0106_4990::Init_01064fd0()
     if (!differ)
         return;
 
-    SP::SpaceTrading();
+    FUN_00b3d3d0();
     mpFeedList->FUN_00662920(0);
     (void)0;
 
@@ -3299,7 +3303,7 @@ void cEmpire_s0106_4990::Show_01065900(int arg)
     Init_01064fd0();
     mpFeedList->FUN_00662920(1);
 
-    void* srv = SP::MessageServer();
+    void* srv = MessageServer_67dcc0();
     mpMsgServer = srv;
     mpIdentity = (void*)((char*)this + 0x0c);
     mMsgId = 0x1400244;

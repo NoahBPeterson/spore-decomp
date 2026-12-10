@@ -8,8 +8,6 @@ extern "C" char g_145c71c[];
 extern "C" char g_145c738[];
 extern "C" char g_145c748[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cFruit.h"
@@ -475,6 +473,7 @@ void  FUN_00ac0520(void);                                                // 0x00
 void  FUN_00b184c0(void);                                                // 0x00b184c0
 void* SP_cSpatialObjectView_ctor(void* p);                               // 0x00e92af0
 void* SP_cInteractionTarget_ctor(void* p);                               // 0x00ac03d0
+void* SP_EffectsManager(void);                                           // 0x0067ddd0
 void* SP_GetCurrentGameMode(void);                                       // 0x00b5b800
 void* SP_NounManager(void*);                                             // 0x00b3d300
 struct GameModeMgr {
@@ -729,6 +728,7 @@ struct Op {
     void  M92850();                    // 0x00692850
     void* M537dc0(const void* src);    // 0x00537dc0 cSPTransformOps::Assign
 };
+void* __cdecl FUN_0067ddd0();
 void* __cdecl FUN_00921580(void* node);
 void __cdecl FUN_011e07ef(void (*fn)());
 extern uint32 g_regNodeGuard;   // 0x0167bbdc
@@ -1641,6 +1641,7 @@ void* FUN_00bd81f0(void* p);                                        // 0x00bd81f
 void  FUN_00a110b0(void* p, void* q);                               // 0x00a110b0
 void  FUN_00c9eae0(void* p);                                        // 0x00c9eae0
 void  FUN_00b8eec0(void* p);                                        // 0x00b8eec0
+void* SP_NounManager_00b3d300();                                    // 0x00b3d300 (no args)
 struct NounMgrOps {
     void  RemoveNoun(void* pNoun);                                         // 0x00b225d0 (ecx=noun manager, ret 4)
     void* GetGameDataVector(void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340 (ret 20)
@@ -4939,7 +4940,7 @@ void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
         }
     }
     if (*(u32*)(self + 0x1cc) == 1) {
-        void* em = SP::EffectsManager();
+        void* em = SP_EffectsManager();
         void* cur = (void*)*slot;
         if (cur != 0) {
             *slot = 0;
@@ -4947,7 +4948,7 @@ void cFruitGroupOps_s00b0_1690::SetEffect(u32 mode, u8 force)
         }
         (*(void(__thiscall**)(void*, u32, u32, u32*))((char*)vtbl(em) + 0x2c))(em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, slot);
     } else if (*(u32*)(self + 0x1cc) == 2) {
-        void* em = SP::EffectsManager();
+        void* em = SP_EffectsManager();
         void* cur = (void*)*slot;
         if (cur != 0) {
             *slot = 0;
@@ -5592,7 +5593,7 @@ void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
         }
         int mode = self->m1cc;
         if (mode == 1) {
-            void* em = SP::EffectsManager();
+            void* em = FUN_0067ddd0();
             void* q = self->m1d0;
             if (q != 0) {
                 self->m1d0 = 0;
@@ -5601,7 +5602,7 @@ void __fastcall cFruitGroup_SetGameDataOwner(cFruitGroup* self)
             ((void(__thiscall*)(void*, uint32, uint32, void*))*(void**)(*(int*)em + 0x2c))
                 (em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
         } else if (mode == 2) {
-            void* em = SP::EffectsManager();
+            void* em = FUN_0067ddd0();
             void* q = self->m1d0;
             if (q != 0) {
                 self->m1d0 = 0;
@@ -8159,6 +8160,7 @@ struct HavokSysOps {
 struct ModelStateOps {
     void SetModelState(int nState, bool bFlag);  // 0x00c3f8b0 (ret 8, this in ecx)
 };
+extern "C" void *FUN_00b3d310_p9();
 extern "C" void  FUN_00b065c0_p9(void *pDst, void *pSrc);
 extern "C" void *EA__Audio__GetSystemAT_p9();
 extern "C" void  Start3dSoundByName_p9(u32 id, void *pSys, float x, float y, float z);
@@ -8248,7 +8250,7 @@ Scatter *Mgr::Place(u32 index, int *pOut)
                 ((char *)pEntry)[0xa4] = 1;
                 ((char *)pEntry)[0xa3] = 1;
                 FUN_00b53940_p9(pTr);
-                SP::GonzagoPhysics();
+                FUN_00b3d310_p9();
                 FUN_00b5a260_p9(pTr, 0);
                 FUN_00b54200_p9(pTr);
                 FUN_00b54230_p9(pTr, 0);
@@ -9328,7 +9330,7 @@ void FUN_00c731a0(void* self, char b2, void* p3, uint16_t w4, char b5, int d6, i
 // @ 0x00c73250
 bool PlanetCls::FUN_00c73250()
 {
-    return ((PlanetCls*)((TerrainSphere_00f67d90*)SP::NounManager())
+    return ((PlanetCls*)((TerrainSphere_00f67d90*)SP_NounManager_00b3d300())
                 ->GetCurrentTerrainSphere())
         ->FUN_00c72d70((int)mPData->GetCommContext());
 }
@@ -9407,7 +9409,7 @@ void PlanetCls::FUN_00c733b0()
 {
     RefCountedA* pRef = m188;
     if (pRef != 0) {
-        void* nm = SP::NounManager();
+        void* nm = SP_NounManager_00b3d300();
         ((NounMgrOps*)nm)->RemoveNoun(pRef);
         pRef = m188;
         if (pRef != 0) {
@@ -9417,7 +9419,7 @@ void PlanetCls::FUN_00c733b0()
     }
     pRef = m154;
     if (pRef != 0) {
-        void* nm = SP::NounManager();
+        void* nm = SP_NounManager_00b3d300();
         ((NounMgrOps*)nm)->RemoveNoun(pRef);
         pRef = m154;
         if (pRef != 0) {
@@ -9427,7 +9429,7 @@ void PlanetCls::FUN_00c733b0()
     }
     void* p = m18c;
     if (p != 0) {
-        void* nm = SP::NounManager();
+        void* nm = SP_NounManager_00b3d300();
         ((NounMgrOps*)nm)->RemoveNoun((char*)p + 0xd4);
         p = m18c;
         if (p != 0) {
@@ -9579,7 +9581,7 @@ void PlanetCls::FUN_00c73b60()
     ((PlanetDataOps*)mPData)->RebuildCivs();
     ((PlanetDataOps*)mPData)->RebuildCivs2();
 
-    void* nm = SP::NounManager();
+    void* nm = SP_NounManager_00b3d300();
     void* vec = ((NounMgrOps*)nm)->GetGameDataVector((void*)0x00b21080, (void*)0x00d3d420,
                                                       (void*)0x00b236c0, (void*)0x00b1e500,
                                                       (void*)0x018c816a);
@@ -9930,6 +9932,7 @@ struct SimCivObject_c7 {
 };
 extern float  DAT_013f4fd0_c7;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
+void* __cdecl FUN_0067dcc0_c7();                         // 0x67dcc0  MessageServer
 struct SimSingletonOps {
     void* Construct();                                       // 0x00ae5c30  SimSingleton::SimSingleton
     bool  Head();                                            // 0x00ae3740
@@ -10124,7 +10127,7 @@ void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {
     }
     if (pActive != 0) {
         if ((int)FUN_00b5b800_c7() == 0x1654c05) {
-            void* pMsg = SP::MessageServer();
+            void* pMsg = FUN_0067dcc0_c7();
             ((void (__thiscall*)(void*, int, int, int, int))vc_c7(pMsg, 0x18))(pMsg, 0x490d429, 0, 0, 0);
         }
     }

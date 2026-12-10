@@ -2,8 +2,6 @@
 // Object file: SPGonzago/SPSpaceGfx.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cMWModel.h"
 #include "SP/cViewer.h"
@@ -27,8 +25,8 @@ using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
-extern const float kOne;              // 0x01485720  1.0f
-extern const float kColorScale;       // 0x013eecd4  1/255
+static const float kOne = 1.0f;              // 0x01485720  1.0f
+static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
@@ -211,9 +209,11 @@ public:
 };
 extern "C" void* FUN_01021230();                       // 0x01021230  effect owner (this)
 extern "C" Vec3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
+void* GetSpaceGfx();                                   // 0x00b3d470  SP::cSPSpaceGfx::Get()
 void* GetSpaceGfx2();                                  // 0x00b3d240
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* SpaceApp();                                      // 0x0067dd10  SP::App
+void* GetResourceManager();                            // 0x0067dcd0  EA::ResourceMan::GetManager
 void* RBTreeIncrement(void* pNode);                    // 0x00921580
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
@@ -226,8 +226,6 @@ void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
 void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
 int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
-extern const float kOne;              // 0x01485720  1.0f
-extern const float kColorScale;       // 0x013eecd4  1/255
 extern const Matrix3 kIdentityMatrix;  // 0x016df384
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
@@ -1080,7 +1078,7 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
     key.mType = 0x3e421ed;
     key.mOwner = 0;
     void* pRes = 0;
-    ResourceManager* pMgr = (ResourceManager*)SP::ResourceManager();
+    ResourceManager* pMgr = (ResourceManager*)GetResourceManager();
     if (pRes != 0) {
         pRes = 0;
         ((EA::Swarm::cIVisualEffect_s0103_6830*)0)->Release();
@@ -1117,7 +1115,7 @@ void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
 // @ 0x01036af0
 void FUN_01036af0()
 {
-    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
+    cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
     if (pGfx->mpEffectB8 == 0)
         return;
 
@@ -1182,7 +1180,7 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
             }
         }
         cMiniGame* pMini = (cMiniGame*)mpCivTransitionMiniGame;
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
+        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
         void** ppSlot = &pGfx->mpPlanetBackgroundEffect;   // singleton +0x7c
 
         if (context == 0) {
@@ -1526,7 +1524,7 @@ void cSPSpaceGfx::ShutdownForGame()
     }
 
     {
-        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)SP::SpaceGfx();
+        cSPSpaceGfx* pGfx = (cSPSpaceGfx*)GetSpaceGfx();
         RBNode* pNode = (RBNode*)pGfx->mColonyModelMap.mpBegin;
         while (pNode != (RBNode*)&pGfx->mColonyModelMap.mpHead) {
             ((cEffectFull*)pNode->mpValue)->_v16c(0);
@@ -1588,21 +1586,21 @@ void AllianceGraphUpdate(uint32_t param)
 {
     float t = FUN_01036610();
     if (t <= 0.0f) {
-        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(0);
+        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(0);
         return;
     }
-    ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphSetVisible(1);
-    if (((cSPSpaceGfx*)SP::SpaceGfx())->mbColonyMapIsDirty)
-        ((cSPSpaceGfx*)SP::SpaceGfx())->AllianceGraphCreate();
+    ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphSetVisible(1);
+    if (((cSPSpaceGfx*)GetSpaceGfx())->mbColonyMapIsDirty)
+        ((cSPSpaceGfx*)GetSpaceGfx())->AllianceGraphCreate();
 
-    ColonyMap* pMap = &((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap;
+    ColonyMap* pMap = &((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap;
     RBNode* pNode = (RBNode*)pMap->mpBegin;
-    if (pNode == (RBNode*)&((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap.mpHead)
+    if (pNode == (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead)
         return;
     do {
         ((cModelNodeValue*)pNode->mpValue)->mf58 = t;
         pNode = (RBNode*)RBTreeIncrement(pNode);
-    } while (pNode != (RBNode*)&((cSPSpaceGfx*)SP::SpaceGfx())->mColonyModelMap.mpHead);
+    } while (pNode != (RBNode*)&((cSPSpaceGfx*)GetSpaceGfx())->mColonyModelMap.mpHead);
 }
 
 // 0x010377f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010377f0/s010377f0_lifted.cpp

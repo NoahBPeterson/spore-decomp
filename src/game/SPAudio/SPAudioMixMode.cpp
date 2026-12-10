@@ -1,8 +1,6 @@
 // src/game/SPAudio/SPAudioMixMode.cpp
 // Object file: SPAudio/SPAudioMixMode.obj.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/ResponseCurve.h"
@@ -50,7 +48,14 @@ void __cdecl operator_delete(void* p);                                          
 int   GetSetting3();                                                                  // 0x00401030
 float VectorLength(float v);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
+void* SP_App();                                                                       // 0x0067dd10
+void* SP_EffectsManager();                                                            // 0x0067ddd0
+void* SP_AudioSystem();                                                               // 0x0067cb00
+void* SP_PlanetModel();                                                               // 0x00b3d350
+void* SP_MessageServer();                                                             // 0x0067dcc0
+void* SP_NounManager();                                                               // 0x00b3d300
 void* SP_RelationshipManager();                                                       // 0x00b3d2c0
+void* SP_RelationshipManager2();                                                      // 0x00b3d3c0
 u32   SP_GetCurrentGameMode();                                                        // 0x00b5b800
 void* GetActiveStar();                                                                // 0x01021230
 void* GetActivePlanet();                                                              // 0x01021260
@@ -415,18 +420,18 @@ u32 __stdcall GetSurfaceTypeAt(float height)
 {
     if (((SettingObj*)GetSetting3())->mbDisabled != 0)
         return 0;
-    void* app = SP::App();
+    void* app = SP_App();
     if (vt::call0<u32>(app, 0x38) == 0xdbdba1 && *(void**)&g_EditorState != 0)
         return GetEditorSurfaceType(height);
 
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
     if (planet == 0)
         return 0;
-    void* obj = ((PlanetModel*)SP::PlanetModel())->m24;
+    void* obj = ((PlanetModel*)SP_PlanetModel())->m24;
     if (obj == 0)
         return 0;
 
-    void* effect = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x107ae878, 0);
+    void* effect = vt::call2<void*, u32, int>(SP_EffectsManager(), 0x8c, (u32)0x107ae878, 0);
     if (effect != 0) {
         vt::call0<void>(effect, 0x0);
         float v = vt::call1<float>(effect, 0x20, height);
@@ -484,9 +489,9 @@ u32 __stdcall GetSurfaceTypeAt(float height)
         }
     }
 
-    void* pa = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x2c9c762, 0);
+    void* pa = vt::call2<void*, u32, int>(SP_EffectsManager(), 0x8c, (u32)0x2c9c762, 0);
     AutoRef ra(pa);
-    void* pb = vt::call2<void*, u32, int>(SP::EffectsManager(), 0x8c, (u32)0x1c8a626, 0);
+    void* pb = vt::call2<void*, u32, int>(SP_EffectsManager(), 0x8c, (u32)0x1c8a626, 0);
     AutoRef rb(pb);
     if (ra.mp != 0 && rb.mp != 0) {
         float x = vt::call1<float>(ra.mp, 0x20, height);
@@ -613,7 +618,7 @@ bool Prim::Init1()
 void Prim::Update0(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* app = SP::App();
+    void* app = SP_App();
     if (vt::call0<u32>(app, 0x38) != 0x1654c05)
         return;
     LivingUniverse* lu = (LivingUniverse*)GetActiveStar();
@@ -663,7 +668,7 @@ Prim* Prim::Ctor0()
 // @ 0x00ea5650
 bool Prim::MsgShutdown()
 {
-    void* srv = SP::MessageServer();
+    void* srv = SP_MessageServer();
     if (srv != 0) {
         void* self = this ? (void*)((char*)this + 4) : 0;
         void** vtbl = *(void***)srv;
@@ -678,7 +683,7 @@ bool Prim::Init2()
 {
     if (!this->Init())
         return false;
-    void* srv = SP::MessageServer();
+    void* srv = SP_MessageServer();
     if (srv != 0) {
         void* self = this ? (void*)((char*)this + 4) : 0;
         void** vtbl = *(void***)srv;
@@ -759,7 +764,7 @@ Prim* Prim::Ctor1()
 void Prim::Update2(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* sub = vt::call0<void*>(SP::App(), 0x50);
+    void* sub = vt::call0<void*>(SP_App(), 0x50);
     void* viewer = vt::call0<void*>(sub, 0x1c);
     if (viewer == 0)
         return;
@@ -807,17 +812,17 @@ Prim* Prim::Ctor2()
 void Prim::Update3(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* s1 = vt::call0<void*>(SP::AudioSystem(), 0x24);
+    void* s1 = vt::call0<void*>(SP_AudioSystem(), 0x24);
     float* p = vt::call0<float*>(s1, 0x24);
     if (p[0] != this->m38 || p[1] != this->m3c || p[2] != this->m40) {
         *(u32*)&this->m38 = *(u32*)&p[0];
         *(u32*)&this->m3c = *(u32*)&p[1];
         *(u32*)&this->m40 = *(u32*)&p[2];
-        void* s2 = vt::call0<void*>(SP::AudioSystem(), 0x24);
+        void* s2 = vt::call0<void*>(SP_AudioSystem(), 0x24);
         float f = vt::call0<float>(s2, 0x20);
         int n = 0;
-        if (SP::ObstacleManager() != 0)
-            n = ((RelMgr*)SP::ObstacleManager())->CountNearbyObjects(p, f, 1);
+        if (SP_RelationshipManager2() != 0)
+            n = ((RelMgr*)SP_RelationshipManager2())->CountNearbyObjects(p, f, 1);
         SetValueDispatch(this, (float)n);
     }
 }
@@ -826,8 +831,8 @@ void Prim::Update3(float dt, u32 id)
 void Prim::Update4(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP::App(), 0x58);
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    void* viewer = vt::call0<void*>(SP_App(), 0x58);
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
     float dist = 0.0f;
     if (viewer != 0 && planet != 0) {
         if (planet->GetIsPlanetLoaded()) {
@@ -852,7 +857,7 @@ void Prim::Update4(float dt, u32 id)
 void Prim::Update5(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
     float v;
     if (planet == 0 || planet->m24 == 0)
         v = 0.0f;
@@ -865,7 +870,7 @@ void Prim::Update5(float dt, u32 id)
 void Prim::Update6(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
     void* o = planet->m24;
     if (o != 0) {
         void** vtbl = *(void***)this;
@@ -900,8 +905,8 @@ void Prim::Update8(float dt, u32 id)
 void Prim::Update9(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    void* viewer = vt::call0<void*>(SP::App(), 0x58);
-    PlanetModel* planet = (PlanetModel*)SP::PlanetModel();
+    void* viewer = vt::call0<void*>(SP_App(), 0x58);
+    PlanetModel* planet = (PlanetModel*)SP_PlanetModel();
     float v = 0.0f;
     if (viewer != 0 && planet != 0) {
         if (planet->GetIsPlanetLoaded()) {
@@ -924,7 +929,7 @@ void Prim::Update9(float dt, u32 id)
 void Prim::Update10(float dt, u32 id)
 {
     this->BaseUpdate(dt, id);
-    NounManager* nm = (NounManager*)SP::NounManager();
+    NounManager* nm = (NounManager*)SP_NounManager();
     if (nm == 0)
         return;
     void* av = nm->GetAvatar();

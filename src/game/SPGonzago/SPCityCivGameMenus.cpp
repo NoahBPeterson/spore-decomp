@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPCityCivGameMenus.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
@@ -12,11 +11,13 @@
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
+SP::cGameNounManager* __cdecl SP_NounManager();                      // 0x00b3d300 SP::NounManager
 void* __cdecl SP_GetGameTerrainCursor();             // 0x00b30d70
 s32   __cdecl FUN_00458a40(void* rgb);               // 0x00458a40 SP::ColorRGBToU32
 void  __fastcall FUN_00b7d390(void* self, void* edx);  // 0x00b7d390
 void  __fastcall FUN_00b7c890(void* self, void* edx, u32 id, u32 color); // 0x00b7c890 ButtonVec::SetItemTextColor
 void  __fastcall FUN_00b7cc60(void* self, void* edx, void* a, int b);// 0x00b7cc60
+void* __cdecl FUN_00b3d230();                        // 0x00b3d230
 u8    __fastcall FUN_00b5c980(void* self, void* edx);              // 0x00b5c980
 void* __fastcall FUN_00bd9bf0(void* self, void* edx);              // 0x00bd9bf0 SP::cCity::GetCivilization
 float __fastcall FUN_00bf06d0(void* self, void* edx, void* a);              // 0x00bf06d0 city_music_index
@@ -119,12 +120,12 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
 
   FUN_00b7d2e0(*(void**)(p + 0x5c), 0, (short*)s0.c_str(), 0x46ee610, 0);
 
-  SP::cGameNounManager* nm = SP::NounManager();
+  SP::cGameNounManager* nm = SP_NounManager();
   s32 empire = nm->GetPlayerPoliticalID();
   char* city = *(char**)(p + 0x10c);
   s32 id = ((s32(__thiscall*)(void*))(*(void***)city)[0x84 / 4])(city);
   char* veh = (char*)id;
-  SP::cGameNounManager* nm2 = SP::NounManager();
+  SP::cGameNounManager* nm2 = SP_NounManager();
   SP::cCivilization* civ = nm2->GetPlayerCivilization();
   void* cityCiv = FUN_00bd9bf0(veh, 0);
   u8 b = FUN_00bf19c0(civ, 0, cityCiv);
@@ -143,7 +144,7 @@ void __fastcall FUN_00ce8160(void* self, void* /*edx*/)
       if (c3 != 0) {
         setColor = false;
       } else {
-        SP::cGameNounManager* nm3 = SP::NounManager();
+        SP::cGameNounManager* nm3 = SP_NounManager();
         SP::cCivilization* civ2 = nm3->GetPlayerCivilization();
         s32 n = FUN_00bf01f0(civ2, 0, 2, 0);
         if (n < 1) {
@@ -328,7 +329,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
     }
     last = ((s32(__thiscall*)(void*))(*(void***)noun)[0x4c / 4])(noun);
   }
-  void* nm = SP::NounManager();
+  void* nm = SP_NounManager();
   char* city = (char*)FUN_00b25f40(nm, 0, (u32)last);
   u8 anySet = 1;
 
@@ -357,7 +358,7 @@ u8 __fastcall FUN_00ce87c0(void* self, void* /*edx*/, void* arg)
       WStrAppend(strbuf, 0, (const void*)fmtd[0], (const void*)fmtd[1]);
 
       FUN_00b7d2e0(*(void**)(p + 0x68), 0, (short*)strbuf[0], 0x51b40a4, 0);
-      SP::cGameNounManager* nm2 = SP::NounManager();
+      SP::cGameNounManager* nm2 = SP_NounManager();
       SP::cCivilization* civ = nm2->GetPlayerCivilization();
       float money = (float)FUN_00bef6d0(civ, 0);
       if (money < price) {
@@ -401,7 +402,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
       u8 scanned = ((u8(__cdecl*)(void* self,void* a))FUN_00c73f10)(planet, v);
       if (scanned == 0) {
         void* ctx = ((void*(__cdecl*)(void* self))FUN_00ce6950)((char*)planet + 0x13c);
-        void* nm = SP::NounManager();
+        void* nm = SP_NounManager();
         void* ts = ((void*(__cdecl*)(void* self))FUN_00f67d90)(nm);
         void* r = ((void*(__cdecl*)(void* self,void* a))FUN_00ba4e60)((char*)ts + 0x11c0, ctx);
         void* v2 = (void*)((void*(__thiscall*)(void*))(*(void***)(veh + 0x34))[0x98 / 4])(veh + 0x34);
@@ -425,7 +426,7 @@ s32 __fastcall FUN_00ce8ab0(void* self, void* /*edx*/, void* a, s32 b)
       FUN_00ce8370(p, 0, param2);
     }
     FUN_00ce8160(p, 0);
-    void* gui = SP::GonzagoSystem();
+    void* gui = FUN_00b3d230();
     u8 c = ((u8(__cdecl*)(void* self))FUN_00b5c980)(gui);
     if (c != 0) {
       ((void(__thiscall*)(void*, u32, u32, const void*))FUN_006b5770)(

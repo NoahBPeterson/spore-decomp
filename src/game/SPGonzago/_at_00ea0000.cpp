@@ -2,8 +2,6 @@
 // Object file: SPGonzago/_at_00ea0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -157,6 +155,7 @@ extern "C" void SetGlobalProperty(uint32_t id, float v);      // 0x005ca880
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
 extern "C" uint32_t GetRecorderState();                       // 0x00435e90
 extern "C" int* FUN_00eedba0(void* out, void* in);            // 0x00eedba0 (retail returns out in eax; f00eedba0 is void)
+extern "C" void* SP_ModelManager();                           // 0x0067dd80
 extern "C" void* ScenarioTutorials_GetObject0();              // 0x00efc910
 extern "C" void* ScenarioTutorials_GetObject1();              // 0x00efc8f0
 extern "C" void AudioSetListener3(void* s, float x, float y, float z);  // 0x009fbc50
@@ -257,6 +256,7 @@ struct GameDataView {
 };
 extern "C" AudioSysAT* Audio_GetSystemAT();                   // 0x00a206f0
 extern "C" void FUN_00657240(int a, int handle, const Vec3* pos);  // 0x00657240
+extern "C" cGameNounManager* SP_NounManager();                // 0x00b3d300
 void operator delete(void* p);
 namespace EA {
 namespace IO {
@@ -772,7 +772,7 @@ bool cSpatialObject::LoadModel(int name)
     flags |= 8;
     bool ok = f00c8a550(name);
     if (model != 0) {
-        ModelMgr* mgr = (ModelMgr*)SP::ModelManager();
+        ModelMgr* mgr = (ModelMgr*)SP_ModelManager();
         int m = (int)model;
         uint32_t id = mgr->m28(0x6669387, 0);
         if (id < 0x40) {
@@ -849,7 +849,7 @@ void cPlaceableSound::Update()
     }
     if (!skip && m120 != 0) {
         if (state == 2) {
-            cGameNounManager* mgr = SP::NounManager();
+            cGameNounManager* mgr = SP_NounManager();
             void* avatar = mgr->GetAvatar();
             if (avatar) {
                 Vec3* pos = (Vec3*)((VObj*)((char*)avatar + 0xc0))->v2c();

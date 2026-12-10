@@ -16,8 +16,6 @@ extern "C" char g_1590aa8[];
 extern "C" char g_1590b30[];
 extern "C" char g_15aa9e8[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
@@ -40,7 +38,10 @@ extern "C" void* FUN_00472b80(void* out, void* m, float a);                     
 extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
 extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
 extern "C" void* FUN_01021370();                                                               // 0x01021370 GetPlayerHomePlanet
+extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0
+extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
+extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -198,7 +199,7 @@ struct cGameNounManager {
     void  RemoveNoun(void* noun);                                                // 0x00b225d0
     void* CreateNoun(uint32_t type);                                             // 0x00b20c60
 };
-inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
+inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)FUN_00b3d300(); }
 struct WNode {
     uint8_t  pad00[0x3c];
     void**   mpBegin;   // +0x3c
@@ -285,7 +286,7 @@ struct PlanetModelObj {
 
     float* FUN_00b81630(void* out, void* p);   // 0x00b81630
 };
-inline PlanetModelObj* SP_PlanetModel() { return (PlanetModelObj*)SP::PlanetModel(); }
+inline PlanetModelObj* SP_PlanetModel() { return (PlanetModelObj*)FUN_00b3d350(); }
 struct SimSelf {
     uint8_t  pad00[0x1c];
     SimHash  mHash;          // +0x1c
@@ -384,6 +385,7 @@ void* EA_Audio_GetSystemAT();                                   // 0x00A206F0
 void  FUN_00572020(void* a, int b);                             // 0x00572020
 void  Start3dSoundByName(void* name, void* handle, float f1, float f2, float f3); // 0x00571F80
 void  AudioSetListener3(void* handle, float f1, float f2, float f3); // 0x009FBC50
+void* GetCameraCtl();                                           // 0x00B3D280
 struct RcSimPlanet  { unsigned char IsRotationNull();           // 0x00C708F0
                       void*         GetRotationAxis(); };       // 0x00C70930
 struct SoundSlots {
@@ -2328,10 +2330,12 @@ struct EffectParams {           // 0x14 bytes
 extern Vector3f g_vecZero;                                                      // 0x0168b5f0
 void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
+void* EffectsManager();                                                         // 0x0067ddd0
 void* NounManager();                                                            // 0x00b3d300
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
 float GetPropertyFloat(void* list, uint32_t key, float def);                    // 0x004e1c70
 void* FUN_00d1e660();                                                           // 0x00d1e660
+void* FUN_00b3d240();                                                           // 0x00b3d240
 void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
 void* GetChieftain(void* tribe);                                                // 0x00c8fd30
 // ---- items of slice s00bcb0b0 end
@@ -2465,7 +2469,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
             operator_delete__(buf);
     }
 
-    SP::PropertyManager();
+    FUN_0067de30();
 
     PlanetRecord** arrLocal = 0;
     int32_t  count2   = SP_PlanetModel()->mpPropMgr->GetPropertyVector(&arrLocal);
@@ -2963,9 +2967,9 @@ void __fastcall FUN_00bc23d0(SoundSlots* self, int, int i, float px, float py, f
     if (i == 0)
         return;
     AudioSetListener3(self->mSlots[i].mpHandle, px, py, pz);
-    if (SP::ActiveGameCamera() != 0) {
+    if (GetCameraCtl() != 0) {
         float orient[3];
-        float* q = (float*)((RcCamera*)SP::ActiveGameCamera())->GetTargetOrientation(orient);
+        float* q = (float*)((RcCamera*)GetCameraCtl())->GetTargetOrientation(orient);
         float dx = q[0] - px;
         float dy = q[1] - py;
         float dz = q[2] - pz;
@@ -7071,7 +7075,7 @@ void cAnimalTrap::Update()
     ep.mRefCount++;
     ep.mScale = g_one;
 
-    void* em = SP::EffectsManager();
+    void* em = EffectsManager();
     if (mp114) {
         void* p = mp114;
         mp114 = 0;
@@ -7083,7 +7087,7 @@ void cAnimalTrap::Update()
         ((void (__thiscall*)(void*, int))(*(void***)mp114)[2])(mp114, 0);
     }
     if (mState == 4) {
-        void* em2 = SP::EffectsManager();
+        void* em2 = EffectsManager();
         if (mp114) {
             void* p = mp114;
             mp114 = 0;
@@ -7107,7 +7111,7 @@ void cAnimalTrap::Update()
     vec.mpBegin = holder.mItems;
     vec.mpEnd = holder.mItems;
     vec.mpCap = holder.mItems + 32;
-    void* hits = SP::GameViewManager();
+    void* hits = FUN_00b3d240();
     uint32_t q = ((uint32_t (__thiscall*)(void*, float, PtrVec*, int, int, int))
                   (*(void***)spatial)[0x2c / 4])(spatial, radius, &vec, 0, 0, 0);
     if (((bool (__thiscall*)(void*, uint32_t))(*(void***)hits)[0x48 / 4])(hits, q)) {
@@ -7180,7 +7184,7 @@ void __thiscall cTribeTool::bcc010()
     float dist2 = f * f;
 
     int    count = 0;
-    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
+    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)FUN_00b3d300();
     int*   vec = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                        (void*)FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
     int*   p   = (int*)vec[1];
@@ -7235,6 +7239,6 @@ void __thiscall cTribeTool::bcc230(int elapsed)
         m110 += elapsed;
         void* tool = noun->mpProps;
         if (m110 > (uint32_t)(FUN_004e1c30(tool, 0x42729a8, 5) * 1000))
-            ((cGameNounManager_s00bc_c010*)SP::NounManager())->RemoveNoun(this);
+            ((cGameNounManager_s00bc_c010*)FUN_00b3d300())->RemoveNoun(this);
     }
 }

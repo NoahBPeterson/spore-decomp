@@ -2,7 +2,6 @@
 // Object file: SPGonzago/SPLocomotiveObject.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cLocomotiveObject.h"
@@ -68,7 +67,7 @@ extern "C" void __fastcall FUN_00c8b2e0(void*);                             // 0
 // ---- items of slice s00c432e0 end
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_OneThird;                     // 0x013f26dc (0.33333334f)
+static const float g_OneThird = 0.33333334f;                     // 0x013f26dc (0.33333334f)
 extern float g_HkRealZero;                   // 0x01485378 (0.0f)
 struct Vector3 {
     float x, y, z;
@@ -508,6 +507,7 @@ namespace SP {
 void FUN_00c88b00();                                               // 0xc88b00 cSpatialObject::Read (this, stream)
 }
 namespace SP {
+void* __cdecl FUN_00b3d310();                                      // 0xb3d310
 }
 namespace SP {
 void* __cdecl FUN_00c14350();                                      // 0xc14350 (context arrives in ecx)
@@ -553,6 +553,7 @@ struct LocoCopy : Base14 {
 
 // ---- items of slice s00c43e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    FUN_01021080();                       // 0x01021080
+extern "C" void*  FUN_00b3d290();                       // 0x00b3d290
 struct Vector3_s00c4_3e40 {
     float x;
     float y;
@@ -1013,7 +1014,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
     cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
 
-    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(SP::GonzagoPhysics());
+    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(FUN_00b3d310());
     cRefCounted* pOld = mpRef4cc;
     if (pNew != pOld) {
         if (pNew)
@@ -1109,7 +1110,7 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 
     if (bApply) {
         if (mFlags & 4) {
-            ((cPathGraph*)SP::GamePathManager())->release(&mPath);
+            ((cPathGraph*)FUN_00b3d290())->release(&mPath);
             mFlags &= ~4u;
         }
         mGoal = *pGoal;

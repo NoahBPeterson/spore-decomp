@@ -7,7 +7,6 @@ extern "C" char g_147a938[];
 extern "C" char g_147a948[];
 extern "C" char g_147a96c[];
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cSPCreatureBase.h"
@@ -17,6 +16,7 @@ extern "C" char g_147a96c[];
 #include "SP/cVarListSerializer.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void* __cdecl X_NounManager();                      // 0x00b3d300
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
@@ -31,6 +31,7 @@ typedef unsigned int   u32;
 struct RectT_M { u32 a, b, c; };
 typedef void  (__thiscall *FnV0)(void*);
 static inline void** VTBL(void* p) { return *(void***)p; }
+extern "C" void* __cdecl X_NounManager();                      // 0x00b3d300
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_GlobalGet();                        // 0x00b3d410
 extern "C" void  __cdecl X_FUN_00829110(void*, void*, void*, void*, void*); // 0x00829110
@@ -326,7 +327,7 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
 {
     (void)unused;
 
-    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
+    cGameNounManager* nm = (cGameNounManager*)X_NounManager();
     NounVec* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
 
     PtrVec local;
@@ -382,8 +383,8 @@ void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
 // @ 0x00d386a0
 float FUN_00d386a0()
 {
-    float a = ((cTerrainSphere*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_c75680(0);
-    float b = ((cTerrainSphere*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_c75680(1);
+    float a = ((cTerrainSphere*)((cTerrainEditor*)X_NounManager())->GetCurrentTerrainSphere())->FUN_c75680(0);
+    float b = ((cTerrainSphere*)((cTerrainEditor*)X_NounManager())->GetCurrentTerrainSphere())->FUN_c75680(1);
 
     float t = 0.0f;
     float total = ((g_len1582e38[2] + g_len1582e38[3]) + g_len1582e38[1]) + g_len1582e38[0];

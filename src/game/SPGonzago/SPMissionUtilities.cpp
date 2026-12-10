@@ -2,13 +2,15 @@
 // Object file: SPGonzago/SPMissionUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/GonzagoAccessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounManager
+extern "C" void* __cdecl FUN_00b3d350();                            // SP::PlanetModel
+extern "C" void* __cdecl FUN_00b3d260();                            // SP::BehaviorManager
 extern "C" void* __cdecl FUN_00b3d480();
 extern "C" void* __cdecl FUN_00c099e0(void*, void*, int, void*, int, int);
 extern "C" void  __cdecl FUN_00b81780(void*, void*, void*);
@@ -21,6 +23,9 @@ typedef unsigned char u8;
 struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
+extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounManager
+extern "C" void* __cdecl FUN_00b3d350();                            // SP::PlanetModel
+extern "C" void* __cdecl FUN_00b3d260();                            // SP::BehaviorManager
 extern "C" void* __cdecl FUN_00b3d480();
 extern "C" void* __cdecl FUN_00c099e0(void*, void*, int, void*, int, int);
 extern "C" void  __cdecl FUN_00b81780(void*, void*, void*);
@@ -46,8 +51,8 @@ extern "C" void* __cdecl FUN_00c1d430(u32);
 void FUN_00fefbb0(void* param1, void* param2, int count, u32 param4, u32 param5)
 {
     void* u1 = FUN_00b3d480();
-    void* planet = SP::PlanetModel();
-    void* nm = SP::NounManager();
+    void* planet = FUN_00b3d350();
+    void* nm = FUN_00b3d300();
     (void)u1; (void)nm;
     if (count > 0) {
         int n = count;
@@ -62,7 +67,7 @@ void FUN_00fefbb0(void* param1, void* param2, int count, u32 param4, u32 param5)
                 *(u8*)((u8*)o + 0xb62) = 1;
                 FUN_00c1d430(param5);
                 FUN_00acd2d0(o);
-                void* bm = SP::BehaviorManager();
+                void* bm = FUN_00b3d260();
                 void* g = ((IVM00*)o)->FUN_0c(0x11c0ba3);
                 ((IBehaviorMgr*)bm)->FUN_38(g);
                 u8* g2 = (u8*)((IVM00*)o)->FUN_0c(0x116dd1b);
