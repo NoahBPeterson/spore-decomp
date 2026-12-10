@@ -122,7 +122,8 @@ struct cArgParser {
     virtual float ToFloat(const char* text);                // +0x98 (slot 38)
     virtual void Slot39() {}
     virtual unsigned short ToUShort(const char* text);      // +0xa0 (slot 40)
-    virtual void Slot41() {} virtual void Slot42() {} virtual void Slot43() {}
+    virtual const float* ToVector2(float* out, const char* text);   // +0xa4 (slot 41)
+    virtual void Slot42() {} virtual void Slot43() {}
     virtual Vector3 EvaluateVector(const char* text);       // +0xb0 (slot 44)
 };
 
@@ -697,31 +698,43 @@ void ScaleVec3Vec(float s, Vec3Vec* v)
     }
 }
 
+struct WStr;
+WStr* __cdecl WStr_Format(WStr* out, const wchar_t* fmt, ...);   // 0x0041e050
+struct SphereSurfaceState {                 // the surface description a sphere-surface command fills in
+    char     mPad00[0x14];
+    char     mName[0x14];                   // +0x14 (wide string)
+    unsigned __int64 mTextureID;            // +0x28
+    float    mSize;                         // +0x30
+    char     mPad34[0xc];
+    float    mOffsetX;                      // +0x40
+    float    mOffsetY;                      // +0x44
+    char     mPad48[0x40];
+    EA::Swarm::cEffectsParser* mEffectsParser;   // +0x88
+};
+struct cSphereSurface {                     // EA::Swarm::cSphereSurface
+    void*                mVtbl;             // +0x00
+    cArgParser*          mParser;           // +0x04
+    void*                m08;               // +0x08
+    SphereSurfaceState*  mState;            // +0x0c
+    void ParseExtraOptions(EA::ArgScript::cArguments* args);   // 0x007ed090
+};
+
 // @ 0x007ed090
-extern "C" void SphereSurfaceParseExtraOptions(SphereSurface* self, EA::ArgScript::cArguments* args)
+void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
 {
-    void** p = (void**)args->MainArguments(1);
-    if (p) {
-        extern void WStringAssign(void* dst, void* arg); // 0x0041e050
-        WStringAssign((char*)self + 0x14, *p);
-    }
-    p = (void**)args->OptionArguments("radius", 1);
-    if (p) {
-        extern void Vec3Resize(SphereSurface*, uint32_t);
-        Vec3Resize(self, *(uint32_t*)p);
-    }
-    p = (void**)args->OptionArguments("factor", 1);
-    if (p) {
-        void* iface = *(void**)((char*)self + 0x4);
-        self->mFactor = ArgToFloat(iface, *p);
-    }
-    p = (void**)args->OptionArguments("offset", 1);
-    if (p) {
-        void* iface = *(void**)((char*)self + 0x4);
-        Vector3 tmp;
-        ArgToVec3_Vec2(iface, &tmp, *p);
-        self->mOffsetX = tmp.x;
-        self->mOffsetY = tmp.y;
+    WStr_Format((WStr*)mState->mName, L"%hs", *args->MainArguments(1));
+    const char* const* id = args->OptionArguments("id", 1);
+    if (id)
+        mState->mTextureID = mState->mEffectsParser->LookupRes(0x100, *id);
+    const char* const* size = args->OptionArguments("size", 1);
+    if (size)
+        mState->mSize = mParser->ToFloat(*size);
+    const char* const* offset = args->OptionArguments("offset", 1);
+    if (offset) {
+        float tmp[2];
+        const float* v = mParser->ToVector2(tmp, *offset);
+        mState->mOffsetX = v[0];
+        mState->mOffsetY = v[1];
     }
 }
 
