@@ -1070,13 +1070,13 @@ void CubeToSphereSurface(float* out, const float* p)
 {
     float inv = 1.0f / sqrtf(p[1] * p[1] + p[0] * p[0] + 1.0f);
     int sel = _mm_cvt_ss2si(_mm_set_ss(p[2]));
-    int idx = (sel >> 1) * 4;
+    const unsigned char* axes = &kCubeFaceAxisTable[(sel >> 1) * 4];
     float s = inv;
     if (sel & 1)
         s = -inv;
-    out[kCubeFaceAxisTable[idx + 0]] = p[0] * s;
-    out[kCubeFaceAxisTable[idx + 1]] = p[1] * inv;
-    out[kCubeFaceAxisTable[idx + 2]] = s;
+    out[axes[0]] = p[0] * s;
+    out[axes[1]] = p[1] * inv;
+    out[axes[2]] = s;
 }
 }}  // namespace EA::Swarm
 
@@ -2747,15 +2747,15 @@ __declspec(noinline) cSPVector3 CubeToSphereSurface_00a88400(const Vec3f& v)
     const float* p = &v.x;
     float inv = 1.0f / sqrtf(p[1] * p[1] + p[0] * p[0] + 1.0f);
     int sel = _mm_cvt_ss2si(_mm_set_ss(p[2]));
-    int idx = (sel >> 1) * 4;
+    const unsigned char* axes = &kCubeFaceAxisTable[(sel >> 1) * 4];
     float s = inv;
     if (sel & 1)
         s = -inv;
     cSPVector3 r;
     float* out = &r.x;
-    out[kCubeFaceAxisTable[idx + 0]] = p[0] * s;
-    out[kCubeFaceAxisTable[idx + 1]] = p[1] * inv;
-    out[kCubeFaceAxisTable[idx + 2]] = s;
+    out[axes[0]] = p[0] * s;
+    out[axes[1]] = p[1] * inv;
+    out[axes[2]] = s;
     return r;
 }
 
