@@ -19,22 +19,6 @@ extern "C" char g_1465dc8[];
 #include "SP/cPropertyManager.h"
 #include "SP/cStarClue.h"
 #include "SP/cStarRecord.h"
-#include "SP/cStarManager.h"
-// retail's iterator over the empire map is not trivially copyable, so find() returns it through a hidden pointer
-namespace eastl {
-template <>
-struct rbtree_iterator<pair<const unsigned int, EA::AutoRefCount<SP::cEmpire> > > {
-  typedef pair<const unsigned int, EA::AutoRefCount<SP::cEmpire> > V;
-  rbtree_node<V>* mpNode;
-  rbtree_iterator() : mpNode(0) {}
-  explicit rbtree_iterator(rbtree_node_base* n) : mpNode((rbtree_node<V>*)n) {}
-  rbtree_iterator(const rbtree_iterator& o) : mpNode(o.mpNode) {}
-  V& operator*() const { return mpNode->mValue; }
-  V* operator->() const { return &mpNode->mValue; }
-  bool operator==(const rbtree_iterator& o) const { return mpNode == o.mpNode; }
-  bool operator!=(const rbtree_iterator& o) const { return mpNode != o.mpNode; }
-};
-}
 #include "SP/cTerrainSphere.h"
 #include "SP/cTelemetry.h"
 #include <math.h>
@@ -50,8 +34,6 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 int FUN_00bef920(int);  // 0x00bef920
 using SP::cVarListSerializer;
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
 using EA::IO::IStream;
 
 extern "C" void _ReadWriteBarrier();
@@ -191,7 +173,12 @@ struct StarRec
     int            mPad10C;     // +0x10c
     int            mSubType;    // +0x110
 };
+struct RandomLCG
+{
+    unsigned RandomUint32Uniform(unsigned a, unsigned b = 0);
+};
 extern Vector3 g_starPos;                       // 0x01688890
+extern RandomLCG g_random;                      // 0x01601760
 void __cdecl FUN_00b9fa40();                    // 0x00b9fa40
 struct cEmpireRef                           // object reachable through SimCtx+0xd4
 {
@@ -369,6 +356,7 @@ struct SurfacePlacement
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern Vector3 g_starPos;                       // 0x01688890
+extern RandomLCG g_random;                      // 0x01601760
 
 // ---- items of slice s00ba0770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool         g_bFillRegions;    // 0x168888c
@@ -1008,6 +996,10 @@ struct GameObj {
   int  Kind2(int a);                // 0xbbaa60
   bool Match(void* arg);            // 0xbbaa80
 };
+struct Rng {
+  double Next();        // 0x9360d0 RandomDoubleUniform
+  unsigned NextU(unsigned n); // 0xa68fb0 RandomUint32Uniform
+};
 struct IWriter {
 virtual void s0();
 virtual void s1();
@@ -1149,7 +1141,16 @@ struct TypeTagger {
     RefObj* mp1dc;              // +0x1dc
     void SetIfType(void* typeTag);   // 0x00ba8160
 };
-bool  FUN_006ab760(const eastl::basic_string<wchar_t, eastl::allocator>& a, const wchar_t* b);// 0x006ab760
+struct LookupObj {
+    void* Hash();               // 0x00bb9de0 (declared, not defined)
+};
+bool  FUN_006ab760(void* a, const wchar_t* b);// 0x006ab760
+struct HashOwner {
+    char pad0[0xc8];
+    void** mp0c8;               // +0xc8
+    void** mp0cc;               // +0xcc
+    void* Lookup(void* key);    // 0x00ba81b0
+};
 struct TwoArrayOwner {
     char pad0[0x20];
     void* mp20;                 // +0x20
@@ -1157,7 +1158,10 @@ struct TwoArrayOwner {
     void* mp34;                 // +0x34
     void Free();                // 0x00ba8220
 };
+struct RandomLCG_s00ba_7720 { void* vtbl; };
+double RandomDoubleUniform(RandomLCG_s00ba_7720* r);    // 0x009360d0
 void*  FUN_0059aed0(void* a, void* b, void* c);// 0x0059aed0
+extern RandomLCG_s00ba_7720 g_sMathRandom;              // 0x01601760
 // ---- items of slice s00ba7720 end
 
 // ---- items of slice s00ba8830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1192,6 +1196,50 @@ extern "C" void  __fastcall FUN_00fe8450(void* out, int);              // 0xfe84
 extern float g_RandomTurns;                     // 0x1689c4c
 #pragma warning(disable: 4100)
 #pragma intrinsic(sin, cos, sqrt)
+struct RBNodeBase {
+    RBNodeBase* mpNodeLeft;   // +0x00
+    RBNodeBase* mpNodeRight;  // +0x04
+    RBNodeBase* mpNodeParent; // +0x08
+    uint8_t     mColor;       // +0x0c
+    uint8_t     pad[3];
+};
+struct RBNode_s00ba_8830 {
+    RBNode_s00ba_8830* mpNodeLeft;   // +0x00
+    RBNode_s00ba_8830* mpNodeRight;  // +0x04
+    RBNode_s00ba_8830* mpNodeParent; // +0x08
+    uint8_t mColor;       // +0x0c
+    uint8_t pad[3];
+    uint32_t first;       // +0x10  (pair.first)
+    void*    second;      // +0x14  (pair.second, first dword of value)
+};
+struct TreeIterator {
+    RBNode_s00ba_8830* mpNode;
+    TreeIterator(RBNode_s00ba_8830* p = 0) : mpNode(p) {}
+    TreeIterator(const TreeIterator& o);
+    RBNode_s00ba_8830* operator->() const { return mpNode; }
+    bool operator!=(const TreeIterator& o) const { return mpNode != o.mpNode; }
+};
+struct UnsignedVoidMap {
+    char mCompare[4];       // +0x00
+    RBNodeBase mAnchor;     // +0x04
+    uint32_t mnSize;        // +0x14
+    char mAllocator;        // +0x18
+    TreeIterator find(const uint32_t& key) const;       // out-of-line
+    TreeIterator end() const { return TreeIterator((RBNode_s00ba_8830*)&mAnchor); }
+};
+struct cStarManager_s00ba_8830 {
+    char pad_0000[0x150];
+    UnsignedVoidMap mEmpires;  // +0x150
+    char pad_016c[0x1a4 - 0x16c];
+    void* mpProperties;        // +0x1a4  (property table)
+    char pad_01a8[0x1d8 - 0x1a8];
+    int mEmpireID;             // +0x1d8
+
+    int   GetEmpireByID(unsigned int empireID);
+    void* GetByFieldID();
+    void  GenerateStarField(void* star);
+    void  BuildPlanet(void* system, void* out, float p4, float p5, void* p6);
+};
 extern "C" void* __cdecl RBTreeIncrement_s00ba_8830(void* node);                  // 0x921580
 struct WStr {
     wchar_t* mpBegin;     // +0x00
@@ -1225,6 +1273,19 @@ struct StarBody {
     int      mn194;                           // +0x194
 };
 typedef WStr* (__cdecl* GetWStrFn)(void*);
+namespace EA {
+namespace Random {
+class RandomLinearCongruential_s00ba_8830 {
+public:
+    double RandomDoubleUniform();   // 0x009360d0
+};
+}
+}
+namespace SP {
+ extern EA::Random::RandomLinearCongruential_s00ba_8830 sMathRandom; 
+}
+struct VRandom { double RandomDoubleUniform(); };
+extern VRandom sMathRandom;   // 0x16... _sMathRandom
 static const float kAxisX[3] = { 1.0f, 0.0f, 0.0f };   // 0x156c52c
 static const float kAxisZ[3] = { 0.0f, 0.0f, 1.0f };   // 0x156c538
 static const float kfDegToRad = 0.017453292f;   // 0x1465eb0
@@ -1241,7 +1302,7 @@ static inline void StarBody_Release(void* o)
 {
     (*(void (__thiscall**)(void*))((char*)*(void**)o + 4))(o);
 }
-static void* MakeStarBody(SP::cStarManager* self, StarSystem* star, void* nameGen,
+static void* MakeStarBody(cStarManager_s00ba_8830* self, StarSystem* star, void* nameGen,
                           int kind, int subKind, int flag194, bool useCached)
 {
     void* obj = 0;
@@ -1559,7 +1620,7 @@ void FUN_00ba0080(SimCtx* ctx)
                 city->SetSize(size);
                 city->SetPosition(star->mpShape->GetPosition());
                 int economy = ctx->GetCityEconomy();
-                unsigned s = (economy == 5) ? 0 : sMathRandom.RandomUint32Uniform(3);
+                unsigned s = (economy == 5) ? 0 : g_random.RandomUint32Uniform(3);
                 city->SetStyle(FUN_00bef920(s));
             }
         }
@@ -1633,7 +1694,7 @@ void FUN_00ba0080(SimCtx* ctx)
         pos[1] = 600.0f;
         pos[2] = 0.0f;
         city->SetPosition(pos);
-        city->SetStyle(FUN_00bef920(sMathRandom.RandomUint32Uniform(3)));
+        city->SetStyle(FUN_00bef920(g_random.RandomUint32Uniform(3)));
         if (prop != 0)
             ((iRefCounted*)prop)->Release();
     }
@@ -3219,7 +3280,7 @@ int FUN_00ba6ab0(unsigned* flags)
   if ((f >> 1) & 1) n++;
   if ((f >> 2) & 1) n++;
   if ((f >> 3) & 1) n++;
-  int pick = (n > 1) ? (int)sMathRandom.RandomUint32Uniform((unsigned)n) : 0;
+  int pick = (n > 1) ? (int)((Rng*)0x1601760)->NextU((unsigned)n) : 0;
   f = *flags;
   if (f & 1) { if (pick == 0) return 0; --pick; }
   if (f & 2) { if (pick == 0) return 1; --pick; }
@@ -3416,7 +3477,7 @@ int FUN_00ba7320(int* vec)
   if (p == e) return (int)((int)e - (int)p) >> 2;
   for (; p != e; ++p) total += (double)*p;
   if (total <= 0.0) return (int)((int)e - (int)(int*)vec[0]) >> 2;
-  double r = sMathRandom.RandomDoubleUniform() * total;
+  double r = ((Rng*)0x1601760)->Next() * total;
   if (r < total) {
     double acc = 0.0;
     int idx = 0;
@@ -3855,23 +3916,22 @@ void TypeTagger::SetIfType(void* typeTag)
 }
 
 // @ 0x00ba81b0
-SP::cStarRecord* SP::cStarManager::FindStarByName(wchar_t const* name)
+void* HashOwner::Lookup(void* key)
 {
-    typedef eastl::vector<EA::AutoRefCount<SP::cStarRecord>, eastl::sp_vector_allocator> StarRow;
-    StarRow* row = mStarRecordGrid.mpBegin;
-    if (row != mStarRecordGrid.mpEnd) {
+    void** p = mp0c8;
+    if (p != mp0cc) {
         do {
-            EA::AutoRefCount<SP::cStarRecord>* e = row->mpBegin;
-            if (e != row->mpEnd) {
+            void** e = (void**)*p;
+            if (e != (void**)p[1]) {
                 do {
-                    SP::cStarRecord* obj = e->get();
-                    if (FUN_006ab760(obj->GetName(), name))
+                    void* obj = *e;
+                    if (FUN_006ab760(((LookupObj*)obj)->Hash(), (const wchar_t*)key))
                         return obj;
                     ++e;
-                } while (e != row->mpEnd);
+                } while (e != (void**)p[1]);
             }
-            ++row;
-        } while (row != mStarRecordGrid.mpEnd);
+            p += 5;
+        } while (p != mp0cc);
     }
     return 0;
 }
@@ -3932,8 +3992,8 @@ void ElemCSortHeap(ElemC* first, ElemC* last, bool (*compare)(const ElemC*, cons
 // @ 0x00ba8650
 float* RandomConeDirection(float* out, float spread)
 {
-    float r1 = DAT_01689c4c * (float)sMathRandom.RandomDoubleUniform();
-    float a = (float)sMathRandom.RandomDoubleUniform() * spread * 0.5f;
+    float r1 = DAT_01689c4c * (float)RandomDoubleUniform(&g_sMathRandom);
+    float a = (float)RandomDoubleUniform(&g_sMathRandom) * spread * 0.5f;
     float b = r1 * DAT_01471064;
 
     float sinA = sinf(a);
@@ -3966,7 +4026,7 @@ float* RandomConeDirection(float* out, float spread)
 }
 
 // @ 0x00ba8830
-void SP::cStarManager::GenerateStarField(void* starPtr)
+void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
 {
     StarSystem* star = (StarSystem*)starPtr;
     if (FUN_00bb9af0(star, 0, 0x8000))
@@ -4037,7 +4097,7 @@ void SP::cStarManager::GenerateStarField(void* starPtr)
 }
 
 // @ 0x00ba8c40
-void SP::cStarManager::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
+void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
 {
     unsigned char* o = (unsigned char*)out;
     *o = 0;
@@ -4045,12 +4105,12 @@ void SP::cStarManager::BuildPlanet(void* system, void* out, float p4, float p5, 
     // Split the requested feature amount between p4 and p5.
     float feat = p5 - p4;
     if (feat > 0.0f) {
-        float t = (float)(sMathRandom.RandomDoubleUniform() * (double)feat);
+        float t = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)feat);
         if (t > feat) t = feat;
         if (t < 0.0f) t = 0.0f;
         float rem = feat - t;
         if (rem > 0.0f) {
-            float t2 = (float)(sMathRandom.RandomDoubleUniform() * (double)rem);
+            float t2 = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)rem);
             if (t2 >= rem) t2 = rem;
             if (t2 < 0.0f) t2 = 0.0f;
             p4 += t2;
@@ -4059,16 +4119,16 @@ void SP::cStarManager::BuildPlanet(void* system, void* out, float p4, float p5, 
     }
 
     // Inclination (degrees, clamped) converted to radians.
-    float incl = FUN_010431e0(mSolarPropList, 0x1960001);
+    float incl = FUN_010431e0(mpProperties, 0x1960001);
     if (incl < 0.0f) incl = 0.0f;
     if (incl > kfMaxInclination) incl = kfMaxInclination;
     incl *= kfDegToRad;
 
     // Random full turn, then a spin angle uniformly inside [-incl, incl].
-    float turn = (float)(sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
+    float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
     float lo = -incl;
     float hi = incl;
-    float spin = (float)(sMathRandom.RandomDoubleUniform() * ((double)hi - (double)lo) + (double)lo);
+    float spin = (float)(SP::sMathRandom.RandomDoubleUniform() * ((double)hi - (double)lo) + (double)lo);
     if (spin >= hi) spin = hi;
     else if (spin < lo) spin = lo;
     float half1 = spin * kfHalf;
@@ -4102,7 +4162,7 @@ void SP::cStarManager::BuildPlanet(void* system, void* out, float p4, float p5, 
     *(float*)(o + 0x1c) = (inv * side[2]) * p4;
 
     // Density weight: the smaller of the property and the radius ratio.
-    float w1 = FUN_010431e0(mSolarPropList, 0x1960000);
+    float w1 = FUN_010431e0(mpProperties, 0x1960000);
     if (w1 < 0.0f) w1 = 0.0f;
     if (w1 > kfWeightMax) w1 = kfWeightMax;
     float ratio = (p5 - p4) / (p4 + p5);
@@ -4112,13 +4172,13 @@ void SP::cStarManager::BuildPlanet(void* system, void* out, float p4, float p5, 
 
     if (p6 == 0) {
         float mass = FUN_00c841a0(FUN_00801920(system, 0));
-        float density = GetPropertyFloat(mSolarPropList, 0x1960021, kfDensityDefault);
+        float density = GetPropertyFloat(mpProperties, 0x1960021, kfDensityDefault);
         float dm = density / mass;
         *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * kfVolumeScaleStar));
     } else {
         int kind = *(int*)((char*)p6 + 0x28);
         uint32_t key = 0x1960020u + (kind != 1 ? 0x3bb977bu : 0u);
-        float density = GetPropertyFloat(mSolarPropList, key, kfDensityGas);
+        float density = GetPropertyFloat(mpProperties, key, kfDensityGas);
         *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * kfVolumeScaleRocky));
     }
     FUN_00fe8450(out, 0);
@@ -4149,26 +4209,24 @@ void FUN_00ba91b0(void* self, void* star)
 }
 
 // @ 0x00ba9370
-SP::cEmpire* SP::cStarManager::GetEmpireByID(unsigned int empireID) const
+int cStarManager_s00ba_8830::GetEmpireByID(unsigned int empireID)
 {
     if (empireID != 0xffffffffu) {
-        SP::cStarManager* self = const_cast<SP::cStarManager*>(this);
-        eastl::rbtree_node<eastl::map<unsigned int, EA::AutoRefCount<SP::cEmpire>, eastl::less<unsigned int>, eastl::allocator>::value_type>* node = self->mEmpires.find(empireID).mpNode;
-        if (node != self->mEmpires.end().mpNode)
-            return node->mValue.second.get();
+        RBNode_s00ba_8830* n = mEmpires.find(empireID).mpNode;
+        if (n != mEmpires.end().mpNode)
+            return (int)n->second;
     }
     return 0;
 }
 
 // @ 0x00ba93b0
-SP::cEmpire* SP::cStarManager::GetGrobEmpire() const
+void* cStarManager_s00ba_8830::GetByFieldID()
 {
-    unsigned int key = mGrobID;
+    uint32_t key = (uint32_t)mEmpireID;
     if (key != 0xffffffffu) {
-        SP::cStarManager* self = const_cast<SP::cStarManager*>(this);
-        eastl::rbtree_node<eastl::map<unsigned int, EA::AutoRefCount<SP::cEmpire>, eastl::less<unsigned int>, eastl::allocator>::value_type>* node = self->mEmpires.find(key).mpNode;
-        if (node != self->mEmpires.end().mpNode)
-            return node->mValue.second.get();
+        RBNode_s00ba_8830* n = mEmpires.find(key).mpNode;
+        if (n != mEmpires.end().mpNode)
+            return n->second;
     }
     return 0;
 }

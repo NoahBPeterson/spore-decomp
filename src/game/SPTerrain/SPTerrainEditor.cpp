@@ -351,6 +351,24 @@ namespace TE {
 extern const float kHeightUnit;                                   // 0x0140D4F8 (1/32768)
 }
 namespace TE {
+struct cTerrainEditor {
+    char pad0[0x20];
+    rw::graphics::Raster* mHeightRaster[6]; // +0x20
+    char pad38[0x74 - 0x38];
+    cTerrainSphere* mpSphere;           // +0x74
+    char pad78[0x80 - 0x78];
+    EA::RectT<float> mDirty[6];         // +0x80
+    EA::RectT<float> mRectsE0[6];       // +0xe0
+    uint16_t mMinMax[6][2];             // +0x140: per face {min, max} heights
+    char pad158[0x168 - 0x158];
+    U32Vector mTemp;                    // +0x168
+
+    bool ReadTile(int face, const int* rect, float a);            // 0x00F69F50 (thiscall, ret 0xc)
+    bool UpdateCPUFromGPU(float elapsed);
+    void ResetEditor();                                           // 0x00F6BC10
+};
+}
+namespace TE {
 static __forceinline void ClearRect(EA::RectT<float>& r) { r.mLeft = 0.0f; r.mTop = 0.0f; r.mRight = 0.0f; r.mBottom = 0.0f; }
 }
 namespace TE {
@@ -1006,6 +1024,21 @@ extern const float C_1471064;   // 0x01471064   (= 0.5f)
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+namespace SP {
+class cViewer_s00f6_7e70 { public:
+    bool     Init(bool flag);                                 // 0x007c4dd0
+    void     SetA(float v);                                   // 0x007c4ba0
+    void     SetB(float v);                                   // 0x007c4bc0
+    void     ViewportRectArgs(int x, int y, int w, int h);    // 0x007c5310
+    void     SetC(float a, float b);                          // 0x007c4b00
+    void     SetRasterDirect(void* r);                        // 0x007c3cb0
+    void     Clear(u32 flags);                                // 0x007c3cc0
+    void     SetRaster(const void* r, bool flag);             // 0x007c4be0
+    bool     Update();                                        // 0x007c4fd0
+    void     Finish();                                        // 0x007c3c10
+};
+}
+struct RasterDesc { u32 v0, v1; };
 struct Binding_s00f6_7e70 {
     u32 w[4];
     void Init(u32 shader, int index, u32 value);              // 0x00fc2c10
@@ -1020,6 +1053,36 @@ int  __stdcall FUN_00f67770(u32 a, int* b);                                 // 0
 extern const u8    T_148f608[]; // 0x0148f608 texture-axis table
 namespace SP {
 u32 __cdecl ColorRGBToU32(const float* rgb);                  // 0x00458a40
+}
+namespace SP {
+class cTerrainEditor_s00f6_7e70 { public:
+    char       pad0[0x1c];
+    cViewer_s00f6_7e70*   mViewer;        // +0x1c
+    rw::graphics::Raster* mRaster0;       // +0x20
+    char       pad24[0x38 - 0x24];
+    RasterDesc mRasterDesc[6]; // +0x38: six 8-byte raster descriptors
+    u32        mHandle68;      // +0x68
+    char       pad6c[0x80 - 0x6c];
+    float      mDirty[24];     // +0x80
+    char       padE0[0x164 - 0xE0];
+    float      mF164;          // +0x164
+    char       pad168[0x1d0 - 0x168];
+    float      mRange[4];      // +0x1d0
+    float      mMat[8];        // +0x1e0
+    IBatch*    mBatch;         // +0x200
+    IBatch*    mBatch2;        // +0x204
+
+    void Refresh();                                                 // 0x00f67da0
+    void B0(u32 a, u32 b, float* out);                              // 0x00f675b0
+    void Init();                                                    // 0x00f67e70
+    void Enable(int unused);                                        // 0x00f67ff0
+    bool BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4);   // 0x00f68070
+    void UpdateRange(int* p);                                       // 0x00f684c0
+    bool DrawUnitQuad(int idx, u32 a, u32 b);                       // 0x00f68650
+    static void __stdcall TessellateBrush(void* out, void* vec, const float* in, int count,
+                                          int strips, int limit, int unused); // 0x00f687f0
+    void DrawRaster(int idx, u32 a, int* handle, u32 b);            // 0x00f68c80
+};
 }
 // ---- items of slice s00f67e70 end
 
@@ -1079,6 +1142,7 @@ struct ITerrainSphere {
     V(38)
     virtual void SetProp(void* s, int zero);     // +0x9c (slot 39)
 };
+struct RectId { u32 pageID; u32 allocID; };
 struct LockableRaster {
     int  Lock(int a, int b, void* state);    // 0x011ef750
     void Unlock(void* state);                // 0x011ef880
@@ -1108,8 +1172,7 @@ struct cBrushRenderTarget {
     SP::cTerrainSphere* mpSphere;     // +0x00 .. +0x1cb
 };
 
-namespace SP {
-struct cTerrainEditor {
+struct cTerrainEditor_s00f6_9a30 {
     void*      mpVtbl;                // +0x00
     void*      mpVtblHandler;         // +0x04
     void*      mpServer;              // +0x08
@@ -1119,10 +1182,10 @@ struct cTerrainEditor {
     u32        mnPriority;            // +0x18
     SP::cViewer* mRTTCamera;          // +0x1c
     rw::graphics::Raster* mHeightRasterArray[6]; // +0x20
-    SP::cRenderTargetRectID mHeightRectIDArray[6]; // +0x38
+    RectId     mHeightRectIDArray[6]; // +0x38
     rw::graphics::Raster* mHeightRTPingRaster;   // +0x68
-    SP::cRenderTargetRectID mHeightRTPingRectID;   // +0x6c
-    TE::cTerrainSphere* mpTerrainSphere;  // +0x74
+    RectId     mHeightRTPingRectID;   // +0x6c
+    void*      mTextureType;          // +0x74
     u8         mGPUDirtyFace[6];      // +0x78
     u8         mAlign7e[2];
     EA::RectT<float> mCPUDirtyRect[6];  // +0x80
@@ -1133,8 +1196,8 @@ struct cTerrainEditor {
     float      mTempBufferF;          // +0x15c
     u32        mReserved160;          // +0x160
     float      mMaxTimePerRenderJob;  // +0x164
-    TE::U32Vector mTemp;              // +0x168 (begin, end, capacity)
-    u32        mPad174[2];            // +0x174
+    void*      mUploadHeightMapTexture; // +0x168
+    RectId     mTempExtractRectID[2]; // +0x16c
     SP::cTextureInstance* mTempExtractTexture; // +0x17c
     SP::cRenderTargetRectID mTileVec[2]; // +0x180
     void*      mUploadRaster[2];      // +0x190
@@ -1164,19 +1227,15 @@ struct cTerrainEditor {
 
     void Refresh();                                                   // 0x00f67da0
     void InitViewer();                                                // 0x00f67e70
-    bool BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4);     // 0x00f68070
-    void B0(u32 a, u32 b, float* out);                                // 0x00f675b0
-    void UpdateRange(int* p);                                         // 0x00f684c0
+    bool BuildBrush(void* faces, u32 flipIdx, u32 a3, u32 a4);        // 0x00f68070
+    void UpdateRange(void* p);                                        // 0x00f684c0
     bool DrawUnitQuad(int idx, u32 a, u32 b);                         // 0x00f68650
-    void DrawRaster(int idx, u32 a, int* handle, u32 b);              // 0x00f68c80
-    static void __stdcall TessellateBrush(void* out, void* vec, const float* in, int count,
-                                          int strips, int limit, int unused); // 0x00f687f0
+    void DrawRaster(int idx, u32 a, void* handle, u32 b);             // 0x00f68c80
     bool TextureMapQuad(u32 a, u32 b, u32 c, void* p, u32 d, void* e);// 0x00f68d50
-    bool UpdateCPUFromGPU(float elapsed);                             // 0x00f6bd70
-    void ResetEditor();                                               // 0x00f6bc10
+    void PairResize(int size);                                        // 0x00f67360 (this = container)
+    void PairClear();                                                 // 0x00f674c0
     void ApplyRaster(int idx, void* p);                               // 0x00f67810
 };
-}  // namespace SP
 // ---- items of slice s00f69a30 end
 
 // ---- items of slice s00f6df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1951,7 +2010,7 @@ void TerrainFace::ClearSprites()
 
 // @ 0x00f68070
 namespace SP {
-bool cTerrainEditor::BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4)
+bool cTerrainEditor_s00f6_7e70::BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4)
 {
     union { int* idx; int count; } nVertexIdx;
     nVertexIdx.idx = 0;
@@ -2063,7 +2122,7 @@ bool cTerrainEditor::BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4)
 
 // @ 0x00f684c0
 namespace SP {
-void cTerrainEditor::UpdateRange(int* p)
+void cTerrainEditor_s00f6_7e70::UpdateRange(int* p)
 {
     float* f = mRange;
     f[0] = -2.0f;
@@ -2122,7 +2181,7 @@ void cTerrainEditor::UpdateRange(int* p)
 
 // @ 0x00f68650
 namespace SP {
-bool cTerrainEditor::DrawUnitQuad(int idx, u32 a, u32 b)
+bool cTerrainEditor_s00f6_7e70::DrawUnitQuad(int idx, u32 a, u32 b)
 {
     u32 shader = GetShaderTable()->s4c->id;
 
@@ -2137,8 +2196,8 @@ bool cTerrainEditor::DrawUnitQuad(int idx, u32 a, u32 b)
     *(cSPVector3*)((char*)out + 0x48) = cSPVector3(1.0f, 1.0f, 0.0f);
     FUN_00777ae0(0x201, 0, 0);
 
-    mRTTCamera->SetRenderTarget(mHeightRectIDArray[idx], true);
-    if (!mRTTCamera->BeginUpdate())
+    mViewer->SetRaster(&mRasterDesc[idx], true);
+    if (!mViewer->Update())
         return true;
 
     Binding_s00f6_7e70 bind;
@@ -2148,7 +2207,7 @@ bool cTerrainEditor::DrawUnitQuad(int idx, u32 a, u32 b)
         return false;
     }
     mBatch->Flush();
-    ((void(__thiscall*)(void*))FUN_007c3c10)(mRTTCamera);
+    mViewer->Finish();
     bind.Done();
     return true;
 }
@@ -2156,7 +2215,7 @@ bool cTerrainEditor::DrawUnitQuad(int idx, u32 a, u32 b)
 
 // @ 0x00f687f0
 namespace SP {
-void __stdcall cTerrainEditor::TessellateBrush(void* out, void* vec, const float* in, int count, int strips, int limit, int unused)
+void __stdcall cTerrainEditor_s00f6_7e70::TessellateBrush(void* out, void* vec, const float* in, int count, int strips, int limit, int unused)
 {
     (void)unused;
     const float eps = 0.001953125f;
@@ -2277,12 +2336,12 @@ void __stdcall cTerrainEditor::TessellateBrush(void* out, void* vec, const float
 
 // @ 0x00f68c80
 namespace SP {
-void cTerrainEditor::DrawRaster(int idx, u32 a, int* handle, u32 b)
+void cTerrainEditor_s00f6_7e70::DrawRaster(int idx, u32 a, int* handle, u32 b)
 {
     int sh = FUN_00f67770(a, handle);
     u32 shader = GetShaderTable()->table[sh]->id;
     Binding_s00f6_7e70 b0;
-    b0.Init(shader, 0, (u32)mHeightRTPingRaster);
+    b0.Init(shader, 0, mHandle68);
 
     SP::cTextureInstance* h = (SP::cTextureInstance*)*handle;
     u32 resolved;
@@ -2297,11 +2356,11 @@ void cTerrainEditor::DrawRaster(int idx, u32 a, int* handle, u32 b)
     Binding_s00f6_7e70 b1;
     b1.Init(shader, 1, resolved);
 
-    mRTTCamera->SetRenderTarget(mHeightRectIDArray[idx], true);
-    if (mRTTCamera->BeginUpdate()) {
+    mViewer->SetRaster(&mRasterDesc[idx], true);
+    if (mViewer->Update()) {
         mBatch2->Apply(shader, (void*)b);
         mBatch2->Flush();
-        mRTTCamera->EndUpdate();
+        mViewer->Finish();
     }
     b1.Done();
     b0.Done();
@@ -2309,7 +2368,7 @@ void cTerrainEditor::DrawRaster(int idx, u32 a, int* handle, u32 b)
 }  // namespace SP
 
 // @ 0x00f69a30
-void SP::cTerrainEditor::Init()
+void cTerrainEditor_s00f6_9a30::Init()
 {
     mMaxTimePerRenderJob = 100.0f;
 
@@ -2357,7 +2416,7 @@ void SP::cTerrainEditor::Init()
     }
 
     IVP* vp = (IVP*)FUN_0067dda0();
-    SP::cRenderTargetRectID* dst = mHeightRectIDArray;
+    RectId* dst = mHeightRectIDArray;
     rw::graphics::Raster** rasters = mHeightRasterArray;
     const u32* ids = (const u32*)&T_148f624;
     do {
@@ -2368,8 +2427,8 @@ void SP::cTerrainEditor::Init()
         vp->Remap(pageID, allocID, "TerrainHeightRasters");
         if (allocID != 0xffffffff) {
             *rasters = (rw::graphics::Raster*)vp->GetRaster(pageID, allocID);
-            dst->mPageID = pageID;
-            dst->mAllocID = allocID;
+            dst->pageID = pageID;
+            dst->allocID = allocID;
         }
         ++dst;
         ++rasters;
@@ -2400,17 +2459,17 @@ void SP::cTerrainEditor::Init()
     vp->Remap(pageID, allocID, "TerrainPing");
     if (allocID != 0xffffffff) {
         mHeightRTPingRaster = (rw::graphics::Raster*)vp->GetRaster(pageID, allocID);
-        mHeightRTPingRectID.mPageID = pageID;
-        mHeightRTPingRectID.mAllocID = allocID;
+        mHeightRTPingRectID.pageID = pageID;
+        mHeightRTPingRectID.allocID = allocID;
     }
 
-    ((TempExtract*)mTileVec)->Build(0x40);
-    ((TempExtract*)mPairB)->Build(0x20);
+    ((cTerrainEditor_s00f6_9a30*)mTileVec)->PairResize(0x40);
+    ((cTerrainEditor_s00f6_9a30*)mPairB)->PairResize(0x20);
     return InitViewer();
 }
 
 // @ 0x00f69e50
-u32 SP::cTerrainEditor::HandleMessage(u32 id, void* p)
+u32 cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* p)
 {
     if (id > 0x12d74a2) {
         if (id == 0x24e5e7f) {
@@ -2421,7 +2480,7 @@ u32 SP::cTerrainEditor::HandleMessage(u32 id, void* p)
         return 0;
     }
     if (id == 0x12d74a2) {
-        if (!mpTerrainSphere)
+        if (!mTextureType)
             return 1;
         void* s;
         if (p == 0 || (s = *(void**)((char*)p + 8)) == 0) {
@@ -2435,7 +2494,7 @@ u32 SP::cTerrainEditor::HandleMessage(u32 id, void* p)
         void** a2vt = *(void***)app2;
         u32 k = ((u32(__thiscall*)(void*))a2vt[0x38 / 4])(app2);
         if (k == 0x9ac9c2) {
-            ITerrainSphere* ts = (ITerrainSphere*)mpTerrainSphere;
+            ITerrainSphere* ts = (ITerrainSphere*)mTextureType;
             ts->SetProp(s, 0);
             return 1;
         }
@@ -2449,8 +2508,8 @@ u32 SP::cTerrainEditor::HandleMessage(u32 id, void* p)
         Refresh();
         return 1;
     case 0x1216ec4:
-        if (mpTerrainSphere)
-            *(void**)((char*)mpTerrainSphere + 0x1cc) = *(void**)((char*)p + 8);
+        if (mTextureType)
+            *(void**)((char*)mTextureType + 0x1cc) = *(void**)((char*)p + 8);
         return 1;
     default:
         break;
@@ -2459,7 +2518,7 @@ u32 SP::cTerrainEditor::HandleMessage(u32 id, void* p)
 }
 
 // @ 0x00f69f50
-bool SP::cTerrainEditor::ReadTile(int face, const int* rect, float elapsed)
+bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapsed)
 {
     ShaderTable* st = GetShaderTable();
     u32 shader = st->s50->id;
@@ -2528,7 +2587,7 @@ bool SP::cTerrainEditor::ReadTile(int face, const int* rect, float elapsed)
     ((void(__thiscall*)(void*, rw::graphics::Raster*, u32, int))FUN_011f0440)(
         mUploadRaster[idx], mTileRaster[idx], (u32)(depth >> 3) << 12, 0);
 
-    ITerrainSphere* ts = (ITerrainSphere*)mpTerrainSphere;
+    ITerrainSphere* ts = (ITerrainSphere*)mTextureType;
     TE::HeightMap* hm = ((TE::HeightMap*(__thiscall*)(void*))(*(void***)ts)[0xc / 4])(ts);
     TE::HeightData* hd = hm->mpData;
     int side = hd->mSide;
@@ -2560,11 +2619,11 @@ bool SP::cTerrainEditor::ReadTile(int face, const int* rect, float elapsed)
 }
 
 // @ 0x00f6a3a0
-bool SP::cTerrainEditor::DrawBrushLayer(u32 param)
+bool cTerrainEditor_s00f6_9a30::DrawBrushLayer(u32 param)
 {
-    if (!mpTerrainSphere)
+    if (!mTextureType)
         return false;
-    ITerrainSphere* ts = (ITerrainSphere*)mpTerrainSphere;
+    ITerrainSphere* ts = (ITerrainSphere*)mTextureType;
     TE::HeightMap* hm = ((TE::HeightMap*(__thiscall*)(void*))(*(void***)ts)[0xc / 4])(ts);
     TE::HeightData* hd = hm->mpData;
     int side = hd->mSide;
@@ -2596,7 +2655,7 @@ bool SP::cTerrainEditor::DrawBrushLayer(u32 param)
 }
 
 // @ 0x00f6a4b0
-void SP::cTerrainEditor::Construct()
+void cTerrainEditor_s00f6_9a30::Construct()
 {
     mpVtblHandler = (void*)0x013f1ab0;
     mpVtbl = (void*)0x0148f704;
@@ -2608,16 +2667,16 @@ void SP::cTerrainEditor::Construct()
     mnPriority = 0;
     mRTTCamera = 0;
     for (int i = 0; i < 6; ++i) {
-        mHeightRectIDArray[i].mPageID = 0xffffffff;
-        mHeightRectIDArray[i].mAllocID = 0xffffffff;
+        mHeightRectIDArray[i].pageID = 0xffffffff;
+        mHeightRectIDArray[i].allocID = 0xffffffff;
     }
     mHeightRTPingRaster = 0;
-    mHeightRTPingRectID.mPageID = 0xffffffff;
-    mHeightRTPingRectID.mAllocID = 0xffffffff;
-    mpTerrainSphere = 0;
-    mTemp.mpBegin = 0;
-    mTemp.mpEnd = 0;
-    mTemp.mpCapacity = 0;
+    mHeightRTPingRectID.pageID = 0xffffffff;
+    mHeightRTPingRectID.allocID = 0xffffffff;
+    mTextureType = 0;
+    mUploadHeightMapTexture = 0;
+    mTempExtractRectID[0].pageID = 0;
+    mTempExtractRectID[0].allocID = 0;
     mTempExtractTexture = 0;
     mTileVec[0].mPageID = 0;
     mTileVec[0].mAllocID = 0;
@@ -2640,7 +2699,7 @@ void SP::cTerrainEditor::Construct()
 }
 
 // @ 0x00f6a5d0
-void SP::cTerrainEditor::Destroy()
+void cTerrainEditor_s00f6_9a30::Destroy()
 {
     mpVtbl = (void*)0x0148f704;
     mpVtblHandler = (void*)0x0148f6f4;
@@ -2649,8 +2708,8 @@ void SP::cTerrainEditor::Destroy()
         void** vt = *(void***)mpSphere;
         ((void(__thiscall*)(void*))vt[1])(mpSphere);
     }
-    ((TempExtract*)mPairB)->Destroy();
-    ((TempExtract*)mTileVec)->Destroy();
+    ((cTerrainEditor_s00f6_9a30*)mPairB)->PairClear();
+    ((cTerrainEditor_s00f6_9a30*)mTileVec)->PairClear();
     if (mTempExtractTexture) {
         volatile long* c = (volatile long*)&mTempExtractTexture->mRefCount;
         _InterlockedExchangeAdd(c, -1);
@@ -2659,11 +2718,11 @@ void SP::cTerrainEditor::Destroy()
         else
             _InterlockedExchangeAdd(c, 0);
     }
-    if (mTemp.mpBegin && *(int*)((char*)mTemp.mpBegin - 4) != 0)
-        operator delete[](mTemp.mpBegin);
-    if (mpTerrainSphere) {
-        void** vt = *(void***)mpTerrainSphere;
-        ((void(__thiscall*)(void*))vt[1])(mpTerrainSphere);
+    if (mUploadHeightMapTexture && *(int*)((char*)mUploadHeightMapTexture - 4) != 0)
+        operator delete[](mUploadHeightMapTexture);
+    if (mTextureType) {
+        void** vt = *(void***)mTextureType;
+        ((void(__thiscall*)(void*))vt[1])(mTextureType);
     }
     if (mpServer) {
         void* h = mpServer;
@@ -2679,9 +2738,9 @@ void SP::cTerrainEditor::Destroy()
 }
 
 // @ 0x00f6a710
-void SP::cTerrainEditor::SetBrushShaderData(cBrushShaderParams* p, cBrushShaderState* q)
+void cTerrainEditor_s00f6_9a30::SetBrushShaderData(cBrushShaderParams* p, cBrushShaderState* q)
 {
-    UpdateRange((int*)p);
+    UpdateRange(p);
     void* out;
     if (q->mUseTransform) {
         g_16c9898 |= 1;
@@ -3044,25 +3103,26 @@ void QuadMgr::Destroy()
 }
 
 // @ 0x00f6bc10
-using namespace TE;
-void SP::cTerrainEditor::ResetEditor()
+namespace TE {
+void cTerrainEditor::ResetEditor()
 {
-    if (TE::cTerrainSphere* sphere = mpTerrainSphere)
+    if (cTerrainSphere* sphere = mpSphere)
     {
         sphere->OnEnter();
-        if (!mpTerrainSphere->IsReady())
-            mpTerrainSphere->Reset();
+        if (!mpSphere->IsReady())
+            mpSphere->Reset();
     }
     g_gateList.Reset();
     g_gateList.mpNext = &g_gateList;
     g_gateList.mpPrev = &g_gateList;
-    ClearRect(mBrushDirtyRect[0]);
-    ClearRect(mBrushDirtyRect[1]);
-    ClearRect(mBrushDirtyRect[2]);
-    ClearRect(mBrushDirtyRect[3]);
-    ClearRect(mBrushDirtyRect[4]);
-    ClearRect(mBrushDirtyRect[5]);
+    ClearRect(mRectsE0[0]);
+    ClearRect(mRectsE0[1]);
+    ClearRect(mRectsE0[2]);
+    ClearRect(mRectsE0[3]);
+    ClearRect(mRectsE0[4]);
+    ClearRect(mRectsE0[5]);
 }
+}  // namespace TE
 
 // @ 0x00f6bd20
 namespace TE {
@@ -3082,16 +3142,17 @@ void ListHead::PushFront(const void* arg)
 }  // namespace TE
 
 // @ 0x00f6bd70
-bool SP::cTerrainEditor::UpdateCPUFromGPU(float elapsed)
+namespace TE {
+bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
 {
-    TE::cTerrainSphere* sphere = mpTerrainSphere;
+    cTerrainSphere* sphere = mpSphere;
     if (sphere == 0 || g_gate != (void*)&g_gate)
         return false;
 
     const float eps = 0.001953125f;
     bool dirty = false;
     for (int i = 0; i < 6; i++) {
-        EA::RectT<float>& r = mCPUDirtyRect[i];
+        EA::RectT<float>& r = mDirty[i];
         if (r.mLeft != r.mRight && r.mTop != r.mBottom) {
             _ReadWriteBarrier();
             if (RectWidth(r) < eps || RectHeight(r) < eps)
@@ -3105,18 +3166,18 @@ bool SP::cTerrainEditor::UpdateCPUFromGPU(float elapsed)
     sphere->Relevel(elapsed, 0);
 
     {
-        rw::graphics::Raster* raster = mHeightRasterArray[0];
+        rw::graphics::Raster* raster = mHeightRaster[0];
         const uint32_t width = raster->m_width;
         const uint32_t height = raster->m_height;
         const uint32_t bytesPerPixel = raster->m_depth >> 3;
-        HeightData* heights = mpTerrainSphere->GetHeightMap()->mpData;
+        HeightData* heights = mpSphere->GetHeightMap()->mpData;
         bool anyUpdated = false;
         uint16_t* minMax = &mMinMax[0][0];
 
         for (int face = 0; face < 6; face++, minMax += 2) {
-            EA::RectT<float>& r = mCPUDirtyRect[face];
+            EA::RectT<float>& r = mDirty[face];
             if (r.mLeft != r.mRight && r.mTop != r.mBottom) {
-                float sFullFraction = kMinTileFraction;
+                static float sFullFraction = kMinTileFraction;
                 uint16_t mn = 0xffff;
                 uint16_t mx = 0;
                 uint16_t* src = heights->mSamples + heights->mSide * heights->mSide * face;
@@ -3130,7 +3191,7 @@ bool SP::cTerrainEditor::UpdateCPUFromGPU(float elapsed)
                     mTemp.resize(count);
                     uint32_t* buf = mTemp.mpBegin;
                     ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))0x011F0440)(
-                        mHeightRasterArray[face], buf, bytesPerPixel * height * width, 0);
+                        mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
                     anyUpdated = true;
                     uint16_t* dst = src;
                     for (uint32_t i = 0; i < count; i++) {
@@ -3172,13 +3233,13 @@ bool SP::cTerrainEditor::UpdateCPUFromGPU(float elapsed)
                 }
                 minMax[0] = mn;
                 minMax[1] = mx;
-                mpTerrainSphere->MarkFaceDirty(face, &r);
-                mpTerrainSphere->Notify(1);
+                mpSphere->MarkFaceDirty(face, &r);
+                mpSphere->Notify(1);
             }
         }
 
         for (int i = 0; i < 6; i++)
-            ClearRect(mCPUDirtyRect[i]);
+            ClearRect(mDirty[i]);
 
         if (anyUpdated) {
             uint16_t lo = 0xffff;
@@ -3192,14 +3253,14 @@ bool SP::cTerrainEditor::UpdateCPUFromGPU(float elapsed)
             MinMax range;
             range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
             range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
-            mpTerrainSphere->GetHeightMap()->SetRange(&range);
+            mpSphere->GetHeightMap()->SetRange(&range);
         }
-        mpTerrainSphere->GetHeightMap()->mpData->mVersion++;
+        mpSphere->GetHeightMap()->mpData->mVersion++;
         MessageServer()->Post(0x44448ed, 0, 0);
     }
     return true;
 }
-
+}  // namespace TE
 
 // @ 0x00f6e120
 void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int numPolys, const SP::cRibbonBrushPoly* polys, int extra)
