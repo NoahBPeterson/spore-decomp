@@ -4,6 +4,7 @@
 // retail Window (0x20c).  Each function keeps its '// @ 0xVA' marker.
 
 #include <stddef.h>
+#include <intrin.h>
 #include "game/types.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/RectT.h"
@@ -1065,16 +1066,21 @@ bool EA::UTFWinExtras::WinXHTML::Shutdown()
     return EA::UTFWin::Window::Shutdown();
 }
 
+struct RectInitHelper {
+    float l, t, r, b;
+    RectInitHelper(float l_, float t_, float r_, float b_) : l(l_), t(t_), r(r_), b(b_) {}
+};
+
 // @ 0x009940f0
 void EA::UTFWinExtras::WinXHTML::CalculateVisibleArea()
 {
     WinXHTMLRetail* state = RetailView(this);
-    float w = state->mArea.mRight - state->mArea.mLeft;
-    float h = state->mArea.mBottom - state->mArea.mTop;
-    state->mVisibleArea.mRight = w;
-    state->mVisibleArea.mLeft = 0.0f;
-    state->mVisibleArea.mBottom = h;
-    state->mVisibleArea.mTop = 0.0f;
+    RectInitHelper r(0.0f, 0.0f, state->mArea.mRight - state->mArea.mLeft, state->mArea.mBottom - state->mArea.mTop);
+    state->mVisibleArea.mLeft = r.l;
+    state->mVisibleArea.mTop = r.t;
+    state->mVisibleArea.mRight = r.r;
+    state->mVisibleArea.mBottom = r.b;
+    _ReadWriteBarrier();
 
     EA::UTFWinControls::IWinScrollbar* vScroll = state->mScrollbars[1].mScrollbar;
     if (vScroll) {
@@ -1088,8 +1094,9 @@ void EA::UTFWinExtras::WinXHTML::CalculateVisibleArea()
         if ((sbWin->GetFlags() & kWinFlagVisible) != 0)
             state->mVisibleArea.mBottom -= state->mScrollbars[0].mPreferredHeight;
     }
-    if (state->mVisibleArea.mRight < state->mVisibleArea.mLeft
-        || state->mVisibleArea.mBottom < state->mVisibleArea.mTop) {
+    if (!(state->mVisibleArea.mRight >= state->mVisibleArea.mLeft
+          && state->mVisibleArea.mBottom >= state->mVisibleArea.mTop)) {
+        _ReadWriteBarrier();
         state->mVisibleArea.mRight = state->mVisibleArea.mLeft;
         state->mVisibleArea.mBottom = state->mVisibleArea.mTop;
     }
