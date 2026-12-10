@@ -533,6 +533,8 @@ struct CSSTokenReader {
     template <int> bool MatchAscii(const char* s);                            // 0x008f3480
     bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
     int     SkipToSemicolonOrBrace(const void* unused);                       // 0x008f35d0 (the argument is ignored)
+    template <class Pred>
+    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0 (retail call sites pass a reference)
     bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
     template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
     void    SkipLine();                                                       // 0x008f36c0
@@ -1810,7 +1812,7 @@ void CSSParser::SkipDeclaration()
 {
     static Once pred;
     CSSTokenReader* r = &mReader;
-    r->SkipToSemicolonOrBrace(&pred);
+    r->SkipToSemicolonOrBrace(pred);
     wchar_t* p = r->mpScanPos;
     _ReadWriteBarrier();
     if (p < r->mpScanEnd) {
@@ -2358,7 +2360,7 @@ bool CSSParser::Parse(Stylesheet* pSheet)
                 ErrorCode(0x23b0024);
                 if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
                 CSSTokenReader* r = &mReader;
-                r->SkipToSemicolonOrBrace(&gTokStart[0]);
+                r->SkipToSemicolonOrBrace(gTokStart[0]);
                 wchar_t* p = r->mpScanPos;
                 _ReadWriteBarrier();
                 if (p < r->mpScanEnd) {
@@ -2408,7 +2410,7 @@ bool CSSParser::Parse(Stylesheet* pSheet)
                     ErrorCode(0x23b000b);
                     if ((gTokFlag & 1) == 0) gTokFlag = gTokFlag | 1;
                     CSSTokenReader* r = &mReader;
-                    r->SkipToSemicolonOrBrace(&gTokStart[0]);
+                    r->SkipToSemicolonOrBrace(gTokStart[0]);
                     wchar_t* p = r->mpScanPos;
                     _ReadWriteBarrier();
                     if (p < r->mpScanEnd) {
