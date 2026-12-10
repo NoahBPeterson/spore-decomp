@@ -100,6 +100,7 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   bool SetCursorVisibility(uint8_t visible);                                      // 0x008013d0
   bool IsDefaultCursor();                                                         // 0x00801400
   cISPUICursorAttachment* GetAttachment();                                        // 0x00801920
+  void SetFlag(bool on);                                                          // 0x00801930
   int Init();                                                                     // 0x008014c0
   void OnMouseMove(float x, float y);                                             // 0x008016e0
   bool SetCursorAttachment(cISPUICursorAttachment* attachment);                   // 0x008017f0

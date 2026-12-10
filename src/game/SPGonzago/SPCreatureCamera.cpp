@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cPlanetModel.h"
@@ -148,7 +149,6 @@ cGameNounManager* NounManager();                       // 0x00b3d300
 cPlanetModel* PlanetModel();                           // 0x00b3d350
 cApp*  App();                                          // 0x0067dd10
 void*  GameInputManager();                             // 0x00b3d250
-void* FUN_0067cab0();                                 // 0x0067cab0
 float* normalized_safe(float* out, const float* v);    // 0x00449c20
 float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
 Vec3*  FUN_0059aed0(Vec3* out, const Vec3* v, const Quat* q);  // 0x0059aed0
@@ -199,10 +199,6 @@ virtual void pv3();
 virtual void pv4();
 virtual void pv5();
     virtual bool vf18(int id);                         // +0x18
-};
-struct cUiObject {
-    void Set40(bool on);                               // 0x008013d0
-    void Set(bool on);                                 // 0x00801980
 };
 struct cCreatureModeInputStrategy {
     char pad54[0x54];
@@ -860,8 +856,6 @@ struct InputState {
     void GetSpatialObjects(int* v);            // 0x00b30d70? no
 };
 void FUN_008d2f30(int a, int b);               // 0x008d2f30 cdecl
-struct CanvasObj { char SetVisibility(bool v); };                       // 0x008013d0 thiscall, ret 4 (bool arg)
-struct CursorLayout { char IsThing(int v); char SetEnabled(bool v); };  // 0x00801950/80 thiscall, ret 4 (1 dword arg)
 struct Cam {
     unsigned char Init(int a);
     void Deactivate();
@@ -983,9 +977,6 @@ namespace Swarm {
 }
 struct cTransformCompose { void ComposeTransforms(const void* src); };       // 0x0040ccb0
 void* FUN_008d3110();                                        // 0x008d3110
-struct CursorTable {
-    void SetFlag(bool on);                                   // 0x00801930 (ret 4)
-};
 void  GetCursorPosition(int* x, int* y);                     // 0x008d2f30
 extern uint8_t g_1582786_s00d2_5ac0;
 namespace SP {
@@ -1405,13 +1396,13 @@ void Cam::SetCameraUI(char on)
 {
     if (on != 0) {
         FUN_008d2f30((int)((char*)this + 0x30c), (int)((char*)this + 0x310));
-        ((CanvasObj*)FUN_0067cab0())->SetVisibility(0);
-        ((CursorLayout*)FUN_0067cab0())->IsThing(0x67f5c34);
-        ((CursorLayout*)FUN_0067cab0())->SetEnabled(1);
+        GetCursorTable()->SetCursorVisibility(0);
+        GetCursorTable()->RunCustomCursorProc(0x67f5c34);
+        GetCursorTable()->SetCustomCursorEnabled(true);
         *(unsigned char*)((char*)this + 0x314) = 1;
     } else {
-        ((CanvasObj*)FUN_0067cab0())->SetVisibility(1);
-        ((CursorLayout*)FUN_0067cab0())->SetEnabled(0);
+        GetCursorTable()->SetCursorVisibility(1);
+        GetCursorTable()->SetCustomCursorEnabled(false);
         *(unsigned char*)((char*)this + 0x314) = 0;
     }
 }
@@ -1660,8 +1651,8 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
     case 0xf3327645: {
         void* mode = GetCurrentGameMode();
         if (mode == &gModeCreatureB || mode == &gModeCreatureA) {
-            ((cUiObject*)FUN_0067cab0())->Set40(true);
-            ((cUiObject*)FUN_0067cab0())->Set(false);
+            GetCursorTable()->SetCursorVisibility(true);
+            GetCursorTable()->SetCustomCursorEnabled(false);
             mb314 = false;
             mb315 = false;
         }
@@ -2465,7 +2456,7 @@ void SP::cCreatureCamera_s00d2_5ac0::SetCameraMode(int mode)
         planet->BuildSurfaceOrientation_2(local, &mV1C8, &mV1D4);
         FUN_00d20880(&mV1C8, local);
     } else {
-        ((CursorTable*)FUN_0067cab0())->SetFlag(true);
+        GetCursorTable()->SetFlag(true);
         UpdateCamera_Free();
         g_1582786_s00d2_5ac0 = g_169defc;
 
