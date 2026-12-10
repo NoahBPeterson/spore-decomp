@@ -9202,9 +9202,9 @@ bool Sys_s00a2_bfa0::GetAudioA(u32 key, u32 param)
         }
         ((void(__thiscall*)(void*, void*))VFN(this, 0x16c))(this, val);
     }
-    u8 r = ((u8(__thiscall*)(void*, u32))VFN(val, 0x28))(val, param);
+    bool r = ((bool(__thiscall*)(void*, u32))VFN(val, 0x28))(val, param);
     ((void(__thiscall*)(void*))VFN(val, 4))(val);
-    return r != 0;
+    return r;
 }
 
 // @ 0x00a2c590
