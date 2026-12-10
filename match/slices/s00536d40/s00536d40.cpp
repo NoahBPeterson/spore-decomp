@@ -130,14 +130,22 @@ void UninitCopyFwd16(void** out, T16* first, T16* last, T16* dest);  // 0x00537a
 T16* UninitFill16(T16* dst, uint32_t n, const T16* v);   // 0x00537b60
 T16* UninitCopyRev16(T16* first, T16* last, T16* dest); // 0x00537bc0
 T16* MoveByCopy16(T16* dst, T16* src, T16* fill);     // 0x005371a0
+struct Item20List {                 // 0x14-byte vector of Item20 records
+    uint32_t w[5];
+    void push_back(const void* item);                       // 0x004227f0
+};
+struct FloatList {
+    float*   mpBegin;
+    float*   mpEnd;
+    void push_back(const float& f);                         // 0x004547f0
+};
 struct Vec16 {
     T16*     mpBegin;
     T16*     mpEnd;
     T16*     mpCapacity;
     uint32_t mAlloc[2];
-    uint32_t mPad0[5];              // +0x14
-    float*   mpFloatsBegin;         // +0x28
-    float*   mpFloatsEnd;           // +0x2c
+    Item20List mItems;              // +0x14
+    FloatList  mFloats;             // +0x28
     Vec16() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void resize(uint32_t n, const T16& v);                  // @ 0x005370b0
     T16* erase(T16* first, T16* last);                      // 0x00548690
@@ -386,8 +394,6 @@ struct cArgs536d40 {
 struct ArgConverter {                                          // self+4
     virtual float Convert(int v);                              // vtbl +0x98
 };
-void  AddFloat4547f0(void* vec, float* f);                     // 0x004547f0
-void  Finalize4227f0(void* vec, void* v);                      // 0x004227f0
 
 // The command object owning the effect; only the fields this routine touches.
 struct cSPSkinPaintParticleEffect {
@@ -426,11 +432,11 @@ void cSPSkinPaintParticleEffect::ParticleEffect(cArgs536d40* args, int* argList,
     tweak.c = g_skinDefault2;
     tweak.d = 0xff;
     tweak.e = (uint8_t)nargs;
-    tweak.f = (uint16_t)(uint32_t)((vec->mpFloatsEnd - vec->mpFloatsBegin) >> 2);
+    tweak.f = (uint16_t)(uint32_t)((vec->mFloats.mpEnd - vec->mFloats.mpBegin) >> 2);
 
     for (int i = 0; i < nargs; ++i) {
         float f = mpConverter->Convert(argList[i]);
-        AddFloat4547f0(vec->mpFloatsBegin, &f);
+        vec->mFloats.push_back(f);
     }
 
     int opt = args->OptionArguments(0x13f2d14, 1);
@@ -473,6 +479,6 @@ void cSPSkinPaintParticleEffect::ParticleEffect(cArgs536d40* args, int* argList,
         if (size >= 2 && vec->mpBegin[1].d == 0xfe)
             *(float*)(block + 4) = kOne;
     }
-    Finalize4227f0((char*)vec + 0x14, block);
+    vec->mItems.push_back(block);
 }
 
