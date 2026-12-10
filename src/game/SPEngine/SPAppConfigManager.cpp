@@ -2659,16 +2659,23 @@ void cOptionVec::push_back()
     }
 }
 
+extern "C" void FUN_007cca90();   // 0x007cca90 cOptionVec::push_back(const cOptionRetail&)
+
 // @ 0x007ccb10
 void cOptionBlockCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(1);
     mState->mCurrentOptionID = (int)(mState->mOptionsEnd - mState->mOptionsBegin);
     {
-        cOptionRetail option;
-        ((cOptionVec*)&mState->mOptionsBegin)->push_back(option);
+        // retail builds the option in place and calls the out-of-line push_back and the two member teardowns
+        char storage[sizeof(cOptionRetail)];
+        cOptionRetail* option = ::new (storage) cOptionRetail();
+        ((void(__thiscall*)(void*, const cOptionRetail*))FUN_007cca90)(&mState->mOptionsBegin, option);
+        ((MapVec*)&option->mExternalSettings)->Destroy();
+        ((AutoRefVec*)&option->mPropertySettings)->~AutoRefVec();
     }
-    (mState->mOptionsEnd - 1)->mID = GetPropID(a[0]);
+    cOptionView* const pNew = mState->mOptionsEnd - 1;
+    pNew->mID = GetPropID(a[0]);
     mState->mCurrentOptionSetting = (unsigned int)-1;
     ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
 }
