@@ -78,6 +78,7 @@ class cSPEditorBlock {
   void* mEditorModel;                  // +0x28
   char pad2c[0x48 - 0x2c];
   cSPVector3 mPosition3;                // +0x48
+  void SetPosition(const cSPVector3& v, bool snap);   // 0x00448e90
   char pad54c[0xa8 - 0x54];
   cSPMatrix3 mTransform;                // +0xa8
   char padcc[0x18c - 0xcc];
@@ -159,7 +160,6 @@ class cSPEditorAnimatedEventInfo {
 void UpdateBlockState(cSPEditorBlock* b, void* pileList, int, int, int, int, int, int);  // 0x4a6d20
 void DeleteInvalidBlocks(cSPEditorBlock* b, void* pileList);                              // 0x4a6f10
 void SetSymmetricBlocksUIState(cSPEditorBlock* b, void* pileList, int state);              // 0x4a7f30
-void Apply2(cSPVector3* v, int z);                                                            // 0x448e90
 void F496300(cSPEditorBlock* b, void* p, cSPVector3 o, cSPVector3 d, cSPVector3 pt, int a);   // 0x496300
 cSPEditorAnimatedEventInfo* ctorAnimatedEventInfo(void* p) {
   return new (p) cSPEditorAnimatedEventInfo();
@@ -355,7 +355,7 @@ void cSPEditorManipulation56::Update(float dt) {
     newPos.x = pos.x + ((mV60.x - pos.x) * s) * g_013f6b68;
     newPos.y = pos.y + ((mV60.y - pos.y) * s) * g_013f6b68;
     newPos.z = pos.z + ((mV60.z - pos.z) * s) * g_013f6b68;
-    Apply2(&newPos, 1);
+    mBlock->SetPosition(newPos, true);
 
     F496300(mBlock, &mVec, origin, dir, newPos, 0);
     SetSymmetricBlocksUIState(mBlock, &mVec, 0);
