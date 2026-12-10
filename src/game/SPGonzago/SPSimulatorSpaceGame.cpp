@@ -2687,18 +2687,69 @@ void cSPSimulatorSpaceGame::InitMiniMap()
     E(nouns)->FUN_00b22960();
 }
 
+struct cTelemetryRecord_s01005180 {          // one telemetry record: a vector of ints behind +0x0c
+    u8   mPad00[0x0c];
+    int* mpData;                              // +0x0c
+    void Resize(u32 nCount);                  // 0x007eb820
+};
+struct cTelemetryStream_s01005180 {
+    cTelemetryRecord_s01005180* AddRecord();  // 0x007ec160
+};
+struct cStarTableCount_s01005180 {            // the star table behind the game's +0x30: begin/end of the star list
+    u8   mPad00[0x2c];
+    u32* mpStarsBegin;                        // +0x2c
+    u32* mpStarsEnd;                          // +0x30
+};
+struct cEmpireColor_s01005180 {
+    void* GetColor(void* pOut);               // 0x00c32cd0
+};
+struct cPlayerEmpire_s01005180 {
+    int GetPoliticalState();                  // 0x00c30cb0
+};
+struct cCivCities_s01005180 {
+    u32 GetAvatar();                          // 0x00b1fdb0
+    float* GetCities();                       // 0x005c65e0
+};
+struct cStarMgr_s01005180 {
+    cEmpireColor_s01005180* GetEmpireByID(u32 nId);   // 0x00ba9370
+};
+cTelemetryStream_s01005180* __stdcall FUN_0067de90(int nKind, int nParam);     // 0x0067de90
+u32 __cdecl FUN_00458a40(void* pColor);                                          // 0x00458a40 SP::ColorRGBToU32
+extern "C" __int64 __cdecl FUN_011e0970(u32 nLow, u32 nHigh, u32 nDivLow, u32 nDivHigh);   // 0x011e0970 _aulldiv
+
+struct cCoord3_s01005180 { float mX, mY, mZ; };
+struct cTelemetryPosition_s01005180 { float mLead; cCoord3_s01005180 mCoord; };   // the lead word and the three coordinates
+
 // @ 0x01005180
 void* cSPSimulatorSpaceGame::f5180(int param)
 {
-    char* s = (char*)this;
-    FUN_0067de90(4, (void*)param);
-    void* esi = (void*)FUN_007ec160(4, (void*)param);
-    if (!esi) return 0;
-    ((void(__thiscall*)(void*, int))VTP(esi)[0])(esi, 7);
-    void* tm = FUN_00b3d380();
-    unsigned __int64 t = FUN_00b316c0();
-    (void)t;
-    return esi;
+    cTelemetryRecord_s01005180* pRecord = FUN_0067de90(4, param)->AddRecord();
+    if (pRecord) {
+        pRecord->Resize(7);
+        unsigned __int64 nTime = ((H00b3d380*)FUN_00b3d380())->FUN_00b316c0();
+        pRecord->mpData[0] = (int)(nTime / 1000);
+        cStarTableCount_s01005180* pTable = (cStarTableCount_s01005180*)mpObj30;
+        pRecord->mpData[1] = (int)(pTable->mpStarsEnd - pTable->mpStarsBegin);
+        pRecord->mpData[2] = ((cPlayerEmpire_s01005180*)FUN_01021300())->GetPoliticalState();
+
+        float pos[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        u32 nColor = 0;
+        cCivCities_s01005180* pCiv = (cCivCities_s01005180*)FUN_01021240();
+        if (pCiv) {
+            cEmpireColor_s01005180* pEmpire = ((cStarMgr_s01005180*)SP::StarManager())->GetEmpireByID(pCiv->GetAvatar());
+            *(cCoord3_s01005180*)&pos[1] = *(cCoord3_s01005180*)pCiv->GetCities();
+            if (pEmpire) {
+                float color[4];
+                nColor = FUN_00458a40(pEmpire->GetColor(color));
+            }
+        }
+        ((float*)pRecord->mpData)[3] = pos[0];
+        ((float*)pRecord->mpData)[4] = pos[1];
+        ((float*)pRecord->mpData)[5] = pos[2];
+        ((float*)pRecord->mpData)[5] = pos[2];
+        pRecord->mpData[6] = (int)nColor;
+    }
+    return pRecord;
 }
 
 // @ 0x010052d0

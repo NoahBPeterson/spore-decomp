@@ -1871,29 +1871,37 @@ void SortPlanetArray(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare)
     }}
 
 // @ 0x01022d80
+// the unguarded insertion pass: the caller guarantees a sentinel before pBegin, so the scan needs no bounds check
 void InsertPlanetSorted(cAutoRef* pBegin, cAutoRef* pEnd, cPointerCompare pCompare)
-{
-    if (pBegin == pEnd)
-        return;
-    cRefCounted* pValue = pBegin->mpObject;
-    if (pValue != nullptr)
-        pValue->AddRef();
-    cAutoRef* pScan = pBegin;
-    while (pScan != pBegin && pCompare((pScan - 1)->mpObject, pValue) != 0) {
-        cRefCounted* pOld = pScan->mpObject;
-        cRefCounted* pMoved = (pScan - 1)->mpObject;
-        if (pMoved != pOld) {
-            if (pMoved != nullptr)
-                pMoved->AddRef();
-            pScan->mpObject = pMoved;
-            if (pOld != nullptr)
-                pOld->Release();
+{    struct LocalHelper {
+        static __forceinline bool Less(cPointerCompare fn, cRefCounted* a, cRefCounted* b) {
+            bool res = fn(a, b) != 0;
+            return res;
         }
-        --pScan;
+    };
+    for (cAutoRef* pSlot = pBegin; pSlot != pEnd; ++pSlot) {
+        cRefCounted* pValue = pSlot->mpObject;
+        if (pValue != nullptr)
+            pValue->AddRef();
+        cAutoRef* pScan = pSlot;
+        cAutoRef* pPrev = pScan - 1;
+        while (LocalHelper::Less(pCompare, pValue, pPrev->mpObject)) {
+            cRefCounted* pOld = pPrev->mpObject;
+            cRefCounted* pMoved = pScan->mpObject;
+            if (pOld != pMoved) {
+                if (pOld != nullptr)
+                    pOld->AddRef();
+                pScan->mpObject = pOld;
+                if (pMoved != nullptr)
+                    pMoved->Release();
+            }
+            pScan = pPrev;
+            pPrev = pScan - 1;
+        }
+        pScan->Assign(pValue);
+        if (pValue != nullptr)
+            pValue->Release();
     }
-    pScan->Assign(pValue);
-    if (pValue != nullptr)
-        pValue->Release();
 }
 
 // @ 0x01022e50

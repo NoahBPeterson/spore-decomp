@@ -2671,18 +2671,99 @@ void cSPSimulatorPlayerUFO_AutoAddSpiceToCargo(void* self, int param_2)
     (void)param_2;
 }
 
+struct cPlanetCamAnchor {                  // the active planet as the camera trigger sees it
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual float* GetPosition();               // +0x2c
+    virtual float* GetOrientation();            // +0x30
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual float GetNearRadius();              // +0x70
+    virtual float GetFarRadius();               // +0x74
+};
+struct cActionTarget_s01000520 {            // the trigger target: position, orientation and two radii
+    float mPosition[3];                         // 0x00
+    float mOrientation[4];                      // 0x0c
+    float mNearRadius;                          // 0x1c
+    float mFarRadius;                           // 0x20
+    float mPad24[2];                            // 0x24
+    void* mpOwner;                              // 0x2c
+    void Init(const float* pPosition, const float* pOrientation);   // 0x00ad79d0 (ret 8)
+    void Destroy();                             // 0x00ad7ad0
+};
+struct cTriggerMgr_s01000520 {
+    void PostAction(uint32_t nId, cActionTarget_s01000520* pTarget, int nFlag);   // 0x00ae09b0 (ret 0xc)
+};
+struct cPlanetRecordCheck {
+    bool FUN_00bba100();                        // 0x00bba100
+};
+struct cSpaceGameCheck {
+    int FUN_01004c00();                         // 0x01004c00 (count of creatures in state 8)
+};
+struct cEditorModeStop {
+    void StopEditorPlay();                      // 0x00fdc490
+};
+struct cMessageServer_s01000520 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void Post(uint32_t nId, int a, int b, int c);   // +0x18
+};
+struct cSPSimulatorPlayerUFO_s01000520 {
+    void AutoAddSpiceToCargo(void* pPlanet);    // 0x01000000
+    void OnPlanetMoveDone();                    // 0x01000520
+};
+
 // @ 0x01000520
-void cSPSimulatorPlayerUFO_OnPlanetMoveDone(void* self)
+void cSPSimulatorPlayerUFO_s01000520::OnPlanetMoveDone()
 {
-    (void)self;
-    void* planet = SP_GetActivePlanet();
-    void* rec = SP_GetActivePlanetRecord();
-    if (planet != 0 && rec != 0) {
-        FUN_00fd9c60();
-        void* sg = SP_SpaceGameGet();
-        (void)sg;
+    cPlanetCamAnchor* pPlanet = (cPlanetCamAnchor*)SP_GetActivePlanet();
+    cPlanetRecordCheck* pRecord = (cPlanetRecordCheck*)SP_GetActivePlanetRecord();
+    if (pPlanet != 0 && pRecord != 0) {
+        ((cEditorModeStop*)FUN_00fd9c60())->StopEditorPlay();
+        AutoAddSpiceToCargo(pPlanet);
+        if (((cSpaceGameCheck*)SP_SpaceGameGet())->FUN_01004c00() == 0 && pRecord->FUN_00bba100()) {
+            float position[3];
+            float* pPosition = pPlanet->GetPosition();
+            position[0] = pPosition[0];
+            position[1] = pPosition[1];
+            position[2] = pPosition[2];
+            float orientation[4];
+            float* pOrientation = pPlanet->GetOrientation();
+            orientation[0] = pOrientation[0];
+            orientation[1] = pOrientation[1];
+            orientation[2] = pOrientation[2];
+            orientation[3] = pOrientation[3];
+            cActionTarget_s01000520 target;
+            target.Init(position, orientation);
+            target.mFarRadius = pPlanet->GetNearRadius();
+            target.mNearRadius = pPlanet->GetFarRadius();
+            ((cTriggerMgr_s01000520*)FUN_00b3d4d0())->PostAction(0x5f848353, &target, 0);
+            FUN_01041c50("SPG_RareDetector", 0x5b1c895, 0);
+            target.Destroy();
+        }
     }
-    SP_MessageServer();
+    ((cMessageServer_s01000520*)SP_MessageServer())->Post(0x490d429, 0, 0, 0);
 }
 
 // @ 0x01000dc0

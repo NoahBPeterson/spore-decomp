@@ -713,6 +713,7 @@ struct tUniverseActionVector {
     void*             mpEnd;                             // +0x04
     void*             mpCapacity;                        // +0x08
     tActionAllocator  mAllocator;                        // +0x0c
+    tUniverseActionVector* Assign(const tUniverseActionVector& other);   // 0x00b8ef40
 };
 }
 namespace SP {
@@ -724,11 +725,14 @@ struct tUniversePair {
     void Construct(const tUniversePair& value);          // 0x1012f30
 };
 }
+SP::tUniversePair* __cdecl FUN_010141e0(SP::tUniversePair* first, SP::tUniversePair* last, SP::tUniversePair* dest);  // 0x010141e0
+SP::tUniversePair* __cdecl FUN_01013160(SP::tUniversePair* first, SP::tUniversePair* last, SP::tUniversePair* dest);  // 0x01013160
+SP::tUniversePair* __cdecl FUN_00b93d80(SP::tUniversePair* first, SP::tUniversePair* last, SP::tUniversePair* dest);  // 0x00b93d80
 namespace SP {
 class cUniversePairVector {
 public:
     tUniversePair* Insert(tUniversePair* pPosition, const tUniversePair& value);
-    tUniversePair* DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
+    void DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
 
     tUniversePair* mpBegin;                              // +0x00
     tUniversePair* mpEnd;                                // +0x04
@@ -1424,13 +1428,42 @@ tGrobShockData* tGrobShockData::FUN_01010870(const tGrobShockData& o)
     return this;
 }
 
+typedef bool (__cdecl* GrobShockCompare)(const tGrobShockData&, const tGrobShockData&);
+
 // @ 0x010108c0
-void FUN_010108c0(void)
-{}
+void __cdecl FUN_010108c0(tGrobShockData* first, tGrobShockData* last, GrobShockCompare compare)
+{
+    if (first == last)
+        return;
+    for (tGrobShockData* i = first + 1; i != last; ++i) {
+        tGrobShockData temp(*i);
+        tGrobShockData* j = i;
+        while (j != first && compare(temp, *(j - 1))) {
+            *j = *(j - 1);
+            --j;
+        }
+        *j = temp;
+    }
+}
 
 // @ 0x010109f0
-void FUN_010109f0(void)
-{}
+// the unguarded insertion pass: the caller guarantees a sentinel before `first`, so j never needs a bounds check
+void __cdecl FUN_010109f0(tGrobShockData* first, tGrobShockData* last, GrobShockCompare compare)
+{
+    for (tGrobShockData* i = first; i != last; ++i) {
+        tGrobShockData temp(*i);
+        tGrobShockData* j = i;
+        tGrobShockData* jPrev = i - 1;
+        if (compare(temp, *jPrev)) {
+            do {
+                *j = *jPrev;
+                --jPrev;
+                --j;
+            } while (compare(temp, *jPrev));
+        }
+        *j = temp;
+    }
+}
 
 // @ 0x01010b30
 tGrobShockData* FUN_01010b30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
@@ -1455,9 +1488,34 @@ tGrobShockData* __cdecl FUN_01010bb0(tGrobShockData* first, tGrobShockData* last
     return result;
 }
 
+struct cHeapRefObj {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct cHeapRefArg {
+    cHeapRefObj* mpObject;
+    cHeapRefArg(const cHeapRefArg& o) : mpObject(o.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+};
+typedef int (__cdecl* HeapRefCompare)(void*, void*);
+void __cdecl FUN_0100fee0(void** first, int top, int len, int hole, cHeapRefArg value,
+                                     HeapRefCompare compare);   // 0x0100fee0
+
 // @ 0x01010c20
-void FUN_01010c20(void)
-{}
+void __cdecl FUN_01010c20(void** first, void** last, HeapRefCompare compare)
+{
+    int len = (int)(last - first);
+    if (len >= 2) {
+        int parent = ((len - 2) >> 1) + 1;
+        do {
+            --parent;
+            FUN_0100fee0(first, parent, len, parent, *(const cHeapRefArg*)&first[parent], compare);
+        } while (parent != 0);
+    }
+}
 
 // @ 0x01010e30
 tGrobShockData* __cdecl FUN_01010e30(tGrobShockData* first, tGrobShockData* last, tGrobShockData* result)
@@ -1501,9 +1559,61 @@ void FUN_01011030(void)
 void FUN_01011120(void)
 {}
 
+void __cdecl FUN_00b2af00(void* a, void* b);   // 0x00b2af00  swap two array slots
+
+// partition by squared distance to (x, y, z): the pivot reference is owned by the call and released at the end
+static __forceinline bool IsCloser(cGameNounOwner* a, cGameNounOwner* b, float x, float y, float z)
+{
+    float* pA = a->GetNounManager()->GetCities();
+    float ax = pA[0] - x;
+    float ay = pA[1] - y;
+    float az = pA[2] - z;
+    float* pB = b->GetNounManager()->GetCities();
+    float bx = pB[0] - x;
+    float by = pB[1] - y;
+    float bz = pB[2] - z;
+    return az * az + ax * ax + ay * ay < bz * bz + by * by + bx * bx;
+}
+
+static __forceinline bool IsCloserRev(cGameNounOwner* a, cGameNounOwner* b, float x, float y, float z)
+{
+    float* pA = a->GetNounManager()->GetCities();
+    float ax = pA[0] - x;
+    float ay = pA[1] - y;
+    float az = pA[2] - z;
+    float* pB = b->GetNounManager()->GetCities();
+    float bx = pB[0] - x;
+    float by = pB[1] - y;
+    float bz = pB[2] - z;
+    return az * az + ax * ax + ay * ay < bz * bz + by * by + bx * bx;
+}
+
+struct cNounRefArg {                       // a by-value reference argument: released when the call ends
+    cGameNounOwner* mpObject;
+    ~cNounRefArg()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+
 // @ 0x01011350
-void FUN_01011350(void)
-{}
+cGameNounOwner** __cdecl FUN_01011350(cGameNounOwner** first, cGameNounOwner** last, cNounRefArg pivotRef,
+                                      float x, float y, float z)
+{
+    for (;;) {
+        while (IsCloser(*first, pivotRef.mpObject, x, y, z))
+            ++first;
+        --last;
+        while (IsCloserRev(pivotRef.mpObject, *last, x, y, z))
+            --last;
+        if (first >= last)
+            break;
+        FUN_00b2af00(first, last);
+        ++first;
+    }
+    return first;
+}
 
 // @ 0x01012f30  (source in match/slices/s01012f30/s01012f30.cpp)
 namespace eastl {
@@ -1987,9 +2097,86 @@ s32 __cdecl FUN_01014540(void* mission)
   return 1;
 }
 
+struct cNounAutoRef {                      // EA::AutoRefCount<cGameNounOwner>
+    cGameNounOwner* mp;
+    cNounAutoRef(cGameNounOwner* p) : mp(p)
+    {
+        if (mp)
+            mp->AddRef();
+    }
+    ~cNounAutoRef()
+    {
+        if (mp)
+            mp->Release();
+    }
+};
+struct cNounAutoRefVec {                   // eastl::vector<EA::AutoRefCount<cGameNounOwner>>
+    cGameNounOwner** mpBegin;              // +0x00
+    cGameNounOwner** mpEnd;                // +0x04
+    cGameNounOwner** mpCap;                // +0x08
+    void Reserve(s32 count, void* alloc);                                           // 0x00b93c60
+    void Insert(cGameNounOwner** pos, cGameNounOwner** first, cGameNounOwner** last, cNounAutoRefVec* alloc); // 0x01012030
+    void DoInsertValue(cGameNounOwner** pos, cNounAutoRef* value);                  // 0x00aea5d0
+    ~cNounAutoRefVec()
+    {
+        for (cGameNounOwner** p = mpBegin; p < mpEnd; ++p) {
+            if (*p)
+                (*p)->Release();
+        }
+        if (mpBegin && mpBegin[-1])
+            EAFree(mpBegin);
+    }
+};
+void __cdecl FUN_00829110(cGameNounOwner*** out, cGameNounOwner** first, cGameNounOwner** last,
+                          cGameNounOwner** dest, cNounAutoRefVec* alloc);          // 0x00829110
+void* __cdecl FUN_00b3d460();                                                      // 0x00b3d460
+void* __cdecl FUN_01021370();                                                      // 0x01021370
+bool __cdecl FUN_00c4bc00(cGameNounOwner* noun);                                   // 0x00c4bc00
+struct cNearestSort {
+    float x, y, z;
+    cNearestSort(const cNearestSort& o) : x(o.x), y(o.y), z(o.z) {}
+};
+void __cdecl FUN_01012e50(cGameNounOwner** first, cGameNounOwner** last, cNearestSort pos);   // 0x01012e50
+
 // @ 0x010146c0
-void __cdecl FUN_010146c0()
+void __cdecl FUN_010146c0(cNounAutoRefVec* out)
 {
+    cStarTable* stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
+    cNounAutoRefVec all;
+    StarVec* list = &stars->mStars2_2c;
+    all.Reserve((s32)(list->mpEnd - list->mpBegin), &list->mpAlloc);
+    cGameNounOwner** it;
+    FUN_00829110(&it, (cGameNounOwner**)list->mpBegin, (cGameNounOwner**)list->mpEnd, all.mpBegin, out);
+    all.mpEnd = it;
+
+    stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
+    all.Insert(all.mpEnd, (cGameNounOwner**)stars->mStars_18.mpBegin, (cGameNounOwner**)stars->mStars_18.mpEnd, out);
+    FUN_00b3d460();
+    FUN_01021370();
+
+    for (cGameNounOwner** p = all.mpBegin; p != all.mpEnd; ++p) {
+        cGameNounOwner* noun = *p;
+        if (FUN_00c4bc00(noun)) {
+            cNounAutoRef ref(noun);
+            if (out->mpEnd < out->mpCap) {
+                cGameNounOwner** slot = out->mpEnd++;
+                if (slot) {
+                    *slot = ref.mp;
+                    if (ref.mp)
+                        ref.mp->AddRef();
+                }
+            } else {
+                out->DoInsertValue(out->mpEnd, &ref);
+            }
+        }
+    }
+
+    s32 count = (s32)(out->mpEnd - out->mpBegin);
+    if (count > 0) {
+        cGameNounOwner* pick = out->mpBegin[g_random.RandomUint32Uniform(count)];
+        float* pos = pick->GetNounManager()->GetCities();
+        FUN_01012e50(out->mpBegin, out->mpEnd, *(cNearestSort*)pos);
+    }
 }
 
 // @ 0x01014870
@@ -2160,16 +2347,42 @@ void __thiscall cSimulatorUniverse_s0101_46c0::StartGrobShock(cStarRecordRef* pR
 }  // namespace SP
 
 // @ 0x01015250
-__declspec(noinline)
-SP::tUniversePair* __thiscall SP::cUniversePairVector::DoInsertValue(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
+void __thiscall SP::cUniversePairVector::DoInsertValue(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
 {
-    // Placeholder body: the real slow path (322 bytes, reallocation + shift) is not
-    // reconstructed yet. The volatile store keeps Insert's out-of-line call.
-    volatile uint32_t placeholder = 0;
-    (void)pPosition;
-    (void)value;
-    (void)placeholder;
-    return 0;
+    if (mpEnd != mpCapacity) {
+        const SP::tUniversePair* pValue = &value;
+        if (pValue >= pPosition && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            mpEnd->Construct(*(mpEnd - 1));
+        FUN_010141e0(pPosition, mpEnd - 1, mpEnd);
+        pPosition->mpEvent = pValue->mpEvent;
+        pPosition->mActions.Assign(pValue->mActions);
+        ++mpEnd;
+        return;
+    }
+
+    s32 used = (s32)(mpEnd - mpBegin);
+    s32 grow = used ? used * 2 : 1;
+    SP::tUniversePair* buffer;
+    if (grow)
+        buffer = (SP::tUniversePair*)EAAlloc(grow * sizeof(SP::tUniversePair), "Simulator", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                0xd1);
+    else
+        buffer = 0;
+
+    SP::tUniversePair* mid = FUN_01013160(mpBegin, pPosition, buffer);
+    FUN_00b93d80(mpBegin, pPosition, buffer);
+    if (mid)
+        mid->Construct(value);
+    SP::tUniversePair* newEnd = FUN_01013160(pPosition, mpEnd, mid + 1);
+    FUN_00b93d80(pPosition, mpEnd, mid + 1);
+    if (mpBegin)
+        EAFree(mpBegin);
+    mpEnd = newEnd;
+    mpBegin = buffer;
+    mpCapacity = buffer + grow;
 }
 
 // @ 0x010153a0
