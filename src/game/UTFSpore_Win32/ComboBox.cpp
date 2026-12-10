@@ -5,7 +5,14 @@
 #include <intrin.h>
 #include "EA/Stopwatch.h"
 #include "EA/RectT.h"
+#include "EA/Text/LineLayout.h"
+#include "EA/Text/LineMetrics.h"
+#include "EA/Text/TextStyle.h"
+#include "EA/Text/Typesetter.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/Image.h"
+#include "EA/UTFWin/WindowMgr.h"
+#include <new>
 #include "EA/UTFWin/cDropShadowDescriptor.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
@@ -37,18 +44,7 @@ extern void* operator new(unsigned int size, int align, const char* name, void* 
 extern "C" void* FactoryAllocCtx();                                                       // 0x009512c0
 extern "C" void* FactoryAlloc(int size, int align, const char* name, void* ctx);          // 0x009512d0
 extern "C" void  OperatorDelete(void* p);                                                 // 0x00f47380
-extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void  DrawStdButton1(void* batch, void* a, unsigned c, unsigned d, float e);   // 0x0095d780
-extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
-extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
-extern "C" void  Typesetter_ctor(void* self, int a);                                      // 0x0089d820
-extern "C" void  LineLayout_ctor(void* self, int a);                                      // 0x00898bd0
-extern "C" void  LineLayout_Clear(void* self, int a);                                     // 0x0089cbc0
-extern "C" void* LayoutParagraph(void* text, int len, float x, float y, float w, float h,
-                                 void* style, void* layout, int flags);                   // 0x0089dc00
-extern "C" void  LineLayout_dtor(void* self);                                             // 0x008323d0
-extern "C" void  Typesetter_dtor(void* self);                                             // 0x0089c540
-extern "C" void  DrawTextLayout(void* a, void* b, void* c, void* d, void* e, void* f, int g); // 0x0096e740
 extern "C" void  VecDoDestroyValues(void* begin, void* end);                              // 0x0084aad0
 extern "C" void* CopyWStrings(void* dst, void* begin, void* end);                         // 0x0084ab40
 extern "C" void  CustomWindow_Dtor(void* self);                                           // 0x00962740
@@ -59,8 +55,19 @@ extern "C" void  BatchDrawCmd1(void* batch, void* a, void* b, void* c, void* d);
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
 
-struct WinGrid;
-WinGrid* WinGrid_Ctor(void* p);                                                           // 0x009770e0
+struct WinGrid {
+    WinGrid* Ctor();                                                                      // 0x009770e0
+};
+
+namespace EA { namespace Text {
+class StyleManager {
+ public:
+  TextStyle* GetStyle(unsigned int id, TextStyle* pOut) const;  // 0x00894670
+};
+StyleManager* __cdecl GetStyleManager(bool create);             // 0x00885bd0
+} }
+using EA::Text::StyleManager;
+using EA::Text::TextStyle;
 
 struct IRenderMode;
 struct Batch2D;
@@ -829,7 +836,7 @@ void WinComboBox::ShowListBox()
 
     void* grid = operator new(0xa90, 8, "UTFWin/WinGrid", GetUTFWinAllocator());
     if (grid)
-        grid = WinGrid_Ctor(grid);
+        grid = static_cast<WinGrid*>(grid)->Ctor();
     void* gridIface = grid ? reinterpret_cast<char*>(grid) + 0x20c : 0;
 
     VCALL0(&this->mVptr1, 0x114);
@@ -942,7 +949,7 @@ void WinComboBoxIface::SetCurrentSelection(int index, uint8_t notify)
 // @ 0x00968da0
 bool CreateRenderables(ComboBoxDrawable* self, void* pRenderCtx, unsigned* pParams)
 {
-    void* batch = Begin2D(pRenderCtx, 0);
+    void* batch = static_cast<RenderCtx*>(pRenderCtx)->Begin2D(0);
     BatchSetColor(batch, 0xffffffff);
 
     int mode = static_cast<int>(pParams[1]) - 1;
@@ -1056,7 +1063,7 @@ bool WinComboBox::OnRebuild(void* ctx)
 
     if ((this->mComboFlags & 1) != 0 &&
         (this->mPressedComponent != -1 || this->mHoverComponent != -1)) {
-        void* batch = Begin2D(ctx, 0);
+        void* batch = static_cast<RenderCtx*>(ctx)->Begin2D(0);
         void** bt = *reinterpret_cast<void***>(batch);
         ((void (*)(void*, unsigned))bt[1])(batch, 0xff000000);
         float w = this->mArea.mBottom - this->mArea.mTop;
@@ -1069,13 +1076,12 @@ bool WinComboBox::OnRebuild(void* ctx)
     if (static_cast<unsigned>(idx) < count) {
         eastl::string16& entry = this->mValueList.mpBegin[idx];
         if (!entry.empty()) {
-            void* mgr = GetStyleManager(1);
+            StyleManager* mgr = EA::Text::GetStyleManager(true);
             if (mgr) {
-                void* style = GetStyle(mgr, this->mTextStyle, 0);
+                TextStyle* style = mgr->GetStyle(this->mTextStyle, 0);
                 if (style) {
-                    unsigned* styleColor = reinterpret_cast<unsigned*>(reinterpret_cast<char*>(style) + 0x224);
-                    unsigned saved = *styleColor;
-                    *styleColor = this->mnColor[0];
+                    unsigned saved = style->mColor;
+                    style->mColor = this->mnColor[0];
 
                     float a = this->mrComponentArea[1].mLeft;
                     float b = this->mrComponentArea[1].mTop;
@@ -1095,14 +1101,19 @@ bool WinComboBox::OnRebuild(void* ctx)
                     d -= delta;
                     b += delta;
 
-                    Typesetter_ctor(this, 0);
-                    LineLayout_ctor(this, 0);
-                    LineLayout_Clear(this, 1);
-
-                    void* para = LayoutParagraph(entry.mpBegin, static_cast<int>(entry.length()),
-                                                 a, b, c, d, style, 0, 0x7f);
-                    DrawTextLayout(DrawTextLayout, para, 0, 0, 0, 0, 0);
-                    *styleColor = saved;
+                    EA::Text::Typesetter typesetter(0);
+                    EA::Text::LineLayout lineLayout(0);
+                    lineLayout.Clear(true);
+                    unsigned glyphCount = typesetter.LayoutParagraph(entry.mpBegin, entry.length(),
+                                                                     a, b, c, d, style, lineLayout, 0x7f);
+                    EA::UTFWin::Draw2D* draw2d =
+                        reinterpret_cast<EA::UTFWin::Draw2D*>(static_cast<RenderCtx*>(ctx)->Begin2D(0));
+                    bool colorLocalized =
+                        reinterpret_cast<EA::UTFWin::WindowMgr*>(VCALL0R(&this->mVptr1, 0x14))->ColorLocalized();
+                    this->mDropShadow.DrawTextGlyphs(*draw2d, lineLayout.mGlyphArray.mpBegin,
+                                                     lineLayout.mGlyphLayoutInfoArray.mpBegin, glyphCount,
+                                                     saved, *entry.mpBegin, colorLocalized);
+                    style->mColor = saved;
                 }
             }
         }
@@ -1217,28 +1228,24 @@ bool WinComboBox::CalcSize(void* unused, float* out)
     (void)unused;
 
     if (!this->mValueList.empty()) {
-        void* mgr = GetStyleManager(1);
+        StyleManager* mgr = EA::Text::GetStyleManager(true);
         if (!mgr)
             return false;
-        void* style = GetStyle(mgr, this->mTextStyle, 0);
+        TextStyle* style = mgr->GetStyle(this->mTextStyle, 0);
         if (this->mTextStyle != 0) {
-            Typesetter_ctor(0, 0);
-            LineLayout_ctor(0, 0);
+            EA::Text::Typesetter typesetter(0);
+            EA::Text::LineLayout lineLayout(0);
             int n = static_cast<int>(this->mValueList.size());
-            if (n > 0) {
-                for (int i = 0; i < n; i++) {
-                    const eastl::string16& entry = this->mValueList.mpBegin[i];
-                    LineLayout_Clear(0, 1);
-                    LayoutParagraph(entry.mpBegin, static_cast<int>(entry.length()),
-                                    0.0f, 0.0f, 100000.0f, 100000.0f, style, 0, 0);
-                    float ew = 0.0f;
-                    float eh = 0.0f;
-                    w = w > ew ? w : ew;
-                    h = h > eh ? h : eh;
-                }
+            for (int i = 0; i < n; i++) {
+                const eastl::string16& entry = this->mValueList.mpBegin[i];
+                lineLayout.Clear(true);
+                typesetter.LayoutParagraph(entry.mpBegin, entry.length(), 0.0f, 0.0f, 100000.0f, 100000.0f,
+                                           style, lineLayout, 0);
+                float ew = lineLayout.mLineMetrics.mfSpace;
+                float eh = lineLayout.mLineMetrics.mfBaseline - lineLayout.mLineMetrics.mfDescent;
+                w = ew > w ? ew : w;
+                h = eh > h ? eh : h;
             }
-            LineLayout_dtor(0);
-            Typesetter_dtor(0);
         }
     }
 
