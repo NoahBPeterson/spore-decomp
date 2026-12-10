@@ -79,6 +79,8 @@ struct IWindowInterface : public EA::UTFWin::IWindow {
 };
 
 // EA/UTFWin/Draw2D.h leaves slot 15 as slot_15_FillQuad() because EA::Point2DT has no header.
+struct DrawPoint { float x, y; };
+
 struct Draw2DQuadHelper {
   virtual void v00();
   virtual void SetColor(uint32_t argb);                                    // slot 1 (+0x04)
@@ -87,7 +89,7 @@ struct Draw2DQuadHelper {
   virtual void v04();
   virtual void v05();
   virtual void v06();
-  virtual void DrawRectInt(int, int, int, int);                            // slot 7 (+0x1c)
+  virtual void Frame(float, float, float, float, float);                   // slot 7 (+0x1c): left, top, right, bottom, line width
   virtual void v08();
   virtual void v09();
   virtual void v10();
@@ -95,7 +97,7 @@ struct Draw2DQuadHelper {
   virtual void v12();
   virtual void v13();
   virtual void Fill(float, float, float, float);                           // slot 14 (+0x38)
-  virtual void FillQuad(float*, float*, float*, float*);                   // slot 15 (+0x3c)
+  virtual void FillPolygon(const DrawPoint*, const DrawPoint*, const DrawPoint*, const DrawPoint*); // slot 15 (+0x3c)
 };
 
 struct ScrollbarDrawableBase {
@@ -456,9 +458,9 @@ int ConsoleWindow::OnMouseWheel(int, int, char flags, int amount)
 }
 
 // @ 0x0096a0a0
-int __cdecl ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderContext* ctx,
-                                                       const EA::RectT<float>* rect,
-                                                       const uint32_t* style)
+void __stdcall ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderContext* ctx,
+                                                          const EA::RectT<float>* rect,
+                                                          const uint32_t* style)
 {
   Draw2DQuadHelper* draw = static_cast<Draw2DQuadHelper*>(static_cast<void*>(&ctx->Begin2D(0)));
   uint32_t alphaHi = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 145.0f + 110.0f)) << 24;
@@ -483,69 +485,62 @@ int __cdecl ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderContext
   }
 
   uint32_t part = style[1];
-  if (part == 3) {
+  switch (part) {
+  case 3:
     draw->SetColor(colThumb);
     draw->Fill(rect->mLeft + 4.0f, rect->mTop + 2.0f, rect->mRight - 4.0f, rect->mBottom - 2.0f);
-  } else if (part == 4) {
+    break;
+  case 4:
     draw->SetColor(colFill);
     draw->Fill(rect->mLeft, rect->mTop, rect->mRight, rect->mBottom);
-    draw->SetColor(colFill);
+    draw->SetColor(colThumb);
     draw->Fill(rect->mLeft, rect->mTop, rect->mLeft + 2.0f, rect->mBottom);
     draw->Fill(rect->mRight - 2.0f, rect->mTop, rect->mRight, rect->mBottom);
-  } else if (part == 1 || part == 6) {
+    break;
+  case 1:
+  case 6:
     draw->SetColor(colFill);
     draw->Fill(rect->mLeft, rect->mTop, rect->mRight, rect->mBottom);
-    draw->SetColor(colFill);
-    draw->DrawRectInt(static_cast<int>(rect->mLeft), static_cast<int>(rect->mTop),
-                      static_cast<int>(rect->mRight), static_cast<int>(rect->mBottom));
-    // the following block refines the highlight (0x40000000) case
-    draw->SetColor(colFill);
-    draw->DrawRectInt(static_cast<int>(rect->mLeft), static_cast<int>(rect->mTop),
-                      static_cast<int>(rect->mRight), static_cast<int>(rect->mBottom));
+    draw->SetColor(colThumb);
+    draw->Frame(rect->mLeft, rect->mTop, rect->mRight, rect->mBottom, 2.0f);
+    break;
   }
 
   if (part == 1) {
     draw->SetColor(colGlyph);
     float x0 = rect->mLeft;
-    float insetX = (rect->mRight - x0) * 0.2857143f;
-    float insetY = (rect->mBottom - rect->mTop) * 0.2857143f;
-    if ((*style & 0x80) != 0) {
-      float p1 = rect->mBottom - insetY;
-      float p2 = x0 + insetX;
-      float p3 = (rect->mRight - x0) * 0.5f + x0;
-      float p4 = rect->mTop + insetY;
-      draw->FillQuad(&p1, &p3, &p2, &p4);
-      return 0;
-    }
     float y0 = rect->mTop;
-    float p1 = x0 + insetX;
-    float p2 = rect->mRight - insetX;
-    float p3 = y0 + insetY;
-    float p4 = rect->mBottom - insetY;
-    draw->FillQuad(&p1, &p2, &p3, &p4);
-    return 0;
+    float insetX = (rect->mRight - x0) * 0.2857143f;
+    float insetY = (rect->mBottom - y0) * 0.2857143f;
+    if ((*style & 0x80) != 0) {
+      DrawPoint a = { x0 + insetX, rect->mBottom - insetY };
+      DrawPoint b = { (rect->mRight - x0) * 0.5f + x0, y0 + insetY };
+      DrawPoint c = { rect->mRight - insetX, rect->mBottom - insetY };
+      draw->FillPolygon(&a, &b, &c, &a);
+    } else {
+      DrawPoint a = { x0 + insetX, (rect->mBottom - y0) * 0.5f + y0 };
+      DrawPoint b = { rect->mRight - insetX, y0 + insetY };
+      DrawPoint c = { rect->mRight - insetX, rect->mBottom - insetY };
+      draw->FillPolygon(&a, &b, &c, &a);
+    }
   } else if (part == 6) {
     draw->SetColor(colGlyph);
     float x0 = rect->mLeft;
-    float insetX = (rect->mRight - x0) * 0.2857143f;
-    float insetY = (rect->mBottom - rect->mTop) * 0.2857143f;
-    if ((*style & 0x80) != 0) {
-      float p1 = x0 + insetX;
-      float p2 = rect->mRight - insetX;
-      float p3 = (rect->mRight - x0) * 0.5f + x0;
-      float p4 = rect->mBottom - insetY;
-      draw->FillQuad(&p1, &p2, &p3, &p4);
-      return 0;
-    }
     float y0 = rect->mTop;
-    float p1 = x0 + insetX;
-    float p2 = rect->mRight - insetX;
-    float p3 = (rect->mBottom - y0) * 0.5f + y0;
-    float p4 = rect->mBottom - insetY;
-    draw->FillQuad(&p1, &p2, &p3, &p4);
-    return 0;
+    float insetX = (rect->mRight - x0) * 0.2857143f;
+    float insetY = (rect->mBottom - y0) * 0.2857143f;
+    if ((*style & 0x80) != 0) {
+      DrawPoint a = { x0 + insetX, y0 + insetY };
+      DrawPoint b = { rect->mRight - insetX, y0 + insetY };
+      DrawPoint c = { (rect->mRight - x0) * 0.5f + x0, rect->mBottom - insetY };
+      draw->FillPolygon(&a, &b, &c, &a);
+    } else {
+      DrawPoint a = { x0 + insetX, y0 + insetY };
+      DrawPoint b = { rect->mRight - insetX, (rect->mBottom - y0) * 0.5f + y0 };
+      DrawPoint c = { x0 + insetX, rect->mBottom - insetY };
+      draw->FillPolygon(&a, &b, &c, &a);
+    }
   }
-  return 0;
 }
 
 // @ 0x0096a620
