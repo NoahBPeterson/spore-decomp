@@ -1,0 +1,12 @@
+{
+  "SP::cJob": {
+    "decl_overrides": [
+      {
+        "decl": "void SetPriority(int)",
+        "replace": "void SetResult(void *);  /* retail 0x0068f9b0 */\n  void SetPriority(int)",
+        "evidence": "retail 0x0068f9b0 stores its one stack argument into cJob.mpReturnValue [+0x20] under the manager mutex; SPSaveAsync.cpp (FUN_006b4b50 / Finish) and SPTerrainSphere.cpp call it on a job"
+      }
+    ],
+    "evidence": "declaration only, no layout change: SetResult 0x0068f9b0 is called through the real class by SPSaveAsync.cpp"
+  }
+}

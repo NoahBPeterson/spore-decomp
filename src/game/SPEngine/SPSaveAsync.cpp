@@ -148,26 +148,7 @@ public:
 }
 }
 extern EA::Thread::Mutex_s006b_47a0 g_saveMutex;      // 0x01604b50
-struct cJob {
-    void*    mpCallback;        // +0x00
-    void*    mpCallbackData;    // +0x04
-    void*    mpExtraObject;     // +0x08
-    void*    mpDebugName;       // +0x0c
-    int      mPriority;         // +0x10
-    int      mStatus;           // +0x14
-    uint32_t mThreadAffinity;   // +0x18
-    int      mSlot;             // +0x1c
-    void*    mpReturnValue;     // +0x20
-    void*    mpCleanupValue;    // +0x24
-
-    int  AddRef();                          // 0x0068f950
-    int  Release();                         // 0x00690120
-    void Wait();                            // 0x006926b0
-    void AddWeakDependency(cJob* pOther);   // 0x006913c0
-    void AddDependency(cJob* pOther);       // 0x00691380
-    int  GetStatus();                       // 0x006909b0
-    void SetResult(void* pValue);           // 0x0068f9b0
-};
+using SP::cJob;
 extern cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
@@ -635,25 +616,25 @@ bool JobBaseB::Complete()
             return false;
         }
         job2->mThreadAffinity = 0x80000000;
-        job2->mpCallback = (void*)&FUN_006b4710;
+        job2->mpCallback = &FUN_006b4710;
         job2->mpCallbackData = self;
         job2->SetResult(self);
         job1->AddDependency(job2);
         job1->mThreadAffinity = 4;
-        job1->mpCallback = (void*)&FUN_006b4720;
+        job1->mpCallback = &FUN_006b4720;
         job1->mpCallbackData = self;
         job1->SetResult(self);
-        job1->GetStatus();
+        job1->Resume();
         if (job2)
             job2->Release();
     } else {
         job1->mThreadAffinity = 4;
-        job1->mpCallback = (void*)&FUN_006b4b50;
+        job1->mpCallback = &FUN_006b4b50;
         job1->mpCallbackData = self;
         job1->SetResult(self);
     }
     FUN_006b47a0(job1);
-    job1->GetStatus();
+    job1->Resume();
     if (job1)
         job1->Release();
     mgr->Unlock();
