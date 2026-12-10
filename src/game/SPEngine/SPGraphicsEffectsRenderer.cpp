@@ -157,14 +157,15 @@ struct VObj {
     virtual void v10();
     virtual void v11();
 };
+// retail passes three arguments (matrix, matrix type 0, flag n); the callee returns with ret 0xc
 static inline void EmbeddedState_SetTransform(EmbeddedState* st, const void* m, int n) {
-    ((void (__thiscall*)(EmbeddedState*, const void*, int))0x011edc10)(st, m, n);
+    st->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)m, rw::math::vpu::MATRIXTYPE_NA, n);
 }
 static inline void EmbeddedState_SetMaterialColor(EmbeddedState* st, const void* c) {
-    ((void (__thiscall*)(EmbeddedState*, const void*))0x011eda00)(st, c);
+    st->SetMaterialColor(*(const RwRGBARealTag*)c);
 }
 static inline void EmbeddedState_Dispatch(EmbeddedState* st) {
-    ((void (__thiscall*)(EmbeddedState*))0x011ee580)(st);
+    ((rw::graphics::CompiledState*)st)->Dispatch();
 }
 struct Record12 { uint32_t a, b, c; };
 static inline void TextRenderer_SetStyle(void* tr, int style) {
@@ -679,9 +680,22 @@ struct Vector3 {
     Vector3 operator-() const { return Vector3(-x, -y, -z); }
 };
 struct DispatchData { void* p0; void* p1; void* p2; };
+// Arena::GetExportedObjectByIndex fills 0x38 bytes: type, data, a 16-byte resource and four 8-byte resource descriptors
+// (each starts as {0, 1}, like rw::BaseResourceDescriptor's constructor leaves it).
 struct ExportedObject {
-    int   mType;   // +0x00
-    void* mpData;  // +0x04
+    int   mType;          // +0x00
+    void* mpData;         // +0x04
+    int   mResource[4];   // +0x08
+    int   mDescriptor[8]; // +0x18
+    ExportedObject() : mType(0), mpData(0)
+    {
+        for (int i = 0; i < 4; ++i)
+            mResource[i] = 0;
+        for (int i = 0; i < 4; ++i) {
+            mDescriptor[i * 2] = 0;
+            mDescriptor[i * 2 + 1] = 1;
+        }
+    }
 };
 class cEffectsModel {
 public:
@@ -1139,13 +1153,18 @@ struct SetDesc {
     int lo2, hi2;
     char rest[0x20 - 0x20];
 };
+struct E70Vec {
+    E70* mpBegin;
+    E70* mpEnd;
+    E70* mpCapacity;
+    void push_back(const E70* v);   // 0x006f0810 (thiscall, ret 4)
+};
 struct Effects0FB0 {
     char mReserved0[0x40];
     MatCache* m40;
     char mReserved44[4];
-    E70* mSetsBegin;        // +0x48
-    E70* mSetsEnd;          // +0x4c
-    char mReserved50[0x70 - 0x50];
+    E70Vec mSets;           // +0x48 begin, +0x4c end, +0x50 capacity
+    char mReserved54[0x70 - 0x54];
     int* mFreeBegin;        // +0x70
     int* mFreeEnd;          // +0x74
     char mReserved78[0x84 - 0x78];
@@ -1156,7 +1175,6 @@ struct Effects0FB0 {
 
     bool AddParticleSet(int id, const SetDesc* d, int* outIndex);
 };
-void PushSet(E70** vec, const E70* v);  // 0x006f0810
 struct IEffectsMgr {
 virtual void v0();
 virtual void v1();
@@ -1889,10 +1907,13 @@ extern void   f_grow4(void*, int*);
 extern void*  f_f47380_s006e_c0c0(void*);
 extern int    f_ac3fa0_s006e_c0c0(uint*, uint*, int);
 extern int    f_6ebe50(uint*, int, uint, uint, int);
+extern "C" void* FUN_00a11310(const void* first, const void* last, void* dest);
 struct VecC {
     int* b;
     int* e;
     int* cap;
+    void* mpAllocator;                 // +0x0c (unused here)
+    void* mInlineStorage;              // +0x10: the fixed buffer; never freed
     void DoInsert(int* pos, int* v);   // 0x6ec260
 };
 // Inline small-string storage helper (thiscall, two int args).
@@ -2065,11 +2086,11 @@ struct Vector70 {
     // 0x6eeb60: insert `count` (always 1 here) copies of `val` at `pos`.
     void insert(Elem70* pos, const Elem70* val);
 };
-extern "C" void   FUN_006e9230(Elem70* src, const Elem70* val);   // copy-construct
+extern "C" void   __fastcall FUN_006e9230(Elem70* dst, int, const Elem70* src);   // copy-construct (thiscall, ret 4)
 extern "C" Elem70* FUN_006e93d0(Elem70* first, Elem70* last, Elem70* dst);  // uninit copy
 extern "C" void   FUN_006eba30(Elem70* first, Elem70* last, Elem70* dst);   // destroy range
 extern "C" void   FUN_006ebf10(Elem70* first, Elem70* last, Elem70* dst);   // move-backward
-extern "C" Elem70* FUN_006ebb80(Elem70* dst, const Elem70* val);            // assign
+extern "C" Elem70* __fastcall FUN_006ebb80(Elem70* dst, int, const Elem70* val); // assign (thiscall, ret 4)
 // ---- items of slice s006ee1f0 end
 
 // ---- items of slice s006f1770 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2549,6 +2570,7 @@ void Host3::Method7110(int arg)
         void* prev = g_16f65a0;
         if (!(prev != 0 && RW_VertexDescriptor_AreEqual(prev, (void*)vd) != 0))
             g_16f9110 |= 0x100000;
+        g_16f65a0 = (void*)vd;
         RW_SetActiveVertexDescriptor((void*)vd, 0);
         void* sh2 = *(void**)((uint8_t*)it + 8);
         if (sh2 != 0) ShaderDataState_Push(sh2, 0);
@@ -2596,6 +2618,7 @@ void Host3::Method7270(void* boxState, int arg)
         void* prev = g_16f65a0;
         if (!(prev != 0 && RW_VertexDescriptor_AreEqual(prev, (void*)vd) != 0))
             g_16f9110 |= 0x100000;
+        g_16f65a0 = (void*)vd;
         RW_SetActiveVertexDescriptor((void*)vd, 0);
         FUN_011f9710(box, 0);
         if (st->m_softStateDirty & 0x10)
@@ -4006,8 +4029,9 @@ void S6::m470(int a, uint flags, int c, void* viewer)
 
     int* rec = *(int**)(self + 0x104 + a * 0x14);
     int** endp = (int**)(self + 0x108 + a * 0x14);
-    float mid[3];
+    float mid[4];                 // a vec4: x, y, z and w = 1.0 (the shader parameter reads four floats)
     mid[0] = mid[1] = mid[2] = 0.0f;
+    mid[3] = g_RealOne;
 
     uchar changed = 0;    // local_5e: a shader-data push is live
     uchar lastBit2 = 0;   // local_5d: previous entity's batched-draw bit
@@ -4082,9 +4106,10 @@ void S6::m470(int a, uint flags, int c, void* viewer)
             if (e[0x19] != 0)
                 f777ae0(0x206, e[0x19], 0);
             if ((ef & 3) != 3) {
-                mid[0] = ((float)e[0x0f] + (float)e[0x0c]) * g1471064;
-                mid[1] = ((float)e[0x10] + (float)e[0x0d]) * g1471064;
-                mid[2] = ((float)e[0x11] + (float)e[0x0e]) * g1471064;
+                const float* bx = (const float*)e;
+                mid[0] = (bx[0x0f] + bx[0x0c]) * g1471064;
+                mid[1] = (bx[0x10] + bx[0x0d]) * g1471064;
+                mid[2] = (bx[0x11] + bx[0x0e]) * g1471064;
                 f777ae0(0x226, (int)mid, 1);
             }
             if (bit2 == 0) {
@@ -4823,21 +4848,23 @@ void VecC::DoInsert(int* pos, int* v)
         n = 1;
     else
         n = n * 2;
-    int* dst = (int*)malloc(n * 0xc);
-    memcpy(dst, b, (int)pos - (int)b);
-    int* mid = dst + ((int)pos - (int)b) / 4;
+    int* dst = 0;
+    if (n != 0) {
+        dst = (int*)EA_AllocGraphics(n * 0xc, "Graphics", 0, 0,
+                (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    int* mid = (int*)FUN_00a11310(b, pos, dst);
     if (mid) {
         mid[0] = v[0];
         mid[1] = v[1];
         mid[2] = v[2];
     }
-    memcpy(mid + 3, pos, (int)end - (int)pos);
-    if (b != 0)
-        free(b);
-    int* ne = (int*)((char*)mid + 0xc + ((int)end - (int)pos));
+    int* ne = (int*)FUN_00a11310(pos, end, mid + 3);
+    if (b != 0 && b != (int*)mInlineStorage)
+        operator delete[](b);
     b = dst;
     e = ne;
-    cap = (int*)((char*)dst + n * 0xc);
+    cap = dst + n * 3;
 }
 
 // @ 0x006ec4a0
@@ -4845,28 +4872,35 @@ void S8::m4a0()
 { }
 
 // @ 0x006ec5b0
+// Introsort on 8-byte (key, value) pairs; retail calls the partition with five arguments (the callee reads three).
+extern "C" uint* FUN_006ebe50(uint* first, uint* last, uint key, uint value, int cmp);
 void f5b0(uint* p1, int p2, int p3, int p4)
 {
-    uint d = p2 - (int)p1;
-    while ((int)(d & 0xfffffff8) > 0xe0 && p3 > 0) {
+    while ((int)(((int)p2 - (int)p1) & 0xfffffff8) > 0xe0 && p3 > 0) {
+        uint* last = (uint*)p2;
         uint a = *p1;
-        int i = (p2 - (int)p1) >> 3;
+        int i = ((int)((char*)last - (char*)p1) >> 3);
         i = (i - (i >> 0x1f)) >> 1;
-        uint x = p1[i * 2];
-        uint y = x;
-        uint* m = p1 + i * 2;
-        uint* p = p1;
-        if (x < a) { y = a; m = p1; p = p1 + i * 2; a = x; }
-        if (a <= *(uint*)(p2 - 8) && *(uint*)(p2 - 8) < y)
-            p = (uint*)(p2 - 8);
-        int r = f_6ebe50(p1, p2, *p, p[1], p4);
+        uint* mid = p1 + i * 2;
+        uint x = *mid;
+        uint e = last[-2];
+        uint* pick = mid;
+        if (a > x) {
+            if (!(x > e)) {
+                pick = (a > e) ? last - 2 : p1;
+            }
+        } else if (a > e) {
+            pick = p1;
+        } else if (x > e) {
+            pick = last - 2;
+        }
+        uint* r = FUN_006ebe50(p1, last, pick[0], pick[1], p4);
         p3--;
-        f5b0((uint*)r, p2, p3, p4);
-        d = r - (int)p1;
-        p2 = r;
+        f5b0(r, p2, p3, p4);
+        p2 = (int)r;
     }
     if (p3 == 0)
-        f_ac3fa0_s006e_c0c0(p1, (uint*)p2, p4);
+        fbea0(p1, (uint*)p2, (uint*)p2, p4);
 }
 
 struct WStrBase {
@@ -5458,7 +5492,14 @@ void cEffectsModel::UpdateFromResource(int* res)
                 dd.p0 = *(void**)&d[0];
                 dd.p1 = p;
                 dd.p2 = 0;
-                mDispatchData.push_back(dd);
+                DispatchData* de = mDispatchData.mpEnd;
+                if (de < mDispatchData.mpCapacity) {
+                    mDispatchData.mpEnd = de + 1;
+                    if (de)
+                        *de = dd;
+                } else {
+                    ((VecC*)&mDispatchData)->DoInsert((int*)de, (int*)&dd);   // 0x006ec260
+                }
             } else if (out.mType == 0x80005) {
                 float* d = (float*)out.mpData;
                 if (mBoxMin.x > d[0]) mBoxMin.x = d[0];
@@ -5786,47 +5827,42 @@ void vbvec::resize(unsigned int n)
 void Vector70::insert(Elem70* pos, const Elem70* val)
 {
     if (mpEnd != mpCapacity) {
-        Elem70* slot = pos;
-        if (pos < val || pos >= mpEnd)
-            slot = pos + 1;                    // encoded as +0x70 bytes
-
+        const Elem70* v = val;
+        if (val >= pos && val < mpEnd)
+            v = val + 1;                       // the value lives in the range that is about to shift
         Elem70* last = mpEnd;
-        // copy-construct the tail element, then move the range up by one.
         if (last != 0)
-            FUN_006e9230(last - 1, (const Elem70*)(last - 1));   // ctor last from last
-        FUN_006ebf10((Elem70*)val, last - 1, last);
-        FUN_006ebb80(slot, val);
-        mpEnd = (Elem70*)((char*)mpEnd + 0x70);
+            FUN_006e9230(last, 0, last - 1);   // copy-construct the new tail element from the old last one
+        FUN_006ebf10(pos, mpEnd - 1, mpEnd);   // move the range [pos, end - 1) up by one
+        FUN_006ebb80(pos, 0, v);
+        mpEnd = mpEnd + 1;
         return;
     }
 
     // --- reallocate: new capacity = 2 * size (or 1) ---
-    unsigned int count = (unsigned int)((char*)mpEnd - (char*)mpBegin) / 0x70;
+    unsigned int count = (unsigned int)(mpEnd - mpBegin);
     unsigned int cap = count ? count * 2 : 1;
 
-    Elem70* raw;
+    Elem70* raw = 0;
     if (cap != 0)
         raw = (Elem70*)operator_new_graphics(cap * 0x70, "Graphics", 0, 0,
                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                  0xd1);
-    else
-        raw = 0;
 
-    Elem70* first = FUN_006e93d0(mpBegin, pos, raw);
+    Elem70* mid = FUN_006e93d0(mpBegin, pos, raw);
     FUN_006eba30(mpBegin, pos, raw);
-    Elem70* mid = first;
     if (mid != 0)
-        FUN_006e9230(mid, val);
+        FUN_006e9230(mid, 0, val);
 
-    Elem70* tail = (Elem70*)FUN_006e93d0(pos, mpEnd, mid + 1);
+    Elem70* tail = FUN_006e93d0(pos, mpEnd, mid + 1);
     FUN_006eba30(pos, mpEnd, mid + 1);
 
     if (mpBegin && *(uint32_t*)((char*)mpBegin - 4) != 0)
         operator_delete(mpBegin);
 
-    mpCapacity = (Elem70*)((char*)raw + cap * 0x70);
     mpBegin = raw;
     mpEnd = tail;
+    mpCapacity = raw + cap;
 }
 
 // @ 0x006ef990
@@ -6178,14 +6214,14 @@ bool Effects0FB0::AddParticleSet(int id, const SetDesc* d, int* outIndex)
     }
 
     if (mFreeBegin == mFreeEnd) {
-        *outIndex = (int)(mSetsEnd - mSetsBegin);
+        *outIndex = (int)(mSets.mpEnd - mSets.mpBegin);
         E70 tmp;
-        PushSet(&mSetsBegin, &tmp);
+        mSets.push_back(&tmp);
     } else {
         *outIndex = mFreeEnd[-1];
         mFreeEnd -= 1;
     }
-    E70* s = mSetsBegin + *outIndex;
+    E70* s = mSets.mpBegin + *outIndex;
     unsigned char keep = ((unsigned char*)s)[0x49];
     {
         E70 tmp;

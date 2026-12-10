@@ -223,9 +223,9 @@ void __stdcall CallManager3(int a, int b)
 }
 
 // @ 0x006e6600  rw::graphics::EmbeddedState::SetDeviceState
-extern "C" void* operator_new_graphics(unsigned int, const char*, int, int, int, int); // 0xf473a0
-extern "C" void  operator_delete_graphics(void*);                                       // 0xf47380
-extern "C" void  Raster_SetMipLevelData(void*, void*, int);                             // 0x11f0270
+extern "C" void* FUN_00f473a0(unsigned int, const char*, int, int, int, int);        // operator new (EAAllocate)
+extern "C" void  FUN_00f47380(void*);                                                // operator delete
+extern "C" void  __fastcall FUN_011f0270(void* raster, int, void* pixels, int mip);  // Raster::SetMipLevelData (thiscall)
 
 void* EmbeddedState_SetDeviceState()
 {
@@ -234,15 +234,16 @@ void* EmbeddedState_SetDeviceState()
     CreateRasterFn create = (CreateRasterFn)(*(void***)mgr)[0x40 / 4];
     void* raster = create(mgr, 0x100, 0x100, 1, 8, 0x15, 0);
 
-    unsigned int* pixels = (unsigned int*)operator_new_graphics(0x40000, "Graphics", 0, 0, 0, 0);
+    unsigned int* pixels = (unsigned int*)FUN_00f473a0(0x40000, "Graphics", 0, 0, 0, 0);
 
-    int rowBase = -0x100;
+    // 256x256 test texture: two diagonal bands (|col - row| and |col + row - 256|) in three rings
     unsigned int* dst = pixels;
-    for (int rows = 0x100; rows != 0; --rows) {
+    for (int row = 0; row < 0x100; ++row) {
         for (int col = 0; col < 0x100; ++col) {
-            int a = col < 0 ? -col : col;
-            int t = rowBase + col;
-            int b = t < 0 ? -t : t;
+            int t0 = col - row;
+            int a = t0 < 0 ? -t0 : t0;
+            int t1 = col + row - 0x100;
+            int b = t1 < 0 ? -t1 : t1;
             if (a >= 0x40 && b >= 0x40)
                 dst[col] = 0xffffff;
             else if (a >= 0x10 && b >= 0x10)
@@ -251,7 +252,6 @@ void* EmbeddedState_SetDeviceState()
                 dst[col] = 0xffff0000;
         }
         dst += 0x100;
-        rowBase += 1;
     }
 
     if (((*(unsigned char*)((char*)raster + 4)) & 1) == 0) {
@@ -260,8 +260,8 @@ void* EmbeddedState_SetDeviceState()
         Fn f = (Fn)(*(void***)m2)[0x34 / 4];
         f(m2, raster);
     }
-    Raster_SetMipLevelData(*(void**)raster, pixels, 0);
-    operator_delete_graphics(pixels);
+    FUN_011f0270(*(void**)raster, 0, pixels, 0);
+    FUN_00f47380(pixels);
     return raster;
 }
 
@@ -642,23 +642,25 @@ void BuildMatrix4x4(float* m, void* a2, int a3, void* a4)
 }
 
 // @ 0x006e7020
+// The first argument group is a cSPTransform passed by value (14 floats: unused word, translation x y z, scale,
+// then nine matrix entries); retail reads the output pointer after them, at +0x48 from its entry stack.
 void WriteScaledMatrix(float f0, float f1, float f2, float f3, float f4, float f5,
                        float f6, float f7, float f8, float f9, float f10, float f11,
-                       float f12, float* out)
+                       float f12, float f13, float* out)
 {
-    // f3 is the uniform scale; out[] is the 16-float matrix.
-    out[0]  = f4 * f3;
-    out[1]  = f5 * f3;
-    out[4]  = f7 * f3;
-    out[2]  = f6 * f3;
-    out[5]  = f8 * f3;
-    out[6]  = f9 * f3;
-    out[8]  = f10 * f3;
-    out[9]  = f11 * f3;
-    out[10] = f12 * f3;
-    out[12] = f0;
-    out[13] = f1;
-    out[14] = f2;
+    (void)f0;
+    out[0]  = f5 * f4;
+    out[1]  = f6 * f4;
+    out[2]  = f7 * f4;
+    out[4]  = f8 * f4;
+    out[5]  = f9 * f4;
+    out[6]  = f10 * f4;
+    out[8]  = f11 * f4;
+    out[9]  = f12 * f4;
+    out[10] = f13 * f4;
+    out[12] = f1;
+    out[13] = f2;
+    out[14] = f3;
 }
 // --- equivalence checker address annotations
 
