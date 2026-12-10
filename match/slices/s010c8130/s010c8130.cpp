@@ -71,7 +71,7 @@ static inline uint32_t hkRdtscLow()
     return (uint32_t)__builtin_ia32_rdtsc();
 #endif
 }
-static inline void hkMonitorStamp(const char* name)
+static __forceinline void hkMonitorStamp(const char* name)
 {
     void* end = hkTlsGet(g_hkMonitorStreamEndTls);
     void* cur = hkTlsGet(g_hkMonitorStreamCurTls);
