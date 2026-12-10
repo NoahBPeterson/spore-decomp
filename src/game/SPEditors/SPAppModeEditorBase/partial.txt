@@ -15,5 +15,3 @@
 0058ac10 - PARTIAL: OnKeyDown 2620B; skeleton only; Earlier, fuller draft: match/slices/s0058ac10/s0058ac10.cpp (left behind by the migration); start from it.
 0058b650 - PARTIAL: OnMouseUp 1029B; skeleton only; Earlier, fuller draft: match/slices/s0058ac10/s0058ac10.cpp (left behind by the migration); start from it.
 0058ba60 - PARTIAL: OnMouseMoveUpdate 998B; skeleton only; Earlier, fuller draft: match/slices/s0058ba60/s0058ba60.cpp (left behind by the migration); start from it.
-0058cee0 - PARTIAL: LoadModel 722B; skeleton only; Earlier, fuller draft: match/slices/s0058cee0/s0058cee0.cpp (left behind by the migration); start from it.
-0058d1c0 - PARTIAL: NewModel 613B; skeleton only; Earlier, fuller draft: match/slices/s0058cee0/s0058cee0.cpp (left behind by the migration); start from it.

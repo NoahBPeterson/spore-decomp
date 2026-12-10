@@ -7672,12 +7672,137 @@ void cAppModeEditorBase_s0057_5270::UpdateSpineVertebra(float) {}
 // ---- items of slice s0057f420 end
 
 // ---- items of slice s0058cee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace n58cee0 {
+struct Rect16 { uint32_t d[4]; };
+struct Bits128 { uint32_t w[4]; };
+struct Key16 { uint32_t instanceID, typeID, groupID, pad; };
+struct Vec3 { float x, y, z; };
+bool __cdecl GetLoadRect(const Key16* key, int* handle, Rect16* rect);   // 0x004badd0
+bool __cdecl IntersectsRects(Rect16 loaded, Rect16 requested);           // 0x004f3d60
+int __cdecl GetModelCreatorKind(const Key16* key);                       // 0x00552300
+void __cdecl RecordEvent4(uint32_t a, uint32_t b, float c, uint32_t d);  // 0x00435f40
+float __cdecl CalculateModelSize(void* model);                           // 0x0048ca10
+int __cdecl CountModelParts(void* model);                                // 0x0048cc20
+void __cdecl ApplySkinPaintThemeToModel(void* model, void* palette);     // 0x004b76c0
+
+struct cRefCounted { void** mpVtbl; int mnCount; };
+struct cLoadRef { uint32_t mUnk0; cRefCounted mValue; };
+inline void ReleaseLoad(int* handle)
+{
+    cLoadRef* ref = (cLoadRef*)*handle;
+    if (ref != 0 && --ref->mValue.mnCount == 0) {
+        ref->mValue.mnCount = 1;
+        ((void (__thiscall*)(cRefCounted*, int))ref->mValue.mpVtbl[0])(&ref->mValue, 1);
+    }
+}
+
+#define VSLOT(n) virtual void n();
+class cCameraList;
+class cCamera {
+public:
+    VSLOT(v00) VSLOT(v04) VSLOT(v08) VSLOT(v0c) VSLOT(v10) VSLOT(v14) VSLOT(v18) VSLOT(v1c)
+    VSLOT(v20) VSLOT(v24) VSLOT(v28) VSLOT(v2c) VSLOT(v30) VSLOT(v34) VSLOT(v38) VSLOT(v3c)
+    VSLOT(v40) VSLOT(v44) VSLOT(v48) VSLOT(v4c)
+    virtual void RefreshTerrainBinding();                    // +0x50
+    void UpdatePitch();                                      // 0x005a22d0
+};
+class cCameraList {
+public:
+    VSLOT(v00) VSLOT(v04) VSLOT(v08)
+    virtual cCamera* GetCamera(uint32_t id);                 // +0x0c
+};
+class cCameraManager {
+public:
+    VSLOT(v00) VSLOT(v04) VSLOT(v08) VSLOT(v0c) VSLOT(v10) VSLOT(v14) VSLOT(v18) VSLOT(v1c)
+    VSLOT(v20) VSLOT(v24) VSLOT(v28) VSLOT(v2c) VSLOT(v30) VSLOT(v34)
+    virtual cCameraList* GetCameras();                       // +0x38
+};
+class cIApp {
+public:
+    VSLOT(v00) VSLOT(v04) VSLOT(v08) VSLOT(v0c) VSLOT(v10) VSLOT(v14) VSLOT(v18) VSLOT(v1c)
+    VSLOT(v20) VSLOT(v24) VSLOT(v28) VSLOT(v2c) VSLOT(v30) VSLOT(v34) VSLOT(v38) VSLOT(v3c)
+    VSLOT(v40) VSLOT(v44) VSLOT(v48) VSLOT(v4c)
+    virtual cCameraManager* GetCameraManager();              // +0x50
+};
+class cPropertyList {
+public:
+    VSLOT(v00) VSLOT(v04) VSLOT(v08) VSLOT(v0c) VSLOT(v10) VSLOT(v14) VSLOT(v18)
+    virtual bool HasProperty(uint32_t propertyID);           // +0x1c
+};
+class cSPEditorUI { public: void UpdateUIBasedOnModelSaveability(); };   // 0x005dd7a0
+class cSPEditorModel { public: VSLOT(v00) virtual void* GetEditorObject(); };   // +0x04
+class cSPEditorSkinManager { public: void* GetSkinPart(int identifier); };   // 0x004c49e0
+class cSPEditorPaintTheme { public: bool ReadFromProp(uint32_t propertyID); };   // 0x004b2bb0
+class cPaintThemeHolder { public: char pad00[0x144]; uint32_t mPaintThemeID; };   // +0x144
+struct cListNode { cListNode* mpNext; cListNode* mpPrev; };
+class cPendingDownloads { public: char pad00[0x70]; cListNode mQueue; };   // +0x70
+class cWindowOther { public: VSLOT(o0) };
+class cWindowBase { public: VSLOT(b0) virtual cWindowBase* GetSelf(); };   // +0x04
+class cSPUIMainWin : public cWindowOther, public cWindowBase {
+public:
+    uint64_t GetMouseRefs();                                 // 0x008130a0
+};
+class cWindowManager { public: VSLOT(v00) virtual cWindowBase* GetMainWindow(); };   // +0x04
+cWindowManager* WindowManager();                             // 0x0067caa0
+extern cPendingDownloads* g_pPendingDownloads;               // 0x015fd928
+}
 namespace SP {
 class cAppModeEditorBase_s0058_cee0 {
 public:
-    char pad0[0x600];
-    int LoadModel(int a, int b, int c, int d, int e, int f);   // 0x0058cee0
-    void NewModel(char a);                                     // 0x0058d1c0
+    char pad00[0x20];
+    n58cee0::cIApp* mApp;                                    // +0x20
+    n58cee0::cPropertyList* mpPropList;                      // +0x24
+    char pad28[0x48 - 0x28];
+    n58cee0::Bits128 mPartMask;                              // +0x48
+    char pad58[0x78 - 0x58];
+    n58cee0::cSPEditorUI* mpEditorUI;                        // +0x78
+    char pad7c[0x98 - 0x7c];
+    n58cee0::cSPEditorModel* mpEditorModel;                  // +0x98
+    char pad9c[0x150 - 0x9c];
+    n58cee0::cSPEditorSkinManager* mSkinManager;             // +0x150
+    char pad154[0x178 - 0x154];
+    void** mField178;                                        // +0x178
+    char pad17c[0x1cc - 0x17c];
+    int mLaunchKeyType;                                      // +0x1cc
+    n58cee0::Vec3 mParentModelKey;                           // +0x1d0
+    char pad1dc[0x20e - 0x1dc];
+    uint8_t mbReportStats;                                   // +0x20e
+    char pad20f[0x29c - 0x20f];
+    n58cee0::cPaintThemeHolder* mpPaintThemeHolder;          // +0x29c
+    n58cee0::cSPEditorPaintTheme* mpPaintTheme;              // +0x2a0
+    char pad2a4[0x310 - 0x2a4];
+    uint8_t mbKeepModelKey;                                  // +0x310
+    char pad311[0x3c0 - 0x311];
+    void* mField3c0;                                         // +0x3c0
+    char pad3c4[0x440 - 0x3c4];
+    uint64_t mModelStartTime;                                // +0x440
+    char pad448[0x4b0 - 0x448];
+    uint8_t mbLoaded;                                        // +0x4b0
+    uint8_t mbLoadFlagB1;                                    // +0x4b1
+    uint8_t mbLoadFlagB2;                                    // +0x4b2
+    uint8_t mbLoadFlagB3;                                    // +0x4b3
+    uint8_t mbLoadFlagB4;                                    // +0x4b4
+
+    n58cee0::cCamera* GetCameraContext()
+    {
+        n58cee0::cCameraList* cams = mApp->GetCameraManager()->GetCameras();
+        if (cams != 0)
+            return cams->GetCamera(0x29da727);
+        return 0;
+    }
+
+    int LoadModel(const n58cee0::Key16* key, n58cee0::Rect16 rect, bool asTemplate);   // 0x0058cee0
+    void NewModel(bool randomBackground);                                              // 0x0058d1c0
+    void HandleRects(n58cee0::Rect16 a, n58cee0::Rect16 b);                            // 0x005721b0
+    void LoadModelInternal(int handle);                                                // 0x0058a1e0
+    void RefreshEditor();                                                              // 0x00584070
+    void RefreshAfterLoad();                                                           // 0x00582d00
+    void ResetEconomy();                                                               // 0x005754c0
+    void InitializeUndoList();                                                         // 0x00586690
+    void PrepareAppForNewModel(void* model);                                           // 0x00586b00
+    n58cee0::Bits128* BuildPartMask(n58cee0::Bits128* out, void* a, void* b, int c);   // 0x0057ac00
+    n58cee0::Key16* GetNextBackground(n58cee0::Key16* out);                            // 0x00574990
+    n58cee0::Key16* GetRandomBackground(n58cee0::Key16* out);                          // 0x00574900
 };
 }
 // ---- items of slice s0058cee0 end
@@ -14294,12 +14419,91 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
 }  // namespace SP
 
 // @ 0x0058cee0
-int SP::cAppModeEditorBase_s0058_cee0::LoadModel(int a, int b, int c, int d, int e, int f)
-{ (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0; }
+int SP::cAppModeEditorBase_s0058_cee0::LoadModel(const n58cee0::Key16* key, n58cee0::Rect16 rect, bool asTemplate)
+{
+    int handle = 0;
+    n58cee0::Rect16 loaded = { { 0, 0, 0, 0 } };
+    if (!n58cee0::GetLoadRect(key, &handle, &loaded)) {
+        n58cee0::Rect16 failRect = { { 0x4000000, 0, 0, 0 } };
+        HandleRects(failRect, failRect);
+        n58cee0::ReleaseLoad(&handle);
+        return 0;
+    }
+    if (!n58cee0::IntersectsRects(loaded, rect)) {
+        n58cee0::Rect16 failRect = { { 0x4000000, 0, 0, 0 } };
+        HandleRects(failRect, failRect);
+        n58cee0::ReleaseLoad(&handle);
+        return 0;
+    }
+
+    mbLoadFlagB1 = 0;
+    mbLoadFlagB2 = 1;
+    mbLoaded = (n58cee0::GetModelCreatorKind(key) == 1);
+    LoadModelInternal(handle);
+
+    if (asTemplate) {
+        if (mbKeepModelKey)
+            mParentModelKey = *(const n58cee0::Vec3*)key;
+        else
+            mParentModelKey = n58cee0::Vec3();
+        mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->GetMouseRefs();
+    }
+
+    GetCameraContext()->RefreshTerrainBinding();
+    GetCameraContext()->UpdatePitch();
+    RefreshEditor();
+    n58cee0::ReleaseLoad(&handle);
+    return 1;
+}
 
 // @ 0x0058d1c0
-void SP::cAppModeEditorBase::NewModel(bool a)
-{ (void)a; }
+void SP::cAppModeEditorBase_s0058_cee0::NewModel(bool randomBackground)
+{
+    GetCameraContext()->RefreshTerrainBinding();
+    GetCameraContext()->UpdatePitch();
+    ResetEconomy();
+
+    if (mpPropList != 0 && mpPropList->HasProperty(0x503d2f60)) {
+        union { n58cee0::Key16 key; n58cee0::Bits128 mask; } tmp;
+        n58cee0::Rect16 noRect = { { 0, 0, 0, 0 } };
+        LoadModel(randomBackground == 0 ? GetNextBackground(&tmp.key) : GetRandomBackground(&tmp.key), noRect, false);
+        mbLoadFlagB1 = 1;
+        if (mSkinManager != 0 && mSkinManager->GetSkinPart(1) != 0 &&
+            (n58cee0::g_pPendingDownloads == 0 ||
+             n58cee0::g_pPendingDownloads->mQueue.mpNext == &n58cee0::g_pPendingDownloads->mQueue))
+            n58cee0::ApplySkinPaintThemeToModel(mpEditorModel, mField3c0);
+        InitializeUndoList();
+        mPartMask = *BuildPartMask(&tmp.mask, mField178[-1], mpEditorModel->GetEditorObject(), 1);
+        mpEditorUI->UpdateUIBasedOnModelSaveability();
+    }
+    else {
+        mbLoadFlagB1 = 1;
+        PrepareAppForNewModel(0);
+        InitializeUndoList();
+        if (mpPaintThemeHolder != 0) {
+            uint32_t propertyID = mpPaintThemeHolder->mPaintThemeID;
+            if (propertyID != 0)
+                mpPaintTheme->ReadFromProp(propertyID);
+        }
+    }
+
+    mbLoaded = 0;
+    RefreshAfterLoad();
+    mbLoadFlagB3 = 0;
+    mbLoadFlagB4 = 0;
+    mpEditorUI->UpdateUIBasedOnModelSaveability();
+    mParentModelKey = n58cee0::Vec3();
+    mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->GetMouseRefs();
+
+    if (mbReportStats) {
+        float size = n58cee0::CalculateModelSize(mpEditorModel);
+        n58cee0::RecordEvent4(0x1d6253c0, 0xdef22b96, size, 0);
+        if (mbReportStats) {
+            int parts = n58cee0::CountModelParts(mpEditorModel);
+            n58cee0::RecordEvent4(0x1d6253c0, 0x5ee38119, (float)parts, 0);
+        }
+    }
+}
 
 // @ 0x0058d430
 void cEditorCheat::Execute(EA::ArgScript::cArguments_s0058_d430* args)

@@ -55,3 +55,5 @@
 00586410 120 regalloc: complete; same instruction count (211); the state/save references live in stack slots with register copies in retail (edi), ours reloads them from the slot before each use
 00586800 200 regalloc: complete; this lands in ebx (retail ebp) and the begin/end pointers swap registers; 5 bytes larger
 00586960 80 schedule: complete; 8 bytes smaller: retail tests the block flag bits with shr/test and a jump instead of js, branches on the type id directly, and its frame is 8 bytes larger. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+0058cee0 300 schedule: complete; 93 bytes smaller: retail lays out the two failure exits (HandleRects with the 0x4000000 rects, then release) as separate blocks and builds the rect copies differently. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+0058d1c0 60 regalloc: complete; 7 bytes larger, retail keeps zero in ebx for the null compares (xor ebx,ebx) where ours tests registers and saves ebp. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
