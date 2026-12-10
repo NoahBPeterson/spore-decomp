@@ -191,6 +191,7 @@ struct cModelWorld : IModelWorld {
     void  GetHull(Model*, struct HullQuery*);   // 0x00746360
     int   GetRuntimeModel(Model*, void* out, const struct ResKey3* key);   // 0x00746610
     bool  GetModelBounds(Model*, float* a);   // 0x007466e0
+    bool  FUN_007467f0(void* a, void* b, struct Vec3* out1, struct Vec3* out2, struct Vec3* out3);   // 0x007467f0
     void  AnimAction(Model*, int, int, float, int);
     void  MoveToTime(Model*, int, float, int);
     void  SetWeight(Model*, int, float, int);
@@ -4632,28 +4633,31 @@ bool cModelWorld::GetModelBounds(Model* handle, float* a)
     return true;
 }
 
+// the object the world's slot 0x114 hands back: released through slot 1, fills nine floats through slot 2
+struct BasisSource {
+    virtual void v0();
+    virtual void Release();
+    virtual bool GetBasis(float* out);
+};
+struct BasisSourceRef {
+    BasisSource* mp;
+    BasisSourceRef() : mp(0) {}
+    ~BasisSourceRef() { if (mp) mp->Release(); }
+};
+
 // @ 0x007467f0
-int FUN_007467f0(void* self, void* a, void* b, Vec3* out1, Vec3* out2, Vec3* out3)
+bool cModelWorld::FUN_007467f0(void* a, void* b, Vec3* out1, Vec3* out2, Vec3* out3)
 {
-    char buf[36];
-    char* p = buf;
-    memset(buf, 0, sizeof(buf));
-    void* local = 0;
-    if (!(*(int(__thiscall**)(void*, int, void*, void*, void*))((char*)(*(void**)self) + 0x114))(self, 0, &local, a, b))
-        return 0;
-    {
-        IVirtual* lv = (IVirtual*)local;
-        if (lv) { lv->v1(0); }
-    }
-    if (!(*(int(__thiscall**)(void*, char*))((char*)(*(void**)local) + 8))(local, buf)) {
-        if (local) (*(void(__thiscall**)(void*))((char*)(*(void**)local) + 4))(local);
-        return 0;
-    }
-    out1->x = *(float*)(buf + 0);  out1->y = *(float*)(buf + 4);  out1->z = *(float*)(buf + 8);
-    out2->x = *(float*)(buf + 12); out2->y = *(float*)(buf + 16); out2->z = *(float*)(buf + 20);
-    out3->x = *(float*)(buf + 24); out3->y = *(float*)(buf + 28); out3->z = *(float*)(buf + 32);
-    if (local) (*(void(__thiscall**)(void*))((char*)(*(void**)local) + 4))(local);
-    return 1;
+    BasisSourceRef src;
+    float buf[9];
+    if (!(*(bool(__thiscall**)(cModelWorld*, void*, void*, BasisSourceRef*, int))((char*)(*(void**)this) + 0x114))(this, a, b, &src, 0))
+        return false;
+    if (!src.mp->GetBasis(buf))
+        return false;
+    out1->x = buf[0]; out1->y = buf[1]; out1->z = buf[2];
+    out2->x = buf[3]; out2->y = buf[4]; out2->z = buf[5];
+    out3->x = buf[6]; out3->y = buf[7]; out3->z = buf[8];
+    return true;
 }
 
 // @ 0x00746910
