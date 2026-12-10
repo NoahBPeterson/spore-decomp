@@ -88,7 +88,7 @@ struct AutoRefSlot {
 
 void MultiHeapObject_operator_delete(void* p); // 0x00951330
 void SList_SetAllocator(void* p, void* a);
-void* InterfaceCast_IWinButton(void* o);       // 0x005ca960
+void* __cdecl FUN_005ca960(void* o);           // 0x005ca960 interface_cast
 
 struct SListObj { void SetAllocator(void* a); }; // 0x00985db0
 struct CastObj {
@@ -208,18 +208,17 @@ bool Interp::HandleMessage(int msg, void* arg)
     InterpSub* sub = (InterpSub*)this;
     ((BehaviorActionBase*)this)->HandleMessageBase(msg, arg);
     if (msg == 0xc) {
-        bool invalidate = (sub->mpTimeFunction == 0 || sub->mpValueInterp == 0);
-        if (!invalidate) {
+        if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
             long long el = sub->mStopwatch.GetElapsedTimeCycles();
             float t = (float)el * sub->mStopwatch.mfStopwatchCyclesToUnitsCoefficient;
             VCallF1(sub->mpTimeFunction, 0x2c, t - sub->mLastTime);
             float v = VCallF(sub->mpTimeFunction, 0x18);
             VCallF2(sub->mpValueInterp, 0x18, v, 0);
             sub->mLastTime = t;
-            invalidate = (VCallB(sub->mpTimeFunction, 0x3c) != 0);
+            if (!VCallB(sub->mpTimeFunction, 0x3c))
+                return false;
         }
-        if (invalidate)
-            VCallI1(primary, 0x1c, 0);
+        VCallI1(primary, 0x1c, 0);
     } else if (msg == 0x15) {
         if (sub->mpTimeFunction != 0 && sub->mpValueInterp != 0) {
             int u = ((MsgArg*)arg)->mpSub->mValue;
@@ -354,8 +353,7 @@ int State::Refresh()
     if (*slot == 0) {
         unsigned kind = mLookupKind;
         if (kind == 3) {
-            void* w = mpOwnerWin;
-            IObj* np = w ? (IObj*)VCallR(w, 0x58) : 0;
+            IObj* np = mpOwnerWin ? (IObj*)VCallR(mpOwnerWin, 0x58) : 0;
             IObj* old = *slot;
             if (np != old) {
                 if (np) np->AddRef();
@@ -368,16 +366,15 @@ int State::Refresh()
                 p->Release();
             }
         } else if (mWinID == 0x7fffffff) {
-            void* w = mpOwnerWin;
-            if (w != 0) {
-                void* np = VCallR(w, 0x1c);
+            if (mpOwnerWin != 0) {
+                void* np = VCallR(mpOwnerWin, 0x1c);
                 if (np != 0 && VCallI(np, 0x10) != 0)
                     ((AutoRefSlot*)slot)->Assign(np);
             }
-        } else if (kind == 0) {
-            void* w = mpOwnerWin;
-            if (VCallR(w, 0x1c) != 0) {
-                void* e = VCallR(VCallR(w, 0x1c), 0x14);
+        } else switch (kind) {
+        case 0: {
+            if (VCallR(mpOwnerWin, 0x1c) != 0) {
+                void* e = VCallR(VCallR(mpOwnerWin, 0x1c), 0x14);
                 if (e != 0 && VCallI(e, 4) != 0) {
                     void* r = VCallR(e, 4);
                     void* v = ((void*(__thiscall*)(void*, int, int))
@@ -385,10 +382,11 @@ int State::Refresh()
                     ((AutoRefSlot*)slot)->Assign(v);
                 }
             }
-        } else if (kind == 1) {
-            void* w = mpOwnerWin;
-            if (w != 0) {
-                void* np = VCallR(w, 0x1c);
+            break;
+        }
+        case 1: {
+            if (mpOwnerWin != 0) {
+                void* np = VCallR(mpOwnerWin, 0x1c);
                 if (np != 0) {
                     void* it = VCallR(np, 0x10);
                     while (it != 0 && *slot == 0) {
@@ -398,16 +396,18 @@ int State::Refresh()
                     }
                 }
             }
-        } else if (kind == 2) {
-            void* w = mpOwnerWin;
-            if (w != 0) {
-                void* r = VCallR(w, 0x1c);
+            break;
+        }
+        case 2: {
+            if (mpOwnerWin != 0) {
+                void* r = VCallR(mpOwnerWin, 0x1c);
                 if (r != 0) {
                     void* v = ((void*(__thiscall*)(void*, int, int))
                                (*(void**)((char*)*(void**)r + 0xf0)))(r, mWinID, 1);
                     ((AutoRefSlot*)slot)->Assign(v);
                 }
             }
+        }
         }
     }
     return (int)(intptr_t)*slot;
@@ -477,7 +477,7 @@ bool State::Activate(int v)
         case 7:  VCallI2(tgt, 0x7c, 0x1000, 0); break;
         case 8:
         case 9: {
-            void* btn = InterfaceCast_IWinButton(tgt);
+            void* btn = FUN_005ca960(tgt);
             if (btn != 0 && VCallI(btn, 0x18) != 1) {
                 VCallI2(btn, 0x28, 4, action == 8);
                 VCallV(tgt, 0x90);
@@ -486,7 +486,7 @@ bool State::Activate(int v)
         }
         case 10:
         case 11: {
-            void* btn = InterfaceCast_IWinButton(tgt);
+            void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
                 VCallI2(btn, 0x28, 8, action == 10);
                 VCallV(tgt, 0x90);
@@ -495,7 +495,7 @@ bool State::Activate(int v)
         }
         case 12:
         case 13: {
-            void* btn = InterfaceCast_IWinButton(tgt);
+            void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
                 VCallI2(btn, 0x28, 2, action == 12);
                 VCallV(tgt, 0x90);

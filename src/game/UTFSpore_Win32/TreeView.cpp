@@ -3,6 +3,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include <math.h>
 #include <stddef.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -737,6 +738,7 @@ void AnimatedIconWin::UpdateSpriteLayout()
         if (drawable) {
             drawable->mpSerVtbl = &kRefCountVtbl;
             drawable->mRefCount = 0;
+            _ReadWriteBarrier();
             drawable->mpVtbl = &kAnimatedIconDrawableVtbl;
             drawable->mpSerVtbl = &kAnimatedIconDrawableSerVtbl;
             drawable->mFrameWidth = static_cast<float>(mCellWidth);
