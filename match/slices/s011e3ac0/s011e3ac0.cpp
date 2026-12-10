@@ -6,7 +6,6 @@
 // ---------------------------------------------------------------- externs
 extern "C" void* __cdecl rw_FindTypeReg(int id);                            // 0x011e21b0
 extern "C" int   __cdecl atexit(void(__cdecl*)(void));                      // 0x011e07ef
-extern "C" void  __cdecl FUN_011e2b90(int a, int b);                        // 0x011e2b90
 extern "C" void  __cdecl FUN_011e3780(int a);                               // 0x011e3780
 extern "C" void  __cdecl FUN_013cb370(void);                                // static cleanup
 
@@ -123,12 +122,14 @@ struct ArenaIdMap {
     unsigned int    m_used;   // +0x08
 
     void Find(void* pEntry, const void* pKey);   // 0x011e3a60
+    void EraseAt(int index, int count);          // 0x011e2b90 (thiscall, ret 8)
 };
 
 // The arena dictionary the manager stores in its registration slot.
 struct ArenaField {
     int* base;   // +0x0
     int  count;  // +0x4
+    void EraseAt(int index, int count);          // 0x011e2b90 (thiscall, ret 8)
 };
 
 // The manager's registration slot; the arena keeps a pointer to it at +0x94.
@@ -221,7 +222,7 @@ void ArenaOwner::FUN_011e3ed0(int param_2)
     int local_8;
     ((EcxCtx*)p)->FUN_011e3a60(&local_8, (char*)param_2 + 0x1c);
     p = f;
-    FUN_011e2b90((local_8 - *p->base) >> 3, p->count);
+    p->EraseAt((local_8 - *p->base) >> 3, p->count);
     *(int*)(param_2 + 0x94) = 0;
 }
 
@@ -297,7 +298,8 @@ struct ArenaSectionManifest {
 
     void* Types();
     void  FUN_011e4640(int param_2, int param_3);
-    void  ExternalArenas(int param_2, int param_3);   // 0x011e4620's consumer
+    void* ExternalArenas();                           // 0x011e4610 (thiscall): the object FUN_011e4640 is called on
+    unsigned int FUN_011e4620();                      // 0x011e4620 (thiscall)
 };
 
 // @ 0x011e4600
@@ -375,13 +377,11 @@ extern int g_rwArenaOpenOnce;                                               // 0
 extern "C" int   FUN_011e5090(unsigned int id);                             // 0x011e5090
 extern "C" void  FUN_011e50b0(unsigned int* pDesc);                         // 0x011e50b0
 extern "C" void  FUN_013cb3b0(void);                                         // 0x013cb3b0
-extern "C" unsigned int FUN_011e4620(void);                                  // 0x011e4620
 extern "C" void  FUN_011e57b0(void);                                         // 0x011e57b0
 extern "C" void  FUN_011e5750(void);                                         // 0x011e5750
 extern "C" void  FUN_011eac80(void);                                         // 0x011eac80
 extern "C" void  FUN_011eb080(void);                                         // 0x011eb080
 extern "C" void  FUN_00764220(void);                                         // 0x00764220
-extern "C" void  FUN_011e2b90(int index, int count);                         // 0x011e2b90
 void  rw_RegisterBaseResourceTypes(void);                                    // 0x011e4660
 void  rw_ArenaSectionManifest_Fixup(int* pManifest, ArenaIterator* pIt);     // 0x011e52b0
 int   rw_ArenaTypeRegistry_Open(unsigned int a, unsigned int b);             // 0x011eb0a0
@@ -486,9 +486,9 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
     pArena[0xe] = (unsigned int)pArena;
     pArena[0xb] = (unsigned int)param_3;
 
-    unsigned int nId = FUN_011e4620();
-    ((ArenaSectionManifest*)pArena[0xd])->ExternalArenas((int)pArena, (int)nId);
-    ((ArenaSectionManifest*)pArena[0xd])->FUN_011e4640((int)pArena, (int)nId);
+    ArenaSectionManifest* pManifest = (ArenaSectionManifest*)pArena[0xd];
+    unsigned int nId = pManifest->FUN_011e4620();
+    ((ArenaSectionManifest*)pManifest->ExternalArenas())->FUN_011e4640((int)pArena, (int)nId);
     pArena[0x25] = 0;
 
     ArenaIdMap* pMap = (ArenaIdMap*)*param_7;
@@ -595,7 +595,7 @@ void __cdecl rwArenaClose()
         }
         if (pMap2->m_base[h].m_key != nKey)
             h = nCap;
-        FUN_011e2b90((int)((pMap2->m_base + h) - pMap->m_base), (int)nCap);
+        pMap2->EraseAt((int)((pMap2->m_base + h) - pMap->m_base), (int)nCap);
         pArena->m_slot = 0;
         if (pEntry != pEnd) {
             ++pEntry;
