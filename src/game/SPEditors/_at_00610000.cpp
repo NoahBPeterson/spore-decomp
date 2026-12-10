@@ -433,7 +433,11 @@ extern char g_13ebb38[];                                                        
 extern char g_1667bac[];                                                            // 0x01667bac eastl empty string
 void* FUN_011e0744(void*, const void*, uint32_t);                                   // 0x011e0744 (memcpy)
 struct MarkerString : SP::Pollen::String8 {
-  ~MarkerString();                                                                  // 0x00530670
+  void Destroy();                                                                   // 0x00530670
+  void FreeInline()
+  {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) EA_Free(mpBegin);
+  }
 };
 void* __cdecl JobManager();                                                         // 0x68f4d0
 void  __cdecl Job_Queue(void* item);                                                // 0x6b47a0
@@ -1526,6 +1530,7 @@ bool cFeedManager::Load(void* arg)
       File_Remove(path);
       if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
       if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
+      marker.FreeInline();
       return true;
     }
     if (((FBool_VI)Vt(mpStream)[8])(mpStream, (int)found) &&              // +0x20
@@ -1534,10 +1539,12 @@ bool cFeedManager::Load(void* arg)
         n = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);
       } while (n != 0);
       ((FInt_V)Vt(mpStream)[6])(mpStream);                                // +0x18
+      marker.Destroy();
       return true;
     }
     ((FInt_V)Vt(mpOut)[6])(mpOut);                                        // +0x18
     File_Remove(path);
+    marker.FreeInline();
   }
   if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
   if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }

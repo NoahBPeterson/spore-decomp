@@ -21,6 +21,7 @@ extern "C" int64_t  __stdcall _allrem(int, int, int, int);          // lib_crt::
 extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::allmul
 extern "C" const int g_143e494[];   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
 #define kCumMonthDays (g_143e494)       // [2][13]
+static const int* const kCumMonthDaysPlain = (const int*)0x0143E494;   // [2][13], as the other functions here spell it
 #define kMonthDays    (g_143e494 + 2)   // 0x0143E49C [2][13]
 class DateTime {
 public:
@@ -133,7 +134,7 @@ unsigned DateTime::SetDate(unsigned int year, unsigned int month, int day, int h
         unsigned int leap = (unsigned int)FUN_0092df40((unsigned int)y);
         int m = GetParameter(2);
         int doy = GetParameter(5);
-        day = doy - kCumMonthDays[(leap & 0xff) * 0xd + m];
+        day = doy - kCumMonthDaysPlain[(leap & 0xff) * 0xd + m];
     }
     if (hour == -1) {
         int64_t h = _alldiv(Lo(mnSeconds), Hi(mnSeconds), 0xe10, 0);
@@ -152,7 +153,7 @@ unsigned DateTime::SetDate(unsigned int year, unsigned int month, int day, int h
     unsigned int y = year - 1;
     unsigned int days = (y / 400 - y / 100) + y * 0x16d + (y >> 2);
     unsigned int leap = (unsigned int)FUN_0092df40(year);
-    int md = kCumMonthDays[(int)(leap & 0xff) * 0xd + (month - 1) % 0xc + 1];
+    int md = kCumMonthDaysPlain[(int)(leap & 0xff) * 0xd + (month - 1) % 0xc + 1];
 
     uint32_t mdpls = (uint32_t)(md + day);
     uint32_t carry = (mdpls + days < mdpls) ? 1u : 0u;
