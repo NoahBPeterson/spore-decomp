@@ -284,6 +284,7 @@ int cSPPlayModeAnimation::GetAnimCount()
 bool cSPPlayModeAnimation::GetExpansionAnimInfo(int buttonId, uint32_t* id, uint32_t* babyId, float* speed, float* delay)
 {
   uint32_t page = mPageCount;
+  uint32_t animBase = (page * 3 - 3) * 8;
   int base = page * 4 - 4;
   uint32_t k = 0;
   int local = 0;
@@ -292,25 +293,22 @@ bool cSPPlayModeAnimation::GetExpansionAnimInfo(int buttonId, uint32_t* id, uint
     AnimPanelInfo* panel = mAnimPanelInfo.mpBegin[local + base];
     uint32_t n = (uint32_t)(panel->mAnimLoadInfo.mpEnd - panel->mAnimLoadInfo.mpBegin);
     uint32_t j = 0;
-    if (n != 0) {
-      do {
-        if (5 < j) break;
-        if (buttonId == (int)kAnimButtonMap[k + j]) {
-          uint32_t cnt = (uint32_t)GetAnimCount();
-          if (cnt <= k + j + (page * 3 - 3) * 8) return false;
-          AnimLoadInfo* info = mAnimPanelInfo.mpBegin[local + base]->mAnimLoadInfo.mpBegin[j];
-          *id = info->mAnimID;
-          *babyId = info->mAnimBabyID;
-          *speed = info->mAnimBabySpeed;
-          *delay = info->mAnimBabyDelay;
-          return true;
-        }
-        j++;
-      } while (j < n);
+    while (j < n && j < 6) {
+      uint32_t idx = k + j;
+      if (buttonId == (int)kAnimButtonMap[idx]) {
+        if (idx + animBase >= (uint32_t)GetAnimCount()) return false;
+        AnimLoadInfo* info = mAnimPanelInfo.mpBegin[local + base]->mAnimLoadInfo.mpBegin[j];
+        *id = info->mAnimID;
+        *babyId = info->mAnimBabyID;
+        *speed = info->mAnimBabySpeed;
+        *delay = info->mAnimBabyDelay;
+        return true;
+      }
+      j++;
     }
     local++;
     k += 6;
-    if (0x17 < k) return false;
+    if (k >= 0x18) return false;
   }
 }
 
