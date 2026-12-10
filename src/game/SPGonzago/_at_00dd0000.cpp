@@ -250,7 +250,7 @@ struct cString_s006b_47a0 {                             // SP::cString, retail 0
     ~cString_s006b_47a0();                              // 0x006b5240
     void Construct() { CtorImpl(); }                    // 0x006b5060 (thiscall, named wrapper)
     void CtorImpl();                                    // 0x006b5060
-    void Load(uint32_t table, uint32_t id, int flag, const wchar_t* name);  // 0x006b54b0
+    void Load(uint32_t table, uint32_t id, const wchar_t* name);  // 0x006b54b0 (thiscall, ret 12)
     const wchar_t* GetText();                           // 0x006b55c0
 };
 struct UI_ScenarioInner {
@@ -283,7 +283,8 @@ struct eastl_wstring {
     void Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     void DeallocateSelf();                              // 0x00933960
 };
-void __cdecl WString_FromCStr(eastl_wstring* pOut, const wchar_t* pText);   // 0x0041df50 (ret 8)
+struct WStrCtor { void FromCStr(const wchar_t* pText, void* pTag); };   // 0x0041df50 (thiscall, ret 8; ecx = the string being built)
+#define WString_FromCStr(pOut, pText, pTag) ((WStrCtor*)(pOut))->FromCStr((pText), (pTag))
 struct eastl_u32vec {
     uint32_t* mpBegin;                                  // +0x00
     uint32_t* mpEnd;                                    // +0x04
@@ -327,11 +328,10 @@ void* __cdecl ResourceManager();                        // 0x0067dcd0
 void* __cdecl PropertyManager();                        // 0x0067de30
 void* __cdecl GetPropertyAsKey(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
-void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
+void* __fastcall FUN_00b8d8f0(void* p);                        // 0x00b8d8f0 (ecx=this)
 void* __fastcall FUN_00b8de30(void* p);                        // 0x00b8de30 (ecx=p)
 void* __fastcall FUN_00bb9de0(void* p);                        // 0x00bb9de0 (ecx=p)
-void* __cdecl FUN_00bb9ae0(void* p);                        // 0x00bb9ae0
-void* __cdecl StarManager_GetEmpireByID(void* pStar, uint32_t id);         // 0x00ba9370
+void* __fastcall FUN_00bb9ae0(void* p);                        // 0x00bb9ae0 (ecx=this)
 void* __cdecl CivData_GetCities(void* pCiv);                              // 0x005c65e0
 struct AvatarNameObj;
 struct AvatarNameObj {
@@ -343,7 +343,7 @@ struct TerrainSphereObj {
 struct NounObj {
     void* GetTerrainSphere();                           // 0x00f67d90 (thiscall)
 };
-void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x00b1fdb0
+void* __fastcall GameNounManager_GetAvatar(void* pNoun);                  // 0x00b1fdb0 (ecx=this)
 void* __cdecl GetStringFromId(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
 void* __cdecl FUN_00401090(void* pData);                    // 0x00401090
 void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
@@ -1222,10 +1222,13 @@ public:
     void ResetSequence();
     void NotifySequence();
     bool IsIdle();
+    void LoadDefaultsAndProperties();           // 0x00ddea40 (thiscall, no arguments)
 
     uint32_t mpVftable;                         // 0x00
     int mnTimer;                                // 0x04
-    uint8_t mPad08[0x18];                       // 0x08
+    uint8_t mPad08[0x08];                       // 0x08
+    void* mpOwnerProps;                         // 0x10  owner's property list
+    uint8_t mPad14[0x0c];                       // 0x14
     float mfValue20;                            // 0x20
     float mfValue24;                            // 0x24
     float mfValue28;                            // 0x28
@@ -1261,7 +1264,6 @@ void SetCameraPitch(float fPitch);
 void SetCameraYaw(float fYaw);
 void SetCameraRoll(float fRoll);
 void SetCameraTransform(const float* pMatrix);
-void ResetCameraNotifier(uint32_t nMode);
 void InterpolateGlobals(float fAlpha);
 void PostInterfaceMessage(uint32_t nId, int nValue);
 // ---- items of slice s00ddf990 end
@@ -1684,10 +1686,10 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
             local.mpCapacity = (void*)0x1667bae;
             if (mField_88 == 2) {
                 local.Append(pText->mpBegin);
-                mString.Load(0xad56080c, 0x95b72bu, 0, L"~Epic");
+                mString.Load(0xad56080c, 0x0595b72bu, L"~Epic");
             } else if (mField_88 == 3) {
                 local.Append(pText->mpBegin);
-                mString.Load(0xad56080c, 0x94acb6f7u, 0, L"~MiniBoss");
+                mString.Load(0xad56080c, 0x94acb6f7u, L"~MiniBoss");
             } else {
                 return 0;
             }
@@ -1701,7 +1703,8 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
     case 2:
         {
             eastl_wstring local;
-            WString_FromCStr(&local, pText->mpBegin);
+            char tag;
+            WString_FromCStr(&local, ((eastl_wstring*)v0c())->mpBegin, &tag);
             if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
                 GetStringFromId(&local, mField_88, 0xe, &mString);
             else
@@ -1712,7 +1715,8 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
     case 4:
         {
             eastl_wstring local;
-            WString_FromCStr(&local, pText->mpBegin);
+            char tag;
+            WString_FromCStr(&local, ((eastl_wstring*)v0c())->mpBegin, &tag);
             if (mField_88 == 0x53dbcf1u || mField_88 == 0x53dbcf3u)
                 GetStringFromId(&local, mField_88, 0xd, &mString);
             else
@@ -1732,8 +1736,7 @@ const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
             if ((uint32_t)(uintptr_t)FUN_00bb9ae0(q) != 5)
                 return 0;
             void* pAvatar = GameNounManager_GetAvatar(q);
-            void* pStar = StarManager();
-            void* pCiv = StarManager_GetEmpireByID(pStar, (uint32_t)(uintptr_t)pAvatar);
+            void* pCiv = StarManager()->GetEmpireByID((uint32_t)(uintptr_t)pAvatar);
             if (pCiv == 0)
                 return 0;
             return *(const wchar_t**)CivData_GetCities(pCiv);
@@ -2625,8 +2628,8 @@ cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
     gInterfaceAngle = 0.0f;
     gInterfaceTimer = 20;
 
-    if (gInterfaceNotifier != nullptr)
-        ResetCameraNotifier(0);
+    if (mpOwnerProps != nullptr)
+        LoadDefaultsAndProperties();
 }
 
 // 0x00ddfaa0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ddfaa0/s00ddfaa0.cpp

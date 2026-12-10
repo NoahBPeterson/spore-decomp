@@ -349,9 +349,9 @@ struct CBannerGroup {
     CPropertyList* GetList(int index);          // 0xbbaa60
 };
 struct CStarManager {
-    CBannerGroup* GetBannerGroup();             // 0xba6d80
+    CBannerGroup* GetBannerGroup(int index);    // 0xba6d80 (thiscall, ret 4)
 };
-CStarManager* __cdecl FUN_00b3d2a0(int);        // 0xb3d2a0
+extern "C" CStarManager* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager (global getter)
 void* __cdecl EA_ZoneObjectNew(int size, const char* zone, int, int, int, int);        // 0xf473a0
 void* __cdecl EA_ZoneObjectNewSim(int size, const char* zone, int, int, int, int);     // 0x926020
 struct CFeedbackStore {
@@ -436,7 +436,7 @@ struct CFileSink {
 struct CDatabasePackedFile {
     void*     mPad00;                          // +0x00
     CFileSink mSink;                           // +0x04
-    void Construct(const wchar_t* path, void* alloc, void* alloc2);   // 0x8d9f80
+    void Construct(const wchar_t* path, void* alloc);   // 0x8d9f80 (thiscall, ret 8)
 };
 struct CDbBase {
     virtual void B00();                        // +0x00
@@ -799,7 +799,6 @@ extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
 extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
 extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
-extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
 extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
@@ -1085,7 +1084,7 @@ void __fastcall FUN_00de63e0(void* owner)
     CDatabasePackedFile* file = 0;
     void* fileMem = EA_ZoneObjectNewSim(0x388, "Simulator", 0, 0, 0, 0);
     if (fileMem != 0) {
-        ((CDatabasePackedFile*)fileMem)->Construct(fullPath.mpBegin, 0, 0);
+        ((CDatabasePackedFile*)fileMem)->Construct(0, 0);
         file = (CDatabasePackedFile*)fileMem;
         if (file != 0)
             file->mSink.AddRef();
@@ -1448,8 +1447,8 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     if (*(void**)mTree00.find(it, pKey) != (void*)&mTree00.mpLeft)
         return;
 
-    CStarManager* manager = FUN_00b3d2a0(0);
-    CBannerGroup* group = manager->GetBannerGroup();
+    CStarManager* manager = FUN_00b3d2a0();
+    CBannerGroup* group = manager->GetBannerGroup(0);
     CPropertyList* source = group->GetList(0);
 
     CPropertyList* list = 0;

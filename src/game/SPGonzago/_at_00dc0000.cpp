@@ -35,7 +35,6 @@ extern float g_fA28;     // 0x0169fa28
 extern float g_fA2c;     // 0x0169fa2c
 extern "C" void* SPGetUFOSimulator();                        // 0x00ffbe50
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
-extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 extern "C" float RandomSigned(float);                        // 0x00572a60
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
@@ -69,7 +68,6 @@ struct Sub {                             // view on the outer object (this in ec
     bool  C8990(int a);                  // 0x00c38990
     float C7120();                       // 0x00c37120  (this = the target object)
 };
-struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
 struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
 struct RRngObj {                         // 0x01601760 (RNG instance, direct object)
     unsigned RandomUint32Uniform(unsigned n);  // 0x00a68fb0
@@ -607,10 +605,10 @@ float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 void*  FUN_00401010();                                             // 0x00401010
 void*  SP_SpaceGameGet();                                          // 0x01002bd0
 int    FUN_00c38b00(void* self);                                   // 0x00c38b00
-int    FUN_00c38b80(void* self);                                   // 0x00c38b80
+int __fastcall FUN_00c38b80(void* self);                          // 0x00c38b80 (thiscall getter, ecx = self)
 void*  FUN_010212a0();                                             // 0x010212a0
 char   FUN_01029a10(void* self, int target);                       // 0x01029a10
-void   FUN_00c37130(void* self, int a);                            // 0x00c37130
+struct UfoCalls { void FUN_00c37130(int a); };                        // 0x00c37130 (thiscall, ret 4)
 void   FUN_00c3b630(void* self, void* a);                          // 0x00c3b630
 void   FUN_00dc3170(int a, int b, float x, float y, float z);      // 0x00dc3170
 void   FUN_00b93c60(void* self, int count, void* src);             // 0x00b93c60
@@ -959,8 +957,7 @@ bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
     neg.y = pa[1] * kRingWeightA;
     neg.z = pa[2] * kRingWeightA;
     Vec3 loc;
-    char* m = (char*)PlanetModel(&loc, &neg, g_3eecd8, g_3ec4d0);
-    float* r = ((Planet*)m)->MakeRandomWorldPosition();
+    Vec3f* r = SP_PlanetModel()->MakeRandomWorldPosition((Vec3f*)&loc, (const Vec3f*)&neg, g_3eecd8, g_3ec4d0);
     loc = *(Vec3*)r;
     ((Sub*)self)->Be70(&loc);
     ((Sub*)self)->Daa0(g_9d614);
@@ -1550,7 +1547,7 @@ char __cdecl FUN_00dc3af0(void* self, int, int, int, int, float* v, int, float d
         if (VC0(e, 0x4c) != VC0(self, 0x4c))
             continue;
         bs->ClearAll(8, 0);
-        FUN_00c37130(e, 1);
+        ((UfoCalls*)e)->FUN_00c37130(1);
     }
     return 1;
 }
