@@ -46,4 +46,3 @@ extern "C" void __fastcall FUN_00e886a0(char* self, int edx_unused, int a4, int 
     ((il2c_vc3*)(((int)(t1007))))->s4((unsigned char)(((unsigned char)((int)(*(unsigned char*)((char*)(((int)(*(int*)((char*)(t1007) + 52)))) + 264)) == (int)((int)0)))));
     return;
 }
-
