@@ -513,15 +513,15 @@ void __fastcall PropDtor(void* self)
 // @ 0x00704400
 bool __cdecl Image_Read(void* stream, ImageData* d)
 {
-    int v = 0;
-    if (!ReadInt32(stream, &v, 1, 0) || v != 0)
+    unsigned v;
+    if (!ReadInt32(stream, &v, 1, 0) || v > 0)
         return false;
     if (!ReadInt32(stream, &d->mWidth, 1, 0)) return false;
     if (!ReadInt32(stream, &d->mHeight, 1, 0)) return false;
-    int flags = 0;
+    int flags;
     if (!ReadInt32(stream, &flags, 1, 0)) return false;
     d->mFlags = flags;
-    int n = 0;
+    int n;
     if (!ReadInt32(stream, &n, 1, 0)) return false;
     if (!ReadBlocks(stream, n, 1)) return false;
     if (d->mData)
