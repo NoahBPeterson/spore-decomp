@@ -17,14 +17,15 @@ void  __cdecl Sub_1142960(int);                         // 0x1142960
 void  __cdecl Sub_11568a0(int, int);                    // 0x11568a0 (MIX_setpitch)
 void  __cdecl Sub_1156960(int, float);                  // 0x1156960 (MIX_setlowpass)
 void  __cdecl Sub_1156a60(int, int);                    // 0x1156a60 (MIX_sethighpass)
-void  __cdecl Sub_1133450(void);                        // 0x1133450
-void  __cdecl Sub_1133460(void);                        // 0x1133460
+void  __cdecl FUN_01133450(void);                        // 0x1133450
+void  __cdecl FUN_01133460(void);                        // 0x1133460
 void  __cdecl SNDMEMI_alloc16(void* p, int size);       // 0x113ec90 (slice 16)
 void  __cdecl SNDVOICEI_free(int);                      // 0x1141020 (slice 16)
 void* __fastcall Sys17_Alloc(void* self, int pad, unsigned size, const char* name,
                              unsigned align, unsigned zero);   // 0x112c820
 void  __fastcall Sys17_Free(void* self, int pad, void* p, int z); // 0x112c850
 struct System_s0112c850 {                              // rw::audio::core::System
+    void* Alloc(unsigned size, const char* name, unsigned align, unsigned zero);   // 0x112c820
     void Free(void* p, int z);                          // 0x112c850
 };
 #define D  (A32(0x16e7c78))
@@ -33,18 +34,18 @@ void FUN_01140930(int a, int val);
 int  F_01140a70(int a, int ch);
 // ---- items of slice s0113fc50 end
 
+extern "C" short g_16e7c20;   // 0x16e7c20
 void* gPlatformVoices;  // the "Platform voices" block SNDPLATFORM_init allocates
 
 // @ 0x01140810
 namespace  {
 int SNDPLATFORM_init()
 {
-    Sub_1133450();
-    int n = (int)(short)A16(0x16e7c20) * 0x18;
-    void* p = Sys17_Alloc(SYSPTR, 0, (unsigned)n, "Platform voices", 0x10, 0);
+    FUN_01133450();
+    void* p = ((System_s0112c850*)SYSPTR)->Alloc((unsigned)(g_16e7c20 * 0x18), "Platform voices", 0x10, 0);
     gPlatformVoices = p;
-    SNDMEMI_alloc16(p, n);
-    Sub_1133460();
+    SNDMEMI_alloc16(p, g_16e7c20 * 0x18);
+    FUN_01133460();
     return 0;
 }
 }  // namespace 
@@ -53,9 +54,9 @@ int SNDPLATFORM_init()
 namespace  {
 int SNDPLATFORM_restore()
 {
-    Sub_1133450();
+    FUN_01133450();
     ((System_s0112c850*)SYSPTR)->Free(gPlatformVoices, 0);
-    Sub_1133460();
+    FUN_01133460();
     return 0;
 }
 }  // namespace 

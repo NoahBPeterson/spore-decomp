@@ -169,16 +169,14 @@ void __cdecl FUN_01138d90(void* self)
 }}}  // namespace rw::audio::core
 
 // @ 0x01138ec0
+extern "C" char g_14b085c[];   // 0x14b085c  Snd9Service vtable
+struct PlugInInit { void Initialize(); };   // 0x0112dbb0  PlugIn::Initialize<SndPlayer1> (thiscall, ecx = the plug-in header)
 namespace rw { namespace audio { namespace core {
 bool __cdecl FUN_01138ec0(void* self)
 {
     if (self) {
-        *(void**)self = (void*)0x14b085c;
-        /* PlugIn::Initialize<...>(self+0x24) */
-        A<int>(self, 0x24) = 0;
-        A<int>(self, 0x30) = 0x13f9034;
-        A<int>(self, 0x34) = 0;
-        A<u8>(self, 0x38) = 3;
+        *(void**)self = (void*)g_14b085c;
+        ((PlugInInit*)((char*)self + 0x24))->Initialize();
     }
     A<u8>(self, 0x68) = 0;
     void* buf = A<System_s0113_88f0*>(self, 4)->Alloc(0x1800, "rw::audio::core::Snd9Service::mpMixBufStart", 0x80, 0);
