@@ -10,7 +10,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete_array(void*);
+extern "C" void  __cdecl operator_delete_array(void*);           // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00681a10(void*);
 #pragma warning(disable : 4100)
@@ -28,7 +28,7 @@ void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-extern "C" void  __cdecl operator_delete_array(void*);
+extern "C" void  __cdecl operator_delete_array(void*);           // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00fef7d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00681a10(void*);
@@ -84,7 +84,7 @@ struct cReqSrcObj {                                      // 0x60-byte record of 
 struct cReqSource {
     virtual void v00();
     virtual void Release();                              // +0x04
-    u8  pad08[0x64];
+    u8  pad04[0x68];
     cReqSrcObj* mpBegin;                                 // +0x6c
     cReqSrcObj* mpEnd;                                   // +0x70
 };
