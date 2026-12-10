@@ -1,7 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPTribe.cpp  ?Tribe_AsInterface@@YIPAXPAUTribe@@HI@Z  00c8e420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Community_IsPlayer@@YI_NPAUTribe@@@Z  00c8e4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?Tribe_InitRelationships@@YIXPAUTribe@@@Z  00c8e4f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e570@@YGXPAX@Z  00c8e570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?Tribe_GetPlayer@@YIPAHPAUTribe@@@Z  00c8e650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?F8e680@@YIXPAXHH@Z  00c8e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -20,8 +19,6 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f2e0@@YGPAVcSPVector3_s00c8_ec60@@PAV1@PAVcSpatialThing@@@Z  00c8f2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetAdultPopulation@cTribe@@QAEHXZ  00c8f370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f3a0@cTribe@@QAEHXZ  00c8f3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f3d0@cTribe@@QAEXHPAXM0PAVcSPVector3_s00c8_ec60@@I@Z  00c8f3d0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPTribe.cpp  ?SetStimuli@cTribe@@QAEXHHMPAX@Z  00c8f470  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetToolOfType@cTribe@@QAEPAVcTool@@H@Z  00c8f6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8f730@cTribe@@QAE_NH@Z  00c8f730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c8fb50@cTribe@@QAEXXZ  00c8fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

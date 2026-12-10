@@ -135,6 +135,7 @@ private:
     bool MatchSymbolSize7(const void* pTable, int* pValue);       // 0x008f5320 MatchSymbol<...,7>
     bool MatchSymbolSizeFloat(const void* pTable, float* pValue);  // 0x008f5320 MatchSymbol<...,float>
     bool MatchKeyword(const wchar_t* pWord);                      // 0x008f43a0
+    bool LookupListStyleType(unsigned* pType);
     bool ParseListStyleImage(PropertyList* pList);
     bool ParseListStylePosition(PropertyList* pList);
     void SkipWhitespace();
@@ -476,7 +477,7 @@ bool CSSParser::ParseListStyle(PropertyList* pList) {
             const wchar_t* pText = mMatchText.mpBegin;
             unsigned listType = 0;
             (void)pText;
-            if (MatchStyleSymbol(gListStyleTypeTable, &listType)) {   // retail inlines this lookup (lower_bound over the 0x0154da10 table)
+            if (LookupListStyleType(&listType)) {
                 Advance();
                 Property* p = CreatePropUint(mAllocator, &StyleState::SetListStyleType, listType);
                 p->mpNext = pList->mpFirst;

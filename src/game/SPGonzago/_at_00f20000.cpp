@@ -230,6 +230,7 @@ struct TreeNode {
 };
 extern TreeHeader* g_pEventLog;      // 0x016c8318
 void* __cdecl   sub_ac8fa0(void* p, int key, int def);
+void  __cdecl   sub_c6f770(int a, int b, int c);
 void  __cdecl   sub_f20620(int* a, int* b, void* c, float d);
 void  __cdecl   sub_f20350(void* p);
 struct RefreshState;
@@ -239,7 +240,7 @@ void  __cdecl   sub_c889c0(int e, int b);
 void* __cdecl   sub_6bb640();
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
 void* __cdecl   sub_b3d300_0();            // NounManager()
-void* __cdecl   sub_planetmodel();
+void* __cdecl   sub_planetmodel(void* v);
 float* __cdecl  sub_59aed0(float* out, void* vec, void* mat);
 float __cdecl   sub_getprop_f(void* prop, int key, float def);
 struct Ctx {
@@ -370,9 +371,7 @@ virtual void p41();
 virtual void p42();
 virtual void p43();
               virtual void p44(); virtual void p45(); virtual void* q(int); };  // +0xb8
-struct Model {
-    float GetRadiusAt(const float* pos);        // 0x00b7ef70 ecx-receiver
-};
+struct Model { float GetRadiusAt(); };        // 0x00b7ef70 ecx-receiver
 struct PropData {
     char    pad0[0xe60];
     uint8_t flag0;                   // +0xe60
@@ -545,7 +544,7 @@ struct Fns {
     void   c41d60(void* key);                    // 0x00c41d60
     void   c12310(unsigned id, int a, int b);    // 0x00c12310  InterruptAnimation
     void   c446d0(void* v, int n);               // 0x00c446d0  ApplyImpulse
-    void   c6f770(int a, int b, int c);           // 0x00c6f770
+    void   c6f770(int a, int b);                 // 0x00c6f770
     void   c15d50(void* info, int a, int b);     // 0x00c15d50
     float* d20610();                             // 0x00d20610  GetVelocity
     int*   f3f950(void* noun);                   // 0x00f3f950
@@ -640,23 +639,19 @@ void FUN_00f239f0(int* ev);
 // ---- items of slice s00f23cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float        DAT_01485378;                  // 0x01485378  float constant
 extern "C" float        DAT_01486110;                  // 0x01486110  float constant
+extern "C" unsigned int SP_GameData();                 // 0x00b18530  SP::cGameData
 extern "C" int*         SP_NounManager(int* noun);             // 0x00b3d300
-struct FileCountS {
-    int GetFileCount();                                    // 0x008e7f80
-};
-struct MgrQ {
-    int FUN_00f3e900(int a);                               // 0x00f3e900
-};
+extern "C" void         RemoveNoun(int* mgr, int* noun);       // 0x00b225d0
+extern "C" int          GetFileCount(int* p);                  // 0x008e7f80
+extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
 extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
 extern "C" char         FUN_00f20350(void* a);                 // 0x00f20350
 extern "C" void*        RBTreeIncrement(void* node);           // 0x00921580
 extern "C" void         RBTreeInsert(void* node, void* a, void* b, int side);  // 0x009216a0
 extern "C" void         RBTreeErase(void* a, void* b);         // 0x00921880
-struct RBTreeS {
-    void equal_range(void** out, unsigned* key);           // 0x00d4b450
-    void find(void** out, unsigned* key);                  // 0x00e5c780
-};
+extern "C" void         WordCtor_16c8318();
+extern "C" void         WordFind_16c8318(void* a, void* b);
 struct RBTreeCtorFn { void* Ctor(void* key); };     // 0x00cea030 ecx = tree
 static inline void* RBTreeIncrementPtr(void* node)
 {
@@ -666,7 +661,7 @@ static inline void* RBTreeIncrementPtr(void* node)
 static inline int FieldAt(int iVar2)
 {
     int iVar5 = *(int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8);
-    int iVar3 = ((MgrQ*)*(int*)(DAT_016c7aa4 + 0x74))->FUN_00f3e900(iVar2);
+    int iVar3 = (int)FUN_00f3e900(0);
     return *(char*)(iVar5 * 0x4e0 + 2 + *(int*)(iVar3 + 0x70)) != 0;
 }
 struct DramaEventMultiMap {
@@ -1223,8 +1218,8 @@ void __cdecl FUN_00f20a20(Ctl2* ctl, IVObj* obj)
 // @ 0x00f20a60
 void __cdecl FUN_00f20a60(float* out, float* in)
 {
-    Model* pm = (Model*)sub_planetmodel();
-    float radius = pm->GetRadiusAt(in);
+    Model* pm = (Model*)sub_planetmodel(in);
+    float radius = pm->GetRadiusAt();
     float f1 = *in;
     float s  = in[1] * in[1] + in[2] * in[2] + f1 * f1;
     if (sqrtf(s) > radius) {
@@ -1548,10 +1543,10 @@ void __cdecl FUN_00f213f0(void* arg1, int* arg2)
         return;
     }
     noun = ((void* (__thiscall*)(void*))0x00b20c60)(sub_b3d300_id(0x018c88e4));
-    ((Fns*)noun)->c6f770(1, 0, 0);
+    sub_c6f770((int)noun, 1, 0);
     if (style == 8 && rec->v48 != 1) {
         void* inner = ((void* (__thiscall*)(void*))0x00b20c60)(sub_b3d300_id(0x018c88e4));
-        ((Fns*)inner)->c6f770(1, 0, 0);
+        sub_c6f770((int)inner, 1, 0);
         int pos[3];
         FUN_00f20c60(pos, arg2, *(int*)0x016c83d4);
         int scale = rec->v48;
@@ -1724,7 +1719,7 @@ void FUN_00f239f0(int* ev)
 
     if (*(int*)((char*)gd + 0x48) != 1) {
         void* nn = ((Fns*)SP_NounManager())->b20c60(&DAT_018c88e4);
-        ((Fns*)nn)->c6f770(1, 0, 0);
+        ((Fns*)nn)->c6f770(1, 0);
         if (*(int*)((char*)gd + 0x48) == 2) {
             *(int*)((char*)nn + 0x3c) = *(int*)((char*)gd + 0x50);
             *(int*)((char*)nn + 0x40) = *(int*)((char*)gd + 0x54);
@@ -1894,10 +1889,10 @@ void FUN_00f24200(void)
         bool keep =
             (cVar1 == 0
              && ((cDramaEventInstance*)*(int**)(iVar4 + 0x14))->IsDead() == 0
-             && (iVar5 == 0 || ((FileCountS*)(iVar5 + 0x120))->GetFileCount() != 2)
-             && (iVar3 == 0 || ((FileCountS*)(iVar3 + 0x508))->GetFileCount() != 2)
+             && (iVar5 == 0 || GetFileCount((int*)(iVar5 + 0x120)) != 2)
+             && (iVar3 == 0 || GetFileCount((int*)(iVar3 + 0x508)) != 2)
              && (iVar2 == 0
-                 || (((FileCountS*)(iVar2 + 0x5a8))->GetFileCount() != 2
+                 || (GetFileCount((int*)(iVar2 + 0x5a8)) != 2
                      || FieldAt(iVar2))));
 
         if (keep) {
@@ -1967,7 +1962,12 @@ void FUN_00f243c0(int* ev, float dt)
         unsigned int key = (uint)piVar3;
         if (piVar3 != 0)
             ((void(__thiscall*)(void*))*(void**)*piVar3)(piVar3);
-        ((RBTreeS*)DAT_016c8318)->equal_range((void**)&piStack_8, &key);
+        WordCtor_16c8318();
+        {
+            void** out = (void**)&piStack_8;
+            void* thisp = (void*)DAT_016c8318;
+            ((void(__thiscall*)(void*, void**, unsigned int*))*(void**)(0))(thisp, out, &key);
+        }
         if (piVar3 != 0)
             ((void(__thiscall*)(void*))*(void**)(*piVar3 + 4))(piVar3);
     }
@@ -1978,9 +1978,9 @@ void FUN_00f243c0(int* ev, float dt)
             piVar3 = (int*)piStack_c[5];
             if (piVar3 != 0) {
                 iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x70704db);
-                if (iVar4 != 0 && ((FileCountS*)(iVar4 + 0x120))->GetFileCount() == 2
+                if (iVar4 != 0 && GetFileCount((int*)(iVar4 + 0x120)) == 2
                     && *(char*)(*(int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8) * 0x4e0 + 2
-                                + *(int*)((char*)((Fns*)iVar4)->b18530() + 0x70)) == 0) {
+                                + *(int*)((char*)SP_GameData() + 0x70)) == 0) {
                     dec1 = 1;
                 }
                 iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x175cdc9);
@@ -1998,7 +1998,7 @@ void FUN_00f243c0(int* ev, float dt)
 
     iVar4 = (int)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
     {
-        unsigned int gd = (uint)((Fns*)iVar4)->b18530();
+        unsigned int gd = (uint)SP_GameData();
         float fVar1 = *(float*)((char*)piVar7 + 0x24);
         iVar5 = *(int*)(*(int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8) * 0x4e0 + 0x4a4
                         + *(int*)(gd + 0x70));
@@ -2024,7 +2024,7 @@ void FUN_00f243c0(int* ev, float dt)
                 unsigned int key = (uint)piVar3;
                 if (piVar3 != 0)
                     ((void(__thiscall*)(void*))*(void**)*piVar3)(piVar3);
-                ((RBTreeS*)DAT_016c8318)->find((void**)&piStack_c, &key);
+                WordFind_16c8318((void*)0, &key);
                 if (piVar3 != 0)
                     ((void(__thiscall*)(void*))*(void**)(*piVar3 + 4))(piVar3);
             }
@@ -2034,8 +2034,8 @@ void FUN_00f243c0(int* ev, float dt)
                     int* piVar9 = (int*)piVar3[5];
                     if (piVar9 != 0) {
                         iVar4 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x70704db);
-                        if (iVar4 != 0 && ((FileCountS*)(iVar4 + 0x120))->GetFileCount() == 2) {
-                            ((Fns*)SP_NounManager())->b225d0(piVar9);
+                        if (iVar4 != 0 && GetFileCount((int*)(iVar4 + 0x120)) == 2) {
+                            RemoveNoun(SP_NounManager(piVar9), piVar9);
                             break;
                         }
                     }
@@ -2050,7 +2050,7 @@ void FUN_00f243c0(int* ev, float dt)
                 unsigned int key = (uint)piVar7;
                 if (piVar7 != 0)
                     ((void(__thiscall*)(void*))*(void**)*piVar7)(piVar7);
-                ((RBTreeS*)DAT_016c8318)->find((void**)&piStack_c, &key);
+                WordFind_16c8318((void*)0, &key);
                 if (piVar7 != 0)
                     ((void(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
             }
@@ -2063,7 +2063,7 @@ void FUN_00f243c0(int* ev, float dt)
                     int v = (int)((cDramaEventInstance*)p3)->GetComponent(0x175cdc9);
                     if (v == 0 || *(int*)(v + 0x38) != 0xe)
                         break;
-                    ((Fns*)SP_NounManager())->b225d0(p3);
+                    RemoveNoun(SP_NounManager(p3), p3);
                     break;
                 }
             }

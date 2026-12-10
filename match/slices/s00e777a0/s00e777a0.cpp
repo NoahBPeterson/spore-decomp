@@ -138,17 +138,17 @@ extern const cCellStageInfo kCellEditorStage; // 0x01483e60
 
 int  FUN_00e4cce0(int id);                       // 0x00e4cce0
 int  FUN_00e4cce0_5(int id, int a, float b, float c, float d);  // 0x00e4cce0
-void __fastcall FUN_00743b50(void* iter);          // 0x00743b50 (ecx = this)
+void FUN_00743b50(void* iter);                   // 0x00743b50
 int* FUN_00e4cc40(int id, void* iter);           // 0x00e4cc40 (thunk to 0x00e823a0)
-void __fastcall FUN_00e82130(void* iter);          // 0x00e82130 (ecx = this)
+void FUN_00e82130(void* iter);                   // 0x00e82130
 int  sGetSourceLevel();                          // 0x00e4ee60
 int  sCreateLeakAttachment(void* a, int b, int c, int d, int e);   // 0x00e76af0
 int  FUN_00e6d200(cSpawnCell* c, int a2, int a3, int a4);         // 0x00e6d200
 void FUN_00e51ee0(int a1, float f2, int a3, int a4, int a5, int a6, int a7, int a8, int a9,
                   int a10, int a11, int a12, int a13, int a14, int a15, int a16);  // 0x00e51ee0
 void FUN_00e593b0(int a, int b, int c, int d);   // 0x00e593b0
-void* FUN_00b3d4d0();                             // 0x00b3d4d0 (returns the screen / trigger manager)
-struct Screen { void setModal(int modal); };       // 0x00ad7e40
+void FUN_00b3d4d0(int a);                        // 0x00b3d4d0
+void FUN_00ad7e40(int a);                        // 0x00ad7e40
 void FUN_00e598e0(float f);                      // 0x00e598e0
 void FUN_00e86980(int a, int b);                 // 0x00e86980
 void FUN_00bbbde0(int grid, int obstacle);       // 0x00bbbde0 (thunk to 0x00bbb210)
@@ -235,7 +235,8 @@ void FUN_00e77930(void* state_esi)
     if (*(char*)((char*)state_esi + 0x60) != 1 &&
         *(char*)((char*)state_esi + 0x113) == 0 &&
         *(char*)((char*)state_esi + 0x112) == 0) {
-        ((Screen*)FUN_00b3d4d0())->setModal(1);
+        FUN_00b3d4d0(1);
+        FUN_00ad7e40(1);
         gspCellState->mField936 = 1;
         cSpawnCell* c = (cSpawnCell*)gspCellGame->mCells.Get(cell->mHandle);
         int r = FUN_00e6d200(c, 0, 0x29, c->mField1b0);

@@ -79,7 +79,7 @@ unsigned MixColor(unsigned a, unsigned b, float t);
 // 0x009176c0: linear interpolation of a 5-float colour: dst = lerp(a,b,t), lane 2 mixes.
 Rgba5* Lerp(Rgba5* dst, const Rgba5* a, const Rgba5* b, float t);
 // 0x00917770: append one colour to the gradient table.
-void __fastcall PushColor(void* self, int, const Rgba5* c);
+void PushColor(void* self, const Rgba5* c);
 
 // ===== gradient table =====
 struct Grad {
@@ -132,7 +132,7 @@ Rgba5* Lerp(Rgba5* dst, const Rgba5* a, const Rgba5* b, float t)
 }
 
 // @ 0x00917770
-void __fastcall PushColor(void* self, int, const Rgba5* c)
+void PushColor(void* self, const Rgba5* c)
 {
     Grad* g = (Grad*)self;
     if (g->mnCount < g->mnCap) {
@@ -155,13 +155,13 @@ void Grad::AddX(const Rgba5* c)
             if (cx < lo) {
                 Rgba5 tmp;
                 Lerp(&tmp, cur, c, (cx - lo) / (cx - x));
-                PushColor(this, 0, &tmp);
+                PushColor(this, &tmp);
             }
             cx = cur->v[0];
             if (cx <= hi) {
                 Rgba5 tmp;
                 Lerp(&tmp, cur, c, (cx - hi) / (cx - x));
-                PushColor(this, 0, &tmp);
+                PushColor(this, &tmp);
             }
             goto tail;
         }
@@ -169,12 +169,12 @@ void Grad::AddX(const Rgba5* c)
             if (hi < cx) {
                 Rgba5 tmp;
                 Lerp(&tmp, cur, c, (cx - hi) / (cx - x));
-                PushColor(this, 0, &tmp);
+                PushColor(this, &tmp);
             }
         } else {
             Rgba5 tmp;
             Lerp(&tmp, cur, c, (cx - lo) / (cx - x));
-            PushColor(this, 0, &tmp);
+            PushColor(this, &tmp);
         }
         if (mnCount < mnCap) {
             *mpBegin = *c;

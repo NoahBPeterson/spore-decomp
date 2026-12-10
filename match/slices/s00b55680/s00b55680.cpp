@@ -141,7 +141,7 @@ struct cHavokLocomotiveController {                 // the physics object stored
 struct cPlanetModel {                               // the planet the cell sits on
     float* FUN_00b7f190(void* outQuat, const void* position);
                                                     // 0x00b7f190  SP::cPlanetModel::BuildSurfaceOrientation
-    float* FUN_00b7f1f0(void* out16, void* direction, void* encountered);
+    float* FUN_00b7f1f0(void* out16, void* direction);
                                                     // 0x00b7f1f0  SP::cPlanetModel::BuildSurfaceOrientation_2
     float* FUN_00b82df0(void* out, const void* position, int a, int b, int c, int d);
                                                     // 0x00b82df0  SP::cPlanetModel::ProjectToSurface
@@ -272,9 +272,10 @@ void __cdecl FUN_00b55680(Actor* self, hkRigidBody* otherArg, char param_3)
         }
 
         SP::cPlanetModel* planet = SP::FUN_00b3d350();
+        void* encountered = self->FUN_30();
+        void* direction   = self->FUN_2c((int)encountered);
         char  scratch16[16];
-        // retail evaluates the third argument (slot +0x30) first, then slot +0x2c, both without arguments
-        const float* encounterPos = (const float*)planet->FUN_00b7f1f0(scratch16, self->FUN_2c(), self->FUN_30());
+        const float* encounterPos = (const float*)planet->FUN_00b7f1f0(scratch16, direction);
 
         hkVector4 encounter;
         encounter.x = encounterPos[0];

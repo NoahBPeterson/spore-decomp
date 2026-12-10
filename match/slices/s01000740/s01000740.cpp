@@ -24,7 +24,6 @@ struct Vec {                 // eastl::vector, 0x14 bytes
 
     void  Reserve(uint32_t n);                        // 0x4e0880
     void  DoDestroyValues(void* first, void* last);   // 0x5f3680
-    void  CountedPtrVecDoInsert(void* end, void* value);   // 0x423c40 (ret 8)
 };
 
 struct ListHead {            // eastl::list node base, 0x10 bytes (only 8 used)
@@ -161,6 +160,7 @@ void*  FUN_00b3d390(void* a, void* b);        // 0xb3d390
 void   FUN_01000660(void* begin, void* end, float x, float y, float z); // 0x1000660
 
 void*  VecDoCopy(void* first, void* last, void* dest);           // 0x5f4e10
+void   CountedPtrVecDoInsert(void* end, void* value);           // 0x423c40
 void   EAllocDelete(void* p);                 // 0xf47380
 void*  EAllocNew(uint32_t size, const char* name, uint32_t a, uint32_t b,
                  const char* file, uint32_t line);               // 0xf473a0
@@ -381,8 +381,7 @@ void FUN_01000dc0(void)
 }
 
 // ===========================================================================
-// ctor
-// @ 0x01000740
+// ctor @ 0x01000740
 // ===========================================================================
 cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO()
 {
@@ -468,7 +467,7 @@ cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO()
             m->mRefCount += 1;
         } else {
             cMWModel* tmp = m;
-            mHitSpheres.CountedPtrVecDoInsert(mHitSpheres.mpEnd, &tmp);
+            CountedPtrVecDoInsert(mHitSpheres.mpEnd, &tmp);
             m = tmp;
         }
         if (m) ModelReleaseTmp(m);

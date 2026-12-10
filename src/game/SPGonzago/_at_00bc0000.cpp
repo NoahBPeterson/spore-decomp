@@ -29,15 +29,11 @@ extern "C" char g_15aa9e8[];
 extern "C" void  operator_delete__(void* p);                                                   // 0x00f47380
 extern "C" void* FUN_006782c0(void* first, void* last, void* result);                          // 0x006782c0
 extern "C" void  FUN_00829110(void* dest, void* first, void* last, void* a, void* b);          // 0x00829110
-struct VecInit_s00bc_0000 {
-    void* Init(int n, void* alloc);                                                            // 0x00b93c60
-};
+extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
 extern "C" void* FUN_00bbc700(void* a, void* b, float x, float y, float z);                    // 0x00bbc700
 extern "C" void* FUN_00c6fe00(void* p);                                                        // 0x00c6fe00
-struct SpaceTuning_s00bc_0180 {
-    float f0102f8c0(int i);                                                                    // 0x0102f8c0
-};
-extern "C" SpaceTuning_s00bc_0180* FUN_0102f810();                                             // 0x0102f810
+extern "C" void* FUN_0102f810(void* p);                                                        // 0x0102f810
+extern "C" float FUN_0102f8c0(void* p);                                                        // 0x0102f8c0
 extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
 extern "C" void* FUN_01021260();                                                               // 0x01021260 GetActivePlanet
 extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
@@ -104,8 +100,7 @@ struct PtrVector {
     Entry** mpCap;     // +0x08
 
     void   erase(void* first, void* last);   // 0x00e25bd0
-    void   DoInsertValue(Entry** pos, Entry** src);   // 0x00aea5d0
-    void   push_back(Entry** src);
+    void   push_back(void* src);             // 0x00aea5d0
 };
 struct SimHash {
     uint32_t pad00;
@@ -187,20 +182,6 @@ virtual void  v44();
     void  SetState(int s);                   // 0x00bfdfb0
     void  FUN_00bfeaf0(void* p);             // 0x00bfeaf0
 };
-inline void PtrVector::push_back(Entry** src)
-{
-    if (mpEnd < mpCap) {
-        Entry** slot = mpEnd;
-        mpEnd = slot + 1;
-        if (slot) {
-            *slot = *src;
-            if (*src)
-                (*src)->v00();
-        }
-    } else {
-        DoInsertValue(mpEnd, src);
-    }
-}
 struct OtherRec {
     void*   mpNoun;     // +0x00
     int32_t mState;     // +0x04
@@ -328,7 +309,6 @@ struct SimSelf {
     void  FUN_00bbf860();
     void  FUN_00bbcb90(int tier, void* planet);   // 0x00bbcb90
     void  FUN_00bbfe80();
-    void  FUN_00bbf2b0(void* planet);             // 0x00bbf2b0
     void  FUN_00bc0180(uint8_t flag);
 };
 void FUN_00bbfeb0(void* planet);
@@ -344,6 +324,10 @@ extern float  kFlt156cfbc;                                      // 0x0156CFBC
 extern float  kFlt156cfc0;                                      // 0x0156CFC0
 extern float  kFlt156cfc4;                                      // 0x0156CFC4
 extern float  kFlt14666f0;                                      // 0x014666F0
+void  FUN_00af0d40(void* out);                                  // 0x00AF0D40
+void  FUN_00bc0740(void* base, int a, int b, int c,
+                   uint32_t v0, uint32_t v1, uint32_t v2);      // 0x00BC0740
+void  FUN_00bc0840(void* a, void* b);                           // 0x00BC0840
 struct Record12 { uint32_t mType; uint32_t mGroup; uint32_t mInstance; };
 void  DoNukeSubtree(void* key);                                 // 0x009A9600
 struct HeapCompare {
@@ -359,27 +343,24 @@ struct HeapCompare {
     HeapCompare() : mAllocator(0), mpLeft(0), mpRight(0), mpRoot(0), mColor(0), mSize(0) {}
     HeapCompare(const HeapCompare& src);                        // 0x00AF0D40
     int* Key(const Record12& v);                                // 0x0103DE50
-    void NukeSubtree(void* node);                               // 0x009A9600 (thiscall, ret 4)
-    ~HeapCompare()
+    void DoNukeSubtree(void* node)
     {
-        void* node = mpRoot;
         while (node) {
-            NukeSubtree(*(void**)node);
+            DoNukeSubtree(*(void**)node);
             void* next = *(void**)((char*)node + 4);
             operator_delete__(node);
             node = next;
         }
     }
+    ~HeapCompare() { DoNukeSubtree(mpRoot); }
 };
 void  FUN_00bc1940(void* a, void* b, int depth, HeapCompare compare);  // 0x00BC1940
-void  FUN_00bc0740(void* base, int a, int b, int c,
-                   uint32_t v0, uint32_t v1, uint32_t v2, HeapCompare compare);  // 0x00BC0740
-void  FUN_00bc0840(void* a, void* b, HeapCompare compare);      // 0x00BC0840
-void  FUN_00bbfa30(void* a, void* b, HeapCompare compare);      // 0x00BBFA30
-void  FUN_00bbfb10(void* a, void* b, HeapCompare compare);      // 0x00BBFB10
+void  FUN_00bbfa30(void* a, void* b);                           // 0x00BBFA30
+void  FUN_00bbfb10(void* a, void* b);                           // 0x00BBFB10
 void* FUN_00bbfbf0(void* a, void* b, void* c, HeapCompare compare);   // 0x00BBFBF0
 void* FUN_00bbfce0(void* first, void* last, Record12 pivot,
                    HeapCompare compare);                              // 0x00BBFCE0
+struct RcMapNode { void FUN_00af0d40(void* out); };             // 0x00AF0D40
 struct RcKeyAccessor { uint32_t* GetKey(void* record); };        // 0x0103DE50
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x1021260
 void  __stdcall FUN_00bc0180(void* a);                          // 0x00BC0180
@@ -388,6 +369,7 @@ void* FUN_00b3d420();                                           // 0x00B3D420
 void* GetSetting9();                                            // 0x00401090
 void* FUN_008414c0(void* a);                                    // 0x008414C0
 void* FUN_00b3d450(int hash);                                   // 0x00B3D450
+void  FUN_00bbf2b0(void* a);                                    // 0x00BBF2B0
 void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2);  // 0x00bc1b10 (defined below; used by a stub's inline body)
 struct RcDisplay     { void  FUN_00bc08d0(int a);                             // 0x00BC08D0
                        void  FUN_00bc1b10(void* a);                           // 0x00BC1B10
@@ -579,6 +561,8 @@ struct C {
     C* __thiscall ctor(void* arg);
     void __thiscall update(float dt);
 };
+struct PM { void __thiscall f00b82970(); };
+void* __stdcall PlanetModel(void* a, V3* b, int c);          // SP::PlanetModel (0x00b3d350)
 struct LNode {
     LNode* next; uint32_t pad4; int key;
     char pad[0x7d8 - 0xc];
@@ -829,11 +813,13 @@ virtual void v59();
     Loco loco;                                        // +0xc0
     void MoveToPointAndFacingAtSpeed(int mode, const Vector3* pos, const Vector3* facing,
                                      float speed, float scale);  // 0x00c1c5c0
-    void SetSkinFlag(int on);                                    // 0x00c0d950
 };
+void* __cdecl PlanetSnapB(void* out, Vector3* in, int flag);        // 0x00b82970
+void* __cdecl PlanetBuildSurface(void* out, Vector3* pos, Vector3* up); // 0x00b7f250
 Vector3* __stdcall BuildOffset(void* out, Entry_s00bc_4730* e, const float* vec2, float scale); // 0x00bc3c20
 Vector3* __cdecl normalized_safe(void* scratch, const Vector3* v);   // 0x00449c20
 void* __cdecl QuatMulVec3(void* out, const void* q, const Vector3* v); // 0x0059aed0
+void __cdecl SetSkinFlag(Entry_s00bc_4730* e, int on);        // 0x00c0d950
 void __fastcall E1C7F0(EntryVec32* vec, int unused, Creature** ref);  // 0x00e1c7f0
 struct FixedAlloc {
     char     mPad00[0x10];                            // +0x00
@@ -1238,8 +1224,6 @@ struct FxVec {                                     // vector<AutoRefCount<Effect
 };
 struct Planet {
     void* __thiscall BuildSurfaceOrientation2(void* out, V3_s00bc_6360* pos, V3_s00bc_6360* up);      // 0x00b7f250
-    void* __thiscall BuildSurfaceOrientation2(void* out, Vector3* pos, Vector3* up);                  // 0x00b7f250
-    Vector3* __thiscall SnapB(void* out, Vector3* in, int flag);                                      // 0x00b82970
 };
 Planet* __cdecl GetPlanetModel();                  // 0x00b3d350 SP::PlanetModel
 void __cdecl Matrix3FromQuaternion(Mat3* out, void* q);                         // 0x0059c190
@@ -1689,9 +1673,7 @@ struct GridWalkRec {
     char     m0c[0x20];
     char     mBody[0x80];  // +0x2c
 };
-struct GridRng {
-    unsigned GenerateUInt32(unsigned n);                 // 0x009362b0
-};
+unsigned __cdecl GenerateUInt32(unsigned n);
 void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
 // ---- items of slice s00bc8400 end
 
@@ -2091,7 +2073,7 @@ struct cSerializer {
 };
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-void __fastcall FUN_00926640(void*);                           // 0x00926640 ~FixedAllocatorBase thunk
+void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
 extern void (*g_0168B54C)(void*);                      // 0x0168b54c Gonzago class callback (FUN_00bca670)
 extern void (*g_0168B550)(void*);                      // 0x0168b550 Gonzago class callback (FUN_00bca6a0)
 void FUN_00bca670(void* p);                            // 0x00bca670
@@ -2336,10 +2318,7 @@ struct ListRecord {             // 0x90 bytes
     ListRecord() : mIndex(-1), m38(0) {}
 };
 extern Vector3f g_readVecSeed;                                                  // 0x0168b580
-struct Matrix3 {
-    float m[9];
-    Matrix3* Assign(const void* src);                                          // 0x0041cb40
-};
+struct Matrix3 { float m[9]; };
 struct PtrVec { void** mpBegin; void** mpEnd; void** mpCap; };
 struct EffectParams {           // 0x14 bytes
     uint16_t mFlags;            // +0x00
@@ -2348,6 +2327,7 @@ struct EffectParams {           // 0x14 bytes
     float mScale;               // +0x10
 };
 extern Vector3f g_vecZero;                                                      // 0x0168b5f0
+void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
 void* EffectsManager();                                                         // 0x0067ddd0
 void* NounManager();                                                            // 0x00b3d300
@@ -2355,8 +2335,8 @@ int GetPlayerEmpireOrMinus1();                                                  
 float GetPropertyFloat(void* list, uint32_t key, float def);                    // 0x004e1c70
 void* FUN_00d1e660();                                                           // 0x00d1e660
 void* FUN_00b3d240();                                                           // 0x00b3d240
-void* __fastcall GetPlayerTribe(void* mgr);                                             // 0x00bfc5f0
-void* __fastcall GetChieftain(void* tribe);                                             // 0x00c8fd30
+void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
+void* GetChieftain(void* tribe);                                                // 0x00c8fd30
 // ---- items of slice s00bcb0b0 end
 
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2416,7 +2396,7 @@ void FUN_00bc0000(void* planet)
     int count = (int)(dv->mpEnd - dv->mpBegin);
 
     void** buf = 0;
-    ((VecInit_s00bc_0000*)&buf)->Init(count, (char*)dv + 0x10);
+    FUN_00b93c60(&buf, count, (char*)dv + 0x10);
 
     void* dest;
     FUN_00829110(&dest, dv->mpBegin, dv->mpEnd, buf, 0);
@@ -2515,9 +2495,11 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     if (rec != FUN_01021370()) {
         void* p1 = rec->FUN_00b8de30();
         int   p2 = ((cSPGameDataUFO*)p1)->AddRef();
-        int p3 = (int)(intptr_t)FUN_00c6fe00((void*)(uint32_t)p2);
-        float f1 = FUN_0102f810()->f0102f8c0(p3);
-        float f2 = FUN_0102f810()->f0102f8c0(2);
+        void* p3 = FUN_00c6fe00((void*)(uint32_t)p2);
+        void* p4 = FUN_0102f810(p3);
+        float f1 = FUN_0102f8c0(p4);
+        void* p5 = FUN_0102f810((void*)2);
+        float f2 = FUN_0102f8c0(p5);
         budget = (uint32_t)(int32_t)((f1 / f2) * (float)(int)accepted);
     } else {
         budget = 1000;
@@ -2613,7 +2595,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
 #pragma pack(pop)
 
 // @ 0x00bc1700
-void FUN_00bc1700(void* first, void* last, HeapCompare compare)
+void FUN_00bc1700(void* first, void* last)
 {
     int n = (int)((char*)last - (char*)first) / 0xc;
     if (n > 1) {
@@ -2625,29 +2607,51 @@ void FUN_00bc1700(void* first, void* last, HeapCompare compare)
             uint32_t v2 = p[-1].mGroup;
             p -= 1;
             --i;
-            FUN_00bc0740(first, 0, n, i, v1, v2, v0, compare);
+            FUN_00af0d40(&i);
+            FUN_00bc0740(first, 0, n, i, v1, v2, v0);
         } while (i != 0);
+    }
+    void* node = 0;                                             // in_stack_00000018
+    while (node != 0) {
+        DoNukeSubtree(*(void**)node);
+        void* next = *(void**)((char*)node + 4);
+        operator_delete__(node);
+        node = next;
     }
 }
 
 // @ 0x00bc17a0
-void FUN_00bc17a0(void* first, void* last, HeapCompare compare)
+void FUN_00bc17a0(void* first, void* last, int, int, int, void* root)
 {
     void* end = last;
     int n = (int)((char*)last - (char*)first);
-    while (n / 0xc > 1) {
-        FUN_00bc0840(first, end, compare);
-        n -= 0xc;
-        end = (char*)end - 0xc;
+    if (n / 0xc > 1) {
+        do {
+            uint32_t node[7];                                   // 0x1c-byte node temporary
+            ResourceKey key;                                    // the record being erased
+            ((RcMapNode*)node)->FUN_00af0d40(&key);
+            FUN_00bc0840(first, end);
+            n -= 0xc;
+            end = (char*)end - 0xc;
+        } while (n / 0xc > 1);
+    }
+    while (root != 0) {
+        DoNukeSubtree(*(void**)root);
+        void* next = *(void**)((char*)root + 4);
+        operator_delete__(root);
+        root = next;
     }
 }
 
 // @ 0x00bc1830
-void FUN_00bc1830(void* first, void* mid, void* last, HeapCompare compare)
+void FUN_00bc1830(void* first, void* mid, void* last, HeapCompare)
 {
+    // Construct the eastl node temporary the sort helpers expect on the stack.
+    uint32_t node[7];
     ResourceKey key;
+    ((RcMapNode*)node)->FUN_00af0d40(&key);
 
-    FUN_00bc1700(first, mid, compare);
+    FUN_00bc1700(first, mid);
 
     // Selection pass: walk the tail and, whenever its key exceeds the first
     // record's key, swap it to the front and re-heapify.
@@ -2663,13 +2667,18 @@ void FUN_00bc1830(void* first, void* mid, void* last, HeapCompare compare)
             p->mType = head->mType;
             p->mGroup = head->mGroup;
             p->mInstance = head->mInstance;
+            uint32_t node2[7];
+            ((RcMapNode*)node2)->FUN_00af0d40(&key);
             int cnt = (int)((char*)mid - (char*)first) / 0xc;
-            FUN_00bc0740(first, 0, cnt, 0, v1, v2, v0, compare);
+            FUN_00bc0740(first, 0, cnt, 0, v1, v2, v0);
         }
         p += 1;
     }
 
-    FUN_00bc17a0(first, mid, compare);
+    uint32_t node3[7];
+    ((RcMapNode*)node3)->FUN_00af0d40(&key);
+    void* root = (void*)node3[6];
+    FUN_00bc17a0(first, mid, 0, 0, 0, root);
 }
 
 // @ 0x00bc1940
@@ -2689,20 +2698,39 @@ void FUN_00bc1940(void* first, void* last, int depth, HeapCompare compare)
 }
 
 // @ 0x00bc1a50
-void FUN_00bc1a50(void* first, void* last, HeapCompare compare)
+void FUN_00bc1a50(void* first, void* last)
 {
     if (first != last) {
+        HeapCompare compare;
+        uint32_t scratch[6];
+        FUN_00af0d40(scratch);
         int n = 0;
         int cnt = (int)((char*)last - (char*)first) / 0xc;
         for (int t = cnt; t != 0; t >>= 1)
             ++n;
         FUN_00bc1940(first, last, n * 2 - 2, compare);
+        FUN_00af0d40(scratch);
         if (cnt > 0x1c) {
-            FUN_00bbfa30(first, (char*)first + 0x150, compare);
-            FUN_00bbfb10((char*)first + 0x150, last, compare);
+            FUN_00bbfa30(first, (char*)first + 0x150);
+            FUN_00af0d40(scratch);
+            FUN_00bbfb10((char*)first + 0x150, last);
+            void* node = 0;                                     // in_stack_00000018
+            while (node != 0) {
+                DoNukeSubtree(*(void**)node);
+                void* next = *(void**)((char*)node + 4);
+                operator_delete__(node);
+                node = next;
+            }
             return;
         }
-        FUN_00bbfa30(first, last, compare);
+        FUN_00bbfa30(first, last);
+    }
+    void* node = 0;                                             // in_stack_00000018
+    while (node != 0) {
+        DoNukeSubtree(*(void**)node);
+        void* next = *(void**)((char*)node + 4);
+        operator_delete__(node);
+        node = next;
     }
 }
 
@@ -2790,7 +2818,7 @@ void __fastcall FUN_00bc1b10(void* thisptr, int, void* community)
         VecAppendKey(&refreshed, (ResourceKey*)((char*)found + 0x504));
     }
 
-    ((SimSelf*)thisptr)->FUN_00bbf2b0(community);
+    FUN_00bbf2b0(community);
     if (refreshed.mpBegin != 0 && *(uint32_t*)((char*)refreshed.mpBegin - 4) != 0)
         operator_delete__((char*)refreshed.mpBegin - 4);
     if (refreshed.mpEnd != 0 && *(uint32_t*)((char*)refreshed.mpEnd - 4) != 0)
@@ -3156,7 +3184,8 @@ void* __stdcall FUN_00bc3c20(void* out, char* obj, const float* v2, float f)
     r.x = (by * (ia * az) - bz * (ay * ia)) * s + ax + bx * t;
     r.y = (bz * (ia * ax) - (ia * az) * bx) * s + ay + by * t;
     r.z = (bx * (ay * ia) - by * (ia * ax)) * s + az + bz * t;
-    GetPlanetModel()->SnapB(out, (Vector3*)&r, 0);
+    void* pm = PlanetModel(out, &r, 0);
+    ((PM*)pm)->f00b82970();
     return out;
 }
 
@@ -3445,8 +3474,7 @@ bool Reg_s00bc_4730::tryMove(Creature* c, Creature* dest, int flag)
         facing.y = e->rec.mVec3.mpBegin[0].y;
         facing.z = e->rec.mVec3.mpBegin[0].z;
     } else {
-        Vector3 snapped;
-        Vector3* sn = GetPlanetModel()->SnapB(&snapped, &e->rec.mVec3.mpBegin[0], 0);
+        Vector3* sn = (Vector3*)PlanetSnapB(0, &e->rec.mVec3.mpBegin[0], 0);
         Vector3 d;
         d.x = sn->x - pos.x;
         d.y = sn->y - pos.y;
@@ -3466,15 +3494,14 @@ bool Reg_s00bc_4730::tryMove(Creature* c, Creature* dest, int flag)
     }
     if (e->rec.mFlags.mpBegin[i] == 1) {
         (*(void (__thiscall**)(Creature*, void*))((*(void***)dest)[0x39]))(dest, (char*)this + 0x68);
-        dest->SetSkinFlag(1);
+        SetSkinFlag(e, 1);
     }
     if (flag == 0) {
         dest->MoveToPointAndFacingAtSpeed(2, &pos, &facing, 0.1f, scale);
         --e->mBusy;
         return 1;
     }
-    Vector3 orient;
-    void* op = GetPlanetModel()->BuildSurfaceOrientation2(&orient, &pos, &facing);
+    void* op = PlanetBuildSurface(0, &pos, &facing);
     dest->SetFacing(op);
     --e->mBusy;
     return 1;
@@ -5029,7 +5056,7 @@ void __cdecl Grid_WalkInsert(void* a1, double a2, void* a3, char* host, char* ob
 }
 
 // @ 0x00bc8690
-void __fastcall Grid_Shuffle(unsigned n, unsigned char* buf, GridRng* rng)
+void __fastcall Grid_Shuffle(unsigned n, unsigned char* buf)
 {
     unsigned i = 0;
     while (i < n) {
@@ -5037,7 +5064,7 @@ void __fastcall Grid_Shuffle(unsigned n, unsigned char* buf, GridRng* rng)
         ++i;
     }
     for (i = 0; i + 1 < n; ++i) {
-        unsigned j = rng->GenerateUInt32(n - i);
+        unsigned j = GenerateUInt32(n - i);
         unsigned char t = buf[i];
         buf[i] = buf[j + i];
         buf[j + i] = t;
@@ -5288,7 +5315,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
             lim = *(unsigned*)0x1466960;
         unsigned keep = lim;
         if (*(int*)(node + 9) == -1)
-            Grid_Shuffle(count, (unsigned char*)(node + 0x19), *(GridRng**)(node + 0x49));
+            Grid_Shuffle(count, (unsigned char*)(node + 0x19));
         bool stop = false;
         do {
             ++cursor;
@@ -5297,7 +5324,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
                     stop = true;
                     break;
                 }
-                Grid_Shuffle(count, (unsigned char*)(node + 0x19), *(GridRng**)(node + 0x49));
+                Grid_Shuffle(count, (unsigned char*)(node + 0x19));
                 cursor = 0;
             }
             unsigned idx = *(unsigned char*)(node + 0x19 + cursor);
@@ -5325,7 +5352,7 @@ unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a
             break;
         bool stop = false;
         do {
-            unsigned idx = (*(GridRng**)(node + 0x49))->GenerateUInt32(count);
+            unsigned idx = GenerateUInt32(count);
             char* chunk = *(char**)(host + 0x80) + idx * 0x88;
             if ((float)(unsigned)chunk != last) {
                 unsigned out = 0;
@@ -7020,7 +7047,7 @@ void cAnimalTrap::Update()
     ep.mPos.z = g_vecZero.z;
 
     Matrix3 mtx;
-    mtx.Assign(&g_matrixSeed);
+    Matrix3Assign(&mtx, &g_matrixSeed);
 
     void* spatial = &mSpatial;
     ep.mPos = *(const Vector3f*)((void* (__thiscall*)(void*))(*(void***)spatial)[0x2c / 4])

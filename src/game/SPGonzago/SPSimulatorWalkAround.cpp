@@ -18,6 +18,7 @@ typedef signed   int   i32;
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned long long u64;
+void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
 void* __cdecl   FUN_00b3d310();                         // 0x00b3d310
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
@@ -35,15 +36,13 @@ void* __cdecl   FUN_00fd9c60();                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
 void*  __cdecl  FUN_00c0ee60_dummy();
 void*  __cdecl  SP_SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
-struct Hud_00b76d20 {
-    void FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
-};
+void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)
 void*  __cdecl   FUN_00b3d3b0();                        // 0x00b3d3b0
 void*  __cdecl   FUN_00b3d420_p();                     // 0x00b3d420 (0-arg getter)
 void*  __cdecl   FUN_00401090_p();                     // 0x00401090 (0-arg getter)
-struct PtrVec_00aea5d0 {
-    void FUN_00aea5d0(void* end, void* val);         // 0x00aea5d0 (ret 8)
-};
+void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
+void   __cdecl   FUN_00b22930(void* noun);              // 0x00b22930 (ret 4)
+void*  __cdecl   FUN_00c04590();                        // 0x00c04590
 struct Vec3 { float x, y, z; };
 struct Mat3 {
     void Assign(const void* src);  // 0x41cb40 ret 4
@@ -65,7 +64,7 @@ struct UFOInv {
     void PopToDestination();                 // 0x00c37e60
     void FUN_00c37120();                     // 0x00c37120
     void StartPlayerDeathSequence();         // 0x00c3c520
-    void SetPlanetDestination(void* dest, u8 a, u8 b, u8 c, u8 d);   // 0x00ffc350 ret 0x14
+    void SetPlanetDestination(void* dest);   // 0x00ffc350 ret 0x14
     float mCollisionTimer_540;               // +0x540
     u8    mFlag_74c;                         // +0x74c
 };
@@ -116,7 +115,6 @@ struct cSPSimulatorWalkAround {
 };
 struct cGameNounManager {
     void RemoveNoun(void* noun);                       // 0x00b225d0 ret 4
-    void FUN_00b22930(void* noun);                     // 0x00b22930 RemoveHerd ret 4
 };
 struct ObstacleData_s0101_6540 {
     void* mpVtbl_00;                                   // +0x00
@@ -144,7 +142,6 @@ struct Plant {
     void FUN_00b73de0(int a);                          // 0x00b73de0 ret 4
 };
 struct AvatarFields {
-    void* FUN_00c04590();                              // 0x00c04590 (Creature::Get)
     u8    pad_00[0xb54];
     void* mpHandle_b54;                                // +0xb54
 };
@@ -244,7 +241,7 @@ u8 cSPSimulatorWalkAround::ClearOldestPlant()
     if (mHighLODPlantsBegin != mHighLODPlantsEnd &&
         mHighLODObstaclesBegin != mHighLODObstaclesEnd) {
         void* plant = *mHighLODPlantsBegin;
-        ((cGameNounManager*)SP_NounManager())->RemoveNoun(plant);
+        ((cGameNounManager*)SP_NounManager((int)plant))->RemoveNoun(plant);
         void** p5 = mHighLODPlantsBegin;
         void** p6 = mHighLODPlantsEnd;
         if ((char*)p5 + 4 < (char*)p6)
@@ -313,7 +310,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
         mHighLODPlantsEnd = mHighLODPlantsEnd + 1;
         (**(void(__thiscall**)(void*))(*(void***)np + 0))(np);
     } else {
-        ((PtrVec_00aea5d0*)&mHighLODPlantsBegin)->FUN_00aea5d0(mHighLODPlantsEnd, np);
+        FUN_00aea5d0(mHighLODPlantsEnd, np);
     }
     (**(void(__thiscall**)(void*))(*(void***)np + 1))(np);
 
@@ -322,7 +319,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
         mHighLODObstaclesEnd = mHighLODObstaclesEnd + 1;
         (**(void(__thiscall**)(void*))(*(void***)pa + 0))(pa);
     } else {
-        ((PtrVec_00aea5d0*)&mHighLODObstaclesBegin)->FUN_00aea5d0(mHighLODObstaclesEnd, pa);
+        FUN_00aea5d0(mHighLODObstaclesEnd, pa);
     }
     (**(void(__thiscall**)(void*))(*(void***)pa + 1))(pa);
 }
@@ -435,8 +432,8 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
             if (mpAvatar != 0 && SP_GetUFOSimulator() != 0) {
                 void* o = (char*)mpAvatar + 0xc0;
                 (**(void(__thiscall**)(void*))(*(void***)o + 0xb))(o);
-                void* res = (**(void*(__thiscall**)(void*))(*(void***)o + 0xb))(o);
-                ((UFOInv*)SP_GetUFOSimulator())->SetPlanetDestination(res, 0, 1, 0, 0);
+                void* res = (**(void*(__thiscall**)(void*, int, int, int, int))(*(void***)o + 0xb))(o, 0, 1, 0, 0);
+                ((UFOInv*)((void*(__thiscall*)(void*))(*(void***)SP_GetUFOSimulator() + 0x10))(SP_GetUFOSimulator()))->SetPlanetDestination(res);
             }
         }
     } else if (state == 2) {
@@ -448,8 +445,8 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                     if (mpAvatar != 0) {
                         void* o = (char*)mpAvatar + 0xc0;
                         (**(void(__thiscall**)(void*))(*(void***)o + 0xb))(o);
-                        void* res = (**(void*(__thiscall**)(void*))(*(void***)o + 0xb))(o);
-                        ((UFOInv*)ufo)->SetPlanetDestination(res, 0, 1, 0, 0);
+                        void* res = (**(void*(__thiscall**)(void*, int, int, int, int))(*(void***)o + 0xb))(o, 0, 1, 0, 0);
+                        inv->SetPlanetDestination(res);
                     }
                 } else {
                     tm->Restart();
@@ -476,7 +473,9 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
                             void* a = ((void*(__stdcall*)(int))FUN_00b3d3c0)(0x1654c05);
                             (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
                         }
-                        ((cGameNounManager*)SP_NounManager())->FUN_00b22930(((AvatarFields*)mpAvatar)->FUN_00c04590());
+                        void* u = FUN_00c04590();
+                        void* u2 = SP_NounManager((int)u);
+                        FUN_00b22930(u2);
                         void* pi = mpAvatar;
                         if (pi != 0) {
                             mpAvatar = 0;
@@ -547,8 +546,8 @@ void cSPSimulatorWalkAround::FUN_01016e50(void* param_2, void* pUnused)
                 float* pf = (**(float*(__thiscall**)(void*, void*))(*(void***)o + 0x1b))(o, tmp);
                 float f1 = pf[0], f2 = pf[4], f3 = pf[5];
                 float f4 = pf[3], f5 = pf[1], f6 = pf[2];
-                float r = (**(float(__thiscall**)(void*))(*(void***)o + 0x1c))(o);
-                ((Hud_00b76d20*)FUN_00b3d3c0())->FUN_00b76d20(tmp, r, 7, 1, 0);
+                float r = (**(float(__thiscall**)(void*, int, int, int))(*(void***)o + 0x1c))(o, 7, 1, 0);
+                FUN_00b76d20(tmp, r, 7, 1, 0);
                 if (mpX_44 != 0) {
                     AudioSetListener3(mpX_44,
                                       (f1 + f4) * g_1471064,

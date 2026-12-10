@@ -604,8 +604,6 @@ public:
 class cAutoRef {
 public:
     void* m_pObject;                             // +0x00
-    void AssignData(void* pData);                // 0x006428c0 (ret 4)
-    void AssignView(void* pView);                // 0x00b5f950 (ret 4)
 };
 class cTrackNode {
 public:
@@ -627,21 +625,23 @@ public:
 };
 float __cdecl SPUIHelpers_GetElapsedSeconds(float fTime, int32_t nMode,
                                             IWindow_s00e3_7f90* pWindow, int32_t nFlag);
-AnimRaw* __cdecl SPUICreateWindowAnimationTargetPosition(
-    AnimRaw* pOut, IWindow_s00e3_7f90* pWindow, float fX, float fY, float fTime,
-    float fDelay, int32_t nMode);                // 0x007f80d0
-AnimRaw* __cdecl SPUICreateWindowAnimationRotation(
+void* __stdcall SPUICreateWindowAnimationTargetPosition(
+    Vector2_s00e3_7f90* pOut, IWindow_s00e3_7f90* pWindow, const Vector2_s00e3_7f90* pOffset, float fTime,
+    float fDelay);                               // 0x007f80d0
+AnimRaw* __stdcall SPUICreateWindowAnimationRotation(
     AnimRaw* pOut, IWindow_s00e3_7f90* pWindow, float fA, float fB, float fC, float fD,
     float fE);                                   // 0x007f8140
 Vec4* __cdecl SPUIHelpers_GetMainWindowArea(Vec4* pOut);               // 0x00805ea0
-void __cdecl SetWindowImage(void* pImage, const Key_s00e3_7f90* pKey,
+void __stdcall SetWindowImage(void* pImage, const Key_s00e3_7f90* pKey,
                               int32_t nFlag);   // 0x00807bb0
 bool __cdecl IsWorldLayoutFlagSet(int32_t nFlag);                      // 0x00685520
 void* __cdecl FUN_00401010();                    // 0x00401010
 void* __cdecl FUN_00401090();                    // 0x00401090
 void* __cdecl FUN_004df400();                    // 0x004df400
 bool __cdecl ResourceKeyNotEqual(const Key_s00e3_7f90* pKey, const Key_s00e3_7f90* pOther);  // 0x005f78f0
-void* __cdecl operator_new(uint32_t nSize, const char* pType,
+void __stdcall FUN_006428c0(void* pData);        // 0x006428c0
+void __stdcall AssignCardView(cAutoRef* pRef, void* pView);            // 0x00b5f950
+void* __stdcall operator_new(uint32_t nSize, const char* pType,
                              uint32_t a, uint32_t b, uint32_t c,
                              uint32_t d);        // 0x00f473a0
 extern cPropertyList* gspAppProperties;          // 0x015fd918
@@ -728,6 +728,7 @@ float        __cdecl SPUIHelpers_GetElapsedSeconds(float a, s32 b, void* c, s32 
 AnimRaw_s00e3_8ce0*     __cdecl SPUICreateWindowAnimationTargetPosition(AnimRaw_s00e3_8ce0* buf, void* wnd,
                                                              float a, float b, float c,
                                                              float d, s32 e); // 0x007f80d0
+void         __cdecl FUN_00571e80(void* stopwatch);            // 0x00571e80
 s32   __cdecl Time_Current();        // 0x00e5c520
 float __cdecl Time_SourceLevel();    // 0x00e5c530
 struct Vec3 { float x, y, z; };
@@ -1155,20 +1156,21 @@ struct cSPHintMgr                                          // object returned by
 };
 int   SP_GetCurrentGameMode_s00e3_b9e0();                              // 0x00b5b800
 void* FUN_0067caf0();                                       // 0x0067caf0 (argless getter; args belong to FUN_0067aaf0)
-struct cUIHostWindow { void FUN_00677360(int on); };       // 0x00677360 (ret 4)
+void  FUN_00677360(int);                                    // 0x00677360
+void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
 float* FUN_00e3a000(void*, Vector2*, Vector2*, Vector2*, Vector2*, float); // 0x00e3a000
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void* SP_MessageServer();                                   // 0x0067dcc0
 void* FUN_0067de90();                                       // 0x0067de90
 void  SP_cTelemetry_Reset(void*);                           // 0x007ebb60
 void  eastl_rbtree_DoNukeSubtree(unsigned int);             // 0x009a9600
+void  FUN_00e37840(unsigned int, ...);                      // 0x00e37840
 void  SlotMessage_Destruct(void*);                          // 0x00421cf0
 #define MEM(T, o) (*(T*)((char*)this + (o)))
 struct cUIManager
 {
     int   FUN_00e3b5d0();   // @0x00e3b5d0 helper (defined in the binary; declaration only here)
     void  FUN_00e3b9e0(int dt);
-    void* FUN_00e3a730(unsigned int id, int flag);          // 0x00e3a730 (ret 8)
     void  FUN_00e3be20(unsigned int p2, float a, float b, float c, float d, float e,
                        float f, float g, float h, float i, char p8);
     void  FUN_00e3c000();
@@ -1277,22 +1279,16 @@ static void RefVecPush(RefVec* v, Object_s00e4_0700* p) {
     *v->end++ = p;
 }
 void     FUN_00ddddf0(uint32_t a, int b);
-struct WindowKeyMap {
-    uint32_t d[6];
-    Object_s00e4_0700** FindOrInsertKey(const uint32_t* pKey);   // 0x00e3ec20 (thiscall, ret 4)
-};
-struct HashSlotMap {
-    uint32_t* Slot(const uint32_t* pKey);                          // 0x00de7630 (thiscall, ret 4)
-};
-extern HashSlotMap gHashSlotMap;                                   // 0x015a59fc
-struct cSPUILayoutManager_s00e4_0700 { void FUN_00e3f010(); };    // 0x00e3f010 PreloadModelBounds (thiscall)
+void     FUN_00e3f010();
 uint32_t SP_ColorRGBAToU32(const void* color);        // SP::ColorRGBAToU32
 void*    SP_GetPropertyAsKeyArray();                  // SP::GetPropertyAsKeyArray
 float*   SPUI_GetMainWindowArea(float* out);          // SPUIHelpers::GetMainWindowArea
 void*    SPUI_CenterWindowInRect(void* mem);          // ctor used for cSPUILayout
 Object_s00e4_0700*  sGetWindowImage(IWindow_s00e4_0700* w);                 // anonymous-namespace helper
 void*    cSPUIAnimator_ctor(void* mem);               // cSPUIAnimator::cSPUIAnimator
+Object_s00e4_0700** MapFindByHash(uint32_t hash);                // FUN_00e3ec20
 Object_s00e4_0700** MapFindByRef(Object_s00e4_0700* obj);                   // FUN_00ceb2b0
+uint32_t* MapFindIndex(uint32_t key);                 // FUN_00de7630
 void     CopyRange(int* first, int* last);            // eastl copy do_copy
 struct AppPropertyList {
 virtual void pad0();
@@ -1333,9 +1329,7 @@ static void Dummy();
     uint32_t mTimeLo, mTimeHi;        // +0xa8
     uint32_t mB0, mB4;                // +0xb0
     uint32_t mMode;                   // +0xb8
-    char padbc[4];                    // +0xbc
-    WindowKeyMap mKeyMap;             // +0xc0
-    char padd8[0xb0 - 4 - sizeof(WindowKeyMap)];   // ..+0x16c
+    char padbc[0xb0];                 // ..+0x16c
     RefVec   mPropVec;                // +0x16c
     char pad174[0x50];                // ..+0x1c4
     Object_s00e4_0700*  mPaletteItem;            // +0x1c4
@@ -1614,8 +1608,10 @@ struct __declspec(align(16)) cSPUIWindowAnimation : cSPUIAnimBase0, cSPUIAnimBas
     virtual void f1();
     ~cSPUIWindowAnimation() { if (mpTarget) mpTarget->Release(); }
 };
+cSPUIWindowAnimation SPUICreateWindowAnimationTargetPosition_007f80d0(IWindow_s00e4_23a0* w, Point_s00e4_23a0 target, float seconds);
 float GetElapsedSeconds_00805080(float base, int a, IWindow_s00e4_23a0* w, int b);   // SPUIHelpers::GetElapsedSeconds
 class cSPUIAnimator_s00e4_23a0 { public:
+    void AddAnimation_007f8d10(const cSPUIWindowAnimation& anim);
     void Update_007f63b0();
 };
 void GetWindowBounds_00805fe0(Rect_s00e4_23a0* out, IWindow_s00e4_23a0* w);
@@ -1833,7 +1829,6 @@ struct ModelTree {
 
     float* WorldAt(const uint32_t* pKey);      // 0x00e3eca0
     float* BoundsAt(const uint32_t* pKey);     // 0x00e3ed30
-    RBNodeBase** FindNode(RBNodeBase** pOut, const uint32_t* pKey);   // 0x00e5c780 (thiscall, ret 8)
 };
 struct WorldNode : RBNodeBase {
     uint32_t mKey;            // +0x10
@@ -1868,6 +1863,7 @@ void __stdcall InsertWorldPair(WorldNode** ppResult, InsertPos pos,
 void __stdcall InsertBoundsPair(BoundsNode** ppResult, InsertPos pos,
                                 const BoundsPair* pValue, bool bMulti);    // 0x00e3dbd0
 void __stdcall DoNukeSubtree(void* pTree, RBNodeBase* pRoot);              // 0x009a9600
+RBNodeBase* FindInWorldTree(ModelTree* pTree, const uint32_t* pKey);       // 0x00e5c780
 struct KeyVector {
     uint32_t* mpBegin;        // +0x00
     uint32_t* mpEnd;          // +0x04
@@ -1967,8 +1963,6 @@ struct BoundsStringTree {
     void*    mpAllocator;         // +0x00
     RBAnchor mAnchor;             // +0x04
     uint32_t mPad18;              // +0x18
-    uint32_t** FindNode(uint32_t** pOut, const uint32_t* pKey);   // 0x00e39fb0 (thiscall, ret 8)
-    float* GetOrInsert(const uint32_t* pKey);                     // 0x00be0790 (thiscall, ret 4)
 };
 struct cSPUILayoutManager_s00e3_eca0 {
     uint32_t         mPad000[0x10];       // +0x000
@@ -1984,7 +1978,6 @@ struct cSPUILayoutManager_s00e3_eca0 {
 
     void ResetTree(ModelTree& tree);
     void PreloadModelBounds();
-    void FUN_00e47700(const void* pVec);                    // 0x00e47700 (thiscall, ret 4)
 };
 struct ModelHash;
 void*    EA_ResourceMan_GetManager();                             // 0x0067dcd0
@@ -2011,14 +2004,11 @@ struct cMWModel {
     KeyInstance* mpKeyInstance;     // +0x14
     uint32_t     mPad18[0x16];      // +0x18
     uint32_t     mSizeBudget;       // +0x70
-    void FUN_00e48f30(const void* pOwnerArea, const uint32_t* pBudget,
-                      uint32_t iChosen, uint32_t iTotal);     // 0x00e48f30 (thiscall, ret 16)
 };
 struct ModelHash {
     cMWModel* mpFirst;              // +0x00
     uint32_t  mPad04;               // +0x04
     uint32_t  mPad08;               // +0x08
-    cMWModel** FUN_007eb100();      // 0x007eb100 (thiscall)
 };
 struct SizeKeyVector {
     uint32_t* mpBegin;              // +0x00
@@ -2034,9 +2024,16 @@ struct ModelSelectionSource {
     uint32_t  mSizeBudget;          // +0x68
 };
 void FUN_00b41b90(void* pSet, void* pOut, const cMWModel* pModel, int bFlag);   // 0x00b41b90
+void FUN_00e48f30(void* pThis, const uint32_t* pBudget,
+                  uint32_t iChosen, uint32_t iTotal);                            // 0x00e48f30
+void FUN_00e47700(void* pThis, const void* pVec);                                // 0x00e47700
+void  FUN_007eb100(ModelHash* pThis);                                            // 0x007eb100
 void  SP_GetPropertyVector(Property* pProp, uint32_t id,
                            void* pOutA, void* pOutB);                            // 0x006a0ae0
+float  FUN_00e37d70(void* pThis, float fValue);                    // 0x00e37d70
+float* FUN_00be0790(const uint32_t* pKey);                        // 0x00be0790
 void*  FUN_0067de90(int nSize);                                   // pool alloc (sized)
+uint32_t* FindInBoundsTree(BoundsStringTree* pTree, const uint32_t* pKey);  // 0x00e39fb0
 float  g_flHeightLimit;                                           // 0x016ace30
 // ---- items of slice s00e3eca0 end
 
@@ -2443,7 +2440,8 @@ public:
     cTerrainSphere_s00e4_3270* GetCurrentTerrainSphere();             // 0x00f67d90 (thiscall)
 };
 cGameNounManager_s00e4_3270* NounManager_s00e4_3270();                           // 0x00b3d300
-struct cKeyCollector { void FUN_00acc800(KeyVector_s00e4_3270* keys); };   // 0x00acc800 (thiscall, ret 4)
+struct cKeyCollector { void FUN_00acc800(); };             // 0x00acc800 (thiscall, no arguments)
+cKeyCollector* __stdcall FUN_00b3d480(KeyVector_s00e4_3270* keys);    // 0x00b3d480 (callee pops its argument)
 class cSPEditorSpeciesManager_s00e4_3270 {
 public:
     cSpeciesProfile_s00e4_3270* GetAvatarProfile();                   // 0x004df420 (thiscall)
@@ -2667,9 +2665,19 @@ extern "C" void* __cdecl FUN_0067de40();                                        
 extern "C" void* __cdecl FUN_0067cab0();                                             // 0x0067cab0
 extern "C" void* __cdecl GameTimeManager();                                          // 0x00b3d380
 bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
+extern "C" void  __cdecl FUN_00e3b0f0(void* pThis);                                  // 0x00e3b0f0
+extern "C" void  __cdecl FUN_00e3b180(void* pThis);                                  // 0x00e3b180
+extern "C" void* __cdecl FUN_00e3da30(void* pOut, void* pHint, void* pKey, void* pPair); // 0x00e3da30
+extern "C" void  __cdecl WString_DeallocateSelf(void* pStr);                         // 0x00933960
+extern "C" void* __cdecl SpVector_erase(void* first, void* last);                    // 0x0050f740
 extern "C" void* __cdecl RandomUint32Uniform(void* self, uint32_t n);                // 0x00a68fb0
 extern "C" void* __cdecl SPUI_BeginModal();                                          // 0x008099a0
 extern "C" void* __cdecl SPUI_EndModal(void* w, int a, int b);                       // 0x00809c50
+extern "C" void  __cdecl UI_ShowX(void* pThis);                                      // 0x00801360
+extern "C" void  __cdecl UI_HideX(void* pThis);                                      // 0x00801380
+extern "C" void  __cdecl cString_Ctor(void* pStr);                                   // 0x006b5060
+extern "C" void  __cdecl cString_Dtor(void* pStr);                                   // 0x006b5240
+extern "C" void* __cdecl GetCities(void* pCivData);                                  // 0x005c65e0
 extern void* gKeySentinel654c10;                                                     // 0x01654c10
 extern uint32_t gKeyA_15accc8;   // 0x015accc8
 extern uint32_t gKeyA_15accd0;   // 0x015accd0
@@ -2677,8 +2685,10 @@ extern uint32_t gKeyB_15accd4;   // 0x015accd4
 extern uint32_t gKeyB_15accdc;   // 0x015accdc
 extern uint32_t gKeyC_15acce0;   // 0x015acce0
 extern uint32_t gKeyC_15acce8;   // 0x015acce8
-struct CStr16;
-extern "C" void  __cdecl LoadColorNames(void* pName, uint32_t inst, uint32_t grp, CStr16* pOut);  // 0x00b6ec50 (cdecl, 4 args)
+extern "C" void  __cdecl FUN_00e3abf0(void* pThis, const void* pKey);   // 0x00e3abf0 UpdateTransition
+extern "C" void  __cdecl IncPauseGate(void* pMgr, uint32_t gate);       // 0x00b32220
+extern "C" void  __cdecl DecPauseGate(void* pMgr, uint32_t gate);       // 0x00b32250
+extern "C" void  __cdecl QualifyNameWithGroup(void* pOut, void* pIn, int n, uint32_t grp, void* pDst); // 0x00b6ec50
 typedef unsigned short char16;
 struct IRel4 { virtual void v0(); virtual void Release(); };                    // Release at +4
 struct IRel8 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release at +8
@@ -2700,18 +2710,13 @@ struct WStr {
     const char16* mpBegin;          // 0x00
     const char16* mpEnd;            // 0x04
     const char16* mpCap;            // 0x08
-    void* Construct(const char16* pSrc, const void* pAlloc);   // 0x0041df50 (thiscall, ret 8)
-    void* appendAssign(const char16* pSrc);                    // 0x005c3d90 (thiscall, ret 4)
-    void  DeallocateSelf();                                    // 0x00933960 (thiscall)
 };
-struct CivData_s00e3_dca0 { void* GetCities_005c65e0(); };   // 0x005c65e0 (thiscall, no args)
 struct KeyVec_s00e3_dca0 {
     KeyTriple* mpBegin;             // 0x00
     KeyTriple* mpEnd;               // 0x04
     KeyTriple* mpCapacity;          // 0x08
-    void* erase(KeyTriple* first, KeyTriple* last);   // 0x0050f740 (thiscall, ret 8)
-    void DoInsertKey(KeyTriple* pos, KeyTriple* value);   // 0x004e3e10 (thiscall, ret 8)
-    void PushBack(KeyTriple& k);    // inlined push_back: DoInsertKey on growth
+    void Clear();                   // 0x0050f740 do_copy(mpBegin, mpEnd)
+    void PushBack(KeyTriple& k);    // 0x004e3e10 DoInsertKey on growth
 };
 struct Sub24 { void* vtbl; uint32_t d[2]; void Dtor(); };                       // 0x005725a0
 struct GonzagoBase { uint32_t d[7]; void Dtor(); };                             // 0x00b5b9a0 ~cGonzagoSubsystem
@@ -2819,9 +2824,6 @@ struct cBigEditorObject_s00e3_dca0 {
 
     void Dtor();                    // @ 0x00e3dca0
     void Activate(char bOn, const void* pKey, char bFlag);          // @ 0x00e3e350
-    void FUN_00e3abf0(const void* pKey);                            // 0x00e3abf0 UpdateTransition (ret 4)
-    void FUN_00e3b0f0();                                            // 0x00e3b0f0 StartPlayback
-    void FUN_00e3b180();                                            // 0x00e3b180 RestorePlayback
     void PrepareBuildingMenu();                                      // @ 0x00e3e7f0
     void RandomKey(KeyTriple* out);                                  // @ 0x00e3ea70
 };
@@ -2838,7 +2840,6 @@ struct KeyMap {
     MapNode  mAnchor;     // +0x04  (root stored in mAnchor.mpParent)
 
     KeyTriple* FindOrInsertKey(const KeyTriple* pKey);  // @ 0x00e3ec20
-    void* FUN_00e3da30(void* pOut, void* pHint, void* pKey, void* pPair);   // 0x00e3da30 (thiscall, ret 16)
 };
 static inline void FreeCounted(char* p) {
     if (p) {
@@ -2889,16 +2890,8 @@ struct IWindow_s00e3_dca0 {
     virtual void SetText(const void* pText); // +0x80
 };
 struct cSPUILayout_s00e3_dca0 {
-    IWindow_s00e3_dca0* FindWindowByID(uint32_t id, int recursive);   // 0x008105b0 (ret 8)
-    bool            SetVisibility(int bVisible);                      // 0x00810590 (ret 4)
-};
-struct CursorTable_s00e3_dca0 {
-    void UI_ShowX();                                                  // 0x00801360
-    void UI_HideX();                                                  // 0x00801380
-};
-struct GameTimeMgr_s00e3_dca0 {
-    int IncPauseGate(uint32_t gate);                                  // 0x00b32220 (ret 4)
-    int DecPauseGate(uint32_t gate);                                  // 0x00b32250 (ret 4)
+    static IWindow_s00e3_dca0* FindWindowByID(cSPUILayout_s00e3_dca0* pThis, uint32_t id, int recursive); // 0x008105b0
+    static void     SetVisibility(cSPUILayout_s00e3_dca0* pThis, int bVisible);                // 0x00810590
 };
 #define SP_8SLOTS virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); \
                   virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c()
@@ -3020,9 +3013,16 @@ struct SixDwords {
 };
 extern "C" int   __cdecl IsWorldLayoutFlagSet_s00e3_dca0(int flag);                             // 0x00685520
 struct Builder { void Init(int n, SixDwords v); };                                   // 0x00e3d9e0 __thiscall, ret 0x1c
+extern "C" void* __cdecl WStr_Ctor(void* pOut, const char16* pSrc);                  // 0x0041df50
 struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t n); };                      // 0x00a68fb0 __thiscall
+extern "C" void  __cdecl SpVector_DoInsertKey(KeyTriple* pos, KeyTriple* value);      // 0x004e3e10
+extern "C" void* __cdecl eastl_wstring_appendAssign(void* pStr, const char16* pSrc); // 0x005c3d90
+extern "C" const char16* __cdecl cString_GetText(void* pStr);                        // 0x006b55c0
 extern RandomLCG gRandomGlobal;                                                      // 0x01601760
 extern char16 gEmptyString16[];                                                      // 0x01667bac
+void KeyVec_s00e3_dca0::Clear() {
+    SpVector_erase(mpBegin, mpEnd);
+}
 void KeyVec_s00e3_dca0::PushBack(KeyTriple& k) {
     if (mpEnd != mpCapacity) {
         KeyTriple* p = mpEnd;
@@ -3030,7 +3030,7 @@ void KeyVec_s00e3_dca0::PushBack(KeyTriple& k) {
         if (p)
             *p = k;
     } else {
-        DoInsertKey(mpEnd, &k);
+        SpVector_DoInsertKey(mpEnd, &k);
     }
 }
 struct IAssetKey { uint32_t mInstance; uint32_t mType; uint32_t mGroup; };
@@ -3048,12 +3048,7 @@ struct IAssetRecord {
     const char16* GetName();             // 0x00414e10
     const char16* GetSummary();          // 0x005508c0
 };
-struct CStr16 {
-    uint32_t mBlob[6];
-    void Construct();                  // 0x006b5060 (thiscall)
-    void Destruct();                   // 0x006b5240 (thiscall)
-    const char16* GetText();           // 0x006b55c0 (thiscall)
-};
+struct CStr16 { uint32_t mBlob[6]; };
 // ---- items of slice s00e3dca0 end
 
 // @ 0x00e36c80
@@ -3773,7 +3768,7 @@ void TimelineCards::UpdateCard()
         pData = (cSporepediaCardData*)operator_new(
             0x78, "UI/TimelineSporepediaCardData", 0, 0, 0, 0);
         if (pData != nullptr)
-            m_cardData.AssignData(pData->Construct());
+            FUN_006428c0(pData->Construct());
     }
     pData = (cSporepediaCardData*)m_cardData.m_pObject;
     uint32_t aInfo[2];
@@ -3788,7 +3783,7 @@ void TimelineCards::UpdateCard()
         cSporepediaCardView* pView = (cSporepediaCardView*)operator_new(
             0x108, "UI/TimelineSporepediaCardView", 0, 0, 0, 0);
         if (pView != nullptr)
-            m_apCardViews[m_nIndex].AssignView(pView->Construct());
+            AssignCardView(&m_apCardViews[m_nIndex], pView->Construct());
     }
 
     IWindow_s00e3_7f90* pView = (IWindow_s00e3_7f90*)m_apCardViews[m_nIndex].m_pObject;
@@ -3947,9 +3942,11 @@ void TimelineCards::AnimateIcon()
 
     float fTime = SPUIHelpers_GetElapsedSeconds(m_fDelay410, 2,
                                                 m_apTracks[m_nIndex], 0);
-    AnimRaw anim;
+    Vector2_s00e3_7f90 target;
+    target.x = fDelay;
+    target.y = fAreaH;
     void* pAnim = SPUICreateWindowAnimationTargetPosition(
-        &anim, m_apTracks[m_nIndex], fDelay, fAreaH, fTime, m_fDelay410, 2);
+        &target, m_apTracks[m_nIndex], &target, fTime, fDelay);
     m_pAnimator->AddAnimation(pAnim, nullptr, 0);
     m_sw3f8.Restart();
     m_sw418.Restart();
@@ -4048,7 +4045,7 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
     self->anim->AddAnimation(a2, w2, 0);
   }
 
-  self->sw4a8.Restart();
+  FUN_00571e80(&self->sw4a8);
   ((WndVt*)w1)->SetVisible(1, 2);
   if (w2 != 0) ((WndVt*)w2)->SetVisible(1, 2);
   self->b4e8 = 1;
@@ -4075,7 +4072,7 @@ void __fastcall FUN_00e38fd0(Timeline_s00e3_8ce0* self, void* dummy)
   AnimRaw_s00e3_8ce0* a = SPUICreateWindowAnimationTargetPosition(&buf, w, -(rz - rx), ry, t, 0.0f, 0);
   self->anim->AddAnimation(a, w, 0);
 
-  self->sw4a8.Restart();
+  FUN_00571e80(&self->sw4a8);
 }
 
 // @ 0x00e390d0
@@ -4103,7 +4100,7 @@ void __fastcall FUN_00e390d0(Timeline_s00e3_8ce0* self, void* dummy)
   AnimRaw_s00e3_8ce0* a = SPUICreateWindowAnimationTargetPosition(&buf, w, 10.0f, ry, t, 0.0f, 0);
   self->anim->AddAnimation(a, w, 0);
 
-  self->sw530.Restart();
+  FUN_00571e80(&self->sw530);
 }
 
 // @ 0x00e39200
@@ -4127,7 +4124,7 @@ void __fastcall FUN_00e39200(Timeline_s00e3_8ce0* self, void* dummy)
   AnimRaw_s00e3_8ce0* a = SPUICreateWindowAnimationTargetPosition(&buf, w, dx, ry, t, 0.0f, 0);
   self->anim->AddAnimation(a, w, 0);
 
-  self->sw530.Restart();
+  FUN_00571e80(&self->sw530);
 }
 
 // @ 0x00e39300
@@ -4894,7 +4891,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
             {
                 void* r = FUN_00e3a730(*(unsigned int*)(i + 0xe4), 0);
                 if (r != 0)
-                    ((cUIHostWindow*)r)->FUN_00677360(1);
+                    FUN_00677360(1);
                 MEM(unsigned int, 0x288) = gState6Duration;
                 MEM(int, 0x284) = 6;
                 return;
@@ -4910,12 +4907,12 @@ void cUIManager::FUN_00e3b9e0(int dt)
             unsigned int id = (i != 0) ? *(unsigned int*)(i + 0xe4) : 0xa426730bu;
             int idx = GetGameModeIndex(id);
             if (*(int*)(MEM(unsigned int, 0x198) + idx * 4) != 0)
-                ((cUIHostWindow*)*(void**)(MEM(unsigned int, 0x198) + idx * 4))->FUN_00677360(0);
+                FUN_00677360(0);
             if (i != 0 && *(unsigned int*)(i + 0xe4) == 0xbeb528cbu)
             {
                 void* r = FUN_00e3a730(0x2db6dad3u, 1);
                 if (r != 0)
-                    ((cUIHostWindow*)r)->FUN_00677360(1);
+                    FUN_00677360(1);
                 MEM(unsigned int, 0x288) = gState7Duration;
                 MEM(int, 0x284) = 7;
                 return;
@@ -4927,7 +4924,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
         if (0 < timeLeft)
             return;
         if (*(int*)(MEM(unsigned int, 0x198) + 0x10) != 0)
-            ((cUIHostWindow*)*(void**)(MEM(unsigned int, 0x198) + 0x10))->FUN_00677360(0);
+            FUN_00677360(0);
         MEM(int, 0x284) = 8;
         break;
     default:
@@ -4957,7 +4954,7 @@ void cUIManager::FUN_00e3be20(unsigned int p2, float a, float b, float c, float 
     float* r4 = (float*)f1(o, g, h);
     gTransformedPoint[0][0] = r4[0]; gTransformedPoint[0][1] = r4[1];
 
-    ((cSPUITimeline*)this)->FUN_00e37840((IWindow*)(size_t)p2, gTransformedPoint[2][0], gTransformedPoint[2][1], gTransformedPoint[3][0], gTransformedPoint[3][1], gTransformedPoint[1][0], gTransformedPoint[1][1],
+    FUN_00e37840(p2, gTransformedPoint[2][0], gTransformedPoint[2][1], gTransformedPoint[3][0], gTransformedPoint[3][1], gTransformedPoint[1][0], gTransformedPoint[1][1],
                  gTransformedPoint[0][0], gTransformedPoint[0][1]);
     (void)i; (void)p8; (void)vt;
 }
@@ -5263,7 +5260,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     cSPUILayout_s00e3_dca0* pLayout = 0;
 
     if (IsWorldLayoutFlagSet_s00e3_dca0(2)) {
-        pWin = ((cSPUILayout_s00e3_dca0*)r34c)->FindWindowByID(0x762350f, 1);
+        pWin = cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x762350f, 1);
         if (pKey == (const void*)&gKeySentinel654c10) {
             pLayout = (cSPUILayout_s00e3_dca0*)r34c;
             mn3f0 = 0;
@@ -5286,7 +5283,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
                 ISlot20* pL10 = (ISlot20*)FUN_0067de40();
                 ISlot34* pL14 = (ISlot34*)pL10->v20();
                 pL14->v34(pName, 0);
-                IWindow_s00e3_dca0* pSum = ((cSPUILayout_s00e3_dca0*)r34c)->FindWindowByID(0x76236bc, 1);
+                IWindow_s00e3_dca0* pSum = cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236bc, 1);
                 if (pSum)
                     pSum->SetText(pRec->GetSummary());
             }
@@ -5297,13 +5294,13 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             kBe.mInstance = gKeyC_15acce0;
             kBe.mType     = 0x2f7d0004;
             kBe.mGroup    = gKeyC_15acce8;
-            CreateAndBindEditorImage(((cSPUILayout_s00e3_dca0*)r34c)->FindWindowByID(0x76236be, 1), &kBe);
+            CreateAndBindEditorImage(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236be, 1), &kBe);
 
             IAssetKey kBd;
             kBd.mInstance = gKeyA_15accc8;
             kBd.mType     = 0x2f7d0004;
             kBd.mGroup    = gKeyA_15accd0;
-            CreateAndBindEditorImage(((cSPUILayout_s00e3_dca0*)r34c)->FindWindowByID(0x76236bd, 1), &kBd);
+            CreateAndBindEditorImage(cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x76236bd, 1), &kBd);
 
             if (pRec) pRec->Release();
             if (hRes) ((AssetMeta*)hRes)->Release();
@@ -5317,8 +5314,8 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     }
 
     mn45c = (int32_t)(intptr_t)pKey;
-    vec460.erase(vec460.mpBegin, vec460.mpEnd);
-    vec474.erase(vec474.mpBegin, vec474.mpEnd);
+    vec460.Clear();
+    vec474.Clear();
 
     for (int i = 0; i < 10; ++i) {
         IArrC* pc = (IArrC*)arrC[i];
@@ -5333,11 +5330,11 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             ((IWindow_s00e3_dca0*)arrA[i])->SetVis(1, 0);
     }
 
-    IWindow_s00e3_dca0* wT = ((cSPUILayout_s00e3_dca0*)r348)->FindWindowByID(0x64db520, 1);
+    IWindow_s00e3_dca0* wT = cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r348, 0x64db520, 1);
     if (wT)
         wT->SetVis(1, 0);
     if (IsWorldLayoutFlagSet_s00e3_dca0(2)) {
-        IWindow_s00e3_dca0* wT2 = ((cSPUILayout_s00e3_dca0*)r34c)->FindWindowByID(0x64db520, 1);
+        IWindow_s00e3_dca0* wT2 = cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r34c, 0x64db520, 1);
         if (wT2)
             wT2->SetVis(1, 0);
     }
@@ -5345,32 +5342,32 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     mb370 = (uint8_t)bOn;
 
     if (bOn) {
-        pLayout->SetVisibility(1);
-        FUN_00e3abf0(pKey);
+        cSPUILayout_s00e3_dca0::SetVisibility(pLayout, 1);
+        FUN_00e3abf0(this, pKey);
         if (mb48c)
-            FUN_00e3b0f0();
+            FUN_00e3b0f0(this);
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)MsgServer();
         pMsg->Post(0x490a868, (void*)&pKey, 0);
         if (bFlag) {
             void* pGT = GameTimeManager();
-            ((GameTimeMgr_s00e3_dca0*)pGT)->IncPauseGate(0x4bf38a7);
+            IncPauseGate(pGT, 0x4bf38a7);
         }
     } else {
         if (IsWorldLayoutFlagSet_s00e3_dca0(2))
-            ((cSPUILayout_s00e3_dca0*)r34c)->SetVisibility(0);
-        ((cSPUILayout_s00e3_dca0*)r348)->SetVisibility(0);
+            cSPUILayout_s00e3_dca0::SetVisibility((cSPUILayout_s00e3_dca0*)r34c, 0);
+        cSPUILayout_s00e3_dca0::SetVisibility((cSPUILayout_s00e3_dca0*)r348, 0);
         if (mb48c)
-            FUN_00e3b180();
+            FUN_00e3b180(this);
         if (bFlag) {
             void* pGT = GameTimeManager();
-            ((GameTimeMgr_s00e3_dca0*)pGT)->DecPauseGate(0x4bf38a7);
+            DecPauseGate(pGT, 0x4bf38a7);
         }
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)MsgServer();
         pMsg->Post(0x47d2b68, (void*)&pKey, 0);
     }
 
     {
-        IWindow_s00e3_dca0* wM = pLayout->FindWindowByID(0xffffffff, 1);
+        IWindow_s00e3_dca0* wM = cSPUILayout_s00e3_dca0::FindWindowByID(pLayout, 0xffffffff, 1);
         if (wM) {
             if (bOn)
                 SPUI_BeginModal();
@@ -5382,9 +5379,9 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     if (mn45c != -1) {
         void* pCab = FUN_0067cab0();
         if (bOn)
-            ((CursorTable_s00e3_dca0*)pCab)->UI_ShowX();
+            UI_ShowX(pCab);
         else
-            ((CursorTable_s00e3_dca0*)pCab)->UI_HideX();
+            UI_HideX(pCab);
     }
 
     void* pBase = (void*)&vtbl4;
@@ -5397,7 +5394,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
 // @ 0x00e3e7f0
 void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
 {
-    IWindow_s00e3_dca0* pWin = ((cSPUILayout_s00e3_dca0*)r30)->FindWindowByID(0xd54aa976, 1);
+    IWindow_s00e3_dca0* pWin = cSPUILayout_s00e3_dca0::FindWindowByID((cSPUILayout_s00e3_dca0*)r30, 0xd54aa976, 1);
     if (!pWin)
         return;
     if (!v1dc)
@@ -5411,8 +5408,8 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
     if ((uintptr_t)GetGameModeHash() == 0x2db6dad3u) {
         void* pEmpire = GetPlayerEmpire();
         if (pEmpire) {
-            uint32_t* pCities = (uint32_t*)((CivData_s00e3_dca0*)pEmpire)->GetCities_005c65e0();
-            name.appendAssign((const char16*)*pCities);
+            uint32_t* pCities = (uint32_t*)GetCities(pEmpire);
+            eastl_wstring_appendAssign(&name, (const char16*)*pCities);
         }
     } else {
         IAssetKey ak;
@@ -5428,30 +5425,30 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
         }
         if (pMan->Find(&ak, &hRes, 0, 0, 0, 0)) {
             CStr16 cstr;
-            cstr.Construct();
+            cString_Ctor(&cstr);
             IAssetRecord* pRec = hRes
                 ? (IAssetRecord*)((IRefCounted*)hRes)->ObjC((void*)0x30bdee3) : 0;
             uintptr_t mode = (uintptr_t)GetGameModeHash();
             if (mode == 0xbeb528cbu) {                 // -0x414ad735
-                WStr nm;
-                uint8_t tmpFlag = 0;
+                char16 nm[4];
                 const char16* pName = pRec->GetName();
-                nm.Construct(pName, &tmpFlag);
-                LoadColorNames(&nm, 0x53dbcf1, 0xd, &cstr);
-                nm.DeallocateSelf();
-                name.appendAssign(cstr.GetText());
+                WStr_Ctor(nm, pName);
+                QualifyNameWithGroup(&cstr, nm, 0xd, 0x53dbcf1, 0);
+                WString_DeallocateSelf(nm);
+                const char16* t = cString_GetText(&cstr);
+                eastl_wstring_appendAssign(&name, t);
             } else if (mode == 0xa426730bu || mode == 0xad56080cu) {
-                name.appendAssign(pRec->GetName());
+                eastl_wstring_appendAssign(&name, pRec->GetName());
             } else if (mode == 0xf71fa311u) {          // 0xf71fa311 == -0x8e05cef
-                WStr nm;
-                uint8_t tmpFlag = 0;
+                char16 nm[4];
                 const char16* pName = pRec->GetName();
-                nm.Construct(pName, &tmpFlag);
-                LoadColorNames(&nm, 0x53dbcf1, 0xe, &cstr);
-                nm.DeallocateSelf();
-                name.appendAssign(cstr.GetText());
+                WStr_Ctor(nm, pName);
+                QualifyNameWithGroup(&cstr, nm, 0xe, 0x53dbcf1, 0);
+                WString_DeallocateSelf(nm);
+                const char16* t = cString_GetText(&cstr);
+                eastl_wstring_appendAssign(&name, t);
             }
-            cstr.Destruct();
+            cString_Dtor(&cstr);
         }
         if (hRes) {
             void* pOld = hRes;
@@ -5561,7 +5558,7 @@ KeyTriple* KeyMap::FindOrInsertKey(const KeyTriple* pKey)
     in.mKey   = key;
     out.mpNode = 0;
     out.mInserted = 0;
-    this->FUN_00e3da30(&out, pParent, &in.mKey, &in);
+    FUN_00e3da30(&out, pParent, &in.mKey, &in);
     return &out.mpNode->mValue;
 }
 
@@ -5662,8 +5659,7 @@ void cSPUILayoutManager_s00e3_eca0::PreloadModelBounds()
         if (!SP_GetPropertyAsKeyInstance(pProp, 0x34e3b684, &iKeyInstance))
             continue;
 
-        RBNodeBase* pFound;
-        if (*m_worlds.FindNode(&pFound, &iKeyInstance) == (RBNodeBase*)&m_worlds.mAnchor)
+        if (FindInWorldTree(&m_worlds, &iKeyInstance) == (RBNodeBase*)&m_worlds.mAnchor)
             continue;
 
         ResourceKey_s00e3_eca0 layoutKey = { iKeyInstance, 0x0510a95b, g_layoutKeyGroup };
@@ -5744,8 +5740,7 @@ bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSel
     fOther  = 0.0f;
     fHeight = 0.0f;
     if (bEnabled) {
-        RBNodeBase* pFound;
-        if (*pThis->m_worlds.FindNode(&pFound, &iKeyInst) != (RBNodeBase*)&pThis->m_worlds.mAnchor)
+        if (FindInWorldTree(&pThis->m_worlds, &iKeyInst) != (RBNodeBase*)&pThis->m_worlds.mAnchor)
             fHeight = pThis->m_worlds.WorldAt(&iKeyInst)[1];
         if (pThis->mpSelectionTarget != 0) {
             float* pRect = pThis->mpSelectionTarget->GetRect();
@@ -5755,8 +5750,9 @@ bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSel
 
     bool bAny = (iCountA > 0 || iLimit > 0 || iCountB > 0);
 
-    ModelHash* pHash = (ModelHash*)FUN_0067de90(0xc);
-    cMWModel* pEnd = *pHash->FUN_007eb100();
+    ModelHash* pHash = (ModelHash*)FUN_0067de90();
+    FUN_007eb100(pHash);
+    cMWModel* pEnd = pHash->mpFirst;
 
     if (pStart != pEnd) {
         for (cMWModel* pNode = pStart; pNode != pEnd; pNode = pNode->mpNext) {
@@ -5803,8 +5799,8 @@ bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSel
         }
     }
 
-    pStart->FUN_00e48f30((const void*)((uint32_t)pThis + 0xc8), pBudget, (uint32_t)iChosen, iTotal);
-    pThis->FUN_00e47700(&modelsC);
+    FUN_00e48f30(pStart, pBudget, (uint32_t)iChosen, iTotal);
+    FUN_00e47700(pThis, &modelsC);
     if (pProp != 0)
         pProp->Release();
     if (modelsC.mpBegin != 0 && ((uint32_t*)modelsC.mpBegin)[-1] != 0)
@@ -5818,21 +5814,22 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
     if (iKey != 0xa426730b && iKey != 0xad56080c)
         return 0.0f;
 
-    uint32_t* pFoundB;
-    if (*pThis->m_boundsTree.FindNode(&pFoundB, &iKey) != (uint32_t*)&pThis->m_boundsTree.mAnchor)
-        return *pThis->m_boundsTree.GetOrInsert(&iKey);
+    if (FindInBoundsTree(&pThis->m_boundsTree, &iKey) != (uint32_t*)&pThis->m_boundsTree.mAnchor)
+        return *FUN_00be0790(&iKey);
 
     if (FUN_0067de90() == 0)
         return 0.0f;
 
     ModelHash* pHash = (ModelHash*)FUN_0067de90(0x0c);
     if (pHash == 0) {
-        *pThis->m_boundsTree.GetOrInsert(&iKey) = 0.0f;
+        *FUN_00be0790(&iKey) = 0.0f;
         return 0.0f;
     }
-    cMWModel* pEnd = *pHash->FUN_007eb100();
+    FUN_007eb100(pHash);
+
+    cMWModel* pEnd = pHash->mpFirst;
     if (pEnd != 0) {
-        for (cMWModel* pNode = *pHash->FUN_007eb100(); pNode != pEnd; pNode = pNode->mpNext) {
+        for (cMWModel* pNode = pHash->mpFirst; pNode != pEnd; pNode = pNode->mpNext) {
             KeyInstance* pInst     = pNode->mpKeyInstance;
             uint32_t     iModelKey = pInst->mId;
             Property*    pProp     = 0;
@@ -5843,10 +5840,10 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
                 uint32_t iOtherKey = 0;
                 SP_GetPropertyAsKeyInstance(pProp, 0x91ad064, &iOtherKey);
                 if (iOtherKey == iKey) {
-                    float fValue = ((cSPUITimeline*)pThis)->FUN_00e37d70(pInst->mValue);
+                    float fValue = FUN_00e37d70(pThis, pInst->mValue);
                     if (fValue < -g_flHeightLimit) fValue = -g_flHeightLimit;
                     if (fValue >  g_flHeightLimit) fValue =  g_flHeightLimit;
-                    *pThis->m_boundsTree.GetOrInsert(&iKey) = fValue;
+                    *FUN_00be0790(&iKey) = fValue;
                     pProp->Release();
                     return fValue;
                 }
@@ -5854,7 +5851,7 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
             }
         }
     }
-    *pThis->m_boundsTree.GetOrInsert(&iKey) = 0.0f;
+    *FUN_00be0790(&iKey) = 0.0f;
     return 0.0f;
 }
 
@@ -5888,7 +5885,7 @@ void TimelineView::Setup()
         mTileCount = (b[2] - b[0] <= (float)height * 1.3333334f) ? 8 : 10;
     }
 
-    ((cSPUILayoutManager_s00e4_0700*)((char*)this - 8))->FUN_00e3f010();
+    FUN_00e3f010();
     if (*(int*)((char*)this + 0xb8) == 1) {
         uint64_t t = __rdtsc();
         mTimeLo = (uint32_t)t;
@@ -5965,13 +5962,12 @@ void TimelineView::Setup()
         static const uint32_t kWindowIDs[5] = {
             0x74ed2970, 0x74ed2971, 0x74ed2972, 0x74ed2973, 0x74ed2974 };
         for (int i = 0; i < 5; ++i)
-            Assign(*mKeyMap.FindOrInsertKey(&kHashes[i]),
+            Assign(*MapFindByHash(kHashes[i]),
                    (Object_s00e4_0700*)mLayout->FindWindowByID(kWindowIDs[i], true));
-        uint32_t zeroKey = 0;
-        uint32_t* z = gHashSlotMap.Slot(&zeroKey);
+        uint32_t* z = MapFindIndex(0);
         *z = 0;
         for (int i = 0; i < 5; ++i)
-            *gHashSlotMap.Slot(&kHashes[i]) = (uint32_t)(i + 1);
+            *MapFindIndex(kHashes[i]) = (uint32_t)(i + 1);
     }
 
     // icon strip: pair a control window with its detail window in a lookup
@@ -6196,10 +6192,7 @@ void cTimelinePanel::Update(uint32_t dt)
             pos.y = (mSliderMax.y - mSliderMin.y) * t + mSliderMin.y;
         }
         float seconds = GetElapsedSeconds_00805080(gAnimTime_016ace00, 0, mpSlider, 2);
-        AnimRaw_s00e3_8ce0 animBuf;
-        AnimRaw_s00e3_8ce0* pAnim = SPUICreateWindowAnimationTargetPosition(
-            &animBuf, mpSlider, pos.x, pos.y, seconds, gAnimTime_016ace00, 0);
-        ((cSPUIAnimator_s00e3_8ce0*)mpAnimator)->AddAnimation(pAnim, mpSlider, 2);
+        mpAnimator->AddAnimation_007f8d10(SPUICreateWindowAnimationTargetPosition_007f80d0(mpSlider, pos, seconds));
     }
 
     if (mpScrollWindow) {
@@ -6433,7 +6426,7 @@ void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
 {
     if (GetActivePlanet() == 0)
         return;
-    ((cKeyCollector*)FUN_00b3d480())->FUN_00acc800(keys);
+    FUN_00b3d480(keys)->FUN_00acc800();
     cGameNounManager_s00e4_3270* pManager = NounManager_s00e4_3270();
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, (void*)0x018c816a));

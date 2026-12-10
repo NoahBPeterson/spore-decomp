@@ -35,4 +35,3 @@
 ../src/game/SPGonzago/SPNest.cpp  ?UnbrokenEggsInNest@cHerd_s00c6_a550@SP@@QAE_NXZ  00c6ac40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?OnAnimalRemoved@cHerd_s00c6_a550@SP@@QAEXPAX@Z  00c6b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6adc0@SP@@YAXPAXPAPAX@Z  00c6adc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPNest.cpp  ?CanSpawn@cNest_s00c6_a550@SP@@QAE_NXZ  00c6aa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

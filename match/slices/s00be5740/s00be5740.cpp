@@ -196,7 +196,6 @@ struct cRaidBeh {
   void  FUN_00be2ee0(void* end, u32 n, void* out);  // 0x00be2ee0
 
   // Intra-slice methods (bodies below).
-  void FUN_00bddda0(u32 id, u32 b, u32 c, u32 d, u32 e, u32 f);  // 0x00bddda0 (thiscall, ret 24)
   void FUN_00be5740();                              // 0x00be5740
   void FUN_00be5be0(s32 stage, u32 arg);            // 0x00be5be0
   void FUN_00be5dd0();                              // 0x00be5dd0
@@ -286,7 +285,6 @@ struct cBlockVecOwner {
   void FUN_00be0cd0(u32 count);                     // 0x00be0cd0
   void FUN_00be30e0(CBlock* pos, const CBlock* src);        // 0x00be30e0
   void FUN_00bda710_vec(void* first, CBlock* end);  // 0x00bda710
-  void FUN_00be2ee0(void* end, u32 n, void* out);   // 0x00be2ee0
 };
 
 // Simulator object stored at cRaidBeh+0x590.
@@ -297,34 +295,34 @@ struct cSPSimulatorSpaceGame {
   u8   b8a;                                   // 0x8a  (the "double interval" flag)
   u32  pad8b[0x107];                          // 0x8b .. 0x4ab
   float fTimer4ac;                            // 0x4ac
-  int   SpaceTelemetry_Add(u32 id);           // 0x00bf2100
-  void* FUN_00bf9770(void* key);              // 0x00bf9770 cCivilization::GetModelTypeKey
-};
-
-struct cCityDataObj { void FUN_00ff2810(void* owner, void* v); };   // 0x00ff2810 (thiscall, ret 8)
-struct cPlanetModelObj { void FUN_00b7f250(void* a, void* b, void* c); };  // 0x00b7f250 BuildSurfaceOrientation2 (thiscall, ret 12)
-struct cCameraCtlObj {
-  void FUN_00b12dd0(void* a, void* b, u32 f);        // 0x00b12dd0 (thiscall, ret 12)
-  void FUN_00b10760(float a, float b, float c);      // 0x00b10760 (thiscall, ret 12)
 };
 
 // ---------------------------------------------------------------------------
 // Free helpers used by these functions.
 // ---------------------------------------------------------------------------
 void* __cdecl FUN_00b3d300_terrain();          // SP::NounManager chain entry
-void* __cdecl FUN_00b3d350_planet();                            // 0x00b3d350 PlanetModel
-void* __cdecl FUN_00b3d280_camera();                            // GetCameraCtl (0x00b3d280)
+void* __cdecl FUN_00b3d350_planet(void* a, void* b, void* c);   // 0x00b3d350
+void  __cdecl FUN_00b7f250(void* planet, void* basis, void* dir);  // BuildSurfaceOrientation2
+void  __cdecl FUN_00b12dd0(void* cam, void* m, u32 f);          // 0x00b12dd0
+void  __cdecl FUN_00b10760(void* cam, float a, float b);        // cTerrainCameraController::FUN_00b10760
+void* __cdecl FUN_00b3d280_camera(void* a, void* b, u32 c);     // GetCameraCtl (0x00b3d280)
+void* __cdecl FUN_00bf2100_sim(void* sim, u32 id);              // SpaceTelemetry_Add (0x00bf2100)
+void  __cdecl FUN_00bddda0(void* a, u32 b, void* c, u32 d, u32 e, u32 f);  // CCity (0x00bddda0)
 u32   __cdecl FUN_00c9e6d0(u32 a, u32 b);                       // 0x00c9e6d0
+void* __cdecl FUN_00bf9770(void* civ, u32 a);                   // cCivilization::GetModelTypeKey
 void  __cdecl FUN_00bcde70(void* a);                            // 0x00bcde70
 void  __cdecl FUN_00bcde40(void* a);                            // 0x00bcde40
 void  __cdecl FUN_00bcdea0(void* a);                            // 0x00bcdea0
 void  __cdecl FUN_00b63890_ctor(void* t);                       // cGonzagoTimer::ctor (unused alias)
 void  __cdecl FUN_00b638b0_dtor(void* t);                       // cGonzagoTimer::dtor (unused alias)
 u32   __cdecl FUN_00bdd600(u32 a, u32 b, u32 c);                // 0x00bdd600
+void  __cdecl FUN_00bda710(void* a, u32 b);                     // 0x00bda710
 void  __cdecl EA_IO_ReadInt32(void* s, void* buf, s32 n, s32 f);// 0x0093a780
 void  __cdecl FUN_00be2440(cRaidBeh* self, u32 a, u32 b);       // 0x00be2440
-void* __cdecl FUN_01021260_stub();                             // high-LOD getter
-void* __cdecl FUN_010212a0_stub();
+void  __cdecl FUN_00be2ee0_free(void* end, u32 n, void* out);   // 0x00be2ee0 (free alias)
+void  __cdecl FUN_01021260_stub();                              // high-LOD getter
+void  __cdecl FUN_010212a0_stub();
+void  __cdecl FUN_00ff2810(u32 a, u32 b);                       // 0x00ff2810
 void  __cdecl FUN_00d5aae0(void* a, void* b, void* c);          // 0x00d5aae0
 
 // ===========================================================================
@@ -374,14 +372,14 @@ void cRaidBeh::FUN_00be5740()
     return;
 
   if (mFlag760 == 0) {
-    if (sim->SpaceTelemetry_Add(*(u32*)&p2c) > 0) {
+    if (FUN_00bf2100_sim(sim, *(u32*)&p2c) > 0) {
       u32 id = *(u32*)&p2c;
       if (FUN_00bdb930(id, 0)) {
         u32 key = FUN_00c9e6d0(id, 0);
-        void* modelType = sim->FUN_00bf9770((void*)key);
+        void* modelType = FUN_00bf9770((void*)key, 0);
         u32 mode = GetCurrentGameMode();
-        FUN_00bddda0(id, 0, ((u32*)modelType)[0],
-                     ((u32*)modelType)[1], ((u32*)modelType)[2],
+        FUN_00bddda0((void*)id, 0, ((void**)modelType)[0],
+                     (u32)((u32*)modelType)[1], ((u32*)modelType)[2],
                      mode == 0x01654c05);
         mFlag760 = 1;
         return;
@@ -512,13 +510,14 @@ void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
     unit.y = dir.y * inv;
     unit.z = dir.z * inv;
 
-    float basis[3];
-    ((cPlanetModelObj*)FUN_00b3d350_planet())->FUN_00b7f250(&unit, &v51c, basis);
+    void* basis[4];
+    void* planet = FUN_00b3d350_planet(&unit, &v51c, &dir);
+    FUN_00b7f250(planet, basis, &unit);
 
-    ((cCameraCtlObj*)FUN_00b3d280_camera())->FUN_00b12dd0(&v51c, &unit, 1);
+    FUN_00b12dd0(FUN_00b3d280_camera(&v51c, basis, 1), basis, 1);
 
     float pitch = gF_156e15c * (float)gD_14688e0;
-    ((cCameraCtlObj*)FUN_00b3d280_camera())->FUN_00b10760(0.0f, pitch, gF_13f1160);
+    FUN_00b10760(FUN_00b3d280_camera(0, 0, 0), pitch, gF_13f1160);
   }
 
 sound:
@@ -617,7 +616,8 @@ void cRaidBeh::FUN_00be5dd0()
   FUN_00be2440(this, 0, 0);
 
   if (awarded && GetCurrentGameMode() == 0x01654c05 && p2f0 != 0) {
-    ((cCityDataObj*)p2f0)->FUN_00ff2810(this, FUN_010212a0_stub());
+    FUN_010212a0_stub();
+    FUN_00ff2810(p2f0, 0);
   }
 }
 
@@ -639,7 +639,7 @@ void cBlockVecOwner::FUN_00be60a0(u32 index)
     tmp.t50.Ctor();
     tmp.p70 = 0;
     tmp.p78 = 0;
-    FUN_00be2ee0(mEnd, index - count, &tmp);
+    FUN_00be2ee0_free(mEnd, index - count, &tmp);
     void* q = tmp.p78;
     if (q != 0)
       (*(void (**)(void*))((*(u8**)q) + 0xc0))(q);
@@ -653,7 +653,7 @@ void cBlockVecOwner::FUN_00be60a0(u32 index)
 
   u32 dst = (u32)mBegin + index * 0x80;
   void* first = (void*)FUN_00bdd600((u32)mEnd, (u32)mEnd, dst);
-  FUN_00bda710_vec((void*)first, (CBlock*)mEnd);
+  FUN_00bda710(first, (u32)mEnd);
   u32 n = (u32)(((u8*)mEnd - (u8*)dst) >> 7);
   mEnd = (void**)((u32)mEnd - n * 0x80);
 }

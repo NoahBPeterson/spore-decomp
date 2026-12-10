@@ -81,14 +81,13 @@ struct cEffectsParser {
 // ---- items of slice s00a6f110 end
 
 // ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct TexNameMap {
-    void find(void** out, void* key);                                       // 0x00a6e9e0
-};
-struct TexNameMapB {
-    void Find(void** out, void* key);                                       // 0x00b20930 (MapStrFind::Find)
-    void Insert(void** out, void* key);                                     // 0x00a6ea80
-};
 extern "C" void  MakeCaseInsensitive(void* s);                              // 0x8409b0
+extern "C" void  v00a6e9e0(void** out, void* map);                          // 0xa6e9e0 map find
+extern "C" void  v00a6ea80(void** out, void* map);                          // 0xa6ea80 map insert
+extern "C" void  v00b20930(void** out, void* key);                          // 0xb20930 MapStrFind::Find
+extern "C" const char** v00838330(void* args, const char* name, int n);      // 0x838330 OptionArguments
+extern "C" const char** v00838130(void* args, const char* name, int* count, int lo, int hi); // 0x838130
+extern "C" int   v008380b0(void* args, const char* flag);                   // 0x8380b0 HasFlag
 extern "C" unsigned char v00840bb0(const char* s, const void* tbl);         // 0x840bb0 ParseEnum
 extern const char  kTextureOpt[];   // 0x1455d84 "texture"
 extern const char  kDrawOpt[];      // 0x1455e94 "draw"
@@ -311,9 +310,9 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
 {
     void* self = this;
     char* ebp = (char*)self;
-    cArguments* edi = static_cast<cArguments*>(args);
+    char* edi = (char*)args;
     if (t->mType == 0x0f) {
-        const char** oa = reinterpret_cast<const char**>(edi->OptionArguments(kTextureOpt, 1));
+        const char** oa = v00838330(args, kTextureOpt, 1);
         if (oa != 0) {
             char* name = (char*)oa[0];
             char* e = name;
@@ -323,7 +322,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
             char* ep = ebp + 0xb8;
             void* local[3];
             {
-                reinterpret_cast<TexNameMap*>(ep)->find(local, ebp + 0x3c4);
+                v00a6e9e0(local, ep);
             }
             if ((int)local[0] != *(int*)(*(int*)(ep + 4) + *(int*)(ep + 8) * 4)) {
                 t->mResA = ((unsigned*)local[0])[4];
@@ -341,10 +340,10 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
                         void* it[2];
                         char* d = ebp + 0x3d4;
                         {
-                            reinterpret_cast<TexNameMapB*>(d)->Find(it, ebp + 0x3c4);
+                            v00b20930(it, d);
                         }
                         if ((int)it[0] == (int)(ebp + 0x3d8)) {
-                            reinterpret_cast<TexNameMapB*>(d)->Insert(it, ebp + 0x3c4);
+                            v00a6ea80(it, d);
                         }
                     }
                 }
@@ -357,7 +356,7 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
     }
     else {
         int lc = 0;
-        const char** oa = reinterpret_cast<const char**>(edi->OptionArguments(kDrawOpt, &lc, 1, 2));
+        const char** oa = v00838130(args, kDrawOpt, &lc, 1, 2);
         (void)lc;
         if (oa != 0) {
             t->mType = (char)v00840bb0(oa[0], gDecalEnumTbl);
@@ -369,41 +368,41 @@ void cEffectsParser_s00a6_dfc0::ParseDrawInfoOptions(void* args, void* obj, Draw
         }
     }
     {
-        const char** oa = reinterpret_cast<const char**>(edi->OptionArguments(kBufferOpt, 1));
+        const char** oa = v00838330(args, kBufferOpt, 1);
         if (oa != 0) {
             unsigned char r = (*(unsigned char(__thiscall**)(void*, const char*))(*((char**)obj) + 0xa0))(obj, oa[0]);
             t->mBuffer = (char)r;
         }
     }
     {
-        const char** oa = reinterpret_cast<const char**>(edi->OptionArguments(kLayerOpt, 1));
+        const char** oa = v00838330(args, kLayerOpt, 1);
         if (oa != 0) {
             short r = (*(short(__thiscall**)(void*, const char*))(*((char**)obj) + 0x9c))(obj, oa[0]);
             t->mLayer = r;
         }
     }
     {
-        const char** oa = reinterpret_cast<const char**>(edi->OptionArguments(kSortOffsetOpt, 1));
+        const char** oa = v00838330(args, kSortOffsetOpt, 1);
         if (oa != 0) {
             float r = (*(float(__thiscall**)(void*, const char*))(*((char**)obj) + 0x98))(obj, oa[0]);
             t->mSortOffset = r;
         }
     }
-    if (edi->HasFlag(kLightFlag))
+    if (v008380b0(edi, kLightFlag))
         t->mFlags |= 1;
-    if (edi->HasFlag(kNoFogFlag))
+    if (v008380b0(edi, kNoFogFlag))
         t->mFlags |= 2;
-    if (edi->HasFlag(kShadowFlag))
+    if (v008380b0(edi, kShadowFlag))
         t->mFlags |= 8;
-    if (edi->HasFlag(kNoShadowFlag))
+    if (v008380b0(edi, kNoShadowFlag))
         t->mFlags &= (char)0xf7;
-    if (edi->HasFlag(kNoCullFlag))
+    if (v008380b0(edi, kNoCullFlag))
         t->mFlags |= 0x10;
-    if (edi->HasFlag(gFlagUser1))
+    if (v008380b0(edi, gFlagUser1))
         t->mFlags |= 0x20;
-    if (edi->HasFlag(gFlagUser2))
+    if (v008380b0(edi, gFlagUser2))
         t->mFlags |= 0x40;
-    if (edi->HasFlag(gFlagUser3))
+    if (v008380b0(edi, gFlagUser3))
         t->mFlags |= 0x80;
 }
 }}  // namespace EA::Swarm

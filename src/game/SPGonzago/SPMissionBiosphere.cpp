@@ -281,11 +281,15 @@ extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
+extern "C" int   __cdecl FUN_00c17350(void* creature, int eff, int one);
 extern "C" void  __cdecl FUN_00aca360(void* p);            // (reached through cCargoManager::FUN_00aca360)
 extern "C" void  __cdecl FUN_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_00feff80(void* species, int n, int a, int b, int c, int eff, void* herds);
 extern "C" void* __cdecl FUN_00ae33b0(void* p);            // OnAbduction helper
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
+extern "C" void* __cdecl FUN_00bbcb10(void* a, void* planet);  // (reached through cTerraformingManager)
+extern "C" void* __cdecl FUN_00bbf2b0(void* planet);
+extern "C" void* __cdecl FUN_00bbe740(void* planet);
 extern "C" void* __cdecl FUN_00bbc540(void* a, void* b);
 float __cdecl RandomSigned(float x);  // RandomSigned(float)
 extern "C" double __cdecl fabs(double);
@@ -943,7 +947,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
                     FUN_006a1250(mpPropList_180, 0x7a2db2dd, key);
                     eff = key[0];
                 }
-                a->FUN_00c17350(eff, 1);
+                FUN_00c17350(a, eff, 1);
                 ((cCargoManager*)FUN_00b3d480())->FUN_00aca360(a);
             }
         }
@@ -951,10 +955,9 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
     }
     mHerds_248.Erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
 
-    cTerraformingManager* tm = (cTerraformingManager*)FUN_00b3d430();
-    tm->FUN_00bbcb10(&((cSpeciesProfile*)mpTargetSpecies_16c)->mData_504, GetTargetPlanet());
-    tm->FUN_00bbf2b0(GetTargetPlanet());
-    tm->FUN_00bbe740(GetTargetPlanet());
+    FUN_00bbcb10(&((cSpeciesProfile*)mpTargetSpecies_16c)->mData_504, GetTargetPlanet());
+    FUN_00bbf2b0(GetTargetPlanet());
+    FUN_00bbe740(GetTargetPlanet());
 
     mpTargetSpecies_16c = 0;
     mTimer_218.Restart();
@@ -1013,7 +1016,7 @@ void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
             if (a) {
                 int pid = mPoliticalID_24;
                 if (a->GetEmpireID() == pid) {
-                    a->FUN_00c17350(eff, 1);
+                    FUN_00c17350(a, eff, 1);
                     ((cCargoManager*)FUN_00b3d480())->FUN_00aca360(a);
                 }
             }

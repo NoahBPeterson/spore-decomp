@@ -446,7 +446,7 @@ int __fastcall setElementTypePrefix(void* parser, int junk, int* param_1) {
 }
 
 void hashTableClear();
-void __fastcall poolClear(void* pool);   // 0x009040f0
+void poolClear();
 
 // @ 0x00904cb0 -- getContext (parser passed in edi by its LTCG caller)
 // Rebuilds "</prefix:name=value ...>" style context text for entity and general
@@ -644,8 +644,8 @@ LAB_009050f5:
     hashTableClear();
     hashTableClear();
     hashTableClear();
-    poolClear(p + 0x50);
-    poolClear(p + 0x68);
+    poolClear();
+    poolClear();
     at<int>(p, 0x98) = 0;
     at<int>(p, 0x9c) = 0;
     at<char>(p, 0xa0) = 0;

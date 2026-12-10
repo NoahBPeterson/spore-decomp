@@ -8,7 +8,6 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
-#include <new>
 
 using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;
@@ -18,6 +17,11 @@ extern "C" char  vtbl_GmeRefCount[];                                            
 extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
 extern "C" void  MemSet(void* dst, int val, int size);                               // 0x011e073e
 extern "C" void  MakeCaseInsensitive(void* s);                                       // 0x008409b0
+extern "C" void  Stopwatch_ctor(void* sw, int units, bool b);                        // 0x0093a560
+extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
+extern "C" void  CollectionVec_Insert(void* vec, void* a, void* b);                  // 0x00a0a360
+extern "C" void  RefreshCollections(void* obj);                                      // 0x00a69310
+extern "C" void  ResetWorldEffects(void* core, int filter);                          // 0x00a72060
 extern "C" __declspec(dllimport) int sprintf(char*, const char*, ...);               // 0x013cc4a0
 extern "C" __declspec(dllimport) int isdigit(int);                                   // 0x013cc4cc
 extern "C" __declspec(dllimport) unsigned long strtoul(const char*, char**, int);    // 0x013cc4f8
@@ -167,7 +171,6 @@ struct Ctx {
 
 struct cEffectsWorld {
     cEffectsWorld* ctor(void* mgr, float* density); // 0x00a70780
-    void ResetActiveVisualEffects(int filter);      // 0x00a72060
 };
 
 struct IDrawableCall {
@@ -204,7 +207,7 @@ struct HashTable {
     uint32_t   mExtra[4];        // +0x10
     HashIter* find(HashIter* out, const unsigned* key); // 0x00645ed0
     void**    f(const void* key);                       // 0x00962100
-    HashIter  erase(HashIter it);                       // 0x00adc970
+    HashIter  erase(const HashIter& it);                // 0x00adc970
 };
 
 struct PairKey { int a; int b; };
@@ -255,11 +258,6 @@ struct VecBase {
         DestroyRange(newEnd, (CopyRec*)mpEnd);
         mpEnd = (char*)((CopyRec*)mpEnd - (last - first));
     }
-};
-
-struct ICollection;
-struct CollectionVec {
-    void Insert(ICollection** pos, ICollection** value);   // 0x00a0a360
 };
 
 struct ICollection : IRefCounted {
@@ -1169,13 +1167,13 @@ bool cEffectsManager::DestroyWorld(unsigned key)
 {
     HashTable* h = &mHash;
     HashIter it;
-    h->find(&it, &key);
-    if (it.mpNode != h->mpBucketArray[h->mnBucketCount]) {
-        IValue* v = (IValue*)it.mpNode->mValue;
+    HashIter* r = h->find(&it, &key);
+    if (r->mpNode != h->mpBucketArray[h->mnBucketCount]) {
+        IValue* v = (IValue*)r->mpNode->mValue;
         v->v50();
-        IValue* old = (IValue*)it.mpNode->mValue;
+        IValue* old = (IValue*)r->mpNode->mValue;
         if (old != 0) {
-            it.mpNode->mValue = 0;
+            r->mpNode->mValue = 0;
             old->Release();
         }
         h->erase(it);
@@ -1427,16 +1425,16 @@ bool cEffectsManager::AddCollection(ICollection* coll)
             *slot = coll;
         }
         else {
-            reinterpret_cast<CollectionVec*>(&mCollectionsBegin)->Insert(mCollectionsEnd, &coll);
+            CollectionVec_Insert(&mCollectionsBegin, mCollectionsEnd, &coll);
         }
     }
 
-    reinterpret_cast<Ctx*>(coll)->ForEachRegA(reinterpret_cast<uint32_t>(this));
+    RefreshCollections(this);
     HashNode** bucket = mHash.mpBucketArray;
     HashNode* node = HashFirst(bucket);
     HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
     while (node != end) {
-        static_cast<cEffectsWorld*>(node->mValue)->ResetActiveVisualEffects(-1);
+        ResetWorldEffects(node->mValue, -1);
         HashNext(bucket, node);
     }
     return true;
@@ -1450,7 +1448,7 @@ void* cEffectsManager_ctor(void* self)
     cEffectsManager* mgr = (cEffectsManager*)self;
     mgr->mpRefVtbl = (void*)vtbl_GmeRefCount;
     mgr->mnRefCount = 0;
-    new (&mgr->mTimer) Stopwatch(4, false);
+    Stopwatch_ctor(&mgr->mTimer, 4, false);
     *(void**)mgr = (void*)kVtEffMgr;
     mgr->mpRefVtbl = (void*)kVtRefCnt;
     mgr->mInitialized = 0;
@@ -1475,7 +1473,7 @@ void* cEffectsManager_ctor(void* self)
     mgr->mStatsStr.mpBegin = emptyStr;
     mgr->mStatsStr.mpEnd = emptyStr;
     mgr->mStatsStr.mpCapacity = emptyStr + 1;
-    new (&mgr->mDensity) cGlobalParams();
+    cGlobalParams_ctor(&mgr->mDensity);
     mgr->m1f0 = 0;
     for (int i = 0; i < 12; ++i)
         mgr->m1f4[i] = 0;

@@ -38,7 +38,6 @@ typedef void     (__thiscall *PF_Void4)(void*, void*, int, int, int);
 typedef void*    (__thiscall *PF_P1u)(void*, unsigned);
 typedef void*    (__thiscall *PF_P4)(void*, void*, int, int, int);
 typedef void*    (__thiscall *PF_P2pp)(void*, void*, void*);
-typedef void*    (__thiscall *PF_P0)(void*);
 
 #define VTOF(p) (*(void***)(p))
 
@@ -85,9 +84,7 @@ struct XformMsg {
 // ---------------------------------------------------------------------------
 extern "C" void*         f_ModelManager();              // 0x67dd80
 extern "C" void*         f_00eedba0(void* out, void* self);  // 0xeedba0
-struct CivDataGetter {
-    int GetColorID();    // 0x006c0200
-};
+extern "C" void*         f_006c0200();                  // 0x6c0200
 extern "C" int           f_00efc910();                  // 0xefc910 ScenarioTutorials_GetObjectA
 extern "C" void*         f_App();                       // 0x67dd10
 extern "C" void*         f_NounManager();               // 0xb3d300 SP_NounManager
@@ -169,7 +166,7 @@ struct CGameData {
 };
 
 struct CGameData2 {
-    unsigned* Get(unsigned* out, char* flag);           // 0xf25190
+    void* Get();                                        // 0xf25190
 };
 
 struct CTimer {
@@ -249,7 +246,7 @@ void CPlaceableUpdate::m00f0dc10()
     if (mode == 2 && *(int*)(s + 0xd0) != 0)
         *(unsigned*)(*(int*)(s + 0xd0) + 4) &= ~1u;
 
-    int obj = ((CivDataGetter*)this)->GetColorID();
+    int obj = (int)f_006c0200();
     if (obj == 0)
         return;
 
@@ -700,10 +697,10 @@ void CHudCraftPanel::m00f0e6e0()
             if (craft != 0) {
                 src = (unsigned*)((CCraft*)craft)->GetIcon();
             } else {
-                unsigned tmp[3] = {0, 0, 0};
-                void* r = ((PF_P0)VTOF(obj)[0xc / 4])(obj);
+                unsigned tmp = 0;
+                void* r = ((PF_P2pp)VTOF(obj)[0xc / 4])(obj, &tmp, &flag);
                 void* gd = ((CGameData*)r)->Make();
-                src = ((CGameData2*)gd)->Get(tmp, &flag);
+                src = (unsigned*)((CGameData2*)gd)->Get();
             }
             img.a = src[0];
             img.b = src[1];
