@@ -1441,6 +1441,11 @@ namespace SP {
 class cTribe_s00da_cd40;
 }
 namespace SP {
+struct GoalInfo_s00da_cd40 {
+    char pad00[0x5c];
+    int  mGoal5c;                                            // +0x5c
+    const Vec3_s00da_cd40* FUN_00c423c0();                   // 0x00c423c0 GetFallbackPoint
+};
 struct Loco {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
     virtual const Vec3_s00da_cd40* GetPosition();                       // +0x2c
@@ -1455,6 +1460,7 @@ struct Loco {
     char pad00[0x50 - 0x04];                                 // to +0x50 (vptr is +0x00)
     unsigned mFlags50;                                       // +0x50
     bool IsNearGoal();                                       // 0xc42e20 (direct call, this = loco)
+    GoalInfo_s00da_cd40* FUN_00c41ec0();                     // 0x00c41ec0 GetContext
 };
 }
 namespace SP {
@@ -1578,7 +1584,7 @@ namespace SP {
 class cPlanetModel_s00da_cd40 { public:
     void  DirectionToSurfacePosition(Vec3_s00da_cd40* out, const Vec3_s00da_cd40* in);      // 0xb815a0 (ret 8)
     Quat* BuildSurfaceOrientation(Quat* out, const Vec3_s00da_cd40* pos);        // 0xb7f190 (ret 8)
-    void  MakeRandomWorldPosition(Vec3_s00da_cd40* out, float a, float b);       // 0xb81780
+    void  MakeRandomWorldPosition(Vec3_s00da_cd40* out, const Vec3_s00da_cd40* center, float a, float b);       // 0xb81780 (ret 16)
 };
 }
 namespace SP {
@@ -1693,16 +1699,9 @@ namespace SP {
 void            FUN_00d9a4a0(Vec3_s00da_cd40* out, cSPCreatureCitizen_s00da_cd40* c, ToolObj* tool);                // 0xd9a4a0
 }
 namespace SP {
-unsigned        RandomUint32Uniform(unsigned n);             // 0xa68fb0 (thiscall on gMathRandom)
 }
 namespace SP {
 float           RandomFloatRange(float lo, float hi);        // 0x572a10
-}
-namespace SP {
-void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
-}
-namespace SP {
-void*           FUN_00c423c0(void* p);                       // 0xc423c0
 }
 namespace SP {
 extern float gMinSpeed;                                      // 0x01572070 (0.4f)
@@ -8736,7 +8735,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int
     }
     case 1:
         if (c->mLoco.IsNearGoal()) {
-            unsigned anim = 0x4c70750 + RandomUint32Uniform(3);
+            unsigned anim = 0x4c70750 + gMathRandom.RandomUint32Uniform(3);
             Vec3_s00da_cd40 out;
             FUN_00d9a4a0(&out, c, &tool->mTool);
             mem->mAnimId = c->PlayAnimationWithTarget(anim, &out, -1);
@@ -8921,11 +8920,11 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
     case 6: {
         const Vec3_s00da_cd40* self = c->mLoco.GetPosition();
         float radius = animal->mLoco.GetRadius() + c->mLoco.GetRadius();
-        void* goal = FUN_00c41ec0(&c->mLoco);
+        GoalInfo_s00da_cd40* goal = c->mLoco.FUN_00c41ec0();
         bool bGoalFar = false;
-        if (*(int*)((char*)goal + 0x5c)) {
+        if (goal->mGoal5c) {
             const Vec3_s00da_cd40* mine = c->mLoco.GetPosition();
-            const Vec3_s00da_cd40* theirs = (const Vec3_s00da_cd40*)FUN_00c423c0(goal);
+            const Vec3_s00da_cd40* theirs = goal->FUN_00c423c0();
             float dx = theirs->x - mine->x;
             float dy = theirs->y - mine->y;
             float dz = theirs->z - mine->z;
@@ -8950,7 +8949,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
         float d2 = vec->GetRadius() - c->mLoco.GetRadius() * 2.0f;
         float keep = d2 > 0.0f ? d2 : 0.0f;
         Vec3_s00da_cd40 rnd;
-        PlanetModel()->MakeRandomWorldPosition(&rnd, keep, 0.0f);
+        PlanetModel()->MakeRandomWorldPosition(&rnd, vec->GetPosition(), 0.0f, keep);
         animal->TryJumpToTarget(0, &rnd, (void*)0x169f3b8, 0.0f, 1);
         animal->MoveToPointAtSpeed(2, &rnd, 1.0f, 2.0f);
         animal->d0c0(6, 0);
