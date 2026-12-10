@@ -378,11 +378,9 @@ public:
         TextStyleHashNode* pNode, const EA::Text::TextStyle* pStyle,
         unsigned int hash);                                                      // 0x008ec130
     void Find(TextStyleHashIter* pOut, const EA::Text::TextStyle* pStyle);       // 0x008ec200
+    struct UniqueTag { UniqueTag() {} };   // eastl true_type: unique-key insert, passed by value (4 bytes)
     void DoInsertValue(TextStyleHashInsertResult* pOut,
-                       const EA::Text::TextStyle* pStyle);                       // 0x008ec280
-    void DoInsertValueFlag(TextStyleHashInsertResult* pOut,
-                           const EA::Text::TextStyle* pKey,
-                           const void* pFlag);                                   // 0x008ec280
+                       const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
     void DoFreeNodes(void* pBuckets, uint32_t count);                            // 0x008ebbe0
     TextStyleHashNode** DoAllocateBuckets(uint32_t n);                           // external
     void CommitInit(void* pBuckets, const HashTag& a2, const EmptyFunctor& a3,
@@ -504,7 +502,7 @@ void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
                             int flag, void* pListener);
 unsigned int StyleAttr_GetKind(const EA::XHTML::DOM::AttrNode* pAttr);
 EA::XHTML::DOM::DocumentSelectionHost* Page_GetSelectionInterface(EA::XHTML::DOM::Document* pDoc);  // 0x008e2810
-unsigned int ComputeStyleHash(const EA::Text::TextStyle* pStyle);                                  // 0x00894440
+unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);                                  // 0x00894440
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
@@ -982,7 +980,7 @@ void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
 
 // @ 0x008ec280
 void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut,
-                                                          const EA::Text::TextStyle* pStyle)
+                                                          const EA::Text::TextStyle* pStyle, UniqueTag)
 {
     unsigned int h = ComputeStyleHash(pStyle);
     unsigned int bucket = h % mnBucketCount;
@@ -1083,7 +1081,7 @@ EA::Text::TextStyle* EA::XHTML::Layout::Page::GetTextStyle(EA::XHTML::Style::Sty
     TextStyleHashIter iter;
     pCache->Find(&iter, key);
     if (iter.mpNode == pCache->mpBuckets[pCache->mnBucketCount]) {
-        pCache->DoInsertValueFlag(&res, key, 0);
+        pCache->DoInsertValue(&res, key, TextStyleHashtable::UniqueTag());
         return &res.mpNode->mStyle;
     }
     return &iter.mpNode->mStyle;
