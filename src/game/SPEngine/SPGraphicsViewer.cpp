@@ -28,7 +28,6 @@ using rw::graphics::Camera;
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_1485720;                // 0x01485720 (1.0f)
-extern const float g_141034c;                // 0x0141034c (1000.0f)
 extern float g_tanScaleA;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 extern float g_defaultLod;                   // 0x0010000f
@@ -666,9 +665,9 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
     }
 
     Camera* cam = mCamera;
-    const float one = g_1485720;
+    const float one = 1.0f;
     cam->m_nearPlane = one;
-    cam->m_farPlane = g_141034c;
+    cam->m_farPlane = 1000.0f;
 
     uint16_t* def = (uint16_t*)g_defaultCameraRaster;
     uint16_t w = def[6];
