@@ -380,23 +380,75 @@ bool LineIntersectsBox(const RwVector3& start, const RwVector3& end, const cSPBo
 }
 }  // namespace SP
 
+// retail float constants (no source name known)
+extern "C" const float g_1485720;   // 1.0f
+extern "C" const float g_13f11c8;   // epsilon for a zero-length segment
+extern "C" const float g_16017a8;   // 2 * pi
+extern "C" const float g_140837c;   // pi
+extern "C" const float g_152de2c;   // 2 * pi (fmod divisor)
+extern "C" const float g_1601620;   // TangentToSphere "no solution" result x
+extern "C" const float g_1601624;
+extern "C" const float g_1601628;
+extern "C" const double g_13f11c0;  // 1e-6
+
 // @ 0x00698b30 ?DistanceToLine@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z
 namespace SP {
 float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
-  (void)point;
-  (void)lineStart;
-  (void)lineEnd;
-  return 0.0f;
+  float lx = point.x - lineStart.x;
+  float ly = point.y - lineStart.y;
+  float lz = point.z - lineStart.z;
+  float dx = lineEnd.x - lineStart.x;
+  float dy = lineEnd.y - lineStart.y;
+  float dz = lineEnd.z - lineStart.z;
+  float dot = (lz * dz + ly * dy) + lx * dx;
+  if (0.0f < dot) {
+    float len2 = (dz * dz + dy * dy) + dx * dx;
+    if (len2 <= dot) {
+      float ex = point.x - lineEnd.x;
+      float ey = point.y - lineEnd.y;
+      float ez = point.z - lineEnd.z;
+      return (float)sqrt(((double)ez * ez + (double)ey * ey) + (double)ex * ex);
+    }
+    float t = dot / len2;
+    lx = point.x - (lineStart.x + dx * t);
+    ly = point.y - (dy * t + lineStart.y);
+    lz = point.z - (lineStart.z + dz * t);
+  }
+  return (float)sqrt((double)lx * lx + ((double)ly * ly + (double)lz * lz));
 }
 }  // namespace SP
 
 // @ 0x00698ca0 ?DistanceToLine@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00AAH@Z
 namespace SP {
+// outKind: 1 = the nearest point is lineStart, 2 = lineEnd, 0 = inside the segment
 float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd, int& outKind)
 {
-  (void)point; (void)lineStart; (void)lineEnd; (void)outKind;
-  return 0.0f;
+  float lx = point.x - lineStart.x;
+  float ly = point.y - lineStart.y;
+  float lz = point.z - lineStart.z;
+  float dx = lineEnd.x - lineStart.x;
+  float dy = lineEnd.y - lineStart.y;
+  float dz = lineEnd.z - lineStart.z;
+  float dot = (lz * dz + ly * dy) + lx * dx;
+  if (dot <= 0.0f) {
+    outKind = 1;
+  } else {
+    float len2 = (dz * dz + dy * dy) + dx * dx;
+    if (dot >= len2) {
+      outKind = 2;
+      double ex = (double)point.x - (double)lineEnd.x;
+      double ey = (double)point.y - (double)lineEnd.y;
+      double ez = (double)point.z - (double)lineEnd.z;
+      return (float)sqrt(ex * ex + (ey * ey + ez * ez));
+    }
+    float t = dot / len2;
+    lx = point.x - (lineStart.x + dx * t);
+    ly = point.y - (dy * t + lineStart.y);
+    lz = point.z - (lineStart.z + dz * t);
+    outKind = 0;
+  }
+  return (float)sqrt((double)lx * lx + ((double)ly * ly + (double)lz * lz));
 }
 }  // namespace SP
 
@@ -404,27 +456,149 @@ float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const R
 namespace SP {
 RwVector3* ClosestPointOnLine(RwVector3* out, const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
-  (void)point; (void)lineStart; (void)lineEnd;
+  float sx = lineStart.x;
+  float sy = lineStart.y;
+  float sz = lineStart.z;
+  float ex = lineEnd.x;
+  float ey = lineEnd.y;
+  float ez = lineEnd.z;
+  float dx = ex - sx;
+  float dy = ey - sy;
+  float dz = ez - sz;
+  float len = (float)sqrt((double)dx * dx + (double)dy * dy + (double)dz * dz);
+  if (!(len <= g_13f11c8)) {
+    float inv = g_1485720 / len;
+    float t = ((point.z - sz) * (inv * dz) + (point.y - sy) * (inv * dy)) + (point.x - sx) * (inv * dx);
+    if (t >= 0.0f) {
+      if (t > len) {
+        out->x = ex;
+        out->y = ey;
+        out->z = ez;
+        return out;
+      }
+      sx += (inv * dx) * t;
+      sy += (inv * dy) * t;
+      sz += (inv * dz) * t;
+    }
+  }
+  out->x = sx;
+  out->y = sy;
+  out->z = sz;
   return out;
 }
 }  // namespace SP
 
 // @ 0x00698fa0
 namespace SP {
+// Ray (origin, dir) against the cylinder of the given radius around the segment (base, axis) of the given height.
+// outNear / outFar receive the parameters along the ray where it enters and leaves.
 bool RayIntersectsCylinder(const RwVector3& origin, const RwVector3& dir, const RwVector3& base, const RwVector3& axis,
                            float radius, float height, float* outNear, float* outFar)
 {
-  (void)origin; (void)dir; (void)base; (void)axis; (void)radius; (void)height; (void)outNear; (void)outFar;
-  return false;
+  const RwVector3* p1 = &origin;
+  const RwVector3* d1 = &dir;
+  const RwVector3* p2 = &base;
+  const RwVector3* d2 = &axis;
+  float len = height;
+  float ux = p1->x - p2->x;
+  float uy = p1->y - p2->y;
+  float uz = p1->z - p2->z;
+  float ax = d1->x;
+  float bx = d2->x;
+  float c3 = d2->z * d1->y - d2->y * d1->z;
+  float c4 = bx * d1->z - ax * d2->z;
+  float c10 = ax * d2->y - bx * d1->y;
+  float n = sqrtf(c3 * c3 + (c4 * c4 + c10 * c10));
+
+  if (!(1.5258789e-05f > n)) {
+    float inv = 1.0f / n;
+    float a3 = inv * c3;
+    float a4 = c4 * inv;
+    float a10 = c10 * inv;
+    float dist = fabsf(a3 * ux + (a10 * uz + a4 * uy));
+    if (radius >= dist) {
+      float z2 = d2->z;
+      float y2 = d2->y;
+      float t = -(((uy * z2 - uz * y2) * a3 + (y2 * ux - uy * bx) * a10) +
+                  (uz * bx - z2 * ux) * a4) *
+                inv;
+      float g6 = a4 * z2 - a10 * y2;
+      float g11 = y2 * a3 - a4 * bx;
+      float g14 = a10 * bx - z2 * a3;
+      float inv2 = 1.0f / sqrtf(g14 * g14 + (g11 * g11 + g6 * g6));
+      float f10 = (y2 * d1->y + z2 * d1->z) + ax * bx;
+      float f8 = (uy * y2 + uz * z2) + bx * ux;
+      float span = fabsf(sqrtf(radius * radius - dist * dist) /
+                         ((inv2 * g6) * ax +
+                          ((g11 * inv2) * d1->z + (g14 * inv2) * d1->y)));
+      float lo = t - span;
+      float hi = t + span;
+
+      if (!(1.5258789e-05f > fabsf(f10))) {
+        float inv10 = 1.0f / f10;
+        float xa = (len - f8) * inv10;
+        float xb = -(inv10 * f8);
+        float v1, v2;
+        if (f10 <= 0.0f) {
+          v1 = (xa > lo) ? xa : lo;
+          v2 = (hi > xb) ? xb : hi;
+        } else {
+          v1 = (xb > lo) ? xb : lo;
+          v2 = (hi > xa) ? xa : hi;
+        }
+        if (v2 < v1) return false;
+        if (!(v1 >= 0.0f) && !(v2 >= 0.0f)) return false;
+        if (outNear) *outNear = v1;
+        if (outFar) *outFar = v2;
+        return true;
+      }
+      if (!(f8 >= 0.0f) || !(len >= f8)) return false;
+      if (outNear) *outNear = lo;
+      if (outFar) *outFar = hi;
+      return true;
+    }
+    return false;
+  }
+
+  float s = (uy * d2->y + uz * d2->z) + bx * ux;
+  float px = ux - bx * s;
+  float py = uy - d2->y * s;
+  float pz = uz - d2->z * s;
+  float d = sqrtf(px * px + (py * py + pz * pz));
+  if (radius < d) return false;
+  float v1, v2;
+  if ((d1->z * d2->z + ax * bx) + d1->y * d2->y <= 0.0f) {
+    v1 = s - len;
+    v2 = s;
+  } else {
+    v1 = -s;
+    v2 = len - s;
+  }
+  if (!(v1 >= 0.0f) && !(v2 >= 0.0f)) return false;
+  if (outNear) *outNear = v1;
+  if (outFar) *outFar = v2;
+  return true;
 }
 }  // namespace SP
 
 // @ 0x006994a0
 namespace SP {
+static inline float ClampUnit(float x)
+{
+  if (x < -1.0f) x = -1.0f;
+  if (x > 1.0f) x = 1.0f;
+  return x;
+}
+
 float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& up)
 {
-  (void)a; (void)b; (void)up;
-  return 0.0f;
+  if (a.x == b.x && a.y == b.y && a.z == b.z) return 0.0f;
+  float dot = (float)(a.z * (double)b.z + a.y * (double)b.y + a.x * (double)b.x);
+  float vol = up.z * (a.x * b.y - a.y * b.x)
+            + up.y * (a.z * b.x - a.x * b.z)
+            + up.x * (a.y * b.z - a.z * b.y);
+  if (vol > 0.0f) return acosf(ClampUnit(dot));
+  return g_16017a8 - acosf(ClampUnit(dot));
 }
 }  // namespace SP
 
@@ -451,10 +625,23 @@ RwVector3* MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, cons
 
 // @ 0x00699730
 namespace SP {
+// wraps an angle into (-pi, pi]
+static __forceinline float WrapAngle(float x)
+{
+  x = (float)fmod((double)x, (double)g_152de2c);
+  if (g_140837c <= x) x -= g_152de2c;
+  return x;
+}
+
 float DifferenceBetweenAnglesRad(float a, float b)
 {
-  (void)a; (void)b;
-  return 0.0f;
+  float x = WrapAngle(a);
+  float y = WrapAngle(b);
+  float lo = (x > y) ? y : x;
+  float hi = (x < y) ? y : x;
+  float d = hi - lo;
+  float e = (g_16017a8 - hi) + lo;
+  return (d > e) ? e : d;
 }
 }  // namespace SP
 
@@ -462,7 +649,34 @@ float DifferenceBetweenAnglesRad(float a, float b)
 namespace SP {
 RwVector3* TangentToSphere(RwVector3* out, const RwVector3& center, float radius, const RwVector3& point, const RwVector3& direction)
 {
-  (void)center; (void)radius; (void)point; (void)direction;
+  float dx = point.x - center.x;
+  float dy = point.y - center.y;
+  float dz = point.z - center.z;
+  float radiusSq = radius * radius;
+  float lenSq = dx * dx + dy * dy + dz * dz;
+  if (radiusSq < lenSq) {
+    float inv = g_1485720 / lenSq;
+    float t = (direction.x * dx + direction.y * dy + direction.z * dz) * inv;
+    float k = radiusSq * inv;
+    float ax = dx * k;
+    float ay = dy * k;
+    float az = dz * k;
+    float px = direction.x - dx * t;
+    float py = direction.y - dy * t;
+    float pz = direction.z - dz * t;
+    float rem = radiusSq - (ax * ax + ay * ay + az * az);
+    float plen = pz * pz + py * py + px * px;
+    if (0.0f <= rem && g_13f11c0 <= plen) {
+      float s = (float)sqrt(rem / plen);
+      out->x = center.x + (px * s + ax);
+      out->y = center.y + (py * s + ay);
+      out->z = center.z + (pz * s + az);
+      return out;
+    }
+  }
+  out->x = g_1601620;
+  out->y = g_1601624;
+  out->z = g_1601628;
   return out;
 }
 }  // namespace SP

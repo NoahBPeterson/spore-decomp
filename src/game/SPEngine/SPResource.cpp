@@ -75,19 +75,25 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
     void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
     RegIter* erase(RegIter* out, RegIter it);                         // 0x006aca20
 };
+namespace EA { namespace Thread { void ThreadSleep(const unsigned int& ms); } }   // 0x00921df0
+extern "C" const unsigned int g_14093b0;    // spin-wait sleep time
 struct RWSpinLock {                         // at Registry+0x48
     long state;                             // +0 (bit0 = writer, +2 per reader)
-    long pad4;
-    long generation;                        // +8 (Registry+0x50)
+    long arrive;                            // +4 (writer tickets handed out)
+    long generation;                        // +8 (Registry+0x50; writer ticket being served)
+    long spin;                              // +0xc (busy-wait iterations before sleeping)
     void AcquireShared();                    // 0x006abf20
     void AcquireExclusive();                 // 0x006abfa0
 };
 struct Registry {
-    char pad0[0xc];
+    const void* vptr;                       // +0
+    long mRefCount;                         // +4
+    char mFlag;                             // +8
+    char pad9[3];
     RegTable table;                         // +0xc
     char pad1[0x48 - 0xc - sizeof(RegTable)];
     RWSpinLock lock;                        // +0x48
-    char padRegistry[0x34];
+    char padRegistry[0x30];
     bool Register(void* key, void* obj);     // 0x006acc60
     bool Unregister(void* key, void* obj);   // 0x006ace70
     bool Lookup(const uint32_t* key, IObj** out);     // 0x006ac840
@@ -236,17 +242,57 @@ bool __fastcall FUN_006abee0(char* self)
 }
 
 // @ 0x006abf20
-void FUN_006abf20(void* self)
+void RWSpinLock::AcquireShared()
 {
-    // TODO(partial): spin-wait / atomic retire queue.
-    (void)self;
+    long n = spin;
+    while (arrive != generation) {      // a writer is queued or running
+        if (n > 0) {
+            --n;
+            _mm_pause();
+        } else {
+            n = spin;
+            EA::Thread::ThreadSleep(g_14093b0);
+        }
+    }
+    _InterlockedExchangeAdd(&state, 2);
+    n = spin;
+    while (state & 1) {                 // wait out a writer that already holds the lock
+        if (n > 0) {
+            --n;
+            _mm_pause();
+        } else {
+            n = spin;
+            EA::Thread::ThreadSleep(g_14093b0);
+        }
+    }
 }
 
 // @ 0x006abfa0
-void FUN_006abfa0(void* self)
+void RWSpinLock::AcquireExclusive()
 {
-    // TODO(partial): atomic refcount retire helper.
-    (void)self;
+    long ticket = _InterlockedExchangeAdd(&arrive, 1);
+    long n = spin;
+    while (generation != ticket) {      // wait for earlier writers
+        if (n > 0) {
+            --n;
+            _mm_pause();
+        } else {
+            n = spin;
+            EA::Thread::ThreadSleep(g_14093b0);
+        }
+    }
+    while (_InterlockedCompareExchange(&state, 1, 0) != 0) {    // wait for readers to leave
+        n = spin;
+        while (state != 0) {
+            if (n > 0) {
+                --n;
+                _mm_pause();
+            } else {
+                n = spin;
+                EA::Thread::ThreadSleep(g_14093b0);
+            }
+        }
+    }
 }
 
 // @ 0x006ac040
@@ -948,6 +994,8 @@ struct HashTable_6ad890 {
         }
     }
     HashTable_6ad890(void* a);
+    static void* operator new(size_t, void* p) throw() { return p; }
+    static void operator delete(void*, void*) throw() {}
 };
 
 // @ 0x006ad890
@@ -981,9 +1029,35 @@ void cLRUCache::Destroy(void** base, unsigned count)
 void FUN_006ada20()
 {}
 
+extern "C" char g_14093bc[];             // vtable of the registry base class
+extern "C" char g_14093cc[];             // vtable of the registry
+extern "C" const char g_14093f8[];       // "App/cCache/KRMap"
+extern "C" unsigned char g_154c478;      // nonzero when spin-waiting is worthwhile
+
+struct KRMapAllocator {
+    void Init(const char* name);         // 0x006ac140
+    ~KRMapAllocator();                   // 0x00926640
+};
+
 // @ 0x006adb40
-void FUN_006adb40()
-{}
+Registry* __fastcall FUN_006adb40(Registry* self)
+{
+    self->vptr = g_14093bc;
+    _InterlockedExchange(&self->mRefCount, 0);
+    self->vptr = g_14093cc;
+    self->mFlag = 0;
+    {
+        KRMapAllocator alloc;
+        alloc.Init(g_14093f8);
+        HashTable_6ad890* t = (HashTable_6ad890*)&self->table;
+        new (t) HashTable_6ad890(&alloc);
+    }
+    _InterlockedExchange(&self->lock.state, 0);
+    _InterlockedExchange(&self->lock.arrive, 0);
+    _InterlockedExchange(&self->lock.generation, 0);
+    self->lock.spin = g_154c478 ? 100 : 0;
+    return self;
+}
 
 // Deleting destructor of the resource registry (0x006adbf0): the destructor clears the global registry pointer, the
 // key/resource map at +0xc is destroyed (0x6ad0f0), the base restores its vtable, then the zone object is freed.
@@ -1013,12 +1087,22 @@ void FUN_006adc60(int x, int a)
         ((cLRUCache*)(g_caches + (x - 3) * 0x150))->Do(a);
 }
 
+extern "C" void* __cdecl FUN_00926020(unsigned size, const char* zone, int, int, int, int);   // EA zone-object new
+
 // @ 0x006adc90
 void __fastcall FUN_006adc90(void* self, void* arg)
 {
-    (void)self; (void)arg;
-    // partial: zone_new(0x58) -> FUN_006adb40, publish to g_pRegistry, notify,
-    // then FUN_006ada20(0x10/0x40/0x20) on three cache globals.
+    (void)arg;
+    Registry* reg = 0;
+    void* mem = FUN_00926020(0x58, DAT_013ebc58, 0, 0, 0, 0);
+    if (mem)
+        reg = FUN_006adb40((Registry*)mem);
+    g_pRegistry = reg;
+    typedef void (__thiscall* NotifyFn)(void*, int, void*, int);
+    ((NotifyFn)(*(void***)self)[0x64 / 4])(self, 1, reg, 0);
+    ((cLRUCache*)&sLRUCaches[0])->Do(0x10);
+    ((cLRUCache*)&sLRUCaches[1])->Do(0x40);
+    ((cLRUCache*)&sLRUCaches[2])->Do(0x20);
 }
 
 void __fastcall FUN_006add30(void* self, void* a);   // 0x006add30 (callers' view)

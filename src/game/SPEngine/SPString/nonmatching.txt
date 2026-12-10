@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+006b51a0 15 frame: complete (next placeholder id, string stored in the map); retail builds the string before the id check
+006b53a0 57 frame: complete (string16 operator+(wchar_t, const string16&)); retail wraps the construction in an exception frame

@@ -29,6 +29,9 @@ struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
     void assign(const wchar_t* b, const wchar_t* e);                    // 0x00423650
     void RangeInitialize(const wchar_t* s);                             // 0x00579A90
+    void AllocateSelf(uint32_t n);                                      // 0x00429760
+    void push_back(wchar_t c);                                          // 0x004F6510
+    WStr* Append(const wchar_t* b, const wchar_t* e);                   // 0x00429580
     int find(const WStr& needle, int pos);                              // 0x00608340
     void erase(int pos, int n);                                         // 0x004228E0
     int size() const { return (int)(mpEnd - mpBegin); }
@@ -264,12 +267,26 @@ void SP::HashMap::erase_key(uint32_t* key)
     g_opaqueGlobalB = *key;
 }
 
+extern "C" unsigned int g_1605350;     // last placeholder id handed out
+extern "C" char g_15308a8[];           // hash_map<uint32_t, string16> of placeholder strings
+struct HashMap {
+    void* Lookup(const unsigned int* key);   // 0x0068d340 find or insert, returns the mapped string16
+};
+struct WStrLocal : WStr {
+    WStrLocal() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~WStrLocal() { if (((mpCapacity - mpBegin) & ~1) > 2 && mpBegin) EASTL_deallocate(mpBegin); }
+};
+
 // @ 0x006b51a0
 uint32_t __cdecl FUN_006b51a0(const wchar_t* src)
 {
-    // `anonymous namespace'::alloc_placeholder; PARTIAL.
-    g_opaqueGlobalB = (int)(size_t)src;
-    return g_opaqueGlobalB;
+    ++g_1605350;
+    WStrLocal text;
+    text.RangeInitialize(src);
+    WStr* entry = (WStr*)((HashMap*)g_15308a8)->Lookup(&g_1605350);
+    if (&text != entry)
+        entry->assign(text.mpBegin, text.mpEnd);
+    return g_1605350;
 }
 
 // @ 0x006b5240
@@ -296,10 +313,18 @@ cString::~cString()
 }  // namespace SP
 
 // @ 0x006b53a0
+// string16 operator+(wchar_t ch, const string16& rhs): the result is ch followed by rhs
 void* __cdecl FUN_006b53a0(void* out, wchar_t ch, const void* other)
 {
-    // eastl basic_string<wchar_t>::operator+ helper; PARTIAL.
-    g_opaqueGlobalB = ch + (int)(size_t)other;
+    WStr* r = (WStr*)out;
+    const WStr* rhs = (const WStr*)other;
+    r->mpBegin = 0;
+    r->mpEnd = 0;
+    r->mpCapacity = 0;
+    r->AllocateSelf((uint32_t)(rhs->mpEnd - rhs->mpBegin) + 2);
+    *r->mpEnd = 0;
+    r->push_back(ch);
+    r->Append(rhs->mpBegin, rhs->mpEnd);
     return out;
 }
 
@@ -412,4 +437,10 @@ SP::cString::cString(const cString& other)
 
 // @ 0x006b5770
 SP::cString::cString(unsigned int a1, unsigned int a2, wchar_t const * a3)
-{}
+: mpTableResource(0), mpLocalString(0), mpSourceCStr(sDefaultCStr),
+      mPlaceholderId(0), mbHasTokens(false), mField11(false)
+{
+    if (FUN_0067de50() != 0)
+        ((cStringManager*)FUN_0067de50())->AddString(this);
+    Load(a1, a2, a3);
+}

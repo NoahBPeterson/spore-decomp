@@ -294,7 +294,7 @@ void* DoFreeNodes(void* first, void* last, void* dest)
 {
     char* d = (char*)dest;
     for (char* f = (char*)first; f != (char*)last; f += 8, d += 8) {
-        if (dest != 0) {
+        if (d != 0) {
             *(int*)(d + 0) = *(int*)(f + 0);
             *(int*)(d + 4) = *(int*)(f + 4);
         }
