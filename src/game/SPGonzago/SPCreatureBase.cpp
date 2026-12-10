@@ -9812,43 +9812,47 @@ void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t cou
     (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, animHandle, maskA, maskB);
 }
 
+struct AnimRemapEntry {
+    unsigned mKey;
+    unsigned mType;
+};
+extern AnimRemapEntry g_1572008[7];   // 0x01572008
+struct IRemapRegistry {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual void Load(unsigned key, unsigned type, IRefCounted** pSlot);   // 0x2c
+};
+
 // @ 0x00c103f0
 void __cdecl FUN_00c103f0(void)
 {
-    void* a = operator new[](0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
-    G32(0x168d900) = (uint32_t)(uintptr_t)a;
+    IRefCounted** a = (IRefCounted**)operator new[](0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
     if (a != 0) {
-        for (int i = 0; i < 8; ++i) *(int*)((char*)a + i * 4) = 0;
+        for (int i = 0; i < 8; ++i) a[i] = 0;
+        g_168d900 = (int)a;
     } else {
-        G32(0x168d900) = 0;
+        g_168d900 = 0;
     }
-    int* pm = (int*)FUN_0067de30();
-    intptr_t base = (intptr_t)G32(0x168d900);
-    uint32_t tableOffset = 0;
-    int byteOffset = 0;
-    do {
-        if (G32(0x1572008 + tableOffset) != 0) {
-            int* pOldObj = *(int**)(base + byteOffset);
-            int* pSlot = (int*)(base + byteOffset);
+    IRemapRegistry* pm = (IRemapRegistry*)FUN_0067de30();
+    for (int i = 0; i < 7; ++i) {
+        if (g_1572008[i].mKey != 0) {
+            IRefCounted** pSlot = &((IRefCounted**)g_168d900)[i];
+            IRefCounted* pOldObj = *pSlot;
             if (pOldObj != 0) {
                 *pSlot = 0;
-                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+                pOldObj->Release();
             }
-            (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
-                pm, (int)G32(0x1572008 + tableOffset), (int)G32(0x157200c + tableOffset), pSlot);
+            pm->Load(g_1572008[i].mKey, g_1572008[i].mType, pSlot);
         }
-        tableOffset += 8;
-        byteOffset += 4;
-    } while (tableOffset < 0x38);
-    intptr_t base2 = (intptr_t)G32(0x168d900);
-    int* pOldObj = *(int**)(base2 + 0x1c);
-    int* pSlot = (int*)(base2 + 0x1c);
+    }
+    IRefCounted** pSlot = &((IRefCounted**)g_168d900)[7];
+    IRefCounted* pOldObj = *pSlot;
     if (pOldObj != 0) {
         *pSlot = 0;
-        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+        pOldObj->Release();
     }
-    (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
-        pm, 0x3bd27948u, 0x623d3400u, pSlot);
+    pm->Load(0x3bd27948u, 0x623d3400u, pSlot);
 }
 
 // @ 0x00c104d0
