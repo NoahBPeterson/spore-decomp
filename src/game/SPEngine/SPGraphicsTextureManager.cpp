@@ -119,7 +119,9 @@ extern "C" void  RehashTextureTable(void*, int);                                
 extern "C" void  SP_SetCachingType(int type, void* p);                                      // 0x006ac040
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
 extern "C" unsigned int FNV1aHash(const char*, unsigned int, int);                          // 0x00932e80
-struct VariantRaw { int* GetInt(); };                                                        // 0x0041e990 (thiscall)
+struct VariantRaw {
+    int* GetInt();   // 0x0041e990
+};
 extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
 extern "C" void* __fastcall AllocTextureNode(void* pClassId);                               // 0x007aa800
 extern "C" int   ArenaGetNumExportedObjects(void* arena);                                   // 0x011e23a0

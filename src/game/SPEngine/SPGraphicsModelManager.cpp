@@ -418,9 +418,13 @@ extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f162ec38, g_f1485720; // 0x01
 extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc, g_f140d674;
 extern float g_m162ec4c;                                             // 0x0162ec4c
 // retail's Matrix33 / cSPTransform assignments are thiscall (this in ecx, source popped by the callee)
-struct Matrix3Raw { void Assign(const void* src); };          // 0x0041cb40
+struct Matrix3Raw {
+    void Assign(const void* src);   // 0x0041cb40
+};
 static __forceinline void Matrix3_Assign(void* dst, const void* src) { ((Matrix3Raw*)dst)->Assign(src); }
-struct SPTransformRaw { void Assign(const void* src); };      // 0x00537dc0
+struct SPTransformRaw {
+    void Assign(const void* src);   // 0x00537dc0
+};
 static __forceinline void cSPTransform_Assign(void* dst, const void* src) { ((SPTransformRaw*)dst)->Assign(src); }
 void BoundingBox_TransformBy(cSPBoundingBox_s0074_5ac0* box, const cSPTransform_s0074_5ac0* xf); // 0x00409dd0
 int  FUN_006ffbd0(const void* v, float r);                            // 0x006ffbd0
@@ -2552,7 +2556,10 @@ struct NodeRunThunk {
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void FUN_007760a0(int a, int b, int c, int d, int e, void* f);        // 0x007760a0
-struct AutoRefSlot { void* p; void* Release(); };  // 0x007454f0 (AutoRef::Release: drops the held ref, returns the slot)
+struct AutoRefSlot {
+    void* p;
+    void* Release();   // 0x007454f0
+};
 extern "C" uint32_t* __fastcall VariantTypeTraits_Key_GetTPTR_00454b10(void* variantData);
 struct SlotObj_s0074_5ac0 { void F(int idx, void* handle); };
 struct ObjD8_s0074_5ac0 { void G(void* info); };
@@ -2811,12 +2818,18 @@ extern void* g_mwFreeList_162ed38;      // 0x0162ed38 (clip-map node free list)
 extern void* g_mwFreeList_162ed18;      // 0x0162ed18 (model free list)
 extern "C" void* eastl_copydispatch_copy_intrusive(void*, void*, void*);  // 0x006f43e0
 // thiscall members: ecx = the vector / list object, the callee pops its arguments
-struct VecBaseMw { void DestroyRange(void* first, void* last); };         // 0x0070f520
-struct Model47Mw { void Collect(void* range, void* cmp); };               // 0x0073bd60
+struct VecBaseMw {
+    void DestroyRange(void* first, void* last);   // 0x0070f520
+};
+struct Model47Mw {
+    void Collect(void* range, void* cmp);   // 0x0073bd60
+};
 extern "C" int   Cmp_mw(void* a, void* b);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
-struct FeedbackJobsLq { bool Start(void** range); };                      // 0x0074fea0
+struct FeedbackJobsLq {
+    bool Start(void** range);   // 0x0074fea0
+};
 void __fastcall helper_50180_00750180(void* self, int, void* p, uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3);  // 0x00750180 (ret 0x14)
 extern "C" void __stdcall eh_vec_ctor_cw(void* p, unsigned sz, int n,
                                    void* ctor, void* dtor);                // 0x011e0b85
@@ -2824,7 +2837,9 @@ extern "C" void Small7_Init_cw(void* p);                               // 0x0074
 extern "C" void Small7_Dtor_cw(void* p);                               // 0x007445a0
 extern "C" void IPtrVec_Ctor_cw(void* p);                              // 0x006e5790
 extern "C" void IPtrVec_Dtor_cw(void* p);                              // 0x0041e640
-struct cLoadQueueRaw { void Ctor(); };                              // 0x00753880 (thiscall constructor)
+struct cLoadQueueRaw {
+    void Ctor();   // 0x00753880
+};
 extern float g_f1470f1c;   // 0x01470f1c = 2.0
 extern float g_f1473c70;   // 0x01473c70
 extern float g_f1471064;   // 0x01471064 = 0.5

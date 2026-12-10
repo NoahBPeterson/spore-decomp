@@ -443,8 +443,12 @@ struct RefIt {
 };
 
 struct VecReserve { void Reserve(int n); };
-struct VecGrow { void* Grow(int n, void* first, void* last); };   // 0x007b0370
-struct VecCore { void DestroyRange(void* first, void* last); };   // 0x00b007f0
+struct VecGrow {
+    void* Grow(int n, void* first, void* last);   // 0x007b0370
+};
+struct VecCore {
+    void DestroyRange(void* first, void* last);   // 0x00b007f0
+};
 extern "C" void** __cdecl CopyPtrs(void** first, void** last, void** dest);   // 0x0042f530
 extern "C" void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** a, void** b);   // 0x004e8ee0
 

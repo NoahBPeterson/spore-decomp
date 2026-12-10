@@ -463,7 +463,7 @@ struct cSPMemPool {
     void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e);   // 0x009289f0
     void* LockedAligned(void* a, void* b, int c, int d, int e, int f, int g, int h);   // 0x00928a30
 };
-extern cSPMemPool* g_pSPMemPool;
+extern cSPMemPool* g_pSPMemPool;   // 0x016c8b44
 
 struct Rc { virtual void Del(int); long rc; };
 struct SharedBuf {

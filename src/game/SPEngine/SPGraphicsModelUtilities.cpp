@@ -91,7 +91,9 @@ extern void        __fastcall AssignRef(void* dst, void* src);                  
 extern void        PublishBakeResult(void* x);                                       // 0x00430900
 extern bool        RunModelBake(void** outRef, void* list, uint32_t a, uint32_t b, void* c, void* d,
                                 uint32_t e, void* f, uint32_t g, uint32_t h, void* i, void* j); // 0x007573a0
-struct PropertyListCtor { cPropertyList* Construct(); };                                 // 0x006a1c40 (SP::cPropertyList::cPropertyList, thiscall)
+struct PropertyListCtor {
+    cPropertyList* Construct();   // 0x006a1c40
+};
 extern void*       AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
 
 extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30

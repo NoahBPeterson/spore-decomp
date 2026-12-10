@@ -751,7 +751,9 @@ void __cdecl FillElem50Range(Elem50* first, Elem50* last, Elem50* value)
   }
 }
 
-struct FloatVecRaw { void DoInsertValues(float* pos, unsigned n, const float* value); };  // 0x004b0a10
+struct FloatVecRaw {
+    void DoInsertValues(float* pos, unsigned n, const float* value);   // 0x004b0a10
+};
 // @ 0x00758fc0
 bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
 {

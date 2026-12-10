@@ -65,7 +65,9 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 
 // ---- items of slice s007a41c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EXT_6de350(...);
-struct PtrVecRaw { void PushBackSlow(void* pos, const void* val); };   // 0x006ec4a0 (thiscall, ret 8)
+struct PtrVecRaw {
+    void PushBackSlow(void* pos, const void* val);   // 0x006ec4a0
+};
 extern "C" void* EXT_720200(...);
 extern "C" void  EXT_762a00(...);
 extern "C" void  EXT_762a30(...);
@@ -74,8 +76,13 @@ extern "C" void  EXT_cc8b50(...);
 extern "C" void  EXT_f47380(...);
 extern "C" void* EXT_f473a0(...);
 
-struct VertexBufferRaw { void Unlock(); void* Lock(unsigned flags, unsigned offset, unsigned size); };  // 0x011f3620 (Lock, thiscall, ret 12)                      // 0x011f36a0 (thiscall)
-struct IndexBufferRaw { void Unlock(void* out); };               // 0x011f4fd0 (thiscall, ret 4)
+struct VertexBufferRaw {
+    void Unlock();   // 0x011f36a0 (thiscall)
+    void* Lock(unsigned flags, unsigned offset, unsigned size);   // 0x011f3620 (thiscall, ret 12)
+};
+struct IndexBufferRaw {
+    void Unlock(void* out);   // 0x011f4fd0
+};
 extern "C" void* FUN_00762b70(...);
 typedef unsigned char  u8;
 typedef unsigned int   u32;

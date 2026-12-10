@@ -78,7 +78,9 @@ void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int 
 
 void* __cdecl PropertyManager(void);
 // the hashtable find at 0x0070f690: thiscall, pops 8 (out iterator, key)
-struct HtFind70f690 { void* find(void* out, const void* key); };  // 0x0070f690
+struct HtFind70f690 {
+    void* find(void* out, const void* key);   // 0x0070f690
+};
 void* __cdecl GetResourceManager();
 void* __cdecl GetImageFactory();
 void* __cdecl ResGetManager(void);
