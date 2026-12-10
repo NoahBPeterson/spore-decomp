@@ -4,15 +4,19 @@
 
 #include "game/types.h"
 #include "cSPUIAnimator.h"
+#include "Spui/SPUIAnimation.h"
 #include "cSPUILayout.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/Variant.h"
+#include "EA/RectT.h"
+#include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cSPSwatch.h"
+#include "sse_helpers.h"
 extern "C" char g_13f6b3c[];
 #include <intrin.h>
 #include <math.h>
@@ -60,6 +64,7 @@ static inline int VT_A8_0(void* p)
 volatile int g_helperSink;
 struct cSPUIWindow;
 struct cSPUIAnimator_s00e3_1670;
+struct Variant;   // the global Variant the animation callbacks below are named after
 struct RainbowInstance {
     void*   mpBegin;        // +0x00  round-entry array begin
     void*   mpEnd;          // +0x04  round-entry array end
@@ -75,9 +80,25 @@ struct cSPUILayout_s00e3_1670 {
     char    mPad00[0x18];
     void*   FindWindowByID(unsigned int id, int a);      // 0x008105b0
 };
+struct cAnimationObj {         // cSPUIAnimator::cAnimation, 0x80 bytes (retail inlines its destructor)
+    virtual void AnimSlot0();
+    void* mActionFunc;                               // +0x4
+    cSPUIAnimator::cAnimationTimer mTimer;           // +0x8
+    unsigned int mData[28];                          // +0x10
+    ~cAnimationObj() {}
+};
 struct cSPUIAnimator_s00e3_1670 {
     char    mPad00[0x20];
     bool    HasAnimation(void* anim, unsigned int id);    // 0x007f62c0
+    unsigned char RemoveAnimation(void* anim, unsigned int id);   // 0x007f6210
+    void AddAnimation(cAnimationObj& anim, EA::COM::IRefCount* obj, unsigned int id);   // 0x007f8d10
+};
+struct RoundEntry {                // one segment of a side (0x14 bytes)
+    float    mArcTo;
+    float    mNumSegments;
+    unsigned mColor;
+    float    mRate;
+    float    mMinRate;
 };
 struct cSPUIWindow {
     virtual void v00();
@@ -103,20 +124,17 @@ struct cSPUISocialRainbow {
     cSPUIWindow*    mpF1f8;          // +0x1f8
     void*           mpF1fc;          // +0x1fc
 
-    void  F0e31670(void);                                   // 0x00e31670
     void  SetCurrent(int i, float t);                       // 0x00e319d0
     double Ratio(int i);                                    // 0x00e31a30
     bool  HasAnim(int i, char flag);                        // 0x00e31aa0
     void  GetRoundBounds(int a, int b, float* o1, float* o2); // 0x00e31bb0
     void  Mode(int p);                                      // 0x00e31cb0
-    void  F0e31d60(void);                                   // 0x00e31d60
     void  Fwd(void);                                        // 0x00e31c90
     __declspec(noinline) void Helper160(int i);             // 0x00e32160
-    __declspec(noinline) void Helper250(int i, int x, int y);// 0x00e32250
+    __declspec(noinline) void Helper250(int i, bool bSecondary, bool bImmediate);// 0x00e32250
     void  StartDrain(int i, float t, float v);              // 0x00e32460
     void  Stop(int i);                                      // 0x00e324f0
 };
-void  F0e31d60(cSPUISocialRainbow* self);   // 0x00e31d60
 // ---- items of slice s00e31670 end
 
 // ---- items of slice s00e32580 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -434,10 +452,94 @@ void* sGetWindowImage(void* window)
     return 0;
 }
 
-// @ 0x00e31670
-void cSPUISocialRainbow::F0e31670(void)
+// The card strip object (its hide() is 0x00e31550): a layout and nine child-window slots.
+struct cRainbowCardView {
+    void*        mpVtbl00;                    // +0x00
+    void*        mpVtbl04;                    // +0x04
+    void*        mp08;                        // +0x08
+    cSPUILayout* mpLayout;                    // +0x0c
+    unsigned char mPad10[0x6c - 0x10];        // +0x10
+    EA::RectT<float> mRectArea;               // +0x6c
+    unsigned char mPad7c[4];                  // +0x7c
+    IWindow*     mpWin80;                     // +0x80
+    IWindow*     mpWin84;                     // +0x84
+    IWindow*     mpWin88;                     // +0x88
+    IWindow*     mpWin8c;                     // +0x8c
+    IWindow*     mpWin90;                     // +0x90
+    IWindow*     mpWin94;                     // +0x94
+    IWindow*     mpWin98;                     // +0x98
+    EA::COM::IUnknown32* mpObj9c;             // +0x9c
+    EA::COM::IUnknown32* mpObjA0;             // +0xa0
+    IWindow*     mpWinA4;                     // +0xa4
+
+    void Setup();                             // 0x00e31670
+    void hide();                              // 0x00e31550
+};
+static void AssignWindowRef(IWindow** slot, IWindow* w)
 {
-    /* large frame update; not reconstructed */
+    IWindow* old = *slot;
+    if (w != old) {
+        if (w) w->AddRef();
+        *slot = w;
+        if (old) old->Release();
+    }
+}
+static void AssignObjectRef(EA::COM::IUnknown32** slot, EA::COM::IUnknown32* w)
+{
+    EA::COM::IUnknown32* old = *slot;
+    if (w != old) {
+        if (w) w->AddRef();
+        *slot = w;
+        if (old) old->Release();
+    }
+}
+
+// @ 0x00e31670
+void cRainbowCardView::Setup()
+{
+    if (mpLayout == 0) {
+        void* mem = operator new[](0x18, "Simulator", 0, 0, 0, 0);
+        cSPUILayout* layout = mem ? new (mem) cSPUILayout() : 0;
+        cSPUILayout* old = mpLayout;
+        if (layout != old) {
+            if (layout) layout->AddRef();
+            mpLayout = layout;
+            if (old) old->Release();
+        }
+        EA::ResourceMan::Key key(0xeb1b600f, 0x510a95b, 0x40464100);
+        mpLayout->Init(key, true, 0x3f608b3e);
+    }
+    AssignWindowRef(&mpWin80, mpLayout->FindWindowByID(0x95481abb, true));
+    AssignWindowRef(&mpWin84, mpLayout->FindWindowByID(0x75481ad7, true));
+    AssignWindowRef(&mpWin88, mpLayout->FindWindowByID(0xb5481ae1, true));
+    AssignWindowRef(&mpWin8c, mpLayout->FindWindowByID(0xb5481aea, true));
+    AssignWindowRef(&mpWin90, mpLayout->FindWindowByID(0x55481af3, true));
+    AssignWindowRef(&mpWin94, mpLayout->FindWindowByID(0xb5481b0b, true));
+    AssignWindowRef(&mpWin98, mpLayout->FindWindowByID(0xd5481b15, true));
+    {
+        IWindow* w = mpLayout->FindWindowByID(0xb5481b68, true);
+        AssignObjectRef(&mpObj9c, w ? (EA::COM::IUnknown32*)w->AsInterface((EA::COM::InterfaceId)0x105a93d) : 0);
+    }
+    {
+        IWindow* w = mpLayout->FindWindowByID(0xd5481b5f, true);
+        AssignObjectRef(&mpObjA0, w ? (EA::COM::IUnknown32*)w->AsInterface((EA::COM::InterfaceId)0x105a93d) : 0);
+    }
+    AssignWindowRef(&mpWinA4, mpLayout->FindWindowByID(0xd5481b72, true));
+    typedef void (__thiscall* SetAreaFn)(IWindow*, const EA::RectT<float>&);
+    const EA::RectT<float>& physical = mpWin94->GetPhysicalArea();
+    IWindow* win = mpWin80;
+    mRectArea.mLeft = physical.mLeft;
+    float top = physical.mTop;
+    SetAreaFn* setArea = (SetAreaFn*)((char*)*(void**)win + 0x6c);   // SetPhysicalArea
+    mRectArea.mTop = top;
+    mRectArea.mRight = physical.mRight;
+    mRectArea.mBottom = physical.mBottom;
+    {
+        EA::RectT<float> mainArea;
+        (*setArea)(win, *(EA::RectT<float>*)FUN_00805ea0(&mainArea));
+    }
+    mpWin80->InvalidateLayout();
+    hide();
 }
 
 // @ 0x00e319d0
@@ -527,10 +629,83 @@ void cSPUISocialRainbow::Mode(int p)
     }
 }
 
+struct ArcVertex {
+    float    x;
+    float    y;
+    unsigned color;
+    float    u;
+    float    v;
+};
+extern "C" const float g_1485720;   // 1.0f
+
+// Draws the arc from angleFrom to angleTo as a strip of textured quads, each at most `step` radians wide;
+// the texture advances by clamp01(step) per `step` radians and wraps back to 0 after reaching 1.
 // @ 0x00e31d60
-void cSPUISocialRainbow::F0e31d60(void)
+extern "C" void __cdecl FUN_00e31d60(void* pBatch, float x, float y, float radius, int a, int b,
+                                     float angleFrom, float angleTo, Image* pImage, float step)
 {
-    /* large secondary update; not reconstructed */
+    typedef void (__thiscall* DrawFn)(void*, const ArcVertex*, int, Image*);
+    ArcVertex v[4];
+    v[0].x = 0.0f; v[0].y = 0.0f; v[0].color = (unsigned)b; v[0].u = 0.0f; v[0].v = 0.0f;
+    v[1].x = 0.0f; v[1].y = 0.0f; v[1].color = (unsigned)b; v[1].u = 0.0f; v[1].v = 0.0f;
+    v[2].x = 0.0f; v[2].y = 0.0f; v[2].color = (unsigned)a; v[2].u = 0.0f; v[2].v = g_1485720;
+    v[3].x = 0.0f; v[3].y = 0.0f; v[3].color = (unsigned)a; v[3].u = 0.0f; v[3].v = g_1485720;
+
+    if (angleFrom > angleTo) {
+        float t = angleFrom;
+        angleFrom = angleTo;
+        angleTo = t;
+    }
+    float sinFrom = (float)sin(angleFrom);
+    float cosFrom = (float)cos(angleFrom);
+    float stepU = SseClamp(step, 0.0f, g_1485720);
+    float inner = radius - (float)((int*)pImage->mSize)[1];
+    v[2].x = x + inner * cosFrom;
+    v[0].x = radius * cosFrom + x;
+    v[2].y = y - inner * sinFrom;
+    v[0].y = y - radius * sinFrom;
+    if (angleTo <= angleFrom)
+        return;
+
+    float u = 0.0f;
+    do {
+        float delta = step;
+        float du = stepU;
+        float remaining = angleTo - angleFrom;
+        if (step > remaining) {
+            delta = remaining;
+            du = stepU / step * remaining;
+        }
+        float u1 = du + u;
+        bool wrapped = false;
+        if (u1 > g_1485720) {
+            u1 = g_1485720;
+            delta = (g_1485720 - u) / du * delta;
+            wrapped = true;
+        }
+        angleFrom += delta;
+        v[1].u = u1;
+        v[3].u = u1;
+        float s = (float)sin(angleFrom);
+        float c = (float)cos(angleFrom);
+        v[1].x = radius * c + x;
+        v[1].y = y - radius * s;
+        v[3].x = inner * c + x;
+        v[3].y = y - inner * s;
+        void** vtbl = *(void***)pBatch;
+        ((DrawFn)vtbl[0x50 / 4])(pBatch, &v[0], 1, pImage);
+        vtbl = *(void***)pBatch;
+        ((DrawFn)vtbl[0x50 / 4])(pBatch, &v[1], 1, pImage);
+        v[0] = v[1];
+        v[2] = v[3];
+        if (wrapped) {
+            v[0].u = 0.0f;
+            v[2].u = 0.0f;
+            u = 0.0f;
+        } else {
+            u = u1;
+        }
+    } while (angleTo > angleFrom);
 }
 
 // 0x00e320c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e320c0/s00e320c0.cpp
@@ -568,13 +743,77 @@ void F0e320c0(void* unused, unsigned int* a, unsigned int* b, unsigned int* c, f
 // @ 0x00e32160
 void cSPUISocialRainbow::Helper160(int i)
 {
-    g_helperSink = i;
+    mFlag24 = 1;
+    mAnimator.RemoveAnimation(mpAnimRef, (unsigned int)(i + 0x567c0c2));
+    mAnimator.RemoveAnimation(mpAnimRef, (unsigned int)(i + 0x567c0de));
+    float edge;
+    if (i == 1)
+        edge = mF40 - mInstances[1].mCurrent;
+    else
+        edge = mInstances[i].mCurrent + mF3c;
+    while (mInstances[i].mpBegin != mInstances[i].mpEnd) {
+        float lo, hi;
+        RoundEntry* last = (RoundEntry*)mInstances[i].mpEnd;
+        GetRoundBounds(i, (int)(last - (RoundEntry*)mInstances[i].mpBegin) - 1, &lo, &hi);
+        bool clipped = (i == 1) ? (edge < lo) : (lo < edge);
+        if (clipped) {
+            last[-1].mArcTo = edge;
+            return;
+        }
+        mInstances[i].mpEnd = last - 1;
+    }
+}
+
+extern "C" const float g_1481990;   // 0x01481990 rate threshold
+extern "C" const float g_1471064;   // 0x01471064 0.5f
+void F0e31b30(void*, unsigned int*, Variant*);          // 0x00e31b30 getter
+bool F0e31b70(void*, unsigned int*, int);               // 0x00e31b70 event
+typedef void (*AnimSetterFn)(EA::COM::IRefCount*, EA::Variant&, const EA::Variant&, const EA::Variant&, float);
+typedef void (*AnimGetterFn)(EA::COM::IRefCount*, EA::Variant&, EA::Variant&);
+typedef bool (*AnimEventFn)(EA::COM::IRefCount*, EA::Variant&, int);
+cAnimationObj SPUICreateObjectAnimation(EA::COM::IRefCount* obj, const EA::Variant& valueTo,
+        AnimSetterFn setter, AnimGetterFn getter, const cSPUIAnimator::cAnimationTimer& timer,
+        const EA::Variant& context, const EA::Variant& valueFrom, AnimEventFn event);   // 0x007f7740
+struct VariantCtor {
+    bool Construct(unsigned short type, unsigned short flags, const void* data, unsigned int size, unsigned int count);   // 0x0093dd80
+};
+
+static __forceinline cAnimationObj MakeArcAnimation(EA::COM::IRefCount* animRef, float cur, float target, float rate, RainbowInstance* inst)
+{
+    EA::Variant vCur;
+    vCur = cur;
+    EA::Variant vTarget;
+    vTarget = target;
+    EA::Variant vContext;
+    ((VariantCtor*)&vContext)->Construct(0x10, 0x20, inst, 0xa4, 0);
+    cAnimationObj anim = SPUICreateObjectAnimation(
+        animRef, vTarget, (AnimSetterFn)F0e320c0, (AnimGetterFn)F0e31b30,
+        SPUICreateAnimationTimerSmoothRamp(rate, g_1471064, g_1471064, 0.0f, 0.0f), vContext, vCur,
+        (AnimEventFn)F0e31b70);
+    return anim;
 }
 
 // @ 0x00e32250
-void cSPUISocialRainbow::Helper250(int i, int x, int y)
+// Starts (or, with bImmediate, only marks) the animation of side i's current arc towards its target.
+void cSPUISocialRainbow::Helper250(int i, bool bSecondary, bool bImmediate)
 {
-    g_helperSink = i + x + y;
+    RainbowInstance& inst = mInstances[i];
+    if (inst.mpBegin == inst.mpEnd)
+        return;
+    float cur = inst.mCurrent;
+    inst.mBase = cur;
+    float target = inst.mTarget;
+    RoundEntry* last = (RoundEntry*)inst.mpEnd - 1;
+    float rate = last->mRate;
+    if (g_1481990 > rate)
+        rate = (float)fabs(target - cur) * ((1.0f / last->mMinRate) / (mF40 - mF3c));
+    unsigned int id = (bSecondary ? 0x567c0de : 0x567c0c2) + i;
+    if (bImmediate) {
+        inst.mActive = 1;
+        return;
+    }
+    cAnimationObj anim = MakeArcAnimation((EA::COM::IRefCount*)mpAnimRef, cur, target, rate, &inst);
+    mAnimator.AddAnimation(anim, (EA::COM::IRefCount*)mpAnimRef, id);
 }
 
 // @ 0x00e32460
