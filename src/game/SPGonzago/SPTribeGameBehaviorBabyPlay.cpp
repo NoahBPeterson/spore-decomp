@@ -462,8 +462,12 @@ struct AchievementTable {
     void  FUN_00675770();                                // 0x00675770 clear
     void* FUN_00675b60(void* out, const void* key);      // 0x00675b60 lookup
 };
+struct AchievementAccessor {
+    char pad000[0x40];
+    AchievementTable mTable;                             // +0x40
+};
 struct AchievementController {
-    void* FUN_00675370();                                // 0x00675370 accessor (the table is at +0x40)
+    AchievementAccessor* FUN_00675370();                 // 0x00675370 accessor
     bool  FUN_00675e80(int id);                          // 0x00675e80 has
     void  FUN_00676e90(int id, int v);                   // 0x00676e90 AutoTest
 };
@@ -719,16 +723,15 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             ac.mField08 = 0;
             FUN_00d39360(0xd335362d, &ac);
 
-            void* acc = Achievements()->FUN_00675370();
-            AchievementTable* table = (AchievementTable*)((char*)acc + 0x40);
+            AchievementAccessor* acc = Achievements()->FUN_00675370();
             if (Achievements()->FUN_00675e80(0xe25acf0e))
             {
-                table->FUN_00675770();
+                acc->mTable.FUN_00675770();
                 return true;
             }
             unsigned key = *(unsigned*)ctx->mTarget.mp->SomeObj();
-            unsigned char found[0x40];
-            if (*((unsigned char*)table->FUN_00675b60(found, &key) + 8) == 1)
+            void* found[2];
+            if (*((unsigned char*)acc->mTable.FUN_00675b60(found, &key) + 8) == 1)
                 Achievements()->FUN_00676e90(0xe25acf0e, 1);
         }
         return true;
