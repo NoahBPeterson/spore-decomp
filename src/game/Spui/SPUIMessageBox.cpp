@@ -11,6 +11,10 @@ extern "C" char g_1418dd4[];
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
 #include "cSPUILayout.h"
+#include "EA/RectT.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
 #include <intrin.h>
 void UpdateMouseFocus(int);  // 0x00804f50
@@ -28,11 +32,13 @@ struct MsgBoxA {
     void* scalarDtor(u8 flags);
 };
 extern "C" void Dealloc(void*);
-struct Rect4 {
-  float left, top, right, bottom;
-  Rect4() {}
-  Rect4(const Rect4& o) : left(o.left), top(o.top), right(o.right), bottom(o.bottom) {}
+// copies member by member (a plain struct copy compiles to a different instruction order)
+struct Rect4 : EA::RectT<float> {
+  Rect4(const EA::RectT<float>& o) { mLeft = o.mLeft; mTop = o.mTop; mRight = o.mRight; mBottom = o.mBottom; }
 };
+using EA::UTFWin::IWindow;
+static const EA::COM::InterfaceId kIIDWinButton = static_cast<EA::COM::InterfaceId>(0x8ed27e7a);
+static const EA::COM::InterfaceId kIIDWinText = static_cast<EA::COM::InterfaceId>(0xf15f4bd);
 struct IBtn {                                  // IWinButton
   virtual void b0();
   virtual void b1();
@@ -55,74 +61,6 @@ struct IText {                                 // object returned by Cast(0xf15f
   virtual void t5();
   virtual void t6();
   virtual void SetFlagX(bool on);               // +0x1c
-};
-struct IWin {                                  // IWindow (vtable offsets from the card)
-  virtual void w0();
-  virtual void w1();
-  virtual void w2();
-  virtual IBtn* Cast(u32 typeID);                // +0x0c
-  virtual void w4();
-  virtual void w5();
-  virtual void w6();
-  virtual void w7();
-  virtual void w8();
-  virtual void w9();
-  virtual u32 GetFlags();                          // +0x28
-  virtual void w11();
-  virtual void w12();
-  virtual void w13();
-  virtual const Rect4* GetRealArea();              // +0x38
-  virtual void w15();
-  virtual void w16();
-  virtual void w17();
-  virtual void w18();
-  virtual void w19();
-  virtual void w20();
-  virtual void w21();
-  virtual void w22();
-  virtual void w23();
-  virtual void w24();
-  virtual void w25();
-  virtual void w26();
-  virtual void SetLayoutArea(const Rect4& r);      // +0x6c
-  virtual void SetLayoutLocation(float x, float y); // +0x70
-  virtual void SetLayoutSize(float w, float h);    // +0x74
-  virtual void w30();
-  virtual void SetFlag(u32 flag, bool on);         // +0x7c
-  virtual void SetCaption(const wchar_t* text);    // +0x80
-  virtual void w33();
-  virtual void w34();
-  virtual void w35();
-  virtual void Invalidate();                       // +0x90
-  virtual void Revalidate();                       // +0x94
-  virtual void w38();
-  virtual void w39();
-  virtual void w40();
-  virtual void w41();
-  virtual void w42();
-  virtual void w43();
-  virtual void w44();
-  virtual void w45();
-  virtual void w46();
-  virtual void w47();
-  virtual void w48();
-  virtual void w49();
-  virtual void w50();
-  virtual void w51();
-  virtual void w52();
-  virtual void w53();
-  virtual void w54();
-  virtual void w55();
-  virtual void w56();
-  virtual void w57();
-  virtual void w58();
-  virtual void w59();
-  virtual IWin* FindWindowByID(u32 id, bool recurse); // +0xf0
-  virtual void w61();
-  virtual void w62();
-  virtual void w63();
-  virtual void w64();
-  virtual void AddWinProc(void* proc);             // +0x104
 };
 struct ResourceKeyW {
   u32 instanceID, typeID, groupID;
@@ -200,8 +138,8 @@ ConfigMgr*  ConfigManagerW();                   // 0x0067dd30
 bool __cdecl GetPropertyAsTextW(PropList* pl, u32 id, cStr* out);        // 0x006a1360
 bool __cdecl GetPropertyAsKeyW(PropList* pl, u32 id, ResourceKeyW* out); // 0x006a1250
 bool __cdecl TryGetUIntPropertyW(PropList* pl, u32 id, u32* out);        // 0x00410370
-IBtn* __cdecl InterfaceCastButton(IWin* w);                              // 0x005ca960
-void __cdecl AnchorWindowToWindowW(IWin* a, IWin* b, int flags, int zero); // 0x00807340
+IBtn* __cdecl InterfaceCastButton(IWindow* w);                              // 0x005ca960
+void __cdecl AnchorWindowToWindowW(IWindow* a, IWindow* b, int flags, int zero); // 0x00807340
 static inline void ReadBoolProp(PropList* pl, u32 id, bool& out) {
   Prop* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 1) out = *p->GetBool();
@@ -210,17 +148,11 @@ static inline void ReadUIntProp(PropList* pl, u32 id, u32& out) {
   Prop* p;
   if (pl && pl->GetProperty(id, p) && p->mType == 10) out = *p->GetUInt();
 }
-struct cSPUILayoutW {
-    char pad_00[0x0c];
-    IWin* FindWindowByID(u32 id, bool recurse);   // 0x008105b0 (thiscall, ret 8)
-    bool Init(const ResourceKeyW& key, bool b, u32 flags);   // 0x008120d0 (thiscall, ret 0xc)
-};
 static inline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
-static inline IWin* FindButtonWin(cSPUILayoutW* l, u32 index) { return l->FindWindowByID(index + 0x5107b17, true); }
+static inline IWindow* FindButtonWin(cSPUILayout* l, u32 index) { return l->FindWindowByID(index + 0x5107b17, true); }
 struct cSPUIMessageBoxW {
     char         pad_00[0x0c];
-    cSPUILayoutW mLayout;                          // +0x0c
-    char         pad_18[0x24 - 0x18];
+    cSPUILayout  mLayout;                          // +0x0c
     u32          m24;                              // +0x24
     u32          m28;                              // +0x28
     bool         b2c;                              // +0x2c
@@ -362,42 +294,42 @@ CalloutMessageBox* CalloutMessageBox::ctor816cb0(int cb)
 float cSPUIMessageBoxW::AutoSizeButtons()
 {
     float result = 0.0f;
-    cSPUILayoutW* layout = &mLayout;
-    IWin* w1 = layout->FindWindowByID(0x5107b17, true);
+    cSPUILayout* layout = &mLayout;
+    IWindow* w1 = layout->FindWindowByID(0x5107b17, true);
     if (w1 && (w1->GetFlags() & 1)) {
-        IBtn* btn = w1->Cast(0x8ed27e7a);
+        IBtn* btn = static_cast<IBtn*>(w1->AsInterface(kIIDWinButton));
         if (btn) btn->SizeToCaption(0);
     }
-    IWin* w2 = layout->FindWindowByID(0x5107b18, true);
+    IWindow* w2 = layout->FindWindowByID(0x5107b18, true);
     if (w1 && w2 && (w2->GetFlags() & 1)) {
-        IBtn* btn = w2->Cast(0x8ed27e7a);
+        IBtn* btn = static_cast<IBtn*>(w2->AsInterface(kIIDWinButton));
         if (btn) {
             btn->SizeToCaption(0);
-            w2->SetLayoutLocation(w1->GetRealArea()->right, w2->GetRealArea()->top);
+            w2->SetPhysicalPosition(w1->GetPhysicalArea().mRight, w2->GetPhysicalArea().mTop);
         }
     }
-    IWin* w3 = layout->FindWindowByID(0x5107b1a, true);
+    IWindow* w3 = layout->FindWindowByID(0x5107b1a, true);
     if (w3 && (w3->GetFlags() & 1)) {
-        IBtn* btn = w3->Cast(0x8ed27e7a);
+        IBtn* btn = static_cast<IBtn*>(w3->AsInterface(kIIDWinButton));
         if (btn) {
-            float oldRight = w3->GetRealArea()->right;
+            float oldRight = w3->GetPhysicalArea().mRight;
             btn->SizeToCaption(0);
-            const Rect4* r = w3->GetRealArea();
-            w3->SetLayoutLocation(r->left - (r->right - oldRight), r->top);
+            const EA::RectT<float>* r = &w3->GetPhysicalArea();
+            w3->SetPhysicalPosition(r->mLeft - (r->mRight - oldRight), r->mTop);
         }
     }
-    IWin* w4 = layout->FindWindowByID(0x5107b19, true);
+    IWindow* w4 = layout->FindWindowByID(0x5107b19, true);
     if (w3 && w4 && (w4->GetFlags() & 1)) {
-        IBtn* btn = w4->Cast(0x8ed27e7a);
+        IBtn* btn = static_cast<IBtn*>(w4->AsInterface(kIIDWinButton));
         if (btn) {
             btn->SizeToCaption(0);
-            const Rect4* r = w4->GetRealArea();
-            float width = r->right - r->left;
-            w4->SetLayoutLocation(w3->GetRealArea()->left - width, r->top);
+            const EA::RectT<float>* r = &w4->GetPhysicalArea();
+            float width = r->mRight - r->mLeft;
+            w4->SetPhysicalPosition(w3->GetPhysicalArea().mLeft - width, r->mTop);
         }
     }
-    IWin* leftMost = 0;
-    IWin* rightMost = 0;
+    IWindow* leftMost = 0;
+    IWindow* rightMost = 0;
     if (w2 && (w2->GetFlags() & 1))
         leftMost = w2;
     else if (w1 && (w1->GetFlags() & 1))
@@ -407,7 +339,7 @@ float cSPUIMessageBoxW::AutoSizeButtons()
     else if (w3 && (w3->GetFlags() & 1))
         rightMost = w3;
     if (leftMost && rightMost) {
-        result = MaxF(0.0f, leftMost->GetRealArea()->right - rightMost->GetRealArea()->left);
+        result = MaxF(0.0f, leftMost->GetPhysicalArea().mRight - rightMost->GetPhysicalArea().mLeft);
     }
     return result;
 }
@@ -448,30 +380,30 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
       ReadUIntProp(props.mp, 0x615a45e, m6c);
       bool haveKey = GetPropertyAsKeyW(props.mp, 0x61594ab, &m60);
       if (haveKey)
-        ok = mLayout.Init(ResourceKeyW(m60.instanceID, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
+        ok = mLayout.Init(EA::ResourceMan::Key(m60.instanceID, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
       else
-        ok = mLayout.Init(ResourceKeyW(0x798ed839, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
-      cSPUILayoutW* layout = &mLayout;
+        ok = mLayout.Init(EA::ResourceMan::Key(0x798ed839, 0x510a95b, 0x40464100), b5c, 0x5b598f7);
+      cSPUILayout* layout = &mLayout;
       if (ok) {
-        IWin* dlg = layout->FindWindowByID(0x6318e78, true);
+        IWindow* dlg = layout->FindWindowByID(0x6318e78, true);
         if (dlg) {
-          dlg->AddWinProc(this);
+          dlg->AddProc(reinterpret_cast<EA::UTFWin::IWinProc*>(this));
           float extra = 0.0f;
           if (b2c) {
-            IWin* w = layout->FindWindowByID(0xfffffff1, true);
+            IWindow* w = layout->FindWindowByID(0xfffffff1, true);
             if (w) w->SetFlag(1, true);
           } else {
             for (int id = 0x5107b17; id <= 0x5107b1a; ++id) SetButtonTextFromProperty(id, props.mp);
             extra = AutoSizeButtons();
             u32 idx = 0;
             if (TryGetUIntPropertyW(props.mp, 0x510a385, &idx)) {
-              IWin* w = FindButtonWin(layout, idx);
+              IWindow* w = FindButtonWin(layout, idx);
               if (w) {
                 IBtn* btn = InterfaceCastButton(w);
                 if (btn) btn->SetButtonStateFlag(4, true);
               }
             }
-            IWin* w;
+            IWindow* w;
             bool good = false;
             if (TryGetUIntPropertyW(props.mp, 0x55a7c85, &m24)) {
               u32 id = m24 + 0x5107b17;
@@ -487,28 +419,28 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             }
             if (!good) m28 = 0xffffffff;
           }
-          IWin* label = layout->FindWindowByID(0x1510d08, true);
+          IWindow* label = layout->FindWindowByID(0x1510d08, true);
           if (label) {
-            Rect4 rc = *label->GetRealArea();
-            label->SetCaption(s2.GetText());
-            ((IText*)label->Cast(0xf15f4bd))->SetFlagX(true);
-            const Rect4* now = label->GetRealArea();
-            float height = now->bottom - now->top;
-            float wdt = rc.right - rc.left;
+            Rect4 rc = label->GetPhysicalArea();
+            label->SetText(s2.GetText());
+            static_cast<IText*>(label->AsInterface(kIIDWinText))->SetFlagX(true);
+            const EA::RectT<float>* now = &label->GetPhysicalArea();
+            float height = now->mBottom - now->mTop;
+            float wdt = rc.mRight - rc.mLeft;
             wdt += extra;
-            rc.right = wdt + rc.left;
-            rc.bottom = rc.top + height;
-            label->SetLayoutArea(rc);
-            dlg->SetLayoutSize(rc.right - rc.left, rc.bottom - rc.top);
-            dlg->Revalidate();
+            rc.mRight = wdt + rc.mLeft;
+            rc.mBottom = rc.mTop + height;
+            label->SetPhysicalArea(rc);
+            dlg->SetPhysicalSize(rc.mRight - rc.mLeft, rc.mBottom - rc.mTop);
+            dlg->InvalidateLayout();
             dlg->Invalidate();
             AnchorWindowToWindowW(dlg, label, 0x300, 0);
           }
           if (hasText) {
-            IWin* title = dlg->FindWindowByID(0x1510d07, true);
+            IWindow* title = dlg->GetChild(0x1510d07, true);
             if (title) {
-              title->SetCaption(s1.GetText());
-              IWin* w = layout->FindWindowByID(0x511f230, true);
+              title->SetText(s1.GetText());
+              IWindow* w = layout->FindWindowByID(0x511f230, true);
               if (w) w->SetFlag(1, true);
             }
           }
