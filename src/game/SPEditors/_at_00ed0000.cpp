@@ -936,14 +936,7 @@ void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
-extern char g_15ad328[];               // 0x015ad328  strategy object
 struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
-struct ModeObj14 {
-    bool FUN_00ed4840();   // 0x00ed4840
-    bool FUN_00ed48b0();   // 0x00ed48b0
-    void FUN_00ed9c20();   // 0x00ed9c20
-    void FUN_00ed9c60();   // 0x00ed9c60
-};
 struct PaletteItem14 { void* GetPriority() const; };   // 0x00641770
 struct PriorityUpdate14 { void Update(); };            // 0x00ee9260
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
@@ -981,8 +974,8 @@ typedef void* (__thiscall *FnPIII)(void*, int, int, int);
 typedef int   (__thiscall *FnII)(void*, int, int);
 extern uint8_t g_bEditorMode;          // 0x016065f8
 struct ModeObj {
-    char FUN_00ed4840();           // 0x00ed4840
-    char FUN_00ed48b0();           // 0x00ed48b0
+    bool FUN_00ed4840();           // 0x00ed4840
+    bool FUN_00ed48b0();           // 0x00ed48b0
     void FUN_00ed9c20();           // 0x00ed9c20
     void FUN_00ed9c60();           // 0x00ed9c60
 };
@@ -3211,15 +3204,15 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         ((InputStrategy*)self)->FUN_00ed9bd0();
         return true;
     case 0x24ce123:
-        if (g == g_15ad328)
+        if (g == (char*)&g_15ad328)
             ScenarioTutorials_ReleaseInput();
         return true;
     case 0x24ce124:
-        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
-            ((DevUI14*)g_15ad328)->RefreshGrids(0x24ce124, data);
+        if ((HasActiveModalWindow() == 0) && (g == (char*)&g_15ad328))
+            g_15ad328.RefreshGrids(0x24ce124, data);
         return true;
     case 0x411e1e8d:
-        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
+        if ((HasActiveModalWindow() == 0) && (g == (char*)&g_15ad328))
             ScenarioTutorials_CaptureInput();
         return true;
     case 0x7561116:
@@ -3229,18 +3222,18 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0xc9d86390:
         if (allow) {
-            if (((ModeObj14*)g_modeObj)->FUN_00ed4840()) {
+            if (g_modeObj.FUN_00ed4840()) {
                 cSPUISpace_KillSetiEffects(0x5416f867u, GetRecorderState_s00ed_af10());
-                ((ModeObj14*)g_modeObj)->FUN_00ed9c20();
+                g_modeObj.FUN_00ed9c20();
                 ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
             }
         }
         return true;
     case 0xc9d86391:
         if (allow) {
-            if (((ModeObj14*)g_modeObj)->FUN_00ed48b0()) {
+            if (g_modeObj.FUN_00ed48b0()) {
                 cSPUISpace_KillSetiEffects(0x370d9c35u, GetRecorderState_s00ed_af10());
-                ((ModeObj14*)g_modeObj)->FUN_00ed9c60();
+                g_modeObj.FUN_00ed9c60();
                 ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
             }
         }
@@ -3580,7 +3573,7 @@ void ActsBarUI::FUN_00edb4c0(int* level)
     cString prompt(0x21851ebe, 0x7312e6e, 0);
     ((cSPEditorNamingBase*)self)->SetPrompt(prompt.c_str());
     char* layout = *(char**)(self + 0x18);
-    char* w = layout ? (char*)cSPUILayout_FindWindowByID(layout, 0x730f688, 1) : 0;
+    char* w = layout ? (char*)((cSPUILayout*)layout)->FindWindowByID(0x730f688, true) : 0;
     char* menu = w ? (char*)(*(FnPI)(*(void**)(*(char**)w + 0xc)))(w, 0x4c058d5) : 0;
     if (menu) {
         (*(FnVP)(*(void**)(*(char**)(menu + 4) + 0x104)))(menu + 4, self);
@@ -3596,8 +3589,8 @@ void ActsBarUI::FUN_00edb4c0(int* level)
             const ActsEntry* e = (const ActsEntry*)((const char*)g_acts + off);
             cString c;
             const wchar_t* text = 0;
-            if (g_acts[i].b) {
-                c.Load(g_acts[i].b, g_acts[i].c, 0);
+            if (e->b) {
+                c.Load(e->b, e->c, 0);
                 text = c.c_str();
             }
             int* item = (int*)((PopupMenu14*)menu)->AddMenuItem(tmpl, 0, text, true);
