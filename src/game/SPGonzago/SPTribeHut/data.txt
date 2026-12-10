@@ -4,3 +4,4 @@
 0157c4fc gHitSpherePropDesc
 0157c3d0 gTribePropDesc
 0157c40c gUndamagedModelPropDesc
+01486110 kHitGridWeight
