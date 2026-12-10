@@ -7,9 +7,6 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
-struct SortKeyLess;
-struct SortKeyObj;
-void PartialSortKeyLT_006df530(SortKeyObj**, SortKeyObj**, SortKeyObj**, SortKeyLess);  // 0x006df530
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 struct ClusterVec2 {
@@ -707,6 +704,7 @@ SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj
 void MakeHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df0e0
 void AdjustHeapKeyLT_006df530(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyLess cmp);          // 0x6de9f0
 void SortHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df120
+void PartialSortKeyLT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare);
 
 // @ 0x006df530
 void PartialSortKeyLT_006df530(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, SortKeyLess compare)
@@ -776,7 +774,7 @@ void QuickSortImplKeyLT(SortKeyObj** first, SortKeyObj** last, int kRecursionCou
         last = position;
     }
     if (kRecursionCount == 0)
-        PartialSortKeyLT_006df530(first, last, last, compare);
+        PartialSortKeyLT(first, last, last, compare);
 }
 
 // @ 0x006df8f0

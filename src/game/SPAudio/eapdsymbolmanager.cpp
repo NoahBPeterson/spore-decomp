@@ -18,9 +18,6 @@
 #include <math.h>
 #include <new>
 #include <string.h>
-void AudioSetEvent10(void*, int);  // 0x009fbcf0
-void AudioSetEvent1(void*, int);  // 0x009fbd50
-void FUN_00e82690(int, float);  // 0x00e82690
 
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
@@ -406,8 +403,10 @@ void PlayFootstep(void* manager, nSPCreatureAnim::creature_instance_data* creatu
                   nSPCreatureAnim::creature_body_instance_data* body, float volume); // 0x009a6a00
 bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
+void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance);           // 0x009fbd50
 void AudioSetEvent5(EA::Swarm::cIVisualEffect* event, const void* value);           // 0x009fbd30
 void AudioSetEvent9(EA::Swarm::cIVisualEffect* event, const float* value);          // 0x009fbcd0
+void AudioSetEvent10(EA::Swarm::cIVisualEffect* event, float value);                // 0x009fbcf0
 unsigned int PlaySound(const char* name, nSPCreatureAnim::creature_instance_data* creature,
                        int soundId, const float* pos, char a, uint32_t b, float volume); // 0x009a5090
 void QuaternionToMatrix(float* out, const float* quat);                             // 0x009a46a0
@@ -416,6 +415,7 @@ static inline checkerlib::vector_3 operator*(float s, const checkerlib::vector_3
 {
     return checkerlib::vector_3(s * v.x, s * v.y, s * v.z);
 }
+void DispatchRawFloatEvent(int effectId, float value);                              // 0x00e82690
 IMessageServer* GetMessageServer();                                                 // 0x0067dcc0
 
 uint32_t EapdPrimeBelow(uint32_t n);                                                // 0x00921340
@@ -548,7 +548,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
     }
 
     case 6: {
-        FUN_00e82690(effectId, nSPCreatureAnim::GetEventDataAsFloat(
+        DispatchRawFloatEvent(effectId, nSPCreatureAnim::GetEventDataAsFloat(
             eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx));
         return;
     }

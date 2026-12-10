@@ -61,7 +61,6 @@ using SP::cPropertyList;
 #include "rw/math/vpu/Vector4.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
-int __fastcall F52df0(void*);  // 0x00d52df0
 using rw::math::vpu::Vector4;
 using SP::cGameData;
 
@@ -1412,6 +1411,7 @@ float __cdecl FUN_00b7f190(void* self, void* out, void* pos); // 0x00b7f190 Buil
 void* __cdecl FUN_00b81780(void* self, void* out, void* pos, void* , void* ); // 0x00b81780 MakeRandomWorldPosition
 float __cdecl FUN_00b82970(void* self, void* pos);  // 0x00b82970 cPlanetModel::SnapB
 void* PosseSim_Instance();  // 0x00d539d0 SP::cPosseSimulator::Instance
+s32   __cdecl FUN_00d52df0(void* self);           // 0x00d52df0 posse max-eggs
 float __cdecl FUN_007dcb00(float* out, float* a, float* b); // 0x007dcb00 mat3 mul
 float __cdecl FUN_0059aed0(void* a, void* b, void* c);      // 0x0059aed0 mat4 mul
 void* __cdecl FUN_00c87660(void* self);           // 0x00c87660 cSPSpaceInventoryItem ctor
@@ -4299,7 +4299,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   }
   if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
 
-  s32 adv = F52df0(PosseSim_Instance());
+  s32 adv = FUN_00d52df0(PosseSim_Instance());
   s32 total = adv + 1;
   FUN_00c6e710(p, 0, (u32)total);
 

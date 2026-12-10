@@ -17,7 +17,6 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
-void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
@@ -181,6 +180,7 @@ void __cdecl PositionRollover(ISpatial* object, const Rectangle& area, float* x,
 int  __cdecl GetRecorderState();                                  // 0x00435E90
 void __cdecl PlayAudio(uint32_t id, int state);                   // 0x00435ED0
 bool __cdecl IsPieMenuWindow(struct IWindow* window);             // 0x00B7C870
+void __cdecl HideUTFMenu(int hide);                               // 0x00B7C810
 struct IWindow {
     /* 00h */ virtual int AddRef();
     /* 04h */ virtual int Release();
@@ -1043,7 +1043,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
         if (root && !root->IsAncestorOf(focus))
             HideCityRollover();
         if (!IsPieMenuWindow(focus))
-            cSPPieMenu_HideUTFMenu(1);
+            HideUTFMenu(1);
     }
     cCursorManager* cursorMgr = CursorManager();
     if (cursorMgr)

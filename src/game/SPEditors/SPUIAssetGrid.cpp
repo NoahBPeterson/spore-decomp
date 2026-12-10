@@ -20,10 +20,6 @@
 #include <new>
 #include "EA/COM/IRefCount.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
-int GetGlobal_15f9f40();  // 0x006573e0
-int FindIndex0066a5c0(int);  // 0x0066a5c0
-unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
-void UpdateMouseFocus(int);  // 0x00804f50
 using EA::COM::IRefCount;
 inline void* __cdecl operator new(size_t, void* p) { return p; }   // placement new (restore: the <new> suite is hidden by the guard)
 
@@ -1179,12 +1175,14 @@ extern IAppSystem* __cdecl GetAppSystem();                               // 0x00
 // ---- items of slice s0064eb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0066a800(int);  // AssetViewAt(index)
 extern uint32_t g_140042c;
+extern "C" int FUN_0066a5c0(uint32_t value);
 struct FeedFilterStub {
     char AllHaveAssets(unsigned mode);           // 0x00661b10
 };
 struct ModeViewGetter {
     void* Get(bool listMode);                    // 0x0065f810
 };
+extern "C" unsigned int FUN_004bb860(unsigned int key);
 namespace EA {
 template <typename T>
 class AutoRefCount_s0064_eb60 { public:
@@ -1341,6 +1339,7 @@ struct FixedPtrVec {
 };
 void SporepediaVecClear();  // 0x0065aeb0
 extern "C" void  Messaging_RemoveHandler(void*, void*, void*, void*, void*);  // 0x00571db0
+extern "C" void  SPUIHelpers_UpdateMouseFocus(int);    // 0x00804f50
 struct EntryView_s0065_35b0 : EntryPrimary, IRefCount {};
 struct EntryData_s0065_35b0 : IRefCount {};
 template <typename T>
@@ -2093,13 +2092,13 @@ void SP::cSPUIAssetGrid_s0064_eb60::UpdateAll()
         }
     }
 
-    int idx = FindIndex0066a5c0(f1.mValue);
+    int idx = FUN_0066a5c0(f1.mValue);
     if (idx == 0x18 || !f1.mFlags[idx]) {
-        idx = FindIndex0066a5c0(f2.mValue);
+        idx = FUN_0066a5c0(f2.mValue);
         extra = f2.mExtra;
     }
     if (idx == 0x18 || !f1.mFlags[idx]) {
-        idx = FindIndex0066a5c0(f3.mValue);
+        idx = FUN_0066a5c0(f3.mValue);
         extra = f3.mExtra;
     }
     if (m1a4 != idx || m1a0 == 0x18 || !f1.mFlags[m1a0])
@@ -2335,6 +2334,7 @@ void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, 
 // ---- items of slice s0064fa20 (scrolling, pending card, message handling) begin
 struct PropertyHolder;
 float GetPropertyFloat(PropertyHolder* props, int key, float def);       // 0x004e1c70 SP::GetPropertyT<float>
+extern "C" int FUN_006573e0();                                            // 0x006573e0
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                 // 0x00435ed0
 void  SporepediaVecSetSize(int n);                                       // 0x0065aed0
 extern "C" char g_13ff800[];   // 0x013ff800
@@ -2681,7 +2681,7 @@ bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
                 float d = mfScrollActual - mfCellSpacingY;
                 view->SetPos(0.0f, d > 0.0f ? d : 0.0f, false);
             }
-            if (GetGlobal_15f9f40() > total)
+            if (FUN_006573e0() > total)
                 FUN_64fc40();
         }
     }
@@ -2833,7 +2833,7 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
             pct = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xfd92843d, 0.8f);
         mfScrollTarget = SseClamp(mfScrollTarget - (float)(int)m->mIndex * pct, 0.0f, mfScrollMax);
         mbMouseFocusSet = true;
-        UpdateMouseFocus(1);
+        SPUIHelpers_UpdateMouseFocus(1);
         return true;
     }
     return false;
@@ -3713,7 +3713,7 @@ char cSPUIAssetGrid_s0065_35b0::HandleMessage(int wparam, unsigned lparam)
                 offset = *(float*)(s + 0x188);
             *(float*)(s + 0x180) = offset;
             s[0x190] = 1;
-            UpdateMouseFocus(1);
+            SPUIHelpers_UpdateMouseFocus(1);
             return 1;
         }
         if (wparam == 0x25 || wparam == 0x26 || wparam == 0x27 || wparam == 0x28) {
@@ -4214,7 +4214,7 @@ void cSPUIAssetGrid_s0065_4730::ScrollTo(void* item)
         v = mMaxScroll;
     mScroll = v;
     mFocusFlag = true;
-    UpdateMouseFocus(1);
+    SPUIHelpers_UpdateMouseFocus(1);
 }
 
 // @ 0x00654f50

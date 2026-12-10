@@ -30,13 +30,6 @@ extern "C" char g_148f598[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
-void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
-void TerrainDrawDestroy(void*);  // 0x00f672b0
-int TruncFloat_684be0(float);  // 0x00684be0
-void DestroyIndexBufferEntry(void*);  // 0x00762a30
-void DestroyVertexBufferEntry(void*);  // 0x00762a00
-float SseClamp01(float);  // 0x005a6e00
-void* FUN_00761840(int);  // 0x00761840
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::Random::RandomLinearCongruential;
@@ -48,6 +41,7 @@ extern "C" void* __cdecl operator_new(int size, const char* file, int line, int 
                                       const char* name, int line2);  // 0x00f473a0
 extern "C" void  __cdecl EA_MsgRemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 extern "C" void  __fastcall FUN_00f674c0(void* self);               // 0x00f674c0 (ecx=this, no args)
+extern "C" void  __cdecl FUN_00f672b0(void* p);                     // 0x00f672b0
 extern "C" void  __fastcall cViewer_dtor(void* self);               // 0x007c4000
 extern const char kAllocFile[];      // 0x013f09b4  "Simulator"
 extern const char kAllocFile2[];     // 0x013ebb38
@@ -82,6 +76,7 @@ struct ShaderTable {
     ShaderIds* s50;                   // +0x50
 };
 ShaderTable* __cdecl GetShaderTable();    // 0x00f48a60
+void __cdecl SetShaderConst(int slot, const void* data, int zero);   // 0x00777ae0
 struct Binding {
     uint32_t m0, m4, m8, mc;
     Binding(uint32_t shader, int index, uint32_t value);
@@ -709,8 +704,10 @@ Quaternion QuaternionFromDirections(const Vector3_s00f4_c300& from, const Vector
 Quaternion Slerp(const Quaternion& a, const Quaternion& b, float t);    // 0x005b26f0
 extern const Quaternion kQuaternionIdentity;                            // 0x015b0a48
 const float& Min(const float& a, const float& b);   // 0x0059c010
+float Clamp01(float v);                             // 0x005a6e00
 float Clamp(float v, float lo, float hi);           // 0x0059ab50
 float Abs(float v);                                 // 0x00571ce0
+int   FloatToInt(float v);                          // 0x00684be0 (truncate)
 int   RoundToInt(float v);                          // 0x005e4d30 (cvtss2si)
 RandomLinearCongruential* GetRandom();              // 0x007dad70
 struct cTerrainEditor_s00f4_c300 {
@@ -858,7 +855,7 @@ __forceinline float CurveValue(const FloatVector_s00f4_c300& curve, float t)
     if (n == 0)
         return curve[0];
     t *= n;
-    int index = TruncFloat_684be0(t);
+    int index = FloatToInt(t);
     t -= index;
     if (t > 0.0f) {
         const float& lo2 = curve[index];
@@ -928,7 +925,10 @@ extern SP::cIndexBuffer* g_indexBufferSmall_s00f6_6050;              // 0x016C96
 void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, int format,
                                  int usage, int flags);          // 0x00762C60
 void* __cdecl CreateMeshBuffers(void* texture, int count, int a, int b);  // 0x00762B70
+void  __cdecl ReleaseRenderBuffer(void* buffer);                 // 0x00762A30
+void  __cdecl ReleaseMeshBuffer(void* buffer);                   // 0x00762A00
 void* __cdecl LoadTexture(const void* desc);                     // 0x007C3AF0
+void* __cdecl SP_CreateMesh(int a);                              // 0x00761840
 // ---- items of slice s00f66050 end
 
 // ---- items of slice s00f66f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -980,6 +980,7 @@ struct TempExtract {
     char Build(int size);   // 0x00f67360
     void Destroy();         // 0x00f674c0
 };
+void* __cdecl ShaderGet(unsigned a, unsigned b, unsigned c);        // 0x00777ae0
 void* __cdecl TerrainEditorGet();                                   // 0x00f48a60
 struct RasterState {
     unsigned mData[4];              // +0x00 .. +0x0f
@@ -1046,6 +1047,7 @@ struct FaceVertex { float f0, y, z, f0c, f10, f14, f18; };   // 0x1c
 struct FaceOrIdx { int count; int* data; };                  // the original keeps a raw union here
 struct Face { int count; FaceVertex v[16]; };                // 0x1c4
 struct FaceVec { Face* mpBegin; Face* mpEnd; };
+void __cdecl FUN_00777ae0(int slot, const void* data, int zero);            // 0x00777ae0
 int  __stdcall FUN_00f67770(u32 a, int* b);                                 // 0x00f67770
 extern const u8    T_148f608[]; // 0x0148f608 texture-axis table
 namespace SP {
@@ -1487,7 +1489,7 @@ void cTerrainBrushEffect_s00f4_c300::ApplyEffect(float dt, float, cComponentStat
         if (mUserSizeParm != 9999.0f)
             size = mUserSizeParm;
         float spacingVal = mSpacingVaryVal *
-                        CurveValue(mDesc->mSpacingCurve, SseClamp01(accumTime2 * mInvLifetime));
+                        CurveValue(mDesc->mSpacingCurve, Clamp01(accumTime2 * mInvLifetime));
         float spacingDistance = size * spacingVal * mSize;
         if (mDistTraveled + travel >= spacingDistance) {
             nImprints = RoundToInt((mDistTraveled + travel) / spacingDistance);
@@ -1606,7 +1608,7 @@ void SP::cDistCellMesh::Init(const void* desc, int indexCount, int numCells)
     mBuffer = (SP::cMeshBuffer*)CreateMeshBuffers(mTexture, mIndexCount, 1, 0);
     mDynamicBuffer = numCells ? CreateRenderBuffer(&g_renderDevice, numCells, numCells,
                                                    0x208, 4, 0) : 0;
-    mMesh = FUN_00761840(1);
+    mMesh = SP_CreateMesh(1);
 }
 
 // @ 0x00f66e70
@@ -1617,18 +1619,18 @@ SP::cDistCellMesh::~cDistCellMesh()
         mMesh = 0;
     }
     if (mDynamicBuffer) {
-        DestroyIndexBufferEntry(mDynamicBuffer);
+        ReleaseRenderBuffer(mDynamicBuffer);
         mDynamicBuffer = 0;
     }
     if (mBuffer) {
-        DestroyVertexBufferEntry(mBuffer);
+        ReleaseMeshBuffer(mBuffer);
         mBuffer = 0;
     }
     mTexture = 0;
     if (--g_meshRefCount == 0) {
-        DestroyIndexBufferEntry(g_indexBufferSmall_s00f6_6050);
+        ReleaseRenderBuffer(g_indexBufferSmall_s00f6_6050);
         g_indexBufferSmall_s00f6_6050 = 0;
-        DestroyIndexBufferEntry(g_indexBufferLarge_s00f6_6050);
+        ReleaseRenderBuffer(g_indexBufferLarge_s00f6_6050);
         g_indexBufferLarge_s00f6_6050 = 0;
     }
 }
@@ -1838,7 +1840,7 @@ void TerrainFace::Draw(int slot, void* a3)
 {
     char* p = (char*)this;
     RasterState raster;       // rw::graphics::RasterState on the stack (0x10 bytes)
-    FUN_00777ae0(0x201, 0, 0);
+    ShaderGet(0x201, 0, 0);
     void* e = TerrainEditorGet();
     void* u = *(void**)(*(char**)((char*)e + 0x28) + 4);
     raster.Construct(u, 0, *(void**)(p + 0x20 + slot * 4));
@@ -2807,8 +2809,8 @@ bool Compositor::Draw(Source* src, const uint32_t* raster, int a3, Rect r, float
     void* out = 0;
     if (!mBatch->Alloc(&out, 0x18, 4, 0))
         return false;
-    FUN_00777ae0(0x242, cb0, 0);
-    FUN_00777ae0(0x201, 0, 0);
+    SetShaderConst(0x242, cb0, 0);
+    SetShaderConst(0x201, 0, 0);
     memset(out, 0, 0x60);
     *(Vec3*)out = Vec3(r.x0, 1.0f - r.y1, 1.0f);
     *(Vec3*)((char*)out + 0x18) = Vec3(r.x1, 1.0f - r.y1, 1.0f);
@@ -2822,7 +2824,7 @@ bool Compositor::Draw(Source* src, const uint32_t* raster, int a3, Rect r, float
             return false;
         mViewer->Finish();
     }
-    FUN_00777ae0(0x242, 0, 0);
+    SetShaderConst(0x242, 0, 0);
 
     {
         shader = GetShaderTable()->table[11]->id;
@@ -2831,8 +2833,8 @@ bool Compositor::Draw(Source* src, const uint32_t* raster, int a3, Rect r, float
             Vec4 tmp;
             cb1 = *d->Query1(&tmp);
         }
-        FUN_00777ae0(0x242, cb0, 0);
-        FUN_00777ae0(0x250, &cb1, 0);
+        SetShaderConst(0x242, cb0, 0);
+        SetShaderConst(0x250, &cb1, 0);
         mViewer->SetRaster(raster, 1);
         if (mViewer->Update()) {
             Binding b0(shader, 0, src->TexA(a3));
@@ -2841,8 +2843,8 @@ bool Compositor::Draw(Source* src, const uint32_t* raster, int a3, Rect r, float
                 return false;
             mViewer->Finish();
         }
-        FUN_00777ae0(0x242, 0, 0);
-        FUN_00777ae0(0x250, 0, 0);
+        SetShaderConst(0x242, 0, 0);
+        SetShaderConst(0x250, 0, 0);
     }
 
     {
@@ -2852,8 +2854,8 @@ bool Compositor::Draw(Source* src, const uint32_t* raster, int a3, Rect r, float
             Vec4 tmp;
             cb2 = *d->Query2(&tmp);
         }
-        FUN_00777ae0(0x242, cb0, 0);
-        FUN_00777ae0(0x251, &cb2, 0);
+        SetShaderConst(0x242, cb0, 0);
+        SetShaderConst(0x251, &cb2, 0);
         mViewer->SetRaster(raster, 1);
         if (mViewer->Update()) {
             Binding b0(shader, 0, src->TexB(a3));
@@ -2864,8 +2866,8 @@ bool Compositor::Draw(Source* src, const uint32_t* raster, int a3, Rect r, float
             mBatch->Flush();
             mViewer->Finish();
         }
-        FUN_00777ae0(0x242, 0, 0);
-        FUN_00777ae0(0x251, 0, 0);
+        SetShaderConst(0x242, 0, 0);
+        SetShaderConst(0x251, 0, 0);
     }
     return true;
 }
@@ -3094,11 +3096,11 @@ void QuadMgr::Destroy()
     gQuadNodeList.FreeAll();
     gQuadNodeList.mpNext = &gQuadNodeList;
     gQuadNodeList.mpPrev = &gQuadNodeList;
-    TerrainDrawDestroy(mp200);
+    FUN_00f672b0(mp200);
     mp200 = 0;
-    TerrainDrawDestroy(mp204);
+    FUN_00f672b0(mp204);
     mp204 = 0;
-    TerrainDrawDestroy(mp208);
+    FUN_00f672b0(mp208);
     mp208 = 0;
 }
 

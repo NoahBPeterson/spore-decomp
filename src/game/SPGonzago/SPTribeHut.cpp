@@ -27,9 +27,6 @@ int Info_AddOffset(void* p);  // 0x00692ca0
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
-void __stdcall F8e720(int);  // 0x00c8e720
-namespace SP { class cRelationshipManager; }
-namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
@@ -844,10 +841,12 @@ static const void* const kCitizenKey = (const void*)0x018eb4b7;
 void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
                                   void* pSource, int nType, void* pArg4,
                                   void* pArg5);      // 00bfcdd0
+void        FUN_00c8e720(int nId);                                   // 00c8e720
 void*       FUN_00b26930(void* pNoun);                               // 00b26930
 bool        FUN_00ae3d40(void* pObj);                                // 00ae3d40
 void*       EffectsManager();                                        // 0067ddd0
 void*       MessageServer();                                         // 0067dcc0
+void*       RelationshipManager();                                   // 00b3d2c0
 void*       FUN_00ac80d0(void* pObj, const void* pKey);               // 00ac80d0
 void*       FUN_00bc8000(uint32_t nKey, void* pArg);                  // 00bc8000
 void*       FUN_00bc8400(void* pThis);                                // 00bc8400
@@ -1140,9 +1139,9 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             // The hut is still standing: log the hit and let the citizens react.
             if (nSource != -1)
             {
-                F8e720(nSource);
+                FUN_00c8e720(nSource);
                 const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf04u, 1.0f);
-                ((cRelationshipManager*)SP::RelationshipManager())
+                ((cRelationshipManager*)RelationshipManager())
                     ->RecordEvent(nEvent, nSource, 0x530cf04u, 1.0f);
             }
 
@@ -1225,7 +1224,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         if (nSource != -1)
         {
             const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf05u, 1.0f);
-            ((cRelationshipManager*)SP::RelationshipManager())
+            ((cRelationshipManager*)RelationshipManager())
                 ->RecordEvent(nEvent, nSource, 0x530cf05u, 1.0f);
         }
 

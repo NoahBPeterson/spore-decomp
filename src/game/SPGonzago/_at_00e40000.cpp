@@ -25,8 +25,6 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
-float SseClamp01(float);  // 0x005a6e00
-void SetGlobalProperty(int, float);  // 0x005ca880
 using SP::cString;
 using EA::UTFWin::IWinProc;
 
@@ -363,6 +361,8 @@ extern "C" void*  __cdecl SP_GetCurrentGameMode();                              
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
 extern "C" bool   __cdecl GetBoolProperty(void* obj, int key, void* out);             // 0x00407190
+extern "C" void   __cdecl SetGlobalProperty(int key, float v);                      // 0x005ca880
+extern "C" float  __cdecl FUN_005a6e00(float v);                                   // 0x005a6e00 Clamp01
 extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
 extern "C" void   __cdecl FUN_00808b20(void* a, void* b, char c);                   // 0x00808b20
 extern "C" void   __cdecl FUN_005e4560(void* a, void* b);                           // 0x005e4560
@@ -2208,7 +2208,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                             if (pcVar6 != 0 && *(int*)((char*)pcVar6 + 0xe4) == (int)0xbeb528cb) {
                                 int idx = ((cCameraManager*)pcVar6)->ActiveControllerIndex();
                                 if (idx != 0) {
-                                    fStack_54 = (float)SseClamp01(*(float*)(*(int*)(idx + 0xc) + 100));
+                                    fStack_54 = (float)FUN_005a6e00(*(float*)(*(int*)(idx + 0xc) + 100));
                                 }
                             }
                             float fStack_3c, fStack_40, fStack_38;

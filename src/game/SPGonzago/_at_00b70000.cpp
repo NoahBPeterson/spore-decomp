@@ -42,10 +42,6 @@ extern "C" char g_13ebb38[];
 #include <emmintrin.h>
 #include "EA/UTFWin/ISerializer.h"
 #include "rw/math/fpu/VectorTemplates.h"
-float ModeRadiusScale();  // 0x00c9eb60
-int FUN_00921340(unsigned int);  // 0x00921340
-namespace SP { class cIModelWorld; }
-namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using EA::UTFWin::ISerializer;
 using SP::cIGonzagoSubsystem;
@@ -574,6 +570,7 @@ void* SP_NounManager(int id);                      // 0xb3d300
 void* SP_cGameNounManager_CreateNoun(void* m, int id);  // 0xb20c60
 void* __cdecl EAAllocate(int a, const char* b, int c, int d, int e, int f); // 0xf473a0
 void FUN_00c3e240();                               // 0xc3e240  (thiscall: this, float)
+void* SP_GonzagoModelWorld();                      // 0xb3d520
 void* __fastcall FUN_00b90410(void* self);         // 0xb90410  (GetSpeciesFromID)
 void* __fastcall FUN_00b8f860(void* self);         // 0xb8f860
 void* __fastcall FUN_00b03320(void* self);         // 0xb03320
@@ -734,6 +731,7 @@ char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae55
 void* __cdecl FUN_00401010();                                   // 0x401010
 void  __cdecl FUN_00407190(void* comp, unsigned key, void* out); // 0x407190
 void* __cdecl FUN_00b3d2a0();                                   // 0xb3d2a0
+void* __cdecl SP_GonzagoModelWorld();  // 0xb3d520
 void* __cdecl FUN_00b3d350();                                   // 0xb3d350
 void  __cdecl FUN_0093c5a0(void* out, const char* s, int n);    // 0x93c5a0
 struct C579a90 {
@@ -1263,6 +1261,7 @@ void  FUN_00b72d80(void* a, int b);              // 0x00b72d80
 void  FUN_00b72640(u32 mode);                    // 0x00b72640
 void  FUN_00b76f10(void* p, u32 hash);           // 0x00b76f10
 void  FUN_00b83c40(const float* v, float r, u32 mask, int zero);  // 0x00b83c40
+float FUN_00c9eb60();                            // 0x00c9eb60
 void* FUN_00b3d3b0();                            // 0x00b3d3b0  SP_PlantManager / table mgr
 void* FUN_00b3d420(void* x);                     // 0x00b3d420  species mgr
 void* FUN_00b3d320();                            // 0x00b3d320
@@ -1397,6 +1396,7 @@ typedef int  (__thiscall *FnCount)(void* self, void* out);
 void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
                          const char* file, int line);                     // 0xf473a0
 void __cdecl operator delete(void*);                                      // 0xf47380
+void* __cdecl FUN_00921340(int n);                                        // 0x921340
 void __stdcall FUN_00b745f0(int h, void* a, void** pb, void** pb2, void* bv,
                             void** pb3, void* desc);                      // 0xb745f0
 void __cdecl RemoveHandler(int h, int a, int b, int c, int d);             // 0x571db0
@@ -3814,7 +3814,7 @@ struct EffectDesc {                       // what FUN_00b73e70 hands back
 unsigned char __stdcall SpawnEffectModel(int self)
 {
     EffectRec* rec = (EffectRec*)self;
-    int* world = (int*)SP::GonzagoModelWorld();
+    int* world = (int*)SP_GonzagoModelWorld();
     if (world == 0) return 0;
     (*(void(__thiscall**)(int*))*world)(world);
     int id = rec->mIdA;
@@ -4861,7 +4861,7 @@ void __fastcall ReplaceModelsAwaitingLoad(cObstacleManager* self)
             param[0] = 0x2ea8fb98;
             param[1] = 0x40000;
             obj->s4c(&s28, param);
-            CGonzago* gw = (CGonzago*)SP::GonzagoModelWorld();
+            CGonzago* gw = (CGonzago*)SP_GonzagoModelWorld();
             int created = gw->g0c(ai30[0], s28, 4);
             if (created) {
                 ++((ObstacleObj*)created)->mRefCount;
@@ -5945,7 +5945,7 @@ done:
                  l8 * (float)(uintptr_t)param_3b +
                  (float)sqrt((double)((l10 * l10 + l14 * l14) + l18 * l18)) * 0.00390625f,
                  0x10000000, 0);
-    float fVar12 = ModeRadiusScale();
+    float fVar12 = FUN_00c9eb60();
     if (fVar12 <= (float)(uintptr_t)param_2b) {
       FUN_00b83c40(&l18, l8 * local_24, 0x20000000, 0);
     }

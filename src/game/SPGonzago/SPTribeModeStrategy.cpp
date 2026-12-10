@@ -51,13 +51,6 @@ using SP::cPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
-namespace SP { class cIModelWorld; }
-namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-void F_cd3fb0(int);  // 0x00cd3fb0
-bool VerbTray_HandleKeyPress(int);  // 0x00d4a4a0
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-void F_cd3fd0(int);  // 0x00cd3fd0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -134,8 +127,8 @@ extern uint32_t g_arr14774d8[];                               // 0x014774d8
 extern uint8_t  g_157f524;                                    // 0x0157f524
 extern uint8_t  g_157f525;                                    // 0x0157f525
 extern const float g_1485548;                                 // 0x01485548  1.5f
-extern const float g_14774d0;                                 // 0x014774d0  2500.0f
-extern const float g_1485720;                                 // 0x01485720
+static const float g_14774d0 = 2500.0f;                                 // 0x014774d0  2500.0f
+static const float g_1485720 = 1.0f;                                 // 0x01485720
 extern void*  g_vt14774c4;                                    // 0x014774c4
 #pragma intrinsic(sqrt)
 #define NOINLINE __declspec(noinline)
@@ -251,7 +244,7 @@ struct cRefBase {
 // ---- items of slice s00cd45c0 end
 
 // ---- items of slice s00cd5550 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float   g_fltmax;         // 0x01477430
+static const float g_fltmax = 3.4028234663852886e+38f;         // 0x01477430
 extern const float   g_flt_158133c;    // 0x0158133c
 extern const float   g_flt_1473c70;    // 0x01473c70
 extern const float   g_flt_1486110;    // 0x01486110
@@ -261,7 +254,7 @@ void*                gpSimSingleton;   // 0x0169b054 SimSingleton
 extern void*         g_157f290;        // 0x0157f290
 extern unsigned char g_rand_1601760[];  // 0x01601760 random LCG
 extern const char    g_StrSimulator[];     // 0x013f09b4 "Simulator"
-extern const char    g_StrSimSingleton[];  // 0x0145f924 "Simulator/SimSingleton"
+static const char g_StrSimSingleton[] = "Simulator/SimSingleton";  // 0x0145f924 "Simulator/SimSingleton"
 struct Stream;                      // EA::IO::IStream-like, slots 0x18/0x1c/0x20
 struct Stream {
 virtual void k0();
@@ -298,6 +291,7 @@ extern const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
 extern const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
 void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 void* PropertyManager();                             // 0x0067de30
+void* GonzagoModelWorld();                           // 0x00b3d520
 void* GetSetting9();                                 // 0x00401090
 void* FUN_01021260();                                // 0x01021260
 void* FUN_01021230();                                // 0x01021230
@@ -603,6 +597,7 @@ struct cGameTimeManager_s00cd75f0 {
 cGameInputManager_s00cd75f0* __cdecl GameInputManager_s00cd_75f0();      // 0x00b3d250
 cGameTimeManager_s00cd75f0*  __cdecl GameTimeManager_s00cd_75f0();       // 0x00b3d380
 cNounManager_s00cd75f0*      __cdecl NounManager_s00cd_75f0();           // 0x00b3d300
+bool __cdecl IsInputConsumed(int key);                        // 0x00d4a4a0
 struct cGameInputManager_s00cd75f0 {
     virtual void v00();                                     // +0x00
     virtual void v01();                                     // +0x04
@@ -1612,7 +1607,7 @@ extern u32 gSpaceInventoryFlags;                                 // 0x0157f18c
 extern void*  DAT_015fd928;                                 // 0x015fd928
 extern float  DAT_014771f8;                                 // 0x014771f8
 extern float  DAT_014763b8;                                 // 0x014763b8
-extern const char DAT_013ebc58[];                           // 0x013ebc58
+static const char DAT_013ebc58[] = "App";                           // 0x013ebc58
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void* FUN_00b969a0(void* first, void* last, void* dest);   // 0x00b969a0  _Uninitialized_copy
 void* FUN_00b3d230();                                       // 0x00b3d230
@@ -1624,6 +1619,8 @@ void* FUN_00b3d410();                                       // 0x00b3d410
 void* FUN_00b3d440();                                       // 0x00b3d440
 void* FUN_00b3d480();                                       // 0x00b3d480
 void* FUN_00b3d4f0(int);                                    // 0x00b3d4f0
+void* FUN_00b3d520();                                       // 0x00b3d520  GetGonzagoModelWorld (the goto function 0x00cde660 still calls it so)
+void* __cdecl SP_GonzagoModelWorld();                       // 0x00b3d520 (defined in SPGonzagoAccessor.cpp)
 void* FUN_0067dcc0();                                       // 0x0067dcc0  MessageServer
 void* FUN_0067ddd0();                                       // 0x0067ddd0  EffectsManager
 void* FUN_0067dd00();                                       // 0x0067dd00  AppSystem
@@ -1631,6 +1628,7 @@ void* FUN_0067dd50();                                       // 0x0067dd50
 void* FUN_00401010();                                       // 0x00401010
 void* FUN_00401090();                                       // 0x00401090
 void* FUN_00cc8b10_s00cd_e2f0();                                       // 0x00cc8b10
+void  FUN_00cd3fb0(int);                                    // 0x00cd3fb0
 void  FUN_00cd5f70();                                       // 0x00cd5f70  cTribeModeStrategy::ContinueLoading
 void  FUN_00cd4280();                                       // 0x00cd4280
 void HotSpotsShutdown();  // 0x00c9a080  cTribe::HotSpotsShutdown
@@ -2941,11 +2939,11 @@ extern void* g_vt1477318[];    // 0x01477318
 extern void* g_vt14774b0[];    // 0x014774b0
 extern void* g_1581288;        // 0x01581288
 extern uint32_t g_169b27c;     // 0x0169b27c
-extern const char g_StrTRGMac[];    // 0x01477468
-extern const char g_StrTRG[];       // 0x01477458
+static const char g_StrTRGMac[] = "TRG-CamRotate-MAC";    // 0x01477468
+static const char g_StrTRG[] = "TRG-CamRotate";       // 0x01477458
 extern const char g_StrTRGBegin[];  // 0x014774a4
-extern const float g_fltOne;        // 0x01485720
-extern const float g_fltTwo;        // 0x01470f1c
+static const float g_fltOne = 1.0f;        // 0x01485720
+static const float g_fltTwo = 2.0f;        // 0x01470f1c
 struct HashNode {
     uint32_t  mKey;     // +0x00
     void*     mValue;   // +0x04
@@ -2973,6 +2971,7 @@ struct SPVector {
 void*         FUN_00b3d400(void);                            // 0x00b3d400
 void*         GetGameInputManager();                         // 0x00b3d250
 void*         GetTriggerMgr();                               // 0x00b3d4d0
+int           FNV1_String8(const char* s, uint32_t h, int a); // 0x00932e80
 unsigned char GetPropertyAsUint32Array(void* a, int b, void* c, void* d); // 0x006a0840
 void*         GetCursorTable();                              // 0x0067cab0
 void*         AchievementsController();                      // 0x00675250
@@ -3269,6 +3268,7 @@ struct cTerrainCursor {
 cTerrainCursor* GetGameTerrainCursor_s00cd_bb10();                                      // 0x00b30d70
 struct cAudioSystem { virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3(); virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7(); virtual int GetState(); };
 cAudioSystem* GetAudioSystem();                                              // 0x00a206f0
+void KillSetiEffects(uint32_t id, int state);                                // 0x00435ed0
 int GetRecorderState();                                                      // 0x00435e90
 struct cPlanetRecord_s00cd_bb10 { uint32_t pad[0x504 / 4]; uint32_t mData504; };
 struct cHutBase0 { virtual void _h0(); uint32_t pad[12]; };
@@ -3713,6 +3713,8 @@ Simulator::cCameraCtl_s00cd6980* __cdecl GetCameraCtl_s00cd_6980();     // 0x00b
 Simulator::cResourceFinder_s00cd6980* __cdecl Function_0067dd30(); // 0x0067dd30
 Simulator::cRelationsStrip_s00cd6980* __stdcall Function_00b3d4f0(int); // 0x00b3d4f0
 Simulator::cHintManager_s00cd6980* __cdecl GetHintManager();  // 0x0067caf0
+void __cdecl Function_00cd3fb0(int eventHash);               // 0x00cd3fb0
+void __cdecl Function_00cd3fd0(int eventHash);               // 0x00cd3fd0
 struct cTribeModeStrategy_s00cd6980 {
     uint8_t pad000[0x1a4];                                   // +0x000
     uint8_t m1a4;                                            // +0x1a4
@@ -4581,9 +4583,9 @@ void TM::F_cd3e60()
 {
     unsigned int r;
     if (((CProps*)g_appProps)->GetDesc(0x061b67b6) != 0)
-        r = (unsigned int)EA::Hash::FNV1_String8(g_StrTRGMac, 0x811c9dc5, 1);
+        r = (unsigned int)FNV1_String8(g_StrTRGMac, 0x811c9dc5, 1);
     else
-        r = (unsigned int)EA::Hash::FNV1_String8(g_StrTRG, 0x811c9dc5, 1);
+        r = (unsigned int)FNV1_String8(g_StrTRG, 0x811c9dc5, 1);
     (void)r;
 }
 
@@ -5684,9 +5686,9 @@ void FUN_00cd6040()
         ((void(__thiscall*)(void*, uint32_t, uint32_t, RefObj**)) (*(void***)pm)[0x2c / 4])(pm, 0xcb0b8413, 0xf71fa311, &local);
     }
     if (local != 0) {
-        void* world = SP::GonzagoModelWorld();
+        void* world = GonzagoModelWorld();
         if (world != 0) {
-            WorldObj* w = (WorldObj*)SP::GonzagoModelWorld();
+            WorldObj* w = (WorldObj*)GonzagoModelWorld();
             w->Notify(local, 3);
         }
         if (local != 0)
@@ -5994,7 +5996,7 @@ void cTribeModeStrategy_s00cd6980::RaiseEvent(uint32_t eventHash)
     switch (eventHash)
     {
     case 0x064c010f:
-        F_cd3fd0(0x53203528);
+        Function_00cd3fd0(0x53203528);
         // fall through
     case 0x53203528:
         sphere = NounManager_s00cd_6980()->GetCurrentTerrainSphere();
@@ -6037,7 +6039,7 @@ void cTribeModeStrategy_s00cd6980::RaiseEvent(uint32_t eventHash)
         if (!HasEvent(0x5ac72d7c))
             break;
 
-        F_cd3fb0(0x056d1871);
+        Function_00cd3fb0(0x056d1871);
         m1a4 = 0;
 
         if (GameTimeManager_s00cd_6980()->IsPaused())
@@ -6234,7 +6236,7 @@ bool cTribeModeStrategy_s00cd75f0::OnInput(int key, int modifiers)
     if (timeManager->GetTimerState(0x04bf38a9) > 0)
         return true;
 
-    if (modifiers == 0 && VerbTray_HandleKeyPress(key))
+    if (modifiers == 0 && IsInputConsumed(key))
         return true;
 
     bool result = GameInputManager_s00cd_75f0()->v19(key, modifiers);
@@ -6759,7 +6761,7 @@ void FUN_00cd9da0()
     void* model = FUN_0067ddc0_s00cd_9da0();
     if (model != 0) {
         VC1(model, 0x10, (int)gTribeConfigName);
-        VC2(model, 0x18, (int)SP::GonzagoModelWorld(), 3);
+        VC2(model, 0x18, (int)GonzagoModelWorld(), 3);
         void* mm = ModelManager();
         void* state = VC1R(mm, 0x1C, (int)0x3FBAE24);
         if (state != 0)
@@ -7317,7 +7319,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
 
     switch (message.mCommandID) {
     case 0x4c61b50: {
-        RecordEvent2(0x381d5506, GetAudioState());
+        KillSetiEffects(0x381d5506, GetAudioState());
         mToolMode = 0;
         if (mpToolUI)
             mpToolUI->SetActive(0);
@@ -7348,7 +7350,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
         return true;
     }
     case 0x4c61dd9: {
-        RecordEvent2(0x99a5b10f, GetAudioState());
+        KillSetiEffects(0x99a5b10f, GetAudioState());
         mToolMode = 1;
         if (mpToolUI)
             mpToolUI->SetActive(0);
@@ -7429,7 +7431,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
             effect->SetTransform(xf);
             effect->Start(0);
         }
-        RecordEvent2(0x582f38c1, GetRecorderState());
+        KillSetiEffects(0x582f38c1, GetRecorderState());
         mbFlag3a3 = false;
         return true;
     }
@@ -7966,7 +7968,7 @@ void cMode::FUN_00cde660(int arg1)
         }
         else
         {
-            F_cd3fb0(0x56d1871);
+            FUN_00cd3fb0(0x56d1871);
             mSub.m198 = 0;
         }
         break;
@@ -8059,7 +8061,7 @@ void cMode::FUN_00cde660(int arg1)
     {
         ((cVtV5c*)FUN_0067dd50())->v5c(0x16, 2);
         int   ebx = ((cVtV28*)FUN_00401010())->v28();
-        int   ebp = ((cVtV10*)SP::GonzagoModelWorld())->v10();
+        int   ebp = ((cVtV10*)FUN_00b3d520())->v10();
         void* p   = ((cSelf*)FUN_00401090())->FUN_004df420();
         p = (uint8_t*)p + 0x504;
         uint8_t ok = ((cVtV3c*)FUN_00401010())->v3c(p);
@@ -8237,8 +8239,8 @@ void cModeSub::FUN_00cdec80(int msg, int kind)
         }
         else
         {
-            if (SP::GonzagoModelWorld())
-                ((cVtV18*)SP::GonzagoModelWorld())->v18(0, 3);
+            if (SP_GonzagoModelWorld())
+                ((cVtV18*)SP_GonzagoModelWorld())->v18(0, 3);
 
             cMode* mode = (cMode*)((cModeHdr*)this - 1);
             ((cSelf*)mode)->FUN_00cd54c0();

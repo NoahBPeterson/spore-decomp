@@ -5,9 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
-bool IsKeyDown(unsigned int, unsigned int);  // 0x008d3200
-char FUN_00809db0(void*, void const*);  // 0x00809db0
-void FUN_00ddc8d0();  // 0x00ddc8d0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gInterfaceBlend;
@@ -806,7 +803,10 @@ extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
 extern "C" void  __cdecl FUN_00804ed0(void* a, void* b);          // 0x804ed0
+extern "C" void  __cdecl FUN_00809db0(void* target, void* msg);   // 0x809db0  UI::CalloutMessageBox
+extern "C" bool  __cdecl FUN_008d3200(int a, int b);              // 0x8d3200
 extern "C" void* __cdecl FUN_00921580(void* node);                // 0x921580  RBTreeIncrement
+extern "C" void  __cdecl FUN_00ddc8d0();                          // 0xddc8d0  final teardown
 extern "C" void  __fastcall FUN_0067c3b0(void* self, int, int hint, char flag);      // 0x67c3b0  UIHints::Next
 extern "C" void  __fastcall FUN_007c4010(void* self, int, uint32_t* out);            // 0x7c4010  cViewer::GetRect
 extern "C" void  __fastcall FUN_0080dc50(void* self, int, void* arg);                // 0x80dc50
@@ -2055,7 +2055,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         float v = FUN_00dde5c0(self->mp198, 0);
         float av = v < 0 ? -v : v;
         void* p;
-        if (IsKeyDown(0x11, 0x3ff) && IsKeyDown(0x10, 0x3ff)) {
+        if (FUN_008d3200(0x11, 0x3ff) && FUN_008d3200(0x10, 0x3ff)) {
             p = self->mp170;
             if (p && g_fAbsThreshold < av && !VCallC(p, 4))  // vt +0x10
                 VCall1(p, 2, 0);                            // vt +0x08(0)

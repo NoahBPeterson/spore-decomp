@@ -31,7 +31,6 @@ extern "C" char g_1436a00[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
-namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
 
@@ -349,6 +348,7 @@ extern void* gVtbl1436678;                                             // 0x0143
 extern void* gVtbl13effb8;                                             // 0x013effb8
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 void* RBTreeIncrement(void* pNode);                                   // 0x00921580
+void  ZoneObjectDelete(void* pObject);                                // 0x00926060
 inline void** VtableOf(void* pObject) { return *reinterpret_cast<void***>(pObject); }
 namespace EA {
 namespace Thread {
@@ -870,6 +870,7 @@ struct PFRecordWrite {
 // ---- items of slice s008dd0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b, const char* file, int line);
 extern "C" void* __cdecl operator_new_arr(void* p, int a, int n);          // 0x11e073e
+extern "C" void* __cdecl operator_delete__(void* p);                        // 0xf47380
 extern void* g_pMemAlloc;                           // 0x16c8b44
 extern "C" void* __cdecl FUN_0093bd50(const char* name);                    // 0x93bd50
 extern "C" void  __cdecl FUN_0093bb40(int a, float b);                      // 0x93bb40
@@ -1896,7 +1897,7 @@ void* BackgroundRecordLoad::Destroy(unsigned int nFlags)
     mStream.~FileStream_s008d_5340();
     mpVtbl = &gVtbl13effb8;
     if (nFlags & 1)
-        EA::Trace::ZoneObject_delete(this);
+        ZoneObjectDelete(this);
     return this;
 }
 
@@ -2180,7 +2181,7 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
     vtbl20 = (void**)g_13f3a68;
     vtbl = (void**)&gVtbl13effb8;
     if (flags & 1)
-        EA::Trace::ZoneObject_delete(this);
+        operator_delete__(this);
     return this;
 }
 
@@ -2225,9 +2226,9 @@ extern "C" int FUN_008dd510(const wchar_t* path)
         } while (true);
     }
     FUN_00931a70(fs);
-    EA::Trace::ZoneObject_delete(pat);
+    operator_delete__(pat);
     if (buf != 0)
-        EA::Trace::ZoneObject_delete(buf);
+        operator_delete__(buf);
     FUN_00931e70(fs);
     return found;
 }

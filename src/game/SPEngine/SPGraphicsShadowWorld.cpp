@@ -10,14 +10,6 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
-struct E36;
-E36* Func_00781B80(E36*, E36*, E36*);  // 0x00781b80
-struct E36;
-E36* Func_00782470(E36*, E36*, E36*);  // 0x00782470
-struct E36;
-E36* Func_00781CB0(E36*, E36*, E36*);  // 0x00781cb0
-float SseClamp01(float);  // 0x005a6e00
-float FUN_0077eef0(int, float*, float);  // 0x0077eef0
 
 #pragma warning(disable:4035)
 #pragma intrinsic(_InterlockedExchangeAdd, sqrt, fabs, tan)
@@ -571,6 +563,8 @@ struct IShadowManager {
 };
 IShadowManager* GetShadowManager();                           // 0x0067dd50
 
+float SampleCurve(int size, const float* curve, float t);     // 0x0077eef0
+float Clamp01(float v);                                       // 0x005a6e00
 typedef rw::math::fpu::Matrix44Template<float, 0> ShadowM44Plain;
 struct ShadowPropertyList : cPropertyList {
     bool GetDescription(unsigned int) const; // 0x006a25a0
@@ -810,6 +804,9 @@ struct ShadowSub {
 
 void  EastlDeallocate(void* p, int a);
 void  __fastcall FUN_00781a60(Vec12* self, int dummy, const Vec12* src);
+E36*  FUN_00781b80(E36* first, E36* last, E36* dst);
+void  FUN_00781cb0(E36* first, E36* last, E36* dst);
+void  FUN_00782470(E36* first, E36* last, E36* dst);
 void  __fastcall FUN_00782270(Vec12* self, int dummy, const Vec12* src);
 void  __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src);
 void  __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value);
@@ -1367,8 +1364,8 @@ void cShadowUpdater::UpdateShadows()
     float u = (dist - mRangeMin) / (mRangeMax - mRangeMin);
     float t = SseClamp01(u);
 
-    float strength = FUN_0077eef0(mStrengthCurveSize, mStrengthCurve, t);
-    float scaleTarget = FUN_0077eef0(mScaleCurveSize, mScaleCurve, t);
+    float strength = SampleCurve(mStrengthCurveSize, mStrengthCurve, t);
+    float scaleTarget = SampleCurve(mScaleCurveSize, mScaleCurve, t);
     if (fabs((double)(mShadowScale - scaleTarget)) > mScaleSnap)
         mShadowScale = scaleTarget;
 
@@ -1414,8 +1411,8 @@ void cShadowUpdater::UpdateShadows()
         *sdDst = *upSrc;
     }
 
-    float casterDist = FUN_0077eef0(mCasterCurveSize, mCasterCurve, t);
-    float camDist = FUN_0077eef0(mDepthCurveSize, mDepthCurve, t);
+    float casterDist = SampleCurve(mCasterCurveSize, mCasterCurve, t);
+    float camDist = SampleCurve(mDepthCurveSize, mDepthCurve, t);
     if (camDist - 0.01f < casterDist)
         casterDist = camDist - 0.01f;
     float nearLimit = SseMin(dist, casterDist);
@@ -1477,10 +1474,10 @@ void cShadowUpdater::UpdateShadows()
     if (!mRenderShadow->mDoBlur || mRenderShadow->mCounter % mRenderShadow->mNumShadowMaps == 0) {
         if (mConvolution) {
             if (mFocusMax > mFocusMin) {
-                float f = SseClamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
-                mFocus = 1.0f / FUN_0077eef0(mFocusCurveSize, mFocusCurve, f);
+                float f = Clamp01((dist - mFocusMin) / (mFocusMax - mFocusMin));
+                mFocus = 1.0f / SampleCurve(mFocusCurveSize, mFocusCurve, f);
             } else {
-                mFocus = FUN_0077eef0(mFocusCurveSize, mFocusCurve, t);
+                mFocus = SampleCurve(mFocusCurveSize, mFocusCurve, t);
             }
         } else {
             mFocus = 1.0f;
@@ -1672,7 +1669,7 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         tmp.a = end[-1].a;
         tmp.b = end[-1].b;
         tmp.c = end[-1].c;
-        Func_00782470((E36*)pos, end - 1, end);
+        FUN_00782470((E36*)pos, end - 1, end);
         E36* dst = (E36*)pos;
         dst->p0 = value->p0;
         FUN_00782270(&dst->v, 0, &value->v);
@@ -1687,8 +1684,8 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
     int alloc = cap * sizeof(E36);
     E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    E36* e1 = Func_00781B80(vec->begin, (E36*)pos, buf);
-    Func_00781CB0(vec->begin, (E36*)pos, buf);
+    E36* e1 = FUN_00781b80(vec->begin, (E36*)pos, buf);
+    FUN_00781cb0(vec->begin, (E36*)pos, buf);
     if (e1) {
         e1->p0 = value->p0;
         FUN_00781a60(&e1->v, 0, &value->v);
@@ -1697,8 +1694,8 @@ void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* 
         e1->c = value->c;
     }
     E36* oldEnd = vec->end;
-    E36* e2 = Func_00781B80((E36*)pos, oldEnd, e1 + 1);
-    Func_00781CB0((E36*)pos, oldEnd, e1 + 1);
+    E36* e2 = FUN_00781b80((E36*)pos, oldEnd, e1 + 1);
+    FUN_00781cb0((E36*)pos, oldEnd, e1 + 1);
     if (vec->begin && ((int*)vec->begin)[-1] != 0)
         EastlDeallocate(vec->begin, 0);
     vec->end = e2;

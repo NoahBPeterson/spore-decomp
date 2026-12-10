@@ -43,8 +43,6 @@ extern "C" char g_146ad60[];
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
-float FUN_00c0b440(unsigned int);  // 0x00c0b440
-float RandomRange(float, float);  // 0x00572a10
 using SP::cSpeciesArchetype;
 using SP::cAnimatingCreature;
 using SP::cSPTimer;
@@ -62,7 +60,7 @@ extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
 extern float g_146AA44;   // 0x0146aa44
-extern float g_146AA40;   // 0x0146aa40 (FLT_MAX)
+static const float g_146AA40 = 3.4028234663852886e+38f;   // 0x0146aa40 (FLT_MAX)
 extern float g_13EC4D0;   // 0x013ec4d0
 extern void* g_158128C;   // 0x0158128c
 
@@ -80,7 +78,6 @@ extern float g_15812E4;   // 0x015812e4
 extern float g_15812E8;   // 0x015812e8
 extern float g_1581344;   // 0x01581344
 extern float g_146AA44;   // 0x0146aa44
-extern float g_146AA40;   // 0x0146aa40 (FLT_MAX)
 extern float g_13EC4D0;   // 0x013ec4d0
 extern void* g_158128C;   // 0x0158128c
 namespace EA {
@@ -375,6 +372,7 @@ public:
     float GetCreatorScaleModifier(cSpeciesProfile_s00c2_2fc0* pProfile);
 };
 extern cScaleContext gSpeciesScaleContext;       // 0x01581208
+float FUN_00c0b440(int nLevel);                  // 0x00c0b440
 extern void* gCreatureToolContext;
 extern float gMaxFloat;
 typedef int intptr_t;
@@ -566,6 +564,7 @@ public:
 void* PlanetModelGet();
 void* NounManager();
 void* GetCreatureRoot();
+float GetRandomFloat(float fMin, float fMax);
 void PreserveAnimation(uint32_t nAnimationGuid, uint32_t nFlags);
 void PlayCreatureSocialAnimation(int a, int b, void* pCreature, float fSpeed, void* pParams, int c);
 void* GetCreatureBehaviour(int nMode);
@@ -981,7 +980,7 @@ void* __fastcall FUN_005727e0(void* p);                                    // 0x
 // ---- items of slice s00c25a50 end
 
 // ---- items of slice s00c267e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gsAllocatorFile[];
+static const char gsAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 struct cVTable_s00c2_67e0 {
     void* mpSlots[0x100];                       // 0x000
 };
@@ -2473,7 +2472,7 @@ float cCreatureBase::CalculateScale(int nUnused)
         if (((cSPCreatureCitizen*)this)->IsLeader())
             fScale = gLeaderScaleBonus * fScale;
         else
-            fScale = RandomRange(gFollowerScaleBonus, gLeaderScaleBonus) * fScale;
+            fScale = GetRandomFloat(gFollowerScaleBonus, gLeaderScaleBonus) * fScale;
     }
     int nBrainLevel = (*(int (__thiscall**)(void*))(*(uint8_t**)this + 0xd8))(this);
     fScale = FUN_00c0b440(nBrainLevel) * fScale;
@@ -2541,7 +2540,7 @@ bool cSPCreatureCitizen::IsBefriended() const
 // @ 0x00c23e90
 char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
 {
-    float fDamage = RandomRange(0.0f, 1.0f);
+    float fDamage = GetRandomFloat(0.0f, 1.0f);
     char bApplied = ApplyAttackEffect(pTarget, pAttack, pContext);
     if (bApplied == 0 || fDamage <= 0.0f)
         return bApplied;

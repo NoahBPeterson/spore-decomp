@@ -14,11 +14,6 @@ extern "C" char g_16e8114[];
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
-int F_0113f720(int);  // 0x0113f720
-namespace rw { namespace audio { namespace core { int SndStream_getState(int); } } }  // 0x01132300
-int F_0113f1c0(int);  // 0x0113f1c0
-int F_0113f750(int);  // 0x0113f750
-void F_0113fec0(int);  // 0x0113fec0
 
 // Declared here rather than through <intrin.h>: this file is also built with VC 2003 for its /vc71 rows, and the
 // stand-in intrin.h that build uses (match/include/vc71) does not name it (as in s01080450.cpp).
@@ -36,9 +31,11 @@ extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 extern const float kChanDefault;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
+extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
+extern void  __cdecl FUN_0113f750(int);                // 0x0113f750
 extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
 extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
@@ -46,12 +43,15 @@ extern void  __cdecl SNDSTRM_purge(int);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
 extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
+extern int   __cdecl FUN_01132300(int);                // 0x01132300
 extern int   __cdecl FUN_01141150(int);                // 0x01141150
+extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern void  __cdecl FUN_01140890(int);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
+extern int   __cdecl FUN_0113f720(int);                // 0x0113f720
 namespace rw { namespace audio { namespace core {
 struct SndStreamState;
 void SndStream_releaseCallback(int p);                                  // 0x01132370
@@ -80,9 +80,11 @@ extern int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 extern const float kChanDefault;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
+extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
 extern int   __cdecl FUN_01141190(void*);              // 0x01141190
 extern int   __cdecl FUN_011411a0(void*, void*);       // 0x011411a0
 extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
+extern void  __cdecl FUN_0113f750(int);                // 0x0113f750
 extern int   __cdecl FUN_011e7910(int, int, int, int, int, int);    // 0x011e7910
 extern void  __cdecl FUN_01141690(void*);              // 0x01141690
 extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
@@ -90,12 +92,15 @@ extern void  __cdecl SNDSTRM_purge(int);               // 0x01132660
 extern int   __cdecl FUN_01141200(void*);              // 0x01141200
 extern int   __cdecl FUN_011411d0(void*, void*);       // 0x011411d0
 extern int   __cdecl FUN_01141270(int);                // 0x01141270
+extern int   __cdecl FUN_01132300(int);                // 0x01132300
 extern int   __cdecl FUN_01141150(int);                // 0x01141150
+extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
 extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
 extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
 extern void  __cdecl FUN_01140890(int);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
+extern int   __cdecl FUN_0113f720(int);                // 0x0113f720
 namespace rw { namespace audio { namespace core {
 struct SndStreamState;
 void SndStream_releaseCallback(int p);                                  // 0x01132370
@@ -483,7 +488,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				int base = g_numChannels * 4 + 0x208;
 				char* region = (char*)state + base;
 				char* trackArea = region + numTracks * 0x28;
-				int avail = F_0113f1c0(a3);
+				int avail = FUN_0113f1c0(a3);
 
 				SNDMEMI_alloc(state, 0x208);
 				FUN_01141190(state->m_list114);
@@ -493,7 +498,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					FUN_011411a0(state->m_list120, region + i * 0x28);
 
 				int res = FUN_0113f1d0((void*)&rw::audio::core::SndStream_releaseCallback, (void*)&rw::audio::core::SndStream_releaseLine,
-				                       state, trackArea, F_0113f1c0(a3));
+				                       state, trackArea, FUN_0113f1c0(a3));
 				state->m_result = res;
 				if (res < 0)
 				{
@@ -511,7 +516,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					state->m_handle = h;
 					if (h == 0)
 					{
-						F_0113f750(state->m_result);
+						FUN_0113f750(state->m_result);
 						FUN_01133460();
 						return -9;
 					}
@@ -664,7 +669,7 @@ int __cdecl FUN_01132fe0(uint8_t* p)
 int __cdecl FUN_01133020(int a, int b)
 {
 	int t = g_numChannels + (a * 5 + 0x41) * 2;
-	return F_0113f1c0(b) + t * 4;
+	return FUN_0113f1c0(b) + t * 4;
 }
 
 // @ 0x011330e0
@@ -784,7 +789,7 @@ void __cdecl FUN_011332c0(void)
 			if (changed)
 			{
 				FUN_01143210(i);
-				F_0113fec0(i);
+				FUN_0113fec0(i);
 			}
 		}
 		off += 0x84;
@@ -803,7 +808,7 @@ int __cdecl FUN_01133470(uint32_t id, int* out)
 	if ((int)id < 0)
 		return -8;
 
-	int a = rw::audio::core::SndStream_getState(id & 0xff);
+	int a = FUN_01132300(id & 0xff);
 	if (a == 0)
 		return -8;
 
@@ -847,7 +852,7 @@ int __cdecl FUN_011335a0(int id, int* out)
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
 
-	int a = rw::audio::core::SndStream_getState(id);
+	int a = FUN_01132300(id);
 	if (a == 0)
 		return -8;
 
@@ -859,7 +864,7 @@ int __cdecl FUN_011335a0(int id, int* out)
 	if (*(short*)(a + 0x18) == 0)
 		return 0;
 
-	uint32_t q = (uint32_t)(F_0113f720(*(int*)(a + 0xc)) * 1000) / (uint32_t)*(uint16_t*)(a + 0x18);
+	uint32_t q = (uint32_t)(FUN_0113f720(*(int*)(a + 0xc)) * 1000) / (uint32_t)*(uint16_t*)(a + 0x18);
 	out[2] = q;
 	if (q == 0)
 	{
@@ -897,7 +902,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
 
-	int st = rw::audio::core::SndStream_getState(id);
+	int st = FUN_01132300(id);
 	if (st == 0)
 		return -8;
 
@@ -939,7 +944,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 				{
 					c->m_volAcc = param_3;
 					c->m_volTarget = param_3;
-					F_0113fec0(s);
+					FUN_0113fec0(s);
 				}
 			}
 		}
@@ -957,7 +962,7 @@ int __cdecl FUN_011336b0(int id, int param_2, float param_3)
 				{
 					c->m_volAcc = param_3;
 					c->m_volTarget = param_3;
-					F_0113fec0(s);
+					FUN_0113fec0(s);
 				}
 			}
 		}
@@ -970,7 +975,7 @@ int __cdecl FUN_011339d0(int id, int n)
 {
 	if ((*(uint8_t*)&g_16e7c1c) == 0)
 		return -10;
-	int st = rw::audio::core::SndStream_getState(id);
+	int st = FUN_01132300(id);
 	if (st == 0)
 		return -8;
 	if (n > 0x4000)
