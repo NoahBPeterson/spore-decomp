@@ -229,6 +229,13 @@ struct MpegLayer3Base {                 // at Layer3Dec + 0x34
     void Prepare();                     // 0x01148a20 (thiscall)
     void Finish();                      // 0x01148cb0 (thiscall)
     int  DecodeOpen();                  // 0x01148c00 (thiscall) -> int
+    int  FUN_01134a60(int n);                                   // 0x01134a60 (thiscall, ret 4)
+    void Dequantize(int ch, unsigned int gr, char* p);          // 0x01144020 (thiscall, ret 12)
+    void Stereo(unsigned int gr, char* p);                      // 0x011443b0 (thiscall, ret 8)
+    void Reorder(int ch, unsigned int gr, char* a, char* b);    // 0x01145d10 (thiscall, ret 16)
+    void Antialias(int ch, unsigned int gr, char* p);           // 0x01146200 (thiscall, ret 12)
+    void Imdct36X4(int ch, unsigned int gr, char* p);           // 0x011467f0 (thiscall, ret 12)
+    void PolySynth(int ch, int src, char* dst);                 // 0x01148050 (thiscall, ret 12)
 };
 
 struct Layer3DecObj {                   // Layer3Dec instance
@@ -267,10 +274,13 @@ struct Layer3DecObj {                   // Layer3Dec instance
     int FUN_01136980(int arg, int arg2);                  // @ 0x01136980
     void FUN_01135a30(int arg1, int arg2);      // @ 0x01135a30
     int FUN_01136460(int arg1);                 // @ 0x01136460
+    void ReadScalefactorsInto(int arg1, int arg2, uint8_t* out);   // 0x011357f0 (thiscall, ret 12)
+    void ReadScale(int ch, unsigned int gr);                       // 0x01135350 (thiscall, ret 8)
+    void HuffmanDecode(int ch, unsigned int gr, char* p, int bits);   // 0x01135ba0 (thiscall, ret 16)
+    int  ReadSideInfo();                                           // 0x01134b70 (thiscall)
 };
 
 extern "C" void __cdecl operator_delete(void* p);   // 0x00f47380
-extern "C" void __stdcall FUN_011357f0(int arg1, int arg2, uint8_t* out);  // 0x011357f0
 
 // @ 0x01136860
 int __fastcall FUN_01136860(Layer3DecObj* self)
@@ -356,7 +366,7 @@ void Layer3DecObj::FUN_01135a30(int arg1, int arg2)
     GrInfo* gr = (GrInfo*)((char*)self + 0x188 + (arg2 + arg1 * 2) * 0x18);
     uint16_t* out = (uint16_t*)((char*)self + 0x1e8 + arg1 * 0x7c);
     uint8_t local_38[56];
-    FUN_011357f0(arg1, arg2, local_38);
+    ReadScalefactorsInto(arg1, arg2, local_38);
 
     if (gr->window_switching_flag != 0 && gr->block_type == 2) {
         if (gr->mixed_flag != 0) {
@@ -418,20 +428,9 @@ void Layer3DecObj::FUN_01135a30(int arg1, int arg2)
 // EALayer3Core::Decode (0x01136460). The object shares the Layer3DecObj prefix; fields used only
 // here are named in EALayer3Obj and reached through a cast.
 // ---------------------------------------------------------------------------
-extern "C" int  __stdcall FUN_01134a60(int n);          // 0x01134a60
-extern "C" void __cdecl FUN_01134b70();                 // 0x01134b70
-extern "C" void __stdcall FUN_01134af0(int n);          // 0x01134af0
-extern "C" void __stdcall FUN_01135350(int ch, unsigned int gr);   // 0x01135350
-extern "C" void __stdcall FUN_01144020(int ch, unsigned int gr, char* p);   // 0x01144020
-extern "C" void __stdcall FUN_011443b0(unsigned int gr, char* p);  // 0x011443b0
-extern "C" void __stdcall FUN_01145d10(int ch, unsigned int gr, char* a, char* b); // 0x01145d10
-extern "C" void __stdcall FUN_01146200(int ch, unsigned int gr, char* p);  // 0x01146200
-extern "C" void __stdcall FUN_01165fa0(char* a, char* b);   // 0x01165fa0
-extern "C" void __stdcall FUN_011467f0(int ch, unsigned int gr, char* p);  // 0x011467f0
+extern "C" void __cdecl FUN_01165fa0(char* a, char* b);   // 0x01165fa0
 extern "C" void __cdecl FUN_011675c0(char* p);          // 0x011675c0
-extern "C" void __stdcall FUN_0116ff30(char* a, char* b);  // 0x0116ff30
-extern "C" void __stdcall FUN_01148050(int ch, int src, char* dst);  // 0x01148050
-extern "C" int  __cdecl FUN_1135ba0_call(void* self, int ch, unsigned int gr, char* p, int bits);  // 0x01135ba0
+extern "C" void __cdecl FUN_0116ff30(char* a, char* b);  // 0x0116ff30
 extern int DAT_014cbc30[];
 extern int DAT_014cbcb0[];
 
@@ -498,8 +497,8 @@ int Layer3DecObj::FUN_01136460(int arg1)
     iVar4 = ((MpegLayer3Base*)((char*)this + 0x34))->DecodeOpen();
     if (iVar4 == 0) {
         if (o->m73 == 0)
-            FUN_01134a60(0x10);
-        FUN_01134b70();
+            ((MpegLayer3Base*)((char*)this + 0x34))->FUN_01134a60(0x10);
+        ReadSideInfo();
         if (o->m6f == 0)
             iVar4 = (o->m44 - ((((o->m77 != 3) - 1) & 0xfffffff1) + 0x20)) - (((o->m73 != 0) - 1) & 2);
         else
@@ -507,7 +506,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
         iVar7 = iVar4;
         if (iVar4 > 0) {
             do {
-                uint8_t uVar3 = (uint8_t)FUN_01134a60(8);
+                uint8_t uVar3 = (uint8_t)((MpegLayer3Base*)((char*)this + 0x34))->FUN_01134a60(8);
                 o->m2720[o->m2710 & 0x7ff] = uVar3;
                 iVar7--;
                 o->m2710 = (o->m2710 + 1) & 0x7ff;
@@ -516,7 +515,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
         local_3f40 = (char*)((unsigned int)(o->m2714 * 8 - o->m2718) >> 3);
         uVar5 = -(unsigned int)o->m2718 & 7;
         if (uVar5 != 0) {
-            FUN_01134af0(8 - (int)uVar5);
+            ((BitReader*)&o->m2710)->ReadBits(8 - (int)uVar5);
             local_3f40 = (char*)((int)local_3f40 + 1);
         }
         iVar7 = (o->m308 - *o->m184) - (int)local_3f40;
@@ -532,7 +531,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                 }
             }
             for (; iVar7 > 0; iVar7--)
-                FUN_01134af0(8);
+                ((BitReader*)&o->m2710)->ReadBits(8);
             local_3f44 = 0;
             if (o->m71 != 0) {
                 local_3f40 = (char*)((char*)o + 400);
@@ -547,7 +546,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                             iVar4 = o->m2714;
                             iVar7 = o->m2718;
                             if (o->m72 == 1)
-                                FUN_01135350((int)uVar5, local_3f44);
+                                ReadScale((int)uVar5, local_3f44);
                             else
                                 ((Layer3DecObj*)this)->FUN_01135a30((int)uVar5, (int)local_3f44);
                             char* pcVar2 = local_3f38[uVar5];
@@ -557,8 +556,8 @@ int Layer3DecObj::FUN_01136460(int arg1)
                             DAT_014cbc30[0] = 0;      /* 0x015c0004 <- &DAT_014cbc30 */
                             DAT_014cbcb0[0] = 0;      /* 0x015c000c <- &DAT_014cbcb0 */
                             DAT_014cbcb0[2] = 0x1c;   /* 0x015c0012 */
-                            FUN_1135ba0_call((void*)((char*)this + 0x34), (int)uVar5, local_3f44, pcVar2, iVar4 * 8 - iVar7);
-                            FUN_01144020((int)uVar5, local_3f44, pcVar2);
+                            HuffmanDecode((int)uVar5, local_3f44, pcVar2, iVar4 * 8 - iVar7);
+                            ((MpegLayer3Base*)((char*)this + 0x34))->Dequantize((int)uVar5, local_3f44, pcVar2);
                             uVar5++;
                         } while (uVar5 < o->m4c);
                     }
@@ -566,7 +565,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                         o->m2fc = (char*)local_2410;
                         o->m300 = (char*)local_3f10;
                         o->m304 = (char*)local_3610;
-                        FUN_011443b0(local_3f44, local_1b10);
+                        ((MpegLayer3Base*)((char*)this + 0x34))->Stereo(local_3f44, local_1b10);
                     }                    uVar5 = 0;
                     if (o->m4c != 0) {
                         local_3f38[3] = local_3f40;
@@ -579,13 +578,13 @@ int Layer3DecObj::FUN_01136460(int arg1)
                                 local_3f38[2] = pcVar2;
                             } else {
                                 ppcVar6 = local_3f38 + uVar5;
-                                FUN_01145d10((int)uVar5, local_3f44, local_3f38[uVar5], local_3f38[2]);
+                                ((MpegLayer3Base*)((char*)this + 0x34))->Reorder((int)uVar5, local_3f44, local_3f38[uVar5], local_3f38[2]);
                             }
-                            FUN_01146200((int)uVar5, local_3f44, local_3f38[2]);
+                            ((MpegLayer3Base*)((char*)this + 0x34))->Antialias((int)uVar5, local_3f44, local_3f38[2]);
                             char* pcVar2 = *ppcVar6;
                             FUN_01165fa0(local_3f38[2], pcVar2);
                             o->m2f8 = o->m2f4;
-                            FUN_011467f0((int)uVar5, local_3f44, pcVar2);
+                            ((MpegLayer3Base*)((char*)this + 0x34))->Imdct36X4((int)uVar5, local_3f44, pcVar2);
                             o->m80 = o->m7c;
                             FUN_011675c0(pcVar2);
                             FUN_0116ff30(pcVar2, local_3f38[2]);
@@ -593,7 +592,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                             local_3f28 = local_3f38[2];
                             local_3f3c = 0x12;
                             do {
-                                FUN_01148050((int)uVar5, iVar4, local_3f28);
+                                ((MpegLayer3Base*)((char*)this + 0x34))->PolySynth((int)uVar5, iVar4, local_3f28);
                                 local_3f28 += 0x80;
                                 iVar4 += 0x80;
                             } while (--local_3f3c != 0);
