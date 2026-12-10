@@ -70,8 +70,22 @@ StyleManager* GetStyleManager(bool create);                                // 0x
 
 // The real IWindow plus the one non-virtual call this file makes on it.
 // The scrollbar interface's vtable +0x10 call as the original decompilation reads it (an unidentified query slot).
-struct ScrollbarQueryInterface : public EA::COM::IUnknown32 {
-  virtual void QuerySlot10(void*);                                         // slot 4 (+0x10)
+// The window manager's SendMsg (vtable slot 4) with the layout of the message this file sends.
+struct ConsoleSizeQueryMsg {
+  EA::UTFWin::IWindow* src;                                                // +0x00
+  EA::UTFWin::IWindow* dst;                                                // +0x04
+  uint32_t type;                                                           // +0x08
+  int param0;                                                              // +0x0c
+  int param1;                                                              // +0x10
+  int param2;                                                              // +0x14
+  void* pData;                                                             // +0x18
+};
+struct ConsoleSizeQueryMgr {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual bool SendMsg(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* dst, ConsoleSizeQueryMsg* msg, int flags);  // slot 4 (+0x10)
 };
 
 struct IWindowInterface : public EA::UTFWin::IWindow {
@@ -361,30 +375,27 @@ void ConsoleWindow::UpdateScrollbarPos()
   if (mScrollbar.mpObject == 0)
     return;
 
-  float quad[3];
-  quad[0] = 20.0f;
-  quad[1] = 20.0f;
+  float preferred[2];
+  preferred[0] = 20.0f;
+  preferred[1] = 20.0f;
 
-  EA::UTFWin::IWindowMgr* mgr = AsIWindow()->GetManager();
+  ConsoleSizeQueryMsg msg;
+  msg.pData = preferred;
+  msg.type = 0x16;
+  msg.param0 = 0;
 
-  struct { int type; int flags; float outWidth; int reserved0; int reserved1; } query;
-  query.type = 0x16;
-  query.flags = 0;
-
+  ConsoleSizeQueryMgr* mgr = static_cast<ConsoleSizeQueryMgr*>(static_cast<void*>(AsIWindow()->GetManager()));
   if (mgr != 0) {
-    ScrollbarQueryInterface* sbWin = static_cast<ScrollbarQueryInterface*>(static_cast<void*>(mScrollbar.mpObject->AsIWindow()));
-    sbWin->QuerySlot10(&query.outWidth);
+    EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+    mgr->SendMsg(sb->AsIWindow(), sb->AsIWindow(), &msg, 0);
   }
 
-  float w = mArea.mRight - mArea.mLeft;
-  float h = mArea.mBottom - mArea.mTop;
-
   EA::RectT<float> sbRect;
-  sbRect.mLeft = h;
+  float w = mArea.mRight - mArea.mLeft;
+  sbRect.mLeft = w - preferred[0];
   sbRect.mTop = 0.0f;
   sbRect.mRight = w;
-  sbRect.mBottom = 0.0f;
-  (void)quad;
+  sbRect.mBottom = mArea.mBottom - mArea.mTop;
 
   IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
   sbWin->SetArea(sbRect);
