@@ -1,0 +1,1 @@
+00d39010 14 schedule: retail loads the flag byte into bl after the Lookup/FUN_00d317e0 call and ands it with al; ours ands al with the stack byte after the vfn load

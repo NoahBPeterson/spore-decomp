@@ -113,7 +113,7 @@ bool FUN_00d6dd30(cCreature* c)
 }
 
 // @ 0x00d6ded0
-float FUN_00d6ded0(cCreature* self, int, int, behavior_stimuli* stim, bool* flag)
+float FUN_00d6ded0(cCreature* self, int, int, int, behavior_stimuli* stim, bool* flag)
 {
     cNoun* noun = SP_NounManager()->FindNounById(self->GetId());
     if (noun) {
