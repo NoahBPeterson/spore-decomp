@@ -21,7 +21,12 @@ void  __cdecl FUN_00808230(void* w, float* v);       // 0x00808230
 extern float gF13ef61c;   // 0x013ef61c
 extern float gF1485720;   // 0x01485720
 
-struct Dir { unsigned char GetLocalKey(int a, int b, void* key); unsigned char FUN_0054e740(int a, int b); };
+struct Dir {
+    unsigned char GetLocalKey(int a, int b, void* key);   // 0x0054e460
+    unsigned char FUN_0054e740(int a, int b);             // 0x0054e740
+    unsigned char FUN_0054ed50(int lo, int hi, char flag);   // 0x0054ed50 (PurgeAssetById: 64-bit id, bool)
+};
+struct PollinatorHelper { void FUN_006108a0(int lo, int hi); };   // 0x006108a0 (thiscall, two arguments)
 
 // -----------------------------------------------------------------------------
 // @ 0x0066f130
@@ -230,7 +235,6 @@ void  eastl_string_ctor(void* self, int a, const char* fmt, ...);  // 0x00472f50
 namespace UI { void CalloutMessageBox(void* self, void* fmt); }  // 0x00809db0
 void* SP_MessageServer();                             // 0x0067dcc0
 void  GenericLocalKey(void);                          // (see Meta)
-void  FUN_006108a0(void* a, void* b, void* c);        // 0x006108a0
 void  SPUIHelpers_CalloutWithText(void* self, void* text); // 0x00809db0 variant
 void* g_15282b4;  // 0x015282b4 callout format
 void* g_15282c0;  // 0x015282c0 callout format
@@ -420,16 +424,15 @@ void __fastcall AnimateAssetWindow(void* self, int idA, int idB)
 // -----------------------------------------------------------------------------
 // @ 0x0066f5c0  cUIMissionCard::DoMessage (message dispatch, 798 B)
 // -----------------------------------------------------------------------------
-bool  FUN_0054e460(void* dir, unsigned long long key, void* out);  // cAssetDirectory::GetLocalKey
-bool  FUN_0054e740(void* dir, unsigned long long key);             // cAssetDirectory::IsPending
-bool  FUN_0054ed50(void* dir, unsigned long long key, int a, int b);
-void  FUN_006108a0(void* poll, void* keyLo, void* keyHi);          // pollinator helper
 void* FUN_0067de40();                                              // global accessor
 void* FUN_00435e90();
 void  FUN_00435ed0(unsigned a, unsigned b);
 
-bool __fastcall FUN_0066f5c0(void* self, void* a, void* msg){
-    (void)a;
+struct cUIMissionCard { bool FUN_0066f5c0(int messageType, void* msg); };   // 0x0066f5c0 (thiscall, two stack arguments)
+
+bool cUIMissionCard::FUN_0066f5c0(int messageType, void* msg){
+    void* self = this;
+    (void)messageType;
     if (*(int*)((char*)msg + 8) != 0x287259f6) return false;
     int code = *(int*)((char*)msg + 0xc);
 
@@ -489,8 +492,7 @@ bool __fastcall FUN_0066f5c0(void* self, void* a, void* msg){
         unsigned char key[0xc];
         *(int*)&key[0] = 0; *(int*)&key[4] = 0; *(int*)&key[8] = 0;
         void* r = FUN_0067cb30();
-        unsigned long long k64 = ((unsigned long long)(unsigned)kHi << 32) | (unsigned)kLo;
-        bool got = FUN_0054e460(*(void**)((char*)r + 0x58), k64, key);
+        bool got = ((Dir*)*(void**)((char*)r + 0x58))->GetLocalKey(kLo, kHi, key);
         if (!got) return false;
 
         if (code == 0xe5a99ed4 || code == 0xeebd36a1) {
@@ -503,20 +505,20 @@ bool __fastcall FUN_0066f5c0(void* self, void* a, void* msg){
         }
 
         // b014f74c / e9079479: pending-check + local-key flow
-        bool pending = FUN_0054e740(*(void**)((char*)FUN_0067cb30() + 0x58), k64);
+        bool pending = ((Dir*)*(void**)((char*)FUN_0067cb30() + 0x58))->FUN_0054e740(kLo, kHi);
         if (!pending) {
             void* mgr = EA_ResourceMan_GetManager();
             bool ok = ((FnChrP)VT(mgr)[0xc / 4])(mgr, key);
             if (!ok) {
                 void* d = FUN_0067cb30();
-                FUN_0054ed50(*(void**)((char*)d + 0x58), k64, 1, 0);
-                FUN_006108a0(FUN_0067cb30(), (void*)(long)kLo, (void*)(long)kHi);
+                ((Dir*)*(void**)((char*)d + 0x58))->FUN_0054ed50(kLo, kHi, 1);
+                ((PollinatorHelper*)FUN_0067cb30())->FUN_006108a0(kLo, kHi);
                 return false;
             }
             UI::CalloutMessageBox(0, g_15282cc);
             return false;
         }
-        FUN_006108a0(FUN_0067cb30(), (void*)(long)kLo, (void*)(long)kHi);
+        ((PollinatorHelper*)FUN_0067cb30())->FUN_006108a0(kLo, kHi);
         return false;
     }
 
