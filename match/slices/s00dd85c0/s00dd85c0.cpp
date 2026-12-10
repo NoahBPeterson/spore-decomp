@@ -238,7 +238,8 @@ struct EventMap {
     uint32_t mnSize;
     uint32_t mAllocator;
     EventSlot& GetOrInsert(const uint32_t& key);                  // 0x00dd85c0 (map operator[])
-    void* FUN_00dd6f50(const uint32_t* pKey, rbtree_node_base* pHint, bool bInsert);  // 0x00dd6f50
+    // DoInsertValue: the iterator comes back through pOut (hidden return); pops 16
+    void FUN_00dd6f50(rbtree_node_base** pOut, rbtree_node_base* pHint, const uint32_t* pKey, bool bUnique);  // 0x00dd6f50
 };
 
 struct EASystemAT {
@@ -356,15 +357,18 @@ void FUN_00dd9130(const float* pDirection, Vec3* pOutA, Vec3* pOutB); // 0x00dd9
 Quaternion* FUN_00dd91b0(const Vec3* pA, const Vec3* pB, Quaternion* pOut);   // 0x00dd91b0
 Vec3* FUN_00dd93d0(Vec3* pOut);                                       // 0x00dd93d0
 
-void* FUN_00b3d360(const float* pVector);                             // 0x00b3d360
-bool FUN_00b7d4f0(void* pVector);                                     // 0x00b7d4f0
-void FUN_00b7d440(uint32_t x, uint32_t y, uint32_t z, int a, int b, int c, int d,
-                  Vec3* pOutA, Vec3* pOutB);                          // 0x00b7d440
+// the object FUN_00b3d360 returns (the global planet model); both calls are thiscall, ecx = that object
+struct cPlanetBasis {
+    bool FUN_00b7d4f0(const float* pVector);                          // 0x00b7d4f0 (ret 4)
+    void FUN_00b7d440(Vec3 direction, int a, int b, int c, int d,
+                      Vec3* pOutA, Vec3* pOutB);                      // 0x00b7d440 (ret 36)
+};
+cPlanetBasis* FUN_00b3d360();                                         // 0x00b3d360 (no arguments)
 Quaternion* QuaternionFromMatrix33_00472b80(Quaternion* pOut, const Matrix33* pMatrix,
                                             float w);                 // 0x00472b80
 
 struct cRandomGlobal {
-    double RandomDouble(double low, double high);                     // 0x009360d0
+    double RandomDoubleUniform();                                     // 0x009360d0 (no stack arguments)
 };
 extern cRandomGlobal gRandomGlobal_01601760;                          // 0x01601760
 
@@ -560,8 +564,9 @@ EventSlot& EventMap::GetOrInsert(const uint32_t& key)
     }
     if (y != (EventNode*)&mAnchor && !(key < y->mKey))
         return y->mValue;
-    EventNode* inserted = (EventNode*)FUN_00dd6f50(&key, y, false);
-    return inserted->mValue;
+    rbtree_node_base* pInserted;
+    FUN_00dd6f50(&pInserted, y, &key, false);
+    return ((EventNode*)pInserted)->mValue;
 }
 
 // ---------------------------------------------------------------- cSPUIEventLog
@@ -712,8 +717,8 @@ void cSPUIThrobber::FUN_00dd9080()
 // @ 0x00dd9130
 void FUN_00dd9130(const float* pDirection, Vec3* pOutA, Vec3* pOutB)
 {
-    if (FUN_00b7d4f0(FUN_00b3d360(pDirection))) {
-        FUN_00b7d440(pDirection[0], pDirection[1], pDirection[2], 0, 0, 0, 0, pOutA, pOutB);
+    if (FUN_00b3d360()->FUN_00b7d4f0(pDirection)) {
+        FUN_00b3d360()->FUN_00b7d440(*(const Vec3*)pDirection, 0, 0, 0, 0, pOutA, pOutB);
     } else {
         pOutA->x = 0.0f;
         pOutA->y = 0.0f;
@@ -793,7 +798,7 @@ Vec3* FUN_00dd93d0(Vec3* pOut)
     for (;;) {
         double low = -(double)half;
         double high = (double)half;
-        double value = gRandomGlobal_01601760.RandomDouble(low, high);
+        double value = gRandomGlobal_01601760.RandomDoubleUniform() * (high - low) + low;
         if (value < low)
             value = low;
         if (value > high)
@@ -802,7 +807,7 @@ Vec3* FUN_00dd93d0(Vec3* pOut)
 
         low = -(double)half;
         high = (double)half;
-        value = gRandomGlobal_01601760.RandomDouble(low, high);
+        value = gRandomGlobal_01601760.RandomDoubleUniform() * (high - low) + low;
         if (value < low)
             value = low;
         if (value > high)
