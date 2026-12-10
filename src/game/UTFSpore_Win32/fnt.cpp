@@ -479,6 +479,8 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
   int rc;
   TTZone* t;
 
+  d.mGS = env;
+  d.mZp2Ref = ctx;
   d.mZp1Idx = 0;
   d.mZp0Idx = 0;
   d.mRefPt = 0;
@@ -489,8 +491,6 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
   d.mZp0 = t;
   d.mZp1 = t;
   d.mZp2 = t;
-  d.mZp2Ref = ctx;
-  d.mGS = env;
   d.mVecX = 0x4000;
   d.mVecY = 0;
   d.mSingleX = 0x4000;
