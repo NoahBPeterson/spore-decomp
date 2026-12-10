@@ -154,6 +154,20 @@ __forceinline unsigned char SseSaturate255ToByte(float x)
     }
 }
 
+// the same clamp reading the argument where it lies, with no local copy first: at /Od, SseSaturate255ToByte's
+// `tmp` adds a load and a store (retail has them in 0x00a8b420; 0x00518f10 has neither)
+__forceinline unsigned char SseSaturate255ToByteInPlace(float x)
+{
+    static const float k255 = 255.0f;
+    __asm {
+        xorps    xmm0, xmm0
+        maxss    xmm0, x
+        mulss    xmm0, k255
+        minss    xmm0, k255
+        cvtss2si eax, xmm0
+    }
+}
+
 #pragma warning(pop)
 
 #endif  // MATCH_SSE_HELPERS_H

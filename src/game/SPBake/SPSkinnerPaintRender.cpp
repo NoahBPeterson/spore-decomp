@@ -6,6 +6,7 @@
 #include <string.h>
 #include <new>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "EA/Audio/Allocator.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Messaging/AutoHandler.h"
@@ -699,14 +700,11 @@ namespace SP {
 bool GetPropertyAsKey(const SP::cPropertyList* prop, unsigned int key, EA::ResourceMan::Key* out); // 0x006a1250
 }
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
-int   InitVerbCollection(SP::cSerializedEditorModel* model);         // 0x004bb860
+int   InitVerbCollection(uint32_t modelType);                         // 0x004bb860
 void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
 bool  SP_GetPropertyAsKey(SP::cPropertyList* prop, uint32_t key, EA::ResourceMan::Key* out); // legacy alias
-Raster* GetAmbOccTextureHandle(nSPSkinner::cPaintSystem* ps);        // 0x00525aa0
 EA::ResourceMan::Key* ExtractVariantKeyArray(const EA::Variant* v);  // 0x00446ff0
 EA::ResourceMan::Key* ExtractVariantKeySingle(const EA::Variant* v); // 0x006bb640
-
-inline int RoundToInt(float f) { return f + 0.5f; }
 
 // Retail SP::cRuntimeCreatureBlock (0x8c bytes vs dev 0x80) and SP::cRuntimeCreatureResource (mBlocks at +0x98 vs dev +0x5c)
 struct cRetailCreatureBlock : public SP::cRuntimeCreatureBlock {
@@ -1842,72 +1840,168 @@ bool cPaintDifferentiateJob::Render()
 }
 }  // namespace nSPSkinner
 
+namespace nSPSkinner {
+struct Vec2f_f10 {
+    float x, y;
+    inline Vec2f_f10(float x_, float y_) { x = x_; y = y_; }
+};
+struct Vec4f_f10 {
+    float x, y, z, w;
+};
+struct RTTBufferOps_f10 {
+    rw::graphics::Camera* mCamera;
+    unsigned int material;
+    unsigned int writemask;
+    Vec4f_f10 params[3];
+    rw::graphics::Raster* textures[2];
+    int maxparam;
+    int maxtexture;
+    unsigned int vtxcount;
+    SP::cRenderTargetRectID mRTTRect;
+    unsigned int mWidth;
+    unsigned int mHeight;
+    rw::graphics::Raster* mTexture;
+
+    void BeginDraw_00528e90();                                       // 0x00528e90
+    void WriteMask_00529280(bool r, bool g, bool b, bool a);         // 0x00529280
+    void DrawQuad_005296b0(const Vec2f_f10& a, const Vec2f_f10& b, uint32_t color); // 0x005296b0
+    void EndDraw_00529bf0();                                         // 0x00529bf0
+};
+struct cRetailCreatureBlock_f10 : public SP::cRuntimeCreatureBlock {
+    uint32_t mRetailTail[3];                                         // +0x80..+0x8b (size 0x8c)
+};
+struct cRetailCreatureResource_f10 : public SP::cResourceBase {
+    uint32_t mModelType;                                             // +0x18
+    uint32_t mModelPad[0x1f];                                        // +0x1c..+0x97
+    eastl::vector<cRetailCreatureBlock_f10, eastl::sp_vector_allocator> mBlocks; // +0x98
+};
+struct AutoPropPtr_f10 {
+    SP::cPropertyList* mpObject;
+    inline SP::cPropertyList* get() const { return mpObject; }
+};
+struct PropVec_f10 {
+    AutoPropPtr_f10* mpBegin;
+    AutoPropPtr_f10* mpEnd;
+    AutoPropPtr_f10* mpCap;
+    uint32_t mAlloc[2];
+    inline AutoPropPtr_f10& operator[](int i) { return mpBegin[i]; }
+};
+struct cRetailSkinObject_f10 : public EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
+    EA::AutoRefCount<cRetailCreatureResource_f10> mResource;         // +0x08
+    PropVec_f10 mBlockProps;                                         // +0x0c
+};
+struct RetailPropertyManager_f10 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool GetPropertyList(uint32_t key, uint32_t groupKey, SP::cPropertyList** out); // +0x2c
+};
+struct AutoPropListRef_f10 {
+    SP::cPropertyList* mpObject;
+    AutoPropListRef_f10() : mpObject(0) {}
+    ~AutoPropListRef_f10() { if (mpObject) mpObject->Release(); }
+    SP::cPropertyList** GetAddress_0041d870();                       // 0x0041d870
+    inline SP::cPropertyList** operator&() { return GetAddress_0041d870(); }
+};
+struct GroupKeyBits_f10 {
+    uint32_t low : 8;
+    uint32_t mid1 : 8;
+    uint32_t mid2 : 8;
+    uint32_t hi : 6;
+    uint32_t kind : 2;
+    inline void Set(uint32_t m2, uint32_t m1)
+    {
+        mid2 = m2;
+        mid1 = m1;
+    }
+};
+static inline void SetParam4_f10(RTTBufferOps_f10* buf, int idx, float x, float y, const float& z, const float& w)
+{
+    Vec4f_f10 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+    if (buf->maxparam <= idx)
+        buf->maxparam = idx + 1;
+    buf->params[idx] = v;
+}
+static inline void SetTex_f10(RTTBufferOps_f10* buf, int idx, Raster* raster)
+{
+    if (raster != 0 && buf->maxtexture <= idx)
+        buf->maxtexture = idx + 1;
+    buf->textures[idx] = raster;
+}
+}  // namespace nSPSkinner
+
 // @ 0x00518f10
 bool nSPSkinner::cPaintAmbOccJob::Render()
 {
-    cPaintSystem* ps = GetPaintSystem();
-    cMesh* mesh = ps->mpBakedMesh.get();
-    cPaintMaterial* mat = ps->mpMaterial.get();
-    cRTTBuffer* comp0 = mat->mComponents[0];
-    cRTTBuffer* comp1 = mat->mComponents[1];
-    SP::cSkinObject* skin = ps->mpEditorSkinPart;
-    SP::cRuntimeCreatureResource* creature = skin->mResource.get();
-    SP::cRuntimeCreatureBlock* blocks = creature->mBlocks.mpBegin;
-    uint32_t nBlocks = creature->mBlocks.size();
+    cPaintSystem* ps = PaintSystem();
+    cMesh* mesh = PaintMeshOf(ps);
+    cPaintMaterial* mat = PaintMaterialOf(ps);
+    RTTBufferOps_f10* comp0 = reinterpret_cast<RTTBufferOps_f10*>(mat->mComponents[0]);
+    RTTBufferOps_f10* comp1 = reinterpret_cast<RTTBufferOps_f10*>(mat->mComponents[1]);
+    cRetailSkinObject_f10* skin = reinterpret_cast<cRetailSkinObject_f10*>(ps->mpEditorSkinPart);
+    cRetailCreatureBlock_f10* blocks = skin->mResource.get()->mBlocks.mpBegin;
+    int nBlocks = skin->mResource.get()->mBlocks.size();
 
     float fParam0 = kOne;
     float fParam1 = kZero;
-    union { uint32_t bits; float value; } defaultProp = { 0x40200100u };
+    GroupKeyBits_f10 bits = { 0 };
+    bits.kind = 1;
+    bits.Set(0x20, 1);
+    uint32_t groupKey = *reinterpret_cast<uint32_t*>(&bits);
+    const uint32_t prop0 = 0x26cabbf;
+    const uint32_t prop1 = 0x26dc91e;
 
-    int r = InitVerbCollection(&creature->mModel);
-    int key = (r == 0x438f6347) ? 0xf01f7f52 : 0xf1cf8a9d;
-    SP::cPropertyList* propList = 0;
-    if (SP_PropertyManager()->GetPropertyList(key, defaultProp.value, &propList)) {
-        GetFloatProperty(propList, 0x26cabbf, &fParam0);
-        GetFloatProperty(propList, 0x26dc91e, &fParam1);
+    int key;
+    if (InitVerbCollection(skin->mResource.get()->mModelType) == 0x438f6347)
+        key = 0xf01f7f52;
+    else
+        key = 0xf1cf8a9d;
+    AutoPropListRef_f10 propList;
+    if (reinterpret_cast<RetailPropertyManager_f10*>(SP_PropertyManager())->GetPropertyList(key, groupKey, &propList)) {
+        GetFloatProperty(propList.mpObject, prop0, &fParam0);
+        GetFloatProperty(propList.mpObject, prop1, &fParam1);
     }
     for (int i = 0; i < 2; i++) {
-        cRTTBuffer* cur = (i == 0) ? comp0 : comp1;
-        cur->BeginDraw();
-        if (i == 0)
-            cur->WriteMask(true, true, true, false);
-        else
-            cur->WriteMask(true, false, false, false);
+        RTTBufferOps_f10* cur;
+        if (i == 0) {
+            cur = comp0;
+            cur->BeginDraw_00528e90();
+            cur->WriteMask_00529280(true, true, true, false);
+        } else {
+            cur = comp1;
+            cur->BeginDraw_00528e90();
+            cur->WriteMask_00529280(true, false, false, false);
+        }
         cur->material = 0xbc487ecb;
-        RTTSetParam(cur, 0, fParam0, fParam1, kZero, kZero);
-        RTTSetTexture(cur, 0, GetAmbOccTextureHandle(ps));
+        SetParam4_f10(cur, 0, fParam0, fParam1, kZero, kZero);
+        SetTex_f10(cur, 0, ps->GetAmbOccRaster());
 
-        uint32_t chartIdx = 0;
-        uint32_t chartCount = mesh->mTextureCharts.size();
-        for (uint32_t j = 0; j < nBlocks; j++) {
+        int chartIdx = 0;
+        int chartCount = mesh->mTextureCharts.size();
+        for (int j = 0; j < nBlocks; j++) {
+            cRetailCreatureBlock_f10* block = &blocks[j];
             SP::cPropertyList* blockProps = skin->mBlockProps[j].get();
-            if ((blocks[j].mFlags & 1) == 0) {
+            if ((block->mFlags & 1) == 0) {
                 float c = kOne;
                 GetFloatProperty(blockProps, 0xd669e3c7, &c);
-                if (c < 0.0f)
-                    c = 0.0f;
-                c = c * 255.0f;
-                if (c > 255.0f)
-                    c = 255.0f;
-                uint32_t ci = RoundToInt(c);
-                uint32_t color = (ci << 24) | (ci << 16) | (ci << 8) | ci;
+                uint8_t ci = SseSaturate255ToByteInPlace(c);
+                uint32_t color = ci;
+                color = (color << 24) | (color << 16) | (color << 8) | color;
                 cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
-                cSPVector2 uv0; uv0.x = chart->s_min; uv0.y = chart->t_min;
-                cSPVector2 uv1; uv1.x = chart->s_max; uv1.y = chart->t_max;
-                cur->DrawQuad(uv0, uv1, color);
+                cur->DrawQuad_005296b0(Vec2f_f10(chart->s_min, chart->t_min), Vec2f_f10(chart->s_max, chart->t_max), color);
             }
         }
         while (chartIdx < chartCount) {
             cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
-            cSPVector2 uv0; uv0.x = chart->s_min; uv0.y = chart->t_min;
-            cSPVector2 uv1; uv1.x = chart->s_max; uv1.y = chart->t_max;
-            cur->DrawQuad(uv0, uv1, 0xffffffffu);
+            cur->DrawQuad_005296b0(Vec2f_f10(chart->s_min, chart->t_min), Vec2f_f10(chart->s_max, chart->t_max), 0xffffffffu);
         }
-        cur->WriteMask(true, true, true, true);
-        cur->EndDraw();
+        cur->WriteMask_00529280(true, true, true, true);
+        cur->EndDraw_00529bf0();
     }
-    if (propList != 0)
-        propList->Release();
     return true;
 }
 

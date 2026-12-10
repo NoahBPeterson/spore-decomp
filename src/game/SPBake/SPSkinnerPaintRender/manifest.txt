@@ -31,3 +31,4 @@
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?PreloadTextures@PaintRendererCtorView@@QAEX_N@Z  0051ab50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintDilateJob@nSPSkinner@@UAE_NXZ  005183c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintDifferentiateJob@nSPSkinner@@UAE_NXZ  00518cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Render@cPaintAmbOccJob@nSPSkinner@@UAE_NXZ  00518f10  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
