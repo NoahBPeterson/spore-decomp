@@ -73,8 +73,8 @@ extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
 extern "C" void  EXT_f47380(...);
 extern "C" void* EXT_f473a0(...);
-extern "C" void* FUN_011f3620(...);
-struct VertexBufferRaw { void Unlock(); };                      // 0x011f36a0 (thiscall)
+
+struct VertexBufferRaw { void Unlock(); void* Lock(unsigned flags, unsigned offset, unsigned size); };  // 0x011f3620 (Lock, thiscall, ret 12)                      // 0x011f36a0 (thiscall)
 struct IndexBufferRaw { void Unlock(void* out); };               // 0x011f4fd0 (thiscall, ret 4)
 extern "C" void* FUN_00762b70(...);
 typedef unsigned char  u8;
@@ -412,7 +412,7 @@ u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStrid
     if (stride == 0) {
       stride = vb[3];
     }
-    int u = (int)FUN_011f3620(2, (u32)*(u8*)(*vb + 0xf) * vb[2],
+    int u = (int)(size_t)((VertexBufferRaw*)vb)->Lock(2, (u32)*(u8*)(*vb + 0xf) * vb[2],
                               (u32)*(u8*)(*vb + 0xf) * stride);
     if (u == 0) {
       want = 0;
