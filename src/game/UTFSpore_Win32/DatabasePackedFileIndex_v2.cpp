@@ -18,26 +18,50 @@
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/ResourceMan/KeyFilter.h"
+
+extern char g_140a1dc[];        // 0x0140a1dc "Resource/PFIndexModifiable_image"
+extern char g_140a248[];        // 0x0140a248 "Resource/PFIndex"
 
 // ---- items of slice s006bde30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint32;
 typedef unsigned char  uint8;
 typedef unsigned long long uint64;
+struct HTIterator {
+    uint32*  mpNode;   // 0x00
+    uint32** mpBucket; // 0x04
+};
+struct HTAllocator {
+    virtual void s0();
+    virtual void s1();
+    virtual void* Alloc(uint32 size, int flags, const void* name);   // slot 2, +0x08
+    virtual void Free(void* p, uint32 size);                          // slot 3, +0x0c
+};
+extern "C" void* __cdecl memset_ht(void* dst, int val, unsigned n);   // 0x11e073e
 struct HT {
-    char   pad00[0xc];
+    char   pad00[4];
+    uint32** mpBucketArray;  // 0x04
+    uint32 mnBucketCount;    // 0x08
     uint32 mnElementCount;   // 0x0c
     char   pad10[0xc];
-    void*  mAllocator;       // 0x1c
-    char   pad20[8];
+    HTAllocator* mAllocator; // 0x1c
+    void*  mpAllocName;      // 0x20
+    char   pad24[4];
 
     void   DoFreeNodes(uint32* buckets, uint32 count);   // 0x6be640
-    uint32* eraseNode(uint32* out, uint32 node, uint32* buckets); // 0x6be820
+    HTIterator* eraseNode(HTIterator* out, uint32* node, uint32* buckets); // 0x6be820
     uint32* lowerBound(uint32* out, uint32* key);          // 0x6be890
     void   rehash(uint32 newBucketCount);                 // 0x6be8d0
     void   heapSiftDown(int, int, int, int);              // 0x6be980
 };
 void   FUN_006be6e0(uint32* first, uint32* last);   // 0x6be6e0
-void* FUN_006be730(uint32** a, uint32** b, uint32** c); // 0x6be730
+struct NodePosLess {
+    bool operator()(uint32 a, uint32 b) const {
+        return *(uint64*)(a + 0x10) < *(uint64*)(b + 0x10);
+    }
+};
+
+__declspec(noinline) void* FUN_006be730(uint32** a, uint32** b, uint32** c, NodePosLess cmp); // 0x6be730
 void   FUN_006be7c0(uint32* a, int first, int last, uint32 value); // 0x6be7c0
 // ---- items of slice s006bde30 end
 
@@ -54,11 +78,11 @@ struct PFHoleTable {
 };
 void FUN_006bf030(void* a, void* b);                 // 0x6bf030
 void FUN_006bf140(void* a, void* b);                 // 0x6bf140
-void FUN_006bf1e0(void* a);                          // 0x6bf1e0
-void FUN_006bf240(void* a, void* b);                 // 0x6bf240
+__declspec(noinline) uint32** FUN_006bf1e0(uint32** first, uint32** last, uint32* pivot, NodePosLess cmp); // 0x6bf1e0
+__declspec(noinline) void FUN_006bf240(uint32** first, uint32** middle, uint32** last, NodePosLess cmp); // 0x6bf240
 void FUN_006bf2c0(void* a, void* b, void* c);        // 0x6bf2c0
 void FUN_006bf430(void* a);                          // 0x6bf430
-void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
+__declspec(noinline) void FUN_006bf5d0(uint32** first, uint32** last, int depth, NodePosLess cmp); // 0x6bf5d0
 void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
 void FUN_006bf8f0(void* a, void* b, void* c, void* d); // 0x6bf8f0
 // ---- items of slice s006bede0 end
@@ -146,12 +170,6 @@ void FUN_006be690(HashNode** first, HashNode** last)
     }
 }
 
-struct NodePosLess {
-    bool operator()(uint32 a, uint32 b) const {
-        return *(uint64*)(a + 0x10) < *(uint64*)(b + 0x10);
-    }
-};
-
 // @ 0x006be6e0
 void FUN_006be6e0(uint32* first, uint32* last)
 {
@@ -166,7 +184,7 @@ void FUN_006be6e0(uint32* first, uint32* last)
 }
 
 // @ 0x006be730
-void* FUN_006be730(uint32** a, uint32** b, uint32** c)
+void* FUN_006be730(uint32** a, uint32** b, uint32** c, NodePosLess)
 {
     uint32 u1 = *(uint32*)((char*)*a + 0x10), v1 = *(uint32*)((char*)*a + 0x14);
     uint32 u2 = *(uint32*)((char*)*b + 0x10), v2 = *(uint32*)((char*)*b + 0x14);
@@ -208,9 +226,31 @@ void FUN_006be7c0(uint32* a, int first, int last, uint32 value)
 }
 
 // @ 0x006be820
-uint32* HT::eraseNode(uint32* out, uint32 node, uint32* buckets)
+HTIterator* HT::eraseNode(HTIterator* out, uint32* node, uint32* buckets)
 {
-    // TODO(partial).
+    uint32* next = (uint32*)node[10];
+    out->mpBucket = (uint32**)buckets;
+    out->mpNode = next;
+    while (out->mpNode == 0) {
+        ++out->mpBucket;
+        out->mpNode = *out->mpBucket;
+    }
+    uint32* first = *(uint32**)buckets;
+    if (first == node) {
+        *(uint32**)buckets = (uint32*)first[10];
+    } else {
+        uint32* prev = first;
+        uint32* cur = (uint32*)first[10];
+        if (cur != node) {
+            do {
+                prev = cur;
+                cur = (uint32*)cur[10];
+            } while (cur != node);
+        }
+        prev[10] = cur[10];
+    }
+    mAllocator->Free(node, 0x30);
+    --mnElementCount;
     return out;
 }
 
@@ -244,7 +284,26 @@ uint32* HT::lowerBound(uint32* out, uint32* key)
 // @ 0x006be8d0
 void HT::rehash(uint32 newBucketCount)
 {
-    // TODO(partial).
+    uint32 byteCount = newBucketCount * 4;
+    uint32* newBuckets = (uint32*)mAllocator->Alloc(byteCount + 4, 0, mpAllocName);
+    memset_ht(newBuckets, 0, byteCount);
+    newBuckets[newBucketCount] = 0xffffffff;
+
+    for (uint32 i = 0; i < mnBucketCount; ++i) {
+        uint32* node = mpBucketArray[i];
+        while (node != 0) {
+            uint32 bucket = (node[2] ^ node[0]) % newBucketCount;
+            mpBucketArray[i] = (uint32*)node[10];
+            node[10] = newBuckets[bucket];
+            newBuckets[bucket] = (uint32)node;
+            node = mpBucketArray[i];
+        }
+    }
+
+    if (mnBucketCount > 1)
+        mAllocator->Free(mpBucketArray, mnBucketCount * 4 + 4);
+    mpBucketArray = (uint32**)newBuckets;
+    mnBucketCount = newBucketCount;
 }
 
 // @ 0x006be980
@@ -303,10 +362,103 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
 }
 
 // @ 0x006beb60
-bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& a1, unsigned int & a2, unsigned int a3, bool a4)
+bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned int & size, unsigned int count, bool flag)
 {
-    // TODO(partial): index serialization (hashtable walk + DBPF record formatting).
-    return false;
+    uint32** bucket = (uint32**)mIndex.mpBucketArray;
+    uint32* node = *bucket;
+    bool sameKey1 = true;
+    bool sameKey2 = true;
+    uint32 key1 = 0;
+    uint32 key2 = 0;
+    if (node == 0) {
+        ++bucket;
+        while (*bucket == 0)
+            ++bucket;
+        node = *bucket;
+    }
+    if (mIndex.mnElementCount != 0) {
+        key2 = node[2];
+        key1 = node[1];
+        node = (uint32*)node[10];
+        if (node == 0) {
+            do {
+                ++bucket;
+                node = *bucket;
+            } while (node == 0);
+        }
+    } else {
+        sameKey1 = false;
+        sameKey2 = false;
+    }
+    uint32* const end = ((uint32**)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+    while (node != end) {
+        sameKey1 = sameKey1 && node[1] == key1;
+        sameKey2 = sameKey2 && node[2] == key2;
+        node = (uint32*)node[10];
+        if (node == 0) {
+            do {
+                ++bucket;
+                node = *bucket;
+            } while (node == 0);
+        }
+    }
+
+    size = 4;
+    uint32 recordBytes = 0x24;
+    if (sameKey1) {
+        size = 8;
+        recordBytes = 0x20;
+    }
+    if (sameKey2) {
+        size += 4;
+        recordBytes -= 4;
+    }
+    size += 4;
+    size += (recordBytes - 4) * count;
+
+    uint32* out = (uint32*)mpAllocator->Alloc(size, g_140a1dc, 0);
+    data = out;
+    if (!out)
+        return false;
+
+    uint32 n = 1;
+    out[0] = (sameKey2 ? 2u : 0u) | (sameKey1 ? 1u : 0u) | 4u;
+    if (sameKey1)
+        out[n++] = key1;
+    if (sameKey2)
+        out[n++] = key2;
+    out[n++] = 0;
+
+    uint32** it = (uint32**)mIndex.mpBucketArray;
+    node = *it;
+    if (node == 0) {
+        ++it;
+        while (*it == 0)
+            ++it;
+        node = *it;
+    }
+    uint32* const last = ((uint32**)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+    uint32* w = out + n;
+    while (node != last) {
+        if (!sameKey1)
+            *w++ = node[1];
+        if (!sameKey2)
+            *w++ = node[2];
+        *w++ = node[0];
+        *w++ = node[4];
+        *w++ = node[5];
+        *w++ = node[6];
+        *w++ = node[7];
+        *w++ = (((uint8*)node)[0x22] != 0 || flag ? 0x10000u : 0u) | *(uint16_t*)(node + 8);
+        node = (uint32*)node[10];
+        if (node == 0) {
+            do {
+                ++it;
+                node = *it;
+            } while (node == 0);
+        }
+    }
+    return true;
 }
 
 // @ 0x006bed90
@@ -365,27 +517,98 @@ void FUN_006bf140(void*, void*)
 {}
 
 // @ 0x006bf1e0
-void FUN_006bf1e0(void*)
-{}
+uint32** FUN_006bf1e0(uint32**, uint32**, uint32*, NodePosLess)
+{ return 0; }
 
 // @ 0x006bf240
-void FUN_006bf240(void*, void*)
-{}
+void FUN_006bf240(uint32**, uint32**, uint32**, NodePosLess)
+{ _ReadWriteBarrier(); }
 
 // @ 0x006bf2c0
 void FUN_006bf2c0(void*, void*, void*)
 {}
 
+// Pool allocator embedded at PFIndexModifiable+8.
+struct PFIndexPool {
+    unsigned char mBytes[0x20];
+    void Init(EA::Allocator::ICoreAllocator* allocator, int limit, int unitSize); // 0x00925f30
+    void Destroy();                                                               // 0x00925e60
+};
+extern const float g_1485720;   // 0x01485720 (1.0f, hash max load factor)
+extern const float g_1470f1c;   // 0x01470f1c (2.0f, growth factor)
+extern char g_154df28[];        // 0x0154df28 (empty bucket array)
+extern char g_13effb8[];        // 0x013effb8 (PFIndex vtable)
+
+struct PFIndexPoolMember {
+    unsigned char mBytes[0x20];
+    ~PFIndexPoolMember() { ((PFIndexPool*)this)->Destroy(); }
+};
+struct PFIndexTableInit {
+    uint32 mFunctors;
+    void** mpBucketArray;
+    uint32 mnBucketCount;
+    uint32 mnElementCount;
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32 mnNextResize;
+    void* mpCoreAllocator;
+    int mnFlags;
+};
+// Construction view of PFIndexModifiable (the header class would also call the base constructors).
+struct PFIndexModifiableInit {
+    void* mpVtbl;
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    PFIndexPoolMember mPool;
+    PFIndexTableInit mIndex;
+    PFIndexModifiableInit(EA::Allocator::ICoreAllocator* allocator);
+};
+extern char g_140a200[];        // 0x0140a200 (PFIndexModifiable vtable)
+
 // @ 0x006bf370
-EA::ResourceMan::PFIndexModifiable::PFIndexModifiable(EA::Allocator::ICoreAllocator * allocator)
+PFIndexModifiableInit::PFIndexModifiableInit(EA::Allocator::ICoreAllocator* allocator)
 {
-    // TODO(partial): constructor.
-    return;
+    mpVtbl = g_140a200;
+    mpAllocator = allocator;
+    ((PFIndexPool*)&mPool)->Init(allocator, 0x80, 0x30);
+    mIndex.mfMaxLoadFactor = g_1485720;
+    mIndex.mfGrowthFactor = g_1470f1c;
+    mIndex.mpCoreAllocator = &mPool;
+    mIndex.mnFlags = 0;
+    mIndex.mnElementCount = 0;
+    mIndex.mnNextResize = 0;
+    mIndex.mnBucketCount = 1;
+    mIndex.mpBucketArray = (void**)g_154df28;
 }
 
+// Destruction view of PFIndexModifiable: base vtable reset last, then the hash table and the pool die in reverse order.
+struct PFIndexBaseBody {
+    void* mpVtbl;
+    ~PFIndexBaseBody() { mpVtbl = g_13effb8; }
+};
+struct PFIndexPoolBody {
+    unsigned char mBytes[0x20];
+    ~PFIndexPoolBody() { ((PFIndexPool*)this)->Destroy(); }
+};
+struct PFIndexTableBody : HT {
+    ~PFIndexTableBody()
+    {
+        DoFreeNodes((uint32*)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            mAllocator->Free(mpBucketArray, mnBucketCount * 4 + 4);
+    }
+};
+struct PFIndexModifiableBody : PFIndexBaseBody {
+    void* mpAllocator;
+    PFIndexPoolBody mPool;
+    PFIndexTableBody mIndex;
+    ~PFIndexModifiableBody();
+};
+
 // @ 0x006bf430
-void FUN_006bf430(void*)
-{}
+PFIndexModifiableBody::~PFIndexModifiableBody()
+{
+}
 
 // The v2 index stores the 64-bit-position record layout. The shared
 // PFRecordInfo header describes the older 16-byte record; this one is 24 bytes.
@@ -456,8 +679,19 @@ PFHoleTable* PFHoleTable::FUN_006bf5a0()
 }
 
 // @ 0x006bf5d0
-void FUN_006bf5d0(void*, void*, void*, void*)
-{}
+void FUN_006bf5d0(uint32** first, uint32** last, int depth, NodePosLess cmp)
+{
+    while ((last - first) > 28 && depth > 0) {
+        uint32** mid = first + (last - first) / 2;
+        uint32** pivot = (uint32**)FUN_006be730(first, mid, last - 1, cmp);
+        uint32** cut = FUN_006bf1e0(first, last, *pivot, cmp);
+        --depth;
+        FUN_006bf5d0(cut, last, depth, cmp);
+        last = cut;
+    }
+    if (depth == 0)
+        FUN_006bf240(first, last, last, cmp);
+}
 
 // @ 0x006bf660
 bool EA::ResourceMan::PFIndexModifiable::ReadFromMemory(void const * data, unsigned int size, unsigned int count, bool flag)
@@ -474,18 +708,95 @@ void* FUN_006bf7d0(void*, void*)
 void FUN_006bf8f0(void*, void*, void*, void*)
 {}
 
+// Key vector as retail sees it: begin/end/capacity, with the out-of-line insert at 0x004e3e10.
+struct KeyVectorView {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); // 0x004e3e10
+};
+
 // @ 0x006bfa00
 unsigned int EA::ResourceMan::PFIndexModifiable::GetKeyList(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> * dst, EA::ResourceMan::KeyFilter * filter) const
 {
-    // TODO(partial): iterate records matching an IKeyFilter.
-    return 0;
+    HashNode** bucket = reinterpret_cast<HashNode**>(mIndex.mpBucketArray);
+    HashNode* node = *bucket;
+    uint32 count = 0;
+    if (node == 0) {
+        ++bucket;
+        while (*bucket == 0)
+            ++bucket;
+        node = *bucket;
+    }
+    const uint32 bucketCount = mIndex.mnBucketCount;
+    _ReadWriteBarrier();
+    HashNode* const end = reinterpret_cast<HashNode**>(mIndex.mpBucketArray)[bucketCount];
+    KeyVectorView* keys = reinterpret_cast<KeyVectorView*>(dst);
+    while (node != end) {
+        EA::ResourceMan::Key* key = reinterpret_cast<EA::ResourceMan::Key*>(node);
+        if (!filter || filter->IsKeyIncluded(*key)) {
+            if (keys) {
+                EA::ResourceMan::Key* slot = keys->mpEnd;
+                if (slot < keys->mpCapacity) {
+                    keys->mpEnd = slot + 1;
+                    if (slot)
+                        *slot = *key;
+                } else {
+                    keys->DoInsertValue(slot, *key);
+                }
+            }
+            ++count;
+        }
+        node = node->next;
+        while (node == 0)
+            node = *++bucket;
+    }
+    return count;
 }
+
+__declspec(noinline) void FUN_006bf870(uint32** first, uint32** last, NodePosLess cmp); // 0x006bf870 quick_sort
 
 // @ 0x006bfac0
 unsigned int EA::ResourceMan::PFIndexModifiable::GetKeysSortedByPosition(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> * dst) const
 {
-    // TODO(partial): append every key to the destination vector.
-    return 0;
+    const uint32 count = mIndex.mnElementCount;
+    uint32** const nodes = (uint32**)mpAllocator->Alloc(count * 4, g_140a248, 0);
+    uint32** out = nodes;
+    uint32** bucket = (uint32**)mIndex.mpBucketArray;
+    uint32* node = *bucket;
+    if (node == 0) {
+        ++bucket;
+        while (*bucket == 0)
+            ++bucket;
+        node = *bucket;
+    }
+    uint32* const end = ((uint32**)mIndex.mpBucketArray)[mIndex.mnBucketCount];
+    while (node != end) {
+        *out++ = node;
+        node = (uint32*)node[10];
+        if (node == 0) {
+            do {
+                ++bucket;
+                node = *bucket;
+            } while (node == 0);
+        }
+    }
+    FUN_006bf870(nodes, nodes + count, NodePosLess());
+
+    KeyVectorView* keys = reinterpret_cast<KeyVectorView*>(dst);
+    for (uint32** it = nodes; it < out; ++it) {
+        EA::ResourceMan::Key* key = reinterpret_cast<EA::ResourceMan::Key*>(*it);
+        EA::ResourceMan::Key* slot = keys->mpEnd;
+        if (slot < keys->mpCapacity) {
+            keys->mpEnd = slot + 1;
+            if (slot)
+                *slot = *key;
+        } else {
+            keys->DoInsertValue(slot, *key);
+        }
+    }
+    mpAllocator->Free(nodes, 0);
+    return count;
 }
 
 // @ 0x006bfbc0

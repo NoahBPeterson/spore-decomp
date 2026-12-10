@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+008e3b90  4  regalloc: complete ConvertURLToFilePath (298 vs 302 bytes); retail keeps the segment start in edi and loads the output string pointer late into esi, ours keeps the output in edi; same scheme/host checks, assign/append and separator normalisation
+008e3fa0  60  regalloc: complete ResolveRelativeURL (809 vs 793 bytes); retail keeps the relative path in edi and uses ebx/esi/ebp differently, ours uses ebp for the relative path; same branch structure, helper calls (scheme, authority, directory split, dot-segment handling)

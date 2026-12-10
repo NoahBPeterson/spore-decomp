@@ -828,8 +828,20 @@ PFRecordReadV2* DatabasePackedFileV2::CreateRecordReadFromInfo(int unused, const
 }
 
 // @ 0x006bc0a0
-void __cdecl FUN_006bc0a0(void* self)
-{ (void)self; }
+bool EA::ResourceMan::DatabasePackedFile::TryAutoOpen()
+{
+    if (mnAccessFlags == 0) {
+        bool opened = false;
+        int flags = mnAutoOpenAccessFlags;
+        if (flags) {
+            opened = Open(flags, 0, false);
+            if (!opened && (mnAccessFlags & 3) == 3)
+                opened = Open(1, 0, false);
+        }
+        return opened;
+    }
+    return true;
+}
 
 // @ 0x006bc0f0
 void __cdecl FUN_006bc0f0(void* self)

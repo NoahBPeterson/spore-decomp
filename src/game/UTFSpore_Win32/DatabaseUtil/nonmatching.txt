@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+008dd8f0  80  regalloc: complete name-to-key parser (504 vs 519 bytes); retail keeps the instance-begin pointer in ebp and the name end in esi, ours allocates other registers and orders the first scan differently; same wcschr/wcstoul/hash calls, holder and manager type lookups

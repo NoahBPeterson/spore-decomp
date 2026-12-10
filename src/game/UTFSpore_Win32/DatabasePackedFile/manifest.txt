@@ -71,3 +71,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?MergeFrom@HoleSet_s008d_aff0@@QAEXPAU1@@Z  008dc120  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  _FUN_008db5e0  008db5e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?RemoveFile@PFIndexModifiable_s008d_aff0@@QAE_NPBXPAX@Z  008db850  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?TryAutoOpen@DatabasePackedFile@ResourceMan@EA@@QAE_NXZ  006bc0a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
