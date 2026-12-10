@@ -1,6 +1,9 @@
 // Slice s008337d0 -- texture-instance hashtable nodes + UTFWin cSPUITextWin + UI::TextZoomName.
 // Region flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include <xmmintrin.h>
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include "../../../src/game/include/EA/COM/InterfaceId.h"
 
 typedef void*  (__thiscall *VFi)(void*);
@@ -63,7 +66,7 @@ extern "C" void  FUN_008105b0(void);   // FindWindowByID
 extern "C" void  FUN_00808d20(void);   // GetBoundingScreenRect
 extern "C" void  FUN_008070d0(void);   // AnchorWindowToScreen
 extern "C" void  FUN_00807340(void);   // AnchorWindowToWindow
-extern "C" void  FUN_00957f30(void);   // UTFWin::GetManager
+extern "C" void* FUN_00957f30(void);   // UTFWin::GetManager
 extern "C" void  FUN_009579f0(void);   // UI::Image::Image(big)
 extern "C" void  FUN_00957980(void);
 extern "C" void  FUN_00989000(void);   // WinText ctor
@@ -142,7 +145,7 @@ struct TextZoomName {
     void Tick(char param);
     void Recalc();
     void Anim1(int a2, int a3, int a4, int a5);
-    void Anim2(int a2, int a3, int a4);
+    void Anim2(int a2, float a3, float a4);
 };
 
 // `this` of the secondary (message-handler) subobject lives at object+8.
@@ -296,10 +299,140 @@ int RefWrap::Release()
     return n;
 }
 
-// @ 0x00834220 (partial)
+// A 2D point with constructors, so that returning it uses a hidden result pointer like retail.
+struct ZPt {
+    float x, y;
+    ZPt() {}
+    ZPt(float ax, float ay) : x(ax), y(ay) {}
+    ZPt(const ZPt& o) : x(o.x), y(o.y) {}
+};
+struct IWinZ {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual IWinZ* GetParent();   // +0x10
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual int GetFlags();   // +0x28
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual const float* GetArea();   // +0x38
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void SetArea(const float* rect);   // +0x6c
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual ZPt ToScreen(ZPt p);   // +0xc0
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void AddChild(IWinZ* w);   // +0xe8
+};
+struct IOwnerZ {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual IWinZ* GetWindow();   // +0x10
+};
+extern float g_13f8698;                                          // 0x013f8698 (anchor margin)
+// @ 0x00834220
 void TextZoomName::Recalc()
 {
-    // full layout/anchor pass not translated; see partial.txt
+    IWinZ* win = ((IOwnerZ*)f64)->GetWindow();
+    IWinZ* anchorTo = ((IOwnerZ*)f68)->GetWindow();
+
+    // Nearest ancestor flagged 0x400, else the UTFWin manager's root window.
+    IWinZ* top = win->GetParent();
+    while (top) {
+        if (top->GetFlags() & 0x400)
+            break;
+        top = top->GetParent();
+    }
+    if (!top) {
+        void* mgr = FUN_00957f30();
+        top = ((IWinZ* (__thiscall*)(void*))VT(mgr)[4 / 4])(mgr);
+    }
+
+    float x0 = top->ToScreen(ZPt(0.0f, 0.0f)).x;
+    const float* topRect = top->GetArea();
+    float x1 = top->ToScreen(ZPt(topRect[2] - topRect[0], 0.0f)).x;
+
+    int anchor;
+    switch (f54) {
+    case 1:  anchor = 0x10; break;
+    case 2:  anchor = 0x80; break;
+    default: anchor = 0x100; break;
+    }
+
+    float screenRect[4];
+    ((void (__cdecl*)(float*, IWinZ*, int))FUN_00808d20)(screenRect, anchorTo, 0);
+    ((void (__cdecl*)(float*, IWinZ*, int, int))FUN_008070d0)(screenRect, win, anchor | 0x200, 0);
+
+    const float* r = win->GetArea();
+    float rect[4];
+    rect[0] = r[0];
+    rect[1] = r[1];
+    rect[2] = r[2];
+    rect[3] = r[3];
+
+    float left = win->ToScreen(ZPt(0.0f, 0.0f)).x;
+    float right = win->ToScreen(ZPt(rect[2] - rect[0], 0.0f)).x;
+    float over = x0 - (left - g_13f8698);
+    float under = right + g_13f8698 - x1;
+    if (over > 0.0f) {
+        rect[0] = over + rect[0];
+        rect[2] = over + rect[2];
+    } else if (under > 0.0f) {
+        float shift = -under;
+        rect[0] = shift + rect[0];
+        rect[2] = shift + rect[2];
+    }
+    win->SetArea(rect);
+
+    if (f48 != g_164f240 || f4c != g_164f244 || f50 != g_164f248) {
+        IWinZ* extra = ((IWinZ* (__thiscall*)(void*, int, int))FUN_008105b0)(layout, 0x626e3b8, 0);
+        extra->SetArea(rect);
+        ((void (__cdecl*)(IWinZ*, IWinZ*, int, int))FUN_00807340)(win, extra, 0x300, 0);
+        extra->GetParent()->AddChild(extra);
+    }
+    win->GetParent()->AddChild(win);
 }
 
 // @ 0x008344d0 (partial: tail-calls Recalc)
@@ -433,11 +566,42 @@ void TextZoomName::Anim1(int a2, int a3, int a4, int a5)
     if (r) ((VFv)VT(r)[4 / 4])(r);
 }
 
-// @ 0x008347f0 (partial)
-void TextZoomName::Anim2(int a2, int a3, int a4)
+// An EA::Variant as the animation code lays it out: 0x10 bytes of payload, then flags and type id.
+struct ZVar {
+    char     payload[0x10];   // +0x00
+    uint16_t flags;           // +0x10 (bit 2: payload needs Destruct)
+    uint16_t typeId;          // +0x12
+    ZVar() : flags(0), typeId(0) {}
+    ~ZVar() { if (flags & 4) ((void (__thiscall*)(void*, bool))FUN_0093db80)(this, false); }
+};
+extern "C" void FUN_00c2e4e0(void);   // 0x00c2e4e0 animation getter
+
+// @ 0x008347f0
+void TextZoomName::Anim2(int a2, float a3, float a4)
 {
-    (void)a2; (void)a3; (void)a4;
-    // full Variant/SPUICreateObjectAnimation path not translated; see partial.txt
+    // a3 / a4 are floats (duration / start) handed to the ramp timer.
+    char ramp[8];
+    ((void (__cdecl*)(void*, float, float, float, float, float))FUN_007f60d0)(ramp, a3, 0.0f, 0.0f, a4, 0.0f);
+
+    ZVar vTarget;
+    ((void (__thiscall*)(void*, int, int, const void*, int, int))FUN_0093dd80)(&vTarget, 0x10, 0x20, this, 0, 0);
+    ZVar vFrom;
+    ZVar vTo;
+
+    char anim[0x80];
+    ((void (__cdecl*)(void*, int, void*, void*, void*, void*, void*, void*, void*))FUN_007f7740)(
+        anim, a2, &vFrom, (void*)FUN_008344d0, (void*)FUN_00c2e4e0, ramp, &vTarget, &vTo, (void*)FUN_00834560);
+
+    ((void (__thiscall*)(void*, void*, int, int))FUN_007f8d10)((char*)this + 0x10, anim, a2, 0x61ee328);
+    SetActive(1);
+
+    *(void**)(anim + 0) = &g_vtblAnimTmp0;
+    *(void**)(anim + 8) = &g_vtblAnimTmp1;
+    void* r = *(void**)(anim + 0x10);
+    if (r) ((VFv)VT(r)[4 / 4])(r);
+    *(void**)(ramp + 0) = &g_vtblAnimTmp1;
+    r = *(void**)(ramp + 4);
+    if (r) ((VFv)VT(r)[4 / 4])(r);
 }
 
 struct IWin_834930 {
