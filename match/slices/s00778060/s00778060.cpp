@@ -81,10 +81,11 @@ float* FUN_00778060(float* out, const float* m, unsigned flags) {
 }
 
 // @ 0x007789d0  rw::graphics::ShaderDataState list -> active-state commit (pushes old values)
+struct ShElem { int pad0; unsigned short idx; unsigned short pad6; void* val; };
 struct ShaderDataVec {
     char pad00[8];
-    int* begin;   // +0x08
-    int* end;     // +0x0c
+    ShElem** begin;   // +0x08
+    ShElem** end;     // +0x0c
     void Push();
 };
 
@@ -93,27 +94,27 @@ void ShaderDataVec::Push() {
         return;
     int i = 0;
     if (g_shTop > 0) {
-        int n = (int)((end - begin) >> 2);
+        int n = (int)(end - begin);
         if (n > 0) {
             do {
-                int elem = begin[i];
-                unsigned short idx = *(unsigned short*)(elem + 4);
-                int val = *(int*)(elem + 8);
+                ShElem* elem = begin[i];
+                unsigned short idx = elem->idx;
+                void* val = elem->val;
                 g_shStack[g_shTop].idx = idx;
                 g_shStack[g_shTop].val = (int)g_shActive[idx];
-                g_shActive[idx] = (void*)val;
+                g_shActive[idx] = val;
                 ++g_shTop;
                 g_shDirty[idx >> 5] |= 1u << (idx & 0x1f);
                 ++i;
             } while (i < n);
         }
     } else {
-        int n = (int)((end - begin) >> 2);
+        int n = (int)(end - begin);
         if (n > 0) {
             do {
-                int elem = begin[i];
-                unsigned short idx = *(unsigned short*)(elem + 4);
-                g_shActive[idx] = *(void**)(elem + 8);
+                ShElem* elem = begin[i];
+                unsigned short idx = elem->idx;
+                g_shActive[idx] = elem->val;
                 g_shDirty[idx >> 5] |= 1u << (idx & 0x1f);
                 ++i;
             } while (i < n);

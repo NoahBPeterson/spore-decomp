@@ -692,8 +692,13 @@ void Sim::sendXform(int* p, uchar flags)
         Matrix33_Convert(m1, (char*)p + 0x14);
         float m2[9];
         memcpy(m2, m1, sizeof(m2));
+        float tmpq[4];
+        float* r = (float*)QuaternionFromMatrix33(tmpq, m2, 0.0f);
         float quat[4];
-        QuaternionFromMatrix33(quat, m2, 0.0f);
+        quat[0] = r[0];
+        quat[1] = r[1];
+        quat[2] = r[2];
+        quat[3] = r[3];
         if (flags & 0x10)
             VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101d51f, quat);
         else
