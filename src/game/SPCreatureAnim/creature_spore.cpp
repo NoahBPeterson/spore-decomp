@@ -151,10 +151,10 @@ float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 
 unsigned long __cdecl FeedbackLookupName(const char* name);                  // 0x009fc0f0
 void __cdecl SplitPathTail(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
-void __cdecl FinalizePartCaps(void* caps);                                   // 0x009b3010
-void __cdecl ClearCreatureStaticData(void* data, int bAll);                  // 0x009c1dc0
-void __cdecl InitCommandBase(void* p);                                       // 0x0083c800
-void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
+struct PartCapsRef { void FUN_009b3010(); };                                   // 0x009b3010 creature_part_caps_holder::Recompute
+struct StaticDataRef { void FUN_009c1dc0(int bAll); };                              // 0x009c1dc0 CreatureStaticData::Clear (ret 4)
+struct CommandBaseRef { void FUN_0083c800(); };                                     // 0x0083c800 cCommandBase::cCommandBase
+struct BlockCommandBaseRef { void FUN_0083cdd0(); };                                 // 0x0083cdd0 block command base ctor
 void* __cdecl FreeIndexMapNode(void* node, void* map);                       // 0x009a9600
 
 // Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
@@ -2029,7 +2029,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
 {
     uint32_t boneMap[255];
 
-    ClearCreatureStaticData(sd, 0);
+    ((StaticDataRef*)sd)->FUN_009c1dc0(0);
     sd->instance_id = r->instanceId;
     sd->group_id = r->groupId;
     sd->type_id = InitVerbCollection(r->verbTypeId);
@@ -2262,7 +2262,7 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
         return 0;
     fgets(headerLine, 0xd, fp);
     fclose(fp);
-    ClearCreatureStaticData(staticData, 0);
+    ((StaticDataRef*)staticData)->FUN_009c1dc0(0);
 
     strcpy(staticData->filename, filePath);
     {
@@ -2290,23 +2290,23 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
 
             void** cmd;
             cmd = (void**)EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_crncmd; }
+            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_crncmd; }
             parser->RegisterCommand(kCmdKeywordName, cmd);
 
             cmd = (void**)EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_isplant; }
+            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_isplant; }
             parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
             cmd = (void**)EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_calrtblki; }
+            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_calrtblki; }
             parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
             cmd = (void**)EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitCommandBase(cmd); *cmd = g_vtbl_numblk; }
+            if (cmd) { ((CommandBaseRef*)cmd)->FUN_0083c800(); *cmd = g_vtbl_numblk; }
             parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
             cmd = (void**)EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitBlockCommandBase(cmd); *cmd = g_vtbl_blkblk; }
+            if (cmd) { ((BlockCommandBaseRef*)cmd)->FUN_0083cdd0(); *cmd = g_vtbl_blkblk; }
             parser->RegisterCommand(kCmdKeywordBlock, cmd);
 
             parser->ParseBegin();
@@ -2337,7 +2337,7 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             int n2 = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
             for (int i = 0; i < n2; ++i) {
                 RetailBodyStaticData* b = &staticData->Bodies.mpBegin[i];
-                FinalizePartCaps(&b->caps);
+                ((PartCapsRef*)&b->caps)->FUN_009b3010();
                 if (b->caps.flags1 & 4)
                     ++staticData->foot_count;
             }

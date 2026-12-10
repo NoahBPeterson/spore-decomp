@@ -16,7 +16,7 @@ void* __cdecl FUN_0099c0b0(float* out, const float* a, const float* b);         
 void* __cdecl FUN_0099c310(float* out, const float* q, const float* v);          // 0x0099c310
 int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
                                                          void* q, int z0, int z1);  // 0x009b2340
-void* __cdecl EA_RectT_assign(void* dst, const void* src);                       // 0x00572600 EA::RectT<float>::operator=
+struct RectF { void FUN_00572600(const void* src); };                                   // 0x00572600 EA::RectT<float>::operator= (ret 4)
 extern float DAT_01485720;   // 1.0f
 // ---- items of slice s009ccfe0 end
 
@@ -122,7 +122,7 @@ void __cdecl FUN_009cd580(char* self, float* out_pos, void* out_rect, int use_ro
             if (use_rot == 0) { src = body + 0x40 / 4; dst = local_10; }
             else { src = (float*)(*(int*)body + 0x118); dst = local_20; }
             void* r = FUN_0099c0b0(dst, (float*)(tgt + 0xf), src);
-            EA_RectT_assign(out_rect, r);
+            ((RectF*)out_rect)->FUN_00572600(r);
         }
     }
 }
