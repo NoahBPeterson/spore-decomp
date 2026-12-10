@@ -119,7 +119,7 @@ struct cCameraCtl {
 };
 extern cCameraCtl gCameraCtl;                                        // 0x015a30b8
 extern rw::math::fpu::Vector3Template<float, 0> gZeroTranslation;    // 0x016a10cc
-extern rw::math::fpu::Matrix33Template<float, 0> gIdentityRotation;  // 0x016a10e0
+extern rw::math::fpu::Matrix33Template<float, 0> gUnitRotation;  // 0x016a10e0
 extern float gCamStep30;                                             // 0x015a308c
 extern float gCamStep1c;                                             // 0x015a3090
 extern float gCamValue24;                                            // 0x015a3094
@@ -214,72 +214,7 @@ struct MessageServer { virtual void m0(); virtual void m1(); virtual void m2(); 
 MessageServer* __cdecl GetMessageServer();                    // 00883860
 struct AppSystemObj;
 AppSystemObj* __cdecl SP_AppSystem();                         // 0067dd00
-struct MapNode { MapNode* right; MapNode* left; MapNode* parent; char color; unsigned key; unsigned val; };
-struct MapIter { MapNode* mpNode; MapIter(const MapIter& o) : mpNode(o.mpNode) {} };
-struct PauseMap {
-    int       mpad4c;
-    MapNode*  mRight;
-    MapNode*  mLeft;
-    MapNode*  mParent;
-    union { char mColor; int mColorDw; };
-    int       mnSize;
-    int       mpad64;
-    PauseMap() : mLeft(0), mParent(0), mColorDw(0) { mRight = (MapNode*)&mRight; mLeft = (MapNode*)&mRight; mParent = 0; mColor = 0; mnSize = 0; }
-    ~PauseMap() { DoNuke(mParent); }
-    MapIter   find(const unsigned& key);                // 00e5c780
-    unsigned& operator[](const unsigned& key);          // 00643a40
-    void      DoNuke(MapNode* n);                       // 009a9600
-    MapNode*  anchor() { return (MapNode*)&mRight; }
-};
-struct tPauseGate {
-    int      count;
-    unsigned bits;
-};
-struct PauseGateVec {
-    tPauseGate* mpBegin; tPauseGate* mpEnd; tPauseGate* mpCap;
-    PauseGateVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~PauseGateVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
-    unsigned size() const { return mpEnd - mpBegin; }
-    tPauseGate& operator[](unsigned n) { return mpBegin[n]; }
-    void Realloc(tPauseGate* at, const tPauseGate& v);   // 00b534c0
-    void push_back_zero()
-    {
-        if (mpEnd < mpCap) {
-            tPauseGate* p = mpEnd++;
-            if (p) p->bits = 0;
-        } else {
-            tPauseGate z;
-            z.bits = 0;
-            Realloc(mpEnd, z);
-        }
-    }
-};
-struct cGameTimeManager : cGonzagoSubsystem {
-    float             mTimeFlowRates[4];                    // +0x1c
-    unsigned __int64  mBaseTimeElapsed;                     // +0x30
-    unsigned __int64  mTimeAtStartOfFrame;                  // +0x38
-    float             mTimeFlowRate;                        // +0x40
-    int               mTimeFlowSetting;                     // +0x44
-    unsigned          mCachedPauseState;                    // +0x48
-    PauseMap          mPauseGateIndexMap;                   // +0x4c
-    PauseGateVec      mPauseGates;                          // +0x68
-
-    cGameTimeManager();
-    virtual ~cGameTimeManager() {}
-    void   UpdateTimeAtStartOfFrame();
-    void   Serialize(void* stream);
-    unsigned CeilScaledTime(unsigned v);
-    void   UpdatePauseState();
-    int    GetPauseGateCount(unsigned id);
-    void   ClearPauseGates();
-    void   RegisterPauseGate(unsigned id, unsigned bits, const char* name);
-    int    IncPauseGate(unsigned id);
-    int    DecPauseGate(unsigned id);
-    bool   TogglePauseGate(unsigned id);
-    void   SetTimeFlowRate(float rate);
-    void   RegisterDefaultPauseGates();
-    void   SetTimeFlowSetting(int idx);
-};
+#include "SP/cGameTimeManager.h"
 // ---- items of slice s00b318d0 end
 
 // @ 0x00643a40
@@ -301,7 +236,7 @@ uint32_t* MapUU::operator_idx(const uint32_t* k)
 }
 
 // @ 0x00b31fa0
-void cGameTimeManager::UpdatePauseState()
+void SP::cGameTimeManager::UpdatePauseState()
 {
     unsigned old = mCachedPauseState;
     mCachedPauseState = 0;
@@ -340,7 +275,7 @@ void cGameTimeManager::UpdatePauseState()
 }
 
 // @ 0x00b32110
-void cGameTimeManager::ClearPauseGates()
+void SP::cGameTimeManager::ClearPauseGates()
 {
     tPauseGate* g = mPauseGates.mpBegin;
     tPauseGate* e = mPauseGates.mpEnd;
@@ -350,11 +285,11 @@ void cGameTimeManager::ClearPauseGates()
 }
 
 // @ 0x00b32140
-void ForceGTMDtor(cGameTimeManager* p)
+void ForceGTMDtor(SP::cGameTimeManager* p)
 { delete p; }
 
 // @ 0x00b32190
-void cGameTimeManager::RegisterPauseGate(unsigned id, unsigned bits, const char* name)
+void SP::cGameTimeManager::RegisterPauseGate(unsigned id, unsigned bits, const char* name)
 {
     (void)name;
     if (mPauseGateIndexMap.find(id).mpNode == mPauseGateIndexMap.anchor()) {
@@ -369,7 +304,7 @@ void cGameTimeManager::RegisterPauseGate(unsigned id, unsigned bits, const char*
 }
 
 // @ 0x00b32220
-int cGameTimeManager::IncPauseGate(unsigned id)
+int SP::cGameTimeManager::IncPauseGate(unsigned id)
 {
     tPauseGate* g = &mPauseGates[mPauseGateIndexMap[id]];
     g->count++;
@@ -419,7 +354,7 @@ void cInterfaceState::PushMatrix(const cSPVector3* pVec)
     xform.mTranslation.y = gZeroTranslation.y;
     xform.mTranslation.z = gZeroTranslation.z;
     xform.mScale = 1.0f;
-    xform.mRotation = gIdentityRotation;
+    xform.mRotation = gUnitRotation;
 
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->Call(0x04, (void*)&xform);
