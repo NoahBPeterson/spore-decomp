@@ -342,4 +342,3 @@ extern "C" int __cdecl FUN_00e4aad0(int a4, float a8)
     }
     return (int)(t1003);
 }
-
