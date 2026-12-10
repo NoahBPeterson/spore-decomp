@@ -6,7 +6,9 @@
 #include <ctype.h>
 #include <intrin.h>
 #include <new>
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 #include <iterator>
@@ -1405,13 +1407,11 @@ static inline void ReadResolutionProperty(PropList* prop, unsigned id, int* out)
         *out = (int)v->GetUInt32();
 }
 
-template <typename T> static inline T SelAbs(T v) { return v < 0 ? -v : v; }
-static inline float SelAbsF(float v) { return v < 0.0f ? -v : v; }
-
 // @ 0x007c7ec0
 void cSetResolutionCommand::Execute(cArguments* pArgs)
 {
-    const int requested = mpParser->GetInt((void*)*pArgs->MainArguments(1));
+    void* const requestedArg = (void*)*pArgs->MainArguments(1);
+    const int requested = mpParser->GetInt(requestedArg);
     cOptionView* opt = mpState->mOptionsBegin;
     cOptionView* optEnd = mpState->mOptionsEnd;
     for (; opt != optEnd; opt++) {
@@ -1437,9 +1437,9 @@ void cSetResolutionCommand::Execute(cArguments* pArgs)
             ReadResolutionProperty(prop, 0x38d0a07u, &height);
             ReadResolutionProperty(prop, 0xd77e98u, &refresh);
         }
-        const int areaDiff = SelAbs(width * height - requested);
-        const int refreshDiff = SelAbs(refresh - 60);
-        const float score = SelAbsF(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
+        const int areaDiff = abs(width * height - requested);
+        const int refreshDiff = abs(refresh - 60);
+        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
         if (score < bestScore) {
             bestScore = score;
             bestIndex = i;
