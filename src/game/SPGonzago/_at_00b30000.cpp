@@ -17,12 +17,6 @@ using SP::cSPEditorPhysicsWorld;
 using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { class cIPropertyManager; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
@@ -793,6 +787,8 @@ extern float g_15695fc;              // 0x015695fc
 #define G53 G52 virtual void z53();
 struct V20 { G7  virtual void      f20(void* a, unsigned id); };
 void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
+void* __cdecl SP_PropertyManager();           // 0x0067de30
+void* __cdecl SP_MessageServer();             // 0x0067dcc0
 void RegisterHavokResourceFactory();  // 0x00b50ff0
 // Not a cSpatialProxy: the object M_cf40 fills with twelve float properties from group 0x39393837 (its +0x14/+0x1c/+0x24/+0x2c
 // floats are the per-game-mode values M_cf00 returns), plus the two zeroed ints of M_d8c0.  The proxy's own methods live on
@@ -2270,7 +2266,7 @@ float C101::M_cf00()
 void C101::M_cf40()
 {
     PropGroup* pg = 0;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
+    PropMgr* pm = (PropMgr*)SP_PropertyManager();
     pm->GetGroup(0x39393837u, &pg);
     if (pg) {
         ReadFloatProp(pg, 0x041bacb8u, (float*)((char*)this + 0x00));
@@ -2306,11 +2302,11 @@ struct C101Obj : C101Base0, C101Listener {
 // @ 0x00b3d730
 void C101Obj::UnregisterMessages()
 {
-    ((V20*)SP::MessageServer())->f20(this, 0x0182c582u);
-    ((V20*)SP::MessageServer())->f20(this, 0x01a0219eu);
-    ((V20*)SP::MessageServer())->f20(this, 0x025630b7u);
-    ((V20*)SP::MessageServer())->f20(this, 0x031018b9u);
-    ((V20*)SP::MessageServer())->f20(this, 0x00f62defu);
+    ((V20*)SP_MessageServer())->f20(this, 0x0182c582u);
+    ((V20*)SP_MessageServer())->f20(this, 0x01a0219eu);
+    ((V20*)SP_MessageServer())->f20(this, 0x025630b7u);
+    ((V20*)SP_MessageServer())->f20(this, 0x031018b9u);
+    ((V20*)SP_MessageServer())->f20(this, 0x00f62defu);
     RegisterHavokResourceFactory();
 }
 

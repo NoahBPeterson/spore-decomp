@@ -45,13 +45,6 @@ using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/list.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { class cIPropertyManager; class cSPToolManager; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cSPToolManager* ToolManager();  // 0x00b3d390
-}
 using eastl::ListNodeBase;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
@@ -84,6 +77,7 @@ struct PlanetGlob {
 };
 extern PlanetGlob* g_planetGlob;   // 0x0168df68
 void*  __cdecl FUN_01021300();                 // 0x01021300 (GetPlayerEmpire)
+void*  __cdecl MessageServer();                // 0x0067dcc0
 struct SpaceGameC;
 SpaceGameC* __cdecl SpaceGameGet();           // 0x01002bd0
 float  __fastcall FUN_00b7e4d0(void* planet);  // 0x00b7e4d0
@@ -1206,6 +1200,7 @@ void  __cdecl FUN_00563de0(void*, void*);                      // 0x00563de0
 void* __cdecl FUN_00ffbe50();                                  // 0x00ffbe50 GetUFOSimulator
 struct FnFFd8e0 { float __thiscall f(); };                     // 0x00ffd8e0 CalculateMaxHealth
 struct FnFFda80 { float __thiscall f(); };                     // 0x00ffda80 CalculateMaxEnergy
+void* __cdecl FUN_0067dcc0();                                  // 0x0067dcc0 MessageServer
 struct FnC326b0 { void* __thiscall f(int); };                 // 0x00c326b0 cEmpire::GetUFOKey
 struct FnC37180 { void* __thiscall f(void*); };                // 0x00c37180 SetDesiredModel
 struct FnC43fe0 { void* __thiscall f(void*); };                // 0x00c43fe0
@@ -1263,6 +1258,7 @@ struct IRefObject_s00c3_a180 {
 };
 void* __cdecl GetSpaceCombatTuning_s00c3_a180();       // 0x01029940
 int   __cdecl GetPropertyAsFloatArray(void* pList, int id, int* pCount, float** pArray); // 0x006a08b0
+void* __cdecl ToolManager_s00c3_a180();          // 0x00b3d390 ToolManager()
 char  __cdecl UTFWin_Window_Initialize();          // 0x00b1fbf0 (bool)
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase); // 0x006a0ae0 (vector reserve)
 struct Fn0104e340 {
@@ -1387,6 +1383,7 @@ struct IReleased {
     virtual void q00();                    // +0x00
     virtual int  Release();                // +0x04
 };
+void* __cdecl PropertyManager();            // 0x0067de30
 void* __cdecl SpaceGameGet_s00c3_ae70();               // 0x01002bd0
 struct ToolMgr_s00c3_b5c0 {
     int  CreateToolFromToolID(void* pTool, void* pSlot);    // 0x0104e340 (ret 8)
@@ -2289,7 +2286,7 @@ void __fastcall FUN_00c37180(Ufo* self, void* dummy, u32* key, u8 flag)
     Empire* e = (Empire*)FUN_01021300();
     if (e != 0) {
       e->SetUFOKey(key);
-      void* ms = SP::MessageServer();
+      void* ms = MessageServer();
       ((IMessageServerVtbl*)*(void**)ms)->Post(ms, 0x5da932eu, 0, 0, 0);
     }
   }
@@ -2764,7 +2761,7 @@ void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180** ppSlot)
         *ppSlot = 0;
         vcall_release8(pOld);           // vtable +0x8
     }
-    ((Fn0104e340*)SP::ToolManager())->f(pEntry, ppSlot);
+    ((Fn0104e340*)ToolManager_s00c3_a180())->f(pEntry, ppSlot);
 }
 
 // @ 0x00c3a9f0
@@ -2849,7 +2846,7 @@ bool cSPGameDataUFO_s00c3_ae70::OnMessage(U32 messageID, int arg)
     if ((messageID == 0x44f1189 || messageID == 0x67b2a95) && *(int*)((char*)this + 0x208) != 0) {
         void* pSpaceGame = SpaceGameGet_s00c3_ae70();
         if (((FnB18E40*)pSpaceGame)->f()) {
-            void* pServer = SP::MessageServer();
+            void* pServer = MessageServer();
             typedef int (__thiscall* Vf)(void*, U32, int, int, int);
             ((Vf)(*(void**)(*(char**)pServer + 0x18)))(pServer, 0x67b2a95, 0, 0, 0);
             return false;
@@ -2897,7 +2894,7 @@ void cUFOKinestheticsTuning_s00c3_ae70::Init()
             }
         }
     };
-    void* pManager = SP::PropertyManager();
+    void* pManager = PropertyManager();
     LocalRefPtr* pProp = (LocalRefPtr*)&mpPropList;
     pProp->Reset();
     typedef void (__thiscall* Vf)(void*, U32, int, void*);
@@ -2921,7 +2918,7 @@ void cUFOKinestheticsTuning_s00c3_ae70::Init()
             }
         }
     };
-    ((LocalAutoHandler*)&md1a8)->AddHandler(SP::MessageServer(), this, gUFOKinestheticsMessageIds);
+    ((LocalAutoHandler*)&md1a8)->AddHandler(MessageServer(), this, gUFOKinestheticsMessageIds);
 }
 
 // @ 0x00c3b880
@@ -3656,7 +3653,7 @@ void SP::cSPGameDataUFO::Init(SP::eUFOType a, SP::cEmpire * empire)
         *(float*)(self + 0x7f4) = en;
 
         void* sub = self + 0x5e8;
-        void* ms = SP::MessageServer();
+        void* ms = FUN_0067dcc0();
         *(void**)(self + 0x804) = ms;
         *(void**)(self + 0x808) = sub;
         *(int*)(self + 0x80c) = 0x146bb58;

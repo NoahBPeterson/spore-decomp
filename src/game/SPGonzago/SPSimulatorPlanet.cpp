@@ -46,13 +46,6 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameNounManager; class cIPropertyManager; }
-namespace SP {
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameNounManager* NounManager();  // 0x00b3d300
-}
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
@@ -514,6 +507,7 @@ struct cSPSimPlanetHighLOD_s00ff_5d20 {
 extern void quick_sort_impl(int a, int b, int depth);   // 0x00ff8260
 extern void FUN_00ff5ba0(int a, int b);                 // 0x00ff5ba0
 extern void FUN_00ff5be0(int a, int b);                 // 0x00ff5be0
+extern void* __cdecl SP_NounManager();                     // 0x00b3d300
 extern void op_delete_array(void* p);   // operator_delete_array 0x00f47380
 extern void __fastcall BaseGonzagoSim_ctor(void* self);   // 0x00b5b6c0
 extern void* __cdecl operator_new(unsigned size, const char* desc,
@@ -527,6 +521,7 @@ extern void  __cdecl FUN_00c74a30(void* a);                // 0x00c74a30
 extern void  __cdecl FUN_00c74860(void* a);                // 0x00c74860
 extern void  __cdecl FUN_00f924e0(void* a, float f);       // 0x00f924e0
 extern void  __cdecl FUN_00dd85c0(void* a, void* b);       // 0x00dd85c0
+extern void* __cdecl SP_PropertyManager();                 // 0x0067de30
 extern void  __cdecl SP_GetPropertyAsKeyInstance(void* a, unsigned k, void* out);  // 0x006a12a0
 extern void* __cdecl SP_CreateNoun(void* self, unsigned key);    // 0x00b20c60
 extern void* __cdecl SP_QuaternionFromDirections(void* q, void* d, void* up);      // 0x00698180
@@ -539,6 +534,7 @@ extern void* __cdecl SP_GetUFOKey(void* emp);              // 0x00c326b0
 extern void* __cdecl SP_CreateUFO(int a, void* b, void* c);     // 0x0102acb0
 extern void* __cdecl SP_SpaceGameGet(void* ufo);           // 0x01002bd0
 extern void* __cdecl SP_GetSpaceCombatTuning();            // 0x01029940
+extern void* __cdecl SP_EffectsManager();                  // 0x0067ddd0
 extern void* __cdecl SP_GetSystemAT();                     // 0x00a206f0
 extern int   __cdecl SP_FNVHash(const char* s, unsigned seed, int a);   // 0x00932e80
 extern void* __cdecl SP_GetUFOSimulator();                 // 0x00ffbe50
@@ -577,6 +573,7 @@ struct PooledRegion {
 
     PooledRegion* FUN_00ff8460();
 };
+extern void* SP_NounManager(void);
 struct GameDataRange {
     void** mpBegin;     // +0x00
     void** mpEnd;       // +0x04
@@ -2906,9 +2903,9 @@ void FUN_00ff8560(int param_1, float* param_2, unsigned param_3)
     if (taken == 0)
         FUN_00ac9200(param_2);
 
-    void* pm   = SP::PropertyManager();
+    void* pm   = SP_PropertyManager();
     SP_GetPropertyAsKeyInstance(pm, 0x30608f0bu, param_2);
-    void* tool = SP_CreateNoun(SP::NounManager(), 0x4e3fab5u);
+    void* tool = SP_CreateNoun(SP_NounManager(), 0x4e3fab5u);
     void* prop = tool ? ((RCObject*)tool)->v0c(0x4e3faaf) : 0;
     if (prop) {
         FUN_00c74a30(prop);
@@ -3091,7 +3088,7 @@ void FUN_00ff8ad0(void)
 // @ 0x00ff8e00
 void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pPos)
 {
-    void* fx     = SP::EffectsManager();
+    void* fx     = SP_EffectsManager();
     unsigned hash = (unsigned)SP_FNVHash("SG_ufo_raider_rally_chargeup", 0x811c9dc5u, 1);
     RCObject* effect = (RCObject*)((RCObject*)fx)->v0c((int)hash);
 
@@ -3112,7 +3109,7 @@ void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pP
 
 // @ 0x00ff9070
 void FUN_00ff9070(void)
-{    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP::NounManager();
+{    cGameNounManager_s00ff_8460* mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
     GameDataList* v = mgr->GetGameDataVector((void*)FUN_00b21080, (void*)FUN_00d3d420,
                                              (void*)FUN_00b236c0, (void*)FUN_00b1e500,
                                              (void*)0x018c816a);
@@ -3129,7 +3126,7 @@ void FUN_00ff9070(void)
         }
     }
 
-    mgr = (cGameNounManager_s00ff_8460*)SP::NounManager();
+    mgr = (cGameNounManager_s00ff_8460*)SP_NounManager();
     v = mgr->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                (void*)FUN_00ad48b0, (void*)FUN_00b1e500,
                                (void*)0x018ebadc);

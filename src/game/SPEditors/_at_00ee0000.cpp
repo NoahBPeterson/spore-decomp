@@ -62,19 +62,6 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { class cGameNounManager; class cGamePlantManager; }
-namespace SP {
-EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cGameNounManager* NounManager();  // 0x00b3d300
-cGamePlantManager* GamePlantManager();  // 0x00b3d3b0
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 
@@ -556,6 +543,7 @@ extern "C" __declspec(dllimport) long __cdecl _wtol(const wchar_t*);   // 0x13cc
 extern "C" int wcscmp(const wchar_t*, const wchar_t*);
 extern "C" int  FUN_00f0bea0();
 extern "C" int   FUN_00ecb730();
+extern "C" void* SP_MessageServer();
 extern "C" void  SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void* FUN_00a206f0();                  // EA::Audio::GetSystemAT
 extern "C" void  FUN_00ed8a30(int, int);          // cdecl 2
@@ -567,6 +555,7 @@ extern "C" int   FUN_00f0bc80(int*);
 extern "C" int   FUN_00edd310(void*, int, int);           // cdecl 3
 extern "C" char  FUN_00edd370(void*, int, int);           // cdecl 3
 extern "C" void* FUN_00edca20(void*);                     // cdecl 1
+extern "C" void* SP_NounManager();                        // 0x00b3d300
 extern "C" int   FUN_007f54d0();                          // thiscall () -> int
 typedef unsigned int   u32;
 struct Mgrs {
@@ -715,6 +704,7 @@ extern "C" int  FUN_00efc8f0();
 extern "C" void FUN_00edd810();
 extern "C" int  FUN_00efc8c0(int);
 extern "C" int   FUN_00eece20(int);                                  // 0x00eece20 (cdecl, 1 arg)
+extern "C" void* FUN_0067caa0();                                     // WindowManager
 extern "C" void* FUN_0080fee0();                                     // global at 0x0164cf5c
 typedef unsigned char  u8;
 extern u32   DAT_0148a960[];                                            // 5 UI column ids
@@ -1908,6 +1898,8 @@ struct C40 : EA::RefCountVTemplate_s00ee_8860<int>, IMsgHandler_s00ee_8860 {
 void* operator new(unsigned int size, const char* pName, int flags,
                    unsigned debugFlags, const char* file, int line);  // 0xf473a0
 void  operator delete(void* p);                             // 0xf47380
+void* MessageServer_s00ee_8860();                                      // 0x67dcc0
+void* EffectsManagerPtr();                                  // 0x67ddd0
 void* GetActivePlanet();                                    // 0x1021260
 void* GetActivePlanetRecord();                              // 0x10212a0
 struct EAThunk {
@@ -1915,6 +1907,7 @@ struct EAThunk {
     void  FnC2f80();                                        // 0xc82f80
     void  Fn2bbe0();                                        // 0xb2bbe0
 };
+void* FUN_00b3d3b0();                                       // 0xb3d3b0
 void* FUN_00efe5b0();                                       // 0xefe5b0
 void* FUN_00b18e00(void* p);                                // 0xb18e00
 void  eastl_move(void* dst, const void* src, uint32_t n);   // 0x11e0744
@@ -1994,6 +1987,7 @@ void*  GetRecorderState_s00ee_9840();                   // 0x435e90
 void   KillSetiEffects(uint32_t id, void* sys); // 0x435ed0
 void   SetGlobalProperty(uint32_t id, float v); // 0x5ca880
 IAudioSystem* GetSystemAT();                 // 0xa206f0
+void*  MessageServer_s00ee_9840();                      // 0x67dcc0
 struct RefMsg {
     void SetIRefCount(int a, void* p);       // 0x5726e0
 };
@@ -2690,6 +2684,7 @@ struct ResMgr {
     virtual void Slot3(void* key, void** out, int, int, int, int);  // +0xc
 };
 bool __cdecl FUN_004bbe20(void* p, int one);                     // 0x004bbe20 SetAssetData
+void* __cdecl FUN_0067dcd0();                                    // 0x0067dcd0 GetManager
 bool __cdecl FUN_006a1360(void* prop, int id, void* cs);         // 0x006a1360 GetPropertyAsText
 // ---- items of slice s00eede20 end
 
@@ -3743,7 +3738,7 @@ void __cdecl f00ee3230(int key, void* self)
         FUN_00f0bc80(r);
     }
 
-    void* av = ((NounMgr*)SP::NounManager())->GetAvatar();
+    void* av = ((NounMgr*)SP_NounManager())->GetAvatar();
     if (av != 0)
     {
         void* q = (char*)av + 0x5a8;
@@ -3901,7 +3896,7 @@ void Beh::F3710(int param)
 void Beh::F3760(int* arg)
 {
     void* edi = (this != 0) ? (void*)((char*)this + 4) : 0;
-    void* ms = SP::MessageServer();
+    void* ms = SP_MessageServer();
     VC3(ms, 0x2c, (int)edi, 0x30c11c7, 0xffffd8f1);
     if (*arg == 0) {
         Ed14* g = *(Ed14**)((char*)DAT_016c7aa4 + 0x14);
@@ -3966,7 +3961,7 @@ bool __cdecl f00ee3800(int a1, int a2, int a3, int a4)
 // @ 0x00ee3940
 bool Bee::F3940()
 {
-    void* active = VCP0(SP::WindowManager(), 0x04);
+    void* active = VCP0(FUN_0067caa0(), 0x04);
     void* target = (char*)this + 8;
 
     {
@@ -4084,7 +4079,7 @@ void Bee::F3E40(char param)
         ((L18*)mp18)->F30D0();
     } else {
         int b2 = (this != 0) ? (int)((char*)this + 0x10) : 0;
-        void* ms = SP::MessageServer();
+        void* ms = SP_MessageServer();
         mF0 = (int)ms;
         mF4 = b2;
         mF8 = (int)DAT_0148a9c8;
@@ -4650,7 +4645,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
         }
     }
 
-    void* srv = SP::MessageServer();
+    void* srv = SP_MessageServer();
     this_->mp28 = srv;
     this_->m2c = (u32)this_;
     this_->m30 = (u32)DAT_0148aa40;
@@ -5794,7 +5789,7 @@ void C40::Update()
             mObj64->Fn3b0c0();
             break;
     }
-    ((IMsgServer*)SP::MessageServer())->Send(0x743b6fa, 0, 0);
+    ((IMsgServer*)MessageServer_s00ee_8860())->Send(0x743b6fa, 0, 0);
 }
 
 // @ 0x00ee92b0
@@ -5845,7 +5840,7 @@ void OBJ28::F7(int a)
         }
         gSelObject = obj;
         if (obj) {
-            EffectsManager* em = (EffectsManager*)SP::EffectsManager();
+            EffectsManager* em = (EffectsManager*)EffectsManagerPtr();
             if (m24.mpObject) {
                 EffectsHandle* p = m24.mpObject;
                 m24.mpObject = 0;
@@ -5925,7 +5920,7 @@ void OBJ174::AddEntry(LayoutRecord* e)
         rec->m110.mEnd--;
     }
     ((EAThunk*)((EAThunk*)planet)->Fn414c0())->FnC2f80();
-    ((EAThunk*)SP::GamePlantManager())->Fn2bbe0();
+    ((EAThunk*)FUN_00b3d3b0())->Fn2bbe0();
     space->F34560();
     Update();
 }
@@ -5957,7 +5952,7 @@ void OBJ174::SetEntry(LayoutRecord* e, EA::ResourceMan::Key* arg)
         rec->mBc.mBegin[idx] = *arg;
     }
     ((EAThunk*)((EAThunk*)planet)->Fn414c0())->FnC2f80();
-    ((EAThunk*)SP::GamePlantManager())->Fn2bbe0();
+    ((EAThunk*)FUN_00b3d3b0())->Fn2bbe0();
     space->F34560();
     Update();
 }
@@ -5981,7 +5976,7 @@ uint8_t MsgHandler::Handle(EA::UTFWin::IWindow* sender, Msg* msg)
 {
     void* planet = GetActivePlanet();
     void* record = GetActivePlanetRecord();
-    void* ctx = SP::GamePlantManager();
+    void* ctx = FUN_00b3d3b0();
     Space_s00ee_9840* space = *(Space_s00ee_9840**)(*(int*)0x16c7aa4 + 0x18);
     uint32_t type = msg->mType;
     uint8_t result = 0;
@@ -6218,7 +6213,7 @@ void Entry::SetColor(ColorRGB_s00ee_9840 color)
     ColorRGB_s00ee_9840* mc = &this->mColor;
     if (color.r != mc->r || color.g != mc->g || color.b != mc->b) {
         *mc = color;
-        IMsgServer_s00ee_9840* ms = (IMsgServer_s00ee_9840*)SP::MessageServer();
+        IMsgServer_s00ee_9840* ms = (IMsgServer_s00ee_9840*)MessageServer_s00ee_9840();
         ms->Send(0xd69290d7, 0, 0);
     }
     TutorialsUI_s00ee_9840* ui = *(TutorialsUI_s00ee_9840**)(*(int*)&g_16c7aa4 + 0xd4);
@@ -6245,7 +6240,7 @@ void Entry::NotifyChanged()
     vcallv_vol<Obj, 4>((Obj*)msg);
     *(int*)((uint8_t*)msg + 0x30) = 0x7e19b84;
     ((RefMsg*)msg)->SetIRefCount(0, this->mWinA);
-    IMsgServer_s00ee_9840* ms = (IMsgServer_s00ee_9840*)SP::MessageServer();
+    IMsgServer_s00ee_9840* ms = (IMsgServer_s00ee_9840*)MessageServer_s00ee_9840();
     ms->Send((uint32_t)*(int*)((uint8_t*)msg + 0x30), msg, 0);
     vcallv_vol<Obj, 8>((Obj*)msg);
 }
@@ -6391,7 +6386,7 @@ uint8_t Entry::DoMessage(uint32_t msgId, Msg* msg)
             IAudioSystem* at = GetSystemAT();
             uint32_t c = at ? at->GetCounter() : 0;
             KillSetiEffects(0xe76c9b4f, (void*)c);
-            IMsgServer_s00ee_9840* ms = (IMsgServer_s00ee_9840*)SP::MessageServer();
+            IMsgServer_s00ee_9840* ms = (IMsgServer_s00ee_9840*)MessageServer_s00ee_9840();
             ms->Send(0x7e1ea71, 0, 0);
             this->mPressed = 1;
         }
@@ -6708,7 +6703,7 @@ void View::Rebuild(uint8_t notify)
         ((void (__thiscall *)(Entry*))NotifyEntryChanged)(pEntry);
     }
     if (notify) {
-        void* ms = SP::MessageServer();
+        void* ms = MessageServer_s00ee_9840();
         ((void (__thiscall *)(void*, uint32_t, void*, void*))(((void**)*(void***)ms)[0x14 / 4]))(ms, 0xd69290d7, 0, 0);
     }
 }
@@ -7671,7 +7666,7 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, ExtCall* outStr)
         key.b = 0x30bdee3;
         key.c = asset->p2;
         void* slot = 0;
-        ResMgr* mgr = (ResMgr*)SP::ResourceManager();
+        ResMgr* mgr = (ResMgr*)FUN_0067dcd0();
         mgr->Slot3(&key, &slot, 0, 0, 0, 0);
         if (slot) {
             void* p = ((void*(__thiscall*)(void*, int))(*(void***)slot)[0xc / 4])(slot, 0x30bdee3);

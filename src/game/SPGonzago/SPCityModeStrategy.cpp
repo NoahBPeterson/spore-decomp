@@ -23,24 +23,11 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameInputManager; class cGameNounManager; class cGameTimeManager; class cICheatManager; class cIConfigManager; class cIPropertyManager; class cPlanetModel; class cStarManager; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIConfigManager* ConfigManager();  // 0x0067dd30
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cICheatManager* CheatManager();  // 0x0067de20
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameInputManager* GameInputManager();  // 0x00b3d250
-cStarManager* StarManager();  // 0x00b3d2a0
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
-}
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void  *SP_NounManager();                         // 0x00b3d300
 extern "C" void  *GetTriggerMgr();                          // 0x00b3d4d0
+extern "C" void  *CheatManager();                           // 0x0067de20
 void * __fastcall SP_GetTerrainSphere(void *self, void *edx);   // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 extern "C" void  *GetPlayerCivilization(void *mgr);         // 0x00b25fb0
 extern "C" bool   FUN_007cd9c0(void *o);                    // 0x007cd9c0
@@ -51,9 +38,11 @@ extern const float kDefaultTerrainC;   // 0x169ca84
 extern "C" void FUN_00bd91e0(void *city);      // 0x00bd91e0
 void __fastcall FUN_00c78420(void *self, void *edx, const void *req);   // 0x00c78420 AddToSet
 extern "C" bool FUN_00c77c50();                                 // 0x00c77c50 (thiscall)
+extern "C" void  *GameTimeManager();                            // 0x00b3d380
 extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 int __fastcall FUN_00b32250(void *self, void *edx, unsigned id);   // 0x00b32250 DecPauseGate
 void __fastcall FUN_00e2f270(void *self, void *edx, int v);       // 0x00e2f270
+extern "C" void *GameInputManager();    // 0x00b3d250
 extern "C" void  FUN_00697b20();        // 0x00697b20 cLocalInputState::OnMouseWheel (thiscall)
 extern "C" bool WriteUint32();          // 0x0093aa70 EA::IO::WriteUint32 (cdecl)
 extern "C" bool ReadInt32();            // 0x0093a780 EA::IO::ReadInt32 (cdecl)
@@ -66,6 +55,7 @@ extern "C" bool  FUN_00c772c0();                // 0x00c772c0 (thiscall)
 extern "C" void  FUN_0067caf0();            // 0x0067caf0 (cdecl)
 extern "C" void  FUN_0067aaf0();            // 0x0067aaf0 (thiscall)
 int __fastcall FUN_00b32220(void *self, void *edx, unsigned id);   // 0x00b32220 IncPauseGate
+extern "C" void *SP_ConfigManager();        // 0x0067dd30
 extern "C" void *FUN_0067cac0();         // 0x0067cac0
 void __fastcall FUN_0067c8c0(void *self, void *edx, unsigned id, int on);   // 0x0067c8c0 SetHintState
 
@@ -137,7 +127,7 @@ static void MarkCivEventId(u32 id)
     req.m_id = id;
     req.m_pad04 = 0;
     req.m_hash = 0xaa9a8ed7;
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (sphere != 0) {
         ((void (__thiscall *)(void *, CivEventReq *))FUN_00c78420)(sphere, &req);
     }
@@ -192,10 +182,16 @@ cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut actio
 
 // ---- items of slice s00cf9ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl SP_GetCurrentGameMode();          // 0x00b5b800
+extern "C" void* __cdecl SP_GameTimeManager();             // 0x00b3d380
+extern "C" void* __cdecl SP_EffectsManager();              // 0x0067ddd0
+extern "C" void* __cdecl SP_PropertyManager();             // 0x0067de30
 extern "C" void* __cdecl SP_BehaviorManager();             // 0x00b3d260
+extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
 extern "C" void* __cdecl SP_TerraformingManager();         // 0x00b3d430
 extern "C" void* __cdecl SP_GetGameTerrainCursor();        // 0x00b30d70
 extern "C" void* __cdecl SP_GetCameraCtl();                // 0x00b3d280
+extern "C" void* __cdecl SP_StarManager();                 // 0x00b3d2a0
+extern "C" void* __cdecl SP_GameInputManager();            // 0x00b3d250
 extern "C" void* __cdecl SP_00b3d3b0();                    // 0x00b3d3b0
 extern "C" void* __cdecl SP_00b3d2b0();                    // 0x00b3d2b0
 extern "C" void* __cdecl SP_0067ddc0();                    // 0x0067ddc0
@@ -528,6 +524,7 @@ struct cGameNounManager {
 struct cCivModeStrategy_s00cf_ab90 {
     void* GetNumberedCity(int index);    // 0x00cfb610
 };
+void* NounManager();   // 0x00b3d300
 // ---- items of slice s00cfab90 end
 
 // ---- items of slice s00cfd3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1025,6 +1022,7 @@ struct PosObj;
 struct RandomLCG;
 Noun_s00cf_7dc0*       __cdecl SP_NounManager_s00cf_7dc0();        // 0x00b3d300
 TriggerMgr_s00cf_7dc0* __cdecl GetTriggerMgr_s00cf_7dc0();         // 0x00b3d4d0
+void* __cdecl SP_MessageServer();            // 0x0067dcc0
 void* __cdecl FUN_00e3c7c0(unsigned, void*, void*, void*, int, int, int);  // 0x00e3c7c0
 char  __cdecl FUN_006419f0(void*);           // 0x006419f0
 void  __cdecl FUN_00555f70(void*, void*);    // 0x00555f70
@@ -1263,9 +1261,9 @@ struct cSimModeOwner {                       // the 0x00cf86d0 receiver
 // @ 0x00cf7150
 void FUN_00cf7150()
 {
-    void *city = ((void *(__thiscall *)(void *))FUN_00b25c30)(SP::NounManager());
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP::NounManager());
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *city = ((void *(__thiscall *)(void *))FUN_00b25c30)(SP_NounManager());
+    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     ((void (__thiscall *)(void *, i32, int, Vec3f, int))FUN_00bddda0)(
         city, ((i32 (__thiscall *)(void *))FUN_00bd81d0)(city), 0,
         *(Vec3f *)((u8 *)sphere + 0x115c), 0);
@@ -1276,7 +1274,7 @@ void FUN_00cf7150()
 // @ 0x00cf7360
 void ShutdownGonzagoSubsystem()
 {
-    void *cm = SP::CheatManager();
+    void *cm = CheatManager();
     void **vtbl = *(void ***)cm;
     typedef void (__thiscall *ExecFn)(void *self, const char *cmd);
     ((ExecFn)vtbl[0x1c / 4])(cm, "globalthermonuclearwar");
@@ -1286,7 +1284,7 @@ void ShutdownGonzagoSubsystem()
 void cCivModeStrategy::OnMouseDown(u32 a, float x, float y, u32 b)
 {
     mLocalInputState.OnMouseDown(a, x, y, b);
-    void *gim = SP::GameInputManager();
+    void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, u32 a, float x, float y, u32 b);
     ((GimFn)(*(void ***)gim)[0x54 / 4])(gim, a, x, y, b);
 }
@@ -1296,7 +1294,7 @@ void cCivModeStrategy::OnMouseMove(float x, float y, u32 a)
 {
     typedef void (__thiscall *LISFn)(void *self, float x, float y, u32 a);
     ((LISFn)FUN_00697b20)((u8 *)this + 0x68, x, y, a);
-    void *gim = SP::GameInputManager();
+    void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, float x, float y, u32 a);
     ((GimFn)(*(void ***)gim)[0x5c / 4])(gim, x, y, a);
 }
@@ -1305,7 +1303,7 @@ void cCivModeStrategy::OnMouseMove(float x, float y, u32 a)
 void cCivModeStrategy::OnMouseUp(u32 a, float x, float y, u32 b)
 {
     mLocalInputState.OnMouseUp(a, x, y, b);
-    void *gim = SP::GameInputManager();
+    void *gim = GameInputManager();
     typedef void (__thiscall *GimFn)(void *self, u32 a, float x, float y, u32 b);
     ((GimFn)(*(void ***)gim)[0x58 / 4])(gim, a, x, y, b);
 }
@@ -1325,7 +1323,7 @@ void *cCivModeStrategy::AsInterface(u32 iid)
 // @ 0x00cf7520
 void FUN_00cf7520()
 {
-    FUN_00b32220(SP::GameTimeManager(), 0, 0x4bf38a7);
+    FUN_00b32220(GameTimeManager(), 0, 0x4bf38a7);
     typedef void (__thiscall *StepFn)(void *self);
     V3 f = { -1.0f, -1.0f, 0.0f };
     U3 g1 = { g_1581bb4, g_1581bb8, g_1581bbc };
@@ -1339,7 +1337,7 @@ void FUN_00cf7520()
 // @ 0x00cf75d0
 bool cCivModeStrategy::CanBuildSeaVehicles()
 {
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP::NounManager());
+    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
     if (civ != 0) {
         return *(i32 *)((u8 *)civ + 0x298) >= 4;
     }
@@ -1349,7 +1347,7 @@ bool cCivModeStrategy::CanBuildSeaVehicles()
 // @ 0x00cf7600
 bool cCivModeStrategy::CanBuildAirVehicles()
 {
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP::NounManager());
+    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
     if (civ != 0) {
         return *(i32 *)((u8 *)civ + 0x298) >= 3;
     }
@@ -1359,7 +1357,7 @@ bool cCivModeStrategy::CanBuildAirVehicles()
 // @ 0x00cf7630
 void cCivModeStrategy::DoCVGCompletionAchievements()
 {
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP::NounManager());
+    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
     void *ctrl = AchievementsController();
     typedef i32  (__thiscall *CountFn)(void *self, int idx, int flag);
     typedef void (__thiscall *AutoTestFn)(void *self, u32 hash, i32 count);
@@ -1368,16 +1366,16 @@ void cCivModeStrategy::DoCVGCompletionAchievements()
     ((AutoTestFn)FUN_00676e90)(ctrl, 0x78d05a36, ((CountFn)FUN_00bf01f0)(civ, 1, 0));
     ((AutoTestFn)FUN_00676e90)(ctrl, 0xc15fda9b, ((CountFn)FUN_00bf01f0)(civ, 2, 0));
     ((AutoTestFn)FUN_00676e90)(ctrl, 0xb2352dc5, 1);
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (*(u32 *)((u8 *)sphere + 0x128c) < 0x36ee80) {
         ((AwardFn)FUN_00676710)(ctrl, 0x6a5c80e9);
     }
     u32 kHash = 0x5dd433e;
     if (!((bool (__thiscall *)(void *, u32))FUN_00c772c0)(
-            ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager()), kHash)) {
+            ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager()), kHash)) {
         ((AwardFn)FUN_00676710)(ctrl, 0x9d649052);
     }
-    void *sphere3 = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere3 = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (((i32 (__thiscall *)(void *))FUN_00c75420)(sphere3) == 2) {
         ((AwardFn)FUN_00676710)(ctrl, 0xa7b1c920);
     }
@@ -1439,7 +1437,7 @@ void __stdcall MarkCivEventAsOccurred(u32 id)
     req.m_id = id;
     req.m_pad04 = 0;
     req.m_hash = 0xaa9a8ed7;
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (sphere != 0) {
         ((void (__thiscall *)(void *, CivEventReq *))FUN_00c78420)(sphere, &req);
     }
@@ -1452,7 +1450,7 @@ int cCivModeStrategy::HasCivTutorialOccurred(u32 id)
     req.m_id = id;
     req.m_pad04 = 0;
     req.m_hash = 0xaa9a8ed7;
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (sphere != 0) {
         if (((bool (__thiscall *)(void *, CivEventReq *))FUN_00c77c50)(sphere, &req)) {
             return 1;
@@ -1476,7 +1474,7 @@ bool cCivModeStrategy::IsEitherDialogueIdle()
 // @ 0x00cf78d0
 bool IsCityVehicleSpecialtyMismatch()
 {
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP::NounManager());
+    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
     void *city = *(void **)((u8 *)civ + 0x44c);
     i32 spec = ((i32 (__thiscall *)(void *))FUN_00bd81d0)(city);
     i32 cur = *(i32 *)((u8 *)city + 0x29c);
@@ -1494,7 +1492,7 @@ void FUN_00cf7920()
     req.m_id = 0x6307841;
     req.m_pad04 = 0;
     req.m_hash = 0xaa9a8ed7;
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (sphere != 0) {
         if (((bool (__thiscall *)(void *, CivEventReq *))FUN_00c77c50)(sphere, &req)) {
             return;
@@ -1503,17 +1501,17 @@ void FUN_00cf7920()
     req.m_id = 0x6307841;
     req.m_pad04 = 0;
     req.m_hash = 0xaa9a8ed7;
-    void *sphere2 = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere2 = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     if (sphere2 != 0) {
         ((void (__thiscall *)(void *, CivEventReq *))FUN_00c78420)(sphere2, &req);
     }
-    void *cfg = SP::ConfigManager();
+    void *cfg = SP_ConfigManager();
     u32 v = ((u32 (__thiscall *)(void *, u32))(*(void ***)cfg)[0x30 / 4])(cfg, 0x4ea96cb);
     if (v <= 0) {
         return;
     }
     {
-        void *tm = SP::GameTimeManager();
+        void *tm = GameTimeManager();
         ((void (__thiscall *)(void *, u32))FUN_00b32220)(tm, 0x4bf38a7);
     }
     typedef void (__thiscall *StepFn)(void *self);
@@ -1544,7 +1542,7 @@ bool cCivModeStrategy::IsNotCivEventA()
 // @ 0x00cf7a50
 float GetTerrainEditModeHeight()
 {
-    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP::NounManager());
+    void *sphere = ((void *(__thiscall *)(void *))SP_GetTerrainSphere)(SP_NounManager());
     i32 mode = ((i32 (__thiscall *)(void *))FUN_00c75420)(sphere);
     switch (mode) {
     case 0: return kDefaultTerrainC;
@@ -1573,10 +1571,10 @@ bool IsCivTriggerActive()
 void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
 {
     *(u8 *)((u8 *)self + 0x148) = 0;
-    if (FUN_00b320d0(SP::GameTimeManager(), 0, 0x64beb65) > 0) {
+    if (FUN_00b320d0(GameTimeManager(), 0, 0x64beb65) > 0) {
         do {
-            FUN_00b32250(SP::GameTimeManager(), 0, 0x64beb65);
-        } while (FUN_00b320d0(SP::GameTimeManager(), 0, 0x64beb65) > 0);
+            FUN_00b32250(GameTimeManager(), 0, 0x64beb65);
+        } while (FUN_00b320d0(GameTimeManager(), 0, 0x64beb65) > 0);
     }
     while (*(u32 *)((u8 *)FUN_00b3d4f0() + 0x54) != 0) {
         FUN_00e2f270(FUN_00b3d4f0(), 0, 0);
@@ -1604,7 +1602,7 @@ void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
 // @ 0x00cf7d40
 void *cCivModeStrategy::FindBuildableVehicle(u32 arg)
 {
-    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP::NounManager());
+    void *civ = ((void *(__thiscall *)(void *))GetPlayerCivilization)(SP_NounManager());
     Vec4Arr *vec = (Vec4Arr *)((u8 *)civ + 0xb0);
     u32 count = (u32)(vec->m_end - vec->m_begin);
     u32 i = 0;
@@ -1631,29 +1629,29 @@ char Strat_s00cf_7dc0::Shutdown(int)
     Strat_s00cf_7dc0* raw = (Strat_s00cf_7dc0*)operator new(1, "Simulator/cCivModeStrategy", 0, 0, 0, 0);
     DAT_0169d2b8 = raw ? raw->ctor() : 0;
 
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x1a0219e);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x164b4eb);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x44f1189);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x56cfe69);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dbc31e);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb3c8);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb77f);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb782);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb786);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5f4d02a);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x604bf01);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5668f43);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x30c11c7);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5356bb5);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x53836de);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5badd9f);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5bff9c8);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0xb2699149);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x6270d2f);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x6417958);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x66e0e11);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x670eccd);
-    ((MsgServerSrv*)SP::MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x679c40d);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x1a0219e);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x164b4eb);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x44f1189);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x56cfe69);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dbc31e);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb3c8);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb77f);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb782);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5dfb786);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5f4d02a);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x604bf01);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5668f43);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x30c11c7);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5356bb5);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x53836de);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5badd9f);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x5bff9c8);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0xb2699149);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x6270d2f);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x6417958);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x66e0e11);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x670eccd);
+    ((MsgServerSrv*)SP_MessageServer())->Reg(this ? (void*)&this->mSub_0x24 : 0, 0x679c40d);
 
     miField_0xf8 = -1;
     mpPreload_0x110 = new ("Simulator/CivEffectsPreload", 0, 0, 0, 0) Preload4();
@@ -1711,7 +1709,7 @@ void Strat_s00cf_7dc0::OnTechLevelUpgradeButtonPress()
             Sphere_s00cf_7dc0* sph = ((Noun_s00cf_7dc0*)SP_NounManager_s00cf_7dc0())->GetCurrentTerrainSphere();
             if (sph->miField_1108 != 0)
                 FUN_00555f70(&pos, (void*)(uint32_t)sph->miField_1108);
-            ((MsgServerSrv*)SP::MessageServer())->Post(0x73e46f6, &pos, 0);
+            ((MsgServerSrv*)SP_MessageServer())->Post(0x73e46f6, &pos, 0);
         }
         civ->FUN_00bf9790();
     }
@@ -1726,7 +1724,7 @@ void Strat_s00cf_7dc0::OnTechLevelUpgradeButtonPress()
         float f;
         city->FUN_00bd7f70(&vec, &f);
         V3 dir;
-        PlanetModel2* pm = (PlanetModel2*)SP::PlanetModel();
+        PlanetModel2* pm = (PlanetModel2*)SP_PlanetModel();
         V3* d = pm->DirectionToSurfacePosition(&dir, &vec);
         dir = *d;
 
@@ -2020,7 +2018,7 @@ void Strat::CheckEvents()
     HintObj* obj = (HintObj*)FUN_00d004b0();
     if (obj == 0)
         return;
-    if (((Cfg*)SP::ConfigManager())->GetFlag(0x4ea96cb) == 0)
+    if (((Cfg*)SP_ConfigManager())->GetFlag(0x4ea96cb) == 0)
         return;
     if (this->HasOccurred())
         return;
@@ -2029,7 +2027,7 @@ void Strat::CheckEvents()
         if (!this->HasCivTutorialOccurred(0x64e6666)) {
             this->mbFirstCivEvent_0x148 = 1;
             this->MarkCivEventAsOccurred(0x64e6666);
-            GTM* gtm = (GTM*)SP::GameTimeManager();
+            GTM* gtm = (GTM*)SP_GameTimeManager();
             gtm->IncPauseGate(0x64beb65);
         }
         ((UIHints*)SP_0067cac0())->Show(FUN_00cf6e30());
@@ -2038,7 +2036,7 @@ void Strat::CheckEvents()
     if (!this->HasCivTutorialOccurred(0x64e6673)) {
         if (!this->HasCivTutorialOccurred(0x64e6671)) {
             this->MarkCivEventAsOccurred(0x64e6671);
-            GTM* gtm = (GTM*)SP::GameTimeManager();
+            GTM* gtm = (GTM*)SP_GameTimeManager();
             gtm->IncPauseGate(0x64beb65);
         }
         ((UIHints*)SP_0067cac0())->Show(0x5f011813);
@@ -2047,7 +2045,7 @@ void Strat::CheckEvents()
     if (!this->HasCivTutorialOccurred(0x64e6676)) {
         if (!this->HasCivTutorialOccurred(0x64e6674)) {
             this->MarkCivEventAsOccurred(0x64e6674);
-            GTM* gtm = (GTM*)SP::GameTimeManager();
+            GTM* gtm = (GTM*)SP_GameTimeManager();
             gtm->IncPauseGate(0x64beb65);
         }
         ((UIHints*)SP_0067cac0())->Show(0xdb5f195a);
@@ -2056,7 +2054,7 @@ void Strat::CheckEvents()
     if (!this->HasCivTutorialOccurred(0x64e6679)) {
         if (!this->HasCivTutorialOccurred(0x64e6678)) {
             this->MarkCivEventAsOccurred(0x64e6678);
-            GTM* gtm = (GTM*)SP::GameTimeManager();
+            GTM* gtm = (GTM*)SP_GameTimeManager();
             gtm->IncPauseGate(0x64beb65);
         }
         ((UIHints*)SP_0067cac0())->Show(0x90382acc);
@@ -2079,7 +2077,7 @@ void Strat::CheckEvents()
         obj->Hint(0x308f4ce8);
         if (!this->HasCivTutorialOccurred(0x6302c60)) {
             this->MarkCivEventAsOccurred(0x6302c60);
-            GTM* gtm = (GTM*)SP::GameTimeManager();
+            GTM* gtm = (GTM*)SP_GameTimeManager();
             gtm->IncPauseGate(0x4bf38a7);
             V3 v = { *(float*)&DAT_01581b78, *(float*)&DAT_01581b7c, *(float*)&DAT_01581b80 };
             ((UIHints*)SP_0067caf0(v.x, v.y, v.z, &PTR_01581bd4, 0,
@@ -2091,11 +2089,11 @@ void Strat::CheckEvents()
         obj->Hint(0x34646619);
         if (!this->HasCivTutorialOccurred(0x654da12)) {
             this->MarkCivEventAsOccurred(0x654da12);
-            ((Noun*)SP::NounManager())->GetPlayerCivilization()->DoThing(1);
+            ((Noun*)SP_NounManager())->GetPlayerCivilization()->DoThing(1);
         }
         if (!this->HasCivTutorialOccurred(0x65509c9)) {
             this->MarkCivEventAsOccurred(0x65509c9);
-            GTM* gtm = (GTM*)SP::GameTimeManager();
+            GTM* gtm = (GTM*)SP_GameTimeManager();
             gtm->IncPauseGate(0x4bf38a7);
             V3 v = { *(float*)&DAT_01581b54, *(float*)&DAT_01581b58, *(float*)&DAT_01581b5c };
             ((UIHints*)SP_0067caf0(v.x, v.y, v.z, &PTR_01581bd0, 0,
@@ -2108,21 +2106,21 @@ void Strat::CheckEvents()
         return;
     }
     if (!this->HasCivTutorialOccurred(0x6d3814ed)) {
-        Civ* civ = ((Noun*)SP::NounManager())->GetPlayerCivilization();
+        Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
         if (civ->HasSpecialtyCity(1) > 0) {
             obj->Hint(0x6d3814ed);
             return;
         }
     }
     if (!this->HasCivTutorialOccurred(0xced8b9d4)) {
-        Civ* civ = ((Noun*)SP::NounManager())->GetPlayerCivilization();
+        Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
         if (civ->HasSpecialtyCity(2) > 0) {
             obj->Hint(0xced8b9d4);
             return;
         }
     }
     int diff = FUN_00b26930()->miCountAC - FUN_00b26930()->miCountB0;
-    int rank = ((Noun*)SP::NounManager())->GetPlayerCivilization()->TechLevelRank();
+    int rank = ((Noun*)SP_NounManager())->GetPlayerCivilization()->TechLevelRank();
     switch (rank) {
     case 0:
         if (!this->HasCivTutorialOccurred(0xe9b77b0b)) {
@@ -2159,8 +2157,8 @@ void Strat::CheckEvents()
 char __fastcall FUN_00cfa0c0(void* self)
 {
     char result = 0;
-    Sphere* terrain = (Sphere*)((Noun*)SP::NounManager())->GetCurrentTerrainSphere();
-    Civ* civ = ((Noun*)SP::NounManager())->GetPlayerCivilization();
+    Sphere* terrain = (Sphere*)((Noun*)SP_NounManager())->GetCurrentTerrainSphere();
+    Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
     bool canUpgrade = false;
     if (civ != 0)
         canUpgrade = civ->miNumCityLevels_0x298 >= 3;
@@ -2176,12 +2174,12 @@ char __fastcall FUN_00cfa0c0(void* self)
 // @ 0x00cfa120
 bool __fastcall FUN_00cfa120(void* self)
 {
-    Noun* nm = (Noun*)SP::NounManager();
+    Noun* nm = (Noun*)SP_NounManager();
     Civ* civ = nm->GetPlayerCivilization();
     int thr = *(int*)((char*)civ + 0x4bc);
     if (civ->RefAtB0() > thr) {
         int* local = 0;
-        int* eff = (int*)SP::EffectsManager();
+        int* eff = (int*)SP_EffectsManager();
         if (local) {
             int* t = local;
             local = 0;
@@ -2216,9 +2214,9 @@ bool __fastcall FUN_00cfa120(void* self)
 // @ 0x00cfa360
 void __cdecl FUN_00cfa360()
 {
-    GTM* gtm = (GTM*)SP::GameTimeManager();
+    GTM* gtm = (GTM*)SP_GameTimeManager();
     gtm->DecPauseGate(0x4bf38a7);
-    Cfg* cfg = (Cfg*)SP::ConfigManager();
+    Cfg* cfg = (Cfg*)SP_ConfigManager();
     if (cfg->GetFlag(0x4ea96cb) != 0) {
         ((Strat*)gCivModeStrategy)->CheckEvents();
         return;
@@ -2229,9 +2227,9 @@ void __cdecl FUN_00cfa360()
 // @ 0x00cfa3b0
 void __cdecl FUN_00cfa3b0()
 {
-    GTM* gtm = (GTM*)SP::GameTimeManager();
+    GTM* gtm = (GTM*)SP_GameTimeManager();
     gtm->DecPauseGate(0x4bf38a7);
-    Civ* civ = ((Noun*)SP::NounManager())->GetPlayerCivilization();
+    Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
     City* city = (City*)civ->mpCity_0x44c;
     int spec = city->GetSpecialty();
     if ((city->miState_0x29c == 0 && spec != 0) ||
@@ -2260,7 +2258,7 @@ void __cdecl FUN_00cfa410()
         return;
     if (obj->Active() != 0)
     {
-        PropMgr* props = (PropMgr*)SP::PropertyManager();
+        PropMgr* props = (PropMgr*)SP_PropertyManager();
         if (holder != 0) {
             void* old = holder;
             holder = 0;
@@ -2271,7 +2269,7 @@ void __cdecl FUN_00cfa410()
         {
         Universe* uni = (Universe*)SP_01021260();
         void* planet = uni->GetPlanet();
-        ((PM*)SP::PlanetModel())->SetPlanet(planet, 1, 1);
+        ((PM*)SP_PlanetModel())->SetPlanet(planet, 1, 1);
         void* marker = 0;
         if (SP_GetPropertyAsUint32(holder, 0xe01c9c03, &marker) && marker != 0) {
             FUN_00d1c610((int)marker, 0);
@@ -2279,16 +2277,16 @@ void __cdecl FUN_00cfa410()
             uni->Erase9(-9);
             uni->EraseKeyBC();
             uni->EraseKeyD0();
-            ((StarMgr*)SP::StarManager())->Find(uni, 0);
+            ((StarMgr*)SP_StarManager())->Find(uni, 0);
         }
-        void* pm = SP::PlanetModel();
+        void* pm = SP_PlanetModel();
         ((SecBase*)((char*)pm + 4))->SetKey(0x2ccd1d2, &DAT_01654c04);
         void* tfm = SP_TerraformingManager();
         ((TFnPIV)VTFN(tfm, 6))(tfm, 0x2ccd1d2, &DAT_01654c04);
         void* x = SP_00b3d3b0();
         ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, &DAT_01654c04);
         FUN_00ba1c60(&DAT_01654c04);
-        ((Noun*)SP::NounManager())->ProcessPending();
+        ((Noun*)SP_NounManager())->ProcessPending();
         DAT_0169d2bc = 0;
         {
             Msg5 msg;
@@ -2323,7 +2321,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         return;
     }
 
-    void* eff = SP::EffectsManager();
+    void* eff = SP_EffectsManager();
     ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
     RefreshUITooltips();
     this->miState_0xe0 = -1;
@@ -2354,10 +2352,10 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     if ((void*)newMode == (void*)0x01654c05) {
         void* cur = SP_GetGameTerrainCursor();
         ((TFnVI)VTFN(cur, 0x58 / 4))(cur, 0);
-        ((Noun*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
-        ((Noun*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
+        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
+        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
         void* empire = SP_01021300();
-        Civ* civ = ((Noun*)SP::NounManager())->GetPlayerCivilization();
+        Civ* civ = ((Noun*)SP_NounManager())->GetPlayerCivilization();
         *(int*)((char*)empire + 0x10) = civ->miField_0x40;
         WStr name;
         name.mpBegin = name.mpEnd = (unsigned short*)&DAT_01667bac;
@@ -2372,13 +2370,13 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
             operator_delete__(name.mpBegin);
     } else if ((void*)newMode == (void*)0x01654c08 || newMode == -1 ||
                (void*)newMode == (void*)0x02ccd1d2) {
-        ((Noun*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
-        ((Noun*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
-        ((Noun*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c43e8);
-        void* nm = SP::NounManager();
+        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6de8);
+        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
+        ((Noun*)SP_NounManager())->RemoveNounsOfType((int)&DAT_018c43e8);
+        void* nm = SP_NounManager();
         ((Noun*)nm)->PreShutdown();
         HotSpotsShutdown();
-        ((Noun*)SP::NounManager())->PostShutdown();
+        ((Noun*)SP_NounManager())->PostShutdown();
     }
 
     void* editor = this->mpEditor_0xe4;
@@ -2441,31 +2439,31 @@ void Strat::DoNext(int id, char rerun)
     switch (id) {
     case 0x64e666f: {
         ((UIHints*)SP_0067cac0())->Show2(FUN_00cf6e30(), 1);
-        GTM* gtm = (GTM*)SP::GameTimeManager();
+        GTM* gtm = (GTM*)SP_GameTimeManager();
         gtm->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e6673: {
         ((UIHints*)SP_0067cac0())->Show2(0x5f011813, 1);
-        GTM* gtm = (GTM*)SP::GameTimeManager();
+        GTM* gtm = (GTM*)SP_GameTimeManager();
         gtm->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e6676: {
         ((UIHints*)SP_0067cac0())->Show2(0xdb5f195a, 1);
-        GTM* gtm = (GTM*)SP::GameTimeManager();
+        GTM* gtm = (GTM*)SP_GameTimeManager();
         gtm->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e6679: {
         ((UIHints*)SP_0067cac0())->Show2(0x90382acc, 1);
-        GTM* gtm = (GTM*)SP::GameTimeManager();
+        GTM* gtm = (GTM*)SP_GameTimeManager();
         gtm->DecPauseGate(0x64beb65);
         break;
     }
     case 0x64e667d: {
         ((UIHints*)SP_0067cac0())->Show2(0x178f5417, 1);
-        GTM* gtm = (GTM*)SP::GameTimeManager();
+        GTM* gtm = (GTM*)SP_GameTimeManager();
         gtm->DecPauseGate(0x64beb65);
         ((SubObj_s00cf_9ba0*)FUN_00b3d4f0_1())->Rel(0);
         break;
@@ -2493,7 +2491,7 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
                     if (!s->HasCivTutorialOccurred(0x64e6676)) {
                         if (FUN_00d004b0() != 0) {
                             ((UIHints*)SP_0067cac0())->Show2(0xdb5f195a, 1);
-                            GTM* gtm = (GTM*)SP::GameTimeManager();
+                            GTM* gtm = (GTM*)SP_GameTimeManager();
                             gtm->DecPauseGate(0x64beb65);
                             s->MarkCivEventAsOccurred(0x64e6676);
                             s->CheckEvents();
@@ -2503,7 +2501,7 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
             }
         }
     }
-    void* gim = SP::GameInputManager();
+    void* gim = SP_GameInputManager();
     ((GameInput*)gim)->Signal(a, b, c, d);
 }
 
@@ -2534,7 +2532,7 @@ void FUN_00cfb2c0(void)
 // @ 0x00cfb610
 void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
 {
-    cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
+    cGameNounManager* nm = (cGameNounManager*)NounManager();
     tVecData* v = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                         (void*)FUN_00acdff0, (void*)FUN_00b1e500,
                                         (void*)0x018c43e8);

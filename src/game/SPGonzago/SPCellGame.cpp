@@ -35,13 +35,6 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cCellMode.h"
 #include "rw/math/vpu/Vector2.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cILightingManager; class cIModelManager; }
-namespace SP {
-cIModelManager* ModelManager();  // 0x0067dd80
-cILightingManager* LightingManager();  // 0x0067dd90
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 Vector3 gCellWorldCenter;                         // 0x016b3c28 centre of the cell world (y at +4, z at +8)
 char gCellIdentityRotation[36];                   // 0x016b3dac identity rotation matrix, filled at startup
@@ -191,6 +184,7 @@ extern char  g_16b3c00;             // 0x016b3c00
 void* FUN_0067dd40();                                   // 0x0067dd40
 void  FUN_007c4be0(void* self, void* p, int b);         // 0x007c4be0
 void  FUN_007c3c50(int v);                              // 0x007c3c50
+void* SP_EffectsManager();                              // 0x0067ddd0
 void* FUN_00b3d400();                                   // 0x00b3d400
 void* FUN_00b3d410();                                   // 0x00b3d410
 void* SPUIHelpers_GetLayoutManager();                   // 0x00805070
@@ -1084,6 +1078,7 @@ extern "C" void* FUN_00e4cc40(int id, void* out);           // 0x00e4cc40  (thun
 extern "C" void  FUN_00e4fc20(int idx, int handle);         // 0x00e4fc20
 extern "C" void  FUN_00e63480(void* effect, int a, void* desc);  // 0x00e63480  sPartIntersectTarget
 extern "C" void  FUN_00e65410(int id, int flag);            // 0x00e65410
+extern "C" void* FUN_0067ddd0();                            // 0x0067ddd0  SP::EffectsManager
 extern "C" void* FUN_0067dd60();                            // 0x0067dd60
 extern "C" void  __fastcall FUN_00e619a0(void* p);          // 0x00e619a0  Obj ctor (this = ecx)
 extern "C" void* FUN_005f4e10(void* a, void* b, void* c);   // 0x005f4e10  eastl copy_impl::do_copy
@@ -1140,6 +1135,8 @@ extern float  g_neg0p1_13eb964;    // 0x013eb964  -0.1f
 struct cSPBoundingBox_s0137_d820;
 extern struct cSPBoundingBox_s0137_d820 gCellGameExtents;    // 0x016b3c88  minX,minY,minZ,maxX,maxY,maxZ
 char   gEditorViewer[0x1d0];     // 0x016b42b8  (ctor target in sShutdownGfx)
+extern "C" void* FUN_0067dd90();                                  // 0x0067dd90 LightingManager
+extern "C" void* FUN_0067dd80();                                  // 0x0067dd80 ModelManager
 extern "C" void  FUN_00e82750(void* p);                           // 0x00e82750
 struct PtrVec_s00e6_6980 {
     void FUN_007b1950();                          // 0x007b1950 (thiscall, no args)
@@ -3425,7 +3422,7 @@ bool cCellMode::Activate()
     ((SP::cLocalInputState*)gCellUI)->Reset();
     SP_sActivateGfx();
     FUN_00e4f550_();
-    ((IEffectsMgr_e552f0*)SP::EffectsManager())->SetLayer(7, 1);
+    ((IEffectsMgr_e552f0*)SP_EffectsManager())->SetLayer(7, 1);
     if (g_16b3c00) {
         g_16b3c00 = 0;
         ((EditorObj_e552f0*)FUN_00b3d410())->FUN_00e3e350(0, g_1654c00, 0);
@@ -5599,7 +5596,7 @@ void FUN_00e66280(int a, int b)
     if ((a | b) == 0)
         return;
 
-    void* mgr = SP::EffectsManager();
+    void* mgr = FUN_0067ddd0();
     EffEntry buf[0x80];
     typedef int (__thiscall *PFN_mgr)(void*, int, int, void*, int);
     PFN_mgr fn = *(PFN_mgr*)((char*)VT(mgr) + 0x6c);
@@ -5900,33 +5897,33 @@ void FUN_00e66980(void)
             if (p) { *slot = 0; VCall_v(p, 4); }
         }
     }
-    VCall_i(SP::LightingManager(), 0x20, 0x4a4d97f);
+    VCall_i(FUN_0067dd90(), 0x20, 0x4a4d97f);
     ReleaseSlot(g, 0x161a0);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010000);
+    VCall_i(FUN_0067ddd0(), 0x50, 0x1010000);
     ReleaseSlot(g, 0x161b4);
     FUN_00e82750(P(g, 0x161b0));
     ReleaseSlot(g, 0x161b0);
     VCall_v(P(g, 0x161c4), 0x20);
     ReleaseSlot(g, 0x161c4);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010011);
+    VCall_i(FUN_0067ddd0(), 0x50, 0x1010011);
     ReleaseSlot(g, 0x161bc);
     FUN_00e82750(P(g, 0x161b8));
     ReleaseSlot(g, 0x161b8);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010010);
+    VCall_i(FUN_0067dd80(), 0x18, 0x1010010);
     ReleaseSlot(g, 0x161c0);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010015);
+    VCall_i(FUN_0067dd80(), 0x18, 0x1010015);
     ReleaseSlot(g, 0x161a8);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010016);
+    VCall_i(FUN_0067ddd0(), 0x50, 0x1010016);
     ReleaseSlot(g, 0x161ac);
     FUN_00e82750(P(g, 0x161a4));
     ReleaseSlot(g, 0x161a4);
     VCall_v(P(g, 0x161d0), 0x20);
     ReleaseSlot(g, 0x161d0);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010021);
+    VCall_i(FUN_0067ddd0(), 0x50, 0x1010021);
     ReleaseSlot(g, 0x161c8);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010020);
+    VCall_i(FUN_0067dd80(), 0x18, 0x1010020);
     ReleaseSlot(g, 0x161cc);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010031);
+    VCall_i(FUN_0067ddd0(), 0x50, 0x1010031);
     ReleaseSlot(g, 0x161d4);
     FUN_00e82750(P(g, 0x161d8));
     ReleaseSlot(g, 0x161d8);

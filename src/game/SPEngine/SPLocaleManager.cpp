@@ -12,14 +12,9 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::ResourceMan::Manager* ResourceManager();  // 0x0067dcd0
-}
 
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
+extern "C" void* GetManager();                                     // 0x0067dcd0
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac
 extern wchar_t gPathSep[];                                         // 0x013fa488
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -161,7 +156,9 @@ struct LocalePair { const wchar_t* mName; const wchar_t* mCode; };
 extern LocalePair g_localeTable[24];                               // 0x0152d6c8
 
 int LocaleCommonPrefix(const wchar_t* a, const wchar_t* b);        // 0x00695c70
+void* GetManager();                                                // 0x0067dcd0
 bool GetDirString(unsigned hash, void* out, int dflt);             // 0x00688830
+void* MessageServer();                                             // 0x0067dcc0
 
 namespace LocaleLoad {
 struct KeyListNode { KeyListNode* next; KeyListNode* prev; void* value; };
@@ -423,13 +420,13 @@ struct LocaleResourceManager {
 // @ 0x00695d10
 void Ctl::addThing(void* a, void* b)
 {
-    LocaleResourceManager* __restrict manager = static_cast<LocaleResourceManager*>(SP::ResourceManager());
+    LocaleResourceManager* __restrict manager = static_cast<LocaleResourceManager*>(GetManager());
     bool ok = manager->GetResource(a, b, 0, 0, 0, 0);
     if (!ok) {
         char* end = reinterpret_cast<char*>(this) + 0x60;
         void* n = *reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x60);
         while (n != end && !ok) {
-            LocaleResourceManager* __restrict current = static_cast<LocaleResourceManager*>(SP::ResourceManager());
+            LocaleResourceManager* __restrict current = static_cast<LocaleResourceManager*>(GetManager());
             void* database = *reinterpret_cast<void**>(static_cast<char*>(n) + 8);
             ok = current->GetResource(a, b, 0, database, 0, 0);
             n = *static_cast<void**>(n);
@@ -601,7 +598,7 @@ namespace SP {
 int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
 {
     (void)name;
-    if (SP::ResourceManager() == 0) return 0;
+    if (GetManager() == 0) return 0;
 
     List16 head;
     head.mAlloc = EA::Allocator::ICoreAllocator::GetDefaultAllocator();
@@ -623,7 +620,7 @@ int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
     {
         LocaleBroadcastMessage msg;
         msg.mList = &head;
-        result = static_cast<ILocaleBroadcastTarget*>(SP::ResourceManager())->Dispatch(list, &msg);
+        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(list, &msg);
     }
     for (LocaleNode* n = static_cast<LocaleNode*>(head.mNext);
          n != reinterpret_cast<LocaleNode*>(&head); ) {
@@ -773,7 +770,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
     WStrBuf path = {0, 0, 0, 0};
     (void)GetDirString(0x045962cc, &path, 0);
 
-    void* mgr = SP::ResourceManager();
+    void* mgr = GetManager();
     int n = GetLocaleInfoString(2, 0, buf, 0x80, locale);
     if (n > 0) {
         unsigned hash = FNV1_String16(locale->mBegin, 0x811c9dc5, true);
@@ -871,7 +868,7 @@ void cLocaleManager::BroadcastLocaleChange(unsigned int arg)
         GetEventSink()->OnLocaleChanged(arg);
     if (mpStringManager != 0)
         static_cast<IStringMgr*>(mpStringManager)->ClearStrings();
-    void* server = SP::MessageServer();
+    void* server = MessageServer();
     if (server != 0) {
         App::cLocaleChangeMessage* msg = new ("App/cLocaleChangeMessage", 0, 0, 0, 0) App::cLocaleChangeMessage(mLocaleId);
         static_cast<CMsgSrv*>(server)->Send(0x2800a7f, msg, 0, 0);

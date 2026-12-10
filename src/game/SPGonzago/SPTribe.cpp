@@ -52,13 +52,6 @@ extern "C" char g_1695460[];
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cBundleManager; class cGameBehaviorManager; class cGameNounManager; class cPlanetModel; }
-namespace SP {
-cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
-cBundleManager* BundleManager();  // 0x00b3d2b0
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cTribePlanner;
 using SP::cPropertyManager;
@@ -143,6 +136,7 @@ int*    __stdcall Sub_b3d2a0(int a);                  // 0x00b3d2a0 SP::StarMana
 int*    Sub_b20c60(void* pSelf, void* pDef);         // 0x00b20c60 CreateNoun
 int*    Sub_b3d260();                                 // 0x00b3d260 SP::BehaviorManager
 int*    Sub_b3d240();                                 // 0x00b3d240
+void*   Sub_b3d2b0();                                 // 0x00b3d2b0
 void*   Sub_ac79d0(void* pSelf);                      // 0x00ac79d0
 void    Sub_ac7de0(void* pSelf, void* p);            // 0x00ac7de0
 int     Sub_c00ad0(int v);                            // 0x00c00ad0
@@ -1189,7 +1183,7 @@ namespace SP {
 // ---- items of slice s00c91a40 end
 
 // ---- items of slice s00c91ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalfPi;            // 0x0157aad4
+static const float kHalfPi = 1.5707964f;            // 0x0157aad4
 extern const char kCombatantIID[];     // 0x013f94d4
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -1452,7 +1446,7 @@ struct cSpear {
 // ---- items of slice s00c91ca0 end
 
 // ---- items of slice s00c92a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const char FUN_00_ALLOC_FILE[];                                                                   // EASTL allocator.h path string
+static const char FUN_00_ALLOC_FILE[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                                                   // EASTL allocator.h path string
 extern int DAT_0157b7d0;                                              // type descriptor handed to the serializer
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
 struct Vec3_s00c9_2a90 {
@@ -1538,11 +1532,12 @@ public:
 // ---- items of slice s00c93a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl operator_delete__(void* p);
 extern const char g_EastlAllocator[];          // 0x013ebb38 (only its address is used)
-extern const char g_SimulatorName[];           // 0x013f09b4
+static const char g_SimulatorName[] = "Simulator";           // 0x013f09b4
 extern "C" void* __cdecl FUN_00cd40b0();                                 // 0x00cd40b0
 extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
                                       void* dst, void* ctx);             // 0x00829110
 void* __cdecl SP_RelationshipManager();                                 // 0x00b3d2c0
+extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00b3d300
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
 extern "C" void* __cdecl FUN_00d026d0();                                 // 0x00d026d0
 extern "C" void  __cdecl FUN_00472fe0(void* out, const char* fmt, ...);  // 0x00472fe0
@@ -2792,10 +2787,13 @@ namespace SP {
 class cTribe_s00c9_5980;
 }
 namespace SP {
+void* __cdecl FUN_00b3d350();                     // 0xb3d350  SP::PlanetModel()
 }
 namespace SP {
+void* __cdecl FUN_00b3d300();                     // 0xb3d300  SP::NounManager()
 }
 namespace SP {
+void* __cdecl FUN_00b3d260();                     // 0xb3d260  SP::BehaviorManager()
 }
 namespace SP {
 void* __cdecl FUN_00b3d480(void* a);              // 0xb3d480
@@ -4258,8 +4256,8 @@ void __fastcall Tribe_SetEditorMode(Tribe* pSelf, int, uint8_t bMode)
             void* pOwner = (char*)pSelf + 0x20c;
             int* pIter = SELF(pOwner)->FUN_00cee330();
             while (pIter != 0) {
-                void* pA = SELF(SP::BundleManager())->FUN_00ac79d0();
-                SELF(SP::BundleManager())->FUN_00ac7de0((void*)pIter, pA);
+                void* pA = SELF(Sub_b3d2b0())->FUN_00ac79d0();
+                SELF(Sub_b3d2b0())->FUN_00ac7de0((void*)pIter, pA);
                 pIter = SELF(pOwner)->FUN_00cee330();
             }
         }
@@ -6269,7 +6267,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
   char* selectedEnd = 0;
   switch (mode) {
   case SP::kTribeMode: {
-    void* nouns = SP::NounManager();
+    void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerTribe();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
     if (s != &text) {
@@ -6279,7 +6277,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
     break;
   }
   case SP::kCivMode: {
-    void* nouns = SP::NounManager();
+    void* nouns = FUN_00b3d300();
     void* player = ((cGameNounManager*)nouns)->GetPlayerCivilization();
     void* s = ((cRelationshipManager*)relMgr)->GetPlayerString(&text, tribe, player);
     if (s != &text) {
@@ -6325,7 +6323,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
       cString line;
       line.ctor();
 
-      void* nouns = SP::NounManager();
+      void* nouns = FUN_00b3d300();
       void* playerTribe = ((cGameNounManager*)nouns)->GetPlayerTribe();
       u32 a = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);
       u32 b = ((u32(__thiscall*)(cTribe_s00c9_3a40*))VF(tribe, 0x4c))(tribe);
@@ -6666,7 +6664,7 @@ void SP::cTribe_s00c9_5980::SetupChatAreas()
     int local_34 = 0;
     FUN_006a0990(mpTools_2d4, 0x5786667, &local_40, &local_34);
 
-    void* planet = SP::PlanetModel();
+    void* planet = FUN_00b3d350();
     (void)planet;
 
     FUN_00c955e0((void*)((uchar*)this + 0x294), local_40);
@@ -6773,7 +6771,7 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
 
     void* spatial = (void*)((uchar*)cr + 0x58);
     if (bRemove) {
-        void* bm = (void*)SP::BehaviorManager();
+        void* bm = (void*)FUN_00b3d260();
         ((void(__thiscall*)(void*, void*))vc(bm, 0x3c))(bm, spatial);
     } else {
         ((void(__thiscall*)(void*))vc(spatial, 0x34))(spatial);
@@ -6794,7 +6792,7 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
             void* nm = (void*)FUN_00b3d480(cr);
             if ((bool)(uint)(size_t)FUN_00acd410(nm)) return;
         }
-        void* nm = (void*)SP::NounManager();
+        void* nm = (void*)FUN_00b3d300();
         FUN_00b225d0(nm, cr);
     } else {
         FUN_00c22ee0(cr);
@@ -6805,7 +6803,7 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
 void* SP::cTribe_s00c9_5980::SpawnHut_5fe0(void* pArg)
 {
     (void)pArg;
-    void* nounMgr = (void*)SP::NounManager();
+    void* nounMgr = (void*)FUN_00b3d300();
     void* noun = (void*)FUN_00b20c60(nounMgr, 0x18c8f0c);
     return noun;
 }
@@ -6824,7 +6822,7 @@ bool SP::cTribe_s00c9_5980::UpdateHut_62b0()
     (void)r;
     if (!mpObject_368) return false;
 
-    void* nounMgr = (void*)SP::NounManager();
+    void* nounMgr = (void*)FUN_00b3d300();
     void* noun = (void*)FUN_00b20c60(nounMgr, 0x629bafe);
     void* tool = 0;
     if (noun) tool = ((void*(__thiscall*)(void*, uint))vc(noun, 0xc))(noun, 0x629baec);
@@ -6851,7 +6849,7 @@ bool SP::cTribe_s00c9_5980::UpdateHut_62b0()
     nv[2] = ((float*)res)[2] * -1.0f;
 
     float out[3];
-    void* planet = (void*)SP::PlanetModel();
+    void* planet = (void*)FUN_00b3d350();
     FUN_00b7f250(planet, nv, out);
 
     ((void(__thiscall*)(void*, void*))vc(sub, 0x3c))(sub, out);

@@ -33,16 +33,6 @@ extern "C" char g_1567e48[];
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameNounManager; class cIPropertyManager; class cPlanetModel; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;
@@ -139,7 +129,7 @@ public:
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  g13ec4b8;      // 0x013ec4b8  float 1e-8f
-extern float g14853e0;      // 0x014853e0  4.0f
+static const float g14853e0 = 4.0f;      // 0x014853e0  4.0f
 extern float g168c420, g168c424, g168c428;   // 0x0168c420 invalid position
 extern float g1468fd4;      // 0x01468fd4  FLT_MAX
 struct SpVector {
@@ -189,7 +179,9 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
+void*    __cdecl NounManager();                                    // 0x00b3d300
 void*    __cdecl GonzagoModelWorld();                              // 0x00b3d520
+void*    __cdecl PlanetModel();                                    // 0x00b3d350
 int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
 struct SpatialBase {                        // cSpatialObject
@@ -259,6 +251,8 @@ extern "C" void  __cdecl FUN_006e5760(void* a, int n, void* v);                 
 extern "C" void* __cdecl FUN_00a11310(void* a, void* b, void* c);                 // 0x00a11310
 extern "C" void* __cdecl FUN_00473500(void* v);                                   // 0x00473500
 extern "C" void* __cdecl FUN_00ae5c30(void* self);                                // 0x00ae5c30 Simulator::SimSingleton ctor
+extern "C" void* __cdecl FUN_00b3d350(void);      // SP::PlanetModel
+extern "C" void* __cdecl FUN_0067de30(void);       // SP::PropertyManager
 extern "C" void* __cdecl FUN_01021260(void);       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_00c71e30(void);
 extern "C" char  __cdecl FUN_00c308b0(void);
@@ -266,6 +260,7 @@ extern "C" void  __cdecl FUN_00b3d430(int);        // SP::TerraformingManager
 extern "C" char  __cdecl FUN_00bbe5c0(unsigned v);
 extern "C" void* __cdecl FUN_00bebd00(void* v);
 extern "C" void* __cdecl FUN_00bd81f0(void);
+extern "C" void* __cdecl FUN_0067ddd0(void);                      // SP::EffectsManager
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); }
@@ -908,10 +903,12 @@ extern const float kAccumulatorCap;   // 0x1469358
 extern float g_168c514;                                // 0x168c514
 extern float g_168c518;                                // 0x168c518
 extern float g_168c51c;                                // 0x168c51c
-extern const char g_13f09b4[];                         // 0x13f09b4 "Simulator"
-extern const char g_145f924[];                         // 0x145f924 "Simulator/SimSingleton"
+static const char g_13f09b4[] = "Simulator";                         // 0x13f09b4 "Simulator"
+static const char g_145f924[] = "Simulator/SimSingleton";                         // 0x145f924 "Simulator/SimSingleton"
 typedef unsigned char u8;
+void* __cdecl SP_NounManager();                        // 0x00b3d300
 void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
+void* __cdecl SP_MessageServer();                      // 0x0067dcc0
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
@@ -927,7 +924,7 @@ struct PlanetMgrStub {
 };
 static inline TerrainSphereStub* GetTerrainSphere()
 {
-    return ((PlanetMgrStub*)SP::NounManager())->FUN_00f67d90();
+    return ((PlanetMgrStub*)SP_NounManager())->FUN_00f67d90();
 }
 struct CityStub {
     int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
@@ -1086,7 +1083,7 @@ void cCityWalls::FUN_00bec060()
     }
     void* n = *(void**)(self + 0x10c);
     if (n) {
-        ((NounMgr*)SP::NounManager())->RemoveNoun(n);
+        ((NounMgr*)NounManager())->RemoveNoun(n);
         void* q = *(void**)(self + 0x10c);
         if (q) {
             *(void**)(self + 0x10c) = 0;
@@ -1150,7 +1147,7 @@ Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
         int i = 0;
         for (;;) {
             if (FUN_00c9e8e0(kind, &p)) {
-                ((PlanetModelT*)SP::PlanetModel())->Project(out, &p);
+                ((PlanetModelT*)PlanetModel())->Project(out, &p);
                 return out;
             }
             i++;
@@ -1197,7 +1194,7 @@ void cCityWalls::UpdateGatePosition(int idx)
 {
     uint8_t* self = (uint8_t*)this;
     if (field_10c == 0) {
-        void* n = ((NounMgr*)SP::NounManager())->CreateNoun((void*)0x018c88e4);
+        void* n = ((NounMgr*)NounManager())->CreateNoun((void*)0x018c88e4);
         void* old = *(void**)(self + 0x10c);
         if (n != old) {
             if (n) ((IObj*)n)->AddRef();
@@ -1373,23 +1370,23 @@ void S::FUN_00becd70(char param_2)
   char* self = (char*)this;
   int* param_1 = (int*)this;
   if (*(char*)(self + 0x350) == 0 && param_1[0x34] != 0) {
-    void* planet = SP::PlanetModel();
+    void* planet = FUN_00b3d350();
     char ok = ((char (*)(void*))VFn(*(void**)((char*)planet + 0x24), 0x50))(*(void**)((char*)planet + 0x24));
     if (ok) {
       void* local = 0;
-      int* pm = (int*)SP::PropertyManager();
+      int* pm = (int*)FUN_0067de30();
       (void)pm;
       void* a = 0;
       void* v = ((void* (*)(void*, void*, void**))VFn(self, 0x6c))(self, *(void**)(*(int*)(param_1[0x34] + 0x90) + 0x10), &a);
       void* key = FUN_00bebd00(v);
       char r = ((char (*)(int*, void*))VFn(pm, 0x2c))((int*)pm, key);
       if (r) {
-        void* pm2 = SP::PlanetModel();
+        void* pm2 = FUN_00b3d350();
         int m = param_1[0x99];
         void* q = ((void* (*)(void*, void*, void*))VFn(*(void**)((char*)pm2 + 0x24), 0x54))(*(void**)((char*)pm2 + 0x24), (void*)(param_1[0x34] + 8), (void*)self);
         *(void**)(m + 0x2e8) = q;
       }
-      void* pm3 = SP::PlanetModel();
+      void* pm3 = FUN_00b3d350();
       int m2 = param_1[0x99];
       void* q2 = ((void* (*)(void*, void*, void*))VFn(*(void**)((char*)pm3 + 0x24), 0x54))(*(void**)((char*)pm3 + 0x24), (void*)(param_1[0x34] + 8), *(void**)(param_1[0x34] + 0x90));
       *(void**)(m2 + 0x2ec) = q2;
@@ -1437,7 +1434,7 @@ void S::FUN_00becd70(char param_2)
         }
         piVar6 = *piVar1;
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         (void)fx;
         piVar6 = *piVar1;
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
@@ -1451,13 +1448,13 @@ void S::FUN_00becd70(char param_2)
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
         unsigned uv = 0xc809402a;
         if (param_2 == 0) uv = 0xf8c9566d;
-        void* fx2 = SP::EffectsManager();
+        void* fx2 = FUN_0067ddd0();
         (void)fx2;
         piVar6 = *piVar1;
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
         (void)uv;
       }
-      int* piVar9 = (int*)SP::EffectsManager();
+      int* piVar9 = (int*)FUN_0067ddd0();
       char cc = ((char (*)(int*, unsigned, int, int**))VFn(piVar9, 0x2c))(piVar9, 0, 0, piVar1);
       if (cc) ((void (*)(int*, int))VFn(*piVar1, 8))(*piVar1, 0);
     }
@@ -1467,7 +1464,7 @@ void S::FUN_00becd70(char param_2)
         ((void (*)(int*, int))VFn(*piVar1, 0x0c))(*piVar1, 0);
         int* p6 = *piVar1;
         if (p6 != 0) { *piVar1 = 0; Release(p6); }
-        int* p9 = (int*)SP::EffectsManager();
+        int* p9 = (int*)FUN_0067ddd0();
         p6 = *piVar1;
         if (p6 != 0) { *piVar1 = 0; Release(p6); }
         char cc = ((char (*)(int*, unsigned, int, int**))VFn(p9, 0x2c))(p9, 0xc809402a, 0, piVar1);
@@ -2115,7 +2112,7 @@ void* __cdecl FUN_00befc00(void* dest, void* context)
 // @ 0x00befc40
 void CStub::FUN_00befc40(CivObject* src)
 {
-    NounMgrStub* nm = (NounMgrStub*)SP::NounManager();
+    NounMgrStub* nm = (NounMgrStub*)SP_NounManager();
     int specialty = (**(int(__thiscall**)(CivObject*))(*(void***)src + 0x4c / 4))(src);
     (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
     nm->FUN_00b21410(src);
@@ -2129,7 +2126,7 @@ void CStub::FUN_00befc40(CivObject* src)
     mcc = *(float*)(cr + 2);
 
     if (m274 == 0) {
-        void* ms = SP::MessageServer();
+        void* ms = SP_MessageServer();
         (**(void(__thiscall**)(void*, void*, int))(*(void***)ms + 0x20 / 4))(ms, (char*)this + 0x38, 0x20c089c);
         void* p = operator new[](0x220, g_13f09b4, 0, 0, 0, 0);
         if (p) ((CtorStub*)p)->CityMusic_ctor();
@@ -2165,11 +2162,11 @@ void CStub::FUN_00befd80(float f, u8 flag)
 
     // scale the amount by the terrain mode unless no update is requested or already tracking
     if (flag != 0 && f > g_1485378 && m89 == 0) {
-        civ = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+        civ = ((SP::cGameNounManager*)SP_NounManager())->GetPlayerCivilization();
         if (civ != 0) {
             bool civFlag = *((u8*)civ + 0x8d) != 0;
             bool selfFlag = m8a != 0;
-            nm = (NounMgrStub*)SP::NounManager();
+            nm = (NounMgrStub*)SP_NounManager();
             mode = GetTerrainSphere()->FUN_00c75420();
             if (civFlag && !selfFlag) {
                 switch (mode) {

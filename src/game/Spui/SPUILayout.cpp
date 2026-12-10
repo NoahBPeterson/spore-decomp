@@ -1,7 +1,6 @@
 // src/game/Spui/SPUILayout.cpp -- migrated from slice(s) s008124a0, s009a9600, s008117f0, s008107d0, s0080f7c0 by tools/migrate/rewrite.py
 // Object file: Spui/SPUILayout.obj.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "cSPUILayoutObjectCollection.h"
 #include "cSPUIResourcesKeyFilter.h"
@@ -98,6 +97,7 @@ extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
+extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
 static const char kEastlAllocFile[] =
@@ -1566,7 +1566,7 @@ void cSPUILayoutCheat::Execute(cArguments *args)
     if (unload)
         return;
     if (args->HasFlag("textures"))
-        SP::CheatManager();
+        SP_CheatManager();
 }
 
 // @ 0x009a9600

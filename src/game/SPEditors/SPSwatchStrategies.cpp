@@ -53,10 +53,6 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-}
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s005f16d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3532,13 +3528,14 @@ int   __cdecl SP_PropertyManager();
 // ---- items of slice s00ed0b70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*         g_16c7aa4;      // 0x016c7aa4
 extern float         g_15abf5c;      // 0x015abf5c
-extern float         g_13ec4d0;      // 0x013ec4d0 (100.0f)
+static const float g_13ec4d0 = 100.0f;      // 0x013ec4d0 (100.0f)
 void* __cdecl FUN_00401090(void*);                      // 0x00401090
 int   __cdecl FUN_00c028b0(void*, int);                 // 0x00c028b0
 float GetSkinLevelValue(int level);  // 0x004d12a0
 void  __cdecl FUN_00881ae0(int, int, void*, int);       // 0x00881ae0
 void  __cdecl FUN_00edf830(void*, float, int, int, void*, void*);   // 0x00edf830
 void  __cdecl FUN_00eeea50(void*, void*);               // 0x00eeea50
+void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
 void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
@@ -5867,7 +5864,7 @@ void __fastcall FUN_00ed1550(void* self)
             ((FV_vi)(*(void***)w3)[0x80 / 4])(w3, (int)text);
         }
     }
-    void* ms = SP::MessageServer();
+    void* ms = FUN_0067dcc0();
     ((void (__thiscall*)(void*, int, int, int))(*(void***)ms)[0x14 / 4])(ms, (int)0x796d3a0, -2, 0);
     o->b68 = 1;
     unsigned count = (unsigned)((char*)list.p2 - (char*)list.p0) & 0xfffffffeu;
@@ -6049,7 +6046,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
         ((FV_v)(*(void***)catDesc)[8 / 4])(catDesc);
         self->hAvatarUI = (void*)FUN_00ed1120(FUN_00ed0c30, 0, self, 0x14, 0, 2, 0);
         {
-            ((Ed1880Ext*)((char*)self + 0x20))->Init_004db620(SP::MessageServer(), (int)((char*)self + 8), (void*)0x15ac038, 2);
+            ((Ed1880Ext*)((char*)self + 0x20))->Init_004db620(FUN_0067dcc0(), (int)((char*)self + 8), (void*)0x15ac038, 2);
         }
         if (unused != 0)
             ((FV_v)(*(void***)unused)[8 / 4])(unused);

@@ -14,7 +14,7 @@ extern "C" char g_147adf8[];
 #include "SP/cTerrainSphere.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kColorScale;                      // 0x1465434 = 255.0f
+static const float kColorScale = 255.0f;                      // 0x1465434 = 255.0f
 extern int g_16881e8;                                 // 0x16881e8
 extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include <xmmintrin.h>
@@ -50,18 +50,6 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameInputManager; class cGameNounManager; class cIApp; class cPlanetModel; class cSPUIEventLog; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIApp* App();  // 0x0067dd10
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cGameInputManager* GameInputManager();  // 0x00b3d250
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-cSPUIEventLog* EventLog();  // 0x00b3d3e0
-}
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -83,7 +71,6 @@ inline bool operator!=(const Vector3& a, const Vector3& b) { return a.x != b.x |
 namespace SP {
  Vector3 __cdecl normalized_safe(const Vector3& v);   // 0x449c20
 }
-extern const float kColorScale;                      // 0x1465434 = 255.0f
 __forceinline uint8_t UnitToByte(float v)
 {
     __asm {
@@ -653,6 +640,8 @@ void   RecomputeZoom();                                  // 0x00d2e720  (this fi
 // ---- items of slice s00d2dd20 end
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl X_NounManager();                      // 0x00b3d300
+extern "C" void* __cdecl X_GameInputManager();                 // 0x00b3d250
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_CreatureModeStrategy_Instance();    // 0x00d38840
 extern "C" void* __cdecl X_FUN_00d99500(void*);                // 0x00d99500
@@ -1417,10 +1406,12 @@ void  __cdecl   FUN_00d3bea0();                    // 0x00d3bea0
 struct Vec18;
 void  __stdcall FUN_00b95240(Vec18* first, Vec18* last); // 0x00b95240 range dtor (element +4 freed)
 typedef void (__thiscall* RangeDtor)(void* self, Vec18* first, Vec18* last);
+void* __cdecl   FUN_00b3d350();                    // 0x00b3d350 (SP::PlanetModel)
 void  __cdecl   FUN_00d3b880(u32** result, cRBNode* node, u32* key, u8 inserted);  // 0x00d3b880
 void FreeButtonTable();  // 0x00d48ae0
 void RefreshUITooltips();  // 0x00b6c280
 void* __cdecl   EA_Audio_GetSystemAT();            // 0x00a206f0
+void* __cdecl   FUN_00b3d300();                    // 0x00b3d300 (SP::NounManager)
 cDramaManagerStub* __cdecl FUN_00d51660();         // 0x00d51660 (drama manager singleton)
 void  __cdecl   FUN_00594ee0();                    // 0x00594ee0
 void* __cdecl   FUN_009512c0();                    // 0x009512c0
@@ -1775,6 +1766,9 @@ extern FloatVector g_0169e35c;
 // ---- items of slice s00d3d870 end
 
 // ---- items of slice s00d3f9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*       __cdecl SP_EffectsManager();     // 0x0067ddd0
+extern "C" void*       __cdecl SP_MessageServer();      // 0x0067dcc0
+extern "C" void*       __cdecl SP_PlanetModel();        // 0x00b3d350
 extern "C" void*       __cdecl SP_PosseSimulatorInstance(); // 0x00d539d0
 extern "C" void*       __cdecl FUN_00b3d480(int);       // 0x00b3d480
 extern "C" void*       __cdecl FUN_00401090();          // 0x00401090 GetSetting9
@@ -2183,6 +2177,7 @@ typedef u8     (__thiscall *TFbeff)(void*, void*, s32, void*);
 typedef u8     (__thiscall *TFbmsg)(void*, u32, void*);
 typedef void   (__thiscall *TFmsg)(void*, void*);
 typedef void   (__thiscall *TFmsgv)(void*, s32);
+void* __cdecl FUN_00b3d3e0(void);             // 0x00b3d3e0 SP::EventLog
 void* __cdecl FUN_00d67dd0(void);             // 0x00d67dd0 SP::EffectsManagerPtr
 void* __cdecl FUN_00b18e00(void* strat);      // 0x00b18e00
 void  __cdecl FUN_0059c190(void* out, u32 quat);  // 0x0059c190 Matrix3FromQuaternion
@@ -2467,6 +2462,7 @@ struct cAppInterface {
     void** mVtbl_00;                            // +0x00
     void Reg_20(u32 msgId, void* handler);      // slot 0x20
 };
+void*       SP_App();                           // 0x0067dd10
 void*       GetMessagingServer();               // 0x00883860
 void        FUN_00d2a600();                     // 0x00d2a600 message handler
 void*       operator_new(u32 size, const char* tag, i32 a, i32 b, i32 c, i32 d); // 0x00f473a0
@@ -3337,7 +3333,7 @@ extern cUILayoutManager* gUILayoutManager;   // 0x016c7aa4
 // ---- items of slice s00d48010 end
 
 // ---- items of slice s00d38a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720;   // 0x01485720  _HK_REAL_ONE = 1.0f
+static const float g_1485720 = 1.0f;   // 0x01485720  _HK_REAL_ONE = 1.0f
 float kForageRadiusScaleMode3 = 10.0f;   // 0x01582e90  10.0f
 float kForageRadiusScaleMode4 = 50.0f;   // 0x01582e94  50.0f
 float kForageRadiusScaleMode5 = 10.0f;   // 0x01582e98  10.0f
@@ -4107,7 +4103,7 @@ void cSPCreatureMissionManager::OnTick(void* a, void* b)
     if (mbMissionDataDirty == 0)
         return;
 
-    cGameNounManager_s00d3_77f0* nm = (cGameNounManager_s00d3_77f0*)SP::NounManager();
+    cGameNounManager_s00d3_77f0* nm = (cGameNounManager_s00d3_77f0*)X_NounManager();
     void* av = nm->GetAvatar();
     cCreatureBase* cr = (cCreatureBase*)X_FUN_00d99500(((cCreatureBase*)av)->ApplyCombatTarget());
 
@@ -4121,7 +4117,7 @@ void cSPCreatureMissionManager::OnTick(void* a, void* b)
         mSpeciesMissions.Find(&it, key);
         if (it == *(void**)((u8*)mSpeciesMissions.mpBuckets + mSpeciesMissions.mBucketCount * 4))
         {
-            cGameNounManager_s00d3_77f0* nm2 = (cGameNounManager_s00d3_77f0*)SP::NounManager();
+            cGameNounManager_s00d3_77f0* nm2 = (cGameNounManager_s00d3_77f0*)X_NounManager();
             cMission* mission = (cMission*)nm2->CreateNoun(0x1406a572);
             mission->FUN_c301c0(cr);
             cARC* slot = (cARC*)mSpeciesMissions.FUN_d380c0((u32*)key);
@@ -4163,7 +4159,7 @@ afterDisplay:
     if (mDisplayedSpeciesMission.mpObj != 0)
         ((FnV0)VTBL(mDisplayedSpeciesMission.mpObj)[0x80 / 4])(mDisplayedSpeciesMission.mpObj);
 
-    cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
+    cTerrainEditor* te = (cTerrainEditor*)X_NounManager();
     cTerrainSphere_s00d3_77f0* ts = (cTerrainSphere_s00d3_77f0*)te->GetCurrentTerrainSphere();
     if (ts->mpSomething10e8 != 0 &&
         (g_sTestSystem == 0 || *(void**)(g_sTestSystem + 0x70) == (void*)(g_sTestSystem + 0x70)) &&
@@ -4192,8 +4188,8 @@ afterDisplay:
             ((FnV0)VTBL(mNestMission.mpObj)[0x44 / 4])(mNestMission.mpObj);
 
             void* p = mNestMission.mpObj;
-            SP::NounManager();
-            ((cGameNounManager_s00d3_77f0*)SP::NounManager())->RemoveNoun(p);
+            X_NounManager();
+            ((cGameNounManager_s00d3_77f0*)X_NounManager())->RemoveNoun(p);
             if (mNestMission.mpObj != 0)
             {
                 void* pp = mNestMission.mpObj;
@@ -4204,7 +4200,7 @@ afterDisplay:
 
         if (!allowSpawn && mNestMission.mpObj == 0)
         {
-            cGameNounManager_s00d3_77f0* nm3 = (cGameNounManager_s00d3_77f0*)SP::NounManager();
+            cGameNounManager_s00d3_77f0* nm3 = (cGameNounManager_s00d3_77f0*)X_NounManager();
             cMission* mission = (cMission*)nm3->CreateNoun(0x14d9597f);
             mNestMission.Assign(mission);
             if (mNestFlag78 != 0)
@@ -4237,7 +4233,7 @@ void MarkEventAsOccurred(u32 event)
     local[1] = 0;
     local[2] = 0x68dd6929;
 
-    cTerrainSphere_s00d3_77f0* ts = (cTerrainSphere_s00d3_77f0*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    cTerrainSphere_s00d3_77f0* ts = (cTerrainSphere_s00d3_77f0*)((cTerrainEditor*)X_NounManager())->GetCurrentTerrainSphere();
     if (ts != 0)
         ts->FUN_c78420(local);
 }
@@ -4265,27 +4261,27 @@ bool cCreatureLevelUpScenario::HasBrainUpgrade()
 // @ 0x00d38890
 void cCreatureModeStrategy_s00d3_77f0::OnFocusChange(bool hasFocus)
 {
-    ((cGameInputManager*)SP::GameInputManager())->OnFocusChange(hasFocus);
+    ((cGameInputManager*)X_GameInputManager())->OnFocusChange(hasFocus);
 }
 
 // @ 0x00d388a0
 void cCreatureModeStrategy_s00d3_77f0::OnMouseMove(int a, float b, float c, int d)
 {
-    void* m = SP::GameInputManager();
+    void* m = X_GameInputManager();
     ((FnVIFFI)VTBL(m)[0x58 / 4])(m, a, b, c, d);
 }
 
 // @ 0x00d388d0
 void cCreatureModeStrategy_s00d3_77f0::OnMouseButton(int a, float b, float c, int d)
 {
-    void* m = SP::GameInputManager();
+    void* m = X_GameInputManager();
     ((FnVIFFI)VTBL(m)[0x54 / 4])(m, a, b, c, d);
 }
 
 // @ 0x00d38900
 bool FUN_00d38900()
 {
-    cGameNounManager_s00d3_77f0* nm = (cGameNounManager_s00d3_77f0*)SP::NounManager();
+    cGameNounManager_s00d3_77f0* nm = (cGameNounManager_s00d3_77f0*)X_NounManager();
     void* av = nm->GetAvatar();
     if (av != 0)
         return ((FnI0)VTBL(av)[0xd8 / 4])(av) == 4;
@@ -5479,7 +5475,7 @@ u32 __fastcall FUN_00d3bf30(int self)
 {
     u32 i = 0;
     *(u8*)(self + 0x30) = 0;
-    void* planet = SP::PlanetModel();                     // SP::PlanetModel()
+    void* planet = FUN_00b3d350();                     // SP::PlanetModel()
     void* audio = *(void**)((char*)planet + 0x24);
     u32 count = (u32)(*(u32**)(self + 0xc) - *(u32**)(self + 8));
     if (count != 0) {
@@ -6264,7 +6260,7 @@ void __cdecl FUN_00d3fcf0()
     int mode = GetTierForTerrain();
     ((TFnVI)VT(av, 0xdc))(av, mode);
 
-    void* ms = SP::MessageServer();
+    void* ms = SP_MessageServer();
     ((TFnVIII)VT(ms, 0x14))(ms, 0x6579712, 0x24947c07, 0);
 
     void* ps = SP_PosseSimulatorInstance();
@@ -6489,7 +6485,7 @@ int Scenario::EvaluateEvent(float dt)
                     }
 
                     int flag = *(int*)(*(int*)((char*)av + 0xb20) + 0x618);
-                    void* fx = SP::EffectsManager();
+                    void* fx = SP_EffectsManager();
                     if (this->mpEffect != 0) {
                         void* oldFx = this->mpEffect;
                         this->mpEffect = 0;
@@ -6532,7 +6528,7 @@ int Scenario::Finish()
 
     if (this->miState == 3) {
         void* editor = ((TC_P)0x00ac84d0)(FUN_00b3d480(1));
-        void* planet = SP::PlanetModel();
+        void* planet = SP_PlanetModel();
         NounVec_s00d3_f9e0* vec = SP_NounManager()->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00accc30,
                                                            0x00b1e500, 0x01be418e);
         void** it = vec->mpBegin;
@@ -7104,7 +7100,7 @@ u8 __fastcall FUN_00d466f0(void* self, void* dummy, void* unused)
 {
   (void)dummy;
   (void)unused;
-  void* nm = SP::NounManager();
+  void* nm = FUN_00b3d300();
   AvatarC* av = (AvatarC*)((NounMgrC*)nm)->GetAvatar();
   if (av != 0 && av->fB5E == 0) return 1;
   ((TFv)(*(void***)self)[0x14 / 4])(self);
@@ -7327,7 +7323,7 @@ u8 __cdecl FUN_00d46c30(TrigInfo* info, void* strat, void* creature)
   }
 
   if (info->mField20 != 0) {
-    EventLogC* log = (EventLogC*)SP::EventLog();
+    EventLogC* log = (EventLogC*)FUN_00b3d3e0();
     log->PostFeedbackEvent(info->mField20, 0x68dd6929, 0, 0, 1, 0);
   }
 
@@ -7460,8 +7456,8 @@ BigC* __fastcall FUN_00d47380(BigC* self, void* dummy, void* p2, void* p3)
   return self;
 }
 
-extern const char g_simulatorName_13f09b4[]; // 0x013f09b4 "Simulator"
-extern const char g_allocFile_13ebb38[];     // 0x013ebb38 EASTL allocator.h path
+static const char g_simulatorName_13f09b4[] = "Simulator"; // 0x013f09b4 "Simulator"
+static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";     // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x00d473e0
 void* __fastcall FUN_00d473e0(void* self, void* dummy, u32 arg)
@@ -7655,7 +7651,7 @@ u32 cCreatureModeStrategy_s00d4_7630::Init()
     // path 0x00f14270, the 0x00d46610 fixed_hash_map constructor, AutoRefCount
     // add/release) and by six cCreatureModeScenario allocations.  Only the
     // outer operations are modelled here.
-    cAppInterface* app = (cAppInterface*)((cAppObj*)SP::App())->V_50();
+    cAppInterface* app = (cAppInterface*)((cAppObj*)SP_App())->V_50();
     app->Reg_20(0x2a7ecd6, (void*)&FUN_00d2a600);
 
     // message registration against EA::Messaging::GetServer()

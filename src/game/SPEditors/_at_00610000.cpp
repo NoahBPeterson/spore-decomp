@@ -19,10 +19,6 @@
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -438,6 +434,7 @@ struct PollinatorRequest {
   uint32_t mRefCount;   // +0x08
   char     mPayload[0x214 - 0x0c];  // +0x0c
 };
+void* __cdecl MessageServer_s0061_ecf0();                                                      // 0x67dcc0
 static inline void** Vt(void* p) { return *(void***)p; }
 typedef bool (__thiscall *FBool_V)(void*);
 typedef bool (__thiscall *FBool_VI)(void*, int);
@@ -1602,8 +1599,8 @@ void cFeedManager::Init()
 {
   mFlag69 = 1;
   EA::Messaging::IHandler_s0061_ecf0* h = this;
-  MsgListener(SP::MessageServer(), h, 0x44db12e, -9999);
-  MsgListener(SP::MessageServer(), h, 0x685f4af, -9999);
+  MsgListener(MessageServer_s0061_ecf0(), h, 0x44db12e, -9999);
+  MsgListener(MessageServer_s0061_ecf0(), h, 0x685f4af, -9999);
   if (CheckA()) DoB();
   StartJob();
 }

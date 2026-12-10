@@ -72,18 +72,6 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPVector3.h"
 #include <xmmintrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameBehaviorManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cIPropertyManager; class cPlanetModel; class cStarManager; }
-namespace SP {
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameViewManager* GameViewManager();  // 0x00b3d240
-cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
-cStarManager* StarManager();  // 0x00b3d2a0
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
-}
 using EA::ResourceMan::DatabasePackedFile;
 using EA::Random::RandomLinearCongruential;
 using SP::cSPTimer;
@@ -100,6 +88,8 @@ extern float  gF_1687a10, gF_1572040;
 extern uint8_t g_169e37c;
 void* __cdecl SP_GetCurrentGameMode();                 // 0xb5b800
 void* __cdecl FUN_00b3d4c0();                          // 0xb3d4c0
+SP::cGameNounManager* __cdecl SP_NounManager();         // 0xb3d300
+void* __cdecl SP_PlanetModel();                        // 0xb3d350
 void* __cdecl FUN_00401090();                          // 0x401090
 void  __cdecl FUN_00ef1930(void*, float);              // 0xef1930
 struct cSim {
@@ -447,6 +437,7 @@ struct CCM : SP::cSPCreatureBase {
 
 // ---- items of slice s00c0fa70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  __cdecl FUN_00c0b030(void*, void*);            // 0x00c0b030
+void* __cdecl FUN_0067de30();                        // 0x0067de30 SP::PropertyManager
 void  __cdecl FUN_00c10050(uint32_t, int, int, int, char); // 0x00c10050
 void  __cdecl FUN_00c10230(int, int, int, int);      // 0x00c10230
 struct F_a01f10 { void  __thiscall f(int, int); };   // 0x00a01f10
@@ -640,6 +631,7 @@ struct CManager {
 CManager* FUN_00b3d240();                                    // 0x00b3d240 (cdecl)
 struct StateObj { uint8_t pad[0x2c]; int mState; };
 StateObj* FUN_00b3d4d0();                                    // 0x00b3d4d0 (cdecl)
+void* StarManager();                                         // 0x00b3d2a0 (cdecl)
 bool FUN_00ba6650(uint32_t id);                              // 0x00ba6650 (cdecl)
 uint32_t GetCurrentGameMode();                               // 0x00b5b800 (cdecl)
 int FUN_00ac80d0(CBase* b, uint32_t id);                     // 0x00ac80d0 (cdecl)
@@ -2147,6 +2139,7 @@ void* __cdecl FUN_00c15e50_impl(void* a1, void* a2);        // 0xc15e50
 u8   __cdecl FUN_00c16100_impl(void* a1);                   // 0xc16100
 float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2); // 0xc161f0
 u8   __cdecl FUN_00c11f50(cSPCreatureBase_s00c1_5310*, u32, u32, u32, u32); // 0xc11f50
+void* __cdecl EffectsManager();                                  // 0x67ddd0
 struct tEntry {
   u32   mId_00;                                    // 0x00
   u32   mType_04;                                  // 0x04
@@ -4468,7 +4461,9 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ---- items of slice s00c080b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 cVector3 gCreatureDefaultOrientation;                                // 0x0168d844 default orientation x, y, z
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
+SP::cGameNounManager* SP_NounManager();                     // 0x00b3d300
 void* SP_PosseSimulator();                                  // 0x00d539d0
+void* SP_BehaviorManager();                                 // 0x00b3d260
 void  FUN_011e0744(void* first, void* last, int value);     // 0x011e0744 eastl::vector<bool>::DoInsertValue
 void  remove_1st(void* vec, void* value);                   // 0x00acca00 spstl::remove_1st<...>
 struct AllocHeader { int mOwner; };
@@ -4577,6 +4572,10 @@ struct cGameData_s00c0_80b0
 // ---- items of slice s00c080b0 end
 
 // ---- items of slice s00c09410 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* FUN_00b3d300();                 // SP::NounManager
+extern "C" void* FUN_00b3d380();                 // SP::GameTimeManager
+extern "C" void* FUN_00b3d260();                 // SP::BehaviorManager
+extern "C" void* FUN_00b3d350();                 // SP::PlanetModel
 extern "C" void* FUN_00b3d480();                 // cCityVisualizer accessor
 extern "C" void* FUN_0067cb40();                 // SP::ObjectTemplateDB
 extern "C" void* FUN_0067cb30(int, void*);       // resource key lookup
@@ -5702,6 +5701,7 @@ virtual void m03();
 };
 cMessageServer* MessageServer_s00c1_7de0();                                  // 0x0067dcc0
 cPlanetModel_s00c1_7de0* PlanetModel_s00c1_7de0();                                      // 0x00b3d350
+void* FUN_00b3d240_s00c1_7de0();                                             // 0x00b3d240
 void* WatchMemoryBlock(void* pBlock);                             // 0x00d999d0
 void* FUN_00ac80d0(cSPCreatureBase_s00c1_7de0* pCreature, uint32_t nID);    // 0x00ac80d0
 class cGameNounManager_s00c1_7de0
@@ -6795,13 +6795,13 @@ void cGameData_s00c0_80b0::RemoveOwner()
     FUN_00c0d3a0(this);
     mpAttackState->FUN_00bc9de0(-1);
 
-    if (this == (cGameData_s00c0_80b0*)SP::NounManager()->GetAvatar())
-        SP::NounManager()->SetAvatar(0);
+    if (this == (cGameData_s00c0_80b0*)SP_NounManager()->GetAvatar())
+        SP_NounManager()->SetAvatar(0);
 
     if (*(uint32_t*)&flagsB58 & 0x100)
         ((cPosseSimulator_s00c0_80b0*)SP_PosseSimulator())->RemovePosseMember(this, 0, 1);
 
-    cBehaviorManager* bm = (cBehaviorManager*)SP::BehaviorManager();
+    cBehaviorManager* bm = (cBehaviorManager*)SP_BehaviorManager();
     ((void (__thiscall*)(void*, void*))VTC(bm, 0x3c))(bm, &agent58);
 
     ((void (__thiscall*)(void*, int, int, int))VTC(this, 0x84))(this, 0, 0, 0);
@@ -6831,7 +6831,7 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 	if (*(int*)(*(int*)(self + 0xb4c)) == 0)
 		return;
 
-	void* nounMgr = SP::NounManager();
+	void* nounMgr = FUN_00b3d300();
 	int* avatar = (int*)((M*)nounMgr)->FUN_00b1fdb0();
 
 	int greetDirect = 0;
@@ -6982,7 +6982,7 @@ void CCM_s00c0_9410::FUN_00c09410(int timeArg)
 		int slot2 = (int)((M*)agentOrderMgr)->FUN_00bca0c0(2, 1, 0, 0);
 		void* creature = (void*)(*(int*)(self + 0xb4c) + 8);
 		void* stimulusHandle = ((M*)creature)->FUN_00bc9980((float)timeArg);
-		void* gtMgr = SP::GameTimeManager();
+		void* gtMgr = FUN_00b3d380();
 		long long rawGameTime = ((M*)gtMgr)->FUN_00b316c0();
 		double dTime = (double)(rawGameTime & 0x7fffffffffffffffLL) * 0.0010000000474974513;
 		int* pOrderCtx = *(int**)(self + 0xb4c);
@@ -7016,7 +7016,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	}
 	if (useFallback)
 	{
-		void* nounMgr = SP::NounManager();
+		void* nounMgr = FUN_00b3d300();
 		int* p = (int*)((M*)nounMgr)->FUN_00b20c60(0x18eb45e);
 		if (p == 0)
 			pObject = 0;
@@ -7052,7 +7052,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	}
 	if (flagA != 0)
 	{
-		SP::NounManager()->SetAvatar(pObject);
+		SP_NounManager()->SetAvatar(pObject);
 		void* setting = FUN_00401090();
 		if (profile != (int*)avatarProfile)
 			((M*)setting)->FUN_004df3e0(profile);
@@ -7061,7 +7061,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	char loadOk = ((M*)pObject)->FUN_00c037c0(profile, (void*)flagA, 0);
 	if (loadOk == 0)
 	{
-		SP::NounManager()->RemoveNoun(pObject);
+		SP_NounManager()->RemoveNoun(pObject);
 		return 0;
 	}
 
@@ -7202,7 +7202,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	float rotX = ((float*)pRotated)[0];
 	float rotY = ((float*)pRotated)[1];
 	float rotZ = ((float*)pRotated)[2];
-	void* planetModel = SP::PlanetModel();
+	void* planetModel = FUN_00b3d350();
 	float outTransform[6];
 	((M*)planetModel)->FUN_00b7f250(outTransform, (void*)a1, &rotX);
 	vv1((char*)pObject + 0xc0, 0x3c, outTransform);
@@ -7212,7 +7212,7 @@ extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int a1, int* profile, int a3, int
 	((M*)pObject)->FUN_00c042e0();
 	vv0(pObject, 0x54);
 	*(int*)((char*)pObject + 0x2b0) = 0;
-	void* behaviorMgr = SP::BehaviorManager();
+	void* behaviorMgr = FUN_00b3d260();
 	vv1(behaviorMgr, 0x38, (char*)pObject + 0x58);
 
 	if (flagA != 0)
@@ -7811,7 +7811,7 @@ int __thiscall C_s00c0_bd70::C0c250_()
   void* p = FUN_00b3d4c0();
   if (p) {
     b = ((CreatureBaseMgr*)p)->FUN_00ba3f90(
-            &mSpeciesKey, ((GameNounManager_s00c0_bd70*)SP::NounManager())->GetAvatar(), this) == 6;
+            &mSpeciesKey, ((GameNounManager_s00c0_bd70*)SP_NounManager())->GetAvatar(), this) == 6;
   }
   if ((bool)((mGeneralFlags >> 7) & 1) || b ||
       ((*(bool(__thiscall*)(void*))((*(void***)this)[0xd0/4]))(this) &&
@@ -7981,7 +7981,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
 // @ 0x00c0ca00
 bool __cdecl FUN_00c0ca00(float* p1, float* p2, float t, float* out, float* vel)
 {
-  PlanetModelObj* pm = (PlanetModelObj*)SP::PlanetModel();
+  PlanetModelObj* pm = (PlanetModelObj*)SP_PlanetModel();
   float g = pm->FUN_00b7e490();
   float dx = p2[0] - p1[0];
   float dy = p2[1] - p1[1];
@@ -8868,7 +8868,7 @@ int __thiscall CCM_s00c0_ddb0::e6a0()
     char* pi = (char*)(*(void*(__thiscall**)(void*, int))((*(void***)this)[0xc / 4]))(this, 0x4f176642);
     if (pi == 0) return 0;
     if (!((F_c232c0*)pi)->f()) return 0;
-    void* nm = SP::NounManager();
+    void* nm = FUN_00b3d300();
     void* gd = ((F_bfc5f0*)nm)->f();
     void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
     void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
@@ -9835,7 +9835,7 @@ void __cdecl FUN_00c103f0(void)
     } else {
         G32(0x168d900) = 0;
     }
-    int* pm = (int*)SP::PropertyManager();
+    int* pm = (int*)FUN_0067de30();
     intptr_t base = (intptr_t)G32(0x168d900);
     uint32_t tableOffset = 0;
     int byteOffset = 0;
@@ -10819,7 +10819,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
         IKeyed* sub = (IKeyed*)prop->Find(0x017f243b);
         if (sub) {
             void* noun = sub->Slot20(((KeyedData*)sub)->mKey28);
-            void* hit = ((M*)SP::NounManager())->FUN_00b21000(noun);
+            void* hit = ((M*)FUN_00b3d300())->FUN_00b21000(noun);
             if (hit && FUN_0064f350(*(int*)((char*)hit + 0xc), (int)0x670f1af, 0)) {
                 float* f = (float*)offsets;
                 f[6] = 0.0f;
@@ -11588,7 +11588,7 @@ void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
     Vec3f c = { c0, c1, c2 };
     FUN_00c0ca00(&c, &c, 0.0f, &e->mF_14, gF_168d910);
   }
-  EffectsMgr* mgr = (EffectsMgr*)(void*)SP::EffectsManager();
+  EffectsMgr* mgr = (EffectsMgr*)(void*)EffectsManager();
   BodyEffect* pEff = e->mpEffect_2c;
   BodyEffect** ppEff = &e->mpEffect_2c;
   if (pEff != 0) {
@@ -12279,7 +12279,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                 }
                 else
                 {
-                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)SP::GameViewManager();
+                    cPlanetModel_s00c1_7de0* pModel = (cPlanetModel_s00c1_7de0*)FUN_00b3d240_s00c1_7de0();
                     cVector3_s00c1_7de0 vOffset = SP::kNoDirection;
                     vTarget = *pModel->GetSurfaceOffset(&vPos, 1, vOffset);
                 }
@@ -12976,7 +12976,7 @@ void cCreatureCombatant::TakeDamage(float damage, uint32_t attackerPID, int dama
     }
 
     if (GetCurrentGameMode() == 0x1654c05) {
-        SP::StarManager();
+        StarManager();
         if (FUN_00ba6650(attackerPID) && (base->mpOverride == 0 || base->mpOverride[0x388] == 0))
             damage = 10000.0f;
     }

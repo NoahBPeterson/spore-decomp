@@ -34,13 +34,6 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
-namespace SP { class cGameNounManager; class cIPropertyManager; class cPlanetModel; class cSPToolManager; }
-namespace SP {
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-cSPToolManager* ToolManager();  // 0x00b3d390
-}
 using EA::Random::RandomLinearCongruential;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;
@@ -898,11 +891,13 @@ using SP::cSPSpaceTrading_s0103_e8e0;
 // ---- items of slice s0103e8e0 end
 
 // ---- items of slice s0103fe90 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_0067de30(void);                       // 0x0067de30 SP::PropertyManager
 extern "C" void  __cdecl FUN_006a1250(void* obj, int key, void* out); // 0x006a1250 SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_0011e07ef(void* fn);                  // 0x011e07ef lib_crt::atexit
 extern "C" void* __cdecl FUN_01021260(void);                       // 0x01021260 cSPLivingUniverse::GetActivePlanet
 extern "C" void  __cdecl FUN_0103fc10(void* a, void* b);           // 0x0103fc10 AddCommodityToInventory
 extern "C" void* __cdecl FUN_0103c8a0(void* a, void* b, void* c);  // 0x0103c8a0
+extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 SP::NounManager
 extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
 void* __cdecl SP_RelationshipManager();                    // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 SP::EventLog
@@ -1133,6 +1128,7 @@ void  GetFloatProperty(void* list, uint id, void* out);                        /
 void* SpaceGameGet_s0103_a480();                                                          // 0x01002bd0
 void* StarManager_s0103_a480();                                                           // 0x00b3d2a0
 void* NounManager();                                                           // 0x00b3d300
+void* PlanetModel();                                                           // 0x00b3d350
 void* GetPlayerEmpire();                                                       // 0x01021300
 int   GetCurrentGameMode();                                                    // 0x00b5b800
 void* RBTreeIncrement(void* node);                                             // 0x00921580
@@ -1163,6 +1159,7 @@ struct V6 { virtual void z0(); virtual void z1(); virtual void z2(); virtual voi
             virtual void z4(); virtual void z5(); virtual Vec3i* get(); };
 struct HPosition { void* get(void* out); };                    // 0x0104be80 (thiscall, ret 4)
 struct TToolMgr { bool createTool(void* key, void** out); };  // 0x0104e340 (thiscall, ret 8)
+void* FUN_00b3d390();                                          // 0x00b3d390 (global getter)
 struct A630 {
     bool f_0103a630(void* item, int x, int y, int z);
 };
@@ -2560,7 +2557,7 @@ bool A630::f_0103a630(void* item, int x, int y, int z)
     key.z = r->z;
     IUnk* local = 0;
     if (key.x != kNoKey.instance || key.y != kNoKey.type || key.z != kNoKey.group) {
-        if (((TToolMgr*)SP::ToolManager())->createTool(&key, (void**)&local)) {
+        if (((TToolMgr*)FUN_00b3d390())->createTool(&key, (void**)&local)) {
             bool r2 = f_0103a630(item, x, y, z);
             if (local) local->Release();
             return r2;
@@ -2782,7 +2779,7 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
                 Vec3f apos;
                 a->mPos.get_38(&apos);
                 int angle = a->mPos.get_2c();
-                ModelAd* model = (ModelAd*)SP::PlanetModel();
+                ModelAd* model = (ModelAd*)PlanetModel();
                 int orient = model->build(angle, &apos);
                 a->mPos.set_3c(orient);
                 a->f_c69090();
@@ -4527,7 +4524,7 @@ void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* p
 
     FUN_0103fc10((void*)&local_c, self->m638);
     void* ebx = FUN_01021260();
-    void* pcVar4 = SP::NounManager();
+    void* pcVar4 = FUN_00b3d300();
     void* iVar5 = (void*)((tHost*)pcVar4)->FUN_00b21340((void*)FUN_00cd7d10,
                        (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
     void* uVar6 = ((void*(__thiscall*)(void*))VFN((void*)&self->mVec34, 0x2c))((void*)&self->mVec34);
@@ -4537,7 +4534,7 @@ void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* p
         void* iVar5b = ((tHost*)ebx)->FUN_00c71e30();
         void* iVar8 = FUN_01021300_s0103_fe90();
         if (iVar5b != iVar8) {
-            void* pcVar9 = SP::NounManager();
+            void* pcVar9 = FUN_00b3d300();
             void* sphere = ((tHost*)pcVar9)->FUN_00f67d90();
             char cVar3 = ((tHost*)sphere)->FUN_00c75650();
             if (cVar3 == 0) {
@@ -4598,7 +4595,7 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040220()
             for (int i = 0; i < n; i++) {
                 uint8_t* elem = (uint8_t*)mVec34.mBegin + i * 0xc;
                 uint32_t elemId = *(uint32_t*)elem;
-                void* pm = SP::PropertyManager();
+                void* pm = FUN_0067de30();
                 if (local_4c != 0) {
                     void* old = local_4c;
                     local_4c = 0;
@@ -4688,7 +4685,7 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040610()
 
     void* local[3];
     local[0] = 0; local[1] = 0; local[2] = 0;
-    void* pm = SP::PropertyManager();
+    void* pm = FUN_0067de30();
     ((void(__thiscall*)(void*, int, void**))VFN(pm, 0x48))(pm, 0x34d97fa, local);
 
     int n = (int)((char*)local[1] - (char*)local[0]) >> 2;

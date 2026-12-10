@@ -43,13 +43,6 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
-namespace SP { class cGameNounManager; class cGameViewManager; class cGonzagoPhysics; class cIPropertyManager; }
-namespace SP {
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameViewManager* GameViewManager();  // 0x00b3d240
-cGameNounManager* NounManager();  // 0x00b3d300
-cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
-}
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cGonzagoTimer;
@@ -83,8 +76,10 @@ extern SP::cDataSerializerGeneric gBuildingGatedSerializerList[]; // 0x0156deb4
 // ---- items of slice s00bcc010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
 void  __cdecl FUN_00be2440(void* a, int b, int c);             // 0x00be2440
+void* __cdecl FUN_00b3d240();                                  // 0x00b3d240
 void* __cdecl FUN_00cf74c0();                                  // 0x00cf74c0 SP::cCivModeStrategy::Get
 struct CCivStrat { void __thiscall M7480(); };                 // 0x00cf7480 thiscall
+SP::cGameNounManager* __cdecl FUN_00b3d300();                                 // 0x00b3d300 SP_NounManager
 struct cVarListSerializer {
     uint32_t mData[0xa14 / 4];
     void __thiscall Construct(void* obj, int idA, int idB);    // 0x00692f90 ret 0xc
@@ -209,6 +204,7 @@ struct cGameNounManager {
     void* CreateNoun(u32 id);     // 0x00b20c60
 };
 cGameNounManager* SP_NounManager();                          // 0x00b3d300
+void* PropertyManager();                                    // 0x0067de30
 bool  GetPropertyAsVector3(void* list, u32 id, void* out);  // 0x006a1110
 struct Sub34 {                       // +0x34
     void* mVtbl;                     // +0x00
@@ -471,6 +467,7 @@ float  __fastcall FUN_00b81470(void* self, int, void* planet, void* point); // 0
 void*  __cdecl FUN_00c00b00(void* a, void* b, void* c);          // 0xc00b00
 void*  __cdecl FUN_00bf02b0(void* a, void* b);                   // 0xbf02b0 city_flags_update
 void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
+void*  __cdecl FUN_00b3d310();          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
 void*  __cdecl FUN_00b18660(void* a);                            // 0xb18660 SP::cGameData::cGameData
@@ -1666,7 +1663,7 @@ void __thiscall cToolExtra::bcc650(int param)
     ((cGameData*)this)->IsDestroyed(param);
     char* obj = (char*)this - 0xec;
     ((void(__thiscall*)(void*, void*))VF(obj, 37))(obj, (char*)this + 0x104);
-    void* h = SP::GameViewManager();
+    void* h = FUN_00b3d240();
     uint32_t buf[3];
     ((void(__thiscall*)(void*, int, void*, void*))VF(h, 0x60 / 4))(
         h, 0x3704925,
@@ -1727,7 +1724,7 @@ int __thiscall cTribeTool::bcc820()
 void __thiscall cTribeTool::bcc860(int unused)
 {
     (void)unused;
-    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
+    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)FUN_00b3d300();
     nm->GetPlayerCivilization();
     char* obj = (char*)this - 0x34;
     void* c = ((void*(__thiscall*)(void*))VF(obj, 12))(obj);
@@ -1884,7 +1881,7 @@ void __thiscall cVehicle::bccf20()
     if (((int(__thiscall*)(void*))VF(this, 0x4c / 4))(this) == -1)
         ((cCity_s00bc_c010*)city)->GetCivilization();
     else
-        ((cGameNounManager_s00bc_c010*)SP::NounManager())->Unk25f40(
+        ((cGameNounManager_s00bc_c010*)FUN_00b3d300())->Unk25f40(
             (void*)((int(__thiscall*)(void*))VF(this, 0x4c / 4))(this));
 }
 
@@ -2144,7 +2141,7 @@ void* cOwnerT::GetOwnerCivilization()
         return ((void* (__thiscall*)(void*))FUN_00bd9bf0)(pCity);
     }
     int id2 = ((int (__thiscall*)(void*))((void**)*(void**)this)[0x4c / 4])(this);
-    return SP::NounManager()->GetCivilizationById(id2);
+    return FUN_00b3d300()->GetCivilizationById(id2);
 }
 
 // @ 0x00bcd690
@@ -2315,8 +2312,8 @@ void cOwnerT::RefreshModelKeys()
         dir.y = (ay * inv2) * gModelDirectionScale;
         dir.z = (az * inv2) * gModelDirectionScale;
         dir.w = 0.0f;
-        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(SP::GonzagoPhysics(), t, &dir, 0);
-        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(SP::GonzagoPhysics(), self34, t, 2.0f);
+        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(FUN_00b3d310(), t, &dir, 0);
+        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(FUN_00b3d310(), self34, t, 2.0f);
         (void)inv;
         ((void (__thiscall*)(void*))vc(obj, 8))(obj);
     }
@@ -2326,7 +2323,7 @@ void cOwnerT::RefreshModelKeys()
 void cOwnerT::RemoveOwnerFull()
 {
     if (*(void**)((u8*)this + 0x344) != 0) {
-        SP::NounManager()->RemoveNoun(*(SP::cGameData**)((u8*)this + 0x344));
+        FUN_00b3d300()->RemoveNoun(*(SP::cGameData**)((u8*)this + 0x344));
         void* n2 = *(void**)((u8*)this + 0x344);
         *(void**)((u8*)this + 0x344) = 0;
         if (n2 != 0) {
@@ -2732,7 +2729,7 @@ void cBuilding::FUN_00bcea10(u32 param_2)
 float FUN_00bcea30(u32 a, u32 b, u32 c, float def)
 {
     void* local = 0;
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager();
     if (local != 0) {
         void* old = local;
         local = 0;
@@ -2767,7 +2764,7 @@ Vector3* FUN_00bcebc0()
 {
     if (g_v756d754.x == -1.0f) {
         void* local = 0;
-        void* pm = SP::PropertyManager();
+        void* pm = PropertyManager();
         if (local != 0) {
             void* old = local;
             local = 0;
@@ -2787,7 +2784,7 @@ Vector3* FUN_00bcec50()
 {
     if (g_v756d760.x == -1.0f) {
         void* local = 0;
-        void* pm = SP::PropertyManager();
+        void* pm = PropertyManager();
         if (local != 0) {
             void* old = local;
             local = 0;
@@ -3422,7 +3419,7 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
 
   uint nounId = self->GetNounKey();
   SP_NounManager(nounId);
-  SP::NounManager()->GetCivilizationById(nounId);
+  FUN_00b3d300()->GetCivilizationById(nounId);
 
   ConstraintVector constraints;
   uint prop = 0x4e3f7777;

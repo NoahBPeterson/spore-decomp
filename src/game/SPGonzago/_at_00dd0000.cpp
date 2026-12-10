@@ -12,8 +12,6 @@ extern "C" char g_147cbb0[];
 extern "C" char g_147cc78[];
 extern "C" char g_147cc88[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
@@ -239,6 +237,7 @@ int __cdecl GetUniverseContext();                                    // 0x102108
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
 bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
+void* __cdecl NounManager();                                         // 0x00b3d300
 struct GameNounManagerObj {
     void* GetPlayerCivilization();                                   // 0x00b25fb0 (thiscall)
 };
@@ -325,6 +324,8 @@ struct IHaveProp12 {
     virtual void GetPropertyAt12(void* a, void* b, int c);   // +0x30 (slot 12)
 };
 void* __cdecl Mgr67de40();                              // 0x0067de40
+void* __cdecl ResourceManager();                        // 0x0067dcd0
+void* __cdecl PropertyManager();                        // 0x0067de30
 void* __cdecl GetPropertyAsKey(void* pHandle, uint32_t key, void* pOut);   // 0x006a1250
 void* __fastcall FUN_00b8d8e0(void* p);                        // 0x00b8d8e0 (ecx=this)
 void* __cdecl FUN_00b8d8f0(void* p);                        // 0x00b8d8f0
@@ -521,6 +522,7 @@ extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 extern float DAT_016a0b28[9];
 extern void* FUN_0067dd50();                            // 0x0067dd50
+extern void* FUN_0067dd10();                            // 0x0067dd10
 extern void* FUN_0067cb40();                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
@@ -1254,6 +1256,7 @@ extern uint8_t gInterfaceStarted;
 extern Vec3_s00dd_f990 gInterfaceCameraA;
 extern Vec3_s00dd_f990 gInterfaceCameraB;
 extern uint8_t gInterfaceVtable[0x40];
+void* MessageServer();
 void SetCameraPitch(float fPitch);
 void SetCameraYaw(float fYaw);
 void SetCameraRoll(float fRoll);
@@ -1274,7 +1277,7 @@ bool cMilitaryAttackCityOrder::OnTick(float)
     if (mpCity->GetCivilization()->v2c())
         return false;
     if (CivModeStrategy()->IsValid()) {
-        void* pPlayerCity = ((GameNounManagerObj*)SP::NounManager())->GetPlayerCivilization();
+        void* pPlayerCity = ((GameNounManagerObj*)NounManager())->GetPlayerCivilization();
         if (((cCity*)pPlayerCity)->mpSomething_44c == mpCity)
             return false;
     }
@@ -1522,10 +1525,10 @@ uint32_t* AssetDiscovery_Data::GetSceneKeyOut(uint32_t* pOut)
         pk->mId = 0x2f7d0004u;
         pk->mFlags = (pk->mFlags & 0xffffff01u) | 1u;
     }
-    IResourceManager* pMgr = (IResourceManager*)SP::ResourceManager();
+    IResourceManager* pMgr = (IResourceManager*)ResourceManager();
     if (!pMgr->LoadKey(pOut, 0, 0, 0, 0, 0)) {
         IPropertyHandle* prop = 0;
-        IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
+        IPropertyManager* pm = (IPropertyManager*)PropertyManager();
         if (prop != 0) {
             IPropertyHandle* pOld = prop;
             prop = 0;
@@ -1543,7 +1546,7 @@ uint32_t* AssetDiscovery_Data::GetSceneKeyOut(uint32_t* pOut)
 uint32_t* AssetDiscovery_Data::GetStatKeyOut(uint32_t* pOut)
 {
     IPropertyHandle* prop = 0;
-    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
+    IPropertyManager* pm = (IPropertyManager*)PropertyManager();
     if (prop != 0) {
         IPropertyHandle* pOld = prop;
         prop = 0;
@@ -1744,7 +1747,7 @@ bool AssetDiscovery_Data::CollectTerrainKeys(eastl_u32vec* pOut)
 {
     if (mEnumValue == 0x7fffffff) {
         if (mField_08 == 0x2b978c46u) {
-            void* pSphere = ((NounObj*)SP::NounManager())->GetTerrainSphere();
+            void* pSphere = ((NounObj*)NounManager())->GetTerrainSphere();
             uint32_t v;
             if ((int)mField_84 >= 1)
                 v = (uint32_t)(uintptr_t)((TerrainSphereObj*)pSphere)->Find(0xa426730bu);
@@ -2109,7 +2112,7 @@ void CB::m3b0(char param_2)
 // @ 0x00dda500
 void FUN_00dda500(void* edi)
 {
-    void* p = SP::App();
+    void* p = FUN_0067dd10();
     p = vc0_ret(p, 0x50);
     p = vc0_ret(p, 0x38);
     int iv = 0;
@@ -2662,7 +2665,7 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, uint32_t nFlags)
         gInterfaceTargetZ = -(((gInterfaceAngle - mfValue24) * gInterfaceStep) * 0.0025f);
     }
 
-    cDispatchObject* pAudio = (cDispatchObject*)SP::MessageServer();
+    cDispatchObject* pAudio = (cDispatchObject*)MessageServer();
     if (pAudio != nullptr) {
         pAudio->Call(0x38, 0x3cdd1a9);
         pAudio->Call(0x40, 0x34753a7, 0x6f62c88d);

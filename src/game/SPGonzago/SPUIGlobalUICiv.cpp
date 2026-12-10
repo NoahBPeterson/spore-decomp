@@ -15,12 +15,6 @@
 #include "cSPUILayout.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { class cIPropertyManager; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIPropertyManager* PropertyManager();  // 0x0067de30
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoSubsystem;
 
@@ -93,6 +87,7 @@ struct KeyVec {
     u32 mWords[5];  // 0x14 bytes
     KeyVec& operator=(const KeyVec& o);
 };
+void* __cdecl SP_PropertyManager();                                 // 0x0067de30
 void  __cdecl FUN_00bf2c60(void* self);                             // 0x00bf2c60
 void  __cdecl FUN_00bf4a60(u32 key, void* value);                   // 0x00bf4a60
 int*  __cdecl Property_GetInt(void* prop);                          // 0x0041e990
@@ -592,6 +587,7 @@ void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                           
 void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, void* e);             // 0x00571db0
 void* __cdecl AppAllocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                               // 0x00f473a0
+void* __cdecl MessageServer();                                                       // 0x0067dcc0
 void* __cdecl NounManagerInstance();                                                 // 0x00b3d300
 int   __cdecl GameTime();                                                            // 0x011e0810
 void* __cdecl GetActivePlanet();                                                     // 0x01021260
@@ -1203,7 +1199,7 @@ cSortTriple* PartitionTriples(cSortTriple* pFirst, cSortTriple* pLast, cSortTrip
 void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
 {
     u8* p = (u8*)this;
-    void* mgr = SP::PropertyManager();
+    void* mgr = SP_PropertyManager();
     mgr = mgr;                             // PropertyManager() result kept for the vtbl call
     (*(void(__thiscall*)(void*, u32, u32))((void**)*(void**)mgr)[0x2c / 4])(mgr, 0x280852f1u, 0x2ae0c7eu);
 
@@ -2520,7 +2516,7 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
     }
 
     // Register the async message holder and its three handlers.
-    void* holder = SP::MessageServer();
+    void* holder = MessageServer();
     mpField74 = holder;
     mpField78 = this;
     mpField7C = (void*)0x15a4884;

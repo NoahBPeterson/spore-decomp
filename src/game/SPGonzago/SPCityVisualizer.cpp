@@ -90,17 +90,6 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include "SP/cSPTimer.h"
 #include <new>
 #include "nSPBehaviorTree/behavior_stimuli.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { class cGameBehaviorManager; class cGameModeManager; class cGameTimeManager; class cIApp; class cIPropertyManager; class cPlanetModel; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIApp* App();  // 0x0067dd10
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameBehaviorManager* BehaviorManager();  // 0x00b3d260
-cGameModeManager* GameModeManager();  // 0x00b3d320
-cPlanetModel* PlanetModel();  // 0x00b3d350
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
-}
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Stopwatch.h"
@@ -480,7 +469,10 @@ struct cPlantSpawner {
 // ---- items of slice s00acf4c0 end
 
 // ---- items of slice s00ad20e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*   __cdecl App();                       // 0x0067dd10
 extern "C" void*   __cdecl GetCurrentGameModeAlt();     // 0x00b5b820
+extern "C" void*   __cdecl MessageServer();             // 0x0067dcc0
+extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
@@ -543,6 +535,7 @@ typedef          int   s32;
 typedef unsigned long long u64;
 typedef          long long s64;
 float __cdecl FUN_00bc9980(float f);                   // 0x00bc9980
+void* __cdecl FUN_00b3d380();                          // 0x00b3d380 GameTimeManager
 u64   __cdecl FUN_00b316c0(void* self);                // 0x00b316c0 (thiscall)
 void* __cdecl FUN_00d995f0(float f, double d, u32 a, void* b, void* c, u32 d2, u32 e, u32 g); // 0x00d995f0
 u32   __cdecl FUN_00a68fb0(void* self, u32 n);         // 0x00a68fb0 RandomUint32Uniform (thiscall)
@@ -550,8 +543,10 @@ s32   __cdecl FUN_00c0b780(void* self);                // 0x00c0b780 (thiscall)
 s32   __cdecl FUN_00c0b7a0(void* self);                // 0x00c0b7a0 (thiscall)
 s32   __cdecl FUN_008e7f80(void* self);                // 0x008e7f80 GetFileCount (thiscall)
 void  __cdecl FUN_00ae6690(void* p);                   // 0x00ae6690
+void* __cdecl FUN_00b3d350();                          // 0x00b3d350 SP::PlanetModel
 void  __cdecl FUN_00b7f250(void* pm, void* out, void* pos, void* dir); // 0x00b7f250 BuildSurfaceOrientation2
 char  __cdecl FUN_00ac0730(void* a, void* b);          // 0x00ac0730
+void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyManager
 // ---- items of slice s00d57b50 end
 
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -693,6 +688,7 @@ struct VecP {
 };
 void*       operator_new(int size, const char* category, int a, int b,
                          const char* file, int line);                      // 0x00f473a0
+void*       SP_BehaviorManager();                                          // 0x00b3d260
 void*       FUN_00b3d310(void);                                            // 0x00b3d310
 void        FUN_00b48770(void);                                            // 0x00b48770
 void        FUN_00c0d3a0(void);                                            // 0x00c0d3a0
@@ -1362,6 +1358,7 @@ void  __cdecl FUN_00ac97f0(void* a, void* b, void* c);
 void  __cdecl FUN_00ac89a0(void* a, void* b, void* c);
 void* __cdecl FUN_00ac95a0(void* a, void* b, void* c);
 MapNode* __cdecl FUN_00aca1f0(MapNode* begin, MapNode* end, int* key, int mode);
+void* __cdecl FUN_00b3d260();
 void* __cdecl FUN_00b3d310();
 struct CStage {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -2025,7 +2022,7 @@ void FUN_00ac8a80(int self, int idx)
     base[idx * 0xc + 4] = 1;
     void* p = *(void**)(base + idx * 0xc + 8);
     if (*(char*)(self + 5) != 0) {
-        IBehaviorManager* bm = (IBehaviorManager*)SP::BehaviorManager();
+        IBehaviorManager* bm = (IBehaviorManager*)SP_BehaviorManager();
         int* r = 0;
         if (p) {
             r = (int*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0x11c0ba3);
@@ -2240,7 +2237,7 @@ bool VO::FUN_00accf80(void* p)
         if (node->mFlag9) {
             void* child = p ? objFind(p, 0x11c0ba3) : 0;
             vcall0(child, 0x34);
-            void* bm = SP::BehaviorManager();
+            void* bm = FUN_00b3d260();
             vcall1(bm, 0x3c, child);
         }
 
@@ -3592,7 +3589,7 @@ bool cCastingManager::Read(SP::cIObjectDatabaseIStream& archive)
 // @ 0x00ad0bd0
 void __fastcall FUN_00ad0bd0(cCastingManager* self, int)
 {
-    void* ms = SP::MessageServer();
+    void* ms = MessageServer();
     if (ms) {
         ((VMsg*)ms)->v11(self ? &self->mpVtbl1c : 0, (void*)0x1a0219e, (void*)-0x270f);
         ((VMsg*)ms)->v11(self ? &self->mpVtbl1c : 0, (void*)0x6130eb9, (void*)-0x270f);
@@ -5098,7 +5095,7 @@ void* __cdecl FUN_00ad2320(void* param)
 // @ 0x00ad23c0
 void cCastingManager::f_23c0(void* tag, int a, int b)
 {
-    void* app = SP::App();
+    void* app = App();
     void* x = VTC(app, 0x50, TC_p0)(app);
     void* viewer = VTC(x, 0x1c, TC_p0)(x);
     Vec3 cam;
@@ -5155,12 +5152,12 @@ void cCastingManager::f_2560(int arg)
         return;
     if (mFieldA0 != -1)
         f_0bd0();
-    void* ms = SP::MessageServer();
+    void* ms = MessageServer();
     if (ms != 0) {
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x1a0219e);
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x6130eb9);
     }
-    void* t = SP::GameModeManager();
+    void* t = FUN_00b3d320();
     void* v = ((B1de80*)t)->fn2();
     f_98e0(v);
     f_8130();
@@ -5626,7 +5623,7 @@ void __fastcall FUN_00d58330(void* self, void* /*edx*/, s32 p2, u32 p3)
     if (*(char*)(c + 0xb63) == 0 && *(int*)(*(int*)(c + 0xb4c)) != 0) {
       int* q = *(int**)(c + 0xb4c);
       u32 r = (u32)((ThisCall*)((char*)q + 8))->FUN_00bc9980(f);
-      void* gt = SP::GameTimeManager();
+      void* gt = FUN_00b3d380();
       u64 t = ((ThisCall*)gt)->FUN_00b316c0();
       FUN_00d995f0(f, (double)t * 0.0010000000474974513, (u32)q[0], c, q + 0x74,
                    (u32)(*(u32*)((char*)q + 0x5e8)), (u32)0, (u32)r);
@@ -5689,7 +5686,7 @@ void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, 
       float dir[3];
       dir[0] = dx; dir[1] = dy; dir[2] = dz;
       float* o2 = (float*)(*(float*(__thiscall**)(void*, float*))(*(void***)obj + 0x2c / 4))(obj, dir);
-      void* pm = SP::PlanetModel();
+      void* pm = FUN_00b3d350();
       ((ThisCall*)pm)->FUN_00b7f250(out, o2, dir);
       return (void**)out;
     }
@@ -5851,7 +5848,7 @@ void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float
   float val = *(float*)0x013f08e4;      // default property value
   float e = 0.0f;                        // prop 0x4dbf459 result
   void* holder = 0;
-  int* pm = (int*)SP::PropertyManager();
+  int* pm = (int*)FUN_0067de30();
   if (holder != 0) {
     holder = 0;
     (*(void(__thiscall**)(void*))(*(void***)holder + 1))(holder);
@@ -5979,7 +5976,7 @@ void __fastcall FUN_00d58b10(CityVis* self, void* edx, uint32_t id)
         }
     }
     void* p = id ? (void*)(uintptr_t)(id + 0x58) : 0;
-    ((IBehaviorManager*)SP::BehaviorManager())->Slot38(p);
+    ((IBehaviorManager*)SP_BehaviorManager())->Slot38(p);
 }
 
 // @ 0x00d58c50
@@ -5991,7 +5988,7 @@ void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
     ((ThisCall*)FUN_00b3d310())->FUN_00b48770(p, 1);
     p->mFBC = 1;
     void* behaviorSlot = &p->mField58;
-    ((IBehaviorManager*)SP::BehaviorManager())->Slot3c(behaviorSlot);
+    ((IBehaviorManager*)SP_BehaviorManager())->Slot3c(behaviorSlot);
     p->mFB8 = (uint32_t)(uintptr_t)self;
     FUN_00c0d3a0(p);
     ((ThisCall*)p->mpB4C)->FUN_00bcb660(&g_cityQueue);

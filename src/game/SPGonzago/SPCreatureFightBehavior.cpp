@@ -14,11 +14,6 @@ extern "C" char g_1601760[];
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/SpeciesManagerTypes.h"
-namespace SP { class cGameNounManager; class cPlanetModel; }
-namespace SP {
-cGameNounManager* NounManager();  // 0x00b3d300
-cPlanetModel* PlanetModel();  // 0x00b3d350
-}
 
 // ---- items of slice s00d65250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gRandomMax;        // 0x01582ec8
@@ -65,8 +60,10 @@ struct OrderQueueEx {
   int      mFieldC;                                                                    // +0x0c
   void* PlayEx(uint32_t lo, uint32_t hi, float f, void* pTarget);                   // 0x00bc97f0
 };
-extern "C" const float g_1486110;                                                    // 0x01486110
+static const float g_1486110 = 5.0f;                                                    // 0x01486110
 char   __fastcall FUN_00c0c0e0(void* pCreature);       // 0x00c0c0e0
+void*  SP_NounManager();                               // SP::NounManager
+void*  SP_PlanetModel();                               // 0xb3d350
 int    __fastcall FUN_00c30c60(void* x);               // 0x00c30c60
 CreatureStrategy* __stdcall CreatureStrategy_Instance(uint32_t id, StrategyCtx* ctx); // 0xd38840
 // ---- items of slice s00d65250 end
@@ -1569,7 +1566,7 @@ long double FUN_00d65530(float base, char doubled)
 
 // @ 0x00d65580
 int FUN_00d65580(int param1, int param2, int param3)
-{  ((PlanetModel_s00d6_5250*)SP::PlanetModel())->DirectionToSurfacePosition(param1, param3);
+{  ((PlanetModel_s00d6_5250*)SP_PlanetModel())->DirectionToSurfacePosition(param1, param3);
 
   GameObject* go = (GameObject*)param2;
   if (go->mFlagF90 != 0) {
@@ -1600,13 +1597,13 @@ int FUN_00d655d0(int* self, void* target, uint32_t arg3, uint32_t arg4)
   uint32_t flags = *(uint32_t*)(t + 0xb58);
   if ((flags >> 9) & 1) {
     int found = 0;
-    uint32_t* items = (uint32_t*)SP::NounManager();
+    uint32_t* items = (uint32_t*)SP_NounManager();
     (void)items;
     (void)arg3; (void)arg4;
     return found;
   }
 
-  void* avatar = (void*)FUN_00c30c60(SP::NounManager());
+  void* avatar = (void*)FUN_00c30c60(SP_NounManager());
   void* rec = FUN_00d99500((uint32_t)avatar);
   if (rec != 0) {
     void** vt = *(void***)((uint8_t*)rec + 0xc0);

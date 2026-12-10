@@ -57,16 +57,6 @@ using SP::cPropertyList;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cGameNounManager; class cGameViewManager; class cGonzagoPhysics; }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cGameViewManager* GameViewManager();  // 0x00b3d240
-cGameNounManager* NounManager();  // 0x00b3d300
-cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
@@ -218,6 +208,7 @@ extern "C" void* __cdecl FUN_00d99500(void*);
 extern "C" float __cdecl FUN_00d99ac0(void*, void*, int);
 extern "C" float __cdecl FUN_00d38a30(int, void*);
 extern "C" void* __cdecl FUN_00ac80d0(void*, void*);
+extern "C" void* __cdecl FUN_00b3d300();
 extern "C" void* __fastcall FUN_00989360(void*);
 extern "C" void* __fastcall FUN_00f67d90(void*);
 extern "C" int   __fastcall FUN_00c02c70(void*);
@@ -2845,6 +2836,7 @@ public:
     void* __thiscall SpecQuery(int a);            // 0x00c1d290, ret 4
 };
 void* __cdecl PlanetModel_s00d8_5ad0();                              // 0x00b3d350
+void* __cdecl FUN_00b3d310();                             // 0x00b3d310
 void  __cdecl FUN_00b453a0();                             // 0x00b453a0 (reads ecx + stack slot)
 void  __cdecl FUN_00b57bf0(void* bundleA, void* bundleB, float f);  // 0x00b57bf0
 void  __cdecl FUN_00b54300(void* bundleA, void* obj);     // 0x00b54300
@@ -3136,6 +3128,7 @@ struct COps {
 };
 void* __cdecl FUN_00ad2670(void* arg);
 void* __cdecl FUN_00d38840_s00d8_6a30();
+void* __cdecl FUN_0067dcc0();
 void __cdecl FUN_00d7d2c0(void* a, void* b);
 void __cdecl FUN_00d85540(void* a);
 void* __cdecl FUN_00436ce0(void* out, const void* in);     // 0x00436ce0
@@ -3387,6 +3380,7 @@ f32   __cdecl FUN_00d99ac0_s00d8_85a0(void*, void*, u32);         // 0x00d99ac0
 f32   __cdecl FUN_00d38a30_s00d8_85a0(u32, void*);                // 0x00d38a30
 void* __cdecl FUN_00b3d350(Vec3Pod*, Vec3Pod*);              // 0x00b3d350 PlanetModel
 void* __cdecl FUN_0059aed0(void*, void*);              // 0x0059aed0
+void* __cdecl FUN_0067ddd0();                          // 0x0067ddd0 EffectsManagerPtr
 bool  __cdecl FUN_00b7e3e0(void*);                     // 0x00b7e3e0
 struct Creature_s00d8_85a0 {
     u8    pad000[0xb4c];
@@ -3965,6 +3959,7 @@ void* Object_LookupByKey(void* pObject, uint32_t nKey);     // 0x00ac80d0
 void ClaimNearbyNestForAvatar(cCreature_s00d8_cbb0* pCreature);        // 0x00d40cc0
 void* GetClaimContext();                                    // 0x00d51660
 int ClaimContext_GetValue(void* pThis);                     // 0x0113ae10
+void* EffectsManagerPtr();                                  // 0x0067ddd0
 cPlanetModel_s00d8_cbb0* PlanetModel_s00d8_cbb0();                  // 0x00b3d350
 void Matrix3FromQuaternion(Mat3* pOut, const Vec4* pQuaternion); // 0x0059c190
 class cPlanetModel_s00d8_cbb0 {
@@ -4078,6 +4073,7 @@ extern RandomLCG_s00d8_d820    gRandomLCG_1601760;    // 0x01601760
 bool __fastcall FUN_00d8d820(LOUNGE_memory_block* self, void* edx, cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group);  // 0x00d8d820 (stays in the slice: not this object's)
 
 // ---- items of slice s00d8e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_00b3d240();
 extern "C" void  __cdecl FUN_00b3d4c0();
 extern "C" bool  __cdecl FUN_0041dd30(void* a, void* b);
 extern "C" bool  __cdecl FUN_004232c0(void* a, void* b);
@@ -7960,9 +7956,9 @@ namespace SP {
 float __cdecl FUN_00d7b1a0(CB* cb)
 {
   if (FUN_00c02c70(cb) <= 0) return 0.0f;
-  void* a = FUN_00989360(SP::NounManager());
+  void* a = FUN_00989360(FUN_00b3d300());
   if (cb->Get() != a) return 1.0f;
-  void* te = FUN_00f67d90(SP::NounManager());
+  void* te = FUN_00f67d90(FUN_00b3d300());
   if (te == 0) return 1.0f;
   int local = 0;
   if (((TerrainEditor*)te)->Sub(0x514a219, &local)) return 0.0f;
@@ -9532,7 +9528,7 @@ float FUN_00d7e290(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 // @ 0x00d7e340
 float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6, void* a7, cKeySrc* a8)
 {
-    cGameObj* av = ((cSelf*)SP::NounManager())->FUN_00b1fdb0();
+    cGameObj* av = ((cSelf*)FUN_00b3d300())->FUN_00b1fdb0();
     if (av != 0)
     {
         cGameObj* idAv = ((cSelf*)av)->FUN_00c04590();
@@ -11804,7 +11800,7 @@ void __cdecl FUN_00d86130(Citizen* c, void*, void*, void*, void*, StateSit* st)
         c->mLoco.vf40(c->vf80(0));
         c->FUN_00c0bbe0();
     }
-    ((cGlobalMgr*)SP::GonzagoPhysics())->FUN_00b453a0(&c->mLoco);
+    ((cGlobalMgr*)FUN_00b3d310())->FUN_00b453a0(&c->mLoco);
     c->mb131 = 0;
     c->mb12f = 1;
     c->FUN_00c14750(0);
@@ -12366,7 +12362,7 @@ void FUN_00d871a0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
         ((void (__thiscall*)(void*))VT(p)[4 / 4])(p);
     }
     creature->mB4C->mStimuli.ClearAll(0x200000, 0);
-    void* ms = SP::MessageServer();
+    void* ms = FUN_0067dcc0();
     ((void (__thiscall*)(void*, u32, u32, u32))VT(ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
     if (state && state->m4.p) {
         void* q = state->m4.p;
@@ -12509,7 +12505,7 @@ void FUN_00d874e0(cCreature* creature, u32 a2, u32 a3, u32 a4, u32 a5, cNodeStat
             cAnimObj* o = (cAnimObj*)state->m8.p;
             MOPS(creature)->FUN_00c15d50(&o->m34, 0, 0);
             if (o->m148 & 1) {
-                void* nm = SP::NounManager();
+                void* nm = FUN_00b3d300();
                 MOPS(nm)->FUN_00b225d0(o);
             }
         }
@@ -12894,14 +12890,14 @@ void __cdecl FUN_00d88970(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
 namespace SP {
 bool JOIN_POSSE_Activate(void * p1, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block * a5, nSPBehaviorTree::behavior_memory_block * a6)
 {
-    void* mgr = SP::NounManager();
+    void* mgr = FUN_00b3d300();
     void* avatar = MOPS_s00d8_85a0(mgr)->FUN_00b1fdb0();
     if (avatar != 0)
         ((void (__thiscall*)(void*, void*, u32, u32))VT(p1)[0x84 / 4])(p1, (u8*)avatar + 0x5a8, 1, 0);
     MOPS_s00d8_85a0(p1)->FUN_00c12310(0xb225328f, -1, 0);
 
     void* effect = 0;
-    void* em = SP::EffectsManager();
+    void* em = FUN_0067ddd0();
     if (effect != 0) {
         void* tmp = effect;
         effect = 0;
@@ -13057,7 +13053,7 @@ u8 __cdecl FUN_00d89030(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
 
     Vec3Pod surf;
     for (u32 i = 0; i < 8; i++) {
-        void* mgr = SP::NounManager();
+        void* mgr = FUN_00b3d300();
         void* avatar = MOPS_s00d8_85a0(mgr)->FUN_00b1fdb0();
         Vec3Pod* av = ((Vec3Pod* (__thiscall*)(void*))VT((u8*)avatar + 0xc0)[0x2c / 4])((u8*)avatar + 0xc0);
         Vec3Pod* me = ((Vec3Pod* (__thiscall*)(void*))VT((u8*)p1 + 0xc0)[0x2c / 4])((u8*)p1 + 0xc0);
@@ -14651,7 +14647,7 @@ int CLAIM_NEST_Tick(int nUnused, cCreature_s00d8_cbb0* pCreature, int nUnused1, 
                 }
             }
 
-            cEffectManager* pEffects = (cEffectManager*)SP::EffectsManager();
+            cEffectManager* pEffects = (cEffectManager*)EffectsManagerPtr();
             pEffect = 0;
             if (pEffects->CreateEffect(0x7a33577b, 0, &pEffect)) {
                 cXformMsg message;
@@ -15074,7 +15070,7 @@ bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
         u32 kind = prof->mnType;
         if (kind == 0x31 || kind == 0x32) {
             FUN_00b3d4c0();
-            u32* holder = (u32*)SP::GameViewManager();
+            u32* holder = (u32*)FUN_00b3d240();
             void* mgr = (void*)*holder;
             float radius = prof->mfF4 + prof->mfA8;
             u32 handle = ((u32(__fastcall*)(void*, float, SpatialVec*, int, void*, cCreature_s00d8_e8d0*))
@@ -15182,7 +15178,7 @@ u32 __cdecl SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u8 fl
             vec.mpEnd   = (void**)buf;
             vec.mpCap   = (void**)(buf + 1024);
 
-            u32* holder = (u32*)SP::GameViewManager();
+            u32* holder = (u32*)FUN_00b3d240();
             void* mgr = (void*)*holder;
             ((void(__fastcall*)(void*, u32, float, SpatialVec*, int, int, int))
              (*(void***)mgr)[0x48 / 4])(mgr, handle, c->mfTurnRate, &vec, 0, 0, 0);
@@ -15374,7 +15370,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
                 cand.mpEnd   = cand.mInline;
                 cand.mpCap   = cand.mInline + 16;
 
-                void* nouns = SP::NounManager();
+                void* nouns = FUN_00b3d300();
                 Stock* stock = (Stock*)((void*(__fastcall*)(void*))(*(void***)nouns)[0])(nouns);
 
                 for (void** it = stock->mpBegin; it != stock->mpEnd; ++it) {

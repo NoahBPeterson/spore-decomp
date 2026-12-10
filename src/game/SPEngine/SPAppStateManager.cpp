@@ -26,12 +26,6 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { class cICheatManager; }
-namespace SP {
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cICheatManager* CheatManager();  // 0x0067de20
-}
 
 using SP::cAppStateManager;
 using EA::ArgScript::cArguments;
@@ -164,7 +158,9 @@ struct ICheatMgr {
 ICheatMgr* CheatManager();                                                     // 0x0067de20
 struct cMessageServer;
 cMessageServer* MessageServer();                                               // 0x0067dcc0
+void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
+void* SP_CheatManager();
 uint32_t __cdecl HashString(const char* s, uint32_t seed, int n);              // 0x00932e80
 void __cdecl FUN_008df050(void* first, void* last, void* result);              // 0x008df050
 void* __cdecl FUN_007e1830(void* first, void* last, void* dst);                // 0x007e1830
@@ -901,7 +897,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         }
     }
-    void* em = SP::EffectsManager();
+    void* em = EffectsManager();
     if (em) {
         for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
             cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
@@ -1572,7 +1568,7 @@ void* cAppStateManagerC_ctor(cAppStateManager* self)
 void cAppStateManagerInit(void* self)
 {
     (void)self;
-    (void)SP::CheatManager();
+    (void)SP_CheatManager();
 }
 
 // @ 0x007e5830 ?erase@cActionsVecErase@@QAEPAUcActionsLocal@@PAU2@0@Z

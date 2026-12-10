@@ -5,8 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1473758[];
 
-#include "SP/GonzagoAccessor.h"
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "SP/cCommunity.h"
@@ -121,6 +119,7 @@ extern Quat    g_quat157a1c8;  // 0x0157a1c8
 extern cSPVector3_s00c8_8e30 g_vec1695294;   // 0x01695294
 extern Matrix3 g_mat16952ac;   // 0x016952ac
 extern Vec3    g_vec1695304;   // 0x01695304
+void*         FUN_00b3d3c0(void);                               // 0x00b3d3c0
 struct Mgr { void Fn(void* p); };                               // 0x00b76ef0 (thiscall ret 4)
 void          Matrix3FromQuaternion(Matrix3* m, Quat* q);       // 0x0059c190
 struct Matrix3Shim { float m[9]; void Assign(const Matrix3* src) const; };  // 0x0041cb40
@@ -128,6 +127,7 @@ struct BBoxShim { Vec3 mn; Vec3 mx; void TransformBy(const Transform* t) const; 
 float*        GetPropertyAsFloat(void* prop);                   // 0x0041ea70
 void          SPUIHelpers_GetMainWindowArea(float* out);        // 0x00805ea0
 struct AutoRef { void Assign(int a); };                         // 0x00478db0 (thiscall ret 4)
+void*         App();                                            // 0x0067dd10
 struct IUnk {
     virtual void AddRef();
     virtual void Release();
@@ -182,7 +182,7 @@ struct cSO {
 // ---- items of slice s00c89d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_016952a0, DAT_016952a4, DAT_016952a8;   // direction basis
 extern float DAT_016952f4, DAT_016952f8, DAT_016952fc;   // secondary basis
-extern float DAT_01485720;                               // 1.0f
+static const float DAT_01485720 = 1.0f;                               // 1.0f
 extern float DAT_01695248, DAT_0169524c, DAT_01695250;
 extern char g_empty13ec47c;   // 0x13ec47c  empty-string sentinel
 typedef unsigned char  u8;
@@ -257,6 +257,7 @@ static inline cSPVector3_s00c8_9d60 Rotate(const Matrix33* m, const cSPVector3_s
 }
 void  __fastcall FUN_0041cb40(Matrix33* self, int, const void* src);  // 0x41cb40 matrix ctor (only the goto function Finish path still calls it)
 void  __fastcall FUN_00478db0(void* self, int, void* src);            // 0x478db0 ref assign
+void* __cdecl    FUN_00b3d240();                                      // 0xb3d240 simulator
 char  __fastcall FUN_00b33e10(void* self, int, u32 key);              // 0xb33e10
 void* __cdecl    FUN_00401010();                                      // 0x401010 noun manager
 void* __cdecl    FUN_0059c190(void* dst, void* src);                  // 0x59c190 matrix copy
@@ -426,7 +427,7 @@ void cSpatialObject::Write(SP::cIObjectDatabaseOStream* pStream)
 // @ 0x00c88e30
 bool cSO::funcE30()
 {
-    void* app = SP::App();
+    void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
     Vec3 camLoc;
     ((cViewerShim*)viewer)->GetCameraLocationInfo(&camLoc, 0, 0, 0);
@@ -683,7 +684,7 @@ void cSO::funcA4h()
     void* pMVar3 = mp9c;
     if (pMVar3 == 0)
         return;
-    ((Mgr*)SP::ObstacleManager())->Fn(pMVar3);
+    ((Mgr*)FUN_00b3d3c0())->Fn(pMVar3);
     pMVar3 = mp9c;
     {
         void* iface = *(void**)pMVar3;
@@ -764,7 +765,7 @@ bool cSO::func7Ch(char a4, float* out)
         ctr.z = (box.mx.z + box.mn.z) * 0.5f;
     }
 
-    void* app = SP::App();
+    void* app = App();
     void* viewer = ((void*(__thiscall*)(void*))(*(void***)app)[0x58 / 4])(app);
     Vec3 v;
     ((cViewerShim*)viewer)->ProjectToScreen(&v, &ctr);
@@ -975,7 +976,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
             desc.mPad06 = 0;
             if (((char (__thiscall*)(Spatial*))vfn(s, 0x58))(s)) desc.mKind = 2;
 
-            SimFlags* sim = (SimFlags*)SP::GameViewManager();
+            SimFlags* sim = (SimFlags*)FUN_00b3d240();
             bool wantFlag = false;
             if (sim->mFlag10c != 0 &&
                 FUN_00b33e10(sim, 0, s->mNameSize_94) != 0) {
@@ -989,7 +990,7 @@ bool __fastcall LoadModel(Spatial* s, void*, void* model)
                 model, wantFlag ? 0x20u : 0u, s->mNameCap_98, s->mNameData_90);
             FUN_00478db0(&holder, 0, holder.mpObject);
             if (holder.mpObject != 0 && wantFlag &&
-                ((SimFlags*)SP::GameViewManager())->mFlag10d != 0)
+                ((SimFlags*)FUN_00b3d240())->mFlag10d != 0)
                 holder.mFlags |= 0x2000;
         } else {
             // Unknown key: let the model build its own reference.

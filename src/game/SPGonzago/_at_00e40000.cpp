@@ -2,7 +2,6 @@
 // Object file: SPGonzago/_at_00e40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cConfigManager.h"
 #include "SP/cSPPaletteItem.h"
@@ -356,6 +355,8 @@ const int kCellUpgradeCreature = 0x1654c05;
 // ---- items of slice s00e44d20 end
 
 // ---- items of slice s00e45760 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void*  __cdecl SP_WindowManager();                                       // 0x0067caa0
+extern "C" void*  __cdecl SP_MessageServer();                                       // 0x0067dcc0
 extern "C" void*  __cdecl SP_GetCurrentGameMode();                                  // 0x00b5b800
 extern "C" void   __cdecl SP_GetPropertyAsKeyInstance(void* obj, int key, void* out); // 0x006a12a0
 extern "C" char   __cdecl SP_GetPropertyAsText(void* obj, int key, void* out);        // 0x006a1360
@@ -574,6 +575,7 @@ struct WString {
     u16* mpCap;                                          // +0x08
     void Assign(const u16* begin, const u16* end);       // 0x423650
 };
+void* __cdecl SP_PropertyManager();                                          // 0x67de30
 char  __cdecl SP_VectorReserve(void* pm, u32 key, void* out, void* out2);    // 0x6a0ae0
 void* __cdecl SP_GlobalGet();                                                // 0xb3d410 (returns *(void**)0x167eb28)
 void* __cdecl cSPUILayout_FindWindowByID(void* layout, u32 id, int b);       // 0x8105b0
@@ -1269,6 +1271,8 @@ struct PtrVec_s00e4_8bb0 {  // 0xe25bd0
 struct SpVecF { float* begin; float* end; float* cap; void resize(int); };      // 0x4afc80
 void* __cdecl VecInsert(void* dst, const void* src, u32_s00e4_8bb0 n);      // 0x11e0744
 void* __cdecl memmove_(void* d, const void* s, u32_s00e4_8bb0 n);
+void* __cdecl PropertyManager_s00e4_8bb0();                                 // 0x67de30
+void* __cdecl MessageServer();                                   // 0x67dcc0
 void* __cdecl GetGlobal();                                       // 0xb3d410
 void* __fastcall LayoutCtor(void* p);                             // 0x810000
 void  __cdecl FillKey(void* a, int b, void* out);                // 0xe39420
@@ -2042,7 +2046,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                 return false;
             if (cmd == (int)(uintptr_t)mpWindow1) {
                 m_f270 = *(float*)((char*)msg + 0xc);
-                int* piVar2 = (int*)SP::WindowManager();
+                int* piVar2 = (int*)SP_WindowManager();
                 ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x58))(piVar2, 1, (int)(uintptr_t)mpWindow1);
                 mb268 = 1;
                 return false;
@@ -2050,7 +2054,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
             if (cmd != (int)(uintptr_t)mpWindow2)
                 return false;
             {
-                int* piVar2 = (int*)SP::WindowManager();
+                int* piVar2 = (int*)SP_WindowManager();
                 ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x58))(piVar2, 1, (int)(uintptr_t)mpWindow2);
                 Point p = *(Point*)((char*)msg + 0xc);
                 Point* r = ((Point*(__thiscall*)(void*, Point))*(void**)(*(int*)mpWindow2 + 0xc4))(mpWindow2, p);
@@ -2122,11 +2126,11 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                 mb36d = 0;
                 base->Show(0);
                 {
-                    int* ms = (int*)SP::MessageServer();
+                    int* ms = (int*)SP_MessageServer();
                     ((void(__thiscall*)(int*, int, int, int))*(void**)(*ms + 0x14))(ms, 0x4471c60, 0, 0);
                 }
                 {
-                    int* ms = (int*)SP::MessageServer();
+                    int* ms = (int*)SP_MessageServer();
                     ((void(__thiscall*)(int*, int, int, int))*(void**)(*ms + 0x14))(ms, 0x445f729, 0, 0);
                 }
                 return false;
@@ -2145,7 +2149,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                 return false;
 
             {
-                int* piVar2 = (int*)SP::WindowManager();
+                int* piVar2 = (int*)SP_WindowManager();
                 int* p2 = (int*)((int*(__thiscall*)(int*))*(void**)(*piVar2 + 4))(piVar2);
                 float* pfVar4 = (float*)((float*(__thiscall*)(int*))*(void**)(*p2 + 0x38))(p2);
                 float fStack_4c = pfVar4[2] - pfVar4[0];
@@ -2162,7 +2166,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(int cmd, int* msg)
                             float fStack_38;
                             base->FUN_00e37f90(&fStack_38, u, 0);
                             if (0.0f <= fStack_38) {
-                                int* wm = (int*)SP::WindowManager();
+                                int* wm = (int*)SP_WindowManager();
                                 int* wp = (int*)((int*(__thiscall*)(int*))*(void**)(*wm + 4))(wm);
                                 float* rf = (float*)((float*(__thiscall*)(int*))*(void**)(*wp + 0x38))(wp);
                                 if (fStack_38 <= rf[2] - rf[0]) {
@@ -2262,7 +2266,7 @@ code_r0x00e45bff:
     if (base->FUN_00e37750())
         return false;
     if (cmd == (int)(uintptr_t)mpWindow1) {
-        int* piVar2 = (int*)SP::WindowManager();
+        int* piVar2 = (int*)SP_WindowManager();
         ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x5c))(piVar2, 1, (int)(uintptr_t)mpWindow1);
         mb268 = 0;
         return false;
@@ -2270,7 +2274,7 @@ code_r0x00e45bff:
     if (cmd != (int)(uintptr_t)mpWindow2)
         return false;
     {
-        int* piVar2 = (int*)SP::WindowManager();
+        int* piVar2 = (int*)SP_WindowManager();
         ((void(__thiscall*)(int*, int, int))*(void**)(*piVar2 + 0x5c))(piVar2, 1, (int)(uintptr_t)mpWindow2);
         mb269 = 0;
         return false;
@@ -2592,7 +2596,7 @@ void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
     }
 
     if (*slot64 == 0) {
-        void* propmgr = SP::PropertyManager();
+        void* propmgr = SP_PropertyManager();
         old = *slot64;
         if (old != 0) {
             *slot64 = 0;
@@ -3700,7 +3704,7 @@ void C::Setup()
 // @ 0x00e48eb0
 void C::Load(int a, int b, int c, int d)
 {
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager_s00e4_8bb0();
     void* old = mpProps;
     if (old) {
         mpProps = 0;
@@ -3771,7 +3775,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
                 FillKey(*(void**)((char*)ch + 0xa8), 0x10, &kk);
 
                 void* props = 0;
-                void* pm = SP::PropertyManager();
+                void* pm = PropertyManager_s00e4_8bb0();
                 if (props) { props = 0; CALL0(props, 1); }
                 CALLG3(pm, 11, kk.a, kk.c, &props);
 
@@ -3832,7 +3836,7 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
 // @ 0x00e492d0
 void C::Close()
 {
-    void* ms = SP::MessageServer();
+    void* ms = MessageServer();
     CALL3(ms, 11, this, 0xf62def, 0xffffd8f1);
 
     void* p = *(void**)((char*)this + 0x90);
@@ -3902,7 +3906,7 @@ void C::RefreshBig(int p2, int p3, int p4)
     SetImageOnWin(*(void**)((char*)this + 0x2c), img, -1);
 
     void* props = 0;
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager_s00e4_8bb0();
     if (props) { props = 0; CALL0(props, 1); }
     CALLG3(pm, 11, p2, p4, &props);
 
@@ -3965,7 +3969,7 @@ void C::RefreshBig(int p2, int p3, int p4)
 void C::LoadParams()
 {
     void* props = 0;
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager_s00e4_8bb0();
     ((PtrSlot*)&props)->Release();
     char ok = CALLG2(pm, 12, 0x5c770db7, &props);
     if (ok) {

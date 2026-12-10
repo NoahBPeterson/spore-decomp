@@ -42,20 +42,6 @@ using SP::cSPEditorBudget;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { class cGameCameraController; class cGameInputManager; class cGameNounManager; class cGameTimeManager; class cGameViewManager; class cIApp; class cIPropertyManager; }
-namespace SP {
-EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-cIApp* App();  // 0x0067dd10
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameViewManager* GameViewManager();  // 0x00b3d240
-cGameInputManager* GameInputManager();  // 0x00b3d250
-cGameCameraController* ActiveGameCamera();  // 0x00b3d280
-cGameNounManager* NounManager();  // 0x00b3d300
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
-}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
@@ -255,6 +241,9 @@ void RefreshCityStatistics(cCommunityEditor* pEditor);        // 0x00bf3b50
 // ---- items of slice s00bf4170 end
 
 // ---- items of slice s00d084d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl SP_GameInputManager();                      // 0x00b3d250
+extern "C" void* __cdecl GetCameraCtl();                             // 0x00b3d280
+extern "C" void* __cdecl SP_App();                                   // 0x0067dd10
 extern "C" void* __cdecl FUN_0067caf0();                             // 0x0067caf0
 extern "C" void  __cdecl sub_64a990(void*);                          // 0x0064a990
 extern "C" char  __cdecl FUN_00b673c0(void*);                        // 0x00b673c0
@@ -273,6 +262,7 @@ typedef void* (__thiscall* FnP1)(void*, u32);
 typedef void* (__thiscall* FnP0)(void*);
 typedef void  (__thiscall* Fn3S)(void*, u32, const char*);
 extern "C" u32   __cdecl SP_GetCurrentGameMode();                    // 0x00b5b800
+extern "C" void* __cdecl GameTimeManager_s00d0_84d0();                          // 0x00b3d380
 extern "C" void* __cdecl FUN_0067cac0_s00d0_84d0();                             // 0x0067cac0
 extern "C" u32   __cdecl SP_GetPlayerEmpireID();                     // 0x01021090
 extern "C" float __cdecl FUN_00bcde40(u32);                          // 0x00bcde40
@@ -656,7 +646,11 @@ virtual void v19();
 // ---- items of slice s00d091c0 end
 
 // ---- items of slice s00d0a160 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl PropertyManager();                          // 0xbd9d10-ish
+extern "C" void* __cdecl MessageServer();                            // 0x67dcc0
+extern "C" void* __cdecl WindowManagerObj();                         // 0x67caa0
 extern "C" void* __cdecl AppObject();                                // SP::App
+extern "C" void* __cdecl NounManagerObj();                           // 0xb3d300
 extern "C" void* __cdecl NounManager(void* noun);                    // 0xb3d300
 extern "C" void  __cdecl NounMgr_RemoveNoun(void* mgr, void* noun);  // 0xb225d0
 extern "C" void* __cdecl GetPlayerEmpire();                          // 0x1021300
@@ -969,6 +963,7 @@ s32   __cdecl FUN_00cf74c0();             // 0xcf74c0
 float GetTerrainEditModeHeight();  // 0xcf7a50
 s32   __cdecl GetDamageState(void* combatant); // 0xc??
 void  __cdecl FUN_007c4900(void* a, void* b);  // 0x7c4900
+void* __cdecl FUN_00b3d240();             // 0xb3d240
 void  __cdecl FUN_00698e00(void* a, void* b, void* c, void* d); // 0x698e00
 void  __cdecl PlanetModel(void* out, void* a, void* b);        // 0x?
 void  __cdecl FUN_00b7f1f0(void* a, void* b, void* c);         // 0xb7f1f0
@@ -4304,7 +4299,7 @@ struct Host_s00d07ab0 {
 // @ 0x00d07ab0
 u8 C103::PickEventId(int unused)
 {
-    ToolMgr_s00d07ab0* mgr = ((Host_s00d07ab0*)SP::GameViewManager())->GetToolMgr();
+    ToolMgr_s00d07ab0* mgr = ((Host_s00d07ab0*)FUN_00b3d240())->GetToolMgr();
     if (mgr != 0) {
         Tool_s00d07ab0* v1 = (Tool_s00d07ab0*)mgr->GetTool(0xe89adf71);
         char* v2 = (char*)mgr->GetTool(0xe9cb8ba);
@@ -4344,7 +4339,7 @@ u8 C103::PickEventId(int unused)
 // @ 0x00d08930
 void FUN_00d08930()
 {
-    void* mgr = SP::GameInputManager();
+    void* mgr = SP_GameInputManager();
     if (mgr == 0)
         return;
     ((Fn3S)(*(void***)mgr)[0x40 / 4])(mgr, 0x3e80, "CommunityEditorDeactivate");
@@ -4391,8 +4386,8 @@ u32 Obj8A70::Do(u32 a, u32 b)
 // @ 0x00d08aa0
 void __stdcall FUN_00d08aa0(u32 a1, u32 a2, u32 a3, u32 a4)
 {
-    if (SP::ActiveGameCamera() != 0)
-        ((CameraCtl*)SP::ActiveGameCamera())->Do(&a1, a4);
+    if (GetCameraCtl() != 0)
+        ((CameraCtl*)GetCameraCtl())->Do(&a1, a4);
 }
 
 // @ 0x00d08ad0
@@ -4470,7 +4465,7 @@ void Editor8B50::Setup(u32 modelType, u32 p3, u32 p4, u32 p5, u8 p6)
 char __stdcall FUN_00d08d80(Req8D80* req)
 {
     void* ctl;
-    void* app = SP::App();
+    void* app = SP_App();
     if (app != 0)
         ctl = ((FnP0)(*(void***)app)[0x2c / 4])(app);
     else
@@ -4524,7 +4519,7 @@ char __stdcall FUN_00d08d80(Req8D80* req)
 // @ 0x00d08f60
 void FUN_00d08f60()
 {
-    GameTime* gt = (GameTime*)SP::GameTimeManager();
+    GameTime* gt = (GameTime*)GameTimeManager_s00d0_84d0();
     gt->DecPauseGate(0x4bf38a7);
     void* hud = FUN_0067caf0();
     if (((HudObj*)hud)->IsSet()) {
@@ -5079,19 +5074,19 @@ void cCommunityEditor_s00d0_a160::ShowPlacementCursor()
 {  mpWindowCtrl_2f8->mWindow_04.Slot7c(1, 1);
   WindowCtrl* c = mpWindowCtrl_2f8;
   void* p = (c != 0) ? (void*)&c->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot58(1, p);
+  ((IWindowMgr*)WindowManagerObj())->Slot58(1, p);
   WindowCtrl* c2 = mpWindowCtrl_2f8;
   void* q = (c2 != 0) ? (void*)&c2->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot58(0, q);
+  ((IWindowMgr*)WindowManagerObj())->Slot58(0, q);
 }
 
 // @ 0x00d0a5b0
 void cCommunityEditor_s00d0_a160::HidePlacementCursor()
 {
   void* p = (mpWindowCtrl_2f8 != 0) ? (void*)&mpWindowCtrl_2f8->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot5c(1, p);
+  ((IWindowMgr*)WindowManagerObj())->Slot5c(1, p);
   void* q = (mpWindowCtrl_2f8 != 0) ? (void*)&mpWindowCtrl_2f8->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot5c(0, q);
+  ((IWindowMgr*)WindowManagerObj())->Slot5c(0, q);
   mpWindowCtrl_2f8->mWindow_04.Slot7c(1, 0);
 }
 
@@ -5141,7 +5136,7 @@ u32 __cdecl GetModelType(ModelType* p)
   if (p == 0)
     return result;
   IProperty* inst = 0;
-  IProperty* mgr = (IProperty*)SP::PropertyManager();
+  IProperty* mgr = (IProperty*)PropertyManager();
   if (inst != 0) {
     IProperty* old = inst;
     inst = 0;
@@ -5206,7 +5201,7 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
     root->SlotD8(mpBlockerWindow_340);
   }
   mpVerbIconTray_a4 = (IWindow*)mEditorUI_88.FindWindowByID(0xd0527aad, 1);
-  IProperty* pmgr = (IProperty*)SP::PropertyManager();
+  IProperty* pmgr = (IProperty*)PropertyManager();
   IProperty* cfg = 0;
   if (cfg != 0) {
     cfg = 0;
@@ -5214,7 +5209,7 @@ void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindo
   }
   pmgr->Slot2c(propKey, 0xa19b317d, (void**)&cfg);
   mpPreviewObject_c0 = (void*)mEditorUI_88.FindWindowByID(0xf006f308, 1);
-  mpRingDefinition_c4 = SP::MessageServer();
+  mpRingDefinition_c4 = MessageServer();
   if (mpRingDefinition_c4 != 0)
     ((IProperty*)mpRingDefinition_c4)->Slot24();
 }
@@ -5234,7 +5229,7 @@ void cCommunityEditor_s00d0_a160::RefreshBuildingCosts()
     s32 cost = GetPlayerBuildingCostFromType();
     if (cost != -1) {
       IProperty* inst = 0;
-      IProperty* pmgr = (IProperty*)SP::PropertyManager();
+      IProperty* pmgr = (IProperty*)PropertyManager();
       if (inst != 0) {
         inst = 0;
         inst->Release();
@@ -5322,7 +5317,7 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
   u8 a[8], b[4];
   sub->Slot1c(a, b);
   FUN_007c4900(a, b);
-  void* pm = SP::GameViewManager();
+  void* pm = FUN_00b3d240();
   ((IWindow*)pm)->Slot3c(b, 1);
   Vec3_s00d0_a160 pos = mPreviewPos_108;
   float t[4];
@@ -5370,11 +5365,11 @@ void cCommunityEditor_s00d0_a160::SetRotationRingVisibility(u8 bShow)
 {
   void* ring = mpRotationRing_bc;
   if (ring != 0) {
-    ((NounMgr_d0b0*)SP::NounManager())->RemoveNoun(ring);
+    ((NounMgr_d0b0*)NounManagerObj())->RemoveNoun(ring);
     mpRotationRing_bc = 0;
   }
   if (bShow != 0 && mpRingDefinition_c4 != 0 && mpCommunity_40 != 0) {
-    NounMgr_d0b0* mgr = (NounMgr_d0b0*)SP::NounManager();
+    NounMgr_d0b0* mgr = (NounMgr_d0b0*)NounManagerObj();
     void* noun = mgr->CreateNoun(0x2ee8ce8);
     IWindow* iface = noun ? (IWindow*)((IProperty*)noun)->Slot0c(0x2ee8eeb) : 0;
     mpRotationRing_bc = iface;

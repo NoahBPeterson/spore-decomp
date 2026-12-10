@@ -16,10 +16,6 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
-namespace EA { namespace Messaging { class Server; } }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-}
 
 using EA::Audio::Command;
 using EA::Messaging::Server;
@@ -46,6 +42,7 @@ namespace {
 // ---- External globals and functions ----
 
 extern "C" {
+void*   SP_MessageServer();                                                     // 0x0067dcc0
 void*   EA_ResourceMan_GetManager();                                            // 0x0067dcd0
 void*   ZoneObject_operator_new6(int size, const char* name, int a, int b, int c, int d); // 0x00926020
 void    SP_Pixie_Register();                                                    // 0x00a3edb0
@@ -1861,7 +1858,7 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
         typedef void (__thiscall *InitFn)(void*, int);
         (*(InitFn*)(*(char**)&pSys->mSystem + 4))(&pSys->mSystem, (int)p);
         EA_CommandLine_dtor(commandLine);
-        Server* srv = (Server*)SP::MessageServer();
+        Server* srv = (Server*)SP_MessageServer();
         srv->MessageSend(0x578f803, 0, 0);
         break;
     }
