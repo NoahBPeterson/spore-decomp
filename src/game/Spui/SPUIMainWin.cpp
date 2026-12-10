@@ -3,6 +3,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+#include <new>
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -463,7 +464,6 @@ void* __cdecl SP_EffectsRenderer();                                         // 0
 void* __cdecl SP_CursorManager();                                           // 0x0067dd50
 const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0x00688cd0
 void __cdecl GetMainWindowArea(RectT<float>* outArea);                      // 0x00805ea0
-void __cdecl StopwatchCtor(Stopwatch* sw, int units, int start);            // 0x0093a560
 
 struct DisplayInfo {
     int mData[8];
@@ -1059,7 +1059,7 @@ SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
     self->mbListenersDirty = 0;
     self->mbFlag222 = 0;
     self->mbFlag223 = 1;
-    StopwatchCtor(&self->mStopwatch, 5, 0);
+    new (&self->mStopwatch) Stopwatch(5, false);
     self->mpSlot240 = 0;
     self->mpTitleScreen = 0;
     for (int i = 0; i < 6; ++i) self->mpSlot248[i] = 0;
