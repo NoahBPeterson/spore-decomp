@@ -36,23 +36,11 @@ void FUN_005507a0();   // 0x005507a0 ecx=meta, __thiscall 0 stack args -> const 
 void FUN_00550800();   // 0x00550800 ecx=meta, __thiscall 0 stack args -> const u64* (GetAssetID #2)
 void FUN_00550820();   // 0x00550820 ecx=meta, __thiscall 0 stack args -> const u64* (GetAssetID #3)
 void FUN_005508a0();   // 0x005508a0 ecx=meta, __thiscall 0 stack args -> u64 (edx:eax)
-void FUN_00550880();   // 0x00550880 ecx=meta, __thiscall 0 stack args -> wchar16* (display text)
-void FUN_0054e460();   // 0x0054e460 ecx=dir, __thiscall (lo, hi, Key*) -> char
-void FUN_0054e740();   // 0x0054e740 ecx=dir, __thiscall (lo, hi) -> char (IsPending)
-void FUN_00551b60();   // 0x00551b60 ecx=auth, __thiscall (lo, hi) (SetID #1)
-void FUN_00551b80();   // 0x00551b80 ecx=auth, __thiscall (lo, hi) (SetID #2)
 void FUN_00571db0();   // 0x00571db0 EA::Messaging::RemoveHandler __cdecl (h, b, c, d, e), 5 args
-void FUN_00423650();   // 0x00423650 ecx=basic_string<wchar16>, __thiscall (first, last) (assign)
-void FUN_005c3d90();   // 0x005c3d90 ecx=basic_string<wchar16>, __thiscall (text) -> this (append)
 void FUN_00472f50();   // 0x00472f50 __cdecl (out, name, fmt, lo, hi) (formatted string build)
-void FUN_006b5770();   // 0x006b5770 ecx=SP::cString, __thiscall (u, u, wchar_t const*)
-void FUN_006b55c0();   // 0x006b55c0 ecx=SP::cString, __thiscall 0 args -> wchar16* (GetText)
-void FUN_006b5240();   // 0x006b5240 ecx=SP::cString, __thiscall 0 args (dtor)
 void FUN_00806e40();   // 0x00806e40 AutoSizeWindowForText __cdecl (win, 0, 0)
 void FUN_00806ca0();   // 0x00806ca0 __cdecl (win, x, y)
-void FUN_00610460();   // 0x00610460 ecx=cPollinator, __thiscall (arg) (PostEatFeed)
 void FUN_00610780();   // 0x00610780 ecx=cPollinator, __thiscall (arg) (SubscribeToFeed)
-void FUN_004786e0();   // 0x004786e0 ecx=&vector, __thiscall (end, src) (grow-append)
 void FUN_00f47380();   // 0x00f47380 operator delete __cdecl (p)
 void FUN_0066f150();   // 0x0066f150 __cdecl (lo, hi) -> char
 
@@ -67,7 +55,25 @@ struct Str16 {                 // eastl::basic_string<wchar16> header (0x10)
     wchar16* mpEnd;            // +0x04
     wchar16* mpCapacity;       // +0x08
     void*    mpPad0c;          // +0x0c
+    void  FUN_00423650(const wchar16* first, const wchar16* last);   // 0x00423650 assign
+    Str16* FUN_005c3d90(const wchar16* text);                         // 0x005c3d90 append
 };
+
+struct CString {               // SP::cString (0x14 bytes of storage)
+    void FUN_006b5770(unsigned int a, unsigned int b, const wchar16* text);   // 0x006b5770 constructor
+    const wchar16* FUN_006b55c0();                                           // 0x006b55c0 GetText
+    void FUN_006b5240();                                                     // 0x006b5240 destructor
+};
+struct MetaT { const wchar16* FUN_00550880(); };                              // 0x00550880 display text
+struct DirT {
+    char FUN_0054e460(unsigned int lo, unsigned int hi, void* key);          // 0x0054e460 GetLocalKey
+    char FUN_0054e740(unsigned int lo, unsigned int hi);                     // 0x0054e740 IsPending
+};
+struct AuthT {
+    void FUN_00551b60(unsigned int lo, unsigned int hi);                     // 0x00551b60 SetParentAssetID
+    void FUN_00551b80(unsigned int lo, unsigned int hi);                     // 0x00551b80 SetOriginalParentAssetID
+};
+struct PollinatorT { void FUN_00610460(void* arg); };                         // 0x00610460 PostEatFeed
 
 struct Str8 {                  // eastl::basic_string<char> header (0x0c)
     char* mpBegin;             // +0x00
@@ -130,6 +136,7 @@ struct CS64Vec {               // eastl small vector of u64 (3 inline slots)
     unsigned __int64* mpBegin; // +0x00
     unsigned __int64* mpEnd;   // +0x04
     unsigned __int64* mpCapacity; // +0x08
+    void FUN_004786e0(unsigned __int64* pos, const unsigned __int64* value);   // 0x004786e0 grow-append
 };
 
 // -----------------------------------------------------------------------------
@@ -218,11 +225,11 @@ void __fastcall FUN_00670200(void* self) {
     uint32_t m1 = 0xffffffffu;
     o->mRow[0].mIdLo = m1; o->mRow[0].mIdHi = m1;
     o->mRow[0].mKeyLo = m1; o->mRow[0].mKeyHi = m1;
-    ((Fn_assign)FUN_00423650)(&o->mRow[0].mText, (const wchar16*)0x1667bac, (const wchar16*)0x1667bac);
+    (&o->mRow[0].mText)->FUN_00423650((const wchar16*)0x1667bac, (const wchar16*)0x1667bac);
     o->mRow[0].mFlag = 1;
     o->mRow[1].mIdLo = m1; o->mRow[1].mIdHi = m1;
     o->mRow[1].mKeyLo = m1; o->mRow[1].mKeyHi = m1;
-    ((Fn_assign)FUN_00423650)(&o->mRow[1].mText, (const wchar16*)0x1667bac, (const wchar16*)0x1667bac);
+    (&o->mRow[1].mText)->FUN_00423650((const wchar16*)0x1667bac, (const wchar16*)0x1667bac);
     o->mRow[1].mFlag = 1;
     o->mField68 = 0;
     o->mActive70 = 0;
@@ -266,14 +273,13 @@ char __fastcall FUN_00670370(void* self, void* edx, uint32_t lo, uint32_t hi, Fe
         out->mKeyLo = 0xffffffffu;
         out->mKeyHi = 0xffffffffu;
         uint8_t cs[0x14];
-        ((void (__thiscall*)(void*, unsigned int, unsigned int, void*))FUN_006b5770)
-            (cs, 0x4dc2f94u, 1u, 0);
-        wchar16* txt = ((wchar16* (__thiscall*)(void*))FUN_006b55c0)(cs);
-        wchar16* e = txt;
+        ((CString*)cs)->FUN_006b5770(0x4dc2f94u, 1u, 0);
+        const wchar16* txt = ((CString*)cs)->FUN_006b55c0();
+        const wchar16* e = txt;
         while (*e != 0) ++e;
-        ((Fn_assign)FUN_00423650)(&out->mText, txt, e);
+        (&out->mText)->FUN_00423650(txt, e);
         out->mFlag = 0;
-        ((void (__thiscall*)(void*))FUN_006b5240)(cs);
+        ((CString*)cs)->FUN_006b5240();
         return 1;
     }
 
@@ -281,7 +287,7 @@ char __fastcall FUN_00670370(void* self, void* edx, uint32_t lo, uint32_t hi, Fe
     key.mBase = 0; key.mMid = 0; key.mId = 0;
     void* dir = ((void* (__cdecl*)())FUN_0067cb30)();
     dir = *(void**)((char*)dir + 0x58);
-    if (!((Fn_cuuk)FUN_0054e460)(dir, lo, hi, &key)) return 0;
+    if (!((DirT*)dir)->FUN_0054e460(lo, hi, &key)) return 0;
 
     ResKey desc;
     desc.mBase = key.mBase;
@@ -304,8 +310,8 @@ char __fastcall FUN_00670370(void* self, void* edx, uint32_t lo, uint32_t hi, Fe
             unsigned __int64 k = ((Fn_u)FUN_005508a0)(meta);
             out->mKeyLo = (uint32_t)k;
             out->mKeyHi = (uint32_t)(k >> 32);
-            wchar16* txt = ((wchar16* (__thiscall*)(void*))FUN_00550880)(meta);
-            ((Fn_app)FUN_005c3d90)(&out->mText, txt);
+            const wchar16* txt = ((MetaT*)meta)->FUN_00550880();
+            out->mText.FUN_005c3d90(txt);
         }
     }
     if (res != 0) ((Fn_v)VS(res, 0x04))(res);
@@ -340,7 +346,7 @@ void __fastcall FUN_006704f0(void* self, void* edx, unsigned int a, unsigned int
             ((void (__cdecl*)(void*, unsigned int, const char*, unsigned int, unsigned int))FUN_00472f50)
                 (&s, 0u, "tag:spore.com,2006:user/%I64u", idLo, idHi);
             void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
-            ((void (__thiscall*)(void*, void*))FUN_00610460)(pol, s.mpBegin);
+            ((PollinatorT*)pol)->FUN_00610460(s.mpBegin);
             if (((int)(s.mpCapacity - s.mpBegin) > 1) && s.mpBegin != 0)
                 ((void (__cdecl*)(void*))FUN_00f47380)(s.mpBegin);
         }
@@ -369,14 +375,14 @@ unsigned int __fastcall FUN_00670610(void* self) {
         if ((cLo & cHi) == 0xffffffffu || (cLo | cHi) == 0u) return 0;
         if (cLo == aLo && cHi == aHi) return 0;
         if ((aLo & aHi) != 0xffffffffu) return 1;
-        ((Fn_vuu)FUN_00551b60)(o->mpAuth, cLo, cHi);
+        ((AuthT*)o->mpAuth)->FUN_00551b60(cLo, cHi);
         st = 6;
     } else {
         if ((cLo & cHi) == 0xffffffffu || (cLo | cHi) == 0u) {
             if (bHi != 0u || bLo == 0xffffffffu) {
                 st = 2;
             } else {
-                ((Fn_vuu)FUN_00551b80)(o->mpAuth, bLo, bHi);
+                ((AuthT*)o->mpAuth)->FUN_00551b80(bLo, bHi);
                 cLo = bLo; cHi = bHi;
                 st = 6;
             }
@@ -434,7 +440,7 @@ void __fastcall FUN_006707a0(void* self, void* edx, char a, char b, char c) {
             v.mpEnd = slot + 1;
             if (slot != 0) *slot = *id;
         } else {
-            ((void (__thiscall*)(void*, void*, void*))FUN_004786e0)(&v, v.mpEnd, (void*)id);
+            v.FUN_004786e0(v.mpEnd, id);
             wasHeap = 1;
         }
     }
@@ -445,7 +451,7 @@ void __fastcall FUN_006707a0(void* self, void* edx, char a, char b, char c) {
             v.mpEnd = slot + 1;
             if (slot != 0) *slot = *id;
         } else {
-            ((void (__thiscall*)(void*, void*, void*))FUN_004786e0)(&v, v.mpEnd, (void*)id);
+            v.FUN_004786e0(v.mpEnd, id);
             wasHeap = 1;
         }
     }
@@ -456,14 +462,14 @@ void __fastcall FUN_006707a0(void* self, void* edx, char a, char b, char c) {
             v.mpEnd = slot + 1;
             if (slot != 0) *slot = *id;
         } else {
-            ((void (__thiscall*)(void*, void*, void*))FUN_004786e0)(&v, v.mpEnd, (void*)id);
+            v.FUN_004786e0(v.mpEnd, id);
             wasHeap = 1;
         }
     }
 
     if (v.mpBegin != v.mpEnd) {
         void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
-        ((void (__thiscall*)(void*, void*))FUN_00610460)(pol, &v);
+        ((PollinatorT*)pol)->FUN_00610460(&v);
     }
     if (v.mpBegin != 0 && wasHeap != 0)
         ((void (__cdecl*)(void*))FUN_00f47380)(v.mpBegin);
@@ -522,7 +528,7 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
             if (((Fn_chuu)FUN_0066f150)(idLo, idHi)) {
                 void* dir = ((void* (__cdecl*)())FUN_0067cb30)();
                 dir = *(void**)((char*)dir + 0x58);
-                if (!((Fn_cuu)FUN_0054e740)(dir, idLo, idHi)) flag18 = 1;
+                if (!((DirT*)dir)->FUN_0054e740(idLo, idHi)) flag18 = 1;
             } else if (flag50 != 0) {
                 void* am = ((void* (__cdecl*)())FUN_00607a60)();
                 if (!((Fn_c)VS(am, 0x24))(am)) flag14 = 1;
