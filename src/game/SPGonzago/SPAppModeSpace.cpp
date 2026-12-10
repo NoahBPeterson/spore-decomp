@@ -414,6 +414,9 @@ struct cSelf
     void* FUN_00b8de30();                            // 0x00b8de30
     int   FUN_01030e10();                            // 0x01030e10  GetMissionID
     void* FUN_005c65e0();                            // 0x005c65e0  GetCities
+    void  FUN_01044c60();                            // 0x01044c60  cStarMap::Init
+    void* FUN_00c75770();                            // 0x00c75770
+    void* FUN_00c75740(void* v);                     // 0x00c75740 (ret 4)
 };
 class cSPTimer_s00fd_ade0                                     // 0x18 bytes
 {
@@ -4679,47 +4682,48 @@ void cAppModeSpace_s00fd_ade0::CompleteTransitionFromEntryToNewGame()
 }
 
 // @ 0x00fdbd60
+extern const float g_1454f44;         // 0x01454f44  space bounds, minimum x and y
+extern const float g_13fec74;         // 0x013fec74  space bounds, minimum z
+extern const float g_13fec70;         // 0x013fec70  space bounds, maximum x and y
+extern const float g_1465544;         // 0x01465544  space bounds, maximum z
+extern const float g_14014f0;         // 0x014014f0
 void cAppModeSpace_s00fd_bd60::InitSpaceGame()
 {
-    EffectsManager()->v98();
-    ResetSpaceEffects();
+    void* effects = FUN_0067ddd0();
+    ((void (__thiscall*)(void*, int, int))(*(void***)effects)[0x98 / 4])(effects, 0x14, 0);
+    ((SP::cAppModeSpace*)this)->FUN_00fda940();
 
-    Vec3 bounds;
-    bounds.mX = -1500.0f;
-    bounds.mY = -1500.0f;
-    bounds.mZ = -500.0f;
-    Vec3 other;
-    other.mX = 1500.0f;
-    other.mY = 1500.0f;
-    other.mZ = 500.0f;
-    (void)other;
+    float bounds[6];
+    bounds[0] = g_1454f44;
+    bounds[1] = g_1454f44;
+    bounds[2] = g_13fec74;
+    bounds[3] = g_13fec70;
+    bounds[4] = g_13fec70;
+    bounds[5] = g_1465544;
+    void* world = SP_GonzagoModelWorld();
+    ((void (__thiscall*)(void*, float*, float, float))(*(void***)world)[0x150 / 4])(world, bounds, 0.0f, g_14014f0);
 
-    cGonzagoSubsystemPart* pWorld = (cGonzagoSubsystemPart*)GonzagoModelWorld();
-    (void)pWorld;
-
-    cStarMap* pStarMap = (cStarMap*)StarMapManager();
-    pStarMap->Init();
+    ((cSelf*)FUN_01046fc0())->FUN_01044c60();
 
     mpGameMode->Slot24();
 
-    void* pUniverse = AppTimer();
-    InitializeUniverseContext(pUniverse);
+    void* universeMgr = FUN_0067de00();
+    void** universeSlot = *(void***)universeMgr + 0xe0 / 4;
+    ((void (__thiscall*)(void*, int))*universeSlot)(universeMgr, FUN_01021080());
 
-    void* pTerrain = GetTerrainSphere();
-    void* pEditor = GetTerrainEditor();
-    (void)pEditor;
-
-    void* pState = nullptr;
-    if (pState == nullptr) {
-        void* pSphere = GetTerrainSphere();
-        (void)pSphere;
-        pState = GetTerrainEditor();
+    void* terrain = ((cSelf*)FUN_00b3d300())->FUN_00f67d90();
+    IVec3 v = *(IVec3*)((cSelf*)terrain)->FUN_00c75770();
+    if (v.x == 0) {
+        ((cSelf*)((cGPtr9938*)DAT_016d9938)->m160)->FUN_0102f660((Vector3*)&v);
+        ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75740(&v);
     }
 
-    void* pTimer = AppTimer();
-    if (!HandleMouseDown(0, (int)(intptr_t)pState, 0, 0)) {
-        SetTimeScale(0x40000000);
-        SetGameSpeed(0x40000);
+    if (!((V18pb*)FUN_00401010())->Pick(&v)) {
+        Filter8 filter;
+        filter.id = 0;
+        filter.a = 0;
+        filter.b = 4;
+        ((V4c*)FUN_00401010())->Assign2(&v, &filter);
     }
 
     mbSpaceGameActive = 1;
