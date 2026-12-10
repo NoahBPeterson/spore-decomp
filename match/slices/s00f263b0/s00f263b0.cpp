@@ -30,4 +30,3 @@ extern "C" bool __fastcall FUN_00f263b0(char* self, int edx_unused, int a4)
     } while (0);
     return ((((int)(((int)wcscmp((const wchar_t*)(t1010), (const wchar_t*)(((int)(t1008)))))) == (int)((int)0))));
 }
-
