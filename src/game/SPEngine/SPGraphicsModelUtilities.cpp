@@ -80,18 +80,11 @@ static const char kEastlAllocatorFile[] =
 struct EastlAllocatorStub { int unused; };
 void* __cdecl AllocatorAllocate(EastlAllocatorStub* a, unsigned size, unsigned align, unsigned off);
 
-extern uint32_t    GetBakeContext(uint32_t id);                                      // 0x006b1f90
+struct Sub4;
+struct ThreadedObject;
+extern Sub4*       GetBakeContext(uint32_t id);                                      // 0x006b1f90
 extern void        BakeModelSlot(uint32_t item, uint32_t flag);                      // 0x00756280
-extern void*       __fastcall GetRefSlot(void* ref);                                 // 0x0041d940
-extern void        __fastcall QueueSubmit(void* ref, void* job);                     // 0x004223f0
-extern void        __fastcall QueueSubmit2(void* ref, void* job);                    // 0x0068f9b0
-extern void        __fastcall ReleaseRef(void* p);                                   // 0x00690120
-extern void        __fastcall FlushRef(void* p);                                     // 0x006909b0
-extern void        __fastcall AssignRef(void* dst, void* src);                       // 0x0041cd10
-extern void        PublishBakeResult(void* x);                                       // 0x00430900
-extern bool        RunModelBake(void** outRef, void* list, uint32_t a, uint32_t b, void* c, void* d,
-                                uint32_t e, void* f, uint32_t g, uint32_t h, void* i, void* j); // 0x007573a0
-extern void*       ThreadedObjectNew();                                              // 0x0077d1d0
+extern ThreadedObject* __fastcall ThreadedObjectCtor(void* mem);                     // 0x0077d1d0
 extern void*       PropertyListNew();                                                // 0x006a1c40
 extern void*       AllocateGraphics(uint32_t sz, const char* tag, int, int, int, int);
 
@@ -219,6 +212,7 @@ struct PtrVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+    uint32_t mAllocator[2];     // the vector's allocator and its padding (retail vectors are 0x14 bytes)
 };
 
 struct ThreadedObject {
@@ -260,7 +254,7 @@ struct BakeJob : BakeJobBase1 {
 
 struct BakeQueue {
     virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3();
-    virtual void PushRefSlot(uint32_t arg);  // +0x10
+    virtual void CreateJob(cJob** out);      // +0x10
     virtual void q5(); virtual void q6(); virtual void q7();
     virtual void BeginBatch();               // +0x20
     virtual void EndBatch();                 // +0x24
@@ -305,7 +299,7 @@ struct BakeRequest {
     bool mbPrepared;             // +0x424
     bool mbPublishMain;          // +0x425
 
-    bool Bake();
+    bool Bake(int unused);       // 0x004103c0 (a message handler: the message argument is not used)
 };
 
 template <int N> inline void StackPadN() { uint32_t s[N]; }
@@ -733,6 +727,8 @@ struct JobManagerLock {
 struct ModelJobExt {
     void After(void*);                     // 0x00691380
     void SetExtra(void*);                  // 0x0068f9b0
+    void BindBake(void*);                  // 0x004223f0
+    void BindBakeEditor(void*);            // 0x00422410
     inline void SetCallback(void* fn, void* data) { ((cJob*)this)->mpCallback = (void(*)())fn; ((cJob*)this)->mpCallbackData = data; }
     void Submit();                         // 0x006909b0
     void AssignVecA(const void*);          // 0x0041ebe0
@@ -1115,132 +1111,97 @@ struct MeshJobData {
 
 // ---- Functions ----
 
+struct RCObj;
+bool __cdecl CreateMeshBakeJobs(cJob** pJob, void* vecSrc, uint32_t id3, uint32_t id4, RCObj* rc5, void* vec6, cPropertyList* listArg, void* arg8, void* arg9, Sub4* arg10, Key* key, cJob* chain);   // 0x007573a0
+void __cdecl BuildBakeJobs(cJob** out, void* list, uint32_t keyLow, uint32_t keyHigh, uint32_t flags, ThreadedObject* materials, cJob* chain, Sub4* ctx);   // 0x00430900
+
+// owns one reference to a ThreadedObject
+struct ThreadedObjectRef {
+    ThreadedObject* p;
+    explicit ThreadedObjectRef(ThreadedObject* q) : p(q) { if (p) _InterlockedExchangeAdd(&p->mnRefCount, 1); }
+    ~ThreadedObjectRef() { if (p) p->Release(); }
+};
+
 // @ 0x004103c0
-bool BakeRequest::Bake()
+bool BakeRequest::Bake(int)
 {
     if (!mbPrepared)
         GetServiceHub()->Prepare();
 
-    bool hasEditor = (mFlags & 0x100) != 0;
-    uint32_t keyLow = mKeyLow;
-    uint32_t keyHigh = mKeyHigh;
-    void* result = 0;
-    uint32_t ctx = GetBakeContext(0x11ac1ac);
+    const bool hasEditor = (mFlags & 0x100) != 0;
+    const uint32_t keyLow = mKeyLow;
+    const uint32_t keyHigh = mKeyHigh;
+    JobRef result;
+    Sub4* ctx = GetBakeContext(0x11ac1ac);
 
-    unsigned n = (unsigned)(mMainList.mpEnd - mMainList.mpBegin);
-    for (unsigned i = 0; i < n; ++i)
+    const unsigned mainCount = (unsigned)(mMainList.mpEnd - mMainList.mpBegin);
+    for (unsigned i = 0; i < mainCount; ++i)
         BakeModelSlot(mMainList.mpBegin[i], 0x9cff27c);
-
     if (hasEditor) {
-        unsigned m = (unsigned)(mEditorList.mpEnd - mEditorList.mpBegin);
-        for (unsigned i = 0; i < m; ++i)
+        const unsigned editorCount = (unsigned)(mEditorList.mpEnd - mEditorList.mpBegin);
+        for (unsigned i = 0; i < editorCount; ++i)
             BakeModelSlot(mEditorList.mpBegin[i], 0x9cff27c);
     }
 
-    ThreadedObject* threaded = 0;
-    void* mem = AllocateGraphics(0x1c, "Graphics", 0, 0, 0, 0);
-    ThreadedObject* created = mem ? (ThreadedObject*)ThreadedObjectNew() : 0;
-    if (created != threaded) {
-        ThreadedObject* old = threaded;
-        if (created)
-            _InterlockedExchangeAdd(&created->mnRefCount, 1);
-        threaded = created;
-        if (old)
-            old->Release();
-    }
-    InitThreadedObject(threaded, keyLow, keyHigh);
+    void* threadedMem = AllocateGraphics(0x1c, "Graphics", 0, 0, 0, 0);
+    ThreadedObjectRef threaded(threadedMem ? ThreadedObjectCtor(threadedMem) : 0);
+    InitThreadedObject(threaded.p, keyLow, keyHigh);
 
     BakeQueue* queue = GetBakeQueue();
-    void* mem2 = AllocateGraphics(0x18, "Graphics", 0, 0, 0, 0);
-    BakeJob* job = mem2 ? new (mem2) BakeJob(keyLow, keyHigh) : 0;
-    if (job)
-        ((IRefCount*)job)->AddRef();
+    void* jobMem = AllocateGraphics(0x18, "Graphics", 0, 0, 0, 0);
+    AutoRefCountLocal<IRefCount> job((IRefCount*)(jobMem ? new (jobMem) BakeJob(keyLow, keyHigh) : 0));
     queue->BeginBatch();
-    queue->PushRefSlot((uint32_t)GetRefSlot(&result));
-    QueueSubmit(result, job);
-    QueueSubmit2(result, job);
-    *(uint32_t*)((char*)result + 0x18) = 1;
+    queue->CreateJob(&result.p);
+    ((ModelJobExt*)result.p)->BindBake(job.p);
+    ((ModelJobExt*)result.p)->SetExtra(job.p);
+    result.p->mThreadAffinity = 1;
     queue->EndBatch();
 
     if (mbPublishMain) {
-        void* tmp = 0;
-        uint32_t flags = (keyHigh & 0xffff00ff) | (0x7e << 8);
-        PublishBakeResult(RunModelBake ? GetRefSlot(&tmp) : 0);
-        if (tmp) {
-            FlushRef(result);
-            AssignRef(&result, tmp);
+        JobRef built;
+        const uint32_t flags = (keyHigh & 0xffff00ff) | (0x7e << 8);
+        BuildBakeJobs(&built.p, &mMainList, keyLow, keyHigh, flags, threaded.p, result.p, ctx);
+        if (built.p) {
+            result.p->Resume();
+            result = built;
         }
-        if (tmp)
-            ReleaseRef(tmp);
-        (void)flags;
     }
 
     if (hasEditor) {
-        void* tmp = 0;
-        cPropertyList* props = 0;
-        uint32_t flags = (keyHigh & 0xffff00ff) | (0x71 << 8);
-        EditorManager* ed = GetEditorMgr();
-        ed->RegisterProperties(0x4529f96f, flags, GetRefSlot(&tmp));
-        void* pm = AllocateGraphics(0x38, "Editor", 0, 0, 0, 0);
-        cPropertyList* newProps = pm ? (cPropertyList*)PropertyListNew() : 0;
-        if (newProps != props) {
-            cPropertyList* old = props;
-            if (newProps)
-                newProps->AddRef();
-            props = newProps;
-            if (old)
-                old->Release();
-        }
-        ed = GetEditorMgr();
-        ed->SetPropertyList(props, keyLow, flags);
+        JobRef editorJob;
+        const uint32_t flags = (keyHigh & 0xffff00ff) | (0x71 << 8);
+        PropertyListPtr parent;
+        AutoRefCountLocal<cPropertyList> props(0);
+        PropManager::GetImpl()->GetPropertyList(0x4529f96f, flags, parent.AsPointer());
+        void* propsMem = AllocateGraphics(0x38, "Editor", 0, 0, 0, 0);
+        props = propsMem ? (cPropertyList*)new (propsMem) PLMem : 0;
+        ((ModelJobExt*)props.p)->SetParent(parent.mpObject);
+        GetEditorMgr()->SetPropertyList(props.p, keyLow, flags);
         queue->BeginBatch();
-        queue->PushRefSlot((uint32_t)GetRefSlot(&result));
-        QueueSubmit(result, job);
-        QueueSubmit2(result, job);
-        queue->EndBatch();
-        if (tmp)
-            ReleaseRef(tmp);
-        void* out = 0;
-        if (!RunModelBake(&out, &mEditorList, keyLow, flags, 0, &mEditorOptions, 0, &mOptions, 0, ctx, 0, result)) {
-            if (props) props->Release();
-            if (out) ReleaseRef(out);
-            if (job) ((IRefCount*)job)->Release();
-            if (threaded) threaded->Release();
-            if (result) ReleaseRef(result);
-            return false;
+        {
+            JobRef dependency;
+            queue->CreateJob(&dependency.p);
+            ((ModelJobExt*)dependency.p)->BindBakeEditor(job.p);
+            ((ModelJobExt*)dependency.p)->SetExtra(job.p);
+            dependency.p->mThreadAffinity = 1;
+            ((ModelJobExt*)result.p)->After(dependency.p);
+            result.p->Resume();
+            result = dependency;
         }
-        FlushRef(out);
-        AssignRef(&out, out);
-        if (props) props->Release();
-        if (out) ReleaseRef(out);
+        queue->EndBatch();
+        if (!CreateMeshBakeJobs(&editorJob.p, &mEditorList, keyLow, flags, 0, &mEditorOptions, 0, &mOptions, 0, ctx, 0, result.p))
+            return false;
+        result.p->Resume();
+        result = editorJob;
     }
 
-    uint32_t flags2 = (keyHigh & 0xffff00ff) | (0x71 << 8);
-    uint32_t unusedKey = keyLow;
-    void* out2 = 0;
-    (void)flags2;
-    bool ok = RunModelBake(&out2, &mMainList, keyLow, keyHigh, threaded, 0, 0, &mOptions, 0, ctx, &unusedKey, result);
-    if (!ok) {
-        if (out2) ReleaseRef(out2);
-        if (job) ((IRefCount*)job)->Release();
-        if (threaded) threaded->Release();
-        if (result) ReleaseRef(result);
+    JobRef mainJob;
+    Key key(keyLow, 0, (keyHigh & 0xffff00ff) | (0x71 << 8));
+    if (!CreateMeshBakeJobs(&mainJob.p, &mMainList, keyLow, keyHigh, (RCObj*)threaded.p, 0, 0, &mOptions, 0, ctx, &key, result.p))
         return false;
-    }
-    FlushRef(out2);
-    if (out2 != result) {
-        void* old = result;
-        if (out2)
-            ReleaseRef(out2);
-        result = out2;
-        if (old)
-            ReleaseRef(old);
-    }
-    FlushRef(out2);
-    if (out2) ReleaseRef(out2);
-    if (job) ((IRefCount*)job)->Release();
-    if (threaded) threaded->Release();
-    if (result) ReleaseRef(result);
+    result.p->Resume();
+    result = mainJob;
+    result.p->Resume();
     return true;
 }
 
