@@ -179,4 +179,3 @@ extern "C" void __cdecl FUN_0135ba30(void)
     memcpy((void*)(t1046), (const void*)(t1045), (unsigned int)((int)60));
     return;
 }
-
