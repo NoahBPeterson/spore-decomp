@@ -2904,6 +2904,7 @@ struct FixedPtrVector_s0061_c350 {
   void* mBuffer[40];
   FixedPtrVector_s0061_c350() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 40), mOverflow(0) {}
   FixedPtrVector_s0061_c350& operator=(const FixedPtrVector_s0061_c350& x);  // 0x0061c070
+  uint64_t* DoRealloc(unsigned int n, const uint64_t* pFirst, const uint64_t* pLast);  // 0x005968b0 (fixed_vector_u64::DoRealloc)
 };
 }
 }
@@ -4481,7 +4482,8 @@ string8N::string8N(const string8N& x)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x00618b90
+// @ 0x00618b90 ??_GcMsgString8@Pollen@SP@@UAEPAXI@Z
+// (retail's function at this address is the scalar deleting destructor: it takes the delete flag and pops 4)
 namespace SP { namespace Pollen {
 cMsgString8::~cMsgString8()
 {}
@@ -5120,33 +5122,35 @@ void FixedString8::set_capacity(unsigned int n)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061c070
+// @ 0x0061c070 ??4FixedPtrVector_s0061_c350@Pollen@SP@@QAEAAU012@ABU012@@Z
 namespace SP { namespace Pollen {
-void* VectorAssign(void* self, void* x)
+// A fixed vector of 64-bit values (the pointer members are typed void** above): assign from another one.
+FixedPtrVector_s0061_c350& FixedPtrVector_s0061_c350::operator=(const FixedPtrVector_s0061_c350& x)
 {
-  if (x == self) return self;
-  char** s = (char**)self;
-  char** o = (char**)x;
-  unsigned int n = (unsigned int)(o[1] - o[0]) >> 3;
-  if ((unsigned int)(s[2] - s[0]) >> 3 < n) {
-    char* p = (char*)ByteVectorAllocate(n, o[0], (unsigned int)(o[1] - o[0]));
-    if (s[0] && *((int*)s[0] - 1) != 0) EASTL_allocator_deallocate(s[0]);
-    s[0] = p;
-    s[2] = p + n * 8;
-    s[1] = p + n * 8;
-    return self;
+  if (&x == this) return *this;
+  uint64_t* const pSrcBegin = (uint64_t*)x.mpBegin;
+  uint64_t* const pSrcEnd = (uint64_t*)x.mpEnd;
+  uint64_t* pBegin = (uint64_t*)mpBegin;
+  const unsigned int n = (unsigned int)(pSrcEnd - pSrcBegin);
+  if ((unsigned int)((uint64_t*)mpCapacity - pBegin) < n) {
+    uint64_t* const pNew = DoRealloc(n, pSrcBegin, pSrcEnd);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+    mpBegin = (void**)pNew;
+    mpCapacity = (void**)(pNew + n);
+    mpEnd = (void**)(pNew + n);
+    return *this;
   }
-  unsigned int have = (unsigned int)(s[1] - s[0]) >> 3;
+  const unsigned int have = (unsigned int)((uint64_t*)mpEnd - pBegin);
   if (have < n) {
-    VectorCopyBytes(s[0], o[0], have * 8);
-    char* src = o[0] + ((char*)s[1] - (char*)s[0]);
-    VectorCopyBytes(s[1], src, (unsigned int)(o[1] - src));
-    s[1] = s[0] + n * 8;
-    return self;
+    VectorCopyBytes(pBegin, pSrcBegin, have * 8);
+    uint64_t* const pRest = pSrcBegin + have;
+    VectorCopyBytes(mpEnd, pRest, (unsigned int)((char*)pSrcEnd - (char*)pRest));
+    mpEnd = (void**)((uint64_t*)mpBegin + n);
+    return *this;
   }
-  VectorCopyBytes(s[0], o[0], (unsigned int)(o[1] - o[0]));
-  s[1] = s[0] + n * 8;
-  return self;
+  VectorCopyBytes(pBegin, pSrcBegin, (unsigned int)((char*)pSrcEnd - (char*)pSrcBegin));
+  mpEnd = (void**)(pBegin + n);
+  return *this;
 }
 }}  // namespace SP::Pollen
 
