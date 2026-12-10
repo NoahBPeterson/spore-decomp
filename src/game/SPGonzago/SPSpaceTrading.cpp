@@ -35,7 +35,8 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
 using EA::Random::RandomLinearCongruential;
-extern RandomLinearCongruential sMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;
 using SP::cSPTimer;

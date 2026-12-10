@@ -69,7 +69,8 @@ using EA::Variant;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Messaging::IHandlerRC;
 using EA::Random::RandomLinearCongruential;
-extern RandomLinearCongruential sMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 using EA::LimitStopwatch;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 

@@ -250,7 +250,8 @@ struct ElemArray {
     int  FUN_00c71030(int index);                                        // 0x00c71030 ret 4
 };
 struct IPos          { float* FUN_00572590(); };                         // 0x00572590
-extern EA::Random::RandomLinearCongruential sMathRandom;                 // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 struct PropFloatStub { float* FUN_0041ea70(); };                         // 0x0041ea70
 struct CmpStub       { char FUN_00ac0730(void* a, void* b); };           // 0x00ac0730 ret 8
 typedef void (__thiscall *TCV)(void*);                                   // ret 0

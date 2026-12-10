@@ -52,4 +52,4 @@
 0168c330 gEffectBaseOrientation
 0168c354 gEffectBasePosition
 0169c1e0 gPerBuildingScale
-01601760 sMathRandom
+01601760 SP::sMathRandom

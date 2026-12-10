@@ -17,7 +17,8 @@ extern "C" char g_147c2c4[];
 #include "nSPBehaviorTree/decider_state.h"
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
-extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "SP/cSPCreatureBase.h"
 #include <intrin.h>
 #include "SP/cPlanetModel.h"

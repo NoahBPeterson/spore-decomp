@@ -14,7 +14,8 @@ extern "C" char g_1601760[];
 #include "game/types.h"
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "EA/Random/RandomLinearCongruential.h"
-extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cActionCircle.h"

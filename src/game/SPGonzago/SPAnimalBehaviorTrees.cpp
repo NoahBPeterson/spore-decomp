@@ -62,7 +62,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
 using SP::cString;
 using EA::Random::RandomLinearCongruential;
-extern RandomLinearCongruential sMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 
 struct Vec3Pod { float x, y, z; };
 

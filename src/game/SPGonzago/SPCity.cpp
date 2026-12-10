@@ -67,7 +67,8 @@ extern "C" char g_168bd4c[];
 #include "rw/math/vpu/Vector4.h"
 using rw::math::vpu::Vector4;
 using SP::cGonzagoTimer;
-extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
 using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
