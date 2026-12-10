@@ -10270,52 +10270,52 @@ namespace Simulator {
 extern AttrSlot cTreeSpawner_sAttributes[17];   // 0x01567428
 
 // Callbacks (all outside this slice), by address.
-bool Read_00b6e3a0_t3(ISerializerReadStream*, void*);   // Vector3
-bool Read_00572810_t3(ISerializerReadStream*, void*);   // raw 4 bytes
-bool Read_00ae3430_t3(ISerializerReadStream*, void*);   // ResourceKey
-bool Read_00b04d20_t3(ISerializerReadStream*, void*);
-bool Read_00b0a310_t3(ISerializerReadStream*, void*);
-bool Write_00ac88c0_t3(ISerializerWriteStream*, void*);
-bool Write_00572840_t3(ISerializerWriteStream*, void*);
-bool Write_00ac88f0_t3(ISerializerWriteStream*, void*);
-bool Write_00ae3450_t3(ISerializerWriteStream*, void*);
-bool Write_00aca730_t3(ISerializerWriteStream*, void*);
-bool Write_00b00390_t3(ISerializerWriteStream*, void*);
-void ReadText_006930f0_t3(const string8&, void*);
-void ReadText_006930b0_t3(const string8&, void*);
-void ReadText_00693090_t3(const string8&, void*);
-void ReadText_00692ff0_t3(const string8&, void*);
-void ReadText_00693150_t3(const string8&, void*);
-void ReadText_00c2e4e0_t3(const string8&, void*);
-void WriteText_00695010_t3(char*, void*);
-void WriteText_00694fc0_t3(char*, void*);
-void WriteText_00694f00_t3(char*, void*);
-void WriteText_00694ee0_t3(char*, void*);
-void WriteText_00695080_t3(char*, void*);
-void WriteText_00692fb0_t3(char*, void*);
-bool Validate_00b1fbf0_t3();
-bool Validate_00b6f860_t3();
-bool Validate_00b00400_t3();
-bool ToXml_00acbba0_t3(void*, const char*, int);
-bool ToXml_00acbb80_t3(void*, const char*, int);
-bool ToXml_00675ca0_t3(void*, const char*, int);
-bool ToXml_0057cde0_t3(void*, const char*, int);
-bool ToXml_00ae5720_t3(void*, const char*, int);
-bool ToXml_00c6c390_t3(void*, const char*, int);
-bool ToXml_00b03fd0_t3(void*, const char*, int);
+bool Read_00b6e3a0(ISerializerReadStream*, void*);   // Vector3
+bool Read_00572810(ISerializerReadStream*, void*);   // raw 4 bytes
+bool Read_00ae3430(ISerializerReadStream*, void*);   // ResourceKey
+bool Read_00b04d20(ISerializerReadStream*, void*);
+bool Read_00b0a310(ISerializerReadStream*, void*);
+bool Write_00ac88c0(ISerializerWriteStream*, void*);
+bool Write_00572840(ISerializerWriteStream*, void*);
+bool Write_00ac88f0(ISerializerWriteStream*, void*);
+bool Write_00ae3450(ISerializerWriteStream*, void*);
+bool Write_00aca730(ISerializerWriteStream*, void*);
+bool Write_00b00390(ISerializerWriteStream*, void*);
+void ReadText_006930f0(const string8&, void*);
+void ReadText_006930b0(const string8&, void*);
+void ReadText_00693090(const string8&, void*);
+void ReadText_00692ff0(const string8&, void*);
+void ReadText_00693150(const string8&, void*);
+void ReadText_00c2e4e0(const string8&, void*);
+void WriteText_00695010(char*, void*);
+void WriteText_00694fc0(char*, void*);
+void WriteText_00694f00(char*, void*);
+void WriteText_00694ee0(char*, void*);
+void WriteText_00695080(char*, void*);
+void WriteText_00692fb0(char*, void*);
+bool Validate_00b1fbf0();
+bool Validate_00b6f860();
+bool Validate_00b00400();
+bool ToXml_00acbba0(void*, const char*, int);
+bool ToXml_00acbb80(void*, const char*, int);
+bool ToXml_00675ca0(void*, const char*, int);
+bool ToXml_0057cde0(void*, const char*, int);
+bool ToXml_00ae5720(void*, const char*, int);
+bool ToXml_00c6c390(void*, const char*, int);
+bool ToXml_00b03fd0(void*, const char*, int);
 
 // Per-field set-default callbacks.
-void SetDefault_00b00350_t3(Attribute*);   // mPosition
-void SetDefault_00affa00_t3(Attribute*);
-void SetDefault_00affa20_t3(Attribute*);
-void SetDefault_00affa40_t3(Attribute*);
-void SetDefault_00affa60_t3(Attribute*);
-void SetDefault_00affa80_t3(Attribute*);
-void SetDefault_00affaa0_t3(Attribute*);
-void SetDefault_00affac0_t3(Attribute*);
-void SetDefault_00affae0_t3(Attribute*);
-void SetDefault_00affb30_t3(Attribute*);
-void SetDefault_00affb80_t3(Attribute*);
+void SetDefault_00b00350(Attribute*);   // mPosition
+void SetDefault_00affa00(Attribute*);
+void SetDefault_00affa20(Attribute*);
+void SetDefault_00affa40(Attribute*);
+void SetDefault_00affa60(Attribute*);
+void SetDefault_00affa80(Attribute*);
+void SetDefault_00affaa0(Attribute*);
+void SetDefault_00affac0(Attribute*);
+void SetDefault_00affae0(Attribute*);
+void SetDefault_00affb30(Attribute*);
+void SetDefault_00affb80(Attribute*);
 
 // Class statics written between the records (unguarded).
 extern float    sDefault_0167baec;
@@ -10337,13 +10337,13 @@ extern uint8_t  sFlag_0167bb14; extern Triple sKey_0167bb08;
 extern uint8_t  sFlag_0167bb24; extern Triple sKey_0167bb18;
 extern uint8_t  sFlag_0167bb34; extern Triple sKey_0167bb28;
 
-#define VEC3_ATTR_T3  Read_00b6e3a0_t3, Write_00ac88c0_t3, ReadText_006930f0_t3, WriteText_00695010_t3, Validate_00b1fbf0_t3, ToXml_00acbba0_t3
-#define FLOAT_ATTR_T3 Read_00572810_t3, Write_00ac88f0_t3, ReadText_006930b0_t3, WriteText_00694fc0_t3, Validate_00b1fbf0_t3, ToXml_00acbb80_t3
-#define UINT_ATTR_T3  Read_00572810_t3, Write_00572840_t3, ReadText_00693090_t3, WriteText_00694f00_t3, Validate_00b1fbf0_t3, ToXml_00675ca0_t3
-#define INT_ATTR_T3   Read_00572810_t3, Write_00572840_t3, ReadText_00692ff0_t3, WriteText_00694ee0_t3, Validate_00b1fbf0_t3, ToXml_0057cde0_t3
-#define KEY_ATTR_T3   Read_00ae3430_t3, Write_00ae3450_t3, ReadText_00693150_t3, WriteText_00695080_t3, Validate_00b1fbf0_t3, ToXml_00ae5720_t3
-#define TREES_ATTR_T3 Read_00b04d20_t3, Write_00aca730_t3, ReadText_00c2e4e0_t3, WriteText_00692fb0_t3, Validate_00b6f860_t3, ToXml_00c6c390_t3
-#define DEPR_ATTR_T3  Read_00b0a310_t3, Write_00b00390_t3, ReadText_00c2e4e0_t3, WriteText_00692fb0_t3, Validate_00b00400_t3, ToXml_00b03fd0_t3
+#define VEC3_ATTR_T3  Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010, Validate_00b1fbf0, ToXml_00acbba0
+#define FLOAT_ATTR_T3 Read_00572810, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0, ToXml_00acbb80
+#define UINT_ATTR_T3  Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00, Validate_00b1fbf0, ToXml_00675ca0
+#define INT_ATTR_T3   Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0, ToXml_0057cde0
+#define KEY_ATTR_T3   Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Validate_00b1fbf0, ToXml_00ae5720
+#define TREES_ATTR_T3 Read_00b04d20, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
+#define DEPR_ATTR_T3  Read_00b0a310, Write_00b00390, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b00400, ToXml_00b03fd0
 
 #define ADD3(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cTreeSpawner_sAttributes[IDX] = a; }
 
@@ -10354,32 +10354,32 @@ void InitTreeSpawnerAttributes()
     sVec3_0167bb40.a = gVec3Zero.a;
     sVec3_0167bb40.b = gVec3Zero.b;
     sVec3_0167bb40.c = gVec3Zero.c;
-    ADD3(0,  "mPosition", 0x056690e8, 0x0, VEC3_ATTR_T3, SetDefault_00b00350_t3)
-    ADD3(1,  "mRadius", 0x056690e9, 0xc, FLOAT_ATTR_T3, SetDefault_00affa00_t3)
-    ADD3(2,  "mSeqId", 0x056690ea, 0x10, UINT_ATTR_T3, SetDefault_00affa20_t3)
-    ADD3(3,  "mMaxLargeTreeFruit", 0x05669d6b, 0x14, INT_ATTR_T3, SetDefault_00affa40_t3)
+    ADD3(0,  "mPosition", 0x056690e8, 0x0, VEC3_ATTR_T3, SetDefault_00b00350)
+    ADD3(1,  "mRadius", 0x056690e9, 0xc, FLOAT_ATTR_T3, SetDefault_00affa00)
+    ADD3(2,  "mSeqId", 0x056690ea, 0x10, UINT_ATTR_T3, SetDefault_00affa20)
+    ADD3(3,  "mMaxLargeTreeFruit", 0x05669d6b, 0x14, INT_ATTR_T3, SetDefault_00affa40)
     sDefault_0167baec = 0.0f;
     sDefault_0167baf0 = 0;
     sDefault_0167baf4 = 0;
-    ADD3(4,  "mMaxMediumTreeFruit", 0x05669d6c, 0x18, INT_ATTR_T3, SetDefault_00affa60_t3)
+    ADD3(4,  "mMaxMediumTreeFruit", 0x05669d6c, 0x18, INT_ATTR_T3, SetDefault_00affa60)
     sDefault_0167baf8 = 0;
-    ADD3(5,  "mMaxSmallTreeFruit", 0x05669d6d, 0x1c, INT_ATTR_T3, SetDefault_00affa80_t3)
-    ADD3(6,  "mDropRate", 0x06288473, 0x14c, FLOAT_ATTR_T3, SetDefault_00affaa0_t3)
-    ADD3(7,  "mRegrowRate", 0x06288a5e, 0x150, FLOAT_ATTR_T3, SetDefault_00affac0_t3)
+    ADD3(5,  "mMaxSmallTreeFruit", 0x05669d6d, 0x1c, INT_ATTR_T3, SetDefault_00affa80)
+    ADD3(6,  "mDropRate", 0x06288473, 0x14c, FLOAT_ATTR_T3, SetDefault_00affaa0)
+    ADD3(7,  "mRegrowRate", 0x06288a5e, 0x150, FLOAT_ATTR_T3, SetDefault_00affac0)
     if (!(sFlag_0167bb14 & 1)) sFlag_0167bb14 |= 1;
     sDefault_0167bafc = 0;
     sDefault_0167bb00 = -1.0f;
     sDefault_0167bb04 = -1.0f;
     sKey_0167bb08.a = 0; sKey_0167bb08.b = 0;
-    ADD3(8,  "mLargeSpecies", 0x062d70cf, 0x20, KEY_ATTR_T3, SetDefault_00affae0_t3)
+    ADD3(8,  "mLargeSpecies", 0x062d70cf, 0x20, KEY_ATTR_T3, SetDefault_00affae0)
     sKey_0167bb08.c = 0;
     if (!(sFlag_0167bb24 & 1)) sFlag_0167bb24 |= 1;
     sKey_0167bb18.a = 0; sKey_0167bb18.b = 0;
-    ADD3(9,  "mMediumSpecies", 0x062d832b, 0x2c, KEY_ATTR_T3, SetDefault_00affb30_t3)
+    ADD3(9,  "mMediumSpecies", 0x062d832b, 0x2c, KEY_ATTR_T3, SetDefault_00affb30)
     sKey_0167bb18.c = 0;
     if (!(sFlag_0167bb34 & 1)) sFlag_0167bb34 |= 1;
     sKey_0167bb28.a = 0; sKey_0167bb28.b = 0;
-    ADD3(10, "mSmallSpecies", 0x062d70d8, 0x38, KEY_ATTR_T3, SetDefault_00affb80_t3)
+    ADD3(10, "mSmallSpecies", 0x062d70d8, 0x38, KEY_ATTR_T3, SetDefault_00affb80)
     sKey_0167bb28.c = 0;
     ADD3(11, "mLargeTrees", 0x06abf140, 0x44, TREES_ATTR_T3)
     ADD3(12, "mMediumTrees", 0x06abf141, 0x9c, TREES_ATTR_T3)

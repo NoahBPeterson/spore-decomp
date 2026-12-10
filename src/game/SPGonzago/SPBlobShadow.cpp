@@ -87,8 +87,8 @@ struct Mat3Target { void Set(const float* m); };                         // FUN_
 // ---- items of slice s0041dd90 end
 
 // ---- items of slice s00536d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int VectorNotEqual(const float* a, const float* b);   // 0x0041dd30
-int RotationNotEqual(const float* a, const float* b);// 0x0041dd90
+bool VectorNotEqual(const float* a, const float* b);   // 0x0041dd30
+bool RotationNotEqual(const float* a, const float* b);// 0x0041dd90
 // ---- items of slice s00536d40 end
 
 // ---- items of slice s0041cb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -688,17 +688,11 @@ void cSPSkinPaintParticleEffect::InitParticles(void* a, void* b, void* c)
 // @ 0x00537dc0 ??4cSPTransform@@QAEAAU0@ABU0@@Z
 cSPTransform& cSPTransform::operator=(const cSPTransform& x)
 {
-    bool bCopy = false;
-    if (mFlags != x.mFlags)
-        bCopy = true;
-    else if (VectorNotEqual(&mTranslation.x, &x.mTranslation.x))
-        bCopy = true;
-    else if (!(mScale == x.mScale))
-        bCopy = true;
-    else if ((mFlags & 2) != 0 && RotationNotEqual(&mRotation.xAxis.x, &x.mRotation.xAxis.x))
-        bCopy = true;
-    if (bCopy) {
-        mModificationCount = mModificationCount + 1;
+    if (mFlags != x.mFlags
+        || VectorNotEqual(&mTranslation.x, &x.mTranslation.x)
+        || mScale != x.mScale
+        || ((mFlags & 2) != 0 && RotationNotEqual(&mRotation.xAxis.x, &x.mRotation.xAxis.x))) {
+        ++mModificationCount;
         mFlags = x.mFlags;
         mTranslation = x.mTranslation;
         mScale = x.mScale;
