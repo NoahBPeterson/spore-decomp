@@ -352,7 +352,7 @@ void  __cdecl FUN_0106ab20(int);                     // 0x0106ab20
 void  __cdecl FUN_00c706d0(void*, int);              // SetPlanetTechLevel
 namespace SP { void  __cdecl SetPlanetTechLevel(void*, int); }
 void* __cdecl FUN_00ffd710(void*);                   // 0x00ffd710
-unsigned __int64 __cdecl FUN_00b316c0();             // returns u64
+unsigned __cdecl FUN_00458a40(void* color);           // 0x00458a40 ColorRGBToU32
 struct Triple { void* a; void* b; void* c; };
 struct PtrVecInsert_s00ae { void FUN_00aea5d0(void* pos, void* value); };  // 0x00aea5d0 eastl::vector<T*>::DoInsertValue (this = the vector)
 struct Ext {
@@ -383,7 +383,9 @@ struct Ext {
     void* FUN_00befee0(void*, int);          // 0x00befee0
     void* FUN_00ffd710(void*);               // 0x00ffd710
     void  FUN_00c71530b();                   // placeholder
-    void* FUN_00b316c0();                    // 0x00b316c0 -> u64
+    unsigned __int64 FUN_00b316c0();         // 0x00b316c0 GameTimeManager::GetTime
+    int   FUN_00b1fdb0();                    // 0x00b1fdb0 GetAvatar
+    const float* FUN_005c65e0();             // 0x005c65e0 GetCities
     void* FUN_00c8b770();                    // GetSolarSystem
     void* FUN_00ac10a0(void*);               // 0x00ac10a0
     void* FUN_00f67d90();                    // 0x00f67d90 GetCurrentTerrainSphere
@@ -2691,13 +2693,32 @@ void cSPSimulatorSpaceGame::InitMiniMap()
 // @ 0x01005180
 void* cSPSimulatorSpaceGame::f5180(int param)
 {
-    char* s = (char*)this;
     void* esi = E(FUN_0067de90())->FUN_007ec160(4, param);
     if (!esi) return 0;
     E(esi)->FUN_007eb820(7);
-    void* tm = FUN_00b3d380();
-    unsigned __int64 t = FUN_00b316c0();
-    (void)t;
+    unsigned __int64 t = E(FUN_00b3d380())->FUN_00b316c0();
+    u32* data = *(u32**)((char*)esi + 0xc);
+    data[0] = (u32)(t / 1000);
+    char* o30 = (char*)mpObj30;
+    data[1] = (u32)((*(int*)(o30 + 0x30) - *(int*)(o30 + 0x2c)) >> 2);
+    data[2] = (u32)(intptr_t)E(FUN_01021300())->FUN_00c30cb0();
+    float v[3] = {0.0f, 0.0f, 0.0f};
+    u32 color = 0;
+    void* g = FUN_01021240();
+    if (g) {
+        void* empire = E(FUN_00b3d2a0())->FUN_00ba9370(E(g)->FUN_00b1fdb0());
+        const float* c = E(g)->FUN_005c65e0();
+        v[0] = c[0]; v[1] = c[1]; v[2] = c[2];
+        if (empire) {
+            u32 tmp[4];
+            color = FUN_00458a40(E(empire)->FUN_00c32cd0(tmp));
+        }
+    }
+    float* d = (float*)data;
+    d[3] = v[0];
+    d[4] = v[1];
+    d[5] = v[2];
+    data[6] = color;
     return esi;
 }
 
@@ -2947,11 +2968,11 @@ void __fastcall FUN_01005d80(void* self, void* /*edx*/, u8 flag, u32 param)
   void* sphere = E(SP_NounManager())->FUN_00f67d90();
   u32* sf = (u32*)sphere;
 
-  u32 handle;
+  int handle;
   if (flag == 0) {
     handle = sf[0x110c / 4];
   } else {
-    handle = (u32)FUN_00556440((void*)sf[0x10fc / 4], (void*)sf[0x1100 / 4],
+    handle = (int)(intptr_t)FUN_00556440((void*)sf[0x10fc / 4], (void*)sf[0x1100 / 4],
                                (void*)sf[0x1104 / 4], (void*)sf[0x1108 / 4]);
   }
 
@@ -2959,7 +2980,7 @@ void __fastcall FUN_01005d80(void* self, void* /*edx*/, u8 flag, u32 param)
   u32 eventId = param;
   u32 scratch[12] = {0};
   if (handle != 0) {
-    E(sphere)->FUN_00c75cc0(0x2db6dad3, handle);
+    E(sphere)->FUN_00c75cc0(0x2db6dad3, (unsigned)handle);
     u32 tier = 0x11;
     switch (handle) {
     case 0xa5656e84: eventId = 0x6cd9ec7b; awardId = 0xae94ffe3; break;
@@ -2979,13 +3000,16 @@ void __fastcall FUN_01005d80(void* self, void* /*edx*/, u8 flag, u32 param)
     if ((u8)param != 0) {
       FUN_00675250()->FUN_00676710(awardId);
       FUN_00e39ab0(eventId, 0, &scratch[9], &scratch[6], 0, 0, &scratch[3], &scratch[0]);
-      static const u32 chain[] = {
-          0x7d7b59e8, 0xda2fec0e, 0xcb7d6d3c, 0x59bf4bc7, 0x3e06ba31,
-          0x23752db5, 0x7afcb267, 0x2b54d82d, 0xae94ffe3, 0x5ae3a08a };
-      bool all = true;
-      for (u32 ci = 0; ci < 10; ci++) {
-        if (!FUN_00675250()->FUN_00675e80(chain[ci])) { all = false; break; }
-      }
+      bool all = FUN_00675250()->FUN_00675e80(0x7d7b59e8)
+          && FUN_00675250()->FUN_00675e80(0xda2fec0e)
+          && FUN_00675250()->FUN_00675e80(0xcb7d6d3c)
+          && FUN_00675250()->FUN_00675e80(0x59bf4bc7)
+          && FUN_00675250()->FUN_00675e80(0x3e06ba31)
+          && FUN_00675250()->FUN_00675e80(0x23752db5)
+          && FUN_00675250()->FUN_00675e80(0x7afcb267)
+          && FUN_00675250()->FUN_00675e80(0x2b54d82d)
+          && FUN_00675250()->FUN_00675e80(0xae94ffe3)
+          && FUN_00675250()->FUN_00675e80(0x5ae3a08a);
       if (all) FUN_00675250()->FUN_00676710(0x99bb05bb);
     }
   }
