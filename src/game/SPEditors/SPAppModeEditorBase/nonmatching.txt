@@ -49,3 +49,5 @@
 00580cb0 4 schedule: complete; only the int-1 store before WriteUint32 is placed one instruction earlier. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00580df0 12 regalloc: complete; 12 bytes smaller, retail keeps base/full pointers in ebp/edi and zeroes the locals later. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 005820a0 40 schedule: complete; 15 bytes smaller: retail enters the block-copy loop by a jmp over alignment padding and loads mpBlock into eax before the push_back temp store
+005855b0 40 schedule: complete; 13 bytes smaller: retail extracts the (keys>>1)&1 test with shr/test and sets cl through a jump pair, and loads the tray-state pointer after mov ecx,esi
+00585c10 8 other: complete; same calls and stores, one reference-count release differs: retail emits dec eax / cmp eax,ebx and stores the 1 before the virtual call, ours sub eax,1 with flags reused and the store after

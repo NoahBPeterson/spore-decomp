@@ -12386,9 +12386,120 @@ void FUN_00584230()
 void FUN_00585330()
 {}
 
+namespace n5855b0 {
+struct cPropList { bool GetDescription(uint32_t id); };   // 0x006a25a0
+extern cPropList* g_15fd918;                              // 0x015fd918
+struct cPaintPaletteUI { bool IsPaintByNumber(); };       // 0x005ca920
+struct cHideTarget { void Hide(); };                      // 0x005ed6c0
+struct cHideSource { cHideTarget* Get(); };               // 0x00801920
+cHideSource* DisplayManager();                            // 0x00401020
+struct cLaunchData { char pad[0x6e]; bool mFlag6e; };
+struct cTrayRow { bool* mpStates; uint32_t pad[4]; };
+}
+struct cEditorModeKeys_5855b0 {
+    uint32_t pad00[0x3c / 4];
+    uint32_t mModeFlags;                    // +0x3c
+    int mEyeDropperMode;                    // +0x40
+    int mPaintMode;                         // +0x44
+    uint32_t pad48[(0xcc - 0x48) / 4];
+    void* mpManipulatedBlock;               // +0xcc
+    uint32_t padd0[(0xf8 - 0xd0) / 4];
+    uint32_t mKeys0;                        // +0xf8
+    uint32_t mKeys1;                        // +0xfc
+    uint32_t mKeys2;                        // +0x100
+    uint32_t pad104[(0x1cc - 0x104) / 4];
+    n5855b0::cLaunchData* mpLaunchData;     // +0x1cc
+    uint32_t pad1d0[(0x2f4 - 0x1d0) / 4];
+    bool mbBudget0;                         // +0x2f4
+    bool mbBudget1;                         // +0x2f5
+    uint8_t pad2f6[(0x31c - 0x2f6)];
+    int mQueuedAnim;                        // +0x31c
+    uint32_t pad320[(0x3c4 - 0x320) / 4];
+    n5855b0::cPaintPaletteUI* mpPaintCategoriesUI;   // +0x3c4
+    uint32_t pad3c8[(0x4d8 - 0x3c8) / 4];
+    bool* mpTrayStates;                     // +0x4d8
+    uint32_t pad4dc[(0x508 - 0x4dc) / 4];
+    n5855b0::cTrayRow mTrayRows[6];         // +0x508
+
+    int GetCurrentConfig();                 // 0x00576140
+    void SetTrayState(int index, bool value);   // 0x0057c530
+    void SetModelLocked(bool locked);       // 0x00573780
+    void ShowBlockAbilities(void* block);   // 0x00573520
+    void FUN_005820a0();                    // 0x005820a0
+    void SetModeModifiers();                // 0x005855b0
+};
+
 // @ 0x005855b0
-void FUN_005855b0()
-{}
+void cEditorModeKeys_5855b0::SetModeModifiers()
+{
+    using namespace n5855b0;
+    uint32_t old = mModeFlags;
+    mModeFlags &= 1;
+
+    uint32_t k0 = mKeys0;
+    unsigned char k17 = (k0 >> 17) & 1;
+    unsigned char k18 = (k0 >> 18) & 1;
+    unsigned char k16 = (k0 >> 16) & 1;
+    unsigned char k9 = (k0 >> 9) & 1;
+
+    unsigned char b0 = 0;
+    if (g_15fd918->GetDescription(0x68df418))
+        b0 = (mKeys2 >> 9) & 1;
+
+    unsigned char cl = 0;
+    uint32_t keys2 = mKeys2 >> 1;
+    if ((keys2 & 1) && mbBudget0 != 0 && mbBudget1 != 0)
+        cl = 1;
+
+    if (k9 != 0) {
+        mpTrayStates[0xe] = true;
+        int cfg = GetCurrentConfig();
+        if (cfg < 6 && mpLaunchData != 0 && mpLaunchData->mFlag6e != 0)
+            mTrayRows[cfg].mpStates[0xe] = true;
+        mModeFlags += 0x80;
+    } else if (cl) {
+        if (k16 == 0 && k18 == 0 && b0 == 0) {
+            SetTrayState(0x22, true);
+            mModeFlags += 0x200;
+        }
+    }
+
+    SetModelLocked((mModeFlags >> 7) & 1);
+
+    if (b0 != 0 && k17 == 0 && k16 == 0 && k18 == 0 && k9 == 0)
+        mModeFlags += 0x100;
+
+    if (mQueuedAnim == 0) {
+        if (mModeFlags & 0x100)
+            ShowBlockAbilities(mpManipulatedBlock);
+        else {
+            cHideTarget* q = DisplayManager()->Get();
+            if (q != 0)
+                q->Hide();
+        }
+    }
+
+    if (mQueuedAnim == 1 && mpPaintCategoriesUI != 0 && mpPaintCategoriesUI->IsPaintByNumber()) {
+        if (k18 != 0) {
+            mModeFlags += 0x10;
+            switch (mPaintMode) {
+            case 0: mModeFlags += 0x60; break;
+            case 1: mModeFlags += 0x20; break;
+            case 2: mModeFlags += 0x40; break;
+            }
+        } else if (k17 != 0) {
+            switch (mEyeDropperMode) {
+            case 0: mModeFlags += 8; break;
+            case 1: mModeFlags += 4; break;
+            }
+        }
+        if (k16 != 0)
+            mModeFlags += 2;
+    }
+
+    if (old != mModeFlags)
+        FUN_005820a0();
+}
 
 // @ 0x005857c0
 void FUN_005857c0()
@@ -12412,9 +12523,62 @@ void cAppModeEditorBase_s0058_5330::FUN_00585860(int a, int b)
 void FUN_005858f0()
 {}
 
+namespace n585c10 {
+struct cRefSub { virtual void Destroy(int flags); int mRefCount; };
+struct cPedestal { uint32_t pad00; cRefSub mSub; void Clear(); };   // 0x004ad330
+struct cTexFactory { virtual void v0(); virtual void Release(); void DetachSkinParts(); };   // 0x004c4eb0
+struct cCreatureMgr { void RemoveCreature(uint32_t id); };           // 0x0059c6e0
+}
+struct cEditorCleanup_585c10 {
+    uint32_t pad00[0x9c / 4];
+    n585c10::cPedestal* mpPedestal;         // +0x9c
+    uint32_t pada0[(0x154 - 0xa0) / 4];
+    n585c10::cTexFactory* mpTextureFactory; // +0x154
+    uint32_t pad158[(0x360 - 0x158) / 4];
+    n585c10::cCreatureMgr* mpCreatureMgr;   // +0x360
+    uint32_t mCreatureId;                   // +0x364
+    uint32_t mThumbId;                      // +0x368
+    uint32_t pad36c[(0x38c - 0x36c) / 4];
+    int mSaveState;                         // +0x38c
+    uint32_t pad390[(0x4b0 - 0x390) / 4];
+    uint8_t pad4b0;
+    bool mb4b1;                             // +0x4b1
+    void FUN_00585c10();                    // 0x00585c10
+};
+
 // @ 0x00585c10
-void FUN_00585c10()
-{}
+void cEditorCleanup_585c10::FUN_00585c10()
+{
+    if (mpCreatureMgr != 0 && mThumbId != 0) {
+        mpCreatureMgr->RemoveCreature(mThumbId);
+        mThumbId = 0;
+    }
+    if (mpPedestal != 0) {
+        mpPedestal->Clear();
+        n585c10::cPedestal* p = mpPedestal;
+        if (p != 0) {
+            n585c10::cRefSub* sub = &p->mSub;
+            mpPedestal = 0;
+            int n = sub->mRefCount;
+            --n;
+            sub->mRefCount = n;
+            if (n == 0) {
+                sub->mRefCount = 1;
+                sub->Destroy(1);
+            }
+        }
+    }
+    if (mpTextureFactory != 0) {
+        mpTextureFactory->DetachSkinParts();
+        n585c10::cTexFactory* p = mpTextureFactory;
+        if (p != 0) {
+            mpTextureFactory = 0;
+            p->Release();
+        }
+    }
+    mb4b1 = false;
+    mSaveState = 6;
+}
 
 // @ 0x00585d10
 void FUN_00585d10()

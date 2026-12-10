@@ -11,9 +11,7 @@
 00584070 234 skeleton only (not reconstructed)
 005841b0 122 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00583c50/s00583c50.cpp (left behind by the migration); start from it.
 00585330 631 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00585330/s00585330.cpp (left behind by the migration); start from it.
-005855b0 517 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00585330/s00585330.cpp (left behind by the migration); start from it.
 005858f0 797 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00585330/s00585330.cpp (left behind by the migration); start from it.
-00585c10 155 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00585330/s00585330.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'ret'] vs ['ret']]
 00586410 - PARTIAL: AddUndoState 625B; only vector reset modelled, EASTL/refcount traffic omitted; Earlier, fuller draft: match/slices/s00585d40/s00585d40.cpp (left behind by the migration); start from it.
 00586700 244 PARTIAL: per-slot bit-vector reset; resize/memcpy insertion path omitted
 00586800 - PARTIAL: state serialization via cVarListSerializer stubbed; only vector normalisation modelled; Earlier, fuller draft: match/slices/s00585d40/s00585d40.cpp (left behind by the migration); start from it.
