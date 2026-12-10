@@ -976,11 +976,13 @@ struct ThumbB {
     int      r9c[2];      // +0x9c
     char     pada4[4];
     Obj79*   oa8;         // +0xa8
-    char     padac[0x14];
+    void**   mMeshBegin;  // +0xac
+    void**   mMeshEnd;    // +0xb0
+    char     padb4[0xc];
     GfxB*    oc0;         // +0xc0
     char     padc4[0x14];
     bool     bd8;         // +0xd8
-    void Fn3820(cViewer_s007b_6570* v, int* r, int a);    // 0x7b3820
+    void DrawAOMeshes(cViewer_s007b_6570* v, int* r, void* stats);    // 0x7b3820
     void Run6730(int a1, int a2, int a3, int a4);
 };
 struct ThumbC {
@@ -1480,12 +1482,26 @@ struct cTileViewer {
     void SetRaster(void*, int);                     // 007c4be0
     void Fn3c50(int);                               // 007c3c50
 };
+extern void* g_vtbl_13ebcdc[];   // 0x013ebcdc
+extern void* g_vtbl_140fef4[];   // 0x0140fef4
+extern void* g_vtbl_1453eac[];   // 0x01453eac
+extern void* g_vtbl_13ebcb8[];   // 0x013ebcb8
 struct cImageObj {
-    virtual void AddRef();
-    virtual void Release();
+    void* mpVtbl;                           // +0x00
+    volatile long mRefCount;                // +0x04
     int m08, m0c, m10;
-    char pad[0x38 - 0x14];
-    cImageObj* Ctor(int w, int h, void* pixels, unsigned id, unsigned fmt);  // 007b4e10
+    int m14;                                // +0x14
+    void* mpVtbl18;                         // +0x18
+    int mWidth;                             // +0x1c
+    int mHeight;                            // +0x20
+    int m24;                                // +0x24
+    void* mpPixels;                         // +0x28
+    int mId;                                // +0x2c
+    int mFormat;                            // +0x30
+    unsigned char mOwnsPixels;              // +0x34
+    void AddRef() { reinterpret_cast<void(__thiscall*)(cImageObj*)>((*reinterpret_cast<void***>(this))[0])(this); }
+    void Release() { reinterpret_cast<void(__thiscall*)(cImageObj*)>((*reinterpret_cast<void***>(this))[1])(this); }
+    cImageObj* Ctor(int w, int h, const void* pixels, unsigned id, unsigned fmt);  // 007b4e10
 };
 struct WStr {
     wchar_t* b; wchar_t* e; wchar_t* c;
@@ -2820,7 +2836,9 @@ struct DoneMsg_s007b_edb0 {
     void* mJob;                                                // +0x18
 };
 struct cThumbnailManager_s007b_edb0 {
-    char pad0[0x14];
+    char pad0[0x10];
+    void* mThumbRaster;                                                   // +0x10
+
     RectID_s007b_edb0 mThumbRectID;                                       // +0x14
     RectID_s007b_edb0 mBlurThumbRectID1;                                  // +0x1c
     RectID_s007b_edb0 mBlurThumbRectID2;                                  // +0x24
@@ -2840,6 +2858,8 @@ struct cThumbnailManager_s007b_edb0 {
     void SetupCSARTTs(CSARequest* req);                        // 0x007bf300
     void DispatchCaptureDone(CaptureDoneMsg* msg);             // 0x007bf720
     void SetupThumbnailRTTs(int a, char b);                    // 0x007b26a0
+    void StartViewerJob(struct ViewerSetupArg* arg);           // 0x007b7530
+    void FinishViewerJob(struct ViewerFinishArg* arg);         // 0x007b77a0
     void InitPostProcessEffect(int type, cThumbEffect_s007b_edb0* chain, bool enable, bool alt,
                                struct Vec2f v, float f);       // 0x007ba350
 };
@@ -4148,8 +4168,21 @@ void SP::cThumbnailManager::GetThumbRectID(SP::cRenderTargetRectID & out)
 }
 
 // @ 0x007b26a0
-void partial_007b26a0(void*)
-{}
+void cThumbnailManager_s007b_edb0::SetupThumbnailRTTs(int size, char blur)
+{
+    if (blur) {
+        RectID_s007b_edb0 id = mRTTMgr->AllocateRTT(size, size, 0x15, 0, -1, 0);
+        mBlurThumbRectID1 = id;
+        mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "ThumbnailBlurRTT");
+        id = mRTTMgr->AllocateRTT(size, size, 0x15, 0, -1, 0);
+        mBlurThumbRectID2 = id;
+        mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "ThumbnailBlurRTT");
+    }
+    RectID_s007b_edb0 id = mRTTMgr->AllocateRTT(size, size, 0x15, 0, -1, 0);
+    mThumbRectID = id;
+    mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "ThumbnailRTT");
+    mThumbRaster = mRTTMgr->GetRaster(mThumbRectID.mPageID, mThumbRectID.mAllocID);
+}
 
 // @ 0x007b27a0
 void W27a0::f(int a, int b, int c, int d)
@@ -4229,9 +4262,59 @@ void partial_007b31f0(void*)
 void partial_007b32e0(void*)
 {}
 
+#define PV virtual void PVCAT(pv_, __COUNTER__)();
+struct IRenderOwner {
+    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8
+    PV4 PV2 PV
+    virtual RenderLayer* GetLayer();                                     // +0x13c
+};
+#undef PV
+struct cTileRenderJob {
+    char pad0[0x10];
+    IRenderOwner* mpOwner;          // +0x10
+    RenderViewer7ac0* mpViewer;     // +0x14
+    unsigned mTileIndex;            // +0x18
+
+    void RenderTile(int p1, int p2, const RenderInfo* ri, int p4);       // 0x007b3340
+};
+
 // @ 0x007b3340
-void partial_007b3340(void*)
-{}
+void cTileRenderJob::RenderTile(int p1, int p2, const RenderInfo* ri, int p4)
+{
+    int tilesPerRow = g_sAppPropertiesRender->GetIntProperty(0x5893ee8);
+    int tileSize = g_sAppPropertiesRender->GetIntProperty(0x5893ed4);
+    const float* bg = GetVector3Value(g_sAppPropertiesRender->GetProperty(0x5d2c54b));
+    cSPVector4 color(bg[0], bg[1], bg[2], bg[3]);
+    int tileRaster[2];
+    tileRaster[0] = -1;
+    tileRaster[1] = -1;
+    GetRasterSource()->GetTargetRaster(tileRaster);
+    mpViewer->SetRaster(tileRaster, true);
+    mpViewer->SetClearColor(&color);
+    mpViewer->SetClearFlags(7);
+    RenderInfo info;
+    info.viewer = mpViewer;
+    info.a = ri->a;
+    info.b = ri->b;
+    info.c = ri->c;
+    mpOwner->GetLayer()->Render(p1, p2, &info, p4);
+    int captureRaster[2];
+    captureRaster[0] = -1;
+    captureRaster[1] = -1;
+    GetRasterSource()->GetCaptureRaster(captureRaster);
+    mpViewer->SetRaster(captureRaster, true);
+    int x, y, w, h;
+    GetRenderBlitter()->MeasureSomething(captureRaster[0], captureRaster[1], &x, &y, &w, &h);
+    unsigned row = mTileIndex / static_cast<unsigned>(tilesPerRow);
+    unsigned col = mTileIndex % static_cast<unsigned>(tilesPerRow);
+    w = tileSize;
+    h = tileSize;
+    x = col * tileSize;
+    y = row * tileSize;
+    mpViewer->SetViewportRectArgs(static_cast<unsigned short>(x), static_cast<unsigned short>(y),
+                                  static_cast<unsigned short>(w), static_cast<unsigned short>(h));
+    GetCapture()->CaptureTile(mpViewer, tileRaster, captureRaster, p4, color.w);
+}
 
 // @ 0x007b35a0
 void partial_007b35a0(void*)
@@ -4246,8 +4329,38 @@ void partial_007b3760(void*)
 {}
 
 // @ 0x007b3820
-void partial_007b3820(void*)
-{}
+void ThumbB::DrawAOMeshes(cViewer_s007b_6570* v, int* r, void* stats)
+{
+    if (mMeshBegin == mMeshEnd)
+        return;
+    g_softStateDirty |= 1;
+    g_transformType = 4;
+    g_currentTransform = g_transformBuffer;
+    _mm_store_ps(&g_transformBuffer[0], _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f));
+    _mm_store_ps(&g_transformBuffer[4], _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+    _mm_store_ps(&g_transformBuffer[8], _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+    _mm_store_ps(&g_transformBuffer[12], _mm_setzero_ps());
+    int savedBlend = GetBlendMode();
+    SetBlendMode(0x10002);
+    int savedTexStage = g_activeTexStageAO;
+    bool was4 = (g_activeBlendModeAO == 4);
+    g_renderStateDirty |= 0x10080;
+    g_activeBlendModeAO = 8;
+    g_activeTexStageAO = 0;
+    PushNullShaderData();
+    v->SetRaster(r, 1);
+    if (v->Update()) {
+        v->F3c50(7);
+        for (unsigned i = 0; i < static_cast<unsigned>(mMeshEnd - mMeshBegin); i++)
+            StreamMeshToRw(mMeshBegin[i], stats, 0, 0, 0, 0);
+        v->F3c10();
+    }
+    PopShaderData();
+    SetBlendMode(savedBlend);
+    g_renderStateDirty |= 0x10080;
+    g_activeTexStageAO = savedTexStage;
+    g_activeBlendModeAO = was4 ? 4 : 8;
+}
 
 // @ 0x007b39d0
 void W39d0::f()
@@ -4550,8 +4663,30 @@ void partial_007b4d70(void)
 {}
 
 // @ 0x007b4e10
-void partial_007b4e10(void)
-{}
+cImageObj* cImageObj::Ctor(int w, int h, const void* pixels, unsigned id, unsigned fmt)
+{
+    mpVtbl = g_vtbl_13ebcdc;
+    _InterlockedExchange(&mRefCount, 0);
+    m08 = 0;
+    m0c = 0;
+    m10 = 0;
+    m14 = 0;
+    mpVtbl18 = g_vtbl_1453eac;
+    mWidth = w;
+    mHeight = h;
+    m24 = -1;
+    mpPixels = 0;
+    unsigned size = static_cast<unsigned>(w) * static_cast<unsigned>(h) * 4;
+    mpVtbl = g_vtbl_140fef4;
+    mpVtbl18 = g_vtbl_13ebcb8;
+    void* dst = operator new(size, "Graphics", 0, 0, 0, 0);
+    mpPixels = dst;
+    memcpy(dst, pixels, size);
+    mFormat = fmt;
+    mId = id;
+    mOwnsPixels = 1;
+    return this;
+}
 
 // @ 0x007b4ee0
 void partial_007b4ee0(void)
@@ -4562,8 +4697,62 @@ void partial_007b5090(void)
 {}
 
 // @ 0x007b5320
-void partial_007b5320(void)
-{}
+void __stdcall FrameBoundingBoxPalette(const float* bounds, FitViewer* v, int target, float radiusScale, int mode,
+                                       float fov)
+{
+    if (!v)
+        return;
+    FitDevice* dev = GetApp()->GetDevice();
+    int prev = dev->GetCurrent();
+    if (!dev->Select(target))
+        return;
+    v->SetFov(fov);
+    dev->GetScene()->Attach(0, v);
+    dev->Select(prev);
+
+    XForm xf;
+    xf.flags = 0;
+    xf.rev = 0;
+    xf.pos.x = g_defaultPosX;
+    xf.pos.y = g_defaultPosY;
+    xf.pos.z = g_defaultPosZ;
+    xf.scale = 1.0f;
+    xf.m.Assign(g_identityBasis);
+    v->SetXForm(&xf);
+
+    Vector3_s007b_55f0 np = xf.pos;
+    Matrix3 m2;
+    m2.Assign(xf.m);
+    float len = sqrtf(m2.row1.x * m2.row1.x + m2.row1.y * m2.row1.y + m2.row1.z * m2.row1.z + 1e-8f);
+    float inv = 1.0f / len;
+    Vector3_s007b_55f0 dir(m2.row1.x * inv, m2.row1.y * inv, m2.row1.z * inv);
+
+    v->SetFov(fov);
+    v->SetViewAngleY(50.0f);
+    v->SetNear(0.01f);
+
+    float ex = bounds[3] - bounds[0];
+    float ey = bounds[4] - bounds[1];
+    float ez = bounds[5] - bounds[2];
+    float radius = sqrtf(ex * ex + ey * ey + ez * ez) * radiusScale;
+    float cx = (bounds[0] + bounds[3]) * 0.5f;
+    float cy = (bounds[1] + bounds[4]) * 0.5f;
+    float cz = (bounds[2] + bounds[5]) * 0.5f;
+
+    if (mode == 9) {
+        np.x = -dir.x;
+        np.y = -dir.y;
+        np.z = -dir.z;
+    } else {
+        np.x = cx - dir.x * radius;
+        np.y = cy - dir.y * radius;
+        np.z = cz - dir.z * radius;
+    }
+    xf.flags |= 4;
+    xf.rev++;
+    xf.pos = np;
+    v->ApplyXForm(&xf);
+}
 
 // @ 0x007b55f0
 void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float yaw)
@@ -4883,7 +5072,7 @@ void ThumbB::Run6730(int a1, int a2, int a3, int a4)
     GfxB* g = Gfx_67ddb0();
     Gfx_67dda0();
     if (bd8) {
-        Fn3820(viewerA, r94, a4);
+        DrawAOMeshes(viewerA, r94, reinterpret_cast<void*>(a4));
     } else {
         viewerA->SetRaster(r94, 1);
         viewerA->F3c50(7);
@@ -4891,7 +5080,7 @@ void ThumbB::Run6730(int a1, int a2, int a3, int a4)
         oa8->f79()->f3(1, a2, &ctx, a4);
     }
     if (bd8) {
-        Fn3820(viewerB, r9c, a4);
+        DrawAOMeshes(viewerB, r9c, reinterpret_cast<void*>(a4));
     } else {
         viewerB->SetRaster(r9c, 1);
         viewerB->F3c50(7);
@@ -5102,13 +5291,159 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
     vw->SetViewAngleY(fov);
 }
 
+struct ViewerHolder {                       // 0x18 bytes, "Graphics" heap
+    virtual int d0();
+    virtual int AddRef();                   // +0x04
+    virtual int Release();                  // +0x08
+    int f04;                                // +0x04
+    cImageResource image;                   // +0x08
+    IRefObj* viewer;                        // +0x0c
+    int imageId;                            // +0x10
+    int key;                                // +0x14
+    ViewerHolder() : f04(0) {
+        image.v = 0;
+        viewer = 0;
+    }
+};
+struct ViewerJobInfo : IJobBase, CVSBase {  // 0x1c bytes, "Graphics" heap
+    bool bound;                             // +0x0c
+    ShutdownViewer* viewer;                 // +0x10
+    ViewerHolder* owner;                    // +0x14
+    int arg18;                              // +0x18
+    ViewerJobInfo() { bound = false; viewer = 0; owner = 0; arg18 = 0; }
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2();
+    virtual void v3();
+    virtual int* Build(int zero, void* msg);
+    virtual void cv0();
+    void AttachViewer(ViewerHolder* holder);        // 0x007b3760
+};
+struct ViewerRenderMsg : MsgBase {          // 0x20 bytes, "Graphics" heap
+    ViewerJobInfo* job;                     // +0x08
+    int pad0c;
+    int arg10;                              // +0x10
+    int pad14;
+    int arg18;                              // +0x18
+    int pad1c;
+    ViewerRenderMsg() : arg18(0) {}
+    virtual int mv0();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct ViewerMsgBuf {
+    int a;
+    int b;
+    char flag;
+    int d, e;
+    int tag;
+    ViewerRenderMsg* msg;
+    int g, h, i, j;
+};
+struct ViewerSetupArg {
+    char pad00[8];
+    int imageId;                            // +0x08
+    int key;                                // +0x0c
+    IRefObj* srcViewer;                     // +0x10
+    int image;                              // +0x14
+    int targetId;                           // +0x18
+};
+struct ViewerFinishArg {
+    char pad00[8];
+    ViewerJobInfo* job;                     // +0x08
+    int pad0c;
+    int messageId;                          // +0x10
+};
+struct IPostSink {
+    virtual void p0();
+    virtual void p1();
+    virtual void p2();
+    virtual void p3();
+    virtual void p4();
+    virtual void Finish(int page, int alloc);   // +0x14
+};
+IPostSink* GetPostSink();                   // 0x0067dda0
+struct IMsgServer {
+    virtual void m0();
+    virtual void m1();
+    virtual void m2();
+    virtual void m3();
+    virtual void m4();
+    virtual void PostMessage(int id, void* payload, int zero);   // +0x14
+};
+IMsgServer* GetMsgServer();                 // 0x0067dcc0
+void __fastcall RefHolder_Reset(RefHolder* h);   // 0x007b64f0
+
 // @ 0x007b7530
-void partial_007b7530(void)
-{}
+void cThumbnailManager_s007b_edb0::StartViewerJob(ViewerSetupArg* arg)
+{
+    SmartP<ViewerJobInfo> job(new ("Graphics", 0, 0, 0, 0) ViewerJobInfo);
+
+    RectID_s007b_edb0 id = mRTTMgr->AllocateRTT(arg->key, arg->key, 0x15, 0, -1, 0);
+    mThumbRectID = id;
+    mRTTMgr->RegisterRTT(id.mPageID, id.mAllocID, "ThumbnailRTT");
+    mThumbRaster = mRTTMgr->GetRaster(mThumbRectID.mPageID, mThumbRectID.mAllocID);
+
+    SmartP<ViewerHolder> holder(new ("Graphics", 0, 0, 0, 0) ViewerHolder);
+    IRefObj* oldViewer = holder->viewer;
+    IRefObj* src = arg->srcViewer;
+    if (src != oldViewer) {
+        if (src)
+            src->AddRef();
+        holder->viewer = src;
+        if (oldViewer)
+            oldViewer->Release();
+    }
+    holder->image.Set(arg->image);
+    holder->imageId = arg->imageId;
+    holder->key = arg->key;
+    job->AttachViewer(holder.p);
+
+    ViewerMsgBuf mb;
+    mb.a = 1;
+    mb.b = 0;
+    mb.flag = 1;
+    mb.d = 0;
+    mb.e = 0;
+    mb.tag = 0;
+    mb.msg = 0;
+    mb.g = 0;
+    mb.h = 0;
+    mb.i = 0;
+    mb.j = 0;
+    SmartP<ViewerRenderMsg> msg(new ("Graphics", 0, 0, 0, 0) ViewerRenderMsg);
+    msg->job = job.p;
+    msg->arg10 = arg->targetId;
+    mb.flag = 0;
+    mb.msg = msg.p;
+    mb.tag = 0x7b240a0;
+    GetSink()->Post(reinterpret_cast<int>(job->Build(0, &mb)));
+}
 
 // @ 0x007b77a0
-void partial_007b77a0(void)
-{}
+void cThumbnailManager_s007b_edb0::FinishViewerJob(ViewerFinishArg* arg)
+{
+    ViewerJobInfo* job = arg->job;
+    if (job->bound) {
+        if (job->viewer) {
+            job->viewer->Destroy1();
+            ShutdownViewer* v = job->viewer;
+            if (v) {
+                v->Destroy2();
+                operator delete[](v);
+            }
+            job->viewer = 0;
+        }
+        if (job->owner)
+            RefHolder_Reset(reinterpret_cast<RefHolder*>(job->owner));
+        job->bound = false;
+    }
+    IPostSink* sink = GetPostSink();
+    if (mThumbRectID.mAllocID != -1)
+        sink->Finish(mThumbRectID.mPageID, mThumbRectID.mAllocID);
+    int id = arg->messageId;
+    GetMsgServer()->PostMessage(id, 0, 0);
+}
 
 // @ 0x007b7830
 void partial_007b7830(void)
@@ -5589,13 +5924,56 @@ int cFilterChainJob::AddFilter(IRel* p)
     return (int)mFilters.size() - 1;
 }
 
+static __forceinline void PostFilterRect(cJobPostFilter_s007b_ced0* filter, const RectID* src, const RectID* dest,
+                                         unsigned material)
+{
+    filter->Initialize(0);
+    filter->mMaterialId = material;
+    filter->mSrcRectID.mPageID = src->mPageID;
+    filter->mSrcRectID.mAllocID = src->mAllocID;
+    filter->mDestRectID.mPageID = dest->mPageID;
+    filter->mDestRectID.mAllocID = dest->mAllocID;
+}
+
 // @ 0x007b97d0
-void partial_007b97d0(void)
-{}
+void __stdcall PostFilterOnceA(const RectID* src, const RectID* dest, int stats, float strength)
+{
+    FilterPtr filter(new ("Graphics", 0, 0, 0, 0) cJobPostFilter_s007b_ced0());
+    PostFilterRect(filter.mpObject, src, dest, 0x88549f64);
+    filter.mpObject->mCustomParams[0] = Vec4_s007b_ced0(1.2f, 1.0f, strength, 1.0f);
+    filter.mpObject->mCustomParams[1] = Vec4_s007b_ced0(0.0f, 1.0f, 1.0f, 0.0f);
+    filter.mpObject->mCustomParams[3] = Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f);
+    filter.mpObject->SetClearColor(Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f));
+    cViewer_s007b_de20 viewer;
+    viewer.Init(0);
+    DrawCtx ctx;
+    ctx.viewer = reinterpret_cast<cViewer_s007b_ced0*>(&viewer);
+    ctx.a = 0;
+    ctx.b = 0;
+    ctx.c = 0;
+    filter.mpObject->Draw(0, 0, &ctx, stats);
+    viewer.Shutdown();
+    filter.mpObject->Shutdown();
+}
 
 // @ 0x007b9990
-void partial_007b9990(void)
-{}
+void __stdcall PostFilterOnceB(const RectID* src, const RectID* dest, int stats, bool clear)
+{
+    FilterPtr filter(new ("Graphics", 0, 0, 0, 0) cJobPostFilter_s007b_ced0());
+    PostFilterRect(filter.mpObject, src, dest, 0xdd6d0d15);
+    if (clear)
+        filter.mpObject->SetClearColor(Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f));
+    cViewer_s007b_de20 viewer;
+    viewer.Init(0);
+    DrawCtx ctx;
+    ctx.viewer = reinterpret_cast<cViewer_s007b_ced0*>(&viewer);
+    ctx.a = 0;
+    ctx.b = 0;
+    ctx.c = 0;
+    filter.mpObject->Draw(0, 0, &ctx, stats);
+    viewer.Shutdown();
+    filter.mpObject->Shutdown();
+}
 
 // @ 0x007b9b00
 void partial_007b9b00(void)
@@ -5635,8 +6013,24 @@ void TerrainMgr::Teardown()
 }
 
 // @ 0x007b9f30
-void partial_007b9f30(void)
-{}
+void __stdcall PostFilterOnceC(cViewer_s007b_ced0* viewer, const RectID* src, const RectID* dest, int stats,
+                               float strength)
+{
+    FilterPtr filter(new ("Graphics", 0, 0, 0, 0) cJobPostFilter_s007b_ced0());
+    PostFilterRect(filter.mpObject, src, dest, 0x88549f64);
+    filter.mpObject->mCustomParams[0] = Vec4_s007b_ced0(1.6f, 1.0f, strength, 1.0f);
+    filter.mpObject->mCustomParams[1] = Vec4_s007b_ced0(0.0f, 1.0f, 1.0f, 0.0f);
+    filter.mpObject->mCustomParams[3] = Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f);
+    filter.mpObject->SetClearColor(Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f));
+    filter.mpObject->mPreSetViewport = true;
+    DrawCtx ctx;
+    ctx.viewer = viewer;
+    ctx.a = 0;
+    ctx.b = 0;
+    ctx.c = 0;
+    filter.mpObject->Draw(0, 0, &ctx, stats);
+    filter.mpObject->Shutdown();
+}
 
 // @ 0x007ba0b0
 void partial_007ba0b0(void)
