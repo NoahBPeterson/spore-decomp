@@ -762,6 +762,9 @@ void  FUN_00d3c610();            // 0x00d3c610
 void  FUN_00d3a960();            // 0x00d3a960
 void* FUN_00d539d0();            // 0x00d539d0 cPosseSimulator::Instance
 void* FUN_0067ddc0();            // 0x0067ddc0
+extern "C" void FUN_00d3a450();  // 0x00d3a450 CreatureModeCollisionCallback
+extern void* g_167eb88;          // 0x0167eb88 collision callback slot
+extern void* g_167a690;          // 0x0167a690 city simulator singleton
 void* FUN_00401090();            // 0x00401090
 void* FUN_00cd40b0(void* oldMode, int id); // 0x00cd40b0 cTribeModeStrategy::Instance
 void  RemoveHandler(void* handler, int a, int b, int c, int d); // 0x00571db0
@@ -775,7 +778,7 @@ void FUN_00b1e500();
 namespace SP
 {
 void* EffectsManager();          // 0x0067ddd0
-void* SimTicker();               // 0x00b3d330
+void* FUN_00b3d330();            // 0x00b3d330 SimTicker
 }
 
 // @ 0x00d43a00
@@ -793,7 +796,7 @@ void TransitionStrategy::PreGameModeTransition(void* oldMode, void* newMode)
     FUN_00b3d310();
 
     if (newMode == (void*)0x1654c01) {
-        *(void**)0x0167eb88 = (void*)0x00d3a450;
+        g_167eb88 = (void*)FUN_00d3a450;
         ((TCV)VTFN(this, 0x48 / 4))(this);
         return;
     }
@@ -815,7 +818,7 @@ void TransitionStrategy::PreGameModeTransition(void* oldMode, void* newMode)
     FUN_00d3a960();
 
     cGameNounManager* nouns = SP::NounManager();
-    void* ticker = SP::SimTicker();
+    void* ticker = SP::FUN_00b3d330();
 
     if (FUN_0067ddc0() != 0) {
         void* p = FUN_0067ddc0();
@@ -932,21 +935,21 @@ void TransitionStrategy::PreGameModeTransition(void* oldMode, void* newMode)
     ((TCV)VTFN(drama, 0x20 / 4))(drama);
     ((TCVP)VTFN(ticker, 0x54 / 4))(ticker, CreatureSimulator());
 
-    void* city = *(void**)0x0167a690;
+    void* city = g_167a690;
     if (city == 0) {
         city = (void*)operator new(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (city != 0)
             ((cCitySim*)city)->FUN_00ae6a70();
-        *(void**)0x0167a690 = city;
+        g_167a690 = city;
     }
     ((cCitySim*)city)->FUN_00ae6570();
 
-    city = *(void**)0x0167a690;
+    city = g_167a690;
     if (city == 0) {
         city = (void*)operator new(0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (city != 0)
             ((cCitySim*)city)->FUN_00ae6a70();
-        *(void**)0x0167a690 = city;
+        g_167a690 = city;
     }
     ((TCVP)VTFN(ticker, 0x54 / 4))(ticker, city);
 
