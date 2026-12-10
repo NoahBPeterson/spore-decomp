@@ -7336,37 +7336,110 @@ void __cdecl SortElem16Pass(Elem16* first, Elem16* last, Elem16* end, unsigned k
     FUN_00f9f810(first, last, key);
 }
 
+extern char g_1490be8[], g_1490bd4[], g_1490bc4[], g_1490ba0[], g_1490b8c[], g_1490b80[];   // vtables, 0x01490be8 ... 0x01490b80
+extern char g_13eb938[], g_13eb394[];                                                       // base vtables 0x013eb938, 0x013eb394
+struct ModelRefVector { void DoDestroyValues(void* first, void* last); };                  // 0x005f3680
+struct DtorMember005c3dc0 { void Destroy(); };                                              // 0x005c3dc0
+struct DtorMember004b5440 { void Destroy(); };                                              // 0x004b5440
+// a heap block with a count word in front of it: eastl's "owns its storage" test
+static inline void FreeOwnedArray(void* block)
+{
+    if (block && ((int*)block)[-1] != 0)
+        EADeallocate(block);
+}
+static inline void* Slot(TerrainSphereRes* r, int off) { return *(void**)((char*)r + off); }
+static inline void ReleaseSlot(TerrainSphereRes* r, int off)
+{
+    void* o = Slot(r, off);
+    if (o)
+        ((void(__thiscall*)(void*))(*(void***)o)[1])(o);
+}
+static inline void ReleaseAtomic(void* o) { if (o) ((AtomicRef*)o)->Release(); }
+static inline void ReleaseJob(void* o) { if (o) ((cJob_s00fa_86c0*)o)->Release(); }
+
 // @ 0x00fa0780
 void TerrainSphereRes::Dtor()
 {
     char* p = (char*)this;
-    *(void**)(p + 0x00) = (void*)0x01490be8;
-    *(void**)(p + 0x04) = (void*)0x01490bd4;
-    *(void**)(p + 0x08) = (void*)0x01490bc4;
-    *(void**)(p + 0x0c) = (void*)0x01490ba0;
-    *(void**)(p + 0x10) = (void*)0x01490b8c;
-    _InterlockedDecrement((volatile long*)0x016c9e88);
-    _InterlockedExchange((volatile long*)0x016c9e5c, 0);
+    --g_TerrainSphereCount;
+    *(void**)(p + 0x00) = g_1490be8;
+    *(void**)(p + 0x04) = g_1490bd4;
+    *(void**)(p + 0x08) = g_1490bc4;
+    *(void**)(p + 0x0c) = g_1490ba0;
+    *(void**)(p + 0x10) = g_1490b8c;
+    g_pTerrainSphere = 0;
 
-    VirtualRelease(*(void**)(p + 0x28), 1, 1);
-    VirtualRelease(*(void**)(p + 0x214), 1, 1);
+    ReleaseSlot(this, 0x8e0);
+    ReleaseSlot(this, 0x8dc);
+    ReleaseSlot(this, 0x8d8);
+    ((DtorMember005c3dc0*)(p + 0x8c4))->Destroy();
+    ((DtorMember005c3dc0*)(p + 0x8b0))->Destroy();
+    ReleaseSlot(this, 0x8a0);
+    ReleaseJob(Slot(this, 0x894));
+    ReleaseAtomic(Slot(this, 0x890));
+    ReleaseAtomic(Slot(this, 0x88c));
+    ReleaseAtomic(Slot(this, 0x888));
+    ReleaseAtomic(Slot(this, 0x884));
+    ReleaseJob(Slot(this, 0x81c));
+    ((DtorMember004b5440*)(p + 0x800))->Destroy();
+    ((DtorMember004b5440*)(p + 0x7ec))->Destroy();
+    ((ModelRefVector*)(p + 0x7d8))->DoDestroyValues(Slot(this, 0x7d8), Slot(this, 0x7dc));
+    FreeOwnedArray(Slot(this, 0x7d8));
+    FreeOwnedArray(Slot(this, 0x7c4));
+    FreeOwnedArray(Slot(this, 0x7b0));
+    FreeOwnedArray(Slot(this, 0x798));
+    FreeOwnedArray(Slot(this, 0x784));
+    FreeOwnedArray(Slot(this, 0x770));
+    FreeOwnedArray(Slot(this, 0x758));
+    ReleaseAtomic(Slot(this, 0x308));
+    FreeOwnedArray(Slot(this, 0x2f4));
+    FreeOwnedArray(Slot(this, 0x2e0));
+    FreeOwnedArray(Slot(this, 0x2cc));
+    FreeOwnedArray(Slot(this, 0x2b8));
+    for (int off = 0x2a4; off >= 0x268; off -= 0x14)
+        FreeOwnedArray(Slot(this, off));
+    for (int off = 0x254; off >= 0x218; off -= 0x14)
+        FreeOwnedArray(Slot(this, off));
+    ReleaseSlot(this, 0x214);
+    if (Slot(this, 0x210)) {
+        void* sub = (char*)Slot(this, 0x210) + 8;
+        ((void(__thiscall*)(void*))(*(void***)sub)[3])(sub);
+    }
+    FreeOwnedArray(Slot(this, 0x1b8));
+    FreeOwnedArray(Slot(this, 0x1a4));
+    FreeOwnedArray(Slot(this, 0x190));
+    for (int off = 0x18c; off >= 0x178; off -= 4)
+        ReleaseAtomic(Slot(this, off));
+    for (int off = 0x174; off >= 0x160; off -= 4)
+        ReleaseAtomic(Slot(this, off));
+    for (int off = 0x15c; off >= 0x148; off -= 4)
+        ReleaseAtomic(Slot(this, off));
 
-    RelPtr(*(void**)(p + 0x2c));
-    RelPtr(*(void**)(p + 0x308));
-
-    *(void**)(p + 0x30) = (void*)0x01490b80;
-    *(void**)(p + 0x74) = (void*)0x01490b80;
-    *(void**)(p + 0xb8) = (void*)0x01490b80;
-
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x178 - i * 4));
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x190 - i * 4));
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x160 - i * 4));
-
-    *(void**)(p + 0x00) = (void*)0x013eb938;
-    *(void**)(p + 0x04) = (void*)0x013eb394;
+    *(void**)(p + 0xb8) = g_1490b80;
+    FreeOwnedArray(Slot(this, 0xe4));
+    ((TextureVec*)(p + 0xd0))->DestroyRange((void**)Slot(this, 0xd0), (void**)Slot(this, 0xd4));
+    FreeOwnedArray(Slot(this, 0xd0));
+    *(void**)(p + 0x74) = g_1490b80;
+    FreeOwnedArray(Slot(this, 0xa0));
+    ((TextureVec*)(p + 0x8c))->DestroyRange((void**)Slot(this, 0x8c), (void**)Slot(this, 0x90));
+    FreeOwnedArray(Slot(this, 0x8c));
+    *(void**)(p + 0x30) = g_1490b80;
+    FreeOwnedArray(Slot(this, 0x5c));
+    ((TextureVec*)(p + 0x48))->DestroyRange((void**)Slot(this, 0x48), (void**)Slot(this, 0x4c));
+    FreeOwnedArray(Slot(this, 0x48));
+    int* refs = (int*)Slot(this, 0x2c);
+    if (refs) {
+        int n = refs[1] - 1;
+        refs[1] = n;
+        if (n == 0) {
+            refs[1] = 1;
+            ((void(__thiscall*)(void*, int))(*(void***)refs)[0])(refs, 1);
+        }
+    }
+    ReleaseSlot(this, 0x28);
+    *(void**)(p + 0x10) = g_13eb938;
+    *(void**)(p + 0x08) = g_13eb394;
+    *(void**)(p + 0x04) = g_13eb938;
 }
 
 // @ 0x00fa0dc0
