@@ -51,10 +51,6 @@ struct cPlayerEmpire {
 };
 }
 namespace SP {
-void* __stdcall RelationshipManager(cPlayerEmpire* pA, cPlayerEmpire* pB, int c);   // 0x00b3d2c0
-}
-namespace SP {
-float __fastcall FUN_00d00a10(void* pRelationship);     // 0x00d00a10
 }
 namespace SP {
 bool __fastcall FUN_00c313c0(cPlayerEmpire* pEmpire);   // 0x00c313c0
@@ -66,13 +62,11 @@ struct cUiString {
 };
 }
 namespace SP {
-void* __cdecl FUN_00bf0f40();                            // 0x00bf0f40
 }
 namespace SP {
-int   __cdecl FUN_00bef920(void* p);                     // 0x00bef920
+int   __cdecl FUN_00bef920(int p);                     // 0x00bef920
 }
 namespace SP {
-int   __cdecl FUN_00bf1e20();                            // 0x00bf1e20
 }
 namespace SP {
 static tUiKey sSpaceKeys[3];                             // 0x016a011c
@@ -269,6 +263,7 @@ class cRelationshipManager_s00dd_2240 {
  public:
     char  FUN_00d01b50(void* a, void* b);                    // 0x00d01b50
     void* FUN_00d00a70(void* a, void* b, int c);             // 0x00d00a70
+    float FUN_00d00a10(uint32_t a, uint32_t b, int c);       // 0x00d00a10
 };
 }
 namespace SP {
@@ -1058,7 +1053,7 @@ struct IWindow_s00dd_4b20 {
     PV2_s00dd_4b20                                                            // slots 5..6
     virtual uint32_t GetID();                                      // slot 7 (+0x1c)
     PV8_s00dd_4b20 PV2_s00dd_4b20 PV_s00dd_4b20                                                     // slots 8..18
-    virtual int GetSelectionState(int arg);                        // slot 19 (+0x4c)
+    virtual int GetSelectionState();                        // slot 19 (+0x4c)
     PV2_s00dd_4b20 PV_s00dd_4b20                                                         // slots 20..22
     virtual void SetShade(uint32_t color);                         // slot 23 (+0x5c)
     PV4_s00dd_4b20 PV2_s00dd_4b20 PV_s00dd_4b20                                                     // slots 24..30
@@ -1109,11 +1104,8 @@ cPlanet* __cdecl GetActivePlanet();                                // 0x01021260
 struct cTuning {
     int GetAmountA(cEmpire* e, int x);                             // 0x01030b70
     int GetAmountB(cEmpire* e, int x);                             // 0x0102f8d0
-    int GetAmountA();                                              // 0x01030b70 (this-only form)
-    int GetAmountB();                                              // 0x0102f8d0 (this-only form)
 };
 cTuning* __cdecl SpaceEconomyTuning();                             // 0x0102f810
-cTuning* __cdecl SpaceEconomyTuning(void* economyKey, int mode);   // 0x0102f810
 struct cTokenTranslator { uint32_t pad[3]; void* mpStar; };        // +0xc
 extern cTokenTranslator* gpTokenTranslator;                        // 0x016e0d08
 struct INameLocale { string16 GetText(uint32_t id); };             // 0x005ecf80
@@ -1164,7 +1156,7 @@ struct cCommManager {
     void CloseCommEvent();                                         // 0x00aea210
     void SetupAudio();                                             // 0x00ae90d0
     cCommEvent* GetEvent();                                        // 0x00a42730
-    void FUN_00aeb720(int commContext, int id);                    // 0x00aeb720
+    void FUN_00aeb720(int id, int commContext, uint32_t a, uint32_t b, int c, int d);   // 0x00aeb720
     void ReleaseSelected(void* commEvent);                         // 0x00aea850
     void FUN_00aebcd0(int index);                                  // 0x00aebcd0
 };
@@ -1185,7 +1177,7 @@ struct cUFOSimulator {
 };
 cUFOSimulator* __cdecl GetUFOSimulator_s00dd_4b20();                          // 0x00ffbe50
 struct cAssetView {
-    void ShowRelationship(int a, int b);                           // 0x00e35290
+    void ShowRelationship(int a, int b, bool c);                   // 0x00e35290
     void HideRelationship();                                       // 0x00e352b0
 };
 struct cCivState {
@@ -1206,7 +1198,7 @@ struct cTutorialMgrRel {
 };
 cTutorialMgrRel* __cdecl TutorialManagerRel();                     // 0x010666a0
 struct cStarRecordRef {
-    int GetCommContext(uint32_t a, uint32_t b, int c, int d);      // 0x00ce6950
+    int GetCommContext();                                          // 0x00ce6950
 };
 int __cdecl GetRecorderState();                                    // 0x00435e90
 void ClearAttackRequest(void);  // 0x0102d7e0
@@ -1294,7 +1286,7 @@ tUiKey* __stdcall FUN_00dd1ce0(int mode, int variant)
 
 // @ 0x00dd1e30
 namespace SP {
-uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
+uint32_t __stdcall FUN_00dd1e30(tBanState* pState, ::cCity* pCiv)
 {
     if (pState) {
         switch (pState->mState) {
@@ -1330,9 +1322,9 @@ uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
         }
     }
 
-    int value = FUN_00bef920(FUN_00bf0f40());
+    int value = FUN_00bef920(pCiv->FUN_00bf0f40());
     if (value == 0) {
-        int sub = FUN_00bf1e20();
+        int sub = pCiv->FUN_00bf1e20();
         if (sub == 1)
             return 0xda1ea6be;
         if (sub != 2)
@@ -1341,7 +1333,7 @@ uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
     }
     if (value != 1)
         return 0x5f1d97d7;
-    int sub = FUN_00bf1e20();
+    int sub = pCiv->FUN_00bf1e20();
     if (sub != 1) {
         if (sub != 2)
             return 0xed4fdb0d;
@@ -1353,7 +1345,7 @@ uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
 
 // @ 0x00dd1f70
 namespace SP {
-void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState)
+void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState, ::cCity* pCiv)
 {
     if (pState) {
         switch (pState->mState) {
@@ -1423,9 +1415,9 @@ void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState)
         }
     }
 
-    int value = FUN_00bef920(FUN_00bf0f40());
+    int value = FUN_00bef920(pCiv->FUN_00bf0f40());
     if (value == 0) {
-        int sub = FUN_00bf1e20();
+        int sub = pCiv->FUN_00bf1e20();
         if (sub == 1) {
             pOut->mName = 0;
             pOut->mId = 0xf0329031;
@@ -1447,7 +1439,7 @@ void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState)
         pOut->mGroup = 0xb1b104;
         return;
     }
-    int sub = FUN_00bf1e20();
+    int sub = pCiv->FUN_00bf1e20();
     if (sub != 1) {
         pOut->mGroup = 0xb1b104;
         pOut->mName = 0;
@@ -1475,9 +1467,8 @@ bool cBanRelationText::GetRelationText(cPlayerEmpire* pEmpire, const wchar_t** p
         return result;
     }
     if (pEmpire != pPlayerEmpire) {
-        void* pRelationship = RelationshipManager(pEmpire, pPlayerEmpire, 0);
-        float strength = FUN_00d00a10(pRelationship);
-        if (0.0f < strength) {
+        float strength = ((cRelationshipManager_s00dd_2240*)RelationshipManager())->FUN_00d00a10(pEmpire->mEmpireId, pPlayerEmpire->mEmpireId, 0);
+        if (strength < 0.0f) {
             *pOut = mHostileText.GetText();
             return result;
         }
@@ -2884,7 +2875,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
                     cCivModeStrategy_s00dd_4b20::Get()->GetState()->mpAssetView != 0) {
                     cCivState* state = cCivModeStrategy_s00dd_4b20::Get()->GetState();
                     state->mpAssetView->ShowRelationship((int)target,
-                                                         mpOwnerWindow->GetSelectionState(0));
+                                                         mpOwnerWindow->GetSelectionState(), false);
                 }
             } else if ((uint32_t)GetCurrentGameMode() == 0x1654c05) {
                 cCommEvent* commEvent = CommManager_s00dd_4b20()->GetEvent();
@@ -2928,13 +2919,13 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         if (msg->mControlID == 0x57df5c8) {
             KillSetiEffects(0xa56f01d6, GetRecorderState());
             GetUFOSimulator_s00dd_4b20()->FUN_010019a0();
-            amount = SpaceEconomyTuning(economyKey, 0)->GetAmountA();
+            amount = SpaceEconomyTuning()->GetAmountA((cEmpire*)economyKey, 0);
             moneyWindow = mpLayout->FindWindowByID(0x66fc580, true);
             ok = FUN_00dd4950(GetActivePlanet(), &text);
         } else {
             KillSetiEffects(0xe53b6408, GetRecorderState());
             GetUFOSimulator_s00dd_4b20()->FUN_00ffd280();
-            amount = SpaceEconomyTuning(economyKey, 0)->GetAmountB();
+            amount = SpaceEconomyTuning()->GetAmountB((cEmpire*)economyKey, 0);
             moneyWindow = mpLayout->FindWindowByID(0x66fc590, true);
             ok = FUN_00dd2650(GetActivePlanet(), &text);
         }
@@ -2978,18 +2969,18 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         ClearAttackRequest();
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
-        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext(
+        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext();
+        CommManager_s00dd_4b20()->FUN_00aeb720(CommManager_s00dd_4b20()->GetEvent()->GetID(), context,
             0xc8fbf7d7, 0x2ea8fb98, 0, 0);
-        CommManager_s00dd_4b20()->FUN_00aeb720(context, CommManager_s00dd_4b20()->GetEvent()->GetID());
         CommManager_s00dd_4b20()->ReleaseSelected(commEvent);
         return true;
     }
     case 0x5e4f770: {
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
-        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext(
+        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext();
+        CommManager_s00dd_4b20()->FUN_00aeb720(CommManager_s00dd_4b20()->GetEvent()->GetID(), context,
             CommManager_s00dd_4b20()->GetEvent()->mAt38, 0xe2aec541, 0, 0);
-        CommManager_s00dd_4b20()->FUN_00aeb720(context, CommManager_s00dd_4b20()->GetEvent()->GetID());
         CommManager_s00dd_4b20()->ReleaseSelected(commEvent);
         return true;
     }
@@ -3006,9 +2997,9 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
     case 0x5e4f788: {
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
-        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext(
+        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext();
+        CommManager_s00dd_4b20()->FUN_00aeb720(CommManager_s00dd_4b20()->GetEvent()->GetID(), context,
             CommManager_s00dd_4b20()->GetEvent()->mAt38, 0x1fce3de8, 0, 0);
-        CommManager_s00dd_4b20()->FUN_00aeb720(context, CommManager_s00dd_4b20()->GetEvent()->GetID());
         CommManager_s00dd_4b20()->ReleaseSelected(commEvent);
         return true;
     }
@@ -3018,9 +3009,9 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         KillSetiEffects(0x94271b42, audio ? audio->GetPatch() : 0);
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
-        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext(
+        int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext();
+        CommManager_s00dd_4b20()->FUN_00aeb720(CommManager_s00dd_4b20()->GetEvent()->GetID(), context,
             0xc8fbf7d7, msg->mControlID == 0x5e51d28 ? 0xd38e52bf : 0xf6f6b0a5, 0, 0);
-        CommManager_s00dd_4b20()->FUN_00aeb720(context, CommManager_s00dd_4b20()->GetEvent()->GetID());
         CommManager_s00dd_4b20()->ReleaseSelected(commEvent);
         return true;
     }
