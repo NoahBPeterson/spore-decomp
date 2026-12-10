@@ -5,3 +5,4 @@
 005b2750 450 SP::cSPEditorManipulationPinning::Update: complete; frame layout (temps for quaternion/matrix copies) differs
 005b2a50 618 SP::cSPEditorManipulationPinning::DoOnMouseDown: complete; frame layout/temp order differs
 005b2d90 4185 COMPLETE SP::cSPEditorManipulationPinning::DoOnMouseMove (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast); 104/104 calls and vtable slots in identical order; frame 0x220 vs 0x1dc (stack-slot packing) and register allocation differ
+005b1cd0 250 regalloc: complete (quaternion lerp); 42 bytes smaller: retail loads both quaternions into xmm1-xmm7 up front (inlined struct copies, sub esp 0x20 frame) where ours folds the loads into the mulss operands

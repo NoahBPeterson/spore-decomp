@@ -58,5 +58,3 @@
 0058cee0 300 schedule: complete; 93 bytes smaller: retail lays out the two failure exits (HandleRects with the 0x4000000 rects, then release) as separate blocks and builds the rect copies differently. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 0058d1c0 60 regalloc: complete; 7 bytes larger, retail keeps zero in ebx for the null compares (xor ebx,ebx) where ours tests registers and saves ebp. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 0058ba60 400 schedule: complete; 31 bytes smaller (967 vs 998): retail keeps esi as this and spills the pick result through different slots, and builds the state-0/1 dispatch as sub/sub chains
-005a4990 99 regalloc: complete; 23 bytes larger: retail keeps the main-window screen rect in edi and the 0.5 constant in xmm1 across the calls (kHalf shared), reads Width() with a pre-loaded left; ours reloads and spills more
-005b1cd0 99 regalloc: complete (quaternion lerp); 42 bytes smaller: retail loads both quaternions into xmm1-xmm7 up front (inlined struct copies, sub esp 0x20 frame) where ours folds the loads into the mulss operands
