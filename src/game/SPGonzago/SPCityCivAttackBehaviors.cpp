@@ -787,7 +787,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     cTimer   mScanTimer;                  // 0xe0
 
     void UpdateWeaponData();              // 0x00d547e0
-    void Init(int arg);                   // 0x00d56630
+    void Init();                          // 0x00d56630
     void StopDefense();                   // 0x00d56870
 };
 // ---- items of slice s00d56630 end
@@ -1602,7 +1602,7 @@ bool cBehaviorSpaceTurret_s00d5_57f0::AddAgent(cInteractionAgent* pAgent)
 }
 
 // @ 0x00d56630
-void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
+void cBehaviorSpaceTurret_s00d5_6630::Init()
 {
     mLifeTimer.Restart();
     mScanTimer.Restart();
@@ -1645,7 +1645,6 @@ void cBehaviorSpaceTurret_s00d5_6630::Init(int arg)
             it.increment();
         }
     }
-    (void)arg;
 }
 
 // @ 0x00d56870
