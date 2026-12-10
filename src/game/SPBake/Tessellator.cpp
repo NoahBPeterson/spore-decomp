@@ -2,6 +2,7 @@
 // Object file: SPBake/Tessellator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 #include <string.h>
@@ -122,8 +123,6 @@ struct AudioFormat {
     char pad0[0x0C];
     f32  mfSampleRate; // +0x0C
 };
-struct PosDst_s0114_e990 { u32 pos; f32* dst; };
-PosDst_s0114_e990 InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst); // 0x0114e780
 class Resample_s0114_e990 { public:
     char pad0[0x08];
     void* mpVoice;          // +0x08
@@ -141,6 +140,7 @@ class Resample_s0114_e990 { public:
     s32  miField40;         // +0x40
     s32  miIncr16_16;       // +0x44
     s32  miAcc16_16;        // +0x48
+    char pad4c[4];          // +0x4C
     f32  mfRampPrev;        // +0x50
     f32  mfRampCur;         // +0x54
 
@@ -192,18 +192,14 @@ void Resample::SetResampleIncrement(f32 ratio)
 {
     mfRequestedRatio = ratio;
 
-    s32 inc;
-    if (ratio < 4.0f) {
-        if (0.0f < ratio)
-            inc = _mm_cvtss_si32(_mm_set_ss(ratio * 65536.0f)); // cvtss2si: round-nearest
-        else
-            inc = 0;
-    } else {
-        inc = 0x40000;
-    }
-    miIncr16_16 = inc;
+    if (ratio >= 4.0f)
+        miIncr16_16 = 0x40000;
+    else if (0.0f >= ratio)
+        miIncr16_16 = 0;
+    else
+        miIncr16_16 = SseRoundToInt(ratio * 65536.0f);
 
-    const f32 actual = (f32)inc * (1.0f / 65536.0f);
+    const f32 actual = (f32)miIncr16_16 * (1.0f / 65536.0f);
     mfActualRatio = actual;
 
     f32 latency = 1.0f / actual;
@@ -216,6 +212,8 @@ void Resample::SetResampleIncrement(f32 ratio)
 }
 }}}  // namespace rw::audio::core
 
+extern "C" const f32 g_142ea58;  // 1/65536
+
 // @ 0x0114e8f0
 namespace rw { namespace audio { namespace core {
 int ResamplePreProcess(Resample* self, AudioProcessContext* ctx, s32 a3, s32 outputSamples)
@@ -223,23 +221,23 @@ int ResamplePreProcess(Resample* self, AudioProcessContext* ctx, s32 a3, s32 out
     self->miField40 = outputSamples;
     self->miField3C = 0;
 
-    if (self->mfPrevRate >= 0.0f) {
-        f64 ratio = ((f64)self->mfPrevRate / (f64)*(f32*)(ctx->mpFormat + 0x0C)) * (f64)self->mfPitch;
+    const f32 prevRate = self->mfPrevRate;
+    if (prevRate >= 0.0f) {
+        f64 ratio = (prevRate / *(f32*)(ctx->mpFormat + 0x0C)) * self->mfPitch;
 
-        f64 diff = ratio - (f64)self->mfRequestedRatio;
-        if (diff < 0.0)
-            diff = -diff;
-        if (!((f64)1.5258789e-05f > diff)) {
+        f64 diff = fabs(ratio - self->mfRequestedRatio);
+        if (!(g_142ea58 > diff)) {
             self->miAcc16_16 = 0;
             self->SetResampleIncrement((f32)ratio);
         }
 
         ctx->mfResampleGain = self->mfActualRatio * ctx->mfResampleGain;
 
-        self->miAcc16_16 = self->miAcc16_16 & ((u8)a3 - 1);
-        s32 v = (outputSamples - 1) * self->miIncr16_16 + 0xFFFF + self->miAcc16_16;
+        s32 span = (outputSamples - 1) * self->miIncr16_16;
+        self->miAcc16_16 &= (u8)a3 - 1;
+        s32 v = span + self->miAcc16_16 + 0xFFFF;
         if (v >= 0)
-            self->miField3C = (v >> 16) + 1;
+            self->miField3C = ((u32)v >> 16) + 1;
     }
     return self->miField3C;
 }
@@ -293,7 +291,9 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
         f32* dstLast = 0;
         f32* lastDstEnd = 0;
 
-        for (u32 ch = 0; ch < channels; ++ch)
+        // each channel keeps its own (previous, current) pair of ramp samples, 8 bytes apart from +0x50
+        f32* ramp = &self->mfRampCur;
+        for (u32 ch = 0; ch < channels; ++ch, ramp += 2)
         {
             f32* src = srcBuf->mpSamples + srcBuf->muStride * ch;
             f32* dst = dstBuf->mpSamples + dstBuf->muStride * ch;
@@ -305,8 +305,8 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
 
             if (dst != dstEnd && p + 0x20000 <= 0x10000)
             {
-                const f32 prev = self->mfRampPrev;
-                const f32 cur  = self->mfRampCur;
+                const f32 prev = ramp[-1];
+                const f32 cur  = ramp[0];
                 const f32 diff = cur - prev;
                 p += 0x20000;
                 do
@@ -322,16 +322,16 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
 
             if ((s32)numSamples > 0)
             {
-                const f32 oldCur = self->mfRampCur;
+                const f32 oldCur = ramp[0];
                 if (numSamples == 1)
                 {
-                    self->mfRampPrev = oldCur;
-                    self->mfRampCur = src[0];
+                    ramp[-1] = oldCur;
+                    ramp[0] = src[0];
                 }
                 else
                 {
-                    self->mfRampPrev = src[numSamples - 2];
-                    self->mfRampCur = src[numSamples - 1];
+                    ramp[-1] = src[numSamples - 2];
+                    ramp[0] = src[numSamples - 1];
                 }
 
                 if (dst != dstEnd && p > 0xFFFF0000)
@@ -350,7 +350,7 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
                     p -= 0x10000;
                 }
 
-                PosDst_s0114_e990 r = InterpRamp(p, step, end, src, dst);
+                rw::audio::core::PosDst r = rw::audio::core::InterpRamp(p, step, end, src, dst);
                 p = r.pos;
                 dst = r.dst;
             }
@@ -364,7 +364,7 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
             acc = 0;
         self->miAcc16_16 = acc;
 
-        const s32 written = maxOut - (s32)((lastDstEnd - dstLast) >> 2);
+        const s32 written = maxOut - (s32)(lastDstEnd - dstLast);
 
         AudioChannelBuffer_s0114_e990* in = ctx->mpSrcBuffer;
         AudioChannelBuffer_s0114_e990* out = ctx->mpDstBuffer;
