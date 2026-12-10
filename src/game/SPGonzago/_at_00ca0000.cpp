@@ -8,11 +8,20 @@
 extern float kPI;                   // 0x0157D2E8
 extern float kTwoPI;                // 0x0169A3F8
 #include <math.h>
-#include "rw/math/vpu/Vector3.h"
-using rw::math::vpu::Vector3;
+#include "cSPVector3.h"
+typedef cSPVector3 Vector3;
 
 // ---- items of slice s00caded0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.y * s, a.z * s); }
+inline Vector3 Cross(const Vector3& a, const Vector3& b)
+{
+    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+inline Vector3 Normalized(const Vector3& v)
+{
+    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Vector3(v.x * inv, v.y * inv, v.z * inv);
+}
 extern float kPI;                   // 0x0157D2E8
 extern float kTwoPI;                // 0x0169A3F8
 float SignedAngle(const Vector3& from, const Vector3& to, const Vector3& axis);            // 0x006994A0
@@ -23,8 +32,8 @@ Vector3 RotateTowards(const Vector3& from, const Vector3& to, float t);         
 Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, float dt)
 {
     Vector3 result = to;
-    Vector3 axis = from.Cross(to);
-    axis = axis.Normalized();
+    Vector3 axis = Cross(from, to);
+    axis = Normalized(axis);
     float angle = fmodf(SignedAngle(from, to, axis), kTwoPI);
     if (angle > kPI)
         angle -= kTwoPI;

@@ -16,3 +16,4 @@ slices/s00dfa5c0/s00dfa5c0.cpp  ?Dtor@Vec44@@QAEXXZ  00dfb380  /O2 /MD /Gy /EHsc
 slices/s00dfa5c0/s00dfa5c0.cpp  ?FUN_b430@UI@@QAEXH@Z  00dfb430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00dfa5c0/s00dfa5c0.cpp  ?FUN_b450@UI@@QAEXXZ  00dfb450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00dfa5c0/s00dfa5c0.cpp  ?FUN_b470@UI@@QAEXH@Z  00dfb470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00dfa5c0/s00dfa5c0_lift.cpp  @FUN_00dfa5c0@12  00dfa5c0  /O2 /MD /Gy /EHsc /TP

@@ -30,6 +30,8 @@ using SP::cGameNounManager;
 using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -135,7 +137,6 @@ void  __cdecl FUN_00c8ad30(int a, int b);                             // 0x00c8a
 u32   __cdecl FUN_00c9c2b0();                                         // 0x00c9c2b0
 int   __cdecl FUN_00cb37c0();                                         // 0x00cb37c0
 void  __cdecl FUN_00434040();                                         // 0x00434040
-void* __cdecl GonzagoModelWorld();                                    // 0x00b3d520
 void  __cdecl FUN_00cb5d80(void* a, void* b);                         // 0x00cb5d80
 void  __cdecl FUN_00cb5450(void* a, void* b);                         // 0x00cb5450
 float __cdecl FUN_0104bdb0();                                         // 0x0104bdb0
@@ -1033,7 +1034,7 @@ void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
         VT_24_1(v, p);
         return v;
     }
-    void* world = GonzagoModelWorld();
+    void* world = SP::GonzagoModelWorld();
     cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, g_169aab0, 0);
     if (model)
         model->mRefCount++;

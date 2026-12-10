@@ -3,7 +3,7 @@
 #include "EA/Text/FontServer.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include <new>
-extern const char g_str_fontserver_name[];
+static const char g_str_fontserver_name[] = "EAText/FontServer";
 namespace EA { namespace Text {
 static FontServer* gpFontServer = 0;
 static FontServer* gpFontServerAllocated = 0;

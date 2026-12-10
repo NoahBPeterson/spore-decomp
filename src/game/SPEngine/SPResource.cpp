@@ -18,6 +18,7 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  EASTL_allocator_deallocate(void* p);                          // 0x00f47380
@@ -195,7 +196,7 @@ extern char  g_cachesEnd[]; // 0x1604118
 extern "C" void ea_dealloc(void*);          // 0x00f47380
 extern char g_callbackMap[];                // 0x152f79c  hash_map<unsigned, vector>
 extern void* vtbl_154df28;
-extern const char DAT_013ebc58[];   // 0x013ebc58  EASTL zone name "App"
+static const char DAT_013ebc58[] = "App";   // 0x013ebc58  EASTL zone name "App"
 extern void* vtbl_14093cc;
 extern void* vtbl_13effb8;
 extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
@@ -987,7 +988,6 @@ void FUN_006adb40()
 
 // Deleting destructor of the resource registry (0x006adbf0): the destructor clears the global registry pointer, the
 // key/resource map at +0xc is destroyed (0x6ad0f0), the base restores its vtable, then the zone object is freed.
-void RegistryZoneDelete_6adbf0(void* p);   // 0x926060
 struct RegistryMap_6adbf0 { char d[4]; ~RegistryMap_6adbf0(); };   // 0x6ad0f0
 struct RegistryBase_6adbf0 { virtual void v0(); ~RegistryBase_6adbf0() { (void)this; } };
 struct RegistryView_6adbf0 : RegistryBase_6adbf0 {
@@ -1002,7 +1002,7 @@ void* RegistryView_6adbf0::DeletingDtor(unsigned char flags)
 {
     this->~RegistryView_6adbf0();
     if (flags & 1)
-        RegistryZoneDelete_6adbf0(this);
+        EA::Trace::ZoneObject_delete(this);
     return this;
 }
 

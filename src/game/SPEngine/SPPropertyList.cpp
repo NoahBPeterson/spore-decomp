@@ -1,7 +1,6 @@
 // src/game/SPEngine/SPPropertyList.cpp
 // Object file: SPEngine/SPPropertyList.obj.
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPropertyList.h"
@@ -21,6 +20,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
@@ -42,7 +42,7 @@ void Memset32(void* dest, int value, int count);                              //
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-void* GetSaveArea(uint32_t id);                                               // 0x006b1f90 (SP::GetSaveArea)
+void* PropertyManager();                                                      // 0x0067de30
 SP::cPollinator* GetPollinator();                                             // 0x0067cb30
 
 namespace EA {
@@ -723,7 +723,7 @@ void cAssetCache::AddAsset(u64 id, const void* data)
   }
   if (asset) {
     asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
-    void* area = GetSaveArea(0x11ac19d);
+    void* area = SP_GetSaveArea(0x11ac19d);
     GetManager()->WriteResource(asset, 0, area, 0, 0);
     GetManager()->CacheResource(asset, true);
     asset->Release();
@@ -1404,7 +1404,7 @@ EA::Variant const& SP::cDirectPropertyList::GetProperty(unsigned int key) const
 {
   if (key < mNumDirectProps) {
     const_cast<EA::Variant&>(mTempDirectVariant) =
-        *((IPropertyManagerInternal*)SP::PropertyManager())->GetPropertyDef(key);
+        *((IPropertyManagerInternal*)PropertyManager())->GetPropertyDef(key);
     if (!(mTempDirectVariant.mFlags & 0x10)) {
       if (mTempDirectVariant.mTypeId == 1) {
         bool b = mDirectProps[key] != 0;
@@ -1536,7 +1536,7 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
   if (bResult && nCount < 0) {
     int key[3] = {0, 0, 0};
     bResult = EA::IO::ReadInt32(stream, key, 3, 0);
-    void* mgr = SP::PropertyManager();
+    void* mgr = PropertyManager();
     if (mParent.mpObject) {
       cPropertyList* old = mParent.mpObject;
       mParent.mpObject = 0;
@@ -1574,7 +1574,7 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
   UIntVector* v = (UIntVector*)ids;
   PairsCopyBytes(v->mpBegin, v->mpEnd, 0);
   v->mpEnd = ShrinkUIntEnd(v->mpBegin, v->mpEnd);
-  IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)SP::PropertyManager();
+  IPropertyManagerInternal* mgr = (IPropertyManagerInternal*)PropertyManager();
   for (unsigned int i = 1; i < mNumDirectProps; i++) {
     const EA::Variant* entry = mgr->GetPropertyDef(i);
     if (entry->mTypeId != 0) {

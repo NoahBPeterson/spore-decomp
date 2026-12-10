@@ -9,10 +9,8 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
-namespace SP { class cIAppSystem; }
-namespace SP {
-cIAppSystem* AppSystem();  // 0x0067dd00
-}
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gF13eb960;   // 0x013eb960
@@ -54,6 +52,7 @@ struct ColourCfg {
 extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
+void* __cdecl SP_AppSystem();                        // 0x0067dd00
 void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
 struct RefObj_s0066_bf70 {
     virtual void v0();
@@ -701,10 +700,8 @@ namespace SP {
 uint32_t __cdecl RemapTypeId(uint32_t modelType);                         // 00432F10
 }
 namespace SP {
-void __cdecl KillSetiEffects(uint32_t instanceID, uint32_t groupID);      // 00435ED0
 }
 namespace SP {
-void __cdecl PlayEditorSound(uint32_t id, uint32_t param, float value, int flags); // 00435F40
 }
 namespace SP {
 void __cdecl SetShaderParam(int index, float* value, int count);          // 00777AE0
@@ -887,7 +884,7 @@ void __fastcall FUN_0066c370(void* self)
 {
     if (*(uint8_t*)((char*)self + 0xac)) {
         *(uint8_t*)((char*)self + 0xac) = 0;
-        void* app = SP::AppSystem();
+        void* app = SP_AppSystem();
         ((FnVoidI)VT(app)[16])(app, 0);
     }
     *(uint8_t*)((char*)self + 0x9e) = 0;
@@ -1627,13 +1624,13 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                                              editorProps.AsPPTypeParam())) {
             uint32_t soundGroup = 0;
             if (GetPropertyAsKeyInstance(editorProps, 0x5d29fdd, &soundGroup)) {
-                KillSetiEffects(soundGroup, 0x5d2b737);
-                PlayEditorSound(0x5d2b737, 0xbd5385c8, 0.0f, 0);
+                RecordEvent2(soundGroup, 0x5d2b737);
+                RecordEvent4(0x5d2b737, 0xbd5385c8, 0.0f, 0);
                 if (mVerbIcons) {
                     int iconCount = mVerbIcons->GetIconCount();
                     for (int i = 0; i < iconCount; ++i) {
                         if (mVerbIcons->GetSlot(i)->GetSoundID() > 0)
-                            PlayEditorSound(0x1d6253c0, mVerbIcons->GetSlot(i)->GetSoundID(),
+                            RecordEvent4(0x1d6253c0, mVerbIcons->GetSlot(i)->GetSoundID(),
                                             mVerbIcons->GetSlot(i)->GetSize(), 0);
                     }
                 }

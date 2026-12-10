@@ -8,6 +8,9 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 #include <stdio.h>
 #include <intrin.h>
 #include <stdlib.h>
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -231,7 +234,6 @@ void* pd_new(t_class* c);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void pd_bind(void* x, t_symbol s);
 }
 }
 }
@@ -380,7 +382,6 @@ struct t_gfxstub_s00a4_b3a0 {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_vgui(unsigned int a, unsigned int b, unsigned int c);  // 0x00A671B0
 }
 }
 }

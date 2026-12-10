@@ -16,6 +16,8 @@
 #include "cSPVector3.h"
 #include <math.h>
 #include <stddef.h>
+unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
+void SetGlobalProperty(int, float);  // 0x005ca880
 
 using EA::Audio::Command;
 using EA::Messaging::Server;
@@ -61,7 +63,6 @@ void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
 Server* EA_Messaging_GetServer();                                               // 0x00883860
-uint32_t EA_Sockets_IPAddress_LookupName(const char* pName, int flags);        // 0x0094c1b0
 int     Eapd_InitSystem(void* dest, struct EapdConfig cfg);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall SystemDtor_Destroy(void*);                                   // 0x00a32550
@@ -557,7 +558,6 @@ ResourceMgrVtbl* GetResourceManager(); // 0x0067dcd0
 void FUN_00a3cdb0(); // 0x00a3cdb0
 void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
-void SetGlobalProperty(unsigned int name, float value); // 0x005ca880
 void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
 int* GetSoundHandle(unsigned int name);                 // 0x005727b0
 int  GetPlaybackHandle();                               // 0x00a34e90
@@ -2162,7 +2162,7 @@ void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
     char* colon = strchr(hostPort, ':');
     if (!colon || colon == hostPort || colon[1] == 0) return;
     FixedString str(hostPort, (int)(colon - hostPort));
-    uint32_t addr = EA_Sockets_IPAddress_LookupName(str.mpBegin, -1);
+    uint32_t addr = Sockets_LookupName(str.mpBegin, -1);
     long port = atol(colon + 1);
     struct { uint16_t family; uint16_t port; uint32_t addr; } sa;
     sa.family = 2;

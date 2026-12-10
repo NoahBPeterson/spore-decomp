@@ -1,9 +1,6 @@
 # va  diff-bytes  reason
-0095fe40 33 Window::SetArea: complete; float compare/set order differs
 0095fec0 54 Window::ResizeBy: complete; area composition order differs
 0095ff20 35 Window::MoveBy: complete; +0x60 call and SSE add schedule differ
-0095ff70 54 Window::GrowBy: complete; +0x6c call and SSE add schedule differ
-0095ffd0 35 Window::MoveBy2: complete; +0x6c call and SSE add schedule differ
 00960be0 600 geometry rect accumulation: frame size and SSE schedule differ (706 vs 830 bytes); equiv: FAIL (now testable via member Geom; output rect differs)
 00960fe0 330 TestHit: float compare and event-block layout differ (misassigned to SerUpdate slot)
 00961150 211 ScreenToWindow: manager scan / transform schedule differs

@@ -10,3 +10,4 @@ slices/s00c37a90/s00c37a90.cpp  ?ScaleForPlanetDistance@@YIMPBUcMotionFrame@@@Z 
 slices/s00c37a90/s00c37a90.cpp  ?PlanetDistanceScale@@YAMUVector3@@@Z  00c387b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c37a90/s00c37a90.cpp  ?SetupAI@cSPGameDataUFO@@QAEXXZ  00c385d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00c37a90/s00c37a90.cpp  ?PopToDestination@cSPGameDataUFO@@QAEXXZ  00c37e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00c37a90/s00c37a90_lift.cpp  @FUN_00c37a90@12  00c37a90  /O2 /MD /Gy /EHsc /TP

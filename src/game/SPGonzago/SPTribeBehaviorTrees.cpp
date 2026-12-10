@@ -40,11 +40,8 @@ using EA::UTFWin::Image;
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
-namespace SP { class cBundleManager; class cGameNounManager; }
-namespace SP {
-cBundleManager* BundleManager();  // 0x00b3d2b0
-cGameNounManager* NounManager();  // 0x00b3d300
-}
+float RandomRange(float, float);  // 0x00572a10
+int FUN_00921340(unsigned int);  // 0x00921340
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1677,7 +1674,6 @@ namespace SP {
 unsigned        RandomUint32Uniform(unsigned n);             // 0xa68fb0 (thiscall on gMathRandom)
 }
 namespace SP {
-float           RandomFloatRange(float lo, float hi);        // 0x572a10
 }
 namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
@@ -1853,11 +1849,11 @@ struct StateFlee { int32_t mMode; float mTimer; uint8_t mFlag8; };
 RelMgr_s00da_e980*   RelationshipManager();                           // 0x00b3d2c0 (cdecl)
 NounMgrX* NounManager();                                   // 0x00b3d300 (cdecl)
 void*     NounByTag(int, float);                           // 0x00b3d300 with args
+void*     FUN_00b3d2b0_s00da_e980();                                  // 0x00b3d2b0 (cdecl)
 void      FUN_00da63e0(void*, void*);                      // 0x00da63e0 (cdecl)
 float     GetPropertyT(int, int, float);                   // 0x004e1c70 (cdecl)
 Vec3*     normalized_safe(Vec3*, Vec3*);                   // 0x00449c20 (cdecl)
 Vec3*     FUN_0059aed0(Vec3*, Vec3*, Vec3*);               // 0x0059aed0 (cdecl)
-float     RandomFloatRange(float, float);                  // 0x00572a10 (cdecl)
 Vec3*     MakeRandomWorldPosition(Vec3*, void*, float, float);   // 0x00b81780
 Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
 #define RAND_1601760 ((RandObj*)0x1601760)
@@ -3740,7 +3736,6 @@ namespace SP {
 extern const float g_13ebc4c;           // 0x013ebc4c  60.0  worship stimulus value
 }
 namespace SP {
-float FUN_00572a10(float lo, float hi);                 // 0x00572a10  RandomFloatRange
 }
 namespace SP {
 void* WatchMemoryBlock(uint32_t block);                 // 0x00d999d0
@@ -4615,6 +4610,7 @@ u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-no
 float __cdecl FUN_004e1c70(u32, u32, float);             // 0x004e1c70  SP::GetPropertyT<float>
 void* __cdecl FUN_00bc30b0(void*);                       // 0x00bc30b0
 void* __cdecl FUN_00b3d2c0(void*, void*, int);           // 0x00b3d2c0  RelationshipManager
+void* __cdecl FUN_00b3d300();                            // 0x00b3d300  NounManager
 void* __cdecl FUN_00675250(u32);                         // 0x00675250  Achievements::Controller
 void* __cdecl FUN_0067cb30(u32, void*);                  // 0x0067cb30
 void* __cdecl FUN_00e398e0(u32, void*, void*);           // 0x00e398e0
@@ -5676,6 +5672,7 @@ struct IdleBlock {
 // ---- items of slice s00db86a0_b end
 
 // ---- items of slice s00d9cd90 begin (local stubs; names suffixed because the module declares the same callees with other types)
+extern "C" void* __cdecl FUN_00b3d300_s00d9_cd90(void);                       // 0x00b3d300 NounManager
 extern "C" int   __cdecl FUN_00b1f9d0_s00d9_cd90(void);                       // 0x00b1f9d0 GetPlayerEmpireOrMinus1
 extern "C" void* __cdecl FUN_00b3d2c0_s00d9_cd90(int empire);                 // 0x00b3d2c0 RelationshipManager
 extern "C" char  __cdecl FUN_00cd5550_s00d9_cd90(void* self);                 // 0x00cd5550
@@ -5972,7 +5969,6 @@ struct IdleBlock_s00db7d60 {
 // ---- items of slice s00db7d60 end
 
 // ---- items of slice s00db7fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned FUN_00921340(unsigned n);    // 0x00921340
 struct EmptyA_00db7fc0 {};
 struct EmptyB_00db7fc0 {};
 struct EmptyC_00db7fc0 {};
@@ -6118,7 +6114,7 @@ struct PickContext {
 void S_s00d9_cd90::FUN_00d9cf70()
 {
   char* self = (char*)this;
-  void* nouns = SP::NounManager();
+  void* nouns = FUN_00b3d300_s00d9_cd90();
   int empire = FUN_00b1f9d0_s00d9_cd90();
   int a = ((int (__thiscall*)(void*, int))VFn_s00d9_cd90(self, 0x4c))(self, empire);
   int rel = (int)FUN_00b3d2c0_s00d9_cd90(a);
@@ -6127,7 +6123,7 @@ void S_s00d9_cd90::FUN_00d9cf70()
   void* strat = FUN_00cd40b0_s00d9_cd90();
   char c = FUN_00cd5550_s00d9_cd90(strat);
   if (c != 0) return;
-  void* nm = SP::NounManager();
+  void* nm = FUN_00b3d300_s00d9_cd90();
   int community = (int)FUN_00bfc5f0_s00d9_cd90(nm);
   if (community == 0) return;
   int leader = (int)FUN_00c00650_s00d9_cd90((void*)community);
@@ -8893,7 +8889,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
             bGoalFar = d * d < dx * dx + dy * dy + dz * dz;
         }
         if (!bGoalFar) {
-            float r = -(RandomFloatRange(0.0f, 1.0f) + radius);
+            float r = -(RandomRange(0.0f, 1.0f) + radius);
             const Vec3_s00da_cd40* facing = c->mLoco.GetFacing();
             Vec3_s00da_cd40 off(facing->x * r, facing->y * r, facing->z * r);
             const Vec3_s00da_cd40* p = c->mLoco.GetPosition();
@@ -9082,7 +9078,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
             switch (st->mState) {
             case 0: {
                 c->FUN_00c0d0c0(6, 1);
-                float height = c->mLoco.GetSpeed() * FUN_00572a10(1.0f, g_1486114)
+                float height = c->mLoco.GetSpeed() * RandomRange(1.0f, g_1486114)
                                + tgt->mLoco.GetSpeed();
                 float dist = c->mLoco.GetDistance();
                 c->MoveToPointAtSpeed(2, &st->mPos, dist, height + dist);
@@ -9101,7 +9097,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
             case 2:
                 if (c->AnimationFinished(st->mHandle)) {
                     st->mState = 1;
-                    st->mfTimer = FUN_00572a10(1.0f, g_1470f1c_s00da_dce0);
+                    st->mfTimer = RandomRange(1.0f, g_1470f1c_s00da_dce0);
                 }
                 break;
             default:
@@ -9613,7 +9609,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
             Vec3 nrm;
             normalized_safe(&nrm, &dir);
 
-            float ang = RandomFloatRange(-1.4f, 1.4f);
+            float ang = RandomRange(-1.4f, 1.4f);
             Vec3 axis;
             normalized_safe(&axis, pSelfPos);
 
@@ -9640,9 +9636,9 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
 
         void* cont = self->m34.FUN_00cee330();
         if (cont != 0) {
-            Container* g = (Container*)SP::BundleManager();
+            Container* g = (Container*)FUN_00b3d2b0_s00da_e980();
             void* holder = g->getContainer();
-            Container* g2 = (Container*)SP::BundleManager();
+            Container* g2 = (Container*)FUN_00b3d2b0_s00da_e980();
             g2->FUN_00ac7de0(cont, holder);
         }
         a5->mMode = 1;
@@ -12158,7 +12154,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
                     {
                         int   relv = -1;
                         u32   u20  = ((FnU0)(*(void***)tribe_)[0x4c / 4])(tribe_);
-                        void* pt   = ((ObjV*)SP::NounManager())->FUN_00bfc5f0();
+                        void* pt   = ((ObjV*)FUN_00b3d300())->FUN_00bfc5f0();
 
                         if (pt != 0 && pt != tribe_)
                         {
@@ -12400,7 +12396,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
 
                 {   // relationship class towards the player tribe
                     u32   tid = ((FnU0)(*(void***)tribe)[0x4c / 4])(tribe);
-                    void* pt  = ((ObjV*)SP::NounManager())->FUN_00bfc5f0();
+                    void* pt  = ((ObjV*)FUN_00b3d300())->FUN_00bfc5f0();
 
                     if (pt != 0 && pt != (void*)tribe)
                     {
@@ -13480,7 +13476,7 @@ float FUN_00dba2f0(Creature_s00da_a530* owner, void* unused2, void* unused3, voi
     if (!loco->v48())
         return 0.0f;
 
-    cNounDirectory* nouns = (cNounDirectory*)SP::NounManager();
+    cNounDirectory* nouns = (cNounDirectory*)FUN_00b3d300();
     GameObjectRef* data = nouns->FUN_00b21340(g_00cd7d10, g_00d3d420, g_00ae72d0, g_00b1e500, (void*)0x18c6de8);
     PointerList* objects = &data->mObjects;
     if (objects->mpBegin == objects->mpEnd)

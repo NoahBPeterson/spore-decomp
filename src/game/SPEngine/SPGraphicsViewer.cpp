@@ -20,6 +20,8 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using SP::cViewer;
 using SP::cShaderDataRenderType;
@@ -30,23 +32,21 @@ using rw::graphics::Camera;
 // unnamed retail callees and globals (address in the comment)
 extern float g_tanScaleA;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
-extern float g_defaultLod;                   // 0x0010000f
+static const float g_defaultLod = 10000.0f;                   // 0x0010000f
 extern void g_UpdateTransforms_body();       // 0x007c4940 body
 extern void* DefaultCameraInit_00761380();   // 0x00761380
 extern float g_identityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
 extern void* g_defaultZBufferRaster;         // 0x015d083c
-extern float g_tanScaleB;                    // 0x01401c04
+static const float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
 extern float g_aspectEps;                    // 0x0153c98c
 extern float g_defaultFov;                   // 0x01410350
 extern uint8_t g_forceAspect;                // 0x0153c988
 
 extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 extern "C" float tanf(float);
-extern "C" void  DrawShader(int cmd, void* data, bool changed);           // 0x00777ae0
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
-extern "C" void* EASTL_Allocate(void* pAllocator, uint32_t size, uint32_t alignment, int flags); // 0x0042dee0
 extern "C" void  _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -732,7 +732,7 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
     }
     mShaderDataRT->mRenderType = (unsigned int)mRenderType;
     mShaderDataRT->mVariantType = (uint8_t)mRenderTypeVariation;
-    DrawShader(0x201, mShaderDataRT, changed);
+    FUN_00777ae0(0x201, mShaderDataRT, changed);
     return true;
 }
 

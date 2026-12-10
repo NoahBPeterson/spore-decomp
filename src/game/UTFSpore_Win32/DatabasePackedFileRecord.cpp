@@ -12,12 +12,12 @@
 #include "EA/ResourceMan/PFIndexModifiable.h"
 #include "EA/ResourceMan/PFRecordInfo.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
+namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
-extern "C" void* __cdecl ZoneObject_delete(void* p);                          // 0x00926060
 extern char vtbl_ZoneObject_PFRecordRead[];   // 0x013effa8
 extern char vtbl_ZoneObject_PFRecordWrite[];  // 0x013effb8
 extern char vtbl_PFRecordRead_base[];         // 0x0140a2e0
@@ -282,7 +282,7 @@ void* PFRecordReadImpl::Destroy(unsigned flags)
     this->mVtblIStream = vtbl_IStream_default;
     this->mVtblRecord = vtbl_ZoneObject_PFRecordWrite;
     if (flags & 1)
-        ZoneObject_delete(this);
+        EA::Trace::ZoneObject_delete(this);
     return this;
 }
 

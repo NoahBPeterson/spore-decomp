@@ -19,7 +19,6 @@ extern "C" int   __cdecl SSL_accept(void* ssl);                            // 0x
 extern "C" int   __cdecl SSL_connect(void* ssl);                           // 0x0117CE30
 extern "C" void  __cdecl SSL_free(void* ssl);                              // 0x0117C790
 extern "C" int   __cdecl SSL_set_bio(void* ssl, void* rbio, void* wbio);   // 0x0117B350
-extern "C" int   __cdecl Fn0117c8f0(void* ssl);                            // 0x0117C8F0
 extern "C" void* __cdecl Fn0117c440(void* ctx);                            // 0x0117C440
 extern "C" int   __cdecl Fn0117b410(void* ssl, void* buf, int n);          // 0x0117B410
 extern "C" int   __cdecl Fn0117b4a0(void* ssl, void* buf, int n);          // 0x0117B4A0
@@ -27,6 +26,8 @@ extern "C" int   __cdecl Fn0117ccd0(void* ssl, int n);                     // 0x
 extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
 extern "C" void* __fastcall Fn00ff0420(void* p);                           // 0x00FF0420
 #include <intrin.h>
+struct SSL;
+int SSL_accept(SSL*);  // 0x0117c8f0
 using EA::Allocator::ICoreAllocator;
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
 
@@ -262,7 +263,7 @@ bool EA::Sockets::Socket::Shutdown(EA::Sockets::ShutdownMode v)
 void __fastcall Fn00950350(void* self)
 {
     if (I32(self, 0x90) == 2)
-        Fn0117c8f0(PTR(self, 0x88));
+        SSL_accept(PTR(self, 0x88));
     else
         Fn0117c440(PTR(self, 0x88));
     if (I32(self, 0x8c) != 0)
@@ -290,7 +291,7 @@ char Sock::Accept(int a, int b, int c)
             }
         }
         if (!ok) {
-        Fn0117c8f0(PTR(self, 0x10));
+        SSL_accept(PTR(self, 0x10));
         char* b2 = B(self) - 0x78;
         I32(b2, 0x7c) = 4;
         ((Ext_s0094_fb80*)b2)->d470(2);
@@ -552,7 +553,7 @@ char Sock::DoPostConnectionCheck(char* out, int a)
             }
         }
         if (!ok) {
-            Fn0117c8f0(PTR(self, 0x10));
+            SSL_accept(PTR(self, 0x10));
             char* b2 = B(self) - 0x78;
             I32(b2, 0x7c) = 4;
             ((Ext_s0094_fb80*)b2)->d470(2);

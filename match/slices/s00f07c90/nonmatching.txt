@@ -11,13 +11,11 @@
 # where they were re-run.
 00f07e10  170  complete; original passes the game-state in ESI (custom/LTCG ABI), ours via the first stack arg; difftest UNSUPPORTED (entry ECX)
 00f07e90  158  complete; thiscall (window in ECX) in the original; difftest UNSUPPORTED (entry ECX)
-00f07f50  116  complete; original takes the counter in EAX and the panel in ECX (thiscall+register); difftest UNSUPPORTED (entry EAX) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, ret#2 eax, ret#2 edi]
 00f07fd0  726  complete; 5 callee-saved regs vs 4, loop/branch layout and FindWindowByID site differ; difftest UNSUPPORTED (unresolved Layout/Animator/wcscspn references)
 00f08350  323  regalloc: (2026-11-30) x87 reciprocal-sqrt normalisation is right (libm sqrt is inlined at /fp:fast); what still differs is which value is in which register and the schedule of the fill loop (`b->GetArea()[i]` re-read per use tried, same). Original passes the game-state in ESI; difftest UNSUPPORTED (entry ESI)
 00f084b0  138  regalloc: (2026-11-30) retail evaluates `slots` first and keeps `a` in ebx, `counter`/`day` in esi and `counterDay` in edi; ours picks other registers. dayNo/slots ordering, `% 1000`, char* arithmetic and casts all tried (best sizes 150-155 vs retail 151). difftest PASS 100% coverage
 00f08550   23  complete; only the two arg->pointer add/lea orderings differ; difftest WEAK 100% coverage (104 valid inputs)
 00f085b0  113  complete; reg alloc (ebx vs ebp for the counter) differs; difftest FAIL 1/211 on the incidental EAX (undefined upper byte propagated from a bool return)
 00f086d0  225  complete; nested-loop layout + idiv vs magic multiply; difftest FAIL on the incidental EAX return chain
-00f08750  239  complete; list iteration and reg alloc differ
 00f089a0  407  complete; cursor-drag maths and reg alloc differ; difftest UNSUPPORTED (import GetCursorPos)
 00f08b70  128  complete; reg alloc + branch layout differ; difftest UNSUPPORTED (0 valid inputs)

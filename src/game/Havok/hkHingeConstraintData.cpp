@@ -823,7 +823,6 @@ public:
     virtual void  deallocateChunk(void* p, int nbytes, int cl);       // 5
     static hkMemory_s0109_8200* s_instance;                                      // 0x016e4178
 };
-hkMemory_s0109_8200* hkMemory_s0109_8200::s_instance;
 extern hkVector4_s0109_8200 g_hkVector4Zero;              // 0x016e42d0 (created by the hkBoxMotion ctor call)
 extern hkQuaternion g_hkQuaternionIdentity;    // 0x015b9b50
 class hkString

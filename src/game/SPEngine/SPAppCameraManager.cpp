@@ -12,6 +12,7 @@
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
@@ -154,13 +155,12 @@ struct HMap {
 struct HMapHolder { int pad; HMap m; };
 extern HMapHolder gTable;
 int FUN_007625d0(const char*);
-unsigned FNV1_String8(const char*, unsigned, int);
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c3af0
 int FUN_007c3af0(const char* name)
 {
-    unsigned h = FNV1_String8(name, 0x811c9dc5, 2);
+    unsigned h = EA::Hash::FNV1_String8(name, 0x811c9dc5, 2);
     HIter it = gTable.m.find(h);
     int v;
     if (it.node == gTable.m.mpBucketArray[gTable.m.mnBucketCount] || (v = it.node->value) == 0) {

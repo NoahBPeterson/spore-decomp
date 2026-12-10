@@ -29,6 +29,8 @@
 #include "SP/cStringTokenTranslator.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
+void UpdateMouseFocus(int);  // 0x00804f50
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cSPEditorNaming;
 
 // ---- items of slice s006354c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -148,7 +150,6 @@ struct Stopwatch_s0063_54c0 {
 };
 }
 namespace SPUIHelpers {
-void UpdateMouseFocus(bool b);                                                             // 0x00804F50
 }
 namespace SPUIHelpers {
 void AutoSizeWindowForText(IWindow* w, bool a, bool b);                                    // 0x00806E40
@@ -427,7 +428,6 @@ namespace Audio {
 }
 }
 int GetRecorderState();                                       // 0x00435E90 (out-of-line copy of the inline below)
-void PlayUISound(uint32_t soundID, int state);                // 0x00435ED0 (cdecl)
 static inline int GetAudioState()
 {
     IAudioSystem* sys = EA::Audio::GetSystemAT();
@@ -1417,7 +1417,7 @@ void SP::cSPPlayModeUI_s0063_54c0::SetEnableNewCreatureButton(bool b)
 // @ 0x00635600
 void SP::cSPPlayModeUI_s0063_54c0::SetEnableTakePictureButton(bool b)
 {
-    SET_ENABLE_BODY(0x3a8ede4, SPUIHelpers::UpdateMouseFocus(true);)
+    SET_ENABLE_BODY(0x3a8ede4, UpdateMouseFocus(true);)
 }
 
 // @ 0x00635680
@@ -1782,7 +1782,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         mpPlayMode->FUN_006284b0(0);
         return true;
     case 0x3e44efc:
-        PlayUISound(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         mpPlayMode->ToggleBaby(0);
         return true;
     case 0x3e41e20:
@@ -1790,7 +1790,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         return true;
 
     case 0x3f43834:
-        PlayUISound(0x957c48e7, GetRecorderState());
+        RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x3e831e4));
         HideWindow(FindPlayModeUIWindow(0x44594d8));
         HideWindow(FindPlayModeUIWindow(0x445a468));
@@ -1819,7 +1819,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x3e99d88: case 0x3e99d8c: case 0x3e99d90: case 0x3e99d94: case 0x3e99de4: case 0x3e99e98:
     case 0x3fc42e4: case 0x3fc4300: case 0x3fc4304: case 0x3fc4310: case 0x3fc4314: case 0x3fc431c:
     case 0x3fc4334: case 0x3fc433c: case 0x3fc4344: case 0x3fc4350: case 0x3fc4358: case 0x3fc435c:
-        PlayUISound(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         mpPlayMode->HandleCommand(msg->mCommandID);
         SP::MessageServer()->PostMSG(0x52f180, 0x1b, 0);
         return false;
@@ -1832,7 +1832,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         return true;
 
     case 0x44593d0:
-        PlayUISound(0x957c48e7, GetRecorderState());
+        RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x44594d8));
         HideWindow(FindPlayModeUIWindow(0x3e831e4));
         SetAnimButtonsEnabled(false);
@@ -1854,7 +1854,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         return true;
 
     case 0x445a418:
-        PlayUISound(0x957c48e7, GetRecorderState());
+        RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x445a468));
         HideWindow(FindPlayModeUIWindow(0x44594d8));
         HideWindow(FindPlayModeUIWindow(0x3e831e4));
@@ -1879,12 +1879,12 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         return true;
 
     case 0x445d380:
-        PlayUISound(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         mpPlayMode->ToggleBaby(1);
         return true;
 
     case 0x445ea50:
-        PlayUISound(0x957c48e7, GetRecorderState());
+        RecordEvent2(0x957c48e7, GetRecorderState());
         ToggleWindowVisible(FindPlayModeUIWindow(0x445ea18));
         mpPlayMode->GetPhotoMode()->FUN_0063ece0(0);
         if (IsUIGroupEnabled(0x445ea18)) {
@@ -1917,14 +1917,14 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         return true;
 
     case 0x445d3c0:
-        PlayUISound(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         mpPlayMode->ToggleBaby(2);
         return true;
 
     case 0x44782a8:
         if (!(mpEditor->mpEditorUI->FindWindowByID(0x3f67620)->GetFlags() & 1)
             && !mpPlayMode->GetPhotoMode()->IsPhotosWriting(false)) {
-            PlayUISound(0xf515d2c3, GetRecorderState());
+            RecordEvent2(0xf515d2c3, GetRecorderState());
             mpEditor->mpEditorUI->DoSaveAndExit();
         }
         return true;
@@ -1932,13 +1932,13 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x44dcbc8:
         if (!(mpEditor->mpEditorUI->FindWindowByID(0x3f67620)->GetFlags() & 1)
             && !mpPlayMode->GetPhotoMode()->IsPhotosWriting(true)) {
-            PlayUISound(0xa03e74b2, GetRecorderState());
+            RecordEvent2(0xa03e74b2, GetRecorderState());
             mpEditor->mpEditorUI->SetMode103();
         }
         return true;
 
     case 0x4615580:
-        PlayUISound(0x9f4d9496, GetRecorderState());
+        RecordEvent2(0x9f4d9496, GetRecorderState());
         mpEditor->ShowTutorial();
         return true;
 
@@ -1965,7 +1965,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
     case 0x5652348: case 0x5665f58: case 0x56be960: case 0x58b74e8: case 0x5adbea8: case 0x5b02188:
     case 0x5b5bd80: case 0x5b5ef51: case 0x5b5ef52: case 0x5b5ef53: case 0x5baefc8:
     case 0x7034070: case 0x7034071:
-        PlayUISound(0xa03e74b2, GetAudioState());
+        RecordEvent2(0xa03e74b2, GetAudioState());
         // fall through
     case 0x44eec00:
         mpPlayMode->HandleCommand(msg->mCommandID);

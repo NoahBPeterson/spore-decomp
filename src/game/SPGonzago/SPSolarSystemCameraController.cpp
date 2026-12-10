@@ -22,6 +22,7 @@ extern "C" char g_13ec458[];
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+bool FUN_010423d0();  // 0x010423d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -962,7 +963,6 @@ void* __cdecl FUN_00b3d4d0();                        // GetTriggerMgr
 unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 unsigned char __cdecl FUN_01042450();                // 0x01042450
-unsigned char __cdecl FUN_010423d0();                // 0x010423d0
 void  __cdecl FUN_01042480(float*, float*);          // 0x01042480
 float __cdecl FUN_00c375d0(float*);                  // 0x00c375d0
 float* __cdecl FUN_0105c3d0(void*, void*, float);    // 0x0105c3d0

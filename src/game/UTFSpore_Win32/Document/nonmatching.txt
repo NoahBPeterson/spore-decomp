@@ -1,5 +1,4 @@
 # <va>  <diff-bytes>  <reason>
-008e2650 161 the two interned-string results land in ebx/ebp swapped vs original flags: /O2 /MD /Gy /EHsc /TP
 008e26e0 170 parameter register assignment (s->edi, len->ebx) swapped vs original; difftest PASS (214 valid, 85.7% cov) after annotating SA::AllocateNewBlock 0x928ba0 and the DNodeA ctor 0x8e55d0 flags: /O2 /MD /Gy /EHsc /TP
 008e2770 167 parameter register assignment (s->edi, len->ebx) swapped vs original flags: /O2 /MD /Gy /EHsc /TP
 008e2810 57 inline wcscmp expansion differs (no CRT call in original) flags: /O2 /MD /Gy /EHsc /TP

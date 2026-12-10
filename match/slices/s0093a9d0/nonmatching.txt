@@ -3,5 +3,4 @@
 0093b0a0  146  complete: StreamBuffer::SetPosition, GetSize slot and branch layout differ
 0093b140  416  complete: StreamBuffer::Read, buffer-management schedule differs; equivalence FAIL on ecx (original push/pop ecx scratch slot)
 0093b3c0  108  complete: SetStream, refcount/field ordering differs
-0093b820  129  complete: WriteEncoded, ConvertEncoding loop schedule differs
 0093b9a0  41   complete: FixedMemoryStream::Read, unsigned test/cmov differs

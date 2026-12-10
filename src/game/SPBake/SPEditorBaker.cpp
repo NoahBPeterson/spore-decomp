@@ -2,7 +2,6 @@
 // Object file: SPBake/SPEditorBaker.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/SlotMessage.h"
@@ -45,6 +44,16 @@ extern bool gbLoadExtraResources;  // 0x015D115C
 #include "rw/graphics/EmbeddedState.h"
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
+namespace EA { namespace IO { namespace File { bool SetAttributes(wchar_t const*, int, bool); } } }  // 0x009320a0
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
+namespace EA { namespace IO { namespace File { bool Copy(wchar_t const*, wchar_t const*, bool); } } }  // 0x00932030
+unsigned int GetTypeForCategory(unsigned int, unsigned char);  // 0x004bbd20
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+void FUN_006b4840();  // 0x006b4840
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 using EA::ResourceMan::Resource;
 using EA::IO::FileStream;
 #pragma intrinsic(memcmp)
@@ -895,7 +904,6 @@ virtual void _v13();
                        uint32_t f, int mode, void* g, void* h, void* i);   // +0x38
 };
 extern IPropHost* g_pApp;                                 // 0x015FD918
-void  __cdecl Unk777ae0(int a, int b, int c);             // @ 0x00777AE0
 void* __cdecl GetUnk67dd60();                             // @ 0x0067DD60
 ISettings*    __cdecl GetSettings();                      // @ 0x0067DD40
 IBuilder*     __cdecl GetBuilder();                       // @ 0x0067DDB0
@@ -1045,8 +1053,7 @@ void* operator new[](unsigned int size, const char* pName, int flags, unsigned i
                      const char* pFile, int line);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                    const char* pFile, int line);
-unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);
-inline unsigned int HashString(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
+inline unsigned int HashString(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 template <class T> struct intrusive_ptr_s0040_3af0 {
     T* mpObject;
     intrusive_ptr_s0040_3af0() : mpObject(0) {}
@@ -1539,8 +1546,6 @@ IMessageManager_s0040_4660* MessageManager_s0040_4660();       // 0x0067dcc0
 IRenderManager* RenderManager();         // 0x0067dda0
 IBaker* Baker();                         // 0x00401010
 void ResourceKeyFromString(ResourceKey_s0040_4660* pKey, const char* str, uint32_t defaultType, uint32_t defaultGroup);  // 0x0068d5a0
-uint32_t GetTypeForCategory(uint32_t category, int);  // 0x004bbd20
-bool IsBakeableType(uint32_t typeID, int);           // 0x004bbe20
 void GetDisplayName(const ResourceKey_s0040_4660& key, string16& name, int);  // 0x00b1e4d0
 void DescribeBlocks(int group, int instance);  // 0x0041c1d0
 namespace ArgScript {
@@ -3234,8 +3239,6 @@ struct Entry_s0041_45c0 : DefaultRefCounted_s0041_45c0 {   // 0x84 bytes
     Entry_s0041_45c0();
 };
 unsigned int SetKeyType(ResourceKey_s0041_45c0* k, int a, int b);         // 0x68c6d0
-unsigned int HashName(int v);                                  // 0x4bb860
-unsigned int ResolveName(int v);                               // 0x432f10
 bool GetArrayImpl(IPropList_s0041_45c0* l, unsigned int id, int* count, int** arr);   // 0x6a0840
 struct SlotTail { int a; int b; ip<IRefCounted_s0041_45c0> cb; SlotTail(ip<Entry_s0041_45c0>* pe); };
 struct Slot_s0041_45c0 {  // 0x24 bytes
@@ -3722,7 +3725,6 @@ struct IWindow {
     virtual void v12();
     virtual bool Contains(ResourceKey_s0041_7600* key, int a, int b, int c, int d, int e);   // +0x34
 };
-void SyncState();                                            // 0x006b4840
 void* LookupName(uint32_t nameAddr);                         // 0x006b1f90
 IWindow* FindWindow(void* name);                             // 0x00422950
 struct HitEntry { uint32_t a, b, c; };
@@ -4216,7 +4218,6 @@ struct KeyPair_s0041_86c0 {
     uint16_t a, b;
     KeyPair_s0041_86c0() : id(0x2ea8fb98), a(0), b(4) {}
 };
-int ConvertValue(uint32_t v);  // 0x004BB860
 struct Elem8C { uint32_t pad[35]; };
 struct Vec8C {
     Elem8C* mpBegin;
@@ -4550,7 +4551,7 @@ bool  CollectAndDestroy(IRecordCounted* rec, MemoryStream* ms);   // 0x0041aa40 
 // ---- items of slice s0041c1d0 end
 
 // ---- items of slice s00407280 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_GraphicsTag[];
+static const char g_GraphicsTag[] = "Graphics";
 struct ResourceKey_s0040_7280 { uint32_t instance, type, group; };
 struct IRefCounted_s0040_7280 {
     virtual void AddRef();
@@ -5127,7 +5128,7 @@ public:
 // ---- items of slice s004063d0 end
 
 // ---- items of slice s0040aeb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kEditorAllocName[];   // 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 extern const float kPartYaw;            // 0x015d1318
 struct Vector3_s0040_aeb0 { float x, y, z; };
 struct Matrix3_s0040_aeb0 { float m[9]; };
@@ -5445,7 +5446,7 @@ void  __cdecl FUN_007387f0(int key);                                 // 0x007387
 bool  __cdecl FUN_00756860(void* entry, PartManager* mgr, PartModel* model, void* instance);
 void  __cdecl FUN_00401990(void* ability);                            // 0x00401990
 int   __cdecl FUN_0071ddc0(void* ability, int a, int b, int c, int d); // 0x0071ddc0
-uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 (FNVHash)
+void* __cdecl FUN_0067dd70();                                         // 0x0067dd70 (MaterialManager)
 int   __cdecl FUN_0077d710(int tagEntry);                             // 0x0077d710
 ResourceManager_s0040_aeb0* __cdecl FUN_0067dd60();                              // 0x0067dd60
 void  __cdecl FUN_006c1ae0(void* baker, void* param);                 // 0x006c1ae0
@@ -6228,9 +6229,6 @@ Manager_s0041_7210* GetManager_s0041_7210();                                    
 int __cdecl swprintf_like(void* dst, const wchar_t* fmt, ...); // 0x004c0530
 void __cdecl CreateDirs(wchar_t* path);                     // 0x00932960
 Handler* __cdecl LookupHandler(int id);                     // 0x00422950
-bool __cdecl FileExists(wchar_t* path);                     // 0x00931fa0
-void __cdecl SetFileAttr(wchar_t* path, int a, int b);      // 0x009320a0
-void __cdecl CopyFileTo(const wchar_t* src, wchar_t* dst, int overwrite); // 0x00932030
 void __cdecl RunProcess(const wchar_t* exe, const wchar_t* verb, const wchar_t* args, int wait); // 0x006bb4b0
 void __cdecl RunProcess(const wchar_t* exe, const wchar_t* a, const wchar_t* b, const wchar_t* c, int wait); // 0x006bb4b0
 struct WStringOps {
@@ -8223,7 +8221,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
             streamA.Init((char*)ability + 8 + streamIdxA * 0x20 + 0x10);
             streamB.Init((char*)ability + 8 + streamIdxB * 0x20 + 0x10);
 
-            MaterialManager* materialMgr = (MaterialManager*)SP::MaterialManager();
+            MaterialManager* materialMgr = (MaterialManager*)FUN_0067dd70();
             PairMap* pairMap = (PairMap*)((char*)mEntries.mpEnd - 0x18);
 
             for (int i = 0; i < (int)streamA.mCount; i++) {
@@ -8348,7 +8346,7 @@ void Editor_s0040_aeb0::ProcessCurrentPart(void* arg)
                         bool have = (res != 0) &&
                                     (((*(uint8_t*)((char*)res + 4)) & 4) == 0);
                         if (!have) {
-                            key.mName = FNV1_String8("black", 0x811c9dc5, 1);
+                            key.mName = EA::Hash::FNV1_String8("black", 0x811c9dc5, 1);
                             resMgr = FUN_0067dd60();
                             RefCounted_s0040_aeb0* other = (RefCounted_s0040_aeb0*)resMgr->Create(
                                 key.mName, key.mType, key.mFlags, 0);
@@ -9602,7 +9600,7 @@ bool PaletteEditor::SetItem(Item_s0041_45c0* n)
 bool PaletteEditor::AddEntry(DefRef* src, ExtraInfo* extra, IRefCounted_s0041_45c0* cb)
 {
     ResourceKey_s0041_45c0 objKey = src->GetDef()->key;
-    objKey.typeID = HashName(src->GetDef()->tail.nameHash);
+    objKey.typeID = FUN_004bb860(src->GetDef()->tail.nameHash);
     int editSize = 0x200;
     int seq = -1;
     bool enableAll = true;
@@ -9639,7 +9637,7 @@ bool PaletteEditor::AddEntry(DefRef* src, ExtraInfo* extra, IRefCounted_s0041_45
             self->ids2[i] = rank->ids2[i];
         }
         ip<IPropList_s0041_45c0> otherList;
-        if (PropManager_s0041_45c0()->GetPropertyList(ResolveName(rank->nameHash), g_015d13e8, otherList.AsOutParam())) {
+        if (PropManager_s0041_45c0()->GetPropertyList(SP::Editor::GetConfigFromModelType(rank->nameHash), g_015d13e8, otherList.AsOutParam())) {
             PropArray a2;
             if (GetArrayImpl(otherList.get(), 0x5e68c2e, &a2.count, &a2.data)) {
                 for (int jj = 0; jj < 3 && jj < a2.count; jj++) {
@@ -10207,16 +10205,16 @@ void __cdecl ExportResources(KeyVec_s0041_7210* keys, const wchar_t* dir, const 
             RunProcess(L"p4.exe", L"edit", q.Data(), 0);
             WString_Free(&q);
         }
-        if (FileExists(path.Data()))
-            SetFileAttr(path.Data(), 2, 1);
-        CopyFileTo(destName.Data(), path.Data(), 1);
+        if (EA::IO::File::Exists(path.Data()))
+            EA::IO::File::SetAttributes(path.Data(), 2, 1);
+        EA::IO::File::Copy(destName.Data(), path.Data(), 1);
         if (checkout) {
             WString_s0041_7210 q2; WString_Init(&q2);
             swprintf_like(&q2, L"\"%ls\"", path.Data());
             RunProcess(L"p4.exe", L"add", L"-f", q2.Data(), 0);
             WString_Free(&q2);
         }
-        FileExists(path.Data());
+        EA::IO::File::Exists(path.Data());
     }
     WString_Free(&unused);
     WString_Free(&path);
@@ -10253,7 +10251,7 @@ void Panel::Apply(ResourceKey_s0041_7600* key, bool flag, void* extra)
         if (res.get()) res = 0;
     }
 
-    SyncState();
+    FUN_006b4840();
     IWindow* winA = FindWindow(LookupName(0x11ac1ac));
     IWindow* winB = FindWindow(LookupName(0x11ac19c));
     ResourceKey_s0041_7600 key2 = *key;
@@ -10385,7 +10383,7 @@ EditorResource* CreateEditorResource(EditorSource* pSource, uint32_t* pKey, Load
     ResPtr pRes(new ("Editor", 0, 0, 0, 0) EditorResource);
     pRes->mpOwner = pSource;
     pRes->mVec = *(Vec3Zero*)&pSource->f08;
-    pRes->mVec.b = ConvertValue(pSource->f18);
+    pRes->mVec.b = FUN_004bb860(pSource->f18);
     pRes->mKey = *(KeyPair_s0041_86c0*)pKey;
     hLoad->SetState(1);
     hLoad->Attach(pRes.get());
@@ -11191,7 +11189,7 @@ EditorResourceD::EditorResourceD()
 bool __cdecl BakeSpritesLoadAndBuild(void* p1, uint32_t resA, uint32_t resB, uint32_t p4, void* p5, void* p6, void* p7, void* p8)
 {
     IPropHost* application = g_pApp;
-    Unk777ae0(0x219, 0, 0);
+    FUN_00777ae0(0x219, 0, 0);
     void* display = GetUnk67dd60();
     ISettings* settingsMgr = GetSettings();
     uint32_t resourceKey[2] = { 0xffffffff, 0xffffffff };

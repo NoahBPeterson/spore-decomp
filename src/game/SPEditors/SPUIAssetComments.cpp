@@ -16,7 +16,6 @@ extern "C" char g_1525ba4[];
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
 extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
-extern "C" void  __cdecl FUN_809db0(void*, void*);           // FUN_00809db0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
@@ -28,6 +27,7 @@ extern char g_vtbl_cEditorResource[];               // 0x013eb938
 #include "SP/cPollinator.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
 extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
@@ -46,7 +46,6 @@ struct PBase2 {
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
 extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
-extern "C" void  __cdecl FUN_809db0(void*, void*);           // FUN_00809db0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
@@ -159,7 +158,7 @@ bool SP::cSPUIAssetComments_s0064_dbd0::DoMessage(void* sender, int* msg)
         EA::XHTML::DOM::Form* p6 = (EA::XHTML::DOM::Form*)msg[6];
         return mFrameSet.HandleFormSubmit((EA::UTFWin::IWindow*)*msg, p6);
     } else if (id == 0x43b0aee) {
-        FUN_809db0(0, (void*)g_1525ba4);
+        FUN_00809db0(0, (void*)g_1525ba4);
         return true;
     }
     return false;

@@ -11,6 +11,7 @@ extern "C" char g_143d824[];
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <string.h>
 #include <intrin.h>
+void NoOp();  // 0x00c2e4e0
 #pragma intrinsic(__readfsdword)
 
 // ---- items of slice s0091f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -119,7 +120,6 @@ struct RangeMapper {   // receiver arrives in ECX
     int   Round2(int key);                                         // 0x9213c0
     void  Map(unsigned char* out, int a, int b, int c);            // 0x921440
 };
-void  sys_gui();                        // 0xc2e4e0
 struct Range {
     wchar_t* begin;
     wchar_t* end;
@@ -883,7 +883,7 @@ void FUN_00921210(void* out, Range* r)
 void DebugPrint(const char* s)
 {
     OutputDebugStringA(s);
-    sys_gui();
+    NoOp();
 }
 
 // @ 0x009212c0

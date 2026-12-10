@@ -34,6 +34,9 @@ class RefCountTemplate<int> {
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/Swarm/cDescription.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
@@ -59,7 +62,6 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const ch
 extern "C" void* EASTL_allocator_allocate(uint32_t n, const char* name, int flags, unsigned dbg,
                                           const char* file, int line);   // 0x00f473a0
 extern "C" void EASTL_allocator_deallocate(void* p);                     // 0x00f47380
-void* EASTL_Allocate(void* allocator, size_t size, int align, int flags); // 0x0042dee0
 
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
 template <> inline void ScratchSlots<0>() {}
@@ -77,7 +79,6 @@ bool ReadFloat32(IStream* s, float* p, uint32_t count, int endian);             
 bool ReadBool8(IStream* s, bool* p);                                            // 0x0093ac80
 bool WriteUint32(IStream* s, const uint32_t* p, uint32_t count, int endian);    // 0x0093aa70
 bool WriteFloat32Array(IStream* s, const float* p, uint32_t count, int endian); // 0x0093aa70
-bool WriteBool8(IStream* s, const bool* p, uint32_t count);                     // 0x0093a9a0
 
 inline bool WriteValue32(IStream* s, uint32_t value) { return WriteUint32(s, &value, 1, 0); }
 inline bool Write(IStream* s, uint32_t value) { return WriteValue32(s, value); }
@@ -86,7 +87,7 @@ inline bool WriteFloat32(IStream* s, float value) { return WriteFloat32Array(s, 
 inline bool Write(IStream* s, float value) { return WriteFloat32(s, value); }
 inline bool WriteBool(IStream* s, uint8_t value)
 {
-    return WriteBool8(s, static_cast<const bool*>(static_cast<const void*>(&value)), 1);
+    return EA::IO::StreamWrite(s, static_cast<const bool*>(static_cast<const void*>(&value)), 1);
 }
 inline bool Write(IStream* s, bool value) { return WriteBool(s, value ? 1 : 0); }
 

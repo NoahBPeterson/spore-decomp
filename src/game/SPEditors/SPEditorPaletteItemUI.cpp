@@ -27,6 +27,8 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -203,7 +205,6 @@ namespace SP {
 EA::UTFWin::IWindowManager* WindowManager();                                        // 0x0067caa0
 }
 namespace SP {
-bool IsKeyDown(int key);                                                            // 0x008d2fb0
 }
 namespace SP {
 bool IsDescendant(IWindow_s005c_6340* window, IWindow_s005c_6340* child);                                 // 0x00805150
@@ -212,7 +213,6 @@ namespace SP {
 int GetAudioSystem();                                                               // 0x00435e90
 }
 namespace SP {
-void PlayAudio(uint32_t id, int system);                                            // 0x00435ed0
 }
 namespace SP {
 enum eModelType_s005c_6340 {};
@@ -815,9 +815,9 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
       break;
     case 0x1b:
       if (message.mParam0c == 1 && !mIsRolledOver) {
-        bool shift = IsKeyDown(1000);
-        bool ctrl = IsKeyDown(0x3ea);
-        bool alt = IsKeyDown(0x3e9);
+        bool shift = IsMouseButtonDown(1000);
+        bool ctrl = IsMouseButtonDown(0x3ea);
+        bool alt = IsMouseButtonDown(0x3e9);
         if (!shift && !ctrl && !alt) {
           mIsRolledOver = true;
           OnRollover();
@@ -831,7 +831,7 @@ bool cSPPaletteItemUI_s005c_6340::DoMessage(IWindow_s005c_6340* window, const Me
     case 7:
       if (message.mButton == 1000) {
         OnMouseUp();
-        PlayAudio(0xa03e74b2, GetAudioSystem());
+        RecordEvent2(0xa03e74b2, GetAudioSystem());
       }
       break;
   }
@@ -916,9 +916,9 @@ bool cSPPaletteItemRollover_s005c_6340::DoMessage(IWindow_s005c_6340* window, co
   switch (message.mEventType) {
     case 0x1b:
       if (message.mParam0c == 1 && !mIsRolledOver) {
-        bool shift = IsKeyDown(1000);
-        bool ctrl = IsKeyDown(0x3ea);
-        bool alt = IsKeyDown(0x3e9);
+        bool shift = IsMouseButtonDown(1000);
+        bool ctrl = IsMouseButtonDown(0x3ea);
+        bool alt = IsMouseButtonDown(0x3e9);
         if (!shift && !ctrl && !alt) {
           mIsRolledOver = true;
           OnRollover();

@@ -3,6 +3,11 @@
 
 #include "game/types.h"
 #include <string.h>
+struct GlyphClass;
+void Delete_GlyphClass(GlyphClass*);  // 0x008b0280
+struct GlyphClass;
+void glyph_CloseContour(GlyphClass*);  // 0x008afde0
+int util_FixMul(int, int);  // 0x008d1590
 
 typedef uint8_t  uint8;
 typedef int8_t   int8;
@@ -377,7 +382,6 @@ struct PFRRec {
     uint32 size;
 };
 
-extern "C" int32  util_FixMul(int32 a, int32 b);                                         // 0x008d1590
 extern "C" void*  tsi_AllocMem(tsiMemObject* mem, uint32 size);                          // 0x008d1260
 extern "C" void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                            // 0x008d1440
 extern "C" void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);               // 0x008d1330
@@ -386,8 +390,6 @@ extern "C" void   PrimeT2KInputStream(InputStream* in);                         
 extern "C" void   Seek_InputStream(InputStream* in, int pos);                            // 0x008cc580
 extern "C" void   PeekInt16(InputStream* in, void* dst, int n);                          // 0x008cc220
 extern "C" void   glyph_AddPoint(GlyphClass* g, int x, int y, int onCurve);              // 0x008b0320
-extern "C" void   glyph_CloseContour(GlyphClass* g);                                     // 0x008afde0
-extern "C" void   Delete_GlyphClass(GlyphClass* g);                                      // 0x008b0280
 static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d); // 0x008b1db0
 // @ 0x008b1db0 (retail: this in esi, a in eax, b in ecx, c / d on the stack)
 static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d)

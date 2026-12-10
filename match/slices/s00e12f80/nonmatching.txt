@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e130b0  82  cUICard message handler: complete (all branches/calls); retail ignores the first stack argument and treats the second as the message pointer (type at +0x08, kind at +0x0c), so the source now declares HandleMessage(int, void*) and names those fields; cl still assigns this->edi/msg->esi vs original this->esi/msg->edi and orders the compare tree differently; equiv PASS 600 valid, 61.5% coverage
 00e133b0  1415  SP::cUIMissionCard::InitForCreature: complete (all paths, calls, vslots; size 1939 vs 1906, 58/58 calls); stack-slot layout and x87/SSE interleave of the three rect computations differ

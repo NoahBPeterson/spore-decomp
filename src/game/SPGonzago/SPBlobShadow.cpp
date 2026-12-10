@@ -11,6 +11,7 @@
 #include "cRefObject.h"
 #include "EA/AutoRefCount.h"
 #include "SPGonzago/SPBlobShadow.h"
+bool NotEqual(void const*, void const*);  // 0x0041dd90
 
 // unnamed retail callees and globals (address in the comment)
 extern void* vtbl_cCreatureAbility[];
@@ -88,7 +89,6 @@ struct Mat3Target { void Set(const float* m); };                         // FUN_
 
 // ---- items of slice s00536d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool VectorNotEqual(const float* a, const float* b);   // 0x0041dd30
-bool RotationNotEqual(const float* a, const float* b);// 0x0041dd90
 // ---- items of slice s00536d40 end
 
 // ---- items of slice s0041cb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -691,7 +691,7 @@ cSPTransform& cSPTransform::operator=(const cSPTransform& x)
     if (mFlags != x.mFlags
         || VectorNotEqual(&mTranslation.x, &x.mTranslation.x)
         || mScale != x.mScale
-        || ((mFlags & 2) != 0 && RotationNotEqual(&mRotation.xAxis.x, &x.mRotation.xAxis.x))) {
+        || ((mFlags & 2) != 0 && NotEqual(&mRotation.xAxis.x, &x.mRotation.xAxis.x))) {
         ++mModificationCount;
         mFlags = x.mFlags;
         mTranslation = x.mTranslation;

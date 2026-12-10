@@ -9,6 +9,7 @@
 #include "SP/Traits/cFeatureVector.h"
 #include <new>
 #include <math.h>
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- types shared by the similarity operators (slice s005709b0)
 struct Allocator { const char* mpName; };
@@ -94,7 +95,7 @@ struct VectorSetU32 {
     uint32_t mAllocator;                // +0xc
     void  equal_range(SetPair* out, const void* value);   // 0x00555980
 };
-VectorSetU32 g_rigBlockSet;             // 0x015e4a1c
+extern VectorSetU32 g_rigBlockSet;             // 0x015e4a1c
 struct Key1c {
     uint32_t a; uint32_t b;
     bool operator<(const Key1c& k) const;    // @ 0x005715d0
@@ -126,7 +127,6 @@ struct TraitData {                      // object holding two cFeatureVector mem
 bool __cdecl IntersectWeights(const cFeatureVector* a, const WeightVector* b);  // 0x00571530
 
 // ---- vector reallocation helpers (slice s005718f0)
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x42dee0
 struct Key12_s0057_18f0 {
     uint32_t mA;
     uint32_t mB;
@@ -157,7 +157,7 @@ struct KeyVector_s0057_18f0 {
 
     inline Key12_s0057_18f0* DoAllocate(uint32_t n) {
         uint32_t reserved[16];   // unused slots of the inlined allocator layers
-        return n ? (Key12_s0057_18f0*)AllocatorAllocate(&mAllocator, n * sizeof(Key12_s0057_18f0), 4, 0) : 0;
+        return n ? (Key12_s0057_18f0*)EASTL_Allocate(&mAllocator, n * sizeof(Key12_s0057_18f0), 4, 0) : 0;
     }
     inline void deallocate(void* p, uint32_t n) {
         void* q = p;

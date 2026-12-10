@@ -32,6 +32,9 @@
 #include "SP/cTexturePreload.h"
 #include <float.h>
 #include <intrin.h>
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 typedef SP::cCreatureCameraBase::tCameraData tCameraData;
 
 // ---- items of slice s00623f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -39,7 +42,6 @@ struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) 
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 namespace EA {
 namespace Messaging {
-void __cdecl RemoveHandler(Server* srv, void* handler, void* ids, int count, int prio);
 }
 }
 struct IWinMgr {
@@ -231,7 +233,7 @@ extern const float kHalfTurn;                  // 0x15f6770
 
 // ---- items of slice s00625e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gCameraTuningGroup;           // 0x01521b5c
-extern const float kDegToRad;                 // 0x013fdec8 (0.017453292)
+static const float kDegToRad = 0.017453292f;                 // 0x013fdec8 (0.017453292)
 extern float gTune_1521888, gTune_152188c, gTune_1521890, gTune_152187c, gTune_1521880,
     gTune_1521884, gTune_1521894, gTune_1521898, gTune_152189c;
 extern float gUpX;    // 0x15f66f8
@@ -515,8 +517,8 @@ extern float gA2;    // 0x152189c
 extern float gCameraTurnRate;   // 0x15219dc
 extern float sRotateRateCache;          // 0x15f65cc
 extern unsigned int sRotateRateGuard;   // 0x15f65d0
-extern float kZoomRate;   // 0x13fdfb4 = 30.30303
-extern float kZoomScale;  // 0x13f9324 = 0.015
+static const float kZoomRate = 30.30303f;   // 0x13fdfb4 = 30.30303
+static const float kZoomScale = 0.015f;  // 0x13f9324 = 0.015
 struct cSPVector3_s0062_7d50 {
     float x, y, z;
 };

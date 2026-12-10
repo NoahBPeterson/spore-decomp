@@ -14,8 +14,8 @@
 
 using EA::Random::RandomMersenneTwister;
 
-extern const float kHalf;                                          // 0x01471064 (0.5f)
-extern float g_zero;                                               // 0x013eb1bc
+static const float kHalf = 0.5f;                                          // 0x01471064 (0.5f)
+static const float g_zero = -1.0f;                                               // 0x013eb1bc
 extern RandomMersenneTwister gRandom;                              // 0x0166b4b8
 
 struct QuatRect {

@@ -6,6 +6,10 @@
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include <string.h>
 #include <math.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
+void SetGlobalProperty(int, float);  // 0x005ca880
 
 using EA::Allocator::FixedAllocatorBase;
 
@@ -13,14 +17,10 @@ using EA::Allocator::FixedAllocatorBase;
 void  __cdecl EastlFree(void* ptr) throw();                                          // 0x00f47380
 void  __cdecl Memset32(void* dst, int value, int count);
 void* __cdecl MemCopyBytes(void* dst, const void* src, int bytes);                   // 0x011e0744
-void  __cdecl SetGlobalProperty(uint32_t key, float value);                          // 0x005ca880
-void  __cdecl StopSoundHandle(uint32_t handle, int immediate);                       // 0x00572020
 void  __cdecl Start3dSoundByName(uint32_t soundId, uint32_t handle,
                                  float x, float y, float z);                         // 0x00571f80
-void  __cdecl SetSoundPosition3(uint32_t handle, float x, float y, float z);         // 0x009fbc50
 void* __cdecl AllocPrimitiveFallback(int size);                                      // 0x006abeb0
 void* __cdecl AllocResponsePrimitive(int size);                                      // 0x00a36f00
-uint32_t __cdecl FNV1_String8(const char* str, uint32_t seed, int lower);            // 0x00932e80
 
 // External container / primitive helpers.
 void  __cdecl UninitCopyBackwardPairs(void* first, void* last, void* dstEnd);        // 0x00621d50
@@ -837,7 +837,7 @@ void cAmbienceLayer::EndUpdate()
     bool shouldPlay = (mSoundNameId != 0) && active;
 
     if (mbPlaying && !shouldPlay) {
-        StopSoundHandle(mVoiceHandle, 0);
+        PostSoundMessage(mVoiceHandle, 0);
         uint32_t handle = mVoiceHandle;
         IAudioSystemAT* sys = GetAudioSystemAT();
         if (sys)
@@ -863,7 +863,7 @@ void cAmbienceLayer::EndUpdate()
         SetProperty(mPropIdY, pos.y);
         SetProperty(mPropIdZ, pos.z);
         if (mbPlaying) {
-            SetSoundPosition3(mVoiceHandle, pos.x, pos.y, pos.z);
+            AudioSetListener3(mVoiceHandle, pos.x, pos.y, pos.z);
             return;
         }
         if (shouldPlay) {
@@ -903,7 +903,7 @@ bool cAmbienceLayer::Shutdown()
         SetProperty(mPropIdX, 0.0f);
         SetProperty(mPropIdY, 0.0f);
         SetProperty(mPropIdZ, 0.0f);
-        StopSoundHandle(mVoiceHandle, 1);
+        PostSoundMessage(mVoiceHandle, 1);
         mbPlaying = false;
     }
     int count = mPrimitives.mpEnd - mPrimitives.mpBegin;
@@ -1115,15 +1115,15 @@ bool cAmbienceLayer::Init()
     AmbienceString propName;
     propName.copyCtor(&mName);
     propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXEnd);
-    mPropIdX = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
+    mPropIdX = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     propName.replace((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
-    mPropIdY = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
+    mPropIdY = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     propName.replace((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisZStr);
-    mPropIdZ = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
+    mPropIdZ = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     if (&mName != &propName)
         mName.assign(propName.mpBegin, propName.mpEnd);
     propName.append(kSuffixDensityBegin, kSuffixDensityEnd);
-    mPropIdDensity = FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
+    mPropIdDensity = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     IMessageServer* server = GetMessageServer();
     if (server)
         server->AddHandler(this, 0x3a127dc);

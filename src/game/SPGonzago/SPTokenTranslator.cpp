@@ -10,6 +10,7 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s0104a320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cString {
@@ -44,7 +45,6 @@ struct cSPSpaceToolData;
 struct cSPSpaceEconomyTuning;
 struct cSPMission;
 struct cSPGameDataUFO;
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int mode);   // EA::Hash::FNV1_String16
 void     Locale_SetNumberString(float v, wchar_t* out, int cap, int flags);
 void     Locale_SetIntString(int v, int sign, wchar_t* out, int cap);
 void*    SpaceGameGet(uint32_t key);
@@ -324,7 +324,7 @@ cSpaceTokenTranslator_s0104_9040::~cSpaceTokenTranslator_s0104_9040()
 // @ 0x0104a320
 bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
 {
-    uint32_t h = FNV1_String16(token, 0x811c9dc5u, 1);
+    uint32_t h = EA::Hash::FNV1_String16(token, 0x811c9dc5u, 1);
     void* key = 0;
 
     switch (h) {

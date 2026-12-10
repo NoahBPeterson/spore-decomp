@@ -37,6 +37,8 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void KillSeti(int);  // 0x004a88d0
 using SP::cString;
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -819,8 +821,8 @@ cSPColorRGB ColorFromID(uint32_t colorID);  // 0x00576ab0
 
 // ---- items of slice s005c4500 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyString[2];  // 0x1667bac
-extern float g_PackPaneGap;  // 0x1486110 (5.0f)
-extern float g_TooltipOffsetY;  // 0x1473c70 (10.0f)
+static const float g_PackPaneGap = 5.0f;  // 0x1486110 (5.0f)
+static const float g_TooltipOffsetY = 10.0f;  // 0x1473c70 (10.0f)
 extern const char g_TooltipFlag[];  // 0x13f7f24
 typedef int(__thiscall* VF0)(void*);
 typedef int(__thiscall* VF1)(void*, int);
@@ -1760,11 +1762,9 @@ class PageUIVecOwner : public PageUIVec {
 };
 }
 namespace SP {
-void KillSeti(int id);                                  // 0x004a88d0 (cdecl)
 }
 namespace SP {
 namespace cSPUISpace {
- void KillSetiEffects(uint32_t id, uint32_t state);   // 0x00435ed0 (cdecl)
 }
 }
 namespace SP {
@@ -2466,7 +2466,7 @@ bool cSPPaletteCategoryUI_s005c_3cb0::HandleUIMessage(EA::UTFWin::IWindow_s005c_
       return true;
     }
     EA::Audio::IAudioSystem_s005c_3cb0* audio = EA::Audio::GetSystemAT_s005c_3cb0();
-    cSPUISpace::KillSetiEffects(0x38eb66f8, audio ? audio->GetState() : 0);
+    RecordEvent2(0x38eb66f8, audio ? audio->GetState() : 0);
     SetSelectedPack(msg.mpSource->GetControlID());
     return true;
   }

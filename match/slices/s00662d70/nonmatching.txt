@@ -1,6 +1,5 @@
 00662d70 267 cSPUIFeedList::Update - complete, scroll frame/asset-browser path not byte-exact
 00662ea0 339 cSPUIFeedList::DoMessage - complete, message branches not byte-exact
-00663040 4 cSPUIFeedList ctor - complete, only xor ecx hoisted before two volatile vtable stores
 006631c0 358 cSPUIFeedList::UpdateScrolling - complete, float scroll clamp schedule differs
 00663350 180 FUN_00663350 - complete, layout/scroll layout passes not byte-exact; equiv: WEAK (21.4% coverage, 796 valid) after member-function ecx fix
 006634d0 319 cSPUIFeedList::FUN_006634d0 (category rebuild) - complete, all 3 phases implemented from disasm: category shutdown+erase, model reserve/create/init/push_back loop, single-entry config re-flag; /O2 frame size (0x14 vs 0x18), local-slot numbering and loop scheduling differ. flags /O2 /MD /Gy /TP /arch:SSE2 [equiv: WEAK 336 valid inputs, 26.9% coverage]

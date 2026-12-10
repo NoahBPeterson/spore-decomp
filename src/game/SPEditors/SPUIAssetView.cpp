@@ -12,10 +12,12 @@
 #include <new>
 #include "SP/cPropertyList.h"
 #include <math.h>
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+int GetRecorderState();  // 0x00435e90
+void UpdateMouseFocus(int);  // 0x00804f50
 using SP::cPropertyList;
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl SPUIHelpers_UpdateMouseFocus(int v);
 int __cdecl GetSetting3();   // 0x00401030
 static inline void* SP_AssetBrowser() { return (void*)GetSetting3(); }
 extern "C" void* __cdecl SP_AuthManager();
@@ -179,7 +181,6 @@ void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
 extern "C" void  __cdecl FUN_00808230(void* w, void* v);
 extern "C" void* __cdecl FUN_00807880(const void* key, float a, float b, void* parent);
 extern "C" char  __cdecl FUN_008050b0(void* w);
-extern "C" int   __cdecl GetRecorderState();
 extern "C" void  __cdecl cSPUISpace_KillSetiEffects(int state, int key);
 extern "C" float __cdecl GetPropertyT_f(int obj, int key, float def);
 extern "C" char  __cdecl GetTimeString(int a, int b);
@@ -239,7 +240,6 @@ extern "C" void* __cdecl CreateTimerInterpolation(void* out, float t);          
 extern "C" void* __cdecl CreatePositionTarget(void* out, void* win, float x, float y, void* timer);   // 0x007f7050
 extern "C" void* __cdecl CreateSizeTarget(void* out, void* win, float* size, void* timer);      // 0x007f73e0
 extern "C" void  __cdecl PostSoundMessage(void* handle, int flag);                             // 0x00572020
-extern "C" void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                            // 0x00435ed0
 extern "C" void* __cdecl EA_Audio_GetSystemAT_av();                                            // 0x00a206f0
 extern char g_vtAnimTarget[];                                    // 0x013f6400
 extern char g_vtAnimTimer[];                                     // 0x013f63fc
@@ -802,7 +802,7 @@ void cSPUIAssetView::Show()
             vc2(mWinShine, 0x7c, 0x10, 1);
             vc2(mWinShine, 0x7c, 0x1000, 1);
         }
-        SPUIHelpers_UpdateMouseFocus(1);
+        UpdateMouseFocus(1);
     }
 }
 
@@ -816,7 +816,7 @@ void cSPUIAssetView::Hide()
             vc2(mWinShine, 0x7c, 0x10, 0);
             vc2(mWinShine, 0x7c, 0x1000, 0);
         }
-        SPUIHelpers_UpdateMouseFocus(1);
+        UpdateMouseFocus(1);
     }
 }
 

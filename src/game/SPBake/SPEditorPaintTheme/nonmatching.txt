@@ -6,4 +6,3 @@
 004b4470 - inline: full body (skin paint set extraction, FUN_4b4470 is ExtractSkinPaintData-shaped) written from retail; ours 1119 vs retail 1205 bytes; one call is indirect in ours where retail is direct (ref/vector helper inlining)
 004badd0 - inline: full body (editor model load from resource key) written from retail; ours 454 bytes vs retail 490, same shape; ref-count/Release inlining differs
 004b33e0 - schedule: full body written from retail (per-region find/insert into a paint count tree, best-count scan); ours 597 bytes vs retail 627; stack frame and local order differ; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
-004b3660 - frame: full body written from retail (best paint over every model-theme block); ours 198 bytes vs retail 207; frame size and local order differ; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

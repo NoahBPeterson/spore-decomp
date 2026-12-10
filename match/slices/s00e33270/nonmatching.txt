@@ -5,4 +5,3 @@
 00e33de0 93 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: retail runs the PA_Agg/summarizer base ctors (vtable stores at +0x04/+0x08) before the derived vtable set, ours zero-initialises those slots; equiv UNSUPPORTED (own vtable addresses in the pool)
 00e33e70 187 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: retail installs its three vtables up front and restores the base vtables at +0x04/+0x08 at the end, which needs real base destructors; equiv UNSUPPORTED (own vtable addresses in the pool)
 00e33f90 137 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: only the inlined RefCountVTemplate::Release differs (sub eax,1 + jne instead of dec eax + cmp eax,ebx + jne); equiv PASS
-00e34020 475 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: SEH frame and the FindWindowByID/AutoRefCount assignment chains schedule differently and the ColourCfg allocation is ordered differently; equiv FAIL (5/18 inputs, execution)

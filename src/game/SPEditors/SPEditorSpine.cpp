@@ -21,6 +21,8 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+namespace SP { int AddTwo(int); }  // 0x005efd70
+void HavokAlignedRoutine(void*, void*);  // 0x004a92c0
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -876,7 +878,7 @@ struct HkWorld : HkRef {
 struct hkThreadMem {
     void deallocateChunk(void* p, int size, int type);   // 0x0107db10
 };
-extern const char kEditorAllocName[];   // 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0 (EA)
 struct Block_s005d_27e0;
 Block_s005d_27e0* NextVertebra(Block_s005d_27e0* b);           // 0x004a5970 (cdecl)
@@ -994,7 +996,6 @@ struct Ob {
 };
 class hkTransform_s005d_27e0 { public: float rot[3][4]; float pos[4]; };
 struct Mat3 { float m[9]; };
-void FUN_004a92c0(Mat3* rot, hkTransform_s005d_27e0* xf);   // 0x004a92c0 (cdecl)
 void FUN_005cd670(hkTransform_s005d_27e0* xf, int axis);    // 0x005cd670 (cdecl)
 struct PhysW { void* World(); };                    // 0x004b91c0 (fastcall; returns +8)
 struct hkMem { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -1170,7 +1171,6 @@ struct cBlockList {
   cSPEditorBlock* At(uint32_t i);      // @ 0x004accb0
 };
 cSPEditorBlock* NextBlock(cSPEditorBlock* b);  // @ 0x004a5970 (cdecl)
-void FUN_004a92c0(float* a, hkTransform_s005d_36e0* t);
 void FUN_005cd670(hkTransform_s005d_36e0* t, int);
 struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
 struct cEditorCtx {
@@ -2661,7 +2661,6 @@ struct SpineRigidBodyFilter {
   char pad00[0x38];
   int mCollisionFilterInfo;   // +0x38
 };
-int FUN_005efd70(int index);   // 0x005efd70 (cdecl)
 void cSpine76::FUN_005d1d40()
 {
   int order = 0;
@@ -2669,7 +2668,7 @@ void cSpine76::FUN_005d1d40()
   while (block) {
     cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
     info->mOrderInSpine = order;
-    int group = FUN_005efd70(order);
+    int group = SP::AddTwo(order);
     float radius = GetExactSkinRadiusFromVertebra(block->mField1d8);
     float half = mVertebraHalfWidth;
     int rounded = (int)((radius * g_13ec488) / ((half + half) * g_13f8950 + half));
@@ -2978,7 +2977,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     xf.rot[2][0] = 0.0f; xf.rot[2][1] = 0.0f; xf.rot[2][2] = 1.0f; xf.rot[2][3] = 0.0f;
     xf.pos[0] = pos[0]; xf.pos[1] = pos[1]; xf.pos[2] = pos[2]; xf.pos[3] = 0.0f;
     Mat3 m9c = m9;
-    FUN_004a92c0(&m9c, &xf);
+    HavokAlignedRoutine(&m9c, &xf);
     FUN_005cd670(&xf, 0);
 
     HkRef* shape = CreateVertebraShape(scale);
@@ -3358,7 +3357,7 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
       T.rot[4] = 0.0f; T.rot[5] = 1.0f; T.rot[6] = 0.0f; T.rot[7] = 0.0f;
       T.rot[8] = 0.0f; T.rot[9] = 0.0f; T.rot[10] = 1.0f; T.rot[11] = 0.0f;
       T.trans[0] = blk->pos[0]; T.trans[1] = blk->pos[1]; T.trans[2] = blk->pos[2]; T.trans[3] = 0.0f;
-      FUN_004a92c0(blk->xform, &T);
+      HavokAlignedRoutine(blk->xform, &T);
       FUN_005cd670(&T, 0);
       hkRigidBody_s005d_36e0* rb = CreateVertebraBody(scale, &T);
       world->addEntity(rb, 1);

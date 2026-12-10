@@ -12,6 +12,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void* GetManager();                                     // 0x0067dcd0
@@ -170,7 +171,6 @@ struct WStrBuf {
 struct KeyList { KeyListNode* next; KeyListNode* prev; void* alloc; unsigned size; };
 void* GetDefaultAllocator();                                       // 0x00925cb0
 int GetLocaleInfoString(int, int, wchar_t*, int, const WStrBuf*);  // 0x00880910
-unsigned FNV1_String16(const wchar_t*, unsigned, bool);            // 0x00932f30
 }  // namespace LocaleLoad
 
 struct KeyItem {
@@ -773,7 +773,7 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
     void* mgr = GetManager();
     int n = GetLocaleInfoString(2, 0, buf, 0x80, locale);
     if (n > 0) {
-        unsigned hash = FNV1_String16(locale->mBegin, 0x811c9dc5, true);
+        unsigned hash = EA::Hash::FNV1_String16(locale->mBegin, 0x811c9dc5, true);
         (void)hash;
 
         KeyList keys = {0, 0, GetDefaultAllocator(), 0};

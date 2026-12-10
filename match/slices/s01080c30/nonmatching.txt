@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01080c30 40 schedule: retail stores m_stream, the vtable and m_ownBuf, then reloads m_stream from memory for the null test; cl keeps it in eax and tests it first. Same calls, writes and branches.

@@ -3,4 +3,3 @@
 00fdb330 737 FUN_00fdb330: size 985 vs 918; equiv WEAK (244 valid, coverage 40.8% < 60%)
 00fdb710 204 Activate: size 642 vs 613; equiv WEAK (89 valid, coverage 88.1% < 60%)
 00fdba50 290 TransitionFromCivToSpace: size 454 vs 413; equiv WEAK (220 valid, coverage 16.0% < 60%)
-00fdbc20 218 CompleteTransitionFromEntryToNewGame: size 312 vs 326; equiv UNSUPPORTED (only 0/400 inputs valid; fault(read)=277, fault(write)=111, budget=10)

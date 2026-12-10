@@ -26,6 +26,9 @@ extern "C" char g_148ff18[];
 using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct PoolNode;
+PoolNode* AllocPoolNode();  // 0x00f75fc0
+namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::Swarm::cBoundingBox;
 #ifndef NULL
@@ -82,7 +85,7 @@ struct CubeOwner
 // ---- items of slice s00f6fc50 end
 
 // ---- items of slice s00f708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01485720;    // 1.0f
+static const float DAT_01485720 = 1.0f;    // 1.0f
 extern float DAT_013ec4b8;    // 1e-08f
 extern const float DAT_016c9a20;
 struct V4 {
@@ -1054,7 +1057,6 @@ float   RandomInRange(const Vector2_s00f7_9bb0& range);                         
 }
 namespace EA {
 namespace Swarm {
-float   RandomSymmetric(float range);                                           // 0x00a78f80: random in [-range, range] from Swarm::sRandom (name guessed; 0x00572a60 is the sMathRandom twin)
 }
 }
 namespace EA {
@@ -1641,7 +1643,6 @@ extern "C" int   g_1676430[8];               // 0x01676430  command table
 extern "C" int*  g_16c9b68;                  // 0x016c9b68  free node list head
 extern "C" char  g_16c9b58;                  // 0x016c9b58  FixedAllocatorBase
 extern "C" int   g_15b0ebc[];               // 0x015b0ebc  per-type step callback table
-extern "C" char* FUN_00f75fc0(void);                                  // 0x00f75fc0
 extern "C" char  FUN_00f79bf0(char*);                                 // 0x00f79bf0
 extern "C" void  FUN_00f58620(char*);                                 // 0x00f58620
 extern "C" void  FUN_00f7a6a0(char*);                                 // 0x00f7a6a0
@@ -3547,7 +3548,7 @@ bool cParticlesEffectOld_s00f7_9bb0::InitParticle(cParticle_s00f7_9bb0* particle
     {
         float rotationVary = mDesc->mRotationVary;
         if (rotationVary > 0.0f)
-            particle->mRotation = RandomSymmetric(rotationVary);
+            particle->mRotation = EA::Swarm::RandomRangeAboutZero(rotationVary);
         else
             particle->mRotation = 1.0f;
     }
@@ -3956,7 +3957,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             i15 = param_4 / 3;
             i9 = *(int*)(s + 0x18);
             while (i9 < i15) {
-                char* node = (char*)FUN_00f75fc0();
+                char* node = (char*)AllocPoolNode();
                 if (FUN_00f79bf0(node) != 0) {
                     *(char**)(node + 4) = *(char**)(s + 0x14);
                     *(char**)node       = s + 0x10;
@@ -4029,7 +4030,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             }
             i9 = *(int*)(s + 0x18);
             while (i9 < i15) {
-                char* node = (char*)FUN_00f75fc0();
+                char* node = (char*)AllocPoolNode();
                 if (FUN_00f79bf0(node) != 0)
                     FUN_00f58620(node);
                 i9 = *(int*)(s + 0x18);

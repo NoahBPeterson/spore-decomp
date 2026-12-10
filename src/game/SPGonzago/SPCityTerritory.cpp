@@ -29,6 +29,8 @@ extern "C" char g_1567e48[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bea930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -76,7 +78,6 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-void*    __cdecl GonzagoModelWorld();                              // 0x00b3d520
 void*    __cdecl FUN_01029790();                                   // 0x01029790
 bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
 bool     __cdecl EAIO_ReadInt32(void* stream, void* v, int a, int b);    // 0x0093a780
@@ -287,7 +288,7 @@ uint32_t cCityTerritory::SetPoliticalID(uint32_t id)
 // @ 0x00bebd90
 void cCityTerritory::SetRadius()
 {
-    void* w = GonzagoModelWorld();
+    void* w = SP::GonzagoModelWorld();
     (*(void (__thiscall*)(void*, int, int))*(void**)(*(uint32_t*)w + 0x18))(w, 0, 2);
 }
 

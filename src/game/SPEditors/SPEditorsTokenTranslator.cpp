@@ -10,6 +10,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x
 #include <new>
 #include <math.h>
 #include "SP/cEditorsTokenTranslator.h"
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl {
@@ -43,7 +44,6 @@ uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int caseMode);  // 0x009
 }
 namespace EA {
 namespace Locale {
-int SetNumberString(double value, wchar_t* buffer, int bufferSize, int flags);  // 0x00881ea0
 }
 }
 namespace SP {

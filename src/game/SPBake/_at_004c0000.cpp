@@ -17,10 +17,13 @@ extern "C" char g_13f05a8[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
+void FUN_00777c10();  // 0x00777c10
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 #pragma pack(push, 4)
 
 // ---- items of slice s004c38e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -574,7 +577,6 @@ virtual void v24();
 SkinMgrA* __cdecl GetSkinMgrA();                // @ 0x401080
 SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
 PropMgr* __cdecl GetPropMgr();                  // @ 0x67de30
-uint32_t __cdecl RemapTypeId(uint32_t t);       // @ 0x432f10
 struct AppProps {
     int GetIntProperty(uint32_t id);            // @ 0x6a2660
     bool GetDescription(uint32_t id);           // @ 0x6a25a0
@@ -1077,13 +1079,10 @@ public:
 // ---- items of slice s004ca6e0 end
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern "C" uint32_t FUN_004bb860(uint32_t workid);   // 0x004bb860 ?FUN_004bb860@@YAII@Z
 extern "C" void FUN_0052b340(void* p1, void* p2, void* p3, void* p4, void* vs,
                              uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
-extern "C" void      FUN_00777c10(void);                        // shader
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
 extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
 extern "C" int       FUN_004cdd70(int, void*);                  // vertex-chunk allocator
@@ -1739,7 +1738,7 @@ bool Ed::Update5200(SkinDesc* desc)
             Skin()->m28[t28] = desc->GetAbilB(t28);
         }
         IPropPtr p4;
-        if (GetPropMgr()->GetPropList(RemapTypeId(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
+        if (GetPropMgr()->GetPropList(SP::Editor::GetConfigFromModelType(desc->ModelType()), gPropGroup, p4.ResetAddr())) {
             uint32_t n4 = 0;
             uint32_t n24 = 0x5e68c2e;
             uint32_t* t4;

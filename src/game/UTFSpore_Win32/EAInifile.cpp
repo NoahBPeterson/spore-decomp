@@ -12,6 +12,7 @@ extern "C" char g_13f2150[];
 #include "eastl/map.h"
 
 #include <string.h>
+namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 
 __forceinline void* operator new(unsigned, void* p) { return p; }
 
@@ -21,7 +22,6 @@ int __cdecl DetectEncoding(const void*, unsigned, int, int);
 
 namespace EA {
 namespace IO {
-bool FileExists(const wchar_t* path);
 }
 namespace Thread {
 void ThreadSleep(uint32_t* ms);
@@ -374,7 +374,7 @@ bool IniFileImpl::Open(uint32_t flags)
                 mbFileIsOpenForWriting = ((access >> 1) & 1) != 0;
                 break;
             }
-            if (!EA::IO::FileExists(mPath))
+            if (!EA::IO::File::Exists(mPath))
                 return false;
         }
     }

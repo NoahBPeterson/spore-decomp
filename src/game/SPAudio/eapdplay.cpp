@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include <math.h>
+namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
+void* GetVoiceManager();  // 0x00a67d00
 
 // ---- items of slice s00a52ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -698,14 +700,12 @@ void  pd_free(void* x);                                      // 0xa493d0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* GetVoiceManager();                                     // 0xa67d00
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* CanvasGetCurrentInstance();                            // 0xa4a450
 }
 }
 }
@@ -914,7 +914,7 @@ t_play* play_new(uint32_t nameHash, const char* name, void* unused3, int argc, P
 
     void* allocator = System_GetAllocator();
     void* voiceMgr = GetVoiceManager();
-    void* instance = CanvasGetCurrentInstance();
+    void* instance = EA::Audio::Eapd::canvas_getcurrentinstance();
     t_play* x = (t_play*)pd_new(gpPlayClass);
     if (x) {
         x->play.Ctor(voiceMgr, instance, firstSym.mHash, firstSym.mpName,

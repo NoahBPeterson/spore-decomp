@@ -35,6 +35,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+bool SetCachingType(int, void*);  // 0x006ac040
 
 // ---- items of slice s01373120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP
@@ -182,7 +183,6 @@ void* FUN_00e82420(void* a, void* b);                   // 0x00e82420
 void* FUN_00e4cad0(const wchar_t* s, int n);            // 0x00e4cad0
 namespace SP { void CellLog(const char* fmt, ...); }     // 0x00e84e40
 void  FUN_00e85a60(unsigned n, int a, void* b, int c, int d, int e); // 0x00e85a60
-void  SP_SetCachingType(int a, void* b);                // 0x006ac040
 void  FUN_00e4d1d0(float* in, float* out);              // 0x00e4d1d0 (defined later in this file)
 #define NOINLINE __declspec(noinline)
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
@@ -446,7 +446,7 @@ unsigned char cCellFactoryBinary::ReadResourceFromStream(void* self, void* s, vo
         }
     }
     c->mp1c = (void*)(c->mp18 ? n : 0);
-    SP_SetCachingType(7, c);
+    SetCachingType(7, c);
     return ok;
 }
 

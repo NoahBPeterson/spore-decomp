@@ -25,6 +25,7 @@ extern "C" char g_13f6b3c[];
 using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
+void* sGetWindowImage(void*);  // 0x00e232b0
 using EA::UTFWin::IWindow;
 using EA::UTFWin::IRenderable;
 extern const float gRotationAngle;
@@ -215,13 +216,12 @@ extern f32 g1477fc0;
 extern f32 g13ec4d0;
 extern f32 g15a5790;
 extern f32 g13eb1bc;
-void* __cdecl FUN_00e232b0(void*);                 // 0x00e232b0 sGetWindowImage
 void  __cdecl FUN_00808230(void*, f32*);           // 0x00808230
 void* __cdecl FUN_00805ea0(void*);                 // 0x00805ea0 GetMainWindowArea
 // ---- items of slice s00e32580 end
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gSimulatorName[];      // 0x013f3f09 "Simulator"
+static const char gSimulatorName[] = "Simulator";      // 0x013f3f09 "Simulator"
 extern const char gEastlAllocatorName[]; // 0x013ebb38
 typedef unsigned int uint;
 struct IUnknown32 {
@@ -632,7 +632,7 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
         void* w = self->mLayout.FindWindowByID(0x562bd40, 1);
         ((void (__thiscall*)(void*, void*))VT(w)[0x104 / 4])(w, self);
 
-        void* img = FUN_00e232b0(self->mLayout.FindWindowByID(0x563bb08, 1));
+        void* img = sGetWindowImage(self->mLayout.FindWindowByID(0x563bb08, 1));
         void* old = self->m6c;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -640,7 +640,7 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x563bb10, 1));
+        img = sGetWindowImage(self->mLayout.FindWindowByID(0x563bb10, 1));
         old = self->m70;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -649,7 +649,7 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
         }
 
         winC = self->mLayout.FindWindowByID(0x563bb18, 1);
-        img = FUN_00e232b0(winC);
+        img = sGetWindowImage(winC);
         old = self->m74;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -658,7 +658,7 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
         }
         ((void (__thiscall*)(void*, s32, s32))VT(winC)[0x7c / 4])(winC, 1, 0);
 
-        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x563bb38, 1));
+        img = sGetWindowImage(self->mLayout.FindWindowByID(0x563bb38, 1));
         old = self->m78;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -666,7 +666,7 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x564eeb8, 1));
+        img = sGetWindowImage(self->mLayout.FindWindowByID(0x564eeb8, 1));
         old = self->m7c;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
@@ -674,7 +674,7 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
             if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
         }
 
-        img = FUN_00e232b0(self->mLayout.FindWindowByID(0x564ee80, 1));
+        img = sGetWindowImage(self->mLayout.FindWindowByID(0x564ee80, 1));
         old = self->m80;
         if (img != old) {
             if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);

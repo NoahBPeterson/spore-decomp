@@ -53,18 +53,10 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { class cGonzagoPhysics; class cICheatManager; class cPlanetModel; }
-namespace SP {
-EA::UTFWin::IWindowMgr* WindowManager();  // 0x0067caa0
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cICheatManager* CheatManager();  // 0x0067de20
-cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
-cPlanetModel* PlanetModel();  // 0x00b3d350
-}
+char FUN_00e00ac0_impl();  // 0x00e00ac0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // The asset window's fill drawable answers interface 0xef3c47cf with the object that holds the thumbnail image.
@@ -233,6 +225,7 @@ struct cXHTMLFrameSet_s0065_d050 {
   void HandleLocationChange(void* win, const wchar_t* url, int a, int b);  // 0x00997730 (cXHTMLFrameSet::HandleLocationChange)
   void FUN_00997140();
 };
+void* MessageServer();
 unsigned int __cdecl FNVHash16(const wchar_t* s, unsigned int seed, int n);
 void GetURL(unsigned int id, void* out);  // 0x006214c0
 void SetNumberString(int value, int a, wchar_t* buf, int n);
@@ -682,7 +675,7 @@ struct cSPUIFeedEdit_s0065_df30 {
 // ---- items of slice s0065df30 end
 
 // ---- items of slice s0065ea00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  FUN_00809db0(void* a, void* b);
+extern "C" void* SP_MessageServer();
 extern "C" void  FUN_00996280(void* self, int a, int b, int c, int d);  // thiscall via struct
 struct AssetInfo_s0065_ea00 { uint64_t mnAssetID; uint32_t mnType; void* mpImage; };
 struct AssetVec_s0065_ea00 {
@@ -1174,11 +1167,9 @@ cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
 cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
-void            __cdecl PlayUISound(uint32_t id, int state);   // 0x00435ed0
 int             __cdecl GetCurrentGameMode();        // 0x00b5b800
 void            __cdecl ShowSettingsWindow(int mode);          // 0x006035d0
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
-void            __cdecl CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 int             __stdcall HintForState(int state);   // 0x00f3b2c0 ($E366)
 struct cVerbIconTray {
 virtual void v0();
@@ -1683,14 +1674,17 @@ struct S_5508a0 {
 };
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
+void* __cdecl SP_CheatManager(void);                           // 0x67de20
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
+void* __cdecl FUN_00b3d310(void);
 void  __cdecl FUN_00efc8c0(int);
 void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
 void* __cdecl FUN_009512d0(int, int, const char*, void*);
 void  __cdecl FUN_008085d0(void*, void*, int, int, int);
 void UpdateMouseFocus(int v);  // 0x00804f50
-char  __cdecl FUN_00e00ac0(void);                               // 0xe00ac0
+void* __cdecl SP_EffectsManager(void);                          // 0x67ddd0
+void* __cdecl SP_WindowManager(void);                           // 0x67caa0
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
     bool f(int w);  // 0x00e277b0  cSPUIPosseItem::init
@@ -1779,6 +1773,7 @@ char __cdecl FUN_00ed48a0(void* a, int* c);  // 0x00ed48a0 (stays in the slice: 
 // ---- items of slice s00ed57e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_0067cae0();                     // 0x0067cae0
 extern void* __cdecl FUN_0059c190(void*, void*);         // 0x0059c190  Matrix3FromQuaternion
+extern void* __cdecl PlanetModel();                      // 0x00b3d350  SP::PlanetModel
 extern const char kUITagAlloc[];                 // 0x013f6b3c  "UI"
 extern const char kComplexityWorldName[];        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
 extern const char kComplexityTerraName[];        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
@@ -2197,7 +2192,6 @@ struct cSPUILayout_s00ed_6720 {
 void __cdecl UI_CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
-bool __cdecl FUN_00e00ac0_s00ed_6720();                         // 0x00e00ac0
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
 void __fastcall FUN_00e21960(void* window);         // 0x00e21960 (thiscall: window in ecx)
 void __cdecl FUN_00e09600();                         // 0x00e09600
@@ -2271,7 +2265,6 @@ int  __cdecl Panel_Find(void* p);                    // 0x00ed4f50
 int  __cdecl Panel_Match(uint32_t a, uint32_t b, uint32_t c);   // 0x00ed5580
 int* __cdecl FUN_00ed29b0(void* begin, void* end, void* key, char c);   // 0x00ed29b0
 int  __cdecl FUN_00552300(void* p);                  // 0x00552300
-bool __cdecl AssetDataList(uint32_t id, int flags);  // 0x004bbe20 SetAssetData
 // ---- items of slice s00ed6720 end
 
 // @ 0x0065c490
@@ -2429,10 +2422,10 @@ void cSPUIFeedEdit::Shutdown()
   }
   mbInited = false;
   FEHandler* h = this;
-  ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x3cdd5f9, -9999);
-  ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x49a3777, -9999);
-  ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x1dd7bda9, -9999);
-  ((IMsgSrv_s0065_ca10*)SP::MessageServer())->RemoveListener(h, 0x3b27023, -9999);
+  ((IMsgSrv_s0065_ca10*)MessageServer())->RemoveListener(h, 0x3cdd5f9, -9999);
+  ((IMsgSrv_s0065_ca10*)MessageServer())->RemoveListener(h, 0x49a3777, -9999);
+  ((IMsgSrv_s0065_ca10*)MessageServer())->RemoveListener(h, 0x1dd7bda9, -9999);
+  ((IMsgSrv_s0065_ca10*)MessageServer())->RemoveListener(h, 0x3b27023, -9999);
   ((IObj20b_s0065_ca10*)((IObj20_s0065_ca10*)FUN_0067de40())->Get())->Remove(this);
 }
 
@@ -2731,7 +2724,7 @@ void cSPUIFeedEdit_s0065_d050::UpdateGrid()
 // @ 0x0065d410
 void AssetRequestCallBack(int* info, int* self)
 {
-  int* ms = (int*)SP::MessageServer();
+  int* ms = (int*)MessageServer();
   if (!ms)
     return;
   int req = info[4];
@@ -3569,7 +3562,7 @@ char cSPUIFeedEdit_s0065_ea00::HandleMessage(int msg, int* data)
     }
     if (*(char*)(s + 0x138)) {
         if (msg == 0x3cdd5f9) {
-            IWindow_s0065_ea00* ms = (IWindow_s0065_ea00*)SP::MessageServer();
+            IWindow_s0065_ea00* ms = (IWindow_s0065_ea00*)SP_MessageServer();
             (*(void(__thiscall*)(void*, int, int, int))Vslot(ms, 0x14))(ms, 0x53dd093, 0, 0);
             if (s) FUN_00809db0((void*)0x1526cb4, *(void**)(s + 0xfffffff4 + 0x14 + 0x14));
             return 1;
@@ -3590,7 +3583,7 @@ void SP::cSPUIFeedEdit::Init(EA::UTFWin::IWindow * parent)
     char* s = (char*)this;
     if (*(char*)(s + 0x91)) return;
     ((cXHTMLFrameSet_s0065_ea00*)(s + 0x18))->FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
-    IWindow_s0065_ea00* ms = (IWindow_s0065_ea00*)SP::MessageServer();
+    IWindow_s0065_ea00* ms = (IWindow_s0065_ea00*)SP_MessageServer();
     if (!ms) return;
 
     void* old = *(void**)(s + 0x7c);
@@ -3971,8 +3964,8 @@ void Obj49a0::f()
     o->vt08 = g_1489e70;
     o->vt0c = g_1489e64;
     o->vt10 = g_1489e54;
-    if (SP::MessageServer() != 0)
-        ((IMsgSrv_ed49a0*)SP::MessageServer())->RemoveListener(&o->vt10, 0x65ff54a, -9999);
+    if (SP_MessageServer() != 0)
+        ((IMsgSrv_ed49a0*)SP_MessageServer())->RemoveListener(&o->vt10, 0x65ff54a, -9999);
     if (o->p8c) o->p8c->Release();
     if (o->p88) o->p88->Release();
     if (o->p84) o->p84->Release();
@@ -4025,18 +4018,18 @@ void Obj4b70::f()
         *(int*)(s + 0x58) = 0;
         return;
     case 7:
-        ((Cheat_ed4b70*)SP::CheatManager())->Execute("quit");
+        ((Cheat_ed4b70*)SP_CheatManager())->Execute("quit");
         *(int*)(s + 0x58) = 0;
         return;
     case 4: {
         ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b781d0();
-        ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b5a390();
-        ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b515e0();
+        ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b5a390();
+        ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b515e0();
         FUN_00b3d3c0()->Destroy();
         FUN_00efc8c0(0);
         (*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x78))->FUN_00f190a0();
         if ((*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x74))->FUN_00f46630(s + 0x48))
-            ((MsgSrv_ed4b70*)SP::MessageServer())->Post(0x86a4609d, 0, 0);
+            ((MsgSrv_ed4b70*)SP_MessageServer())->Post(0x86a4609d, 0, 0);
         *(Key_ed4b70*)(s + 0x48) = Key_ed4b70();
         *(int*)(s + 0x58) = 0;
         break;
@@ -4285,8 +4278,8 @@ __forceinline void* Obj5220Layout::Construct()
     z[14] = 0; z[15] = 0;
     z[16] = 0; z[17] = 0; z[18] = 0; z[19] = 0; z[20] = 0; z[21] = 0; z[22] = 0; z[23] = 0;
     z[24] = 0; z[25] = 0; z[26] = 0;
-    if (SP::MessageServer() != 0)
-        ((IMsgSrv_ed5220*)SP::MessageServer())->AddListener(static_cast<Obj5220L*>(this), 0x65ff54a);
+    if (SP_MessageServer() != 0)
+        ((IMsgSrv_ed5220*)SP_MessageServer())->AddListener(static_cast<Obj5220L*>(this), 0x65ff54a);
     int n = 2;
     do {
         if (IRef_ed5220* p = *pp) {
@@ -4342,10 +4335,10 @@ bool Obj5330::f(int a)
         }
     }
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x6ca35b3bu, 0, fx)) {
-            if (FUN_00e00ac0())
+            if (FUN_00e00ac0_impl())
                 ((S_e02e80*)(*(int*)((char*)this + 0x44)))->f();
             ((S_ed4c70*)this)->f(0);
             int v = a;
@@ -4368,7 +4361,7 @@ void Obj5400::f(int a)
         }
     }
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0xf08ce134u, 0, fx)) {
             int v = a;
@@ -4384,14 +4377,14 @@ void Obj54b0::f(int a)
 {
     IEffect_ed5400** fx = (IEffect_ed5400**)((char*)this + 0x88);
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x54248876u, 0, fx))
             (*fx)->Start(0);
     }
     fx = (IEffect_ed5400**)((char*)this + 0x8c);
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x14785c1u, 0, fx))
             (*fx)->Start(0);
@@ -4534,7 +4527,7 @@ void Obj5640::f()
     char* mgr = *(char**)(g_16c7aa4_s00ed_4730 + 0x74);
     int count = ((S_f3bf60*)mgr)->f();
     int count2 = (int)((S_f3bf70*)mgr)->f();
-    IWin_ed5640* win = ((IWM_ed5640*)SP::WindowManager())->GetMainWindow()->FindWindow(0x774b060, true);
+    IWin_ed5640* win = ((IWM_ed5640*)SP_WindowManager())->GetMainWindow()->FindWindow(0x774b060, true);
     if (win != 0)
         win->SetFlag(2, count < 3);
     ((S_e281a0*)(*(int*)(s + 0x40)))->f(1);
@@ -4592,7 +4585,7 @@ void __fastcall FUN_00ed57e0(void* self_, int dummy, u32* pData)
         msg.mD2 = pData[2];
         msg.mD3 = pData[0];
 
-        void* srv = SP::MessageServer();
+        void* srv = MessageServer();
         ((FnPost)(*(void***)srv)[0x14 / 4])(srv, 0x774e2dc, &msg, 0);
 
         msg.FUN_00421cf0();
@@ -4613,7 +4606,7 @@ void __fastcall FUN_00ed5890(void* self_, int dummy, u32 newPage)
     msg.mD0 = newPage;
     msg.mD1 = *(u32*)(self + 0x1c);
 
-    void* srv = SP::MessageServer();
+    void* srv = MessageServer();
     ((FnPost)(*(void***)srv)[0x14 / 4])(srv, msg.mId, &msg, 0);
 
     *(u32*)(self + 0x1c) = newPage;
@@ -4699,7 +4692,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
         orient = *q;
 
-        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
+        void* r = ((ObjV*)PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
         local.mPosX = pos.x;
@@ -4711,7 +4704,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mFlags = 4;
         local.mCount = 1;
 
-        void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
+        void* qo = ((ObjV*)PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
         FUN_0059c190(&mat, qo);
@@ -4738,7 +4731,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
         orient = *q;
 
-        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
+        void* r = ((ObjV*)PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
         local.mPosX = pos.x;
@@ -4750,7 +4743,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mFlags = 4;
         local.mCount = 1;
 
-        void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
+        void* qo = ((ObjV*)PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
         FUN_0059c190(&mat, qo);
@@ -4844,7 +4837,7 @@ bool Panel_s00ed_57e0::SyncState()
     if (pw)
         pw->SetWinProc(&mWinProc);
 
-    mHandler.mpServer = SP::MessageServer();
+    mHandler.mpServer = MessageServer();
     mHandler.mpObject = &mpMsgObject;
     mHandler.mpFunc = kMessageHandlerStub;
     mHandler.mFlags = 1;
@@ -5030,7 +5023,7 @@ void Panel_s00ed_6720::Rebuild(int which)
         cAudioSystem* at = GetSystemAT();
         if (at != 0)
             at->GetState();
-        PlayUISound(0x8c35f293, 0);
+        RecordEvent2(0x8c35f293, 0);
     }
 
     if (which == 0) {
@@ -5232,7 +5225,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
     }
 
     if (key == 0x6202731 || key == 0x5d1536c) {
-        if (FUN_00e00ac0_s00ed_6720())
+        if (FUN_00e00ac0_impl())
             p->mOptions44->Enable(1);
         return false;
     }
@@ -5295,7 +5288,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         if (*(int*)(pb + 8) != 0)
             return false;
         p->Select(1);
-        if (FUN_00e00ac0_s00ed_6720())
+        if (FUN_00e00ac0_impl())
             p->mOptions44->OnClick2();
         if (p->mOwned84 != 0) {
             void* o = p->mOwned84;
@@ -5320,7 +5313,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         g_16c7aa4_s00ed_6720->sim->f427c0();
         cAudioSystem* at = GetSystemAT();
         int state = at ? at->GetState() : 0;
-        PlayUISound(0xf89e056, state);
+        RecordEvent2(0xf89e056, state);
         return false;
     }
 
@@ -5423,7 +5416,7 @@ void Panel_s00ed_6720::BadgeAutoTest()
         if (assetAddr != (int)pRecordStore[0x2bf8 / 4]) {
             int* pAssetKey = (int*)(assetAddr + 0xc);
             do {
-                if (AssetDataList(*pAssetKey, 0)) {
+                if (IsBakeableType(*pAssetKey, 0)) {
                     if (noneFlagged && FUN_00552300(pAssetKey - 1) != 0)
                         noneFlagged = false;
                     if (allMatch && Panel_Match(pAssetKey[-1], *pAssetKey, pAssetKey[1]) == 0)
@@ -5545,7 +5538,7 @@ void PanelCallout::Dispatch(unsigned unused, unsigned selected)
 
     cAudioSystem* at = GetSystemAT();
     int state = at ? at->GetState() : 0;
-    PlayUISound(0xe76c9b4f, state);
+    RecordEvent2(0xe76c9b4f, state);
 
     if (is19) { mMode = 0; return; }
     if (is17) { ((Panel*)((char*)this - 0xc))->ShowCallout(); return; }
@@ -5566,7 +5559,7 @@ void Panel::FUN_00ed76e0(int mode)
 
     if (mode == 1) {
         if (sim->f3b920()) {
-            CalloutMessageBox(&mCallout, &g_15ac19c);
+            FUN_00809db0(&mCallout, &g_15ac19c);
             mCallout.mKey = g_15ac19c.a;
             return;
         }
@@ -5596,7 +5589,7 @@ void Panel::FUN_00ed76e0(int mode)
             case 4: case 5: key = g_15ac250; break;
             }
         }
-        CalloutMessageBox(&mCallout, &key);
+        FUN_00809db0(&mCallout, &key);
         mCallout.mKey = key.a;
         return;
     }
@@ -5637,7 +5630,7 @@ void Panel::FUN_00ed76e0(int mode)
         cNotifyTarget* t = NotifyHost()->GetTarget();
         if (h == 0) t->SetText(g_13ec468, 0);
         else        t->SetText(h->mText.GetText(), 0);
-        CalloutMessageBox(&mCallout, &key);
+        FUN_00809db0(&mCallout, &key);
         mCallout.mKey = key.a;
     }
 }
@@ -5680,7 +5673,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
-        CalloutMessageBox(&p->mCallout, &key);
+        FUN_00809db0(&p->mCallout, &key);
         p->mCallout.mKey = key.a;
         return false;
     }
@@ -5706,13 +5699,13 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
-        CalloutMessageBox(&p->mCallout, &key);
+        FUN_00809db0(&p->mCallout, &key);
         p->mCallout.mKey = key.a;
         return false;
     }
 
     case 0x4766ff0: {
-        PlayUISound(0xe76c9b4f, GetRecorderState());
+        RecordEvent2(0xe76c9b4f, GetRecorderState());
         cSim* sim = g_16c7aa4->sim;
         Panel* p = panel();
         if (sim == 0) return false;
@@ -5733,7 +5726,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             if (h == 0) t->SetText(g_13ec468, 0);
             else        t->SetText(h->mText.GetText(), 0);
         }
-        CalloutMessageBox(&p->mCallout, &key);
+        FUN_00809db0(&p->mCallout, &key);
         p->mCallout.mKey = key.a;
         return false;
     }
@@ -5764,7 +5757,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
     case 0x6fcb638: {
         cAudioSystem* at = GetSystemAT();
         int state = at ? at->GetState() : 0;
-        PlayUISound(0xcc089e57, state);
+        RecordEvent2(0xcc089e57, state);
         ((cMessageServer*)MessageServer_s00ed_74f0())->Post(0x101, 0, 0);
         return false;
     }
@@ -5796,7 +5789,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         cSim* sim = g_16c7aa4->sim;
         sim->f3bcc0(sim->f3bf60() + 1);
         g_16c7aa4->sim->f45a80();
-        PlayUISound(0xcec93ef5, GetRecorderState());
+        RecordEvent2(0xcec93ef5, GetRecorderState());
         panel()->FUN_00ed5640();
         g_16c7aa4->sim->f427c0();
         return false;
@@ -5807,12 +5800,12 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         return false;
 
     case 0x90439d7c:
-        PlayUISound(0xe76c9b4f, GetRecorderState());
+        RecordEvent2(0xe76c9b4f, GetRecorderState());
         panel()->FUN_00ed76e0(1);
         return false;
 
     case 0xbbbb1001:
-        PlayUISound(0xe76c9b4f, GetRecorderState());
+        RecordEvent2(0xe76c9b4f, GetRecorderState());
         panel()->FUN_00ed76e0(3);
         return false;
 

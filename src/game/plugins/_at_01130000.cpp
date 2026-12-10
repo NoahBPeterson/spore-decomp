@@ -14,7 +14,7 @@ extern "C" char g_15bbb38[];
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_one;                          // 0x01485720
+static const float g_one = 1.0f;                          // 0x01485720
 extern void* g_p15bbb20;                           // 0x015bbb20
 extern void* g_pTimerList;                         // 0x016e6288
 extern void* g_pTimerList2;                        // 0x016e628c
@@ -26,6 +26,7 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -145,7 +146,6 @@ class PlugIn_s0112_ce20 { public:
 }
 }
 extern rw::audio::core::System_s0113_88f0* g_pSystem;         // 0x016e61a8
-extern const float g_one;                          // 0x01485720
 extern void* g_p15bbb20;                           // 0x015bbb20
 extern void* g_pTimerList;                         // 0x016e6288
 extern void* g_pTimerList2;                        // 0x016e628c
@@ -164,7 +164,6 @@ namespace rw { namespace audio { namespace core { int __cdecl FUN_01139500(void*
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void operator_delete__(void*);            // 0x00f47380
-extern "C" void EA_Audio_sys_gui(void);              // 0x00c2e4e0
 namespace rw {
 namespace audio {
 namespace core {
@@ -596,7 +595,7 @@ void RevObj::F_eb0()
 {
     void* p = this;
     for (int i = 5; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d770();
-    EA_Audio_sys_gui();
+    NoOp();
     for (int i = 2; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d770();
     *(void**)p = (void*)0x14bc0fc;
 }

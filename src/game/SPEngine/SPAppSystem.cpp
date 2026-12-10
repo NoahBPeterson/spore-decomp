@@ -453,7 +453,7 @@ extern wchar_t gEmptyWStr[2];  // 0x1667bac
 extern const wchar_t* gRegSporeKey;      // 0x153f850
 extern const wchar_t* gRegDataDirValue;  // 0x153f854
 extern const wchar_t* gDllMask;          // 0x153f84c
-extern const char kEastlAllocFile[];     // 0x013ebb38
+static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";     // 0x013ebb38
 
 enum NoInit { kNoInit };
 struct WStr {

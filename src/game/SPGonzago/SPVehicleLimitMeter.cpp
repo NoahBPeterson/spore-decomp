@@ -67,7 +67,7 @@ extern const char   kEditorAllocName[];// 0x013eb430
 void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
 {
     (void)edx;
-    Civ* civ = self->mpCity->GetCivilization();
+    Civ* civ = reinterpret_cast<Civ*>(self->mpCity->GetCivilization());
     int a0 = civ->FUN_00bf1fd0(0);
     int b0 = civ->FUN_00bf0c60(0, -1, -1, 0);
     int a1 = civ->FUN_00bf1fd0(1);

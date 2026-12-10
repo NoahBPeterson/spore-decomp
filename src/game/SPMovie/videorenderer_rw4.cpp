@@ -2,10 +2,10 @@
 // Object file: SPMovie/videorenderer_rw4.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <string.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // half-texel offsets added to screen-space quad corners (Direct3D 9 pixel centers)
 float g_halfTexelOffsetX;
@@ -17,11 +17,11 @@ typedef unsigned int   u32;
 extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
+void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
 void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 char  __cdecl  FUN_006ddcc0(int, int, void*, void*); // 0x006ddcc0
 void  __cdecl  FUN_006ddd80(int, void*, void*, void*); // 0x006ddd80
-uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // FNV1_String8
 // planar YUV 4:2:0 -> 32-bit RGB blit (0x00fceb30)
 void  __cdecl  FUN_00fceb30(const u8* y, const u8* u, const u8* v, int yPitch, int width, int height,
                             u8* dst, int dstPitch, int flags);
@@ -284,8 +284,8 @@ void Vid::f9750(int param_2, int param_3, int param_4)
     E(s + 8)->FUN_00576650(img);
     *(int*)(s + 0x34) = param_3;
     *(int*)(s + 0x38) = param_4;
-    MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)SP::MaterialManager();
-    u32 h = FNV1_String8("Generic2D", 0x811c9dc5, 1);
+    MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)FUN_0067dd70();
+    u32 h = EA::Hash::FNV1_String8("Generic2D", 0x811c9dc5, 1);
     void* r = mat->Find(h);
     *(void**)(s + 4) = r;
 }

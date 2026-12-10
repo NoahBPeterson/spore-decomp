@@ -9,6 +9,7 @@
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
+void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 // ---- items of slice s006e1db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Block16 {
@@ -133,7 +134,6 @@ virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virt
 };
 IGfxService* GetGfxService();                                            // 0x0067dd50
 IGfxDevice*  GetGfxDevice();                                             // 0x0067dda0
-void* CreateRaster(int w, int h, int a, int b, int c);                   // SP::CreateRaster 0x00761420
 struct cFaceCamera {                                                      // a capture view (thiscall members)
     void SetFarClip(float f);                                             // 0x007c4bc0
     void SetTransform(const Xform* x);                                    // 0x007c4d20
@@ -410,7 +410,7 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
     target = *device->CreateTarget(&created, size, size, 0x16, 1, -1, 0);
     device->SetName(target, "CubemapCapture");
     Surface* surface = device->Lookup(target);
-    void* raster = CreateRaster(size, size, 1, 2, 0x4b);
+    void* raster = SP_CreateRaster(size, size, 1, 2, 0x4b);
 
     float farClip = radius * 2.0f;
     float half = radius * 0.5f;

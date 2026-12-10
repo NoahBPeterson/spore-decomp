@@ -23,6 +23,8 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
 // unnamed retail callees and globals (address in the comment)
 // still called as FUN_ from the two goto functions (0x01046160, 0x010463b0), which may not be edited
@@ -327,7 +329,6 @@ void   __cdecl FUN_004e0880(void* a, int b);                          // 0x004e0
 void   __cdecl FUN_00455660(void* a, void* b, void* c);               // 0x00455660
 void*  __cdecl FUN_00feb9f0();                                        // 0x00feb9f0
 bool   __cdecl FUN_00fecbf0(void* a);                                 // 0x00fecbf0
-void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0
 void*  __cdecl FUN_00b3d300();                                        // 0x00b3d300
 void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67d90
 void*  __cdecl FUN_01021090();                                        // 0x01021090
@@ -2261,7 +2262,7 @@ void cPropView::Pump_010468f0(uint32_t key)
     // ---- phase 1: scan the game-data view list for the best renderable ----
     void* a = FUN_00feb9f0();
     if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
-        void* ctx = SP_RelationshipManager();
+        void* ctx = SP::RelationshipManager();
         void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
         void* e2  = FUN_01021090();
         void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)

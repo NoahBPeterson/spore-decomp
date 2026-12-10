@@ -45,6 +45,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+void FUN_00b4f7f0();  // 0x00b4f7f0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -424,7 +425,6 @@ struct PlanetWatcher {
     u8 created;                                                 // 0x30
     void Update();                                              // 0xb515e0
 };
-void __cdecl RebuildPlanetBody();                               // 0xb4f7f0
 struct NodeS { u32 first, b; NodeS* next; };
 struct IterS { NodeS* node; NodeS** bucket; };
 struct TblS {
@@ -2308,7 +2308,7 @@ void PlanetWatcher::Update()
                 diff = d->mapOwner != m->ptr;
             }
             if (diff)
-                RebuildPlanetBody();
+                FUN_00b4f7f0();
             if (g_planetBody)
                 return;
         }

@@ -20,6 +20,7 @@ extern const float kRotConstF;     // 0x01471064
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void* PosseSim_Instance();  // 0x00d539d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -232,7 +233,7 @@ extern float   g_f0169e278;          // 0x0169e278
 extern float   g_f0156c194f;         // 0x0156c194
 extern int     g_i0156c194;          // 0x0156c194
 extern float   g_f01582e68;          // 0x01582e68
-extern float   g_f0148fddc;          // 0x0148fddc (1.5258789e-05)
+static const float g_f0148fddc = 8.9090996e+20f;          // 0x0148fddc (1.5258789e-05)
 extern float   g_f0148fde0;          // 0x0148fde0 (10.0)
 
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
@@ -461,7 +462,6 @@ void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
-void*  cPosseSimulatorInstance();                        // 0x00d539d0
 void*  Achievements();                                   // 0x00675250
 void*  AchievementsAccessor(void* c);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
@@ -779,7 +779,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())
             {
                 self->ve8(1);
-                if (cPosseSimulatorInstance())
+                if (PosseSim_Instance())
                     FUN_00d52e40(1);
             }
             ctx->mState = 4;

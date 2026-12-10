@@ -26,6 +26,7 @@ extern "C" void FUN_00623f40();
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "Spui/SPUIHelpers.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
@@ -638,7 +639,6 @@ struct Str8Fmt {                                      // eastl::basic_string<cha
 };
 void* __cdecl FUN_009512c0();                                                       // 0x9512c0
 void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc); // 0x9512d0
-bool  __cdecl FUN_00809db0(void* a, const void* b);                                 // 0x809db0
 struct cPropertySubList {
   uint32_t mPad00[0x46];        // +0x00..0x117
   uint32_t mModalActive;        // +0x118

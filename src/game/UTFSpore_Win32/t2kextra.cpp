@@ -3,12 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+int util_FixMul(int, int);  // 0x008d1590
+int util_EuclidianDistance(int, int);  // 0x008d17d0
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void tsi_DeAllocMem(void* mem, void* p);        // 0x008d1440
-extern "C" int util_EuclidianDistance(int x, int y);   // 0x008d17d0
-extern "C" int util_FixDiv(int a, int b);              // 0x008d16d0
-extern "C" int util_FixMul(int a, int b);              // 0x008d1590
 
 // ---- items of slice s008c2540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint8_t u8;
@@ -63,9 +63,6 @@ struct T2KObj {
     u8* m_src;          // +0x118
     u32* m_out;         // +0x11c
 };
-extern "C" int util_EuclidianDistance(int x, int y);   // 0x008d17d0
-extern "C" int util_FixDiv(int a, int b);              // 0x008d16d0
-extern "C" int util_FixMul(int a, int b);              // 0x008d1590
 // ---- items of slice s008c2540 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)

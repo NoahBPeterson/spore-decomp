@@ -25,6 +25,7 @@ extern "C" char g_15661a8[];
 #include "SP/GameMode.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
+char* FUN_00ac97f0(char*, char*, char*);  // 0x00ac97f0
 using SP::cInteractionAgent;
 using SP::cInteractionTarget;
 
@@ -704,7 +705,6 @@ void  __cdecl FUN_00ac9560(void* dest, int n, const void* val);        // 0c-str
 void* __cdecl FUN_00ac9630(void* begin, void* end, void* val);
 void* __cdecl FUN_00ac9510(void* begin, void* end, void* val);
 void* __cdecl FUN_00ac8a30(void* begin, void* end, void* dest);
-void* __cdecl FUN_00ac97f0_s00ac_b1b0(void* begin, void* end, void* dest);
 void* __cdecl FUN_00ac95a0(void* begin, void* end, void* dest);        // 0c-stride
 struct RefPtr_s00ac_b1b0 {
     void* mpObject;
@@ -1161,8 +1161,8 @@ struct IPos_ac0730 {
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual float* GetPosition();   // +0x2c
 };
-extern "C" float g_13eb960;   // 0x013eb960  +0.01
-extern "C" float g_140ced4;   // 0x0140ced4  -0.01
+static const float g_13eb960 = 0.01f;   // 0x013eb960  +0.01
+static const float g_140ced4 = -0.01f;   // 0x0140ced4  -0.01
 
 // @ 0x00ac0730
 int ThiscallStub::FUN_00ac0730(void* a, void* b)
@@ -1193,8 +1193,8 @@ int ThiscallStub::FUN_00ac0810(void* a, void* b)
 {
     float* self = (float*)this;
     extern float* __fastcall cCivData_GetCities(void*); // 0x5c65e0
-    extern float g_1459c48; // +1.5258789e-05
-    extern float g_13f89b8; // -1.5258789e-05
+    static const float g_1459c48 = 1.5258789e-05f; // +1.5258789e-05
+    static const float g_13f89b8 = -1.5258789e-05f; // -1.5258789e-05
     float* pa = cCivData_GetCities(a);
     float dxa = self[0] - pa[0];
     float dya = self[1] - pa[1];
@@ -2928,7 +2928,7 @@ void VO::FUN_00acbf30(int a2, uint a3, int a4)
         ElemC* it  = end;
         FUN_00ac94c0(&it, src, end, end, src);
         v[1] += n * 0xc;
-        FUN_00ac97f0_s00ac_b1b0(it, src, end);
+        FUN_00ac97f0(it, src, end);
         FUN_00ac9510(it, it + n, &tmp);
     } else {
         int m = n - after;

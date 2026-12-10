@@ -15,13 +15,15 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+struct Iter_008de840;
+Iter_008de840 Fn8de840(Iter_008de840, Iter_008de840, Iter_008de840, void*);  // 0x008de840
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 
 extern "C" void RBTreeInsert_impl(void*, void*, void*, int);             // 0x009216a0
 extern "C" void* RBTreeIncrement_impl(void*);                            // 0x00921580
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
-extern "C" void* EA_Allocator_GetDefaultAllocator();                     // 0x00925cb0
 extern "C" void FUN_008de1c0();                                          // 0x008de1c0
 extern "C" void FUN_0089ed40();                                          // 0x0089ed40
 extern "C" void __cdecl EAOperatorDelete(void* p);                       // 0x00F47380
@@ -796,7 +798,7 @@ AutoRefObj* Fn8de890(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest)
 EA::ResourceMan::DatabaseListImpl::DatabaseListImpl(EA::Allocator::ICoreAllocator* a)
     : mWriteMutex(0, true)
 {
-    EA::Allocator::ICoreAllocator* alloc = static_cast<EA::Allocator::ICoreAllocator*>(EA_Allocator_GetDefaultAllocator());
+    EA::Allocator::ICoreAllocator* alloc = static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX());
     mpBegin = 0;
     mpEnd = 0;
     mpCapacity = 0;
@@ -1168,14 +1170,13 @@ AutoRefVecOwner* AutoRefVecOwner::AssignRange(AutoRefVecOwner* volatile pSrc)
     return this;
 }
 
-extern "C" void* __cdecl Fn8de840_ext(void** ppOut, AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest, void* pAlloc); // 0x008DE840
 
 // @ 0x008e0250
 AutoRefVecOwner* AutoRefVecOwner::CopyFrom(void* p1, AutoRefVec* pSrc)
 {
     mpUnk0 = *static_cast<void**>(p1);
     vec.allocateStorage(static_cast<int>(pSrc->mpEnd - pSrc->mpBegin), &pSrc->mAllocator);
-    Fn8de840_ext(&p1, pSrc->mpBegin, pSrc->mpEnd, vec.mpBegin, p1);
+    Fn8de840(&p1, pSrc->mpBegin, pSrc->mpEnd, vec.mpBegin, p1);
     vec.mpEnd = static_cast<AutoRefObj*>(p1);
     return this;
 }
@@ -1455,7 +1456,7 @@ ManagerImpl::~ManagerImpl()
 // @ 0x008e20c0
 ManagerImpl::ManagerImpl(EA::Allocator::ICoreAllocator* alloc) throw()
     : mbInitialized(false),
-      mpAllocator(alloc ? alloc : static_cast<EA::Allocator::ICoreAllocator*>(EA_Allocator_GetDefaultAllocator())),
+      mpAllocator(alloc ? alloc : static_cast<EA::Allocator::ICoreAllocator*>(EA::Trace::GetDefaultAllocatorX())),
       mFunctionInfoSet(mpAllocator),
       mpDatabaseList(new (CoreAllocNamed(mpAllocator, 0x78, "Resource/Mgr/DBList", 0)) EA::ResourceMan::DatabaseListImpl(mpAllocator)),
       mTypeToFactoryMap(mpAllocator),

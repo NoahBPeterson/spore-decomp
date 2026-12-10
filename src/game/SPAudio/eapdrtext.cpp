@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a4e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -166,7 +167,6 @@ void*     getbytes(int n, const char* tag);                            // 0xa496
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      freebytes(void* p, int n);                                   // 0xa49650
 }
 }
 }
@@ -405,8 +405,8 @@ void rtext_free(t_rtext* x)
     }
     if (rtext_entered == x)
         rtext_entered = 0;
-    freebytes(x->rt_buf, x->rt_bufsize);
-    freebytes(x, 100);
+    EA::Audio::Eapd::freebytes(x->rt_buf, x->rt_bufsize);
+    EA::Audio::Eapd::freebytes(x, 100);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -558,7 +558,7 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
     *widthp = newwidth;
     *heightp = newheight;
     if (buf != smallbuf)
-        freebytes(buf, x->rt_bufsize * 2 + 1);
+        EA::Audio::Eapd::freebytes(buf, x->rt_bufsize * 2 + 1);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -572,7 +572,7 @@ void rtext_retext(t_rtext* x)
     t_text* ob = x->rt_owner;
     int len;
 
-    freebytes(x->rt_buf, x->rt_bufsize);
+    EA::Audio::Eapd::freebytes(x->rt_buf, x->rt_bufsize);
     binbuf_gettext(ob->te_binbuf, &x->rt_buf, &x->rt_bufsize);
     if ((short)ob->te_width >= 1 && (ob->te_type & 3) == 3 &&
         x->rt_bufsize > (short)ob->te_width) {

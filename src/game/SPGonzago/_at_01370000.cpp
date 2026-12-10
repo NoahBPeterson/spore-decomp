@@ -11,9 +11,9 @@ extern "C" void FUN_013c7ac0();
 extern "C" char g_1481e20[];
 
 #include "game/types.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 extern "C" int      __cdecl atexit(void (__cdecl*)());
-extern "C" uint32_t __cdecl FNVHash(const char* name, uint32_t seed, int lowercased);  // 0x00932e80
 
 // FNV-1a 32-bit offset basis, the seed every property and color name is hashed with.
 static const uint32_t kFnvOffsetBasis = 0x811c9dc5;
@@ -77,17 +77,17 @@ extern const char g_propKey14811f0;                    // 0x014811f0
 extern const char g_propKey1481e20;                    // 0x01481e20
 
 // Line color constants (addresses in the comments).
-extern const float kLineColorTopA;                     // 0x0144359c 0.03
-extern const float kLineColorTopB;                     // 0x0148223c 0.44
-extern const float kLineColorTopC;                     // 0x01482238 0.22
-extern const float kLineColorMiddleA;                  // 0x01482254 0.29
-extern const float kLineColorMiddleB;                  // 0x01482250 0.74
-extern const float kLineColorMiddleC;                  // 0x013f6a20 0.85
-extern const float kColorOne;                          // 0x01485720 1.0F
-extern const float kColorRed;                          // 0x01482268
-extern const float kColorGreen;                        // 0x013fe160
-extern const float kColorBlue;                         // 0x01481ca8
-extern const float kColorBorder;                       // 0x01482290
+static const float kLineColorTopA = 0.03f;                     // 0x0144359c 0.03
+static const float kLineColorTopB = 0.44f;                     // 0x0148223c 0.44
+static const float kLineColorTopC = 0.22f;                     // 0x01482238 0.22
+static const float kLineColorMiddleA = 0.29f;                  // 0x01482254 0.29
+static const float kLineColorMiddleB = 0.74f;                  // 0x01482250 0.74
+static const float kLineColorMiddleC = 0.85f;                  // 0x013f6a20 0.85
+static const float kColorOne = 1.0f;                          // 0x01485720 1.0F
+static const float kColorRed = 0.86f;                          // 0x01482268
+static const float kColorGreen = 0.13f;                        // 0x013fe160
+static const float kColorBlue = 0.2f;                         // 0x01481ca8
+static const float kColorBorder = 0.87f;                       // 0x01482290
 
 // Color list, and the three line colors that are pushed onto it.
 extern cColorEntry*  gpColorList;                      // 0x015a59f4
@@ -159,7 +159,7 @@ void init_16ac318()
         LocalKey() : mInstance(0), mType(0), mGroup(0) {}
     };
     LocalKey k;
-    kProgressBarSuccessSound.mHash = FNVHash("ProgressBarSuccessSound", 0x811c9dc5, 1);
+    kProgressBarSuccessSound.mHash = EA::Hash::FNV1_String8("ProgressBarSuccessSound", 0x811c9dc5, 1);
     kProgressBarSuccessSound.mpNext = sProgressBarProperties;
     sProgressBarProperties = &kProgressBarSuccessSound;
     kProgressBarSuccessSound.mpKey = &g_propKey14811f0;
@@ -175,7 +175,7 @@ void init_16ac330()
         LocalKey() : mInstance(0), mType(0), mGroup(0) {}
     };
     LocalKey k;
-    kProgressBarFailSound.mHash = FNVHash("ProgressBarFailSound", 0x811c9dc5, 1);
+    kProgressBarFailSound.mHash = EA::Hash::FNV1_String8("ProgressBarFailSound", 0x811c9dc5, 1);
     kProgressBarFailSound.mpNext = sProgressBarProperties;
     sProgressBarProperties = &kProgressBarFailSound;
     kProgressBarFailSound.mpKey = &g_propKey14811f0;
@@ -185,7 +185,7 @@ void init_16ac330()
 // @ 0x013716e0
 void init_16ac5e0()
 {
-    kImpostorOffsetDialog.mHash = FNVHash("ImpostorOffset", kFnvOffsetBasis, 1);
+    kImpostorOffsetDialog.mHash = EA::Hash::FNV1_String8("ImpostorOffset", kFnvOffsetBasis, 1);
     kImpostorOffsetDialog.mpNext = sDialogLayoutProperties;
     sDialogLayoutProperties = &kImpostorOffsetDialog;
     kImpostorOffsetDialog.mpKey = &g_propKey147d3b8;
@@ -204,7 +204,7 @@ void init_16ac618()
         LocalKey() : mInstance(0), mType(0), mGroup(0) {}
     };
     LocalKey k;
-    kBackgroundEffectID.mHash = FNVHash("BackgroundEffectID", 0x811c9dc5, 1);
+    kBackgroundEffectID.mHash = EA::Hash::FNV1_String8("BackgroundEffectID", 0x811c9dc5, 1);
     kBackgroundEffectID.mpNext = sDialogLayoutProperties;
     sDialogLayoutProperties = &kBackgroundEffectID;
     kBackgroundEffectID.mpKey = &g_propKey14811f0;
@@ -214,7 +214,7 @@ void init_16ac618()
 // @ 0x01373000
 void init_16ace34()
 {
-    kLineColorTop.mHash = FNVHash("LineColorTop", kFnvOffsetBasis, 1);
+    kLineColorTop.mHash = EA::Hash::FNV1_String8("LineColorTop", kFnvOffsetBasis, 1);
     kLineColorTop.mRed = kLineColorTopA;
     kLineColorTop.mGreen = kLineColorTopB;
     kLineColorTop.mBlue = kLineColorTopC;
@@ -228,7 +228,7 @@ void init_16ace34()
 // @ 0x01373090
 void init_16ace50()
 {
-    kLineColorMiddle.mHash = FNVHash("LineColorMiddle", kFnvOffsetBasis, 1);
+    kLineColorMiddle.mHash = EA::Hash::FNV1_String8("LineColorMiddle", kFnvOffsetBasis, 1);
     kLineColorMiddle.mRed = kLineColorMiddleA;
     kLineColorMiddle.mGreen = kLineColorMiddleB;
     kLineColorMiddle.mBlue = kLineColorMiddleC;
@@ -242,7 +242,7 @@ void init_16ace50()
 // @ 0x01373120
 void __declspec(noinline) InitLineColorBottom()
 {
-    uint32_t nHash = FNVHash("LineColorBottom", kFnvOffsetBasis, 1);
+    uint32_t nHash = EA::Hash::FNV1_String8("LineColorBottom", kFnvOffsetBasis, 1);
 
     gLineColorBottom.mR = kColorRed;
     gLineColorBottom.mG = kColorGreen;
@@ -261,7 +261,7 @@ void __declspec(noinline) InitLineColorBottom()
 // @ 0x013731b0
 void __declspec(noinline) InitLineColorDropShadow()
 {
-    uint32_t nHash = FNVHash("LineColorDropShadow", kFnvOffsetBasis, 1);
+    uint32_t nHash = EA::Hash::FNV1_String8("LineColorDropShadow", kFnvOffsetBasis, 1);
 
     gLineColorDropShadow.mHash = nHash;
     gLineColorDropShadow.mpNext = gpColorList;
@@ -279,7 +279,7 @@ void __declspec(noinline) InitLineColorDropShadow()
 // @ 0x01373220
 void __declspec(noinline) InitLineColorBorder()
 {
-    uint32_t nHash = FNVHash("LineColorBorder", kFnvOffsetBasis, 1);
+    uint32_t nHash = EA::Hash::FNV1_String8("LineColorBorder", kFnvOffsetBasis, 1);
 
     float fRGB = kColorBorder;
     gLineColorBorder.mHash = nHash;

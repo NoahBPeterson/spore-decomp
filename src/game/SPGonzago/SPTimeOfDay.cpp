@@ -59,7 +59,7 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #pragma pack(push, 4)
 
 // ---- items of slice s00bc2570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_one;          // 0x1485720   (1.0f)
+static const float g_one = 1.0f;          // 0x1485720   (1.0f)
 extern float g_dayScale;     // 0x156cfc8
 extern float g_thr0;         // 0x156cfb8
 extern float g_thr1;         // 0x156cfbc

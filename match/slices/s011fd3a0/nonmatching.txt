@@ -10,10 +10,8 @@
                 custom-command paths are exact, but the plain-command branch computes
                 `a`/`b` into eax/ecx where the original uses eax/edx, so the scratch value
                 left in ecx at the generated-pointer call differs (see verdict note below)
-011fd4d0   25  StateCacheFlushVertexShader: complete; the original tail-calls the two flush
                 helpers (jmp), cl 13.10 emits call+ret because FUN_011fd0c0/FUN_011fcf20 are
                 __fastcall here and the dirty branch is a full if/else
-011fd500   25  StateCacheFlushPixelShader: same as 011fd4d0 with the pixel-shader helpers
 011fd530  109  MemBlock::Init: complete; the two-result bool (`return true/return false`) folds
                 to setne al under /O2, and the tail-then-branch layout of the second
                 VirtualAlloc differs; see scratch_s011fd3a0_papercut.md

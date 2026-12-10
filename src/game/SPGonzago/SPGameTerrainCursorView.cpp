@@ -14,6 +14,8 @@
 #include "cSPQuaternion.h"
 #include "EA/Variant.h"
 #include "EA/UTFWin/AllocAligned.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 using SP::cAnimatingCreature;
 
 // ---- items of slice s00e8d0e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -118,8 +120,6 @@ struct ModelRef {
     void Assign(void* pValue);                  // 0x00478db0 (thiscall, ret 4)
 };
 void* operator new(unsigned int nSize, const char* pName, int nA3, int nA4, int nA5, int nA6);
-void* GonzagoModelWorld(void* pFirst, void* pSecond);
-void* GonzagoModelWorld();
 cSPUILayoutManager* GetLayoutManager();                         // 0x00805070
 void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
 float* GetDefaultColor();                                       // 0x006bb610
@@ -320,7 +320,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
 // @ 0x00e8dd90
 void* loadModel()
 {
-    void* pWorld = GonzagoModelWorld();
+    void* pWorld = SP::GonzagoModelWorld();
     void* pModel = ((cDispatchObject*)pWorld)->Call(0x0c, (void*)(intptr_t)0x7f70e30b,
                                                     (uint32_t)0x5c4fce4c, (uint32_t)0);
     *(uint32_t*)((uint8_t*)pModel + 4) |= 2;

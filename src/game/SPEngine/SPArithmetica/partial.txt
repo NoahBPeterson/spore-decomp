@@ -1,4 +1,3 @@
 # va diff reason
 007f1630 0 cArithmeticaProgram::CompileToByteCode - 489-byte bytecode emitter, skeleton only
-007f1d90 0 cArithmeticaProgram destructor - six buffer deallocations + token range destruction, skeleton only
 007f2240 0 LoadArithmeticaFile - resource load with EH skeleton only [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ['ret']]

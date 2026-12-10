@@ -38,9 +38,9 @@ int EncodingSniffer::Detect(IStream* s)
         memcpy(nf, last, last - last);
         buf.mpEnd += nf - last;
     }
-    s->SetPosition(0, 0);
+    s->SetPosition(0, EA::IO::kPositionTypeBegin);
     if (s->Read(buf.mpBegin, 0x40) != 0) {
-        s->SetPosition(0, 0);
+        s->SetPosition(0, EA::IO::kPositionTypeBegin);
         return DetectEncoding(buf.mpBegin, 0x40, 0, 0);
     }
     return 0;

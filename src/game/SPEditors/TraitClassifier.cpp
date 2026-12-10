@@ -15,6 +15,9 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/Traits/cClassifierFactory.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
@@ -265,7 +268,7 @@ virtual void v5();
 // ---- items of slice s0056a7b0 end
 
 // ---- items of slice s0056b680 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kPartCountWeight;     // 0x01473c70 (10.0f)
+static const float kPartCountWeight = 10.0f;     // 0x01473c70 (10.0f)
 extern uint32_t gTextureGroup;           // 0x015e45a4
 
 struct Alloc { Alloc() {} };
@@ -316,7 +319,6 @@ namespace SP {
     bool GetPropertyAsString16(PList* p, uint32_t id, WStr_s0056_b680* out);                     // 0x006a1400
 }
 int WStr_Format(WStr_s0056_b680* s, const wchar_t* fmt, ...);                                    // 0x0041e050
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int caseSens);                // 0x00932f30
 inline wchar_t* wfind(wchar_t* first, wchar_t* last, const char& value, const Alloc& a = Alloc())
 {
     while (first != last && *first != value)
@@ -386,7 +388,6 @@ struct cTextureTag {
 typedef int ptrdiff_t;
 inline void* operator new(size_t, void* p) { return p; }
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
-void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, int flags); // 0x42dee0
 template<int N> inline void ScratchSlots_s0056_df80() { uint32_t s[N]; }
 template<> inline void ScratchSlots_s0056_df80<0>() {}
 template<class T> struct declined_copy_slots { enum { value = 0 }; };
@@ -816,7 +817,6 @@ template eastl::pair_s0056_df80<SP::Traits::FactoryMap::iterator, SP::Traits::Fa
 // ---- items of slice s0056df80 end
 
 // ---- items of slice s0056fb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);
 struct Vec12 { uint32_t a, b, c; };
 struct Vec12Alloc {
     uint32_t mpName;
@@ -1009,7 +1009,6 @@ struct Meta {
     const char* GetItem(unsigned i); // @ 0x00550910 (thiscall, ret 4)
     const wchar_t* GetTag(unsigned i);   // @ 0x005509e0 (thiscall, ret 4)
 };
-uint32_t FNV1_String8(const char* s, uint32_t seed, int caseSens);                    // 0x00932e80
 struct WStr_s0056_c570 {                         // eastl::basic_string<wchar_t>, 16 bytes
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1715,7 +1714,7 @@ bool cRigBlockTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* f
                             tokEnd = wfind(cur, end, '|');
                             *tokEnd = 0;
                             if (tokEnd != cur) {
-                                uint32_t h = FNV1_String16(cur, 0x811c9dc5, 1);
+                                uint32_t h = EA::Hash::FNV1_String16(cur, 0x811c9dc5, 1);
                                 vs->insert(h);
                                 cur = tokEnd + 1;
                             }
@@ -1759,7 +1758,7 @@ bool cRigBlockTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* 
                         buf = wfind(owner, n6, '|');
                         *buf = 0;
                         if (buf != owner) {
-                            uint32_t n28 = FNV1_String16(owner, 0x811c9dc5, 1);
+                            uint32_t n28 = EA::Hash::FNV1_String16(owner, 0x811c9dc5, 1);
                             Feature nSize;
                             nSize.id = 0x4ebfebd;
                             nSize.value = n28;
@@ -1813,7 +1812,7 @@ bool cTextureTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv
                                 tokEnd = wfind(cur, end, '|');
                                 *tokEnd = 0;
                                 if (tokEnd != cur) {
-                                    uint32_t h = FNV1_String16(cur, 0x811c9dc5, 1);
+                                    uint32_t h = EA::Hash::FNV1_String16(cur, 0x811c9dc5, 1);
                                     set->insert(h);
                                     cur = tokEnd + 1;
                                 }
@@ -1861,7 +1860,7 @@ bool cTextureTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* f
                             buf = wfind(owner, n6, '|');
                             *buf = 0;
                             if (buf != owner) {
-                                uint32_t n28 = FNV1_String16(owner, 0x811c9dc5, 1);
+                                uint32_t n28 = EA::Hash::FNV1_String16(owner, 0x811c9dc5, 1);
                                 Feature nSize;
                                 nSize.id = 0x5833344;
                                 nSize.value = n28;
@@ -1939,7 +1938,7 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
             for (unsigned i = 0; i < count; i++) {
                 const wchar_t* str = p->GetTag(i);
                 if (wcsncmp(str, L"set:", 4) == 0) {
-                    f.field1 = FNV1_String16(str, 0x811c9dc5, 0);
+                    f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     features->add(f, 100.0f);
                     break;
                 }
@@ -1964,7 +1963,7 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
             for (unsigned i = 0; i < count; i++) {
                 const wchar_t* str = p->GetTag(i);
                 if (wcscmp(str, L"set:") == 0) {
-                    f.field1 = FNV1_String16(str, 0x811c9dc5, 0);
+                    f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     WStrSrc_s0056_c570 d;
                     ScratchSlots<28>();
                     WStr_Format(&d.str, L"(%ls) %ls", GetName(), str);
@@ -1991,7 +1990,7 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
+                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
                 features->add(f, 100.0f);
             }
         }
@@ -2012,7 +2011,7 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
             f.field0 = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
+                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
                 WStrSrc_s0056_c570 d;
                 ScratchSlots<28>();
                 WStr_Format(&d.str, L"(%ls) %hs", GetName(), p->GetItem(i));

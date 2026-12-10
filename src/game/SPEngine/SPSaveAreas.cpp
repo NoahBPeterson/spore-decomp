@@ -14,6 +14,8 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/cJob.h"
 #include <wchar.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 #pragma intrinsic(_ReadWriteBarrier)
 
 // unnamed retail callees and globals (address in the comment)
@@ -270,10 +272,9 @@ virtual void s6c();
 extern SaveAreaMap g_saveAreas;
 
 // ---- items of slice s006b27f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t* GetDirFromID(uint32_t id);                 // 0x006886b0
 extern void EnsureDirectoryExists(const wchar_t* dir);           // 0x00932ae0
 extern void ReadExtensionMappingsFromPropFile(uint32_t group, void* db);   // 0x006b2110
-extern float g_13eb95c;                                          // 0x013eb95c
+static const float g_13eb95c = 3.0f;                                          // 0x013eb95c
 extern bool CreateDirectorySave(uint32_t id, const wchar_t* a, void* b, void* c);   // 0x006b2620
 extern const wchar_t kEmpty13ec468[];                            // 0x0013ec468
 struct RefVt5 { virtual void AddRef(); virtual void Release(); };
@@ -420,7 +421,6 @@ bool CreateGraphicsDir(uint32_t root, const wchar_t* name, SaveObj6** out, IRef6
 bool CreateGraphicsPackage(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2b30
 bool CreateCachedDirectorySave(uint32_t root, const void* dir, const wchar_t* name, SaveObj6** out, IRef6_s006b_37d0** out2, uint32_t a);   // 0x006b2dc0
 void RegisterSaveArea(uint32_t key, SaveObj6* o, IRef6_s006b_37d0* o2);   // 0x006b3760
-uint32_t FNV1_String8(const char* s, uint32_t seed, int flag);   // 0x00932e80
 struct PropDesc6 { char pad[0x118]; int flag118; };
 struct PropListFn6 {
   bool GetDescription(uint32_t hash);   // 0x006a25a0
@@ -736,7 +736,7 @@ void FUN_006b2400(uint32_t key)
 // @ 0x006b2620
 bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
 {
-  const wchar_t* dir = GetDirFromID(dirId);
+  const wchar_t* dir = SP::GetDirFromID(dirId);
   WString path(dir);
   const wchar_t* end = name;
   while (*end != 0) {
@@ -787,7 +787,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
 // @ 0x006b27f0
 bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_t* sub, IRef6** outServer, IRef6** outCache, uint32_t cacheArg, uint32_t extraGroup)
 {
-    WStrA dir(GetDirFromID(id));
+    WStrA dir(SP::GetDirFromID(id));
     dir.Append(sub, WStrEnd(sub));
     DbDirFiles* files = new("App", 0, 0, 0, 0) DbDirFiles(dir.mpBegin, 0);
     if (files) {
@@ -855,7 +855,7 @@ void SaveMap5::Nuke(RBNode5* n)
 // @ 0x006b2b30
 bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg)
 {
-    WStrA dir(GetDirFromID(id));
+    WStrA dir(SP::GetDirFromID(id));
     dir.Append(sub1, WStrEnd(sub1));
     EnsureDirectoryExists(dir.mpBegin);
     dir.Append(sub2, WStrEnd(sub2));
@@ -905,7 +905,7 @@ bool __cdecl OpenPreCommitFile(uint32_t id, const wchar_t* sub1, const wchar_t* 
 // @ 0x006b2dc0
 bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outServer, IRef6** outCache, uint32_t cacheArg)
 {
-    WStrA dir(GetDirFromID(id));
+    WStrA dir(SP::GetDirFromID(id));
     dir.Append(sub1, WStrEnd(sub1));
     EnsureDirectoryExists(dir.mpBegin);
     dir.Append(sub2, WStrEnd(sub2));
@@ -955,7 +955,7 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
 // @ 0x006b3050
 bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile)
 {
-    WStrA dir(GetDirFromID(id));
+    WStrA dir(SP::GetDirFromID(id));
     dir.Append(sub1, WStrEnd(sub1));
     EnsureDirectoryExists(dir.mpBegin);
     dir.Append(sub2, WStrEnd(sub2));
@@ -987,7 +987,7 @@ bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const w
 // @ 0x006b3240
 bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile)
 {
-    WStrA dir(GetDirFromID(id));
+    WStrA dir(SP::GetDirFromID(id));
     dir.Append(sub1, WStrEnd(sub1));
     EnsureDirectoryExists(dir.mpBegin);
     dir.Append(sub2, WStrEnd(sub2));
@@ -1179,7 +1179,7 @@ void SP_CreateDefaultSaveAreas()
     if (g_serverMode6 == 0) {
       REL6(s);
       ok = CreateGraphicsDir(0xa02151, L"GraphicsCache", &out.p, &out2.p, 0xb1e36ca3, 0x11ac1ac);
-    } else if (g_appProps6->GetDescription(FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
+    } else if (g_appProps6->GetDescription(EA::Hash::FNV1_String8("UseBigPackedDatabases", 0x811c9dc5, 1))) {
       REL6(s);
       ok = CreateCachedDirectorySave(0xa02151, g_dir13ec468, L"GraphicsCache.package", &out.p, &out2.p, 0xb1e36ca3);
     } else {

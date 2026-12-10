@@ -17,9 +17,9 @@
 #include "EA/Sockets/StreamSocket.h"
 #include "WSAData.h"
 #include <new>
+int Sprintf8(char*, char const*, ...);  // 0x00938470
 
 // ---- items of slice s00949cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-char* __cdecl Sprintf8(char* buf, const char* fmt, ...);
 namespace eastl {
 struct allocator_s0094_9cc0 { int mAlloc; };
 }

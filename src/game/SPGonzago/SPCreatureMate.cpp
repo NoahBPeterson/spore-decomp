@@ -8,6 +8,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/SPUISpaceFuncs.h"
+void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 
 // unnamed retail callees and globals (address in the comment)
 extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
@@ -16,7 +17,6 @@ extern void*        __cdecl   FUN_00b3d300();                                   
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
 extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
-extern void         __cdecl   FUN_00571f80(int key, int state, float x, float y, float z); // 0x571f80 Start3dSoundByName
 extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
 extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
 extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
@@ -43,7 +43,6 @@ extern void*        __cdecl   FUN_00b3d300();                                   
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
 extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
-extern void         __cdecl   FUN_00571f80(int key, int state, float x, float y, float z); // 0x571f80 Start3dSoundByName
 extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
 extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
 extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
@@ -402,7 +401,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 if ((p4 & 0x100000) != 0) {
                     float* sp = (float*)((VFn_p)VSLOT(loco, 0x2c))(loco);
                     int rec = GetRecorderState();
-                    FUN_00571f80(0xbd0bcbc8, rec, sp[0], sp[1], sp[2]);
+                    Start3dSoundByName(0xbd0bcbc8, rec, sp[0], sp[1], sp[2]);
                 }
 
                 if (res != 0)

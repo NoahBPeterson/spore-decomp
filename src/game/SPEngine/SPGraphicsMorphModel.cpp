@@ -8,15 +8,17 @@
 #include <stddef.h>
 #include "SP/cJob.h"
 #include "SP/cPropertyList.h"
+void pushShaderDataNull();  // 0x00777bf0
+void FUN_00777c10();  // 0x00777c10
 
-extern const char g_EASTLAllocFile[];   // 0x013ebb38
-extern const char g_GraphicsTag[];      // 0x013eb8a4
-extern float g_fltMax;                  // 0x0140da1c
+static const char g_EASTLAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38
+static const char g_GraphicsTag[] = "Graphics";      // 0x013eb8a4
+static const float g_fltMax = 3.4028234663852886e+38f;                  // 0x0140da1c
 extern float g_negFltMax;               // 0x013f51ac
 extern float g_morphDefaultX;           // 0x0162f028
 extern float g_morphDefaultY;           // 0x0162f02c
 extern float g_morphDefaultZ;           // 0x0162f030
-extern float g_morphDefaultW;           // 0x01485720
+static const float g_morphDefaultW = 1.0f;           // 0x01485720
 extern float g_morphWeightEpsilon;      // 0x0162f0e8
 extern char g_vtbl_Holder841_0[];       // 0x0140da88
 extern char g_vtbl_Holder841_1[];       // 0x0140da84
@@ -470,8 +472,6 @@ extern "C" {
   void __cdecl UpdateMorphWeights(int n, void* p, int a, int b);        // 0x00738e90
   void __cdecl CollectMeshParts(void* in, void* out);                   // 0x0072fff0
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
-  void __cdecl PushShaderDataNull(void);                                // 0x00777bf0
-  void __cdecl PopShaderData(void);                                     // 0x00777c10
   void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
   void __fastcall SetActiveVertexDescriptor(void* p);                     // 0x011f2bc0
   void __fastcall SetActiveIndexBuffer(void* p);                          // 0x011f9710
@@ -957,7 +957,7 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
       if (it != end)
         matVal = it->value;
     }
-    PushShaderDataNull();
+    pushShaderDataNull();
     if (matEntry != 0) {
       SetShaderData(matEntry->mpData);
       CompiledState_Dispatch(matEntry->mpData);
@@ -974,7 +974,7 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
     }
     if (indexBuf != 0)
       SetActiveIndexBuffer(indexBuf);
-    PopShaderData();
+    FUN_00777c10();
   }
 }
 
@@ -1069,7 +1069,7 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
 {
   if (!g_AppProperties->HasProperty(0x26edb8f))
     return;
-  PushShaderDataNull();
+  pushShaderDataNull();
   void* shaderData = shader->mpShaderData;
   int n = (int)(mpModelsEnd - mpModelsBegin);
   for (int i = 0; i < n; ++i) {
@@ -1105,7 +1105,7 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
     MaterialMap* materials = (((char*)params->mpMaterialsEnd - (char*)params->mpMaterialsBegin) & ~3) ? &params->mMaterialMap : 0;
     StreamMeshToRw(mesh, stream, shaderData, materials, 0, 0);
   }
-  PopShaderData();
+  FUN_00777c10();
 }
 
 // @ 0x0075a420

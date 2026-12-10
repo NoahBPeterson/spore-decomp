@@ -34,10 +34,7 @@ extern char DAT_01654c10;                       // 0x01654c10
 #include "SP/cOrnament.h"
 #include "SP/cSpatialObject.h"
 #include "EA/UTFWin/Transform.h"
-namespace SP { class cGonzagoPhysics; }
-namespace SP {
-cGonzagoPhysics* GonzagoPhysics();  // 0x00b3d310
-}
+int FUN_00b3d550(float*);  // 0x00b3d550
 using EA::UTFWin::Transform;
 
 // ---- items of slice s00c278e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -206,6 +203,7 @@ class cOtherMgr {
 public:
     void FUN_00bc97f0(u32 a, u32 b, f32 c, void* d);   // 0x00bc97f0
 };
+void* __cdecl FUN_00b3d310();                   // 0x00b3d310
 void* __cdecl GetCurrentGameMode();             // 0x00b5b800
 void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
@@ -338,7 +336,6 @@ typedef unsigned int  uint;
 typedef unsigned char uchar;
 void   FUN_00c293f0(void* out, void* a, int b);                     // 0x00c293f0
 float* FUN_0059aed0(void* out, void* dat, void* in);                // 0x0059aed0
-bool   FUN_00b3d550(void* q);                                       // 0x00b3d550
 float* FUN_005b2500(void* out, void* a, void* b, float t);          // 0x005b2500  Slerp
 void*  FUN_005b26f0(void* out, void* a, void* b, float t);          // 0x005b26f0  SlerpWrap
 void*  operator_delete__(void*);                                    // 0x00f47380
@@ -1235,7 +1232,7 @@ void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
     if (!bFlag) {
         if (b137 == 0)
             return;
-        void* pMgr = SP::GonzagoPhysics();
+        void* pMgr = FUN_00b3d310();
         if (*(i32*)((u8*)pMgr + 0x20) != 0)
             return;
     }
@@ -1350,7 +1347,7 @@ void __cdecl FUN_00c28700(cCreatureBase* self, u32 nArg2, i32* pVec, u32 nArg4, 
         return;
 
     f32 fDiff = fA - fB;
-    void* pMgr = SP::GonzagoPhysics();
+    void* pMgr = FUN_00b3d310();
     if (*(char*)((u8*)pMgr + 0x31) != 0) {
         f32 fT = fDiff / *(f32*)((u8*)self + 0x10);
         if (*pOut > fT)

@@ -14,6 +14,7 @@ extern "C" char g_1565550[];
 #include <math.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void* ReadIntVector(void*, void*);  // 0x007d27d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e0744
@@ -28,7 +29,7 @@ extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
 extern "C" void* g_free_list;             // 0x1678fd8
 extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
-extern "C" const float  g_one;            // 0x1485720
+static const float g_one = 1.0f;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 extern "C" const float  g_minf;           // 0x13f0620
@@ -78,7 +79,6 @@ extern "C" uchar g_alloc_pool[0x40];      // 0x1678fc8
 extern "C" void* g_free_list;             // 0x1678fd8
 extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
-extern "C" const float  g_one;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 extern "C" const float  g_minf;           // 0x13f0620
@@ -115,7 +115,6 @@ extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char g_eastlName[];                                                 // 0x013f2150 "EASTL"
 extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
-extern const float g_one;                                                              // 0x01485720 1.0f
 struct Vector2 {
     float x, y;
     Vector2() {}
@@ -213,7 +212,6 @@ virtual void s11();
 bool __cdecl ReadInt32(IOStream* is, void* dst, int count, int flag);   // 0x0093a780
 bool __cdecl ReadInt64(IOStream* is, void* dst, int count, int flag);   // 0x0093a800
 bool __cdecl ReadByte(IOStream* is, void* dst, int count);              // 0x0093a6c0
-IOStream* __cdecl ReadFloatVector(IOStream* is, sp_float_vector* v); // 0x007d27d0
 struct cModelDescription {
     void* mpVtbl;                     // 0x00
     uint32_t mPad04;                  // 0x04
@@ -771,7 +769,7 @@ IOStream* __cdecl ReadAnimationCurves(IOStream* is, cAnimationCurveVector* curve
     for (uint32_t i = 0; i < count; ++i) {
         cAnimationCurve* c = curves->mpBegin + i;
         is->Read(&c->mLengthRange, 8);
-        ReadFloatVector(is, &c->mCurve);
+        ReadIntVector(is, &c->mCurve);
         ReadInt32(is, &c->mCurveVary, 1, 0);
         ReadInt32(is, &c->mSpeedScale, 1, 0);
         ReadByte(is, &c->mChannel, 1);

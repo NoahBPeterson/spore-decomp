@@ -4,11 +4,6 @@
 01155c80  286  Pan3D azimuth-update, filter variant (FUN_01155c80) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv PASS (251 valid, 100.0% coverage). Same negated-comparison NaN fix as 011559a0.
 01155e10  256  Voice sample-format convert/fold (FUN_01155e10) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (333 valid, 56.7% coverage)
 01155f40  655  SNDI_precalcaztospkrvol (azimuth->speaker volume table builder) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (196 valid, 57.1% coverage)
-01156310   91  FUN_01156310 (volume-table lookup into float[6]) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (400 valid, 28.6% coverage)
-011563b0  138  FUN_011563b0 (init speaker angle table) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv PASS (400 valid, 100.0% coverage) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 eax]
 01156530  287  FUN_01156530 (CPU feature probe, uint64) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (callee imports GetVersionExA, no handler)
 01156660   99  FUN_01156660 (find next free voice slot) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (179 valid, 63.6% coverage)
-011566f0   69  MIX_createFxglobals complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv PASS (210 valid, 100.0% coverage)
-01156780   77  FUN_01156780 (free FX globals, walk bucket lists) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv WEAK (400 valid, 7.5% coverage)
 01156800  117  FUN_01156800 (CPU feature probe, alt) complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (callee imports GetVersionExA, no handler) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'ret'] vs ['call', 'call', 'call',]
-011568a0  114  MIX_setpitch complete. flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv PASS (205 valid, 98.0% coverage)

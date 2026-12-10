@@ -1,5 +1,4 @@
 00f1ae10 453 FAIL: 1-ulp float difference in memory pool (reduction order in Add distance/pos math), reg-alloc/scheduling
-00f1aff0 334 FAIL: clobbers ecx which original leaves untouched (LTCG caller-visible); reg-alloc
 00f1b180 159 WEAK: complete impl, equivalence unproven (16.2% insn coverage, valid inputs OK)
 00f1b260 108 WEAK: complete impl, equivalence unproven (41.2% insn coverage); switch-on-type codegen differs
 00f1b370 142 UNSUPPORTED: 3 unresolved imports (?V04@Msg@@QAEXXZ, ?Post@MsgServer@@QAEXHPAXH@Z, ?V08@Msg@@QAEXXZ)

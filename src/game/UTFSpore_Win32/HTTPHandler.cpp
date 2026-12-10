@@ -9,13 +9,15 @@
 extern "C" unsigned __cdecl strlen(const char* s);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern char gEmptyStr[2];                  // 0x01667bac
-extern const char kUserAgent[31];   // 0x01439e20
+static const char kUserAgent[] = "EA UTF XHTML browser with HTTP";   // 0x01439e20
 extern const float kDefLMRatio;     // 0x013ec480
 extern "C" int __cdecl strcmp(const char*, const char*);
 #include <intrin.h>
 #include "EA/Internet/INetFileCache.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/Internet/HTTPRequest.h"
+namespace EA { namespace XHTML { namespace Resource { unsigned int EncodingFromName(char const*); } } }  // 0x008fd0a0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
 
@@ -44,7 +46,6 @@ struct AutoRef {
     RCObj* mp;
     AutoRef* operator=(RCObj* p);
 };
-unsigned __cdecl FnvHash(const char* s, unsigned h, int a);
 struct EStr {
     char* mpBegin;      // +0
     char* mpEnd;        // +4
@@ -187,7 +188,6 @@ inline void StrFree(EStr16& s)
         operator_delete__(s.b);
 }
 void __fastcall CacheRelease(void* p);
-extern const char kUserAgent[31];   // 0x01439e20
 extern const float kDefLMRatio;     // 0x013ec480
 // ---- items of slice s008fc670 end
 
@@ -197,7 +197,6 @@ extern "C" __declspec(dllimport) char* __cdecl strpbrk(const char*, const char*)
 extern "C" __declspec(dllimport) long __cdecl strtol(const char*, char**, int);
 extern wchar_t gEmptyWStr[2];  // 0x1667bac (same empty-string object as gEmptyStr)
 #pragma intrinsic(strlen)
-unsigned __cdecl EncodingFromName(const char* name);   // 0x8fd0a0
 struct HTTPlang {
     char pad0[0x1bc];
     EStr mLang;             // +0x1bc
@@ -504,9 +503,9 @@ const wchar_t* __stdcall GetProtocolName(int i)
 namespace EA {
 namespace XHTML {
 namespace Resource {
-unsigned int EncodingFromName(char const * name)
+unsigned int EA::XHTML::Resource::EncodingFromName(char const * name)
 {
-    uint32_t h = FnvHash(name, 0x811c9dc5, 1);
+    uint32_t h = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     switch (h) {
     case 0x510d43c2: return 0x3b6;
     case 0x209b0a7:  return 8;
@@ -663,7 +662,7 @@ void SetRequestTypeInfo(ResourceRequest* r, const char* s)
         r->mType.assign(s, semi);
         char* cs = strstr(s, "charset");
         if (cs != 0) {
-            unsigned enc = EncodingFromName(cs + 8);
+            unsigned enc = EA::XHTML::Resource::EncodingFromName(cs + 8);
             if (enc != 0)
                 r->SetEncoding(enc, 0);
         }

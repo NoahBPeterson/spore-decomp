@@ -72,7 +72,7 @@ public:
     cPlanetList mPlanets;                       // 0x020
     uint8_t mPad02c[0x1c];                      // 0x02c
 };
-cSPBackgroundSimManager* g_pBackgroundSim = nullptr;        // 0x16dda8c
+extern cSPBackgroundSimManager* g_pBackgroundSim;        // 0x16dda8c
 class cSolarSystem {
 public:
     void Tick(int32_t nDelta);

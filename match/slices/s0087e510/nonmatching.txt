@@ -4,5 +4,4 @@
 0087ed70   46  register-allocation difference (original begin/end in ecx/eax, this in eax; mine swaps); equiv UNSUPPORTED (external AppendElement unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087edd0   53  register-allocation difference; equiv UNSUPPORTED (external AppendElement unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087ee50  429  size/register mismatch (541B vs 681B) - eastl rbtree find + prefix search loop; equiv UNSUPPORTED (4 unresolved externals); flags /O2 /MD /Gy /EHsc /TP /GS-
-0087f100  127  register-allocation difference (now returns `this` in eax like the original); equiv PASS 400/400 (58/58 insns); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087f210  n/a  regalloc: GetCanonicalLocaleId now calls msvcr90 wcsncpy/_wcslwr/iswctype through the import table as retail does (dllimport; iswctype through a function pointer) and takes the string end as src+1 hoisted; retail keeps the argument in edi and the count in esi, ours swaps them and places the 12-byte zero buffer 4 bytes lower. Behaviour matches retail.

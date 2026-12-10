@@ -16,6 +16,8 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void KillSeti(int);  // 0x004a88d0
+bool AdjacentDir(int, int, unsigned char);  // 0x004a7ea0
 
 using checkerlib::vector_3;
 
@@ -394,8 +396,6 @@ EditorVec3 MirrorPosition(const EditorVec3& v);                                 
 void BuildHighlights(EditorBlock* root, HighlightVector* out, bool b);                     // 0x0049c8f0
 void RefreshHighlights(HighlightVector* v);                                                // 0x0049ce40
 EditorVec3 GetLimbPlanePosition(EditorBlock* block);                                       // 0x004a06c0
-bool SignChanged(int oldSign, int newSign, bool b);                                        // 0x004a7ea0
-void PlayEditorSound(uint32_t id);                                                         // 0x004a88d0
 EditorBlock* PickStackTarget(EditorBlock* block, EditorVec3 origin, EditorVec3 direction, SkinRef skin,
                              EditorVec3* hitPosition, EditorVec3* hitNormal, BlockRefVector* blocks); // 0x00499410
 EditorBlock* PickBlock(EditorBlock* block, BlockRefVector* blocks, EditorVec3 origin, EditorVec3 direction,
@@ -495,7 +495,7 @@ class cSPEditorManipulationLimb : public EditorManipulationBase, public EditorRe
     if (outside) {
       if (!mIsOutsideBounds) {
         mIsOutsideBounds = true;
-        PlayEditorSound(0x11156337);
+        KillSeti(0x11156337);
       }
     } else if (mIsOutsideBounds) {
       mIsOutsideBounds = false;
@@ -1058,7 +1058,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       UpdateSymmetricJointPositions();
       int newSign = joint->GetSign(true);
       bool signChanged = false;
-      if (!pinned && SignChanged(oldSign, newSign, false)) {
+      if (!pinned && AdjacentDir(oldSign, newSign, false)) {
         RefreshJointLists();
         mLimbStructure->RefreshTargets(&mManipulatingJoints, false);
         if (mSymmetricLimbStructure)
@@ -1127,7 +1127,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       UpdateSymmetricJointPositions();
       int newSign = mManipulatingJoints[0]->GetSign(true);
       bool signChanged = false;
-      if (!mBlock->IsPinned() && SignChanged(oldSign, newSign, false)) {
+      if (!mBlock->IsPinned() && AdjacentDir(oldSign, newSign, false)) {
         RefreshJointLists();
         mLimbStructure->RefreshTargets(&mManipulatingJoints, false);
         if (mSymmetricLimbStructure)
@@ -1257,7 +1257,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       UpdateSymmetricJointPositions();
       int newSign = mManipulatingJoints[0]->GetSign(true);
       bool signChanged = false;
-      if (!mBlock->IsPinned() && SignChanged(oldSign, newSign, false)) {
+      if (!mBlock->IsPinned() && AdjacentDir(oldSign, newSign, false)) {
         RefreshJointLists();
         mLimbStructure->RefreshBlockTargets(mBlock, false);
         if (mSymmetricLimbStructure)
@@ -1408,7 +1408,7 @@ void cSPEditorManipulationLimb::Update(float deltaTime)
       int newSign = mManipulatingJoints[0]->GetSign(true);
       UpdateSymmetricJointPositions();
       bool signChanged = false;
-      if (SignChanged(oldSign, newSign, false)) {
+      if (AdjacentDir(oldSign, newSign, false)) {
         mLimbStructure->RefreshBlockTargets(mBlock, false);
         if (mSymmetricLimbStructure)
           mSymmetricLimbStructure->RefreshBlockTargets(mBlock->mSymmetricBlock, true);

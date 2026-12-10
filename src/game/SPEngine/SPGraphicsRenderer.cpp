@@ -17,6 +17,8 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+bool GetCursorPosition(int*, int*);  // 0x008d2f30
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma function(memset)
@@ -76,7 +78,6 @@ extern void  ReleaseDevice();                                                   
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
 extern float* Property_GetFloat();                                                   // @ 0x0041ea70
 extern bool  Property_GetBool();                                                     // @ 0x0041e920
-extern void  Canvas_GetRect(int*, int*);                                             // @ 0x008d2f30
 extern int*  SP_Canvas();                                                            // @ 0x0067dcf0
 extern void  ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n);     // @ 0x0075ef80
 
@@ -105,7 +106,6 @@ void  __cdecl DevStop3();
 void  __cdecl timeEndPeriod_(int);
 void  __cdecl copy_layers(cLayerInfo* first, cLayerInfo* last, cLayerInfo* dest);    // @ 0x0075f4a0
 void  __cdecl EA_Free(void* p) throw();                                              // @ 0x00f47380
-void  __cdecl ShaderDataSet(unsigned short id, void* v, char force);                 // @ 0x00777ae0
 struct Raster;
 void  __cdecl ShowRaster(Raster* r);                                                 // @ 0x011f8120
 void  __cdecl RestoreVertexShader();                                                 // @ 0x011f81d0
@@ -400,7 +400,7 @@ __forceinline void ResetRenderPassState(void* dbgData)
     memset(g_shaderActiveState, 0, 0x40);
     memset(g_shaderDirtyBits, 0, 0x57);
     memset(g_shaderStack, 0, 0x40);
-    ShaderDataSet(0x24e, dbgData, 0);
+    FUN_00777ae0(0x24e, dbgData, 0);
 }
 
 } // namespace SP
@@ -759,7 +759,7 @@ void RendererImpl::RenderSettings(char useProps)
 void RendererImpl::UpdateCursorPosition()
 {
     ScreenPoint pt;
-    Canvas_GetRect(&pt.x, &pt.y);
+    GetCursorPosition(&pt.x, &pt.y);
     int r[4];
     ((ICanvas*)SP_Canvas())->GetRect(r);
     pt.x -= r[0];

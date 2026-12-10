@@ -39,6 +39,7 @@ extern "C" char g_148256c[];
 #include "cSPUILayeredObject.h"
 #include "cSPUIAnimator.h"
 #include "SP/cSPMission.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 {
@@ -95,7 +96,6 @@ extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
 extern void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
-uint32_t FNV1_String16(const wchar_t* pText, uint32_t hash, uint32_t flags); // 0x00932f30
 int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
 int FUN_006b8d60(const char* pSrc, wchar_t* pDst, int nMax);                  // 0x006b8d60
@@ -890,7 +890,7 @@ void* FUN_00e4a9f0(const wchar_t* path)
 
 // @ 0x00e4aa60
 cEntryNode* FUN_00e4aa60(const wchar_t* pText)
-{    uint32_t hash = FNV1_String16(pText, 0x811c9dc5, 1);
+{    uint32_t hash = EA::Hash::FNV1_String16(pText, 0x811c9dc5, 1);
     int32_t key = gspAppDataGlobals->mSearch.GetPriority();
     cSearchMap* pSearch = &gspAppDataGlobals->mSearch;
     cEntryNode* pFound = (cEntryNode*)pSearch->Find(&key);

@@ -11,6 +11,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(uint32_t index);
 #include <stddef.h>
 #include <intrin.h>
 #include <new>
+void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s010ef580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 class hkThreadMemory
@@ -696,7 +697,6 @@ struct hkConstraintSolverSetup {
 };
 void hkSolver_solveJacobianSchemas(hkSolverInfo_s010f_25f0* info, void* schemas, hkVelocityAccumulator* accumulators,
                                    void* elemTemp, void* results);                                         // 0x010B48B0
-void hkConstraintSolverResources_noop();                                                                   // 0x00C2E4E0 (empty)
 void hkLs_doSimpleCollisionResponse(hkWorld_s010f_25f0* world, const hkToiEvent_s010f_25f0& event, hkReal rotateNormal,
                                     hkArray_s010f_25f0<hkEntity_s010f_25f0*>& toBeActivated);                                    // 0x010F03D0
 void hkLs_toiCheckValidityOfConstraints(hkConstraintSolverResources& r, hkProcessCollisionInput_s010f_25f0& input,
@@ -2118,7 +2118,7 @@ void hkLs_localizedSolveToi(const hkToiResources& toiResources, hkConstraintSolv
     hkEntity_s010f_25f0* touchedA = toBeActivated[0];
     hkEntity_s010f_25f0* touchedB = (toBeActivated.getSize() > 1) ? toBeActivated[1] : 0;
 
-    hkConstraintSolverResources_noop();
+    NoOp();
     hkConstraintSolverSetup::internalAddAccumulators(solverResources, activeEntities.m_data, activeEntities.getSize());
 
     {

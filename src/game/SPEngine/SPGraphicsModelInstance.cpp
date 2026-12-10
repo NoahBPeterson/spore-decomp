@@ -20,6 +20,9 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #include <xmmintrin.h>
 #include <new>
 #include <math.h>
+void pushShaderDataNull();  // 0x00777bf0
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
+void FUN_00777c10();  // 0x00777c10
 
 inline SP::cMDBoneTransform::cMDBoneTransform() {}
 inline SP::cMDBoneTransform::cMDBoneTransform(SP::cMDBoneTransform const& o) : m0(o.m0), m1(o.m1), m2(o.m2) {}
@@ -343,9 +346,6 @@ extern cMatrix44Raw  g_xfLocal;       // 0x016fa4f0
 
 extern "C" void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);               // 0x011e0744
 extern "C" void  __cdecl CopyWords(void* dst, void* src, unsigned bytes);                         // 0x011e0744
-extern "C" void  __cdecl PushShaderDataNull();                                                    // 0x00777bf0
-extern "C" void  __cdecl ShaderSet(int slot, const void* data, int n);                            // 0x00777ae0
-extern "C" void  __cdecl ShaderEnd();                                                             // 0x00777c10
 extern "C" void  __cdecl SetShaderDataC(CompiledState*);                                          // 0x00777b50
 extern "C" int   __cdecl VertexDescriptor_AreEqual(const void*, const void*);                     // 0x011f2e70
 extern "C" void  __cdecl rw_AllocSerialized();                                                    // 0x007c5490
@@ -3128,7 +3128,7 @@ void SP::cModelInstanceRetail::SetDrawTransform(const void* srcv, void* outv)
 void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int, cMeshCtx* ctx)
 {
     ctx->mRefCount50++;
-    PushShaderDataNull();
+    pushShaderDataNull();
     int v;
     CompiledState* cs = (idx < (unsigned)(mResourceInfo.c.mpEnd - mResourceInfo.c.mpBegin) && (_ReadWriteBarrier(), v = mResourceInfo.c.mpBegin[idx])) ? *(CompiledState**)((char*)v + 4) : 0;
     cShaderDataObj* sd = (cShaderDataObj*)(idx < (unsigned)(mResourceInfo.refs.mpEnd - mResourceInfo.refs.mpBegin) ? ((const cRefPtr*)mResourceInfo.refs.mpBegin)[(_ReadWriteBarrier(), idx)] : (const cRefPtr&)cRefPtr()).p;
@@ -3148,19 +3148,19 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
             } else {
                 g_ShaderBoneCount = ctx->mCount4c;
             }
-            ShaderSet(4, g_ShaderBuf62e870, 1);
-            ShaderSet(3, g_ShaderBuf5377cc, 0);
+            FUN_00777ae0(4, g_ShaderBuf62e870, 1);
+            FUN_00777ae0(3, g_ShaderBuf5377cc, 0);
         }
     } else {
-        ShaderSet(3, 0, 0);
-        ShaderSet(4, 0, 0);
+        FUN_00777ae0(3, 0, 0);
+        FUN_00777ae0(4, 0, 0);
     }
     if (vd->mFlags & 4) {
         for (unsigned i = 0; i < vd->mCount; ++i) {
             VertexDescriptor::Element* e = &((VertexDescriptor*)vd)->m_elements[i];
             if (e->type == 2) {
                 if (e->format == 5 && g_ShaderBuf5379d8)
-                    ShaderSet(0x22c, &g_ShaderBuf5379d8, 0);
+                    FUN_00777ae0(0x22c, &g_ShaderBuf5379d8, 0);
                 break;
             }
         }
@@ -3173,7 +3173,7 @@ void SP::cModelInstanceRetail::DispatchMesh(cMeshDrawObj* obj, unsigned idx, int
     if (sd) sd->Push();
     if (ctx->mShaderData) ctx->mShaderData->Push();
     obj->DrawMesh();
-    ShaderEnd();
+    FUN_00777c10();
 }
 
 // @ 0x0073f000

@@ -8,7 +8,7 @@
 #include "rw/audio/core/TimerManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float g_one;                          // 0x01485720
+static const float g_one = 1.0f;                          // 0x01485720
 extern "C" double ceil(double);                                // msvcr90!ceil
 #include <xmmintrin.h>
 
@@ -92,7 +92,6 @@ struct TimerMgr {
 }
 }
 }
-extern const float g_one;                          // 0x01485720
 extern "C" double ceil(double);                                // msvcr90!ceil
 // ---- items of slice s011388f0 end
 

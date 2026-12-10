@@ -38,6 +38,8 @@ using SP::cPropertyList;
 using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+float RandomRange(float, float);  // 0x00572a10
+float FUN_00d386a0();  // 0x00d386a0
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using rw::math::vpu::Vector4;
 using SP::cSPPaletteItem;
@@ -720,14 +722,12 @@ void*        __cdecl SP_GetCurrentGameMode_s00e3_8ce0(); // 0x00b5b800
 void*        __cdecl SP_GameTimeManager();    // 0x00b3d380
 void*        __cdecl SPUIHelpers_GetMainWindowArea(void* out); // 0x00805ea0
 float        __cdecl SPUIHelpers_GetElapsedSeconds(float a, s32 b, void* c, s32 d); // 0x00805080
-float        __cdecl RandomFloatRange(float lo, float hi);     // 0x00572a10
 AnimRaw_s00e3_8ce0*     __cdecl SPUICreateWindowAnimationTargetPosition(AnimRaw_s00e3_8ce0* buf, void* wnd,
                                                              float a, float b, float c,
                                                              float d, s32 e); // 0x007f80d0
 void         __cdecl FUN_00571e80(void* stopwatch);            // 0x00571e80
 s32   __cdecl Time_Current();        // 0x00e5c520
 float __cdecl Time_SourceLevel();    // 0x00e5c530
-float __cdecl Time_TimelineForest(); // 0x00d386a0
 float __cdecl Time_TimelineSpace();  // 0x00cdb8b0
 struct Vec3 { float x, y, z; };
 struct Vec4_s00e3_8ce0 { float x, y, z, w; };
@@ -4210,7 +4210,7 @@ IVec* FUN_00e394f0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
     first->resize(0x1b);
 
     ((IVec*)first)->data[0] = id;
-    float t = b1 ? Time_SourceLevel() : RandomFloatRange(-0.15f, 0.15f);
+    float t = b1 ? Time_SourceLevel() : RandomRange(-0.15f, 0.15f);
     *(float*)&((IVec*)first)->data[1] = t;
     ((IVec*)first)->data[2] = b1 ? (u32)(Time_Current() / 1000) : NowMs();
 
@@ -4258,7 +4258,7 @@ IVec* FUN_00e39710(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, Vec3* p5)
     first->resize(0x1b);
 
     ((IVec*)first)->data[0] = id;
-    float t = b1 ? Time_TimelineForest() : RandomFloatRange(-0.15f, 0.15f);
+    float t = b1 ? FUN_00d386a0() : RandomRange(-0.15f, 0.15f);
     *(float*)&((IVec*)first)->data[1] = t;
     ((IVec*)first)->data[2] = NowMs();
 
@@ -4306,7 +4306,7 @@ IVec* FUN_00e398e0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, u32 v1, u32 v2, u32 v3)
     first->resize(0x1b);
 
     ((IVec*)first)->data[0] = id;
-    float t = b1 ? Time_TimelineSpace() : RandomFloatRange(-0.15f, 0.15f);
+    float t = b1 ? Time_TimelineSpace() : RandomRange(-0.15f, 0.15f);
     *(float*)&((IVec*)first)->data[1] = t;
     ((IVec*)first)->data[2] = NowMs();
 

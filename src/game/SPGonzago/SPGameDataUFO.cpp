@@ -45,6 +45,10 @@ using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/list.h"
+double RandomRange(float);  // 0x0059da80
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+int GetRecorderState();  // 0x00435e90
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 using eastl::ListNodeBase;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
@@ -1110,10 +1114,8 @@ namespace SP {
 void  TriggerTutorialEvent(const char* name, uint32_t id, int);    // 0x1041c50
 }
 namespace SP {
-void* Audio_GetState();                                     // 0x435e90
 }
 namespace SP {
-void  Audio_PlaySound(uint32_t id, void* state);            // 0x435ed0
 }
 namespace SP {
 extern char gGameModeSpace;                                 // 0x1654c10
@@ -1153,7 +1155,7 @@ static __forceinline void PlayEmpireHitSound(cEmpire_s00c3_cd60* empire)
             id = 0xdc553e7f;
         break;
     }
-    Audio_PlaySound(id, Audio_GetState());
+    RecordEvent2(id, GetRecorderState());
 }
 }
 namespace SP {
@@ -1175,7 +1177,7 @@ static __forceinline void PlayEmpireDestroyedSound(cEmpire_s00c3_cd60* empire)
             id = 0x1fe441d5;
         break;
     }
-    Audio_PlaySound(id, Audio_GetState());
+    RecordEvent2(id, GetRecorderState());
 }
 }
 // ---- items of slice s00c3cd60 end
@@ -1189,7 +1191,6 @@ int   __cdecl FUN_01021240();                                  // 0x01021240 cSP
 float* __cdecl FUN_005c65e0(void*);                            // 0x005c65e0 cCivData::GetCities
 int   __cdecl FUN_0102a360(void*, void*, void*, void*);        // 0x0102a360 cSPSpaceCombatTuning::GetWeaponLevel
 int   __cdecl FUN_00c317a0(void*);                             // 0x00c317a0 cEmpire::GetWeaponryLevel
-double __cdecl FUN_0059da80(float);                            // 0x0059da80 RandomRange
 float __cdecl FUN_0102a630(void*, float, int);                 // 0x0102a630 cSPSpaceCombatTuning::GetUFOHealth
 void  __cdecl FUN_00c3a220(int, float, void*);                 // 0x00c3a220 enableWeapon
 void* __cdecl FUN_00c463d0(void*);                             // 0x00c463d0
@@ -1259,7 +1260,6 @@ struct IRefObject_s00c3_a180 {
 void* __cdecl GetSpaceCombatTuning_s00c3_a180();       // 0x01029940
 int   __cdecl GetPropertyAsFloatArray(void* pList, int id, int* pCount, float** pArray); // 0x006a08b0
 void* __cdecl ToolManager_s00c3_a180();          // 0x00b3d390 ToolManager()
-char  __cdecl UTFWin_Window_Initialize();          // 0x00b1fbf0 (bool)
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase); // 0x006a0ae0 (vector reserve)
 struct Fn0104e340 {
     char __thiscall f(void* pEntry, IRefObject_s00c3_a180** ppSlot);   // 0x0104e340 (ret 8)
@@ -2768,7 +2768,7 @@ void enableWeapon(int toolID, int weaponLevel, IRefObject_s00c3_a180** ppSlot)
 char cSPGameDataUFO_s00c3_a180::Initialize()
 {
     if (this->mInt7bc == 0)
-        return UTFWin_Window_Initialize();
+        return SP::AlwaysTrue();
     return 0;
 }
 
@@ -3563,7 +3563,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         *(uint8_t*)(self + 0x690) = 1;
         return;
     case 1:  // 0x00c3ddca
-        *(float*)(self + 0x768) = (float)(FUN_0059da80(gF_13eecd8) + (double)radius) + gF_13f7670;
+        *(float*)(self + 0x768) = (float)(RandomRange(gF_13eecd8) + (double)radius) + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
         FUN_00c3a220(0x578e8f0, param_3, self + 0x798);
         FUN_00c3a220(0x616df37, param_3, self + 0x79c);
@@ -3571,7 +3571,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         FUN_00c3a220(0x578ec56, param_3, self + 0x794);
         return;
     case 2:  // 0x00c3de4f
-        *(float*)(self + 0x768) = (float)(FUN_0059da80(gF_1473c70) + (double)radius) + gF_13f7670;
+        *(float*)(self + 0x768) = (float)(RandomRange(gF_1473c70) + (double)radius) + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
         {
             void* tool = FUN_00c463d0(self + 0x7a4);

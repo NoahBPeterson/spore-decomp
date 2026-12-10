@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 
-01101fd0  0  asm transcription (naked __asm/_emit), not decompiled C++; byte-exact 55 B.  void __thiscall(undefined4*, undefined4*) field copy (`*param_1 = *param_2` ...), no calls; no relocs.

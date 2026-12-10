@@ -30,7 +30,6 @@ extern float FUN_00b685e0(void* obj);                                // 0x00b685
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b673c0(void* obj);                                    // 0x00b673c0, cdecl
 extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
 extern bool  F_b187b0(void* obj);                                    // 0x00b187b0, cdecl
 extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
@@ -45,6 +44,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include <math.h>
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
+bool FUN_00b673c0(void*);  // 0x00b673c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -61,7 +61,6 @@ struct Opaque {                                // __thiscall callees (bodies els
     void* F_bddd10();                          // 0x00bddd10
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
-extern bool  F_b673c0(void* obj);                                    // 0x00b673c0, cdecl
 extern bool  F_b18850(void* obj);                                    // 0x00b18850, cdecl
 extern bool  F_b187b0(void* obj);                                    // 0x00b187b0, cdecl
 extern bool  F_b18810(void* obj);                                    // 0x00b18810, cdecl
@@ -234,7 +233,6 @@ struct HostileEntry {
     }
 };
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
-char   FUN_00b673c0(void* a);                                   // 0x00B673C0
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
 void*  GetCurrentGameMode_s00bf_cc80();                                    // 0x00B5B800
 void*  SpaceGameGet();                                          // 0x01002BD0
@@ -565,7 +563,7 @@ static bool TrikeCheck(VtObj* self, int arg)
 // @ 0x00bfca80
 void TrikeNotify(void* obj, void* owner, int extra)
 {
-    if (TrikeCheck((VtObj*)obj, (int)owner) && F_b673c0(obj))
+    if (TrikeCheck((VtObj*)obj, (int)owner) && FUN_00b673c0(obj))
         FUN_00b69930(obj, FUN_00b685e0(obj), extra);
 }
 

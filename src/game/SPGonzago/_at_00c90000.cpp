@@ -18,6 +18,7 @@
 #include "SP/cTribeHut.h"
 #include "SP/cVarListSerializer.h"
 #include "rw/math/vpu/Vector3.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Vector3;
 
 // ---- items of slice s00c982a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -350,7 +351,6 @@ struct cVarListSerializer_s00c9_afb0 {
     char mData[0xa14];
 };
 NounMgr* __cdecl NounManager();                                  // 0x00b3d300
-uint32_t __cdecl FNVHash(const char* str, uint32_t basis, int mode);   // 0x00932e80
 void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
 namespace SP {
 class cTribe_s00c9_afb0 { public:
@@ -384,8 +384,8 @@ cTribeFoodMat::cTribeFoodMat()
     : mFlag108(true)
 {
     mMaterialType = 2;
-    mModelInstance = FNVHash("trg_sacrifice_altar1", 0x811c9dc5, 1);
-    mModelGroup = FNVHash("TribalTools", 0x811c9dc5, 1);
+    mModelInstance = EA::Hash::FNV1_String8("trg_sacrifice_altar1", 0x811c9dc5, 1);
+    mModelGroup = EA::Hash::FNV1_String8("TribalTools", 0x811c9dc5, 1);
 }
 
 // @ 0x00c9bb80

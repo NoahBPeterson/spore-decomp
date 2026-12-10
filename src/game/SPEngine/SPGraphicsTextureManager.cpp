@@ -37,6 +37,10 @@ inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
 #include "rw/graphics/ActiveState.h"
 #include "rw/graphics/Raster.h"
 #include "EA/Swarm/cFastParticlesEffect.h"
+void* FUN_00761c00();  // 0x00761c00
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+bool SetCachingType(int, void*);  // 0x006ac040
+void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -100,8 +104,6 @@ extern "C" void* GetMessageManager();                                           
 extern "C" void* GetJobManager();                                                           // 0x0068f4d0
 extern "C" void* GetAsyncRequestManager();                                                  // 0x0067dd50
 extern "C" void* CreatePlaceholderNormalTexture();                                          // 0x00761b40
-extern "C" void* CreatePlaceholderSpecTexture();                                            // 0x00761c00
-extern "C" void* SP_CreateRaster(int, int, int, unsigned int, int);
 extern "C" char  WriteTextureAsyncFallback(int, int, int, struct TextureKey*);              // 0x006b4b60
 
 extern "C" int   ReleaseJobRef(void*);                                                      // 0x00690120
@@ -114,9 +116,7 @@ extern "C" void  RehashPolicyNeeded(void*, void*, int, int, int);               
 extern "C" void  OpenTextureSurface(void*, int, int, void*);                                // 0x011ef750
 extern "C" void  CloseTextureSurface(void*, void*);                                         // 0x011ef880
 extern "C" void  RehashTextureTable(void*, int);                                            // 0x007a99d0
-extern "C" void  SP_SetCachingType(int type, void* p);                                      // 0x006ac040
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
-extern "C" unsigned int FNV1aHash(const char*, unsigned int, int);                          // 0x00932e80
 struct VariantRaw {
     int* GetInt();   // 0x0041e990
 };
@@ -1016,7 +1016,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
     if (!self->mIsInitialized) {
         self->mIsInitialized = true;
         self->mInvalidRaster = CreatePlaceholderNormalTexture();
-        self->mLoadingRaster = CreatePlaceholderSpecTexture();
+        self->mLoadingRaster = FUN_00761c00();
         if (g_AppProperties) {
             int out;
             if (((bool(__thiscall*)(void*, int, void*))VT(g_AppProperties)[9])(g_AppProperties, 0x2840048, &out)
@@ -1026,7 +1026,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
         self->mLoadQueue.mpManager = self;
 
         {
-            unsigned h1 = FNV1aHash("PlaceholderNormalMap", 0x811c9dc5, 1);
+            unsigned h1 = EA::Hash::FNV1_String8("PlaceholderNormalMap", 0x811c9dc5, 1);
             void** pSlot = (void**)&self->mPlaceholderNormalMap;
             void* created = ((FnP8)VT(self)[15])(self, h1, 0x40002700, 1, 1, 1, 8, 0x15, 0);
             ((void(__thiscall*)(void*, void*))AssignAtomicRefPtr)(pSlot, created);
@@ -1047,7 +1047,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
             }
         }
         {
-            unsigned h2 = FNV1aHash("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
+            unsigned h2 = EA::Hash::FNV1_String8("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
             void** pSlot = (void**)&self->mPlaceholderSpecGlossMap;
             void* created = ((FnP8)VT(self)[15])(self, h2, 0x40002700, 1, 1, 1, 8, 0x15, 0);
             ((void(__thiscall*)(void*, void*))AssignAtomicRefPtr)(pSlot, created);
@@ -1232,7 +1232,7 @@ extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, in
             }
             if (!(job->mFlags28 & 8)) {
                 void* t = slots->mSlot2;
-                SP_SetCachingType(5, t ? (void*)((FnI1)VT(t)[3])(t, 0x355d6f5) : (void*)0);
+                SetCachingType(5, t ? (void*)((FnI1)VT(t)[3])(t, 0x355d6f5) : (void*)0);
             }
         } else {
             void* inv = self->mInvalidRaster;
@@ -2056,7 +2056,7 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
     int* obj = (int*)p1;
 
     if ((flags & 8) == 0)
-        SP_SetCachingType(2, obj);
+        SetCachingType(2, obj);
 
     TextureKey key;
     key.mInstance = obj[2];
@@ -2099,7 +2099,7 @@ void* TextureManagerImpl::GetTextureSync(TextureKey key, int flags)
     if (mgr->GetResource(&key, (int)&inst, 0, 0, 0, 0)) {
         pRaster = *(void**)((char*)inst + 0x18);
         if ((flags & 8) == 0)
-            SP_SetCachingType(5, inst);
+            SetCachingType(5, inst);
     } else {
         int* pProps = (int*)g_AppProperties;
         if (pProps != 0 && *(int*)(*(int*)((char*)pProps + 0x3c) + 0x94) != 0)

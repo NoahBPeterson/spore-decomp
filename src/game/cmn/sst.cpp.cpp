@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "rw/audio/core/System.h"
+int F_0113f720(int);  // 0x0113f720
 
 namespace rw {
 namespace audio {
@@ -172,7 +173,6 @@ int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* 
 int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
 int    SNDI_stopStream(int handle);                                                   // 0x0113f9b0
 int    SNDI_closeStream(int handle);                                                  // 0x0113f750
-int    SNDI_getQueuedPackets(int handle);                                             // 0x0113f720
 int    SNDI_getPacketCount(int handle);                                               // 0x0113f6c0
 void   SND_lock();                                                                    // 0x01133450
 void   SND_unlock();                                                                  // 0x01133460
@@ -511,7 +511,7 @@ void SndStream_parseChunk()
             if (s == 0 || s->lineQueue.count == 0)
                 continue;
 
-            if (s->state == 2 && SNDI_getQueuedPackets(s->streamHandle) <= 0) {
+            if (s->state == 2 && F_0113f720(s->streamHandle) <= 0) {
                 int v = s->streamHandle;
                 int t = s->headerFmtPair;
                 for (int k = 0; k < 25; ++k)

@@ -13,6 +13,10 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <stdlib.h>
+void RegisterE300();  // 0x0082e470
+unsigned __int64 GetStopwatchCycle();  // 0x00571e60
+void RegList_Resolve();  // 0x00692ee0
+void InitAlloc();  // 0x008054f0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long*);
@@ -507,10 +511,8 @@ struct cProfilerStub {
 bool SteamAPI_Init();                                               // 0x006b4f20 (import thunk)
 void NoOp();                                                        // 0x00c2e4e0 (empty)
 bool __cdecl RegisterAppCallback(void (*fn)(), void* ctx);          // 0x0081d470
-void Fn8054f0();                                                    // 0x008054f0
 void __cdecl SetFactoryRegistry(FactoryRegistry* r);                // 0x009200a0
 void __cdecl SetFactoryRegistry2(FactoryRegistry* r);               // 0x0067cb90
-void Fn692ee0();                                                    // 0x00692ee0
 void __cdecl Fn687a00(int a, const void* b);                        // 0x00687a00
 void ProfEnableAffinityMasks();                                     // 0x00687c20
 IAppSystem* GetAppSystem();                                         // 0x007e8950
@@ -525,7 +527,6 @@ IAppObj* App();                                                     // 0x0067dd1
 ICanvas* Canvas();                                                  // 0x0067dcf0
 IConfigManager* ConfigManager();                                    // 0x0067dd30
 IMessageServer* MessageServer_s00f4_7ed0();                                    // 0x0067dcc0
-void Fn82e470();                                                    // 0x0082e470
 IMaterialManager* MaterialManager();                                // 0x0067dd70
 void __cdecl SetAudioGlobal(IAudioSystem* a);                       // 0x0067cc00
 IMovie* GetMovieSystem();                                             // 0x00fd8140
@@ -534,7 +535,6 @@ void* GetAllocator();                                               // 0x009512c
 void __cdecl SetProfilerGlobal(cProfilerStub* p);                   // 0x0067cc60
 IObj67dde0* Fn67dde0();                                             // 0x0067dde0
 IObj67dd20* Fn67dd20();                                             // 0x0067dd20
-unsigned __int64 Fn571e60();                                        // 0x00571e60
 unsigned __int64 GetStopwatchFrequency();                           // 0x0093a470
 ICheatManager* CheatManager();                                      // 0x0067de20
 void __cdecl GetFolderPath(unsigned id, WString_s00f4_7ed0* out, int a);       // 0x00688830
@@ -1055,12 +1055,12 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     mFlag0d = true;
     DemoFlag demo;
     demo.v = cmdLine->FindSwitch(L"demo", 0, 0, 0) != -1;
-    Fn8054f0();
+    InitAlloc();
     FactoryRegistry* registry = new("App", 0, 0, 0, 0) FactoryRegistry();
     mFactoryRegistry = registry;
     SetFactoryRegistry(registry);
     SetFactoryRegistry2(mFactoryRegistry);
-    Fn692ee0();
+    RegList_Resolve();
     Fn687a00(5, &gUnk148d7e0);
 
     bool noDevDirs = true;
@@ -1131,7 +1131,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
         Shutdown();
         return false;
     }
-    Fn82e470();
+    RegisterE300();
     if (!MaterialManager()->Fn1c())
         return false;
 
@@ -1182,7 +1182,7 @@ bool cSporeApp_s00f4_7ed0::Init(CommandLine* cmdLine)
     app->Fn40(0);
     Fn67dd20()->Fn1c(0xd6396913, 0, cmdLine, 1);
     props->SetBoolProperty(0x2a, false);
-    mReferenceCycle = Fn571e60();
+    mReferenceCycle = GetStopwatchCycle();
     double freq1 = (double)GetStopwatchFrequency();
     mMSPerCycle = (float)(gF1000 / freq1);
     double freq2 = (double)GetStopwatchFrequency();

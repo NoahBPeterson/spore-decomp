@@ -1,3 +1,0 @@
-00c448a0 ~12 schedule: retail loads the vtable slot into eax/edx in a different order and stores the 0x116dd1b version word after the GetStream slot load; same calls and stores
-00c75ba0 ~30 regalloc: retail keeps the element count in esi across the GetStream chain and stores it just before the call; ours spills it earlier and uses edi/esi the other way round
-00c87c00 ~14 regalloc: same as 00c75ba0 (count kept in esi in retail, stored to the stack late)

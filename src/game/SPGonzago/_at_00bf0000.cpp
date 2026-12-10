@@ -39,6 +39,11 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include <string.h>
 #include <intrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
+float FUN_00bcde70(unsigned int);  // 0x00bcde70
+float FUN_00bcde40(unsigned int);  // 0x00bcde40
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
@@ -348,9 +353,6 @@ void  __fastcall SimSingleton_ctor(void* self);                          // 0x00
 int   __cdecl SP_GetCurrentGameMode();                                   // 0x00b5b800
 int   __cdecl SP_GetPlayerEmpireID();                                    // 0x01021090
 int   __fastcall cSPSpaceEconomyTuning_GetVehicleCost(void* self);       // 0x0102fbb0
-float __cdecl FUN_00bcdea0(int pid);                                     // 0x00bcdea0
-float __cdecl FUN_00bcde40(int pid);                                     // 0x00bcde40
-float __cdecl FUN_00bcde70(int pid);                                     // 0x00bcde70
 int   __fastcall FUN_00bf0f40(void* self);                               // 0x00bf0f40
 void  __fastcall UpdateCityMusicPosition(void* self);                    // 0x00bf0f90
 IntVec* __fastcall cTribe_GetMembers(void* self);                        // 0x00c8e810
@@ -1706,7 +1708,6 @@ void  __cdecl FUN_00ca09f0(int);
 void  __fastcall FUN_00bfcd00(void* self);
 void  __fastcall FUN_00bfeb00(void* self);
 void  __fastcall FUN_00bfe530(void* self);
-void* __cdecl   SP_GonzagoModelWorld();
 void  __fastcall FUN_00c8a420(void* self);
 void  __fastcall FUN_00b184c0(void* self);
 void  __fastcall FUN_00abf900(void* self);
@@ -6126,7 +6127,7 @@ void CommodityNode::FUN_00bff6e0(int a)
     n->FUN_00bff2d0(a, -1);
     FUN_00bfe530(n);
     void** vt = *(void***)&n->vt2;
-    void* world = SP_GonzagoModelWorld();
+    void* world = SP::GonzagoModelWorld();
     (*(void (__thiscall*)(void*, void*))vt[0x28])(&n->vt2, world);
     FUN_00bfeb00(n);
     if (n->m1ec != 3) {

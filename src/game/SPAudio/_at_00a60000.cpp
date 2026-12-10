@@ -11,6 +11,10 @@ extern "C" char g_13f5b98[];
 #include <string.h>
 #include "game/types.h"
 #include <new>
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a60ef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint;
@@ -49,10 +53,10 @@ struct TX {                       // generic object with the common tail
 };
 }
 namespace Eapd {
-t_class* gpInletClass;            // 0x0167582c
+extern t_class* gpInletClass;            // 0x0167582c
 }
 namespace Eapd {
-t_class* gpMenuClass;             // 0x01675834
+extern t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
 t_class* gpTableClass;            // 0x01675838
@@ -61,7 +65,7 @@ namespace Eapd {
 t_class* gpRandWeightedClass;     // 0x0167583c
 }
 namespace Eapd {
-t_symbol gEmptySymbol;            // 0x0167589c
+extern t_symbol gEmptySymbol;            // 0x0167589c
 }
 namespace Eapd {
 t_symbol gFloatSymbol;            // 0x016758c4
@@ -88,7 +92,6 @@ namespace Eapd {
 void*     outlet_new(void* owner, t_symbol s);                        // 0x00a49d30
 }
 namespace Eapd {
-void*     canvas_getcurrent();                                        // 0x00a4a430
 }
 namespace Eapd {
 t_inlet*  canvas_addinlet(t_glist* g, void* owner, t_symbol s);          // 0x00a4e030
@@ -115,7 +118,6 @@ namespace Eapd {
 void*     getbytes(int n, const char* kind);                          // 0x00a49610
 }
 namespace Eapd {
-void      freebytes(void* p, int n);                                  // 0x00a49650
 }
 namespace Eapd {
 bool      pd_bind(void* x, t_symbol name);                            // 0x00a67620
@@ -124,7 +126,6 @@ namespace Eapd {
 void*     EapdBindRemove(t_symbol s);                                 // 0x00a671d0
 }
 namespace Eapd {
-void      sys_vgui(uint a, uint b, uint c);                           // 0x00a671b0
 }
 namespace Eapd {
 void*     pd_findbyclass(t_symbol name, t_symbol s2, t_class* c);     // 0x00a671f0
@@ -467,7 +468,7 @@ PgSymbol  gGrpSymbol;           // 0x01675884
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol  gSymbolSymbol;        // 0x01675894
+extern PgSymbol  gSymbolSymbol;        // 0x01675894
 }
 }
 }
@@ -928,7 +929,7 @@ void* vinlet_new(void* a1, void* a2, int argc, t_atom* argv)
     (void)a1; (void)a2;
     TX* x = (TX*)pd_new(gpInletClass);
     if (x != 0) {
-        void* cur = canvas_getcurrent();
+        void* cur = EA::Audio::Eapd::canvas_getcurrent();
         *(void**)((char*)x + 0x28) = cur;
         *(void**)((char*)x + 0x2c) = canvas_addinlet((t_glist*)cur, x, gEmptySymbol);
         void* out = outlet_new(x, gEmptySymbol);
@@ -1010,7 +1011,7 @@ void* menu_new(void* a1, void* a2, int argc, t_atom* argv)
 namespace Eapd {
 void menu_free(TX* x)
 {
-    freebytes(*(void**)((char*)x + 0x38), *(int*)((char*)x + 0x34) * 0xc);
+    EA::Audio::Eapd::freebytes(*(void**)((char*)x + 0x38), *(int*)((char*)x + 0x34) * 0xc);
 }
 }  // namespace Eapd
 
@@ -1152,11 +1153,11 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
     t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
     TX* x = (TX*)pd_new(cls);
     if (x == 0) {
-        freebytes(buf, val2 * 4);
+        EA::Audio::Eapd::freebytes(buf, val2 * 4);
         return x;
     }
     if (outlet_new(x, gFloatSymbol) == 0) {
-        freebytes(buf, val2 * 4);
+        EA::Audio::Eapd::freebytes(buf, val2 * 4);
         return x;
     }
     *(t_symbol*)((char*)x + 0x28) = sym7;
@@ -1187,7 +1188,7 @@ void table_free(TX* x)
         sys_vgui((uint)x, sHashA.mHash, (uint)sHashA.mpName);
     int n = *(int*)((char*)x + 0x34);
     void* buf = *(void**)((char*)x + 0x38);
-    freebytes(buf, n * 4);
+    EA::Audio::Eapd::freebytes(buf, n * 4);
 }
 }  // namespace Eapd
 

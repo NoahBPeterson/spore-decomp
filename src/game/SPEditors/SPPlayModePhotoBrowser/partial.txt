@@ -6,6 +6,5 @@
 00632320  -  SP::cSPPlayModePhotoBrowser::MovePhoto: skeleton (824 bytes); Earlier, fuller draft: match/slices/s00631810/s00631810.cpp (left behind by the migration); start from it.
 006332c0 283 LoadPhotoByKey: approximate; same string/out-param plumbing as LoadPhotoThumb plus an inlined string copy (AllocateSelf + memcpy) replaced by a copy ctor
 00633560  -  FUN_00633560: skeleton (507 bytes); Earlier, fuller draft: match/slices/s00633560/s00633560.cpp (left behind by the migration); start from it.
-006339e0  -  SP::cSPPlayModePhotoBrowser::Init: skeleton (213 bytes); Earlier, fuller draft: match/slices/s00633560/s00633560.cpp (left behind by the migration); start from it.
 00633ac0  -  SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync: skeleton (509 bytes); Earlier, fuller draft: match/slices/s00633560/s00633560.cpp (left behind by the migration); start from it.
 00634140  -  FUN_00634140: skeleton (570 bytes); Earlier, fuller draft: match/slices/s00633560/s00633560.cpp (left behind by the migration); start from it.

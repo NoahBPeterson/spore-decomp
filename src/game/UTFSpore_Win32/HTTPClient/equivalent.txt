@@ -1,5 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/HTTPClient.cpp  ??1Cookie40@@QAE@XZ  00942630  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/HTTPClient.cpp  ??0Job@@QAE@ABU0@@Z  00943650  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?WriteRequestBody@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z  00945c80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?ConnectToServer@HTTPClientImpl@@QAE_NPAURetailWorkerThreadInfo@@@Z  00942ff0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -10,6 +10,10 @@
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint64(::EA::IO::IStream*, unsigned __int64 const*, unsigned int, int); } }  // 0x0093ab10
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
@@ -25,9 +29,9 @@ struct Vec3f { float x, y, z; Vec3f() {} Vec3f(const Vec3f& o) : x(o.x), y(o.y),
 extern float kDefaultBrushLocX;                                       // 0x016c8f18
 extern float kDefaultBrushLocY;                                       // 0x016c8f1c
 extern float kDefaultBrushLocZ;                                       // 0x016c8f20
-extern const float kFive;                                             // 0x01486110  5.0f
-extern const char  kEASTLName[];                                      // 0x013f2150 "EASTL"
-extern const char  kAllocatorFile[];                                  // 0x013ebb38 allocator.h path
+static const float kFive = 5.0f;                                             // 0x01486110  5.0f
+static const char kEASTLName[] = "EASTL";                                      // 0x013f2150 "EASTL"
+static const char kAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                  // 0x013ebb38 allocator.h path
 extern const char  kTable18[];                                        // 0x0148de18  (global/name table)
 extern const char  kSmoothTable[];                                    // 0x0148dd58  (smooth enum table)
 extern const char  kReplaceTable[];                                   // 0x0148de30  (replace enum table)
@@ -213,8 +217,6 @@ struct cTerrainBrushDescription : cTerrainBrushDescriptionBase {
 typedef char sizeof_check_cTerrainBrushDescription[(sizeof(cTerrainBrushDescription) == 0x108) ? 1 : -1];
 
 bool WriteUint32(IStream* s, const void* p, int a, int b);            // 0x0093aa70
-bool WriteUint64(IStream* s, const void* p, int a, int b);            // 0x0093ab10
-bool StreamWrite(IStream* s, const void* p, int n);                   // 0x0093a9a0
 void WriteFloatVector(IStream* s, const void* p);                     // 0x007d0250
 void* EAAllocate(uint32 size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 char  ParseEnum(const char* s, const void* table);                    // 0x00840bb0
@@ -301,14 +303,14 @@ void WriteTerrainBrushDesc(IStream* s, cTerrainBrushDescription* d)
     uint64 u64;
 
     s->Write(&d->mLocation, 0x0c);
-    u64 = d->mTexture;                     WriteUint64(s, &u64, 1, 0);
-    tmp.u8  = d->mDrawMode;                StreamWrite(s, &tmp, 1);
-    tmp.u8  = d->mDoGaussian != 0;         StreamWrite(s, &tmp, 1);
+    u64 = d->mTexture;                     EA::IO::WriteUint64(s, &u64, 1, 0);
+    tmp.u8  = d->mDrawMode;                EA::IO::StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mDoGaussian != 0;         EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mGaussianSlope;           WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mLifetime;                WriteUint32(s, &tmp, 1, 0);
     WriteFloatVector(s, &d->mSizeCurve);
     WriteFloatVector(s, &d->mIntensityCurve);
-    tmp.u8  = d->mWaterLevelIsZero != 0;   StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mWaterLevelIsZero != 0;   EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mIntensityVary;           WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mSizeVary;                WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mRotationVary;            WriteUint32(s, &tmp, 1, 0);
@@ -318,34 +320,34 @@ void WriteTerrainBrushDesc(IStream* s, cTerrainBrushDescription* d)
     tmp.f32 = d->mLevelRangeValue1;        WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mLevelRangeValue2;        WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mImprintsPerSecond;       WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mDoFiltering != 0;        StreamWrite(s, &tmp, 1);
-    tmp.u8  = d->mFilterGlobal != 0;       StreamWrite(s, &tmp, 1);
-    tmp.u8  = d->mKernelType;              StreamWrite(s, &tmp, 1);
-    tmp.u8  = d->mKernelOp;                StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mDoFiltering != 0;        EA::IO::StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mFilterGlobal != 0;       EA::IO::StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mKernelType;              EA::IO::StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mKernelOp;                EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mDeltaAmount;             WriteUint32(s, &tmp, 1, 0);
     WriteFloatVector(s, &d->mSpacingCurve);
     tmp.f32 = d->mSpacingVary;             WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mCondOp;                  StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mCondOp;                  EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mCondN1;                  WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mCondN2;                  WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mFallOffOp;               StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mFallOffOp;               EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mFallOffN1;               WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mFallOffN2;               WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mGradientCondOp;          StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mGradientCondOp;          EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mGradientCondN1;          WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mGradientCondN2;          WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mGradientFallOffOp;       StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mGradientFallOffOp;       EA::IO::StreamWrite(s, &tmp, 1);
     tmp.f32 = d->mGradientFallOffN1;       WriteUint32(s, &tmp, 1, 0);
     tmp.f32 = d->mGradientFallOffN2;       WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mDoCubeMap != 0;          StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mDoCubeMap != 0;          EA::IO::StreamWrite(s, &tmp, 1);
     s->Write(&d->mRot, 0x0c);
     s->Write(&d->mRotVary, 0x0c);
-    tmp.u8  = d->mRibbonBrush != 0;        StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mRibbonBrush != 0;        EA::IO::StreamWrite(s, &tmp, 1);
     tmp.u32 = d->mRibbonNumTiles;          WriteUint32(s, &tmp, 1, 0);
     tmp.u32 = d->mRibbonNumSteps;          WriteUint32(s, &tmp, 1, 0);
     tmp.u32 = d->mRibbonNumTextureStrips;  WriteUint32(s, &tmp, 1, 0);
     tmp.u32 = d->mRibbonNumSkip;           WriteUint32(s, &tmp, 1, 0);
-    tmp.u8  = d->mRibbonCap != 0;          StreamWrite(s, &tmp, 1);
+    tmp.u8  = d->mRibbonCap != 0;          EA::IO::StreamWrite(s, &tmp, 1);
 }
 
 // @ 0x00f49040

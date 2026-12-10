@@ -36,6 +36,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 using EA::RefCountVTemplate;
 using EA::UTFWin::IWindow;
 using SP::cSPPlayModeUI;
@@ -173,7 +174,6 @@ struct cSubObj3618 {
 };
 }
 namespace SP {
-void __cdecl FUN_00809db0(int a, void* b);
 }
 namespace SP {
 extern char gUnknown1522480;
@@ -1746,7 +1746,6 @@ struct FilePath_s0093_0180 {
 const wchar_t* __fastcall FUN_00930bf0(const wchar_t* path);   // 0x00930bf0
 } }
 struct Key3 { unsigned a, b, c; };
-char __cdecl FUN_00809db0(void* a, const void* b);   // 0x00809db0
 struct StrArg {
   char pad0[0xc];
   union { const char* mpNarrow; const wchar_t* mpWide; };   // +0x0c

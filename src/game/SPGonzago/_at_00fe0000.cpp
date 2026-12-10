@@ -41,6 +41,7 @@ char gBrushVarListTable[0xec];
 #include "SP/cVehicleData.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPEditors/EditorHelpers.h"
+bool c8b520(int);  // 0x00c8b520
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int32_t     __cdecl GetUniverseContext();                  // 0x01021080
@@ -560,7 +561,6 @@ typedef unsigned char u8;
 struct cReqElem;
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00c8b450(u32);                         // IsGasStarType
-extern "C" void* __cdecl FUN_00c8b520(u32);
 extern "C" u8    __cdecl FUN_00fefcd0(u32, void**, u8*, u8*);
 extern "C" u32   __cdecl FUN_00bb9ae0();
 struct spVecF {
@@ -1655,7 +1655,7 @@ __declspec(noinline) u8 FUN_00fefcd0(u32 param1, void** param2, u8* param3, u8* 
     char g = (char)(u32)FUN_00c8b450(param1);
     if (g == 0)
         return 0;
-    char s = (char)(u32)FUN_00c8b520(param1);
+    char s = (char)(u32)c8b520(param1);
     if (s == 0)
         return 0;
     int i = (int)(u32)FUN_00bb9ae0();

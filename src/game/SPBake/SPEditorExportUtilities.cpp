@@ -94,6 +94,11 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+namespace SP { struct cMeshData; }
+namespace SP { int GetFormatIndex(::SP::cMeshData const*, int, int); }  // 0x0071e040
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 
 namespace eastl {
 struct fixed_alloc_tag {
@@ -245,23 +250,23 @@ extern const uint32_t kIndexMask[];                // 0x013eec84
 extern const char kPrimCountBias[];                // 0x0140cf84
 extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
-extern float gMaterialParam;                       // 0x013eeda0
+static const float gMaterialParam = 8.0f;                       // 0x013eeda0
 extern bool gUseAltModelKey;                       // 0x015d3c30
 extern unsigned char gGlobalExportFlag;            // 0x015d3c30
 extern wchar_t gEmptyWideStr;                      // 0x01667bac
 extern char gEmptyNarrowStr[];                     // 0x01667bac
-extern float kMatDefaultGloss;                     // 0x01485720 (1.0f)
-extern float kMatDefaultSpec;                      // 0x013eecd8
-extern float kMatDefaultBump;                      // 0x013ec480
-extern float kMatDefaultHalf;                      // 0x01471064 (0.5f)
+static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1.0f)
+static const float kMatDefaultSpec = 20.0f;                      // 0x013eecd8
+static const float kMatDefaultBump = 0.2f;                      // 0x013ec480
+static const float kMatDefaultHalf = 0.5f;                      // 0x01471064 (0.5f)
 extern float kDefaultLodThreshold;                 // 0x01486114
 extern int   kDefaultPieceFilter[3];               // 0x015d3e8c
-extern const float kFloatMax;                      // 0x013eec70
+static const float kFloatMax = 3.4028234663852886e+38f;                      // 0x013eec70
 extern const float kFloatZero;                     // 0x01485378
-extern const float kFloatOne;                      // 0x01485720
-extern const float kFloatThird;                    // 0x013eb8c8
-extern const float kBoundEpsilon;                  // 0x013ec478
-extern const float kDefaultBoundRadius;            // 0x01488874
+static const float kFloatOne = 1.0f;                      // 0x01485720
+static const float kFloatThird = 0.3f;                    // 0x013eb8c8
+static const float kBoundEpsilon = 0.05f;                  // 0x013ec478
+static const float kDefaultBoundRadius = 0.1f;            // 0x01488874
 extern const float kDefaultBoundX;                 // 0x015d4104
 extern const float kDefaultBoundY;                 // 0x015d4108
 extern const uint32_t kModePropGroup;              // 0x015d3eb4
@@ -1007,7 +1012,7 @@ struct CapabilityEntry {
 };
 extern CapabilityEntry gCapabilityNameTable[];     // 0x0150c050
 extern int gCapabilityNameCount;                   // 0x013ec430
-extern const char kUnknownCapabilityName[];        // 0x013eecec
+static const char kUnknownCapabilityName[] = "unknown";        // 0x013eecec
 extern "C" CapabilityEntry* LowerBound12(CapabilityEntry* start, CapabilityEntry* end, const void* key, unsigned char flag); // 0x00422430
 extern "C" void FeedbackLookupName(void* p);       // 0x009fc0f0
 extern "C" void CreatePlaceholderTextures(int a, unsigned int b, unsigned int c, int d, int e, int f); // 0x0052a400
@@ -1404,7 +1409,6 @@ struct cPropListInit : public SP::cPropertyList {
     void SetParentList(SP::cPropertyList* parent); // 0x006a1710
 };
 void BuildKeyHelper(KeyTriple* key, SP::cPropertyList* holder); // 0x006acfe0
-bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, void* result); // 0x006a0b00
 
 // ---- DumpEditorModelZPR & ZPR export helpers ----
 struct cMeshRef {
@@ -1514,7 +1518,6 @@ bool Variant_GetBool(EA::Variant* v);              // 0x0041e920
 bool GetFloatProperty(SP::cPropertyList* list, int key, float* out); // 0x0040cf10
 bool GetBoolProperty(SP::cPropertyList* list, uint32_t id, bool* out); // 0x00407190
 bool GetPropertyAsFloatArray(SP::cPropertyList* pl, uint32_t id, int* count, float** arr); // 0x006a08b0
-uint32_t RemapTypeId(uint32_t id);                 // 0x00432f10
 
 // Forward declarations for intra-TU calls
 void OffsetBoneSubtree(cRetailCreatureBlock* bones, int count, int root, Vec3Copy offs); // 0x00460b50
@@ -1577,7 +1580,6 @@ void ApplyModelTransform(const cSPTransform* xf, cBakedModel* m); // 0x00734d00
 void PrepareModel(SP::cMeshData* m);               // 0x00733ed0
 void CreateClustersAndEdges(SP::cMeshData* m, int flag); // 0x00735470
 SP::cEltArrayRef* FindStream(SP::cMeshData* m, int a, int b, int c, int d); // 0x0071de40
-int  FindFormatEntry(SP::cMeshData* m, int section, int elts); // 0x0071e040
 bool FindMeshStreams(SP::cMeshData* model, int meshIndex, int count, int* semantics, int* usageIndex,
                      int* formats, int* outIdx);   // 0x0071e110
 void FindPrimitives(SP::cMeshData* m, eastl::vector<int, sp_vector_allocator>* out, int section, int type, int aux); // 0x0071ee10
@@ -2799,10 +2801,10 @@ void cBlockGeomExporter::ExportMeshAccum(nSPSkinner::cExportHelper* helper,
         (void)a;
         for (int v = 0, w = ((const MDSectionVec*)&q->mSections)->count(); v < w; v++) {
             SP::cMDSection* g = &q->mSections[v];
-            int u = FindFormatEntry(q, v, p[0]);
-            int ab = FindFormatEntry(q, v, p[1]);
-            int x = FindFormatEntry(q, v, p[2]);
-            int ah = FindFormatEntry(q, v, p[3]);
+            int u = SP::GetFormatIndex(q, v, p[0]);
+            int ab = SP::GetFormatIndex(q, v, p[1]);
+            int x = SP::GetFormatIndex(q, v, p[2]);
+            int ah = SP::GetFormatIndex(q, v, p[3]);
             (void)x;
             PrimIntVec ao((AllocTag()));
             FindPrimitives(q, (eastl::vector<int, sp_vector_allocator>*)&ao, v, 4, -1);
@@ -4248,7 +4250,7 @@ cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocato
     bool ak = false;
     float l = f;
     SP::eModelType r = model ? model->GetModelType() : (SP::eModelType)((cSerializedModelRetail*)&creature->mModel)->mModelType;
-    uint32_t u = RemapTypeId((uint32_t)r);
+    uint32_t u = SP::Editor::GetConfigFromModelType((uint32_t)r);
     if (u == 0xffffffff)
         return *(const cSPVector3*)&kZeroVec3;
 
@@ -4844,7 +4846,7 @@ void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureMode
             if (GetPropertyManagerRetail()->GetPropertyList(base->mInstanceId, base->mGroupId, &tmp.AsOutParam())) {
                 uint32_t other = 0;
                 const uint32_t len = 0xf48eb09;
-                if (GetPropertyAsKeyInstance(tmp, len, &other)) {
+                if (SP::GetPropertyAsKeyInstance(tmp, len, &other)) {
                     if (other == base->mInstanceId)
                         ptr = true;
                 }

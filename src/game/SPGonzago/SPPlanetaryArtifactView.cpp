@@ -18,14 +18,14 @@ extern float g_defB;            // 0x016c5a68
 #include "SP/cSpatialObject.h"
 #include <float.h>
 #include <new>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_k13f6a30;        // 0x013f6a30
 extern float g_k13f9428;        // 0x013f9428
 extern float g_k13f26dc;        // 0x013f26dc
 struct V3 { float x, y, z; };
-uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
-static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
+static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 struct PlanetModelOps {
     void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)

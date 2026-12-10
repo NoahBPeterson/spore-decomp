@@ -12,3 +12,4 @@ slices/s00bce1e0/s00bce1e0.cpp  ?FUN_00bcea10@cBuilding@@QAEXI@Z  00bcea10  /O2 
 slices/s00bce1e0/s00bce1e0.cpp  ?FUN_00bcea30@@YAMIIIM@Z  00bcea30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bce1e0/s00bce1e0.cpp  ?FUN_00bcebc0@@YAPAUVector3@@XZ  00bcebc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bce1e0/s00bce1e0.cpp  ?FUN_00bcec50@@YAPAUVector3@@XZ  00bcec50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bce1e0/s00bce1e0_lift.cpp  @FUN_00bce1e0@8  00bce1e0  /O2 /MD /Gy /EHsc /TP

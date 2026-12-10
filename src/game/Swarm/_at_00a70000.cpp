@@ -9,6 +9,9 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
+float FastSine(float);  // 0x00a78c80
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
 using EA::IO::IStream;
 
 // ---- items of slice s00a75000 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -291,7 +294,6 @@ void operator_delete__(void* p);   // 0xf47380 (operator delete[]-style, plain c
 bool ReadUInt64(void* s, void* p, unsigned n, int endian);   // 0x93a800
 bool ReadUInt16(void* s, void* p, unsigned n, int endian);   // 0x93a700
 bool ReadInt32(void* s, void* p, unsigned n, int endian);    // 0x93a780
-bool ReadBytes(void* s, void* p, unsigned n);                // 0x93a6c0
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
     int mRef;
@@ -432,7 +434,6 @@ extern float g_Three;                                            // 0x013eb95c 3
 #pragma intrinsic(fabs)
 typedef unsigned int uint32;
 double __cdecl cConfigManagerUnnamedB90(float* pair);            // 0x007cdb90 random float of a pair
-float  FUN_00a78c80(float pitch);                                // 0x00a78c80 pitch helper
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00a7_8ce0 {                                  // 0x009360d0
@@ -1654,14 +1655,14 @@ void AddMapDescription(MapDescription* d, IContext* ctx)
 void ReadMaterialParam(IStream* s, MaterialParam* o)
 {
     ReadUInt64(s, o, 1, 0);
-    ReadBytes(s, &o->mType, 1);
+    EA::IO::ReadBytes(s, &o->mType, 1);
     switch (o->mType) {
     case 0:
     case 1:
         ReadInt32(s, &o->mValue.i, 1, 0);
         return;
     case 2:
-        ReadBytes(s, &o->mValue.b, 1);
+        EA::IO::ReadBytes(s, &o->mValue.b, 1);
         return;
     case 3: {
         int16_t n;
@@ -1685,7 +1686,7 @@ void ReadMaterialParam(IStream* s, MaterialParam* o)
         o->mCount = n;
         o->mValue.p = new("Swarm/MaterialParams", 0, 0, 0, 0) char[n];
         for (int i = 0; i < n; ++i)
-            ReadBytes(s, (char*)o->mValue.p + i, 1);
+            EA::IO::ReadBytes(s, (char*)o->mValue.p + i, 1);
         return; }
     case 6:
         ReadUInt64(s, &o->mValue, 1, 0);
@@ -1988,7 +1989,7 @@ void cRWState::AccumulateForce(Vector3* force)
         return;
     }
     if (mStrengthH == 0.0f) {
-        force->z = FUN_00a78c80(mGamma) * mStrengthV + force->z;
+        force->z = FastSine(mGamma) * mStrengthV + force->z;
         return;
     }
     float s1, c1, s2, c2;
@@ -2118,7 +2119,7 @@ void ReadRecordA(IStream* s, cRandomWalk* walk)
     ReadInt32(s, &walk->mTurnOffset, 1, 0);
     ReadInt32(s, &walk->mMix, 1, 0);
     ReadIntVector(s, &walk->mTurnOffsets);
-    ReadBytes(s, &walk->mWalkLoopType, 1);
+    EA::IO::ReadBytes(s, &walk->mWalkLoopType, 1);
 }
 
 // @ 0x00a7ba10

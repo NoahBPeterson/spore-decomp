@@ -19,6 +19,8 @@ extern "C" char g_13f6b3c[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cModelInstance;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -304,7 +306,6 @@ struct cMineralView : cSpatialObjectView {
     void OnMouseDown(void* a, void* b);                                 // 0xe8ec30
     void UpdateMiningTooltip(void* a);                                  // 0xe8ef10
 };
-void* __cdecl GonzagoModelWorld(void* pModel);                                    // 0xb3d520
 void* __cdecl GetToolData(uint32_t id);                                           // 0xd37cb0
 IRefCounted* __cdecl GetToolByKey(uint32_t key);                                  // 0xb6fa60
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
@@ -525,7 +526,6 @@ int                GetCurrentGameMode();               // 0x00b5b800
 cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
 void*              GetUniverseGlobal();                // 0x00b3d460
-void*              GonzagoModelWorld();                // 0x00b3d520
 char*              GetActivePlanet();                  // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
 float*             Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
@@ -684,7 +684,7 @@ cTotemPoleView* __stdcall CreateTotemPoleView(cSimulatorObject* pOwner)
             pView = new (pMem) cTotemPoleView();
         else
             pView = 0;
-        pView->SetModel(pOwner, GonzagoModelWorld(), pOwner->mModel.GetModelWorld((const char*)&gNestModelName));
+        pView->SetModel(pOwner, SP::GonzagoModelWorld(), pOwner->mModel.GetModelWorld((const char*)&gNestModelName));
     }
     return pView;
 }
@@ -1353,14 +1353,14 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
             break;
         case 3:
             if (((R->mFlags >> 14) & 1) && mHotSpotFxOn) {
-                void* w = GonzagoModelWorld();
+                void* w = SP::GonzagoModelWorld();
                 VC5(void, w, 0x70, void*, R, u32, 0x6fb760ff, int, 1, float, 0.0f, int, 0);
                 mHotSpotFxOn = 0;
             }
             break;
         case 4:
             if (((R->mFlags >> 14) & 1) && !mHotSpotFxOn) {
-                void* w = GonzagoModelWorld();
+                void* w = SP::GonzagoModelWorld();
                 VC5(void, w, 0x70, void*, R, u32, 0x6fb760ff, int, 0, float, 0.0f, int, 0);
                 mHotSpotFxOn = 1;
             }
@@ -1424,7 +1424,7 @@ void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
         if (VCallBool0(&node->mSpatial, 0x88)) {
             static Vec3 sWhite = { 1.0f, 1.0f, 1.0f };
             void* extra = VCall1(&node->mSpatial, 0x98, &sWhite);
-            void* world = GonzagoModelWorld();
+            void* world = SP::GonzagoModelWorld();
             void* owner = VCall1(this, 0x0c, world);
             (void)extra;
             VCallVoid1(this, 0x28, owner);

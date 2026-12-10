@@ -1,4 +1,0 @@
-# 0x0067f1f0: c2's choices that make cl 15.00 build retail's bytes from SPCheatManager.cpp (tools/c2force/c2force.py)
-scratch ?InsertAt@StrTree@@QAEPAPAUNodeHdr@@PAPAU2@PAU2@PBUPairB@@D@Z t188 eax
-scratch ?InsertAt@StrTree@@QAEPAPAUNodeHdr@@PAPAU2@PAU2@PBUPairB@@D@Z t83 ecx
-order ?InsertAt@StrTree@@QAEPAPAUNodeHdr@@PAPAU2@PAU2@PBUPairB@@D@Z 3 13 < 12

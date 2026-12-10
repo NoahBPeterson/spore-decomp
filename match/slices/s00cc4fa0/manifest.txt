@@ -4,3 +4,4 @@ slices/s00cc4fa0/s00cc4fa0.cpp  ??0cEventTimerValue@@QAE@ABU0@@Z  00cc5230  /O2 
 slices/s00cc4fa0/s00cc4fa0.cpp  ?cWorldMapReset@@YAXXZ  00cc5290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cc4fa0/s00cc4fa0.cpp  ?NukeSubtree@cTimerMap@@QAEXPAUcTimerNode@@@Z  00cc5390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00cc4fa0/s00cc4fa0.cpp  ??0cEventTimerValue@@QAE@PAPAVcIRefCounted@@ABVcGonzagoTimer@@@Z  00cc53e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00cc4fa0/s00cc4fa0_lift.cpp  @FUN_00cc4fa0@8  00cc4fa0  /O2 /MD /Gy /EHsc /TP

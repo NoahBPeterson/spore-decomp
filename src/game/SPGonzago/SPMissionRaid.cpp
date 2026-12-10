@@ -20,10 +20,7 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
-namespace SP { class cGameTimeManager; }
-namespace SP {
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
-}
+int FUN_0102b010(void*, unsigned int, unsigned int);  // 0x0102b010
 using SP::cSpatialObject;
 using SP::cEmpire;
 
@@ -215,7 +212,6 @@ cUFOKinestheticsTuning* GetKinestheticsTuning(int a, int b);
 cMessageServer* MessageServer();
 void* GetUniverseContext();
 void* GetActivePlanet();
-int sGetNumUFOs(SP::cPropertyList* pDefinition, uint32_t keyA, uint32_t keyB); // 0x0102b010, cdecl
 void RemoveArtifact(int pOwner, void* pArtifact, uint16_t nCount);
 void GetPropertyAsKeyArray(void* pDefinition, int key, void* pOut);
 void* GetPropertyAsFloat();
@@ -768,6 +764,7 @@ namespace SP {
 void* __cdecl GetSpaceCombatTuning_s00c5_d640(); // 0x01029940
 }
 namespace SP {
+void* __cdecl GameTimeManager();      // 0x00b3d380
 }
 namespace SP {
 void* __cdecl GetUFOSimulator();      // 0x00ffbe50
@@ -1532,14 +1529,14 @@ MissionElement* CopyMissionElementsBackward(MissionElement* pFirst, MissionEleme
 // @ 0x00c5b510
 int cSPRaidPlunderEvent::GeneratePirateCount()
 {
-    return sGetNumUFOs(((cSPMission_s00c5_b9c0*)this)->GetMissionProperties(),
+    return FUN_0102b010(((cSPMission_s00c5_b9c0*)this)->GetMissionProperties(),
                       0x398db08, 0x398db09);
 }
 
 // @ 0x00c5b530
 int cSPRaidEvent::GenerateBomberCount()
 {
-    return sGetNumUFOs(((cSPMission_s00c5_b9c0*)this)->GetMissionProperties(),
+    return FUN_0102b010(((cSPMission_s00c5_b9c0*)this)->GetMissionProperties(),
                       0x2fd1ef6, 0x2fd1efa);
 }
 
@@ -2687,7 +2684,7 @@ int RaidPlunderEvent::Update(int dt)
     int r = mi->Update(dt);
     if (r != 3) return r;
 
-    int gt = *(int*)((char*)SP::GameTimeManager() + 0x48);
+    int gt = *(int*)((char*)GameTimeManager() + 0x48);
     if ((gt & 1) != 0) dt = 0;
 
     if (F<uint8_t>(0x1fc) == 0) {

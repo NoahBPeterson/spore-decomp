@@ -28,6 +28,8 @@
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cDirectPropertyList.h"
+char* UInt64ToStrAuto(__int64, char*, int);  // 0x0092cff0
+char* UInt64ToStrNoSign(unsigned __int64, char*, int);  // 0x0092d040
 
 // ---- items of slice s00931460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct FixedPathString {
@@ -586,12 +588,10 @@ uint64_t StrtoU64(const wchar_t* p, wchar_t** ppEnd, int base);       // 0x0092d
 }
 namespace EA {
 namespace StdC {
-char*    I64toa(int64_t value, char* buffer, int base);                // 0x0092cff0
 }
 }
 namespace EA {
 namespace StdC {
-char*    U64toa(uint64_t value, char* buffer, int base);               // 0x0092d040
 }
 }
 namespace EA {
@@ -977,12 +977,12 @@ __forceinline bool ConvertToString8(Variant_s0093_e5f0* pDest, Variant_s0093_e5f
         }
         case Variant_s0093_e5f0::kTypeInt64: {
             const int64_t* p = (const int64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(StdC::I64toa(*p, buffer, 10));
+            if (p) *pDest = eastl::string(UInt64ToStrAuto(*p, buffer, 10));
             break;
         }
         case Variant_s0093_e5f0::kTypeUint64: {
             const uint64_t* p = (const uint64_t*)pSrc->GetData();
-            if (p) *pDest = eastl::string(StdC::U64toa(*p, buffer, 10));
+            if (p) *pDest = eastl::string(UInt64ToStrNoSign(*p, buffer, 10));
             break;
         }
         case Variant_s0093_e5f0::kTypeFloat: {

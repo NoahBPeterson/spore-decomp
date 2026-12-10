@@ -30,6 +30,8 @@ extern float g_TickRate;                           // 0x0145c19c
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include <math.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 
 // ---- items of slice s00fea240 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Rule {
@@ -57,7 +59,6 @@ void CopyBackward(Rule* first, Rule* last, Rule* dst);                          
 void DestroyRange(Rule* first, Rule* last, const Rule* value);                                    // 0x00fe8d80
 static const char* const kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-void CopyStrings(void* src, void* end, void* dst); // 0x007c8b70
 struct Property {
     void* mpData;        // +0x00
     uint32_t mPad04;
@@ -378,7 +379,6 @@ struct Brush {
     char __thiscall ReadBrush(void* stream);   // 0x00fe8880
     void __thiscall DeriveFields();            // 0x00fe8450
 };
-extern "C" unsigned FNVHash(const char* s, unsigned seed, int init);  // 0x00932e80
 // ---- items of slice s00fe8630 end
 
 // ---- items of slice s0138d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -415,7 +415,7 @@ void* CArgCmd2::FUN_00ad6f10(byte flags)
 namespace SP {
 int sIndexFromAction(char const *const id)
 {
-    unsigned h = FNVHash((const char*)id, 0x811c9dc5u, 1);
+    unsigned h = EA::Hash::FNV1_String8((const char*)id, 0x811c9dc5u, 1);
     switch (h) {
     case 0x599f0502u: return 3;
     case 0x0ac4aeedu: return 2;
@@ -456,7 +456,7 @@ void cEmpireGrowthSim_s00fe_8630::ExpandRules(int row, char* action)
         SetWeightsForAction(row, (int)index, 2, (const Brush*)action);
         return;
     }
-    unsigned h = FNVHash(mode, 0x811c9dc5u, 1);
+    unsigned h = EA::Hash::FNV1_String8(mode, 0x811c9dc5u, 1);
     switch (h) {
     case 0x3a72d292u:
         SetWeightsForAction(row, (int)index, 0, (const Brush*)action);

@@ -15,6 +15,8 @@
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
+struct Quad16;
+Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 using SP::cString;
 using SP::cDataSerializationInfo;
 
@@ -191,7 +193,6 @@ struct cFetchSample {
     Key mSpeciesKey;      // +0x04
 };
 struct Quad16;
-Quad16* copy(const Quad16* first, const Quad16* last, Quad16* dest);
 class WString {
 public:
     wchar_t* mpBegin;      // +0x00
@@ -1275,7 +1276,7 @@ void cFetchSampleVector::clear()
 {
     cFetchSample* pEnd = mpEnd;
     cFetchSample* pBegin = mpBegin;
-    copy((const Quad16*)pEnd, (const Quad16*)pEnd, (Quad16*)pBegin);
+    copy_705250((const Quad16*)pEnd, (const Quad16*)pEnd, (Quad16*)pBegin);
     mpEnd -= pEnd - pBegin;
 }
 
