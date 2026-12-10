@@ -483,6 +483,7 @@ void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const flo
     cCreature* pCreature = (cCreature*)pB;
     if (pCreature->mbFlagB5e == 0) {
         uint32_t nType = NounType(pA);
+        bool bPlay = true;
         if (nType == 0x2a8fb3f) {
             if (g_fVal40 < f8) {
                 if (g_fVal44 < fSq) {
@@ -492,12 +493,12 @@ void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const flo
                         (*(void***)pCreature->mpObjB4c)[0x18 / 4])(pCreature->mpObjB4c,
                         Sqrtf(fSq) * g_fVal48, 0, 6, aNorm);
                 }
-                goto lab_2f6;
+                bPlay = false;
             }
         } else if (nType != 0x2c9cc91 && nType != 0x3a2511e) {
-            goto lab_2f6;
+            bPlay = false;
         }
-        {
+        if (bPlay) {
             void* pAnim = ((cOrderQueue*)((char*)pCreature->mpObjB4c + 8))->PlayIdleAnimation(0, 0x40000);
             if (pAnim == 0 || *(int32_t*)((char*)pAnim + 0xc) != 3) {
                 bool bSpecial = false;
@@ -508,36 +509,38 @@ void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const flo
                     if (pRes != 0)
                         bSpecial = *(int32_t*)((char*)pRes + 0x110) == 6;
                 }
-                if ((pCreature->mnFlagsB58 >> 9 & 1) != 0)
-                    goto lab_2f6;
-                uint32_t nKey = FUN_00b18e00(pA);
-                if (((cCreatureLookup*)pCreature)->FUN_00c0f8f0(nKey) != -1)
-                    goto lab_2f6;
-                uint32_t nMaskA, nMaskB;
-                if (bSpecial) {
-                    nMaskA = 0x1000;
-                    nMaskB = 0;
-                } else {
-                    nMaskA = 0;
-                    nMaskB = 0x800;
+                bool bSkip = (pCreature->mnFlagsB58 >> 9 & 1) != 0;
+                if (!bSkip) {
+                    uint32_t nKey = FUN_00b18e00(pA);
+                    bSkip = ((cCreatureLookup*)pCreature)->FUN_00c0f8f0(nKey) != -1;
                 }
-                void* pCb = pCreature->mpObjB4c;
-                if ((*(uint32_t*)((char*)pCb + 0x1c8) & nMaskA) != 0 ||
-                    (*(uint32_t*)((char*)pCb + 0x1cc) & nMaskB) != 0 ||
-                    *(int32_t*)((char*)pCb + 0x1d8) == 0x3697fb7)
-                    goto lab_2f6;
-                if (bSpecial) {
-                    float fV = GetPropertyTFloat(*(void**)((char*)g_pModeInstance + 0xb4),
-                                                 0x3ac3fddb, 5.0f);
-                    ((void(__thiscall*)(void*, float))(*(void***)pB)[0x94 / 4])(pB, fV);
-                } else {
-                    ((cOrderQueue*)((char*)pCreature->mpObjB4c + 8))->FUN_00bc97f0(0, 0x800, 5.0f, 0);
+                if (!bSkip) {
+                    uint32_t nMaskA, nMaskB;
+                    if (bSpecial) {
+                        nMaskA = 0x1000;
+                        nMaskB = 0;
+                    } else {
+                        nMaskA = 0;
+                        nMaskB = 0x800;
+                    }
+                    void* pCb = pCreature->mpObjB4c;
+                    bSkip = (*(uint32_t*)((char*)pCb + 0x1c8) & nMaskA) != 0 ||
+                            (*(uint32_t*)((char*)pCb + 0x1cc) & nMaskB) != 0 ||
+                            *(int32_t*)((char*)pCb + 0x1d8) == 0x3697fb7;
+                }
+                if (!bSkip) {
+                    if (bSpecial) {
+                        float fV = GetPropertyTFloat(*(void**)((char*)g_pModeInstance + 0xb4),
+                                                     0x3ac3fddb, 5.0f);
+                        ((void(__thiscall*)(void*, float))(*(void***)pB)[0x94 / 4])(pB, fV);
+                    } else {
+                        ((cOrderQueue*)((char*)pCreature->mpObjB4c + 8))->FUN_00bc97f0(0, 0x800, 5.0f, 0);
+                    }
                 }
             }
         }
     }
 
-lab_2f6:
     {
         bool bOk = ((bool(__thiscall*)(void*))((*(void***)((char*)pB + 0xc0))[0x48 / 4]))
                        ((char*)pB + 0xc0);

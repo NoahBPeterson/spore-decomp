@@ -631,24 +631,26 @@ uint8_t __cdecl FUN_00daafb0(Creature* c, uint32_t, uint32_t, uint32_t, uint32_t
 
     uint8_t bVar8;
     char cVar9;
+    bool bSkipTimeout = false;
     if (dist2 >= fVar16 * fVar16) {
         bVar8 = 0;
         cVar9 = c->FUN_00c0ba30();
-        if (cVar9 != 0) goto LAB_00dab0af;
-        cVar9 = (char)c->mC0.v58();
-        if (cVar9 != 0) goto LAB_00dab0dd;
+        if (cVar9 == 0) {
+            cVar9 = (char)c->mC0.v58();
+            if (cVar9 != 0)
+                bSkipTimeout = true;
+        }
     } else {
         bVar8 = 1;
     }
-LAB_00dab0af:
-    if (out->m04 > COMMCTX->FUN_00ce6900()) return 0;
-    if (bVar8 != 0 && (char)FUN_00cee330((char*)c + 0x34) != 0) return 0;
-LAB_00dab0dd:
+    if (!bSkipTimeout) {
+        if (out->m04 > COMMCTX->FUN_00ce6900()) return 0;
+        if (bVar8 != 0 && (char)FUN_00cee330((char*)c + 0x34) != 0) return 0;
+    }
     if (out->m00 != 0 && c->FUN_00c12400((uint32_t)out->m00) == 0) {
     } else {
         out->m08 -= dt;
     }
-LAB_00dab0ff:
     if (out->m08 >= 0.0f) return 1;
     {
         int32_t iVar10 = COMMCTX->FUN_00ce6950();
@@ -670,15 +672,13 @@ LAB_00dab0ff:
                         double dd = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
                         if (dd <= 0.5) iVar10 = *(int32_t*)(iVar14 + 0x2c);
                         else iVar10 = *(int32_t*)(iVar14 + 0x28);
-                        goto LAB_00dab1c8;
                     }
-                    goto LAB_00dab1c8;
+                } else {
+                    iVar10 = 0x27844ad;
+                    if (*(int32_t*)(iVar14 + 0x2c) != 0) iVar10 = *(int32_t*)(iVar14 + 0x2c);
                 }
-                iVar10 = 0x27844ad;
-                if (*(int32_t*)(iVar14 + 0x2c) != 0) iVar10 = *(int32_t*)(iVar14 + 0x2c);
             }
         }
-LAB_00dab1c8:
         iVar10 = c->FUN_00c12190((uint32_t)iVar10, 1, 0xffffffff);
         out->m00 = iVar10;
         return 1;

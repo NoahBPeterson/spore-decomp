@@ -116,7 +116,7 @@ struct SimMgr {
 // ---------------------------------------------------------------------------
 // thiscall callees (ecx = the receiver; each pops its stack arguments)
 struct Mat3T   { void Assign(const void* src); };                  // 0x0041cb40 (ret 4)
-struct XformT  { void ((XformT*)(void* src))->FUN_0040cd80(); };                  // 0x0040cd80 (ret 4)
+struct XformT  { void FUN_0040cd80(void* src); };                  // 0x0040cd80 (ret 4)
 struct ViewT   { void FUN_00eb4420(void* q); };                    // 0x00eb4420 cView::UpdateTransform (ret 4)
 struct KeyMapT {                                                   // the map at [g_16a1344] + 0x3c
     void* FUN_00de7530(void* out);                                 // 0x00de7530 first map element (ret 4)
