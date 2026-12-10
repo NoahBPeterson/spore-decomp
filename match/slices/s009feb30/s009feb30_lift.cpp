@@ -499,4 +499,3 @@ extern "C" unsigned char __cdecl FUN_009feb30(void)
     t1222 = (unsigned char)(v_l69);
     return (unsigned char)(t1222);
 }
-
