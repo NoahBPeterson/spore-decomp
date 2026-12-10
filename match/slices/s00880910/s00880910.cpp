@@ -274,14 +274,13 @@ int SetDateString(int day, int month, int year, wchar_t* out, int cap,
                             int id = ((el->flags & 4) != 0) ? 11 : 12;
                             int n = GetLocaleInfoString(id, day, buf, 0x80, kSystemLocale);
                             if (n > 0x80 || n < 0) {
-                                const short* d = (const short*)DAT_014278e4;
-                                short* o = (short*)buf;
-                                for (;;) {
-                                    short c = *d++;
-                                    *o++ = c;
-                                    if (c == 0)
-                                        break;
-                                }
+                                int i = 0;
+                                wchar_t c;
+                                do {
+                                    c = DAT_014278e4[i];
+                                    buf[i] = c;
+                                    ++i;
+                                } while (c != 0);
                             }
                             src = buf;
                         }
@@ -295,14 +294,13 @@ int SetDateString(int day, int month, int year, wchar_t* out, int cap,
                             int id = ((el->flags & 4) != 0) ? 13 : 14;
                             int n = GetLocaleInfoString(id, month, buf, 0x80, kSystemLocale);
                             if (n > 0x80 || n < 0) {
-                                const short* d = (const short*)DAT_014278e4;
-                                short* o = (short*)buf;
-                                for (;;) {
-                                    short c = *d++;
-                                    *o++ = c;
-                                    if (c == 0)
-                                        break;
-                                }
+                                int i = 0;
+                                wchar_t c;
+                                do {
+                                    c = DAT_014278e4[i];
+                                    buf[i] = c;
+                                    ++i;
+                                } while (c != 0);
                             }
                             src = buf;
                         }
