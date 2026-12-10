@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPSaveAreas.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include <new>
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -200,7 +201,7 @@ virtual void s24();
 virtual void s28();
   virtual bool Open(void* source, uint32_t section, IConfigFile** out);   // +0x2c
 };
-extern "C" void* VariantTypeTraits_Key_GetTPTR(Variant* v);      // 0x00454b10
+extern "C" void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v);      // 0x00454b10
 struct Elem12 { uint32_t a, b, c; };
 struct Vec12 { Elem12* mpBegin; Elem12* mpEnd; Elem12* mpCap; };
 struct SaveAreaObj {
@@ -261,8 +262,8 @@ virtual void s68();
 virtual void s6c();
   virtual void SetSink(void* sink);              // +0x70
   OwnerRef ref;                                  // +0x04 refcounted handle
+  DatabaseDirectoryFiles(const wchar_t* path, void* alloc);   // 0x008d7400
 };
-extern "C" DatabaseDirectoryFiles* DatabaseDirectoryFiles_Ctor(DatabaseDirectoryFiles*, const wchar_t*, void*);  // 0x008d7400
 // ---- items of slice s006b18c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -723,20 +724,14 @@ void FUN_006b2400(uint32_t key)
   if (o == 0) {
     return;
   }
-  Vec12 v;
-  v.mpBegin = 0;
-  v.mpEnd = 0;
-  v.mpCap = 0;
-  try {
-    o->Collect(&v, 0);
-    for (Elem12* it = v.mpBegin; it != v.mpEnd; ++it) {
-      o->DestroyElem(it);
-    }
-  } catch (...) {
-    FreeOwned(v.mpBegin);
-    throw;
+  struct OwnedVec12 : Vec12 {
+    OwnedVec12() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~OwnedVec12() { FreeOwned(mpBegin); }
+  } v;
+  o->Collect(&v, 0);
+  for (Elem12* it = v.mpBegin; it != v.mpEnd; ++it) {
+    o->DestroyElem(it);
   }
-  FreeOwned(v.mpBegin);
 }
 
 // @ 0x006b2620
@@ -752,7 +747,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
   void* mem = ZoneObject_new(0x168, "App", 0, 0, 0, 0);
   DatabaseDirectoryFiles* pFiles;
   if (mem != 0) {
-    pFiles = DatabaseDirectoryFiles_Ctor((DatabaseDirectoryFiles*)mem, path.mpBegin, 0);
+    pFiles = new (mem) DatabaseDirectoryFiles(path.mpBegin, 0);
   } else {
     pFiles = 0;
   }

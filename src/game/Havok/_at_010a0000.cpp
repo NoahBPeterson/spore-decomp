@@ -11,7 +11,7 @@ extern unsigned long g_hkThreadMemoryTlsIndex;    // 0x016E4174
 extern unsigned long g_hkMonitorStreamCurrentTls; // 0x016E42A4
 extern unsigned long g_hkMonitorStreamEndTls;     // 0x016E42A8
 extern const char* const hkNullName;    // 0
-extern const char* const g_monitorStreamEndMarker;      // 0x0143CD94
+extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include <stddef.h>
 #include <intrin.h>
 #include <math.h>
@@ -478,7 +478,7 @@ void hkWorldOperationUtil_splitSimulationIslands(hkWorld_s010a_22b0* world);    
 void hkAgentMachineUtil_calcNnStatisticsContactMgrsOnly(const hkAgentNnTrack_s010a_22b0& track, hkStatisticsCollector* collector);   // 0x010FCF90
 void hkAgentMachineUtil_calcNnStatistics(const hkAgentNnTrack_s010a_22b0& track, hkStatisticsCollector* collector);   // 0x010FCEB0
 extern const char* const hkNullName;    // 0
-extern const char* const g_monitorStreamEndMarker;      // 0x0143CD94
+extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 // ---- items of slice s010a22b0 end
 
 // ---- items of slice s010a32c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -600,6 +600,8 @@ public:
     virtual void simSlot0();
     virtual void simSlot1();
     virtual void step(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo, hkReal invDeltaTime);
+    void stepIntegrate(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo);   // 0x01099690
+    void stepCollide(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo);     // 0x0109a200
     hkWorld_s010a_32c0* m_world;                       // +0x08
 };
 class hkAsynchronousSimulation : public hkSimulation_s010a_32c0    // 0x10
@@ -635,6 +637,7 @@ class hkMultiThreadLock_s010a_32c0 { public: unsigned int m_threadId; int m_lock
 class hkWorld_s010a_32c0 : public hkReferencedObject_s010a_32c0             // 0x2f0
 {
 public:
+    int calcMaxIslandSizeEstimate() const;                                // 0x01082ca0
     hkSimulation_s010a_32c0*                     m_simulation;                 // +0x08
     hkReal                            m_currentTime;                // +0x0c
     hkReal                            m_timeOfNextFrame;            // +0x10
@@ -832,11 +835,8 @@ public:
 };
 extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack_s010a_32c0* track, hkLinkedCollidable* collA, hkLinkedCollidable* collB, void* agentType, const hkProcessCollisionInput* input, hkContactMgr* mgr);   // 0x010fbdb0
 extern "C" void _hkAgentNnMachine_DestroyAgent(hkAgentNnTrack_s010a_32c0* track, hkAgentNnEntry* entry, hkCollisionDispatcher_s010a_32c0* dispatcher);   // 0x010fbf80
-void hkWorld_integrateIslandsEntityMotion(hkWorld_s010a_32c0* world, hkReal startTime, hkReal endTime, hkReal invDeltaTime);     // 0x01099690
-void hkWorld_performBroadphaseAndCollisionDetection(hkWorld_s010a_32c0* world, hkReal startTime, hkReal endTime, hkReal invDeltaTime);   // 0x0109a200
 void hkWorldCallbackUtil_firePostSimulationCallback(hkWorld_s010a_32c0* world, hkReal startTime, hkReal endTime, hkReal invDeltaTime);   // 0x0109f5a0
 void FUN_010a1170(hkWorld_s010a_32c0* world, hkEntity_s010a_32c0* entityA, hkEntity_s010a_32c0* entityB);   // hkWorldOperationUtil::mergeIslands
-int  hkWorld_calcMaxIslandSizeEstimate(const hkWorld_s010a_32c0* world);   // 0x01082ca0
 int  hkMemoryWatchdog_getUsedMemory();                          // 0x01083060
 int  hkMemoryWatchdog_getMaxAllowedMemory();                    // 0x01083080
 void hkWorld_integrateIslandsAtPsi(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo, hkReal invDeltaTime);   // hkWorld.inl (through m_dynamicsStepInfo)
@@ -931,13 +931,13 @@ virtual void c11();
 virtual void buildJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);
     virtual void toiCollisionResponseBeginCallback(const void* cp, hkSimpleConstraintInfoInitInput& bodyA,
             hkSimpleConstraintInfoInitInput& bodyB, hkBodyVelocity& velA, hkBodyVelocity& velB);   // 0x010a3c40
+    // retail calls hkSimpleContactConstraintData::buildJacobian directly on this (non-virtual, ecx = this)
+    void buildSimpleContactJacobian(const hkConstraintQueryIn& in, hkConstraintQueryOut& out);   // 0x010a3ed0
 };
 void hkInitQueryOut(hkConstraintQueryIn& in, int sizeOfExternalRuntime, int numSolverResults,
         hkConstraintQueryOut& out);                                              // 0x010a76d0
 void hkSetInvMassBuildJacobian(const hkVector4_s010a_32c0& invMassA, const hkVector4_s010a_32c0& invMassB,
         hkConstraintQueryIn& in, hkConstraintQueryOut& out);                     // 0x010acb50
-void hkSimpleContactConstraintData_buildJacobian(void* self, const hkConstraintQueryIn& in,
-        hkConstraintQueryOut& out);                                              // 0x010a3ed0
 // ---- items of slice s010a32c0 end
 
 // ---- items of slice s010a3ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1745,16 +1745,19 @@ virtual void s28();
 virtual void s29();
 	virtual void getMotionStateAndVelocities(hkMotion_s0109_f870* motionOut) const;     // 30 (+0x78)
 
-	char m_pad8[0x10 - 8];
-	hkMotionState m_motionState;     // +0x10
+	hkMotionState m_motionState;     // +0x10 (4-byte vptr, then aligned to 16)
 	float getMass() const;           // 0x01088270 (hkRigidMotion::getMass: 0 if inverse mass is 0, else 1/inverseMass)
 	// members behind the motion state (inverse mass at +0xc0, saved motion at +0xf0, ...) are read through the
 	// HK_MOTION_* accessors below
 };
 #define HK_MOTION_U32(m, off)  (*(uint32_t*)((char*)(m) + (off)))
 #define HK_MOTION_PTR(m, off)  (*(hkMotion_s0109_f870**)((char*)(m) + (off)))
-struct hkFixedRigidMotion { static hkMotion_s0109_f870* construct(void* mem, const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); };       // ctor @ 0x01097110
-struct hkKeyframedRigidMotion { static hkMotion_s0109_f870* construct(void* mem, const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); };    // ctor @ 0x01095B60
+struct hkFixedRigidMotion : hkMotion_s0109_f870 {
+    hkFixedRigidMotion(const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); // 0x01097110
+};
+struct hkKeyframedRigidMotion : hkMotion_s0109_f870 {
+    hkKeyframedRigidMotion(const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation); // 0x01095B60
+};
 hkMotion_s0109_f870* hkRigidBody_createMotion(int motionType, const hkVector4_s0109_f870& position, const hkQuaternion_s0109_f870& rotation, float mass, const hkMatrix3_s0109_f870& inertiaLocal,
                           const hkVector4_s0109_f870& centerOfMassLocal, float linearDamping, float angularDamping); // 0x01087290
 class hkWorld_s0109_f870;
@@ -1822,6 +1825,7 @@ class hkAction_s0109_f870
 };
 class hkSimulationIsland_s0109_f870 : public hkSimpleConstraintOwner_s0109_f870 { public:
 	void internalAddEntity(hkEntity_s0109_f870* e);                 // 0x010A2250
+	void internalRemoveEntity(hkEntity_s0109_f870* e);              // 0x010A2040
 	void construct(hkWorld_s0109_f870* world);                      // 0x010A2810 (placement ctor)
 	hkWorld_s0109_f870* m_world;                                   // +0x1c
 	hkUint16 m_storageIndex;                            // +0x20
@@ -1881,7 +1885,6 @@ struct hkWorldCallbackUtil_s0109_f870
 	static void fireIslandDeactivated(hkWorld_s0109_f870* world, hkSimulationIsland_s0109_f870* i);  // 0x0109F450
 };
 extern hkVector4_s0109_f870 g_hkVector4Zero;                                              // 0x016E42D0 (static zero vector, set up elsewhere)
-void hkSimulationIsland_internalRemoveEntity(hkSimulationIsland_s0109_f870* island, hkEntity_s0109_f870* e);// 0x010A2040 (thiscall)
 struct hkWorldOperationUtil
 {
 	static hkConstraintInstance_s0109_f870* addConstraintImmediately(hkWorld_s0109_f870* world, hkConstraintInstance_s0109_f870* constraint, int fireCallbacks);   // 0x0109F930
@@ -1973,7 +1976,7 @@ void hkWorldOperationUtil::replaceMotionObject(hkRigidBody_s0109_f870* body, int
 		if (newMotionType == 7)
 		{
 			((hkReferencedObject_s0109_f870*)mem)->m_memSizeAndFlags = 0x100;
-			newMotion = hkFixedRigidMotion::construct(mem, body->m_motion->m_motionState.m_transform.m_trans,
+			newMotion = new (mem) hkFixedRigidMotion(body->m_motion->m_motionState.m_transform.m_trans,
 			                                         *(const hkQuaternion_s0109_f870*)&body->m_motion->m_motionState.m_sweptTransform.m_rotation1);
 			newMotion->m_motionState = oldMotion->m_motionState;
 			// fucompp with 0.0 + test ah,0x44 / jnp: skip only when invDeltaTime == 0 (a NaN does the freeze)
@@ -1996,7 +1999,7 @@ void hkWorldOperationUtil::replaceMotionObject(hkRigidBody_s0109_f870* body, int
 		else
 		{
 			((hkReferencedObject_s0109_f870*)mem)->m_memSizeAndFlags = 0x100;
-			newMotion = hkKeyframedRigidMotion::construct(mem, body->m_motion->m_motionState.m_transform.m_trans,
+			newMotion = new (mem) hkKeyframedRigidMotion(body->m_motion->m_motionState.m_transform.m_trans,
 			                                             *(const hkQuaternion_s0109_f870*)&body->m_motion->m_motionState.m_sweptTransform.m_rotation1);
 			oldMotion->getMotionStateAndVelocities(newMotion);
 		}
@@ -2055,7 +2058,7 @@ void hkWorldOperationUtil::removeEntitySI(hkWorld_s0109_f870* world, hkEntity_s0
 {
 	hkSimulationIsland_s0109_f870* island = entity->m_island;
 	entity->m_world = 0;
-	hkSimulationIsland_internalRemoveEntity(island, entity);
+	island->internalRemoveEntity(entity);
 	if (island->m_storageIndex != 0xffff && island->m_entitiesSize == 0 && world->m_wantSimulationIslands)
 	{
 		removeIsland(world, island);
@@ -2208,7 +2211,7 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
             if (world->m_timeOfNextFrame > world->m_timeOfNextPsi)
                 break;
 
-            const int islandSizeEstimate = hkWorld_calcMaxIslandSizeEstimate(world);
+            const int islandSizeEstimate = world->calcMaxIslandSizeEstimate();
             const hkThreadMemory_s010a_32c0* threadMemory = hkThreadMemory_s010a_32c0::getInstance();
             const int largestFreeChunk = threadMemory->m_freeListCount[0] - (int)threadMemory->m_freeListHead[0];
             if (largestFreeChunk - 0x10 < islandSizeEstimate)
@@ -2233,7 +2236,7 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
 
             hkWorld_integrateIslandsAtPsi(world, psiStep, psiStep.m_invDeltaTime);
             world->m_currentTime = world->m_timeOfLastPsi;
-            hkWorld_integrateIslandsEntityMotion(world, psiStep.m_startTime, psiStep.m_endTime, psiStep.m_invDeltaTime);
+            stepIntegrate(world, psiStep);
             m_simulationStep = 1;
             continue;
         }
@@ -2247,7 +2250,7 @@ hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkRe
         frameStep.m_deltaTime    = world->m_timeOfNextPsi - world->m_timeOfLastPsi;
         frameStep.m_invDeltaTime = 1.0f / frameStep.m_deltaTime;
 
-        hkWorld_performBroadphaseAndCollisionDetection(world, frameStep.m_startTime, frameStep.m_endTime, frameStep.m_invDeltaTime);
+        stepCollide(world, frameStep);
         if (hkMemory_s010a_32c0::s_instance->m_numUsedChunks == 1)
         {
             stream.endTimer((const char*)0x0149cc34);
@@ -2466,7 +2469,7 @@ void hkMassChangerConstraintData::buildJacobian(const hkConstraintQueryIn& in, h
     velB->w = savedB.w * m_maxLinearMass;
 
     hkSetInvMassBuildJacobian(scaledA, scaledB, const_cast<hkConstraintQueryIn&>(in), out);
-    hkSimpleContactConstraintData_buildJacobian(this, in, out);
+    buildSimpleContactJacobian(in, out);
 
     *velA = savedA;
     *velB = savedB;

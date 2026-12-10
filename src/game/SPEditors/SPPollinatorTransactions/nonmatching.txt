@@ -33,3 +33,4 @@
 0061be80  185  cContentValidationTransaction::cContentValidationTransaction: complete/non-exact; equiv PASS 286 valid, 100% coverage; flags /O2 /MD /Gy /TP /arch:SSE
 0061c070  208  VectorAssign: complete/non-exact; equiv UNSUPPORTED (custom register ABI); flags /O2 /MD /Gy /TP /arch:SSE
 0061c280  206  FixedString8::set_capacity: complete/non-exact; equiv WEAK 125 valid, 82.9% coverage; flags /O2 /MD /Gy /TP /arch:SSE
+0061de00 12 regalloc: HandleResult complete (response release, then on code==0 AssignBackward/Assign x2 on the three feed vectors and Post 0x4bf2fc9); retail reloads the response argument from its stack slot for each tag, ours keeps it in edi. AssignBackward takes by-value 4-byte iterators (FDIter_s0061_d240) as retail does

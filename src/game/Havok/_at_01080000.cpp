@@ -215,7 +215,7 @@ class hkSimulationIsland_s0108_2350 { public:
 };
 struct hkContactMgrFactory : hkReferencedObject_s0108_2350 { };
 struct hkNullContactMgrFactory : hkContactMgrFactory {
-    hkNullContactMgr* m_nullContactMgr_slot;                // embedded mgr (vptr) lives at +8
+    hkNullContactMgr m_nullContactMgr;                      // embedded mgr (vptr) lives at +8
     uint16_t m_pad0c, m_type;
     HK_CLASS_ALLOC(4)
     virtual hkNullContactMgr* createContactMgr(int a, int b, int c);   // 0x01082ce0 returns this+8
@@ -243,8 +243,16 @@ class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, publi
     hkCollisionFilter_s0108_2350() {}
 };
 class hkCollisionDispatcher_s0108_2350 { public: void registerContactMgrFactory(hkContactMgrFactory* f, int responseType); };   // 0x10ccbd0
-hkContactMgrFactory* hkSimpleConstraintContactMgr_Factory_create(hkWorld_s0108_2350* w);       // 0x108d850 ctor
-hkContactMgrFactory* hkReactiveContactMgr_Factory_create(hkWorld_s0108_2350* w);               // 0x109e6a0 ctor
+struct hkSimpleConstraintContactMgrFactory : hkContactMgrFactory {
+    hkWorld_s0108_2350* m_world;                                // +8
+    HK_CLASS_ALLOC(0x1f)
+    hkSimpleConstraintContactMgrFactory(hkWorld_s0108_2350* w);   // 0x0108d850
+};
+struct hkReactiveContactMgrFactory : hkContactMgrFactory {
+    hkWorld_s0108_2350* m_world;                                // +8
+    HK_CLASS_ALLOC(0x1f)
+    hkReactiveContactMgrFactory(hkWorld_s0108_2350* w);           // 0x0109e6a0
+};
 // ---- items of slice s01082350 end
 
 // ---- items of slice s01083400 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1225,7 +1233,6 @@ struct hkShape_s0108_e080;
 struct hkWorld_s0108_e080;
 class hkPhantom_s0108_e080;
 struct hkWorldObjectMember { void calcStatistics(hkStatisticsCollector_s0108_e080* c) const; };
-void hkWorldObject_copyProperties(void* self, const void* other);
 class hkPhantom_s0108_e080 : public hkReferencedObject_s0108_e080 { public:
     hkWorld_s0108_e080* m_world;                       // +0x08
     uint32_t m_pad0c[4];                    // +0x0c
@@ -1238,6 +1245,7 @@ class hkPhantom_s0108_e080 : public hkReferencedObject_s0108_e080 { public:
     hkArray_s0108_e080<void*> m_overlapListeners;      // +0x58
     hkArray_s0108_e080<void*> m_phantomListeners;      // +0x64
 
+    void copyProperties(const hkPhantom_s0108_e080* other); // 0x01087ca0
     // 0x0108e680
     void updateBroadPhase(const hkAabb_s0108_e080& aabb);
     // 0x0108e370
@@ -1343,8 +1351,8 @@ void hkWorld_updatePhantomOverlap(hkPhantom_s0108_2350* phantom, hkLinkedCollida
 // @ 0x01082df0
 void hkWorld_registerContactMgrFactories(hkWorld_s0108_2350* world, hkCollisionDispatcher_s0108_2350* d)
 {
-    hkContactMgrFactory* simple = hkSimpleConstraintContactMgr_Factory_create(world);
-    hkContactMgrFactory* reactive = hkReactiveContactMgr_Factory_create(world);
+    hkSimpleConstraintContactMgrFactory* simple = new hkSimpleConstraintContactMgrFactory(world);
+    hkReactiveContactMgrFactory* reactive = new hkReactiveContactMgrFactory(world);
     hkNullContactMgrFactory* nullF = new hkNullContactMgrFactory();
     nullF->m_type = 1;
     d->registerContactMgrFactory(simple, 1);
@@ -2330,7 +2338,7 @@ hkBallSocketChainData::hkBallSocketChainData()
 	m_maxFriction = 0.1f;
 }
 
-// @ 0x0108bb40
+// @ 0x0108bb40  (source in match/slices/s0108bb40/s0108bb40.cpp)
 void operator delete(void* block)
 {
 		hkBallSocketChainData* pData = (hkBallSocketChainData*)block;
@@ -2481,7 +2489,7 @@ hkPhantom_s0108_e080* hkAabbPhantom::clone() const
     for (int i = 0; i < m_phantomListeners.m_size; ++i)
         e->m_phantomListeners.m_data[i] = m_phantomListeners.m_data[i];
 
-    hkWorldObject_copyProperties(e, this);
+    e->copyProperties(this);
     return e;
 }
 

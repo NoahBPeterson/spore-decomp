@@ -130,11 +130,9 @@ extern const float k64;       // 0x140f334 = 64.0f
 extern const float k128;      // 0x1400a58 = 128.0f
 extern "C" void *FUN_0067dd50();                    // 0x0067dd50
 extern "C" void *FUN_00761cf0(int n);               // 0x00761cf0
-extern "C" void  FUN_007a4650();                    // 0x007a4650
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
 extern "C" void *SP_PlanetModel();                  // 0x00b3d350
-extern "C" void *SP_NounManager(int id);            // 0x00b3d300
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -295,7 +293,7 @@ struct NounColor {
     float m_b;   // +0xcc
 };
 struct NounThing {
-    NounColor *GetColor();   // 0x00b25f40
+    NounColor *GetColor(int nNoun);   // 0x00b25f40 (ret 4)
 };
 struct DrawHolder {
     void *m_draw;   // +0x00
@@ -304,7 +302,8 @@ struct DrawHolder {
 extern DrawHolder *gDrawHolder;   // 0x15ddc84
 struct Draw {
     void Flush();                                            // 0x007a4710
-    void GetVertexBuffer(int a, void *b, void *c);           // 0x007a47c0
+    int  GetVertexBuffer(int a, void *b, void *c);           // 0x007a47c0
+    void SnapshotPending();                                  // 0x007a4650
 };
 struct StampState {
     u8    m_pad00[0x4c];
@@ -554,15 +553,23 @@ void  FUN_00f47380(void*);                                                  // 0
 void* FUN_00b850c0(void*, void*, void*);                                    // 0x00b850c0 uninitialized_copy
 void  FUN_00b7f6d0(void*, void*, void*);                                    // 0x00b7f6d0 destroy-after-move
 void  FUN_00b86390(void*, void*, void*);                                    // 0x00b86390 copy_backward
-void  FUN_00473460(void*, void*);                                           // 0x00473460 (thiscall, ret 4)
-void  FUN_00bd9480(void*, void*);                                           // 0x00bd9480 (thiscall, ret 4)
+struct Vec3VecOps {
+    void CopyConstruct(void* pSrc);  // 0x00473460 (ecx=destination, ret 4)
+};
+struct CityOps {
+    void* GetWallsCenter(void* pOut);  // 0x00bd9480 (ecx=city, ret 4)
+};
+struct NounMgrOps {
+    void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
+};
 void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
-void* FUN_00b21340(void*, void*, void*, void*, void*, void*);               // 0x00b21340 (thiscall, ret 0x14)
 void FUN_00cd7d10(void);   // 0x00cd7d10
 void FUN_00d3d420(void);   // 0x00d3d420
 void FUN_00acdff0(void);   // 0x00acdff0
 void FUN_00b1e500(void);   // 0x00b1e500
-struct Vec3 { float x, y, z; };   // 0x0c
+struct Vec3 {
+    float x, y, z;  // 0x0c
+};
 class Vec3Vec {
  public:
     Vec3* mpBegin;        // +0x00
@@ -1247,7 +1254,9 @@ struct sp_vector_allocator_s0047_2b80 {
     uint32_t mDummy;
     void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
 };
-struct Counted { void Release(); };                                  // 0x40f360
+struct Counted {
+    void Release();  // 0x40f360
+};
 struct AutoRefCount {
     Counted* mpObject;
     AutoRefCount() : mpObject(0) {}
@@ -2468,8 +2477,8 @@ void Mode::BuildRibbon(const void *pVerts, const void *pOther, int count, u32 co
         return;
     do {
         int got = 0;
-        ((Draw *)gDrawHolder->m_draw)->GetVertexBuffer(nSeg + 4, &pOut, &got);
-        nSeg += 4 - got;
+        int nGot = ((Draw *)gDrawHolder->m_draw)->GetVertexBuffer(nSeg + 4, &pOut, &got);
+        nSeg += 4 - nGot;
         idx--;
         const Vertex *pCur = (const Vertex *)pVerts + idx;
         pOut->x = pCur->x;
@@ -2519,7 +2528,7 @@ void Mode::BuildRibbon(const void *pVerts, const void *pOther, int count, u32 co
         pOut->color = color;
         pOut->u = 0.0f;
         pOut->v = dist;
-        FUN_007a4650();
+        ((Draw *)gDrawHolder->m_draw)->SnapshotPending();
     } while (idx < count);
 }
 
@@ -2586,7 +2595,7 @@ void Mode::Submit()
                 float cr = 0.5f, cg = 0.5f, cb = 0.5f;
                 int noun = pRec->m_noun;
                 if (noun != -1) {
-                    NounColor *pColor = ((NounThing *)SP_NounManager(noun))->GetColor();
+                    NounColor *pColor = ((NounThing *)SP_NounManager())->GetColor(noun);
                     if (pColor != 0) {
                         cr = pColor->m_r;
                         cg = pColor->m_g;
@@ -4089,18 +4098,18 @@ int32_t cCellGrid::CellFromDirection(float* dir)
     int32_t result = mpCells[mpGrid[(iFace * 0x40 + iY) * 0x40 + iX]].mId;
     if (result == 0) {
         void* nounMgr = FUN_00b3d300();
-        GameDataVec* gv = TCS(GameDataVec*, (void*, void*, void*, void*, void*, void*), FUN_00b21340)(
-            nounMgr, (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
+        GameDataVec* gv = (GameDataVec*)((NounMgrOps*)nounMgr)->GetGameDataVector(
+            (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0,
             (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
         int32_t* it = gv->mpBegin;
         if (it != gv->mpEnd) {
             Vec3 local;
-            float* c = (float*)TCS(Vec3*, (void*, void*), FUN_00bd9480)((void*)(uint32_t)*it, &local);
+            float* c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
             result = *it;
             float best = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
                          (dir[0] - c[0]) * (dir[0] - c[0]);
             while (++it != gv->mpEnd) {
-                c = (float*)TCS(Vec3*, (void*, void*), FUN_00bd9480)((void*)(uint32_t)*it, &local);
+                c = (float*)((CityOps*)(uint32_t)*it)->GetWallsCenter(&local);
                 float d = (dir[1] - c[1]) * (dir[1] - c[1]) + (dir[2] - c[2]) * (dir[2] - c[2]) +
                           (dir[0] - c[0]) * (dir[0] - c[0]);
                 if (best > d) {
@@ -4144,7 +4153,7 @@ void Vec1c::DoInsertValue28(Elem1c* position, const Elem1c& value)
         if (pEnd) {
             pEnd->mA = pEnd[-1].mA;
             pEnd->mB = pEnd[-1].mB;
-            TCS(void, (void*, void*), FUN_00473460)(&pEnd->mVec, (void*)&pEnd[-1].mVec);
+            ((Vec3VecOps*)&pEnd->mVec)->CopyConstruct((void*)&pEnd[-1].mVec);
         }
         FUN_00b86390(position, mpEnd - 1, mpEnd);
         position->mA = pv->mA;
@@ -4164,7 +4173,7 @@ void Vec1c::DoInsertValue28(Elem1c* position, const Elem1c& value)
     if (dst) {
         dst->mA = value.mA;
         dst->mB = value.mB;
-        TCS(void, (void*, void*), FUN_00473460)(&dst->mVec, (void*)&value.mVec);
+        ((Vec3VecOps*)&dst->mVec)->CopyConstruct((void*)&value.mVec);
     }
     Elem1c* pNewEnd = (Elem1c*)FUN_00b850c0(position, mpEnd, dst + 1);
     FUN_00b7f6d0(position, mpEnd, dst + 1);

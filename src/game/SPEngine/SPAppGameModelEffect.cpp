@@ -119,6 +119,7 @@ struct cRetailEffectParams {
     cRetailEffectParams();                                 // 0x007d55e0
     ~cRetailEffectParams();                                // 0x007d4ae0
     void UnknownStore(int idx, IUnknown32* p);             // 0x007d4620
+    void FUN_007d6b00(const cRetailEffectParams& x);   // 0x007d6b00
 };
 
 struct VecOut {
@@ -129,7 +130,7 @@ struct VecOut {
 struct Matrix33 {
     float m[9];
     void Assign(const Matrix33* src) throw();  // 0x0041cb40
-    Matrix33(const Matrix33& o);
+    Matrix33(const Matrix33& o);   // 0x0041cb40
     Matrix33() {}
 };
 
@@ -176,6 +177,7 @@ inline void ReleaseRef(GmeRefCount* p) {
 }
 template<class T> struct AutoRef {
     T* mpObject;
+    void FUN_00572680(T* p);   // 0x00572680
     ~AutoRef() { if (mpObject) ReleaseRef(mpObject); }
 };
 
@@ -252,6 +254,7 @@ struct CtrlVecBase {
 };
 struct CtrlVec : CtrlVecBase {
     ~CtrlVec();
+    void push_back(const cSplitController& v);   // 0x007d7000
     void DoInsertValue(cSplitController* position, const cSplitController& value);
 };
 
@@ -328,7 +331,7 @@ struct cSplitInstanceRef { int mSplitID; int mKey; };
 struct cSplitManager : GmeRefCount {
     cSwarmTransform mComponentTransform;  // +0x08
     ListVector mSplitClientList;          // +0x40
-    cSplitManager();
+    cSplitManager();                                                         // 0x007d5d50
     void SetComponentTransform(const cSwarmTransform& t);                    // 0x007d4980
     cSplitInstanceRef* AddSplitInstance(cSplitInstanceRef* out, int index, int a, int b);  // 0x007d7640
 };
@@ -488,25 +491,23 @@ cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cS
 cSplitInstanceList* CopyAssignBackward(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest);  // 0x007d71f0
 void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const cSplitInstanceList* value);  // 0x007d7240
 
-void* Sub_7d5d50(void* p);
-void  Sub_572680(void* refcountHolder, void* obj);
-void* Sub_7d6380(void* p);
-void* Sub_7d6440(void* p);
-void* Sub_7d55e0(void* p);
-void  Sub_7d6b00(void* dst, const void* src);
-void  Sub_7d4620(void* params, int slot);
-void* Sub_7d5240(const void* src);
-void  Sub_7d7000(void* dst, void* src);
+struct RbMap;
+// the split-command results: reference counted (count at +4) objects built by thiscall constructors
+struct cMapResA : GmeRefCount { cMapResA(const RbMap& m); };                                          // 0x007d6380
+struct cMapResB : GmeRefCount { cMapResB(const RbMap& m, const float* v, GmeRefCount* mgr); };        // 0x007d6440
+// the splitter object's vector of AutoRefCount<cEditorEvent> (members of eastl::vector, this = the vector)
+struct GmeRefVec {
+    void push_back(GmeRefCount* const& ref);                       // 0x004e0e80
+    void DoInsertValue(void** pos, GmeRefCount* const& ref);       // 0x004e3260
+};
+struct cSafeDynamicKernelStorage { void* FUN_007df780(); };  // 0x007df780
 int   Sub_79ab90(int a, void* b, void* c, int d);
-void* Sub_7df780(void* p);
-void  Sub_4e3260(void* pos, void* value);
-void  Sub_4e0e80(void* vec, void* value);
+extern Obj* (__cdecl* g_01675ef8)(int a, int b);                   // creates a split component object
 void* RBTreeIncrement(void* node);  // 0x00921580
 struct EffectParamsHelper {
     bool __thiscall GetIntParam(int n, void** outPtr, int* outCount);  // 0x00a826c0
 };
 void* ModelManager();
-void  AddSplitInstanceRaw(void* mgr, void* xform, int id, int flag);  // 0x007d7640
 
 // @ 0x007d4620
 void cRetailEffectParams::UnknownStore(int idx, IUnknown32* p)
@@ -908,9 +909,14 @@ struct XfInit {
         x.mRotation.Assign(&m);
     }
 };
+// a cSwarmTransform passed by value: retail copies it into the argument slot with the out-of-line copy constructor
+struct XfByValue : cSwarmTransform {
+    XfByValue(const cSwarmTransform& o);   // 0x00538000
+};
 struct SplitInitT {
     XfInit mx; int mParams; ObjRefD ref;
     SplitInitT(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
+    SplitInitT(int a, XfByValue xf, Obj* obj);   // 0x007d5240 (the same constructor, its transform argument passed whole)
 };
 // @ 0x007d5240
 SplitInitT::SplitInitT(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj)
@@ -1136,35 +1142,32 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
     if (kind == 0) {
         if (count < *(int*)(rec + 4))
             return false;
-        GmeRefCount* obj = (GmeRefCount*)operator new[](0x28, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        if (obj != 0)
-            obj = (GmeRefCount*)Sub_7d6380(obj);
+        void* mem = operator new[](0x28, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
+        GmeRefCount* obj = mem ? new (mem) cMapResA(*(const RbMap*)(rec + 0x4c)) : 0;
         if (obj != 0)
             obj->mnRefCount += 1;
-        Sub_4e0e80((char*)mModelSplitter.mpObject + 0xc, &obj);
+        ((GmeRefVec*)((char*)mModelSplitter.mpObject + 0xc))->push_back(obj);
         if (obj != 0)
             ReleaseRef(obj);
     } else if (kind == 1) {
         if (mSplitManager.mpObject == 0) {
             void* mgr = operator new[](0x54, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-            if (mgr != 0)
-                mgr = Sub_7d5d50(mgr);
-            Sub_572680(&mSplitManager, mgr);
+            mSplitManager.FUN_00572680(mgr ? new (mgr) cSplitManager() : 0);
         }
         void* elem = operator new[](0x38, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        void* built = elem ? Sub_7d6440(elem) : 0;
+        cMapResB* built = elem ? new (elem) cMapResB(*(const RbMap*)(rec + 0x4c), (const float*)(rec + 0x40), mSplitManager.mpObject) : 0;
         if (built != 0)
             ((void (__thiscall*)(void*))*(void**)*(void**)built)(built);
-        void* params = operator new[](0xd8, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        if (params != 0)
-            params = Sub_7d55e0(params);
+        void* pmem = operator new[](0xd8, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
+        cRetailEffectParams* params = pmem ? new (pmem) cRetailEffectParams() : 0;
         if (value != 0)
-            Sub_7d6b00(params, (void*)value);
-        Sub_7d4620(params, 5);
+            params->FUN_007d6b00(*(const cRetailEffectParams*)value);
+        params->UnknownStore(5, (IUnknown32*)(void*)built);
         void** dvt = *(void***)desc;
-        ((void (__thiscall*)(void*, int, int, int, int))dvt[0x70 / 4])(desc, 2, *(int*)(rec + 4), mPackageID, mPackageID);
-        void* rec2 = Sub_7d5240(params);
-        Sub_7d7000(&mSplitControllers, rec2);
+        int kindKey = ((int (__thiscall*)(void*, int, int, int))dvt[0x70 / 4])(desc, 2, *(int*)(rec + 4), mPackageID);
+        Obj* component = g_01675ef8(kindKey, mPackageID);
+        SplitInitT init((int)params, XfByValue(*(const cSwarmTransform*)(rec + 8)), component);
+        mSplitControllers.push_back(*(const cSplitController*)&init);
         if (built != 0)
             ((void (__thiscall*)(void*))(*(void***)built)[0x38 / 4])(built);
         GmeIComponent* list = mSplitControllers.mpEnd[-1].mComponent;
@@ -1175,14 +1178,13 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
     } else if (kind == 2) {
         if (mSplitManager.mpObject == 0) {
             void* mgr = operator new[](0x54, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-            if (mgr != 0)
-                mgr = Sub_7d5d50(mgr);
-            Sub_572680(&mSplitManager, mgr);
+            mSplitManager.FUN_00572680(mgr ? new (mgr) cSplitManager() : 0);
         }
         if (*(void**)(rec + 0x54) != rec + 0x50) {
             void* node = *(void**)(rec + 0x54);
             do {
-                AddSplitInstanceRaw(mSplitManager.mpObject, rec + 8, *(int*)((char*)node + 0x10), 2);
+                cSplitInstanceRef ref;
+                mSplitManager.mpObject->AddSplitInstance(&ref, *(int*)((char*)node + 0x10), (int)(rec + 8), 2);
                 node = RBTreeIncrement(node);
             } while (node != rec + 0x50);
             return true;
@@ -1221,17 +1223,17 @@ void cGameModelEffect::Init(int a, void* desc, int value)
             char* entry = mDesc->mCmdBegin + cmd * 8;
             void* comp = ((void* (__thiscall*)(void*, int, void*, int))
                           (*(void***)desc)[0x74 / 4])(desc, 0x10, *(void**)entry, mPackageID);
-            void* made = Sub_7df780((char*)comp + 8);
-            GmeRefCount* ref = (GmeRefCount*)Sub_79ab90((int)entry[4], made, comp, (int)entry[5]);
+            void* made = ((cSafeDynamicKernelStorage*)((char*)comp + 8))->FUN_007df780();
+            GmeRefCount* ref = (GmeRefCount*)Sub_79ab90((int)entry[4], made, *(void**)((char*)comp + 8), (int)entry[5]);
             if (ref != 0)
                 ref->mnRefCount += 1;
             char* pobj = (char*)mModelSplitter.mpObject;
             void** slot = *(void***)(pobj + 0x10);
             if (slot < *(void***)(pobj + 0x14)) {
                 *(void***)(pobj + 0x10) = slot + 1;
-                if (slot != 0) *slot = ref;
+                if (slot != 0) { *slot = ref; if (ref != 0) ref->mnRefCount += 1; }
             } else {
-                Sub_4e3260(slot, &ref);
+                ((GmeRefVec*)(pobj + 0xc))->DoInsertValue(slot, ref);
             }
             if (ref != 0)
                 ReleaseRef(ref);

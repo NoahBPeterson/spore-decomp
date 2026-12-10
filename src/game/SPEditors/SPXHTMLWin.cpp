@@ -717,12 +717,12 @@ extern int gWindowNodeOffset;  // 0x01440aec : offset from an intrusive child-li
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t* gAttrSelected;  // L"selected" at 0x013fdd28
+extern const wchar_t gAttrSelected[];  // L"selected" at 0x013fdd28
 }
 }
 namespace SP {
 namespace Pollen {
-extern const wchar_t* gAttrValue_s0062_2f20;     // L"value"    at 0x013fda1c
+extern const wchar_t gAttrValue_s0062_2f20[];     // L"value"    at 0x013fda1c
 }
 }
 namespace SP {
@@ -1474,7 +1474,7 @@ void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
     while (n != static_cast<DomNode*>(anchor)) {
       if (sel != -1) break;
       if (n->Type() == 1) {
-        if (n->AsElement()->GetAttrValue(gAttrSelected)) sel = counter;
+        if (static_cast<DomElement*>(n)->GetAttrValue(gAttrSelected)) sel = counter;
         counter++;
       }
       n = static_cast<DomNode*>(n->mpNext);
@@ -1484,16 +1484,16 @@ void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
     DomHook* anchor = &e->mChildren.mAnchor;
     DomNode* n = static_cast<DomNode*>(anchor->mpNext);
     while (n != static_cast<DomNode*>(anchor)) {
-      if (n->Type() == 1 && n->AsElement()->mTag == 0x19) {
-        const wchar_t* v = n->AsElement()->GetAttrValue(gAttrValue_s0062_2f20);
+      if (n->Type() == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
+        const wchar_t* v = static_cast<DomElement*>(n)->GetAttrValue(gAttrValue_s0062_2f20);
         if (v) {
           if (_wcsicmp(v, value) == 0) {
             sel = counter;
             break;
           }
         } else {
-          string16 text;
-          n->GetText(&text);
+          WStringLocal text;
+          n->GetText((string16*)&text);
           if (_wcsicmp(text.mpBegin, value) == 0) {
             sel = counter;
             break;

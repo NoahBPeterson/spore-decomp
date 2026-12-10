@@ -326,7 +326,7 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void  SetActiveTool();                             // 0x00ff3e80
     void* GetToolFromToolID(u32* key);                 // 0x00ff3d40
 };
-extern cTranslator* gTokenTranslator;   // 0x016e0d08
+extern cTranslator* g_16e0d08;   // 0x016e0d08
 extern u32 gToolKey[3];                 // 0x016dadec
 extern u32 gCargoKey[3];                // 0x016daedc
 // ---- items of slice s00ff4120 end
@@ -838,7 +838,7 @@ void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
         || sub->s24(0x6723e59, &prop) == 0
         || *(u16*)((u8*)prop + 0x12) != 1
         || *((cProperty*)prop)->GetBool() != 0) {
-        gTokenTranslator->m14 = local;
+        g_16e0d08->m14 = local;
         ((cEventLog*)SP_EventLog())->PostFeedbackEvent(0x15e1a624, 0x131a9f54, 0, 0, 1, 0);
     }
     cVec* vec = (cVec*)((cSimGame*)SP_SpaceGameGet())->FUN_01005180(0xf);

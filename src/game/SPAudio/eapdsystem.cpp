@@ -221,6 +221,8 @@ struct VectorOfSymbol {                           // 0x18 bytes
     Symbol* mpEnd;                                // +0x04
     void*   mpAlloc;                              // +0x08
     uint32_t mReserved[3];                        // +0x0c
+
+    void Resize(unsigned n);                      // 0x00a52fa0
 };
 
 class Group {                                     // 0x20 bytes
@@ -244,7 +246,6 @@ Symbol*      atom_gensym(Symbol* out, void* atom);
 Symbol*      gensym(Symbol* out, const char* s);
 void         getSymbol(Symbol* out);                                 // 0x00a635d0
 AssetLoader* getEapdSystemData();                                    // 0x00a67d20
-void         vectorSymbolResize(VectorOfSymbol* vec, int n);         // 0x00a52fa0
 int          roundLog2(unsigned n);                                  // 0x00921340
 NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name); // 0x00a53310
 
@@ -799,7 +800,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
         Symbol loc;
         getSymbol(&loc);
         mLocation = loc;
-        vectorSymbolResize(&mSamples, nAtoms);
+        mSamples.Resize(nAtoms);
         for (int i = 0; i < nAtoms; ++i) {
             mSamples.mpBegin[i] = *atom_gensym(&loc, argv);
             argv = (char*)argv + 0xc;
@@ -822,7 +823,7 @@ NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* a
     getSymbol(&loc);
     mLocation = loc;
     unsigned n = *(unsigned*)argv;
-    vectorSymbolResize(&mSamples, n);
+    mSamples.Resize(n);
 
     char* p = (char*)argv + 4;
     char* end = (char*)argv + count;

@@ -4,7 +4,6 @@
 011f7d00   74  rwg_SetPresent: complete; D3DPRESENT_PARAMETERS field mapping fixed (g_present[6]=(p[9]==0)?3:1, [7]=g_window, [13]=the HRESULT, which is also returned in eax); only the register assignment of the many stores differs [equiv PASS 400 valid, 100% cov]
 011f7fd0   70  Device::Reset: complete; the 15-dword rep movsd block copies and the
                changed-check schedule differ
-011f8070   75  Device::D3D9WindowResize: complete; vcall form and register schedule differ
 011f8120   38  Device::ShowRaster: complete; vcall form differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, ret#3 esp]
 011f81d0   53  Device::RestoreVertexShader: complete; vcall form differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'ret'] vs ['call', 'call', 'call', 'call', 'ret']]
 011f82a0   78  Device::D3D9CreateDevice: complete; vcall form / 6-arg schedule differ

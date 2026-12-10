@@ -291,24 +291,6 @@ struct ColladaExport {
 // ---- items of slice s0045d2c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  Vsnprintf8(char* buf, unsigned int count, const char* fmt, void* args); // 0x938400
 extern char g_sentinel;                                      // 0x01667bac
-struct Matrix44 {
-    float m[16];
-    Matrix44();
-    Matrix44(const Matrix44& o);
-};
-Matrix44::Matrix44(const Matrix44& o)
-{
-    for (int i = 0; i < 4; i = i + 1) {
-        float a = o.m[i * 4 + 0];
-        float b = o.m[i * 4 + 1];
-        float c = o.m[i * 4 + 2];
-        float d = o.m[i * 4 + 3];
-        m[i * 4 + 0] = a;
-        m[i * 4 + 1] = b;
-        m[i * 4 + 2] = c;
-        m[i * 4 + 3] = d;
-    }
-}
 struct DStr {
     char* begin;
     char* end;
@@ -365,8 +347,9 @@ class Matrix44Template_s0045_df90 { public:
                      T m30, T m31, T m32, T m33)
         : xAxis(m00, m01, m02, m03), yAxis(m10, m11, m12, m13),
           zAxis(m20, m21, m22, m23), wAxis(m30, m31, m32, m33) {}
-    // @ 0x45dca0: inline, but cl /Ob1 declines it (called out of line; its
+    // Inline, but cl /Ob1 declines it (called out of line; its
     // reserved frame stays behind as a hole in each caller scope).
+// @ 0x0045dca0
     Matrix44Template_s0045_df90(const Matrix44Template_s0045_df90& m)
     {
         xAxis = Vector4Template_s0045_df90<T, A>(m.xAxis);
@@ -681,11 +664,6 @@ ColladaExport::~ColladaExport()
     mNormals.dtor12();
     mPositions.dtorVec3();
     mName.Free();
-}
-
-// @ 0x0045dca0
-Matrix44::Matrix44()
-{
 }
 
 // @ 0x0045de10

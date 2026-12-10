@@ -20,3 +20,5 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Drain@cCreatureDisplayStrategy@@QAEHPAUCreature@@@Z  00d9b110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00da5a40@@YA_NPAUcSPCreatureCitizen@@@Z  00da5a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b230@@YGXPAUCreature@@PADI@Z  00d9b230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b840@@YAPAPAUCreature@@PAPAU1@00UOriginCompare@@@Z  00d9b840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b950@@YAXPAUHeapElem32@@HHU1@P6A_NPBU1@2@Z@Z  00d9b950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -129,19 +129,50 @@ bool __cdecl fx_register_decal()
 }
 
 // @ 0x00a627d0
+extern const float  g_1485720;      // 0x01485720 (1.0f)
+extern const float  g_13eb95c;      // 0x013eb95c (3.0f)
+extern const double g_14554f8;      // 0x014554f8 (1/6)
+
+static __forceinline void fx_decal_send(FXTableBase* self, float v)
+{
+    void* p = *(void**)((char*)self + 0xc);
+    ++g_refDepth_167545c;
+    if (g_refDepth_167545c < 1000) {
+        for (void* it = *(void**)((char*)p + 8); it != 0; it = *(void**)it)
+            FUN_00a49570(*(void**)((char*)it + 4), v);
+    }
+    --g_refDepth_167545c;
+}
+
 void __cdecl fx_decal_update(FXTableBase* self, float v)
 {
-    void* tbl = FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
+    FXTableBase* tbl = (FXTableBase*)FUN_00a671f0(self->nameA, self->nameB, (uint32)g_fxCmptMeta_167583c);
     if (tbl == 0)
         return;
-    if (*(int*)((char*)tbl + 0x30) >= 4)
+    int n = tbl->count;
+    if (n < 4) {
+        fx_decal_send(self, 0.0f);
         return;
-    ++g_refDepth_167545c;
-    if (g_refDepth_167545c >= 1000)
+    }
+    if (g_1485720 >= v) {
+        fx_decal_send(self, tbl->elems[1].value);
         return;
-    for (void* it = *(void**)((char*)self + 0xc + 8); it != 0; it = *(void**)it)
-        FUN_00a49570(it, 0.0f);
-    --g_refDepth_167545c;
+    }
+    int last = n - 2;
+    if (v >= (float)last) {
+        fx_decal_send(self, tbl->elems[last].value);
+        return;
+    }
+    int i = (int)v;
+    if (i >= last)
+        i = n - 3;
+    float t = v - (float)i;
+    float a = tbl->elems[i - 1].value;
+    float b = tbl->elems[i].value;
+    float d = tbl->elems[i + 2].value;
+    float e = tbl->elems[i + 1].value - b;
+    float r = b + t * (e - (1.0f - t) * (d + a * 2.0f - g_13eb95c * b + t * (d - a - g_13eb95c * e)) * g_14554f8);
+    fx_decal_send(self, r);
 }
 
 // @ 0x00a62a10

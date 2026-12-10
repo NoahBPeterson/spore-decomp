@@ -2,3 +2,6 @@
 007e05e0 228 operator=: complete (193 = 193 bytes); original dispatches on the type with a sub-chain (sub eax,esi / je) where ours emits cmp, and the register allocation of the 4-dword copies differs; flags default (no /arch:SSE2: the 28-byte copy is rep movsd) [equiv: WEAK - no mismatch, 177 valid inputs, 70.1% coverage]
 007e0850 104 regalloc: R49 (2026-11-17): the EH frame and the second 0x10-byte class are right; ours caches server in edi where retail reloads it (48 lines) | Earlier note: SplitControllerAddCommands; EH frame / inlined command ctor field-init schedule differs
 007e0e30 120 frame: R49 (2026-11-17): tmp's inline dtor leaves a vptr/refcount store on the normal path (retail none); frame appears with non-empty inline dtor; strlen idiom matched via strlen(). | Earlier note: cSplitModelKernelEffectCommand::Execute; EH frame and storage reset/inherit-copy schedule differs
+007dfed0  -  frame: cSplitModelKernelEffectCommand::OnRegister(parser,state), ret 8; registers the six kernel sub-commands through cIBlockCommand::RegisterCommand; retail keeps an EH frame
+007e0110  -  frame: cSplitModelKernelDescription::ConstructCopy (retail cMapDescription copy ctor), ret 4; same calls and stores, retail has an EH frame
+007e01a0  -  regalloc: cSplitControllerEffectCommand::OnEndBlock(bool), ret 4; same calls and stores as retail

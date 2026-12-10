@@ -904,9 +904,9 @@ struct AppPropsHolder {
 };
 extern AppPropsHolder* g_AppProps;  // 0x15fd918
 struct SwatchHelper {
-  void Release();  // 0x5f0a60
+  void Release(void* swatch);  // 0x5f0a60
 };
-SwatchHelper* __stdcall SwatchOwner(void* swatch);  // 0x401020
+SwatchHelper* SwatchOwner();  // 0x401020
 namespace EA {
 namespace Messaging {
 void __cdecl RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x571db0
@@ -1331,11 +1331,11 @@ struct cSPSwatch_s005c_53c0 {
 }
 namespace SP {
 class cSPSwatchManager { public:
-  cSPSwatch_s005c_53c0* CreateSwatch();  // 0x005f0ca0
+  cSPSwatch_s005c_53c0* CreateSwatch(cSPSwatch_s005c_53c0* source);  // 0x005f0ca0
 };
 }
 namespace SP {
-cSPSwatchManager* __stdcall GetSwatchManager(int a);  // 0x00401020
+cSPSwatchManager* GetSwatchManager();  // 0x00401020
 }
 namespace SP {
 struct cSPPaletteSubCategoryUI_s005c_53c0 {
@@ -2651,7 +2651,7 @@ void cSPPaletteCategoryUI_s005c_4500::Shutdown()
     }
   }
   if (mPreviewSwatch) {
-    SwatchOwner(mPreviewSwatch)->Release();
+    SwatchOwner()->Release(mPreviewSwatch);
     ResetRef(&mPreviewSwatch, 4);
   }
   if (mWinPageButtons) ResetRef(&mWinPageButtons, 4);
@@ -2901,7 +2901,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
 
     IWindow* swatchWin = mLayout.mp->FindWindowByID(0x530c27bc, 1);
     if (swatchWin) {
-      mPreviewSwatch = GetSwatchManager(0)->CreateSwatch();
+      mPreviewSwatch = GetSwatchManager()->CreateSwatch(0);
       if (mPreviewSwatch.mp) {
         Key swatchKey;
         swatchKey.mInstance = 0xef4519ff;

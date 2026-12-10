@@ -1,5 +1,4 @@
-# 0x0062f920: c2's choices that make cl 15.00 build retail's bytes from SPPlayModeBGMgr.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-scratch ?Shutdown@cSPPlayModeBGMgr_s0062_f6e0@@QAEXXZ t253 eax
-scratch ?Shutdown@cSPPlayModeBGMgr_s0062_f6e0@@QAEXXZ t250 eax
+scratch ?Shutdown@cSPPlayModeBGMgr_s0062_f6e0@@QAEXXZ t252 eax
+scratch ?Shutdown@cSPPlayModeBGMgr_s0062_f6e0@@QAEXXZ t249 eax
 scratch ?Shutdown@cSPPlayModeBGMgr_s0062_f6e0@@QAEXXZ t247 eax

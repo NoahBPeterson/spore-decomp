@@ -78,7 +78,7 @@ extern "C" void UninitFillN56(void* dst, int n, const void* value, const void* m
 extern "C" void UninitFillN16(void* dst, int n, const void* value, const void* m);  // 0x00555b40
 extern "C" void VariantRelease(int* p);                                      // 0x006ad050
 extern "C" void VariantHold(int* p);                                         // 0x006ad010
-extern "C" __declspec(noreturn) void CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
+extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo); // 0x011e0912
 extern "C" void* MemcpyThunk_011e0744(void* d, const void* s, unsigned n);   // 0x011e0744
 extern "C" void OperatorDelete_00f47380(void* p) throw();                    // 0x00f47380
 extern "C" void Atexit_011e07ef(void* fn);                                   // 0x011e07ef
@@ -699,7 +699,7 @@ struct IParser : IRefObj {
     virtual void q31(); virtual void q32(); virtual void q33(); virtual void q34(); virtual void q35();
     virtual void q36(); virtual void q37(); virtual void q38(); virtual void q39(); virtual void q40();
     virtual void q41(); virtual void q42(); virtual void q43(); virtual void q44(); virtual void q45();
-    virtual struct HashHolder* RegisterHashFunction(const char* name, void* obj);   // +0xb8 (slot 46)
+    virtual struct HashHolder* GetHashTable();   // +0xb8 (slot 46)
 };
 struct IFileParser : IRefObj {
     virtual void f2();                                             // +8
@@ -736,7 +736,7 @@ void __cdecl ParseHashDefault(IParser* parser, Key* key); // 0x008476b0
 unsigned* __cdecl RBTreeIncrement(void* node);           // 0x00921580
 
 struct HashHolder {
-    void Finish();                                       // 0x0083df90
+    void Register(const char* name, void* obj);          // 0x0083df90
 };
 struct cCommandBase2 {                                   // ctor at 0x0083c840
     cCommandBase2();                                     // 0x0083c840
@@ -762,7 +762,7 @@ inline EA::ArgScript::cExprFunction::cExprFunction() : mRefCount(0) {}
 inline SP::cHashFunction::cHashFunction() {}
 
 struct PropVec { void reserve(unsigned n); };          // 0x006a84f0
-struct RBIter { void* node; };
+struct RBIter { void* node; RBIter() {} };
 struct PropTree { RBIter find(const unsigned& key); }; // 0x00e5c780
 
 struct IStream32 {
@@ -845,7 +845,7 @@ struct VMapNode {
     uint32_t  mKey;          // +0x10
     VariantLocal mValue;     // +0x14
 };
-struct VIter { VMapNode* mpNode; };
+struct VIter { VMapNode* mpNode; VIter() {} };   // non-POD: returned through a hidden pointer, as eastl::rbtree_iterator is
 struct RBInsertResult { void* mpNode; uint8_t mInserted; char mAlign[3]; };
 struct VMap {
     uint32_t  mCompare;      // +0x00
@@ -2728,7 +2728,7 @@ bool cPropertyManager::Init()
     parser->RegisterCommand(gCmdName_PropertyGroup, new("ArgScript/PropertyGroup", 0, 0, 0, 0) cPropertyGroupDefCmd);
     parser->RegisterCommand(gCmdName_PropertyList, new("ArgScript/PropertyList", 0, 0, 0, 0) cPropertyListDefCmd);
     parser->RegisterCommand(gCmdName_AppProps, new("ArgScript/AppProps", 0, 0, 0, 0) cAppPropsCmd);
-    parser->RegisterHashFunction("hash", new("App", 0, 0, 0, 0) cHashFunction)->Finish();
+    parser->GetHashTable()->Register("hash", new("App", 0, 0, 0, 0) cHashFunction);
 
     mParsingAndTree[0] = 1;
     IFileParser*& fp = *(IFileParser**)&mFileParser;

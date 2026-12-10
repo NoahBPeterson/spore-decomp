@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00dbffe0  24  regalloc: retail keeps a zero in ebx for the Stop(0) argument, the null compare, the pointer clear and the flag clear, and stores both floats before the call; ours folds the zeros and reloads the float; same calls, stores and branches

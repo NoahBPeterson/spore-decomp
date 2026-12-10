@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+005cd340  17  schedule: same calls, stores and branches as retail, emulator finds no mismatch; cl merges the Seconds/Minutes/Hours Load+append tails differently and drops retail's spill of the local-time sum

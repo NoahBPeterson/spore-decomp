@@ -194,7 +194,7 @@ public:
 	void registerCollisionAgent(AgentFuncs& funcs, hkShapeType typeA, hkShapeType typeB);
 	int registerAgent3(Agent3Funcs& funcs, hkShapeType typeA, hkShapeType typeB);
 	void registerAlternateShapeType(hkShapeType typeA, hkShapeType typeB);
-	hkCollisionDispatcher_s010c_ca60* init(hkpContactMgrFactory* factory);
+	hkCollisionDispatcher_s010c_ca60* init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory);
 	~hkCollisionDispatcher_s010c_ca60();
 };
 const char* hkShapeType_toString(int type);                         // 0x010E7E30
@@ -273,12 +273,14 @@ void hkCollisionDispatcher_s010c_ca60::internalRegisterCollisionAgent( unsigned 
 	}
 }
 
+extern char g_hkCollisionDispatcherVtbl[];   // 0x014a4360
+
 // @ 0x010cd700
-hkCollisionDispatcher_s010c_ca60* hkCollisionDispatcher_s010c_ca60::init(hkpContactMgrFactory* factory)
+hkCollisionDispatcher_s010c_ca60* hkCollisionDispatcher_s010c_ca60::init(void (*defaultCollisionAgent)(), hkpContactMgrFactory* factory)
 {
-	m_defaultCollisionAgent = (void (*)())factory;
+	m_defaultCollisionAgent = defaultCollisionAgent;
 	m_referenceCount = 1;
-	m_vptr = (void**)0x014a4360;
+	m_vptr = (void**)g_hkCollisionDispatcherVtbl;
 
 	for (int i = 0; i < 64; i++)
 	{

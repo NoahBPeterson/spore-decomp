@@ -15,6 +15,9 @@
 #include <string.h>
 #include "EA/Swarm/cIMap.h"
 #include "EA/Swarm/cIDecalManager.h"
+#include "EA/Swarm/cDecal.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cIRenderer.h"
 #include <stddef.h>
 #include "cSPColorRGB.h"
 #include "EA/Variant.h"
@@ -25,8 +28,12 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cLocalLightInfo.h"
+#include "SP/cLightingInfo.h"
+#include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // 0x011e0744
 using SP::cLocalLightInfo;
 using SP::cLightingConfig;
 #pragma intrinsic(_InterlockedExchange)
@@ -125,6 +132,23 @@ struct Big5b50 {
 // ---- items of slice s00706170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char s_013eb8a4[];                   // 0x013eb8a4 "Graphics"
 extern const char s_013ebb38[];                   // 0x013ebb38 EA allocator tag
+extern const float g_13f9c6c;                     // 0x013f9c6c
+extern const float g_13ec4d0;                     // 0x013ec4d0
+extern const float g_13f1cac;                     // 0x013f1cac
+extern const cSPVector3 g_1629858;                // 0x01629858
+extern const cSPColorRGB g_1629884;               // 0x01629884
+extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
+extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
+extern "C" char g_140c760[];                      // 0x0140c760 cLightingWorld vtable
+extern "C" char g_140c74c[];                      // 0x0140c74c cLightingWorld RefCount vtable
+extern const float g_13f11c8;                     // 0x013f11c8 1e-6f
+extern const char s_0140c6ec[];               // 0x0140c6ec "effects-point"
+extern const float g_14853e0;                     // 0x014853e0 4.0f
+extern const float g_13ec478;                     // 0x013ec478 0.05f
+extern const float g_1470f1c;                     // 0x01470f1c 2.0f
+extern const cSPVector3 g_162992c;                // 0x0162992c
+extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 identity template
+extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
 extern const float  kOne;                 // 0x01485720  1.0f
@@ -137,7 +161,6 @@ extern const float  g_f13f08c0;           // 0x013f08c0
 void* sub_f473d0(int, int, int, const char*, int, int, const char*, int);
 void* sub_f473a0(unsigned, const char*, int, int, int, int);
 void  sub_705b50(void);                           // copy-ctor body (0x00705b50)
-void  sub_705c80(void);                           // pool grow helper (0x00705c80)
 struct IVoid { virtual void v0(); virtual void v1(); };
 struct W6870 {
     int* m0;
@@ -180,8 +203,7 @@ struct W67f0 {
     void* pBC;              // 0xbc
     ~W67f0();
 };
-struct W68c0 {
-    char pad[0x1c0];
+struct W68c0 : Big5b50 {
     float f1c0, f1c4, f1c8;
     int   f1cc, f1d0;
     W68c0* copyFrom(const W68c0* s);
@@ -315,19 +337,24 @@ static inline void Clamp01(float* x, const float* hi)
     _mm_store_ss(x, _mm_min_ss(_mm_max_ss(_mm_setzero_ps(), _mm_load_ss(x)), _mm_load_ss(hi)));
 }
 struct CfgRec {
-    int   i00, i04, i08;             // +0x00
+    int   i00, i04, i08;             // +0x00 shader data, list node next, prev
     float f0c, f10, f14, f18, f1c;   // +0x0c
     int   i20, i24, i28;             // +0x20
 };
 struct CfgPool {
     CfgRec** begin;                  // +0x00
     int      cap;                    // +0x04
-    uint32_t pad08[4];               // +0x08
+    CfgRec*  frontCur;               // +0x08
+    CfgRec*  frontBegin;             // +0x0c
+    CfgRec*  frontEnd;               // +0x10
+    CfgRec** frontNode;              // +0x14
     CfgRec*  last;                   // +0x18
     CfgRec*  cur;                    // +0x1c
     CfgRec*  curEnd;                 // +0x20
     CfgRec** end;                    // +0x24
     void push(const CfgRec* src);
+    void ReallocPtrArray(unsigned nAdded, int side);   // 0x00705c80
+    void Init(unsigned nElements);                     // 0x00705db0
 };
 // ---- items of slice s00706170 end
 
@@ -347,6 +374,7 @@ struct Vec4 {
     Vector4* mpEnd;
     Vector4* mpCapacity;
     Vector4* DoRealloc(uint32_t n, const Vector4* first, const Vector4* last);
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     Vec4& operator=(const Vec4& x);
     Vector4* DoInsertValues(Vector4* position, Vector4* source);
     void InsertValuesAt(Vector4* position, uint32_t n, const Vector4* value);
@@ -383,6 +411,51 @@ struct SlotVec28 {
     void Release(uint32_t idx);
     void ReleaseDestroy(uint32_t idx);
 };
+// spstl::slot_deque<T,eastl::allocator,128>: a table of 128-slot blocks. A slot is a flags word followed by the
+// element; bit 31 marks a free slot, bit 30 the last slot, and a free slot's low bits link to the next free one.
+template <unsigned STRIDE> struct SlotDequeCore {
+    enum { kNone = 0x3fffffff };
+    char** mpBegin;      // +0x00 block table
+    char** mpEnd;        // +0x04
+    char** mpCap;        // +0x08
+    void* mAlloc;        // +0x0c
+    unsigned mReserved;  // +0x10
+    int mTailIdx;        // +0x14 index of the last used slot in the last block
+    unsigned mFreeIdx;   // +0x18 lowest index handed out since the last scan
+    unsigned mNextIdx;   // +0x1c head of the free list
+    __forceinline void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = kNone; mNextIdx = kNone; }
+    __forceinline char* SlotAt(unsigned idx) const { return mpBegin[idx >> 7] + (idx & 0x7f) * STRIDE; }
+    // Pops the head of the free list: its slot, or 0 when no slot is free.
+    __forceinline char* TakeFree(unsigned* idx)
+    {
+        const unsigned head = mNextIdx;
+        *idx = head;
+        if (head == kNone)
+            return 0;
+        char* slot = SlotAt(head);
+        mNextIdx = *(unsigned*)slot & 0x3fffffff;
+        *(unsigned*)slot &= 0x7fffffff;
+        return slot;
+    }
+    // Index the next appended slot takes.
+    __forceinline unsigned NextNewIndex() const { return (unsigned)((mpEnd - mpBegin) << 7) + mTailIdx - 0x7f; }
+    // After the block table has grown: marks the new back slot, un-lasts the one before it and returns the slot at idx.
+    __forceinline char* Appended(unsigned idx)
+    {
+        *(unsigned*)(mpEnd[-1] + mTailIdx * STRIDE) = 0x80000000;
+        if (idx != 0)
+            *(unsigned*)SlotAt(idx - 1) &= 0xbfffffff;
+        char* slot = SlotAt(idx);
+        *(unsigned*)slot |= 0x40000000;
+        *(unsigned*)slot &= 0x7fffffff;
+        return slot;
+    }
+    __forceinline void NoteUsed(unsigned idx) { if (mFreeIdx > idx) mFreeIdx = idx; }
+};
+extern "C" void __fastcall FUN_00708bd0(void* self);   // 0x00708bd0 grows the local light deque
+extern "C" void __fastcall FUN_00708c40(void* self);   // 0x00708c40 grows the env cache deque
+extern "C" void __fastcall FUN_00708cb0(void* self);   // 0x00708cb0 grows the local cache deque
+extern "C" void __fastcall FUN_00708d20(void* self);   // 0x00708d20 grows the cell deque
 struct SlotVecC4 {
     int* mpBlocks;
     char pad4[0x14];
@@ -776,8 +849,6 @@ struct cLightingWorld_s0070_9cf0 {
     void SetLightingState(void* state);  // 0x0070a560 (cLightingWorld::SetLightingState)
     void Update();                       // 0x7094c0
     void Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
-    bool LoadProperties();
-    void ConfigFromProperties(int* self);
     void DestroySlotDequeEh();           // 0x70a070
     void ConstructSampleVec(int n);      // 0x70a0d0
     void CopyConfig(int* self);          // 0x70a130
@@ -1206,12 +1277,11 @@ struct cLocalLightCellInit {
     uint32_t mExtra[4];      // +0x20
     uint8_t mCells[0x1a0];   // +0x30
 };
-struct SlotVecCell {
-    int* mpBlocks;          // +0x00
-    char pad4[0x14];
-    uint32_t mField18;
-    uint32_t mField1c;
+struct SlotVecCell : SlotDequeCore<0x1e0> {
     uint32_t create(const void* init);   // 0x70c200
+};
+struct SlotVecEnv : SlotDequeCore<0x1f0> {
+    uint32_t create(const W68c0* init);   // 0x70c090
 };
 struct cLightingWorld_s0070_c040 {
     void CreateLocalLightSample(int info);  // 0x0070c410 (cLightingWorld::CreateLocalLightSample)
@@ -1241,11 +1311,6 @@ struct HList { void Dtor() throw(); };                                    // 0x0
 struct HDeque { void Dtor(); };                                   // 0x0070c040
 struct HMap { void* Find(void* key); };                           // 0x0074f200
 struct HNuke { void Nuke(void* node); };                          // 0x00707690
-struct HSmall { void Op(); };                                     // 0x0070a2a0
-unsigned __cdecl SlotCreate(void* self, int* out);                // 0x0070cce0
-int __cdecl CellListBuild(int a, const float* colour, float size, int b); // 0x00705740
-int __cdecl CellListFilter(int a, int b);                         // 0x00705050
-void __cdecl NotifyLightAdded(void* info);                        // 0x00705f40
 struct HShut { void Shutdown(); };                                // 0x0070a3f0
 struct HNode { void Dtor(void* node); };                          // 0x00d0c930
 struct MServer {
@@ -1318,44 +1383,53 @@ struct LWMapRef {
     EA::Swarm::cIMap* mp;
     ~LWMapRef() { if (mp) mp->Release(); }
 };
+// Retail view of the decal manager this world draws its point-light decals through. Slot 4 takes
+// (type, draw info, transform) and returns the decal; slot 5 submits it.
+struct LWDecalManagerView {
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual int AddRef();
+    virtual int Release();
+    virtual EA::Swarm::cDecal* AddDecal(int type, const EA::Swarm::cIRenderer::cDrawInfo& info, const EA::Swarm::cTransform& xform);
+    virtual void DecalUpdated(EA::Swarm::cDecal* decal);
+};
 struct LWDecalRef {
-    EA::Swarm::cIDecalManager* mp;
+    LWDecalManagerView* mp;
     // Release is slot +0x0c; the generated interface has not named it yet.
     ~LWDecalRef() { if (mp) mp->Release(); }
 };
-struct LWLocalLights {
-    void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
-    unsigned mReserved; int mTailIdx; unsigned mFreeIdx; unsigned mNextIdx;
-    void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = 0x3fffffff; mNextIdx = 0x3fffffff; }
+struct LWLocalLights : SlotDequeCore<0xc4> {
+    unsigned Create(const SP::cLocalLightInfo& init);   // 0x0070cce0
     ~LWLocalLights() { ((HDeque*)this)->Dtor(); }
 };
-struct LWLightingInfoEntries {
-    unsigned words[11];
+struct LWLightingInfoEntries : CfgPool {
+    unsigned mAlloc;   // +0x28
     void InitEmpty() {
-        for (int i = 0; i < 6; ++i) words[i] = 0;
-        ((HD3D*)this)->Op(0);
-        for (int i = 6; i < 10; ++i) words[i] = 0;
+        begin = 0; cap = 0; frontCur = 0; frontBegin = 0; frontEnd = 0; frontNode = 0;
+        Init(0);
+        last = 0; cur = 0; curEnd = 0; end = 0;
     }
     ~LWLightingInfoEntries() { ((H44c*)this)->Free(); }
 };
 struct LWFreeLightingInfoEntries {
-    SP::cLightingInfoInternal** mpBegin;
-    SP::cLightingInfoInternal** mpEnd;
-    SP::cLightingInfoInternal** mpCapacity;
+    CfgRec** mpBegin;
+    CfgRec** mpEnd;
+    CfgRec** mpCapacity;
     eastl::allocator mOverflowAllocator;
     void* mpPoolBegin;
     unsigned mUnknown14;
-    SP::cLightingInfoInternal* mBuffer[64];
+    CfgRec* mBuffer[64];
     void InitEmpty() { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 64; mpPoolBegin = mBuffer; }
     ~LWFreeLightingInfoEntries() {
         if (mpBegin != 0 && mpBegin != mpPoolBegin)
             EFree(mpBegin);
     }
 };
-template <typename Entry> struct LWLightingCache {
-    void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
-    unsigned mReserved; int mTailIdx; unsigned mFreeIdx; unsigned mNextIdx;
-    void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = 0x3fffffff; mNextIdx = 0x3fffffff; }
+template <typename Entry> struct LWLightingCache;
+template <> struct LWLightingCache<SP::cEnvLightingCacheEntry> : SlotVecEnv {
+    ~LWLightingCache() { ((H608*)this)->Free(); }
+};
+template <> struct LWLightingCache<SP::cLocalLightingCacheEntry> : SlotVecCell {
     ~LWLightingCache() { ((H608*)this)->Free(); }
 };
 struct LWGlobalSamples {
@@ -1363,10 +1437,14 @@ struct LWGlobalSamples {
     void InitEmpty() { mpNext = this; mpPrev = this; }
     ~LWGlobalSamples() { ((HList*)this)->Dtor(); }
 };
-struct LWLocalLightCells {
-    void** mpBegin; void** mpEnd; void** mpCap; void* mAlloc;
-    unsigned mReserved; int mTailIdx; unsigned mFreeIdx; unsigned mNextIdx;
-    void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = 0x3fffffff; mNextIdx = 0x3fffffff; }
+struct LightCfgCopy {   // retail cLocalLightCell: the cell's light lists, then the list of its samples
+    char mLights[0x2c];
+    IntrusiveList mSamples;   // +0x2c
+    LightCfgCopy* CopyFrom(LightCfgCopy* src);   // 0x0070a130
+};
+struct LWLocalLightCells : SlotDequeCore<0x38> {
+    unsigned Create(LightCfgCopy* init);   // 0x0070c5e0
+    LightCfgCopy* Get(unsigned idx) { return (LightCfgCopy*)((W6890*)this)->get(idx); }   // 0x00706890
     ~LWLocalLightCells() { ((H63c*)this)->Free(); }
 };
 struct LWGlobalLights {
@@ -1384,7 +1462,7 @@ struct LWTransform {
     unsigned short flags2;
     cSPVector3 pos;
     float scale;
-    float mat[9];
+    rw::math::fpu::Matrix33Template<float, 0> mat;
 };
 struct LWRefCountInterface {
     virtual int AddRef() = 0;
@@ -1416,11 +1494,21 @@ struct LWRefCountBase {
     virtual int GetRefCount() const;
     int mRefCount;
 };
+// Appends a node (next, prev) to a circular intrusive list (next, prev).
+template <class List> static inline void PushBackNode(List* list, int* nodeWords)
+{
+    void** node = (void**)nodeWords;
+    node[1] = list->mpPrev;
+    node[0] = list;
+    list->mpPrev = node;
+    *(void**)node[1] = node;
+}
+bool FUN_0059ab70(const cSPVector3* position);   // 0x0059ab70 position is finite
 struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWRefCountBase {
     const char* mDebugName;                     // +0x00c
-    void* mLightingState;                       // +0x010
+    LightCfg* mLightingState;                   // +0x010
     unsigned mLightingStateID;                  // +0x014
-    void* mManager;                             // +0x018
+    int mMode;                                  // +0x018
     float mField1c;                             // +0x01c
     float mField20;                             // +0x020
     int mField24;                               // +0x024
@@ -1442,7 +1530,7 @@ struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWR
     LWMapRef mGroundMap;                        // +0x24c
     int mEffectValue;                           // +0x250
     SP::cShaderDataLightingInfo mGlobalShaderDataLightingInfo; // +0x260
-    SP::cLightingInfo* mGlobalLightingInfo;     // +0x420
+    SP::cLightingInfo mGlobalLightingInfo;      // +0x420
     bool mAtmosphereLightingEnabled;            // +0x424
     LWLocalLights mLocalLights;                 // +0x428
     LWDecalRef mDecalManager;                   // +0x448
@@ -1464,6 +1552,11 @@ struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWR
     int mReserved664[3];                        // +0x664
     virtual int AddRef();
     virtual int Release();
+    virtual unsigned AddLight(const cSPVector3& position, const cSPColorRGB& colour, float strength, float size);   // 0x0070d850
+    virtual SP::cLightingInfo* CreateLightingInfo(float radius, const cSPVector3& position);   // 0x0070c830
+    void NotifyLightAdded(SP::cLocalLightInfo* info);   // 0x00705f40
+    void AcquireEnvEntry(CfgRec* info, int gridIndex);   // 0x0070c4b0
+    bool ConfigFromProperties();   // 0x0070a2a0
     ~cRetailLightingWorld();
 };
 typedef cRetailLightingWorld LWDtorView;
@@ -1635,11 +1728,8 @@ extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void*);
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
 extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
-extern "C" void  __cdecl Pool_26840(void*, int);     // 0x00926840
-extern "C" void* __cdecl Pool_26c20(void*, unsigned, int); // 0x00926c20
 extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
 extern void* g_poolHookList;   // 0x01668ec0
-typedef void (__thiscall* PoolCreateSegmentFn)(void*, unsigned*, unsigned, int, int, unsigned, unsigned);
 struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18
@@ -1676,6 +1766,9 @@ struct MemPool {
     uint8_t   mCSStorage[0x24];         // +0x4e8..+0x50b
     uint8_t   mHooked;                  // +0x50c
 
+    void  SetTopAndLink(uint32_t* chunk, char link); // 0x00926840
+    uint32_t* NewSegment(unsigned size, char isMapped); // 0x00926c20
+    bool  CreateSegment(int core, unsigned size, char, char, int, int); // 0x00927140
     void  Init(int, int, int, int, int, int);       // 0x00927860
     void* Alloc(unsigned);                          // 0x009272c0
     void  ShrinkHeap();                             // 0x00927700
@@ -1685,9 +1778,9 @@ struct MemPool {
     void  Release(int param);                       // 0x009276c0
     static MemPool* Create(int, int, int, int, int, int);
 };
-static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned n, bool fresh)
+// cuts `n` bytes off the front of `chunk` (`size` bytes) and gives the rest back: as the new top, or to the unsorted bin
+static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
 {
-    uint32_t size = chunk[1] & 0x7ffffff8;
     if (n < size) {
         chunk[1] = n | 1;
         uint32_t* rem = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + n);
@@ -1695,19 +1788,18 @@ static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned n, 
         rem[0] = n;
         rem[1] = size;
         *reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(rem) + size) = size;
-        uint32_t* top = self->mTopChunk;
-        if (fresh) {
+        if (isTop) {
             self->mTopChunk = rem;
             rem[3] = reinterpret_cast<uint32_t>(rem);
-            *reinterpret_cast<uint32_t*>(top + 8) = *reinterpret_cast<uint32_t*>(top + 0xc);
+            self->mTopChunk[2] = self->mTopChunk[3];
             if (self->mTopFlag == 0)
-                self->mTopLimit = ((top[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(top);
+                self->mTopLimit = ((self->mTopChunk[1] >> 1) & 0x3ffffffc) + reinterpret_cast<uint32_t>(self->mTopChunk);
         } else {
-            uint32_t tail = self->mBinHeaders[3];
+            uint32_t* tail = reinterpret_cast<uint32_t*>(self->mBinHeaders[3]);
             rem[2] = reinterpret_cast<uint32_t>(self->mBinHeaders);
-            rem[3] = tail;
+            rem[3] = reinterpret_cast<uint32_t>(tail);
             self->mBinHeaders[3] = reinterpret_cast<uint32_t>(rem);
-            *reinterpret_cast<uint32_t*>(tail + 8) = reinterpret_cast<uint32_t>(rem);
+            tail[2] = reinterpret_cast<uint32_t>(rem);
         }
     }
     return chunk;
@@ -1902,7 +1994,7 @@ __forceinline int CeilInt_705740(float f)
 int FUN_006850b0(int, int*, int*);             // rectangle splitter (see slice s00684ee0)
 
 // @ 0x00705740
-void FUN_00705740(int n, float* b, float scale, int out)
+int FUN_00705740(int n, float* b, float scale, int out)
 {
     float bx = b[0], by = b[1], bz = b[2];
     float ax = fabsf(bx), ay = fabsf(by), az = fabsf(bz);
@@ -1936,7 +2028,7 @@ void FUN_00705740(int n, float* b, float scale, int out)
     rect[2] = FloorInt_705740(t);
     rect[3] = CeilInt_705740(t);
     rect[4] = CeilInt_705740(t);
-    FUN_006850b0(n, rect, (int*)out);    // eax is left holding the split count, like retail
+    return FUN_006850b0(n, rect, (int*)out);   // the number of rectangles the cell range splits into
 }
 
 // @ 0x00705920
@@ -2070,12 +2162,57 @@ void copy_705c40(V32** endp, V32* first, V32* last, V32* dst)
 }
 
 // @ 0x00705c80
-void FUN_00705c80(void* self, int n)
-{ (void)self; (void)n; }
+void CfgPool::ReallocPtrArray(unsigned nAdded, int side)
+{
+    const unsigned nOld = (unsigned)(end - frontNode) + 1;
+    const unsigned nNew = nOld + nAdded;
+    CfgRec** pNewBegin;
+    if (cap > nNew * 2) {
+        pNewBegin = begin + ((cap - nNew) >> 1) + (side == 0 ? nAdded : 0);
+        const unsigned nCopy = (unsigned)((end + 1) - frontNode);
+        if (pNewBegin < frontNode)
+            memcpy(pNewBegin, frontNode, nCopy * sizeof(CfgRec*));
+        else
+            memmove(pNewBegin + nOld - nCopy, frontNode, nCopy * sizeof(CfgRec*));
+    } else {
+        const unsigned nNewCap = (cap > nAdded ? cap : nAdded) + cap + 2;
+        CfgRec** pNewArray = (CfgRec**)sub_f473a0(nNewCap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+        pNewBegin = pNewArray + (frontNode - begin) + (side == 0 ? nAdded : 0);
+        if (begin)
+            memcpy(pNewBegin, frontNode, (unsigned)((end + 1) - frontNode) * sizeof(CfgRec*));
+        if (begin)
+            sub_f47380(begin);
+        begin = pNewArray;
+        cap = nNewCap;
+    }
+    frontNode = pNewBegin;
+    frontBegin = *pNewBegin;
+    frontEnd = (CfgRec*)((char*)frontBegin + 0xb0);
+    end = pNewBegin + (nOld - 1);
+    cur = *end;
+    curEnd = (CfgRec*)((char*)cur + 0xb0);
+}
 
 // @ 0x00705db0
-void FUN_00705db0(void* self, unsigned n)
-{ (void)self; (void)n; }
+void CfgPool::Init(unsigned nElements)
+{
+    const unsigned nNodes = (nElements >> 2) + 1;
+    const unsigned want = nNodes + 2;
+    cap = want > 8 ? want : 8;
+    begin = (CfgRec**)sub_f473a0(cap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+    CfgRec** pFirst = begin + ((cap - nNodes) >> 1);
+    CfgRec** pEnd = pFirst + nNodes;
+    for (CfgRec** p = pFirst; p < pEnd; ++p)
+        *p = (CfgRec*)sub_f473a0(0xb0, s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+    frontNode = pFirst;
+    frontBegin = *pFirst;
+    frontEnd = (CfgRec*)((char*)frontBegin + 0xb0);
+    frontCur = frontBegin;
+    end = pEnd - 1;
+    cur = *end;
+    curEnd = (CfgRec*)((char*)cur + 0xb0);
+    last = (CfgRec*)((char*)cur + (nElements & 3) * 0x2c);
+}
 
 // @ 0x00705e90
 void fill_705e90(__m128* first, __m128* last, const __m128* value)
@@ -2109,8 +2246,11 @@ void W5ef0::dtor()
 }
 
 // @ 0x00705f40
-void FUN_00705f40(void* self, void* a)
-{ (void)self; (void)a; }
+__declspec(noinline) void cRetailLightingWorld::NotifyLightAdded(SP::cLocalLightInfo* info)
+{
+    (void)info;
+    _ReadWriteBarrier();
+}
 
 // @ 0x00706170
 void EnvLW::UpdateEnvLightSample(EnvSample* out)
@@ -2334,7 +2474,7 @@ void CfgPool::push(const CfgRec* src)
     tmp.i28 = src->i28;
 
     if ((int)(end - begin) + 1 >= cap)
-        ((void(__thiscall*)(CfgPool*, int, int))sub_705c80)(this, 1, 1);
+        ReallocPtrArray(1, 1);
 
     CfgRec* node = (CfgRec*)sub_f473a0(0xb0, s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
     end[1] = node;
@@ -2962,6 +3102,29 @@ VecSHO& VecSHO::operator=(const VecSHO& x)
     return *this;
 }
 
+// Retail layout of the lighting configuration (0x144 bytes); the generated header's offsets are not verified.
+struct IAddRefable { virtual int AddRef(); };
+extern "C" void FUN_00705c00();   // 0x00705c00 S7::operator=
+extern "C" void FUN_00572600();   // 0x00572600 the colour element assignment
+void __fastcall FUN_00707920(void* self, int, const void* src);   // 0x00707920 copies the vector at +0xa8
+struct LightingCfgRetail {
+    IAddRefable* mpProperties;   // +0x00
+    int mFlags;                  // +0x04
+    S7 mLights[4];               // +0x08
+    float m78[11];               // +0x78
+    char ma4;                    // +0xa4
+    char pada5[3];
+    char mObjects[0x14];         // +0xa8
+    Vec10 mCoeffs;               // +0xbc
+    char padc8[8];
+    float md0[5];                // +0xd0
+    V4 mColors[3];               // +0xe4
+    float m114[8];               // +0x114
+    char m134;                   // +0x134
+    char pad135[3];
+    float m138, m13c, m140;      // +0x138
+};
+
 // @ 0x00708100
 void* ConstructRange(void* self, void* src)
 {
@@ -3184,12 +3347,21 @@ void Vec8b::resize(uint32_t n)
     }
 }
 
+// A vector that starts in a 0x400-byte buffer in the object itself (eastl::fixed_vector), filled from a range.
+struct FixedVec400 {
+    char* mpBegin; char* mpEnd; char* mpCap;
+    int mAlloc;               // +0x0c
+    char* mpPool;             // +0x10
+    int pad14[3];
+    char mBuffer[0x400];      // +0x20
+    FixedVec400(int first, int last);
+};
+void __fastcall FUN_0077d800(void* self, int, int first, int last, int tag);   // 0x0077d800 assigns the range
+
 // @ 0x00708df0
-void* ConstructVec(int* self, int a, int b)
+__declspec(noinline) FixedVec400::FixedVec400(int first, int last)
 {
-    (void)a;
-    (void)b;
-    return self;
+    (void)first; (void)last;
 }
 
 // @ 0x00708e60
@@ -3352,10 +3524,27 @@ LightingManager::LightingManager()
 {
 }
 
+// The configuration object's coefficient vector: the SH coefficients the properties add to.
+struct LightingCfgSH {
+    char pad[0xbc];
+    Vec4 mSHCoeffs;   // +0xbc
+};
+namespace SP {
+bool GetPropertyAsColorRGB(const cPropertyList* props, unsigned key, cSPColorRGB* out);   // 0x006a11b0
+bool GetPropertyAsVector3(const cPropertyList* props, unsigned key, cSPVector3* out);     // 0x006a1110
+void MultiplySH(int order, const void* a, const void* b, void* out);                      // 0x00783f40
+}
+void FUN_00783410(float angle, int nBands, float* coeffs);   // 0x00783410 rotates the SH coefficients
+void MirrorSHInZ(int nBands, float* coeffs);                 // 0x00783c90
+extern const float g_1485378;       // 0x01485378 0.0f
+extern const float g_16299f8;       // 0x016299f8
+extern const Vector4 g_1629890;     // 0x01629890
+extern SP::cPropertyList* g_15fd918;   // 0x015fd918 the application properties
+
 // @ 0x00709cf0
-bool cLightingWorld_s0070_9cf0::LoadProperties()
+__declspec(noinline) void __stdcall FUN_00709cf0(LightingCfgSH* cfg, Vector4* coeffs, int nBands, SP::cPropertyList* props, unsigned key)
 {
-    return true;
+    (void)cfg; (void)coeffs; (void)nBands; (void)props; (void)key;
 }
 
 // @ 0x0070a070
@@ -3412,10 +3601,40 @@ void ClearDeque::ClearImpl(int)
     }
 }
 
-// @ 0x0070a2a0
-void cLightingWorld_s0070_9cf0::ConfigFromProperties(int* self)
+// eastl::vector<void*>::resize(n, value): grow with DoInsertValues, shrink with an erase of [begin + n, end)
+static void GridResize(vp_e770::VectorPtr* v, unsigned n, void* value)
 {
-    (void)self;
+    void** const last = v->mpEnd;
+    const unsigned size = (unsigned)(last - v->mpBegin);
+    if (size < n) {
+        v->DoInsertValues(last, n - size, value);
+    } else {
+        void** const first = v->mpBegin + n;
+        memmove(first, last, (size_t)((char*)v->mpEnd - (char*)last));
+        v->mpEnd -= (last - first);
+    }
+}
+
+// @ 0x0070a2a0
+bool cRetailLightingWorld::ConfigFromProperties()
+{
+    SP::cPropertyList* props = g_15fd918;
+    if (props) {
+        const EA::Variant* value;
+        if (props->GetProperty(0x641a468, &value) && value->mTypeId == 9) {
+            const int bands = *value->GetInt();
+            mNumSHBands = bands;
+            mNumSHCoeffs = bands * bands;
+            if (props->GetProperty(0x641a467, &value) && value->mTypeId == 9)
+                mBudget = *value->GetInt();
+        }
+    }
+    void* const minusOne = (void*)-1;
+    vp_e770::VectorPtr* envGrid = (vp_e770::VectorPtr*)&mEnvGridMap;
+    GridResize(envGrid, 0x1800, minusOne);
+    vp_e770::VectorPtr* localGrid = (vp_e770::VectorPtr*)&mLocalLightGrid;
+    GridResize(localGrid, 0x600, minusOne);
+    return true;
 }
 
 // @ 0x0070a3f0
@@ -3883,16 +4102,15 @@ void SimpleDequeDtor(void* self)
 }
 
 // @ 0x0070c090
-void SlotVecCreateEnv(void* self, const void* init)
+__declspec(noinline) uint32_t SlotVecEnv::create(const W68c0* init)
 {
-    (void)self;
-    (void)init;
+    (void)init; return 0;
 }
 
 // @ 0x0070c200
-uint32_t SlotVecCellCreate(SlotVecCell*, const void*)
+__declspec(noinline) uint32_t SlotVecCell::create(const void* init)
 {
-    return 0;
+    (void)init; return 0;
 }
 
 // Copy-construction view of the fixed vector built at 0x0070c3a0: the vector base takes the inline pool (+0x18) and frees
@@ -3942,15 +4160,15 @@ void cLightingWorld_s0070_c040::CreateLocalLightSample(int info)
 }
 
 // @ 0x0070c4b0
-void SlotVectorHelperA(void* self)
+__declspec(noinline) void cRetailLightingWorld::AcquireEnvEntry(CfgRec* info, int gridIndex)
 {
-    (void)self;
+    (void)info; (void)gridIndex;
 }
 
 // @ 0x0070c5e0
-void SlotVectorHelperB(void* self)
+__declspec(noinline) unsigned LWLocalLightCells::Create(LightCfgCopy* init)
 {
-    (void)self;
+    (void)init; return 0;
 }
 
 // @ 0x0070c7c0
@@ -3961,9 +4179,9 @@ cLocalLightInfo::cLocalLightInfo(const cLocalLightInfo& x)
 }
 
 // @ 0x0070c830
-void SlotVectorHelperC(void* self)
+__declspec(noinline) SP::cLightingInfo* cRetailLightingWorld::CreateLightingInfo(float radius, const cSPVector3& position)
 {
-    (void)self;
+    (void)radius; (void)position; return 0;
 }
 
 // @ 0x0070cab0
@@ -3972,10 +4190,9 @@ void SP::cLightingWorld::UpdateLightingInfo(float a0, cSPVector3 const & a2, SP:
 }
 
 // @ 0x0070cce0
-void SlotVecCreateLocal(void* self, const void* init)
+__declspec(noinline) unsigned LWLocalLights::Create(const SP::cLocalLightInfo& init)
 {
-    (void)self;
-    (void)init;
+    (void)init; return 0;
 }
 
 // @ 0x0070ced0
@@ -4069,40 +4286,41 @@ void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLig
 cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
 {
     cRetailLightingWorld* self = reinterpret_cast<cRetailLightingWorld*>(this);
-    *reinterpret_cast<void**>(self) = reinterpret_cast<void*>(0x0140c760);
-    *reinterpret_cast<void**>(static_cast<LWRefCountBase*>(self)) = reinterpret_cast<void*>(0x0140c74c);
+    *reinterpret_cast<void**>(static_cast<LWRefCountBase*>(self)) = static_cast<void*>(g_13ec458);
     self->mRefCount = 0;
+    *reinterpret_cast<void**>(self) = static_cast<void*>(g_140c760);
+    *reinterpret_cast<void**>(static_cast<LWRefCountBase*>(self)) = static_cast<void*>(g_140c74c);
     self->mDebugName = debugName;
     self->mLightingState = 0;
     self->mLightingStateID = 0;
-    self->mManager = 0;
-    self->mField1c = *reinterpret_cast<const float*>(0x013f9c6c);
-    self->mField20 = *reinterpret_cast<const float*>(0x013f9c6c);
+    self->mMode = 0;
+    self->mField1c = g_13f9c6c;
+    self->mField20 = g_13f9c6c;
     self->mField24 = 0;
-    self->mField28 = *reinterpret_cast<const float*>(0x013ec4d0);
-    self->mField2c = *reinterpret_cast<const float*>(0x013ec4d0);
-    self->mField30 = *reinterpret_cast<const float*>(0x013f1cac);
+    self->mField28 = g_13ec4d0;
+    self->mField2c = g_13ec4d0;
+    self->mField30 = g_13f1cac;
     self->mNumSHBands = 4;
     self->mNumSHCoeffs = 0x10;
     self->mBudget = 0xc8;
-    self->mAmbientColor = *reinterpret_cast<const cSPColorRGB*>(0x01629884);
+    self->mAmbientColor = g_1629884;
     self->mRWDirLights.mpBegin = 0;
     self->mRWDirLights.mpEnd = 0;
     self->mRWDirLights.mpCapacity = 0;
     self->mRWPointLight = 0;
     self->mTransform.flags0 = 0;
     self->mTransform.flags2 = 0;
-    self->mTransform.pos = *reinterpret_cast<const cSPVector3*>(0x01629858);
-    self->mTransform.scale = *reinterpret_cast<const float*>(0x01485720);
-    reinterpret_cast<HM*>(&self->mTransform.mat)->Assign(reinterpret_cast<const void*>(0x016299ac));
+    self->mTransform.pos = g_1629858;
+    self->mTransform.scale = kOne;
+    self->mTransform.mat.Assign(g_16299ac);
     self->mInvTransform.flags0 = 0;
     self->mInvTransform.flags2 = 0;
-    self->mInvTransform.pos = *reinterpret_cast<const cSPVector3*>(0x01629858);
-    self->mInvTransform.scale = *reinterpret_cast<const float*>(0x01485720);
-    reinterpret_cast<HM*>(&self->mInvTransform.mat)->Assign(reinterpret_cast<const void*>(0x016299ac));
-    self->mViewerWorldPosition = *reinterpret_cast<const cSPVector3*>(0x01629858);
+    self->mInvTransform.pos = g_1629858;
+    self->mInvTransform.scale = kOne;
+    self->mInvTransform.mat.Assign(g_16299ac);
+    self->mViewerWorldPosition = g_1629858;
     self->mAtmosphereModelChanged = false;
-    self->mSunDir = *reinterpret_cast<const cSPVector3*>(0x01629858);
+    self->mSunDir = g_1629858;
     self->mGroundMap.mp = 0;
     self->mEffectValue = 0;
     self->mGlobalShaderDataLightingInfo.mType = 0;
@@ -4113,7 +4331,7 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mGlobalShaderDataLightingInfo.mSunDir.z = 0.0f;
     self->mGlobalShaderDataLightingInfo.mCelStrength = 0.0f;
     self->mGlobalShaderDataLightingInfo.mBaseLight = _mm_setzero_ps();
-    self->mGlobalLightingInfo = 0;
+    self->mGlobalLightingInfo.mShaderData = 0;
     self->mAtmosphereLightingEnabled = false;
     self->mLocalLights.InitEmpty();
     self->mDecalManager.mp = 0;
@@ -4136,7 +4354,7 @@ cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
     self->mLocalLightCells.InitEmpty();
     self->mLastUpdatedLocalSample = -1;
     self->mLocalLightingUpdateNeeded = false;
-    self->mGlobalLightingInfo = 0;
+    self->mGlobalLightingInfo.mShaderData = 0;
     InitAtmBuffer(self->mAtmZHCoeffs, 0, sizeof(self->mAtmZHCoeffs));
 }
 
@@ -4145,53 +4363,114 @@ cRetailLightingWorld::~cRetailLightingWorld()
 {
 }
 
-// @ 0x0070d850
-unsigned cLightingWorld_AddLight(cLightingWorld_s0070_ced0* self, const float* colour, const float* position, float strength, float size)
+// retail inlines the default construction: the cell vector starts in its own pool
+SP::cLocalLightInfo::cLocalLightInfo()
 {
-    unsigned char* p = self->_b;
-    if (*(void**)(p + 0x10) == 0)
+    mCells.mpBegin = mCells.mBuffer;
+    mCells.mpEnd = mCells.mBuffer;
+    mCells.mpCapacity = mCells.mBuffer + 16;
+    mCells.mpPoolBegin = mCells.mBuffer;
+}
+
+// @ 0x0070d850
+unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPColorRGB& colour, float strength, float size)
+{
+    if (!mLightingState)
         return 0xffffffff;
 
-    // reserve a slot in mLocalLights (slot_deque create)
-    unsigned slot = SlotCreate(p + 0x428, 0);
-    unsigned char* info = (unsigned char*)(*(int*)(*(int*)(p + 0x628) + (slot >> 7) * 4)
-                                           + 4 + (slot & 0x7f) * 0xc4);
+    // retail builds the template light in place and frees its cell vector inline (no out-of-line destructor call)
+    unsigned char initStorage[sizeof(SP::cLocalLightInfo)];
+    SP::cLocalLightInfo& init = *new (initStorage) SP::cLocalLightInfo();
+    const unsigned id = mLocalLights.Create(init);
+    if (init.mCells.mpBegin != 0 && init.mCells.mpBegin != init.mCells.mpPoolBegin)
+        sub_f47380(init.mCells.mpBegin);
+    SP::cLocalLightInfo* info = (SP::cLocalLightInfo*)(mLocalLights.SlotAt(id) + 4);
     InitAtmBuffer(info, 0, 0xc0);
 
-    *(float*)(info + 0x10) = colour[0];
-    *(float*)(info + 0x14) = colour[1];
-    *(float*)(info + 0x18) = colour[2];
-    *(float*)(info + 0x00) = position[0];
-    *(float*)(info + 0x04) = position[1];
-    *(float*)(info + 0x08) = position[2];
-    *(float*)(info + 0x0c) = size;
-    *(float*)(info + 0x1c) = strength / (size + 1e-06f);
-    *(unsigned char*)(info + 0x24) = 1;
-    ++*(int*)(p + 0x5d0);
+    info->mPosition.x = position.x;
+    info->mPosition.y = position.y;
+    info->mPosition.z = position.z;
+    info->mColour.x = colour.x;
+    info->mColour.y = colour.y;
+    info->mColour.z = colour.z;
+    info->mStrength = strength / (size + g_13f11c8);
+    info->mGlobal = true;
+    info->mSize = size;
+    ++mNumLocalLights;
 
-    if (*(unsigned char*)(info + 0x24) == 0)
-    {
-        int cells = CellListBuild(0x10, colour, size, 0);
-        cells = CellListFilter(cells, 0);
+    int nRects = 0;
+    int nCells = 0;
+    E5 rects[8];
+    if (!info->mGlobal) {
+        nRects = FUN_00705740(0x10, (float*)&position, size, (int)rects);
+        nCells = FUN_00705050(nRects, rects);
     }
-    // ... build per-cell entries into mGlobalLights (omitted detail)
-    *(unsigned char*)(p + 0x660) = 1;
-    if ((*(unsigned char*)(*(int*)(p + 0x10) + 0x134) != 0) && (*(int*)(p + 0x448) != 0))
+    if (info->mGlobal || nCells > 0x10) {
+        ((Vec8b*)&info->mCells)->resize(1);
+        info->mCells.mpBegin[0].mCellID = -1;
+        const bool wasEmpty = (mGlobalLights.mLightArray.mpBegin == mGlobalLights.mLightArray.mpEnd);
+        ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, 0, (SampleVec*)&mGlobalLights);
+        if (wasEmpty) {
+            void** const anchor = (void**)&mGlobalSamples;
+            for (void** node = (void**)mGlobalSamples.mpNext; node != anchor; node = (void**)node[0])
+                ((cLightingWorld_s0070_c040*)this)->CreateLocalLightSample((int)((char*)node - 4));
+        }
+    } else {
+        ((Vec8b*)&info->mCells)->resize(nCells);
+        int n = 0;
+        for (int r = 0; r < nRects; ++r) {
+            for (int y = rects[r].f2; y < rects[r].f4; ++y) {
+                for (int x = rects[r].f1; x < rects[r].f3; ++x) {
+                    const int gridIndex = ((rects[r].f0 << 4) + y) * 16 + x;
+                    int cellId = mLocalLightGrid.mpBegin[gridIndex];
+                    if (cellId < 0) {
+                        // a default-constructed cell: the zeroed vectors and an empty sample list, then its inline destructor
+                        unsigned words[0x38 / 4];   // raw storage: the cell's destructor is inline below, not the out-of-line list destructor
+                        LightCfgCopy& empty = *(LightCfgCopy*)words;
+                        words[0] = 0; words[1] = 0; words[2] = 0;
+                        words[5] = 0; words[6] = 0; words[7] = 0;
+                        words[10] = 0;
+                        empty.mSamples.mpNext = &empty.mSamples;
+                        empty.mSamples.mpPrev = &empty.mSamples;
+                        cellId = (int)mLocalLightCells.Create(&empty);
+                        for (void** node = (void**)empty.mSamples.mpNext; node != (void**)&empty.mSamples; ) {
+                            void** next = (void**)node[0];
+                            node[1] = 0;
+                            node[0] = 0;
+                            node = next;
+                        }
+                        empty.mSamples.mpNext = 0;
+                        empty.mSamples.mpPrev = 0;
+                        if (words[5] != 0 && ((int*)words[5])[-1] != 0)
+                            sub_f47380((void*)words[5]);
+                        if (words[0] != 0 && ((int*)words[0])[-1] != 0)
+                            sub_f47380((void*)words[0]);
+                        mLocalLightGrid.mpBegin[gridIndex] = cellId;
+                    }
+                    LightCfgCopy* cell = mLocalLightCells.Get(cellId);
+                    info->mCells.mpBegin[n].mCellID = cellId;
+                    ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, n, (SampleVec*)cell);
+                    ++n;
+                }
+            }
+        }
+    }
+
+    mLocalLightingUpdateNeeded = true;
+    if (mLightingState->m134 && mDecalManager.mp)
         NotifyLightAdded(info);
-    if (*(unsigned char*)(p + 0x590) == 0)
-    {
-        *(unsigned char*)(p + 0x590) = 1;
-        void* ms = MessageServer();
-        ((MServer*)ms)->m5(0x2495f34, 0, 0);
+    if (!mLightingCacheEnabled) {
+        mLightingCacheEnabled = true;
+        SP::MessageServer()->Post(0x2495f34, 0, 0);
     }
-    return slot;
+    return id;
 }
 
 // @ 0x0070dc90
 cLightingWorld_s0070_ced0* cLightingManager::MakeWorld(int owner, int a3, void* arg4)
 {
     cLightingWorld_s0070_ced0* world = new (0x10, 0, "Graphics", 0, 0, 0, 0) cLightingWorld_s0070_ced0((char*)this);
-    ((HSmall*)world)->Op();
+    ((cRetailLightingWorld*)world)->ConfigFromProperties();
     if (arg4 != 0)
         ((VObj_s0070_ced0*)world)->f12(arg4);
     void* slot = ((HMap*)((char*)this + 0x2c))->Find(&owner);
@@ -4479,6 +4758,7 @@ void* MemPool::Alloc(unsigned n)
     uint32_t got = 0;
     bool fresh = false;
     uint32_t* chunk = 0;
+    uint32_t size = 0;
 
     if (seg != sentinel) {
         do {
@@ -4487,7 +4767,7 @@ void* MemPool::Alloc(unsigned n)
                 if (n < mMinAlloc)
                     got = mMinAlloc;
                 uint32_t avail = seg[2] - seg[1];
-                if (avail < got)
+                if (got > avail)
                     got = avail;
                 if (VirtualAlloc(reinterpret_cast<void*>(seg[1] + reinterpret_cast<uint32_t>(seg)), got, 0x1000, 4) == 0)
                     seg[2] = seg[1];
@@ -4498,7 +4778,7 @@ void* MemPool::Alloc(unsigned n)
 
         if (seg != sentinel) {
             uint32_t used = seg[1];
-            uint32_t size = got;
+            size = got;
             if (used != 0) {
                 uint32_t* prev = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0x10);
                 if ((*reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0xc) & 1) == 0) {
@@ -4529,7 +4809,7 @@ void* MemPool::Alloc(unsigned n)
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
-                Pool_26840(chunk, 1);
+                SetTopAndLink(chunk, 1);
                 fresh = true;
             }
             seg[1] += got;
@@ -4537,13 +4817,14 @@ void* MemPool::Alloc(unsigned n)
     }
 
     if (chunk == 0) {
-        chunk = static_cast<uint32_t*>(Pool_26c20(this, n, 0));
+        chunk = NewSegment(n, 0);
         if (chunk == 0)
             return 0;
-        Pool_26840(chunk, 1);
+        SetTopAndLink(chunk, 1);
+        size = chunk[1] & 0x7ffffff8;
         fresh = true;
     }
-    return PoolFinishChunk(this, chunk, n, fresh);
+    return PoolFinishChunk(this, chunk, size, n, fresh);
 }
 
 // @ 0x009274d0
@@ -4598,7 +4879,7 @@ bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
         }
     }
     if (a != 0 || b != 0)
-        reinterpret_cast<PoolCreateSegmentFn>(0x00927140)(this, reinterpret_cast<unsigned*>(a), static_cast<unsigned>(b), c, d, e, f);
+        CreateSegment(a, static_cast<unsigned>(b), c, d, e, f);
     if (mHooked == 0) {
         mHooked = 1;
         for (void** p = static_cast<void**>(g_poolHookList); p != 0; p = static_cast<void**>(p[2]))

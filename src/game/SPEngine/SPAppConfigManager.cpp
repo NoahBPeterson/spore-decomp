@@ -6,7 +6,9 @@
 #include <ctype.h>
 #include <intrin.h>
 #include <new>
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 #include <iterator>
@@ -15,6 +17,8 @@
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "EA/AppCommandLine.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
@@ -72,9 +76,13 @@ extern void* g_CmdKey_keyProp2;                                                 
 extern void* g_CmdKey_card;                                                     // @ 0x0153d228
 
 int __cdecl FindWideCharInTable(const void* table, int start, int end);         // @ 0x00454d50
-void __cdecl DateTime_Set(int a, int b, int c, unsigned d, unsigned e, int f);  // @ 0x0092e200 EA::DateTime::DateTime::Set
-void __cdecl DateTime_AddTime(int a, int b);                                    // @ 0x0092e470 EA::DateTime::DateTime::AddTime
-void __cdecl EADateTime_Set(int a);                                             // EA::DateTime::Set
+// the date object (a 64-bit seconds count); thiscall members, as in UTFSpore_Win32/EADateTime.cpp
+struct DateTime_s0092_e3d0 {
+    long long mnSeconds;
+    void SetDate(int year, int month, int day, int hour, int minute, int second);   // 0x0092e200
+    void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
+    void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
+};
 void* __cdecl EA_New(unsigned size, const char* name, int, int, const char*, int); // @ 0x00f473a0
 void __cdecl EA_Free(void* p) throw();                                          // @ 0x00f47380
 struct IParser;
@@ -106,8 +114,8 @@ void* __cdecl InsertAutoRef(void* out, void* src);                              
 void __cdecl ThrowBadPropListName();
 bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
 void* __cdecl VecDoInsertValue();                                               // @ 0x011e0744
-void* __cdecl VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
-void __cdecl VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
+void* __stdcall VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
+void __stdcall VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
 void* __cdecl VecCopyImpl(void*, void*, void*);                                 // @ 0x006782c0
 void __cdecl VecUninitCopy(void*, void*, void*, void*, void*);                  // @ 0x007c7d70
 void* __cdecl VecCopyRange(void*, void*, void*);                                // @ 0x007c7e10
@@ -495,6 +503,12 @@ struct EastlVector : EastlVectorBase<T, A> {
 
     void DoInsertValue(T* position, const T& value);
     void push_back();
+    void push_back(const T& value) {
+        if (this->mpEnd < this->mpCapacity)
+            ::new (this->mpEnd++) T(value);
+        else
+            DoInsertValue(this->mpEnd, value);
+    }
     T* insert(T* position, const T& value) {
         const int n = (int)(position - this->mpBegin);
         if ((position == this->mpEnd) && (this->mpEnd != this->mpCapacity)) {
@@ -740,6 +754,7 @@ struct cConfigManager {
     bool SavePreferences();                                     // @ 0x007c7a10
     bool Shutdown();                                            // @ 0x007c7be0
     void SetScriptPath(const void* a, const void* b);           // @ 0x007c8880
+    void SetScriptPath(const char* path);                       // @ 0x007c9320 (virtual slot 6; thiscall, ret 4)
     void ApplyOption(cOptionView* opt);                         // @ 0x007c8940
     void SetOption(int id, unsigned setting);                   // @ 0x007c94f0
     void ResetToDefaults();                                     // @ 0x007c95d0
@@ -845,8 +860,11 @@ struct CmdOptionBlock         : BlockBase { virtual void Execute(); };
 struct CmdVendor              : BlockBase { virtual void Execute(); };
 
 struct cOptionBlockCommand {
-    char mPad0[0x30];
+    char mPad0[4];
+    IParser* mpParser;                                          // +0x04
+    char mPad8[0x30 - 8];
     ConfigStateView* mState;                                    // +0x30
+    void Execute(cArguments*);                                  // @ 0x007ccb10 (thiscall, ret 4)
     void OnEndBlock(int);                                       // @ 0x007c7e70
     void OnRegister(void*, void*);                              // @ 0x007c8270
 };
@@ -880,12 +898,13 @@ struct cBoolPropertyCommand : CommandBase { void Execute(cArguments*); };
 struct cIntPropertyCommand  : CommandBase { void Execute(cArguments*); };
 struct cFloatPropertyCommand: CommandBase { void Execute(cArguments*); };
 struct cSetOptionCommand    : CommandBase { void Execute(cArguments*); };
+struct cKeyPropertyCommand  : CommandBase { void Execute(cArguments*); };   // 0x007c8d20 (thiscall, ret 4)
+struct cSetResolutionCommand : CommandBase { void Execute(cArguments*); };   // 0x007c7ec0 (thiscall, ret 4)
 struct cAlertCommand        : CommandBase { void Execute(cArguments*); };
 struct cCardCommand         : CommandBase { void Execute(cArguments*); };
 struct cUnknownCmd          : CommandBase { void Execute(cArguments*); };
 struct cOptionCheatCmd      : CommandBase {
-    void* mPad10;
-    cConfigManager* mManager;
+    cConfigManager* mManager;                                   // +0x10
     void Execute(cArguments*);                                  // @ 0x007c9120
 };
 struct cInitCommand         : CommandBase {
@@ -1132,7 +1151,8 @@ void cInitCommand::Execute(cArguments*)
 char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
 {
     char parsed = 0;
-    EADateTime_Set(1);
+    DateTime_s0092_e3d0 dt;
+    dt.Set(1);
     wchar_t* str = (wchar_t*)*(int*)dateStrPtr;
     int year = 0, month = 0, day = 0;
     int matchCount = swscanf(str, L"%d-%d-%d", &year, &month, &day);
@@ -1145,7 +1165,7 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             int second = 0;
             int timeMatch = swscanf(str + dateIdx + 1, L"%d:%d:%d", &hour, &minute, &second);
             if (timeMatch == 3) {
-                DateTime_Set(year, month, day, hour, minute, second);
+                dt.SetDate(year, month, day, hour, minute, second);
                 unsigned short* time12End = gCfgTime12;
                 while (*time12End != 0) time12End++;
                 int tzIdx = FindWideCharInTable(gCfgTime12, dateIdx, (int)(time12End - gCfgTime12));
@@ -1166,11 +1186,11 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
                     }
                     if (parsed != 0) {
                         if (str[sepIdx] == L'-') {
-                            DateTime_AddTime(8, hour);
-                            DateTime_AddTime(9, minute);
+                            dt.Add(8, hour);
+                            dt.Add(9, minute);
                         } else {
-                            DateTime_AddTime(8, -(int)hour);
-                            DateTime_AddTime(9, -(int)minute);
+                            dt.Add(8, -(int)hour);
+                            dt.Add(9, -(int)minute);
                         }
                     }
                 } else {
@@ -1179,8 +1199,7 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             }
         }
     }
-    outPair[0] = 0;
-    outPair[1] = 0;
+    *(long long*)outPair = dt.mnSeconds;
     return parsed;
 }
 
@@ -1381,44 +1400,53 @@ void cCmdArgs::Do(int)
     mState->DumpAll(mArg);
 }
 
-// @ 0x007c7ec0
-void SetResolutionCommand_Execute(void* self, void* args)
+// reads an integer property of one resolution entry (retail inlines the property list's slot +0x24 lookup)
+static inline void ReadResolutionProperty(PropList* prop, unsigned id, int* out)
 {
-    IParser* parser = *(IParser**)((char*)self + 4);
-    parser->GetInt(*(void**)args);
-    ConfigStateView* st = *(ConfigStateView**)((char*)self + 0xc);
-    cOptionView* op = st->mOptionsBegin;
-    cOptionView* end = st->mOptionsEnd;
-    while (op != end) {
-        if (op->mID == 0x46170a1u)
+    CfgVariant* v;
+    if (((bool (__thiscall*)(void*, unsigned, CfgVariant**))VSLOT(prop, 0x24))(prop, id, &v) && v->type == 9)
+        *out = (int)v->GetUInt32();
+}
+
+// @ 0x007c7ec0
+void cSetResolutionCommand::Execute(cArguments* pArgs)
+{
+    void* const requestedArg = (void*)*pArgs->MainArguments(1);
+    const int requested = mpParser->GetInt(requestedArg);
+    cOptionView* opt = mpState->mOptionsBegin;
+    cOptionView* optEnd = mpState->mOptionsEnd;
+    for (; opt != optEnd; opt++) {
+        if (opt->mID == 0x46170a1u)
             break;
-        op++;
     }
-    if (op == end)
+    if (opt == optEnd)
         return;
 
-    uint8_t dmod[8];
-    uint32_t* dm = (uint32_t*)DesktopDisplayMode(dmod);
-    uint32_t desktopH = dm[1];
-    int count = (int)(op->mResEnd - op->mResBegin);
     float bestScore = 3.4028234663852886e38f;
-    int bestIdx = -1;
+    int bestIndex = 0;
+    DispMode desktop;
+    DesktopDisplayMode(&desktop);
+    const float desktopAspect = (float)desktop.width / (float)desktop.height;
+    const int count = (int)(opt->mResEnd - opt->mResBegin);
     for (int i = 0; i < count; i++) {
-        PropList* prop = op->mResBegin[i];
-        uint32_t w = 0, h = 0, monitor = 0;
+        PropList* prop = opt->mResBegin[i];
+        int width = 0;
+        int height = 0;
+        int refresh = 0;
         if (prop != 0) {
-            ((VFn1)VSLOT(prop, 0x24))(prop, &w);
-            ((VFn1)VSLOT(prop, 0x24))(prop, &h);
-            ((VFn1)VSLOT(prop, 0x24))(prop, &monitor);
+            ReadResolutionProperty(prop, 0x38d0a06u, &width);
+            ReadResolutionProperty(prop, 0x38d0a07u, &height);
+            ReadResolutionProperty(prop, 0xd77e98u, &refresh);
         }
-        int diff = (int)(desktopH - w);
-        float score = (float)(diff < 0 ? w - desktopH : desktopH - w) * 300000.0f + (float)(int)monitor;
+        const int areaDiff = abs(width * height - requested);
+        const int refreshDiff = abs(refresh - 60);
+        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
         if (score < bestScore) {
             bestScore = score;
-            bestIdx = i;
+            bestIndex = i;
         }
     }
-    op->mDefaultSetting = bestIdx;
+    opt->mDefaultSetting = bestIndex;
 }
 
 // @ 0x007c80c0
@@ -1536,9 +1564,6 @@ void SP::cConfigManager::ApplyOption(SP::cOption const & opt)
     (void)opt;
 }
 
-// @ 0x007c8af0
-// InsertAutoRef is supplied by its slice object; this object only calls it.
-
 // @ 0x007c8b70
 void* __cdecl CopyStrings(void* first, void* last, void* dest)
 {
@@ -1587,11 +1612,20 @@ void cFloatPropertyCommand::Execute(cArguments* args)
     pl->SetFloatProperty(GetPropID(a[0]), mpParser->GetFloat((void*)a[1]));
 }
 
+extern "C" void FUN_00422f40();   // 0x00422f40 EA::Variant::operator=(const ResourceKey&)
+
 // @ 0x007c8d20
-void VariantPropertyCommand_Execute(cArguments* args)
+void cKeyPropertyCommand::Execute(cArguments* args)
 {
-    int count = 0;
-    args->MainArguments(&count, 2, 0);
+    const char* const* a = args->MainArguments(2);
+    Key key;
+    key.mInstance = 0;
+    key.mType = 0;
+    key.mGroup = 0;
+    SPKeyFromName(&key, (const wchar_t*)a[1], 0, 0);
+    CfgVariant v;
+    ((CfgVariant*(__thiscall*)(CfgVariant*, const Key*))FUN_00422f40)(&v, &key);   // Variant::operator=(const Key&)
+    ((PropList*)g_sAppProperties)->SetProperty(GetPropID(a[0]), &v);
 }
 
 // @ 0x007c8de0
@@ -1704,13 +1738,58 @@ void cOptionCheatCmd::Execute(cArguments* args)
     }
 }
 
-// @ 0x007c9320
+// (placeholder body; the retail function that was labelled Init here is cConfigManager::SetScriptPath(const char*) below)
 void cInitCommand::Init()
 {
     if (mManager == 0) {
         void* fp = CreateFileParser();
         ((void (__thiscall*)(void*, void*))VSLOT(mManager, 0x8c))(mManager, fp);
     }
+}
+
+// @ 0x007c9320 ?SetScriptPath@cConfigManager@@QAEXPBD@Z
+void cConfigManager::SetScriptPath(const char* path)
+{
+    if (!mFileParser) {
+        IFileParser* fp = CreateFileParser();
+        IFileParser* oldFp = mFileParser;
+        if (fp != oldFp) {
+            if (fp)
+                fp->AddRef();
+            mFileParser = fp;
+            if (oldFp)
+                oldFp->Release();
+        }
+        fp->v2();
+        IParser* pa = CreateParser();
+        IParser* oldPa = mScriptParser;
+        if (pa != oldPa) {
+            if (pa)
+                pa->AddRef();
+            mScriptParser = pa;
+            if (oldPa)
+                oldPa->Release();
+        }
+        mFileParser->SetParser(mScriptParser);
+        mScriptParser->Reset(0, 0);
+        mScriptParser->AddState(&mState);
+        IParser* const parser = mScriptParser;
+        void* const* const pSetFlags = (void* const*)((char*)*(void**)parser + 0xbc);   // IParser::SetFlags slot
+        const unsigned flags = CheatManager()->GetSub()->GetValue();
+        ((void(__thiscall*)(IParser*, unsigned))*pSetFlags)(parser, flags);
+        RegisterConfigScriptCommands(mScriptParser);
+    }
+    mFileParser->Begin();
+
+    EaString options;
+    options.assign(path, path + strlen(path));
+    options.append("Options.txt", "Options.txt" + 11);
+    mFileParser->SetPath(options.mpBegin, 4);
+
+    EaString config;
+    config.assign(path, path + strlen(path));
+    config.append("ConfigManager.txt", "ConfigManager.txt" + 17);
+    mFileParser->SetPath(config.mpBegin, 5);
 }
 
 // @ 0x007c94f0
@@ -1783,10 +1862,24 @@ bool cConfigManager::GetConfigString(unsigned i, Str16* out)
 typedef void* (__thiscall* InsertThiscallFn)(void*, void*);
 static InsertThiscallFn volatile g_insertAutoRef = (InsertThiscallFn)InsertAutoRef;
 
-struct AutoRefSet {
-    AutoRefSet(const AutoRefSet& o);                            // @ 0x007c8af0
-    int d[5];
+struct AutoRefSet {                                             // eastl::vector<AutoRef> head, 0x14 bytes
+    AutoRef* mpBegin;                                           // +0x00
+    AutoRef* mpEnd;                                             // +0x04
+    AutoRef* mpCap;                                             // +0x08
+    int mAlloc;                                                 // +0x0c
+    int mPad10;                                                 // +0x10
+    __declspec(noinline) AutoRefSet(const AutoRefSet& o);                          // @ 0x007c8af0
+    void Allocate(unsigned n, const void* alloc);               // @ 0x007c7a40 (thiscall, ret 8)
 };
+
+// @ 0x007c8af0
+AutoRefSet::AutoRefSet(const AutoRefSet& o)
+{
+    const unsigned count = (unsigned)(o.mpEnd - o.mpBegin);
+    Allocate(count, &o.mAlloc);
+    VecUninitCopy(0, o.mpBegin, o.mpEnd, mpBegin, (void*)&o);
+    mpEnd = mpBegin + count;
+}
 struct AutoRefElem {
     AutoRefSet set;                                             // +0x00
     char flag;                                                  // +0x14
@@ -1914,6 +2007,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
     (void)value;
     mpBegin = buf;
 }
+
 
 // @ 0x007c9fa0
 void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
@@ -2438,6 +2532,9 @@ struct cConfigManagerInit : ConfigManagerBases {
     bool mUnknownAD;
     RefPtr<RC> mpAppProperties;
     cConfigManagerInit();
+    bool Init(EA::AppCommandLine& commandLine, bool firstRun);   // @ 0x007cd7a0 (thiscall, ret 8)
+    void AddResolutionOption();                                 // @ 0x007cccc0
+    void LoadResolutionOptions();                               // @ 0x007cce50
 };
 
 // @ 0x007cc310
@@ -2562,9 +2659,26 @@ void cOptionVec::push_back()
     }
 }
 
+extern "C" void FUN_007cca90();   // 0x007cca90 cOptionVec::push_back(const cOptionRetail&)
+
 // @ 0x007ccb10
-void cOptionBlockCommandExecute(void*, cArguments*)
-{}
+void cOptionBlockCommand::Execute(cArguments* args)
+{
+    const char* const* a = args->MainArguments(1);
+    mState->mCurrentOptionID = (int)(mState->mOptionsEnd - mState->mOptionsBegin);
+    {
+        // retail builds the option in place and calls the out-of-line push_back and the two member teardowns
+        char storage[sizeof(cOptionRetail)];
+        cOptionRetail* option = ::new (storage) cOptionRetail();
+        ((void(__thiscall*)(void*, const cOptionRetail*))FUN_007cca90)(&mState->mOptionsBegin, option);
+        ((MapVec*)&option->mExternalSettings)->Destroy();
+        ((AutoRefVec*)&option->mPropertySettings)->~AutoRefVec();
+    }
+    cOptionView* const pNew = mState->mOptionsEnd - 1;
+    pNew->mID = GetPropID(a[0]);
+    mState->mCurrentOptionSetting = (unsigned int)-1;
+    ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
+}
 
 // @ 0x007ccc30
 void SP::cConfigScriptState::ClearState()
@@ -2581,11 +2695,11 @@ void SP::cConfigScriptState::ClearState()
 template cOptionRetail* cOptionVec::erase(cOptionRetail*, cOptionRetail*);
 
 // @ 0x007cccc0
-void cConfigManagerAddResolutionOption(void*)
+void cConfigManagerInit::AddResolutionOption()
 {}
 
 // @ 0x007cce50
-void cConfigManagerLoadResolutionOptions(void*)
+void cConfigManagerInit::LoadResolutionOptions()
 {}
 
 // @ 0x007cd340
@@ -2596,9 +2710,41 @@ void cConfigManagerLoadOptionSetup(void*)
 void cConfigManagerInitialize(void*)
 {}
 
+// the "option" console command (vtable 0x014114c4)
+namespace {
+struct cOptionCommandObject : EA::ArgScript::cCommandBase {
+    int mPadC;                                                  // +0x0c
+    cConfigManager* mManager;                                   // +0x10
+    cOptionCommandObject(cConfigManager* manager) : mManager(manager) {}
+    virtual void Execute(EA::ArgScript::cArguments* args) { ((cOptionCheatCmd*)this)->Execute(args); }
+};
+}  // namespace
+
 // @ 0x007cd7a0
-void cConfigManagerSetupParser(void*, void*, bool)
-{}
+bool cConfigManagerInit::Init(EA::AppCommandLine& commandLine, bool firstRun)
+{
+    RC* properties = (RC*)g_sAppProperties;
+    RC* oldProperties = mpAppProperties.mpObject;
+    if (properties != oldProperties) {
+        if (properties)
+            properties->AddRef();
+        mpAppProperties.mpObject = properties;
+        if (oldProperties)
+            oldProperties->Release();
+    }
+    bool result = true;
+    if (commandLine.FindSwitch(L"safe", false, 0, 0) != -1)
+        mSafeMode = result;
+    if (commandLine.FindSwitch(L"showConfigAlerts", false, 0, 0) != -1)
+        mUnknownAD = result;
+    ((ConfigStateView*)&mState)->mFirstRun = firstRun;
+    cOptionCommandObject* command = new ("App", 0, 0, 0, 0) cOptionCommandObject((cConfigManager*)this);
+    void* cheats = CheatManager();
+    ((void (__thiscall*)(void*, const char*, void*, int))VSLOT(cheats, 0x18))(cheats, "option", command, 0);
+    AddResolutionOption();
+    LoadResolutionOptions();
+    return result;
+}
 
 // @ 0x007cd8b0
 void cConfigManagerTryConfigure(void*)

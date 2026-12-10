@@ -1,0 +1,1 @@
+00ca4420 5 schedule: retail writes the count into the pData parameter slot and tail-jumps to Close (vtable +0x1c); ours uses a local and calls; behaviour the same

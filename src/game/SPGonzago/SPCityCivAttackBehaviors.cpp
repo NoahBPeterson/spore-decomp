@@ -50,10 +50,25 @@ struct cVector3Array {
     float* mpEnd;                                               // 0x04
     float* mpCapacity;                                          // 0x08
 
-    void Clear() { mpEnd = mpBegin; }
+    float* erase(float* pFirst, float* pLast);                  // 0x0050f740 ret 8
+    void   reserve(uint32_t nCount);                            // 0x00473890 ret 4
+    void   DoInsertValue(float* pPos, const float* pValue);     // 0x004b5ad0 ret 8
+    void   Clear() { erase(mpBegin, mpEnd); }
+    void   Push(const float* pValue)
+    {
+        float* pPos = mpEnd;
+        if (pPos < mpCapacity) {
+            mpEnd = pPos + 3;
+            if (pPos) {
+                pPos[0] = pValue[0];
+                pPos[1] = pValue[1];
+                pPos[2] = pValue[2];
+            }
+        } else {
+            DoInsertValue(pPos, pValue);
+        }
+    }
 };
-void Vector3_Push(cVector3Array*, const float*);                // 0x004b5ad0
-void Vector3Array_Reserve(uint32_t nCount);                     // 0x00473890
 int  GetDetailLevelCount();                                     // 0x011e0810
 struct cSlotEntry {
     void* mpObject;                                             // 0x00 AutoRefCount payload
@@ -762,7 +777,9 @@ cPlanetModel_s00d5_6630* PlanetModel_s00d5_6630();                          // 0
 Vector3_s00d5_6630* normalized_safe(Vector3_s00d5_6630* out, const Vector3_s00d5_6630* in);  // 0x00449c20
 float Dot3(const Vector3_s00d5_6630& a, const Vector3_s00d5_6630& b);       // 0x00455cc0
 void* FUN_00ae33b0(void* obj);                        // 0x00ae33b0 (OnAbduction)
-bool  FUN_00c0c0e0(void* obj);                        // 0x00c0c0e0 (Flag388)
+struct cCreatureFlags_s00d5_6630 {
+    bool FUN_00c0c0e0();                                // 0x00c0c0e0 (IsEpic)
+};
 struct cTimer {
     uint32_t mData[8];
     void   Restart();                     // 0x00bc3130
@@ -1079,6 +1096,8 @@ struct cFirePattern {
     cFireSlot* mpBegin;
     cFireSlot* mpEnd;
     cFireSlot* mpCapacity;
+
+    void DestroyFirePattern();                                  // 0x00540520
 };
 namespace SP {
 void* GetCurrentGameMode();                                         // 0x00b5b800
@@ -1119,9 +1138,6 @@ cTurret_s00d5_6c30__action* FindNearestCreature(Vec3f vProbe, bool bModeA, bool 
 namespace SP {
 void UpdateFirePattern(cFirePattern* pPattern, int nCount,
                        cTurret_s00d5_6c30__action* pTarget);                           // 0x00d56070
-}
-namespace SP {
-void DestroyFirePattern(cFirePattern* pPattern);                    // 0x00540520
 }
 namespace SP {
 Vec3f* Vec3_Normalize(Vec3f* pOut, const Vec3f* pIn);                // 0x00436ce0
@@ -1382,7 +1398,7 @@ cBehaviorSpaceTurret::cBehaviorSpaceTurret()
 void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
     pVertices->Clear();
-    Vector3Array_Reserve(nSamples);
+    pVertices->reserve(nSamples);
     float fStep = gsSpaceHelixStep / (float)nSamples;
     for (int i = 0; i < nSamples; ++i) {
         float fHalf = (float)i * 0.5f;
@@ -1392,7 +1408,7 @@ void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3
         v[0] = fArg6 * fSin + fArg3;
         v[1] = fArg7 * fSin + fArg4;
         v[2] = fArg8 * fCos + fArg5;
-        Vector3_Push(pVertices, v);
+        pVertices->Push(v);
         fHalf = fStep;
     }
 }
@@ -1404,7 +1420,7 @@ void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3,
     if (nCount < 1)
         nCount = 1;
     pVertices->Clear();
-    Vector3Array_Reserve((uint32_t)(nCount * nCount) / 2);
+    pVertices->reserve((uint32_t)(nCount * nCount) / 2);
     float fStep = (fArg12 / (float)nCount) * 2.0f;
     for (int i = 0; i < nCount; ++i) {
         for (int j = 0; j < nCount; ++j) {
@@ -1414,7 +1430,7 @@ void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3,
             v[0] = fArg3 + (float)j * fStep - fArg12;
             v[1] = fArg4;
             v[2] = fArg5 + (float)i * fStep - fArg12;
-            Vector3_Push(pVertices, v);
+            pVertices->Push(v);
         }
     }
 }
@@ -1427,21 +1443,21 @@ void SpaceTurret_SampleCorners(uint32_t nCount, cVector3Array* pVertices, float 
     v[0] = fArg3;
     v[1] = fArg4;
     v[2] = fArg5;
-    Vector3_Push(pVertices, v);
+    pVertices->Push(v);
     if ((int)nCount < 4)
         return;
     v[0] = fArg3 + fArg9;
     v[1] = fArg4 + fArg10;
     v[2] = fArg5 + fArg11;
-    Vector3_Push(pVertices, v);
+    pVertices->Push(v);
     v[0] = fArg3 + fArg12;
     v[1] = fArg4 + fArg12;
     v[2] = fArg5 + fArg12;
-    Vector3_Push(pVertices, v);
+    pVertices->Push(v);
     v[0] = fArg6;
     v[1] = fArg7;
     v[2] = fArg8;
-    Vector3_Push(pVertices, v);
+    pVertices->Push(v);
 }
 
 // @ 0x00d557f0
@@ -1702,7 +1718,7 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                             priority = 1;
                     } else {
                         void* pBio = FUN_00ae33b0(pCand);
-                        if (pBio != 0 && FUN_00c0c0e0(pBio))
+                        if (pBio != 0 && ((cCreatureFlags_s00d5_6630*)pBio)->FUN_00c0c0e0())
                             priority = 2;
                     }
                 }
@@ -1868,7 +1884,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
                     if (it2 == mAgentList.End())
                         mAgentList.Begin(&it2);
                 }
-                DestroyFirePattern(&pattern);
+                pattern.DestroyFirePattern();
             }
         }
     }

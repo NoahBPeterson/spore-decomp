@@ -490,7 +490,7 @@ struct Map1 {
     uint32_t mAlloc;                            // +0x18
     Iter1 InsertHint(Iter1 hint, const PairC30& value, TrueTag1);
     Iter1 insert(Iter1 position, const PairC30& value) { return InsertHint(position, value, TrueTag1()); } // 0x06825d0 (below)
-    void InsertUnique(PairOut2* out, const int* key);               // 0x06815f0 (out-of-slice)
+    void InsertUnique(PairOut2* out, const int* key, AllocArg alloc); // 0x06815f0 (out-of-slice)
     ObjC30_s0068_1f10* operator[](const int& key);                // 0x0682af0 (below)
     Iter1 LowerBound(const int& key) {
         Node1* cur = mpRoot;
@@ -906,7 +906,6 @@ inline void FreeListPush(void* self, uint32 lo, uint32 hi)
 extern "C" void SetNameCallbacks(void* a, void* b);                  // 0x08dd8d0
 extern "C" void* GetResourceManager();                               // 0x067dcd0
 extern "C" int   ResourceManagerAdd(void* p);                        // 0x06b22f0
-extern "C" void  Sub68dc00(void* a, void* b, void* c);               // 0x068dc00
 extern "C" char gAllocTag[];         // 0x13ebc58 "App"
 extern "C" char gEASTLFile[];        // 0x13ebb38 allocator.h path
 extern "C" void  FUN_0068d1a0();
@@ -1702,7 +1701,7 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
     if (pos == 0) {
         PairOut2 pair;
         pair.first = 0;
-        InsertUnique(&pair, key);
+        InsertUnique(&pair, key, AllocArg());
         return Iter1((Node1*)pair.first);
     }
     side = side || pos == anchor || *key < pos->mKey;
@@ -2836,10 +2835,13 @@ struct RBInsResult_y {
     u8 found;
     u8 pad[3];
 };
+struct CitizenSetTree {
+    void DoInsertValue(RBInsResult_y* r, const RBKeyPair_y* pair, u8 flag);   // 0x0068dc00
+};
 inline void CitizenLookup(void* self, RBInsResult_y* r, const RBKeyPair_y* pair)
 {
     volatile u8 flag = 0;
-    ((void(__thiscall*)(void*, RBInsResult_y*, const RBKeyPair_y*, u8))Sub68dc00)(self, r, pair, flag);
+    ((CitizenSetTree*)self)->DoInsertValue(r, pair, flag);
 }
 void Citizen::Init(void* param_2, void* param_3, u32 param_4)
 {

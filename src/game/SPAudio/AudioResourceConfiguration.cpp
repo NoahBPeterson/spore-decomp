@@ -34,8 +34,10 @@ void* __cdecl RBTreeIncrement(void* node);                                      
 void __cdecl RBTreeInsert(void* node, void* parent, void* head, int side);                               // 0x009216a0
 __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* first, const PropertyEntry* last,
                                      const uint32_t* key, bool compare);                                 // 0x00612db0
-bool VariantConstruct(EA::Variant* self, unsigned short type, unsigned short flags,
-                      const void* data, uint32_t size, uint32_t count);                                  // 0x0093dd80
+// EA::Variant::Construct is protected in the header and carries no address; this stand-in is the retail thiscall.
+struct VariantConstructor {
+    bool Construct(unsigned short type, unsigned short flags, const void* data, uint32_t size, uint32_t count);   // 0x0093dd80
+};
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
 bool ReadUint16Stream(EA::IO::IStream* reader, uint16_t* out, int count, int flag);                      // 0x0093a700
 bool ReadInt32Stream(EA::IO::IStream* reader, void* out, int count, int flag);                           // 0x0093a780
@@ -44,7 +46,10 @@ bool ReadByteStream(EA::IO::IStream* reader, void* dst);                        
 bool ReadWordStream(EA::IO::IStream* reader, void* dst, int z);                                          // 0x00692720
 bool ReadDwordStream(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692740
 bool ReadQwordStream(EA::IO::IStream* reader, void* dst, int z);                                         // 0x00692760
-void __stdcall ResizePropertyMapVector(void* vec, unsigned n);                                           // 0x006a2b80
+// eastl::vector<PropertyEntry>::resize(n), a thiscall
+struct PropertyMapVector {
+    void resize(unsigned n);                                                                                 // 0x006a2b80
+};
 EA::ResourceMan::Manager* GetResourceManager();                                                          // 0x008de1a0
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
 void* __fastcall VariantGetElements(const EA::Variant* v);                                               // 0x00446ff0
@@ -1102,7 +1107,7 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
                 mAggregatedGroupsVariant.mTypeId = EA::Variant::kTypeFloat;
                 mAggregatedGroupsVariant.mFlags = f;
             } else {
-                VariantConstruct(&mAggregatedGroupsVariant, EA::Variant::kTypeFloat, 0, &gain, 4, 1);
+                ((VariantConstructor*)&mAggregatedGroupsVariant)->Construct(EA::Variant::kTypeFloat, 0, &gain, 4, 1);
             }
         }
     }
@@ -1427,7 +1432,7 @@ bool EA::Audio::ResourceConfiguration::Read(EA::IO::IStream* reader)
     }
 
     unsigned n = header & 0x7fffffff;
-    ResizePropertyMapVector(&mPropertyMap, n);
+    ((PropertyMapVector*)&mPropertyMap)->resize(n);
     int elems = static_cast<int>(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
     bool result = true;
     bool prev = true;

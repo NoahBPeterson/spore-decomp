@@ -126,12 +126,12 @@ class cSPEditorAnimatedEventInfo_s005b_1e30 {
 namespace SP {
 class cEditorMsgSink {
  public:
-  void Fire();                                                  // FUN_0045b150
-  void FireBlock(bool a, cSPEditorBlock_s005b_1e30* block, int b);         // FUN_0045ae40
+  void Fire(uint32_t id);                                       // FUN_0045b150
+  void FireBlock(uint32_t id, bool a, cSPEditorBlock_s005b_1e30* block, int b);   // FUN_0045ae40
 };
 }
 namespace SP {
-cEditorMsgSink* __stdcall GetMsgSink(unsigned int id);          // FUN_00401050
+cEditorMsgSink* GetMsgSink();                                    // FUN_00401050
 }
 namespace SP {
 class ICursor {
@@ -734,8 +734,27 @@ void Stub_005b1c80()
 {}
 
 // @ 0x005b1cd0
-void Stub_005b1cd0()
-{}
+void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t)
+{
+  struct Quat { float x, y, z, w; };
+  Quat a = *(const Quat*)pa;
+  Quat b = *(const Quat*)pb;
+  float dot = a.y * b.y + a.w * b.w + a.z * b.z + a.x * b.x;
+  if (dot > 0.0f) {
+    float dw = b.w - a.w;
+    float dy = (b.y - a.y) * t;
+    out[1] = a.y + dy;
+    out[0] = a.x + (b.x - a.x) * t;
+    out[2] = a.z + (b.z - a.z) * t;
+    out[3] = a.w + dw * t;
+  } else {
+    float nt = -t;
+    out[0] = a.x + (a.x + b.x) * nt;
+    out[2] = a.z + (a.z + b.z) * nt;
+    out[1] = a.y + (a.y + b.y) * nt;
+    out[3] = a.w + (a.w + b.w) * nt;
+  }
+}
 
 // @ 0x005b1e30
 namespace SP {
@@ -761,8 +780,8 @@ bool cSPEditorManipulationPinning::OnMouseUp(int button, float x, float y, int m
   cSPMatrix3_s005b_1e30 rot;
   Matrix3FromQuaternion(&rot, &mTargetOrientation);
   EditorUtils::RepinBlockToTorso(mBlock.mpObject, mTargetPosition, rot, 0);
-  GetMsgSink(0x03f1bf5d)->Fire();
-  GetMsgSink(0x03f1bf5e)->Fire();
+  GetMsgSink()->Fire(0x03f1bf5d);
+  GetMsgSink()->Fire(0x03f1bf5e);
 
   if (mChangedObject) {
     if (mOriginalParent) {
@@ -939,7 +958,7 @@ bool cSPEditorManipulationPinning::DoOnMouseDown(int button, float x, float y, i
     mParentPreviousState = *(int*)((char*)mBlock.mpObject->mParent + 0x3c);
     mBlock.mpObject->mParent->SetHighlight(2, 1, 0, 1);
   }
-  GetMsgSink(0x03f1bf5d)->FireBlock(true, mBlock.mpObject, 0);
+  GetMsgSink()->FireBlock(0x03f1bf5d, true, mBlock.mpObject, 0);
   if (mManipulateCursor) {
     mMoveCursor = true;
     mTotalElapsedTime = 0.0f;

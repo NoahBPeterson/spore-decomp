@@ -284,19 +284,13 @@ namespace SP {
 class cPlanetModel_s00d6_3560 {
 public:
     Vec3_s00d6_3560* DirectionToSurfacePosition(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* dir);   // 0x00b815a0
-    void MakeRandomWorldPosition();                                // 0x00b81780
-    void FindClosestWater();                                       // 0x00b8bb70
+    Vec3_s00d6_3560* MakeRandomWorldPosition(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* center, float minR, float maxR);   // 0x00b81780 (ret 0x10)
+    bool FindClosestWater(const Vec3_s00d6_3560* pos, float radius, Vec3_s00d6_3560* out);   // 0x00b8bb70 (ret 0xc)
     void PrepareSurface(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* in);   // 0x00b81630 (ret 8)
 };
 }
 namespace SP {
 cPlanetModel_s00d6_3560* PlanetModel_s00d6_3560();                                   // 0x00b3d350
-}
-namespace SP {
-cPlanetModel_s00d6_3560* PlanetModel_s00d6_3560(Vec3_s00d6_3560* out, const Vec3_s00d6_3560* pos);          // 0x00b3d350 (two-pointer form)
-}
-namespace SP {
-cPlanetModel_s00d6_3560* PlanetModel_s00d6_3560(Vec3_s00d6_3560* out, float radius, const Vec3_s00d6_3560* pos); // 0x00b3d350 (radius form)
 }
 namespace SP {
 extern float DAT_01582e04;                             // follow distance (10.0)
@@ -1089,6 +1083,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
 }  // namespace SP
 
 // @ 0x00d63c90
+extern "C" float g_13eb95c;   // 0x013eb95c
 namespace SP {
 bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutput* out)
 {
@@ -1103,18 +1098,15 @@ bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutpu
     out->mPosition.y = 0.0f;
     out->mPosition.z = 0.0f;
 
-    float baseRadius = loco->GetRadius();
-    float searchRadius = baseRadius + 3.0f;
+    float searchRadius = loco->GetRadius() + g_13eb95c;
     float radius = loco->GetRadius();
     Vec3_s00d6_3560* leaderPos = loco->GetPosition();
 
-    Vec3_s00d6_3560 randomPos = *leaderPos;
-    cPlanetModel_s00d6_3560* planet = PlanetModel_s00d6_3560(&randomPos, leaderPos);
-    planet->MakeRandomWorldPosition();
+    Vec3_s00d6_3560 randomPos;
+    PlanetModel_s00d6_3560()->MakeRandomWorldPosition(&randomPos, leaderPos, radius, searchRadius);
 
     Vec3_s00d6_3560 water = randomPos;
-    planet = PlanetModel_s00d6_3560(&water, 20.0f, &randomPos);
-    planet->FindClosestWater();
+    PlanetModel_s00d6_3560()->FindClosestWater(&randomPos, 20.0f, &water);
 
     Vec3_s00d6_3560* selfPos = self->GetPosition();
     float dx = water.x - selfPos->x;
@@ -1128,8 +1120,7 @@ bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutpu
     target.z = water.z + dz * inv * radius;
 
     Vec3_s00d6_3560 surf = target;
-    planet = PlanetModel_s00d6_3560(&surf, &target);
-    Vec3_s00d6_3560* dest = planet->DirectionToSurfacePosition(&surf, &target);
+    Vec3_s00d6_3560* dest = PlanetModel_s00d6_3560()->DirectionToSurfacePosition(&surf, &target);
     Vec3_s00d6_3560 moveTo = *dest;
     self->MoveToPointAtSpeed(2, &moveTo, 1.0f, 2.0f);
     self->FUN_00c14750(0);

@@ -109,7 +109,6 @@ extern void* g_imp_InitCrit;              // 0x013cc1c0
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)
     void enter();                                      // 0x0107f820, no stack arguments, returns via ret
 };
-void* __stdcall FUN_010f19b0(int a);                   // 0x010f19b0 (callee pops)
 void* FUN_010f1a10(void* self);                        // 0x010f1a10
 struct SimSub {
     void* FUN_01082900();                              // 0x01082900 hkMultithreadConfig ctor
@@ -122,6 +121,7 @@ void* FUN_0107db10(void* mem, int a, int b, int c);    // 0x0107db10 hkThreadMem
 typedef void (__stdcall* InitCritFn)(void* cs, uint spin);
 inline void InitCrit(void* cs, uint spin) { ((InitCritFn)g_imp_InitCrit)(cs, spin); }
 struct hkMultiThreadedSimulation {
+    void* FUN_010f19b0(int owner);                       // 0x010f19b0 hkContinuousSimulation ctor on this (thiscall, callee pops)
     int prepareMultithreadStep();
     hkMultiThreadedSimulation* ctor(char* owner);      // 0x0109c940, __thiscall (ret 4)
     void dtor();                                       // 0x0109cab0
@@ -159,7 +159,7 @@ int hkMultiThreadedSimulation::prepareMultithreadStep()
 hkMultiThreadedSimulation* hkMultiThreadedSimulation::ctor(char* owner)
 {
     char* s = (char*)this;
-    FUN_010f19b0(0);
+    this->FUN_010f19b0(0);
     *(int*)(s) = (int)&vtbl_014a1fe0;
     *(int*)(s + 0x38) = 0;
     *(int*)(s + 0x30) = 0x14a1f9c;

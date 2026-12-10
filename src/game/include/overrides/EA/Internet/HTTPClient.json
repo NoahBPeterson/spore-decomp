@@ -4,6 +4,13 @@
       "msUserName",
       "msUserPassword"
     ],
-    "evidence": "retail HTTPClient has no user-name/password strings (dev PDB +0x2c/+0x3c, 0x10 each): AddNewJob 0x946680 does `inc dword ptr [esi+0x2c]` (mnLastJobId, dev +0x4c) right after mpNotificationTargetContext +0x28, locks the mutex at [esi+0x60] (dev 0x80) and inserts into the job list at [esi+0x94] (dev 0xb4); byte-exact AllocBuffer 0x941f20 (s009413d0) reads mnReadBufferSize +0x144 and stores mpReadBuffer +0x140 (dev 0x164/0x160); ReadResponseData 0x942690 tests mnLoggingEnabled [esi+0x30], reads mpReadLogStream [esi+0x54], adds to mnBytesReceived [esi+0x138]; slice view s00942290 puts all ten shared members 0x20 below the dev layout (fix pass 2, 2026-10-13)"
+    "evidence": "retail HTTPClient has no user-name/password strings (dev PDB +0x2c/+0x3c, 0x10 each): AddNewJob 0x946680 does `inc dword ptr [esi+0x2c]` (mnLastJobId, dev +0x4c) right after mpNotificationTargetContext +0x28, locks the mutex at [esi+0x60] (dev 0x80) and inserts into the job list at [esi+0x94] (dev 0xb4); byte-exact AllocBuffer 0x941f20 (s009413d0) reads mnReadBufferSize +0x144 and stores mpReadBuffer +0x140 (dev 0x164/0x160); ReadResponseData 0x942690 tests mnLoggingEnabled [esi+0x30], reads mpReadLogStream [esi+0x54], adds to mnBytesReceived [esi+0x138]; slice view s00942290 puts all ten shared members 0x20 below the dev layout (fix pass 2, 2026-10-13)",
+    "decl_overrides": [
+      {
+        "decl": "unsigned int AddNewJob(EA::Internet::HTTPRequest *, void *, bool)",
+        "replace": "unsigned int AddNewJob(EA::Internet::HTTPRequest *, void *, bool, int);     // 0x00946680",
+        "evidence": "retail 0x00946680 (HTTPClient.cpp, byte-exact) takes four arguments (request, custom data, close-request flag, timeout seconds) and pops 0x10; its caller 0x00610070 pushes all four"
+      }
+    ]
   }
 }

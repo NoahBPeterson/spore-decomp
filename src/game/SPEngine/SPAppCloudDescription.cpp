@@ -13,6 +13,7 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/IO/IStream.h"
+#include "eastl/string.h"
 #include <xmmintrin.h>
 #include <string.h>
 #include <stddef.h>
@@ -70,14 +71,23 @@ struct cArguments_s00f5_4af0 {
 
 extern "C" void  MakeCaseInsensitive(void* s);                  // 0x008409b0
 extern "C" void* HashtableFind(void* out, void* ht);            // 0x007e2ea0
-extern "C" void  EffectMapFind(void** out, void* map);          // 0x00a6e9e0
-extern "C" void  EffectMapInsert(void** out, void* map);        // 0x00a6ea80
-extern "C" void  StringMapFind(void** out, void* key);          // 0x00b20930
-void __cdecl InitSphereRadius(float radius);                    // 0x006e9910
-void __cdecl SymmetrizeBounds(void* v);                         // 0x00a93c60
-
-struct Vec3Helper {
-  void Set(float a, float b, float c);  // 0x00a9a1c0
+// the effect-name maps and the string map, thiscall members (this = the map in ecx)
+struct HT_00a6e9e0 {
+    struct node { const char* key; unsigned int pad[3]; long long mValue; node* mpNext; };
+    struct iterator { node* mpNode; node** mpBucket; iterator() {} };
+    unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
+    iterator find(const char* const& k);                        // 0x00a6e9e0
+};
+struct T00a6ea80 { void* FUN_00a6ea80(void* o, int a); };       // 0x00a6ea80
+struct MapStrFind { void FUN_00b20930(void** out, void* key); };        // 0x00b20930
+// The source's bounding box (min corner, max corner) and the three retail members that grow it. They are
+// thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
+struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
+struct cSampleRange { void Erase(const Vector3& v); };               // 0x00a93c60 grow by v per axis
+struct Float6 {
+  Vector3 mMin;
+  Vector3 mMax;
+  void Shift(float x, float y, float z);                             // 0x00a9a1c0
 };
 
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -122,7 +132,8 @@ struct cArgParser {
     virtual float ToFloat(const char* text);                // +0x98 (slot 38)
     virtual void Slot39() {}
     virtual unsigned short ToUShort(const char* text);      // +0xa0 (slot 40)
-    virtual void Slot41() {} virtual void Slot42() {} virtual void Slot43() {}
+    virtual const float* ToVector2(float* out, const char* text);   // +0xa4 (slot 41)
+    virtual void Slot42() {} virtual void Slot43() {}
     virtual Vector3 EvaluateVector(const char* text);       // +0xb0 (slot 44)
 };
 
@@ -697,31 +708,43 @@ void ScaleVec3Vec(float s, Vec3Vec* v)
     }
 }
 
+struct WStr;
+WStr* __cdecl WStr_Format(WStr* out, const wchar_t* fmt, ...);   // 0x0041e050
+struct SphereSurfaceState {                 // the surface description a sphere-surface command fills in
+    char     mPad00[0x14];
+    char     mName[0x14];                   // +0x14 (wide string)
+    unsigned __int64 mTextureID;            // +0x28
+    float    mSize;                         // +0x30
+    char     mPad34[0xc];
+    float    mOffsetX;                      // +0x40
+    float    mOffsetY;                      // +0x44
+    char     mPad48[0x40];
+    EA::Swarm::cEffectsParser* mEffectsParser;   // +0x88
+};
+struct cSphereSurface {                     // EA::Swarm::cSphereSurface
+    void*                mVtbl;             // +0x00
+    cArgParser*          mParser;           // +0x04
+    void*                m08;               // +0x08
+    SphereSurfaceState*  mState;            // +0x0c
+    void ParseExtraOptions(EA::ArgScript::cArguments* args);   // 0x007ed090
+};
+
 // @ 0x007ed090
-extern "C" void SphereSurfaceParseExtraOptions(SphereSurface* self, EA::ArgScript::cArguments* args)
+void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
 {
-    void** p = (void**)args->MainArguments(1);
-    if (p) {
-        extern void WStringAssign(void* dst, void* arg); // 0x0041e050
-        WStringAssign((char*)self + 0x14, *p);
-    }
-    p = (void**)args->OptionArguments("radius", 1);
-    if (p) {
-        extern void Vec3Resize(SphereSurface*, uint32_t);
-        Vec3Resize(self, *(uint32_t*)p);
-    }
-    p = (void**)args->OptionArguments("factor", 1);
-    if (p) {
-        void* iface = *(void**)((char*)self + 0x4);
-        self->mFactor = ArgToFloat(iface, *p);
-    }
-    p = (void**)args->OptionArguments("offset", 1);
-    if (p) {
-        void* iface = *(void**)((char*)self + 0x4);
-        Vector3 tmp;
-        ArgToVec3_Vec2(iface, &tmp, *p);
-        self->mOffsetX = tmp.x;
-        self->mOffsetY = tmp.y;
+    WStr_Format((WStr*)mState->mName, L"%hs", *args->MainArguments(1));
+    const char* const* id = args->OptionArguments("id", 1);
+    if (id)
+        mState->mTextureID = mState->mEffectsParser->LookupRes(0x100, *id);
+    const char* const* size = args->OptionArguments("size", 1);
+    if (size)
+        mState->mSize = mParser->ToFloat(*size);
+    const char* const* offset = args->OptionArguments("offset", 1);
+    if (offset) {
+        float tmp[2];
+        const float* v = mParser->ToVector2(tmp, *offset);
+        mState->mOffsetX = v[0];
+        mState->mOffsetY = v[1];
     }
 }
 
@@ -849,8 +872,7 @@ extern "C" void ReadEffect(Archive* reader, void* unused, char* dst)
     *(uint32_t*)(dst + 8) = flags & 0xf;
     uint32_t n = 0;
     EA::IO::ReadInt32(reader, &n, 1, 0);
-    extern void WStringResize(void*, uint32_t);
-    WStringResize(dst, n);
+    ((eastl::string16*)(dst + 0xc))->resize(n);   // 0x00429520
     extern void ReadRaw(void*, void*, uint32_t, int); // 0x0093a700
     ReadRaw(reader, *(void**)(dst + 0xc), n, 0);
     EA::IO::ReadTriple(reader, dst + 0x20, 1, 0);
@@ -929,11 +951,10 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
     nameStr->assign(s, p - 1);
     MakeCaseInsensitive(nameStr);
     if (idx < 0x13) {
-        char* ep = mEditors + idx * 0x20;
-        void* found[3];
-        EffectMapFind(found, ep);
-        if ((int)found[0] != *(int*)(*(int*)(ep + 4) + *(int*)(ep + 8) * 4))
-            return ((long long*)found[0])[2];
+        HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
+        HT_00a6e9e0::iterator found = ep->find(reinterpret_cast<const char* const&>(nameStr->mpBegin));
+        if (found.mpNode != ep->mpBucketArray[ep->mnBucketCount])
+            return found.mpNode->mValue;
     }
     if (idx == 1) {
         int a = MapFindC(nameStr->mpBegin, 1);
@@ -949,9 +970,10 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
             return *(long long*)found;
         if (((mFlags >> 1) & 1) == 0) {
             void* it[2];
-            StringMapFind(it, nameStr);
+            MapStrFind* msf = (MapStrFind*)((char*)this + 0x3d4 + idx * 0x1c);
+            msf->FUN_00b20930(it, nameStr);
             if ((int)it[0] == (int)((char*)this + 0x3d8 + idx * 0x1c))
-                EffectMapInsert(it, nameStr);
+                ((T00a6ea80*)msf)->FUN_00a6ea80(it, (int)nameStr);
         }
     }
     return -1;
@@ -1155,9 +1177,11 @@ cCloudDescription::cCloudDescription()
 void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
 {
     float vout[3];
-    float lo0 = g_cloudDir.x, lo1 = g_cloudDir.y, lo2 = g_cloudDir.z;
-    float hi0 = lo0, hi1 = lo1, hi2 = lo2;
+    Float6 bounds;
+    bounds.mMin = g_cloudDir;
+    bounds.mMax = g_cloudDir;
     const char* const* a;
+    const char* const* b;
 
     args->MainArguments(0);
     mParams->mFlags &= ~0x10u;
@@ -1165,57 +1189,58 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     if (!args->HasFlag("point")) {
         if ((a = args->OptionArguments("square", 1)) != 0) {
             float d = ParseFloat(mParser, a[0]);
-            if (lo0 != g_fUnset && lo0 != -g_fUnset) {
-                lo0 -= d; lo1 -= d; hi0 += d; hi1 += d;
+            if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
+                bounds.mMin.x -= d; bounds.mMin.y -= d; bounds.mMax.x += d; bounds.mMax.y += d;
             }
         } else if ((a = args->OptionArguments("quad", 1)) != 0) {
             ParseVec2(mParser, vout, a[0]);
-            if (lo0 != g_fUnset && lo0 != -g_fUnset) {
-                lo0 -= vout[0]; lo1 -= vout[1]; hi0 += vout[0]; hi1 += vout[1];
+            if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
+                bounds.mMin.x -= vout[0]; bounds.mMin.y -= vout[1];
+                bounds.mMax.x += vout[0]; bounds.mMax.y += vout[1];
             }
         } else if ((a = args->OptionArguments("cube", 1)) != 0) {
-            InitSphereRadius(ParseFloat(mParser, a[0]));
+            ((S5*)&bounds)->m9910(ParseFloat(mParser, a[0]));
         } else if ((a = args->OptionArguments("box", 1)) != 0) {
             ParseVec3(mParser, vout, a[0]);
-            SymmetrizeBounds(vout);
+            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
         } else if ((a = args->OptionArguments("circle", 1)) != 0) {
             mParams->mFlags |= 0x10u;
             float r = ParseFloat(mParser, a[0]);
-            ((Vec3Helper*)vout)->Set(r, r, 0.0f);
+            bounds.Shift(r, r, 0.0f);
         } else if ((a = args->OptionArguments("sphere", 1)) != 0) {
             mParams->mFlags |= 0x10u;
-            InitSphereRadius(ParseFloat(mParser, a[0]));
+            ((S5*)&bounds)->m9910(ParseFloat(mParser, a[0]));
         } else if ((a = args->OptionArguments("ellipse", 1)) != 0 ||
                    (a = args->OptionArguments("ellipsoid", 1)) != 0) {
             mParams->mFlags |= 0x10u;
             ParseVec3(mParser, vout, a[0]);
-            SymmetrizeBounds(vout);
-        } else if ((a = args->OptionArguments("ring", 2)) != 0) {
-            float r = ParseFloat(mParser, a[0]);
-            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            ((Vec3Helper*)vout)->Set(r, r, 0.0f);
-        } else if ((a = args->OptionArguments("torus", 2)) != 0) {
-            ParseVec3(mParser, vout, a[0]);
-            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            SymmetrizeBounds(vout);
+            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
+        } else if ((b = args->OptionArguments("ring", 2)) != 0) {
+            float r = ParseFloat(mParser, b[0]);
+            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, b[1], 0.0f, 1.0f);
+            bounds.Shift(r, r, 0.0f);
+        } else if ((b = args->OptionArguments("torus", 2)) != 0) {
+            ParseVec3(mParser, vout, b[0]);
+            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, b[1], 0.0f, 1.0f);
+            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
         }
     }
 
     a = args->OptionArguments("offset", 1);
     if (a) {
         float* p = (float*)ParseVec3(mParser, vout, a[0]);
-        if (lo0 != g_fUnset && lo0 != -g_fUnset) {
-            hi0 += p[0]; lo0 += p[0];
-            lo1 += p[1]; hi1 += p[1];
-            lo2 += p[2]; hi2 += p[2];
+        if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
+            bounds.mMin.x += p[0]; bounds.mMax.x += p[0];
+            bounds.mMin.y += p[1]; bounds.mMax.y += p[1];
+            bounds.mMin.z += p[2]; bounds.mMax.z += p[2];
         }
     }
-    mParams->mPosMaxX = hi0;
-    mParams->mPosMaxY = hi1;
-    mParams->mPosMaxZ = hi2;
-    mParams->mPosMinX = lo0;
-    mParams->mPosMinY = lo1;
-    mParams->mPosMinZ = lo2;
+    mParams->mPosMaxX = bounds.mMax.x;
+    mParams->mPosMaxY = bounds.mMax.y;
+    mParams->mPosMaxZ = bounds.mMax.z;
+    mParams->mPosMinX = bounds.mMin.x;
+    mParams->mPosMinY = bounds.mMin.y;
+    mParams->mPosMinZ = bounds.mMin.z;
     if (args->HasFlag("scaleCloud"))    mParams->mFlags |= 0x800u;
     if (args->HasFlag("resetIncoming")) mParams->mFlags |= 0x4000000u;
 }

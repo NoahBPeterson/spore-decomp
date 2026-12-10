@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+011f3450 4 regalloc: retail loads [eax+8] into ecx and tests ecx; cl tests the memory operand directly (cmp dword ptr [eax+8],0). Same branches and tail call.

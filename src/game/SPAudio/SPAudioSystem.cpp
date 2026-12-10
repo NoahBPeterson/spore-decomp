@@ -65,9 +65,6 @@ Server* EA_Messaging_GetServer();                                               
 uint32_t EA_Sockets_IPAddress_LookupName(const char* pName, int flags);        // 0x0094c1b0
 int     Eapd_InitSystem(void* dest, struct EapdConfig cfg);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
-void    __fastcall Sub_44fc0(void*, void*, void*);                              // 0x00a44fc0
-void    __fastcall Sub_43c90(void*, void*, void*);                              // 0x00a43c90
-void    __fastcall Sub_42fe0(void*, void*, void*);                              // 0x00a42fe0
 void    __fastcall SystemDtor_Destroy(void*);                                   // 0x00a32550
 void    __cdecl    Msg_RemoveHandler(int, int, int, int, int);                  // 0x00571db0
 void    __cdecl    EASTL_deallocate(void* p);                                   // 0x00f47380
@@ -326,6 +323,7 @@ struct FixedHashtable {
     char*    mpEnd;
 
     void* ctor(int a, int b); // 0x00a44fc0
+    void  DoFreeNodes(void** pBucketArray, uint32_t nBucketCount); // 0x00a42fe0
     void  erase(int n);       // 0x00a42e90
     void  hashtableCtor(int bucketCount, int a, int* pb1, int* pb2, int b, int* pb3, FixedPoolBase* pool); // 0x00a43690
 };
@@ -2225,8 +2223,8 @@ cAudioSystem::cAudioSystem()
     mSystem.mpPreferences = 0;
     mSystem.mpGroupHandle = 0;
     {
-        char tmp;
-        Sub_44fc0(mSystem.mModelSoundIds, &tmp, &tmp);
+        char tmpA, tmpB;
+        ((FixedHashtable*)mSystem.mModelSoundIds)->ctor((int)&tmpA, (int)&tmpB);
     }
     mSystem.mn30c = 0;
     mSystem.mAppDir.mpBegin = (wchar_t*)gEmptyString16;
@@ -2258,14 +2256,14 @@ void Holder::Set(RefCountedBase* p)
 // @ 0x00a45d10
 cAudioSystem::~cAudioSystem()
 {
-    Sub_43c90(&mSystem.mPlaying, mSystem.mPlaying.mpBucketArray, (void*)mSystem.mPlaying.mnBucketCount);
+    mSystem.mPlaying.DoFreeNodes(mSystem.mPlaying.mpBucketArray, mSystem.mPlaying.mnBucketCount);
     mSystem.mPlaying.mnElementCount = 0;
     if (mSystem.mPlaying.mnBucketCount > 1)
         EASTL_deallocate(mSystem.mPlaying.mpBucketArray);
     if ((((uintptr_t)mSystem.mAppDir.mpCapacity - (uintptr_t)mSystem.mAppDir.mpBegin) & ~1u) > 2 && mSystem.mAppDir.mpBegin)
         EASTL_deallocate(mSystem.mAppDir.mpBegin);
     FixedHashtable* ht = (FixedHashtable*)mSystem.mModelSoundIds;
-    Sub_42fe0(ht, ht->mpBucketArray, (void*)ht->mBucketCount);
+    ht->DoFreeNodes((void**)ht->mpBucketArray, ht->mBucketCount);
     void* d = ht->mpBucketArray;
     ht->mElementCount = 0;
     if ((unsigned int)ht->mBucketCount > 1 && d != ht->mPool) {

@@ -1,0 +1,1 @@
+00d7df80 30 schedule: retail loads the float radius (0x01582e08) after the squared distance and subtracts z, x, y in that order; ours hoists the radius load and reorders the loads (tried _ReadWriteBarrier, local ordering)

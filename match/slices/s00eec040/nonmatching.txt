@@ -1,0 +1,1 @@
+00eec040 2 regalloc: complete; same calls, stores and branches; retail keeps the record in ecx with eax as scratch, cl picks eax/ecx the other way round (size 101 vs 99 from test cl vs test al). Only the garbage upper bits of eax after the bool return differ. tried a local record and the record aliased on the cache parameter. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

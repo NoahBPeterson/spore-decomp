@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s004ab1c0/s004ab1c0.cpp  ?Init@DequeHead@@QAEPAU1@II@Z  004ab1c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

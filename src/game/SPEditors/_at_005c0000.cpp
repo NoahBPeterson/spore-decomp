@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_005c0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
 #include "game/types.h"
@@ -591,7 +592,7 @@ extern const float kRealOne;   // 0x01485720  _HK_REAL_ONE
 extern const float kScrollRate;   // 0x013eb960
 extern float kMinRatio;           // 0x013f9428
 extern float kHalf;               // 0x01471064
-extern void* gPaletteImages[6];   // 0x01516838 .. 0x0151688c
+extern char g_1516838[];   // 0x01516838 .. 0x0151688c  the palette icon keys (a key every 0xc bytes, used from +0, +0x18, +0x24, +0x30, +0x48, +0x54)
 namespace EA {
   // namespace EA
 }
@@ -706,11 +707,13 @@ class cSPPaletteSubCategoryUI {
 
   void Update(unsigned int deltaMs);
 };
+struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
+  void Update(unsigned int dt);         // 0x005c28b0
+  void SetVisibility(bool visible);     // 0x005c2960
+};
 float __cdecl GetAlpha(void* window);                                  // 0x00805040
 void __cdecl SetWindowAlpha(void* window, float alpha);                // 0x00804fc0
 void __cdecl SetWindowImage(void* window, void* image, int flags);     // 0x00807bb0
-void cSPPaletteCategoryUI_Update(cSPPaletteCategoryUI* self, unsigned int dt);  // 0x005c28b0
-void cSPPaletteCategoryUI_SetVisibility(cSPPaletteCategoryUI* self, bool visible); // 0x005c2960
 // ---- items of slice s005c9230 end
 
 // @ 0x005c1cc0  eastl::find<T**, T*>
@@ -811,11 +814,7 @@ cFeedCategory* cUIMissionCard::GetCurrent()
 void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
 {
   // delta = clamp((float)deltaMs * 0.01f, 0.0f, 1.0f)
-  float delta = (float)(int)deltaMs * kScrollRate;
-  if (delta < 0.0f)
-    delta = 0.0f;
-  if (delta > kRealOne)
-    delta = kRealOne;
+  const float delta = SseSaturate((float)deltaMs * kScrollRate, kRealOne);
 
   if ((((char*)mVec58.mpEnd - (char*)mVec58.mpBegin) ^
        ((char*)mVec30.mpEnd - (char*)mVec30.mpBegin)) & ~3u) {
@@ -875,15 +874,14 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       if (weight != kRealOne)
         weight = (weight - alpha) * delta * kHalf + alpha;
       SetWindowAlpha(window, weight);
-      cSPPaletteCategoryUI_SetVisibility((cSPPaletteCategoryUI*)mVec6c.mpBegin[i],
-                                         ratio > kScrollRate);
+      ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
     }
   }
 
   // Refresh every category UI.
   const int ccount = (int)(mVec6c.mpEnd - mVec6c.mpBegin);
   for (int i = 0; i < ccount; ++i)
-    cSPPaletteCategoryUI_Update((cSPPaletteCategoryUI*)mVec6c.mpBegin[i], deltaMs);
+    ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->Update(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
   const int icount = (int)(mVec30.mpEnd - mVec30.mpBegin);
@@ -894,18 +892,18 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
     void* image;
     if (flags & 4) {
       if (flags & 2)
-        image = gPaletteImages[4];
+        image = g_1516838 + 0x54;
       else if (flags & 8)
-        image = gPaletteImages[3];
+        image = g_1516838 + 0x48;
       else
-        image = gPaletteImages[2];
+        image = g_1516838 + 0x30;
     } else {
       if (flags & 2)
-        image = gPaletteImages[1];
+        image = g_1516838 + 0x24;
       else if (flags & 8)
-        image = gPaletteImages[0];
+        image = g_1516838 + 0x18;
       else
-        image = gPaletteImages[2];
+        image = g_1516838;
     }
     SetWindowImage(mVec44.mpBegin[i], image, -1);
   }

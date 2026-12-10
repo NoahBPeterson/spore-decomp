@@ -12,6 +12,7 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include <string.h>
 #include <wchar.h>
+#include <new>
 #include "SP/cDirectPropertyList.h"
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
@@ -27,6 +28,94 @@ using eastl::sp_vector_allocator;
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
 typedef hkMonitorStreamAnalyzer::Node Node;
+
+extern int g_15daa00;                        // 0x015daa00 (property group of the editor's lists)
+int RemapTypeIdG4f(int id);                  // 0x00432f10
+
+struct Vec3G4f { float x, y, z; };
+struct Mat3G4f { float m[9]; };
+extern const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
+extern const float g_13eb1bc;                // -1.0f
+extern const float g_13ec4cc;                // 0.06f
+extern const float g_13ec4c8;                // -0.19f
+extern const float g_13ec4c4;                // -0.07f
+extern const float g_13ec484;                // -0.35f
+extern const float g_13ec4c0;                // 0.19f
+extern const float g_13ec4bc;                // 0.07f
+extern const float g_144359c;                // 0.03f
+extern const float g_1485378;                // 0.0f
+extern const float g_1471064;                // 0.5f
+extern const float g_13f108c;                // 1.2f
+
+extern const float g_1485720;                // 1.0f
+
+// ---- helpers shared by the model-budget functions 0x004f1ff0 .. 0x004f3650
+struct PropertyG4f {                         // property record: type tag at +0x12 (9 = int)
+    char pad[0x12];
+    unsigned short mType;
+    int* GetInt();                           // 0x0041e990
+};
+struct PropListG4f {                         // reference-counted property list
+    virtual void AddRef();                   // +0x00
+    virtual void Release();                  // +0x04
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(); virtual void v8();
+    virtual bool GetProp(uint32_t id, PropertyG4f** out);   // +0x24
+};
+struct PropListPtrG4f {
+    PropListG4f* mp;
+    PropListPtrG4f(PropListG4f* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~PropListPtrG4f() { if (mp) mp->Release(); }
+    PropListG4f** operator&() { if (mp) { PropListG4f* t = mp; mp = 0; t->Release(); } return &mp; }
+    PropListG4f** ResetOut();                // 0x0041d870 (out of line)
+};
+struct PropMgrG4f {
+    virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03();
+    virtual void m04(); virtual void m05(); virtual void m06(); virtual void m07();
+    virtual void m08(); virtual void m09(); virtual void m10();
+    virtual void GetList(int first, int second, PropListG4f** out);   // +0x2c
+    virtual bool GetListByKey(uint32_t key, PropListG4f** out);        // +0x30
+};
+PropMgrG4f* GetPropMgrG4f();                 // 0x0067de30
+struct EntryG4f {                            // one 0x1d8-byte model entry (SP::cSerializedEditorBlock)
+    int mKeyA;                               // +0x00 group
+    int mKeyB;                               // +0x04 instance
+    int mParent;                             // +0x08 parent index
+    int mGroupIndex;                         // +0x0c symmetric index
+    float mScale;                            // +0x10 uniform scale
+    Vec3G4f mPosition;                       // +0x14
+    char pad20[0x38 - 0x20];
+    Mat3G4f mBaseOrientation;                // +0x38
+    Mat3G4f mUserOrientation;                // +0x5c
+    uint8_t mSnapped;                        // +0x80
+    uint8_t mFlag81;                         // +0x81
+    char pad82[0x8c - 0x82];
+    float mBaseJointScale;                   // +0x8c
+    int mNumHandles;                         // +0x90
+    float mHandlePositions[8];               // +0x94
+    uint32_t mHandleAnimations[8];           // +0xb4
+    char padD4[0x1d8 - 0xd4];
+    EntryG4f(const EntryG4f& src);           // 0x004721e0
+};
+struct EntryVecG4f { EntryG4f* mBegin; EntryG4f* mEnd; };
+struct ModelG4f {
+    char pad00[0x18];
+    uint32_t mTypeId;                        // +0x18
+    char pad1c[0x98 - 0x1c];
+    EntryVecG4f mEntries;                    // +0x98
+};
+inline bool GetIntProp(PropListG4f* list, uint32_t id, int& out)
+{
+    if (list == 0)
+        return false;
+    PropertyG4f* prop;
+    if (list->GetProp(id, &prop) && prop->mType == 9) {
+        out = *prop->GetInt();
+        return true;
+    }
+    return false;
+}
+
 
 // ---- items of slice s004e95e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct DeclareParam { int key; int a; int b; };
@@ -139,7 +228,7 @@ struct VSet : VectorBase {
     uint32_t mPadding;
     VSet(const Alloc& a = Alloc());   // 0x00540470
     ~VSet() { for (ResourceKey* p = mpBegin; p < mpEnd; ++p) {} }
-    void push_back(const DeclareParam& v);
+    void push_back(const DeclareParam& v);   // 0x004e19a0
     ResourceKey* begin() { ResourceKey* it = mpBegin; return it; }
     int size() { return mpEnd - mpBegin; }
     ResourceKey* data() { return mpBegin; }
@@ -943,7 +1032,11 @@ float FUN_004f1ff0(int a);
 extern int g_150c924[];
 struct Entry { int a; int b; };
 extern Entry g_150c920[];
-struct Bits128 { uint32_t w[4]; };
+struct Bits128 {
+    uint32_t w[4];
+    Bits128() {}
+    Bits128(uint32_t a, uint32_t b, uint32_t c, uint32_t d) { w[0] = a; w[1] = b; w[2] = c; w[3] = d; }
+};
 // ---- items of slice s004f2d40 end
 
 // ---- items of slice s004f3c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1421,19 +1514,22 @@ Vector3_s004e_88a0   FUN_00499b40(Vector3_s004e_88a0 a, Vector3_s004e_88a0 b, Ve
 Matrix33* FUN_00499f10(Matrix33* out, Vector3_s004e_88a0 a, Vector3_s004e_88a0 b, Vector3_s004e_88a0 c);         // 0x00499f10
 void*     __fastcall FUN_004363d0(void* self, int, void* arg);                  // 0x004363d0
 void      FUN_49ef80(void* tracker, void* vec);                                 // 0x0049ef80
-void      __fastcall FUN_004e95e0(void* self, int, void* out1, void* out2);     // 0x004e95e0
+float*    MulVectorScalar(float* out, const float* v, const float* s);          // 0x0041dca0
+float*    AddVectors(float* out, const float* a, const float* b);               // 0x0041dc10
 struct RWXform {
     RenderObj* mp00;   // +0x00  (render object)
     void*      mp04;   // +0x04  (refcounted object)
     Vector3_s004e_88a0    mVec08; // +0x08
-    Vector3_s004e_88a0    mVec14; // +0x14
+    float                 mVec14[3]; // +0x14
     Matrix33   mMat20; // +0x20
     int        mInt44; // +0x44
     char       mChar48;// +0x48
 
+    float* Coef(int i) { return &mVec14[i]; }
     RWXform();                                                                              // @ 0x004e8f70
     void Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void* a5, void* a6);  // @ 0x004e9050
     char Attach(RenderObj* a0, int a1, char a2);                                            // @ 0x004e9500
+    void GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat);                        // @ 0x004e95e0
 };
 // ---- items of slice s004e88a0 end
 
@@ -1444,7 +1540,8 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     Matrix33 local_b0, local_cc, local_54;
     Matrix33 local_fc, local_120, local_148, local_154, local_160, local_16c, local_178;
     float    local_124;
-    Vector3_s004e_88a0  local_30, local_24;
+    Vector3_s004e_88a0  local_30;
+    Matrix33            local_24;
     Vector3_s004e_88a0  vf;
 
     mp00 = a0;
@@ -1479,9 +1576,9 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     Vector3_s004e_88a0 r1 = Row3(local_78, 1);
     Vector3_s004e_88a0 r2 = Row3(local_78, 2);
     Vector3_s004e_88a0 basis = FUN_00499b40(r0, r1, r2, vf);
-    mVec14.x = basis.x;
-    mVec14.y = basis.y;
-    mVec14.z = basis.z;
+    mVec14[0] = basis.x;
+    mVec14[1] = basis.y;
+    mVec14[2] = basis.z;
 
     Vector3_s004e_88a0 copy78;
     Vector3_CopyCtor(&copy78, 0, &local_78);
@@ -1510,7 +1607,7 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
         mVec08.z = g_015da590;
     }
 
-    FUN_004e95e0(this, 0, &local_30, &local_24);
+    GetPlacement(&local_30, &local_24);
     FUN_0041db10(&local_178.m[0], &local_30.x, &a0->mVec48.x);
     local_30.x = local_178.m[0];
     local_30.y = local_178.m[1];
@@ -1538,9 +1635,43 @@ char RWXform::Attach(RenderObj* a0, int a1, char a2)
 }
 
 // @ 0x004e95e0
-void FUN_004e95e0(int* self, void* out1, void* out2)
+void RWXform::GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat)
 {
-    (void)self; (void)out1; (void)out2;
+    if (mp00 == 0 || mp04 == 0)
+        return;
+    float scale = mp00->mf1d8;
+    Matrix33 basis;
+    ((RefObj*)mp04)->mVtbl->mGetBasis(mp04, &basis);
+    float xf[14];                    // cSPTransform, 0x38 bytes
+    void* tracker = FUN_004363d0(mp00, 0, xf);
+    FUN_49ef80(tracker, &basis.m[0]);
+
+    float* c0 = &basis.m[0];
+    float* c1 = &basis.m[3];
+    float* c2 = &basis.m[6];
+    float t2[3], t1[3], t0[3], s0[3], s1[3];
+    MulVectorScalar(t2, c2, Coef(2));
+    MulVectorScalar(t1, c1, Coef(1));
+    MulVectorScalar(t0, c0, Coef(0));
+    float* partial = AddVectors(s0, t0, t1);
+    float* sum = AddVectors(s1, partial, t2);
+    float q[3];
+    q[0] = sum[0];
+    q[1] = sum[1];
+    q[2] = sum[2];
+
+    Matrix33 orient;
+    FUN_00499f10(&orient, Row3(basis, 0), Row3(basis, 1), Row3(basis, 2));
+    Matrix33 product;
+    *outMat = *MulMatrixMatrix(&product, &mMat20, &orient);
+
+    float scaled[3], result[3];
+    float rotated[3];
+    MulVectorScalar(scaled, MulVectorMatrix(rotated, &mVec08.x, &orient.m[0]), &scale);
+    float* r = AddVectors(result, q, scaled);
+    outPos->x = r[0];
+    outPos->y = r[1];
+    outPos->z = r[2];
 }
 
 // @ 0x004e9950
@@ -1635,10 +1766,83 @@ void UpgradeParts(DeclareParam param, Vec* out)
     }
 }
 
+// Palette objects used by the paint/part collectors (constructors and members are plain calls in retail).
+extern "C" const char kEditorAllocName[];   // 0x013eb430
+extern "C" void* EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
+struct PaletteG4e {
+    virtual void v0();
+    virtual void AddRef();                  // +0x04
+    virtual void Release();                 // +0x08
+    PaletteG4e();                           // 0x005c5e30
+    bool Init(const DeclareParam* key, int modelType, int a, int b, int c, int d, int e);   // 0x005c6340
+};
+struct PaletteNodeG4e { char pad[0xc]; DeclareParam param; };
+struct PaletteCursorG4e {
+    virtual void v0();
+    virtual void AddRef();                  // +0x04
+    virtual void Release();                 // +0x08
+    PaletteCursorG4e();                     // 0x005c7b80
+    void SetPalette(PaletteG4e* p);         // 0x005c7bc0
+    PaletteNodeG4e* First(int, int, int, int);   // 0x005c7e80
+    PaletteNodeG4e* Next(int, int, int, int);    // 0x005c7e20
+};
+struct PropHolderG4e {                      // owning pointer to a property list, empty at construction
+    IRef* mp;
+    PropHolderG4e() : mp(0) {}
+    ~PropHolderG4e() { if (mp) mp->Release(); }
+    IRef** Reset();                         // 0x0041d870 (releases the old list, returns the slot)
+};
+
 // @ 0x004e9ca0
+// Collects the parts of the default palette of model type 0xdfad9f51: for every palette entry that exists, the
+// entry itself and the parts its properties 0x3a3b9d21, 0x18c1dbe0 and 0x0f48eb09 name are upgraded into *out.
 void FUN_004e9ca0(Vec* out)
 {
-    (void)out;
+    PropHolderG4e holder;
+    int modelType = RemapTypeIdG4f((int)0xdfad9f51);
+    ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, holder.Reset());
+    if (holder.mp) {
+        DeclareParam key;
+        key.key = 0;
+        key.a = 0;
+        key.b = 0;
+        if (GetPropertyAsKey(holder.mp, 0xf5cbe065, &key)) {
+            void* palMem = EASTL_allocator_allocate(0x40, kEditorAllocName, 0, 0, 0, 0);
+            PaletteG4e* pal = palMem ? new (palMem) PaletteG4e() : 0;
+            if (pal)
+                pal->AddRef();
+            if (pal) {
+                if (pal->Init(&key, 0xdfad9f51, 0, 0, 0, 0, 0)) {
+                    void* curMem = EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, 0, 0);
+                    PaletteCursorG4e* cursor = curMem ? new (curMem) PaletteCursorG4e() : 0;
+                    if (cursor)
+                        cursor->AddRef();
+                    if (cursor) {
+                        cursor->SetPalette(pal);
+                        PaletteNodeG4e* node = cursor->First(0, 0, 0, 0);
+                        while (node) {
+                            DeclareParam d = node->param;
+                            void* props = ((Manager*)GetMgr401010())->Find(d.key, d.b);
+                            if (props) {
+                                UpgradeParts(d, out);
+                                if (GetPropertyAsKey(props, 0x3a3b9d21, &d))
+                                    UpgradeParts(d, out);
+                                if (GetPropertyAsKey(props, 0x18c1dbe0, &d))
+                                    UpgradeParts(d, out);
+                                if (GetPropertyAsKey(props, 0x0f48eb09, &d))
+                                    UpgradeParts(d, out);
+                            }
+                            node = cursor->Next(0, 0, 0, 0);
+                        }
+                    }
+                    if (cursor)
+                        cursor->Release();
+                }
+            }
+            if (pal)
+                pal->Release();
+        }
+    }
 }
 
 // @ 0x004e9fc0
@@ -1700,15 +1904,65 @@ void FUN_004ea190(int id, Vec* out, int flag)
     }
 }
 
-// @ 0x004ea310
-namespace SP {
-namespace EditorValidity {
-void AddSpecialPaints(SP::eModelType a, eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> & b, unsigned int c)
+FlagWord FUN_004ea720(int p1, int p2);   // 0x004ea720
+struct SpecialListHolder {                  // AutoRefCountV<cVirtualRefCounted>: AddRef on construction, out-of-line release
+    IRef* mp;
+    SpecialListHolder(IRef* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~SpecialListHolder();                   // 0x004a9b10
+    IRef** Reset();                         // 0x0041d870
+};
+static inline uint32_t MakeSpecialFlags(unsigned b, unsigned c)
 {
-    (void)a; (void)b; (void)c;
+    FlagWord f = {0};
+    f.e = 1;
+    f.c = c;
+    f.b = b;
+    return *(uint32_t*)&f;
 }
+
+// @ 0x004ea310
+// Adds the model type's fixed paint keys to *out: five 0x2ec624b2..b7 keys, or (when the type's property
+// 0x300de90b is true) three keys carrying flag words made by FUN_004ea720.
+void AddSpecialPaints(int id, VSet* out, int flag)
+{
+    const int kSpecialKey = 0x300de90b;
+    bool special = false;
+    SpecialListHolder list(0);
+    if (flag == 0)
+        flag = RemapTypeIdG4f(id);
+    ((PropMgr*)PropertyManager())->GetResource(flag, g_15daa00, list.Reset());
+    if (list.mp) {
+        IRef* l = list.mp;
+        if (l) {
+            Property* prop;
+            if (l->Get(0x300de90bu, (void**)&prop) && prop->mType == 1)
+                special = *prop->GetBool();
+        }
+    }
+    (void)kSpecialKey;
+    if (!special) {
+        DeclareParam d1 = { (int)0x2ec624b7, 0, (int)MakeSpecialFlags(2, 0x6a) };
+        out->push_back(d1);
+        DeclareParam d2 = { (int)0x2ec624b4, 0, (int)MakeSpecialFlags(2, 0x6a) };
+        out->push_back(d2);
+        DeclareParam d3 = { (int)0x2ec624b5, 0, (int)MakeSpecialFlags(2, 0x6a) };
+        out->push_back(d3);
+        DeclareParam d4 = { (int)0x2ec624b2, 0, (int)MakeSpecialFlags(2, 0x6a) };
+        out->push_back(d4);
+        DeclareParam d5 = { (int)0x2ec624b3, 0, (int)MakeSpecialFlags(2, 0x6a) };
+        out->push_back(d5);
+    } else {
+        FlagWord f1 = FUN_004ea720(0x6a, 2);
+        DeclareParam d1 = { (int)0x8ec5176c, 0, *(int*)&f1 };
+        FlagWord f2 = FUN_004ea720(0x6a, 2);
+        DeclareParam d2 = { (int)0xcf48a38f, 0, *(int*)&f2 };
+        FlagWord f3 = FUN_004ea720(0x6a, 2);
+        DeclareParam d3 = { (int)0xdd5391a5, 0, *(int*)&f3 };
+        out->push_back(d1);
+        out->push_back(d2);
+        out->push_back(d3);
+    }
 }
-}  // namespace SP::EditorValidity
 
 // @ 0x004ea720
 FlagWord FUN_004ea720(int p1, int p2)
@@ -2044,9 +2298,55 @@ void FUN_004ecec0(void* a)
 }
 
 // @ 0x004ed320
-void FUN_004ed320(void* a, void* b)
+// Checks the parent / group links between a model's entries. Bit 6 of *flags is set (and false returned) at the
+// first entry whose property list is missing or whose links do not point back at it, and cleared when all agree.
+bool FUN_004ed320(int a, Flags128* flags)
 {
-    (void)a; (void)b;
+    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
+    int i;
+    int count;
+    i = 0;
+    count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    for (; i < count; i++) {
+        void* props = ((Manager*)GetMgr401010())->Find(vec->mBegin[i].mKeyB, vec->mBegin[i].mKeyA);
+        if (props == 0) {
+            if (flags)
+                flags->set(6, true);
+            return false;
+        }
+        bool b1 = true;
+        GetBoolProperty((IRef*)props, 0x8e31d974u, &b1);
+        bool b2 = true;
+        GetBoolProperty((IRef*)props, 0x6a96f17u, &b2);
+        bool linkedOnly = !b1 && b2;
+        int parent = vec->mBegin[i].mParent;
+        if (!(parent >= 0 && parent < count) && linkedOnly) {
+            if (flags)
+                flags->set(6, true);
+            return false;
+        }
+        bool hasFlag = vec->mBegin[i].mFlag81 != 0;
+        int group = vec->mBegin[i].mGroupIndex;
+        if (group >= 0 && group < count) {
+            if (vec->mBegin[group].mGroupIndex != i) {
+                if (flags)
+                    flags->set(6, true);
+                return false;
+            }
+            int other = vec->mBegin[group].mParent;
+            if (other >= 0 && other < count && !hasFlag && other != vec->mBegin[i].mParent) {
+                EntryG4f* t = &vec->mBegin[other];
+                if (t->mGroupIndex != vec->mBegin[i].mParent) {
+                    if (flags)
+                        flags->set(6, true);
+                    return false;
+                }
+            }
+        }
+    }
+    if (flags)
+        flags->set(6, false);
+    return true;
 }
 
 // @ 0x004ed7f0
@@ -2686,10 +2986,31 @@ bool TestComplexity(cEditorModel_s004f_1350* model, ValidityBits_s004f_1350* val
 }
 
 // @ 0x004f1ff0
+// Sum over a model's entries of each entry's integer property 0x2166464, weighted 0.5 when the entry's
+// group index points inside the vector and 1.0 otherwise.
 float FUN_004f1ff0(int a)
 {
-    (void)a;
-    return 0.0f;
+    int value;
+    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
+    float acc = 0.0f;
+    int count;
+    int i;
+    value = 0;
+    i = 0;
+    count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    for (; i < count; i++) {
+        EntryG4f staged(vec->mBegin[i]);
+        PropListPtrG4f list(0);
+        GetPropMgrG4f()->GetList(staged.mKeyB, staged.mKeyA, &list);
+        if (list.mp) {
+            if (GetIntProp(list.mp, 0x2166464u, value)) {
+                int idx = vec->mBegin[i].mGroupIndex;
+                float scale = (idx >= 0 && idx < count) ? 0.5f : 1.0f;
+                acc = (float)value * scale + acc;
+            }
+        }
+    }
+    return acc;
 }
 
 // @ 0x004f21e0
@@ -2703,33 +3024,324 @@ bool FUN_004f21e0(int a, int b)
 }
 
 // @ 0x004f2210
-void FUN_004f2210(void* a, void* b, void* c)
+// Budget test for the model types that have one: bit 1 of *flags is set while the model's metric
+// (FUN_004f21e0) exceeds the type's budget property (0xb1b76a19) and cleared otherwise.
+bool FUN_004f2210(int a, Flags128* flags)
 {
-    (void)a; (void)b; (void)c;
+    int typeId = ((ModelG4f*)a)->mTypeId;
+    bool gated = false;
+    switch (typeId) {
+    case 0x1a4e0708: case 0xbc1041e6: case 0x99e92f05: case 0x8f963dcb: case 0x98e03c0d:
+    case 0x9ad7d4aa: case 0xc15695da: case 0xbdd15f3d: case 0xc0b74287: case 0xf670aa43:
+    case 0x449c040f: case 0x2a5147a9: case 0x1f2a25b6: case 0x2090a11b: case 0x441cd3e6:
+    case 0x72c49181: case 0x47c10953: case 0x4e3f7777: case 0x7d433fad:
+        gated = true;
+        break;
+    }
+    if (!gated) {
+        if (flags)
+            flags->set(1, false);
+        return true;
+    }
+    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
+    int value = 0;
+    PropListPtrG4f list(0);
+    GetPropMgrG4f()->GetList(RemapTypeIdG4f(typeId), g_15daa00, &list);
+    if (list.mp) {
+        PropListG4f* l = list.mp;
+        if (l) {
+            PropertyG4f* prop;
+            if (l->GetProp(0xb1b76a19u, &prop) && prop->mType == 9)
+                value = *prop->GetInt();
+        }
+    }
+    bool ok = FUN_004f21e0(a, value);
+    if (!ok) {
+        if (flags)
+            flags->set(1, true);
+        return false;
+    }
+    if (flags)
+        flags->set(1, false);
+    (void)vec;
+    return true;
 }
+
+bool TryGetUIntPropG4f(IRef* list, uint32_t id, uint32_t* out);   // 0x00410370
+bool GetFloatPropG4f(IRef* list, uint32_t id, float* out);        // 0x0040cf10
 
 // @ 0x004f2610
-void FUN_004f2610(void* a, void* b, void* c)
+// "Vehicle weight" test. The shipped function returns true straight away; the original test (the weighted sums of
+// the entries' three integer properties against the type's limits, bit 12 of *flags) follows as dead code.
+bool FUN_004f2610(int a, Flags128* flags)
 {
-    (void)a; (void)b; (void)c;
+    return true;
+
+    int typeId = ((ModelG4f*)a)->mTypeId;
+    bool gated = false;
+    switch (typeId) {
+    case 0x1f2a25b6: case 0xc0b74287: case 0x8f963dcb: case 0x9ad7d4aa: case 0xf670aa43:
+    case 0x1a4e0708: case 0x449c040f: case 0x2a5147a9: case 0x441cd3e6: case 0x7d433fad:
+        gated = true;
+        break;
+    }
+    if (!gated) {
+        if (flags)
+            flags->set(12, false);
+        return true;
+    }
+    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
+    float sumA = g_1485378;
+    float sumB = g_1485378;
+    float sumC = g_1485378;
+    int i = 0;
+    int count = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    for (; i < count; i++) {
+        EntryG4f* entry = &vec->mBegin[i];
+        PropListPtrG4f list(0);
+        GetPropMgrG4f()->GetList(entry->mKeyB, entry->mKeyA, list.ResetOut());
+        if (!list.mp) {
+            if (flags)
+                flags->set(12, true);
+            return false;
+        }
+        int idx = vec->mBegin[i].mGroupIndex;
+        float scale = (idx >= 0 && idx < count) ? g_1471064 : g_1485720;
+        uint32_t x;
+        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a71u, &x))
+            sumA = (float)(int)x * scale + sumA;
+        uint32_t y;
+        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a72u, &y))
+            sumB = (float)(int)y * scale + sumB;
+        uint32_t z;
+        if (TryGetUIntPropG4f((IRef*)list.mp, 0x11b78a70u, &z))
+            sumC = (float)(int)z * scale + sumC;
+    }
+    PropListPtrG4f limits(0);
+    if (GetPropMgrG4f()->GetListByKey(0xb6a5c63du, &limits)) {
+        float hi;
+        float total;
+        GetFloatPropG4f((IRef*)limits.mp, 0x55962f7u, &hi);
+        GetFloatPropG4f((IRef*)limits.mp, 0x5596301u, &total);
+        sumA = (sumA < g_1485378) ? g_1485378 : sumA;
+        sumA = (sumA > hi) ? hi : sumA;
+        sumB = (sumB < g_1485378) ? g_1485378 : sumB;
+        sumB = (sumB > hi) ? hi : sumB;
+        sumC = (sumC < g_1485378) ? g_1485378 : sumC;
+        sumC = (sumC > hi) ? hi : sumC;
+        if (sumA + sumB + sumC > total) {
+            if (flags)
+                flags->set(12, true);
+            return false;
+        }
+    }
+    if (flags)
+        flags->set(12, false);
+    return true;
 }
 
+// Geometry helpers of the limb-box builder (operators and members are out-of-line calls in retail).
+Vec3G4f operator-(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041db10
+Vec3G4f operator+(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041dc10
+Vec3G4f operator*(const Vec3G4f& a, const float& s);      // 0x0041dca0
+Mat3G4f operator*(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
+Vec3G4f SubVec3G4f(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041db10
+Vec3G4f AddVec3G4f(const Vec3G4f& a, const Vec3G4f& b);    // 0x0041dc10
+Vec3G4f ScaleVec3G4f(const Vec3G4f& a, const float& s);    // 0x0041dca0
+Mat3G4f MulMat3G4f(const Mat3G4f& a, const Mat3G4f& b);    // 0x0041de20
+float VectorLengthG4f(const Vec3G4f* v);                  // 0x0040ae50
+bool GetPropertyAsVector3G4f(IRef* list, uint32_t id, Vec3G4f* out);   // 0x006a1110
+struct TransformG4f {
+    uint16_t mFlags;                         // +0x00
+    uint16_t mModCount;                      // +0x02
+    Vec3G4f mTranslation;                    // +0x04
+    float mScale;                            // +0x10
+    Mat3G4f mRotation;                       // +0x14
+    TransformG4f();                          // 0x00409930
+    void SetTranslation(const Vec3G4f& v) { mTranslation = v; mFlags |= 4; mModCount++; }
+    void SetRotation(Mat3G4f m) { mRotation = m; mFlags |= 2; mModCount++; }
+    void SetScale(float s) { mScale = s; mModCount++; }
+};
+struct BBoxG4f {
+    Vec3G4f mMin;                            // +0x00
+    Vec3G4f mMax;                            // +0x0c
+    void Reset();                            // 0x00409c00
+    void Scale(float s);                     // 0x0044ad00
+    bool Intersects(const BBoxG4f& other) const;   // 0x00490330
+    void TransformBy(const TransformG4f& t);       // 0x00409dd0
+};
+struct LimbOwnerG4f {                        // the object at 0x00401010: +0x54 box from parts, +0x58 property list of a part
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20();
+    virtual void BoxFromParts(int instance, int group, const float* positions, int count, BBoxG4f* box, Vec3G4f* max);   // +0x54
+    virtual IRef* GetPartProps(int instance, int group);   // +0x58
+};
+LimbOwnerG4f* GetLimbOwnerG4f();             // 0x00401010
 // @ 0x004f2d40
-void FUN_004f2d40(void* a, void* b, void* c)
+// Builds the bounding box of one limb block: a capsule for a ball/socket skin joint, the fixed box of a vertebra,
+// or the box of its parts, then moves it by the block's transform.
+void FUN_004f2d40(EntryG4f* block, IRef* props, BBoxG4f* bbox, EntryG4f* child)
 {
-    (void)a; (void)b; (void)c;
+    bool hasBall = false;
+    GetBoolProperty(props, 0x4ff31eecu, &hasBall);
+    bool hasSocket = false;
+    GetBoolProperty(props, 0x6ff31f12u, &hasSocket);
+    bool isVertebra = false;
+    GetBoolProperty(props, 0xafff3a14u, &isVertebra);
+    bool useSkin = false;
+    GetBoolProperty(props, 0x9069c7c8u, &useSkin);
+    bool capsule = hasSocket && hasBall && useSkin;
+    if (capsule) {
+        Vec3G4f minOffset = gDefaultSocketOffset;
+        Vec3G4f maxOffset = gDefaultSocketOffset;
+        GetPropertyAsVector3G4f(props, 0x3061e2b3u, &minOffset);
+        GetPropertyAsVector3G4f(props, 0x3061e2b8u, &maxOffset);
+        float radius = (block->mBaseJointScale + child->mBaseJointScale) * g_1471064;
+        float boneLength = g_13eb1bc;
+        for (int i = 0; i < block->mNumHandles; i++) {
+            if (block->mHandleAnimations[i] == 0x9310d4c0u)
+                boneLength = block->mHandlePositions[i];
+        }
+        if (boneLength == g_13eb1bc)
+            boneLength = block->mHandlePositions[0];
+        Vec3G4f tip = AddVec3G4f(minOffset, ScaleVec3G4f(SubVec3G4f(maxOffset, minOffset), boneLength));
+        float length = VectorLengthG4f(&tip);
+        Vec3G4f* hi = &bbox->mMax;
+        float w = radius * g_13ec4cc;
+        bbox->mMin.x = -w;
+        bbox->mMin.y = -length;
+        bbox->mMin.z = -w;
+        hi->x = w;
+        hi->y = g_1485378;
+        hi->z = w;
+    } else if (isVertebra) {
+        Vec3G4f* hi = &bbox->mMax;
+        bbox->mMin.x = g_13ec4c8;
+        bbox->mMin.y = g_13ec4c4;
+        bbox->mMin.z = g_13ec484;
+        hi->x = g_13ec4c0;
+        hi->y = g_13ec4bc;
+        hi->z = g_144359c;
+    } else {
+        GetLimbOwnerG4f()->BoxFromParts(block->mKeyB, block->mKeyA, block->mHandlePositions, block->mNumHandles,
+                                        bbox, &bbox->mMax);
+    }
+    TransformG4f t;
+    t.SetTranslation(block->mPosition);
+    t.SetRotation(MulMat3G4f(block->mUserOrientation, block->mBaseOrientation));
+    t.SetScale(block->mScale);
+    bbox->TransformBy(t);
 }
 
 // @ 0x004f31c0
-void FUN_004f31c0(void* a, void* b, void* c)
+// "Intersecting end effectors" test. The shipped function returns true straight away (bit 19 cleared); the original
+// test follows it as dead code, which the compiler still emitted.
+bool FUN_004f31c0(ModelG4f* model, Flags128* flags)
 {
-    (void)a; (void)b; (void)c;
+    if (flags)
+        flags->set(19, false);
+    return true;
+
+    EntryVecG4f* vec = &model->mEntries;
+    int i = 0;
+    int n = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    for (; i < n; i++) {
+        IRef* props = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[i].mKeyB, vec->mBegin[i].mKeyA);
+        if (!props) {
+            if (flags)
+                flags->set(19, false);
+            return false;
+        }
+        bool grasper = false;
+        bool foot = false;
+        GetBoolProperty(props, 0x4a33896u, &foot);
+        GetBoolProperty(props, 0x4a3386du, &grasper);
+        if (grasper || foot) {
+            BBoxG4f bb1;
+            bb1.Reset();
+            BBoxG4f bb2;
+            bb2.Reset();
+            uint32_t mirror = (uint32_t)vec->mBegin[i].mGroupIndex;
+            if (mirror < (uint32_t)n) {
+                IRef* props2 = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[mirror].mKeyB, vec->mBegin[mirror].mKeyA);
+                if (!props2) {
+                    if (flags)
+                        flags->set(19, false);
+                    return false;
+                }
+                FUN_004f2d40(&vec->mBegin[mirror], props2, &bb2, 0);
+                FUN_004f2d40(&vec->mBegin[i], props, &bb1, 0);
+                bb1.Scale(g_13f108c);
+                bb2.Scale(g_13f108c);
+                if (bb2.Intersects(bb1)) {
+                    if (flags)
+                        flags->set(19, true);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x004f3650
-void FUN_004f3650(void* a, void* b, void* c)
+// "Floating parts" test. The shipped function returns true straight away (bit 13 cleared); the original test
+// follows it as dead code, which the compiler still emitted.
+bool FUN_004f3650(ModelG4f* model, Flags128* flags)
 {
-    (void)a; (void)b; (void)c;
+    if (flags)
+        flags->set(13, false);
+    return true;
+
+    EntryVecG4f* vec = &model->mEntries;
+    int i = 0;
+    int n = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    for (; i < n; i++) {
+        IRef* props = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[i].mKeyB, vec->mBegin[i].mKeyA);
+        if (!props) {
+            if (flags)
+                flags->set(13, false);
+            return false;
+        }
+        bool canBeParentless = true;
+        GetBoolProperty(props, 0x8e31d974u, &canBeParentless);
+        if (!canBeParentless) {
+            BBoxG4f bb1;
+            bb1.Reset();
+            BBoxG4f bb2;
+            bb2.Reset();
+            uint32_t parent = (uint32_t)vec->mBegin[i].mParent;
+            if (parent < (uint32_t)n) {
+                IRef* props2 = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[parent].mKeyB, vec->mBegin[parent].mKeyA);
+                if (!props2) {
+                    if (flags)
+                        flags->set(13, false);
+                    return false;
+                }
+                FUN_004f2d40(&vec->mBegin[parent], props2, &bb2, &vec->mBegin[i]);
+                int child = -1;
+                for (int j = 0; j < n; j++) {
+                    if (vec->mBegin[j].mParent == i) {
+                        child = j;
+                        break;
+                    }
+                }
+                EntryG4f* childBlock = (child != -1) ? &vec->mBegin[child] : 0;
+                FUN_004f2d40(&vec->mBegin[i], props, &bb1, childBlock);
+                bb1.Scale(g_13f108c);
+                bb2.Scale(g_13f108c);
+                if (!bb2.Intersects(bb1)) {
+                    if (flags)
+                        flags->set(13, true);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
 }
 
 // 0x004f3b40 (byte-exact lifted version: match/slices/s004f3b40/s004f3b40.cpp)
@@ -2768,11 +3380,33 @@ int FUN_004f3c40(int i)
     return g_150c920[i].a;
 }
 
+struct RefObj_3c50 { virtual void _v0(); virtual void Release(); };
+struct ResMgr3c50 {
+    virtual void _v0(); virtual void _v1(); virtual void _v2();
+    virtual bool Find(int a, RefObj_3c50** out, int, int, int, int);
+};
+struct Model3c50 {
+    Bits128 CalcValidity(Bits128 v, int b);   // 0x004bac30
+};
+struct Handle3c50 {
+    RefObj_3c50* mp;
+    Handle3c50() : mp(0) {}
+    ~Handle3c50() { if (mp) mp->Release(); }
+    void Reset() { if (mp) { RefObj_3c50* t = mp; mp = 0; t->Release(); } }
+};
+ResMgr3c50* GetManager3c50();   // 0x0067dcd0
+bool FUN_004f3d60(Bits128 a, Bits128 b);
 // @ 0x004f3c50
+// Resolves the resource named by `a` and reports whether the 128-bit mask (b..e, one by-value Bits128 in retail;
+// the symbols/ row is stale: ?FUN_004f3c50@@YA_NHUBits128@@@Z) has no bit in common with the model's own mask.
 bool FUN_004f3c50(int a, int b, int c, int d, int e)
 {
-    (void)a; (void)b; (void)c; (void)d; (void)e;
-    return false;
+    ResMgr3c50* man = GetManager3c50();
+    Handle3c50 handle;
+    if (!(man != 0 && (handle.Reset(), man->Find(a, &handle.mp, 0, 0, 0, 0))))
+        return false;
+    Model3c50* m = (Model3c50*)handle.mp;
+    return FUN_004f3d60(m->CalcValidity(*(Bits128*)&b, 1), *(Bits128*)&b);
 }
 
 // @ 0x004f3d60

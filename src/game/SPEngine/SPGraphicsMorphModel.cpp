@@ -439,10 +439,14 @@ extern "C" {
   int __cdecl FindEltArrayIndex(void* self, int a, int b, int c, int d);// 0x0071ddc0
   void __cdecl PushShaderDataNull(void);                                // 0x00777bf0
   void __cdecl PopShaderData(void);                                     // 0x00777c10
-  void __cdecl ShaderDataStatePush(void* p);                            // 0x007789d0
-  void __cdecl SetActiveVertexDescriptor(void* p);                      // 0x011f2bc0
-  void __cdecl SetActiveIndexBuffer(void* p);                           // 0x011f9710
-  void __cdecl SetShaderData(void* p);
+  void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
+  void __fastcall SetActiveVertexDescriptor(void* p);                     // 0x011f2bc0
+  void __fastcall SetActiveIndexBuffer(void* p);                          // 0x011f9710
+  void __cdecl SetShaderData(void* p);                                  // 0x00777b50
+  void __fastcall CompiledState_Dispatch(void* state);                  // 0x011ee580
+  bool __cdecl VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
+  extern void* g_16f65a0;      // 0x016f65a0 (the active vertex descriptor)
+  extern uint32_t g_16f9110;   // 0x016f9110 (dirty-state flags)
   void* __cdecl LowerBoundPair(void* first, void* last, void* key, unsigned char hint); // 0x00b41ea0
   void __cdecl MorphObj70_Ctor(void* p);                                // 0x00759c80
 }
@@ -747,6 +751,9 @@ void __cdecl FillElem50Range(Elem50* first, Elem50* last, Elem50* value)
   }
 }
 
+struct FloatVecRaw {
+    void DoInsertValues(float* pos, unsigned n, const float* value);   // 0x004b0a10
+};
 // @ 0x00758fc0
 bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
 {
@@ -776,6 +783,12 @@ bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
           break;
         }
       }
+    }
+    // the inlined SpVector<float>::resize(n): grow with 0.0f, or erase the tail
+    if ((unsigned)n > (unsigned)have) {
+      float zero = 0.0f;
+      ((FloatVecRaw*)dst)->DoInsertValues((float*)dst->mEnd, n - have, &zero);
+    } else {
       volatile unsigned zero = 0;
       memcpy(dst->mBegin + n, dst->mEnd, zero);
       int bytes = (int)((char*)dst->mEnd - (char*)(dst->mBegin + n));
@@ -914,14 +927,18 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
     PushShaderDataNull();
     if (matEntry != 0) {
       SetShaderData(matEntry->mpData);
-      SetActiveVertexDescriptor(matEntry->mpData);
+      CompiledState_Dispatch(matEntry->mpData);
     }
     if (matVal != 0)
       ShaderDataStatePush(matVal);
     if (shaderData != 0)
       ShaderDataStatePush(shaderData);
-    if (vertDesc != 0)
+    if (vertDesc != 0) {
+      if (g_16f65a0 == 0 || !VertexDescriptor_AreEqual(g_16f65a0, vertDesc))
+        g_16f9110 |= 0x100000;
+      g_16f65a0 = vertDesc;
       SetActiveVertexDescriptor(vertDesc);
+    }
     if (indexBuf != 0)
       SetActiveIndexBuffer(indexBuf);
     PopShaderData();

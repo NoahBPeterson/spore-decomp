@@ -866,11 +866,18 @@ int init(hkPoolMemory* memoryManager, hkThreadMemoryImpl* threadMemory, hkErrorR
 namespace EA {
 namespace XHTML {
 namespace Resource {
+}
+}
+}
+struct ResourceProvider;
+namespace EA {
+namespace XHTML {
+namespace Resource {
 class IProtocolHandler { public:
     virtual ~IProtocolHandler() {}
     int mRefCount;   // +0x4
-    int mUnknown8;   // +0x8
-    IProtocolHandler() : mRefCount(0), mUnknown8(0) {}
+    ResourceProvider* mpProvider;   // +0x8
+    IProtocolHandler() : mRefCount(0), mpProvider(0) {}
 };
 }
 }
@@ -934,11 +941,62 @@ public:
     eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> mExtensionMap;   // +0xc
     PathString mBasePath;                                              // +0x2c
 };
+struct HashNode_s0083_6bd0 {
+    uint32_t mKey;   // +0x00
+    int      mValue; // +0x04
+};
+struct HandleTable_s0083_6bd0 {
+    void*      mp00;         // +0x00
+    HashNode_s0083_6bd0** mppBuckets;   // +0x04
+    uint32_t   mBucketCount; // +0x08
+    void find(HashNode_s0083_6bd0** out, const uint32_t* key);   // 0x00645ed0 (hashtable<uint, pair<const uint, TextStyleEx*>>::find)
+};
+struct ResourceKey_s0083_6bd0 {
+    uint32_t mType;    // +0x00
+    uint32_t mHandle;  // +0x04  resolved record handle (hashtable key)
+    uint32_t mExtra;   // +0x08
+};
+struct ResourceRequest_s0083_6bd0 {
+    char mPad00[0x0c];
+    const wchar_t* mPath;               // +0x0c
+    void SetProperty(int value);        // 0x00a355e0
+    void SetStream(int stream);         // 0x00836480
+};
+struct ResourceProvider {
+    void Dispatch(ResourceRequest_s0083_6bd0* req, int code);   // 0x008ffb40 (ResourceProvider::FinishRequest)
+};
+// The resource object returned by GetUTFResource(); Lookup lives at vtable +0x78.
+struct UTFResource_s0083_6bd0 {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+    PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    virtual bool Lookup(ResourceKey_s0083_6bd0* key, const wchar_t* name, int a, int b);
+};
+UTFResource_s0083_6bd0* __cdecl GetUTFResource();                                    // 0x008de1a0
+bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);               // 0x008de0c0
+int  __cdecl OpenRecordAsStream(int type, ResourceKey_s0083_6bd0* key, int* stream); // 0x00808660
+void __cdecl CloseStream(int record);                                                // 0x006861d0
+extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
+extern "C" int            g_utfresPrefixLen; // 0x0164f730  == 7
+// eastl::fixed_string<wchar_t, 32>: retail calls its constructor and destructor out of line
+struct FixedString32_s0083_6bd0 {
+    wchar_t* mBegin;        // +0x00
+    wchar_t* mEnd;          // +0x04
+    wchar_t* mCapacity;     // +0x08
+    int      mAllocator;    // +0x0c
+    wchar_t* mBuffer;       // +0x10
+    wchar_t  mData[32];
+    FixedString32_s0083_6bd0(const wchar_t* s);                     // 0x006743f0
+    ~FixedString32_s0083_6bd0();                                    // 0x0057cb80
+    void MakeLower();                                               // 0x005e8e80
+    unsigned FindStr(const wchar_t* s, unsigned pos);               // 0x00608340
+};
 class cSPUIXHTMLUTFResourceHandler : public EA::XHTML::Resource::IProtocolHandler {
 public:
     virtual ~cSPUIXHTMLUTFResourceHandler() {}
     virtual const wchar_t* GetProtocolName(int index);
-    eastl::hashtable_s005d_61b0<const wchar_t*, const wchar_t*> mExtensionMap;   // +0xc
+    HandleTable_s0083_6bd0 mTable;   // +0xc
+    int ResolveHandle(const wchar_t* key);   // 0x00836740
+    bool ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused);   // 0x00836bd0
 };
 struct cXHTMLLocalizedStrings {
     virtual ~cXHTMLLocalizedStrings();
@@ -1317,5 +1375,49 @@ cXHTMLLocalizedStrings::~cXHTMLLocalizedStrings()
 {}
 
 // @ 0x00836bd0
-int FUN_00836bd0(int p1, int p2)
-{ (void)p1; (void)p2; return 0; }
+bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused)
+{
+    (void)unused;
+    if (!mpProvider)
+        return false;
+    if (!GetUTFResource())
+        return false;
+
+    HandleTable_s0083_6bd0* table = &mTable;
+    FixedString32_s0083_6bd0 name(req->mPath);
+    name.MakeLower();
+
+    ResourceKey_s0083_6bd0 key;
+    key.mType = 0;
+    key.mHandle = 0;
+    key.mExtra = 0;
+
+    unsigned found = name.FindStr(g_utfresPrefix, 0);
+    const wchar_t* handleKey = name.mBegin + g_utfresPrefixLen;
+
+    UTFResource_s0083_6bd0* res = GetUTFResource();
+    bool ok = res->Lookup(&key, handleKey, 0, 0);
+    if (!ok)
+        ok = ReadKey(handleKey, &key);
+    int resolved = ResolveHandle(handleKey);
+    if (resolved)
+        key.mHandle = (uint32_t)resolved;
+
+    if (ok && found != 0xffffffffu) {
+        HashNode_s0083_6bd0* iter = 0;
+        table->find(&iter, &key.mHandle);
+        if (iter != table->mppBuckets[table->mBucketCount]) {
+            req->SetProperty(iter->mValue);
+            int stream = 0;
+            int record = OpenRecordAsStream(1, &key, &stream);
+            if (record != -1) {
+                req->SetStream(stream);
+                mpProvider->Dispatch(req, 2);
+                CloseStream(record);
+                return true;
+            }
+        }
+    }
+    mpProvider->Dispatch(req, 3);
+    return false;
+}

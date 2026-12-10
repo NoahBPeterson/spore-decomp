@@ -98,7 +98,7 @@ struct cGameNounManager {
     void* mpVTable;                                         // +0x00
     uint8_t mPad004[0x34];                                  // +0x04 .. +0x37
     void* GetGameDataVector(void* pA, void* pB, void* pC, void* pD, void* pE);   // 0x00b21340
-    void  RemoveNoun();                                     // 0x00b225d0
+    void  RemoveNoun(cNoun* pNoun);                         // 0x00b225d0
     void* CreateNoun(uint32_t nType);                       // 0x00b22640
 };
 struct cParser;
@@ -205,14 +205,15 @@ struct cCameraCtl {
     virtual void  v038();                                   // +0x38
 
     void  GetForward(cVec3* pForward);                      // 0x00b13a10
-    void  BlendTo(const void* pBlend, int32_t nFlag);       // 0x00b12dd0
+    void  BlendTo(const cVec3* pPosition, const cVec4* pOrientation, int32_t nFlag);   // 0x00b12dd0
     void  LookAt(float x, float y, float z);                // 0x00b10760
 };
-struct cPlanetModel {
-    static cPlanetModel* FromVector(void* pOut, const void* pDir);   // 0x00b3d350
-    void* BuildSurfaceOrientation();                        // 0x00b7f190
-    void* DirectionToSurfacePosition();                     // 0x00b815a0
+namespace SP {
+struct cPlanetModel_s00d1_4a60 {
+    void* BuildSurfaceOrientation(void* pOut, const void* pDir);         // 0x00b7f190
+    void* DirectionToSurfacePosition(void* pOut, const void* pDir);      // 0x00b815a0
 };
+}
 struct cTypeEntry {
     const char* mpName;                                     // +0x00
     void*       mpValue;                                    // +0x04
@@ -221,7 +222,7 @@ void  __cdecl operator_delete_array(void* pBlock);          // 0x00f47380
 void* __cdecl FNVHash(const char* pText, uint32_t nHash, int32_t nSome);   // 0x00932e80
 extern "C" __declspec(dllimport) int __cdecl ascii_stricmp(const char* pA, const char* pB);  // msvcr90!_stricmp
 extern "C" __declspec(dllimport) float __cdecl sqrtf(float fValue);   // msvcr90!sqrtf
-cGameNounManager* __stdcall SP_NounManager(cNoun* pNoun);   // 0x00b3d300 (noun-taking form)
+SP::cPlanetModel_s00d1_4a60* __cdecl SP_PlanetModel();                     // 0x00b3d350
 cGameNounManager* __cdecl SP_GetNounManager();              // 0x00b3d300 (global form)
 cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 extern cTypeEntry gTypeTable[];                             // 0x015825e8
@@ -285,13 +286,10 @@ void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
 
     cVec3 vBuffer;
     cVec3 vPosition = *(cVec3*)mpParser->v0a8(&vBuffer, pArgs[0]);
-    (void)vPosition;
 
     cVec4 vOrientation;
-    cVec4* pOrientation = (cVec4*)mpParser->v0ac(&vOrientation, pArgs[1]);
-    float fBlend[4] = { pOrientation->x, pOrientation->y,
-                        pOrientation->z, pOrientation->w };
-    pCamera->BlendTo(fBlend, 1);
+    cVec4 vBlend = *(cVec4*)mpParser->v0ac(&vOrientation, pArgs[1]);
+    pCamera->BlendTo(&vPosition, &vBlend, 1);
 
     cVec3 vLookAt = *(cVec3*)mpParser->v0a8(&vBuffer, pArgs[2]);
     pCamera->LookAt(vLookAt.x, vLookAt.y, vLookAt.z);
@@ -313,7 +311,7 @@ void* cCommandGameplayMarker::ParseTypeEnum(const char* pName)
 void cCommandGameplayMarker::OnEndParse(bool bCommit)
 {
     if (bCommit)
-        SP_NounManager(mpGameplayMarker)->RemoveNoun();
+        SP_GetNounManager()->RemoveNoun(mpGameplayMarker);
 
     if (cNoun* pOld = mpGameplayMarker) {
         mpGameplayMarker = 0;
@@ -451,8 +449,7 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
         mBeta > 0.0f && mBeta < 1.52587890625e-05f) {
         pMarker->mSpatial.SetPosition(&mAlphaVector);
         cVec3 vSurface;
-        cPlanetModel* pModel = cPlanetModel::FromVector(&vSurface, &mAlphaVector);
-        pMarker->mSpatial.SetOrientation(pModel->BuildSurfaceOrientation());
+        pMarker->mSpatial.SetOrientation(SP_PlanetModel()->BuildSurfaceOrientation(&vSurface, &mAlphaVector));
         return;
     }
 
@@ -485,13 +482,11 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
                   mBeta * vBeta.z;
 
     cVec3 vSurface;
-    cPlanetModel* pModel = cPlanetModel::FromVector(&vSurface, &vPosition);
-    pMarker->mSpatial.SetPosition(pModel->DirectionToSurfacePosition());
+    pMarker->mSpatial.SetPosition(SP_PlanetModel()->DirectionToSurfacePosition(&vSurface, &vPosition));
 
     cVec3 vOrientation;
-    cPlanetModel* pOrientModel =
-        cPlanetModel::FromVector(&vOrientation, pMarker->mSpatial.GetPosition());
-    pMarker->mSpatial.SetOrientation(pOrientModel->BuildSurfaceOrientation());
+    pMarker->mSpatial.SetOrientation(
+        SP_PlanetModel()->BuildSurfaceOrientation(&vOrientation, pMarker->mSpatial.GetPosition()));
 }
 
 // @ 0x00d14e50

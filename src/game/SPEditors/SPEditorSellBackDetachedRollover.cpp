@@ -157,17 +157,85 @@ bool cDetachedRollover::IsWinVisible()
   return false;
 }
 
+// The text control FUN_005994b0 returns for a window: only its slot at +0x1c (one bool) is used here.
+class cSellBackTextControl {
+ public:
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06();
+  virtual void SetShown(bool shown);     // +0x1c
+};
+cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0 (cdecl)
+void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
+
+extern const float kFive;     // 0x01486110  5.0f
+extern const float kSeven;    // 0x013f8698  7.0f
+
 // @ 0x005cc120
-void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * a, int b, bool a3)
+void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price, bool bVisible)
 {
-    int a_v = (int)a;
-  (void)a_v;
-  (void)b;
+  mCurrentPrice = price;
+  if (mNeedToInit)
+    Init(mCurrencyChar);
+  if (!mWinRoot || !mWinBackgroundNoFunds || !mWinBackgroundStandard || !mWinPrice || !mWinPriceShadow ||
+      !mWinText || !mWinTextShadow)
+    return;
+
+  mWinText->SetText(text);
+  mWinTextShadow->SetText(text);
+  FUN_005994b0(mWinText)->SetShown(true);
+  FUN_005994b0(mWinTextShadow)->SetShown(true);
+
+  wchar_t sym[2];
+  sym[0] = mCurrencyChar;
+  sym[1] = 0;
+  wchar_t buf[40];
+  SetMoneyString((double)mCurrentPrice, buf, 0x28, L"%-F%-p", sym);
+  mWinPrice->SetText(buf);
+  mWinPriceShadow->SetText(buf);
+  FUN_005994b0(mWinPrice)->SetShown(true);
+  FUN_005994b0(mWinPriceShadow)->SetShown(true);
+
+  float textBottom = mWinText->GetPhysicalArea().mBottom;
+  float priceBottom = mWinPrice->GetPhysicalArea().mBottom;
+  const float* pick = &textBottom;
+  if (priceBottom > textBottom)
+    pick = &priceBottom;
+  float h = *pick;
+
+  float textRight = mWinText->GetArea().mRight;
+  mWinPrice->SetPosition(textRight + kFive, kFive);
+  mWinPriceShadow->SetPosition(textRight + kSeven, kSeven);
+
+  const EA::RectT<float>& rootArea = mWinRoot->GetArea();
+  float rootL = rootArea.mLeft;
+  float rootT = rootArea.mTop;
+  const EA::RectT<float>& stdArea = mWinBackgroundStandard->GetArea();
+  float stdL = stdArea.mLeft;
+  float stdT = stdArea.mTop;
+  float right = mWinPrice->GetArea().mRight + kSeven;
+  float bottom = stdT + h + kFive;
+
+  EA::RectT<float> rectStd = {stdL, stdT, right, bottom};
+  mWinBackgroundStandard->SetArea(rectStd);
+  rectStd.mLeft = stdL; rectStd.mTop = stdT; rectStd.mRight = right; rectStd.mBottom = bottom;
+  mWinBackgroundNoFunds->SetArea(rectStd);
+  EA::RectT<float> rectRoot = {rootL, rootT, right, rootT + h + kFive};
+  mWinRoot->SetArea(rectRoot);
+
+  mWinPrice->SetShadeColor(bVisible ? 0xffffffff : 0xffff0000);
+  mWinBackgroundStandard->SetFlag(1, bVisible);
+  mWinBackgroundNoFunds->SetFlag(1, !bVisible);
+  mWinText->Invalidate();
+  mWinTextShadow->Invalidate();
+  mWinPrice->Invalidate();
+  mWinPriceShadow->Invalidate();
+  mWinRoot->SetFlag(1, true);
 }
 
 // @ 0x005cc520
-void cSellBackRolloverCtor(void* a)
+SP::cSPEditorSellBackRollover::cSPEditorSellBackRollover()
+: mWinRoot(0), mWinBackgroundStandard(0), mWinBackgroundNoFunds(0), mWinPrice(0), mWinPriceShadow(0), mWinText(0),
+  mWinTextShadow(0), mCurrencyChar(0), mNeedToInit(true), mCurrentPrice(0)
 {
-  (void)a;
+  SetResourceKey(L"RolloverEditorSellBack", 0x40464100);
 }
-

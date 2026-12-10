@@ -1,0 +1,1 @@
+00bf6d80 12 regalloc: same calls and branches; retail keeps the queried pointer in esi and in the argument slot, ours uses ecx/edx (behaviour same)

@@ -1421,6 +1421,7 @@ struct AtomEntry {  // 0x118 bytes
   uint32_t pad1[(0xb8 - 0x38) / 4];
   const char* mURL;  // +0xb8
   uint32_t pad2[(0x118 - 0xbc) / 4];
+  void Destruct();  // 0x00546f80
 };
 }
 }
@@ -2006,6 +2007,14 @@ struct RefPtr_s0061_96c0 {
     p = v;
     if (old) old->Release();
   }
+  void Set(T* v) {  // intrusive-pointer assignment: nothing happens when the pointer is unchanged
+    T* old = p;
+    if (v != old) {
+      if (v) v->AddRef();
+      p = v;
+      if (old) old->Release();
+    }
+  }
   RefPtr_s0061_96c0* Reset() {  // 0x00c463d0: release and zero, return this (used as an out-parameter)
     T* o = p;
     if (o) {
@@ -2078,6 +2087,7 @@ class HTTPRequest_s0061_96c0 {
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
                                     struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
+  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, struct HTTPRequestRef* out);  // 0x00944450 (cdecl)
 };
 }
 }
@@ -2210,7 +2220,7 @@ class cITransaction_s0061_96c0 : public EA::RefCountVTemplate_s0061_96c0<int> {
 }
 namespace SP {
 namespace Pollen {
-extern const void* const kResponseCallbacks;  // 0x015206f0
+extern const void* kResponseCallbacks[];  // 0x015206f0 (the callback table: its address is stored, not its contents)
 }
 }
 namespace SP {
@@ -2507,16 +2517,6 @@ class cHandshakeTransaction_s0061_a650 : public cITransaction_s0061_a650 {
 };
 }
 }
-namespace SP {
-namespace Pollen {
-bool AssetFeedGetRequest(void** ppRequest);
-}
-}
-namespace SP {
-namespace Pollen {
-bool UserMatchGetRequest(void** ppRequest);
-}
-}
 // ---- items of slice s0061a650 end
 
 // ---- items of slice s0061b3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2608,7 +2608,11 @@ struct Vec70S {  // 0x14-byte eastl::vector<T, sp_allocator> header
 }
 namespace SP {
 namespace Pollen {
-long ByteVectorAllocate(unsigned int n, const void* src, unsigned int nbytes);  // 0x005968b0
+struct U64VecHeader {  // fixed_vector_u64: begin/end/capacity pointers
+  char* mpBegin; char* mpEnd; char* mpCapacity;
+  char* DoRealloc_005968b0(unsigned int n, const char* first, const char* last);  // 0x005968b0
+  U64VecHeader& Assign(const U64VecHeader& x);  // 0x0061c070
+};
 }
 }
 namespace SP {
@@ -2904,6 +2908,7 @@ struct FixedPtrVector_s0061_c350 {
   void* mBuffer[40];
   FixedPtrVector_s0061_c350() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 40), mOverflow(0) {}
   FixedPtrVector_s0061_c350& operator=(const FixedPtrVector_s0061_c350& x);  // 0x0061c070
+  uint64_t* DoRealloc(unsigned int n, const uint64_t* pFirst, const uint64_t* pLast);  // 0x005968b0 (fixed_vector_u64::DoRealloc)
 };
 }
 }
@@ -3187,12 +3192,14 @@ struct VariantMapVec {   // fixed vector<EA::Variant,N> on the stack (0x18-byte 
 }
 namespace SP {
 namespace Pollen {
-struct Variant { Variant& operator=(const Variant& o); };              // 0x542b80
+struct Variant {
+  Variant& operator=(const Variant& o);  // 0x542b80
+  void Destruct_0093db80(bool bFlag);    // 0x0093db80 (EA::Variant::Destruct)
+};
 }
 }
 namespace SP {
 namespace Pollen {
-void VariantDestruct(void* v, int flag);                               // EA::Variant::Destruct 0x93db80, thiscall
 }
 }
 namespace SP {
@@ -3287,6 +3294,24 @@ void RemoveFeedFromAll(void* a, void* b);                              // 0x6175
 }
 namespace SP {
 namespace Pollen {
+struct FeedDocRef_s0061_d240 {
+  AtomDocument* mp;
+  FeedDocRef_s0061_d240(AtomDocument* p) : mp(p) {}
+  ~FeedDocRef_s0061_d240() { if (mp) mp->Release(); }
+};
+struct AtomEntryVec_s0061_d240 {
+  AtomEntry* mpBegin;
+  AtomEntry* mpEnd;
+  AtomEntry* mpCapacity;
+  AtomEntryVec_s0061_d240() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  static void DestroyRange(AtomEntry* first, AtomEntry* last) {
+    for (; first < last; ++first) first->Destruct();
+  }
+  ~AtomEntryVec_s0061_d240() {
+    DestroyRange(mpBegin, mpEnd);
+    if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+  }
+};
 class cFeedStateTransaction : public cITransaction_s0061_c350 {
  public:
   string8_s0061_c350 mS8;            // +0x08
@@ -3294,9 +3319,10 @@ class cFeedStateTransaction : public cITransaction_s0061_c350 {
   string16_s0061_c350 mS1c;          // +0x1c
   string16_s0061_c350 mS2c;          // +0x2c
   uint32_t pad3c;
-  uint32_t m40, m44, m48, m4c;
+  uint32_t m40, m44, m48;
+  FeedDocRef_s0061_d240 m4c;         // +0x4c
   string8_s0061_c350 mS50;           // +0x50
-  uint32_t mV60, mV64, mV68;
+  AtomEntryVec_s0061_d240 mEntries;  // +0x60
   uint32_t pad6c, pad70;
   uint8_t m74;
   string16_s0061_c350 mS78;          // +0x78
@@ -3352,16 +3378,34 @@ int SubHelper(int a, int b, int c, int d);  // 0x0093abd0
 }
 namespace SP {
 namespace Pollen {
+struct FDIter_s0061_d240 {
+  FeedDescription_s0061_c350* mp;
+  FDIter_s0061_d240(FeedDescription_s0061_c350* p) : mp(p) {}
+  FDIter_s0061_d240(const FDIter_s0061_d240& x) : mp(x.mp) {}
+};
+struct FDVecIter_s0061_d240 {
+  FeedDescription_s0061_c350* mpBegin;
+  FeedDescription_s0061_c350* mpEnd;
+  FeedDescription_s0061_c350* mpCapacity;
+  void AssignBackward(FDIter_s0061_d240 last, FDIter_s0061_d240 first, int tag);  // 0x0061c610
+  void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int tag);  // 0x0061c760
+};
 class cHandshakeTransaction_s0061_d240 : public cITransaction_s0061_d240 {
  public:
-  uint8_t pad[0x70 - 0x8];
+  FDVecIter_s0061_d240* mpFeedsA;      // +0x08
+  FDVecIter_s0061_d240* mpFeedsB;      // +0x0c
+  FDVecIter_s0061_d240* mpFeedsC;      // +0x10
+  FeedDescription_s0061_c350* mpA14;   // +0x14
+  FeedDescription_s0061_c350* mpA18;   // +0x18
+  uint8_t pad1c[0x28 - 0x1c];
+  FeedDescription_s0061_c350* mpB28;   // +0x28
+  FeedDescription_s0061_c350* mpB2c;   // +0x2c
+  uint8_t pad30[0x3c - 0x30];
+  FeedDescription_s0061_c350* mpC3c;   // +0x3c
+  FeedDescription_s0061_c350* mpC40;   // +0x40
+  uint8_t pad44[0x70 - 0x44];
   bool HandleResult(int code, void* result, void* queue);
 };
-}
-}
-namespace SP {
-namespace Pollen {
-void* AssetHelper288(void* self, void* a);
 }
 }
 namespace SP {
@@ -4481,7 +4525,8 @@ string8N::string8N(const string8N& x)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x00618b90
+// @ 0x00618b90 ??_GcMsgString8@Pollen@SP@@UAEPAXI@Z
+// (retail's function at this address is the scalar deleting destructor: it takes the delete flag and pops 4)
 namespace SP { namespace Pollen {
 cMsgString8::~cMsgString8()
 {}
@@ -4850,7 +4895,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
         EA::RefPtr_s0061_96c0<cServerResponse_s0061_96c0> respPtr(resp);
         resp->Open();
         request.p->mpHandler.assign(resp ? &resp->mHandler : 0);
-        request.p->mpCallbacks = kResponseCallbacks;
+        request.p->mpCallbacks = (const void*)kResponseCallbacks;
         *ppRequest = request.p;
         return true;
       }
@@ -4862,11 +4907,36 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
 }}  // namespace SP::Pollen
 
 // @ 0x0061a650
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
+extern "C" void* __cdecl FUN_005f9450(void* str, const char* fmt, ...);   // 0x005f9450 (eastl::string::append_sprintf)
 namespace SP { namespace Pollen {
-bool AssetFeedGetRequest(void** ppRequest)
+// the in-memory stream a GET request writes its response body into
+struct MemoryStream_s0061_a650 {
+  MemoryStream_s0061_a650* Construct();  // 0x0093c430
+};
+// asks the server for the feed of one asset: the asset id goes into the request URL
+class cAssetFeedGetTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
+ public:
+  uint32_t mPad08[3];
+  cAssetMetadata_s0061_96c0* mpAssetMetadata;  // +0x14
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061a650
+};
+bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)ppRequest;
-  return false;
+  string8_s0061_96c0 url;
+  MapLookup(0x68cb17d, &url);
+  FUN_005f9450(&url, "%lld", *mpAssetMetadata->GetAssetID());
+  EA::Internet::HTTPRequestRef request;
+  if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, request.Reset())) return false;
+  void* const pResponseMem = FUN_00f473a0(0x60, "Pollinator", 0, 0, 0, 0);
+  cServerResponse_s0061_96c0* const pResponse = pResponseMem ? ::new (pResponseMem) cServerResponse_s0061_96c0 : 0;
+  EA::RefPtr_s0061_96c0<cServerResponse_s0061_96c0> responsePtr(pResponse);
+  pResponse->Open();
+  request.p->mpHandler.Set(pResponse ? &pResponse->mHandler : 0);
+  request.p->mpCallbacks = (const void*)kResponseCallbacks;
+  request.AddRef();
+  *ppRequest = request.p;
+  return true;
 }
 }}  // namespace SP::Pollen
 
@@ -4915,10 +4985,25 @@ bool cUserMatchTransaction_s0061_a650::ConstructRequest(void** ppRequest)
 
 // @ 0x0061abf0
 namespace SP { namespace Pollen {
-bool UserMatchGetRequest(void** ppRequest)
+// asks the server about one user: the user id goes into the request URL
+class cUserLookupTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
+ public:
+  uint64_t mUserID;  // +0x8
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061abf0
+};
+bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)ppRequest;
-  return false;
+  string8_s0061_96c0 url;
+  MapLookup(0x5efa12b, &url);
+  FUN_005f9450(&url, "%llu", mUserID);
+  void* const pMemory = FUN_00f473a0(8, "Pollinator", 0, 0, 0, 0);
+  MemoryStream_s0061_a650* const pStream = pMemory ? ((MemoryStream_s0061_a650*)pMemory)->Construct() : 0;
+  EA::Internet::HTTPRequestRef request;
+  if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.Reset())) return false;
+  request.p->mpCallbacks = (const void*)kResponseCallbacks;
+  request.AddRef();
+  *ppRequest = request.p;
+  return true;
 }
 }}  // namespace SP::Pollen
 
@@ -5120,33 +5205,35 @@ void FixedString8::set_capacity(unsigned int n)
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061c070
+// @ 0x0061c070 ??4FixedPtrVector_s0061_c350@Pollen@SP@@QAEAAU012@ABU012@@Z
 namespace SP { namespace Pollen {
-void* VectorAssign(void* self, void* x)
+// A fixed vector of 64-bit values (the pointer members are typed void** above): assign from another one.
+FixedPtrVector_s0061_c350& FixedPtrVector_s0061_c350::operator=(const FixedPtrVector_s0061_c350& x)
 {
-  if (x == self) return self;
-  char** s = (char**)self;
-  char** o = (char**)x;
-  unsigned int n = (unsigned int)(o[1] - o[0]) >> 3;
-  if ((unsigned int)(s[2] - s[0]) >> 3 < n) {
-    char* p = (char*)ByteVectorAllocate(n, o[0], (unsigned int)(o[1] - o[0]));
-    if (s[0] && *((int*)s[0] - 1) != 0) EASTL_allocator_deallocate(s[0]);
-    s[0] = p;
-    s[2] = p + n * 8;
-    s[1] = p + n * 8;
-    return self;
+  if (&x == this) return *this;
+  uint64_t* const pSrcBegin = (uint64_t*)x.mpBegin;
+  uint64_t* const pSrcEnd = (uint64_t*)x.mpEnd;
+  uint64_t* pBegin = (uint64_t*)mpBegin;
+  const unsigned int n = (unsigned int)(pSrcEnd - pSrcBegin);
+  if ((unsigned int)((uint64_t*)mpCapacity - pBegin) < n) {
+    uint64_t* const pNew = DoRealloc(n, pSrcBegin, pSrcEnd);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+    mpBegin = (void**)pNew;
+    mpCapacity = (void**)(pNew + n);
+    mpEnd = (void**)(pNew + n);
+    return *this;
   }
-  unsigned int have = (unsigned int)(s[1] - s[0]) >> 3;
+  const unsigned int have = (unsigned int)((uint64_t*)mpEnd - pBegin);
   if (have < n) {
-    VectorCopyBytes(s[0], o[0], have * 8);
-    char* src = o[0] + ((char*)s[1] - (char*)s[0]);
-    VectorCopyBytes(s[1], src, (unsigned int)(o[1] - src));
-    s[1] = s[0] + n * 8;
-    return self;
+    VectorCopyBytes(pBegin, pSrcBegin, have * 8);
+    uint64_t* const pRest = pSrcBegin + have;
+    VectorCopyBytes(mpEnd, pRest, (unsigned int)((char*)pSrcEnd - (char*)pRest));
+    mpEnd = (void**)((uint64_t*)mpBegin + n);
+    return *this;
   }
-  VectorCopyBytes(s[0], o[0], (unsigned int)(o[1] - o[0]));
-  s[1] = s[0] + n * 8;
-  return self;
+  VectorCopyBytes(pBegin, pSrcBegin, (unsigned int)((char*)pSrcEnd - (char*)pSrcBegin));
+  mpEnd = (void**)(pBegin + n);
+  return *this;
 }
 }}  // namespace SP::Pollen
 
@@ -5387,7 +5474,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             }
             GetPollenMgr()->mpCache->AddAsset(ka, kb, &vv);
             for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
-              if (*(unsigned char*)(vp + 0x10) & 4) VariantDestruct(vp, 0);
+              if (*(unsigned char*)(vp + 0x10) & 4) ((Variant*)vp)->Destruct_0093db80(false);
             }
             if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator_delete_arr(vv.mpBegin);
           }
@@ -5479,15 +5566,19 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
 // @ 0x0061d1c0
 namespace SP { namespace Pollen {
 cFeedStateTransaction::cFeedStateTransaction()
-: m40(0), m44(0), m48(0xffffffff), m4c(0), mV60(0), mV64(0), mV68(0), m74(0) {}
+: m40(0), m44(0), m48(0xffffffff), m4c(0), m74(0) {}
 }}  // namespace SP::Pollen
 
 // @ 0x0061d240
 namespace SP { namespace Pollen {
-void* AssetHelper288(void* self, void* a)
+cFeedStateTransaction::~cFeedStateTransaction()
 {
-  (void)a;
-  return self;
+  _ReadWriteBarrier();
+  AtomDocument* const pDoc = m4c.mp;
+  if (pDoc) {
+    m4c.mp = 0;
+    pDoc->Release();
+  }
 }
 }}  // namespace SP::Pollen
 
@@ -5515,10 +5606,20 @@ bool EditFeedConstructRequest(void* self, void* ppRequest)
 namespace SP { namespace Pollen {
 bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void* queue)
 {
-  (void)code;
-  (void)result;
   (void)queue;
-  return false;
+  if (result) {
+    void* o = PI(result, 0xf3c);
+    if (o) VFN(o, 0x18, void, (void*))(o);
+  }
+  GetPollenMgr();
+  const bool ok = (code == 0);
+  if (ok) {
+    mpFeedsA->AssignBackward(mpA18, mpA14, (int)result);
+    mpFeedsB->Assign(mpB28, mpB2c, (int)result);
+    mpFeedsC->Assign(mpC3c, mpC40, (int)result);
+    GetMessageServer_s0061_c350()->Post(0x4bf2fc9, (char*)this + 0x50, 0);
+  }
+  return ok;
 }
 }}  // namespace SP::Pollen
 

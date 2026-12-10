@@ -202,7 +202,7 @@ class cPaintSystem { public:
     void Tick(const cTickBudget& budget);
 };
 
-// @ 0x005202f0 ?Tick@cPaintSystem@nSPSkinner@@
+// @ 0x005202f0 ?Tick@cPaintSystem@nSPSkinner@@QAEXABUcTickBudget@@@Z
 void cPaintSystem::Tick(const cTickBudget& budget)
 {
     cPaintParticle* p = mParticles.begin() + mTickPosition;

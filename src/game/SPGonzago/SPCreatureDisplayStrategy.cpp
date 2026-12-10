@@ -228,7 +228,7 @@ class cSPUIGlobalUI {
 public:
     void Construct();                           // 0x00e03ab0
     void SetVisibility(int32_t nVisible);       // 0x00e01350
-    void* FindWindowByID(int32_t nId, int32_t nSearchChildren);   // 0x00e012b0
+    void* FindWindowByID(uint32_t nId);         // 0x00e012b0
 };
 class cSPUIEventLog {
 public:
@@ -367,39 +367,45 @@ void* __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nFlags,
 void __cdecl operator_delete_array(void* pBlock);
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
-void ResetBarFade();                            // 0x00bc3170
+void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
 void OnCreatureModeOff();                       // 0x00b6c280
 cSPUIEventLog* EventLog();                      // 0x00b3d3e0
 void* NounManager();                            // 0x00b3d300
-void* GetAvatarNoun(void* pManager);            // 0x00b1fdb0
-void* GetItemID(void* pNoun);                   // 0x00b1f9c0
+void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
+void* __fastcall GetItemID(void* pManager);      // 0x00b1f9c0
 void* FindPosseItem(void* pPosse, int32_t nIndex);      // 0x00e24c90
 void SetWindowImage(void* pWindow, int32_t nImage);     // 0x00807bb0
 int32_t CreateImageFromResource2(void* pRes, void** ppImage, int32_t nA, int32_t nB, int32_t nC); // 0x00806230
-void FUN_00c0b780(void* pA, int32_t nB);
-void FUN_00c0b7a0(void* pA, int32_t nB);
-void FUN_00c0b950();
+bool __fastcall FUN_00c0b780(void* pAvatar);   // 0x00c0b780
+bool __fastcall FUN_00c0b7a0(void* pAvatar);   // 0x00c0b7a0
+void __fastcall FUN_00c0b950(void* pAvatar);   // 0x00c0b950
 void FUN_00d49450(void* pA);
 void FUN_00d2e4a0();
 void FUN_00d2b8f0(void* pA, void* pB);
 void FUN_00d2b5f0(void* pA);
-void FUN_00d20950(void* pA, int32_t nB);
+struct tCamCtrl {
+    void FUN_00d20950(uint32_t nMode);          // 0x00d20950
+};
+struct cCombatantHP {
+    void SetHealthPoints(float fValue);         // 0x00f924e0
+};
+struct cUIPosse15 {
+    cUIPosse15* Construct();                    // 0x00e25710
+};
 void FUN_00d49820(void* pA, int32_t nB);
 void FUN_00d38780(void* pA, int32_t nB);
 void FUN_00d4a570();
-void FUN_00f924e0(void* pA);
-void FUN_00c0bc00();
+void* __fastcall FUN_00c0bc00(void* pCreature); // 0x00c0bc00
 void FUN_00e39710(void* pA);
 void FUN_00d38840();
 void KillSetiEffects(uint32_t nId);             // 0x00435ed0
 void* GetRecorderState();                       // 0x00435e90
 void* App();                                    // 0x0067dd10
-void FUN_00e25710(void* pA, void* pB);
 void FUN_009512c0();
 void* FUN_009512d0(void* pA, int32_t nLine);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
 float* GetPropertyVector2(float* out, void* properties, uint32_t id, cSPVector2 fallback); // 0x00ac8f00
-void* GetTuningValue(void* pA);                 // 0x00c04590
+void* __fastcall GetTuningValue(void* pItem);    // 0x00c04590
 struct cCreatureModeTuning {
     uint8_t mPad000[0xb4];
     void* mpProperties;
@@ -431,6 +437,7 @@ struct cRefCounted_s00d2_cea0 {
     void*    mpVtable;                                       // +0x00
     int32_t  mRefCount;                                      // +0x04
     int32_t  mPad08;                                         // +0x08
+    void FUN_00e28a80();                                     // 0x00e28a80
 };
 }
 namespace SP {
@@ -447,11 +454,13 @@ struct cMessageServer {
 };
 }
 namespace SP {
-struct cFixedPoolBase {
+struct cFixedPoolHead {
     void*    mpHead;                                         // +0x00
-    uint32_t mPad04[5];                                      // +0x04
     void init(void* memory, uint32_t blockSize, uint32_t blockCount,
               uint32_t alignment, uint32_t flags);           // 0x00921260
+};
+struct cFixedPoolBase : cFixedPoolHead {
+    uint32_t mPad04[5];                                      // +0x04
 };
 }
 namespace SP {
@@ -513,6 +522,9 @@ struct cRoundedQueue {
 };
 }
 namespace SP {
+struct cListHolder_00e33a00 {
+    void ReleaseResources();                                 // 0x00e33a00
+};
 struct cCreatureDisplayStrategy_s00d2_cea0 {
     void*    mpVtable;                                       // +0x00
     uint32_t mPad04;                                         // +0x04
@@ -552,7 +564,6 @@ struct cCreatureDisplayStrategy_s00d2_cea0 {
     uint32_t mCursorCount198;                                // +0x198
     cGonzagoTimer_s00d2_cea0 mTimer158;                                 // +0x158
 
-    cCreatureDisplayStrategy_s00d2_cea0* Construct(void* a, void* b);
     cCreatureDisplayStrategy_s00d2_cea0* Init();
     void Deactivate();
     void Tick();
@@ -567,13 +578,10 @@ namespace SP {
 void  __cdecl FUN_00d2bef0(uint32_t a, uint32_t b);          // 0x00d2bef0
 }
 namespace SP {
-void  __cdecl FUN_00e28a80();                                // 0x00e28a80
 }
 namespace SP {
-void  __cdecl FUN_00e33a00();                                // 0x00e33a00
 }
 namespace SP {
-void  __cdecl FUN_00d2c9b0();                                // 0x00d2c9b0
 }
 namespace SP {
 void  __cdecl FUN_00d2c490(uint32_t value);                  // 0x00d2c490
@@ -1054,7 +1062,7 @@ void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
         if (mFadeTimer.GetElapsedTime() <= 2000)
             return;
 
-        ResetBarFade();
+        ResetBarFade(&mFadeTimer);
     }
 
     pBar->SetVisible(1, 0);
@@ -1104,23 +1112,23 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
 {
     cUIWindow* pWindow;
     void* pAvatar = GetAvatarNoun(NounManager());
-    void* pItemId = GetItemID(pItem);
+    void* pItemId = GetItemID(NounManager());
 
-    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x3d99151, 1);
+    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x3d99151);
     SetWindowImage(pWindow, 1);
 
     void* pImage = nullptr;
     if (CreateImageFromResource2(pItemId, &pImage, 0, 0, 0) != 0)
         SetWindowImage(pWindow, (int32_t)pImage);
 
-    FUN_00c0b780(pAvatar, 1);
-    FUN_00c0b7a0(pWindow, 1);
-    FUN_00c0b7a0(pWindow, 2);
+    bool bFirst = FUN_00c0b780(pAvatar);
+    bool bSecond = FUN_00c0b7a0(pAvatar);
+    int32_t nState = bFirst ? (bSecond ? 0 : 1) : (bSecond ? 2 : -1);
+    (void)nState;
 
-    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x578f7f8, 1);
+    pWindow = (cUIWindow*)mpGlobalUI->FindWindowByID(0x578f7f8);
     pWindow->SetVisible(1, 0);
     FUN_00d49450(pWindow);
-    FUN_00c0b7a0(pWindow, 0);
     FUN_00d2e4a0();
 }
 
@@ -1247,37 +1255,37 @@ void cCreatureDisplayStrategy::AddPosseItem(void* pItem)
 void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
 {
     if (nMode == 0) {
-        FUN_00c0bc00();
-        FUN_00e39710(pSelection);
-        FUN_00d20950(this, 1);
+        FUN_00e39710(FUN_00c0bc00(GetAvatarNoun(NounManager())));
+        ((tCamCtrl*)this)->FUN_00d20950(1);
         return;
     }
 
     if (nMode == 1) {
         void* pApp = App();
-        FUN_00c0b950();
+        FUN_00c0b950(GetAvatarNoun(NounManager()));
         KillSetiEffects(0x9203d717);
         FUN_00d38780(GetRecorderState(), 1);
         FUN_00d49820(this, 1);
-        FUN_00d20950(this, 2);
+        ((tCamCtrl*)this)->FUN_00d20950(2);
         return;
     }
 
     if (nMode == 2) {
         void* pApp = App();
-        FUN_00c0b950();
+        void* pAvatarNoun = GetAvatarNoun(NounManager());
+        ((cCombatantHP*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
+        FUN_00c0b950(pAvatarNoun);
         FUN_00d4a570();
-        FUN_00f924e0(pApp);
         KillSetiEffects(0xb7233c0e);
         FUN_00d38840();
         FUN_00d38780(this, 1);
-        FUN_00d20950(this, 1);
+        ((tCamCtrl*)this)->FUN_00d20950(1);
         return;
     }
 
     GetRecorderState();
     KillSetiEffects(0x9203d717);
-    FUN_00d20950(this, 3);
+    ((tCamCtrl*)this)->FUN_00d20950(3);
 }
 
 // @ 0x00d2c9b0
@@ -1371,12 +1379,11 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
     ReloadTuning();
     FUN_009512c0();
     void* pPosse = FUN_009512d0((void*)"UI/Posse", 0x20c);
-    FUN_00e25710(pPosse, this);
+    ((cUIPosse15*)pPosse)->Construct();
 
-    void* pNoun = GetAvatarNoun(NounManager());
-    void* pItemId = GetItemID(pNoun);
-    void* pValueA = GetTuningValue(pItemId);
-    void* pValueB = GetTuningValue(pItemId);
+    void* pItemId = GetItemID(NounManager());
+    void* pValueA = GetTuningValue(((void**)pItemId)[0]);
+    void* pValueB = GetTuningValue(((void**)pItemId)[1]);
     AddPosseItem(pValueA);
     AddPosseItem(pValueB);
 
@@ -1406,7 +1413,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
         mMessenger = 0;
     }
     if (mpRef124) {
-        FUN_00e28a80();
+        mpRef124->FUN_00e28a80();
         cRefCounted_s00d2_cea0* ref = mpRef124;
         mpRef124 = 0;
         if (--ref->mRefCount == 0) {
@@ -1418,7 +1425,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
     FUN_00d2bef0(gUnusedA, gUnusedB);
     gUnusedC = 0;
     if (mpList) {
-        FUN_00e33a00();
+        ((cListHolder_00e33a00*)mpList)->ReleaseResources();
         void* list = mpList;
         mpList = 0;
         (*(void (__thiscall**)(void*))((void**)*(void**)list)[0x04 / 4])(list);
@@ -1468,7 +1475,7 @@ void cCreatureDisplayStrategy_s00d2_cea0::Tick()
     if (mState == 0) {
         if (mAllocatorBase == 0)
             return;
-        FUN_00d2c9b0();
+        ((::cPool*)&mPad04)->Advance();
         mState = 1;
         return;
     }
@@ -1482,26 +1489,62 @@ void cCreatureDisplayStrategy_s00d2_cea0::Tick()
 }
 }  // namespace SP
 
-// @ 0x00d2d300
+// eastl::fixed_hashtable_allocator, and the fixed hash table cCreatureDisplayStrategy keeps at +0x190
 namespace SP {
-cCreatureDisplayStrategy_s00d2_cea0* cCreatureDisplayStrategy_s00d2_cea0::Construct(void* a, void* b)
+struct cFixedTableAllocator : cFixedPoolHead {
+    uint32_t mPad04;                                         // +0x04
+    void*    mpPoolBegin;                                    // +0x08
+    void*    mpPoolEnd;                                      // +0x0c
+    uint32_t mnNodeSize;                                     // +0x10
+    void*    mpBucketBuffer;                                 // +0x14
+};
+struct cRehashPolicy {                                       // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t elementCount) const;    // 0x009213c0
+};
+struct cFixedTable {
+    uint32_t      mPad00;                                    // +0x00
+    void**        mpBuckets;                                 // +0x04
+    uint32_t      mnBucketCount;                             // +0x08
+    uint32_t      mnElementCount;                            // +0x0c
+    cRehashPolicy mRehashPolicy;                             // +0x10
+    uint32_t      mPool[6];                                  // +0x1c
+    void*         mBuckets[9];                               // +0x34
+    uint8_t       mNodes[0xc0];                              // +0x58
+
+    cFixedTable* Construct(const void* hash, const void* equal);
+    cFixedTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
+                      const void* extract, cFixedTableAllocator* allocator);   // 0x00d2c3e0
+    void Rehash(uint32_t bucketCount);                       // 0x00d2bf60
+};
+}
+
+// @ 0x00d2d300
+SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
 {
-    cFixedPoolBase pool;
-    pool.mpHead = 0;
-    pool.init(&mPad58[0], 0xc0, 0x18, 4, 0);
+    cFixedTableAllocator allocator;
+    allocator.mpHead = 0;
+    uint8_t* nodes = mNodes;
+    allocator.init(nodes, sizeof(mNodes), 0x18, 4, 0);
+    allocator.mpPoolBegin = nodes;
+    nodes += sizeof(mNodes);
+    allocator.mpPoolEnd = nodes;
+    allocator.mnNodeSize = 0x18;
+    allocator.mpBucketBuffer = mBuckets;
+    Base((uint32_t)FUN_00921340(8), hash, &equal, &equal, equal, &equal, &allocator);
 
-    void* node = FUN_00921340(8);
-    FUN_00d2c3e0(node, a, (void**)&b, (void**)&b, b, (void**)&b, &pool);
-
-    mMaxValue = 10000.0f;
-    mMinValue = 2.0f;
-    mpList = 0;
-    uint32_t count = FUN_009213c0(mpAllocator);
-    if (mCapacity < count)
-        FUN_00d2bf60(count);
+    cRehashPolicy policy;
+    policy.mfMaxLoadFactor = 10000.0f;
+    policy.mfGrowthFactor = 2.0f;
+    policy.mnNextResize = 0;
+    mRehashPolicy = policy;
+    uint32_t count = policy.GetBucketCount(mnElementCount);
+    if (count > mnBucketCount)
+        Rehash(count);
     return this;
 }
-}  // namespace SP
 
 // @ 0x00d2d3d0
 namespace SP {
@@ -1577,26 +1620,48 @@ void cRoundedQueue::Append(float value)
 }
 }  // namespace SP
 
-// @ 0x00d2d5c0
 namespace SP {
-cRectHashTable* cRectHashTable::Construct(void* a, void* b)
+struct cRectTable {                                          // the same table over 16 buckets, 12-byte nodes
+    uint32_t      mPad00;                                    // +0x00
+    void**        mpBuckets;                                 // +0x04
+    uint32_t      mnBucketCount;                             // +0x08
+    uint32_t      mnElementCount;                            // +0x0c
+    cRehashPolicy mRehashPolicy;                             // +0x10
+    uint32_t      mPool[6];                                  // +0x1c
+    void*         mBuckets[0x12];                            // +0x34
+    uint8_t       mNodes[0xc0];                              // +0x7c
+
+    cRectTable* Construct(const void* hash, const void* equal);
+    cRectTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
+                     const void* extract, cFixedTableAllocator* allocator);    // 0x00b5d6b0
+    void Rehash(uint32_t bucketCount);                       // 0x00b5d220
+};
+}
+
+// @ 0x00d2d5c0
+SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
 {
-    cFixedPoolBase pool;
-    pool.mpHead = 0;
-    pool.init(mPoolStorage, 0xc0, 0xc, 4, 0);
+    cFixedTableAllocator allocator;
+    allocator.mpHead = 0;
+    uint8_t* nodes = mNodes;
+    allocator.init(nodes, sizeof(mNodes), 0xc, 4, 0);
+    allocator.mpPoolBegin = nodes;
+    nodes += sizeof(mNodes);
+    allocator.mpPoolEnd = nodes;
+    allocator.mnNodeSize = 0xc;
+    allocator.mpBucketBuffer = mBuckets;
+    Base((uint32_t)FUN_00921340(0x11), hash, &equal, &equal, equal, &equal, &allocator);
 
-    void* node = FUN_00921340(0x11);
-    FUN_00b5d6b0(node, a, &b, &b, b, &b, &pool);
-
-    mDefaultMaxX = gDefaultMax;
-    mDefaultMaxY = gDefaultMin;
-    mpIterator = 0;
-    uint32_t count = FUN_009213c0((void*)mPad0c);
-    if (mBucketCount < count)
-        FUN_00b5d220(count);
+    cRehashPolicy policy;
+    policy.mfMaxLoadFactor = gDefaultMax;
+    policy.mfGrowthFactor = gDefaultMin;
+    policy.mnNextResize = 0;
+    mRehashPolicy = policy;
+    uint32_t count = policy.GetBucketCount(mnElementCount);
+    if (count > mnBucketCount)
+        Rehash(count);
     return this;
 }
-}  // namespace SP
 
 // @ 0x00d2d690
 namespace SP {

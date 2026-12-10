@@ -39,11 +39,11 @@ extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 struct BGInfoVector { void** mpBegin; void** mpEnd; void** mpCapacity; uint32_t mAllocator; };
 struct BGInfo { uint32_t pad[2]; uint32_t mEffectID; uint32_t pad2; uint32_t mType; uint32_t mLightID; };   // +8, +0x10, +0x14
 struct FxObj {
-  int FUN_0045b210();
-  void FUN_0045b150();
-  void FUN_0045ae10(int v);
+  int FUN_0045b210(uint32_t id);
+  void FUN_0045b150(uint32_t id);
+  void FUN_0045ae10(uint32_t id, int v);
 };
-FxObj* __stdcall FUN_00401050(uint32_t id);
+FxObj* FUN_00401050();
 struct ILightingWorld {
 virtual void v0();
 virtual void v1();
@@ -90,7 +90,7 @@ void cSPPlayModeBGMgr::FUN_0062f5c0() {
   if (mLastBkgEffectID != 0 && mbChangeInitiated) {
     mChangingEnvironment = true;
     mLightingWorld->SetLighting(((BGInfo*)mBackGroundInfo.mpBegin[mCurrThumbnailNum])->mLightID);
-    FUN_00401050(mLastBkgEffectID)->FUN_0045ae10(1);
+    FUN_00401050()->FUN_0045ae10(mLastBkgEffectID, 1);
     mbChangeInitiated = false;
   }
 }
@@ -138,11 +138,11 @@ struct RefCountVBase {
     RefCountVBase() : mRefCount(0) {}
 };
 struct Effect {
-    int f0045b210();
-    void f0045b150();
-    void f0045ae10(int);
+    int f0045b210(uint32_t id);
+    void f0045b150(uint32_t id);
+    void f0045ae10(uint32_t id, int);
 };
-Effect* __stdcall GetEffect(uint32_t id);   // FUN_00401050
+Effect* GetEffect();   // FUN_00401050
 struct ResourceKey { uint32_t instance, type, group; };
 struct PropertyList;
 struct Property {
@@ -489,7 +489,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
         BGInfo* info = (BGInfo*)mBackGroundInfo.mpBegin[next];
         if (info != 0) {
           if (info->mType == 4) {
-            FUN_00401050(mLastBkgEffectID)->FUN_0045b150();
+            FUN_00401050()->FUN_0045b150(mLastBkgEffectID);
             mCrossFadeEffectID = mLastBkgEffectID;
             mLastBkgEffectID = 0;
             mLightingWorld->SetLighting(0xf1fac055);
@@ -498,7 +498,7 @@ void cSPPlayModeBGMgr::FUN_0062f610()
           uint32_t prev = mLastBkgEffectID;
           mCrossFadeEffectID = prev;
           mLastBkgEffectID = info->mEffectID;
-          if (mLastBkgEffectID != prev) FUN_00401050(mEntryEffectID)->FUN_0045ae10(1);
+          if (mLastBkgEffectID != prev) FUN_00401050()->FUN_0045ae10(mEntryEffectID, 1);
           mbChangeInitiated = true;
         }
       }
@@ -598,11 +598,11 @@ void cSPPlayModeBGMgr_s0062_f6e0::Shutdown()
 {
     if (mBG.size() != 0) {
         cSPPlayModeBGInfo* info = mBG.mpBegin[0].mpObject;
-        if (GetEffect(mLastBkgEffectID)->f0045b210())
-            GetEffect(mLastBkgEffectID)->f0045b150();
-        if (!GetEffect(info->mEntryEffectID)->f0045b210() &&
-            GetEffect(info->mEntryEffectID)->f0045b210())
-            GetEffect(info->mEntryEffectID)->f0045ae10(1);
+        if (GetEffect()->f0045b210(mLastBkgEffectID))
+            GetEffect()->f0045b150(mLastBkgEffectID);
+        if (!GetEffect()->f0045b210(info->mEntryEffectID) &&
+            GetEffect()->f0045b210(info->mEntryEffectID))
+            GetEffect()->f0045ae10(info->mEntryEffectID, 1);
         mLastBkgEffectID = info->mEntryEffectID;
         for (uint32_t i = 0; i < mBG.size(); ++i) {
             AutoRef<cSPPlayModeBGInfo>* slot = &mBG.mpBegin[i];

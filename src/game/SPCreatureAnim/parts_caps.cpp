@@ -27,7 +27,7 @@ extern void   operator delete[](void* p);                                       
 extern "C" void __cdecl operator_delete__(void* p);                                   // 0x00f47380
 extern void   ElemFree(void* p);                                                      // 0x00f47380
 extern void   ErrorString(void* out, const char* fmt, ...);                           // 0x0052df30
-extern __declspec(noreturn) void CxxThrowException(void* a, void* b);                 // 0x011e0912
+extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
 extern void*  g_TI_cError;                                                            // 0x014f9174
 extern char   g_emptyStr[];                                                           // 0x01667bac
 extern float  g_ThresholdLimit;                                                       // 0x01550b84

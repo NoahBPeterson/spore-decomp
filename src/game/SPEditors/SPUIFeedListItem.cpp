@@ -13,6 +13,7 @@
 #include "SP/cString.h"
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
+#include "SP/cTelemetry.h"
 using SP::cString;
 
 // ---- items of slice s00665d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -137,9 +138,6 @@ struct CItem {
 // ---- items of slice s00665d30 end
 
 // ---- items of slice s00666cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gG1a, gG1b, gG1c, gG1d;   // 0x015fae5c
-extern float gG2a, gG2b, gG2c, gG2d;   // 0x01527678
-extern float gG3a, gG3b, gG3c, gG3d;   // 0x015275e8
 extern float g13f08c0;                 // 0x013f08c0
 extern int   g14004c;                  // 0x0140042c
 // FeedItem vtables: the final set (IWinProc, message handler, item reference, RefCountVTemplate) and the transient set the
@@ -237,6 +235,7 @@ struct IOwnerRef {                                   // the object at +0x90: Add
     virtual void v1();
     virtual void AddRef();
     virtual void Release();
+    bool FUN_00664550(bool b);                      // 0x00664550 (cSPUIFeedListCategory)
 };
 struct FillBuf {
   int a0, a1, a2, a3, a4, a5, m18;
@@ -329,6 +328,7 @@ struct FeedItem {
     RefObj*    mpFeedHelper;                           // +0x184  FeedHelper, Release is slot 2
     uint32_t   mExtraMessageData;                      // +0x188  first payload word of the custom message
     void       FUN_00666cb0();
+    void       SetTargetColors(unsigned bgKey, unsigned textKey, const cSPColorRGBA& defBg, const cSPColorRGBA& defText);
     void       FUN_006673a0(bool sel);
     FeedItem*  FUN_006676b0(unsigned flags);
     FeedItem*  FUN_006676f0();
@@ -347,15 +347,16 @@ typedef char FeedItemSizeIs0x18c[sizeof(FeedItem) == 0x18c ? 1 : -1];
 // ---- items of slice s00668be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gFmt13f5c04[];   // 0x013f5c04
 extern int g_014002a8;         // Query object vtable
-extern "C" uint64_t __cdecl FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
+extern "C" uint64_t __stdcall FUN_011e0970(uint64_t a, uint64_t b);     // 0x011e0970 _aulldiv
 extern int gVt13eb394;                                                // 0x013eb394
 int __cdecl WStr_Format(wchar_t* dst, const wchar_t* fmt, ...);   // 0x0041e050
-void* __cdecl FUN_007eb100(void* a);                              // 0x007eb100
 void* __cdecl EA_GetManager();                                    // 0x0067dcd0
 extern "C" void* __cdecl FUN_011e0744(void* dst, void* src, int nbytes); // memcpy
-void  __cdecl FUN_00642c70(void* self, int n);                    // 0x00642c70
-void  __cdecl FUN_006431b0(void* self, void* item, void* end);    // 0x006431b0
-struct Vec { void* begin; void* end; void* cap; };
+struct Vec {
+    void* begin; void* end; void* cap;
+    void FUN_00642c70(int n);                    // 0x00642c70
+    void FUN_006431b0(void* end, void* item);    // 0x006431b0
+};
 struct Constraint {
     uint32_t tag;         // +0x00
     uint32_t kind;        // +0x04  (0x2e1a9d3 "set" / 0x2e1a75d "equal|range")
@@ -389,9 +390,7 @@ struct QueryObj {             // SP resource-query object handed to the manager
     void* m18;                // +0x18
     char  pad1c[0x14];        // +0x1c spare
 };
-struct FeedItem_s0066_8be0 {
-    void FUN_00668c80(void* a1, void* c);  // 0x00668c80 (FeedItem::FUN_00668c80)
-};
+void* __cdecl FUN_0067de90();                                      // 0x0067de90 SP::cTelemetry singleton
 struct Item { int a; int b; int c; void* d; };
 struct Vec4 { void* begin; void* end; void* cap; void FUN_004aa350(int count, void* p); };
 struct Obj9360 {
@@ -404,7 +403,28 @@ struct Obj9360 {
 // ---- items of slice s00668be0 end
 
 // ---- items of slice s00669430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __cdecl FUN_00664550(int v);
+struct Key3 { uint32_t a, b, c; };
+struct FeedItemHandler {      // FeedItem's message-handler sub-object at +4 (offsets relative to it; FeedItem = this - 4)
+    char       pad00[0x10];
+    bool       mIsVisible;               // +0x10  FeedItem::mIsVisible
+    char       pad11[0x4b];
+    int        mNumFeedItems;            // +0x5c  FeedItem::mNumFeedItems
+    char       pad60[0xbc - 0x60];
+    bool       mIsRefreshNeeded;         // +0xbc  FeedItem::mIsRefreshNeeded
+    char       padbd[0x130 - 0xbd];
+    int        mOTDBFeedID;              // +0x130 FeedItem::mOTDBFeedID
+    uint32_t   mOTDBQueryType;           // +0x134 FeedItem::mOTDBQueryType
+    char       pad138[0x174 - 0x138];
+    uint32_t   mClassID;                 // +0x174 FeedItem::mClassID
+    bool FUN_00669c90(int messageID, unsigned* pData);   // 0x00669c90
+};
+struct LocaleMsg {            // refcounted locale message; AddRefs its owner for as long as it lives
+    uint32_t vt0, vt1, f8;
+    IRefFI* owner;
+    Key3 key;
+    uint8_t flag;
+    LocaleMsg(IRefFI* o, const Key3* k, uint8_t f);   // 0x00644a80
+};
 struct IWin {
     virtual void AddRef();                          // +0x00
     virtual void Release();                         // +0x04
@@ -441,6 +461,7 @@ cSPColorRGBA* __cdecl GetColorProperty(cSPColorRGBA* out, void* props, unsigned 
 void __cdecl GetFloatProperty(void* props, unsigned id, float* out);                                    // 0x0040cf10
 void __cdecl SetWindowAlpha(IWin* w, float a);                                                          // 0x00804fc0
 void __cdecl SetWindowImage(IWin* w, const void* key, int index);                                       // 0x00807bb0
+extern const cSPColorRGBA kColorLockedDefault;       // 0x015fae5c
 extern const cSPColorRGBA kColorDefaultA;            // 0x01527678
 extern const cSPColorRGBA kColorDefaultB;            // 0x015275e8
 struct NumberHolder { char pad[0x38]; int mCount; };
@@ -844,48 +865,34 @@ bool CB::Action(int* p)
 // @ 0x00666cb0
 void FeedItem::FUN_00666cb0()
 {
-    void* b = SP_AssetBrowser();
-    if (!b) return;
-    b = SP_AssetBrowser();
-    if (!*(void**)((char*)b + 0x18)) return;
+    if (!AssetBrowser_s0066_9430()) return;
+    if (!AssetBrowser_s0066_9430()->mpProps) return;
 
-    const bool    c3 = mIsLocked;
-    const bool    c2 = mIsSelected;
-    const bool    c1 = mIsRolledOver;
-    const int     e  = mFeedType;
-
-    uint32_t h1, h2;
-    const float* g2;
-    const float* g3;
-    if (c3) {
-        g2 = &gG1a; g3 = &gG1a;
-        if (e == 0xb) { h1 = 0x3c9e2f78; h2 = 0x29bb594b; }
-        else          { h1 = 0x01374de4; h2 = 0x662e782f; }
-    } else if (c2 && c1) {
-        g2 = &gG2a; g3 = &gG3a;
-        if (e == 0xb) { h1 = 0x2fe293fe; h2 = 0x1ebe1819; }
-        else          { h1 = 0x7dfbb96a; h2 = 0x9f1eaf9d; }
-    } else if (c2) {
-        g2 = &gG2a; g3 = &gG3a;
-        if (e == 0xb) { h1 = 0x77db09a5; h2 = 0x808686c2; }
-        else          { h1 = 0x2fba3a11; h2 = 0xd2c09a86; }
-    } else if (c1) {
-        g2 = &gG2a; g3 = &gG3a;
-        if (e == 0xb) { h1 = 0x6fe3fc19; h2 = 0xb924dfa6; }
-        else          { h1 = 0x2eeb1c55; h2 = 0x5c2eddea; }
+    // Each branch passes its default colours as globals read by value (retail copies the four floats of each global).
+    const bool kind = (mFeedType == 0xb);
+    if (mIsLocked) {
+        if (kind) SetTargetColors(0x3c9e2f78, 0x29bb594b, kColorLockedDefault, kColorLockedDefault);
+        else      SetTargetColors(0x01374de4, 0x662e782f, kColorLockedDefault, kColorLockedDefault);
+    } else if (mIsSelected && mIsRolledOver) {
+        if (kind) SetTargetColors(0x2fe293fe, 0x1ebe1819, kColorDefaultA, kColorDefaultB);
+        else      SetTargetColors(0x7dfbb96a, 0x9f1eaf9d, kColorDefaultA, kColorDefaultB);
+    } else if (mIsSelected) {
+        if (kind) SetTargetColors(0x77db09a5, 0x808686c2, kColorDefaultA, kColorDefaultB);
+        else      SetTargetColors(0x2fba3a11, 0xd2c09a86, kColorDefaultA, kColorDefaultB);
+    } else if (mIsRolledOver) {
+        if (kind) SetTargetColors(0x6fe3fc19, 0xb924dfa6, kColorDefaultA, kColorDefaultB);
+        else      SetTargetColors(0x2eeb1c55, 0x5c2eddea, kColorDefaultA, kColorDefaultB);
     } else {
-        g2 = &gG2a; g3 = &gG3a;
-        if (e == 0xb) { h1 = 0x139ac029; h2 = 0xe025f710; }
-        else          { h1 = 0x6b9f30ed; h2 = 0x2695d23c; }
+        if (kind) SetTargetColors(0x139ac029, 0xe025f710, kColorDefaultA, kColorDefaultB);
+        else      SetTargetColors(0x6b9f30ed, 0x2695d23c, kColorDefaultA, kColorDefaultB);
     }
+}
 
-    cSPColorRGBA tmp(g2[0], g2[1], g2[2], g2[3]);
-    void* br = SP_AssetBrowser();
-    mTargetBackgroundColor = *FUN_00666b20(&tmp, *(void**)((char*)br + 0x18), h1);
-
-    cSPColorRGBA tmp2(g3[0], g3[1], g3[2], g3[3]);
-    void* br2 = SP_AssetBrowser();
-    mTargetTextColor = *FUN_00666b20(&tmp2, *(void**)((char*)br2 + 0x18), h2);
+__forceinline void FeedItem::SetTargetColors(unsigned bgKey, unsigned textKey, const cSPColorRGBA& defBg, const cSPColorRGBA& defText)
+{
+    cSPColorRGBA buf;
+    mTargetBackgroundColor = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, bgKey, defBg);
+    mTargetTextColor = *GetColorProperty(&buf, AssetBrowser_s0066_9430()->mpProps, textKey, defText);
 }
 
 // @ 0x006673a0
@@ -1219,59 +1226,50 @@ bool FeedItem::FUN_00668be0(wchar_t* dst)
 }
 
 // @ 0x00668c80
-void FeedItem_s0066_8be0::FUN_00668c80(void* a1, void* c)
+void __cdecl FUN_00668c80(Vec* self, unsigned int telemetryType)
 {
-    (void)a1;
-    void* list = FUN_007eb100(c);
-    if (!list) return;
+    const eastl::list<SP::cTelemetryItem>* items =
+        static_cast<SP::cTelemetry*>(FUN_0067de90())->GetItems(telemetryType);
+    if (!items) return;
     int count = 0;
-    void** node = (void**)*(void**)list;
-    void** head = (void**)list;
-    while (node != head) { ++count; node = (void**)*node; }
-    FUN_00642c70(this, count);
+    for (eastl::ListNodeBase* n = items->mNode.mpNext; n != &items->mNode; n = n->mpNext) ++count;
+    self->FUN_00642c70(count);
 
     int idx = 1;
-    node = (void**)*head;
-    while (node != head) {
-        void* e = node[5];
-        int loc1c = *(int*)((char*)e + 8);
-        int loc14 = *(int*)((char*)e + 0xc);
-        int loc18 = *(int*)((char*)e + 4);
-        void** puVar7 = node + 2;
+    for (eastl::ListNodeBase* node = items->mNode.mpNext; node != &items->mNode; node = node->mpNext) {
+        const SP::tData* d = static_cast<eastl::ListNode<SP::cTelemetryItem>*>(node)->mValue.mData.mpBegin;
+        int key[3] = { (int)d[2].mUint, (int)d[1].mUint, (int)d[3].mUint };
+        void* value = node + 1;   // the list node's payload (the telemetry item)
         int next = idx;
-        bool use = (loc1c == 0);
+        bool use = (key[0] == 0);
         if (!use) {
             void* mgr = EA_GetManager();
             char ok = ((char(__thiscall*)(void*, void*, int, int, int, int, int))VT(mgr)[3])
-                          (mgr, &loc1c, 0, 0, 0, 0, 0);
-            next = idx;
+                          (mgr, key, 0, 0, 0, 0, 0);
             use = ok != 0;
         }
         if (use) {
-            {
-                int m28 = *(int*)((char*)(node[5]) + 0x28);
-                Item tmp;
-                tmp.a = idx;
-                tmp.b = m28;
-                tmp.c = 0;
-                tmp.d = puVar7;
-                void* end = *(void**)((char*)this + 4);
-                next = idx + 1;
-                if (end < *(void**)((char*)this + 8)) {
-                    *(void**)((char*)this + 4) = (char*)end + 0x10;
-                    if (end) {
-                        *(int*)((char*)end + 0) = idx;
-                        *(int*)((char*)end + 4) = m28;
-                        *(int*)((char*)end + 8) = 0;
-                        *(void**)((char*)end + 0xc) = puVar7;
-                    }
-                } else {
-                    FUN_006431b0(this, &tmp, end);
+            int m28 = d[10].mInt;
+            Item tmp;
+            tmp.a = idx;
+            tmp.b = m28;
+            tmp.c = 0;
+            tmp.d = value;
+            void* end = self->end;
+            next = idx + 1;
+            if (end < self->cap) {
+                self->end = (char*)end + 0x10;
+                if (end) {
+                    *(int*)((char*)end + 0) = idx;
+                    *(int*)((char*)end + 4) = m28;
+                    *(int*)((char*)end + 8) = 0;
+                    *(void**)((char*)end + 0xc) = value;
                 }
+            } else {
+                self->FUN_006431b0(end, &tmp);
             }
         }
         idx = next;
-        node = (void**)*node;
     }
 }
 
@@ -1284,19 +1282,19 @@ __declspec(noinline) void FeedItem::FUN_00668d90(Vec* out)
         // ---- feed kind 3: reuse the cached list, one entry per bucket --------
         switch (mTelemetryQueryType) {
         case 0x9407af6f:
-            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)8);
+            FUN_00668c80(out, 8);
             break;
         case 0x845bd9f4:
-            ((FeedItem_s0066_8be0*)out)->FUN_00668c80(out, (void*)7);
+            FUN_00668c80(out, 7);
             break;
         case 0x88e3177e:
-            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)0xb);
+            FUN_00668c80(out, 0xb);
             break;
         case 0xf4d527ca:
-            ((FeedItem_s0066_8be0*)out)->FUN_00668c80(out, (void*)0xa);
+            FUN_00668c80(out, 0xa);
             break;
         case 0xfd39c05c:
-            ((FeedItem_s0066_8be0*)this)->FUN_00668c80(out, (void*)9);
+            FUN_00668c80(out, 9);
             break;
         default:
             break;
@@ -1646,17 +1644,76 @@ void __cdecl ReloadCallback(FeedItem_s0066_9430* self, int a2, bool reload)
 }
 
 // @ 0x00669c90
-bool __fastcall FUN_00669c90(void* self, int a1, unsigned* a2)
+bool FeedItemHandler::FUN_00669c90(int messageID, unsigned* pData)
 {
-    void* item = (char*)self - 4;
-    if (!*(uint8_t*)((char*)self + 0x10)) return false;
-    if (!*(void**)((char*)item + 0x90)) return false;
-    if (!FUN_00664550(1)) return false;
-    if (*(int*)((char*)self + 0x174) != 0x11f44f6b) return false;
-    if (a1 != 0x064e5bda && a1 != (int)0x9421c619) return false;
-    (void)a2;
-    // Skeleton: the real body dispatches on the feed-type/query hashes, builds
-    // SP::FunctionalMatch::Constraint objects and probes SP::ObjectTemplateDB.
+    FeedItem* item = (FeedItem*)((char*)this - 4);
+    if (!mIsVisible) return false;
+    if (!item->mpOwner || !item->mpOwner->FUN_00664550(true)) return false;
+    if (mClassID != 0x11f44f6b) return false;
+    if (messageID != 0x064e5bda && messageID != (int)0x9421c619) return false;
+
+    const int oldCount = mNumFeedItems;
+    const uint32_t queryType = mOTDBQueryType;
+    switch (queryType) {
+    case 0xc0640133:
+        if (messageID == (int)0x9421c619) mNumFeedItems = oldCount + 1;
+        break;
+    case 0xc84ea7b6:
+    case 0xbadc8636:
+        if (messageID == (int)0x9421c619) {
+            Key3 key = { pData[0], pData[1], pData[2] };
+            Constraint isFeed;
+            isFeed.InitEqual(0x5fb4759, 0, 1);
+            void* db = ObjectTemplateDBPtr();
+            bool hit = ((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &isFeed);
+            if (queryType == 0xc84ea7b6) {
+                if (hit) ++mNumFeedItems;
+            } else if (!hit) {
+                DateTime now;
+                now.Set(1);
+                uint64_t t = (uint64_t)now.mValue + 0xfffffff140f326f0ULL;
+                int hours = (int)(uint32_t)FUN_011e0970(t, 3600);
+                Constraint recent;
+                recent.InitRange(0x61ef9b1, 0, hours - 0x30, hours + 1);
+                db = ObjectTemplateDBPtr();
+                if (((bool(__thiscall*)(void*, const Key3*, Constraint*))VT(db)[0x84 / 4])(db, &key, &recent))
+                    ++mNumFeedItems;
+                recent.Destroy();
+            }
+            isFeed.Destroy();
+        }
+        break;
+    case 0xb0449ead:
+    case 0xe04bb957:
+    case 0x7f6198d6:
+        if (messageID == 0x064e5bda) {
+            uint32_t want = (uint32_t)mOTDBFeedID;
+            if (queryType == 0xe04bb957) want = 0x913b23be;
+            else if (queryType == 0x7f6198d6) want = 0xa86067e7;
+            else if (want == 0) break;
+            if (pData[0] == want) mNumFeedItems = (int)pData[1] + oldCount;
+        }
+        break;
+    default:
+        if (messageID == (int)0x9421c619 && mIsRefreshNeeded) FUN_00669410(item);
+        break;
+    }
+
+    if (mNumFeedItems != oldCount) {
+        if (item->mNumFeedItems != item->mLastNumFeedItems) item->mNeedsRefreshing = true;
+        Key3 key3;
+        uint8_t flag;
+        if (messageID == (int)0x9421c619) {
+            key3.a = pData[0]; key3.b = pData[1]; key3.c = pData[2];
+            flag = 1;
+        } else {
+            key3.a = pData[2]; key3.b = pData[3]; key3.c = pData[4];
+            flag = (int)pData[1] > 0;
+        }
+        LocaleMsg msg((IRefFI*)item, &key3, flag);
+        ((IMsgServerFI*)SP_MessageServer())->PostMessage(0x3b60b3ad, &msg, 0);
+        if (msg.owner) msg.owner->Release();
+    }
     return false;
 }
 

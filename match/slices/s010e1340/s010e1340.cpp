@@ -37,9 +37,9 @@ hkCollisionAgent* hkShapeCollectionAgent::createListBAgent(const hkCdBody& a, co
 // ---------------------------------------------------------------------------------------------------------
 // hkSymmetricAgent<AGENT> (template bodies are in hk31_agents.h)
 // ---------------------------------------------------------------------------------------------------------
-// @ 0x010e13e0 (AGENT = hkShapeCollectionAgent) hkSymmetricAgent::linearCast
+// @ 0x010e13e0 ?linearCast@?$hkSymmetricAgent@VhkShapeCollectionAgent@@@@UAEXABVhkCdBody@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector@@PAV4@@Z
 template void hkSymmetricAgent<hkShapeCollectionAgent>::linearCast(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput&, hkCdPointCollector&, hkCdPointCollector*);
-// @ 0x010e1ae0 (AGENT = hkMoppAgent) hkSymmetricAgent::linearCast
+// @ 0x010e1ae0 ?linearCast@?$hkSymmetricAgent@VhkMoppAgent@@@@UAEXABVhkCdBody@@0ABUhkLinearCastCollisionInput@@AAVhkCdPointCollector@@PAV4@@Z
 template void hkSymmetricAgent<hkMoppAgent>::linearCast(const hkCdBody&, const hkCdBody&, const hkLinearCastCollisionInput&, hkCdPointCollector&, hkCdPointCollector*);
 // @ 0x010e1aa0 (AGENT = hkMoppAgent) hkSymmetricAgent::getPenetrations
 template void hkSymmetricAgent<hkMoppAgent>::getPenetrations(const hkCdBody&, const hkCdBody&, const hkCollisionInput&, hkCdBodyPairCollector&);

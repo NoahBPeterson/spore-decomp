@@ -1,0 +1,3 @@
+# va  diff-bytes  reason
+00dd7770  12  regalloc: retail keeps the layout pointer in ecx and edx for the vector slot, and stores the second vtable after the first; ours swaps the two registers and stores [esi+4] before [esi]; same calls, stores and branches
+00dd78b0  14  regalloc: retail zeroes xmm1 and uses xmm0 for the height; ours swaps the two registers and stores after the esp adjust; angr: EQUIVALENT by register renaming

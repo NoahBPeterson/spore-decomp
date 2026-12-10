@@ -376,6 +376,8 @@ struct FixedVec16 {
 
     FixedVec16();                          // 0x004ce9d0
     void Init(int count, uint8_t* value);  // 0x004c60e0
+    void insert(uint8_t* position, unsigned count, uint8_t* value);  // 0x004c6560
+    void erase(uint8_t* first, uint8_t* last);                       // 0x00514750
     ~FixedVec16()
     {
         for (uint8_t* p = mpBegin; p < mpEnd; ++p) {
@@ -562,13 +564,41 @@ void* cSPEditorSkinManager::AsInterface(EA::COM::InterfaceId id)
 }
 }  // namespace SP
 
+struct RasterTex {                                  // cTextureInstance, retail inlines AddRef and calls AtomicRefCounted::Release
+    void* mRaster;
+    unsigned char mFlags;
+    int mRefCount;
+    int AddRef() { return _InterlockedExchangeAdd((volatile long*)&mRefCount, 1) + 1; }
+    int Release();                                  // 0x00402420
+};
+typedef EA::AutoRefCount<RasterTex> RasterTexRef;
+struct RasterIdGenerator {
+    virtual void i0();
+    virtual void Generate(EA::ResourceMan::Key* key, uint32_t type, int a, int b, int c, int d);   // +0x04
+};
+RasterIdGenerator* GetRasterIdGenerator();          // 0x0067de60
+void RegisterCreatureModels(int instance, unsigned int group, int diffuse, int normal, int e);   // 0x004615e0
+extern "C" char g_15d8e28[];                        // 0x015d8e28
+struct RasterSkinPart : public SP::cSPEditorSkinPart {
+    void SetModel(uint32_t instance, uint32_t group, bool allowHighQuality);   // 0x004cc470
+};
 // @ 0x004c3070
-void create_ui_raster(void* self, void* a, void* b, void* c)
+void __fastcall create_ui_raster(SP::cSPEditorSkinManager* self, int, SP::cAppModeEditorBase* app, SP::cSPEditorModel* model, SP::cIModelWorld* world)
 {
-    (void)self;
-    (void)a;
-    (void)b;
-    (void)c;
+    self->mApp = app;
+    self->mModel = model;
+    self->mSceneObjectModelWorld = world;
+    GetRasterIdGenerator()->Generate(&self->mTextureKey, 0x2f4e681c, 0x60, 0, 0x29, 0);
+    RasterTexRef& normal = reinterpret_cast<RasterTexRef&>(self->mNormalTex);
+    RasterTexRef& diffuse = reinterpret_cast<RasterTexRef&>(self->mDiffuseTex);
+    normal.Reset();
+    diffuse.Reset();
+    RegisterCreatureModels(self->mTextureKey.mInstance, self->mTextureKey.mGroup, (int)&diffuse, (int)&normal, (int)g_15d8e28);
+    static_cast<RasterSkinPart*>(self->mTorsoSkin.mpObject)->SetModel(0xfeb8102, 0xefeb80ec, true);
+    RasterSkinPart* complete = static_cast<RasterSkinPart*>(self->mCompleteSkin.mpObject);
+    complete->SetModel(0xcff37532, 0xefeb80ec, true);
+    reinterpret_cast<RasterTexRef&>(complete->mDiffuseTex) = diffuse.get();
+    reinterpret_cast<RasterTexRef&>(complete->mNormalTex) = normal.get();
 }
 
 // @ 0x004c3230
@@ -894,9 +924,12 @@ void LimbSkinVector::PushBack5fc0(const LimbSkinEntry& entry)
 }  // namespace SP
 
 // @ 0x004c60e0
-void Editor_Erase60e0(void* self)
+void SP::FixedVec16::Init(int count, uint8_t* value)
 {
-    (void)self;
+    if ((unsigned)count > (unsigned)(mpEnd - mpBegin))
+        insert(mpEnd, count - (unsigned)(mpEnd - mpBegin), value);
+    else
+        erase(mpBegin + count, mpEnd);
 }
 
 // @ 0x004c6150

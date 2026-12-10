@@ -471,8 +471,9 @@ struct hkCollideTriangleUtil {
 };
 extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps_s0110_7270(const float* a, float ra, const float* b, float rb,
                                                        hkContactPointF* out);
-#define EDGE_END(i)   (*(const signed char*)(0x014a5e70 + (i)))
-#define EDGE_START(i) (*(const signed char*)(0x014a5e72 + (i)))
+extern const signed char g_triEdgeTable[];   // 0x014a5e70 (end vertices at [i], start vertices at [i + 2])
+#define EDGE_END(i)   (g_triEdgeTable[(i)])
+#define EDGE_START(i) (g_triEdgeTable[(i) + 2])
 // ---- items of slice s01107270 end
 
 // ---- items of slice s01108460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -502,12 +503,6 @@ static void hkSetBitIfClear(unsigned int* bits, unsigned int bit)
     if ((*bits & (bit << 1)) == 0)
         *bits |= bit;
 }
-struct hkFeaturePointList {
-    uint8_t  m_rec[1];    // variable: record[i].class@+4*i, .feature@+4*i+1
-    uint8_t  pad20;
-    uint8_t  m_count;     // +0x21  number of records
-    uint8_t  m_valid;     // +0x22
-};
 struct hkSignBytes {
     uint8_t m_lo;
     uint8_t m_hi;
@@ -725,7 +720,7 @@ struct TC_manifold
 {
     int FUN_010ec540(void* a, void* b, void* c);   // hkBoxBoxManifold::addPoint
 };
-void FUN_01108750(void* out, void* a, void* b);    // hkBoxBoxUtils::hkPackSigns2
+void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, int loSel, int hiSel);    // 0x01108750 hkBoxBoxUtils::hkPackSigns2
 struct hkBoxBoxCollisionDetection_s0110_a0d0
 {
     void*        m00;         // 0x00
@@ -749,7 +744,7 @@ struct hkBoxBoxCollisionDetection_s0110_a0d0
     void  edgeEdgeValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c) const;                           // 0x0110a4b0
     void  addAdditionalEdgeHelper(hkBoxBoxManifold_s0110_a0d0& m, hkFeatureContactPoint_s0110_a0d0& p, float f) const;          // 0x0110a9c0
     char* FUN_0110a600(char* outFlag, hkFeaturePointCache_s0110_a0d0& cache) const;                                  // 0x0110a600
-    void  FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& m, void* a2, void* a3, int p4, int p5, void* a6, void* a7, float f); // 0x0110ac90
+    void  FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& m, int loSel, int hiSel, int p4, int p5, const hkVector4_s0110_8460* a6, const hkVector4_s0110_8460* a7, float f); // 0x0110ac90
 };
 // ---- items of slice s0110a0d0 end
 
@@ -1119,8 +1114,6 @@ public:
 // ---- items of slice s0110dd70 end
 
 // ---- items of slice s0110fa20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_0110e510();  // 0x110e510  hkGsk::getClosestFeature
-extern "C" void FUN_0110cd00();  // 0x110cd00  hkTriangleUtil::sortFeatureIndices
 struct GskFeatureQuery {
     signed char idx0;   // +0
     signed char idx1;   // +1
@@ -1130,6 +1123,8 @@ struct GskFeatureQuery {
     int pad8;
     int padC;
     int valid;          // +0x10 -> [esp+0x30]? used as the 0x110cd00 guard
+    void getClosestFeature(void* shapeA, void* shapeB, void* transform, float* closest);   // 0x0110e510 hkGsk::getClosestFeature
+    void sortFeatureIndices(void* shape);                                                  // 0x0110cd00 hkTriangleUtil::sortFeatureIndices
 };
 static inline void* VSlot(void* obj, int byte_offset)
 {
@@ -1239,8 +1234,6 @@ static inline void memCpy4(void* dst, const void* src, int numWords)
 
 // ---- items of slice s01105630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const signed char g_triRegionVertex[];    // 0x014a5e60 (index 0..13 -> vertex id, -1 = edge case)
-extern const signed char g_triEdgeStart[];       // 0x014a5e70
-extern const signed char g_triEdgeOther[];       // 0x014a5e72
 extern const signed char g_triVertexEdgeStart[]; // 0x014a5e78
 extern const signed char g_triVertexEdgeEnd[];   // 0x014a5e7a
 #define HK_ALIGN16 __declspec(align(16))
@@ -2431,26 +2424,38 @@ void buildSelectedBit(unsigned int value, unsigned int* bits)
 }
 
 // @ 0x01108550
-void hkFeatureBits(unsigned int* bitsLo, unsigned int* bitsHi, unsigned int count, hkFeaturePointList* list)
+void hkBoxBoxCollisionDetection_s0110_b3a0::checkCompleteness(hkBoxBoxManifold_s0110_b3a0& manifold, int maskA, int maskB) const
 {
-    (void)count;
-    unsigned int a = 0, b = 0;
-    for (unsigned int i = 0; i < list->m_count; ++i) {
-        const unsigned int cls = list->m_rec[i * 4];
-        const unsigned int val = list->m_rec[i * 4 + 1];
+    if (manifold.m_numPoints < 3)
+        return;
+    if (manifold.m_faceVertexFeatureCount >= 4)
+    {
+        manifold.m_isComplete.m_bool = 1;
+        return;
+    }
+
+    const int shiftedA = maskA >> 4;
+    const int selA = (shiftedA & 8) ? 0 : ((shiftedA & 4) ? 1 : 2);
+    const int shiftedB = maskB >> 4;
+    const int selB = (shiftedB & 8) ? 0 : ((shiftedB & 4) ? 1 : 2);
+
+    unsigned int bitsLo = 0;
+    unsigned int bitsHi = 0;
+    for (int i = 0; i < manifold.m_numPoints; ++i)
+    {
+        const unsigned int cls = manifold.m_contactPoints[i].m_featureIdA;
+        const unsigned int val = manifold.m_contactPoints[i].m_featureIdB;
         if (cls <= 2)
-            buildSectionBits(val, bitsHi, (int)cls);
+            buildSectionBits(val, &bitsHi, selB);
         else if (cls <= 6)
-            buildSectionBits(val, bitsLo, (int)cls - 3);
-        else {
-            buildSelectedBit(cls, bitsLo);
-            buildSelectedBit(val, bitsHi);
+            buildSectionBits(val, &bitsLo, selA);
+        else
+        {
+            buildSelectedBit(cls, &bitsLo);
+            buildSelectedBit(val, &bitsHi);
         }
     }
-    a = *bitsLo;
-    b = *bitsHi;
-    list->m_valid = (uint8_t)(!((a & 0x555555u) || (b & 0x555555u)) ? 0 : 1);
-    (void)a; (void)b;
+    manifold.m_isComplete.m_bool = ((bitsLo & 0x555555u) || (bitsHi & 0x555555u)) ? 0 : 1;
 }
 
 // @ 0x01108750
@@ -3078,16 +3083,14 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::addAdditionalEdgeHelper(hkBoxBoxMani
 }
 
 // @ 0x0110ac90
-void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& manifold, void* a2, void* a3, int p4, int p5, void* a6, void* a7, float f)
+void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& manifold, int loSel, int hiSel, int p4, int p5, const hkVector4_s0110_8460* a6, const hkVector4_s0110_8460* a7, float f)
 {
     hkFeatureContactPoint_s0110_a0d0 feat;
     feat.mA = 0;
     feat.mB = 0;
     feat.mIndex = 0;
 
-    FUN_01108750(&feat, a2, a3);
-    (void)a6;
-    (void)a7;
+    hkPackSigns2((hkSignBytes*)&feat, *a6, *a7, loSel, hiSel);
 
     addAdditionalEdgeHelper(manifold, feat, f);
 
@@ -3748,11 +3751,10 @@ int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
     closest[1] = 0.0f;
     closest[2] = 0.0f;
     closest[3] = 0.0f;
-    ((void (__thiscall*)(void*, void*, void*, void*, void*))&FUN_0110e510)
-        (&query, objA, objB, (void*)q[0], closest);
+    query.getClosestFeature(objA, objB, (void*)q[0], closest);
 
     if (query.pad8 != 0)
-        ((void (__thiscall*)(void*, void*))&FUN_0110cd00)(&query, shape);
+        query.sortFeatureIndices(shape);
 
     float dist = closest[3] - *(float*)((char*)objA + 0xc) - *(float*)((char*)objB + 0xc);
 

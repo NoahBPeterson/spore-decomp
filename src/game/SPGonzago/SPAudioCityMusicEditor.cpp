@@ -84,7 +84,6 @@ struct cSPUILayout_s00e9_fca0 {
     char  IsVisible();                            // 0x00810070
     void  SetVisibility(uint v);                  // 0x00810590
     void* FindWindowByID(uint id, int a);         // 0x008105b0 (2-arg form)
-    void* FindWindowByID3(uint id, int a, int b); // 0x008105b0 (3-arg form)
 };
 struct cPlayerCityMusic {
     uint8_t  pad00[0x114];
@@ -167,7 +166,6 @@ extern "C" void  operator_delete_array(void* p);
 extern "C" void  RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x00571db0
 extern "C" void* MessageServer();                                             // 0x0067dcc0
 extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e); // 0x00806230
-extern "C" void  FUN_00eaf510(void* out12);                                   // 0x00eaf510
 extern "C" float FUN_00e9ff20(int a, int b);                                  // 0x00e9ff20
 extern "C" void* NounManager();                                               // 0x00b3d300
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
@@ -345,6 +343,7 @@ struct cPlayerCityMusic_s00ea_0910 {
     void AddUndoState();                                            // 0x00eb1170
     void RemoveNote(int index);                                     // 0x00eac?? 0x00eae610
     void PlayNote(int index);                                       // 0x00eac?? 0x00eacf10
+    void AddNote(uint32_t* pNote);                                  // 0x00eaf510
     void Undo();                                                    // 0x00eb0c30
     void Redo();                                                    // 0x00eb0c70
     char SelectInstrument(int index);                               // 0x00eace30 (ret 4)
@@ -675,7 +674,7 @@ void __fastcall FUN_00ea0460(cCityMusicEditor* self, void* edx)
         }
     }
 
-    IWnd* root = (IWnd*)self->mpLayout->FindWindowByID3(0x45958e0, 1, 0);
+    IWnd* root = (IWnd*)self->mpLayout->FindWindowByID(0x45958e0, 1);
     RecursiveButtonSelect(root, 0);
 
     VU_BLOCK(0x4d82fc8, x);
@@ -764,7 +763,7 @@ unsigned cCityMusicEditor_s00ea_0910::DoMessage(int unused, Message* msg)
                 }
                 if (id == 0x4191529) {
                     u8 local[12];
-                    FUN_00eaf510(local);
+                    mpPlayer->AddNote((uint32_t*)local);
                     mpNoteEditor->LoopMelody();
                     mpPlayer->PlayNote(mpPlayer->NoteCount() - 1);
                     mpPlayer->AddUndoState();

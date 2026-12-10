@@ -71,10 +71,18 @@ struct IC3Target {
   virtual void ReleaseOutB(IC3Out* out);
 };
 
+struct C3TargetRef {
+  void* mp;
+  C3TargetRef* assign(void* src);                                             // 0x00b5f950
+};
+struct C3OutRef {
+  void* mp;
+  C3OutRef* assignRef(void* src);                                             // 0x00ac9480
+};
 struct C3 {
   void* vtbl;
-  void* p4;
-  void* p8;
+  C3TargetRef p4;
+  C3OutRef p8;
   int bindA(IC3Target* obj, void* a, void* b, void* c);                      // 0x006939b0
   int bindB(IC3Target* obj, void* a, void* b, void* c);                      // 0x00693aa0
 };

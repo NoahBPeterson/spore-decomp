@@ -909,7 +909,12 @@ int    __cdecl FUN_00eec570();                                           // 0x00
 float  __cdecl FUN_00eec5b0();                                           // 0x00eec5b0
 bool   __cdecl FUN_00552450(void* owner, void** out);                    // 0x00552450
 void*  __cdecl FUN_005507a0(void* handle);                               // 0x005507a0
-bool   __cdecl FUN_00f19640();                                           // 0x00f19640
+namespace UI {
+__declspec(noinline) bool __cdecl cScenarioPlayProgressBar_IsReady();
+__declspec(noinline) bool __cdecl cScenarioPlayProgressBar_HasFlag();
+__declspec(noinline) void __cdecl cScenarioPlayProgressBar_SetAttr(void* object);
+__declspec(noinline) void __cdecl cScenarioPlayProgressBar_Link(void* noun, void* a);
+}
 void   __cdecl FUN_00f39110(void* out);                                  // 0x00f39110
 void   __cdecl FUN_00f14d90(cPathFollower* self, void* target);          // 0x00f14d90
 void   __cdecl FUN_00f46cf0(cPathStepper* self, int a, int b, int c);    // 0x00f46cf0
@@ -2086,7 +2091,6 @@ extern "C" void  FUN_00e16a70(void*, int);                    // 0x00e16a70
 extern "C" void  FUN_00e133b0(void*, int, int);               // 0x00e133b0
 extern "C" void  FUN_00e13b50(void*, int, int);               // 0x00e13b50
 extern "C" void  FUN_00f0e6c0(void*);                         // 0x00f0e6c0
-extern "C" void  FUN_00f19530(void*);                         // 0x00f19530
 extern "C" void  FUN_00eeea50(void*, void*);                   // 0x00eeea50
 extern "C" int   FUN_00efc520();                              // 0x00efc520
 extern "C" void* FUN_00b18e00(void*);                         // 0x00b18e00
@@ -2649,7 +2653,6 @@ struct Stopwatch_s00f1_faa0 {
 struct cGameTimeManager {
     void IncPauseGate(uint32_t gate);   // 0x00b32220
     void DecPauseGate(uint32_t gate);   // 0x00b32250
-    bool FUN_00f18ff0();                // 0x00f18ff0 : is gate 0x4bf38a7 held
 };
 struct AssetBrowserT { char pad[0x1c]; char flag1c; };
 struct IVisualEffect {
@@ -3560,7 +3563,6 @@ void* __stdcall FUN_00675250_s00f1_ef90(unsigned, int);    // 0x00675250
 void* SP_ModelManager();                        // 0x0067dd80
 void* __stdcall SP_PlanetModel(int);            // 0x00b3d350
 void* __stdcall GetTriggerMgr(int);             // 0x00b3d4d0
-void  FUN_00f195a0(void*, void*);               // 0x00f195a0
 int   FUN_00f3b2f0(int, void*, void*);          // 0x00f3b2f0
 // ---- items of slice s00f1ef90 end
 
@@ -5287,7 +5289,7 @@ void cSPCreatureBase::OnPathCompleted()
         FUN_00f14d90(&mFollower, FUN_008dc790(mpInfo));
     }
 
-    if (FUN_00f19640()) {
+    if (UI::cScenarioPlayProgressBar_IsReady()) {
         if (!FUN_00f3cb60(*(void**)((char*)gSporeApp + 0x74))) {
             const unsigned int id = bFinished ? 0xf332be69u : 0x23346746u;
             FUN_00676e90(FUN_00675250(id, 1));
@@ -7282,7 +7284,7 @@ void PB_s00f1_ae10::Release(void* a, void* ev)
             }
         }
     }
-    if (FUN_00f1a7a0(8, ev)) FUN_00f19530(ev);
+    if (FUN_00f1a7a0(8, ev)) UI::cScenarioPlayProgressBar_SetAttr(ev);
 }
 
 // @ 0x00f1b260
@@ -9015,7 +9017,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f600()
                                         if (is7)
                                         {
                                             ++mStats.mType7Done;
-                                            FUN_00f195a0(p, q);
+                                            UI::cScenarioPlayProgressBar_Link(p, q);
                                             FUN_00f1c4b0();
                                         }
                                         if (rec->mStarted != 0)
@@ -9188,7 +9190,7 @@ void Ctl::Update(uint32_t dt)
                     eff.p->v2(1);
             }
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroPauseDelayMs) {
-                if (!gtm->FUN_00f18ff0())
+                if (!UI::cScenarioPlayProgressBar_HasFlag())
                     gtm->IncPauseGate(0x4bf38a7);
             }
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroPostDelayMs) {
@@ -9225,7 +9227,7 @@ void Ctl::Update(uint32_t dt)
                     eff.p->v2(1);
             }
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroPauseDelayMs) {
-                if (!gtm->FUN_00f18ff0())
+                if (!UI::cScenarioPlayProgressBar_HasFlag())
                     gtm->IncPauseGate(0x4bf38a7);
             }
             if (sw.GetElapsedTime() > (uint64_t)gScenarioTimings.outroPostDelayMs) {

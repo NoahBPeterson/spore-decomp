@@ -24,7 +24,7 @@ extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void  FreeMem(void* p);                                                                           // 0xf47380
 extern "C" void* AllocMem(unsigned n, const char* name, int a, int b, const char* file, int line);           // 0xf473a0
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                              // 0x6ec4a0
-extern "C" void  VecIntResize(int n, void* fill);                                                            // 0x4746c0
+struct SpanIntVec { void FUN_004746c0(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
 extern "C" int   FindVertexElement(int mesh, int usage, int index, int type, int offset);                    // 0x71ddc0
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
@@ -995,9 +995,9 @@ bool ChartSet::BuildSpans(Cluster* cluster)
     cluster->mMaxSpansEnd = cluster->mMaxSpansBegin;
 
     int spanCount = maxCol + 1;
-    VecIntResize(spanCount, &gGridResolution);
+    ((SpanIntVec*)&cluster->mMinSpansBegin)->FUN_004746c0(spanCount, gGridResolution);
     int zero = 0;
-    VecIntResize(spanCount, &zero);
+    ((SpanIntVec*)&cluster->mMaxSpansBegin)->FUN_004746c0(spanCount, zero);
 
     cluster->mMaxSpanHeight = 0;
     int count = (int)(cluster->mVertEnd - cluster->mVertBegin);

@@ -1095,13 +1095,15 @@ struct ChartRowVector : ChartRowVecBase {
     void push_back(const ChartRow& value);
 };
 
+uint32_t* CopyFloats(const uint32_t* first, const uint32_t* last, uint32_t* result);   // 0x00511f70
 struct FloatVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+
+    FloatVec& operator=(const FloatVec& x);                                   // 0x0050d4e0
+    uint32_t* DoAllocateAndCopy(uint32_t n, uint32_t* first, uint32_t* last); // 0x0042e5b0
 };
-uint32_t* GrowCopy(uint32_t n, uint32_t* first, uint32_t* last);              // 0x0042e5b0
-void      MoveInto(void* dst, void* src, int bytes);
 
 void QuickSort0E(int* first, int* last, int n, uint8_t cmp);                  // 0x0050f950
 void QuickSort1E(int* first, int* last, int n);                               // 0x005100c0
@@ -1929,27 +1931,28 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
     mUserDataT.insert(mUserDataT.end(), other.mUserDataT.begin(), other.mUserDataT.end());
 }
 
-// @ 0x0050d4e0
-FloatVec* __fastcall FloatVec_Assign(FloatVec* self, const FloatVec* x)
+// @ 0x0050d4e0 ??4FloatVec@@QAEAAU0@ABU0@@Z
+FloatVec& FloatVec::operator=(const FloatVec& x)
 {
-    if (x != self) {
-        uint32_t n = static_cast<uint32_t>(x->mpEnd - x->mpBegin);
-        if (static_cast<uint32_t>(self->mpCapacity - self->mpBegin) < n) {
-            uint32_t* pNew = GrowCopy(n, x->mpBegin, x->mpEnd);
-            for (uint32_t* p = self->mpBegin; p < self->mpEnd; ++p) {}
-            if (self->mpBegin != 0 && self->mpBegin[-1] != 0)
-                ea_delete(self->mpBegin);
-            self->mpBegin = pNew;
-            self->mpCapacity = self->mpBegin + n;
-        } else if (static_cast<uint32_t>(self->mpEnd - self->mpBegin) < n) {
-            MoveInto(self->mpBegin, x->mpBegin, static_cast<int>((x->mpEnd - x->mpBegin) * sizeof(uint32_t)));
+    if (&x != this) {
+        uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
+        if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
+            uint32_t* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
+            if (mpBegin != 0 && mpBegin[-1] != 0)
+                ea_delete(mpBegin);
+            mpBegin = pNew;
+            mpCapacity = mpBegin + n;
+        } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
+            uint32_t* pMiddle = x.mpBegin + (mpEnd - mpBegin);
+            CopyFloats(x.mpBegin, pMiddle, mpBegin);
+            CopyFloats(pMiddle, x.mpEnd, mpEnd);
         } else {
-            for (uint32_t *d = self->mpBegin, *s = x->mpBegin; d < self->mpEnd; ++d, ++s)
-                *d = *s;
+            CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
         }
-        self->mpEnd = self->mpBegin + n;
+        mpEnd = mpBegin + n;
     }
-    return self;
+    return *this;
 }
 
 // @ 0x0050d750 ??4PairVector@@QAEAAU0@ABU0@@Z

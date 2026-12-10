@@ -13,8 +13,6 @@ extern "C" int   __cdecl Editor_GetConfigFromModelType(int modelType);       // 
 extern "C" void* __cdecl GetPropertyManager67de30();                         // 0x67de30
 extern "C" void* __cdecl GetPropertyManager();                            // 0x67de30
 extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
-extern "C" int*  __cdecl Func4e88a0(void* self, void* key);               // 0x4e88a0
-extern "C" void* __cdecl PrepareRef(void* ref);                                 // 0x41d870  releases old, returns ref
 extern "C" char  __cdecl NameCompare(void* key, void* cfg);                     // 0x4bafc0
 extern "C" int   __cdecl VerbIdToIconParam(int id);                             // 0x4d1370
 extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float rate); // 0x4e87f0
@@ -51,6 +49,7 @@ struct AutoRef {
         }
         return &mp;
     }
+    void** Reset();                                    // 0x0041d870 (out of line)
 };
 extern "C" char  __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);        // 0x6a1250
 extern "C" char  __cdecl GetPropertyAsKeyInstance_s004e_5050(void* list, uint32_t id, void* out); // 0x6a12a0
@@ -70,8 +69,13 @@ virtual void v9();
 virtual void v10();
     virtual void GetPropertyList(uint32_t id, uint32_t req, void** out);   // +0x2c
 };
-struct VerbHost5180;
-struct RefList3 { uint32_t w[3]; };
+struct VerbHost5180 {
+    int* FindOrInsert(const int* key);                 // 0x004e88a0 (RBTree, ret 4)
+};
+struct RefList3 {
+    uint32_t w[3];
+    void Free();                                       // 0x004b5440
+};
 extern "C" void* __cdecl ReserveAutoRef(void* list, uint32_t id, int* count, void** data); // 0x6a0ae0
 struct PtrVector {
     int* mpBegin;                       // +0x0
@@ -79,7 +83,6 @@ struct PtrVector {
     int  mCapacity;                     // +0x8
 };
 extern "C" void  __cdecl Emit7990(RefList3* out, int id);                        // 0x4e7990
-extern "C" void  __cdecl Func4b5440v(RefList3* v);                              // 0x4b5440
 struct ResMan {
     virtual void v0();
     virtual void v1();
@@ -112,8 +115,12 @@ struct VerbHost {
 };
 void* __cdecl Func5a9050(void* id);                        // 0x5a9050
 int   __cdecl VerbIconWeight(int id);                      // 0x4e6920
-void  __cdecl Func4b54b0v(void** vec, int* value);         // 0x4b54b0
-extern "C" int* __cdecl FNV1_String8_s004e_5050(int* str);            // 0x41e990
+struct PropListVec {
+    void push_back(void* const& ref);                  // 0x004b54b0
+};
+struct PropertyInt {
+    int* GetInt();                                     // 0x0041e990
+};
 struct VerbObject2 {
     virtual void v0();
     virtual void v1();
@@ -240,13 +247,13 @@ struct VerbOwner {
 };
 bool __cdecl IsVerbUsable(VerbData* v);                                       // 0x004e57f0
 void __cdecl AddVerbIcons(PropertyList* pl, IconVec* out, VerbFlags* flags);  // 0x004e5960
-struct RefVec {
+struct SpineRefVec {
     void* mBegin;
     void* mEnd;
     void* mCap;
     uint32_t mAlloc[2];                  // allocator storage; vector size is 0x14
-    RefVec() { mBegin = 0; mEnd = 0; mCap = 0; }
-    ~RefVec();
+    SpineRefVec() { mBegin = 0; mEnd = 0; mCap = 0; }
+    ~SpineRefVec();                           // 0x004b5440
 };
 struct VerbSink {
     virtual void v00();
@@ -254,9 +261,9 @@ struct VerbSink {
     virtual void v02();
     virtual void v03();
     virtual void v04();
-    virtual void Deliver(RefVec* v); // vtable +0x14
+    virtual void Deliver(SpineRefVec* v); // vtable +0x14
 };
-void FillRefVec_004e6a10(void* owner, RefVec* out); // 0x004e6a10
+void FillRefVec_004e6a10(void* owner, SpineRefVec* out); // 0x004e6a10
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e5d00 end
 
@@ -448,10 +455,10 @@ struct RBSink {
 inline bool KeyLess(int a, int b) { return a < b; }
 namespace eastl {
     void RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
+    void* RBTreeDecrement(const void* node);                              // 0x009215c0
 }
 void  __fastcall FUN_005673e0(void* dst, int, const void* src);                            // 0x005673e0
 void  __fastcall FUN_00422c50(void* it, int);                                              // 0x00422c50
-void  __fastcall FUN_004e8da0(void* self, int, void* out, const Key5* value, char flag);   // 0x004e8da0
 void* __fastcall FUN_004e8980(void* self, int, void* out, RBNode* pos, const Key5* value); // 0x004e8980
 struct RBTree {
     int      pad0;    // +0
@@ -465,6 +472,7 @@ struct RBTree {
     int     FindOrInsert(const int* key);                                           // @ 0x004e88a0
     void*   InsertUnique(void* result, RBNode* pos, const Key5* value, int unused); // @ 0x004e8a80
     RBSink* InsertNode(RBSink* result, RBNode* pos, const Key5* value, char flag);  // @ 0x004e8be0
+    void*   InsertUniqueKey(void* out, const Key5* value, char flag);               // @ 0x004e8da0
 };
 // ---- items of slice s004e88a0 end
 
@@ -563,7 +571,7 @@ bool ComputeCategoryRankImageMap(VerbHost5180* self, int category, int modelType
                 rec[2] = outKey.w[1];
                 rec[3] = outKey.w[2];
                 void* entry = (void*)subVec->mpBegin[j * 3];
-                int* slot = Func4e88a0(self, &entry);
+                int* slot = self->FindOrInsert((const int*)&entry);
                 slot[0] = rec[0];
                 slot[1] = rec[1];
                 slot[2] = rec[2];
@@ -592,7 +600,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef cfg;
         cfg.mp = 0;
-        void* cfgPtr = PrepareRef(&cfg);
+        void* cfgPtr = cfg.Reset();
         char same = NameCompare(&key, cfgPtr);
         if (same) {
             int param = VerbIdToIconParam((int)verbId);
@@ -680,7 +688,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
         rec.w[2] = 0;
         Emit7990(&rec, (int)verbId);
         ((IconSink*)host)->AcceptIconRecord(&rec);
-        Func4b5440v(&rec);
+        rec.Free();
         return 0;
     }
     }
@@ -757,7 +765,7 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
                 void* keep = data;
                 if (data != 0)
                     (*(void(**)(void))data)();
-                Func4b54b0v((void**)existing, (int*)&keep);
+                ((PropListVec*)existing)->push_back(keep);
                 if (keep != 0)
                     ((RefCounted*)keep)->Release();
             }
@@ -768,7 +776,7 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
                 if (host != 0 &&
                     host->Lookup(iconId, &found) &&
                     *(short*)(found + 0x12) == 9) {
-                    int* p = FNV1_String8_s004e_5050((int*)found);
+                    int* p = ((PropertyInt*)found)->GetInt();
                     hash = *p;
                 }
                 data->mWeight = (float)hash + data->mWeight;
@@ -812,7 +820,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
 void BuildDispatch6c10(void* owner, VerbSink* sink)
 {
     if (owner != 0) {
-        RefVec vec;
+        SpineRefVec vec;
         FillRefVec_004e6a10(owner, &vec);
         sink->Deliver(&vec);
         // Preserve the unused inline-helper frame storage.
@@ -1023,7 +1031,7 @@ void* RBTree::InsertUnique(void* result, RBNode* pos, const Key5* value, int unu
             InsertNode((RBSink*)result, (RBNode*)mAnchor, value, 0);
         } else {
             RBSink n;
-            FUN_004e8da0(this, 0, &n, value, 0);
+            InsertUniqueKey(&n, value, 0);
             FUN_005673e0(result, 0, &n);
         }
     } else {
@@ -1037,7 +1045,7 @@ void* RBTree::InsertUnique(void* result, RBNode* pos, const Key5* value, int unu
                 InsertNode((RBSink*)result, before.mNode, value, 1);
         } else {
             RBSink n;
-            FUN_004e8da0(this, 0, &n, value, 0);
+            InsertUniqueKey(&n, value, 0);
             FUN_005673e0(result, 0, &n);
         }
     }
@@ -1060,7 +1068,39 @@ RBSink* RBTree::InsertNode(RBSink* result, RBNode* pos, const Key5* value, char 
 }
 
 // @ 0x004e8da0
-void Body8da0(void* a, void* b, void* c)
+void* RBTree::InsertUniqueKey(void* out, const Key5* value, char)
 {
-    (void)a; (void)b; (void)c;
+    RBNode* cur = mRoot;
+    RBNode* parent = (RBNode*)((char*)this + 4);
+    bool goLeft = true;
+    while (cur != 0) {
+        goLeft = value->m0 < cur->mKey;
+        parent = cur;
+        if (goLeft)
+            cur = cur->mRight;
+        else
+            cur = cur->mLeft;
+    }
+    RBNode* before = parent;
+    if (goLeft) {
+        if (parent == (RBNode*)mAnchor2) {
+            RBSink inserted;
+            InsertNode(&inserted, parent, value, 0);
+            FUN_005673e0(out, 0, &inserted);
+            ((char*)out)[4] = 1;
+            return out;
+        }
+        parent = (RBNode*)eastl::RBTreeDecrement(parent);
+    }
+    if (parent->mKey < value->m0) {
+        RBSink inserted;
+        InsertNode(&inserted, before, value, 0);
+        FUN_005673e0(out, 0, &inserted);
+        ((char*)out)[4] = 1;
+        return out;
+    }
+    RBSink existing;
+    FUN_005673e0(out, 0, existing.Init(parent));
+    ((char*)out)[4] = 0;
+    return out;
 }

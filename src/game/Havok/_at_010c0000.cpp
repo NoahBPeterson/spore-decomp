@@ -7,6 +7,7 @@ extern "C" char g_14a3c54[];
 extern "C" char g_14a43a4[];
 
 #include "game/types.h"
+#include "hkThreadMemory.h"
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
@@ -17,35 +18,35 @@ extern "C" char g_14a43a4[];
 struct hkCollisionDispatcherOps
 {
     void setFlag(char v);                       // 0x010ccbc0
-    void registerAlternateShapeTypes();         // 0x010e7d70
-    void reg010e7ce0();                         // 0x010e7ce0
-    void reg010e6a70();                         // 0x010e6a70
-    void reg010e5540();                         // 0x010e5540
-    void reg010e1c70();                         // 0x010e1c70
-    void reg010ceee0();                         // 0x010ceee0
-    void reg010e1720();                         // 0x010e1720
-    void reg010e1510();                         // 0x010e1510
-    void reg010e0500();                         // 0x010e0500
-    void reg010df500();                         // 0x010df500
-    void reg010df2c0();                         // 0x010df2c0
-    void reg010de080();                         // 0x010de080
-    void reg010cef70();                         // 0x010cef70
-    void reg010dcfc0();                         // 0x010dcfc0
-    void reg010d9f10();                         // 0x010d9f10
-    void registerAgentFuncs(int, int);          // 0x01100cf0
-    void reg010ff6d0();                         // 0x010ff6d0
-    void reg010d9e50();                         // 0x010d9e50
-    void reg010fdec0();                         // 0x010fdec0
-    void reg010d92a0();                         // 0x010d92a0
-    void reg010d8940();                         // 0x010d8940
-    void reg010d75f0();                         // 0x010d75f0
-    void reg010d64a0();                         // 0x010d64a0
-    void reg010d5320();                         // 0x010d5320
-    void reg010d41f0();                         // 0x010d41f0
-    void reg010fda70();                         // 0x010fda70
-    void reg010d2730();                         // 0x010d2730
-    void reg010cff70();                         // 0x010cff70
-    void reg010cf000();                         // 0x010cf000
+    static void registerAlternateShapeTypes(hkCollisionDispatcherOps* d);         // 0x010e7d70
+    static void reg010e7ce0(hkCollisionDispatcherOps* d);                         // 0x010e7ce0
+    static void reg010e6a70(hkCollisionDispatcherOps* d);                         // 0x010e6a70
+    static void reg010e5540(hkCollisionDispatcherOps* d);                         // 0x010e5540
+    static void reg010e1c70(hkCollisionDispatcherOps* d);                         // 0x010e1c70
+    static void reg010ceee0(hkCollisionDispatcherOps* d);                         // 0x010ceee0
+    static void reg010e1720(hkCollisionDispatcherOps* d);                         // 0x010e1720
+    static void reg010e1510(hkCollisionDispatcherOps* d);                         // 0x010e1510
+    static void reg010e0500(hkCollisionDispatcherOps* d);                         // 0x010e0500
+    static void reg010df500(hkCollisionDispatcherOps* d);                         // 0x010df500
+    static void reg010df2c0(hkCollisionDispatcherOps* d);                         // 0x010df2c0
+    static void reg010de080(hkCollisionDispatcherOps* d);                         // 0x010de080
+    static void reg010cef70(hkCollisionDispatcherOps* d);                         // 0x010cef70
+    static void reg010dcfc0(hkCollisionDispatcherOps* d);                         // 0x010dcfc0
+    static void reg010d9f10(hkCollisionDispatcherOps* d);                         // 0x010d9f10
+    static int FUN_01100cf0(hkCollisionDispatcherOps* d, int a, int b);          // 0x01100cf0
+    static void reg010ff6d0(hkCollisionDispatcherOps* d);                         // 0x010ff6d0
+    static void reg010d9e50(hkCollisionDispatcherOps* d);                         // 0x010d9e50
+    static void reg010fdec0(hkCollisionDispatcherOps* d);                         // 0x010fdec0
+    static void reg010d92a0(hkCollisionDispatcherOps* d);                         // 0x010d92a0
+    static void reg010d8940(hkCollisionDispatcherOps* d);                         // 0x010d8940
+    static void reg010d75f0(hkCollisionDispatcherOps* d);                         // 0x010d75f0
+    static void reg010d64a0(hkCollisionDispatcherOps* d);                         // 0x010d64a0
+    static void reg010d5320(hkCollisionDispatcherOps* d);                         // 0x010d5320
+    static void reg010d41f0(hkCollisionDispatcherOps* d);                         // 0x010d41f0
+    static void reg010fda70(hkCollisionDispatcherOps* d);                         // 0x010fda70
+    static void reg010d2730(hkCollisionDispatcherOps* d);                         // 0x010d2730
+    static void reg010cff70(hkCollisionDispatcherOps* d);                         // 0x010cff70
+    static void reg010cf000(hkCollisionDispatcherOps* d);                         // 0x010cf000
 };
 // ---- items of slice s010c19a0 end
 
@@ -95,6 +96,13 @@ static __forceinline void hkTimerCommand_s010c_3860(const char* name)
         TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
     }
 }
+// 0x010c4000: vertex storage whose vertices start 0x10 bytes in; indices are byte offsets into m_data
+struct hkVertexBlock
+{
+    char m_header[0x10];
+    char m_data[1];
+    void expandIndices(const uint16_t* idx, unsigned count, void* outp);   // 0x010c4000
+};
 class hkBool_s010c_3860
 {
 public:
@@ -171,7 +179,7 @@ public:
     virtual hkBool_s010c_3860 isCollisionEnabled(const hkCollisionInput_s010c_3860& input, const hkCdBody_s010c_3860& bodyA,
                                       const hkCdBody_s010c_3860& bodyB, const hkShapeCollection& collection,
                                       uint32_t filterInfo) const;                          // 0x010c3df0
-    hkBool_s010c_3860 testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key);   // 0x010c3bf0
+    hkBool_s010c_3860* testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key);   // 0x010c3bf0 (4 stack args, returns out in eax)
     hkGroupFilter* destroy(char flags);                                                    // 0x010c3ef0
     void enableCollisionsBetween(int a, int b);   // 0x010c3c20
     uint16_t m_refCount;                // +4
@@ -257,7 +265,7 @@ inline void hkReferencedObjectRemoveReference_s010c_44d0(hkReferencedObject_s010
         --self->m_referenceCount;
         if (self->m_referenceCount == 0) {
             void** vt = *(void***)self;
-            ((void(__thiscall*)(hkReferencedObject_s010c_44d0*, int))vt[0])(self, 1);
+            ((void(__fastcall*)(hkReferencedObject_s010c_44d0*, int, int))vt[0])(self, 0, 1);
         }
     }
 }
@@ -365,8 +373,7 @@ public:
 
 // ---- items of slice s010caa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;                        // 0x016e4174
-extern "C" void* hkConvexPieceShape_ctor(void* self, float radius);              // 0x010eb440
-extern "C" void  hkThreadMemory_deallocateChunk(void* self, void* p, int n, int c); // 0x0107db10
+struct hkConvexPieceShape { hkConvexPieceShape(float radius); };                  // ctor 0x010eb440
 typedef unsigned char  hkUint8;
 typedef unsigned short hkUint16;
 typedef unsigned int   hkUint32;
@@ -566,11 +573,7 @@ struct hkLessUint { };
 extern "C" void* FUN_0107f4a0(void* arr, int n, int elem);                // hkArrayUtil::_reserveExactly
 extern "C" void  FUN_010e49c0(int a, int b, void* cp, void* c1, void* c2);
 extern "C" void  FUN_010e4d50(int a, int b, int c, void* collector);
-extern "C" void  FUN_010810f0(void* dst, int dummy, float* a, float* b);  // __thiscall setMulInverseMul
-extern "C" void  FUN_01081360(void* dst, int dummy, void* tr, float* v);  // __thiscall setTransformedPos
-extern "C" void  FUN_010814a0(void* dst, int dummy, void* tr, void* v);   // __thiscall setRotatedDir
 extern "C" void FUN_01103bc0(void* p);                                    // hkAgent1nMachine::Create
-extern "C" __declspec(dllimport) void* __stdcall TlsSetValue_s010c_ea90(unsigned idx, void* v);
 struct HkMemory {
     virtual void v0();
     virtual void v1();
@@ -581,7 +584,7 @@ struct HkMemory {
 };
 #define HKMEM (*(HkMemory**)0x016e4178)
 struct HkThreadMemory {
-    void __thiscall deallocateChunk(void* p, int bytes, int align);
+    void deallocateChunk(void* p, int bytes, int align);
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
 struct ContactMgr {
@@ -605,6 +608,7 @@ struct PointCollector {
 };
 struct HkTransform {
     float m[16];
+    void setMulInverseMul(const HkTransform& a, const HkTransform& b);   // 0x010810f0
 };
 struct CdPoint {
     float pos[4];     // +0x00
@@ -637,20 +641,25 @@ struct BvStreamAgent {
     int          arrCap;     // +0x38
 };
 #define BV_ARR(p) (*(HkArray*)((char*)(p) + 0x30))
-struct V4 { float v[4]; };
+struct V4 {
+    float v[4];
+    void setTransformedPos(const HkTransform& tr, const V4& pos);   // 0x01081360
+    void setRotatedDir(const HkTransform& tr, const V4& dir);       // 0x010814a0
+};
 struct ContactPoint {
     V4 p;   // +0x00
     V4 n;   // +0x10
 };
-static void monMark(int tag)
+extern const char g_hkTagMultiRayCvx[];   // 0x014a4478 "TtmultiRay-cvx"
+static __forceinline void monMark(const char* tag)
 {
-    void* end = TlsGetValue(0x016e42a8);
-    void* cur = TlsGetValue(0x016e42a4);
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
     if (cur < end) {
-        int* p = (int*)TlsGetValue(0x016e42a4);
-        p[0] = tag;
+        int* p = (int*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        p[0] = (int)tag;
         p[1] = (int)__rdtsc();
-        TlsSetValue_s010c_ea90(0x016e42a4, p + 3);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
 }
 struct QueryResult {
@@ -668,8 +677,8 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
     float* ray;
     int i;
 
-    monMark(0x14a4478);   // "TtmultiRay-cvx"
-    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
+    monMark(g_hkTagMultiRayCvx);   // "TtmultiRay-cvx"
+    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -715,7 +724,7 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
         }
         ray += 8;
     }
-    monMark(0x149cc34);
+    monMark(hkMonitorTimerEndTag);
 }
 // ---- items of slice s010cea90 end
 
@@ -723,43 +732,43 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
 void FUN_010c25a0(void* mgr_)
 {
     hkCollisionDispatcherOps* mgr = (hkCollisionDispatcherOps*)mgr_;
-    mgr->registerAlternateShapeTypes();
-    mgr->reg010e7ce0();
-    mgr->reg010e6a70();
+    hkCollisionDispatcherOps::registerAlternateShapeTypes(mgr);
+    hkCollisionDispatcherOps::reg010e7ce0(mgr);
+    hkCollisionDispatcherOps::reg010e6a70(mgr);
     mgr->setFlag(0);
-    mgr->reg010e5540();
-    mgr->reg010e1c70();
-    mgr->reg010ceee0();
-    mgr->reg010e1720();
+    hkCollisionDispatcherOps::reg010e5540(mgr);
+    hkCollisionDispatcherOps::reg010e1c70(mgr);
+    hkCollisionDispatcherOps::reg010ceee0(mgr);
+    hkCollisionDispatcherOps::reg010e1720(mgr);
     mgr->setFlag(1);
     mgr->setFlag(0);
-    mgr->reg010e1510();
+    hkCollisionDispatcherOps::reg010e1510(mgr);
     mgr->setFlag(1);
-    mgr->reg010e0500();
-    mgr->reg010df500();
+    hkCollisionDispatcherOps::reg010e0500(mgr);
+    hkCollisionDispatcherOps::reg010df500(mgr);
     mgr->setFlag(0);
-    mgr->reg010df2c0();
+    hkCollisionDispatcherOps::reg010df2c0(mgr);
     mgr->setFlag(1);
-    mgr->reg010de080();
-    mgr->reg010cef70();
-    mgr->reg010dcfc0();
-    mgr->reg010d9f10();
-    mgr->registerAgentFuncs(1, 1);
-    mgr->reg010ff6d0();
-    mgr->reg010d9e50();
-    mgr->reg010fdec0();
-    mgr->reg010d92a0();
-    mgr->reg010d8940();
-    mgr->reg010d75f0();
-    mgr->registerAgentFuncs(6, 4);
-    mgr->registerAgentFuncs(4, 6);
-    mgr->reg010d64a0();
-    mgr->reg010d5320();
-    mgr->reg010d41f0();
-    mgr->reg010fda70();
-    mgr->reg010d2730();
-    mgr->reg010cff70();
-    mgr->reg010cf000();
+    hkCollisionDispatcherOps::reg010de080(mgr);
+    hkCollisionDispatcherOps::reg010cef70(mgr);
+    hkCollisionDispatcherOps::reg010dcfc0(mgr);
+    hkCollisionDispatcherOps::reg010d9f10(mgr);
+    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 1, 1);
+    hkCollisionDispatcherOps::reg010ff6d0(mgr);
+    hkCollisionDispatcherOps::reg010d9e50(mgr);
+    hkCollisionDispatcherOps::reg010fdec0(mgr);
+    hkCollisionDispatcherOps::reg010d92a0(mgr);
+    hkCollisionDispatcherOps::reg010d8940(mgr);
+    hkCollisionDispatcherOps::reg010d75f0(mgr);
+    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 6, 4);
+    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 4, 6);
+    hkCollisionDispatcherOps::reg010d64a0(mgr);
+    hkCollisionDispatcherOps::reg010d5320(mgr);
+    hkCollisionDispatcherOps::reg010d41f0(mgr);
+    hkCollisionDispatcherOps::reg010fda70(mgr);
+    hkCollisionDispatcherOps::reg010d2730(mgr);
+    hkCollisionDispatcherOps::reg010cff70(mgr);
+    hkCollisionDispatcherOps::reg010cf000(mgr);
 }
 
 // @ 0x010c3880
@@ -836,12 +845,12 @@ hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s0
 }
 
 // @ 0x010c3bf0
-hkBool_s010c_3860 hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key)
+hkBool_s010c_3860* hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key)
 {
     typedef uint32_t (__stdcall *FilterInfoFn)(uint32_t);
     uint32_t fi = ((FilterInfoFn)(*(void***)collection)[0x2c / 4])(key);
     ((hkGroupFilterBase*)((char*)this - 0x10))->testEnabled(out, *(uint32_t*)((char*)body + 0x20), fi);
-    return *out;
+    return out;
 }
 
 // @ 0x010c3df0
@@ -929,7 +938,7 @@ hkGroupFilter* hkGroupFilter::destroy(char flags)
 }
 
 // @ 0x010c4000
-void hkShape__expandIndices(const uint16_t* idx, char* verticesBase, unsigned count, void* outp)
+void hkVertexBlock::expandIndices(const uint16_t* idx, unsigned count, void* outp)   // thiscall: ecx = vertex block, 3 stack args
 {
     float* out = (float*)outp;
     int remaining = (int)count - 1;
@@ -940,22 +949,22 @@ void hkShape__expandIndices(const uint16_t* idx, char* verticesBase, unsigned co
         do
         {
             unsigned e0 = idx[0];
-            const float* v0 = (const float*)(verticesBase + e0 + 0x10);
+            const float* v0 = (const float*)(m_data + e0);
             out[0] = v0[0]; out[1] = v0[1]; out[2] = v0[2]; out[3] = v0[3];
             *(unsigned*)(out + 3) = e0 | 0x3f000000u;
 
             unsigned e1 = idx[1];
-            const float* v1 = (const float*)(verticesBase + e1 + 0x10);
+            const float* v1 = (const float*)(m_data + e1);
             out[4] = v1[0]; out[5] = v1[1]; out[6] = v1[2]; out[7] = v1[3];
             *(unsigned*)(out + 7) = e1 | 0x3f000000u;
 
             unsigned e2 = idx[2];
-            const float* v2 = (const float*)(verticesBase + e2 + 0x10);
+            const float* v2 = (const float*)(m_data + e2);
             out[8] = v2[0]; out[9] = v2[1]; out[10] = v2[2]; out[11] = v2[3];
             *(unsigned*)(out + 11) = e2 | 0x3f000000u;
 
             unsigned e3 = idx[3];
-            const float* v3 = (const float*)(verticesBase + e3 + 0x10);
+            const float* v3 = (const float*)(m_data + e3);
             out[12] = v3[0]; out[13] = v3[1]; out[14] = v3[2]; out[15] = v3[3];
             *(unsigned*)(out + 15) = e3 | 0x3f000000u;
 
@@ -969,7 +978,7 @@ void hkShape__expandIndices(const uint16_t* idx, char* verticesBase, unsigned co
         do
         {
             unsigned e = idx[k];
-            const float* v = (const float*)(verticesBase + e + 0x10);
+            const float* v = (const float*)(m_data + e);
             out[k * 4 + 0] = v[0];
             out[k * 4 + 1] = v[1];
             out[k * 4 + 2] = v[2];
@@ -1381,20 +1390,51 @@ void hkConvexTransformShape::getFirstVertex(hkVector4_s010c_aa30& out)
 }
 
 // @ 0x010cae40
+// the sphere-representation slots of a convex shape's vtable: +0x1c writes the sphere count, +0x20 returns the spheres
+struct hkSphereRepProbe {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void getNumCollisionSpheres(int* num);       // +0x1c
+    virtual const float* getCollisionSpheres(void* buf); // +0x20
+};
+struct hkSphereXYZW { float x, y, z, w; };
+#define HK_XFORM_SPHERE(S, D)                                                      \
+    do {                                                                           \
+        hkSphereXYZW sp_ = (S);                                                    \
+        float rx_ = c2x * sp_.z + c1x * sp_.y + c0x * sp_.x + tx;                  \
+        float ry_ = c2y * sp_.z + c1y * sp_.y + c0y * sp_.x + ty;                  \
+        float rz_ = c2z * sp_.z + c1z * sp_.y + c0z * sp_.x + tz;                  \
+        (D).x = rx_; (D).y = ry_; (D).z = rz_; (D).w = sp_.w;                      \
+    } while (0)
 int hkConvexTransformShape::getCollisionSpheres(void* p1)
 {
-    hkConvexShape* child = m_childShape;
-    hkConvexShapeVtbl* cv = (hkConvexShapeVtbl*)(*(void**)child);
-    int num = cv->getCollisionSpheres(p1);
-    (void)num;
+    hkSphereRepProbe* child = reinterpret_cast<hkSphereRepProbe*>(m_childShape);
+    const hkSphereXYZW* src = reinterpret_cast<const hkSphereXYZW*>(child->getCollisionSpheres(p1));
+    int num;
+    child->getNumCollisionSpheres(&num);
+    float c0x = m_transform.m_col[0],  c0y = m_transform.m_col[1],  c0z = m_transform.m_col[2];
+    float c1x = m_transform.m_col[4],  c1y = m_transform.m_col[5],  c1z = m_transform.m_col[6];
+    float c2x = m_transform.m_col[8],  c2y = m_transform.m_col[9],  c2z = m_transform.m_col[10];
+    float tx  = m_transform.m_col[12], ty  = m_transform.m_col[13], tz  = m_transform.m_col[14];
+    hkSphereXYZW* dst = reinterpret_cast<hkSphereXYZW*>(p1);
+    int i = 0;
+    for (; i <= num - 4; i += 4) {
+        HK_XFORM_SPHERE(src[i],     dst[i]);
+        HK_XFORM_SPHERE(src[i + 1], dst[i + 1]);
+        HK_XFORM_SPHERE(src[i + 2], dst[i + 2]);
+        HK_XFORM_SPHERE(src[i + 3], dst[i + 3]);
+    }
+    for (; i < num; ++i)
+        HK_XFORM_SPHERE(src[i], dst[i]);
     return (int)p1;
 }
+#undef HK_XFORM_SPHERE
 
 // @ 0x010cb250
 void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
 {
     hkConvexShape* child = (hkConvexShape*)storage;
-    void* shape = (child == 0) ? 0 : hkConvexPieceShape_ctor(child, m_radius);
+    void* shape = (child == 0) ? 0 : (void*)new ((void*)child) hkConvexPieceShape(m_radius);
     *(float*)((char*)shape + 0x18) = m_radius;
 
     hkConvexPieceStreamData* s = m_convexPieceStream;
@@ -1526,9 +1566,9 @@ void hkCollisionFilterList::dtor()
         }
     }
     if (*(int*)((char*)self + 0x20) >= 0) {
-        void* mem = TlsGetValue(g_hkThreadMemoryTls);
-        hkThreadMemory_deallocateChunk(mem, *(void**)((char*)self + 0x18),
-                                       (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+        mem->deallocateChunk(*(void**)((char*)self + 0x18),
+                             (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
     }
     *(void**)((char*)self + 0x14) = (void*)0x013ef82c;
     *(void**)((char*)self + 0x10) = (void*)0x013ef824;
@@ -1613,7 +1653,7 @@ void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
     self->vtbl = (void*)0x14a43f8;
     if (((unsigned)cap >> 31) == 0)
     {
-        void* tm = TlsGetValue(*(unsigned*)0x016e4174);
+        void* tm = TlsGetValue(g_hkThreadMemoryTls);
         THREADMEM(tm)->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
     }
     self->vtbl = (void*)0x13ef094;
@@ -1802,7 +1842,7 @@ void __fastcall FUN_010cf0d0(int, int, int* bodyA, int* bodyB, int* input, int* 
 }
 
 // @ 0x010cf470
-void __stdcall FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
+void __cdecl FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
 {
     mrClosestPoints(bodyA, bodyB, input, collector);
 }
@@ -1847,8 +1887,8 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
     float* ray;
     int i;
 
-    monMark(0x14a4478);
-    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
+    monMark(g_hkTagMultiRayCvx);
+    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -1882,8 +1922,8 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
             pt->p.v[1] = p1[1] * 1.0f + p0[1] * f;
             pt->p.v[2] = p1[2] * 1.0f + p0[2] * f;
             pt->p.v[3] = p1[3] * 1.0f + p0[3] * f;
-            FUN_01081360(pt, 0, (void*)bodyB[2], pt->p.v);
-            FUN_010814a0(pt->n.v, 0, (void*)bodyB[2], nrm);
+            pt->p.setTransformedPos(*(const HkTransform*)bodyB[2], pt->p);
+            pt->n.setRotatedDir(*(const HkTransform*)bodyB[2], *(const V4*)nrm);
             pt->n.v[3] = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
 
             id = MRAY_MAP(self)[i];
@@ -1898,7 +1938,7 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
         }
         ray += 8;
     }
-    monMark(0x149cc34);
+    monMark(hkMonitorTimerEndTag);
 }
 
 struct MRayAgentInit {

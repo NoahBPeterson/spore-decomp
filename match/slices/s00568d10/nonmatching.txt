@@ -1,0 +1,2 @@
+00568d10 144 inline: retail inlines the copy and uninitialized_copy templates with their unused bool locals (frame 0xb4); mine calls memcpy directly (frame 0x1c)
+00569460 100 inline: same as 0x00568d10 for pair<int,int> elements

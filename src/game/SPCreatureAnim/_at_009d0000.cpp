@@ -748,15 +748,17 @@ struct Anim {
     char  padA8[0x14];
     u32*  pbc;          // +0xbc  (indices into the SA table)
 
-    void  FUN_009d2f50(void* out1, void* out2);   // 0x009d2f50
+    void  FUN_009d2f50(float* out1, float* out2);   // 0x009d2f50 (ret 8)
     float FUN_009d62a0(float x);                  // 0x009d62a0 (Ent::DistRadius)
 
-    void  m63e0(void* param2);                    // 0x009d63e0
+    void  m63e0(float dt);                        // 0x009d63e0
     float m65f0(float dt, void* e);               // 0x009d65f0
     void  m6700(float dt);                        // 0x009d6700
 };
-void  __cdecl FUN_009cfb00(void* a, void* b, void* c, void* d, float e, void* f, void* g);
-void  __cdecl FUN_009cfd40(void* a, void* b, void* c);
+struct Host40_s009d_63e0 {                      // 0x30-byte element of Anim::p38
+    void BlendFeet(float* outPos, float* outQuat, void* footA, void* footB, float w, float w2, float* inQuat);   // 0x009cfb00 (ret 0x1c)
+    void ApplyVelocity(float* pos, float* quat, float dt);                                                      // 0x009cfd40 (ret 0xc)
+};
 void  __cdecl FUN_009c0860(void* a);
 // ---- items of slice s009d63e0 end
 
@@ -873,7 +875,7 @@ Step* __cdecl uninit_copy_step(Step* first, Step* last, Step* dst);        // 0x
 Step* __cdecl copy_backward_step(Step* first, Step* last, Step* dst);      // 0x009d7fa0
 Step* __cdecl uninit_move_step(Step* first, Step* last, Step* dst);        // 0x009d7ee0
 Step* __cdecl destroy_move_step(Step* first, Step* last, Step* dst);       // 0x009d6aa0
-void  __cdecl destroy_step(Step* first, Step* last);                       // 0x009c15f0
+void  __stdcall destroy_step(Step* first, Step* last);                       // 0x009c15f0
 Step* __cdecl copy_step(Step* first, Step* last, Step* dst);               // 0x009d6a70
 void* __cdecl uninit_copy_slot(void** slot, Step* first, Step* last, Step* dst, const void* extra); // 0x009d7ea0
 struct Vec32 {
@@ -1098,7 +1100,6 @@ struct Ops {
 struct Elem {
     char b[0x104];
 
-    u32 FUN_009d0ee0();            // 0x009d0ee0  thiscall, reads this
 
     Elem() { ((Ops*)this)->Ctor(); }
     Elem(const Elem& o);  // 0x009d8720
@@ -1160,7 +1161,6 @@ void FUN_009da730(Elem* first, Elem* last, Compare cmp);                        
 void FUN_009da800(Elem* first, Elem* last, Compare cmp);                              // 0x009da800
 void* FUN_009d9ce0(void* a, void* b, void* c);                                        // 0x009d9ce0
 struct Anim_s009d_a640 {
-    int  FUN_009d3410(float f);               // 0x009d3410  thiscall, reads this
     void A640(void* ctx);                     // 0x009da640
     void A1d0();                              // 0x009db1d0
     void A270();                              // 0x009db270
@@ -1351,8 +1351,6 @@ struct Track2_s009d_d6a0 {
 };
 
 i32   Track2_TotalItems(Track2_s009d_d6a0* t);                       // 0x009dc6a0  Track2::TotalItems
-void  FUN_009dd780(Track2_s009d_d6a0* t, void* p);                   // 0x009dd780  (defined below)
-i32   FUN_009dd6a0(Track2_s009d_d6a0* t);                            // 0x009dd6a0  (defined below)
 // ---- items of slice s009dd6a0 end
 
 // @ 0x009d0280
@@ -2749,7 +2747,7 @@ float __thiscall Ent::Fn62a0(float d)
 }
 
 // @ 0x009d63e0
-void Anim::m63e0(void* param2)
+void Anim::m63e0(float dt)
 {
     if (!(fa4 >= g_14479b0))
         return;
@@ -2764,21 +2762,24 @@ void Anim::m63e0(void* param2)
     char* obj = *(char**)(a0 + 0xc8);
     unsigned mid = (unsigned)((char*)e8) + (unsigned)((char*)b4);
 
-    void* out34 = 0;
-    float f0 = 0.0f, f1 = 0.0f, f2 = 0.0f, one = 0.0f;
-    FUN_009d2f50(&f0, &obj);
-    float dist = FUN_009d62a0(*(float*)&f0);
+    float f0 = 0.0f;
+    float dir[3] = { 0.0f, 0.0f, 0.0f };
+    FUN_009d2f50(&f0, dir);
+    float dist = FUN_009d62a0(f0);
     mid >>= 1;
 
     if (obj[0x260] != 0) {
-        one = 1.0f;
+        float pos[3] = { 0.0f, 0.0f, 0.0f };
+        float quat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
         if (b4 < (char*)i0c && (char*)i0c < e8) {
-            FUN_009cfb00(&f1, &f2, a0, a1, dist, &f0, &out34);
-            FUN_009cfd40(&f1, &f2, param2);
+            Host40_s009d_63e0* h = (Host40_s009d_63e0*)(p38 + (unsigned)i0c * 0x30);
+            h->BlendFeet(pos, quat, a0, a1, dist, f0, dir);
+            h->ApplyVelocity(pos, quat, dt);
         }
         if (mid != (unsigned)i0c) {
-            FUN_009cfb00(&f1, &f2, a0, a1, dist, &f0, &out34);
-            FUN_009cfd40(&f1, &f2, param2);
+            Host40_s009d_63e0* h = (Host40_s009d_63e0*)(p38 + mid * 0x30);
+            h->BlendFeet(pos, quat, a0, a1, dist, f0, dir);
+            h->ApplyVelocity(pos, quat, dt);
         }
     }
     if (g_15509f0 != 0 && obj[0x168c] != 0) {

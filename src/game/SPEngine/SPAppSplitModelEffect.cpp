@@ -66,10 +66,12 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 extern const Matrix33 gIdentity33;   // 0x01639100
-void FUN_00537f40(void);   // 0x00537f40  cTransform::PreTransformBy (__thiscall: ecx=this)
-void FUN_0079a0d0(void);   // 0x0079a0d0  cLabelOps::Propagate (__thiscall: ecx=this)
-typedef void (__thiscall* PreTransformFn)(void* self, void* p);
-typedef void (__thiscall* PropagateFn)(void* self, void* p);
+struct cTransformOps {   // this = the transform in ecx
+    void PreTransformBy(const void* p);   // 0x00537f40
+};
+struct cLabelOps {   // this = the label ops in ecx
+    void Propagate(const void* p);   // 0x0079a0d0
+};
 struct SplitInstanceOps { int mPad; };          // +0x00..+0x03 of the +4 subobject
 struct SplitInstanceRecord {
     int field00;                                // +0x00
@@ -161,7 +163,7 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
     local.mScale = src->mScale;
     local.mRotation.Assign(src->mRotation);
 
-    ((PreTransformFn)FUN_00537f40)(&local, (void*)a);
+    ((cTransformOps*)&local)->PreTransformBy((const void*)a);
     *t = local;
 
     Matrix33& rot = t->mRotation;
@@ -189,7 +191,7 @@ void cSplitControllerEffect::AddInstance(int a, void* b)
             char* elem = (char*)base + i * 0x1c;
             SplitInstanceRecord* inst = (SplitInstanceRecord*)(*(int*)(elem + 4) + j * 0x78);
             inst->transform = mTransform;
-            ((PropagateFn)FUN_0079a0d0)(&inst->ops, (char*)mpState + 8);
+            ((cLabelOps*)&inst->ops)->Propagate((char*)mpState + 8);
             it += 2;
         }
     }

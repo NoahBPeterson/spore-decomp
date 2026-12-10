@@ -1,0 +1,1 @@
+00bf1bc0 12 schedule: same calls and branches; retail loads the count after the first GetStream call and orders the WriteUint32 argument pushes later (behaviour same)

@@ -16,7 +16,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SortAscGuarded@@YAXPAUPair8@@0@Z  00743cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromoteCocc@@YAXPAUcOccluder6@@HHU1@P6A_NABU1@2@Z@Z  00743e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromoteF00@@YAXPAUPair8@@HHU1@@Z  00743f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromoteF60@@YAXPAUPair8@@HHU1@@Z  00743f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromoteF60@@YAXPAUPair8@@HHU1@UFloatKeyLess@@@Z  00743f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?BoxDistSq@@YAIPBMM0@Z  00743fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?ModelsHavePreloaded@cModelWorld@SP@@UBE_NH@Z  00744680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?StallGetBoundingBox@cModelWorld@@QAEMPAUModel@@@Z  007446a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -93,11 +93,12 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Start@cFeedbackJobs@@QAE_NPAPAX@Z  0074fea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SortDescUnguarded@@YAXPAUPair8@@0@Z  00743c50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?next@SlotVec@@QAEHH@Z  00745520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromotePairLt@@YAXPAUFloatKeyPair@@HHHU1@UFloatKeyLess@@@Z  00745e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PromotePairLt@@YAXPAUPair8@@HHHU1@UFloatKeyLess@@@Z  00745e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?cModelWorld_SetMaterialInfo@@YGXPAX0H@Z  00746250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1LoadQueueDequeDtorView@@QAE@XZ  00747720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?AnimAction@cModelWorld@@QAEXPAUModel@@HHMH@Z  00744870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapOccluder@@YAXPAUOccluder@@0P6A_NABU1@1@Z@Z  00747eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Cleanup@cLoadingModel@cModelWorld@SP@@QAEXXZ  0074b170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CheckFlag@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@H@Z  00745010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SlotCount@@YAHUSlotCountIterator@@0@Z  00745660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1cHierGrid@SP@@QAE@XZ  00750310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

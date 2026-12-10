@@ -5,3 +5,4 @@
 005a5000 44 cSPColorSwatch::cSPColorSwatch: complete; final base-color float store scheduled after the Stopwatch ctor call
 005a51c0 1592 Init: complete; zero-reg/test-vs-cmp ebp schedule and param-slot reuse differ
 005a5ec0  1027  cSPEditorColorPicker::Init: complete (swatch creation, custom/default swatches, colour/HSL); frame 0x30 vs 0x1c, scheduling differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+005a4990 200 regalloc: complete; 23 bytes larger: retail keeps the main-window screen rect in edi and the 0.5 constant in xmm1 across the calls (kHalf shared), reads Width() with a pre-loaded left; ours reloads and spills more

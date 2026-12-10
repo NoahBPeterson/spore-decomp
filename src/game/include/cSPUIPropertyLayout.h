@@ -84,7 +84,7 @@ class cSPUIPropertyLayout : public EA::UTFWin::IWinProc /* +0x0 */, public EA::R
   cSPUIPropertyLayout();                                                 // 0x008286d0
   bool IsInitialized() const;                                            // dev only
   void SetResourceKey(unsigned int, unsigned int);                       // dev only
-  void SetResourceKey(wchar_t const *, unsigned int);                    // dev only
+  void SetResourceKey(wchar_t const *, unsigned int);                    // 0x00827fc0
   void SetRootWindowId(unsigned int);                                    // dev only
   void SetAutoUpdateInterval(float);                                     // dev only
   bool ClearProperties();                                                // dev only

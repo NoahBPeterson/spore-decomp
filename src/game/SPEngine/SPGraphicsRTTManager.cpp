@@ -284,7 +284,6 @@ struct CursorObj {
 IRTTResolver* __cdecl GetRTTResolver();           // 0x0067dd60
 IRTTMgrLock* __cdecl CursorManager();             // 0x0067dd50 (SP::CursorManager)
 IIDGenerator* __cdecl SP_IDGenerator();           // 0x0067de60
-void __cdecl RectClearJob_Init(void* arg);        // 0x0076d8e0 (SP::cRectClearJob::Init)
 
 struct cRTTManager {
     void* mVtbl;                  // +0x00
@@ -382,7 +381,10 @@ struct Obj2c {
     int f18, f1c, f20;
 };
 
-struct CObj18 { void* vt; void* f4; int f8, fc, f10, f14; };
+struct CObj18 {
+    void* vt; void* f4; int f8, fc, f10, f14;
+    void RectClearJob_Init(void* arg);   // 0x0076d8e0 (SP::cRectClearJob::Init, thiscall)
+};
 struct CaptureJobMsg {
     int f00, f04;
     char f08;
@@ -635,10 +637,10 @@ void __cdecl RegisterCaptureJob(void* arg)
         a->fc = 0;
         a->f10 = -1;
         a->f14 = -1;
-        ((void (__thiscall*)(void*))((void**)a)[0])(a);
+        ((void (__thiscall*)(void*))((void**)a->vt)[0])(a);
     }
 
-    RectClearJob_Init(arg);
+    a->RectClearJob_Init(arg);
 
     CObj18* b = (CObj18*)EASTL_allocator_allocate(0x18, "Graphics", 0, 0, 0, 0);
     if (b) {

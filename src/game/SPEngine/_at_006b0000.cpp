@@ -468,7 +468,6 @@ void* __cdecl EA_ConvertToString16Impl(void* dst, const char* src, unsigned len)
 void  __cdecl FUN_006bb0b0(const wchar16_s006b_b1c0* text, unsigned a, unsigned b);            // 0x006bb0b0
 bool  __cdecl WideSearchEnvironmentPath(const wchar16_s006b_b1c0* p, wchar16_s006b_b1c0* buf, int);       // 0x00935e00
 int   __cdecl WideSpawn(wchar16_s006b_b1c0* buf, const void* argv, int);                       // 0x00935d60
-void  __cdecl VecWStrInsert(void* end, const void* val);                            // 0x00690c90
 wchar16_s006b_b1c0* __cdecl eastl_search_w(wchar16_s006b_b1c0* f, wchar16_s006b_b1c0* l, const wchar16_s006b_b1c0* sf, const wchar16_s006b_b1c0* sl); // 0x005e8ff0
 void  __cdecl EA_Free2(void* p);                                                    // 0x00f47380
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
@@ -1142,25 +1141,39 @@ void __cdecl FUN_006bb1c0(const char* src, unsigned id, unsigned arg2, const cha
     }
 }
 
+// A growable list of argument pointers that starts in a 32-entry local buffer and moves to the heap past it.
+struct WStrArgVec {
+    const wchar16_s006b_b1c0** mpBegin;
+    const wchar16_s006b_b1c0** mpEnd;
+    const wchar16_s006b_b1c0** mpCap;
+    void* mAlloc;
+    const wchar16_s006b_b1c0** mpFixed;
+    void* mReserved;
+    const wchar16_s006b_b1c0* mBuf[32];
+    WStrArgVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
+    ~WStrArgVec() { if (mpBegin && mpBegin != mBuf) EA_Free2(mpBegin); }
+    void DoInsertValue(const wchar16_s006b_b1c0** pos, const wchar16_s006b_b1c0* const& v);   // 0x00690c90
+    void push_back(const wchar16_s006b_b1c0* v) {
+        if (mpEnd < mpCap) *mpEnd++ = v;
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
 // @ 0x006bb4b0
 bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path, ...)
 {
     (void)a; (void)b;
-    wchar16_s006b_b1c0 buf[130];
+    wchar16_s006b_b1c0 buf[256];
     if (!WideSearchEnvironmentPath(path, buf, 0))
         return false;
 
-    const wchar16_s006b_b1c0* args[65];
-    int n = 0;
-    args[n++] = path;
+    WStrArgVec args;
+    args.push_back(path);
     const wchar16_s006b_b1c0** ap = (const wchar16_s006b_b1c0**)&path + 1;
     const wchar16_s006b_b1c0* v;
-    while ((v = *ap++) != 0) {
-        if (n < 64) args[n++] = v;
-        else        VecWStrInsert(&args[n], &v);
-    }
-    args[n] = 0;
+    while ((v = *ap++) != 0)
+        args.push_back(v);
 
-    int r = WideSpawn(buf, args, 0);
+    int r = WideSpawn(buf, args.mpBegin, 0);
     return r == 0;
 }

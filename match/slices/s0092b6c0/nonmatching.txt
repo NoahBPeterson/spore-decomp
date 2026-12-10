@@ -1,0 +1,1 @@
+0092b6c0 4 schedule: cmp of [ecx+0x1c] comes after push esi/lea esi in ours; retail compares before push esi

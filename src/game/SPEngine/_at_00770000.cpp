@@ -357,7 +357,6 @@ struct Elt14 {
     int m[5];
 };
 Elt14* Copy14(const Elt14* first, const Elt14* last, Elt14* dst);         // 0x00951BF0
-Elt14* Alloc14Range(unsigned n, const Elt14* first, const Elt14* last, const void* owner);  // 0x00774980
 void Free14(Elt14* p);                                                    // 0x00F47380
 struct IterTag_774f10 {};
 struct Vec14FixedBase {
@@ -369,6 +368,7 @@ struct Vec14FixedBase {
     int mUnk14;                 // +0x14
     Vec14FixedBase(Elt14* fixedBuf) : mpFixed(fixedBuf) {}
     ~Vec14FixedBase();
+    Elt14* Alloc14Range(unsigned n, const Elt14* first, const Elt14* last);   // 0x00774980
 };
 struct Vec14Fixed : Vec14FixedBase {
     Elt14 mBuffer[16];          // +0x18
@@ -1727,7 +1727,7 @@ Vec14Fixed* Vec14Fixed::assign(const Elt14* first, const Elt14* last, const Elt1
     (void)endHint;
     unsigned n = (unsigned)(last - first);
     if (n > (unsigned)(mpCapacity - mpBegin)) {
-        Elt14* p = Alloc14Range(n, first, last, endHint);
+        Elt14* p = Alloc14Range(n, first, last);
         if (mpBegin && mpBegin != mpFixed)
             Free14(mpBegin);
         mpBegin = p;

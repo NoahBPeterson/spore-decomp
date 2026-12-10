@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00dc9430  30  schedule: same calls and branches; retail keeps a 0x34-byte frame with an SSE subtract stored to a Vec3 temp before the x87 length, and loads the vector end into eax first; ours uses x87 subtracts and a 0x20 frame

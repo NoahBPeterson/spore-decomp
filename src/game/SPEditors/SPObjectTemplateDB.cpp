@@ -1509,7 +1509,6 @@ public:
     bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
-    bool FUN_00558bf0(int a, int b);
 };
 }
 namespace SP {
@@ -1659,13 +1658,6 @@ struct CJob70 {
     void AddWeakDependency(int type);                   // 0x006913c0
     unsigned char RestoreContinuation(void* p);         // 0x00564f90
     unsigned char RemoveContinuation(void* p);          // 0x00564fb0
-};
-struct LookupDB70 {
-    void OnIndexComplete();                             // 0x00563e10
-    void FUN_00561cc0();                                 // no-argument thiscall
-    int  FindAssetIndex(const void* key);               // 0x005631e0
-    void DecreasePopulation(int index);                 // 0x00561970
-    void UpdateGroupMembership(int index);              // 0x00561850
 };
 struct VecSet70 {
     void* mpBegin; void* mpEnd; void* mpCapacity;
@@ -1970,11 +1962,32 @@ struct Constraint_s0056_1970 {
 }
 }
 namespace SP {
+struct TraitQuery_s0056_2f50 {
+    float Compute(void* query, void* features);   // 0x005709b0 (cTraitQuery::Compute)
+};
+struct ScoredIndex_s0056_2f50 {
+    float mScore;
+    int mIndex;
+};
+// small ranked buffer of (score, asset index) pairs
+struct PodDeque_s0056_2f50 {
+    char mPad[0x30];
+    PodDeque_s0056_2f50(const char& allocatorTag);   // 0x00567680
+    void Reset();                                    // 0x00567780
+    ~PodDeque_s0056_2f50();                          // 0x005656f0
+    unsigned size();                                 // 0x00565780
+    float* front();                                  // 0x005657e0
+    void pop();                                      // 0x00565810
+    void* push(void* outIter, const ScoredIndex_s0056_2f50* value);   // 0x00565850
+};
+}
+namespace SP {
 class cSPObjectTemplateDB_s0056_1970 {
 public:
     struct AssetInfo {
         ResourceKey_s0056_1970 mKey;
-        char pad0c[0x2c - 0x0c];
+        char pad0c[0x10 - 0x0c];
+        char mFeatureVector[0x2c - 0x10];                                            // +0x10
         eastl::vector_set_s0056_1970<uint32_t> mGroupIDs;
         char pad44[0x50 - 0x44];
     };
@@ -2002,7 +2015,8 @@ public:
     eastl::vector_set_s0056_1970<uint32_t> mMatchResults;                           // +0x12c
     eastl::vector_set_s0056_1970<uint32_t> mResultSet;                              // +0x144
     eastl::vector_set_s0056_1970<uint32_t> mScratchSet;                             // +0x15c
-    char pad174[0x258 - 0x174];
+    TraitQuery_s0056_2f50 mTraitQuery;                                              // +0x174
+    char pad175[0x258 - 0x175];
     eastl::vector_s0056_1970<PriorityConstraint, eastl::sp_vector_allocator_s0056_1970> mPriorityConstraints; // +0x258
 
     void DecreasePopulation(int index);
@@ -2023,6 +2037,20 @@ public:
     bool GetFloatParameterTable(uint32_t paramID, eastl::vector_s0056_1970<float>& values, eastl::vector_s0056_1970<ResourceKey_s0056_1970>& keys);
     bool GetIntParameterTable(uint32_t paramID, eastl::vector_s0056_1970<int>& values, eastl::vector_s0056_1970<ResourceKey_s0056_1970>& keys);
     void ClearExcludedParameter();
+    bool IsKeyMatching(const ResourceKey_s0056_1970& key, const Constraint_s0056_1970& c);
+};
+}
+namespace SP {
+struct LookupDB70 : cSPObjectTemplateDB_s0056_1970 {
+    void OnIndexComplete();                             // 0x00563e10
+    int  FindAssetIndex(const void* key);               // 0x005631e0
+    bool FUN_00562f50(void* keysOut, void* count, const void* key, void* range);   // 0x00562f50
+    void ScoreCandidates(void* query, U32Vec* list, unsigned count, PodDeque_s0056_2f50* best);   // 0x00563090
+    int  FUN_00563370(unsigned id);                     // 0x00563370
+    void FillCandidates(void* list, void* first, int count);   // 0x005655f0
+    bool GetBestMatches(PodDeque_s0056_2f50* best, void* keysOut);   // 0x005632d0
+    bool RandomizeFirstN(void* keys, void* count);      // 0x0055c2e0
+    void UpdateGroupMembership(int index);              // 0x00561850
 };
 }
 // ---- items of slice s00561970 end
@@ -2975,18 +3003,97 @@ public:
 }
 namespace Editor {
 namespace W1G2_58 {
-class cObjectTemplateDB {
-public:
-    uint32_t pad[0x200];
-    cObjectTemplateDB();
+struct Alloc_s0055_9110 { char mTag; };
+struct VSet14_s0055_9110 {
+    void* mBegin; void* mEnd; void* mCapacity; void* mp0c; void* mp10;
+    VSet14_s0055_9110(const Alloc_s0055_9110& a);   // 0x00540470
 };
-}
-}
-namespace Editor {
-namespace W1G2_58 {
+struct VSet_s0055_9110 {
+    void* mBegin; void* mEnd; void* mCapacity; void* mp0c; void* mp10; void* mp14;
+    VSet_s0055_9110(const Alloc_s0055_9110& a);     // 0x00540470
+};
+struct RBTreeKey16_s0055_9110 {
+    void* m[7];
+    RBTreeKey16_s0055_9110(const Alloc_s0055_9110& a);   // 0x004b5980
+};
+struct Big_s0055_9110 {
+    void* mWords[22];
+    Big_s0055_9110();                       // 0x00570870
+};
+struct RandomLC_s0055_9110 {
+    uint32_t mState;
+    RandomLC_s0055_9110(int seed);          // 0x00936090
+};
+struct Vector3_s0055_9110 {
+    float x, y, z;
+    Vector3_s0055_9110();                   // 0x0056dec0
+};
+struct IRef_s0055_9110 { virtual void v0(); virtual int AddRef(); };
+struct RefIface_s0055_9110 {
+    IRef_s0055_9110* mp;
+    RefIface_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
+};
+struct Job_s0055_9110 {
+    int AddRef();   // 0x0068f950
+};
+struct RefJob_s0055_9110 {
+    Job_s0055_9110* mp;
+    RefJob_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
+};
+extern void* vtbl_ITracerBase[];             // 0x013eb938
+extern void* vtbl_cILayer[];                 // 0x013f1ab0
+extern void* vtbl_PaintSystem[];             // 0x013eb394
+extern void* vtbl_cListenerBase[];           // 0x013eb384
+extern void* vtbl_hkReferencedObject[];      // 0x013ef094
+extern void* vtbl_Editor_ObjectTemplateDB[]; // 0x013f4578
+extern void* vtbl_ObjectTemplateDB_04a[];    // 0x013f4544
+extern void* vtbl_ObjectTemplateDB_00[];     // 0x013f44b8
+extern void* vtbl_ObjectTemplateDB_04b[];    // 0x013f4480
+extern void* vtbl_ObjectTemplateDB_08[];     // 0x013f4470
+extern void* vtbl_ObjectTemplateDB_0c[];     // 0x013f446c
 class c5594e0 {
 public:
+    void* mpVtbl;
     c5594e0();
+};
+class cOTDB_B0_s0055_9110 : public c5594e0 { public: cOTDB_B0_s0055_9110() { mpVtbl = vtbl_Editor_ObjectTemplateDB; } };
+class cOTDB_B4_s0055_9110 : public c5594e0 { public: cOTDB_B4_s0055_9110() { mpVtbl = vtbl_ObjectTemplateDB_04a; } };
+struct IHandlerBase_s0055_9110 { void* mpVtbl; IHandlerBase_s0055_9110() { mpVtbl = vtbl_PaintSystem; } };
+struct cOTDB_B8_s0055_9110 : IHandlerBase_s0055_9110 { cOTDB_B8_s0055_9110() { mpVtbl = vtbl_cListenerBase; } };
+struct cOTDB_B0c_s0055_9110 { void* mpVtbl; int mRefCount; cOTDB_B0c_s0055_9110() { mpVtbl = vtbl_hkReferencedObject; mRefCount = 0; } };
+class cObjectTemplateDB : public cOTDB_B0_s0055_9110, public cOTDB_B4_s0055_9110, public cOTDB_B8_s0055_9110, public cOTDB_B0c_s0055_9110 {
+public:
+    VSet14_s0055_9110 mSet14;       // +0x14
+    VSet_s0055_9110 mSet28;         // +0x28
+    uint8_t mByte40;                // +0x40
+    uint8_t mPad41[3];
+    RefJob_s0055_9110 mp44;         // +0x44
+    RBTreeKey16_s0055_9110 mTree48; // +0x48
+    VSet_s0055_9110 mSet64;         // +0x64
+    VSet_s0055_9110 mSet7c;         // +0x7c
+    VSet_s0055_9110 mSet94;         // +0x94
+    VSet_s0055_9110 mSetAc;         // +0xac
+    VSet_s0055_9110 mSetC4;         // +0xc4
+    VSet_s0055_9110 mSetDc;         // +0xdc
+    RBTreeKey16_s0055_9110 mTreeF4; // +0xf4
+    RBTreeKey16_s0055_9110 mTree110;// +0x110
+    VSet_s0055_9110 mSet12c;        // +0x12c
+    VSet_s0055_9110 mSet144;        // +0x144
+    VSet_s0055_9110 mSet15c;        // +0x15c
+    Big_s0055_9110 mBig174;         // +0x174
+    RandomLC_s0055_9110 mRand1cc;   // +0x1cc
+    uint8_t mByte1d0;               // +0x1d0
+    uint8_t mPad1d1[3];
+    Vector3_s0055_9110 mVec1d4;     // +0x1d4
+    uint8_t mPad1e0[0xc];
+    RBTreeKey16_s0055_9110 mTree1ec;// +0x1ec
+    RBTreeKey16_s0055_9110 mTree208;// +0x208
+    RefIface_s0055_9110 mp224;      // +0x224
+    VSet_s0055_9110 mSet228;        // +0x228
+    VSet_s0055_9110 mSet240;        // +0x240
+    VSet14_s0055_9110 mSet258;      // +0x258
+    RefIface_s0055_9110 mp26c;      // +0x26c
+    cObjectTemplateDB();
 };
 }
 }
@@ -3617,19 +3724,11 @@ namespace SP {
 int __fastcall FUN_005631e0(void* self, int dummy, void* key);   // thiscall: FindAssetIndex(key) -> int
 }
 namespace SP {
-void __fastcall FUN_00562280(void* self, int dummy, void* vec, void* c); // thiscall: FindMatching(&vec, c)
-}
-namespace SP {
 void __fastcall FUN_004769b0(void* self, int dummy, void* first, void* last); // thiscall: SimpleVector::erase
 }
 namespace SP {
-void __fastcall FUN_00561cc0(void* self, int dummy);              // thiscall: no args
-}
-namespace SP {
 struct EcxStubFc {
-    void FUN_0055fed0();
     bool FUN_00560880(void* key, unsigned* out);
-    bool FUN_005608d0(uint32_t* key, void* c);
 };
 }
 namespace SP {
@@ -3785,7 +3884,6 @@ struct DBView {
     UIntSet mPopulation;                                                 // 0x64
     UIntSet mRefill;                                                     // 0x7c
     int  FUN_005631e0(const ResourceKey_s0055_fc10& key);                           // FindAssetIndex
-    void FUN_00561970(uint32_t index);                                   // DecreasePopulation
 };
 }
 namespace SP {
@@ -4326,7 +4424,6 @@ public:
     bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
-    bool FUN_00558bf0(int a, int b);
 };
 }
 namespace SP {
@@ -5111,7 +5208,32 @@ void c5590c0::sub(int a, int b, int c, int d)
 // @ 0x00559110
 namespace Editor { namespace W1G2_58 {
 cObjectTemplateDB::cObjectTemplateDB()
+    : mSet14(Alloc_s0055_9110()),
+      mSet28(Alloc_s0055_9110()),
+      mByte40(0),
+      mTree48(Alloc_s0055_9110()),
+      mSet64(Alloc_s0055_9110()),
+      mSet7c(Alloc_s0055_9110()),
+      mSet94(Alloc_s0055_9110()),
+      mSetAc(Alloc_s0055_9110()),
+      mSetC4(Alloc_s0055_9110()),
+      mSetDc(Alloc_s0055_9110()),
+      mTreeF4(Alloc_s0055_9110()),
+      mTree110(Alloc_s0055_9110()),
+      mSet12c(Alloc_s0055_9110()),
+      mSet144(Alloc_s0055_9110()),
+      mSet15c(Alloc_s0055_9110()),
+      mRand1cc(-1), mByte1d0(0),
+      mTree1ec(Alloc_s0055_9110()),
+      mTree208(Alloc_s0055_9110()),
+      mSet228(Alloc_s0055_9110()),
+      mSet240(Alloc_s0055_9110()),
+      mSet258(Alloc_s0055_9110())
 {
+    cOTDB_B0_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_00;
+    cOTDB_B4_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_04b;
+    cOTDB_B8_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_08;
+    cOTDB_B0c_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_0c;
 }
 }}  // namespace Editor::W1G2_58
 
@@ -5895,7 +6017,7 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055d9e0(void* pObj, int count, void* p
     if (!flag) {
         int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
         int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-        add = FUN_00558bf0(b, a);
+        add = IsPillRecordStale(b, a);
     }
     for (int i = 0; i < count; ++i) {
         uint32_t item = ((uint32_t*)pItems)[i];
@@ -5929,7 +6051,7 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055db30(void* pObj)
     }
     int a = ((IRefObj_s0055_ce80*)pObj)->GetB();
     int b = ((IRefObj_s0055_ce80*)pObj)->GetA();
-    char add = FUN_00558bf0(b, a);
+    char add = IsPillRecordStale(b, a);
     int n = ((IRefObj_s0055_ce80*)pObj)->GetCount();
     result = (n != 0);
     for (int i = 0; i < n; ++i) {
@@ -6103,7 +6225,7 @@ void PopulationDB::UpdatePopulation(unsigned key, unsigned value)
 void SP::cSPObjectTemplateDB::slot_26()
 {
     ((UIntSet*)((char*)this + 0x64))->clear();
-    ((LookupDB70*)this)->FUN_00561cc0();
+    ((LookupDB70*)this)->RebuildFreeList();
 }
 
 // @ 0x0055ff10
@@ -6147,7 +6269,7 @@ bool DBMethods::LoadDatabase()
                 if (index != -1) {
                     void* result;
                     db->mPopulation.FUN_00554020(&result, (uint32_t)index);
-                    db->FUN_00561970((uint32_t)index);
+                    ((LookupDB70*)db)->DecreasePopulation(index);
                     if (nVersion < 3) {
                         db->mAssetList.mpBegin[index].mnTimeStamp = defaultStamp.mValue;
                     } else if (ok) {
@@ -6248,16 +6370,13 @@ bool EcxStubFc::FUN_00560880(void* key, unsigned* out)
 
 // @ 0x005608d0
 namespace SP {
-bool EcxStubFc::FUN_005608d0(uint32_t* key, void* c)
+bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970& key, const Constraint_s0056_1970& c)
 {
-    void* this_ = this;
-    FUN_004769b0((char*)this_ + 0x144, 0, *(void**)((char*)this_ + 0x144), *(void**)((char*)this_ + 0x148));
-    FUN_00562280(this_, 0, (char*)this_ + 0x144, c);
-    uint32_t* it = *(uint32_t**)((char*)this_ + 0x144);
-    uint32_t* end = *(uint32_t**)((char*)this_ + 0x148);
-    for (; it != end; ++it) {
-        uint32_t* asset = (uint32_t*)(*it * 0x50 + *(int*)((char*)this_ + 0x14));
-        if (asset[0] == key[0] && asset[1] == key[1] && asset[2] == key[2])
+    FUN_004769b0(&mResultSet, 0, mResultSet.begin(), mResultSet.end());
+    FindMatching(&mResultSet, c);
+    for (uint32_t* it = mResultSet.begin(); it != mResultSet.end(); ++it) {
+        const ResourceKey_s0056_1970& k = mAssetList[*it].mKey;
+        if (k.mInstanceID == key.mInstanceID && k.mTypeID == key.mTypeID && k.mGroupID == key.mGroupID)
             return true;
     }
     return false;
@@ -6952,12 +7071,41 @@ void CandidateDBStub::AssignCandidates(void* out, void* pRange)
 }
 }  // namespace SP
 
+namespace SP {
+struct ConstraintArg_s0056_2c00 { char mBytes[0x24]; };               // a FunctionalMatch::Constraint passed by value
+struct ConstraintCursor_s0056_2c00 {                                  // {end, begin} of a one-element range
+    const ConstraintArg_s0056_2c00* mpNext;
+    const ConstraintArg_s0056_2c00* mpCur;
+    ConstraintCursor_s0056_2c00(const ConstraintArg_s0056_2c00* pc)
+    {
+        mpNext = pc;
+        mpNext = mpNext + 1;
+        mpCur = mpNext - 1;
+    }
+    ConstraintCursor_s0056_2c00(const ConstraintCursor_s0056_2c00& o) : mpNext(o.mpNext), mpCur(o.mpCur) {}
+    ~ConstraintCursor_s0056_2c00() { mpNext = 0; }
+};
+struct LookupDB_s0056_2c00 {
+    char pad00[0x12c];
+    U32Vec mIndices;                                                  // +0x12c
+    void AddFirst(U32Vec* list, ConstraintCursor_s0056_2c00 c, unsigned n);   // 0x00565560
+    void SetCursor(U32Vec* list, ConstraintCursor_s0056_2c00 c, unsigned n);  // 0x00565660
+    void FUN_005628d0(U32Vec* list);                                  // 0x005628d0
+    bool GetAssetKeys(U32Vec* indices, void* keys);                   // 0x00562510
+};
+}  // namespace SP
+
 // @ 0x00562c00
 namespace SP {
-bool FUN_00562c00(void* this_, void* out)
+bool FUN_00562c00(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    (void)this_; (void)out;
-    return false;
+    ConstraintCursor_s0056_2c00 cur(&constraint);
+    {
+        U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
+        list->erase(list->mpBegin, list->mpEnd);
+    }
+    ((LookupDB_s0056_2c00*)this_)->AddFirst(&((LookupDB_s0056_2c00*)this_)->mIndices, cur, 0x14);
+    return ((LookupDB_s0056_2c00*)this_)->GetAssetKeys(&((LookupDB_s0056_2c00*)this_)->mIndices, out);
 }
 }  // namespace SP
 
@@ -6986,10 +7134,16 @@ bool FUN_00562d50(void* this_, void* a)
 
 // @ 0x00562de0
 namespace SP {
-bool FUN_00562de0(void* this_, void* a)
+bool FUN_00562de0(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    (void)this_; (void)a;
-    return false;
+    ConstraintCursor_s0056_2c00 cur(&constraint);
+    {
+        U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
+        list->erase(list->mpBegin, list->mpEnd);
+    }
+    ((LookupDB_s0056_2c00*)this_)->SetCursor(&((LookupDB_s0056_2c00*)this_)->mIndices, cur, 0x14);
+    ((LookupDB_s0056_2c00*)this_)->FUN_005628d0(&((LookupDB_s0056_2c00*)this_)->mIndices);
+    return ((LookupDB_s0056_2c00*)this_)->GetAssetKeys(&((LookupDB_s0056_2c00*)this_)->mIndices, out);
 }
 }  // namespace SP
 
@@ -7004,28 +7158,119 @@ bool FUN_00562e90(void* this_, void* a)
 
 // @ 0x00562f50
 namespace SP {
-bool FUN_00562f50(void* this_, void* a, void* b)
+bool LookupDB70::FUN_00562f50(void* keysOut, void* count, const void* key, void* range)
 {
-    (void)this_; (void)a; (void)b;
-    return false;
+    U32Vec* list = (U32Vec*)&mMatchResults;
+    list->erase(list->mpBegin, list->mpEnd);
+    int* r = (int*)range;
+    int n = (r[1] - r[0]) / 0x24;
+    int first = r[0];
+    FillCandidates(&mMatchResults, (void*)first, n);
+    ExcludeCandidates(mMatchResults, false);
+    int index = FindAssetIndex(key);
+    if (index == -1) {
+        if (GetAssetKeys(*(eastl::vector_s0056_1970<uint32_t>*)&mMatchResults, *(eastl::vector_s0056_1970<ResourceKey_s0056_1970>*)keysOut)) {
+            if (RandomizeFirstN(keysOut, count))
+                return true;
+        }
+        return false;
+    }
+    char tag;
+    PodDeque_s0056_2f50 best(tag);
+    best.Reset();
+    ScoreCandidates(mAssetList.mpBegin[index].mFeatureVector, list, (unsigned)count, &best);
+    bool result = GetBestMatches(&best, keysOut);
+    return result;
 }
 }  // namespace SP
 
+namespace SP {
+extern "C" float g_13f42f4;   // 0x013f42f4 (score used for a NaN trait match)
+static inline bool IsNaNBits(float x)
+{
+    return ((*(uint32_t*)&x) & 0x7fffffff) > 0x7f800000;
+}
 // @ 0x00563090
-namespace SP {
-bool FUN_00563090(void* this_, void* a, void* b)
+void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodDeque_s0056_2f50* best)
 {
-    (void)this_; (void)a; (void)b;
-    return false;
+    for (uint32_t* it = list->mpBegin, *end = list->mpEnd; it != end; ++it) {
+        uint32_t index = *it;
+        char* features = mAssetList.mpBegin[index].mFeatureVector;
+        float score = mTraitQuery.Compute(query, features);
+        if (IsNaNBits(score))
+            score = g_13f42f4;
+        if (best->size() < count) {
+            ScoredIndex_s0056_2f50 entry;
+            entry.mIndex = (int)index;
+            entry.mScore = score;
+            char iter[8];
+            best->push(iter, &entry);
+        } else if (*best->front() > score) {
+            best->pop();
+            ScoredIndex_s0056_2f50 entry;
+            entry.mIndex = (int)index;
+            entry.mScore = score;
+            char iter[8];
+            best->push(iter, &entry);
+        }
+    }
 }
 }  // namespace SP
 
-// @ 0x00563370
 namespace SP {
-bool FUN_00563370(void* this_, void* a, void* b)
+struct TypeIdBits_s0056_3370 {
+    unsigned mByte0 : 8;
+    unsigned mByte1 : 8;
+    unsigned mByte2 : 8;
+    unsigned mMid : 6;
+    unsigned mKind : 2;
+    void SetByte2(unsigned v) { mByte2 = v; }
+    void SetByte1(unsigned v) { mByte1 = v; }
+};
+union TypeIdPun_s0056_3370 {
+    TypeIdBits_s0056_3370 bits;
+    uint32_t value;
+};
+extern "C" uint32_t g_15e3ffc;   // 0x015e3ffc
+extern "C" uint32_t g_15e4344;   // 0x015e4344
+extern "C" uint32_t g_15e3f38;   // 0x015e3f38
+extern "C" uint32_t g_15e3ff8;   // 0x015e3ff8
+extern "C" uint32_t g_15e3f04;   // 0x015e3f04
+extern "C" uint32_t g_13f4b10[7];   // 0x013f4b10
+struct IdTable_s0056_3370 {
+    uint32_t mIds[7];
+    uint32_t mGuard;
+};
+extern "C" IdTable_s0056_3370 g_15e4444;   // 0x015e4444 (the function's static table and its init guard)
+// @ 0x00563370
+int LookupDB70::FUN_00563370(unsigned id)
 {
-    (void)this_; (void)a; (void)b;
-    return false;
+    unsigned i, n;
+    int result;
+    if (!(g_15e4444.mGuard & 1)) {
+        g_15e4444.mGuard |= 1;
+        g_15e4444.mIds[0] = g_15e3ffc;
+        g_15e4444.mIds[1] = g_15e4344;
+        g_15e4444.mIds[2] = g_15e3f38;
+        g_15e4444.mIds[3] = g_15e3ff8;
+        TypeIdPun_s0056_3370 a;
+        a.value = 0;
+        a.bits.mKind = 1;
+        a.bits.SetByte2(0x8a);
+        a.bits.SetByte1(0);
+        g_15e4444.mIds[4] = a.value;
+        g_15e4444.mIds[5] = g_15e3f04;
+        TypeIdPun_s0056_3370 b;
+        b.value = 0;
+        b.bits.mKind = 1;
+        b.bits.SetByte2(0xc0);
+        b.bits.SetByte1(0xc2);
+        g_15e4444.mIds[6] = b.value;
+    }
+    result = 0;
+    for (i = 0, n = 7; i < n && !result; i++)
+        result = (id == g_15e4444.mIds[i]) ? (int)g_13f4b10[i] : 0;
+    return result;
 }
 }  // namespace SP
 

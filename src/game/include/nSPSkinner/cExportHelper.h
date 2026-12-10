@@ -105,22 +105,22 @@ class cExportHelper {
   void ExportDummyStaticSkeleton();                                      // 0x005001c0
   void ExportSkeleton();                                                 // 0x005002d0
   void ExportMeshAdd(eastl::pair<unsigned int, unsigned int>, cSPVector3 const *, cSPVector3 const *, cSPVector2 const *, unsigned int const *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); // 0x00500ef0
-  cExportHelper();                                                       // dev only
-  ~cExportHelper();                                                      // dev only
-  void ExportMeshEnd();                                                  // dev only
-  void ExportMeshAdd(nSPSkinner::cMesh const *, nSPSkinner::cVertexWeights const *); // dev only
+  cExportHelper();                                                       // 0x00464300
+  ~cExportHelper();                                                      // 0x00464480
+  void ExportMeshEnd();                                                  // 0x00501200
+  void ExportMeshAdd(nSPSkinner::cMesh const *, nSPSkinner::cVertexWeights const *); // 0x00500920
   void ExportMeshAdd(eastl::pair<unsigned int, unsigned int>, cSPVector3 const *, cSPVector3 const *, cSPVector2 const *, unsigned char const *, float const *, unsigned int const *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); // dev only
-  void ExportMeshBegin(unsigned int, bool);                              // dev only
+  void ExportMeshBegin(unsigned int, bool);                              // 0x00500880
   void ExportAnimation(char const *, bool);                              // dev only
   void ClearKeys();                                                      // dev only
   void SetKey(double, eastl::vector<cSPTransform, eastl::sp_vector_allocator> const &); // dev only
   void ComputeHierarchy();                                               // dev only
   void Clear();                                                          // dev only
-  void InitStaticMesh(wchar_t const *);                                  // dev only
+  void InitStaticMesh(wchar_t const *);                                  // 0x004fe860
   unsigned int AddRigblockSkeleton(unsigned int, int, cSPTransform const *, int const *); // dev only
   unsigned int DescendBones(unsigned int, unsigned int);                 // dev only
   void BuildExportJoints();                                              // dev only
-  void Init(wchar_t const *, eastl::vector<eastl::pair<cSPVector3, eastl::fixed_vector<unsigned int, 4, 1>>, eastl::sp_vector_allocator> const &, eastl::vector<eastl::pair<unsigned int, unsigned int>, eastl::sp_vector_allocator> const &, eastl::vector<cSPTransform, eastl::sp_vector_allocator> const &, int, bool); // dev only
+  void Init(wchar_t const *, eastl::vector<eastl::pair<cSPVector3, eastl::fixed_vector<unsigned int, 4, 1>>, eastl::sp_vector_allocator> const &, eastl::vector<eastl::pair<unsigned int, unsigned int>, eastl::sp_vector_allocator> const &, eastl::vector<cSPTransform, eastl::sp_vector_allocator> const &, int, bool); // 0x004fe8c0
 
  public:  // data (retail offsets)
   eastl::basic_string<wchar_t,eastl::allocator> mBasename;     // 0x000 relaid

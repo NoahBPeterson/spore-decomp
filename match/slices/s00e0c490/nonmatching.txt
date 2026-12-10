@@ -1,0 +1,1 @@
+00e0c490 60 schedule: normalise is x87 for the length then mulss in retail (eps loaded with fld/fadd st(1), inv stored via memory), ours folds the epsilon with fadd mem and multiplies in x87

@@ -1,0 +1,15 @@
+{
+  "cSkinpaintTextureExtractor": {
+    "insert": [
+      {"after": "mSave", "name": "mProgressive", "size": 1, "desc": "prim:bool"}
+    ],
+    "decl_overrides": [
+      {
+        "decl": "cSkinpaintTextureExtractor(int, unsigned int, unsigned int, bool, int, bool)",
+        "replace": "cSkinpaintTextureExtractor(int, unsigned int, unsigned int, bool, int, bool, bool)",
+        "evidence": "retail constructor 0x0051c470 returns with ret 0x1c: seven stack arguments (kind, instance, group, progressive flag stored at +0x2a, DXT quality, drop-mip flag at +0x28, save flag at +0x29)"
+      }
+    ],
+    "evidence": "retail constructor 0x0051c470 stores a byte argument at +0x2a (padding in the generated layout) and pops 0x1c bytes"
+  }
+}

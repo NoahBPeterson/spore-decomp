@@ -1,0 +1,3 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00472fe0/s00472fe0.cpp  ?FUN_00472fe0@@YAPAUBasicString8@@PAU1@PBDZZ  00472fe0  /Od /Ob1 /MD /Gy /TP
+slices/s00472fe0/s00472fe0.cpp  ?FUN_004c0530@@YAPAUBasicString16@@PAU1@PB_WZZ  004c0530  /Od /Ob1 /MD /Gy /TP

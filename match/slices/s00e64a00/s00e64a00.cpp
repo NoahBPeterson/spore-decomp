@@ -207,7 +207,8 @@ struct cCellGame {
 };
 
 // ------------------------------------------------------------------
-// 0x00e64a00  SP::sDeactivateGfx
+// @ 0x00e64a00
+//  SP::sDeactivateGfx
 void sDeactivateGfx() {
   int it = ((Pool*)(GUI + 0x9c))->Begin();
   void* w;
@@ -307,7 +308,8 @@ void sDeactivateGfx() {
 }
 
 // ------------------------------------------------------------------
-// 0x00e64e10  per-entry sound patch/update
+// @ 0x00e64e10
+//  per-entry sound patch/update
 void FUN_00e64e10() {
   char* e = *(char**)(GG + 0x184);
   if (e == *(char**)(GG + 0x188)) return;
@@ -395,7 +397,8 @@ int KeyMap::erase(KPair* key) {
 }
 
 // ------------------------------------------------------------------
-// 0x00e65030  eastl rbtree::DoInsertValue wrapper (returns node+0x14)
+// @ 0x00e65030
+//  eastl rbtree::DoInsertValue wrapper (returns node+0x14)
 void* RbTree::insert(const unsigned* key) {
   void** anchor = (void**)((char*)this + 4);
   void*  parent = anchor;
@@ -540,7 +543,8 @@ void FUN_00e65480(unsigned a, unsigned b) {
 }
 
 // ------------------------------------------------------------------
-// 0x00e654d0  tick + prune the cell-pair pool
+// @ 0x00e654d0
+//  tick + prune the cell-pair pool
 void FUN_00e654d0() {
   for (int i = 10; i != 0; --i) {
     int it = ((Pool*)(G + 0xc4))->Begin();
@@ -582,7 +586,8 @@ int* FUN_00e655c0(unsigned key, int a) {
 struct Key3 { int a, b, c; };
 
 // ------------------------------------------------------------------
-// 0x00e65640  SP::sGetCreatureKey
+// @ 0x00e65640
+//  SP::sGetCreatureKey
 Key3 FUN_00e65640(int a) {
   Ref t1; t1.Init();
   int* p = (int*)FUN_00e823a0(a, &t1);
@@ -590,34 +595,32 @@ Key3 FUN_00e65640(int a) {
   char* li = (char*)FUN_00e823a0(*p, &t2);
   Key3 r;
   int n = *(int*)(li + 0x18);
-  int i = 0;
-  if (n > 0) {
-    char* e = *(char**)(li + 0x14);
-    do {
-      int kind = *(int*)(e + 4);
-      if (kind == 3) {
-        r.a = *(int*)(e + 0x10);
-        r.b = 0x3d97a8e4;
-        r.c = *(int*)&k15a7d0c;
-        goto release;
-      } else if (kind == 4) {
-        int* q = FUN_00e655c0(*p, *(int*)(e + 0xc));
-        r.a = q[0]; r.b = q[1]; r.c = q[2];
-        goto release;
-      } else if (kind == 5) {
-        char* d = *(char**)(G + 0x5190);
-        r.a = *(int*)(d + 0x10);
-        r.b = *(int*)(d + 0x14);
-        r.c = *(int*)(d + 0x18);
-        goto release;
-      }
-      ++i; e += 0x28;
-    } while (i < n);
+  char* e = *(char**)(li + 0x14);
+  bool found = false;
+  for (int i = 0; i < n && !found; ++i, e += 0x28) {
+    found = true;
+    int kind = *(int*)(e + 4);
+    if (kind == 3) {
+      r.a = *(int*)(e + 0x10);
+      r.b = 0x3d97a8e4;
+      r.c = *(int*)&k15a7d0c;
+    } else if (kind == 4) {
+      int* q = FUN_00e655c0(*p, *(int*)(e + 0xc));
+      r.a = q[0]; r.b = q[1]; r.c = q[2];
+    } else if (kind == 5) {
+      char* d = *(char**)(G + 0x5190);
+      r.a = *(int*)(d + 0x10);
+      r.b = *(int*)(d + 0x14);
+      r.c = *(int*)(d + 0x18);
+    } else {
+      found = false;
+    }
   }
-  r.a = gKeyDefaultA;
-  r.b = gKeyDefaultB;
-  r.c = gKeyDefaultC;
-release:
+  if (!found) {
+    r.a = gKeyDefaultA;
+    r.b = gKeyDefaultB;
+    r.c = gKeyDefaultC;
+  }
   t2.Release(); t1.Release();
   return r;
 }
@@ -637,7 +640,8 @@ int* KeyMap::operatorIndex(KPair* key) {
 }
 
 // ------------------------------------------------------------------
-// 0x00e65790  SoundMap::operator[]
+// @ 0x00e65790
+//  SoundMap::operator[]
 int* SoundMap::operatorIndex(KPair* key) {
   KPair* end = mpEnd;
   KPair* e = (KPair*)FUN_00e61830(mpBegin, end, key, mbFlag);
@@ -666,7 +670,8 @@ unsigned* KeyMap4::operatorIndex(unsigned* key) {
 }
 
 // ------------------------------------------------------------------
-// 0x00e65970  intrusive-ptr push_back (refcount at +8)
+// @ 0x00e65970
+//  intrusive-ptr push_back (refcount at +8)
 void RefVecOwner::push(Ref* p) {
   if (p) _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
   RefPtrVec* v = (RefPtrVec*)((char*)this + 0x14);
@@ -690,7 +695,8 @@ void RefVecOwner::push(Ref* p) {
 }
 
 // ------------------------------------------------------------------
-// 0x00e65a00  build a gfx object from two vcalls and append it
+// @ 0x00e65a00
+//  build a gfx object from two vcalls and append it
 void FUN_00e65a00(int* param) {
   if (*param == 0) return;
   Obj74 obj;

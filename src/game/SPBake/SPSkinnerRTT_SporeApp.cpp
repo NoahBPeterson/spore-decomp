@@ -39,7 +39,7 @@ virtual void v09();
 virtual void v10();
 virtual void v11();
 virtual void v12();
-virtual void v13();
+    virtual void v13(int pageId, int allocId, struct RwCamera* cam, int clear);                      // +0x34: bind the target and camera
 virtual void v14();
 virtual void v15();
 virtual void v16();
@@ -111,6 +111,7 @@ struct RwCamera {                        // object returned by FUN_00761380
     float mNear, mFar;                   // +0x70, +0x74
     uint32_t mVpX, mVpY, mVpW, mVpH;     // +0x78..+0x84
     float mDepthMin, mDepthMax;          // +0x88, +0x8c
+    bool Check();                        // 0x011f3f20
 };
 RwCamera* GetCamera();                   // 0x00761380
 inline void SetMatrix(RwCamera* c, const SseVec4& a, const SseVec4& b, const SseVec4& d, const SseVec4& e) {
@@ -144,6 +145,7 @@ struct cRTTBuffer_s0052_88f0 {                     // size 0x64
     EmbeddedState* PrepareState();               // 0x005293a0
     void Destroy();                              // 0x00528e20
     uint32_t ClampAndStream(uint32_t requested); // 0x00529520
+    bool RenderSingleModels();                   // 0x00528e90
 };
 }
 using nSPSkinner::cRTTBuffer_s0052_88f0;
@@ -228,20 +230,62 @@ void cRTTBuffer_s0052_88f0::Destroy()
 }
 }  // namespace nSPSkinner
 
+inline uint32_t GetRenderStateWord(uint32_t index)
+{
+    return *(uint32_t*)((char*)g_16f91e0 + index * 4);
+}
+// Inlined render-state setters of the original (each marks the state dirty, then stores the value).
+inline void SetSrcBlendState(bool alpha)
+{
+    ((uint32_t*)g_16fa38c)[0] |= 0x10000;
+    if (alpha)
+        DAT_016f923c = 4;
+    else
+        DAT_016f923c = 8;
+}
+inline void SetRasterDeltaState(int mode)
+{
+    ((uint32_t*)g_16fa38c)[0] |= 0x100;
+    g_rasterDelta = (mode != 8) ? 1 : 0;
+}
+
 // @ 0x00528e90
-bool RenderSingleModels()
+// Binds the buffer's render target and camera, saves the render states it changes and draws the models'
+// effects pass with an axis-swapping matrix.
+namespace nSPSkinner {
+bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 {
     RwDevice* dev = GetDevice();
-    (void)dev;
-    if (RwCheck() != 0) {
-        Matrix44f local;
-        for (int i = 0; i < 16; ++i)
-            local.m[i] = 0.0f;
-        EffectsDispatch(&local, 1);
-        return true;
-    }
-    return false;
+    dev->v13(mRTTRect.mPageID, mRTTRect.mAllocID, mCamera, 1);
+    if (!mCamera->Check())
+        return false;
+    material = 0;
+    maxparam = 0;
+    maxtexture = 0;
+    DAT_015dea64 = DAT_016f9238;
+    DAT_015dea5c = (DAT_016f923c == 4) ? 1 : 0;
+    DAT_015dea58 = DAT_016f9218;
+    uint32_t stateA8 = GetRenderStateWord(0xa8);
+    DAT_015dea68 = stateA8;
+    DAT_015dea60 = DAT_016f9244;
+    ((uint32_t*)g_16fa38c)[0] |= 0x8000;
+    DAT_016f9238 = 1;
+    SetSrcBlendState(false);
+    ((uint32_t*)g_16fa38c)[0] |= 0x80;
+    DAT_016f9218 = 0;
+    SetRasterDeltaState(8);
+    ((uint32_t*)g_16fa38c)[0] |= 0x40000;
+    DAT_016f9244 = 8;
+    Matrix44f mat;
+    for (int i = 0; i < 16; ++i)
+        mat.m[i] = 0.0f;
+    mat.m[0] = 1.0f;
+    mat.m[5] = 1.0f;
+    mat.m[10] = 1.0f;
+    EffectsDispatch(&mat, 4);
+    return true;
 }
+}  // namespace nSPSkinner
 
 // @ 0x005291f0
 void EffectsDispatch(Matrix44f* m, uint32_t type)
@@ -250,7 +294,7 @@ void EffectsDispatch(Matrix44f* m, uint32_t type)
     g_transformType = type;
     g_transform = g_transformLocal;
     for (int i = 0; i < 16; ++i)
-        g_transformLocal[i] = m->m[i];
+        g_transformLocal[i] = ((const float*)m)[i];
 }
 
 // @ 0x00529280
@@ -311,7 +355,7 @@ uint32_t nSPSkinner::cRTTBuffer_s0052_88f0::ClampAndStream(uint32_t requested)
 }
 
 // @ 0x005295b0
-void WriteBuffer(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
+void cQuadWriter::EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
 {
     uint32_t* p = g_dec10;
     p[0] = a[0]; p[1] = a[1]; p[2] = 0;

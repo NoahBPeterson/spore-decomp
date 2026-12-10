@@ -54,7 +54,7 @@ class cPaintList {
 
   cPaintList();                                                          // dev only
   void PushBrushHit(nSPSkinner::cBrushParams const &, SP::cTextureInstance *const *const, unsigned int, cSPVector3 const &, cSPVector3 const &, cSPVector3 const &, cSPVector3 const &); // dev only
-  void Clear();                                                          // dev only
+  void Clear();                                                          // 0x005123b0
   ~cPaintList();                                                         // dev only
   void ProcessBrushHit(nSPSkinner::cMesh const *, nSPSkinner::cPaintBrushHit const &); // dev only
 

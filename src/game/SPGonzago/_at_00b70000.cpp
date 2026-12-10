@@ -1251,14 +1251,8 @@ void  FUN_00b75240(void* out, void* val, u32 flags);  // 0x00b75240
 void  FUN_00b764e0(void* a, int b, int c, int d, int e);  // 0x00b764e0
 void  __stdcall FUN_00b77b60(void* self, int a, int b);    // 0x00b77b60
 void  FUN_00b759b0(void* a, void* b);            // 0x00b759b0
-void  FUN_00b75b80(void* a, void* b);            // 0x00b75b80
-void  FUN_00b75bf0(void* a, void* b);            // 0x00b75bf0
 void  FUN_00b73070(void* a, void* b);            // 0x00b73070
 void  FUN_00a24480(void* a, void* b);            // 0x00a24480
-void  FUN_00b72290();                            // 0x00b72290
-void  FUN_00b725a0();                            // 0x00b725a0
-void  FUN_00b72560();                            // 0x00b72560
-void  FUN_00b72580();                            // 0x00b72580
 void* FUN_00b77940(void* a, void* b, void* cmp); // 0x00b77940
 void* FUN_00b72dc0(void* a, void* b, void* cmp); // 0x00b72dc0
 void* FUN_00921240(void* fn);                    // 0x00921240
@@ -1295,8 +1289,6 @@ struct Cnt {
   void* mEnd;               // +8
   u32   mCount;             // +0xc
   void FUN_00b759b0(void* end, void* beg);  // 0x00b759b0
-  void FUN_00b75b80(void* end, void* beg);  // 0x00b75b80
-  void FUN_00b75bf0(void* end, void* beg);  // 0x00b75bf0
   void FUN_00b73070(void* end, void* beg);  // 0x00b73070
   void FUN_00a1b6c0(void* end, void* beg);  // 0x00a1b6c0 hashtable DoFreeNodes
   void FUN_00a24480(void* end, void* beg);  // 0x00a24480 PHTable::FreeBuckets
@@ -1416,7 +1408,6 @@ void* __fastcall CreateNoun(void* self);                                  // 0xb
 void __cdecl CopyPtrs(void* first, void* last, void* dst);                // 0x5f4e10
 float __cdecl QuatDist(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* c);                              // 0x698b30
 void __fastcall FUN_00b74130(cObstacleManager* self);                                // 0xb74130
-void __fastcall FUN_00b76160(cObstacleManager* self);                                // 0xb76160
 #define OB_COUNT_TEST(q)                                                      \
     {                                                                         \
         int o_ = (q);                                                         \
@@ -1604,14 +1595,11 @@ struct Ext {
     void   FUN_00750310();                                 // 0x00750310
     void   FUN_00b73070(uint32 a, uint32 b);               // 0x00b73070
     void   FUN_005f3680(uint32 a, uint32 b);               // 0x005f3680  eastl DoDestroyValues
-    void   FUN_00b75bf0(uint32 a, uint32 b);               // 0x00b75bf0
-    void   FUN_00b75b80(uint32 a, uint32 b);               // 0x00b75b80
     void   FUN_00b759b0(uint32 a, uint32 b);               // 0x00b759b0
     void   FUN_00a24480(uint32 a, uint32 b);               // 0x00a24480
     void   FUN_00a1b6c0(uint32 a, uint32 b);               // 0x00a1b6c0  hashtable::DoFreeNodes
     void   FUN_00ae6970();                                 // 0x00ae6970  ~vector<AutoRefCount<cStarRecord>>
     void   FUN_00b77780(const void* hasher, const void* equal);  // 0x00b77780  SpawnTable ctor
-    void   FUN_00b74f80(void* node, float a, float b);     // 0x00b74f80  per-node effect update
     void   FUN_00b74590(void* node);                       // 0x00b74590  per-node effect release
     void   FUN_00a887b0(uint32 index, float alpha);        // 0x00a887b0  Model::SetAlpha
 };
@@ -1677,11 +1665,12 @@ struct Mgr {
     char  SerializeIt(void* arg);
     void  Destroy();
     void  UpdatePooled(int a, int b);
+    void  Notify(int rec, float dt, float unused);  // 0x00b74f80
 };
-#define RELEASE(C, FN) \
+#define RELEASE_CALL(C, CALL) \
     do { \
         uint32* blk_; \
-        ((Ext*)(C))->FN(*(uint32*)((char*)(C) + 4), *(uint32*)((char*)(C) + 8)); \
+        CALL; \
         blk_ = *(uint32**)((char*)(C) + 4); \
         *(uint32*)((char*)(C) + 0xc) = 0; \
         if (*(uint32*)((char*)(C) + 8) > 1 && blk_ != *(uint32**)((char*)(C) + 0x30)) { \
@@ -1693,6 +1682,10 @@ struct Mgr {
             } \
         } \
     } while (0)
+#define RELEASE(C, FN) \
+    RELEASE_CALL(C, ((Ext*)(C))->FN(*(uint32*)((char*)(C) + 4), *(uint32*)((char*)(C) + 8)))
+#define RELEASE_FREE_NODES(C, TYPE) \
+    RELEASE_CALL(C, ((TYPE*)(C))->FreeNodes(((TYPE*)(C))->mpBucketArray, ((TYPE*)(C))->mnBucketCount))
 struct Serializer {
     char body[0xa14];
 };
@@ -2225,9 +2218,7 @@ struct Rec {
     void FUN_00b73f30(float f, int iv);                                    // 0xb73f30
 };
 struct Mgr_s00b7_4f80 {
-    void Notify(int rec, float dt, int unused);  // 0x007990e0 (Mgr::Notify)
     void FUN_00b74590(int rec);                                            // 0xb74590
-    unsigned char FUN_00b74400(int rec);                                   // 0xb74400
 };
 struct T51b0 {
     bool Query(int* out, unsigned key0, unsigned key1, unsigned cmp, char flag);
@@ -3823,7 +3814,7 @@ struct EffectDesc {                       // what FUN_00b73e70 hands back
     int  mScale;                          // +0x10
     char mSub14[1];                       // +0x14
 };
-unsigned char __stdcall FUN_00b74400(int self)
+unsigned char __stdcall SpawnEffectModel(int self)
 {
     EffectRec* rec = (EffectRec*)self;
     int* world = (int*)SP_GonzagoModelWorld();
@@ -4203,7 +4194,7 @@ int ObstacleMgr::Lookup(unsigned int* key)
 }
 
 // @ 0x00b74f80
-void Mgr_s00b7_4f80::Notify(int rec_, float dt, int unused)
+void Mgr::Notify(int rec_, float dt, float unused)
 {
     EffectRec* rec = (EffectRec*)rec_;
     if (rec == 0)
@@ -4257,7 +4248,7 @@ void Mgr_s00b7_4f80::Notify(int rec_, float dt, int unused)
                             (pw->impl, pw, 0);
                     }
                 }
-            } else if (FUN_00b74400(rec_) == 0) {
+            } else if (SpawnEffectModel(rec_) == 0) {
                 rec->mFlags &= ~1u;
                 if (rec->mpModel != 0) {
                     FUN_00a887b0(rec->mModelIndex, 1.0f);
@@ -4656,7 +4647,7 @@ struct BucketNodeA {                      // node of a chained table whose chain
     char         mPad5c[0xc70 - 0x5c];
     BucketNodeA* mpNext;                  // +0xc70
 };
-void __stdcall f_00b75b80(int** buckets, unsigned n)
+void ObstacleModelFootprintMap::FreeNodes(int* buckets, unsigned n)
 {
     BucketNodeA** const table = (BucketNodeA**)buckets;
     for (unsigned i = 0; i < n; ++i) {
@@ -4680,7 +4671,7 @@ struct BucketNodeB {                      // same shape with the array at +0x50 
     char         mPad54[0xc68 - 0x54];
     BucketNodeB* mpNext;                  // +0xc68
 };
-void __stdcall f_00b75bf0(int** buckets, unsigned n)
+void ModelFootprintMap::FreeNodes(int* buckets, unsigned n)
 {
     BucketNodeB** const table = (BucketNodeB**)buckets;
     for (unsigned i = 0; i < n; ++i) {
@@ -4833,7 +4824,7 @@ struct ObstacleObj {                      // an obstacle noun as the manager see
     char          mPad44[0x90 - 0x44];
     ObstacleComp* mpComp;                 // +0x90
 };
-void __fastcall FUN_00b76160(cObstacleManager* self)
+void __fastcall ReplaceModelsAwaitingLoad(cObstacleManager* self)
 {
     int n = self->mModelsAwaitingLoad.end - self->mModelsAwaitingLoad.begin;
     for (int i = 0; i < n; ++i) {
@@ -5679,16 +5670,16 @@ int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
 {
   int count = (pIn[1] - *pIn) / 0xc;
   if (0 < count) {
-    FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)FUN_00b72290);
-    void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)FUN_00b725a0);
+    FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)Fn_00b72290);
+    void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)Fn_00b725a0);
     ((SpVec*)pIn)->FUN_0050f740(uniqueIt, (void*)pIn[1]);
     int uniqueEnd = pIn[1];
     int uniqueBegin = *pIn;
-    void* f1 = FUN_00921240((void*)FUN_00b72560);
+    void* f1 = FUN_00921240((void*)Fn_00b72560);
     FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, f1);
     int sortedEnd = pIn[1];
     int sortedBegin = *pIn;
-    void* f2 = FUN_00921240((void*)FUN_00b72580);
+    void* f2 = FUN_00921240((void*)Fn_00b72580);
     FUN_00b768d0((void*)sortedBegin, (void*)sortedEnd, f2);
     ((SpVec*)pOut)->FUN_00473810((uniqueEnd - uniqueBegin) / 0xc + 1);
     count = FUN_00699a10((const float*)*pIn, (pIn[1] - *pIn) / 0xc, (float*)*pOut);
@@ -5709,14 +5700,14 @@ void __fastcall FUN_00b781d0(void* param_1)
   ((Cnt*)((char*)param_1 + 0x2094))->FUN_00b759b0(((Cnt*)((char*)param_1 + 0x2094))->mEnd,
                                                    ((Cnt*)((char*)param_1 + 0x2094))->mBeg);
   *(int*)((char*)param_1 + 0x20a0) = 0;
-  ((Cnt*)((char*)param_1 + 0x54a8))->FUN_00b75b80(((Cnt*)((char*)param_1 + 0x54a8))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x54a8))->mBeg);
+  ((ObstacleModelFootprintMap*)((char*)param_1 + 0x54a8))->FreeNodes(((ObstacleModelFootprintMap*)((char*)param_1 + 0x54a8))->mpBucketArray,
+                                     ((ObstacleModelFootprintMap*)((char*)param_1 + 0x54a8))->mnBucketCount);
   *(int*)((char*)param_1 + 0x54b4) = 0;
-  ((Cnt*)((char*)param_1 + 0x54c8))->FUN_00b75bf0(((Cnt*)((char*)param_1 + 0x54c8))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x54c8))->mBeg);
+  ((ModelFootprintMap*)((char*)param_1 + 0x54c8))->FreeNodes(((ModelFootprintMap*)((char*)param_1 + 0x54c8))->mpBucketArray,
+                                     ((ModelFootprintMap*)((char*)param_1 + 0x54c8))->mnBucketCount);
   *(int*)((char*)param_1 + 0x54d4) = 0;
-  ((Cnt*)((char*)param_1 + 0x54e8))->FUN_00b75bf0(((Cnt*)((char*)param_1 + 0x54e8))->mEnd,
-                                                   ((Cnt*)((char*)param_1 + 0x54e8))->mBeg);
+  ((ModelFootprintMap*)((char*)param_1 + 0x54e8))->FreeNodes(((ModelFootprintMap*)((char*)param_1 + 0x54e8))->mpBucketArray,
+                                     ((ModelFootprintMap*)((char*)param_1 + 0x54e8))->mnBucketCount);
   *(int*)((char*)param_1 + 0x54f4) = 0;
   // eastl vector<AutoRefCount<cMWModel>> at +0x55a8: do_copy + DoDestroyValues
   {
@@ -6269,7 +6260,7 @@ void cObstacleManager::Destroy()
     mModelsAwaitingLoad.Resize(cnt);
     CopyPtrs(arr, (char*)arr + cnt * 4, mModelsAwaitingLoad.begin);
 
-    FUN_00b76160(this);
+    ReplaceModelsAwaitingLoad(this);
 
     int n = mObstaclePool.end - mObstaclePool.begin;
     while (n < gObstaclePoolTargetCount) {
@@ -6801,9 +6792,9 @@ void Mgr::Destroy()
     if (bv != 0 && *(int*)(bv - 4) != 0) {
         operator delete[]((void*)bv);
     }
-    RELEASE(self + 0x54e8, FUN_00b75bf0);
-    RELEASE(self + 0x54c8, FUN_00b75bf0);
-    RELEASE(self + 0x54a8, FUN_00b75b80);
+    RELEASE_FREE_NODES(self + 0x54e8, ModelFootprintMap);
+    RELEASE_FREE_NODES(self + 0x54c8, ModelFootprintMap);
+    RELEASE_FREE_NODES(self + 0x54a8, ObstacleModelFootprintMap);
     RELEASE(self + 0x4f30, FUN_00a24480);
     RELEASE(self + 0x49e0, FUN_00a1b6c0);
 
@@ -6860,7 +6851,7 @@ void Mgr::UpdatePooled(int a, int b)
             if (loc.found.mpNode == loc.endNode
                 || (loc.obj = (PoolObj*)node->mValue) == 0
                 || VCALLR0(loc.obj, 0x2c) != 0
-                || (((Ext*)loc.mgr)->FUN_00b74f80(loc.obj, 1.0f, loc.sec),
+                || (loc.mgr->Notify((int)loc.obj, 1.0f, loc.sec),
                     loc.obj->mScale < DAT_01485720)) {
                 node = node->mpNext;
                 if (node == 0) {

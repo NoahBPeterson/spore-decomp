@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cString.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -51,6 +53,26 @@ class wstring {
 };
 }
 void WStr_Format(eastl::wstring* out, const wchar_t* format, ...);
+extern "C" const float g_1485720;   // 0x01485720 1.0f
+namespace SP {
+class cPropertyList_s005e_5470;
+struct Property_s005e_5470 {
+  char pad[0x12];
+  uint16_t mType;    // +0x12
+  bool* GetBool();   // 0x0041e920
+  int* GetInt();     // 0x0041e990
+};
+class cPropertyList_s005e_5470 {
+ public:
+  virtual int AddRef();                                           // +0x00
+  virtual int Release();                                          // +0x04
+  PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual bool HasProperty(uint32_t id);                          // +0x1c
+  PV(8)
+  virtual bool GetProperty(uint32_t id, Property_s005e_5470*& out);   // +0x24
+};
+struct PropKey_s005e_5470 { uint32_t instanceID, typeID, groupID; };
+}
 class cString_s005e_4db0 {
  public:
   cString_s005e_4db0();
@@ -83,13 +105,23 @@ class cRefObj {
   virtual void Release(int value);
   int mRefCount;
 };
+// the creature object a verb icon reads its level and properties from (refcounted through +0x4)
+class cCreatureDataObj : public cRefObj {
+ public:
+  char mPad08[0x9c - 0x8];
+  float mLevel;                    // +0x9c
+  char mPadA0[0x130 - 0xa0];
+  cPropertyList_s005e_5470* mpPropList;   // +0x130
+};
 }
 namespace SP {
 class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, public EA::RefCountVTemplate_s005e_4db0<int> {
  public:
   cSPEditorVerbIconData_s005e_4db0();
   virtual ~cSPEditorVerbIconData_s005e_4db0();
-  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
+  PV(2) PV(3) PV(4) PV(5)
+  virtual void SetAbilityIndex(int index);   // +0x1c
+  PV(7)
   bool mUseDescription;  // +0x0c
   bool mShowLevel;       // +0x0d
   bool mShowHotKey;      // +0x0e
@@ -98,16 +130,23 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
   bool mField11;         // +0x11
   short mPad12;          // +0x12
   int mField14;          // +0x14
-  float mMaxLevel;       // +0x18
-  float mType;           // +0x1c
+  float mLevel;          // +0x18
+  float mMaxLevel;       // +0x1c
   uint32_t mPad20;       // +0x20
-  uint32_t mPad24;       // +0x24
+  uint32_t mTypeId;      // +0x24 hash of the verb the level is read for
   int mField28;          // +0x28
   uint32_t mPad2c[5];    // +0x2c..0x3f
   int mField40;          // +0x40
   int mField44;          // +0x44
   int mField48;          // +0x48
-  uint32_t mField4c;     // +0x4c
+  union {
+    uint32_t mField4c;   // +0x4c
+    struct {
+      uint8_t mField4cLo;
+      bool mCapLevelToMax;   // +0x4d
+      uint16_t mField4eHi;
+    };
+  };
   uint32_t mPad50;       // +0x50
   cString_s005e_4db0 mName;         // +0x54..0x67
   eastl::wstring mHotKeyString;  // +0x68..0x77
@@ -129,21 +168,23 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
   uint32_t mPadB4;       // +0xb4
   uint32_t mPadB8;       // +0xb8
   uint32_t mPadBc;       // +0xbc
-  uint32_t mPadC0;       // +0xc0
-  void Init(uint32_t level);  // 0x005e5470 (SP::cSPEditorVerbIconData::Init)
+  cPropertyList_s005e_5470* mConfig;   // +0xc0
+  void Init(cPropertyList_s005e_5470* config);  // 0x005e5470 (SP::cSPEditorVerbIconData::Init)
   void SetHotKey(uint32_t key);  // 0x005e5c00 (SP::cSPEditorVerbIconData::SetHotKey)
   eastl::wstring GetIconName(bool withLevel);
 };
 }
 namespace SP {
+struct CreatureStats;
 class cSPCreatureVerbIconData : public cSPEditorVerbIconData_s005e_4db0 {
  public:
   cSPCreatureVerbIconData();
   virtual ~cSPCreatureVerbIconData();
   static void operator delete(void* p) { SP_AllocatorFree_nothrow(p); }
-  cRefObj* mData;  // +0xc4
+  cCreatureDataObj* mData;  // +0xc4
   int mFieldC8;    // +0xc8
-  void Init(uint32_t type, cSPCreatureVerbIconData* data);
+  float mFieldCC;  // +0xcc
+  void Init(const CreatureStats* stats, cCreatureDataObj* data, int index);   // 0x005e5950
   void ReleaseData();
 };
 }
@@ -154,6 +195,28 @@ struct CreatureStats {
   float U(unsigned off) const { return (float)w[off / 4]; }
   float I(unsigned off) const { return (float)(int)w[off / 4]; }
 };
+}
+namespace SP {
+bool GetPropertyAsKeyInstance(cPropertyList_s005e_5470* list, uint32_t id, uint32_t* out);      // 0x006a12a0
+bool GetPropertyAsKey(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out);    // 0x006a1250
+bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out);           // 0x006a1200
+bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out);   // 0x006a1360
+inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
+{
+  if (list) {
+    Property_s005e_5470* prop;
+    if (list->GetProperty(id, prop) && prop->mType == 1)
+      *out = *prop->GetBool();
+  }
+}
+inline void ReadIntProp(cPropertyList_s005e_5470* list, uint32_t id, int* out)
+{
+  if (list) {
+    Property_s005e_5470* prop;
+    if (list->GetProperty(id, prop) && prop->mType == 9)
+      *out = *prop->GetInt();
+  }
+}
 }
 // ---- items of slice s005e4db0 end
 
@@ -232,11 +295,83 @@ float GetLevelForType(const CreatureStats* obj, int type)
 }  // namespace SP
 
 // @ 0x005e5470
-void SP::cSPEditorVerbIconData::Init(SP::cPropertyList * level)
+namespace SP {
+void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
 {
-    uint32_t level_v = (uint32_t)level;
-  (void)level_v;
+  cPropertyList_s005e_5470* old = mConfig;
+  if (config != old) {
+    if (config)
+      config->AddRef();
+    mConfig = config;
+    if (old)
+      old->Release();
+  }
+  if (mConfig->HasProperty(0x4abbb0d)) {
+    uint32_t value;
+    GetPropertyAsKeyInstance(mConfig, 0x4abbb0d, &value);
+    mTypeId = value;
+  } else {
+    mTypeId = 0;
+  }
+  mField28 = -1;
+  GetPropertyAsKeyInstance(mConfig, 0x4d7ff37, (uint32_t*)&mField28);
+  mPad90 = 0;
+  GetPropertyAsKeyInstance(mConfig, 0x626efe0, &mPad90);
+  mPad94 = 0;
+  GetPropertyAsKeyInstance(mConfig, 0x62cc8d9, &mPad94);
+  mPad98 = 0;
+  GetPropertyAsKeyInstance(mConfig, 0xc4548d94, &mPad98);
+  mPad2c[4] = 0;
+  GetPropertyAsKeyInstance(mConfig, 0x631d7b6, &mPad2c[4]);
+  GetPropertyAsKey(mConfig, 0x64a5775, (PropKey_s005e_5470*)&mField40);
+  mField44 = 0x510a95b;
+  mField48 = 0x40464100;
+  ((bool*)&mField4c)[0] = true;
+  ReadBoolProp(mConfig, 0x64a5c75, (bool*)&mField4c);
+  GetPropertyAsKey(mConfig, 0x4a20fe7, (PropKey_s005e_5470*)&mPad9c);
+  mPadA0 = 0x510a95b;
+  mPadA4 = 0x40464100;
+  GetPropertyAsKey(mConfig, 0x62f16d8, (PropKey_s005e_5470*)&mPadA8);
+  mPadAc = 0x510a95b;
+  mPadB0 = 0x40464100;
+  GetPropertyAsKey(mConfig, 0x62f16cf, (PropKey_s005e_5470*)&mPadB4);
+  float* color = (float*)mPad2c;
+  struct Rgba { float r, g, b, a; };
+  Rgba white;
+  white.r = g_1485720;
+  white.g = g_1485720;
+  white.b = g_1485720;
+  white.a = g_1485720;
+  *(Rgba*)color = white;
+  mPadB8 = 0x510a95b;
+  mPadBc = 0x40464100;
+  GetPropertyAsColorRGBA(mConfig, 0x631704a, color);
+  mShowLevel = true;
+  ReadBoolProp(mConfig, 0x4c1ab51, &mShowLevel);
+  mShowZeroLevel = mShowLevel;
+  ReadBoolProp(mConfig, 0x63955a8, &mShowZeroLevel);
+  mShowHotKey = mShowLevel;
+  ReadBoolProp(mConfig, 0x639558f, &mShowHotKey);
+  mField11 = false;
+  ReadBoolProp(mConfig, 0x5a5f41e, &mField11);
+  GetPropertyAsText(mConfig, 0x1b7c544, &mName);
+  ReadIntProp(mConfig, 0x4dad031, &mField14);
+  if (mField14 > -1)
+    SetAbilityIndex(mField14);
+  mLevel = 0.0f;
+  ReadBoolProp(mConfig, 0x5483e7f, &mUseDescription);
+  if (mConfig->HasProperty(0x6678640)) {
+    int value = 0;
+    ReadIntProp(mConfig, 0x6678640, &value);
+    mMaxLevel = (float)value;
+  }
+  ((bool*)&mField4c)[1] = false;
+  ReadBoolProp(mConfig, 0x6678623, (bool*)&mField4c + 1);
+  int key = -1;
+  ReadIntProp(mConfig, 0x1ef3be2, &key);
+  mPad50 = key;
 }
+}  // namespace SP
 
 // @ 0x005e5910
 namespace SP {
@@ -255,10 +390,39 @@ void cSPCreatureVerbIconData::ReleaseData()
 
 // @ 0x005e5950
 namespace SP {
-void cSPCreatureVerbIconData::Init(uint32_t type, cSPCreatureVerbIconData* data)
+extern float g_13f9544;   // 0x013f9544 default maximum level
+void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj* data, int index)
 {
-  (void)type;
-  (void)data;
+  cSPEditorVerbIconData_s005e_4db0::Init(data->mpPropList);
+  cCreatureDataObj* old = mData;
+  if (data != old) {
+    data->mRefCount += 1;
+    mData = data;
+    if (old) {
+      if ((old->mRefCount += -1) == 0) {
+        old->mRefCount = 1;
+        old->Release(1);
+      }
+    }
+  }
+  if (mData && mConfig && !mConfig->HasProperty(0x4d7ff37))
+    mField28 = 0;
+  mLevel = GetLevelForType(stats, mTypeId);
+  float maxLevel;
+  if (mConfig->HasProperty(0x6678640)) {
+    int value = 5;
+    Property_s005e_5470* prop;
+    if (mConfig && mConfig->GetProperty(0x6678640, prop) && prop->mType == 9)
+      value = *prop->GetInt();
+    maxLevel = (float)value;
+  } else {
+    maxLevel = g_13f9544;
+  }
+  mMaxLevel = maxLevel;
+  if (mCapLevelToMax && mLevel > maxLevel)
+    mLevel = maxLevel;
+  mFieldCC = mData->mLevel;
+  mFieldC8 = index;
 }
 }  // namespace SP
 
@@ -273,8 +437,8 @@ cSPEditorVerbIconData_s005e_4db0::cSPEditorVerbIconData_s005e_4db0()
   mField10 = false;
   mField11 = false;
   mField14 = -2;
-  mMaxLevel = 0.0f;
-  mType = 5.0f;
+  mLevel = 0.0f;
+  mMaxLevel = 5.0f;
   mField28 = -1;
   mField40 = 0;
   mField44 = 0;

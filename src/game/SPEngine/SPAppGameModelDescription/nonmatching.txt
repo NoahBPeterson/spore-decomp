@@ -8,6 +8,11 @@
 007d2580 76 SP::Vec20::CopySplitControllerVector: thiscall InitSplit(0x7d1c60)+VecAssignSplit(0x7d0dd0) and the return-value store are correct (verified by difftest); the original additionally keeps the MSVC C++ EH frame (`push -1; push handler`) that /O2 in our build elides.  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-  [equiv: WEAK]
 007d2740 76 SP::Vec20::CopyAnimationCurveVector: thiscall InitCurve(0x7d1c00)+VecAssignCurve(0x7d11b0) and the return-value store are correct (verified by difftest); same missing MSVC C++ EH frame as 0x7d2580.  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-  [equiv: WEAK]
 007d2830 234 SP::cGameModelDescription::cGameModelDescription copy ctor: vtable stores, scalar field copies and all four vector copies (curve/splitter/split-controller/groups) are correct (verified by difftest); codegen differs in EH state bytes, register allocation and the missing EH frame's position.  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-  [equiv: WEAK]
-007d2f90 238 eastl::vector<cAnimationCurve>::operator=: full three-branch EASTL operator= present; range-helper register allocation and the allocate path differ
-007d30d0 250 eastl::vector<cSplitController>::operator=: full three-branch EASTL operator= present; range-helper register allocation and the allocate path differ
 007d41f0 147 cGameModelEffectCommand::Execute: argument/description setup + command dispatch present; the scheduling of the member-vector walk and the parser calls differs [equiv: UNSUPPORTED (0/400 valid; import:_CxxThrowException + fault(write)/fault(read) discards)] (flags /O2 /MD /Gy /EHsc /TP /GS-)
+007d2a30  -  frame: ModelVec<AnimCurve>::DoInsertValues(pos,n,value), thiscall ret 0xc; same calls and stores as retail (in-place and grow paths); ours omits retail's C++ EH frame and register choices differ
+007d2c70  -  frame: ModelVec<SplitCtrl>::DoInsertValues; same structure as 007d2a30; the temporary's tree destructor is the inlined loop (one extra call) and no EH frame
+007d3210  -  frame: ModelVec<AnimCurve>::DoInsert(pos,value), ret 8; retail copies mX/mY as dwords and calls FloatVec::operator= (0x0050d4e0) without the self check; no EH frame
+007d33e0  -  frame: ModelVec<SplitCtrl>::DoInsert(pos,value), ret 8; same shape as retail, EH frame and register choices differ
+007d3860  -  frame: ModelVec<SplitCtrl>::resize(n), ret 4; same shape, retail keeps the temporary's address in a register and has the EH frame
+007d2f90  -  frame: ModelVec<AnimCurve>::AssignCopy (the operator=), ret 4; same three branches and calls as retail; EH frame and registers differ
+007d30d0  -  frame: ModelVec<SplitCtrl>::AssignCopy (the operator=), ret 4; same three branches and calls as retail; EH frame and registers differ

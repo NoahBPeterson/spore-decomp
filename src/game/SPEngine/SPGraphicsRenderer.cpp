@@ -77,8 +77,10 @@ extern void  GetFormats(unsigned int* out, int count);                          
 extern void* SP_MessageServer();                                                     // @ 0x0067dcc0
 extern void  ReleaseDevice();                                                        // @ 0x011f81d0
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
-extern float* Property_GetFloat();                                                   // @ 0x0041ea70
-extern bool  Property_GetBool();                                                     // @ 0x0041e920
+struct PropertyRaw {
+    float* GetFloat();   // 0x0041ea70
+    bool*  GetBool();    // 0x0041e920
+};
 extern void  Canvas_GetRect(int*, int*);                                             // @ 0x008d2f30
 extern int*  SP_Canvas();                                                            // @ 0x0067dcf0
 extern void  ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n);     // @ 0x0075ef80
@@ -735,7 +737,7 @@ void RendererImpl::RenderSettings(char useProps)
             void* prop;
             bool ok = ((bool(__thiscall*)(void*, int, void**))(*(void***)props)[0x24 / 4])(props, 0xc3b4b152, &prop);
             if (ok && *(short*)((char*)prop + 0x12) == 0xd) {
-                float f = *Property_GetFloat();
+                float f = *((PropertyRaw*)prop)->GetFloat();
                 if (f > 0.0f) {
                     mAspectRatio = f;
                     hasAspect = true;
@@ -749,7 +751,7 @@ void RendererImpl::RenderSettings(char useProps)
         void* prop;
         bool ok = ((bool(__thiscall*)(void*, int, void**))(*(void***)props)[0x24 / 4])(props, 0x54d9bc3, &prop);
         if (ok && *(short*)((char*)prop + 0x12) == 1) {
-            if (Property_GetBool() && mHasCanvas && mAspectRatio > 0.0f) {
+            if (*((PropertyRaw*)prop)->GetBool() && mHasCanvas && mAspectRatio > 0.0f) {
                 mPixelAspectRatio = mAspectRatio / ((float)mScreenW / (float)mScreenH);
                 return;
             }

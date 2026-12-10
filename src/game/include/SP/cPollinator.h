@@ -55,6 +55,7 @@ class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
   void UpdateProperty(unsigned int, EA::ResourceMan::Key const &);       // 0x0060d860
   void UpdateProperty2(unsigned int, EA::ResourceMan::Key const *, EA::Variant *); // 0x0060d920
   void UpdatePropertyInt(unsigned int, EA::ResourceMan::Key const *, unsigned __int64 const *, unsigned int); // 0x0060e600
+  void UpdateAssetVariant(unsigned int, EA::ResourceMan::Key const *, unsigned __int64); // 0x0060f370
   void HandlePollinateRequest(EA::ResourceMan::Key const &);             // 0x0060ee90, protected
   bool Init();                                                           // 0x0060f910
   void ProcessTransactionQueue();                                        // 0x00610140, protected
@@ -74,7 +75,7 @@ class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
   void UpdateBlinky();                                                   // dev only, protected
   static void NotificationFunction(void *, EA::Internet::HTTPClient *, unsigned int, void /* EA::Internet::HTTPClient::Job */ *, void /* EA::Internet::HTTPClient::JobUpdate */ *); // dev only, protected
   void NextIDReady();                                                    // dev only, protected
-  bool RetryTransaction(SP::cPollinator::cActiveTransaction &);          // dev only, protected
+  bool RetryTransaction(SP::cPollinator::cActiveTransaction &);          // 0x00610070, protected
   void DownloadAsset(unsigned __int64);                                  // dev only
   void AddBuddy(wchar_t const *);                                        // dev only
   void SyncFeeds();                                                      // dev only

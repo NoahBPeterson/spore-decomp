@@ -1,0 +1,2 @@
+00d6dc40 11 schedule: retail calls GetPropertyFloat with holder = (inst+0xb4) via add/mov after the fld of the default; ours loads it with one mov before
+00d6ded0 30 regalloc: retail keeps &self->mHandle in ebx (lea before the GetLeaderSpot call) and pushes ebx in the prologue; ours spills it later

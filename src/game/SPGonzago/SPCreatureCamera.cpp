@@ -561,8 +561,10 @@ virtual void v10();
 };
 struct Vec2_s00d2_47f0 { float x, y; inline void Scale(float s) { x = x * s; y = y * s; } };
 cPropertyManager_s00d2_47f0* PropertyManager();                     // 0x0067de30
-struct TerrainMgr { cPropertyList_s00d2_47f0* Fn1(); };             // 0x00b1daf0
-TerrainMgr* __stdcall FUN_00b3d320(int a, void* mode);   // 0x00b3d320
+struct TerrainMgr {
+    cPropertyList_s00d2_47f0* Fn1(void* mode, bool flag);              // 0x00b1daf0 (ret 8)
+};
+TerrainMgr* FUN_00b3d320();                              // 0x00b3d320 (no arguments)
 void GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out);   // 0x006a10c0
 static const unsigned kDead_b1b104 = 0x00b1b104;
 struct Local { Property* prop; uint32_t a; const void* dead; uint32_t b; };
@@ -909,6 +911,7 @@ struct cPlanetModel_s00d2_5ac0 {
     float GetWaterHeight();                                  // 0x00b7e390
     float SurfaceDistance(const Vec3* a, const Vec3* b);     // 0x00b82e80
     void* FUN_00b82060(const void* a, const void* b, const void* c); // 0x00b82060
+    void* BuildSurfaceOrientation_2(void* dst, const void* a, const void* b);   // 0x00b7f1f0 (ret 0xc)
 };
 struct cCreatureModeState {
     uint8_t pad00[0x54];
@@ -977,10 +980,9 @@ namespace Swarm {
 }
 struct cTransformCompose { void ComposeTransforms(const void* src); };       // 0x0040ccb0
 void* FUN_008d3110();                                        // 0x008d3110
-void* FUN_0067cab0(int v);                                   // 0x0067cab0
-void  FUN_00801930(void* obj);                               // 0x00801930
-void  FUN_00b7f1f0(void* dst, const void* a, const void* b); // 0x00b7f1f0
-void  FUN_00d20880_f(void* self, void* a, void* b);          // 0x00d20880
+struct CursorTable {
+    void SetFlag(bool on);                                   // 0x00801930 (ret 4)
+};
 void  GetCursorPosition(int* x, int* y);                     // 0x008d2f30
 extern uint8_t g_1582786_s00d2_5ac0;
 namespace SP {
@@ -992,6 +994,7 @@ public:
     void UpdateAvatarAlpha();                       // 0x00d25e10
     void FUN_00d26030();                            // 0x00d26030
     void SetCameraMode(int mode);                   // 0x00d263d0
+    void FUN_00d20880(const void* a, const void* b);   // 0x00d20880 (ret 8)
     void FUN_00d21bc0(float, float, float);         // 0x00d21bc0
     void UpdateCamera_Free();                       // 0x00d21d90
 
@@ -2212,7 +2215,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PB(0x306536a3, g_169de84);
     }
     {
-        cPropertyList_s00d2_47f0* np = FUN_00b3d320(1, GetCurrentGameMode())->Fn1();
+        cPropertyList_s00d2_47f0* np = FUN_00b3d320()->Fn1(GetCurrentGameMode(), true);
         if (np != p) {
             cPropertyList_s00d2_47f0* old = p;
             if (np) np->AddRef();
@@ -2445,11 +2448,10 @@ void SP::cCreatureCamera_s00d2_5ac0::SetCameraMode(int mode)
         g_169defc = b;
         g_1582786_s00d2_5ac0 = 0;
         planet = PlanetModel_s00d2_5ac0();
-        FUN_00b7f1f0(local, &mV1C8, &mV1D4);
-        FUN_00d20880_f(this, &mV1C8, local);
+        planet->BuildSurfaceOrientation_2(local, &mV1C8, &mV1D4);
+        FUN_00d20880(&mV1C8, local);
     } else {
-        void* obj = FUN_0067cab0(1);
-        FUN_00801930(obj);
+        ((CursorTable*)FUN_0067cab0())->SetFlag(true);
         UpdateCamera_Free();
         g_1582786_s00d2_5ac0 = g_169defc;
 

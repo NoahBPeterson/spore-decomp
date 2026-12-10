@@ -3935,12 +3935,12 @@ SP::cModelInstanceRetail::~cModelInstanceRetail()
     }
 }
 
-__declspec(noalias) cKeyPair* __cdecl RegionLowerBound_00741150(cKeyPair* first, cKeyPair* last, const int* key, unsigned flag); // 0x0042dd00
+__declspec(noalias) cKeyPair* __cdecl RegionLowerBound_0042dd00(cKeyPair* first, cKeyPair* last, const int* key, unsigned flag); // 0x0042dd00
 
-struct cKeyPairRange_00741150 {
+struct cKeyPairRange_region {
     cKeyPair* first;
     cKeyPair* second;
-    cKeyPairRange_00741150(cKeyPair* a, cKeyPair* b) : first(a), second(b) {}
+    cKeyPairRange_region(cKeyPair* a, cKeyPair* b) : first(a), second(b) {}
 };
 
 // @ 0x00741150
@@ -3949,8 +3949,8 @@ void* SP::cModelInstanceRetail::GetRegionMaterialInfo(int region)
     cModelInstanceRetail* __restrict self = this;
     if (self->mResourceInfo.refs.mpBegin == self->mResourceInfo.refs.mpEnd || self->mResourceInfo.c.mpBegin == self->mResourceInfo.c.mpEnd)
         return 0;
-    cKeyPair* it = RegionLowerBound_00741150(self->mResourceInfo.ids.mpBegin, self->mResourceInfo.ids.mpEnd, &region, self->mMapFlag);
-    cKeyPairRange_00741150 r(it, it);
+    cKeyPair* it = RegionLowerBound_0042dd00(self->mResourceInfo.ids.mpBegin, self->mResourceInfo.ids.mpEnd, &region, self->mMapFlag);
+    cKeyPairRange_region r(it, it);
     if (it != self->mResourceInfo.ids.mpEnd && !(region < it->key))
         r.second = it + 1;
     cKeyPair* found = (r.first != r.second) ? r.first : self->mResourceInfo.ids.mpEnd;

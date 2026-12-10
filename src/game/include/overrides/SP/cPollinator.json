@@ -20,8 +20,20 @@
         "decl": "void CancelAllTransactions()",
         "va": "00611540",
         "evidence": "retail 0x00611540 (SPPollinator.cpp, byte-exact) is a thiscall that calls CancelTransactions (0x00611170) on the same this with 0x3c88992; the dev PDB has no method for it"
+      },
+      {
+        "decl": "void UpdateAssetVariant(unsigned int, EA::ResourceMan::Key const *, unsigned __int64)",
+        "va": "0060f370",
+        "evidence": "retail 0x0060f370 is a thiscall (ret 0x10: id, key, 64-bit value) that tests this+0x58 (mpAsssetDirectory), reads the key's asset server id, and sets property id to a two-element uint64 array Variant {server id, value}; the dev PDB has no method for it"
       }
     ],
-    "evidence": "extra methods only; layout is the PDB layout"
+    "evidence": "extra methods only; layout is the PDB layout",
+    "decl_overrides": [
+      {
+        "decl": "bool RetryTransaction(SP::cPollinator::cActiveTransaction &)",
+        "replace": "bool RetryTransaction(SP::cPollinator::cActiveTransaction &);          // 0x00610070, protected",
+        "evidence": "retail 0x00610070 is a thiscall (ret 4) returning bool: it rewinds the request's body streams, restarts the job with HTTPClient::AddNewJob (0x00946680) and records the new job id in the active-transaction map at +0x34; the dev PDB names it RetryTransaction but has no retail address"
+      }
+    ]
   }
 }
