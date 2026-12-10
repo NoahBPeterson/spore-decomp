@@ -213,9 +213,109 @@ int __fastcall FUN_00fc1c70(int self)
     return 1;
 }
 
+struct IReleasable { virtual void v00(); virtual void Release(); };
+struct TermEditorObj {
+    IReleasable* mpRef;                   // +0x00
+    int mField04, mField08;
+    void* mpBuffer;                       // +0x0c
+};
+struct QuadMgr {
+    void Destroy();                       // 0x00f6b840
+};
+struct RefCountedBase {
+    virtual ~RefCountedBase();
+    int mRefCount;
+    void Release()
+    {
+        int n = mRefCount;
+        mRefCount = n - 1;
+        if (n - 1 == 0) {
+            mRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct Self {
+    virtual void v00();
+    RefCountedBase mBase;                 // +0x04
+};
+struct ISlot3 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void Release(); };
+struct IModelMgrShutdown { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+                           virtual void v10(); virtual void v14(); virtual void Notify(int id); };
+struct IPlainDtor { virtual void Destroy(int flag); };
+void __cdecl op_delete(void*);            // 0x00f47380
+TermEditorObj* FUN_00f48a90();            // 0x00f48a90
+void FUN_00f48ae0(int);                   // 0x00f48ae0
+void FUN_00f48ad0(int);                   // 0x00f48ad0
+void FUN_00f48ab0(int);                   // 0x00f48ab0
+void FUN_00f48ac0(int);                   // 0x00f48ac0
+void FUN_0067cc50(int);                   // 0x0067cc50
+IPlainDtor* FUN_00f48a60();               // 0x00f48a60
+void __fastcall FUN_00fb7a60(void* self);                       // 0x00fb7a60 QuadReleaseVec
+bool __fastcall FUN_00f93c00(Self* self);                       // 0x00f93c00
+void __fastcall FUN_00f95d90(void* self);                       // 0x00f95d90
+void ShutdownRTTSphere();                 // 0x00fa0360
+void ResetTerrainGlobals();               // 0x00fc0fe0
+namespace SP { void* ModelManager(); }    // 0x0067dd80
+void* FUN_0067ddd0();                     // 0x0067ddd0 SP::EffectsManager
+typedef void(__thiscall *NotifyFn)(void*, int);
 // @ 0x00fc1e40
-int __fastcall FUN_00fc1e40(int self)
+bool __fastcall FUN_00fc1e40(int self)
 {
-    (void)self;
+    cTerrainSystem_s00fc1d0* sys = (cTerrainSystem_s00fc1d0*)self;
+    if (FUN_00f48a90() != 0) {
+        FUN_00fb7a60(FUN_00f48a90());
+        TermEditorObj* ed = FUN_00f48a90();
+        if (ed != 0) {
+            void* buf = ed->mpBuffer;
+            if (buf != 0 && ((int*)buf)[-1] != 0)
+                op_delete(buf);
+            if (ed->mpRef != 0)
+                ed->mpRef->Release();
+            op_delete(ed);
+        }
+        FUN_00f48ae0(0);
+    }
+    ShutdownRTTSphere();
+    ResetTerrainGlobals();
+    if (sys->mObj10 != 0) {
+        FUN_00f48ad0(0);
+        FUN_00f93c00((Self*)sys->mObj10);
+        Self* res = (Self*)sys->mObj10;
+        if (res != 0) {
+            sys->mObj10 = 0;
+            res->mBase.Release();
+        }
+    }
+    if (sys->mObj14 != 0) {
+        FUN_0067cc50(0);
+        IReleasable* o = (IReleasable*)sys->mObj14;
+        if (o != 0) {
+            sys->mObj14 = 0;
+            o->Release();
+        }
+    }
+    if (sys->mObj0c != 0) {
+        FUN_00f48ab0(0);
+        ((QuadMgr*)sys->mObj0c)->Destroy();
+        ISlot3* q = (ISlot3*)sys->mObj0c;
+        if (q != 0) {
+            sys->mObj0c = 0;
+            q->Release();
+        }
+    }
+    if (FUN_00f48a60() != 0) {
+        FUN_00f95d90(FUN_00f48a60());
+        IPlainDtor* d = FUN_00f48a60();
+        if (d != 0)
+            d->Destroy(1);
+        FUN_00f48ac0(0);
+    }
+    IModelMgrShutdown* mm = (IModelMgrShutdown*)SP::ModelManager();
+    if (mm != 0)
+        mm->Notify(0x3fbae24);
+    void* em = FUN_0067ddd0();
+    if (em != 0)
+        ((NotifyFn)(*(void***)em)[0x50 / 4])(em, 0x3fbae24);
     return 1;
 }

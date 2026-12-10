@@ -16,7 +16,7 @@ void SetComboAlpha(float v);  // 0x00969ae0
 struct RCObj { virtual void r0(); virtual void Release(); };
 class cSPUILayout_s0080_2a30 { public:
   void* FindWindowByID(uint32_t id, int recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  bool Init();
+  bool Init(const wchar_t* name, int a, bool b, unsigned int c);  // 0x00812160 (cSPUILayout::Init)
   void Shutdown(bool recursive);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
 struct Dbg_s0080_2a30 {
@@ -58,7 +58,9 @@ class cSPUIDebugConsole {
 public:
   char mReserved[0x28];
   void* mpOutputWindow;
+  void* mpFrameWindow;
   void Clear();
+  bool Init();
 };
 
 // @ 0x00802910
@@ -159,14 +161,92 @@ void C_802b80::f()
   SetComboAlpha(g_164bee8);
 }
 
-// @ 0x00802cd0
-int cSPUIDebugConsole_Init(void* self)
+struct C_802890 {
+  void* f(void* id);                                        // 0x00802890
+};
+struct ConsoleWindow {
+  ConsoleWindow(bool a);                                    // 0x0096b0b0
+  char data[0x870];
+};
+void* __cdecl GetAllocCaller();                             // 0x009512c0
+void* __cdecl AllocAligned(int size, int align, const char* name, void* caller);  // 0x009512d0
+extern int g_1440aec;                                       // 0x01440aec
+extern const float g_13f0e84;                               // 0x013f0e84
+extern const float g_13fdcf4;                               // 0x013fdcf4
+extern const float g_13fdcf8;                               // 0x013fdcf8
+struct UIRect4 {
+  float a, b, c, d;
+};
+#define OUT4 ((char*)mpOutputWindow + 4)
+static __forceinline void AssignRef(void** slot, void* obj)
 {
-  if (*(void**)((char*)self + 0x24))
-    return 1;
-  if (!((cSPUILayout_s0080_2a30*)((char*)self + 0x10))->Init())
-    return 1;
-  return 1;
+  void* old = *slot;
+  if (obj != old) {
+    if (obj)
+      ((void (__thiscall*)(void*))VFN(obj, 0x0))(obj);
+    *slot = obj;
+    if (old)
+      ((void (__thiscall*)(void*))VFN(old, 0x4))(old);
+  }
+}
+static __forceinline void* FindAs(cSPUILayout_s0080_2a30* layout, uint32_t id)
+{
+  void* w = layout->FindWindowByID(0x14a4606, 1);
+  if (!w)
+    return 0;
+  if (((void* (__thiscall*)(void*))VFN(w, 0x1c))(w) == (void*)id)
+    return w;
+  return ((void* (__thiscall*)(void*, void*, int))VFN(w, 0xf0))(w, (void*)id, 1);
+}
+// @ 0x00802cd0
+bool cSPUIDebugConsole::Init()
+{
+  if (mpOutputWindow == 0) {
+    cSPUILayout_s0080_2a30* layout = (cSPUILayout_s0080_2a30*)((char*)this + 0x10);
+    if (layout->Init(L"DebugConsole", 0x40464100, true, 0x5b598f6)) {
+      AssignRef(&mpFrameWindow, ((C_802890*)this)->f((void*)0x14a4607));
+      void* sys = (char*)this + 4;
+      ((void (__thiscall*)(void*, void*))VFN(mpFrameWindow, 0x104))(mpFrameWindow, sys);
+      void* mem = AllocAligned(0x870, 4, "UI/DebugConsole", GetAllocCaller());
+      ConsoleWindow* console = mem ? new (mem) ConsoleWindow(true) : 0;
+      AssignRef(&mpOutputWindow, console);
+      void* inner = mpOutputWindow ? (char*)mpOutputWindow + 4 : 0;
+      ((void (__thiscall*)(void*, void*))VFN(mpFrameWindow, 0xd8))(mpFrameWindow, inner);
+      const float* ra = ((const float* (__thiscall*)(void*))VFN(mpFrameWindow, 0x38))(mpFrameWindow);
+      float height = ra[3] - ra[1];
+      const float* rb = ((const float* (__thiscall*)(void*))VFN(mpFrameWindow, 0x38))(mpFrameWindow);
+      UIRect4 rect;
+      rect.c = rb[2] - rb[0];
+      rect.a = 0.0f;
+      rect.b = 0.0f;
+      rect.d = height;
+      ((void (__thiscall*)(void*, UIRect4*))VFN(OUT4, 0x60))(OUT4, &rect);
+      ((void (__thiscall*)(void*, void*))VFN(OUT4, 0x104))(OUT4, sys);
+      int* it;
+      int* end;
+      ((void (__thiscall*)(void*, int**))VFN(OUT4, 0xcc))(OUT4, &it);
+      while (it != *((int** (__thiscall*)(void*, int**))VFN(OUT4, 0xd0))(OUT4, &end)) {
+        char* node = (char*)g_1440aec + (int)it;
+        if (((void* (__thiscall*)(void*, unsigned int))VFN(node, 0xc))(node, 0x2ef0c885) != 0) {
+          ((void (__thiscall*)(void*, unsigned int))VFN(node, 0x50))(node, 0x14a460a);
+          ((void (__thiscall*)(void*, void*))VFN(node, 0x104))(node, sys);
+          break;
+        }
+        it = (int*)*it;
+      }
+      void* w = FindAs(layout, 0x14a4606);
+      rect.a = 0.0f;
+      rect.b = g_13f0e84;
+      rect.c = g_13fdcf4;
+      rect.d = g_13fdcf8;
+      ((void (__thiscall*)(void*, UIRect4*))VFN(w, 0x60))(w, &rect);
+      ((void (__thiscall*)(void*, void*))VFN(w, 0x104))(w, sys);
+      void* w2 = FindAs(layout, 0x14a4608);
+      ((void (__thiscall*)(void*, void*))VFN(w2, 0x104))(w2, sys);
+      ((C_802b80*)this)->f();
+    }
+  }
+  return true;
 }
 
 // @ 0x00802fb0

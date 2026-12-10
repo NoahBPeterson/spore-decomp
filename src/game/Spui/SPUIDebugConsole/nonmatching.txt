@@ -1,3 +1,4 @@
 # va  diff-bytes  reason
 00802a30 167 regalloc: show/hide cursor window (complete) flags: /O2 /MD /Gy /TP /arch:SSE2
 00802b80 211 console alpha/colour application (complete) flags: /O2 /MD /Gy /TP /arch:SSE2
+00802cd0 80 frame: cSPUIDebugConsole::Init complete (layout Init, frame window, ConsoleWindow alloc, area set, node scan for 0x2ef0c885, window 0x14a4606/0x14a4608 hookup); needs /arch:SSE /fp:fast (file rows use SSE2, which widens the float subtract); local slots for height/iterator/end overlap differently (722 vs 731 bytes)

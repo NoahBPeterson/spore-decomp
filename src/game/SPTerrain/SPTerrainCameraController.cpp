@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_zero;      // 0x13eb1bc = 0.0f
@@ -41,9 +42,10 @@ class cTerrainCameraController { public:
   float m114;
   char pad118[0x120 - 0x118];
   u8   mb120;
-  char pad121[0x12c - 0x121];
+  u8   mb121;
+  char pad122[0x12c - 0x122];
   float m12c, m130, m134, m138;
-  char pad13c[0x144 - 0x13c];
+  float m13c, m140;
   u8   mb144, mb145;
   char pad146[0x150 - 0x146];
   float m150, m154, m158, m15c, m160, m164;
@@ -335,15 +337,112 @@ float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6)
 }
 
 // @ 0x00b0fd00
+extern const float g_negOne;         // 0x13eb1bc = -1.0f
+extern const float g_slerpAngle;     // 0x1567dbc (5 degrees in radians)
 void RotateTowards(float* out, float* a, float* b, float t)
 {
-  (void)out; (void)a; (void)b; (void)t;
+  float dot = b[0] * a[0] + b[1] * a[1] + b[2] * a[2];
+  if (dot > cosf(g_slerpAngle)) {
+    out[0] = a[0] + (b[0] - a[0]) * t;
+    out[1] = a[1] + (b[1] - a[1]) * t;
+    out[2] = a[2] + (b[2] - a[2]) * t;
+    return;
+  }
+  float theta = acosf(SseClamp(dot, g_negOne, g_one));
+  volatile float v1 = sinf((1.0f - t) * theta);
+  volatile float vi = 1.0f / sinf(theta);
+  volatile float v2 = sinf(t * theta);
+  float s1 = v1, inv = vi, s2 = v2;
+  __m128 ms1 = _mm_set_ss(s1), ms2 = _mm_set_ss(s2), minv = _mm_set_ss(inv);
+  __m128 r0 = _mm_add_ss(_mm_mul_ss(_mm_mul_ss(_mm_set_ss(b[0]), ms2), minv), _mm_mul_ss(_mm_mul_ss(_mm_set_ss(a[0]), ms1), minv));
+  __m128 r1 = _mm_add_ss(_mm_mul_ss(_mm_mul_ss(_mm_set_ss(b[1]), ms2), minv), _mm_mul_ss(_mm_mul_ss(_mm_set_ss(a[1]), ms1), minv));
+  __m128 r2 = _mm_add_ss(_mm_mul_ss(_mm_mul_ss(_mm_set_ss(b[2]), ms2), minv), _mm_mul_ss(_mm_mul_ss(_mm_set_ss(a[2]), ms1), minv));
+  out[1] = _mm_cvtss_f32(r1);
+  out[2] = _mm_cvtss_f32(r2);
+  out[0] = _mm_cvtss_f32(r0);
 }
 
 // @ 0x00b0fe90
-bool SP::cTerrainCameraController::HandleMouse(float, float, int)
+struct cLocalInputState {
+  void OnMouseWheel(float, float, int);  // 0x00697b20
+};
+struct SpringSub {
+  void SetTarget(float v);               // 0x00f4f530
+};
+void FUN_00804f10(float, float);         // 0x00804f10
+extern const float g_lim20;              // 0x013eecd8 = 20.0f
+extern const float g_nlim20;             // 0x013fdf18 = -20.0f
+extern const float g_fA;                 // 0x01567d90
+extern unsigned char g_flagA;            // 0x0167bd5d
+extern unsigned char g_flagB;            // 0x0167bd5c
+bool SP::cTerrainCameraController::HandleMouse(float x, float y, int buttons)
 {
-  return false;
+  ((cLocalInputState*)&mInput)->OnMouseWheel(x, y, buttons);
+  if (mb319 == 0 && mb318 == 0) {
+    {
+      float dx = x - m388;
+      float dy = y - m38c;
+      float lo = g_nlim20, hi = g_lim20;
+      float ex = -(m298 * SseClamp(dx, lo, hi));
+      float ey = m29c * SseClamp(dy, lo, hi);
+      if (fabsf(ex) > 0.0f) {
+        float v = m154 + ex;
+        m28c = v;
+        g_flagA = 0;
+        if (v != m15c) {
+          m150 = m154;
+          mb144 = 1;
+          m15c = m28c;
+        }
+      } else if (g_flagA == 0) {
+        g_flagA = 1;
+        ((SpringSub*)&mb144)->SetTarget(g_fA);
+      }
+      if (fabsf(ey) > 0.0f) {
+        g_flagB = 0;
+        m290 = SseClamp(m130 + ey, m2ac, m2b0);
+        if (m290 != m138) {
+          m12c = m130;
+          mb120 = 1;
+          m138 = m290;
+        }
+      } else if (g_flagB == 0) {
+        g_flagB = 1;
+        ((SpringSub*)&mb120)->SetTarget(g_fA);
+      }
+      if (dx != 0.0f || dy != 0.0f)
+        FUN_00804f10(m388, m38c);
+    }
+  } else if (mb319 != 0) {
+    if (g_flagA == 0) {
+      float v = m154;
+      m15c = v;
+      m158 = v;
+      *(volatile float*)&m154 = v;
+      m150 = v;
+      float zero = 0.0f;
+      g_flagA = 1;
+      m160 = v * zero;
+      m164 = v * zero;
+      mb144 = 0;
+      mb145 = 0;
+    }
+    if (g_flagB == 0) {
+      float v = m130;
+      m138 = v;
+      m134 = v;
+      *(volatile float*)&m130 = v;
+      m12c = v;
+      float zero = 0.0f;
+      g_flagB = 1;
+      m13c = v * zero;
+      m140 = v * zero;
+      mb120 = 0;
+      mb121 = 0;
+    }
+  }
+  mb318 = 1;
+  return buttons != 0;
 }
 
 // @ 0x00b10200
