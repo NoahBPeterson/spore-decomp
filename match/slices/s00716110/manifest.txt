@@ -5,4 +5,3 @@ slices/s00716110/s00716110.cpp  ?pushV30@MeshBuilder@@QAEXABUVec2@@H@Z     00716
 slices/s00716110/s00716110.cpp  ?pushV188_2@MeshBuilder@@QAEXIH@Z          00716bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00716110/s00716110.cpp  ?pushV188_6@MeshBuilder@@QAEXIH@Z          00716c30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00716110/s00716110.cpp  ?addMasked@MeshBuilder@@QAEXEI@Z           00716c70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00716110/s00716110.cpp  ?CopyConstruct@cBuilderSection@@QAEPAU1@ABU1@@Z  00716110  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS-
