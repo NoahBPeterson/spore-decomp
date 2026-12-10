@@ -28,4 +28,3 @@ extern "C" bool __fastcall FUN_008d72f0(char* self, int edx_unused)
     *(int*)((char*)(((int)(t1016 + (int)4)))) = (int)(((int)(t1016 + (int)4)));
     return (bool)((true));
 }
-
