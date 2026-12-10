@@ -23,22 +23,23 @@ struct VecCopy2 {
     char*         mpCapacity;                   // +0x08
     AllocatorRef  mAllocator;                   // +0x0c
 
-    void growCopy(const VecCopy2* src);         // 0x007e2520
+    VecCopy2* growCopy(const VecCopy2* src);         // 0x007e2520
 };
 
+extern "C" void* __fastcall VecReserveInit(void* self, int, int n, void* alloc);   // 0x006a40a0: allocates n 8-byte slots, sets begin/end/capacity
 extern "C" void* eastl_uninitialized_copy(void** out, void* first, void* last, void* dst, void* alloc); // 0x007e17a0
 
 // @ 0x007e2520
-void VecCopy2::growCopy(const VecCopy2* src)
+VecCopy2* VecCopy2::growCopy(const VecCopy2* src)
 {
     try {
         int n = (int)((src->mpEnd - src->mpBegin) >> 3);
-        mpBegin = (char*)src->mAllocator.mpAllocate->Allocate(n * 8, 0x13ebc58, (const char*)0x13ebb38);
-        mpCapacity = mpBegin + n * 8;
+        VecReserveInit(this, 0, n, (void*)&src->mAllocator);
         void* out = 0;
         eastl_uninitialized_copy(&out, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
         mpEnd = (char*)out;
     } catch (...) {
         throw;
     }
+    return this;
 }
