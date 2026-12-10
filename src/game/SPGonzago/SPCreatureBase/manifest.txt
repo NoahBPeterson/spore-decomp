@@ -76,7 +76,7 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?e640@CCM_s00c0_ddb0@@QAEXH@Z  00c0e640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?e660@CCM@@QAEHXZ  00c0e660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?e680@CCM_s00c0_ddb0@@QAEHH@Z  00c0e680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?GetTargetAsCreature@Simulator_cCreatureBase@@QAEPAXXZ  00c0ee70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?GetTargetAsCreature@cSPCreatureBase@SP@@QAEPAV12@XZ  00c0ee70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ApplyCombatTarget@Simulator_cCreatureBase@@QAEPAXXZ  00c0ee90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Hide@Simulator_cCreatureBase@@QAEXXZ  00c0f280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Show@Simulator_cCreatureBase@@QAEXXZ  00c0f2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

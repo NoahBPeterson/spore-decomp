@@ -1722,7 +1722,6 @@ public:
 
     void SteerTowards(const Vec3* pTarget, int nDelta);        // 0x00c0eae0
     void SetCreatureTarget(cCombatant* pTarget, bool bFlag, int nIntention);  // 0x00c0ed60
-    void* GetTargetAsCreature();                                // 0x00c0ee70
     void* ApplyCombatTarget();                                  // 0x00c0ee90
     void UpdateSteering(int nDelta, float fAmount);              // 0x00c0eec0
     void Hide();                                                // 0x00c0f280
@@ -9008,11 +9007,11 @@ void Simulator_cCreatureBase::SetCreatureTarget(cCombatant* pTarget, bool bFlag,
 }
 
 // @ 0x00c0ee70
-void* Simulator_cCreatureBase::GetTargetAsCreature()
+SP::cSPCreatureBase* SP::cSPCreatureBase::GetTargetAsCreature()
 {
-    IRefCounted* pTarget = mpSteeringTarget;
+    SP::cCombatant* pTarget = mTargetObject.get();
     if (pTarget != nullptr)
-        return pTarget->QueryTarget((const void*)0xce9f6639);
+        return static_cast<SP::cSPCreatureBase*>(pTarget->AsInterface(static_cast<EA::COM::InterfaceId>(0xce9f6639)));
     return nullptr;
 }
 
