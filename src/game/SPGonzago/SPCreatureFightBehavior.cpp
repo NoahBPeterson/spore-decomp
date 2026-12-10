@@ -37,7 +37,7 @@ struct StrategyCtx {
   int mPad0c[3];
 };
 struct CreatureStrategy {
-  void Invoke();
+  void Invoke();   // 0x00d39360
 };
 struct PlanetModel_s00d6_5250 {
   void DirectionToSurfacePosition(int a, int b);
@@ -603,6 +603,9 @@ struct FightAction {
     float      mF5C;        // +0x5c
     U32        mField60;    // +0x60
     TreeObject mTree64;     // +0x64 (root at +0x70)
+
+    void Release();                 // 0x00d670e0
+    int  FUN_00d678d0(U8 param);    // 0x00d678d0 (ret 4)
 };
 struct FightGroup_s00d6_7140 {
     U32   mPad00[4];        // +0x00
@@ -648,6 +651,7 @@ struct Creature : VT {
     U8      mField1124[0x10];   // +0x1124
 
     void  ResetFightAction();   // helper used by several callees
+    Creature* GetTargetAsCreature();   // 0x00c0ee70
 };
 struct TribeModeStrategy {
     U8    mPad00[0x1c8];
@@ -701,7 +705,6 @@ struct FnPlay2      { void* __thiscall f(int a, int b); };
 struct FnSetStealth2{ void __thiscall f(int a, int b); };
 SlotPayload* FUN_00d66320(U32 slot);
 SlotPayload* FUN_00d67660();
-int FUN_00d678d0(FightAction* self, U8 param);
 void __cdecl FUN_00d67300(Creature* c, int a2, int a3, int a4, int a5, FightAction* fa);
 void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightAction* fa);
 struct FindKey {
@@ -2112,25 +2115,33 @@ FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     if (!g_CreatureModeStrategy_s00d6_61a0->mpProps ||
         !g_CreatureModeStrategy_s00d6_61a0->mpProps->GetProperty(0x9224aa67, &pv))
         propA = DAT_01470f1c;
-    else if (pv->mType == 0xd || pv->mType == 0x10) {
-        if (pv->mFlags & 0x30)
-            propA = *(const float*)pv->mPayload.p;
-        else
-            propA = pv->mPayload.f;
-    } else
-        propA = DAT_015d9c6c;
+    else {
+        const float* p;
+        if (pv->mType == 0xd || pv->mType == 0x10) {
+            if (pv->mFlags & 0x30)
+                p = (const float*)pv->mPayload.p;
+            else
+                p = pv->mType ? (const float*)pv : 0;
+        } else
+            p = &DAT_015d9c6c;
+        propA = *p;
+    }
 
     float propB;
     if (!g_CreatureModeStrategy_s00d6_61a0->mpProps ||
         !g_CreatureModeStrategy_s00d6_61a0->mpProps->GetProperty(0x8fc666ce, &pv))
         propB = DAT_01470f1c;
-    else if (pv->mType == 0xd || pv->mType == 0x10) {
-        if (pv->mFlags & 0x30)
-            propB = *(const float*)pv->mPayload.p;
-        else
-            propB = pv->mPayload.f;
-    } else
-        propB = DAT_015d9c6c;
+    else {
+        const float* p;
+        if (pv->mType == 0xd || pv->mType == 0x10) {
+            if (pv->mFlags & 0x30)
+                p = (const float*)pv->mPayload.p;
+            else
+                p = pv->mType ? (const float*)pv : 0;
+        } else
+            p = &DAT_015d9c6c;
+        propB = *p;
+    }
 
     m50 = MaxRef_s00d6_61a0(FUN_00d38a30(1, c), propB);
     m54 = MaxRef_s00d6_61a0(FUN_00d38a30(2, c), propA);
@@ -2420,10 +2431,10 @@ void FindGroup(Creature* creature)
 }
 
 // @ 0x00d678d0
-int FUN_00d678d0(FightAction* self, U8 param)
+int FightAction::FUN_00d678d0(U8 param)
 {
-    Creature* creature = (Creature*)self->mpCreature;
-    ((FnD670E0*)self)->f();
+    Creature* creature = (Creature*)this->mpCreature;
+    Release();
     FindGroup(creature);
 
     FightGroup_s00d6_7140* group = creature->mpB4C->mpGroup;
@@ -2431,10 +2442,10 @@ int FUN_00d678d0(FightAction* self, U8 param)
         return 0;
     }
 
-    U32 v = self->mField2C;
+    U32 v = this->mField2C;
     if (v < group->mField10 && group->mByte1A8 != 0) {
         SlotPayload* sp = FUN_00d66320(group->mSlot1A4);
-        param = (U8)(param | (sp->mNounID < (1u << ((v - 1) & 0x1f))));
+        param = (U8)(param | (sp->mNounID < (1u << (v - 1))));
     }
 
     if (group->mField10 > v && param == 0) {
@@ -2442,13 +2453,13 @@ int FUN_00d678d0(FightAction* self, U8 param)
     }
 
     {
-        Creature* target = (Creature*)((FnGetTarget*)creature)->f();
+        Creature* target = creature->GetTargetAsCreature();
 
-        self->mF10 = self->mF14;
-        self->mField18 = 1;
-        self->mF04 = 0.0f;
-        self->mF08 = 0.0f;
-        self->mF0C = 0.0f;
+        this->mF10 = this->mF14;
+        this->mField18 = 1;
+        this->mF04 = 0.0f;
+        this->mF08 = 0.0f;
+        this->mF0C = 0.0f;
 
         U8 ch = 0;
         if (target != 0 && ((target->mFlagsB58 >> 9) & 1) != 0) {
@@ -2456,18 +2467,17 @@ int FUN_00d678d0(FightAction* self, U8 param)
         }
         group->mByte1A8 = ch;
 
-        if (self->mpField48 != 0 &&
-            group->mField10 <= ((FieldHolder*)self->mpField48)->mField3F8) {
-            self->mByte4E = 1;
+        if (this->mpField48 != 0 &&
+            group->mField10 <= ((FieldHolder*)this->mpField48)->mField3F8) {
+            this->mByte4E = 1;
         }
 
         if (ch != 0) {
-            U32 local[3];
-            local[0] = 0;
-            local[1] = 0;
-            local[2] = 1;
-            void* strat = SP_cCreatureModeStrategy_Instance(0xd3353637, local);
-            ((FnD39360*)strat)->f();
+            StrategyCtx ctx;
+            ctx.mField0 = 0;
+            ctx.mField1 = 0;
+            ctx.mField2 = 1;
+            CreatureStrategy_Instance(0xd3353637, &ctx)->Invoke();
         }
     }
     return 1;
@@ -2599,7 +2609,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
     fa->mF58 = 0.0f;
 
     U8 arg = (flag != 0 || ((c->mFlagsB58 >> 8) & 1) != 0) ? 1 : 0;
-    FUN_00d678d0(fa, arg);
+    fa->FUN_00d678d0(arg);
 
     fa->mByte44 = 1;
     c->mSubSys.q59();
