@@ -21,8 +21,10 @@ int* __cdecl EASTL_alloc16(unsigned int, const char*, int, int, const char*, int
 void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
 float SPUIHelpers_GetElapsedSeconds();
+double __cdecl iat_floor(double x); // 0x011e0906
 }
 
+extern "C" char g_13f6b3c[];  // 0x013f6b3c "UI" (allocation name)
 extern char kHintVtbl[];             // 0x014014ec
 extern char kHintBaseVtbl[];         // 0x013ef094
 extern char kHintMgrTempVtbl[];      // 0x014426a0
@@ -541,7 +543,7 @@ cHint* cHint::init() {
   mbHasText = 0;
   mbB75 = 0;
   mbB76 = 0;
-  new (&mText) cString();
+  mText.cString::cString();
   mTextColor = static_cast<unsigned int>(-1);
   mTimer = 0.0f;
   return this;
@@ -655,7 +657,7 @@ char cUIHints::ParseHints() {
   int n = static_cast<int>(ids.mpEnd - ids.mpBegin);
   vec->Reserve(n);
   for (int i = 0; i < n; i++) {
-    cHint* h = new ("cHint", 0, 0, 0, 0) cHint();
+    cHint* h = new (g_13f6b3c, 0, 0, 0, 0) cHint();
     HintRef<cHint> ref(h);
     PropertyListRef pl;
     unsigned count = 0;
@@ -890,7 +892,7 @@ void cUIHints::SetVisibility(bool show, cHint* h) {
   w7->SetSize(f10 + 10.0f, mFlashTime + f2c);
   float* r7 = w7->GetArea();
   w7->SetPosition(
-      static_cast<float>(floor(static_cast<double>(area.l + ((area.r - area.l) - (r7[2] - r7[0])) * 0.5f))),
+      static_cast<float>(iat_floor(static_cast<double>(area.l + ((area.r - area.l) - (r7[2] - r7[0])) * 0.5f))),
       r7[1]);
 }
 
@@ -944,7 +946,7 @@ int cUIHints::SetEnabled(char a, int b) {
 
 // @ 0x0067c450
 void cUIHints::UpdateHintTimers(float dt) {
-  unsigned int bestType = 0xffffffff;
+  int bestPriority = -1;
   unsigned int uBest = 0;
   cHint* pBest = 0;
   cHint** pCurrent = mHintList.mpBegin;
@@ -967,7 +969,7 @@ void cUIHints::UpdateHintTimers(float dt) {
         }
         continue;
       case 3:
-        if (pHint->mCancelList.byteSpan() != 0 && CheckCancelList(&pHint->mCancelList)) {
+        if (pHint->mCancelList.byteSpan() != 0 && All(&pHint->mCancelList)) {
           pHint->mState = (pHint->mTypeInstance != 0x1f9e21e8);
           pHint->mTimer = 0;
           continue;
@@ -1005,32 +1007,32 @@ void cUIHints::UpdateHintTimers(float dt) {
           if (pHint->mTimer > threshold && threshold != 0.0f) {
             pHint->mState = 7;
             pHint->mTimer = 0;
-          } else if (pHint->mCancelList.byteSpan() != 0 && CheckCancelList(&pHint->mCancelList)) {
+          } else if (pHint->mCancelList.byteSpan() != 0 && All(&pHint->mCancelList)) {
             pHint->mState = 6;
             pHint->mTimer = 0;
           }
         }
         break;
       default:
-        break;
+        continue;
     }
     if (mState == 0 || pHint->mbB75 != 0) {
       unsigned int uType = pHint->mTypeInstance;
       if (uType == 2) {
         if (uBest == 2) {
-          if (pHint->mPriority > bestType) {
-            bestType = pHint->mPriority;
+          if (static_cast<int>(pHint->mPriority) > bestPriority) {
+            bestPriority = static_cast<int>(pHint->mPriority);
             uBest = uType;
             pBest = pHint;
           }
         } else {
-          bestType = pHint->mPriority;
+          bestPriority = static_cast<int>(pHint->mPriority);
           uBest = uType;
           pBest = pHint;
         }
       } else if (uBest != 2) {
-        if (pHint->mPriority > bestType) {
-          bestType = pHint->mPriority;
+        if (static_cast<int>(pHint->mPriority) > bestPriority) {
+          bestPriority = static_cast<int>(pHint->mPriority);
           uBest = uType;
           pBest = pHint;
         }
@@ -1043,7 +1045,7 @@ void cUIHints::UpdateHintTimers(float dt) {
       cHint* pVisible = mCur;
       if (pVisible != 0 && pVisible != pBest) {
         pVisible->mState = 3;
-        SetVisibility(0, pVisible);
+        SetVisibility(0, mCur);
       }
       if (pBest->mState == 3) {
         pBest->mState = 4;
