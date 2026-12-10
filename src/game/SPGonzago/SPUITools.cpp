@@ -596,7 +596,7 @@ template void NukeTree::DoNuke(NukeTree::node_type*);
 
 // ---- items of slice s00e17c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTreeIncrement
-extern "C" void   FUN_00810570(void *o);                     // 0x00810570
+struct cSPUILayout_s00e1_8600 { void *FUN_00810570(); };    // 0x00810570 (thiscall, no arguments)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
@@ -825,6 +825,7 @@ public:
 class cSelectionManager {
 public:
     void Select(void* pObject);  // 0x00e30a60
+    void FUN_00e30e20(uint32_t a, uint32_t b, uint32_t c, int d, int e);   // 0x00e30e20 (thiscall, ret 20)
 };
 class cNounManager {
 public:
@@ -887,7 +888,7 @@ char cPanelMsg0c::OnMessage(u32 msg, void *arg)
     u32 saved14 = (u32)(unsigned long)m_field14;
     cSPUILayout *layout = m_layout;
     u32 savedCard = (u32)(unsigned long)m_card;
-    u32 r570 = (u32)(unsigned long)((void *(__thiscall *)(void *))FUN_00810570)(layout);
+    u32 r570 = (u32)(unsigned long)((cSPUILayout_s00e1_8600 *)layout)->FUN_00810570();
     visible = layout->IsVisible() ? 1 : 0;
     if (visible) {
         ((void (__thiscall *)(void *))self->m_vtbl00[0x20 / 4])(self);
@@ -1126,36 +1127,40 @@ struct Elem_s0107_afa0 {
     uint8_t mnPadA4[0xd8];         // +0x0a4
     uint32_t mn17c;                // +0x17c
 };
+struct FeedListCategory_s0107_afa0;
+struct FeedList_s0107_afa0 {
+    FeedListCategory_s0107_afa0* FUN_00662a20(int index);      // 0x00662a20 (thiscall, ret 4)
+    void FUN_00662c10(void* pCurrent);                         // 0x00662c10 (thiscall, ret 4)
+};
+struct FeedListCategory_s0107_afa0 {
+    uint32_t FUN_00664600() const;                             // 0x00664600 Count
+    Elem_s0107_afa0* FUN_00664610(uint32_t index);             // 0x00664610 (thiscall, ret 4)
+    void FUN_00666630(int* pCount, void** ppArray);            // 0x00666630 Reserve (thiscall, ret 8)
+};
 struct Widget_s0107_afa0 {
     uint8_t mnPad00[0x14];         // +0x000
     uint32_t mn14;                 // +0x014
     uint8_t mnPad18[0x1c];         // +0x018
     ListNode_s0107_afa0 mHead;     // +0x034
     uint8_t mnPad3c[0x108];        // +0x03c
-    void* mp144;                   // +0x144
+    FeedList_s0107_afa0* mp144;    // +0x144
     void* mp148;                   // +0x148
     void FUN_0107afa0();
 };
-extern "C" void* FUN_00662a20();    // 0x00662a20
-extern "C" uint32_t FUN_00664600(); // 0x00664600
-extern "C" void* FUN_00664610();    // 0x00664610
-extern "C" void  FUN_00666630();    // 0x00666630
-extern "C" void  FUN_00662c10();    // 0x00662c10
 extern "C" void* FUN_00b3d3f0();    // 0x00b3d3f0 NounManager
-extern "C" void  FUN_00e30e20();    // 0x00e30e20
 // @ 0x0107afa0
 void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 {
-    void* src = ((void* (__thiscall*)(void*, int))FUN_00662a20)(mp144, 0);
+    FeedListCategory_s0107_afa0* src = mp144->FUN_00662a20(0);
     if (src == 0)
         return;
-    uint32_t n = ((uint32_t (__thiscall*)(void*))FUN_00664600)(src);
+    uint32_t n = src->FUN_00664600();
     for (uint32_t i = 0; i < n; ++i) {
-        Elem_s0107_afa0* e = ((Elem_s0107_afa0* (__thiscall*)(void*, uint32_t))FUN_00664610)(src, i);
+        Elem_s0107_afa0* e = src->FUN_00664610(i);
         int count = 0;
         void* arr = 0;
         bool changed = false;
-        ((void (__thiscall*)(void*, int*, void**))FUN_00666630)(src, &count, &arr);
+        src->FUN_00666630(&count, &arr);
         for (int j = 0; j < count; ++j) {
             int id = *((int*)((char*)arr + j * 12));
             ListNode_s0107_afa0* head = &mHead;
@@ -1169,8 +1174,7 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
                 uint32_t v = e->mn17c;
                 changed = true;
                 cNounManager* mgr = (cNounManager*)FUN_00b3d3f0();
-                ((void (__thiscall*)(void*, uint32_t, uint32_t, uint32_t, int, int))FUN_00e30e20)(
-                    mgr->mpSelection, (uint32_t)id, v, 0xf45f7d78, 0, 0);
+                mgr->mpSelection->FUN_00e30e20((uint32_t)id, v, 0xf45f7d78, 0, 0);
             }
         }
         void* old = mp148;
@@ -1185,11 +1189,10 @@ void __thiscall Widget_s0107_afa0::FUN_0107afa0()
             ((void (__thiscall*)(void*, uint32_t))(*(void***)e->mpVtA0)[0x50 / 4])(e->mpVtA0, e->mn17c);
             uint32_t v = e->mn17c;
             cNounManager* mgr = (cNounManager*)FUN_00b3d3f0();
-            ((void (__thiscall*)(void*, uint32_t, uint32_t, uint32_t, int, int))FUN_00e30e20)(
-                mgr->mpSelection, v, mn14, 0x2c765c39, 0, 0);
+            mgr->mpSelection->FUN_00e30e20(v, mn14, 0x2c765c39, 0, 0);
         }
     }
-    ((void (__thiscall*)(void*, void*))FUN_00662c10)(mp144, mp148);
+    mp144->FUN_00662c10(mp148);
 }
 
 extern "C" void*  FUN_01002bd0();   // 0x01002bd0 SpaceGameGet
