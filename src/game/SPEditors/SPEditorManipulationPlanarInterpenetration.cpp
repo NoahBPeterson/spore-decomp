@@ -83,8 +83,8 @@ struct PileList {  // eastl::sp_vector<AutoRefCount<cSPEditorBlock> >: three poi
   RefA** mpCapacity;
   uint32_t mAllocator[2];
   PileList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  void erase(RefA** first, RefA** last);                        // 0x00454280
-  void DoInsertValueEnd(RefA** position, RefA* const& value);   // 0x00454ee0
+  void FUN_00454280(RefA** first, RefA** last);                        // 0x00454280
+  void FUN_00454ee0(RefA** position, RefA* const& value);   // 0x00454ee0
   __forceinline void push_back(RefA* const& value) {
     if (mpEnd < mpCapacity) {
       RefA** slot = mpEnd++;
@@ -94,7 +94,7 @@ struct PileList {  // eastl::sp_vector<AutoRefCount<cSPEditorBlock> >: three poi
           value->AddRef();
       }
     } else {
-      DoInsertValueEnd(mpEnd, value);
+      FUN_00454ee0(mpEnd, value);
     }
   }
 };
@@ -406,6 +406,7 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
   return true;
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x005b4bf0
 bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods) {
   (void)button; (void)mods;
@@ -413,7 +414,7 @@ bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods) {
   Blk* block = (Blk*)m1c;
   Model* model = block->model;
 
-  mPile.erase(mPile.mpBegin, mPile.mpEnd);
+  mPile.FUN_00454280(mPile.mpBegin, mPile.mpEnd);
   m46 = model->UsingSymmetry();
 
   if (m45) {
@@ -443,7 +444,7 @@ bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods) {
 
   RefA** end = mPile.mpEnd;
   RefA** it = RemoveBlockFromPile(mPile.mpBegin, end, m1c);
-  mPile.erase(it, end);
+  mPile.FUN_00454280(it, end);
   RecordBlockAndPileHistory(block, &mPile);
 
   V3 origin, dir;
@@ -465,3 +466,4 @@ bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods) {
   GetMsgMgr()->PlayFrom(0x16d0daed, 1, (char*)block, 0);
   return true;
 }
+#pragma float_control(pop)
