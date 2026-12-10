@@ -494,7 +494,7 @@ struct VehicleExt {
     void FUN_00cabe70();
     void FUN_00cac000(IRefV* p2, int p3, int p4);
     void FUN_00cac0e0(Vec3 position, uint32_t p5);
-    void DebugChangeWeapons(uint32_t param);
+    static void DebugChangeWeapons(uint32_t param);  // 0x00cac1a0 (cdecl, no this)
 };
 struct Vec4 { float x, y, z, w; };
 extern "C" void __cdecl FUN_00caa0c0(CombatantV** begin, CombatantV** end, Vec4 v); // 0xcaa0c0
@@ -612,7 +612,7 @@ struct ToolObj {
     float f148;
     float f14c;
     bool f150;
-    int FUN_0104bd50();
+    bool FUN_0104bd50();  // 0x0104bd50 (retail tests al)
 };
 struct ToolRef { ToolObj* mp; };
 struct ToolDesc { uint32_t a, b, c; };
@@ -639,7 +639,7 @@ struct cSPToolManager {
 extern cGameNounManager* FUN_00b3d300();
 extern cSPToolManager* FUN_00b3d390();
 extern RandomLCG g_1601760;
-extern uint32_t g_169a1a8[];
+extern ToolDesc g_169a1a8[];  // 0x0169a1a8 weapon tool descriptors, 12 bytes each
 
 // @ 0x00cac1a0
 void VehicleExt::DebugChangeWeapons(uint32_t param)
@@ -661,12 +661,14 @@ void VehicleExt::DebugChangeWeapons(uint32_t param)
                     idx = g_1601760.FUN_00a68fb0(0x30);
 
                 ToolDesc desc;
-                desc.a = g_169a1a8[idx * 3 + 0];
-                desc.b = g_169a1a8[idx * 3 + 1];
-                desc.c = g_169a1a8[idx * 3 + 2];
-                if (local.mp != 0) {
+                const ToolDesc* src = &g_169a1a8[idx];
+                desc.a = src->a;
+                desc.b = src->b;
+                desc.c = src->c;
+                ToolObj* prevLocal = local.mp;
+                if (prevLocal != 0) {
                     local.mp = 0;
-                    local.mp->t2();
+                    prevLocal->t2();
                 }
 
                 if (FUN_00b3d390()->FUN_0104e340(&desc, &local.mp)) {
@@ -680,10 +682,13 @@ void VehicleExt::DebugChangeWeapons(uint32_t param)
                     local.mp->f148 = old->f148;
                     local.mp->f14c = old->f14c;
                     local.mp->f150 = (v->begin[i]->f_b1c != 2);
-                    if (local.mp != old) {
-                        local.mp->t1();
-                        v->begin[i]->tool = local.mp;
-                        if (old != 0) old->t2();
+                    GameDataObj* obj = v->begin[i];
+                    ToolObj* prev = obj->tool;
+                    ToolObj* fresh = local.mp;
+                    if (fresh != prev) {
+                        fresh->t1();
+                        obj->tool = fresh;
+                        if (prev != 0) prev->t2();
                     }
                     old->t2();
                 }
