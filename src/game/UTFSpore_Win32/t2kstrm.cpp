@@ -75,7 +75,7 @@ extern "C" void PeekInt16(InputStream* in, void* dest, int32 count);            
 extern "C" int32 GetStreamLength(InputStream* in);                                               // 0x008cc2a0
 extern "C" int32 GetEntireStreamIntoMemory(InputStream* in);                                     // 0x008cc2c0
 extern "C" InputStream* New_InputStream4(tsiMemObject* mem, void* base, uint32 end, int* errCode);  // 0x008cc410
-extern "C" InputStream* New_NonRamInputStream(tsiMemObject* mem, PF_READ_TO_RAM readToRam, void* id,
+extern "C" InputStream* New_NonRamInputStream(tsiMemObject* mem, void* id, PF_READ_TO_RAM readToRam,
 uint32 end, int* errCode);                         // 0x008cc4b0
 extern "C" void Rewind_InputStream(InputStream* in);                                             // 0x008cc550
 extern "C" T2KMemHeader* New_T2KMemHeader(tsiMemObject* mem, InputStream* in, int32 count);      // 0x008cbf10
@@ -114,7 +114,7 @@ extern "C" void PeekInt16(InputStream* in, void* dest, int32 count);            
 extern "C" int32 GetStreamLength(InputStream* in);                                               // 0x008cc2a0
 extern "C" int32 GetEntireStreamIntoMemory(InputStream* in);                                     // 0x008cc2c0
 extern "C" InputStream* New_InputStream4(tsiMemObject* mem, void* base, uint32 end, int* errCode);  // 0x008cc410
-extern "C" InputStream* New_NonRamInputStream(tsiMemObject* mem, PF_READ_TO_RAM readToRam, void* id,
+extern "C" InputStream* New_NonRamInputStream(tsiMemObject* mem, void* id, PF_READ_TO_RAM readToRam,
 uint32 end, int* errCode);                         // 0x008cc4b0
 extern "C" void Rewind_InputStream(InputStream* in);                                             // 0x008cc550
 extern "C" T2KMemHeader* New_T2KMemHeader(tsiMemObject* mem, InputStream* in, int32 count);      // 0x008cbf10
@@ -354,7 +354,7 @@ InputStream* New_InputStream4(tsiMemObject* mem, void* base, uint32 end, int* er
 }
 
 // @ 0x008cc4b0
-InputStream* New_NonRamInputStream(tsiMemObject* mem, PF_READ_TO_RAM readToRam, void* id, uint32 end, int* errCode)
+InputStream* New_NonRamInputStream(tsiMemObject* mem, void* id, PF_READ_TO_RAM readToRam, uint32 end, int* errCode)
 {
     if (errCode != 0) {
         int r = setjmp3((uint8*)mem + 0x10, 0);

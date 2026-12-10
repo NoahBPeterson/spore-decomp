@@ -11,6 +11,9 @@ extern "C" void _ReadWriteBarrier();
 
 // Forward declarations for registration helpers defined further down.
 void* __cdecl fx_alloc_sound(uint32 a, uint32 b);   // 0x00a62b60
+void __cdecl fx_sound_notify(FXTableBase* self, float v);                         // 0x00a62ad0
+void __cdecl fx_base_addop(FXTableBase* self, uint32 a, uint32 b, uint32 c, uint32 d); // 0x00a62b20
+void __cdecl fx_meta_particles_cb(void* a, uint32 b, const char* c, uint32 d, uint32 e, float v); // 0x00a62c50
 
 // ------------------------------------------------------------------ 0x00a61f50
 // Element-array bulk set: memcpy `count` elements from `src` over the front, then fill
@@ -138,21 +141,33 @@ void __cdecl fx_set_accum(FXTableBase* self, float v)
 // @ 0x00a62410
 bool __cdecl fx_register_sequence()
 {
-    EapdInterned a, b;
-    FUN_00a675f0(&a, "kFXCmptSequence");
-    void* cls = FUN_00a48ea0(a.name, a.id, (void*)0xa61c20, 0x40,
-                                  0, 9, 0, (uint32)(void*)FUN_00a61e50);
+    EapdInterned a;
+    EapdInterned* s;
+    s = FUN_00a675f0(&a, "randweighted");
+    void* cls = FUN_00a48ea0(s->name, s->id, (void*)FUN_00a61c20, (uint32)(void*)FUN_00a61e50,
+                             0x40, 0, 9, 0);
     bool ok = cls != 0;
     g_fxCmptSeqA_1675838 = (uint32)cls;
-    ok &= FUN_00a47f30(cls, (void*)FUN_00a61e50);
-    FUN_00a47f70(cls, (void*)FUN_00a62050);
-    FUN_00a675f0(&b, "kFXCmptSound");
-    ok &= FUN_00a48a80(cls, (void*)FUN_00a61ec0, b.name, b.id, 1, 0, 0, 0);
-    FUN_00a675f0(&a, "kFXCmptShake");
-    ok &= FUN_00a48a80(cls, (void*)0xa62080, a.name, a.id, 9, 0, 0, 0);
-    ok &= FUN_00a47f30(cls, (void*)fx_array_sum_pos);
-    FUN_00a675f0(&b, "kFXCmptDecal");
-    ok &= FUN_00a48a80(cls, (void*)fx_array_resize_and_set, b.name, b.id, 1, 0, 0, 0);
+    ok &= FUN_00a47f30(cls, (void*)FUN_00a61ee0);
+    ok &= FUN_00a47f70((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a62050);
+    s = FUN_00a675f0(&a, "resize");
+    ok &= FUN_00a48a80((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a61ec0, s->name, s->id, 1, 0);
+    s = FUN_00a675f0(&a, "fromlist");
+    ok &= FUN_00a48a80((void*)g_fxCmptSeqA_1675838, (void*)fx_array_resize_and_set, s->name, s->id, 9, 0);
+    s = FUN_00a675f0(&a, "tolist");
+    ok &= FUN_00a48a30((void*)g_fxCmptSeqA_1675838, (void*)fx_array_dump, s->name, s->id, 0);
+    s = FUN_00a675f0(&a, "const");
+    ok &= FUN_00a48a80((void*)g_fxCmptSeqA_1675838, (void*)fx_array_fill, s->name, s->id, 1, 0);
+    s = FUN_00a675f0(&a, "normalize");
+    ok &= FUN_00a48a80((void*)g_fxCmptSeqA_1675838, (void*)fx_array_max_abs, s->name, s->id, 1, 0);
+    s = FUN_00a675f0(&a, "setproperties");
+    ok &= FUN_00a48a80((void*)g_fxCmptSeqA_1675838, (void*)FUN_00c2e4e0, s->name, s->id, 9, 0);
+    s = FUN_00a675f0(&a, "randweighted");
+    g_fxCmptSeqD_1675854 = s->name;
+    g_fxCmptSeqE_1675858 = s->id;
+    ok &= FUN_00a47f10((void*)g_fxCmptSeqA_1675838, (void*)fx_array_sum_pos);
+    s = FUN_00a675f0(&a, "seed");
+    ok &= FUN_00a48a80((void*)g_fxCmptSeqA_1675838, (void*)fx_set_accum, s->name, s->id, 1, 0);
     return ok;
 }
 
@@ -217,15 +232,16 @@ void* __cdecl fx_alloc_insert2(uint32 a, uint32 b)
 bool __cdecl fx_register_decal()
 {
     EapdInterned a;
-    FUN_00a675f0(&a, "tabread");
-    void* cls = FUN_00a48ea0(a.name, a.id, (void*)fx_alloc_insert, 0x30,
-                                  0, 6, 0, 0);
+    EapdInterned* s;
+    s = FUN_00a675f0(&a, "tabread");
+    void* cls = FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_insert, 0, 0x30, 0, 6, 0);
     g_fxCmptMeta2_1675844 = (uint32)cls;
-    bool ok = (cls != 0) & FUN_00a47f30(cls, (void*)fx_notify_value);
-    FUN_00a675f0(&a, "tolist");
-    ok &= FUN_00a48a30((void*)g_fxCmptMeta2_1675844, (void*)0xa62690, a.name, a.id, 0);
-    FUN_00a675f0(&a, "set");
-    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)0xa57730, a.name, a.id, 2, 0, 0, 0);
+    bool ok = cls != 0;
+    ok &= FUN_00a47f30(cls, (void*)fx_notify_value);
+    s = FUN_00a675f0(&a, "tolist");
+    ok &= FUN_00a48a30((void*)g_fxCmptMeta2_1675844, (void*)fx_dump, s->name, s->id, 0);
+    s = FUN_00a675f0(&a, "set");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)FUN_00a57730, s->name, s->id, 2, 0);
     return ok;
 }
 
@@ -264,16 +280,16 @@ bool __cdecl fx_register_metaparticles()
 bool __cdecl fx_register_sound()
 {
     EapdInterned a;
-    FUN_00a675f0(&a, "tabwrite");
-    void* cls = FUN_00a48ea0(a.name, a.id, (void*)fx_alloc_sound, 0x34,
-                                  0, 6, 0, 0);
+    EapdInterned* s;
+    s = FUN_00a675f0(&a, "tabwrite");
+    void* cls = FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_sound, 0, 0x34, 0, 6, 0);
     bool ok = cls != 0;
     g_fxCmptSoundMeta_1675840 = (uint32)cls;
-    ok &= FUN_00a47f30(cls, (void*)0xa62ad0);
-    FUN_00a675f0(&a, "fromlist");
-    ok &= FUN_00a48a80((void*)g_fxCmptSoundMeta_1675840, (void*)0xa62b20, a.name, a.id, 9, 0, 0, 0);
-    FUN_00a675f0(&a, g_fxEmptyStr_13f2ce4);
-    ok &= FUN_00a48a80((void*)g_fxCmptSoundMeta_1675840, (void*)0xa57730, a.name, a.id, 2, 0, 0, 0);
+    ok &= FUN_00a47f30(cls, (void*)fx_sound_notify);
+    s = FUN_00a675f0(&a, "fromlist");
+    ok &= FUN_00a48a80((void*)g_fxCmptSoundMeta_1675840, (void*)fx_base_addop, s->name, s->id, 9, 0);
+    s = FUN_00a675f0(&a, "set");
+    ok &= FUN_00a48a80((void*)g_fxCmptSoundMeta_1675840, (void*)FUN_00a57730, s->name, s->id, 2, 0);
     return ok;
 }
 
@@ -325,21 +341,31 @@ void __cdecl fx_meta_particles_cb(void* a, uint32 b, const char* c, uint32 d, ui
 bool __cdecl fx_register_core()
 {
     EapdInterned a, b;
-    FUN_00a675f0(&a, g_fxCoreStr_1455520);
-    g_fxCmptSeqB_1675848 = a.name;
-    g_fxCmptSeqC_167584c = a.id;
-    FUN_00a675f0(&b, "kFXCmptShake");
-    void* cls = FUN_00a48ea0(b.name, b.id, (void*)0xa61c20, 0x40,
-                                  0, 9, 0, (uint32)(void*)FUN_00a61e50);
+    EapdInterned* s;
+    s = FUN_00a675f0(&a, "#A");
+    g_fxCmptSeqB_1675848 = s->name;
+    g_fxCmptSeqC_167584c = s->id;
+    s = FUN_00a675f0(&b, "table");
+    void* cls = FUN_00a48ea0(s->name, s->id, (void*)FUN_00a61c20, (uint32)(void*)FUN_00a61e50,
+                             0x40, 0, 9, 0);
     bool ok = cls != 0;
     g_fxCmptMeta_167583c = (uint32)cls;
-    ok &= FUN_00a47f30(cls, (void*)FUN_00a61e50);
-    FUN_00a47f70(cls, (void*)FUN_00a62050);
-    FUN_00a675f0(&a, "kFXCmptSound");
-    ok &= FUN_00a48a80(cls, (void*)0xa57730, a.name, a.id, 1, 0, 0, 0);
-    FUN_00a675f0(&b, g_fxCoreStr2_1409198);
-    ok &= FUN_00a48b30(cls, (void*)fx_meta_particles_cb, b.name, b.id,
-                           2, 1, 2, 5, 0);
+    ok &= FUN_00a47f30(cls, (void*)FUN_00a61ee0);
+    ok &= FUN_00a47f70((void*)g_fxCmptMeta_167583c, (void*)FUN_00a62050);
+    s = FUN_00a675f0(&a, "resize");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta_167583c, (void*)FUN_00a61ec0, s->name, s->id, 1, 0);
+    s = FUN_00a675f0(&b, "fromlist");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta_167583c, (void*)fx_array_resize_and_set, s->name, s->id, 9, 0);
+    s = FUN_00a675f0(&a, "tolist");
+    ok &= FUN_00a48a30((void*)g_fxCmptMeta_167583c, (void*)fx_array_dump, s->name, s->id, 0);
+    s = FUN_00a675f0(&b, "const");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta_167583c, (void*)fx_array_fill, s->name, s->id, 1, 0);
+    s = FUN_00a675f0(&a, "normalize");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta_167583c, (void*)fx_array_max_abs, s->name, s->id, 1, 0);
+    s = FUN_00a675f0(&b, "setproperties");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta_167583c, (void*)FUN_00c2e4e0, s->name, s->id, 9, 0);
+    s = FUN_00a675f0(&a, "array");
+    ok &= FUN_00a48b30((void*)g_1675490, (void*)fx_meta_particles_cb, s->name, s->id, 2, 1, 2, 5, 0);
     return ok;
 }
 

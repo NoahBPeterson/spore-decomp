@@ -11,6 +11,8 @@ extern "C" char g_1493a28[];   // cMovieSystem vtables (cIMovieSystem, +0x04, +0
 extern "C" char g_1493a18[];
 extern "C" char g_1493a10[];
 extern "C" char g_13eb394[];   // IHandler vtable
+extern "C" char g_13f1ab0[];   // cILayer vtable
+extern "C" char g_1667bac[];   // empty-string sentinel (+1, +2 are its neighbours)
 extern "C" char g_13eb938[];   // +0x04 base vtable
 extern "C" char g_1403758[];   // cIJobManager vtable
 
@@ -849,11 +851,11 @@ cMovieLetterbox* cMovieLetterbox::Construct()
 cMovieSystem::cMovieSystem()
 {
     char* p = (char*)this;
-    *(void**)(p + 0x04) = (void*)0x13f1ab0;
-    *(void**)(p + 0x08) = (void*)0x13eb394;
-    *(void**)(p + 0x00) = (void*)0x1493a28;
-    *(void**)(p + 0x04) = (void*)0x1493a18;
-    *(void**)(p + 0x08) = (void*)0x1493a10;
+    *(void**)(p + 0x04) = (void*)g_13f1ab0;
+    *(void**)(p + 0x08) = (void*)g_13eb394;
+    *(void**)(p + 0x00) = (void*)g_1493a28;
+    *(void**)(p + 0x04) = (void*)g_1493a18;
+    *(void**)(p + 0x08) = (void*)g_1493a10;
     *(void**)(p + 0x0c) = 0;
     *(void**)(p + 0x10) = 0;
     *(void**)(p + 0x14) = 0;
@@ -868,18 +870,18 @@ cMovieSystem::cMovieSystem()
     *(float*)(p + 0x48) = 0.0f;
     *(bool*)(p + 0x4c) = false;
     *(bool*)(p + 0x4d) = true;
-    *(void**)(p + 0x50) = (void*)0x1667bac;
-    *(void**)(p + 0x54) = (void*)0x1667bac;
-    *(void**)(p + 0x58) = (void*)0x1667bad;
+    *(void**)(p + 0x50) = (void*)g_1667bac;
+    *(void**)(p + 0x54) = (void*)g_1667bac;
+    *(void**)(p + 0x58) = (void*)(g_1667bac + 1);
     *(float*)(p + 0x60) = 0.0f;
     *(void**)(p + 0x64) = 0;
     *(void**)(p + 0x68) = 0;
     mRecordMutex.Construct(0, true);
     *(bool*)(p + 0xa0) = false;
     *(bool*)(p + 0xa1) = true;
-    *(void**)(p + 0xa4) = (void*)0x1667bac;
-    *(void**)(p + 0xa8) = (void*)0x1667bac;
-    *(void**)(p + 0xac) = (void*)0x1667bae;
+    *(void**)(p + 0xa4) = (void*)g_1667bac;
+    *(void**)(p + 0xa8) = (void*)g_1667bac;
+    *(void**)(p + 0xac) = (void*)(g_1667bac + 2);
     *(int*)(p + 0xb4) = 0;
     *(float*)(p + 0xc0) = kFloat_14007f4;
     *(float*)(p + 0xc4) = 0.0f;
