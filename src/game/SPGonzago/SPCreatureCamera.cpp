@@ -1081,6 +1081,7 @@ struct Matrix3_s00d2_8900 {
     float m[9];
     Matrix3_s00d2_8900() {}
     Matrix3_s00d2_8900(const Matrix3_s00d2_8900& other);       // 0x0041cb40
+    Matrix3_s00d2_8900& Assign(const Matrix3_s00d2_8900& other);   // 0x0041cb40
 };
 struct Transform {
     uint16_t mFlags;
@@ -1113,6 +1114,7 @@ void __cdecl OpDelete(void* p);                                  // 0x00f47380
 struct cLocalInputState_s00d2_8900 {
     char data[0x48];
     cLocalInputState_s00d2_8900();                  // 0x00697960
+    void Zero();                                    // 0x00697960
 };
 struct RbTrueTag_s00d2_8900 {};
 struct RbIter_s00d2_8900 {
@@ -1368,6 +1370,7 @@ public:
     char pad30c[0x314 - 0x30c];
     bool mb314, mb315;                                          // +0x314
     RbTreeAnchor_s00d2_8900 mTree;                                         // +0x318
+    uint32_t mTreeEnd;                                                     // +0x32c (last field of the tree header at +0x31c)
 
     cCreatureCamera_s00d2_8900(IRefObject* pConfig);
     void UpdateDesiredLookAt();  // 0x00d28900 (cCreatureCamera::UpdateDesiredLookAt)
@@ -2983,9 +2986,9 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
 
     mCameraToWorld.mChangeCount = 0;
     mCameraToWorld.mFlags = 0;
-    ::new ((void*)&mCameraToWorld.mOffset) Vector3(kZero3);
+    mCameraToWorld.mOffset = kZero3;
     mCameraToWorld.mScale = 1.0f;
-    ::new ((void*)&mCameraToWorld.mRotation) Matrix3_s00d2_8900(kIdentity3);
+    mCameraToWorld.mRotation.Assign(kIdentity3);
     mTransformNeedsUpdating = true;
     mCameraReverse = false;
     mMsgReg[0] = 0;
@@ -3000,7 +3003,7 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
     mbB4 = false;
     mLftMouseDownDuration = 0.0f;
 
-    ::new ((void*)mLocalInputState) cLocalInputState_s00d2_8900();
+    ((cLocalInputState_s00d2_8900*)mLocalInputState)->Zero();
     mbActive = false;
     mConfig = pConfig;
     if (pConfig)
@@ -3008,14 +3011,12 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
     mb314 = false;
     mb315 = false;
 
-    mTree.mpLeft = 0;
-    mTree.mpParent = 0;
+    // the tree header starts at +0x31c (the dword at +0x318 is not written): right and left point at the header itself
+    mTree.mpLeft = (RbTreeAnchor_s00d2_8900*)&mTree.mpLeft;
+    mTree.mpParent = (RbTreeAnchor_s00d2_8900*)&mTree.mpLeft;
     mTree.mColor = 0;
-    mTree.mpParent = 0;
-    *(uint8_t*)&mTree.mColor = 0;
     mTree.mnSize = 0;
-    mTree.mpRight = &mTree;
-    mTree.mpLeft = &mTree;
+    mTreeEnd = 0;
 
     mDt = 0.0f;
     mOscillationTime = 0.0f;
