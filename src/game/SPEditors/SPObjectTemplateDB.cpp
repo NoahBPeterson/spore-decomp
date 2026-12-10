@@ -6939,12 +6939,41 @@ void CandidateDBStub::AssignCandidates(void* out, void* pRange)
 }
 }  // namespace SP
 
+namespace SP {
+struct ConstraintArg_s0056_2c00 { char mBytes[0x24]; };               // a FunctionalMatch::Constraint passed by value
+struct ConstraintCursor_s0056_2c00 {                                  // {end, begin} of a one-element range
+    const ConstraintArg_s0056_2c00* mpNext;
+    const ConstraintArg_s0056_2c00* mpCur;
+    ConstraintCursor_s0056_2c00(const ConstraintArg_s0056_2c00* pc)
+    {
+        mpNext = pc;
+        mpNext = mpNext + 1;
+        mpCur = mpNext - 1;
+    }
+    ConstraintCursor_s0056_2c00(const ConstraintCursor_s0056_2c00& o) : mpNext(o.mpNext), mpCur(o.mpCur) {}
+    ~ConstraintCursor_s0056_2c00() { mpNext = 0; }
+};
+struct LookupDB_s0056_2c00 {
+    char pad00[0x12c];
+    U32Vec mIndices;                                                  // +0x12c
+    void AddFirst(U32Vec* list, ConstraintCursor_s0056_2c00 c, unsigned n);   // 0x00565560
+    void SetCursor(U32Vec* list, ConstraintCursor_s0056_2c00 c, unsigned n);  // 0x00565660
+    void FUN_005628d0(U32Vec* list);                                  // 0x005628d0
+    bool GetAssetKeys(U32Vec* indices, void* keys);                   // 0x00562510
+};
+}  // namespace SP
+
 // @ 0x00562c00
 namespace SP {
-bool FUN_00562c00(void* this_, void* out)
+bool FUN_00562c00(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    (void)this_; (void)out;
-    return false;
+    ConstraintCursor_s0056_2c00 cur(&constraint);
+    {
+        U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
+        list->erase(list->mpBegin, list->mpEnd);
+    }
+    ((LookupDB_s0056_2c00*)this_)->AddFirst(&((LookupDB_s0056_2c00*)this_)->mIndices, cur, 0x14);
+    return ((LookupDB_s0056_2c00*)this_)->GetAssetKeys(&((LookupDB_s0056_2c00*)this_)->mIndices, out);
 }
 }  // namespace SP
 
@@ -6973,10 +7002,16 @@ bool FUN_00562d50(void* this_, void* a)
 
 // @ 0x00562de0
 namespace SP {
-bool FUN_00562de0(void* this_, void* a)
+bool FUN_00562de0(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    (void)this_; (void)a;
-    return false;
+    ConstraintCursor_s0056_2c00 cur(&constraint);
+    {
+        U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
+        list->erase(list->mpBegin, list->mpEnd);
+    }
+    ((LookupDB_s0056_2c00*)this_)->SetCursor(&((LookupDB_s0056_2c00*)this_)->mIndices, cur, 0x14);
+    ((LookupDB_s0056_2c00*)this_)->FUN_005628d0(&((LookupDB_s0056_2c00*)this_)->mIndices);
+    return ((LookupDB_s0056_2c00*)this_)->GetAssetKeys(&((LookupDB_s0056_2c00*)this_)->mIndices, out);
 }
 }  // namespace SP
 
