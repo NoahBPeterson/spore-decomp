@@ -228,10 +228,10 @@ extern "C" void  SelectStreams(void* model, int count, int* out0, const int* a,
 extern "C" void  ClearStream(void* stream);                      // 0x007200f0
 extern "C" void  MergeGroup(void* model, void* group, int s0, int s1,
                             int s2, int type, void* a, void* b); // 0x00732410
-extern "C" void  VecAssign735dd0(void* dst, void* src);          // 0x00735dd0
-extern "C" void  VecAssign738d10(void* dst, void* src);          // 0x00738d10
-extern "C" void  VecAssign715120(void* dst, void* src);          // 0x00715120
-extern "C" void  VecAssign735260(void* dst, void* src);          // 0x00735260
+extern "C" void __fastcall VecAssign735dd0(void* dst, int, void* src);          // 0x00735dd0
+extern "C" void __fastcall VecAssign738d10(void* dst, int, void* src);          // 0x00738d10
+extern "C" void __fastcall VecAssign715120(void* dst, int, void* src);          // 0x00715120
+extern "C" void __fastcall VecAssign735260(void* dst, int, void* src);          // 0x00735260
 
 // A 0x8c-byte element of the +0x1c vector in the group: a short-index list.
 struct IndexList {
@@ -264,10 +264,10 @@ void NormalizeGroup(void* param_1, void* param_2, void* param_3, GroupIn* param_
     // The copy/merge block runs only when the group's two header pointers match.
     if (g->begin08 == g->end0c) {
         // Re-seat the four 0x14-byte vectors of param_4 from param_3.
-        VecAssign735dd0((char*)g + 8, (char*)param_3 + 8);
-        VecAssign738d10((char*)g + 0x1c, (char*)param_3 + 0x1c);
-        VecAssign715120((char*)g + 0x30, (char*)param_3 + 0x30);
-        VecAssign735260((char*)g + 0x44, (char*)param_3 + 0x44);
+        VecAssign735dd0((char*)g + 8, 0, (char*)param_3 + 8);
+        VecAssign738d10((char*)g + 0x1c, 0, (char*)param_3 + 0x1c);
+        VecAssign715120((char*)g + 0x30, 0, (char*)param_3 + 0x30);
+        VecAssign735260((char*)g + 0x44, 0, (char*)param_3 + 0x44);
 
         // Drop index entries whose entry type is one of the geometry primitives.
         void*  entriesV = g->begin08;
