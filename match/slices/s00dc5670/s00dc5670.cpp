@@ -181,4 +181,3 @@ extern "C" bool __cdecl FUN_00dc5670(float a4, int a8, int a12, int a16)
     t1061 = false;
     return (bool)(t1061);
 }
-
