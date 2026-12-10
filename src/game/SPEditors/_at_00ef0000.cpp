@@ -6852,23 +6852,33 @@ void __cdecl FUN_00ef7d00()
     gt->FUN_00b32250(0x4bf38a7);
 }
 
+extern Vec3f g_15ad24c;          // 0x015ad24c
+extern const float g_13eb1bc;    // 0x013eb1bc
+
 // @ 0x00ef7d90
 void FUN_00ef7d90()
 {
-    void* prefs = *(void**)&g_appPrefs;
-    void* cm = *(void**)((char*)&g_simMgr);  // ConfigManager(); placeholder
-    (void)cm;
-    int present = 0;
+    IPropertyList_s00ef_9e40* prefs = (IPropertyList_s00ef_9e40*)gAppPreferences;
+    const bool wanted = SP_ConfigManager()->GetValue(0x4ea96cb) != 0;
     char old = 0;
     if (prefs) {
-        int* prop = 0;
-        if (((VObj*)prefs)->s3(0x7d1fe81) != 0) {
-            (void)prefs;
-        }
-        (void)prop;
+        EA_Variant* v;
+        if (prefs->GetProperty(0x7d1fe81, &v) && v->mTypeId == 1)
+            old = *Property_GetBool();
     }
-    if (present && old == 0)
-        ;
+    if (wanted && !old) {
+        struct DirArg { float x, y, z; DirArg(float p, float q, float r) { z = r; x = p; y = q; } };
+        typedef void (__thiscall *FN_MatInit)(void*, Vec3f, void*, int, DirArg, int, int);
+        ((FN_MatInit)FUN_0067aaf0)(FUN_0067caf0(), g_15ad24c, (void*)0, 0, DirArg(g_13eb1bc, g_13eb1bc, 0.0f), 0, 0);
+        void* p2 = gAppPreferences;
+        EA::Variant v;
+        v.mFlags = EA::Variant::kfInvariant;
+        v.mTypeId = EA::Variant::kTypeBool;
+        bool trueFlag = true;
+        EA_Variant_SetBool(&v, &trueFlag);
+        ((FN2_ip)((*(void***)p2)[5]))(p2, 0x7d1fe81, &v);
+        SP_SaveResource(p2, SP_GetSaveArea(0x11ac192));
+    }
 }
 
 // @ 0x00ef7ec0
@@ -8806,18 +8816,34 @@ void __cdecl FUN_00efe4a0(int flag)
     ((EfeInput*)g_15ad298_s00ef_dee0)->Refresh();
 }
 
+struct EfeZoomInput {
+    virtual void f00(); virtual void f01(); virtual void f02(); virtual void f03(); virtual void f04();
+    virtual void f05(); virtual void f06(); virtual void f07(); virtual void f08(); virtual void f09();
+    virtual void f0a(); virtual void f0b(); virtual void f0c(); virtual void f0d();
+    virtual bool IsActive();                    // +0x38
+};
+struct EfeZoomController {
+    void SetZoomDelta(int delta);               // 0x00b159e0
+};
+extern float g_13f1f04;                   // 0x013f1f04
+
 // @ 0x00efe510
 void __cdecl FUN_00efe510(float f)
 {
-    void* app = (void*)SP_App_s00ef_dee0();
-    void* a = (void*)((FN0_i)((*(void***)app)[0x14]))(app);
-    void* b = (void*)((FN0_i)((*(void***)a)[0xe]))(a);
+    EfeApp* app = (EfeApp*)SP_App_s00ef_dee0();
+    EfeLayout* b = app->GetUI()->GetLayout();
     if (b == 0)
         return;
-    void* o = (void*)((FN0_i)((*(void***)b)[3]))(b);
-    if (o == 0)
+    EfeZoomController* ctl = (EfeZoomController*)b->FindWindow(0x11966ed);
+    if (ctl == 0)
         return;
-    (void)f;
+    const bool blocked = (*((unsigned char*)g_16c7aa4 + 0x40) & 1) != 0;
+    if (((EfeZoomInput*)g_15ad298_s00ef_dee0)->IsActive() && !blocked) {
+        float scaled = f;
+        scaled *= g_13f1f04;
+        ctl->SetZoomDelta((int)scaled);
+    }
+    ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x11, 0x12);
 }
 
 // @ 0x00efe5d0
