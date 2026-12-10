@@ -50,4 +50,3 @@ void __cdecl FUN_006adc90(int a4)
     ((C_006ada20*)((int)g_01603548))->FUN_006ada20((unsigned int)((int)32));
     return;
 }
-
