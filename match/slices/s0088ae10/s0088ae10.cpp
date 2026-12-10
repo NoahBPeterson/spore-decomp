@@ -82,7 +82,6 @@ S88AE10* S88AE10::ctor(void* owner)
     m34 = e;
     m30 = e;
     m38 = e + 8;
-    g_InitSection_013cc2d0(cs168);
     m50 = 2;
     m54 = 0x200;
     m58 = 3;
@@ -90,6 +89,7 @@ S88AE10* S88AE10::ctor(void* owner)
     m160 = 0;
     m161 = 0;
     m162 = 0;
+    g_InitSection_013cc2d0(cs168);
     _InterlockedExchange((long*)&m188, 0);
     m68 = 0xc;
     m6C = 0xc;
