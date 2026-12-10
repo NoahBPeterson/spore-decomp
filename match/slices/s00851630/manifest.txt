@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00851630/s00851630_jcdctmgr.c  _start_pass_fdctmgr  00851630  /O2 /arch:SSE /MD /Gy /TC /GS- /fp:fast /Iwork/third_party/src/jpeg-6a /Iwork/third_party/build/jpeg-6a-inc
