@@ -2,8 +2,3 @@
 00eb4040 FUN_00eb4040  # __fastcall (int) returning undefined1; naked asm, byte-exact
 00eb4130 FUN_00eb4130  # __fastcall (undefined4*) initializer; naked asm, byte-exact
 00eb41f0 FUN_00eb41f0  # __fastcall (int*); naked asm, byte-exact
-00eb2eb0 ?ClearSpine@ExtEB@@QAEXXZ  # __thiscall spine clear (this = sub-object)
-0069d090 ?ClearM@ExtEB@@QAEXXZ  # cHermiteSplineInterpolation<float>::Clear
-0069d100 ?ClearV@ExtEB@@QAEXXZ  # cHermiteSplineInterpolation<Vector3>::Clear
-0069d150 ?ClearQ@ExtEB@@QAEXXZ  # cHermiteSplineInterpolation<cSPQuaternion>::Clear
-00572600 ?RectInit@ExtEB@@QAEXPBM@Z  # EA::RectT<float> ctor from 4 floats

@@ -4,5 +4,3 @@
 00b0bdb0 ??0PaintMgr@@QAE@XZ  # PaintMgr::PaintMgr migrated from s00b0b3d0 (verbatim, slice spelling)
 00b0bfa0 ?InsertGrow@ScatterVec@@QAEXPAUScatterE_s00b0_b3d0@@ABU2@@Z  # ScatterVec::InsertGrow migrated from s00b0b3d0 (verbatim, slice spelling)
 00b0c110 ?Insert@ScatterVec@@QAEPAUScatterE_s00b0_b3d0@@PAU2@ABU2@@Z  # ScatterVec::Insert migrated from s00b0b3d0 (verbatim, slice spelling)
-00b05a80 ?Construct@PaintPool@@QAEXXZ  # PaintPool constructor (0x14-byte header, inline buffer); named for the link
-00b05ae0 ?ConstructAlt@PaintPool@@QAEXXZ  # PaintPool alternate constructor; named for the link
