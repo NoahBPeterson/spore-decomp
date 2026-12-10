@@ -164,7 +164,7 @@ class Manager { public:
     bool     SetKeyName(Key* pKey, const wchar_t* pName);        // 0x008E1480
     bool     ForgetKeyName(Key* pKey);                           // 0x008E14E0
     bool     SetTypename(uint32 nType, const wchar_t* pName);    // 0x008E1560
-    bool     ResetTypename(uint32 nType, const wchar_t* pName);  // 0x008E1610
+    bool     ResetTypename(uint32 nType);  // 0x008E1610
     int      Shutdown();                                         // 0x008E1700
     void     Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount); // 0x008E1930
     int      RegisterFactory(char bAdd, Factory* pFactory);      // 0x008E1A50
@@ -581,7 +581,7 @@ bool Manager::SetTypename(uint32 nType, const wchar_t* pName)
 // ===========================================================================
 // @ 0x008E1610
 // ===========================================================================
-bool Manager::ResetTypename(uint32 nType, const wchar_t* pName)
+bool Manager::ResetTypename(uint32 nType)
 {
     mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
 
@@ -595,11 +595,6 @@ bool Manager::ResetTypename(uint32 nType, const wchar_t* pName)
         return true;
     }
 
-    WString* pStr = reinterpret_cast<WString*>(mTypenameMap.refKey(&nType));
-    const wchar_t* pEnd = pName;
-    while (*pEnd != 0)
-        ++pEnd;
-    pStr->assign(pName, pEnd);
     mNameMutex.Unlock();
     return false;
 }
