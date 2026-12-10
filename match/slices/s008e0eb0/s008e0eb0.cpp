@@ -77,7 +77,19 @@ struct AutoRefVec {
     AutoRefObj* insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E12C0
     AutoRefObj* pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E1690
     void        clearRange(AutoRefObj* pFirst, AutoRefObj* pLast);         // 0x008E1200
+    void        destroy();                                                 // 0x008DECB0
 };
+
+// A type-id -> factory-list entry: the key and the priority-ordered factory vector (a 0x1c-byte hash node).
+struct FactoryListNode {
+    uint32     mKey;       // +0x00
+    AutoRefVec mFactories; // +0x04
+    void*      mpNext;     // +0x18
+    FactoryListNode* CopyFrom(const uint32* pKey, AutoRefVec* pSrc); // 0x008E0250
+};
+
+// What HashTable::insertNode1c returns (hidden pointer): the node, its bucket slot and whether it is new.
+struct HashInsertResult { void* mpNode; void** mpBucket; uint8 mbInserted; };
 
 // Shared header of every node-based eastl::hashtable instantiation in this slice.
 struct HashTable {
@@ -91,6 +103,9 @@ struct HashTable {
 
     void** findKey(void** ppOut, const void* pKey);        // 0x008DB3D0
     void   findU32(void* pOut, const uint32* pKey);        // 0x00A3B2C0 (writes {node,slot})
+    void   findFactoryList(void* pOut, const uint32* pKey); // 0x00AEA1B0 (writes {node,slot})
+    void   begin(void* pOut);                               // 0x00594410 (writes {node,slot})
+    HashInsertResult insertNode1c(FactoryListNode* pKey, void* pFlag); // 0x008E0550
     int    eraseKey(const uint32* pKey);                    // 0x008E0630
     void*  refKey(const uint32* pKey);                     // 0x008E0E10
     void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390
@@ -167,7 +182,7 @@ class Manager { public:
     bool     ResetTypename(uint32 nType);  // 0x008E1610
     int      Shutdown();                                         // 0x008E1700
     void     Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount); // 0x008E1930
-    int      RegisterFactory(char bAdd, Factory* pFactory);      // 0x008E1A50
+    bool     RegisterFactory(char bAdd, Factory* pFactory, int nPriority); // 0x008E1A50
 };
 
 // The Manager::InternalDatabaseList sub-object: a Flush()-able list plus a Node* vector and a
@@ -211,12 +226,10 @@ extern "C" void  __cdecl Fn7e18d0(void* a, void* b, void* c);              // 0x
 extern "C" void  __cdecl Fn8dede0(void* a, void* b);                        // 0x008DEDE0
 extern "C" void  __cdecl Fn7e1b00(FactorySlot* first, FactorySlot* last, FactorySlot* dest); // 0x007E1B00
 extern "C" void  __cdecl Fn5f8700(void* pOut, void* pKey, void* pStr);      // 0x005F8700
-extern "C" void  __cdecl Fn8decb0();                                       // 0x008DECB0
 extern "C" bool  __cdecl Fn6ab760(void* pDst, const wchar_t* pSrc);         // 0x006AB760
 extern "C" void  __cdecl ClearAutoRefVec(void* pVec, uint32 nBytes);        // 0x008E1200
 extern "C" void  __cdecl NodeMapEraseAll(void* pMap);                       // 0x008E1930 parameter path
 extern "C" void  __cdecl InsertU32Slot(void* pOut, uint32* pKey, uint32 flags); // 0x008DED00
-extern "C" void  __cdecl Fn8e0250(void* pKey, void* pOut);                 // 0x008E0250
 extern "C" void  __cdecl FreeString16IfHeap(void* pBegin, void* pEnd);      // inline-reproduced below
 
 extern const wchar_t gEmptyString16[];   // 0x01667BAC
@@ -670,64 +683,112 @@ void Manager::Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount)
 // ===========================================================================
 // @ 0x008E1A50
 // ===========================================================================
-int Manager::RegisterFactory(char bAdd, Factory* pFactory)
+bool Manager::RegisterFactory(char bAdd, Factory* pFactory, int nPriority)
 {
     if (pFactory == 0)
-        return 0;
+        return false;
 
     if (bAdd == 0)
     {
         // Remove pFactory from every type's factory vector.
-        for (void** pBucket = mTypeToFactoriesMap.mpBucketArray;
-             pBucket != mTypeToFactoriesMap.endIterator(); ++pBucket)
+        void* iter[2];
+        mTypeToFactoriesMap.begin(iter);
+        void* pEndNode = *mTypeToFactoriesMap.endIterator();
+        uint8* pNode = reinterpret_cast<uint8*>(iter[0]);
+        void** pBucket = reinterpret_cast<void**>(iter[1]);
+        while (pNode != pEndNode)
         {
-            for (uint8* pNode = reinterpret_cast<uint8*>(*pBucket); pNode != 0;
-                 pNode = *reinterpret_cast<uint8**>(pNode + 0x18))
+            FactoryListNode* pList = reinterpret_cast<FactoryListNode*>(pNode);
+            AutoRefObj* pSlot = pList->mFactories.mpBegin;
+            while (pSlot != pList->mFactories.mpEnd)
             {
-                FactorySlot* pSlots = *reinterpret_cast<FactorySlot**>(pNode + 4);
-                FactorySlot* pEnd   = *reinterpret_cast<FactorySlot**>(pNode + 8);
-                while (pSlots != pEnd)
+                if (pSlot->mpObject == pFactory)
                 {
-                    if (pSlots->mpFactory == pFactory)
-                    {
-                        if (pSlots->mpFactory != 0)
-                            (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pSlots->mpFactory)) + 8)))(pSlots->mpFactory);
-                        Fn7e1b00(pSlots + 1, pEnd, pSlots);
-                        --pEnd;
-                        if (pEnd->mpFactory != 0)
-                            (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pEnd->mpFactory)) + 8)))(pEnd->mpFactory);
-                        *reinterpret_cast<FactorySlot**>(pNode + 8) = pEnd;
-                    }
-                    else
-                    {
-                        ++pSlots;
-                    }
+                    if (pFactory->Slot0C() == 1)
+                        pFactory->Slot14();
+                    AutoRefObj* pEnd = pList->mFactories.mpEnd;
+                    if (pSlot + 1 < pEnd)
+                        Fn7e1b00(reinterpret_cast<FactorySlot*>(pSlot + 1), reinterpret_cast<FactorySlot*>(pEnd),
+                                 reinterpret_cast<FactorySlot*>(pSlot));
+                    --pList->mFactories.mpEnd;
+                    Factory* pLast = static_cast<Factory*>(pList->mFactories.mpEnd->mpObject);
+                    if (pLast != 0)
+                        pLast->Release();
+                }
+                else
+                {
+                    ++pSlot;
                 }
             }
+            pNode = reinterpret_cast<uint8*>(pList->mpNext);
+            while (pNode == 0)
+            {
+                ++pBucket;
+                pNode = reinterpret_cast<uint8*>(*pBucket);
+            }
         }
-        return 1;
+        return true;
     }
 
-    // Add: register each of the factory's type ids in the type->factories map.
+    // Add: register the factory under each of its type ids, keeping each list ordered by priority.
     pFactory->Slot10();
     uint32 n = pFactory->Slot2C(0, 0);
-    uint32* pIds = 0;
+    uint32 idBuffer[1];
+    uint32* pIds = idBuffer;
     if (n != 1)
         pIds = reinterpret_cast<uint32*>(EAAllocate(n * 4, "Resource/Temp TypeId Array", 0, 0, 0, 0));
     pFactory->Slot2C(pIds, n);
 
     for (uint32 i = 0; i < n; ++i)
     {
-        void* pEntry = 0;
-        mTypeToFactoriesMap.findU32(&pEntry, &pIds[i]);
-        if (pEntry == *mTypeToFactoriesMap.endIterator())
+        void* found[2];
+        mTypeToFactoriesMap.findFactoryList(found, &pIds[i]);
+        if (found[0] == *mTypeToFactoriesMap.endIterator())
         {
-            uint8 vec[0x14];
-            Fn8decb0();
-            (void)vec;
-            Fn8e0250(&pIds[i], vec);
+            AutoRefVec empty;
+            empty.mpBegin = 0;
+            empty.mpEnd = 0;
+            empty.mpCap = 0;
+            empty.mpAllocator = mTypeToFactoriesMap.mpAllocator;
+            empty.mpName = 0;
+            FactoryListNode fresh;
+            fresh.CopyFrom(&pIds[i], &empty);
+            empty.destroy();
+            uint8 bFlag = 0;
+            HashInsertResult res = mTypeToFactoriesMap.insertNode1c(&fresh, &bFlag);
+            found[0] = res.mpNode;
+            found[1] = res.mpBucket;
+            fresh.mFactories.destroy();
         }
+
+        AutoRefVec& vec = reinterpret_cast<FactoryListNode*>(found[0])->mFactories;
+        AutoRefObj* pPos = vec.mpBegin;
+        AutoRefObj* pEnd = vec.mpEnd;
+        while (pPos != pEnd && pPos->mpObject != pFactory && pPos->mField >= nPriority)
+            ++pPos;
+
+        AutoRefObj entry;
+        entry.mpObject = pFactory;
+        pFactory->AddRef();
+        entry.mField = nPriority;
+        if (pPos == pEnd && pEnd != vec.mpCap)
+        {
+            AutoRefObj* pSlot = vec.mpEnd++;
+            if (pSlot != 0)
+            {
+                pSlot->mpObject = pFactory;
+                pFactory->AddRef();
+                pSlot->mField = nPriority;
+            }
+        }
+        else
+        {
+            vec.insertGrow(pPos, &entry);
+        }
+        pFactory->Release();
     }
-    (void)pIds;
-    return 1;
+
+    if (pIds != idBuffer)
+        EAOperatorDelete(pIds);
+    return true;
 }
