@@ -1,3 +1,4 @@
+// Flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 // Slice s006eed00 — `anonymous namespace'::CreateTestModel (3213 bytes).
 // Builds a 2x2x2 cube (24 vertices "V3FN3F": position + normal, 36 indices),
 // wraps it in an rw::graphics::Mesh with a test material and returns a new,
@@ -13,9 +14,9 @@ struct Vector3 {
 };
 
 // Dynamically initialized unit axes (.bss 0x01618db4 / 0x01618e3c / 0x01618e48).
-extern Vector3 kZAxis;
-extern Vector3 kXAxis;
-extern Vector3 kYAxis;
+extern Vector3 g_1618db4;
+extern Vector3 g_1618e3c;
+extern Vector3 g_1618e48;
 
 namespace rw { namespace graphics {
 
@@ -41,7 +42,7 @@ struct VertexElementIterator {
 struct LockedVertexBuffer {
     void* mpData;
     VertexBuffer* mpVB;
-    void GetElementIterator(VertexElementIterator& out, int element);   // 011f9ae0
+    void GetElementIterator(VertexElementIterator& out, int element);   // 0x011f9ae0
 };
 
 class VertexBuffer { public:
@@ -50,8 +51,8 @@ class VertexBuffer { public:
     uint32_t m_base;          // +0x8
     uint32_t m_numVertices;   // +0xc
 
-    void* Lock(uint32_t flags, uint32_t offset, uint32_t size);   // 011f3620
-    void Unlock();                                                // 011f36a0
+    void* Lock(uint32_t flags, uint32_t offset, uint32_t size);   // 0x011f3620
+    void Unlock();                                                // 0x011f36a0
 
     VertexBuffer* Lock(uint32_t flags, LockedVertexBuffer& out, uint32_t first = 0, uint32_t count = 0)
     {
@@ -77,14 +78,14 @@ class IndexBuffer { public:
     void* m_d3dIB;
     uint32_t m_base;
     uint32_t m_numIndices;    // +0x8
-    int Lock(uint32_t flags, LockedIndexBuffer* out);     // 011f4f20
-    int Unlock(LockedIndexBuffer* lock);                  // 011f4fd0
+    int Lock(uint32_t flags, LockedIndexBuffer* out);     // 0x011f4f20
+    int Unlock(LockedIndexBuffer* lock);                  // 0x011f4fd0
 };
 
 class Mesh { public:
-    void SetIndexBuffer(IndexBuffer* ib);                 // 011f96e0
-    void SetIndexCount(uint32_t n);                       // 011f96b0
-    void SetVertexBuffer(int stream, VertexBuffer* vb);   // 011f9670
+    void SetIndexBuffer(IndexBuffer* ib);                 // 0x011f96e0
+    void SetIndexCount(uint32_t n);                       // 0x011f96b0
+    void SetVertexBuffer(int stream, VertexBuffer* vb);   // 0x011f9670
 };
 
 }} // namespace rw::graphics
@@ -94,11 +95,11 @@ using rw::graphics::IndexBuffer;
 using rw::graphics::Mesh;
 
 struct IndexBufferDesc;
-extern IndexBufferDesc g_IndexBufferDesc;   // 0x015d07b0
+extern IndexBufferDesc g_15d07b0;   // 0x015d07b0
 
-rw::graphics::VertexDescriptor* GetVertexDescriptor(const char* name);                    // 007625d0
-VertexBuffer* CreateVertexBuffer(rw::graphics::VertexDescriptor* d, int n, int a, int b);  // 00762b70
-IndexBuffer* CreateIndexBuffer(IndexBufferDesc* d, int a, int n, int b, int c, int e);     // 00762c60
+rw::graphics::VertexDescriptor* GetVertexDescriptor(const char* name);                    // 0x007625d0
+VertexBuffer* CreateVertexBuffer(rw::graphics::VertexDescriptor* d, int n, int a, int b);  // 0x00762b70
+IndexBuffer* CreateIndexBuffer(IndexBufferDesc* d, int a, int n, int b, int c, int e);     // 0x00762c60
 
 namespace SP {
 class cMaterial;
@@ -109,8 +110,8 @@ public:
     virtual void v20(); virtual void v24();
     virtual cMaterial* GetMaterial(uint32_t id);   // +0x28
 };
-IMaterialManager* MaterialManager();   // 0067dd70
-Mesh* CreateMesh(int n);               // 00761840
+IMaterialManager* MaterialManager();   // 0x0067dd70
+Mesh* CreateMesh(int n);               // 0x00761840
 
 struct cBoundingBox {
     Vector3 mLower;
@@ -124,7 +125,7 @@ public:
     void* vftable;
     int mnRefCount;   // +0x4
     uint32_t mPad[0x24];   // retail size 0x98
-    cEffectsModel(int count, Mesh** meshes, cMaterial** materials, const cBoundingBox& bbox);   // 006ed8d0
+    cEffectsModel(int count, Mesh** meshes, cMaterial** materials, const cBoundingBox& bbox);   // 0x006ed8d0
     void AddRef() { mnRefCount++; }
 };
 } // namespace SP
@@ -134,6 +135,7 @@ void operator delete(void* p, const char* name, int flags, unsigned debugFlags, 
 
 namespace {
 
+// @ 0x006eed00
 SP::cEffectsModel* CreateTestModel()
 {
     rw::graphics::VertexDescriptor* pDesc = GetVertexDescriptor("V3FN3F");
@@ -160,39 +162,39 @@ SP::cEffectsModel* CreateTestModel()
     };
 
     // -Z face
-    pos.Get<Vector3>() = c[1]; ++pos; nrm.Get<Vector3>() = -kZAxis; ++nrm;
-    pos.Get<Vector3>() = c[0]; ++pos; nrm.Get<Vector3>() = -kZAxis; ++nrm;
-    pos.Get<Vector3>() = c[3]; ++pos; nrm.Get<Vector3>() = -kZAxis; ++nrm;
-    pos.Get<Vector3>() = c[2]; ++pos; nrm.Get<Vector3>() = -kZAxis; ++nrm;
+    pos.Get<Vector3>() = c[1]; ++pos; nrm.Get<Vector3>() = -g_1618db4; ++nrm;
+    pos.Get<Vector3>() = c[0]; ++pos; nrm.Get<Vector3>() = -g_1618db4; ++nrm;
+    pos.Get<Vector3>() = c[3]; ++pos; nrm.Get<Vector3>() = -g_1618db4; ++nrm;
+    pos.Get<Vector3>() = c[2]; ++pos; nrm.Get<Vector3>() = -g_1618db4; ++nrm;
     // +Z face
-    pos.Get<Vector3>() = c[4]; ++pos; nrm.Get<Vector3>() = kZAxis; ++nrm;
-    pos.Get<Vector3>() = c[5]; ++pos; nrm.Get<Vector3>() = kZAxis; ++nrm;
-    pos.Get<Vector3>() = c[6]; ++pos; nrm.Get<Vector3>() = kZAxis; ++nrm;
-    pos.Get<Vector3>() = c[7]; ++pos; nrm.Get<Vector3>() = kZAxis; ++nrm;
+    pos.Get<Vector3>() = c[4]; ++pos; nrm.Get<Vector3>() = g_1618db4; ++nrm;
+    pos.Get<Vector3>() = c[5]; ++pos; nrm.Get<Vector3>() = g_1618db4; ++nrm;
+    pos.Get<Vector3>() = c[6]; ++pos; nrm.Get<Vector3>() = g_1618db4; ++nrm;
+    pos.Get<Vector3>() = c[7]; ++pos; nrm.Get<Vector3>() = g_1618db4; ++nrm;
     // -X face
-    pos.Get<Vector3>() = c[0]; ++pos; nrm.Get<Vector3>() = -kXAxis; ++nrm;
-    pos.Get<Vector3>() = c[4]; ++pos; nrm.Get<Vector3>() = -kXAxis; ++nrm;
-    pos.Get<Vector3>() = c[2]; ++pos; nrm.Get<Vector3>() = -kXAxis; ++nrm;
-    pos.Get<Vector3>() = c[6]; ++pos; nrm.Get<Vector3>() = -kXAxis; ++nrm;
+    pos.Get<Vector3>() = c[0]; ++pos; nrm.Get<Vector3>() = -g_1618e3c; ++nrm;
+    pos.Get<Vector3>() = c[4]; ++pos; nrm.Get<Vector3>() = -g_1618e3c; ++nrm;
+    pos.Get<Vector3>() = c[2]; ++pos; nrm.Get<Vector3>() = -g_1618e3c; ++nrm;
+    pos.Get<Vector3>() = c[6]; ++pos; nrm.Get<Vector3>() = -g_1618e3c; ++nrm;
     // +X face
-    pos.Get<Vector3>() = c[5]; ++pos; nrm.Get<Vector3>() = kXAxis; ++nrm;
-    pos.Get<Vector3>() = c[1]; ++pos; nrm.Get<Vector3>() = kXAxis; ++nrm;
-    pos.Get<Vector3>() = c[7]; ++pos; nrm.Get<Vector3>() = kXAxis; ++nrm;
-    pos.Get<Vector3>() = c[3]; ++pos; nrm.Get<Vector3>() = kXAxis; ++nrm;
+    pos.Get<Vector3>() = c[5]; ++pos; nrm.Get<Vector3>() = g_1618e3c; ++nrm;
+    pos.Get<Vector3>() = c[1]; ++pos; nrm.Get<Vector3>() = g_1618e3c; ++nrm;
+    pos.Get<Vector3>() = c[7]; ++pos; nrm.Get<Vector3>() = g_1618e3c; ++nrm;
+    pos.Get<Vector3>() = c[3]; ++pos; nrm.Get<Vector3>() = g_1618e3c; ++nrm;
     // -Y face
-    pos.Get<Vector3>() = c[0]; ++pos; nrm.Get<Vector3>() = -kYAxis; ++nrm;
-    pos.Get<Vector3>() = c[1]; ++pos; nrm.Get<Vector3>() = -kYAxis; ++nrm;
-    pos.Get<Vector3>() = c[4]; ++pos; nrm.Get<Vector3>() = -kYAxis; ++nrm;
-    pos.Get<Vector3>() = c[5]; ++pos; nrm.Get<Vector3>() = -kYAxis; ++nrm;
+    pos.Get<Vector3>() = c[0]; ++pos; nrm.Get<Vector3>() = -g_1618e48; ++nrm;
+    pos.Get<Vector3>() = c[1]; ++pos; nrm.Get<Vector3>() = -g_1618e48; ++nrm;
+    pos.Get<Vector3>() = c[4]; ++pos; nrm.Get<Vector3>() = -g_1618e48; ++nrm;
+    pos.Get<Vector3>() = c[5]; ++pos; nrm.Get<Vector3>() = -g_1618e48; ++nrm;
     // +Y face
-    pos.Get<Vector3>() = c[3]; ++pos; nrm.Get<Vector3>() = kYAxis; ++nrm;
-    pos.Get<Vector3>() = c[2]; ++pos; nrm.Get<Vector3>() = kYAxis; ++nrm;
-    pos.Get<Vector3>() = c[7]; ++pos; nrm.Get<Vector3>() = kYAxis; ++nrm;
-    pos.Get<Vector3>() = c[6]; ++pos; nrm.Get<Vector3>() = kYAxis; ++nrm;
+    pos.Get<Vector3>() = c[3]; ++pos; nrm.Get<Vector3>() = g_1618e48; ++nrm;
+    pos.Get<Vector3>() = c[2]; ++pos; nrm.Get<Vector3>() = g_1618e48; ++nrm;
+    pos.Get<Vector3>() = c[7]; ++pos; nrm.Get<Vector3>() = g_1618e48; ++nrm;
+    pos.Get<Vector3>() = c[6]; ++pos; nrm.Get<Vector3>() = g_1618e48; ++nrm;
 
     pVB->Unlock();
 
-    IndexBuffer* pIB = CreateIndexBuffer(&g_IndexBufferDesc, 2, 36, 8, 4, 0);
+    IndexBuffer* pIB = CreateIndexBuffer(&g_15d07b0, 2, 36, 8, 4, 0);
     rw::graphics::LockedIndexBuffer ilock;
     pIB->Lock(2, &ilock);
     uint16_t* idx = ilock.mpData;
