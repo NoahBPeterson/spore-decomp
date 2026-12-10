@@ -73,7 +73,7 @@ struct SerObj {
   virtual void m8(); virtual void m9(); virtual void m10(); virtual void m11(); virtual void m12(); virtual void m13(); virtual void m14(unsigned* p, int n);
 };
 struct RefSlot {
-  SerObj* mp;                        // +0x00
+  IStream* mp;                       // +0x00
   void Write8(unsigned a);
   void Write16(unsigned a);
   void Write32(unsigned a);
@@ -106,8 +106,6 @@ struct SerializeHelper {
   char pad0[0x10];
   TempAlloc mTemp;    // +0x10
   Value20* NewArrayValue(int count);
-  void ParseValue();
-  void SkipProperty();
   void ReadProperty();
 };
 struct SerAlloc {
@@ -198,7 +196,12 @@ struct SerObject {              // Pool12 record
     Prop* mpProps;              // +0x08
 };
 struct Value {                  // 0x20 bytes, allocated as an array by NewValues
-    char mData[0x18];
+    const wchar_t* mpText;      // +0x00 the "value" attribute, or the text of a child text node
+    const wchar_t* mpString;    // +0x04 "key" attribute of a "string" value
+    const wchar_t* mpImage;     // +0x08 "key" attribute of an "image" value
+    const wchar_t* mpTexture;   // +0x0c "key" attribute of a "texture" value
+    const wchar_t* mpHitmask;   // +0x10 "key" attribute of a "hitmask" value
+    const wchar_t* mpObjectRef; // +0x14 "value" attribute of an "object" value
     Prop* mpStruct;             // +0x18 (nested "struct": property list)
     SerObject* mpObject;        // +0x1c (nested "object")
 };
@@ -248,12 +251,49 @@ struct PropStackVector {
             DoInsertValue(mpEnd, value);
     }
 };
-struct SerializeHelper_s0082_cd30 {
-    char mHead[0x50];                       // +0x00 stream, token list, temp allocator, top-level set
+struct EmptyRBTree {                        // an eastl::rbtree header: anchor node plus element count
+    EmptyRBTree* mpNodeRight;               // +0x00
+    EmptyRBTree* mpNodeLeft;                // +0x04
+    EmptyRBTree* mpNodeParent;              // +0x08
+    uint8_t mColor;                         // +0x0c
+    uint32_t mSize;                         // +0x10
+    void Reset()
+    {
+        mpNodeParent = 0;
+        mColor = 0;
+        mSize = 0;
+        mpNodeLeft = this;
+        mpNodeRight = this;
+    }
+};
+struct AllocVBase { virtual void a0(); };
+struct TempAllocator : AllocVBase, StackAllocator {
+    TempAllocator() : StackAllocator(0, 0xffffffffu, 0, 0, 0) {}
+};
+struct SerializeHelper_s0082_cd30 : RefSlot {   // RefSlot::mp is the output stream (+0x00)
+    void* mpArg04;                          // +0x04
+    void* mpArg08;                          // +0x08
+    TempAllocator mTempAlloc;               // +0x0c (StackAllocator subobject at +0x10)
+    char mGap34[4];                         // +0x34
+    EmptyRBTree mTopLevel;                  // +0x38
+    char mGap4c[4];                         // +0x4c
     PtrVector<SerObject*> mAllObjects;      // +0x50
-    char mGap[4];
+    char mGap[4];                           // +0x60
     PtrVector<Value*> mAllValues;           // +0x64
-    char mTail[0xfc - 0x74];
+    char mGap74[8];                         // +0x74
+    EmptyRBTree mTreeB;                     // +0x7c
+    char mGap90[8];                         // +0x90
+    EmptyRBTree mTreeC;                     // +0x98
+    char mGapAC[8];                         // +0xac
+    EmptyRBTree mTreeD;                     // +0xb4
+    char mGapC8[8];                         // +0xc8
+    EmptyRBTree mTreeE;                     // +0xd0
+    char mGapE4[8];                         // +0xe4
+    EmptyRBTree mTreeF;                     // +0xec
+
+    SerializeHelper_s0082_cd30(IStream* stream, void* arg);               // 0x0082c810
+    bool WriteValue(Value* value, unsigned short type);                   // 0x0082b9c0
+    bool WriteProp(Prop* prop);                                           // 0x0082c420
 
     const wchar_t* GetAttribute(Token* tok, const wchar_t* name);         // @ 0x82AB40
     bool ParseValue(Value* value, const wchar_t* type, Token* tok);        // @ 0x82ACB0
@@ -291,9 +331,14 @@ template<class T> struct AutoRefCount {
     ~AutoRefCount() { if (mp) mp->Release(); }
     void Set(T* p);                                         // @ 0x68F5B0 (ClsF5B0::Set)
 };
-struct ObjectList {
+struct ObjectList {                                         // fixed_vector<AutoRefCount<IUnknown32>, 128>
     AutoRefCount<IUnknown32>* mpBegin;      // +0x00
     AutoRefCount<IUnknown32>* mpEnd;        // +0x04
+    AutoRefCount<IUnknown32>* mpCapacity;   // +0x08
+    uint32_t mOverflowAllocator;            // +0x0c
+    AutoRefCount<IUnknown32>* mpPoolBegin;  // +0x10
+    uint32_t mUnknown14;                    // +0x14
+    char mBuffer[0x200];                    // +0x18 (128 pointers)
     void Reserve(unsigned n);                               // @ 0x82C650
     void push_back(const AutoRefCount<IUnknown32>& v);      // @ 0x82CCF0
     void push_back_null();                                  // @ 0x82CCB0
@@ -320,9 +365,12 @@ struct AllocScope {
     StackAllocator* mpAlloc;
     void Release();                                         // @ 0x82AAC0
 };
-struct AllocVBase { virtual void a0(); };
-struct TempAllocator : AllocVBase, StackAllocator {};
+struct LocalizerString {                                    // SP::cString (0x14 bytes)
+    char mData[0x14];
+    LocalizerString();                                      // 0x006b5060
+};
 struct ImageBinder {                                        // cSPUIImageToTextureBinder (embedded at +0x264)
+    ImageBinder();                                         // 0x00833790
     virtual void b00(); virtual void b04(); virtual void b08(); virtual void b0C();
     virtual void Bind(void* desc, int kind, void* key);    // +0x10
     virtual void End();                                    // +0x14
@@ -352,9 +400,9 @@ struct DeserializeHelper {
     IStream* mpStream;                      // +0x000
     SerCollection* mpOutput;                // +0x004
     ObjectList mObjects;                    // +0x008 (fixed_vector<AutoRefCount<IUnknown32>,128>)
-    char mObjectsStorage[0x224 - 0x10];     // +0x010 fixed storage, error message, ...
+    const char* mpErrorText;                // +0x220
     int mFormatVersion;                     // +0x224
-    char mLocalizer[0x23c - 0x228];         // +0x228
+    LocalizerString mLocalizer;             // +0x228
     TempAllocator mTempAlloc;               // +0x23C (StackAllocator subobject at +0x240)
     ImageBinder mImageBinder;               // +0x264
     char mTail[0x270 - 0x268];                // retail size is 0x270
@@ -363,6 +411,7 @@ struct DeserializeHelper {
     ~DeserializeHelper();                                   // @ 0x82C550
     bool ProcessStream();                                   // @ 0x82CD30
     bool ProcessProperty(SerDesc* desc);                    // @ 0x82B310
+    bool SkipProperty(unsigned short type, unsigned short count);   // @ 0x82B160
 };
 // ---- items of slice s0082cd30 end
 
@@ -428,9 +477,64 @@ uint32_t Alloc::AddBlock(Blk* b)
 }
 
 // @ 0x0082acb0
-void SerializeHelper::ParseValue()
+bool SerializeHelper_s0082_cd30::ParseValue(Value* value, const wchar_t* type, Token* tok)
 {
-  // Full recursive-descent serializer not reconstructed.
+    if (tok->mType != 1)
+        return false;
+    const wchar_t* typeName = GetAttribute(tok, L"type");
+    if (!typeName)
+        typeName = type;
+    const wchar_t* key = GetAttribute(tok, L"key");
+    if (key) {
+        if (wcscmp(typeName, L"image") == 0) {
+            value->mpImage = key;
+            return true;
+        }
+        if (wcscmp(typeName, L"texture") == 0) {
+            value->mpTexture = key;
+            return true;
+        }
+        if (wcscmp(typeName, L"hitmask") == 0) {
+            value->mpHitmask = key;
+            return true;
+        }
+        if (wcscmp(typeName, L"string") != 0)
+            return false;
+        value->mpString = key;
+        return true;
+    }
+    const wchar_t* text = GetAttribute(tok, L"value");
+    if (text) {
+        if (wcscmp(typeName, L"object") != 0) {
+            value->mpText = text;
+            return true;
+        }
+        value->mpObjectRef = text;
+        return true;
+    }
+    Token* child = tok->mpNext;
+    bool isTextValue = child && child->mType == 4 && wcscmp(tok->mpName, L"value") == 0;
+    if (wcscmp(typeName, L"object") == 0) {
+        if (isTextValue) {
+            value->mpObjectRef = reinterpret_cast<const wchar_t*>(reinterpret_cast<Alloc*>(this)->AddBlock(reinterpret_cast<Blk*>(child)));
+            return true;
+        }
+        SerObject* object = ParseObject(child);
+        if (!object)
+            return false;
+        value->mpObject = object;
+        return true;
+    }
+    if (wcscmp(typeName, L"struct") != 0) {
+        if (!isTextValue)
+            return false;
+        value->mpText = reinterpret_cast<const wchar_t*>(reinterpret_cast<Alloc*>(this)->AddBlock(reinterpret_cast<Blk*>(child)));
+        return true;
+    }
+    if (child->mType != 1 || wcscmp(child->mpName, L"struct") != 0)
+        return false;
+    value->mpStruct = ParseProps(child);
+    return true;
 }
 
 // @ 0x0082afe0
@@ -497,8 +601,52 @@ void StackAlloc::AllocateNewBlock(Bookmark* b)
 }
 
 // @ 0x0082b160
-void SerializeHelper::SkipProperty()
+bool DeserializeHelper::SkipProperty(unsigned short type, unsigned short count)
 {
+    if (mFormatVersion < 2) {
+        uint32_t skip;
+        if (mpStream->Read(&skip, 4) != 4)
+            return false;
+        return mpStream->SetPosition(static_cast<long>(skip), EA::IO::kPositionTypeCurrent) != 0;
+    }
+    unsigned size;
+    switch (type) {
+    case 2: case 3: case 7:
+        size = 1;
+        break;
+    case 4: case 8: case 19:
+        size = 2;
+        break;
+    case 5: case 9: case 11:
+        size = 4;
+        break;
+    case 6: case 10: case 12: case 15: case 17:
+        size = 8;
+        break;
+    case 14: case 16:
+        size = 16;
+        break;
+    case 18: {
+        for (int i = 0; i < count; ++i) {
+            uint16_t length;
+            if (mpStream->Read(&length, 2) != 2)
+                return false;
+            long skip = (length == 0xffff) ? 8 : length * 2;
+            if (!mpStream->SetPosition(skip, EA::IO::kPositionTypeCurrent))
+                return false;
+        }
+        return true;
+    }
+    case 20: {
+        uint32_t skip;
+        if (mpStream->Read(&skip, 4) != 4)
+            return false;
+        return mpStream->SetPosition(static_cast<long>(skip), EA::IO::kPositionTypeCurrent) != 0;
+    }
+    default:
+        return false;
+    }
+    return mpStream->SetPosition(static_cast<long>(count * size), EA::IO::kPositionTypeCurrent) != 0;
 }
 
 // @ 0x0082b310
@@ -526,19 +674,19 @@ void* SerAlloc::Allocate(uint32_t align, uint32_t size)
 
 // @ 0x0082b880
 void RefSlot::Write8(unsigned a)
-{ mp->m14(&a, 1); }
+{ mp->Write(&a, 1); }
 
 // @ 0x0082b8a0
 void RefSlot::Write16(unsigned a)
-{ mp->m14(&a, 2); }
+{ mp->Write(&a, 2); }
 
 // @ 0x0082b8c0
 void RefSlot::Write32(unsigned a)
-{ mp->m14(&a, 4); }
+{ mp->Write(&a, 4); }
 
 // @ 0x0082b8e0
 void RefSlot::Write64(unsigned a, unsigned b)
-{ mp->m14(&a, 8); (void)b; }
+{ mp->Write(&a, 8); (void)b; }
 
 // @ 0x0082b920
 Pair16* Pool16::NewPair()
@@ -637,8 +785,33 @@ void WriteHitmaskInline()
 }
 
 // @ 0x0082c420
-void SerializeHelperWrite2()
+bool SerializeHelper_s0082_cd30::WriteProp(Prop* prop)
 {
+    uint32_t word = prop->mId;
+    mp->Write(&word, 4);
+    word = prop->mType;
+    mp->Write(&word, 2);
+    word = prop->mCount;
+    mp->Write(&word, 2);
+    long sizePos = mp->GetPosition(EA::IO::kPositionTypeBegin);
+    if (prop->mType == 0x14) {
+        word = 0;
+        mp->Write(&word, 4);
+    }
+    long bodyPos = mp->GetPosition(EA::IO::kPositionTypeBegin);
+    int count = prop->mCount;
+    for (int i = 0; i < count; ++i) {
+        if (!WriteValue(&prop->mpValues[i], prop->mType))
+            return false;
+    }
+    long endPos = mp->GetPosition(EA::IO::kPositionTypeBegin);
+    if (prop->mType == 0x14) {
+        mp->SetPosition(sizePos, EA::IO::kPositionTypeBegin);
+        word = static_cast<uint32_t>(endPos - bodyPos);
+        mp->Write(&word, 4);
+        mp->SetPosition(endPos, EA::IO::kPositionTypeBegin);
+    }
+    return true;
 }
 
 // Teardown helpers: each receives the helper object in ecx and ends by releasing the owner at +0.
@@ -724,14 +897,45 @@ void __fastcall SerializeHelperNuke2(SerHelperB* self)
     self->mpOwner->Release();
 }
 
+extern char sz_13ec47c[];   // 0x013ec47c
+
 // @ 0x0082c770
-void SerializeHelperWrite3()
+DeserializeHelper::DeserializeHelper(IStream* stream, void* output)
 {
+    mpStream = stream;
+    if (stream)
+        stream->AddRef();
+    mpOutput = static_cast<SerCollection*>(output);
+    AutoRefCount<IUnknown32>* buffer = reinterpret_cast<AutoRefCount<IUnknown32>*>(mObjects.mBuffer);
+    mObjects.mpPoolBegin = buffer;
+    mObjects.mpEnd = buffer;
+    mObjects.mpBegin = buffer;
+    mObjects.mpCapacity = buffer + 128;
+    mpErrorText = sz_13ec47c;
+    mFormatVersion = 0;
+    mImageBinder.b00();
 }
 
 // @ 0x0082c810
-void SerializeHelperWrite4()
+SerializeHelper_s0082_cd30::SerializeHelper_s0082_cd30(IStream* stream, void* arg)
 {
+    mp = stream;
+    if (stream)
+        stream->AddRef();
+    mpArg04 = arg;
+    mpArg08 = arg;
+    mTopLevel.Reset();
+    mAllObjects.mpBegin = 0;
+    mAllObjects.mpEnd = 0;
+    mAllObjects.mpCapacity = 0;
+    mAllValues.mpBegin = 0;
+    mAllValues.mpEnd = 0;
+    mAllValues.mpCapacity = 0;
+    mTreeB.Reset();
+    mTreeC.Reset();
+    mTreeD.Reset();
+    mTreeE.Reset();
+    mTreeF.Reset();
 }
 
 // @ 0x0082cc60

@@ -58,6 +58,12 @@ struct Vec8 {
     void* Insert(void* pos, void* value);
     void* Emplace(void* pos, void* value);
 };
+// A Vec8 used as a sorted map: the lower bound of a key is found with f_5701b0, a missing key is inserted.
+struct VecMap8 : Vec8 {
+    void* mUnused10;                // +0x10
+    unsigned char mFlag14;          // +0x14
+    void** __thiscall FindInsert(void** out, unsigned* key);   // 0x007fd090
+};
 // ---- items of slice s007fc880 end
 
 // ---- items of slice s007fd840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -276,11 +282,11 @@ void RefCountRelease(void* p)
 }
 
 // @ 0x007fd090
-void** MapFindInsert(void** self, void** out, unsigned* key)
+void** __thiscall VecMap8::FindInsert(void** out, unsigned* key)
 {
-    unsigned* found = (unsigned*)f_5701b0(*self, self[1], key, *(unsigned char*)(self + 5));
-    if (found == (unsigned*)self[1] || *key < *found) {
-        *out = ((Vec8*)0)->Emplace(found, key);
+    unsigned* found = (unsigned*)f_5701b0(b, e, key, mFlag14);
+    if (found == (unsigned*)e || *key < *found) {
+        *out = Emplace(found, key);
         *((unsigned char*)out + 4) = 1;
     } else {
         *out = found;
@@ -302,7 +308,7 @@ void RefCountAdd(void* p)
         void* v = p;
         int cc = c;
         unsigned char res[8];
-        MapFindInsert((void**)0, (void**)res, (unsigned*)&v);
+        ((VecMap8*)0)->FindInsert((void**)res, (unsigned*)&v);
         VCallV(p, 0);
     } else {
         *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;

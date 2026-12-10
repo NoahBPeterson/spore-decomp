@@ -196,11 +196,19 @@ void* cEffectsManager::FUN_00a6e4b0()
 }
 }}  // namespace EA::Swarm
 
+namespace EA { namespace Swarm {
+// An eastl::map<string, T> tree: the anchor node starts at +0x04, the node count follows it.
+struct StringMapTree {
+    void __thiscall FUN_00a6e6e0(void* out, int* key, int unused);                        // 0x00a6e6e0
+    void __thiscall InsertNode(void* out, void* node, void* key, int side);                // 0x00a6e570
+};
+}}  // namespace EA::Swarm
+
 // @ 0x00a6e6e0
 namespace EA { namespace Swarm {
-void FUN_00a6e6e0(void* self, void* out, int* key)
+void __thiscall StringMapTree::FUN_00a6e6e0(void* out, int* key, int unused)
 {
-    char* ebx = (char*)self;
+    char* ebx = (char*)this;
     char* pParent = ebx + 4;
     char goLeft = 1;
     if (*(void**)(ebx + 0xc) != 0) {
@@ -236,7 +244,7 @@ void FUN_00a6e6e0(void* self, void* out, int* key)
         doInsert = v00812210(pNode + 0x10, key);
     }
     if (doInsert) {
-        v00a6e570(&key, pParent, key, 0);
+        InsertNode(&key, pParent, key, 0);
         *(int*)out = (int)key;
         *((char*)out + 4) = 1;
         return;
@@ -248,9 +256,12 @@ void FUN_00a6e6e0(void* self, void* out, int* key)
 
 // @ 0x00a6e7e0
 namespace EA { namespace Swarm {
-void FUN_00a6e7e0(void* self, char* dst, unsigned count, void* val)
+struct Vec12 {
+    void __thiscall FUN_00a6e7e0(char* dst, unsigned count, void* val);   // 0x00a6e7e0
+};
+void __thiscall Vec12::FUN_00a6e7e0(char* dst, unsigned count, void* val)
 {
-    char* esiSelf = (char*)self;
+    char* esiSelf = (char*)this;
     char* pBegin = *(char**)esiSelf;
     char* pEnd = *(char**)(esiSelf + 4);
     unsigned capacity = (unsigned)((*(char**)(esiSelf + 8) - pEnd) / 0xc);

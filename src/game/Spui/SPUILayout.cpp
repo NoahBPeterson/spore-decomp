@@ -102,7 +102,6 @@ extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); /
 extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093a610
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
-extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
 extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
@@ -278,7 +277,8 @@ struct RBTree1 {
     i32 count;                         // +0x14
 
     RBTreeIter1 __thiscall eraseSys(RBTreeIter1 position);             // 0x00812310
-    void __thiscall Method12370(void **out, StringSlice *key);         // 0x00812370
+    void __thiscall Method12370(void **out, StringSlice *key, int unused); // 0x00812370
+    void __thiscall InsertStringMapNode(void **out, void *pos, void *key, int flag); // 0x00812280
 };
 
 struct ResourceSharedBuf {
@@ -396,6 +396,7 @@ extern bool __cdecl SetCachingType(int type, void *obj);                        
 struct LayoutCollectionHelper : public cSPUILayoutObjectCollection {
     void *__thiscall ConstructCollection();                            // 0x008100d0
     void *__thiscall ScalarDestroyCollection(u8 flag);                 // 0x008105d0
+    bool __thiscall PlaceIt();                                         // 0x00811330 (place_it in the dev build)
 };
 
 struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
@@ -405,7 +406,6 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 struct LayoutManagerOps : public cSPUILayoutManager {
     void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
     IWindow *__thiscall EnsureWorld(u32 id, u32 zOrder);               // 0x00811110
-    void *__thiscall UpdateLayoutOrder(u32 a);                         // 0x00811330
     bool __thiscall InitMessaging();                                   // 0x008115a0
     void __thiscall ShutdownMessaging();                               // 0x008116e0
 };
@@ -1244,11 +1244,84 @@ PtrVec *__thiscall PtrVec::operator=(const PtrVec &rhs)
     return this;
 }
 
+// Retail's stack-buffered vector of window pointers: 64 inline entries, spilled to the heap by insert().
+struct u32vector {
+    u32 *mpBegin;
+    u32 *mpEnd;
+    u32 *mpCap;
+    u32 *mpUnused;
+    u32 *mpPool;
+    u32 mBuffer[64];
+    void __thiscall insert(u32 *pos, const u32 &val);  // 0x0082f170
+};
+
+// Places the collection's top-level windows relative to their common top-left corner, or, when a window
+// with id -1 exists, sizes that window to the parent.
 // @ 0x00811330
-void *__thiscall LayoutManagerOps::UpdateLayoutOrder(u32 a)
+bool __thiscall LayoutCollectionHelper::PlaceIt()
 {
-    (void)a;
-    return 0;
+    if (!mpParent.mpObject)
+        return false;
+    IWindow *anchorWin = FindWindowByID(0xffffffff, true);
+    if (!anchorWin) {
+        u32vector wins;
+        wins.mpBegin = wins.mBuffer;
+        wins.mpEnd = wins.mBuffer;
+        wins.mpCap = wins.mBuffer + 64;
+        wins.mpPool = wins.mBuffer;
+        for (EA::COM::IUnknown32 **p = mObjects.mpBegin; p != mObjects.mpEnd;) {
+            EA::COM::IUnknown32 *io = *p++;
+            u32 w = reinterpret_cast<u32>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+            if (w) {
+                if (wins.mpEnd < wins.mpCap)
+                    *wins.mpEnd++ = w;
+                else
+                    wins.insert(wins.mpEnd, w);
+            }
+        }
+        float left, top, right, bottom;
+        u32 count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
+        for (u32 i = 0; i < count; ++i) {
+            const EA::RectT<float> &a = reinterpret_cast<IWindow *>(wins.mpBegin[i])->GetPhysicalArea();
+            if (i == 0) {
+                left = a.mLeft;
+                top = a.mTop;
+                right = a.mRight;
+                bottom = a.mBottom;
+            } else {
+                if (!(a.mLeft > left))
+                    left = a.mLeft;
+                if (!(a.mTop > top))
+                    top = a.mTop;
+                if (!(right > a.mRight))
+                    right = a.mRight;
+                if (!(bottom > a.mBottom))
+                    bottom = a.mBottom;
+            }
+            count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
+        }
+        count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
+        for (u32 i = 0; i < count; ++i) {
+            IWindow *w = reinterpret_cast<IWindow *>(wins.mpBegin[i]);
+            const EA::RectT<float> &a = w->GetPhysicalArea();
+            w->SetPosition(a.mTop - top, a.mLeft - left);
+            count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
+        }
+        if (wins.mpBegin && wins.mpBegin != wins.mpPool)
+            operator_delete__(wins.mpBegin);
+    } else {
+        IWindow *parent = mpParent.mpObject;
+        const EA::RectT<float> &hArea = parent->GetPhysicalArea();
+        float height = hArea.mBottom - hArea.mTop;
+        const EA::RectT<float> &wArea = parent->GetPhysicalArea();
+        float width = wArea.mRight - wArea.mLeft;
+        anchorWin->SetSize(width, height);
+        anchorWin->SetPosition(0.0f, 0.0f);
+        anchorWin->SetFillColor(0);
+        anchorWin->SetFlag(0x10, true);
+    }
+    SetVisibility(mbVisible);
+    return true;
 }
 
 static inline RetailRBNodeBase *FindInTree(WorldMapStorage *t, u32 key)
@@ -1775,7 +1848,7 @@ RBTreeIter1 __thiscall RBTree1::eraseSys(RBTreeIter1 position)
 }
 
 // @ 0x00812370
-void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
+void __thiscall RBTree1::Method12370(void **out, StringSlice *key, int unused)
 {
     bool bLess = true;
     StringMapNode *node = static_cast<StringMapNode *>(mAnchor.mpNodeParent);
@@ -1807,8 +1880,9 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
             return;
         }
     }
-    InsertStringMapNode(out, cand, key, 0);
-    *out = *out;
+    void *inserted;
+    InsertStringMapNode(&inserted, last, key, 0);
+    *out = inserted;
     reinterpret_cast<u8 *>(out)[4] = 1;
 }
 
