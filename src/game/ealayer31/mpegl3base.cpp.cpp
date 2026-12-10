@@ -1,4 +1,19 @@
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_15c0100[];
+extern "C" char g_15c0300[];
+extern "C" char g_15c0500[];
+extern "C" char g_15c0700[];
+extern "C" char g_15c0900[];
+extern "C" char g_15c0b00[];
+extern "C" char g_15c0d80[];
+extern "C" char g_15c1000[];
+extern "C" char g_15c1280[];
+extern "C" char g_15c1580[];
+extern "C" char g_15c1800[];
+extern "C" char g_15c1a80[];
+extern "C" char g_15c2000[];
+extern "C" char g_15c2500[];
+extern "C" char g_15c2a80[];
 extern "C" char g_14cc180[];
 extern "C" char g_14ce514[];                // CMpegBase's vtable (one virtual-dtor slot)
 
@@ -163,30 +178,38 @@ namespace rw { namespace audio { namespace core {
 // Point mHuffTables[0..31] at the static Huffman decode tables in the image.
 void CMpegLayer3Base_s0114_6ca0::InitHuffTables()
 {
-    mHuffTables[0].tableSize = 0;        mHuffTables[0].pEntries = 0;
-    mHuffTables[1].tableSize = 0x200;    mHuffTables[1].pEntries = (int16_t*)0x15c0100;
-    mHuffTables[2].tableSize = 0x200;    mHuffTables[2].pEntries = (int16_t*)0x15c0300;
-    mHuffTables[3].tableSize = 0x200;    mHuffTables[3].pEntries = (int16_t*)0x15c0500;
-    mHuffTables[4].tableSize = 0;        mHuffTables[4].pEntries = 0;
-    mHuffTables[5].tableSize = 0x200;    mHuffTables[5].pEntries = (int16_t*)0x15c0700;
-    mHuffTables[6].tableSize = 0x200;    mHuffTables[6].pEntries = (int16_t*)0x15c0900;
-    mHuffTables[7].tableSize = 0x226;    mHuffTables[7].pEntries = (int16_t*)0x15c0b00;
-    mHuffTables[8].tableSize = 0x22a;    mHuffTables[8].pEntries = (int16_t*)0x15c0d80;
-    mHuffTables[9].tableSize = 0x20c;    mHuffTables[9].pEntries = (int16_t*)0x15c1000;
-    mHuffTables[10].tableSize = 0x28a;   mHuffTables[10].pEntries = (int16_t*)0x15c1280;
-    mHuffTables[11].tableSize = 0x256;   mHuffTables[11].pEntries = (int16_t*)0x15c1580;
-    mHuffTables[12].tableSize = 0x22e;   mHuffTables[12].pEntries = (int16_t*)0x15c1800;
-    mHuffTables[13].tableSize = 0x570;   mHuffTables[13].pEntries = (int16_t*)0x15c1a80;
-    mHuffTables[14].tableSize = 0;       mHuffTables[14].pEntries = 0;
-    mHuffTables[15].tableSize = 0x4d6;   mHuffTables[15].pEntries = (int16_t*)0x15c2000;
-    for (int i = 16; i < 24; i++) {
-        mHuffTables[i].tableSize = 0x56a;
-        mHuffTables[i].pEntries = (int16_t*)0x15c2500;
-    }
-    for (int i = 24; i < 32; i++) {
-        mHuffTables[i].tableSize = 0x46c;
-        mHuffTables[i].pEntries = (int16_t*)0x15c2a80;
-    }
+    mHuffTables[0].tableSize = 0;  mHuffTables[0].pEntries = 0;
+    mHuffTables[1].tableSize = 0x200;  mHuffTables[1].pEntries = (int16_t*)g_15c0100;
+    mHuffTables[2].tableSize = 0x200;  mHuffTables[2].pEntries = (int16_t*)g_15c0300;
+    mHuffTables[3].tableSize = 0x200;  mHuffTables[3].pEntries = (int16_t*)g_15c0500;
+    mHuffTables[4].tableSize = 0;  mHuffTables[4].pEntries = 0;
+    mHuffTables[5].tableSize = 0x200;  mHuffTables[5].pEntries = (int16_t*)g_15c0700;
+    mHuffTables[6].tableSize = 0x200;  mHuffTables[6].pEntries = (int16_t*)g_15c0900;
+    mHuffTables[7].tableSize = 0x226;  mHuffTables[7].pEntries = (int16_t*)g_15c0b00;
+    mHuffTables[8].tableSize = 0x22a;  mHuffTables[8].pEntries = (int16_t*)g_15c0d80;
+    mHuffTables[9].tableSize = 0x20c;  mHuffTables[9].pEntries = (int16_t*)g_15c1000;
+    mHuffTables[10].tableSize = 0x28a;  mHuffTables[10].pEntries = (int16_t*)g_15c1280;
+    mHuffTables[11].tableSize = 0x256;  mHuffTables[11].pEntries = (int16_t*)g_15c1580;
+    mHuffTables[12].tableSize = 0x22e;  mHuffTables[12].pEntries = (int16_t*)g_15c1800;
+    mHuffTables[13].tableSize = 0x570;  mHuffTables[13].pEntries = (int16_t*)g_15c1a80;
+    mHuffTables[14].tableSize = 0;  mHuffTables[14].pEntries = 0;
+    mHuffTables[15].tableSize = 0x4d6;  mHuffTables[15].pEntries = (int16_t*)g_15c2000;
+    mHuffTables[16].tableSize = 0x56a;  mHuffTables[16].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[17].tableSize = 0x56a;  mHuffTables[17].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[18].tableSize = 0x56a;  mHuffTables[18].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[19].tableSize = 0x56a;  mHuffTables[19].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[20].tableSize = 0x56a;  mHuffTables[20].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[21].tableSize = 0x56a;  mHuffTables[21].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[22].tableSize = 0x56a;  mHuffTables[22].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[23].tableSize = 0x56a;  mHuffTables[23].pEntries = (int16_t*)g_15c2500;
+    mHuffTables[24].tableSize = 0x46c;  mHuffTables[24].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[25].tableSize = 0x46c;  mHuffTables[25].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[26].tableSize = 0x46c;  mHuffTables[26].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[27].tableSize = 0x46c;  mHuffTables[27].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[28].tableSize = 0x46c;  mHuffTables[28].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[29].tableSize = 0x46c;  mHuffTables[29].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[30].tableSize = 0x46c;  mHuffTables[30].pEntries = (int16_t*)g_15c2a80;
+    mHuffTables[31].tableSize = 0x46c;  mHuffTables[31].pEntries = (int16_t*)g_15c2a80;
 }
 }}}  // namespace rw::audio::core
 

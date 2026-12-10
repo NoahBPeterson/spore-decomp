@@ -206,7 +206,6 @@ bool HELPER_CMpegLayer3B::GetSideInfo(int gr)
                         return false;
                     if (g->block_type == 2 && g->mixed_block_flag == 0) {
                         g->region0_count = 8;
-                        g->region1_count = 12;
                     } else {
                         g->region0_count = 7;
                         g->region1_count = 13;
@@ -219,7 +218,7 @@ bool HELPER_CMpegLayer3B::GetSideInfo(int gr)
                     g->region1_count = (uint8_t)GetBitsB(3);
                     g->block_type = 0;
                 }
-                g->pre_flag = (uint8_t)GetBitsB(1);
+                // LSF has no pre_flag bit: scale_fac_scale and count1_table_select only
                 g->scale_fac_scale = (uint32_t)GetBitsB(1);
                 g->count1_table_select = (uint8_t)GetBitsB(1);
                 ch++;

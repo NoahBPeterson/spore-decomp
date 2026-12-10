@@ -16,7 +16,7 @@ struct cVertexBuffer {
     u32    mField00;   // +0x00
     float* mpData;     // +0x04
     u32    mField08;   // +0x08
-    u32    mField0c;   // +0x0c
+    u16    mField0c;   // +0x0c
     u16    mStride;    // +0x0e  (in floats)
 };
 
@@ -32,15 +32,15 @@ struct cRibbonSegment {
 };
 
 // RenderWare-core emit helpers defined in other translation units.
-void __stdcall Emit34260(float* pSrc, float* pDst, float fVal, u32 n);
-void __stdcall Emit342c0(float* pSrc, float* pDst, float fVal, u32 n);
-void __stdcall Emit60300(float* pSrc, float* pDst, float fA, float fB, u32 n);
-void __stdcall Emit600e0(float* pSrc, float* pDst, float fA, float fB, u32 n);
+void __cdecl Emit34260(float* pSrc, float* pDst, float fVal, u32 n);                 // 0x01134260
+void __cdecl Emit342c0(float* pSrc, float* pDst, float fVal, u32 n);                 // 0x011342c0
+void __cdecl Emit60300(float* pSrc, float* pDst, float fA, float fB, u32 n);         // 0x01160300
+void __cdecl Emit600e0(float* pSrc, float* pDst, float fA, float fB, u32 n);         // 0x011600e0
 
 class cRibbonEmitter {
 public:
     // -- helpers implemented elsewhere (RenderWare core) --
-    void SegmentBase(int i);
+    void SegmentBase(int i);   // 0x01150fb0
     void FUN_01150b80();   // 0x01150b80 (__thiscall)
 
     void AddSegmentOffset(int nIndex);
@@ -232,13 +232,12 @@ void cRibbonEmitter::BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst
     } else {
         idx[1] = 1; idx[2] = 2; idx[3] = 3; idx[4] = 4;
     }
-    u32 n0 = (u32)mCount0;
-    for (u32 i = 0; i < n0; i++) {
+    for (u32 i = 0; i < (u32)mCount0; i++) {
         Emit60300(pSrc->mpData + pSrc->mStride * i, pDst->mpData,
                   pSaved[idx[i]], afDelta[idx[i]], 0x100);
     }
-    for (int s = 1; s < mCount1; s++) {
-        for (u32 i = 0; i < n0; i++) {
+    for (u32 s = 1; s < (u32)mCount1; s++) {
+        for (u32 i = 0; i < (u32)mCount0; i++) {
             Emit600e0(pSrc->mpData + pSrc->mStride * i,
                       pDst->mpData + pDst->mStride * s,
                       pSaved[idx[i] + s * 5], afDelta[idx[i] + s * 5], 0x100);
@@ -252,7 +251,7 @@ void cRibbonEmitter::BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst
         }
         float* pfRow = pSrc->mpData + pSrc->mStride * 5;
         Emit60300(pfRow, pDst->mpData, fScale, fAlpha, 0x100);
-        for (int s = 1; s < mCount1; s++) {
+        for (u32 s = 1; s < (u32)mCount1; s++) {
             Emit600e0(pfRow, pDst->mpData + pDst->mStride * s, fScale, fAlpha, 0x100);
         }
     }
@@ -270,14 +269,13 @@ void cRibbonEmitter::EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst)
         idx[1] = 1; idx[2] = 2; idx[3] = 3; idx[4] = 4;
     }
     float* pDstBase = pDst->mpData;
-    u32 n0 = (u32)mCount0;
-    for (u32 i = 0; i < n0; i++) {
+    for (u32 i = 0; i < (u32)mCount0; i++) {
         float fVal = *((float*)this + idx[i] + 0x35);
         Emit34260(pSrc->mpData + pSrc->mStride * i, pDstBase, fVal, 0x100);
     }
-    for (int s = 1; s < mCount1; s++) {
+    for (u32 s = 1; s < (u32)mCount1; s++) {
         float* pfDstRow = pDstBase + pDst->mStride * s;
-        for (u32 i = 0; i < n0; i++) {
+        for (u32 i = 0; i < (u32)mCount0; i++) {
             float fVal = *((float*)this + (idx[i] + s * 5) + 0x35);
             Emit342c0(pSrc->mpData + pSrc->mStride * i, pfDstRow, fVal, 0x100);
         }
@@ -290,7 +288,7 @@ void cRibbonEmitter::EmitSegments(cVertexBuffer* pSrc, cVertexBuffer* pDst)
         }
         float* pfSrcRow = pSrc->mpData + pSrc->mStride * 5;
         Emit34260(pfSrcRow, pDstBase, mField138, 0x100);
-        for (int s = 1; s < mCount1; s++) {
+        for (u32 s = 1; s < (u32)mCount1; s++) {
             Emit342c0(pfSrcRow, pDstBase + pDst->mStride * s, mField138, 0x100);
         }
     }

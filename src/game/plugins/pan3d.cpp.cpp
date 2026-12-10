@@ -268,24 +268,24 @@ void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f3
     {
         const f32 x0 = src[0];
         const f32 x1n = src[1];
-        const f32 y0 = (x0 * b0 + x1 * b1 + x2 * b2 + 1e-18f) - y1 * a1 - y2 * a2;
+        const f32 y0 = (((x2 * b2 + x0 * b0) + x1 * b1) + 1e-18f) - y1 * a1 - y2 * a2;
 
         const f32 x2n = src[2];
-        const f32 y1o = (x1n * b0 + x0 * b1 + x1 * b2 + 1e-18f) - y0 * a1 - y1 * a2;
+        const f32 y1o = (((x0 * b1 + x1n * b0) + x1 * b2) + 1e-18f) - y0 * a1 - y1 * a2;
 
         const f32 x3 = src[3];
         const f32 x4 = src[4];
         const f32 x5 = src[5];
-        const f32 y2o = (x2n * b0 + x1n * b1 + x0 * b2 + 1e-18f) - y1o * a1 - y0 * a2;
-        const f32 y3 = (x3 * b0 + x2n * b1 + x1n * b2 + 1e-18f) - y2o * a1 - y1o * a2;
-        const f32 y4 = (x4 * b0 + x3 * b1 + x2n * b2 + 1e-18f) - y3 * a1 - y2o * a2;
-        const f32 y5 = (x5 * b0 + x4 * b1 + x3 * b2 + 1e-18f) - y4 * a1 - y3 * a2;
+        const f32 y2o = (((x0 * b2 + x1n * b1) + x2n * b0) + 1e-18f) - y1o * a1 - y0 * a2;
+        const f32 y3 = (((x1n * b2 + x2n * b1) + x3 * b0) + 1e-18f) - y2o * a1 - y1o * a2;
+        const f32 y4 = (((x2n * b2 + x3 * b1) + x4 * b0) + 1e-18f) - y3 * a1 - y2o * a2;
+        const f32 y5 = (((x3 * b2 + x4 * b1) + x5 * b0) + 1e-18f) - y4 * a1 - y3 * a2;
 
         const f32 x6 = src[6];
-        const f32 y6 = (x6 * b0 + x5 * b1 + x4 * b2 + 1e-18f) - y5 * a1 - y4 * a2;
+        const f32 y6 = (((x4 * b2 + x5 * b1) + x6 * b0) + 1e-18f) - y5 * a1 - y4 * a2;
 
         const f32 x7 = src[7];
-        const f32 y7 = (x7 * b0 + x6 * b1 + x5 * b2 + 1e-18f) - y6 * a1 - y5 * a2;
+        const f32 y7 = (((x5 * b2 + x6 * b1) + x7 * b0) + 1e-18f) - y6 * a1 - y5 * a2;
 
         dst[0] = y0;
         dst[1] = y1o;
