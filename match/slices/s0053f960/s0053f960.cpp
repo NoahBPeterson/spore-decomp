@@ -18,16 +18,11 @@ uint32_t FUN_0050e850(int a, int b);                  // @ 0x50e850 hash
 char     FUN_00509850(int a, int b);                  // @ 0x509850 equal
 void*    FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
 void __fastcall DefaultRefCounted_Release(void* p);   // DefaultRefCounted::Release (__thiscall, plain ret: p in ecx, no stack argument)   // 0x00453540 (equiv t2)
-void     FUN_0053e580();                              // @ 0x53e580
-void     FUN_0053eca0();                              // @ 0x53eca0
-char     FUN_0053e690();                              // @ 0x53e690
 char     SP_GetResourceTypeFromModelType();           // @ SP::GetResourceTypeFromModelType
 void     FUN_00508400();                              // @ 0x508400
-void     FUN_004098a0(cSPVector3* dst, const cSPVector3* src); // @ 0x4098a0
 void*    FUN_0041dc10(void* out, void* a, void* b);   // @ 0x41dc10
 void*    FUN_0041de40(void* out, void* scale, void* v);// @ 0x41de40
 void     FUN_0041ddb0(void* dst, void* src);          // @ 0x41ddb0
-void     FUN_004739d0(void* v);                       // @ 0x4739d0
 void     FUN_005156b0();                              // @ 0x5156b0
 void     FUN_004cef00(void* a, int b, void* c);       // @ 0x4cef00
 void     FUN_00541030(void* a, int b, void* c);       // @ 0x541030
@@ -39,8 +34,6 @@ void     Vector3_Add(void* dst, void* src);           // @ 0x41ddb0 reuse
 typedef unsigned int (__thiscall *FnHash850)(void* self, int a, int b);    // 0x50e850
 typedef char         (__thiscall *FnEq850)(void* self, int a, int b);      // 0x509850
 typedef void         (__thiscall *Fn53f300)(void* self, int key, int* out);// 0x53f300
-typedef void         (__thiscall *Fn4098a0)(void* dst, const void* src);   // 0x4098a0
-typedef void*        (__thiscall *Fn4739d0)(void* self, void* v);          // 0x4739d0
 typedef void         (__thiscall *Fn4cef00)(void* self, void* a, int b, void* c); // 0x4cef00
 typedef void*        (__thiscall *Fn530c80)(void* self, void* begin, void* end);  // 0x530c80
 typedef void*        (__thiscall *Fn4fc100)(void* self, void* out, const void* a, const void* b, int mode); // 0x4fc100
@@ -61,6 +54,13 @@ struct AppendPair {
     int second;
 };
 
+struct Vec3Copy {
+    void Copy(const void* src);                                  // 0x004098a0 (Vector3 copy ctor)
+};
+struct Vec3Vec {
+    void push_back(void* v);                                     // 0x004739d0
+};
+
 struct Obj {
     AppendPair* mpBegin;
     AppendPair* mpEnd;
@@ -71,6 +71,9 @@ struct Obj {
     unsigned int FUN_0053fe30(int entry, unsigned char mask);
     int          FUN_005400a0(int param_2, int param_3, float param_4);
     void         FUN_00540210();
+    void         Reset();                                        // 0x0053e580
+    void         ResetOffset();                                  // 0x0053eca0
+    char         Generate();                                     // 0x0053e690
     void         FUN_005402c0(int* value);
     unsigned int FUN_00540340(int key);
     Obj*         FUN_00540470(int unused);
@@ -112,9 +115,9 @@ int Obj::FUN_005400a0(int param_2, int param_3, float param_4)
     *(float*)(self + 0x14) = param_4;
     *(float*)(self + 0x18) = 1.0f / param_4;
     _mm_setcsr((_mm_getcsr() & 0xffffffc0) | 0x8000 | gMxcsrBits);
-    FUN_0053e580();
-    FUN_0053eca0();
-    if (FUN_0053e690() == 0) {
+    Reset();
+    ResetOffset();
+    if (Generate() == 0) {
         FUN_00540210();
         return 0;
     }
@@ -363,8 +366,8 @@ LAB:
         int e0 = local_3c[1];
         int e1 = local_50[1];
         cSPVector3 v0, v1;
-        ((Fn4098a0)FUN_004098a0)(&v0, (const void*)(*(int*)(self + 0x50) + 0xc + e0 * 0x18));
-        ((Fn4098a0)FUN_004098a0)(&v1, (const void*)(*(int*)(self + 0x50) + 0xc + e1 * 0x18));
+        ((Vec3Copy*)&v0)->Copy((const void*)(*(int*)(self + 0x50) + 0xc + e0 * 0x18));
+        ((Vec3Copy*)&v1)->Copy((const void*)(*(int*)(self + 0x50) + 0xc + e1 * 0x18));
         float half = 0.5f;
         cSPVector3 cross;
         void* pc = FUN_0041dc10(&cross, &v0, &v1);
@@ -398,7 +401,7 @@ LAB:
             *out = (*(int*)((char*)eval2 + 0xc) - *(int*)((char*)eval2 + 8)) / 0xc;
             *(int*)(*(int*)(self + 0x50) + 4 + local_18 * 0x18) = *out;
             *(int*)(*(int*)(self + 0x50) + 8 + local_18 * 0x18) = e0;
-            ((Fn4739d0)FUN_004739d0)((char*)eval2 + 8, &local_10);
+            ((Vec3Vec*)((char*)eval2 + 8))->push_back(&local_10);
             int pair[2];
             pair[1] = 1;
             pair[0] = local_18;
