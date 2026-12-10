@@ -3546,7 +3546,10 @@ void  __cdecl FUN_00e00670(uint a, void* b);                            // 0x00e
 void  __cdecl FUN_00e00650(uint a, void* b);                            // 0x00e00650 (ret 8)
 void  __cdecl FUN_00de86d0(uint a, int b);                              // 0x00de86d0 (ret 8)
 void  __stdcall SP_cSPUISpace_KillSetiEffects(Obj* a, int flag);        // 0x00435ed0 (ret 8)
-bool  __cdecl FUN_005f2350(const float* v);                             // 0x005f2350
+struct SwatchRect_s00df_65e0 {                                          // a window rectangle: left, top, right, bottom
+    float x0, y0, x1, y1;
+    bool FUN_005f2350(const float* pPoint);                             // 0x005f2350 Contains
+};
 Obj*  __cdecl FUN_00dd9190();                                           // 0x00dd9190
 void  __fastcall FUN_00ddb760(Obj* p);                                  // 0x00ddb760 (this in ecx)
 void  __fastcall FUN_00de9ec0(Obj* p);                                  // 0x00de9ec0 (this in ecx)
@@ -16236,7 +16239,7 @@ void cDownloadDialog::FUN_00df65e0(void* a, void* b, float c)
         return;
     int r = FUN_00df64c0(*(float*)&a, *(float*)&b, DAT_014007f4);
     int cur = *(int*)(kGUI + 0xf8);
-    if (cur == 0 || cur == r) {
+    if (cur == 0 || r == cur) {
         ((IWinNode*)this)->v5c((void*)r);
         return;
     }
@@ -16247,12 +16250,15 @@ void cDownloadDialog::FUN_00df65e0(void* a, void* b, float c)
     if (w == 0)
         return;
     Vec4* rect = w->v38();
-    float v2[4];
-    v2[0] = *(float*)&a;
-    v2[1] = *(float*)&b;
-    v2[2] = rect->x;
-    v2[3] = rect->y;
-    if (!FUN_005f2350(v2)) {
+    SwatchRect_s00df_65e0 area;
+    area.x0 = rect->x;
+    area.y0 = rect->y;
+    area.x1 = rect->z;
+    area.y1 = rect->w;
+    float pt[2];
+    pt[0] = *(float*)&a;
+    pt[1] = *(float*)&b;
+    if (!area.FUN_005f2350(pt)) {
         ((IWinNode*)this)->v5c(0);
         return;
     }
