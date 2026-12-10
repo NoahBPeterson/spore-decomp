@@ -16,6 +16,8 @@ extern "C" char g_146d840[];
 extern "C" char g_146dfb4[];
 extern "C" char g_146fbf0[];
 extern "C" char g_16e0d08[];
+extern "C" char g_13eb844[];
+extern "C" char g_13eb90c[];
 
 #include "SPGonzago/SPMissionTypes.h"
 
@@ -1326,11 +1328,76 @@ void SP::cSPMission::GetAnimalSpeciesFromType(unsigned int a1, EA::ResourceMan::
     ((u32*)&a2)[2] = *(u32*)((char*)obj + 0x50c);
 }
 
-// @ 0x00c478b0
+struct cUpdateTimer {                                   // SP::cSPTimer, seen through the mission's two timers
+    bool      IsRunning();                                  // 0x00feba90
+    void      Stop();                                       // 0x00bc3110
+    long long GetElapsedTime() const;                       // 0x00bc3190
+};
+struct cUpdateMessage {                                 // the 0x40-byte retail message
+    void**   mpVtbl;                                        // +0x00
+    int32_t  mRefCount;                                     // +0x04
+    void*    mpSource;                                      // +0x08
+    uint32_t mPad0c[9];                          // +0x0c
+    uint32_t mMessageID;                                    // +0x30
+    uint32_t mPad34;                                        // +0x34
+    uint32_t mFlags;                                        // +0x38
+    uint32_t mPad3c;                                        // +0x3c
+    void __thiscall Destruct();                             // 0x00421cf0
+};
+struct IUpdateMessageServer {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+    virtual void Post(uint32_t id, cUpdateMessage* pMessage, int flag);   // +0x14
+};
+extern IUpdateMessageServer* __cdecl GetUpdateMessageServer();   // 0x0067dcc0
+extern int __cdecl GetUniverseMode();                              // 0x01021080
+
+// @ 0x00c478b0 ?Update@cSPMission_s00c4_6ab0@SP@@QAEHH@Z
 namespace SP {
-void __thiscall cSPMission_s00c4_6ab0::Update(int deltaMs)
+int __thiscall cSPMission_s00c4_6ab0::Update(int deltaMs)
 {
-    (void)deltaMs;
+    if (mState == 3) {
+        if (!vFC() && !(GameTimeManager()->mFlags48 & 1) && v104()) {
+            mElapsedMs += deltaMs;
+            if (vA8() > 0 && mElapsedMs >= vA8())
+                v9C();
+        }
+        if (mState == 3)
+            v168();
+    }
+    bool bStopped = false;
+    cUpdateTimer* pTimerA = (cUpdateTimer*)&mFeedbackTimer;
+    if (pTimerA->IsRunning()) {
+        if ((unsigned long long)pTimerA->GetElapsedTime() > 3000) {
+            pTimerA->Stop();
+            bStopped = true;
+        }
+    }
+    cUpdateTimer* pTimerB = (cUpdateTimer*)((char*)this + 0x58);
+    bool bPost = bStopped;
+    if (pTimerB->IsRunning()) {
+        if ((unsigned long long)pTimerB->GetElapsedTime() > 3000) {
+            pTimerB->Stop();
+            bPost = true;
+        }
+    }
+    if (bPost) {
+        cUpdateMessage msg;
+        msg.mMessageID = 0x38cf2fd;
+        msg.mpVtbl = (void**)g_13eb90c;
+        _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
+        msg.mpVtbl = (void**)g_13eb844;
+        msg.mFlags = 0;
+        msg.mpSource = this;
+        GetUpdateMessageServer()->Post(msg.mMessageID, &msg, 0);
+        msg.Destruct();
+    }
+    if (mVisibleInStarmap && GetUniverseMode() == 2)
+        UpdateStarMapEffects(false);
+    return mState;
 }
 }  // namespace SP
 

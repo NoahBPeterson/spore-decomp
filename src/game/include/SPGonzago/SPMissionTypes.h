@@ -352,9 +352,12 @@ virtual void m068();
     virtual void OnMissionCompleted();                  // +0x6c
     PV(28) PV(29) PV(30) PV(31) PV(32)
     virtual void v84();                                 // +0x84
-    PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40)
+    PV(34) PV(35) PV(36) PV(37) PV(38)
+    virtual void v9C();                                 // +0x9c
+    PV(40)
     virtual uint32_t vA4();                             // +0xa4
-    PV(42) PV(43)
+    virtual uint32_t vA8();                             // +0xa8
+    PV(43)
     virtual void* vB0();                                // +0xb0
     PV(45) PV(46) PV(47) PV(48)
     PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
@@ -363,13 +366,17 @@ virtual void m068();
     PV(59) PV(60) PV(61)
     virtual bool vF8();                                 // +0xf8
     virtual bool vFC();                                 // +0xfc
-    PV(64) PV(65) PV(66)
+    PV(64)
+    virtual bool v104();                                // +0x104
+    PV(66)
     virtual void* v10C();                               // +0x10c
     PV(68) PV(69) PV(70) PV(71) PV(72) PV(73) PV(74)
     virtual bool v12C();                                // +0x12c
     virtual bool v130();                                // +0x130
     PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
-    PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91) PV(92)
+    PV(85) PV(86) PV(87) PV(88) PV(89)
+    virtual void v168();                                // +0x168
+    PV(91) PV(92)
     PV(93) PV(94) PV(95) PV(96) PV(97) PV(98) PV(99) PV(100)
     PV(101)
     virtual void v198(bool a);                          // +0x198
@@ -380,7 +387,10 @@ virtual void m068();
     cSPTimer_s00c4_6ab0     mFeedbackTimer;                        // +0x038
     uint8_t      pad03c[0x3c];                          // +0x03c .. +0x077
     uint32_t     mMissionId;                            // +0x078
-    uint8_t      pad07c[0x20];                          // +0x07c .. +0x09b
+    uint32_t     mElapsedMs;                            // +0x07c
+    uint8_t      pad080[4];                             // +0x080
+    int32_t      mState;                                // +0x084 (3 = active)
+    uint8_t      pad088[0x14];                          // +0x088 .. +0x09b
     ISpaceObject* mpPlanet;                             // +0x09c
     uint8_t      pad0a0[0x60];                          // +0x0a0 .. +0x0ff
     void*        mpPlanetVisual;                        // +0x100
@@ -427,7 +437,7 @@ virtual void m068();
     void StartCompletedFeedbackTimer();  // 0x00c47440 (SP::cSPMission::StartCompletedFeedbackTimer)
     void* FUN_00c474b0(uint32_t nType);
     void FUN_00c47610();
-    void Update(int deltaMs);  // 0x00c478b0 (SP::cSPMission::Update)
+    int Update(int deltaMs);  // 0x00c478b0 (SP::cSPMission::Update)
 };
 }
 // ---- items of slice s00c46ab0 end
@@ -1942,6 +1952,8 @@ void  __cdecl GetPropertyAsFloatArray(void* list, u32 key, i32* count, void** ou
 u8    __cdecl GetPropertyAsKeyInstance(void* list, u32 key, void** out);          // 0x006a12a0
 void* __cdecl NounManager();                             // 0x00b3d300
 struct cGameTimeManager {
+    u8 mPad00[0x48];
+    u8 mFlags48;                                         // +0x48 (bit 0: time is stopped)
     u64 GetTime();                                       // 0x00b316c0 ([this+0x38])
 };
 cGameTimeManager* __cdecl GameTimeManager();             // 0x00b3d380
