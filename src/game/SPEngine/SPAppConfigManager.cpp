@@ -1611,6 +1611,8 @@ void cFloatPropertyCommand::Execute(cArguments* args)
     pl->SetFloatProperty(GetPropID(a[0]), mpParser->GetFloat((void*)a[1]));
 }
 
+extern "C" void FUN_00422f40();   // 0x00422f40 EA::Variant::operator=(const ResourceKey&)
+
 // @ 0x007c8d20
 void cKeyPropertyCommand::Execute(cArguments* args)
 {
@@ -1620,7 +1622,8 @@ void cKeyPropertyCommand::Execute(cArguments* args)
     key.mType = 0;
     key.mGroup = 0;
     SPKeyFromName(&key, (const wchar_t*)a[1], 0, 0);
-    CfgVariant v(key);
+    CfgVariant v;
+    ((CfgVariant*(__thiscall*)(CfgVariant*, const Key*))FUN_00422f40)(&v, &key);   // Variant::operator=(const Key&)
     ((PropList*)g_sAppProperties)->SetProperty(GetPropID(a[0]), &v);
 }
 
