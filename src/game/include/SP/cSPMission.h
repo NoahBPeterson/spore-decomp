@@ -27,7 +27,7 @@ namespace SP { class cEmpire; class cGameData; class cIObjectDatabaseIStream; cl
 
 namespace SP {
 
-// dev size 0x188 -> retail size 0x1ec (overrides/SP/cSPMission.json)
+// dev size 0x188 -> retail size 0x1f0 (overrides/SP/cSPMission.json)
 #pragma pack(push, 8)
 class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
  public:
@@ -255,7 +255,7 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   EA::AutoRefCount<SP::cPlanet> mpTargetPlanet;                // 0x1e8 (dev 0x184)
 };
 #pragma pack(pop)
-typedef char sizeof_check_SP_cSPMission[(sizeof(cSPMission) == 0x1ec) ? 1 : -1];
+typedef char sizeof_check_SP_cSPMission[(sizeof(cSPMission) == 0x1f0) ? 1 : -1];
 typedef char offset_check_SP_cSPMission_a[(offsetof(cSPMission, mMissionID) == 0x78) ? 1 : -1];
 typedef char offset_check_SP_cSPMission_b[(offsetof(cSPMission, mpTargetPlanet) == 0x1e8) ? 1 : -1];
 typedef char offset_check_SP_cSPMission_c[(offsetof(cSPMission, mGiveOnAcceptToolIDs) == 0x194 && offsetof(cSPMission, mFlags) == 0x130) ? 1 : -1];
