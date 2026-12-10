@@ -376,15 +376,18 @@ void cGameTimeManager::SetTimeFlowRate(float rate)
         TogglePauseGate(0x04bf38a8);
 }
 
+extern "C" char g_146042c[];
+extern "C" char g_1460420[];
+extern "C" char g_1460414[];
+extern "C" char g_1460404[];
+
 // @ 0x00b323f0
 void cGameTimeManager::RegisterDefaultPauseGates()
 {
-    // retail pushes a literal 0 for the name argument (the 0x1460404 address that earlier notes
-    // mistook for a string is the ASCII "modal dialog" following the function's bytes)
-    RegisterPauseGate(0x04bf38a8, 7, 0);
-    RegisterPauseGate(0x04bf38a7, 3, 0);
-    RegisterPauseGate(0x04bf38a4, 3, 0);
-    RegisterPauseGate(0x04bf38a9, 3, 0);
+    RegisterPauseGate(0x04bf38a8, 7, g_146042c);   // "user toggle"
+    RegisterPauseGate(0x04bf38a7, 3, g_1460420);   // "gameplay"
+    RegisterPauseGate(0x04bf38a4, 3, g_1460414);   // "ui toggle"
+    RegisterPauseGate(0x04bf38a9, 3, g_1460404);   // "modal dialog"
 }
 
 // @ 0x00b32450
