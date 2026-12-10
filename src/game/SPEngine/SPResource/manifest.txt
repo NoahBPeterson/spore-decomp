@@ -23,3 +23,4 @@
 ../src/game/SPEngine/SPResource.cpp  ?DeletingDtor@RegistryView_6adbf0@@QAEPAXE@Z  006adbf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?DoCreateNode@ResNodeList_6ac3c0@@QAEPAUResNode_6ac3c0@@ABUResNodeRef_6ac3c0@@@Z  006ac3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??0HashTable_6ad890@@QAE@PAX@Z  006ad890  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?Lookup@Registry@@QAE_NPBIPAPAUIObj@@@Z  006ac840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

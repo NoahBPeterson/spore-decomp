@@ -30,3 +30,4 @@
 ../src/game/SPEngine/SPCheatManager.cpp  ?FindMatches@CheatMgr@@QAEHPBDPAUPtrVec@@@Z  0067f710  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?RemoveConsole@CheatMgr@@QAEXPAUIRef@@@Z  0067f5c0  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPCheatManager.cpp  ?InsertConsole@CheatMgr@@QAEXPAUIRef@@@Z  0067f540  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPCheatManager.cpp  ?AddBuiltInCheats@cCheatManager@@QAEXXZ  0067e480  /O2 /MD /Gy /GS- /EHsc /TP /Isrc/game/include

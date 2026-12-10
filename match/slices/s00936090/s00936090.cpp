@@ -240,7 +240,6 @@ public:
     int    m2c;             // +0x2c
     Thread::Mutex mMutex;   // +0x30
 
-    void Construct(uint32_t a, uint32_t b);
     bool Load();                                  // 0x009365E0
     bool Reload(int flag);                        // 0x00936380
     bool CanUnload();                             // 0x00936330
@@ -251,6 +250,7 @@ public:
     bool Unload(int force);                       // 0x00936B70
     bool Register(void* fn, void* user);          // 0x00936C00
     SharedLibrary(uint32_t a, uint32_t b);        // 0x00936C80
+    __forceinline SharedLibrary();                // same initialisation without registering a handler (inlined by retail callers)
     ~SharedLibrary();                             // 0x00936CE0
     bool SetPath(const wchar_t* path, bool flag);  // 0x00936950
 };
@@ -265,7 +265,8 @@ __declspec(dllimport) void* __stdcall LoadLibraryW(const wchar_t*);
 __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 __declspec(dllimport) int   __stdcall FreeLibrary(void*);
 }
-int __cdecl wcscmp_lib(const wchar_t*, const wchar_t*);
+#include <string.h>
+#pragma intrinsic(wcscmp)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int); // 0x00f473a0
 void* __cdecl operator_new_args(unsigned int);
 
@@ -383,7 +384,7 @@ public:
     virtual bool Init(uint32_t a, SharedLibrary* b); // slot1, 0x00936d50
     virtual bool Shutdown();                        // slot2, 0x00936e10
     virtual bool AddLibraryRef(SharedLibrary* lib);  // slot3, 0x00937010
-    virtual SharedLibrary* LoadPath(const wchar_t* path, char flag); // slot4, 0x00936e50
+    virtual SharedLibrary* LoadPath(const wchar_t* path, bool flag); // slot4, 0x00936e50
     virtual bool RemoveLibrary(SharedLibrary* lib, char flag); // slot5, 0x00936760
     virtual bool RemoveAllLibraries(int flag);      // slot6, 0x009364f0
     virtual int GetLibraries(void** out, unsigned int n); // slot7, 0x00936820
@@ -555,17 +556,20 @@ EA::SharedLibrary::SharedLibrary(uint32_t a, uint32_t b) {
     Register((void*)a, (void*)b);
 }
 
-void EA::SharedLibrary::Construct(uint32_t a, uint32_t b) {
+__forceinline EA::SharedLibrary::SharedLibrary() {
+    *(void**)this = (void*)g_13f65b4;   // ILibraryCommand vftable
     mnRefCount = 0;
+    *(void**)this = (void*)g_143ea00;   // SharedLibrary vftable
     mHandle = 0;
-    mpPathBegin = (wchar_t*)0x1667bac;
-    mpPathEnd = (wchar_t*)0x1667bac;
-    mpPathCap = (wchar_t*)0x1667bae;
+    _ReadWriteBarrier();
+    mpPathBegin = g_1667bac;
+    mpPathEnd = g_1667bac;
+    mpPathCap = g_1667bac + 1;
+    _ReadWriteBarrier();
     mHandlerBegin = 0;
     mHandlerEnd = 0;
     mHandlerCap = 0;
     mMutex.Construct(0, 1);
-    Register((void*)a, (void*)b);
 }
 
 // @ 0x009365E0
@@ -684,34 +688,23 @@ EA::SharedLibrary::~SharedLibrary() {
 }
 
 // @ 0x00936D50
-static EA::SharedLibrary* MakeSharedLibrary(uint32_t a, uint32_t b) {
-    EA::SharedLibrary* p = (EA::SharedLibrary*)operator new(
-        0x60, "UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0);
-    if (p != 0)
-        p->Construct(a, b);
-    return p;
-}
-
 bool EA::SharedLibraryRegistry::Init(uint32_t a, SharedLibrary* b) {
-    SharedLibrary* lib;
+    ObjectVector& v = mSharedLibraries;
     mMutex.Lock(&gpRegistryMutexName);
-    if (mSharedLibraries.mpBegin == mSharedLibraries.mpEnd) {
-        lib = (SharedLibrary*)operator new(
-            0x60, "UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0);
-        if (lib != 0)
-            lib->Construct(a, (uint32_t)b);
+    if (v.mpBegin == v.mpEnd) {
+        SharedLibrary* lib = new ("UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0) SharedLibrary(a, (uint32_t)b);
         if (lib != 0)
             lib->AddRef();
-        if (mSharedLibraries.mpEnd < mSharedLibraries.mpCap) {
-            SharedLibrary** s = (SharedLibrary**)mSharedLibraries.mpEnd;
-            mSharedLibraries.mpEnd = s + 1;
+        if (v.mpEnd < v.mpCap) {
+            SharedLibrary** s = (SharedLibrary**)v.mpEnd;
+            v.mpEnd = s + 1;
             if (s != 0) {
                 *s = lib;
                 if (lib != 0)
                     lib->AddRef();
             }
         } else {
-            ((ObjectVector*)&mSharedLibraries)->push_back_impl(&lib);
+            v.insert_slot(v.mpEnd, &lib);
         }
         if (lib != 0)
             lib->Release();
@@ -730,28 +723,28 @@ bool EA::SharedLibraryRegistry::Shutdown() {
 }
 
 // @ 0x00936E50
-EA::SharedLibrary* EA::SharedLibraryRegistry::LoadPath(const wchar_t* path, char flag) {
+EA::SharedLibrary* EA::SharedLibraryRegistry::LoadPath(const wchar_t* path, bool flag) {
     mMutex.Lock(&gpRegistryMutexName);
     SharedLibrary** begin = (SharedLibrary**)mSharedLibraries.mpBegin;
     SharedLibrary** end = (SharedLibrary**)mSharedLibraries.mpEnd;
     for (SharedLibrary** it = begin; it < end; it++) {
         SharedLibrary* cur = *it;
-        const wchar_t* name = (cur != 0) ? cur->GetName() : 0;
-        if (name != 0 && path != 0 && wcscmp_lib(name, path) == 0) {
+        const wchar_t* name = cur->GetName();
+        if (name != 0 && path != 0 && wcscmp(name, path) == 0) {
             mMutex.Unlock();
             return cur;
         }
     }
     mMutex.Unlock();
-    SharedLibrary* nu = MakeSharedLibrary(0, 0);
+    SharedLibrary* nu = new ("UTF/SharedLibraryRegistry/SharedLibrary", 0, 0, 0, 0) SharedLibrary();
     if (nu != 0)
         nu->SetPath(path, flag);
-    if (nu != 0 && (char)flag != 0 && !nu->IsLoaded()) {
+    if (nu != 0)
+        nu->AddRef();
+    if (flag && !nu->IsLoaded()) {
         nu->Release();
         return 0;
     }
-    if (nu != 0)
-        nu->AddRef();
     mMutex.Lock(&gpRegistryMutexName);
     if (mSharedLibraries.mpEnd < mSharedLibraries.mpCap) {
         SharedLibrary** s = (SharedLibrary**)mSharedLibraries.mpEnd;
@@ -762,7 +755,7 @@ EA::SharedLibrary* EA::SharedLibraryRegistry::LoadPath(const wchar_t* path, char
                 nu->AddRef();
         }
     } else {
-        ((ObjectVector*)&mSharedLibraries)->push_back_impl(&nu);
+        mSharedLibraries.insert_slot(mSharedLibraries.mpEnd, &nu);
     }
     mMutex.Unlock();
     if (nu != 0)
