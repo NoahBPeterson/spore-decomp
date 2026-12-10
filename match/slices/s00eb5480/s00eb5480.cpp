@@ -7,6 +7,7 @@
 #include <math.h>
 #include <new>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 struct cSPVector3
 {
@@ -321,13 +322,20 @@ rbtree_iterator AutoRefSet::DoInsertValueImpl(RbNodeBase* pParent, const Intrusi
 }
 
 // ---- quaternion blend: clamp t to [0, 1], optionally ease it, then slerp from mFrom to mTo ----
-cSPQuaternion Slerp(const cSPQuaternion& a, const cSPQuaternion& b, float t);   // 0x005b2500
+extern "C" cSPQuaternion* __cdecl FUN_005b2500(cSPQuaternion* out, const cSPQuaternion* a, const cSPQuaternion* b, float t);   // Slerp, returns out
 
 // The retail build folds these two into single maxss/minss instructions; this cl only does that for
 // the SSE intrinsics, and those force the operands through memory (see the papercut), so the plain
 // ternary is kept even though it costs a compare and two branches.  The ternaries are written so
 // that they pick the second operand on equality, exactly like maxss/minss do: that keeps the sign
 // of a zero argument (-0.0f survives the clamp instead of turning into +0.0f).
+extern const float g_1485720;   // 1.0f
+extern const float g_148862c;   // 0.25f
+extern const float g_1488630;   // 0.75f
+extern const float g_1454fd8;   // 4/3
+extern const float g_1488698;   // 8/3
+extern const float g_1488694;   // 5/6
+extern const float g_1440f84;   // 1/6
 static inline float MaxF(float a, float b) { return (a > b) ? a : b; }
 static inline float MinF(float a, float b) { return (a < b) ? a : b; }
 
@@ -346,21 +354,22 @@ void cQuaternionBlend::Set(void* context, float t, bool bSmooth)
 {
 	// order the two clamp ends (the argument may be outside [0, 1])
 	float lo, hi;
-	if (1.0f > t) { lo = t;    hi = 1.0f; }
-	else          { lo = 1.0f; hi = t; }
-	float blend = MaxF(0.0f, lo);
-	blend = MinF(blend, hi);
+	if (g_1485720 > t) { lo = t;          hi = g_1485720; }
+	else               { lo = g_1485720;  hi = t; }
+	float blend = SseClamp(0.0f, lo, hi);
 	mBlend = blend;
 	if (bSmooth)
 	{
 		// piecewise easing: quadratic ramp in, linear middle, quadratic ramp out
-		if (0.25f > blend)
-			blend = (blend * blend) * 2.6666667f;
-		else if (0.75f > blend)
-			blend = (blend - 0.25f) * 1.3333334f + 0.16666667f;
+		if (g_148862c > blend)
+			blend = (blend * blend) * g_1488698;
+		else if (g_1488630 > blend)
+			blend = (blend - g_148862c) * g_1454fd8 + g_1440f84;
 		else
-			blend = (1.3333334f - (blend - 0.75f) * 2.6666667f) * (blend - 0.75f) + 0.8333333f;
+			blend = (g_1454fd8 - (blend - g_1488630) * g_1488698) * (blend - g_1488630) + g_1488694;
 		mBlend = blend;
 	}
-	mCurrent = Slerp(mFrom, mTo, mBlend);
+	cSPQuaternion tmp;
+	const cSPQuaternion* r = FUN_005b2500(&tmp, &mFrom, &mTo, mBlend);
+	mCurrent = cSPQuaternion(r->x, r->y, r->z, r->w);
 }
