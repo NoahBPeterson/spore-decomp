@@ -35,4 +35,3 @@ extern "C" int __cdecl FUN_00888800(int a4, int a8, int a12)
     }
     return (int)(a12);
 }
-
