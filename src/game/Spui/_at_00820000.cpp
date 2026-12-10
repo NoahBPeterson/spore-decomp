@@ -483,16 +483,16 @@ class cWrap : public IResBase, public IRC {
   static void operator delete(void* p);
   void* operator new(unsigned sz, const void* name, int a, int b, int c, int d);
 };
-class RefVec {
+class PropRefVec {
  public:
   IRef** mpBegin;
   IRef** mpEnd;
   IRef** mpCap;
-  RefVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
-  ~RefVec();                                              // 0x004b5440
+  PropRefVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
+  ~PropRefVec();                                              // 0x004b5440
   IRef** DoAllocateAndCopy(unsigned n, IRef** f, IRef** l);   // 0x00829a10
   void DoDestroy(IRef** f, IRef** l);                     // 0x00b007f0
-  RefVec& operator=(const RefVec& x);
+  PropRefVec& operator=(const PropRefVec& x);
 };
 class cLayoutBase {
  public:
@@ -507,7 +507,7 @@ class cPropLayout : public cLayoutBase {
   bool mPending;       // +0xa
   float mOffset;       // +0xc
   IRectCb* m10;        // +0x10
-  RefVec mKids;        // +0x14
+  PropRefVec mKids;        // +0x14
   char pad20[0x28 - 0x20];
   AutoRef<IWin> m28;   // +0x28
   AutoRef<IWin> m2c;   // +0x2c
@@ -523,7 +523,7 @@ class cPropLayout : public cLayoutBase {
   void Tick();
 };
 IRef** __cdecl CopyRefsRange(IRef** first, IRef** last, IRef** dest);                  // 0x006782c0
-IRef*** __cdecl UninitCopyRefs5(IRef*** res, IRef** first, IRef** last, IRef** dest, const RefVec* junk);   // 0x00829110
+IRef*** __cdecl UninitCopyRefs5(IRef*** res, IRef** first, IRef** last, IRef** dest, const PropRefVec* junk);   // 0x00829110
 // ---- items of slice s00828c30 end
 
 // ---- items of slice s00829bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -726,10 +726,10 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
 struct V3 { float x, y, z; };
 struct Mat {
-  void RotateX(float a);
-  void RotateY(float a);
-  void RotateZ(float a);
-  void RotateAxis(const V3& axis, float a);
+  void RotateX(float a);   // 0x0095eb00
+  void RotateY(float a);   // 0x0095ec30
+  void RotateZ(float a);   // 0x0095ed60
+  void RotateAxis(const V3& axis, float a);   // 0x0095f5c0
 };
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
@@ -742,7 +742,7 @@ struct cSPUIRotateEffect_ : RotateEffect_ {
   float mRotStartAngle;        // +0x78
   cSPUIRotateEffect_();
   virtual ~cSPUIRotateEffect_();
-  void UpdateTransform(Mat* pMat, int defaultAxis, float t);
+  void UpdateTransform(int unused, Mat* pMat, float t);
 };
 template<class T>
 struct AutoRef_s0082_9bc0 {
@@ -1158,8 +1158,8 @@ cPropLayout::cPropLayout()
 // @ 0x00829a70
 // cPropLayout scalar deleting destructor (implicit): emitted with the vtable by cPropLayout::cPropLayout above
 
-// @ 0x00829ad0
-RefVec& RefVec::operator=(const RefVec& x)
+// @ 0x00829ad0 ??4PropRefVec@@QAEAAV0@ABV0@@Z
+PropRefVec& PropRefVec::operator=(const PropRefVec& x)
 {
   if (&x != this) {
     const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
@@ -1230,10 +1230,10 @@ cSPUIRotateEffect_::cSPUIRotateEffect_()
 }
 
 // @ 0x00829f30
-void cSPUIRotateEffect_::UpdateTransform(Mat* pMat, int defaultAxis, float t)
+void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
 {
   int n = 0;
-  int axis = defaultAxis;
+  int axis = (int)pMat;
   if (fabs(mRotAxisX) > kRotEps) { axis = 0; n = 1; }
   if (fabs(mRotAxisY) > kRotEps) { axis = 1; ++n; }
   if (fabs(mRotAxisZ) > kRotEps) { axis = 2; ++n; }

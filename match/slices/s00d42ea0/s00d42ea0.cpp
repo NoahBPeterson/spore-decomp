@@ -420,11 +420,14 @@ static __forceinline void TogglePause(uint32_t id)
     timeManager->TogglePauseGate(id);
 }
 
+extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
+
 static __forceinline void AddHint(const ResourceKey& key, void* handler)
 {
-    HintManager()->AddLayer(key, handler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+    HintManager()->AddLayer(key, handler, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
 }
 
+// @ 0x00d42ea0
 bool cCreatureModeStrategy::HandleMessage(uint32_t messageID, void* msg)
 {
     switch (messageID)

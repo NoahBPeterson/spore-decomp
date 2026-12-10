@@ -28,6 +28,7 @@ extern uint8_t g_vtbl_GmeEditorResBase[];   // 0x013eb938
 extern float g_kTwoThirds;                  // 0x01470f1c
 extern float g_kHalf;                       // 0x01471064
 extern float g_kOne;                        // 0x01485720
+extern float g_kOneThird;                   // 0x013f26dc (1/3)
 extern float g_kOneQuarter;                 // 0x013eb8a0
 extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
 
@@ -206,7 +207,7 @@ struct IFillDrawableVtbl {
     virtual void d00(); virtual void d01(); virtual void d02();
     virtual void* GetProp(uint32_t id);                        // +0x0c
     virtual void d04(); virtual void d05();
-    virtual int GetComponentSize(void* out, int a, int idx, int b); // +0x18
+    virtual bool GetComponentSize(void* out, int a, int idx); // +0x18
 };
 
 struct ITransformVtbl {
@@ -773,7 +774,7 @@ void WinComboBox::Refresh()
 {
     IFillDrawableVtbl* fill = static_cast<IFillDrawableVtbl*>(this->mpFillDrawable);
     void* drawable = fill ? fill->GetProp(0xef552a8d) : 0;
-    if (!this->mbDropdownOpen || !drawable)
+    if (!this->mbPropValue || !drawable)
         return;
 
     VCALL1(this, 0x8c, 0);
@@ -783,14 +784,13 @@ void WinComboBox::Refresh()
     float aSize[3][2];
     for (int i = 0; i < 3; ++i) {
         float w, h;
-        if (!fill->GetComponentSize(&w, 0, i, 0)) {
+        if (!fill->GetComponentSize(&w, 0, i)) {
             float* r = reinterpret_cast<float*>(VCALL0R(&this->mVptr1, 0x38));
             w = r[2] - r[0];
             h = r[3] - r[1];
             if (i == 2) {
-                float lim = w * g_kTwoThirds;
-                if (!(h > lim))
-                    w = h;
+                float lim = w * g_kOneThird;
+                w = (h > lim) ? lim : h;
             }
         }
         aSize[i][0] = w;
@@ -800,8 +800,8 @@ void WinComboBox::Refresh()
     if (this->mAlignment == 1) {
         float w0 = this->mArea.mRight - this->mArea.mLeft;
         this->mrComponentArea[2].mLeft = w0 - aSize[2][0] - fPad;
-        this->mrComponentArea[2].mRight = w0 - aSize[2][0];
-        this->mrComponentArea[1].mRight = this->mArea.mBottom - this->mArea.mTop;
+        this->mrComponentArea[2].mRight = w0 - fPad;
+        this->mrComponentArea[1].mRight = this->mrComponentArea[2].mLeft;
         float t = (this->mArea.mBottom - this->mArea.mTop - aSize[2][1] - fPad * g_kTwoThirds) * g_kHalf + fPad;
         this->mrComponentArea[2].mTop = t;
         this->mrComponentArea[2].mBottom = t + aSize[2][1];
@@ -821,7 +821,7 @@ void WinComboBox::Refresh()
     this->mrComponentArea[0].mTop = 0.0f;
     this->mrComponentArea[0].mRight = aSize[0][0];
     this->mrComponentArea[0].mBottom = aSize[0][1];
-    VCALL0(this, 0x90);
+    VCALL0(&this->mVptr1, 0x90);
 }
 
 // @ 0x009686b0

@@ -79,6 +79,7 @@ extern char g_vtblLayerIdWinProcSec;   // 0x141a538
 extern wchar_t g_emptyW[];             // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
+extern float g_1485720;                // 0x01485720 (1.0f)
 
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
@@ -298,13 +299,12 @@ struct ParamMap {
 };
 
 struct FixedWString {
-    void*    alloc0;      // +0x00
-    wchar_t* begin;       // +0x04
-    wchar_t* end;         // +0x08
-    wchar_t* capacity;    // +0x0c
-    wchar_t* unused10;    // +0x10
-    wchar_t* pool;        // +0x14
-    wchar_t  buffer[32];  // +0x18
+    wchar_t* begin;       // +0x00
+    wchar_t* end;         // +0x04
+    wchar_t* capacity;    // +0x08
+    wchar_t* unused0c;    // +0x0c
+    wchar_t* pool;        // +0x10
+    wchar_t  buffer[32];  // +0x14
     void assign(const wchar_t* first, const wchar_t* last);   // 0x678ee0
 };
 
@@ -375,6 +375,11 @@ struct cArguments
     bool HasArgument(const char* name);            // 0x837ee0
 };
 
+// plain results of the parser (no constructors: retail leaves its temporaries uninitialised)
+struct ParsedVec2 { float x, y; };
+struct ParsedVec3 { float x, y, z; };
+struct ParsedVec4 { float x, y, z, w; };
+
 struct cParser
 {
     uint32_t mWords[0x6c];
@@ -382,10 +387,10 @@ struct cParser
     ~cParser();   // 0x847200
     bool ParseBool(const char* s);       // 0x8413e0
     float ParseFloat(const char* s);     // 0x8413f0
-    cSPVector2* ParseVector2(cSPVector2& out, const char* s);   // 0x841540
-    cSPVector3* ParseVector3(cSPVector3& out, const char* s);   // 0x841590
-    cSPVector4* ParseRGBA(cSPVector4& out, const char* s);      // 0x841610
-    cSPVector4* ParseRGB(cSPVector4& out, const char* s);       // 0x8416b0
+    ParsedVec2* ParseVector2(ParsedVec2& out, const char* s);   // 0x841540
+    ParsedVec3* ParseVector3(ParsedVec3& out, const char* s);   // 0x841590
+    ParsedVec4* ParseRGBA(ParsedVec4& out, const char* s);      // 0x841610
+    ParsedVec4* ParseRGB(ParsedVec4& out, const char* s);       // 0x8416b0
 };
 
 struct PropertyList
@@ -437,10 +442,10 @@ struct KeyVec { uint32_t* b; uint32_t* e; void resize(unsigned n); };   // 0x4cd
 
 // Helper functions implemented on cSPUIShaderProxy (not modifying cSPUIShaderProxy.h)
 __declspec(noinline) cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self); // 0x0082f410
-static void DestroyShaderProxy(cSPUIShaderProxy* self);                       // 0x0082f500
-static bool GetShaderProxyParam(cSPUIShaderProxy* self, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8); // 0x0082f5c0
+void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self);                       // 0x0082f500
+__declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self, int, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8); // 0x0082f5c0
 void __fastcall ShaderProxy_CopyFloats(cSPUIShaderProxy* self, int, float* src, int start, int count); // 0x0082e380
-static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args); // 0x0082f9a0
+bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args); // 0x0082f9a0
 
 // @ 0x0082e380
 void __fastcall ShaderProxy_CopyFloats(cSPUIShaderProxy* self, int, float* src, int start, int count)
@@ -960,7 +965,7 @@ cSPUIShaderProxy* __fastcall ConstructShaderProxy(cSPUIShaderProxy* self)
 }
 
 // @ 0x0082f500
-static void DestroyShaderProxy(cSPUIShaderProxy* self)
+void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self)
 {
     for (int i = 1; i >= 0; --i) {
         void* p = *(void**)&self->mTextures[i];
@@ -984,7 +989,7 @@ static void DestroyShaderProxy(cSPUIShaderProxy* self)
 }
 
 // @ 0x0082f5c0
-static bool GetShaderProxyParam(cSPUIShaderProxy* self, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8)
+__declspec(noinline) bool __fastcall GetShaderProxyParam(cSPUIShaderProxy* self, int, uint32_t key, uint32_t* out4, uint32_t* outc, uint32_t* out8)
 {
     ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
     uint32_t* end = pm->mpEnd;
@@ -1136,7 +1141,7 @@ uint32_t* ParamMap::findInsert(uint32_t* key)
 }
 
 // @ 0x0082f9a0
-static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
+bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
 {
     g_keyVec.resize(0);
     {
@@ -1222,7 +1227,7 @@ static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int,
                                 uint32_t tmp = 0x10;
                                 off = 0x10;
                                 uint32_t h2 = FNV1_String8(arg + 1, 0x811c9dc5, 1);
-                                if (GetShaderProxyParam(self, h2, &tmp, 0, &type)) off = tmp;
+                                if (GetShaderProxyParam(self, 0, h2, &tmp, 0, &type)) off = tmp;
                                 continue;
                             }
                         }
@@ -1231,16 +1236,16 @@ static bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int,
                             switch (type)
                             {
                             case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
-                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? 1.0f : 0.0f; break;
-                            case 2: { cSPVector2 tmp; const cSPVector2* r = parser.ParseVector2(tmp, arg);
+                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? g_1485720 : 0.0f; break;
+                            case 2: { ParsedVec2 tmp; const ParsedVec2* r = parser.ParseVector2(tmp, arg);
                                       float v[4] = { r->x, r->y, 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
-                            case 3: { cSPVector3 tmp; const cSPVector3* r = parser.ParseVector3(tmp, arg);
+                            case 3: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 4: { cSPVector4 tmp; const cSPVector4* r = parser.ParseRGBA(tmp, arg);
+                            case 4: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGBA(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
-                            case 5: { cSPVector3 tmp; const cSPVector3* r = parser.ParseVector3(tmp, arg);
+                            case 5: { ParsedVec3 tmp; const ParsedVec3* r = parser.ParseVector3(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 6: { cSPVector4 tmp; const cSPVector4* r = parser.ParseRGB(tmp, arg);
+                            case 6: { ParsedVec4 tmp; const ParsedVec4* r = parser.ParseRGB(tmp, arg);
                                       float v[4] = { r->x, r->y, r->z, r->w }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
                             }
                         }
