@@ -825,7 +825,7 @@ struct RcObj {
     void* vt;
     int mReserved;
     long rc;
-    void Release()
+    __forceinline void Release()
     {
         long* p = &rc;
         _InterlockedExchangeAdd(p, -1);
@@ -1911,24 +1911,31 @@ struct VecU16 {
     ushort* cap;
     void FUN_006f66a0(const ushort* v);   // 0x006f66a0
 };
+// Reference-counted interface held by pointer in the 0x6ec8a0 vector (slot 0 = Destroy/AddRef, slot 1 = Release).
+struct RefIface {
+    virtual void AddRef();       // 0x00
+    virtual void Release();      // 0x04
+};
+extern const char g_13ebb38[];   // 0x013ebb38 allocator.h path
+extern "C" RefIface** __cdecl FUN_0042f5b0(RefIface** first, RefIface** last, RefIface** dest);   // 0x0042f5b0 copy_backward with AddRef/Release
 struct S8 {
     char mBytes[0x30d80];
 
-    void m0c0(int a, int b, int c, int d, int e, void* f);  // 0x6ec0c0
+    bool m0c0(int skip, int idx, int unused, int count, const void* data);  // 0x6ec0c0 copy count dwords into slot idx's buffer
     void mecc0();                                           // 0x6ec0c0 helper? (unused)
     void m260();                                            // placeholder
-    void m4a0();                                            // 0x6ec4a0 (declared via VecC helper)
+    void m4a0(int* pos, int* pValue);                       // 0x6ec4a0 int vector DoInsertValue
     S8*  m730();                                            // 0x6ec730
     void m840(int a, int b);                                // 0x6ec840
-    void m8a0();                                            // 0x6ec8a0
+    void m8a0(RefIface** pos, RefIface** pValue);           // 0x6ec8a0 ref-pointer vector DoInsertValue
     void maa0();                                            // 0x6ecaa0
-    void mb40();                                            // 0x6ecb40
+    void mb40(ushort* pos, unsigned n, const ushort* pValue); // 0x6ecb40 ushort vector DoInsertValues(n copies)
     void mdd0(int a, int b);                                // 0x6ecdd0
     void me30(int a, int b, int c);                         // 0x6ece30
     void me90(int n, int* a, int* b);                       // 0x6ece90
     void mf10(int unused);                                  // 0x6ecf10
     S8*  mfc0(void* src);                                   // 0x6ecfc0 (returns this)
-    void md070();                                           // 0x6ed070
+    void md070(int idx);                                    // 0x6ed070 release a texture-particle slot
     void md1a0(int idx, char v);                            // 0x6ed1a0
     void md210(int idx);                                    // 0x6ed210
 };
@@ -1939,6 +1946,8 @@ void f5b0(uint* p1, int p2, int p3, int p4);   // 0x6ec5b0
 
 // ---- items of slice s006ee1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
+extern "C" void* memset(void* dst, int c, unsigned int n);   // 0x011e073e
+extern "C" void* memmove(void* dst, const void* src, unsigned int n);   // 0x013cc480
 extern "C" void  __stdcall _eh_vector_ctor(void* p, unsigned sz, unsigned n,
                                            void (__stdcall* ctor)(void*),
                                            void (__stdcall* dtor)(void*));   // ??_L
@@ -4785,10 +4794,35 @@ void S7::mec090()
 }
 
 // @ 0x006ec0c0
-void S8::m0c0(int a, int b, int c, int d, int e, void* f)
+bool S8::m0c0(int skip, int idx, int unused, int count, const void* data)
 {
-    // 253-byte skill/effect resource installer; body omitted (partial).
-    (void)a; (void)b; (void)c; (void)d; (void)e; (void)f;
+    struct TypedItem { int r0; unsigned short mType; };
+    struct ItemVec { char r0[8]; TypedItem** mpBegin; TypedItem** mpEnd; };
+    struct Slot { char r0[0x60]; ItemVec* mpItems; void* mpBuffer; char r1[8]; };
+    struct Head { char r0[0x48]; Slot* mpBegin; Slot* mpEnd; };
+    Head* h = (Head*)this;
+    (void)unused;
+    if (skip)
+        return false;
+    if (idx >= 0 && idx < (h->mpEnd - h->mpBegin)) {
+        Slot* sl = h->mpBegin + idx;
+        if (sl->mpBuffer == 0) {
+            sl->mpBuffer = EAAllocate(0x100, g_13eb8a4, 0, 0, 0, 0);
+            memset(sl->mpBuffer, 0, 0x100);
+            ItemVec* items = sl->mpItems;
+            if (items) {
+                int n = items->mpEnd - items->mpBegin;
+                for (int i = 0; i < n; ++i) {
+                    if (items->mpBegin[i]->mType == 0x206) {
+                        memcpy(sl->mpBuffer, (char*)items->mpBegin[i] + 8, 0x100);
+                        break;
+                    }
+                }
+            }
+        }
+        memcpy(h->mpBegin[idx].mpBuffer, data, count * 4);
+    }
+    return true;
 }
 
 // @ 0x006ec260
@@ -4841,8 +4875,34 @@ void VecC::DoInsert(int* pos, int* v)
 }
 
 // @ 0x006ec4a0
-void S8::m4a0()
-{ }
+void S8::m4a0(int* pos, int* pValue)
+{
+    VecU32* v = (VecU32*)this;
+    if (v->e != v->cap) {
+        const int* src = pValue;
+        if (pValue >= pos && pValue < v->e)
+            ++src;
+        if (v->e)
+            *v->e = v->e[-1];
+        memmove(pos + 1, pos, (unsigned)((char*)(v->e - 1) - (char*)pos));
+        *pos = *src;
+        ++v->e;
+        return;
+    }
+    unsigned n = (unsigned)(v->e - v->b);
+    n = n ? n * 2 : 1;
+    int* nb = n ? (int*)EAAllocate(n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    int* old = v->b;
+    int* mid = (int*)((char*)memcpy(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
+    if (mid)
+        *mid = *pValue;
+    int* ne = (int*)((char*)memcpy(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
+    if (v->b && v->b[-1])
+        f_f47380(v->b);
+    v->b = nb;
+    v->e = ne;
+    v->cap = nb + n;
+}
 
 // @ 0x006ec5b0
 void f5b0(uint* p1, int p2, int p3, int p4)
@@ -4952,8 +5012,52 @@ void S8::m840(int a, int b)
 }
 
 // @ 0x006ec8a0
-void S8::m8a0()
-{ }
+void S8::m8a0(RefIface** pos, RefIface** pValue)
+{
+    struct RefVec { RefIface** b; RefIface** e; RefIface** cap; int r0c; RefIface** fixedBuf; };
+    RefVec* v = (RefVec*)this;
+    if (v->e != v->cap) {
+        RefIface** src = pValue;
+        if (pValue >= pos && pValue < v->e)
+            ++src;
+        RefIface** last = v->e;
+        if (last) {
+            RefIface* t = last[-1];
+            *last = t;
+            if (t)
+                t->AddRef();
+        }
+        FUN_0042f5b0(pos, v->e - 1, v->e);
+        RefIface* nv = *src;
+        RefIface* ov = *pos;
+        if (nv != ov) {
+            if (nv)
+                nv->AddRef();
+            *pos = nv;
+            if (ov)
+                ov->Release();
+        }
+        ++v->e;
+        return;
+    }
+    unsigned n = (unsigned)(v->e - v->b);
+    n = n ? n * 2 : 1;
+    RefIface** nb = n ? (RefIface**)EAAllocate(n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    RefIface** old = v->b;
+    RefIface** mid = (RefIface**)((char*)memcpy(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
+    if (mid) {
+        RefIface* t = *pValue;
+        *mid = t;
+        if (t)
+            t->AddRef();
+    }
+    RefIface** ne = (RefIface**)((char*)memcpy(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
+    if (v->b && v->b != v->fixedBuf)
+        f_f47380(v->b);
+    v->b = nb;
+    v->e = ne;
+    v->cap = nb + n;
+}
 
 // @ 0x006eca50
 void __stdcall fca50(char* p1, char* p2)
@@ -4971,8 +5075,56 @@ void S8::maa0()
 { }
 
 // @ 0x006ecb40
-void S8::mb40()
-{ }
+void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
+{
+    VecU16* v = (VecU16*)this;
+    if (n > (unsigned)(v->cap - v->e)) {
+        unsigned cur = (unsigned)(v->e - v->b);
+        unsigned grow = cur ? cur * 2 : 1;
+        if (grow <= cur + n)
+            grow = cur + n;
+        ushort* nb = grow ? (ushort*)EAAllocate(grow * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+        ushort* old = v->b;
+        unsigned pre = (unsigned)((char*)pos - (char*)old);
+        ushort* mid = (ushort*)((char*)memcpy(nb, old, pre) + (pre >> 1) * 2);
+        ushort val = *pValue;
+        if (n > 0) {
+            for (unsigned i = 0; i < n; ++i)
+                mid[i] = val;
+        }
+        mid += n;
+        unsigned post = (unsigned)((char*)v->e - (char*)pos);
+        ushort* ne = (ushort*)((char*)memcpy(mid, pos, post) + (post >> 1) * 2);
+        if (v->b && ((int*)v->b)[-1])
+            f_f47380(v->b);
+        v->b = nb;
+        v->e = ne;
+        v->cap = nb + grow;
+        return;
+    }
+    if (n == 0)
+        return;
+    ushort val = *pValue;
+    ushort* e = v->e;
+    unsigned tail = (unsigned)(e - pos);
+    if (n < tail) {
+        ushort* from = e - n;
+        memcpy(e, from, (unsigned)((char*)e - (char*)from));
+        v->e += n;
+        memmove(e - (((char*)from - (char*)pos) >> 1), pos, (unsigned)((char*)from - (char*)pos));
+        for (ushort* p = pos; p != pos + n; ++p)
+            *p = val;
+    } else {
+        unsigned extra = n - tail;
+        for (unsigned i = 0; i < extra; ++i)
+            e[i] = val;
+        v->e += extra;
+        memcpy(v->e, pos, (unsigned)((char*)e - (char*)pos));
+        v->e += tail;
+        for (ushort* p = pos; p != e; ++p)
+            *p = val;
+    }
+}
 
 struct DispatchTriple { int x, y, z; };
 // @ 0x006ecdd0
@@ -5106,10 +5258,6 @@ S8* S8::mfc0(void* src)
     return this;
 }
 
-// @ 0x006ed070
-void S8::md070()
-{ }
-
 // @ 0x006ed1a0
 void S8::md1a0(int idx, char v)
 {
@@ -5188,6 +5336,54 @@ void S8::md210(int idx)
     h->mFreeIDs.push_back(idx);
 }
 
+
+// @ 0x006ed070
+void S8::md070(int idx)
+{
+    struct Head {
+        char r0[0x48]; char* mpBegin; char* mpEnd; char r1[0x20]; S8FreeVec mFree; char r2[0x168]; void* mpSystem;
+    };
+    Head* h = (Head*)this;
+    if (idx < 0 || idx >= (h->mpEnd - h->mpBegin) / 0x70)
+        return;
+    struct Slot {
+        int m0; char r0[0x24]; RcObj* m28; RcObj* m2c; char r1[0x18]; uchar m48; char r2[0x13];
+        int m5c; int m60; void* m64; int m68; IWeakObj* m6c;
+    };
+    Slot* sl = (Slot*)(h->mpBegin + idx * 0x70);
+    if (sl->m0 == 0)
+        return;
+    sl->m0 = 0;
+    sl->m48 = 0;
+    if (sl->m28) {
+        RcObj* o = sl->m28;
+        sl->m28 = 0;
+        o->Release();
+    }
+    if (sl->m2c) {
+        RcObj* o = sl->m2c;
+        sl->m2c = 0;
+        o->Release();
+    }
+    if (sl->m6c) {
+        IWeakObj* o = sl->m6c;
+        sl->m6c = 0;
+        o->Release();
+    }
+    if (sl->m68) {
+        void* sys = h->mpSystem;
+        if (sys)
+            ((TFv_i)VFN(sys, 0x20))(sys, sl->m68);
+        sl->m68 = 0;
+    }
+    if (sl->m64) {
+        f_f47380(sl->m64);
+        sl->m64 = 0;
+    }
+    sl->m5c = 0;
+    sl->m60 = 0;
+    h->mFree.push_back(idx);
+}
 
 // @ 0x006ed2c0
 void cEffectsRenderer::SetTextureParticleActive(int index, bool active)
