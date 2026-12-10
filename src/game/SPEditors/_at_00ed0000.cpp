@@ -960,7 +960,7 @@ struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
     void OnMenuItemSelected(Menu2* sender, uint32_t item);   // 0x0081bef0
 };
 extern "C" void* Hashtable_DoFindNode(void*, const void*);      // 0x006ab760
-extern "C" int FUN_00ed9f10(void* self, void* a, void* b);
+struct TriggerMsg14;
 typedef void  (__thiscall *FnV)(void*);
 typedef void  (__thiscall *FnVP)(void*, void*);
 typedef int   (__thiscall *FnI)(void*, int);
@@ -1011,7 +1011,9 @@ struct InputStrategy {
     uint32_t mHandlerId5c;        // +0x5c
     uint32_t mHandlerCount60;     // +0x60
     uint32_t mHandler64;          // +0x64
+    uint32_t mField68;            // +0x68
     uint32_t mCursorState6c;      // +0x6c
+    uint32_t mField70[3];         // +0x70
     uint32_t mEntry7c[4];         // +0x7c
     uint32_t mEntry8c[4][3];      // +0x8c .. +0xbb
     uint32_t mEntryBc[4];         // +0xbc
@@ -1025,6 +1027,7 @@ struct InputStrategy {
     void  FUN_00edab50();
     void  FUN_00eda9a0();
     void  FUN_00eda130();
+    void  ToggleTriggerConfig(TriggerMsg14* pMsg);   // 0x00ed9f10
     int   FUN_00eda2f0(uint32_t msg, void* data);
     int   FUN_00edae50(uint32_t msg, void* data);
     void  FUN_00edae80();
@@ -3008,30 +3011,70 @@ bool __stdcall FUN_00ed9e60(char a)
     return FUN_00b0f9a0(z, 0) == 0;
 }
 
+struct TriggerCastObj14 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void* Cast(uint32_t id);   // +0x0c
+};
+struct TriggerMsg14 { TriggerCastObj14* mpObject; };
+struct TriggerResource14 {
+    char pad[0x4c];
+    uint32_t mKey[3];                  // +0x4c  instance, type, group
+};
+struct TriggerPropList14 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct AudioListener14 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual const float* GetPosition(int index); };   // +0x10
+struct AudioSystem14 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual AudioListener14* GetListener(); };       // +0x1c
+extern "C" ResourceMan* GetResourceManager();                                              // 0x008de1a0
+extern bool __cdecl GetPropertyAsUint32_14(TriggerPropList14* p, uint32_t id, uint32_t* out);   // 0x004af210
+extern bool __cdecl GetFloatProperty_14(TriggerPropList14* p, uint32_t id, float* out);          // 0x0040cf10
+extern void __cdecl RecordEvent4_14(uint32_t state, uint32_t id, float value, uint32_t arg);   // 0x00435f40
+extern void __cdecl LogEvent_3475331_14(uint32_t id, uint32_t state, float* position);          // 0x00657240
+extern void __cdecl LogEvent_3475365_14(uint32_t state);                                        // 0x006572b0
+extern AudioSystem14* __cdecl AudioSystem_14();                                                 // 0x0067cb00
+
 // @ 0x00ed9f10
-extern "C" int FUN_00ed9f10(void* self, void* a, void* b)
+void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
 {
-    (void)self; (void)a;
     if (!EA_Audio_GetSystemAT())
-        return 0;
-    uint32_t* pmsg = (uint32_t*)b;
-    if (!pmsg)
-        return 0;
-    void* obj = (void*)*pmsg;
-    if (!obj)
-        return 0;
-    void** vt = *(void***)obj;
-    void* r = ((FnPI)vt[0xc / 4])(obj, 0x31e56741u);
-    if (!r)
-        return 0;
-    if (*(uint32_t*)((char*)r + 0x50) != 0xb1b104u)
-        return 0;
-    char* sub = (char*)r + 0x4c;
-    uint32_t* rc = (uint32_t*)(sub + 4);
-    if (*rc != 0)
-        *rc -= 1;
-    *pmsg = 0;
-    return 1;
+        return;
+    if (!pMsg->mpObject)
+        return;
+    TriggerResource14* res = (TriggerResource14*)pMsg->mpObject->Cast(0x31e56741);
+    if (!res)
+        return;
+    if (res->mKey[1] != 0xb1b104u)
+        return;
+    TriggerPropList14* props = 0;
+    GetResourceManager()->Load(res->mKey, (int)&props, 0, 0, 0, 0);
+    if (!props)
+        return;
+    uint32_t eventId = 0;
+    GetPropertyAsUint32_14(props, 0xb6878619, &eventId);
+    if (eventId) {
+        float x, y, z;
+        bool bHasPosition = GetFloatProperty_14(props, 0x66ef9aba, &x) && GetFloatProperty_14(props, 0xe4dd1818, &y) &&
+                            GetFloatProperty_14(props, 0x0cd928a9, &z);
+        SetGlobalProperty(0x8dff6314, 1.0f);
+        mCursorState6c = GetRecorderState_s00ed_af10();
+        const float* pos = AudioSystem_14()->GetListener()->GetPosition(0);
+        float listener[3] = { pos[0], pos[1], pos[2] };
+        LogEvent_3475331_14(eventId, mCursorState6c, listener);
+        RecordEvent4_14(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
+        RecordEvent4_14(mCursorState6c, 0xba134192, 0.0f, 0);
+        if (bHasPosition) {
+            RecordEvent4_14(mCursorState6c, 0x66ef9aba, x, 0);
+            RecordEvent4_14(mCursorState6c, 0xe4dd1818, y, 0);
+            RecordEvent4_14(mCursorState6c, 0x0cd928a9, z, 0);
+        }
+        LogEvent_3475365_14(mCursorState6c);
+    }
+    props->Release();
 }
 
 // @ 0x00eda130
@@ -3126,7 +3169,7 @@ int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         FUN_00ed9b80(self);
         return 1;
     case 0x522f9cd:
-        FUN_00ed9f10(self, 0, data);
+        ((InputStrategy*)self)->ToggleTriggerConfig((TriggerMsg14*)data);
         return 1;
     case 0x522f9ce:
         FUN_00ed9b40(self);
