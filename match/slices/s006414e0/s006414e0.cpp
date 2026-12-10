@@ -171,10 +171,9 @@ struct TmpVec {   // small pooled array with a size header at [-1]
 bool FUN_004f5720(cBlueprintB* b, TmpVec* out);          // 0x004F5720 (cdecl)
 char FUN_004f3d60(cColor4 a, cColor4 b);                 // 0x004F3D60 (cdecl, two 16-byte structs by value)
 extern cColor4 gColorA, gColorB, gColorC;                // 0x015DA8E0, 0x015DAB18, 0x015DA80C
-void* FUN_0067dea0();                                    // 0x0067DEA0 (cdecl)
 struct cInfoRec { uint32_t pad; int mValue; };           // +4: int
-struct cInfoMgr { cInfoRec* FUN_007db5e0(); };           // 0x007DB5E0
-cInfoMgr* FUN_0067dea0(uint32_t x);
+struct cInfoMgr { cInfoRec* FUN_007db5e0(uint32_t key); };   // 0x007DB5E0 (thiscall, one argument)
+cInfoMgr* FUN_0067dea0();                                // 0x0067DEA0 (cdecl, no arguments)
 void* operator new[](size_t);
 void operator delete[](void* p);
 
@@ -544,7 +543,7 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
     if (FUN_0067dea0()) {
         for (uint32_t i = 0; i < (uint32_t)(mVec.mpEnd - mVec.mpBegin); ++i) {
             uint32_t x = (uint32_t)mVec.mpBegin[i];
-            cInfoRec* r = FUN_0067dea0(x)->FUN_007db5e0();
+            cInfoRec* r = FUN_0067dea0()->FUN_007db5e0(x);
             if (r) {
                 int* q = &r->mValue;
                 if (r->mValue < mField6c)
