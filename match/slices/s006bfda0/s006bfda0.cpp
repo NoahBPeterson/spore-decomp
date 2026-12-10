@@ -30,7 +30,6 @@ extern void  sub_9a9600(void*);                     // rbtree nuke subtree
 extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
 extern void  sub_11e0744(void*, void*, u32);        // memcpy thunk (cdecl)
-extern void* sub_93ba70(u32, u32, u32);             // legacy flat-view declaration
 
 // rbtree set at HoleTable+8; find/insert are __thiscall(ret 8)/__thiscall(ret 0x10)
 struct RBTreeOps;
@@ -758,7 +757,7 @@ bool RecBridge::DoRead(u32 a, u32 b, u32 n)
         void* sA = (char*)this + 0x24;
         u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
         if (avail < n) n = avail;
-        void* p = sub_93ba70(a, b, n);
+        void* p = ((MemoryStream*)sA)->GetPtr();
         return parent->FUN_006bcb50((u32)p, a, b, n);
     }
     void* factory = ((void*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
