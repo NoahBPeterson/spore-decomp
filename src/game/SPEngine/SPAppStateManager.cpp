@@ -26,12 +26,18 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
+<<<<<<< HEAD
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+=======
+>>>>>>> origin/main
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
 
 using SP::cAppStateManager;
 using EA::ArgScript::cArguments;

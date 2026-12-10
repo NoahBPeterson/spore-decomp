@@ -1,1 +1,0 @@
-00d6cb80 12 frame: retail reuses the incoming argument slot [esp+4] for the int temp feeding fild; ours opens a 4-byte frame (push/pop ecx)

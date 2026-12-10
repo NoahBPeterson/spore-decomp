@@ -7,6 +7,7 @@
 #include <math.h>
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+<<<<<<< HEAD
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 namespace SP { class cGamePersistenceManager; }
@@ -25,7 +26,13 @@ bool FUN_006ad010(char*);  // 0x006ad010
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+=======
+>>>>>>> origin/main
 void SetGlobalProperty(int, float);  // 0x005ca880
+bool FUN_006ad010(char*);  // 0x006ad010
+void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)

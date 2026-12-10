@@ -34,9 +34,14 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+<<<<<<< HEAD
 namespace SP { class cICheatManager; }
 namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
+=======
+>>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+unsigned int GetGameplayMarkerClassId(unsigned int);  // 0x00d15b30
+char* FUN_00b21490(int);  // 0x00b21490
 unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -286,6 +291,7 @@ struct cTerraformingManager {
 cCameraCtl* __cdecl GetCameraCtl();                         // 0x00b3d280
 void* __cdecl SP_GetGameTerrainCursor_s00d1_4460();                    // 0x00b30d70
 void* __cdecl SP_TerraformingManager();                     // 0x00b3d430
+void* __cdecl SP_CheatManager();                            // 0x0067de20
 void* __cdecl SP_ResourceManager();                         // 0x0067dcd0
 int32_t __cdecl SP_OpenRecordAsStream(const void* pKey, int32_t* pOut);   // 0x00686490
 void  __cdecl SP_EraseEntry(int32_t nRecord);               // 0x006861d0
@@ -484,7 +490,6 @@ struct cGameEditInputStrategy {
 // ---- items of slice s00d16f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_01479b60[];                 // 0x01479b60  handler id table (0x23 entries)
 extern void*    g_01440aec;                   // 0x01440aec  element container base
-extern uint32_t FUN_00d15b30(uint32_t markerType);            // 0x00d15b30 GetGameplayMarkerClassId
 extern char     FUN_00d16620(uint32_t markerType, int* out);  // 0x00d16620 GetGameplayMarkerTypes
 #pragma pack(push, 4)
 class cUiObject {
@@ -1128,7 +1133,6 @@ struct cNounManager {
 namespace SP {
  cNounManager* NounManager();   // 0x00b3d300
 }
-const char* GetNounClassName(uint32_t classID);  // 0x00b21490
 struct cCommandGameplayMarker {
     uint32_t pad[0x108 / 4];
     uint32_t mType;             // +0x108 (hash of the type name)
@@ -2446,7 +2450,7 @@ void __stdcall FUN_00d15160(const cVec3* pAlpha, int32_t nUnused)
         else
             pTemplate = 0;
         pParser->v014((void*)kTemplateName, pTemplate);
-        cParser* pCheat = (cParser*)SP::CheatManager();
+        cParser* pCheat = (cParser*)SP_CheatManager();
         cParser* pWindow = (cParser*)pCheat->v038();
         pParser->v0bc((const wchar_t*)pWindow->v0c4());
         pParser->v03c(&nHandle);
@@ -3160,7 +3164,7 @@ void cGameEditInputStrategy_s00d1_6f40::CommitChangesToGameplayMarker(cGameEditM
         uint32_t editorHash = EA::Hash::FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
         if (pm->p30(editorHash, &selectedText.mpObject)) {
             scenario->mMarkerType    = GetGameplayMarkerTypeFromUI();
-            scenario->mMarkerClassId = FUN_00d15b30(scenario->mMarkerType);
+            scenario->mMarkerClassId = GetGameplayMarkerClassId(scenario->mMarkerType);
             scenario->mField110      = FUN_00d16820();
 
             cUiObject* win = mLayout.FindWindowByID(0xabc0fffa, 1);
@@ -3850,7 +3854,7 @@ void cGameEditInputStrategy_s00d1_a2b0::ShowGameplayMarkerProperties(cCommandGam
                     name = EA::ConvertToString16(name8);
                 }
                 if (name.empty()) {
-                    eastl::string8_s00d1_a2b0 className(GetNounClassName(itNoun->mClassID));
+                    eastl::string8_s00d1_a2b0 className(FUN_00b21490(itNoun->mClassID));
                     name.sprintf(L"%ls 0x%08x", EA::ConvertToString16(className).c_str(), instanceID);
                 }
                 pCombo->AddItem(name.c_str());

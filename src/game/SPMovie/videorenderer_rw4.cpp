@@ -19,6 +19,7 @@ typedef unsigned int   u32;
 extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
+void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
 void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 char  __cdecl  FUN_006ddcc0(int, int, void*, void*); // 0x006ddcc0
@@ -285,7 +286,11 @@ void Vid::f9750(int param_2, int param_3, int param_4)
     E(s + 8)->FUN_00576650(img);
     *(int*)(s + 0x34) = param_3;
     *(int*)(s + 0x38) = param_4;
+<<<<<<< HEAD
     MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)SP::MaterialManager();
+=======
+    MatMgr_s00fd_9750* mat = (MatMgr_s00fd_9750*)FUN_0067dd70();
+>>>>>>> origin/main
     u32 h = EA::Hash::FNV1_String8("Generic2D", 0x811c9dc5, 1);
     void* r = mat->Find(h);
     *(void**)(s + 4) = r;

@@ -23,13 +23,17 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoTimer.h"
 #include "EA/Allocator/GlobalOperators.h"
+<<<<<<< HEAD
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+=======
+void UnregisterCell(void*, int);  // 0x00b530e0
+float FUN_00c0b440(unsigned int);  // 0x00c0b440
+>>>>>>> origin/main
 class cAvatar;
 double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
-float FUN_00c0b440(unsigned int);  // 0x00c0b440
 
 // ---- items of slice s00c69300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -73,7 +77,6 @@ struct cHerd {
 
 // ---- items of slice s00c6a550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl FUN_00c6a100(void* egg);                     // 0x00c6a100 egg effect refresh
-extern "C" void* __cdecl FUN_00b530e0(void* p, int a);                // 0x00b530e0
 extern "C" void* __cdecl FUN_00401090();                              // returns the species manager
 extern "C" void* __stdcall FUN_00b3d4c0(void* a, int b, int c);
 extern "C" int   __cdecl FUN_00ba3f90(void* a, int b, int c);
@@ -1350,7 +1353,7 @@ void SP::cEgg_s00c6_a550::SetState(SP::cEgg_s00c6_a550::EggState state)
         FUN_00c6a100(this);
     if (state == kBroken || state == kHatched) {
         ((cSPTimerStub*)mBrokenTimer)->Restart();
-        FUN_00b530e0((char*)this + 0x34, 0);
+        UnregisterCell((char*)this + 0x34, 0);
     }
     if (state == kBroken)
         mCombatDamageState = 2;
@@ -1730,7 +1733,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
         *(u8*)((char*)mpHerd + 0xfc) = 1;
     FUN_00c6a100(this);
     ((cSPTimerStub*)mBrokenTimer)->Restart();
-    FUN_00b530e0((char*)this + 0x34, 0);
+    UnregisterCell((char*)this + 0x34, 0);
 
     if (mpToHatch) {
         void* planet = PlanetModel();

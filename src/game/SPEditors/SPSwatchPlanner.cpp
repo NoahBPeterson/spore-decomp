@@ -30,6 +30,7 @@ extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include "cSPUIModelsAndEffectsRenderer.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cSwatch3DView.h"
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 
 // ---- items of slice s005f07e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -910,7 +911,6 @@ namespace SW {
 bool IsWithin(IWindow* a, IWindow* b);  // 0x00805150
 }
 namespace SW {
-bool StartBanMode(int id);              // 0x008d2fb0
 }
 namespace SW {
 void SetWindowAreaToParent(IWindow* w);                              // 0x00806bf0
@@ -1269,9 +1269,9 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
       if (message->mArg == 1 && !mIsRolledOver) {
         IWindow* const area = FindActiveButton();
         if (!IsWithin(area, message->mArg2)) return true;
-        const bool a = StartBanMode(0x3e8);
-        const bool b = StartBanMode(0x3ea);
-        const bool c = StartBanMode(0x3e9);
+        const bool a = IsMouseButtonDown(0x3e8);
+        const bool b = IsMouseButtonDown(0x3ea);
+        const bool c = IsMouseButtonDown(0x3e9);
         if (a || b || c) return true;
         mIsRolledOver = true;
         OnRolloverBegin();

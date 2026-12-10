@@ -39,6 +39,7 @@ extern "C" char g_148be14[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+<<<<<<< HEAD
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { namespace Audio { class cISystem; } }
@@ -51,7 +52,13 @@ namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
+=======
+>>>>>>> origin/main
 int GetRecorderState();  // 0x00435e90
+namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
+void FUN_00ef73c0();  // 0x00ef73c0
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
@@ -87,7 +94,6 @@ extern const wchar_t g_148bf34[];             // "cursor-target-creature-friend"
 extern const wchar_t g_148bef8[];             // "cursor-target-creature-enemy"
 extern "C" void FUN_00efcae0();                       // ScenarioTutorials_CloseWindow
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
-extern "C" bool FUN_006ab760(void* obj, const wchar_t* tag);
 
 // ---- items of slice s00f114a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
@@ -254,7 +260,6 @@ extern "C" CursorTable* FUN_0067cab0();
 extern "C" MsgServer* FUN_00883860();
 extern "C" void FUN_00efcae0();                       // ScenarioTutorials_CloseWindow
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
-extern "C" bool FUN_006ab760(void* obj, const wchar_t* tag);
 extern "C" void FUN_00571db0(void*, void*, void*, u32, u32); // EA::Messaging::RemoveHandler
 extern "C" void __cdecl SetWindowAreaToParent(IWin* win);    // 0x00806bf0
 extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int, int, int, int); // 0x00f473a0
@@ -2646,7 +2651,6 @@ static inline bool GETPROP(void* obj, int id, void** out)
 // ---- items of slice s00f1e020 end
 
 // ---- items of slice s00f1faa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00ef73c0();
 struct ScenarioTimings {                  // 0x015ad948
     float introFadeinMs;
     uint32_t outroEffectDelayMs, outroPauseDelayMs, outroPostDelayMs;
@@ -3036,7 +3040,6 @@ struct IControlObj
 };
 bool __cdecl cScenarioPlayProgressBar_Pred(void*);     // 0x00f19e00
 void __cdecl ScenarioTutorials_CloseWindow();          // 0x00efcae0
-int  __cdecl GetRecorderState_s00f1_9e70();                       // 0x00435e90
 void* __cdecl ObjectTemplateDB();                      // 0x0067cb40
 void __cdecl FUN_00f24190(void* a, void* b);           // 0x00f24190
 void* __cdecl FUN_00f238e0(void* key);                 // 0x00f238e0
@@ -7082,7 +7085,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
             FUN_00f1a890();
             mStopwatch.Restart();
             mCurrentEndCinematicState = 0;
-            int recorderState = GetRecorderState_s00f1_9e70();
+            int recorderState = GetRecorderState();
             RecordEvent2(0xd8329acc, recorderState);
         }
         return;
@@ -7109,12 +7112,12 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
                 sScenarioMode->mpScenarioDisplayStrategy->mpPanel2->FUN_00e15620();
                 if (!field_B0)
                 {
-                    int recorderState = GetRecorderState_s00f1_9e70();
+                    int recorderState = GetRecorderState();
                     RecordEvent2(0x789b782e, recorderState);
                 }
                 else
                 {
-                    int recorderState = GetRecorderState_s00f1_9e70();
+                    int recorderState = GetRecorderState();
                     RecordEvent2(0xf7f59104, recorderState);
                 }
             }

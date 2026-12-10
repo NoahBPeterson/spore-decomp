@@ -22,6 +22,7 @@ using EA::UTFWin::SerTypeInfo;
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/UTFWin/ISerializable.h"
+namespace EA { namespace UTFWinTools { namespace UTFWinToolsInternal { unsigned int FUN_0099a380(wchar_t const*); } } }  // 0x0099a380
 typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 using EA::UTFWin::ISerializable;
 using EA::Allocator::StackAllocator;
@@ -341,7 +342,6 @@ NameEntry gXmlTypeNameTable[22] = {
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 extern "C" void* __cdecl MemSetThunk(void* p, int v, unsigned n);   // 0x011e073e
 extern "C" void* __cdecl FormatPos(const void* p);       // 0x0113ae10
-extern "C" int  __cdecl ParseTypeName(const wchar_t* s);             // 0x0099a380
 struct RefObj {
   virtual void r0();
   virtual void Release();
@@ -1084,7 +1084,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
   const wchar_t* keyStr = mReader->GetAttribute(L"key");
   if (propid == 0) { Report(0x2fc50003); return false; }
   int typeCode = 0;
-  if (typeStr == 0 || (typeCode = ParseTypeName(typeStr)) == 0) { Report(0x2fc50004); return false; }
+  if (typeStr == 0 || (typeCode = EA::UTFWinTools::UTFWinToolsInternal::FUN_0099a380(typeStr)) == 0) { Report(0x2fc50004); return false; }
   SerItem prop;
   PropInfo* info = base->FindProp(&prop, wcstoul(propid, 0, 0), this);
   if (info) {

@@ -10,6 +10,7 @@
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {

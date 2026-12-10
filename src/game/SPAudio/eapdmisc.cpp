@@ -4,12 +4,15 @@
 
 #include "game/types.h"
 #include <windows.h>
-namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
-namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_symbol* gensym(::EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a5d3c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;

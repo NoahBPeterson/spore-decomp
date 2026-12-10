@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+<<<<<<< HEAD
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { namespace Audio { class cISystem; } }
@@ -23,6 +24,10 @@ namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+=======
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
+>>>>>>> origin/main
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -61,7 +66,6 @@ extern "C" char kDefaultPosZ;                                                   
 struct Server;
 Server* GetServer();                                                                  // 0x00883860
 void __cdecl operator_delete(void* p);                                                // 0x00f47380
-int   GetSetting3();                                                                  // 0x00401030
 float VectorLength(float v);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 u32   SP_GetCurrentGameMode();                                                        // 0x00b5b800
@@ -426,7 +430,7 @@ IEventModifier::IEventModifier()
 // @ 0x00ea5000
 u32 __stdcall GetSurfaceTypeAt(float height)
 {
-    if (((SettingObj*)GetSetting3())->mbDisabled != 0)
+    if (((SettingObj*)SP::AssetBrowser())->mbDisabled != 0)
         return 0;
     void* app = SP::App();
     if (vt::call0<u32>(app, 0x38) == 0xdbdba1 && *(void**)&g_EditorState != 0)

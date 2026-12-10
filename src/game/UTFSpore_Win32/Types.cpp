@@ -4,13 +4,13 @@
 
 #include "game/types.h"
 #include <math.h>
+float FUN_0095e040(float const*);  // 0x0095e040
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) double __cdecl sin(double);
 extern "C" __declspec(dllimport) double __cdecl cos(double);
 extern "C" char __cdecl MatInvertFull(void*, void*);                    // 0x0095E0B0
 extern "C" void __cdecl FUN_0045EAC0(void* out, const void* a, const void* b); // 0x0045EAC0
-extern "C" double __cdecl Det33(const float* m);                          // 0x0095E040
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -21,7 +21,6 @@ extern "C" char __cdecl MatInvertFull(void*, void*);                    // 0x009
 extern "C" void __cdecl FUN_0045EAC0(void* out, const void* a, const void* b); // 0x0045EAC0
 struct CM;
 struct CMV { void BuildMat33V(const float* src); };  // 0x0095F0F0 (callee result unused by Inv3)
-extern "C" double __cdecl Det33(const float* m);                          // 0x0095E040
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x0095F490
 struct CM {
     float m[16];
@@ -191,7 +190,7 @@ void BuildRotation(float* out, float* axis, float angle)
 // @ 0x0095f490
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
 {
-    double d = *det = (float)Det33(in);
+    double d = *det = (float)FUN_0095e040(in);
     if (d == 0.0)
         return out;
     float inv = 1.0f / *det;

@@ -38,10 +38,13 @@ extern float g_f1569648;   // 0x01569648
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include <intrin.h>
 #include <stddef.h>
+<<<<<<< HEAD
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { namespace Audio { class cISystem; } }
 namespace SP { ::SP::Audio::cISystem* AudioSystem(); }  // 0x0067cb00
+=======
+>>>>>>> origin/main
 void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
 int FUN_00921340(unsigned int);  // 0x00921340
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0

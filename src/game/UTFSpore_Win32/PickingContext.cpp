@@ -6,6 +6,7 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+double iat_floor(double);  // 0x011e0906
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s008edc30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -177,7 +178,6 @@ float __cdecl DblToFlt(double v);                                // 0x013cc4bc
 namespace EA {
 namespace XHTML {
 namespace Layout {
-float __cdecl RoundF(double v);                                  // 0x011e0906
 }
 }
 }
@@ -331,7 +331,7 @@ char EA::XHTML::Layout::PickingContext::Flush(void* arg)
     for (;;) {
         EA::XHTML::Layout::Scroll_Begin(this, 0);
         float a = EA::XHTML::Layout::DblToFlt(*(double*)((char*)arg + 0xa0));
-        float b = EA::XHTML::Layout::RoundF(*(double*)((char*)arg + 0xa4));
+        float b = iat_floor(*(double*)((char*)arg + 0xa4));
         float newExtra = mExtra55c + (a - b);
         if (mY53c < 0.0f || newExtra > mY53c) {
             mExtra55c = newExtra;
@@ -460,7 +460,7 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
         for (;;) {
             EA::XHTML::Layout::Scroll_Begin(this, 0);
             float a = EA::XHTML::Layout::DblToFlt(*(double*)((char*)arg + 0xa0));
-            float b = EA::XHTML::Layout::RoundF(*(double*)((char*)arg + 0xa4));
+            float b = iat_floor(*(double*)((char*)arg + 0xa4));
             float newExtra = mExtra55c + (a - b);
             if (mY53c < 0.0f || newExtra > mY53c) {
                 mExtra55c = newExtra;

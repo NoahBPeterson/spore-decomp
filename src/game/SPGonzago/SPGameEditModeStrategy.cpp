@@ -22,6 +22,7 @@ using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
 using rw::math::vpu::Quaternion;
 #include "EA/UTFWin/IWindow.h"
+<<<<<<< HEAD
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cGameModeManager; }
@@ -34,13 +35,22 @@ namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+=======
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
+void FUN_00ba1280();  // 0x00ba1280
+>>>>>>> origin/main
 using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *GameInputManager();                                   // 0x00b3d250
 extern "C" void  *GameTimeManager();                                    // 0x00b3d380
 extern "C" void  *EA_Messaging_GetServer();                             // 0x00883860
+<<<<<<< HEAD
 extern "C" void  *GetGameTerrainCursor();                               // 0x00b30d70
+=======
+extern "C" void  *PlanetModel();                                        // 0x00b3d350
+extern "C" void  *MessageServer();                                      // 0x0067dcc0
+>>>>>>> origin/main
 extern "C" void   __fastcall FUN_00b8c0f0(void*);                       // 0x00b8c0f0
 extern void* g_sInstance;              // 0x0169dca8
 
@@ -50,7 +60,6 @@ extern "C" void   __fastcall FUN_00ac6960(void*);                       // 0x00a
 extern "C" void   __fastcall FUN_00ac4570(void*, void*, void*);         // 0x00ac4570 (self,a,b)
 extern "C" void   FUN_00b99670();                                       // 0x00b99670
 extern "C" void   FUN_00b99530(int, int, int);                          // 0x00b99530
-extern "C" void   FUN_00ba1280();                                       // 0x00ba1280
 extern void* g169dd28;                 // 0x0169dd28 (SpVector<cCurvePoint> begin)
 extern void* g169dd2c;                 // 0x0169dd2c
 typedef unsigned char  u8;
@@ -746,7 +755,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c560(int guard, int mode)
     if (((VFnVI)mpVftable0[0x1c / 4])(this) != mode) {
         ((VFnVi)mpVftable0[0x40 / 4])(this, mode);
         if (guard == 0x1654c06) {
-            void* cur = GetGameTerrainCursor();
+            void* cur = SP_GetGameTerrainCursor();
             ((VFnVi)VFN(cur, 0x58))(cur, 0);
             mMembers.erase(mMembers.mpBegin, mMembers.mpEnd);
             if (mode == -1 || mode == 0x2ccd1d2) {
@@ -790,7 +799,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
         ((cGameNounManager_s00d1_c010*)NounManager())->RemoveNounsOfType(0x36be27e);
         if (g15826ac != g15826b0)
             FUN_00d1c610((int)FNV1_String16(g15826ac, 0x811c9dc5, 1), 1);
-        void* cur = GetGameTerrainCursor();
+        void* cur = SP_GetGameTerrainCursor();
         ((VFnVp)VFN(cur, 0x58))(cur, &mMembers);
         ((VFnV)mpVftable0[0x4c / 4])(this);
         return;

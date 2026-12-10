@@ -43,6 +43,7 @@ namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;

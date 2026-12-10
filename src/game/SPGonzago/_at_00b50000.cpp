@@ -45,6 +45,9 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
+unsigned int FUN_00b52230(void*, void*);  // 0x00b52230
+void FUN_010c25a0(void*);  // 0x010c25a0
+void FUN_00b523e0(void*, void*);  // 0x00b523e0
 void FUN_00b4f7f0();  // 0x00b4f7f0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -1216,7 +1219,6 @@ typedef void* (__thiscall *VFnAlloc)(void*, int, int);
 void  FUN_00b530e0(void*, void*);            // 0x00b530e0
 void* FUN_006abeb0(int);                     // 0x006abeb0  factory(size)
 void  CreateHavokEntityForObject(void*, void*, void*, void*);  // 0x00b56090
-void  registerAllAgents(void*);              // 0x010c25a0
 void  FUN_00b54890(void*, void*, void*);     // 0x00b54890
 void  FUN_00b54970(void*, void*, void*);     // 0x00b54970
 void  FUN_010834f0(void*, void*);            // 0x010834f0
@@ -1796,8 +1798,6 @@ public:
     Vector3* ProjectToSurface(Vector3* out, const Vector3* pos, int a, int b, int c, int d);       // 0x00b82df0
 };
 cPlanetModel* PlanetModel_s00b5_2690();                                                 // 0x00b3d350
-void SyncBodyBefore(cSpatialObject* obj, hkRigidBody_s00b5_2690* body);                 // 0x00b523e0
-void SyncBodyAfter(cSpatialObject* obj, hkRigidBody_s00b5_2690* body);                  // 0x00b52230
 struct HNode {
     u32    mKey;            // +0x00
     u32    mValue;          // +0x04
@@ -3008,7 +3008,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
         Quaternion q = *r;
         obj->SetOrientation(q);
     }
-    SyncBodyBefore(obj, body);
+    FUN_00b523e0(obj, body);
 
     hkMotion_s00b5_2690* motion = body->m_motion;
 
@@ -3086,7 +3086,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
         hit.z = t * to.z + s * from.z;
         hit.w = t * to.w + s * from.w;
         body->setPosition(hit);
-        SyncBodyAfter(obj, body);
+        FUN_00b52230(obj, body);
         body->setLinearVelocity(hkVector4_zero);
         body->setAngularVelocity(hkVector4_zero);
     }
@@ -4206,7 +4206,7 @@ void __thiscall HavokSystem::FUN_00b5a410()
     void* block = ((VFnAlloc)memvt[0x10 / 4])(DAT_016e4178, 0x2f0, 0x2c);
     *(uint16_t*)((uint8_t*)block + 4) = 0x2f0;
     DAT_0167ecd0 = ((hkWorld_s00b5_a260*)block)->CreateWorld(&cinfo, 0x765c);
-    registerAllAgents(*(void**)((uint8_t*)DAT_0167ecd0 + 0x80));
+    FUN_010c25a0(*(void**)((uint8_t*)DAT_0167ecd0 + 0x80));
 
     void* raw = ((VFnAlloc)memvt[0x10 / 4])(DAT_016e4178, 0x9c, 0x24);
     *(uint16_t*)((uint8_t*)raw + 4) = 0x9c;

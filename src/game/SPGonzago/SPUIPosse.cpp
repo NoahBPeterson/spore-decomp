@@ -39,10 +39,14 @@ extern "C" char g_16ac2c8[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
+<<<<<<< HEAD
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+=======
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
+>>>>>>> origin/main
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -50,6 +54,7 @@ static const float DAT_013ec4d0 = 100.0f;                               // 1.0f 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
+void* __cdecl FUN_00b3d350();        // 0x00b3d350 SP::PlanetModel()
 struct PlanetModel_s00e2_17c0 {
   int FUN_00b88590(const void* pPos);   // 0x00b88590 SP::cPlanetModel::GetContinent (thiscall, ret 4)
 };
@@ -670,7 +675,7 @@ struct CopyImplC { void Copy(void* src); };                 // modeled thiscall 
 struct Vec2bC { void Free(); };                             // modeled thiscall target (FUN_008e2b20)
 struct LayoutDtorC { void Dtor(); };                        // modeled thiscall target (FUN_00811fe0)
 struct PosseItemC { void SetBlinkerMotive(u32 a, u8 b); };  // modeled thiscall target (FUN_00e21cf0)
-float  __cdecl FUN_00805080_f(void);               // 0x00805080 SPUIHelpers::GetElapsedSeconds (float ret)
+void*  __cdecl FUN_0067de30(void);                 // 0x0067de30 SP::PropertyManager
 void*  __cdecl FUN_00e23250(void);                 // 0x00e23250 EA::Audio::GetSystem
 void*  __cdecl FUN_00a206f0(void);                 // 0x00a206f0 EA::Audio::GetSystemAT
 void   __cdecl FUN_00e21700(void);                 // 0x00e21700
@@ -738,7 +743,6 @@ struct ItemNode {
   void* mField04;       // +0x04
 };
 void FUN_00e24d10(uint32_t id, void* ctx);                 // 0x00e24d10 (cdecl)
-float GetElapsedSeconds();                                 // 0x00805080 (SPUIHelpers, cdecl)
 typedef void     (__thiscall* FnVoid0)(void*);
 typedef void     (__thiscall* FnVoidII)(void*, int, int);
 typedef uint32_t (__thiscall* FnU32_0)(void*);
@@ -873,7 +877,10 @@ static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p);
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
+<<<<<<< HEAD
 float __cdecl FUN_00805080();                              // 0x00805080
+=======
+>>>>>>> origin/main
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 void* __cdecl FUN_00cd40b0();                              // 0x00cd40b0
 void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0
@@ -1484,7 +1491,7 @@ bool __cdecl FUN_00e217c0(void* a, void* b)
   if (ia != ib)
     return ia < ib;
   if (ia != 2) {
-    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)SP::PlanetModel();
+    PlanetModel_s00e2_17c0* pm = (PlanetModel_s00e2_17c0*)FUN_00b3d350();
     if (pm) {
       int ca = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)a + 0x34))->GetPosition());
       int cb = pm->FUN_00b88590(((PosSource_s00e2_17c0*)((char*)b + 0x34))->GetPosition());
@@ -2420,7 +2427,7 @@ void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
   if (!b4) return;
   if (*(float*)((char*)self + 0xd0) == *(float*)0x1485378) {
     *(float*)((char*)self + 0xc8) = *(float*)0x13eb95c;
-    *(float*)((char*)self + 0xd0) = FUN_00805080_f();
+    *(float*)((char*)self + 0xd0) = SPUIHelpers::GetElapsedSeconds();
   }
   s32 st = *(s32*)((char*)self + 0x94);
   if (st == 1 || st == 2) {
@@ -2440,7 +2447,7 @@ void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
 s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 {
   (void)dummy;
-  void* pm = SP::PropertyManager();
+  void* pm = FUN_0067de30();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -2461,7 +2468,7 @@ s32 __fastcall FUN_00e23ae0(void* self, void* dummy, u32 id)
 s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
 {
   (void)dummy;
-  void* pm = SP::PropertyManager();
+  void* pm = FUN_0067de30();
   if (gPosseUIPropertyList) {
     void* old = gPosseUIPropertyList;
     gPosseUIPropertyList = 0;
@@ -2904,9 +2911,9 @@ void cSPUIPosseItem_s00e2_4700::FUN_00e247f0(int param_2, MsgIn* param_3)
 
 // @ 0x00e248b0
 char cSPUIPosse_s00e2_4700::FUN_00e248b0(int param_2, float param_3, float param_4, int param_5, int param_6)
-{  uint32_t recent = (param_5 == mField144) && ((GetElapsedSeconds() - mField148) < g_clickThreshold);
+{  uint32_t recent = (param_5 == mField144) && ((SPUIHelpers::GetElapsedSeconds() - mField148) < g_clickThreshold);
   mField140 = (uint8_t)recent;
-  mField148 = GetElapsedSeconds();
+  mField148 = SPUIHelpers::GetElapsedSeconds();
   mField144 = param_5;
   if (param_5 == 1000) {
     if (mField13c == param_2) {
@@ -3969,7 +3976,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
         scale = ((float (__thiscall*)(void*))VT(mpPosse)[0xc8 / 4])(mpPosse);
 
     AnimOut out;
-    FUN_007f81d0(&out, mpStateRootWindow, scale, FUN_00805080(), *(float*)0x1480574, 0);
+    FUN_007f81d0(&out, mpStateRootWindow, scale, SPUIHelpers::GetElapsedSeconds(), *(float*)0x1480574, 0);
     ((cSPUIAnimator_s00e2_7310*)mpPosse->mpAnimator)->AddAnimation(&out, mpStateRootWindow, 0x4f7b5dd);
 
     if (((u8 (__thiscall*)(void*))VT(this)[0xb0 / 4])(this) != 0)
@@ -3988,7 +3995,7 @@ void cSPUIPosseItem_s00e2_7310::SetStateWithoutNotification(u32 state)
                     scale2 = ((float (__thiscall*)(void*))VT(mpPosse)[0xc8 / 4])(mpPosse);
 
                 AnimOut out2;
-                FUN_007f81d0(&out2, w, scale2, FUN_00805080() + 0.075f, *(float*)0x1480574, 0);
+                FUN_007f81d0(&out2, w, scale2, SPUIHelpers::GetElapsedSeconds() + 0.075f, *(float*)0x1480574, 0);
                 ((cSPUIAnimator_s00e2_7310*)mpPosse->mpAnimator)->AddAnimation(&out2, w, 0x4f7c3d1);
                 if (out2.mpRef != 0)
                     ReleaseI(out2.mpRef);
@@ -4261,7 +4268,7 @@ u8 cSPUIPosseItemTribeBaby::init(cSPUIPosse_s00e2_7310* posse)
         void* r = sys != 0 ? ((void* (__thiscall*)(void*))VT(sys)[0x20 / 4])(sys) : 0;
 
         FUN_00435ed0(*(u32*)g_16ac2c8, r);
-        mBlinkerStart = FUN_00805080();
+        mBlinkerStart = SPUIHelpers::GetElapsedSeconds();
         return 1;
     }
     return 0;

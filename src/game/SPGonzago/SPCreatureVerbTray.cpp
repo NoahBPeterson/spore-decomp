@@ -4,18 +4,27 @@
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
+<<<<<<< HEAD
 void SelectAbility(int);  // 0x00d48b00
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
 void* FUN_00d1e830(int);  // 0x00d1e830
 void* FUN_00d1e610();  // 0x00d1e610
+=======
+float F_d200a0(int);  // 0x00d200a0
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+void* FUN_00d1e610();  // 0x00d1e610
+void* FUN_00d1e830(int);  // 0x00d1e830
+unsigned int F_d1fb30(unsigned int);  // 0x00d1fb30
+int GetRecorderState();  // 0x00435e90
+void SelectAbility(int);  // 0x00d48b00
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+>>>>>>> origin/main
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* SP_GetCurrentGameMode(void);               // 0x00b5b800
 extern "C" int   FUN_00d2e490(void);                        // 0x00d2e490
 extern "C" int   FUN_00d1f650(void* p, int a);              // 0x00d1f650
-extern "C" int   FUN_00d1fb30(int a);                       // 0x00d1fb30
-extern "C" float ScoreAbilityRange(int idx);                // 0x00d200a0
 extern "C" void* GetImageFromLayout(void* img);             // 0x00458de0
 extern "C" char sGetButtonCategoryFromButtonID(int button, int* pCat, int* pIdx); // 0x00d48bc0
 extern "C" void FUN_00d2e4a0(int a, int b);                 // 0x00d2e4a0 SetCreatureDisplayMode
@@ -107,7 +116,6 @@ extern "C" HashThing* FUN_0067cac0(unsigned hash);          // 0x0067cac0
 typedef unsigned char      u8;
 typedef int                i32;
 void* __cdecl GetLocaleManager();                              // 0x0067de40
-u8    __cdecl Locale_IsFrench(void* node, const wchar_t* tag);   // 0x006ab760
 extern const wchar_t g_1403c98[];                              // 0x01403c98 L"fr-fr"
 struct Loc_s00d49b60 {
     virtual void* v00();
@@ -445,7 +453,7 @@ int FUN_00d49270(int param_1)
         if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
             param_1 -= n;
             if (param_1 < 6) {
-                return FUN_00d1fb30(param_1);
+                return F_d1fb30(param_1);
             }
         }
     }
@@ -554,7 +562,7 @@ float FUN_00d49560(int idx)
             }
         }
         if (SP_GetCurrentGameMode() == (void*)0x1654c02) {
-            return ScoreAbilityRange(idx);
+            return F_d200a0(idx);
         }
     }
     return 0.0f;
@@ -757,7 +765,7 @@ void FUN_00d49b60(unsigned int nWinProc) {
 // @ 0x00d49ee0
 extern "C" i32 __cdecl LocalizeButtonId(cButtonRec* rec)
 {
-    if (Locale_IsFrench(((Loc_s00d49b60*)GetLocaleManager())->FUN_slot14(), g_1403c98)
+    if (FUN_006ab760(((Loc_s00d49b60*)GetLocaleManager())->FUN_slot14(), g_1403c98)
         && rec->mField38 == 0x5a)
         return 0x57;
     return rec->mField38;
@@ -769,7 +777,7 @@ extern "C" i32* __cdecl PickButtonField(cButtonRec2* rec, char* base)
     switch (rec->mField0c) {
     case 2:
     case 3:
-        return (Locale_IsFrench(((Loc_s00d49b60*)GetLocaleManager())->FUN_slot14(), g_1403c98)
+        return (FUN_006ab760(((Loc_s00d49b60*)GetLocaleManager())->FUN_slot14(), g_1403c98)
                 && rec->mField38 == 0x5a)
                    ? (i32*)0x57 : (i32*)rec->mField38;
     case 4:

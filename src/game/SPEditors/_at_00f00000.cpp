@@ -21,7 +21,11 @@ extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
+<<<<<<< HEAD
 extern "C" void  __cdecl FUN_00efe260();               // 0x00efe260 ScenarioTutorials_SetSelectedObject
+=======
+extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
+>>>>>>> origin/main
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
@@ -43,6 +47,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+<<<<<<< HEAD
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace EA { namespace Messaging { class Server; } }
@@ -52,7 +57,11 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cGameInputManager; }
 namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
 void* f_00eec0d0(void*);  // 0x00eec0d0
+=======
+>>>>>>> origin/main
 char FUN_00809db0(void*, void const*);  // 0x00809db0
+void FUN_00efe260();  // 0x00efe260
+void* f_00eec0d0(void*);  // 0x00eec0d0
 void UpdateMouseFocus(int);  // 0x00804f50
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -70,7 +79,11 @@ extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void  __cdecl FUN_00efd970(void*);          // 0x00efd970
+<<<<<<< HEAD
 extern "C" void  __cdecl FUN_00efe260();               // 0x00efe260 ScenarioTutorials_SetSelectedObject
+=======
+extern "C" void* __cdecl FUN_00b3d250();               // 0x00b3d250 SP::GameInputManager
+>>>>>>> origin/main
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0

@@ -42,13 +42,20 @@ using SP::cSPEditorBudget;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
+<<<<<<< HEAD
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
+=======
+>>>>>>> origin/main
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
-float FUN_00bcde40(unsigned int);  // 0x00bcde40
-bool FUN_00b673c0(void*);  // 0x00b673c0
+unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
+int WeaponClassFromHash(unsigned int);  // 0x00c9ed00
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 float FUN_00bcde70(unsigned int);  // 0x00bcde70
+float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
+bool FUN_00b673c0(void*);  // 0x00b673c0
+float FUN_00bcde40(unsigned int);  // 0x00bcde40
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -2292,7 +2299,6 @@ namespace SP {
 uint32_t SPIDFromName(const char* name);                 // 0x00571cf0
 }
 namespace SP {
-float GetPropertyT_float(uint32_t listID, uint32_t groupID, uint32_t propID, float defaultValue);  // 0x00bcea30
 }
 namespace SP {
 Vector3_s00d1_0840 normalized_safe(const Vector3_s00d1_0840& v);               // 0x00449c20
@@ -3150,7 +3156,6 @@ namespace SP {
 uint32_t GetModelType(cSPPaletteItem_s00d1_30d0* pItem);     // 0x00d0a6e0
 }
 namespace SP {
-uint32_t GetEditorConfigFromModelType(uint32_t modelType); // 0x00432f10
 }
 namespace SP {
 cGameNounManager_s00d1_30d0* NounManager_s00d1_30d0();                  // 0x00b3d300
@@ -3482,7 +3487,6 @@ struct C103 {
 // ---- items of slice s00d0def0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00d08ec0(void* p);                       // 0x00D08EC0
 extern "C" int   FUN_00d08ee0(void* p);                       // 0x00D08EE0
-extern "C" int   WeaponClassFromHash(uint32_t hash);          // 0x00C9ED00
 namespace SP {
 class cPaletteItem {
 public:
@@ -6766,7 +6770,7 @@ bool cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMe
             {
                 mpSwapObject = pNewSwap;
                 mLastSwapPointIndex = mCurrentSnapPointIndex;
-                float lift = GetPropertyT_float(SPIDFromName("CommunityEditor"), 0, SPIDFromName("DisplacementLiftFactor"), 1.2f);
+                float lift = FUN_00bcea30(SPIDFromName("CommunityEditor"), 0, SPIDFromName("DisplacementLiftFactor"), 1.2f);
                 const BoundingBox& extents = mpManipulatedObject->GetLocalExtents();
                 float height = extents.upper.z - extents.lower.z;
                 Vector3_s00d1_0840 offset = Vector3_Normalize(mpSwapObject->GetPosition()) * height * lift;
@@ -7718,7 +7722,7 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
             if (pShop->mMode == 1)
                 key = *GetKeyForModelType(modelType);
             mRecentlyEditedModelType = modelType;
-            uint32_t config = GetEditorConfigFromModelType(modelType);
+            uint32_t config = SP::Editor::GetConfigFromModelType(modelType);
             cTerrainSphere_s00d1_30d0* pSphere = NounManager_s00d1_30d0()->GetCurrentTerrainSphere();
 
             eastl::intrusive_ptr_s00d1_30d0<Editor::cEditorLaunchData_s00d1_30d0> pLaunchData(

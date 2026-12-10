@@ -7,11 +7,11 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "EA/Messaging/HandlerHelpers.h"
+float f010307a0(void*, unsigned int, unsigned int);  // 0x010307a0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
 extern "C" void* __stdcall FUN_00b3d2a0(void* a);                  // 0x00b3d2a0 SP::StarManager
-extern "C" float __cdecl FUN_010307a0(void* p, int a, int b);      // 0x010307a0
 static const float gMillisecondsPerSecond = 1000.0f;     // 0x013ec5b4 1000.0f
 static const float gSecondsPerTick = 0.01f;            // 0x013eb960 0.01f
 #pragma intrinsic(_ReadWriteBarrier)
@@ -308,7 +308,7 @@ int __thiscall cSpaceTuning::FUN_010407d0(void* param)
 {
     void* star = FUN_00b3d2a0(param);
     void* host = ((tHost*)star)->FUN_00baf700();
-    float travelTime = FUN_010307a0(host, kStarPropTravelTimeLow, kStarPropTravelTimeHigh);
+    float travelTime = f010307a0(host, kStarPropTravelTimeLow, kStarPropTravelTimeHigh);
     float scaled = (float)m94 * travelTime;
     return (int)(scaled * gSecondsPerTick) * kTravelTimePercentScale;
 }

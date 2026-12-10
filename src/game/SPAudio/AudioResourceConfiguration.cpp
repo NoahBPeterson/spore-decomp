@@ -26,6 +26,8 @@
 #include <stddef.h>
 #include <string.h>
 namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool WriteString(::EA::IO::IStream*, char const*, int, int); } }  // 0x0093abd0
 
 typedef eastl::pair<unsigned int, EA::Variant> PropertyEntry;
@@ -41,7 +43,6 @@ struct VariantConstructor {
     bool Construct(unsigned short type, unsigned short flags, const void* data, uint32_t size, uint32_t count);   // 0x0093dd80
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
-bool ReadUint16Stream(EA::IO::IStream* reader, uint16_t* out, int count, int flag);                      // 0x0093a700
 bool ReadInt32Stream(EA::IO::IStream* reader, void* out, int count, int flag);                           // 0x0093a780
 bool ReadBoolStream(EA::IO::IStream* reader, void* dst);                                                 // 0x0093ac80
 bool ReadByteStream(EA::IO::IStream* reader, void* dst);                                                 // 0x00593840
@@ -1249,8 +1250,8 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
     if (v.mTypeId != 0) {
         v = kEmptyVariant;
     }
-    if (!ReadUint16Stream(reader, &v.mTypeId, 1, 0) ||
-        !ReadUint16Stream(reader, &v.mFlags, 1, 0)) {
+    if (!EA::IO::ReadUint16(reader, &v.mTypeId, 1, 0) ||
+        !EA::IO::ReadUint16(reader, &v.mFlags, 1, 0)) {
         ok = false;
     } else {
         ok = true;

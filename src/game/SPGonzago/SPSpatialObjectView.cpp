@@ -39,6 +39,7 @@ namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;

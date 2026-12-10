@@ -53,6 +53,7 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
+<<<<<<< HEAD
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace EA { namespace Swarm { class cIEffectsManager; } }
@@ -62,7 +63,16 @@ namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 namespace SP { class cICheatManager; }
 namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 char FUN_00e00ac0_impl();  // 0x00e00ac0
+=======
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
+bool ShowSettingsWindow(int);  // 0x006035d0
+void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
+>>>>>>> origin/main
 char FUN_00809db0(void*, void const*);  // 0x00809db0
+namespace EA { namespace UTFWin { class Image; } }
+::EA::UTFWin::Image* GetImageFromTexture(int, int, int, int);  // 0x008060d0
+int __stdcall _E366(int);  // 0x00f3b2c0
+char FUN_00e00ac0_impl();  // 0x00e00ac0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
@@ -96,7 +106,6 @@ struct cXHTMLFrameSet {
   bool HandleFormSubmit(void* win, void* form);                              // 0x009978b0
   void FUN_00997140();
 };
-float GetElapsedSeconds_f(); // 0x00805080 (SetMode uses the float ABI; older stubs keep their void* cast)
 void SetWindowImage(void* w, uint32_t* key, int flags);
 void* FUN_0067de40();                                  // 0x0067de40
 void MessageServer_Unsub(void* h, uint32_t id, int y); // 0x0067dcc0 (equiv t2)
@@ -898,7 +907,6 @@ struct FilterDB {
     FilterRec* mpFilterEnd;        // +0xb8
 };
 FilterDB* __cdecl GetFilterDB();   // 0x0067cb30
-void* __cdecl GetImageFromTexture(int a, int b, int c, int d);   // 0x008060d0
 struct Cons {                      // SP::FunctionalMatch::Constraint, 0x24 bytes
     uint32_t mParameter, mType;
     int mMin, mMax;
@@ -1176,9 +1184,7 @@ cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
 cAudioSystem*   __cdecl GetSystemAT();               // 0x00a206f0
 int             __cdecl GetRecorderState();          // 0x00435e90
 int             __cdecl GetCurrentGameMode();        // 0x00b5b800
-void            __cdecl ShowSettingsWindow(int mode);          // 0x006035d0
 void            __cdecl ShowContextSensitiveSporeGuide();      // 0x00e02200
-int             __stdcall HintForState(int state);   // 0x00f3b2c0 ($E366)
 struct cVerbIconTray {
 virtual void v0();
 virtual void v1();
@@ -1681,14 +1687,19 @@ struct S_5508a0 {
     unsigned long long f();   // 0x005508a0
 };
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
-void  __cdecl SP_ShowContextSensitiveSporepedia(void*);        // 0xe02040
+void* __cdecl SP_CheatManager(void);                           // 0x67de20
 cObstacleManager* __cdecl FUN_00b3d3c0(void);
+void* __cdecl FUN_00b3d310(void);
 void  __cdecl FUN_00efc8c0(int);
 void* __cdecl FUN_00957f30(void);   // UTFWin::GetManager
 void* __cdecl FUN_009512c0(void);
 void* __cdecl FUN_009512d0(int, int, const char*, void*);
 void  __cdecl FUN_008085d0(void*, void*, int, int, int);
 void UpdateMouseFocus(int v);  // 0x00804f50
+<<<<<<< HEAD
+=======
+void* __cdecl SP_EffectsManager(void);                          // 0x67ddd0
+>>>>>>> origin/main
 void* __cdecl SP_WindowManager(void);                           // 0x67caa0
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {
@@ -1778,6 +1789,7 @@ char __cdecl FUN_00ed48a0(void* a, int* c);  // 0x00ed48a0 (stays in the slice: 
 // ---- items of slice s00ed57e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* __cdecl FUN_0067cae0();                     // 0x0067cae0
 extern void* __cdecl FUN_0059c190(void*, void*);         // 0x0059c190  Matrix3FromQuaternion
+extern void* __cdecl PlanetModel();                      // 0x00b3d350  SP::PlanetModel
 extern const char kUITagAlloc[];                 // 0x013f6b3c  "UI"
 extern const char kComplexityWorldName[];        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
 extern const char kComplexityTerraName[];        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
@@ -2193,7 +2205,6 @@ struct cSPUILayout_s00ed_6720 {
     bool     IsVisible();                            // 0x00810070
     IWindow_s00ed_6720* FindWindowByID(uint32_t id, bool b);    // 0x008105b0
 };
-void __cdecl UI_CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
@@ -2353,7 +2364,7 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
     mpEmptyWin->SetFlag(1, false);
     mpButtonWin->SetFlag(1, false);
   } else if (mode == kModeFlash) {
-    mfBlinkStart = GetElapsedSeconds_f();
+    mfBlinkStart = SPUIHelpers::GetElapsedSeconds();
     mpAssetWin->SetFlag(1, true);
     mpBackdropWin->SetFlag(1, true);
     mpGlowWin->SetFlag(1, true);
@@ -2386,7 +2397,7 @@ void SP::cSPUIFeedEditAssetView::SetMode(SP::cSPUIFeedEditAssetView::Mode mode)
 bool SP::cSPUIFeedEditAssetView::OnTick(EA::UTFWin::IWindow* win)
 {
   if (win == mpRootWin && mnMode == kModeFlash && 0.0f < mfBlinkStart) {
-    if (0.35f < GetElapsedSeconds_f() - mfBlinkStart) {
+    if (0.35f < SPUIHelpers::GetElapsedSeconds() - mfBlinkStart) {
       SetMode(kModeNormal);
       if (mpRootWin && mTickMask) {
         mTickMask = 0;
@@ -3915,7 +3926,7 @@ void FUN_00ed4930(void)
     char* g = g_16c7aa4_s00ed_4730;
     ((S_ef72c0*)*(int*)(g + 0xd4))->f();
     ((S_644b10*)buf)->f();
-    SP_ShowContextSensitiveSporepedia(buf);
+    ShowContextSensitiveSporepedia(buf);
     ((S_644b60*)buf)->f();
 }
 
@@ -4022,13 +4033,13 @@ void Obj4b70::f()
         *(int*)(s + 0x58) = 0;
         return;
     case 7:
-        ((Cheat_ed4b70*)SP::CheatManager())->Execute("quit");
+        ((Cheat_ed4b70*)SP_CheatManager())->Execute("quit");
         *(int*)(s + 0x58) = 0;
         return;
     case 4: {
         ((Ctl_ed4b70*)FUN_00b3d3c0())->FUN_00b781d0();
-        ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b5a390();
-        ((Ctl_ed4b70*)SP::GonzagoPhysics())->FUN_00b515e0();
+        ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b5a390();
+        ((Ctl_ed4b70*)FUN_00b3d310())->FUN_00b515e0();
         FUN_00b3d3c0()->Destroy();
         FUN_00efc8c0(0);
         (*(Ctl_ed4b70**)(g_16c7aa4_s00ed_4730 + 0x78))->FUN_00f190a0();
@@ -4339,7 +4350,7 @@ bool Obj5330::f(int a)
         }
     }
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x6ca35b3bu, 0, fx)) {
             if (FUN_00e00ac0_impl())
@@ -4365,7 +4376,7 @@ void Obj5400::f(int a)
         }
     }
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0xf08ce134u, 0, fx)) {
             int v = a;
@@ -4381,14 +4392,14 @@ void Obj54b0::f(int a)
 {
     IEffect_ed5400** fx = (IEffect_ed5400**)((char*)this + 0x88);
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x54248876u, 0, fx))
             (*fx)->Start(0);
     }
     fx = (IEffect_ed5400**)((char*)this + 0x8c);
     if (*fx == 0) {
-        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP::EffectsManager();
+        IEffectsMgr_ed5400* em = (IEffectsMgr_ed5400*)SP_EffectsManager();
         Reset_ed5400(fx);
         if (em->CreateEffect(0x14785c1u, 0, fx))
             (*fx)->Start(0);
@@ -4696,7 +4707,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
         orient = *q;
 
-        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
+        void* r = ((ObjV*)PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
         local.mPosX = pos.x;
@@ -4708,7 +4719,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mFlags = 4;
         local.mCount = 1;
 
-        void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
+        void* qo = ((ObjV*)PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
         FUN_0059c190(&mat, qo);
@@ -4735,7 +4746,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         XV4* q = (XV4*)((FnP0)(*(void***)src)[0x30 / 4])(src);
         orient = *q;
 
-        void* r = ((ObjV*)SP::PlanetModel())->FUN_00b81630(&dirOut, &pos);
+        void* r = ((ObjV*)PlanetModel())->FUN_00b81630(&dirOut, &pos);
         pos = *(XV3*)r;
 
         local.mPosX = pos.x;
@@ -4747,7 +4758,7 @@ void __fastcall FUN_00ed59e0(void* self_, int dummy, u32 mode)
         local.mFlags = 4;
         local.mCount = 1;
 
-        void* qo = ((ObjV*)SP::PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
+        void* qo = ((ObjV*)PlanetModel())->FUN_00b7f1f0(&dirOut, &pos, &orient);
 
         XMat33 mat;
         FUN_0059c190(&mat, qo);
@@ -5341,7 +5352,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
             return false;
         }
         void* where = (p != 0) ? (char*)p + 0xc : 0;
-        UI_CalloutMessageBox(where, &g_15ac184);
+        FUN_00809db0(where, &g_15ac184);
         mCalloutKey = g_15ac184.a;
         return false;
     }
@@ -5599,7 +5610,7 @@ void Panel::FUN_00ed76e0(int mode)
     }
 
     key.a = 0; key.b = 0; key.c = 0;
-    int hint = HintForState(mode);
+    int hint = _E366(mode);
     switch (sel)
     {
     case 3:
@@ -5668,7 +5679,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             else               key = g_15ac250;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(*out);
+            int hint = _E366(*out);
             key = g_15ac25c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
@@ -5694,7 +5705,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             else               key = g_15ac250;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(*out);
+            int hint = _E366(*out);
             key = g_15ac25c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;
@@ -5721,7 +5732,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
             else               key = g_15ac220;
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(*out);
+            int hint = _E366(*out);
             key = g_15ac22c;
             if (!sim->f3b920()) { p->ShowCallout(); return false; }
             if (key.a == 0) return false;

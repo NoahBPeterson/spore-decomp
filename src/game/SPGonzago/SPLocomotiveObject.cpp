@@ -30,6 +30,7 @@ namespace SP { class cGonzagoPhysics; }
 namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { class IStream; } }
 using SP::cCity;
 
 // ---- items of slice s00c432e0 begin (TODO(rewrite): local stubs, replace by canonical classes)

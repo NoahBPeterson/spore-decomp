@@ -32,6 +32,7 @@ using SP::cSPSpaceToolData;
 #include "rw/math/fpu/VectorTemplates.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 

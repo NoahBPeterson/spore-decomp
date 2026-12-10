@@ -33,8 +33,12 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
+<<<<<<< HEAD
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
+=======
+void FUN_006b8f40(void*);  // 0x006b8f40
+>>>>>>> origin/main
 
 void* operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);  // 0x00f473a0
 
@@ -163,7 +167,6 @@ IAuthManager* AuthManager();  // 0x00607a60
 SP::cPollinator* GetPollinator();  // 0x0067cb30
 void TrimLeadingWhitespace(PollenString16* str);   // 0x00554170
 void TrimTrailingWhitespace(PollenString16* str);  // 0x005541e0
-void NormalizeTagText(PollenString16* str);        // 0x006b8f40
 void* AllocateMetadataMemory(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00926020
 
 struct LocalizedMetadataExtra {
@@ -1407,7 +1410,7 @@ bool SP::Pollen::PollinatorAssetMetadata::ParseTagString(const wchar_t* tagText)
                     PollenString16 tag(cursor, comma);
                     tag.TrimLeadingWhitespace();
                     tag.TrimTrailingWhitespace();
-                    NormalizeTagText(&tag);
+                    FUN_006b8f40(&tag);
                     if (!tag.empty())
                         mTagList.push_back(tag);
                     ScratchSlots<10>();

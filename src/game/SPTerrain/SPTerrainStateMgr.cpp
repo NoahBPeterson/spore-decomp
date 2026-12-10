@@ -19,6 +19,7 @@
 #pragma intrinsic(sqrt)
 #include <string.h>
 #include "sse_helpers.h"
+float TerraStrengthPick(float, float, float);  // 0x00fc2300
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
@@ -311,7 +312,6 @@ cTerrainEditor* TerrainEditor();                              // 0x00f48a70
 IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
 IEffectsRenderer* EffectsRenderer();                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
-float __cdecl CalculateLiquidLevel(float, float, float);      // 0x00fc2300
 }  // namespace SP
 
 bool __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
@@ -1134,7 +1134,7 @@ void TerrainStateMgrLayout::SetTerraformValues(float a, float b, bool c)
     if (fabsf(mStateParms.mPlanetaryParms.mTerraformScore - r) > 0.001f)
         mStateParms.mPlanetaryParms.mTerraformScore = r;
     if (c)
-        ApplyHeightRatio(SP::CalculateLiquidLevel(ca, cb, mInitialWaterScore));
+        ApplyHeightRatio(TerraStrengthPick(ca, cb, mInitialWaterScore));
     mHasTerraformValues = 1;
 }
 
@@ -1146,7 +1146,7 @@ void TerrainStateMgrLayout::RefreshTerraformValues()
     float r = SP::CalculateTerraformScore(a01, t);
     if (fabsf(mStateParms.mPlanetaryParms.mTerraformScore - r) > 0.001f)
         mStateParms.mPlanetaryParms.mTerraformScore = r;
-    float q = RatioToHeight(SP::CalculateLiquidLevel(a01, t, mInitialWaterScore));
+    float q = RatioToHeight(TerraStrengthPick(a01, t, mInitialWaterScore));
     mStateParms.mPlanetaryParms.mWaterHeight = q;
     mpMapSet->SetWaterHeight(q * 2.0f - 1.0f);
     mHasTerraformValues = 1;

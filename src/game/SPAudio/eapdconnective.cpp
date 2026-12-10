@@ -7,14 +7,18 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <intrin.h>
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-void pd_send_float(::EA::Audio::Eapd::t_symbol, float);  // 0x00a67230
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_inlet* floatinlet_new(::EA::Audio::Eapd::t_object*, float*); } } }  // 0x00a49a00
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+void pd_send_float(::EA::Audio::Eapd::t_symbol, float);  // 0x00a67230
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 #pragma intrinsic(_ReadWriteBarrier)
 
 namespace EA {

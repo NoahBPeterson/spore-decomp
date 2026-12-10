@@ -15,6 +15,7 @@
 extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
+<<<<<<< HEAD
 namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace EA { namespace Swarm { class cIEffectsManager; } }
@@ -29,9 +30,20 @@ namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+=======
+void FUN_00efe510(float);  // 0x00efe510
+>>>>>>> origin/main
 int FUN_00efcd90();  // 0x00efcd90
+void LogEvent_3475365(unsigned int);  // 0x006572b0
+void FUN_00efc860();  // 0x00efc860
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+void FUN_00efe4a0(int);  // 0x00efe4a0
+void FUN_00efe310(int);  // 0x00efe310
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void FUN_00efc890();  // 0x00efc890
+int __stdcall _E366(int);  // 0x00f3b2c0
 void SetGlobalProperty(int, float);  // 0x005ca880
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
@@ -746,7 +758,6 @@ struct cGlobals {
 extern cGlobals* g_16c7aa4_s00ed_74f0;                          // 0x016c7aa4
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
-int             __stdcall HintForState(int state);   // 0x00f3b2c0 ($E366)
 struct cVerbIconTray {
 virtual void v0();
 virtual void v1();
@@ -949,17 +960,11 @@ struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
-extern "C" bool  IsModifierKeyDown(int);              // 0x008d2fb0
 int HasActiveModalWindow();  // 0x00809970
-extern "C" void  ScenarioTutorials_ReleaseInput();    // 0x00efc860
-extern "C" void  ScenarioTutorials_CaptureInput();    // 0x00efc890
 extern "C" void* GetRecorderState();                  // 0x00435e90
 extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
 extern "C" void  FUN_00f03ff0(int, void*, int);       // 0x00f03ff0
 extern "C" void  FUN_00f01e60(void*);                 // 0x00f01e60
-extern "C" void  ScenarioTutorials_TickStopwatch(int);// 0x00efe310
-extern "C" void  ScenarioTutorials_SetTargetVisible(int); // 0x00efe4a0
-extern "C" void  ScenarioTutorials_ToggleTarget(float);// 0x00efe510
 extern "C" void  FUN_00e09bf0(void*);                 // 0x00e09bf0
 extern "C" void* GetRefCounted18(void*);              // 0x00eebf80
 extern "C" void  cUIBanningContent_ShowConfirmationDialog(int); // 0x00dd1aa0
@@ -2404,7 +2409,7 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
             }
         } else {
             key.a = 0; key.b = 0; key.c = 0;
-            int hint = HintForState(out);
+            int hint = _E366(out);
             key = g_15ac1fc;
             if (!sim->f3b920()) {
                 ShowCallout();
@@ -3059,9 +3064,7 @@ struct AudioSystem14 { virtual void v0(); virtual void v1(); virtual void v2(); 
 extern "C" ResourceMan* GetResourceManager();                                              // 0x008de1a0
 extern bool __cdecl GetPropertyAsUint32_14(TriggerPropList14* p, uint32_t id, uint32_t* out);   // 0x004af210
 extern bool __cdecl GetFloatProperty_14(TriggerPropList14* p, uint32_t id, float* out);          // 0x0040cf10
-extern void __cdecl RecordEvent4_14(uint32_t state, uint32_t id, float value, uint32_t arg);   // 0x00435f40
 extern void __cdecl LogEvent_3475331_14(uint32_t id, uint32_t state, float* position);          // 0x00657240
-extern void __cdecl LogEvent_3475365_14(uint32_t state);                                        // 0x006572b0
 extern AudioSystem14* __cdecl AudioSystem_14();                                                 // 0x0067cb00
 
 // @ 0x00ed9f10
@@ -3092,14 +3095,14 @@ void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
         const float* pos = AudioSystem_14()->GetListener()->GetPosition(0);
         float listener[3] = { pos[0], pos[1], pos[2] };
         LogEvent_3475331_14(eventId, mCursorState6c, listener);
-        RecordEvent4_14(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
-        RecordEvent4_14(mCursorState6c, 0xba134192, 0.0f, 0);
+        RecordEvent4(mCursorState6c, 0x12d2a4d4, 0.0f, 0);
+        RecordEvent4(mCursorState6c, 0xba134192, 0.0f, 0);
         if (bHasPosition) {
-            RecordEvent4_14(mCursorState6c, 0x66ef9aba, x, 0);
-            RecordEvent4_14(mCursorState6c, 0xe4dd1818, y, 0);
-            RecordEvent4_14(mCursorState6c, 0x0cd928a9, z, 0);
+            RecordEvent4(mCursorState6c, 0x66ef9aba, x, 0);
+            RecordEvent4(mCursorState6c, 0xe4dd1818, y, 0);
+            RecordEvent4(mCursorState6c, 0x0cd928a9, z, 0);
         }
-        LogEvent_3475365_14(mCursorState6c);
+        LogEvent_3475365(mCursorState6c);
     }
     props->Release();
 }
@@ -3155,7 +3158,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     if ((g_bEditorMode == 0) || (((FnB)(*(void***)g)[0x38 / 4])(g))) {
         allow = false;
     } else {
-        if (IsModifierKeyDown(1000) || IsModifierKeyDown(0x3ea) || IsModifierKeyDown(0x3e9)) {
+        if (IsMouseButtonDown(1000) || IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
             allow = false;
         } else {
             void** app = (void**)SP::App();
@@ -3206,7 +3209,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0x24ce123:
         if (g_pStrategy == (char*)&g_15ad328)
-            ScenarioTutorials_ReleaseInput();
+            FUN_00efc860();
         return true;
     case 0x24ce124:
         if ((HasActiveModalWindow() == 0) && (g_pStrategy == (char*)&g_15ad328))
@@ -3214,7 +3217,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0x411e1e8d:
         if ((HasActiveModalWindow() == 0) && (g_pStrategy == (char*)&g_15ad328))
-            ScenarioTutorials_CaptureInput();
+            FUN_00efc890();
         return true;
     case 0x7561116:
         return true;
@@ -3288,12 +3291,12 @@ int InputStrategy::FUN_00eda6f0(uint32_t msg, void* data)
     void* esi = ((FnPI)(*(void***)q2)[0x1c / 4])(q2, 0);
 
     switch (msg) {
-    case 0x25db76a: ScenarioTutorials_ToggleTarget(f10); return 1;
+    case 0x25db76a: FUN_00efe510(f10); return 1;
     case 0x25db76b:
         if (ebp == 6) { FUN_00f01e60((void*)v17f); return 1; }
-        ScenarioTutorials_TickStopwatch(ebp == 4);
+        FUN_00efe310(ebp == 4);
         return 1;
-    case 0x25db76c: ScenarioTutorials_SetTargetVisible(ebp == 4); return 1;
+    case 0x25db76c: FUN_00efe4a0(ebp == 4); return 1;
     case 0x62663dc: FUN_00e09bf0((void*)v17f); return 1;
     case 0x7438ac6: ((FnII)(*(void***)self)[0x14 / 4])(self, ebp, v17f); return 1;
     case 0x7438ac7: {

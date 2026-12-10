@@ -11,6 +11,10 @@
 #include <new>
 #include <stdarg.h>
 namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint64(::EA::IO::IStream*, unsigned __int64 const*, unsigned int, int); } }  // 0x0093ab10
+namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadUint64(::EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
@@ -26,10 +30,8 @@ extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        /
 extern "C" int  io_ReadInt32(EA::IO::IStream* s, void* dst, int count, int flags);          // 0x93a780
 extern "C" int  io_ReadUint16(EA::IO::IStream* s, void* dst, int count, int flags);         // 0x93a700
 extern "C" int  io_ReadBool(EA::IO::IStream* s, void* dst);                                 // 0x93ac80
-extern "C" int  io_ReadBytes(EA::IO::IStream* s, void* dst, int count);                     // 0x93a6c0
 extern "C" int  io_WriteUint32(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93aa70
 extern "C" int  io_WriteUint16(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93a9d0
-extern "C" int  io_WriteUInt64(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93ab10
 void StackAllocCallback();                                                                  // 0x925bf0
 void StackFreeCallback();                                                                   // 0x925c20
 
@@ -613,7 +615,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
 {
     EA::Allocator::StackAllocator* alloc = &ctx->mAllocator;
     unsigned char type = 0;
-    io_ReadBytes(pStream, &type, 1);
+    EA::IO::ReadBytes(pStream, &type, 1);
     if (type == 0)
         return false;
 
@@ -801,7 +803,7 @@ bool EA::XML::WriteTokenList(EA::IO::IStream* pStream, TokenNode* p, unsigned fl
         }
     } else if ((unsigned short)marker == 0x5450) {
         unsigned long long v = (unsigned long long)(size_t)p;
-        io_WriteUInt64(pStream, &v, 1, 0);
+        EA::IO::WriteUint64(pStream, &v, 1, 0);
     }
     return pStream->GetState() == 0;
 }

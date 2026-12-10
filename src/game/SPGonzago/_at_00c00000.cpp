@@ -11,6 +11,7 @@
 #include "rw/math/vpu/Quaternion.h"
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+<<<<<<< HEAD
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cGameTimeManager; }
@@ -20,8 +21,11 @@ namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 void* GetTableValue(void*);  // 0x00b532b0
+=======
+>>>>>>> origin/main
 bool FUN_00c0be70(int);  // 0x00c0be70
 bool FUN_00c0bea0(int);  // 0x00c0bea0
+void* GetTableValue(void*);  // 0x00b532b0
 void NoOp();  // 0x00c2e4e0
 using rw::math::vpu::Quaternion;
 

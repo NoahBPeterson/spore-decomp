@@ -27,11 +27,17 @@
 using EA::COM::IRefCount;
 using SP::cTribe;
 #include "EA/Text/GlyphLayoutInfo.h"
+<<<<<<< HEAD
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void SetGlobalProperty(int, float);  // 0x005ca880
+=======
+void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
+void SetGlobalProperty(int, float);  // 0x005ca880
+void FUN_00d9aa20(void*);  // 0x00d9aa20
+>>>>>>> origin/main
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
@@ -256,6 +262,7 @@ struct SocialProposeBlock {
 
     int RewardPlayer(Creature* c, uint param);           // 0x00d9bc70 (ret 8)
 };
+void*  SP_NounManager();                                  // 0x00b3d300
 void*  SP_GetCurrentGameMode();                           // 0x00b5b800 (returns &DAT_01654c10)
 void*  EA_Audio_GetSystemAT();                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
@@ -277,6 +284,7 @@ struct OriginCompare {
 // ---- items of slice s00d9af60 end
 
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_00b3d300();                       // SP::NounManager
 extern "C" void* __cdecl FUN_00b5b800();                       // SP::GetCurrentGameMode
 extern "C" int   __cdecl FUN_00d99470(void* p);
 extern "C" float __cdecl FUN_00d99ac0(void* a, void* b, int c);
@@ -652,7 +660,6 @@ virtual void v9c();
 void   F4797a0(void* self, void* a, void* b, void* c, const void* d); // 0x004797a0
 void   Fabced0(void* a, void* b, void* c);                      // 0x00abced0 copy_backward
 void   Fa177f0(void* a, void* b, const void* c);                // 0x00a177f0 fill
-void   F6a4100(void* a, int n, const void* v);                  // 0x006a4100 CopyVec12
 void*  F7ec550(void* a, void* b, void* c);                      // 0x007ec550 find
 void Fd9d9a0(void* first, int hole, int len, int extra, int a, int b, int c, int d,
              int e, int f, int g, int h, CompareFn cmp);    // 0x00d9d9a0
@@ -1320,6 +1327,10 @@ virtual void v11();
 struct cGameNounManager_s00da_5900 {
     cTribe* GetPlayerTribe();                      // 0x00bfc5f0 (reads +0x70)
 };
+<<<<<<< HEAD
+=======
+cGameNounManager_s00da_5900* NounManager();                   // returns FUN_00b3d300()
+>>>>>>> origin/main
 struct cSocialBand_s00da_5900 {
     cSocialBand_s00da_5900();
     cSocialBand_s00da_5900(const cSocialBand_s00da_5900&);
@@ -1503,7 +1514,6 @@ struct Effect {                                      // object embedded at +0x17
     void Init(const Vec3* pos, float f, const Vec3* dir, float g);   // 0x00af9cf0 (thiscall, ret 0x10)
     void SetMode(int mode, float v);                                 // 0x00afef10 (thiscall, ret 8)
 };
-void __cdecl EffectStart(Effect* e);                 // 0x00d9aa20 (cdecl)
 struct MarkerRef : IRef {
     void Reset();                                    // 0x00e31550 (thiscall)
     void SetMode(int mode);                          // 0x00e311b0 (thiscall, ret 4)
@@ -2395,9 +2405,9 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
     } else {
         target = 0;
     }
-    TerrainSphere* sphere = ((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere();
+    TerrainSphere* sphere = ((NounManager_s00da_3b90*)SP_NounManager())->GetCurrentTerrainSphere();
     ((NounManager_s00da_c77bf0*)sphere)->AddFlag(0x34220e8e);
-    void* avatar = ((NounManager_s00da_3b90*)SP::NounManager())->GetAvatar();
+    void* avatar = ((NounManager_s00da_3b90*)SP_NounManager())->GetAvatar();
 
     void* group = (char*)c + 0xb28;
     int node = FUN_00b3d4c0()->Resolve(group, c, param);
@@ -2421,7 +2431,7 @@ int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
             float dist = FUN_00c03440(*(int*)(av + 0x330)) * *(float*)(av + 0x328) * frac;
             float total = c->func4140(1) + dist;
             NotifyEvent(total);
-            ((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere()->FUN_00c756a0(total, 1);
+            ((NounManager_s00da_3b90*)SP_NounManager())->GetCurrentTerrainSphere()->FUN_00c756a0(total, 1);
             int msg[4];
             msg[0] = (int)avatar;
             msg[1] = (int)target;
@@ -2507,7 +2517,7 @@ int SOCIAL_RESPOND_memory_block::CalculateGroupContribution(cSPCreatureBase* c)
     float sr = thisLoco->GetRadius();
     float s = sr + tr + g_1470f1c;
     if ((c->mFlags_b58 >> 8) & 1) {
-        cSPCreatureBase* av = ((cGameNounManager*)SP::NounManager())->GetAvatar();
+        cSPCreatureBase* av = ((cGameNounManager*)FUN_00b3d300())->GetAvatar();
         float ar = av->mLoco_c0.GetRadius();
         s = ar + ar + s;
     }
@@ -2527,7 +2537,7 @@ float SOCIAL_RESPOND_memory_block::FUN_00d9c100(cSPCreatureBase* c, cAbility* ab
     u8 bits = (u8)(fl >> 9);
     if (bits & 1) {
         float r = *(float*)((u8*)ability + 0x3c);
-        void* v = ((cNounManager*)SP::NounManager())->GetItemID();
+        void* v = ((cNounManager*)FUN_00b3d300())->GetItemID();
         cListItem** begin = *(cListItem***)v;
         cListItem** end = *(cListItem***)((u8*)v + 4);
         for (cListItem** it = begin; it != end; ++it) {
@@ -2547,7 +2557,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
     if (c->GetTargetAsCreature() != b->mpTarget || FUN_00d99470(b->mpTarget) == 0)
         return false;
     if ((c->mFlags_b58 >> 8) & 1) {
-        cSPCreatureBase* av = ((cGameNounManager*)SP::NounManager())->GetAvatar();
+        cSPCreatureBase* av = ((cGameNounManager*)FUN_00b3d300())->GetAvatar();
         if (av->GetTargetAsCreature() != b->mpTarget)
             return false;
     }
@@ -2617,7 +2627,7 @@ bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_
             *(int*)((u8*)np + 0x14) = (int)ab->mField_10;
             *(float*)((u8*)np + 0x18) = b->FUN_00d9c100(c, ab);
             *(void**)((u8*)np + 0x1c) = b->mAnimHandle;
-            void* v = ((cNounManager*)SP::NounManager())->GetItemID();
+            void* v = ((cNounManager*)FUN_00b3d300())->GetItemID();
             cListItem** it = *(cListItem***)v;
             cListItem** end = *(cListItem***)((u8*)v + 4);
             for (; it != end; ++it) {
@@ -3152,7 +3162,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
         if (newcap <= count + n)
             newcap = count + n;
         Vec3Data* nb = (Vec3Data*)F7ec550(self->mpBegin, pos, 0);
-        F6a4100(nb, n, value);
+        CopyVec12(nb, n, value);
         Vec3Data* nc = (Vec3Data*)F7ec550(pos, self->mpEnd, nb + n);
         self->mpBegin = 0;
         self->mpEnd = nc;
@@ -3171,7 +3181,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
             return;
         }
         unsigned int extra = n - elems;
-        F6a4100(cur, extra, &tmp);
+        CopyVec12(cur, extra, &tmp);
         self->mpEnd += extra;
         Vec3Data* out;
         F4797a0(&out, pos, cur, self->mpEnd, pos);
@@ -3627,7 +3637,7 @@ void CommunityApproach::Start(Community* comm, Object2* o2, Entity* ent, Entity*
     mid.z = mTarget.z - (mDir.z * len1) * 0.5f;
     mEffect.Init(&mid, 45.0f, &mDir, 0.0f);
     mEffect.SetMode(0, r * 1.5f);
-    EffectStart(&mEffect);
+    FUN_00d9aa20(&mEffect);
 
     MessageServer()->Post(this, 0x41638ca);
 
@@ -4313,7 +4323,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
     runtime->SetValue(FUN_00b3d4c0()->Resolve(&owner->mPosition, (Creature*)owner, (uint)partner));
     runtime->SetActive(1);
 
-    NounManager_s00da_3b90* nouns = (NounManager_s00da_3b90*)SP::NounManager();
+    NounManager_s00da_3b90* nouns = (NounManager_s00da_3b90*)SP_NounManager();
     TerrainSphere* terrain = nouns->GetCurrentTerrainSphere();
     if (!terrain->Contains(0x34220e8e)) {
         FUN_0067cac0()->ActivateHint(0x1ea83595);

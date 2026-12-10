@@ -19,6 +19,7 @@ extern "C" char g_147f198[];
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
 #include <intrin.h>
+<<<<<<< HEAD
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cIPropertyManager; }
@@ -31,18 +32,27 @@ namespace SP { class cICheatManager; }
 namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
+=======
+void* FUN_010666a0();  // 0x010666a0
+void FUN_0064aba0(void*);  // 0x0064aba0
+void FUN_00e3c6f0(char, unsigned int);  // 0x00e3c6f0
+void FUN_00e097c0();  // 0x00e097c0
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
+char FUN_00e01390_impl();  // 0x00e01390
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
+void* FUN_01021370();  // 0x01021370
+char FUN_00e014a0_impl();  // 0x00e014a0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
+void FUN_00e09600();  // 0x00e09600
+>>>>>>> origin/main
 void on_ban_content_button();  // 0x00e009f0
 bool IsGameModeAllowed();  // 0x00e00a40
-void FUN_00e3c6f0(char, unsigned int);  // 0x00e3c6f0
 char FUN_00e00c40_impl();  // 0x00e00c40
 char FUN_00e00d20_impl();  // 0x00e00d20
-namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-void FUN_00e097c0();  // 0x00e097c0
-char FUN_00809db0(void*, void const*);  // 0x00809db0
 char FUN_00e00ac0_impl();  // 0x00e00ac0
-void* FUN_010666a0();  // 0x010666a0
-void* FUN_01021370();  // 0x01021370
-void FUN_00e09600();  // 0x00e09600
 #pragma intrinsic(_ReadWriteBarrier)
 
 class cEffectsManager;
@@ -52,20 +62,15 @@ extern "C" void* __cdecl SP_GetCurrentGameMode();                // 0xb5b800
 extern "C" cEffectsManager* __cdecl SP_EffectsManager();         // 0x67ddd0
 extern "C" void  __cdecl SPUIHelpers_BeginModal(void* window, int a, int b); // 0x8099a0
 extern "C" void* __cdecl SP_GetUniverseContext();                // 0x1021080
-extern "C" void* __cdecl SP_GetPlayerHomePlanet();               // 0x1021370
 extern "C" void* __cdecl SP_GetActivePlanet();                   // 0x1021260
 extern "C" void* __cdecl SP_CivModeStrategyGet();                // 0xcf74c0
 extern "C" void* __cdecl SP_TribeModeStrategyInstance();         // 0xcd40b0
-extern "C" void* __cdecl SP_GetSetting3();                       // 0x401030
 extern "C" void* __cdecl SP_SpaceGameGet();                      // 0x1002bd0
-extern "C" char  __cdecl FUN_00e01390();                         // 0xe01390
-extern "C" char  __cdecl FUN_00e014a0();                         // 0xe014a0
 extern "C" void* __cdecl FUN_009512c0();                         // 0x9512c0
 extern "C" void* __cdecl FUN_009512d0(uint32_t, int, const char*, void*); // 0x9512d0
 extern "C" void* __cdecl FUN_00835cc0(void*);                    // 0x835cc0 tooltip ctor
 extern "C" void* __cdecl FUN_00c707e0(void*);                    // 0xc707e0 cPlanet::GetName
 extern "C" void  __cdecl FUN_0064a990(void*);                    // 0x64a990 AdvancedLaunch
-extern "C" void  __cdecl FUN_0064aba0(void*);                    // 0x64aba0 LaunchSporeGuide
 extern "C" void* __cdecl FUN_00fd9c60(void*);                    // 0xfd9c60
 extern "C" void* __cdecl FUN_0067cab0();                         // 0x67cab0
 extern "C" void* __cdecl FUN_00a16f40(void*);                    // 0xa16f40 AsPPTypeParam
@@ -409,7 +414,6 @@ void*     MessageServer();                             // 0x0067dcc0
 void*     FUN_00b3d410();                              // 0x00b3d410
 void*     FUN_01021080();                              // 0x01021080  GetUniverseContext
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
-void      FUN_00e02040(void* a);                       // 0x00e02040  ShowContextSensitiveSporepedia
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
 void*     FUN_0067cae0();                              // 0x0067cae0
 void*     FUN_00cf74c0();                              // 0x00cf74c0  cCivModeStrategy::Get
@@ -717,7 +721,6 @@ extern "C" bool  __cdecl FUN_006035d0(void* mode);   // ShowSettingsWindow
 extern "C" void  __cdecl FUN_006a17e0();
 extern "C" void* __stdcall FUN_0080fee0(uint32_t tag);
 extern "C" void* __cdecl FUN_00810620();
-extern "C" float __cdecl FUN_00805080();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
 extern "C" void  __cdecl FUN_00808230(void* obj, void* p);   // 0x808230 (cdecl, 2 args)
@@ -955,7 +958,7 @@ uint32_t NetObj::GetEventFlags() const
 // @ 0x00e00db0
 void NetObj::FUN_00e00db0(float dt)
 {
-    float t = FUN_00805080();
+    float t = SPUIHelpers::GetElapsedSeconds();
     if (dt > 0.0f) {
         if (mbActive == 0) {
             f20 = t;
@@ -1566,7 +1569,7 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
 void ShowContextSensitiveSporepedia(void* arg)
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    if (!FUN_00e01390()) return;
+    if (!FUN_00e01390_impl()) return;
 
     SpLaunch launch;
     ((cSporeLaunchCtx*)&launch)->Init(arg);
@@ -1587,7 +1590,7 @@ void ShowContextSensitiveSporepedia(void* arg)
                     if (gs->mFieldD0 == 2) {
                         hash = 0xd95e4abc;
                         if (g_pTranslator != 0) {
-                            void* planet = SP_GetPlayerHomePlanet();
+                            void* planet = FUN_01021370();
                             if (planet != 0) {
                                 g_pTranslator->SetUserName(((PlanetInfo*)planet)->mName);
                             }
@@ -1619,7 +1622,7 @@ void ShowContextSensitiveSporepedia(void* arg)
         if (mode != (uint32_t)kModeNone && mode != (uint32_t)kModeC10 && g_pTranslator != 0) {
             void* name = 0;
             bool haveName = false;
-            void* planet = SP_GetPlayerHomePlanet();
+            void* planet = FUN_01021370();
             if (planet != 0) {
                 name = ((PlanetInfo*)planet)->mName;
                 haveName = true;
@@ -1647,7 +1650,7 @@ void ShowContextSensitiveSporepedia(void* arg)
 void ShowContextSensitiveSporeGuide(void* /*arg*/)
 {
     enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    cBrowser* browser = (cBrowser*)SP_GetSetting3();
+    cBrowser* browser = (cBrowser*)SP::AssetBrowser();
     if (browser->CanSporepediaShowSporeGuide()) {
         bool toBig = false;
         if ((uint32_t)SP_GetCurrentGameMode() == (uint32_t)kModeC04 &&
@@ -1669,7 +1672,7 @@ void ShowContextSensitiveSporeGuide(void* /*arg*/)
         }
     }
 
-    if (!FUN_00e014a0()) return;
+    if (!FUN_00e014a0_impl()) return;
 
     uint32_t hash    = 0;
     cVtblObj* keyed  = 0;
@@ -2003,7 +2006,7 @@ void FUN_00e02c40()
 {
     char buf[0x48];
     void* r = FUN_00644b10(buf);
-    FUN_00e02040(r);
+    ShowContextSensitiveSporepedia(r);
     FUN_00644b60(buf);
 }
 

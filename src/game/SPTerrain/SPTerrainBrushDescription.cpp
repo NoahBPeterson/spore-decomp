@@ -14,6 +14,8 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool WriteUint64(::EA::IO::IStream*, unsigned __int64 const*, unsigned int, int); } }  // 0x0093ab10
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { class IStream; } }
 
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;

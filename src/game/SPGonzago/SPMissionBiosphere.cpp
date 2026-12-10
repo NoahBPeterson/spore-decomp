@@ -31,10 +31,15 @@ extern "C" char g_1667bae[];
 #include "EA/Allocator/GlobalOperators.h"
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
+<<<<<<< HEAD
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+=======
+int GetTerraformableLevel(void*);  // 0x00c4b8f0
+void FUN_00fefbb0(void*, void*, int, unsigned int, unsigned int);  // 0x00fefbb0
+>>>>>>> origin/main
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
 
@@ -278,7 +283,6 @@ extern "C" void* __cdecl FUN_01021080();                   // living-universe co
 extern "C" void* __cdecl FUN_00b3d480();                   // the global cargo manager
 extern "C" void* __cdecl FUN_00b3d430();                   // SP::TerraformingManager
 extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
-extern "C" int   __cdecl FUN_00c4b8f0(void* eco);
 extern "C" float __cdecl FUN_00c4bea0(void* prop, void* eco);
 extern "C" float __cdecl FUN_00c4bf10(void* prop, void* eco);
 extern "C" void* __cdecl FUN_00c4bdc0(void* tmp, void* vec, void* arg);
@@ -287,7 +291,6 @@ extern "C" void  __cdecl FUN_00aca360(void* p);            // (reached through c
 extern "C" void  __cdecl FUN_006a1250(void* prop, int key, void* out);   // SP::GetPropertyAsKey
 extern "C" void  __cdecl FUN_00feff80(void* species, int n, int a, int b, int c, int eff, void* herds);
 extern "C" void* __cdecl FUN_00ae33b0(void* p);            // OnAbduction helper
-extern "C" void  __cdecl FUN_00fefbb0(void* species, void* herd, int one, int political, int eff);
 extern "C" void  FUN_00fe5430(void* tribe, int a, int b);  // (reached through cTribe::FUN_00fe5430)
 extern "C" void* __cdecl FUN_00bbcb10(void* a, void* planet);  // (reached through cTerraformingManager)
 extern "C" void* __cdecl FUN_00bbf2b0(void* planet);
@@ -964,7 +967,7 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
     mpTargetSpecies_16c = 0;
     mTimer_218.Restart();
 
-    if (FUN_00c4b8f0(GetTargetPlanet()->mpEco_13c) >= mCount_200) {
+    if (GetTerraformableLevel(GetTargetPlanet()->mpEco_13c) >= mCount_200) {
         if (!IsPhaseComplete())
             return 6;
         mCount_210 = 0;

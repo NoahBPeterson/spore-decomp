@@ -329,6 +329,7 @@ void* GetDefaultAllocator();                                // 0x0041df40
 void* SP_MessageServer_s00fd_8190();                                   // 0x0067dcc0
 void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
+void* EA_ResourceMan_GetManager();                          // 0x0067dcd0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void* LockedAlloc(int,int,int,int,int,int);                 // 0x009289f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
@@ -479,6 +480,10 @@ extern u32   DAT_01493980;
 extern u32   DAT_01493990;
 extern u8    DAT_013eb8a4[];  // "Graphics"
 extern u8    DAT_013ebc58[];  // "App"
+<<<<<<< HEAD
+=======
+void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
+>>>>>>> origin/main
 void* __cdecl  FUN_0067dcc0();                       // SP::MessageServer
 void* __cdecl  FUN_0067de20();                       // SP::CheatManager
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
@@ -1164,7 +1169,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
     char* p = (char*)this;
     if (*(void**)(p + 0x34) != 0) return false;
 
-    void* rm = SP::ResourceManager();
+    void* rm = EA_ResourceMan_GetManager();
     void* res = ((Fp1)Vt(rm)[0x58 / 4])(rm, (int)pInfo);
     if (!res) return false;
 
@@ -1294,7 +1299,7 @@ void cMovieCheat::Execute(int argc)
 // @ 0x00fd90c0
 bool MovieSys::Init()
 {
-    void* mm = SP::MaterialManager();
+    void* mm = FUN_0067dd70();
     ((void(__thiscall*)(void*, u32, void*, void*))VTP(mm)[0x2c / 4])(
         mm, 4, &DAT_01493980, raw + 0x24);
 

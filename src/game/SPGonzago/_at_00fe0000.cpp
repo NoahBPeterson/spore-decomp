@@ -41,6 +41,7 @@ char gBrushVarListTable[0xec];
 #include "SP/cVehicleData.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPEditors/EditorHelpers.h"
+<<<<<<< HEAD
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace EA { namespace Messaging { class Server; } }
@@ -51,6 +52,9 @@ namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+=======
+void RefreshNumbers_72b0();  // 0x00fe72b0
+>>>>>>> origin/main
 bool c8b520(int);  // 0x00c8b520
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -300,7 +304,6 @@ void* FUN_010212a0(void);                                              // 0x1021
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
 void* FUN_00b3d300(void);                                              // 0xb3d300 SP_NounManager
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
-void  FUN_00fe72b0();                                                  // 0xfe72b0
 void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
 void __cdecl RefreshPips_74a0();  // 0xfe74a0
 int   FUN_005bf0e0(void* owner, void** out);                           // 0x5bf0e0 GetEditorPropertyList
@@ -1173,7 +1176,7 @@ void CBr::f76d0(int p)
         ((Fns*)f2c)->f17b00(v);
     }
     ((Fns*)this)->f16fd0();
-    FUN_00fe72b0();
+    RefreshNumbers_72b0();
     RefreshNumbers_73c0();
     RefreshPips_74a0();
 

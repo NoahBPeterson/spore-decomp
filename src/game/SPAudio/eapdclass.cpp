@@ -6,8 +6,10 @@
 #include <stdarg.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -232,7 +234,6 @@ extern t_symbol gListSym3;       // 0x1675400  (third copy)
 extern t_symbol s_anything;      // 0x16758cc  ("anything")
 bool  class_addlist(t_class* c, void* fn);                                     // 0xa47f70
 bool  class_addanything(t_class* c, void* fn);                                 // 0xa47f90
-void  sys_gui_release(void* obj, t_symbol s);                                  // 0xa67620
 void* getbytes(int n, const char* tag);                                        // 0xa49610
 }
 }
@@ -798,7 +799,7 @@ bool mess_init()
     t_class* c2 = class_new(*s2, 0, 0, 4, 0, types);
     gpCanvasMaker = c2;
     ok &= (char)(c2 != 0);
-    sys_gui_release(&gpCanvasMaker, gObjectSym);
+    pd_bind(&gpCanvasMaker, gObjectSym);
     char al = 0;
     if (pd_objectmaker != 0 && (void*)0x00a48050 != 0) {
         pd_objectmaker->c_anymethod = (t_messgimme)0x00a48050;

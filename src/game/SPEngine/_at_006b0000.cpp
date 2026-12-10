@@ -18,6 +18,11 @@ extern uint8_t g_16046d8;
 #include "SP/cEditorsTokenTranslator.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ResourceMan/Database.h"
+int WideSpawn(wchar_t const*, wchar_t const* const const*, bool);  // 0x00935d60
+struct Matrix3;
+Matrix3* FUN_006ba620(Matrix3*, float const*);  // 0x006ba620
+void FUN_006bb0b0(wchar_t const*, int, int);  // 0x006bb0b0
+bool WideSearchEnvironmentPath(wchar_t const*, wchar_t*, wchar_t const*);  // 0x00935e00
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s006b37d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -382,7 +387,6 @@ extern const Matrix3      DAT_016063f8_s006b_a2f0;                             /
 void* __cdecl FUN_00453b20(Matrix3*, int, float);                   // builds a Matrix3
 void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
-Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);   // 0x006ba620
 struct PropList {
     void Set(int, int);
     void SetInt(int, int);
@@ -462,9 +466,6 @@ typedef wchar_t wchar16_s006b_b1c0;
 int   __cdecl Sprintf8(char* buf, const char* fmt, ...);                            // 0x00938470
 bool  __cdecl SPKeyFromName(void* key, const char* name, unsigned t, unsigned g);   // 0x0068d5a0
 void* __cdecl EA_ConvertToString16Impl(void* dst, const char* src, unsigned len);   // 0x0093c5a0
-void  __cdecl FUN_006bb0b0(const wchar16_s006b_b1c0* text, unsigned a, unsigned b);            // 0x006bb0b0
-bool  __cdecl WideSearchEnvironmentPath(const wchar16_s006b_b1c0* p, wchar16_s006b_b1c0* buf, int);       // 0x00935e00
-int   __cdecl WideSpawn(wchar16_s006b_b1c0* buf, const void* argv, int);                       // 0x00935d60
 wchar16_s006b_b1c0* __cdecl eastl_search_w(wchar16_s006b_b1c0* f, wchar16_s006b_b1c0* l, const wchar16_s006b_b1c0* sf, const wchar16_s006b_b1c0* sl); // 0x005e8ff0
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
 struct CWStr {
@@ -924,7 +925,7 @@ void XForm2::Apply(const float* other)
 {
     uint16_t f = flags;
     if (f & 2) {
-        FUN_006ba620_ext(&rot, other);
+        FUN_006ba620(&rot, other);
     } else {
         rot = *(const Matrix3*)other;
         flags = (uint16_t)(f | 2);

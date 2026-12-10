@@ -6,6 +6,7 @@
 extern "C" char g_16e61a8[];
 
 #include "game/types.h"
+void SNDMEMI_alloc(void*, int);  // 0x0113ec90
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define A16(a) (*(unsigned short*)(a))
@@ -19,7 +20,6 @@ void  __cdecl Sub_1156960(int, float);                  // 0x1156960 (MIX_setlow
 void  __cdecl Sub_1156a60(int, int);                    // 0x1156a60 (MIX_sethighpass)
 void  __cdecl Sub_1133450(void);                        // 0x1133450
 void  __cdecl Sub_1133460(void);                        // 0x1133460
-void  __cdecl SNDMEMI_alloc16(void* p, int size);       // 0x113ec90 (slice 16)
 void  __cdecl SNDVOICEI_free(int);                      // 0x1141020 (slice 16)
 void* __fastcall Sys17_Alloc(void* self, int pad, unsigned size, const char* name,
                              unsigned align, unsigned zero);   // 0x112c820
@@ -43,7 +43,7 @@ int SNDPLATFORM_init()
     int n = (int)(short)A16(0x16e7c20) * 0x18;
     void* p = Sys17_Alloc(SYSPTR, 0, (unsigned)n, "Platform voices", 0x10, 0);
     gPlatformVoices = p;
-    SNDMEMI_alloc16(p, n);
+    SNDMEMI_alloc(p, n);
     Sub_1133460();
     return 0;
 }

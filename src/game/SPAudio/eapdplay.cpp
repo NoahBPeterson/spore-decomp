@@ -4,8 +4,8 @@
 
 #include "game/types.h"
 #include <math.h>
-namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
 void* GetVoiceManager();  // 0x00a67d00
+namespace EA { namespace Audio { namespace Eapd { void* canvas_getcurrentinstance(); } } }  // 0x00a4a450
 
 // ---- items of slice s00a52ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {

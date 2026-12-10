@@ -11,6 +11,7 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 using EA::ResourceMan::Key;
 using SP::cString;
@@ -20,7 +21,6 @@ __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 int* __cdecl EASTL_alloc16(unsigned int, const char*, int, int, const char*, int); // 0x00f473a0
 void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
-float SPUIHelpers_GetElapsedSeconds();
 }
 
 extern char kHintVtbl[];             // 0x014014ec
@@ -1130,7 +1130,7 @@ void cUIHints::UnTriggerHint(unsigned int id, bool active) {
 
 // @ 0x0067c960
 void cUIHints::Update() {
-  float elapsed = SPUIHelpers_GetElapsedSeconds();
+  float elapsed = SPUIHelpers::GetElapsedSeconds();
   float delta = elapsed - mLastUpdateTime;
   mLastUpdateTime = elapsed;
   if (mState <= 1) {

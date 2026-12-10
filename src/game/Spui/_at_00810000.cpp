@@ -46,6 +46,8 @@ namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" void*   SP_MessageServer(); // 0x0067dcc0
+extern "C" void*   SP_CheatManager();
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);   // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, size_t);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);  // 0x013cc2b8
@@ -187,6 +189,8 @@ virtual void q11();
     virtual void q12(int, int, int);
 };
 extern "C" Canvas* SP_Canvas();        // 0x0067dcf0
+extern "C" void*   SP_MessageServer(); // 0x0067dcc0
+extern "C" void*   SP_CheatManager();
 #define sMouseXScale (*(float*)g_15451e8)
 #define sMouseYScale (*(float*)g_15451ec)
 struct ZoomBase {
@@ -330,6 +334,7 @@ class cSPUILayoutCheat_s0081_24a0 : public CmdBaseCtor { public:
 extern "C" Canvas* SP_Canvas();        // 0x0067dcf0
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* SP_WindowManager();                                   // 0x0067caa0
 struct WorldSource { void* GetWorld(); void SetTarget(void*, int); };  // 0x00805070 / 0x00810620
 void* __stdcall FUN_00805070(int);                                     // 0x00805070
 
@@ -407,10 +412,12 @@ struct CalloutMessageBox {
 // ---- items of slice s00815dd0 end
 
 // ---- items of slice s00816d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* SP_MovieSystem();            // 0x0067cb10
 extern "C" void  SP_MovieSystemAnchor();
 extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
+extern "C" void* MsgServerW();              // 0x0067dcc0  SP::MessageServer
 static inline void Vv0(void* p, int off) {
     ((void(__thiscall*)(void*))(*(void***)p)[off / 4])(p);
 }
@@ -680,7 +687,7 @@ void RegisterLayoutCheat()
 {
     cSPUILayoutCheat_s0081_24a0* p = new ((const char*)g_13f6b3c, 0, 0, 0, 0) cSPUILayoutCheat_s0081_24a0();
     (void)p;
-    SP::CheatManager();
+    SP_CheatManager();
 }
 
 // @ 0x00812a10
@@ -766,8 +773,8 @@ void __cdecl PostMouseEdgeMsg(void* data)
     memcpy(env.data, data, 32);
     env.id = 0x1ee1001;
     env.payload = env.data;
-    if (SP::MessageServer() != 0) {
-        void* s = SP::MessageServer();
+    if (SP_MessageServer() != 0) {
+        void* s = SP_MessageServer();
         typedef void (__thiscall *MsgPostFn)(void*, uint32_t, void*, int);
         ((MsgPostFn*)(*(void**)s))[0x14 / 4](s, env.id, &env, 0);
     }
@@ -910,7 +917,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
     }
     mResult = 0x1510d07;
     void* win = layout.FindWindowByID(0x6318e78, 1);
-    void* wm = SP::WindowManager();
+    void* wm = SP_WindowManager();
     if (win) {
         WorldSource* world = (WorldSource*)((WorldSource*)FUN_00805070(0x5b598f7))->GetWorld();
         if (b5c && Vi0(win, 0x10) == 0)
@@ -1005,7 +1012,7 @@ bool cSPUIMovieRecordUIHandler::OnMsg(u32 id, u32)
 {
     switch (id) {
     case 0x604c6e0: {
-        void* ms = SP::MovieSystem();
+        void* ms = SP_MovieSystem();
         if (ms && Vb0(ms, 0x30))
             Vb0(ms, 0x38);
         break;
@@ -1028,7 +1035,7 @@ bool cSPUIMovieRecordUIHandler::OnMsg(u32 id, u32)
 void cSPUIMovieRecordUIFull::reload(int arg)
 {    (void)arg;
     void* user = this ? (void*)((char*)this + 4) : 0;
-    void* server = SP::MessageServer();
+    void* server = MsgServerW();
     mHandler = server;
     mHandlerUser = user;
     mHandlerIds = gMsgIds;

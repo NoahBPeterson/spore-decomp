@@ -4,9 +4,11 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
-int util_FixMul(int, int);  // 0x008d1590
-int util_EuclidianDistance(int, int);  // 0x008d17d0
+struct FontWideMetrics;
+void GetFontWideSbitMetrics(void*, void*, int, int, FontWideMetrics*, FontWideMetrics*);  // 0x008c4f40
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
+int util_EuclidianDistance(int, int);  // 0x008d17d0
+int util_FixMul(int, int);  // 0x008d1590
 
 struct tsiMemObject {
     unsigned long stamp1;       // +0x00
@@ -283,7 +285,6 @@ extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);                     
 extern "C" unsigned short GetUPEM(SfntFont* sfnt);                                                             // 0x008ceb70
 extern "C" int GetNumGlyphs_sfntClass(SfntFont* sfnt);                                                         // 0x008cef90
 extern "C" void setT2KScaleFactors(int ppem, int upem, T2KScaleFactor* out);                                   // 0x008cd1b0
-extern "C" void GetFontWideSbitMetrics(void* bloc, void* bdat, int xppem, int yppem, FontWideMetrics* hor, FontWideMetrics* ver); // 0x008c4f40
 extern "C" void GetFontWideOutlineMetrics(SfntFont* sfnt, FontWideMetrics* hor, FontWideMetrics* ver);         // 0x008cf460
 extern "C" void SetScale_T2KTTClass(T2KTTState* tt, int xppem, int yppem);                                     // 0x008ccbb0
 extern "C" void GridOutline_T2KTTClass(T2KTTState* tt, GlyphData* glyph);                                      // 0x008cceb0

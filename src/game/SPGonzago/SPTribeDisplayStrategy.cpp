@@ -27,6 +27,7 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlayerViews.h"
 #include "SP/SlotMessage.h"
+<<<<<<< HEAD
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cGonzagoSystem; }
@@ -37,7 +38,12 @@ namespace SP { class cGameCameraController; }
 namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+=======
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+int GetRecorderState();  // 0x00435e90
+>>>>>>> origin/main
 int FUN_00921340(unsigned int);  // 0x00921340
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
 using EA::COM::IRefCount;
 using SP::cString;
 
@@ -459,8 +465,12 @@ struct AnimTarget {                             // handle returned by the strate
     IconPos mIcon;                              // +0x74  icon position
     uint8_t m84;                                // +0x84
 };
+<<<<<<< HEAD
 void* GetRecorderState();                       // 0x00435e90
 void  KillSetiEffects(uint32_t id, void* recorder);   // 0x00435ed0
+=======
+void* FUN_00b3d280();                           // 0x00b3d280  camera controller getter
+>>>>>>> origin/main
 // ---- items of slice s00cc8ed0 end
 
 // ---- items of slice s00cc9e20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -596,7 +606,12 @@ struct IObj { virtual void AddRef(); virtual void Release(); };
 inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
 inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 #define VF(o, n) (*(void**)((uint8_t*)(*(void**)(o)) + (n)))
+<<<<<<< HEAD
 void* __cdecl FUN_00b30d70();                                     // GetGameTerrainCursor
+=======
+void* __cdecl FUN_0067dcc0();                                     // MessageServer
+void* __cdecl FUN_0067ddd0();                                     // EffectsManager
+>>>>>>> origin/main
 void* __cdecl FUN_00ac8730(void* p);
 void  __cdecl FUN_0075d4b0(const char* name, void* a, int b);
 void  __cdecl FUN_0061df40(void* p);
@@ -1670,7 +1685,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
         }
 
         if (flags != 0 && m85 == 0) {
-            KillSetiEffects(0x9203d717, GetRecorderState());
+            RecordEvent2(0x9203d717, GetRecorderState());
         }
         m85 = flags;
     }
@@ -2579,9 +2594,9 @@ bool cTDS::HandleMessage(uint32_t id, void* msg)
                     }
                     ((S00bfc5e0*)(s + 0x5a8))->FUN_00bfc5e0((flags & 2) != 0);
                     ((cTDS*)((uint8_t*)this - 0x38))->MaintainSelectionState(it->mpStrategy);
-                    void* cur = FUN_00b30d70();
+                    void* cur = SP_GetGameTerrainCursor();
                     (*(void (__thiscall*)(void*))VF(cur, 0x74))(cur);
-                    cur = FUN_00b30d70();
+                    cur = SP_GetGameTerrainCursor();
                     (*(void (__thiscall*)(void*))VF(cur, 0xc8))(cur);
                 }
             }

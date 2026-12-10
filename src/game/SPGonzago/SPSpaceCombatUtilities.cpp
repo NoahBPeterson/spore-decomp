@@ -19,6 +19,7 @@ extern "C" char g_1499570[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/SPUISpaceFuncs.h"
+<<<<<<< HEAD
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cPlanetModel; }
@@ -30,8 +31,12 @@ namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 int FUN_01021240();  // 0x01021240
+=======
+>>>>>>> origin/main
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+int FUN_01021240();  // 0x01021240
+namespace SP { class cRelationshipManager; }
 void* FUN_010666a0();  // 0x010666a0
 void* FUN_01021370();  // 0x01021370
 using SP::cSPMission;

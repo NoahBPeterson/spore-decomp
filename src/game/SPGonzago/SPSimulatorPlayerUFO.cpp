@@ -28,6 +28,7 @@
 namespace SP { class cGonzagoSystem; }
 namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+void PositionPosseMembers();  // 0x0102be20
 bool FUN_01043500(unsigned int, int);  // 0x01043500
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
@@ -983,7 +984,6 @@ extern "C" void* operator_new(uint32_t size, const char* file, uint32_t line, ui
 extern float DAT_013fec70;                          // 1460.0f
 extern float DAT_01477fc0;                          // 300.0f
 extern float DAT_013ef54c;                          // 1.1f
-extern "C" void PositionPosseMembers();             // 0x0102be20
 extern "C" void KillSetiEffects(uint32_t sound, void* at);   // 0x00435ed0
 struct Vector3_s0100_21a0 {
     float x, y, z;

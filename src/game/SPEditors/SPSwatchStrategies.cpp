@@ -53,8 +53,9 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+bool FUN_00efc9c0();  // 0x00efc9c0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
@@ -3539,7 +3540,6 @@ void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
-int   __cdecl FUN_00efc9c0_s00ed_0b70(void);                       // 0x00efc9c0
 struct Fn005f22f0 {
     void fn(float);     // 0x005f22f0
 };
@@ -5749,7 +5749,7 @@ bool __fastcall FUN_00ed1380(void* self)
     FUN_00805fe0(bounds, *(int*)((char*)self + 0x18c));
     if ((*(float*)((char*)self + 0x84) <= bounds[1] && bounds[1] != *(float*)((char*)self + 0x84)) ||
         (*(float*)((char*)self + 0x88) <= bounds[0] && bounds[0] != *(float*)((char*)self + 0x88))) {
-        if (FUN_00efc9c0_s00ed_0b70() != 0)
+        if (FUN_00efc9c0() != 0)
             return true;
     }
     return false;

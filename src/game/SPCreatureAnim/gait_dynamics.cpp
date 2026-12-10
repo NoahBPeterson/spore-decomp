@@ -16,6 +16,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_0099cc70(float*, float*, float*, float);  // 0x0099cc70
 void KillSeti(int);  // 0x004a88d0
 bool AdjacentDir(int, int, unsigned char);  // 0x004a7ea0
 
@@ -583,7 +584,6 @@ extern const float kSpinMin_01447a34; // 0x01447a34
 
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10
-void  __cdecl QuatSlerp(float* out, const float* a, const float* b, float w);                  // 0x0099cc70
 float* __cdecl Matrix33ToEuler(float* out, const float* m);                                    // 0x009cda70
 Vec4f* __cdecl QuatMul(Vec4f* out, const Vec4f* a, const Vec4f* b);                            // 0x0099c0b0
 float __cdecl LengthSqVec3(const float* v);                                                    // 0x009a49b0
@@ -1898,7 +1898,7 @@ Vec4f* RetailDynamicsFoot::SampleBlendRot(Vec4f* out, float t)
     curve_64->mRotCurve.Sample(b, t);
 
     float q[9];
-    QuatSlerp(q, b + 2, a + 2, f);
+    FUN_0099cc70(q, b + 2, a + 2, f);
 
     float e4 = q[0], e0 = q[1], dc = q[2], d8 = q[3];
     float m[9];

@@ -54,15 +54,25 @@ using SP::cStarRecord;
 using SP::cGameInfo;
 using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
+<<<<<<< HEAD
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cGameTimeManager; }
 namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+=======
+void DestroyConnectingDialog(bool);  // 0x0063c060
+wchar_t const* FindLastOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005728f0
+namespace EA { namespace Process { bool OpenBrowser(wchar_t const*, bool); } }  // 0x00935fb0
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
+void CreateConnectingDialog();  // 0x0063bc70
+int GetRecorderState();  // 0x00435e90
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
+>>>>>>> origin/main
 void UpdateMouseFocus(int);  // 0x00804f50
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using EA::COM::IRefCount;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -337,7 +347,6 @@ struct IMessageServer {
 };
 IMessageServer* GetMessageServer();   // 0x0067DCC0
 struct cSPVector4_s0063_ba50 { float x, y, z, w; cSPVector4_s0063_ba50(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} };
-float GetElapsedSeconds();                          // 0x00805080
 void  BeginModal(IWindow_s0063_ba50* w, int a, int b);         // 0x008099A0 (cdecl)
 void  EndModal(IWindow_s0063_ba50* w, int a, int b);           // 0x00809C50 (cdecl)
 struct IWinProc {
@@ -971,7 +980,6 @@ struct cStrObj { char pad[0xc]; const char* mStr; };
 struct cMsg { uint32_t f00, f04, f08, f0c, f10, f14, f18, f1c, f20; };
 extern char gKey15247e0_s0063_caf0[12], gKey15247ec_s0063_caf0[12];
 void __cdecl CalloutMessageBox(void* where, const void* key);        // 0x00809DB0
-void __cdecl OpenBrowser(const wchar_t* url, int flag);              // 0x00935FB0
 struct CAch { void AutoTest_00676e90(uint32_t id, int n); };         // 0x00676E90
 CAch* AchievementsController_00675250();                              // 0x00675250 (returns the global; no arguments)
 struct cAppPropsX { char pad[0x3c]; struct { char pad[0x118]; int f118; }* p3c; };
@@ -986,7 +994,6 @@ struct WStr16 {
     void assign(const wchar_t* b, const wchar_t* e);               // 0x00423650 (thiscall, ret 8)
     WStr16& operator=(const WStr16& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
 };
-const wchar_t* FindLastOf16(const wchar_t* first, const wchar_t* last, const wchar_t* sb, const wchar_t* se);   // 0x005728F0 (cdecl)
 static inline uint32_t StrLenB16(const wchar_t* p) { const wchar_t* p1 = p + 1; const wchar_t* q = p; while (*q++) {} return (uint32_t)(q - p1); }
 static inline const uint32_t& MinRef(const uint32_t& a, const uint32_t& b) { return (b > a) ? a : b; }
 struct cMovieHandler {   // IHandler subobject at movie+0x14: offsets are movie offsets minus 0x14
@@ -2269,7 +2276,6 @@ void* __cdecl FUN_0067de40();                                 // 0x0067de40
 void  __cdecl FUN_00809db0(MovieHandler* obj, u32 msg);       // 0x00809db0 UI::CalloutMessageBox
 void  __cdecl FUN_00ed4f00(int);                              // 0x00ed4f00
 void* __cdecl FUN_00607a60();                                 // 0x00607a60 AuthManager
-u8    __cdecl OpenBrowser_s00f0_5ee0(const wchar_t* url, int flag);      // 0x00935fb0
 static inline void* VT(void* o, int off) { return ((void**) (*(void**) o))[off / 4]; }
 typedef void* (__thiscall *FnWin2)(void*, int, int);
 typedef void  (__thiscall *FnU0)(void*);
@@ -2381,18 +2387,13 @@ class cSPPlayModeSubModeMovie_s00f0_5ee0 : public VtblPart, public MovieHandler 
 // ---- items of slice s00f06d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*        F_0067dd30();               // 0x0067dd30 ConfigManager
 extern void*        F_00607a60();               // 0x00607a60 Pollen::AuthManager
-extern int          F_00435e90();               // 0x00435e90 GetRecorderState
-extern void         F_00435ed0(unsigned int id, unsigned int state); // 0x00435ed0 RecordEvent2
 extern void         F_00809db0(void* ctx, const wchar_t* text);      // 0x00809db0 CalloutMessageBox
 extern unsigned char F_0063b890();              // 0x0063b890 GetYTPrompt
 extern unsigned char F_0063c0a0();              // 0x0063c0a0 IsLocaleEnglish
-extern void         F_0063bc70();               // 0x0063bc70 CreateConnectingDialog
-extern void         F_0063c060(bool b);         // 0x0063c060 DestroyConnectingDialog
 extern void*        F_00a206f0();               // 0x00a206f0 EA::Audio::GetSystemAT
 extern void*        F_0067cb10();               // 0x0067cb10 MovieSystem
 extern void*        F_006b1f90(int area);       // 0x006b1f90 SP_GetSaveArea
 extern void         F_004af210(void* props, int key, unsigned int* out); // 0x004af210
-extern void         F_00935fb0(const wchar_t* url, bool b);          // 0x00935fb0 OpenBrowser
 extern void         F_00472fe0(void* dest, const char* fmt, ...);    // 0x00472fe0 string::sprintf
 extern void*        F_00f04530(bool b);         // 0x00f04530
 extern void*        F_0067dcc0();               // 0x0067dcc0 MessageServer
@@ -2716,7 +2717,7 @@ void cConnectingDialog_s0063_ba50::Show(int a)
 bool cConnectingDialog_s0063_ba50::SetWindow(IWindow_s0063_ba50* w)
 {
     mpWindow = w;
-    mStartTime = GetElapsedSeconds();
+    mStartTime = SPUIHelpers::GetElapsedSeconds();
     return true;
 }
 
@@ -2834,10 +2835,10 @@ void cConnectingDialog_s0063_ba50::End(bool b)
 // @ 0x0063bf80
 bool cConnectingDialog_s0063_ba50::Update(void* p)
 {
-    if (mEndConnecting && GetElapsedSeconds() - mStartTime > mTimeout) {
+    if (mEndConnecting && SPUIHelpers::GetElapsedSeconds() - mStartTime > mTimeout) {
         if (!mEndConnected) {
             mEndConnected = true;
-            mStartTime = GetElapsedSeconds();
+            mStartTime = SPUIHelpers::GetElapsedSeconds();
             mTimeout = 0.0f;
             mRotation.w = 0.0f;
             SetAnimProps(mpWindow.mpObject->FindWindowByID(0x43322c0, true), &mRotation);
@@ -2849,7 +2850,7 @@ bool cConnectingDialog_s0063_ba50::Update(void* p)
     }
     if (!mEndConnected) {
         typedef IWindow_s0063_ba50* (__thiscall *FindWinFn_0063bf80)(IWindow_s0063_ba50*, uint32_t, bool);
-        double w = (GetElapsedSeconds() - mStartTime) * gRotationSpeed;
+        double w = (SPUIHelpers::GetElapsedSeconds() - mStartTime) * gRotationSpeed;
         IWindow_s0063_ba50* win = mpWindow.mpObject;
         cSPVector4_s0063_ba50* rot = &mRotation;
         *(volatile float*)&rot->w = (float)w;
@@ -3133,7 +3134,7 @@ bool cSPPlayModeSubModeMovie_s0063_caf0::ConstructVideoURL(eastl::string16_s0063
     if (len) {
         uint32_t npos = (uint32_t)-1;
         uint32_t pos = len - 1;
-        const wchar_t* r = FindLastOf16(b + MinRef(pos, npos) + 1, b, gUrlDelims, dEnd);
+        const wchar_t* r = FindLastOf(b + MinRef(pos, npos) + 1, b, gUrlDelims, dEnd);
         if (r != b) {
             int idx = (int)((r - 1) - b);
             if (idx != -1) {
@@ -3208,7 +3209,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
             switch (btn) {
             case 0x5107b17:
                 Movie()->ShowMovieSavedDialog();
-                OpenBrowser(L"http://youtube.com/t/terms", 1);
+                EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
                 break;
             case 0x5107b19:
                 mState = 0;
@@ -3282,7 +3283,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
                 break;
             case 0x5107b1a:
                 Movie()->ShowYouTubeLoginDialog();
-                OpenBrowser(L"http://www.youtube.com/signup", 1);
+                EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
                 break;
             }
             return true;
@@ -3293,7 +3294,7 @@ bool cMovieHandler::HandleMessage(uint32_t id, cMsg* msg)
                 break;
             case 0x5107b1a:
                 Movie()->FUN_0063cd30();
-                OpenBrowser(L"http://youtube.com/t/terms", 1);
+                EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
                 break;
             }
             return true;
@@ -3666,7 +3667,7 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             CalloutMessageBox(&gCalloutWhere, &gKey1524810);
             break;
         }
-        OpenBrowser(L"http://youtube.com/t/terms", 1);
+        EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
         return true;
     case 0x5baefc8:
         if (!IsLocaleEnglish()) {
@@ -3675,7 +3676,7 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             CalloutMessageBox(&gCalloutWhere, &gKey1524810);
             break;
         }
-        OpenBrowser(L"http://www.youtube.com/signup", 1);
+        EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
         return true;
     default:
         return true;
@@ -4471,7 +4472,7 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
     case 1:
         if (msgId == 0x5107b17) {
             o->FUN_00f03de0();
-            OpenBrowser_s00f0_5ee0(L"http://youtube.com/t/terms", 1);
+            EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
             return;
         }
         if (msgId == 0x5107b19) {
@@ -4553,7 +4554,7 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
         }
         if (msgId == 0x5107b1a) {
             o->FUN_00f03e90();
-            OpenBrowser_s00f0_5ee0(L"http://www.youtube.com/signup", 1);
+            EA::Process::OpenBrowser(L"http://www.youtube.com/signup", 1);
             return;
         }
         break;
@@ -4564,7 +4565,7 @@ void MovieHandler::HandleMessage(u32 unused, u32 msgId)
         }
         if (msgId == 0x5107b1a) {
             o->FUN_00f05790();
-            OpenBrowser_s00f0_5ee0(L"http://youtube.com/t/terms", 1);
+            EA::Process::OpenBrowser(L"http://youtube.com/t/terms", 1);
             return;
         }
         break;
@@ -4657,7 +4658,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
             F_00f044d0();
             return true;
         case 0x5b5ef51: {                               // begin the YouTube auth flow
-            F_00435ed0(0xe76c9b4f, F_00435e90());
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
             F_00f03e20();
             void* auth = F_00607a60();
             if (!((unsigned char (__thiscall*)(void*))((*(void***)auth)[0x58 / 4]))(auth)) {
@@ -4674,7 +4675,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
                 F_00f03e90();
                 return true;
             }
-            F_0063bc70();
+            CreateConnectingDialog();
             F_00f05c40();
             return true;
         }
@@ -4688,7 +4689,7 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
             unsigned int v = 0;
             if (at)
                 v = ((unsigned int (__thiscall*)(void*))((*(void***)at)[0x20 / 4]))(at);
-            F_00435ed0(0xe76c9b4f, v);
+            RecordEvent2(0xe76c9b4f, v);
             void* win = m2c->F_008105b0(0x5b5ef50, 1);
             ((void (__thiscall*)(void*, int, int))((*(void***)win)[0x7c / 4]))(win, 1, 0);
             F_00f044d0();
@@ -4701,12 +4702,12 @@ bool Movie_s00f0_6d40::F_00f06d40(int msgId, Msg* msg)
                 F_00809db0(m04, (const wchar_t*)0x15ad4bc);
                 return true;
             }
-            F_00935fb0((const wchar_t*)0x13ff35c, true);
+            EA::Process::OpenBrowser((const wchar_t*)0x13ff35c, true);
             return true;
         case 0x5b5ef53:                                 // open the terms page
-            F_00435ed0(0xe76c9b4f, F_00435e90());
+            RecordEvent2(0xe76c9b4f, GetRecorderState());
             if (F_0063c0a0()) {
-                F_00935fb0((const wchar_t*)0x13ff398, true);
+                EA::Process::OpenBrowser((const wchar_t*)0x13ff398, true);
                 return true;
             }
             F_00f03e20();
@@ -4894,7 +4895,7 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
             ((Movie_s00f0_6d40*)((char*)this - 8))->F_00f03e90();
             return false;
         }
-        F_0063bc70();
+        CreateConnectingDialog();
         ((Movie_s00f0_6d40*)((char*)this - 8))->F_00f05c40();
         return false;
     }
@@ -4943,11 +4944,11 @@ bool PhotoHandler::F_00f072b0(int msgId, Msg* msg)
             ((Movie_s00f0_6d40*)((char*)this - 8))->F_00f03e90();
             return false;
         }
-        F_0063bc70();
+        CreateConnectingDialog();
         ((Movie_s00f0_6d40*)((char*)this - 8))->F_00f05c40();
         return false;
     case 0x5d2c5c0: {
-        F_0063c060(false);
+        DestroyConnectingDialog(false);
         void* ctx = (void*)((char*)this - 4);
         F_00809db0(ctx, (const wchar_t*)0x15ad4b0);
         m20 = 0xb;

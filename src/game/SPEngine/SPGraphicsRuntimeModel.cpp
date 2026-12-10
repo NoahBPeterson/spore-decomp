@@ -7,6 +7,8 @@
 #include <intrin.h>
 #include "rw/core/arena/Arena.h"
 #include <xmmintrin.h>
+void Obj15_20070(void*);  // 0x00720070
+bool BuildElementIndex(void*, void*);  // 0x007754d0
 
 // ---- items of slice s00775760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __declspec(noinline) int FUN_00776320(int a, int b, int c, int d, int e);   // @ 0x00776320
@@ -102,10 +104,8 @@ int FUN_0071ddc0(void* m, int a, int b, int c, int d);
 BakeRec* FUN_0076fb10(void* p);
 bool FUN_0076fc20(SkelInfo* a, SkelInfo* b, FixA* idx);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
-void FUN_00720070(SInfo* s);
 void FUN_00774110(SInfo* s, void* a, void* rec, int k);
 bool FUN_0073a110(void* d, void* mesh, GmeObj* o);
-void FUN_007754d0(void* a, void* b);
 void FUN_007756b0(void* a, SInfo* s);
 void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 // ---- items of slice s00775760 end
@@ -640,7 +640,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
             FUN_0076fc90(arena, A.b, N, M, B.b, C.b, D.b);
             inst->sub_73ba50(FUN_007740f0);
             g_builder_1630b68.sub_775230(out4);
-            FUN_00720070(&S);
+            Obj15_20070(&S);
             FUN_00774110(&S, *out4, FUN_0076fb10(sub), arg8);
         } else {
             inst->draw->sub_740550(D.b);
@@ -660,7 +660,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     }
     for (int i = 0; i < n; ++i) {
         void* m = v1.b[i];
-        FUN_007754d0(v3.b[i], m);
+        BuildElementIndex(v3.b[i], m);
         if (S.count) FUN_007756b0(m, &S);
     }
     for (int i = 0; i < n; ++i)

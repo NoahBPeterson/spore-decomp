@@ -43,6 +43,7 @@ extern "C" char g_157a1f8[];
 #include "SP/cTurret.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSpaceEconomyTuning.h"
+<<<<<<< HEAD
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cGonzagoPhysics; }
@@ -51,6 +52,10 @@ namespace SP { class cGameViewManager; }
 namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
+=======
+struct Vector3;
+Vector3* FUN_00bcebc0();  // 0x00bcebc0
+>>>>>>> origin/main
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 using SP::cGonzagoTimer;
@@ -820,7 +825,6 @@ extern "C" void _ReadWriteBarrier(void);
 struct AABB { float minx, miny, minz, maxx, maxy, maxz; };
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
 float GetPropertyFloat(u32 id, int a, void* b, float fDef);  // 0x00bcea30
-void  Fn_00bcebc0(void);                                     // 0x00bcebc0
 struct cWString {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04
@@ -3068,7 +3072,7 @@ cBuilding_s00bd_1820::cBuilding_s00bd_1820()
     while (gBuildingName[nLen] != 0)
         ++nLen;
     mName.assign(gBuildingName, gBuildingName + nLen);
-    Fn_00bcebc0();
+    FUN_00bcebc0();
 }
 
 // @ 0x00bd27d0

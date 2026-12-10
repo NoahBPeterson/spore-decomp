@@ -3,7 +3,8 @@
 
   python3 tools/site/build.py [--out _site] [--prs prs.json] [--repo owner/name]
 
-Numbers follow tools/ci/progress.py exactly: a function is byte-exact when a manifest row lists it and it is not in
+Code is measured in instructions (tools/site/instructions.txt, decision 2026-12-10), as tools/ci/progress.py and the
+map do: a function is byte-exact when a manifest row lists it and it is not in
 tools/ci/known_failures.txt; totals are every retail function with a fingerprint. History is recomputed from git
 (the last commit on main of each day), so it needs the full history (actions/checkout fetch-depth: 0). Merged pull
 requests come from --prs (gh pr list --state merged --json number,author,mergedAt,mergeCommit,body); --credit-cache
@@ -32,6 +33,25 @@ LIBS = "Open-source libraries"       # tools/site/make_module_map.py
 
 def git(*a, inp=None):
     return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, input=inp, check=True).stdout
+
+
+def sizes():
+    """{va: size in bytes} of every retail function with a fingerprint"""
+    with open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")) as f:
+        return {int(d["va"], 16): d["size"] for d in map(json.loads, f)}
+
+
+def instructions(size):
+    """{va: instruction count} for the functions in `size`. A fingerprint newer than tools/site/instructions.txt
+    (make_instructions.py) gets an estimate from its size."""
+    n = {}
+    with open(os.path.join(ROOT, "tools", "site", "instructions.txt")) as f:
+        for line in f:
+            va, c = line.split()
+            n[int(va, 16)] = int(c)
+    known = [v for v in size if v in n]
+    per = sum(size[v] for v in known) / max(1, sum(n[v] for v in known))
+    return {v: n[v] if v in n else max(1, round(size[v] / per)) for v in size}
 
 
 def rows_vas(text):
@@ -149,7 +169,7 @@ class BlobCache:
 
 
 def history(fps):
-    """[(date, functions, bytes, proven bytes, tested bytes)] for the last first-parent commit on main of each day"""
+    """[(date, functions, instructions, proven instructions, tested instructions)] for the last first-parent commit on main of each day"""
     log = git("log", "--first-parent", "--format=%H %cI", "HEAD").split("\n")
     last = {}
     for line in log:
@@ -225,7 +245,7 @@ def present_before(sha, vas, pattern=MANIFEST_RE):
 def shape_before(sha, vas):
     """The addresses of `vas` listed in match/shape_only.txt in the merge's first parent: a generated row had matched
     their bytes with a twin's source that names other targets. Writing their own source fixes the names; it is
-    credited apart ("made readable"), not as new functions and bytes (decision 2026-11-19)."""
+    credited apart ("made readable"), not as new functions and instructions (decision 2026-11-19)."""
     try:
         text = git("show", "%s^:match/shape_only.txt" % sha)
     except subprocess.CalledProcessError:
@@ -381,6 +401,10 @@ def kb(b):
     return "%.2f MB" % (b / 1048576) if b >= 1048576 else "%d KB" % round(b / 1024) if b >= 10240 else fmt(b) + " B"
 
 
+def big(n):
+    return "%.2f million" % (n / 1e6) if n >= 1e6 else fmt(n)
+
+
 CSS = """
 :root{--bg:#f7f5f0;--panel:#fffdf8;--ink:#1d2228;--muted:#5d6670;--line:#e3ddd2;--done:#2f7d5b;--done2:#9cc9b2;
 --todo:#e9e3d8;--accent:#b5562b;--code:#f0ece4;--equiv:#7a9cc6;--tested:#a8d5ba}
@@ -455,7 +479,7 @@ def line_chart(pts, total_f, total_b):
                 '<circle cx="%.1f" cy="%.1f" r="3.5" fill="%s"/>' % (lx, ly, color))
 
     def place_labels(gap=15):
-        """End-of-line labels, pushed apart vertically so close lines (bytes vs + equivalent) never overlap; a
+        """End-of-line labels, pushed apart vertically so close lines (instructions vs + equivalent) never overlap; a
         moved label gets a short leader line back to its point."""
         order = sorted(labels)
         ys = [ly for ly, _x, _c, _t in order]
@@ -477,7 +501,7 @@ def line_chart(pts, total_f, total_b):
     se = [(d, pct(b + e, total_b)) for d, f, b, e, t in pts]
     st = [(d, pct(b + e + t, total_b)) for d, f, b, e, t in pts]
     lines = series(sf, "var(--done2)", "matching, functions", 'stroke-dasharray="5 4"') + \
-        series(sb, "var(--done)", "matching, bytes")
+        series(sb, "var(--done)", "matching, instructions")
     if any(e for _d, _f, _b, e, _t in pts):
         lines += series(se, "var(--equiv)", "+ proven", 'stroke-dasharray="2 3"')
     if any(t for _d, _f, _b, _e, t in pts):
@@ -489,7 +513,7 @@ def line_chart(pts, total_f, total_b):
 def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
     """One invisible column per day: hovering (or tapping) it shows a guide line, the day's points and their values.
     CSS only (.hov:hover), so the page still needs no script."""
-    rows = [("matching, bytes", "var(--done)", sb), ("matching, functions", "var(--done2)", sf)]
+    rows = [("matching, instructions", "var(--done)", sb), ("matching, functions", "var(--done2)", sf)]
     if any(e for _d, _f, _b, e, _t in pts):
         rows.append(("+ proven", "var(--equiv)", se))
     if any(t for _d, _f, _b, _e, t in pts):
@@ -501,7 +525,7 @@ def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
         x1 = W - R if i == len(pts) - 1 else (xs[i] + xs[i + 1]) / 2
         cx = xs[i]
         date = datetime.date.fromisoformat(d).strftime("%b %-d, %Y")
-        tw, th = 178, 22 + 16 * len(rows)
+        tw, th = 200, 22 + 16 * len(rows)
         tx = cx + 10 if cx + 10 + tw <= W - 4 else cx - 10 - tw
         tip = ['<rect x="%.1f" y="%d" width="%d" height="%d" rx="6" fill="var(--panel)" stroke="var(--line)"/>' % (tx, T, tw, th),
                '<text x="%.1f" y="%d" style="fill:var(--ink);font-weight:600">%s</text>' % (tx + 10, T + 16, date)]
@@ -518,8 +542,9 @@ def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
     return "".join(out)
 
 
-def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
-    fps_all = {int(d["va"], 16): d["size"] for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl"), "rt"))}
+def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None):
+    size = sizes()
+    fps_all = instructions(size)
     modof = module_of(fps_all)
     oss = frozenset(va for va, m in modof.items() if m == LIBS)
     fps = {va: s for va, s in fps_all.items() if va not in oss}       # Spore's own code: every total below
@@ -551,9 +576,9 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
          'functions are byte-identical in Galactic Adventures, which adds about 1% of different code. Every function '
          'rebuilt here counts for both games.</p>']
     b.append('<div class="panel"><div class="hero">'
-             '<div class="stat"><b>%.1f%%</b><span>of the code, by bytes</span></div>'
+             '<div class="stat"><b>%.1f%%</b><span>of the code, by instructions</span></div>'
              '<div class="stat"><b>%s</b><span>of %s functions byte-exact</span></div>'
-             '<div class="stat"><b>%s</b><span>of %s rebuilt</span></div>'
+             '<div class="stat"><b>%s</b><span>of %s instructions rebuilt</span></div>'
              '<div class="stat"><b>%.1f%%</b><span>matching, proven or tested (%s + %s more functions)</span></div></div>'
              '<div class="bar" aria-hidden="true"><i style="width:%.2f%%"></i><i style="width:%.2f%%;background:var(--equiv)"></i>'
              '<i style="width:%.2f%%;background:var(--tested)"></i></div>'
@@ -561,13 +586,13 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
              '<span><i style="background:var(--equiv)"></i>proven equivalent %.1f%%</span>'
              '<span><i style="background:var(--tested)"></i>tested %.1f%%</span>'
              '<span><i style="background:var(--todo)"></i>not yet</span></div></div>'
-             % (pct(db, tb), fmt(df), fmt(tf), kb(db), kb(tb), pct(db + eb + tsb, tb), fmt(ef), fmt(tsf),
+             % (pct(db, tb), fmt(df), fmt(tf), big(db), big(tb), pct(db + eb + tsb, tb), fmt(ef), fmt(tsf),
                 pct(db, tb), pct(eb, tb), pct(tsb, tb), pct(db, tb), pct(eb, tb), pct(tsb, tb)))
     b.append('<p class="note">These numbers are Spore\'s own code. The open-source libraries the game links (zlib, '
              'libpng, libjpeg, expat, OpenSSL and EA\'s published libraries) are counted apart: they are rebuilt by '
              'compiling their published sources, which recovers none of Spore\'s code. %s of their %s functions '
-             '(%.1f%% of %s) are rebuilt so far.</p>' % (fmt(odf), fmt(of), pct(odb, ob), kb(ob)))
-    b.append('<p class="note">Bytes are the honest measure: most of what remains is in large functions. Every count here '
+             '(%.1f%% of their %s instructions) are rebuilt so far.</p>' % (fmt(odf), fmt(of), pct(odb, ob), fmt(ob)))
+    b.append('<p class="note">Instructions are the honest measure: most of what remains is in large functions. Every count here '
              'is checked against retail fingerprints by the pull-request check; nothing is counted on trust. '
              '"Proven equivalent" functions compile to different bytes that a machine-checked proof shows behave '
              'identically to the original for every input. "Tested" functions passed a randomized test sweep: run '
@@ -575,22 +600,22 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
              'That is strong evidence, not a proof. Both stay open until someone makes them byte-exact.</p>')
     if len(hist) >= 2:
         b.append('<h2>Over time</h2><div class="panel">%s</div><p class="note">Matching share at the end of each day '
-                 '(solid: bytes, dashed: functions), with proven and tested stacked above it by bytes. The drop on Nov 9 is the pull-request fingerprint check arriving: '
+                 '(solid: instructions, dashed: functions), with proven and tested stacked above it by instructions. The drop on Nov 9 is the pull-request fingerprint check arriving: '
                  '1,093 earlier matches that fail it from a clean checkout were set aside.</p>' % line_chart(hist, tf, tb))
     b.append('<h2>By function size</h2><div class="panel scroll"><table><tr><th>size</th><th>functions done</th><th>of</th>'
-             '<th>bytes done</th><th>share</th></tr>')
+             '<th>instructions done</th><th>share</th></tr>')
     for lo, hi in BANDS:
-        allv = [v for v, s in fps.items() if lo <= s <= hi]
+        allv = [v for v in fps if lo <= size[v] <= hi]
         d = [v for v in allv if v in done]
         nb, dbb = sum(fps[v] for v in allv), sum(fps[v] for v in d)
         b.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%.0f%%</td></tr>' % (
-            "%d-%d bytes" % (lo, hi) if hi < 1 << 30 else "%d+ bytes" % lo, fmt(len(d)), fmt(len(allv)), kb(dbb), pct(dbb, nb)))
+            "%d-%d bytes" % (lo, hi) if hi < 1 << 30 else "%d+ bytes" % lo, fmt(len(d)), fmt(len(allv)), fmt(dbb), pct(dbb, nb)))
     b.append('</table></div>')
-    b.append('<h2>By module</h2><div class="panel scroll"><table class="mod"><tr><th>module</th><th>byte-exact (bytes)</th>'
-             '<th></th><th>functions</th><th>code</th></tr>')
+    b.append('<h2>By module</h2><div class="panel scroll"><table class="mod"><tr><th>module</th><th>byte-exact</th>'
+             '<th></th><th>functions</th><th>instructions</th></tr>')
     for m, (n, nb, d, dbb) in sorted(mods.items(), key=lambda kv: (kv[0] == "Not yet attributed", -kv[1][1])):
         b.append('<tr><td>%s</td><td class="barcell"><div class="bar"><i style="width:%.2f%%"></i></div></td><td>%.0f%%</td>'
-                 '<td>%s / %s</td><td>%s</td></tr>' % (E(m), pct(dbb, nb), pct(dbb, nb), fmt(d), fmt(n), kb(nb)))
+                 '<td>%s / %s</td><td>%s</td></tr>' % (E(m), pct(dbb, nb), pct(dbb, nb), fmt(d), fmt(n), fmt(nb)))
     b.append('</table></div><p class="note">Modules are EA\'s own top-level source directories from the development '
              'build. "Compiler-generated code" is the glue the compiler emits for every source file (initializers and '
              'destructors of global objects, exception-handling stubs); "Open-source libraries" are the published '
@@ -605,14 +630,14 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
             w = who[p["who"]]; w[0] += 1; w[1] += p["f"]; w[2] += p["b"]; w[3] += p.get("r", 0)
             w[4] += p.get("ef", 0); w[5] += p.get("eb", 0)
         b.append('<h2>Contributors</h2><div class="panel scroll"><table><tr><th>contributor</th><th>pull requests</th>'
-                 '<th>functions</th><th>bytes</th><th>equivalent&dagger;</th><th>equivalent bytes</th>'
+                 '<th>functions</th><th>instructions</th><th>equivalent&dagger;</th><th>equivalent instructions</th>'
                  '<th>made readable*</th></tr>')
         for k, (n, f, by, nf, ef, eb) in sorted(who.items(), key=lambda kv: (-kv[1][2], -kv[1][5], -kv[1][3], kv[0])):
             b.append('<tr><td><a href="https://github.com/%s">%s</a></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td>'
                      '<td>%s</td><td>%s</td></tr>' % (E(k), E(k), n, fmt(f), fmt(by), fmt(ef), fmt(eb), fmt(nf)))
         b.append('</table></div><h2>Recent pull requests</h2><div class="panel scroll"><table><tr><th>pull request</th>'
-                 '<th>merged</th><th>by</th><th>functions</th><th>bytes</th><th>equivalent&dagger;</th>'
-                 '<th>equivalent bytes</th><th>made readable*</th><th>model or tool</th></tr>')
+                 '<th>merged</th><th>by</th><th>functions</th><th>instructions</th><th>equivalent&dagger;</th>'
+                 '<th>equivalent instructions</th><th>made readable*</th><th>model or tool</th></tr>')
         for p in prs[:25]:
             b.append('<tr><td><a href="https://github.com/%s/pull/%d">#%d</a></td><td>%s</td><td>%s</td><td>%s</td>'
                      '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td style="text-align:left">%s</td></tr>' % (
@@ -684,7 +709,7 @@ through: join the <a href="https://discord.gg/5svSGHpFA">Discord server</a>.</p>
     b.insert(3, '<p class="note">See every function on the <a href="map.html">map of the program</a>, and watch it fill in.</p>')
 
     import burndown                      # the second phase's counts (types, readability, placeholder files)
-    burn_page, _burn_last = burndown.body(fps, burndown_cache, prs_path)
+    burn_page, _burn_last = burndown.body({v: size[v] for v in fps}, burndown_cache, prs_path, link)
 
     os.makedirs(out, exist_ok=True)
     for name, title, body in (("index.html", "spore-decomp: progress", "".join(b)), ("map.html", "spore-decomp: map", map_page),
@@ -692,7 +717,7 @@ through: join the <a href="https://discord.gg/5svSGHpFA">Discord server</a>.</p>
                               ("join.html", "spore-decomp: join", join), ("how.html", "spore-decomp: how it works", how)):
         open(os.path.join(out, name), "w", encoding="utf-8").write(page(title, name, body, meta))
     open(os.path.join(out, ".nojekyll"), "w").close()
-    print("%s: %d/%d functions, %.1f%% of bytes, %d history points, %d modules, %d merged PRs"
+    print("%s: %d/%d functions, %.1f%% of instructions, %d history points, %d modules, %d merged PRs"
           % (out, df, tf, pct(db, tb), len(hist), len(mods), len(prs)))
 
 
@@ -705,8 +730,9 @@ def main():
                     "actions/cache): a merged pull request's facts never change, so only new merges are computed")
     ap.add_argument("--burndown-cache", help="JSON file of per-blob and per-commit burndown counts (tools/site/burndown.py), "
                     "read and rewritten; CI keeps it in actions/cache beside the credit facts")
+    ap.add_argument("--link-report", help="tools/site/link_report.py's history file, for the Burndown page")
     a = ap.parse_args()
-    build(a.out, a.prs, a.repo, a.credit_cache, a.burndown_cache)
+    build(a.out, a.prs, a.repo, a.credit_cache, a.burndown_cache, a.link_report)
 
 
 if __name__ == "__main__":

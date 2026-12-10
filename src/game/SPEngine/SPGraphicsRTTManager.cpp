@@ -11,6 +11,7 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/graphics/Raster.h"
 #include <xmmintrin.h>
+void* CopyBigRecRangeBack(void*, void*, void*);  // 0x0076e9b0
 
 using EA::ArgScript::cArgumentSpec;
 using EA::ArgScript::cArguments;
@@ -447,7 +448,6 @@ struct FlagHolder { unsigned char IsSet() const; };
 int __cdecl RasterFormatSize(int width, int height, int format);  // 0x0076d820
 PageInfo* MoveRange76(PageInfo* first, PageInfo* last, PageInfo* out);  // 0x0076e900
 BigRec3c* __cdecl CopyBigRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e840
-BigRec3c* __cdecl CopyBigRecRangeBack(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e9b0
 void* __cdecl DestroyRecRange(BigRec3c* first, BigRec3c* last, BigRec3c* out);  // 0x0076e320
 
 // @ 0x0076d820

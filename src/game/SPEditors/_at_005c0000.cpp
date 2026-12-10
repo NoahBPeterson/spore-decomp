@@ -42,8 +42,13 @@
 #include "SP/cSPPalette.h"
 #include "SP/cSPPaletteItemRollover.h"
 #include "cSPUIPropertyLayout.h"
+<<<<<<< HEAD
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+=======
+struct UIWindowInterface;
+float GetAlpha(UIWindowInterface*);  // 0x00805040
+>>>>>>> origin/main
 
 // ---- items of slice s005c0c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -712,7 +717,6 @@ struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header'
   void Update(unsigned int dt);         // 0x005c28b0
   void SetVisibility(bool visible);     // 0x005c2960
 };
-float __cdecl GetAlpha(void* window);                                  // 0x00805040
 void __cdecl SetWindowAlpha(void* window, float alpha);                // 0x00804fc0
 void __cdecl SetWindowImage(void* window, void* image, int flags);     // 0x00807bb0
 // ---- items of slice s005c9230 end

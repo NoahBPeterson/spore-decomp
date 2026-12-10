@@ -9,6 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_rtext; } } }
+namespace EA { namespace Audio { namespace Eapd { void rtext_retext(::EA::Audio::Eapd::t_rtext*); } } }  // 0x00a4ee20
+namespace EA { namespace Audio { namespace Eapd { void FUN_00a49d00(); } } }  // 0x00a49d00
 namespace EA { namespace Audio { namespace Eapd { bool graphics_objects_init(); } } }  // 0x00a51f40
 namespace EA { namespace Audio { namespace Eapd { bool control_objects_init(); } } }  // 0x00a51f90
 namespace EA { namespace Audio { namespace Eapd { bool obj_init(); } } }  // 0x00a49be0
@@ -460,7 +463,6 @@ extern const float  gTickScale;     // 0x145440c  (sched_tick's clamp constant)
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  sys_lock();                                                              // 0xa49d00
 }
 }
 }
@@ -739,7 +741,6 @@ t_rtext* glist_findrtext(t_glist* x, t_text* y);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void    FUN_00a4ee20(t_rtext* rtext);
 }
 }
 }
@@ -987,7 +988,7 @@ void sched_tick(float nexttime)
         if (c->c_set == 1)
             s_clocklist = c->c_next;
         c->c_set = 0;
-        sys_lock();
+        EA::Audio::Eapd::FUN_00a49d00();
         ((void (*)(void*))c->c_method)(c->c_owner);
     }
 }
@@ -1066,7 +1067,7 @@ void glist_retext(t_glist* x, t_text* y)
     if (x->gl_editor && x->gl_editor->e_textedfor) {
         t_rtext* rt = glist_findrtext(x, y);
         if (rt)
-            FUN_00a4ee20(rt);
+            EA::Audio::Eapd::rtext_retext(rt);
     }
 }
 }}}  // namespace EA::Audio::Eapd

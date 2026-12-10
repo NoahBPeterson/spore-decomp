@@ -24,6 +24,8 @@
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+double iat_floor(double);  // 0x011e0906
 
 #pragma intrinsic(sqrt)
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
@@ -40,8 +42,6 @@ extern "C" unsigned __stdcall GetDoubleClickTime(void);
 void* GetDefaultAllocator();                                                                                   // 0x009512c0
 void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);                              // 0x009512d0
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
-double Floor(double v);                                                                                        // 0x011e0906
-bool WStringEquals(void* strField, const wchar_t* str);                                                        // 0x006ab760
 
 typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
 extern CharFilterHookFn g_charFilterHook;                                                                      // 0x0166b210
@@ -1330,7 +1330,7 @@ void EA::UTFWinControls::WinTextEdit::GetLineRange(unsigned idx, int* outBegin, 
 void EA::UTFWinControls::TextEditIface::SetTextImpl(const wchar_t* str, bool undoable)
 {
     WinTextEdit* w = Owner();
-    if (WStringEquals(&w->mText, str))
+    if (FUN_006ab760(&w->mText, str))
         return;
     unsigned len = static_cast<unsigned>(wcslen(str));
     AsIWinTextEdit()->Replace(0, 0xffffffffu, str, len, undoable);
@@ -2613,7 +2613,7 @@ int EA::UTFWinControls::WinTextEdit::HitTest(Paragraph* p, float* pt, bool clamp
 {
     uint32_t outOffset, outChars;
     EA::Text::LineLayout* layout = LayoutLine(
-        p, static_cast<uint32_t>(Floor(static_cast<double>(pt[1] / static_cast<float>(mLineHeight)))), &outOffset, &outChars);
+        p, static_cast<uint32_t>(iat_floor(static_cast<double>(pt[1] / static_cast<float>(mLineHeight)))), &outOffset, &outChars);
 
     if (pt[0] < 0.0f) {
         if (clamp)

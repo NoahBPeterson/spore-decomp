@@ -31,6 +31,7 @@
 #include "EA/UTFWin/cGetChildWindowCache.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedDecrement)
@@ -55,7 +56,6 @@ extern void (*gOperatorDeleteThunk)(void*);                                     
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern EA::Allocator::ICoreAllocator* GetDefaultUTFWinAllocator();                      // 0x009512c0
 extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
-extern bool CompareWideStringEqual(eastl::string16* str, const wchar_t* text);           // 0x006ab760
 extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
@@ -1534,7 +1534,7 @@ inline unsigned int WideStringLength(const wchar_t* text) {
 // @ 0x00961f20
 void WindowLayout::SetText(const wchar_t* text)
 {
-  if (CompareWideStringEqual(&mText, text))
+  if (FUN_006ab760(&mText, text))
     return;
   mText.assign(text, text + WideStringLength(text));
   Invalidate();

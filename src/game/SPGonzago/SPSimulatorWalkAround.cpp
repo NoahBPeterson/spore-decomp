@@ -7,6 +7,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/EditorBaseHelpers.h"
+<<<<<<< HEAD
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cIConfigManager; }
@@ -17,6 +18,9 @@ namespace SP { class cGonzagoPhysics; }
 namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
+=======
+void AudioSetListener3(int, float, float, float);  // 0x009fbc50
+>>>>>>> origin/main
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1471064;
@@ -38,7 +42,6 @@ void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 void* __cdecl   FUN_00fd9c60();                         // 0x00fd9c60
 void   __cdecl  copy_impl(void* first, void* last, void* dst); // 0x006782c0 (ret 0xc)
-void   __cdecl  AudioSetListener3(uint32_t a, float x, float y, float z); // 0x009fbc50 (ret 0x10)
 void*  __cdecl  FUN_00c0ee60_dummy();
 void*  __cdecl  SP_SpaceGameGet(int a);                 // 0x01002bd0 (ret 4)
 void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d); // 0x00b76d20 (ret 0x14)

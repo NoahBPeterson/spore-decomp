@@ -23,6 +23,7 @@ namespace SP { class cSPLivingUniverse; }
 namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cModelInstance;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)

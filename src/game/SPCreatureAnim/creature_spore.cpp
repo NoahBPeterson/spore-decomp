@@ -27,8 +27,14 @@
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 void AudioSetFlag(void*, char);  // 0x009fbd10
+char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00
+void AudioSetEvent1(void*, int);  // 0x009fbd50
+void AudioSetEvent10(void*, int);  // 0x009fbcf0
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 int FeedbackLookupName(char const*);  // 0x009fc0f0
+void AudioSetListener2(int, char);  // 0x009fbd70
+float AudioQueryC(int);  // 0x009fbe20
 
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
@@ -87,7 +93,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator delete(void*);  // 0x00f47380
 void __cdecl operator_delete__(void* p);  // 0x00f47380
 
-extern "C" void AudioSetListener2(ulong soundId, char flag);  // 0x009fbd70
 
 #pragma intrinsic(fabs)
 inline float Abs(float v) { return (float)fabs((double)v); }
@@ -144,7 +149,6 @@ struct PollenKey {
 };
 
 const wchar_t* __cdecl GetAssetName(PollenKey* key);                         // 0x00552580
-uint32_t __cdecl InitVerbCollection(uint32_t v);                             // 0x004bb860
 int __cdecl Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                // 0x009399c0
 int __cdecl appendW(wchar_t* dst, const wchar_t* src, int cap);              // 0x0092cb90
 void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
@@ -530,12 +534,8 @@ inline void EffectFreeList::push_back(CreatureEffect* const& value) {
     DoInsertValue(mpEnd, value);
 }
 
-bool IsSoundPlaying(uint32_t handle);                           // 0x009fbdd0
 void SetSoundPosition(uint32_t handle, const Vec3f* pos);       // 0x009fbe50
-float GetSoundValue(uint32_t handle);                           // 0x009fbe20
-void SetEffectScale(IVisualEffectXform* effect, float scale);   // 0x009fbd50
 void SetEffectColor(IVisualEffectXform* effect, const Vec3f* color);  // 0x009fbcd0
-void SetEffectAlpha(IVisualEffectXform* effect, float alpha);   // 0x009fbcf0
 
 bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFlags, uint32_t value,
                                RetailCreatureInstanceData* owner, RetailCreatureInstanceData* creature,
@@ -1225,7 +1225,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
     if (eff->event_info_valid) {
         if (fx && fx->IsPlaying())
             result = true;
-        if (eff->sound_id && IsSoundPlaying(eff->sound_id))
+        if (eff->sound_id && AudioQueryA(eff->sound_id))
             result = true;
         if ((eff->ref4c.mpObject && !eff->ref4c.mpObject->mbReady) ||
             (eff->ref50.mpObject && !eff->ref50.mpObject->mbReady) ||
@@ -1283,10 +1283,10 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                     fx->SetXform(&msg);
                 }
                 if (eff->event_flags & 0x1000)
-                    SetEffectScale(fx, scalar);
+                    AudioSetEvent1(fx, scalar);
                 if (eff->event_flags & 0x2000) {
                     SetEffectColor(fx, &colorPos);
-                    SetEffectAlpha(fx, 1.0f);
+                    AudioSetEvent10(fx, 1.0f);
                 }
             }
             if (eff->sound_id) {
@@ -1302,7 +1302,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                         float weight = 1.0f;
                         if ((evFlags & 0x300) == 0x200)
                             weight = eff->event_data.f;
-                        b.mAnimState.SetFloatParam(0x4d5bf589, 1, GetSoundValue(eff->sound_id), weight);
+                        b.mAnimState.SetFloatParam(0x4d5bf589, 1, AudioQueryC(eff->sound_id), weight);
                     }
                 }
             }
@@ -1336,7 +1336,7 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
         if (eff->unknown.mpObject && eff->set_unknown_posrot &&
             eff->set_unknown_posrot(eff->unknown.mpObject, &pos, &rotMatrix))
             result = true;
-        if (eff->sound_id && IsSoundPlaying(eff->sound_id)) {
+        if (eff->sound_id && AudioQueryA(eff->sound_id)) {
             result = true;
             if (Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
                 SetSoundPosition(eff->sound_id, &pos);
@@ -2033,7 +2033,7 @@ char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd, CreatureAs
     FUN_009c1dc0(sd, 0, 0);
     sd->instance_id = r->instanceId;
     sd->group_id = r->groupId;
-    sd->type_id = InitVerbCollection(r->verbTypeId);
+    sd->type_id = FUN_004bb860(r->verbTypeId);
 
     PollenKey key;
     key.instance = r->instanceId;

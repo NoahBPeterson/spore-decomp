@@ -9,8 +9,12 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+<<<<<<< HEAD
 namespace SP { class cIAppSystem; }
 namespace SP { ::SP::cIAppSystem* AppSystem(); }  // 0x0067dd00
+=======
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+>>>>>>> origin/main
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
@@ -54,6 +58,7 @@ struct ColourCfg {
 extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
+void* __cdecl SP_AppSystem();                        // 0x0067dd00
 void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
 struct RefObj_s0066_bf70 {
     virtual void v0();
@@ -143,7 +148,6 @@ struct SpaceInv
 	void* GetRootWindow();                                // 0x00828100
 };
 void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
-void __cdecl CalloutMessageBox(void* where, const void* what); // 0x00809DB0
 struct TextZoomName
 {
 	void Activate(int a);     // 0x00834A00
@@ -885,7 +889,7 @@ void __fastcall FUN_0066c370(void* self)
 {
     if (*(uint8_t*)((char*)self + 0xac)) {
         *(uint8_t*)((char*)self + 0xac) = 0;
-        void* app = SP::AppSystem();
+        void* app = SP_AppSystem();
         ((FnVoidI)VT(app)[16])(app, 0);
     }
     *(uint8_t*)((char*)self + 0x9e) = 0;
@@ -1029,7 +1033,7 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
             GetMessageServer()->Send(0x53dd093, 0, 0);
         } else {
             if (view->mWinShare) view->mWinShare->SetFlag(1, true);
-            CalloutMessageBox(0, kShareMessageText);
+            FUN_00809db0(0, kShareMessageText);
         }
         break;
     }
@@ -1327,7 +1331,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
 				target->Apply34(v);
 			}
-			CalloutMessageBox((char*)this + 8, kCalloutText);
+			FUN_00809db0((char*)this + 8, kCalloutText);
 			return true;
 		}
 		case 0x54acb9f1:

@@ -19,6 +19,8 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { unsigned int ReadLine(::EA::IO::IStream*, char*, unsigned int); } }  // 0x0093a8b0
 
 extern "C" {
 __declspec(dllimport) int   __cdecl isalpha(int);
@@ -74,7 +76,6 @@ __declspec(noreturn) void __cdecl ThrowException(void* pObj, void* pThrowInfo); 
 void*    __cdecl EAAllocate(unsigned n, const char* pName, int a, int b,
                             const char* pFile, int line);                            // 0x00f473a0
 void     __cdecl PoolFree(void* p);                                                  // 0x00f47380
-unsigned __cdecl ReadLine(EA::IO::IStream* pStream, char* pBuf, unsigned n);         // 0x0093a8b0
 void*    __cdecl LogAppend(void* pDst, const char* pSrc);                            // 0x0061dea0
 bool     __cdecl StripCommentsAndWhiteSpace(const char* pText, void* pOut, int* pDepth); // 0x00840ec0
 int      __cdecl Snprintf8(char* pOut, unsigned nSize, const char* pFmt, ...);       // 0x009384e0
@@ -1906,7 +1907,7 @@ void cParser::ParseStream(EA::IO::IStream* pStream)
             break;
         char buf[0x800];
         buf[0] = 0;
-        ReadLine(pStream, buf, 0x800);
+        EA::IO::ReadLine(pStream, buf, 0x800);
         try {
             mCurrentPath.assign(streamName.mpBegin, streamName.mpEnd);
             mCurrentLine = line;

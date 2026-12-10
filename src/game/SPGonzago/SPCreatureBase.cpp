@@ -72,6 +72,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPVector3.h"
 #include <xmmintrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
+<<<<<<< HEAD
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cGameTimeManager; }
@@ -82,6 +83,10 @@ namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 namespace SP { class cGonzagoSystem; }
 namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
+=======
+float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+>>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 float RandomRange(float, float);  // 0x00572a10
 namespace SP { class cIModelWorld; }
@@ -3365,7 +3370,6 @@ class cPropertyBag {
 public:
     int FUN_00c14350();     // 0x00c14350
 };
-extern "C" float         __cdecl SP_GetPropertyT_float(uint hashA, int zero, uint hashB, float fallback); // 0x00bcea30
 extern "C" cPropertyBag* __cdecl FUN_00b3d310_s00c1_f580();                  // 0x00b3d310
 class cBehaviorTreeData {
 public:
@@ -6002,7 +6006,6 @@ extern void (*g_0168b550)(void*);   // 0x0168b550  slot-changed callback
 // ---- items of slice s00ec0a40 end
 
 // ---- items of slice s013329c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-unsigned int FNVHash_s0133_29c0(const char* pText, unsigned int nSeed, int nMode);   // 0x00932e80
 struct ResourceKey_s0133_29c0
 {
     unsigned int mnNameHash;          // +0x00
@@ -14885,7 +14888,7 @@ cSPCreatureBase_s00c1_f580::cSPCreatureBase_s00c1_f580()
     // ---- health / combat numbers out of the property bag -----------------
     uint hashHealth = EA::Hash::FNV1_String8("StandardCreatureHealth", 0x811c9dc5, 1);
     uint hashCombat = EA::Hash::FNV1_String8("Combat", 0x811c9dc5, 1);
-    float property = SP_GetPropertyT_float(hashCombat, 0, hashHealth, 100.0f);
+    float property = FUN_00bcea30(hashCombat, 0, hashHealth, 100.0f);
     mCombatant5a8.mHealth2c = property;     // +0x5d4
     mCombatant5a8.mCombat38 = property;     // +0x5e0
 
@@ -15208,7 +15211,7 @@ bool cSPCreatureBase_s00c2_2010::FUN_00c22470(void* pArg)
 // @ 0x01334ee0
 void FUN_01334ee0(void)
 {
-    g_ScenarioOverridesKey.mnNameHash = FNVHash_s0133_29c0("Scenario_Overrides", 0x811c9dc5, 1);
+    g_ScenarioOverridesKey.mnNameHash = EA::Hash::FNV1_String8("Scenario_Overrides", 0x811c9dc5, 1);
     g_ScenarioOverridesKey.mnTypeHash = 0x623d3400;
 }
 

@@ -14,6 +14,7 @@ extern "C" char g_14869bc[];
 #include <new>
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace SP { class cIModelWorld; }
 
 // ---- items of slice s00e8ffa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;

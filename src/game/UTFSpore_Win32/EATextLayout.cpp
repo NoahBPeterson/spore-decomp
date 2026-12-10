@@ -15,10 +15,11 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
+double iat_floor(double);  // 0x011e0906
+namespace EA { namespace Text { bool IsSpace(wchar_t, int, bool); } }  // 0x0089e0e0
 namespace EA { namespace Text { class FontServer; } }
 namespace EA { namespace Text { ::EA::Text::FontServer* GetFontServer(bool); } }  // 0x00885a60
 
-extern "C" double __cdecl iat_floor(double); // 0x011e0906
 
 namespace EA {
 namespace Text {
@@ -304,7 +305,6 @@ void JustifyGlyphs(const TextAnalysisInfo* pInfo, int nInfo, int a3, int a4,
                    const int32_t* pGlyphIndex, GlyphAttributes* pGlyphs,
                    unsigned int nMaxGlyphs, int32_t* pGlyphClusters, float fAmount,
                    int a10); // 0x0088fbc0
-bool IsSpace(wchar16 c, unsigned int a2, bool a3); // 0x0089e0e0
 
 static __forceinline FontSelection& GetFontSelection(LayoutSettings& settings)
 {
@@ -912,7 +912,7 @@ int Layout::LayoutTextLine(int a1, int a2, float fX, float fY, const TextStyle* 
         pMetrics->mfSpace = fWidth;
         while (nGlyphCount != 0)
         {
-            if (!IsSpace((wchar16)g_glyphAttributes[nGlyphCount - 1].mGlyphId, 0xff, 0))
+            if (!EA::Text::IsSpace((wchar16)g_glyphAttributes[nGlyphCount - 1].mGlyphId, 0xff, 0))
                 break;
             --nGlyphCount;
         }

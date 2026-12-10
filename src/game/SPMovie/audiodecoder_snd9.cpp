@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace rw { namespace audio { namespace core { int SndStream_destroy(int); } } }  // 0x01132a10
 
 // ---- items of slice s00fc7430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vtbl { void* p[64]; };
@@ -52,7 +53,6 @@ struct ReleaseIface {
   virtual void v08();
   virtual void Release(void* p, int v);
 };
-void rw_audio_core_SndStream_destroy(int handle);   // 0x01132a10
 int  FUN_01133020(int a, int b);                    // 0x01133020
 void FUN_01132fe0(void* p);                         // 0x01132fe0
 int  FUN_01132fb0(void* stream, void* params, int a, int b, void* buf, int c); // 0x01132fb0
@@ -63,7 +63,7 @@ int  FUN_01132f90(int handle, int flag, int request); // 0x01132f90
 void StreamA::Shutdown()
 {
   if (mStreamHandle >= 0)
-    rw_audio_core_SndStream_destroy(mStreamHandle);
+    rw::audio::core::SndStream_destroy(mStreamHandle);
 
   if (mpField04 != 0 && mpField10 != 0) {
     ((ReleaseIface*)mpField04)->Release(mpField10, 0);

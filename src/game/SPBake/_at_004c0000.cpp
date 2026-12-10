@@ -17,8 +17,8 @@ extern "C" char g_13f05a8[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
-void FUN_00777c10();  // 0x00777c10
 unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
+void FUN_00777c10();  // 0x00777c10
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using rw::math::vpu::Vector3;
 

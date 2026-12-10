@@ -50,6 +50,7 @@ using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
+<<<<<<< HEAD
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 namespace EA { namespace ResourceMan { class Manager; } }
@@ -61,7 +62,20 @@ namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 char __stdcall FUN_0106b7e0(void*, void*);  // 0x0106b7e0
+=======
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
+>>>>>>> origin/main
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
+void NoOp();  // 0x00c2e4e0
+struct Blk28;
+Blk28* FUN_01068610(Blk28*, Blk28*, Blk28*);  // 0x01068610
+struct Blk28;
+Blk28** FUN_010684b0(Blk28**, Blk28*, Blk28*, Blk28*);  // 0x010684b0
+int GetRecorderState();  // 0x00435e90
+struct Blk28;
+Blk28* FUN_01068710(Blk28*, Blk28*, Blk28*);  // 0x01068710
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+char __stdcall FUN_0106b7e0(void*, void*);  // 0x0106b7e0
 void* FUN_01021370();  // 0x01021370
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using EA::UTFWin::IWinProc;
@@ -1492,12 +1506,9 @@ struct HashNode {
     u32        mValue;      // +0x04
     HashNode*  mpNext;      // +0x08
 };
-Blk28*  Blk28_copy_b(Blk28* begin, Blk28* end, Blk28* dst);             // 0x01068610
 void    Blk28_reloc_b(Blk28* begin, Blk28* end, Blk28* dst);            // 0x01068690
 void    Blk28_fill3(Blk28* dst, u32 count, const Blk28* src);           // 0x01068530 (3 args)
 void    Blk28_fill4(Blk28* dst, u32 count, const Blk28* src, Blk28* x);  // 0x01068530 (4 args)
-Blk28** Blk28_ccopy(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst);  // 0x010684b0
-Blk28*  Blk28_mback(Blk28* begin, Blk28* end, Blk28* dst);              // 0x01068710
 void    Blk28_assignr(Blk28* begin, Blk28* end, const Blk28* src);      // 0x0106cc40
 Blk28*  Blk28_mvassign(Blk28* a, Blk28* b, Blk28* c);                   // 0x010686d0
 struct Blk28Vec {
@@ -1810,7 +1821,6 @@ SoundMgr* __cdecl GetSoundMgr();         // 0x0067caf0
 UISoundHelper* __cdecl GetUISoundHelper();   // 0x01015df0
 UIObj1046* __cdecl GetUIObj1046();       // 0x01046fc0
 float    __cdecl GetElapsedSeconds();    // 0x00805080
-void     __cdecl AudioGuiUpdate();       // 0x00c2e4e0 (empty in retail)
 void     __cdecl operator_delete_arr(void* p);   // 0x00f47380
 void SoundCb();                  // 0x010701e0
 struct Posse;
@@ -2615,7 +2625,6 @@ virtual void i21();
     virtual float Get();      // +0x58
 };
 void  SetWindowImage(void* win, void* data, int a);      // 0x00807bb0
-char  CalloutMessageBox(void* self, void* key);          // 0x00809db0
 void  SPUIHelpers_SetTooltipText(void* win, void* text); // 0x00806de0
 struct LayoutWindow {
     void SetVisibility(int v);                           // @ 0x00810590
@@ -4744,7 +4753,6 @@ NounMgr* NounManager_s0107_9260();                       // 0x00b3d300
 Marker*  F010666a0();                         // 0x010666a0 (cdecl, no args)
 IObj_s0107_9260*    F01077b40(IObj_s0107_9260* src);                // 0x01077b40 (cdecl)
 Painter* F0059ed00(uint v);                   // 0x0059ed00 (cdecl)
-uint     GetRecorderState_s0107_9260();                  // 0x00435e90
 void     EA_Messaging_RemoveHandler(void* h, uint a, uint b, uint c, uint d);  // 0x00571db0
 IObj_s0107_9260*    GetSystemAT_s0107_9260();                       // 0x00a206f0 (returns global)
 int  __cdecl FUN_01077fb0(int dst, int src, int last);   // uninitialised move fwd
@@ -5192,7 +5200,11 @@ void*    GetUFOSimulator_s0107_27e0();                          // 0x00ffbe50, c
 uint8_t  FUN_00ffc0c0(void* ecx);                    // 0x00ffc0c0, thiscall, no args
 void*    FUN_01021240_s0107_27e0();                             // 0x01021240, cdecl, no args
 void*    GetPlayerEmpire_s0107_27e0();                          // 0x01021300, cdecl, no args
+<<<<<<< HEAD
 void*    GetGameTerrainCursor();                     // 0x00b30d70, cdecl, no args
+=======
+void*    GameInputManager();                         // 0x00b3d250, cdecl, no args
+>>>>>>> origin/main
 void*    GameTimeManager_s0107_27e0();                          // 0x00b3d380, cdecl, no args
 void*    GetUpdater490();                            // 0x00b3d490, cdecl, no args
 void*    GetSpeciesManager_s0107_27e0();                        // 0x00401090, cdecl, no args
@@ -6742,7 +6754,7 @@ bool CmdDeleteCargo::OnState1()
         if (old) ((IRefCounted*)old)->Release();
     }
     if (!pItem) { state = 2; return true; }
-    if (!CalloutMessageBox(this, (void*)0x15b9268)) { state = 2; return true; }
+    if (!FUN_00809db0(this, (void*)0x15b9268)) { state = 2; return true; }
     state = 1;
     int two = 2;
     return state == two;
@@ -9600,11 +9612,11 @@ Blk28* Blk28Vec::insert(Blk28* position, u32 n, const Blk28& value)
         Blk28* newBegin = 0;
         if (newCap != 0)
             newBegin = (Blk28*)operator_new(newCap * 0x28u, "Simulator", 0, 0, 0, 0xd1);
-        Blk28* dst1 = Blk28_copy_b(mpBegin, position, newBegin);
+        Blk28* dst1 = FUN_01068610(mpBegin, position, newBegin);
         Blk28_reloc_b(mpBegin, position, dst1);
         Blk28_fill4(dst1, n, &value, dst1);
         Blk28* dst2 = dst1 + n;
-        Blk28* dst3 = Blk28_copy_b(position, mpEnd, dst2);
+        Blk28* dst3 = FUN_01068610(position, mpEnd, dst2);
         Blk28_reloc_b(position, mpEnd, dst3);
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
             operator_delete__(mpBegin);
@@ -9619,15 +9631,15 @@ Blk28* Blk28Vec::insert(Blk28* position, u32 n, const Blk28& value)
         if (n < after) {
             Blk28* srcEnd = oldEnd - n;
             Blk28* dstEnd;
-            Blk28_ccopy(&dstEnd, srcEnd, oldEnd, oldEnd);
+            FUN_010684b0(&dstEnd, srcEnd, oldEnd, oldEnd);
             mpEnd += n;
-            Blk28_mback(position, srcEnd, oldEnd);
+            FUN_01068710(position, srcEnd, oldEnd);
             Blk28_assignr(position, position + n, &temp);
         } else {
             Blk28_fill3(oldEnd, n - after, &temp);
             mpEnd += n - after;
             Blk28* dstEnd;
-            Blk28_ccopy(&dstEnd, position, oldEnd, mpEnd);
+            FUN_010684b0(&dstEnd, position, oldEnd, mpEnd);
             Blk28_assignr(position, oldEnd, &temp);
         }
         if (temp.mpRef != 0)
@@ -11212,7 +11224,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
             return true;
         void* input = SP::GameInputManager();
         ((FnV2)Vt(input)[0x64 / 4])(input, 0x37ab944u, 1);
-        void* cursor = GetGameTerrainCursor();
+        void* cursor = SP_GetGameTerrainCursor();
         VCallV0(cursor, 0x64);
         return true;
     }
@@ -11552,7 +11564,7 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     GetMissionManager()->DebugDraw();
 
     if (gAudioDebugA || gAudioDebugB)
-        AudioGuiUpdate();
+        NoOp();
 
     if (gNextSoundTime < GetElapsedSeconds())
         gNextSoundTime = GetElapsedSeconds() + kSoundPeriod;
@@ -12340,7 +12352,7 @@ bool UISpace::HandleMessage(IWin* win, Msg* msg)
         switch (id) {
         case 0x5f72d7c:
             F1078ec0();
-            RecordEvent2(0xa25c8861, GetRecorderState_s0107_9260());
+            RecordEvent2(0xa25c8861, GetRecorderState());
             return true;
         case 0x5f72d8a: {
             F1078fa0();
@@ -12378,7 +12390,7 @@ bool UISpace::HandleMessage(IWin* win, Msg* msg)
         default:
             if (id - 0x5f72da0u <= 9u) {
                 F1079040(id - 0x5f72da0u);
-                RecordEvent2(0xa25c8861, GetRecorderState_s0107_9260());
+                RecordEvent2(0xa25c8861, GetRecorderState());
                 return true;
             }
             return false;

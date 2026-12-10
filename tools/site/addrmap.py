@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Address-space map of SporeApp.exe for the public site: every retail function as a patch of a Hilbert-curve
+"""Address-space map of SporeApp.exe for the public site: every one of Spore's own functions as a patch of a Hilbert-curve
 square, coloured by status, animated over the history of main.
 
   python3 tools/site/addrmap.py [--out map.html]        (a standalone preview page)
@@ -12,7 +12,8 @@ Statuses, per function and per day (the last first-parent commit on main of each
   1  source written: a nonmatching.txt or partial.txt note exists for it (its C++ is in the repo, bytes still differ)
   0  not started
 The tiers are build.py's (matching, proven, tested). No names, symbols or code; the page
-carries only addresses and sizes (already public in tools/ci/fingerprints.jsonl) and module names (src/game/).
+carries only addresses, instruction counts and module names (src/game/).  Open-source library functions are left out, as
+in build.py's totals.
 """
 import argparse, bisect, datetime, json, os, re, subprocess, sys
 
@@ -133,7 +134,9 @@ NSTATES = 5
 
 
 def map_data():
-    fps = {int(d["va"], 16): d["size"] for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl"), "rt"))}
+    fps = B.instructions(B.sizes())
+    modof = B.module_of(fps)
+    fps = {v: n for v, n in fps.items() if modof[v] != B.LIBS}
     vas = sorted(fps)
     index = {v: i for i, v in enumerate(vas)}
     mods = json.load(open(os.path.join(ROOT, "tools", "site", "modules.json")))
@@ -196,10 +199,10 @@ function draw(k){const s=states[k];for(const w of W)w.fill(0);
  document.getElementById('mday').textContent=new Date(D.frames[k].d+'T12:00:00Z').toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
  const nt=document.getElementById('mnote');nt.textContent=D.frames[k].note||'';nt.hidden=!D.frames[k].note;
  const pc=(x,t)=>(100*x/t).toFixed(1)+'%';
- const line=q=>pc(nb[q],TOTAL)+' of bytes, '+nf[q].toLocaleString()+' functions';
+ const line=q=>pc(nb[q],TOTAL)+' of instructions, '+nf[q].toLocaleString()+' functions';
  document.getElementById('mexact').textContent=line(4);document.getElementById('mproven').textContent=line(3);
  document.getElementById('mtested').textContent=line(2);
- document.getElementById('mall').textContent=pc(nb[4]+nb[3]+nb[2],TOTAL)+' of bytes';
+ document.getElementById('mall').textContent=pc(nb[4]+nb[3]+nb[2],TOTAL)+' of instructions';
  document.getElementById('msrc').textContent=line(1);document.getElementById('mnone').textContent=line(0);}
 const sl=document.getElementById('mslider');sl.max=states.length-1;sl.value=states.length-1;let cur=states.length-1;draw(cur);
 sl.addEventListener('input',()=>{stop();cur=+sl.value;draw(cur)});
@@ -214,7 +217,7 @@ function modAt(i){let lo=0,hi=D.runs.length-1;while(lo<hi){const m=(lo+hi+1)>>1;
 cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*SIDE),y=Math.floor((e.clientY-r.top)/r.height*SIDE);
  if(x<0||y<0||x>=SIDE||y>=SIDE){tip.hidden=true;return}const pos=(inv[y*SIDE+x]+.5)*PER;let lo=0,hi=N-1;
  while(lo<hi){const m=(lo+hi+1)>>1;if(off[m]<=pos)lo=m;else hi=m-1}
- tip.hidden=false;tip.textContent='0x'+va[lo].toString(16).padStart(8,'0')+' · '+size[lo].toLocaleString()+' bytes · '+names[states[cur][lo]]+' · '+modAt(lo);});
+ tip.hidden=false;tip.textContent='0x'+va[lo].toString(16).padStart(8,'0')+' · '+size[lo].toLocaleString()+(size[lo]===1?' instruction · ':' instructions · ')+names[states[cur][lo]]+' · '+modAt(lo);});
 cv.addEventListener('mouseleave',()=>{tip.hidden=true});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{colours();draw(cur)});
 })();
@@ -238,9 +241,9 @@ CSS = """
 def map_body():
     data = map_data()
     body = ("<style>%s</style><h1>The whole program, mapped</h1>"
-            '<p class="lede">Every function of <code>SporeApp.exe</code>, laid out in address order along a space-filling '
+            '<p class="lede">Every function of Spore\'s own code in <code>SporeApp.exe</code>, laid out in address order along a space-filling '
             "curve, so code that sits together in the program sits together here. Area is proportional to size in "
-            "bytes. Press play to watch it fill in.</p>"
+            "instructions. Press play to watch it fill in.</p>"
             '<div class="panel mapwrap"><div><canvas id="map" aria-label="Map of the program by function status"></canvas>'
             '<div class="mctl"><button id="mplay" type="button">Play</button><input id="mslider" type="range" min="0" '
             'step="1" aria-label="Date"></div><div id="mtip" hidden></div></div>'
@@ -252,7 +255,7 @@ def map_body():
             '<li><b><i style="background:var(--wip)"></i>C++ written, bytes still differ</b><span id="msrc"></span></li>'
             '<li><b><i style="background:var(--todo);outline:1px solid var(--line)"></i>Not started</b><span id="mnone"></span></li>'
             '</ul><p class="note">One frame per day of work on the main branch. A cell that holds several functions blends '
-            "their colours. Hover to see a function's address, size and module.</p></div></div>"
+            "their colours. Hover to see a function's address, instruction count and module.</p></div></div>"
             '<script type="application/json" id="mapdata">%s</script><script>%s</script>'
             % (CSS, json.dumps(data, separators=(",", ":")), JS))
     return body, data

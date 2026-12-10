@@ -11,6 +11,8 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 #include "EA/Text/TextStyle.h"
 #include <string.h>
 #include <math.h>
+void* CopyStrings(void*, void*, void*);  // 0x007c8b70
+double iat_floor(double);  // 0x011e0906
 
 // ---- items of slice s007f2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*    __cdecl sub_f473a0(int size, const char* app, int a, int b, const char* file, int line);
@@ -18,10 +20,8 @@ extern "C" void     __cdecl sub_f47380(void* p);
 extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
 extern "C" void     __cdecl sub_705250(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_d018d0(void* a, void* b);
-extern "C" void*    __cdecl sub_7c8b70(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_6a4950(void* a, void* b);
 extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
-extern "C" double   __cdecl sub_11e0906(double x);        // floor
 extern "C" __declspec(dllimport) double __cdecl sub_13cc4bc(double x);   // 0x013cc4bc: msvcr90 ceil
 extern "C" double   __cdecl sub_11e08bc(double x);
 extern "C" double   __cdecl sub_11e08c8(double x);
@@ -391,12 +391,12 @@ ENameVec& ENameVec::assign(const ENameVec& other)
   } else {
     unsigned size = (unsigned)(e - b);
     if (n > size) {
-      sub_7c8b70(other.b, other.b + size, b);
+      CopyStrings(other.b, other.b + size, b);
       char scratch[16];
       sub_555aa0(scratch, other.b + (e - b), other.e, e, (void*)&other);
       e = b + n;
     } else {
-      void* u = sub_7c8b70(other.b, other.e, b);
+      void* u = CopyStrings(other.b, other.e, b);
       sub_6a4950(u, e);
       e = b + n;
     }
@@ -519,7 +519,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   {
     void* nb = mNames.b;
     void* ne = mNames.e;
-    void* u = sub_7c8b70((void*)(uintptr_t)ne, (void*)(uintptr_t)ne, nb);
+    void* u = CopyStrings((void*)(uintptr_t)ne, (void*)(uintptr_t)ne, nb);
     sub_6a4950(u, mNames.e);
     mNames.e = mNames.b;
   }
@@ -750,7 +750,7 @@ uint32_t VMContext::Execute(const ArithCodeVec* code, float* mem, int start, int
         i = (int)us.e[-1];
         us.e -= 1;
         break;
-      case 0x19: fs.e[-1] = (float)sub_11e0906((double)fs.e[-1]); break;
+      case 0x19: fs.e[-1] = (float)iat_floor((double)fs.e[-1]); break;
       case 0x1a: fs.e[-1] = (float)sub_13cc4bc((double)fs.e[-1]); break;
       case 0x1b: fs.e[-1] = sinf(fs.e[-1]);  break;
       case 0x1c: fs.e[-1] = cosf(fs.e[-1]);  break;

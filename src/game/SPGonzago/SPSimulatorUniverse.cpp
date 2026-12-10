@@ -26,6 +26,7 @@ extern "C" char g_1601760[];
 #include "SP/cRelationshipManager.h"
 #include "SP/cGameData.h"
 #include "SP/cPlayerViews.h"
+float ProbabilityFromRatio(float, float);  // 0x0100d500
 using SP::cSPTimer;
 using EA::Random::RandomLinearCongruential;
 
@@ -263,7 +264,6 @@ struct cPlayerEmpire {
     int mEmpireId;                                            // +0x84
 };
 cPlayerEmpire* FUN_01021300();                                // 0x01021300
-float RaidFrequencyFromTime(float seconds, int thresholdMSec);   // 0x0100d500
 void GetPropertyInt(cPropertyList* list, uint32_t id, int* out);   // 0x0040cf10
 struct cSPMission {
     void Init(int);                                           // 0x00c5b370
@@ -1043,7 +1043,7 @@ float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
         if ((double)mTimeSinceLastRaidMSec > (double)secs * 1000.0) {
             int threshold = 0;
             GetPropertyInt(gSimUniverse->mTuning.mpObject, 0x31e94b9, &threshold);
-            return RaidFrequencyFromTime((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
+            return ProbabilityFromRatio((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
         }
     }
     return 0.0f;

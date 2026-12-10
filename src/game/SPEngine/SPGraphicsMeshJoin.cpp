@@ -1061,7 +1061,7 @@ void SP::cHeap::HeapifyDown(int i)
 }
 
 // @ 0x007206b0
-void SP::cHeap::HeapifyUp(int i)
+__declspec(noinline) void SP::cHeap::HeapifyUp(int i)
 {    int parent = (i - 1) >> 1;
     if (parent < 0)
         return;
@@ -2281,98 +2281,117 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
     }
 }
 
+void __cdecl TouchF_4100(float*);
+struct Vec3Base_4100 { float x, y, z; };
+struct Vec3_4100 : public Vec3Base_4100 { Vec3_4100(const Vec3_4100& v) { x = v.x; y = v.y; z = v.z; } };
+inline SP::cHeapEntry::cHeapEntry() {}
+inline SP::cDualEdge::cDualEdge() {}
+
 // @ 0x00724100
-void SetupMeshClusterer(SP::cMeshClusterer* self)
+void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
 {
-    SP::cMeshData* mesh = self->mMeshData.mpObject;
-    int ix = FindElement(mesh, self->mSection, 1, 0, 0);
+    int secIdx = self->mSection;
+    SP::cMeshData* md = self->mMeshData.mpObject;
+    int ix = FindElement(md, secIdx, 1, 0, 0);
     if (ix < 0)
         return;
 
-    SP::cMDSection* sec = &mesh->mSections.mpBegin[self->mSection];
-    const SP::cMDFormatEntry& fmt = sec->mFormat.mpBegin[ix];
-    SP::cEltArrayRef* pos = &mesh->mEltArrays.mpBegin[fmt.mElts].mArray;
-    SP::cIndexArrayRef* idx = &sec->mEltIndices.mpBegin[fmt.mIndices];
-    int a = FindElementArray(mesh, 0x16, 0, 0xf, 0xe);
-    SP::cEltArrayRef adj = mesh->mEltArrays.mpBegin[a].mArray;
+    SP::cEltArrayRef* pos = &self->mMeshData.mpObject->EltArrayElts(self->mSection, ix);
+    SP::cIndexArrayRef* idx = &self->mMeshData.mpObject->EltIndices(self->mSection, ix);
+    SP::cMDSection* sec = &self->mMeshData.mpObject->mSections.mpBegin[self->mSection];
+    int a = FindElementArray(self->mMeshData.mpObject, 0x16, 0, 0xf, 0xe);
+    SP::cEltArrayRef adj = self->mMeshData.mpObject->mEltArrays.mpBegin[a].mArray;
 
     if (idx->mData == 0)
         return;
 
     int n = sec->mVertIndices.mNumElts;
     int tris = n / 3;
-    ((SpVector<cFaceCluster>*)&self->mFaceClusters)->resize(tris);
-    int j = 2;
+    SpVector<cFaceCluster>& faceClusters = *(SpVector<cFaceCluster>*)&self->mFaceClusters;
+    faceClusters.resize(tris);
+    int j = 1;
     for (int t = 0; t < tris; ++t) {
-        uint32_t s0 = *(uint32_t*)(sec->mVertIndices.mData + sec->mVertIndices.mEltStride * (j - 2)) & SP::kEltSizeMask[sec->mVertIndices.mEltSize];
-        uint32_t s1 = *(uint32_t*)(sec->mVertIndices.mData + sec->mVertIndices.mEltStride * (j - 1)) & SP::kEltSizeMask[sec->mVertIndices.mEltSize];
-        uint32_t s2 = *(uint32_t*)(sec->mVertIndices.mData + sec->mVertIndices.mEltStride * j) & SP::kEltSizeMask[sec->mVertIndices.mEltSize];
+        cFaceCluster& fc = faceClusters.mpBegin[t];
+        uint32_t s0 = *(uint32_t*)(sec->mVertIndices.mData + sec->mVertIndices.mEltStride * (j - 1)) & SP::kEltSizeMask[sec->mVertIndices.mEltSize];
+        uint32_t s1 = *(uint32_t*)(sec->mVertIndices.mData + sec->mVertIndices.mEltStride * j) & SP::kEltSizeMask[sec->mVertIndices.mEltSize];
+        uint32_t s2 = *(uint32_t*)(sec->mVertIndices.mData + sec->mVertIndices.mEltStride * (j + 1)) & SP::kEltSizeMask[sec->mVertIndices.mEltSize];
         uint32_t i0 = *(uint32_t*)(idx->mData + idx->mEltStride * s0) & SP::kEltSizeMask[idx->mEltSize];
         uint32_t i1 = *(uint32_t*)(idx->mData + idx->mEltStride * s1) & SP::kEltSizeMask[idx->mEltSize];
         uint32_t i2 = *(uint32_t*)(idx->mData + idx->mEltStride * s2) & SP::kEltSizeMask[idx->mEltSize];
-        float* p0 = (float*)(pos->mData + pos->mEltStride * i0);
-        float* p2 = (float*)(pos->mData + pos->mEltStride * i2);
-        float* p1 = (float*)(pos->mData + pos->mEltStride * i1);
-        float x0 = p0[0], y0 = p0[1], z0 = p0[2];
-        float x1 = p1[0], y1 = p1[1], z1 = p1[2];
-        float x2 = p2[0], y2 = p2[1], z2 = p2[2];
-        cFaceCluster& fc = self->mFaceClusters.mpBegin[t];
-        float z10 = z1 + z0;
-        fc.mSumAreaNormal.x = ((z2 + z1) * (y1 - y2) + (z2 + z0) * (y2 - y0) + (y0 - y1) * z10) * 0.5f;
-        fc.mSumAreaNormal.y = ((z1 - z2) * (x2 + x1) + (z2 - z0) * (x2 + x0) + (z0 - z1) * (x1 + x0)) * 0.5f;
-        float nz = ((y2 + y1) * (x1 - x2) + (y2 + y0) * (x2 - x0) + (x0 - x1) * (y1 + y0)) * 0.5f;
-        fc.mSumAreaNormal.z = nz;
-        fc.mArea = sqrtf(fc.mSumAreaNormal.y * fc.mSumAreaNormal.y + nz * nz + fc.mSumAreaNormal.x * fc.mSumAreaNormal.x);
+        Vec3_4100 p0 = *(Vec3_4100*)(pos->mData + pos->mEltStride * i0);
+        Vec3_4100 p1 = *(Vec3_4100*)(pos->mData + pos->mEltStride * i1);
+        const Vec3_4100* q2 = (const Vec3_4100*)(pos->mData + pos->mEltStride * i2);
+        Vec3_4100 p2 = *q2;
+        float y10;
+        if (0) y10 = p0.x + p1.x + p2.x + p0.y + p1.y + p2.y;
+        float zc;
+        if (0) zc = 0.0f;
+        float z10 = p0.z + p1.z;
+        float y2 = q2->y;
+        fc.mSumAreaNormal.x = ((p1.y - y2) * (p2.z + p1.z) + (y2 - p0.y) * (p2.z + p0.z) + (p0.y - p1.y) * z10) * 0.5f;
+        float x10 = p0.x + p1.x;
+        int zx10 = 0;
+        if (zx10) TouchF_4100(&x10);
+        if (zx10) TouchF_4100(&z10);
+        fc.mSumAreaNormal.y = ((p2.x + p1.x) * (p1.z - p2.z) + (p2.x + p0.x) * (p2.z - p0.z) + (p0.z - p1.z) * x10) * 0.5f;
+        y10 = p0.y + p1.y;
+        cSPVector3& nrm = fc.mSumAreaNormal;
+        nrm.z = ((p1.x - p2.x) * (y2 + p1.y) + (p2.x - p0.x) * (y2 + p0.y) + (p0.x - p1.x) * y10) * 0.5f;
+        float len = sqrtf(((fc.mSumAreaNormal.y * fc.mSumAreaNormal.y) + (fc.mSumAreaNormal.z * fc.mSumAreaNormal.z)) + (fc.mSumAreaNormal.x * fc.mSumAreaNormal.x));
+        float xc = x10;
+        zc = z10;
+        _ReadWriteBarrier();
+        float sumx = xc + p2.x;
+        float sumy = y2 + y10;
+        float sumz = p2.z + zc;
+        float& ar = fc.mArea;
+        ar = len;
         float area = fc.mArea;
-        fc.mSumAreaPoint.x = (area * ((x1 + x0) + x2)) * (1.0f / 3.0f);
-        fc.mSumAreaPoint.y = (area * (y2 + (y1 + y0))) * (1.0f / 3.0f);
-        fc.mSumAreaPoint.z = (area * (z2 + z10)) * (1.0f / 3.0f);
+        float sx = area * sumx;
+        float sy = area * sumy;
+        float sz = area * sumz;
+        fc.mSumAreaPoint.x = sx * (1.0f / 3.0f);
+        fc.mSumAreaPoint.y = sy * (1.0f / 3.0f);
+        fc.mSumAreaPoint.z = sz * (1.0f / 3.0f);
         fc.mFirstEdge = -1;
         fc.mParentCluster = -1;
         fc.mPreviousDE = 0;
         j += 3;
     }
 
-    self->mNumClusters = (int)(self->mFaceClusters.mpEnd - self->mFaceClusters.mpBegin);
+    self->mNumClusters = (int)(faceClusters.mpEnd - faceClusters.mpBegin);
 
     int numEdges = 0;
-    {
-        const unsigned char* p = adj.mData + 4;
-        for (int i = 0; i < n; ++i) {
-            int nb = *(const int*)p;
-            if (nb >= 0 && nb > i)
-                ++numEdges;
-            p += adj.mEltStride;
-        }
+    for (int i = 0; i < n; ++i) {
+        int nb = *(const int*)(adj.mData + 4 + i * adj.mEltStride);
+        if (nb >= 0 && nb > i)
+            ++numEdges;
     }
 
-    cDualEdge zero;
-    zero.mCost = 0;
-    zero.mHeapIndex = 0;
-    zero.mClusters[0] = zero.mClusters[1] = 0;
-    zero.mNextEdges[0] = zero.mNextEdges[1] = 0;
-    ((SpVector<cDualEdge>*)&self->mDualEdges)->DoInsertValues(
-        self->mDualEdges.mpEnd, (unsigned)numEdges, zero);
+    {
+        cDualEdge zero;
+        memset(&zero, 0, sizeof(zero));
+        ((Vec24*)&self->mDualEdges)->resize((unsigned)numEdges, (const Vertex3D*)&zero);
+    }
 
     int e = 0;
     for (int i = 0; i < n; ++i) {
         int nb = *(const int*)(adj.mData + 4 + i * adj.mEltStride);
         if (nb >= 0 && nb > i) {
             cDualEdge* edge = &self->mDualEdges.mpBegin[e];
-            int c0 = i / 3;
+            int c0 = (unsigned)i / 3;
             int c1 = nb / 3;
             edge->mClusters[0] = c0;
             edge->mClusters[1] = c1;
-            SP::cFaceCluster* f0 = &self->mFaceClusters.mpBegin[c0];
-            edge->mNextEdges[0] = f0->mFirstEdge;
-            f0->mFirstEdge = e;
-            SP::cFaceCluster* f1 = &self->mFaceClusters.mpBegin[c1];
-            edge->mNextEdges[1] = f1->mFirstEdge;
-            f1->mFirstEdge = e + numEdges;
-            self->UpdateDualEdge(*f0, *f1, edge);
+            edge->mNextEdges[0] = self->mFaceClusters.mpBegin[c0].mFirstEdge;
+            self->mFaceClusters.mpBegin[c0].mFirstEdge = e;
+            edge->mNextEdges[1] = self->mFaceClusters.mpBegin[c1].mFirstEdge;
+            self->mFaceClusters.mpBegin[c1].mFirstEdge = e + numEdges;
+            self->UpdateDualEdge(self->mFaceClusters.mpBegin[c0], self->mFaceClusters.mpBegin[c1], edge);
             SpVector<cHeapEntry*>& h = *(SpVector<cHeapEntry*>*)&self->mEdgeHeap.mHeapEntries;
-            h.push_back(edge);
-            edge->mHeapIndex = (int)(h.mpEnd - h.mpBegin) - 1;
+            cHeapEntry* entry = edge;
+            h.push_back(entry);
+            entry->mHeapIndex = (int)(h.mpEnd - h.mpBegin) - 1;
             self->mEdgeHeap.HeapifyUp((int)(h.mpEnd - h.mpBegin) - 1);
             ++e;
         }

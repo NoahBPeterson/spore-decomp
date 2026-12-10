@@ -41,6 +41,7 @@ extern "C" wchar_t* __cdecl wcscpy(wchar_t*, const wchar_t*);
 #include <stdarg.h>
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <xmmintrin.h>
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -309,7 +310,6 @@ public:
 }
 namespace EA {
 namespace Allocator {
-ICoreAllocator_s0090_0410* GetDefaultAllocator();   // 0x00925cb0
 }
 }
 struct Token {
@@ -615,7 +615,7 @@ XmlReader::XmlReader(void* pAllocator)
     t->mResultCode = 0;
     t->mAllocatorContextName = 0;
     if (pAllocator == 0)
-        pAllocator = EA::Allocator::GetDefaultAllocator();
+        pAllocator = EA::Trace::GetDefaultAllocatorX();
     t->mAllocatorContextAlloc = (int)pAllocator;
     new (t->mAllocator) EA::Allocator::StackAllocator_s0090_0410();
     t->mpInputStream = 0;

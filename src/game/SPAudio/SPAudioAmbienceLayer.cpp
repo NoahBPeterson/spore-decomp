@@ -7,9 +7,9 @@
 #include <string.h>
 #include <math.h>
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+void SetGlobalProperty(int, float);  // 0x005ca880
 void AudioSetListener3(int, float, float, float);  // 0x009fbc50
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
-void SetGlobalProperty(int, float);  // 0x005ca880
 
 using EA::Allocator::FixedAllocatorBase;
 

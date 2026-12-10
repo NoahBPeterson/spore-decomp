@@ -20,8 +20,8 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
-void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 
 using SP::cViewer;
 using SP::cShaderDataRenderType;

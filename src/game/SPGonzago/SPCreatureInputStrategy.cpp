@@ -31,9 +31,13 @@
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
+<<<<<<< HEAD
 namespace SP { class cIModelManager; }
 namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
+=======
+>>>>>>> origin/main
 int GetRecorderState();  // 0x00435e90
+void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 void FUN_00b676a0();  // 0x00b676a0
 using EA::COM::IRefCount;
@@ -741,6 +745,7 @@ struct Quaternion {
 extern Vector3_s00d3_4f90 sZeroVector;       // 0x0169e17c  Vector3::ZERO
 extern Matrix3 sIdentityMatrix3;  // 0x0169e1cc  Matrix3::IDENTITY
 struct IGameInputManager;
+void*              __cdecl ModelManager();         // 0x0067dd80
 struct IModelWorld;
 struct Transform {
     uint16_t mFlags;      // 0x00
@@ -1160,7 +1165,6 @@ namespace SP {
 int IsHUDHidden();                                           // 0x00d2e490
 }
 namespace SP {
-void SetHUDHidden(int hidden, int animate);                  // 0x00d2e4a0
 }
 namespace SP {
 }
@@ -3398,7 +3402,7 @@ void cCreatureModeInputStrategy_s00d3_4f90::InitSubstate()
     if (hitBoxes.mpEnd - hitBoxes.mpBegin)
         CleanUpCreatureHitBoxes();
 
-    void* mm = SP::ModelManager();
+    void* mm = ModelManager();
     void* pWorld = ((VFn_pi)VSLOT(mm, 0x1c))(mm, 0xeb9968);
     if (pWorld)
         ((VFn_v)VSLOT(pWorld, 0))(pWorld);
@@ -3663,7 +3667,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     return true;
 
   case 0x13cdf6fa:
-    SetHUDHidden(IsHUDHidden() == 0, 1);
+    SetCreatureDisplayMode(IsHUDHidden() == 0, 1);
     return true;
 
   case 0x50e6232d: {

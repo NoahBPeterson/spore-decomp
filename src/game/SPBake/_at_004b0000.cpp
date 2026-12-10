@@ -8,6 +8,7 @@
 #include <new>
 #include "eastl/allocator.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s004b0490 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -22,7 +23,6 @@ struct Vec24 {
     B24* Erase24(B24* dst, B24* end);     // 0x4b0490
     void Other(void* a, void** b);        // 0x4b2030
 };
-void* AllocatorAllocate(const void* allocator, unsigned size, unsigned align, unsigned flags); // 0x42dee0
 struct AutoRef {
     void* mpObject;   // +0x0
     AutoRef* Set(void* v);
@@ -288,7 +288,7 @@ void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef*
         unsigned nGrow = nOldSize ? nOldSize * 2 : 1;
         unsigned nNewSize = nGrow > nOldSize + n ? nGrow : nOldSize + n;
         AutoRef* pNewData = nNewSize
-            ? (AutoRef*)AllocatorAllocate(&mAllocator, nNewSize * sizeof(AutoRef), 4, 0) : 0;
+            ? (AutoRef*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(AutoRef), 4, 0) : 0;
         AutoRef* pNewPos = (AutoRef*)memcpy(pNewData, mpBegin,
             (unsigned)((char*)position - (char*)mpBegin)) + (position - mpBegin);
         ConstructArray(pNewPos, n, value, false);
@@ -349,7 +349,7 @@ void FloatVector::DoInsertValues(float* position, unsigned n, const float* value
         unsigned nGrow = nOldSize ? nOldSize * 2 : 1;
         unsigned nNewSize = nGrow > nOldSize + n ? nGrow : nOldSize + n;
         float* pNewData = nNewSize
-            ? (float*)AllocatorAllocate(&mAllocator, nNewSize * sizeof(float), 4, 0) : 0;
+            ? (float*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(float), 4, 0) : 0;
         float* pNewPos = (float*)memcpy(pNewData, mpBegin,
             (unsigned)((char*)position - (char*)mpBegin)) + (position - mpBegin);
         {

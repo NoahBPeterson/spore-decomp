@@ -15,11 +15,11 @@
 extern "C" int  FUN_01142690(void);                            // 0x01142690
 extern "C" int  MIX_create(void* desc);                        // 0x01142a80
 extern "C" int  FUN_01141710(void);                            // 0x01141710
-extern "C" int  FUN_011332c0(void);                            // 0x011332c0
-extern "C" int  FUN_01133290(void);                            // 0x01133290
 extern "C" int  FUN_011431a0(void* ptrs, int n);               // 0x011431a0
 extern "C" int  FUN_0113f940(void);                            // 0x0113f940
 #include <xmmintrin.h>
+void FUN_011332c0();  // 0x011332c0
+void FUN_01133290();  // 0x01133290
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -104,8 +104,6 @@ extern u8 g_sndCfg00, g_sndCfg01, g_sndCfg02;      // 0x016e7c00,0x016e7bff,0x01
 extern "C" int  FUN_01142690(void);                            // 0x01142690
 extern "C" int  MIX_create(void* desc);                        // 0x01142a80
 extern "C" int  FUN_01141710(void);                            // 0x01141710
-extern "C" int  FUN_011332c0(void);                            // 0x011332c0
-extern "C" int  FUN_01133290(void);                            // 0x01133290
 extern "C" int  FUN_011431a0(void* ptrs, int n);               // 0x011431a0
 extern "C" int  FUN_0113f940(void);                            // 0x0113f940
 // ---- items of slice s011388f0 end

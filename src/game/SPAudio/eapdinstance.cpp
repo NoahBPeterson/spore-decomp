@@ -7,6 +7,7 @@
 #include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 int FUN_00921340(unsigned int);  // 0x00921340
 
 #pragma intrinsic(_InterlockedExchangeAdd)

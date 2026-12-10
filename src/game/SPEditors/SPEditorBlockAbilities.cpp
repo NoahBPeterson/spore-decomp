@@ -22,6 +22,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
+unsigned int ColorRGBAToU32(float const*);  // 0x004580c0
 
 // ---- items of slice s0059e360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -727,7 +728,6 @@ namespace SP {
 bool GetPropertyAsText(cPropertyList_s005a_0510* p, uint32_t id, cString_s005a_0510* out);               // 0x006a1360
 }
 namespace SP {
-uint32_t ColorRGBAToU32(const void* color);                                          // 0x004580c0
 }
 struct string16 {
     wchar_t* mpBegin;

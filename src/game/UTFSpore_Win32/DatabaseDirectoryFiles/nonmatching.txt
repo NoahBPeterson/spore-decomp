@@ -4,7 +4,6 @@
 008d65e0 78 reconstruction (DDFRecordListDataConstruct); flags as above; difftest FAIL (5/5 valid inputs mismatched; first: esp) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d66a0 189 reconstruction (DatabaseDirectoryFiles::AddExtensionMapping); flags as above; difftest FAIL (5/5 valid inputs mismatched: execution) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d6770 139 reconstruction (DatabaseDirectoryFiles::CloseOpenRecords); flags as above; difftest UNSUPPORTED (0/400 valid inputs: import:WaitForSingleObject) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
-008d6830 109 reconstruction (eastl::rbtree<string,pair<const string,uint>>::DoInsertValueImpl); flags as above; difftest UNSUPPORTED (original reads ecx at entry; our declaration passes nothing there -- LTCG register ABI) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d68c0 136 reconstruction (eastl::rbtree<Key,pair<const Key,DDFRecordListData>>::DoInsertValue? / record-map helper); flags as above; difftest UNSUPPORTED (original reads ecx at entry; LTCG register ABI) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d6970 91 reconstruction (DatabaseDirectoryFiles::GetRecordCount); flags as above; difftest UNSUPPORTED (original reads ecx at entry; LTCG register ABI) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE
 008d6b20 93 reconstruction (DatabaseDirectoryFiles::GetKeyList); flags as above; difftest UNSUPPORTED (0/400 valid inputs: mutex import + pool limit) flags: /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE

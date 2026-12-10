@@ -15,6 +15,7 @@
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGameNounManager.h"
+void** __fastcall ReleaseRefMember(void**);  // 0x00c463d0
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
 using SP::cString;
@@ -397,7 +398,6 @@ void* GetPlayerProperty(void* pInventory);                 // 0x00ff3f00
 bool CompareDeclareParam(void* a, void* b);                // 0x004eb930
 bool PlayerHasDropCargo(void* pObject);                    // 0x0104bd50
 void* GetSetting9(const Key* pKey);                        // 0x00401090
-void* MakeNameString(void* p);                             // 0x00c463d0
 int32_t GetUniverseContext();                              // 0x01021080
 cUniverseContext* GetArchivedContext();                    // 0x01021240
 cUniverseContext* GetActivePlanetRecord();                 // 0x010212a0
@@ -1075,7 +1075,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchPlantSpeciesKey);
         if (pProfile == 0)
             break;
-        cInventoryItem* pItem = pProfile->MakeInventoryItem(MakeNameString(0));
+        cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
         SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
         if (pItem != 0)
             pItem->Release();
@@ -1091,7 +1091,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
         cSpeciesManager* pManager = AnimalSpeciesManager(&mFetchAnimalSpeciesKey);
         cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&mFetchAnimalSpeciesKey);
         if (pProfile != 0) {
-            cInventoryItem* pItem = pProfile->MakeInventoryItem(MakeNameString(0));
+            cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
             SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
             if (pItem != 0)
                 pItem->Release();
@@ -1102,7 +1102,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
             cSpeciesManager* pPlantManager = PlantSpeciesManager(&mFetchPlantSpeciesKey);
             cSpeciesProfile* pPlant = pPlantManager->GetSpeciesFromID(&mFetchPlantSpeciesKey);
             if (pPlant != 0) {
-                cInventoryItem* pItem = pPlant->MakeInventoryItem(MakeNameString(0));
+                cInventoryItem* pItem = pPlant->MakeInventoryItem(ReleaseRefMember(0));
                 SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
                 if (pItem != 0)
                     pItem->Release();
@@ -1130,7 +1130,7 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
                 cSpeciesManager* pManager = PlantSpeciesManager(&pSample->mSpeciesKey);
                 cSpeciesProfile* pProfile = pManager->GetSpeciesFromID(&pSample->mSpeciesKey);
                 if (pProfile != 0)
-                    pItem = pProfile->MakeInventoryItem(MakeNameString(0));
+                    pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
             }
             if (pItem != 0) {
                 SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);

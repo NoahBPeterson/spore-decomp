@@ -12,8 +12,13 @@ extern "C" char g_13fa1d4[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
+<<<<<<< HEAD
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+=======
+namespace SP { bool FUN_01044640(); }  // 0x01044640
+void Shutdown();  // 0x0102d820
+>>>>>>> origin/main
 void CloseCommScreenToSpace();  // 0x0102cd40
 void ClearAttackRequest();  // 0x0102d7e0
 void ResumeSpaceGame();  // 0x0102cd30
@@ -224,11 +229,9 @@ Tuning90* GetSpaceRelationshipTuning_s0102_df20();
 Obj* Fn_00b3d4a0();
 Obj* Fn_00b3d4d0();
 Obj* Fn_00675250();                        // Achievements::Controller::Get
-void Fn_01044640();
 void Fn_0102caa0(int arg, Planet* p);
 void Fn_0102c9e0(int arg, Planet* p, int x);
 void Fn_0102cc30(int arg, Planet* p);
-void Fn_0102d820();
 void Fn_0102daa0(Obj* x);
 void Fn_0102d0b0(int arg, Obj* x);
 int Fn_0102b690(Obj* avatar, uint pid, int count);
@@ -932,8 +935,13 @@ void TryPurchaseOffer(int arg, Obj_s0102_cd90* sort, int price)
         int ctx = GetUniverseContext();
         switch (ctx) {
         case 0:
+<<<<<<< HEAD
             Fn_01044640();
             vc3<void>(SP::MessageServer(), 0x14, 0x678a3ef, 0, 0);
+=======
+            SP::FUN_01044640();
+            vc3<void>(MessageServer_s0102_cd90(), 0x14, 0x678a3ef, 0, 0);
+>>>>>>> origin/main
             PostCommString("SPG_SystemSurrender_Diplomatic_Planet", 0x25);
             break;
         case 1: {
@@ -1295,8 +1303,13 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Fn_00e39ab0(0x16f8fdb4, emp, &d, &c, (int)nounField(Fn_01021240(), 0x70), 0, &b, &a);
         int ctx = GetUniverseContext();
         if (ctx == 0) {
+<<<<<<< HEAD
             Fn_01044640();
             vc3<void>(SP::MessageServer(), 0x14, 0x678a3ef, 0, 0);
+=======
+            SP::FUN_01044640();
+            vc3<void>(MessageServer(), 0x14, 0x678a3ef, 0, 0);
+>>>>>>> origin/main
             Fn_00b3d4d0()->m_ae0930(k_Military_Planet, 1, 0, 0, 0, 0);
         } else if (ctx == 1) {
             Obj* sys = Fn_01021230()->m_c8b770();
@@ -1529,7 +1542,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         if (mission) mission->m_c485e0();
         return;
     case 0x7e9ccaab:
-        Fn_0102d820();
+        Shutdown();
         return;
     }
 }

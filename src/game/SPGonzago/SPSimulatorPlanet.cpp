@@ -46,8 +46,19 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
+<<<<<<< HEAD
 namespace SP { class cIPropertyManager; }
 namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+=======
+bool FUN_0102b690(int, int, unsigned int);  // 0x0102b690
+struct ResourceKey;
+struct Vec3;
+class cSpaceNoun;
+class cZooMarkerMgr;
+namespace SP { void SetZooMarker(cZooMarkerMgr*, ResourceKey const*, Vec3 const*, cSpaceNoun*); }  // 0x01043fd0
+int FUN_00ff53f0(int);  // 0x00ff53f0
+char IsHostileToAll(void*);  // 0x0102c600
+>>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Quaternion;
 
@@ -176,7 +187,6 @@ void*                  __cdecl FUN_01021370();   // 0x01021370 player home plane
 struct cActivePlanet;
 cActivePlanet*         __cdecl FUN_01021260();   // 0x01021260 active planet
 void                   __cdecl FUN_01043c60(void*, const void*);    // 0x01043c60
-void                   __cdecl SetZooMarker(void*, const void*, const Vec3*, void*); // 0x01043fd0
 Vec3*                  __cdecl Swarm_Normalize(Vec3*, void*);       // 0x006e6df0
 extern const f32 g_f13eb1bc;   // 0x13eb1bc
 extern const f32 g_f13ec480;   // 0x13ec480  0.2f
@@ -1109,7 +1119,6 @@ namespace SP {
 void  FUN_00bd7f70(Vec3_s00ff_a2c0*, float*);        // 0x00bd7f70
 }
 namespace SP {
-uint32_t FNVHash(const char*, uint32_t, int);  // 0x00932e80
 }
 void HotSpotsShutdown();  // 0x00c9a080
 namespace SP {
@@ -1121,7 +1130,6 @@ namespace SP {
 void* FUN_00b26930(int, int, void*, int, int, int, int, int);   // 0x00b26930
 }
 namespace SP {
-int   FUN_0102b690(int, int, int);        // 0x0102b690
 }
 namespace SP {
 RelMgr* FUN_00b3d2c0(int, int);           // 0x00b3d2c0
@@ -1267,7 +1275,6 @@ public:
 };
 cPlanetRecord* __cdecl GetActivePlanet_s00ff_b180();   // 0x01021260
 void*          __cdecl GetPlayerEmpire_s00ff_b180();   // 0x01021300
-bool           __cdecl IsHostileToAll(cPlanetRecord* pPlanet);        // 0x0102c600
 bool           __cdecl IsMissionActiveAtPlanet(cPlanetRecord* pPlanet); // 0x0102adf0
 class tCityObj {                    // a polymorphic sub-object embedded in a noun
 public:
@@ -2081,7 +2088,6 @@ cLocaleManager* LocaleManager();                             // 0x004010a0
 const EA::ResourceMan::Key* GetColorKey(int colorID);                 // 0x00b6f0c0
 cCity_s00ff_6a50* CreateCity(const Vector3* pos, const char16* name);   // 0x00bd9d70
 void GetCityLimits(int maxSize, int* a, int* b, int* c, int* d, int* e);  // 0x00ff5330
-int GetTurretCount(int maxSize);                             // 0x00ff53f0
 class cBehaviorMessage {
 public:
     virtual void _v00();
@@ -2466,7 +2472,7 @@ void __cdecl FUN_00ff6380()
     for (ResourceKey* it = mgr->mBegin; it != mgr->mEnd; ++it) {
         Vec3 pt;
         pm->GetRandomSurfacePoint(&pt);
-        SetZooMarker(mgr, it, &pt, 0);
+        SP::SetZooMarker(mgr, it, &pt, 0);
     }
 }
 
@@ -2732,7 +2738,7 @@ void cPlanetSimHost::LoadCivilization(cCivData* civ, cPlanetSimHost* host)
                 int dataMax = data->GetMaxSize();
                 data->SetMaxSize(min_ref(cityMax, dataMax));
                 GetCityLimits(data->GetMaxSize(), &a, &b, &c, &d, &e);
-                int turrets = GetTurretCount(data->GetMaxSize());
+                int turrets = FUN_00ff53f0(data->GetMaxSize());
                 city->Layout(&pos, civilization->mWealth, turrets, d + c + b, politicalID == playerID, e,
                              data->mLayout, 0, 0, 1);
                 data->RestoreWalls(city, planet->mType);
@@ -3319,7 +3325,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         st->Slot54(gSim_1699ab8);
         if (this->m10 != 1) {
             this->m10 = 1;
-            uint32_t u = FNVHash(gStr_spgspg, 0x811c9dc5, 1);
+            uint32_t u = EA::Hash::FNV1_String8(gStr_spgspg, 0x811c9dc5, 1);
             AudioSystem* as = GetSystemAT();
             if (as) {
                 as->Slot38(0x3cdd1a9);
@@ -3562,7 +3568,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffabc0()
     if (iVar12 > 1) local_24 = 4;
     if (inv && inv->FUN_00c38500()) local_24 = 1;
     if (this->m10 != local_24) {
-        uint32_t u = FNVHash(gStr_spgspg, 0x811c9dc5, 1);
+        uint32_t u = EA::Hash::FNV1_String8(gStr_spgspg, 0x811c9dc5, 1);
         AudioSystem* as = GetSystemAT();
         if (as) {
             as->Slot38(0x3cdd1a9);

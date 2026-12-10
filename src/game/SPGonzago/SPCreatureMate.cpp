@@ -8,6 +8,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/SPUISpaceFuncs.h"
+<<<<<<< HEAD
 namespace SP { class cGonzagoPhysics; }
 namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 namespace SP { class cGameNounManager; }
@@ -16,6 +17,9 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cIModelManager; }
 namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
+=======
+int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
+>>>>>>> origin/main
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 
 // unnamed retail callees and globals (address in the comment)
@@ -23,7 +27,13 @@ extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
+<<<<<<< HEAD
 extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
+=======
+extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
+extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
+extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
+>>>>>>> origin/main
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 
@@ -44,7 +54,13 @@ extern float DAT_01582e04;   // 0x01582e04  broken-path radius 1
 extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
+<<<<<<< HEAD
 extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
+=======
+extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
+extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
+extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
+>>>>>>> origin/main
 extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
@@ -522,7 +538,7 @@ char __cdecl FUN_00d6d460(void* c, int p2, int p3, int p4, int p5, void* state, 
     st->mAnim = 0;
     short b9 = cr->mFlags.mBit9;
     if (b9 != 0) {
-        Herd* herd = (Herd*)FUN_00d40b40(1);
+        Herd* herd = (Herd*)GetDesiredAvatarHerd(1);
         if (herd != 0) {
             void* member = herd->mpMember;
             if (member != 0) {

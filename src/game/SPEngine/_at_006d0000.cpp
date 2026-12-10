@@ -8,6 +8,7 @@
 #include <string.h>
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
+void Obj15_20070(void*);  // 0x00720070
 
 // ---- items of slice s006d35a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RefObject
@@ -547,7 +548,6 @@ namespace SP
 int  FindElement(Mesh_s006d_bed0* mesh, int usage, int index, int type, int count);            // 0x0071ddc0
 int  FindStream(Mesh_s006d_bed0* mesh, int geometry, int usage, int index, int type);          // 0x0071e090
 void PrepareGeometry(Geometry* geometry);                                           // 0x007368a0
-void AllocateStream(Handle_s006d_bed0* stream);                                                // 0x00720070
 void SortBakeVertices(BakeVertex* first, BakeVertex* last);                         // 0x006c4c20
 void FinishMesh(Mesh_s006d_bed0* mesh);                                                        // 0x00735a90
 bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Handle_s006d_bed0*, const char*, int);   // 0x006dacf0
@@ -909,7 +909,7 @@ void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t usage)
 
             const int count = (int)geometry->mStreams.mpBegin[geometry->mStreamRefs.mpBegin[iRef].mStream].mCount;
             Handle_s006d_bed0 stream(count, 0, 2, 2, 0);
-            AllocateStream(&stream);
+            Obj15_20070(&stream);
 
             for (int i = 0; i < count; ++i)
                 *(uint16_t*)(stream.mpData + stream.mStride * i) = 0;

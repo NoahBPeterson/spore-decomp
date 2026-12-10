@@ -10,6 +10,7 @@ extern uint8_t g_vtbl_014b81e4[];        // 0x14b81e4  Pan3D vtable
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+double iat_floor(double);  // 0x011e0906
 #pragma function(memset)
 #pragma function(memcpy)
 
@@ -105,7 +106,6 @@ extern "C" double __cdecl fabs(double);
 extern "C" void __cdecl FUN_01134260(void* dst, void* src, float scale, unsigned int n);
 extern "C" void __cdecl FUN_01160300(void* dst, int src, float a, float b, unsigned int n);
 extern "C" void __cdecl FUN_011600e0(void* dst, int src, float a, float b, unsigned int n);
-extern "C" double __cdecl iat_floor(double);
 #pragma intrinsic(fabs)
 struct IirSlot
 {

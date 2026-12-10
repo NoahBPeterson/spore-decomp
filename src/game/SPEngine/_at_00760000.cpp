@@ -24,6 +24,10 @@ extern const float kDepthBiasStep;
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
 bool FUN_006ddcc0(int, int, int, int);  // 0x006ddcc0
+<<<<<<< HEAD
+=======
+void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
+>>>>>>> origin/main
 using SP::cRenderTargetRectID;
 using EA::Messaging::IHandlerRC;
 
@@ -483,7 +487,6 @@ extern "C" void* __fastcall NewPhys(void* self, int unused);                    
 extern "C" void  __fastcall PhysFini(void* self, int unused);                         // 0x7c3ba0
 extern "C" void  __fastcall PhysDel(void* self, int unused);                          // 0x7c4000
 extern "C" void  __cdecl FUN_00761110(void* p);                                       // 0x761110
-extern "C" void* __cdecl CreateRaster(int a, int b, int c, int d, int e);             // 0x761420
 extern "C" void  __cdecl SetCubeMap(void* a, void* b, int c, int d, int e);          // 0x6e51b0
 extern "C" void  __cdecl FUN_7c4be0(void* p, void* a, int b);                         // 0x7c4be0
 extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          // 0x472b80
@@ -1604,7 +1607,7 @@ bool __fastcall RefreshCubeMap(void* self, int, int unused)
     int r = ((int(__thiscall**)(void*))*(void***)v)[0x80 / 4](v);
     if (r)
         FUN_00761110((void*)r);
-    Raster76* raster = (Raster76*)CreateRaster(*(int*)(s + 0x50), *(int*)(s + 0x50), 1, 0x1208, 0x15);
+    Raster76* raster = (Raster76*)SP_CreateRaster(*(int*)(s + 0x50), *(int*)(s + 0x50), 1, 0x1208, 0x15);
     for (int i = 0; i < 6; i++) {
         RasterLocked76 locked = {0};
         raster->mFace = (char)i;

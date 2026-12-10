@@ -17,6 +17,7 @@ extern "C" char g_147bdb0[];
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
+void FUN_00d9aa20(void*);  // 0x00d9aa20
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -507,7 +508,6 @@ public:
 };
 }
 namespace SP {
-void UpdateActionCircle(cActionCircle_s00d7_9470* pCircle);   // 0x00d9aa20
 }
 namespace SP {
 class IBehaviorManager {
@@ -974,7 +974,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         cSPVector3 dir = normalized_safe(Sub(pTribe->GetLeader()->mSpatial.GetPosition(), center));
         mActionCircle.SetCenter(center, sqrtf((float)count * slotRadius * slotRadius + radius * radius), dir, 0.0f);
         mActionCircle.SetSlots(0, slotRadius * 0.5f);
-        UpdateActionCircle(&mActionCircle);
+        FUN_00d9aa20(&mActionCircle);
 
         cSPVector3 groupCenter(kZeroVector);
         FixedVector<cSPCreatureBase_s00d7_9470*, 16> creatures;

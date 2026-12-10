@@ -25,8 +25,11 @@
 #include <string.h>
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
+<<<<<<< HEAD
 namespace SP { class cIApp; }
 namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
+=======
+>>>>>>> origin/main
 int FUN_00921340(unsigned int);  // 0x00921340
 void RefreshUITooltips();  // 0x00b6c280
 using SP::cString;
@@ -401,6 +404,7 @@ void FUN_00e39710(void* pA);
 void FUN_00d38840();
 void KillSetiEffects(uint32_t nId);             // 0x00435ed0
 void* GetRecorderState();                       // 0x00435e90
+void* App();                                    // 0x0067dd10
 void FUN_009512c0();
 void* FUN_009512d0(void* pA, int32_t nLine);
 inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
@@ -1260,7 +1264,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 1) {
-        void* pApp = SP::App();
+        void* pApp = App();
         FUN_00c0b950(GetAvatarNoun(NounManager()));
         KillSetiEffects(0x9203d717);
         FUN_00d38780(GetRecorderState(), 1);
@@ -1270,7 +1274,7 @@ void cCreatureDisplayStrategy::OnSelectItem(void* pSelection, int32_t nMode)
     }
 
     if (nMode == 2) {
-        void* pApp = SP::App();
+        void* pApp = App();
         void* pAvatarNoun = GetAvatarNoun(NounManager());
         ((cCombatantHP*)((uint8_t*)pAvatarNoun + 0x5a8))->SetHealthPoints(0.0f);
         FUN_00c0b950(pAvatarNoun);

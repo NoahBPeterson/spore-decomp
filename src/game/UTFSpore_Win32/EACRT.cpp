@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/DateTime/DateTime.h"
+double iat_floor(double);  // 0x011e0906
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int  __cdecl tolower(int);
@@ -31,7 +32,6 @@ extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short c, int type
 extern "C" __declspec(dllimport) unsigned short __cdecl towupper(unsigned short c);
 extern "C" int*     __cdecl _errno();                               // msvcr90!_errno
 extern "C" __declspec(dllimport) char* __cdecl _ltoa(long value, char* buffer, int radix);
-extern "C" double   __cdecl floor(double x);
 extern "C" double   __cdecl fabs(double x);
 extern "C" double   __cdecl log10(double x);
 extern "C" double   __cdecl pow(double x, double y);
@@ -383,7 +383,7 @@ __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int 
         return buffer;
     }
     if (sci != 0) {
-        int exp = (int)floor(log10(fabs(value)));
+        int exp = (int)iat_floor(log10(fabs(value)));
         if (precision <= exp || exp < -4) {
             int scale = 10;
             int digits = 1;
@@ -516,7 +516,7 @@ wchar_t * FtoaEnglish16(double value, wchar_t * buffer, int size, int precision,
         return buffer;
     }
     if (sci != 0) {
-        int exp = (int)floor(log10(fabs(value)));
+        int exp = (int)iat_floor(log10(fabs(value)));
         if (precision <= exp || exp < -4) {
             int scale = 10;
             int digits = 1;

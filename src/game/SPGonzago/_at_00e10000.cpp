@@ -32,6 +32,7 @@ namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cICheatManager; }
 namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
@@ -643,7 +644,6 @@ extern "C" int   __fastcall FUN_00664600(void* p);              // 0x00664600 it
 extern "C" void* __fastcall FUN_00664610(void* p, int, int i);  // 0x00664610 item at i
 extern "C" void  __fastcall FUN_006644e0(void* p, int, int a);  // 0x006644e0 select category
 extern "C" void  __fastcall FUN_00eada10(void* list, int, void* a); // 0x00eada10 cList push
-int RemapTypeId(int id);  // 0x00432f10 RemapTypeId
 extern "C" void* __fastcall FUN_00a16f40(void* x);              // 0x00a16f40 AsPPTypeParam (ecx)
 extern "C" void  __fastcall FUN_008283a0(void* self, int, float a, float b, float c, float d); // 0x008283a0 SetPositionAndOffset
 extern "C" void* __cdecl FUN_00e1e290(void* dst, void* src, void* end); // 0x00e1e290 destroy range
@@ -2163,7 +2163,7 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
     void* holder = *(void**)((char*)self + 0x44);
     int key = *(int*)((char*)holder + 0x2c);
     if (key != -1) {
-        int mt = RemapTypeId(key);
+        int mt = SP::Editor::GetConfigFromModelType(key);
         if (mt != -1) {
             u32 loc[3] = { 0, 0, 0 };
             void* propObj = 0;

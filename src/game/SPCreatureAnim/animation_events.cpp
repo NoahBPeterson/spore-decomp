@@ -9,6 +9,9 @@
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include <intrin.h>
 #include <math.h>
+void FUN_0099c310(float*, float const*, float const*);  // 0x0099c310
+void AudioSetEvent1(void*, int);  // 0x009fbd50
+float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 #pragma intrinsic(sqrt, fabs)
 
@@ -234,8 +237,6 @@ static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
 namespace checkerlib {
 float* QuaternionVectorTransform(float* out, const float* q, const float* v);        // 0x0099c1a0
-float* QuaternionProduct(float* out, const float* a, const float* b);                // 0x0099c0b0
-float* QuaternionVectorTransformInverse(float* out, const float* q, const float* v); // 0x0099c310
 float* matrix_to_quaternion(float* outQ, const float* m3x3);                         // 0x009a4f10
 }
 
@@ -244,7 +245,6 @@ float  LengthSqVec3(const float* v);                               // 0x009a49b0
 void   PerpPair(const float* dir, float* o1, float* o2);           // 0x009a4a70
 bool   EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
                          IVisualEffect** outEffect);               // 0x009fc050
-void   AudioSetEvent1(IVisualEffect* event, float maxDistance);    // 0x009fbd50
 
 // @ 0x009a47e0
 namespace nSPCreatureAnim {
@@ -764,7 +764,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                 pos2[2] = cr->mPrevPosition.z + r[2];
             }
             if (outQuat) {
-                float* q = checkerlib::QuaternionProduct(tq, &cr->mQuatW, bone->mQuat);
+                float* q = FUN_0099c0b0(tq, &cr->mQuatW, bone->mQuat);
                 outQuat->x = q[0];
                 outQuat->y = q[1];
                 outQuat->z = q[2];
@@ -792,7 +792,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     pos[2] = r[2] + owner->mPosition.z;
                 }
                 if (outQuat) {
-                    float* q = checkerlib::QuaternionProduct(tq, &owner->mQuatW, &owner->mOwnerQuat.x);
+                    float* q = FUN_0099c0b0(tq, &owner->mQuatW, &owner->mOwnerQuat.x);
                     outQuat->x = q[0];
                     outQuat->y = q[1];
                     outQuat->z = q[2];
@@ -834,7 +834,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                     tmp[1] = m->mPivotOffset.y * s;
                     tmp[2] = m->mPivotOffset.z * s;
                     float qb[4];
-                    float* q = checkerlib::QuaternionProduct(qb, &cr->mQuatW, bone->mQuat);
+                    float* q = FUN_0099c0b0(qb, &cr->mQuatW, bone->mQuat);
                     r = checkerlib::QuaternionVectorTransform(tq, q, tmp);
                 }
                 pos[0] = r[0] + pos[0];
@@ -894,7 +894,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             tmp[1] = m->mLocalJointR.y * s;
             tmp[2] = m->mLocalJointR.z * s;
             float qb[4];
-            float* q = checkerlib::QuaternionProduct(qb, &cr->mQuatW, bone->mQuat);
+            float* q = FUN_0099c0b0(qb, &cr->mQuatW, bone->mQuat);
             float* r = checkerlib::QuaternionVectorTransform(tq, q, tmp);
             pos[0] = r[0] + pos[0];
             pos[1] = r[1] + pos[1];
@@ -916,7 +916,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             tmp[1] = oy - cr->mPosition.y;
             tmp[2] = oz - cr->mPosition.z;
             float t[4];
-            checkerlib::QuaternionVectorTransformInverse(t, &cr->mQuatW, tmp);
+            FUN_0099c310(t, &cr->mQuatW, tmp);
             float q0 = cr->mQuatW;
             float q1 = cr->mQuatX;
             float q2 = cr->mQuatY;

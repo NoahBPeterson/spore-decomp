@@ -7,12 +7,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
-namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
-void pd_send_float(::EA::Audio::Eapd::t_symbol, float);  // 0x00a67230
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+namespace EA { namespace Audio { namespace Eapd { void binbuf_addtext(::EA::Audio::Eapd::t_binbuf*, int, ::EA::Audio::Eapd::t_atom const*); } } }  // 0x00a47570
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { bool canvas_getlastxy(::EA::Audio::Eapd::t_glist*, int*, int*); } } }  // 0x00a4cfb0
+double iat_floor(double);  // 0x011e0906
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
 namespace EA { namespace Audio { namespace Eapd { void binbuf_add(::EA::Audio::Eapd::t_binbuf*, int, ::EA::Audio::Eapd::t_atom const*); } } }  // 0x00a471a0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+void pd_send_float(::EA::Audio::Eapd::t_symbol, float);  // 0x00a67230
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+namespace EA { namespace Audio { namespace Eapd { void binbuf_addbinbuf(::EA::Audio::Eapd::t_binbuf*, ::EA::Audio::Eapd::t_binbuf const*); } } }  // 0x00a47350
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
 
 namespace EA {
 namespace Audio {
@@ -230,9 +241,7 @@ t_binbuf* binbuf_new();                                                      // 
 void      binbuf_free(t_binbuf* b);                                          // 0x00a46c40
 void      binbuf_clear(t_binbuf* b);                                         // 0x00a46c80
 void      binbuf_addv(t_binbuf* b, const char* fmt, ...);                    // 0x00a47220
-void      binbuf_addbinbuf(t_binbuf* b, t_binbuf* src);                      // 0x00a47350
 void      binbuf_addsemi(t_binbuf* b);                                       // 0x00a47540
-void      binbuf_addtext(t_binbuf* b, int argc, t_atom* argv);               // 0x00a47570
 void      binbuf_text(t_binbuf* b, const char* text, int size);              // 0x00a46d60
 void      binbuf_gettextbuf(t_binbuf* b, char* buf, int n);                  // 0x00a47780
 void      binbuf_eval(t_binbuf* b, void* target, int argc, t_atom* argv);    // 0x00a478b0
@@ -269,7 +278,6 @@ void      gobj_activate(t_gobj* obj, t_glist* gl, int flag);                 // 
 
 void      canvas_getargs(int* argc, t_atom** argv);                          // 0x00a4a500
 void      canvas_startmotion(t_glist* gl);                                   // 0x00a4d230
-int       canvas_getlastxy(t_glist* gl, int* x, int* y);                     // 0x00a4cfb0
 void      canvas_resortinlets(t_glist* gl);                                  // 0x00a4d4d0
 void      canvas_resortoutlets(t_glist* gl);                                 // 0x00a4d6a0
 void      canvas_fixlinesfor(t_glist* gl, t_text* x);                        // 0x00a4b400
@@ -355,13 +363,13 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
         x->te_ypix = atom_getfloatarg(1, argc, argv);
         if (argc > 2)
         {
-            binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
+            EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
             glist_add(gl, x);
             return;
         }
         a.a_type = A_SYMBOL;
         a.a_w.a_symbol = *gensym(&scratch, "comment");
-        binbuf_addtext(x->te_binbuf, 1, &a);
+        EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &a);
         glist_add(gl, x);
         return;
     }
@@ -372,10 +380,10 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
     a.a_type = A_SYMBOL;
     a.a_w.a_symbol = *gensym(&scratch, "comment");
     glist_noselect(gl);
-    canvas_getlastxy(gl, &xpos, &ypos);
+    EA::Audio::Eapd::canvas_getlastxy(gl, &xpos, &ypos);
     x->te_xpix = xpos - 1;
     x->te_ypix = ypos - 1;
-    binbuf_addtext(x->te_binbuf, 1, &a);
+    EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &a);
     glist_add(gl, x);
     glist_noselect(gl);
     glist_select(gl, x);
@@ -428,21 +436,21 @@ void canvas_obj(t_glist* gl, t_symbol, int argc, t_atom* argv)
     t_binbuf* b = binbuf_new();
     if (argc >= 2)
     {
-        binbuf_addtext(b, argc - 2, argv + 2);
+        EA::Audio::Eapd::binbuf_addtext(b, argc - 2, argv + 2);
         canvas_objtext(gl, b,
                        atom_getintarg(0, argc, argv),
                        atom_getintarg(1, argc, argv), 0);
         return;
     }
     if (argc == 1 && argv[0].a_type == A_SYMBOL)
-        binbuf_addtext(b, 1, argv);
+        EA::Audio::Eapd::binbuf_addtext(b, 1, argv);
     {
         t_symbol sym = *gensym(&gGensymScratch, "editmode");
         pd_vmess(gl, sym, "i", 1);
     }
     glist_noselect(gl);
     int lx = 0, ly = 0;
-    canvas_getlastxy(gl, &lx, &ly);
+    EA::Audio::Eapd::canvas_getlastxy(gl, &lx, &ly);
     canvas_objtext(gl, b, lx, ly, 1);
     canvas_startmotion(glist_getcanvas(gl));
 }
@@ -456,7 +464,7 @@ void canvas_objfor(t_glist* gl, t_text* x, int argc, t_atom* argv)
     x->te_xpix = (int16_t)atom_getfloatarg(0, argc, argv);
     x->te_ypix = (int16_t)atom_getfloatarg(1, argc, argv);
     if (argc > 2)
-        binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
+        EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
     glist_add(gl, x);
 }
 
@@ -741,7 +749,6 @@ void gatom_symbol(t_gatom* x, t_symbol s)
     gatom_bang(x);
 }
 
-double iat_floor(double d); // 0x011e0906
 
 // @ 0x00a4fff0
 void gatom_motion(t_gatom* x, float dx, float dy)
@@ -975,7 +982,7 @@ void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
     pd_vmess(glist, *gensym(&em, "editmode"), "i", 1);
     glist_noselect(glist);
     int lx = 0, ly = 0;
-    canvas_getlastxy(glist, &lx, &ly);
+    EA::Audio::Eapd::canvas_getlastxy(glist, &lx, &ly);
     x->te_xpix = (int16_t)lx;
     x->te_ypix = (int16_t)ly;
     glist_add(glist, x);
@@ -1156,7 +1163,7 @@ void text_save(t_text* x, t_binbuf* b)
         t_symbol* h = gensym(&tmp, "#X");
         binbuf_addv(b, "ssii", *h, *tx, (int)x->te_xpix, (int)x->te_ypix);
     }
-    binbuf_addbinbuf(b, x->te_binbuf);
+    EA::Audio::Eapd::binbuf_addbinbuf(b, x->te_binbuf);
     binbuf_addv(b, ";");
 }
 

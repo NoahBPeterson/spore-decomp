@@ -23,6 +23,7 @@
 #include <float.h>
 #include <wchar.h>
 #include <intrin.h>
+namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
@@ -765,7 +766,6 @@ struct WStringLocal {   // eastl::basic_string<wchar_t> local with an inline def
     WStringLocal() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
     ~WStringLocal();   // 0x933960 (SP::QualifyNameWithGroup in the name table: really the string dtor)
 };
-float __cdecl GetElapsedSeconds();   // SPUIHelpers::GetElapsedSeconds
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* __cdecl FUN_009512c0();
 void* __cdecl FUN_009512d0(unsigned size, unsigned align, const char* name, void* alloc);
@@ -1544,14 +1544,14 @@ bool cXHTMLWin::OnKeyDown(int a, int key, int c)
 bool cPopupTimer::OnMessage(void* unused, SMessage* m)
 {
     if (m->mId == 0xc) {
-        float now = GetElapsedSeconds();
+        float now = SPUIHelpers::GetElapsedSeconds();
         if (mNextTime <= now) {
             if (mpWin->IsShown() & 1) {
                 mpWin->SetFlag(1, 0);
                 mNextTime = FLT_MAX;
             } else {
                 Refresh();
-                mNextTime = GetElapsedSeconds() + kDelayShort;
+                mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayShort;
             }
         }
         return false;
@@ -1564,7 +1564,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
                 if (mpWin->IsShown() & 1)
                     mpWin->SetFlag(1, 0);
                 mText = m->mpData;
-                mNextTime = GetElapsedSeconds() + kDelayLong;
+                mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayLong;
             }
         } else if (mpWin) {
             mpWin->SetFlag(1, 0);

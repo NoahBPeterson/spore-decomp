@@ -37,10 +37,14 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+<<<<<<< HEAD
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+=======
+>>>>>>> origin/main
 void KillSeti(int);  // 0x004a88d0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cString;
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)

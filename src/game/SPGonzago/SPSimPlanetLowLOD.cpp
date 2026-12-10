@@ -36,10 +36,16 @@ extern "C" char g_1694bb4[];
 #include "SP/cSolarSystem.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribe.h"
+<<<<<<< HEAD
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
+=======
+namespace SP { bool FUN_01044640(); }  // 0x01044640
+void TerraBlend(float*, float, float);  // 0x00fc20e0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+>>>>>>> origin/main
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c7f060 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -54,10 +60,8 @@ void   __cdecl FUN_00f929c0(int a, s32 b, s32 c, s32 d, void* e, void* f); // 0x
 s32    __fastcall FUN_00b7e3e0(void* self, void* dummy, void* a); // 0x00b7e3e0 (thiscall)
 void*  __cdecl FUN_00feb9f0(void);   // 0x00feb9f0 SP::GetMissionManager
 void*  __cdecl FUN_01021260(void);   // 0x01021260
-u8     __cdecl FUN_01044640(void);   // 0x01044640
 void   __cdecl FUN_01041c50(void* a, u32 b, int c); // 0x01041c50
 void*  __cdecl FUN_00fc1fa0(int a);  // 0x00fc1fa0 SP::GetTerraformRadius
-void   __cdecl FUN_00fc20e0(void* out, float a, float b); // 0x00fc20e0 TerraBlend
 void*  __cdecl FUN_01049a10(void);   // 0x01049a10
 void*  __cdecl FUN_00b3d430(void);   // 0x00b3d430 SP::TerraformingManager
 s32    __cdecl FUN_00bbc670(void* self, void* a); // 0x00bbc670 TerraformingManager::F670 (thiscall, returns count)
@@ -498,7 +502,6 @@ inline int GetRecorderState()
     IAudioSystem* a = GetAudioSystemAT();
     return a ? a->GetRecorderState() : 0;
 }
-void PlayTerraformAudio(uint32_t id, int recorderState);    // 0x00435ed0 (labelled KillSetiEffects)
 struct cEmpire_s00c8_30f0 {
     uint32_t pad00[0x84 / 4];
     uint32_t mPoliticalID;      // +0x84
@@ -1315,7 +1318,7 @@ void __cdecl FUN_00c7f390(void)
     if (m->FUN_00970b30() == FUN_01021260() && m != 0) {
       LodMissionObj* o = m->Cast(0x35988ee);
       if (o != 0 && (bool)((o->mFlags >> 3) & 1)) {
-        if (FUN_01044640() != 0)
+        if (SP::FUN_01044640() != 0)
           FUN_01041c50("SPG_TerraformMissionComplete", 0x9fc86b19, 1);
         return;
       }
@@ -1606,7 +1609,7 @@ void __fastcall FUN_00c7fab0(void* self, void* dummy, s32 dt)
   if (*(float*)((char*)obj + 0xb8) >= 0.0f) {
     float out[2];
     out[0] = *(float*)((char*)obj + 0xb4);
-    FUN_00fc20e0(out, *(float*)((char*)obj + 0xb0), out[0]);
+    TerraBlend(out, *(float*)((char*)obj + 0xb0), out[0]);
     float cur = *(float*)((char*)obj + 0xb8);
     if (out[0] >= cur) cur = out[0];
     if (out[1] <= cur) cur = out[1];
@@ -2271,9 +2274,9 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
             if (isActive) {
                 GetTutorial()->TerraformLevelChanged(level, mLastTerraformLevel);
                 if (level < mLastTerraformLevel)
-                    PlayTerraformAudio(0x5877dcf4, GetRecorderState());
+                    RecordEvent2(0x5877dcf4, GetRecorderState());
                 else
-                    PlayTerraformAudio(0xb1cdbbcf, GetRecorderState());
+                    RecordEvent2(0xb1cdbbcf, GetRecorderState());
 
                 if (!aiOwned) {
                     if (level > TerrainEntry(record).mInitialLevel) {

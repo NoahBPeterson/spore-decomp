@@ -16,11 +16,16 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
+<<<<<<< HEAD
 namespace SP { class cSPSpaceTrading; }
 namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 namespace SP { class cSPUIEventLog; }
 namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
+=======
+void MarkNearestColors();  // 0x00b6f180
+>>>>>>> origin/main
 char FUN_00b6e1e0(int);  // 0x00b6e1e0
+void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -91,7 +96,6 @@ Obj* __cdecl SP_GetSpaceRelationshipTuning();        // 0x010407c0
 Obj* __cdecl SP_GetSpaceCombatTuning();              // 0x01029940
 int  __cdecl SP_PlayerEmpireID();                    // 0x01021090
 int  __cdecl SP_UniverseContext();                   // 0x01021080
-void  __cdecl FUN_0102c7f0(void* p, int v);                                            // 0x0102c7f0
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
 Obj*  __cdecl SP_FUN_01021300();                                                       // 0x01021300
 Obj*  __cdecl SP_FUN_01021240();                                                       // 0x01021240
@@ -810,7 +814,6 @@ struct MC_s00c3_2980 {
 };
 float* __cdecl FUN_00b6e4b0(void* out, float r, float g, float b, float c, float d);  // 0x00b6e4b0
 void   __cdecl FUN_00b6f140(float r, float g, float b);             // 0x00b6f140
-void   __cdecl FUN_00b6f180(void);                                  // 0x00b6f180
 void*  __cdecl FUN_00e5c780(void* self, void* key);                 // 0x00e5c780  rbtree::find
 void   __cdecl FUN_005c3d90(void* str, const wchar_t* s);           // 0x005c3d90  eastl::wstring::append
 void   __cdecl FUN_00423650(void* str, const wchar_t* f, const wchar_t* l); // 0x00423650 assign
@@ -1170,7 +1173,7 @@ void* __fastcall cEmpireFUN_00c30bd0(cEmpire* self)
     Obj* m = EA_ResourceMan_GetManager();
     void* p = (char*)self + 0xb8;
     if (!m->Query(p, 0, 0, 0, 0, 0))
-        FUN_0102c7f0(p, 1);
+        ApplyFilterConstraints(p, 1);
     return p;
 }
 
@@ -2261,7 +2264,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
         float* src = (float*)((char*)spec + 0x4ec);
         float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
         FUN_00b6f140(res[0], res[1], res[2]);
-        FUN_00b6f180();
+        MarkNearestColors();
         mIdentity.mColor.r = res[0];
         mIdentity.mColor.g = res[1];
         mIdentity.mColor.b = res[2];
