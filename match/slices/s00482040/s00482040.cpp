@@ -38,4 +38,3 @@ int D_00482040::FUN_00482040(int a4, int a8)
     *(float*)((char*)a4 + 8) = (float)v_l8;
     return a4;
 }
-
