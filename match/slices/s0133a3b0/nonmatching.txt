@@ -1,0 +1,1 @@
+0133a3b0 16 regalloc: all 11 records equal retail; cl swaps the ebx/ebp pair that holds the two hoisted callback constants (AlwaysValid / ToXml_00acbb80) and keeps one more value in a register than retail
