@@ -2977,7 +2977,8 @@ public:
     __declspec(noinline) bool FUN_00def400(u32 nText);
     void FUN_00def690();
     void FUN_00def750(uint32_t id, uint32_t value);
-    void FUN_00def7c0();
+    bool FUN_00def7c0(NameString_s00df_fc80* pName);   // 0x00def7c0
+    char FUN_00def050(void* pNameObj);                 // 0x00def050
     __declspec(noinline) void UpdateNavigationControls();  // 0x00def8c0 (SP::cGalaxyGameEntryUIStateMachine::UpdateNavigationControls)
     NameString_s00df_fc80 FUN_00defc00();
     void MakeRandomName();  // 0x00defc80 (SP::cGalaxyGameEntryUIStateMachine::MakeRandomName)
@@ -14632,10 +14633,53 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def750(uint32_t
 }
 }  // namespace SP
 
+struct NameString_s00df_fc80 {
+    u32 mpBegin;
+    u32 mpEnd;
+    u32 mpCap;
+    u32 mnPadC;
+    NameString_s00df_fc80& operator=(const NameString_s00df_fc80& other)
+    {
+        if (&other != this)
+            ((EaString16*)this)->Assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+    void Assign(const wchar_t* first, const wchar_t* last);    // 0x00423650 (thiscall, ret 8)
+    NameString_s00df_fc80 substr(u32 position, u32 n) const;   // 0x00453d20
+    ~NameString_s00df_fc80()
+    {
+        if ((s32)((mpCap - mpBegin) & 0xfffffffe) > 2 && mpBegin != 0)
+            op_del_array((void*)mpBegin);
+    }
+};
+extern uint32_t gMaxNameLength;                                          // 0x016a0de8
+bool __cdecl IsFileNameValid(const wchar_t* pName, int nFlags);          // 0x00931460
+bool __cdecl MakeFileNameValid(const wchar_t* pName, wchar_t* pOut, int nFlags);   // 0x00931250
+
 // @ 0x00def7c0
 namespace SP {
-void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def7c0()
+bool __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FUN_00def7c0(NameString_s00df_fc80* pName)
 {
+    bool bChanged = false;
+    if ((u32)((s32)(pName->mpEnd - pName->mpBegin) >> 1) > gMaxNameLength) {
+        bChanged = true;
+        *pName = pName->substr(0, gMaxNameLength);
+    }
+    if (FUN_00def050(pName) || bChanged)
+        bChanged = true;
+    if (!IsFileNameValid((const wchar_t*)pName->mpBegin, 4)) {
+        const u32 nLength = (u32)((s32)(pName->mpEnd - pName->mpBegin) >> 1);
+        wchar_t* pBuffer = new (kSimulatorAllocName, 0, 0, 0, 0) wchar_t[nLength + 1];
+        MakeFileNameValid((const wchar_t*)pName->mpBegin, pBuffer, 4);
+        const wchar_t* pEnd = pBuffer;
+        while (*pEnd)
+            ++pEnd;
+        const int nCopy = (int)(pEnd - pBuffer);
+        pName->Assign(pBuffer, pBuffer + nCopy);
+        delete[] pBuffer;
+        return true;
+    }
+    return bChanged;
 }
 }  // namespace SP
 
@@ -14653,23 +14697,6 @@ public:
     void* GetName(void* out, u32 key);                             // 0x005ecf80
 };
 
-struct NameString_s00df_fc80 {
-    u32 mpBegin;
-    u32 mpEnd;
-    u32 mpCap;
-    u32 mnPadC;
-    NameString_s00df_fc80& operator=(const NameString_s00df_fc80& other)
-    {
-        if (&other != this)
-            ((EaString16*)this)->Assign(other.mpBegin, other.mpEnd);
-        return *this;
-    }
-    ~NameString_s00df_fc80()
-    {
-        if ((s32)((mpCap - mpBegin) & 0xfffffffe) > 2 && mpBegin != 0)
-            op_del_array((void*)mpBegin);
-    }
-};
 
 // @ 0x00defc00
 namespace SP {

@@ -12,3 +12,4 @@
 015a3090 gInterfaceFromIn
 015a3094 gInterfaceToIn
 015a30a4 gInterfaceAlpha
+016a0de8 gMaxNameLength
