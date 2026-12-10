@@ -31,9 +31,9 @@
 00748470 137 copy_backward of refcounted 0x1c elements shape differs
 00748800 691 `anonymous namespace'::FilterModelSphere complete but register/schedule differs
 00748c30 1265 cModelWorld closest-model query: complete (list and spatial-query paths, inlined candidate test x2); register/schedule differs; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
-00749bd0 506 cModelWorld::FindModelsInFrustum complete but register/schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00749e50 472 cModelWorld::PickAgainstModel complete but register/schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-0074a070 530 model sphere/box filter complete but register/schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00749bd0 506 cModelWorld::FindModelsInFrustum complete but register/schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00749e50 472 cModelWorld::PickAgainstModel complete but register/schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+0074a070 530 model sphere/box filter complete but register/schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 0074a290 429 SP::cModelWorld::SetExternalEffectsTransform - complete; frame 0x4c vs 0x48 and register allocation differ (model kept in edi / rec in esi / zero in ebx in the original) [equiv: PASS 361/400 valid, 66.5% coverage] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0074a490 357 SP::cModelWorld::SubA490 - complete; original has an SEH prolog (`push -1; fs:[0]` + frame 0x3c) that we do not emit [equiv: UNSUPPORTED original faults on all inputs] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0074a780 82 SP::cModelWorld::GetBakedMeshes2 - complete; original threads translateTransform's returned pointer into operator= while we recompute `lea eax,[esp+4]`, and the zero/constant store order differs [equiv: UNSUPPORTED original faults/mis-arity on all inputs] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#2 memory]

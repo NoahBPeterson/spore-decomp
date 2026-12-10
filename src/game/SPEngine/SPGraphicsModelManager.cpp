@@ -783,6 +783,8 @@ struct QModelInst {
     unsigned char pad[0xcc];
     int mHasData;                        // 0xcc
     bool PickLineWithHit(int a, int b, void* xf, float* outDist);   // 0x0073e080
+    bool PickLine(const float* pos, float radius, const void* xf, bool flag);   // 0x0073f540
+    bool IntersectsSphere(const float* box, const void* xf, bool flag);        // 0x0073f910
 };
 struct QXform {
     unsigned short mFlags, mCount;
@@ -887,11 +889,13 @@ struct cSPTransform_s0074_9370 {
 int   FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out);
 int   FUN_0073e080(const void* a, const void* b, const void* xf, void* out);
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
+bool  FUN_00744050(int a, int b, cSPTransform_s0074_5ac0* xf, float* box, float* out);   // 0x00744050
 int   cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b);
 struct CMWModel {
     unsigned char pad0[0x04];
     uint32_t mFlags;         // +0x04
-    unsigned char pad8[0x44 - 0x08];
+    cSPTransform_s0074_5ac0 mXf;   // +0x08
+    unsigned char pad40[0x44 - 0x40];
     uint32_t mMaskA;         // +0x44
     uint32_t mMaskB;         // +0x48
     unsigned char pad4c[0x5d - 0x4c];
@@ -902,9 +906,9 @@ struct CMWModel {
     unsigned char pad74[0x7c - 0x74];
     float mBoxMaxX;          // +0x7c
     unsigned char pad80[0x94 - 0x80];
-    void* mInst1;            // +0x94
+    QModelInst* mInst1;      // +0x94
     unsigned char pad98[0xa4 - 0x98];
-    void* mInst2;            // +0xa4
+    QModelInst* mInst2;      // +0xa4
     unsigned char pada8[0xdc - 0xa8];
     unsigned char mTransform[0x38]; // +0xdc
 };
@@ -5768,155 +5772,152 @@ void* cModelWorld_s0074_8800::FindClosest(int a, int b, float* outDist, QueryArg
 }
 
 // @ 0x00749bd0
-int FindModelsInFrustum(const void* frustumA, const void* frustumB, CMWModel* model, void* out, FilterArg* arg)
+// Frustum query of one model: false when it is filtered out or outside the view; true (with *out the distance) otherwise.
+bool __stdcall FindModelsInFrustum(int frustumA, int frustumB, CMWModel* model, float* out, FilterArg* arg)
 {
-    if (model == 0 || (int)model == 8) return 0;
-    if (!(model->mFlags & 1)) return 0;
-    if ((arg->a != 0 || arg->b != 0) &&
-        ((model->mMaskB & arg->b) == 0 && (model->mMaskA & arg->a) == 0))
-        return 0;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 0;
-    if (arg->cb != 0 && !arg->cb(model))
-        return 0;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_9370 local;
-    memset(&local, 0, sizeof(local));
+    if (model == 0 || (int)model == 8)
+        return false;
+    cSPTransform_s0074_5ac0 local;
     local.mTranslation.x = g_f162eb0c;
     local.mTranslation.y = g_f162eb10;
+    local.mModificationCount = 0;
     local.mTranslation.z = g_f162eb14;
+    local.mFlags = 0;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    ((Matrix33*)local.mRotation)->Assign(&g_m162ec4c);
+    if (!(model->mFlags & 1))
+        return false;
+    if (!((arg->a == 0 && arg->b == 0) ||
+          (model->mMaskA & arg->a) != 0 || (model->mMaskB & arg->b) != 0))
+        return false;
+    if ((model->mMaskA & arg->c) != 0 || (model->mMaskB & arg->d) != 0)
+        return false;
+    if (arg->cb != 0 && !arg->cb(model))
+        return false;
+    int lod = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
+    local.AssignFrom(&model->mXf);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
+        local.mModificationCount = local.mModificationCount + 1;
         local.mScale = g_f1485720;
     }
-    float pos[3];
-    pos[0] = local.mTranslation.x;
-    pos[1] = local.mTranslation.y;
-    pos[2] = local.mTranslation.z;
-    if (!FUN_00700c80(frustumA, frustumB, pos, model->mRadius * local.mScale, out))
-        return 0;
-
-    if ((b < 3 || model->mInst1 == 0) || *(int*)((char*)model->mInst1 + 0xcc) == 0) {
-        if ((b < 2 || model->mInst2 == 0) || *(int*)((char*)model->mInst2 + 0xcc) == 0) {
-            if (b == 0) return 1;
-            if (model->mBoxMaxX <= model->mBoxMinX && model->mBoxMinX != model->mBoxMaxX)
-                return 1;
-            if (FUN_00744050(frustumA, frustumB, &local, &model->mBoxMinX, out) != 0)
-                return 0;
-            return 0;
-        }
-        char tmp[56];
+    Vec3 pos;
+    pos.x = local.mTranslation.x;
+    pos.y = local.mTranslation.y;
+    pos.z = local.mTranslation.z;
+    if (!FUN_00700c80(frustumA, frustumB, &pos, model->mRadius * local.mScale, out))
+        return false;
+    if (lod >= 3 && model->mInst1 != 0 && model->mInst1->mHasData != 0) {
+        unsigned char tmp[56];
         translateTransform(tmp, model->mTransform, &local);
-        if (FUN_0073e080(frustumA, frustumB, tmp, out) != 0) return 0;
-        return 0;
+        return model->mInst1->PickLineWithHit(frustumA, frustumB, tmp, out);
     }
-    char tmp[56];
-    translateTransform(tmp, model->mTransform, &local);
-    if (FUN_0073e080(frustumA, frustumB, tmp, out) != 0) return 0;
-    return 0;
+    if (lod >= 2 && model->mInst2 != 0 && model->mInst2->mHasData != 0) {
+        unsigned char tmp[56];
+        translateTransform(tmp, model->mTransform, &local);
+        return model->mInst2->PickLineWithHit(frustumA, frustumB, tmp, out);
+    }
+    if (lod >= 1 && !(model->mBoxMinX > model->mBoxMaxX))
+        return FUN_00744050(frustumA, frustumB, &local, &model->mBoxMinX, out) != 0;
+    return true;
 }
 
 // @ 0x00749e50
-int PickAgainstModel(float* pos, float radius, CMWModel* model, FilterArg* arg)
+// Sphere query of one model (pos is the centre, radius the reach added to the model's own).
+bool __stdcall PickAgainstModel(float* pos, float radius, CMWModel* model, FilterArg* arg)
 {
-    if (model == 0 || (int)model == 8) return 0;
-    if (!(model->mFlags & 1)) return 0;
-    if (!((arg->a == 0 && arg->b == 0) ||
-          (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
-        return 0;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 0;
-    if (arg->cb != 0 && !arg->cb(model))
-        return 0;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_9370 local;
-    memset(&local, 0, sizeof(local));
+    if (model == 0 || (int)model == 8)
+        return false;
+    cSPTransform_s0074_5ac0 local;
     local.mTranslation.x = g_f162eb0c;
     local.mTranslation.y = g_f162eb10;
+    local.mModificationCount = 0;
     local.mTranslation.z = g_f162eb14;
+    local.mFlags = 0;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    ((Matrix33*)local.mRotation)->Assign(&g_m162ec4c);
+    if (!(model->mFlags & 1))
+        return false;
+    if (!((arg->a == 0 && arg->b == 0) ||
+          (model->mMaskA & arg->a) != 0 || (model->mMaskB & arg->b) != 0))
+        return false;
+    if ((model->mMaskA & arg->c) != 0 || (model->mMaskB & arg->d) != 0)
+        return false;
+    if (arg->cb != 0 && !arg->cb(model))
+        return false;
+    int lod = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
+    local.AssignFrom(&model->mXf);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
+        local.mModificationCount = local.mModificationCount + 1;
         local.mScale = g_f1485720;
     }
-    float reach = model->mRadius * local.mScale + radius;
     float dx = pos[0] - local.mTranslation.x;
     float dy = pos[1] - local.mTranslation.y;
     float dz = pos[2] - local.mTranslation.z;
-    if (dx * dx + dy * dy + dz * dz >= reach * reach)
-        return 0;
-    if ((b < 3 || model->mInst1 == 0) || *(int*)((char*)model->mInst1 + 0xcc) == 0) {
-        if (b != 0 &&
-            (model->mBoxMinX < model->mBoxMaxX || model->mBoxMinX == model->mBoxMaxX) &&
-            BoxDistSq(pos, radius, &model->mBoxMinX) == 0)
-            return 0;
-    } else {
-        char tmp[56];
+    float reach = model->mRadius * local.mScale + radius;
+    if (!(reach * reach > dz * dz + dy * dy + dx * dx))
+        return false;
+    if (lod >= 3 && model->mInst1 != 0 && model->mInst1->mHasData != 0) {
+        unsigned char tmp[56];
         translateTransform(tmp, model->mTransform, &local);
-        if (cModelInstance_PickLine(model->mInst1, pos, radius, tmp, false) == 0) return 0;
+        return model->mInst1->PickLine(pos, radius, tmp, false);
     }
-    return 1;
+    if (lod >= 1 && !(model->mBoxMinX > model->mBoxMaxX))
+        return BoxDistSq(pos, radius, &model->mBoxMinX) != 0;
+    return true;
 }
 
 // @ 0x0074a070
-int FUN_0074a070(float* pos, CMWModel* model, FilterArg* arg)
+// Box query of one model: pos is a box (min xyz, max xyz).
+bool __stdcall FUN_0074a070(float* pos, CMWModel* model, FilterArg* arg)
 {
-    if (model == 0 || (int)model == 8) return 0;
-    if (!(model->mFlags & 1)) return 0;
-    if (!((arg->a == 0 && arg->b == 0) ||
-          (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
-        return 0;
-    if ((model->mMaskB & arg->d) != 0 || (model->mMaskA & arg->c) != 0)
-        return 0;
-    if (arg->cb != 0 && !arg->cb(model))
-        return 0;
-    unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-
-    cSPTransform_s0074_9370 local;
-    memset(&local, 0, sizeof(local));
+    if (model == 0 || (int)model == 8)
+        return false;
+    cSPTransform_s0074_5ac0 local;
     local.mTranslation.x = g_f162eb0c;
     local.mTranslation.y = g_f162eb10;
+    local.mModificationCount = 0;
     local.mTranslation.z = g_f162eb14;
+    local.mFlags = 0;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    ((Matrix33*)local.mRotation)->Assign(&g_m162ec4c);
+    if (!(model->mFlags & 1))
+        return false;
+    if (!((arg->a == 0 && arg->b == 0) ||
+          (model->mMaskA & arg->a) != 0 || (model->mMaskB & arg->b) != 0))
+        return false;
+    if ((model->mMaskA & arg->c) != 0 || (model->mMaskB & arg->d) != 0)
+        return false;
+    if (arg->cb != 0 && !arg->cb(model))
+        return false;
+    int lod = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
+    local.AssignFrom(&model->mXf);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
-        local.mModificationCount++;
+        local.mModificationCount = local.mModificationCount + 1;
         local.mScale = g_f1485720;
     }
     float reach = model->mRadius * local.mScale;
-    float dx0 = local.mTranslation.x - pos[0];
-    if (!(local.mTranslation.x < pos[0] || pos[3] < local.mTranslation.x)) dx0 = 0.0f;
-    else dx0 = local.mTranslation.x - pos[3];
-    float acc = dx0 * dx0;
-    {
-        float d = 0.0f;
-        if (local.mTranslation.y < pos[1]) d = local.mTranslation.y - pos[1];
-        else if (pos[4] < local.mTranslation.y) d = local.mTranslation.y - pos[4];
-        acc += d * d;
+    float acc = 0.0f;
+    float x = local.mTranslation.x;
+    if (pos[0] > x || x > pos[3])
+        acc = (x - (pos[0] > x ? pos[0] : pos[3])) * (x - (pos[0] > x ? pos[0] : pos[3]));
+    float y = local.mTranslation.y;
+    if (pos[1] > y || y > pos[4]) {
+        float d = y - (pos[1] > y ? pos[1] : pos[4]);
+        acc = d * d + acc;
     }
-    {
-        float d = 0.0f;
-        if (local.mTranslation.z < pos[2]) d = local.mTranslation.z - pos[2];
-        else if (pos[5] < local.mTranslation.z) d = local.mTranslation.z - pos[5];
-        acc += d * d;
+    float z = local.mTranslation.z;
+    if (pos[2] > z || z > pos[5]) {
+        float d = z - (pos[2] > z ? pos[2] : pos[5]);
+        acc = d * d + acc;
     }
-    if (acc <= reach * reach) {
-        if (b > 2 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
-            char tmp[56];
-            translateTransform(tmp, model->mTransform, &local);
-            if (cModelInstance_IntersectsSphere(model->mInst1, pos, tmp, false) == 0) return 0;
-        }
-        return 1;
+    if (reach * reach < acc)
+        return false;
+    if (lod >= 3 && model->mInst1 != 0 && model->mInst1->mHasData != 0) {
+        unsigned char tmp[56];
+        translateTransform(tmp, model->mTransform, &local);
+        return model->mInst1->IntersectsSphere(pos, tmp, false);
     }
-    return 0;
+    return true;
 }
 
 // @ 0x0074a290
