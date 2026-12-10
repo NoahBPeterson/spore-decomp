@@ -1,0 +1,1 @@
+00b8d750 34 regalloc: same calls, branches and stores; retail keeps zero in ebp and the cheat flag in ebx, ours uses ebx for zero and reloads the flag; the ref slot is released before the load as in retail (behaviour same)

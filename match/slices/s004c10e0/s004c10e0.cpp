@@ -222,7 +222,7 @@ template <> void vector<bool>::DoFree(bool* p, uint32_t)
         eastl_free(p);
 }
 
-// @ 0x004c10e0  eastl::vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValues
+// @ 0x004c10e0 ?DoInsertValues@?$vector@_N@eastl@@QAEXPA_NIAB_N@Z  eastl::vector<bool,fixed_vector_allocator<1,16,1,0,1>>::DoInsertValues
 template <> void vector<bool>::DoInsertValues(bool* position, uint32_t n, const bool& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {

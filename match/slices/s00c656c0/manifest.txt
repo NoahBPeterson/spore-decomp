@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00c656c0/s00c656c0.cpp  ?Load@cModelHolder@@QAEDPAX@Z  00c656c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

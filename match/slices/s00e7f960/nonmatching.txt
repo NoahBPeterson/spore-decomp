@@ -1,0 +1,1 @@
+00e7f960 6 other: sDoEnd takes the cell in EDI in retail (custom convention); declared with the cell as first argument, so ours pushes one more argument and reloads the global

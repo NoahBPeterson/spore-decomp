@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s004c1c80/s004c1c80.cpp  ?resize@WideFixedStr@@QAEXI@Z  004c1c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

@@ -1,0 +1,1 @@
+00503470 6 frame: local slot order differs (nOldSize -4, nNewSize -0xc, pPtrArrayBegin -8 in retail); behaviour identical

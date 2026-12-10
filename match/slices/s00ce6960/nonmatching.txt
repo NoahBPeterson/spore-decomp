@@ -1,0 +1,1 @@
+00ce6960 5 schedule: same arithmetic and branches; retail holds the 0.5 constant on the x87 stack across both square roots and multiplies lat*scale before it, ours multiplies the constant in right after the root; frame 8 vs 4

@@ -1,0 +1,1 @@
+00f6c600 12 regalloc: complete; same calls, branches and stores as retail (size 508 vs 511); cl puts this in esi and the face in edi (retail: this in edi, face in esi), keeps the zero in eax earlier, and lays the width/height spill slots in the other order (w at +0x10, h at +0x14). tried the declaration order of w and h. flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

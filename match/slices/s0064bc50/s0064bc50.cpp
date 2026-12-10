@@ -487,6 +487,7 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self) {
 }
 
 
+// @ 0x0064c400 ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z
 void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
     if (self->mActive) {
         if (self->mpSomethingC0)
@@ -510,18 +511,18 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
         }
 
         if (self->mExpanded) {
-            for (int i = 0; i < (int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
+            bool busy = false;
+            for (int i = 0; !busy && i < (int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
                 void* p = self->mpEntriesBegin[i].mpObject;
                 if (!p) continue;
                 unsigned int value = ((VCall_UInt)VTableOf(p)[0x40 / 4])(p);
                 void* q = FUN_00401010();
                 if (!((VCall_Bool_UIntInt)VTableOf(q)[0x1c / 4])(q, 0, value, 1)) {
                     q = FUN_00401010();
-                    if (((VCall_Bool_UInt)VTableOf(q)[0x3c / 4])(q, 0, value))
-                        goto skip_expanded_cleanup;
+                    busy = ((VCall_Bool_UInt)VTableOf(q)[0x3c / 4])(q, 0, value);
                 }
             }
-            {
+            if (!busy) {
                 FUN_00801380(FUN_0067cab0());
                 if (self->mpSomething80 && self->mpSomething5c) {
                     ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 1, self->mActive);
@@ -534,7 +535,6 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
                 FUN_0050f740(&self->mpVec2Begin, 0, self->mpVec2Begin, self->mpVec2End);
                 sub_64c280(self);
             }
-        skip_expanded_cleanup: ;
         }
 
         int timeout = 2000;

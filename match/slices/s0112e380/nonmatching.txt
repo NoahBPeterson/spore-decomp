@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+0112e380 30 regalloc: StreamPool release command: same unlink, callbacks and AddTimer; retail tests the stream count against the zero register and loads the callback into edx before calling, and pushes the timer handle before reloading the system pointer.

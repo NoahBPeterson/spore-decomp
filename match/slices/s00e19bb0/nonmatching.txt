@@ -1,0 +1,1 @@
+00e19bb0 11 regalloc: same calls/branches; retail pushes ebx first and returns bl on the key-mismatch path via its own tail (pop edi), ours merges the tails and schedules mov bl,1 differently

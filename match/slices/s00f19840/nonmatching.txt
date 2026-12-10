@@ -1,0 +1,1 @@
+00f19840 4 regalloc: complete; same calls and branches and the same jump table; retail loads the slot kind into eax and takes lea ecx,[eax-2], cl loads it into ecx and uses add ecx,-2 (tried the kind local, the inline expression and switch (kind - 2)). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

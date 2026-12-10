@@ -1,0 +1,1 @@
+00ce6260 14 regalloc: same calls, stores and branches (385 vs 399 bytes); ours keeps a zero constant in ebx for the null tests and the group table pointer in esi, retail uses ebx for the table and plain test reg,reg

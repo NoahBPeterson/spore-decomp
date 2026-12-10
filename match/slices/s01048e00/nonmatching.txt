@@ -1,0 +1,1 @@
+01048e00 0 inline: same pushes, trim and state change; retail keeps two inlined state-setter copies (one unreachable) and computes the chunk difference as sar 2 then shl 6

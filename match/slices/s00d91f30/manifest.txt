@@ -1,0 +1,1 @@
+slices/s00d91f30/s00d91f30.cpp  ?FUN_00d91f30@@YA_NPAUCreature@@HHHHPAUPathState@@@Z  00d91f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

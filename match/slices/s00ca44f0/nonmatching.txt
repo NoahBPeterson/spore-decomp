@@ -1,0 +1,1 @@
+00ca44f0 6 regalloc: virtual-call callee register (eax/edx swapped in the four AddRef/Release calls); everything else identical

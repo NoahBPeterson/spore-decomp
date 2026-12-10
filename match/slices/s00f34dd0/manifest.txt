@@ -1,0 +1,1 @@
+slices/s00f34dd0/s00f34dd0.cpp  ?insert@vecT38@@QAEXPAUcSPTransform@@PBU2@@Z  00f34dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

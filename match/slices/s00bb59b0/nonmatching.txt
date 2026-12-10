@@ -1,0 +1,1 @@
+00bb59b0 2 regalloc: same calls, branches and stores; retail keeps out in edi and the record in ebx with edi live across the whole function, ours spills edi later (behaviour same)

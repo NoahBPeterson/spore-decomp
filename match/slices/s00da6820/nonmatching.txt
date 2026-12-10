@@ -1,0 +1,1 @@
+00da6820 23 other: retail loads the float 1.0 constant via movss and returns it through the argument slot (movss [esp+0x10]; fld), mine does fld directly

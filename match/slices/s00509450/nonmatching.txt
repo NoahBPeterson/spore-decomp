@@ -1,0 +1,1 @@
+00509450 333 inline: retail inlines pair construction, min/max and the vector size helpers with their temporaries (frame 0xec, 1017 bytes); mine uses direct locals (frame 0x58, 684 bytes); same calls, same control flow

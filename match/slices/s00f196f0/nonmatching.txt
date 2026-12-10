@@ -1,0 +1,1 @@
+00f196f0 40 regalloc: complete; identical instructions apart from esi/edi: retail keeps the creature in edi and the slot byte offset in esi (and pops edi,esi,ebp,ebx), cl swaps them. The ceil-to-int uses SseCeilToInt. tried hoisting the offset/index declarations. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

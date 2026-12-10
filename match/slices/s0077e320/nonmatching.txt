@@ -1,0 +1,1 @@
+0077e320 30 regalloc: same calls, branches and static-local default block; retail keeps the count in edi and the block's own count in ebp and re-reads the block's count byte for the second upload, ours keeps them swapped and reuses the first load; /GS- needed

@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s01352280/s01352280.cpp  ?FUN_01352280@@YAXXZ  01352280  /O2 /MD /Gy /EHsc /TP

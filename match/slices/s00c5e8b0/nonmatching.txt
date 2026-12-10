@@ -1,0 +1,1 @@
+00c5e8b0 ~150 regalloc: same calls, loops and flag logic; retail keeps the Update result in esi/[esp+0xc] and the two scan loops in ebp/stack slots, ours lets the first return share eax and orders the register pushes differently

@@ -1,0 +1,1 @@
+0067cf20 150 schedule: matrix copy to the stack; retail loads y, z, w, then x of each row into xmm0-xmm3 and stores the row; ours copies one component at a time (movss in/out pairs); same stores and calls (SetVertexShaderConstantF slot +0x178 or SetPixelShaderConstantF +0x1b4, 4 vectors)

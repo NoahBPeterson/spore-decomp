@@ -1,0 +1,4 @@
+# va  diff-bytes  reason
+01153940 150 schedule: gain ramp setter: same clamp, pow(10, level*k), two cvtss2si rounds and the cMixRamp::Configure call; retail evaluates the pow argument before loading the base, moves the argument through st(1) and keeps constants in xmm1; cl orders and spills differently.
+01153f90 120 schedule: sinc tap loop (32 taps of (sin t - sin(x*cutoff))/t): retail keeps the argument on the x87 stack across the loop; cl reloads it from the stack each iteration.
+01154410 130 schedule: gain apply: retail copies floats through the x87 stack (fld/fstp) and keeps the loop counter in a stack slot; cl uses integer moves and different registers. Same calls and stores.

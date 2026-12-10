@@ -1,0 +1,4 @@
+slices/s0090b900/s0090b900.cpp  ?entity4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090b900  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s0090b900/s0090b900.cpp  ?attlist6@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090bb20  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s0090b900/s0090b900.cpp  ?entity1@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090bc10  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s0090b900/s0090b900.cpp  ?entity2@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090be40  /O2 /MD /Gy /EHsc /TP /arch:SSE

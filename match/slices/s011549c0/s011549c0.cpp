@@ -421,9 +421,10 @@ void MixerTimer::Tick()
     ((OwnerPrefix*)mField0)->mFieldD8 = 0;
 }
 
-// @ 0x01154f00
+// @ 0x01154f00 ?Init@MixerTimer@@QAEXPAX@Z
 void MixerTimer::Init(void* owner)
 {
+    struct TimerOwner { u8 mPad[0xC4]; f32 mCpuFrequency; };
     mField0 = (u32)owner;
     mTimeMs = timeGetTime();
     u64 t = __rdtsc();
@@ -434,13 +435,13 @@ void MixerTimer::Init(void* owner)
     mf14 = 0.0f;
     mf18 = 0.0f;
 
-    i64 freq = 0;
+    i64 freq;
     QueryPerformanceFrequency(&freq);
     f32 f = (f32)freq;
     if (kMinFreq > f)
-        *(f32*)((u8*)owner + 0xC4) = kMinFreq;
+        ((TimerOwner*)mField0)->mCpuFrequency = kMinFreq;
     else
-        *(f32*)((u8*)owner + 0xC4) = f;
+        ((TimerOwner*)mField0)->mCpuFrequency = f;
 }
 
 // ---------------------------------------------------------------------------------------

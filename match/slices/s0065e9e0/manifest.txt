@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s0065e9e0/s0065e9e0.cpp  ?FUN_0065e9e0@@YAXPAUcSPUIFeedEdit@@H_N@Z  0065e9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

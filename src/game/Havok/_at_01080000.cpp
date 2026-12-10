@@ -2330,7 +2330,7 @@ hkBallSocketChainData::hkBallSocketChainData()
 	m_maxFriction = 0.1f;
 }
 
-// @ 0x0108bb40
+// @ 0x0108bb40  (source in match/slices/s0108bb40/s0108bb40.cpp)
 void operator delete(void* block)
 {
 		hkBallSocketChainData* pData = (hkBallSocketChainData*)block;

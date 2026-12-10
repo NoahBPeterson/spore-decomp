@@ -1,0 +1,1 @@
+00514e40 6 frame: same residual as 0x00503470 (local slot order of nOldSize / nNewSize / pPtrArrayBegin); behaviour identical

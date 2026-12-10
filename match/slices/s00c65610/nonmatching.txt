@@ -1,0 +1,1 @@
+00c65610 ~25 regalloc: same operations; retail multiplies x by the scalar with a memory operand (movaps+mulss [eax]) and uses a 0x10 frame where ours uses 0x1c (the Vector3 temporaries share a slot)

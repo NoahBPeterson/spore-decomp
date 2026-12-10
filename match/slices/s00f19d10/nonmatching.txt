@@ -1,0 +1,1 @@
+00f19d10 12 regalloc: complete (same calls and branches); retail reloads the entry array begin from [ecx+0x64] after computing the count and walks base+4 with a count-down edi; cl keeps begin in a register from the subtraction and loop-counts differently. Tried index and pointer loops, a per-iteration local copy of the 1.0f constant. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

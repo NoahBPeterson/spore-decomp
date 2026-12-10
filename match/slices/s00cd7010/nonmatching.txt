@@ -1,0 +1,1 @@
+00cd7010 12 regalloc: same calls, stores and order; registers differ (retail keeps the source in edi and the byte count in ebx, ours swaps them)

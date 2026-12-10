@@ -1,0 +1,1 @@
+007211e0 40 schedule: same loads, subtractions and products; c2 orders the four loads and the two constant loads differently (retail loads a.x, a.y first, then both constants, then b.x)

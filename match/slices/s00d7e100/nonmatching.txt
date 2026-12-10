@@ -1,0 +1,2 @@
+00d7e100 5 regalloc: retail computes &other->mHandle with lea into eax (other stays live in esi); ours folds it into add esi,0x5a8
+00d7e1c0 5 regalloc: same lea versus add esi,0x5a8 for &animal->mHandle

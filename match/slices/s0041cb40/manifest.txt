@@ -14,3 +14,4 @@ slices/s0041cb40/s0041cb40.cpp  ??0?$FixedBuffer@$0CAA@@@QAE@XZ  0041d360  /Od /
 slices/s0041cb40/s0041cb40.cpp  ??0?$FixedBuffer@$0KA@@@QAE@XZ  0041d3c0  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s0041cb40/s0041cb40.cpp  ??0?$FixedVector@$0BIA@@@QAE@XZ  0041d420  /Od /Ob1 /MD /Gy /TP /arch:SSE
 slices/s0041cb40/s0041cb40.cpp  ??A?$HashMap@UKey8@@H@@QAEAAHABUKey8@@@Z  0041ce60  /Od /Ob1 /MD /Gy /TP /arch:SSE
+slices/s0041cb40/s0041cb40.cpp  ??A?$HashMap@UKey8@@UVirtualRefPtr@@@@QAEAAUVirtualRefPtr@@ABUKey8@@@Z  0041cd60  /Od /Ob1 /MD /Gy /TP /arch:SSE
