@@ -16,8 +16,8 @@ extern "C" void FUN_009ae7e0(void* p, unsigned a, unsigned b);            // 0x0
 extern "C" char FUN_009ae450(void* out1, void* out2, void* ctx);          // 0x009ae450
 extern "C" void FUN_009add80(void* self, unsigned p3);                     // 0x009add80
 extern "C" void FUN_009adfd0(void* self);                                 // 0x009adfd0
-extern "C" void* FUN_009b62c0(void* out, void* in);                       // 0x009b62c0
-extern "C" void FUN_009ac690(float t, int* frame, int* nextFrame);        // 0x009ac690
+struct CreatureThis { void* FUN_009b62c0(void* out, const void* in); };    // 0x009b62c0 (ret 8)
+struct BakedThis { void FUN_009ac690(float t, int* frame, int* nextFrame); };    // 0x009ac690 (ret 12)
 extern "C" void FUN_009adb30(void* a, void* b);                           // 0x009adb30
 extern "C" float* FUN_009a49d0(float* out, const float* v, void* unk);    // 0x009a49d0
 extern "C" void FUN_009a4a70(float* a, float* b, float* c);               // 0x009a4a70
@@ -287,11 +287,11 @@ void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
     if (maxTime < p2)
         p2 = maxTime;
 
-    void* qsrc = FUN_009b62c0(quat, (char*)animRoot + 0x18);
+    void* qsrc = ((CreatureThis*)animRoot)->FUN_009b62c0(quat, (char*)animRoot + 0x18);
     FUN_0099c310(pos, (char*)animRoot + 0x3c, qsrc);
 
     unsigned flags = *(unsigned*)((char*)animRoot + 0x10c);
-    FUN_009ac690(p2, &frameIndex, &nextFrame);
+    ((BakedThis*)self)->FUN_009ac690(p2, &frameIndex, &nextFrame);
 
     int* owner = (int*)*self;
     int stride = owner[3] * 8 + 0x54;

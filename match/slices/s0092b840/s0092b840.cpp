@@ -39,7 +39,7 @@ struct WStringVec {
 
 // EASTL vector helpers used by basic_string clear().
 WString* CopyWStrings(WString* first, WString* last, WString* dst);  // 0x0084AB40
-void DoDestroyValues(WString* first, WString* last);                 // 0x0084AAD0
+void __stdcall DoDestroyValues(WString* first, WString* last);                 // 0x0084AAD0
 const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
                           const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
 int MakeLocaleAvailable(const void* a, const void* b);               // 0x0087D9A0

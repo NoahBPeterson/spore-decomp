@@ -21,7 +21,7 @@ extern "C" void* XHTML_Style_CreateDefaultStylesheet(void);             // 0x8fa
 extern "C" void* Text_GetStyleManager(int flag);                        // 0x885bd0
 extern "C" int   Text_StyleManagerAddStyle(void* mgr, int key, void* style, unsigned* out); // 0x894970
 extern "C" void  Text_StyleManagerRemoveStyle(void* mgr, int key);       // 0x894700
-extern "C" void* XHTML_DOM_Element_GetAttrValue(void* elem, const wchar_t* name); // 0x8e45b0
+struct DomElement { wchar_t* GetAttrValue(const wchar_t* name); };   // 0x8e45b0 (ret 4)
 extern "C" void  XHTML_DOM_FormControl_SetControl(void* fc, void* ctl);  // 0x8e4b60
 extern "C" void  DocX_RemoveAllChildren(void* doc);                     // 0x8e2930
 extern "C" void  Stopwatch_ctor(void* self, int a, int b);              // 0x93a560
@@ -258,8 +258,8 @@ void WinXHTML::GetFormControlSize(void* param_2, void* param_3)
         VF(w, 0x10, void(__thiscall*)(void*, void*, int*, int))(w, si, rel, 0);
 
     if (elem[1] == 0x1a) {          // Element_Textarea
-        wchar_t* rows = (wchar_t*)XHTML_DOM_Element_GetAttrValue(param_2, g_pAttr_rows);
-        wchar_t* cols = (wchar_t*)XHTML_DOM_Element_GetAttrValue(param_2, g_pAttr_cols);
+        wchar_t* rows = ((DomElement*)param_2)->GetAttrValue(g_pAttr_rows);
+        wchar_t* cols = ((DomElement*)param_2)->GetAttrValue(g_pAttr_cols);
         if (rows != 0) {
             int n = (int)wcstol(rows, 0, 0);
             if (n < 1) n = 1;
@@ -281,7 +281,7 @@ void WinXHTML::GetFormControlSize(void* param_2, void* param_3)
         out[0] = a[2] - a[0];
         float* b = (float*)VF(si, 0x34, void*(__thiscall*)(void*))(si);
         out[1] = b[3] - b[1];
-        wchar_t* sz = (wchar_t*)XHTML_DOM_Element_GetAttrValue(param_2, g_pAttr_size);
+        wchar_t* sz = ((DomElement*)param_2)->GetAttrValue(g_pAttr_size);
         if (sz == 0)
             return;
         double d = wcstod(sz, 0);
@@ -293,8 +293,8 @@ void WinXHTML::GetFormControlSize(void* param_2, void* param_3)
         return;
     }
     // default path
-    wchar_t* type = (wchar_t*)XHTML_DOM_Element_GetAttrValue(param_2, g_pAttr_type);
-    wchar_t* sz = (wchar_t*)XHTML_DOM_Element_GetAttrValue(param_2, g_pAttr_size);
+    wchar_t* type = ((DomElement*)param_2)->GetAttrValue(g_pAttr_type);
+    wchar_t* sz = ((DomElement*)param_2)->GetAttrValue(g_pAttr_size);
     if (sz == 0)
         return;
     float f = (float)wcstod(sz, 0);
