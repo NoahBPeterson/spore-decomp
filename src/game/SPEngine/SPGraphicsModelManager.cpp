@@ -1303,7 +1303,7 @@ struct E14 {
     int a; E14V v;
     E14(const E14& o) {
         a = o.a;
-        unsigned sign = (unsigned)o.a >> 31;
+        unsigned char sign = (unsigned char)((unsigned)o.a >> 31);
         if ((sign & 1) == 0) {
             E14V* d = &v;
             if (d) { d->x = o.v.x; d->y = o.v.y; d->z = o.v.z; d->w = o.v.w; }
@@ -1331,9 +1331,11 @@ struct ReleaseTarget { V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7)
     virtual void Free(uint32_t h); };       // slot 8 = 0x20
 struct MsgHeader { char pad[8]; uint32_t a; uint32_t pad2; uint32_t b; uint32_t pad3; uint32_t c; };
 struct cModelWorldMsg {
-    char pad[0x194 - 8];       // this here is the IMessageListener subobject (world+8)
-    ListNode_s0074_c260 listA;            // +0x194 sentinel
-    ListNode_s0074_c260 listB;            // +0x19c sentinel
+    char pad[0x194];           // this here is the IMessageListener subobject (world+8)
+    ListNode_s0074_c260 listA;            // +0x194 sentinel (next; prev at +0x198)
+    ListNode_s0074_c260* listAPrev;
+    ListNode_s0074_c260 listB;            // +0x19c sentinel (next; prev at +0x1a0)
+    ListNode_s0074_c260* listBPrev;
     char pad1a4[0x1c4 - 0x1a4];
     ReleaseTarget* target;     // +0x1c4
     bool HandleMessage(uint32_t msgId, MsgHeader* msg);
@@ -1378,8 +1380,8 @@ struct cCookie {
   virtual void* DeletingDtor(int flags);
   int mRefCount;
   char pad8[0xa8 - 8];
-  float mV0[3];          // +0xa8
-  float mV1[3];          // +0xb4
+  Vec3 mV0;              // +0xa8
+  Vec3 mV1;              // +0xb4
   float mScale;          // +0xc0
   char padc4[0xcc - 0xc4];
   uint8_t mFlagCC;       // +0xcc
@@ -1406,6 +1408,7 @@ struct cB4Obj {
   void* FUN_007454f0();           // 0x007454f0
 };
 struct cModelWorld_s0074_d4b0;
+#pragma pack(push, 4)   // mMask sits at the 4-byte aligned +0x4c
 struct cModelNode {
   cModelNode* mpNext;       // +0x00
   cModelNode* mpPrev;       // +0x04
@@ -1418,8 +1421,8 @@ struct cModelNode {
   uint8_t mLod;             // +0x65
   char pad66[0x74 - 0x66];
   float mRadius;            // +0x74
-  float mBoxMin[3];         // +0x78
-  float mBoxMax[3];         // +0x84
+  Vec3 mBoxMin;             // +0x78
+  Vec3 mBoxMax;             // +0x84
   char pad90[0x98 - 0x90];
   IRefObj* mProps;          // +0x98
   cCookie* mCookie;         // +0x9c
@@ -1435,6 +1438,7 @@ struct cModelNode {
   cModelNode(cModelWorld_s0074_d4b0* world);   // 0x00746e50
   void* Obj() { return (char*)this + 8; }
 };
+#pragma pack(pop)
 struct cFixedAlloc {          // EA::Allocator fixed pool at 0x0162ed08
   char pad[0x10];
   void** mpFree;              // +0x10 (0x0162ed18) head of the free list
@@ -2768,7 +2772,7 @@ __forceinline const float* ValFloat_s0074_b170(Property* p)
     return &kDefaultFloat;
 }
 struct Quad { uint32_t v[4]; };
-extern "C" void ChunkFind(uint32_t* out, Quad a, Quad b, int key);            // 0x00745560
+extern "C" Quad ChunkFind(Quad a, Quad b, int key);                          // 0x00745560
 struct Stub747190 { void* F(int*); };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
@@ -4002,21 +4006,24 @@ int SlotVec::next(int idx)
     return 0x3fffffff;}
 
 // @ 0x00745560
-void ChunkFind(uint32_t* out, int* cur, int* start, int* end, int** seg, int key)
+extern "C" Quad ChunkFind(Quad first, Quad last, int key)
 {
-    while (cur != end && *cur != key) {
-        cur += 7;
-        if (cur == end) {
-            seg += 1;
-            cur = *seg;
-            end = cur + 0x38;
-            start = cur;
+    // iterator quad: {cur, chunkBegin, chunkEnd, chunkSlot}; elements are 0x1c bytes, 0x38 per chunk
+    Quad out;
+    while (first.v[0] != last.v[0] && *(uint32_t*)first.v[0] != (uint32_t)key) {
+        first.v[0] += 0x1c;
+        if (first.v[0] == first.v[2]) {
+            first.v[3] += 4;
+            first.v[0] = *(uint32_t*)first.v[3];
+            first.v[1] = first.v[0];
+            first.v[2] = first.v[0] + 0xe0;
         }
     }
-    out[2] = (uint32_t)end;
-    out[3] = (uint32_t)seg;
-    out[0] = (uint32_t)cur;
-    out[1] = (uint32_t)start;
+    out.v[2] = first.v[2];
+    out.v[3] = first.v[3];
+    out.v[0] = first.v[0];
+    out.v[1] = first.v[1];
+    return out;
 }
 
 // @ 0x007455e0
@@ -4829,30 +4836,59 @@ void FUN_00746e50(void* self, void* owner)
     *(short*)(b + 0xd0) = (short)0xffff;
 }
 
+struct LMSlot_7471f0 {
+    void* mp;
+    LMSlot_7471f0();    // 0x00743b50
+    ~LMSlot_7471f0();   // 0x0073a820
+};
+struct E48_746fc0 {                 // 0x48-byte element of the array at +0xdc
+    char data[0x48];
+    ~E48_746fc0();                  // 0x00ae9670
+};
+struct AtomicRC_746fc0 {            // counted object released with an interlocked decrement
+    virtual ~AtomicRC_746fc0();
+    long mRefCount;                 // +0x04
+};
+struct AtomicRCPtr_746fc0 {
+    AtomicRC_746fc0* mp;
+    ~AtomicRCPtr_746fc0()
+    {
+        AtomicRC_746fc0* p = mp;
+        if (p) {
+            long* count = &p->mRefCount;
+            if (_InterlockedDecrement(count) == 0) {
+                _InterlockedExchange(count, 1);
+                delete p;
+            }
+        }
+    }
+};
+struct Node8_746fc0 { void* mpNext; void* mpPrev; };
+struct ModelBase_746fc0 {           // the cMWModel part at +0x8, 0x94 bytes
+    char pad[0x94];
+    ~ModelBase_746fc0();            // 0x00745340
+};
+struct Model_746fc0 : Node8_746fc0, ModelBase_746fc0 {
+    LMSlot_7471f0 mSlotsA[6];       // +0x9c
+    LMSlot_7471f0 mSlotsB[6];       // +0xb4
+    char padcc[0xc];
+    AtomicRCPtr_746fc0 mShared;     // +0xd8
+    E48_746fc0* mArray;             // +0xdc
+    void* mBuffer;                  // +0xe0
+    ~Model_746fc0();
+};
+
 // @ 0x00746fc0
-void FUN_00746fc0(void* self)
+Model_746fc0::~Model_746fc0()
 {
-    unsigned char* b = (unsigned char*)self;
-    void* p = *(void**)(b + 0xdc);
-    if (p) {
-        operator_delete_((char*)p - 4);
-        *(void**)(b + 0xdc) = 0;
+    if (mArray) {
+        delete[] mArray;
+        mArray = 0;
     }
-    if (*(int*)(b + 0xe0)) {
-        operator_delete_(*(void**)(b + 0xe0));
-        *(void**)(b + 0xe0) = 0;
+    if (mBuffer) {
+        delete mBuffer;
+        mBuffer = 0;
     }
-    RCObj* r = (RCObj*)*(void**)(b + 0xd8);
-    if (r) {
-        if (--r->mRefCount == 0) { r->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)r))(r, 1); }
-    }
-    for (int i = 0; i < 6; ++i) {
-        RCObj* q = (RCObj*)*(void**)(b + 0xb4 + i * 4);
-        if (q && --q->mRefCount == 0) { q->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)q))(q, 1); }
-        RCObj* s = (RCObj*)*(void**)(b + 0x9c + i * 4);
-        if (s && --s->mRefCount == 0) { s->mRefCount = 1; (*(void(__thiscall**)(RCObj*, int))(*(void**)s))(s, 1); }
-    }
-    FUN_00745340();
 }
 
 // @ 0x007470c0
@@ -4931,18 +4967,44 @@ void* Stub00747190::F(int* src)
     return d;
 }
 
+// Retail layout of SP::cModelWorld::cLoadingModel (the header's "relaid" offsets disagree with the constructor).
+struct LMModelRef_7471f0 {   // intrusive-counted model: count at +0x40, owner (mpWorld) releases through vtable slot 0x170
+    void* mpWorld;           // +0x00
+    unsigned mFlags;         // +0x04
+    char pad08[0x38];
+    int mnRefCount;          // +0x40
+    void Release()
+    {
+        if (mnRefCount < 2) {
+            typedef void (__thiscall *DestroyFn)(void*, void*, int);
+            void** vt = *(void***)mpWorld;
+            ((DestroyFn)vt[0x170 / 4])(mpWorld, this, (int)((mFlags >> 31) & 1u));
+        } else {
+            --mnRefCount;
+        }
+    }
+};
+struct LMKey_7471f0 {    // +0x00 .. +0x1f
+    int m0;
+    EA::AutoRefCount<SP::cJob> mRef4;   // +0x04 (released through vtable slot 1)
+    int m8, mC, m10, m14, m18;
+    char m1c;
+    LMKey_7471f0() : m0(0), mRef4(), m8(0), mC(0), m10(0), m14(0), m18(0), m1c(0) {}
+};
+struct LMLoading_7471f0 : LMKey_7471f0 {
+    EA::AutoRefCount<SP::cJob> mJob20;                  // +0x20
+    EA::AutoRefCount<SP::cJob> mJob24;                  // +0x24
+    EA::AutoRefCount<LMModelRef_7471f0> mModel28;       // +0x28
+    int mNextLoad;                                      // +0x2c
+    EA::AutoRefCount<SP::cJob> mJob30;                  // +0x30
+    LMSlot_7471f0 mResults[6];                          // +0x34
+    LMLoading_7471f0();
+};
+
 // @ 0x007471f0
-void FUN_007471f0(void* self)
+LMLoading_7471f0::LMLoading_7471f0()
+    : mJob20(), mJob24(), mModel28(), mNextLoad(6), mJob30()
 {
-    unsigned char* b = (unsigned char*)self;
-    memset(b, 0, 0x18);
-    // mModelInstance array at +0x9c constructed empty (6 refs)
-    for (int i = 0; i < 6; ++i)
-        *(int*)(b + 0x9c + i * 4) = 0;
-    *(int*)(b + 0x38) = 0;
-    *(int*)(b + 0x3c) = 0;
-    *(int*)(b + 0x40) = 6;
-    *(int*)(b + 0x30) = 0;
 }
 
 void __stdcall ehvec_dtor_11e0b22(void* ptr, unsigned size, unsigned count, void* dtor);  // 0x011e0b22
@@ -6496,10 +6558,9 @@ void SlotList::Find(void* key_)
 {
     char* self = (char*)this;
     int* key = (int*)key_;
-    int out[4];
-    ChunkFind((uint32_t*)out, mQ1, mQ2, key[0]);
-    if (out[0] != *(int*)(self + 0x29c)) {
-        ((Stub747190*)out[0])->F(key);
+    Quad out = ChunkFind(mQ1, mQ2, key[0]);
+    if (out.v[0] != *(uint32_t*)(self + 0x29c)) {
+        ((Stub747190*)out.v[0])->F(key);
         return;
     }
     ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
@@ -6508,32 +6569,21 @@ void SlotList::Find(void* key_)
 // @ 0x0074be40
 void SlotList::Erase(int* key)
 {
-    char* self = (char*)this;
-    int* p        = *(int**)(self + 0x28c);
-    int* chunkEnd = *(int**)(self + 0x294);
-    int** chunkArr = *(int***)(self + 0x298);
-    int* limit    = *(int**)(self + 0x29c);
-    if (p == limit)
+    LoadQueueEntry_b170* chunkEnd = (LoadQueueEntry_b170*)mQ1.v[2];
+    LoadQueueEntry_b170** chunkArr = (LoadQueueEntry_b170**)mQ1.v[3];
+    LoadQueueEntry_b170* p = (LoadQueueEntry_b170*)mQ1.v[0];
+    if (p == (LoadQueueEntry_b170*)mQ2.v[0])
         return;
     do {
-        if (*p == *key) {
-            SlotEntry_s0074_b170 scratch;
-            (void)scratch;
-            *p = 0;
-            void* q = (void*)p[1];
-            if (q) {
-                p[1] = 0;
-                ((void(__thiscall*)(void*))VT(q)[1])(q);
-            }
-            p[2] = 0; p[3] = 0; p[4] = 0; p[5] = 0; p[6] = 0;
-        }
-        p += 7;
+        if ((int)p->mModel == *key)
+            *p = LoadQueueEntry_b170();
+        ++p;
         if (p == chunkEnd) {
-            chunkArr += 1;
+            ++chunkArr;
             p = *chunkArr;
-            chunkEnd = p + 0x38;
+            chunkEnd = p + 8;
         }
-    } while (p != limit);
+    } while (p != (LoadQueueEntry_b170*)mQ2.v[0]);
 }
 
 // @ 0x0074bf10
@@ -6666,7 +6716,7 @@ void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* mode
     bool resident = ModelIsResidentInMemory(model);
     if (!propOn || (!found && resident)) {
         uint32_t* kk = key;
-        queue.Remove(kk ? (uint32_t*)&kk : 0);
+        queue.Remove((uint32_t*)&kk);
         Load74a920(model, entry, entry->idx);
     } else {
         LoadReq r;
@@ -6801,6 +6851,13 @@ void Vec18::push_back(const E18* v)
     }
 }
 
+static __forceinline int GetNewCapacity14(int nPrev) { return nPrev ? nPrev * 2 : 1; }
+static __forceinline E14* DoAllocate14(const int& n)
+{
+    return n ? (E14*)operator_new_dbg(n * sizeof(E14), "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+}
+
 // @ 0x0074ce20
 void VecE14::DoInsertValue(E14* pos, const E14& value)
 {
@@ -6815,11 +6872,8 @@ void VecE14::DoInsertValue(E14* pos, const E14& value)
         return;
     }
     int nPrev = (int)(mEnd - mBegin);
-    int nNew;
-    if (nPrev) nNew = nPrev * 2; else nNew = 1;
-    const int* pNew = &nNew; (void)pNew;
-    E14* newBegin = nNew ? (E14*)operator_new_dbg(nNew * sizeof(E14), "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    int nNew = GetNewCapacity14(nPrev);
+    E14* newBegin = DoAllocate14(nNew);
     E14* newPos = uninit_copy14(mBegin, pos, newBegin);
     ::new (newPos) E14(value);
     E14* newEnd = uninit_copy14(pos, mEnd, newPos + 1);
@@ -6837,10 +6891,18 @@ template void eastl::quick_sort_impl<cOccluder_s0074_c260*, int, OccCmp>(cOcclud
 // @ 0x0074d2c0
 bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
 {
-    if (msgId == 0xf62def) {
+    switch (msgId) {
+    case 0x2495f34:
+        for (ListNode_s0074_c260* n = listA.next; n != &listA; n = n->next) {
+            ModelNode* m = (ModelNode*)n;
+            if (m->handle != 0)
+                target->Free(m->handle);
+            m->handle = 0;
+        }
+        return true;
+    case 0xf62def: {
         ModelKey k;
-        uint32_t c = msg->c;
-        k.inst = msg->a; k.type = msg->b; k.group = msg->c;   // msg + 8 / +0x10 / +0x18
+        k.inst = msg->c; k.type = msg->a; k.group = msg->b;   // msg + 0x18 / +8 / +0x10 (retail builds {+0x18, +8, +0x10})
         RefHolder res;
         ResMgrW* mgr = GetResMgrW();
         if (res.p) { RefCounted* t = res.p; res.p = 0; t->Release(); }
@@ -6852,7 +6914,7 @@ bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
                 for (ResChain* r = m->chain; r; r = r->next) {
                     if (r == want) {
                         world->ShutdownModel(m);
-                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
+                        world->ScheduleForLoad(m, m->chain, k.inst, k.group);
                         want = (ResChain*)res.p;
                         break;
                     }
@@ -6862,25 +6924,17 @@ bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
                 ModelNode* m = (ModelNode*)n;
                 for (ResChain* r = m->chain; r; r = r->next) {
                     if (r == want) {
-                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
+                        world->ScheduleForLoad(m, m->chain, k.inst, k.group);
                         want = (ResChain*)res.p;
                         break;
                     }
                 }
             }
         }
-        (void)c;
         return true;
     }
-    if (msgId != 0x2495f34)
-        return false;
-    for (ListNode_s0074_c260* n = listA.next; n != &listA; n = n->next) {
-        ModelNode* m = (ModelNode*)n;
-        if (m->handle != 0)
-            target->Free(m->handle);
-        m->handle = 0;
     }
-    return true;
+    return false;
 }
 
 // @ 0x0074d4b0
@@ -6909,8 +6963,8 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
       n->mFlags |= 0x8000;
     } else {
       ListPushBack(ListBEnd(), n);
-      n->mFlags |= 1;
     }
+    n->mFlags |= 1;
     n->mCreateFlags = flags;
     // AutoRefCount assignment: n->mProps = props
     IRefObj* np = props.p;
@@ -6954,12 +7008,8 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
   }
   cCookie* ck = res.p;
   n->mRadius = ck->mScale;
-  n->mBoxMax[0] = ck->mV1[0];
-  n->mBoxMax[1] = ck->mV1[1];
-  n->mBoxMax[2] = ck->mV1[2];
-  n->mBoxMin[0] = ck->mV0[0];
-  n->mBoxMin[1] = ck->mV0[1];
-  n->mBoxMin[2] = ck->mV0[2];
+  n->mBoxMax = ck->mV1;
+  n->mBoxMin = ck->mV0;
   FUN_007453d0(n->mB4.FUN_007454f0(), n->mCookie, flags);
   uint32_t v = n->mB4.first;
   n->mCookie->FUN_0073ab40(v);
