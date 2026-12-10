@@ -159,7 +159,10 @@ after_mode:
 
 // ================= 00f523a0 : camera-controller transform update =================
 struct Vec3f { float x, y, z; };
-struct Matrix33 { float m[9]; };
+struct Matrix33 {
+    float m[9];
+    Matrix33* Assign(const Matrix33* src);   // 0x0041cb40
+};
 
 struct cTransform {
     unsigned short mFlags;              // +0x00
@@ -167,6 +170,11 @@ struct cTransform {
     Vec3f          mTranslation;        // +0x04
     float          mScale;              // +0x10
     Matrix33       mRotation;           // +0x14
+    cTransform* Assign(const void* src);    // 0x00537dc0
+    void PreRotateXForm2(float angle);      // 0x006ba940
+    void PreRotateYForm2(float angle);      // 0x006baa70
+    void PreRotateX(float angle);           // 0x005a2d90
+    void PreRotateY(float angle);           // 0x004099b0
 };
 
 struct cSPTransform {
@@ -175,6 +183,8 @@ struct cSPTransform {
     Vec3f          mTranslation;        // +0x04
     float          mScale;              // +0x10
     Matrix33       mRotation;           // +0x14
+    cSPTransform* Assign(const void* src);  // 0x00537dc0
+    void Accumulate(const cTransform& t);   // 0x0040ccb0
 };
 
 struct cQuaternion { float x, y, z, w; };
@@ -186,18 +196,29 @@ extern float DAT_016c91b4, DAT_016c91b8, DAT_016c91bc;
 extern unsigned DAT_016c91c0;
 extern Matrix33 DAT_016c9174;
 
-void Matrix3_Assign(Matrix33* dst, const Matrix33* src);
 void Matrix3FromQuaternion(Matrix33* dst, const cQuaternion* q);
-void ComposeTransforms(cTransform* t);
-void XForm2_PreRotateX(cTransform* t, float angle);
-void XForm2_PreRotateY(cTransform* t, float angle);
-void cXform_PreRotateX(cTransform* t, float angle);
-void EA_Swarm_cTransform_PreRotateY(cTransform* t, float angle);
-void cSPTransformOps_Assign(cSPTransform* dst, const void* src);
+
+// 0x00f523a0 / 0x00f526c0 are members of the camera controller (this in ecx).
+struct cViewer {
+    void SetBasis(void* basis);       // 0x007c4d00
+    void SetNearClip(float v);        // 0x007c4ba0
+    void SetFarClip(float v);         // 0x007c4bc0
+};
+struct cTerrainSphereRef {
+    float FUN_00f987f0();             // 0x00f987f0
+};
+struct cCamCtl {
+    void FUN_00f4fb80(float dt);      // 0x00f4fb80
+    void FUN_00f502b0(float dt);      // 0x00f502b0
+    void FUN_00f4fb00();              // 0x00f4fb00
+    void FUN_00f523a0();              // 0x00f523a0
+    void FUN_00f526c0(float dt, cViewer* viewer);   // 0x00f526c0
+};
 
 // @ 0x00f523a0
-void FUN_00f523a0(int param_1)
+void cCamCtl::FUN_00f523a0()
 {
+    int param_1 = (int)this;
     cTransform   local_a8;
     cSPTransform local_38;
     Matrix33     local_5c;
@@ -212,7 +233,7 @@ void FUN_00f523a0(int param_1)
     local_a8.mTranslation.z = DAT_016c9060;
     local_a8.mFlags = 0;
     local_a8.mScale = 1.0f;
-    Matrix3_Assign(&local_a8.mRotation, &DAT_016c9174);
+    local_a8.mRotation.Assign(&DAT_016c9174);
 
     local_a8.mFlags |= 4;
     local_a8.mModificationCount++;
@@ -222,8 +243,8 @@ void FUN_00f523a0(int param_1)
     local_a8.mTranslation.y += DAT_016c91a8 * f;
     local_a8.mTranslation.z += DAT_016c91ac * f;
 
-    XForm2_PreRotateX(&local_a8, *(float*)(param_1 + 0x130));
-    XForm2_PreRotateY(&local_a8, *(float*)(param_1 + 0x154));
+    local_a8.PreRotateXForm2(*(float*)(param_1 + 0x130));
+    local_a8.PreRotateYForm2(*(float*)(param_1 + 0x154));
 
     if (*(float*)(param_1 + 0xb8) <= 1.0f && *(float*)(param_1 + 0xb8) != 1.0f) {
         local_6c = DAT_016c9058;
@@ -232,7 +253,7 @@ void FUN_00f523a0(int param_1)
         local_6e = 0;
         local_64 = DAT_016c9060;
         local_60 = 0x3f800000;
-        Matrix3_Assign(&local_5c, &DAT_016c9174);
+        local_5c.Assign(&DAT_016c9174);
         Matrix3FromQuaternion(&local_38.mRotation, (const cQuaternion*)(param_1 + 0xac));
         for (int i = 0; i < 9; ++i)
             local_5c.m[i] = local_38.mRotation.m[i];
@@ -244,9 +265,9 @@ void FUN_00f523a0(int param_1)
         local_38.mScale = *(float*)&local_60;
         local_38.mFlags = local_70;
         local_38.mModificationCount = local_6e;
-        Matrix3_Assign(&local_24, &local_5c);
-        ComposeTransforms(&local_a8);
-        cSPTransformOps_Assign((cSPTransform*)&local_a8, &local_38);
+        local_24.Assign(&local_5c);
+        local_38.Accumulate(local_a8);
+        local_a8.Assign(&local_38);
     }
 
     if ((DAT_016c91c0 & 1) == 0) DAT_016c91c0 |= 1;
@@ -261,9 +282,9 @@ void FUN_00f523a0(int param_1)
     local_a8.mTranslation.y += DAT_016c91b8;
     local_a8.mTranslation.z += DAT_016c91bc;
 
-    cXform_PreRotateX(&local_a8, *(float*)(param_1 + 0x26c));
-    EA_Swarm_cTransform_PreRotateY(&local_a8, *(float*)(param_1 + 0x270));
-    cSPTransformOps_Assign((cSPTransform*)(param_1 + 0x2cc), &local_a8);
+    local_a8.PreRotateX(*(float*)(param_1 + 0x26c));
+    local_a8.PreRotateY(*(float*)(param_1 + 0x270));
+    ((cSPTransform*)(param_1 + 0x2cc))->Assign(&local_a8);
     *(unsigned char*)(param_1 + 0x304) = 0;
 }
 
@@ -275,22 +296,16 @@ namespace SP {
 }
 
 float sqrtf(float);
-void  FUN_00f4fb80(float);
-void  FUN_00f502b0(float);
-void  FUN_00f4fb00();
-float FUN_00f987f0();
 void  FUN_006f32e0(int, float);
-void  FUN_007c4d00(void*);
-void  FUN_007c4ba0(int);
-void  FUN_007c4bc0(int);
 void  LOCK();
 void  UNLOCK();
 extern void* PTR_FUN_013eb844;
 struct MessageBasicRC5 { ~MessageBasicRC5(); };
 
 // @ 0x00f526c0
-void FUN_00f526c0(int param_1, float param_2)
+void cCamCtl::FUN_00f526c0(float param_2, cViewer* viewer)
 {
+    int param_1 = (int)this;
     char* base = (char*)param_1;
     int*  p    = (int*)param_1;
 
@@ -337,12 +352,12 @@ void FUN_00f526c0(int param_1, float param_2)
         float b = *(float*)(base + 0x2d4);   // param_1[0xb5]
         float c = *(float*)(base + 0x2d8);   // param_1[0xb6]
         fStack_5c = sqrtf(a * a + b * b + c * c);
-        float fVar9 = FUN_00f987f0();
+        float fVar9 = ((cTerrainSphereRef*)piVar2)->FUN_00f987f0();
         p[0x9d] = (int)(fStack_5c - fVar9);
         FUN_006f32e0(p[0xc3], fStack_5c - fVar9);
     }
 
-    FUN_00f523a0(param_1);
+    FUN_00f523a0();
 
     if (*(char*)(base + 0x365) != 0)
         (**(void (__thiscall**)(void*, float))(*p + 0x58))(p, param_2);
@@ -360,7 +375,7 @@ void FUN_00f526c0(int param_1, float param_2)
         SP::cTerrainMapSet* pcVar3 =
             (SP::cTerrainMapSet*)(**(void* (__thiscall**)(void*, float*))(*piVar2 + 0xc))(piVar2, pf4);
         float hv = pcVar3->GetHeightAt(pf4);
-        float hz = FUN_00f987f0();
+        float hz = ((cTerrainSphereRef*)piVar2)->FUN_00f987f0();
         float* sel = &hz;
         if (hz <= hv) sel = &hv;
         float fVar10b = *(float*)(base + 0x2b4) + *sel;   // param_1[0xad]
@@ -405,9 +420,9 @@ void FUN_00f526c0(int param_1, float param_2)
         }
     }
 
-    FUN_007c4d00(base + 0x2cc);
-    FUN_007c4ba0(p[0xc4]);
-    FUN_007c4bc0(p[0xc5]);
+    viewer->SetBasis(base + 0x2cc);
+    viewer->SetNearClip(*(float*)(base + 0x310));
+    viewer->SetFarClip(*(float*)(base + 0x314));
 
     piVar2 = SP::MessageServer();
     if (piVar2 != 0) {

@@ -152,8 +152,8 @@ void* __cdecl SP_NounManager();            // 0x00b3d300
 struct NounMgr { uint32_t GetAvatar(); };  // 0x00b1fdb0
 MsgServer* __cdecl EA_Messaging_GetServer();
 void __cdecl operator_delete__(void*);
-struct Obj52 { void FUN_00b52020(); };
-Obj52* __stdcall FUN_00b3d310(void* p);
+struct Obj52 { void FUN_00b52020(void* p); };   // 0x00b52020
+Obj52* __cdecl FUN_00b3d310();   // 0x00b3d310
 void __cdecl FUN_00eef570(uint32_t v, Vec3W* out);
 void __cdecl FUN_00eec940(Vec3W* v, int x);
 void __cdecl FUN_00eef4b0(Vec3W* v);
@@ -350,11 +350,11 @@ void Scenario9::f455e0(uint32_t id)
     if (k == 0 || k == 1 || k == 2) {
         if (k == 2)
             o = (char*)found + 0x30;
-        FUN_00b3d310(o)->FUN_00b52020();
+        FUN_00b3d310()->FUN_00b52020(o);
     }
     if (found->mKind2 == 2) {
         char* o2 = (char*)found + 0x58;
-        FUN_00b3d310(o2)->FUN_00b52020();
+        FUN_00b3d310()->FUN_00b52020(o2);
     }
     s = mpManager;
     if (found + 1 < s->slots.e)
