@@ -1685,7 +1685,8 @@ void  __fastcall FUN_00deb0b0(void* self);             // 0x00deb0b0
 void  __fastcall FUN_00de95a0(void* self);             // 0x00de95a0
 void  __fastcall FUN_00deb4a0(void* self);             // 0x00deb4a0
 void  __fastcall FUN_00deb6d0(void* self);             // 0x00deb6d0
-void  __fastcall FUN_00deb770(void* self, void* param); // 0x00deb770  ret 4
+struct cGalaxyGameEntryImpl_s00de_a870;
+void  __stdcall FUN_00deb770(cGalaxyGameEntryImpl_s00de_a870* self); // 0x00deb770  ret 4
 void* __fastcall FUN_00f67d90(void* self);             // 0x00f67d90
 void* __cdecl FUN_00810000_s00de_a870(void* mem);                 // 0x00810000 cConnectionDialog ctor
 void  __cdecl FUN_00807bb0(void* wnd, const void* pRect, int a); // 0x00807bb0 SetWindowImage
@@ -1724,6 +1725,7 @@ struct cGalaxyUIState {                                 // the object behind kGU
 inline uint32_t& PI(uint32_t off) { return *(uint32_t*)((char*)g_kPanelIDs + off); }
 inline uint8_t& PIB(uint32_t off)  { return *(uint8_t*)((char*)g_kPanelIDs + off); }
 inline void*&   PIP(uint32_t off)  { return *(void**)((char*)g_kPanelIDs + off); }
+struct ResourceKey3 { uint32_t m[3]; };
 struct cAppModeMessage {
     uint32_t mPad00[2];                                   // +0x00
     uint32_t mParam;                                      // +0x08
@@ -1750,8 +1752,9 @@ virtual void vf3();
     uint8_t mb24;                  // +0x24
     char pad25[3];
     uint32_t mu28;                 // +0x28
-    char pad2c[0x20];
-    uint32_t mKey4c[3];            // +0x4c
+    char pad2c[0x1c];
+    const void* mpProfile48;       // +0x48 the avatar's species profile
+    ResourceKey3 mKey4c;           // +0x4c
     uint32_t mu58;                 // +0x58
     bool OnMessage(uint32_t msgID, cAppModeMessage* msg);      // 0x00dea870
 };
@@ -1802,6 +1805,8 @@ struct MovieDesc {
 struct AppPropsList {
     virtual void vf0();                 // +0x00
     virtual void Release();             // +0x04
+    virtual void v08();                 // +0x08
+    virtual void* GetPart(uint32_t id); // +0x0c
 };
 struct FlagPair {
     uint8_t  mFlag;      // +0x00
@@ -1873,24 +1878,28 @@ virtual void v18();
 virtual void v19();
     virtual void Stop();                          // +0x50
 };
-struct ResourceKey3 { uint32_t m[3]; };
 struct ResMgr {
 virtual void v0();
 virtual void v1();
 virtual void v2();
-    virtual bool FindKey(const ResourceKey3* key, void** ppOut, int a, int b, int c, int d); // +0xc
+    virtual bool FindKey(const ResourceKey3* key, AppPropsList** ppOut, int a, int b, int c, int d); // +0xc
+};
+struct CollectItems {
+    void EnsureBaseUnlocks(uint32_t id);   // 0x00598540
+    void Refresh();                        // 0x005942e0
 };
 struct PlayerObj {
     char pad[0x10e8];
-    void* mpItems;     // +0x10e8
+    CollectItems* mpItems;     // +0x10e8
+    void UnlockAssociatedParts(void* part);   // 0x00c7a1f0
 };
 struct TerrainObj {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-    virtual void UnlockAssociatedParts(void*);                 // +0xc
+    PlayerObj* GetCurrentTerrainSphere();     // 0x00f67d90
 };
-struct CollectItems { void EnsureBaseUnlocks(uint32_t id); };  // 0x00598540
+struct cEditorSpeciesMgr {
+    void SetAvatarSpecies(const ResourceKey3& key);   // 0x004df310
+    const void* GetAvatarProfile();                   // 0x004df420
+};
 // ---- items of slice s00dea870 end
 
 // ---- items of slice s00deb840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -12837,36 +12846,27 @@ void __fastcall FUN_00deb6d0(void* self)
 }
 
 // @ 0x00deb770
-void __fastcall FUN_00deb770(void* self, void* unused)
+void __stdcall FUN_00deb770(cGalaxyGameEntryImpl_s00de_a870* self)
 {
-    (void)unused;
-    void* pOut = 0;
+    AppPropsList* pProps = 0;
     ResMgr* mgr = (ResMgr*)FUN_0067dcd0();
-    if (pOut != 0) {
-        pOut = 0;
-        ((AppPropsList*)pOut)->Release();
+    if (pProps != 0) {
+        AppPropsList* pOld = pProps;
+        pProps = 0;
+        pOld->Release();
     }
-    void* pLocal = 0;
-    if (mgr->FindKey((ResourceKey3*)((char*)self + 0x4c), &pLocal, 0, 0, 0, 0)) {
-        TerrainObj* terr = (TerrainObj*)FUN_00b3d300();
-        PlayerObj* pl = (PlayerObj*)FUN_00f67d90(terr);
-        void* arg = 0;
-        if (pLocal != 0) {
-            typedef uint32_t (__thiscall *FNC)(void*, uint32_t);
-            arg = (void*)((FNC)*(void**)(*(char**)pLocal + 0xc))(pLocal, 0x3c609f8);
+    if (mgr->FindKey(&self->mKey4c, &pProps, 0, 0, 0, 0)) {
+        PlayerObj* pl = ((TerrainObj*)FUN_00b3d300())->GetCurrentTerrainSphere();
+        pl->UnlockAssociatedParts(pProps != 0 ? pProps->GetPart(0x3c609f8) : 0);
+        if (pl->mpItems != 0) {
+            pl->mpItems->EnsureBaseUnlocks(0x465c50ba);
+            pl->mpItems->Refresh();
         }
-        ((TerrainObj*)(void*)pl)->UnlockAssociatedParts(arg);
-        if (*(uint32_t*)((char*)pl + 0x10e8) != 0) {
-            ((CollectItems*)*(void**)((char*)pl + 0x10e8))->EnsureBaseUnlocks(0x465c50ba);
-            FUN_005942e0(*(void**)((char*)pl + 0x10e8));
-        }
-        void* pSpec = FUN_00401090();
-        FUN_004df310(pSpec, (ResourceKey3*)((char*)self + 0x4c));
+        ((cEditorSpeciesMgr*)FUN_00401090())->SetAvatarSpecies(self->mKey4c);
     }
-    void* pSpec2 = FUN_00401090();
-    *(uint32_t*)((char*)self + 0x48) = FUN_004df420(pSpec2);
-    if (pLocal != 0) {
-        ((AppPropsList*)pLocal)->Release();
+    self->mpProfile48 = ((cEditorSpeciesMgr*)FUN_00401090())->GetAvatarProfile();
+    if (pProps != 0) {
+        pProps->Release();
     }
 }
 
