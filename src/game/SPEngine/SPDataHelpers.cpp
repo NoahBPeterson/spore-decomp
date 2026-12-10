@@ -325,9 +325,9 @@ inline RefGuard::~RefGuard() { p->sub.Release(); }
 
 // ---- items of slice s006870a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char __cdecl FUN_00685710(const wchar_t*, void*);       // 0x0685710
-extern "C" int  g_count;                    // 0x0152b348
+extern "C" int g_count = -1;                    // 0x0152b348
 extern "C" char* g_array;                   // 0x015fea00
-extern "C" char* g_arrayEnd;                // 0x015fea04
+extern "C" char* g_arrayEnd = 0;                // 0x015fea04
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void  FUN_00685770(void*, const wchar_t*, int);         // 0x00685770
 extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)

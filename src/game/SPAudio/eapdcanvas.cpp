@@ -181,16 +181,16 @@ struct EapdCallbackManager {
     uint32_t NewEntryNode(t_glist* c, void (*fn)()); // 0x00a643b0
 };
 
-extern t_glist* gpCanvasList;     // 0x01675464
+t_glist* gpCanvasList = 0;     // 0x01675464
 extern t_symbol gSymNewFile;      // 0x01675474
 extern t_symbol gSymNewFile2;     // 0x0167547c
 extern t_symbol gHashXSymbol;     // 0x016758bc
-extern t_class* gpCanvasClass;    // 0x01675490
+t_class* gpCanvasClass = 0;    // 0x01675490
 extern uint32_t gHashXSymbolU;    // 0x016758bc
-extern uint32_t gSymbolArg2;      // 0x016758c0
+uint32_t gSymbolArg2 = 0;      // 0x016758c0
 extern uint32_t gpCanvasClassU;   // 0x01675490
 extern uint32_t gEmptySymbol;     // 0x0167589c
-extern uint32_t gSymbol5;         // 0x016758a0
+uint32_t gSymbol5 = 0;         // 0x016758a0
 
 t_pd*    pd_findbyclass(t_symbol s, t_class* c);                            // 0x00a671f0
 t_glist* pd_findbyclass_u(uint32_t a, uint32_t b, uint32_t c);              // 0x00a671f0

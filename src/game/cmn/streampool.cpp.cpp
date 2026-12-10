@@ -27,7 +27,7 @@ class System_s0112_dca0;
 namespace rw {
 namespace audio {
 namespace core {
-extern ListDNode_s0112_dca0* g_pStreamPoolList; // 0x016e61ac
+ListDNode_s0112_dca0* g_pStreamPoolList = 0; // 0x016e61ac
 }
 }
 }

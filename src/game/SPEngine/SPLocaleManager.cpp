@@ -12,6 +12,8 @@
 #include <intrin.h>
 #include <string.h>
 #include <new>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
@@ -159,7 +161,6 @@ extern LocalePair g_localeTable[24];                               // 0x0152d6c8
 int LocaleCommonPrefix(const wchar_t* a, const wchar_t* b);        // 0x00695c70
 void* GetManager();                                                // 0x0067dcd0
 bool GetDirString(unsigned hash, void* out, int dflt);             // 0x00688830
-void* MessageServer();                                             // 0x0067dcc0
 
 namespace LocaleLoad {
 struct KeyListNode { KeyListNode* next; KeyListNode* prev; void* value; };
@@ -868,7 +869,7 @@ void cLocaleManager::BroadcastLocaleChange(unsigned int arg)
         GetEventSink()->OnLocaleChanged(arg);
     if (mpStringManager != 0)
         static_cast<IStringMgr*>(mpStringManager)->ClearStrings();
-    void* server = MessageServer();
+    void* server = SP::MessageServer();
     if (server != 0) {
         App::cLocaleChangeMessage* msg = new ("App/cLocaleChangeMessage", 0, 0, 0, 0) App::cLocaleChangeMessage(mLocaleId);
         static_cast<CMsgSrv*>(server)->Send(0x2800a7f, msg, 0, 0);

@@ -28,4 +28,3 @@ extern "C" int __cdecl FUN_0047a500(int a4, int a8, int a12, int a16)
     *(int*)(char*)a4 = v_l8;
     return a4;
 }
-

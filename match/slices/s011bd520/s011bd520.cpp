@@ -19,4 +19,3 @@ extern "C" int __cdecl FUN_011bd520(int a4, int a8, int a12, int a16, int a20, i
     FUN_01191e40((unsigned int)(t1009));
     return (int)(((int)((int)1)));
 }
-

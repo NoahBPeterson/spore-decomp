@@ -44,7 +44,7 @@ extern float g_OneMinusEps;            // 0x01447ccc ~0.99999f
 static const float g_ChannelGain = 0.8f;            // 0x01447cbc 0.8f
 
 // Retail default group_gait tuning values
-extern float g_defaultStepHeight;           // 0x01550b20 1.0f
+float g_defaultStepHeight = 1.0f;           // 0x01550b20 1.0f
 extern float g_defaultStepGallop;           // 0x01550b24 1.0f
 extern float g_defaultStepPhaseBiasH;       // 0x0166c024
 extern float g_defaultStepPhaseBiasV;       // 0x0166c028
@@ -54,9 +54,9 @@ extern float g_defaultTiltPoint;            // 0x01550b30 0.8f
 extern float g_defaultToeCurlMax;           // 0x01550b34 0.02f
 extern float g_defaultToeCurlBegin;         // 0x01550b38 0.25f
 extern float g_defaultToeCurlEnd;           // 0x01550b3c 0.75f
-extern float g_defaultSwayAmplitude;        // 0x0166c030
-extern float g_defaultSwayPhase;            // 0x01550b40 0.5f
-extern float g_defaultTrackWidthReduction;  // 0x0166c034
+float g_defaultSwayAmplitude = 0.0f;        // 0x0166c030
+float g_defaultSwayPhase = 0.5f;            // 0x01550b40 0.5f
+float g_defaultTrackWidthReduction = 0.0f;  // 0x0166c034
 extern float g_defaultVerticalPhaseOffset;  // 0x01550b44 0.1f
 extern float g_defaultSagittalPhaseOffset;  // 0x0166c038
 extern float g_defaultLateralPhaseOffset;   // 0x01550b48 0.1f

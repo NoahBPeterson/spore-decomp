@@ -43,14 +43,14 @@ int FUN_004f3c40(int);  // 0x004f3c40
 using EA::Messaging::IHandlerRC;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t g_15d86fc;
-extern uint32_t g_15d860c;
-extern uint32_t g_15d86d8;
-extern uint32_t g_15d884c;
-extern uint32_t g_15d8a40;
-extern uint32_t g_15d86e4;
-extern uint32_t g_15d87bc;
-extern uint32_t g_15d8608;
+uint32_t g_15d86fc = 0;
+uint32_t g_15d860c = 0;
+uint32_t g_15d86d8 = 0;
+uint32_t g_15d884c = 0;
+uint32_t g_15d8a40 = 0;
+uint32_t g_15d86e4 = 0;
+uint32_t g_15d87bc = 0;
+uint32_t g_15d8608 = 0;
 
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PackedKey {
@@ -397,7 +397,6 @@ public:
     void StopListeningToMessages();  // 0x005dc400 (SP::cSPEditorUI::StopListeningToMessages)
     void ShowGeneralMessage(const wchar_t* pText);  // 0x005dc460 (SP::cSPEditorUI::ShowGeneralMessage)
     void HandleRequestedPostSaveAction(uint32_t action);  // 0x005dc4d0 (SP::cSPEditorUI::HandleRequestedPostSaveAction)
-    void EnableUIButton(uint32_t id, bool bEnable);  // 0x005dc610 (SP::cSPEditorUI::EnableUIButton)
     void SetShowNew(bool bShow);  // 0x005dcba0 (SP::cSPEditorUI::SetShowNew)
     void SetShowSave(bool bShow);  // 0x005dcbf0 (SP::cSPEditorUI::SetShowSave)
     void SetShowPublish(bool bShow);  // 0x005dcc40 (SP::cSPEditorUI::SetShowPublish)
@@ -825,8 +824,6 @@ class cSPEditorUI_s005d_cd80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
   bool CheckWarnings(bitset128 flags, bitset128 partFlags, EA::ResourceMan::Key key);  // FUN_005dc190
 
   void SetUIDisabled(bool disabled);
-  void EnableRedoButton(bool enable);  // 0x005dce40 (SP::cSPEditorUI::EnableRedoButton)
-  void EnableUndoButton(bool enable);  // 0x005dceb0 (SP::cSPEditorUI::EnableUndoButton)
   void SetSelected(uint32_t id, bool selected, bool alsoState20);  // 0x005dcf20 (SP::cSPEditorUI::SetSelected)
   void EnablePlayModeButton(bool enable);  // 0x005dcf90 (SP::cSPEditorUI::EnablePlayModeButton)
   void Hide();  // 0x005dd050 (SP::cSPEditorUI::Hide)
@@ -847,7 +844,7 @@ class cSPEditorUI_s005d_cd80 : public cSPUIAssetBrowserCallback_s005d_cd80, publ
 // ---- items of slice s005dcd80 end
 
 // ---- items of slice s005ddd60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_basicButtonIds[18];  // 0x01519a60
+unsigned g_basicButtonIds[18] = { 0x5b6e49c, 0x4766ff0, 0x5b6e484, 0x58a3350, 0x90439d7c, 0xf006efa5, 0xb006ef6e, 0x58a3350, 0x47bc9a8, 0x47bc978, 0x4766fe0, 0x1140129d, 0x5b6e484, 0x5d0ef69, 0x5d0ef68, 0x612efea, 0x5fcff38, 0x5fcfee8 };  // 0x01519a60
 extern char* g_ptr15fd918;             // 0x015fd918 (struct whose +0x3c holds a state block)
 extern char vtblA_13f92dc[], vtblA_13f92c0[], vtblA_13f92b0[], vtblA_13f92a0[];
 extern char vtblB_14426a0[], vtblB_13eb384[], vtblB_13ec458[], vtblC_13f925c[];
@@ -1323,7 +1320,7 @@ struct HandlerSub {
 // ---- items of slice s005dec10 end
 
 // ---- items of slice s00de8ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool gbSkipSave;                                                  // 0x016a0f28
+bool gbSkipSave = false;                                                  // 0x016a0f28
 typedef wchar_t char16;
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct string16 {
@@ -1400,7 +1397,7 @@ struct cPollenManager {
 };
 cPollenManager* PollenManager();                                         // 0x00df5f40
 struct cEditorGlobal { void SetPaused(bool b); };                        // 0x00df53d0
-extern cEditorGlobal* gpEditorGlobal;                                    // 0x016a15f4
+cEditorGlobal* gpEditorGlobal = 0;                                    // 0x016a15f4
 struct cCalloutTarget { uint32_t pad; };
 extern cCalloutTarget gCalloutTarget;                                    // 0x015a41d4
 extern const ResourceKey kCalloutPublish;                                // 0x015a3860
@@ -1621,16 +1618,24 @@ void SP::cSPEditorUI_s005d_bd20::SelectKeyB()
 }
 
 // @ 0x005dc610
-void SP::cSPEditorUI_s005d_bd20::EnableUIButton(uint32_t id, bool bEnable)
+static inline EA::UTFWin::IWindow* FindEditorWindow(SP::cSPEditorUI* pUI, uint32_t id)
 {
-    if (IWindow_s005d_bd20* pWindow = FindWindowByID(id)) {
+    EA::UTFWin::IWindow* pWindow = pUI->mLayout.FindWindowByID(id, true);
+    if (pWindow)
+        return pWindow;
+    return pUI->mSharedLayout.FindWindowByID(id, true);
+}
+
+void SP::cSPEditorUI::EnableUIButton(uint32_t id, bool bEnable)
+{
+    if (EA::UTFWin::IWindow* pWindow = FindEditorWindow(this, id)) {
         pWindow->SetFlag(2, bEnable);
         pWindow->SetFlag(0x10, !bEnable);
         if (bEnable)
             pWindow->SetShadeColor(0xFFFFFFFF);
         else
             pWindow->SetShadeColor(0xA0A0A0A0);
-        pWindow->Invalidate();
+        pWindow->InvalidateLayout();
     }
 }
 
@@ -1773,30 +1778,26 @@ void cSPEditorUI_s005d_cd80::SetUIDisabled(bool disabled)
 }  // namespace SP
 
 // @ 0x005dce40
-namespace SP {
-void cSPEditorUI_s005d_cd80::EnableRedoButton(bool enable)
+void SP::cSPEditorUI::EnableRedoButton(bool enable)
 {
-  IWindow_s005d_cd80* w = FindWindowByID(0xf006efa5);
+  EA::UTFWin::IWindow* w = FindEditorWindow(this, 0xf006efa5);
   if (w) {
     w->SetFlag(2, enable);
     w->SetFlag(0x10, !enable);
-    w->Invalidate();
+    w->InvalidateLayout();
   }
 }
-}  // namespace SP
 
 // @ 0x005dceb0
-namespace SP {
-void cSPEditorUI_s005d_cd80::EnableUndoButton(bool enable)
+void SP::cSPEditorUI::EnableUndoButton(bool enable)
 {
-  IWindow_s005d_cd80* w = FindWindowByID(0xb006ef6e);
+  EA::UTFWin::IWindow* w = FindEditorWindow(this, 0xb006ef6e);
   if (w) {
     w->SetFlag(2, enable);
     w->SetFlag(0x10, !enable);
-    w->Invalidate();
+    w->InvalidateLayout();
   }
 }
-}  // namespace SP
 
 // @ 0x005dcf20
 namespace SP {

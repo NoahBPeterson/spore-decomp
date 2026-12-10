@@ -23,6 +23,8 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/WinXHTML.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 using SP::cVarListSerializer;
 #pragma intrinsic(strlen, wcscmp, wcslen)
 
@@ -48,7 +50,6 @@ typedef void   (__thiscall *FnV3pii)(void*, void*, int, int);
 void  __fastcall FUN_00929c60(char* p);
 void  __fastcall FUN_00816990(char* p);
 void  __fastcall FUN_00678f70(char* p);   // = 0x00678f70 (matched in s006783c0)
-void* __cdecl SPPropertyManager();              // 0x0067de30
 char  __cdecl VisitWindowTreeDepthFirst(void* win, void* fn, void* ctx); // 0x00807d30
 void* __cdecl GetBoundingScreenRect(void* rect, void* win, char mode);   // 0x00808d20
 void  __cdecl FUN_00678370(void* obj, void* win);                        // 0x00678370
@@ -774,7 +775,7 @@ char Container::ModifyBool(Elem* elem)
     IRefObj* pProp = 0;
     void* mgr;
     int flag = 0;
-    void* pm = SPPropertyManager();
+    void* pm = SP::PropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
     { void* m = GetManager(); mgr = ((TCp0)VS(m, 4))(m); }
@@ -1127,7 +1128,7 @@ char Container::Update(Elem* elem)
 {
     char modify = ModifyBool(elem);
     IRefObj* pProp = 0;
-    void* pm = SPPropertyManager();
+    void* pm = SP::PropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
     void* boxmem = operator new[](0x78, "UI/CalloutMessageBox", 0, 0, 0, 0);

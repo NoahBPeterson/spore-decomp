@@ -62,12 +62,7 @@ template <class T> struct SPVec {
     T* insert(T* pos, const T& v);
     void DoInsertValueEnd(T* pos, const T& v);
 };
-struct cJob {
-    int ContinueJob();         // 0x0068f970
-    void Cancel(int);          // 0x00692400
-    void AddRef();             // 0x0068f950
-    void Release();            // 0x00690120
-};
+using SP::cJob;
 struct cPlayModePhoto {
     virtual void d0();
     virtual int AddRef();
@@ -547,9 +542,6 @@ struct ImageRes {
 // ---- items of slice s00632780 end
 
 // ---- items of slice s00634490 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cJob_s0063_4490 {
-    int ContinueJob();  // 0x0068f970 (cJob::ContinueJob)
-};
 struct PhotoTypeMap_s0063_4490 {
     uint32_t mCompare;
     RBAnchor mAnchor;
@@ -577,7 +569,7 @@ struct PhotoBrowser {
     uint32_t mPhotoCount;                  // +0xea4
 
     uint32_t Size() const { return (uint32_t)((int)(mPhotosEnd - mPhotosBegin) >> 2); }
-    cJob_s0063_4490* IsPhotosWriting();               // 0x00630470
+    cJob* IsPhotosWriting();               // 0x00630470
     uint32_t PhotoCountChanged();          // 0x00631b30
     void FUN_00634030();
     void ClearLoadedPhotos();              // 0x00632b00
@@ -773,7 +765,7 @@ cJob* cSPPlayModePhotoBrowser::CancelAllPendingLoadJobs()
     for (uint32_t i = 0; i < mPhotos.size(); ++i) {
         cJob* j = mPhotos.mpBegin[i].mpObject->writeJob.mpObject;
         if (j) {
-            int r = j->ContinueJob();
+            int r = j->GetStatus();
             if (r != 4) {
                 if (r != 7)
                     j->Cancel(0);
@@ -790,7 +782,7 @@ int cSPPlayModePhotoBrowser::IsPhotosWriting()
 {    for (uint32_t i = 0; i < mPhotos.size(); ++i) {
         cJob* j = mPhotos.mpBegin[i].mpObject->loadJob.mpObject;
         if (j) {
-            int r = j->ContinueJob();
+            int r = j->GetStatus();
             if (r == 4)
                 j->Cancel(0);
             else if (r != 7)
@@ -812,7 +804,7 @@ bool cSPPlayModePhotoBrowser::AnyWriteJobActive()
     for (uint32_t i = 0; i < mPhotos.size(); ++i) {
         cJob* j = mPhotos.mpBegin[i].mpObject->writeJob.mpObject;
         if (j) {
-            switch (j->ContinueJob()) {
+            switch (j->GetStatus()) {
             case 3:
                 any = true;
                 break;
@@ -1330,7 +1322,7 @@ char __stdcall FUN_006312f0(short* sBegin, short* sEnd, short* sCap, void* sAllo
 
 // ---- helpers for the ported photo-browser functions (0x00631810 .. 0x00634140) ----
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* s, const char* fmt, ...);
-extern const char g_013fe61c[];            // 0x013fe61c  "0x%08x:0x%08x"
+extern const char g_013fe61c[] = "0x%08x:0x%08x";            // 0x013fe61c  "0x%08x:0x%08x"
 extern const char g_013f5b98[];            // 0x013f5b98
 extern const char g_013fe618[];            // 0x013fe618
 extern const wchar_t g_013f5c04[];         // 0x013f5c04
@@ -1365,9 +1357,9 @@ extern "C" void __cdecl FUN_0062ffd0(void* first, void* last, void* result);    
 static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?kEditorAllocName@@3QBDB
 void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473a0
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-extern const wchar_t g_013fe62c[];         // 0x013fe62c  L"BackUp\\"
+extern const wchar_t g_013fe62c[] = L"BackUp\\";         // 0x013fe62c  L"BackUp\\"
 extern const float gTooltipX_01486110;     // 0x01486110
-extern const float gTooltipY_013f6ad8;     // 0x013f6ad8
+extern const float gTooltipY_013f6ad8 = -15.0f;     // 0x013f6ad8
 static __forceinline void CloneWStr(WStrI* dst, const WStrI* src)   // a by-value copy of an eastl wstring, as retail expands it inline
 {
     unsigned n = (unsigned)(src->end - src->begin);
@@ -1417,8 +1409,6 @@ struct JobManagerSlots {
 };
 extern "C" void __cdecl FUN_00633890();                                         // 0x00633890 job callback
 JobManagerSlots* __cdecl FUN_0068f4d0();                                        // 0x0068f4d0 job manager
-void __fastcall FUN_0068f9b0(cJob* self, int, void* work);                      // 0x0068f9b0
-int __fastcall FUN_006909b0(cJob* self, int);                                   // 0x006909b0
 void* __cdecl FUN_009512c0();                                                   // 0x009512c0 allocator
 void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc);   // 0x009512d0
 void* __fastcall FUN_00835e30(void* self, int, const wchar_t* group, unsigned id, const wchar_t* text, float* pos, unsigned a, const void* vtbl, unsigned b);   // 0x00835e30 tooltip ctor
@@ -1499,7 +1489,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631a10(cPlayModePhoto_s0063_2780*
 }
 
 extern "C" void __cdecl FUN_00921880(RBNode* node, void* anchor);   // 0x00921880 RBTreeErase
-extern "C" const wchar_t g_13fe63c[];                               // 0x013fe63c L"*ClickToEmail*"
+extern "C" const wchar_t g_13fe63c[] = L"*ClickToEmail*";                               // 0x013fe63c L"*ClickToEmail*"
 struct PhotoPtrVec {
     cPlayModePhoto_s0063_2780** mpBegin;
     cPlayModePhoto_s0063_2780** mpEnd;
@@ -2006,12 +1996,12 @@ void cSPPlayModePhotoBrowser_s0063_2780::Shutdown()
     mbPhotosLoaded = 0;
     cJob* job = CancelAllPendingLoadJobs();
     if (job) {
-        while (job->ContinueJob() == 4) {
+        while (job->GetStatus() == 4) {
         }
     }
     job = IsPhotosWriting();
     if (job) {
-        while (job->ContinueJob() == 4) {
+        while (job->GetStatus() == 4) {
         }
     }
     ClearLoadedPhotos();
@@ -2048,7 +2038,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::Deactivate()
     }
     cJob* job = IsPhotosWriting();
     if (job) {
-        while (job->ContinueJob() == 4) {
+        while (job->GetStatus() == 4) {
         }
     }
     ClearLoadedPhotos();
@@ -2401,15 +2391,15 @@ void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, 
     job->flag = flag;
     job->messageId = 0x476e786;
     job->deactivateCount = self->mDeactivateCount;
-    ::cJob* ctx = 0;
+    cJob* ctx = 0;
     ((JobManagerSlots*)FUN_0068f4d0())->CreateJob(&ctx);
-    *(void**)ctx = (void*)&FUN_00633890;
-    ((void**)ctx)[1] = this;
-    ((uint32_t*)ctx)[6] = 4;
-    FUN_0068f9b0(ctx, 0, job);
-    FUN_006909b0(ctx, 0);
+    ctx->mpCallback = &FUN_00633890;
+    ctx->mpCallbackData = this;
+    ctx->mThreadAffinity = 4;
+    ctx->SetResult(job);
+    ctx->Resume();
     cPlayModePhoto_s0063_2780* photo = self->FindPhotoByGuid(guid);
-    ::cJob* old = photo->loadJob.mpObject;
+    cJob* old = photo->loadJob.mpObject;
     if (ctx != old) {
         if (ctx)
             ctx->AddRef();
@@ -2502,7 +2492,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
 {
     cJob* job = IsPhotosWriting();
     if (job) {
-        while (job->ContinueJob() == 4) {
+        while (job->GetStatus() == 4) {
         }
     }
     for (uint32_t i = 0; i < 5; ++i) {
@@ -2540,9 +2530,9 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
 // @ 0x00634490
 void PhotoBrowser::RefreshAfterDelete()
 {
-    cJob_s0063_4490* job = IsPhotosWriting();
+    cJob* job = IsPhotosWriting();
     if (job) {
-        while (job->ContinueJob() == 4) {
+        while (job->GetStatus() == 4) {
         }
     }
     mPhotoTypeMap.clear();

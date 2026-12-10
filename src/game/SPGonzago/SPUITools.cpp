@@ -21,6 +21,8 @@ extern "C" char g_149c67c[];
 #include "SP/cSPPlanetaryArtifact.h"
 #include <intrin.h>
 #include <new>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 using SP::cSPMission;
 using SP::cPropertyList;
 
@@ -623,6 +625,7 @@ struct cPanelHandler24 {            // +0x24  (HandleMessage's this)
 
     char   HandleMessage(u32 msg, void *arg); // 0x00e18380
 };
+namespace SP {
 struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandler24 {
     union {                 // +0x28: message-handler view / card-vector view
         struct {
@@ -669,6 +672,8 @@ struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandl
     void  RefreshFromMissionList();      // 0x00e184d0
     void  OnNotify(u32 a, u32 b, u32 c, u32 d); // 0x00e186d0
 };
+}  // namespace SP
+using SP::cUIMissionCardPanel;
 void cUIMissionCardPanel::ForEach(u32 a, u32 b)
 {
     if (m_field58 != 0) {
@@ -847,7 +852,6 @@ public:
     VSLOT(8)
     virtual void AddListener(void* pListener, uint32_t nMessage);   // +0x24
 };
-cMessageServer* SP_MessageServer();                                 // 0x0067dcc0
 class cToolPlayer {
 public:
     bool HasGameEventOccurred(uint32_t nEvent);                     // 0x00c772c0
@@ -1375,7 +1379,7 @@ void cSPUITools_s0107_b260::Open(uint32_t nSlot)
         mFlag40 = true;
         mpFeedList->SetActive(true);
         void* pListener = (char*)this + 0xc;
-        mHandler.mpHandler = SP_MessageServer();
+        mHandler.mpHandler = SP::MessageServer();
         mHandler.mHandlerArg1 = (uint32_t)pListener;
         mHandler.mHandlerArg2 = (uint32_t)g_1400244;
         mHandler.mHandlerArg3 = 1;

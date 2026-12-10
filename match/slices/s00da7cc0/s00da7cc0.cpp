@@ -88,4 +88,3 @@ extern "C" void __fastcall FUN_00da7cc0(char* self, int edx_unused)
     *(float*)((char*)(t1003) + 16) = (float)(((float)((float)(10.0f))));
     return;
 }
-

@@ -15,7 +15,7 @@ using SP::cEmpire;
 extern float g_1;        // 0x01485720
 extern float g_0;        // 0x01485378
 extern float g_0_01;     // 0x013eb960
-extern float g_0_04;     // 0x013ef53c
+float g_0_04 = 0.04f;     // 0x013ef53c
 
 typedef unsigned int uint;
 struct Prop {

@@ -18,4 +18,3 @@ void D_00568740::FUN_00568740(int a4, int a8, int a12)
     FUN_00511f70((unsigned int)a4, (unsigned int)a8, (unsigned int)(int)*(int*)(char*)(int)this);
     return;
 }
-

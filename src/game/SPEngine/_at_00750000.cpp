@@ -13,6 +13,8 @@ using rw::ResourceDescriptor;
 #include "SP/cJob.h"
 using SP::cJob;
 #include "SP/MeshDataFunctions.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
@@ -113,7 +115,6 @@ extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
 void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
-void  FUN_0067dcd0();                          // EA::ResourceMan::GetManager
 void  FUN_007387f0(void* p);
 void  FUN_007389c0(void* p, int a);
 void  FUN_00738900(void* p);
@@ -486,7 +487,7 @@ bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
 // @ 0x00756a20
 bool CModelRegion::FUN_00756a20(cJob* job)
 {
-  FUN_0067dcd0();
+  SP::ResourceManager();
   int iVar1 = *(int*)((char*)this + 0x44 + job->mSlot * 4);
   if (iVar1 == 0) return false;
   IJobManager* mgr = FUN_0068f4d0();

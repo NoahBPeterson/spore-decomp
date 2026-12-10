@@ -26,4 +26,3 @@ void D_00531310::FUN_00531310()
     *(int*)((char*)(int)this + 4) = (int)g_013ef094;
     return;
 }
-

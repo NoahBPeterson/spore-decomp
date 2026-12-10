@@ -103,7 +103,7 @@ struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   /
 // ---- items of slice s00997f50 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" unsigned g_rwTypes[];      // 0x14469c4
+extern "C" unsigned g_rwTypes[6] = { 0x2f7d0001, 0x2f7d0002, 0x2f7d0004, 0x2f7d0005, 0x2f7d0006, 0x2f7d0007 };      // 0x14469c4
 extern "C" void* FUN_011e073e(void* dst, int v, unsigned n);   // memset
 extern "C" void  FUN_00957c20_(void* t, int v);
 extern "C" MemPool* g_memPool_16c8b44;

@@ -827,7 +827,7 @@ class IServiceRegistry {
 }
 namespace SP {
 namespace Pollen {
-extern IServiceRegistry* gServiceRegistry;  // 0x015f3814
+IServiceRegistry* gServiceRegistry = 0;  // 0x015f3814
 }
 }
 namespace SP {

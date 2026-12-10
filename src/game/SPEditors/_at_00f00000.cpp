@@ -481,7 +481,7 @@ extern "C" void  __cdecl FUN_00f01140(void*, void*, void*, int, int);   // 0x00f
 extern "C" void  __cdecl FUN_00eec940(void*, int);          // 0x00eec940
 extern "C" void  __cdecl SP_QuaternionFromDirections(void*, const void*, const void*); // 0x698180
 extern "C" char g_148b708[];   // 0x0148b708  (the PL vtable itself)
-extern "C" char g_148b76c[];   // 0x0148b76c  "Simulator/ScearioMode/UI"
+extern "C" char g_148b76c[] = "Simulator/ScearioMode/UI";   // 0x0148b76c  "Simulator/ScearioMode/UI"
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)
 struct Quat4 { float x, y, z, w; };                 // EA::Quaternion (16 bytes)
 struct Plane4 { float x, y, z, w; void build(); };  // 0x00efd8e0 (plane ctor)

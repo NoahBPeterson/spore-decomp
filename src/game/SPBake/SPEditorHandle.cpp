@@ -9,7 +9,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IUnknown32;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t g_modelGroup;                                       // 0x015d4308
+uint32_t g_modelGroup = 0;                                       // 0x015d4308
 
 // ---- items of slice s0047d450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_vtblA;

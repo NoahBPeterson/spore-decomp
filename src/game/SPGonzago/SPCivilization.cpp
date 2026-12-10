@@ -40,6 +40,12 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/cGonzagoTimer.h"
 #include "SP/cCombatant.h"
 #include "EA/ResourceMan/Key.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cGameBehaviorManager; }
+namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 using EA::ResourceMan::Key;
 using SP::cGonzagoTimer;
 
@@ -51,7 +57,7 @@ typedef eastl::string8_s0133_0060 string8_s0133_0060;
 // ---- items of slice s01330060 end
 
 // ---- items of slice s00bfb020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const int g_modelTypeToKeyMap[13];    // 0x0146946c
+extern const int g_modelTypeToKeyMap[13] = { -1712771323, 1312782199, 1203833171, 1925484929, 2101559213, -1885979189, 1142739942, -1697131350, 522855862, 1151075343, -160388541, 709969833, 441321224 };    // 0x0146946c
 struct CivHelper
 {
     uint32_t m_pad[7];                       // +0x00 (size 0x1c)
@@ -175,7 +181,7 @@ struct cSpeciesKey {
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_civAttributes[];                             // 0x0156faa8
-extern int g_civUpdateCounter;                            // 0x0168cb50
+int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
 extern int   g_civSuperweaponMode;                        // 0x01654c04
 struct Vec3 { float x, y, z; };
@@ -343,7 +349,6 @@ struct PlanetMdl
 {
     int   GetContinent(const Vec3* p);                    // 0x00b88590
 };
-PlanetMdl* PlanetModel();                                 // 0x00b3d350
 struct CommMgr
 {
     int  FUN_00ae9390();                                  // 0x00ae9390
@@ -489,7 +494,6 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 // ---- items of slice s00befc40 end
 
 // ---- items of slice s00bf2ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl    SP_BehaviorManager();                                         // 0x00b3d260
 void* __fastcall GetPlayerCivilization(void* self);                            // 0x00b25fb0
 void* __fastcall GetCivilizationList(void* self);                              // 0x00b25ca0
 uint  __fastcall RandomUint32Uniform(void* self, int dummy, int range);        // 0x00a68fb0
@@ -526,7 +530,6 @@ extern wchar_t gEmptyString16b[];   // 0x01667bae
 extern char  DAT_018c43e8;                  // table descriptor handed to GetGameDataVector
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
-void*  MessageServer();                        // 0x0067dcc0
 void*  GetCurrentGameMode_s00bf_78d0();                   // 0x00b5b800
 int    FUN_00b6e050();                         // 0x00b6e050
 void*  FUN_00b6f0c0(int key);                  // 0x00b6f0c0
@@ -1025,7 +1028,7 @@ int cCivilization::FUN_00bf0c60(int spec, int continent, int flag, bool zero) co
     for (; it != end; ++it) {
         cNounEntity* v = *it;
         if (v->mKindB20 != spec) continue;
-        if (continent != -1 && continent != ((const SP::cPlanetModel*)PlanetModel())->GetContinent(((const VehicleCountSpatialView*)&v->mSpatial34)->GetPosition())) continue;
+        if (continent != -1 && continent != ((const SP::cPlanetModel*)SP::PlanetModel())->GetContinent(((const VehicleCountSpatialView*)&v->mSpatial34)->GetPosition())) continue;
         if (flag != -1 && v->mFieldB1C != flag) continue;
         if (zero && ((const VehicleCountSpatialView*)&v->mSpatial34)->GetIsSelected() != 1) continue;
         ++count;
@@ -1426,11 +1429,11 @@ cCivilization_s00bf_78d0::cCivilization_s00bf_78d0()
 void cCivilization_s00bf_78d0::RemoveOwner()
 {
     IMessageListener* listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m2c(listener, 0x1a0219e, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x1a0219e, 0xffffd8f1);
     listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m2c(listener, 0x20c089c, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x20c089c, 0xffffd8f1);
     listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m2c(listener, 0x6524f8f, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x6524f8f, 0xffffd8f1);
 
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
     mp2AC.Set(0);
@@ -1451,7 +1454,7 @@ void cCivilization_s00bf_78d0::RemoveOwner()
             unit->AddRef();
             behavior = (char*)unit + 0x5d0;
         }
-        ((BehaviorManager_s00bf_78d0*)SP_BehaviorManager())->b3c(behavior);
+        ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
         FUN_00bf3b50(unit);
         ((cGameNounManager_s00bf_78d0*)SP_NounManager())->RemoveNoun(unit);
         if (unit) unit->Release();
@@ -1538,9 +1541,9 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
         m8A = 0;
 
     IMessageListener* listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)MessageServer())->m20(listener, 0x1a0219e);
+    ((cMessageServer*)SP::MessageServer())->m20(listener, 0x1a0219e);
     if (playerOwned)
-        ((cMessageServer*)MessageServer())->m20(listener, 0x6524f8f);
+        ((cMessageServer*)SP::MessageServer())->m20(listener, 0x6524f8f);
     ((Base3C*)((char*)this + 0x3c))->FUN_00c2e4e0();
 
     if (key == 0x53dbcf2 && playerOwned) {
@@ -1584,7 +1587,7 @@ void cCivilization_s00bf_78d0::FUN_00bf8170(int ownerId, char playerOwned, int k
     if (ownerId == -1)
         ownerId = ((StarManager*)FUN_00b3d2a0(0))->FUN_00ba6630();
 
-    ((cMessageServer*)MessageServer())->m20(listener, 0x20c089c);
+    ((cMessageServer*)SP::MessageServer())->m20(listener, 0x20c089c);
     if (pNounManager->ClassifyById(ownerId) == 5) {
         Empire* empire = (Empire*)((StarManager*)FUN_00b3d2a0(ownerId))->GetEmpireByID();
         mp274.Set((cGameData_s00bf_78d0*)empire->FUN_00bce4c0());
@@ -1759,8 +1762,8 @@ inline SetDefaultFunction_t InitDefault(int& var, int value, SetDefaultFunction_
     return pSetDefault;
 }
 
-extern int sVehicleTechLevelDefault;   // 0x0168cb48
-extern int sCommRelPanelSlotDefault;   // 0x0168cb4c
+int sVehicleTechLevelDefault = 0;   // 0x0168cb48
+int sCommRelPanelSlotDefault = 0;   // 0x0168cb4c
 
 // SetDefault functions
 void SetDefault_00befb20(Attribute* pAttr);  // 0x00befb20

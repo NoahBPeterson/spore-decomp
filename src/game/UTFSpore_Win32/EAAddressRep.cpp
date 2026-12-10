@@ -29,7 +29,7 @@ extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 static const char gEastlAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 ".../EASTL/allocator.h"
 extern const wchar_t gEmptyString16[];      // 0x01667bac
-extern const void* gWideTokenTable;         // 0x01667b34
+extern const void* gWideTokenTable = 0;         // 0x01667b34
 extern "C" void __stdcall FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540
 extern "C" void FUN_0057cb10();                                    // 0x0057cb10 string copy ctor
 int __cdecl GetSymbolInfoTypeFromDatabase(const void* pDatabase);   // 0x0091a200
@@ -131,14 +131,6 @@ struct cAddressRepCache {
 struct cStrStub {
     void AssignRange(const char* pBegin, const char* pEnd);   // 0x00942e50
     void Sprintf(const char* pFormat, ...);                   // 0x0091a730
-};
-struct cFileStream {
-    void Construct(const wchar_t* pPath);                     // 0x00931e10
-    bool Open(uint32_t nMode, uint32_t a, uint32_t b, uint32_t c); // 0x009318f0
-    int  GetSize();                                           // 0x00931b70
-    uint32_t Read(void* pDst, uint32_t nLen);                 // 0x00931ce0
-    bool Close();                                             // 0x00931a70
-    void Destruct();                                          // 0x00931e70
 };
 void* FUN_006abeb0(int nSize);                                        // 0x006abeb0
 void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d480
@@ -327,8 +319,7 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         } while (!bFound);
     }
 
-    cFileStream stream;
-    stream.Construct(aPath);
+    EA::IO::FileStream stream(aPath);
     if (stream.Open(1, 6, 1, 0)) {
         int nSize = stream.GetSize();
         char* pText;
@@ -368,7 +359,6 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
         }
         if (pTextEnd - pText > 1 && pText) operator delete[](pText);
     }
-    stream.Destruct();
     if (nResult == 0) {
         mnSourceCodeFailureCount++;
         return 0;

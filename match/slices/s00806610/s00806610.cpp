@@ -379,4 +379,3 @@ extern "C" void __cdecl FUN_00806610(int a4, int a8, int a12, int a16, int a20)
     ((il2c_vc19*)(((int)(t1010))))->s36();
     return;
 }
-

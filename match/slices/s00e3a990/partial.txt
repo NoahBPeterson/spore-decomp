@@ -1,3 +1,2 @@
 00e3abf0  960  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITimeline::UpdateTransition: 960-byte transition evaluator (track clamping, fade windows, animator triggers); stubbed.
 00e3b390  566  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITimeline::HandleMessage: 566-byte message handler (palette item init, camera controller lookup, cinematic playback); stubbed. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'ret'] vs ['ret']]
-00e3b700  133  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) rbtree DoInsertValue specialization (0x1c-byte node, 12-byte value {Key, x, y}); stubbed.

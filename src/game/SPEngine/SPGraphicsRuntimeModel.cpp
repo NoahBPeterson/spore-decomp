@@ -111,13 +111,13 @@ void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 // ---- items of slice s00775760 end
 
 // ---- items of slice s0076ed30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int A_1630b68;   // 0x01630b68
-extern int A_1630b6c;   // 0x01630b6c
-extern int A_1630b70;   // 0x01630b70
-extern int A_1630b74;   // 0x01630b74
-extern int A_1630b78;   // 0x01630b78
-extern int A_1630b7c;   // 0x01630b7c
-extern int A_1630b80;   // 0x01630b80
+int A_1630b68 = 0;   // 0x01630b68
+int A_1630b6c = 0;   // 0x01630b6c
+int A_1630b70 = 0;   // 0x01630b70
+int A_1630b74 = 0;   // 0x01630b74
+int A_1630b78 = 0;   // 0x01630b78
+int A_1630b7c = 0;   // 0x01630b7c
+int A_1630b80 = 0;   // 0x01630b80
 struct __declspec(align(16)) Elem30 {
     __m128 v;        // +0x00
     float  f[6];     // +0x10
@@ -148,7 +148,7 @@ extern "C" int   Model_findStreamEntry(void* m, int semantic, int usageIdx, int 
 extern "C" void  BuildIndexTable(void* m, void* out);        // 0x0076fdc0
 extern "C" void  Obj15_200f0(void* buf);                     // 0x007200f0
 extern int g_0140e5b4[];   // 0x0140e5b4 (channel mask table)
-extern int g_0140e5c8[];   // 0x0140e5c8 (semantic list)
+int g_0140e5c8[3] = { 1, 2, 3 };   // 0x0140e5c8 (semantic list)
 extern int g_0140e5d4[];   // 0x0140e5d4 (end of the semantic list)
 struct Elem20 {
     int m0;              // +0x00 (copied from src+0x00)

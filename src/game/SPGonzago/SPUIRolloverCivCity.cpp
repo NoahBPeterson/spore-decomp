@@ -432,8 +432,8 @@ static __forceinline void AddRow(cSPUIRolloverCivRelationship_s00e2_d6a0* t, int
 // ---- items of slice s00e2d6a0 end
 
 // ---- items of slice s00e29c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float gSPUIRowPad;                                        // 0x1481654 (2.0f)
-extern const float gSPUIRowHeight;                                     // 0x14816ec (88.0f)
+extern const float gSPUIRowPad = 2.0f;                                        // 0x1481654 (2.0f)
+extern const float gSPUIRowHeight = 88.0f;                                     // 0x14816ec (88.0f)
 extern char gVftblCursorAttachment00[];                                // 0x01481694
 extern char gVftblCursorAttachment04[];                                // 0x01481684
 extern char gVftblCursorAttachment78[];                                // 0x01481668

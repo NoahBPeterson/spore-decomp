@@ -2819,8 +2819,8 @@ struct Vec8Ins {
 // ---- items of slice s0074b170 end
 
 // ---- items of slice s00753270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_mwFreeList_162ed38;      // 0x0162ed38 (clip-map node free list)
-extern void* g_mwFreeList_162ed18;      // 0x0162ed18 (model free list)
+void* g_mwFreeList_162ed38 = 0;      // 0x0162ed38 (clip-map node free list)
+void* g_mwFreeList_162ed18 = 0;      // 0x0162ed18 (model free list)
 // thiscall members: ecx = the vector / list object, the callee pops its arguments
 struct VecBaseMw {
     void DestroyRange(void* first, void* last);   // 0x0070f520

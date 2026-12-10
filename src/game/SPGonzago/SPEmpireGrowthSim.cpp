@@ -22,7 +22,7 @@ extern "C" char g_1494498[];
 // unnamed retail callees and globals (address in the comment)
 extern char sEmptyString;      // 0x013ec47c
 extern char sGameModeSpace;                       // 0x01654c05
-extern float g_TickRate;                           // 0x0145c19c
+float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include <stddef.h>
 #include <string.h>
 #include <new>
@@ -30,6 +30,8 @@ extern float g_TickRate;                           // 0x0145c19c
 #include "SP/cVarListSerializer.h"
 #include "SP/cEmpire.h"
 #include <math.h>
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void* CopyStrings(void*, void*, void*);  // 0x007c8b70
 
@@ -205,13 +207,12 @@ void FUN_007c81c0(void* a, void* b, void* c);      // 0x007c81c0
 void* CreateParser();                              // 0x008408d0
 void* AllocateBehaviorRule(uint32_t size);         // 0x006abeb0
 void PlayoutBehavior(BehaviorRule* rule, const char* text);              // 0x00fe8b90
-IPropertyManager* PropertyManager();                    // 0x0067de30
 struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
 };
 StarQuery* __cdecl FUN_01021230();                 // 0x01021230
 extern float g_13eb1bc;                            // 0x013eb1bc
-extern const float g_14853bc;                      // 0x014853bc
+extern const float g_14853bc = 30.0f;                      // 0x014853bc
 struct IMessageServer {
     virtual void s00();
     virtual void s04();
@@ -956,7 +957,7 @@ cEmpireGrowthSim::cEmpireGrowthSim()
         r.mpCapacity = r.mBuffer + 18;
     }
 
-    IPropertyManager* pm = (IPropertyManager*)PropertyManager();
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     if (mpPropList) {
         mpPropList = 0;
     }
@@ -1011,12 +1012,12 @@ extern "C" void FUN_00693090();   // 0x00693090
 extern "C" void FUN_00694ec0();   // 0x00694ec0
 extern "C" void FUN_00694ee0();   // 0x00694ee0
 extern "C" void FUN_00694fa0();   // 0x00694fa0
-extern "C" char g_14947d8[];
-extern "C" char g_14947ec[];
-extern "C" char g_14947f8[];
-extern "C" char g_1494808[];
-extern "C" char g_149481c[];
-extern "C" char g_1494838[];
+extern "C" char g_14947d8[] = "mbNoFirstContact";
+extern "C" char g_14947ec[] = "mbNoColony";
+extern "C" char g_14947f8[] = "mPrevContext";
+extern "C" char g_1494808[] = "mForcedTurnCount";
+extern "C" char g_149481c[] = "mElapsedTimeSinceLastTick";
+extern "C" char g_1494838[] = "mElapsedTimeInContext";
 extern "C" void FUN_00ac8750();   // 0x00ac8750
 extern "C" void FUN_00ac8780();   // 0x00ac8780
 extern "C" void FUN_00aff840();   // 0x00aff840

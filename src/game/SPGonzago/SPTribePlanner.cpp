@@ -20,10 +20,14 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cGonzagoSystem; }
+namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 namespace SP { class cGameTimeManager; class cIPropertyManager; }
 namespace SP {
-cIPropertyManager* PropertyManager();  // 0x0067de30
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
 }
 using EA::Random::RandomLinearCongruential;
 using SP::cCombatant;
@@ -34,7 +38,6 @@ extern void FUN_00bcb3d0(void);                                                 
 extern void FUN_00bc86e0(double dTime, void* pTree, void* pArg, void* pBlocks,
                          void* pFree, int iAlign);                               // 0x00bc86e0
 extern unsigned long long FUN_00b316c0(void);                                    // 0x00b316c0
-extern int FUN_00b3d230(void);                                                   // 0x00b3d230
 extern void* FUN_00bcaf70(void* pTable, int iPlanIndex, int iFlag);              // 0x00bcaf70
 extern void FUN_00bcaf40(void* pNoun);                                           // 0x00bcaf40
 extern void ForceOrdersUpdate(void* pCitizen);                        // cSPCreatureCitizen
@@ -300,7 +303,7 @@ extern unsigned g_defaultUInt;      // 0x015d1164
 extern bool     g_bool_01581374;    // 0x01581374
 extern float    g_zero;             // 0x01485378
 extern float    g_two;              // 0x01470f1c
-extern float    g_f_01473c70;       // 0x01473c70
+float g_f_01473c70 = 10.0f;       // 0x01473c70
 extern float    g_f_01485720;       // 0x01485720 (1.0f)
 extern float    g_fltMax;           // 0x01477928
 #pragma pack(push, 1)
@@ -500,7 +503,7 @@ namespace SP {
  class cTribePlanConfiguration; 
 }
 extern uint32_t g_defaultUInt;              // 0x015d1164
-extern float    g_closestWaterZero[3];      // 0x0169b3d8
+float g_closestWaterZero[3];      // 0x0169b3d8
 extern "C" void __cdecl memmove(void* pDst, const void* pSrc, unsigned nCount);
 extern "C" void __cdecl operator_delete_array(void* pMemory);
 struct IInterface_s00ce_2330 {                                     // EA::COM::IUnknown32-lookalike
@@ -699,17 +702,17 @@ struct PtrVector {
     void push_back(const uint32_t& uValue);
 };
 extern wchar_t  g_emptyString16[2];         // 0x01667bac
-extern uint32_t g_statInit;                 // 0x0169b3ac
+uint32_t g_statInit = 0;                 // 0x0169b3ac
 extern String16 g_statString;               // 0x0169b39c
-extern uint32_t g_planCfgInit;              // 0x0169b3d0
-extern float    g_planCfgLoadFactor;        // 0x0169b3c0
-extern float    g_planCfgGrowthFactor;      // 0x0169b3c4
-extern uint32_t g_planCfgBucketCount;       // 0x0169b3b8
-extern void**   g_planCfgBuckets;           // 0x0169b3b4
-extern uint32_t g_planCfgBuilt;             // 0x0169b3bc
-extern uint32_t g_planCfgZero;              // 0x0169b3c8
+uint32_t g_planCfgInit = 0;              // 0x0169b3d0
+float g_planCfgLoadFactor = 0.0f;        // 0x0169b3c0
+float g_planCfgGrowthFactor = 0.0f;      // 0x0169b3c4
+uint32_t g_planCfgBucketCount = 0;       // 0x0169b3b8
+void** g_planCfgBuckets = 0;           // 0x0169b3b4
+uint32_t g_planCfgBuilt = 0;             // 0x0169b3bc
+uint32_t g_planCfgZero = 0;              // 0x0169b3c8
 extern void*    g_planCfgEmptyBucket;       // 0x0154df28
-extern char     g_planTable[1];             // 0x0169b3b0 (cTribePlanData plan table)
+char g_planTable[1];             // 0x0169b3b0 (cTribePlanData plan table)
 extern "C" int  __cdecl atexit(void (__cdecl*)(void));
 // ---- items of slice s00ce2330 end
 
@@ -1315,7 +1318,7 @@ void Shutdown(cTribePlanner* pThis)
 {
     if (pThis->mpBehaviorTreeData) {
         if (pThis->mpBehaviorTreeData->mpBehaviorTree) {
-            if (FUN_00b3d230() != 0 && SP::GameTimeManager() != 0) {
+            if (SP::GonzagoSystem() != 0 && SP::GameTimeManager() != 0) {
                 FrameContext ctx;
                 ctx.mpOwner = pThis->mpAuxObject;
                 ctx.mPad04 = 0;

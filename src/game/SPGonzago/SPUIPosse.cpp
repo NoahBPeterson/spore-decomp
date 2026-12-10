@@ -80,8 +80,8 @@ public:
 
 // ---- items of slice s00e21880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;                                   // 0x01485720
-extern const double kTwo;                                  // 0x013f1298
-extern const double kHalf;                                 // 0x0140c4f0
+extern const double kTwo = 2.0;                                  // 0x013f1298
+extern const double kHalf = 0.5;                                 // 0x0140c4f0
 static const float kNegOne = -1.0f;                                // 0x013eb1bc
 struct ResourceKey {
     uint32_t mInstanceID;                                   // +0x00
@@ -680,7 +680,7 @@ typedef void* Ref;
 extern void* vtbl_BehaviorMessageBase[];                   // 0x013eb90c
 extern void* vtbl_BehaviorMessage[];                       // 0x013eb844
 static const float g_clickThreshold = 0.25f;                             // 0x01480568 (0.25f)
-extern void* g_pMsgRef;                                    // 0x016ac278 (pending message)
+void* g_pMsgRef = 0;                                    // 0x016ac278 (pending message)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* file, int line);
 struct Msg40 {

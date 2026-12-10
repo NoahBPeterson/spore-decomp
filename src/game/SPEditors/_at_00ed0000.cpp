@@ -123,9 +123,9 @@ struct Container {
 extern "C" char g_13ebb38[];
 extern char* g_16c7aa4;   // 0x016c7aa4
 extern unsigned g_015da7c4; // 0x015da7c4
-extern unsigned g_015da7c8; // 0x015da7c8
-extern unsigned g_015da7cc; // 0x015da7cc
-extern unsigned g_015da7d0; // 0x015da7d0
+unsigned g_015da7c8 = 0; // 0x015da7c8
+unsigned g_015da7cc = 0; // 0x015da7cc
+unsigned g_015da7d0 = 0; // 0x015da7d0
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
 int   __stdcall FUN_00ed1f00(void*, int);                                         // 0xed1f00
 void  __cdecl eastl_RBTreeErase(void*, void*);           // 0x00921880

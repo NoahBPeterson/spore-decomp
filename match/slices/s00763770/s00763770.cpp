@@ -23,4 +23,3 @@ extern "C" bool __stdcall FUN_00763770(int a4, int a8, int a12)
     *(int*)((char*)((int)(a12)) + 24) = (int)(t1011);
     return (bool)((true));
 }
-

@@ -47,4 +47,3 @@ FUN_0067da60::FUN_0067da60(int a4, int a8) : m0((char*)this, a4, a8), m1((char*)
     }
     return;
 }
-

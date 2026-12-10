@@ -1,5 +1,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_18c43e8[];    // [0x018c43e8] game-data selection key
@@ -81,7 +83,6 @@ struct CAc8cd0 { void* __thiscall FUN_00ac8cd0(); }; // 0x00ac8cd0
 struct CNounManagerB {
     int* __thiscall GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
 };
-void* __cdecl FUN_00b3d300_1();    // 0x00b3d300  SP::NounManager (no argument form)
 void* __cdecl FUN_01029940();      // 0x01029940  SP::GetSpaceCombatTuning
 struct CCombatTuning {
     int __thiscall GetSecondsBetweenColonySimulatorTicks();   // 0x01029b50
@@ -215,7 +216,7 @@ void* __thiscall cColonySimulator::scalarDeletingDtor(char flags)
 // @ 0x00ff5840
 void __thiscall cColonySimulator::OnTick(int a, int b, int c)
 {
-    CNounManagerB* nm = (CNounManagerB*)FUN_00b3d300_1();
+    CNounManagerB* nm = (CNounManagerB*)SP::NounManager();
     int* vecBase = (int*)nm->GetGameDataVector(g_00cd7d10, g_00d3d420, g_00acdff0,
                                                g_00b1e500, g_18c43e8);
     int* vec = vecBase + 1;

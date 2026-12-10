@@ -379,4 +379,3 @@ extern "C" void __cdecl FUN_01021420(int a4, int a8, int a12)
     }
     return;
 }
-

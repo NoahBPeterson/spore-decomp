@@ -62,4 +62,3 @@ extern "C" void __cdecl FUN_011566f0(void)
     *(int*)g_016f1710 = (int)((int)1);
     return;
 }
-

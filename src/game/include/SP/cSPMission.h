@@ -2,6 +2,7 @@
 // Module: SPGonzago/SPGameNounManager.obj.  Do not hand-edit members; fix tools/migrate/layout_overrides.json or the leaf table.
 #ifndef GAME_SP_CSPMISSION_H
 #define GAME_SP_CSPMISSION_H
+#include <stddef.h>
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/AutoRefCount.h"
@@ -26,7 +27,7 @@ namespace SP { class cEmpire; class cGameData; class cIObjectDatabaseIStream; cl
 
 namespace SP {
 
-// dev size 0x188 -> retail size 0x1a0 (re-laid from the PDB, unverified in retail)
+// dev size 0x188 -> retail size 0x1f0 (overrides/SP/cSPMission.json)
 #pragma pack(push, 8)
 class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
  public:
@@ -234,7 +235,7 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   unsigned int mStarMapDestEffectID;                           // 0x0dc relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mStarMapEffects; // 0x0e0 relaid
   eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mUnlockToolIDList; // 0x0f4 (dev 0x0f0) relaid
-  unsigned char mFlags[0x4] /* eastl::bitset<4>: no hand template for eastl::bitset */; // 0x108 (dev 0x100) relaid
+  unsigned int mFlags /* eastl::bitset<4>, one dword in retail */; // 0x108 (dev 0x100) relaid
   eastl::vector<unsigned int,eastl::sp_vector_allocator> mEventLogsToRemove; // 0x10c (dev 0x104) relaid
   unsigned int mProgressEventID;                               // 0x120 (dev 0x114) relaid
   eastl::basic_string<wchar_t,eastl::allocator> mUIText;       // 0x124 (dev 0x118) relaid
@@ -244,13 +245,20 @@ class cSPMission : public SP::cSPMissionBase /* +0x0 */ {
   EA::AutoRefCount<SP::cSPMission> mpParentMission;            // 0x154 (dev 0x148) relaid
   EA::AutoRefCount<SP::cPropertyList> mMissionPropList;        // 0x158 (dev 0x14c) relaid
   int mGiveOnAcceptMoney;                                      // 0x15c (dev 0x150) relaid
-  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptToolIDs; // 0x160 (dev 0x154) relaid
-  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptAnimalIDs; // 0x174 (dev 0x164) relaid
-  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptPlantIDs; // 0x188 (dev 0x174) relaid
-  EA::AutoRefCount<SP::cPlanet> mpTargetPlanet;                // 0x19c (dev 0x184) relaid
+  int mRetailInt188;                                           // 0x188 (retail only)
+  bool mVisibleInStarmap;                                      // 0x18c
+  int mRetailInt190;                                           // 0x190 (retail only)
+  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptToolIDs; // 0x194 (dev 0x154)
+  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptAnimalIDs; // 0x1a8 (dev 0x164)
+  eastl::vector<EA::ResourceMan::Key,eastl::sp_vector_allocator> mGiveOnAcceptPlantIDs; // 0x1bc (dev 0x174)
+  unsigned char mRetailUnk1d0[0x18];                           // 0x1d0 (retail only)
+  EA::AutoRefCount<SP::cPlanet> mpTargetPlanet;                // 0x1e8 (dev 0x184)
 };
 #pragma pack(pop)
-// sizeof(cSPMission) expected 0x1a0 (unverified)
+typedef char sizeof_check_SP_cSPMission[(sizeof(cSPMission) == 0x1f0) ? 1 : -1];
+typedef char offset_check_SP_cSPMission_a[(offsetof(cSPMission, mMissionID) == 0x78) ? 1 : -1];
+typedef char offset_check_SP_cSPMission_b[(offsetof(cSPMission, mpTargetPlanet) == 0x1e8) ? 1 : -1];
+typedef char offset_check_SP_cSPMission_c[(offsetof(cSPMission, mGiveOnAcceptToolIDs) == 0x194 && offsetof(cSPMission, mFlags) == 0x130) ? 1 : -1];
 
 }  // namespace SP
 

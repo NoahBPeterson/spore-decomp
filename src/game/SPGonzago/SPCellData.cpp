@@ -81,7 +81,7 @@ extern "C" int Conv(int);              // 0x00e4a9c0
 extern "C" int ConvF(float);           // 0x00e4a9c0
 extern int  g_ctPopulation;  // 0x016b0a80  _DT_CELL_POPULATION_SP__3VcTypeDef_1_B
 extern int  g_type1;         // 0x01482b28  PTR_s_type1_01482b28
-extern char g_strSize[];     // 0x013f293c  "size"
+char g_strSize[] = "size";     // 0x013f293c  "size"
 typedef unsigned int u32;
 extern "C" u32 SP_sHash(const char*);  // 0x00e4a9d0 (SP::sHash)
 namespace SP {
@@ -163,8 +163,8 @@ extern const u8 DT_EFFECTMAP_ENTRY_TRACER_BACKGROUND; // 0x016ad614
 extern const u8 DT_EFFECTMAP_ENTRY_SKYBOX;            // 0x016ad484
 extern const u8 DT_EFFECTMAP_ENTRY_TILE_BACKGROUND;   // 0x016b0cd0
 extern const u8 g_kTilingsEnumParseInfo;         // 0x01482a78
-extern u32 g_e311Table[79];    // 0x016b28e4 .. 0x016b2a1c  ($E311, tiling tool)
-extern u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
+u32 g_e311Table[79];    // 0x016b28e4 .. 0x016b2a1c  ($E311, tiling tool)
+u32 g_e315Table[69];    // 0x015a679c .. 0x015a68ac  ($E315, effect map)
 // ---- items of slice s0137b550 end
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -225,7 +225,7 @@ struct cCellFactoryBinary {
     bool WriteResource(void* a, void* s, void* unused3, void* unused4);   // 0x00e4d0d0 (FactoryBinary::WriteResource)
 };
 struct cProcObj { bool FUN_00e4d120(void* p2, void** out, int p4, int p5); };
-extern void* g_pCellCellData;       // 0x016ad1f0  (cell-data globals block)
+void* g_pCellCellData = 0;       // 0x016ad1f0  (cell-data globals block)
 // ---- items of slice s00e4c9e0 end
 
 // ---- items of slice s0137a490 begin (TODO(rewrite): local stubs, replace by canonical classes)

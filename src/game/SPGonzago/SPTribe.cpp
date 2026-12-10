@@ -1580,7 +1580,7 @@ extern "C" HotSpotRow* __cdecl HotSpotLowerBound(HotSpotRow* first, HotSpotRow* 
                                                  u32* key, u8 less);   // 0x00c92d50
 extern HotSpotRow* g_HotSpotBegin;   // 0x0157abb0
 extern HotSpotRow* g_HotSpotEnd;     // 0x0157abb4
-extern u8          g_HotSpotLess;    // 0x0157b7c8
+u8 g_HotSpotLess = 0;    // 0x0157b7c8
 struct HotSpotRow {
   u32             mKey;       // 0x00
   u8              mPad_04[4]; // 0x04
@@ -2970,9 +2970,9 @@ static const int kQuickSortLimit = 28;
 // ---- items of slice s00c97220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk
 extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned n);              // memset thunk
-extern bool gTribeArchetypesLoaded;                               // 0x01695371
-extern float kRegionScale;   // 0x01470f1c
-extern float kRegionBias;    // 0x01473c2c
+bool gTribeArchetypesLoaded = false;                               // 0x01695371
+float kRegionScale = 2.0f;   // 0x01470f1c
+float kRegionBias = 0.25f;    // 0x01473c2c
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
     uint32_t pad04[3];
@@ -3286,7 +3286,7 @@ static inline void LoadFloat(cPropertyList* pl, uint32_t id, float* dst)
 // ---- items of slice s00c9a080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
 extern float kDefaultFloat;             // 0x015d9c6c
-extern float g_ZoningRadius;            // 0x01581268
+float g_ZoningRadius = 0.0f;            // 0x01581268
 #pragma intrinsic(_InterlockedExchange)
 #define VPAD(n) virtual void vpad##n()
 struct Vector3_s00c9_a080 {
@@ -5055,7 +5055,7 @@ struct WaterSub {
 };
 struct WaterFace { bool Check(int x); }; // 0x00b88770, pops its one argument
 WaterFace* WaterPlanet();                // 0x00b3d350
-extern float gWaterScale;                // 0x0158125c
+float gWaterScale = 0.0f;                // 0x0158125c
 struct WaterView {
     char pad0[0x120];
     WaterSub mSub;

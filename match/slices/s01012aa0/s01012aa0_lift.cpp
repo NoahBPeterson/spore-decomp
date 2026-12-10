@@ -76,4 +76,3 @@ extern "C" bool __stdcall FUN_01012aa0(int a4, int a8)
     t1055 = true;
     return (bool)(t1055);
 }
-

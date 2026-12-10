@@ -49,4 +49,3 @@ extern "C" unsigned char __fastcall FUN_0093b700(char* self, int edx_unused, int
     }
     return (unsigned char)((false));
 }
-

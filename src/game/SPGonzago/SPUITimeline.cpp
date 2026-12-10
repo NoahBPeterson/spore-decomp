@@ -7,6 +7,9 @@ unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "sse_helpers.h"
 #include "SP/cTelemetry.h"
 #include "EA/Stopwatch.h"
@@ -266,8 +269,8 @@ int  gStageT40;
 int  gStageT50;
 int  gStageT60;
 int  gStageT70;
-extern float   DAT_016ace10f;                               // 0x016ace10 pow constant
-extern float   DAT_016ace20f;                               // 0x016ace20 pow exponent
+float DAT_016ace10f = 0.0f;                               // 0x016ace10 pow constant
+float DAT_016ace20f = 0.0f;                               // 0x016ace20 pow exponent
 struct Object {
     virtual int  AddRef();                 // +0x00
     virtual int  Release();                // +0x04
@@ -424,6 +427,7 @@ static inline int ClampLoHi(int v, int lo, int hi) {
 }
 struct VecContainer { bool IsMember(int id); };             // 0x00e45fe0
 struct cSPUITimelineBase_s00e3_7910 { virtual void v00(); };     // primary base, +0x00
+namespace SP {
 struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     uint32_t      mEmbedded[0x0a];                            // +0x08
     cSPUILayout_s00e3_6ff0*  mpLayout;                                   // +0x30
@@ -490,6 +494,7 @@ struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     TimelineNode* FUN_00e37e50(int idx, int which);           // 0x00e37e50
     double        FUN_00e37f30(int idx);                      // 0x00e37f30
 };
+}  // namespace SP
 struct Controller {
     uint32_t pad00[0x39];                                     // +0x00 .. +0xe3
     uint32_t mModeE4;                                         // +0xe4
@@ -517,8 +522,8 @@ static float cSPUITimeline_GetScreenWidth()
 // ---- items of slice s00e36ff0 end
 
 // ---- items of slice s00e37f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool gbCardInitialised;                   // 0x016acc58
-extern bool gbBackgroundLayoutSeeded;            // 0x016acc5c
+bool gbCardInitialised = false;                   // 0x016acc58
+bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
 #define nullptr 0
 struct Vector2_s00e3_7f90 {
     float x;
@@ -827,10 +832,6 @@ struct CString {
   u8          Load(u32 id, u32 value, s32 a); // 0x006b54b0
   const u16*  GetText();                 // 0x006b55c0
 };
-struct Rand {
-  u32 RandomUint32Uniform(u32 n);        // 0x00a68fb0
-};
-#define G_RAND          ((Rand*)0x01601760)
 #define G_LAST_RANDOM   (*(u32*)0x016acc60)
 static u32 NowMs(void)
 {
@@ -1140,9 +1141,9 @@ unsigned int  gState4Duration;  // 0x016acda0
 unsigned int  gState5Duration;  // 0x016acdb0
 unsigned int  gState6Duration;  // 0x016acdc0
 unsigned int  gState7Duration;  // 0x016acdd0
-extern "C" float         DAT_016acecc;                       // 0x016acecc
-extern "C" float         DAT_016acde0;                       // 0x016acde0
-extern "C" float         DAT_016acf0c;                       // 0x016acf0c
+extern "C" float DAT_016acecc = 0.0f;                       // 0x016acecc
+extern "C" float DAT_016acde0 = 0.0f;                       // 0x016acde0
+extern "C" float DAT_016acf0c = 0.0f;                       // 0x016acf0c
 float          gHalfPi = 1.57079637f;  // 0x015a5890
 // a resource key (id, type, group) per game mode
 unsigned int  gModeHintKeys[12] = { 0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };  // 0x015a5984
@@ -2038,13 +2039,13 @@ float  g_flHeightLimit;                                           // 0x016ace30
 // ---- items of slice s00e3eca0 end
 
 // ---- items of slice s00e43270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kTimelineF_0_5;           // 0x01471064 = 0.5
-extern const float kTimelineF_8;             // 0x013eeda0 = 8.0
-extern const float kTimelineF_0_25;          // 0x013eb8a0 = 0.25
-extern const float kTimelineF_5;             // 0x01481c9c = 5.0
-extern const float kTimelineF_0_3;           // 0x01481cd0 = 0.3
+extern const float kTimelineF_0_5 = 0.5f;           // 0x01471064 = 0.5
+extern const float kTimelineF_8 = 8.0f;             // 0x013eeda0 = 8.0
+extern const float kTimelineF_0_25 = 0.25f;          // 0x013eb8a0 = 0.25
+extern const float kTimelineF_5 = 5.0f;             // 0x01481c9c = 5.0
+extern const float kTimelineF_0_3 = 0.3f;           // 0x01481cd0 = 0.3
 extern const float kTimelineF_1;             // 0x01485720 = 1.0
-extern const float kTimelineF_2;             // 0x01470f1c = 2.0
+extern const float kTimelineF_2 = 2.0f;             // 0x01470f1c = 2.0
 namespace EA {
 class Stopwatch_s00e4_3270 { public:
     uint64_t mnStartTime;                  // +0x00
@@ -2519,10 +2520,6 @@ struct KeyVec {
     void* mpCap;                                           // +0x08
     void  DoCopy(void* first, void* last);                 // 0x0050f740
 };
-struct cSPUILayoutManager_s00e4_4200 {
-    void SetAllWorldsVisibility(bool visible);             // 0x008106a0
-    void SetLayerVisible(uint32_t id, bool visible);       // 0x00810660
-};
 struct IMessageServer {
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10)
     virtual void BeginModal(uint32_t id, int a, int b);    // +0x14
@@ -2554,7 +2551,7 @@ struct IAudioSystem_s00e4_4200 {                                      // EA::Aud
     IOFF(00) IOFF(04) IOFF(08) IOFF(0c) IOFF(10) IOFF(14) IOFF(18) IOFF(1c)
     virtual void* GetListener();                           // +0x20
 };
-cSPUILayoutManager_s00e4_4200* SPUIHelpers_GetLayoutManager();        // 0x00805070
+cSPUILayoutManager* SPUIHelpers_GetLayoutManager();        // 0x00805070
 void SPUIHelpers_BeginModal(IWindow_s00e4_4200* owner, int a, int b);  // 0x008099a0
 void SPUIHelpers_EndModal(IWindow_s00e4_4200* owner, int a, int b);    // 0x00809c50
 void SP_KillSetiEffects(uint32_t id, void* system);        // 0x00435ed0
@@ -2680,11 +2677,11 @@ extern "C" void  __cdecl cString_Dtor(void* pStr);                              
 extern "C" void* __cdecl GetCities(void* pCivData);                                  // 0x005c65e0
 extern void* gKeySentinel654c10;                                                     // 0x01654c10
 extern uint32_t gKeyA_15accc8;   // 0x015accc8
-extern uint32_t gKeyA_15accd0;   // 0x015accd0
-extern uint32_t gKeyB_15accd4;   // 0x015accd4
-extern uint32_t gKeyB_15accdc;   // 0x015accdc
+uint32_t gKeyA_15accd0 = 0;   // 0x015accd0
+uint32_t gKeyB_15accd4 = 0;   // 0x015accd4
+uint32_t gKeyB_15accdc = 0;   // 0x015accdc
 extern uint32_t gKeyC_15acce0;   // 0x015acce0
-extern uint32_t gKeyC_15acce8;   // 0x015acce8
+uint32_t gKeyC_15acce8 = 0;   // 0x015acce8
 extern "C" void  __cdecl FUN_00e3abf0(void* pThis, const void* pKey);   // 0x00e3abf0 UpdateTransition
 extern "C" void  __cdecl IncPauseGate(void* pMgr, uint32_t gate);       // 0x00b32220
 extern "C" void  __cdecl DecPauseGate(void* pMgr, uint32_t gate);       // 0x00b32250
@@ -3014,11 +3011,9 @@ struct SixDwords {
 extern "C" int   __cdecl IsWorldLayoutFlagSet_s00e3_dca0(int flag);                             // 0x00685520
 struct Builder { void Init(int n, SixDwords v); };                                   // 0x00e3d9e0 __thiscall, ret 0x1c
 extern "C" void* __cdecl WStr_Ctor(void* pOut, const char16* pSrc);                  // 0x0041df50
-struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t n); };                      // 0x00a68fb0 __thiscall
 extern "C" void  __cdecl SpVector_DoInsertKey(KeyTriple* pos, KeyTriple* value);      // 0x004e3e10
 extern "C" void* __cdecl eastl_wstring_appendAssign(void* pStr, const char16* pSrc); // 0x005c3d90
 extern "C" const char16* __cdecl cString_GetText(void* pStr);                        // 0x006b55c0
-extern RandomLCG gRandomGlobal;                                                      // 0x01601760
 extern char16 gEmptyString16[];                                                      // 0x01667bac
 void KeyVec_s00e3_dca0::Clear() {
     SpVector_erase(mpBegin, mpEnd);
@@ -3152,12 +3147,12 @@ void __cdecl SetEditorState()
 }
 
 // @ 0x00e36ff0
-int64_t cSPUITimeline::GetTimelineTime(void* controller)
+int64_t SP::cSPUITimeline::GetTimelineTime(void* controller)
 {
     int64_t total = 0;
 
     if (controller != 0) {
-        int* cm = (int*)((cCameraManager*)controller)->ActiveControllerIndex();
+        int* cm = (int*)((::cCameraManager*)controller)->ActiveControllerIndex();
         if (cm != 0) {
             int nodeIdx = *(int*)(cm[3] + 8);
 
@@ -3257,7 +3252,7 @@ int64_t cSPUITimeline::GetTimelineTime(void* controller)
 }
 
 // @ 0x00e372b0
-void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
+void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
 {
     if (hi > 0xe8 || (hi == 0xe8 && lo > 0xd4a50fff)) {
         lo = 0xd4a50fff;
@@ -3296,7 +3291,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint32_t sid = 0x694179e;
                 if (A == 0) sid = 0x6941dc0;
                 else if (A == 1) sid = 0x55496321;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3320,7 +3315,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = C - B;
                 if (d == 0) sid = 0x6941dc1;
                 else if (d == 1) sid = 0x55496322;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3344,7 +3339,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = E - D;
                 if (d == 0) sid = 0x6941dc2;
                 else if (d == 1) sid = 0x55496323;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3367,7 +3362,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
                 uint64_t d = V - F;
                 if (d == 0) sid = 0x6941dc3;
                 else if (d == 1) sid = 0x55496324;
-                cString c(0x9a5acf10, sid, 0);
+                ::cString c(0x9a5acf10, sid, 0);
                 w2->SetText(c.GetText());
                 c.~cString();
             }
@@ -3376,7 +3371,7 @@ void cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
 }
 
 // @ 0x00e37750
-bool cSPUITimeline::FUN_00e37750()
+bool SP::cSPUITimeline::FUN_00e37750()
 {
     if (mn280 < gTimelineMaxTime)
         return true;
@@ -3385,7 +3380,7 @@ bool cSPUITimeline::FUN_00e37750()
 }
 
 // @ 0x00e37780
-int cSPUITimeline::FUN_00e37780(void* p)
+int SP::cSPUITimeline::FUN_00e37780(void* p)
 {
     int result = 0;
     if (p != 0 && TimelineKeyValid(*(int*)((char*)p + 0x68))) {
@@ -3407,7 +3402,7 @@ int cSPUITimeline::FUN_00e37780(void* p)
 }
 
 // @ 0x00e37840
-void cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, float d, float e, float f, float g, float h)
+void SP::cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, float d, float e, float f, float g, float h)
 {
     struct Style {
         float f0, f1;
@@ -3446,7 +3441,7 @@ void cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, flo
 }
 
 // @ 0x00e37910
-void cSPUITimeline::FUN_00e37910()
+void SP::cSPUITimeline::FUN_00e37910()
 {
     if (IWindow* w = mpWin3c)
         w->AddWinProc(this);
@@ -3459,7 +3454,7 @@ void cSPUITimeline::FUN_00e37910()
 }
 
 // @ 0x00e37970
-void cSPUITimeline::BeginCloseTimeline()
+void SP::cSPUITimeline::BeginCloseTimeline()
 {
     int v;
     if (IAudioSystem* at = SP_GetAudioSystemAT())
@@ -3531,7 +3526,7 @@ struct RectSrc_e37b40 {
 };
 
 // @ 0x00e37b40
-double cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
+double SP::cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
 {
     float f74 = n->m74.f;
     float f70 = n->mf70;
@@ -3544,7 +3539,7 @@ double cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
 }
 
 // @ 0x00e37be0
-void cSPUITimeline::FUN_00e37be0()
+void SP::cSPUITimeline::FUN_00e37be0()
 {
     IWindow* w3c = mpWin3c;
     float lx = 0.0f, lz = 0.0f;
@@ -3605,7 +3600,7 @@ void cSPUITimeline::FUN_00e37be0()
 }
 
 // @ 0x00e37d70
-double cSPUITimeline::FUN_00e37d70(float v)
+double SP::cSPUITimeline::FUN_00e37d70(float v)
 {
     float x = SseClamp(v, -1.0f, 1.0f);
     volatile float ret = x;
@@ -3619,7 +3614,7 @@ double cSPUITimeline::FUN_00e37d70(float v)
 }
 
 // @ 0x00e37e50
-TimelineNode* cSPUITimeline::FUN_00e37e50(int idx, int which)
+TimelineNode* SP::cSPUITimeline::FUN_00e37e50(int idx, int which)
 {
     int last = (int)(mpNodesEnd - mpNodesBegin) - 1;
     int index = ClampLoHi(idx, 0, last);
@@ -3632,7 +3627,7 @@ TimelineNode* cSPUITimeline::FUN_00e37e50(int idx, int which)
         cur = prev + step;
         int m = ClampLoHi(cur, 0, last);
         void* node = mpNodesBegin[m];
-        r = ((cCameraManager*)node)->ActiveControllerIndex();
+        r = ((::cCameraManager*)node)->ActiveControllerIndex();
     } while (r != 0 && prev != index + which);
 
     last = (int)(mpNodesEnd - mpNodesBegin) - 1;
@@ -3644,7 +3639,7 @@ TimelineNode* cSPUITimeline::FUN_00e37e50(int idx, int which)
 }
 
 // @ 0x00e37f30
-double cSPUITimeline::FUN_00e37f30(int idx)
+double SP::cSPUITimeline::FUN_00e37f30(int idx)
 {
     static float s_width = cSPUITimeline_GetScreenWidth();
     if (idx == mSelectedIdx)
@@ -4012,7 +4007,7 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
   str.ctor();
   u32 idx;
   do {
-    idx = G_RAND->RandomUint32Uniform(n);
+    idx = sMathRandom.RandomUint32Uniform(n);
   } while (idx == G_LAST_RANDOM);
   G_LAST_RANDOM = idx;
   str.Load(0x8c509d6cu, table[idx], 0);
@@ -5487,7 +5482,7 @@ void cBigEditorObject_s00e3_dca0::RandomKey(KeyTriple* out)
 
     for (;;) {
         count = (int)((char*)vec460.mpEnd - (char*)vec460.mpBegin) / 12;
-        uint32_t idx = gRandomGlobal.RandomUint32Uniform((uint32_t)count);
+        uint32_t idx = sMathRandom.RandomUint32Uniform((uint32_t)count);
 
         KeyTriple* e = vec460.mpBegin + idx;
         KeyTriple v;
@@ -6451,16 +6446,16 @@ void cSPUITimeline_s00e4_4200::Show(int show)
         return;
 
     if (show != mpLayout->IsVisible()) {
-        cSPUILayoutManager_s00e4_4200* mgr = SPUIHelpers_GetLayoutManager();
+        cSPUILayoutManager* mgr = SPUIHelpers_GetLayoutManager();
         if (show) {
             mgr->SetAllWorldsVisibility(false);
-            mgr->SetLayerVisible(0x8c509d6c, true);
-            mgr->SetLayerVisible(0x5b598f6, true);
-            mgr->SetLayerVisible(0x5b598f7, true);
+            mgr->SetWorldVisibility(0x8c509d6c, true);
+            mgr->SetWorldVisibility(0x5b598f6, true);
+            mgr->SetWorldVisibility(0x5b598f7, true);
         } else {
-            mgr->SetLayerVisible(0x8c509d6c, false);
-            mgr->SetLayerVisible(0x5b598f6, false);
-            mgr->SetLayerVisible(0x5b598f7, false);
+            mgr->SetWorldVisibility(0x8c509d6c, false);
+            mgr->SetWorldVisibility(0x5b598f6, false);
+            mgr->SetWorldVisibility(0x5b598f7, false);
             mgr->SetAllWorldsVisibility(true);
         }
     }

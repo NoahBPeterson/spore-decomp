@@ -20,7 +20,7 @@ extern "C" char gEmptyString16End[];                                // 0x01667ba
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
 extern "C" char gAllocatorTag[];                                    // 0x013ebb38 ("Simulator")
-extern "C" char gAllocatorFile[];                                   // 0x013f2150
+extern "C" char gAllocatorFile[] = "EASTL";                                   // 0x013f2150
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -46,7 +46,7 @@ __int64 __cdecl ParseInt64(const char* s, int, int);
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0
 void  __cdecl operator_delete__(void*) throw();                                     // 0x00f47380
 
-extern unsigned kTimeoutForever;                                    // 0x0143f214 (-1)
+unsigned kTimeoutForever = 0xffffffff;                                    // 0x0143f214 (-1)
 extern const int kSleepTime;                                        // 0x0143f218
 extern char gLogBuffer[];                                           // 0x0166a9d8
 extern char kIID_SockQI[];                                          // 0x0164c507

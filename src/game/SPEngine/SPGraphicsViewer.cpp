@@ -30,17 +30,17 @@ using SP::cSPEditorPhysicsWorld;
 using rw::graphics::Camera;
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_tanScaleA;                    // 0x0153c7a8
+float g_tanScaleA = 3.1415927f;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 static const float g_defaultLod = 10000.0f;                   // 0x0010000f
 extern void g_UpdateTransforms_body();       // 0x007c4940 body
 extern void* DefaultCameraInit_00761380();   // 0x00761380
-extern float g_identityMatrix[16];           // 0x01635fa0
+float g_identityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
 extern void* g_defaultZBufferRaster;         // 0x015d083c
 static const float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
-extern float g_aspectEps;                    // 0x0153c98c
-extern float g_defaultFov;                   // 0x01410350
+float g_aspectEps = 0.01f;                    // 0x0153c98c
+float g_defaultFov = 38.55f;                   // 0x01410350
 extern uint8_t g_forceAspect;                // 0x0153c988
 
 extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
@@ -499,8 +499,8 @@ float SP::cViewer::GetAspectRatio() const
 }
 
 // @ 0x007c40f0
-void FUN_007c40f0(void* a, void* b)
-{ (void)a; (void)b; }
+void SP::cViewer::GetTransform(cSPTransform*) const
+{}
 
 // @ 0x007c4180
 void FUN_007c4180(void* a, void* b, void* c)
@@ -515,20 +515,20 @@ void FUN_007c43e0(void* a)
 { (void)a; }
 
 // @ 0x007c4510
-void FUN_007c4510(void* a)
-{ (void)a; }
+bool SP::cViewer::GetWorldLineFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c46f0
-void FUN_007c46f0(void* a, void* b, void* c)
-{ (void)a; (void)b; (void)c; }
+bool SP::cViewer::GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c4730
-void FUN_007c4730(void* a)
-{ (void)a; }
+bool SP::cViewer::GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c4900
-void FUN_007c4900(void* a, void* b, void* c)
-{ (void)a; (void)b; (void)c; }
+bool SP::cViewer::GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const
+{ return false; }
 
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()

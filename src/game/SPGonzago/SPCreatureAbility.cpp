@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Spui/cUIHints.h"
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
 #include "SP/cSPCreatureBase.h"
@@ -196,9 +197,6 @@ struct Variant {
 struct cCitizen {
     void* GiveOrder(void* a, void* b, void* c);              // 0x00c275b0
 };
-struct cUIHints {
-    void FUN_0067c830(unsigned int id);                      // 0x0067c830
-};
 struct cAbilityEntry {
     char  _p000[0x08];
     int   mType;                                             // +0x08
@@ -257,7 +255,7 @@ char g_1654c10;                                              // 0x01654c10 game-
 extern char g_gameModeTribe;     // 0x01654c01
 extern char g_gameModeTribe2;    // 0x01654c02
 static const float g_kOne = 1.0f;       // 0x01485720
-extern const float g_kTen;       // 0x01473c70
+extern const float g_kTen = 10.0f;       // 0x01473c70
 struct ModeState {
     char     pad00[0x6c];
     unsigned mBits6C;                          // 0x6c
@@ -721,7 +719,7 @@ void __cdecl SP_UseAbility(cCreatureBase* self, int index)
             if (!(entry2->GetBound(1) > result))
                 break;
             if (SP_GetCurrentGameMode() == (void*)&g_1654c01)
-                ((cUIHints*)FUN_0067cac0())->FUN_0067c830(0xc30cd054);
+                ((cUIHints*)FUN_0067cac0())->TriggerHint(0xc30cd054);
             return;
         }
         if (entry2->mMode == 1)

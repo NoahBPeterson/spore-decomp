@@ -22,7 +22,7 @@ extern void* g_hkPredGskAgent3_processFunc;           // 0x010FF9E0
 
 // ---- items of slice s01102010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char hkSolverCheckKeycode(int);   // 0x010bfbe0
-extern char g_hkKeycodeOk;                   // 0x016e5ac0
+char g_hkKeycodeOk = 0;                   // 0x016e5ac0
 class hkBool_s0110_2010 { public:
     char m_b;
     hkBool_s0110_2010() {}

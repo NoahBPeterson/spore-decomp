@@ -32,4 +32,3 @@ extern "C" void __cdecl FUN_011f9560(void)
     } while ((unsigned int)(t1010) < (unsigned int)48);
     return;
 }
-

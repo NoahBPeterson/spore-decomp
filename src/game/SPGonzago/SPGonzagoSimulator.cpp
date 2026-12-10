@@ -12,7 +12,7 @@ static inline void** VT(void* o) { return *(void***)o; }
 // ---- items of slice s00b5b540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00b5b690(int);
 extern int* g_1686a18;   // vector begin
-extern int* g_1686a1c;   // vector end
+int* g_1686a1c = 0;   // vector end
 namespace SP {
 struct RefCountVBase
 {

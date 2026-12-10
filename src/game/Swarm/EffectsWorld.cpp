@@ -59,9 +59,9 @@ extern char gEmptyStringCap;                                                    
 extern int  gGmeRefCountVtbl;                                                   // 0x13ef094
 extern int  gWorldVtblA;                                                        // 0x1455fb8
 extern int  gWorldVtblB;                                                        // 0x1455fb4
-extern float gDescF4;                                                           // 0x1676b2c
-extern float gDescF8;                                                           // 0x1676b30
-extern float gDescFC;                                                           // 0x1676b34
+float gDescF4 = 0.0f;                                                           // 0x1676b2c
+float gDescF8 = 0.0f;                                                           // 0x1676b30
+float gDescFC = 0.0f;                                                           // 0x1676b34
 extern Matrix33Template<float, 0> gDescM33;                                     // 0x1676bd8
 extern RandomLinearCongruential g_sRandom;                                      // 0x016778dc
 

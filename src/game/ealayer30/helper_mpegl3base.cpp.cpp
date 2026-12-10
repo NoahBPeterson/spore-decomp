@@ -172,7 +172,7 @@ void Imdct12X1Local(float* in, float* out)
 // ---- items of slice s01145d10 end
 
 // ---- items of slice s0116c750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float       isRatioTable[16];    // 0x014da6d8  tan(is_pos * PI / 12)
+extern "C" float isRatioTable[16] = { 0.0f, 0.2679492f, 0.57735026f, 1.0f, 1.7320508f, 3.732051f, 1e+11f, -3.732051f, -1.7320508f, -1.0f, -0.57735026f, -0.2679492f, 0.0f, 0.2679492f, 0.57735026f, 1.0f };    // 0x014da6d8  tan(is_pos * PI / 12)
 extern "C" float       ioPowTable[2][32];   // 0x014da718  io^n, io = 2^-0.25 / 2^-0.5
 extern void III_ms_stereo(float* xr);       // 0x0116c600 (static, EAX = xr, in the original)
 typedef unsigned char  u8;
@@ -261,9 +261,9 @@ public:
 // ---- items of slice s011666d0 end
 
 // ---- items of slice s011675c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   g_compactBlocks;                                      // 0x016f1734  packed-layout switch
+extern "C" int g_compactBlocks = 0;                                      // 0x016f1734  packed-layout switch
 extern "C" const unsigned short g_sizeTable[];                         // 0x014d76e8  u16 per-index sizes
-extern "C" const short          g_spanTable[];                         // 0x014d7608  s16 per-block spans
+extern "C" const short g_spanTable[112] = { 4622, 8218, 4650, 2054, 3082, 4622, 8216, 3116, 2054, 3082, 4622, 7704, 4648, 0, 0, 18048, 0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 0, 0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 0, 0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0, 0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256, 0, 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0, 0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0 };                         // 0x014d7608  s16 per-block spans
 #ifndef HEIGHTCODEC_H
 #endif
 struct Cell { float f[8]; };
@@ -463,9 +463,9 @@ float g[0x40];   // 0x016f1740
 // ---- items of slice s01169f50 end
 
 // ---- items of slice s0116dd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_antialiasCs_14da818[8];              // 0x014da818
-extern "C" const float g_antialiasCa_14da838[8];              // 0x014da838
-extern "C" const float g_antialiasCaPos_14cba4c[8];           // 0x014cba4c
+extern "C" const float g_antialiasCs_14da818[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };              // 0x014da818
+extern "C" const float g_antialiasCa_14da838[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };              // 0x014da838
+extern "C" const float g_antialiasCaPos_14cba4c[8] = { 0.0036999746f, 0.014198569f, 0.040965583f, 0.09457419f, 0.1819132f, 0.31337744f, 0.47173196f, 0.51449573f };           // 0x014cba4c
 struct SFBandIndex_s0116dd70 {
     short l[23];      // +0x00
     u8    s[14];      // +0x2e

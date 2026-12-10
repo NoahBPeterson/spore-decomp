@@ -460,7 +460,7 @@ void hkBeginConstraints(const hkConstraintQueryIn_s0109_8e50& in, void* out, int
 
 // ---- items of slice s0109c3b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // kernel32, IAT 0x013cc2dc
-extern float g_14a1f98;              // 0x014a1f98
+float g_14a1f98 = 3.40282e+38f;              // 0x014a1f98
 extern "C" void* __cdecl memcpy(void* dst, const void* src, uint size);
 void* FUN_010fc180(void* a, void* b, void* c);        // 0x010fc180
 struct CritSec {                                       // hkCriticalSection, __thiscall (this = the CS)

@@ -33,7 +33,7 @@ struct Quad16 { uint32_t w[4]; };
 
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern wchar_t gEmptyWStr[2];           // 0x01667bac
-extern const wchar_t kWhitespaceChars[]; // 0x0142ef80 (L" \r\n\t")
+extern const wchar_t kWhitespaceChars[] = L" \r\n\t"; // 0x0142ef80 (L" \r\n\t")
 void operator delete(void* p) throw();
 inline void operator delete(void*, void*) throw() {}
 void operator_delete__(void*);            // 0x00f47380

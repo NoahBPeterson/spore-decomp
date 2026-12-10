@@ -309,4 +309,3 @@ extern "C" void __fastcall FUN_00cdbb10(char* self, int edx_unused)
     }
     return;
 }
-

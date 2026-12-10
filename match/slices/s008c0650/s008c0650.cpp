@@ -62,4 +62,3 @@ extern "C" void __cdecl il2c_caller_008c0650(int t1000, int t1008)
 {
     FUN_008c0650(t1000, t1008);
 }
-

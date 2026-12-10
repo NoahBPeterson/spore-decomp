@@ -19,6 +19,8 @@ extern "C" char g_13f6b3c[];
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPLivingUniverse; }
+namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -321,8 +323,8 @@ extern uint32_t gNestModelName;          // 0x015a88a8
 extern "C" void FUN_00e8ef10();
 extern "C" void FUN_00c90460();
 extern void* gPropertyManager;      // 0x0158128c
-extern const float kOrnamentMinScale;   // 0x01473c70
-extern const float kOrnamentMaxScale;   // 0x013eecd8
+extern const float kOrnamentMinScale = 10.0f;   // 0x01473c70
+extern const float kOrnamentMaxScale = 20.0f;   // 0x013eecd8
 typedef unsigned char      u8;
 typedef unsigned int       u32;
 #define VS(o, off)              (*(void**)(*(char**)(o) + (off)))
@@ -460,7 +462,7 @@ public:
     cInteractableObjectView* MakeView(void* gameData);   // 0x00e8fe80
     void Update(void* a, void* b);                // 0x00e8ff10
 };
-extern u32 gOrnamentKeyCounter;     // 0x016c53a0
+u32 gOrnamentKeyCounter = 0;     // 0x016c53a0
 float GetPropertyFloat(void* mgr, u32 key, float def);
 bool ResourceMan_NotEqual(void* key, void* handle);
 struct cSPUIMeter_e8f0 {
@@ -526,12 +528,11 @@ struct cSPUIMeter_e8ff {};   // vtbl slot 0 = AddRef, slot 1 = Release
 int                GetCurrentGameMode();               // 0x00b5b800
 cPlanetModel_s00e8_ffa0*      PlanetModel();                      // 0x00b3d350
 cGameNounManager_s00e8_ffa0*  NounManager();                      // 0x00b3d300
-void*              GetUniverseGlobal();                // 0x00b3d460
 char*              GetActivePlanet();                  // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
 float*             Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
 bool               Vector3_NotEqual(const Vec3* a, const Vec3* b);   // 0x0041dd30
-extern const u32   kGeyserEffectIds[];                 // 0x014868b0
+extern const u32 kGeyserEffectIds[33] = { 0x16dd36c4, 0x16dd36c5, 0x16dd36c6, 0x16dd36c7, 0x16dd36c0, 0x16dd36c1, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x6f5f7265, 0x6e616563, 0x7061635f, 0x5f646570, 0x6e6f6369, 0, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x635f7265, 0x65707061, 0x63695f64, 28271, 0x20100, 513, 0x10002, 0x20100, 0x10002, 513, 0x7f7fffff };                 // 0x014868b0
 namespace SP {
 class cMineralView_s00e8_ffa0 {
 public:
@@ -570,7 +571,7 @@ static inline void AssignMeter(cSPUIMeter_e8ff*& dst, cSPUIMeter_e8ff* src)
 }
 static __forceinline void MakeColor(Vec3* out)
 {
-    GetUniverseGlobal();
+    SP::LivingUniverse();
     u32 c = *(u32*)(GetActivePlanet() + 0x1c4);
     out->x = (float)(int)(u8)(c >> 16) * 0.003921569f;
     out->y = (float)(int)(u8)(c >> 8) * 0.003921569f;

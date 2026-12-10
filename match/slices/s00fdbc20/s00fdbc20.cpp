@@ -184,4 +184,3 @@ extern "C" void __fastcall FUN_00fdbc20(char* self, int edx_unused)
     *(int*)((char*)(t1083) + 80) &= (int)(-17);
     return;
 }
-

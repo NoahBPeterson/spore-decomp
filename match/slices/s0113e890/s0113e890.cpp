@@ -56,4 +56,3 @@ extern "C" int __cdecl FUN_0113e890(int a4)
     t1025 = (int)(*(int*)((char*)((int)(a4)) + 8));
     return (int)(t1025);
 }
-

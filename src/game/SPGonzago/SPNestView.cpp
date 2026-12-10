@@ -466,7 +466,7 @@ extern uint8_t gGameModePlanet;          // 0x01654c01
 extern uint32_t* gEffectParamA;          // 0x015d96fc table of 12-byte entries
 extern uint32_t* gEffectParamB;          // 0x015d99fc
 extern uint32_t* gEffectParamC;          // 0x015d97fc
-extern float g_16c5370[3];               // 0x016c5370 default position
+float g_16c5370[3];               // 0x016c5370 default position
 extern const Matrix3_s00e8_e420 g_16c534c;   // 0x016c534c identity
 // ---- items of slice s00e8e0d0 end
 

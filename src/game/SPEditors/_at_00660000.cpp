@@ -75,8 +75,8 @@ struct VecAutoRef {
 
 // ---- items of slice s00669f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_ids24[24];
-extern int* g_vecBegin15fb19c;
-extern int* g_vecEnd15fb1a0;
+int* g_vecBegin15fb19c = 0;
+int* g_vecEnd15fb1a0 = 0;
 struct VObj { void** vt; };
 struct CItem { char pad[0xc]; int* p; };
 typedef int  (__thiscall *FnRetInt)(void*);
@@ -154,14 +154,14 @@ struct CmpA680 {
 // ---- items of slice s00669f50 end
 
 // ---- items of slice s0066afd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* gVecEnd;     // 0x015fb124
-extern void* gVecCap;     // 0x015fb128
-extern void* gVecObj;     // 0x015fb120
+void* gVecEnd = 0;     // 0x015fb124
+void* gVecCap = 0;     // 0x015fb128
+void* gVecObj = 0;     // 0x015fb120
 extern void* gTreeHead;    // 0x01527b90
 extern void* gTreeHead2;   // 0x01527b94
-extern void* gTreeRoot;    // 0x01527b98
-extern uint8_t gB9c;       // 0x01527b9c
-extern uint32_t gBA0;      // 0x01527ba0
+void* gTreeRoot = 0;    // 0x01527b98
+uint8_t gB9c = 0;       // 0x01527b9c
+uint32_t gBA0 = 0;      // 0x01527ba0
 typedef int   (__thiscall *FnIntV)(void*);
 #define VT(p) (*(void***)(p))
 struct RefObj {

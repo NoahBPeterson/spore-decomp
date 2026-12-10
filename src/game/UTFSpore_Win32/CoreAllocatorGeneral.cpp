@@ -18,22 +18,22 @@ void* gpCoreAllocator;
 }
 namespace EA {
 namespace Trace {
-extern void* g_0154df84;
+void* g_0154df84 = 0;
 }
 }
 namespace EA {
 namespace Trace {
-extern char  g_0154df88;
+char g_0154df88 = 0;
 }
 }
 namespace EA {
 namespace Trace {
-extern void* g_0154df8c;
+void* g_0154df8c = 0;
 }
 }
 namespace EA {
 namespace Trace {
-extern void* g_0154df90;
+void* g_0154df90 = 0;
 }
 }
 namespace EA {

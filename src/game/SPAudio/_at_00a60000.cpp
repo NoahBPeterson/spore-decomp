@@ -723,14 +723,14 @@ struct AllocFace { void* DestroyHelper(unsigned size, void* a1, void* a2, void* 
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern uint32_t gAssetMagic;       // 0x015544a8
+uint32_t gAssetMagic = 0x44504145;       // 0x015544a8
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern uint32_t gFieldKind_s00a6_3dd0;        // 0x015544ac
+uint32_t gFieldKind_s00a6_3dd0 = 0x302e3120;        // 0x015544ac
 }
 }
 }

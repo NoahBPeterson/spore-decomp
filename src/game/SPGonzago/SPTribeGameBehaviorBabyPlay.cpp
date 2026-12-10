@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "SP/cInteractionAgent.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
@@ -398,11 +399,10 @@ public:
 
 cAgentOrderManager* AgentOrderManager();                 // 0x00bc9b00
 
-class cSPUIEventLog {
-public:
-    void PostFeedbackEvent(int a, int b, int c, int d, int e, int f);  // 0x00dd8640
-};
-cSPUIEventLog* EventLog();                               // 0x00b3d3e0
+namespace SP {
+SP::cSPUIEventLog* EventLog();                               // 0x00b3d3e0
+}
+using SP::EventLog;
 
 // ---------------------------------------------------------------------------
 // behaviour state objects (sixth stack argument of the behaviour callbacks)

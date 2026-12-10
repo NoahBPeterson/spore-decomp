@@ -38,7 +38,7 @@ extern "C" void SmartSlotAttach(void*);                            // 0x005766e0
 using SP::cObjectDatabase;
 
 // ---- items of slice s0069d090 begin
-extern char kName_PointerPtr[];                              // 0x1403974
+char kName_PointerPtr[] = "App/PropertyList/Variant/PointerPtr";                              // 0x1403974
 typedef void* VP;
 struct SerializedVariant {
     void* mPtr;             // +0

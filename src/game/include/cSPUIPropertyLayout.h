@@ -104,7 +104,9 @@ class cSPUIPropertyLayout : public EA::UTFWin::IWinProc /* +0x0 */, public EA::R
   float mAutoUpdateIntervalSeconds;                            // 0x04c (dev 0x03c) relaid
   EA::Stopwatch mStopwatch;                                    // 0x050 (dev 0x040) relaid
   float mTimeSinceLastUpdate;                                  // 0x068 (dev 0x058) relaid
-  unsigned char mOffset[0x8] /* EA::Point2DT<float>: no hand template for EA::Point2DT */; // 0x06c (dev 0x05c) relaid
+  float mOffsetX;                                              // 0x06c (dev 0x05c) relaid
+  float mOffsetY;                                              // 0x070 (dev 0x060) relaid
+  bool mbFlag;                                                 // 0x074 (retail only)
 };
 #pragma pack(pop)
 // sizeof(cSPUIPropertyLayout) expected 0x78 (unverified)

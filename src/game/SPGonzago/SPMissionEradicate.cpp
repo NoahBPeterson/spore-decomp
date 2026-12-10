@@ -12,6 +12,8 @@ extern "C" wchar_t g_13f01bc[];
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPollinator.h"
 #include "SP/cSPMission.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4bc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -288,7 +290,6 @@ struct cPollinator {
 // ---- items of slice s00c4ef00 end
 
 // ---- items of slice s00c4fe60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();                        // SP_NounManager
 extern "C" void* __cdecl FUN_00b3d3e0();                        // SP::EventLog getter
 extern "C" void  __cdecl FUN_00aca360(void* p);
 extern "C" int   __cdecl FUN_00c03180(void* p);
@@ -1194,7 +1195,7 @@ struct Herd {
 // @ 0x00c504a0
 void cSPMissionEradicate_s00c4_ef00::DestroyHerds()
 {
-    FUN_00b3d300();
+    SP::NounManager();
     int eff;
     if (mp180) {
         Key key = {0, 0, 0};
@@ -1251,7 +1252,7 @@ void __fastcall FUN_00c50600(void* ecx_this, void* edx)
     Mob* self = (Mob*)ecx_this;
     int owner = ld32(ecx_this, 0x1f0);
     if (owner == 0x1e8763) {
-        void* mgr = FUN_00b3d300();
+        void* mgr = SP::NounManager();
         void* vec = (void*)FUN_00b21340(mgr, (void*)0xcd7d10, (void*)0xd3d420,
                                         (void*)0xacdff0, (void*)0xb1e500, (void*)0x18c43e8);
         int cnt = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);

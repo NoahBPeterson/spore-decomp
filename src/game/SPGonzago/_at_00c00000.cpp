@@ -85,8 +85,8 @@ struct CreatureBase {
 extern void* g_16c7aa4;
 extern float gF_150c8d0, gF_150c8d4, gF_150c8cc_, gF_1582df0, gF_15d992c, gF_15d9930;
 extern "C" char g_1654c10[];
-extern void* g_168d828;                                 // cached reflection object
-extern unsigned g_168d82c;                              // its init guard
+void* g_168d828 = 0;                                 // cached reflection object
+unsigned g_168d82c = 0;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
@@ -175,8 +175,8 @@ void  __cdecl FUN_013c34a0();                           // 0x13c34a0 (atexit fn)
 // ---- items of slice s00c045a0 end
 
 // ---- items of slice s00c053b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gF_1582ea0;   // 0x01582ea0  1.5f
-extern float gF_1582ea4;   // 0x01582ea4  3.0f
+float gF_1582ea0 = 1.5f;   // 0x01582ea0  1.5f
+float gF_1582ea4 = 3.0f;   // 0x01582ea4  3.0f
 extern float gF_1582ea8;   // 0x01582ea8  3.0f
 extern float gF_1582ecc;   // 0x01582ecc  10.0f
 extern float gF_1582ed0;   // 0x01582ed0  10.0f
@@ -185,16 +185,16 @@ extern float gF_1582f50;   // 0x01582f50  1.0f
 extern float gF_150c888;   // 0x0150c888  0.25f
 extern float gF_1485378;   // 0x01485378  0.0f
 extern float gF_1471064;   // 0x01471064  0.5f
-extern float gF_15716c0;   // 0x015716c0  0.1f
-extern float gF_15716b8;   // 0x015716b8  0.75f
-extern float gF_15716bc;   // 0x015716bc  10.0f
+float gF_15716c0 = 0.1f;   // 0x015716c0  0.1f
+float gF_15716b8 = 0.75f;   // 0x015716b8  0.75f
+float gF_15716bc = 10.0f;   // 0x015716bc  10.0f
 extern float gF_1485720;   // 0x01485720  1.0f
-extern float gF_168d830;   // 0x0168d830  1.0471976f (pi/3, computed once)
+float gF_168d830 = 0.0f;   // 0x0168d830  1.0471976f (pi/3, computed once)
 uint32_t sPiOver3InitGuard; // 0x0168d834  computed-once guard
 extern char   g_169e37f;   // 0x0169e37f  flag byte
-extern float gF_169e388;   // 0x0169e388
+float gF_169e388 = 0.0f;   // 0x0169e388
 extern float gF_169e38c;   // 0x0169e38c
-extern float gF_169e390;   // 0x0169e390
+float gF_169e390 = 0.0f;   // 0x0169e390
 void* sLocomotionStrategyTemplate;    // 0x0168d838  cLocomotionStrategy template cache
 extern "C" char g_13ec458[]; // 0x013ec458 EA::RefCountVTemplate<int> vftable
 extern "C" char g_1469e38[]; // 0x01469e38 cLocomotionStrategy_Template vftable (+0x0)

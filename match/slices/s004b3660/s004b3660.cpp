@@ -51,4 +51,3 @@ bool D_004b3660::FUN_004b3660(int a4, int a8)
     }
     return (bool)((unsigned char)0);
 }
-

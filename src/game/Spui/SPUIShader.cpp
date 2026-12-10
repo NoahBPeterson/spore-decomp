@@ -52,17 +52,17 @@ struct KeyVec;
 extern int* sLayerRCs;                 // 0x154744c : pointer to layer reference counts
 extern AppProps* g_appProps;           // 0x15fd918
 extern char g_layerFlag0d;             // 0x164e90d
-extern LayerFrame* g_layerPool;        // 0x164e910
-extern uint8_t g_bRender3D;            // 0x164e90c
+LayerFrame* g_layerPool = 0;        // 0x164e910
+uint8_t g_bRender3D = 0;            // 0x164e90c
 extern uint8_t g_bShaderInited;        // 0x164e90d
 extern SPUIShader2D* g_pShader2D;      // 0x164e910
-extern cSPUIShaderProxy* g_pShaderProxy; // 0x164ea4c
+cSPUIShaderProxy* g_pShaderProxy = 0; // 0x164ea4c
 extern FixedAllocatorBase* g_pAllocCore; // 0x15474a4
 extern void* g_pField154724c;          // 0x154724c
 struct ViewerObj {
     void Cleanup();                             // 0x7c3c10
 };
-extern ViewerObj* g_pField164e8fc;              // 0x164e8fc
+ViewerObj* g_pField164e8fc = 0;              // 0x164e8fc
 extern int g_rectGlobal[4];            // 0x164e8fc
 extern SPUID3DDevice* g_d3dDevice;     // 0x16f89d0
 extern char g_ctrlBlob;                // 0xc2e4e0 (SetSerializer tag)

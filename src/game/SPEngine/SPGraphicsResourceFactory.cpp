@@ -90,17 +90,17 @@ extern "C" char g_140dfe0[];
 static const float g_14853e0 = 4.0f;
 
 static const float g_one_01485720 = 1.0f;                // 0x01485720
-extern unsigned char g_flags1630180;        // 0x01630180
+unsigned char g_flags1630180 = 0;        // 0x01630180
 extern void* g_sAppProperties;              // 0x015fd918
-extern void* g_arena16303f0;                // 0x016303f0
-extern void* g_arena16303f4;                // 0x016303f4
-extern int g_word160077c;                   // 0x0160077c
+void* g_arena16303f0 = 0;                // 0x016303f0
+void* g_arena16303f4 = 0;                // 0x016303f4
+int g_word160077c = 0;                   // 0x0160077c
 extern const char kZeroPadding[0x20] = {};   // 0x0140e00c
 extern void* g_dev16f89d0;                  // 0x016f89d0
-extern void* g_texStageRaster0;             // 0x016303f8
-extern void* g_texStageRaster1;             // 0x016303fc
-extern uint32_t g_texStageCreate[3];        // 0x016304d4
-extern uint32_t g_texStageRasterType[3];    // 0x016304c8
+void* g_texStageRaster0 = 0;             // 0x016303f8
+void* g_texStageRaster1 = 0;             // 0x016303fc
+uint32_t g_texStageCreate[3];        // 0x016304d4
+uint32_t g_texStageRasterType[3];    // 0x016304c8
 extern char kRasterRecordTypes[];           // 0x0140e000
 static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x13ebb38
 extern char g_allocFile_s0076_5f80[];

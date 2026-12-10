@@ -8,4 +8,3 @@ extern "C" bool __cdecl FUN_0086a9b0(int a4, int a8)
     t1002 = (int)FUN_0086a8c0((unsigned int)((int)(a4)), (unsigned int)((int)0), (unsigned int)((int)(a8)));
     return (int)(t1002) == (int)((int)0);
 }
-

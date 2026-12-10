@@ -144,14 +144,14 @@ struct t_rtext {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_rtext*        rtext_entered;       // 0x16754ec
+t_rtext* rtext_entered = 0;       // 0x16754ec
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_glist*        gpEditingCanvas;     // 0x1675470
+t_glist* gpEditingCanvas = 0;     // 0x1675470
 }
 }
 }

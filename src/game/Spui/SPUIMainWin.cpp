@@ -41,13 +41,13 @@ using SP::cDirectPropertyList;
 
 // Globals and vtables relocated from retail
 extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
-extern "C" float sMouseXScale;                                              // 0x015451e8
-extern "C" float sMouseYScale;                                              // 0x015451ec
+extern "C" float sMouseXScale = 1.0f;                                              // 0x015451e8
+extern "C" float sMouseYScale = 1.0f;                                              // 0x015451ec
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
 extern uint32_t sMessageIdPause;                                            // 0x01545188
-extern uint32_t sShowPauseScreenFlag;                                       // 0x01545198
+uint32_t sShowPauseScreenFlag = 1;                                       // 0x01545198
 extern uint32_t sCaptureUICheatId;                                          // 0x0154519c
-extern uint8_t sIsZhCnLocale;                                               // 0x0164d211
+uint8_t sIsZhCnLocale = 0;                                               // 0x0164d211
 
 extern char sVtblIHandler[];                                                // 0x013eb394
 extern char sVtblRefCountVTemplate[];                                       // 0x013ec458
@@ -455,7 +455,7 @@ struct TextSystemGlobals {
     void* mSlot0c;
     TextStyleManager* mpStyleManager;                                       // +0x10
 };
-extern TextSystemGlobals* sTextSystem;                                      // 0x0164d348
+TextSystemGlobals* sTextSystem = 0;                                      // 0x0164d348
 
 namespace EA {
 namespace Text {

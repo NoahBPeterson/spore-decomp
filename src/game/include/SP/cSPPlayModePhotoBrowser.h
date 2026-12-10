@@ -67,6 +67,8 @@ class cSPPlayModePhotoBrowser : public EA::Messaging::IHandler /* +0x0 */ {
   void Init(SP::cSPPlayModeUI *);                                        // 0x006339e0
   void ShowThumbnailAsync(EA::ResourceMan::Key &, unsigned int, unsigned int, EA::UTFWin::IWindow *, bool); // 0x00633ac0
   void ShowImageThumbnail();                                             // 0x00633cc0
+  void UpdatePageButtons(int);                                           // 0x00630580
+  bool AnyWriteJobActive();                                              // 0x006304e0
   void Update(unsigned int);                                             // dev only
   bool IsSendPhotoWinVisible();                                          // dev only
   void SavePhoto(unsigned int, wchar_t *);                               // dev only

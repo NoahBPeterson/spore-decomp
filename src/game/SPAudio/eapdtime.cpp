@@ -124,11 +124,11 @@ extern int      gOutletCount;     // 0x0167545c
 extern t_symbol gSymbolSymbol;    // 0x01675894
 extern t_symbol gBangSymbol;      // 0x016758b4
 extern t_symbol gFloatSymbol;     // 0x016758c4
-extern t_class* spTimerClass;     // 0x016757f0
-extern t_class* spMetroClass;     // 0x016757f4
-extern t_class* spLineClass;      // 0x016757f8
-extern t_class* spPipeClass;      // 0x016757fc
-extern t_class* spDelayClass;     // 0x01675800
+t_class* spTimerClass = 0;     // 0x016757f0
+t_class* spMetroClass = 0;     // 0x016757f4
+t_class* spLineClass = 0;      // 0x016757f8
+t_class* spPipeClass = 0;      // 0x016757fc
+t_class* spDelayClass = 0;     // 0x01675800
 
 t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
 t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,

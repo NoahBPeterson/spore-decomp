@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ca2370  1316  cVehicle navigation candidate search (large): stub only; 3 vs 1316 B - nested float candidate loops, virtual ray probes and a recursive call to 0x00ca2210 are not reconstructed
-00ca2ae0  928  SP::cVehicle::CreateDefaultTool: stub only; 1 vs 928 B - virtual +0x2c/+0x8 calls, GetCurrentGameMode / eastl::vector::erase / cSPToolManager::CreateToolFromToolID and the tool-id tables are not reconstructed

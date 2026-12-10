@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_004c0000.cpp  ?GetSceneObject@cSPEditorSkinManager_s004c_38e0@SP@@QAEPAXI@Z  004c45d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004c0000.cpp  ?GetModel@cSPEditorSkinManager@SP@@QAEPAUcMWModel@2@W4eSkinIdentifier@12@@Z  004c45d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?Update5200@Ed@@QAE_NPAUSkinDesc@@@Z  004c5200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?Get5910@Ed@@QAEXPAPAUTex@@0@Z  004c5910  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?Diag5980@Ed@@QAEXPB_W0@Z  004c5980  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -10,7 +10,7 @@
 ../src/game/SPBake/_at_004c0000.cpp  ??0fixed_hash_map@eastl@@QAE@ABU?$hash_s004c_d1b0@I@1@ABU?$equal_to_s004c_d1b0@I@1@@Z  004cd1b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c69b0@@YAPAUElem@@PAU1@00@Z  004c69b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6520@@YAPAUElem@@PAU1@00@Z  004c6520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?GetSkin@cSPEditorSkinManager_s004c_4650@SP@@QAEPAXI@Z  004c49e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004c0000.cpp  ?GetSkinPart@cSPEditorSkinManager@SP@@QAEPAVcSPEditorSkinPart@2@W4eSkinIdentifier@12@@Z  004c49e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?SetDefaultMaterial@cSPEditorSkinManager_s004c_4650@SP@@QAEXI@Z  004c4f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6a70@@YAPAUElem@@PAU1@00@Z  004c6a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6b30@@YAPAHPAHPAX11@Z  004c6b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

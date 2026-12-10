@@ -70,6 +70,16 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
 #include <stdlib.h>
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cBundleManager; }
+namespace SP { ::SP::cBundleManager* BundleManager(); }  // 0x00b3d2b0
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using SP::cVarListSerializer;
 
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -112,16 +122,12 @@ extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
 uint32_t __cdecl FUN_01021090();                     // 0x01021090 (GetPlayerEmpireID)
-void*   __cdecl FUN_0067dcc0();                      // 0x0067dcc0 (MessageServer)
 uint32_t __cdecl FUN_00b3d2a0();                     // 0x00b3d2a0 (StarManager)
-uint32_t __cdecl FUN_00b3d2b0();                     // 0x00b3d2b0
-uint32_t __cdecl FUN_00b3d300();                     // 0x00b3d300 (NounManager)
 uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
 uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
-void*    __cdecl FUN_0067ddd0();                      // 0x0067ddd0 (EffectsManagerPtr)
 void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
 class cEmpire {
 public:
@@ -352,7 +358,7 @@ typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
 extern u32*        g_pBucketArr;   // 0x0152d6a0
-extern u32         g_nBuckets;     // 0x0152d6a4
+u32 g_nBuckets = 1;     // 0x0152d6a4
 struct WStr {
   u32* mBegin;   // +0x00
   u32* mEnd;     // +0x04
@@ -462,7 +468,6 @@ u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
 void*  __cdecl FUN_00bc97f0(u32 a, u32 b, u32 c, u32 d);   // 0x00bc97f0
-void*  __cdecl FUN_00b3d240();                 // 0x00b3d240
 void   __cdecl FUN_00cd7d10();
 void   __cdecl FUN_00d3d420();
 void   __cdecl FUN_00ace0f0();
@@ -490,13 +495,13 @@ struct EffectC {
 // ---- items of slice s00c368c0 end
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gF_13ec488;   // 0x013ec488  0.5f
+float gF_13ec488 = -0.5f;   // 0x013ec488  0.5f
 static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float gF_13eb1bc;   // 0x013eb1bc  -1.0f
-extern void* g_168e568;    // 0x0168e568
-extern int   g_168e56c;    // 0x0168e56c
-extern int   g_168e570;    // 0x0168e570
-extern int   g_168e57c;    // 0x0168e57c  (dword guard, tested as byte)
+void* g_168e568 = 0;    // 0x0168e568
+int g_168e56c = 0;    // 0x0168e56c
+int g_168e570 = 0;    // 0x0168e570
+int g_168e57c = 0;    // 0x0168e57c  (dword guard, tested as byte)
 struct FnB184c0 { void __thiscall f(); };                      // 0x00b184c0 cGameData::~cGameData
 struct FnB18420 { int __thiscall f(void* pData); };            // 0x00b18420 cGameData::WriteAsText
 struct FnA05270 { void __thiscall f(); };                      // 0x00a05270 cAnimatingCreature::Release
@@ -765,7 +770,7 @@ bool cEmpire::Remove(void* planet)
         typedef uint32_t (__cdecl* FnSM)(uint32_t, uint32_t);
         uint32_t sm = ((FnSM)FUN_00b3d2a0)(mEmpireId, 0);
         FUN_00baf630(sm);
-        MsgSrv* ms = (MsgSrv*)FUN_0067dcc0();
+        MsgSrv* ms = (MsgSrv*)SP::MessageServer();
         ms->Emit4(0x43f2586, 0, 0, 0);
     }
 
@@ -777,7 +782,7 @@ bool cEmpire::Remove(void* planet)
         {
             if (mAlliesBegin[k] == pid)
             {
-                MsgSrv* ms = (MsgSrv*)FUN_0067dcc0();
+                MsgSrv* ms = (MsgSrv*)SP::MessageServer();
                 ms->Emit4(0x43f2585, 0, 0, 0);
                 break;
             }
@@ -797,7 +802,7 @@ bool cEmpire::Remove(void* planet)
 void FF359A0::Setup(void* star, uint8_t flag)
 {
     *(void**)((char*)this + 0x84) = star;
-    NounMgr* nm = (NounMgr*)FUN_00b3d300();
+    NounMgr* nm = (NounMgr*)SP::NounManager();
 
     void* picked = 0;
     if (flag)
@@ -1058,19 +1063,19 @@ bool FF36030::Test()
         return false;
 
     void* p2 = *(void**)((char*)this + 0xf4);
-    if (p2 == (void*)(uint32_t)((C0AC79D0*)FUN_00b3d2b0())->Get())
+    if (p2 == (void*)(uint32_t)((C0AC79D0*)SP::BundleManager())->Get())
         return true;
 
     void* owned = *(void**)((char*)p + 0x18);
     typedef void* (__thiscall* FnC)(void*, uint32_t);
     void* t = owned ? ((FnC)(*(void***)owned)[3])(owned, 0xee9b2232) : 0;
-    void* u = (void*)(uint32_t)((C0B25C30*)FUN_00b3d300())->Get();
+    void* u = (void*)(uint32_t)((C0B25C30*)SP::NounManager())->Get();
     if (t != 0 && u != 0)
         return t == u;
 
     void* owned2 = *(void**)((char*)p + 0x18);
     void* g = (void*)(uint32_t)FUN_00ac8730(owned2);
-    void* h = (void*)(uint32_t)((C0BFC5F0*)FUN_00b3d300())->Get();
+    void* h = (void*)(uint32_t)((C0BFC5F0*)SP::NounManager())->Get();
     if (g != 0 && h != 0)
         return g == h;
     return false;
@@ -1120,7 +1125,7 @@ void FF360F0::Push()
 void FUN_00c36300(void* self)
 {
     void* held = 0;
-    EffMgr* em = (EffMgr*)FUN_0067ddd0();
+    EffMgr* em = (EffMgr*)SP::EffectsManager();
     if (held)
     {
         void* p = held;
@@ -1379,7 +1384,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
     if (slow) {
       float r2 = radius * radius;
       u32 found = 0;
-      NounMgr* nm = (NounMgr*)FUN_00b3d300();
+      NounMgr* nm = (NounMgr*)SP::NounManager();
       GDVec* vec = nm->GetGameDataVector((void*)&FUN_00cd7d10, (void*)&FUN_00d3d420,
                                          (void*)&FUN_00ace0f0, (void*)&FUN_00b1e500,
                                          (void*)&g_b168df34);
@@ -1404,7 +1409,7 @@ void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
       PtrVec vec;
       vec.mBegin = buf;
       vec.mEnd = buf;
-      void** mgr = (void**)FUN_00b3d240();
+      void** mgr = (void**)SP::GameViewManager();
       void* h = ((TFmix)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco, radius, &vec,
                                                              0, (void*)&FUN_00c36870, (void*)obj);
       ((TFv1)((void**)*mgr)[0x48 / 4])(mgr, (u32)h);

@@ -230,4 +230,3 @@ extern "C" int __stdcall FUN_00ff9100(int a4, int a8)
     }
     return (int)(((int)((int)0)));
 }
-

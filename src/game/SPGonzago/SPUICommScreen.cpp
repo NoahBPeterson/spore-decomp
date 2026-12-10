@@ -110,7 +110,7 @@ struct cBanRelationText {
 extern const float kClampMax;                                    // 0x013ec4d0
 extern uint8_t     kGameModeA;                                   // 0x01654c04
 extern uint8_t     kGameModeB;                                   // 0x01654c05
-extern uint32_t    gAnimFlags;                                   // 0x016a025c
+uint32_t gAnimFlags = 0;                                   // 0x016a025c
 extern char*       gAnimBase;                                    // 0x01440aec
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 extern const Vec3  kAudioPos;                                    // 0x016a0260
@@ -777,10 +777,10 @@ void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* ta
 extern uint32_t gMsgID;                                     // 0x015a2b30
 extern void* gButtonImages;                                 // 0x015a2ac0
 extern void* gEastlAllocator;                               // 0x013ebb38
-extern float gFloatOne;                                     // 0x01470f1c
-extern float gFloat18;                                      // 0x013ebc68
-extern float gFloat141a6e8;                                 // 0x0141a6e8
-extern float gFloat1471064;                                 // 0x01471064
+float gFloatOne = 2.0f;                                     // 0x01470f1c
+float gFloat18 = 18.0f;                                      // 0x013ebc68
+float gFloat141a6e8 = 0.0003f;                                 // 0x0141a6e8
+float gFloat1471064 = 0.5f;                                 // 0x01471064
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV_s00dd_3ed0 virtual void PVCAT(pv_, __COUNTER__)();
@@ -1008,7 +1008,7 @@ __forceinline cString_s00dd_3ed0* SetScreenClosed(cSPUICommScreen_s00dd_3ed0* s,
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* gMoneyFormat;                                // 0x015a2960
 extern const wchar_t gMoneySymbol[];                               // 0x0147cd50
-extern int gWindowNodeOffset;                                      // 0x01440aec
+int gWindowNodeOffset = -4;                                      // 0x01440aec
 extern const wchar_t gEmptyText[];                                 // 0x013ec468
 extern const wchar_t gCommSpeakerText[];                           // 0x013fa1d4
 #define PV_s00dd_4b20 virtual void PVCAT(pv_, __COUNTER__)();

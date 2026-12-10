@@ -118,4 +118,3 @@ extern "C" int __cdecl il2c_caller_00f07f50(int t1002, char* self, int a4)
 {
     return FUN_00f07f50(t1002, self, a4);
 }
-

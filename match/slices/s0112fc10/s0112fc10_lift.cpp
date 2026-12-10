@@ -29,4 +29,3 @@ extern "C" void __cdecl FUN_0112fc10(int a4, int a8)
     FUN_0112fb50((unsigned int)((int)(a8)));
     return;
 }
-

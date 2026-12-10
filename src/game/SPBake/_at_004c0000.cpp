@@ -229,7 +229,6 @@ public:
     void Update(uint32_t unused, bool paintAll, uint32_t p4, uint32_t p5); // 0x004c38e0
     void UpdatePaintedSkin();                                    // 0x004c4290
     cSPEditorSkinPart_s004c_38e0* CreateSkinObject(cSPEditorBlock_s004c_38e0* block, uint32_t instance); // 0x004c44c0
-    void* GetSceneObject(uint32_t which);                        // 0x004c45d0
 
     uint8_t mPad0[0x10];
     cSPEditorModel_s004c_38e0* mModel;                                      // +0x10
@@ -383,7 +382,6 @@ public:
     uint8_t mPaintEnabled;               // +0x84
 
     bool CheckPaint() const;             // 0x4c58b0
-    void* GetSkin(uint32_t which);
     void Update(uint32_t p2, char p3, uint32_t p4, uint32_t p5);   // 0x4c38e0
     void EnablePaint(char enable);                                 // 0x4c4650
     bool PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir,
@@ -961,7 +959,7 @@ public:
     void Update(float value);
 };
 extern IEditorManager* g_pEditorManager;
-extern IPropertyManager* g_pPropertyManager;   // 0x15fd8a8, via SP::PropertyManager()
+IPropertyManager* g_pPropertyManager = 0;   // 0x15fd8a8, via SP::PropertyManager()
 // ---- items of slice s004ca430 end
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1086,7 +1084,7 @@ void pushShaderDataNull();  // pushShaderDataNull
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
 extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
 extern "C" int       FUN_004cdd70(int, void*);                  // vertex-chunk allocator
-extern float g_013f05ac;                                        // 0x013f05ac part draw scale
+float g_013f05ac = 0.0048828125f;                                        // 0x013f05ac part draw scale
 template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
 struct NodeWeightAllocator {
     NodeWeightAllocator(const AllocTag& tag);        // 0x00429360
@@ -1527,14 +1525,14 @@ cSPEditorSkinPart_s004c_38e0* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(
 
 // @ 0x004c45d0
 namespace SP {
-void* cSPEditorSkinManager_s004c_38e0::GetSceneObject(uint32_t which)
+cMWModel* cSPEditorSkinManager::GetModel(cSPEditorSkinManager::eSkinIdentifier which)
 {
     switch (which) {
-    case 0:
-        return mTorsoSkin->GetSceneObject();
+    case kSPSkinTorso:
+        return mTorsoSkin->mModel;
         break;
-    case 1:
-        return mCompleteSkin->GetSceneObject();
+    case kSPSkinTorsoAndLimbs:
+        return mCompleteSkin->mModel;
         break;
     }
     return 0;
@@ -1543,16 +1541,16 @@ void* cSPEditorSkinManager_s004c_38e0::GetSceneObject(uint32_t which)
 
 // @ 0x004c49e0
 namespace SP {
-void* cSPEditorSkinManager_s004c_4650::GetSkin(uint32_t which)
+cSPEditorSkinPart* cSPEditorSkinManager::GetSkinPart(cSPEditorSkinManager::eSkinIdentifier which)
 {
     switch (which) {
-    case 0: {
-        cSPEditorSkinPart_s004c_4650* p = mTorsoSkin;
+    case kSPSkinTorso: {
+        cSPEditorSkinPart* p = mTorsoSkin;
         return p;
         break;
     }
-    case 1: {
-        cSPEditorSkinPart_s004c_4650* p = mCompleteSkin;
+    case kSPSkinTorsoAndLimbs: {
+        cSPEditorSkinPart* p = mCompleteSkin;
         return p;
     }
     }

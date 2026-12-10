@@ -145,8 +145,8 @@ class __declspec(align(16)) hkVector4_s010d_18c0 { public: float x, y, z, w; };
 // ---- items of slice s010d18c0 end
 
 // ---- items of slice s010d28c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkTtrcCapsuleTri[];               // 0x014a4620 ("TtCapsuleTri")
-extern const char hkTtrcCapsTriangle[];             // 0x014a4630 ("TtCapsTriangle")
+extern const char hkTtrcCapsuleTri[] = "TtCapsuleTri";               // 0x014a4620 ("TtCapsuleTri")
+extern const char hkTtrcCapsTriangle[] = "TtCapsTriangle";             // 0x014a4630 ("TtCapsTriangle")
 extern const char hkTtrcEnd[];                      // 0x0149cc34
 struct __declspec(align(16)) hkVector4_s010d_28c0
 {
@@ -258,7 +258,7 @@ public:
 // ---- items of slice s010d28c0 end
 
 // ---- items of slice s010d37d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkTtrcCapsCaps[];                 // 0x014a4688 ("TtCapsCaps")
+extern const char hkTtrcCapsCaps[] = "TtCapsCaps";                 // 0x014a4688 ("TtCapsCaps")
 class hkBool_s010d_37d0
 {
 public:
@@ -529,7 +529,7 @@ public:
 // ---- items of slice s010d4730 end
 
 // ---- items of slice s010d53d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkTtrcSphereBox[];                // 0x014a4720 ("TtSphereBox")
+extern const char hkTtrcSphereBox[] = "TtSphereBox";                // 0x014a4720 ("TtSphereBox")
 extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(sqrt, fabs)
@@ -660,7 +660,7 @@ public:
 // ---- items of slice s010d53d0 end
 
 // ---- items of slice s010d6420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkTtrcSphereTri[];                // 0x014a47b0 ("TtSphereTri")
+extern const char hkTtrcSphereTri[] = "TtSphereTri";                // 0x014a47b0 ("TtSphereTri")
 struct __declspec(align(16)) hkVector4_s010d_6420
 {
     float x, y, z, w;

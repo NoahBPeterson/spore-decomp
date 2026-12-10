@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -55,7 +56,7 @@ static void (__cdecl* volatile g_moppInitB)(hkMoppSettings*, int) = MoppCallInit
 
 // ---- items of slice s01106490 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef double hkExtReal;
-static __forceinline hkExtReal dot3(const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
+static __forceinline hkExtReal dot3(const hkVector4& a, const hkVector4& b)
 {
     return (hkExtReal)a.x * b.x + (hkExtReal)a.z * b.z + (hkExtReal)a.y * b.y;
 }
@@ -102,23 +103,23 @@ extern const signed char g_triEdgeOther[];       // 0x014a5e72
 extern const signed char g_triVertexEdgeStart[]; // 0x014a5e78
 extern const signed char g_triVertexEdgeEnd[];   // 0x014a5e7a
 #define HK_CALL __cdecl
-inline hkVector4_s0110_5630 operator-(const hkVector4_s0110_5630& a, const hkVector4_s0110_5630& b)
-{ hkVector4_s0110_5630 r; r.setSub4(a, b); return r; }
+inline hkVector4 operator-(const hkVector4& a, const hkVector4& b)
+{ hkVector4 r; r.setSub4(a, b); return r; }
 class hkCollideTriangleUtil_s0110_5630
 {
 public:
 	// ClosestPointLineSegResult: the closest point on the segment (+ reserved fields).
 	struct ClosestPointLineSegResult
 	{
-		hkVector4_s0110_5630 m_point;      // +0
+		hkVector4 m_point;      // +0
 		uint32_t m_reserved[4]; // +0x10
 	};
 	// ClosestLineSegLineSegResult: closest point on the first segment, the vector between the two
 	// closest points (first - second) and its squared length.
 	struct ClosestLineSegLineSegResult
 	{
-		hkVector4_s0110_5630 m_closestPoint;    // +0
-		hkVector4_s0110_5630 m_direction;       // +0x10
+		hkVector4 m_closestPoint;    // +0
+		hkVector4 m_direction;       // +0x10
 		hkReal    m_distanceSquared; // +0x20
 	};
 	struct ClosestPointTriangleCache
@@ -138,7 +139,7 @@ public:
 	};
 	struct ClosestPointTriangleResult
 	{
-		hkVector4_s0110_5630 m_hitDirection;   // +0 (w = 0)
+		hkVector4 m_hitDirection;   // +0 (w = 0)
 		hkReal    m_distance;       // +0x10
 	};
 	enum ClosestPointTriangleStatus
@@ -147,15 +148,15 @@ public:
 		CLOSEST_POINT_TRIANGLE_EDGE = 1
 	};
 
-	static void HK_CALL calcBarycentricCoordinates(const hkVector4_s0110_5630& A, const hkVector4_s0110_5630& B, const hkVector4_s0110_5630& C,
-	                                              const hkVector4_s0110_5630& P, hkReal* barycentric);              // 0x01105630
-	static int HK_CALL closestLineSegLineSeg(const hkVector4_s0110_5630& p1, const hkVector4_s0110_5630& q1, const hkVector4_s0110_5630& p2,
-	                                         const hkVector4_s0110_5630& q2, ClosestLineSegLineSegResult& result);      // 0x01105940
-	static int HK_CALL closestPointLineSeg(const hkVector4_s0110_5630& point, const hkVector4_s0110_5630& lineStart, const hkVector4_s0110_5630& lineEnd,
+	static void HK_CALL calcBarycentricCoordinates(const hkVector4& A, const hkVector4& B, const hkVector4& C,
+	                                              const hkVector4& P, hkReal* barycentric);              // 0x01105630
+	static int HK_CALL closestLineSegLineSeg(const hkVector4& p1, const hkVector4& q1, const hkVector4& p2,
+	                                         const hkVector4& q2, ClosestLineSegLineSegResult& result);      // 0x01105940
+	static int HK_CALL closestPointLineSeg(const hkVector4& point, const hkVector4& lineStart, const hkVector4& lineEnd,
 	                                       ClosestPointLineSegResult& result);                               // 0x01105c30
-	static void HK_CALL setupClosestPointTriangleCache(const hkVector4_s0110_5630* triangle, ClosestPointTriangleCache& cache); // 0x01105d80
-	static void HK_CALL setupPointTriangleDistanceCache(const hkVector4_s0110_5630* triangle, PointTriangleDistanceCache& cache); // 0x01105e90
-	static ClosestPointTriangleStatus HK_CALL closestPointTriangle(const hkVector4_s0110_5630& position, const hkVector4_s0110_5630* tri,
+	static void HK_CALL setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache); // 0x01105d80
+	static void HK_CALL setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache); // 0x01105e90
+	static ClosestPointTriangleStatus HK_CALL closestPointTriangle(const hkVector4& position, const hkVector4* tri,
 	                                                              const ClosestPointTriangleCache& cache,
 	                                                              ClosestPointTriangleResult& result);           // 0x01106010
 };
@@ -173,7 +174,7 @@ extern hkReal g_triBaryLimit3;             // 0x016e42dc
 // ---- items of slice s0110e510 end
 
 // @ 0x01105630
-void hkCollideTriangleUtil_s0110_5630::calcBarycentricCoordinates(const hkVector4_s0110_5630& A, const hkVector4_s0110_5630& B, const hkVector4_s0110_5630& C, const hkVector4_s0110_5630& P, hkReal* barycentric)
+void hkCollideTriangleUtil_s0110_5630::calcBarycentricCoordinates(const hkVector4& A, const hkVector4& B, const hkVector4& C, const hkVector4& P, hkReal* barycentric)
 {
 	const hkReal ux = B.x - C.x, uy = B.y - C.y, uz = B.z - C.z;
 	const hkReal vx = P.x - C.x, vy = P.y - C.y, vz = P.z - C.z;
@@ -238,7 +239,7 @@ void hkCollideTriangleUtil_s0110_5630::calcBarycentricCoordinates(const hkVector
 }
 
 // @ 0x01105940
-int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4_s0110_5630& p1, const hkVector4_s0110_5630& d1, const hkVector4_s0110_5630& p2, const hkVector4_s0110_5630& d2, ClosestLineSegLineSegResult& result)
+int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& p1, const hkVector4& d1, const hkVector4& p2, const hkVector4& d2, ClosestLineSegLineSegResult& result)
 {
 	const hkReal d1DotD2 = d1.x*d2.x + (d1.y*d2.y + d1.z*d2.z);
 	const hkReal vx = p2.x - p1.x, vy = p2.y - p1.y, vz = p2.z - p1.z;
@@ -309,9 +310,9 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4_s011
 }
 
 // @ 0x01105c30
-int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4_s0110_5630& point, const hkVector4_s0110_5630& lineStart, const hkVector4_s0110_5630& lineEnd, ClosestPointLineSegResult& result)
+int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4& point, const hkVector4& lineStart, const hkVector4& lineEnd, ClosestPointLineSegResult& result)
 {
-	hkVector4_s0110_5630 diff, dir;
+	hkVector4 diff, dir;
 	diff.setSub4(point, lineStart);
 	dir.setSub4(lineEnd, lineStart);
 	hkReal u = dir.dot3(diff);
@@ -331,9 +332,9 @@ int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4_s0110_
 }
 
 // @ 0x01105d80
-void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVector4_s0110_5630* triangle, ClosestPointTriangleCache& cache)
+void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache)
 {
-	hkVector4_s0110_5630 e, f;
+	hkVector4 e, f;
 	e.setSub4(triangle[0], triangle[1]);
 	f.setSub4(triangle[2], triangle[1]);
 	hkReal EE = e.lengthSquared3();
@@ -343,15 +344,15 @@ void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVe
 	cache.m_QQ = inv * EE;
 	cache.m_RR = inv * FF;
 	cache.m_QR = inv * FE;
-	hkVector4_s0110_5630 cross;
+	hkVector4 cross;
 	cross.setCross(e, f);
 	cache.m_invTriNormal = 1.0f / cross.length3();
 }
 
 // @ 0x01105e90
-void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkVector4_s0110_5630* triangle, PointTriangleDistanceCache& cache)
+void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache)
 {
-	hkVector4_s0110_5630 f, g, h;
+	hkVector4 f, g, h;
 	f.setSub4(triangle[2], triangle[1]);
 	g.setSub4(triangle[0], triangle[2]);
 	h.setSub4(triangle[1], triangle[0]);
@@ -363,7 +364,7 @@ void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkV
 	hkReal hh = h.lengthSquared3();
 	if (hh == 0.0f) cache.m_invLen2 = 0.0f; else cache.m_invLen2 = 1.0f / sqrtf(hh);
 
-	hkVector4_s0110_5630 cross;
+	hkVector4 cross;
 	cross.setCross(f, g);
 	hkReal len = cross.length3();
 	cache.m_invTriNormal = 1.0f / len;
@@ -371,12 +372,12 @@ void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkV
 }
 
 // @ 0x01106010
-hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTriangleUtil_s0110_5630::closestPointTriangle(const hkVector4_s0110_5630& position, const hkVector4_s0110_5630* tri, const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result)
+hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTriangleUtil_s0110_5630::closestPointTriangle(const hkVector4& position, const hkVector4* tri, const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result)
 {
 	// Edge 1 (v1->v2), edge 2 (v2->v0) and the point relative to v1.
-	hkVector4_s0110_5630 toV1;
+	hkVector4 toV1;
 	toV1.setSub4(tri[1], position);
-	hkVector4_s0110_5630 u, v;
+	hkVector4 u, v;
 	u.setSub4(tri[0], tri[1]);
 	v.setSub4(tri[2], tri[1]);
 
@@ -399,7 +400,7 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 		const hkReal nx = v.y*u.z - v.z*u.y;
 		const hkReal ny = v.z*u.x - v.x*u.z;
 		const hkReal nz = v.x*u.y - v.y*u.x;
-		hkVector4_s0110_5630 n;
+		hkVector4 n;
 		n.x = nx * cache.m_invTriNormal;
 		n.y = ny * cache.m_invTriNormal;
 		n.z = nz * cache.m_invTriNormal;
@@ -423,13 +424,13 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 	if (idx >= 0) {
 		// The point is closest to one of the three vertices: the result is one of the two edges at it.
 		ClosestPointLineSegResult r0, r1;
-		const hkVector4_s0110_5630& va = tri[idx];
-		const hkVector4_s0110_5630& vb = tri[(int)g_triEdgeOther[idx]];
-		const hkVector4_s0110_5630& vc = tri[(int)g_triEdgeStart[idx]];
+		const hkVector4& va = tri[idx];
+		const hkVector4& vb = tri[(int)g_triEdgeOther[idx]];
+		const hkVector4& vc = tri[(int)g_triEdgeStart[idx]];
 		closestPointLineSeg(position, va, vb, r0);
 		closestPointLineSeg(position, vc, va, r1);
 
-		hkVector4_s0110_5630 d0, d1;
+		hkVector4 d0, d1;
 		d0.setSub4(position, r0.m_point);
 		d1.setSub4(position, r1.m_point);
 		const hkReal l0 = d0.lengthSquared3();

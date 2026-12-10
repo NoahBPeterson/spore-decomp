@@ -71,7 +71,7 @@ struct EnabledValue { char pad[0x10]; unsigned field; };
 }
 namespace EA {
 namespace Trace {
-extern EnabledValue* g_01668ea0;
+EnabledValue* g_01668ea0 = 0;
 }
 }
 namespace EA {
@@ -149,7 +149,7 @@ struct HelperTableHolder { char pad[0x10]; TraceHelperTable* field; };
 }
 namespace EA {
 namespace Trace {
-extern HelperTableHolder* g_01668e9c;
+HelperTableHolder* g_01668e9c = 0;
 }
 }
 namespace EA {
@@ -358,7 +358,7 @@ extern const float g_01485720;
 }
 namespace EA {
 namespace Trace {
-extern const float g_01470f1c;
+extern const float g_01470f1c = 2.0f;
 }
 }
 namespace EA {
@@ -395,7 +395,7 @@ struct TempTraceHelperMap_s0092_5770 {
 }
 namespace EA {
 namespace Trace {
-extern const float g_013f0620;
+extern const float g_013f0620 = 10000.0f;
 }
 }
 namespace EA {

@@ -63,4 +63,3 @@ extern "C" int __stdcall FUN_00ef7330(int a4)
     t1008 = (int)(t1007);
     return (int)(t1008);
 }
-

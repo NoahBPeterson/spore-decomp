@@ -41,4 +41,3 @@ extern "C" int __cdecl FUN_00475ef0(int a4, int a8, int a12)
     v_l8 = v_l28;
     return v_l8;
 }
-

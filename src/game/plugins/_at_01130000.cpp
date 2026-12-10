@@ -211,13 +211,13 @@ struct RevObj {
 // ---- items of slice s011399e0 end
 
 // ---- items of slice s0113a8b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_015bc9e4;                 // 0x15bc9e4  Pan3D default angle X (degrees)
-extern float g_negmask;                  // 0x13eb8b0  sign-bit mask (0x80000000 x4); first lane = -0.0f
+float g_015bc9e4 = 45.0f;                 // 0x15bc9e4  Pan3D default angle X (degrees)
+float g_negmask = -0.0f;                  // 0x13eb8b0  sign-bit mask (0x80000000 x4); first lane = -0.0f
 extern float g_real_one;                 // 0x1485720  _HK_REAL_ONE (1.0f)
-extern float g_015bc9e8;                 // 0x15bc9e8  Pan3D default angle Y (degrees)
-extern float g_015bc9ec;                 // 0x15bc9ec  Pan3D default spread mode
-extern float g_015bcd9c;                 // 0x15bcd9c  rotator default angle X
-extern float g_015bcda0;                 // 0x15bcda0  rotator default angle Y
+float g_015bc9e8 = 135.0f;                 // 0x15bc9e8  Pan3D default angle Y (degrees)
+float g_015bc9ec = 2.0f;                 // 0x15bc9ec  Pan3D default spread mode
+float g_015bcd9c = 45.0f;                 // 0x15bcd9c  rotator default angle X
+float g_015bcda0 = 135.0f;                 // 0x15bcda0  rotator default angle Y
 extern uint8_t g_vtbl_014bc0fc[];        // 0x14bc0fc  shared base vtable (PlugIn-kind)
 extern uint8_t g_vtbl_014b6b84[];        // 0x14b6b84  RawPuller2 vtable
 extern uint8_t g_vtbl_014b7ee0[];        // 0x14b7ee0  Pause vtable

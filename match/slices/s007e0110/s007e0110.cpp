@@ -22,4 +22,3 @@ FUN_007e0110::FUN_007e0110(int a4) : m0((char*)this, a4)
     ((C_007dfc20*)(t1007))->FUN_007dfc20((unsigned int)(t1006));
     return;
 }
-

@@ -55,4 +55,3 @@ extern "C" bool __fastcall FUN_0089eed0(char* self, int edx_unused)
     t1019 = ((int)(t1018) == (int)((int)1594834165));
     return t1019;
 }
-

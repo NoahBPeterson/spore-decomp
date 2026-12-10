@@ -42,6 +42,10 @@ extern "C" char g_145ef78[];
 #include "SP/cTribePlanner.h"
 #include "SP/cVisiblePlanet.h"
 #include "EA/Messaging/AutoHandler.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cStarManager; }
+namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 using SP::cPlanetModel;
 using EA::UTFWin::Window;
 
@@ -393,7 +397,6 @@ struct FeedbackMgr {
     int   ClassifyById(unsigned id);  // 0xb20790
     int   ClassifyB(IRefObject* p);   // 0xb1feb0
 };
-extern cGameData* __cdecl StarManager();               // 0x00b3d2a0
 struct StarMgrObj { cGameData* GetEmpireByID(unsigned id); };  // 0x00ba9370 (thiscall)
 struct MapStrFind {
     int mPad; RBNode mAnchor; uint mSize;
@@ -1266,7 +1269,6 @@ extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector ca
 uint8_t  g_classKey18c6d19;             // 0x018c6d19 the class the noun lookup walks
 uint8_t  g_gameModeAssembling;          // 0x01654c01
 uint8_t  g_gameModeAdventuring;         // 0x01654c02
-void*    __cdecl PlanetModel();                                     // 0x00b3d350
 void*    __cdecl GetCurrentGameMode_s00b2_30b0();                              // 0x00b5b800
 void     __cdecl FUN_00b215a0();                                    // 0x00b215a0
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
@@ -1830,11 +1832,11 @@ public:
 // ---- items of slice s00b23e60 end
 
 // ---- items of slice s00b25c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_uiModeToken;                 // 0x0167e04c (set to 6 when a UI mode is entered)
+uint32_t g_uiModeToken = 0;                 // 0x0167e04c (set to 6 when a UI mode is entered)
 struct TimelineModeArguments;
 extern TimelineModeArguments g_modeArg;        // 0x0167dfa8 (constructed by 0x00b26d00)
 extern const uint32_t g_timelineEvents[];      // 0x0145f82c (three registered event ids)
-extern uint32_t g_classRegistryGuard;          // 0x0167c3c0 (one bit per lazily built registry)
+uint32_t g_classRegistryGuard = 0;          // 0x0167c3c0 (one bit per lazily built registry)
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 struct cSPVector3_s00b2_5c30 {
@@ -2519,7 +2521,7 @@ void* __thiscall FeedbackMgr::GetFeedback(unsigned id)
 int __thiscall FeedbackMgr::ClassifyById(unsigned id)
 {    void* v = GetFeedback(id);
     if (v) return ClassifyB((IRefObject*)v);
-    unsigned r = (unsigned)((StarMgrObj*)StarManager())->GetEmpireByID(id);
+    unsigned r = (unsigned)((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
     return r ? 5 : 0;}
 
 // @ 0x00b20930
@@ -3504,7 +3506,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     if (nMsgId != 0x182c582)
         return 0;
 
-    cPlanetModel* pModel = (cPlanetModel*)PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
     if (pModel == 0 || pModel->mpISphere == 0)
         return 0;
 
@@ -4272,7 +4274,7 @@ extern AttrSlot GameNounManagerEx_sAttributes[8];      // 0x01568788
 extern AttrSlot GameSnapshot_sAttributes[7];           // 0x01568b08
 
 // Class static registered by the cGameNounManager table.
-extern int GameData_sInstanceIDGenerator;              // 0x0167be28
+int GameData_sInstanceIDGenerator = 0;              // 0x0167be28
 
 #define INT_ATTR      Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0
 #define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0

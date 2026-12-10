@@ -17,12 +17,12 @@ unsigned int Sockets_LookupName(char const*, unsigned int);  // 0x0094c1b0
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
 extern "C" void* g_variantOps[0x400];        // 0x016699C0
-extern "C" char  g_variantTableInit;         // 0x0166A9C0
+extern "C" char g_variantTableInit = 0;         // 0x0166A9C0
 extern "C" void  FUN_0093E5F0();             // 0x0093E5F0 default variant op
 extern "C" void* g_opSetFn;                  // 0x0154EB40
 extern "C" void* g_opGetFn;                  // 0x0154EB44
 extern "C" void* g_opInvokeFn;               // 0x0154EB48
-extern "C" int   g_opField;                  // 0x0154EB58
+extern "C" int g_opField = 0;                  // 0x0154EB58
 
 void* GetVariantOp(int a, uint16_t b);       // 0x009413D0
 void* SetVariantOp(int a, uint16_t b, void* op);  // 0x00941440

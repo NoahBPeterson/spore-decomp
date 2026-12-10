@@ -273,14 +273,14 @@ struct cSimOwner {
 
 // ---- items of slice s00fe76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float        DAT_01485720;   // 0x1485720   1.0f
-extern "C" float        DAT_015b44f8;   // 0x15b44f8   1.5707964f (pi/2)
-extern "C" float        DAT_013eb8a0;   // 0x13eb8a0   0.25f
+extern "C" float DAT_015b44f8 = 1.5707964f;   // 0x15b44f8   1.5707964f (pi/2)
+extern "C" float DAT_013eb8a0 = 0.25f;   // 0x13eb8a0   0.25f
 static const float DAT_01471064 = 0.5f;   // 0x1471064   0.5f
-extern "C" float        DAT_013f9428;   // 0x13f9428   0.001f
-extern "C" float        DAT_013ef56c;   // 0x13ef56c  -0.001f
-extern "C" float        DAT_013f89bc;   // 0x13f89bc   1e-05f
-extern "C" float        DAT_01477fbc;   // 0x1477fbc   200.0f
-extern "C" unsigned int DAT_015b444c;   // 0x15b444c
+extern "C" float DAT_013f9428 = 0.001f;   // 0x13f9428   0.001f
+extern "C" float DAT_013ef56c = -0.001f;   // 0x13ef56c  -0.001f
+extern "C" float DAT_013f89bc = 1e-05f;   // 0x13f89bc   1e-05f
+extern "C" float DAT_01477fbc = 200.0f;   // 0x1477fbc   200.0f
+extern "C" unsigned int DAT_015b444c = 0x408a0000;   // 0x15b444c
 extern "C" unsigned int DAT_01488848;   // 0x1488848
 extern "C" unsigned int DAT_015da7c4;   // 0x15da7c4
 extern "C" unsigned int DAT_015da7c8;   // 0x15da7c8

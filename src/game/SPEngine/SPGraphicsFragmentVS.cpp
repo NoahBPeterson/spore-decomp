@@ -144,25 +144,25 @@ struct cVertexFragmentInfo {   // 0x44
 // unnamed retail callees and globals (address in the comment)
 extern char*** gFragNamesBegin;           // 0x01628b14
 extern char*** gFragNamesEnd;             // 0x01628b18
-extern void*   gActiveShaderContext;      // 0x016f6dac
+void* gActiveShaderContext = 0;      // 0x016f6dac
 extern unsigned int gShaderDataDirty[];   // 0x016f89f8
 extern void*  gShaderFns[];               // 0x016fa604
 extern unsigned char gEastlAllocator;     // 0x013ebb38
 extern cVertexFragmentInfo gFragInfoTable[]; // 0x01624710, stride 0x44
 extern unsigned int  gMaxVsCount;         // 0x015345b0
 extern unsigned char gVsDebugDump;        // 0x015345ac
-extern void*         gSelectedVsRecord;   // 0x01624568
-extern void*         gBoundVertexShader;  // 0x016f6564
+void* gSelectedVsRecord = 0;   // 0x01624568
+void* gBoundVertexShader = 0;  // 0x016f6564
 extern unsigned int  gCurrentFrameId;     // 0x016f8cf8
 extern void*         gD3DDevice;          // 0x016f89d0
-extern int* gVsParamElemBegin;            // 0x01628b14
-extern int* gVsParamElemEnd;              // 0x01628b18
-extern int* gVsParamElemCap;              // 0x01628b1c
-extern int* gVsParamRegBegin;             // 0x016246fc
-extern int* gVsParamRegEnd;               // 0x01624700
-extern int* gVsParamRegCap;               // 0x01624704
+int* gVsParamElemBegin = 0;            // 0x01628b14
+int* gVsParamElemEnd = 0;              // 0x01628b18
+int* gVsParamElemCap = 0;              // 0x01628b1c
+int* gVsParamRegBegin = 0;             // 0x016246fc
+int* gVsParamRegEnd = 0;               // 0x01624700
+int* gVsParamRegCap = 0;               // 0x01624704
 extern char* gVsRecordsBegin;             // 0x01628c20
-extern char* gVsRecordsEnd;               // 0x01628c24
+char* gVsRecordsEnd = 0;               // 0x01628c24
 extern FragStackAllocator gFragAllocator; // 0x01628b98
 
 void* __cdecl FilterFragmentRegions(int n, void* first, int b);                     // 0x006fcb90

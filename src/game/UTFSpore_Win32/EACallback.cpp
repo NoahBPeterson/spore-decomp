@@ -138,17 +138,17 @@ extern CallbackProcessor* g_pProcB;    // 0x1668ef0  (own thread)
 }
 namespace EA {
 namespace CallbackSystem {
-extern Stopwatch_s0092_9a70*         g_pStopwatch;  // 0x1668ef4
+Stopwatch_s0092_9a70* g_pStopwatch = 0;  // 0x1668ef4
 }
 }
 namespace EA {
 namespace CallbackSystem {
-extern int                g_counterA;    // 0x1668ef8
+int g_counterA = 0;    // 0x1668ef8
 }
 }
 namespace EA {
 namespace CallbackSystem {
-extern int                g_counterB;    // 0x1668efc
+int g_counterB = 0;    // 0x1668efc
 }
 }
 namespace EA {

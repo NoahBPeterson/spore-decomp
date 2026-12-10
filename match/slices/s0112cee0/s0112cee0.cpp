@@ -31,4 +31,3 @@ extern "C" void __cdecl FUN_0112cee0(int a4, int a8, float a12, int a16)
     memset((void*)((unsigned int)(t1029)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)(t1013)));
     return;
 }
-

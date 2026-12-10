@@ -16,10 +16,10 @@ extern "C" void FUN_00c6c390();
 extern "C" void FUN_00c843f0();
 extern "C" void FUN_00c85460();
 extern "C" void FUN_00c86560();
-extern "C" char g_14734f8[];
-extern "C" char g_1473500[];
-extern "C" char g_1473508[];
-extern "C" char g_147351c[];
+extern "C" char g_14734f8[] = "mStar2";
+extern "C" char g_1473500[] = "mStar1";
+extern "C" char g_1473508[] = "mCelestialBodies";
+extern "C" char g_147351c[] = "mPlanets";
 extern "C" char g_1579db4[];
 extern "C" char g_1579df0[];
 extern "C" char g_1579e2c[];
@@ -128,8 +128,8 @@ struct Record56Vector
 
 // ---- items of slice s00c84120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gDefault;                 // 0x014853bc
-extern float gCase1;                   // 0x01477fc0
-extern float gCase23;                  // 0x013ec4d0
+float gCase1 = 300.0f;                   // 0x01477fc0
+float gCase23 = 100.0f;                  // 0x013ec4d0
 namespace Simulator {
 struct cPtrVector {
     void* mpBegin;                                           // +0x00
@@ -511,10 +511,10 @@ extern void* __cdecl FUN_0041ea70(void* prop);                  // 0x0041ea70 (P
 extern void* __cdecl FUN_00fe8450();                            // 0x00fe8450
 extern int*  g_p01694c68;                                       // 0x01694c68
 extern int   g_mode_01654c01;                                   // 0x01654c01
-extern float g_f01579ea4;                                       // 0x01579ea4
+float g_f01579ea4 = -0.7f;                                       // 0x01579ea4
 extern float g_f01579d58;                                       // 0x01579d58
-extern float g_f01579d5c;                                       // 0x01579d5c
-extern float g_f01579d60;                                       // 0x01579d60
+float g_f01579d5c = 0.0f;                                       // 0x01579d5c
+float g_f01579d60 = 1.0f;                                       // 0x01579d60
 #define CAT2(a, b) a##b
 #define CAT(a, b) CAT2(a, b)
 #define PAD1 virtual void CAT(pad, __COUNTER__)();
@@ -642,7 +642,7 @@ struct IConfig {                            // settings object behind 0x01694c68
 // ---- items of slice s00c85a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kPi;                                          // 0x01579d48
 extern float kTwoPi;                                       // 0x01694c6c
-extern float gStarCache[13];                                     // 0x01579d10 (-1.0 = not yet computed)
+float gStarCache[13] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };                                     // 0x01579d10 (-1.0 = not yet computed)
 extern float gBodyColorR, gBodyColorG, gBodyColorB;                // 0x01694c94/98/9c
 extern const float kOne;                                           // 0x01485720
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
@@ -984,9 +984,9 @@ extern RefPtrProperty     gDefaultStarProperty;  // 0x01694c68
 // ---- items of slice s00c85a30 end
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t   kHitSphereModelGroup;          // 0x01694c1c
-extern float      kRockyRadius;                  // 0x01579ea8
-extern float      kGasGiantRadius;               // 0x01579eac
+uint32_t kHitSphereModelGroup = 0;          // 0x01694c1c
+float kRockyRadius = 3.0f;                  // 0x01579ea8
+float kGasGiantRadius = 14.0f;               // 0x01579eac
 struct VObj174;
 struct cMWModel;
 struct EA::ResourceMan::Key;
@@ -1205,7 +1205,7 @@ struct PropertyList_s00c8_41a0 {
     virtual void v8();
     virtual bool GetProperty(unsigned int id, Property** out); // slot +0x24
 };
-extern PropertyList_s00c8_41a0** gStarProperties_s00c8_41a0; // 0x01694c54
+PropertyList_s00c8_41a0** gStarProperties_s00c8_41a0 = 0; // 0x01694c54
 bool GetFloatProperty(PropertyList_s00c8_41a0* list, unsigned int id, float* out);
 // ---- items of slice s00c841a0 end
 
@@ -1227,7 +1227,7 @@ extern PropertyList_s00c8_42a0** gStarProperties_s00c8_42a0; // 0x01694c54
 // ---- items of slice s00c842a0 end
 
 // ---- items of slice s00c84420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gHeight;     // 0x13ec4d8  90.0f
+float gHeight = 90.0f;     // 0x13ec4d8  90.0f
 void  __cdecl c8b470(int type, int* a, int* b);  // 0x00c8b470
 float __cdecl GetStarTuning(int type);           // 0x00c841a0
 struct Vec3 {

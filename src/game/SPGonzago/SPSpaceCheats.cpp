@@ -125,9 +125,9 @@ void* GetPlayerUniverse();
 // ---- items of slice s01024fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memcpy(void*, const void*, unsigned);
 extern void* gSimUniverse;                                    // 0x16dc798
-extern float g_f100;                                          // 0x13ec4d0  100.0f
-extern float g_f50;                                           // 0x13ebc5c   50.0f
-extern float g_f1_1;                                          // 0x13ef54c    1.1f
+float g_f100 = 100.0f;                                          // 0x13ec4d0  100.0f
+float g_f50 = 25.0f;                                           // 0x13ebc5c   50.0f
+float g_f1_1 = 1.1f;                                          // 0x13ef54c    1.1f
 typedef unsigned int  u32;
 typedef unsigned char u8;
 inline void* operator new(unsigned, void* p) { return p; }
@@ -175,16 +175,12 @@ struct VecSet {                                  // eastl::vector<eastl::set<int
     void erase(SetInt* first, SetInt* last);                           // 0x1024f70 (external)
     void resize(u32 n);                                                // 0x1025750
 };
-struct cArguments {
-    void** OptionArguments(const char* name, int* out, int a, int b); // 0x838130
-    int    NumArguments();                                            // 0x837f30
-    char   HasFlag(const char* name);                                 // 0x8380b0
-};
+using EA::ArgScript::cArguments;
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
 struct ParserBase {};
 struct Parser : VPad<39, ParserBase> {             // slot 0x9c
-    virtual u32 Convert(void* arg);
+    virtual u32 Convert(const char* arg);
 };
 struct cCommandRaidCheat {
     void*   mPad0;                                // +0x00
@@ -650,17 +646,6 @@ virtual void vf8C();
 }
 namespace EA {
 namespace ArgScript {
-class cArguments_s0102_5840 {
-public:
-    int NumArguments();                                                         // 0x00837F30
-    bool HasFlag(const char* name);                                             // 0x008380B0
-    const char** OptionArguments(const char* name, int count);                  // 0x00838330
-    const char** OptionArguments(const char* name, int* pCount, int nMin, int nMax); // 0x00838130
-};
-}
-}
-namespace EA {
-namespace ArgScript {
 void Output(FormatParser* parser, const char* fmt, ...);        // 0x00841000
 }
 }
@@ -946,7 +931,7 @@ namespace SP {
 bool CompareStarRecordDistance(const EA::InlineRef<cStarRecord_s0102_5840>& a, const EA::InlineRef<cStarRecord_s0102_5840>& b);   // 0x01022F00
 }
 namespace SP {
-extern const Vector3* gpCompareStarPosition;                   // 0x016DDB34
+extern const Vector3* gpCompareStarPosition = 0;                   // 0x016DDB34
 }
 namespace SP {
 struct tStringArg { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator; };
@@ -1270,67 +1255,67 @@ namespace SP {
 extern cEventManager* gpEventManager;                           // 0x016DC798
 }
 namespace SP {
-extern bool gbEnableGetOut;          // 0x015B743D
+bool gbEnableGetOut = true;          // 0x015B743D
 }
 namespace SP {
-extern bool gbSolarRollover;         // 0x015B7430
+bool gbSolarRollover = false;         // 0x015B7430
 }
 namespace SP {
-extern bool gbDebugPicking;          // 0x015B7434
+bool gbDebugPicking = false;          // 0x015B7434
 }
 namespace SP {
-extern bool gbDebugZones;            // 0x015B7435
+bool gbDebugZones = false;            // 0x015B7435
 }
 namespace SP {
-extern bool gbDemoTrade;             // 0x015B7436
+bool gbDemoTrade = false;             // 0x015B7436
 }
 namespace SP {
-extern bool gbDebugAsteroids;        // 0x015B7437
+bool gbDebugAsteroids = false;        // 0x015B7437
 }
 namespace SP {
-extern bool gbDebugExplosions;       // 0x015B7438
+bool gbDebugExplosions = false;       // 0x015B7438
 }
 namespace SP {
-extern bool gbDebugCounts;           // 0x015B7439
+bool gbDebugCounts = false;           // 0x015B7439
 }
 namespace SP {
-extern bool gbDebugRelationships;    // 0x015B743A
+bool gbDebugRelationships = false;    // 0x015B743A
 }
 namespace SP {
-extern bool gbDebugPlanets;          // 0x015B743B
+bool gbDebugPlanets = false;          // 0x015B743B
 }
 namespace SP {
-extern bool gbDebugPowerLevel;       // 0x015B743C
+bool gbDebugPowerLevel = false;       // 0x015B743C
 }
 namespace SP {
-extern bool gbForceAutosave;         // 0x015B743E
+bool gbForceAutosave = false;         // 0x015B743E
 }
 namespace SP {
-extern bool gbDebugAwareness;        // 0x015B743F
+bool gbDebugAwareness = false;        // 0x015B743F
 }
 namespace SP {
-extern bool gbDebugHazards;          // 0x015B7440
+bool gbDebugHazards = false;          // 0x015B7440
 }
 namespace SP {
-extern bool gbAlexCheat;             // 0x015B7432
+bool gbAlexCheat = false;             // 0x015B7432
 }
 namespace SP {
 extern ResourceKey gForcedPlanetScript;   // 0x015B7444
 }
 namespace SP {
-extern uint32_t gForcedPlanetScriptFlags; // 0x015B7450
+uint32_t gForcedPlanetScriptFlags = 0; // 0x015B7450
 }
 namespace SP {
 extern const char* gArchetypeNames[8];    // 0x015B747C
 }
 namespace SP {
-extern bool gbVTune;                 // 0x016DDB38
+bool gbVTune = false;                 // 0x016DDB38
 }
 namespace SP {
-extern float gReachMin;              // 0x016DDB3C
+float gReachMin = 0.0f;              // 0x016DDB3C
 }
 namespace SP {
-extern float gReachMax;              // 0x016DDB40
+float gReachMax = 0.0f;              // 0x016DDB40
 }
 namespace SP {
 extern const Vector3 gGalacticCorePosition;   // 0x016DDB44
@@ -1521,9 +1506,9 @@ namespace SP {
 namespace nSpaceCheats {
 struct cCommandSpace { private:
 public:
-    virtual void ParseLine(EA::ArgScript::cArguments_s0102_5840* args);
+    virtual void ParseLine(EA::ArgScript::cArguments* args);
     EA::ArgScript::FormatParser* mpFormatParser;        // +0x04
-    void Execute(EA::ArgScript::cArguments_s0102_5840* args);
+    void Execute(EA::ArgScript::cArguments* args);
 };  // namespace nSpaceCheats
 }
 }
@@ -2174,7 +2159,7 @@ void cCommandRaidCheat::Execute(cArguments* args)
     cActivePlanetT* planet = (cActivePlanetT*)FUN_01021260();
     if (planet != 0) {
         int local38 = 0;
-        void** puVar3 = args->OptionArguments("start", &local38, 0, 1);
+        const char* const* puVar3 = args->OptionArguments("start", &local38, 0, 1);
         if (puVar3 != 0 && gSimUniverse != 0) {
             u32 uVar12 = 2;
             if (args->NumArguments() == 3)
@@ -2314,7 +2299,7 @@ void VecSet::resize(u32 n)
 
 // @ 0x01025840
 namespace SP { namespace nSpaceCheats {
-void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
+void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 {
     bool handled = false;
     int numArgs = args->NumArguments();
@@ -2388,7 +2373,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments_s0102_5840* args)
         }
     }
 
-    const char** opt;
+    const char* const* opt;
     if ((opt = args->OptionArguments("year", 1)) != 0) {
         handled = true;
         float year = mpFormatParser->ParseFloat(opt[0]);

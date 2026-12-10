@@ -22,7 +22,7 @@ extern void* jpeg_alloc_node(void* cinfo, int n, int size);
 #endif
 extern "C" void* memset(void*, int, unsigned);
 extern "C" void* memcpy(void*, const void*, unsigned);
-extern "C" const int jpeg_natural_order[];   // 0x0141e880
+extern "C" const int jpeg_natural_order[80] = { 0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63 };   // 0x0141e880
 typedef unsigned char  UINT8;
 typedef unsigned short UINT16;
 typedef short          JCOEF;
@@ -703,9 +703,9 @@ extern "C" void Fn_0085b9e0(void *, i32 *);
 
 // ---- items of slice s0085d930 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int FUN_0085d8b0(void);                                   // 0x0085d8b0
-extern "C" const int gHuffLimit_141d308[];    // 0x0141d308  per-length escape threshold
+extern "C" const int gHuffLimit_141d308[16] = { 0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384 };    // 0x0141d308  per-length escape threshold
 extern "C" const int gHuffOffset_141d348[];   // 0x0141d348  per-length escape base
-extern "C" const int gOutMap_141e880[];       // 0x0141e880  output index per decoded position
+extern "C" const int gOutMap_141e880[80] = { 0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63 };       // 0x0141e880  output index per decoded position
 extern "C" void FUN_008599f0(int param_1, int table, void* out);  // 0x008599f0
 typedef unsigned int  uint;
 typedef unsigned short wchar16;

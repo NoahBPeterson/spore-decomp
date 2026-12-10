@@ -49,4 +49,3 @@ extern "C" int __cdecl il2c_caller_0084cf20(int t1002, int t1004, char* self, in
 {
     return FUN_0084cf20(t1002, t1004, self, a4, a8);
 }
-

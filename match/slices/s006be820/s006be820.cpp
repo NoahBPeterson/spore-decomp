@@ -45,4 +45,3 @@ extern "C" int __fastcall FUN_006be820(char* self, int edx_unused, int a4, int a
     *(int*)((char*)(t1008) + 12) -= (int)1;
     return (int)(((int)((int)(a4))));
 }
-

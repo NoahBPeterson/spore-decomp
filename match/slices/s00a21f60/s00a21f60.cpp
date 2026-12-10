@@ -38,4 +38,3 @@ int __stdcall FUN_00a21f60(int a4)
     *(int*)((char*)(t1005) + 16) = (int)((int)(0));
     return (int)(t1005);
 }
-

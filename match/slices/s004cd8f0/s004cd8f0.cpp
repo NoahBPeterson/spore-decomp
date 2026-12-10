@@ -24,4 +24,3 @@ void D_004cd8f0::FUN_004cd8f0(int a4)
     }
     return;
 }
-

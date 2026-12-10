@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1469ca8[];  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
+extern "C" char g_1469ca8[] = "CVG_PlayerCityAttacked";  // 0x01469ca8  (s00c011c0's constructor installs g_1469cc0/g_1469cd8 next to it)
 char gEmptyBubbleVarList[0xf0];
 char gLanePayloadVarList[0xb8];
 
@@ -27,6 +27,16 @@ char gLanePayloadVarList[0xb8];
 #include "SP/cISPEditorNameProvider.h"
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
+namespace SP { class cIConfigManager; }
+namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 extern "C" void _ReadWriteBarrier();
@@ -40,7 +50,6 @@ extern "C" void EA_IO_WriteUint32(void* stream, const uint32_t& value, int count
 #define VT(obj, off) ((*(void***)(obj))[(off) / 4])
 typedef bool     (__thiscall *FnBool)(void*);
 typedef void     (__thiscall *FnVoid_Rel)(void*);
-void* SP_PropertyManager();             // 0x0067de30
 typedef void* (__thiscall *FnVp)(void*);
 typedef bool  (__thiscall *FnBool2)(void*, uint32_t, void**);
 typedef bool  (__thiscall *FnGetProps)(void*, uint32_t, int, void**);
@@ -296,7 +305,6 @@ struct cCity {
     cCityHall* GetCityHall();                                  // 0x00bd9b40
     cCityHall* GetCityHall(Vec3* pos, float* radius);          // 0x00bd9b40
 };
-void PlanetModel();                                            // 0x00b3d350
 struct CircleSpoke {
     uint32_t mPad[3];
     Vec3     mDir;              // +0x0c
@@ -358,11 +366,8 @@ typedef unsigned int u32;
 typedef unsigned __int64 u64;
 u32  SP_GetCurrentGameMode();                        // 0x00b5b800
 void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
-SP::cGameNounManager* SP_NounManager();              // 0x00b3d300
-void* SP_GameTimeManager();                          // 0x00b3d380
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 void* SP_GetSpaceCombatTuning();                     // 0x01029940
-void* SP_ConfigManager();                            // 0x0067dd30
 void* SP_GetAudioSystem();                           // 0x00a206f0
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
@@ -774,7 +779,7 @@ void FUN_00c008c0(uint32_t* out)
         return;
     }
     AutoRef<cProperty> prop;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (((FnGetProps)VT(pm, 0x2c))(pm, 0x16d4dff8, 0, prop.AsPPTypeParam())) {
         if (!prop.mp) return;
         {
@@ -884,15 +889,15 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         scratch.msg.Destruct();
     }
 
-    mLastAttack[type] = ((u64 (__thiscall*)(void*))FUN_00b316c0)(SP_GameTimeManager());
+    mLastAttack[type] = ((u64 (__thiscall*)(void*))FUN_00b316c0)(SP::GameTimeManager());
 
     if (type != kDiplomaticAttack && isSpaceMode) {
-        int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP_NounManager());
+        int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP::NounManager());
         if (((int (__thiscall*)(void*))VSLOT(self, 0x4c))(self) == playerCiv) {
             if (mPlayerWarningTimer.GetElapsedTime() > 15000) {
-                SP::cCivilization* attacker = SP_NounManager()->GetCivilizationById(attackerId);
+                SP::cCivilization* attacker = SP::NounManager()->GetCivilizationById(attackerId);
                 if (attacker == 0) {
-                    attacker = SP_NounManager()->GetPlayerCivilization();
+                    attacker = SP::NounManager()->GetPlayerCivilization();
                 }
 
                 float communityPos[3];
@@ -916,10 +921,10 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                      0, nameHash);
                 RecordEvent2(0xb3f166fdu, 0x387cfa0u);
 
-                void* cfg = SP_ConfigManager();
+                void* cfg = SP::ConfigManager();
                 if (((int (__thiscall*)(void*, u32))VSLOT(cfg, 0x30))(cfg, 0x4ea96cbu) != 0) {
                     void* terrain = ((void* (__thiscall*)(void*))FUN_00f67d90)
-                        (SP_NounManager());
+                        (SP::NounManager());
                     if (!((bool (__thiscall*)(void*, u32))FUN_00c772c0)
                             (terrain, 0x5b86eb6u)) {
                         ((void (__thiscall*)(void*, u32))FUN_00c77bf0)(terrain, 0x5b86eb6u);
@@ -951,7 +956,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         void* record = SP_GetActivePlanetRecord();
         if (((int (__thiscall*)(void*))FUN_00b8dab0)(record) == 5) {
             float now = (float)(((u64 (__thiscall*)(void*))FUN_00b316c0)
-                               (SP_GameTimeManager())) * g_Milli;
+                               (SP::GameTimeManager())) * g_Milli;
             float* field = (float*)((unsigned char*)record + 0x12c);
 
             if (*field == 0.0f) {
@@ -1200,7 +1205,7 @@ void cCommunity::UpdateLanes()
     mOut.mpEnd -= (end - begin);
 
     PtrVec* sources = (PtrVec*)GetSourceList();
-    PlanetModel();
+    SP::PlanetModel();
     if (sources->mpBegin == sources->mpEnd)
         return;
 

@@ -28,4 +28,3 @@ extern "C" int __cdecl FUN_0085c960(int a4)
     *(int*)((char*)(t1025) + 88) = (int)(((int)(((int)(((int)(*(int*)((char*)(t1025) + 88))) + (int)1)) & (int)7)));
     return (int)(((int)((int)1)));
 }
-

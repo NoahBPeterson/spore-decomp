@@ -509,7 +509,7 @@ struct hkErrorIface {
     virtual void v1();
     virtual void message(int msg, int id, const char* desc, const char* file, int line) = 0;
 };
-extern hkErrorIface* g_hkError;   // 0x016E4184
+hkErrorIface* g_hkError = 0;   // 0x016E4184
 struct hkMoppShape {
     virtual void v0();
     virtual void v1();
@@ -1266,8 +1266,8 @@ typedef hkInplaceArray<WeightedLine, 16> LineArray;   // 0x14c bytes, 0x150 on t
 // ---- items of slice s0111d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float __cdecl FUN_0120ac90(float x);                                  // 0x0120ac90  hkFloor
 extern int   __cdecl FUN_0120ad30(float x);                                  // 0x0120ad30  hkFloatToInt
-extern float g_01488874;   // 0x1488874   0.1f
-extern float g_013eb964;   // 0x13eb964  -0.1f
+float g_01488874 = 0.1f;   // 0x1488874   0.1f
+float g_013eb964 = -0.1f;   // 0x13eb964  -0.1f
 struct MoppCodeWriter
 {
     char pad00[0x0c];

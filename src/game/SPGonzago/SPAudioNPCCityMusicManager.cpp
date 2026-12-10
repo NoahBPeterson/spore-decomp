@@ -184,7 +184,7 @@ bool __cdecl GetChannelList(IGonzagoSubsystem* sub, float param, void*** list, i
 }
 namespace SP {
 namespace Audio {
-extern const float kGonzagoParams[5];                  // 0x01488284
+extern const float kGonzagoParams[5] = { 2.288638e-05f, -1.4842268e-25f, -1.4658313e+30f, 3.095866e-22f, -6.66097e+14f };                  // 0x01488284
 }
 }
 namespace SP {

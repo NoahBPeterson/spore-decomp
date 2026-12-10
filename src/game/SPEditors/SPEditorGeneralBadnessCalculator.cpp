@@ -131,7 +131,7 @@ cSPEditorGeneralBadnessCalculator::~cSPEditorGeneralBadnessCalculator()
 {}
 }  // namespace SP
 
-extern uint32_t g_151042c;   // property group id of the editor tuning lists
+uint32_t g_151042c = 0x40606500;   // property group id of the editor tuning lists
 extern float g_15d1168;      // float returned for a property that is missing or of another type
 extern bool g_15d115d;       // bool returned for a property that is missing or of another type
 namespace SP {

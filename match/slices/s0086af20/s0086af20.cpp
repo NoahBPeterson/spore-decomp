@@ -19,4 +19,3 @@ extern "C" int __cdecl FUN_0086af20(int a4)
     t1011 = (int)(t1007);
     return (int)(t1011);
 }
-

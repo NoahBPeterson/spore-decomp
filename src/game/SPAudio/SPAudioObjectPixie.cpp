@@ -43,12 +43,12 @@ struct tEapdSyms {
 };
 extern tEapdSyms spEapdSyms;          // 0x0166eeb8
 
-extern char kTagPixie[];              // 0x01453a98 "EAPd/Pixie"
-extern char kSymList[];               // 0x01409070 "list"
-extern char kSymPixie[];              // 0x01453ab4 "pixie"
-extern char kSymRead[];               // 0x01453aac "read"
+char kTagPixie[] = "EAPd/Pixie";              // 0x01453a98 "EAPd/Pixie"
+char kSymList[] = "list";               // 0x01409070 "list"
+char kSymPixie[] = "pixie";              // 0x01453ab4 "pixie"
+char kSymRead[] = "read";               // 0x01453aac "read"
 extern char kSymUse[];                // 0x01453a40 "use"
-extern char kSymBang[];               // 0x01453aa4 "bang"
+char kSymBang[] = "bang";               // 0x01453aa4 "bang"
 
 namespace EA {
 namespace Audio {

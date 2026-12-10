@@ -138,7 +138,7 @@ extern const float kUfoScaleD;                // 0x0159d5d4
 // ---- items of slice s00dbe140 end
 
 // ---- items of slice s00dbf0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_169f754;                                 // 0x0169f754 k_placeembassy_0169f754
+int g_169f754 = 0;                                 // 0x0169f754 k_placeembassy_0169f754
 typedef unsigned int uint32;
 float MathSqrt(float v);                              // = sqrtf
 float MathSin(float v);                               // = sinf

@@ -121,7 +121,7 @@ struct IBehaviorDispatcher {
 struct IBehaviorBroadcastServer {
   bool Add(void* a, void* b, char c); // 0x007fa390
 };
-extern "C" IBehaviorBroadcastServer* kBehaviorBroadcastServer; // 0x0164b1f8
+extern "C" IBehaviorBroadcastServer* kBehaviorBroadcastServer = 0; // 0x0164b1f8
 
 struct IBehaviorTargetObj {
   virtual void s0();

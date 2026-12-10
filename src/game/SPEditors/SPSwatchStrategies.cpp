@@ -851,13 +851,13 @@ namespace SP {
 extern const wchar_t* const kSwatchParamsDefault;    // 0x0151c424
 }
 namespace SP {
-extern uint32_t kSwatchEffectDefault;                // 0x0151c40c
+uint32_t kSwatchEffectDefault = 0xb37b55b2;                // 0x0151c40c
 }
 namespace SP {
-extern uint32_t kSwatchEffectCreature;               // 0x0151c410
+uint32_t kSwatchEffectCreature = 0xa502dc0b;               // 0x0151c410
 }
 namespace SP {
-extern float kTwoPI;                                 // 0x0151c428
+float kTwoPI = 6.2831855f;                                 // 0x0151c428
 }
 namespace SP {
 struct cItemCostInfo {
@@ -1656,20 +1656,20 @@ namespace SP {
 bool GetFloatProperty(void* prop, uint32_t key, float* out);  // 0x0040cf10
 }
 namespace SP {
-extern uint32_t DAT_0151c614;
+uint32_t DAT_0151c614 = 0x40600100;
 }
 namespace SP {
-extern float DAT_0151c568;
+float DAT_0151c568 = 3.1415927f;
 }
 namespace SP {
 extern uint32_t DAT_0151c5f8;
 }
 namespace SP {
-extern float DAT_015f1ce4;
+float DAT_015f1ce4 = 0.0f;
 extern char DAT_0151c590[];
 }
 namespace SP {
-extern float DAT_015f1ce8;
+float DAT_015f1ce8 = 0.0f;
 }
 namespace SP {
 extern float DAT_015f1cec;
@@ -3479,7 +3479,7 @@ class cRefVt {
 // ---- items of slice s005f5f20 end
 
 // ---- items of slice s00ecda80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_15abee4;      // DAT_015abee4
+float g_15abee4 = 1.0f;      // DAT_015abee4
 extern char vtbl_BakeSprites[];
 extern char vtbl_cSPScenarioSwatchItemUI[];
 extern char vtbl_PaintSystem[];
@@ -3527,7 +3527,7 @@ int   __cdecl SP_PropertyManager();
 
 // ---- items of slice s00ed0b70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*         g_16c7aa4;      // 0x016c7aa4
-extern float         g_15abf5c;      // 0x015abf5c
+float g_15abf5c = 1.0f;      // 0x015abf5c
 static const float g_13ec4d0 = 100.0f;      // 0x013ec4d0 (100.0f)
 void* __cdecl FUN_00401090(void*);                      // 0x00401090
 int   __cdecl FUN_00c028b0(void*, int);                 // 0x00c028b0

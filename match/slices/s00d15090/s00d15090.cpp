@@ -79,4 +79,3 @@ extern "C" void __stdcall FUN_00d15090(int a4)
     }
     return;
 }
-

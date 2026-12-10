@@ -19,7 +19,7 @@ int FUN_00921340(unsigned int);  // 0x00921340
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00598340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gEditorUnlockGroup;                                                         // 0x0150d514
+uint32_t gEditorUnlockGroup = 0x40600100;                                                         // 0x0150d514
 extern float gF10000;      // 0x013f0620
 extern float gF2;          // 0x01470f1c
 extern float gF1;          // 0x01485720

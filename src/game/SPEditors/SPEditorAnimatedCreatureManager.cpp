@@ -11,12 +11,12 @@ extern "C" char g_15fd918[];
 
 // unnamed retail callees and globals (address in the comment)
 extern char gAnimVtblA[];   // 0x013f64b4
-extern float gAnimVecX;     // 0x015e590c
-extern float gAnimVecY;     // 0x015e5910
-extern float gAnimVecZ;     // 0x015e5914
-extern float gAnimScale;    // 0x015e5984
-extern float gAnimHalf;     // 0x01471064
-extern float gAnim2_5;      // 0x013f6488
+float gAnimVecX = 0.0f;     // 0x015e590c
+float gAnimVecY = 0.0f;     // 0x015e5910
+float gAnimVecZ = 0.0f;     // 0x015e5914
+float gAnimScale = 0.0f;    // 0x015e5984
+float gAnimHalf = 0.5f;     // 0x01471064
+float gAnim2_5 = 2.5f;      // 0x013f6488
 #include <math.h>
 #include <intrin.h>
 #include "SP/cAnimInfo.h"
@@ -42,7 +42,7 @@ extern float gAnim2_5;      // 0x013f6488
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s0059acb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gAnimB0;       // 0x013f561c
+float gAnimB0 = -10.0f;       // 0x013f561c
 extern float gAnimB1;       // 0x01485720
 namespace Simulator {
 class cAnimatingCreature {
@@ -103,8 +103,8 @@ public:
 // ---- items of slice s0059acb0 end
 
 // ---- items of slice s0059b4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kPi59;      // 0x013f64d4
-extern float kTwoPi59;   // 0x0150dff4
+float kPi59 = 3.1415927f;      // 0x013f64d4
+float kTwoPi59 = 6.2831855f;   // 0x0150dff4
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 inline void* operator new(size_t, void* p) { return p; }
 namespace EA {
@@ -447,7 +447,7 @@ SP::cSPVector3 Normalize(const SP::cSPVector3& v);                              
 // ---- items of slice s0059b4b0 end
 
 // ---- items of slice s0059c4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float      kIdentityQuat[4]; // 0x0150E1C8
+extern const float kIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f }; // 0x0150E1C8
 void  operator delete[](void* p);
 struct cSPVector3_s0059_c4c0 {
     float x, y, z;
@@ -1019,7 +1019,7 @@ namespace SP {
 extern float kFOne;       // 0x01485720
 }
 namespace SP {
-extern float kFSlow;      // 0x013f5698
+float kFSlow = 0.667f;      // 0x013f5698
 }
 namespace SP {
 extern float kFNegOne_;   // 0x013eb1bc
@@ -1028,16 +1028,16 @@ namespace SP {
 extern float kF2Pi;       // 0x0150dff4
 }
 namespace SP {
-extern float kFPi;        // 0x013f64d4
+float kFPi = 3.1415927f;        // 0x013f64d4
 }
 namespace SP {
-extern float kFMaxDelta;  // 0x013ec480  (0.2f; caps one time step)
+float kFMaxDelta = 0.2f;  // 0x013ec480  (0.2f; caps one time step)
 }
 namespace SP {
-extern const double kDMilli;      // 0x013f6560
+extern const double kDMilli = 0.001;      // 0x013f6560
 }
 namespace SP {
-extern float kFMilli;             // 0x013f9428
+float kFMilli = 0.001f;             // 0x013f9428
 }
 namespace SP {
 struct Key { uint32_t instance, type, group; };       // ResourceKey, 12 bytes

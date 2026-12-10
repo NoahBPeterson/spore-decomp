@@ -15,4 +15,3 @@ FUN_006ac140::FUN_006ac140(int a4) : m0((unsigned int)((int)0), (unsigned int)((
     ((C_009266b0*)((int)(self)))->FUN_009266b0((unsigned int)((int)20), (unsigned int)((int)0), (unsigned int)((int)512), (unsigned int)((int)0), (unsigned int)((int)(-1)), (unsigned int)((int)&FUN_006abeb0), (unsigned int)((int)&FUN_00f47410), (unsigned int)((int)(self)));
     return;
 }
-

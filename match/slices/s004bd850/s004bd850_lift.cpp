@@ -63,4 +63,3 @@ extern "C" int __cdecl FUN_004bd850(int a4)
     }
     return (a4);
 }
-

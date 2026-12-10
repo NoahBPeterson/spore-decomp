@@ -1381,13 +1381,13 @@ namespace SPB {
 SpineNode_s005d_4630* NextNode(SpineNode_s005d_4630* n);   // 0x004A5970 (cdecl)
 }
 namespace SPB {
-extern float gDirX;   // 0x01517F44
+float gDirX = 0.0f;   // 0x01517F44
 }
 namespace SPB {
-extern float gDirY;   // 0x01517F48
+float gDirY = 1.0f;   // 0x01517F48
 }
 namespace SPB {
-extern float gDirZ;   // 0x01517F4C
+float gDirZ = 0.0f;   // 0x01517F4C
 }
 namespace SPB {
 struct HkVector4 { float x, y, z, w; };
@@ -2173,14 +2173,14 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 
 namespace SP {
 extern float g_1485720;   // 0x01485720
-extern float g_1471064;   // 0x01471064 (0.5f)
-extern float g_13ec488;   // 0x013ec488 (-0.5f)
-extern float g_13f8950;   // 0x013f8950 (0.25f)
+float g_1471064 = 0.5f;   // 0x01471064 (0.5f)
+float g_13ec488 = -0.5f;   // 0x013ec488 (-0.5f)
+float g_13f8950 = 0.25f;   // 0x013f8950 (0.25f)
 extern float g_1485378;   // 0x01485378
-extern float g_15180c0;   // 0x015180c0
-extern float g_15180d0;   // 0x015180d0 vertebra half width
-extern float g_15ba104;   // 0x015ba104
-extern float g_13f893c;   // 0x013f893c
+float g_15180c0 = 15.0f;   // 0x015180c0
+float g_15180d0 = 0.037222218f;   // 0x015180d0 vertebra half width
+float g_15ba104 = 0.05f;   // 0x015ba104
+float g_13f893c = 0.01f;   // 0x013f893c
 extern void* g_15180ac;   // 0x015180ac
 extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
 extern char g_13f89a4[];  // 0x013f89a4

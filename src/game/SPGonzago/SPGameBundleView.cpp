@@ -13,6 +13,10 @@ extern float kEffectNearDist;      // 0x01581338
 static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
+namespace SP { class cBundleManager; }
+namespace SP { ::SP::cBundleManager* BundleManager(); }  // 0x00b3d2b0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using EA::UTFWin::Transform;
 
 // ---- items of slice s00e8c120 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -40,8 +44,6 @@ extern u32   kFadeTableA;          // 0x01486408
 extern u32   kFadeTableB;          // 0x01486498
 u32   FUN_00b3d520(); // native no-argument getter
 u32   FUN_00b3d520(void* p);       // 0x00b3d520
-void* FUN_00b3d2b0();              // 0x00b3d2b0
-void* FUN_00b3d300();              // 0x00b3d300
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
 void* __fastcall FUN_00bfc5f0(void* p);       // 0x00bfc5f0
 bool  __fastcall FUN_00c0b780(int p);         // 0x00c0b780
@@ -295,8 +297,8 @@ Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
             cEffectParam* p2 = fx->mp128;
             int v2 = p2 ? (int)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p2))[5]))(p2, 0, 0x4f396a66) : 0;
 
-            if (fx->mp128 == FUN_00ac79d0(FUN_00b3d2b0()))
-                v2 = (int)FUN_00bfc5f0(FUN_00b3d300());
+            if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
+                v2 = (int)FUN_00bfc5f0(SP::NounManager());
 
             if (((v1 && !FUN_00c0b780(v1)) || (v2 && !FUN_00c8e870(v2))) && a == 3)
                 a = 0;

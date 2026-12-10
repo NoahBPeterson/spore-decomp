@@ -70,7 +70,7 @@ extern "C" void  operator_delete(void*);
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
-extern "C" int g_153cd9c;   // 0x0153cd9c camera-config property-group type id
+extern "C" int g_153cd9c = 1078001920;   // 0x0153cd9c camera-config property-group type id
 // ---- items of slice s007c5a90 end
 
 // ---- items of slice s007c6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -309,7 +309,7 @@ void SP::cCameraManager::SetActiveControllerByIndex(int idx)
 
 extern wchar_t gEmptyString16[];                  // 0x01667bac
 extern eastl::string16 gDefaultCameraString;      // 0x01636248
-extern unsigned int gDefaultCameraStringInit;    // 0x01636258
+unsigned int gDefaultCameraStringInit = 0;    // 0x01636258
 extern "C" void DestroyDefaultCameraString();    // 0x013bfff0
 extern "C" int __cdecl atexit(void (__cdecl* fn)()); // 0x011e07ef
 

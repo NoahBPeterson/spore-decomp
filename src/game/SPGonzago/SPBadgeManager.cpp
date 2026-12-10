@@ -20,7 +20,7 @@ extern const uint32_t g_badgeEventIds[];        // 0x01494214 (the ten tracked b
 // source spells the base the same way.
 #define kStatStrings ((const char*)0x063bb6d0)
 extern const char g_serializedFieldName[];      // 0x015b42f8 (name handed to cVarListSerializer)
-extern void* g_pSpaceTokenTranslator;           // 0x016e0d08 (its +0x44 holds the badge being named)
+void* g_pSpaceTokenTranslator = 0;           // 0x016e0d08 (its +0x44 holds the badge being named)
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline size_t WStrLen(const wchar_t* pszText)
@@ -65,6 +65,9 @@ struct tPairNode {                      // rbtree node holding pair<const unsign
     uint32_t mKey;                      // +0x10
     uint32_t mValue;                    // +0x14
 };
+class Property;
+class cBadgeObject;
+struct ResourceKey;
 struct tPairIterator { tPairNode* mpNode; };
 struct tBadgeLookupIterator {
     tPairNode* mpNode;
@@ -78,6 +81,9 @@ public:
     uint32_t    mAllocator18;           // +0x18
     tPairNode** find(tPairNode** ppOut, const uint32_t* pKey) const; // 0x00e5c780
     tPairIterator find(const uint32_t* pKey) const; // 0x00e5c780
+    tPairNode** FUN_00e39fb0(tPairNode** ppOut, const uint32_t* pKey); // 0x00e39fb0
+    uint32_t*   FUN_00de7630(const uint32_t* pKey);                    // 0x00de7630 (operator[])
+    uint32_t*   operator[](const uint32_t* pKey);                      // 0x00badea0
     tBadgeLookupIterator Find_00e5c780(const uint32_t& key) const;
     __forceinline tPairNode* FindValue(uint32_t key) const {
         return Find_00e5c780(key).mpNode;
@@ -106,6 +112,7 @@ public:
     uint32_t    mnSize;                 // +0x14
     uint32_t    mAllocator18;           // +0x18
     tPairNode** find(tPairNode** ppOut, const uint32_t* pKey) const; // 0x00e5c780
+    cBadgeObject** FUN_00dd85c0(Property** ppValue);                 // 0x00dd85c0
     void        DoNukeBadgeSubtree(tRBNode* pNode);                  // 0x00d0c930
     tPairNode*  begin() const { return (tPairNode*)mAnchor.mpNodeLeft; }
     tPairNode*  end() const { return (tPairNode*)&mAnchor; }
@@ -246,7 +253,8 @@ virtual void v03();
     virtual ~cISerializableObject() {}
     uint32_t mPad04;                    // +0x04
 };
-class cSPBadgeManager : public cContentValidationSummarizer, public cISerializableObject {
+namespace SP {
+class cSPBadgeManager : public ::cContentValidationSummarizer, public ::cISerializableObject {
 public:
     virtual void Read(cOutStream* pStream); // 0x00fe40a0
     tBadgeTree  mBadgeMap;              // +0x10
@@ -276,8 +284,13 @@ public:
     void     FUN_00fe49a0(uint32_t nBadge, cWString& strOut) const;
     int      FUN_00fe3f50(uint32_t nValue) const;
     uint32_t FUN_00fe3f80(uint32_t nValue, uint32_t nIndex) const;
+    void     FUN_00fe5430(uint32_t nBadge, int nCount);                    // 0x00fe5430
+    uint32_t FUN_00fe54d0(Property* pProperty);                             // 0x00fe54d0
+    ResourceKey* GetBadgeImageKey(ResourceKey* pOut, uint32_t nBadge);     // 0x00fe5520
+    int      TestRequirement(uint32_t nRequirement);                       // 0x00fe55b0
     ~cSPBadgeManager();
 };
+}  // namespace SP
 struct tStatStringDesc {
     const char* mpText;                 // +0x00
     uint32_t    mPad04;                 // +0x04
@@ -308,48 +321,12 @@ public:
     uint8_t  pad000[0x12];                               // +0x00 .. +0x11
     uint16_t mType;                                      // +0x12
 };
-class cBadgePropertyMap {
-public:
-    cBadgeObject** FUN_00dd85c0(Property** ppValue);     // 0x00dd85c0
-};
 struct ResourceKey {
     uint32_t instanceID;
     uint32_t typeID;
     uint32_t groupID;
 };
-class cBadgeCounterMap {
-public:
-    uint32_t* operator[](const uint32_t* pKey);          // 0x00badea0
-};
 bool __cdecl GetPropertyAsKey(cBadgeObject* pObject, uint32_t nId, ResourceKey* pOut); // 0x006a1250
-struct tEventNode {
-    tRBNode  mBase;                     // +0x00
-    uint32_t mKey;                      // +0x10
-    uint32_t mValue;                    // +0x14
-};
-struct tEventTree {
-    uint32_t   mBase00;                 // +0x00
-    tRBNode    mAnchor;                 // +0x04
-    uint32_t   mnSize;                  // +0x14
-    tEventNode** find(tEventNode** ppOut, const uint32_t* pKey); // 0x00e39fb0
-    uint32_t*    operator[](const uint32_t* pKey);               // 0x00de7630
-};
-namespace SP {
-class cSPBadgeManager_s00fe_4be0 {
-public:
-    void     FUN_00fe5430(uint32_t nBadge, int nCount);  // 0x00fe5430
-    uint32_t FUN_00fe54d0(Property* pProperty);
-    ResourceKey* GetBadgeImageKey(ResourceKey* pOut, uint32_t nBadge); // 0x00fe5520
-    int      TestRequirement(uint32_t nRequirement);  // 0x00fe55b0 (SP::cSPBadgeManager::TestRequirement)
-
-    uint8_t             pad000[0x10];                    // +0x00 .. +0x0f
-    cBadgePropertyMap   mBadgeMap;                       // +0x10
-    uint8_t             pad11[0x2c - 0x11];              // +0x11 .. +0x2b
-    cBadgeCounterMap    mStatus;                         // +0x2c
-    uint8_t             pad2d[0xa4 - 0x2d];              // +0x2d .. +0xa3
-    void*               mpCurrentCard;                   // +0xa4
-};  // namespace SP
-}
 // ---- items of slice s00fe4be0 end
 
 // ---- items of slice s00fe5a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -670,7 +647,7 @@ void cISerializableObject::Write(cOutStream* pStream)
 }
 
 // @ 0x00fe3cc0
-void cSPBadgeManager::FUN_00fe3cc0(void* pCard)
+void SP::cSPBadgeManager::FUN_00fe3cc0(void* pCard)
 {
     if (mpCurrentCard != pCard) {
         cUIMissionCardPanel* pPanel = FUN_00b3d400();
@@ -764,7 +741,7 @@ void FUN_00fe3e80(cOutStream* pStream, tU32Tree* pMap)
 }
 
 // @ 0x00fe3f50
-int cSPBadgeManager::FUN_00fe3f50(uint32_t nValue) const
+int SP::cSPBadgeManager::FUN_00fe3f50(uint32_t nValue) const
 {
     int nCount = 0;
     for (tPairNode* p = mPropList.begin(); p != mPropList.end(); p = (tPairNode*)RBTreeIncrement(&p->mBase)) {
@@ -775,7 +752,7 @@ int cSPBadgeManager::FUN_00fe3f50(uint32_t nValue) const
 }
 
 // @ 0x00fe3f80
-uint32_t cSPBadgeManager::FUN_00fe3f80(uint32_t nValue, uint32_t nIndex) const
+uint32_t SP::cSPBadgeManager::FUN_00fe3f80(uint32_t nValue, uint32_t nIndex) const
 {
     uint32_t nFound = 0;
     for (tPairNode* p = mPropList.begin(); p != mPropList.end(); p = (tPairNode*)RBTreeIncrement(&p->mBase)) {
@@ -817,7 +794,7 @@ void FUN_00fe3fd0(cOutStream* pStream, tU32Tree* pMap)
 }
 
 // @ 0x00fe40a0
-void cSPBadgeManager::Read(cOutStream* pStream)
+void SP::cSPBadgeManager::Read(cOutStream* pStream)
 {
     uint32_t nUnused;
     EA::IO::IStream_s00fe_3b10* rawStream = pStream->GetStream()->GetIStream();
@@ -831,7 +808,7 @@ void cSPBadgeManager::Read(cOutStream* pStream)
 }
 
 // @ 0x00fe4150
-uint32_t cSPBadgeManager::FUN_00fe4150(uint32_t nBadge) const
+uint32_t SP::cSPBadgeManager::FUN_00fe4150(uint32_t nBadge) const
 {
     tPairNode* pFound;
     tPairNode** ppFound = mEventCounts.find(&pFound, &nBadge);
@@ -841,7 +818,7 @@ uint32_t cSPBadgeManager::FUN_00fe4150(uint32_t nBadge) const
 }
 
 // @ 0x00fe4180
-bool cSPBadgeManager::FUN_00fe4180(uint32_t nBadge) const
+bool SP::cSPBadgeManager::FUN_00fe4180(uint32_t nBadge) const
 {
     tPairNode* pFound;
     tPairNode** ppFound = mEventCounts.find(&pFound, &nBadge);
@@ -855,12 +832,12 @@ bool cSPBadgeManager::FUN_00fe4180(uint32_t nBadge) const
 }
 
 // @ 0x00fe41c0
-uint32_t cSPBadgeManager::GetReplacement(uint32_t nBadge) const
+uint32_t SP::cSPBadgeManager::GetReplacement(uint32_t nBadge) const
 {
     uint32_t nKey = nBadge;
     tPairNode* pFound;
     tPairNode** ppFound = mBadgeMap.find(&pFound, &nKey);
-    cPropertyList* pList = (*ppFound != mBadgeMap.end()) ? (cPropertyList*)(*ppFound)->mValue : 0;
+    ::cPropertyList* pList = (*ppFound != mBadgeMap.end()) ? (::cPropertyList*)(*ppFound)->mValue : 0;
     uint32_t nResult = 0;
     if (pList != 0 && pList->HasProperty(0x036c4148))
         GetPropertyAsKeyInstance(pList, 0x036c4148, &nResult);
@@ -868,7 +845,7 @@ uint32_t cSPBadgeManager::GetReplacement(uint32_t nBadge) const
 }
 
 // @ 0x00fe4230
-uint32_t cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
+uint32_t SP::cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
 {
     uint32_t result = 0;
     tPairNode* node;
@@ -878,7 +855,7 @@ uint32_t cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
         node = *mBadgeMap.find(&found, &key);
     }
     if (node != mBadgeMap.end()) {
-        cPropertyList* pList = (cPropertyList*)node->mValue;
+        ::cPropertyList* pList = (::cPropertyList*)node->mValue;
         tVariant* pValue;
         if (pList && pList->GetProperty(0x043333dd, &pValue) && pValue->mType == 9)
             result = *pValue->GetInt();
@@ -887,7 +864,7 @@ uint32_t cSPBadgeManager::FUN_00fe4230(uint32_t nBadge) const
 }
 
 // @ 0x00fe42a0
-int cSPBadgeManager::FUN_00fe42a0() const
+int SP::cSPBadgeManager::FUN_00fe42a0() const
 {
     const tU32Tree* t = &mEventCounts;
     int i;
@@ -913,11 +890,11 @@ int cSPBadgeManager::FUN_00fe42a0() const
 }
 
 // @ 0x00fe43c0
-bool cSPBadgeManager::FUN_00fe43c0(uint32_t nBadge, uint32_t nIndex) const
+bool SP::cSPBadgeManager::FUN_00fe43c0(uint32_t nBadge, uint32_t nIndex) const
 {
     tPairNode* pFound;
     mBadgeMap.find(&pFound, &nBadge);
-    cPropertyList* pList = (pFound == mBadgeMap.end()) ? 0 : (cPropertyList*)pFound->mValue;
+    ::cPropertyList* pList = (pFound == mBadgeMap.end()) ? 0 : (::cPropertyList*)pFound->mValue;
     tRecordArray* pRecords = pList->GetRecords(0x2cc641b);
     const tBadgeRecord* pData;
     uint32_t nCount;
@@ -965,7 +942,7 @@ bool cSPBadgeManager::FUN_00fe43c0(uint32_t nBadge, uint32_t nIndex) const
 }
 
 // @ 0x00fe45f0
-const wchar_t* cSPBadgeManager::FUN_00fe45f0(uint32_t nBadge, bool bIgnoreStatus) const
+const wchar_t* SP::cSPBadgeManager::FUN_00fe45f0(uint32_t nBadge, bool bIgnoreStatus) const
 {
     if (!bIgnoreStatus) {
         tPairNode* found = mEventCounts.FindValue(nBadge);
@@ -976,7 +953,7 @@ const wchar_t* cSPBadgeManager::FUN_00fe45f0(uint32_t nBadge, bool bIgnoreStatus
 }
 
 // @ 0x00fe46a0
-bool cSPBadgeManager::FUN_00fe46a0(uint32_t nBadge) const
+bool SP::cSPBadgeManager::FUN_00fe46a0(uint32_t nBadge) const
 {
     uint32_t nKey = nBadge;
     tPairNode* node = mEventCounts.find(&nKey).mpNode;
@@ -991,14 +968,14 @@ bool cSPBadgeManager::FUN_00fe46a0(uint32_t nBadge) const
 }
 
 // @ 0x00fe4710
-void cSPBadgeManager::GetBadgeName(uint32_t nBadge, cWString& strOut) const
+void SP::cSPBadgeManager::GetBadgeName(uint32_t nBadge, cWString& strOut) const
 {
     uint32_t nKey = nBadge;
     tPairNode* pFound;
     tPairNode** ppFound = mBadgeMap.find(&pFound, &nKey);
     if (*ppFound == mBadgeMap.end())
         return;
-    cPropertyList* pList = (cPropertyList*)(*ppFound)->mValue;
+    ::cPropertyList* pList = (::cPropertyList*)(*ppFound)->mValue;
     if (pList == 0)
         return;
     cString text;
@@ -1008,14 +985,14 @@ void cSPBadgeManager::GetBadgeName(uint32_t nBadge, cWString& strOut) const
 }
 
 // @ 0x00fe47a0
-void cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, cWString& strOut) const
+void SP::cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, cWString& strOut) const
 {
     uint32_t key = nBadge;
     tPairNode* pFound;
     tPairNode** ppFound = mBadgeMap.find(&pFound, &key);
     if (*ppFound == mBadgeMap.end())
         return;
-    cPropertyList* pList = (cPropertyList*)(*ppFound)->mValue;
+    ::cPropertyList* pList = (::cPropertyList*)(*ppFound)->mValue;
     if (pList == 0)
         return;
     cString text;
@@ -1025,13 +1002,13 @@ void cSPBadgeManager::GetBadgeDescription(uint32_t nBadge, cWString& strOut) con
 }
 
 // @ 0x00fe4830
-void cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, cWString& strOut) const
+void SP::cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, cWString& strOut) const
 {
     tPairNode* pBadge;
     tPairNode** ppBadge = mBadgeMap.find(&pBadge, &nBadge);
     if (*ppBadge == mBadgeMap.end())
         return;
-    cPropertyList* pList = (cPropertyList*)(*ppBadge)->mValue;
+    ::cPropertyList* pList = (::cPropertyList*)(*ppBadge)->mValue;
     if (pList == 0)
         return;
     *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
@@ -1046,14 +1023,14 @@ void cSPBadgeManager::GetBadgeHintActionString(uint32_t nBadge, cWString& strOut
 }
 
 // @ 0x00fe4900
-void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, cWString& strOut) const
+void SP::cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, cWString& strOut) const
 {
     uint32_t key = nBadge;
     tPairNode* pFound;
     tPairNode** ppFound = mBadgeMap.find(&pFound, &key);
     if (*ppFound == mBadgeMap.end())
         return;
-    cPropertyList* pList = (cPropertyList*)(*ppFound)->mValue;
+    ::cPropertyList* pList = (::cPropertyList*)(*ppFound)->mValue;
     if (pList == 0)
         return;
     *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
@@ -1064,7 +1041,7 @@ void cSPBadgeManager::FUN_00fe4900(uint32_t nBadge, cWString& strOut) const
 }
 
 // @ 0x00fe49a0
-void cSPBadgeManager::FUN_00fe49a0(uint32_t nBadge, cWString& strOut) const
+void SP::cSPBadgeManager::FUN_00fe49a0(uint32_t nBadge, cWString& strOut) const
 {
     *(uint32_t*)((char*)g_pSpaceTokenTranslator + 0x44) = nBadge;
     const wchar_t* pszText = mHintText.c_str();
@@ -1072,7 +1049,7 @@ void cSPBadgeManager::FUN_00fe49a0(uint32_t nBadge, cWString& strOut) const
 }
 
 // @ 0x00fe49e0
-cSPBadgeManager::~cSPBadgeManager()
+SP::cSPBadgeManager::~cSPBadgeManager()
 {
 }
 
@@ -1133,18 +1110,17 @@ struct V14Obj {
     virtual void v10(); virtual void v14(int a, int b, int c);   // +0x14
 };
 namespace SP {
-void __thiscall cSPBadgeManager_s00fe_4be0::FUN_00fe5430(uint32_t nBadge, int nCount)
+void __thiscall cSPBadgeManager::FUN_00fe5430(uint32_t nBadge, int nCount)
 {
-    tEventNode* pFound;
-    if (*((tEventTree*)((char*)this + 0x64))->find(&pFound, &nBadge) ==
-            (tEventNode*)&((tEventTree*)((char*)this + 0x64))->mAnchor)
-        ((tEventTree*)((char*)this + 0x64))->operator[](&nBadge)[0] = (uint32_t)nCount;
+    tPairNode* pFound;
+    if (*mHintMap.FUN_00e39fb0(&pFound, &nBadge) == mHintMap.end())
+        mHintMap.FUN_00de7630(&nBadge)[0] = (uint32_t)nCount;
     else
-        ((tEventTree*)((char*)this + 0x64))->operator[](&nBadge)[0] += (uint32_t)nCount;
+        mHintMap.FUN_00de7630(&nBadge)[0] += (uint32_t)nCount;
     ((V14Obj*)FUN_00883860())->v14(0x38cf2fb, 0, 0);
     cUIMissionCardPanel* pUI = FUN_00b3d400();
     if (mpCurrentCard != 0 && pUI != 0) {
-        if (((cSPBadgeManager*)this)->FUN_00fe43c0(mpCurrentCard, nBadge))
+        if (FUN_00fe43c0(mpCurrentCard, nBadge))
             pUI->FUN_00e17470(mpCurrentCard);
     }
 }
@@ -1152,7 +1128,7 @@ void __thiscall cSPBadgeManager_s00fe_4be0::FUN_00fe5430(uint32_t nBadge, int nC
 
 // @ 0x00fe54d0
 namespace SP {
-uint32_t __thiscall cSPBadgeManager_s00fe_4be0::FUN_00fe54d0(Property* pProperty)
+uint32_t __thiscall cSPBadgeManager::FUN_00fe54d0(Property* pProperty)
 {
     cBadgeObject** ppSlot = mBadgeMap.FUN_00dd85c0(&pProperty);
     cBadgeObject* pBadge = *ppSlot;
@@ -1164,13 +1140,13 @@ uint32_t __thiscall cSPBadgeManager_s00fe_4be0::FUN_00fe54d0(Property* pProperty
 
 // @ 0x00fe5520
 namespace SP {
-ResourceKey* __thiscall cSPBadgeManager_s00fe_4be0::GetBadgeImageKey(ResourceKey* pOut, uint32_t nBadge)
+ResourceKey* __thiscall cSPBadgeManager::GetBadgeImageKey(ResourceKey* pOut, uint32_t nBadge)
 {
     pOut->instanceID = 0;
     pOut->typeID = 0;
     pOut->groupID = 0;
 
-    switch (*mStatus[&nBadge]) {
+    switch (*mEventCounts[&nBadge]) {
     case 0:
     case 1:
         GetPropertyAsKey(*mBadgeMap.FUN_00dd85c0((Property**)&nBadge), 0x02cb228a, pOut);
@@ -1189,7 +1165,7 @@ ResourceKey* __thiscall cSPBadgeManager_s00fe_4be0::GetBadgeImageKey(ResourceKey
 
 // @ 0x00fe55b0
 namespace SP {
-int __thiscall cSPBadgeManager_s00fe_4be0::TestRequirement(uint32_t nRequirement)
+int __thiscall cSPBadgeManager::TestRequirement(uint32_t nRequirement)
 {
     (void)nRequirement;
     return 0;
@@ -1382,7 +1358,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
         if (have <= 0)
             continue;
         if (mode == 0) {
-            int test = ((SP::cSPBadgeManager_s00fe_4be0*)this)->TestRequirement(reqId);
+            int test = ((SP::cSPBadgeManager*)this)->TestRequirement(reqId);
             int span = have - repl;
             if (span == 0)
                 span = 1;
@@ -1392,7 +1368,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
             else
                 total += 1.0f;
         } else if (mode == 1) {
-            int test = ((SP::cSPBadgeManager_s00fe_4be0*)this)->TestRequirement(reqId);
+            int test = ((SP::cSPBadgeManager*)this)->TestRequirement(reqId);
             int amount = (test <= have) ? test : have;
             total += (float)((amount < 0) ? 0 : amount);
         } else if (mode == 2) {
@@ -1450,7 +1426,7 @@ void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
                         int reqId = list[0];
                         int need = 0;
                         GetPropertyAsInt(props, (uint32)reqId, &need);
-                        if (((SP::cSPBadgeManager_s00fe_4be0*)this)->TestRequirement((uint32)reqId) < need)
+                        if (((SP::cSPBadgeManager*)this)->TestRequirement((uint32)reqId) < need)
                             allDone = false;
                         if (reqId == 0x6f7f0ed || reqId == 0x3dce555d)
                             spaceOnly = true;

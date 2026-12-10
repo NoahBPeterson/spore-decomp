@@ -23,4 +23,3 @@ extern "C" void __cdecl FUN_0113e7f0(int a4)
     *(unsigned char*)((char*)((int)(a4)) + 76) = (unsigned char)((int)0);
     return;
 }
-

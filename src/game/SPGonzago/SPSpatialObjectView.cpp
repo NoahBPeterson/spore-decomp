@@ -35,6 +35,8 @@ using EA::ResourceMan::Key;
 using SP::cSpatialObject;
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -372,7 +374,6 @@ extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
 extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
 extern "C" float __cdecl EffectTime(void* self);            // 0x00c88d90
-extern "C" void* __cdecl EffectsManager();                  // 0x0067ddd0
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -630,7 +631,7 @@ void Simulator::cSpatialObject::UpdateEffects()
             if (e) {
                 local = e->e10();
             } else {
-                EffectsMgr* mgr = (EffectsMgr*)EffectsManager();
+                EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
                 if (mgr->Resolve((void*)it->mOwner, 0, (SpatialEffect**)&it->mpEffect)) {
                     Simulator::XformMsg msg;
                     msg.Init();
@@ -728,7 +729,7 @@ Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* 
     SpatialEffect* local = 0;
     bool resolved = true;
     if (*(u8*)0x1695244 == 0) {
-        EffectsMgr* mgr = (EffectsMgr*)EffectsManager();
+        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
         if (local) {
             SpatialEffect* old = local;
             local = 0;

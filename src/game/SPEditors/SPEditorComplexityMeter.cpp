@@ -17,6 +17,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t g_handlers[2];         // @ 0x013f6bf0
@@ -61,7 +63,6 @@ public:
     PV(6) PV(7) PV(8)
     virtual void AddHandler(void* owner, uint32_t id);                 // 0x24
 };
-IMessageServer* MessageServer();       // @ 0x0067dcc0
 class cRefCountValue {
 public:
     virtual void Destroy(char flags);   // 0x00
@@ -322,7 +323,7 @@ void SP::cSPEditorComplexityMeter_s005a_6e60::Init(EA::UTFWin::IWindow* parentWi
     if (f18 != 0)
         f18->OnOwner(this);
 
-    f44 = MessageServer();
+    f44 = SP::MessageServer();
     f48 = (void*)((char*)this + 4);
     f4c = (void*)g_handlers;
     f50 = 2;

@@ -24,6 +24,8 @@
 #include "SP/cPropertyList.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 inline rw::Resource::Resource(void* const& p) {
     for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
@@ -97,7 +99,6 @@ struct PropertyListCtor {
 };
 
 extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30
-extern void*              GetMessageServer();                                        // 0x0067dcc0
 extern void*              GetTextureManager();                                       // 0x0067dd60
 extern cIJobManager*      GetJobManager();                                           // 0x0068f4d0
 extern cPropertyList*     g_AppProperties;                                           // 0x015fd918
@@ -1958,7 +1959,7 @@ bool ModelPropUpdateJob::UpdateProps(int)
     msg.f08 = b;
     msg.f10 = c;
     msg.f18 = a;
-    vc3(GetMessageServer(), 0x14, 0xf62def, (int)&msg, 0);
+    vc3(SP::MessageServer(), 0x14, 0xf62def, (int)&msg, 0);
     return true;
 }
 

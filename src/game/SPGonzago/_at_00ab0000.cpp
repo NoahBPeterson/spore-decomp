@@ -8,6 +8,8 @@
 #include "SP/cInteraction.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cInteractionAgent.h"
+namespace SP { class cGameBehaviorManager; }
+namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
@@ -18,7 +20,6 @@ extern char g_szStackHeader[];      // 0x01459b54 "Interaction Stack:\n"
 extern char g_szEmptyText[];        // 0x01459b67 ""
 extern char g_szPtrLine[];          // 0x01459b40 "%s (ptr 0x%08x)\n"
 extern char g_szDots[];             // 0x01459b38 "... \n"
-void* __cdecl SP_BehaviorManager();                              // 0x00b3d260
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
 
 // eastl::basic_string<char>::assign(first, last) as retail's out-of-line copy
@@ -60,20 +61,20 @@ void cInteractionAgent::ToggleDebugDisplayStatus()
 void cInteractionAgent::Shutdown()
 {
     PopAllInteractions();
-    if (SP_BehaviorManager() != 0)
-        ((tBehaviorManager*)SP_BehaviorManager())->v3c(this);
+    if (SP::BehaviorManager() != 0)
+        ((tBehaviorManager*)SP::BehaviorManager())->v3c(this);
 }
 
 // @ 0x00abf760
 cInteraction* cInteractionAgent::CallInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
 {
-    return ((tBehaviorManager*)SP_BehaviorManager())->v20(pInteraction, this, pTarget, nType);
+    return ((tBehaviorManager*)SP::BehaviorManager())->v20(pInteraction, this, pTarget, nType);
 }
 
 // @ 0x00abf790
 cInteraction* cInteractionAgent::CallSubInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
 {
-    return ((tBehaviorManager*)SP_BehaviorManager())->v24(pInteraction, this, pTarget, nType);
+    return ((tBehaviorManager*)SP::BehaviorManager())->v24(pInteraction, this, pTarget, nType);
 }
 
 // @ 0x00abf7c0

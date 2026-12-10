@@ -57,7 +57,7 @@ extern int V_140f560;
 extern int V_140f568;
 extern int V_140f570;
 extern int V_140f578;
-extern "C" const char g_013eb8a4[];
+extern "C" const char g_013eb8a4[] = "Graphics";
 extern "C" const char g_013ebb38[];
 extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)

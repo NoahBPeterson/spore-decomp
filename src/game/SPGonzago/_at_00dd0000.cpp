@@ -424,8 +424,8 @@ extern "C" double __cdecl acos(double);                          // 0x011e08c8
 extern "C" void __cdecl Start3dSoundByName(unsigned int soundId, unsigned int objectId,
                                            float x, float y, float z);
 char  gbTimerElapsed;                                           // set once the stopwatch has run past its coefficient
-extern float g_16a1078;                                          // 0x016a1078
-extern float g_15a2cec;                                          // 0x015a2cec
+float g_16a1078 = 0.0f;                                          // 0x016a1078
+float g_15a2cec = 200.0f;                                          // 0x015a2cec
 extern float g_16a0ba4, g_16a0ba8, g_16a0bac;                    // 0x016a0ba4 (Vec3 axis)
 extern float g_16a0b0c, g_16a0b10, g_16a0b14;                    // 0x016a0b0c (Vec3)
 #pragma intrinsic(__rdtsc)
@@ -521,7 +521,7 @@ struct Swarm {
 extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
 extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
-extern float DAT_016a0b28[9];
+float DAT_016a0b28[9];
 extern void* FUN_0067dd50();                            // 0x0067dd50
 extern void* FUN_0067dd10();                            // 0x0067dd10
 extern void* FUN_0067cb40();                            // 0x0067cb40
@@ -650,16 +650,16 @@ typedef void (__cdecl* CB34)(void*, void*, S9, S9);
 // ---- items of slice s00dda3b0 end
 
 // ---- items of slice s00ddbe40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_angle;                                                  // 0x015a2d00
-extern float g_maxAngle;                                               // 0x016a0b58
+float g_angle = 1.5707964f;                                                  // 0x015a2d00
+float g_maxAngle = 0.0f;                                               // 0x016a0b58
 extern float g_scaleLo, g_scaleHi;                                     // 0x016a0fd8 / 0x016a0fe8
 extern float g_dHi, g_dLo;                                             // 0x016a1018 / 0x016a1028
-extern float g_z;                                                      // 0x016a1038
-extern float g_maxE0;                                                  // 0x013eecd8
+float g_z = 0.0f;                                                      // 0x016a1038
+float g_maxE0 = 20.0f;                                                  // 0x013eecd8
 extern char  g_boidGlobal;                                             // 0x016a0c00
-extern const float k_range50;                                          // 0x0147d244
-extern const float k_min35;                                            // 0x0147d240
-extern uint32_t      g_scanInit;                         // 0x016a0c78 (bit 0 = scratch list initialised)
+extern const float k_range50 = 50.0f;                                          // 0x0147d244
+extern const float k_min35 = 35.0f;                                            // 0x0147d240
+uint32_t g_scanInit = 0;                         // 0x016a0c78 (bit 0 = scratch list initialised)
 extern "C" int   atexit(void (*fn)(void));               // 0x011e07ef (lib_crt)
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);   // 0x011e0744 (lib_crt)
 typedef unsigned int uint;
@@ -955,7 +955,7 @@ extern ObjA_s00dd_be40* g_objA;                                     // [0x016a0b
 // ---- items of slice s00ddbe40 end
 
 // ---- items of slice s00ddcdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t kLayerName[];               // 0x0147d2d8
+extern const wchar_t kLayerName[] = L"GGE";               // 0x0147d2d8
 extern const char* gName15a2db0;     // 0x015a2db0
 extern const char* gName15a2db4;     // 0x015a2db4
 extern const char* gName15a2dbc;     // 0x015a2dbc
@@ -1279,7 +1279,7 @@ struct cInterfaceDefaults {
     float mfY;                                  // 0x0c
     float mfZ;                                  // 0x10
 };
-extern cDispatchObject* gInterfaceNotifier;
+cDispatchObject* gInterfaceNotifier = 0;
 extern cInterfaceDefaults gInterfaceFrom;
 extern uint32_t gInterfaceTimer;
 extern uint8_t gInterfaceStarted;

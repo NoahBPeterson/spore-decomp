@@ -80,4 +80,3 @@ extern "C" void __fastcall FUN_00c688a0(char* self, int edx_unused, int a4, int 
     *(unsigned char*)((char*)((int)(a8))) = (unsigned char)(t1037);
     return;
 }
-

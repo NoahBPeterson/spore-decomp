@@ -30,9 +30,9 @@ extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
 extern "C" __declspec(noalias) void  ThreadSleep(void* p);
 
-extern int   gGridResolution;   // 0x01532b94
-extern float gChartPackScale;   // 0x01532da4
-extern float gChartPackStep;    // 0x01532da0
+int gGridResolution = 128;   // 0x01532b94
+float gChartPackScale = 0.85f;   // 0x01532da4
+float gChartPackStep = 0.95f;    // 0x01532da0
 
 struct ClusterPtrVec {
     void VecPushBackSlow(void* end, const void* value);   // 0x6ec4a0

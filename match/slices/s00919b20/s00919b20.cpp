@@ -29,4 +29,3 @@ extern "C" int __fastcall FUN_00919b20(char* self, int edx_unused)
     *(unsigned char*)((char*)(t1004)) = (unsigned char)((int)0);
     return (int)(t1001);
 }
-

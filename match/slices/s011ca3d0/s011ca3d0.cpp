@@ -13,4 +13,3 @@ extern "C" int __cdecl FUN_011ca3d0(int a4)
     t1007 = (unsigned char)((int)(t1002) != (int)((int)0));
     return (int)(t1007);
 }
-

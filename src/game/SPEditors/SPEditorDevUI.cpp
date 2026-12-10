@@ -112,15 +112,7 @@ struct cGridProvider {
   uint32_t GetCount();                                    // 0x008d3ac0
   void* GetPath(int32_t mode);                            // 0x00688ed0
 };
-struct FileStream {
-  void* mpVt00;                                           // +0x00
-  uint8_t pad04[0x8c];
-  void Ctor(const wchar_t* pName);                        // 0x00931e10
-  void AddRef();                                          // 0x009317b0
-  bool Open(unsigned f0, unsigned f1, unsigned f2, unsigned f3);  // 0x009318f0
-  bool Close();                                           // 0x00931a70
-  void Dtor();                                            // 0x00931e70
-};
+using EA::IO::FileStream;
 struct cImportInfo {
   void* mpVt00;                                           // +0x00
   uint32_t mAsset;                                        // +0x04
@@ -188,11 +180,9 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
     return false;
   cGridProvider* pProvider = (cGridProvider*)pObj;
   if (pProvider->GetCount() >= 1) {
-    FileStream stream;
-    stream.Ctor((const wchar_t*)pProvider->GetPath(0));
+    FileStream stream((const wchar_t*)pProvider->GetPath(0));
     stream.AddRef();
     if (!stream.Open(1, 3, 1, 0)) {
-      stream.Dtor();
       return false;
     }
     cImportInfo info;
@@ -202,14 +192,11 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
     stream.Close();
     info.Dtor();
     if (asset == 0) {
-      stream.Dtor();
       return false;
     }
     if (!IsBakeableType(asset, 0)) {
-      stream.Dtor();
       return false;
     }
-    stream.Dtor();
   }
   V3Vector grid;
   grid.mpBegin = 0;

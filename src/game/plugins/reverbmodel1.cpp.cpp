@@ -24,8 +24,8 @@ struct PlugInHdr {
 }}}
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_revA[];              // 0x014b2374
-extern const float g_revB[];              // 0x014b232c
+extern const float g_revA[27] = { 0.0f, 0.12f, 0.23f, 0.3f, 0.35f, 0.4f, 0.43f, 0.46f, 0.5f, 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f, 0.0f, 0.31f, 0.45f, 0.53f, 0.57f, 0.61f, 0.64f, 0.67f, 0.7f };              // 0x014b2374
+extern const float g_revB[18] = { 0.0f, 0.03f, 0.07f, 0.11f, 0.14f, 0.16f, 0.18f, 0.22f, 0.24f, 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f };              // 0x014b232c
 extern "C" void* memset(void*, int, unsigned);       // 0x011e073e  msvcr90!memset
 typedef unsigned char u8;
 template <class T> static inline T& A(void* p, int off) { return *(T*)((char*)p + off); }

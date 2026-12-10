@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/MapFile.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/FileStream.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/map.h"
@@ -29,16 +30,7 @@ namespace {
 const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
-// ---- EA::IO::FileStream (virtual dtor and Read; ctor/Open/GetSize/Close are plain thiscall).
-struct FileStream {
-    FileStream(const wchar_t* path);                          // 0x00931e10
-    virtual ~FileStream();                                    // 0x00931e70
-    virtual int Read(void* dst, unsigned size);               // 0x00931ce0
-    bool Open(int access, int create, int sharing, int usage);  // 0x009318f0
-    unsigned GetSize();                                       // 0x00931b70
-    bool Close();                                             // 0x00931a70
-    char pad[0x228];
-};
+using EA::IO::FileStream;
 
 // ---- eastl::vector<unsigned char> (fill constructor, inlined dtor test).
 struct ByteVector {
@@ -199,7 +191,7 @@ inline unsigned strlen_(const char* s)
 
 // ---- items of slice s0091b5d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_vtbl_mapfile[];      // 0x0143ce60
-extern "C" char g_s_eastl[];           // 0x013f2150  "EASTL"
+extern "C" char g_s_eastl[] = "EASTL";           // 0x013f2150  "EASTL"
 extern "C" char g_s_srcpath[];         // 0x013ebb38
 typedef unsigned char  u8;
 typedef unsigned short u16;

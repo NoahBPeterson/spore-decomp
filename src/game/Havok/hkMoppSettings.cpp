@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "hkVector4.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>
@@ -128,8 +129,8 @@ virtual void o4();
 // ---- items of slice s0110fe20 end
 
 // ---- items of slice s01105630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-inline hkVector4_s0110_5630 operator-(const hkVector4_s0110_5630& a, const hkVector4_s0110_5630& b)
-{ hkVector4_s0110_5630 r; r.setSub4(a, b); return r; }
+inline hkVector4 operator-(const hkVector4& a, const hkVector4& b)
+{ hkVector4 r; r.setSub4(a, b); return r; }
 // ---- items of slice s01105630 end
 
 // ---- items of slice s0110cec0 begin (TODO(rewrite): local stubs, replace by canonical classes)

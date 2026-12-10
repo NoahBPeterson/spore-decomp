@@ -378,15 +378,6 @@ struct ConstraintNode {
 }
 using SP::FunctionalMatch::ConstraintNode;
 template <> eastl::vector_s0060_5870<ConstraintNode>::vector_s0060_5870(const vector_s0060_5870& x);  // 0x004e38d0
-namespace SP {
-class cString_s0060_5870 {
- public:
-  cString_s0060_5870(uint32_t instanceID, uint32_t groupID, const wchar_t* defaultText);  // 0x6b5770
-  ~cString_s0060_5870();                                                                  // 0x6b5240
-  const wchar_t* c_str();                                                      // 0x6b55c0
-  uint32_t pad[5];
-};  // namespace SP
-}
 struct WStr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
@@ -598,16 +589,6 @@ IMessageServer* MessageServer();           // 0x0067dcc0
 namespace SP {
 IObjectTemplateDB* ObjectTemplateDB();     // 0x0067cb40
 }
-namespace SP {
-class cString_s0060_a720 {
- public:
-  cString_s0060_a720();                                              // 0x006b5060
-  ~cString_s0060_a720();                                             // 0x006b5240
-  void Load(uint32_t tableID, uint32_t instanceID, int);  // 0x006b54b0
-  const wchar_t* GetText();                               // 0x006b55c0
-  char pad[0x14];
-};
-}
 class cSPUILayout_s0060_a720 {
  public:
   cSPUILayout_s0060_a720();                                                        // 0x00810000
@@ -628,7 +609,7 @@ void AutoSizeWindowForText(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
 }
 void* AllocUIObject(unsigned size, unsigned align, const char* pName, void* pHeap);  // 0x009512d0
 void* GetUIHeap();                                                                   // 0x009512c0
-extern IRefCounted* gpMessageHandle;  // 0x015f3f80
+IRefCounted* gpMessageHandle = 0;  // 0x015f3f80
 namespace UI {
 class cDBCheckDialog;
 }
@@ -983,7 +964,7 @@ struct IInsertDiscHandle : public IRefCounted {
 };
 }
 namespace UI {
-extern IInsertDiscHandle* gpInsertDiscOwner;  // 0x015f4200 (same global, owner view)
+IInsertDiscHandle* gpInsertDiscOwner = 0;  // 0x015f4200 (same global, owner view)
 }
 // ---- items of slice s0060b730 end
 
@@ -1049,7 +1030,7 @@ void* GetResourceAs30bdee3(const ResourceKey& key)
 // @ 0x00606790
 bool GetArchiveFolder(WStr& path)
 {
-  SP::cString_s0060_5870 archive(0x19f76d11, 0x6244eb0, L"Archive/");
+  SP::cString archive(0x19f76d11, 0x6244eb0, L"Archive/");
   GetSpecialFolder(0xa0214b, path, 0);
   path += archive.c_str();
   if (path.back() == 0xff0f)
@@ -1424,9 +1405,9 @@ void cInsertDiscDialog::Show(void* pWinProc, uint32_t captionInstanceID)
   if (pFrame) {
     UTFWin::IWindow* const pCaption = mLayout.FindWindowByID(0x7f869f8, 1);
     if (pCaption) {
-      SP::cString_s0060_a720 text;
+      SP::cString text;
       text.Load(0x91eecf98, captionInstanceID, 0);
-      pCaption->SetCaption(text.GetText());
+      pCaption->SetCaption(text.c_str());
     }
     SPUIHelpers::BeginModal(pFrame, pWinProc, 1);
   }

@@ -15,11 +15,11 @@ static const char g_EASTLAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBu
 static const char g_GraphicsTag[] = "Graphics";      // 0x013eb8a4
 static const float g_fltMax = 3.4028234663852886e+38f;                  // 0x0140da1c
 extern float g_negFltMax;               // 0x013f51ac
-extern float g_morphDefaultX;           // 0x0162f028
-extern float g_morphDefaultY;           // 0x0162f02c
-extern float g_morphDefaultZ;           // 0x0162f030
+float g_morphDefaultX = 0.0f;           // 0x0162f028
+float g_morphDefaultY = 0.0f;           // 0x0162f02c
+float g_morphDefaultZ = 0.0f;           // 0x0162f030
 static const float g_morphDefaultW = 1.0f;           // 0x01485720
-extern float g_morphWeightEpsilon;      // 0x0162f0e8
+float g_morphWeightEpsilon = 0.0f;      // 0x0162f0e8
 extern char g_vtbl_Holder841_0[];       // 0x0140da88
 extern char g_vtbl_Holder841_1[];       // 0x0140da84
 extern char g_vtbl_cCreatureAbility[];  // 0x013ef094

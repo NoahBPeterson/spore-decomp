@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIStringBinder.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/IO/FileStream.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
@@ -16,13 +17,6 @@ unsigned C_802870::f(unsigned arg) {
     return 0;
   return ((char*)this - 4) ? (unsigned)(unsigned)this : 0u;
 }
-struct FileStream {
-  void Ctor(void* path);                  // 0x00??????
-  int  Open(int a, int b, int c, int d);
-  void Write(void* data, int n);
-  void Close();
-  void Dtor();
-};
 int  __cdecl f_932580(void* p, int a, int b, int c);
 void __cdecl File_Remove(const wchar_t*);
 int  __cdecl f_686430(void*, void*);
@@ -50,23 +44,21 @@ uint8_t C_801d80::f(void* param_2, int param_3, int param_4)
   uint8_t result = 0;
   if (param_4 == 0x2393756) {
     char pathbuf[520];
-    char fs[0x100];
     f_932580(pathbuf, 0, 0, 0);
-    ((FileStream*)fs)->Ctor(pathbuf);
-    if (((FileStream*)fs)->Open(2, 6, 1, 0)) {
+    EA::IO::FileStream fs((const wchar_t*)pathbuf);
+    if (fs.Open(2, 6, 1, 0)) {
       void* a = ((void* (__thiscall*)(void*))((*(void***)this)[0x18 / 4]))(this);
       int n = ((int(__thiscall*)(void*))((*(void***)a)[0x1c / 4]))(a);
       char buf[5];
       f_686430((void*)n, buf);
       ((void(__thiscall*)(void*, int, int))((*(void***)a)[0x30 / 4]))(a, n, n);
-      ((FileStream*)fs)->Write((void*)n, n);
-      ((FileStream*)fs)->Close();
+      fs.Write((void*)n, n);
+      fs.Close();
       result = (uint8_t)Sub_8026b0((wchar_t*)pathbuf, param_2);
       File_Remove((wchar_t*)pathbuf);
       if (n && *(int*)(n - 4))
         operator delete[]((void*)n);
     }
-    ((FileStream*)fs)->Dtor();
   }
   return result;
 }

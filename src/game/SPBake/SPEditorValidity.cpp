@@ -34,22 +34,22 @@ struct ValidityBits_s004e_e9b0;
 bool TestLimbs(Model*, ValidityBits_s004e_e9b0*);  // 0x004ed320
 typedef hkMonitorStreamAnalyzer::Node Node;
 
-extern int g_15daa00;                        // 0x015daa00 (property group of the editor's lists)
+int g_15daa00 = 0;                        // 0x015daa00 (property group of the editor's lists)
 
 struct Vec3G4f { float x, y, z; };
 struct Mat3G4f { float m[9]; };
 extern const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
 extern const float g_13eb1bc;                // -1.0f
-extern const float g_13ec4cc;                // 0.06f
-extern const float g_13ec4c8;                // -0.19f
-extern const float g_13ec4c4;                // -0.07f
-extern const float g_13ec484;                // -0.35f
-extern const float g_13ec4c0;                // 0.19f
-extern const float g_13ec4bc;                // 0.07f
-extern const float g_144359c;                // 0.03f
+extern const float g_13ec4cc = 0.06f;                // 0.06f
+extern const float g_13ec4c8 = -0.19f;                // -0.19f
+extern const float g_13ec4c4 = -0.07f;                // -0.07f
+extern const float g_13ec484 = -0.35f;                // -0.35f
+extern const float g_13ec4c0 = 0.19f;                // 0.19f
+extern const float g_13ec4bc = 0.07f;                // 0.07f
+extern const float g_144359c = 0.03f;                // 0.03f
 extern const float g_1485378;                // 0.0f
 extern const float g_1471064;                // 0.5f
-extern const float g_13f108c;                // 1.2f
+extern const float g_13f108c = 1.2f;                // 1.2f
 
 extern const float g_1485720;                // 1.0f
 
@@ -477,12 +477,12 @@ void ExpandValidity(ValidityBits* bits);                                        
 }
 namespace SP {
 namespace EditorValidity {
-extern bool sInitialized;                  // 0x015da6e4
+bool sInitialized = false;                  // 0x015da6e4
 }
 }
 namespace SP {
 namespace EditorValidity {
-extern uint32_t sValidityVersion;          // 0x015da6e0
+uint32_t sValidityVersion = 0;          // 0x015da6e0
 }
 }
 namespace SP {
@@ -1282,7 +1282,7 @@ struct Elem16Vec_s004f_56f0 {
 struct KeyMap_s004f_56f0 { Elem16Vec_s004f_56f0* operator[](const uint32_t& k); };   // 0x004f6720 (thiscall, ret 4)
 extern KeyMap_s004f_56f0 g_Map1_s004f_56f0;                      // 0x015da960
 extern KeyMap_s004f_56f0 g_Map2_s004f_56f0;                      // 0x015da884
-extern uint32_t kGroupEditorPaints;        // 0x015da880
+uint32_t kGroupEditorPaints = 0;        // 0x015da880
 struct UIntVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;

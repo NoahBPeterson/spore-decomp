@@ -136,8 +136,8 @@ struct Big5b50 {
 // ---- items of slice s00706170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char s_013eb8a4[] = "Graphics";                   // 0x013eb8a4 "Graphics"
 static const char s_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                   // 0x013ebb38 EA allocator tag
-extern const float g_13f9c6c;                     // 0x013f9c6c
-extern const float g_13ec4d0;                     // 0x013ec4d0
+extern const float g_13f9c6c = -100.0f;                     // 0x013f9c6c
+extern const float g_13ec4d0 = 100.0f;                     // 0x013ec4d0
 extern const float g_13f1cac;                     // 0x013f1cac
 extern const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
@@ -145,7 +145,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
 extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
 extern "C" char g_140c760[];                      // 0x0140c760 cLightingWorld vtable
 extern "C" char g_140c74c[];                      // 0x0140c74c cLightingWorld RefCount vtable
-extern const float g_13f11c8;                     // 0x013f11c8 1e-6f
+extern const float g_13f11c8 = 1e-06f;                     // 0x013f11c8 1e-6f
 extern const char s_0140c6ec[];               // 0x0140c6ec "effects-point"
 extern const float g_14853e0;                     // 0x014853e0 4.0f
 extern const float g_13ec478;                     // 0x013ec478 0.05f
@@ -634,10 +634,10 @@ extern int g_lm_vtbl1;
 extern int g_lm_vtbl2;
 extern int g_lm_vtbl3;
 extern int g_lm_vtbl4;
-extern float g_lm_f0;   // 0x1535980
-extern float g_lm_f1;   // 0x1535984
-extern float g_lm_f2;   // 0x1535988
-extern float g_defAmbient[3];                                   // 0x015359f8
+float g_lm_f0 = 0.0f;   // 0x1535980
+float g_lm_f1 = 0.0f;   // 0x1535984
+float g_lm_f2 = 1.0f;   // 0x1535988
+float g_defAmbient[3] = { 1.0f, 1.0f, 1.0f };                                   // 0x015359f8
 extern uint32_t g_cfgAmbient[3];                                // 0x01629884
 struct __declspec(novtable) LmBase0_709c40 {
     virtual void lm_v0() = 0;
@@ -1706,18 +1706,18 @@ struct MsgRegOwner { char MsgRegister(); };
 
 // ---- items of slice s00782860 begin
 extern float kSHBand1Scale;         // 0x01485544
-extern float kSHBand2Scale;         // 0x0140ebbc
-extern float kSHBand3Scale;         // 0x0140ebb8
-extern float kSHInvFourPi;          // 0x0153ae10
-extern int   gHemiZHInitFlags;      // 0x01633e68
+float kSHBand2Scale = 0.109375f;         // 0x0140ebbc
+float kSHBand3Scale = 0.04296875f;         // 0x0140ebb8
+float kSHInvFourPi = 3.1415927f;          // 0x0153ae10
+int gHemiZHInitFlags = 0;      // 0x01633e68
 extern float gHemiZH0, gHemiZH1, gHemiZH2, gHemiZH3, gHemiZH4, gHemiZH5, gHemiZH6; // 0x01633e4c..0x01633e64
-extern float kConeZHC0;             // 0x016340e0
-extern float kConeZHC1;             // 0x016341d8
-extern float kConeZHC2;             // 0x01634090
-extern float kConeZHC3;             // 0x01634068
-extern float kConeZHC4;             // 0x016340d8
-extern float kConeZHC5;             // 0x01634108
-extern float kConeZHC6;             // 0x016340a0
+float kConeZHC0 = 0.0f;             // 0x016340e0
+float kConeZHC1 = 0.0f;             // 0x016341d8
+float kConeZHC2 = 0.0f;             // 0x01634090
+float kConeZHC3 = 0.0f;             // 0x01634068
+float kConeZHC4 = 0.0f;             // 0x016340d8
+float kConeZHC5 = 0.0f;             // 0x01634108
+float kConeZHC6 = 0.0f;             // 0x016340a0
 #pragma intrinsic(_InterlockedExchangeAdd)
 // ---- items of slice s00782860 end
 
@@ -1729,7 +1729,7 @@ extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const cha
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
 extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
 extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
-extern void* g_poolHookList;   // 0x01668ec0
+void* g_poolHookList = 0;   // 0x01668ec0
 struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18

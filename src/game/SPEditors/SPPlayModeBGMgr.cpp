@@ -121,15 +121,6 @@ template <class T> struct SPVec {
     T* insert(T* pos, const T& v);
     void DoInsertValueEnd(T* pos, const T& v);
 };
-struct cSPPlayModeUI_s0062_f6e0 {
-    void* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0 (cSPPlayModeUI::FindPlayModeUIWindow)
-    void* FindEditorUIWindow(uint32_t id);  // 0x00634e40 (cSPPlayModeUI::FindEditorUIWindow)
-    void SetUIGroupVisible(uint32_t id, bool v);  // 0x00635760 (cSPPlayModeUI::SetUIGroupVisible)
-    void SetEditorUIGroupVisible(uint32_t id, bool v);  // 0x00635790 (cSPPlayModeUI::SetEditorUIGroupVisible)
-    void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
-    void SetEnabled(uint32_t id, bool v);  // 0x00634ef0 (cSPPlayModeUI::SetEnabled)
-    void ToggleUIGroup(uint32_t id, bool v);  // 0x006357c0 (cSPPlayModeUI::ToggleUIGroup)
-};
 struct RefCountVBase {
     virtual void Dtor_();
     virtual int AddRef();
@@ -205,7 +196,7 @@ struct cSPPlayModeBGMgr_s0062_f6e0 {
     uint32_t mEntryEffectID;                      // +0x28
     uint32_t mChanging;                           // +0x2c
     uint8_t  mUI;                                 // +0x30
-    cSPPlayModeUI_s0062_f6e0* mUIPtr;                        // +0x34
+    cSPPlayModeUI* mUIPtr;                        // +0x34
     uint32_t mPageCount;                          // +0x38
     uint32_t mLightingWorld;                      // +0x3c
     uint32_t mbChangeInitiated;                   // +0x40
@@ -680,7 +671,7 @@ void cSPPlayModeBGMgr_s0062_f6e0::LoadAllBGInfoFromGroup(uint8_t group)
 // @ 0x0062fc90
 void cSPPlayModeBGMgr_s0062_f6e0::Init(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint8_t e)
 {
-    mUIPtr = (cSPPlayModeUI_s0062_f6e0*)a;
+    mUIPtr = (cSPPlayModeUI*)a;
     mChanging = b;
     mLastBkgEffectID = b;
     mEntryEffectID = c;

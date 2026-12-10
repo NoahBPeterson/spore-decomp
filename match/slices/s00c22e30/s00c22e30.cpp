@@ -67,4 +67,3 @@ extern "C" bool __cdecl FUN_00c22e30(int a4, float a8)
     t1029 = false;
     return (bool)(t1029);
 }
-

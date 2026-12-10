@@ -715,7 +715,7 @@ public:
 
 typedef char EapdSystemFullSize[(sizeof(EapdSystemFull) == 0x330) ? 1 : -1];
 
-extern "C" EapdSystemImpl* spEapdSystem;          // 0x016758d4
+extern "C" EapdSystemImpl* spEapdSystem = 0;          // 0x016758d4
 
 void* GetVoiceManager();                          // 0x00a67d00
 void __stdcall SysGfxStubFree(void* p);           // 0x00a67c50

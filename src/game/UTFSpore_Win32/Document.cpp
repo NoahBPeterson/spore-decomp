@@ -40,13 +40,13 @@ extern const wchar_t* gTagTextArea;     // 0x0154c5e0
 extern "C" const wchar_t* g_pAttrName;  // 0x0154c6f8
 extern "C" const wchar_t* g_pAttrValue; // 0x0154c700
 static const char STR_ssfactory_1436e4c[] = "XHTML/Page/Style/Stylesheet";   // 0x01436e4c
-extern "C" const wchar_t  STR_href_13f36b0[];        // 0x013f36b0
-extern "C" const wchar_t  STR_rel_13f36a8[];         // 0x013f36a8
-extern "C" const wchar_t  STR_type_13f36bc[];        // 0x013f36bc
-extern "C" const wchar_t  STR_textcss_1436e68[];     // 0x01436e68
-extern "C" const wchar_t  STR_stylesheet_1436e34[];  // 0x01436e34
-extern "C" const wchar_t  STR_src_1436bf8[];         // 0x01436bf8
-extern "C" const wchar_t  STR_head_1436e7c[];        // 0x01436e7c
+extern "C" const wchar_t STR_href_13f36b0[] = L"href";        // 0x013f36b0
+extern "C" const wchar_t STR_rel_13f36a8[] = L"rel";         // 0x013f36a8
+extern "C" const wchar_t STR_type_13f36bc[] = L"type";        // 0x013f36bc
+extern "C" const wchar_t STR_textcss_1436e68[] = L"text/css";     // 0x01436e68
+extern "C" const wchar_t STR_stylesheet_1436e34[] = L"stylesheet";  // 0x01436e34
+extern "C" const wchar_t STR_src_1436bf8[] = L"src";         // 0x01436bf8
+extern "C" const wchar_t STR_head_1436e7c[] = L"head";        // 0x01436e7c
 extern "C" wchar_t        gEmptyString16_1667bac[];  // 0x01667bac
 
 void __cdecl operator_delete(void* p);
@@ -80,7 +80,7 @@ static void FreeWCStr(char* begin, char* capacity)
 }
 
 extern "C" char g_13ebb38[];   // EASTL allocator.h source path
-extern "C" char g_13f2150[];   // "EASTL"
+extern "C" char g_13f2150[] = "EASTL";   // "EASTL"
 
 // The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
 struct StylesheetVector {

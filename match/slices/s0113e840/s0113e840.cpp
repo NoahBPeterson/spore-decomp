@@ -25,4 +25,3 @@ extern "C" bool __cdecl FUN_0113e840(int a4)
     t1012 = ((int)(t1009) != (int)((int)0));
     return t1012;
 }
-

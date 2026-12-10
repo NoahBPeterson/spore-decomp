@@ -34,6 +34,8 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cArguments.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 using EA::CommandLine;
 using EA::LimitStopwatch;
 using EA::Variant;
@@ -548,8 +550,8 @@ struct RCVec {
     void DoInsertValue(RCObj** position, RCObj* const* value);
 };
 
-extern uint32_t gJobPriority;       // 0x0163939c
-extern uint8_t  gMultiCoreFlag;     // 0x0154c478
+uint32_t gJobPriority = 0;       // 0x0163939c
+uint8_t gMultiCoreFlag = 1;     // 0x0154c478
 extern uint32_t gAppPropertiesSlot; // 0x01639470
 
 struct IRefObj {
@@ -1307,7 +1309,6 @@ struct ResourceRequestMsg {
     int  f28;       // +0x28
 };
 struct ResourceRequestKey { int f00, f04, f08; };
-void* __cdecl GetResourceRequestManager();                  // 0x0067dcd0
 
 // @ 0x007e70b0
 bool cAppSystem::HandleMessage(uint32_t msg, void* data)
@@ -1320,7 +1321,7 @@ bool cAppSystem::HandleMessage(uint32_t msg, void* data)
         mFlagB2 = d->f08 != 0;
         return true;
     } else if (msg == 0xf62add) {
-        void* mgr = GetResourceRequestManager();
+        void* mgr = SP::ResourceManager();
         ResourceRequestKey key;
         key.f00 = d->f18;
         key.f04 = d->f08;

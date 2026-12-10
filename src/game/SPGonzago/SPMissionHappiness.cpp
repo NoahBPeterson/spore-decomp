@@ -181,7 +181,7 @@ public:
 };
 }
 namespace SP {
-extern const float g_cityHappinessThreshold;           // 0x013eecd8 20.0f
+extern const float g_cityHappinessThreshold = 20.0f;           // 0x013eecd8 20.0f
 }
 namespace SP {
 class cEmpire_s00c5_62b0 {

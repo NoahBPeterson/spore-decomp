@@ -13,6 +13,8 @@
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 using rw::graphics::EmbeddedState;
 using rw::graphics::Raster;
@@ -25,7 +27,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void  __cdecl operator_delete_(void* p) throw();  // 0x00f47380
 extern "C" void  __cdecl FreeBlock(void* p) throw();              // 0x00f47380
 extern "C" void  __cdecl EASTL_deallocate_(void* p);              // 0x00f47380
-extern "C" int   __cdecl ReportCleanup();                         // 0x0067dcc0
 extern "C" void  __cdecl cSPMatrix3_Assign(void* self, const void* src); // 0x0041cb40
 extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
 extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
@@ -40,15 +41,15 @@ inline void* operator new(unsigned, void* p) { return p; }
 extern float g_CameraPosX;    // 0x016194f8
 extern float g_CameraPosY;    // 0x016194fc
 extern float g_CameraPosZ;    // 0x01619500
-extern float g_CameraMat3[9]; // 0x01619638
+float g_CameraMat3[9]; // 0x01619638
 extern float g_RealOne;       // 0x01485720 (1.0f)
 extern float kVectorEpsilon;  // 0x013ec4b8 (1e-08f)
 static const float kHalf = 0.5f;           // 0x01471064 (0.5f)
-extern float g_MotionScale;   // 0x01486374 (0.8f)
-extern float g_MotionMax;     // 0x013eecd8 (20.0f)
-extern float g_MotionFalloff; // 0x013ef580 (0.02f)
-extern float g_MotionBias;    // 0x013f56a4 (1.15f)
-extern float g_MotionMin;     // 0x013ef74c (0.15f)
+float g_MotionScale = 0.8f;   // 0x01486374 (0.8f)
+float g_MotionMax = 20.0f;     // 0x013eecd8 (20.0f)
+float g_MotionFalloff = 0.02f; // 0x013ef580 (0.02f)
+float g_MotionBias = 1.15f;    // 0x013f56a4 (1.15f)
+float g_MotionMin = 0.15f;     // 0x013ef74c (0.15f)
 extern char  g_EmptyBuckets[]; // 0x0154df28
 extern char  g_013ef094;       // 0x013ef094
 extern char  g_0140b778;       // 0x0140b778
@@ -1568,7 +1569,7 @@ void cFilterChain::AddFilterChain(int a, int* b) {
 
 // 0x006f9cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s006f9cf0/s006f9cf0.cpp
 void cFilterChain::Shutdown() {
-    void* rs = (void*)ReportCleanup();
+    void* rs = (void*)SP::MessageServer();
     void* ctx = (this != 0) ? (void*)&mRefCount : 0;
     ((void(__thiscall*)(void*, void*, int, int))(*(void***)rs)[0x2c / 4])(rs, ctx, 0x44edd9c, -0x270f);
     for (int i = 0; i < 2; ++i) {

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
@@ -78,7 +79,7 @@ namespace SP {
 extern void* vtbl_Base1;       // 0x013ec458
 }
 namespace SP {
-extern int gGameDataCount;     // 0x0167be2c
+int gGameDataCount = 0;     // 0x0167be2c
 }
 namespace SP {
 extern cApp* gApp;             // 0x016c7aa4
@@ -112,7 +113,6 @@ class cGameData_s00b1_81d0 { public:
   IRef* mpOwner;      // +0x2c
   u32 mPoliticalID;   // +0x30
 
-  bool WriteSerializableObjectCheck();   // 0x00b183e0
   void NotifyDirty(bool b);              // 0x00b189a0
   void VtableSlot40(int a);              // 0x00b183f0
   bool Init(void* a, int b, int c);      // 0x00b18400
@@ -479,9 +479,9 @@ namespace Simulator {
 // ---- items of slice s01318c70 end
 
 // @ 0x00b183e0
-bool cGameData_s00b1_81d0::WriteSerializableObjectCheck()
+bool SP::cGameData::WriteSerializableObjectCheck()
 {
-  return mb21 == 0;
+  return mIsDestroyed == 0;
 }
 
 // @ 0x00b183f0

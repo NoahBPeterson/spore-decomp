@@ -52,8 +52,8 @@ class cSPEditorSkinManager : public EA::COM::IUnknown32 /* +0x0 */, public EA::R
   bool RunSkinPaintOnEditorModel(SP::cSPEditorModel *);                  // 0x00582fe0
   bool GetPaintingEnabled();                                             // dev only
   void SetVisibility(SP::cSPEditorSkinManager::eSkinIdentifier, bool);   // dev only
-  SP::cMWModel * GetModel(SP::cSPEditorSkinManager::eSkinIdentifier);    // dev only
-  SP::cSPEditorSkinPart * GetSkinPart(SP::cSPEditorSkinManager::eSkinIdentifier); // dev only
+  SP::cMWModel * GetModel(SP::cSPEditorSkinManager::eSkinIdentifier);    // 0x004c45d0
+  SP::cSPEditorSkinPart * GetSkinPart(SP::cSPEditorSkinManager::eSkinIdentifier); // 0x004c49e0
   bool PickSkin(SP::cSPEditorSkinManager::eSkinIdentifier, cSPVector3, cSPVector3, cSPVector3 &, cSPVector3 &, float *, bool); // dev only
   SP::cSPEditorBlock * GetBlockOnSkin(SP::cSPEditorSkinManager::eSkinIdentifier, cSPVector3); // dev only
   void SetDefaultMaterial(unsigned int);                                 // dev only

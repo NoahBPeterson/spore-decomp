@@ -29,7 +29,7 @@ extern char kHintMgrTempVtbl[];      // 0x014426a0
 extern char kHintMgrVtbl0[];         // 0x01401510
 extern char kHintMgrVtbl8[];         // 0x014014f4
 extern char kKillAllHintsCmdVtbl[];  // 0x014014b4
-extern char kKillAllHintsName[];     // 0x01401520 "killallhints"
+char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
 
 void* operator new(size_t, const char*, int, int, int, int); // 0x00f473a0

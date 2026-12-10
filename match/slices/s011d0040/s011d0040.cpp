@@ -15,4 +15,3 @@ extern "C" void __cdecl FUN_011d0040(int a4)
     FUN_0119a2c0((unsigned int)(t1011));
     return;
 }
-

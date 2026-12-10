@@ -10,6 +10,8 @@
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 #pragma pack(push, 1)
 #pragma pack(pop)
 
@@ -37,7 +39,6 @@ struct ThisStub {                                        // every member is a th
     char FUN_00c0e0c0(int);   // 0x00c0e0c0
     void FUN_00c14940(int anim, void* target, int, int);   // 0x00c14940
 };
-void*  SP_NounManager();                              // 0x00b3d300 cdecl
 void*  FUN_00d99500(void*);                           // 0x00d99500 cdecl
 void*  FUN_00d99420(void*, void*);                    // 0x00d99420 cdecl
 void*  FUN_00d996e0(void*, void*);                    // 0x00d996e0 cdecl
@@ -62,7 +63,7 @@ PlanetModelStub* FUN_00b3d350();                      // 0x00b3d350 (PlanetModel
 struct CreatureMoveStub {
     void FUN_00c1c5c0(int mode, void* pos, void* facing, float a, float b);   // 0x00c1c5c0 MoveToPointAndFacingAtSpeed (this in ecx, pops 20)
 };
-extern float g_13ec480;   // 0x013ec480
+float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
 float* FUN_00449c20(void*, void*);                    // 0x00449c20 cdecl (normalized_safe)
 char   FUN_00c123f0(void*, int);                      // 0x00c123f0 thiscall
@@ -420,7 +421,7 @@ uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, 
 float __cdecl FUN_00d6e680(Creature* self, int a1, int a2, int a3, behavior_stimuli* stimuli, char* out)
 {
     (void)a1; (void)a2; (void)a3;
-    void* mgr = SP_NounManager();
+    void* mgr = SP::NounManager();
     void* av  = ((ThisStub*)(mgr))->FUN_00b1fdb0();
     Creature* other = (Creature*)FUN_00d99500(av);
     if (other != 0) {
@@ -479,13 +480,13 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
 
     if (pfVar6 == 0) {
         if (((ThisStub*)(&self->mpB4C->mStimuli))->FUN_00bc96a0(0x4000000, 0)) {
-            void* av = ((ThisStub*)(SP_NounManager()))->FUN_00b1fdb0();
+            void* av = ((ThisStub*)(SP::NounManager()))->FUN_00b1fdb0();
             pcVar3 = (cSPCreatureBase*)av;
             if (av == 0)
                 pfVar6 = 0;
             else
                 pfVar6 = &((cSPCreatureBase*)av)->mLocomotive;
-            void* av2 = ((ThisStub*)(SP_NounManager()))->FUN_00b1fdb0();
+            void* av2 = ((ThisStub*)(SP::NounManager()))->FUN_00b1fdb0();
             void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
             stimuli->mField04 = val;
         }

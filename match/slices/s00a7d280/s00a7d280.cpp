@@ -664,4 +664,3 @@ extern "C" void __cdecl FUN_00a7d280(int a4, int a8, int a12, int a16)
     t1020 = (int)((C_00837f60*)(t1177))->FUN_00837f60();
     return;
 }
-

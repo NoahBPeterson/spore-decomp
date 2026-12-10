@@ -37,4 +37,3 @@ extern "C" void __fastcall FUN_00e2f270(char* self, int edx_unused, int a4)
     *(int*)((char*)(t1004) + 84) -= (int)1;
     return;
 }
-

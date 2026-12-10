@@ -396,9 +396,9 @@ void __cdecl operator delete(void* p);                                 // 0x00f4
 
 // ---- items of slice s006b37d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
     void CreateDirectorySave(...); // 0x006b2620
-extern char g_editorMode6;         // 0x16046d8
-extern char g_serverMode6;         // 0x152fbcc
-extern char g_gfxMode6;            // 0x152fbcd
+char g_editorMode6 = 0;         // 0x16046d8
+char g_serverMode6 = 1;         // 0x152fbcc
+char g_gfxMode6 = 1;            // 0x152fbcd
 extern const char g_dir13ec468[];  // 0x13ec468
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 void operator delete[](void* p);   // 0x00f47380

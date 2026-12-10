@@ -38,13 +38,18 @@ extern "C" void FUN_00c76300();
 #include "SP/LoadSaveHelp.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cSPSpaceGfx; }
+namespace SP { ::SP::cSPSpaceGfx* SpaceGfx(); }  // 0x00b3d470
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { class cGameNounManager; class cIPropertyManager; }
 namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-EA::Swarm::cIEffectsManager* EffectsManager();  // 0x0067ddd0
-cIPropertyManager* PropertyManager();  // 0x0067de30
 cGameNounManager* NounManager();  // 0x00b3d300
 }
 
@@ -271,7 +276,7 @@ extern void* g_vtbl_01472d24;       // 0x01472d24  Simulator::cPlayer interface 
 extern void* g_vtbl_013eb394;       // 0x013eb394  ??_7PaintSystem@@6B@ (+0x34, base dtor)
 extern uint8_t g_gameModeEntry;     // 0x01654c02  game-mode table entry (DAT_01654c02)
 extern wchar_t g_wstrEmpty[];       // 0x013f6254  shared empty wstring buffer
-extern wchar_t g_wstrBool[];        // 0x013f58a0  L"bool"
+wchar_t g_wstrBool[] = L"bool";        // 0x013f58a0  L"bool"
 void*  __cdecl FUN_00c771e0(void* pLast, void* pEnd, void* pFirst);            // 0x00c771e0 eastl copy_impl::do_copy
 void   __cdecl FUN_00c75b60(void* pDst, uint32_t n, void* pValue, void* pPos); // 0x00c75b60 eastl uninitialized_fill_n
 void*  __cdecl FUN_00c76740(void* pDst, void* pSrc, uint32_t nBytes);          // 0x00c76740 eastl uninitialized_move
@@ -681,7 +686,7 @@ struct Attribute
 };
 }
 namespace Simulator {
-extern int sTotalTimeInCVGDefault;   // 0x01694560
+int sTotalTimeInCVGDefault = 0;   // 0x01694560
 }
 namespace Simulator {
 void SetDefault_00c75a80(Attribute* pAttr);  // 0x00c75a80
@@ -1037,7 +1042,7 @@ struct W {
 
 // ---- items of slice s00c75e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char  g_szAllocator[];        // 0x013ebb38 eastl allocator.h path
-extern float       g_f0p001;               // 0x013f9428, 0.001f
+float g_f0p001 = 0.001f;               // 0x013f9428, 0.001f
 typedef unsigned int   U32;
 typedef unsigned char  U8;
 typedef unsigned __int64 U64;
@@ -1343,14 +1348,14 @@ struct cSpacePlayerWarData {
 extern char    g_szSimulator[];                 // 0x013f09b4  "Simulator"
 extern char    g_szAllocatorH[];                // 0x013ebb38  "...EASTL/allocator.h"
 extern float   g_fMilliToSeconds;               // 0x013f9428  0.001f
-extern float   g_fTwoTo32;                      // 0x013f4fd0  4.2949673e+09f
-extern float   g_fUFOSpeedSlow;                 // 0x01465544
-extern float   g_fUFOSpeedFast;                 // 0x013ec4d0
-extern uint32_t g_nEmbassyEvent;                // 0x01694884  k_placeembassy
-extern uint32_t g_bCheatWarningLatch;           // 0x01694570
-extern uint32_t g_cheatEventKey;                // 0x01694564
-extern uint32_t g_cheatEventA;                  // 0x01694568
-extern uint32_t g_cheatEventB;                  // 0x0169456c
+float g_fTwoTo32 = 4.2949673e+09f;                      // 0x013f4fd0  4.2949673e+09f
+float g_fUFOSpeedSlow = 500.0f;                 // 0x01465544
+float g_fUFOSpeedFast = 100.0f;                 // 0x013ec4d0
+uint32_t g_nEmbassyEvent = 0;                // 0x01694884  k_placeembassy
+uint32_t g_bCheatWarningLatch = 0;           // 0x01694570
+uint32_t g_cheatEventKey = 0;                // 0x01694564
+uint32_t g_cheatEventA = 0;                  // 0x01694568
+uint32_t g_cheatEventB = 0;                  // 0x0169456c
 extern uint32_t g_nUFOInventoryArg;             // 0x0150d6dc
 extern uint32_t g_nCheatFlagKey;                // 0x061f1454
 extern uint8_t g_vtblPlayerPlanetData[];        // 0x01465d64  vtable object
@@ -1395,7 +1400,6 @@ void    __cdecl TribeCheatDisable(uint32_t nA, uint32_t nB);                    
 void*   __cdecl GetSolarSystem(void* pStar);                                    // 0x00c8b770
 void    __cdecl ActivateSolarSystemGraphics(void* pSolarSystem);                // 0x00c86c70
 void*   __cdecl GetActiveStar();                                                // 0x01021230
-void*   __cdecl AspectManager();                                                // 0x00b3d470
 void*   __cdecl GetUFOSimulator();                                              // 0x00ffbe50
 void*   __cdecl GetPlayerInventory(void* pSim);                                 // 0x00a1ad60
 void    __cdecl SetUFODestination(void* pInventory, const void* pVec);          // 0x00c3bfe0
@@ -3331,13 +3335,13 @@ bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
         if (pOut != 0) {
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pOut + 0x08))(pOut, 0);
             ActivateSolarSystemGraphics(GetSolarSystem(GetActiveStar()));
-            void* pAspect = AspectManager();
+            void* pAspect = SP::SpaceGfx();
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x7c) + 0x0c))(
                 *(void**)((uint8_t*)pAspect + 0x7c), 1);
-            pAspect = AspectManager();
+            pAspect = SP::SpaceGfx();
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x6c) + 0x0c))(
                 *(void**)((uint8_t*)pAspect + 0x6c), 1);
-            pAspect = AspectManager();
+            pAspect = SP::SpaceGfx();
             (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x80) + 0x0c))(
                 *(void**)((uint8_t*)pAspect + 0x80), 1);
             if (pOut != 0)

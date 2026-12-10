@@ -114,12 +114,12 @@ extern "C" void fn_009f9e20(AnimLayout* owner, AnimLayout* self);   // 0x009F9E2
 extern "C" void fn_009fa170(AnimLayout* self);                      // 0x009FA170
 
 // ---- items of slice s009fa9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_01550ad8;                                      // +0x1550ad8
-extern float g_01550adc;                                      // +0x1550adc
-extern float g_01550ae0;                                      // +0x1550ae0
-extern float g_01550ae4;                                      // +0x1550ae4
-extern float g_01550aec;                                      // +0x1550aec
-extern float g_01550af0;                                      // +0x1550af0
+int g_01550ad8 = 1;                                      // +0x1550ad8
+float g_01550adc = 3.0f;                                      // +0x1550adc
+float g_01550ae0 = 1.1f;                                      // +0x1550ae0
+float g_01550ae4 = 0.4f;                                      // +0x1550ae4
+float g_01550aec = 120.0f;                                      // +0x1550aec
+float g_01550af0 = 11.5f;                                      // +0x1550af0
 struct Vec3_s009fa9a0 { float x, y, z; };
 struct Quat_s009fa9a0 { float x, y, z, w; };
 struct Jnt_s009fa9a0 { Vec3_s009fa9a0 pos; Quat_s009fa9a0 rot; float _pad; };
@@ -180,11 +180,11 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt);
 // ---- items of slice s009fb8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  EA_Audio_GetSystemAT();                 // 0x00a206f0
 extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
-extern float  g_166c978;   // 0x0166c978  timer max
+float g_166c978 = 0.0f;   // 0x0166c978  timer max
 extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
-extern float  g_166ca38;   // 0x0166ca38
-extern float  g_166ca3c;   // 0x0166ca3c
-extern float  g_166ca40;   // 0x0166ca40
+float g_166ca38 = 0.0f;   // 0x0166ca38
+float g_166ca3c = 0.0f;   // 0x0166ca3c
+float g_166ca40 = 0.0f;   // 0x0166ca40
 extern float  g_1485720;   // 0x01485720 (1.0f)
 typedef unsigned char  uint8;
 typedef unsigned short uint16;

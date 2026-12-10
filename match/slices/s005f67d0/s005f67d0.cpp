@@ -166,4 +166,3 @@ extern "C" void __fastcall FUN_005f67d0(char* self, int edx_unused)
     *(unsigned char*)((char*)(t1003)) = (unsigned char)((unsigned char)(t1005));
     return;
 }
-

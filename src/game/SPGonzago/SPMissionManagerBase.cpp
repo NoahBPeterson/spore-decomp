@@ -13,6 +13,8 @@
 #include <xmmintrin.h>
 using SP::cVarListSerializer;
 #include "eastl/map.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using eastl::rbtree_node_base;
 
 // unnamed retail callees and globals (address in the comment)
@@ -91,7 +93,6 @@ struct VecOps2 {
 };
 void* __cdecl FUN_00b3d400();                        // 0x00b3d400  mission-card panel getter
 void* __cdecl FUN_00b3d330();                        // 0x00b3d330  SimTicker getter
-void* __cdecl FUN_00b3d300();                        // 0x00b3d300  noun-manager getter
 struct StrategyCallee {
     float BestTime();                                                                // 0x00c2e9b0
 };
@@ -835,7 +836,7 @@ void __thiscall MissionMgr::Shutdown()
         mCard68 = 0;
         c->Release();
     }
-    ((NounMgr*)FUN_00b3d300())->RemoveNounType(0x14066ce5);
+    ((NounMgr*)SP::NounManager())->RemoveNounType(0x14066ce5);
 }
 
 // @ 0x00b700f0
@@ -860,7 +861,7 @@ void __thiscall MissionMgr::OnStrategyGone(unsigned id)
     ((VecOps2*)&mObjectsBegin)->EraseRange(p, end);
     unsigned key = (unsigned)((char*)nounObj + 0x78);
     ((StratMapErase*)&mStrategyMap)->Erase(&key);
-    NounMgr* nm = (NounMgr*)FUN_00b3d300();
+    NounMgr* nm = (NounMgr*)SP::NounManager();
     nm->RemoveNoun(nounObj);
     this->g28(0);
 }
@@ -971,7 +972,7 @@ IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
         *(IRefLite**)((char*)it.node + 4) != 0)
         return 0;
 
-    NounMgr* nm = (NounMgr*)FUN_00b3d300();
+    NounMgr* nm = (NounMgr*)SP::NounManager();
     IRefLite* noun = (IRefLite*)nm->CreateNoun(0x34066dba);
     ((TutCallee*)noun)->Init(key);
     if (noun) noun->AddRef();

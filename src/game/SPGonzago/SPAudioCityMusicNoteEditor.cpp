@@ -55,7 +55,7 @@ struct cWindowManager {                    // only the vtable slots this file ca
       { ((void (__thiscall*)(cWindowManager*, s32, s32))mpVtbl_00[19])(this, a, value); }     // +0x4c
 };
 void __cdecl RedrawNoteDuration(cUILayout* parent, s32 flag);   // 0x00ea30b0
-extern u32 gNoteLayoutKeys[3];    // 0x014872a4
+u32 gNoteLayoutKeys[3] = { 0xb4d7a4c9, 0x9e5eaf7d, 0xf1839789 };    // 0x014872a4
 // ---- items of slice s00ea34f0 end
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)

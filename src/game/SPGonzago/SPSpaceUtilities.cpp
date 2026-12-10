@@ -21,10 +21,12 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "cRefObject.h"
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
+namespace SP { class cGameTimeManager; }
+namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 namespace SP { class cGameTimeManager; class cIApp; }
 namespace SP {
-cIApp* App();  // 0x0067dd10
-cGameTimeManager* GameTimeManager();  // 0x00b3d380
 }
 
 // ---- items of slice s010433e0 begin (TODO(rewrite): local stubs, replace by canonical classes)

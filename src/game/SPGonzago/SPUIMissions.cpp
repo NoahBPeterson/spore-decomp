@@ -7,7 +7,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_13f6b3c[];
 extern "C" char g_13f09b4[];
-extern "C" unsigned int g_147fdd0[3];
+extern "C" unsigned int g_147fdd0[3] = { 0x38cf2ff, 0x38cf2fd, 0xf46092d0 };
 extern "C" char g_147fe50[];
 extern "C" char g_147fe60[];
 extern "C" char g_16c7aa4[];
@@ -25,6 +25,7 @@ extern "C" char g_147ffc8[];
 #include "SP/cString.h"
 #include "SP/cRelationshipManager.h"
 #include "cSPUILayout.h"
+#include "Spui/cUIHints.h"
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cViewer.h"
 #include <math.h>
@@ -227,6 +228,7 @@ struct cUIMissionCardPanelBase {
     AutoRefCount<IWindow> mpMainWin;           // 0x24
     ~cUIMissionCardPanelBase();                           // 0x00e132c0
 };
+namespace SP {
 class cUIMissionCardPanel : public cUIMissionCardPanelBase {
 public:
     void Expand();     // 0x20
@@ -263,6 +265,8 @@ public:
     cUIMissionCardPanel(uint32_t unused) throw();                       // 0x00e15a10
     ~cUIMissionCardPanel();
 };
+}  // namespace SP
+using SP::cUIMissionCardPanel;
 class cUICardMissionCard : public cUICard {
 public:
     virtual void ExpandCard(bool bExpand);   // 0x28
@@ -527,7 +531,7 @@ struct CIndexedArray
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                // 0x01667bac
-extern uint32_t gDefaultCardColors[3];              // 0x015a50d4
+uint32_t gDefaultCardColors[3] = { 0x43c19c67, 0x2f7d0004, 0x2e9a2ca };              // 0x015a50d4
 class IWindow_s00e1_d020 {
 public:
     virtual void Slot000();             // +0x000
@@ -632,10 +636,6 @@ class FeedListCategory {
 public:
     void ShutdownChildren();                        // 0x006657a0
     FeedItem* Find(int32_t nKey);                   // 0x006646c0
-};
-class cUIHints {
-public:
-    int32_t SetFlag(int32_t nFlag, int32_t nValue);     // 0x0067c420
 };
 cUIHints* __cdecl GetUIHints();                     // 0x0067cac0
 namespace SP {
@@ -784,8 +784,8 @@ extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
 extern char   g_szStatusBusy[];         // 0x015a5710
 extern float  g_kOne;                   // 0x01485720 1.0f
-extern float  g_kHalf;                  // 0x01471064 0.5f
-extern float  g_kTenPercent;            // 0x01488874 0.1f
+float g_kHalf = 0.5f;                  // 0x01471064 0.5f
+float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
 extern float  g_kTwenty;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
@@ -2264,12 +2264,12 @@ public:
 // ---- items of slice s00e15c00 end
 
 // ---- items of slice s00e16a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_AlertTimeLimit;   // 0x015a4cc8
-extern float g_TimerWarnSeconds; // 0x015a4cd8
-extern uint32_t g_Limit15a4ccc;   // 0x015a4ccc
-extern uint32_t g_Limit15a4cd0;   // 0x015a4cd0
-extern uint32_t g_Limit15a4cd4;   // 0x015a4cd4
-extern float    g_f10;            // 0x01473c70
+uint32_t g_AlertTimeLimit = 2;   // 0x015a4cc8
+float g_TimerWarnSeconds = 30.0f; // 0x015a4cd8
+uint32_t g_Limit15a4ccc = 500;   // 0x015a4ccc
+uint32_t g_Limit15a4cd0 = 1000;   // 0x015a4cd0
+uint32_t g_Limit15a4cd4 = 1000;   // 0x015a4cd4
+float g_f10 = 10.0f;            // 0x01473c70
 extern float    g_f5;             // 0x01486110
 struct Rect_s00e1_6a70 {
     float x1, y1, x2, y2;
@@ -2668,13 +2668,7 @@ public:
 };
 }
 namespace SP {
-class cUIHints_s00e1_bbc0 {
-public:
-    int SetFlag(int flag, int value);               // 0x0067c420
-};
-}
-namespace SP {
-cUIHints_s00e1_bbc0* FUN_0067cac0();                           // 0x0067cac0
+::cUIHints* FUN_0067cac0();                           // 0x0067cac0
 }
 namespace SP {
 class cSPUILayout {
@@ -2692,7 +2686,7 @@ namespace SP {
 void FUN_00e1c8b0(void* a, void* b, void* c);                                       // 0x00e1c8b0
 }
 namespace SP {
-extern const uint32_t g_missionMessageIds[5];                                       // 0x014802b0
+extern const uint32_t g_missionMessageIds[5] = { 0x38cf2fe, 0x38cf2ff, 0x38cf2fd, 0xf46092d0, 0x51cf9f0 };                                       // 0x014802b0
 }
 namespace SP {
 namespace EA {
@@ -3580,7 +3574,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
         key[0] = 0x2ac364a7;
         key[2] = 0x40464100;
         key[1] = 0x0510a95b;
-        void* raw = operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
+        void* raw = ::operator_new(0x18, (u32)g_13f6b3c, 0, 0, 0, 0);
         cSPUILayout_s00e1_4a30* pNew;
         if (raw != nullptr)
             pNew = (cSPUILayout_s00e1_4a30*)((cSPUILayout_s00e1_4a30*)raw)->Construct();
@@ -3603,7 +3597,7 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
 void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
 {
     if (mUnlockPanel.mpObject == nullptr) {
-        void* pRaw = operator_new(0xa4, (u32)g_13f09b4, 0, 0, 0, 0);
+        void* pRaw = ::operator_new(0xa4, (u32)g_13f09b4, 0, 0, 0, 0);
         void* pNew;
         if (pRaw != nullptr)
             pNew = ((void* (__thiscall*)(void*))FUN_00e4a6e0)(pRaw);
@@ -3803,7 +3797,7 @@ void cUIMissionCardPanel::UpdateScenarioWindows()
     pMain->FindWindowByID(0x7a15027, 1)->Show(1, 0);
     pMain->FindWindowByID(0x7a15028, 1)->Show(1, 1);
 
-    cGameData* pGameData = (cGameData*)FindGameData();
+    ::cGameData* pGameData = (::cGameData*)FindGameData();
     bool bShowAll = (pGameData->mModeState == 0);
     cScenarioProgressBar* pProgress = pGameData->mpProgressBar;
     int count = pProgress->GetCount();
@@ -5733,9 +5727,9 @@ void cUIMissionButton::ShutdownList()
         mpCategoryB->ShutdownChildren();
     mStars.erase(mStars.mpBegin, mStars.mpEnd);
     SetTracked();
-    cUIHints_s00e1_bbc0* pHints = FUN_0067cac0();
+    ::cUIHints* pHints = FUN_0067cac0();
     if (pHints != 0)
-        FUN_0067cac0()->SetFlag(1, 1);
+        FUN_0067cac0()->SetEnabled(1, 1);
     reinterpret_cast<cUIMissionCardPanel_s00e1_bbc0*>(this)->ShutdownA();
 }
 }  // namespace SP
@@ -5836,7 +5830,7 @@ void cUIMissionCardPanel_s00e1_d020::SetSlot(void* pMission)
 {    SetVisibleSlot(pMission);
 
     if (GetUIHints() != nullptr)
-        GetUIHints()->SetFlag(0, 1);
+        GetUIHints()->SetEnabled(0, 1);
 
     Refresh();
 

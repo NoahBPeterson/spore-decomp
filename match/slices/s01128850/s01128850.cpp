@@ -47,4 +47,3 @@ extern "C" int __fastcall FUN_01128850(char* self, int edx_unused, int a4, int a
     *(unsigned char*)((char*)(t1020) + 93) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)(t1004) + 93))));
     return (int)(t1020);
 }
-

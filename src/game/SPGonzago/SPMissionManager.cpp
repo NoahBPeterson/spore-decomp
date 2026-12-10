@@ -28,6 +28,7 @@ extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 #include <intrin.h>
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
+#include "SP/cSPMissionManager.h"
 
 // ---- items of slice s00feb120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char      u8;
@@ -63,56 +64,6 @@ struct COps
     float* FUN_005c65e0();                 // 0x005c65e0
     float FUN_00ffbfd0();                  // 0x00ffbfd0
 };
-struct cMissionRequisite
-{
-    u32  pad00;                 // +0x00
-    i32  mMinWeaponryLevel;     // +0x04
-    u32* mSpeciesIDsBegin;      // +0x08
-    u32* mSpeciesIDsEnd;        // +0x0c
-    u32  pad10[10];             // +0x10 .. +0x37
-};
-class cSPMissionManager
-{
-public:
-    u8   pad00[0x14];                              // +0x00
-    bool mDebugDraw;                               // +0x14
-    u8   pad15[0x34 - 0x15];                       // +0x15
-    cMissionRequisite* mNPCMissionReqBegin;        // +0x34
-    cMissionRequisite* mNPCMissionReqEnd;          // +0x38
-    u8   pad3c[0x48 - 0x3c];                       // +0x3c
-    cMissionRequisite* mColonyMissionReqBegin;     // +0x48
-    cMissionRequisite* mColonyMissionReqEnd;       // +0x4c
-    u8   pad50[0x80 - 0x50];                       // +0x50
-    u32* mTutorialSpeciesIDs;                      // +0x80
-    u8   pad84[0xa8 - 0x84];                       // +0x84
-    void** mSlots;                                 // +0xa8
-    u8   padAc[0xbc - 0xac];                       // +0xac
-    u32  mMissionTimer;                            // +0xbc
-    void* mTrackedMission;                         // +0xc0
-    void* mMostRecentMission;                      // +0xc4
-    u8   mNPCMissionList[0xc];                     // +0xc8
-    u8   mColonyMissionList[0xc];                  // +0xd4
-    u8   padE0[0x04];                              // +0xe0
-    u32  mNPCMissionTimeLimit;                     // +0xe4
-    u32  mColonyMissionTimeLimit;                  // +0xe8
-
-    void FUN_00feba50();
-    void RemoveNewMissionAvailableEventLog();
-    u8   Write(void* stream);
-    u32  FUN_00febc70();
-    u8   IsNPCMissionAvailable(void* empire, i32 index);
-    u8   FUN_00febd30(i32 index);
-    u32  FUN_00febdc0(u32 index);
-    void FUN_00febde0(u32 index, u32 value);
-    u8   FUN_00febe00(void* key);
-    u8   FUN_00febe50(void* key, u32* out);
-    u32  FUN_00febe90();
-    void FUN_00febeb0(void* mission);
-    void FUN_00febf20(void* mission);
-    i32  FUN_00febf80(void* key);
-    void FUN_00fec430(i32 delta);
-    void FUN_00fec4e0();
-};
 class cVarListSerializer
 {
 public:
@@ -130,7 +81,7 @@ namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2
 void* FUN_01021370();  // 0x01021370
 namespace SP { class cRelationshipManager; }
 using EA::COM::IRefCount;
-extern float g_k1000;                 // 0x013ec5b4 1000.0f
+float g_k1000 = 1000.0f;                 // 0x013ec5b4 1000.0f
 extern void* g_vtbl_013eb384;         // 0x013eb384 ??_7cListenerBase@@6B@
 extern void* g_vtbl_01494964;         // 0x01494964 cSPMissionManager vtable (+0x00)
 extern void* g_vtbl_01494940;         // 0x01494940 cSPMissionManager vtable (+0x08)
@@ -635,7 +586,7 @@ struct ListAnchor
     void Add(tRecentMission* v);        // 0x00fecfc0
 };
 extern Key kZeroKey;                    // 0x016dac78 (zero-initialized Key constant)
-extern uint32_t kMinusOne;              // 0x014948cc (0xffffffff constant)
+uint32_t kMinusOne = 0xffffffff;              // 0x014948cc (0xffffffff constant)
 struct RecentNode { void* mpNext; void* mpPrev; tRecentMission mValue; };
 void GameData_cd7d10();  // 0x00cd7d10
 void GameData_d3d420();  // 0x00d3d420
@@ -1109,7 +1060,7 @@ struct IHTTPRequest {
 void* __cdecl FUN_00fef670();
 void  __cdecl FUN_00fef6b0();
 IHTTPRequest* sHttpRequest;                               // HTTPRequest singleton
-void*         gMissionManagerInstance;                   // cSPMissionManager::sInstance
+void*         gMissionManagerInstance;                   // SP::cSPMissionManager::sInstance
 u32           gCachedMissionSlotValues[4];               // values cached per mission slot
 struct spVecF {
     float* mpBegin;                                      // +0x00
@@ -1331,7 +1282,7 @@ namespace Simulator {
 // ---- items of slice s01396a80 end
 
 // @ 0x00feba10
-void cSPMissionManager::RemoveNewMissionAvailableEventLog()
+void SP::cSPMissionManager::RemoveNewMissionAvailableEventLog()
 {
     i32 id = MOPS(FUN_00b3d3e0())->FUN_00dd5d80(0xe737105a, 0);
     if (id != 0)
@@ -1341,7 +1292,7 @@ void cSPMissionManager::RemoveNewMissionAvailableEventLog()
 }
 
 // @ 0x00feba50
-void cSPMissionManager::FUN_00feba50()
+void SP::cSPMissionManager::FUN_00feba50()
 {
     mDebugDraw = (mDebugDraw == 0);
 }
@@ -1349,7 +1300,7 @@ void cSPMissionManager::FUN_00feba50()
 extern SP::cDataSerializerGeneric gMissionManagerSerializerList[]; // 0x015b4b90
 
 // @ 0x00febb90
-u8 cSPMissionManager::Write(void* stream)
+u8 SP::cSPMissionManager::Write(void* stream)
 {
     EA::ResourceMan::Record* __restrict holder = ((SP::cIObjectDatabaseOStream*)stream)->GetRecord();
     u32 key = 0x2aa56c7;
@@ -1360,7 +1311,7 @@ u8 cSPMissionManager::Write(void* stream)
 }
 
 // @ 0x00febc70
-u32 cSPMissionManager::FUN_00febc70()
+u32 SP::cSPMissionManager::FUN_00febc70()
 {
     u32 r = (u32)mMostRecentMission;
     if (r == 0)
@@ -1369,13 +1320,13 @@ u32 cSPMissionManager::FUN_00febc70()
 }
 
 // @ 0x00febc90
-u8 cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
+u8 SP::cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
 {
     i32 count = (i32)(mNPCMissionReqEnd - mNPCMissionReqBegin);
     if (index >= count)
         return 0;
 
-    cMissionRequisite* req = mNPCMissionReqBegin + index;
+    SP::cMissionRequisite* req = mNPCMissionReqBegin + index;
     i32 n = (i32)(req->mSpeciesIDsEnd - req->mSpeciesIDsBegin);
     for (i32 i = 0; i < n; i++)
     {
@@ -1398,13 +1349,13 @@ u8 cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
 }
 
 // @ 0x00febd30
-u8 cSPMissionManager::FUN_00febd30(i32 index)
+u8 SP::cSPMissionManager::FUN_00febd30(i32 index)
 {
     i32 count = (i32)(mColonyMissionReqEnd - mColonyMissionReqBegin);
     if (index >= count)
         return 0;
 
-    cMissionRequisite* req = mColonyMissionReqBegin + index;
+    SP::cMissionRequisite* req = mColonyMissionReqBegin + index;
     i32 n = (i32)(req->mSpeciesIDsEnd - req->mSpeciesIDsBegin);
     for (i32 i = 0; i < n; i++)
     {
@@ -1417,7 +1368,7 @@ u8 cSPMissionManager::FUN_00febd30(i32 index)
 }
 
 // @ 0x00febdc0
-u32 cSPMissionManager::FUN_00febdc0(u32 index)
+u32 SP::cSPMissionManager::FUN_00febdc0(u32 index)
 {
     if (index < 2)
         return mTutorialSpeciesIDs[index];
@@ -1425,14 +1376,14 @@ u32 cSPMissionManager::FUN_00febdc0(u32 index)
 }
 
 // @ 0x00febde0
-void cSPMissionManager::FUN_00febde0(u32 index, u32 value)
+void SP::cSPMissionManager::FUN_00febde0(u32 index, u32 value)
 {
     if (index < 2)
         mTutorialSpeciesIDs[index] = value;
 }
 
 // @ 0x00febe00
-u8 cSPMissionManager::FUN_00febe00(void* key)
+u8 SP::cSPMissionManager::FUN_00febe00(void* key)
 {
     u32 i = 0;
     void** slot = mSlots;
@@ -1456,7 +1407,7 @@ u8 cSPMissionManager::FUN_00febe00(void* key)
 }
 
 // @ 0x00febe50
-u8 cSPMissionManager::FUN_00febe50(void* key, u32* out)
+u8 SP::cSPMissionManager::FUN_00febe50(void* key, u32* out)
 {
     u32 i = 0;
     void** slot = mSlots;
@@ -1475,7 +1426,7 @@ u8 cSPMissionManager::FUN_00febe50(void* key, u32* out)
 }
 
 // @ 0x00febe90
-u32 cSPMissionManager::FUN_00febe90()
+u32 SP::cSPMissionManager::FUN_00febe90()
 {
     void** slot = mSlots;
     u32 n = 0;
@@ -1500,7 +1451,7 @@ static inline void AssignTrackedRef_febeb0(void*& slot, void* p)
     }
 }
 // @ 0x00febeb0
-void cSPMissionManager::FUN_00febeb0(void* mission)
+void SP::cSPMissionManager::FUN_00febeb0(void* mission)
 {
     void* old = mTrackedMission;
     if (old != mission)
@@ -1515,7 +1466,7 @@ void cSPMissionManager::FUN_00febeb0(void* mission)
 }
 
 // @ 0x00febf20
-void cSPMissionManager::FUN_00febf20(void* mission)
+void SP::cSPMissionManager::FUN_00febf20(void* mission)
 {
     void* old = mMostRecentMission;
     if (old != mission)
@@ -1529,7 +1480,7 @@ void cSPMissionManager::FUN_00febf20(void* mission)
 }
 
 // @ 0x00febf80
-i32 cSPMissionManager::FUN_00febf80(void* key)
+i32 SP::cSPMissionManager::FUN_00febf80(void* key)
 {
     u32 i = 0;
     void** slot = mSlots;
@@ -1602,7 +1553,7 @@ void* FUN_00fec3c0(SP::cIObjectDatabaseOStream* obj, u8* value)
 }
 
 // @ 0x00fec430
-void cSPMissionManager::FUN_00fec430(i32 delta)
+void SP::cSPMissionManager::FUN_00fec430(i32 delta)
 {
     if (mMostRecentMission != 0)
     {
@@ -1641,7 +1592,7 @@ void cSPMissionManager::FUN_00fec430(i32 delta)
 }
 
 // @ 0x00fec4e0
-void cSPMissionManager::FUN_00fec4e0()
+void SP::cSPMissionManager::FUN_00fec4e0()
 {    for (u8* n = *(u8**)&mNPCMissionList; n != (u8*)&mNPCMissionList; n = *(u8**)n)
     {
         u8* item = n + 8;

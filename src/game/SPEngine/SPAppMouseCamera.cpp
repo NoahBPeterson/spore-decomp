@@ -113,7 +113,7 @@ static bool ConfigGetFloat(cPropertyList* cfg, unsigned id, float* out) {
 // ---- items of slice s007d9460 end
 
 // ---- items of slice s007da2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_subjectOrigin[3];          // 0x01637d78
+float g_subjectOrigin[3];          // 0x01637d78
 extern "C" unsigned __int64 __rdtsc(void);   // 0x00f47582 (crt lib_)
 extern "C" long _InterlockedExchange(volatile long* Target, long Value);  // 0x00f4711d (crt lib_)
 #pragma intrinsic(expf, fabsf)

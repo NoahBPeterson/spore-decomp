@@ -25,4 +25,3 @@ extern "C" void __cdecl FUN_00917e10(int a4, int a8, int a12, int a16, int a20)
     ((C_00917d70*)(t1009))->FUN_00917d70((unsigned int)((int)(a8)), (unsigned int)((int)(a12)));
     return;
 }
-

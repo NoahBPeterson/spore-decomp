@@ -134,4 +134,3 @@ extern "C" int __cdecl FUN_007d04b0(int a4, int a8)
     t1069 = (int)(t1009);
     return (int)(t1069);
 }
-

@@ -22,4 +22,3 @@ extern "C" void __fastcall FUN_00c3db50(char* self, int edx_unused, int a4, int 
     ((C_00c3c810*)(t1006))->FUN_00c3c810((unsigned int)(t1006), (unsigned int)(t1004));
     return;
 }
-

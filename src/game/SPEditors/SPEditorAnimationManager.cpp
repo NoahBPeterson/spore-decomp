@@ -14,6 +14,10 @@
 #include <string.h>
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s0059d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -73,10 +77,8 @@ public:
 }
 extern RandomLinearCongruential sMathRandom;   // 0x1601760
 namespace SP {
-extern void* GetManagerImpl();                                    // 0x0067dcd0
 }
 namespace SP {
-extern void* PropertyManagerImpl();                               // 0x0067de30
 }
 namespace SP {
 extern void  FreeAllocImpl(void* p);                              // 0x00f47380
@@ -85,7 +87,7 @@ namespace SP {
 extern unsigned int kResFilterField4;   // 0x00b1b104
 }
 namespace SP {
-extern unsigned int kResFilterGroup;    // 0x0150e79c
+unsigned int kResFilterGroup = 0x40606300;    // 0x0150e79c
 }
 namespace SP {
 class cPropertyList_s0059_d300;
@@ -285,7 +287,7 @@ SP::cSPEditorAnimationManager_s0059_d300::cSPEditorAnimationManager_s0059_d300()
 // @ 0x0059db40
 void SP::cSPEditorAnimationManager_s0059_d300::Init()
 {
-    void* rm = SP::GetManagerImpl();
+    void* rm = SP::ResourceManager();
 
     // Output vector of ResourceKeys (12 bytes each) filled by the manager.
     void* outBegin = 0;
@@ -313,7 +315,7 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
         unsigned int key2 = *(unsigned int*)(elem + 0x08);
 
         void* temp = 0;
-        void* pm = SP::PropertyManagerImpl();
+        void* pm = SP::PropertyManager();
         typedef char (__thiscall *V2C)(void*, unsigned int, unsigned int, void**);
         char ok = ((V2C)(*(void***)pm)[0x2c / 4])(pm, key0, key2, &temp);
         if (ok != 0) {

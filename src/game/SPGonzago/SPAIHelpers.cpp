@@ -72,15 +72,15 @@ Variant* Variant::SetVec12(const Vec12* v)
 
 // retail addresses the tables and callbacks live at (named so the link places them)
 extern "C" SimAttr g_156d2a8[9];
-extern "C" char g_145fcb4[];
-extern "C" char g_14665d4[];
-extern "C" char g_14669a8[];
-extern "C" char g_14669bc[];
-extern "C" char g_14669c8[];
-extern "C" char g_14669d4[];
-extern "C" char g_14669e0[];
-extern "C" char g_14669ec[];
-extern "C" char g_14669f8[];
+extern "C" char g_145fcb4[] = "mTimeStamp";
+extern "C" char g_14665d4[] = "mType";
+extern "C" char g_14669a8[] = "mOriginalTargetPos";
+extern "C" char g_14669bc[] = "mbHasTarget";
+extern "C" char g_14669c8[] = "mUserData4";
+extern "C" char g_14669d4[] = "mUserData3";
+extern "C" char g_14669e0[] = "mUserData2";
+extern "C" char g_14669ec[] = "mUserData1";
+extern "C" char g_14669f8[] = "mpTarget";
 extern "C" void FUN_00572810();
 extern "C" void FUN_00572840();
 extern "C" void FUN_0057ce00();

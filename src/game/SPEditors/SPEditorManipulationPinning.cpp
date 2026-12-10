@@ -15,7 +15,7 @@
 void KillSeti(int);  // 0x004a88d0
 
 // ---- items of slice s005b1e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gSlerpEpsilonAngle;   // 0x01512690 (about 5 degrees in radians)
+float gSlerpEpsilonAngle = 0.08726647f;   // 0x01512690 (about 5 degrees in radians)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 namespace rw {
 namespace math {
@@ -295,8 +295,8 @@ struct cSPQuaternionW {
 // ---- items of slice s005b1e30 end
 
 // ---- items of slice s005b2d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t kPinningAlignOnFeedback;     // 0x015e9a0c
-extern uint32_t kPinningAlignOffFeedback;    // 0x015e99a4
+uint32_t kPinningAlignOnFeedback = 0;     // 0x015e9a0c
+uint32_t kPinningAlignOffFeedback = 0;    // 0x015e99a4
 struct cSPVector3_s005b_2d90 {
   float x, y, z;
   cSPVector3_s005b_2d90() {}

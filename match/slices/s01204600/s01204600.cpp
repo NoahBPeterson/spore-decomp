@@ -16,4 +16,3 @@ extern "C" void __fastcall FUN_01204600(char* self, int edx_unused)
     *(__m128*)((char*)((int)(self)) + 16) = (__m128)(t1004);
     return;
 }
-

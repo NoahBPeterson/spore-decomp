@@ -26,4 +26,3 @@ extern "C" void __cdecl FUN_011fd500(void)
     ((C_011fd1f0*)(t1008))->FUN_011fd1f0();
     return;
 }
-

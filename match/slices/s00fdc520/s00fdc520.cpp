@@ -199,4 +199,3 @@ extern "C" bool __fastcall FUN_00fdc520(char* self, int edx_unused, int a4, floa
     t1150 = t1021;
     return t1150;
 }
-

@@ -170,14 +170,14 @@ extern t_widgetbehavior graph_widgetbehavior;  // 0x1554348
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* gpVinletClass;                 // 0x167582c
+t_class* gpVinletClass = 0;                 // 0x167582c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* gpVoutletClass;                // 0x1675830
+t_class* gpVoutletClass = 0;                // 0x1675830
 }
 }
 }

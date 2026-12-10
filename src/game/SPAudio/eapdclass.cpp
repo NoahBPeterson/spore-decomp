@@ -203,14 +203,14 @@ void  pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom* argv);         // 0x
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* gpCanvasMaker; // 0x1675408
+t_class* gpCanvasMaker = 0; // 0x1675408
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* gClassList;    // 0x167540c  class_add() list
+t_class* gClassList = 0;    // 0x167540c  class_add() list
 }
 }
 }

@@ -570,7 +570,7 @@ extern "C" char* __stdcall GetCommandLineA();
 extern "C" unsigned long __stdcall GetCurrentProcessId();
 extern "C" double __cdecl sqrt(double);
 extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
-extern float DAT_016ac214[9];                            // rotation
+float DAT_016ac214[9];                            // rotation
 extern float DAT_016a0dd0, DAT_016a0dd4, DAT_016a0dd8;   // offset vector
 float gFramesPerRevolution;
 extern const float kTwoPi = 6.2831855f;

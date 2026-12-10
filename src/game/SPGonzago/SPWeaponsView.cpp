@@ -345,8 +345,8 @@ struct cEffectHandle {
     virtual void v40();
     virtual void SetParam(int kind, const float* pValue, int count);   // +0x44
 };
-extern const float g_14767c4;                        // 0x014767c4  1024.0f
-extern const float g_14767c8;                        // 0x014767c8  1024.0f
+extern const float g_14767c4 = 1024.0f;                        // 0x014767c4  1024.0f
+extern const float g_14767c8 = 2048.0f;                        // 0x014767c8  1024.0f
 extern char g_1460b2c[];                             // 0x01460b2c  "Simulator/cResourceProjectileView"
 extern char g_1476804[];                            // 0x01476804  cSpaceDefenseMissileView vtable
 extern char g_14606d8[];                             // 0x014606d8  cDefaultToolProjectileView vtable
@@ -357,7 +357,7 @@ extern char g_14607a8[];                             // 0x014607a8  cResourcePro
 struct cResourceProjectileView : cSpatialObjectView_s00cc_3220 {
     static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3380
 };
-extern int g_169aab0;                                // 0x0169aab0
+int g_169aab0 = 0;                                // 0x0169aab0
 struct cSpaceDefenseMissileView_s00cc_3220 : cSpatialObjectView_s00cc_3220 {
     static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3570
 };

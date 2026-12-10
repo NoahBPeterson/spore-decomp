@@ -44,4 +44,3 @@ extern "C" void __cdecl il2c_caller_011e6730(int t1000, char* self)
 {
     FUN_011e6730(t1000, self);
 }
-

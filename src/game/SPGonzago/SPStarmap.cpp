@@ -23,6 +23,8 @@ extern "C" char g_16e0688[];
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cPlanetRecord.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -50,9 +52,9 @@ public:
 // ---- items of slice s01045200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kAllocatorFile[];                       // 0x013ebb38 "…/EASTL/allocator.h"
 extern float gMatrixDefault;        // 0x016e0690
-extern float gVisualPosX;           // 0x016e06b4
-extern float gVisualPosY;           // 0x016e06b8
-extern float gVisualPosZ;           // 0x016e06bc
+float gVisualPosX = 0.0f;           // 0x016e06b4
+float gVisualPosY = 0.0f;           // 0x016e06b8
+float gVisualPosZ = 0.0f;           // 0x016e06bc
 extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
 struct Vector3_s0104_5200 { float x, y, z; };
@@ -302,9 +304,9 @@ void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value);  // 0x01045370
 
 // ---- items of slice s01046160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;      // 0x013eb1bc
-extern float g_1488874;      // 0x01488874
+float g_1488874 = 0.1f;      // 0x01488874
 extern float g_1499dac;      // 0x01499dac
-extern float g_1465544;      // 0x01465544
+float g_1465544 = 500.0f;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
 void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
 void*  __cdecl FUN_00ffbe50();                                        // 0x00ffbe50
@@ -329,7 +331,6 @@ void   __cdecl FUN_004e0880(void* a, int b);                          // 0x004e0
 void   __cdecl FUN_00455660(void* a, void* b, void* c);               // 0x00455660
 void*  __cdecl FUN_00feb9f0();                                        // 0x00feb9f0
 bool   __cdecl FUN_00fecbf0(void* a);                                 // 0x00fecbf0
-void*  __cdecl FUN_00b3d300();                                        // 0x00b3d300
 void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67d90
 void*  __cdecl FUN_01021090();                                        // 0x01021090
 bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
@@ -594,7 +595,7 @@ struct CSingleton {
   void ZeroSub(int a);               // 0xca09f0 (ecx = this+0x20)
   IEffectInst* FUN_01045120(uint32_t key, int id);   // 0x1045120
 };
-extern CSingleton* g_Singleton;      // 0x16e00d4
+CSingleton* g_Singleton = 0;      // 0x16e00d4
 void* __cdecl operator_new6(size_t n, const char* tag, int a, int b, int c, int d);   // 0xf473a0
 void  __cdecl operator_delete_arr(void* p);        // 0xf47380
 void* __cdecl RBTreeIncrement(void* n);            // 0x921580
@@ -2263,7 +2264,7 @@ void cPropView::Pump_010468f0(uint32_t key)
     void* a = FUN_00feb9f0();
     if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
         void* ctx = SP::RelationshipManager();
-        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
+        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
         void* e2  = FUN_01021090();
         void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
                         (((void*(__cdecl*)())FUN_01021240)());

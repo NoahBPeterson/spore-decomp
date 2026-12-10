@@ -2,9 +2,7 @@
 00f25f80  n/a      incomplete: jumptable serialization function not reconstructed
 00f264d0  n/a      incomplete: stride-0x534/0x188 container search not reconstructed
 00f26b00  n/a      incomplete: cVarListSerializer over 0x4e0 array + tail jmp not reconstructed
-00f26ca0  n/a      incomplete: float-vector serialization loop not reconstructed
 00f26ef0  n/a      incomplete: cVarListSerializer over 0x38 array + tail jmp not reconstructed
 00f27010  n/a      incomplete: cVarListSerializer over 0x534 array + tail jmp not reconstructed
 00f27170  n/a      incomplete: ReadInt32 length/clamp loop not reconstructed
-00f27200  n/a      incomplete: pointer-vector serialize loop not reconstructed
 00f27430  n/a      incomplete: big cVarListSerializer property loop not reconstructed

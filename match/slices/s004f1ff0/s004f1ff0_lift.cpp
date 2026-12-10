@@ -116,4 +116,3 @@ extern "C" float __cdecl FUN_004f1ff0(int a4)
     }
     return (float)v_l16_i;
 }
-

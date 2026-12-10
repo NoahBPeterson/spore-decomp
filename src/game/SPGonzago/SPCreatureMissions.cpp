@@ -13,7 +13,7 @@ extern "C" char g_146b1f0[];
 extern "C" char g_146b200[];
 extern "C" char g_146b210[];
 extern "C" char g_146b318[];
-extern "C" char g_146b300[];
+extern "C" char g_146b300[] = "TRG_TotemPole_Conquer";
 extern "C" char g_146b328[];
 extern "C" char g_146b338[];
 extern "C" char g_146b3fc[];
@@ -269,9 +269,9 @@ extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int)
 extern "C" void* __cdecl FUN_00a206f0();                                          // 0x00a206f0 audio system
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer
-extern int* g_169e3e8;                  // 0x0169e3e8 creature token translator
+int* g_169e3e8 = 0;                  // 0x0169e3e8 creature token translator
 extern int* g_169b41c;                  // 0x0169b41c
-extern void* g_1581288;                 // 0x01581288
+void* g_1581288 = 0;                 // 0x01581288
 void __fastcall FUN_00d00a10(void*);    // 0x00d00a10 (this in ECX)
 struct cVarListSerializer { char mPad[0xa14]; };   // 2580-byte stack serializer
 typedef void (__fastcall *VFn)(void*);

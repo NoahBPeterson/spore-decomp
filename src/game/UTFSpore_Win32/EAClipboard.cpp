@@ -164,7 +164,7 @@ extern "C" void* memset(void*, int, size_t);
 extern "C" char g_143e3a0[];
 extern "C" __declspec(dllimport) unsigned short __stdcall RegisterClassA(const void*);
 extern wchar_t g_empty1600[1]; // 0x01667bac
-extern void* g_ClipboardAutoPtr;   // 0x1668f00
+void* g_ClipboardAutoPtr = 0;   // 0x1668f00
 extern void* g_SPMemPool;          // 0x16c8b44  process mem-pool object (this of LockedAlloc)
 typedef void* HWND;
 typedef void* HANDLE;

@@ -85,9 +85,9 @@ extern "C" void FUN_00de6840();
 extern "C" void FUN_00de70a0();
 static const float kStimulusMaxRange = 3.4028234663852886e+38f;                      // 0x0147c030 FLT_MAX
 extern void        FUN_013c5790();                         // 0x013c5790 atexit destructor
-extern float g_halfPi;                                     // 0x015a303c
-extern float g_negativeHalfPi;                             // 0x015a3078
-extern float g_positiveHalfPi;                             // 0x015a307c
+float g_halfPi = 1.5707964f;                                     // 0x015a303c
+float g_negativeHalfPi = 0.0f;                             // 0x015a3078
+float g_positiveHalfPi = 0.0f;                             // 0x015a307c
 #pragma warning(disable: 4100)
 
 // Simulator::Attribute -- one row of a reflected property table.

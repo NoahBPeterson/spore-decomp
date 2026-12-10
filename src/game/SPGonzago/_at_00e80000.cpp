@@ -304,7 +304,7 @@ void __cdecl FUN_00e85190()
     pElement->FUN_00812d90();
 }
 
-extern const float kJacobiEps;                // 0x013f89bc
+extern const float kJacobiEps = 1e-05f;                // 0x013f89bc
 extern const Matrix3 kIdentity3;              // 0x016c4590
 
 // @ 0x00e851c0

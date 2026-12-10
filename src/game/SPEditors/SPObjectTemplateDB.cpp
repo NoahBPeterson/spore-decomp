@@ -352,9 +352,9 @@ using namespace FunctionalMatch;
 // ---- items of slice s005580e0 end
 
 // ---- items of slice s005598b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pOTDBService;              // 0x015e3f00
-extern const uint32_t kOTDBTypeA;         // 0x013f4308
-extern const uint32_t kOTDBTypeB;         // 0x013f4318
+void* g_pOTDBService = 0;              // 0x015e3f00
+extern const uint32_t kOTDBTypeA = 0x2dc9d1e;         // 0x013f4308
+extern const uint32_t kOTDBTypeB = 0x5fb46cd;         // 0x013f4318
 template <int N> inline void ScratchSlots_s0055_98b0() { uint32_t s[N]; }
 void* operator new(unsigned int n, const char* pName, int flags, unsigned int debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* operator new(unsigned int n);   // 0x006abeb0
@@ -4470,17 +4470,6 @@ namespace SP {
 struct JobRef54 { void* p; JobRef54* Reset(); };                        // 0x0041d940
 }
 namespace SP {
-struct Job54 {
-    void* mVtbl;        // +0x00
-    void* mField4;      // +0x04
-    char  pad08[0x10];
-    int   mField18;     // +0x18
-    int  Release();                        // 0x00690120
-    void SetData(void* p);                 // 0x0068f9b0
-    int  GetStatus();                      // 0x006909b0
-};
-}
-namespace SP {
 struct JobMgr54 {
 virtual void v0();
 virtual void v1();
@@ -6530,7 +6519,7 @@ bool EcxStub9a::FUN_00560d60(void* job)
         }
         result = FUN_0055c6f0((char*)this_ + 0xc, &vec, &features);
     }
-    ((Job54*)job)->SetData(0);
+    ((cJob*)job)->SetResult(0);
     char res = result;
     features.dtor();
     for (char* p = (char*)vec.mpBegin; p < (char*)vec.mpEnd; p += 0xc) {
@@ -6549,7 +6538,7 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
     JobMgr54* mgr = (JobMgr54*)FUN_0068f4d0();
     if (!mgr->Accept(ref.Reset())) {
         if (ref.p != 0) {
-            ((Job54*)ref.p)->Release();
+            ((cJob*)ref.p)->Release();
         }
         return;
     }
@@ -6566,16 +6555,16 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
     void* sub = (res != 0) ? (char*)res + 4 : 0;
     *(void**)ref.p = (void*)0x68f5a0;
     *(void**)((char*)ref.p + 4) = sub;
-    ((Job54*)ref.p)->SetData(res);
+    ((cJob*)ref.p)->SetResult(res);
     *(ResourceKey54*)((char*)res + 0x10) = *(ResourceKey54*)pKey;
     ((Sub1c54*)((char*)res + 0x1c))->init(pList);
     *(char*)((char*)res + 0x30) = flag;
-    ((Job54*)ref.p)->GetStatus();
+    ((cJob*)ref.p)->Resume();
     if (res != 0) {
         ((EditorRes54*)res)->v1();
     }
     if (ref.p != 0) {
-        ((Job54*)ref.p)->Release();
+        ((cJob*)ref.p)->Release();
     }
 }
 }  // namespace SP
@@ -7231,11 +7220,11 @@ union TypeIdPun_s0056_3370 {
     TypeIdBits_s0056_3370 bits;
     uint32_t value;
 };
-extern "C" uint32_t g_15e3ffc;   // 0x015e3ffc
-extern "C" uint32_t g_15e4344;   // 0x015e4344
-extern "C" uint32_t g_15e3f38;   // 0x015e3f38
-extern "C" uint32_t g_15e3ff8;   // 0x015e3ff8
-extern "C" uint32_t g_15e3f04;   // 0x015e3f04
+extern "C" uint32_t g_15e3ffc = 0;   // 0x015e3ffc
+extern "C" uint32_t g_15e4344 = 0;   // 0x015e4344
+extern "C" uint32_t g_15e3f38 = 0;   // 0x015e3f38
+extern "C" uint32_t g_15e3ff8 = 0;   // 0x015e3ff8
+extern "C" uint32_t g_15e3f04 = 0;   // 0x015e3f04
 extern "C" uint32_t g_13f4b10[7];   // 0x013f4b10
 struct IdTable_s0056_3370 {
     uint32_t mIds[7];

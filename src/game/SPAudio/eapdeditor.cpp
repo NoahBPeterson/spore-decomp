@@ -450,28 +450,28 @@ extern t_class* gpTextClass;        // 0x16754f0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_glist* canvas_last_glist;  // 0x16754a4
+t_glist* canvas_last_glist = 0;  // 0x16754a4
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int canvas_last_glist_x;     // 0x16754c8
+int canvas_last_glist_x = 0;     // 0x16754c8
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int canvas_last_glist_y;     // 0x16754cc
+int canvas_last_glist_y = 0;     // 0x16754cc
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_glist* canvas_undo_canvas;     // 0x16754b8
+t_glist* canvas_undo_canvas = 0;     // 0x16754b8
 }
 }
 }
@@ -485,56 +485,56 @@ extern void (*canvas_undo_doit)(t_glist*, void*, int);   // 0x16754b0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern void* canvas_undo_buf;           // 0x16754b4
+void* canvas_undo_buf = 0;           // 0x16754b4
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern const char* canvas_undo_name;    // 0x16754c0
+extern const char* canvas_undo_name = 0;    // 0x16754c0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int canvas_undo_whatnext;        // 0x16754c4
+int canvas_undo_whatnext = 0;        // 0x16754c4
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_glist* canvas_whichfind;       // 0x16754ac
+t_glist* canvas_whichfind = 0;       // 0x16754ac
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern int canvas_apply_offset;         // 0x16754bc
+int canvas_apply_offset = 0;         // 0x16754bc
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_binbuf* copy_binbuf;           // 0x16754d0
+t_binbuf* copy_binbuf = 0;           // 0x16754d0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_glist* canvas_cursor_glist;    // 0x16754d8
+t_glist* canvas_cursor_glist = 0;    // 0x16754d8
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern unsigned canvas_cursor_index;    // 0x16754d4
+unsigned canvas_cursor_index = 0;    // 0x16754d4
 }
 }
 }

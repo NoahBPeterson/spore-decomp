@@ -3,16 +3,13 @@
                gating are sketched, the switch body is stubbed.
                ctor/serialize call pair is present but the buffer local is unused.
                receiver is resolved wrongly). flags /O2 /MD /Gy /TP /arch:SSE
-01021110   89  planet float-order comparator: approximate; the two FUN_00c70f90
                calls are written as int casts rather than x87 floats.
                written as a slot-0 call rather than GetEmpireByID.
                refcount addref/release helpers match but the loop schedule does not.
 01021500  193  insertion-heap sort variant: approximate; same.
 010215e0  167  sift-up: approximate; the parent walk and addref/release order differ.
                differs. flags /O2 /MD /Gy /TP /arch:SSE
-01021ab0  174  RemovePlayerColony: approximate; the vector scan is present but the
                release/achievement tail differs. flags /O2 /MD /Gy /TP /arch:SSE
-01021b70    9  message handler: complete but difftest FAILs the return value.
                flags /O2 /MD /Gy /TP /arch:SSE
 01021bb0  213  sift-down: approximate.
 01021ca0  113  heap erase: approximate.

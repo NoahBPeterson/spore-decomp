@@ -191,7 +191,7 @@ extern "C" void  __cdecl FUN_00808190(void* w, float a, float b);
 extern "C" int   __cdecl FUN_00552300(int a);
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
 #define EASTL_Alloc EASTL_allocator_allocate
-extern int g_sporeMax;   // 0x15f9f40
+int g_sporeMax = 0;   // 0x15f9f40
 inline void  vc0_s0065_a070(void* p, int o) { (*(void(__thiscall**)(void*))((char*)*(void**)p + o))(p); }
 inline void  vc1_s0065_a070(void* p, int o, int a) { (*(void(__thiscall**)(void*, int))((char*)*(void**)p + o))(p, a); }
 inline void  vc2_s0065_a070(void* p, int o, int a, int b) { (*(void(__thiscall**)(void*, int, int))((char*)*(void**)p + o))(p, a, b); }
@@ -391,7 +391,7 @@ extern SpVec g_sporeVec;  // 0x15fa018
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void** g_15fa018;
-extern void** g_15fa01c;
+void** g_15fa01c = 0;
 struct ResourceKey {
   uint32_t a, b, c;
 };
@@ -1392,7 +1392,7 @@ extern "C" void* __cdecl CastSub(void** p);                                   //
 extern "C" int __cdecl RemapTypeId(int id);                                   // 0x00432f10
 extern "C" void __cdecl GetPropertyAsKey(void* props, unsigned id, int* out);   // 0x006a1250
 extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* win, char flag);   // 0x00808d20
-extern int g_15263ec;                                                         // 0x015263ec
+int g_15263ec = 1080033536;                                                         // 0x015263ec
 struct PPTypeParam_av {
     void** AsPPTypeParam();                                                   // 0x00a16f40 (this = the slot)
 };

@@ -30,4 +30,3 @@ extern "C" int __cdecl FUN_0086a9d0(int a4, int a8, int a12)
     *(int*)((char*)((int)(a4)) + 108) = (int)(t1010);
     return (int)(t1021);
 }
-

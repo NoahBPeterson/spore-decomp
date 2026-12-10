@@ -49,31 +49,31 @@ static inline void shAddCross(__m128* po, const __m128* pa, const __m128* pb, in
 void SP_MirrorSHInZ(int n, float* data);
 void SP_ApplyDiffuseReflection(int n, const float* lit, const float* diff, float* out);
 
-extern float k05c;  // 0x0163405c
-extern float k064;  // 0x01634064
-extern float k074;  // 0x01634074
-extern float k078;  // 0x01634078
-extern float k07c;  // 0x0163407c
-extern float k09c;  // 0x0163409c
-extern float k0a8;  // 0x016340a8
-extern float k0b0;  // 0x016340b0
-extern float k0cc;  // 0x016340cc
-extern float k0d4;  // 0x016340d4
-extern float k0dc;  // 0x016340dc
-extern float k0e4;  // 0x016340e4
-extern float k0e8;  // 0x016340e8
-extern float k0ec;  // 0x016340ec
-extern float k0f8;  // 0x016340f8
-extern float k0fc;  // 0x016340fc
-extern float k104;  // 0x01634104
-extern float k10c;  // 0x0163410c
-extern float k130;  // 0x01634130
-extern float k134;  // 0x01634134
-extern float k150;  // 0x01634150
-extern float k168;  // 0x01634168
-extern float k1b0;  // 0x016341b0
-extern float k1dc;  // 0x016341dc
-extern float k1e0;  // 0x016341e0
+float k05c = 0.0f;  // 0x0163405c
+float k064 = 0.0f;  // 0x01634064
+float k074 = 0.0f;  // 0x01634074
+float k078 = 0.0f;  // 0x01634078
+float k07c = 0.0f;  // 0x0163407c
+float k09c = 0.0f;  // 0x0163409c
+float k0a8 = 0.0f;  // 0x016340a8
+float k0b0 = 0.0f;  // 0x016340b0
+float k0cc = 0.0f;  // 0x016340cc
+float k0d4 = 0.0f;  // 0x016340d4
+float k0dc = 0.0f;  // 0x016340dc
+float k0e4 = 0.0f;  // 0x016340e4
+float k0e8 = 0.0f;  // 0x016340e8
+float k0ec = 0.0f;  // 0x016340ec
+float k0f8 = 0.0f;  // 0x016340f8
+float k0fc = 0.0f;  // 0x016340fc
+float k104 = 0.0f;  // 0x01634104
+float k10c = 0.0f;  // 0x0163410c
+float k130 = 0.0f;  // 0x01634130
+float k134 = 0.0f;  // 0x01634134
+float k150 = 0.0f;  // 0x01634150
+float k168 = 0.0f;  // 0x01634168
+float k1b0 = 0.0f;  // 0x016341b0
+float k1dc = 0.0f;  // 0x016341dc
+float k1e0 = 0.0f;  // 0x016341e0
 static inline double S(double v) { return sqrt(v); }
 
 // ---- items of slice s007864c0 begin
@@ -174,13 +174,13 @@ extern const float kSphereBand0;  // 0x016340e0
 extern const float kSphereBand2;  // 0x016341d8
 extern const float kSphereBand1;  // 0x01634068
 extern const float kSphereBand3;  // 0x01634108
-extern const float kAtmosZH0;     // 0x0140ebdc
-extern const float kAtmosZH1;     // 0x0140ebd8
-extern const float kAtmosZH2;     // 0x0140ebd4
-extern const float kAtmosZH3;     // 0x0140ebd0
-extern const float kAtmosZH4;     // 0x0140ebcc
-extern const float kAtmosZH5;     // 0x0140ebc8
-extern const float kAtmosZH6;     // 0x0140ebc4
+extern const float kAtmosZH0 = 1.7724532f;     // 0x0140ebdc
+extern const float kAtmosZH1 = 1.5144709f;     // 0x0140ebd8
+extern const float kAtmosZH2 = -6.083372e-05f;     // 0x0140ebd4
+extern const float kAtmosZH3 = -0.5401834f;     // 0x0140ebd0
+extern const float kAtmosZH4 = 8.5553525e-05f;     // 0x0140ebcc
+extern const float kAtmosZH5 = 0.29785994f;     // 0x0140ebc8
+extern const float kAtmosZH6 = -0.00043937776f;     // 0x0140ebc4
 extern const CubeFaceDesc kCubeFaces[6]; // 0x0140eae8
 extern const CubeAxisMap kCubeAxes[3];   // 0x0140eac4
 const float* CalcHGPhaseZH(float a, const float* src, int order, float* dst);
@@ -191,7 +191,7 @@ extern const ZHDesc kZHBasisTriples4[];                         // 0x0153a400
 extern const ZHDesc kZHBasisTriples5[];                         // 0x0153a670
 
 extern float kSH_Y_00;        // 0x01634100
-extern float kSH_Y_1;         // 0x0163414c  (shared by the three l=1 terms)
+float kSH_Y_1 = 0.0f;         // 0x0163414c  (shared by the three l=1 terms)
 extern float kSH_Y_2_2;       // 0x016340a4
 extern float kSH_Y_2_1;       // 0x01634088
 extern float kSH_Y_20;        // 0x01634058

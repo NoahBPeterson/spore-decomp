@@ -231,8 +231,8 @@ struct WaveFormat
 // ---- items of slice s00fca300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint16_t g_aviVideoFourccHi;   // 0x015b17e0
 extern uint16_t g_aviAudioFourccHi;   // 0x015b17e8
-extern uint32_t g_aviIndexFlagsA;     // 0x01491818
-extern uint32_t g_aviIndexFlagsB;     // 0x01491808
+uint32_t g_aviIndexFlagsA = 16;     // 0x01491818
+uint32_t g_aviIndexFlagsB = 16;     // 0x01491808
 extern uint32_t g_aviIdx1Fcc;         // 0x015b17d8 ("idx1")
 namespace rw {
 namespace core {

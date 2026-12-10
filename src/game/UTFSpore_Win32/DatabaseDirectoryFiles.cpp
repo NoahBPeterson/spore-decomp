@@ -20,7 +20,7 @@ namespace EA { namespace IO { namespace File { unsigned int GetSize(wchar_t cons
 namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // External retail globals and C runtime imports
-extern const unsigned int kTimeoutNone; // 0x01436624 (EA::Thread::kTimeoutNone)
+extern const unsigned int kTimeoutNone = 0xffffffff; // 0x01436624 (EA::Thread::kTimeoutNone)
 extern void* gVtblResource;             // 0x013effa8
 extern void* gVtbl140944c;              // 0x0140944c
 extern void* gVtbl14366c8;              // 0x014366c8

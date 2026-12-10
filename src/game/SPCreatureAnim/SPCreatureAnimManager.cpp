@@ -184,12 +184,6 @@ extern "C" void  __cdecl    qb_add(anim_qb* qb, anim_query* q, int a, int b);
 extern "C" anim_query* __cdecl qb_get(anim_qb* qb, int id);
 extern "C" void  __cdecl    qb_get2(anim_query** out, anim_qb* qb, int id);
 extern "C" void  __cdecl    f_99e110(float a, void* b, RefObj* c, int d, int e, int f);
-class cAnimatingCreature {
-public:
-    char pad[0x1000];
-    bool IsOrientStartAnim(uint32_t animID);
-    bool IsOrientStopAnim(uint32_t animID);
-};
 // ---- items of slice s00a01810 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -395,9 +389,9 @@ static void AssignModel(RenderInst* inst, IUnknown_s00a0_3da0* model)
 // ---- items of slice s00a03da0 end
 
 // ---- items of slice s00a06d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool g_cullByPlane;          // 0x01551a91
-extern bool g_cullBySphere;         // 0x01551a90
-extern const float kMinusBoxHalf;   // 0x01448bc8 (-0.15)
+bool g_cullByPlane = true;          // 0x01551a91
+bool g_cullBySphere = true;         // 0x01551a90
+extern const float kMinusBoxHalf = -0.15f;   // 0x01448bc8 (-0.15)
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 struct Matrix3 { Matrix3() {} float m[9]; };
 struct Color4f { float r, g, b, a; };
@@ -574,8 +568,8 @@ struct SL71
 extern uint16_t g_saEmptyText16[2];     // eastl::gEmptyString16 (0x01667bac)
 extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);   // msvcr90 (0x013cc4a0)
 extern "C" void* __cdecl memset(void*, int, size_t);            // msvcr90 (0x011e073e)
-extern float g_saDefaultAnimSpeed;      // 0x015517e4
-extern int32_t g_saAnimBytes;                                           // 0x0166c060
+float g_saDefaultAnimSpeed = 0.002f;      // 0x015517e4
+int32_t g_saAnimBytes = 0;                                           // 0x0166c060
 namespace EA {
 namespace Hash {
 uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int charCase);   // 0x00932e80
@@ -1643,7 +1637,7 @@ extern uint8_t gVtblAnim2Command[];                       // 0x01448d10
 extern const char* gNamePriority;                         // 0x01551810
 extern const char* gNameAnim;                             // 0x01551818
 extern const char* gNameAnim2;                            // 0x015517e8
-extern uint32_t gAnimListLoaded;                          // 0x01551a7c
+uint32_t gAnimListLoaded = 0;                          // 0x01551a7c
 // ---- items of slice s00a0e4c0 end
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1888,8 +1882,8 @@ struct QueuedBlender {
 // ---- items of slice s009feb30 end
 
 // ---- items of slice s009ffa00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_defaultA;         // 0x01550b78
-extern float g_defaultB;         // 0x01550b74
+float g_defaultA = 0.2f;         // 0x01550b78
+float g_defaultB = 0.4f;         // 0x01550b74
 extern "C" int   __cdecl FUN_009a4550(void* a, void* b);                 // 0x009a4550
 extern "C" void  __cdecl FUN_009a3680(int a, int key);                   // 0x009a3680
 struct GoalObj {                 // refcounted payload of AnimGoal::field_00
@@ -1921,7 +1915,7 @@ struct GoalPool {                // eastl::vector<GoalObj*> of recycled objects
     GoalObj** cap;
     void FUN_009ab170(GoalObj** where, AnimGoal_s009f_fa00* src);   // 0x009ab170 (thiscall)
 };
-extern GoalPool* g_goalPool;     // 0x0166c064
+GoalPool* g_goalPool = 0;     // 0x0166c064
 extern "C" void  __cdecl FUN_009a1ad0(GoalObj* p);                       // 0x009a1ad0
 extern "C" GoalObj* __cdecl FUN_009a37a0_s009f_fa00(int key);                       // 0x009a37a0
 extern "C" char  __cdecl FUN_009a38f0(void* a, int key, TmpObj** out);   // 0x009a38f0
@@ -2089,7 +2083,7 @@ void  __cdecl FUN_009a2cc0(uint, uint);
 // ---- items of slice s00a00980 end
 
 // ---- items of slice s00a027a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool   __stdcall IsOrientStopAnim(uint32 id);                 // 0x00a02740
+bool   __stdcall IsOrientIdleAnim(uint32 id);                 // 0x00a027a0 (SP::cAnimatingCreature::IsOrientIdleAnim; called without a creature here)
 void*  __cdecl   FindSlot(void* table, uint32 v);             // 0x009ff6f0
 void*  __cdecl   RootSlot(void* table);                       // 0x009ff750
 bool   __cdecl   QuerySlotA(void* table, int v, int flags);   // 0x009ff7c0
@@ -2155,7 +2149,7 @@ extern float g_maxFloat;    // 0x01448a84 = FLT_MAX
 extern float g_two;         // 0x01470f1c = 2.0f
 extern float g_one;         // 0x01485720 = 1.0f
 extern float g_tiny;        // 0x01551a8c = 0.001f
-extern float g_piOver2;     // 0x01447a08 = 1.5707964f
+float g_piOver2 = 1.5707964f;     // 0x01447a08 = 1.5707964f
 extern int   g_thingFlag;   // 0x01551a7c (nonzero => a global object exists)
 extern uint8_t g_thingData; // 0x01551a68
 struct BodyShapeEntry {
@@ -2319,10 +2313,10 @@ extern uint32_t* g_feedbackTime;        // 0x0166cc08 (+0x14 holds the time stam
 extern float g_variantFloatDefault;     // 0x015d1168
 extern uint32_t g_variantUintDefault;   // 0x015d9c68
 extern uint8_t  g_variantBoolDefault;   // 0x015d9c70
-extern float    g_f1;                   // 0x015518e0..ec (1.0f x4) -- four separate slots
-extern float    g_f2;
-extern float    g_f3;
-extern float    g_f4;
+float g_f1 = 1.0f;                   // 0x015518e0..ec (1.0f x4) -- four separate slots
+float g_f2 = 1.0f;
+float g_f3 = 1.0f;
+float g_f4 = 1.0f;
 extern const float g_half;              // 0x01471064
 extern const float g_zero;              // 0x01485378
 struct Vector3_s00a0_5c20 {
@@ -2805,23 +2799,19 @@ struct AnimInfo {                                        // *(cmd + 0xc)
     uint32_t f40;                                        // +0x40
     uint32_t f44;                                        // +0x44
 };
-struct CArgs {                                           // EA::ArgScript::cArguments
-    int*         MainArguments(int n);                                    // 0x00838320
-    const char** MainArguments(int* pCount, int a, int b);                // 0x00838020
-};
 struct Cmd {
     void*     f0;                                        // +0x00
     Host*     host;                                      // +0x04
     void*     f8;                                        // +0x08
     AnimInfo* data;                                      // +0x0c
 
-    void Set0c(CArgs*);       // 0xa0 -> +0x0c
-    void Set34(CArgs*);       // 0x9c -> +0x34
-    void Set28(CArgs*);       // 0x94 -> +0x28
-    void Set29(CArgs*);       // 0x94 -> +0x29
-    void Set2a(CArgs*);       // 0x94 -> +0x2a
-    void Mask2c(CArgs*);
-    void Mask30(CArgs*);
+    void Set0c(EA::ArgScript::cArguments*);       // 0xa0 -> +0x0c
+    void Set34(EA::ArgScript::cArguments*);       // 0x9c -> +0x34
+    void Set28(EA::ArgScript::cArguments*);       // 0x94 -> +0x28
+    void Set29(EA::ArgScript::cArguments*);       // 0x94 -> +0x29
+    void Set2a(EA::ArgScript::cArguments*);       // 0x94 -> +0x2a
+    void Mask2c(EA::ArgScript::cArguments*);
+    void Mask30(EA::ArgScript::cArguments*);
 };
 struct Mgr {
     void* FbApplyFilter(const void* key, uint* filter);   // 0x00a07fc0
@@ -2905,11 +2895,11 @@ struct MapHead {                                         // {node* end@4; node* 
     uint32_t pad0c, pad10;
     uint32_t count;                                      // +0x14
 };
-extern Vec14*   g_p070;              // 0x0166c070
-extern MapHead* g_p074;              // 0x0166c074
-extern MapHead* g_p078;              // 0x0166c078
-extern MapHead* g_p080;              // 0x0166c080
-extern ResObj*  g_p166cc08;          // 0x0166cc08
+Vec14* g_p070 = 0;              // 0x0166c070
+MapHead* g_p074 = 0;              // 0x0166c074
+MapHead* g_p078 = 0;              // 0x0166c078
+MapHead* g_p080 = 0;              // 0x0166c080
+ResObj* g_p166cc08 = 0;          // 0x0166cc08
 void    __cdecl GetTickCount100ns(uint64* out);                     // 0x0091ffd0
 void*   __cdecl FUN_009a4430(int a, void* b, int c);                // 0x009a4430
 void*   __cdecl ZoneObject_new(int size, const char* name, int, int, int, int);   // 0x00926020
@@ -3068,7 +3058,7 @@ struct LayoutMgr {                                                   // 0x0166c0
     uint32_t count;                                                  // +0x14
     void FreeTree(void* p);                                          // 0x009a9600
 };
-extern LayoutMgr* g_p166c06c;                                        // 0x0166c06c
+LayoutMgr* g_p166c06c = 0;                                        // 0x0166c06c
 struct RObj {                                                        // 0x0166cc08
     uint32_t pad00[26];                                              // +0x00 .. +0x67
     void**   v68;                                                    // +0x68
@@ -4395,7 +4385,7 @@ extern "C" int __cdecl RaySlab(float* p, float* d, float* o, float* m, float ex,
 }
 
 // @ 0x00a02710
-bool cAnimatingCreature::IsOrientStartAnim(uint32_t animID) // @ 0xa02710
+bool SP::cAnimatingCreature::IsOrientStartAnim(unsigned int animID) // @ 0xa02710
 {
     if (animID == 0x4866d8e || animID == 0x452b634 || animID == 0x5cb2176)
         return true;
@@ -4403,7 +4393,7 @@ bool cAnimatingCreature::IsOrientStartAnim(uint32_t animID) // @ 0xa02710
 }
 
 // @ 0x00a02740
-bool cAnimatingCreature::IsOrientStopAnim(uint32_t animID) // @ 0xa02740
+bool SP::cAnimatingCreature::IsOrientStopAnim(unsigned int animID) // @ 0xa02740
 {
     if (animID == 0x4866db9 || animID == 0x4866dc3 || animID == 0x4866dcb || animID == 0x4866dd4 ||
         animID == 0x5cb21ae || animID == 0x5cb21af || animID == 0x5cb21b0 || animID == 0x452b651 ||
@@ -4413,7 +4403,7 @@ bool cAnimatingCreature::IsOrientStopAnim(uint32_t animID) // @ 0xa02740
 }
 
 // @ 0x00a027a0
-bool __stdcall IsOrientIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsOrientIdleAnim(unsigned int id)
 {
     if (id != 0x4866d8e && id != 0x452b634 && id != 0x5cb2176) {
         if (!IsOrientStopAnim(id) &&
@@ -4425,7 +4415,7 @@ bool __stdcall IsOrientIdleAnim(uint32 id)
 }
 
 // @ 0x00a02800
-bool __stdcall IsRestIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsRestIdleAnim(unsigned int id)
 {
     if (id != 0x2481de5 && id != 0x27844ad && id != 0x4330667 && id != 0x5b6ddae) {
         if (!IsOrientIdleAnim(id))
@@ -4435,7 +4425,7 @@ bool __stdcall IsRestIdleAnim(uint32 id)
 }
 
 // @ 0x00a02840
-bool __stdcall IsMoveIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsMoveIdleAnim(unsigned int id)
 {
     if (id == 0x2481de6 || id == 0x354559b || id == 0x35455a4 ||
         id == 0x4485a08 || id == 0x4485a0f)
@@ -6391,42 +6381,42 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
 }
 
 // @ 0x00a07ae0
-void Cmd::Set0c(CArgs* a)
+void Cmd::Set0c(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     int v = host->h40((void*)r[0]);
     *(int*)((char*)data + 0xc) = v;
 }
 
 // @ 0x00a07b70
-void Cmd::Set34(CArgs* a)
+void Cmd::Set34(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     int v = host->h39((void*)r[0]);
     *(int*)((char*)data + 0x34) = v;
 }
 
 // @ 0x00a07ba0
-void Cmd::Set28(CArgs* a)
+void Cmd::Set28(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b28 = v;
 }
 
 // @ 0x00a07c00
-void Cmd::Set29(CArgs* a)
+void Cmd::Set29(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b29 = v;
 }
 
 // @ 0x00a07c30
-void Cmd::Mask2c(CArgs* a)
+void Cmd::Mask2c(EA::ArgScript::cArguments* a)
 {
     int count = 0;
-    const char** argv = a->MainArguments(&count, 1, 0x7fffffff);
+    const char* const* argv = a->MainArguments(&count, 1, 0x7fffffff);
     int i = 0;
     if (count > 0) {
         do {
@@ -6443,10 +6433,10 @@ void Cmd::Mask2c(CArgs* a)
 }
 
 // @ 0x00a07cb0
-void Cmd::Mask30(CArgs* a)
+void Cmd::Mask30(EA::ArgScript::cArguments* a)
 {
     int count = 0;
-    const char** argv = a->MainArguments(&count, 1, 0x7fffffff);
+    const char* const* argv = a->MainArguments(&count, 1, 0x7fffffff);
     int i = 0;
     if (count > 0) {
         do {
@@ -6463,9 +6453,9 @@ void Cmd::Mask30(CArgs* a)
 }
 
 // @ 0x00a07d60
-void Cmd::Set2a(CArgs* a)
+void Cmd::Set2a(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b2a = v;
 }

@@ -83,6 +83,8 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include <intrin.h>
 #include "SP/cSpeciesProfile.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "SP/cActionCircle.h"
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
@@ -276,19 +278,19 @@ virtual void g0c();
 
 // ---- items of slice s00acf4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_ViewStamp;        // 0x167a378
-extern uint32_t g_CurStamp;         // 0x16881e4
-extern float g_ElapsedSec;          // 0x167a494
+uint32_t g_CurStamp = 0;         // 0x16881e4
+float g_ElapsedSec = 0.0f;          // 0x167a494
 extern char g_ForceRefresh;         // 0x1565cfc
 extern float g_RefreshPeriod;       // 0x1565ce0
-extern float g_DensityMax;          // 0x1565ce4
-extern float g_DensityThresh;       // 0x1565ce8
-extern float g_SpawnTime;           // 0x1565cec
-extern uint32_t g_SpawnTries;       // 0x1565cf0
-extern float g_PlantRadiusBias;     // 0x1565cf8
-extern float g_RingMin;             // 0x1565d54
-extern float g_RingMax;             // 0x1565d58
-extern float g_CullRadiusX;         // 0x1565d5c
-extern float g_CullRadiusZ;         // 0x1565d60
+float g_DensityMax = 20.0f;          // 0x1565ce4
+float g_DensityThresh = 30.0f;       // 0x1565ce8
+float g_SpawnTime = 100.0f;           // 0x1565cec
+uint32_t g_SpawnTries = 5;       // 0x1565cf0
+float g_PlantRadiusBias = 30.0f;     // 0x1565cf8
+float g_RingMin = 0.0f;             // 0x1565d54
+float g_RingMax = 0.5f;             // 0x1565d58
+float g_CullRadiusX = 100.0f;         // 0x1565d5c
+float g_CullRadiusZ = 250.0f;         // 0x1565d60
 extern uint8_t g_FaceAxes[];        // 0x145a090 : 3 axis indices per cube-face pair, stride 4
 extern void* g_ModeSpecial;         // 0x1654c04
 struct RefObj {
@@ -482,14 +484,14 @@ extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
-extern int   g_167a4b8;   // 0x0167a4b8  (lazy-init bitfield)
-extern int   g_167a4b4;   // 0x0167a4b4
-extern int   g_167a4b0;   // 0x0167a4b0
-extern int   g_1565d08;   // 0x01565d08
-extern int   g_1565d00;   // 0x01565d00
-extern int   g_167a37c;   // 0x0167a37c
-extern int   g_167a380;   // 0x0167a380
-extern int   g_167a384;   // 0x0167a384
+int g_167a4b8 = 0;   // 0x0167a4b8  (lazy-init bitfield)
+int g_167a4b4 = 0;   // 0x0167a4b4
+int g_167a4b0 = 0;   // 0x0167a4b0
+int g_1565d08 = 4;   // 0x01565d08
+int g_1565d00 = 100;   // 0x01565d00
+int g_167a37c = 0;   // 0x0167a37c
+int g_167a380 = 0;   // 0x0167a380
+int g_167a384 = 0;   // 0x0167a384
 extern float kf_1565d5c;  // 0x01565d5c
 extern float kf_1565d60;  // 0x01565d60
 typedef unsigned char uchar;
@@ -557,7 +559,7 @@ void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyMan
 
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char   gAbandonedVtbl;   // 0x0147b9ec
-extern float  gConst77FBC;      // 0x01477fbc (200.0f)
+float gConst77FBC = 200.0f;      // 0x01477fbc (200.0f)
 extern float  gConst853E0;      // 0x014853e0 (4.0f)
 typedef unsigned int uintptr_t;
 #define PVCAT2(a, b) a##b
@@ -772,11 +774,6 @@ struct cNounManager {
     int GetPlayerEmpireOrMinus1();                         // 0x00b1f9d0
 };
 cNounManager* __cdecl FUN_00b3d300();                      // 0x00b3d300
-struct RandomLC {
-    u32    RandomUint32Uniform(u32 n);                     // 0x00a68fb0 (ret 4)
-    double RandomDoubleUniform();                          // 0x009360d0
-};
-extern RandomLC g_Random;                                  // 0x01601760
 struct SimB {
     int  FUN_00bc3db0(void* id);                           // 0x00bc3db0 (ret 4)
     void FUN_00bc52a0(void* id, void* arg);                // 0x00bc52a0 (ret 8)
@@ -1195,16 +1192,10 @@ template <class R, class A, class B> static inline R VC2(void* o, int slot, A a,
     typedef R(__thiscall * Fn)(void*, A, B);
     return ((Fn)(*(void***)o)[slot])(o, a, b);
 }
-struct Timer {
-    bool IsRunning();              // 0xfeba90
-    u64 GetElapsedTime();          // 0xbc3190
-    void Restart();                // 0xbc3130
-};
 struct StimSet_s00d5_fb60 {                   // the Stimuli at creature+0xb4c -> +8 (0xbc9980 has no name yet)
     int FUN_00bc9980(float dt);                               // 0xbc9980
 };
 struct GameTimeMgr { u64 FUN_00b316c0(); };                   // 0xb316c0
-struct Rand { double RandomDoubleUniform(); };                // 0x9360d0
 struct Avatar { void* FUN_00ff5b80(); };                      // 0xff5b80 (returns list head)
 struct SpaceGame { Avatar* GetAvatar(); };                    // 0xb1fdb0
 struct Profile { void* GetAvatarProfile(); };                 // 0x4df420
@@ -1249,7 +1240,6 @@ extern GameTimeMgr* SP_GameTimeManager();   // 0xb3d380
 extern void* FUN_00b3d480_s00d5_fb60();
 extern Profile* FUN_00401090_s00d5_fb60();
 extern void FUN_00d57800(void* effect, Viz* viz, void* profile, int civ, int idx, Vec3* pos, float a, float b, float c);
-extern Rand sMathRandom;                    // 0x1601760
 // ---- items of slice s00d5fb60 end
 
 // ---- items of slice s00ac7ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1468,20 +1458,20 @@ bool  FUN_00acca00(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
 // ---- items of slice s00ace5a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gTimer;       // 0x0167a490
-extern float gThreshold;   // 0x01565ce0
+float gTimer = 0.0f;       // 0x0167a490
+float gThreshold = 5.0f;   // 0x01565ce0
 extern int gStat0, gStat1, gStat2;   // 0x0167a37c, 0x0167a380, 0x0167a384
 extern int gCurrentID;     // 0x0169e370
-extern int gMaxPerTick;    // 0x01565d04
+int gMaxPerTick = 10;    // 0x01565d04
 extern const char kSimulatorName[];      // 0x013f09b4  "Simulator"
 extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
-extern const char kCityVisualizerName[]; // 0x0145a270  "Simulator/cCityVisualizer"
-extern const char kAbandonedName[];      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
+extern const char kCityVisualizerName[] = "Simulator/cCityVisualizer"; // 0x0145a270  "Simulator/cCityVisualizer"
+extern const char kAbandonedName[] = "Simulator/cAbandonedCitizenVisualizer";      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
 extern void* g_EmptyBuckets;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
-extern const float kTwo;              // 0x01470f1c
+extern const float kTwo = 2.0f;              // 0x01470f1c
 extern const float kHalf;             // 0x01471064
-extern const float kQuarter;          // 0x013eb8a0
+extern const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
 struct Quat4 { float x, y, z, w; };
@@ -1690,7 +1680,7 @@ extern "C" void*  __cdecl FUN_00copy_Rec20(void*, void*, void*);            // 0
 extern "C" bool   __cdecl FUN_00b98c00(void*);                              // 0x00b98c00
 extern "C" void*  __cdecl FUN_00acc2d0(void*, void*, void*);                // clear helper (tribe)
 extern "C" void*  __cdecl FUN_00ac9740(void*, void*, void*);                // destroy range
-extern int  g_167a378;        // 0x0167a378
+int g_167a378 = 0;        // 0x0167a378
 extern char g_167a390;        // 0x0167a390
 typedef void  (__thiscall *TC_v0)(void*);
 typedef void  (__thiscall *TC_v3)(void*, void*, void*, void*);
@@ -3899,13 +3889,6 @@ struct cCityWalls {
 // ---- items of slice s00beb6d0 end
 
 // ---- items of slice s00d56c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-struct RandomLinearCongruential {
-    uint   RandomUint32Uniform(uint nRange);     // 0x00a68fb0
-    double RandomDouble();                       // 0x009360d0
-};
-}
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
 struct CGridQueue;                               // 0x01593270 (s_TribeQueue)
 struct CModel {
     char mPad00[4];
@@ -4258,10 +4241,6 @@ template <class R, class A> static inline R VC1_s00d5_b0c0(void* o, int slot, A 
     typedef R(__thiscall * Fn)(void*, A);
     return ((Fn)(*(void***)o)[slot])(o, a);
 }
-struct Timer_s00d5_b0c0 {
-    u64  GetElapsedTime();          // 0x00bc3190
-    void Restart();                 // 0x00bc3130
-};
 extern const float g_14853e0;                   // 0x014853e0  decal scale
 struct AudioSystem {
 virtual void v00();
@@ -4318,7 +4297,7 @@ u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
 extern u32 g_tab147ba00[];                           // 0x0147ba00
-extern u32 g_tab147b9f4[];                           // 0x0147b9f4
+u32 g_tab147b9f4[3] = { 0xb4423848, 0xb60c0964, 0x4821d898 };                           // 0x0147b9f4
 extern u32 g_tab01583e6c[];                          // 0x01583e6c
 static inline void StopSounds(Vec* hv)
 {
@@ -4424,10 +4403,6 @@ struct FixedIntVec16 {                           // eastl::fixed_vector<int,16>
     int* mpEnd;                                  // +0x40
     void push_back(const int* value) { *mpEnd++ = *value; }   // 0x00422380
 };
-struct RandomLCG {                               // EA::RandomLinearCongruential
-    u32 RandomUint32Uniform(u32 range);          // 0x00a68fb0
-};
-extern RandomLCG g_randomGlobal;                 // 0x01601760
 struct CityVehicles {
     float         mMinBand;         // +0x78c
     float         mMaxBand;         // +0x790
@@ -4467,7 +4442,7 @@ void  CopyVec3Range(void* dst, unsigned n, const Vec3* value);          // 0x00c
 extern float gDefaultDstX;                                 // 0x0169ec28 (default request position)
 extern float gDefaultDstY;                                 // 0x0169ec2c
 extern float gDefaultDstZ;                                 // 0x0169ec30
-extern const float gMaxApproach;                           // 0x01583e68
+extern const float gMaxApproach = 2.0f;                           // 0x01583e68
 extern const float kTrailMoveThreshold;                    // 0x014853e0
 extern const float kTrailNormalizeEpsilon;                 // 0x013ec4b8
 #pragma intrinsic(sqrt)
@@ -4776,7 +4751,7 @@ struct TribeTrailOwner
 
 // ---- items of slice s00d60ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // thunk 0x011e0744
-extern char g_Init169ec25;     // 0x0169ec25
+char g_Init169ec25 = 0;     // 0x0169ec25
 extern float g_eps_13ec4b8;   // 0x013ec4b8
 extern float g_c1470f1c;      // 0x01470f1c
 extern float g_c1471064;      // 0x01471064
@@ -4890,8 +4865,8 @@ struct CountVec : SpVec<u32> {
 };
 VigInfo* CopyVig(VigInfo* first, VigInfo* last, VigInfo* dst);   // 0x00d5bf00 cdecl
 extern u32  g_PosX_s00d6_0ce0;   // 0x0169ec28 (invalid position sentinel)
-extern u32  g_PosY_s00d6_0ce0;   // 0x0169ec2c
-extern u32  g_PosZ_s00d6_0ce0;   // 0x0169ec30
+u32 g_PosY_s00d6_0ce0 = 0;   // 0x0169ec2c
+u32 g_PosZ_s00d6_0ce0 = 0;   // 0x0169ec30
 static inline void ClearRefs(SpVec<IRef*>* v)
 {
     IRef**& rend = v->mpEnd;
@@ -5279,7 +5254,7 @@ void __cdecl PlaceCitizen(CCitizen* pCitizen, CTribe* pTribe, int nUnusedA, int 
     pCitizen->mFlags |= 0x80;
     GetAnimShortcut()->SetTarget(pCitizen, 1);
     pCitizen->mbFieldFBC = true;
-    double fRand = g_random.RandomDouble();
+    double fRand = sMathRandom.RandomDoubleUniform();
     float fAngle = (float)((fBase + fRand * fRange - fRange * 0.5) * fScale);
     pCitizen->mVisual.SetAngle(fAngle);
     pCitizen->SetState(nState);
@@ -5478,12 +5453,12 @@ void __fastcall FUN_00d57ef0(CityVis* self, void* /*edx*/, void* arg)
   Pair_d57ef0 v = *(Pair_d57ef0*)&self->mpCityAF0->mKind640;
   switch (v.a) {
     case 0: {
-      u32 r = g_randomGlobal.RandomUint32Uniform(3);
+      u32 r = sMathRandom.RandomUint32Uniform(3);
       self->mChoiceIndex9F4 = r + 1;
       return;
     }
     case 1: {
-      u32 r = g_randomGlobal.RandomUint32Uniform(2);
+      u32 r = sMathRandom.RandomUint32Uniform(2);
       self->mChoiceIndex9F4 = r + 3;
       return;
     }
@@ -6029,7 +6004,7 @@ void __fastcall FUN_00d58d50(CityVis* self, void* edx)
     }
     self->mIndexA44 = -1;
     for (int i = 0; i < 8; ++i) {
-        uint32_t r = ((ThisCall*)&sMathRandom)->FUN_00a68fb0((uint32_t)count);
+        uint32_t r = sMathRandom.RandomUint32Uniform((uint32_t)count);
         void* slot = ((ActionCircle*)circle)->SlotAt(r);
         void* obj = ((ThisCall*)slot)->FUN_00fcc210();
         (void)slot;
@@ -6086,7 +6061,7 @@ void __fastcall FUN_00d58ea0(CityVis* self, void* edx)
     }
 }
 
-extern float g_c0x13eb8a0;   // 0x013eb8a0 priority of the stimulus
+float g_c0x13eb8a0 = 0.25f;   // 0x013eb8a0 priority of the stimulus
 // @ 0x00d590b0
 void CityVis::FUN_00d590b0(int eventKind, Vector3* center, float radius)
 {
@@ -6993,15 +6968,15 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         if (delta > 2.0f) {
             F<int>(this, 0xb20) = 5;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         } else if (delta < -2.0f) {
             F<int>(this, 0xb20) = 6;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         } else if (F<int>(this, 0x38c) != 0) {
             F<int>(this, 0xb20) = 7;
             F<u32>(this, 0xb48) = 2000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         }
         if (CITY->FUN_00c004c0(0)) noise = 4;
     }
@@ -7063,7 +7038,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         bool indoors = (mode == 1 || mode == 2);
         F<int>(this, 0xb20) = F<int>(CITY, 0x29c) + 8;
         F<u32>(this, 0xb48) = 10000;
-        ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+        ((cSPTimer*)((char*)this + 0xb28))->Restart();
         AudioSystem* at = GetSystemAT();
         u32 nh = at ? at->Create() : 0;
         F<u32>(this, 0xb50) = nh;
@@ -7076,7 +7051,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         }
     }
 
-    u64 elapsed = ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->GetElapsedTime();
+    u64 elapsed = ((cSPTimer*)((char*)this + 0xb28))->GetElapsedTime();
     if (elapsed < (u64)F<u32>(this, 0xb48) && F<int>(this, 0xb20) != 0)
         noise = F<int>(this, 0xb20);
     else
@@ -7151,7 +7126,7 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
                 found.push_back(&i);
         }
         if (found.mpEnd != found.mBuffer) {
-            int pick = found.mBuffer[g_randomGlobal.RandomUint32Uniform(
+            int pick = found.mBuffer[sMathRandom.RandomUint32Uniform(
                             ((u32)found.mpEnd - (u32)found.mBuffer) >> 2)];
             if (found.mBuffer != 0 && found.mBuffer != (int*)&found)
                 operator_delete__(found.mBuffer);
@@ -7313,7 +7288,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                 if (members[0] == members[1]) {
                     sx = pos.x; sy = pos.y; sz = pos.z;
                 } else {
-                    u32 k = g_Random.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
+                    u32 k = sMathRandom.RandomUint32Uniform((u32)(((char*)members[1] - (char*)members[0]) >> 2));
                     float* v = VC0<float*>(&((SubObj*)((char*)members[k] + 0x34))->mVtbl, 11);
                     sx = v[0]; sy = v[1]; sz = v[2];
                 }
@@ -7334,7 +7309,7 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
                 if (rc) rc->Release();
                 VC4<void, void*, int, int, void*>(vin, 58, mCity, 0, 1, &vpos);   // slot 0xe8
                 FUN_00d58c50(vin);
-                double rnd = g_Random.RandomDoubleUniform();
+                double rnd = sMathRandom.RandomDoubleUniform();
                 float value = (float)(((rnd * range.y + range.z) - range.y * 0.5f) * pos.x);
                 VC1<void, float>((char*)vin + 0xc0, 16, value);                    // slot 0x40
                 int emp3 = VC0<int>(mCity->GetCivilization(), 19);
@@ -7794,7 +7769,7 @@ public:
     int64_t GetElapsedTime();       // 0x00bc3190
     void Restart();                 // 0x00bc3130
 };
-extern float gGateRadii[7];                     // 0x0147bb94
+float gGateRadii[7] = { -8.0f, -5.0f, -1.0f, 1.0f, 6.0f, 9.0f, 9999.0f };                     // 0x0147bb94
 extern float gWorshipChances[7][3];             // 0x0147bb40
 class cSPSimulatorSpaceGame {
 public:
@@ -7874,7 +7849,7 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
     ((ThisCall*)this)->FUN_00d5ae80();
     if ((int32_t)(((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() >> 32) != 0
         || (uint32_t)((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() > 5000) {
-        mPacking = (float)((ThisCall*)&sMathRandom)->FUN_00a68fb0(3);
+        mPacking = (float)sMathRandom.RandomUint32Uniform(3);
         ((cSPTimer*)((uint8_t*)this + 0x0c80))->Restart();
     }
 
@@ -8293,7 +8268,7 @@ void Viz::Update(u64 t)
         char* vecs = (char*)this + 0xa7c;
         for (int k = 0; k < 4; k++, gate += 0x198, vecs += 0x14) {
             if (F<int>(gate, -8) < F<int>(gate, -4)) {
-                Timer* tm = (Timer*)(gate + 4);
+                cSPTimer* tm = (cSPTimer*)(gate + 4);
                 if (tm->IsRunning()) {
                     u64 el = tm->GetElapsedTime();
                     if (el <= (u64)F<u32>(gate, 0)) continue;
@@ -8571,7 +8546,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     City_s00d6_0ce0* c = F<City_s00d6_0ce0*>(this, 0xaf0);
     u32 want = c->GetCreatureCount();
     F<float>(this, 0xb58) = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7d00();
-    ((Timer*)((char*)this + 0xb28))->Restart();
+    ((cSPTimer*)((char*)this + 0xb28))->Restart();
     F<u32>(this, 0xb20) = 0;
     ((CountVec*)((char*)this + 0x364))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->GetMembers());
     ((CountVec*)((char*)this + 0x378))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd8130());
@@ -8579,7 +8554,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     F<u32>(this, 0xa28) = 0;
     F<u32>(this, 0xa30) = 0;
     F<u32>(this, 0xc38) = 1;
-    ((Timer*)((char*)this + 0xc40))->Restart();
+    ((cSPTimer*)((char*)this + 0xc40))->Restart();
     F<char>(this, 0xa40) = 0;
     FUN_00d5c8c0();
     F<u32>(this, 0x158) = g_PosX_s00d6_0ce0;
@@ -8614,7 +8589,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     UpdateSlotCircles();
     SetupVignetteSpots(0);
     UpdateArtifacts();
-    ((Timer*)((char*)this + 0xc68))->Restart();
+    ((cSPTimer*)((char*)this + 0xc68))->Restart();
     FUN_00d5c720();
 
     {

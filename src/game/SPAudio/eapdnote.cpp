@@ -148,14 +148,14 @@ extern t_symbol_s00a5_e0f0 gFloatSymbol;               // 0x16758c4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spPolyClass;                // 0x16756ac
+t_class* spPolyClass = 0;                // 0x16756ac
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spBagClass;                 // 0x16756b4
+t_class* spBagClass = 0;                 // 0x16756b4
 }
 }
 }

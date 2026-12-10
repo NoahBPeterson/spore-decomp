@@ -135,12 +135,12 @@ void __cdecl FUN_00f63d50();                      // 0x00f63d50
 void __cdecl FUN_00f63170();                      // 0x00f63170
 void __cdecl FUN_00fc4eb0();                      // 0x00fc4eb0
 
-extern int g_TerrainBrushField18_00fc19a0;        // 0x015b0994
-extern int g_TerrainBrushField1c_00fc19a0;        // 0x015b0998
-extern int g_TerrainScriptField18_00fc19a0;       // 0x015b0fe4
-extern int g_TerrainScriptField1c_00fc19a0;       // 0x015b0fe8
-extern int g_TerrainDistributeField18_00fc19a0;   // 0x015b0c6c
-extern int g_TerrainDistributeField1c_00fc19a0;   // 0x015b0c70
+int g_TerrainBrushField18_00fc19a0 = 2;        // 0x015b0994
+int g_TerrainBrushField1c_00fc19a0 = 2;        // 0x015b0998
+int g_TerrainScriptField18_00fc19a0 = 1;       // 0x015b0fe4
+int g_TerrainScriptField1c_00fc19a0 = 1;       // 0x015b0fe8
+int g_TerrainDistributeField18_00fc19a0 = 1;   // 0x015b0c6c
+int g_TerrainDistributeField1c_00fc19a0 = 2;   // 0x015b0c70
 
 extern CSwarmCommandSet_00fc19a0 g_TerrainBrushCommands_00fc19a0;      // 0x016762b0
 extern CSwarmCommandSet_00fc19a0 g_TerrainScriptCommands_00fc19a0;     // 0x016762d0

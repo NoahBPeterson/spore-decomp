@@ -199,4 +199,3 @@ extern "C" void __fastcall FUN_00ecfc40(char* self, int edx_unused)
     *(unsigned char*)((char*)(t1002) + 104) = (unsigned char)((int)1);
     return;
 }
-

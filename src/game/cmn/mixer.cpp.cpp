@@ -192,8 +192,8 @@ int Mixer::Execute(MixerExecuteParams* params)
         do {
             void* nodes = mpMixerExecuteParams->mpVoiceListNodes;
             Voice* voice = *(Voice**)((u8*)nodes + i * 8);
-            if (voice->mField4A == 0) {
-                VoiceStageData* descs = voice->mpPlugInLocationDescs;
+            if (((u8*)voice)[0x4A] == 0) {   // Voice has no member for +0x4a (pad after mExpelReason)
+                VoiceStageData* descs = (VoiceStageData*)voice->mpPlugInLocationDescs;
                 mTotalPitch = kOne;
                 u32 stage;
                 if (voice->mInputPlugInStartPoint == 0xFF) {
@@ -223,11 +223,12 @@ int Mixer::Execute(MixerExecuteParams* params)
                     if (status == 1)
                         voice->mDiscontinuityPlugIn = voice->mNumPlugIns;
                 }
-                u32 slot = voice->mSlotSwitcher;
-                voice->mAverage = voice->mHistory[1] + voice->mHistory[0];
+                rw::audio::core::CpuCycleAverager& avg = voice->mCpuCycleAverager;
+                u32 slot = (u32)avg.mSlotSwitcher;
+                avg.mAverage = avg.mHistory[1] + avg.mHistory[0];
                 voice->mCpuTicks = 0;
-                voice->mHistory[slot] = 0.0f;
-                voice->mSlotSwitcher = (u32)(voice->mSlotSwitcher == 0);
+                avg.mHistory[slot] = 0.0f;
+                avg.mSlotSwitcher = (u32)(avg.mSlotSwitcher == 0);
             }
             ++i;
         } while ((s32)i < (s32)(u32)mpMixerExecuteParams->muNumVoices);

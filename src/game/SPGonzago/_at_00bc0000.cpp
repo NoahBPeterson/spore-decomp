@@ -39,7 +39,6 @@ extern "C" void* FUN_01021260();                                                
 extern "C" void* FUN_010212a0();                                                               // 0x010212a0 GetActivePlanetRecord
 extern "C" void* FUN_0067de30();                                                               // 0x0067de30 PropertyManager
 extern "C" float g_kEpsilon;   // 0x014666c0
-extern "C" void* FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 #include <math.h>
 #include <stddef.h>
@@ -62,6 +61,12 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameCameraController; }
+namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 void* FUN_01021370();  // 0x01021370
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 int Grid_VisitNode(void*, int*, unsigned int*);  // 0x00bc8810
@@ -201,7 +206,7 @@ struct cGameNounManager {
     void  RemoveNoun(void* noun);                                                // 0x00b225d0
     void* CreateNoun(uint32_t type);                                             // 0x00b20c60
 };
-inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)FUN_00b3d300(); }
+inline cGameNounManager* SP_NounManager() { return (cGameNounManager*)SP::NounManager(); }
 struct WNode {
     uint8_t  pad00[0x3c];
     void**   mpBegin;   // +0x3c
@@ -323,7 +328,7 @@ extern float  kFlt156cfb8;                                      // 0x0156CFB8
 extern float  kFlt156cfbc;                                      // 0x0156CFBC
 extern float  kFlt156cfc0;                                      // 0x0156CFC0
 extern float  kFlt156cfc4;                                      // 0x0156CFC4
-extern float  kFlt14666f0;                                      // 0x014666F0
+float kFlt14666f0 = 1.5258789e-05f;                                      // 0x014666F0
 void  FUN_00af0d40(void* out);                                  // 0x00AF0D40
 void  FUN_00bc0740(void* base, int a, int b, int c,
                    uint32_t v0, uint32_t v1, uint32_t v2);      // 0x00BC0740
@@ -387,7 +392,6 @@ void* EA_Audio_GetSystemAT();                                   // 0x00A206F0
 void  FUN_00572020(void* a, int b);                             // 0x00572020
 void  Start3dSoundByName(void* name, void* handle, float f1, float f2, float f3); // 0x00571F80
 void  AudioSetListener3(void* handle, float f1, float f2, float f3); // 0x009FBC50
-void* GetCameraCtl();                                           // 0x00B3D280
 struct RcSimPlanet  { unsigned char IsRotationNull();           // 0x00C708F0
                       void*         GetRotationAxis(); };       // 0x00C70930
 struct SoundSlots {
@@ -1441,9 +1445,9 @@ extern "C" int*  __cdecl FUN_00bc79f0(void* last, void* first, void* dst);
 extern "C" int*  __cdecl FUN_00bc7a30(void* first, void* last, void* dst);
 extern "C" void    __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);   // 0x011e0744
-extern float DAT_0168ab70;
-extern float DAT_0168ab74;
-extern float DAT_0168ab78;
+float DAT_0168ab70 = 0.0f;
+float DAT_0168ab74 = 0.0f;
+float DAT_0168ab78 = 0.0f;
 struct RefObj {
     virtual void Add();       // vtbl + 0
     virtual void Release();   // vtbl + 4
@@ -1678,7 +1682,7 @@ void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
 // ---- items of slice s00bc8400 end
 
 // ---- items of slice s00bc8ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_0168B548;                // 0x0168B548 its init guard (bit 0)
+uint32_t g_0168B548 = 0;                // 0x0168B548 its init guard (bit 0)
 extern const float g_0146697C;   // 0x0146697c (FLT_MAX)
 #pragma pack(pop)
 #pragma pack(push, 1)
@@ -1901,11 +1905,11 @@ static void InitRec44(Rec44* r, uint32_t none)
 // ---- items of slice s00bca040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gFloatMax;      // 0x0146697c  3.4028235e38
 extern float gZeroFloat;     // 0x01485378  0.0f
-extern short gAgentOrderId;  // 0x0156d290
+short gAgentOrderId = 1;  // 0x0156d290
 extern float gOrderDef0;     // 0x0168b580
-extern float gOrderDef1;     // 0x0168b584
-extern float gOrderDef2;     // 0x0168b588
-extern wchar_t gNameAgentOrder[]; // 0x01466980 L"cAgentOrder"
+float gOrderDef1 = 0.0f;     // 0x0168b584
+float gOrderDef2 = 0.0f;     // 0x0168b588
+wchar_t gNameAgentOrder[] = L"cAgentOrder"; // 0x01466980 L"cAgentOrder"
 extern char   gDescAgentOrder;    // 0x0156d2a8
 typedef unsigned int u32;
 typedef unsigned short u16;
@@ -2096,8 +2100,8 @@ extern int s_serializerGeneric;                                                 
 extern int s_serializerGenericList;                                             // 0x0156d2a8
 extern float g_matrixSeed;                                                      // 0x0168b5fc
 extern float g_eps0;                                                            // 0x013ec4b8
-extern float g_defaultRadius;                                                   // 0x01473c70
-extern float g_bigDistance;                                                     // 0x01466bac
+float g_defaultRadius = 10.0f;                                                   // 0x01473c70
+float g_bigDistance = 9999999.0f;                                                     // 0x01466bac
 void* wrapper_alloc(unsigned size, void* p);                                        // 0x006abeb0
 void  wrapper_free(void* p);                                                        // 0x00f47410
 struct string16_s00bc_b0b0 {
@@ -2242,7 +2246,7 @@ struct cVarListEditor {
     void RemoveItem(SelItem* item, int index);                                  // 0x00bcafe0
     SelItem* FindItem(uint32_t key0, void* key, const char* name);              // 0x00bca620
 };
-extern cVarListEditor* g_pVarListEditor;                                        // 0x0168b56c
+cVarListEditor* g_pVarListEditor = 0;                                        // 0x0168b56c
 struct ElemOps { void Clear(); void Alloc(); };
 bool __cdecl WriteListElement(void* writer, int a, ListEntry* e);               // 0x00ac8050
 bool __cdecl WriteListProperty(void* writer, const char* name, RawList* list);  // 0x00bcb160
@@ -2330,11 +2334,9 @@ extern Vector3f g_vecZero;                                                      
 void Matrix3Assign(Matrix3* self, const void* src);                             // 0x0041cb40
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3f* up, const Vector3f* facing); // 0x0069b440
 void* EffectsManager();                                                         // 0x0067ddd0
-void* NounManager();                                                            // 0x00b3d300
 int GetPlayerEmpireOrMinus1();                                                  // 0x00b1f9d0
 float GetPropertyFloat(void* list, uint32_t key, float def);                    // 0x004e1c70
 void* FUN_00d1e660();                                                           // 0x00d1e660
-void* FUN_00b3d240();                                                           // 0x00b3d240
 void* GetPlayerTribe(void* mgr);                                                // 0x00bfc5f0
 void* GetChieftain(void* tribe);                                                // 0x00c8fd30
 // ---- items of slice s00bcb0b0 end
@@ -2966,9 +2968,9 @@ void __fastcall FUN_00bc23d0(SoundSlots* self, int, int i, float px, float py, f
     if (i == 0)
         return;
     AudioSetListener3(self->mSlots[i].mpHandle, px, py, pz);
-    if (GetCameraCtl() != 0) {
+    if (SP::ActiveGameCamera() != 0) {
         float orient[3];
-        float* q = (float*)((RcCamera*)GetCameraCtl())->GetTargetOrientation(orient);
+        float* q = (float*)((RcCamera*)SP::ActiveGameCamera())->GetTargetOrientation(orient);
         float dx = q[0] - px;
         float dy = q[1] - py;
         float dz = q[2] - pz;
@@ -7111,7 +7113,7 @@ void cAnimalTrap::Update()
     vec.mpBegin = holder.mItems;
     vec.mpEnd = holder.mItems;
     vec.mpCap = holder.mItems + 32;
-    void* hits = FUN_00b3d240();
+    void* hits = SP::GameViewManager();
     uint32_t q = ((uint32_t (__thiscall*)(void*, float, PtrVec*, int, int, int))
                   (*(void***)spatial)[0x2c / 4])(spatial, radius, &vec, 0, 0, 0);
     if (((bool (__thiscall*)(void*, uint32_t))(*(void***)hits)[0x48 / 4])(hits, q)) {
@@ -7124,10 +7126,10 @@ void cAnimalTrap::Update()
                               (obj, 0xd0036e08);
             if (!found)
                 continue;
-            void* chief = GetChieftain(GetPlayerTribe(NounManager()));
+            void* chief = GetChieftain(GetPlayerTribe(SP::NounManager()));
             void* tool = (void*)((char*)found + 0x5a8);
             void* chiefTool = chief ? (void*)((char*)chief + 0x5a8) : 0;
-            NounManager();
+            SP::NounManager();
             int empire = GetPlayerEmpireOrMinus1();
             ((void (__thiscall*)(void*, float, int, int, const Vector3f*, void*))
                 (*(void***)tool)[6])(tool, g_bigDistance, empire, 0x11, &up, chiefTool);
@@ -7184,7 +7186,7 @@ void __thiscall cTribeTool::bcc010()
     float dist2 = f * f;
 
     int    count = 0;
-    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)FUN_00b3d300();
+    cGameNounManager_s00bc_c010* nm = (cGameNounManager_s00bc_c010*)SP::NounManager();
     int*   vec = nm->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                        (void*)FUN_00ace0f0, (void*)FUN_00b1e500, 0x18eb45e);
     int*   p   = (int*)vec[1];
@@ -7239,6 +7241,6 @@ void __thiscall cTribeTool::bcc230(int elapsed)
         m110 += elapsed;
         void* tool = noun->mpProps;
         if (m110 > (uint32_t)(FUN_004e1c30(tool, 0x42729a8, 5) * 1000))
-            ((cGameNounManager_s00bc_c010*)FUN_00b3d300())->RemoveNoun(this);
+            ((cGameNounManager_s00bc_c010*)SP::NounManager())->RemoveNoun(this);
     }
 }

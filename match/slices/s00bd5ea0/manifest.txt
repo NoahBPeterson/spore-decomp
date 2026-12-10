@@ -18,3 +18,4 @@ slices/s00bd5ea0/s00bd5ea0.cpp  ?cCelestialBody_Dtor@@YIXPAVcCelestialBody@SP@@@
 slices/s00bd5ea0/s00bd5ea0.cpp  ??0cCheatObject@SP@@QAE@XZ  00bd6a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd5ea0/s00bd5ea0.cpp  ??0cCelestialBody@SP@@QAE@W4eType@01@@Z  00bd6410  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd5ea0/s00bd5ea0.cpp  ?FUN_00bd7010@@YIPAXPAD@Z  00bd7010  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bd5ea0/s00bd5ea0_lift.cpp  @FUN_00bd5ea0@8  00bd5ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -45,4 +45,3 @@ extern "C" void __cdecl FUN_01156310(int a4, int a8)
     *(float*)((char*)((int)(a8)) + 20) = (float)(t1023);
     return;
 }
-

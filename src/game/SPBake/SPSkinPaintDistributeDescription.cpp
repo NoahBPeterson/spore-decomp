@@ -57,7 +57,7 @@ extern const char* kDistributeParticlesKeyword;     // "particleSelect"
 extern const char* kDistributeSpacingKeyword;       // "spacing"
 extern const char* kDistributeLimitKeyword;         // "limit"
 extern const char* kDistributeRegionKeyword;        // "region"
-extern float kDistributePi;                         // 0x015e0e54
+float kDistributePi = 0.0f;                         // 0x015e0e54
 extern const char* kDistributeBackOption;           // 0x013f251c ("back")
 
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char* buffer, const char* format, ...);

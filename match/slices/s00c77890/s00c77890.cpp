@@ -136,4 +136,3 @@ extern "C" void __cdecl FUN_00c77890(int a4, int a8)
     ((il2c_vc6*)(t1062))->s7();
     return;
 }
-

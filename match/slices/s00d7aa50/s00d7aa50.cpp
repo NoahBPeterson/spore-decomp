@@ -88,4 +88,3 @@ extern "C" float __cdecl FUN_00d7aa50(float a4)
     }
     return (float)((float)1);
 }
-

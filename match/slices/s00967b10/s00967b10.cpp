@@ -288,4 +288,3 @@ extern "C" bool __fastcall FUN_00967b10(char* self, int edx_unused, float a4, fl
     t1056 = false;
     return (bool)(t1056);
 }
-

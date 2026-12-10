@@ -17,7 +17,7 @@ struct ShaderRecord13 {                     // header of one shader-data record 
     unsigned short mPad;                    // +0x06
 };
 extern ShaderStackEntry13 g_16312f0[];      // 0x016312f0
-extern int g_1632bf0;                       // 0x01632bf0
+int g_1632bf0 = 0;                       // 0x01632bf0
 extern void* g_16f65a8[];                   // 0x016f65a8
 
 // @ 0x00777b50

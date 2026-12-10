@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (incomplete / approximate source; not counted as decompiled)
-00fc1c70  415  SP::cTerrainSystem::Init: the manager/wrapper setup chain is only sketched; match/slices/s00fc10d0/s00fc10d0.cpp mentions this address and may hold an earlier draft.

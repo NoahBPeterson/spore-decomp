@@ -254,7 +254,7 @@ extern void* gpRegistryMutexName;   // 0x0143e98c
 EA::SharedLibrary_s0093_6090::SharedLibrary_s0093_6090(uint32_t a, uint32_t b) {
     Construct(a, b);
 }
-extern "C" void* gpSharedLibraryRegistry;   // 0x01669948
+extern "C" void* gpSharedLibraryRegistry = 0;   // 0x01669948
 extern "C" const char kDefaultSharedLibraryVersionInfo[];   // 0x0143e990
 // ---- items of slice s00936090 end
 

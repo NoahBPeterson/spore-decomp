@@ -119,7 +119,7 @@ struct Matrix3 {
 }
 namespace EA {
 namespace Swarm {
-extern const float gMatIdent[12];       // 0x1676ab8 identity matrix block
+extern const float gMatIdent[12] = { 0 };       // 0x1676ab8 identity matrix block
 }
 }
 namespace EA {

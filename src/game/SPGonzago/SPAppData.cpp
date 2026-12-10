@@ -17,6 +17,7 @@ extern "C" char g_148256c[];
 #include "SP/cTerrainSphere.h"
 #include <stddef.h>
 #include "EA/IO/FileStream.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cEditorResource.h"
 #include "EA/ResourceMan/Manager.h"
 #include "SP/cTypeDef.h"
@@ -108,15 +109,7 @@ void FUN_006ad050(void* pRes);                                               // 
 void* RBTreeIncrement(void* pNode);                                          // 0x00921580
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
-struct FileStream {
-    char mStorage[0x228];
-    FileStream(const wchar_t* pPath);                       // 0x00931da0 (ret 4)
-    void SetPath16(const wchar_t* pPath);                   // 0x00931810
-    bool Open(int a, int b, int c, int d);                  // 0x009318f0
-    bool Close();                                           // 0x00931a70
-    ~FileStream();                                          // 0x00931e70
-};
-bool WriteString(FileStream* pStream, const char* pText, int len, int n);   // 0x0093abd0 (EA::IO::WriteString)
+using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
 void DirectoryFindFinish(void* pHandle);                                     // 0x0092e9b0
 struct string16 {
@@ -265,7 +258,7 @@ struct cTypeDef {
     uint32_t mPad24;              // +0x24
     cTypeDef* mpNext;             // +0x28
 };
-extern cTypeDef* gspTypes;   // 0x016ad064  head of the type-def list
+cTypeDef* gspTypes = 0;   // 0x016ad064  head of the type-def list
 Vec3 gVec3Result;    // 0x016ad0a8
 Vec2 gVec2Result;    // 0x016ad0a0
 Mat3 gMat3Result;    // 0x016ad0b4
@@ -445,13 +438,13 @@ void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4,
 // ---- items of slice s00e4ba40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_allocName[];   // 0x013ebb38  allocation category string
 extern char g_allocSim[];    // 0x013f09b4  "Simulator"
-extern char g_allocEASTL[];  // 0x013f2150  ".../EASTL/allocator.h"
+char g_allocEASTL[] = "EASTL";  // 0x013f2150  ".../EASTL/allocator.h"
 extern char g_emptyStr[];    // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA  (shared empty)
 extern char g_emptyStr1[];   // 0x01667bad  &g_emptyStr + 1
 extern char g_fmtPctS[];     // 0x013fc850
-extern void** g_appDataBegin;   // 0x016ad100
-extern void** g_appDataEnd;     // 0x016ad104
-extern void** g_appDataCap;     // 0x016ad108
+void** g_appDataBegin = 0;   // 0x016ad100
+void** g_appDataEnd = 0;     // 0x016ad104
+void** g_appDataCap = 0;     // 0x016ad108
 extern char g_zero2[];    // 0x016ad068
 extern char g_zero9[];    // 0x016ad174
 extern char g_def3v[];    // 0x016ad070  default 3-vector
@@ -488,10 +481,10 @@ struct EaString {
     }
 };
 struct EaStringW {                     // eastl::basic_string<wchar_t>
-    u16* mpBegin_00;
-    u16* mpEnd_04;
-    u16* mpCap_08;
-    void  sprintf_w(const u16* fmt, ...);       // 0x0041e050  WStr_Format
+    wchar_t* mpBegin_00;
+    wchar_t* mpEnd_04;
+    wchar_t* mpCap_08;
+    void  sprintf_w(const wchar_t* fmt, ...);       // 0x0041e050  WStr_Format
     void  FreeIfOwned(void) {
         if (mpEnd_04 - mpBegin_00 > 2 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);
@@ -576,15 +569,6 @@ struct cMyMagicCommand_s00e4_ba40 {
     cMyMagicCommand_s00e4_ba40* Command(void* field);   // 0x00e4ba40
     void* Destroy(uint flags);               // 0x00e4bad0  scalar deleting dtor
     void  Execute(void* args);               // 0x00e4c730
-};
-struct FileStream_s00e4_ba40 {
-    char  mData_00[0x154];
-    void  ctor(const char* a);          // 0x00931da0
-    void  SetPath16(const u16* p);      // 0x00931810
-    char  Open(uint a, uint b, uint c, uint d); // 0x009318f0
-    void  AddRef(void);                 // 0x009317b0
-    void  Close(void);                  // 0x00931a70
-    void  dtor(void);                   // 0x00931e70
 };
 struct StreamBuffer {
     char mData_00[0x140];
@@ -717,7 +701,7 @@ extern IResManager* __cdecl GetManager_s00e4_9a40();               // 0x0067dcd0
 // ---- items of slice s00e49a40 end
 
 // ---- items of slice s00e4c9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_pCellAppData;        // 0x016ad060
+void* g_pCellAppData = 0;        // 0x016ad060
 extern void* g_lightCtx;            // 0x016c8b44 (cLocalLightInfo allocator/context pointer)
 static inline void** Vt(void* p) { return *(void***)p; }
 void  operator_delete__(void* p);                       // 0x00f47380
@@ -1164,17 +1148,18 @@ void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
 {
     string16 path;
     path.sprintf(L"%s%s", pDir, (const wchar_t*)szCatalogTxt);
-    FileStream fs(0);
-    fs.SetPath16(path.c_str());
+    const char* pNoPath = 0;
+    FileStream fs(pNoPath);
+    fs.SetPath(path.c_str());
     fs.Open(2, 2, 1, 0);
     string8 line;
     line.sprintf("%d version", version);
-    WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
+    EA::IO::WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
     for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
         entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
-        WriteString(&fs, entry.mpBegin, (int)(entry.mpEnd - entry.mpBegin), 1);
+        EA::IO::WriteString(&fs, entry.mpBegin, (int)(entry.mpEnd - entry.mpBegin), 1);
     }
     fs.Close();
 }
@@ -1517,14 +1502,14 @@ static __declspec(noinline) char SP_sAppDataCompile(void* arg, void* layout)
 void SP_sReadAppDataResource(const char* dir, int threshold)
 {
     EaStringW path;
-    path.mpBegin_00 = (u16*)g_emptyStr;
-    path.mpEnd_04   = (u16*)g_emptyStr;
-    path.mpCap_08   = (u16*)0x1667bae;
-    path.sprintf_w((const u16*)L"%s%s", dir, *(void**)0x15a5c20);
+    path.mpBegin_00 = (wchar_t*)g_emptyStr;
+    path.mpEnd_04   = (wchar_t*)g_emptyStr;
+    path.mpCap_08   = (wchar_t*)0x1667bae;
+    path.sprintf_w(L"%s%s", dir, *(void**)0x15a5c20);
 
-    FileStream_s00e4_ba40 fs;
-    fs.ctor(0);
-    fs.SetPath16(path.mpBegin_00);
+    const char* pNoPath = 0;
+    FileStream fs(pNoPath);
+    fs.SetPath(path.mpBegin_00);
     fs.Open(1, 4, 1, 0);
     fs.AddRef();
     StreamBuffer sb;
@@ -1534,7 +1519,6 @@ void SP_sReadAppDataResource(const char* dir, int threshold)
     if (n < 0xfffffffe && atoi_(line) < threshold) {
         fs.Close();
         sb.dtor();
-        fs.dtor();
     } else {
         n = ReadLine(&sb, line, 0x100);
         while (n < 0xfffffffe) {
@@ -1552,7 +1536,6 @@ void SP_sReadAppDataResource(const char* dir, int threshold)
         }
         fs.Close();
         sb.dtor();
-        fs.dtor();
     }
     path.FreeIfOwned();
 }

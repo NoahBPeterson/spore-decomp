@@ -396,7 +396,7 @@ struct Variant {
 
 // ---- items of slice s00e33270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char gColourCfgName[];      // 0x013f6b3c
-extern const wchar_t gMissingText[];     // 0x013ffd4c L"<Missing>"
+extern const wchar_t gMissingText[] = L"<Missing>";     // 0x013ffd4c L"<Missing>"
 struct IUnknown32_s00e3_3270 {
     virtual int AddRef();                    // +0x00
     virtual int Release();                   // +0x04

@@ -36,4 +36,3 @@ FUN_007e4e90::FUN_007e4e90(int a4) : m0(), m1((char*)this, a4)
     FUN_0083bcd0((unsigned int)(((int)((int)(self) + (int)20))), (unsigned int)((int)g_0141366c), (unsigned int)((int)g_014136ac), (unsigned int)(t1014), (unsigned int)((int)g_014136c0), (unsigned int)((int)g_0140e408), (unsigned int)((int)0), (unsigned int)((int)g_014136d8), (unsigned int)((int)g_014136e8), (unsigned int)((int)1), (unsigned int)((int)g_014136f0), (unsigned int)((int)g_01413704), (unsigned int)((int)2), (unsigned int)((int)g_0141370c), (unsigned int)((int)g_01413724), (unsigned int)((int)3), (unsigned int)((int)g_01413730), (unsigned int)((int)0));
     return;
 }
-

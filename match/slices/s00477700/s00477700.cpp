@@ -47,4 +47,3 @@ int D_00477700::FUN_00477700(int a4)
     }
     return (int)this;
 }
-

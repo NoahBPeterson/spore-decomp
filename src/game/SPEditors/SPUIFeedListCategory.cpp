@@ -13,6 +13,10 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
+namespace SP { class cIConfigManager; }
+namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
@@ -154,7 +158,6 @@ struct FeedNotify { void FUN_00662b00(void* p); };            // 0x00662b00 this
 bool  __cdecl FUN_00805150(void* a, void* b);                 // 0x00805150
 bool  __cdecl StartBanMode(uint32_t id);                      // 0x008d2fb0
 struct PredObj { bool FUN_00a98020(); };
-void* __cdecl SP_WindowManager();                             // 0x0067caa0
 void* __cdecl SP_GetSystemAT();                               // 0x00a206f0
 void  __cdecl SP_KillSetiEffects(uint32_t id, void* at);      // 0x00435ed0
 void* __cdecl FUN_005c2570(void* p);                          // 0x005c2570 interface_cast
@@ -370,11 +373,10 @@ struct Dlg {
   void SetReloadCallback(void* cb, void* self);               // 0x00810090 cSPUILayout::SetReloadCallback
 };
 void* operator new(size_t, const char*, int, int, int, int);  // 0x00f473a0
-void* ConfigManager();                                        // 0x0067dd30
 struct PropValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };
-extern int g_1527554;                                         // 0x01527554
+int g_1527554 = 1095123200;                                         // 0x01527554
 static void SetLayoutSlot(void** slot, Dlg* p) {
   Dlg* cur = (Dlg*)*slot;
   if (p != cur) {
@@ -463,14 +465,14 @@ bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
     if (type == 9) {
         uint32_t v = *(uint32_t*)((char*)msg + 4);
         if (v != (uint32_t)m78 && v != (uint32_t)m7c && v != (uint32_t)m80) return false;
-        WindowManager* wm = (WindowManager*)SP_WindowManager();
+        WindowManager* wm = (WindowManager*)SP::WindowManager();
         wm->w04((int)m6c, m64, msg, 0);
         return false;
     }
     if (type == 0x1c) {
         if (*(int*)((char*)msg + 0xc) != 1) return false;
         if (!mcc) return false;
-        WindowManager* wm = (WindowManager*)SP_WindowManager();
+        WindowManager* wm = (WindowManager*)SP::WindowManager();
         void* r = wm->w18(1);
         void* q = *(void**)((char*)msg + 0x18);
         if (!FUN_00805150(m70, q)) return false;
@@ -1140,7 +1142,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   SetRefSlot(&m60, d);
   m14 = true;
   m15 = true;
-  int r = (int)((FnV0i)((VObj*)ConfigManager())->vt[12])(ConfigManager(), 0x5de7b4a);
+  int r = (int)((FnV0i)((VObj*)SP::ConfigManager())->vt[12])(SP::ConfigManager(), 0x5de7b4a);
   if (r == 1 && mb8) {
     void* tmp = 0;
     bool chk = ((FnVb1i)((VObj*)mb8)->vt[9])(mb8, 0x6397993, &tmp);

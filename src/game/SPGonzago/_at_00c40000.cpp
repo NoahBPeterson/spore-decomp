@@ -30,6 +30,10 @@ extern "C" char g_146dfc8[];
 #include <new>
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
+namespace SP { class cSPSpaceTrading; }
+namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 int FUN_01021240();  // 0x01021240
 typedef cSPUIPropertyLayout::cProperty cProperty;
 using SP::cPropertyList;
@@ -271,8 +275,6 @@ public:
 // ---- items of slice s00c4bc00 end
 
 // ---- items of slice s00c4cb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d300();                   // SP::NounManager
-extern "C" void* __cdecl FUN_00b3d3d0();
 extern "C" void* __cdecl FUN_01002bd0();                   // SpaceGameGet
 extern "C" void* __cdecl FUN_00675250();
 extern "C" void  __cdecl FUN_006a12a0(void* prop, int key, void* out);   // SP::GetPropertyAsKeyInstance
@@ -637,9 +639,9 @@ void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
 namespace SP {
 struct Vec3_s00c4_bdc0 { float x, y, z; };
 struct Vec3Range_s00c4_bdc0 { Vec3_s00c4_bdc0* mpBegin; Vec3_s00c4_bdc0* mpEnd; };
-extern float g_168f5e8;   // 0x0168f5e8
-extern float g_168f5ec;   // 0x0168f5ec
-extern float g_168f5f0;   // 0x0168f5f0
+float g_168f5e8 = 0.0f;   // 0x0168f5e8
+float g_168f5ec = 0.0f;   // 0x0168f5ec
+float g_168f5f0 = 0.0f;   // 0x0168f5f0
 extern float g_146da4c;   // 0x0146da4c
 
 // the element of the range nearest to *p (a default point when the range is empty)
@@ -711,11 +713,11 @@ void cSPMissionBiosphere::TriggerHerbivoreBonus()
     case 0xda05d5c1u: ev = 0xb7cb9f7a; break;
     case 0xf9f35d90u: ev = 0x2b35f523; break;
     }
-    ((cNounObj*)((cNounManager*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
+    ((cNounObj*)((cNounManager*)SP::NounManager())->FUN_00f67d90())->FUN_00c75cc0(0x2db6dad3, ev);
     ((cSpaceGame*)FUN_01002bd0())->GetPlayerTribe()->FUN_00fe5430(0x1e, 1);
     ((c6_75250Obj*)FUN_00675250())->FUN_00676e90(0x4a559e78, 1);
     ((cSpaceGame*)FUN_01002bd0())->FUN_01005d80(0, 1);
-    ((cB3d3d0Obj*)FUN_00b3d3d0())->FUN_0103dcc0();
+    ((cB3d3d0Obj*)SP::SpaceTrading())->FUN_0103dcc0();
 }
 
 // @ 0x00c4db00

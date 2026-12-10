@@ -102,6 +102,14 @@ class cSPUIAssetBrowser : public EA::Messaging::IHandlerRC /* +0x0 */, public EA
   virtual int GetRefCount() const;                                       // slot 3, (no retail slot), inherited from EA::RefCountVTemplate<int>
 
   void SetWebBrowserVisibility(bool, unsigned int);                      // 0x00644b90
+  void Fn_c50(char, unsigned int, unsigned int);                         // 0x00644c50
+  void Fn_d10(char, int);                                                // 0x00644d10
+  int IsB();                                                             // 0x00644dd0
+  void Fn_e20(char);                                                     // 0x00644e20
+  unsigned int Get_c();                                                  // 0x006452c0
+  unsigned int Get_10();                                                 // 0x00645300
+  int IsA();                                                             // 0x00644db0
+  void Fn_eb0();                                                         // 0x00644eb0
   bool CanSporepediaShowSporeGuide() const;                              // 0x00644df0
   void SetCallToActionMessage(wchar_t const *);                          // 0x006455b0
   void LoadConfigFile(SP::cSPUIAssetBrowserLaunch const &, bool &);      // 0x00645620

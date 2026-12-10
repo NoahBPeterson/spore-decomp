@@ -35,6 +35,14 @@ extern "C" char g_164d858[];
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
+namespace SP { class cIMovieSystem; }
+namespace SP { ::SP::cIMovieSystem* MovieSystem(); }  // 0x0067cb10
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
+namespace SP { class cICheatManager; }
+namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
@@ -512,7 +520,7 @@ struct Prop {                                   // Property
   char* GetBool();                              // 0x0041e920 (thiscall)
   u32* GetUInt();                               // 0x0041ea00 (thiscall)
 };
-extern const u32 gMsgIds[4];                // 0x01418e40
+extern const u32 gMsgIds[4] = { 0x62ff413, 0x62ff415, 0x62ff414, 0x604c6e0 };                // 0x01418e40
 extern const ResourceKeyW gLayoutKey;       // 0x01545b10
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);  // 0x00f473a0
 struct cSPUILayoutR {
@@ -522,11 +530,7 @@ struct cSPUILayoutR {
     bool SetParentWin(void* win, bool b, u32 flags);          // 0x008121b0
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
-struct LayoutMgrW {
-    void  Activate(u32 id, bool b);           // 0x00810660
-    void* GetWorldMainWindow(u32 id);         // 0x00810620
-};
-LayoutMgrW* GetLayoutManagerW();              // 0x00805070
+cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
 struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
@@ -1037,8 +1041,8 @@ void cSPUIMovieRecordUIFull::reload(int arg)
         for (u32 i = 0; i < 0x10; i += 4)
             Vv2c(server, 0x24, (int)user, (int)*(const u32*)((const char*)gMsgIds + i));
     }
-    LayoutMgrW* lm = GetLayoutManagerW();
-    lm->Activate(0x62efc8c, true);
+    cSPUILayoutManager* lm = GetLayoutManagerW();
+    lm->SetWorldVisibility(0x62efc8c, true);
     void* world = GetLayoutManagerW()->GetWorldMainWindow(0x62efc8c);
     cSPUILayoutR* lay = new ("UI/cSPUIMovieRecordUI", 0, 0, 0, 0) cSPUILayoutR();
     void* old = mLayout;

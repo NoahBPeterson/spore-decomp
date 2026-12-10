@@ -22,4 +22,3 @@ void D_00454b80::FUN_00454b80(int a4)
     }
     return;
 }
-

@@ -39,4 +39,3 @@ extern "C" int __stdcall FUN_0082ab40(int a4, int a8)
     t1020 = (int)((int)0);
     return (int)(t1020);
 }
-

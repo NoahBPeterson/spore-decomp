@@ -263,7 +263,7 @@ GameNounManager* NounManager();                          // 0x00b3d300
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_13f9428 = 0.001f;                              // 0.001
-extern float g_01581354;                             // read by SpawnToolIcon (0x00c9cfd0)
+float g_01581354 = 0.0f;                             // read by SpawnToolIcon (0x00c9cfd0)
 extern const float kTimeSinceCreationUnset = FLT_MAX;   // FLT_MAX, returned while the timer is stopped
 extern void** g_13f94d4;                             // cCombatant interface id (address)
 struct IRefCounted {
@@ -379,7 +379,7 @@ virtual void     v19();
 // ---- items of slice s00c9de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const int      kDefaultInt32Value;   // 015d1160
 extern const uint32_t kDefaultUInt32Value;  // 015d1164
-extern bool gTribeToolsLoaded;              // 01699a44
+bool gTribeToolsLoaded = false;              // 01699a44
 extern const uint32_t kPropTypeIndex;       // 0157c578
 extern const uint32_t kPropSubIndex;        // 0157c57c
 extern const uint32_t kPropKey;             // 0157c580
@@ -642,15 +642,6 @@ virtual void v54();
     void  FormatName(cString_s00c9_de50* out);         // 0x00c9e5a0
     bool  IsLocalPlayer();                  // 0x00c9e690
 };
-struct cCombatant_s00c9_de50 : Vt21 {
-    virtual float GetFraction();            // +0x58
-    uint32_t pad04[(0x38 - 4) / 4];         // +0x04
-    float    mValue;                        // +0x38
-
-    void* Find(uint32_t id);                // 0x00bfc380
-    bool  Write(void* ar);                  // 0x00bfc4a0
-    float GetValue();                       // 0x00bfc490
-};
 struct cChild5d0 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00abf740
 struct cChild638 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00ac0320
 struct cChild650 { uint32_t mWord; void* Find(uint32_t id); };   // 0x00c7d050
@@ -711,8 +702,7 @@ virtual void v58();
     uint32_t mPairIdA;                      // +0x0c4
     uint32_t mPairIdB;                      // +0x0c8
     uint32_t padCC[(0x508 - 0xcc) / 4];     // +0x0cc
-    cCombatant_s00c9_de50 mCombatant;                  // +0x508
-    uint32_t pad544[(0x5d0 - 0x544) / 4];   // +0x544
+    SP::cCombatant mCombatant;              // +0x508
     cChild5d0 mChild5d0;                    // +0x5d0
     uint32_t pad5d4[(0x5e8 - 0x5d4) / 4];   // +0x5d4
     cGameDataInner* mpField5e8;             // +0x5e8
@@ -834,7 +824,7 @@ uint32_t cTribeTool_s00c9_c1b0::SpawnToolIcon()
         data = gTribeTools[type];
     else
         data = gTribeTools[0];
-    float t = 1.0f - ((cCombatant_s00c9_de50*)mCombatant)->GetValue();
+    float t = 1.0f - ((SP::cCombatant*)mCombatant)->GetHealthPointPercent();
     float v = t * data->mField38;
     return (int)(v * g_01581354);
 }

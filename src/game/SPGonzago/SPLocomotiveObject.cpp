@@ -24,6 +24,10 @@ using SP::cCityWalls;
 #include "SP/cSpatialObject.h"
 using SP::cSpatialObject;
 #include "SP/cCity.h"
+namespace SP { class cAStar; }
+namespace SP { ::SP::cAStar* GamePathManager(); }  // 0x00b3d290
+namespace SP { class cGonzagoPhysics; }
+namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 namespace EA { namespace IO { class IStream; } }
@@ -321,10 +325,10 @@ namespace SP {
 extern float gDefaultDstX;   // 0x0168e7e4
 }
 namespace SP {
-extern float gDefaultDstY;   // 0x0168e7e8
+float gDefaultDstY = 0.0f;   // 0x0168e7e8
 }
 namespace SP {
-extern float gDefaultDstZ;   // 0x0168e7ec
+float gDefaultDstZ = 0.0f;   // 0x0168e7ec
 }
 namespace SP {
 struct Waypoint;
@@ -509,7 +513,6 @@ namespace SP {
 void FUN_00c88b00();                                               // 0xc88b00 cSpatialObject::Read (this, stream)
 }
 namespace SP {
-void* __cdecl FUN_00b3d310();                                      // 0xb3d310
 }
 namespace SP {
 void* __cdecl FUN_00c14350();                                      // 0xc14350 (context arrives in ecx)
@@ -555,7 +558,6 @@ struct LocoCopy : Base14 {
 
 // ---- items of slice s00c43e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    FUN_01021080();                       // 0x01021080
-extern "C" void*  FUN_00b3d290();                       // 0x00b3d290
 struct Vector3_s00c4_3e40 {
     float x;
     float y;
@@ -743,7 +745,7 @@ static inline Vector3_s00c4_4080 RoadGetSteeringDirection(cRoadStub* self)
 
 // ---- items of slice s00c44610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00b49a50();
-extern float g_GoalDistanceThreshold;  // 0x01574244
+float g_GoalDistanceThreshold = 9.0f;  // 0x01574244
 struct cCreatureBase {
     uint8_t  mPadB58[0xb58];                                 // +0x000 .. +0xb57
     uint32_t mFlagsB58;                                      // +0xb58
@@ -1016,7 +1018,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
     cVarListSerializer serializer(this, gLocomotiveObjectVarList, cVarListSerializer::kSignature);
     bool ok = serializer.Serialize(stream);
 
-    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(FUN_00b3d310());
+    cRefCounted* pNew = (cRefCounted*)((void* (__thiscall*)(void*))FUN_00c14350)(SP::GonzagoPhysics());
     cRefCounted* pOld = mpRef4cc;
     if (pNew != pOld) {
         if (pNew)
@@ -1112,7 +1114,7 @@ void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 
     if (bApply) {
         if (mFlags & 4) {
-            ((cPathGraph*)FUN_00b3d290())->release(&mPath);
+            ((cPathGraph*)SP::GamePathManager())->release(&mPath);
             mFlags &= ~4u;
         }
         mGoal = *pGoal;

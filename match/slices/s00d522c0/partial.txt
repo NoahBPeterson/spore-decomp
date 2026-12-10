@@ -1,2 +1,1 @@
 00d522c0  -  SP::cSPDramaManager::Update(uint64): full body written and compiles, not byte-exact; equiv.py WEAK (4.1% coverage, need 60%) so not recordable as nonmatching.
-00d52e40  -  notify-all-items loop (obj vtable 0xe8 + member 0x5a8 vtable 0x2c) not reconstructed (stub).

@@ -546,7 +546,7 @@ namespace EditorUtils {
 namespace SP {
 }
 namespace SP {
-extern float gCategoryToggle;                      // 0x015ed22c
+float gCategoryToggle = 0.0f;                      // 0x015ed22c
 }
 namespace SP {
 class cString_s005c_b060 {

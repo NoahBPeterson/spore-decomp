@@ -167,7 +167,7 @@ namespace SP {
 bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result);
 }
 namespace SP {
-extern uint32_t kDefaultPaletteGroup;  // 0x01514dd0
+uint32_t kDefaultPaletteGroup = 0x406b0100;  // 0x01514dd0
 }
 namespace SP {
 class cSPPalettePage_s005c_1d70 {

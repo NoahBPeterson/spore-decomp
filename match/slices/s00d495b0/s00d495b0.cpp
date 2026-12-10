@@ -309,4 +309,3 @@ extern "C" void __cdecl FUN_00d495b0(int a4)
         return;
     }
 }
-

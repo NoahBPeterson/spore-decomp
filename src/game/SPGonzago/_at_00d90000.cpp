@@ -25,6 +25,8 @@
 #include "SP/cObstacleManager.h"
 #include "SP/MathUtilities.h"
 #include "SP/MathHelpers.h"
+namespace SP { class cIApp; }
+namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
 namespace EA { namespace Messaging { class Server; } }
 namespace SP {
 EA::Messaging::Server* MessageServer();  // 0x0067dcc0
@@ -305,7 +307,6 @@ struct Viewer { void __stdcall GetCameraLocationInfo(int, int, int, Vec3* out); 
 typedef void* (__thiscall *PFN_NoArg)(void*);
 typedef cSPBoundingBox* (__thiscall *PFN_BoundingBox)(void*);
 NounMgr*  SP_NounManager();                       // 0x00b3d300
-AppObj*   SP_App();                               // 0x0067dd10
 Vec3*     FUN_0059aed0(Vec3* dst, const float* src, void* a);                  // 0x0059aed0
 typedef void* (__thiscall *PFN_Bounds)(void*, void*);   // vtable +0x6c: float* bounds
 typedef bool  (__thiscall *PFN_Test)(void*);            // vtable +0x48/+0x58
@@ -582,8 +583,8 @@ extern "C" void* __stdcall FUN_00b3d480(void* p);
 extern "C" void* __cdecl FUN_00c8ea70(void* p);
 extern "C" float g_13ec4b8;    // 0x013ec4b8  1e-8f
 extern "C" float g_1485720;    // 0x01485720  1.0f
-extern "C" float g_147c194;    // 0x0147c194  1.5258789e-05
-extern "C" float g_1473c70;    // 0x01473c70  10.0f
+extern "C" float g_147c194 = 1.5258789e-05f;    // 0x0147c194  1.5258789e-05
+extern "C" float g_1473c70 = 10.0f;    // 0x01473c70  10.0f
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -1667,7 +1668,7 @@ int FUN_00d9a190(void* ecxObj, float* eaxPt)
 bool FUN_00d9a360(Vec3* io, Vec3* out)
 {
     AvatarObj* avatar = (AvatarObj*)((NounMgr*)SP_NounManager())->GetAvatar();
-    void* app = (void*)SP_App();
+    void* app = (void*)SP::App();
     void* viewer = ((PFN_NoArg)(*(void***)app)[0x50 / 4])(app);
     viewer = ((PFN_NoArg)(*(void***)viewer)[0x1c / 4])(viewer);
     if (viewer == 0 || avatar == 0) return false;

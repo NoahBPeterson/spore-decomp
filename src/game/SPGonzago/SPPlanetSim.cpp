@@ -27,6 +27,8 @@ extern "C" char g_13f09b4[];
 #include <stddef.h>
 #include <new>
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using SP::cCityData;
 
 // unnamed retail callees and globals (address in the comment)
@@ -265,7 +267,7 @@ struct cResourceKey {
 };
 }
 namespace SP {
-extern int32_t sStoredModelKeys[16];                                          // 0x015b4df8
+int32_t sStoredModelKeys[16] = { -1712771323, 1312782199, 1203833171, 1925484929, 2101559213, -1885979189, 1142739942, -160388541, 709969833, 441321224, -1697131350, 522855862, 1151075343, -1139785242, -1051290150, 546349339 };                                          // 0x015b4df8
 }
 namespace SP {
 bool sGetIndexFromModelType(uint32_t modelType, uint32_t* pIndex);           // 0x00ff03d0
@@ -419,7 +421,6 @@ namespace SP {
 extern cVector3 gDefaultTribePosition;                        // 0x016dad08
 }
 namespace SP {
-cGameNounManager_s00fe_ff80* NounManager();                              // 0x00b3d300
 }
 namespace SP {
 cStarManager_s00fe_ff80* __stdcall StarManager(int nUniverse);           // 0x00b3d2a0
@@ -667,8 +668,8 @@ struct CityThreatOps {
 struct VecHolder;
 struct CityVehicle;
 struct TileEntity;
-extern u32  g_16dad08;   // 0x016dad08  (float bits)
-extern u32  g_16dad0c;   // 0x016dad0c
+u32 g_16dad08 = 0;   // 0x016dad08  (float bits)
+u32 g_16dad0c = 0;   // 0x016dad0c
 extern u32  g_16dad10;   // 0x016dad10
 float gDefaultOrnamentRotation[4] = { 0.0f, 0.0f, 0.0f, 1.0f };   // identity quaternion
 char gOrnamentDataVarList[8];   // cOrnamentData variable list
@@ -2189,7 +2190,7 @@ cTribeData_s00fe_ff80::cTribeData_s00fe_ff80(int32_t nPopulation, int32_t nFood)
     CopyPositionFloats(&mPosition, &gDefaultTribePosition);
     mPopulation = nPopulation;
     mFood = nFood;
-    if (NounManager() != 0)
+    if (SP::NounManager() != 0)
         mPoliticalID = StarManager(0)->GetCurrentPoliticalID();
 }
 }  // namespace SP
@@ -2201,7 +2202,7 @@ cTribeData_s00fe_ff80::cTribeData_s00fe_ff80()
     CopyPositionFloats(&mPosition, &gDefaultTribePosition);
     mPopulation = 0;
     mFood = 0;
-    if (NounManager() != 0)
+    if (SP::NounManager() != 0)
         mPoliticalID = StarManager(0)->GetCurrentPoliticalID();
 }
 }  // namespace SP

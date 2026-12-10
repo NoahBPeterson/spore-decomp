@@ -26,6 +26,10 @@ extern "C" char g_14771e0[];
 #include "SP/cGameNounManager.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace SP { class cGameViewManager; }
+namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
+namespace SP { class cGonzagoSystem; }
+namespace SP { ::SP::cGonzagoSystem* GonzagoSystem(); }  // 0x00b3d230
 void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
 unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
 int GetRecorderState();  // 0x00435e90
@@ -61,20 +65,18 @@ struct CityElemCompare {
     bool FUN_00ac0730(CityElemKey* a, CityElemKey* b) const;       // 0x00ac0730
     __forceinline bool operator()(CityElemKey* a, CityElemKey* b) const { return FUN_00ac0730(a, b); }
 };
-void* __cdecl FUN_00b3d230();                                     // 0x00b3d230
 void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
 void  __cdecl FUN_00571db0(u32 a, u32 b, u32 c, u32 d, u32 e);    // 0x00571db0
 void* __cdecl FUN_00883860();                                     // 0x00883860
 void  __cdecl FUN_008d2f30(void* a, void* b);                     // 0x008d2f30
-void* __cdecl FUN_00b3d240();                                     // 0x00b3d240
 void* __cdecl FUN_00b3d350();                                     // 0x00b3d350
-extern u32 gEditorCursor[3];                        // 0x0169cc8c
-extern u32 gTmpVecA[3];                             // 0x0169d258
-extern u32 gTmpVecB[3];                             // 0x0169d264
-extern u32 gCursorPosA;                             // 0x0169cc78
+u32 gEditorCursor[3];                        // 0x0169cc8c
+u32 gTmpVecA[3];                             // 0x0169d258
+u32 gTmpVecB[3];                             // 0x0169d264
+u32 gCursorPosA = 0;                             // 0x0169cc78
 extern u32 gCursorPosB;                             // 0x0169cc7c
-extern u8  gEditorModeFlag;                         // 0x0167ade8
-extern u32 gFlag0169cc88;                           // 0x0169cc88
+u8 gEditorModeFlag = 0;                         // 0x0167ade8
+u32 gFlag0169cc88 = 0;                           // 0x0169cc88
 extern u32 gCityTuning;                             // 0x0169ca60
 struct COps
 {
@@ -957,7 +959,7 @@ struct cSimSingleton {
     void Construct();                                      // 0x00ae5c30
     static cSimSingleton* Instance();                      // inlined accessor over 0x0167a60c
 };
-extern cSimSingleton* gpSimSingleton;                      // 0x0167a60c
+cSimSingleton* gpSimSingleton = 0;                      // 0x0167a60c
 extern Vec3_s00cf_3bf0 gSelectionPoint;                               // 0x0169cc8c
 inline cSimSingleton* cSimSingleton::Instance()
 {
@@ -1266,7 +1268,7 @@ struct Obj80_cf1440 { void FUN_00d12fc0(); };   // 0x00d12fc0 (thiscall)
 // @ 0x00cf1440
 void cCityInputStrategy::FUN_00cf1440()
 {
-    void* mgr = FUN_00b3d230();
+    void* mgr = SP::GonzagoSystem();
     ((void (__thiscall*)(void*, void*))VT(mgr)[0x40 / 4])(mgr, mFielde4);
     if (mpField80)
     {
@@ -1295,7 +1297,7 @@ void cCityInputStrategy::FUN_00cf14d0()
 {
     if (mFielde4)
     {
-        void* mgr = FUN_00b3d230();
+        void* mgr = SP::GonzagoSystem();
         ((void (__thiscall*)(void*, void*, u32))VT(mgr)[0x38 / 4])(mgr, mFielde4, 1);
     }
 }
@@ -1376,7 +1378,7 @@ u32 cCityInputStrategy::FUN_00cf1630(void* param_1, u32)
     u32 uVar1 = param_1 ? ((u32 (__thiscall*)(void*, void*))VT(param_1)[0x0c / 4])(param_1, (void*)0x01186577) : 0;
     mpField104 = (void*)uVar1;
     FUN_008d2f30((void*)&gCursorPosB, (void*)&gCursorPosA);
-    void* pm = FUN_00b3d240();
+    void* pm = SP::GameViewManager();
     Vec3C_cf1630 tmp;
     f32* out = (f32*)((u32* (__thiscall*)(void*, Vec3C_cf1630*, u32, Vec3C_cf1630))VT(pm)[0x38 / 4])(
         pm, &tmp, 0, *(Vec3C_cf1630*)&gEditorCursor[0]);
@@ -1484,7 +1486,7 @@ u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
     (void)param_2;
     if (mpField104)
     {
-        void* pm = FUN_00b3d240();
+        void* pm = SP::GameViewManager();
         Vec3 origin = { *(f32*)&gEditorCursor[0], *(f32*)&gEditorCursor[1], *(f32*)&gEditorCursor[2] };
         Vec3 out;
         ((void (__thiscall*)(void*, Vec3*, u32, Vec3))VT(pm)[0x38 / 4])(pm, &out, 0, origin);
@@ -1853,7 +1855,7 @@ void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
         }
     }
 
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
+    PickWorld* w = (PickWorld*)SP::GameViewManager();
     ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
 }
 }  // namespace SP
@@ -1883,7 +1885,7 @@ void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
             vec.Insert(vec.mEnd, &rec);
         }
     }
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
+    PickWorld* w = (PickWorld*)SP::GameViewManager();
     ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
 }
 }  // namespace SP
@@ -1913,7 +1915,7 @@ void __fastcall FUN_00cf2d60(void* ecx_this, void* edx)
             vec.Insert(vec.mEnd, &rec);
         }
     }
-    PickWorld* w = (PickWorld*)FUN_00b3d240();
+    PickWorld* w = (PickWorld*)SP::GameViewManager();
     ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
 }
 }  // namespace SP
@@ -2482,7 +2484,7 @@ void CityInputStrategy::Init()
     mb48 = 1;
 
     if (mpE4 != 0) {
-        void* mgr = FUN_00b3d230();
+        void* mgr = SP::GonzagoSystem();
         ((void(__thiscall*)(void*, void*, int))(*(void***)mgr)[0x38 / 4])
             (mgr, mpE4, 1);
     }

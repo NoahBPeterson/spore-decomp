@@ -31,4 +31,3 @@ extern "C" int __stdcall FUN_00761c50(int a4, int a8, int a12)
     } while ((unsigned int)(t1005) < (unsigned int)4);
     return (int)(((int)(t1001)));
 }
-

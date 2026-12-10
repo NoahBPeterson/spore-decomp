@@ -15,4 +15,3 @@ extern "C" int __fastcall FUN_01155670(char* self, int edx_unused)
     t1006 = (int)(*(volatile int*)((char*)(t1002) + 52));
     return (int)(t1006);
 }
-

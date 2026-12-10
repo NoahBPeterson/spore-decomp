@@ -111,11 +111,11 @@ struct QueuedBlender {
 // ---- items of slice s009ffa00 end
 
 // ---- items of slice s00a00980 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int DAT_015509dc;
-extern "C" int DAT_01550ad4;
-extern "C" int DAT_015509f4;
+extern "C" int DAT_015509dc = 1;
+extern "C" int DAT_01550ad4 = 1;
+extern "C" int DAT_015509f4 = 1;
 extern "C" int DAT_0166bff0;
-extern "C" int DAT_0166cbec;
+extern "C" int DAT_0166cbec = 0;
 typedef unsigned int uint;
 struct QueuedBlender_s00a0_0980;
 struct AnimCommand {

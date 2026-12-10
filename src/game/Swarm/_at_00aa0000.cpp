@@ -113,7 +113,7 @@ extern "C" uchar g_alloc_pool[0x40];      // 0x1678fc8
 extern "C" const uchar  g_ident_mat[0x30]; // 0x1679010
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_eastlName[];                                                 // 0x013f2150 "EASTL"
+extern const char g_eastlName[] = "EASTL";                                                 // 0x013f2150 "EASTL"
 extern const char g_eastlFile[];                                                 // 0x013ebb38 allocator.h
 struct Vector2 {
     float x, y;

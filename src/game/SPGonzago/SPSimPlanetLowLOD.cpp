@@ -14,6 +14,7 @@ extern "C" char g_1694bb0[];
 extern "C" char g_1694bb4[];
 
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
@@ -400,7 +401,7 @@ void __stdcall FUN_00c7e530(int a, int b, int p, int d, int* e);  // 0x00c7e530 
 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_ColonyReason[];                                // 0x01694bac
-extern bool g_TerraformDisabled;                             // 0x016e06dc
+bool g_TerraformDisabled = false;                             // 0x016e06dc
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                    const char* file, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
@@ -522,10 +523,10 @@ struct cRelationshipManager_s00c8_30f0 {
     float RecordEvent(uint32_t politicalID, uint32_t otherID, uint32_t eventID, float scale);  // 0x00d06240
 };
 cRelationshipManager_s00c8_30f0* RelationshipManager();                 // 0x00b3d2c0
-struct cSPUIEventLog {
-    void PostFeedbackEvent(uint32_t a, uint32_t b, int c, int d, int e, int f);   // 0x00dd8640
-};
-cSPUIEventLog* EventLog();                                   // 0x00b3d3e0
+namespace SP {
+SP::cSPUIEventLog* EventLog();                                   // 0x00b3d3e0
+}
+using SP::EventLog;
 struct cTutorial {
     void TerraformLevelChanged(int level, int oldLevel);     // 0x010681e0
     void Trigger(uint32_t id);                               // 0x0106dcd0

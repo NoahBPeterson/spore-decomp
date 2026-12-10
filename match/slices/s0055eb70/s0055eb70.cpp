@@ -30,4 +30,3 @@ bool D_0055eb70::FUN_0055eb70(int a4)
     fb.v_l28 = (int)(int)FUN_00567190((unsigned int)fb.v_l24, (unsigned int)fb.v_l20, (unsigned int)(int)&fb.v_l8);
     return (bool)(unsigned char)(unsigned char)((fb.v_l28 != fb.v_l20 && (unsigned int)fb.v_l8 >= (unsigned int)*(int*)(char*)fb.v_l28) ? 1 : 0);
 }
-

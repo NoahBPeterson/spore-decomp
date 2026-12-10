@@ -4,17 +4,17 @@
 
 #include "game/types.h"
 #include "SP/cTerraformingManager.h"
+namespace SP { class cPlanetModel; }
+namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_00b3d350();                       // SP::PlanetModel
 
 template<class T> const T& MinT(const T& a, const T& b) { return b < a ? b : a; }
-extern "C" void* __cdecl FUN_00b3d350();                       // SP::PlanetModel
 
 // @ 0x00bbd0a0
 void SP::cTerraformingManager::UpdateTimeSinceLastWaterChangeEvent(int delta)
 {
-    FUN_00b3d350();
+    SP::PlanetModel();
     int cap = 2000;
     mTimeSinceLastWaterChangeEvent += delta;
     mTimeSinceLastWaterChangeEvent = MinT(mTimeSinceLastWaterChangeEvent, cap);

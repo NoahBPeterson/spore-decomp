@@ -49,4 +49,3 @@ extern "C" void __fastcall FUN_007a5ef0(char* self, int edx_unused)
     } while (t1008 != (int)0);
     return;
 }
-

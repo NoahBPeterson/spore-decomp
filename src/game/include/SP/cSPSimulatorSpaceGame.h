@@ -73,6 +73,7 @@ public:
     void  FUN_01003230();                                    // 0x01003230
     void  FUN_01003620();                                    // 0x01003620
     void  FUN_01003690();                                    // 0x01003690
+    void  FUN_01003a50();                                    // 0x01003a50
     void  GalaxyContextActivate();                           // 0x01003490
     void  FUN_010039c0(::cStar* star);                         // 0x010039c0
     void  ChangeCameraByOffset(float a, float b);            // 0x01003c60

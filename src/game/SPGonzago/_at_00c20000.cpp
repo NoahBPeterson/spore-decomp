@@ -328,10 +328,10 @@ extern float g_13eb1bc;   // -1.0f                0x013eb1bc
 extern float g_1470f1c;   // 2.0f                 0x01470f1c
 extern float g_1471064;   // 0.5f                 0x01471064
 float g_1572420 = 3.14159274f;
-extern float g_1572484;   // 1.5f                 0x01572484
-extern char  g_1572480;   // global flag          0x01572480
+float g_1572484 = 1.5f;   // 1.5f                 0x01572484
+char g_1572480 = 1;   // global flag          0x01572480
 extern char  g_168de1c;   //                      0x0168de1c
-extern float g_168de28;   //                      0x0168de28
+float g_168de28 = 0.0f;   //                      0x0168de28
 typedef unsigned int  uint;
 typedef unsigned char uchar;
 void   FUN_00c293f0(void* out, void* a, int b);                     // 0x00c293f0
@@ -648,7 +648,7 @@ Vector3* Vector3_Normalize(Vector3* out, const Vector3* in);   // 0x436ce0
 // ---- items of slice s00c2d220 end
 
 // ---- items of slice s00c2b170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kNestAvoidRadius;            // 0x01582e94 (50.0)
+float kNestAvoidRadius = 50.0f;            // 0x01582e94 (50.0)
 enum {
     kGameSpace           = 0x01654c05,
     kScenarioMode        = 0x01654c10,

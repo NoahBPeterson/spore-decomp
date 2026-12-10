@@ -33,6 +33,14 @@ extern "C" char g_1567e48[];
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
+namespace SP { class cGameNounManager; }
+namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
+namespace SP { class cIPropertyManager; }
+namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 namespace SP { class cIModelWorld; }
@@ -182,7 +190,6 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-void*    __cdecl NounManager();                                    // 0x00b3d300
 void*    __cdecl PlanetModel();                                    // 0x00b3d350
 int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
@@ -254,7 +261,6 @@ extern "C" void* __cdecl FUN_00a11310(void* a, void* b, void* c);               
 extern "C" void* __cdecl FUN_00473500(void* v);                                   // 0x00473500
 extern "C" void* __cdecl FUN_00ae5c30(void* self);                                // 0x00ae5c30 Simulator::SimSingleton ctor
 extern "C" void* __cdecl FUN_00b3d350(void);      // SP::PlanetModel
-extern "C" void* __cdecl FUN_0067de30(void);       // SP::PropertyManager
 extern "C" void* __cdecl FUN_01021260(void);       // SP::cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_00c71e30(void);
 extern "C" char  __cdecl FUN_00c308b0(void);
@@ -262,7 +268,6 @@ extern "C" void  __cdecl FUN_00b3d430(int);        // SP::TerraformingManager
 extern "C" char  __cdecl FUN_00bbe5c0(unsigned v);
 extern "C" void* __cdecl FUN_00bebd00(void* v);
 extern "C" void* __cdecl FUN_00bd81f0(void);
-extern "C" void* __cdecl FUN_0067ddd0(void);                      // SP::EffectsManager
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); }
@@ -310,7 +315,6 @@ namespace SP {
 struct cSpatialObject_s00be_d920{ void ctor(); };               // 0x00c89630
 }
 namespace SP {
-void* __cdecl PropertyManager();                     // 0x0067de30
 }
 namespace SP {
 void  __cdecl GetPropertyAsKey(int prop, uint32_t key, void* dest);   // 0x006a1250
@@ -508,7 +512,7 @@ struct PtrVec { void** mpBegin; void** mpEnd; void** mpCapacity; };
 // ---- items of slice s00bed920 end
 
 // ---- items of slice s00bee450 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_LinkRowIds[14];   // 0x01468f98
+uint32_t g_LinkRowIds[14] = { 0x4af5171, 0x4af5174, 0x4af5178, 0x4af517a, 0x4af517e, 0x4af5181, 0x4af5183, 0x4af5186, 0x4af5189, 0x4af518c, 0x4af518e, 0x4af5191, 0x4af545e, 0x4af5466 };   // 0x01468f98
 inline void* operator new(size_t, void* p) { return p; }
 struct Vector3_s00be_e450 {
     float x, y, z;
@@ -656,12 +660,12 @@ struct cCityWalls_s00be_e450 {
 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
-extern float g_C478;   // 0x0168c478
-extern float g_C47C;   // 0x0168c47c
-extern float g_C480;   // 0x0168c480
-extern float g_C484;   // 0x0168c484
-extern float g_C488;   // 0x0168c488
-extern float g_C48C;   // 0x0168c48c
+float g_C478 = 0.0f;   // 0x0168c478
+float g_C47C = 0.0f;   // 0x0168c47c
+float g_C480 = 0.0f;   // 0x0168c480
+float g_C484 = 0.0f;   // 0x0168c484
+float g_C488 = 0.0f;   // 0x0168c488
+float g_C48C = 0.0f;   // 0x0168c48c
 extern char g_smDataSerializerList_cCultureSet[];   // 0x0156fa30
 #pragma function(memset)
 struct Vector3_s00be_eb70 {
@@ -894,22 +898,20 @@ struct cVarListSerializer_s00be_eb70 {
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_167a60c;                                // 0x167a60c SimSingleton
 extern float g_1485378;                                // 0x1485378
-extern float g_1486374;                                // 0x1486374
+float g_1486374 = 0.8f;                                // 0x1486374
 extern float g_13ec480;                                // 0x13ec480
-extern float g_13eb1c0;                                // 0x13eb1c0
-extern float g_13ec434;                                // 0x13ec434
+float g_13eb1c0 = 1.2f;                                // 0x13eb1c0
+float g_13ec434 = 0.4f;                                // 0x13ec434
 extern float g_1488874;                                // 0x1488874
 extern const float kInitialBestDistance = 3.402823466e+38f;   // 0x146933c
-extern const float kAccumulatorCap;   // 0x1469358
-extern float g_168c514;                                // 0x168c514
-extern float g_168c518;                                // 0x168c518
-extern float g_168c51c;                                // 0x168c51c
+extern const float kAccumulatorCap = 999999.0f;   // 0x1469358
+float g_168c514 = 0.0f;                                // 0x168c514
+float g_168c518 = 0.0f;                                // 0x168c518
+float g_168c51c = 0.0f;                                // 0x168c51c
 static const char g_13f09b4[] = "Simulator";                         // 0x13f09b4 "Simulator"
 static const char g_145f924[] = "Simulator/SimSingleton";                         // 0x145f924 "Simulator/SimSingleton"
 typedef unsigned char u8;
-void* __cdecl SP_NounManager();                        // 0x00b3d300
 void* __stdcall SP_PlanetModel(void* pos);             // 0x00b3d350 ret 4
-void* __cdecl SP_MessageServer();                      // 0x0067dcc0
 int   __cdecl FUN_00b6f0c0(int id);                    // 0x00b6f0c0 ret 4
 struct NounMgrStub {
     void* FUN_00b21410(void* a);                       // 0x00b21410 ret 4
@@ -925,7 +927,7 @@ struct PlanetMgrStub {
 };
 static inline TerrainSphereStub* GetTerrainSphere()
 {
-    return ((PlanetMgrStub*)SP_NounManager())->FUN_00f67d90();
+    return ((PlanetMgrStub*)SP::NounManager())->FUN_00f67d90();
 }
 struct CityStub {
     int FUN_00bd8210();                                // 0x00bd8210 GetContinent ret 0
@@ -1084,7 +1086,7 @@ void cCityWalls::FUN_00bec060()
     }
     void* n = *(void**)(self + 0x10c);
     if (n) {
-        ((NounMgr*)NounManager())->RemoveNoun(n);
+        ((NounMgr*)SP::NounManager())->RemoveNoun(n);
         void* q = *(void**)(self + 0x10c);
         if (q) {
             *(void**)(self + 0x10c) = 0;
@@ -1195,7 +1197,7 @@ void cCityWalls::UpdateGatePosition(int idx)
 {
     uint8_t* self = (uint8_t*)this;
     if (field_10c == 0) {
-        void* n = ((NounMgr*)NounManager())->CreateNoun((void*)0x018c88e4);
+        void* n = ((NounMgr*)SP::NounManager())->CreateNoun((void*)0x018c88e4);
         void* old = *(void**)(self + 0x10c);
         if (n != old) {
             if (n) ((IObj*)n)->AddRef();
@@ -1375,7 +1377,7 @@ void S::FUN_00becd70(char param_2)
     char ok = ((char (*)(void*))VFn(*(void**)((char*)planet + 0x24), 0x50))(*(void**)((char*)planet + 0x24));
     if (ok) {
       void* local = 0;
-      int* pm = (int*)FUN_0067de30();
+      int* pm = (int*)SP::PropertyManager();
       (void)pm;
       void* a = 0;
       void* v = ((void* (*)(void*, void*, void**))VFn(self, 0x6c))(self, *(void**)(*(int*)(param_1[0x34] + 0x90) + 0x10), &a);
@@ -1435,7 +1437,7 @@ void S::FUN_00becd70(char param_2)
         }
         piVar6 = *piVar1;
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
-        void* fx = FUN_0067ddd0();
+        void* fx = SP::EffectsManager();
         (void)fx;
         piVar6 = *piVar1;
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
@@ -1449,13 +1451,13 @@ void S::FUN_00becd70(char param_2)
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
         unsigned uv = 0xc809402a;
         if (param_2 == 0) uv = 0xf8c9566d;
-        void* fx2 = FUN_0067ddd0();
+        void* fx2 = SP::EffectsManager();
         (void)fx2;
         piVar6 = *piVar1;
         if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
         (void)uv;
       }
-      int* piVar9 = (int*)FUN_0067ddd0();
+      int* piVar9 = (int*)SP::EffectsManager();
       char cc = ((char (*)(int*, unsigned, int, int**))VFn(piVar9, 0x2c))(piVar9, 0, 0, piVar1);
       if (cc) ((void (*)(int*, int))VFn(*piVar1, 8))(*piVar1, 0);
     }
@@ -1465,7 +1467,7 @@ void S::FUN_00becd70(char param_2)
         ((void (*)(int*, int))VFn(*piVar1, 0x0c))(*piVar1, 0);
         int* p6 = *piVar1;
         if (p6 != 0) { *piVar1 = 0; Release(p6); }
-        int* p9 = (int*)FUN_0067ddd0();
+        int* p9 = (int*)SP::EffectsManager();
         p6 = *piVar1;
         if (p6 != 0) { *piVar1 = 0; Release(p6); }
         char cc = ((char (*)(int*, unsigned, int, int**))VFn(p9, 0x2c))(p9, 0xc809402a, 0, piVar1);
@@ -1580,7 +1582,7 @@ namespace SP {
 void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
 {
     RefCounted* propObj = 0;
-    PropManager* mgr = (PropManager*)PropertyManager();
+    PropManager* mgr = (PropManager*)SP::PropertyManager();
     if (propObj) {
         RefCounted* old = propObj;
         propObj = 0;
@@ -1689,7 +1691,7 @@ void CityWalls::FUN_00bede60(int style)
         field_124.FUN_004548d0(4);
 
     void* propObj = 0;
-    PropManager* mgr = (PropManager*)PropertyManager();
+    PropManager* mgr = (PropManager*)SP::PropertyManager();
     if (propObj) {
         void* p = propObj; propObj = 0;
         ((void(__thiscall*)(void*))(*(void***)p)[1])(p);
@@ -2112,7 +2114,7 @@ void* __cdecl FUN_00befc00(void* dest, void* context)
 // @ 0x00befc40
 void CStub::FUN_00befc40(CivObject* src)
 {
-    NounMgrStub* nm = (NounMgrStub*)SP_NounManager();
+    NounMgrStub* nm = (NounMgrStub*)SP::NounManager();
     int specialty = (**(int(__thiscall**)(CivObject*))(*(void***)src + 0x4c / 4))(src);
     (**(void(__thiscall**)(CStub*, int))(*(void***)this + 0x48 / 4))(this, specialty);
     nm->FUN_00b21410(src);
@@ -2126,7 +2128,7 @@ void CStub::FUN_00befc40(CivObject* src)
     mcc = *(float*)(cr + 2);
 
     if (m274 == 0) {
-        void* ms = SP_MessageServer();
+        void* ms = SP::MessageServer();
         (**(void(__thiscall**)(void*, void*, int))(*(void***)ms + 0x20 / 4))(ms, (char*)this + 0x38, 0x20c089c);
         void* p = operator new[](0x220, g_13f09b4, 0, 0, 0, 0);
         if (p) ((CtorStub*)p)->CityMusic_ctor();
@@ -2162,11 +2164,11 @@ void CStub::FUN_00befd80(float f, u8 flag)
 
     // scale the amount by the terrain mode unless no update is requested or already tracking
     if (flag != 0 && f > g_1485378 && m89 == 0) {
-        civ = ((SP::cGameNounManager*)SP_NounManager())->GetPlayerCivilization();
+        civ = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
         if (civ != 0) {
             bool civFlag = *((u8*)civ + 0x8d) != 0;
             bool selfFlag = m8a != 0;
-            nm = (NounMgrStub*)SP_NounManager();
+            nm = (NounMgrStub*)SP::NounManager();
             mode = GetTerrainSphere()->FUN_00c75420();
             if (civFlag && !selfFlag) {
                 switch (mode) {

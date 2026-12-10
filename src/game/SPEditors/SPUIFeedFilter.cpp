@@ -58,9 +58,9 @@ struct WindowSet4 {
 // ---- items of slice s0065f970 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430 "Editor"
 static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 EASTL allocator.h path
-extern uint32_t g_feedKey1;   // 0x0140042c
-extern uint32_t g_feedKey2;   // 0x0140041c
-extern uint32_t g_feedTable[24];  // 0x01400480
+uint32_t g_feedKey1 = 0x4543c5ec;   // 0x0140042c
+uint32_t g_feedKey2 = 0xb39914fa;   // 0x0140041c
+uint32_t g_feedTable[24] = { 0x2ac80dad, 0xa80283d6, 0xa411ad1a, 0x352db4a9, 0xdb7e107c, 0xc329bdc1, 0xb6253939, 0xc560a3f3, 0x3a68c7b9, 0x54859571, 0xfab10540, 0xe1547edb, 0x888e836c, 0xc4ade3b3, 0xe9571665, 0x88533dca, 0xdaf1f5f2, 0xfb1c572b, 0xf8749412, 0x73e85db2, 0x4c70415a, 0x7629921c, 0x5b84b184, 0xaf23bd03 };  // 0x01400480
 extern char g_animTargetVtbl[];                 // 0x013f6400
 extern char g_animTargetVtbl2[];                // 0x013f63fc
 void  __cdecl EASTL_allocator_deallocate(void* p);                                                                                 // 0x00f47380

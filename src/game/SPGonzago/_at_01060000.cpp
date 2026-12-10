@@ -6,6 +6,8 @@
 #include <math.h>
 #include <intrin.h>
 #include "cSPUILayout.h"
+namespace SP { class cSPSpaceTrading; }
+namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
 
 // ---- items of slice s01063a10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -57,7 +59,6 @@ void __fastcall FUN_01063f70(void* self, void* /*edx*/);  // 0x01063f70 (stays i
 
 // ---- items of slice s01064990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void memcpy_11e0744(void*, const void*, unsigned int);
-void*  FUN_00b3d3d0();
 class cString12;
 class CLayout
 {
@@ -391,7 +392,7 @@ void cEmpire::PopulateFeed_010655a0()
     if (list == 0)
         return;
 
-    FUN_00b3d3d0();
+    SP::SpaceTrading();
     unsigned count = mpFeedList->FUN_00664600();
     for (unsigned i = 0; i < count; ++i)
     {

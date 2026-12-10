@@ -106,7 +106,7 @@ char BigCatQuery(void* pA, void* pB);
 
 // ---- items of slice s0102f0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_0;        // 0x01485378
-extern int     g_ProtoKeys[7];                         // 0x015b7600
+int g_ProtoKeys[7] = { -1712771323, 1312782199, 1203833171, 1925484929, 546349339, -1139785242, -1051290150 };                         // 0x015b7600
 typedef unsigned int uint;
 struct GetsProperty {
 virtual void q0();

@@ -16,15 +16,15 @@ void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cRenderTargetRectID;
 
 // unnamed retail callees and globals (address in the comment)
-extern uint32_t g_15dea68;
-extern uint32_t* g_dec10;   // 0x015dec10
+uint32_t g_15dea68 = 0;
+uint32_t* g_dec10 = 0;   // 0x015dec10
 extern uint32_t g_softStateDirty;      // 0x016f9528
-extern uint32_t g_transformType;       // 0x016f96a0
-extern void*    g_transform;           // 0x016fa380
+uint32_t g_transformType = 0;       // 0x016f96a0
+void* g_transform = 0;           // 0x016fa380
 extern float    g_transformLocal[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_140e35c;                  // 0x0140e35c  render-target format (0x15)
+int g_140e35c = 21;                  // 0x0140e35c  render-target format (0x15)
 extern uint32_t g_15dea6c;
 struct RwDevice {
 virtual void v00();
@@ -164,7 +164,7 @@ void EffectsDispatch(Matrix44f* m, uint32_t type);   // defined at 0x005291f0, c
 // ---- items of slice s005296b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t DAT_016f9238, DAT_016f923c, DAT_016f9218, DAT_016f9244;
 extern uint32_t DAT_015dea64, DAT_015dea5c, DAT_015dea58, DAT_015dea68, DAT_015dea60;
-extern uint32_t g_renderStateDirty;   // 0x016fa388
+uint32_t g_renderStateDirty = 0;   // 0x016fa388
 extern uint32_t g_rasterDelta;        // 0x016f921c
 void ActiveStateSetTexture(int n, void* tex);                          // rw::graphics::ActiveState::SetTexture
 void FUN_011f38e0();                                                   // 0x011f38e0

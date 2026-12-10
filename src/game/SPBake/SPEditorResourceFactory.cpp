@@ -29,7 +29,7 @@ struct StreamObject;
 extern uint32_t EA_Hash_FNV1_String16(const void* s, uint32_t hash, int);  // 0x932f30
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
 extern void FUN_006adc60(int, int);                                        // 0x6adc60
-extern bool g_typeTableInit;                                               // 0x15d8600
+bool g_typeTableInit = false;                                               // 0x15d8600
 extern int* FUN_004c0500(uint32_t key);                            // 0x4c0500
 extern void FUN_006ac0a0(int type, uint32_t key);                  // 0x6ac0a0
 extern bool FUN_004bdc00(int n);                                   // 0x4bdc00

@@ -41,4 +41,3 @@ extern "C" void __fastcall FUN_011e2630(char* self, int edx_unused)
     ((il2c_vc0*)(t1007))->s2((int)(t1002));
     return;
 }
-

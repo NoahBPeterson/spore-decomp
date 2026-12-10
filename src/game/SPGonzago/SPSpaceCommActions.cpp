@@ -454,7 +454,7 @@ char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
 Obj_s0102_cd90*          Fn_00401090();                   // 0x00401090
 Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
 extern Obj_s0102_cd90**  g_attackRequestPlanets;          // 0x016decac (vector begin)
-extern Obj_s0102_cd90**  g_attackRequestPlanetsEnd;       // 0x016decb0 (vector end)
+Obj_s0102_cd90** g_attackRequestPlanetsEnd = 0;       // 0x016decb0 (vector end)
 inline RandomGlobal* randomGlobal() { return (RandomGlobal*)0x01601760; }
 template <class R, class A, class B, class C, class D> inline R vc4(void* o, int off, A a, B b, C c, D d) {
     typedef R(__thiscall * F)(void*, A, B, C, D);

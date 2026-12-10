@@ -10,12 +10,12 @@ __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
 extern "C" uint64_t mnStopwatchFrequency;                    // 0x154eae8
 extern "C" uint64_t mnCPUFrequency;                          // 0x154eaf0
 extern "C" uint64_t mnStopwatchCycleReadingOverhead;         // 0x16699a0
-extern "C" float kfStopwatchRoundConstant;                   // 0x143eaa8
-extern "C" float mfStopwatchCyclesToNanosecondsCoefficient;  // 0x1669958
-extern "C" float mfStopwatchCyclesToMicrosecondsCoefficient; // 0x1669974
-extern "C" float mfStopwatchCyclesToMillisecondsCoefficient; // 0x166996c
-extern "C" float mfStopwatchCyclesToSecondsCoefficient;      // 0x1669980
-extern "C" float mfStopwatchCyclesToMinutesCoefficient;      // 0x166995c
+extern "C" float kfStopwatchRoundConstant = 0.49999f;                   // 0x143eaa8
+extern "C" float mfStopwatchCyclesToNanosecondsCoefficient = 0.0f;  // 0x1669958
+extern "C" float mfStopwatchCyclesToMicrosecondsCoefficient = 0.0f; // 0x1669974
+extern "C" float mfStopwatchCyclesToMillisecondsCoefficient = 0.0f; // 0x166996c
+extern "C" float mfStopwatchCyclesToSecondsCoefficient = 0.0f;      // 0x1669980
+extern "C" float mfStopwatchCyclesToMinutesCoefficient = 0.0f;      // 0x166995c
 #pragma intrinsic(__rdtsc)
 
 // Local stand-in for 0x0093a380, whose signed 64-bit argument the canonical

@@ -115,7 +115,7 @@ extern "C" Entry14* __cdecl f646030(Entry14* first, Entry14* last, const Key12* 
 extern "C" float __cdecl GetElapsedSeconds();       // FUN_00805080
 extern "C" void  __cdecl FUN_808230(void*, void*);  // FUN_00808230
 extern void* g_data15ee298;            // 0x015ee298 (object, field +0x3c)
-extern float g_fNegTwo;                                // 0x013ef61c
+float g_fNegTwo = -2.0f;                                // 0x013ef61c
 extern float g_fOne;                                   // 0x01485720
 static inline void** VT(void* p) { return *(void***)p; }
 struct PBase1 {
@@ -498,7 +498,7 @@ struct GridEntry_s0065_0630 {
 
 // ---- items of slice s006515a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* lpPerformanceCount);
-extern unsigned int g_layoutKeyId;                                      // 0x01525e7c
+unsigned int g_layoutKeyId = 0x41464100;                                      // 0x01525e7c
 extern const char g_assetViewName[];                                    // 0x013f6b3c
 extern const unsigned int g_msgIds[3];                                  // 0x013ffaec
 struct EntryView_s0065_15a0 : EntryPrimary, IRefCount {};   // IRefCount at +0x10
@@ -989,13 +989,6 @@ struct IMsg {
     virtual int AddRef();                      // 0x04
     virtual int Release();                     // 0x08
 };
-struct cString_s0065_53b0 {                               // SP::cString (one word)
-    int mData;
-    cString_s0065_53b0();                                                       // 0x006b5060
-    void Load(unsigned tableId, unsigned groupId, const wchar_t* fallback);   // 0x006b54b0
-    const wchar_t* GetText();                                        // 0x006b55c0
-    ~cString_s0065_53b0();                                                      // 0x006b5240
-};
 struct GridEntry_s0065_53b0 {
     Key                     mKey;      // +0x00
     AutoRefCount_s0065_53b0<AssetData> mData;     // +0x0c
@@ -1174,7 +1167,7 @@ extern IAppSystem* __cdecl GetAppSystem();                               // 0x00
 
 // ---- items of slice s0064eb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0066a800(int);  // AssetViewAt(index)
-extern uint32_t g_140042c;
+uint32_t g_140042c = 0x4543c5ec;
 extern "C" int FUN_0066a5c0(uint32_t value);
 struct FeedFilterStub {
     char AllHaveAssets(unsigned mode);           // 0x00661b10
@@ -1899,7 +1892,7 @@ void R880::Update(uint32_t visible, uint32_t arg)
             if (w38) {
                 *(uint32_t*)((char*)g_data15ee298 + 0x3c) = arg;
                 void* p = w38;
-                cString s;
+                SP::cString s;
                 s.Load(0x21671745, 0x30006, L"*Loading...*");
                 ((void(__thiscall*)(void*, const wchar_t*))VT(p)[0x80 / 4])(p, s.c_str());
             }
@@ -2463,8 +2456,8 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
     first[position] = value;
 }
 
-extern "C" const float g_147b9f0;   // default scroll speed (6.0f)
-extern "C" const float g_13f9428;   // milliseconds to seconds (0.001f)
+extern "C" const float g_147b9f0 = 6.0f;   // default scroll speed (6.0f)
+extern "C" const float g_13f9428 = 0.001f;   // milliseconds to seconds (0.001f)
 extern "C" const float g_1485720;   // 1.0f
 
 // @ 0x0064fa20
@@ -2585,7 +2578,7 @@ extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   //
 extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
 extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
 extern const float g_1486110;                                                  // 0x01486110 (5.0f)
-extern const float g_13eb95c;                                                  // 0x013eb95c (3.0f)
+extern const float g_13eb95c = 3.0f;                                                  // 0x013eb95c (3.0f)
 // ---- end of bodies
 
 // @ 0x0064fc40
@@ -4416,10 +4409,10 @@ void cSPUIAssetGrid_s0065_53b0::RefreshAssetStates()
             && mWinMessagePrimary.mpObject) {
             if (mWinMessageSecondary.mpObject) {
                 g_pStats->mFilteredOut = shown - enabledCount;
-                cString_s0065_53b0 s;
+                SP::cString s;
                 s.Load(0x21671745, 0x30007, L"*Filtered out items*");
                 IWindow_s0065_53b0* w2 = mWinMessageSecondary.mpObject;
-                w2->SetText(s.GetText());
+                w2->SetText(s.c_str());
             }
             int price = 5;
             if (GetAssetBrowser() && GetAssetBrowser()->mpTool)

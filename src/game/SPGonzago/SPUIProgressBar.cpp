@@ -146,21 +146,21 @@ public:
 extern TunedColor gLevelShades[6];                                  // 0x016ac484
 
 // ---- items of slice s00e29c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gCaptionScaleFrom;          // 0x016ac424
-extern float gCaptionScaleDuration;      // 0x016ac3f4
-extern float gCaptionSettleDelay;        // 0x016ac404
-extern float gCaptionSettleDuration;     // 0x016ac414
-extern float gCaptionShadeDuration;      // 0x016ac454
-extern float gCaptionShadeFadeDelay;     // 0x016ac464
-extern float gCaptionShadeFadeDuration;  // 0x016ac474
+float gCaptionScaleFrom = 0.0f;          // 0x016ac424
+float gCaptionScaleDuration = 0.0f;      // 0x016ac3f4
+float gCaptionSettleDelay = 0.0f;        // 0x016ac404
+float gCaptionSettleDuration = 0.0f;     // 0x016ac414
+float gCaptionShadeDuration = 0.0f;      // 0x016ac454
+float gCaptionShadeFadeDelay = 0.0f;     // 0x016ac464
+float gCaptionShadeFadeDuration = 0.0f;  // 0x016ac474
 extern float gMarkerMoveDuration;        // 0x016ac354
-extern float gMarkerScaleDuration;       // 0x016ac364
-extern float gMarkerScaleFrom;           // 0x016ac394
-extern float gMarkerSettleDelay;         // 0x016ac374
-extern float gMarkerSettleDuration;      // 0x016ac384
-extern uint32_t gFillShade;              // 0x016ac3e4
-extern float gFillOscDuration;           // 0x016ac3c4
-extern float gFillOscAmplitude;          // 0x016ac3d4
+float gMarkerScaleDuration = 0.0f;       // 0x016ac364
+float gMarkerScaleFrom = 0.0f;           // 0x016ac394
+float gMarkerSettleDelay = 0.0f;         // 0x016ac374
+float gMarkerSettleDuration = 0.0f;      // 0x016ac384
+uint32_t gFillShade = 0;              // 0x016ac3e4
+float gFillOscDuration = 0.0f;           // 0x016ac3c4
+float gFillOscAmplitude = 0.0f;          // 0x016ac3d4
 struct cAnimation_s00e2_9c80 {                                 // cSPUIAnimator::cAnimation, 0x80 bytes
     virtual void AnimSlot0();
     void* mActionFunc;                              // +0x4

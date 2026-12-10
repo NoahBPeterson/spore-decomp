@@ -3,6 +3,8 @@
 #include <math.h>
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
+namespace SP { class cIMaterialManager; }
+namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 void FreeArray(void* p);                                                                          // 0x00f47380
@@ -22,7 +24,6 @@ typedef signed int         i32;
 static inline void** vtbl(const void* p) { return *(void***)p; }
 void* FUN_01046fc0();                                  // 0x01046fc0
 void* FUN_01021300();                                  // 0x01021300
-void* MaterialManager();                               // 0x0067dd70
 i32   __cdecl   FUN_006dde90(int n, void** out, void* a, void* b); // 0x006dde90
 void  __cdecl   FUN_006ddee0();                        // 0x006ddee0
 void  __cdecl   FUN_006ddef0(void* mesh);              // 0x006ddef0
@@ -295,7 +296,7 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
     void* playerEmpire = FUN_01021300();
     u8 colorEnabled = MOPS_s00fe_b120(playerEmpire)->FUN_00c31bc0();
 
-    void* mat = (*(void* (__thiscall**)(u32, void*))((char*)vtbl(MaterialManager()) + 0x28))(0x71f30f82, empire);
+    void* mat = (*(void* (__thiscall**)(u32, void*))((char*)vtbl(SP::MaterialManager()) + 0x28))(0x71f30f82, empire);
 
     for (i32 i = 0; i < count; i++)
     {
