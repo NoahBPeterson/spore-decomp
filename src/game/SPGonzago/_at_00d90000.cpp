@@ -747,7 +747,8 @@ struct S {
   void  FUN_00d9cd90();                              // 0x00d9cd90 SWARM tick
   void  FUN_00d9cf70();                              // 0x00d9cf70 AddAgent
   void  FUN_00d9d100(void* creature, int target);    // 0x00d9d100
-  char  FUN_00d9d1e0(void* creature);                // 0x00d9d1e0
+  // 0x00d9d1e0 retail is cdecl: creature, four unused dwords, then the state record (callback table entry)
+  static char FUN_00d9d1e0(void* creature, int a2, int a3, int a4, int a5, unsigned* st);
   float FUN_00d9d420(void* creature);                // 0x00d9d420
   void  FUN_00d9d570(void* owner);                   // 0x00d9d570
   char  FUN_00d9d5b0(void* creature, int block);     // 0x00d9d5b0
@@ -2256,10 +2257,9 @@ void S::FUN_00d9d100(void* creature, int target)
 }
 
 // @ 0x00d9d1e0
-char S::FUN_00d9d1e0(void* creature)
+char S::FUN_00d9d1e0(void* creature, int a2, int a3, int a4, int a5, unsigned* st)
 {
-  char* self = (char*)this;
-  unsigned* st = *(unsigned**)(self + 0x18);
+  char* self = (char*)st;
   unsigned state = st[5];
   if (state > 3) return 1;
   switch (state) {
@@ -2276,24 +2276,24 @@ char S::FUN_00d9d1e0(void* creature)
         Vector3f nbuf;
         Vector3f* n = SP::normalized_safe(&nbuf, &d);
         float* q = (float*)VCall0(cb, 0x2c);
-        FUN_00c1c5c0(creature, 2, q, n, 1.0f, 2.0f);
+        ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, q, n, 1.0f, 2.0f);
         st[5] = 1;
         return 1;
       }
       break;
     }
     case 1: {
-      char near = FUN_00c42e20((char*)creature + 0xc0);
+      char near = ((char (__thiscall*)(void*))FUN_00c42e20)((char*)creature + 0xc0);
       if (near == 0 && (*(unsigned char*)((char*)creature + 0x330) & 1) == 0) return 1;
       break;
     }
     case 2: {
-      FUN_00c12310(creature, *st, -1, 0);
+      ((void (__thiscall*)(void*, int, int, int))FUN_00c12310)(creature, *st, -1, 0);
       st[5] = 3;
       return 1;
     }
     case 3: {
-      char fin = FUN_00c123f0(creature, 0);
+      char fin = ((char (__thiscall*)(void*, int))FUN_00c123f0)(creature, 0);
       if (fin == 0) return 1;
       unsigned* ctr = st + 1;
       *ctr = *ctr - 1;
