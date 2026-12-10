@@ -10,6 +10,7 @@ extern "C" char g_1416460[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include <intrin.h>
+#pragma intrinsic(exp)
 
 // ---- items of slice s007f8540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t, const char* name, int a, int b, int c, int d);
@@ -27,8 +28,6 @@ inline void VCallV(void* o, int off) {
     ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
 }
 void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
-void  f_50e200(void* p);                              // hash free node
-void  f_56f3e0(void* a, void* b);                     // hash lookup
 void* f_8ac360(int n, void* p);                       // allocate raw
 void  f_7fcff0(void* p);                              // refcount release
 void  f_7fd140(void* p);                              // refcount add
@@ -55,9 +54,19 @@ struct C53 {
 };
 struct Vec8 {
     void* b; void* e; void* c; void* alloc;
-    void* Insert(void* pos, void* value);
-    void* Emplace(void* pos, void* value);
+    void* Insert(void* pos, void* value);                  // 0x007fcca0 (Pair8Vector::Insert)
+    void* Emplace(void* pos, void* value);                 // 0x007fcf40
 };
+struct RefNode { void* key; int count; };
+// The global table of live references at 0x0164b414: a sorted vector of (object, count) pairs.
+struct RefMap : Vec8 {
+    char pad10[4];
+    unsigned char mFlag;                                   // +0x14
+    void EqualRange(RefNode** out, void** key);            // 0x0056f3e0 ret 8
+    void Erase(RefNode* node);                             // 0x0050e200 ret 4
+    void** FindInsert(void** out, unsigned* key);          // 0x007fd090 ret 8
+};
+extern RefMap g_164b414;                                   // 0x0164b414
 // ---- items of slice s007fc880 end
 
 // ---- items of slice s007fd840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -110,8 +119,21 @@ struct EvApi {                                          // thiscall helpers
     void SetMessageWinId(unsigned);                     // 0x7fec90 ret 4
     void InterpBaseCtor();                              // 0x7fba00 ret 0
 };
+struct WinRef {
+    void* mpObject;
+    WinRef* operator=(void* p);                           // 0x00b5f950 AutoRefCount::operator=
+};
+inline void* VCallRII(void* o, int off, int a, int b) {
+    return ((void*(__thiscall*)(void*, int, int))(*(void**)((char*)*(void**)o + off)))(o, a, b);
+}
+struct PredicateBaseCtorTag {
+    void* Ctor();                                         // 0x007fbb20
+};
+extern "C" char g_14165b0[], g_14165a0[];                // vtables of cSPUIBehaviorPredicateWinState
 struct PredState {
-    char pad0[0x14];
+    void* mpVtblPrimary;      // +0x00
+    void* mpVtblRef;          // +0x04
+    char pad8[0xc];
     void* mpEvent;            // +0x14
     unsigned mWinStateQuery;  // +0x18
     void* mpQueryWindow;      // +0x1c
@@ -119,6 +141,7 @@ struct PredState {
     unsigned mQueryHexParam;  // +0x24
     unsigned mRelationToWindow; // +0x28
     int Refresh();
+    void* Ctor();                                         // 0x007ff9f0
 };
 struct ShadeColorFull {
     char pad0[0xc];
@@ -265,27 +288,37 @@ void RefCountRelease(void* p)
 {
     if (p == 0)
         return;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n != 0 && (*(int*)((char*)n + 4) = *(int*)((char*)n + 4) - 1, *(int*)((char*)n + 4) == 0)) {
-        VCallV(p, 0xa0);
-        f_50e200(n);
-        VCallV(p, 4);
+    RefNode* range[2];
+    g_164b414.EqualRange(range, &p);
+    RefNode* node;
+    if (range[0] != range[1])
+        node = range[0];
+    else
+        node = static_cast<RefNode*>(g_164b414.e);
+    if (node != static_cast<RefNode*>(g_164b414.e)) {
+        node->count = node->count - 1;
+        if (node->count == 0) {
+            VCallV(p, 0xa0);
+            g_164b414.Erase(node);
+            VCallV(p, 4);
+        }
     }
 }
 
 // @ 0x007fd090
-void** MapFindInsert(void** self, void** out, unsigned* key)
+void** RefMap::FindInsert(void** out, unsigned* key)
 {
-    unsigned* found = (unsigned*)f_5701b0(*self, self[1], key, *(unsigned char*)(self + 5));
-    if (found == (unsigned*)self[1] || *key < *found) {
-        *out = ((Vec8*)0)->Emplace(found, key);
-        *((unsigned char*)out + 4) = 1;
-    } else {
+    void* end = e;
+    void* begin = b;
+    unsigned* found = (unsigned*)f_5701b0(begin, end, key, mFlag);
+    void* endNow = e;
+    if (found != (unsigned*)endNow && !(*key < *found)) {
         *out = found;
         *((unsigned char*)out + 4) = 0;
+        return out;
     }
+    *out = Emplace(found, key);
+    *((unsigned char*)out + 4) = 1;
     return out;
 }
 
@@ -295,18 +328,23 @@ void RefCountAdd(void* p)
     if (p == 0)
         return;
     int c = 1;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n == 0) {
-        void* v = p;
-        int cc = c;
-        unsigned char res[8];
-        MapFindInsert((void**)0, (void**)res, (unsigned*)&v);
+    RefNode* range[2];
+    g_164b414.EqualRange(range, &p);
+    RefNode* node;
+    if (range[0] != range[1])
+        node = range[0];
+    else
+        node = static_cast<RefNode*>(g_164b414.e);
+    if (node == static_cast<RefNode*>(g_164b414.e)) {
+        RefNode v;
+        v.key = p;
+        v.count = c;
+        void* res[2];
+        g_164b414.FindInsert(res, reinterpret_cast<unsigned*>(&v));
         VCallV(p, 0);
     } else {
-        *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;
-        c = *(int*)((char*)n + 4);
+        node->count = node->count + 1;
+        c = node->count;
     }
     if (c == 1)
         VCallV(p, 0x9c);
@@ -436,7 +474,7 @@ float cSPUIBehaviorTimeFunctionDampedPeriodic::v22(float t)
     if (t > 0.0f) {
         if (mParamDamping > 0.0f) {
             f1 = mParamDamping;
-            f5 = expf(-(f1 * t));
+            f5 = (float)exp((double)(-(f1 * t)));
         } else if (mParamDamping < 0.0f && orig > mWorkTimeTo) {
             t = mWorkTimeTo - mWorkTimeFrom;
         }
@@ -555,50 +593,103 @@ bool CopyThing(SerItem3* out, void* src)
 }
 
 // @ 0x007ff9f0
-void PredStateCtor(void* self)
+void* PredState::Ctor()
 {
-    *(unsigned*)((char*)self + 0x18) = 1;
-    *(void**)((char*)self + 0x1c) = 0;
-    *(unsigned*)((char*)self + 0x20) = 0x7fffffff;
-    *(unsigned*)((char*)self + 0x24) = 0x7fffffff;
-    *(unsigned*)((char*)self + 0x28) = 0;
+    static_cast<PredicateBaseCtorTag*>(static_cast<void*>(this))->Ctor();
+    mpVtblPrimary = g_14165b0;
+    mpVtblRef = g_14165a0;
+    mWinStateQuery = 1;
+    mpQueryWindow = 0;
+    mQueryWindowId = 0x7fffffff;
+    mQueryHexParam = 0x7fffffff;
+    mRelationToWindow = 0;
+    return this;
 }
 
 // @ 0x007ffa50
 int PredState::Refresh()
 {
-    void** slot = (void**)((char*)this + 0x1c);
-    if (*slot && (VCallI(*slot, 0x10) == 0 ||
-        (*(int*)((char*)this + 0x20) != 0x7fffffff && VCallI(*slot, 0x1c) != *(int*)((char*)this + 0x20)))) {
-        void* p = *slot;
-        if (p) { *slot = 0; VCallV(p, 4); }
-    }
-    if (*slot == 0) {
-        if (*(int*)((char*)this + 0x28) == 3) {
-            void* w = *(void**)((char*)this + 0x14);
-            void* np = w ? VCallR(w, 0x58) : 0;
-            if (np != *slot) {
-                if (np) VCallV(np, 0);
-                void* op = *slot;
-                *slot = np;
-                if (op) VCallV(op, 4);
-            }
-            if (VCallI(*slot, 0x10) == 0) {
-                void* p = *slot;
-                if (p) { *slot = 0; VCallV(p, 4); }
-            }
-        } else if (*(int*)((char*)this + 0x20) == 0x7fffffff) {
-            void* w = *(void**)((char*)this + 0x14);
-            if (w) {
-                void* np = VCallR(w, 0x1c);
-                if (np && VCallI(np, 0x10) != 0 && np != *slot) {
-                    if (np) VCallV(np, 0);
-                    void* op = *slot;
-                    *slot = np;
-                    if (op) VCallV(op, 4);
-                }
+    WinRef* slot = reinterpret_cast<WinRef*>(&mpQueryWindow);
+    if (slot->mpObject != 0) {
+        if (VCallI(slot->mpObject, 0x10) == 0 ||
+            (mQueryWindowId != 0x7fffffff && VCallI(slot->mpObject, 0x1c) != static_cast<int>(mQueryWindowId))) {
+            void* old = slot->mpObject;
+            if (old != 0) {
+                slot->mpObject = 0;
+                VCallV(old, 4);
             }
         }
     }
-    return (int)(intptr_t)*slot;
+    if (slot->mpObject != 0)
+        return (int)(intptr_t)slot->mpObject;
+
+    const int mode = static_cast<int>(mRelationToWindow);
+    if (mode == 3) {
+        void* np = mpEvent != 0 ? VCallR(mpEvent, 0x58) : 0;
+        void* old = slot->mpObject;
+        if (np != old) {
+            if (np != 0)
+                VCallV(np, 0);
+            slot->mpObject = np;
+            if (old != 0)
+                VCallV(old, 4);
+        }
+        if (VCallI(slot->mpObject, 0x10) == 0) {
+            void* p = slot->mpObject;
+            if (p != 0) {
+                slot->mpObject = 0;
+                VCallV(p, 4);
+            }
+        }
+        return (int)(intptr_t)slot->mpObject;
+    }
+
+    if (mQueryWindowId == 0x7fffffff) {
+        if (mpEvent == 0)
+            return (int)(intptr_t)slot->mpObject;
+        void* np = VCallR(mpEvent, 0x1c);
+        if (np == 0 || VCallI(np, 0x10) == 0)
+            return (int)(intptr_t)slot->mpObject;
+        *slot = np;
+        return (int)(intptr_t)slot->mpObject;
+    }
+
+    void* base = 0;
+    if (mode == 0) {
+        if (VCallR(mpEvent, 0x1c) == 0)
+            return (int)(intptr_t)slot->mpObject;
+        void* mgr = VCallR(VCallR(mpEvent, 0x1c), 0x14);
+        if (mgr == 0)
+            return (int)(intptr_t)slot->mpObject;
+        if (VCallR(mgr, 4) == 0)
+            return (int)(intptr_t)slot->mpObject;
+        base = VCallR(mgr, 4);
+    } else if (mode == 1) {
+        if (mpEvent == 0)
+            return (int)(intptr_t)slot->mpObject;
+        void* w = VCallR(mpEvent, 0x1c);
+        if (w == 0)
+            return (int)(intptr_t)slot->mpObject;
+        void* anc = VCallR(w, 0x10);
+        if (anc == 0)
+            return (int)(intptr_t)slot->mpObject;
+        while (slot->mpObject == 0) {
+            if (VCallI(anc, 0x1c) == static_cast<int>(mQueryWindowId))
+                *slot = anc;
+            anc = VCallR(anc, 0x10);
+            if (anc == 0)
+                break;
+        }
+        return (int)(intptr_t)slot->mpObject;
+    } else if (mode == 2) {
+        if (mpEvent == 0)
+            return (int)(intptr_t)slot->mpObject;
+        base = VCallR(mpEvent, 0x1c);
+        if (base == 0)
+            return (int)(intptr_t)slot->mpObject;
+    } else {
+        return (int)(intptr_t)slot->mpObject;
+    }
+    *slot = VCallRII(base, 0xf0, static_cast<int>(mQueryWindowId), 1);
+    return (int)(intptr_t)slot->mpObject;
 }
