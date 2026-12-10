@@ -2627,7 +2627,6 @@ struct SlotObj_s0074_5ac0 {
 void cHierGrid_Shutdown(void* grid);                                            // 0x00704060
 void cHierGrid_Init(void* grid, void* bounds, float size, int a, int b);        // 0x00704260
 void FUN_00745560(void* out, int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00745560
-int  FUN_007c4510(int a, float b, void* c, void* d);                           // 0x007c4510
 void FUN_007453d0(void* p);                                                    // 0x007453d0
 int  FUN_007454f0(int a, int b);                                               // 0x007454f0
 int  SP_GetPropertyAsIntArray(void* props, uint32_t key, int* count, int* data); // 0x0051e5e0
@@ -4812,32 +4811,62 @@ int FUN_00746cc0(int self, int key)
     return 0;
 }
 
+// The camera the screen point is unprojected through.
+struct PickCamera {
+    void FUN_007c4510(float x, float y, float* origin, float* direction);   // 0x007c4510
+};
+// A world in the manager's map: slot 10 casts a ray against its models.
+struct PickWorld {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual Model* Pick(const float* origin, const float* direction, float* distance, const cModelFilter* filter);
+    unsigned char pad04[0x20];
+    char mbEnabled;                      // +0x24
+};
+struct PickWorldMapNode {
+    RBNodeBase base;
+    unsigned mKey;                       // +0x10
+    PickWorld* mpValue;                  // +0x14
+};
+struct PickWorldManager {
+    unsigned char pad0[0x10];
+    RBNodeBase mAnchor;                  // +0x10 (map of worlds)
+    bool TogglePick(float x, float y, PickCamera* camera);   // 0x00746cf0
+};
+
 // @ 0x00746cf0
-int FUN_00746cf0(int self, int a, float b)
+bool PickWorldManager::TogglePick(float x, float y, PickCamera* camera)
 {
-    int hit = 0;
+    bool visited = false;
+    Model* hit = 0;
     float best = 0.0f;
-    int vec24[3], vec30[3];
-    memset(vec24, 0, 12);
-    memset(vec30, 0, 12);
-    FUN_007c4510(a, b, vec30, vec24);
-    int n = *(int*)(self + 0x14);
-    if (n != self + 0x10) {
-        do {
-            void* obj = *(void**)(n + 0x14);
-            if (*((char*)obj + 0x24) != 0) {
-                int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
-                         (((char*)(*(void**)obj) + 0x28)))(obj, vec30, vec24, &b, 0);
-                if (r && best < b) { best = b; hit = r; }
+    float origin[3], direction[3];
+    camera->FUN_007c4510(x, y, origin, direction);
+    cModelFilter filter;
+    filter.incl = 0;
+    filter.excl = 0;
+    filter.lod = 4;
+    filter.fl = visited;
+    filter.pred = (bool (__cdecl*)(void*))Getb20;
+    RBNodeBase* anchor = &mAnchor;
+    for (RBNodeBase* n = mAnchor.mpNodeLeft; n != anchor; n = RBTreeIncrement(n)) {
+        PickWorld* world = ((PickWorldMapNode*)n)->mpValue;
+        if (world->mbEnabled) {
+            Model* r = world->Pick(origin, direction, &y, &filter);
+            if (r && y > best) {
+                best = y;
+                hit = r;
             }
-            n = 0;
-        } while (0);
-        if (hit) {
-            if (!(*(uint32_t*)(hit + 4) & 0x40)) *(uint32_t*)(hit + 4) |= 0x40;
-            else *(uint32_t*)(hit + 4) &= ~0x40;
+            visited = true;
         }
     }
-    return hit != 0;
+    if (hit) {
+        if (!((hit->mFlags >> 6) & 1))
+            hit->mFlags |= 0x40;
+        else
+            hit->mFlags &= ~0x40u;
+    }
+    return visited;
 }
 
 // @ 0x00746de0
