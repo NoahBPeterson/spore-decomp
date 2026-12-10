@@ -1417,23 +1417,23 @@ struct cPosseCreature {
 };
 cPosseCreature* __fastcall PosseCreatureGet(uint32_t nId);   // 0x00c04590
 struct cWindowListener {
-virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c(); 
-virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c(); 
-virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c(); 
-virtual void w30(); virtual void w34(); virtual void w38(); virtual void w3c(); 
-virtual void w40(); virtual void w44(); virtual void w48(); virtual void w4c(); 
-virtual void w50(); virtual void w54(); virtual void w58(); virtual void w5c(); 
-virtual void w60(); virtual void w64(); virtual void w68(); virtual void w6c(); 
-virtual void w70(); virtual void w74(); virtual void w78(); virtual void w7c(); 
-virtual void w80(); virtual void w84(); virtual void w88(); virtual void w8c(); 
-virtual void w90(); virtual void w94(); virtual void w98(); virtual void w9c(); 
-virtual void wa0(); virtual void wa4(); virtual void wa8(); virtual void wac(); 
-virtual void wb0(); virtual void wb4(); virtual void wb8(); virtual void wbc(); 
-virtual void wc0(); virtual void wc4(); virtual void wc8(); virtual void wcc(); 
-virtual void wd0(); virtual void wd4(); virtual void wd8(); virtual void wdc(); 
-virtual void we0(); virtual void we4(); virtual void we8(); virtual void wec(); 
-virtual void wf0(); virtual void wf4(); virtual void wf8(); virtual void wfc(); 
-virtual void w100(); 
+virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
+virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c();
+virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c();
+virtual void w30(); virtual void w34(); virtual void w38(); virtual void w3c();
+virtual void w40(); virtual void w44(); virtual void w48(); virtual void w4c();
+virtual void w50(); virtual void w54(); virtual void w58(); virtual void w5c();
+virtual void w60(); virtual void w64(); virtual void w68(); virtual void w6c();
+virtual void w70(); virtual void w74(); virtual void w78(); virtual void w7c();
+virtual void w80(); virtual void w84(); virtual void w88(); virtual void w8c();
+virtual void w90(); virtual void w94(); virtual void w98(); virtual void w9c();
+virtual void wa0(); virtual void wa4(); virtual void wa8(); virtual void wac();
+virtual void wb0(); virtual void wb4(); virtual void wb8(); virtual void wbc();
+virtual void wc0(); virtual void wc4(); virtual void wc8(); virtual void wcc();
+virtual void wd0(); virtual void wd4(); virtual void wd8(); virtual void wdc();
+virtual void we0(); virtual void we4(); virtual void we8(); virtual void wec();
+virtual void wf0(); virtual void wf4(); virtual void wf8(); virtual void wfc();
+virtual void w100();
     virtual void SetListener(void* pListener);  // 0x104
 };
 struct cDisplayRef {
