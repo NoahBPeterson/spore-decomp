@@ -171,6 +171,7 @@ struct VecPtr {
   void* e;  // +4
   void* c;  // +8
   VecPtr() : b(0), e(0), c(0) {}
+  void DestroyRange(void* first, void* last);   // 0x006a4950 (destroy the elements in [first, last))
 };
 class cArithmeticaProgram : public Resource { public:
   ENameVec mTokens;      // +0x18
@@ -189,6 +190,34 @@ class cArithmeticaProgram : public Resource { public:
   void Destroy();
   void Copy(const cArithmeticaProgram& other);
   void LookupRun(void* key);   // 0x007f20d0
+};
+extern const char g_14782b4[];     // 0x014782b4 (cArithmeticaProgram vtable)
+extern const char g_13eb938[];     // 0x013eb938 (base resource vtable)
+void* NewObject(uint32_t size);    // 0x006abeb0 (operator new[])
+void* GetManager();                // 0x0067dcd0 (EA::ResourceMan::GetManager)
+extern "C" void     __cdecl sub_f47380(void* p);
+static inline void FreeVectorBlock(void* p)
+{
+  if (p && ((int*)p)[-1])
+    sub_f47380(p);
+}
+struct ArithResourceKey { uint32_t instanceID, typeID, groupID; };
+struct ArithProgramRef {   // the AutoRefCount the resource manager fills in (Release is vtable slot 1)
+  cArithmeticaProgram* p;
+  ArithProgramRef() : p(0) {}
+  void reset()
+  {
+    cArithmeticaProgram* old = p;
+    if (old) {
+      p = 0;
+      ((void(__thiscall*)(void*))VSLOT(old, 4))(old);
+    }
+  }
+  ~ArithProgramRef()
+  {
+    if (p)
+      ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
+  }
 };
 struct ProgStub {
   void CompileToByteCode(void* out);  // __thiscall ret 4
@@ -212,8 +241,68 @@ int __stdcall ArithmeticaKeyRead(void** p, unsigned count)
 // @ 0x007f1630
 void* cArithmeticaProgram::CompileToByteCode(void* out)
 {
-  (void)out;
-  return 0;
+  struct Compiled { uint32_t* data; unsigned size; };
+  struct Token { const char* b; const char* e; const char* c; void* alloc; };
+  struct Label { uint32_t first, second; };
+  Compiled* result = (Compiled*)out;
+  const E16* instr = (const E16*)mInstructions.b;
+  unsigned nInstr = (unsigned)(((char*)mInstructions.e - (char*)mInstructions.b) >> 4);
+  unsigned nLabels = (unsigned)(((char*)mLabels.e - (char*)mLabels.b) >> 3);
+  unsigned nTokens = (unsigned)(((char*)mTokens.e - (char*)mTokens.b) >> 4);
+
+  unsigned words = 2 * (nLabels + 2 * nInstr) + 5;
+  result->size = words;
+  unsigned bytes = 1;
+  for (unsigned i = 0; i < nTokens; i++) {
+    const Token* t = (const Token*)mTokens.b + i;
+    bytes += (unsigned)(t->e - t->b) + 1;
+  }
+  result->size = words + bytes;
+  while (!(bytes & 3))
+    bytes++;
+
+  uint32_t* buf = (uint32_t*)NewObject(result->size * 4);
+  buf[0] = 0x41525448;
+  buf[1] = 1;
+  buf[2] = 2;
+  buf[3] = result->size;
+  result->data = buf;
+  buf[4] = (unsigned)(((char*)mInstructions.e - (char*)mInstructions.b) >> 4);
+
+  unsigned idx = 5;
+  for (unsigned i = 0; i < nInstr; i++) {
+    const E16* r = (const E16*)mInstructions.b + i;
+    buf[idx + 0] = r->d;
+    buf[idx + 1] = r->b;
+    buf[idx + 2] = r->c;
+    buf[idx + 3] = r->a;
+    idx += 4;
+  }
+  buf[idx] = (unsigned)(((char*)mLabels.e - (char*)mLabels.b) >> 3);
+  idx++;
+  for (unsigned i = 0; i < (unsigned)(((char*)mLabels.e - (char*)mLabels.b) >> 3); i++) {
+    const Label* l = (const Label*)mLabels.b + i;
+    buf[idx] = l->first;
+    buf[idx + 1] = l->second;
+    idx += 2;
+  }
+  buf[idx] = (unsigned)(((char*)mTokens.e - (char*)mTokens.b) >> 4);
+  buf[idx + 1] = (unsigned)(((char*)mVariables.e - (char*)mVariables.b) >> 2);
+  char* names = (char*)&buf[idx + 2];
+  unsigned off = 0;
+  for (unsigned i = 0; i < (unsigned)(((char*)mTokens.e - (char*)mTokens.b) >> 4); i++) {
+    const Token* t = (const Token*)mTokens.b + i;
+    const char* src = t->b;
+    char* dst = names + off;
+    char ch;
+    do {
+      ch = *src++;
+      *dst++ = ch;
+    } while (ch);
+    off += (unsigned)(t->e - t->b) + 1;
+  }
+  (void)instr;
+  return out;
 }
 
 // @ 0x007f1820
@@ -333,7 +422,17 @@ void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
 
 // @ 0x007f1d90
 void cArithmeticaProgram::Destroy()
-{}
+{
+  *(const void**)this = g_14782b4;
+  FreeVectorBlock(mLabels.b);
+  FreeVectorBlock(mGosubStack.b);
+  FreeVectorBlock(mStack.b);
+  FreeVectorBlock(mInstructions.b);
+  FreeVectorBlock(mVariables.b);
+  mTokens.DestroyRange(mTokens.b, mTokens.e);       // the token strings
+  FreeVectorBlock(mTokens.b);
+  *(const void**)this = g_13eb938;
+}
 
 // @ 0x007f1e60
 cArithmeticaProgram::cArithmeticaProgram()
@@ -429,10 +528,21 @@ void cArithmeticaProgram::Copy(const cArithmeticaProgram& other)
 }
 
 // @ 0x007f2240
-bool LoadArithmeticaFile(void* arg1, void* arg2)
+bool __cdecl LoadArithmeticaFile(unsigned instanceID, unsigned groupID, cArithmeticaProgram* program)
 {
-  (void)arg1;
-  (void)arg2;
+  ArithResourceKey key;
+  key.instanceID = instanceID;
+  key.typeID = 0x0472329b;
+  key.groupID = groupID ? groupID : 0x024a4f5a;
+  ArithProgramRef loaded;
+  void* mgr = GetManager();
+  loaded.reset();
+  if (((bool(__thiscall*)(void*, const ArithResourceKey*, void*, int, int, int, int))VSLOT(mgr, 0xc))(
+          mgr, &key, &loaded.p, 0, 0, 0, 0)) {
+    program->Copy(*loaded.p);
+    ((void(__thiscall*)(void*))VSLOT(program, 0x14))(program);
+    return true;
+  }
   return false;
 }
 

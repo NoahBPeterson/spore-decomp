@@ -12,6 +12,7 @@
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cExprFunction.h"
 #include "EA/ArgScript/cICommand.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
@@ -1436,8 +1437,9 @@ void __fastcall FUN_007e4b20(cAppStateCmd* self, void* dummy, cArguments* args)
 }
 
 // @ 0x007e4bc0
-void FUN_007e4bc0(void* a)
-{ (void)a; }
+SP::cAppStateManager::~cAppStateManager()
+{
+}
 
 struct StrVecView {
     eastl::string8* mpBegin;
@@ -1682,8 +1684,31 @@ void cTransitionCommand::OnEndBlock(char arg)
     ((String8Assign*)&mMgr->mCurrentName)->assign(gEmptyStringObj, gEmptyStringObj);
 }
 
+struct StateMapFree {
+    void DoFreeNodes(void* pBucketArray, uint32_t n);   // 0x00693230
+};
+struct TransitionMapFree {
+    void DoFreeNodes(void* pBucketArray, uint32_t n);   // 0x0093dc70
+};
+
 // @ 0x007e5c40
-void cAppStateManagerUpdate(void* self)
+void SP::cAppStateManager::Update()
 {
-    (void)self;
+    if (mFileParser && mFileParser->FilesModified()) {
+        cActionsVecErase* actions = (cActionsVecErase*)&mActionsList;
+        actions->erase(actions->mpBegin, actions->mpEnd);
+        ((StateMapFree*)&mStateActionsMap)->DoFreeNodes(mStateActionsMap.mpBucketArray, mStateActionsMap.mnBucketCount);
+        mStateActionsMap.mnElementCount = 0;
+        ((TransitionMapFree*)&mTransitionActionsMap)->DoFreeNodes(mTransitionActionsMap.mpBucketArray, mTransitionActionsMap.mnBucketCount);
+        mTransitionActionsMap.mnElementCount = 0;
+        mChainState = 0xffffffff;
+        *(cActionsLocal*)&mCurrentActions = cActionsLocal();
+        if (mFileParser->ParseFiles()) {
+            StateActionsNode* out;
+            StateActionsMapView* map = (StateActionsMapView*)&mStateActionsMap;
+            map->find(&out, &mCurrentState);
+            if (out != map->mpBucketArray[map->mnBucketCount])
+                mNextState = ((cActionsLocal*)mActionsList.mpBegin)[out->mVal].mNextState;
+        }
+    }
 }

@@ -17,12 +17,13 @@
 #include "SP/cTelemetry.h"
 #include "EA/Allocator/ICoreAllocator.h"
 extern "C" {
+long __cdecl _InterlockedExchange(long volatile*, long);
 long __cdecl _InterlockedIncrement(long volatile*);
 long __cdecl _InterlockedDecrement(long volatile*);
 long __cdecl _InterlockedExchangeAdd(long volatile*, long);
 unsigned long __readfsdword(unsigned long);
 }
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, __readfsdword)
+#pragma intrinsic(_InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement, _InterlockedExchangeAdd, __readfsdword)
 #include "SP/cAsyncResourceManager.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Messaging/Server.h"
@@ -32,12 +33,16 @@ using EA::Messaging::Server;
 
 #include "EA/LimitStopwatch.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cArgumentSpec.h"
+#include "EA/ArgScript/cCommandBase.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 using EA::CommandLine;
 using EA::LimitStopwatch;
 using EA::Variant;
 using EA::ArgScript::cArguments;
+using EA::ArgScript::cArgumentSpec;
+using EA::ArgScript::cCommandBase;
 using EA::ResourceMan::Key;
 using EA::SSL::SSLManager;
 using SP::cAppStateManager;
@@ -542,11 +547,19 @@ struct PluginRegistry {
 };
 struct RCObj { virtual int AddRef(); virtual int Release(); };
 RCObj** __cdecl RCCopyBackward(RCObj** first, RCObj** last, RCObj** destEnd); // 0x00ac97a0
+struct AutoRC {      // EA::AutoRefCount<RCObj>: AddRef in the constructor, Release in the destructor
+    RCObj* mpObject;
+    AutoRC(RCObj* p) : mpObject(p) { if (p) p->AddRef(); }
+    AutoRC(const AutoRC& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRC() { if (mpObject) mpObject->Release(); }
+};
 struct RCVec {
     RCObj** mpBegin;
     RCObj** mpEnd;
     RCObj** mpCapacity;
     void DoInsertValue(RCObj** position, RCObj* const* value);
+    void PushBack(const AutoRC& value);                   // 0x007e9350
+    void* Erase(RCObj** first, RCObj** last);             // 0x00e25bd0 (clear: erase [first, last))
 };
 
 extern uint32_t gJobPriority;       // 0x0163939c
@@ -731,6 +744,8 @@ struct cAppSystem {
     bool FUN_007e6630();
     void FUN_007e65d0(bool add);
     int  PreShutdown();
+    bool Shutdown();
+    void LoadEffectCollections();
     bool Init(CommandLine* cmd);
     bool LoadPlugins();
     bool InitPlugins(void* commandLine);
@@ -1469,17 +1484,240 @@ bool cAppSystem::Configure(CommandLine* cmd)
     return true;
 }
 
+extern const char g_13eb394[];      // 0x013eb394
+extern const char g_13eb938[];      // 0x013eb938
+extern const char g_13ef094[];      // 0x013ef094
+extern const char g_13eb384[];      // 0x013eb384
+extern const char g_1413ae0[];      // 0x01413ae0 (cAppSystem vtable)
+extern const char g_1413ad0[];      // 0x01413ad0
+extern const char g_1413acc[];      // 0x01413acc
+extern const char g_1413914[];      // 0x01413914
+extern const char g_141391c[];      // 0x0141391c
+extern const float g_1485720;       // 0x01485720
+extern const float g_13ec4b4;       // 0x013ec4b4
+extern const float g_13ec434;       // 0x013ec434
+
+struct AppSysHeader {               // the three base subobjects: vptrs at +0, +4, +8 and the reference count
+    const void* mVptr0;
+    const void* mVptr4;
+    const void* mVptr8;
+    int         mRefCount;
+    AppSysHeader()
+    {
+        mVptr4 = g_13eb384;
+        mVptr8 = g_13ef094;
+        mRefCount = 0;
+        SetVptrs();
+    }
+    void SetVptrs()
+    {
+        mVptr0 = g_1413ae0;
+        mVptr4 = g_1413ad0;
+        mVptr8 = g_1413acc;
+    }
+    ~AppSysHeader()
+    {
+        mVptr8 = g_13ef094;
+        mVptr4 = g_13eb394;
+        mVptr0 = g_13eb938;
+    }
+};
+template <int OFF> struct SlotRef {   // a reference whose release is the vtable slot at OFF
+    void* mp;
+    SlotRef() : mp(0) {}
+    ~SlotRef() { if (mp) VC0(mp, OFF); }
+};
+struct TelemetryRef {                 // released through the reference sub-object at +8
+    void* mp;
+    TelemetryRef() : mp(0) {}
+    ~TelemetryRef() { if (mp) VC0((char*)mp + 8, 4); }
+};
+struct OwnedBlock {                   // memory freed with the engine's operator delete
+    void* mp;
+    OwnedBlock() : mp(0) {}
+    ~OwnedBlock() { operator_delete__(mp); }
+};
+struct AppAtomicInt {                 // zeroed with xchg
+    volatile long mValue;
+    AppAtomicInt() { _InterlockedExchange(&mValue, 0); }
+};
+struct AppRefVec {                    // 0xa0: three pointers, Destroy() in the destructor
+    void* mb; void* me; void* mc;
+    AppRefVec() : mb(0), me(0), mc(0) {}
+    ~AppRefVec() { Destroy(); }
+    void Destroy();                                   // 0x00a23920
+};
+struct AppSharedLibRegistry {         // EA::SharedLibraryRegistry (0x50 bytes)
+    char mData[0x50];
+    AppSharedLibRegistry();                           // 0x009368f0
+    ~AppSharedLibRegistry();                          // 0x00936740
+};
+struct AppMutex {                     // EA::Thread::Mutex (0x30 bytes)
+    char mData[0x30];
+    AppMutex(const void* name, bool flag);            // 0x009222a0
+    ~AppMutex();                                      // 0x00922130
+};
+struct AppNarrowStr {                 // an empty eastl::string: begin == end == the shared buffer
+    char* mpBegin; char* mpEnd; char* mpCapacity; void* mAllocator;
+    AppNarrowStr() : mpBegin((char*)gEmptyWStr), mpEnd((char*)gEmptyWStr), mpCapacity((char*)gEmptyWStr + 1) {}
+    ~AppNarrowStr() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin); }
+};
+struct AppWStrVec {                   // eastl::vector<eastl::wstring, sp_vector_allocator>
+    WString* mpBegin; WString* mpEnd; WString* mpCapacity; void* mAllocator;
+    AppWStrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AppWStrVec()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin);
+    }
+    void DoDestroyValues(WString* first, WString* last);   // 0x0084aad0
+};
+
+struct cAppSystemObject {
+    AppSysHeader mHeader;                 // +0x00
+    void* mCanvas;                        // +0x10
+    void* mMessageServer;                 // +0x14
+    void* mInputManager;                  // +0x18
+    void* mResourceManager;               // +0x1c
+    void* mAsyncResourceManager;          // +0x20 (set later)
+    SlotRef<8> mLocaleManager;            // +0x24
+    void* mIDGen;                         // +0x28
+    SlotRef<4> mPropertyManager;          // +0x2c
+    SlotRef<4> mCheatManager;             // +0x30
+    SlotRef<4> mAppStateManager;          // +0x34
+    void* mCommandServer;                 // +0x38
+    SlotRef<4> mConfigManager;            // +0x3c
+    void* mJobManager;                    // +0x40
+    void* mBaseThread;                    // +0x44
+    TelemetryRef mTelemetry;              // +0x48
+    char pad4c[8];
+    void* mpDropTarget;                   // +0x54
+    void* mMainViewer;                    // +0x58
+    SlotRef<4> mGraphicsSystem;           // +0x5c
+    SlotRef<12> mEffectsManager;          // +0x60
+    SlotRef<4> mEffectsParser;            // +0x64
+    float mFloat68, mFloat6c, mFloat70, mFloat74, mFloat78;
+    bool mBool7c;
+    float mFloat80;
+    int mInt84;
+    PropWatcher32Obj mPropWatcher;        // +0x88
+    const uint32_t* mEffectCollectionIDs; // +0x98
+    const uint32_t* mEffectCollections;  // +0x9c
+    AppRefVec mRefs;                      // +0xa0
+    char padac[8];
+    bool mBoolB4;
+    char padb5;
+    bool mBoolB6;
+    char padb7;
+    int mIntB8, mIntBc, mIntC0, mIntC4;
+    SlotRef<4> mApp;                      // +0xc8
+    SlotRef<4> mPreferences;              // +0xcc
+    AppSharedLibRegistry mPluginLibraries;// +0xd0
+    int mInt120;
+    bool mBool124;
+    WStr mDdfDir;                         // +0x128
+    WString mPublicDirName;               // +0x138
+    WString mPrivateDirName;              // +0x148
+    bool mBaseGameMode;                   // +0x158
+    bool mDevDirs;                        // +0x159
+    char pad15a[2];
+    AppAtomicInt mJobRefCount;            // +0x15c
+    int mURLCount;                        // +0x160
+    float mFloat164;
+    int mInt168, mLockCount;
+    bool mMinimize, mToggleFullscreen, mToggleDisplay;
+    AppWStrVec mURLsToOpen;               // +0x174
+    char pad184[4];
+    bool mServerCheatFlag;                // +0x188
+    OwnedBlock mBlock18c;                 // +0x18c
+    SlotRef<4> mRef190;                   // +0x190 (declared before 0x18c's owner in destruction order below)
+    AppNarrowStr mStr194;                 // +0x194
+    AppNarrowStr mStr1a4;                 // +0x1a4
+    char pad1b4[4];
+    AppMutex mMutex;                      // +0x1b8
+    bool mDemo, mDev;                     // +0x1e8
+
+    cAppSystemObject();                   // 0x007e7630
+    ~cAppSystemObject();                  // 0x007e78d0
+};
+
 // @ 0x007e7630
-void cAppSystemCtor(void* self, void* a)
-{ (void)self; (void)a; }
+cAppSystemObject::cAppSystemObject()
+    : mCanvas(0), mMessageServer(0), mInputManager(0), mResourceManager(0),
+      mIDGen(0), mCommandServer(0), mJobManager(0), mBaseThread(0),
+      mpDropTarget(0), mMainViewer(0),
+      mFloat68(g_1485720), mFloat6c(g_1485720), mFloat70(g_13ec4b4), mFloat74(0.0f), mFloat78(g_1485720),
+      mBool7c(true), mFloat80(g_13ec434), mInt84(0),
+      mPropWatcher(&gAppPropertiesSlot, (void*)0x3ebeecc, 1),
+      mEffectCollectionIDs((const uint32_t*)g_1413914), mEffectCollections((const uint32_t*)g_141391c),
+      mBoolB4(false), mBoolB6(false), mIntB8(0), mIntBc(0), mIntC0(0), mIntC4(0),
+      mInt120(0), mBool124(false), mPublicDirName(L"My Spore Creations/"), mPrivateDirName(L"Spore"),
+      mBaseGameMode(false), mDevDirs(false), mURLCount(0), mFloat164(g_1485720), mInt168(0), mLockCount(0),
+      mMinimize(false), mToggleFullscreen(false), mToggleDisplay(false), mServerCheatFlag(false),
+      mMutex(0, true), mDemo(false), mDev(true)
+{
+}
 
 // @ 0x007e78d0
-void cAppSystemDtor(void* self)
-{ (void)self; }
+cAppSystemObject::~cAppSystemObject()
+{
+    mHeader.SetVptrs();
+}
+
+namespace EA { namespace Trace {
+void* GetServer();                                             // 0x009234c0
+struct LogManager {
+    void SetNames(const wchar_t* a, const wchar_t* b, const wchar_t* c);   // 0x00698030
+};
+}}
+extern wchar_t g_1667bac[];          // 0x01667bac (shared empty string buffer)
+extern const wchar_t g_13ec468[];    // 0x013ec468
+struct LogWStr {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void*    mAllocator;
+    LogWStr() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    ~LogWStr() {
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            FreeWString(mpBegin);
+    }
+    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+    LogWStr& operator=(const LogWStr& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
+};
+struct LogStr8 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void* mAllocator;
+    LogStr8() : mpBegin((char*)g_1667bac), mpEnd((char*)g_1667bac), mpCapacity((char*)g_1667bac + 1) {}
+    ~LogStr8() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            FreeWString(mpBegin);
+    }
+    int sprintf(const char* fmt, ...);                         // 0x00472fe0
+};
+void __cdecl GetDirString(unsigned id, LogWStr* out, int flag);                        // 0x00688830
+LogWStr __cdecl LogCombine(const LogWStr& dir, const wchar_t* name);                   // 0x0057cba0
 
 // @ 0x007e7b50
-void FUN_007e7b50(void* self)
-{ (void)self; }
+void cAppSystem::FUN_007e7b50()
+{
+    EA::Trace::LogManager* server = (EA::Trace::LogManager*)EA::Trace::GetServer();
+    if (!server)
+        return;
+    LogWStr dir;
+    GetDirString(0xa0214f, &dir, 0);
+    LogWStr path = LogCombine(dir, L"LocalLogging.txt");
+    if (!FileExists(path.mpBegin))
+        path = LogCombine(dir, L"Logging.txt");
+    if (FileExists(path.mpBegin)) {
+        LogStr8 cmd;
+        cmd.sprintf("sinclude \"%ls\"", path.mpBegin);
+        VC1(mCheatManager, 0x20, (int)cmd.mpBegin);
+    }
+    server->SetNames(g_13ec468, dir.mpBegin, L"Spore");
+}
 
 // @ 0x007e7d00
 void cAppSystem::SetupDirectories(CommandLine* cmd)
@@ -1852,19 +2090,335 @@ void cAppSystem::SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir)
     mPrivateDirName.push_back(L'\\');
 }
 
+#define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
+// the global registrations and teardown helpers Shutdown calls (cdecl; the argument is 0 where a registration is cleared)
+void __cdecl FUN_0067def0(int);                  // 0x0067def0
+void __cdecl FUN_006ad850(void*);                // 0x006ad850
+void __cdecl FUN_006b4780();                     // 0x006b4780
+void __cdecl FUN_0067dff0(int);                  // 0x0067dff0
+void __cdecl FUN_0067e000(int);                  // 0x0067e000
+void* __cdecl FUN_006bbb10(void*, void*);        // 0x006bbb10
+void __cdecl FUN_0067dee0(int);                  // 0x0067dee0
+void __cdecl FUN_008d3120(int);                  // 0x008d3120
+void __cdecl FUN_0067ded0(int);                  // 0x0067ded0
+void __cdecl FUN_0067e0d0(int);                  // 0x0067e0d0
+void __cdecl FUN_0067df40(int);                  // 0x0067df40
+void __cdecl FUN_006b3610();                     // 0x006b3610
+void __cdecl FUN_008de1b0(int);                  // 0x008de1b0
+void __cdecl FUN_0067dec0(int);                  // 0x0067dec0
+void __cdecl FUN_0067df10(int);                  // 0x0067df10
+void __cdecl FUN_0067e040(int);                  // 0x0067e040
+void __cdecl FUN_0067e0b0(int);                  // 0x0067e0b0
+void __cdecl FUN_006895c0(int);                  // 0x006895c0
+void __cdecl FUN_0067e060(int);                  // 0x0067e060
+void __cdecl FUN_0067e030(int);                  // 0x0067e030
+void __cdecl FUN_00883870(int);                  // 0x00883870
+void __cdecl FUN_0067deb0(int);                  // 0x0067deb0
+void __cdecl FUN_0068f4c0(int);                  // 0x0068f4c0
+void __cdecl FUN_0068c4d0();                     // 0x0068c4d0 (thunk to 0x0068c460)
+void __cdecl FUN_0067e0a0(int);                  // 0x0067e0a0
+void __cdecl FUN_00929ca0();                     // 0x00929ca0 (EA::CallbackSystem::Shutdown)
+void __cdecl FUN_0067e080(int);                  // 0x0067e080
+void __cdecl FUN_00c2e4e0();                     // 0x00c2e4e0
+void __cdecl FUN_007cdd80();                     // 0x007cdd80
+void __cdecl FUN_00936410(int);                  // 0x00936410
+void* __cdecl FUN_0094cd50(int);                 // 0x0094cd50
+void* __cdecl FUN_0094f0d0();                    // 0x0094f0d0
+void __cdecl FUN_0094f0e0(int);                  // 0x0094f0e0
+bool __cdecl FUN_006bb4b0(const wchar_t* path, const char* verb, int flag);   // 0x006bb4b0
+extern const char g_13ec47c[];                   // 0x013ec47c
+struct ViewerOps  { void Shutdown(); /* 0x007c3ba0 */ void Destroy(); /* 0x007c4000 */ };
+struct PackOps    { void Clear(); /* 0x007db8b0 */ void Destroy(); /* 0x007a41a0 */ };
+struct LocaleOps  { void Shutdown(); /* 0x00695f00 */ void Detach(); /* 0x00695c30 */ };
+struct GarbageOps { void Shutdown(); /* 0x0068c4e0 */ };
+struct SSLOps     { void Shutdown(); /* 0x0094fcc0 */ };
+extern const wchar_t g_1413dcc[];                // 0x01413dcc (L"\ehome\ehshell.exe")
+
 // @ 0x007e9450
-void cAppSystemShutdown(void* self)
+bool cAppSystem::Shutdown()
 {
-    // 1453-byte shutdown sequence not reconstructed; see partial.txt.
-    (void)self;
+    FUN_0067def0(0);
+    if (mResourceManager) {
+        for (int i = 3; i != 0; --i)
+            ((void(__thiscall*)(void*, int, int))VSLOT(mResourceManager, 0x70))(mResourceManager, 0, 0);
+        FUN_006ad850(mResourceManager);
+    }
+    FUN_006b4780();
+    if (mEffectsManager) {
+        FUN_0067dff0(0);
+        if (mEffectsParser) {
+            void* collection = ((void*(__thiscall*)(void*))VSLOT(mEffectsParser, 0x38))(mEffectsParser);
+            VC1(mEffectsManager, 0x68, (int)collection);
+        }
+        int count = (int)(mEffectRefs.mpEnd - mEffectRefs.mpBegin);
+        for (int i = 0; i < count; i++)
+            VC1(mEffectsManager, 0x68, (int)mEffectRefs.mpBegin[i]);
+        mEffectRefs.Erase(mEffectRefs.mpBegin, mEffectRefs.mpEnd);
+        VC0(mEffectsManager, 4);
+        void* p = mEffectsManager;
+        if (p) {
+            mEffectsManager = 0;
+            VC0(p, 0xc);
+        }
+    }
+    if (mEffectsParser) {
+        FUN_0067e000(0);
+        VC0(mEffectsParser, 0xc);
+        void* p = mEffectsParser;
+        if (p) {
+            mEffectsParser = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mGraphicsSystem) {
+        VC0(mGraphicsSystem, 0x14);
+        void* p = mGraphicsSystem;
+        if (p) {
+            mGraphicsSystem = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mMainViewer) {
+        ((ViewerOps*)mMainViewer)->Shutdown();
+        ViewerOps* viewer = (ViewerOps*)mMainViewer;
+        if (viewer) {
+            viewer->Destroy();
+            operator_delete__(viewer);
+        }
+        mMainViewer = 0;
+    }
+    if (mCanvas) {
+        void* hwnd = ((void*(__thiscall*)(void*))VSLOT(mCanvas, 0x94))(mCanvas);
+        FUN_006bbb10(hwnd, mpDropTarget);
+        while (mLockCount)
+            VC0(this, 0x70);
+        FUN_0067dee0(0);
+        VC0(mCanvas, 8);
+        if (mCanvas)
+            VC1(mCanvas, 0, 1);
+        mCanvas = 0;
+    }
+    if (mInputManager) {
+        FUN_008d3120(0);
+        FUN_0067ded0(0);
+        VC0(mInputManager, 8);
+        if (mInputManager)
+            VC1(mInputManager, 0, 1);
+        mInputManager = 0;
+    }
+    if (mPackManager) {
+        ((PackOps*)mPackManager)->Clear();
+        FUN_0067e0d0(0);
+        PackOps* packs = (PackOps*)mPackManager;
+        if (packs) {
+            packs->Destroy();
+            operator_delete__(packs);
+        }
+        mPackManager = 0;
+    }
+    if (mConfigManager) {
+        FUN_0067df40(0);
+        VC0(mConfigManager, 0x10);
+        void* p = mConfigManager;
+        if (p) {
+            mConfigManager = 0;
+            VC0(p, 4);
+        }
+    }
+    FUN_006b3610();
+    if (mLocaleManager)
+        ((LocaleOps*)mLocaleManager)->Shutdown();
+    if (mResourceManager) {
+        FUN_008de1b0(0);
+        FUN_0067dec0(0);
+        VC0(mResourceManager, 8);
+        if (mResourceManager)
+            VC1(mResourceManager, 0, 1);
+        mResourceManager = 0;
+    }
+    FUN_0067df10(0);
+    if (mPreferences) {
+        cPropertyList* p = mPreferences;
+        mPreferences = 0;
+        p->Release();
+    }
+    if (mPropertyManager) {
+        FUN_0067e040(0);
+        VC0(mPropertyManager, 0x14);
+        void* p = mPropertyManager;
+        if (p) {
+            mPropertyManager = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mTelemetry) {
+        FUN_0067e0b0(0);
+        VC0(mTelemetry, 8);
+        AppInit::cTelemetry* t = mTelemetry;
+        if (t) {
+            mTelemetry = 0;
+            VC0((char*)t + 8, 4);
+        }
+    }
+    if (mCommandServer) {
+        FUN_006895c0(0);
+        VC0(mCommandServer, 0x14);
+        if (mCommandServer)
+            VC1(mCommandServer, 8, 1);
+        mCommandServer = 0;
+    }
+    if (mLocaleManager) {
+        FUN_0067e060(0);
+        ((LocaleOps*)mLocaleManager)->Detach();
+        void* p = mLocaleManager;
+        if (p) {
+            mLocaleManager = 0;
+            VC0(p, 8);
+        }
+    }
+    if (mCheatManager) {
+        FUN_0067e030(0);
+        VC0(mCheatManager, 0x10);
+        IRefObj* p = mCheatManager;
+        if (p) {
+            mCheatManager = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mMessageServer) {
+        FUN_00883870(0);
+        FUN_0067deb0(0);
+        VC0(mMessageServer, 8);
+        if (mMessageServer)
+            VC1(mMessageServer, 0, 1);
+        mMessageServer = 0;
+    }
+    if (mJobManager) {
+        VC0(mJobManager, 0xc);
+        if (mJobManager)
+            VC1(mJobManager, 0, 1);
+        mJobManager = 0;
+        FUN_0068f4c0(0);
+    }
+    if (mGarbageMan) {
+        FUN_0068c4d0();
+        FUN_0067e0a0(0);
+        GarbageOps* garbage = (GarbageOps*)mGarbageMan;
+        if (garbage) {
+            garbage->Shutdown();
+            operator_delete__(garbage);
+        }
+        mGarbageMan = 0;
+    }
+    FUN_00929ca0();
+    if (mIDGen) {
+        FUN_0067e080(0);
+        if (mIDGen)
+            VC1(mIDGen, 0, 1);
+        mIDGen = 0;
+    }
+    FUN_00c2e4e0();
+    FUN_007cdd80();
+    FUN_00936410(0);
+    ((void(__thiscall*)(void*, int))VSLOT(&mPluginLibraries, 0x18))(&mPluginLibraries, 1);
+    VC0(&mPluginLibraries, 8);
+    void* stub = FUN_0094cd50(0);
+    if (stub) {
+        VC0(stub, 8);
+        VC1(stub, 0, 1);
+    }
+    void* ssl = FUN_0094f0d0();
+    if (ssl) {
+        ((SSLOps*)ssl)->Shutdown();
+        FUN_0094f0e0(0);
+        VC1(ssl, 0, 1);
+    }
+    if (mServerCheatFlag) {
+        WStr path;
+        wchar_t buffer[0x100];
+        GetSystemPath(2, buffer, 0);
+        path.assignC(buffer);
+        path.appendRaw(g_1413dcc);
+        FUN_006bb4b0(path.mpBegin, g_13ec47c, 0);
+    }
+    return true;
 }
 
+extern const char g_13eb898[];       // 0x013eb898 (the key filter's vtable)
+struct EffectKeyFilter {             // EA::ResourceMan::ResourceKeyFilter: wildcards except the group and the type
+    const void* mVptr;
+    uint32_t mInstance, mGroup, mType, mMask;
+    EffectKeyFilter(uint32_t group)
+        : mVptr(g_13eb898), mInstance(0xffffffff), mGroup(group), mType(0xea5118b0), mMask(0xffffffff) {}
+};
+struct EffectKeyVec {                // vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    EffectKeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~EffectKeyVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    void clear() { mpEnd -= mpEnd - mpBegin; }
+};
+struct EffectResource {              // a loaded resource: the effect collection sits at +0x14
+    virtual int AddRef();
+    virtual int Release();
+    int mPad[4];
+    RCObj* mpData;
+};
+struct EffectResourceRef {
+    EffectResource* mpObject;
+    EffectResourceRef() : mpObject(0) {}
+    void reset() { EffectResource* p = mpObject; if (p) { mpObject = 0; p->Release(); } }
+    ~EffectResourceRef() { if (mpObject) mpObject->Release(); }
+};
+struct EffectResMgr {                // the resource manager's vtable, as far as this function uses it
+    P1(v0) P1(v4) P1(v8)
+    virtual bool GetResource(const EA::ResourceMan::Key* key, EffectResourceRef* out, int a, int b, int c, int d);   // +0x0c
+    P4(v1) P4(v2) P1(v30) P1(v34)
+    virtual int GetKeyList(EffectKeyVec* keys, EffectKeyFilter* filter, bool flag);                                   // +0x38
+};
+EffectResMgr* GetEffectResMgr();                         // 0x0067dcd0
+
 // @ 0x007e9a00
-int cAppSystemLoadEffectCollections(void* self)
+void cAppSystem::LoadEffectCollections()
 {
-    // Effect-collection loading not reconstructed; see partial.txt.
-    (void)self;
-    return 0;
+    int count = (int)(mEffectRefs.mpEnd - mEffectRefs.mpBegin);
+    for (int i = 0; i < count; i++)
+        VC1(mEffectsManager, 0x68, (int)mEffectRefs.mpBegin[i]);
+    mEffectRefs.Erase(mEffectRefs.mpBegin, mEffectRefs.mpEnd);
+
+    EffectResMgr* mgr = GetEffectResMgr();
+    for (const uint32_t* id = mEffectCollectionIDs; *id; ++id) {
+        EA::ResourceMan::Key key;
+        key.mInstance = *id;
+        key.mType = 0xea5118b0;
+        key.mGroup = (uint8_t)mWatchedValue | 0x40450200;
+        EffectResourceRef res;
+        if (mgr->GetResource(&key, &res, 0, 0, 0, 0)) {
+            RCObj* data = res.mpObject->mpData;
+            VC1(mEffectsManager, 0x64, (int)data);
+            AutoRC ref(data);
+            mEffectRefs.PushBack(ref);
+        }
+    }
+
+    EffectKeyVec keys;
+    for (const uint32_t* coll = (const uint32_t*)mEffectCollections; *coll; ++coll) {
+        EffectKeyFilter filter((*coll & 0xffffff00) | (uint8_t)mWatchedValue);
+        keys.clear();
+        mgr->GetKeyList(&keys, &filter, false);
+        EffectResourceRef res;
+        int n = (int)(keys.mpEnd - keys.mpBegin);
+        for (int i = 0; i < n; i++) {
+            res.reset();
+            if (mgr->GetResource(&keys.mpBegin[i], &res, 0, 0, 0, 0)) {
+                RCObj* data = res.mpObject->mpData;
+                VC1(mEffectsManager, 0x64, (int)data);
+                AutoRC ref(data);
+                mEffectRefs.PushBack(ref);
+            }
+        }
+    }
 }
 
 // @ 0x007e9d00

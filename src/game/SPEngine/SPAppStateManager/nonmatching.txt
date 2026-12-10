@@ -21,3 +21,4 @@
 007e4e90  -  frame: SP::cAppStateCheat::cAppStateCheat(owner), ret 4; same calls; retail has an EH frame
 007e4f40  -  frame: SP::cAppStateCheat::Execute; same branches and calls; retail passes the list entry's string by value to Output (16-byte copy) and has an EH frame
 007e5890  -  frame: vector<cActions>::DoInsert(pos,value), ret 8; same calls as retail; EH frame and registers differ
+007e5c40 0 inline: cAppStateManager::Update complete (reload the state files, clear actions and both maps, reset the current actions); retail inlines the cActions constructor, ours calls 0x007e2600
