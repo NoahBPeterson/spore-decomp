@@ -138,7 +138,8 @@ struct cGridBlock {                               // pool element at cCellGame+0
 void  FUN_01042570(float* out, void* p, float a, float b, float c, float d);   // 0x01042570
 void  FUN_01042500(void* p, float a, float b, float c);                        // 0x01042500
 void  FUN_00e780a0(int id, int a, float b, int c);                             // 0x00e780a0
-void  FUN_00e553a0(int n, void* array, void* out);                             // 0x00e553a0
+// 0x00e553a0: outA arrives in ecx and outB in eax (compiler-chosen registers); n and the index array are pushed (ret 8)
+void  FUN_00e553a0(float* outA, float* outB, int n, int* indices);
 void  FluidParticlesSampleVelocity(void* out, void* world, void* pos);         // 0x00e4e3c0
 void  FUN_00e6d790(void* out);                                                 // 0x00e6d790
 void  FUN_00e87040(int a, int b, void* c, float d);                            // 0x00e87040
@@ -166,7 +167,8 @@ struct TempScratch {
 };
 void  sCinematicGoldy_Start();                                                 // 0x00e79720
 bool  FUN_00e7bfb0(cSPCell* p, float dt);                                      // 0x00e7bfb0
-void  FUN_00e7a190();                                                          // 0x00e7a190
+// 0x00e7a190: the cell arrives in ecx and its definition in eax (compiler-chosen registers); dt is pushed (ret 4)
+void  FUN_00e7a190(cSPCell* cell, void* def, float dt);
 void  CellUpdateAnimation(cSPCell* p, void* def, float dt);                    // 0x00e6d340
 void  sUpdateCellDeformation(cSPCell* p, void* def, float dt);                 // 0x00e5a430
 int   FUN_00e57340(cSPCell* p);                                                // 0x00e57340
@@ -182,7 +184,7 @@ void* FUN_00e4fca0();                                                          /
 void* FUN_00e56870();                                                          // 0x00e56870
 void  FUN_00e7ba30(float a);                                                   // 0x00e7ba30
 void* GetTriggerMgr();                                                         // 0x00b3d4d0
-void  Sim_goStop(void* mgr);                                                   // 0x00ad7dc0
+struct Sim { void goStop(); };                                                  // 0x00ad7dc0
 void* LayerCatalog_ApplyA(void* out);                                          // 0x00e4ce40
 void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
@@ -231,9 +233,14 @@ void SP_sUpdateCellPosition(cSPCell* p, char* def, float dt)
             float* dst = (float*)(table + 0x4654 + p->indices[i] * 12);
             dst[0] += vx; dst[1] += vy; dst[2] += vz;
         }
-        FUN_00e553a0(p->f250, p->indices, &p->velocity);
+        cSPCell* self = (cSPCell*)((cObjectPool*)(gspCellGame + 0x1c))->Get(p->id);
+        float acc[3];
+        FUN_00e553a0(acc, &p->velocity.x, self->f250, p->indices);
         p->velocity.z = 0.0f;
-        p->pos.z = 0.0f;
+        acc[2] = 0.0f;
+        p->pos.x = acc[0];
+        p->pos.y = acc[1];
+        p->pos.z = acc[2];
         p->flags48 |= 4;
         p->count4a++;
     } else if (def[0xb4] != 0) {
@@ -421,7 +428,7 @@ void SP_sUpdateCells(float dt)
                 FUN_00e7bfb0(p, dt);
                 CellUpdateAnimation(p, def, dt);
             } else {
-                FUN_00e7a190();
+                FUN_00e7a190(p, def, dt);
                 if (p->id == id) {
                     CellUpdateAnimation(p, def, dt);
                     sUpdateCellDeformation(p, def, dt);
@@ -467,8 +474,7 @@ void FUN_00e7cb90()
 // @ 0x00e7cbb0
 void FUN_00e7cbb0(char a1, char a2, int* obj)
 {
-    GetTriggerMgr();
-    Sim_goStop(0);
+    ((Sim*)GetTriggerMgr())->goStop();
     if (a1) {
         (*(void(__thiscall**)(int*, int))(*(int*)obj + 0xc))(obj, 1);
     }
