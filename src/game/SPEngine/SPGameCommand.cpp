@@ -72,6 +72,7 @@ void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
 void EAFree(void* p);
 void* EAAllocate(unsigned n, const char* name, int a, int b, const char* f, int l);   // 0x00f473a0
+void __fastcall FUN_00D167E0(void* pair);   // 0x00d167e0 destroys the (id, CommandInfo) pair
 void* FUN_0068A2E0();
 void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void* operator new(unsigned int, void*);
@@ -185,14 +186,16 @@ struct WStr {
     WStr& operator=(const wchar_t* s);
     // a copy with the allocation written out (what retail inlines when it copies a string held in a variant)
     struct InlineCopy {};
-    WStr(InlineCopy, const WStr& x) {
+    __forceinline WStr(InlineCopy, const WStr& x) {
         unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n + 1 > 1) {
-            mpBegin = (wch*)EAAllocate((n + 1) * 2, gAllocTag, 0, 0, gEASTLFile, 0xd1);
-            mpEndCap = mpBegin + n + 1;
+        unsigned cap = n + 1;
+        if (cap > 1) {
+            unsigned bytes = cap * 2;
+            mpBegin = (wch*)EAAllocate(bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
-            mpBegin = gEmptyWStr16;
-            mpEndCap = (wch*)((char*)gEmptyWStr16 + 2);
+            mpBegin = (wch*)&gEmptyW;
+            mpEndCap = (wch*)&gEmptyWEnd;
         }
         mpEnd = (wch*)((char*)CrtMemcpy(mpBegin, x.mpBegin, n * 2) + n * 2);
         *mpEnd = 0;
@@ -1393,7 +1396,10 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStr*
             str = (WStr*)gDefaultWStr;
         }
 
-        local = WStr(WStr::InlineCopy(), *str);
+        {
+            WStr copy(WStr::InlineCopy(), *str);
+            local.Assign(copy.mpBegin, copy.mpEnd);
+        }
         ProcessToken(&local, &local);
         if (idx != first)
             out->push_back(' ');
@@ -1543,14 +1549,17 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     if (*(RbNode**)it != &mCommandInfoMap.mAnchor)
         return false;
 
-    CommandInfoPair pair;
+    struct PairStore {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
+        u32 first; char second[sizeof(CommandInfo)];
+        ~PairStore() { FUN_00D167E0(this); }
+    } pair;
     {
         CommandInfo blank;
         pair.first = id;
-        new (&pair.second) CommandInfo(blank);
+        new (pair.second) CommandInfo(blank);
     }
     void* nodeOut = 0;
-    mCommandInfoMap.Insert(&nodeOut, &pair, 0);
+    mCommandInfoMap.Insert(&nodeOut, (CommandInfoPair*)&pair, 0);
     CmdInfoNode* node = (CmdInfoNode*)nodeOut;
     node->mnID = id;
     node->msName = name;
