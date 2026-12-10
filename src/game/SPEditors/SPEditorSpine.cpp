@@ -762,6 +762,8 @@ class cSpine76 {
   __declspec(noinline) void FUN_005d1d40();          // 005d1d40
   void FUN_005d1f30();                               // 005d1f30 (ReconstructChain)
   void DisableBody();                                // 005d14a0
+  cSpine76* Construct();                             // 005d0ea0 (the constructor)
+  void LoadStaticTuning();                           // 005cf830
   bool UpdateBlockCoordinates();                     // 005d1640
   struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 005cf110
   void EnableBody();                                 // 005d1530
@@ -2168,9 +2170,179 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 }
 }  // namespace SP
 
+namespace SP {
+extern float g_1485720;   // 0x01485720
+extern float g_1485378;   // 0x01485378
+extern float g_15180c0;   // 0x015180c0
+extern float g_15180d0;   // 0x015180d0 vertebra half width
+extern float g_15ba104;   // 0x015ba104
+extern float g_13f893c;   // 0x013f893c
+extern void* g_15180ac;   // 0x015180ac
+extern char g_13f1ab0[];  // 0x013f1ab0 cILayer vtable
+extern char g_13f89a4[];  // 0x013f89a4
+class cHavokMemory {
+ public:
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void* Allocate(int size, int type);   // +0x10
+};
+extern cHavokMemory* g_16e4178;   // 0x016e4178 hkMemory::s_instance
+struct __declspec(align(16)) hkWorldCinfoSpine {
+  hkWorldCinfoSpine();                  // 0x010880e0
+  void setBroadPhaseWorldSize(float);   // 0x010881d0
+  char data[0xa0];
+};
+struct __declspec(align(16)) hkRigidBodyCinfoSpine {
+  hkRigidBodyCinfoSpine();              // 0x01087ed0
+  char data[0xb4];
+};
+struct hkReferencedSpine {
+  virtual void Delete(int flags);
+  unsigned short mMemSize;     // +4
+  unsigned short mRefCount;    // +6
+  void Release()
+  {
+    if (mMemSize != 0 && --mRefCount == 0)
+      Delete(1);
+  }
+};
+struct hkWorldSpine : hkReferencedSpine {
+  hkWorldSpine(void* cinfo, int size);                        // 0x010840e0
+  void setCollisionFilter(void* filter, int a, int b, int c); // 0x01086f80
+  void* addEntity(void* body, int activation);                // 0x01082ee0
+};
+struct hkBoxShapeSpine : hkReferencedSpine {
+  hkBoxShapeSpine(const float* halfExtents, float radius);    // 0x010c05d0
+};
+struct hkRigidBodySpine : hkReferencedSpine {
+  hkRigidBodySpine(const void* cinfo);                        // 0x010878b0
+};
+struct SPSpineCollisionFilter : hkReferencedSpine {
+  SPSpineCollisionFilter();                                   // 0x005effe0
+  void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
+  void enableCollisionsBetween(int a, int b);                 // 0x005eff70
+};
+void FUN_010c25a0(void* agentRegistry);   // 0x010c25a0 (cdecl)
+void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
+
 // @ 0x005d0ea0
-void FUN_005d0ea0(int)
-{}
+cSpine76* cSpine76::Construct()
+{
+  char* base = (char*)this;
+  *(int*)(base + 0x04) = 0;
+  *(char**)(base + 0x08) = g_13f1ab0;
+  *(float*)(base + 0x40) = g_1485720;
+  *(float*)(base + 0x44) = g_1485720;
+  *(float*)(base + 0xc8) = 0.0f;
+  float halfWidth = g_15180d0;
+  *(char**)(base) = vtbl_13f89d4;
+  *(char**)(base + 0x08) = vtbl_13f89c4;
+  *(int*)(base + 0x14) = 0;
+  *(int*)(base + 0x1c) = 0;
+  *(char*)(base + 0x30) = 0;
+  *(int*)(base + 0x38) = 0;
+  *(int*)(base + 0x3c) = 0;
+  *(char*)(base + 0xc5) = 0;
+  *(int*)(base + 0xd4) = 0;
+  *(int*)(base + 0xd8) = 0;
+  *(int*)(base + 0xdc) = 0;
+  *(int*)(base + 0xd8) = 0;
+  *(char*)(base + 0xdc) = 0;
+  *(int*)(base + 0xe0) = 0;
+  *(char**)(base + 0xd0) = base + 0xd0;
+  *(char**)(base + 0xd4) = base + 0xd0;
+  *(int*)(base + 0xe8) = 0;
+  *(int*)(base + 0xec) = 0;
+  *(int*)(base + 0xf4) = 0;
+  *(int*)(base + 0xf8) = 0;
+  *(int*)(base + 0xfc) = 0;
+  *(int*)(base + 0x100) = 0;
+  *(int*)(base + 0x104) = 0;
+  *(int*)(base + 0x108) = 0;
+  *(int*)(base + 0x10c) = 0;
+  *(int*)(base + 0x110) = 0;
+  *(float*)(base + 0x11c) = halfWidth;
+  *(int*)(base + 0x120) = 0;
+  *(int*)(base + 0x124) = 0;
+  *(float*)(base + 0x0c) = g_015ba0d0;
+  *(float*)(base + 0x10) = g_015ba0d4;
+
+  LoadStaticTuning();
+
+  hkWorldCinfoSpine worldInfo;
+  float broadPhaseSize = g_15180c0;
+  *(float*)(worldInfo.data + 0x10) = 0.0f;
+  *(float*)(worldInfo.data + 0x14) = 0.0f;
+  *(float*)(worldInfo.data + 0x18) = 0.0f;
+  *(float*)(worldInfo.data + 0x1c) = 0.0f;
+  worldInfo.setBroadPhaseWorldSize(broadPhaseSize);
+  *(float*)(worldInfo.data + 0x6c) = *(float*)(base + 0x58);
+  *(char*)(worldInfo.data + 0x95) = *(char*)(base + 0x54);
+  *(float*)(worldInfo.data + 0x70) = *(float*)(base + 0x5c);
+  *(int*)(worldInfo.data + 0x74) = *(int*)(base + 0x50);
+  *(char*)(worldInfo.data + 0x68) = 2;
+  *(float*)(worldInfo.data + 0x50) = g_13f893c;
+
+  void* worldMemory = g_16e4178->Allocate(0x2f0, 0x2c);
+  ((hkReferencedSpine*)worldMemory)->mMemSize = 0x2f0;
+  hkWorldSpine* world = new (worldMemory) hkWorldSpine(&worldInfo, 0x765c);
+  *(hkWorldSpine**)(base + 0x14) = world;
+  FUN_010c25a0(*(void**)((char*)world + 0x80));
+
+  void* filterMemory = g_16e4178->Allocate(0x9c, 0x24);
+  ((hkReferencedSpine*)filterMemory)->mMemSize = 0x9c;
+  SPSpineCollisionFilter* filter = new (filterMemory) SPSpineCollisionFilter();
+  world->setCollisionFilter(filter, 1, 0, 1);
+  *(int*)((char*)filter + 0x18) += 1;
+  *(int*)(base + 0x34) = *(int*)((char*)filter + 0x18);
+  filter->disableCollisionsUsingBitfield(-2, -2);
+  filter->enableCollisionsBetween(1, 2);
+  filter->Release();
+
+  void* wrapper = FUN_006abeb0(8);
+  if (wrapper) {
+    *(char**)wrapper = g_13f89a4;
+    *(int*)((char*)wrapper + 4) = 0;
+  } else
+    wrapper = 0;
+  *(void**)(base + 0x18) = wrapper;
+
+  hkRigidBodyCinfoSpine bodyInfo;
+  float extent = g_15180c0 * g_13f893c;
+  float extentW = g_15180c0 * g_1485378;
+  float halfExtents[4];
+  halfExtents[0] = extent;
+  halfExtents[1] = extent;
+  halfExtents[2] = extent;
+  halfExtents[3] = extentW;
+  void* boxMemory = g_16e4178->Allocate(0x20, 0x24);
+  ((hkReferencedSpine*)boxMemory)->mMemSize = 0x20;
+  hkBoxShapeSpine* box = new (boxMemory) hkBoxShapeSpine(halfExtents, g_15ba104);
+  *(hkBoxShapeSpine**)(bodyInfo.data + 0x04) = box;
+  *(char*)(bodyInfo.data + 0xb0) = 6;
+  *(float*)(bodyInfo.data + 0x10) = 0.0f;
+  *(float*)(bodyInfo.data + 0x14) = 0.0f;
+  *(float*)(bodyInfo.data + 0x18) = 0.0f;
+  *(float*)(bodyInfo.data + 0x1c) = 0.0f;
+  *(float*)(bodyInfo.data + 0xa0) = 0.0f;
+
+  void* bodyMemory = g_16e4178->Allocate(0xd0, 0x2a);
+  ((hkReferencedSpine*)bodyMemory)->mMemSize = 0xd0;
+  hkRigidBodySpine* body = new (bodyMemory) hkRigidBodySpine(&bodyInfo);
+  *(hkRigidBodySpine**)(base + 0x1c) = body;
+  box->Release();
+  *(int*)((char*)body + 0x38) = 3;
+  world->addEntity(body, 1);
+
+  *(int*)(base + 0x100) = 0;
+  *(int*)(base + 0xfc) = (int)0xd05c53a3;
+  *(void**)(base + 0x104) = g_15180ac;
+  return this;
+}
+}  // namespace SP
+
 
 // @ 0x005d12c0
 namespace SP {
