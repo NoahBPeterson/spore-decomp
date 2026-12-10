@@ -3,6 +3,7 @@
 //
 // Flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 #include "types.h"
+#include "sse_helpers.h"
 
 struct cIIRBufferDesc {
     uint8_t pad0[4];
@@ -133,20 +134,20 @@ static inline float ExpPoly(float m)
            ((m * 0.4786848f + -0.7211659f) * m + 1.4426899f) * m;
 }
 
-static inline float ExpCore(float value, float scale)
+static __forceinline float ExpCore(float value, float scale)
 {
     uint32_t bits = BitsFromFloat(value) & 0x7fffffffu;
     float mantissa = FloatFromBits((bits & 0x7fffffu) | 0x3f800000u) - 1.0f;
     int exponent = (int)(bits >> 23) - 0x7f;
     float biased = ((float)exponent + ExpPoly(mantissa)) * scale;
     float rounded = biased + (biased < 0.0f ? 0.99999994f : 0.0f);
-    int whole = (int)rounded;
+    int whole = SseRoundToInt(rounded);   // cvtps2pi: round to nearest
     float fraction = ((float)whole - biased) * 0.6931472f;
     float curve = (fraction * fraction) * (fraction * fraction) *
                       (((fraction * -0.0001413161f + 0.001329882f) * fraction + -0.00830136f) *
                            fraction + 0.041657347f) +
                   (((fraction * -0.1666653f + 0.4999999f) * fraction + -1.0f) * fraction + 1.0f);
-    float biasedExponent = (float)((uint32_t)(whole + 0x7f) * 0x800000u);
+    float biasedExponent = FloatFromBits((uint32_t)(whole + 0x7f) << 23);   // 2^whole built from its bits
     return curve * biasedExponent;
 }
 
@@ -156,7 +157,7 @@ void FUN_01161540(float* input, float scale, float* laneScale, uint32_t* output,
     do {
         for (int lane = 0; lane < 8; lane++) {
             float value = input[lane] * scale;
-            uint32_t result = (uint32_t)ExpCore(value, laneScale[lane]);
+            uint32_t result = BitsFromFloat(ExpCore(value, laneScale[lane]));
             if (value < 0.0f)
                 result |= 0x80000000u;
             if (value == 0.0f)

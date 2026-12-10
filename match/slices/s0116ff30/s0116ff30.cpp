@@ -1,5 +1,7 @@
 // rw::audio::core::HELPER_CMpegBase - MPEG audio (layer 2/3) helper base.
 #include "types.h"
+#include <intrin.h>
+#include <mmintrin.h>
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -73,7 +75,7 @@ struct CMpegBase {
 };
 
 float* CopyArr(void* dstBase, CMpegBase* src); // 0x0116ff30
-int  CpuHasSSE();                             // 0x01170140
+bool CpuHasSSE();                             // 0x01170140
 
 // @ 0x0116ff30
 float* CopyArr(void* dstBase, CMpegBase* src)
@@ -119,22 +121,26 @@ void CMpegBase::Seek(u8* p)
 }
 
 // @ 0x01170140
-int CpuHasSSE()
+bool CpuHasSSE()
 {
-    int family, model, ecx_out, edx_out;
-    __asm {
-        mov eax, 1
-        xor ecx, ecx
-        cpuid
-        mov family, eax
-        mov model, ebx
-        mov ecx_out, ecx
-        mov edx_out, edx
+    bool ok = true;
+    int features = 0;
+    __try {
+        int regs[4];
+        __cpuid(regs, 1);
+        features = regs[3];
+    } __except (1) {
+        ok = false;
     }
-    if ((edx_out & 0x800000) == 0)
-        return -256;
-    __asm emms;
-    return -255;
+    if (ok && (features & 0x800000) != 0) {
+        __try {
+            _mm_empty();
+        } __except (1) {
+            ok = false;
+        }
+        return ok;
+    }
+    return false;
 }
 
 // @ 0x01170210

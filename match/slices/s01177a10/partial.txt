@@ -1,4 +1,1 @@
 # va  diff-bytes  reason  (incomplete / approximate source; not counted as decompiled)
-01178710  -  1324-byte AES_set_encrypt_key: only the argument validation and the rounds [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['ret'] vs ['call', 'ret']]
-              store are written; the fully unrolled Te0..Te3/rcon key schedule is omitted
-              the line-buffer copy loop not reconstructed)
