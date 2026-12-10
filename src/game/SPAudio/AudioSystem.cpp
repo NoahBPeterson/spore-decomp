@@ -7844,7 +7844,7 @@ bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, 
             nv->f0c = (char*)nv + 0x20;
             nv->f08 = (char*)nv + 0x20;
             nv->f18 = (char*)nv + 0x20;
-            nv->f10 = (char*)nv + 0x98;
+            nv->f10 = (char*)nv->f18 + 0x78;
             nv->f98 = 0;
             nv->f9c = nv->f0c;
             *(void**)nv = (void*)g_voiceVT;            ++nv->rc;

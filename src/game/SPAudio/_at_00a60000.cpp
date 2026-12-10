@@ -268,7 +268,7 @@ struct EapdMapBase {
     bool  HasKeyEvent(uint32_t key);                             // 0x00a63680
     bool  HasKeyField(uint32_t key, int arg);                    // 0x00a636b0
     void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
-    void* FindOrInsert18(void** out, uint32_t* key);             // 0x00a63a50
+    void* FindOrInsert18(void** out, uint32_t* key, void* unusedArg);   // 0x00a63a50 (retail pops 3 dwords; the third is never read)
     void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
     bool  FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev,
                           uint32_t* out1, uint32_t* out2); // 0x00a63900
@@ -1571,7 +1571,7 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
 
 // @ 0x00a63a50
 namespace EA { namespace Audio { namespace Eapd {
-void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key)
+void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key, void* unusedArg)
 {
     char* head = (char*)this + 4;
     char* parent = head;
