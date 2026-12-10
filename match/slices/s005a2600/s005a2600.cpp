@@ -3,6 +3,7 @@
 // Module flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13eb384[];
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
@@ -40,6 +41,11 @@ extern float g_015e6a6c[];     // 0x015e6a6c  fixed reference point handed to th
 extern float g_015e6c58;       // 0x015e6c58  default pitch limit (runtime .data)
 extern float g_015e6c30;       // 0x015e6c30  default pitch limit (runtime .data)
 extern float g_015d1168;       // 0x015d1168  default property float
+extern float g_01473c70;       // 0x01473c70  10.0f  (default zoom)
+extern float g_013f69a4;       // 0x013f69a4  5.0f
+extern float g_013f69a8;       // 0x013f69a8  25.0f
+extern float g_013eb1bc;       // 0x013eb1bc  -1.0f  (g_zero in symbols/)
+extern float g_013f6964;       // 0x013f6964  57.29578f
 void __fastcall FUN_007c4180(void* viewer, int dummy, void* out, void* src);  // 0x007c4180 thiscall, ret 8
 void __fastcall FUN_007c4010(void* viewer, int dummy, unsigned* out);         // 0x007c4010 thiscall, ret 4
 float* __fastcall Property_GetFloat(void* prop);                              // 0x0041ea70 thiscall, ret 0
@@ -211,27 +217,28 @@ struct cTransform {
 // @ 0x005a2d90
 void cTransform::PreRotateX(float angle)
 {
-    float f1 = mRotation[4];
-    float f2 = mRotation[5];
-    float f3 = mRotation[3];
-    float f4 = mRotation[6];
-    float f5 = mRotation[7];
-    float f6 = mRotation[8];
+    // rows A = (r3,r4,r5) and B = (r6,r7,r8) of the rotation turn about X: A' = c*A + s*B, B' = c*B - s*A
+    float a1 = mRotation[4];
+    float a2 = mRotation[5];
+    float a0 = mRotation[3];
+    float b0 = mRotation[6];
+    float b1 = mRotation[7];
+    float b2 = mRotation[8];
     float s = (float)sinf(angle);
     float c = (float)cosf(angle);
-    mRotation[3] = f3 * c + f4 * s;
-    mRotation[4] = f5 * c + f1 * s;
-    mRotation[5] = f6 * c + f2 * s;
+    mRotation[3] = a0 * c + b0 * s;
+    mRotation[4] = a1 * c + b1 * s;
+    mRotation[5] = a2 * c + b2 * s;
     s = -s;
     mFlags |= 2;
     mModificationCount++;
-    mRotation[6] = f3 * s + f4 * c;
+    mRotation[6] = a0 * s + b0 * c;
     {
         // The original stages the last two stores through integer registers (it ends with
         // zAxis[1]'s bits in eax and zAxis[2]'s in edx, which its LTCG callers observe).
         union FI { float f; int i; } u1, u2;
-        u1.f = f5 * s + f1 * c;
-        u2.f = f6 * s + f2 * c;
+        u1.f = a1 * s + b1 * c;
+        u2.f = a2 * s + b2 * c;
         *(int*)((char*)this + 0x30) = u1.i;
         *(int*)((char*)this + 0x34) = u2.i;
     }
@@ -352,29 +359,29 @@ void cTerrainUI::UpdateTransform(EA::Swarm::cTransform* t)
 // @ 0x005a3220
 cTerrainUI::cTerrainUI(cPropertyList* config)
 {
-    *(void**)((char*)this + 4) = (void*)0x13eb384;
-    *(void**)((char*)this + 8) = (void*)0x13ef094;
+    *(void**)((char*)this + 4) = (void*)g_13eb384;
+    *(void**)((char*)this + 8) = (void*)g_13ef094;
     *(void**)((char*)this + 0xc) = (void*)0;
-    *(void**)((char*)this + 0) = (void*)0x13f69c8;
-    *(void**)((char*)this + 4) = (void*)0x13f69b8;
-    *(void**)((char*)this + 8) = (void*)0x13f69b4;
+    *(void**)((char*)this + 0) = (void*)g_13f69c8;
+    *(void**)((char*)this + 4) = (void*)g_13f69b8;
+    *(void**)((char*)this + 8) = (void*)g_13f69b4;
     *(cPropertyList**)((char*)this + 0x10) = config;
     if (config)
         ((void(__thiscall*)(void*))(*(void***)config)[0 / 4])(config);
     float zero = 0.0f;
-    float one = 1.0f;
+    float one = g_01485720;
     float c;
-    c = 10.0f;
+    c = g_01473c70;
     *(float*)((char*)this + 0x38) = c;
-    c = 5.0f;
+    c = g_013f69a4;
     *(float*)((char*)this + 0x58) = c;
-    c = 25.0f;
+    c = g_013f69a8;
     *(float*)((char*)this + 0x5c) = c;
     c = g_015e6c58;
     *(float*)((char*)this + 0x60) = c;
     c = g_015e6c30;
     *(float*)((char*)this + 0x64) = c;
-    c = -1.0f;
+    c = g_013eb1bc;
     *(float*)((char*)this + 0x68) = c;
     *(float*)((char*)this + 0x6c) = c;
     c = one;
@@ -397,7 +404,7 @@ cTerrainUI::cTerrainUI(cPropertyList* config)
     *(float*)((char*)this + 0x4c) = c;
     *(float*)((char*)this + 0x50) = c;
     *(float*)((char*)this + 0x54) = c;
-    c = 57.29578f;
+    c = g_013f6964;
     *(float*)((char*)this + 0x70) = c;
     *(float*)((char*)this + 0x74) = g_015e6a6c[0];
     *(float*)((char*)this + 0x78) = g_015e6a6c[1];

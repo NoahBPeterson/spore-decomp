@@ -212,7 +212,7 @@ cColor32* cColor32::Set(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
 // One channel's contribution to the mask: a bit selected by its three bytes.
 static __inline uint8_t ChannelBit(const cColor32* pChan)
 {
-    return (uint8_t)(1 << (pChan->mB | (pChan->mG << 1) | (pChan->mR << 2)));
+    return (uint8_t)(1 << (uint8_t)(pChan->mB | (pChan->mG << 1) | (pChan->mR << 2)));
 }
 
 // @ 0x0053e1d0
