@@ -288,6 +288,7 @@ class cSPPlayModeUI : public EA::UTFWin::IWinProc /* +0x0 */, public EA::RefCoun
   void SetUIGroupVisible(unsigned int, bool);                            // 0x00635760
   void SetEditorUIGroupVisible(unsigned int, bool);                      // 0x00635790
   void ToggleUIGroup(unsigned int, bool);                                // 0x006357c0
+  void SetCheckButtonSelected(unsigned int, bool);                       // 0x00635810
   bool IsCheckButtonSelected(unsigned int);                              // 0x00635850
   bool IsUIGroupEnabled(unsigned int);                                   // 0x00635890
   bool Init(SP::cAppModeEditorBase *, SP::cSPPlayMode *);                // 0x006358c0

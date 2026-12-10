@@ -5,6 +5,11 @@
         "decl": "void AttachWinProc()",
         "va": "00634b10",
         "evidence": "retail 0x00634b10 (byte-exact, SPEditors/SPPlayModeUI.cpp) finds the layout windows 0x5b5ef50 and 0x5650568 and calls IWindow::AddProc (vtable +0x104) with this; the dev PDB has no method of that name (dev inlined it into Init)"
+      },
+      {
+        "decl": "void SetCheckButtonSelected(unsigned int, bool)",
+        "va": "00635810",
+        "evidence": "retail 0x00635810 (byte-exact, SPEditors/SPPlayModeUI.cpp) finds the play-mode window and calls vtable +0x28 (SetFlag-style state setter, flag 4) on its 0x8ed27e7a interface, the counterpart of IsCheckButtonSelected 0x00635850; the dev PDB lists only an unaddressed SetCheckButton(unsigned int, bool), so the retail name is invented"
       }
     ]
   }

@@ -1427,9 +1427,9 @@ void SP::cSPPlayModeUI_s0063_54c0::SetEnableRecordMovieButton(bool b)
 }
 
 // @ 0x00635760
-void SP::cSPPlayModeUI_s0063_54c0::SetUIGroupVisible(uint32_t id, bool b)
+void SP::cSPPlayModeUI::SetUIGroupVisible(unsigned int id, bool b)
 {
-    IWindow* w = FindPlayModeUIWindow(id);
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w) w->SetFlag(1, b);
 }
 
@@ -1442,9 +1442,9 @@ void SP::cSPPlayModeUI_s0063_54c0::SetEditorUIGroupVisible(uint32_t id, bool b)
 }
 
 // @ 0x006357c0
-void SP::cSPPlayModeUI_s0063_54c0::ToggleUIGroup(uint32_t id, bool b)
+void SP::cSPPlayModeUI::ToggleUIGroup(unsigned int id, bool b)
 {
-    IWindow* w = FindPlayModeUIWindow(id);
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w) {
         if (!(w->GetFlags() & 2) && !b)
             w->SetFlag(2, true);
@@ -1454,18 +1454,18 @@ void SP::cSPPlayModeUI_s0063_54c0::ToggleUIGroup(uint32_t id, bool b)
 }
 
 // @ 0x00635810
-void SP::cSPPlayModeUI_s0063_54c0::SetCheckButtonSelected(uint32_t id, bool b)
+void SP::cSPPlayModeUI::SetCheckButtonSelected(unsigned int id, bool b)
 {
-    IWindow* w = FindPlayModeUIWindow(id);
-    IButton* btn = w ? (IButton*)w->Cast(0x8ed27e7a) : 0;
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
+    IButton* btn = w ? static_cast<IButton*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a))) : 0;
     btn->SetStateFlag(4, b);
 }
 
 // @ 0x00635850
-bool SP::cSPPlayModeUI_s0063_54c0::IsCheckButtonSelected(uint32_t id)
+bool SP::cSPPlayModeUI::IsCheckButtonSelected(unsigned int id)
 {
-    IWindow* w = FindPlayModeUIWindow(id);
-    IButton* btn = w ? (IButton*)w->Cast(0x8ed27e7a) : 0;
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
+    IButton* btn = w ? static_cast<IButton*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a))) : 0;
     uint8_t f = btn->GetButtonStateFlags();
     f >>= 2;
     f &= 1;
@@ -1473,9 +1473,9 @@ bool SP::cSPPlayModeUI_s0063_54c0::IsCheckButtonSelected(uint32_t id)
 }
 
 // @ 0x00635890
-bool SP::cSPPlayModeUI_s0063_54c0::IsUIGroupEnabled(uint32_t id)
+bool SP::cSPPlayModeUI::IsUIGroupEnabled(unsigned int id)
 {
-    IWindow* w = FindPlayModeUIWindow(id);
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w && (w->GetFlags() & 2))
         return true;
     return false;
