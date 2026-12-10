@@ -82,7 +82,6 @@ struct FieldReport;
 struct VarListSerializer : SP::cVarListSerializer {
   VarListSerializer(const void* object, SP::cDataSerializerGeneric* list, unsigned int signature)
       : SP::cVarListSerializer(object, list, signature) {}
-  int Execute(FieldReport* report);                                           // 0x00695770
   int GetFields(FieldVec& out);                                               // 0x00695960
 };
 
@@ -1378,7 +1377,7 @@ void Vec60b::DoInsertValue(SerializerFieldRecord* position, const SerializerFiel
 }
 
 // @ 0x00695770
-int VarListSerializer::Execute(FieldReport* report)
+int SP::cVarListSerializer::Execute(FieldReport* report)
 {
   if (g_bTextFlag)
     report->mTexts.Reserve(mSerializableVarCount);
@@ -1434,7 +1433,7 @@ bool ProfileParent::AddChild(unsigned obj, const void* desc, const wchar_t* name
   HashIter it = gNodeTable.find(obj);
   if (it == gNodeTable.end()) {
     ProfileNode* node = GetOrCreate(obj, name);
-    VarListSerializer local((void*)obj, (SP::cDataSerializerGeneric*)desc, 0x1a80d26);
+    SP::cVarListSerializer local((void*)obj, (SP::cDataSerializerGeneric*)desc, 0x1a80d26);
     return local.Execute((FieldReport*)node) != 0;
   }
   HashPair* entry = (HashPair*)it.mpNode;

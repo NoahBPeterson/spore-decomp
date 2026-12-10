@@ -8,6 +8,7 @@
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
 
+struct FieldReport;
 namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; struct cDataSerializerGeneric; struct cField; }
 
 namespace SP {
@@ -25,6 +26,7 @@ class cVarListSerializer {
   cVarListSerializer(void const *, SP::cDataSerializerGeneric *, unsigned int); // 0x00692f90
   bool Serialize(SP::cIObjectDatabaseIStream &);                         // 0x00693e10
   int GetFields(eastl::vector<SP::cField, eastl::sp_vector_allocator> &); // 0x00695960
+  int Execute(::FieldReport *);
   void apply_default_values();                                           // 0x00692c50
   bool WasVariableSerialized(unsigned int);                              // dev only
 
