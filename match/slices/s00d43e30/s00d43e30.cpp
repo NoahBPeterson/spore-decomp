@@ -262,11 +262,11 @@ public:
     void DestroyGameData(cGameData* d);                             // 0x00b225d0
 };
 
-class cPlanetRecordHolder { public: void* GetRecord(int a, int b); };   // 0x00c713e0
+class cPlanetRecordHolder { public: void* GetRecord(); };   // 0x00c713e0 (the caller's pushes of 1, 1 are SetPlanet's arguments)
 class cPlanetModel
 {
 public:
-    void SetPlanet(void* record);                                   // 0x00b8d8a0
+    void SetPlanet(void* record, int a, int b);                      // 0x00b8d8a0 (ret 12)
     void sInitMinimap(IHandlerRC* handler, int a, int b);           // 0x00b8c330
     bool DirectionToSurfacePosition(Vector3* out, const Vector3* dir); // 0x00b815a0
 };
@@ -496,14 +496,14 @@ public:
 struct cTransitionMessage
 {
     uint32_t data[8];
-    cTransitionMessage* Init(void* nest, int a);   // 0x00ad7a30
+    cTransitionMessage* Init(void* nest);          // 0x00ad7a30 (ret 4)
     void Destroy();                                // 0x00ad7ad0
 };
 class cUIEventManager
 {
 public:
     void SetState(int a);                                        // 0x00adf390
-    void Send(uint32_t id, cTransitionMessage* msg);             // 0x00ae09b0
+    void Send(uint32_t id, cTransitionMessage* msg, int c);      // 0x00ae09b0 (ret 12)
     void StartTransition(const char* name, int a, int b, int c, int d, int e);   // 0x00ae0930
     bool IsTransitionDone();                                     // 0x00ac80f0
 };
@@ -779,7 +779,7 @@ void SP::cCreatureModeStrategy::ContinueLoading(IHandlerRC* handler)
                     if (pm->GetPropertyList(universe->GetPropertyList(), 0xe38475d9, markerList.AsPPTypeParam()))
                         GetPropertyAsUint32((cPropertyList*)markerList.mpObject, 0x64c82c8c, &markerID);
 
-                    PlanetModel()->SetPlanet(planet->GetRecord(1, 1));
+                    PlanetModel()->SetPlanet(planet->GetRecord(), 1, 1);
 
                     if (markerID != 0)
                     {
@@ -1282,8 +1282,8 @@ void SP::cCreatureModeStrategy::ContinueLoading(IHandlerRC* handler)
         UIEventManager()->SetState(1);
         char* nest = avatar->GetHerd()->mpNest;
         cTransitionMessage msg;
-        cTransitionMessage* m = msg.Init(nest ? nest + 0x34 : 0, 0);
-        UIEventManager()->Send(0x6049a108, m);
+        cTransitionMessage* m = msg.Init(nest ? nest + 0x34 : 0);
+        UIEventManager()->Send(0x6049a108, m, 0);
         msg.Destroy();
         UIEventManager()->StartTransition("CLG2CRG", 1, 0, 0, 0, 0);
         break;

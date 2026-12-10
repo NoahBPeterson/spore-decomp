@@ -35,8 +35,8 @@ struct COps {
     // misc
     void  FUN_00bc98f0(u32, u32);         // 0x00bc98f0 behavior_stimuli::ClearAll
     void  FUN_00bec2d0(const void*, u32); // 0x00bec2d0 RequestPosition
-    void* FUN_00b81780();                 // 0x00b81780 MakeRandomWorldPosition
-    void  FUN_00b815a0(const void*);      // 0x00b815a0 DirectionToSurfacePosition
+    void* FUN_00b81780(f32* out, const f32* center, f32 r0, f32 r1);   // 0x00b81780 MakeRandomWorldPosition (ret 16)
+    void* FUN_00b815a0(f32* out, const f32* dir);   // 0x00b815a0 DirectionToSurfacePosition (ret 8)
     u32   FUN_00a68fb0(u32);              // 0x00a68fb0 RandomUint32Uniform
     f32   FUN_009360d0();                 // 0x009360d0 RandomDoubleUniform
 };
@@ -124,7 +124,7 @@ extern f32 g169f20c, g169f210, g169f214;
 
 extern "C" float __cdecl sqrtf(float);
 extern "C" double __cdecl sqrt(double);
-void* __stdcall FUN_00b3d350(void*, void*, f32, f32);   // 0x00b3d350 PlanetModel
+void* __cdecl FUN_00b3d350();   // 0x00b3d350 PlanetModel (returns the global model)
 f32* __cdecl FUN_00449c20(f32*, const f32*);            // 0x00449c20 normalized_safe
 
 // @ 0x00d93230
@@ -180,8 +180,8 @@ u8 __cdecl FUN_00d932e0(cObj* a1, void* a2, void* a3, void* a4, void* a5, u32* a
     MOPS(city)->FUN_00bec2d0(pos, v5);
 
     f32 dir[3];
-    void* planet = FUN_00b3d350(dir, pos, 0.0f, 4.0f);
-    f32* rp = (f32*)MOPS(planet)->FUN_00b81780();
+    void* planet = FUN_00b3d350();
+    f32* rp = (f32*)MOPS(planet)->FUN_00b81780(dir, pos, 0.0f, 4.0f);
     pos[0] = rp[0];
     pos[1] = rp[1];
     pos[2] = rp[2];
@@ -412,8 +412,8 @@ u8 __cdecl FUN_00d93880(cObj* a1, f32 a2)
         f32 tz = (ez * inv) * g13f8698 + pz;
         f32 out[3];
         f32* rp = FUN_00449c20(out, &tx);
-        void* planet = FUN_00b3d350(out, rp, 0.0f, 4.0f);
-        MOPS(planet)->FUN_00b815a0(out);
+        void* planet = FUN_00b3d350();
+        MOPS(planet)->FUN_00b815a0(out, &tx);
         f32* lim = &sub->mA20;
         if (*lim < g13eecd8) {
             MOPS(a1)->FUN_00c1c1d0(2, &lx, 1.0f, g1470f1c);

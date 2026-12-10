@@ -245,7 +245,7 @@ public:
 
 cCommHost* FUN_00b3d490(int32_t nID);                           // 0x00b3d490
 
-int32_t FUN_00dee890(void* pKey);                               // 0x00dee890
+int32_t __stdcall FUN_00dee890(void* pKey);                     // 0x00dee890 (ret 4)
 void FUN_00804ed0(float* pA, float* pB);                        // 0x00804ed0
 void __stdcall FUN_00dee9a0(float fA, float fB);                // 0x00dee9a0
 void FUN_00de3d40(Key* pOut, KeyVec* pKeys, Key* pBaseKey);     // 0x00de3d40

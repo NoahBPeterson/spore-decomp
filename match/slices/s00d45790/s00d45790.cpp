@@ -203,10 +203,10 @@ cGameState* FUN_00b3d4d0();
 class cLoadGate { public: bool IsReady(); };               // 0x00e36e00
 cLoadGate* FUN_00b3d410();
 
-class cMinimap { public: void SetRegion(int region); };   // 0x00acc700
+class cMinimap { public: void SetRegion(int region, float x, float y); };   // 0x00acc700 (ret 12)
 cMinimap* FUN_00b3d480();
 
-class cAvatarMarker { public: void SetPosition(const Vector3* pos, float radius); };   // 0x00b76d20
+class cAvatarMarker { public: void SetPosition(const Vector3* pos, float radius, int a, int b, int c); };   // 0x00b76d20 (ret 20)
 cAvatarMarker* FUN_00b3d3c0();
 
 Vector2 FUN_00ac8f00(cPropertyList* list, uint32_t key, Vector2 def);   // property vector2 lookup
@@ -256,7 +256,7 @@ struct Matrix3 { Vector3 r[3]; __forceinline Vector3 Row(int i) const { return r
 extern Vector3 g_SunColor;             // 0x0169e298
 extern Matrix3 g_SunOrientation;       // 0x0169e3c0
 
-struct PlanetTransform { uint32_t d[5]; void Finalize(); };   // 0x00fb8db0
+struct PlanetTransform { uint32_t d[5]; void Finalize(PlanetTransform* pOut); };   // 0x00fb8db0 (ret 4)
 class cPlanetCamera
 {
 public:
@@ -492,7 +492,7 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
         int state = FUN_00b3d4d0()->mState;
         if (state == 1 || state == 2) {
             Vector2 pos = FUN_00ac8f00(mpCreaturePropList, 0x509beb7, Vector2(100.0f, 150.0f));
-            FUN_00b3d480()->SetRegion(avatar->mStats.GetTerrainRegion(pos.x, pos.y));
+            FUN_00b3d480()->SetRegion(avatar->mStats.GetTerrainRegion(pos.x, pos.y), pos.x, pos.y);
         }
 
         if (mEnterEditorSafetyTimer.IsRunning() && mEnterEditorSafetyTimer.GetElapsedTime() > 1) {
@@ -629,7 +629,7 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
             center.y = (box.max.y + box.min.y) * 0.5f;
             center.z = (box.max.z + box.min.z) * 0.5f;
             float radius = avatar->mStats.GetRadius(7, 1, 0);
-            FUN_00b3d3c0()->SetPosition(&center, radius);
+            FUN_00b3d3c0()->SetPosition(&center, radius, 7, 1, 0);
         }
     }
 
@@ -669,7 +669,7 @@ void cCreatureModeStrategy::HandleSimulationUpdate(float gameDelta, float realDe
             camera->SetSunColor(&params.mColor);
         }
         PlanetTransform xf = PlanetModel()->mpCamera->GetTransform();
-        xf.Finalize();
+        xf.Finalize(&xf);
         camera->SetPlanetTransform(&xf);
         camera->Commit();
     }
