@@ -84,7 +84,7 @@ void* EAAllocate(uint32_t size, const char* name, int a, int b,
 void  operator delete(void* p);                                // 0x00f47380
 inline void  operator delete(void*, void*) {}
 struct ResizableVec { void __thiscall resize(int n); };                 // 0xa6f010
-void  FUN_00a6a2f0(void* dst, const void* src);
+void  __fastcall FUN_00a6a2f0(void* dst, int unused, const void* src);   // 0x00a6a2f0 (copy ctor: dst in ecx)
 void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
 void  FUN_00a6eab0(void* a, void* b, void* c);
 void* FUN_00a6e9a0(void* a, void* b, void* c);
@@ -386,11 +386,11 @@ struct VecAssigner {
 extern Elem* __cdecl UninitCopy(Elem* first, Elem* last, Elem* dst);        // 0x00a87380
 extern void  __cdecl DestroyRange3(Elem* first, Elem* last, Elem* mem);     // 0x00a87240
 extern Elem* __cdecl FillElems(Elem* dst, unsigned count, const Elem* v);   // 0x00a87440
-extern Elem* __cdecl CopyCtorElem(Elem* dst, const Elem* src);              // 0x00a87280
+extern Elem* __fastcall CopyCtorElem(Elem* dst, int unused, const Elem* src); // 0x00a87280
 extern Elem* __cdecl CopyRange3(Elem* first, Elem* last, Elem* dst);        // 0x00a87470
 extern void  __cdecl CopyBack3(Elem* first, Elem* last, Elem* dst);         // 0x00a874b0
 extern void  __cdecl DestroyLocal3(Elem* first, Elem* last, const Elem* v); // 0x00a87810
-extern Elem* __cdecl AllocCopyRange(unsigned count, Elem* first, Elem* last); // 0x00a878c0
+extern Elem* __stdcall AllocCopyRange(unsigned count, Elem* first, Elem* last); // 0x00a878c0
 // ---- items of slice s00a86b30 end
 
 // ---- items of slice s00a85c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -936,7 +936,7 @@ void ResizeDescRecs(void* self, u32 n, const void* val, void* out)
         return;
     }
     if (n != 0) {
-        FUN_00a6a2f0(out, val);
+        FUN_00a6a2f0(out, 0, val);
         char* end = *(char**)(v + 4);
         u32 have = (u32)((end - (char*)val) / 0x84);
         char* inserted;
@@ -1915,7 +1915,7 @@ void __thiscall SimVector58::Insert(Elem* pos, unsigned count, const Elem* value
     if (count == 0)
         return;
     Elem tmp;
-    CopyCtorElem(&tmp, value);
+    CopyCtorElem(&tmp, 0, value);
     Elem* oldEnd = mpEnd;
     unsigned after = (unsigned)(((char*)oldEnd - (char*)pos) / 0x58);
     if (count < after) {
