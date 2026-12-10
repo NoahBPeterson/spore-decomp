@@ -141,11 +141,26 @@ struct U16Vec {
   void AddZero();
   __declspec(noalias) void InsertAt(void* pos, const void* value);  // @ 0x82c970 (thiscall)
 };
-struct RBTree {
-  char pad0[0x14];
-  int mCount;   // +0x14
-  void Insert(void* node, void* parent, void* where, int flag);
+struct RBNodeBase {
+  RBNodeBase* mpNodeRight;     // +0x00
+  RBNodeBase* mpNodeLeft;      // +0x04
+  RBNodeBase* mpNodeParent;    // +0x08
+  uint32_t mColor;             // +0x0c
 };
+struct RBNodeU32 : RBNodeBase {
+  uint32_t mValue;             // +0x10
+};
+struct RBTree {
+  char mCompare;               // +0x00
+  char pad1[3];
+  RBNodeBase mAnchor;          // +0x04
+  int mCount;                  // +0x14
+  RBNodeU32** Insert(RBNodeU32** out, RBNodeBase* parent, const uint32_t* value, bool bForceToLeft);   // 0x0082c000
+};
+extern "C" char sSerAllocFile[];                                            // 0x013ebb38
+extern "C" char sSerAllocTag[];                                             // 0x013f6b3c
+void* __cdecl SerGameAlloc(unsigned size, const char* tag, int a, int b, const char* file, int line);  // 0x00f473a0
+void __cdecl SerRBTreeInsert(RBNodeBase* node, RBNodeBase* parent, RBNodeBase* anchor, int side);          // 0x009216a0
 extern "C" char DATA_13ef094[];  // 0x013ef094
 extern "C" char DATA_141a380[];  // 0x0141a380
 extern "C" char DATA_141a37c[];  // 0x0141a37c
@@ -585,9 +600,18 @@ U16Vec* U16Vec::Setup(unsigned n, const void*)
 }
 
 // @ 0x0082c000
-void RBTree::Insert(void* node, void* parent, void* where, int flag)
+RBNodeU32** RBTree::Insert(RBNodeU32** out, RBNodeBase* parent, const uint32_t* value, bool bForceToLeft)
 {
-  (void)node; (void)parent; (void)where; (void)flag;
+  int side = 0;
+  if (bForceToLeft == 0 && parent != &mAnchor && *value >= static_cast<RBNodeU32*>(parent)->mValue)
+    side = 1;
+  RBNodeU32* node = static_cast<RBNodeU32*>(SerGameAlloc(0x14, sSerAllocTag, 0, 0, sSerAllocFile, 0xd1));
+  if (&node->mValue)
+    node->mValue = *value;
+  SerRBTreeInsert(node, parent, &mAnchor, side);
+  ++mCount;
+  *out = node;
+  return out;
 }
 
 // @ 0x0082c190
@@ -617,14 +641,83 @@ void SerializeHelperWrite2()
 {
 }
 
+// Teardown helpers: each receives the helper object in ecx and ends by releasing the owner at +0.
+struct SerHelperOwner {
+  virtual void v0(); virtual void v1();
+  virtual void Release();            // slot 2 (+0x08)
+};
+extern "C" char sSerHelperVtbl[];                                           // 0x014613b8
+struct SerTexMgrField { char mBytes[0x14]; void Dtor(); };                  // 0x00833a80
+struct SerStackAllocField { char mBytes[0x24]; void Reset(); };             // 0x00928dc0
+struct SerCStringField { char mBytes[0x14]; void Dtor(); };                 // 0x006b5240
+struct SerVec2bField { char mBytes[0x220]; void Free(); };                  // 0x008e2b20
+struct SerNukeTree {
+  char mCompare; char pad[0x0b];
+  void* mpRoot;                      // +0x0c
+  void DoNukeSubtree(void* node);                                           // 0x009a9600
+};
+
+struct SerHelperA {
+  SerHelperOwner* mpOwner;           // +0x000
+  char pad04[4];
+  SerVec2bField mVec;                // +0x008
+  SerCStringField mString;           // +0x228
+  void* mpVtbl;                      // +0x23c
+  SerStackAllocField mAlloc;         // +0x240
+  SerTexMgrField mTexMgr;            // +0x264
+};
+
 // @ 0x0082c550
-void SerializeHelperNuke()
+void __fastcall SerializeHelperNuke(SerHelperA* self)
 {
+  self->mTexMgr.Dtor();
+  self->mAlloc.Reset();
+  self->mpVtbl = sSerHelperVtbl;
+  self->mString.Dtor();
+  self->mVec.Free();
+  if (self->mpOwner)
+    self->mpOwner->Release();
 }
 
+struct SerHelperB {
+  SerHelperOwner* mpOwner;           // +0x000
+  char pad04[8];
+  void* mpVtbl;                      // +0x00c
+  SerStackAllocField mAlloc;         // +0x010
+  SerNukeTree mTree0;                // +0x034 (root at +0x040)
+  char pad44[0x0c];
+  uint32_t* mpArray50;               // +0x050
+  char pad54[0x10];
+  uint32_t* mpArray64;               // +0x064
+  char pad68[0x10];
+  SerNukeTree mTree1;                // +0x078 (root at +0x084)
+  char pad88[0x0c];
+  SerNukeTree mTree2;                // +0x094
+  char padA4[0x0c];
+  SerNukeTree mTree3;                // +0x0b0
+  char padC0[0x0c];
+  SerNukeTree mTree4;                // +0x0cc
+  char padDC[0x0c];
+  SerNukeTree mTree5;                // +0x0e8
+};
+
 // @ 0x0082c5a0
-void SerializeHelperNuke2()
+void __fastcall SerializeHelperNuke2(SerHelperB* self)
 {
+  self->mTree5.DoNukeSubtree(self->mTree5.mpRoot);
+  self->mTree4.DoNukeSubtree(self->mTree4.mpRoot);
+  self->mTree3.DoNukeSubtree(self->mTree3.mpRoot);
+  self->mTree2.DoNukeSubtree(self->mTree2.mpRoot);
+  self->mTree1.DoNukeSubtree(self->mTree1.mpRoot);
+  if (self->mpArray64 && self->mpArray64[-1] != 0)
+    operator_delete_array(self->mpArray64);
+  if (self->mpArray50 && self->mpArray50[-1] != 0)
+    operator_delete_array(self->mpArray50);
+  self->mTree0.DoNukeSubtree(self->mTree0.mpRoot);
+  self->mAlloc.Reset();
+  self->mpVtbl = sSerHelperVtbl;
+  if (self->mpOwner)
+    self->mpOwner->Release();
 }
 
 // @ 0x0082c770
