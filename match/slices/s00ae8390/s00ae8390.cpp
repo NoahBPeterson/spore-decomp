@@ -33,6 +33,9 @@ typedef unsigned short u16;
 // ---- externals (named FUN_<va>; difftest resolves relocations by hex) -------
 void* FUN_0080d5f0(u32 x);                 // 0x80d5f0
 u32   FUN_0080d610();                      // 0x80d610
+void* __fastcall FUN_0080d5f0(void* ecx);  // 0x80d5f0 (ecx = a renderer handle, returns its viewer)
+u32   __fastcall FUN_0080d610(void* ecx);  // 0x80d610
+void* __fastcall FUN_0080db70(void* ecx);  // 0x80db70
 void* FUN_0080db70();                      // 0x80db70
 void* FUN_0080db90();                      // 0x80db90
 void* FUN_00401010();                      // 0x401010
@@ -68,7 +71,8 @@ void* FUN_00dd1ca0_2(int a, int b);           // 2-arg form
 void  FUN_00dd4260(void* obj, const void* desc);  // SP::cSPUICommScreen::Init
 
 // opaque thiscall externals (member names carry the VA so difftest maps them)
-struct ThAnim2  { void FUN_00a05270(); };                       // SP::cAnimatingCreature::Release
+struct ThAnim2  { void FUN_00a05270(); int FUN_00a02c30(); int FUN_00a04c80(int x); };  // 0xa05270, AddRef 0xa02c30, 0xa04c80
+struct ThRefPtr { void* FUN_00478db0(u32 x); };                  // 0x478db0 RefPtr::operator=                       // SP::cAnimatingCreature::Release
 struct ThModels2{ void FUN_0080dfc0(); int FUN_0080df80(); };   // dtor / Release
 struct ThViewer { void FUN_007c4b50(float); };                  // cViewer::FUN_007c4b50
 namespace SP {
@@ -96,8 +100,8 @@ struct Host {
   int FUN_00ae93f0(int a2, int a3, int a4, int a5, int a6);
   void FUN_00ae8ea0();
   void FUN_00ae8390();
-  int FUN_00ae8820(u32* a2, float a3, int a4, int a5, int a6);
-  void FUN_00ae8d00(int a2, int a3, float f4, float f5, int* idx);
+  void FUN_00ae8820(u32* a2, int a3, int a4, int a5, int slot, int a6);  // 0x00ae8820 (ret 0x18)
+  void FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer);  // 0x00ae8d00 (ret 0x18)
   void FUN_00ae8970(int idx);
   void FUN_00ae8510(int dtMs);
 };
@@ -322,34 +326,40 @@ void Host::FUN_00ae8390() {
   { int o = PI(this, 0x84); if (o) { PI(this, 0x84) = 0; ((void(__thiscall*)(void*, int))(*(void***)o)[1])((void*)o, 0); } }
 }
 // @ 0x00ae8820
-int Host::FUN_00ae8820(u32* a2, float a3, int a4, int a5, int a6) {
-  int i = a6;
+void Host::FUN_00ae8820(u32* a2, int a3, int a4, int a5, int slot, int a6) {
+  int i = slot;
   int* pv = (int*)PP(this, 0x34 + i * 4);
   if (*pv != 0) {
-    ((void(__thiscall*)(void*, int))(*(void***)*pv)[0x16c / 4])((void*)*pv, 0);
+    int* owner = *(int**)*pv;
+    ((void(__thiscall*)(void*, int, int))(*(void***)owner)[0x16c / 4])(owner, *pv, 0);
     int o = *pv;
     if (o != 0) {
       *pv = 0;
-      if (PI(o, 0x40) < 2) ((void(__thiscall*)(void*, int))(*(void***)o)[0x170 / 4])((void*)o, (int)(PU(o, 4) >> 0x1f));
-      else PU(o, 0x40) = PU(o, 0x40) - 1;
+      if (PI(o, 0x40) < 2) {
+        int* ow = *(int**)o;
+        ((void(__thiscall*)(void*, int, int))(*(void***)ow)[0x170 / 4])(ow, o, (int)((PU(o, 4) >> 0x1f) & 1));
+      } else PU(o, 0x40) = PU(o, 0x40) - 1;
     }
   }
-  void* g = FUN_0080db70();
+  FUN_00b3d490();
+  void* g = FUN_0080db70(*(void**)PP(this, 0x1c + i * 4));
   u32 u = ((u32(__thiscall*)(void*, u32, u32, int))(*(void***)g)[0xc / 4])(g, a2[0], a2[2], 0);
-  FUN_00478db0(u);
-  int o = *pv;
-  PI(o, 0x4c) = a4;
-  PI(o, 0x50) = a5;
-  *(void**)PS(o, 0x54) = a2;
-  PU(o, 4) = PU(o, 4) & 0xfffff7ff;
+  ((ThRefPtr*)pv)->FUN_00478db0(u);
+  {
+    int o = *pv;
+    PI(o, 0x4c) = a3;
+    PI(o, 0x50) = a4;
+    PI(o, 0x54) = a5;
+    PU(o, 4) = PU(o, 4) & 0xfffff7ff;
+  }
   {
     int c = PI(this, 0x2c + i * 4);
     if (c != 0) {
       int q = **(int**)PS(c, 0x17c);
-      float v = a3;
-      if (PF(q, 0x368) <= PF(q, 0x36c)) v = a3;
-      v = v * 0.5f;
-      if (v >= 1.0f) v = 1.0f;
+      float A = PF(q, 0x368), B = PF(q, 0x36c);
+      float m = (A > B) ? A : B;
+      float v = m * 0.5f;
+      if (!(1.0f > v)) v = 1.0f;
       int o2 = *pv;
       u16* t = (u16*)((char*)o2 + 10);
       *t = *t + 1;
@@ -358,35 +368,38 @@ int Host::FUN_00ae8820(u32* a2, float a3, int a4, int a5, int a6) {
   }
   void* lm = SP_LightingManager();
   int* li = (int*)((void*(__thiscall*)(void*, int))(*(void***)lm)[0x1c / 4])(lm, i + 0x4a4de35);
-  if (li != 0) ((void(__thiscall*)(void*, float))(*(void***)li)[0x30 / 4])(li, a3);
-  return 0;
+  if (li != 0) ((void(__thiscall*)(void*, int))(*(void***)li)[0x30 / 4])(li, a6);
 }
 // @ 0x00ae8d00
-void Host::FUN_00ae8d00(int a2, int a3, float f4, float f5, int* idx) {
-  int i = (int)idx;
+void Host::FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer) {
+  int i = slot;
   PB(this, 0x7c + i) = 1;
   {
     void* a = *(void**)PP(this, 0x24 + i * 4);
     ((void(__thiscall*)(void*, int))(*(void***)a)[0x3c / 4])(a, PI(this, 0x2c + i * 4));
   }
-  if (idx != 0) {
-    int* p = idx;
-    u32 r = FUN_0080d610();
+  if (viewer != 0) {
+    int* p = viewer;
+    u32 r = FUN_0080d610(*(void**)PP(this, 0x1c + i * 4));
     ((void(__thiscall*)(void*, u32))(*(void***)p)[0x88 / 4])(p, r);
     float* fr = (float*)((void*(__thiscall*)(void*))(*(void***)p)[0x38 / 4])(p);
-    f4 = fr[2] - fr[0];
-    int q = ((int(__thiscall*)(void*))(*(void***)p)[0x38 / 4])(p);
-    f5 = f5 / (PF(q, 0xc) - PF(q, 4));
-    FUN_0080d5f0((u32)f5);
-    FUN_007c4b50(f5);
+    float t = fr[2] - fr[0];
+    float* fr2 = (float*)((void*(__thiscall*)(void*))(*(void***)p)[0x38 / 4])(p);
+    t = t / (fr2[3] - fr2[1]);
+    ((ThViewer*)FUN_0080d5f0(*(void**)PP(this, 0x1c + i * 4)))->FUN_007c4b50(t);
   }
   {
     void* a = *(void**)PP(this, 0x24 + i * 4);
-    void* creature = ((void*(__thiscall*)(void*, float, int, void*, void*))(*(void***)a)[0x30 / 4])(
-        a, f4, 2, (void*)0x0167ac44, (void*)0x01566be0);
+    void* creature;
+    if (*a2 != 0)
+      creature = ((void*(__thiscall*)(void*, int*, int, void*, void*, int))(*(void***)a)[0x30 / 4])(
+          a, a2, 2, (void*)0x0167ac44, (void*)0x01566be0, 1);
+    else
+      creature = ((void*(__thiscall*)(void*, int, int, void*, void*, int, int))(*(void***)a)[0x38 / 4])(
+          a, a5, 2, (void*)0x0167ac44, (void*)0x01566be0, 0, 1);
     int old = PI(this, 0x2c + i * 4);
     if (creature != (void*)old) {
-      if (creature != 0) FUN_00a02c30();
+      if (creature != 0) ((ThAnim2*)creature)->FUN_00a02c30();
       PI(this, 0x2c + i * 4) = (int)creature;
       if (old != 0) animRelease(old);
     }
@@ -395,17 +408,21 @@ void Host::FUN_00ae8d00(int a2, int a3, float f4, float f5, int* idx) {
     void* a = *(void**)PP(this, 0x24 + i * 4);
     ((void(__thiscall*)(void*, int, int, int))(*(void***)a)[0x40 / 4])(a, PI(this, 0x2c + i * 4), 2, 1);
   }
-  FUN_00a04c80(6);
+  ((ThAnim2*)PI(this, 0x2c + i * 4))->FUN_00a04c80(6);
   {
     int c = PI(this, 0x2c + i * 4);
-    PB(**(int**)PS(c, 0x17c), 0x270) = 0;
-    *(void**)PS(c, 0x170) = (void*)0;
-    PI(c, 0x74) = 1;
-    PI(c, 0x78) = 0;
-    PI(c, 0x7c) = 0;
+    PB(*(int*)PS(c, 0x17c), 0x270) = 0;
+    PI(c, 0x170) = a3;
+    c = PI(this, 0x2c + i * 4);
+    PI(c, 0x74) = vec[0];
+    PI(c, 0x78) = vec[1];
+    PI(c, 0x7c) = vec[2];
+    c = PI(this, 0x2c + i * 4);
     PF(c, 0x80) = 1.0f;
+    c = PI(this, 0x2c + i * 4);
     PB(c, 0x84) = 1;
-    ((void(__thiscall*)(void*, int, int))(*(void***)c)[4 / 4])((void*)c, 0x2481de5, 0);
+    c = PI(this, 0x2c + i * 4);
+    if (c != 0) ((void(__thiscall*)(void*, int, int))(*(void***)c)[4 / 4])((void*)c, 0x2481de5, 0);
   }
   FUN_00ae8970(i);
 }
