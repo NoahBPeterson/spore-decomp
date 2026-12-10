@@ -1,6 +1,7 @@
 // Slice s00475d00: eastl::vector<T,sp_vector_allocator> helper members for several element
 // types (erase, uninitialized_copy/relocate, DoInsertValue). Built /Od /Ob1 /MD /Gy /TP.
 #include "types.h"
+#include <string.h>
 
 typedef unsigned int uint;
 void* EASTL_Allocate(void* alloc, uint bytes, uint align, uint flags);   // @ 0x0042dee0
@@ -18,6 +19,7 @@ struct Elem29c {
     uint32_t b[16];
     Counted* m298;
     Elem29c();
+    void Move(Elem29c* src);                // 0x0047cf00
     ~Elem29c() { if (m298) m298->Release(); }
 };
 
@@ -30,7 +32,6 @@ struct E64 {                                      // 64-byte element with an out
 
 // range helpers (out of line, relocations masked)
 void* MoveRefs(void* first, void* last, void* dest);         // @ 0x0047c780
-void  MoveElem29(Elem29c* dst, Elem29c* src);                // @ 0x0047cf00
 
 // Out-of-line range copies, one address per instantiation.  Hex names keep the relocation exact:
 // the four Copy specialisations shared a name and the two E8 instantiations shared a parameter
@@ -128,7 +129,7 @@ Elem29c* Vec29::erase(Elem29c* first, Elem29c* last)
 {
     Elem29c* newEnd = first;
     for (Elem29c* q = last; q != mpEnd; ++q, ++newEnd)
-        MoveElem29(newEnd, q);
+        newEnd->Move(q);
     for (Elem29c* r = newEnd; r < mpEnd; ++r)
         r->~Elem29c();
     mpEnd -= (last - first);
@@ -181,15 +182,15 @@ E12* UninitCopy12(E12* first, E12* last, E12* dest)
     return result;
 }
 
-// @ 0x004769b0
-void* MoveRange4(void* first, void* last, void* dest);      // out of line range move
 struct Vec4 {
     uint* mpBegin; uint* mpEnd; uint* mpCapacity; void* mAllocator;
     uint* erase(uint* first, uint* last);
 };
+// @ 0x004769b0
 uint* Vec4::erase(uint* first, uint* last)
 {
-    uint* newEnd = (uint*)MoveRange4(last, mpEnd, first);
+    uint* oldEnd = mpEnd;
+    uint* newEnd = (uint*)memmove(first, last, (char*)oldEnd - (char*)last) + (oldEnd - last);
     for (uint* p = newEnd; p < mpEnd; ++p) {}
     mpEnd -= (last - first);
     return first;
