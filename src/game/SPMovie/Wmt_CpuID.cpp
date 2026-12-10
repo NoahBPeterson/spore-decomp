@@ -271,13 +271,13 @@ int WillametteNewInstructionHWSupport()
     __try {
         __cpuid(regs, 0);
         *(int*)(vendor + 0) = regs[1];
-        *(int*)(vendor + 4) = regs[2];
-        *(int*)(vendor + 8) = regs[3];
+        *(int*)(vendor + 4) = regs[3];   // edx
+        *(int*)(vendor + 8) = regs[2];   // ecx
 
         if (strncmp(vendor, "GenuineIntel", 12) == 0 ||
             strncmp(vendor, "AuthenticAMD", 12) == 0) {
             __cpuid(regs, 1);
-            if ((regs[2] & 0x4000000) != 0)
+            if ((regs[3] & 0x4000000) != 0)   // edx bit 26: SSE2
                 result = 1;
         }
     } __except (1) {
