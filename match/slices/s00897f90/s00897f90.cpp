@@ -33,24 +33,24 @@ struct Layout {
     int*   mp68;            // +0x68
     int*   mp6c;            // +0x6c
 
-    void GetPair(int index, int firstOnly, float* out);
+    void GetPair(u32 index, int firstOnly, float* out, int unused);   // 0x00897F90  ret 0x10
 };
 
 // @ 0x00897f90
-void Layout::GetPair(int index, int firstOnly, float* out)
+void Layout::GetPair(u32 index, int firstOnly, float* out, int)
 {
     out[0] = 0.0f;
     out[1] = 0.0f;
 
-    int count = (int)(mp58 - mp54);
+    u32 count = (u32)(mp58 - mp54);
     if (count == 0)
         return;
 
-    int idx;
-    if (index < (int)(mp6c - mp68))
+    u32 idx;
+    if (index < (u32)(mp6c - mp68))
         idx = mp68[index];
     else
-        idx = (int)(mp30 - mp2c);
+        idx = (u32)(mp30 - mp2c);
 
     int flag = firstOnly;
     if (idx >= count) {
