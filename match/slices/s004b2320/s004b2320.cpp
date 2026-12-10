@@ -31,11 +31,6 @@ extern "C" {
     void  FUN_006a0ae0(PropObj* list, uint32_t name, void* a, void* b);
     void  FUN_006a0760(void* obj, uint32_t id, void* a, void* b);
     void  FUN_004b8750(int a, int b, void* out, int c);
-    char  FUN_004b3a50(void* out, int a, uint32_t b);
-    void  FUN_00440f60(void* out);
-    void  FUN_00440ff0(void* obj);
-    void  FUN_00440c40(void* obj, int a);
-    void  FUN_004b8180();
     void  FUN_004098a0(void* dst, const void* src);
     void  FUN_00425990(void* vec);
     void  FUN_00455290(void* vec);
@@ -106,6 +101,27 @@ struct ModelTree {
     void Nuke(void* node);      // 0x004b5a60
 };
 
+// 0x1c-byte transform record: default ctor at 0x00440f60, copy ctor at 0x00440ff0.
+struct TransObj {
+    uint32_t w[7];
+    TransObj();                                   // 0x00440f60
+    TransObj(const TransObj& o);                  // 0x00440ff0
+};
+struct HashIter { int* node; int* bucket; };
+struct RegionTable {                              // hashtable at PaintHost+0x4c8
+    int pad0;
+    int* mpEnd;                                   // +4
+    void Find(HashIter* out, int* key);           // 0x004553b0
+};
+struct PaintHost {
+    char pad0[0x1c];
+    int  mField1c;                                // +0x1c
+    char pad20[0x4c8 - 0x20];
+    RegionTable mRegions;                         // +0x4c8
+    void AddTrans(TransObj* t, int region);       // 0x00440c40
+};
+extern "C" void FUN_004b8180(TransObj t, int b, int a, int region);   // 0x004b8180 (cdecl)
+
 class cSPEditorPaintTheme {
 public:
     void* mpVtbl0;              // +0x00
@@ -133,6 +149,7 @@ public:
     uint32_t ReadFromAsset(Asset* asset);
     bool ReadFromProp2(int prop, char useColors);
     bool ReadFromProp(uint32_t prop);
+    char ReadTrans(TransObj* out, int region, int extra);   // 0x004b3a50
     void  WriteToProp(Asset* asset, int resourceType);
     void  ApplyToAsset(int asset, int view);
     void  Apply(int a, int b, int c, int d);
@@ -167,7 +184,6 @@ extern "C" {
     void  FUN_004ae250(Asset* a);
     int   FUN_004accf0(Asset* a);
     void* FUN_004accb0(Asset* a, int i);
-    void  FUN_004553b0(void* out, void* key);
 }
 
 // @ 0x004b24c0
@@ -457,27 +473,26 @@ void cSPEditorPaintTheme::Apply(int a, int b, int c, int d)
         int region = begin[i];
         if (!(localc != 0 && !(region < local8 && *(char*)(localc + region) != 0)))
             continue;
-        int out[8];
-        FUN_00440f60(out);
+        TransObj trans;
+        PaintHost* host = (PaintHost*)d;
         int extra = 0;
-        if (d != 0)
-            extra = *(int*)(d + 0x1c);
-        char ok = FUN_004b3a50(out, region, extra);
+        if (host != 0)
+            extra = host->mField1c;
+        char ok = ReadTrans(&trans, region, extra);
         if (!ok)
             continue;
-        if (d == 0) {
-            FUN_00440ff0(out);
-            FUN_004b8180();
+        if (host == 0) {
+            FUN_004b8180(trans, b, a, region);
         } else {
-            if (out[0] == 0) {
-                int base = d + 0x4c8;
-                int tmpA = 0, tmpB = 0;
-                FUN_004553b0(&tmpA, &region);
-                int node = (tmpA == tmpB) ? *(int*)(base + 4) : tmpA;
-                if (node != *(int*)(base + 4))
-                    out[0] = *(int*)(node + 4);
+            if (trans.w[0] == 0) {
+                RegionTable* table = &host->mRegions;
+                HashIter it = {0, 0};
+                table->Find(&it, &region);
+                int* node = (it.node == it.bucket) ? table->mpEnd : it.node;
+                if (node != table->mpEnd)
+                    trans.w[0] = node[1];
             }
-            FUN_00440c40(out, region);
+            host->AddTrans(&trans, region);
         }
     }
     FUN_00425990(vec);
