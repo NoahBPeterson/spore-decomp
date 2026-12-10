@@ -19,7 +19,7 @@ void FUN_00566900(void* node);
 void FUN_00566900_();
 void FUN_004e1780(void* p);
 void FUN_005156b0(void* p);
-void RBTreeInsert(void* node, void* where, void* anchor, char flag);   // 0x009216a0 (equiv t2)
+void RBTreeInsert(void* node, void* where, void* anchor, int side);   // 0x009216a0 (equiv t2)
 void RBTreeErase(void* node, void* anchor);
 
 struct RBTreeIntStub { int CopyCtor(void* src); };
@@ -31,6 +31,7 @@ struct VecRangeStub { void RangeCtor(int* first, int* last, int flag); };
 struct RBTreeOps {
     void* FUN_005699f0(void* src, void* dst);   // 0x5699f0
     void* FUN_00569b10(void* key);              // 0x569b10
+    void* FUN_00569b80(void* src, void* dst);   // 0x569b80
 };
 struct NodeSlot {
     void FUN_00566c50(void* node);              // 0x566c50
@@ -234,7 +235,7 @@ int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
     else
         local = 0;
     void* node = FUN_00569980(key);
-    RBTreeInsert(node, pos, self + 4, (char)local);
+    RBTreeInsert(node, pos, self + 4, local);
     *(int*)(self + 0x14) += 1;
     ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;
@@ -254,7 +255,7 @@ int RBTreeFloatStub::CopyCtor(void* src) {
     *(char*)((char*)this_ + 0x10) = 0;
     *(int*)((char*)this_ + 0x14) = 0;
     if (*(int*)((char*)src + 0xc) != 0) {
-        void* u = FUN_005699f0(*(void**)((char*)src + 0xc), (char*)this_ + 4);
+        void* u = ((RBTreeOps*)this_)->FUN_00569b80(*(void**)((char*)src + 0xc), (char*)this_ + 4);
         *(void**)((char*)this_ + 0xc) = u;
         int* local_8;
         for (local_8 = *(int**)((char*)this_ + 0xc); *local_8 != 0; local_8 = (int*)*local_8) {
@@ -273,12 +274,12 @@ int RBTreeFloatStub::CopyCtor(void* src) {
 int RBTreeFloatStub::InsertFloat(int retval, void* pos, float* key, char flag) {
     void* this_ = this;
     int local;
-    if (flag == 0 && pos != (char*)this_ + 4 && *(float*)((char*)pos + 0x10) <= *key)
+    if (flag == 0 && pos != (char*)this_ + 4 && !(*(float*)((char*)pos + 0x10) > *key))
         local = 1;
     else
         local = 0;
     void* node = ((RBTreeOps*)this_)->FUN_00569b10(key);
-    RBTreeInsert(node, pos, (char*)this_ + 4, (char)local);
+    RBTreeInsert(node, pos, (char*)this_ + 4, local);
     *(int*)((char*)this_ + 0x14) += 1;
     ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;
