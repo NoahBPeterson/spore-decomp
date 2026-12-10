@@ -1047,7 +1047,57 @@ IGameObject* __cdecl PlanetModel_s00d5_d880(Vector3_s00d5_d880* pOut, IGameObjec
 bool __cdecl FUN_00cf74c0();                        // 0x00cf74c0
 bool __cdecl FUN_00cf7a90();                        // 0x00cf7a90
 void __cdecl FUN_00bdf750(IntVector* pIds);         // 0x00bdf750
-void* __cdecl FUN_00d5d430(void* pKey);             // 0x00d5d430
+struct AbandonedLoco_s00d5_d360 {                   // embedded at +0x34 of the vehicle
+    PV8 PV2 PV                                      // 0x00..0x28
+    virtual Vector3_s00d5_d880* GetPosition();      // 0x2c
+    PV4 PV2                                         // 0x30..0x44
+    virtual bool IsHidden();                        // 0x48
+};
+struct AbandonedEmpire_s00d5_d360 {                 // embedded at +0x508 of the vehicle
+    PV4
+    virtual uint32_t GetEmpireId();                 // 0x10
+};
+struct AbandonedVehicle_s00d5_d360 {
+    uint8_t mPad00[0x34];
+    AbandonedLoco_s00d5_d360 mLoco;                 // +0x034
+    uint8_t mPad38[0x508 - 0x38];
+    AbandonedEmpire_s00d5_d360 mEmpire;             // +0x508
+    uint8_t mPad50c[0xb1c - 0x50c];
+    int32_t mnMoveType;                             // +0xb1c
+    int32_t mnMoveType2;                            // +0xb20
+    uint8_t mPadB24[0xd04 - 0xb24];
+    int32_t mnPassengers;                           // +0xd04
+};
+class cAbandonedCitizenVisualizer_s00d5_ccf0 {
+public:
+    void FUN_00d5ccf0(IGameObject* pSentient);                                          // 0x00d5ccf0 (ret 4)
+    void FUN_00d5cfd0(int32_t nMin, int32_t nMax, uint32_t nEmpireId,
+                      Vector3_s00d5_d880 vPosition, Vector3_s00d5_d880 vVelocity);      // 0x00d5cfd0 (ret 0x24)
+    void FUN_00d5d360(AbandonedVehicle_s00d5_d360* pVehicle);                           // 0x00d5d360 (ret 4)
+};
+struct SirenPointEntry_s00d5_d430 {
+    uint32_t mKey;                  // +0x00
+    Vector3_s00d5_d880 mPoint;      // +0x04
+};
+class SirenPointMap_s00d5_d430 {
+public:
+    SirenPointMap_s00d5_d430()
+        : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 20), mbLess(0) {}
+
+    Vector3_s00d5_d880* FUN_00d5d430(const uint32_t* pKey);   // 0x00d5d430 (operator[])
+
+    SirenPointEntry_s00d5_d430* mpBegin;       // +0x000
+    SirenPointEntry_s00d5_d430* mpEnd;         // +0x004
+    SirenPointEntry_s00d5_d430* mpCapacity;    // +0x008
+    uint8_t mPad00c[0x04];                     // +0x00c
+    SirenPointEntry_s00d5_d430 mBuffer[20];    // +0x010
+    uint8_t mPad150[0x08];                     // +0x150
+    uint8_t mbLess;                            // +0x158
+};
+extern "C" SirenPointEntry_s00d5_d430* __cdecl FUN_00e23ee0(SirenPointEntry_s00d5_d430* pFirst,
+    SirenPointEntry_s00d5_d430* pLast, const uint32_t* pKey, uint8_t bLess);                      // 0x00e23ee0
+extern "C" SirenPointEntry_s00d5_d430* __fastcall FUN_00d5bd50(SirenPointMap_s00d5_d430* pMap, int,
+    SirenPointEntry_s00d5_d430* pPos, const SirenPointEntry_s00d5_d430* pValue);                 // 0x00d5bd50
 bool __cdecl FUN_00bec0f0(IGameObject* pOwner);     // 0x00bec0f0
 SP::cActionCircle* __cdecl FUN_00bd7f50();         // 0x00bd7f50
 int32_t __cdecl FUN_00afad30(IGameObject* pAgent);  // 0x00afad30
@@ -1804,8 +1854,8 @@ public:
     void  FUN_00ace4e0(void* param_2);
     void* UpdateVignettes(void* tag);   // 0x00ad11f0
     void FUN_00ad1000(void* tag, int count);   // 0x00ad1000
-    void FUN_00ac8a80(RegList* list, int i);   // 0x00ac8a80
     void FUN_00ad08f0();                       // 0x00ad08f0
+    void FUN_00ac8a80(RegList* list, int i);   // 0x00ac8a80 (erase entry; ret 8, this unused)
 };
 void __fastcall FUN_00ad08f0(cCastingManager* self, int);  // 0x00ad08f0 (defined below; used by a stub's inline body)
 void __fastcall FUN_00ad1000(cCastingManager* self, int, void* tag, int count);  // 0x00ad1000 (defined below; used by a stub's inline body)
@@ -1826,7 +1876,7 @@ extern "C" void   __fastcall FUN_00aca970(TribeEntry*, int, const TribeEntry*); 
 extern "C" void   __fastcall FUN_00acf0b0(TribeVec*, int, const TribeEntry*);   // push_back (grow)
 extern "C" void   __fastcall FUN_00acd920(RegVec*, int, int);               // resize record vector
 extern "C" void   __fastcall FUN_00ad0590(ElemVec*, int, Elem20*, Elem20*); // record insert
-extern "C" void   __fastcall FUN_00ac8a80(cCastingManager*, int, RegList*, int); // erase entry
+
 extern "C" void   __fastcall FUN_00acd4a0(cCastingManager*, int);           // reset action circle
 extern "C" void   __fastcall FUN_00accf80(cCastingManager*, int, void*);    // SetupCultureStages
 extern "C" void   __fastcall FUN_00accd70_s00ad_0510(CellMap*, int, void*, uint32_t);     // clear field at +0xc0
@@ -1988,43 +2038,79 @@ void FUN_00ac8690(void)
     g_15fd918->GetIntProperty(0x625bf68);
 }
 
+struct RegAppearance_s00ac_8a80;
+struct RegAppearanceMgr_s00ac_8a80 {
+    PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV2 PV          // 0x00..0x168
+    virtual void Slot16c(RegAppearance_s00ac_8a80* pApp, int a);   // 0x16c
+};
+struct RegAppearance_s00ac_8a80 {
+    RegAppearanceMgr_s00ac_8a80* mpMgr;                         // +0x00
+    uint32_t mFlags;                                            // +0x04
+};
+struct RegModel_s00ac_8a80 {
+    PV8 PV8 PV8 PV8 PV8 PV2 PV                                  // 0x00..0xa8
+    virtual RegAppearance_s00ac_8a80* Slot_ac();                // 0xac
+    char     pad04[0x4c];
+    uint32_t mFlags50;                                          // +0x50
+    char     pad54[0x1b];
+    uint8_t  m6f;                                               // +0x6f
+    uint8_t  m70;                                               // +0x70
+    uint8_t  m71;                                               // +0x71
+    char     pad72[3];
+    uint8_t  m75;                                               // +0x75
+    char     pad76;
+    uint8_t  m77;                                               // +0x77
+};
+struct RegUnit_s00ac_8a80 {
+    char    pad00[0x64];
+    uint8_t mFlag64;                                            // +0x64
+};
+struct RegWorld_s00ac_8a80 {
+    char pad00[0xb54];
+    RegUnit_s00ac_8a80* mpUnit;                                 // +0xb54
+};
+struct RegObj_s00ac_8a80 {
+    virtual void Slot0();
+    virtual void Slot4();
+    virtual void Slot8();
+    virtual void* Query(uint32_t id);                           // 0x0c
+};
+
 // @ 0x00ac8a80
-// @ 0x00ac8a80
-void FUN_00ac8a80(int self, int idx)
+void cCastingManager::FUN_00ac8a80(RegList* list, int idx)
 {
-    byte* base = *(byte**)(self + 8);
-    base[idx * 0xc + 4] = 1;
-    void* p = *(void**)(base + idx * 0xc + 8);
-    if (*(char*)(self + 5) != 0) {
+    list->vec.begin[idx].flag4 = 1;
+    RegObj_s00ac_8a80* p = (RegObj_s00ac_8a80*)list->vec.begin[idx].ptr8;
+    if (list->b9 != 0) {
         IBehaviorManager* bm = (IBehaviorManager*)SP_BehaviorManager();
-        int* r = 0;
+        void* r = 0;
         if (p) {
-            r = (int*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0x11c0ba3);
+            r = p->Query(0x11c0ba3);
         }
         bm->Slot38(r);
     }
-    if (*(char*)(self + 4) != 0) {
+    if (list->b8 != 0) {
         if (!p) return;
-        byte* q = (byte*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0x116dd1b);
+        RegModel_s00ac_8a80* q = (RegModel_s00ac_8a80*)p->Query(0x116dd1b);
         if (q) {
-            byte* r = (byte*)(*(int (__thiscall*)(void*))((char*)*(void**)q + 0xac))(q);
-            *(uint32_t*)(q + 0x50) &= ~0x1000;
-            q[0x71] = 0;
-            q[0x75] = 1;
-            q[0x70] = 1;
-            q[0x6f] = 1;
-            q[0x77] = 1;
+            q->mFlags50 &= ~0x1000;
+            q->m71 = 0;
+            q->m75 = 1;
+            q->m70 = 1;
+            q->m6f = 1;
+            q->m77 = 1;
+            RegAppearance_s00ac_8a80* r = q->Slot_ac();
             if (r) {
-                *(uint32_t*)(r + 4) |= 1;
-                (*(void (__thiscall*)(void*, int))((char*)*(void**)r + 0x16c))(r, 1);
+                r->mFlags |= 1;
+                r->mpMgr->Slot16c(r, 1);
             }
         }
     }
     if (!p) return;
-    byte* w = (byte*)(*(int (__thiscall*)(void*, uint32))((char*)*(void**)p + 0xc))(p, 0xce9f6639);
+    RegWorld_s00ac_8a80* w = (RegWorld_s00ac_8a80*)p->Query(0xce9f6639);
     if (w) {
-        void* u = *(void**)(w + 0xb54);
-        if (u) *(byte*)((char*)u + 0x64) = 1;
+        RegUnit_s00ac_8a80* u = w->mpUnit;
+        if (u) u->mFlag64 = 1;
     }
 }
 
@@ -5043,7 +5129,7 @@ void __fastcall FUN_00ad2200(cCastingManager* self)
 }
 
 // @ 0x00ad2320
-void* __cdecl FUN_00ad2320(void* param)
+void* __stdcall FUN_00ad2320(void* param)
 {
     void* edi = 0;
     void* v = FUN_00ad11f0((void*)0x18eb4b7);
@@ -5710,10 +5796,13 @@ void __cdecl FUN_00d58610(void** lo, void** hi)
   }
 }
 
+struct ThiscallStub { int FUN_00ac0730(void* a, void* b); };   // 0x00ac0730 (comparison functor)
+typedef ThiscallStub ThiscallStub_s00d5_8700;
+
 // @ 0x00d58700
-void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
+void __cdecl FUN_00d58700(void** lo, void** hi)
 {
-  (void)self;
+  ThiscallStub_s00d5_8700 cmp;
   void** p = lo;
   if (lo == hi) return;
   while (1) {
@@ -5727,7 +5816,7 @@ void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
       c1 = q[-1];
       void* a = (c1 == 0) ? 0 : (char*)c1 + 0xc0;
       void* b = (v == 0) ? 0 : (char*)v + 0xc0;
-      if (FUN_00ac0730(b, a) == 0) break;
+      if (!cmp.FUN_00ac0730(b, a)) break;
       void* up = q[-1];
       void* cur = *q;
       if (up != cur) {
@@ -5760,16 +5849,16 @@ void __fastcall FUN_00d58700(void* self, void* /*edx*/, void** lo, void** hi)
 }
 
 // @ 0x00d587e0
-void __fastcall FUN_00d587e0(void* self, void* /*edx*/, void** base, s32 lo, s32 hi, void* v)
+void __cdecl FUN_00d587e0(void** base, s32 lo, s32 hi, void* v)
 {
-  (void)self;
+  ThiscallStub_s00d5_8700 cmp;
   void** arr = base;
   while (hi > lo) {
     s32 parent = (hi - 1) >> 1;
     void* a = (v == 0) ? 0 : (char*)v + 0xc0;
     void* up = arr[parent];
     void* b = (up == 0) ? 0 : (char*)up + 0xc0;
-    if (FUN_00ac0730(b, a) == 0) break;
+    if (!cmp.FUN_00ac0730(b, a)) break;
     void* pv = arr[parent];
     void* cur = arr[hi];
     if (pv != cur) {
@@ -7541,20 +7630,58 @@ void cCityVisualizer::FUN_00d5c8c0()
 }
 
 // @ 0x00d5ccf0
-void FUN_00d5ccf0(void)
-{}
+void cAbandonedCitizenVisualizer_s00d5_ccf0::FUN_00d5ccf0(IGameObject* pSentient)
+{
+    (void)pSentient;
+}
 
 // @ 0x00d5cfd0
-void FUN_00d5cfd0(void)
-{}
+__declspec(noinline) void cAbandonedCitizenVisualizer_s00d5_ccf0::FUN_00d5cfd0(int32_t nMin, int32_t nMax, uint32_t nEmpireId,
+                                                           Vector3_s00d5_d880 vPosition,
+                                                           Vector3_s00d5_d880 vVelocity)
+{
+    (void)nMin; (void)nMax; (void)nEmpireId; (void)vPosition; (void)vVelocity;
+    _ReadWriteBarrier();   // stub: keeps the call from being folded away
+}
 
 // @ 0x00d5d360
-void FUN_00d5d360(void)
-{}
+void cAbandonedCitizenVisualizer_s00d5_ccf0::FUN_00d5d360(AbandonedVehicle_s00d5_d360* pVehicle)
+{
+    if (!pVehicle->mLoco.IsHidden())
+        return;
+    if (pVehicle->mnPassengers != 0)
+        return;
+    uint32_t nFlags = 4;
+    switch (pVehicle->mnMoveType) {
+    case 1:
+    case 2:
+        nFlags = 5;
+        break;
+    default:
+        break;
+    }
+    const cSPVector3& rVelocity = ((SP::cLocomotiveObject*)&pVehicle->mLoco)->GetVelocity();
+    Vector3_s00d5_d880 vVelocity;
+    vVelocity.x = rVelocity.x * kQuarter;
+    vVelocity.y = rVelocity.y * kQuarter;
+    vVelocity.z = rVelocity.z * kQuarter;
+    Vector3_s00d5_d880 vPosition = *pVehicle->mLoco.GetPosition();
+    FUN_00d5cfd0(2, nFlags, pVehicle->mEmpire.GetEmpireId(), vPosition, vVelocity);
+}
 
 // @ 0x00d5d430
-void FUN_00d5d430(void)
-{}
+__declspec(noinline) Vector3_s00d5_d880* SirenPointMap_s00d5_d430::FUN_00d5d430(const uint32_t* pKey)
+{
+    SirenPointEntry_s00d5_d430* pEnd = mpEnd;
+    SirenPointEntry_s00d5_d430* pPos = FUN_00e23ee0(mpBegin, pEnd, pKey, mbLess);
+    if (pPos == pEnd || *pKey < pPos->mKey) {
+        SirenPointEntry_s00d5_d430 entry;
+        entry.mKey = *pKey;
+        *(uint32_t*)&entry.mPoint = *pKey;
+        pPos = FUN_00d5bd50(this, 0, pPos, &entry);
+    }
+    return &pPos->mPoint;
+}
 
 // @ 0x00d5d4b0
 cActionCircle_s00d5_ccf0& cActionCircle_s00d5_ccf0::operator=(const cActionCircle_s00d5_ccf0& o)
@@ -7603,11 +7730,12 @@ void cCityVisualizer_s00d5_d880::AllegianceUpdate()
         FUN_00bdf750(&sirenIds);
         FixedVector3s positions;
         FixedVector3s targets;
+        SirenPointMap_s00d5_d430 sirenPoints;
         for (int32_t i = 0; i < (int32_t)((uint8_t*)sirenIds.mpEnd - (uint8_t*)sirenIds.mpBegin) / 8; ++i) {
             uint32_t civID = ((uint32_t*)sirenIds.mpBegin)[i * 2];
             SP::cCivilization* pObject = NounManager_s00d5_d880()->GetCivilizationById(civID);
             if (pObject != nullptr) {
-                Vector3_s00d5_d880* pPoint = (Vector3_s00d5_d880*)FUN_00d5d430((uint8_t*)sirenIds.mpBegin + i * 8);
+                Vector3_s00d5_d880* pPoint = sirenPoints.FUN_00d5d430((const uint32_t*)((uint8_t*)sirenIds.mpBegin + i * 8));
                 pPoint->x = *(float*)((uint8_t*)pObject + 0xc4);
                 pPoint->y = *(float*)((uint8_t*)pObject + 0xc8);
                 pPoint->z = *(float*)((uint8_t*)pObject + 0xcc);
@@ -7636,7 +7764,7 @@ void cCityVisualizer_s00d5_d880::AllegianceUpdate()
                 target.y = fScale * pos.y * fRadius + pos.y;
                 target.z = fScale * pos.z * fRadius + pos.z;
                 positions.push_back(target);
-                targets2.push_back(*(const Vector3_s00d5_d880*)FUN_00d5d430(&pObject));
+                targets2.push_back(*sirenPoints.FUN_00d5d430((const uint32_t*)&pObject));
                 nCount = nCount + 1;
             }
             ++pSiren;
