@@ -403,7 +403,7 @@ public:
 struct ThreadName {
     unsigned char mFlag;  // +0x00
     char    mName[0x10];  // +0x01
-    char* Set(unsigned char flag, const char* pName);   // 0x00921e00
+    __declspec(noinline) char* Set(unsigned char flag, const char* pName);   // 0x00921e00
 };
 
 // EA::Thread::MutexParameters -- { bool mbIntraProcess; char mName[...] }.  PDB shape.
@@ -432,7 +432,7 @@ struct SemaphoreParameters {
     bool          mbIntraProcess;  // +0x04
     char          mName[0x10];     // +0x05
     SemaphoreParameters() {}
-    SemaphoreParameters(int count, bool intra, const char* name);  // 0x009225d0
+    __declspec(noinline) SemaphoreParameters(int count, unsigned intra, const char* name);  // 0x009225d0
 };
 
 struct EAMutexData {
@@ -451,15 +451,15 @@ struct EASemaphoreData {
 class Semaphore {
 public:
     EASemaphoreData mSemaphoreData;                     // +0x00, size 0x10
-    Semaphore(const SemaphoreParameters* p, bool bDefault);  // 0x00922820
-    bool Init(const SemaphoreParameters* p);            // 0x00922620
+    __declspec(noinline) Semaphore(const SemaphoreParameters* p, bool bDefault);  // 0x00922820
+    __declspec(noinline) bool Init(const SemaphoreParameters* p);            // 0x00922620
     int  Wait(unsigned const& timeout);                 // 0x00922690
     int  Post(int n);                                   // 0x00922740
 };
 class Mutex {
 public:
     EAMutexData mMutexData;      // +0x00, size 0x30
-    Mutex(const MutexParameters* p = 0, bool bDefault = true);   // 0x009222a0
+    __declspec(noinline) Mutex(const MutexParameters* p = 0, bool bDefault = true);   // 0x009222a0
     __declspec(noinline) ~Mutex();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
     int  Lock(unsigned const& timeout);                         // 0x009221b0
@@ -484,7 +484,7 @@ public:
     EAConditionData mConditionData;                      // +0x00, size 0x60
     Condition(const ConditionParameters* p = 0, bool bInit = true);  // 0x00921f00
     __declspec(noinline) ~Condition();                    // 0x00921e40
-    bool Init(const ConditionParameters* pParameters);   // 0x00921e60
+    __declspec(noinline) bool Init(const ConditionParameters* pParameters);   // 0x00921e60
     int  Wait(Mutex* pMutex, unsigned const& timeout);   // 0x00921f80
     bool Signal(bool bAll);                              // 0x00922050
 };
@@ -782,20 +782,22 @@ bool Condition::Signal(bool bBroadcast) {
 
 // @ 0x00921E60
 bool Condition::Init(const ConditionParameters* pParameters) {
-    if (!pParameters) return false;
-    const char* name = (pParameters->mName[0] != 0) ? pParameters->mName : 0;
-    unsigned char flag = pParameters->mbIntraProcess;
-    SemaphoreParameters q(0, flag, name);
-    SemaphoreParameters r(1, flag, name);
-    ThreadName tn;
-    tn.Set(flag, name);
-    if (!mConditionData.mSemaphoreBlockQueue.Init(&q)) return false;
-    if (!mConditionData.mSemaphoreBlockLock.Init(&r)) return false;
-    if (!mConditionData.mUnblockLock.Init((const MutexParameters*)&tn)) return false;
-    return true;
+    if (pParameters) {
+        const char* name = (pParameters->mName[0] != 0) ? pParameters->mName : 0;
+        unsigned char flag = pParameters->mbIntraProcess;
+        SemaphoreParameters q(0, flag, name);
+        SemaphoreParameters r(1, flag, name);
+        ThreadName tn;
+        tn.Set(flag, name);
+        if (mConditionData.mSemaphoreBlockQueue.Init(&q) &&
+            mConditionData.mSemaphoreBlockLock.Init(&r) &&
+            mConditionData.mUnblockLock.Init((const MutexParameters*)&tn))
+            return true;
+    }
+    return false;
 }
 // @ 0x009225D0
-SemaphoreParameters::SemaphoreParameters(int count, bool intra, const char* name) {
+SemaphoreParameters::SemaphoreParameters(int count, unsigned intra, const char* name) {
     mnCount = count;
     mbIntraProcess = intra;
     if (name) { strncpy(mName, name, 0xf); mName[0xf] = 0; }
@@ -820,11 +822,12 @@ Semaphore::Semaphore(const SemaphoreParameters* p, bool bDefault) {
 // @ 0x00921F00
 Condition::Condition(const ConditionParameters* pParameters, bool bInitialize)
     : mConditionData() {
-    ConditionParameters lDefault;
     if (pParameters == 0 && bInitialize) {
+        ConditionParameters lDefault;
         lDefault.mbIntraProcess = true;
         lDefault.mName[0] = 0;
-        pParameters = &lDefault;
+        Init(&lDefault);
+        return;
     }
     Init(pParameters);
 }
