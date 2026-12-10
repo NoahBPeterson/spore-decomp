@@ -744,6 +744,7 @@ struct deque_s0061_08a0 {
         }
     }
     void DoPushBackSlow(const T& value);        // 0x0060dbd0
+    iterator erase(iterator position);          // 0x0060f700
     iterator erase(iterator first, iterator last);  // 0x0060f4a0
     void CancelId(int id);                      // 0x00610df0
     void PopFront();                            // 0x00610e90
@@ -761,6 +762,7 @@ TxnIterator_s0061_08a0 __cdecl RemoveIfById_s0061_08a0(TxnIterator_s0061_08a0 fi
 TxnIterator_s0061_08a0 __cdecl RemoveIfCancelled_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, void* pDeque);  // 0x0060e800
 void* __cdecl AllocSmallA(size_t);  // 0x00615970
 struct TxnFab_s0061_08a0 {
+    cITransaction* InitFeedTransaction(uint32_t kind, const char* pFeedID, uint32_t c);  // 0x00618da0 (cFeedTransactionBase::cFeedTransactionBase)
     cITransaction* InitSmallA(void* a, void* b, void* c);  // 0x00616260 (cSmallA::Init)
     cITransaction* InitFeedBatch(void* a, void* b, void* c, void* pA, void* pB, void* pC);  // 0x0061be80
 };
@@ -768,6 +770,7 @@ namespace SP {
 void ProcessTransactionQueueGlobal();
 }
 struct FeedList_s0061_08a0 { char mData[0x14]; };  // an eastl::vector of feed descriptions plus its allocator
+namespace SP { namespace Pollen { class cAssetDirectory_s0061_2270; } }
 namespace SP {
 struct cPollinator_s0061_08a0 {
     virtual void v0();
@@ -775,7 +778,9 @@ struct cPollinator_s0061_08a0 {
     uint32_t mField4;                                 // +0x4
     TransactionDeque_s0061_08a0 mTransactionQueue;               // +0x8
     RbNodeBase mActiveAnchor;                         // +0x34 (approx)
-    char pad44[0xb4 - 0x44];
+    char pad44[0x58 - 0x44];
+    Pollen::cAssetDirectory_s0061_2270* mpAsssetDirectory;  // +0x58
+    char pad5c[0xb4 - 0x5c];
     FeedList_s0061_08a0 mFeedListA;                   // +0xb4
     FeedList_s0061_08a0 mFeedListB;                   // +0xc8
     FeedList_s0061_08a0 mFeedListC;                   // +0xdc
@@ -785,6 +790,7 @@ struct cPollinator_s0061_08a0 {
     void CancelTransactions(int id);                  // 0x00611170
     void PostGetAssetFeedEx(void* a, void* b);        // 0x00610c20
     void PostTxn0x18(void* a, void* b, void* c);      // 0x00610cb0
+    void DownloadAsset(unsigned __int64 serverId);    // 0x006108a0
     void PostTxn0xa8(void* a, void* b, void* c);      // 0x00611480
     void ProcessTransactionQueue();                   // 0x00610140 (decl here for reuse)
 };
@@ -851,6 +857,8 @@ namespace Pollen {
 class cAssetDirectory_s0061_2270 { public:
     void Flush();  // 0x0054efb0
     void PurgePendingAssets();  // 0x005502b0
+    bool GetLocalKey(u64 serverId, EA::ResourceMan::Key* pKey) const;  // 0x0054e460
+    bool IsPending(u64 serverId) const;  // 0x0054e740
     u64 GetLastRefreshTime(uint32_t key);                         // 0x0054e9a0 (ret 4, edx:eax)
     bool GetServerId(const EA::ResourceMan::Key* pKey, u64* pId, bool b);  // 0x0054e530 (ret 0xc)
 };  // namespace Pollen
@@ -2467,9 +2475,71 @@ void cPollinator_s0060_f910::UnsubscribeToFeed(void* a)
 }
 }  // namespace SP
 
+// the transactions DownloadAsset looks for: their asset key follows the transaction header
+struct DownloadStatusTransaction : cITransaction {  // type 0x030d7c0b
+    char mPad08;
+    bool mbFlag;  // +0x9
+    char mPad0a[0x14 - 0xa];
+    EA::ResourceMan::Key mKey;  // +0x14
+};
+struct DownloadFeedTransaction : cITransaction {  // type 0x030d6f6b
+    char mPad08[0x10 - 0x8];
+    EA::ResourceMan::Key mKey;  // +0x10
+};
+
 // @ 0x006108a0
-void FUN_006108a0(void* self, void* a, void* b)
-{ (void)self; (void)a; (void)b; }
+namespace SP {
+void cPollinator_s0061_08a0::DownloadAsset(unsigned __int64 serverId)
+{
+    if (mEnabled == 0) return;
+    eastl::string name(eastl::string::CtorSprintf(), "%I64u", serverId);
+    EA::ResourceMan::Key localKey;
+    if (mpAsssetDirectory->GetLocalKey(serverId, &localKey) && mpAsssetDirectory->IsPending(serverId)) {
+        // move the matching pending transactions to the front of the queue
+        TxnIterator_s0061_08a0 itFound = mTransactionQueue.mItEnd;
+        itFound.mpCurrent = mTransactionQueue.mItEnd.mpCurrent;
+        bool bFound = false;
+        for (TxnIterator_s0061_08a0 it = mTransactionQueue.mItBegin; it.mpCurrent != mTransactionQueue.mItEnd.mpCurrent; ++it) {
+            cITransaction* const pTransaction = it.mpCurrent->mpObject;
+            if (pTransaction->TypeID() != 0x30d7c0b) continue;
+            const EA::ResourceMan::Key& key = ((DownloadStatusTransaction*)pTransaction)->mKey;
+            if (key.mInstance == localKey.mInstance && key.mType == localKey.mType && key.mGroup == localKey.mGroup) {
+                itFound = it;
+                bFound = true;
+            }
+        }
+        if (bFound) {
+            AutoRefCount<cITransaction> ref(*itFound.mpCurrent);
+            ((DownloadStatusTransaction*)ref.mpObject)->mbFlag = false;
+            mTransactionQueue.erase(itFound);
+            mTransactionQueue.push_front(ref);
+        }
+        bFound = false;
+        itFound = mTransactionQueue.mItEnd;
+        for (TxnIterator_s0061_08a0 it = mTransactionQueue.mItBegin; it.mpCurrent != mTransactionQueue.mItEnd.mpCurrent; ++it) {
+            cITransaction* const pTransaction = it.mpCurrent->mpObject;
+            if (pTransaction->TypeID() != 0x30d6f6b) continue;
+            const EA::ResourceMan::Key& key = ((DownloadFeedTransaction*)pTransaction)->mKey;
+            if (key.mInstance == localKey.mInstance && key.mType == localKey.mType && key.mGroup == localKey.mGroup) {
+                itFound = it;
+                bFound = true;
+            }
+        }
+        if (bFound) {
+            AutoRefCount<cITransaction> ref(*itFound.mpCurrent);
+            mTransactionQueue.erase(itFound);
+            mTransactionQueue.push_front(ref);
+        }
+    }
+    void* const mem = PoolAllocKind2(0xf0);
+    cITransaction* const t = mem ? ((TxnFab_s0061_08a0*)mem)->InitFeedTransaction(3, name.c_str(), 0) : 0;
+    if (t) {
+        AutoRefCount<cITransaction> ref(t);
+        mTransactionQueue.push_front(ref);
+    }
+    ProcessTransactionQueue();
+}
+}  // namespace SP
 
 // @ 0x00610c20
 namespace SP {
