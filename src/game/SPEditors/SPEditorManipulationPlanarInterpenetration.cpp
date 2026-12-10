@@ -66,7 +66,7 @@ class cSPEditorAnimatedEventInfo_s005b_4170 : public IObject_s005b_4170 {
                    float f);   // 0x0059d840
 };
 }  // namespace SP
-void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
+void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 namespace {
 struct RefA {  // AddRef slot 1, Release slot 2
   virtual ~RefA();
