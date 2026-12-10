@@ -50,3 +50,4 @@
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetYTUsername@cSPPlayModeUI_s0063_73e0@@QAEXABV?$basic_string_s0063_73e0@DU?$allocator_s0063_73e0@D@eastl@@@eastl@@@Z  006374b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?SetYTPassword@cSPPlayModeUI_s0063_73e0@@QAEXABV?$basic_string_s0063_73e0@DU?$allocator_s0063_73e0@D@eastl@@@eastl@@@Z  00637510  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModeUI.cpp  ?Shutdown@cSPPlayModeUI_s0063_73e0@@QAE_NXZ  006373e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayModeUI.cpp  ?SendVideoURLInfoToServer@cSPPlayModeUI_s0063_73e0@@QAEDXZ  00637c90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
