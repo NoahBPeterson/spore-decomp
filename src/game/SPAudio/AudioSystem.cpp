@@ -2394,6 +2394,8 @@ extern float kPromptReleaseTime;            // 0x013ef548
 #define V16(n) V4(n##a) V4(n##b) V4(n##c) V4(n##d)
 void __cdecl operator_delete_array(void* p);                       // 0x00f47380 operator delete[]
 struct ResKey { uint32_t instance, type, group; };
+struct TypeKey { uint32_t instance, instanceHigh, type, group; };   // what GetResourceType reads: 16 bytes
+extern "C" void FUN_00b1e4d0();                                    // callback handed to the rw::audio system
 struct ListNode_s00a3_1170 {
     ListNode_s00a3_1170* mpNext;
     ListNode_s00a3_1170* mpPrev;
@@ -2473,7 +2475,7 @@ virtual void m48();
 virtual void m4c();
 virtual void m50();
 virtual void m54();
-    virtual IResourceType* GetResourceType(const ResKey* key);              // +0x58
+    virtual IResourceType* GetResourceType(const TypeKey* key);              // +0x58
     virtual void GetDatabases(DbList* out, const ResKey* key);              // +0x5c
 };
 IResourceManager* __cdecl GetResourceManager();             // 0x008de1a0 (EA::Audio::Eapd::Debug::ObjectError)
@@ -2498,6 +2500,7 @@ RWSystem* __cdecl CreateInstance(void* allocator, uint32_t size);               
 StreamPool* __cdecl ReleaseHandler(uint32_t id, uint32_t a, uint32_t b, uint32_t c,
                                    RWSystem* rw, void* allocator, int d);              // 0x0112e290
 struct FsParams {
+    void* mpUnused;                                         // +0x00, cleared by the constructor
     void* mpChannel;
     void* mpAllocator2;
     uint32_t mA;
@@ -10759,7 +10762,7 @@ bool cSystem::InitAT()
     mPoolB.Init(5000);
 
     AutoAudioLock lock;
-    mpRWAC->SetCallback((void*)0x00b1e4d0);
+    mpRWAC->SetCallback((void*)FUN_00b1e4d0);
     Hook1b4();
     if (g_FsAllocatorManager == 0) {
         FsParams fp;
@@ -10815,8 +10818,8 @@ bool cSystem::InitAT()
         ++id;
     } while (id <= 0xbb8);
 
-    ResKey sysKey;
-    sysKey.instance = 0;
+    TypeKey sysKey;
+    sysKey.instanceHigh = 0;
     sysKey.type = 0x2b9f662;
     sysKey.group = 0x21407ee;
     sysKey.instance = HashName(g_systemName);
