@@ -762,6 +762,7 @@ public:
 class cVariant {
 public:
     cVariant& operator=(const cVariant& rhs);   // 0x00542b80
+    cVariant& FUN_00542b80(const cVariant& rhs);   // 0x00542b80
     u8 mBytes[0x14];
 };
 class cOrderPlay {
@@ -3915,26 +3916,38 @@ void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams
         saved.FUN_00c26730(pExisting);
 
     cOrderData* pOrder = pManager->PushBack(pOrderInfo, pTarget, 1);
-    if (pOrder == nullptr)
-        return nullptr;
 
-    ((cDispatchObject_s00c2_67e0*)pOrder)->CallVoid(0x38);
-    if (pOrderInfo != nullptr)
-        ((cDispatchObject_s00c2_67e0*)pOrder)->CallVoidArg(0x39, pOrderInfo);
+    if (pParams != nullptr)
+        pOrder->mv_39.FUN_00542b80(*(const cVariant*)pParams);
+    pOrder->mb_38 = (pTarget != nullptr);
+    ((cSPTimer_s00da_7780*)((uint8_t*)pOrder + 8))->Restart();
 
     if (pTarget != nullptr) {
-        void* pFirst = ((cDispatchObject_s00c2_67e0*)pTarget)->Call(0x0c);
-        void* pSecond = ((cDispatchObject_s00c2_67e0*)pTarget)->Call(0x0c);
-        if (pFirst == nullptr) {
-            float* pPosition = (float*)((uint8_t*)pSecond + 0x10);
-            OnCitizenFlagChanged((int32_t)pPosition[0], (int32_t)pPosition[1]);
+        typedef void* (__thiscall *FnCast)(void*, uint32_t);
+        typedef int32_t* (__thiscall *FnGetVec)(void*);
+        void** pTargetTable = *(void***)pTarget;
+        void* pFirst = ((FnCast)pTargetTable[0x0c / 4])(pTarget, 0x1186577);
+        void* pSecond = ((FnCast)pTargetTable[0x0c / 4])(pTarget, 0x581147f);
+        struct cTargetPos { uint8_t mPad[0x10]; int32_t mX; int32_t mY; int32_t mZ; };
+        int32_t nX, nY, nZ;
+        if (pFirst != nullptr) {
+            int32_t* pVec = ((FnGetVec)(*(void***)pFirst)[0x2c / 4])(pFirst);
+            nX = pVec[0];
+            nY = pVec[1];
+            nZ = pVec[2];
         }
         else {
-            ((cDispatchObject_s00c2_67e0*)pFirst)->Call(0x2c);
+            cTargetPos* pPos = (cTargetPos*)pSecond;
+            nX = pPos->mX;
+            nY = pPos->mY;
+            nZ = pPos->mZ;
         }
+        pOrder->mn_2c = nX;
+        pOrder->mn_30 = nY;
+        pOrder->mn_34 = nZ;
     }
 
-    ForceOrdersUpdate(this);
+    ((cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c26450();
     if (pExisting != nullptr) {
         if (!saved.FUN_00bca180(pOrder))
             ((cStimuliQueue*)((uint8_t*)mpFieldB4C + 8))->PlayEx(0x4000, 0, g_fMaxFloat, nullptr);
