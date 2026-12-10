@@ -236,23 +236,7 @@ VariantPair* SP::VariantMap::insert_pos(VariantPair* position, const VariantPair
   return p + n;
 }
 
-// 0x006a2c50 (byte-exact version: match/slices/s006a2c50/s006a2c50.cpp)
-VariantPair* SP::VariantMap::insert(VariantPair* out, const VariantPair& value) {
-  VariantPair* end = mpEnd;
-  VariantPair* it = eastl::lower_bound(mpBegin, end, &value.first, mCompare);
-  if (it == end || value.first < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) {
-    out[0] = *it;
-    ((unsigned char*)out)[4] = 0;
-    return out;
-  }
-  *out = *insert_pos(it, value);
-  ((unsigned char*)out)[4] = 1;
-  return out;
-}
+// 0x006a2c50 SP::VariantMap::insert: byte-exact version in match/slices/s006a2c50/s006a2c50.cpp
 
 // @ 0x006A2CB0
 unsigned int SP::VariantMap::erase(const unsigned int& key) {
@@ -414,15 +398,16 @@ void eastl::pvector::resize(unsigned int n) {
 void SP::cPropertyList::SetProperty(unsigned int key, EA::Variant* value) {
   VariantPair* end = mPropertyMap.mpEnd;
   VariantPair* it = eastl::lower_bound(mPropertyMap.mpBegin, end, &key, mPropertyMap.mCompare);
-  if (it == mPropertyMap.mpEnd || key < it->first)
+  if (it == end || key < it->first)
     it = end;
   else if (it == it + 1)
     it = end;
-  if (it == end) {
+  if (it == mPropertyMap.mpEnd) {
     VariantPair v;
-    v.second = *value;
     v.first = key;
-    mPropertyMap.insert_pos(it, v);
+    v.second = *value;
+    SP::InsertResult result;
+    mPropertyMap.insert(&result, v);
   } else {
     it->second = *value;
   }
