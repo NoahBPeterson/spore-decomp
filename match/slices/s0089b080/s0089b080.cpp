@@ -10,8 +10,16 @@
 // compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned size);   // 0x011e0744
-extern "C" void  __cdecl FUN_00d018d0(void* self, int* beg, int* end);        // 0x00d018d0
-extern "C" void  __cdecl FUN_00899420(void* self, int* beg, int* end);        // 0x00899420
+struct VecD018d0 {   // the {begin, end} pair at +0x40; the callee takes this in ecx and pops two arguments
+    int* mBegin;
+    int* mEnd;
+    void FUN_00d018d0(int* first, int* last);   // 0x00d018d0
+};
+struct Vec899420 {   // the {begin, end} pair at +0x54 (AnalysisInfoVec)
+    int* mBegin;
+    int* mEnd;
+    void FUN_00899420(int* first, int* last);   // 0x00899420 (erase)
+};
 
 struct Obj0089b080 {
     char  pad0[0x2c];
@@ -43,32 +51,28 @@ struct Obj0089b080 {
 // @ 0x0089b080
 void Obj0089b080::Clear()
 {
-    short* e2 = m30;
-    short* b2 = m2c;
-    memcpy(b2, e2, (unsigned)(e2 - e2));
-    e2 = e2 - (e2 - b2);
-    m30 = e2;
+    short* last2 = m30;
+    short* first2 = m2c;
+    memcpy(first2, last2, (unsigned)(m30 - last2) * 2);
+    m30 -= (last2 - first2);
 
-    FUN_00d018d0(m40, m40, m44);
-    FUN_00899420(m54, m54, m58);
+    ((VecD018d0*)&m40)->FUN_00d018d0(m40, m44);
+    ((Vec899420*)&m54)->FUN_00899420(m54, m58);
 
-    int* e4 = m6c;
-    int* b4 = m68;
-    memcpy(b4, e4, (unsigned)(e4 - e4));
-    e4 = (int*)((short*)e4 - ((short*)e4 - (short*)b4));
-    m6c = e4;
+    int* last4 = m6c;
+    int* first4 = m68;
+    memcpy(first4, last4, (unsigned)(m6c - last4) * 4);
+    m6c -= (last4 - first4);
 
-    e4 = m80;
-    b4 = m7c;
-    memcpy(b4, e4, (unsigned)(e4 - e4));
-    e4 = (int*)((short*)e4 - ((short*)e4 - (short*)b4));
-    m80 = e4;
+    last4 = m80;
+    first4 = m7c;
+    memcpy(first4, last4, (unsigned)(m80 - last4) * 4);
+    m80 -= (last4 - first4);
 
-    int zero = 0;
-    m90 = zero;
-    m94 = zero;
-    m98 = zero;
-    m9c = zero;
-    ma0 = zero;
-    ma4 = zero;
+    m90 = 0;
+    m94 = 0;
+    m98 = 0;
+    m9c = 0;
+    ma0 = 0;
+    ma4 = 0;
 }

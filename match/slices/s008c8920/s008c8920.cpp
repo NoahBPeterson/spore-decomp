@@ -402,7 +402,8 @@ tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short parm2, short* parm3, short
                     pop  esi
                 }
                 t->baseAddr = 0;
-                if (parm13 != 3)
+                // retail compares the byte at [esp+0x34] (the ninth argument, slot of xDropOut) with 3
+                if (xDropOut != 3)
                     Make2ndDegreeEdgeList(t);
                 else
                     Make3rdDegreeEdgeList(t);
