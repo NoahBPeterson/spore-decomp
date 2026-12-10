@@ -57,9 +57,10 @@ struct SndPlayer
 class Decoder
 {
 public:
-    virtual void v0();                 // vt[0]
-    virtual void v1();                 // vt[1]
+    virtual void v0(int param, unsigned len, unsigned blocks);   // vt[0]: submit one block
+    virtual void v1(unsigned* offsets, unsigned blocks);         // vt[1]: submit the channel offsets
     virtual void v2(void* cfg);        // vt[2] (+0x8)
+    Decoder* FUN_011402d0();                // 0x011402d0
     Decoder* FUN_0113fb00();                // 0x0113fb00
     Decoder* FUN_0113fa50();                // 0x0113fa50
 };
@@ -414,108 +415,131 @@ int* FUN_0112f3c0(int a1, int fileImage, int size, int a4, int a5, int* outOffse
     return p;
 }
 
-// @ 0x0112f550 -- WAVE player Create.
-int* FUN_0112f550(int a1, int fileImage, int size)
+// @ 0x0112f550 -- WAVE player Create: parse the fmt and data chunks, set up the decoder buffers and the
+// decoder for the sample width, then queue the first four blocks.
+char* FUN_0112f550(int cfg, int fileImage, int size)
 {
-    int iVar8 = (int)FUN_0113f1c0(0xc);
-    int* p = (int*)g_pAudioSystem->Alloc(iVar8 + 0xf8, "WAVE Player Instance", 0x10, 0);
-    if (!p) return 0;
-    p[5] = a1;
-    *(u16*)(p + 0x30) = 0;
-    p[0] = 0; p[1] = 0; p[2] = 0;
-    p[0x26] = size;
-    p[3] = 0; p[4] = 0;
-    p[0x2e] = 0; p[0x2f] = 0;
-    *(u16*)((char*)p + 0xc2) = 0;
-    p[0x31] = 0; p[0x2d] = 0;
-    p[0x24] = size;
-    p[0x2c] = 1;
-    p[0x25] = 0;
-    iVar8 = FUN_0113f1d0((void*)&FUN_0112eeb0, 0, (int)p, (int)(p + 0x3e), (u32)iVar8);
-    p[0x28] = iVar8;
-    FUN_01132fe0(p + 6);
-    FUN_0113fca0(p + 10);
+    int memSize = (int)FUN_0113f1c0(0xc);
+    char* p = (char*)g_pAudioSystem->Alloc(memSize + 0xf8, "WAVE Player Instance", 0x10, 0);
+    char* puVar1 = p + 0x18;
+    char* pFmt = p + 0xc0;
+    *(int*)(p + 0x14) = cfg;
+    *(u16*)pFmt = 0;
+    *(int*)p = 0;
+    *(int*)(p + 4) = 0;
+    *(int*)(p + 8) = 0;
+    *(int*)(p + 0x98) = size;
+    *(int*)(p + 0xc) = 0;
+    *(int*)(p + 0x10) = 0;
+    *(int*)(p + 0xb8) = 0;
+    *(int*)(p + 0xbc) = 0;
+    *(u16*)(p + 0xc2) = 0;
+    *(int*)(p + 0xc4) = 0;
+    *(int*)(p + 0xb4) = 0;
+    *(int*)(p + 0x90) = size;
+    *(int*)(p + 0xb0) = 1;
+    *(int*)(p + 0x94) = 0;
+    *(u32*)(p + 0xa0) = FUN_0113f1d0((void*)&FUN_0112eeb0, 0, (int)p, (int)(p + 0xf8), (u32)memSize);
+    FUN_01132fe0(puVar1);
+    FUN_0113fca0(p + 0x28);
 
-    iVar8 = FUN_01140110(fileImage, 0x666d7420, size);
-    u16 uVar3 = *(u16*)(iVar8 + 10);
-    u32 uVar6 = *(u32*)(iVar8 + 0xc);
-    u16 uVar4 = *(u16*)(iVar8 + 0x14);
-    *(u8*)((char*)p + 0xc0) = (u8)uVar3;
-    *(u8*)((char*)p + 0xc1) = (u8)(uVar3 >> 8);
-    *(u8*)((char*)p + 0xbe) = (u8)(uVar6 >> 0x10);
-    *(u8*)((char*)p + 0xbf) = (u8)(uVar6 >> 0x18);
-    *(char*)(p + 0x2f) = (char)uVar6;
-    *(u8*)((char*)p + 0xbd) = (u8)(uVar6 >> 8);
-    *(u8*)((char*)p + 0xc2) = (u8)uVar4;
-    *(u8*)((char*)p + 0xc3) = (u8)(uVar4 >> 8);
-    *(u8*)((char*)p + 0x8f) = 8;
-    *(short*)((char*)p + 0x8c) = (short)p[0x2f];
-    *(u8*)((char*)p + 0x2d) = 0x7f;
-    *(short*)((char*)p + 0xc2) = (short)(*(short*)((char*)p + 0xc2) / (short)*(u16*)(p + 0x30));
-    *(u8*)((char*)p + 0x8e) = (u8)(u16)*(p + 0x30);
-    *(char*)(p + 6) = (char)(int)(*(f32*)p[5] * 127.0f);
-    *(short*)(p + 8) = (short)(int)(*(f32*)(p[5] + 4) * 4096.0f);
-    *(char*)((char*)p + 0x1b) = (char)(int)(*(f32*)(p[5] + 8) * 127.0f);
-    *(short*)(p + 9) = (short)(int)(*(f32*)(p[5] + 0x10));
-    *(short*)((char*)p + 0x26) = (short)(int)(*(f32*)(p[5] + 0x14));
-    *(char*)(p + 7) = (char)(int)(**(f32**)(p[5] + 0xc) * 127.0f);
+    char* fmt = (char*)FUN_01140110(fileImage, 0x666d7420, size);
+    *(u16*)pFmt = *(u16*)(fmt + 0xa);
+    *(u32*)(p + 0xbc) = *(u32*)(fmt + 0xc);
+    *(u16*)(p + 0xc2) = *(u16*)(fmt + 0x14);
+    *(u8*)(p + 0x8f) = 8;
+    *(u16*)(p + 0x8c) = *(u16*)(p + 0xbc);
+    *(u8*)(p + 0x2d) = 0x7f;
+    *(short*)(p + 0xc2) = (short)(*(short*)(p + 0xc2) / *(short*)pFmt);
+    *(u8*)(p + 0x8e) = *(u8*)pFmt;
 
-    u8 bVar2 = *(u8*)((char*)p + 0x8e);
-    for (int i = 0; i < (int)bVar2; ++i)
-        *(u16*)((char*)p + 0x30 + i * 2) = (u16)(g_channelOrder[i + (u32)bVar2 * 6] << 8);
+    // Retail converts with `cvtss2si` (round to nearest), as in FUN_0112ebf0.
+    *(char*)puVar1 = (char)RoundToInt(**(f32**)(p + 0x14) * 127.0f);
+    *(short*)(p + 0x20) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 4) * 4096.0f);
+    *(char*)(p + 0x1b) = (char)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 8) * 127.0f);
+    *(short*)(p + 0x24) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 0x10));
+    *(short*)(p + 0x26) = (short)RoundToInt(*(f32*)(*(int*)(p + 0x14) + 0x14));
+    *(char*)(p + 0x1c) = (char)RoundToInt(**(f32**)(*(int*)(p + 0x14) + 0xc) * 127.0f);
 
-    iVar8 = FUN_0113f250((u32)p[0x28], p + 0x23, p + 10, p + 6);
-    p[0x29] = iVar8;
+    const u8* channelRow = g_channelOrder + (u32)*(u8*)(p + 0x8e) * 6;
+    for (int i = 0; i < (int)*(u8*)(p + 0x8e); ++i)
+        *(short*)(p + 0x30 + i * 2) = (u16)(channelRow[i] << 8);
 
-    iVar8 = FUN_01140110(fileImage, 0x64617461, size);
-    uVar6 = *(u32*)(iVar8 + 4);
-    *(char*)(p + 0x2e) = (char)uVar6;
-    *(u8*)((char*)p + 0xba) = (u8)(uVar6 >> 0x10);
-    *(char*)((char*)p + 0xb9) = (char)(uVar6 >> 8);
-    *(u8*)((char*)p + 0xbb) = (u8)(uVar6 >> 0x18);
-    p[0x27] = iVar8 + 8;
-    p[0x2e] = (int)((u32)p[0x2e] /
-                    (u32)((int)*(short*)((char*)p + 0xc2) * (int)(short)*(u16*)((char*)p + 0xc0)));
-    iVar8 = (int)g_pAudioSystem->Alloc(0x4000, "Wave Player decode buffers", 0x10, 0);
-    p[0x32] = iVar8;
+    *(u32*)(p + 0xa4) = FUN_0113f250(*(u32*)(p + 0xa0), (void*)(p + 0x8c), (void*)(p + 0x28), puVar1);
+
+    char* data = (char*)FUN_01140110(fileImage, 0x64617461, size);
+    *(u32*)(p + 0xb8) = *(u32*)(data + 4);
+    *(u32*)(p + 0xb8) = *(u32*)(p + 0xb8) / (u32)((int)*(short*)pFmt * (int)*(short*)(p + 0xc2));
+    *(char**)(p + 0x9c) = data + 8;
+
+    int* buffers = (int*)(p + 0xc8);
+    *buffers = (int)g_pAudioSystem->Alloc(0x4000, "Wave Player decode buffers", 0x10, 0);
     for (int i = 0; i < 0x4000; i += 0x1000)
     {
-        int* q = (int*)((char*)p + 0xe8 + i);
-        q[-8] = p[0x32] + i;
+        int* q = (int*)(p + 0xe8 + i / 0x400);
+        q[-8] = *buffers + i;
         *q = 0;
         q[-4] = 0;
     }
-    short sVar5 = *(short*)((char*)p + 0xc2);
-    p[0x2a] = (int)sVar5 << 0xb;
-    if (sVar5 == 1)
+
+    short kind = *(short*)(p + 0xc2);
+    *(int*)(p + 0xa8) = (int)kind << 0xb;
+    if (kind == 1)
     {
-        iVar8 = FUN_011402c0(0x18);
-        if (iVar8 == 0) { iVar8 = 0; }
-        else { iVar8 = FUN_0113fb00(); }
+        Decoder* d = (Decoder*)FUN_011402c0(0x18);
+        *(Decoder**)(p + 0xac) = d ? d->FUN_011402d0() : 0;
     }
-    else if (sVar5 == 2)
+    else if (kind == 2)
     {
-        iVar8 = FUN_011402c0(0x18);
-        if (iVar8 == 0) goto LAB_e8e8;
-        iVar8 = FUN_0113fb00();
+        Decoder* d = (Decoder*)FUN_011402c0(0x18);
+        *(Decoder**)(p + 0xac) = d ? d->FUN_0113fb00() : 0;
     }
-    else if (sVar5 == 3)
+    else if (kind == 3)
     {
-        iVar8 = FUN_011402c0(0x18);
-        if (iVar8 == 0) goto LAB_e8f0;
-        iVar8 = FUN_0113fa50();
+        Decoder* d = (Decoder*)FUN_011402c0(0x18);
+        *(Decoder**)(p + 0xac) = d ? d->FUN_0113fa50() : 0;
     }
-    p[0x2b] = iVar8;
+    Decoder* decoder = *(Decoder**)(p + 0xac);
+    decoder->v2(pFmt);
+    *(int*)(p + 0x90) = (int)*(short*)pFmt * (int)*(short*)(p + 0xc2) * *(int*)(p + 0xb8);
+
+    int* walker = buffers;
+    for (int i = 0; i < 4; ++i, ++walker)
     {
-        int vt = p[0x2b];
-        (*(void(**)(int))(*(int*)vt + 8))((int)p + 0xc0);
+        if (*(int*)p < *(int*)(p + 0x98))
+        {
+            u16 width = *(u16*)(p + 0xc2);
+            u32 bytes;
+            if ((short)width > 1)
+                bytes = *(u32*)(p + 0xa8);
+            else
+                bytes = *(u32*)(p + 0xa8) / (u32)(int)(short)width;
+            u32 remaining = *(u32*)(p + 0x90);
+            if (bytes > remaining)
+                bytes = remaining;
+            u32 blocks = bytes / (u32)((int)(short)width * (int)*(short*)pFmt);
+            decoder->v0(*(int*)(p + 0x9c), bytes, blocks);
+
+            u32 base = *(u32*)walker;
+            u32 offsets[6];
+            SndPacket pkt;
+            for (int k = 0; k < (int)*(short*)pFmt; ++k)
+            {
+                u32 off = base + (u32)(0x4000 / ((int)*(short*)pFmt * 4)) * (u32)k;
+                offsets[k] = off;
+                pkt.data[k] = off;
+            }
+            decoder->v1(offsets, blocks);
+            pkt.count = ((u32)(i > 0) << 31) | (blocks & 0x7fffffffu);
+            SNDPKTPLAY_submit((int)*(u32*)(p + 0xa0), &pkt);
+            *(int*)(p + 0xc4) += 1;
+            *(u32*)(p + 4) += bytes;
+            *(u32*)(p + 8) += blocks;
+            *(u32*)p += bytes;
+            *(u32*)(p + 0x9c) += bytes;
+            *(u32*)(p + 0x90) -= bytes;
+        }
     }
-    return p;
-LAB_e8e8:
-    p[0x2b] = 0;
-    return p;
-LAB_e8f0:
-    p[0x2b] = 0;
     return p;
 }
 
