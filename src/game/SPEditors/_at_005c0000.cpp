@@ -706,11 +706,13 @@ class cSPPaletteSubCategoryUI {
 
   void Update(unsigned int deltaMs);
 };
+struct PaletteCategoryUIStub {          // SP::cSPPaletteCategoryUI; the header's Update and SetVisibility are dev-only
+  void Update(unsigned int dt);         // 0x005c28b0
+  void SetVisibility(bool visible);     // 0x005c2960
+};
 float __cdecl GetAlpha(void* window);                                  // 0x00805040
 void __cdecl SetWindowAlpha(void* window, float alpha);                // 0x00804fc0
 void __cdecl SetWindowImage(void* window, void* image, int flags);     // 0x00807bb0
-void cSPPaletteCategoryUI_Update(cSPPaletteCategoryUI* self, unsigned int dt);  // 0x005c28b0
-void cSPPaletteCategoryUI_SetVisibility(cSPPaletteCategoryUI* self, bool visible); // 0x005c2960
 // ---- items of slice s005c9230 end
 
 // @ 0x005c1cc0  eastl::find<T**, T*>
@@ -875,15 +877,14 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs)
       if (weight != kRealOne)
         weight = (weight - alpha) * delta * kHalf + alpha;
       SetWindowAlpha(window, weight);
-      cSPPaletteCategoryUI_SetVisibility((cSPPaletteCategoryUI*)mVec6c.mpBegin[i],
-                                         ratio > kScrollRate);
+      ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->SetVisibility(ratio > kScrollRate);
     }
   }
 
   // Refresh every category UI.
   const int ccount = (int)(mVec6c.mpEnd - mVec6c.mpBegin);
   for (int i = 0; i < ccount; ++i)
-    cSPPaletteCategoryUI_Update((cSPPaletteCategoryUI*)mVec6c.mpBegin[i], deltaMs);
+    ((PaletteCategoryUIStub*)mVec6c.mpBegin[i])->Update(deltaMs);
 
   // Pick each entry's icon from its state flags and push it to the window.
   const int icount = (int)(mVec30.mpEnd - mVec30.mpBegin);

@@ -1643,8 +1643,8 @@ void __cdecl ResetScrollFrameColor(IWin* w);                    // 0x00807040
 namespace SPUIHelpers {
 void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI::cWindowTransform::SetRotation
 }
-IWin* __stdcall GetLayoutManager(uint32_t id);          // 0x00805070 (SPUIHelpers::GetLayoutManager)
-struct cSPUILayoutManager_s0060_2940 { IWin* GetWorldMainWindow(); };  // 0x00810620
+IWin* __cdecl GetLayoutManager();                       // 0x00805070 (SPUIHelpers::GetLayoutManager; takes no arguments)
+struct cSPUILayoutManager_s0060_2940 { IWin* GetWorldMainWindow(unsigned id); };  // 0x00810620
 F4* AttrP1c(IWin* p);                                   // 0x00805260 (Spui/SPUIHelpers.h, whose IWin conflicts with this file's view)
 struct IMsgListener;
 struct IMsgServer {
@@ -2970,7 +2970,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
   }
 
   IWin* win = mpLayout->FindWindowByID(0x43c8b98, 1);
-  IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager(0x5b598f7))->GetWorldMainWindow();
+  IWin* main = ((cSPUILayoutManager_s0060_2940*)GetLayoutManager())->GetWorldMainWindow(0x5b598f7);
   float rot[4];
   rot[0] = 0.0f; rot[1] = gF1485720; rot[2] = 0.0f; rot[3] = gF151d728;
   const F4* cur = AttrP1c(main);

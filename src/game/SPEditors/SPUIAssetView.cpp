@@ -155,11 +155,11 @@ struct Outer { char pad[0x10]; ISub sub; };
 // ---- items of slice s00656c70 end
 
 // ---- items of slice s00657ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00657930(void*, int);           // 0x00657930
 
 void FUN_00657e20(void* obj, int arg);              // 0x00657e20 (cdecl)
 struct AssetView {
     void SetWindowArea(char animate);   // 0x00657ad0
+    void SetFirstUpdate(int b);         // 0x00657930
     char IsReady();                     // 0x00657dd0
     void OnDetach();                    // 0x00657e00
     void UpdateVerbIcon();              // 0x00657e60
@@ -167,8 +167,8 @@ struct AssetView {
 // ---- items of slice s00657ad0 end
 
 // ---- items of slice s006589d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void FUN_00657810(void*);   // 0x00657810 (Show)
 struct AssetViewS68 {
+    void Show();   // 0x00657810
     void SetPos(float x, float y, char snap);   // 0x00658e00 (ret 0xc)
 };
 // ---- items of slice s006589d0 end
@@ -331,7 +331,9 @@ struct ILayoutObj {
   virtual void a66(void*);  // 0x108
 };
 void SetEnabled(VObj* o, int, bool b);  // 0x00657420
-void* LayoutCtor18();  // 0x810000
+struct LayoutCtorStub {
+  void* Ctor();  // 0x00810000
+};
 struct SiblingWin {
   void** vt;
   char pad[0x13];
@@ -364,13 +366,19 @@ void  SPUIHelpers_SetWindowImage(void* pWin, const void* pRect, int b);  // 0x00
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
 int   PropertyManager();                                     // 0x0067DE30
 int   GetPropertyAsKey(void* pKey, uint32_t id, void* pOut); // 0x006A1250
-void* FUN_008332D0(...);                                     // 0x008332D0
-void* FUN_008332A0(void* p);                                 // 0x008332A0
+struct RefHolder {
+    unsigned GetC();   // 0x008332A0
+    unsigned GetE();   // 0x008332D0
+};
 void* DbgNew(int n, const char* szFile, int a, int b, int c, int d);
 void  operator_delete_(void* p);
-void* FUN_005C1CE0(int p);                                   // 0x005C1CE0
+struct PaletteCategoryStub {
+    void* GetPage(int index);   // 0x005C1CE0
+};
 bool  cSPAssetDataList_SetAssetData(void* p);                // 0x005C??????
-void  FUN_00657640(float x, int y, int z, int a, int b, int c, int d, void* e, void* f);
+struct AssetViewImpl {
+    void m57640(float x, int y, int z, int a, int b, int c, int d, void* e, void* f);   // 0x00657640
+};
 void* Editor_GetConfigFromModelType(void* p);
 void* EA_AutoRefCount_AsPPTypeParam(void* p = 0);
 struct UIImageS69 {
@@ -803,7 +811,7 @@ void AssetView::SetWindowArea(char animate)
         void* w = *(void**)(s + 0x50);
         (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, animate);
     }
-    FUN_00657930(this, s[0x15]);
+    SetFirstUpdate(s[0x15]);
     if (!*(void**)(s + 0x28) || !*(void**)(s + 0x24) || !s[0xfc])
         return;
     void* target = *(void**)(s + 0x24);
@@ -944,7 +952,7 @@ void AssetViewS68::SetPos(float x, float y, char snap)
     if (w) {
         float* p = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)w + 0x34))(w);
         if (p[0] != *(float*)(s + 0xc) || p[1] != *(float*)(s + 0x10))
-            ((void(__thiscall*)(void*))FUN_00657810)(s);
+            ((AssetViewS68*)s)->Show();
     }
 }
 
@@ -993,11 +1001,8 @@ void FUN_006596b0(void* pSelf)
                     pSrc = (void*)S69::UI::Image::Image(*(void**)(self + 0x98));
                 void* pMem = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
                 if (pMem) {
-                    void* pT1 = FUN_008332D0();
-                    void* pT2 = FUN_008332A0(pT1);
                     pImage = (UIImageS69*)pMem;
-                    pImage->Init(pSrc, pT1, pT2);
-                    (void)pT2;
+                    pImage->Init(pSrc, (void*)((RefHolder*)pSrc)->GetC(), (void*)((RefHolder*)pSrc)->GetE());
                     if (pImage)
                         ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
                 }
@@ -1047,10 +1052,8 @@ void FUN_006596b0(void* pSelf)
     float fScaleY = 1.0f;
     if (bZoomed2) {
         void* pWin = *(void**)(self + 0x40);
-        void* pT1 = FUN_008332D0();
-        void* pT2 = FUN_008332A0(pT1);
-        int nSrcW = (int)pT1;
-        int nSrcH = (int)pT2;
+        int nSrcW = (int)((RefHolder*)pSrc)->GetC();
+        int nSrcH = (int)((RefHolder*)pSrc)->GetE();
         float* pRect = ((float* (*)(void*))(*(void***)pWin)[0x38 / 4])(pWin);
         float fWinW = pRect[2];
         float fWinX = pRect[0];
@@ -1073,11 +1076,8 @@ void FUN_006596b0(void* pSelf)
     void* pMem = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
     UIImageS69* pImage = 0;
     if (pMem) {
-        void* pT1 = FUN_008332D0();
-        void* pT2 = FUN_008332A0(pT1);
         pImage = (UIImageS69*)pMem;
-        pImage->Init(pSrc, pT1, pT2);
-        (void)pT2;
+        pImage->Init(pSrc, (void*)((RefHolder*)pSrc)->GetC(), (void*)((RefHolder*)pSrc)->GetE());
         if (pImage)
             ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
     }
@@ -1147,7 +1147,7 @@ void FUN_00659a20(void* pSelf, void* pEvent)
             if (*(char*)(self + 0x1c) != 0 && fX != 0.0f &&
                 *(int*)(self + 0x80) != 0 && *(float*)(self + 0x84) != 0.0f) {
                 void* pParam = EA_AutoRefCount_AsPPTypeParam(pData2);
-                FUN_00657640(fX, nY, nZ, 0, 0, 0, *(int*)(self + 0x80), pParam, pData2);
+                ((AssetViewImpl*)self)->m57640(fX, nY, nZ, 0, 0, 0, *(int*)(self + 0x80), pParam, pData2);
             }
         }
         if (*(int*)(self + 0xb8) == 0)
@@ -1160,7 +1160,7 @@ void FUN_00659a20(void* pSelf, void* pEvent)
     ((void (*)(void*, float, int))(*(void***)(*(void**)(self + 0x84)))[0x70 / 4])(
         *(void**)(self + 0x84), pRect[2] - pRect[0], 0);
 
-    void* pCtl2 = FUN_005C1CE0(0);
+    void* pCtl2 = ((PaletteCategoryStub*)*(void**)(self + 0x8c))->GetPage(0);
     if (pCtl2) {
         void* pInner = ((void* (*)(void*, int))(*(void***)pCtl2)[0x30 / 4])(pCtl2, 0);
         float rcOuter[4];
@@ -1560,7 +1560,7 @@ void SiblingWin::FUN_0065af90(bool active, int)
     m1c = 1;
   } else {
     void* obj = operator_new_ea(0x18, "Sporepedia", 0, 0, 0, 0);
-    ILayoutObj* pNew = obj ? (ILayoutObj*)LayoutCtor18() : 0;
+    ILayoutObj* pNew = obj ? (ILayoutObj*)((LayoutCtorStub*)obj)->Ctor() : 0;
     ILayoutObj* pOld = mpLayout;
     if (pNew != pOld) {
       if (pNew)
