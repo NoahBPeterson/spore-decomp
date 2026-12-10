@@ -167,6 +167,9 @@ class cSellBackTextControl {
 cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0 (cdecl)
 void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
 
+extern const float kFive;     // 0x01486110  5.0f
+extern const float kSeven;    // 0x013f8698  7.0f
+
 // @ 0x005cc120
 void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price, bool bVisible)
 {
@@ -200,8 +203,8 @@ void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price
   float h = *pick;
 
   float textRight = mWinText->GetArea().mRight;
-  mWinPrice->SetPosition(textRight + 5.0f, 5.0f);
-  mWinPriceShadow->SetPosition(textRight + 7.0f, 7.0f);
+  mWinPrice->SetPosition(textRight + kFive, kFive);
+  mWinPriceShadow->SetPosition(textRight + kSeven, kSeven);
 
   const EA::RectT<float>& rootArea = mWinRoot->GetArea();
   float rootL = rootArea.mLeft;
@@ -209,14 +212,14 @@ void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price
   const EA::RectT<float>& stdArea = mWinBackgroundStandard->GetArea();
   float stdL = stdArea.mLeft;
   float stdT = stdArea.mTop;
-  float right = mWinPrice->GetArea().mRight + 7.0f;
-  float bottom = stdT + h + 5.0f;
+  float right = mWinPrice->GetArea().mRight + kSeven;
+  float bottom = stdT + h + kFive;
 
   EA::RectT<float> rectStd = {stdL, stdT, right, bottom};
   mWinBackgroundStandard->SetArea(rectStd);
   rectStd.mLeft = stdL; rectStd.mTop = stdT; rectStd.mRight = right; rectStd.mBottom = bottom;
   mWinBackgroundNoFunds->SetArea(rectStd);
-  EA::RectT<float> rectRoot = {rootL, rootT, right, rootT + h + 5.0f};
+  EA::RectT<float> rectRoot = {rootL, rootT, right, rootT + h + kFive};
   mWinRoot->SetArea(rectRoot);
 
   mWinPrice->SetShadeColor(bVisible ? 0xffffffff : 0xffff0000);

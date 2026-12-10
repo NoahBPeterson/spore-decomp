@@ -66,8 +66,12 @@ struct cSplitControllerEffect : SplitEffectBase0, SplitEffectBase1 {
 extern const float gZero3[3];        // 0x01638f7c
 extern const float gOne;             // 0x01485720
 extern const Matrix33 gIdentity33;   // 0x01639100
-struct cTransformOps { void PreTransformBy(const void* p); };   // 0x00537f40 (this = the transform in ecx)
-struct cLabelOps { void Propagate(const void* p); };            // 0x0079a0d0 (this = the label ops in ecx)
+struct cTransformOps {   // this = the transform in ecx
+    void PreTransformBy(const void* p);   // 0x00537f40
+};
+struct cLabelOps {   // this = the label ops in ecx
+    void Propagate(const void* p);   // 0x0079a0d0
+};
 struct SplitInstanceOps { int mPad; };          // +0x00..+0x03 of the +4 subobject
 struct SplitInstanceRecord {
     int field00;                                // +0x00

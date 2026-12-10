@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/creature.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "sse_helpers.h"
 #include "game/types.h"
 #include <float.h>
 #include "nSPCreatureAnim/creature_instance_data.h"
@@ -2353,6 +2354,7 @@ using nSPCreatureAnim::SpatialObject;
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1485720;  // 1.0f               0x01485720
+extern const float g_1488874;  // 0.1f               0x01488874
 namespace nSPCreatureAnim { float* __cdecl FUN_009b9250(float* out, const float* vel, const float* q); }   // 0x009b9250 (retail: out in esi, vel in edi, q on the stack)
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
@@ -3279,6 +3281,7 @@ void TargetFrame::Set(const float* a, const float* b)
 }  // namespace nSPCreatureAnim
 
 // Constants and lazy-init statics of the power-curve helpers below (placed at their retail addresses).
+extern "C" long double __cdecl _CIpow();   // 0x011e08f0  CRT pow, x87 operands
 extern const float g_1550d4c;     // 0x01550d4c  curve exponent (2.3f)
 extern const float g_1550d50;     // 0x01550d50  input scale (10.0f)
 extern const float g_1550d54;     // 0x01550d54  curve exponent (2.3f)
@@ -3381,9 +3384,9 @@ float FUN_009b3c10(float a, float c)
 {
     float half = c * g_1471064;
     if (a > half)
-        return a - (float)(int)((half + a) / c) * c;
+        return a - (float)SseTruncToInt((half + a) / c) * c;
     if (-half >= a)
-        return a - (float)(int)((a - half) / c) * c;
+        return a - (float)SseTruncToInt((a - half) / c) * c;
     return a;
 }
 
@@ -5228,7 +5231,7 @@ float* __cdecl nSPCreatureAnim::FUN_009b9250(float* out, const float* vel, const
     out[1] = 0.0f;
     out[0] = 0.0f;
     float len = (float)sqrt(px * px + py * py);
-    if (!(len > 0.0f)) {
+    if (!(len > CA::kWorkspaceDirEps)) {
         out[0] = 0.0f;
         out[1] = 0.0f;
         out[2] = 0.0f;
@@ -5239,12 +5242,12 @@ float* __cdecl nSPCreatureAnim::FUN_009b9250(float* out, const float* vel, const
     float c = (float)cos(len);
     float k = gAniDynGains.lateralGain;
     if (vel[1] < 0.0f)
-        k = 1.0f;
-    float inv = 1.0f / len;
+        k = g_1485720;
+    float inv = g_1485720 / len;
     float scale = q[2];
     out[1] = ((inv * scale) * vel[1] * k) * s;
     out[0] = ((inv * scale) * vel[0] * gAniDynGains.lateralGain) * s;
-    out[2] = (c - 1.0f) * scale;
+    out[2] = (c - g_1485720) * scale;
     return out;
 }
 
@@ -5320,7 +5323,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b95d0(int** inst
         vz = qBuf[2];
     }
     BoneStatic* st = body->mpStatic;
-    if (body->mVelocityTime <= CA::kWorkspaceDirEps) {
+    if (body->mVelocityTime <= 1e-06f) {
         float s = body->mpShared->mScale;
         body->mVelocity[0] = (st->mRestVelocity[0] * s + vx) * dt;
         body->mVelocity[1] = (st->mRestVelocity[1] * s + vy) * dt;
@@ -5348,14 +5351,15 @@ float* nSPCreatureAnim::creature_instance_data_s009b_8720::BuildOrientation(floa
     ext[2] = spatial->extent_size[2];
     BoneInst* bone = (BoneInst*)*inst;
     float s = bone->mpShared->mScale;
+    const float* rest = bone->mpStatic->mRestVelocity;
     float ax[3];
-    ax[0] = bone->mpStatic->mRestVelocity[0] * s;
-    ax[1] = bone->mpStatic->mRestVelocity[1] * s;
-    ax[2] = bone->mpStatic->mRestVelocity[2] * s;
+    ax[0] = rest[0] * s;
+    ax[1] = rest[1] * s;
+    ax[2] = rest[2] * s;
 
-    float minimum = 0.1f;
+    float minimum = g_1488874;
     float* p = (ax[2] > minimum) ? &ax[2] : &minimum;
-    float scaled = *p * 0.75f;
+    float scaled = *p * *(float*)&DAT_01485544;
     float floorVal = 0.01f;
     float* p2 = (scaled > floorVal) ? &scaled : &floorVal;
     float chosen = *p2;
@@ -5416,7 +5420,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9ac0(void* inst
     int* inst = (int*)instp;
     Body* body = *(Body**)((char*)inst + 0);
     Quat a;
-    ((creature_instance_data_s009b_8720*)self)->BuildOrientation((float*)&a, (int**)inst, (SpatialObject*)prim);
+    this->BuildOrientation((float*)&a, (int**)inst, (SpatialObject*)prim);
     Quat b;
     QuatFromAxisAngle(*(float*)((char*)this + 0x15c4), (float*)&b, 0.0f);
     Quat q = qmul(b, a);
@@ -5588,8 +5592,13 @@ bool __cdecl nSPCreatureAnim::FindRootChain(RootSolver* self, RootNode* node, Ro
         }
     }
     unsigned int caps = 0;
-    while (caps < 0x20 && node->mCaps.mNames[caps] != 0)
+    const uint32_t* name = node->mCaps.mNames;
+    while (*name != 0) {
         ++caps;
+        ++name;
+        if (caps >= 0x20)
+            break;
+    }
     if (requireCaps && caps == 0)
         return false;
     if (debugOnly) {
@@ -5603,7 +5612,8 @@ bool __cdecl nSPCreatureAnim::FindRootChain(RootSolver* self, RootNode* node, Ro
         RootNode* cur = node;
         while (cur->mNext != -1) {
             uint32_t f = g_GoalUseAltFlags ? cur->mCaps.mFlags : cur->mCaps.mFlagsOn;
-            if ((f >> 3) & 1)
+            bool bit = ((f >> 3) & 1) != 0;
+            if (bit)
                 break;
             cur = &self->mpNodes[cur->mNext];
             ++links;
@@ -5619,13 +5629,15 @@ bool __cdecl nSPCreatureAnim::FindRootChain(RootSolver* self, RootNode* node, Ro
     if (node->mNext == -1)
         return false;
     do {
-        if ((cur->mCaps.mFlagsOn >> 3) & 1) {
+        unsigned char shifted = (unsigned char)(cur->mCaps.mFlagsOn >> 3);
+        if (shifted & 1) {
             if (!shortChain || !allowShort || count >= 2)
                 break;
         }
         if (!shortChain) {
             uint32_t f = g_GoalUseAltFlags ? cur->mCaps.mFlags : cur->mCaps.mFlagsOn;
-            if ((f >> 3) & 1)
+            bool bit = ((f >> 3) & 1) != 0;
+            if (bit)
                 break;
         }
         prev = curIdx;
@@ -5638,7 +5650,7 @@ bool __cdecl nSPCreatureAnim::FindRootChain(RootSolver* self, RootNode* node, Ro
         total = total + (lenPos + lenAtt);
     } while (cur->mNext != -1);
 
-    if (!(total >= 0.1f))
+    if (!(total >= g_1488874))
         return false;
     if (count < 2)
         return false;
@@ -7196,10 +7208,11 @@ void Vec30::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
 void Vec3c::Insert(u8_s009c_0f60* pos, u8_s009c_0f60* value)
 {
     if (end != cap) {
-        if (pos <= value && value < end) value += 0x3c;
+        u8_s009c_0f60* src = value;
+        if (pos <= value && value < end) src = value + 0x3c;
         if (end != 0) ((CopyBlock_s009c0f60*)end)->FUN_009b3ab0(end - 0x3c);
         FUN_009b4870(pos, end - 0x3c, end);
-        ((CopyBlock_s009c0f60*)pos)->FUN_009b3ab0(value);
+        ((CopyBlock_s009c0f60*)pos)->FUN_009b3ab0(src);
         end += 0x3c;
         return;
     }
@@ -7323,16 +7336,20 @@ void HTable::DoInsertValue(void** out, void* key, u32_s009c_0f60* value, char re
 HTable* __fastcall HTableCtor(HTable* self, int dummy, void* functorA, void* functorB)
 {
     (void)dummy;
+    {
     FixedHashAllocator192 allocator;
     allocator.mPool.mpHead = 0;
-    allocator.mPool.init((u8_s009c_0f60*)self + 0x7c, 0xc0, 0xc, 4, 0);
-    allocator.mpPoolBegin = (u8_s009c_0f60*)self + 0x7c;
-    allocator.mpPoolEnd = (u8_s009c_0f60*)self + 0x7c + 0xc0;
+    u8_s009c_0f60* pool = (u8_s009c_0f60*)self + 0x7c;
+    allocator.mPool.init(pool, 0xc0, 0xc, 4, 0);
+    allocator.mpPoolBegin = pool;
+    pool += 0xc0;
+    allocator.mpPoolEnd = pool;
     allocator.mnNodeSize = 0xc;
     allocator.mpBucketBuffer = (u8_s009c_0f60*)self + 0x34;
 
     void* nBuckets = FUN_00921340(0x11);
     FUN_009c09c0(self, 0, nBuckets, functorA, &functorB, &functorB, functorB, &functorB, &allocator);
+    }
 
     eastl::prime_rehash_policy policy;
     policy.mfMaxLoadFactor = 10000.0f;
