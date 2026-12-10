@@ -3599,17 +3599,14 @@ virtual void  a10();
 virtual void  a14();
 virtual void  a18();
 virtual void  a1c();
-    virtual void  a20();
+    virtual int   a20();
 };
 void  __cdecl SPUIHelpers_EndModal(void* p, int a, int b);              // 0x00809c50 (cdecl)
 void* __cdecl SPUIHelpers_GetMainWindowArea_s00df_5670(Vec4* out);                 // 0x00805ea0 (ret 4)
 Obj*  __cdecl SP_App();                                                 // 0x0067dd10
 Obj*  __cdecl SP_StarManager();                                         // 0x00b3d2a0
 void  __cdecl FUN_00de3c70(void* p, float* a, float* b);                // 0x00de3c70 (ret 0xc)
-void  __cdecl FUN_00e00670(uint a, void* b);                            // 0x00e00670 (ret 8)
-void  __cdecl FUN_00e00650(uint a, void* b);                            // 0x00e00650 (ret 8)
 void  __cdecl FUN_00de86d0(uint a, int b);                              // 0x00de86d0 (ret 8)
-void  __stdcall SP_cSPUISpace_KillSetiEffects(Obj* a, int flag);        // 0x00435ed0 (ret 8)
 bool  __cdecl FUN_005f2350(const float* v);                             // 0x005f2350
 Obj*  __cdecl FUN_00dd9190();                                           // 0x00dd9190
 void  __fastcall FUN_00ddb760(Obj* p);                                  // 0x00ddb760 (this in ecx)
@@ -3671,7 +3668,9 @@ struct cDownloadDialog {
     bool   FUN_00df5d90(void* a, void* b); // 0x00df5d90 (ret 8)
     void   FUN_00df6040();              // 0x00df6040
     bool   FUN_00df6140(Obj* a, float x, float y); // 0x00df6140 (ret 0xc)
-    void   FUN_00df6330(uint id, void* p, uint b); // 0x00df6330 (ret 8)
+    void   FUN_00df6330(uint id, void* p); // 0x00df6330 (ret 8)
+    void   FUN_00e00670(uint id, void* p); // 0x00e00670 (ret 8)
+    void   FUN_00e00650(uint id, void* p); // 0x00e00650 (ret 8)
     int    FUN_00df64c0(float a, float b, float c); // 0x00df64c0 (ret 0xc)
     void   FUN_00df65e0(void* a, void* b, float c); // 0x00df65e0 (ret 0xc)
 };
@@ -16476,7 +16475,7 @@ bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
 }
 
 // @ 0x00df6330
-void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
+void cDownloadDialog::FUN_00df6330(uint id, void* p)
 {
     if (((DAT_016a1848[id >> 5] >> (id & 0x1f)) & 1) != 0)
         return;
@@ -16485,20 +16484,17 @@ void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
         if (*(char*)(kGUI + 0x1f0) == 0) {
             if (*(int*)(kGUI + 0xfc) != 0) {
                 AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
-                if (au)
-                    au->a20();
-                SP_cSPUISpace_KillSetiEffects(0, 0xb7a63c50);
+                SP_cSPUISpace_KillSetiEffects(0xb7a63c50, au ? au->a20() : 0);
                 if (*(char*)(*(int*)(kGUI + 0xfc) + 0xac) != 0)
-                    FUN_00dde570(*(void**)(kGUI + 0x198));
-                ((IWinNode*)this)->v5c(0);
+                    ((cPosseWatcher*)*(void**)(kGUI + 0x198))->FUN_00dde570();
+                typedef void (__thiscall* tSlot60)(cDownloadDialog*, int, int);
+                ((tSlot60)((void**)mpVtbl_00)[0x60 / 4])(this, 0, 1);
                 FUN_00e00650(id, p);
                 return;
             }
-            FUN_00de86d0(6, 1);
+            g_kPanelIDs->Func(6, 1);
             AudioSys* au = (AudioSys*)EA_Audio_GetSystemAT();
-            if (au)
-                au->a20();
-            SP_cSPUISpace_KillSetiEffects(0, 0x5da7b944);
+            SP_cSPUISpace_KillSetiEffects(0x5da7b944, au ? au->a20() : 0);
             MsgObj* s = (MsgObj*)SP_MessageServer();
             s->m14(0x64a5044, 0, 0);
         } else {
