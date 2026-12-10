@@ -7937,6 +7937,15 @@ void* GetCreatureGUIWindow(uint32_t windowID)
     return layout->FindWindowByID(windowID, 1);
 }
 
+extern "C" void FUN_00692ca0();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00692ff0();
+extern "C" void FUN_00693090();
+extern "C" void FUN_00694ee0();
+extern "C" void FUN_00694fa0();
+extern "C" void FUN_00b1fbf0();
+extern char g_169e370;   // 0x0169e370
+
 // @ 0x01364b20
 void init_15833f0()
 {
@@ -7946,12 +7955,12 @@ void init_15833f0()
     a.mHash    = 0x054aba85;
     a.mZero18  = 0;
     a.mZero1c  = 0;
-    a.mpFn20   = (void*)&Info_AddOffset;   // default-value getter
+    a.mpFn20   = (void*)&FUN_00692ca0;
     a.mpFn24   = (void*)&FUN_00ac8750;
     a.mpFn28   = (void*)&FUN_00ac8780;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatBool8;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn2c   = (void*)&FUN_00693090;
+    a.mpFn30   = (void*)&FUN_00694fa0;
+    a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_0057ce00;
     a.mLocation = 0xdc;
     g_creatureEditorAttributes[0] = a;
@@ -7964,22 +7973,22 @@ void init_15833f0()
     a.mpFn24   = (void*)&FUN_00d38b70;
     a.mpFn28   = (void*)&FUN_00d38b90;
     a.mpFn2c   = (void*)&FUN_00c2e4e0;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00d38b50;
     a.mpFn38   = 0;
-    a.mLocation = 0x0169e370;
+    a.mLocation = (uint32_t)&g_169e370;
     g_creatureEditorAttributes[1] = a;
 
     a.mpName   = "mAllPartsUnlockedColumn";
     a.mHash    = 0x066ce337;
     a.mZero18  = 0;
     a.mZero1c  = 0;
-    a.mpFn20   = (void*)&Info_AddOffset;
+    a.mpFn20   = (void*)&FUN_00692ca0;
     a.mpFn24   = (void*)&FUN_00572810;
     a.mpFn28   = (void*)&FUN_00572840;
-    a.mpFn2c   = (void*)&ParseLong;
-    a.mpFn30   = (void*)&FormatUInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn2c   = (void*)&FUN_00692ff0;
+    a.mpFn30   = (void*)&FUN_00694ee0;
+    a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_creatureEditorAttributes[2] = a;

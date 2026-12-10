@@ -7127,160 +7127,196 @@ void FUN_01352460(void)
     g_1579c58 = d;
 }
 
+extern "C" void FUN_00572810();
+extern "C" void FUN_0057ce00();
+extern "C" void FUN_00595a70();
+extern "C" void FUN_00692ca0();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00692fd0();
+extern "C" void FUN_00693090();
+extern "C" void FUN_006930b0();
+extern "C" void FUN_006930f0();
+extern "C" void FUN_00694ec0();
+extern "C" void FUN_00694fa0();
+extern "C" void FUN_00694fc0();
+extern "C" void FUN_00695010();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac88c0();
+extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00acbb80();
+extern "C" void FUN_00acbba0();
+extern "C" void FUN_00aff840();
+extern "C" void FUN_00aff870();
+extern "C" void FUN_00b1fbf0();
+extern "C" void FUN_00b6e3a0();
+extern "C" void FUN_00b6f550();
+extern "C" void FUN_00bca960();
+extern "C" void FUN_00bd0cb0();
+extern "C" void FUN_00bed160();
+extern "C" void FUN_00c2e4e0();
+extern "C" void FUN_00c8ec20();
+extern "C" void FUN_00c8ec40();
+extern SimAttr g_157b7d0[10];   // 0x0157b7d0
+
 // @ 0x01354df0
 void FUN_01354df0(void)
 {
-    void* const kDef  = (void*)0x00692ca0;  // Simulator::Attribute::DefaultOffset
-    void* const kInit = (void*)0x00b1fbf0;  // UTFWin::Window::Initialize
+    void* const kDef  = (void*)FUN_00692ca0;  // Simulator::Attribute::DefaultOffset
+    void* const kInit = (void*)FUN_00b1fbf0;  // UTFWin::Window::Initialize
     SimAttr a;
 
-    a.mName    = (const char*)0x01473fb4;   // "mPos"
+    a.mName    = "mPos";
     a.mDesc    = (const char*)0x006a7f2f9;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00b6e3a0;
-    a.mFn1     = (void*)0x00ac88c0;
-    a.mFn2     = (void*)0x006930f0;
-    a.mFn3     = (void*)0x00695010;
+    a.mFn0     = (void*)FUN_00b6e3a0;
+    a.mFn1     = (void*)FUN_00ac88c0;
+    a.mFn2     = (void*)FUN_006930f0;
+    a.mFn3     = (void*)FUN_00695010;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x00acbba0;
+    a.mFn5     = (void*)FUN_00acbba0;
     a.mIndex   = 0;
-    ATTRS[0] = a;
+    g_157b7d0[0] = a;
 
-    a.mName    = (const char*)0x01473fa4;   // "mCurrentFood"
+    a.mName    = "mCurrentFood";
     a.mDesc    = (const char*)0x006a7f2fa;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00572810;
-    a.mFn1     = (void*)0x00ac88f0;
-    a.mFn2     = (void*)0x006930b0;
-    a.mFn3     = (void*)0x00694fc0;
+    a.mFn0     = (void*)FUN_00572810;
+    a.mFn1     = (void*)FUN_00ac88f0;
+    a.mFn2     = (void*)FUN_006930b0;
+    a.mFn3     = (void*)FUN_00694fc0;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x00acbb80;
+    a.mFn5     = (void*)FUN_00acbb80;
     a.mIndex   = 0xc;
-    ATTRS[1] = a;
+    g_157b7d0[1] = a;
 
-    a.mName    = (const char*)0x01473f98;   // "mMaxFood"
+    a.mName    = "mMaxFood";
     a.mDesc    = (const char*)0x006a7f2fb;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00572810;
-    a.mFn1     = (void*)0x00ac88f0;
-    a.mFn2     = (void*)0x006930b0;
-    a.mFn3     = (void*)0x00694fc0;
+    a.mFn0     = (void*)FUN_00572810;
+    a.mFn1     = (void*)FUN_00ac88f0;
+    a.mFn2     = (void*)FUN_006930b0;
+    a.mFn3     = (void*)FUN_00694fc0;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x00acbb80;
+    a.mFn5     = (void*)FUN_00acbb80;
     a.mIndex   = 0x10;
-    ATTRS[2] = a;
+    g_157b7d0[2] = a;
 
-    a.mName    = (const char*)0x01473f88;   // "mResupplyRate"
+    a.mName    = "mResupplyRate";
     a.mDesc    = (const char*)0x006a7f2fc;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00572810;
-    a.mFn1     = (void*)0x00ac88f0;
-    a.mFn2     = (void*)0x006930b0;
-    a.mFn3     = (void*)0x00694fc0;
+    a.mFn0     = (void*)FUN_00572810;
+    a.mFn1     = (void*)FUN_00ac88f0;
+    a.mFn2     = (void*)FUN_006930b0;
+    a.mFn3     = (void*)FUN_00694fc0;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x00acbb80;
+    a.mFn5     = (void*)FUN_00acbb80;
     a.mIndex   = 0x14;
-    ATTRS[3] = a;
+    g_157b7d0[3] = a;
 
-    a.mName    = (const char*)0x01473f7c;   // "mCubeIndex"
+    a.mName    = "mCubeIndex";
     a.mDesc    = (const char*)0x006a7f2fd;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00c8ec20;
-    a.mFn1     = (void*)0x00c8ec40;
-    a.mFn2     = (void*)0x00c2e4e0;         // UTFWin::ILayoutElement::SetSerializer
-    a.mFn3     = (void*)0x00692fb0;         // ?ClearBuffer@@YAXPAPAC@Z
+    a.mFn0     = (void*)FUN_00c8ec20;
+    a.mFn1     = (void*)FUN_00c8ec40;
+    a.mFn2     = (void*)FUN_00c2e4e0;         // UTFWin::ILayoutElement::SetSerializer
+    a.mFn3     = (void*)FUN_00692fb0;         // ?ClearBuffer@@YAXPAPAC@Z
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x00ac8050;
+    a.mFn5     = (void*)FUN_00ac8050;
     a.mIndex   = 0x18;
-    ATTRS[4] = a;
+    g_157b7d0[4] = a;
 
-    a.mName    = (const char*)0x01473f68;   // "mpFishingHitSphere"
+    a.mName    = "mpFishingHitSphere";
     a.mDesc    = (const char*)0x006a7f2fe;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00bd0cb0;
-    a.mFn1     = (void*)0x00bca960;         // cAgentOrderManager::ActivateOne
-    a.mFn2     = (void*)0x00c2e4e0;
-    a.mFn3     = (void*)0x00692fb0;         // ?ClearBuffer@@YAXPAPAC@Z
-    a.mFn4     = (void*)0x00b6f550;
-    a.mFn5     = (void*)0x00ac8050;
+    a.mFn0     = (void*)FUN_00bd0cb0;
+    a.mFn1     = (void*)FUN_00bca960;         // cAgentOrderManager::ActivateOne
+    a.mFn2     = (void*)FUN_00c2e4e0;
+    a.mFn3     = (void*)FUN_00692fb0;         // ?ClearBuffer@@YAXPAPAC@Z
+    a.mFn4     = (void*)FUN_00b6f550;
+    a.mFn5     = (void*)FUN_00ac8050;
     a.mIndex   = 0x24;
-    ATTRS[5] = a;
+    g_157b7d0[5] = a;
 
-    a.mName    = (const char*)0x01473f54;   // "mpFishingHotSpot"
+    a.mName    = "mpFishingHotSpot";
     a.mDesc    = (const char*)0x006a7f2ff;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00bed160;
-    a.mFn1     = (void*)0x00bca960;
-    a.mFn2     = (void*)0x00c2e4e0;
-    a.mFn3     = (void*)0x00692fb0;         // ?ClearBuffer@@YAXPAPAC@Z
-    a.mFn4     = (void*)0x00b6f550;
-    a.mFn5     = (void*)0x00ac8050;
+    a.mFn0     = (void*)FUN_00bed160;
+    a.mFn1     = (void*)FUN_00bca960;
+    a.mFn2     = (void*)FUN_00c2e4e0;
+    a.mFn3     = (void*)FUN_00692fb0;         // ?ClearBuffer@@YAXPAPAC@Z
+    a.mFn4     = (void*)FUN_00b6f550;
+    a.mFn5     = (void*)FUN_00ac8050;
     a.mIndex   = 0x28;
-    ATTRS[6] = a;
+    g_157b7d0[6] = a;
 
-    a.mName    = (const char*)0x01473f48;   // "mStartTime"
+    a.mName    = "mStartTime";
     a.mDesc    = (const char*)0x006a7f419;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00aff840;
-    a.mFn1     = (void*)0x00aff870;
-    a.mFn2     = (void*)0x00692fd0;         // ?ParseInt64@@YAXPAPBDPA_J@Z
-    a.mFn3     = (void*)0x00694ec0;
+    a.mFn0     = (void*)FUN_00aff840;
+    a.mFn1     = (void*)FUN_00aff870;
+    a.mFn2     = (void*)FUN_00692fd0;         // ?ParseInt64@@YAXPAPBDPA_J@Z
+    a.mFn3     = (void*)FUN_00694ec0;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x00595a70;
+    a.mFn5     = (void*)FUN_00595a70;
     a.mIndex   = 0x30;
-    ATTRS[7] = a;
+    g_157b7d0[7] = a;
 
-    a.mName    = (const char*)0x01473f3c;   // "mbActive"
+    a.mName    = "mbActive";
     a.mDesc    = (const char*)0x006a7f41a;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00ac8750;
-    a.mFn1     = (void*)0x00ac8780;
-    a.mFn2     = (void*)0x00693090;         // ?ParseULong@@YAXPAPBDPAK@Z
-    a.mFn3     = (void*)0x00694fa0;
+    a.mFn0     = (void*)FUN_00ac8750;
+    a.mFn1     = (void*)FUN_00ac8780;
+    a.mFn2     = (void*)FUN_00693090;         // ?ParseULong@@YAXPAPBDPAK@Z
+    a.mFn3     = (void*)FUN_00694fa0;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x0057ce00;
+    a.mFn5     = (void*)FUN_0057ce00;
     a.mIndex   = 0x38;
-    ATTRS[8] = a;
+    g_157b7d0[8] = a;
 
-    a.mName    = (const char*)0x01473f2c;   // "mbReplenishing"
+    a.mName    = "mbReplenishing";
     a.mDesc    = (const char*)0x006a7f41b;
     a.mZero0   = 0;
     a.mZero1   = 0;
     a.mDefault = kDef;
-    a.mFn0     = (void*)0x00ac8750;
-    a.mFn1     = (void*)0x00ac8780;
-    a.mFn2     = (void*)0x00693090;
-    a.mFn3     = (void*)0x00694fa0;
+    a.mFn0     = (void*)FUN_00ac8750;
+    a.mFn1     = (void*)FUN_00ac8780;
+    a.mFn2     = (void*)FUN_00693090;
+    a.mFn3     = (void*)FUN_00694fa0;
     a.mFn4     = kInit;
-    a.mFn5     = (void*)0x0057ce00;
+    a.mFn5     = (void*)FUN_0057ce00;
     a.mIndex   = 0x39;
-    ATTRS[9] = a;
+    g_157b7d0[9] = a;
 }
+
+extern EntryB8 g_1695458[96];   // 0x01695458
+extern f32 g_1473c70;       // 0x01473c70
+extern "C" void __cdecl FUN_013c42d0();   // 0x013c42d0 static_dtor_16_99a0c_arr60
 
 // @ 0x01355f90
 void FUN_01355f90(void)
 {
-    EntryB8* e = (EntryB8*)0x1695458;
+    EntryB8* e = g_1695458;
     for (s32 i = 0x5f; i >= 0; --i) {
-        f32 v = *(f32*)0x1473c70;
+        f32 v = g_1473c70;
         e->m00 = 3;
         e->m04 = 0;
         e->m08 = 0xa;
@@ -7297,7 +7333,7 @@ void FUN_01355f90(void)
         memset(e->m54, 0, 0x38);
         ++e;
     }
-    lib_atexit((void (__cdecl*)())0x13c42d0);
+    lib_atexit(FUN_013c42d0);
 }
 
 struct VehicleIdEntry { uint32_t id; uint32_t a; uint32_t b; };   // 12 bytes

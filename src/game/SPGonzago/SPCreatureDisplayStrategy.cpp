@@ -1514,16 +1514,20 @@ struct cFixedTable {
     void*         mBuckets[9];                               // +0x34
     uint8_t       mNodes[0xc0];                              // +0x58
 
-    cFixedTable* Construct(const void* hash, const void* equal);
+    cFixedTable* Construct(void* hash, void* equal);
     cFixedTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
                       const void* extract, cFixedTableAllocator* allocator);   // 0x00d2c3e0
     void Rehash(uint32_t bucketCount);                       // 0x00d2bf60
 };
 }
 
+extern const float g_13f0620;   // 0x013f0620 (10000.0f)
+extern const float g_1470f1c;   // 0x01470f1c (2.0f)
+
 // @ 0x00d2d300
-SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
+SP::cFixedTable* SP::cFixedTable::Construct(void* hash, void* equal)
 {
+    {
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
     uint8_t* nodes = mNodes;
@@ -1533,11 +1537,13 @@ SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
     allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0x18;
     allocator.mpBucketBuffer = mBuckets;
-    Base((uint32_t)FUN_00921340(8), hash, &equal, &equal, equal, &equal, &allocator);
+    uint32_t bucketCount = (uint32_t)FUN_00921340(8);
+    Base(bucketCount, hash, &equal, &equal, equal, &equal, &allocator);
+    }
 
     cRehashPolicy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor = 2.0f;
+    policy.mfMaxLoadFactor = g_13f0620;
+    policy.mfGrowthFactor = g_1470f1c;
     policy.mnNextResize = 0;
     mRehashPolicy = policy;
     uint32_t count = policy.GetBucketCount(mnElementCount);

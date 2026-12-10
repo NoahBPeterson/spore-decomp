@@ -28,6 +28,8 @@ extern "C" void fn_00694ec0();
 extern "C" void fn_00595a70();
 extern "C" void fn_00c143c0();
 extern "C" void fn_00c143e0();
+extern "C" void fn_00572810();
+extern "C" void fn_0057cde0();
 
 // Property descriptor (Simulator::Attribute) and the mutable tables it fills.
 // The T layout below is the initializer form used by FUN_01364240: same 0x3c-byte
@@ -141,11 +143,11 @@ void FUN_01363fe0()
 // @ 0x01364240
 void FUN_01364240()
 {
-    g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, (fp)0x57cde0);
-    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, (fp)0x572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
-    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, (fp)0x57cde0);
-    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, (fp)0x572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
-    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, (fp)0x572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
+    g_015829b8 = T("mCurrentBrainLevel", 0xb4177e0eu, 0x0, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
+    g_015829f4 = T("mAvatarNormalizingScale", 0x61afd98u, 0x4, fn_00692ca0, fn_00572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
+    g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, fn_00692ca0, fn_00572810, fn_00572840, fn_00692ff0, fn_00694ee0, fn_00b1fbf0, fn_0057cde0);
+    g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, fn_00692ca0, fn_00572810, fn_00572840, fn_00693090, fn_00694f00, fn_00b1fbf0, fn_00675ca0);
+    g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, fn_00692ca0, fn_00572810, fn_00ac88f0, fn_006930b0, fn_00694fc0, fn_00b1fbf0, fn_00acbb80);
     g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, fn_00692ca0, fn_00aff840, fn_00aff870, fn_00692fd0, fn_00694ec0, fn_00b1fbf0, fn_00595a70);
     g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, fn_00692ca0, fn_00c143c0, fn_00c143e0, fn_00c2e4e0, fn_00692fb0, fn_00b1fbf0, fn_00ac8050);
 }
@@ -171,6 +173,16 @@ void init_15a3078()
     g_positiveHalfPi = halfPi;
 }
 
+extern "C" void FUN_00572840();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00692ff0();
+extern "C" void FUN_00693090();
+extern "C" void FUN_00694c10();
+extern "C" void FUN_00694ee0();
+extern "C" void FUN_00694f00();
+extern "C" void FUN_00b1fbf0();
+extern "C" void FUN_00c2e4e0();
+
 // @ 0x0136da30
 void init_15a38b8()
 {
@@ -183,8 +195,8 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de70a0;
     a.mLocation = 0x254;
@@ -198,8 +210,8 @@ void init_15a38b8()
     a.mpFn24   = (void*)&FUN_00ac87c0;
     a.mpFn28   = (void*)&FUN_00ac87f0;
     a.mpFn2c   = (void*)&FUN_00694c80;
-    a.mpFn30   = (void*)&AssignVariantString8;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn30   = (void*)&FUN_00694c10;
+    a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_00acbbc0;
     a.mLocation = 0xd0;
     g_spaceGameDataAttributes[1] = a;
@@ -210,10 +222,10 @@ void init_15a38b8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseLong;
-    a.mpFn30   = (void*)&FormatUInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn2c   = (void*)&FUN_00692ff0;
+    a.mpFn30   = (void*)&FUN_00694ee0;
+    a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_0057cde0;
     a.mLocation = 0xe0;
     g_spaceGameDataAttributes[2] = a;
@@ -224,10 +236,10 @@ void init_15a38b8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn2c   = (void*)&FUN_00693090;
+    a.mpFn30   = (void*)&FUN_00694f00;
+    a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x1f8;
     g_spaceGameDataAttributes[3] = a;
@@ -238,10 +250,10 @@ void init_15a38b8()
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00572810;
-    a.mpFn28   = (void*)&WriteUint32Value;
-    a.mpFn2c   = (void*)&ParseULong;
-    a.mpFn30   = (void*)&FormatInt32;
-    a.mpFn34   = (void*)&SP::AlwaysTrue;
+    a.mpFn28   = (void*)&FUN_00572840;
+    a.mpFn2c   = (void*)&FUN_00693090;
+    a.mpFn30   = (void*)&FUN_00694f00;
+    a.mpFn34   = (void*)&FUN_00b1fbf0;
     a.mpFn38   = (void*)&FUN_00675ca0;
     a.mLocation = 0x1fc;
     g_spaceGameDataAttributes[4] = a;
@@ -253,8 +265,8 @@ void init_15a38b8()
     a.mpFn20   = (void*)&Info_AddOffset;
     a.mpFn24   = (void*)&FUN_00de4d10;
     a.mpFn28   = (void*)&FUN_00de4d50;
-    a.mpFn2c   = (void*)&NoOp;
-    a.mpFn30   = (void*)&ClearBuffer;
+    a.mpFn2c   = (void*)&FUN_00c2e4e0;
+    a.mpFn30   = (void*)&FUN_00692fb0;
     a.mpFn34   = (void*)&FUN_00de46a0;
     a.mpFn38   = (void*)&FUN_00ac8050;
     a.mLocation = 0x3c;
