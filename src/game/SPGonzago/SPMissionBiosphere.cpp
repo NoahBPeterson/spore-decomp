@@ -853,6 +853,7 @@ struct cUIEventLog_s00c4_c4b0 {
     bool EventDoNotAddToHistory(u32 nEventID, u32 nMode);       // 0x00dd67d0
     void SetEventDuration(u32 nEventID, float fSeconds);        // 0x00dd6ac0
 };
+extern "C" void __cdecl FUN_00f47380(void* p);                           // 0x00f47380 (operator delete)
 extern "C" cSimSpaceGame_s00c4_c4b0* __cdecl FUN_00ffbe50();                // 0x00ffbe50
 extern "C" cUIEventLog_s00c4_c4b0* __cdecl FUN_00b3d3e0();                  // 0x00b3d3e0 (EventLog)
 void cSPMission_s00c4_cb90::UpdateEventLog(int nKind, int nTextID)
@@ -888,7 +889,7 @@ void cSPMission_s00c4_cb90::UpdateEventLog(int nKind, int nTextID)
         }
     }
     if ((((char*)text.mpCapacity - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
-        operator delete(text.mpBegin);
+        FUN_00f47380(text.mpBegin);
 }
 
 // @ 0x00c4c610
