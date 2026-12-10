@@ -23,11 +23,13 @@ extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
 extern void  FUN_00fa2620(void*, void*);                   // 0x00fa2620
 extern void  BoneVector_erase(void*, void*, void*);        // 0x009c69f0
 extern void* EAAllocate(unsigned int, const char*, int, int, int, int); // 0x00f473a0
-extern void  FUN_00fb4c90(void*);                          // 0x00fb4c90
+extern void* __fastcall FUN_00fb4c90(void*);               // 0x00fb4c90 (constructor, returns this)
+struct SphQuadInit { void Init(int* owner, int* parent, int arg3, float* lo, float* hi, int flag); };  // 0x00fb4e10
+extern void __fastcall FUN_00fb5090(int* self);            // 0x00fb5090
+extern void __fastcall FUN_00fb75b0(int* self);            // 0x00fb75b0
 extern void  FUN_00fb71c0(void*);                          // 0x00fb71c0 (thiscall, 1 arg)
 extern void  FUN_00fb71c0_2(void*, void*);                 // 0x00fb71c0 (thiscall, 2 args)
 struct TCVec { void Set(int arg); void Release(); void ReleaseArg(void* p); };  // 0x00fb71c0 / 0x00fb75b0 / 0x00fb7640
-extern void  FUN_00fb75b0(void*);                          // 0x00fb75b0 (thiscall)
 extern void  FUN_00fb6fb0(void*, void*, void*, void*);     // 0x00fb6fb0
 extern void  FUN_00fb7640(void*, void*);                   // 0x00fb7640
 struct RibbonTag_fb7920 {};   // empty tag passed by value
@@ -74,31 +76,34 @@ void __fastcall QuadFree(int* self)
 void __fastcall QuadSubdivide(int* self)
 {
     float half = *(float*)0x01471064;                       // 0.5f
-    float px = (*(float*)((uint8_t*)self + 0x20) + *(float*)((uint8_t*)self + 0x28)) * half;
-    float py = (*(float*)((uint8_t*)self + 0x24) + *(float*)((uint8_t*)self + 0x2c)) * half;
+    float mid[2];
+    mid[0] = (*(float*)((uint8_t*)self + 0x20) + *(float*)((uint8_t*)self + 0x28)) * half;
+    mid[1] = (*(float*)((uint8_t*)self + 0x24) + *(float*)((uint8_t*)self + 0x2c)) * half;
 
     int* slot = (int*)((uint8_t*)self + 8);
+    int built = 0;
     for (int i = 0; i < 4; ++i) {
-        uint8_t* o = (uint8_t*)EAAllocate(
-            0x1b8, "Terrain/SphereQuad/cTerrainSphereQuad", 0, 0, 0, 0);
-        if (o != 0) {
-            FUN_00fb4c90(o);
-        } else {
-            o = 0;
-        }
+        void* o = EAAllocate(0x1b8, "Terrain/SphereQuad/cTerrainSphereQuad", 0, 0, 0, 0);
+        if (o != 0)
+            o = FUN_00fb4c90(o);
         slot[i] = (int)o;
 
-        float x0 = *(float*)((uint8_t*)self + 0x20);
-        float y0 = *(float*)((uint8_t*)self + 0x24);
-        float dx = px - x0;
-        float dy = py - y0;
-
-        float lx = x0, rx = px;
-        float ly = y0, ry = py;
-        if (i & 1) { lx = x0 + dx; rx = x0; }
-        if (i & 2) { ly = y0 + dy; ry = y0; }
-        (void)rx; (void)ry;
+        float lo[2], hi[2];
+        lo[0] = *(float*)((uint8_t*)self + 0x20);
+        lo[1] = *(float*)((uint8_t*)self + 0x24);
+        hi[0] = mid[0];
+        hi[1] = mid[1];
+        float dx = mid[0] - lo[0];
+        float dy = mid[1] - lo[1];
+        if (i & 1) { lo[0] = dx + lo[0]; hi[0] = dx + mid[0]; }
+        if (i & 2) { lo[1] = dy + lo[1]; hi[1] = dy + mid[1]; }
+        ((SphQuadInit*)o)->Init((int*)self[0], self, self[7], lo, hi, 0);
+        built += (*(int*)((uint8_t*)slot[i] + 0x94) != 0);
     }
+    if (built != 4)
+        FUN_00fb5090(self);
+    else
+        FUN_00fb75b0(self);
 }
 
 // ===========================================================================
