@@ -51,8 +51,8 @@ extern void*   g_shaderLast;          // 0x017186d4
 extern void*   g_shaderHash[128];     // 0x017186d8
 
 // ---- imported D3DX math helpers (import thunks) ----------------------------
-__declspec(dllimport) void __stdcall D3DXMatrixTranspose(void* out, const void* in);              // 0x011e1fec
-__declspec(dllimport) void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
+extern "C" void* __stdcall FUN_011e1fec(void* out, const void* in);               // 0x011e1fec D3DXMatrixTranspose thunk
+extern "C" void* __stdcall FUN_011e1ff2(void* out, const void* a, const void* b);  // 0x011e1ff2 D3DXMatrixMultiply thunk
 
 // ---- callees ---------------------------------------------------------------
 struct Shader
@@ -274,7 +274,7 @@ void BuildState::D3D9SetShaderData(u32 id, const void* data, u32 size, u32 align
     {
         if (p->buffer == 0)
             p->buffer = ((void* (__cdecl*)(u32, u32))g_rwAllocFn)(alignedSize, alignment);
-        memcpy(p->buffer, data, size);
+        memcpy(p->buffer, data, alignedSize);
     }
     p->id = id;
     p->size = (u16)alignedSize;
@@ -401,10 +401,7 @@ void* __cdecl BuildStateLookupShader(u32 key)
             return 0;
         p = g_shaderHash[key & 0x7f];
         if (p == 0)
-        {
-            g_shaderLast = 0;
             return 0;
-        }
         while (*(u32*)((u8*)p + 0x38) != key)
         {
             p = *(void**)((u8*)p + 0x40);
@@ -628,7 +625,7 @@ void __cdecl ActiveStateSetTransformConstantA(u32 reg, u32 count, i32 vertexShad
     if (g_transformType == 4)
         memcpy(&m, &g_matrixBE0, sizeof(m));
     else
-        D3DXMatrixMultiply(&m, g_transform, &g_matrixBE0);
+        FUN_011e1ff2(&m, g_transform, &g_matrixBE0);
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
     else
@@ -642,21 +639,21 @@ void __cdecl ActiveStateSetTransposedTransform(u32 reg, u32 count, i32 vertexSha
     Matrix44 m;
     if (g_transformType == 4)
     {
-        D3DXMatrixTranspose(&m, &g_matrixB10);
+        FUN_011e1fec(&m, &g_matrixB10);
     }
     else
     {
         Matrix44 t8b10;
-        D3DXMatrixTranspose(&t8b10, &g_matrixB10);
+        FUN_011e1fec(&t8b10, &g_matrixB10);
         if (g_transposedTransform == 0)
         {
             Matrix44 tt;
-            D3DXMatrixTranspose(&tt, g_transform);
-            D3DXMatrixMultiply(&m, &t8b10, &tt);
+            FUN_011e1fec(&tt, g_transform);
+            FUN_011e1ff2(&m, &t8b10, &tt);
         }
         else
         {
-            D3DXMatrixMultiply(&m, &t8b10, g_transposedTransform);
+            FUN_011e1ff2(&m, &t8b10, g_transposedTransform);
         }
     }
     if (vertexShader != 0)
@@ -678,7 +675,7 @@ void __cdecl ActiveStateSetTransposedTransformB(u32 reg, u32 count, i32 vertexSh
         return;
     }
     Matrix44 m;
-    D3DXMatrixTranspose(&m, g_transform);
+    FUN_011e1fec(&m, g_transform);
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
     else
@@ -697,12 +694,12 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
     else if (g_transposedTransform == 0)
     {
         Matrix44 t;
-        D3DXMatrixTranspose(&t, g_transform);
-        D3DXMatrixMultiply(&m, &g_matrixC70, &t);
+        FUN_011e1fec(&t, g_transform);
+        FUN_011e1ff2(&m, &g_matrixC70, &t);
     }
     else
     {
-        D3DXMatrixMultiply(&m, &g_matrixC70, g_transposedTransform);
+        FUN_011e1ff2(&m, &g_matrixC70, g_transposedTransform);
     }
     if (vertexShader != 0)
         SetVSFloatConst(g_device, reg, &m, count);
@@ -722,7 +719,7 @@ void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShad
     }
     else
     {
-        D3DXMatrixMultiply(&m, g_transform, &g_matrixB10);
+        FUN_011e1ff2(&m, g_transform, &g_matrixB10);
         data = &m;
     }
     if (vertexShader != 0)
@@ -756,7 +753,8 @@ void __cdecl ActiveStateSetCachedMatrixC70(u32 reg, u32 count, i32 vertexShader)
 void __cdecl ActiveStateSetTransposedMatrixA(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44 m;
-    D3DXMatrixTranspose(&m, g_matrixPtrA5B8);
+    Matrix44 src = *(Matrix44*)g_matrixPtrA5B8;
+    FUN_011e1fec(&m, &src);
     m.wAxis[0] = 0.0f;
     m.wAxis[1] = 0.0f;
     m.wAxis[2] = 0.0f;
@@ -772,7 +770,7 @@ void __cdecl ActiveStateSetTransposedMatrixA(u32 reg, u32 count, i32 vertexShade
 void __cdecl ActiveStateSetTransposedMatrixB(u32 reg, u32 count, i32 vertexShader)
 {
     Matrix44 m;
-    D3DXMatrixTranspose(&m, &g_matrixB10);
+    FUN_011e1fec(&m, &g_matrixB10);
     m.wAxis[0] = 0.0f;
     m.wAxis[1] = 0.0f;
     m.wAxis[2] = 0.0f;
